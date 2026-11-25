@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC -> D | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -174,3 +174,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   (Pro-side residuals Stokes gap and cd_method rotation). Counts A 61, B 48, C 47, D 70, total 226.
 - L32 (2026-11-25) SPH-TRUNC owner: "clase D" (Pro applies the history factor on a truncated last step starting on the
   first-loading curve, -3.2; GNU keeps the analytic -2.8). Counts A 61, B 47, C 47, D 71, total 226.
+- L33 (2026-11-26) C29 owner: "sí, mídelo primero y sigamos a Pro". Measured: the Professional parses 1..ndim conductivity
+  values but uses only the first one. Owner: "seguimmos el manual y documentamos bien que no seguimos a Pro porque no hace
+  algo correcto y que aunque lo que adoptamos no es perfecto, permite avanzar hacia la anisotropía real". Implemented
+  diagonal conductivity (RED: "I do not know : 0.1"; GREEN: tests condif_conductivity_anisotropic1/2). Counts A 61, B 46,
+  C 47, D 72, total 226.

@@ -1766,6 +1766,16 @@ run_ok "$T2026" stress_pressure_factor_reload1
 run_ok "$T2026" stress_pressure_factor_reload2
 
 # ---------------------------------------------------------------------
+# C29 (owner 2026-11-26: follow the manual 6.599 kx ky kz, not the
+# Professional, which parses 1..ndim values but uses only the first):
+# diagonal conductivity. anisotropic1 = transport along y with kx ky =
+# 1 0.1 equals the isotropic k = 0.1 field; anisotropic2 = transport
+# along x equals the isotropic k = 1 field (= Professional).
+# ---------------------------------------------------------------------
+run_ok "$T2026" condif_conductivity_anisotropic1
+run_ok "$T2026" condif_conductivity_anisotropic2
+
+# ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
 # density in the momentum inertia (general.cc) as in the gravity force
 # (materi.cc): Pro incnav3 tvely -4.990415335 (= Pro; before -2.4976).

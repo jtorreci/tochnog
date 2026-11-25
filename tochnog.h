@@ -2343,6 +2343,8 @@ void      calc_IJlode(double geosigma[9], double &I, double &J, double &lode, bo
 void      calc_nonlocal_softvar();
 void      cinv( Matrix RealA, Matrix ImagA, 
 			 Matrix& RealAinv, Matrix& ImagAinv ); 
+void      condif_conductivity_get( long int element, long int gr,
+            double new_unknowns[], double conductivity[] );
 void      condif( long int element, long int gr, long int nnol, double h[],
             double coord_ip[], double volume, double new_unknowns[],
             double element_lhside[],

@@ -1213,7 +1213,17 @@ Original report:
   changes (stale target, B12, retargeted to -20.11).
 - **Severity**: **MEDIUM** (wrong load direction). **Effort**: **cheap/medium**.
 
-### C29. `group_condif_conductivity` with one value per direction not accepted
+### C29. `group_condif_conductivity` with one value per direction not accepted — CLOSED 2026-11-26 (diagonal anisotropy, Professional class D)
+
+- **Decision** (owner 2026-11-26: follow the manual and document that the
+  Professional is not followed because it does not do it correctly; the
+  adopted model is not perfect but moves towards real anisotropy): the GNU
+  accepts 1..ndim values and applies them as a diagonal conductivity in the
+  global axes (`condif.cc` `condif_conductivity_get()`, `general.cc`,
+  `elem.cc` flux). Measured Professional 02-08-2026: it parses 1..ndim
+  values but uses only the first one (DIVERGENCES C29, class D). Tests
+  `condif_conductivity_anisotropic1/2`. Remaining improvement: a full
+  tensor (off-diagonal terms or rotated principal axes).
 
 - **Symptom** (F1 T3, Pro test `condif11`): `group_condif_conductivity 0
   0.1 0.1` is a PARSE error in the GNU ("I do not know : 0.1"); the
@@ -3900,7 +3910,7 @@ Original report:
 | C25 | — | uninitialized-buffer audit follow-ups — `pef_vel_prev` realloc resolved 2026-10-17 (`efff819`), beam/interface already fixed; NODE_EIGEN print, split, mpc, nonloc deferred (class B) | LOW | cheap |
 | C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` — RESOLVED 2026-11-25 (= Professional) | LOW | cheap/medium |
 | C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) — RESOLVED 2026-11-25 (= Professional, defects class D) | LOW | medium |
-| C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed | LOW | cheap/medium |
+| C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed — CLOSED 2026-11-26 (diagonal anisotropy; Pro uses only the first value, class D) | LOW | cheap/medium |
 | C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) | LOW | — |
 | C31 | Pro `other` | `tet10` nodal quadrature only degree 1 (`tet10_2` gravity) — resolved 2026-10-09 (F4 T4: Keast 5-point + LSQ recovery + HRZ lumping) | MEDIUM | medium |
 | C32 | Pro `other` | `axisym9` (stale row, already = Pro), `distri2` (random generator): not GNU defects — closed 2026-10-09 (F4 T4) | LOW | — |

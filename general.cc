@@ -54,7 +54,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     options_inertia=-NO, options_convection=-NO, options_axisymmetric=0,
     lagrange=0, stokes=-YES, principal_unknown=0, ldum=0, 
     idum[1], options_mesh[MDIM], dof_type[MUKNWN], dof_principal[MUKNWN];
-  double condif_conductivity=0., dens=0.,
+  double condif_conductivity[MDIM], dens=0.,
     condif_capacity=0., visc=0., vel=0.,
     C=0., dtime=0., inertia=0., radius=0.,
     conv_part=0., diff_part=0., peclet=0., peclet_factor=0., 
@@ -125,8 +125,8 @@ void general( long int element, long int name, long int nnol, long int element_g
       condif_flow, ldum, GET_IF_EXISTS );
     get_group_data( GROUP_CONDIF_CAPACITY, element_group, element, new_unknowns, 
       &condif_capacity, ldum, GET_IF_EXISTS );
-    get_group_data( GROUP_CONDIF_CONDUCTIVITY, element_group, element, new_unknowns, 
-      &condif_conductivity, ldum, GET_IF_EXISTS );
+    condif_conductivity_get( element, element_group, new_unknowns,
+      condif_conductivity );
   }
   else if ( type==-GROUNDFLOW ) {
     groundflow_data( element, element_group, nodes, old_unknowns, new_unknowns, coord_ip, pe, C, h, nnol );
@@ -574,8 +574,8 @@ void general( long int element, long int name, long int nnol, long int element_g
           diffusion = conv_part = diff_part = 0.;
           if      ( dof_type[iuknwn]==-CONDIF_TEMPERATURE && type==-CONDIF ) {
             conv_part = dens*condif_capacity;
-            diff_part = condif_conductivity;
-            diffusion = condif_conductivity;
+            diff_part = condif_conductivity[jdim];
+            diffusion = condif_conductivity[jdim];
           }
           else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE && type==-GROUNDFLOW ) {
             conv_part = C;

@@ -4408,9 +4408,13 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[GROUP_CONDIF_CONDUCTIVITY],"group_condif_conductivity");
   type[GROUP_CONDIF_CONDUCTIVITY] = DOUBLE_PRECISION;
-  data_length[GROUP_CONDIF_CONDUCTIVITY] = 1;
+  data_length[GROUP_CONDIF_CONDUCTIVITY] = ndim;
   data_class[GROUP_CONDIF_CONDUCTIVITY] = CONDIF;
   data_required[GROUP_CONDIF_CONDUCTIVITY] = GROUP_TYPE;
+  // C29: variable length 1..ndim (manual Professional 6.599 kx ky kz):
+  // one value is isotropic, otherwise one value per global direction
+  // (diagonal conductivity; see condif_conductivity_get())
+  fixed_length[GROUP_CONDIF_CONDUCTIVITY] = 0;
 
   strcpy(name[GROUP_CONTACTSPRING_COHESION],"group_contactspring_cohesion");
   type[GROUP_CONTACTSPRING_COHESION] = DOUBLE_PRECISION;

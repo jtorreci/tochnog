@@ -787,11 +787,11 @@ void elem( long int element, long int ithread )
         // by control_print_gmsh as the mean over the points)
         if ( condif_temperature && !stress_recovery_post_pass &&
              !find_local_softvar && ipoint<MPOINT ) {
-          double flux_conductivity = 0.;
-          get_group_data( GROUP_CONDIF_CONDUCTIVITY, element_group, element,
-            new_unknowns, &flux_conductivity, ldum, GET_IF_EXISTS );
+          double flux_conductivity[MDIM];
+          condif_conductivity_get( element, element_group, new_unknowns,
+            flux_conductivity );
           for ( idim=0; idim<ndim; idim++ )
-            flux_temperature[ipoint*ndim+idim] = -flux_conductivity *
+            flux_temperature[ipoint*ndim+idim] = -flux_conductivity[idim] *
               new_grad_new_unknowns[idim*nuknwn+temp_indx];
           flux_temperature_set = 1;
         }
