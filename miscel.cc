@@ -1366,6 +1366,9 @@ void exit_tn( long int print_database_type )
   // at the final time (= Professional); vtk writes <base>.vtk.
   if ( print_option( PRINT_GMSH_CALCULATION, -1, -1, -NO )==-YES )
     print_gmsh( -1, -YES );
+  // control_print_frd -yes: the end marker " 9999" closes the file at the
+  // end of the run (= Professional 02-08-2026, BACKLOG C27)
+  print_frd_end();
   if ( print_option( PRINT_TECPLOT_CALCULATION, -1, -1, -NO )==-YES ) {
     long int ival_tecplot[1] = { -YES };
     print_tecplot( ival_tecplot, 1 );

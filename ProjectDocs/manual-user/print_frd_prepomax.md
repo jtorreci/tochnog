@@ -28,7 +28,8 @@ Tests `validation-suite/test-2026/print_frd_prepomax1/2`,
 
 ## Differences with the Professional version
 
-The Professional writes 0 as element count in the element block header of
-an extruded quad9 mesh; the GNU writes the real count. The tria6 extrusion
-(penta6 on the corners) is not measured on the Professional. Other frd
-layout differences: BACKLOG C27.
+The Professional leaves quad9 elements out of the element count of the
+element block header (0 for a quad9 mesh); the GNU writes the real count
+(DIVERGENCES C27-FRD). The tria6 extrusion (penta6 on the corners) is the
+same in both. The rest of the file has the Professional layout (BACKLOG
+C27, [control_print_frd](control_print_frd.md)).

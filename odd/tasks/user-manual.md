@@ -33,6 +33,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T4 | S3 | tbd (batches) | pending: entries for the 727 keywords without a page | - |
 | T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), round 2: K09, PPD, C26/C90 done | this commit |
 | T7 | S4 | inline | C26/C90 print files = Professional (L12-L13) | this commit |
+| T8 | S4 | inline (Pro measurement: 1 explorer) | done (L15): C27 FRD layout = Professional except class D C27-FRD | this commit |
+| T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | in progress: C27 gmsh layout = Professional (L14) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -103,4 +105,13 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   prefix, integer records not smoothed. RED md5 on 2ce5879, GREEN byte-equal. Found DOF-ID-DEFAULT (Pro: no node
   column without the record; manual/GNU -yes) -> class D row, test pins the record. Counts A 59, B 54, C 47, D 67,
   total 227.
-
+- L14 (2026-11-25) Owner: "sigamos al Pro salvo en derivatives y documentemos esa pequeña divergencia" (C27). Tasks
+  T8 (FRD) and T9 (gmsh), inline and sequential (one build tree; no parallel-writer reason). Route: measure the
+  Professional, byte-compare where possible.
+- L15 (2026-11-25) T8: Pro FRD measured by an explorer (41 probes, scratch c27/frd/SPEC.md). print_fr.cc rewritten:
+  Pro header, Tochnog numbers, linear corner elements, 1PSTEP/100CL per block, scalar/vector/matrix order, post_calcul,
+  BOUNDA_X/Y/Z, BOUNDA_D, BOUNDARY (mesh_boundary_nodes, extracted from mesh_boundary_set), FORCE_GR, REACTION, 9999
+  at the end of the run (print_frd_end), _%03ld/_%04ld files. Not copied (class D C27-FRD): derivative blocks, matrix
+  columns xz/yz swapped, 3C count without quad9/prism18, tria6 with 4 nodes, negative zero. Probes byte-equal to the
+  Pro except those, roundoff and known solution differences; residual: BOUNDARY of tet10/prism18 (element_normal_sides).
+  Tests control_print_frd_layout1-7 (md5 = Pro, date lines out) + control_print_frd_matrix1. Suite 1443 OK / 0 FALLO.

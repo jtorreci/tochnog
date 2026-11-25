@@ -1,0 +1,28 @@
+( control_print_frd_prepomax -yes: 2D mesh extruded, copy n+max_node+1.
+  BACKLOG C27 (owner 2026-11-25): control_print_frd in the layout of
+  the Professional 02-08-2026; the .frd files are byte-equal to the
+  Professional output of the same input (the 1UDATE and 1UTIME lines
+  excluded). Checked in scripts/build_safe.sh (pro_files_check). )
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 0  0 0
+node 2  1 0
+node 5  0 1
+node 7  1 1
+node 8  2 0
+node 9  5 5
+element 0  -tria3 0 2 5
+element 5  -tria3 2 8 7
+element 6  -tria3 2 7 5
+group_type 0  -condif
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+bounda_dof 0  -ra 0 5 9 -ra -temp
+bounda_time 0  0. 1. 10. 1.
+control_timestep 0  1. 1.
+control_print_frd 0  -yes
+control_print_frd_prepomax 0  -yes
+end_data

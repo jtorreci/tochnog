@@ -2,21 +2,56 @@
     print_fr.cc - control_print_frd (CalculiX .frd output format).
 
     Writes the mesh and nodal results in the CalculiX result format
-    (.frd), readable by CGX, FreeCAD and prepomax. Only results for 2D
-    and 3D isoparametric elements are written (same rule as the
-    Professional version).
+    (.frd), readable by CGX, FreeCAD and prepomax, in the layout of the
+    Professional 02-08-2026 (BACKLOG C27, owner 2026-11-25: follow the
+    Professional except its derivative blocks). Measured layout:
 
     File naming (input file excavation.dat, index 100):
-      -yes_sequential        -> excavation.frd  (mesh once, results append)
-      -separate_index        -> excavation_100.frd
-      -separate_sequential   -> excavation_0.frd, excavation_1.frd, ...
+      -yes                   -> excavation.frd: truncated at the first
+                                print of the run, mesh written once, later
+                                prints appended, " 9999" at the end of the
+                                run (print_frd_end, called from exit_tn)
+      -yes_sequential        -> same as -yes (GNU only; the Professional
+                                rejects it)
+      -separate_index        -> excavation_100.frd (%03ld), rewritten by
+                                every print of that index
+      -separate_sequential   -> excavation_0000.frd, _0001, ... (%04ld)
+    The separate files hold the full header and end with " -3" (no 9999).
 
-    Result names (FreeCAD/prepomax friendly):
-      DISP     materi_displacement / materi_velocity_integrated
-      STRESS   materi_stress
-      TOSTRAIN materi_strain_total
-      NDTEMP   condif_temperature
-    Other dofs use the Tochnog names truncated to 8 characters.
+    Header: "1C" (no model name), 1UDATE, 1UTIME, "1UPGM CalculiX",
+    "1UVERSION Version 9.99". Node and element numbers are the Tochnog
+    indices (no renumbering). Elements are written as their linear corner
+    element (tria 7, quad 9, tet 3, hex 1, prism 2, bar2 11); quad16 and
+    other types are skipped. Column 4 of an element line is the
+    element_group, column 5 a constant 1.
+
+    Result blocks, one per field and print, each with its own 1PSTEP
+    (running block counter, print number inside the control index, number
+    of control indices that printed; 0 0 in separate files) and 100CL line:
+      1. scalar dofs, 2. vector dofs, 3. matrix dofs (each in dof order);
+      4. post_calcul values (one scalar per name);
+      5. BOUNDA_X/BOUNDA_Y(/BOUNDA_Z) if materi_velocity (1 where the
+         velocity or displacement component is prescribed);
+      6. three BOUNDA_D blocks for beam_rotation x/y/z;
+      7. BOUNDA_D of condif_temperature; 8. BOUNDA_D of groundflow_pressure;
+      9. BOUNDARY (node_boundary); 10. FORCE_GR if force_gravity
+         (density * gravity, averaged over the elements of the node);
+      11. REACTION if materi_velocity (node_rhside where prescribed).
+    Names: upper-case dof type without its first prefix, 8 characters
+    (VELOCITY, STRESS, PRESSURE, PLASTI_K), with DISP, TOSTRAIN, NDTEMP as
+    special names. Vectors get a 4th component ALL (the magnitude).
+
+    Professional defects not copied (DIVERGENCES class D, C27-FRD):
+      - with `derivatives` the Professional writes one block per value AND
+        derivative, the vector/matrix ones holding values of other dofs;
+        GNU writes the value block only;
+      - matrix columns: the Professional writes xx yy zz xy xz yz under the
+        labels 11 22 33 12 23 13; GNU writes xx yy zz xy yz zx (CalculiX);
+      - the Professional leaves quad9/prism18 out of the 3C element count
+        and writes tria6 as 4 nodes (first corner repeated); GNU counts
+        every written element and writes 3 corners;
+      - a negative zero is written as a 13-character field by the
+        Professional; GNU writes 0.
 
     control_print_frd_freecad / print_frd_freecad (6.289, 6.979; default
     -no): -yes writes no file unless materi_displacement (or
@@ -24,27 +59,113 @@
     initialised (manual 6.288; = Professional 02-08-2026).
     control_print_frd_prepomax / print_frd_prepomax (6.290, 6.980; default
     -no): -yes extrudes a 2D mesh to a thickness of 1 (prepomax cannot plot
-    2D elements, manual 6.288): node n gets a copy n+max_node+2 at z = 1
+    2D elements, manual 6.288): node n gets a copy n+max_node+1 at z = 1
     with the same results, tria3/tria6 -> penta6, quad4/quad9 -> hex8
     (corner nodes) (= Professional 02-08-2026).
 */
 
 #include "tochnog.h"
-#include <fstream>
 #include <cstdio>
 #include <cstring>
-#include <iomanip>
+#include <cctype>
+#include <ctime>
+#include <cmath>
+#include <vector>
 #include <string>
+
+// state of the -yes file of this run
+static long int frd_yes_started=0, frd_yes_counter=0, frd_yes_last_icontrol=-2,
+  frd_yes_incr=0, frd_yes_step=0;
+static char frd_yes_filename[MCHAR] = "";
+
+static void frd_real( FILE *fp, double v )
+{
+  if ( v==0. ) v = 0.;  // no negative zero (Professional: 13 characters)
+  if ( v<0. ) fprintf( fp, "%12.5e", v );
+  else        fprintf( fp, " %11.5e", v );
+}
+
+// frd type and corner nodes (positions in the Tochnog element) of an element
+static long int frd_element( long int name, long int order[] )
+{
+  long int n=0;
+  if      ( name==-TRIA3 || name==-TRIA6 ) {
+    if ( name==-TRIA3 ) { order[0]=0; order[1]=1; order[2]=2; }
+    else                { order[0]=0; order[1]=2; order[2]=5; }
+    n = 3; order[MNOL] = 7;
+  }
+  else if ( name==-QUAD4 ) {
+    order[0]=0; order[1]=1; order[2]=3; order[3]=2; n = 4; order[MNOL] = 9;
+  }
+  else if ( name==-QUAD9 ) {
+    order[0]=0; order[1]=2; order[2]=8; order[3]=6; n = 4; order[MNOL] = 9;
+  }
+  else if ( name==-TET4 ) {
+    order[0]=0; order[1]=1; order[2]=2; order[3]=3; n = 4; order[MNOL] = 3;
+  }
+  else if ( name==-TET10 ) {
+    order[0]=0; order[1]=2; order[2]=5; order[3]=9; n = 4; order[MNOL] = 3;
+  }
+  else if ( name==-HEX8 ) {
+    long int o[8] = {0,1,3,2,4,5,7,6};
+    for ( long int k=0; k<8; k++ ) order[k] = o[k];
+    n = 8; order[MNOL] = 1;
+  }
+  else if ( name==-HEX27 ) {
+    long int o[8] = {0,2,8,6,18,20,26,24};
+    for ( long int k=0; k<8; k++ ) order[k] = o[k];
+    n = 8; order[MNOL] = 1;
+  }
+  else if ( name==-PRISM6 ) {
+    for ( long int k=0; k<6; k++ ) order[k] = k;
+    n = 6; order[MNOL] = 2;
+  }
+  else if ( name==-PRISM18 ) {
+    long int o[6] = {0,2,5,12,14,17};
+    for ( long int k=0; k<6; k++ ) order[k] = o[k];
+    n = 6; order[MNOL] = 2;
+  }
+  else if ( name==-BAR2 || name==-TRUSS || name==-BEAM || name==-SPRING2 ) {
+    order[0]=0; order[1]=1; n = 2; order[MNOL] = 11;
+  }
+  return n;
+}
+
+// result block name: dof type without its first prefix, upper case, 8 chars
+static void frd_dof_name( long int dof_type, char dname[] )
+{
+  if      ( dof_type==-CONDIF_TEMPERATURE ) strcpy( dname, "NDTEMP" );
+  else if ( dof_type==-MATERI_DISPLACEMENT ||
+            dof_type==-MATERI_VELOCITY_INTEGRATED ) strcpy( dname, "DISP" );
+  else if ( dof_type==-MATERI_STRAIN_TOTAL ) strcpy( dname, "TOSTRAIN" );
+  else {
+    const char *s = db_name( dof_type );
+    const char *u = strchr( s, '_' );
+    if ( u!=NULL ) s = u+1;
+    long int k=0;
+    for ( ; k<8 && s[k]!='\0'; k++ ) dname[k] = toupper( s[k] );
+    dname[k] = '\0';
+  }
+}
+
+void print_frd_end( void )
+{
+  if ( !frd_yes_started ) return;
+  FILE *fp = fopen( frd_yes_filename, "a" );
+  if ( fp==NULL ) return;
+  fprintf( fp, " 9999\n" );
+  fclose( fp );
+  frd_yes_started = 0;
+}
 
 void print_frd( long int icontrol, long int task )
 
 {
   long int inod=0, element=0, max_node=0, max_element=0, nnol=0, name=0,
-    length=0, ipuknwn=0, nuknwn_=0, nder_=0,
-    element_group=0, swit=0, ldum=0, first=1, nstep=0;
-  long int idum[1], *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
-    *nodes=NULL, *el=NULL;
-  double ddum[1], time_current=0., coord[MDIM], *node_dof=NULL;
+    length=0, element_group=0, swit=0, ldum=0, idum[1];
+  long int *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
+    *el=NULL;
+  double ddum[1], time_current=0., coord[MDIM];
   char filename[MCHAR], str[MCHAR];
 
   swit = set_swit(-1,-1,"print_frd");
@@ -60,364 +181,332 @@ void print_frd( long int icontrol, long int task )
     if ( swit ) pri( "Out routine PRINT_FRD (freecad: no file)" );
     return;
   }
-  // prepomax extrusion of a 2D mesh: copy of node inod (0-based) is
-  // written as inod+1+node_shift
   long int extrude = ( prepomax==-YES && ndim==2 );
 
-  db_version_copy( VERSION_NORMAL, VERSION_PRINT );
-  renumbering( VERSION_PRINT, NO, 0, 0, idum, idum );
-  db_highest_index( NODE, max_node, VERSION_PRINT );
-  db_highest_index( ELEMENT, max_element, VERSION_PRINT );
+  db_highest_index( NODE, max_node, VERSION_NORMAL );
+  db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_node<0 || max_element<0 ) return;
-  long int node_shift = max_node+2;
-  long int nnode_out = extrude ? 2*(max_node+1) : max_node+1;
+  long int node_shift = max_node+1;
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
-  nder_ = nder;
-  nuknwn_ = nuknwn;
 
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL,
     GET_IF_EXISTS );
 
-  // file name
+  // written elements and nodes
+  std::vector<long int> nodes_out;
+  for ( inod=0; inod<=max_node; inod++ )
+    if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) nodes_out.push_back( inod );
+  long int nnode_out = (long int) nodes_out.size() * ( extrude ? 2 : 1 );
+
+  // no written element (e.g. quad16 only): no file (= Professional)
+  {
+    long int order[MNOL+1], nwritten=0;
+    for ( element=0; element<=max_element && nwritten==0; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      if ( frd_element( el[0], order )>0 ) nwritten++;
+    }
+    if ( nwritten==0 ) {
+      delete[] dof_label; delete[] dof_type; delete[] dof_scal_vec_mat;
+      delete[] el;
+      if ( swit ) pri( "Out routine PRINT_FRD (no element)" );
+      return;
+    }
+  }
+
+  // file name and mode
+  long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL );
+  long int write_mesh=1;
+  const char *mode = "w";
   strcpy( filename, data_file_base );
-  if      ( task==-SEPARATE_INDEX && icontrol>=0 ) {
-    long_to_a( icontrol, str );
+  if      ( task==-SEPARATE_INDEX ) {
+    sprintf( str, "_%03ld", icontrol );
     strcat( filename, str );
   }
   else if ( task==-SEPARATE_SEQUENTIAL ) {
     static long int frd_seq=0;
-    long_to_a( frd_seq++, str );
+    sprintf( str, "_%04ld", frd_seq++ );
     strcat( filename, str );
   }
   strcat( filename, ".frd" );
+  if ( !separate ) {
+    if ( frd_yes_started && strcmp( frd_yes_filename, filename )==0 ) {
+      write_mesh = 0; mode = "a";
+    }
+    else {
+      frd_yes_started = 1; frd_yes_counter = 0;
+      frd_yes_last_icontrol = -2; frd_yes_incr = 0; frd_yes_step = 0;
+      strcpy( frd_yes_filename, filename );
+    }
+    if ( icontrol!=frd_yes_last_icontrol ) {
+      frd_yes_step++; frd_yes_incr = 0; frd_yes_last_icontrol = icontrol;
+    }
+    frd_yes_incr++;
+  }
+  long int counter = separate ? 0 : frd_yes_counter;
+  long int incr = separate ? 0 : frd_yes_incr;
+  long int step = separate ? 0 : frd_yes_step;
 
-  {
-    std::ifstream fexists( filename );
-    first = !fexists.is_open();
-    fexists.close();
+  FILE *fp = fopen( filename, mode );
+  if ( fp==NULL ) {
+    pri( "Error: cannot open the control_print_frd file ", filename );
+    exit_tn_on_error();
   }
 
-  std::ofstream out( filename, std::ios::app );
-  out.precision(5);
-  out.setf(std::ios::scientific);
+  if ( write_mesh ) {
+    static const char *month[12] = { "january", "february", "march", "april",
+      "may", "june", "july", "august", "september", "october", "november",
+      "december" };
+    time_t now = time( NULL );
+    struct tm *lt = localtime( &now );
+    fprintf( fp, "    1C\n" );
+    fprintf( fp, "    1UDATE              %d.%s.%d\n", lt->tm_mday,
+      month[lt->tm_mon], lt->tm_year+1900 );
+    fprintf( fp, "    1UTIME              %02d:%02d:%02d\n", lt->tm_hour,
+      lt->tm_min, lt->tm_sec );
+    fprintf( fp, "    1UPGM               CalculiX\n" );
+    fprintf( fp, "    1UVERSION           Version 9.99\n" );
 
-  if ( first ) {
-    // model header record
-    char hdr[200];
-    char modelname[40];
-    strncpy( modelname, data_file_base, 39 );
-    modelname[39] = '\0';
-    sprintf( hdr, "     1C%-74s\n", modelname );
-    out << hdr;
-    out << "     1UPGM               Tochnog (GNU)\n";
-
-    // nodal point coordinate block (long format, FORMAT=1)
-    out << "     2C" << std::string(18,' ')
-        << std::setw(12) << nnode_out << std::string(37,' ') << "1\n";
+    // nodes
+    fprintf( fp, "    2C%18s%12ld%37s1\n", "", nnode_out, "" );
     for ( long int layer=0; layer<=extrude; layer++ ) {
-      for ( inod=0; inod<=max_node; inod++ ) {
-        db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
-        char line[200];
-        sprintf( line, " -1%10ld%12.5E%12.5E%12.5E\n",
-          (long)inod+1+layer*node_shift, coord[0], coord[1],
-          layer ? 1.0 : ( (ndim>2) ? coord[2] : 0.0 ) );
-        out << line;
+      for ( size_t i=0; i<nodes_out.size(); i++ ) {
+        inod = nodes_out[i];
+        array_set( coord, 0., MDIM );
+        db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+        fprintf( fp, " -1%10ld", inod+layer*node_shift );
+        frd_real( fp, coord[0] );
+        frd_real( fp, ndim>1 ? coord[1] : 0. );
+        frd_real( fp, layer ? 1. : ( ndim>2 ? coord[2] : 0. ) );
+        fprintf( fp, "\n" );
       }
     }
-    out << " -3\n";
+    fprintf( fp, " -3\n" );
 
-    // element definition block (short format)
-    long int nelem=0;
+    // elements
+    long int order[MNOL+1], nelem=0;
     for ( element=0; element<=max_element; element++ ) {
-      if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
-      name = el[0];
-      nnol = length - 1; array_move( &el[1], nodes, nnol );
-      if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_PRINT, GET );
-      else
-        element_group = 0;
-      long int frd_type = 0;
-      if      ( name==-TRIA3 ) frd_type = 7;
-      else if ( name==-TRIA6 ) frd_type = 8;
-      else if ( name==-QUAD4 ) frd_type = 9;
-      else if ( name==-QUAD9 ) frd_type = 10;
-      else if ( name==-TET4  ) frd_type = 3;
-      else if ( name==-TET10 ) frd_type = 6;
-      else if ( name==-HEX8  ) frd_type = 1;
-      else if ( name==-HEX27 ) frd_type = 4;
-      if ( frd_type==0 ) continue;  // structural elements: not printed
-      nelem++;
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      if ( frd_element( el[0], order )>0 ) nelem++;
     }
-    out << "     3C" << std::string(18,' ')
-        << std::setw(12) << nelem << std::string(37,' ') << "1\n";
+    fprintf( fp, "    3C%18s%12ld%37s1\n", "", nelem, "" );
     for ( element=0; element<=max_element; element++ ) {
-      if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
       name = el[0];
-      nnol = length - 1; array_move( &el[1], nodes, nnol );
-      if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_PRINT, GET );
-      else
-        element_group = 0;
-      long int frd_type = 0;
-      if      ( name==-TRIA3 ) frd_type = 7;
-      else if ( name==-TRIA6 ) frd_type = 8;
-      else if ( name==-QUAD4 ) frd_type = 9;
-      else if ( name==-QUAD9 ) frd_type = 10;
-      else if ( name==-TET4  ) frd_type = 3;
-      else if ( name==-TET10 ) frd_type = 6;
-      else if ( name==-HEX8  ) frd_type = 1;
-      else if ( name==-HEX27 ) frd_type = 4;
-      if ( frd_type==0 ) continue;
-      if ( extrude ) {
-        // penta6 (frd 2) from the triangle corners, hex8 (frd 1) from the
-        // quadrilateral corners (counter-clockwise), then the z = 1 copies
-        long int corner[4], ncorner=0;
-        if      ( name==-TRIA3 ) {
-          ncorner = 3; corner[0]=nodes[0]; corner[1]=nodes[1]; corner[2]=nodes[2];
-        }
-        else if ( name==-TRIA6 ) {
-          ncorner = 3; corner[0]=nodes[0]; corner[1]=nodes[2]; corner[2]=nodes[5];
-        }
-        else if ( name==-QUAD4 ) {
-          ncorner = 4; corner[0]=nodes[0]; corner[1]=nodes[1];
-          corner[2]=nodes[3]; corner[3]=nodes[2];
-        }
-        else {
-          assert( name==-QUAD9 );
-          ncorner = 4; corner[0]=nodes[0]; corner[1]=nodes[2];
-          corner[2]=nodes[8]; corner[3]=nodes[6];
-        }
-        char line[400];
-        sprintf( line, " -1%10ld%5ld%5s%5ld\n -2",
-          (long)element+1, ncorner==3 ? 2L : 1L, "0", element_group );
-        out << line;
-        for ( long int layer=0; layer<=1; layer++ ) {
-          for ( long int k=0; k<ncorner; k++ ) {
-            char tmp[32];
-            sprintf( tmp, "%10ld", corner[k]+1+layer*node_shift );
-            out << tmp;
-          }
-        }
-        out << "\n -3\n";
-        continue;
-      }
-      char line[400];
-      sprintf( line, " -1%10ld%5ld%5s%5ld\n -2",
-        (long)element+1, frd_type, "0", element_group );
-      out << line;
-      // nodes in CalculiX order (same connectivity as print_vtk/gmsh for
-      // linear elements; higher order written with full node list)
-      long int order[27], nout=nnol;
-      for ( long int k=0; k<nnol; k++ ) order[k] = nodes[k];
-      if      ( name==-QUAD4 ) {
-        order[0]=nodes[0]; order[1]=nodes[1];
-        order[2]=nodes[3]; order[3]=nodes[2];
-      }
-      else if ( name==-HEX8 ) {
-        long int o[8] = {0,1,3,2,4,5,7,6};
-        for ( long int k=0; k<8; k++ ) order[k] = nodes[o[k]];
-      }
-      else if ( name==-QUAD9 ) {
-        long int o[8] = {0,1,3,2,4,7,5,6};  // qu8 corners+mid-edges
-        nout = 8;
-        for ( long int k=0; k<8; k++ ) order[k] = nodes[o[k]];
-      }
-      for ( long int k=0; k<nout; k++ ) {
-        if ( k%10==0 && k>0 ) out << "\n -2";
-        char tmp[32];
-        sprintf( tmp, "%10ld", order[k]+1 );
-        out << tmp;
-      }
-      out << "\n -3\n";
+      nnol = frd_element( name, order );
+      if ( nnol==0 ) continue;
+      element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      long int frd_type = order[MNOL];
+      long int extruded = extrude && ( frd_type==7 || frd_type==9 );
+      if ( extruded ) frd_type = ( frd_type==7 ) ? 2 : 1;
+      fprintf( fp, " -1%10ld%5ld%5ld%5ld\n -2", element, frd_type,
+        element_group, 1L );
+      for ( long int layer=0; layer<=extruded; layer++ )
+        for ( long int k=0; k<nnol; k++ )
+          fprintf( fp, "%10ld", el[1+order[k]]+layer*node_shift );
+      fprintf( fp, "\n" );
     }
-    out << " -3\n";
+    fprintf( fp, " -3\n" );
   }
 
-  // --- results per time step (append) ---
-  // 1PSTEP header, layout of CalculiX frdheader.c:
-  // "    1PSTEP" (11) + 13 spaces (cols 12-24) + %12ld counter (25-36) +
-  // %12ld increment (37-48) + %12ld step (49-60) + space (61)
-  char pstep[96];
-  nstep++;
-  sprintf( pstep, "    1PSTEP%13s%12ld%12ld%12ld \n",
-    "", (long)nstep, icontrol, icontrol );
-  out << pstep;
+  // one result block: values(inod, k) gives component k of node inod
+  auto block = [&]( const char *bname, long int kind, const char comp[][9],
+      const long int icind1[], const long int icind2[], auto values ) {
+    long int ncomp = ( kind==2 ) ? 3 : ( kind==4 ? 6 : 1 );
+    counter++;
+    fprintf( fp, "    1PSTEP%14s%12ld%12ld%12ld\n", "", counter, incr, step );
+    fprintf( fp, "  100CL%5d", 101 );
+    frd_real( fp, time_current );
+    fprintf( fp, "%12ld%20s%2d%5d%10s%2d\n", nnode_out, "", 0, 1, "", 1 );
+    fprintf( fp, " -4  %-8s%5ld%5ld\n", bname, kind==2 ? 4L : ncomp, 1L );
+    for ( long int k=0; k<ncomp; k++ )
+      fprintf( fp, " -5  %-8s%5ld%5ld%5ld%5ld\n", comp[k], 1L, kind,
+        icind1[k], icind2[k] );
+    if ( kind==2 )
+      fprintf( fp, " -5  %-8s%5ld%5ld%5ld%5ld%5ld%s\n", "ALL", 1L, 2L, 0L, 0L,
+        1L, "ALL" );
+    for ( long int layer=0; layer<=extrude; layer++ ) {
+      for ( size_t i=0; i<nodes_out.size(); i++ ) {
+        inod = nodes_out[i];
+        fprintf( fp, " -1%10ld", inod+layer*node_shift );
+        double sum=0.;
+        for ( long int k=0; k<ncomp; k++ ) {
+          double v = values( inod, k );
+          sum += v*v;
+          frd_real( fp, v );
+        }
+        if ( kind==2 ) frd_real( fp, sqrt(sum) );
+        fprintf( fp, "\n" );
+      }
+    }
+    fprintf( fp, " -3\n" );
+  };
 
-  // 100CL line, layout of frdheader.c (75-char line):
-  // "  100CL" (cols 1-7) + %5ld 100+code (8-12) + time %12.*f (13-24) +
-  // %12ld numnodes (25-36) + description 12 (37-48) + ictype (57-58) +
-  // %5ld kode (59-63) + format '1' (74)
+  const long int one[6] = {1,1,1,1,1,1}, zero[6] = {0,0,0,0,0,0},
+    i123[3] = {1,2,3};
+  const long int m1[6] = {1,2,3,1,2,3}, m2[6] = {1,2,3,2,3,1};
+
+  // 1-3: dof blocks (value entries only), scalars, vectors, matrices
+  long int npuknwn_ = nder>0 ? nuknwn/nder : 0;
+  for ( long int kind=1; kind<=4; kind*=2 ) {
+    long int nval=1;
+    for ( long int ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=nval ) {
+      long int iuknwn = ipuknwn*nder, dt = dof_type[iuknwn];
+      long int dsvm = dof_scal_vec_mat[iuknwn];
+      nval = 1;
+      while ( ipuknwn+nval<npuknwn_ && dof_type[(ipuknwn+nval)*nder]==dt ) nval++;
+      long int this_kind = ( dsvm==-SCALAR ) ? 1 : ( dsvm==-VECTOR ? 2 :
+        ( dsvm==-MATRIX ? 4 : 0 ) );
+      // beam_rotation: a vector of 3 (in 2D GNU has rotz only, written as
+      // the third component; the Professional has rotx, roty, rotz)
+      if ( dt==-BEAM_ROTATION ) this_kind = 2;
+      if ( this_kind!=kind ) continue;
+      char dname[9], comp[6][9];
+      frd_dof_name( dt, dname );
+      if ( kind==1 ) {
+        if ( dt==-CONDIF_TEMPERATURE ) strcpy( comp[0], "NDTEMP" );
+        else { strncpy( comp[0], dname, 2 ); comp[0][2] = '\0'; }
+        block( dname, 1, comp, one, zero, [&]( long int n, long int ) {
+          return db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn]; } );
+      }
+      else if ( kind==2 ) {
+        for ( long int k=0; k<3; k++ ) sprintf( comp[k], "%c%ld", dname[0], k+1 );
+        long int nv = nval, first = ( dt==-BEAM_ROTATION && nval==1 ) ? 2 : 0;
+        block( dname, 2, comp, one, zero, [&]( long int n, long int k ) {
+          return ( k>=first && k-first<nv ) ?
+            db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+(k-first)*nder] : 0.; } );
+      }
+      else {
+        const char *ij[6] = { "11","22","33","12","23","13" };
+        for ( long int k=0; k<6; k++ ) sprintf( comp[k], "%c%s", dname[0], ij[k] );
+        // CalculiX order xx yy zz xy yz zx
+        long int idx[6] = { stress_indx(0,0), stress_indx(1,1), stress_indx(2,2),
+          stress_indx(0,1), stress_indx(1,2), stress_indx(2,0) };
+        block( dname, 4, comp, m1, m2, [&]( long int n, long int k ) {
+          return db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+idx[k]*nder]; } );
+      }
+    }
+  }
+
+  // 4: post_calcul values
   {
-    char cl[80];
-    for ( int k=0; k<80; k++ ) cl[k] = ' ';
-    char field[24];
-    memcpy( cl, "  100CL", 7 );
-    sprintf( field, "%5ld", 100L+nstep );            // cols 8-12
-    strncpy( &cl[7], field, 5 );
-    char tval[13];
-    if ( time_current>0. && log10(time_current)>=0. && log10(time_current)<10. ) {
-      int ncomma = 10-(int)(floor(log10(time_current))+1.);
-      if      ( ncomma<=0 ) sprintf( tval, "%12.0f", time_current );
-      else if ( ncomma>=9 ) sprintf( tval, "%12.9f", time_current );
-      else                  sprintf( tval, "%12.*f", ncomma, time_current );
+    long int ncalcul=0, scal_vec_mat[DATA_ITEM_SIZE];
+    if ( db_active_index( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL ) )
+      db( POST_CALCUL_SCAL_VEC_MAT, 0, scal_vec_mat, ddum, ncalcul,
+        VERSION_NORMAL, GET );
+    for ( long int icalcul=0; icalcul<ncalcul; icalcul++ ) {
+      char dname[9], comp[1][9];
+      long int k=0;
+      for ( ; k<8 && post_calcul_names[icalcul][k]!='\0'; k++ )
+        dname[k] = toupper( post_calcul_names[icalcul][k] );
+      dname[k] = '\0';
+      strncpy( comp[0], dname, 2 ); comp[0][2] = '\0';
+      block( dname, 1, comp, one, zero, [&]( long int n, long int ) {
+        return db_active_index( NODE_DOF_CALCUL, n, VERSION_NORMAL ) ?
+          db_dbl( NODE_DOF_CALCUL, n, VERSION_NORMAL )[icalcul] : 0.; } );
     }
-    else sprintf( tval, "%12.5E", time_current );
-    strncpy( &cl[12], tval, 12 );                    // cols 13-24
-    sprintf( field, "%12ld", (long)nnode_out );      // cols 25-36
-    strncpy( &cl[24], field, 12 );
-    memcpy( &cl[36], "STATIC", 6 );                 // description 37-42
-    sprintf( field, "%2ld", 0L );                    // ictype 57-58
-    strncpy( &cl[56], field, 2 );
-    sprintf( field, "%5ld", icontrol );              // kode 59-63
-    strncpy( &cl[58], field, 5 );
-    cl[73] = '1';                                    // format col 74
-    cl[75] = '\0';
-    out << cl << "\n";
   }
 
-  // result blocks: one per dof (scalar/vector/matrix). The loop runs
-  // over PRIMARY unknowns as in print_vt.cc and print_dof (BACKLOG
-  // C23/C24): the primary unknown ipuknwn starts at iuknwn =
-  // ipuknwn*nder_, the dof_* arrays are indexed by iuknwn (they are set
-  // for every value AND derivative of the dof) and a vector/matrix dof
-  // spans nval primary unknowns. Looping ipuknwn over nuknwn_ wrote every
-  // component (and derivative) as its own shifted block and, with
-  // derivatives, read node_dof past the end of the record.
-  long int npuknwn_ = nder_>0 ? nuknwn_/nder_ : 0, nval=1;
-  for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=nval ) {
-    long int iuknwn = ipuknwn*nder_;
-    long int dsvm = dof_scal_vec_mat[iuknwn];
-    nval = 1;
-    if ( dsvm!=-SCALAR && dsvm!=-VECTOR && dsvm!=-MATRIX ) continue;
-    if      ( dsvm==-VECTOR ) nval = ndim;
-    else if ( dsvm==-MATRIX ) nval = 6;
-    long int base_indx = iuknwn;
-    long int ncomp=0, ictype=0;
-    char dname[9];
-    // FRD result name mapping
-    long int dt = dof_type[iuknwn];
-    if      ( dt==-MATERI_DISPLACEMENT ||
-              dt==-MATERI_VELOCITY_INTEGRATED ) strcpy( dname, "DISP" );
-    else if ( dt==-MATERI_VELOCITY )             strcpy( dname, "VELO" );
-    else if ( dt==-MATERI_STRESS )               strcpy( dname, "STRESS" );
-    else if ( dt==-MATERI_STRAIN_TOTAL )         strcpy( dname, "TOSTRAIN" );
-    else if ( dt==-CONDIF_TEMPERATURE )          strcpy( dname, "NDTEMP" );
-    else {
-      strncpy( dname, db_name(dof_label[iuknwn]), 8 );
-      dname[8] = '\0';
-    }
-    char compnames[6][12];
-    long int compidx[6] = {0,0,0,0,0,0};
-    if      ( dsvm==-SCALAR ) {
-      ncomp = 1; ictype = 1;
-      strncpy( compnames[0], "V", 8 ); compnames[0][8]='\0';
-      sprintf( compnames[0], "%s", db_name(dof_label[iuknwn]) );
-    }
-    else if ( dsvm==-VECTOR ) {
-      ncomp = 3; ictype = 2;
-      if ( strcmp(dname,"DISP")==0 ) {
-        strcpy( compnames[0], "D1" ); strcpy( compnames[1], "D2" );
-        strcpy( compnames[2], "D3" );
-      }
-      else if ( strcmp(dname,"VELO")==0 ) {
-        strcpy( compnames[0], "V1" ); strcpy( compnames[1], "V2" );
-        strcpy( compnames[2], "V3" );
-      }
-      else {
-        sprintf( compnames[0], "%sX", dname );
-        sprintf( compnames[1], "%sY", dname );
-        sprintf( compnames[2], "%sZ", dname );
-      }
-      compidx[0]=0; compidx[1]=1; compidx[2]=2;
-    }
-    else {
-      ncomp = 6; ictype = 4;
-      const char* tens[6] = { "SXX","SYY","SZZ","SXY","SYZ","SZX" };
-      if ( strcmp(dname,"STRESS")==0 ) {
-        for ( int k=0;k<6;k++ ) strcpy( compnames[k], tens[k] );
-      }
-      else if ( strcmp(dname,"TOSTRAIN")==0 ) {
-        const char* tenst[6] = { "EXX","EYY","EZZ","EXY","EYZ","EZX" };
-        for ( int k=0;k<6;k++ ) strcpy( compnames[k], tenst[k] );
-      }
-      else {
-        for ( int k=0;k<6;k++ ) sprintf( compnames[k], "C%1d", k+1 );
-      }
-      // Voigt order xx,yy,zz,xy,yz,zx via stress_indx
-      compidx[0]=stress_indx(0,0); compidx[1]=stress_indx(1,1);
-      compidx[2]=stress_indx(2,2); compidx[3]=stress_indx(0,1);
-      compidx[4]=stress_indx(1,2); compidx[5]=stress_indx(2,0);
-    }
+  // node_bounded flag of primary unknown ipu (velocity: also displacement)
+  auto bounded = [&]( long int n, long int ipu ) -> long int {
+    if ( !db_active_index( NODE_BOUNDED, n, VERSION_NORMAL ) ) return 0;
+    long int *b = db_int( NODE_BOUNDED, n, VERSION_NORMAL );
+    return b[ipu]!=0;
+  };
+  auto vel_bounded = [&]( long int n, long int k ) -> long int {
+    if ( k>=ndim ) return 0;
+    if ( bounded( n, vel_indx/nder+k ) ) return 1;
+    return materi_displacement && bounded( n, dis_indx/nder+k );
+  };
+  const char bcomp[3][9] = { "B1", "B2", "B3" };
+  const char bo[1][9] = { "BO" };
 
-    char r1[80];
-    sprintf( r1, " -4  %-8s%4ld    1\n", dname, ncomp );
-    out << r1;
-    for ( long int k=0; k<ncomp; k++ ) {
-      char r2[160];
-      long int icind1=0, icind2=0;
-      if      ( ictype==2 )      { icind1 = k+1; icind2 = 0; }
-      else if ( ictype==4 ) {
-        // CalculiX order: SXX(1,1) SYY(2,2) SZZ(3,3) SXY(1,2) SYZ(2,3) SZX(3,1)
-        const long int m1[6] = {1,2,3,1,2,3};
-        const long int m2[6] = {1,2,3,2,3,1};
-        icind1 = m1[k]; icind2 = m2[k];
+  // 5: BOUNDA_X/Y/Z
+  if ( materi_velocity ) {
+    const char *bname[3] = { "BOUNDA_X", "BOUNDA_Y", "BOUNDA_Z" };
+    for ( long int j=0; j<ndim; j++ )
+      block( bname[j], 2, bcomp, i123, zero, [&]( long int n, long int k ) {
+        return ( k==j && vel_bounded( n, j ) ) ? 1. : 0.; } );
+  }
+  // 6: beam rotation
+  if ( beam_rotation ) {
+    long int nrot = ( ndim==3 ) ? 3 : 1, first = 3-nrot;
+    for ( long int j=0; j<3; j++ )
+      block( "BOUNDA_D", 2, bcomp, i123, zero, [&]( long int n, long int k ) {
+        return ( k==j && j>=first && bounded( n, rot_indx/nder+j-first ) ) ?
+          1. : 0.; } );
+  }
+  // 7, 8: temperature, pressure
+  if ( condif_temperature )
+    block( "BOUNDA_D", 1, bo, one, zero, [&]( long int n, long int ) {
+      return bounded( n, temp_indx/nder ) ? 1. : 0.; } );
+  if ( groundflow_pressure )
+    block( "BOUNDA_D", 1, bo, one, zero, [&]( long int n, long int ) {
+      return bounded( n, pres_indx/nder ) ? 1. : 0.; } );
+  // 9: BOUNDARY: the node_boundary record when it exists (input,
+  // mesh_boundary, contact, geometry_boundary), else the mesh boundary
+  // (the Professional always has the record)
+  {
+    long int max=-1, *on_boundary=NULL;
+    if ( db_max_index( NODE_BOUNDARY, max, VERSION_NORMAL, GET )<0 )
+      on_boundary = mesh_boundary_nodes( 0 );
+    block( "BOUNDARY", 1, bo, one, zero, [&]( long int n, long int ) {
+      if ( on_boundary!=NULL ) return on_boundary[n] ? 1. : 0.;
+      long int b = -NO;
+      db( NODE_BOUNDARY, n, &b, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      return b==-YES ? 1. : 0.; } );
+    delete[] on_boundary;
+  }
+  // 10: FORCE_GR, density * gravity averaged over the elements of a node
+  if ( db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) {
+    double g[MDIM];
+    array_set( g, 0., MDIM );
+    db( FORCE_GRAVITY, 0, idum, g, ldum, VERSION_NORMAL, GET );
+    std::vector<double> fsum( (max_node+1)*3, 0. );
+    std::vector<long int> fcount( max_node+1, 0 );
+    for ( element=0; element<=max_element; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      double density = 0.;
+      db( GROUP_MATERI_DENSITY, element_group, idum, &density, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      for ( long int k=1; k<length; k++ ) {
+        long int n = el[k];
+        fcount[n]++;
+        for ( long int j=0; j<ndim; j++ ) fsum[n*3+j] += density*g[j];
       }
-      sprintf( r2, " -5  %-8s    1%5ld%5ld%5ld\n",
-        compnames[k], ictype, icind1, icind2 );
-      out << r2;
     }
-
-    // nodal data (prepomax extrusion: the z = 1 copy repeats the values)
-    for ( long int inod_out=0; inod_out<nnode_out; inod_out++ ) {
-      inod = inod_out%(max_node+1);
-      long int layer = inod_out/(max_node+1);
-      node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-      std::string line;
-      char tmp[32];
-      sprintf( tmp, " -1%10ld", inod+1+layer*node_shift );
-      line += tmp;
-      for ( long int k=0; k<ncomp; k++ ) {
-        long int indx = base_indx;
-        double val = 0.;
-        if      ( dsvm==-VECTOR ) {
-          // FRD vectors always have 3 components; in 2D the third one is
-          // 0 (it is not part of the dof: k*nder_ would be the next dof)
-          indx = base_indx + k*nder_;
-          val = ( k<ndim ) ? node_dof[indx] : 0.;
-        }
-        else if ( dsvm==-MATRIX ) {
-          indx = base_indx + compidx[k]*nder_;
-          val = node_dof[indx];
-        }
-        else val = node_dof[indx];
-        sprintf( tmp, "%12.5E", val );
-        line += tmp;
-      }
-      out << line << "\n";
-    }
-    out << " -3\n";
+    const char fcomp[3][9] = { "F1", "F2", "F3" };
+    block( "FORCE_GR", 2, fcomp, i123, zero, [&]( long int n, long int k ) {
+      return fcount[n]>0 ? fsum[n*3+k]/fcount[n] : 0.; } );
+  }
+  // 11: REACTION
+  if ( materi_velocity ) {
+    const char rcomp[3][9] = { "R1", "R2", "R3" };
+    block( "REACTION", 2, rcomp, i123, zero, [&]( long int n, long int k ) {
+      return vel_bounded( n, k ) ?
+        db_dbl( NODE_RHSIDE, n, VERSION_NORMAL )[vel_indx/nder+k] : 0.; } );
   }
 
-  out << " -3\n";
+  fclose( fp );
+  if ( !separate ) frd_yes_counter = counter;
 
-  out.close();
-
-  db_version_delete( VERSION_PRINT );
   delete[] dof_label;
   delete[] dof_type;
   delete[] dof_scal_vec_mat;
-  delete[] nodes;
   delete[] el;
 
   if ( swit ) pri( "Out routine PRINT_FRD" );

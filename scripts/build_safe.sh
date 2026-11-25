@@ -787,10 +787,10 @@ fi
 
 # freq_timeint: 3 prints SOLO en t=0.16, 0.32, 0.41 (ejemplo del manual
 # 6.291: control_timestep 10 0.04 0.41 + frequency_timeinterval 10 0.15)
-FTI0=$(grep "100CL" "$T2014/freq_timeint0.frd" 2>/dev/null | awk '{print $3}')
-FTI1=$(grep "100CL" "$T2014/freq_timeint1.frd" 2>/dev/null | awk '{print $3}')
-FTI2=$(grep "100CL" "$T2014/freq_timeint2.frd" 2>/dev/null | awk '{print $3}')
-NFRD_TI=$(ls "$T2014"/freq_timeint?.frd 2>/dev/null | wc -l)
+FTI0=$(grep -m1 "100CL" "$T2014/freq_timeint_0000.frd" 2>/dev/null | awk '{print $3}')
+FTI1=$(grep -m1 "100CL" "$T2014/freq_timeint_0001.frd" 2>/dev/null | awk '{print $3}')
+FTI2=$(grep -m1 "100CL" "$T2014/freq_timeint_0002.frd" 2>/dev/null | awk '{print $3}')
+NFRD_TI=$(ls "$T2014"/freq_timeint_????.frd 2>/dev/null | wc -l)
 if [ "$NFRD_TI" = "3" ] && \
    awk -v a="$FTI0" -v b="$FTI1" -v c="$FTI2" \
    'BEGIN{ d1=a-0.16; d2=b-0.32; d3=c-0.41;
@@ -820,10 +820,10 @@ fi
 
 # freq_timestep: 3 prints SOLO en t=0.20, 0.40, 0.41 (ejemplo del manual
 # 6.292: control_print_frequency_timestep 22 5)
-FTS0=$(grep "100CL" "$T2014/freq_timestep0.frd" 2>/dev/null | awk '{print $3}')
-FTS1=$(grep "100CL" "$T2014/freq_timestep1.frd" 2>/dev/null | awk '{print $3}')
-FTS2=$(grep "100CL" "$T2014/freq_timestep2.frd" 2>/dev/null | awk '{print $3}')
-NFRD_TS=$(ls "$T2014"/freq_timestep?.frd 2>/dev/null | wc -l)
+FTS0=$(grep -m1 "100CL" "$T2014/freq_timestep_0000.frd" 2>/dev/null | awk '{print $3}')
+FTS1=$(grep -m1 "100CL" "$T2014/freq_timestep_0001.frd" 2>/dev/null | awk '{print $3}')
+FTS2=$(grep -m1 "100CL" "$T2014/freq_timestep_0002.frd" 2>/dev/null | awk '{print $3}')
+NFRD_TS=$(ls "$T2014"/freq_timestep_????.frd 2>/dev/null | wc -l)
 if [ "$NFRD_TS" = "3" ] && \
    awk -v a="$FTS0" -v b="$FTS1" -v c="$FTS2" \
    'BEGIN{ d1=a-0.20; d2=b-0.40; d3=c-0.41;
@@ -1614,8 +1614,10 @@ run_ok "$T2026" convection_apply_yes1
 # ---------------------------------------------------------------------
 # C24 (2026-10-05): control_print_frd / control_print_gmsh loop over the
 # PRIMARY unknowns (as print_vt.cc and print_dof after C23). Single quad4
-# with derivatives: the FRD must hold exactly VELO DISP STRESS TOSTRAIN
-# NDTEMP (once each), node 2 D1 = 1e-2 and D3 = 0 (2D), SXX = 10; the
+# with derivatives: the FRD must hold each dof once (C27, Professional
+# layout: scalars, vectors, matrices, then BOUNDA_X/Y, BOUNDA_D, BOUNDARY,
+# REACTION; no derivative blocks), node 2 D1 = 1e-2 and D3 = 0 (2D),
+# S11 = 10; the
 # gmsh file 17 node_ fields (2+2+6+6+1 components), no heap garbage.
 # Before C24: 68 FRD blocks and 324 node_ fields (shifted duplicates).
 # The .frd is appended to when it exists, so both outputs are removed
@@ -1625,14 +1627,14 @@ rm -f "$T2026/print_frd_gmsh_dof_loop1.frd" "$T2026/print_frd_gmsh_dof_loop1.msh
 run_ok "$T2026" print_frd_gmsh_dof_loop1
 FRDL="$T2026/print_frd_gmsh_dof_loop1.frd"
 MSHL="$T2026/print_frd_gmsh_dof_loop1.msh"
-if [ "$(awk '$1=="-4"{printf "%s ", $2}' "$FRDL" 2>/dev/null)" = "VELO DISP STRESS TOSTRAIN NDTEMP " ] && \
-   awk '$1=="-4"{b=$2} b=="DISP" && $1=="-1" && $2==2 { if ($3!="1.00000E-02" || $5!="0.00000E+00") bad=1; n++ }
-        b=="STRESS" && $1=="-1" && $2==2 { if ($3!="1.00000E+01") bad=1; n++ }
+if [ "$(awk '$1=="-4"{printf "%s ", $2}' "$FRDL" 2>/dev/null)" = "NDTEMP VELOCITY DISP STRESS TOSTRAIN BOUNDA_X BOUNDA_Y BOUNDA_D BOUNDARY REACTION " ] && \
+   awk '$1=="-4"{b=$2} b=="DISP" && $1=="-1" && $2==2 { if ($3!="1.00000e-02" || $5!="0.00000e+00") bad=1; n++ }
+        b=="STRESS" && $1=="-1" && $2==2 { if ($3!="1.00000e+01") bad=1; n++ }
         END { exit (bad || n!=2) }' "$FRDL" && \
    [ "$(grep -c '^"node_' "$MSHL" 2>/dev/null)" = "17" ] && \
    [ "$(grep '^"node_' "$MSHL" | sort -u | wc -l)" = "17" ] && \
    ! rg -q 'e-3[0-9][0-9]' "$FRDL" "$MSHL"; then
-  check_ok "print_frd_gmsh_dof_loop1 (C24: 5 FRD blocks, 17 gmsh node_ fields, D3=0, SXX=10)"
+  check_ok "print_frd_gmsh_dof_loop1 (C24/C27: one FRD block per dof + 5 record blocks, 17 gmsh node_ fields, D3=0, SXX=10)"
 else
   check_fail "print_frd_gmsh_dof_loop1" "FRD/gmsh blocks not one per primary dof (C24)"
 fi
@@ -3581,8 +3583,11 @@ pro_files_check() {
     timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
   local got
-  got=$(cd "$d" && for f in $(ls | grep -v "^$t\.\|^tn\.\|tochnog.log" | LC_ALL=C sort); do
-          echo "== $f"; cat "$f"; done | md5sum | awk '{print $1}')
+  # the input, its .dbs and logs are left out, except the <t>.frd / <t>.msh
+  # print files; the FRD 1UDATE / 1UTIME lines (run date) are left out (C27)
+  got=$(cd "$d" && for f in $(ls | awk -v t="$t." 'index($0,t)==1 && $0 !~ /\.(frd|msh)$/ {next}
+          /^tn\.|tochnog\.log|flavia/ {next} {print}' | LC_ALL=C sort); do
+          echo "== $f"; grep -v "^    1U\(DATE\|TIME\) " "$f"; done | md5sum | awk '{print $1}')
   if [ "$rc" = "0" ] && [ "$got" = "$md5" ]; then check_ok "$t ($msg)";
   else check_fail "$t" "rc=$rc, print files differ from the Professional (md5 $got): $(ls "$d" | tr '\n' ' ')"; fi
   rm -rf "$d"
@@ -3591,6 +3596,37 @@ pro_files_check control_print_dof_files1 0860c24963452b109c6eae0d3efa58e8 \
   "dof files = Professional: <dof>.<suffix>, coord_<idim>.<suffix>"
 pro_files_check control_print_history_names1 98d8f7c2375330317f8d8be146d79aaa \
   "history files = Professional: <record>_<index>_<item>.his, smooth_*"
+# C27 (owner 2026-11-25): control_print_frd in the Professional layout
+# (header, Tochnog numbers, 1PSTEP/100CL per block, scalar/vector/matrix
+# order, VELOCITY/S11/T11 names, ALL, BOUNDA_*, BOUNDARY, FORCE_GR,
+# REACTION, 9999 at the end of the run, <base>_%03ld / _%04ld files).
+# layout2 has `derivatives`: its digest is the Professional one of layout1
+# (no derivative blocks, DIVERGENCES C27-FRD).
+pro_files_check control_print_frd_layout1 764342c8cabd3d1e60477f5a9fed83e1 \
+  "frd = Professional: quad4 materi + condif, record blocks"
+pro_files_check control_print_frd_layout2 128d8e64e8c0048bcf7ca9559a53138e \
+  "frd with derivatives = Professional without (value blocks only)"
+pro_files_check control_print_frd_layout3 5108d78ce069de6423ba5981b4679b2e \
+  "frd = Professional: time formats, 1PSTEP counter/increment/step, 9999"
+pro_files_check control_print_frd_layout4 dd3b5c9b9d0ee8ff048ef28ba4b9d781 \
+  "frd -separate_index = Professional: <base>_%03ld.frd"
+pro_files_check control_print_frd_layout5 591ca4f576a070817584bfe76f995924 \
+  "frd = Professional: node and element numbers kept"
+pro_files_check control_print_frd_layout6 1fb9838145d27ed037ed2191abec6394 \
+  "frd prepomax = Professional: extrusion n+max_node+1"
+pro_files_check control_print_frd_layout7 96728a3cdb97e19cf7345d43ad0feb58 \
+  "frd = Professional: 3D hex8, FORCE_GR, BOUNDA_Z"
+D27=$(mktemp -d)
+cp "$T2026/control_print_frd_matrix1.dat" "$D27/"
+( cd "$D27" && ulimit -v "$TN_MEMLIMIT_KB" &&
+  timeout 60 "$REPO_DIR/build/$TN_BIN" control_print_frd_matrix1.dat > /dev/null 2>&1 )
+if awk '$1=="-4"{b=$2} b=="STRESS" && $1=="-1" && $2==1 { ok=($7=="0.00000e+00" && $8=="5.00000e+00"); n++ }
+        END { exit !(n==1 && ok) }' "$D27/control_print_frd_matrix1.frd" 2>/dev/null; then
+  check_ok "control_print_frd_matrix1 (sigxz under S13, CalculiX order; C27-FRD)"
+else
+  check_fail "control_print_frd_matrix1" "sigxz not in the S13 column of the frd"
+fi
+rm -rf "$D27"
 # F5 T5 U3a: groundflow_phreatic_only (manual 6.581): the unlisted group loses
 # -groundflow and its group_groundflow_* records (the Professional .dbs is the same).
 run_ok "$T2026" groundflow_phreatic_only1
@@ -4415,11 +4451,11 @@ pv_case print_frd_freecad2 'frd file with TOSTRAIN' \
 pv_case control_print_frd_freecad1 'no frd file without materi_strain_total' \
   '! ls *.frd >/dev/null 2>&1'
 pv_case print_frd_prepomax1 '8 nodes, hex8 1 2 4 3 6 7 9 8' \
-  'grep -q "^     2C *8 *1$" print_frd_prepomax1.frd && grep -q "^ -1         6 0.00000E+00 0.00000E+00 1.00000E+00" print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" print_frd_prepomax1.frd && grep -q "^ -1         1    1    0" print_frd_prepomax1.frd'
+  'grep -q "^    2C *8 *1$" print_frd_prepomax1.frd && grep -q "^ -1         6 0.00000e+00 0.00000e+00 1.00000e+00" print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" print_frd_prepomax1.frd && grep -q "^ -1         1    1    0" print_frd_prepomax1.frd'
 pv_case print_frd_prepomax2 'penta6 1 2 3 6 7 8 and 2 4 3 7 9 8' \
   'grep -q "^ -2         1         2         3         6         7         8$" print_frd_prepomax2.frd && grep -q "^ -2         2         4         3         7         9         8$" print_frd_prepomax2.frd && grep -q "^ -1         2    2    0" print_frd_prepomax2.frd'
 pv_case control_print_frd_prepomax1 '8 nodes, hex8' \
-  'grep -q "^     2C *8 *1$" control_print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" control_print_frd_prepomax1.frd'
+  'grep -q "^    2C *8 *1$" control_print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" control_print_frd_prepomax1.frd'
 # ---------------------------------------------------------------------
 # F5 T4 U9a: continuum quad6 (manual 6.413). dbs_near <file> <record>
 # <index> <column (1-based after the index)> <value> <tol>: value targets

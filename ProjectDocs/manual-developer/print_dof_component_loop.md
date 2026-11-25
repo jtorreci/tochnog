@@ -62,9 +62,9 @@ fix, F0 T6, 2026-10-05).
   ipuknwn*nder_`, type, label and dof type read at `iuknwn`).
 - `print_frd()`: an FRD vector block always has 3 components; in 2D the
   third (`D3`, `V3`, ...) is now written as 0 instead of reading
-  `iuknwn + 2*nder_` (the next dof). Result names and component names
-  are unchanged (`VELO`, `DISP`, `STRESS`/`SXX..`, `TOSTRAIN`/`EXX..`,
-  `NDTEMP`; other dofs: dof label truncated to 8 characters).
+  `iuknwn + 2*nder_` (the next dof). Since C27 (2026-11-25) the names
+  and the block layout are those of the Professional; see
+  [control_print_frd](control_print_frd.md).
 - `print_gmsh()`: the field names are now built from the dof TYPE
   (`DOF_TYPE`, newly read): `node_materi_velocity_0`,
   `node_materi_stress_xx`, `node_condif_temperature`, ... (same base

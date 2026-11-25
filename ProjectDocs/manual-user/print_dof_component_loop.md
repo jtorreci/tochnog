@@ -49,9 +49,9 @@ Example: `validation-suite/test-2026/print_frd_gmsh_dof_loop1.dat`.
 - `control_print_dof` file layout: closed 2026-11-25, one file per dof
   as the Professional (BACKLOG C26, see
   [control_print_dof](control_print_dof.md)).
-- FRD: the Professional writes a `1PSTEP` header per block, an extra
-  `ALL` vector component, the names `VELOCITY`, `S11`.., `T11`.., extra
-  boundary/reaction blocks, and with `derivatives` one block per
-  derivative. gmsh: the Professional writes vectors/tensors as one
+- FRD layout: closed 2026-11-25, the Professional layout (`1PSTEP` per
+  block, `ALL`, `VELOCITY`, `S11`.., boundary/reaction blocks), except its
+  derivative blocks (BACKLOG C27, see
+  [control_print_frd](control_print_frd.md)). gmsh: the Professional writes vectors/tensors as one
   multi-component field (`node_materi_velocity`) and extra
   boundary/rhside fields. The values of the dofs agree (BACKLOG C27).

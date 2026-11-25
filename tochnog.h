@@ -2786,6 +2786,8 @@ void      print_unknownsrhside( void );
 void      print_vtk( long int icontrol, long int task=-YES );
 void      print_gmsh( long int icontrol, long int task );
 void      print_frd( long int icontrol, long int task );
+void      print_frd_end( void );
+long int *mesh_boundary_nodes( long int set_elements );
 long int  print_option( long int global_name, long int control_name,
             long int icontrol, long int default_value );
 void      print_option_list( long int global_name, long int control_name,
