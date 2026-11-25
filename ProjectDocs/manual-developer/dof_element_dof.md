@@ -34,6 +34,9 @@ denominator), and `elem.cc` lists them explicitly in the
 because the 9-slot `epp_indx` window of those lists runs past the 6
 plastic strain slots (it also covers the first stress slot; left as is,
 BACKLOG C103).
+The nodal f is read by the nonlocal `fn` (`nonloc.cc`) and the gradient
+term (`plasti.cc`): nonlocal models changed with this fix (owner accepted,
+2026-11-25; test `materi_plasti_f_nonlocal_recovery1`).
 
 Differences: DIVERGENCES DOF-ELEMENT-DOF-SET (class B): the Professional
 also marks the other non-principal dofs `-yes` (`void` for example).

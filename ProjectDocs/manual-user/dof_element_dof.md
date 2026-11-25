@@ -52,7 +52,11 @@ same record with `global_element_dof_apply -no`.
   integration points and recovered to the nodes like kappa and damage, so
   their values equal the Professional too (test
   `test-2026/materi_work_f_intpnt1`). Before, the integration points held
-  the node values of the previous iteration interpolated back.
+  the node values of the previous iteration interpolated back. Models with
+  a nonlocal yield function (`materi_plasti_f_nonlocal`) use the nodal f,
+  so their results changed slightly with this fix (examp19: sigxx at the
+  post point 0.1121 -> 0.1155, accepted by the owner; test
+  `test-2026/materi_plasti_f_nonlocal_recovery1`).
 - The Professional also marks the other non-principal dofs `-yes` (for
   example `materi_void_fraction`); the GNU still evolves those at the nodes
   and marks them `-no` (DIVERGENCES DOF-ELEMENT-DOF-SET, class B).

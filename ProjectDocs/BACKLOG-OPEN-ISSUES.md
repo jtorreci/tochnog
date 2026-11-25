@@ -2940,6 +2940,14 @@ Original report:
   `elem.cc` restore/store windows of the strain blocks are 9 slots wide
   (MDIM*MDIM) for 6 slots, so the `epp_indx` window also covers the next
   dofs (f, work, or the first stress slot).
+- **Nonlocal models** (independent verifier, 2026-11-25): the nodal f is the
+  input of the nonlocal `fn` (`nonloc.cc`) and of the gradient term
+  (`plasti.cc`), so the stresses of `materi_plasti_f_nonlocal` models change
+  (examp19: post_point 1 sigxx 0.112096 -> 0.115507, kap 0.00654020 ->
+  0.00655852; up to 0.34 % in sigxx; f uniform under a uniform stress
+  now). Owner 2026-11-25: "opción 1, acepta el cambio y documéntalo". Test
+  `test-2026/materi_plasti_f_nonlocal_recovery1`. The Professional rejects
+  `options_nonlocal` (no reference).
 
 ### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03) — DECIDED 2026-11-25 (class A, owner)
 
@@ -2973,6 +2981,21 @@ Original report:
   Pre-existing (the node loop before C100 had the same order). No suite
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
+
+### C139. GNU rejects the `post_calcul` item names as input (K12 verifier, 2026-11-25)
+
+- **Found:** `target_item ... -node_dof_calcul 8 -va0_sig` and `control_print_node -node_dof_calcul -va0_sig` stop with "I do not know : -va0_sig"; the Professional 02-08-2026 accepts both (the names of its `post_calcul_label`). The GNU accepts the slot number only. With `-materi_stress` as item, `control_print_node` writes the three `-privec` components appended in one `ve0_sig.N` file (the Professional rejects that form and uses `-ve0x_sig`).
+- **Severity:** LOW. **Effort:** small/medium (register the item names, as the pure names `norx_sig` / `k0_sig` already are).
+
+### C138. `MCALCUL` 20: more than 20 `post_calcul` items abort (K12 verifier, 2026-11-25)
+
+- **Found:** 24 items stop the GNU with "MCALCUL too small. Increase it in tochnog.h and recompile."; the Professional 02-08-2026 accepts them (probe k12 `g3`).
+- **Severity:** LOW. **Effort:** small (raise the constant; check the record lengths that use it).
+
+### C137. `sort()` of three equal principal values duplicates an eigenvector (K12 verifier, 2026-11-25)
+
+- **Found:** `math.cc` `sort()` takes `min_indx == max_indx` when the three values are equal, so one eigenvector is copied twice: a hydrostatic stress gives `ve0 == ve2` in `post_calcul -privec` (probe k12 `hyd`); the Professional writes three orthogonal vectors. `failure.cc` uses only the values (not affected).
+- **Severity:** LOW. **Effort:** small.
 
 ### C136. `global_element_dof_apply -no` with `-hex27` differs from the Professional (F5 T4 U9d, 2026-11-11)
 
@@ -3928,6 +3951,9 @@ Original report:
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
+| C138 | K12 verifier | `MCALCUL` 20: more than 20 `post_calcul` items abort (Professional accepts 24) | LOW | small |
+| C137 | K12 verifier | `sort()` duplicates an eigenvector for three equal principal values (`-privec` hydrostatic) | LOW | small |
 | C136 | F5 T4 U9d | `global_element_dof_apply -no` with `-hex27`: nodal stresses up to 1.8 of 20 off the Professional (`-yes` equal) | LOW | medium |
 | C135 | F5 T4 U9d | Professional `other/map1` hex27 ring: `-disz` 1245 -1.7795e-05 vs -1.9017e-05 (target missed), also without the map | MEDIUM | medium |
 | C134 | F5 T4 U9d | `control_mesh_map`: the quadratic result keeps the interpolated linear stresses (15 % on a coarse column, = Professional) — decided 2026-11-11: keep the Professional behaviour | MEDIUM | medium |

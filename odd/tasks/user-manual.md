@@ -163,3 +163,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 - L28 (2026-11-25) Owner on MESH-MAP-HEX20: "vale. Realmente ahora no se pierde mucho al llevar a hex27. Lo dejamos como
   A y documentamos como limitación que resolveremos cuando se implemente hex20". Row moved B -> A (docs only); counts A 61,
   B 49, C 47, D 69, total 226. Class B triage round 2 closed; next: independent verifier over 967a0c5..this commit.
+- L29 (2026-11-25) Independent verifier over a4ddf4c..0a99919: K12, F3-ULDISP, f/work pass (failure.cc not affected),
+  suite 1455 OK. Blocker: nonlocal-f models change stresses (examp19 sigxx 0.112096 -> 0.115507). Owner: "opción 1,
+  acepta el cambio y documéntalo". Test materi_plasti_f_nonlocal_recovery1, docs; advisories filed as C137 (sort of equal
+  eigenvalues), C138 (MCALCUL 20), C139 (post_calcul names not accepted as input). Verifier worktree removed.
