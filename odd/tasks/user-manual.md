@@ -157,3 +157,6 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   with strain_recovery_weight (materi.cc + general.cc denominator), dof_element_dof -yes. Probes w1-w3: ip, node and
   record values = Pro (w2 with yielding). void not changed (GNU evolves it at the nodes). Test materi_work_f_intpnt1.
   Suite 1454 OK / 0 FALLO before adding the test.
+- L27 (2026-11-25) Owner on DOF-LIMIT-PRESCRIBED: "si, a mi también me parece más correcto lo que hace GNU. Si el dof
+  prescrito está fuera de límites, archivar ese valor no es físico". Row moved B -> A (docs only); counts A 60, B 50,
+  C 47, D 69, total 226.

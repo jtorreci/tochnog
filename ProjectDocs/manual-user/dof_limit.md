@@ -58,7 +58,9 @@ disx 0.005. Both equal the Professional 02-08-2026.
   sees the clamped prescribed values. The final `node_dof` is the same; the
   element records of elements with a prescribed node outside its limit
   can differ (a prescribed value outside its own limit is a contradictory
-  input). DIVERGENCES DOF-LIMIT-PRESCRIBED (class B).
+  input). Deliberate divergence DOF-LIMIT-PRESCRIBED (class A, owner
+  2026-11-25): a prescribed value outside its limit is not physical, so the
+  material pass uses the clamped value that the node keeps.
 - With `derivatives` the limits apply to the primary value of each dof
   only (one pair per dof, not per derivative); not compared with the
   Professional.

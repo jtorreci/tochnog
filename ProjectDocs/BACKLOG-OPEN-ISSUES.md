@@ -2941,7 +2941,12 @@ Original report:
   (MDIM*MDIM) for 6 slots, so the `epp_indx` window also covers the next
   dofs (f, work, or the first stress slot).
 
-### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03)
+### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03) — DECIDED 2026-11-25 (class A, owner)
+
+- **Decision** (owner 2026-11-25: "si, a mi también me parece más correcto lo
+  que hace GNU. Si el dof prescrito está fuera de límites, archivar ese valor
+  no es físico"): the GNU keeps clamping the prescribed node before the
+  material pass. DIVERGENCES DOF-LIMIT-PRESCRIBED (class A).
 
 - **Measured** (probe `b_m22`): the Professional element pass uses the
   unclamped prescribed values; the GNU post-solve material pass sees the
