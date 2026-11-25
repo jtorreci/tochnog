@@ -34,7 +34,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), round 2: K09, PPD, C26/C90 done | this commit |
 | T7 | S4 | inline | C26/C90 print files = Professional (L12-L13) | this commit |
 | T8 | S4 | inline (Pro measurement: 1 explorer) | done (L15): C27 FRD layout = Professional except class D C27-FRD | this commit |
-| T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | in progress: C27 gmsh layout = Professional (L14) | - |
+| T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | done (L16): C27 gmsh layout = Professional except class D C27-GMSH | dfb23eb + this commit |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -115,3 +115,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   columns xz/yz swapped, 3C count without quad9/prism18, tria6 with 4 nodes, negative zero. Probes byte-equal to the
   Pro except those, roundoff and known solution differences; residual: BOUNDARY of tet10/prism18 (element_normal_sides).
   Tests control_print_frd_layout1-7 (md5 = Pro, date lines out) + control_print_frd_matrix1. Suite 1443 OK / 0 FALLO.
+- L16 (2026-11-25) T9: writer in worktree dev/c27-gmsh (3d58afa), cherry-picked as dfb23eb: print_gm.cc in the Pro layout,
+  record element_flux_temperature (elem.cc), tests control_print_gmsh_layout1/2, _files1, _derivatives1 (pro_msh_check).
+  Merge: both units had extracted a boundary helper; kept the gmsh signature mesh_boundary_nodes(on_boundary, element_on)
+  and adapted print_fr.cc. Merged suite 1447 OK / 0 FALLO, 226/226. DIVERGENCES: C27 out of B, class D rows C27-FRD and
+  C27-GMSH; counts A 59, B 53, C 47, D 69, total 228. Residuals in BACKLOG C27 (boundary of tet10/prism/bar3 meshes,
+  gmsh node_bounda_force, 2D beam rotation).

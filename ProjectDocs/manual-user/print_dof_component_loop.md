@@ -52,6 +52,8 @@ Example: `validation-suite/test-2026/print_frd_gmsh_dof_loop1.dat`.
 - FRD layout: closed 2026-11-25, the Professional layout (`1PSTEP` per
   block, `ALL`, `VELOCITY`, `S11`.., boundary/reaction blocks), except its
   derivative blocks (BACKLOG C27, see
-  [control_print_frd](control_print_frd.md)). gmsh: the Professional writes vectors/tensors as one
-  multi-component field (`node_materi_velocity`) and extra
-  boundary/rhside fields. The values of the dofs agree (BACKLOG C27).
+  [control_print_frd](control_print_frd.md)).
+- gmsh layout: closed 2026-11-25 the same way: one multi-component field
+  per dof (`node_materi_velocity`), boundary/rhside fields and
+  integration-point element fields as the Professional (see
+  [control_print_gmsh](control_print_gmsh.md)).

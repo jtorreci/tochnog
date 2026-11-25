@@ -634,7 +634,7 @@ page lists its own in "Differences with the Professional version".
 
 ## PRINT_DOF COMPONENT LOOP (2026-10-05)
 
-- [print_dof_component_loop](print_dof_component_loop.md) — `control_print_dof` files now hold each dof component once per node and print (vector/stress blocks were repeated and some lines carried random `e-3xx` values); `dof.*` files are shorter than with older binaries. Same fix for the `control_print_frd` / `control_print_gmsh` files (one block per dof; gmsh fields named after the dof type, e.g. `node_materi_velocity_0`).
+- [print_dof_component_loop](print_dof_component_loop.md) — `control_print_dof` files now hold each dof component once per node and print (vector/stress blocks were repeated and some lines carried random `e-3xx` values); `dof.*` files are shorter than with older binaries. Same fix for the `control_print_frd` / `control_print_gmsh` files (one block per dof; since C27 both files have the Professional layout, gmsh fields named after the dof type, e.g. `node_materi_velocity`).
 
 ## K11 NODAL STRAIN RECOVERY (2026-10-06)
 

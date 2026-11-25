@@ -1148,7 +1148,7 @@ Original report:
   checks.
 - **Severity**: **LOW**. **Effort**: **cheap/medium**.
 
-### C27. FRD / gmsh file layout differs from the Professional
+### C27. FRD / gmsh file layout differs from the Professional — RESOLVED 2026-11-25 (= Professional, class B triage)
 
 - **Symptom** (found by F1 T1, `print_frd_gmsh_dof_loop1` converted and
   run on the Professional 02-08-2026): the dof values agree, the layout
@@ -1170,6 +1170,27 @@ Original report:
   follow (post-processors: CalculiX cgx, PrePoMax, FreeCAD, gmsh); do NOT
   copy the derivative-block defect.
 - **Severity**: **LOW** (output files only). **Effort**: **medium**.
+- **Resolution** (2026-11-25, owner: "sigamos al Pro salvo en derivatives y
+  documentemos esa pequeña divergencia"; odd/tasks/user-manual.md T8/T9):
+  both layouts measured on the Professional 02-08-2026 and reproduced.
+  FRD (`print_fr.cc`): Pro header, Tochnog numbers, linear corner
+  elements, `1PSTEP`/`100CL` per block, scalar/vector/matrix order, Pro
+  names with `ALL`, `BOUNDA_*`, `BOUNDARY`, `FORCE_GR`, `REACTION`, ` 9999`
+  at the end of the run, `<base>_%03ld` / `_%04ld` files. gmsh
+  (`print_gm.cc`): `$Comments`, Tochnog ids, dummy points, `$PhysicalNames`,
+  bounda/boundary record blocks, one multi-component `node_<dof>` block per
+  dof, `node_<dof>_rhside`, integration-point means `element_<dof>`, new
+  record `element_flux_temperature` (`elem.cc`), `<base>_%03ld` / `_%04ld`
+  files, step tag = prints into the file. Not copied (DIVERGENCES class D
+  C27-FRD, C27-GMSH): the derivative blocks / shifted rhside, the FRD matrix
+  column swap, 3C count and 4-node tria6, negative zero, the gmsh quad8 map,
+  the 2D beam-rotation z flag and the ElementNodeData layout. Tests
+  `test-2026/control_print_frd_layout1-7`, `_frd_matrix1`,
+  `control_print_gmsh_layout1/2`, `_files1`, `_derivatives1` (md5 = the
+  Professional output). Residuals (not separate items): `BOUNDARY` /
+  `node_boundary` of tet10, prism6/prism18 and bar3 meshes
+  (`element_normal_sides` does not cover them); gmsh `node_bounda_force`
+  not written (no per-node GNU record); 2D beam rotation (GNU `rotz` only).
 
 ### C28. `node_force` applied with the opposite sign (and doubled in a 1D probe) — RESOLVED 2026-10-06 (F1 T6)
 
@@ -3823,7 +3844,7 @@ Original report:
 | C22 | Pro `other` | `hypo12` marginal sigyy target miss after the default-memory change — deferred (class B, 2026-10-17) | LOW | cheap |
 | C25 | — | uninitialized-buffer audit follow-ups — `pef_vel_prev` realloc resolved 2026-10-17 (`efff819`), beam/interface already fixed; NODE_EIGEN print, split, mpc, nonloc deferred (class B) | LOW | cheap |
 | C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` — RESOLVED 2026-11-25 (= Professional) | LOW | cheap/medium |
-| C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) | LOW | medium |
+| C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) — RESOLVED 2026-11-25 (= Professional, defects class D) | LOW | medium |
 | C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed | LOW | cheap/medium |
 | C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) | LOW | — |
 | C31 | Pro `other` | `tet10` nodal quadrature only degree 1 (`tet10_2` gravity) — resolved 2026-10-09 (F4 T4: Keast 5-point + LSQ recovery + HRZ lumping) | MEDIUM | medium |
