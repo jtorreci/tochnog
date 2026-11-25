@@ -31,7 +31,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T2 | S2, S3 | inline | first version done (L5); polishing open: formulas, 24 rows without page, 489 overfull | 3bca16a |
 | T3 | S3 | inline | pending: general chapters from GNU 3.0 | - |
 | T4 | S3 | tbd (batches) | pending: entries for the 727 keywords without a page | - |
-| T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), round 2: K09, PPD, C26/C90 done | this commit |
+| T5 | S4 | explorer + inline | round 2 done (L28): K09, PPD, C26/C90, C27, K12, F3-ULDISP, DOF-ELEMENT-DOF-SET (part), DOF-LIMIT-PRESCRIBED, MESH-MAP-HEX20; feature-end verifier pending | this commit |
 | T7 | S4 | inline | C26/C90 print files = Professional (L12-L13) | this commit |
 | T8 | S4 | inline (Pro measurement: 1 explorer) | done (L15): C27 FRD layout = Professional except class D C27-FRD | this commit |
 | T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | done (L16): C27 gmsh layout = Professional except class D C27-GMSH | dfb23eb + this commit |
@@ -160,3 +160,6 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 - L27 (2026-11-25) Owner on DOF-LIMIT-PRESCRIBED: "si, a mi también me parece más correcto lo que hace GNU. Si el dof
   prescrito está fuera de límites, archivar ese valor no es físico". Row moved B -> A (docs only); counts A 60, B 50,
   C 47, D 69, total 226.
+- L28 (2026-11-25) Owner on MESH-MAP-HEX20: "vale. Realmente ahora no se pierde mucho al llevar a hex27. Lo dejamos como
+  A y documentamos como limitación que resolveremos cuando se implemente hex20". Row moved B -> A (docs only); counts A 61,
+  B 49, C 47, D 69, total 226. Class B triage round 2 closed; next: independent verifier over 967a0c5..this commit.

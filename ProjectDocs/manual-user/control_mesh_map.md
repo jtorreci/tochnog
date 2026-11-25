@@ -90,8 +90,10 @@ interpolation `control_mesh_map_tet10_2`, `_prism15_2`.
   and `1 3 3 4 5 6` (a mid node, a repeated node) (DIVERGENCES
   MESH-MAP-TET10, MESH-MAP-PRISM15).
 - A `-hex20` comes back as a `-hex27` (the GNU converts every `-hex20` to
-  `-hex27`); the Professional restores the `-hex20` (DIVERGENCES
-  MESH-MAP-HEX20).
+  `-hex27`); the Professional restores the `-hex20`. Deliberate divergence
+  MESH-MAP-HEX20 (class A, owner 2026-11-25): a known limitation of the
+  GNU, which has no native `-hex20` element; little is lost with the
+  `-hex27`, and it goes away when a native `-hex20` is implemented.
 - The Professional example `other/map1` misses its target in the GNU
   (`-disz` of node 1245: GNU -1.7795e-05, Professional -1.9017e-05, target
   -1.9e-5 +- 1e-6) also without the map: the plain `-hex27` run of that
