@@ -26,6 +26,8 @@ The validation-suite input `dofid_no` (2D, `derivatives`, velocity,
 integrated velocity, displacement and stress on 4 nodes) writes `dof.21`
 with 12 components x 4 nodes = 48 lines of `x y <value>` per print
 (768 lines with garbage before the fix).
+Since 2026-11-25 (BACKLOG C26) the same print writes 12 files
+(`velx.21`, ..., `sigyz.21`) of 4 lines each, as the Professional.
 
 ## FRD and gmsh files (2026-10-05)
 
@@ -44,8 +46,9 @@ Example: `validation-suite/test-2026/print_frd_gmsh_dof_loop1.dat`.
 
 ## Differences with the Professional version
 
-- `control_print_dof -separate_index`: the Professional writes one file
-  per dof (BACKLOG C26).
+- `control_print_dof` file layout: closed 2026-11-25, one file per dof
+  as the Professional (BACKLOG C26, see
+  [control_print_dof](control_print_dof.md)).
 - FRD: the Professional writes a `1PSTEP` header per block, an extra
   `ALL` vector component, the names `VELOCITY`, `S11`.., `T11`.., extra
   boundary/reaction blocks, and with `derivatives` one block per

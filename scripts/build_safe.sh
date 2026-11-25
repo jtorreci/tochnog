@@ -193,10 +193,13 @@ HIPO_TOTAL=0
 # Sub-sprint materi_stress_force lote 1 (infraestructura): los archivos
 # materi_stress_force.* de msf_parse/msf_print/msf_errors_2dwarn (el
 # print escribe UN bloque por step_close en modo append).
-rm -f validation-suite/test-2014/dof.* \
+# C26 / C90 (2026-11-25): control_print_dof writes one file per dof
+# (sigxx.N, coord_0.N, ...) and the history file of -node_dof 4 -sigxx is
+# node_dof_4_sigxx.his (layout and names of the Professional).
+rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
       validation-suite/test-2014/freq_timeint*.frd \
       validation-suite/test-2014/freq_timestep*.frd \
-      validation-suite/test-2014/sigxx4.his \
+      validation-suite/test-2014/node_dof_4_sigxx.his \
       validation-suite/test-2014/vtk_coord1_0*.vtk \
       validation-suite/test-2014/vtk_dofcalc1_0*.vtk \
       validation-suite/test-2014/vtk_empty1_0*.vtk \
@@ -206,7 +209,7 @@ rm -f validation-suite/test-2014/dof.* \
       validation-suite/test-2014/disx.* validation-suite/test-2014/disy.* \
       validation-suite/test-2014/adis.* \
       validation-suite/test-2014/avel.* \
-      validation-suite/test-2014/node_dof_0.11 validation-suite/test-2014/node_dof_1.11 \
+      validation-suite/test-2014/node_dof_0.81 validation-suite/test-2014/node_dof_1.81 \
       validation-suite/test-2014/beam_force_moment.* \
       validation-suite/test-2014/materi_stress_force.* \
       validation-suite/test-2014/element_truss_force_0.7
@@ -677,22 +680,25 @@ N_CHECK_FAIL=0
 check_ok()   { echo "    $1: OK"; N_CHECK_OK=$((N_CHECK_OK+1)); }
 check_fail() { echo "    $1: FALLO ($2)"; CHECK_FAIL=1; N_CHECK_FAIL=$((N_CHECK_FAIL+1)); }
 
-# dof1: control_print_dof_id DEFAULT -yes -> dof.20 con 4 columnas (x y dof node)
-if awk 'NF!=4{exit 1}' "$T2014/dof.20" 2>/dev/null; then
-  check_ok "dof.20 (control_print_dof_id default -yes: lineas x y dof node)"
+# dof1: control_print_dof_id DEFAULT -yes -> sigxx.20 con 4 columnas (x y dof node)
+# (C26: un archivo por dof; sigxx porque velx.20 tambien lo escribe control_print_node)
+if [ -s "$T2014/sigxx.20" ] && awk 'NF!=4{exit 1}' "$T2014/sigxx.20" 2>/dev/null; then
+  check_ok "sigxx.20 (control_print_dof_id default -yes: lineas x y dof node)"
 else
-  check_fail "dof.20" "esperaba 4 columnas por linea (x y dof node)"
+  check_fail "sigxx.20" "esperaba 4 columnas por linea (x y dof node)"
 fi
 
-# dofid_no: control_print_dof_id -no -> dof.21 con 3 columnas (x y dof).
-# C23: 48 lineas = 12 componentes (vel 2, velint 2, dis 2, sig 6) x 4
-# nodos, una por componente, y sin basura del heap (denormales e-3xx).
-if awk 'NF!=3{exit 1}' "$T2014/dof.21" 2>/dev/null && \
-   [ "$(wc -l < "$T2014/dof.21")" = "48" ] && \
-   ! rg -q 'e-3[0-9][0-9]' "$T2014/dof.21"; then
-  check_ok "dof.21 (control_print_dof_id -no: 48 lineas x y dof, sin basura e-3xx)"
+# dofid_no: control_print_dof_id -no -> <dof>.21 con 3 columnas (x y dof).
+# C23: 12 componentes (vel 2, velint 2, dis 2, sig 6) x 4 nodos; C26: un
+# archivo por componente (sig??.21 = 6 archivos de 4 lineas), sin basura
+# del heap (denormales e-3xx).
+NS21=$(ls "$T2014"/sig??.21 2>/dev/null | wc -l)
+if [ "$NS21" = "6" ] && awk 'NF!=3{exit 1}' "$T2014"/sig??.21 2>/dev/null && \
+   [ "$(cat "$T2014"/sig??.21 | wc -l)" = "24" ] && \
+   ! rg -q 'e-3[0-9][0-9]' "$T2014"/sig??.21; then
+  check_ok "sig??.21 (control_print_dof_id -no: 6 archivos de 4 lineas x y dof, sin basura e-3xx)"
 else
-  check_fail "dof.21" "esperaba 48 lineas de 3 columnas (x y dof) sin denormales"
+  check_fail "sig??.21" "esperaba 6 archivos sig??.21 de 4 lineas de 3 columnas sin denormales (hay $NS21)"
 fi
 
 # dbmeth: -all sin tamanos; -size_tot con tamanos + matriz del sistema;
@@ -739,10 +745,10 @@ else
   check_fail "elmethod" "lineas o relacion media/nodal incorrecta"
 fi
 
-# hreltime: con tr=0.2 la ultima linea de disx1.his es 0.1 (0.3-0.2);
-# sin tr la ultima de disx2.his es 0.4
-T1=$(awk 'END{print $1}' "$T2014/disx1.his")
-T2=$(awk 'END{print $1}' "$T2014/disx2.his")
+# hreltime: con tr=0.2 la ultima linea de node_dof_1_disx.his es 0.1
+# (0.3-0.2); sin tr la ultima de node_dof_2_disx.his es 0.4
+T1=$(awk 'END{print $1}' "$T2014/node_dof_1_disx.his")
+T2=$(awk 'END{print $1}' "$T2014/node_dof_2_disx.his")
 if awk -v a="$T1" -v b="$T2" \
    'BEGIN{ d1=a-0.1; d2=b-0.4; exit !(d1<1.e-3 && d1>-1.e-3 && d2<1.e-3 && d2>-1.e-3) }'; then
   check_ok "hreltime (tr=0.2: ultima linea 0.1 vs 0.4 sin tr)"
@@ -801,13 +807,15 @@ fi
 # el bloque 11 sin frecuencia escribe dof.3..dof.12 (10 archivos) ->
 # 13 archivos en total. Sin el gate habria 13 archivos solo de dof.0..12
 # con los MISMO conteos... el discriminator real es 3 vs 10 por bloque.
-NDF_TI=$(ls "$T2014"/dof.[0-9] "$T2014"/dof.1[0-2] 2>/dev/null | wc -l)
-L0_TI=$(wc -l < "$T2014/dof.0" 2>/dev/null || echo 0)
-L12_TI=$(wc -l < "$T2014/dof.12" 2>/dev/null || echo 0)
-if [ "$NDF_TI" = "13" ] && [ "$L0_TI" = "40" ] && [ "$L12_TI" = "40" ]; then
-  check_ok "freq_timeint (dof.0..dof.12 = $NDF_TI archivos: 3 gated + 10 sin frecuencia, 40 lineas/print)"
+# C26: un archivo por dof, sigxx.0..sigxx.12 de 4 lineas (4 nodos) y
+# ningun sigxx.13.
+NDF_TI=$(ls "$T2014"/sigxx.[0-9] "$T2014"/sigxx.1[0-2] 2>/dev/null | wc -l)
+L0_TI=$(wc -l < "$T2014/sigxx.0" 2>/dev/null || echo 0)
+L12_TI=$(wc -l < "$T2014/sigxx.12" 2>/dev/null || echo 0)
+if [ "$NDF_TI" = "13" ] && [ ! -f "$T2014/sigxx.13" ] && [ "$L0_TI" = "4" ] && [ "$L12_TI" = "4" ]; then
+  check_ok "freq_timeint (sigxx.0..sigxx.12 = $NDF_TI archivos: 3 gated + 10 sin frecuencia, 4 lineas/print)"
 else
-  check_fail "freq_timeint dof.*" "esperaba 13 archivos de 40 lineas (3 gated + 10), hay $NDF_TI archivos (dof.0=$L0_TI dof.12=$L12_TI lineas)"
+  check_fail "freq_timeint sigxx.*" "esperaba 13 archivos de 4 lineas (3 gated + 10), hay $NDF_TI archivos (sigxx.0=$L0_TI sigxx.12=$L12_TI lineas)"
 fi
 
 # freq_timestep: 3 prints SOLO en t=0.20, 0.40, 0.41 (ejemplo del manual
@@ -825,24 +833,26 @@ else
   check_fail "freq_timestep" "esperaba 3 prints en 0.20/0.40/0.41, hay $NFRD_TS frd con tiempos $FTS0/$FTS1/$FTS2"
 fi
 
-# freq_timestep: dof.22 (3 prints gated) vs dof.23 (11 prints sin
-# frecuencia): mismo numero de lineas por print -> 3*L23 == 11*L22
-L22_TS=$(wc -l < "$T2014/dof.22" 2>/dev/null || echo 0)
-L23_TS=$(wc -l < "$T2014/dof.23" 2>/dev/null || echo 0)
-if [ "$L22_TS" != "0" ] && [ "$((3*L23_TS))" = "$((11*L22_TS))" ]; then
-  check_ok "freq_timestep (ratio 3*L23==11*L22: dof.22=$L22_TS lineas, dof.23=$L23_TS)"
+# freq_timestep: sigxx.22 (gated) y sigxx.23 (sin frecuencia). C26: cada
+# print reescribe su archivo (= Professional), asi que el conteo de lineas
+# ya no discrimina el gate (lo discriminan los .frd de arriba y el conteo
+# de archivos de freq_timeint): ambos con 4 lineas del ultimo print.
+L22_TS=$(wc -l < "$T2014/sigxx.22" 2>/dev/null || echo 0)
+L23_TS=$(wc -l < "$T2014/sigxx.23" 2>/dev/null || echo 0)
+if [ "$L22_TS" = "4" ] && [ "$L23_TS" = "4" ]; then
+  check_ok "freq_timestep (sigxx.22 y sigxx.23 reescritos por print: 4 lineas)"
 else
-  check_fail "freq_timestep ratio" "3*$L23_TS != 11*$L22_TS"
+  check_fail "freq_timestep sigxx" "esperaba 4 lineas en sigxx.22/23, hay $L22_TS/$L23_TS"
 fi
 
-# excepciones: control_print_history NO se gatea -> sigxx4.his tiene una
+# excepciones: control_print_history NO se gatea -> node_dof_4_sigxx.his tiene una
 # linea por paso (10 pasos de freq_timeint + 11 de freq_timestep = 21),
 # no 6 (2 bloques x 3 prints gated)
-NHIS=$(wc -l < "$T2014/sigxx4.his" 2>/dev/null || echo 0)
+NHIS=$(wc -l < "$T2014/node_dof_4_sigxx.his" 2>/dev/null || echo 0)
 if [ "$NHIS" = "21" ]; then
-  check_ok "excepcion history (sigxx4.his con $NHIS lineas = 10+11 pasos: control_print_history NO gateado)"
+  check_ok "excepcion history (node_dof_4_sigxx.his con $NHIS lineas = 10+11 pasos: control_print_history NO gateado)"
 else
-  check_fail "excepcion history" "esperaba 21 lineas en sigxx4.his (10+11 pasos), hay $NHIS"
+  check_fail "excepcion history" "esperaba 21 lineas en node_dof_4_sigxx.his (10+11 pasos), hay $NHIS"
 fi
 
 # ---------------------------------------------------------------------
@@ -1050,18 +1060,21 @@ fi
 # por parte seleccionada; el suavizado modifica la salida dof.<index>.
 # ---------------------------------------------------------------------
 
-# cpn1: labels -velx -vely (ejemplo del manual) -> vely.10 con el campo
+# C26 (2026-11-25): indices 80-82 / 84-85 (los control_print_dof de
+# freq_timeint, dof1 y dofid_no escriben vely.10/20/21 con el layout del
+# Professional).
+# cpn1: labels -velx -vely (ejemplo del manual) -> vely.80 con el campo
 # EXACTO 0/0/-0.01/-0.01 (todos los dofs Dirichlet); partes numericas
-# 0 1 -> node_dof_1.11 == vely.10; node_dof_calcul -materi_velocity
-# (post_calcul -average) -> avel.12 = (velx+vely)/2 = -0.005 arriba
-N10=$(wc -l < "$T2014/vely.10" 2>/dev/null || echo 0)
-V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.10" 2>/dev/null)
-AV12_4=$(awk 'NR==4{print $3}' "$T2014/avel.12" 2>/dev/null)
+# 0 1 -> node_dof_1.81 == vely.80; node_dof_calcul -materi_velocity
+# (post_calcul -average) -> avel.82 = (velx+vely)/2 = -0.005 arriba
+N10=$(wc -l < "$T2014/vely.80" 2>/dev/null || echo 0)
+V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.80" 2>/dev/null)
+AV12_4=$(awk 'NR==4{print $3}' "$T2014/avel.82" 2>/dev/null)
 if [ "$N10" = "4" ] && \
    awk -v v="$V10_4" 'BEGIN{d=v+0.01; exit !(d<1e-3 && d>-1e-3)}' && \
    awk -v v="$AV12_4" 'BEGIN{d=v+0.005; exit !(d<1e-3 && d>-1e-3)}' && \
-   diff -q "$T2014/vely.10" "$T2014/node_dof_1.11" >/dev/null 2>&1; then
-  check_ok "cpn1 (labels vely.10; numerico node_dof_1.11 == vely.10; calcul avel.12)"
+   diff -q "$T2014/vely.80" "$T2014/node_dof_1.81" >/dev/null 2>&1; then
+  check_ok "cpn1 (labels vely.80; numerico node_dof_1.81 == vely.80; calcul avel.82)"
 else
   check_fail "cpn1" "labels/numerico/calcul incorrectos (N10=$N10 v10_4=$V10_4 avel_4=$AV12_4)"
 fi
@@ -1069,9 +1082,9 @@ fi
 # cpn_angular: angulo en GRADOS desde +x hacia +y con middle (0.5,0.5):
 # nodo 4 (1,1) = atan2(0.5,0.5) = 45 grados EXACTO; sin sort el orden de
 # nodo es -135/-45/135/45; con sort -angle ascendente -135/-45/45/135
-A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.20" 2>/dev/null)
-A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.21" 2>/dev/null)
-A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.21" 2>/dev/null)
+A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.84" 2>/dev/null)
+A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.85" 2>/dev/null)
+A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.85" 2>/dev/null)
 if awk -v a="$A20_4" -v b="$A21_1" -v c="$A21_4" \
    'BEGIN{exit !(a-45<1e-6 && a-45>-1e-6 && b+135<1e-6 && b+135>-1e-6 && c-135<1e-6 && c-135>-1e-6)}'; then
   check_ok "cpn_angular (nodo (1,1)=45 grados; sort -angle: -135..135)"
@@ -1115,26 +1128,26 @@ else
 fi
 
 # dsmooth1: 1 pasada con -all sobre la cadena 0,1,2,3,4 -> el interior es
-# el promedio de vecinos EXACTO (1,1,2,3,3) vs raw (0,1,2,3,4) en dof.61
-SEQ60=$(awk '{printf "%s ", $2}' "$T2014/dof.60" 2>/dev/null)
-SEQ61=$(awk '{printf "%s ", $2}' "$T2014/dof.61" 2>/dev/null)
+# el promedio de vecinos EXACTO (1,1,2,3,3) vs raw (0,1,2,3,4) en velx.61
+SEQ60=$(awk '{printf "%g ", $2}' "$T2014/velx.60" 2>/dev/null)
+SEQ61=$(awk '{printf "%g ", $2}' "$T2014/velx.61" 2>/dev/null)
 if [ "$SEQ60" = "1 1 2 3 3 " ] && [ "$SEQ61" = "0 1 2 3 4 " ]; then
   check_ok "dsmooth1 (1 pasada: interior=promedio de vecinos (1,1,2,3,3) vs raw)"
 else
-  check_fail "dsmooth1" "suavizado 1 pasada incorrecto (dof.60=$SEQ60 dof.61=$SEQ61)"
+  check_fail "dsmooth1" "suavizado 1 pasada incorrecto (velx.60=$SEQ60 velx.61=$SEQ61)"
 fi
 
 # dsmooth_n: A/B 3 pasadas (1.5,1.5,2,2.5,2.5 EXACTO) vs default 10
 # pasadas (1.9375,1.96875,2,2.03125,2.0625): todos los valores a menos
 # de 0.1 de la MEDIA 2.0 (convergencia) y el nodo central x=2 EXACTO
-SEQ70=$(awk '{printf "%s ", $2}' "$T2014/dof.70" 2>/dev/null)
-D71_3=$(awk 'NR==3{print $2}' "$T2014/dof.71" 2>/dev/null)
+SEQ70=$(awk '{printf "%g ", $2}' "$T2014/velx.70" 2>/dev/null)
+D71_3=$(awk 'NR==3{printf "%g", $2}' "$T2014/velx.71" 2>/dev/null)
 if [ "$SEQ70" = "1.5 1.5 2 2.5 2.5 " ] && \
-   awk '{d=$2-2; if (d<0) d=-d; if (d>0.1) exit 1}' "$T2014/dof.71" 2>/dev/null \
+   awk '{d=$2-2; if (d<0) d=-d; if (d>0.1) exit 1}' "$T2014/velx.71" 2>/dev/null \
    && [ "$D71_3" = "2" ]; then
   check_ok "dsmooth_n (3 pasadas exactas; default 10 convergido a la media 2.0)"
 else
-  check_fail "dsmooth_n" "pasadas incorrectas (dof.70=$SEQ70 d71_3=$D71_3)"
+  check_fail "dsmooth_n" "pasadas incorrectas (velx.70=$SEQ70 d71_3=$D71_3)"
 fi
 
 # ---------------------------------------------------------------------
@@ -1578,11 +1591,11 @@ run_ok "$T2026" hardsoil_kappa_iterations2
 #   stretch1 node 2 velx 0.5 in every step (old GNU 0.5 1 1 0.5 0 0),
 #   plastic1 eppxx 0.01 / sigxx 0.015 at node 1 (old GNU 0 / 0),
 #   rigid1 eptxx = sigxx = 0 (old GNU -0.01).
-rm -f "$T2026/velx2.his"
+rm -f "$T2026/node_dof_2_velx.his"
 run_ok "$T2026" post_solve_state_stretch1
-if [ -f "$T2026/velx2.his" ] &&
-   [ "$(wc -l < "$T2026/velx2.his")" = "6" ] &&
-   awk '{ d=$2-0.5; if (d<0) d=-d; if (d>1.e-10) bad=1 } END { exit bad }' "$T2026/velx2.his";
+if [ -f "$T2026/node_dof_2_velx.his" ] &&
+   [ "$(wc -l < "$T2026/node_dof_2_velx.his")" = "6" ] &&
+   awk '{ d=$2-0.5; if (d<0) d=-d; if (d>1.e-10) bad=1 } END { exit bad }' "$T2026/node_dof_2_velx.his";
 then check_ok "post_solve_state_stretch1 (node 2 velx 0.5 in all 6 steps)";
 else check_fail "post_solve_state_stretch1" "node 2 velx history is not 0.5 in every step"; fi
 run_ok "$T2026" post_solve_state_plastic1
@@ -2352,31 +2365,31 @@ post_his_check() {
   fi
   rm -f "$T2026/$f"
 }
-post_his_check control_post_apply1 disy0.his \
+post_his_check control_post_apply1 post_point_dof_0_disy.his \
   'NR>=6 && ($2<0.0015-1e-12 || $2>0.0015+1e-12){bad=1} END{exit (NR!=10||bad)}' \
   "10 lines, disy 0.0015 from line 6"
-post_his_check post_apply2 disy0.his \
+post_his_check post_apply2 post_point_dof_0_disy.his \
   'NR==1 && ($1<0.6-1e-9 || $1>0.6+1e-9 || $2<0.0021-1e-12 || $2>0.0021+1e-12){bad=1} END{exit (NR!=5||bad)}' \
   "5 lines from t 0.6, disy 0.0021"
-post_his_check control_post_element_force1 00.his \
+post_his_check control_post_element_force1 post_element_force_result_0_0.his \
   'NR>=6 && ($2<3.2967032967-1e-8 || $2>3.2967032967+1e-8){bad=1} END{exit (NR!=10||bad)}' \
   "10 lines, force 3.2967 from line 6"
-post_his_check control_post1 00.his \
+post_his_check control_post1 post_element_force_result_0_0.his \
   'NR==10 && ($2<3.2967032967-1e-8 || $2>3.2967032967+1e-8){bad=1} NR==11 && ($2<12.0879120879-1e-8 || $2>12.0879120879+1e-8){bad=1} END{exit (NR!=11||bad)}' \
   "11 lines, index 2 force 12.0879"
-rm -f "$T2026/disy0.his"
+rm -f "$T2026/post_point_dof_0_disy.his"
 run_ok "$T2026" post_apply1
-if [ ! -f "$T2026/disy0.his" ] && \
+if [ ! -f "$T2026/post_point_dof_0_disy.his" ] && \
    ! grep -q '^post_point_dof\|^post_element_force_result' "$T2026/post_apply1.dbs"; then
   check_ok "post_apply1 (no post record, no history file)"
 else
   check_fail "post_apply1" "post records or history file present"
 fi
-rm -f "$T2026/disy0.his"
+rm -f "$T2026/post_point_dof_0_disy.his"
 # F5 W1 U4: control_timestep_until_* (Professional 02-08-2026 probes) and
 # the 2 8 4 default / record of the automatic iterations.
 run_ok "$T2026" control_timestep_until1
-post_his_check control_timestep_until2 sigyy4.his \
+post_his_check control_timestep_until2 node_dof_4_sigyy.his \
   'END{exit (NR!=14 || $1<1.4-1e-9 || $1>1.4+1e-9)}' \
   "14 lines, index 1 stopped after one step, last t 1.4"
 expected_error_ok "$T2026" control_timestep_until_error1
@@ -2390,7 +2403,7 @@ for am in "control_timestep_iterations_automatic_default1 8" \
     check_fail "$amt" "maximum iteration count is not $amn"
   fi
 done
-rm -f "$T2026/velx0.his" "$T2026/sigyy4.his"
+rm -f "$T2026/post_point_dof_0_velx.his" "$T2026/node_dof_4_sigyy.his"
 # F5 W2 V1: 2026 manual names stored under the GNU records.
 run_ok "$T2026" alias_names_2026_1
 if grep -q "^control_print_vtk_node_method  0  -node_deformed_mesh" "$T2026/alias_names_2026_1.dbs" && \
@@ -3554,6 +3567,30 @@ run_ok "$T2026" groundflow_pres_head4
 run_ok "$T2026" groundflow_pres_head5
 run_ok "$T2026" groundflow_pres_head6
 run_ok "$T2026" groundflow_pres_head7
+# C26 / C90 (owner 2026-11-25: follow the Professional): the
+# control_print_dof and control_print_history files are byte-equal to the
+# Professional 02-08-2026 output of the same input (names, %.12e layout,
+# one file per dof, rewritten per print; md5 of "== <file>" + contents over
+# the sorted print files). Run in a scratch directory so other tests'
+# files do not mix in.
+pro_files_check() {
+  local t="$1" md5="$2" msg="$3" d
+  d=$(mktemp -d)
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+  local rc=$?
+  local got
+  got=$(cd "$d" && for f in $(ls | grep -v "^$t\.\|^tn\.\|tochnog.log" | LC_ALL=C sort); do
+          echo "== $f"; cat "$f"; done | md5sum | awk '{print $1}')
+  if [ "$rc" = "0" ] && [ "$got" = "$md5" ]; then check_ok "$t ($msg)";
+  else check_fail "$t" "rc=$rc, print files differ from the Professional (md5 $got): $(ls "$d" | tr '\n' ' ')"; fi
+  rm -rf "$d"
+}
+pro_files_check control_print_dof_files1 0860c24963452b109c6eae0d3efa58e8 \
+  "dof files = Professional: <dof>.<suffix>, coord_<idim>.<suffix>"
+pro_files_check control_print_history_names1 98d8f7c2375330317f8d8be146d79aaa \
+  "history files = Professional: <record>_<index>_<item>.his, smooth_*"
 # F5 T5 U3a: groundflow_phreatic_only (manual 6.581): the unlisted group loses
 # -groundflow and its group_groundflow_* records (the Professional .dbs is the same).
 run_ok "$T2026" groundflow_phreatic_only1

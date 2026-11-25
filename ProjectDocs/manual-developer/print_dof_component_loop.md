@@ -97,12 +97,12 @@ fix, F0 T6, 2026-10-05).
 
 ## Differences with the Professional version
 
-- **`control_print_dof -separate_index` file layout** (known difference, not
-  decided; BACKLOG C26). GNU: One `dof.N` file, components one after
-  another, short `%g`. Professional 02-08-2026: One file per dof (`disx.21`,
-  `sigxx.21`, ...), `%e` with 12 digits. Status: Open, LOW; follow the Pro
-  layout or keep it documented. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **`control_print_dof` file layout** (BACKLOG C26, closed 2026-11-25 by
+  following the Professional): one file per dof and per coordinate
+  direction, `%.12e`, rewritten per print; byte-equal to the Professional
+  02-08-2026 (`test-2026/control_print_dof_files1`). The
+  `control_print_dof_id` default still differs (row DOF-ID-DEFAULT).
+  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **FRD / gmsh output layout** (known difference, not decided; BACKLOG C27).
   GNU: FRD: no PSTEP per block, 3-component vectors, names `VELO`, `SXX`..;
   gmsh: one scalar field per component, nodal averages. Professional

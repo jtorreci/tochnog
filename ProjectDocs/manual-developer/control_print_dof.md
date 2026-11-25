@@ -28,34 +28,40 @@
 - `db_version_copy(VERSION_NORMAL, VERSION_PRINT)` +
   `renumbering(VERSION_PRINT, NO, 0, 0, ...)` before reading `NODE_DOF`
   (same as print_vtk).
-- The coordinates file `coord.*` is written only the first time (guarded
-  by `std::ifstream` existence check), so it does not grow per time step.
-- File naming follows the switch like `print_frd`/`print_gmsh`:
-  `dof.<index>` for `-yes`/`-separate_index`, `dof.<n>` for
-  `-separate_sequential` (static counter).
+- Layout of the Professional 02-08-2026 (BACKLOG C26, owner decision
+  2026-11-25): one file per dof component `<dof>.<suffix>` (name from
+  `db_name(dof_label[indx])`) and one per direction `coord_<idim>.<suffix>`,
+  all written by the local lambda `write_file` with `fopen(..., "w")`, so
+  every print rewrites them. Suffix: the control index for
+  `-separate_index` / `-yes`, the static print counter for
+  `-separate_sequential` (shared by the dof and coordinate files; before,
+  the coordinate file of `-separate_sequential` was always `coord.0`).
+- Line format `%.12e ` per coordinate, then `%.12e %ld\n` (value, node)
+  with `control_print_dof_id -yes` or `%.12e \n` (trailing space, as the
+  Professional) with `-no`.
 
 ## Detalles
 
 - Dof detection uses `dof_label` + `dof_scal_vec_mat`
   (`-SCALAR`/`-VECTOR`/`-MATRIX`), same as `print_vt` / `print_tb`.
-- The `dof.<index>` file grows as a time series (append per call), one
-  block of all dofs per time step. The time value is NOT written (the
-  caller correlates by block position, or uses the SQLite/CSV outputs).
+- Only the dof values are written, not their derivatives (one file per
+  primary unknown component). The time is NOT written; use
+  `-separate_sequential` for a series (one file set per print).
 
 ## Pendiente
 
 - `control_print_dof_id` is implemented (node number column; default
   `-yes`, see [control_print_dof_id](control_print_dof_id.md)).
   `_smooth_dof`, `_smooth_n` and `_line` variants are not implemented.
-- No time column: reconstructing the time of a block requires knowing the
-  step sequence.
+- No time column: the print sequence number of `-separate_sequential`
+  must be correlated with the step sequence.
 - `-separate_sequential` numbering uses a static counter (resets per run).
 
 ## Differences with the Professional version
 
-- **`control_print_dof -separate_index` file layout** (known difference, not
-  decided; BACKLOG C26). GNU: One `dof.N` file, components one after
-  another, short `%g`. Professional 02-08-2026: One file per dof (`disx.21`,
-  `sigxx.21`, ...), `%e` with 12 digits. Status: Open, LOW; follow the Pro
-  layout or keep it documented. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **`control_print_dof` file layout** (BACKLOG C26, closed 2026-11-25 by
+  following the Professional): one file per dof and per coordinate
+  direction, `%.12e`, rewritten per print; byte-equal to the Professional
+  02-08-2026 (`test-2026/control_print_dof_files1`). The
+  `control_print_dof_id` default still differs (row DOF-ID-DEFAULT).
+  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

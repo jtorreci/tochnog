@@ -1125,7 +1125,14 @@ Original report:
 - **Severity**: **LOW** (edge cases, none observed in the corpora).
   **Effort**: **cheap** each.
 
-### C26. `control_print_dof -separate_index` file layout differs from the Professional
+### C26. `control_print_dof -separate_index` file layout differs from the Professional — RESOLVED 2026-11-25
+
+- **Resolution** (owner 2026-11-25: follow the Professional): `print_hi.cc`
+  `print_dof()` writes one file per dof `<dof>.<suffix>` and one per
+  direction `coord_<idim>.<suffix>`, `%.12e`, rewritten per print; byte-equal
+  to the Professional 02-08-2026 (`test-2026/control_print_dof_files1`).
+  The `control_print_dof_id` default stays the manual's `-yes` (class D row
+  DOF-ID-DEFAULT; the Professional writes no node column without the record).
 
 - **Symptom**: `dofid_no` (converted to the Pro dialect) with
   `control_print_dof 21 -separate_index`: the Professional 02-08-2026
@@ -3233,7 +3240,13 @@ Original report:
 - **Severity**: LOW. **Effort**: medium (F6: persistent pool, buffers
   allocated once, then flip the default).
 
-### C90. `control_print_history` file names differ from the Professional (F5 W1 U3, 2026-11-02) — OPEN
+### C90. `control_print_history` file names differ from the Professional (F5 W1 U3, 2026-11-02) — RESOLVED 2026-11-25
+
+- **Resolution** (owner 2026-11-25: follow the Professional): names
+  `<record>[_<index>][_<item>].his` (index left out for a record without
+  index, number for a record of length 1), `smooth_` prefix, lines in
+  `%.12e`, no smoothed file of an integer record; byte-equal to the
+  Professional 02-08-2026 (`test-2026/control_print_history_names1`).
 
 - **Measured**: `control_print_history 0 -post_point_dof 0 -disy` writes
   `disy0.his` in the GNU and `post_point_dof_0_disy.his` in the
@@ -3809,7 +3822,7 @@ Original report:
 | C21 | — | `control_materi_updated_apply -yes`: Pro ignores its manual (deliberate divergence) | LOW | cheap |
 | C22 | Pro `other` | `hypo12` marginal sigyy target miss after the default-memory change — deferred (class B, 2026-10-17) | LOW | cheap |
 | C25 | — | uninitialized-buffer audit follow-ups — `pef_vel_prev` realloc resolved 2026-10-17 (`efff819`), beam/interface already fixed; NODE_EIGEN print, split, mpc, nonloc deferred (class B) | LOW | cheap |
-| C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` | LOW | cheap/medium |
+| C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` — RESOLVED 2026-11-25 (= Professional) | LOW | cheap/medium |
 | C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) | LOW | medium |
 | C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed | LOW | cheap/medium |
 | C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) | LOW | — |
@@ -3848,7 +3861,7 @@ Original report:
 | C88 | Pro probe | spring element elongation / tangent / `-spring1` indices — resolved 2026-10-19 (F4 T6f C88: projection on the fixed direction = Professional) | closed | - |
 | C87 | Pro probe | free elastic interface pulled apart: default gap and shear on opened interfaces — resolved 2026-10-21 (F4 T6f C87: default gap 0, no stress on an opened interface = Professional) | closed | - |
 | C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap: GNU differs from the Professional with gap < 10 and several steps — DEFERRED (class B, owner 2026-11-01) | LOW | medium |
-| C90 | Pro probe | `control_print_history` file names differ from the Professional | LOW | small |
+| C90 | Pro probe | `control_print_history` file names differ from the Professional — RESOLVED 2026-11-25 (= Professional) | LOW | small |
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
 | C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
 | C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |

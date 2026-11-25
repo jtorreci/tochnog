@@ -31,7 +31,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T2 | S2, S3 | inline | first version done (L5); polishing open: formulas, 24 rows without page, 489 overfull | 3bca16a |
 | T3 | S3 | inline | pending: general chapters from GNU 3.0 | - |
 | T4 | S3 | tbd (batches) | pending: entries for the 727 keywords without a page | - |
-| T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), owner questions next | this commit |
+| T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), round 2: K09, PPD, C26/C90 done | this commit |
+| T7 | S4 | inline | C26/C90 print files = Professional (L12-L13) | this commit |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -95,3 +96,11 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   B 57, C 47, D 66, total 228.
 - L11 (2026-11-25) Owner: "clase A con el criterio GNU" for PPD (`post_point_dof` of recovered fields). Row moved
   to class A, SEGUIMIENTO Descarte row, manual pages updated. Counts A 59, B 56, C 47, D 66, total 228. Next: C90/C26.
+- L12 (2026-11-25) Owner: "seguimos al Professional en las dos" (C90 and C26). Task T7.
+- L13 (2026-11-25) T7: Professional probes c90c26 p1-p6 (scratch): dof files `<dof>.<suffix>` + `coord_<idim>.<suffix>`,
+  %.12e, rewritten per print, `-yes` rejected by the Professional (kept as GNU extension = -separate_index); history
+  `<record>[_<index>][_<item>].his`, index omitted for no-index records, number omitted for length-1 records, `smooth_`
+  prefix, integer records not smoothed. RED md5 on 2ce5879, GREEN byte-equal. Found DOF-ID-DEFAULT (Pro: no node
+  column without the record; manual/GNU -yes) -> class D row, test pins the record. Counts A 59, B 54, C 47, D 67,
+  total 227.
+
