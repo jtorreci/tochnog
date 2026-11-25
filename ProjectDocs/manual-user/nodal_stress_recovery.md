@@ -67,9 +67,11 @@ solid matters (BACKLOG C73).
 
 Difference with the Professional version: on the Eulerian `validation_1`
 flow the Professional velocity drifts in time although the problem is
-steady; the GNU stays steady (DIVERGENCES C72-V1, class D). Other
-Professional-side residuals of the convected path are listed in BACKLOG
-C72.
+steady; the GNU stays steady (DIVERGENCES C72-V1, class D). The other
+Professional-side residuals of the convected path (the Stokes gap with and
+without `convection_apply`, the `cd_method` rigid rotation whose shear
+stress drops to 0 from t = 0.6) are Professional-suspect too (DIVERGENCES
+C72, class D, owner 2026-11-25); the GNU keeps its behaviour.
 
 ## The other Gauss rules and the 3D elements (C70, 2026-10-13)
 

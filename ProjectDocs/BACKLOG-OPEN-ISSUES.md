@@ -2324,7 +2324,13 @@ Original report:
 - **Severity**: LOW (no corpus model relies on Eulerian solid history).
   **Effort**: large.
 
-### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — OPEN (Professional-side residuals)
+### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — CLOSED 2026-11-25 (Professional-side residuals class D)
+
+- **Decision** (owner 2026-11-25, class B triage round 3: "clase D"): the
+  remaining Professional-side residuals (Stokes `validation_1` gap with and
+  without `convection_apply`, `cd_method` rigid rotation with sigxy dropping
+  to 0 from t = 0.6) are Professional-suspect; the GNU keeps its behaviour.
+  Convecting the integration-point state stays an optional GNU improvement.
 
 - **Corrected premise (2026-10-13, Engram 2775)**: the Professional
   02-08-2026 does NOT convect the integration-point stress. A sigzz,
@@ -3987,7 +3993,7 @@ Original report:
 | C79 | sfnet | Lobatto nodal recovery volume weighted (`tube1` r=1.25 column) — resolved 2026-10-13 (F4 T6f C79: point value / corner fit, arithmetic mean = Pro; `msf_element_rule()` on-axis switch) | closed | - |
 | C80 | — | `group_integration_method -reduced` refused by the GNU — resolved 2026-10-16 (F4 T6f C80: Pro rule, linear-fit recovery; default factor 10 = manual, class A) | — | — |
 | C80.1 | — | selective / B-bar integration, explicit opt-in GNU extension — resolved 2026-10-16 (F4 T6f C80.1: `-volumetric` of `group_element_selective_reduced_integration`; C80.2 added `-lambda` and removed `-both`) | — | — |
-| C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) | LOW | medium |
+| C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) — CLOSED 2026-11-25 (residuals class D) | LOW | medium |
 | C73 | — | optional: convect the integration-point state of history materials on an Eulerian mesh (neither code does; class A improvement, owner decision) | LOW | large |
 | C74 | — | `validation_1` prints "Bi-CG iteration broke down" about 600 times — resolved 2026-10-13 (F4 T6f C74: one warning per LU-rescued solve; solver part -> C77) | closed | - |
 | C77 | — | Bi-CG absolute breakdown test and convergence floor — resolved 2026-10-15 (F4 T6f C77: relative stop, relative breakdown, guarded SuperLU / band LU retry; BiCGStab choice pending) | closed | - |

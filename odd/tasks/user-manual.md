@@ -38,6 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72 -> D | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -167,3 +168,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   suite 1455 OK. Blocker: nonlocal-f models change stresses (examp19 sigxx 0.112096 -> 0.115507). Owner: "opción 1,
   acepta el cambio y documéntalo". Test materi_plasti_f_nonlocal_recovery1, docs; advisories filed as C137 (sort of equal
   eigenvalues), C138 (MCALCUL 20), C139 (post_calcul names not accepted as input). Verifier worktree removed.
+- L30 (2026-11-25) Owner: "tercera ronda" (class B triage round 3, 49 rows). Explorer map first, then one question
+  per row as in rounds 1-2.
+- L31 (2026-11-25) Round 3 order from the L6 map (PROC-MAX skipped, scheduled F6): TO-D rows first. C72 owner: "clase D"
+  (Pro-side residuals Stokes gap and cd_method rotation). Counts A 61, B 48, C 47, D 70, total 226.
