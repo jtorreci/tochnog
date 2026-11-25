@@ -32,6 +32,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T3 | S3 | inline | pending: general chapters from GNU 3.0 | - |
 | T4 | S3 | tbd (batches) | pending: entries for the 727 keywords without a page | - |
 | T5 | S4 | explorer + inline | in progress: map L6, round 1 done (5 rows), owner questions next | this commit |
+| T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
 
@@ -69,3 +70,26 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   MESH-MAP-MID-NODES, REMOVE-INACTIVE-RECORDS -> class A with SEGUIMIENTO discard rows; C39-TRUSS13 (663cbcb,
   td_check truss13; rest is C128) and K21 (rest is C72) removed, recorded in SEGUIMIENTO. PROC-MAX stays B
   (scheduled for F6). Counts A 58, B 57, C 46, D 66, total 227.
+- L7 (2026-11-25) K09 owner: "Prefiero opción 2, pero me pregunto ¿sería muy complicado añadir un DOF
+  hydraulic-head de modo que tengamos tanto la respuesta GNU (que creo que es la físicamente correcta) como la que
+  da manual y professsional (que nos sirve para ahorrarnos cálculos en postproceso)?" then "agrégalo. Probablemente
+  la diferencia de signo sea la diferencia entre medir la traza de la matriz de tensiones entre el número de
+  dimensiones o medir la presión hidrostática (que es la opuesta)".
+- L8 (2026-11-25) Pro measurement (column of 3 quad4, probes p1-p5): Pro `pres` = p_total + rho*g_y*y = -gamma_w*H
+  (H the hydraulic head; the sign is the compression-negative convention, as the owner said). GNU `pres` = p_total -
+  rho*g_y*(z_L - y), the excess over the level hydrostatic: pres_Pro = pres_GNU + rho*g_y*z_L; identical without a
+  level. With a level, a prescribed `bounda_dof -pres` means different things: bottom -4 gives total -4 in the Pro,
+  -54 in the GNU. The GNU quantity stays available as `post_calcul -groundflow_pressure -dynamic_pressure`.
+- L9 (2026-11-25) Owner: "si, perfecto" to moving `pres` to the Professional convention (instead of a `head`
+  operator). Task T6.
+- L10 (2026-11-25) T6 done. Explorer map (14 code sites, 14 tests); the Darcy flux has no gravity term, so the dof is
+  the potential. Code: `groundflow_phreatic_coord` total = pres - rho*g*z always (level and static-height give the
+  static only), dry nodes bounded to rho*g*z_L, `_static` nodes static + rho*g*z, `-topres` (level: pres = load,
+  measured; else load + rho*g*z), `bounda_water`, skeleton always gets the total (multiple levels included),
+  `-dynamic_pressure` without a level = total, `groundflow_addtopressure` added once (was twice); helper
+  `groundflow_phreatic_level_reference` removed. Pro equality: probes p1-p5, q1-q4, h1/h2, dp3 and 8 corpus inputs in
+  `pres` and total pressure (remaining diffs pre-existing: nodal gvelx under an inclined level, piping round-off).
+  Tests groundflow_pres_head1..7 (RED observed for 1-4; head6 old -90 measured; head5/7 old behaviour from the code);
+  9 old-convention tests converted. Suite 1433 OK / 0 FALLO, 226/226. New rows VG-SUCTION-DOF (B, pre-existing raw
+  dof in van Genuchten / vertical-stress permeability / interface crack) and PRES-DYNAMIC-NO-LEVEL (C). Counts A 58,
+  B 57, C 47, D 66, total 228.

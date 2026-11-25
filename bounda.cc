@@ -1369,7 +1369,10 @@ void bounda( )
                             if ( plen>=1 ) wl = phreatic[0];
                           }
                           sp = fg[ndim-1] * dens * ( wl - coords_w[ndim-1] );
-                          new_node_dof[iuknwn] = factor * sp;
+                          // total pressure factor*sp: the dof is the head
+                          // total + rho*g*z (K09)
+                          new_node_dof[iuknwn] = factor * sp +
+                            dens * fg[ndim-1] * coords_w[ndim-1];
                         }
                         else if ( topres_bounda && iuknwn==pres_indx &&
                                   groundflow_pressure && !force ) {
@@ -1380,33 +1383,23 @@ void bounda( )
                           // set per node so that the total pressure that
                           // groundflow_phreatic_coord() evaluates at the
                           // node equals the prescribed load. The dof is
-                          // the DYNAMIC pressure (p_total - p_static), so
-                          // the conversion depends on the source of the
+                          // the head h, total = h - rho*g*z (K09), so the
+                          // conversion depends on the source of the
                           // static pressure (level_source):
-                          //  - post_calcul_static_pressure_height region
-                          //    (level_source 2): the head bound follows
-                          //    the reference height: pres_dof = load -
-                          //    static (invert of total = pres + static;
-                          //    ground13 verified digit-by-digit vs the
-                          //    Professional .dbs);
                           //  - groundflow_phreatic_level (level_source 1):
                           //    MEASURED on the Professional binary
                           //    (probes undrained1/groundflow): the head h
                           //    keeps the load (h = load) and the total
-                          //    pressure follows p_total = h - rho*g*z, so
-                          //    pres_dof = p_dynamic = load - rho*g*level
-                          //    (uniform under a constant level; the
-                          //    static-pressure option of the manual 2.2.7
-                          //    undrained strategy). When the level lies
-                          //    above the whole mesh the static profile of
-                          //    to_pres = -rho*g*z reproduces the
-                          //    Professional .dbs of undrained1.
-                          //  - no level (level_source 0): total = pres -
-                          //    rho*g*z (invert: pres_dof = load +
-                          //    rho*g*z).
+                          //    pressure follows p_total = h - rho*g*z
+                          //    (the static-pressure option of the manual
+                          //    2.2.7 undrained strategy);
+                          //  - post_calcul_static_pressure_height region
+                          //    (level_source 2) or no level (level_source
+                          //    0): the total equals the load, pres_dof =
+                          //    load + rho*g*z (ground13 verified against
+                          //    the Professional .dbs).
                           // addtopressure is subtracted on all branches
-                          // (it is added by phreatic_coord after the
-                          // pressure split).
+                          // (phreatic_coord adds it to the total).
                           double coords_tp[MDIM], total_tp=0., static_tp=0.,
                             location_tp=0., dens_tp=0., addtop=0., fg_tp[MDIM];
                           long int found_tp=0, level_source_tp=0;
@@ -1425,18 +1418,8 @@ void bounda( )
                           found_tp = groundflow_phreatic_coord( inod,
                             coords_tp, node_dof, total_tp, static_tp,
                             location_tp, &level_source_tp );
-                          if ( found_tp && level_source_tp==1 ) {
-                            // the dof reference is z_ref of the level,
-                            // not the local level (F5 T5 U3b/U3c)
-                            groundflow_phreatic_level_reference( inod,
-                              coords_tp, location_tp );
-                            new_node_dof[iuknwn] = factor * ( load
-                              - dens_tp * fg_tp[ndim-1] * location_tp
-                              - addtop );
-                          }
-                          else if ( found_tp )
-                            new_node_dof[iuknwn] =
-                              factor * ( load - static_tp - addtop );
+                          if ( found_tp && level_source_tp==1 )
+                            new_node_dof[iuknwn] = factor * ( load - addtop );
                           else
                             new_node_dof[iuknwn] = factor * ( load
                               + dens_tp * fg_tp[ndim-1] *

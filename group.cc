@@ -599,8 +599,8 @@ long int get_group_data( long int idat, long int gr, long int element,
             // (-to_pres/-st_pres/-dy_pres, the post_calcul_label names of
             // the groundflow_pressure -total_pressure/-static_pressure/
             // -dynamic_pressure operators): the pressure convention of
-            // groundflow_phreatic_coord (total = pres_dof + the static of
-            // the phreatic level that covers the point), averaged over the
+            // groundflow_phreatic_coord (total = pres_dof - rho*g*z, the
+            // static of the phreatic level that covers the point), averaged over the
             // element nodes. manual Professional 6.406: the dependency dof
             // can be a dof_label name OR a post_calcul_label name - the
             // corpus groundflow tests (ground11_nonsaturated) make the

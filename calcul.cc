@@ -933,10 +933,16 @@ void calculate_operat( double unknown_values[], long int inod,
     length_result = 1;
   }
   else if ( labs(calcul_operat)==DYNAMIC ) {
-    pres = ( groundflow_pressure ? dof[pres_indx] : 0. );
+    // without a level the static pressure is 0, so the dynamic pressure
+    // is the total one (GNU extension: the Professional 02-08-2026 stops
+    // with "STATIC_PRESSURE cannot be calculated without a
+    // GROUNDFLOW_PHREATIC_LEVEL*", K09)
+    total_pres = 0.;
     if ( calcul_phreatic_coord( inod, coord, dof, total_pres,
         static_pres, location ) )
       pres = total_pres - static_pres;
+    else
+      pres = ( groundflow_pressure ? total_pres : 0. );
     // node_dynamic_pressure: user override (manual Professional 6.886)
     db( NODE_DYNAMIC_PRESSURE, inod, idum, &pres, ldum, VERSION_NORMAL,
       GET_IF_EXISTS );

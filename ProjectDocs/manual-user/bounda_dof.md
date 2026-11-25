@@ -63,9 +63,13 @@ boundary index.
 ## Prescribing the total pore pressure: `-topres`
 
 For groundflow models (`groundflow_pressure` initialized) the dof `-pres` is
-the hydraulic head solved by the storage equation. If you want to prescribe
+the hydraulic head in pressure units solved by the storage equation, the same
+quantity as in the Professional: `pres = p_total + rho*g_vert*z`, with
+`g_vert` the signed vertical gravity component (for example -10) and `z` the
+vertical coordinate. A prescribed `bounda_dof ... -pres` value is that head,
+with or without a phreatic level. If you want to prescribe
 directly the TOTAL pore pressure (`p_total`, the pore pressure of the
-geotechnical total-stress split) instead of the head, use the dof label
+mechanical effective-stress split), use
 `-topres` (manual Professional 2.4.1; the corpus spelling `-tpres` is
 accepted as an alias):
 
@@ -74,20 +78,18 @@ bounda_dof 10  -geometry_line 10 -topres
 bounda_time 10  -20.
 ```
 
-The value of `bounda_time` is interpreted as the total pore pressure and
-converted per node to the dof value (the DYNAMIC pressure) the groundflow
-machinery needs. The conversion depends on the source of the static
-pressure at the node (measured against the Professional binary 25-10-2023):
+The value of `bounda_time` (the load) is converted per node to the dof value
+the groundflow machinery needs. The conversion depends on the source of the
+static pressure at the node (measured against the Professional):
 
-- `post_calcul_static_pressure_height` region covering the node:
-  `pres_dof = p_total - p_static` (the head follows the reference height).
-- `groundflow_phreatic_level` covering the node:
-  `pres_dof = p_total - rho*g*level` (uniform under a constant level; the
-  head keeps the load and the reported total pressure follows
-  `p_total = h - rho*g*z`, the profile of the manual 2.2.7 undrained
-  strategy).
-- without any level: `pres_dof = p_total + rho*g*z`.
+- `groundflow_phreatic_level` covering the node: `pres = load` (the head
+  keeps the load, measured Professional behaviour; the reported total
+  pressure follows `p_total = pres - rho*g_vert*z`, the profile of the
+  manual 2.2.7 undrained strategy).
+- `post_calcul_static_pressure_height` region covering the node, or no
+  level at all: `pres = load + rho*g_vert*z`, so `p_total = load`.
 
+The GNU-only `groundflow_addtopressure` is subtracted in every case.
 tochnog sign conventions: g and z negative below the datum.
 
 Example (ground13 of the corpus): bottom nodes `-topres -20` at z=0 and top
@@ -96,9 +98,19 @@ nodes `-topres -10` at z=1 with `force_gravity 0. -10.` and
 no flow) and `-to_pres` = -20/-10 on the bottom/top rows — identical to the
 Professional. Example with a phreatic level above the mesh (undrained1 of
 the corpus): `-topres` load 0 on `-all` with `groundflow_phreatic_level 1.`
-over a mesh at z in [-1,0] gives pres_dof = +10 everywhere (the dynamic
-pressure) and `-to_pres` = 0 at z=0 / -10 at z=-1, exactly the
-Professional.
+over a mesh at z in [-1,0] gives `pres` = 0 everywhere (the load) and
+`-to_pres` = 0 at z=0 / -10 at z=-1, exactly the Professional.
+
+### Migrating old GNU inputs (K09, 2026-11-25)
+
+Before K09 the GNU `pres` dof was the excess over the hydrostatic pressure
+of the phreatic level, not the Professional head. Input files written for
+that convention that prescribe `bounda_dof ... -pres` values under a
+phreatic level must add `rho*g_vert*z_L` (`z_L` the level height) to those
+values: with a level, a prescribed bottom value -4 now gives `p_total = -4`,
+where the old convention gave -54 in a probe. Without a level the two
+conventions coincide. The old quantity is available as
+`post_calcul -groundflow_pressure -dynamic_pressure`.
 
 ## Zero velocity normal to a wall: `-veln`
 

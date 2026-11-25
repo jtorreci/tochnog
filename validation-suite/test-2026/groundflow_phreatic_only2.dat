@@ -31,7 +31,7 @@ groundflow_phreatic_only -no
 bounda_dof 1 -ra 1 2 -ra -velx -vely
 bounda_time 1 0.
 bounda_dof 2 -ra 1 2 -ra -pres
-bounda_time 2 0. -0.5 10. -0.5
+bounda_time 2 0. -3. 10. -3.
 post_calcul -groundflow_pressure -total_pressure
 group_type 1  -materi -groundflow
 group_materi_elasti_young 1 1000.

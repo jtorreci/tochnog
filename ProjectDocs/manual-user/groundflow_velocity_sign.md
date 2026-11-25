@@ -84,11 +84,12 @@ identical to the Professional binary.
   GNU: gvelx -1.99962e-6. Professional 02-08-2026: +1.99960e-6 (pressure
   field identical). Status: Open, LOW; root cause not established. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **groundflow `pres` dof datum** (known difference, not decided; AUDIT
-  K09). GNU: Stores the pressure (`ground4` pres 0). Professional
-  02-08-2026: Stores the head h (500), as its manual says. Status:
-  Convention difference (audit BOTH-plausible); total pore pressure and
-  stresses identical. No decision. Index:
+- **groundflow `pres` dof datum** (AUDIT K09, resolved 2026-11-25). The
+  `pres` dof now equals the Professional value, the head in pressure units
+  (`pres = p_total + rho*g_vert*z`); before, the GNU stored the pressure
+  (`ground4` pres 0 where the Professional gives 500). Total pore pressure
+  and stresses were and stay identical. The van Genuchten saturation and
+  two related terms still read the raw dof (open row VG-SUCTION-DOF). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 Resolved (F4 T1, 2026-10-09): the groundflow velocity is 0 where the

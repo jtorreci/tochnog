@@ -59,7 +59,8 @@ Two independent groundwater levels: group 0 under a level at height 3 and group
 1 under a level at height 1. With `_static -yes` the pore pressure in the nodes
 of each level is set to the static pressure `dens*g*(water_level - coord)`
 (e.g. -3 and -1 at the bottom with density 1 and gravity (0,-1)), without
-solving the hydraulic heads.
+solving the hydraulic heads: the dof is `pres = p_static + rho*g_vert*z`, so
+the total pressure equals the static pressure.
 
 ## Behaviour notes (2026-09-07, ground8 verification)
 
@@ -68,20 +69,25 @@ solving the hydraulic heads.
 - A level WITHOUT `groundflow_phreatic_level_multiple_static -yes` applies the
   free-surface condition of a single `groundflow_phreaticlevel` to the nodes of
   its own domain: nodes of the domain at or above the phreatic line are dry and
-  get their hydraulic-pressure dof bounded to 0 (total pressure 0 there), which
-  confines the saturated flow domain below the level. Below the level the total
+  get their pressure dof bounded to `pres = rho*g_vert*z_L` (the level height
+  of their domain; total pressure 0 there), which confines the saturated flow
+  domain below the level. Below the level the total
   pressure evaluates to the hydrostatic profile `dens*g*(water_level - coord)`
   (capped to the atmospheric pressure above the level), matching the
   Professional .dbs of ground8 of the corpus (hydrostatic under each level,
   0 elsewhere and in the dry zones).
 - Inclined level (a table of several points, F5 T5 U3c): as for a single
-  `groundflow_phreatic_level`, the pressure dof is the head minus
-  `rho*g*z_ref`, with `z_ref` the first height of the record, so the dry
-  nodes get the head of the level above them,
-  `pres_dof = rho*g*(level(x) - z_ref)`, and water seeps through the
+  `groundflow_phreatic_level`, the dry nodes are bounded to the head of the
+  level above them, `pres = rho*g_vert*z_L(x)`, and water seeps through the
   domain, as in the Professional 02-08-2026
-  (`groundflow_phreatic_multiple_inclined1`). Horizontal levels and levels
-  with `_static -yes` are unchanged.
+  (`groundflow_phreatic_multiple_inclined1`).
+- Pressure dof (K09, 2026-11-25): as for a single level, `pres` holds the
+  Professional head in pressure units, `p_total = pres - rho*g_vert*z` at
+  every node; a level only gives `p_static = rho*g_vert*(level - z)`, and
+  `p_dynamic = p_total - p_static`. Before, the GNU dof was the excess over
+  the level hydrostatic (now `post_calcul -groundflow_pressure
+  -dynamic_pressure`). Test `groundflow_pres_head4` (two levels by element
+  group) checks the dof against the Professional.
   `groundflow_phreatic_project` applies to the single level only.
 - Post points inside a level domain resolve the level of the element that
   contains the point, so `post_point_dof_calcul ... -to_pres` etc. reproduce

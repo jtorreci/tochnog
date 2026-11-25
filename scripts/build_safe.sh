@@ -3542,6 +3542,18 @@ fi
 # pressures and heads equal the Professional (node 5 of _bounda2: PHREATIC-BOUNDA-NO-POST).
 run_ok "$T2026" groundflow_phreatic_bounda1
 run_ok "$T2026" groundflow_phreatic_bounda2
+# K09: the pres dof is the Professional head p_total + rho*g*z, also under a
+# phreatic level (hydrostatic, prescribed head, inclined level, two levels).
+run_ok "$T2026" groundflow_pres_head1
+run_ok "$T2026" groundflow_pres_head2
+run_ok "$T2026" groundflow_pres_head3
+run_ok "$T2026" groundflow_pres_head4
+# K09 side rules: -dynamic_pressure without a level = total (GNU extension),
+# post_calcul_static_pressure_height gives the static only (= Professional),
+# groundflow_addtopressure added once.
+run_ok "$T2026" groundflow_pres_head5
+run_ok "$T2026" groundflow_pres_head6
+run_ok "$T2026" groundflow_pres_head7
 # F5 T5 U3a: groundflow_phreatic_only (manual 6.581): the unlisted group loses
 # -groundflow and its group_groundflow_* records (the Professional .dbs is the same).
 run_ok "$T2026" groundflow_phreatic_only1
