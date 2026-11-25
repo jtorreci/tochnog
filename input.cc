@@ -1330,6 +1330,9 @@ void input( )
     check_element_node( check_element_node_switch );
   }
 
+  // -updated_linear with materi_displacement: warning (F3-ULDISP, class A)
+  check_updated_linear_displacement();
+
   if ( using_define ) {
     pri( "\n\nError: start_define not closed." );
     exit(TN_EXIT_STATUS);

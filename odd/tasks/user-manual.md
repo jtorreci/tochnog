@@ -36,6 +36,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T8 | S4 | inline (Pro measurement: 1 explorer) | done (L15): C27 FRD layout = Professional except class D C27-FRD | this commit |
 | T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | done (L16): C27 gmsh layout = Professional except class D C27-GMSH | dfb23eb + this commit |
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
+| T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -139,3 +140,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   not touched: advisory). Shear probe = Pro incl. signs. post_calcul_modify1/2 targets now = Pro; checks renamed
   (a_dis.44, a_vel.82, a_ept); new test post_calcul_prival1. Rows K12 and POST-CALCUL-LABEL-NAMES closed; counts A 58,
   B 52, C 47, D 69, total 226. Suite 1452 OK / 0 FALLO. Independent verifier deferred to the end of the triage round.
+- L21 (2026-11-25) Owner on F3-ULDISP: "Vale, me parece bien, pero como lo hacemos ahora realmente no está mal, ¿no? es
+  que no sé si dejar nuestro comportamiento y sacar una advertencia ... o dar el error y activar check_error -no";
+  after the evidence (GNU with/without displacement identical, Pro rejects): "sí, advertencia y clase A". Task T11.
+- L22 (2026-11-25) T11: check_updated_linear_displacement() (check.cc, called once from input.cc) warns when an
+  explicit -updated_linear group meets materi_displacement. Test materi_updated_linear_displacement1 (targets + one
+  warning). Row F3-ULDISP moved B -> A; counts A 59, B 51, C 47, D 69, total 226.

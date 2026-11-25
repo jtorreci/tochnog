@@ -4236,6 +4236,15 @@ beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 1 0 0 1"
 # K12 (owner 2026-11-25): -prival smallest first, -privec in the same
 # order with each vector scaled by its own value, labels <operator>_<unknown>
 # (= Professional 02-08-2026, probe k12 sh: simple shear sigxz = 5).
+# F3-ULDISP (class A, owner 2026-11-25): -updated_linear with
+# materi_displacement runs (targets: disx 0.01, sigxx 10, sigyy -20) and
+# warns once; the Professional rejects the combination.
+run_ok "$T2026" materi_updated_linear_displacement1
+if [ "$(grep -c 'Warning: group_materi_memory -updated_linear with materi_displacement' /tmp/materi_updated_linear_displacement1_safe.out 2>/dev/null)" = "1" ]; then
+  check_ok "materi_updated_linear_displacement1 (one warning)"
+else
+  check_fail "materi_updated_linear_displacement1" "warning missing or repeated"
+fi
 run_ok "$T2026" post_calcul_prival1
 if LC_ALL=C awk '$1=="node_dof_calcul" && $2==1 {
        split("-5 0 5 -3.53553 0 3.53553 0 0 0 3.53553 0 3.53553", e, " ");

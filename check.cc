@@ -1390,6 +1390,35 @@ long int check_unknowns_are_specified( long int task )
   return ok;
 }
 
+// group_materi_memory -updated_linear with materi_displacement initialised
+// (F3-ULDISP, class A, owner 2026-11-25): the Professional 02-08-2026 stops
+// with "materi_displacement should not be initialised" (unless check_error
+// -no); the GNU accepts it (same velocity, stress and strain as without the
+// displacement dof, which only adds the accumulated displacement) and warns
+// once so the input can be made Professional-compatible.
+void check_updated_linear_displacement( void )
+
+{
+  long int igroup=0, max_group=-1, memory=0, ldum=0;
+  double ddum[1];
+
+  if ( !materi_displacement ) return;
+  db_max_index( GROUP_MATERI_MEMORY, max_group, VERSION_NORMAL, GET );
+  for ( igroup=0; igroup<=max_group; igroup++ ) {
+    if ( !db_active_index( GROUP_MATERI_MEMORY, igroup, VERSION_NORMAL ) )
+      continue;
+    db( GROUP_MATERI_MEMORY, igroup, &memory, ddum, ldum, VERSION_NORMAL,
+      GET );
+    if ( memory==-UPDATED_LINEAR ) {
+      pri( "Warning: group_materi_memory -updated_linear with "
+        "materi_displacement is accepted by Tochnog GNU (the Professional "
+        "rejects it); remove materi_displacement for Professional-compatible "
+        "input." );
+      return;
+    }
+  }
+}
+
 void check_element_node( long int check_element_node_switch )
 
 {
