@@ -643,11 +643,12 @@ small fit per element instead of one per (node, point) call.
   Open: the `post_element_force` path of `calcul_force.cc` passes a
   tria3 to `msf_element_rule()` with `npol = 2` and the quad4 helpers
   (pre-existing, independent of C83).
-- **`post_point_dof` of recovered fields (stress/strain)** (known
-  difference, not decided; AUDIT section 5 (after the K04 table)). GNU:
+- **`post_point_dof` of recovered fields (stress/strain)** (deliberate
+  divergence, project owner 2026-11-25; AUDIT section 5 (after the K04 table)). GNU:
   Interpolates the averaged nodal field (`validation_2` -0.036558).
   Professional 02-08-2026: Element-local recovered value from `element_dof`
-  (-0.036441). Status: Both legitimate; no decision. Targets on recovered
+  (-0.036441). Status: the GNU criterion is kept
+  (continuous field consistent with `node_dof`, difference 0.3 %). Targets on recovered
   `post_point_dof` inherit the difference. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **`number_of_integration_points`** (GNU extension / input dialect; AUDIT

@@ -93,3 +93,5 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   9 old-convention tests converted. Suite 1433 OK / 0 FALLO, 226/226. New rows VG-SUCTION-DOF (B, pre-existing raw
   dof in van Genuchten / vertical-stress permeability / interface crack) and PRES-DYNAMIC-NO-LEVEL (C). Counts A 58,
   B 57, C 47, D 66, total 228.
+- L11 (2026-11-25) Owner: "clase A con el criterio GNU" for PPD (`post_point_dof` of recovered fields). Row moved
+  to class A, SEGUIMIENTO Descarte row, manual pages updated. Counts A 59, B 56, C 47, D 66, total 228. Next: C90/C26.
