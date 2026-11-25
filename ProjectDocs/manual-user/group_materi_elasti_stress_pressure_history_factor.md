@@ -94,4 +94,7 @@ Professional takes as first loading). Tests:
 A truncated last time step (end time not a multiple of the step) that
 starts exactly on the first-loading curve: the Professional applies the
 factor in that step (factor 3, dt 0.4 to t = 4.2: −3.2), the GNU does
-not (−2.8, the analytic first-loading value).
+not (−2.8, the analytic first-loading value). A step that starts on
+the first-loading curve and keeps loading is first loading, so the
+Professional value is treated as suspect (DIVERGENCES SPH-TRUNC, class D,
+owner 2026-11-25); the GNU keeps its behaviour.
