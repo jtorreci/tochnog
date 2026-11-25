@@ -106,8 +106,7 @@ for `-yes`; 0 for the separate files). In this order:
    `node_groundflow_pressure_total_pressure_to_pres`); a `-privec`
    eigenvector is one 3-component block
    `node_<unknown>_privec_<x name>_<y name>_<z name>` (z written as `0.0`
-   in 2D). The GNU result names have no underscore before the unknown
-   (`ve0xsig`; Professional `ve0x_sig`).
+   in 2D).
 
 ## Example
 

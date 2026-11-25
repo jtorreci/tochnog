@@ -3093,7 +3093,15 @@ Original report:
 - **Severity:** LOW. **Effort:** small code, large blast radius (iteration counts); owner decision.
 - **Decision** (owner 2026-11-05: "converjamos. Registramos la suma") and **resolution:** `post_node_rhside_fixed_free()` now stores the signed sums per principal dof. The ratio is the measured Professional rule: per principal dof, the mean |node_rhside| over the free nodes divided by the mean over the fixed nodes (the mean free value when the fixed one is below 1.e-10, and always with `-post_node_rhside_free`), the largest over the dofs. `top.cc` re-evaluates it after the post-solve material pass, so the reported records are those of the final residual (this also resolves C63). Professional probes (c110pro, v9t t3 input): fixed -3.98859 0.0908132 / free 3.98859 -0.0908132, ratio 12.9442 (GNU 12.9430) and 1.23884 with the method (GNU 1.23878). Tests `post_node_rhside_ratio1`, `post_node_rhside_ratio_method1`. The iteration control still uses the per-iteration ratio, with the new formula: `control_timestep_iterations_automatic_default1` 843 -> 723 printed iterations (Professional 654), `_minimum_maximum_wished1` 944 -> 968 (Professional 682); final ratio closer to the Professional in both.
 
-### C109. Generic `post_calcul` item names differ from the Professional `post_calcul_label` (F5 T2 V8, 2026-11-04) — DECIDED 2026-11-04 (class A)
+### C109. Generic `post_calcul` item names differ from the Professional `post_calcul_label` (F5 T2 V8, 2026-11-04) — RESOLVED 2026-11-25 (= Professional, K12; was class A 2026-11-04)
+
+- **Resolution** (2026-11-25, owner: "cuestiones de nombre, salvo que nos
+  fuercen a un cambio grande, que lo comentamos, seguimos a Pro"): the
+  generic items are named `<operator>_<unknown>` (`a_ept`, `va0_ept`,
+  `ve0x_sig`, `s_sig`, `sd_ept`, `abs_temp`, `n_sig`, `p_sig`) as the
+  Professional `.dbs` (probes k12). The print file names follow
+  (`a_vel.82`, `a_dis.44`). Together with K12 (`-prival` / `-privec`
+  smallest first).
 
 - **Found:** the `.dbs` record `post_calcul_label` (manual 6.904, now written by `print_db.cc`) of the Professional 02-08-2026 names the generic operators with an underscore: `-a_ept -va0_ept -va1_ept -va2_ept -s_ept`. The GNU names have no separator: `-aept -va0ept -va1ept -va2ept -sept`. The pressure, safety and apparent names agree (`-to_pres -st_pres -dy_pres -safety_piping -safety_lifting -young_apparent -poisson_apparent`).
 - **Manual:** its example is `-aept` (post_calcul_label names, `target_item` section), so by S2 the GNU keeps its names (DIVERGENCES POST-CALCUL-LABEL-NAMES).
@@ -3927,7 +3935,7 @@ Original report:
 | C112 | F5 T3 B | materi_plasti_maximum_iterations default 20000 in the manual, GNU MAX_ITER 1000 — RESOLVED 2026-11-06 (20000, owner) | LOW | small |
 | C111 | F5 T2 V9 | post_point_eps_iso / post_point_node_type -node have no effect in the Professional; GNU follows the manual — DECIDED 2026-11-05 (class A, owner) | LOW | small |
 | C110 | F5 T2 V9 | post_node_rhside_fixed/_free: GNU largest absolute value, manual and Professional the sum (ratio differs) — RESOLVED 2026-11-05 (sums, Professional ratio rule) | LOW | small (large blast radius) |
-| C109 | F5 T2 V8 | Generic post_calcul item names (`aept`) differ from the Professional post_calcul_label (`a_ept`); GNU follows the manual example — DECIDED 2026-11-04 (class A, owner) | LOW | small |
+| C109 | F5 T2 V8 | Generic post_calcul item names (`aept`) differ from the Professional post_calcul_label (`a_ept`); GNU follows the manual example — RESOLVED 2026-11-25 (= Professional, K12) | LOW | small |
 | C108 | F5 T2 C107 probes | V7 per-model dof labels and total strain kappa measures differ from the Professional (the V7 "adds no dof" claim was wrong) — RESOLVED 2026-11-04 | LOW | medium |
 | C64 | — | quad4 per-element nodal recovery of the Professional — resolved 2026-10-12 (F4 T6f K21: physical linear fit, 1-point value, on-axis rule) | closed | - |
 | C70 | — | 3x3 quad9 / hex8 / hex27 / tet10 / prism6 recovery in physical coordinates — resolved 2026-10-13 (F4 T6f C70) | closed | - |

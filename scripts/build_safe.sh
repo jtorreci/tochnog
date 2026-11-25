@@ -181,11 +181,11 @@ HIPO_TOTAL=0
 # vtk_dofcalc1/vtk_empty1/vtk_nodmeth1/vtk_other1.
 # Sprint 11 lote 4 (dof_line/dof_point): disy.*/velx.*/vely.*/disx.* de
 # dpline1/dpline_n/dpline_geom/dpline_group/dpline_eps/dpline_method/
-# dpline_move/dpline_time/dpoint_time/dpoint1 y adis.* (calcul de dpoint1).
+# dpline_move/dpline_time/dpoint_time/dpoint1 y a_dis.* (calcul de dpoint1).
 # Sprint 11 lote 5 (node prints + dof smoothing): velx.10/11/20/30/40/52,
 # vely.10/11/20/21/54/55/56/57/50/51 (cpn1/cpn_angular/cpn_geom/cpn_sort/
 # cpn_zero; velx.*/vely.* ya cubiertos), node_dof_0.11/node_dof_1.11
-# (cpn1 numerico), avel.12 (calcul de cpn1) y dof.60/61/70/71
+# (cpn1 numerico), a_vel.82 (calcul de cpn1) y dof.60/61/70/71
 # (dsmooth1/dsmooth_n; dof.* ya cubierto).
 # Sprint 11 lote 6 (beam force/moment): beam_force_moment.5/7/8 (bmom1/
 # bmom_truss/bmom_2d), beam_force_moment.0 (bmom_switch, sequential) y
@@ -207,8 +207,8 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
       validation-suite/test-2014/vtk_other1_0*.vtk \
       validation-suite/test-2014/velx.* validation-suite/test-2014/vely.* \
       validation-suite/test-2014/disx.* validation-suite/test-2014/disy.* \
-      validation-suite/test-2014/adis.* \
-      validation-suite/test-2014/avel.* \
+      validation-suite/test-2014/a_dis.* \
+      validation-suite/test-2014/a_vel.* \
       validation-suite/test-2014/node_dof_0.81 validation-suite/test-2014/node_dof_1.81 \
       validation-suite/test-2014/beam_force_moment.* \
       validation-suite/test-2014/materi_stress_force.* \
@@ -641,7 +641,7 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
 #   gnuplot) en disy.42 / disy.43.
 # + dpoint1 (control_print_dof_point 6.281): serie temporal en el punto
 #   (0.5,0.5) -> disy.44 2 lineas -0.001/-0.002 (t=0.1/0.2) + calcul
-#   node_dof_calcul: post_calcul -materi_displacement -average -> adis.44
+#   node_dof_calcul: post_calcul -materi_displacement -average -> a_dis.44
 #   con la media del vector desplazamiento (disx+disy)/2 = -0.0005/-0.001.
 #   GOTCHA del modelo: con fixed_in_space el strain total es 0 (F=I), por
 #   eso el calcul usa el desplazamiento, no el strain.
@@ -930,7 +930,7 @@ fi
 # Sprint 11 lote 4: verificacion de ARCHIVOS de dof_line/dof_point
 # (manual Professional 6.273-6.283). Lineas "x y <dof>", un archivo por
 # label de dof (disy.30, vely.38, ...) y por item de node_dof_calcul
-# (adis.44 = "a"+dis, convencion de print_unknowns).
+# (a_dis.44 = "a_"+dis, nombres del Professional desde K12).
 # ---------------------------------------------------------------------
 
 # dpline1: interpolacion EXACTA del campo lineal disy=-0.01*y en la
@@ -1039,18 +1039,18 @@ else
 fi
 
 # dpoint1: serie temporal en el punto (0.5,0.5): disy = -0.001 (t=0.1) y
-# -0.002 (t=0.2); adis.44 (node_dof_calcul: media del desplazamiento)
+# -0.002 (t=0.2); a_dis.44 (node_dof_calcul: media del desplazamiento)
 # = -0.0005 y -0.001
 V1_44=$(awk 'NR==1{print $3}' "$T2014/disy.44" 2>/dev/null)
 V2_44=$(awk 'NR==2{print $3}' "$T2014/disy.44" 2>/dev/null)
-A1_44=$(awk 'NR==1{print $3}' "$T2014/adis.44" 2>/dev/null)
-A2_44=$(awk 'NR==2{print $3}' "$T2014/adis.44" 2>/dev/null)
+A1_44=$(awk 'NR==1{print $3}' "$T2014/a_dis.44" 2>/dev/null)
+A2_44=$(awk 'NR==2{print $3}' "$T2014/a_dis.44" 2>/dev/null)
 if awk -v a="$V1_44" -v b="$V2_44" -v c="$A1_44" -v d="$A2_44" \
    'BEGIN{exit !(a+0.001<1e-3&&a+0.001>-1e-3 && b+0.002<1e-3&&b+0.002>-1e-3 &&
                  c+0.0005<1e-3&&c+0.0005>-1e-3 && d+0.001<1e-3&&d+0.001>-1e-3)}'; then
-  check_ok "dpoint1 (disy.44 $V1_44/$V2_44 serie; adis.44 $A1_44/$A2_44 calcul)"
+  check_ok "dpoint1 (disy.44 $V1_44/$V2_44 serie; a_dis.44 $A1_44/$A2_44 calcul)"
 else
-  check_fail "dpoint1" "punto o calcul incorrectos (disy $V1_44/$V2_44, adis $A1_44/$A2_44)"
+  check_fail "dpoint1" "punto o calcul incorrectos (disy $V1_44/$V2_44, a_dis $A1_44/$A2_44)"
 fi
 
 # ---------------------------------------------------------------------
@@ -1066,15 +1066,15 @@ fi
 # cpn1: labels -velx -vely (ejemplo del manual) -> vely.80 con el campo
 # EXACTO 0/0/-0.01/-0.01 (todos los dofs Dirichlet); partes numericas
 # 0 1 -> node_dof_1.81 == vely.80; node_dof_calcul -materi_velocity
-# (post_calcul -average) -> avel.82 = (velx+vely)/2 = -0.005 arriba
+# (post_calcul -average) -> a_vel.82 = (velx+vely)/2 = -0.005 arriba
 N10=$(wc -l < "$T2014/vely.80" 2>/dev/null || echo 0)
 V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.80" 2>/dev/null)
-AV12_4=$(awk 'NR==4{print $3}' "$T2014/avel.82" 2>/dev/null)
+AV12_4=$(awk 'NR==4{print $3}' "$T2014/a_vel.82" 2>/dev/null)
 if [ "$N10" = "4" ] && \
    awk -v v="$V10_4" 'BEGIN{d=v+0.01; exit !(d<1e-3 && d>-1e-3)}' && \
    awk -v v="$AV12_4" 'BEGIN{d=v+0.005; exit !(d<1e-3 && d>-1e-3)}' && \
    diff -q "$T2014/vely.80" "$T2014/node_dof_1.81" >/dev/null 2>&1; then
-  check_ok "cpn1 (labels vely.80; numerico node_dof_1.81 == vely.80; calcul avel.82)"
+  check_ok "cpn1 (labels vely.80; numerico node_dof_1.81 == vely.80; calcul a_vel.82)"
 else
   check_fail "cpn1" "labels/numerico/calcul incorrectos (N10=$N10 v10_4=$V10_4 avel_4=$AV12_4)"
 fi
@@ -3902,11 +3902,11 @@ gid_opt_done "-none: no dof field, mesh deform kept, coord and element_group by 
 # L8 guard: a named post field is written alone (manual); the Professional
 # 02-08-2026 suppresses it
 gid_opt_run control_print_gid_dof_calcul1
-[ "$(gid_nres mises-sig)" = "1" ] && [ "$(gid_nres aept)" = "0" ] &&
+[ "$(gid_nres mises-sig)" = "1" ] && [ "$(gid_nres a_ept)" = "0" ] &&
   [ "$(gid_nres materi_stress)" = "1" ]
 gid_opt_done "named -materi_stress: only its post field mises-sig (L8)" $?
 gid_opt_run control_print_gid_dof_calcul2
-[ "$(gid_nres mises-sig)" = "0" ] && [ "$(gid_nres aept)" = "0" ] &&
+[ "$(gid_nres mises-sig)" = "0" ] && [ "$(gid_nres a_ept)" = "0" ] &&
   [ "$(gid_nres materi_stress)" = "1" ]
 gid_opt_done "-none: no post field, dof fields kept" $?
 gid_opt_run control_print_gid_element_group1
@@ -4219,19 +4219,33 @@ expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error1
 expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error2
 # F5 T2 V8: post_calcul modifiers (manual 6.902-6.905, 6.916, 6.917,
 # 6.920); expected node_dof_calcul = Professional 02-08-2026 on the same
-# inputs (probes v8pro; -prival largest first, DIVERGENCES K12).
+# inputs (probes v8pro; -prival smallest first = Professional since K12,
+# owner 2026-11-25).
 # post_calcul_label is written in the .dbs with
 # the GNU item names (DIVERGENCES POST-CALCUL-LABEL-NAMES).
 run_ok "$T2026" post_calcul_modify1
-beam_rec_check post_calcul_modify1 node_dof_calcul 1 "0.5 0 0 3 5"
-if grep -q "^post_calcul_label  -aept -va0ept -va1ept -va2ept -sept *$" \
+beam_rec_check post_calcul_modify1 node_dof_calcul 1 "0.5 3 0 0 5"
+if grep -q "^post_calcul_label  -a_ept -va0_ept -va1_ept -va2_ept -s_ept *$" \
     "$T2026/post_calcul_modify1.dbs"; then
   check_ok "post_calcul_modify1 (post_calcul_label written)"
 else
   check_fail "post_calcul_modify1" "post_calcul_label not written"
 fi
 run_ok "$T2026" post_calcul_modify2
-beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 0 0 1 1"
+beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 1 0 0 1"
+# K12 (owner 2026-11-25): -prival smallest first, -privec in the same
+# order with each vector scaled by its own value, labels <operator>_<unknown>
+# (= Professional 02-08-2026, probe k12 sh: simple shear sigxz = 5).
+run_ok "$T2026" post_calcul_prival1
+if LC_ALL=C awk '$1=="node_dof_calcul" && $2==1 {
+       split("-5 0 5 -3.53553 0 3.53553 0 0 0 3.53553 0 3.53553", e, " ");
+       for (i=1;i<=12;i++) { d=$(i+2)-e[i]; if (d>1e-4 || d<-1e-4) bad=1 } n++ }
+     $1=="post_calcul_label" { lab=($2=="-va0_sig" && $5=="-ve0x_sig" && $13=="-ve2z_sig") }
+     END { exit !(n==1 && !bad && lab) }' "$T2026/post_calcul_prival1.dbs" 2>/dev/null; then
+  check_ok "post_calcul_prival1 (-prival -5 0 5, ve0 (-3.54,0,3.54), labels va0_sig..)"
+else
+  check_fail "post_calcul_prival1" "prival/privec order, pairing or labels differ from the Professional"
+fi
 expected_error_ok "$T2026" post_calcul_modify_error1
 expected_error_ok "$T2026" post_calcul_modify_error2
 run_ok "$T2026" post_calcul_apparent_total1
@@ -4515,9 +4529,9 @@ fi
 c27_run control_print_gmsh_privec1 "$D27"; rc=$?
 M27="$D27/control_print_gmsh_privec1.msh"
 if [ "$rc" = "0" ] && \
-   [ "$(grep -c '^"node_materi_stress_privec_ve[0-2]xsig_ve[0-2]ysig_ve[0-2]zsig"$' "$M27" 2>/dev/null)" = "12" ] && \
-   ! grep -q '^"node_materi_stress_privec_ve0xsig"$' "$M27" && \
-   grep -A8 '^"node_materi_stress_privec_ve0xsig' "$M27" | sed -n 8p | grep -Eq '^[0-9]+ [-0-9.e+]+ [-0-9.e+]+ 0\.0 $'; then
+   [ "$(grep -c '^"node_materi_stress_privec_ve[0-2]x_sig_ve[0-2]y_sig_ve[0-2]z_sig"$' "$M27" 2>/dev/null)" = "12" ] && \
+   ! grep -q '^"node_materi_stress_privec_ve0x_sig"$' "$M27" && \
+   grep -A8 '^"node_materi_stress_privec_ve0x_sig' "$M27" | sed -n 8p | grep -Eq '^[0-9]+ [-0-9.e+]+ [-0-9.e+]+ 0\.0 $'; then
   check_ok "control_print_gmsh_privec1 (one 3-component block per eigenvector, z 0.0 in 2D)"
 else
   check_fail "control_print_gmsh_privec1" "rc=$rc, privec not written as 3-component blocks"

@@ -31,6 +31,7 @@ Bar with a strain of 1 in x (Professional `calcul1.dat`,
 
 ## Differences with the Professional version
 
-None for the sizes. The `-prival` order still differs (DIVERGENCES K12).
+None. Since K12 (2026-11-25) `-prival` / `-privec` also list the smallest
+principal value first, as the Professional.
 Inputs written for the old GNU values (the sfnet `calcul1`/`calcul2`
 targets 0.707 / 0.577) are stale.

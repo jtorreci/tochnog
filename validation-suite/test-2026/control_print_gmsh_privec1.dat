@@ -2,8 +2,8 @@
   number gaps and post_calcul -materi_stress -privec. As the Professional
   02-08-2026, the gmsh file holds one 3-component block per eigenvector
   (node_materi_stress_privec_<x>_<y>_<z>, z written as 0.0 in 2D)
-  instead of 9 scalar blocks. The GNU result names are ve0xsig..., the
-  Professional ones ve0x_sig... (post_calcul naming, calcul.cc). Checked
+  instead of 9 scalar blocks; result names ve0x_sig ... as the
+  Professional (K12, 2026-11-25). Checked
   in scripts/build_safe.sh. )
 echo -no
 number_of_space_dimensions 2

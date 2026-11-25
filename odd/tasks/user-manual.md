@@ -35,6 +35,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T7 | S4 | inline | C26/C90 print files = Professional (L12-L13) | this commit |
 | T8 | S4 | inline (Pro measurement: 1 explorer) | done (L15): C27 FRD layout = Professional except class D C27-FRD | this commit |
 | T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | done (L16): C27 gmsh layout = Professional except class D C27-GMSH | dfb23eb + this commit |
+| T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -128,3 +129,13 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   accepted. Recheck limited to those: all fixed; regression tests control_print_frd_hex27_1,
   control_print_gmsh_records1 (block names = Pro), control_print_gmsh_privec1. Advisory (pre-existing): GNU post_calcul
   names have no underscore (ve0xsig vs Pro ve0x_sig, calcul.cc). Suite 1450 OK / 0 FALLO, 226/226.
+- L18 (2026-11-25) Owner: "sigamos a Pro" (K12: -prival order/sign and post_calcul result names with underscore). Task T10.
+- L19 (2026-11-25) Owner, on the names (they reverse the class A C109 decision of 2026-11-04): "cuestiones de nombre,
+  salvo que nos fuercen a un cambio grande, que lo comentamos, seguimos a Pro". Standing rule for naming questions.
+- L20 (2026-11-25) T10: Pro probes k12 (scratch): -prival ascending (-20 5 10), -privec same order; labels
+  <operator>_<unknown> (abs_temp, a_sig, n_sig, p_sig, va0_ept, ve0x_sig, s_sig, sd_ept); Pro rejects -mises/-phimob and
+  aborts on -absol of stress/velocity (GNU-only, unchanged). Found a GNU defect: matrix_jacobi eigenvectors are columns,
+  sort() moved rows, so off-axis vectors got another value; fixed in calculate_operat (failure.cc uses the same sort,
+  not touched: advisory). Shear probe = Pro incl. signs. post_calcul_modify1/2 targets now = Pro; checks renamed
+  (a_dis.44, a_vel.82, a_ept); new test post_calcul_prival1. Rows K12 and POST-CALCUL-LABEL-NAMES closed; counts A 58,
+  B 52, C 47, D 69, total 226. Suite 1452 OK / 0 FALLO. Independent verifier deferred to the end of the triage round.

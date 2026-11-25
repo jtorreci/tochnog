@@ -15,7 +15,7 @@ are printed:
 - numbers `0, 1, ...`: the value at that position of the record;
 - for `node_dof`: dof labels, e.g. `-velx -vely`;
 - for `node_dof_calcul`: post_calcul labels (e.g. `-materi_velocity`,
-  which selects the average operator `avel`).
+  which selects the average operator `a_vel`).
 
 The manual example is `control_print_node index -node_dof -velx -vely`
 (the `-velx -velx` of the manual is a typo): it produces the files
@@ -48,7 +48,7 @@ control_timestep 10  1.0 1.0
 
 - One file per selected part: `label.<index>` for dof labels (e.g.
   `velx.10`, consistent with `control_print_dof_line`) and post_calcul
-  items (e.g. `avel.10`); `<record>_<n>.<index>` for numeric parts
+  items (e.g. `a_vel.10`); `<record>_<n>.<index>` for numeric parts
   (e.g. `node_dof_0.10`). Each call appends the current state.
 - Lines `x y z <value>` (in 1D only `x`). With
   [`control_print_node_angular`](control_print_node_angular.md) the
@@ -81,7 +81,7 @@ Produces `velx.10` (all zeros) and `vely.10`:
   (`<record>_<n>.<index>`); the manual only shows the label case.
 - `post_calcul_label` does not exist in the GNU: a post_calcul label is
   matched exactly on the underlying unknown (e.g. `-materi_velocity`
-  selects the `avel` item) or as a substring of the item label
+  selects the `a_vel` item) or as a substring of the item label
   (e.g. `-sigyy` matches `asigyy`).
 - No parts given means "all parts" (the manual does not state a
   default).

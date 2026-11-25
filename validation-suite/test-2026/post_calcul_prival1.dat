@@ -1,0 +1,34 @@
+( K12 (owner 2026-11-25: follow the Professional): 3D hex8 simple shear
+  sigxz = 5. post_calcul -prival gives the smallest principal value first
+  (-5 0 5) and -privec the vectors in the same order, each with its own
+  value: ve0 = -5 (1,0,-1)/sqrt(2) = (-3.536, 0, 3.536), ve2 = 5 (1,0,1)/sqrt(2).
+  Labels va0_sig ... ve2z_sig. = Professional 02-08-2026 (probe k12 sh).
+  Before: largest first, and off-axis vectors paired with another value.
+  Checked in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+end_initia
+node 1  0 0 0
+node 2  1 0 0
+node 3  0 1 0
+node 4  1 1 0
+node 5  0 0 1
+node 6  1 0 1
+node 7  0 1 1
+node 8  1 1 1
+element 1  -hex8 1 2 3 4 5 6 7 8
+group_type 0  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+bounda_dof 0  -ra 1 2 3 4 -ra -velx -vely -velz
+bounda_dof 1  -ra 5 6 7 8 -ra -velx
+bounda_dof 2  -ra 5 6 7 8 -ra -vely -velz
+bounda_time 1  0. 0.01 1. 0.01
+control_timestep 0  1. 1.
+post_calcul -materi_stress -prival -materi_stress -privec
+end_data

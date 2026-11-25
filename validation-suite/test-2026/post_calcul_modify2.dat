@@ -2,8 +2,8 @@
   Professional 6.905, 6.902). Same bar as post_calcul_modify1: average
   -0.333333 limited to [0.1,0.2] gives 0.1, then the absolute value
   0.1 (the absolute value first would give 0.2). Professional
-  02-08-2026: node_dof_calcul 0.1 1 0 0 1 (probe v8pro q1); the GNU lists -prival
-  largest first, 0.1 0 0 1 1 (DIVERGENCES K12). )
+  02-08-2026: node_dof_calcul 0.1 1 0 0 1 (probe v8pro q1) = GNU since K12
+  (-prival smallest first, owner 2026-11-25). )
 echo -no
 number_of_space_dimensions 1
 materi_velocity

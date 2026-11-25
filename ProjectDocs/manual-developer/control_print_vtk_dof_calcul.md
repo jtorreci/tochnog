@@ -35,7 +35,7 @@
 - The vtk post block writes TWO blocks per field: the aggregated
   scalars/vectors (header `db_name(unknown)_db_name(operat)`, e.g.
   `materi_strain_total_average`) and the component scalars (header
-  `post_calcul_names[icalcul]`, e.g. `aept`). Both are gated by the
+  `post_calcul_names[icalcul]`, e.g. `a_ept`). Both are gated by the
   same flag.
 - The vector `idim` extension counter advances even for filtered-out
   vector fields (keeps the `_0/_1/_2` numbering consistent).

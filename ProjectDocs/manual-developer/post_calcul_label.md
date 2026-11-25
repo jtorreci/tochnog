@@ -15,9 +15,10 @@
 
 ## Pending
 
-- The GNU generic names (`aept`) differ from the Professional `.dbs`
-  (`a_ept`); renaming them would change the vtk / gmsh / node print names
-  and `target_item` labels (DIVERGENCES POST-CALCUL-LABEL-NAMES).
+- The generic names are built in `calcul.cc` (`calculate()`) as
+  `<operator>_<unknown>` (`a_ept`, `va0_ept`, `ve0x_sig`), the Professional
+  `.dbs` names (K12, owner 2026-11-25; until then `aept`, class A C109).
+  They are also the vtk / gmsh / node print names and `target_item` labels.
 - A single `control_print -post_calcul_label` to the screen is not
   supported (the record is only in the `.dbs`).
 
