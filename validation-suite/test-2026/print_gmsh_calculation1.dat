@@ -1,7 +1,7 @@
 (F5 W2 V2: control_print_gmsh 0 -yes at t 0.1 and 0.2 plus
  print_gmsh_calculation -yes, manual 6.991: the end of the run appends
  the state at t=0.5 to print_gmsh_calculation1.msh, three
- node_materi_velocity_0 sets, = Professional 02-08-2026 with three sets
+ node_materi_velocity sets, = Professional 02-08-2026 with three sets
  at 0.1, 0.2 and 0.5.)
 echo -no
 number_of_space_dimensions 2

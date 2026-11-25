@@ -185,6 +185,9 @@ void elem( long int element, long int ithread )
     *massflow=NULL, *grad_massflow=NULL, 
     *dbl_array=NULL, *element_dof_npoint=NULL, *element_dof_npoint_new=NULL,
     *nonlocal_element_info=NULL;
+  // C27: conductive heat flux per integration point (element_flux_temperature)
+  long int flux_temperature_set=0;
+  double flux_temperature[MPOINT*MDIM];
 
   db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
     VERSION_NORMAL, GET_IF_EXISTS );
@@ -776,6 +779,19 @@ void elem( long int element, long int ithread )
         grad_massflow, element_rhside, element_residue, 
         element_lhside, element_matrix );
       if      ( type==-CONDIF ) {
+        // C27: conductive heat flux -conductivity * grad(temp) at this
+        // point (Professional 02-08-2026 element_flux_temperature, printed
+        // by control_print_gmsh as the mean over the points)
+        if ( condif_temperature && !stress_recovery_post_pass &&
+             !find_local_softvar && ipoint<MPOINT ) {
+          double flux_conductivity = 0.;
+          get_group_data( GROUP_CONDIF_CONDUCTIVITY, element_group, element,
+            new_unknowns, &flux_conductivity, ldum, GET_IF_EXISTS );
+          for ( idim=0; idim<ndim; idim++ )
+            flux_temperature[ipoint*ndim+idim] = -flux_conductivity *
+              new_grad_new_unknowns[idim*nuknwn+temp_indx];
+          flux_temperature_set = 1;
+        }
         if ( !stress_recovery_post_pass )
         condif( element, element_group, nnol,
           &h[ipoint*nnol], coord_ip, volumeip,
@@ -967,6 +983,11 @@ void elem( long int element, long int ithread )
   }
   if ( materi_strainenergy ) {
     db( ELEMENT_STRAINENERGY, element, idum, &element_strainenergy, 
+      length, VERSION_NORMAL, PUT );
+  }
+  if ( flux_temperature_set ) {
+    length = npoint*ndim;
+    db( ELEMENT_FLUX_TEMPERATURE, element, idum, flux_temperature,
       length, VERSION_NORMAL, PUT );
   }
   }//Not used when searching for local values of softening variable - end

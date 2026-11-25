@@ -3306,6 +3306,18 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[ELEMENT_STRAINENERGY] = ELEMENT;
   data_required[ELEMENT_STRAINENERGY] = ELEMENT;
 
+  // element_flux_temperature (C27, = Professional 02-08-2026 record name):
+  // conductive heat flux -conductivity * grad(temp) per integration point
+  // (ndim values per point), written by elem() for the -condif elements;
+  // output only (control_print_gmsh element_flux_temperature block).
+  strcpy(name[ELEMENT_FLUX_TEMPERATURE],"element_flux_temperature");
+  type[ELEMENT_FLUX_TEMPERATURE] = DOUBLE_PRECISION;
+  data_length[ELEMENT_FLUX_TEMPERATURE] = MPOINT*MDIM;
+  fixed_length[ELEMENT_FLUX_TEMPERATURE] = 0;
+  external[ELEMENT_FLUX_TEMPERATURE] = 0;
+  data_class[ELEMENT_FLUX_TEMPERATURE] = ELEMENT;
+  data_required[ELEMENT_FLUX_TEMPERATURE] = ELEMENT;
+
   strcpy(name[ELEMENT_TENDON_DIRECTION],"element_tendon_direction");
   type[ELEMENT_TENDON_DIRECTION] = DOUBLE_PRECISION;
   data_length[ELEMENT_TENDON_DIRECTION] = MTENDON * MDIM;

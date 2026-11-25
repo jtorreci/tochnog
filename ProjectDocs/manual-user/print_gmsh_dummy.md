@@ -23,4 +23,6 @@ Tests `validation-suite/test-2026/print_gmsh_dummy1/2` (= Professional
 
 ## Differences with the Professional version
 
-None for the switch (gmsh layout differences: BACKLOG C27).
+None for the switch. The dummy ids follow the Professional (highest
+element number + node number); see
+[control_print_gmsh](control_print_gmsh.md) for the file layout (C27).

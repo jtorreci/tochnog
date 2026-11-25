@@ -1429,6 +1429,9 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     if ( materi_strainenergy ) {
       db_allocate( ELEMENT_STRAINENERGY, max_element, VERSION_NORMAL, MINIMAL );
     }
+    if ( condif_temperature ) {
+      db_allocate( ELEMENT_FLUX_TEMPERATURE, max_element, VERSION_NORMAL, MINIMAL );
+    }
     if ( any_beam ) {
       db_allocate( ELEMENT_BEAM_DIRECTION, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_BEAM_MOMENT, max_element, VERSION_NEW, MINIMAL );

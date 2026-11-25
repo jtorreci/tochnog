@@ -1617,8 +1617,8 @@ run_ok "$T2026" convection_apply_yes1
 # with derivatives: the FRD must hold each dof once (C27, Professional
 # layout: scalars, vectors, matrices, then BOUNDA_X/Y, BOUNDA_D, BOUNDARY,
 # REACTION; no derivative blocks), node 2 D1 = 1e-2 and D3 = 0 (2D),
-# S11 = 10; the
-# gmsh file 17 node_ fields (2+2+6+6+1 components), no heap garbage.
+# S11 = 10; the gmsh file one node_<dof> block per dof (C27 layout: 3
+# bounda/boundary, 5 dofs, 2 rhside = 11 node_ blocks), no heap garbage.
 # Before C24: 68 FRD blocks and 324 node_ fields (shifted duplicates).
 # The .frd is appended to when it exists, so both outputs are removed
 # before the run.
@@ -1631,10 +1631,12 @@ if [ "$(awk '$1=="-4"{printf "%s ", $2}' "$FRDL" 2>/dev/null)" = "NDTEMP VELOCIT
    awk '$1=="-4"{b=$2} b=="DISP" && $1=="-1" && $2==2 { if ($3!="1.00000e-02" || $5!="0.00000e+00") bad=1; n++ }
         b=="STRESS" && $1=="-1" && $2==2 { if ($3!="1.00000e+01") bad=1; n++ }
         END { exit (bad || n!=2) }' "$FRDL" && \
-   [ "$(grep -c '^"node_' "$MSHL" 2>/dev/null)" = "17" ] && \
-   [ "$(grep '^"node_' "$MSHL" | sort -u | wc -l)" = "17" ] && \
+   [ "$(grep -c '^"node_' "$MSHL" 2>/dev/null)" = "11" ] && \
+   [ "$(grep '^"node_' "$MSHL" | sort -u | wc -l)" = "11" ] && \
+   [ "$(grep '^"node_[a-z_]*"$' "$MSHL" | grep -v 'bounda\|boundary\|rhside' | tr -d '"' | tr '\n' ' ')" = \
+     "node_materi_velocity node_materi_displacement node_materi_stress node_materi_strain_total node_condif_temperature " ] && \
    ! rg -q 'e-3[0-9][0-9]' "$FRDL" "$MSHL"; then
-  check_ok "print_frd_gmsh_dof_loop1 (C24/C27: one FRD block per dof + 5 record blocks, 17 gmsh node_ fields, D3=0, SXX=10)"
+  check_ok "print_frd_gmsh_dof_loop1 (C24/C27: one FRD block per dof + 5 record blocks, one gmsh node_<dof> block per dof, D3=0, S11=10)"
 else
   check_fail "print_frd_gmsh_dof_loop1" "FRD/gmsh blocks not one per primary dof (C24)"
 fi
@@ -4396,10 +4398,10 @@ pv_case print_tecplot_calculation1 'one zone at t=0.5 in $t.plt' \
   '[ "$(grep -c '\''^ZONE'\'' $t.plt)" = 1 ] && grep -q '\''^ZONE T="t=0.5"'\'' $t.plt'
 pv_case print_tecplot_calculation2 'three zones, the last at t=0.5' \
   '[ "$(grep -c '\''^ZONE'\'' $t.plt)" = 3 ] && [ "$(grep '\''^ZONE'\'' $t.plt | tail -1 | cut -d'\''"'\'' -f2)" = "t=0.5" ]'
-pv_case print_gmsh_calculation1 'three node_materi_velocity_0 sets, the last at t=0.5' \
-  '[ "$(grep -c '\''"node_materi_velocity_0"'\'' print_gmsh_calculation1.msh)" = 3 ] && [ "$(grep -A2 '\''"node_materi_velocity_0"'\'' print_gmsh_calculation1.msh | sed -n '\''$p'\'')" = 0.5 ]'
+pv_case print_gmsh_calculation1 'three node_materi_velocity sets, the last at t=0.5' \
+  '[ "$(grep -c '\''"node_materi_velocity"'\'' print_gmsh_calculation1.msh)" = 3 ] && [ "$(grep -A2 '\''"node_materi_velocity"'\'' print_gmsh_calculation1.msh | sed -n '\''$p'\'')" = 5.000000000000e-01 ]'
 pv_case print_gmsh_calculation2 'final state not repeated, five sets' \
-  '[ "$(grep -c '\''"node_materi_velocity_0"'\'' print_gmsh_calculation2.msh)" = 5 ]'
+  '[ "$(grep -c '\''"node_materi_velocity"'\'' print_gmsh_calculation2.msh)" = 5 ]'
 pv_case print_vtk_group1 'CELL_DATA element_group 2' \
   '[ "$(grep -A3 '\''^SCALARS element_group int'\'' $t.vtk | sed -n 3p)" = 2 ] && grep -q "^CELL_DATA 1" $t.vtk'
 pv_case print_vtk_group2 'no element_group cell field' \
@@ -4444,6 +4446,46 @@ pv_case print_gmsh_dummy2 'control -yes overrules, four dummies' \
   '[ "$(grep -c '\'' 15 2 1234 '\'' print_gmsh_dummy2.msh)" = 4 ]'
 pv_case print_gmsh_node_type1 'deformed nodes at t=0.1, node 2 x 0.9999142857' \
   '[ "$(LC_ALL=C awk '\''$1==2 && NF==4 {printf "%.10f", $2; exit}'\'' print_gmsh_node_type1.msh)" = 0.9999142857 ]'
+# C27 (owner 2026-11-25: follow the Professional except its defects): the
+# control_print_gmsh files are byte-equal to the Professional 02-08-2026
+# output of the same input (md5 of "== <file>" + contents over the sorted
+# <base>*.msh files, GiD *flavia* files excluded). Same scheme as
+# pro_files_check, plus the optional rounding below. layout1 = probe p2
+# (2D quad4, materi + condif), layout2 = probe q6hex8 (3D hex8), files1 =
+# -yes / -separate_sequential / -separate_index names and step tags.
+# derivatives1: the Professional file with its rhside blocks corrected
+# (DELIBERATE DIVERGENCE: the Professional reads node_rhside with the
+# full unknown index), i.e. the layout1 file with the derivatives1 name.
+# A 4th argument "round" compares the values at 7 digits (|v| < 1e-12 as
+# 0): files1 is a transient run whose round-off noise (1e-18 velocities)
+# differs; names, blocks, step tags and times stay exact.
+gmsh_round() {
+  LC_ALL=C awk '{ for (i=1;i<=NF;i++) if ($i ~ /^-?[0-9]\.[0-9]+e[-+][0-9]+$/) {
+    v=$i+0; if (v<1e-12 && v>-1e-12) v=0; $i=sprintf("%.6e", v) } print }' "$1"
+}
+pro_msh_check() {
+  local t="$1" md5="$2" msg="$3" mode="${4:-}" d
+  d=$(mktemp -d)
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+  local rc=$?
+  local got
+  got=$(cd "$d" && for f in $(ls | grep '\.msh$' | grep -v flavia | LC_ALL=C sort); do
+          echo "== $f"; if [ "$mode" = round ]; then gmsh_round "$f"; else cat "$f"; fi
+        done | md5sum | awk '{print $1}')
+  if [ "$rc" = "0" ] && [ "$got" = "$md5" ]; then check_ok "$t ($msg)";
+  else check_fail "$t" "rc=$rc, .msh files differ from the Professional (md5 $got): $(ls "$d" | tr '\n' ' ')"; fi
+  rm -rf "$d"
+}
+pro_msh_check control_print_gmsh_layout1 ed3e4282c3c7e832bf66e3fbd7320d89 \
+  "2D gmsh file = Professional: header, ids, dummies, record/dof/rhside/element blocks"
+pro_msh_check control_print_gmsh_layout2 d886e4239f6b721dcfb7cb3489c73f13 \
+  "3D gmsh file = Professional: hex8, flux 0 0 -2, 3x3 tensors"
+pro_msh_check control_print_gmsh_files1 368d430e30b2cf69eff6863c29b93b03 \
+  "gmsh names = Professional: <base>.msh appended, _0000/_0001, _012" round
+pro_msh_check control_print_gmsh_derivatives1 e32ef014e474dfb93f7199a3bec9f724 \
+  "derivatives: rhside of the primary unknown, not the shifted Professional value"
 pv_case print_frd_freecad1 'no frd file without materi_strain_total' \
   '! ls *.frd >/dev/null 2>&1'
 pv_case print_frd_freecad2 'frd file with TOSTRAIN' \

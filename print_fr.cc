@@ -458,8 +458,10 @@ void print_frd( long int icontrol, long int task )
   // (the Professional always has the record)
   {
     long int max=-1, *on_boundary=NULL;
-    if ( db_max_index( NODE_BOUNDARY, max, VERSION_NORMAL, GET )<0 )
-      on_boundary = mesh_boundary_nodes( 0 );
+    if ( db_max_index( NODE_BOUNDARY, max, VERSION_NORMAL, GET )<0 ) {
+      on_boundary = get_new_int( max_node+1 );
+      mesh_boundary_nodes( on_boundary, NULL );
+    }
     block( "BOUNDARY", 1, bo, one, zero, [&]( long int n, long int ) {
       if ( on_boundary!=NULL ) return on_boundary[n] ? 1. : 0.;
       long int b = -NO;

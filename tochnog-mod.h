@@ -631,6 +631,7 @@ enum {
   ELEMENT_INTERFACE_FORCE_NORM,
   ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL,
   ELEMENT_STRAINENERGY,
+  ELEMENT_FLUX_TEMPERATURE,
   ELEMENT_TENDON_DIRECTION,
   ELEMENT_TENDON_INTERSECTIONS,
   ELEMENT_TENDON_NUMBER,
@@ -2247,6 +2248,8 @@ void      area_element_group_sequence( );
 void      area_node_dataitem( void );
 void      element_normal_set( void );
 void      mesh_boundary_set( void );
+long int  mesh_boundary_nodes( long int on_boundary[],
+  long int element_on_boundary[] );
 long int  element_normal_needed( void );
 long int  element_normal_automatic( long int gr );
 void      direct_normal_get( long int element, long int gr,
