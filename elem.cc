@@ -675,6 +675,9 @@ void elem( long int element, long int ithread )
 	      (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	      (materi_plasti_cap1_history && i==cap1_indx) ||
 	      (materi_damage && i==dam_indx) ||
+	      // DOF-ELEMENT-DOF-SET (2026-11-25): f and work are
+	      // integration-point states too (materi.cc writes them)
+	      (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
 	      (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
 	      (materi_maxwell_stress && i>=mstres_indx &&
 	       i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
@@ -879,6 +882,8 @@ void elem( long int element, long int ithread )
 	    (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	    (materi_plasti_cap1_history && i==cap1_indx) ||
 	    (materi_damage && i==dam_indx) ||
+	    // DOF-ELEMENT-DOF-SET: f and work (materi.cc)
+	    (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
 	    (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
 	    (materi_maxwell_stress && i>=mstres_indx &&
 	     i<(mstres_indx+materi_maxwell_stress*6*nder)) ||

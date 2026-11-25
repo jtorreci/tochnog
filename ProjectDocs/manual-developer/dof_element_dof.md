@@ -24,6 +24,16 @@ Pending refactoring: the restore condition of `elem.cc` uses index ranges
 block); a shared helper `dof_is_element_dof(iuknwn)` used by both places
 would remove the duplicated list.
 
+`materi_plasti_f` and `materi_work` (2026-11-25): `-yes` in `input.cc`;
+`materi.cc` writes `new_unknowns[f_indx]` / `[work_indx]` (work = the step
+increment (new_sig-old_sig):inc_ept, f = the law value, 0 without a law)
+under `options_element_dof`, their nodal rhside uses
+`strain_recovery_weight` (and `general.cc` the same weight in the
+denominator), and `elem.cc` lists them explicitly in the
+`element_intpnt_dof` restore/store sets. Before, they were only stored
+because the 9-slot `epp_indx` window of those lists runs past the 6
+plastic strain slots (it also covers the first stress slot; left as is,
+BACKLOG C103).
+
 Differences: DIVERGENCES DOF-ELEMENT-DOF-SET (class B): the Professional
-marks every non-principal dof except the displacement (`work`, `f`,
-`void` too).
+also marks the other non-principal dofs `-yes` (`void` for example).

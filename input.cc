@@ -1371,7 +1371,10 @@ void input( )
         t==MATERI_PLASTI_KAPPA || t==MATERI_PLASTI_KAPPA_SHEAR ||
         t==MATERI_PLASTI_CAP1_HISTORY || t==MATERI_DAMAGE ||
         t==MATERI_PLASTI_RHO || t==MATERI_MAXWELL_STRESS ||
-        t==MATERI_PLASTI_SOFTVAR_LOCAL || t==MATERI_PLASTI_SOFTVAR_NONLOCAL ) ?
+        t==MATERI_PLASTI_SOFTVAR_LOCAL || t==MATERI_PLASTI_SOFTVAR_NONLOCAL ||
+        // f and work: integration-point states since DOF-ELEMENT-DOF-SET
+        // (2026-11-25, = Professional probes g_w, g_f)
+        t==MATERI_PLASTI_F || t==MATERI_WORK ) ?
         -YES : -NO;
     }
     db( DOF_ELEMENT_DOF, 0, dof_element_dof, ddum, nuknwn, VERSION_NORMAL, PUT );

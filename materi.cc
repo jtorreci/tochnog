@@ -1699,18 +1699,34 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
       }
     }
-    if ( scalar_dabs(h[inol])>EPS_H ) {
-      if ( materi_plasti_f ) {
-        ipuknwn = f_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
-        // an element without a yield law reports f = 0, not the internal
-        // NO_YIELD_F = -1e10 (K13 follow-up, measured on the Professional
-        // 02-08-2026: tension_direct1 with materi_plasti_f gives f 0 at
-        // the nodes of the elastic element; the GNU averaged -1e10 in)
-        tmp = volume * h_lump *
-          ( ( new_f==NO_YIELD_F ? 0. : new_f ) - old_f ) / dtime;
-        element_rhside[indx] += tmp;
+    // f and work: integration-point states (DOF-ELEMENT-DOF-SET,
+    // 2026-11-25), recovered to the nodes with the recovery weight of the
+    // other states (kappa, damage), as the Professional 02-08-2026 (probes
+    // des w1-w3); general.cc uses the same weight in the denominator.
+    if ( materi_plasti_f || materi_work ) {
+      double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
+        npoint, ipoint, h[inol], volume, gr, nodes );
+      if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
+        if ( materi_plasti_f ) {
+          indx = inol*npuknwn + f_indx/nder;
+          // an element without a yield law reports f = 0, not the internal
+          // NO_YIELD_F = -1e10 (K13 follow-up, measured on the Professional
+          // 02-08-2026: tension_direct1 with materi_plasti_f gives f 0 at
+          // the nodes of the elastic element; the GNU averaged -1e10 in)
+          element_rhside[indx] += volume * w_rec *
+            ( ( new_f==NO_YIELD_F ? 0. : new_f ) - old_f ) / dtime;
+        }
+        if ( materi_work ) {
+          // material second order work of the step (manual GNU 3.0 6.25)
+          indx = inol*npuknwn + work_indx/nder;
+          array_subtract( new_sig, old_sig, work, MDIM*MDIM );
+          tmp = array_inproduct( work, inc_ept, MDIM*MDIM );
+          element_rhside[indx] += volume * w_rec *
+            ( tmp - old_unknowns[work_indx] ) / dtime;
+        }
       }
+    }
+    if ( scalar_dabs(h[inol])>EPS_H ) {
 
       if ( materi_plasti_incremental_substeps ) {
         ipuknwn = substeps_indx/nder;
@@ -1790,15 +1806,22 @@ void materi( long int element, long int gr, long int name, long int nnol,
         element_rhside[indx] += tmp;
       }
 
+    }
+      // f and work are remembered in the integration point, as the other
+      // material state dofs (kappa, damage, stress): before, the slots kept
+      // the node values of the previous iteration interpolated back
+      // (smoothed twice, one iteration behind), and old_f / old_work of
+      // the next step were those smoothed values. = Professional 02-08-2026
+      // (probes des w1-w3: f = law value on the stress, work = the step
+      // increment (new_sig-old_sig):inc_ept; dof_element_dof -yes),
+      // DIVERGENCES DOF-ELEMENT-DOF-SET, owner 2026-11-25.
+    if ( options_element_dof==-YES ) {
+      if ( materi_plasti_f )
+        new_unknowns[f_indx] = ( new_f==NO_YIELD_F ? 0. : new_f );
       if ( materi_work ) {
-        ipuknwn = work_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
         array_subtract( new_sig, old_sig, work, MDIM*MDIM );
-        tmp = array_inproduct( work, inc_ept, MDIM*MDIM );
-        tmp = volume * h_lump * ( tmp - old_unknowns[work_indx] ) / dtime;
-        element_rhside[indx] += tmp;
+        new_unknowns[work_indx] = array_inproduct( work, inc_ept, MDIM*MDIM );
       }
-
     }
     }//Not used when searching for local values of softening variable -- end
   }

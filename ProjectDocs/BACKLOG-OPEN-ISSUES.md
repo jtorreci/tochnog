@@ -2927,6 +2927,19 @@ Original report:
   DIVERGENCES DOF-ELEMENT-DOF-SET (class B).
 - **Severity**: LOW. **Effort**: medium (per-element storage of the extra
   dofs in `elem.cc`, with a check of every reader).
+- **Partly resolved** (2026-11-25, odd/tasks/user-manual.md T12): the
+  measurement (probes des w1-w3) showed that GNU f and work differed from
+  the Professional at the integration points and at the nodes: `materi.cc`
+  never wrote them in the integration point, so the slots held the node
+  values of the previous iteration interpolated back (smoothed twice, one
+  iteration behind) and the next step started from them. Now they are
+  integration-point states recovered like kappa/damage (`strain_recovery_weight`)
+  and marked `-yes`: integration-point and node values equal the
+  Professional (also with plastic yielding). Open: `materi_void_fraction`
+  and the other non-principal dofs. Found on the way, not changed: the
+  `elem.cc` restore/store windows of the strain blocks are 9 slots wide
+  (MDIM*MDIM) for 6 slots, so the `epp_indx` window also covers the next
+  dofs (f, work, or the first stress slot).
 
 ### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03)
 

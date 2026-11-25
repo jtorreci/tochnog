@@ -37,6 +37,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T9 | S4 | delegated writer (worktree; parallel with T8, disjoint print_gm.cc) | done (L16): C27 gmsh layout = Professional except class D C27-GMSH | dfb23eb + this commit |
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
+| T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -146,3 +147,13 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 - L22 (2026-11-25) T11: check_updated_linear_displacement() (check.cc, called once from input.cc) warns when an
   explicit -updated_linear group meets materi_displacement. Test materi_updated_linear_displacement1 (targets + one
   warning). Row F3-ULDISP moved B -> A; counts A 59, B 51, C 47, D 69, total 226.
+- L23 (2026-11-25) Owner on DOF-ELEMENT-DOF-SET: "sí, mídelo primero". Probe des w1 (3 quad4 cantilever): f and work
+  differ from the Pro at the integration points themselves, stresses equal; Pro f = law value, work = Δσ:Δε.
+- L24 (2026-11-25) Owner: "sí, investiga f y work primero". Explorer: materi.cc never writes f/work into the
+  integration point; the slots hold the node values of the previous iteration interpolated back (stored only because
+  the 9-slot epp window of elem.cc overruns), nodes = lumped projection; formulas correct.
+- L25 (2026-11-25) Owner: "si, me parece muy lógico. Adelante".
+- L26 (2026-11-25) T12: f/work written in the integration point, explicit in the elem.cc restore/store lists, recovered
+  with strain_recovery_weight (materi.cc + general.cc denominator), dof_element_dof -yes. Probes w1-w3: ip, node and
+  record values = Pro (w2 with yielding). void not changed (GNU evolves it at the nodes). Test materi_work_f_intpnt1.
+  Suite 1454 OK / 0 FALLO before adding the test.

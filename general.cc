@@ -503,6 +503,9 @@ void general( long int element, long int name, long int nnol, long int element_g
                dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR ||
                dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY ||
                dof_type[iuknwn]==-MATERI_DAMAGE ||
+               // DOF-ELEMENT-DOF-SET (2026-11-25): f and work
+               dof_type[iuknwn]==-MATERI_PLASTI_F ||
+               dof_type[iuknwn]==-MATERI_WORK ||
                dof_type[iuknwn]==-MATERI_PLASTI_RHO ||
                dof_type[iuknwn]==-MATERI_MAXWELL_STRESS ||
                // F5 T2 V7 / C107: the per-model plastic strains follow

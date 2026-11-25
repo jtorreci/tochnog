@@ -4240,6 +4240,10 @@ beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 1 0 0 1"
 # materi_displacement runs (targets: disx 0.01, sigxx 10, sigyy -20) and
 # warns once; the Professional rejects the combination.
 run_ok "$T2026" materi_updated_linear_displacement1
+# DOF-ELEMENT-DOF-SET (owner 2026-11-25): f and work remembered in the
+# integration points and recovered like kappa/damage; node targets = the
+# Professional 02-08-2026 (probe des w2).
+run_ok "$T2026" materi_work_f_intpnt1
 if [ "$(grep -c 'Warning: group_materi_memory -updated_linear with materi_displacement' /tmp/materi_updated_linear_displacement1_safe.out 2>/dev/null)" = "1" ]; then
   check_ok "materi_updated_linear_displacement1 (one warning)"
 else
