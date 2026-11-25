@@ -1,0 +1,47 @@
+( C27 regression (independent verifier, 2026-11-25): one hex27, condif only,
+  control_print_frd -yes. The FRD writer sized its mesh-boundary buffer
+  with the highest active node and overflowed the heap (free(): invalid
+  pointer, exit 134). The run must end normally with a .frd file closed
+  by 9999. Checked in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+condif_temperature
+end_initia
+node 1  0 0 0
+node 2  0.5 0 0
+node 3  1 0 0
+node 4  0 0.5 0
+node 5  0.5 0.5 0
+node 6  1 0.5 0
+node 7  0 1 0
+node 8  0.5 1 0
+node 9  1 1 0
+node 10  0 0 0.5
+node 11  0.5 0 0.5
+node 12  1 0 0.5
+node 13  0 0.5 0.5
+node 14  0.5 0.5 0.5
+node 15  1 0.5 0.5
+node 16  0 1 0.5
+node 17  0.5 1 0.5
+node 18  1 1 0.5
+node 19  0 0 1
+node 20  0.5 0 1
+node 21  1 0 1
+node 22  0 0.5 1
+node 23  0.5 0.5 1
+node 24  1 0.5 1
+node 25  0 1 1
+node 26  0.5 1 1
+node 27  1 1 1
+element 1  -hex27 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27
+group_type 0  -condif
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+bounda_dof 0  -ra 1 -ra -temp
+bounda_dof 1  -ra 2 -ra -temp
+bounda_time 1  0. 1. 10. 1.
+control_timestep 0  1. 1.
+control_print_frd 0  -yes
+end_data

@@ -32,8 +32,8 @@ control_print_frd 20 -yes
 | `20`      | Index of the control record. Must match an active `control_timestep`. |
 | switch    | `-yes`: single file `<base>.frd`; the first print of the run starts the file, later prints are appended, and ` 9999` closes it at the end of the run. `-separate_index`: file `<base>_<icontrol>.frd` with three digits (`excavation_020.frd`), rewritten by every print of that index. `-separate_sequential`: files `<base>_0000.frd`, `<base>_0001.frd`, ..., one per print. |
 
-`-yes_sequential` is accepted by the GNU version as a synonym of `-yes`
-(the Professional rejects it).
+Other switch values (such as `-yes_sequential`) are rejected at input, as
+by the Professional.
 
 ## Output
 

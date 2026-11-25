@@ -87,7 +87,9 @@ for `-yes`; 0 for the separate files). In this order:
    `node_bounda_dof_<dof>_x/_y/_z` (one block per component of a vector
    principal dof, `beam_rotation` always `_x/_y/_z`): 1 where the dof is
    prescribed (`bounda_dof` / `bounda_unknown`), else 0.
-2. `node_boundary`: 1 on the mesh boundary (continuum meshes only).
+2. `node_boundary`: 1 on the mesh boundary (continuum meshes only);
+   `node_force_gravity` with `force_gravity`: density times gravity,
+   averaged over the elements of the node (3 components).
 3. `element_beam_force_y`, `_force_z`, `element_beam_moment_x`, `_y`, `_z`
    (beams: the mean of the end forces / moments along the local axis),
    `element_flux_temperature` (with `condif_temperature`: the conductive
@@ -99,7 +101,13 @@ for `-yes`; 0 for the separate files). In this order:
 5. `node_<principal dof>_rhside`: the nodal right-hand side.
 6. `element_<dof>` for the integration-point dofs (stresses, strains,
    kappa, damage, ...): the mean over the integration points.
-7. `node_<unknown>_<operator>_<name>` for every `post_calcul` result.
+7. `node_<unknown>_<operator>_<name>` for every `post_calcul` result
+   (`-total_pressure` of `groundflow_pressure`:
+   `node_groundflow_pressure_total_pressure_to_pres`); a `-privec`
+   eigenvector is one 3-component block
+   `node_<unknown>_privec_<x name>_<y name>_<z name>` (z written as `0.0`
+   in 2D). The GNU result names have no underscore before the unknown
+   (`ve0xsig`; Professional `ve0x_sig`).
 
 ## Example
 

@@ -2790,6 +2790,7 @@ void      print_vtk( long int icontrol, long int task=-YES );
 void      print_gmsh( long int icontrol, long int task );
 void      print_frd( long int icontrol, long int task );
 void      print_frd_end( void );
+double   *print_force_gravity_nodal( long int max_node );
 long int  print_option( long int global_name, long int control_name,
             long int icontrol, long int default_value );
 void      print_option_list( long int global_name, long int control_name,

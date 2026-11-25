@@ -689,6 +689,21 @@ void print_gmsh( long int icontrol, long int task )
     }
     delete[] on_boundary;
   }
+  // node_force_gravity: density * gravity averaged over the elements of the
+  // node, 3 components (= Professional; same values as the FRD FORCE_GR)
+  {
+    double *fg = print_force_gravity_nodal( max_node );
+    if ( fg!=NULL ) {
+      gmsh_block_begin( fp, "NodeData", "node_force_gravity", time_current,
+        step, 3, nnode );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        gmsh_line( fp, inod, &fg[inod*3], 3 );
+      }
+      gmsh_block_end( fp, "NodeData" );
+      delete[] fg;
+    }
+  }
 
   // element blocks: ElementData (one line per written element) or, with
   // control_print_gmsh_element_data -no, ElementNodeData (the element
@@ -887,30 +902,59 @@ void print_gmsh( long int icontrol, long int task )
     gmsh_block_end( fp, kind );
   }
 
-  // (f) post_calcul: node_dof_calcul, scalar line style, named
-  // node_<unknown>_<operator>_<result name> (Professional probe q5many:
+  // (f) post_calcul: node_dof_calcul, named
+  // node_<unknown>_<operator>_<result name>. Professional probes: q5many
   // post_calcul -groundflow_pressure -total_pressure ->
-  // node_groundflow_pressure_total_pressure_to_pres)
+  // node_groundflow_pressure_total_pressure_to_pres (scalar line style);
+  // c27/verify v5 -materi_stress -privec -> one 3-component block per
+  // eigenvector, node_materi_stress_privec_<x name>_<y name>_<z name>, the
+  // z value written as a literal 0.0 in 2D. The groundflow pressure
+  // operators -total/-static/-dynamic are named <operator>_pressure.
   long int *unknown_operat = get_new_int( DATA_ITEM_SIZE );
+  long int *calcul_svm = get_new_int( DATA_ITEM_SIZE );
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET )>=0 )
-    ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
+    db( POST_CALCUL_SCAL_VEC_MAT, 0, calcul_svm, ddum, ncalcul,
+      VERSION_NORMAL, GET );
   long int have_operat = ncalcul>0 && db( POST_CALCUL_UNKNOWN_OPERAT, 0,
     unknown_operat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
     ldum>=2*ncalcul;
-  for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-    if ( have_operat )
-      snprintf( label, MCHAR, "node_%s_%s_%s",
-        db_name(unknown_operat[icalcul*2+0]),
-        db_name(unknown_operat[icalcul*2+1]), post_calcul_names[icalcul] );
+  long int nc=1;
+  for ( icalcul=0; icalcul<ncalcul; icalcul+=nc ) {
+    nc = ( calcul_svm[icalcul]==-VECTOR && icalcul+3<=ncalcul ) ? 3 : 1;
+    char names[3*MCHAR] = "";
+    for ( k=0; k<nc; k++ ) {
+      if ( k>0 ) strcat( names, "_" );
+      strcat( names, post_calcul_names[icalcul+k] );
+    }
+    if ( have_operat ) {
+      long int unknown = unknown_operat[icalcul*2+0],
+        operat = labs( unknown_operat[icalcul*2+1] );
+      char opname[MCHAR];
+      strcpy( opname, db_name(operat) );
+      if ( labs(unknown)==GROUNDFLOW_PRESSURE &&
+           ( operat==TOTAL || operat==STATIC || operat==DYNAMIC ) )
+        strcat( opname, "_pressure" );
+      snprintf( label, MCHAR, "node_%s_%s_%s", db_name(unknown), opname,
+        names );
+    }
     else
-      snprintf( label, MCHAR, "node_%s", post_calcul_names[icalcul] );
-    gmsh_block_begin( fp, "NodeData", label, time_current, step, 1, nnode );
+      snprintf( label, MCHAR, "node_%s", names );
+    gmsh_block_begin( fp, "NodeData", label, time_current, step, nc, nnode );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
-      double value = 0.;
+      array_set( val, 0., 3 );
       if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_NORMAL ) )
-        value = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL )[icalcul];
-      fprintf( fp, "%ld %.12e\n", inod, value );
+        for ( k=0; k<nc; k++ )
+          val[k] = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL )[icalcul+k];
+      if ( nc==1 ) fprintf( fp, "%ld %.12e\n", inod, val[0] );
+      else {
+        fprintf( fp, "%ld ", inod );
+        for ( k=0; k<3; k++ ) {
+          if ( k>=ndim ) fprintf( fp, "0.0 " );
+          else fprintf( fp, "%.12e ", val[k] );
+        }
+        fprintf( fp, "\n" );
+      }
     }
     gmsh_block_end( fp, "NodeData" );
   }
@@ -918,6 +962,7 @@ void print_gmsh( long int icontrol, long int task )
   fclose( fp );
 
   delete[] unknown_operat;
+  delete[] calcul_svm;
   delete[] dof_type;
   delete[] dof_scal_vec_mat;
   delete[] dof_principal;

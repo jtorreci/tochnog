@@ -11,8 +11,6 @@
                                 print of the run, mesh written once, later
                                 prints appended, " 9999" at the end of the
                                 run (print_frd_end, called from exit_tn)
-      -yes_sequential        -> same as -yes (GNU only; the Professional
-                                rejects it)
       -separate_index        -> excavation_100.frd (%03ld), rewritten by
                                 every print of that index
       -separate_sequential   -> excavation_0000.frd, _0001, ... (%04ld)
@@ -146,6 +144,43 @@ static void frd_dof_name( long int dof_type, char dname[] )
     for ( ; k<8 && s[k]!='\0'; k++ ) dname[k] = toupper( s[k] );
     dname[k] = '\0';
   }
+}
+
+// force_gravity per node: density * gravity (force_gravity record) averaged
+// over the active elements of the node, 3 values per node 0..max_node; NULL
+// without force_gravity; the caller deletes the array. FRD FORCE_GR and
+// gmsh node_force_gravity (= Professional 02-08-2026, BACKLOG C27).
+double *print_force_gravity_nodal( long int max_node )
+{
+  long int element=0, max_element=-1, length=0, element_group=0, ldum=0,
+    idum[1], el[1+MNOL];
+  double ddum[1], g[MDIM];
+  if ( !db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) return NULL;
+  array_set( g, 0., MDIM );
+  db( FORCE_GRAVITY, 0, idum, g, ldum, VERSION_NORMAL, GET );
+  double *fg = get_new_dbl( 3*(max_node+1) );
+  array_set( fg, 0., 3*(max_node+1) );
+  std::vector<long int> count( max_node+1, 0 );
+  db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
+  for ( element=0; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    element_group = 0;
+    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    double density = 0.;
+    db( GROUP_MATERI_DENSITY, element_group, idum, &density, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    for ( long int k=1; k<length; k++ ) {
+      long int n = el[k];
+      if ( n<0 || n>max_node ) continue;
+      count[n]++;
+      for ( long int j=0; j<ndim; j++ ) fg[n*3+j] += density*g[j];
+    }
+  }
+  for ( long int n=0; n<=max_node; n++ )
+    if ( count[n]>0 ) for ( long int j=0; j<3; j++ ) fg[n*3+j] /= count[n];
+  return fg;
 }
 
 void print_frd_end( void )
@@ -459,7 +494,11 @@ void print_frd( long int icontrol, long int task )
   {
     long int max=-1, *on_boundary=NULL;
     if ( db_max_index( NODE_BOUNDARY, max, VERSION_NORMAL, GET )<0 ) {
-      on_boundary = get_new_int( max_node+1 );
+      // mesh_boundary_nodes fills db_max_index(NODE)+1 entries, which can
+      // exceed the highest active node
+      long int max_node_alloc=-1;
+      db_max_index( NODE, max_node_alloc, VERSION_NORMAL, GET );
+      on_boundary = get_new_int( scalar_imax( max_node, max_node_alloc )+1 );
       mesh_boundary_nodes( on_boundary, NULL );
     }
     block( "BOUNDARY", 1, bo, one, zero, [&]( long int n, long int ) {
@@ -470,30 +509,14 @@ void print_frd( long int icontrol, long int task )
     delete[] on_boundary;
   }
   // 10: FORCE_GR, density * gravity averaged over the elements of a node
-  if ( db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) {
-    double g[MDIM];
-    array_set( g, 0., MDIM );
-    db( FORCE_GRAVITY, 0, idum, g, ldum, VERSION_NORMAL, GET );
-    std::vector<double> fsum( (max_node+1)*3, 0. );
-    std::vector<long int> fcount( max_node+1, 0 );
-    for ( element=0; element<=max_element; element++ ) {
-      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-      element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      double density = 0.;
-      db( GROUP_MATERI_DENSITY, element_group, idum, &density, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      for ( long int k=1; k<length; k++ ) {
-        long int n = el[k];
-        fcount[n]++;
-        for ( long int j=0; j<ndim; j++ ) fsum[n*3+j] += density*g[j];
-      }
+  {
+    double *fg = print_force_gravity_nodal( max_node );
+    if ( fg!=NULL ) {
+      const char fcomp[3][9] = { "F1", "F2", "F3" };
+      block( "FORCE_GR", 2, fcomp, i123, zero, [&]( long int n, long int k ) {
+        return fg[n*3+k]; } );
+      delete[] fg;
     }
-    const char fcomp[3][9] = { "F1", "F2", "F3" };
-    block( "FORCE_GR", 2, fcomp, i123, zero, [&]( long int n, long int k ) {
-      return fcount[n]>0 ? fsum[n*3+k]/fcount[n] : 0.; } );
   }
   // 11: REACTION
   if ( materi_velocity ) {

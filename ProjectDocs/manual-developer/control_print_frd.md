@@ -35,7 +35,8 @@
   the displacement is bounded), `BOUNDARY` from `NODE_BOUNDARY` or, when
   that record does not exist, from `mesh_boundary_nodes()` (`area.cc`,
   shared with `mesh_boundary_set`), `FORCE_GR` from `FORCE_GRAVITY` and
-  `GROUP_MATERI_DENSITY` (plain average over the elements of a node),
+  `GROUP_MATERI_DENSITY` (plain average over the elements of a node,
+  `print_force_gravity_nodal()`, shared with the gmsh `node_force_gravity`),
   `REACTION` from `NODE_RHSIDE` (indexed by primary unknown).
 - **post_calcul**: one scalar block per `post_calcul_names` entry, values
   `NODE_DOF_CALCUL[icalcul]`.
@@ -46,7 +47,7 @@
   blocks; proven Professional defects that give wrong data (matrix column
   swap, 3C count, tria6 with 4 nodes, negative zero) are not copied
   (DIVERGENCES C27-FRD, class D).
-- `-yes_sequential` stays a GNU synonym of `-yes`.
+- `-yes_sequential` is rejected at input (as by the Professional).
 
 ## Tests
 

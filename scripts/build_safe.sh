@@ -4486,6 +4486,43 @@ pro_msh_check control_print_gmsh_files1 368d430e30b2cf69eff6863c29b93b03 \
   "gmsh names = Professional: <base>.msh appended, _0000/_0001, _012" round
 pro_msh_check control_print_gmsh_derivatives1 e32ef014e474dfb93f7199a3bec9f724 \
   "derivatives: rhside of the primary unknown, not the shifted Professional value"
+# C27 independent-verifier regressions (2026-11-25): the FRD of a single
+# hex27 ran out of its mesh-boundary buffer (heap overflow, exit 134); the
+# gmsh file lacked node_force_gravity, named the groundflow total pressure
+# operator "total" and wrote -privec as 9 scalar blocks.
+c27_run() {
+  local t="$1" d="$2"
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+}
+D27=$(mktemp -d)
+c27_run control_print_frd_hex27_1 "$D27"; rc=$?
+if [ "$rc" = "0" ] && [ "$(tail -1 "$D27/control_print_frd_hex27_1.frd" 2>/dev/null)" = " 9999" ]; then
+  check_ok "control_print_frd_hex27_1 (hex27 frd written, no heap overflow)"
+else
+  check_fail "control_print_frd_hex27_1" "rc=$rc, frd missing or not closed by 9999"
+fi
+c27_run control_print_gmsh_records1 "$D27"; rc=$?
+M27="$D27/control_print_gmsh_records1.msh"
+if [ "$rc" = "0" ] && \
+   [ "$(grep '^"' "$M27" 2>/dev/null | md5sum | awk '{print $1}')" = faf2f711951fdaeb27f29b47f6a28262 ] && \
+   [ "$(grep -A8 '^"node_force_gravity"$' "$M27" | sed -n 8p)" = "0 0.000000000000e+00 -2.000000000000e+01 0.000000000000e+00 " ]; then
+  check_ok "control_print_gmsh_records1 (block names = Professional, node_force_gravity, total_pressure name)"
+else
+  check_fail "control_print_gmsh_records1" "rc=$rc, gmsh block names or node_force_gravity differ from the Professional"
+fi
+c27_run control_print_gmsh_privec1 "$D27"; rc=$?
+M27="$D27/control_print_gmsh_privec1.msh"
+if [ "$rc" = "0" ] && \
+   [ "$(grep -c '^"node_materi_stress_privec_ve[0-2]xsig_ve[0-2]ysig_ve[0-2]zsig"$' "$M27" 2>/dev/null)" = "12" ] && \
+   ! grep -q '^"node_materi_stress_privec_ve0xsig"$' "$M27" && \
+   grep -A8 '^"node_materi_stress_privec_ve0xsig' "$M27" | sed -n 8p | grep -Eq '^[0-9]+ [-0-9.e+]+ [-0-9.e+]+ 0\.0 $'; then
+  check_ok "control_print_gmsh_privec1 (one 3-component block per eigenvector, z 0.0 in 2D)"
+else
+  check_fail "control_print_gmsh_privec1" "rc=$rc, privec not written as 3-component blocks"
+fi
+rm -rf "$D27"
 pv_case print_frd_freecad1 'no frd file without materi_strain_total' \
   '! ls *.frd >/dev/null 2>&1'
 pv_case print_frd_freecad2 'frd file with TOSTRAIN' \

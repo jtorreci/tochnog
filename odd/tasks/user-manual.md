@@ -121,3 +121,10 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   and adapted print_fr.cc. Merged suite 1447 OK / 0 FALLO, 226/226. DIVERGENCES: C27 out of B, class D rows C27-FRD and
   C27-GMSH; counts A 59, B 53, C 47, D 69, total 228. Residuals in BACKLOG C27 (boundary of tet10/prism/bar3 meshes,
   gmsh node_bounda_force, 2D beam rotation).
+- L17 (2026-11-25) Independent verifier (feature end, Risk item 3): 3 blockers + 1 docs blocker, fixed in one correction
+  batch: FRD heap overflow on a single hex27 (mesh_boundary_nodes buffer sized with db_highest_index), gmsh missing
+  node_force_gravity (print_force_gravity_nodal shared with the FRD FORCE_GR), gmsh post_calcul operator named
+  "total" instead of "total_pressure" and -privec as 9 scalars instead of 3 vector blocks, docs claiming -yes_sequential
+  accepted. Recheck limited to those: all fixed; regression tests control_print_frd_hex27_1,
+  control_print_gmsh_records1 (block names = Pro), control_print_gmsh_privec1. Advisory (pre-existing): GNU post_calcul
+  names have no underscore (ve0xsig vs Pro ve0x_sig, calcul.cc). Suite 1450 OK / 0 FALLO, 226/226.
