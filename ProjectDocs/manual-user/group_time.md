@@ -27,6 +27,11 @@ the node stays at rest until one of its elements is active. A node that
 also belongs to an active element follows its boundary condition as
 usual. Nodes that belong to no element at all are not affected by this
 rule. This follows the Professional 02-08-2026 (the manual is silent).
+With the default `global_node_dof_empty -yes` such a node is at rest
+(velocity 0, displacement kept), also after the death of the group. With
+`global_node_dof_empty -no` its `bounda_dof` / `bounda_unknown` records
+are still applied (Professional 02-08-2026, C39-DEATH 2026-11-26); a free
+node keeps its velocity.
 
 ## Example
 
@@ -55,8 +60,6 @@ nodes have `disx = 0.1` (Professional test `other/truss8`).
 
 ## Differences with the Professional version
 
-- After the DEATH of all its elements, the Professional also brings the
-  free and bounded nodes to rest (velocity 0); the GNU no longer applies
-  the `bounda_dof` to such a node, but a node keeps the velocity it had
-  (BACKLOG C39). Inputs that kill a group and keep loading its nodes may
-  therefore differ.
+None known for the nodes of inactive elements (C39-DEATH closed
+2026-11-26: birth, death, `global_node_dof_empty -yes` / `-no`, free and
+bounded nodes measured on the Professional 02-08-2026).

@@ -21,6 +21,11 @@ The displacement is not set to zero: it keeps the value of the start of the
 step (the zero velocity adds no increment), as in the Professional (see
 below).
 
+With `-yes` a node whose elements are all inactive (`group_time`,
+`mesh_activate_gravity_method -method1`) is also not driven by its
+`bounda_dof`; with `-no` its `bounda_dof` is applied (Professional
+02-08-2026, C39-DEATH).
+
 ## Why it is useful
 
 A node that only touches empty (not yet built, excavated, dead) elements has

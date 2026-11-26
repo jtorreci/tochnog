@@ -1495,12 +1495,14 @@ Original report:
   F2 T2c, hash in `odd/tasks/f2-medium-bugs.md`): `bounda.cc`
   `bounda_node_dormant()` skips `bounda_dof`/`bounda_unknown` on a node
   whose elements are all inactive by `group_time`; truss8 node 1 disx
-  0.1 = Pro at every step; test `group_time_bounda_dormant1`. **Still
-  open (LOW)**: after the DEATH of a group the Professional brings its
-  nodes to rest (velocity 0, also the free ones; probe `group_time 0 0.
-  1.`), the GNU keeps their old velocity (no equation); and only
-  `group_time` makes a node dormant (mesh_activate_gravity method 1 and
-  mesh_delete not measured).
+  0.1 = Pro at every step; test `group_time_bounda_dormant1`. The death
+  residual is **RESOLVED 2026-11-26** (C39-DEATH, class B triage round
+  3): with the default `global_node_dof_empty -yes` the free nodes of a
+  dead group were already at rest as in the Professional; with `-no` the
+  Professional still drives the nodes of inactive elements (death, birth,
+  `-method1`) by `bounda_dof` and now so does the GNU. Tests
+  `group_time_empty_no_bounda1/2`, `mesh_activate_gravity_method1_empty_no1`.
+  `mesh_delete` not measured.
 - **`dynamic3`** (Pro `other`): implicit truss dynamics without
   `materi_dynamic`; the target node passes, node 2 disx GNU 32.66 vs Pro
   60.44. Same gap as C11 ("plain implicit truss case"); tracked there.
@@ -3958,7 +3960,7 @@ Original report:
 | C36 | validation-suite | `young_power` + `young`: Pro adds both stiffnesses, manual says law = modulus (K06) — decided 2026-10-06: deliberate divergence (GNU = manual), no code change | LOW | cheap |
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
 | C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
-| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death velocity reset open), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
+| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
 | C40 | Pro `other` | element-target contact residuals after F2 T3b: no Pro check "target element has all nodes on the boundary", hex8 target sides never detected, (element_boundary / mesh_boundary resolved F5 T2 V3) | LOW | cheap |
 | C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |

@@ -35,22 +35,22 @@
 
 ## Hardcoded data / pending
 
-- Only `group_time` makes an element inactive here; elements switched
-  off by `control_mesh_activate_gravity` method 1 before their birth, or
-  removed by `control_mesh_delete*`, are not considered dormant (not
-  measured on the Professional).
-- Death (BACKLOG C39): the Professional zeroes the velocity of the nodes
-  of a dead group (also of the free node 2 of truss8-like probes with
-  `group_time 0 0. 1.`); the GNU keeps the old velocity of nodes without
-  an equation. Not implemented.
+- `group_time` and `mesh_activate_gravity_method -method1` (C46d) make an
+  element inactive here; elements removed by `control_mesh_delete*` are
+  not considered dormant (not measured on the Professional).
+- C39-DEATH (2026-11-26, Professional 02-08-2026, probes c39): with the
+  default `global_node_dof_empty -yes` the dormant nodes are not driven
+  and `node_dof_empty_apply()` zeroes their velocity (free nodes of a
+  dead group included; the old "keeps its velocity" note predates
+  `global_node_dof_empty`). With `-no` the Professional still applies the
+  `bounda_dof` of the inactive nodes (death, birth and `-method1`), so
+  `bounda_node_dormant()` (non-empty_type call) then marks only the nodes
+  excluded by `(control_)mesh_element_group_apply`. Tests
+  `group_time_empty_no_bounda1/2`, `mesh_activate_gravity_method1_empty_no1`.
 - Nodes without any element are not marked dormant (the Professional
   aborts such a model with a singular-matrix message).
 
 ## Differences with the Professional version
 
-- **nodes of a dead `group_time` group** (known difference, not decided;
-  BACKLOG C39). GNU: Keep their old velocity (no equation); only
-  `group_time` makes a node dormant. Professional 02-08-2026: Brings them to
-  rest (velocity 0, free nodes too). Status: Open, LOW (the birth case
-  follows the Pro since 2026-10-06). Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+None known for the nodes of inactive elements (C39-DEATH closed
+2026-11-26).

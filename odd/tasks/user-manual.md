@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -203,3 +203,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   ignored by the Professional. Owner: "me parece bien. Registra la pequeña divergencia que mantenemos y documéntala"
   (follow the Professional, -no releases at the end of its index: class D SUPPORT-FREEZE-NO). RED 5/5 (parse-only),
   GREEN 5/5; 23/26 probes = Professional to 9 digits, 3 = the -no release. Counts A 61, B 48, C 47, D 73, total 229.
+- L38 (2026-11-26) C39-DEATH owner: "sigamos con C39-DEATH". Probes: free dead-group nodes already = Professional with
+  the default global_node_dof_empty -yes (the row predated it); with -no the Professional still applies bounda_dof to
+  the nodes of inactive elements (death, birth, -method1), the GNU did not. Fixed in bounda_node_dormant(). RED 3/3,
+  GREEN 3/3, 14 probes = Professional. Row removed from class B: A 61, B 47, C 47, D 73, total 228.

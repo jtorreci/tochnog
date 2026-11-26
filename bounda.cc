@@ -72,8 +72,22 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
     if ( max_group_time_fill>max_group_time ) max_group_time = max_group_time_fill;
   }
   long int method1 = mesh_activate_gravity_method1_any();
-  if ( !empty_type && max_group_time<0 && !element_group_apply_active() &&
-       !method1 )
+  // C39-DEATH (Professional 02-08-2026, probes c39 d/k/m1no): with
+  // global_node_dof_empty -no the nodes of the elements that are not
+  // alive (a group_time group not born yet or already dead, a -method1
+  // element before its activation) are still driven by bounda_dof; only
+  // with -yes (the default) do they stay at rest. The exclusion by
+  // (control_)mesh_element_group_apply is not affected.
+  long int inactive_driven = 0;
+  if ( !empty_type ) {
+    long int node_dof_empty = -YES, ldum_e = 0;
+    double ddum_e[1];
+    db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum_e, ldum_e,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    inactive_driven = ( node_dof_empty==-NO );
+  }
+  if ( !empty_type && ( ( max_group_time<0 && !method1 ) || inactive_driven ) &&
+       !element_group_apply_active() )
     return NULL;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return NULL;
@@ -92,12 +106,14 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
       // state (F5 W1 U5, control_mesh_element_group_apply1): not empty
       alive = group_time_alive( element_group, time_total ) &&
         !bounda_group_type_empty( element_group );
+    else if ( inactive_driven )
+      alive = element_group_applied( element_group );
     else
       alive = group_time_alive( element_group, time_total ) &&
         element_group_applied( element_group );
     // mesh_activate_gravity_method -method1 (C46d): an element before its
     // start time of activation is out of the calculation
-    if ( alive && method1 )
+    if ( alive && method1 && !inactive_driven )
       alive = mesh_activate_gravity_in_calculation( element, element_group,
         time_total );
     length = db_len( ELEMENT, element, VERSION_NORMAL );

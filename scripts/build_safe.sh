@@ -1819,6 +1819,17 @@ run_ok "$T2026" support_edge_normal_freeze3
 run_ok "$T2026" support_edge_normal_freeze_release1
 
 # ---------------------------------------------------------------------
+# C39-DEATH (owner 2026-11-26: "sigamos con C39-DEATH"; Professional
+# 02-08-2026): free nodes of a dead group_time group already equal the
+# Professional; with global_node_dof_empty -no the nodes of inactive
+# elements (group_time dead or not born, -method1 before activation) are
+# still driven by bounda_dof (with the default -yes they stay at rest).
+# ---------------------------------------------------------------------
+run_ok "$T2026" group_time_empty_no_bounda1
+run_ok "$T2026" group_time_empty_no_bounda2
+run_ok "$T2026" mesh_activate_gravity_method1_empty_no1
+
+# ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
 # density in the momentum inertia (general.cc) as in the gravity force
 # (materi.cc): Pro incnav3 tvely -4.990415335 (= Pro; before -2.4976).

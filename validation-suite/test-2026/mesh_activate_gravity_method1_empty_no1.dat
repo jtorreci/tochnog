@@ -1,0 +1,42 @@
+( C39-DEATH, mesh_activate_gravity_method -method1 with
+  global_node_dof_empty -no, Professional 02-08-2026: the top nodes 41 42,
+  above the activation front at t 0.5, are driven by their bounda_dof,
+  vely = 0.01 t = 5e-3 and veliy = 1.275e-3. With the default -yes they
+  stay at rest, test mesh_activate_gravity_method1. )
+( C46d, mesh_activate_gravity_method -method1, Professional 02-08-2026
+  measured on the mesh_activate_gravity_time1 column: an element is out of
+  the calculation until its start time of activation, bottom to top. At
+  t 0.5 the nodes above the front have no active element and stay at rest,
+  vely = veliy = 0; the nodal stress at the front node is the stress of the
+  active element below it, sigyy -0.25. Before C46d the GNU ignored
+  -method1 and gave the -method2 results: the whole column moving, the
+  front node sigyy -0.125. Without materi_strain_total: with it the GNU
+  nodal stress is an incremental recovery that keeps an offset at the
+  nodes activated during the run, DIVERGENCES STRESS-RECOVERY-BIRTH. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+geometry_line 10 0. 0. 1. 0. 1.e-4
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+bounda_dof 1  -geometry_line 10 -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10  0. 1.
+mesh_activate_gravity_method 10  -method1
+post_point 1  0. 0.25
+post_point 2  0. 1.
+control_mesh_macro 10   -rectangle 0 2 21
+control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
+control_timestep  10  1.e-2 0.5
+global_node_dof_empty -no
+bounda_dof 5  -ra 41 42 -ra -vely
+bounda_time 5  0. 0. 1. 0.01
+target_item 1  -node_dof 41 -vely
+target_value 1  5.e-3 1.e-9
+target_item 2  -node_dof 41 -veliy
+target_value 2  1.275e-3 1.e-9
+end_data
