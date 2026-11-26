@@ -2756,6 +2756,7 @@ void      renumbering( long int version, long int fill_old_numbers, long int low
 void      renumbering_check( long int idat );
 long int  repeat( long int &start_control );
 void      restart( void );
+double    sine_term( double frequency, double amplitude, double time );
 double    scalar_dabs( double a );
 double    scalar_dmax( double a, double b );
 double    scalar_dmin( double a, double b );

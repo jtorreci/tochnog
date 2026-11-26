@@ -715,6 +715,18 @@ void matrix_symmetric( double a[], long int n )
   }
 }
 
+double sine_term( double frequency, double amplitude, double time )
+
+  // One (frequency, amplitude) term of a *_sine record (bounda_sine and
+  // the edge loads, manual Professional 6.34 / 6.465): amplitude *
+  // sin(2 pi f t); a frequency of 0 gives the constant static value
+  // amplitude (Professional 02-08-2026, measured).
+
+{
+  if ( frequency==0. ) return amplitude;
+  return amplitude * sin( 2. * PIRAD * frequency * time );
+}
+
 double scalar_dabs( double a ) 
 
 {

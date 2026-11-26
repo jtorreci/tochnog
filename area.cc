@@ -600,7 +600,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = force_element_edge_sine[2+ifreq*2+0];
                   amplitude = force_element_edge_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -634,7 +634,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = force_element_edge_normal_sine[2+ifreq*2+0];
                   amplitude = force_element_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -677,7 +677,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = groundflow_flux_edge_normal_sine[2+ifreq*2+0];
                   amplitude = groundflow_flux_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -709,7 +709,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = groundflow_flux_edge_normal_sine[2+ifreq*2+0];
                   amplitude = groundflow_flux_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }

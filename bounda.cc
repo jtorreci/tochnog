@@ -1250,8 +1250,8 @@ void bounda( )
                         // offset 2: skip start_time and end_time (manual 6.34)
                         frequency = bounda_sine[2+ifreq*2+0];
                         amplitude = bounda_sine[2+ifreq*2+1];
-                        new_node_dof[iuknwn] += factor * amplitude *
-                          sin( 2. * PIRAD * frequency * time_total );
+                        new_node_dof[iuknwn] += factor *
+                          sine_term( frequency, amplitude, time_total );
                         if ( derivatives ) new_node_dof[ind1] += 
                           factor * amplitude * 2. * PIRAD * frequency *
                           cos( 2. * PIRAD * frequency * time_total );
@@ -1613,8 +1613,8 @@ void bounda( )
                         // offset 2: skip start_time and end_time (manual 6.34)
                         frequency = bounda_sine[2+ifreq*2+0];
                         amplitude = bounda_sine[2+ifreq*2+1];
-                        node_rhside[indx] += factor*amplitude*
-                          sin(2.*PIRAD*frequency*time_total);
+                        node_rhside[indx] += factor*
+                          sine_term( frequency, amplitude, time_total );
                       }
                     }
                     else {

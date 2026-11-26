@@ -868,7 +868,7 @@ void post_force_edge_summed_calculate( void )
         for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
           frequency = sine_tab[2+ifreq*2+0];
           amplitude  = sine_tab[2+ifreq*2+1];
-          load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+          load += sine_term( frequency, amplitude, time_total );
         }
       }
     }

@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -213,3 +213,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   project.cc: hex8 top/bottom/y faces = Professional to 1e-7; Professional x faces give no contact -> class D
   HEX8-TARGET-X-FACE. New class B CONTACT-TARGET-REQUIRED (Professional stops without a target record; 2014 inputs rely
   on it). 4 tests. Counts: A 61, B 47, C 47, D 74, total 229.
+- L40 (2026-11-26) SINE0 owner: "adelante. Para apuntar para el futuro: quiero que estudies
+  https://altelmer.github.io/ElmerStudio/index.html ¿es factible plantear algo similar para tochnog o incluso meterlo
+  como plugin de elmerstudio?" (ElmerStudio study recorded for later, not started). Probes: frequency 0 = constant
+  amplitude in bounda_sine and the edge *_sine loads, 0 in force_volume_sine / condif_heat_volume_sine (Professional).
+  math.cc sine_term(); 6 tests; 15 probes = Professional. New BACKLOG C142 (groundflow edge flux pressure x10).
+  Row removed from class B: A 61, B 46, C 47, D 74, total 228.

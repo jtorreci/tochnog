@@ -1943,6 +1943,21 @@ run_ok "$T2026" contact_element_target_hex8_1
 run_ok "$T2026" contact_element_target_hex8_xface1
 
 # ---------------------------------------------------------------------
+# SINE0 (2026-11-26): a frequency 0 term of bounda_sine and of the edge
+# *_sine loads (force_edge(_normal/_projected), condif_heat_edge_normal,
+# groundflow_flux_edge_normal) is the constant static value amplitude
+# (math.cc sine_term). The volume loads force_volume_sine and
+# condif_heat_volume_sine keep 0 for frequency 0. All = Professional
+# 02-08-2026 (probes). Before: a frequency 0 term gave 0 everywhere.
+# ---------------------------------------------------------------------
+run_ok "$T2026" bounda_sine_freq0_1
+run_ok "$T2026" bounda_sine_freq0_start1
+run_ok "$T2026" force_edge_sine_freq0_1
+run_ok "$T2026" condif_heat_edge_normal_sine_freq0_1
+run_ok "$T2026" force_volume_sine_freq0_1
+run_ok "$T2026" condif_heat_volume_sine_freq0_1
+
+# ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
 # hold ONE node per source node, shared by the neighbouring hex27, as in

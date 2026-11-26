@@ -3044,6 +3044,18 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C142. `groundflow_flux_edge_normal`: GNU pressure 10 times the Professional (SINE0 probes, 2026-11-26)
+
+- **Found:** one quad4 `-groundflow` element, permeability 1 1, capacity 1,
+  `pres` fixed on the left edge, `groundflow_flux_edge_normal 1 1.` on the
+  right edge, ten steps of 0.1 (no gravity): node 2 `pres` 1 in the GNU,
+  0.1 in the Professional 02-08-2026. With a `groundflow_flux_edge_normal_sine`
+  frequency 0 amplitude 3 both scale by 3 (3 / 0.3), so the factor is in
+  the flux or the permeability scaling, not in the sine. Not yet compared
+  with the manual (6.566 / group_groundflow_permeability); may relate to
+  the K09 head convention or a water-weight factor.
+- **Severity:** LOW. **Effort:** unknown.
+
 ### C141. Prism6 interface normal stress differs from the Professional (C50 verifier, 2026-11-26)
 
 - **Found:** a single prism pair with a converted `-tria3` interface (records identical to the Professional 02-08-2026) gives the compressed normal stress -1.0055 in the GNU and -1.1788 in the Professional. Baseline 273c565 gives the same GNU value, so it is not caused by C50; reported by the C50 verifier, not re-measured by the parent.
@@ -4023,6 +4035,7 @@ Original report:
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 (factor 10, no gravity) | LOW | unknown |
 | C141 | C50 verifier | prism6 interface normal stress -1.0055 vs Professional -1.1788 (records identical) | LOW | unknown |
 | C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |
 | C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
