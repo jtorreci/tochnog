@@ -1318,6 +1318,68 @@ static void interface_copy_node_dbl( long int idat, long int from,
   delete[] buf;
 }
 
+// interface_convert_candidate - the interface elements control_mesh_convert
+// lifts: -bar2/-bar3 lines (2D, and the 3D line branch), -tria3/-quad4 and
+// the quadratic -quad8 faces in 3D only. C50 (2026-11-26): the 3D surface
+// names were accepted in 2D too, so the -quad4 that a 2D -bar2 becomes was
+// converted AGAIN on the next step (interface_convert runs on every step)
+// into a meaningless 8-node -hex8 with zero interface stress.
+static long int interface_convert_candidate( long int name )
+{
+  if ( name==-BAR2 || name==-BAR3 ) return 1;
+  if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 || name==-QUAD8 ) )
+    return 1;
+  return 0;
+}
+
+// interface_convert_normal - the normal that decides the duplicate side of
+// a converted interface element (C50, Professional 02-08-2026 measured):
+// 2D lines: the right of the bar direction, n = (t_y, -t_x); 3D lines:
+// z x t; 3D faces: e1 x e2 of the first two record edges. Without
+// control_mesh_convert_element_group the volumes on the +n side receive
+// the duplicate nodes.
+static void interface_convert_normal( long int name, long int el[],
+  double normal[], double tangent[] )
+{
+  long int i=0;
+  double *ca = db_dbl( NODE, el[1], VERSION_NORMAL );
+  double *cb = db_dbl( NODE, el[2], VERSION_NORMAL );
+  array_set( normal, 0., MDIM );
+  array_set( tangent, 0., MDIM );
+  if ( name==-BAR2 || name==-BAR3 ) {
+    for ( i=0; i<ndim; i++ ) tangent[i] = cb[i] - ca[i];
+    array_normalize( tangent, ndim );
+    if ( ndim==2 ) {
+      normal[0] =  tangent[1];
+      normal[1] = -tangent[0];
+    }
+    else {
+      // 3D line: z_hat x tangent (interface_bar2_hex8 layout)
+      normal[0] = -tangent[1];
+      normal[1] =  tangent[0];
+      normal[2] = 0.;
+      array_normalize( normal, 3 );
+      if ( array_size( normal, 3 )<1.e-12 ) {
+        // degenerate (bar along z): pick +x
+        normal[0] = 1.; normal[1] = 0.; normal[2] = 0.;
+      }
+    }
+    return;
+  }
+  double *cc = db_dbl( NODE, el[3], VERSION_NORMAL );
+  double e1[MDIM], e2[MDIM];
+  for ( i=0; i<3; i++ ) {
+    e1[i] = cb[i] - ca[i];
+    e2[i] = cc[i] - ca[i];
+  }
+  normal[0] = e1[1]*e2[2] - e1[2]*e2[1];
+  normal[1] = e1[2]*e2[0] - e1[0]*e2[2];
+  normal[2] = e1[0]*e2[1] - e1[1]*e2[0];
+  array_normalize( normal, 3 );
+  for ( i=0; i<3; i++ ) tangent[i] = e1[i];
+  array_normalize( tangent, 3 );
+}
+
 void interface_convert( long int icontrol )
 
 {
@@ -1356,61 +1418,58 @@ void interface_convert( long int icontrol )
   max_element_c = max_element;
   db_highest_index( NODE, max_node, VERSION_NORMAL );
 
-  // element groups located on ONE side of the interfaces; neighbours in
-  // these groups keep the original nodes, the others get the new ones
+  // control_mesh_convert_element_group: element groups located on ONE
+  // side of the interfaces. C50 (2026-11-26, Professional 02-08-2026
+  // measured): the volumes of the listed groups RECEIVE the duplicate
+  // nodes (the old GNU rule kept the originals there, so listing the
+  // +normal block reconnected nothing and left the interface inactive),
+  // and listed groups on both sides or on neither side of an interface
+  // element stop the run with the Professional error.
   convert_groups = get_new_int(DATA_ITEM_SIZE);
   db( CONTROL_MESH_CONVERT_ELEMENT_GROUP, icontrol, convert_groups,
     ddum, length_convert_groups, VERSION_NORMAL, GET_IF_EXISTS );
   nconv = 0;
 
-  // PRE-PASS (2026-09-07, interface_tria3_prism6): per interface element
-  // to convert, record on which side of its normal the element-record
-  // side 1 sits. Professional layout of the converted family (verified
-  // against its .dbs of interface_tria3_prism6 / interface_quad4_hex8 /
-  // interface_bar2_quad4 and variants with swapped element numbers):
-  // side 1 of the record is the block of the LOWEST-numbered volume
-  // element that shares the whole interface face. side1_minus[e] = 1 when
-  // that block lies on the -normal side of the element, 0 when it lies on
-  // the +normal side (a clockwise triangle of a triangulated quad keeps
-  // its exclusive corner on the opposite block than the counter-clockwise
-  // one: interface_tria3_prism6 - bottom hex8 1 2 3 4 5 6 7 22 with the
-  // COPY of node 8, top hex8 19 20 21 8 ... with the ORIGINAL 8).
-  // Only the 3D surface conversions need it (the 2D orientation is the
-  // numbering heuristic of interface_element(); there the record keeps
-  // side 1 = the originals = the -normal side, like the old code).
-  long int *side1_minus = get_new_int( max_element+1 );
+  // PRE-PASS: per interface element to convert, from the volumes that
+  // share its whole record (side-1 nodes), decide
+  //   dup_sign[e]  = +1 / -1: the side of the normal
+  //                  (interface_convert_normal) whose volumes receive the
+  //                  duplicates: +1 without a group list, the side of the
+  //                  listed volumes with it;
+  //   side1_dup[e] = 1 when side 1 of the converted record is the
+  //                  duplicate side. Professional layout (interface_tria3_
+  //                  prism6 / quad4_hex8 / bar2_quad4 corpus, C50 probes
+  //                  with swapped element numbers and reversed bars): with
+  //                  a group list side 1 is the listed side, otherwise the
+  //                  block of the LOWEST-numbered volume element that
+  //                  shares the face; the side-1 nodes keep the record
+  //                  order and side 2 holds their copies in the same order.
+  long int *dup_sign  = get_new_int( max_element+1 );
+  long int *side1_dup = get_new_int( max_element+1 );
   long int nconv_total = 0;
   long int *nel_pre = get_new_int( MAXIMUM_NODE+1 );
   for ( long int e2=0; e2<=max_element; e2++ ) {
-    side1_minus[e2] = 1;
+    dup_sign[e2] = 1;
+    side1_dup[e2] = 0;
     if ( !db_active_index( ELEMENT, e2, VERSION_NORMAL ) ) continue;
     db( ELEMENT, e2, el, ddum, length, VERSION_NORMAL, GET );
     name = el[0];
     long int gr2 = 0;
     db( ELEMENT_GROUP, e2, &gr2, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    if ( name!=-BAR2 && name!=-BAR3 && name!=-TRIA3 && name!=-QUAD4 &&
-         !( name==-QUAD8 && ndim==3 ) ) continue;
+    if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, gr2, VERSION_NORMAL ) ) continue;
     nconv_total++;
-    if ( !( ndim==3 && ( name==-TRIA3 || name==-QUAD4 ) ) ) continue;
-    long int ns1p = ( name==-TRIA3 ) ? 3 : 4;
-    // element normal (same formulas as the conversion below)
-    double np[MDIM], e1p[MDIM], e2p[MDIM];
-    double *cap = db_dbl( NODE, el[1], VERSION_NORMAL );
-    double *cbp = db_dbl( NODE, el[2], VERSION_NORMAL );
-    double *ccp = db_dbl( NODE, el[3], VERSION_NORMAL );
-    for ( i=0; i<3; i++ ) { e1p[i] = cbp[i]-cap[i]; e2p[i] = ccp[i]-cap[i]; }
-    np[0] = e1p[1]*e2p[2] - e1p[2]*e2p[1];
-    np[1] = e1p[2]*e2p[0] - e1p[0]*e2p[2];
-    np[2] = e1p[0]*e2p[1] - e1p[1]*e2p[0];
-    array_normalize( np, 3 );
+    long int ns1p = length - 1;
+    double np[MDIM], tp[MDIM];
+    interface_convert_normal( name, el, np, tp );
     // face centroid of the interface element
     double fcp[MDIM]; array_set( fcp, 0., MDIM );
     for ( j=0; j<ns1p; j++ ) {
       double *cnp = db_dbl( NODE, el[1+j], VERSION_NORMAL );
-      for ( i=0; i<3; i++ ) fcp[i] += cnp[i]/(double)ns1p;
+      for ( i=0; i<ndim; i++ ) fcp[i] += cnp[i]/(double)ns1p;
     }
-    long int min_minus = -1, min_plus = -1;
+    long int min_minus = -1, min_plus = -1, listed_minus = 0,
+      listed_plus = 0;
     for ( long int iel2=0; iel2<=max_element; iel2++ ) {
       if ( iel2==e2 ) continue;
       if ( !db_active_index( ELEMENT, iel2, VERSION_NORMAL ) ) continue;
@@ -1426,23 +1485,42 @@ void interface_convert( long int icontrol )
           if ( nel_pre[k2]==s2p ) { shared++; break; }
       }
       if ( shared!=ns1p ) continue;   // not sharing the whole face
-      double cx = 0., cy = 0., cz = 0.;
+      double cx[MDIM]; array_set( cx, 0., MDIM );
       long int nn2 = ( lnp>1 ) ? lnp-1 : 1;
       for ( long int k2=1; k2<lnp; k2++ ) {
         double *cn2 = db_dbl( NODE, nel_pre[k2], VERSION_NORMAL );
-        cx += cn2[0]; cy += cn2[1]; cz += cn2[2];
+        for ( i=0; i<ndim; i++ ) cx[i] += cn2[i]/(double)nn2;
       }
-      cx /= nn2; cy /= nn2; cz /= nn2;
-      double dot = (cx-fcp[0])*np[0] + (cy-fcp[1])*np[1] +
-        (cz-fcp[2])*np[2];
-      if ( dot<0. && ( min_minus<0 || iel2<min_minus ) ) min_minus = iel2;
-      if ( dot>0. && ( min_plus<0 || iel2<min_plus ) ) min_plus = iel2;
+      double dot = 0.;
+      for ( i=0; i<ndim; i++ ) dot += (cx[i]-fcp[i])*np[i];
+      long int listed = 0;
+      for ( long int ig=0; ig<length_convert_groups; ig++ )
+        if ( convert_groups[ig]==grp ) { listed = 1; break; }
+      if ( dot<0. ) {
+        if ( min_minus<0 || iel2<min_minus ) min_minus = iel2;
+        if ( listed ) listed_minus = 1;
+      }
+      else if ( dot>0. ) {
+        if ( min_plus<0 || iel2<min_plus ) min_plus = iel2;
+        if ( listed ) listed_plus = 1;
+      }
     }
-    if ( min_minus<0 && min_plus>=0 ) side1_minus[e2] = 0;
-    else if ( min_minus>=0 && min_plus>=0 && min_plus<min_minus )
-      side1_minus[e2] = 0;
-    // else: side 1 = the -normal side (default; also when only the
-    // -normal side has volumes or none was found)
+    if ( length_convert_groups>0 ) {
+      if ( listed_minus==listed_plus ) {
+        pri( "Error, an interface element could not be correctly generated "
+          "for CONTROL_MESH_CONVERT." );
+        pri( "The groups of control_mesh_convert_element_group must lie on "
+          "exactly one side of interface element ", e2 );
+        exit_tn_on_error();
+      }
+      dup_sign[e2] = listed_plus ? 1 : -1;
+      side1_dup[e2] = 1;
+    }
+    else {
+      long int lowest_plus = ( min_plus>=0 &&
+        ( min_minus<0 || min_plus<min_minus ) );
+      side1_dup[e2] = lowest_plus ? 1 : 0;
+    }
   }
   delete[] nel_pre;
   // per-node pair state of the conversion: every interface node is
@@ -1467,9 +1545,7 @@ void interface_convert( long int icontrol )
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( name!=-BAR2 && name!=-BAR3 && name!=-TRIA3 && name!=-QUAD4 &&
-         !( name==-QUAD8 && ndim==3 ) )
-      continue;
+    if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
 
@@ -1569,20 +1645,14 @@ void interface_convert( long int icontrol )
       for ( j=0; j<ns1q; j++ ) el[1+j] = s1[j];
       length = 1 + 2*ns1q;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
-      // reconnect the neighbours on the other side (same logic as the
+      // reconnect the neighbours on the duplicate side (same logic as the
       // linear conversions below: all 9 side-1 nodes shared + centroid
-      // on the +normal side)
+      // on the dup_sign side of the normal; with a group list that is the
+      // side of the listed volumes, C50)
       {
         long int *nel_neigh = get_new_int(MAXIMUM_NODE+1);
         for ( long int iel=0; iel<=max_element_c; iel++ ) {
           if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
-          long int gr = 0;
-          db( ELEMENT_GROUP, iel, &gr, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          found = 0;
-          for ( long int ig=0; ig<length_convert_groups; ig++ )
-            if ( convert_groups[ig]==gr ) { found = 1; break; }
-          if ( found ) continue;
           if ( iel==element ) continue;
           long int ln_n = 0;
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
@@ -1615,7 +1685,7 @@ void interface_convert( long int icontrol )
               double ddx = ncx-icx, ddy = ncy-icy, ddz = ncz-icz;
               double dot = ddx*normal[0] + ddy*normal[1] +
                 ddz*normal[2];
-              if ( dot<=0. ) continue;
+              if ( dot*dup_sign[element]<=0. ) continue;
             }
           }
           for ( long int jj2=0; jj2<ns1q; jj2++ ) {
@@ -1627,6 +1697,15 @@ void interface_convert( long int icontrol )
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
         }
         delete[] nel_neigh;
+      }
+      // with a group list side 1 is the listed (duplicate) side, as in the
+      // linear conversions; without it the verified interface_quad8_hex20
+      // layout (side 1 = the originals) is kept
+      if ( length_convert_groups>0 && side1_dup[element] ) {
+        for ( j=0; j<ns1q; j++ ) {
+          long int t = el[1+j]; el[1+j] = el[1+ns1q+j]; el[1+ns1q+j] = t;
+        }
+        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
       }
       nconv++;
       continue;
@@ -1641,55 +1720,9 @@ void interface_convert( long int icontrol )
     else if ( name==-TRIA3 ) ns1 = 3;
     else                     ns1 = 4;
 
-    // tangent along the first edge, normal perpendicular to the surface
-    array_set( tangent, 0., MDIM );
-    if ( ndim==2 ) {
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      tangent[0] = cb[0] - ca[0];
-      tangent[1] = cb[1] - ca[1];
-      array_normalize( tangent, ndim );
-      normal[0] = -tangent[1];
-      normal[1] =  tangent[0];
-    }
-    else if ( name==-BAR2 || name==-BAR3 ) {
-      // 3D bar2/bar3: a LINE (only 2/3 collinear nodes) - the normal
-      // cannot come from a cross product of two edges. Verified against
-      // the Professional .dbs of interface_bar2_hex8: the extruded
-      // quad4 interface has normal (0,1,0) for a bar2 along +x in the
-      // xy-plane, which is z_hat x tangent (the extrusion direction is
-      // z). The converted quad4 lives in the xy-plane; later
-      // control_mesh_convert lifts it to the hex8 interface.
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      for ( i=0; i<3; i++ ) tangent[i] = cb[i] - ca[i];
-      array_normalize( tangent, 3 );
-      normal[0] = 0.*tangent[2] - tangent[1]*1.;
-      normal[1] = tangent[0]*1. - 0.*tangent[2];
-      normal[2] = 0.;
-      array_normalize( normal, 3 );
-      if ( array_size( normal, 3 )<1.e-12 ) {
-        // degenerate (bar2 along z): pick +x
-        normal[0] = 1.; normal[1] = 0.; normal[2] = 0.;
-      }
-    }
-    else {
-      // 3D tria3/quad4: normal = cross product of two side-1 edges
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      double *cc = db_dbl( NODE, el[3], VERSION_NORMAL );
-      double e1[MDIM], e2[MDIM];
-      for ( i=0; i<3; i++ ) {
-        e1[i] = cb[i] - ca[i];
-        e2[i] = cc[i] - ca[i];
-      }
-      normal[0] = e1[1]*e2[2] - e1[2]*e2[1];
-      normal[1] = e1[2]*e2[0] - e1[0]*e2[2];
-      normal[2] = e1[0]*e2[1] - e1[1]*e2[0];
-      array_normalize( normal, 3 );
-      tangent[0] = e1[0]; tangent[1] = e1[1]; tangent[2] = e1[2];
-      array_normalize( tangent, 3 );
-    }
+    // tangent along the first edge, normal of the duplicate side
+    // (interface_convert_normal, shared with the pre-pass)
+    interface_convert_normal( name, el, normal, tangent );
 
     // CONVERGENCE (2026-09-07, interface_tria3_prism6): the side-2
     // copies are created COINCIDENT with side 1 (zero-thickness
@@ -1703,12 +1736,13 @@ void interface_convert( long int icontrol )
     // the interface elements, and the converged interface stress was
     // +1.51 (compression POSITIVE, flipped normal) with a 1/6-1/3-1/3-1/6
     // nodal split instead of the Professional -1.0 with 1/4 per node.
-    // Per-corner rule (Professional layout): the ORIGINAL node stays with
-    // the block on the -normal side of the FIRST interface element that
-    // contains it (lowest element number); the DUPLICATE goes to the
-    // +normal side. Both blocks share the node at the input; the
-    // reconnection below moves the duplicate into every volume element on
-    // the +normal side that still references the original.
+    // Per-corner rule (Professional layout): the DUPLICATE goes to the
+    // volumes of the FIRST interface element that contains the node
+    // (lowest element number) that lie on its dup_sign side: the listed
+    // groups of control_mesh_convert_element_group (C50), or without a
+    // list the +normal side of interface_convert_normal. Both blocks share
+    // the node at the input; the reconnection below moves the duplicate
+    // into those volume elements.
     shift = 0.;
 
     // face centroid of the element (side-1 nodes)
@@ -1736,10 +1770,11 @@ void interface_convert( long int icontrol )
         length = 1;
         db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
           VERSION_NORMAL, PUT );
-        // record sides of the pair (side 1 = lowest-numbered volume side)
-        if ( side1_minus[element] ) { node_s1[c] = c;  node_s2[c] = dst; }
-        else                        { node_s1[c] = dst; node_s2[c] = c;  }
-        // reconnect the volumes on the +normal side of THIS element that
+        // record sides of the pair (side 1 = the listed side, or the
+        // lowest-numbered volume side without a list: pre-pass)
+        if ( side1_dup[element] ) { node_s1[c] = dst; node_s2[c] = c;  }
+        else                      { node_s1[c] = c;  node_s2[c] = dst; }
+        // reconnect the volumes of the duplicate side of THIS element that
         // still contain the original node (other interface elements keep
         // their original records - they are rewritten by their own
         // conversion with the same per-node pairs)
@@ -1753,24 +1788,34 @@ void interface_convert( long int icontrol )
           found = 0;
           for ( long int ig=0; ig<length_convert_groups; ig++ )
             if ( convert_groups[ig]==gr ) { found = 1; break; }
-          if ( found ) continue;      // keep-side group of the control
+          // with a group list only the listed volumes receive the
+          // duplicate (C50, Professional 02-08-2026)
+          if ( length_convert_groups>0 && !found ) continue;
           long int ln_n = 0;
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
           long int has_c = 0;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) { has_c = 1; break; }
           if ( !has_c ) continue;
-          // centroid side test: only the +normal-side volumes move to the
-          // duplicate (the -normal side keeps the original node)
-          double ncx = 0., ncy = 0., ncz = 0.;
+          // centroid side test without a list: only the +normal-side
+          // volumes move to the duplicate (the -normal side keeps the
+          // original node)
+          if ( length_convert_groups>0 ) {
+            for ( long int k2=1; k2<ln_n; k2++ )
+              if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
+            db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
+            continue;
+          }
+          // (ndim components only: a 2D node record holds 2 coordinates)
+          double ncen[MDIM];
+          array_set( ncen, 0., MDIM );
           long int nsh = ( ln_n>1 ) ? ln_n-1 : 1;
           for ( long int k2=1; k2<ln_n; k2++ ) {
             double *cn2 = db_dbl( NODE, nel_neigh[k2], VERSION_NORMAL );
-            ncx += cn2[0]; ncy += cn2[1]; ncz += cn2[2];
+            for ( i=0; i<ndim; i++ ) ncen[i] += cn2[i]/(double)nsh;
           }
-          ncx /= nsh; ncy /= nsh; ncz /= nsh;
-          double dot = (ncx-fc[0])*normal[0] + (ncy-fc[1])*normal[1] +
-            (ncz-fc[2])*normal[2];
+          double dot = 0.;
+          for ( i=0; i<ndim; i++ ) dot += (ncen[i]-fc[i])*normal[i];
           if ( dot<=0. ) continue;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
@@ -1783,34 +1828,12 @@ void interface_convert( long int icontrol )
     }
     delete[] nel_neigh;
 
-    // 3D surface conversions only: order side 1 counter-clockwise around
-    // the interface normal pointing from the side-1 block to the side-2
-    // block. interface_element() derives the normal of a zero-thickness
-    // interface as the cross product of the first three side-1 nodes (the
-    // geometric dir-flip of a thick interface never triggers: dir=0), so
-    // the record must encode the orientation. A transposition of slots 0
-    // and 1 reverses the cross and preserves the per-slot pairs (the
-    // integration weights of the side are uniform 1/ns1 in 3D).
-    if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 ) ) {
-      double *c0 = db_dbl( NODE, el[1], VERSION_NORMAL );
-      double *c1 = db_dbl( NODE, el[2], VERSION_NORMAL );
-      double *c2 = db_dbl( NODE, el[3], VERSION_NORMAL );
-      double e1c[MDIM], e2c[MDIM], ncross[MDIM];
-      for ( i=0; i<3; i++ ) { e1c[i] = c1[i]-c0[i]; e2c[i] = c2[i]-c0[i]; }
-      ncross[0] = e1c[1]*e2c[2] - e1c[2]*e2c[1];
-      ncross[1] = e1c[2]*e2c[0] - e1c[0]*e2c[2];
-      ncross[2] = e1c[0]*e2c[1] - e1c[1]*e2c[0];
-      // side 1 = the -normal side (side1_minus=1): the normal points
-      // along +n; otherwise it points along -n
-      double sgn = side1_minus[element] ? 1. : -1.;
-      double dot = sgn * ( ncross[0]*normal[0] + ncross[1]*normal[1] +
-        ncross[2]*normal[2] );
-      if ( dot<0. ) {
-        long int t;
-        t = el[1]; el[1] = el[2]; el[2] = t;
-        t = el[1+ns1]; el[1+ns1] = el[2+ns1]; el[2+ns1] = t;
-      }
-    }
+    // C50 (2026-11-26): no slot reordering. The old transposition of
+    // slots 0 and 1 (to encode the side-1 -> side-2 orientation in the
+    // record) twisted the tensor-ordered quad face (14 13 15 16 4 3 9 10);
+    // the Professional keeps the record order (13 14 15 16 3 4 9 10) and
+    // interface_element() orients the normal from the geometry
+    // (interface_orient_normal, C60).
 
     // rewrite the element: bar2->quad4, bar3->quad6, tria3->prism6,
     // quad4->hex8. el[0]=name, el[1..ns1]=side1,
@@ -1822,7 +1845,8 @@ void interface_convert( long int icontrol )
   }
   delete[] el;
   delete[] convert_groups;
-  delete[] side1_minus;
+  delete[] dup_sign;
+  delete[] side1_dup;
   delete[] node_done;
   delete[] node_dup;
   delete[] node_s1;

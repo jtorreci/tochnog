@@ -1776,6 +1776,25 @@ run_ok "$T2026" condif_conductivity_anisotropic1
 run_ok "$T2026" condif_conductivity_anisotropic2
 
 # ---------------------------------------------------------------------
+# C50 (owner 2026-11-26: align control_mesh_convert with the Professional
+# 02-08-2026, 14 probes measured, connectivity and interface stress
+# identical): the listed groups of control_mesh_convert_element_group
+# RECEIVE the duplicates (both/neither side = Professional error); no
+# list = the duplicates on the right of a 2D bar / the e1 x e2 side of a
+# 3D face; side 1 = the listed side or the lowest-numbered neighbour, in
+# the record order (no slot swap); a 2D -quad4 is not reconverted on the
+# later steps (it became an 8-node -hex8 with zero interface stress).
+# Targets: element connectivity slots + interface stress -1.833333.
+# ---------------------------------------------------------------------
+run_ok "$T2026" interface_convert_2d_default1
+run_ok "$T2026" interface_convert_2d_group1
+run_ok "$T2026" interface_convert_2d_reverse1
+run_ok "$T2026" interface_convert_3d_group0
+run_ok "$T2026" interface_convert_3d_default1
+expected_error_ok "$T2026" interface_convert_group_both_error1
+expected_error_ok "$T2026" interface_convert_group_none_error1
+
+# ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
 # density in the momentum inertia (general.cc) as in the gravity force
 # (materi.cc): Pro incnav3 tvely -4.990415335 (= Pro; before -2.4976).

@@ -68,7 +68,7 @@ page lists its own in "Differences with the Professional version".
 - [group_beam_force_moment_plasti](group_beam_force_moment_plasti.md) — ideally plastic hinges at beam element ends, per component limits (6.589, F5 T5 U10).
 - [control_safety_slip](control_safety_slip.md) — slip-surface safety factor, safety_slip_multi_linear* (6.369, 6.1034-6.1037, F5 T6 U1).
 - [group_interface](group_interface.md) — interface elements (joints between blocks).
-- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of bar2 to quad4 (and bar3 to quad6) for interfaces.
+- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of bar2 to quad4 (and bar3 to quad6) for interfaces; the listed groups receive the new nodes.
 - [post_force_edge_summed](post_force_edge_summed.md) — total force of the force_edge records, integrated over the edges.
 
 - [quad8](quad8.md) — auto-conversion of quad8 to quad9 for quadratic solids (Professional compatibility).

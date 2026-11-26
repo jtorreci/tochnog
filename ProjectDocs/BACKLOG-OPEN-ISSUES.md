@@ -1891,7 +1891,7 @@ Original report:
   `test-2026/interface_tension_status1` (`-opened` case). Two GNU runs give
   byte-identical `.dbs`.
 
-### C50. `interface_bar2_hex8`: extruded + converted interface mesh differs from the Professional (F4 T10, 2026-10-10) — MESH RESOLVED 2026-11-08 (F5 T4 U5a)
+### C50. `interface_bar2_hex8`: extruded + converted interface mesh differs from the Professional (F4 T10, 2026-10-10) — RESOLVED 2026-11-26 (mesh F5 T4 U5a; `control_mesh_convert` = Professional, class B triage round 3)
 
 - **Found by**: the F4 T10 tension-status sweep (Professional `test/other`).
 - **Symptom**: after `control_mesh_extrude` (`_n 2 2`) and
@@ -1910,6 +1910,19 @@ Original report:
   equal): `interface_convert` writes the two converted interface hex8
   with the side nodes swapped (`20 19 21 22 4 3 9 10`, Professional
   `19 20 21 22 3 4 9 10`).
+- **Resolution of the remainder (2026-11-26, class B triage round 3)**:
+  the slot swap was one of three `interface_convert()` differences found
+  by 14 Professional probes. (1) `control_mesh_convert_element_group`
+  was inverted: the Professional gives the duplicates TO the listed
+  groups and aborts when they lie on both or neither side; the GNU kept
+  the originals there, so listing the +normal block left the interface
+  inactive (stress 0, Professional -1.833333). (2) A 2D `-quad4`
+  interface was reconverted on every later step into an 8-node `-hex8`
+  (zero interface stress in every multi-step 2D run). (3) The swap of
+  slots 0 and 1 twisted the quad face; the Professional keeps the record
+  order and side 1 = the listed side or the lowest-numbered neighbour.
+  All three aligned; the 14 probes now give the Professional
+  connectivity and stress. Tests `interface_convert_*` (7).
 
 ### C49. The build uses `-O1` (F4 T9, 2026-10-10) — RESOLVED 2026-10-11 (F4 T13, default `-O2`)
 
@@ -2998,6 +3011,16 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C141. Prism6 interface normal stress differs from the Professional (C50 verifier, 2026-11-26)
+
+- **Found:** a single prism pair with a converted `-tria3` interface (records identical to the Professional 02-08-2026) gives the compressed normal stress -1.0055 in the GNU and -1.1788 in the Professional. Baseline 273c565 gives the same GNU value, so it is not caused by C50; reported by the C50 verifier, not re-measured by the parent.
+- **Severity:** LOW. **Effort:** unknown (prism6 interface integration or nodal split).
+
+### C140. 2D interface in pure shear: GNU shear stress 0, Professional -0.506 (C50 verifier, 2026-11-26)
+
+- **Found:** 3-bar `-bar2` chain converted by `control_mesh_convert` (no group list), `group_interface_materi_elasti_stiffness 1000 1000`, `_plasti_tension_direct 0.5`, `-total_linear`, top edge moved 0.01 in x with the vertical fixed. Professional 02-08-2026 `element_interface_stress_average` = (~0, -0.5063), (~0, -0.6962), (~0, -0.5063); GNU (0, 0) on all three. Connectivity identical; baseline 273c565 and a pre-built interface give the same GNU (0, 0), so the cause is in the interface material (closed-state test at zero normal stress?), not in the conversion. Parent spot check reproduced it.
+- **Severity:** MEDIUM (a sheared interface transmits no shear). **Effort:** unknown.
+
 ### C139. GNU rejects the `post_calcul` item names as input (K12 verifier, 2026-11-25)
 
 - **Found:** `target_item ... -node_dof_calcul 8 -va0_sig` and `control_print_node -node_dof_calcul -va0_sig` stop with "I do not know : -va0_sig"; the Professional 02-08-2026 accepts both (the names of its `post_calcul_label`). The GNU accepts the slot number only. With `-materi_stress` as item, `control_print_node` writes the three `-privec` components appended in one `ve0_sig.N` file (the Professional rejects that form and uses `-ve0x_sig`).
@@ -3930,7 +3953,7 @@ Original report:
 | C46 | Pro `other` | `step_start()` mesh residuals — F4 T8: order, move once, switch pair, `mesh_activate1` resolved; rotate sweep parked, not scheduled (C46c, large); move/switch `node_start_refined` deliberate divergences (A, 2026-10-10) | LOW | large (C46c) |
 | C47 | Pro `other` | `force11` 3D section moment `mom1y_sig` 5.80223 vs Pro 5.76460 — resolved 2026-10-11 (F4 T12: quad9 -> hex27 extrusion shares the inner-plane nodes) | LOW | cheap |
 | C49 | — | build at `-O1` — resolved 2026-10-11 (F4 T13: 34 scratch-buffer call sites fixed, default `-O2`, results identical) | LOW | medium |
-| C50 | Pro other | `interface_bar2_hex8` extruded/converted interface mesh numbering — mesh resolved 2026-11-08 (F5 T4 U5a); interface hex8 side order left | LOW | small |
+| C50 | Pro other | `interface_bar2_hex8` extruded/converted interface mesh numbering — RESOLVED 2026-11-26 (mesh F5 T4 U5a; `control_mesh_convert` list semantics, record order and 2D single conversion = Professional) | LOW | small |
 | C51 | validation-suite | hardsoil `gamma_p` read the nodal kappa of the previous evaluation (iteration-count oscillation, `mhardsoil_plast`) — resolved 2026-10-10 (F4 T5); cap/cap1/void reads resolved 2026-10-12 (`70235c6`, C68) | closed | - |
 | C52 | Pro `other` | post-solve state pass for inertia models (`dynamic3`) — resolved 2026-10-11 (F4 T6d: interface history fix + inertia removed from the gate) | LOW | medium |
 | C53 | Pro `other` | post-solve state pass for slide/contact models (`slide4`) — resolved 2026-10-11 (F4 T6e: slide/contact in the pass, gate removed, slide tension default / `\|Fn\|` cap / penalty index) | LOW | medium |
@@ -3967,6 +3990,8 @@ Original report:
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C141 | C50 verifier | prism6 interface normal stress -1.0055 vs Professional -1.1788 (records identical) | LOW | unknown |
+| C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |
 | C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
 | C138 | K12 verifier | `MCALCUL` 20: more than 20 `post_calcul` items abort (Professional accepts 24) | LOW | small |
 | C137 | K12 verifier | `sort()` duplicates an eigenvector for three equal principal values (`-privec` hydrostatic) | LOW | small |

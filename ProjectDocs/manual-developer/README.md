@@ -69,7 +69,7 @@ page lists its own in "Differences with the Professional version".
 - [group_beam_force_moment_plasti](group_beam_force_moment_plasti.md) — beam.cc beam_plastic_hinges / beam_plastic_plane, return mapping of the end moments (F5 T5 U10).
 - [control_safety_slip](control_safety_slip.md) — safety_slip.cc, step_close hook, point stresses from element_dof (F5 T6 U1).
 - [group_interface](group_interface.md) — interface elements (joints between blocks).
-- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of bar2 to quad4 for interfaces.
+- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of interface lines and faces (bar2 to quad4, tria3/quad4 to prism6/hex8); listed groups receive the new nodes (C50 = Professional).
 - [post_force_edge_summed](post_force_edge_summed.md) — total force of the force_edge records, integrated over the edges.
 
 - [quad8](quad8.md) — auto-conversion of quad8 to quad9 for quadratic solids (Professional compatibility).
