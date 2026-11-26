@@ -2972,7 +2972,7 @@ Original report:
   with an updated memory, nodes of a re-activated element lying inside
   other elements). No code change; DIVERGENCES row moved to class A.
 
-### C102. Velocity of a node without stiffness (F5 T2 V5b, 2026-11-03)
+### C102. Velocity of a node without stiffness (F5 T2 V5b, 2026-11-03) — RESOLVED 2026-11-27
 
 - **Measured** (probes `c_no`, `c2_no`): the Professional gives a node that
   is only connected to empty elements zero velocity even with
@@ -2980,6 +2980,15 @@ Original report:
   so the displacement grows by v*dt. Pre-existing. DIVERGENCES
   NODE-NO-STIFFNESS-VELOCITY (class B).
 - **Severity**: LOW. **Effort**: small/medium (solver rows with a zero diagonal).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "vamos con ello")**:
+  Professional 02-08-2026 probes nnsv p1-p3, p8, p9 (`group_type -empty`
+  and a dead `group_time` group, 1 and 3 steps, one prescribed velocity
+  component): with `-no` each velocity component without `bounda_dof` is 0
+  and its displacement keeps the start value; prescribed components are
+  driven; every other dof (strains, stresses, kappa, work, temperature) is
+  kept. `bounda.cc` `node_dof_empty_apply()` applies it at the step end;
+  all node dofs = Professional (4e-11). Tests `global_node_dof_empty2`
+  (expected values corrected), `global_node_dof_empty_no_velocity1/2`.
 
 ### C103. `dof_element_dof` set (F5 T2 V5b, 2026-11-03)
 

@@ -326,7 +326,13 @@ void node_dof_empty_apply( void )
 
   db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum, ldum,
     VERSION_NORMAL, GET_IF_EXISTS );
-  if ( node_dof_empty!=-YES || nuknwn<=0 ) return;
+  if ( nuknwn<=0 ) return;
+  // NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026
+  // probes nnsv p1-p3, p8, p9): with -no the other dofs keep their values,
+  // but each velocity component that no bounda_dof prescribes is 0 and its
+  // displacement gets no increment (before, the GNU kept the velocity of a
+  // node without stiffness and the displacement grew by v*dt every step)
+  if ( node_dof_empty!=-YES && !materi_velocity ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
   db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
@@ -339,6 +345,21 @@ void node_dof_empty_apply( void )
       continue;
     node_dof_new = db_dbl( NODE_DOF, inod, VERSION_NEW );
     node_dof_old = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+    if ( node_dof_empty!=-YES ) {
+      long int *node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
+      for ( long int idim=0; idim<ndim; idim++ ) {
+        long int ivel = vel_indx + idim*nder;
+        if ( node_bounded[ivel/nder] ) continue;
+        for ( long int ider=0; ider<nder; ider++ )
+          node_dof_new[ivel+ider] = 0.;
+        if ( materi_displacement ) {
+          long int idis = dis_indx + idim*nder;
+          for ( long int ider=0; ider<nder; ider++ )
+            node_dof_new[idis+ider] = node_dof_old[idis+ider];
+        }
+      }
+      continue;
+    }
     for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
       // the displacement keeps the value of the start of the step: the
       // zero velocity adds no increment (the GNU leaves the velocity of a

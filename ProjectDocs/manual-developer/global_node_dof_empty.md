@@ -16,6 +16,10 @@
     and sets every `NODE_DOF` VERSION_NEW slot to zero except the
     displacement slots (`dis_indx .. +ndim*nder`), which get the VERSION_NORMAL
     (start of step) value.
+  - With `-no` (NODE-NO-STIFFNESS-VELOCITY, 2026-11-27) the same nodes get,
+    per velocity component not set in `NODE_BOUNDED`, all its `nder` slots 0
+    and the displacement component of VERSION_NORMAL; every other dof is
+    kept. Without `materi_velocity` `-no` returns at once.
 - `top.cc`: `node_dof_empty_apply()` then `dof_limit_apply()` at the end of
   the equilibrium block of every time step (after the post-solve material
   pass and the hoisted stress sync, before the step acceptance).
@@ -23,7 +27,8 @@
 Verification: Professional 02-08-2026 probes f5/v5b `c_def`, `c_yes`,
 `c_no` (group_type -empty), `c_tdef`, `c_tno` (dead group_time), `c2_def`,
 `c2_no` (19 dofs incl. temperature, kappa, work). Tests
-`global_node_dof_empty1/2/3`.
+`global_node_dof_empty1/2/3`, `global_node_dof_empty_no_velocity1/2`
+(Professional probes nnsv p1-p3, p8, p9, 2026-11-27).
 
 Hardcoded: the displacement exception (owner decision C101, 2026-11-03,
 = Professional; the manual zeroes every dof: DIVERGENCES

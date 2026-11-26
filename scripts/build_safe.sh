@@ -3625,8 +3625,16 @@ expected_error_ok "$T2026" dof_limit_error1
 run_ok "$T2026" global_node_dof_empty1
 for n in 3 6; do beam_rec_check global_node_dof_empty1 node_dof $n "0 0 1.3 1.4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"; done
 run_ok "$T2026" global_node_dof_empty2
-for n in 3 6; do beam_rec_check global_node_dof_empty2 node_dof $n "1.1 1.2 2.4 2.6 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"; done
+for n in 3 6; do beam_rec_check global_node_dof_empty2 node_dof $n "0 0 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"; done
 run_ok "$T2026" global_node_dof_empty3
+# NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026): with -no
+#   a node only connected to empty or not alive elements has velocity 0 and
+#   no displacement increment, except the components a bounda_dof drives
+run_ok "$T2026" global_node_dof_empty_no_velocity1
+for n in 3 6; do beam_rec_check global_node_dof_empty_no_velocity1 node_dof $n "0 0 0.3 0.4 5 6 7 8 9 10"; done
+run_ok "$T2026" global_node_dof_empty_no_velocity2
+beam_rec_check global_node_dof_empty_no_velocity2 node_dof 3 "0.05 0 1.45 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"
+beam_rec_check global_node_dof_empty_no_velocity2 node_dof 6 "0 0 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"
 for n in 3 6; do beam_rec_check global_node_dof_empty3 node_dof $n "0 0 0.3 0.4 0 0 0 0 0 0"; done
 # C100: node 2 (live element, default -no) = Professional 02-08-2026 (minipc run of the same input).
 beam_rec_check global_node_dof_empty3 node_dof 2 "0.01 0.003 0.31 0.403 10 1.153846153846 0 -2.307692307689 0 2.307692307694"
