@@ -703,10 +703,10 @@ void elem( long int element, long int ithread )
           for ( int i=0; i<nuknwn; i++ ) 
 	    if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
 	      (i>=stres_indx && i<(stres_indx+6*nder))||
-	      (i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	      (i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	      (i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	      (i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	      (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
+   	      (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
+   	      (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
+   	      (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
 	      // F4 T6f WU2 (2026-10-11): the hardening parameter kappa is an
 	      // integration-point state (manual: materi_plasti_kappa); read
 	      // it back from ELEMENT_INTPNT_DOF instead of the h-lumped nodal value.
@@ -915,10 +915,10 @@ void elem( long int element, long int ithread )
         for ( int i=0; i<nuknwn; i++ ) 
  	  if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
 	    (i>=stres_indx && i<(stres_indx+6*nder))||
-	    (i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	    (i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	    (i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	    (i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	    (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
+   	    (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
+   	    (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
+   	    (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
 	    (materi_plasti_kappa && i==kap_indx) || // F4 T6f WU2: IP kappa
 	    // C68 (F4 T6f): the other integration-point states
 	    (materi_plasti_kappa_shear && i==kapsh_indx) ||
@@ -934,7 +934,14 @@ void elem( long int element, long int ithread )
 	    (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
 	    (materi_maxwell_stress && i>=mstres_indx &&
 	     i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
-	           i==svloc_indx || i==svnonloc_indx)
+	           i==svloc_indx || i==svnonloc_indx ||
+	    // ELEMENT-INTPNT-DOF-TEMPERATURE (2026-11-27, Professional
+	    // 02-08-2026 probes eidt t1-t5): the principal dofs (velocity,
+	    // temperature, pressure) are written interpolated; the
+	    // displacement is not written (0). Before, the -1 index of an
+	    // unused strain block copied the slots 0..7 (velocity and
+	    // displacement) and the temperature / pressure slots stayed 0.
+	    dof_principal[i]>=0)
 	    element_dof_npoint[i+startindx]=new_unknowns[i];//only for unknowns filled in materi.cc
     }
     } //Not used when searching for local values of softening variable - end

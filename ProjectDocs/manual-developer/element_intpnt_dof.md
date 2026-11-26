@@ -12,3 +12,15 @@ documented together with the new nodal `element_dof` in
   `nonloc.cc`, `calcul_force.cc`, `delete.cc`; zero-initialised by `top.cc`,
   `input.cc`, `generate.cc`, `create.cc`; copied by `mesh.cc`; trimmed to
   the element's points by `miscel.cc` `element_dof_nodal_set()`.
+
+## Slots (2026-11-27, ELEMENT-INTPNT-DOF-TEMPERATURE)
+
+- `elem.cc` writes, per point, the material states of its copy list plus
+  every principal dof (`dof_principal[i]>=0`: velocity, temperature,
+  pressure, the interpolated `new_unknowns`); the displacement is not
+  written and keeps the initial 0 (= Professional 02-08-2026).
+- The strain blocks of the copy and restore lists are guarded with
+  `index>=0`: an unused block has the index -1, and `i>=-1 && i<8` took the
+  slots 0..7 (velocity, displacement) into the record and back into
+  `old_unknowns`.
+

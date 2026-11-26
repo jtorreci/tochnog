@@ -3033,7 +3033,7 @@ Original report:
   (class B).
 - **Severity**: LOW (contradictory input). **Effort**: small.
 
-### C105. Temperature slot of `element_intpnt_dof` (F5 T2 V5b, 2026-11-03)
+### C105. Temperature slot of `element_intpnt_dof` (F5 T2 V5b, 2026-11-03) — RESOLVED 2026-11-27
 
 - **Measured** (probe `b_m22`, also on c01bb20): with `condif_temperature`
   and mechanics the GNU writes 0 in the temperature slot of
@@ -3042,6 +3042,16 @@ Original report:
   (class B).
 - **Severity**: LOW. **Effort**: small/medium (find where the condif
   element path skips the integration-point PUT).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "venga")**:
+  Professional 02-08-2026 probes eidt t1-t5: the record holds the
+  interpolated principal dofs (velocity, temperature, pressure), 0 in the
+  displacement slots, and the point states. The GNU copy lists of `elem.cc`
+  tested `i>=epe_indx && i<epe_indx+9` with the unused index -1, so they took
+  the slots 0..7 (velocity, displacement); the temperature and pressure were
+  never written. Fix: guards `index>=0` in the write and restore lists, the
+  principal dofs written. This also closes the displacement slots of
+  DIVERGENCES ELEMENT-DOF-DISPLACEMENT (`element_dof` = Professional). Tests
+  `element_intpnt_dof_temperature1/2`, `element_intpnt_dof_pressure1`.
 
 ### C106. `control_reset_value_dof` combined with a spatial value record (C100 review, 2026-11-03)
 
