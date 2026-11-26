@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -191,3 +191,10 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   half order depends on the list, rule not identified; same results), C140 (2D pure shear: GNU interface shear 0,
   Professional -0.506; pre-existing, parent spot check reproduced), C141 (prism6 interface normal stress -1.0055 vs
   -1.1788; pre-existing). Counts A 61, B 48, C 47, D 72, total 228. Suite 1465 OK / 0 FALLO.
+- L36 (2026-11-26) C46d owner: "sigamos con C46d", then "si, intenta resolver lo de que se ignora -method1". Measured:
+  the partly-activated-element residual was already gone (column = Professional to 3e-12); -method1 was ignored (results
+  = -method2). Implemented: -method1 element out of the calculation before its start time (elem skip + dormant nodes,
+  1e-10 start tolerance). RED: test failed (nodes above the front moving); GREEN; Professional passes the same test.
+  Residuals class B: METHOD1-VELI-ACTIVATION (one extra veliy increment at activation in the Professional, rule not
+  identified), STRESS-RECOVERY-BIRTH (incremental nodal stress with materi_strain_total, pre-existing, also group_time).
+  Counts A 61, B 49, C 47, D 72, total 229.

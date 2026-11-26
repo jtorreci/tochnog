@@ -71,7 +71,9 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
     db_max_index( GROUP_TIME_FILL, max_group_time_fill, VERSION_NORMAL, GET );
     if ( max_group_time_fill>max_group_time ) max_group_time = max_group_time_fill;
   }
-  if ( !empty_type && max_group_time<0 && !element_group_apply_active() )
+  long int method1 = mesh_activate_gravity_method1_any();
+  if ( !empty_type && max_group_time<0 && !element_group_apply_active() &&
+       !method1 )
     return NULL;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return NULL;
@@ -93,6 +95,11 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
     else
       alive = group_time_alive( element_group, time_total ) &&
         element_group_applied( element_group );
+    // mesh_activate_gravity_method -method1 (C46d): an element before its
+    // start time of activation is out of the calculation
+    if ( alive && method1 )
+      alive = mesh_activate_gravity_in_calculation( element, element_group,
+        time_total );
     length = db_len( ELEMENT, element, VERSION_NORMAL );
     el = db_int( ELEMENT, element, VERSION_NORMAL );
     for ( inol=1; inol<length; inol++ ) {

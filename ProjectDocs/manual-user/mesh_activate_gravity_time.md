@@ -59,9 +59,11 @@ mesh_activate_gravity_element 0  -ra 1 5 -ra
   element selection (`_element`/`_element_group`/`_geometry`),
   `_time_initial`, the factor interpolation, and **`_method`** (method 1 and
   2) with **`_stiffness_factor`** are implemented. Method 2 keeps the element
-  active with reduced stiffness before activation (the element matrix and
-  lhside are scaled by the stiffness factor in materi.cc). Validated with
-  `mesh_act_grav` (method 1) and `mesh_act_grav2` (method 2).
+  active with reduced stiffness before activation (the material tangent and
+  stress increment are scaled by the stiffness factor in materi.cc); method 1
+  takes it out of the calculation (C46d). Validated with `mesh_act_grav` and
+  `mesh_act_grav2` (method 2), `mesh_activate_gravity_time1` (method 2) and
+  `mesh_activate_gravity_method1` (method 1).
 
 ## F4 T8 (2026-10-10): aligned with the manual and the Professional
 
@@ -78,8 +80,13 @@ mesh_activate_gravity_element 0  -ra 1 5 -ra
   element has no gravity and its stiffness (material tangent and stress
   increment) is multiplied by the stiffness factor; between the start and
   end times it has full stiffness and ramping gravity.
-- `-method1` keeps the element in the calculation without gravity before
-  its start time (the Professional takes it out; not implemented).
+- `-method1`: before its start time the element is out of the
+  calculation (C46d, 2026-11-26, as the Professional): it adds no stiffness,
+  load or stress; a node without any element in the calculation stays at
+  rest (velocity and integrated velocity 0, its other dofs set to zero by
+  `global_node_dof_empty -yes`) and is not driven by `bounda_dof`; the
+  nodal stress averages only the elements in the calculation. Before, the
+  GNU ignored `-method1` and gave the `-method2` results.
 
 Professional `mesh_activate1` (202 nodes, 1000 steps): final `veliy`,
 `vely` and `sigyy` = Professional to 3e-4 relative (vely top -9.9504e-6 vs
@@ -89,9 +96,15 @@ Professional values, t = 0.5 with the front half way).
 
 ## Differences with the Professional version
 
-- The partly activated element is loaded uniformly over its height; the
-  Professional nodal values are the exact column solution. GNU off by
-  2.2e-9 (0.2 %) on `veliy` in the coarse test and 6 % on `vely` above the
-  front; 3e-4 in `mesh_activate1` (DIVERGENCES C46d, class B).
-- `-method1` does not take the element out of the calculation.
-
+- The former partly-activated-element residual (DIVERGENCES C46d) is
+  closed: the `mesh_activate_gravity_time1` column equals the
+  Professional to 3e-12 in the nodal dofs.
+- `-method1`: in the step in which a node is activated the Professional
+  integrated velocity gains one extra increment (dt times the velocity of
+  the neighbouring active node, 1.75e-8 in the test column); the GNU
+  integrates from the activation on. Velocities, stresses and reactions are
+  equal (DIVERGENCES METHOD1-VELI-ACTIVATION, class B).
+- With `materi_strain_total` the GNU nodal stress is an incremental
+  recovery: a node activated during the run (`-method1`, `group_time`)
+  keeps an offset (-0.125 in the test column); the integration-point
+  stresses are equal (DIVERGENCES STRESS-RECOVERY-BIRTH, class B).

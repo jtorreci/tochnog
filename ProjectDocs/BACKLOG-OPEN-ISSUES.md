@@ -1707,6 +1707,11 @@ Original report:
   Now final vely/veliy/sigyy = Pro to 3e-4 and the target passes. Residual
   (partly activated element loaded uniformly): DIVERGENCES C46d (class B).
   Tests `mesh_activate_gravity_time1`, `mesh_macro_numbering1/2`.
+  **Closed 2026-11-26 (class B triage round 3)**: the residual is gone
+  (column = Professional to 3e-12); `-method1`, which the GNU ignored, now
+  takes the element out of the calculation before its start time
+  (Professional); test `mesh_activate_gravity_method1`. Residuals:
+  DIVERGENCES METHOD1-VELI-ACTIVATION and STRESS-RECOVERY-BIRTH (class B).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

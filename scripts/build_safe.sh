@@ -1795,6 +1795,16 @@ expected_error_ok "$T2026" interface_convert_group_both_error1
 expected_error_ok "$T2026" interface_convert_group_none_error1
 
 # ---------------------------------------------------------------------
+# C46d (owner 2026-11-26: "si, intenta resolver lo de que se ignora
+# -method1"): mesh_activate_gravity_method -method1 takes an element out
+# of the calculation until its start time of activation (Professional
+# 02-08-2026): the nodes above the front stay at rest and the front node
+# stress is the stress of the active element below it. Before, -method1
+# gave the -method2 results.
+# ---------------------------------------------------------------------
+run_ok "$T2026" mesh_activate_gravity_method1
+
+# ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
 # density in the momentum inertia (general.cc) as in the gravity force
 # (materi.cc): Pro incnav3 tvely -4.990415335 (= Pro; before -2.4976).

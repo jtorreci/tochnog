@@ -216,6 +216,14 @@ void elem( long int element, long int ithread )
   }
   // mesh_element_group_apply / control_mesh_element_group_apply
   if ( !element_group_applied( element_group ) ) return;
+  // mesh_activate_gravity_method -method1: out of the calculation before
+  // the element start time of activation (C46d)
+  if ( mesh_activate_gravity_method1_any() ) {
+    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    if ( !mesh_activate_gravity_in_calculation( element, element_group,
+         time_current+dtime ) ) return;
+  }
 
   swit = set_swit(element,-1,"elem");
   if ( swit ) pri( "In routine ELEM" );

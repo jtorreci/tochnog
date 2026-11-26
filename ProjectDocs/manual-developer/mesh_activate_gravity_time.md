@@ -59,9 +59,36 @@
 - Stiffness factor default 1e-6 (manual). Activation by element extreme
   vertical coordinates (not per integration point).
 
+## C46d (2026-11-26): -method1 takes the element out of the calculation
+
+- `mesh.cc` `mesh_activate_gravity_method1_any()` (any active index with
+  `-method1`) and `mesh_activate_gravity_in_calculation(element, group,
+  time)`: 0 for a `-method1` element up to its `_time_initial` and up to
+  its start time of activation (same window as the gravity factor), with a
+  1e-10 relative tolerance on the start time (accumulated time steps
+  against the coordinate-interpolated start: an element starting at the
+  end of the step stays out, as the Professional).
+- `elem.cc` `elem()` returns early for such an element (like a
+  `group_time` element that is not alive); `bounda.cc`
+  `bounda_node_dormant()` counts it as not alive, so nodes without any
+  element in the calculation are dormant (not driven by `bounda_dof`,
+  zeroed by `node_dof_empty_apply()` except the displacement).
+- Professional 02-08-2026 probes (`mesh_activate_gravity_time1` column
+  with `-method1`, end times 0.05 .. 0.5): node velocities, integration
+  point stresses and reactions equal; nodal stresses equal without
+  `materi_strain_total`. Test `mesh_activate_gravity_method1`.
+- The old partly-activated-element residual is gone (column = Professional
+  to 3e-12 in node_dof; closed by later work after F4 T8, not bisected).
+- Residuals (class B): METHOD1-VELI-ACTIVATION (one extra integrated
+  velocity increment in the Professional at the activation step; rule not
+  identified) and STRESS-RECOVERY-BIRTH (incremental nodal stress
+  recovery with `materi_strain_total`, `general.cc`
+  `stress_recovery_absolute = !materi_strain_total`, keeps the stale 0 of
+  a node activated during the run; also `group_time`).
+
 ## Pending refactorings (F4 T8)
 
-- `-method1` element removal; per-integration-point activation (would
-  close the 2e-9 residual); `materi.cc` `strain_settlement` code still
-  reads `MESH_ACTIVATE_GRAVITY_TIME` index 0 only.
+- Per-integration-point activation is no longer needed (C46d closed);
+  `materi.cc` `strain_settlement` code still reads
+  `MESH_ACTIVATE_GRAVITY_TIME` index 0 only.
 

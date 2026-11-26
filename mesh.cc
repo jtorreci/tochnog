@@ -1651,3 +1651,62 @@ long int mesh_activate_gravity_active( long int element, double time )
   if ( method==-METHOD1 ) return time>t_start_el;
   return time>=t_start_el;
 }
+
+// mesh_activate_gravity_method -method1 (manual 6.810; C46d, measured on
+// the Professional 02-08-2026 with the mesh_activate_gravity_time1
+// column): the element is OUT OF THE CALCULATION until its start time of
+// activation (bottom to top, the same window as the gravity factor) and
+// up to and including its mesh_activate_gravity_time_initial. elem()
+// skips it like a group_time element that is not alive, and bounda()
+// makes the nodes without any element in the calculation dormant (at
+// rest: velocity and integrated velocity 0 until their first element is
+// activated). -method2 elements always stay in the calculation, with the
+// reduced stiffness before activation. Before C46d the GNU ignored
+// -method1 and gave the -method2 results.
+long int mesh_activate_gravity_method1_any( void )
+{
+  long int index=0, max_index=-1, method=-METHOD2, ldum=0;
+  double ddum[1];
+
+  db_max_index( MESH_ACTIVATE_GRAVITY_METHOD, max_index, VERSION_NORMAL, GET );
+  for ( index=0; index<=max_index; index++ ) {
+    if ( !db_active_index( MESH_ACTIVATE_GRAVITY_METHOD, index,
+         VERSION_NORMAL ) ) continue;
+    if ( !db_active_index( MESH_ACTIVATE_GRAVITY_TIME, index,
+         VERSION_NORMAL ) ) continue;
+    db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
+      VERSION_NORMAL, GET );
+    if ( method==-METHOD1 ) return 1;
+  }
+  return 0;
+}
+
+long int mesh_activate_gravity_in_calculation( long int element,
+  long int element_group, double time )
+{
+  long int index=0, length=0, ldum=0, method=-METHOD2, idum[1],
+    el[1+MNOL];
+  double ddum[MDIM];
+
+  if ( !mesh_activate_gravity_method1_any() ) return 1;
+  if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) return 1;
+  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  index = mesh_activate_gravity_index( element, element_group, length-1,
+    &el[1] );
+  if ( index<0 ) return 1;
+  db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( method!=-METHOD1 ) return 1;
+  double time_birth = -DBL_MAX;
+  db( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, idum, &time_birth, ldum,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( time<=time_birth ) return 0;
+  double t_start_el = 0., t_end_el = 0.;
+  mesh_activate_gravity_window( index, length-1, &el[1], t_start_el,
+    t_end_el );
+  // tolerance on the start time: the accumulated time steps and the
+  // interpolated window round differently (0.01 added five times against
+  // a start time 0.05 from the node coordinate), and an element whose
+  // start time is the end of the step must stay out (Professional)
+  return time > t_start_el + 1.e-10*( 1. + scalar_dabs(t_start_el) );
+}

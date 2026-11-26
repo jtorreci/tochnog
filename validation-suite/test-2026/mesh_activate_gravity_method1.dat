@@ -1,0 +1,44 @@
+( C46d, mesh_activate_gravity_method -method1, Professional 02-08-2026
+  measured on the mesh_activate_gravity_time1 column: an element is out of
+  the calculation until its start time of activation, bottom to top. At
+  t 0.5 the nodes above the front have no active element and stay at rest,
+  vely = veliy = 0; the nodal stress at the front node is the stress of the
+  active element below it, sigyy -0.25. Before C46d the GNU ignored
+  -method1 and gave the -method2 results: the whole column moving, the
+  front node sigyy -0.125. Without materi_strain_total: with it the GNU
+  nodal stress is an incremental recovery that keeps an offset at the
+  nodes activated during the run, DIVERGENCES STRESS-RECOVERY-BIRTH. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+geometry_line 10 0. 0. 1. 0. 1.e-4
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+bounda_dof 1  -geometry_line 10 -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10  0. 1.
+mesh_activate_gravity_method 10  -method1
+post_point 1  0. 0.25
+post_point 2  0. 1.
+control_mesh_macro 10   -rectangle 0 2 21
+control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
+control_timestep  10  1.e-2 0.5
+target_item 1  -node_dof 41 -vely
+target_value 1  0. 1.e-12
+target_item 2  -node_dof 41 -veliy
+target_value 2  0. 1.e-12
+target_item 3  -node_dof 23 -vely
+target_value 3  0. 1.e-12
+target_item 4  -node_dof 11 -vely
+target_value 4  -2.500000000903e-06 1.e-9
+target_item 5  -node_dof 21 -vely
+target_value 5  -4.750000001484e-06 1.e-9
+target_item 6  -node_dof 21 -sigyy
+target_value 6  -2.500000000349e-01 1.e-5
+target_item 7  -node_dof 11 -sigyy
+target_value 7  -2.499999999961e+00 1.e-5
+end_data
