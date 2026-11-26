@@ -91,6 +91,18 @@ long int stress_recovery_absolute = 1;
 // untouched. Set by top() around a second element_loop() after solve().
 long int stress_recovery_post_pass = 0;
 
+// C93 (2026-11-26): global_element_dof_apply -no stores no
+// ELEMENT_INTPNT_DOF, but post_element_force integrates the
+// integration-point stresses (= Professional 02-08-2026, the same section
+// forces as with -yes). element_loop() allocates this store, 6 stress
+// components per point of each element (the stress_indx() order), only
+// for -no with post_element_force records; elem() and materi() fill it as
+// they would fill ELEMENT_INTPNT_DOF; calcul_force.cc reads it. Each element
+// writes its own slots, so the threads never share one.
+double *materi_ip_stress = NULL;
+long int *materi_ip_stress_npoint = NULL;
+long int materi_ip_stress_nelem = 0;
+
 // Quadratic triangle (tria6) shape functions h6[inol] and their
 // derivatives p6[idim*6+inol] with respect to the area coordinates
 // xi = L1, eta = L2 (L3 = 1 - L1 - L2); node order of pol(): corner 1,

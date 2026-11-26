@@ -2453,6 +2453,13 @@ expected_error_ok "$T2026" post_element_force_2d_length_error1
 #   5.034285714286); a target on value 1 is an error (before: 4 zeros).
 run_ok "$T2026" post_element_force_1d_length1
 expected_error_ok "$T2026" post_element_force_1d_length_error1
+# C93 (2026-11-27): global_element_dof_apply -no integrates the
+#   integration-point stresses too (before: 0); quad4, tria3, hex8 and bar2
+#   = Professional 02-08-2026 (-yes and -no equal)
+run_ok "$T2026" post_element_force_element_dof_no1
+run_ok "$T2026" post_element_force_element_dof_no2
+run_ok "$T2026" post_element_force_element_dof_no3
+run_ok "$T2026" post_element_force_element_dof_no4
 # C86 (F4 T6f, 2026-10-19): trusses and springs with a node on a 2D/3D
 #   post_element_force section contribute their axial force (= the
 #   Professional 02-08-2026); beams stay refused.

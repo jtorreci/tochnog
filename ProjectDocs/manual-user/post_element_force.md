@@ -92,7 +92,9 @@ stop the calculation with an error. Restrict the section with
 `post_element_force_group` or `post_element_force_number`.
 
 The integration-point stresses come from `element_intpnt_dof`
-(`options_element_dof -yes`, the default for the stress analyses).
+(`global_element_dof_apply -yes`, the default for the stress analyses).
+With `global_element_dof_apply -no` the same integration-point stresses
+are kept for this record only, so the result is the same as with `-yes`.
 
 ## Example
 
@@ -123,6 +125,10 @@ equilibrium. See `validation-suite/test-2026/post_element_force_*` and
   continuum 55, a spring2 100 = spring 55.385 + continuum 44.615; two
   trusses at an interior section node, a spring1 on an interior section
   node and a 3D truss plus an oblique spring match too.
+- `global_element_dof_apply -no` = the Professional 02-08-2026 (C93,
+  2026-11-27): quad4, tria3 and hex8 cantilevers in bending and a bar2
+  give the `-yes` values (`post_element_force_element_dof_no1`..`4`).
+  Before, the GNU gave 0.
 - The refusal of beams, truss-beams, contact springs and interface
   groups is a GNU check: in the 2D probe the Professional beam carries
   no force, so there is no reference for its contribution; contact

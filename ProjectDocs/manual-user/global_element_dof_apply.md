@@ -40,6 +40,9 @@ integration points 3.2967).
 - `-only`: the Professional 02-08-2026 stops with "Program error detected
   for data item: element_intpnt_dof"; the GNU follows the manual
   (DIVERGENCES `GEDA-ONLY`, class D).
-- With `-no` the GNU `post_element_force` result is 0 (it is evaluated from
-  the element dofs), the Professional gives the value (BACKLOG C93).
+- `post_element_force` with `-no` = the Professional (C93, 2026-11-27):
+  the integration-point stresses are kept for the section, the result is
+  the `-yes` one.
+- With plasticity, `-no` gives other nodal stresses than the Professional
+  (DIVERGENCES `C144-GEDA-NO-PLASTIC`, class B; elastic `-no` is equal).
 - The `.dbs` record name is `options_element_dof`.

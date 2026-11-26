@@ -57,6 +57,33 @@ void element_loop( void )
   node_dof_tmp = get_new_dbl( length );
   array_set( node_dof_tmp, 0., length );
 
+  // C93: the integration-point stress store of global_element_dof_apply
+  // -no for post_element_force (polynom.cc); allocated here, before the
+  // threads start
+  {
+    long int max_el_ips=-1, max_pef_ips=-1;
+    db_max_index( POST_ELEMENT_FORCE, max_pef_ips, VERSION_NORMAL, GET );
+    db_max_index( ELEMENT, max_el_ips, VERSION_NORMAL, GET );
+    if ( options_element_dof!=-YES && stres_indx>=0 && max_pef_ips>=0 &&
+         max_el_ips+1>materi_ip_stress_nelem ) {
+      long int nel_ips = max_el_ips+1;
+      double *ips = get_new_dbl( nel_ips*MPOINT*6 );
+      long int *ipn = get_new_int( nel_ips );
+      array_set( ips, 0., nel_ips*MPOINT*6 );
+      array_set( ipn, 0, nel_ips );
+      if ( materi_ip_stress!=NULL ) {
+        array_move( materi_ip_stress, ips, materi_ip_stress_nelem*MPOINT*6 );
+        for ( long int iel=0; iel<materi_ip_stress_nelem; iel++ )
+          ipn[iel] = materi_ip_stress_npoint[iel];
+        delete[] materi_ip_stress;
+        delete[] materi_ip_stress_npoint;
+      }
+      materi_ip_stress = ips;
+      materi_ip_stress_npoint = ipn;
+      materi_ip_stress_nelem = nel_ips;
+    }
+  }
+
   parallel_sys_routine( &parallel_element_loop );
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );
@@ -643,6 +670,18 @@ void elem( long int element, long int ithread )
       // new_unknowns
     matrix_ab( &h[ipoint*nnol], new_dof, new_unknowns, 1, nnol, nuknwn );
     if ( swit ) pri( "new_unknowns", new_unknowns, nuknwn );
+
+    // C93: the -no integration-point stress store starts from the
+    // interpolated unknowns, as ELEMENT_INTPNT_DOF does with -yes;
+    // materi() overwrites it with the constitutive stress
+    if ( materi_ip_stress!=NULL && element<materi_ip_stress_nelem &&
+         ipoint<MPOINT && !find_local_softvar &&
+         !stress_recovery_post_pass ) {
+      for ( long int ics=0; ics<6; ics++ )
+        materi_ip_stress[(element*MPOINT+ipoint)*6+ics] =
+          new_unknowns[stres_indx+ics*nder];
+      materi_ip_stress_npoint[element] = npoint;
+    }
     
 	// added for options_element_dof
 	// uses remembered values of dofs in integration point

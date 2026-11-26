@@ -2391,6 +2391,33 @@ static void pef_element_internal_forces_pol( long int element,
   delete[] volume;
 }
 
+// The integration-point unknowns post_element_force integrates
+// (ELEMENT_INTPNT_DOF layout, npoint*nuknwn), or NULL when the element has
+// none. With global_element_dof_apply -no (C93, 2026-11-26) the stresses
+// come from the integration-point stress store of the element loop
+// (polynom.cc), written in `scratch` (MPOINT*nuknwn values); only the
+// stress slots are set.
+static double *pef_intpnt_dof( long int element, double scratch[] )
+
+{
+  if ( stres_indx<0 ) return NULL;
+  if ( options_element_dof==-YES ) {
+    if ( !db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) )
+      return NULL;
+    return db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+  }
+  if ( materi_ip_stress==NULL || element>=materi_ip_stress_nelem ||
+       materi_ip_stress_npoint[element]<=0 )
+    return NULL;
+  long int npoint = materi_ip_stress_npoint[element];
+  array_set( scratch, 0., MPOINT*nuknwn );
+  for ( long int ip=0; ip<npoint && ip<MPOINT; ip++ )
+    for ( long int ics=0; ics<6; ics++ )
+      scratch[ip*nuknwn+stres_indx+ics*nder] =
+        materi_ip_stress[(element*MPOINT+ip)*6+ics];
+  return scratch;
+}
+
 // post_element_force (manual Professional 6.927-6.935): the normal
 // force, shear forces and bending moments of a cross-section, computed
 // from the ELEMENT INTERNAL NODAL FORCES (f_elem = int B^T sigma dV,
@@ -2414,7 +2441,7 @@ void post_element_force_calculate( void )
     ok_node=0, max_node=-1, inod=0, grp_list[DATA_ITEM_SIZE],
     idum[1];
   double ddum[1], *coord=NULL, *edof=NULL, *values=NULL,
-    rdum=0., fac=1.,
+    rdum=0., fac=1., *pef_scratch=NULL,
     coords[MDIM*MNOL], sig_ip[6*MPOINT], iso[3][MPOINT],
     wrule[3][MPOINT], f_elem[3*MNOL], res[5],
     dir_n[MDIM], dir_s0[MDIM], dir_s1[MDIM], mid[MDIM],
@@ -2438,6 +2465,7 @@ void post_element_force_calculate( void )
   if ( max_node<0 ) return;
 
   node_force = get_new_dbl( (max_node+1)*MDIM );
+  pef_scratch = get_new_dbl( MPOINT*nuknwn );
 
   for ( ipef=0; ipef<=max_pef; ipef++ ) {
 
@@ -2766,10 +2794,8 @@ void post_element_force_calculate( void )
           if ( pef_normal==-YES && ( center-mid[0] )*dir_n[0]<0. )
             continue;
 
-          if ( !( options_element_dof==-YES && stres_indx>=0 &&
-               db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) )
-            continue;
-          edof = db_dbl( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL );
+          edof = pef_intpnt_dof( ielem, pef_scratch );
+          if ( edof==NULL ) continue;
 
           // the axial force of the element = its internal force at the
           // high-coordinate end node (+f_elem = +N): the delete.cc 1D
@@ -3000,9 +3026,8 @@ void post_element_force_calculate( void )
       // the section stress source: the ELEMENT_INTPNT_DOF IP stresses (the
       // same source as the support L5; options_element_dof required)
       for ( i=0; i<3*MNOL; i++ ) f_elem[i] = 0.;
-      if ( pef_pol && options_element_dof==-YES &&
-           db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) {
-        edof = db_dbl( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL );
+      edof = pef_intpnt_dof( ielem, pef_scratch );
+      if ( pef_pol && edof!=NULL ) {
         pef_element_internal_forces_pol( ielem, element_group, name,
           nnol, coords, edof, f_elem );
       }
@@ -3013,9 +3038,7 @@ void post_element_force_calculate( void )
         npoint_ip = nper[0]*nper[1];
         if ( ndim==3 ) npoint_ip = nper[0]*nper[1]*nper[2];
       }
-      if ( pef_tensor && options_element_dof==-YES &&
-           db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) {
-        edof = db_dbl( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL );
+      if ( pef_tensor && edof!=NULL ) {
         // the IP stresses in the helper layouts: 2D sxx syy sxy per
         // point (msf_element_internal_forces_2d; C84: the former copy
         // read sxx sxy sxz into a 6-stride array the helper reads with
@@ -3048,8 +3071,7 @@ void post_element_force_calculate( void )
             iso, wrule, sig_ip, f_elem, /*sri=*/0 );
         }
       }
-      if ( options_element_dof==-YES &&
-           db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) {
+      if ( edof!=NULL ) {
         // accumulate the per-node forces: the NEGATIVE of the
         // internal force (the force the element EXERTS on the
         // section nodes, Newton's third law - measured against the
@@ -3155,4 +3177,5 @@ void post_element_force_calculate( void )
   }
 
   delete[] node_force;
+  delete[] pef_scratch;
 }

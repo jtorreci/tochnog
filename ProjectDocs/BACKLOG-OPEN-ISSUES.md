@@ -3044,6 +3044,17 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27)
+
+- **Measured**: quad4 cantilever 4x2 in bending, `-updated_linear`,
+  `group_materi_plasti_vonmises 0 0.5`, tip `vely` -0.05 in 5 steps:
+  `post_element_force` shear GNU -0.070768, Professional -0.060174 with
+  `-no`; with `-yes` both -0.073680. The nodal stresses differ as well
+  (node 1 sigxx -1.445 against -0.720), so the difference is in the `-no`
+  solution, not in the section device. Elastic `-no` is equal. Related:
+  C136 (elastic hex27 `-no`). DIVERGENCES `C144-GEDA-NO-PLASTIC`.
+- **Severity**: LOW. **Effort**: unknown.
+
 ### C143. Contact spring friction slip differs from the Professional (LINCALC probes, 2026-11-26)
 
 - **Found:** `contact_spring_3d_direction1` (conspr, direction 1 1 1,
@@ -3377,7 +3388,7 @@ Original report:
   differ). **Effort**: medium (measure the Professional law on several
   iteration patterns).
 
-### C93. `post_element_force` is 0 with `global_element_dof_apply -no` (F5 W1 U2, 2026-11-02) — OPEN
+### C93. `post_element_force` is 0 with `global_element_dof_apply -no` (F5 W1 U2, 2026-11-02) — RESOLVED 2026-11-27
 
 - **Measured**: quad4 of `control_post1` pulled in y, 5 steps,
   `global_element_dof_apply -no` (= `options_element_dof -no`): GNU
@@ -3386,6 +3397,17 @@ Original report:
   the section forces from `ELEMENT_DOF`, which `-no` does not store.
 - **Severity**: LOW. **Effort**: small/medium (fall back to the nodal
   stresses, or reject the combination).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "si, alinéalo con
+  Pro")**: Professional 02-08-2026 probes (quad4, tria3 and hex8
+  cantilevers in bending, the bar2 of `post_element_force_1d_length1`,
+  `control_post1`): `-no` gives the `-yes` result to 1e-12, so the
+  Professional integrates the true integration-point stresses. The nodal
+  fallback was measured and rejected (quad4 shear -0.016 against -0.059,
+  tria3 normal -0.037 against 0). Fix: an integration-point stress store
+  for `-no` filled by `elem()` / `materi()` like `ELEMENT_INTPNT_DOF`
+  (`polynom.cc`, `elem.cc`, `materi.cc`) and read by `pef_intpnt_dof()`
+  (`calcul_force.cc`). Tests `post_element_force_element_dof_no1`..`4`.
+  Found with it: C144.
 
 ### C92. Thread overhead; `processors_maximum` default deferred (F5 W1 U2, 2026-11-02) — DEFERRED (class B, F6)
 
@@ -4067,6 +4089,7 @@ Original report:
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) | LOW | unknown |
 | C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
 | C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |
 | C141 | C50 verifier | prism6 interface normal stress -1.0055 vs Professional -1.1788 (records identical) | LOW | unknown |

@@ -1436,6 +1436,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
             // element integration-point stresses stayed zero. Same
             // fix for the materi_history_variables write above.
             if(options_element_dof==-YES) new_unknowns[stres_indx + (ipuknwn - stres_indx/nder)*nder] = new_sig[idim*MDIM+jdim];// new_sig_nonrot[idim*MDIM+jdim];
+            // C93: the -no integration-point stress store (polynom.cc)
+            else if ( materi_ip_stress!=NULL &&
+                      element<materi_ip_stress_nelem && ipoint<MPOINT &&
+                      !find_local_softvar && !stress_recovery_post_pass )
+              materi_ip_stress[(element*MPOINT+ipoint)*6 +
+                ( ipuknwn - stres_indx/nder )] = new_sig[idim*MDIM+jdim];
             ipuknwn++;
           }
         }
