@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro + B | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -229,3 +229,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   / linear_calculation_apply gate truss, interface MC, beam hinge, contact spring plasticity, not group_spring_plasti
   (Professional); group_truss_plasti <compression> <tension>, one value = class C TRUSS-PLASTI-ONE-VALUE. 9 tests.
   New BACKLOG C143. Counts: A 61, B 44, C 48, D 75, total 228.
+- L43 (2026-11-26) C94 owner: "adelante con C94. Por el esfuerzo, creo que es más factible heredar de ElmerStudio (o de
+  otro, hay que buscar) las partes interesantes y desarrollar un frontend propio. Hablaremos de esto" (front-end:
+  recorded in Engram, to discuss). C94: Professional law x(1+(wished-n)/8), at the maximum keep + /4 not below the
+  minimal time step + no history line, minimal-time-step stop / -no clamp, 1 <= min < wished < max; top.cc. 4 tests.
+  New class B LAST-STEP-STRETCH (owner decision pending). Counts: A 61, B 44, C 48, D 75, total 228.

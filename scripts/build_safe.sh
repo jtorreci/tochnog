@@ -1995,6 +1995,7 @@ run_ok "$T2026" plasti_apply_interface1
 run_ok "$T2026" plasti_apply_beam1
 run_ok "$T2026" plasti_apply_contact_spring1
 
+
 # ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
@@ -2513,6 +2514,34 @@ post_his_check control_post_element_force1 post_element_force_result_0_0.his \
 post_his_check control_post1 post_element_force_result_0_0.his \
   'NR==10 && ($2<3.2967032967-1e-8 || $2>3.2967032967+1e-8){bad=1} NR==11 && ($2<12.0879120879-1e-8 || $2>12.0879120879+1e-8){bad=1} END{exit (NR!=11||bad)}' \
   "11 lines, index 2 force 12.0879"
+
+# ---------------------------------------------------------------------
+# C94 (2026-11-26): automatic time stepping law = Professional 02-08-2026
+# (top.cc): next step x (1 + (wished - n)/8) below the maximum; at the
+# maximum the step is kept, the next one divided by 4 (not below the
+# minimal_timestep) and the reduced step is not written to the history;
+# a step at the maximum of size <= minimal_timestep ends the calculation
+# (_stop -yes) or keeps the minimal_timestep (-no); 1 <= min < wished <
+# max. Times = Professional (the end of the index differs, class B
+# LAST-STEP-STRETCH).
+# ---------------------------------------------------------------------
+post_his_check control_timestep_iterations_automatic_growth1 post_point_dof_0_velx.his \
+  'NR==3 && ($1<0.2375-1e-12 || $1>0.2375+1e-12){bad=1} NR==5 && ($1<0.659375-1e-12 || $1>0.659375+1e-12){bad=1} END{exit (NR!=6||bad)}' \
+  "6 lines, t 0.2375 / 0.659375"
+post_his_check control_timestep_iterations_automatic_maximum1 post_point_dof_0_velx.his \
+  'NR==1 && ($1<0.066625-1e-12 || $1>0.066625+1e-12){bad=1} NR==2 && ($1<0.067625-1e-12 || $1>0.067625+1e-12){bad=1} END{exit (NR<930||bad)}' \
+  "first line t 0.066625, then 1e-3 steps"
+rm -f "$T2026/post_point_dof_0_velx.his"
+run_ok "$T2026" control_timestep_iterations_automatic_minimal1
+if grep -q "The minimal timestep is reached. The calculation is terminated." \
+     "/tmp/control_timestep_iterations_automatic_minimal1_safe.out" && \
+   [ ! -f "$T2026/post_point_dof_0_velx.his" ]; then
+  check_ok "control_timestep_iterations_automatic_minimal1 (minimal timestep message, no history)"
+else
+  check_fail "control_timestep_iterations_automatic_minimal1" "message or history"
+fi
+rm -f "$T2026/post_point_dof_0_velx.his"
+expected_error_ok "$T2026" control_timestep_iterations_automatic_wished_error1
 rm -f "$T2026/post_point_dof_0_disy.his"
 run_ok "$T2026" post_apply1
 if [ ! -f "$T2026/post_point_dof_0_disy.his" ] && \

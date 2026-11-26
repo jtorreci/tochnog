@@ -3337,7 +3337,19 @@ Original report:
 - **Severity**: LOW. **Effort**: small (one probe, then a check in the
   three run-time expansions if needed).
 
-### C94. Automatic time stepping: step-size law differs from the Professional (F5 W1 U4, 2026-11-02) — DEFERRED (class B)
+### C94. Automatic time stepping: step-size law differs from the Professional (F5 W1 U4, 2026-11-02) — RESOLVED 2026-11-26 (Professional law, class B triage round 3)
+
+- **Resolution (2026-11-26)**: `top.cc` follows the measured Professional
+  law: next step x(1 + (wished - n)/8) below the maximum; at the maximum
+  the step is kept, the next one /4 not below the minimal time step, the
+  reduced step not written to the history; a step at the maximum of size
+  <= minimal time step ends the calculation (`_stop -yes`) or keeps it
+  (`-no`); input 1 <= minimum < wished < maximum. The "1.25 / 1.5625"
+  ratios below were the unprinted steps at the maximum. Remaining: the end
+  of an interval (class B LAST-STEP-STRETCH) and
+  `control_timestep_adjust_minimum_iterations` (no observed effect). Tests
+  `control_timestep_iterations_automatic_growth1`, `_maximum1`,
+  `_minimal1`, `_wished_error1`.
 
 - **Measured** (4x4 quad4 von Mises, `control_timestep 0 0.05 1.`,
   `control_timestep_iterations_automatic 0 1.e-4 1.e-6 0.5`, iterations
@@ -4038,7 +4050,7 @@ Original report:
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
 | C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
 | C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |
-| C94 | Pro probe | Automatic time stepping: the Professional step-size law (x1.25, /4) is not reproduced; adjust_minimum_iterations not consumed — DEFERRED (class B, F5 W1 U4) | LOW | medium |
+| C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval class B LAST-STEP-STRETCH) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) | LOW | small |
 | C96 | Pro probe | Integration-point state of an element added by `control_input` differs from the Professional (CTRL-INPUT-NEWELEM) | LOW | small |
 | C97 | Pro example | `tutorial_4` does not run in the GNU (`-force` with `post_point`, GiD print) and its nonlinear result differs | LOW | medium |

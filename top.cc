@@ -29,6 +29,11 @@ extern char **environ;
 
 #define EPS_DTIME 1.e-4
 
+// C94: a step that reached the maximum number of iterations of the
+// automatic time stepping and reduced the next step (/4) is kept but not
+// written to control_print_history (Professional 02-08-2026).
+static long int step_history_skip = 0;
+
 // Set when the control loop enters a control index (also on a
 // control_repeat re-entry); step_start() consumes it, so the one-shot mesh
 // operations of that index run on its FIRST step only (F4 T7). A
@@ -95,12 +100,13 @@ void top( void )
     use_control_timestep_size_automatic_decrease=0, 
     control_timestep_iterations_automatic_stop=-YES, 
     timestep_iterations_automatic_apply=-YES, 
-    converged_once=0, time_at_start=0,
+    time_at_start=0,
     options_stabilization=-STATIC, options_elementloop=-YES,
     print_control=-NO, options_solver=-MATRIX_ITERATIVE_BICG, print_where=-NO,
     ldum=0, idum[1], options_mesh[MDIM], mnolnuknwn=npointmax*nuknwn, 
     length_nei=1+npointmax*ndim+npointmax+2,
     max_elem=0, one=1, zero=0;
+  double minimal_timestep=0., dtime_floor=0.;
   double tmp=0., time_increment=0., time_current=0., dtime_initial=0.,
     dtime=0., time_old=0., time_new=0., ratio_criterium=0., 
     ratio_max=0., decrease_factor=0., min_timestep=0.,
@@ -517,6 +523,7 @@ void top( void )
                   maximum_timestep = DBL_MAX;
                   ratio_criterium = DBL_MAX;
                   use_control_timestep_iterations_automatic = 0;
+                  minimal_timestep = 0.;
                   // timestep_iterations_automatic_apply -no (manual
                   // Professional 6.1090): neglect every
                   // control_timestep_iterations_automatic record
@@ -537,11 +544,16 @@ void top( void )
                     // Capture the mapping before ldum is reused by the
                     // next GET_IF_EXISTS call.
                     ratio_criterium = control_timestep_iterations_automatic[0];
-                    if ( ldum>=3 )
+                    if ( ldum>=3 ) {
+                      minimal_timestep = control_timestep_iterations_automatic[1];
                       maximum_timestep = control_timestep_iterations_automatic[2];
+                    }
                     else
                       maximum_timestep = control_timestep_iterations_automatic[1];
-                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol, 
+                    // per index, default -yes (an earlier index's -no
+                    // does not carry over)
+                    control_timestep_iterations_automatic_stop = -YES;
+                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol,
                       &control_timestep_iterations_automatic_stop, ddum, ldum, 
                       VERSION_NORMAL, GET_IF_EXISTS );
                     // control_timestep_iterations_automatic_minimum_
@@ -560,8 +572,11 @@ void top( void )
                       long int min_max_wished[3];
                       db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
                         icontrol, min_max_wished, ddum, ldum, VERSION_NORMAL, GET );
-                      if ( min_max_wished[1]<2 || min_max_wished[0]<1 ||
-                           min_max_wished[0]>min_max_wished[1] )
+                      // Professional 02-08-2026: 1 <= minimum < wished <
+                      // maximum (2 8 2, 2 8 8, 1 2 1, 0 8 4 rejected)
+                      if ( min_max_wished[0]<1 ||
+                           min_max_wished[2]<=min_max_wished[0] ||
+                           min_max_wished[2]>=min_max_wished[1] )
                         db_error( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
                           icontrol );
                       iteration_min = min_max_wished[0];
@@ -606,6 +621,10 @@ void top( void )
                   for ( iinc=0; iinc<ninc; iinc++ ) {
                     time_old = time_current;
                     dtime_initial = dtime = timestep[iinc*2];
+                    // a given minimal_timestep (C94) ends the step
+                    // reduction itself; else the relative floor
+                    dtime_floor = minimal_timestep>0. ? 0. :
+                      EPS_DTIME*dtime_initial;
                     time_increment = timestep[iinc*2+1];
                     time_new = time_old + time_increment;
                     length = 1;
@@ -639,8 +658,7 @@ void top( void )
                       pri( "timestep_iterations", timestep_iterations );
                     }
 		      
-                    while ( time_current<time_new && (dtime>EPS_DTIME*dtime_initial) ) {
-                      start_of_step:
+                    while ( time_current<time_new && (dtime>dtime_floor) ) {
                       db( TIME_CURRENT, 0, idum, &time_current, length,
                         VERSION_NORMAL, GET );
                       dtime *= multiplier;
@@ -970,16 +988,36 @@ void top( void )
                       }
                       }
 
+                      // Automatic time stepping (C94, measured on the
+                      // Professional 02-08-2026, 166 steps reproduced): a
+                      // step that needs n < maximum iterations is kept and
+                      // the next step is multiplied by 1 + (wished-n)/8
+                      // (bounded by the maximum time step); a step that
+                      // reaches the maximum is kept too and the next step
+                      // is divided by 4 (no retry). After a step at the
+                      // maximum whose size is not above the minimal_timestep
+                      // the Professional ends the calculation
+                      // (control_timestep_iterations_automatic_stop -yes,
+                      // default) or keeps the minimal_timestep (-no).
+                      step_history_skip = 0;
                       if ( use_control_timestep_iterations_automatic ) {
-                        if ( number_iterations==iteration_max ) {
-                          if ( converged_once ) {
-                            dtime /= 10.;
-                            if ( dtime>EPS_DTIME*dtime_initial ) goto start_of_step;
+                        if ( number_iterations>=iteration_max ) {
+                          step_history_skip = 1;
+                          if ( minimal_timestep>0. && dtime<=minimal_timestep ) {
+                            if ( control_timestep_iterations_automatic_stop==-YES ) {
+                              pri( "The minimal timestep is reached. The calculation is terminated." );
+                              exit_tn( -YES );
+                            }
+                            dtime = minimal_timestep;
+                            step_history_skip = 0;
+                          }
+                          else {
+                            dtime /= 4.;
+                            if ( dtime<minimal_timestep ) dtime = minimal_timestep;
                           }
                         }
                         else {
-                          converged_once = 1;
-                          dtime *= 1. + (iteration_wished-number_iterations)/20.;
+                          dtime *= 1. + (iteration_wished-number_iterations)/8.;
                           if ( dtime>maximum_timestep ) dtime = maximum_timestep;
                         }
                       }
@@ -987,7 +1025,7 @@ void top( void )
 			  if ((post_node_rhside_ratio > ratio_max) && !(dtime<min_timestep))
 			  	dtime /= decrease_factor;
                       }
-                      if ( dtime>EPS_DTIME*dtime_initial ) {
+                      if ( dtime>dtime_floor ) {
 				// added for options_element_dof
 
  		        db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
@@ -1964,9 +2002,11 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     }
     if ( db_active_index( CONTROL_PRINT_HISTORY, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_HISTORY, icontrol, ival, ddum, nval, VERSION_NORMAL, GET );
-      print_history( ival, nval );
-      if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
-        print_history_smooth( ival, nval );
+      if ( !step_history_skip ) {
+        print_history( ival, nval );
+        if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
+          print_history_smooth( ival, nval );
+      }
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_PLOTMTV, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_PLOTMTV, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
