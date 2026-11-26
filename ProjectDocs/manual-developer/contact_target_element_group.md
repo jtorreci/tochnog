@@ -41,19 +41,35 @@
   `contact_element_target_boundary2d1` (2D quad4): RED rc 1 old / GREEN
   rc 0 new; the Professional meets both targets.
 
-## Pending (BACKLOG C40)
+## C40 residuals (resolved 2026-11-26)
 
-- No check "target element has all nodes on the boundary" (Pro error).
-- `number_of_side_boundary_nodes==ndim` rejects hex8 sides (4 nodes).
-- No `element_boundary` record; node_boundary not generated for other
-  analyses (the Pro prints both in every run).
+- `parallel_contact` (`contact.cc`): once `point_el` puts the contacter
+  inside a target element, the element is rejected with the Professional
+  error "Error, a target element has all nodes on the boundary of the
+  mesh." (`pri` + `exit_tn_on_error`, which takes the parallel lock
+  itself) when every node is in `node_boundary`.
+- The side test compares the boundary nodes of the side with
+  `nnol_side` (was `ndim`, which rejected every 4-node hex8 side).
+- hex8 nodes are in tensor order; the face lists are cyclic
+  (`{0,1,3,2}`, `{0,1,5,4}`, `{1,3,7,5}`, `{3,2,6,7}`, `{2,0,4,6}`,
+  `{4,5,7,6}`), as `project_point_exactly_on_quad` expects.
+- `project.cc` `project_point_exactly_on_quad`: `weight[i]` now belongs
+  to `coord<i>` (weights 2 and 3 were swapped). Its only caller is
+  `contact.cc`. The `weight` buffer holds `MNOL` values (was `MDIM`, a
+  heap overflow on a hex8 side).
+- Measured with Professional 02-08-2026 probes: single-layer quad4 and
+  hex8 targets stop, a single layer without penetration runs; hex8 top,
+  bottom and y faces equal to 1e-7 (two contacter nodes at different
+  speeds); the x faces give no contact in the Professional (class D
+  HEX8-TARGET-X-FACE).
 
 ## Differences with the Professional version
 
-- **element-target contact residuals** (known difference, not decided;
-  BACKLOG C40; AUDIT K05). GNU: Runs a single-layer target (non-physical
-  result); hex8 target sides never detected; `node_boundary` only for
-  element-target contact, no `element_boundary`. Professional 02-08-2026:
-  Stops ("a target element has all nodes on the boundary"); writes
-  `node_boundary`/`element_boundary` in every run. Status: Open, LOW. Index:
+- **HEX8-TARGET-X-FACE** (class D). The Professional finds no contact
+  on the x faces of a hex8 target; the GNU handles all six faces alike.
+- **CONTACT-TARGET-REQUIRED** (class B). Without a target record the
+  Professional stops; the GNU accepts it (2014 inputs).
+- `node_boundary` / `element_boundary` written in every run by the
+  Professional: class A MESH-BOUNDARY-DEFAULT and class D
+  ELEMENT-BOUNDARY-ALL. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

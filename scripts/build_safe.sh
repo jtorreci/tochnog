@@ -1928,6 +1928,21 @@ run_ok "$T2026" contact_element_target_boundary1
 run_ok "$T2026" contact_element_target_boundary2d1
 
 # ---------------------------------------------------------------------
+# C40 (2026-11-26): element-target contact residuals (contact.cc).
+# A contacter inside a target element whose nodes are all on the mesh
+# boundary stops with the Professional error (single-layer target).
+# hex8 targets: the side check compared the boundary nodes with ndim
+# (a hex8 side has 4), the face lists assumed cyclic numbering and
+# project_point_exactly_on_quad swapped the weights of nodes 2 and 3.
+# Top face = Professional 02-08-2026; x faces GNU only (class D
+# HEX8-TARGET-X-FACE: the Professional finds no contact there).
+# ---------------------------------------------------------------------
+expected_error_ok "$T2026" contact_element_target_single_layer1
+run_ok "$T2026" contact_element_target_single_layer_free1
+run_ok "$T2026" contact_element_target_hex8_1
+run_ok "$T2026" contact_element_target_hex8_xface1
+
+# ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
 # hold ONE node per source node, shared by the neighbouring hex27, as in

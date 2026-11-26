@@ -1526,7 +1526,23 @@ Original report:
 - **Severity**: **LOW**. **Effort**: **cheap** (truss8 decision) to
   **large** (update2).
 
-### C40. Element-target contact residuals (audit K05, after F2 T3b)
+### C40. Element-target contact residuals (audit K05, after F2 T3b) — RESOLVED 2026-11-26 (Professional semantics, class B triage round 3)
+
+- **Resolution (2026-11-26)**: (1) `contact.cc` `parallel_contact` stops
+  with the Professional error "Error, a target element has all nodes on
+  the boundary of the mesh." when the contacter is inside a target
+  element whose nodes are all in `node_boundary` (measured: only then;
+  a single layer that no contacter enters runs). (2) hex8 sides: the side
+  test compares with `nnol_side`, the face lists are cyclic for the
+  tensor node order, `project_point_exactly_on_quad` returns `weight[i]`
+  for `coord<i>` (2 and 3 were swapped) and the weight buffer holds MNOL
+  values. Top, bottom and y faces = Professional 02-08-2026 to 1e-7; the
+  Professional finds no contact on the x faces (class D
+  HEX8-TARGET-X-FACE). Measured on the way: without a target record the
+  Professional stops, the GNU 2014 contact inputs rely on it (class B
+  CONTACT-TARGET-REQUIRED, open). Tests
+  `contact_element_target_single_layer1`, `_single_layer_free1`,
+  `_hex8_1`, `_hex8_xface1`.
 
 - **Fixed in F2 T3b (2026-10-07)**: with `contact_target_element_group`
   (manual 6.105) the target sides need `node_boundary` (6.875); the GNU
@@ -3961,7 +3977,7 @@ Original report:
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
 | C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
 | C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
-| C40 | Pro `other` | element-target contact residuals after F2 T3b: no Pro check "target element has all nodes on the boundary", hex8 target sides never detected, (element_boundary / mesh_boundary resolved F5 T2 V3) | LOW | cheap |
+| C40 | Pro `other` | element-target contact residuals — RESOLVED 2026-11-26 (single-layer error and hex8 targets = Professional; hex8 x faces class D HEX8-TARGET-X-FACE; target record required class B CONTACT-TARGET-REQUIRED) | LOW | cheap |
 | C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |
 | C43 | Pro `other` | memory hogs of the Bi-CG solver (`force11`, `large1`, `ground19`, `mesh_activate1`, `foundation_consolidation_settlement`): resolved 2026-10-09 (F4 T7 A dense n x n matrix, B lazy band retry, C macro per step); solver speed resolved 2026-10-10 (F4 T9: `-matrix_pardiso` -> SuperLU, CSR operator, recovery table); `foundation...` still Bi-CG bound | MEDIUM | cheap/medium |
