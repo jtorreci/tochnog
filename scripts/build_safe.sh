@@ -1958,6 +1958,26 @@ run_ok "$T2026" force_volume_sine_freq0_1
 run_ok "$T2026" condif_heat_volume_sine_freq0_1
 
 # ---------------------------------------------------------------------
+# RELAX (2026-11-26): control_bounda_relax = Professional 02-08-2026.
+# The stored reaction of manual 6.108 has no observable effect in the
+# Professional (identical runs with and without the records, also with
+# E = 2); the relaxed force is the bounda_force time function alone.
+# The Professional rejects the record on a control_timestep index
+# (input.cc input_check_required).
+# ---------------------------------------------------------------------
+run_ok "$T2026" control_bounda_relax_example1
+run_ok "$T2026" control_bounda_relax_stiff1
+expected_error_ok "$T2026" control_bounda_relax_index_error1
+
+# ---------------------------------------------------------------------
+# C142 (2026-11-26): groundflow_flux_edge_normal gives the dt-independent
+# Darcy load (pres 1 with dt 0.01). The Professional 02-08-2026 scales
+# the edge flux by the last dtime (0.01 here): class D
+# GROUNDFLOW-FLUX-EDGE-DTIME. Guard test, GNU only.
+# ---------------------------------------------------------------------
+run_ok "$T2026" groundflow_flux_edge_normal_dtime1
+
+# ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
 # hold ONE node per source node, shared by the neighbouring hex27, as in

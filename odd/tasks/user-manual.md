@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -219,3 +219,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   amplitude in bounda_sine and the edge *_sine loads, 0 in force_volume_sine / condif_heat_volume_sine (Professional).
   math.cc sine_term(); 6 tests; 15 probes = Professional. New BACKLOG C142 (groundflow edge flux pressure x10).
   Row removed from class B: A 61, B 46, C 47, D 74, total 228.
+- L41 (2026-11-26) RELAX + C142 owner: "adelante con RELAX. Investiga C142". RELAX: Professional results identical
+  with and without control_bounda_relax (E 2: relaxed force = bounda_time value, not the reaction); only the
+  index check vs control_timestep differs -> input.cc. 3 tests. C142: the Professional scales
+  groundflow_flux_edge_normal by the last dtime (its nodal bounda_force -pres does not) -> class D
+  GROUNDFLOW-FLUX-EDGE-DTIME, test groundflow_flux_edge_normal_dtime1. Counts: A 61, B 45, C 47, D 75, total 228.

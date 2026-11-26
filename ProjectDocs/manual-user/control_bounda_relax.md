@@ -54,14 +54,17 @@ control_timestep      30  0.1 0.5
 
 ## Differences with the Professional version
 
-- Both records are registered and parsed; the storing semantics of the
-  Professional (a dedicated per-node record of the reaction of the
-  prescribed dofs on the relax geometry) is NOT implemented. The
-  observable behavior of the relax corpus tests is reproduced without
-  it: in `relax1`/`relax2` the relaxation is driven by the
-  `bounda_force` time function alone (verified A/B against the
-  Professional binary 25-10-2023: with and without the relax records
-  the Pro produces identical results).
+- Both versions give the same results with and without the relax
+  records (Professional 02-08-2026, measured 2026-11-26): the relaxed
+  force is the `bounda_force` + `bounda_time` value alone. With E = 2 in
+  the example above the reaction at time 1 is 2, yet `disx` at time 1.5
+  is 0.25 in both, so the stored right-hand-side described above is not
+  used (tests `control_bounda_relax_example1`, `_stiff1`). A
+  `bounda_force` without `bounda_time` gives 0 in both.
+- `control_bounda_relax` on an index that also holds a
+  `control_timestep` stops in both versions: "Error, CONTROL_BOUNDA_RELAX
+  cannot be combined with CONTROL_TIMESTEP. Use another index." (test
+  `control_bounda_relax_index_error1`).
 - `relax1` runs rc=0. `relax2` stays RUNFAIL for a reason ORTHOGONAL to
   this family: its model is velocity-only (no `materi_displacement`,
   no `group_materi_memory`), and this GNU version convects the

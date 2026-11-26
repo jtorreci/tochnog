@@ -7,11 +7,16 @@
 
 ## Implementation details
 
-Parse-only registration: both records are accepted and stored in the
-database; no code consumes them yet. The storing machinery of the
-Professional (per-node record of the RHS/reaction of the prescribed
-dofs on the relax geometry, consumed later by the relaxing
-`bounda_force`) is PENDING.
+Both records are accepted and stored in the database; no calculation
+code consumes them. `input.cc` `input_check_required()` stops with the
+Professional error when a `control_bounda_relax` index also holds a
+`control_timestep` (RELAX, 2026-11-26). The stored right-hand-side of
+manual 6.108 has no observable effect in the Professional 02-08-2026
+either: identical `node_dof`, `node_rhside`, `node_bounda_force` and
+record set with and without the relax records, also with E = 2 (reaction
+2, relaxed force still the `bounda_time` value 1), and no extra record
+in its database. So the GNU follows the Professional and does not
+implement it.
 
 Why parse-only is enough for the current corpus tests (measured on the
 Professional binary 25-10-2023, A/B with and without the relax records
@@ -44,19 +49,10 @@ produces identical results, and so does this GNU version.
 
 ## Hardcoded parameters / pending refactorings
 
-- Implement the storing semantics per the Professional manual 6.108
-  (store the RHS of prescribed dofs on the relax geometry into a
-  per-node record) and the consumption (relaxing `bounda_force`
-  scaled by the stored value) — no corpus test currently exercises the
-  stored value, so a dedicated verification example is needed.
 - Resolve the velocity-only follow-material default divergence
   (documented above).
 
 ## Differences with the Professional version
 
-- **`control_bounda_relax` storing semantics** (known difference, not
-  decided; manual pages only). GNU: Records parsed; the per-node reaction
-  record is not stored (relax corpus reproduced through `bounda_force`).
-  Professional 02-08-2026: Stores a per-node record of the reaction of the
-  prescribed dofs. Status: Partial implementation; not decided. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- None known (RELAX closed 2026-11-26: same results, same index check).
+  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

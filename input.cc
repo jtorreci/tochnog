@@ -2188,6 +2188,18 @@ void input_check_required( void )
       }
     }
   }
+
+    // control_bounda_relax (manual 6.108) acts at a control index of
+    // its own: the Professional 02-08-2026 rejects it on an index that
+    // also holds a control_timestep.
+  db_max_index( CONTROL_BOUNDA_RELAX, max_index, VERSION_NORMAL, GET );
+  for ( index=0; index<=max_index; index++ ) {
+    if ( db_active_index( CONTROL_BOUNDA_RELAX, index, VERSION_NORMAL ) &&
+         db_active_index( CONTROL_TIMESTEP, index, VERSION_NORMAL ) ) {
+      pri( "Error, CONTROL_BOUNDA_RELAX cannot be combined with CONTROL_TIMESTEP. Use another index." );
+      exit(TN_EXIT_STATUS);
+    }
+  }
 }
 
 void input_gmsh_read( void )
