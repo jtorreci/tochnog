@@ -37,5 +37,7 @@ simulation of it with the Professional iteration counts reproduces its
 
 - `control_timestep_adjust_minimum_iterations -yes` (Professional default)
   has no specified rule and no observed effect in the probes.
-- The end of a time interval differs (class B LAST-STEP-STRETCH): the GNU
-  stretches the last step when less than half a step remains.
+- (Closed 2026-11-26, LAST-STEP-STRETCH) `top.cc` stretches the last step
+  of an interval only when less than 1 % of a step remains (`tmp <
+  0.01*dtime`, was 0.5): Professional measured between 0.999 % and
+  1.001 %, independent of the interval scale.

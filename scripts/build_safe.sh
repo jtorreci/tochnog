@@ -804,18 +804,19 @@ fi
 # 10 componentes velx vely velintx velinty + 6 sig x 4 nodos - eran 176
 # hasta el fix C23 del bucle de print_dof, que repetia bloques y leia
 # node_dof fuera del record);
-# el bloque 11 sin frecuencia escribe dof.3..dof.12 (10 archivos) ->
-# 13 archivos en total. Sin el gate habria 13 archivos solo de dof.0..12
+# el bloque 11 sin frecuencia escribe dof.3..dof.13 (11 archivos: 0.04 hasta
+# 0.41 son 10 pasos + el resto 0.40 -> 0.41, LAST-STEP-STRETCH 2026-11-26 =
+# Professional) -> 14 archivos en total. Sin el gate habria 13 archivos solo de dof.0..12
 # con los MISMO conteos... el discriminator real es 3 vs 10 por bloque.
-# C26: un archivo por dof, sigxx.0..sigxx.12 de 4 lineas (4 nodos) y
-# ningun sigxx.13.
-NDF_TI=$(ls "$T2014"/sigxx.[0-9] "$T2014"/sigxx.1[0-2] 2>/dev/null | wc -l)
+# C26: un archivo por dof, sigxx.0..sigxx.13 de 4 lineas (4 nodos) y
+# ningun sigxx.14 (Professional 02-08-2026: 14 archivos).
+NDF_TI=$(ls "$T2014"/sigxx.[0-9] "$T2014"/sigxx.1[0-3] 2>/dev/null | wc -l)
 L0_TI=$(wc -l < "$T2014/sigxx.0" 2>/dev/null || echo 0)
-L12_TI=$(wc -l < "$T2014/sigxx.12" 2>/dev/null || echo 0)
-if [ "$NDF_TI" = "13" ] && [ ! -f "$T2014/sigxx.13" ] && [ "$L0_TI" = "4" ] && [ "$L12_TI" = "4" ]; then
-  check_ok "freq_timeint (sigxx.0..sigxx.12 = $NDF_TI archivos: 3 gated + 10 sin frecuencia, 4 lineas/print)"
+L13_TI=$(wc -l < "$T2014/sigxx.13" 2>/dev/null || echo 0)
+if [ "$NDF_TI" = "14" ] && [ ! -f "$T2014/sigxx.14" ] && [ "$L0_TI" = "4" ] && [ "$L13_TI" = "4" ]; then
+  check_ok "freq_timeint (sigxx.0..sigxx.13 = $NDF_TI archivos: 3 gated + 11 sin frecuencia, 4 lineas/print)"
 else
-  check_fail "freq_timeint sigxx.*" "esperaba 13 archivos de 4 lineas (3 gated + 10), hay $NDF_TI archivos (sigxx.0=$L0_TI sigxx.12=$L12_TI lineas)"
+  check_fail "freq_timeint sigxx.*" "esperaba 14 archivos de 4 lineas (3 gated + 11), hay $NDF_TI archivos (sigxx.0=$L0_TI sigxx.13=$L13_TI lineas)"
 fi
 
 # freq_timestep: 3 prints SOLO en t=0.20, 0.40, 0.41 (ejemplo del manual
@@ -846,13 +847,14 @@ else
 fi
 
 # excepciones: control_print_history NO se gatea -> node_dof_4_sigxx.his tiene una
-# linea por paso (10 pasos de freq_timeint + 11 de freq_timestep = 21),
-# no 6 (2 bloques x 3 prints gated)
+# linea por paso (11 pasos de freq_timeint, Professional 02-08-2026 con el
+# resto 0.40 -> 0.41, + 11 de freq_timestep = 22), no 6 (2 bloques x 3
+# prints gated)
 NHIS=$(wc -l < "$T2014/node_dof_4_sigxx.his" 2>/dev/null || echo 0)
-if [ "$NHIS" = "21" ]; then
-  check_ok "excepcion history (node_dof_4_sigxx.his con $NHIS lineas = 10+11 pasos: control_print_history NO gateado)"
+if [ "$NHIS" = "22" ]; then
+  check_ok "excepcion history (node_dof_4_sigxx.his con $NHIS lineas = 11+11 pasos: control_print_history NO gateado)"
 else
-  check_fail "excepcion history" "esperaba 21 lineas en node_dof_4_sigxx.his (10+11 pasos), hay $NHIS"
+  check_fail "excepcion history" "esperaba 22 lineas en node_dof_4_sigxx.his (11+11 pasos), hay $NHIS"
 fi
 
 # ---------------------------------------------------------------------
@@ -2542,6 +2544,14 @@ else
 fi
 rm -f "$T2026/post_point_dof_0_velx.his"
 expected_error_ok "$T2026" control_timestep_iterations_automatic_wished_error1
+# LAST-STEP-STRETCH (2026-11-26): the last step of an interval is
+# stretched only when less than 1 % of a step remains (Professional).
+post_his_check control_timestep_last_step1 post_point_dof_0_velx.his \
+  'NR==3 && ($1<0.9-1e-12 || $1>0.9+1e-12){bad=1} NR==4 && ($1<1-1e-12 || $1>1+1e-12){bad=1} END{exit (NR!=4||bad)}' \
+  "0.3 0.6 0.9 1"
+post_his_check control_timestep_last_step2 post_point_dof_0_velx.his \
+  'NR==2 && ($1<0.665-1e-12 || $1>0.665+1e-12){bad=1} NR==3 && ($1<1-1e-12 || $1>1+1e-12){bad=1} END{exit (NR!=3||bad)}' \
+  "0.3325 0.665 1"
 rm -f "$T2026/post_point_dof_0_disy.his"
 run_ok "$T2026" post_apply1
 if [ ! -f "$T2026/post_point_dof_0_disy.his" ] && \

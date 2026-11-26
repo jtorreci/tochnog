@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro + B | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -234,3 +234,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   recorded in Engram, to discuss). C94: Professional law x(1+(wished-n)/8), at the maximum keep + /4 not below the
   minimal time step + no history line, minimal-time-step stop / -no clamp, 1 <= min < wished < max; top.cc. 4 tests.
   New class B LAST-STEP-STRETCH (owner decision pending). Counts: A 61, B 44, C 48, D 75, total 228.
+- L44 (2026-11-26) LAST-STEP-STRETCH owner: "alinéalo con el Pro y revisa los targets". Professional: last step stretched
+  only below 1 % of a step (24 probes). top.cc 0.5 -> 0.01. Suite: only freq_timeint (2014) counts changed (11 steps,
+  = Professional on a Professional-dialect copy); checks updated. Tests control_timestep_last_step1/2; new user page
+  control_timestep.md. Counts: A 61, B 43, C 48, D 75, total 227.

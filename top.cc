@@ -664,7 +664,12 @@ void top( void )
                       dtime *= multiplier;
                       time_current += dtime;
                       tmp = time_new - time_current;
-                      if ( tmp>0. && tmp<0.5*dtime ) {
+                      // LAST-STEP-STRETCH (2026-11-26): the last step of
+                      // the interval is stretched only when less than 1 %
+                      // of a step would remain (Professional 02-08-2026:
+                      // remainder 0.999 % stretched, 1.001 % a separate
+                      // step; it was 50 %)
+                      if ( tmp>0. && tmp<0.01*dtime ) {
                         dtime += tmp;
                         time_current = time_new;
                       }

@@ -52,8 +52,7 @@ most 5).
   `_minimal1`, `_wished_error1`). With the same iteration counts the
   step times are identical; a plastic model can still need other counts
   in the two versions (AUDIT K15).
-- The end of each time interval differs: the GNU stretches the last step
-  when less than half a step remains, the Professional takes the full step
-  and then the remainder (DIVERGENCES class B LAST-STEP-STRETCH).
+- The end of each time interval = Professional: the full step and then
+  the remainder (see [control_timestep](control_timestep.md)).
 - [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md)
   is accepted; the GNU keeps the minimum (as with `-no`).

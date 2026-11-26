@@ -3345,8 +3345,9 @@ Original report:
   reduced step not written to the history; a step at the maximum of size
   <= minimal time step ends the calculation (`_stop -yes`) or keeps it
   (`-no`); input 1 <= minimum < wished < maximum. The "1.25 / 1.5625"
-  ratios below were the unprinted steps at the maximum. Remaining: the end
-  of an interval (class B LAST-STEP-STRETCH) and
+  ratios below were the unprinted steps at the maximum. The end of an
+  interval was aligned the same day (LAST-STEP-STRETCH: stretch only below
+  1 % of a step). Remaining:
   `control_timestep_adjust_minimum_iterations` (no observed effect). Tests
   `control_timestep_iterations_automatic_growth1`, `_maximum1`,
   `_minimal1`, `_wished_error1`.
@@ -4050,7 +4051,7 @@ Original report:
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
 | C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
 | C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |
-| C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval class B LAST-STEP-STRETCH) | LOW | medium |
+| C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval aligned too) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) | LOW | small |
 | C96 | Pro probe | Integration-point state of an element added by `control_input` differs from the Professional (CTRL-INPUT-NEWELEM) | LOW | small |
 | C97 | Pro example | `tutorial_4` does not run in the GNU (`-force` with `post_point`, GiD print) and its nonlinear result differs | LOW | medium |
