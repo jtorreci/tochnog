@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -224,3 +224,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   index check vs control_timestep differs -> input.cc. 3 tests. C142: the Professional scales
   groundflow_flux_edge_normal by the last dtime (its nodal bounda_force -pres does not) -> class D
   GROUNDFLOW-FLUX-EDGE-DTIME, test groundflow_flux_edge_normal_dtime1. Counts: A 61, B 45, C 47, D 75, total 228.
+- L42 (2026-11-26) LINCALC owner: "adelante. En paralelo, puedes ir mirando el tema Elmerstudio??" ElmerStudio study
+  by a background agent (Engram "ElmerStudio feasibility study for Tochnog"). LINCALC: plasti_apply / control_plasti_apply
+  / linear_calculation_apply gate truss, interface MC, beam hinge, contact spring plasticity, not group_spring_plasti
+  (Professional); group_truss_plasti <compression> <tension>, one value = class C TRUSS-PLASTI-ONE-VALUE. 9 tests.
+  New BACKLOG C143. Counts: A 61, B 44, C 48, D 75, total 228.

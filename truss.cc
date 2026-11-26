@@ -35,7 +35,7 @@ void truss( long int element, long int element_group,
     geometric_nonlinear=0;
   double mass=0., dtime=0., 
     group_truss_young=0., group_truss_area=0., 
-    group_truss_density=0., group_truss_plasti=1.e20,
+    group_truss_density=0., group_truss_plasti[2]={1.e20,1.e20},
     group_truss_expansion=0., group_truss_initial_force=0.,
     inc_temperature=0., materi_dynamic_factor=1., truss_strain=0.,
     truss_strain_temperature=0.,
@@ -73,8 +73,13 @@ void truss( long int element, long int element_group,
       ldum, VERSION_NORMAL, GET_IF_EXISTS );
     db( GROUP_TRUSS_YOUNG, element_group, idum, &group_truss_young, 
       ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_TRUSS_PLASTI, element_group, idum, &group_truss_plasti, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      // group_truss_plasti <compression> <tension> (Professional, both
+      // positive stress limits); a single value is the GNU symmetric limit
+    long int truss_plasti_length = 0;
+    if ( db( GROUP_TRUSS_PLASTI, element_group, idum, group_truss_plasti,
+        truss_plasti_length, VERSION_NORMAL, GET_IF_EXISTS ) &&
+        truss_plasti_length==1 )
+      group_truss_plasti[1] = group_truss_plasti[0];
     db( GROUP_TRUSS_ROPE, element_group, &group_truss_rope, ddum,
        ldum, VERSION_NORMAL, GET_IF_EXISTS );
     db( GROUP_TRUSS_EXPANSION, element_group, idum, &group_truss_expansion,
@@ -282,10 +287,14 @@ void truss( long int element, long int element_group,
         truss_stiffness = slope_dg / initial_length;
       }
     }
-    if      ( new_truss_force>group_truss_plasti*group_truss_area )
-      new_truss_force = group_truss_plasti*group_truss_area;
-    else if ( new_truss_force<-group_truss_plasti*group_truss_area )
-      new_truss_force = -group_truss_plasti*group_truss_area;
+    // plasti_apply / control_plasti_apply -no (and
+    // linear_calculation_apply): no force limit (Professional, LINCALC)
+    if ( !materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) ) {
+      if      ( new_truss_force>group_truss_plasti[1]*group_truss_area )
+        new_truss_force = group_truss_plasti[1]*group_truss_area;
+      else if ( new_truss_force<-group_truss_plasti[0]*group_truss_area )
+        new_truss_force = -group_truss_plasti[0]*group_truss_area;
+    }
     // truss_rope_apply / control_truss_rope_apply -no (manual Professional
     // 6.1092 / 6.393): the rope data is ignored
     if ( group_truss_rope==-YES && new_truss_force<0. &&

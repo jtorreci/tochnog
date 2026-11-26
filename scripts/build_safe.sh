@@ -1978,6 +1978,24 @@ expected_error_ok "$T2026" control_bounda_relax_index_error1
 run_ok "$T2026" groundflow_flux_edge_normal_dtime1
 
 # ---------------------------------------------------------------------
+# LINCALC (2026-11-26): plasti_apply / control_plasti_apply -no (and so
+# linear_calculation_apply) also switch off the truss, interface
+# Mohr-Coulomb, beam hinge and contact spring plasticity, not the
+# group_spring_plasti limit (Professional 02-08-2026). group_truss_plasti
+# takes the Professional <compression> <tension> stress limits; one value
+# stays the GNU symmetric limit (class C TRUSS-PLASTI-ONE-VALUE).
+# ---------------------------------------------------------------------
+run_ok "$T2026" group_truss_plasti_tension1
+run_ok "$T2026" group_truss_plasti_compression1
+run_ok "$T2026" group_truss_plasti_one_value1
+run_ok "$T2026" plasti_apply_truss1
+run_ok "$T2026" control_plasti_apply_truss1
+run_ok "$T2026" plasti_apply_spring1
+run_ok "$T2026" plasti_apply_interface1
+run_ok "$T2026" plasti_apply_beam1
+run_ok "$T2026" plasti_apply_contact_spring1
+
+# ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
 # hold ONE node per source node, shared by the neighbouring hex27, as in

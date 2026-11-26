@@ -3044,6 +3044,16 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C143. Contact spring friction slip differs from the Professional (LINCALC probes, 2026-11-26)
+
+- **Found:** `contact_spring_3d_direction1` (conspr, direction 1 1 1,
+  stiffness 0.25 0.25, top pushed down) with
+  `group_contact_spring_plasti_friction 1 1.e-3` (the springs slide):
+  node 1 velz -1.172 in the GNU, -1.238 in the Professional 02-08-2026
+  (-1.198 / -1.238 with cohesion 1e-6). Without slip (friction 1e6, or
+  `plasti_apply -no`) both give -0.5. Not caused by LINCALC; not analysed.
+- **Severity:** LOW. **Effort:** unknown.
+
 ### C142. `groundflow_flux_edge_normal`: GNU pressure 10 times the Professional (SINE0 probes, 2026-11-26) — DECIDED 2026-11-26 (class D GROUNDFLOW-FLUX-EDGE-DTIME)
 
 - **Resolution:** the factor is the time step. The Professional 02-08-2026
@@ -4044,6 +4054,7 @@ Original report:
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
 | C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |
 | C141 | C50 verifier | prism6 interface normal stress -1.0055 vs Professional -1.1788 (records identical) | LOW | unknown |
 | C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |

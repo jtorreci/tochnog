@@ -731,6 +731,10 @@ void interface_element( long int element, long int name,
   // normal FORCE (negative under compression).
   mc_active = db( GROUP_INTERFACE_MATERI_PLASTI_MOHR_COUL_DIRECT, element_group,
     idum, ddum3, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    // plasti_apply / control_plasti_apply -no (and linear_calculation_apply):
+    // elastic interface (Professional 02-08-2026, LINCALC)
+  if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
+    mc_active = 0;
   phi = ddum3[0]; c = ddum3[1]; phi_flow = ddum3[2];
   double *stiff_normal_ip = get_new_dbl( ns1 );
   double *stress_normal_ip = get_new_dbl( ns1 );

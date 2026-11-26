@@ -42,11 +42,18 @@ With `-no` the result equals the model with the plasticity records removed
 Plastic strains reached in earlier timesteps are kept (a later `-no`
 timestep continues elastically from them).
 
-Not affected: the truss/spring/interface/beam plasticity records
-(`group_truss_plasti`, `group_spring_plasti`,
-`group_interface_materi_plasti_*`) the per-group switch
-`group_plasti_apply` is described in `group_plasti_apply.md`; see the
-differences section.
+Also switched off (measured on the Professional 02-08-2026, 2026-11-26):
+the truss limit `group_truss_plasti` (the truss stays elastic), the
+interface Mohr-Coulomb slip `group_interface_materi_plasti_mohr_coul_direct`,
+the beam plastic hinges `group_beam_force_moment_plasti` and the contact
+spring cohesion and friction slip (`group_contact_spring_plasti_*`).
+
+Not affected: the spring limit `group_spring_plasti` (the Professional
+keeps it too). The interface tension cut-off
+`group_interface_materi_plasti_tension_direct` is not switched off (not
+measured). The per-group switch `group_plasti_apply` is described in
+`group_plasti_apply.md`; it does not switch off the truss limit
+(Professional the same).
 
 ## Precedence
 
@@ -69,9 +76,12 @@ switch and precedence). All pass on the Professional 02-08-2026.
 
 ## Differences with the Professional version
 
-- Truss, spring, interface and beam plasticity are not gated (not measured
-  on the Professional); `linear_calculation_apply`, which sets
-  `plasti_apply -no` in the Professional, is not implemented.
+- None for the truss, interface, beam, contact spring and spring
+  plasticity (tests `plasti_apply_truss1`, `control_plasti_apply_truss1`,
+  `plasti_apply_interface1`, `plasti_apply_beam1`,
+  `plasti_apply_contact_spring1`, `plasti_apply_spring1`, all = the
+  Professional). `linear_calculation_apply` sets `plasti_apply -no`, so
+  it switches them off too.
 - `group_materi_plasti_user` / umat laws are not gated (user code).
 - The plastic results themselves (switch `-yes`) keep the pre-existing
   GNU/Professional differences of the return algorithms (e.g. Mohr-Coulomb

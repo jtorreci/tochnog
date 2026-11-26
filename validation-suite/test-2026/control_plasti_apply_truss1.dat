@@ -1,0 +1,25 @@
+(
+LINCALC (2026-11-26): control_plasti_apply 10 -no switches off
+group_truss_plasti during control index 10: force 1. Professional
+02-08-2026 the same. GNU before: 0.5.
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+end_initia
+node 1  0
+node 2  1
+element 1  -truss 1 2
+group_type 0  -truss
+group_truss_area 0  1.0
+group_truss_elasti_young 0  1.0
+group_truss_plasti 0  -0.5 0.5
+bounda_dof 1 1 -velx
+bounda_dof 2 2 -velx
+bounda_time 2  0. 1. 1. 1.
+control_plasti_apply 10 -no
+control_timestep 10 0.1 1.
+target_item 1 -element_truss_force 1 0
+target_value 1 1. 1.e-10
+end_data

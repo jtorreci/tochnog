@@ -6502,7 +6502,10 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[GROUP_TRUSS_PLASTI],"group_truss_plasti");
   type[GROUP_TRUSS_PLASTI] = DOUBLE_PRECISION;
-  data_length[GROUP_TRUSS_PLASTI] = 1;
+  // Professional: compression and tension limit (stress); one value is
+  // the GNU symmetric limit (LINCALC, 2026-11-26).
+  data_length[GROUP_TRUSS_PLASTI] = 2;
+  fixed_length[GROUP_TRUSS_PLASTI] = 0;
   data_class[GROUP_TRUSS_PLASTI] = TRUSS;
   data_required[GROUP_TRUSS_PLASTI] = GROUP_TYPE;
 

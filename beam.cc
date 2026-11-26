@@ -703,7 +703,10 @@ void beam_local( long int element, long int element_group, long int record,
   db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, f_l, length,
     VERSION_NORMAL, GET_IF_EXISTS );
   if ( db( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, idum, plasti,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+      ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
+      // plasti_apply / control_plasti_apply -no (and
+      // linear_calculation_apply): elastic beam (Professional, LINCALC)
+      !materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
       // plastic hinges: return mapping of the end forces, K becomes the
       // consistent tangent
     beam_plastic_hinges( element, L, E*Izz, E*Iyy, G*J, plasti, du_l,
