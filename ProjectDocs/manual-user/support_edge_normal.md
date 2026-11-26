@@ -77,7 +77,7 @@ the nodal force is exactly k·u·L/2 per corner node (test
 | record | meaning |
 |---|---|
 | `control_support_edge_normal_damping_apply <i> sw` | -no neglects every `support_edge_normal_damping`/`_automatic`/`_automatic_apparent` record (6.380) |
-| `control_support_edge_normal_stiffness_freeze <i> sw` | freeze the stiffness FORCES of the supports at their present value (6.381; e.g. impose gravity with stiffness, then absorb vibrations with damping only) | NOT IMPLEMENTED in the GNU: parsed and accepted without effect (BACKLOG C38). On Pro `support_edge_normal_3` the effect is 1e-9 (disy 5.00999e-4 with, 5.00998e-4 without) |
+| `control_support_edge_normal_stiffness_freeze <i> sw` | freeze the stiffness FORCES of the supports at their present value (6.381; e.g. impose gravity with stiffness, then absorb vibrations with damping only) | `-yes` at index i does not act during i: at the END of i the stiffness forces `k u` (normal and tangential) are frozen for the following indices, which then use them instead of `k u` (damping and density stay active). A later `-yes` captures them again at the end of its index; a record at index 0 freezes them before the first step (zero forces). `-no` releases them at the end of its index. Put `-yes` on the gravity index and run the vibration index after it. |
 
 ## Plasticity (6.1079-6.1083)
 
@@ -106,8 +106,9 @@ Own test: `validation-suite/test-2026/support_edge_normal_damping_tangent1.dat`.
 
 ## Differences with the Professional version
 
-- **`control_support_edge_normal_stiffness_freeze`** (known difference, not
-  decided; BACKLOG C38). GNU: Parse-only (no effect). Professional
-  02-08-2026: Freezes the stiffness forces (manual 6.381);
-  `support_edge_normal_3` 5.00999e-4 vs 5.00998e-4. Status: Open, LOW.
+- **`control_support_edge_normal_stiffness_freeze -no`** (class D,
+  SUPPORT-FREEZE-NO): Tochnog GNU releases the frozen forces at the end of
+  the `-no` index; the Professional 02-08-2026 ignores `-no` and keeps them
+  frozen until a later `-yes`. The other freeze cases equal the
+  Professional (C38, 2026-11-26).
   Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

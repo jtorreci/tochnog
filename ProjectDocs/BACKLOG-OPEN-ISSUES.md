@@ -1434,7 +1434,7 @@ Original report:
 - **Severity**: **LOW** (input with both records only). **Effort**:
   **cheap** either way.
 
-### C38. `control_support_edge_normal_stiffness_freeze` is parse-only
+### C38. `control_support_edge_normal_stiffness_freeze` is parse-only — RESOLVED 2026-11-26 (Professional semantics, class B triage round 3)
 
 - **Manual** 6.381: with `-yes` the stiffness FORCES of
   `support_edge_normal` are frozen at their present value (gravity with
@@ -1448,6 +1448,16 @@ Original report:
   per-node stiffness force `k u` (normal and tangential) and use it
   instead of `k u` (and drop `k*dt` from the matrix) while frozen.
 - **Severity**: **LOW**. **Effort**: **cheap/medium**.
+- **Resolution (2026-11-26)**: 26 Professional probes showed that a `-yes`
+  at index i does not act during i: it freezes `k u` at the END of i for
+  the following indices (a later `-yes` captures again; index 0 captures
+  before the first step), which is why the effect on
+  `support_edge_normal_3` was only 1e-9. Implemented in `area.cc`
+  (displacement image captured by `support_edge_normal_freeze_update()`,
+  no k*dt in the matrix while frozen): 23 probes identical to 9 digits.
+  The Professional ignores `-no`; the GNU releases the forces at the end
+  of the `-no` index (class D SUPPORT-FREEZE-NO, owner decision). Tests
+  `support_edge_normal_freeze0/1/2/3`, `_freeze_release1`.
 
 ### C37. 3D beam: the GNU beam is planar, the Professional beam is a full 3D frame element (audit K17 `trubea2/3`) — RESOLVED 2026-11-02
 
@@ -3947,7 +3957,7 @@ Original report:
 | C35 | — | one-iteration lag of the whole material state (K02, `spring4` 1 iteration) — resolved 2026-10-10 (F4 T5, post-solve material state pass); inertia/slide/contact widened 2026-10-11 (C52, C53) | MEDIUM | medium/large |
 | C36 | validation-suite | `young_power` + `young`: Pro adds both stiffnesses, manual says law = modulus (K06) — decided 2026-10-06: deliberate divergence (GNU = manual), no code change | LOW | cheap |
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
-| C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` parse-only (support_edge_normal_3, 1e-9 effect) | LOW | cheap/medium |
+| C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
 | C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death velocity reset open), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
 | C40 | Pro `other` | element-target contact residuals after F2 T3b: no Pro check "target element has all nodes on the boundary", hex8 target sides never detected, (element_boundary / mesh_boundary resolved F5 T2 V3) | LOW | cheap |
 | C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference | LOW | medium |

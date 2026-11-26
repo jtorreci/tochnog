@@ -1805,6 +1805,20 @@ expected_error_ok "$T2026" interface_convert_group_none_error1
 run_ok "$T2026" mesh_activate_gravity_method1
 
 # ---------------------------------------------------------------------
+# C38 (owner 2026-11-26): control_support_edge_normal_stiffness_freeze
+# as the Professional 02-08-2026 (26 probes, 23 identical): a -yes at
+# index i acts after i, freezing the support stiffness forces k u at the
+# end of i for the following indices; a later -yes captures again; index
+# 0 captures before the first step. Class D SUPPORT-FREEZE-NO: -no
+# releases at the end of its index (the Professional ignores it).
+# ---------------------------------------------------------------------
+run_ok "$T2026" support_edge_normal_freeze0
+run_ok "$T2026" support_edge_normal_freeze1
+run_ok "$T2026" support_edge_normal_freeze2
+run_ok "$T2026" support_edge_normal_freeze3
+run_ok "$T2026" support_edge_normal_freeze_release1
+
+# ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
 # density in the momentum inertia (general.cc) as in the gravity force
 # (materi.cc): Pro incnav3 tvely -4.990415335 (= Pro; before -2.4976).

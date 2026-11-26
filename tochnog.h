@@ -2639,6 +2639,7 @@ void      mesh_delete_small( long int version );
 void      mesh_has_changed( long int version );
 long int  mesh_activate_gravity_active( long int element, double time );
 long int  mesh_activate_gravity_method1_any( void );
+void      support_edge_normal_freeze_update( void );
 long int  mesh_activate_gravity_in_calculation( long int element,
   long int element_group, double time );
 double    mesh_activate_gravity_factor( long int element, long int element_group,

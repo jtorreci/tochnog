@@ -126,6 +126,72 @@ static long int force_edge_companion( long int master, long int which )
   return -1;
 }
 
+// control_support_edge_normal_stiffness_freeze (manual 6.381, C38,
+// measured on the Professional 02-08-2026): a -yes record at control index
+// i has no effect during index i; at its END the support stiffness forces
+// k u (normal and tangential, from the total displacements) are frozen at
+// their present value and stay frozen in the following indices; a later
+// -yes captures k u again at the end of its own index. A record at index 0
+// (before the first time step) captures before the first step. The GNU
+// keeps the record image of the displacements (the forces follow from k
+// and the fixed side normal); while frozen the stiffness forces use them
+// and the iteration matrix drops k*dt (damping and density stay).
+// Class D (owner 2026-11-26, DIVERGENCES SUPPORT-FREEZE-NO): a -no record
+// releases the forces at the end of its index; the Professional ignores
+// -no and keeps them frozen.
+static long int sen_freeze_active = 0, sen_freeze_last_icontrol = -1,
+  sen_freeze_max_node = -1;
+static double *sen_freeze_dis = NULL;
+
+static void support_edge_normal_freeze_capture( void )
+{
+  long int inod=0, idim=0, max_node=-1;
+
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  if ( max_node<0 ) return;
+  if ( sen_freeze_dis ) delete[] sen_freeze_dis;
+  sen_freeze_dis = get_new_dbl( (1+max_node)*MDIM );
+  array_set( sen_freeze_dis, 0., (1+max_node)*MDIM );
+  sen_freeze_max_node = max_node;
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) continue;
+    double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+    for ( idim=0; idim<ndim; idim++ )
+      sen_freeze_dis[inod*MDIM+idim] = node_dof[dis_indx+idim*nder];
+  }
+}
+
+// Called once per step from step_start() (single thread): when the control
+// index changed, apply in ascending order the freeze records of the
+// indices that ended (the previous one, and on the first call every index
+// below the first one run, e.g. index 0).
+void support_edge_normal_freeze_update( void )
+{
+  long int icontrol=0, ldum=0, from=0, to=0, j=0, sw=0;
+  double ddum[1];
+
+  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  if ( icontrol==sen_freeze_last_icontrol ) return;
+  if ( sen_freeze_last_icontrol<0 ) { from = 0; to = icontrol-1; }
+  else if ( icontrol>sen_freeze_last_icontrol ) {
+    from = sen_freeze_last_icontrol; to = icontrol-1;
+  }
+  else { from = sen_freeze_last_icontrol; to = sen_freeze_last_icontrol; }
+  sen_freeze_last_icontrol = icontrol;
+  if ( !materi_displacement ) return;
+  for ( j=from; j<=to; j++ ) {
+    if ( !db_active_index( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j,
+         VERSION_NORMAL ) ) continue;
+    db( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j, &sw, ddum, ldum,
+      VERSION_NORMAL, GET );
+    if ( sw==-YES ) {
+      support_edge_normal_freeze_capture();
+      sen_freeze_active = 1;
+    }
+    else sen_freeze_active = 0;
+  }
+}
+
 // Sprint 13 lot 1: the support_edge_normal family companions (same
 // index): element / element_group / element_side (element-level) and
 // node / element_node (node-level)
@@ -1265,7 +1331,22 @@ void area( long int element, long int name,
                       // compression, manual convention 6.1079); fn
                       // = -S is the NORMAL REACTION (positive = pushes
                       // the element OUT of the support).
-                      double fn_raw = -( fac_k*values[0]*un
+                      // stiffness freeze (C38): the stiffness forces
+                      // from the displacements captured at the freeze
+                      double u_k[MDIM], un_k = un;
+                      long int frozen_k = sen_freeze_active &&
+                        sen_freeze_dis && inod>=0 &&
+                        inod<=sen_freeze_max_node;
+                      for ( idim=0; idim<ndim; idim++ )
+                        u_k[idim] = frozen_k ?
+                          sen_freeze_dis[inod*MDIM+idim] :
+                          new_dof[inol*nuknwn+dis_indx+idim*nder];
+                      if ( frozen_k ) {
+                        un_k = 0.;
+                        for ( idim=0; idim<ndim; idim++ )
+                          un_k += u_k[idim]*normal[idim];
+                      }
+                      double fn_raw = -( fac_k*values[0]*un_k
                         + cn*vn + dn*an + f0 );
                       double ft_raw_local[MDIM];
                       double ft_mag2_local = 0.;
@@ -1274,9 +1355,8 @@ void area( long int element, long int name,
                       // v_t = v - (v.n)n and acceleration a_t, NOT the
                       // full vectors (the normal part is carried by fn)
                       for ( long int idim_p = 0; idim_p<ndim; idim_p++ ) {
-                        double ut_p =
-                          new_dof[inol*nuknwn+dis_indx+idim_p*nder]
-                          - un*normal[idim_p];
+                        double ut_p = u_k[idim_p]
+                          - un_k*normal[idim_p];
                         double vt_p =
                           new_dof[inol*nuknwn+vel_indx+idim_p*nder]
                           - vn*normal[idim_p];
@@ -1580,8 +1660,11 @@ void area( long int element, long int name,
                                 // disy 124.75 (Pro 5.01e-4).
                                 double nn = normal[ia]*normal[ib];
                                 double tt = (ia==ib?1.:0.) - nn;
+                                // frozen stiffness forces (C38): no
+                                // k*dt, the force does not follow u
+                                double kfac = frozen_k ? 0. : 1.;
                                 double kterm =
-                                  ( dtime*( values[0]*nn + values[1]*tt )
+                                  ( kfac*dtime*( values[0]*nn + values[1]*tt )
                                     + cn*nn + ct*tt
                                     + ( dn*nn + dt_*tt )/dtime ) *
                                   cij[inol_i*nnol_side+inol_j];

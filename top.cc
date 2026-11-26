@@ -1284,6 +1284,9 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   // index, after the mesh generators and before the first element loop
   mesh_truss_distribute_mpc();
   if ( task==YES ) interface_convert( icontrol );
+  // control_support_edge_normal_stiffness_freeze (C38): capture / release
+  // at a change of control index
+  support_edge_normal_freeze_update();
   mesh_correct_interfaces(); // mesh_correct -yes (6.816), idempotent
 
   change_geometry( task, dtime, time_current );

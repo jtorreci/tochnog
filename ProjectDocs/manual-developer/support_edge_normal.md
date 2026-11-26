@@ -3,8 +3,7 @@
 Sprint 13 lot 1 (manual Professional 6.1067-6.1078 + 6.380/6.381).
 Enums: `SUPPORT_EDGE_NORMAL` + 5 companions, `NODE_SUPPORT_EDGE_NORMAL_FORCE`,
 `CONTROL_SUPPORT_EDGE_NORMAL_DAMPING_APPLY` / `_STIFFNESS_FREEZE`
-(parse-only for now - damping is lot 2, the freeze belongs with
-plasticity, lot 3).
+(damping lot 2; the freeze is implemented since C38, 2026-11-26).
 
 ## Implementation
 
@@ -98,9 +97,8 @@ Extended the SUPPORT_EDGE_NORMAL branch in `area.cc`:
 - **Time diagram**: the time factor `load` multiplies the total
   support force (manual 6.1084). Reused `force_time(...)`.
 - **Controls**: `control_support_edge_normal_damping_apply` wired (per
-  control); `control_support_edge_normal_stiffness_freeze` parsed only
-  (the elastic support stiffness doesn't change; meaning only with
-  plasticity, lot 3).
+  control); `control_support_edge_normal_stiffness_freeze` see the C38
+  section below.
 
 ## Gotcha: the "E from the element" in `_automatic`
 
@@ -150,17 +148,41 @@ ready in `validation-suite/test-2014/`.
   `tsup_*` tests and the corpus give identical dumps.
 - **Hardcoded / pending**: the matrix still ignores the spatial
   `support_edge_normal_factor` (`fac_k`) and the plastic caps (as before);
-  `control_support_edge_normal_stiffness_freeze` is still parse-only (the
-  manual 6.381 semantics is "freeze the stiffness FORCES at their present
-  value", not a plastic-only switch; BACKLOG C38).
+  `control_support_edge_normal_stiffness_freeze` was still parse-only
+  then (closed by C38, below).
 - **Test**: `validation-suite/test-2026/support_edge_normal_damping_tangent1.dat`
   (Pro `support_edge_normal_3` without the freeze record; RED rc 1 disy
   124.75, GREEN disy 5.00998e-4 +/- 1e-9; Pro passes).
 
+## C38 (2026-11-26): control_support_edge_normal_stiffness_freeze
+
+- Professional 02-08-2026, 26 probes (unit quad4, E 1e6, Winkler bottom
+  k 1e6, top pushed 1e-3 per control index, damping on/off): a `-yes` at
+  index i does not act during i; at the end of i it freezes `k u` (total
+  displacements) for the following indices; a later `-yes` captures again
+  (the frozen value is `k u`, not the frozen force); index 0 (no time
+  step) captures before the first step. `-no` has no effect in the
+  Professional (class D SUPPORT-FREEZE-NO: the GNU releases at the end of
+  the `-no` index).
+- `area.cc`: `support_edge_normal_freeze_update()` (called from
+  `step_start()` in `top.cc`, single thread) detects a change of control
+  index and applies, in ascending order, the records of the indices that
+  ended (first call: every index below the first one run). `-yes` stores
+  the displacement image of every node (`NODE_DOF` VERSION_NORMAL at the
+  start of the first step of the new index = end of the previous index);
+  while frozen the normal and tangential stiffness terms use the image
+  (`u_k`, `un_k`) and the matrix drops `k*dt` (damping `c` and density
+  `d/dt` stay; the plastic caps act on the frozen force).
+- 23 probes identical to 9 digits (Professional `support_edge_normal_3`
+  with the record: 5.00999001e-4); the 3 others are the `-no` release.
+  Tests `support_edge_normal_freeze0/1/2/3`,
+  `support_edge_normal_freeze_release1`.
+- Not measured: a mesh whose nodes change during a frozen index (the
+  image is sized at the capture; new nodes use `k u`).
+
 ## Differences with the Professional version
 
-- **`control_support_edge_normal_stiffness_freeze`** (known difference, not
-  decided; BACKLOG C38). GNU: Parse-only (no effect). Professional
-  02-08-2026: Freezes the stiffness forces (manual 6.381);
-  `support_edge_normal_3` 5.00999e-4 vs 5.00998e-4. Status: Open, LOW.
+- **`control_support_edge_normal_stiffness_freeze -no`** (class D,
+  SUPPORT-FREEZE-NO): released at the end of its index in the GNU,
+  ignored by the Professional.
   Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -198,3 +198,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   Residuals class B: METHOD1-VELI-ACTIVATION (one extra veliy increment at activation in the Professional, rule not
   identified), STRESS-RECOVERY-BIRTH (incremental nodal stress with materi_strain_total, pre-existing, also group_time).
   Counts A 61, B 49, C 47, D 72, total 229.
+- L37 (2026-11-26) C38 owner: "vamos a por C38". 26 Professional probes: freeze -yes at index i acts after i (k u frozen
+  at the end of i for the following indices, recaptured by a later -yes, index 0 captures before the first step); -no is
+  ignored by the Professional. Owner: "me parece bien. Registra la pequeña divergencia que mantenemos y documéntala"
+  (follow the Professional, -no releases at the end of its index: class D SUPPORT-FREEZE-NO). RED 5/5 (parse-only),
+  GREEN 5/5; 23/26 probes = Professional to 9 digits, 3 = the -no release. Counts A 61, B 48, C 47, D 73, total 229.
