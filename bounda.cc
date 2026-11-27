@@ -643,7 +643,8 @@ void bounda( )
   integer_range = get_new_int(MRANGE);
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
-  bounda_time = get_new_dbl(DATA_ITEM_SIZE);
+  long int bounda_time_cap = DATA_ITEM_SIZE;
+  bounda_time = get_new_dbl(bounda_time_cap);
 
   db_set_int( NODE_BOUNDED, VERSION_NORMAL );
     // node_bounded_index (manual Professional 6.879): per principal dof
@@ -762,8 +763,17 @@ void bounda( )
           db_error( BOUNDA_TIME_FILE, iboun );
       }
       else if ( db_active_index( BOUNDA_TIME, iboun, VERSION_NORMAL ) ) {
-        db( BOUNDA_TIME, iboun, idum, bounda_time, length_bounda_time, 
-          VERSION_NORMAL, GET );
+        // C129: the table may be longer than DATA_ITEM_SIZE (db_long in
+        // database.cc); copy it through db_dbl/db_len into a buffer of
+        // its own length (the units and factor below scale the copy)
+        length_bounda_time = db_len( BOUNDA_TIME, iboun, VERSION_NORMAL );
+        if ( length_bounda_time>bounda_time_cap ) {
+          delete[] bounda_time;
+          bounda_time_cap = length_bounda_time;
+          bounda_time = get_new_dbl( bounda_time_cap );
+        }
+        array_move( db_dbl( BOUNDA_TIME, iboun, VERSION_NORMAL ),
+          bounda_time, length_bounda_time );
         time = 1;
         // bounda_time_units: convert time and length units in bounda_time
         bounda_time_units[0] = 1.; bounda_time_units[1] = 1.;

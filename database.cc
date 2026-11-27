@@ -24,6 +24,8 @@
 
 #include "tochnog.h" 
 #include "tochnog_exceptions.h"
+#include <map>
+#include <vector>
 
 double   *dbl_data[MDAT][MVERSION]; // pointer to actual double data
 long int *int_data[MDAT][MVERSION]; // pointers to actual integer data
@@ -39,6 +41,39 @@ long int data_required[MDAT];  // data required for this data (for the same inde
 long int print_only[MDAT];     // 0: for reading and printing; 1: for printing only
 long int version_all[MDAT];    // 1: with versions, 0: without versions
 long int db_read[MDAT];        // set to 1 when item is read (GET/GET_IF_EXISTS)
+
+// C129: a DOUBLE_PRECISION item with variable_length set (bounda_time)
+// may hold records longer than its data_length. The dense slot keeps the
+// first data_length values, so db_active_index() and the dense layout of
+// every item are unchanged; the whole record lives in db_long, keyed by
+// (item*MVERSION+version, index). db_dbl() and db_len() return the whole
+// record; db() GET refuses it (its callers have fixed buffers).
+static long int variable_length[MDAT];
+static std::map< std::pair<long int,long int>, std::vector<double> > db_long;
+
+static std::vector<double> *db_long_find( long int data_number,
+  long int index, long int version )
+{
+  if ( !variable_length[data_number] || db_long.empty() ) return NULL;
+  std::map< std::pair<long int,long int>, std::vector<double> >::iterator it =
+    db_long.find( std::make_pair( data_number*MVERSION+version, index ) );
+  return ( it==db_long.end() ) ? NULL : &it->second;
+}
+
+static void db_long_erase( long int data_number, long int index,
+  long int version )
+{
+  if ( !variable_length[data_number] ) return;
+  db_long.erase( std::make_pair( data_number*MVERSION+version, index ) );
+}
+
+static void db_long_erase_item( long int data_number, long int version )
+{
+  if ( !variable_length[data_number] ) return;
+  long int key = data_number*MVERSION+version;
+  db_long.erase( db_long.lower_bound( std::make_pair( key, LONG_MIN ) ),
+    db_long.lower_bound( std::make_pair( key+1, LONG_MIN ) ) );
+}
 
 void db_initialize( long int dof_type[], long int dof_label[] )
 
@@ -62,6 +97,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   array_set( no_index, 0, MDAT );
   array_set( type, 0, MDAT );
   array_set( print_only, 0, MDAT );
+  array_set( variable_length, 0, MDAT );
 
   strcpy(name[ABOVE],"above" );
 
@@ -299,6 +335,9 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   type[BOUNDA_TIME] = DOUBLE_PRECISION;
   data_length[BOUNDA_TIME] = DATA_ITEM_SIZE;
   fixed_length[BOUNDA_TIME] = 0;
+  // C129: tables of any length (Professional earthquake examples: 2500
+  // accelerations; the Professional 02-08-2026 runs 100000 values)
+  variable_length[BOUNDA_TIME] = 1;
   data_class[BOUNDA_TIME] = BOUNDA;
 
   strcpy(name[BOUNDA_TIME_FILE],"bounda_time_file");
@@ -10561,7 +10600,8 @@ long int db( long int idat, long int index, long int *ival,
       db_error( idat, index );
     if ( length<1 )
       db_error( idat, index );
-    if ( length>db_data_length(data_number) ) {
+    if ( length>db_data_length(data_number) &&
+         !variable_length[data_number] ) {
       pri( "Length too small of ", db_name(data_number) );
       pri( "The length is ", db_data_length(data_number) );
       pri( "It should become at least", length );
@@ -10574,8 +10614,26 @@ long int db( long int idat, long int index, long int *ival,
   }
   data_ptr = db_data_length(data_number) * index;
 
+  // C129: a record longer than data_length (variable_length items only)
+  // keeps its first data_length values in the dense slot and the whole
+  // record in db_long; db() GET cannot return it (fixed caller buffers)
+  long int ncopy = length;
+  if ( length>db_data_length(data_number) ) {
+    if ( task!=PUT ) {
+      pri( "Error: this function reads at most DATA_ITEM_SIZE values of ",
+        db_name(data_number) );
+      pri( "The record has ", length );
+      db_error( idat, index );
+    }
+    db_long[ std::make_pair( data_number*MVERSION+version, index ) ] =
+      std::vector<double>( dval, dval+length );
+    ncopy = db_data_length(data_number);
+  }
+  else if ( task==PUT )
+    db_long_erase( data_number, index, version );
+
   if ( db_type(data_number)==INTEGER ) {
-    for ( i=0; i<length; i++ ) {
+    for ( i=0; i<ncopy; i++ ) {
       if ( task==PUT )
         int_data[data_number][version][data_ptr+i] = ival[i];
       else
@@ -10583,7 +10641,7 @@ long int db( long int idat, long int index, long int *ival,
     }
   }
   else {
-    for ( i=0; i<length; i++ ) {
+    for ( i=0; i<ncopy; i++ ) {
       if ( task==PUT )
         dbl_data[data_number][version][data_ptr+i] = dval[i];
       else
@@ -10592,11 +10650,11 @@ long int db( long int idat, long int index, long int *ival,
   }
 
   if ( task==PUT ) {
-    if ( length<db_data_length(data_number) ) {
+    if ( ncopy<db_data_length(data_number) ) {
       if ( db_type(data_number)==INTEGER )
-        int_data[data_number][version][data_ptr+length] = LONG_MIN;
+        int_data[data_number][version][data_ptr+ncopy] = LONG_MIN;
       else
-        dbl_data[data_number][version][data_ptr+length] = DBL_MAX;
+        dbl_data[data_number][version][data_ptr+ncopy] = DBL_MAX;
     }
   }
 
@@ -10874,6 +10932,10 @@ double *db_dbl( long int idat, long int index, long int version )
   if ( db_type(data_number)!=DOUBLE_PRECISION ) db_error( idat, index );
   db_read[data_number] = 1;
 
+  std::vector<double> *long_record = db_long_find( data_number, index,
+    version );
+  if ( long_record!=NULL ) return &(*long_record)[0];
+
   data_ptr = data_length[data_number] * index;
   ptr = &dbl_data[data_number][version][data_ptr];
 
@@ -10894,6 +10956,7 @@ void db_delete( long int idat, long int version )
   }
 
   if ( db_max_index(idat,ldum,version,GET)>=0 ) {
+    db_long_erase_item( data_number, version );
     if      ( db_type(data_number)==INTEGER )
       delete[] int_data[data_number][version];
     else
@@ -10916,6 +10979,7 @@ void db_delete_index( long int idat, long int index, long int version )
   }
 
   if ( db_active_index(idat,index,version) ) {
+    db_long_erase( data_number, index, version );
     length = db_data_length( idat );
     if      ( db_type(idat)==INTEGER )
       array_set( db_int(idat,index,version), LONG_MIN, length );
@@ -11039,7 +11103,11 @@ long int db_len( long int idat, long int index, long int version )
   }
 
   l = data_length[data_number];
-  if ( fixed_length[data_number] )
+  std::vector<double> *long_record = db_long_find( data_number, index,
+    version );
+  if ( long_record!=NULL )
+    length = (long int) long_record->size();
+  else if ( fixed_length[data_number] )
     length = l;
   else if ( db_active_index( idat, index, version ) ) {
     data_ptr = l * index;

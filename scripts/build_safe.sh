@@ -3963,6 +3963,18 @@ expected_error_ok "$T2026" bounda_time_smc_error1
 expected_error_ok "$T2026" bounda_time_smc_error2
 expected_error_ok "$T2026" bounda_time_smc_error3
 expected_error_ok "$T2026" bounda_time_smc_error4
+# C129: a bounda_time table of 2500 values read with include inside the
+# record (target sin(20) at load index 2000), and the records after an
+# include are read (velx 1.5 in the .dbs; the targets after the include
+# were lost before, so the .dbs value is checked too).
+run_ok "$T2026" bounda_time_long1
+run_ok "$T2026" include_continue1
+if LC_ALL=C awk '$1=="node_dof" && $2==2 {v=$3} END {exit !(v==1.5)}' \
+     "$T2026/include_continue1.dbs" 2>/dev/null; then
+  check_ok "include_continue1 (velx 1.5 after the include)"
+else
+  check_fail "include_continue1" "velx of node 2 is not 1.5"
+fi
 # Bonded-soil generalised Cam clay (6.700, 4.21, 4.38; GNU definition, the
 # Professional 02-08-2026 never runs the model): analytic isotropic
 # compression and tension, constant-volume shear, drained triaxial,

@@ -1,0 +1,2 @@
+bounda_time 40 0. 0. 10. 10.
+end_data

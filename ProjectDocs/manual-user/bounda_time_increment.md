@@ -37,6 +37,22 @@ At `t=0.` (k=0) the load is `1.`, at `t=0.01` (k=1) it is `2.` and at `t=0.02`
 (k=2) it is `3.`. The load stays at `3.` for any later time (k is clamped to the
 last index).
 
+## Long tables
+
+`bounda_time` holds any number of values (the Professional earthquake
+examples have 2500, the Professional 02-08-2026 runs 100000). A long
+table is best kept in its own file and read with `include` inside the
+record (see [include](include.md)):
+
+```
+bounda_time 40 include acc.txt
+bounda_time_increment 40 0.01
+```
+
+Before C129 (2026-11-27) the GNU stopped on tables longer than 190
+values. Test `validation-suite/test-2026/bounda_time_long1.dat` (2500
+values, = Professional).
+
 ## Differences with the Professional version
 
 - **`bounda_time_increment` tables** (deliberate divergence decided by the

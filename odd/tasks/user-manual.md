@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -302,3 +302,11 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   (4.99999999993; Pro 4.999999999923). mpc1 (all masters bounded) and mpc8 (bounded slave) unchanged. Differential with
   and without the change on the 64 validation-suite mpc inputs: only truss13. test-2026 truss13 back to the default
   iterations (RED rc 1 on 8dd0a9a+). Counts A 61 / B 39 / C 49 / D 76 = 225.
+- L55 (2026-11-27) C129. Owner: "sigue", then "adelante" for the variable length of bounda_time only (a fixed larger
+  data_length costs data_length x (max index + 1); suite indices reach 4143). Done: database.cc variable_length item
+  (dense slot = first 190 values, whole record in db_long; db_dbl/db_len whole, db() GET refuses), bounda.cc copies via
+  db_dbl, input.cc record buffers grow. Pro 02-08-2026 runs >= 100000 values; GNU = Pro on 2500 (include), 2600
+  (inline), 100000 (t 999.5: 0.456036). New defect found and fixed: the end_data of an included file ended the GNU
+  data part (records after an include lost) and include inside a record was refused; include now transparent in
+  input_read_string (= Pro). Differential vs fa9d9d0 on 1084 inputs with include / bounda_time: no change (wall clock,
+  a parallel tn.tmp race). Tests bounda_time_long1, include_continue1. Counts A 61 / B 38 / C 49 / D 76 = 224.

@@ -129,7 +129,7 @@ void input( )
     *dof_amount=NULL, *initialization_values=NULL;
   double d=0., ddum[1], *dval=NULL;
   char str_total[MCHAR], str[MCHAR], str_tmp[MCHAR];
-  long int include_depth = 0;
+  long int mlength = MLENGTH;
 
   integer_range = get_new_int(MRANGE);
   range = get_new_int(MRANGE);
@@ -923,17 +923,6 @@ void input( )
   input_skip_comment( str );
   while ( strcmp(str,"end_data") ) {
 
-      // if the end_data of an included file is reached, restore the
-      // main input stream and continue with the remaining records
-    if ( !strcmp(str,"end_data") && include_reading ) {
-      include_file_stream.close();
-      include_reading = 0;
-      include_depth = 0;
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      continue;
-    }
-
       // data item name
     input_skip_comment( str );
     if ( echo ) cout << str << " ";
@@ -1057,29 +1046,7 @@ void input( )
       continue;
     }
 
-    // include a data file
-    if ( idat==INCLUDE ) {
-      if ( include_depth>=1 ) {
-        pri( "\nError in data part." );
-        pri( "include files cannot contain an include." );
-        exit(TN_EXIT_STATUS);
-      }
-      // read the file name
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
-      include_file_stream.open( str );
-      if ( !include_file_stream ) {
-        pri( "\nError in data part." );
-        pri( "Cannot open include file ", str );
-        exit(TN_EXIT_STATUS);
-      }
-      include_reading = 1;
-      include_depth = 1;
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      continue;
-    }
+    // include: handled inside input_read_string (C129)
 
     check( idat, CHECK_USAGE_AND_ERROR );
 
@@ -1266,10 +1233,17 @@ void input( )
           }
         }
         length = iv + 1;
-        if ( length>MLENGTH-1 ) {
-          pri( "\nError in data part. Record length exceeds MLENGTH." );
-          pri( "\nIncrease MLENGTH in input.cc." );
-          exit(TN_EXIT_STATUS);
+        if ( length>mlength-1 ) {
+          // C129: grow the record buffers (a bounda_time table may hold
+          // any number of values, as in the Professional)
+          long int new_mlength = 2*mlength;
+          long int *new_ival = get_new_int( new_mlength );
+          double *new_dval = get_new_dbl( new_mlength );
+          array_move( ival, new_ival, mlength );
+          array_move( dval, new_dval, mlength );
+          delete[] ival; delete[] dval;
+          ival = new_ival; dval = new_dval;
+          mlength = new_mlength;
         }
       }
     }
@@ -1459,6 +1433,39 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       exit(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
+
+      // C129: include is transparent, as in the Professional 02-08-2026:
+      // the words of the included file are read as if typed in place,
+      // also inside a record (bounda_time 40 include acc.txt), and its
+      // end_data returns to the main input, whose remaining records are
+      // read (before, the end_data of an included file ended the data
+      // part and the records after the include were lost)
+    if ( include_reading && !strcmp(str,"end_data") ) {
+      include_file_stream.close();
+      include_reading = 0;
+      goto start_of_input_read_string;
+    }
+    if ( !strcmp(str,"include") ) {
+      if ( include_reading ) {
+        pri( "\nError in data part." );
+        pri( "include files cannot contain an include." );
+        exit(TN_EXIT_STATUS);
+      }
+      if ( !input_word( cin, str, 0 ) ) {
+        pri( "\nError in data part." );
+        pri( "Unexpected end of input detected after include." );
+        exit(TN_EXIT_STATUS);
+      }
+      if ( echo ) cout << "\ninclude " << str << "\n";
+      include_file_stream.open( str );
+      if ( !include_file_stream ) {
+        pri( "\nError in data part." );
+        pri( "Cannot open include file ", str );
+        exit(TN_EXIT_STATUS);
+      }
+      include_reading = 1;
+      goto start_of_input_read_string;
+    }
   }
 
   if ( !strcmp(str,"start_define") ) {
