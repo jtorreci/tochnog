@@ -110,7 +110,10 @@ void beam_2d( long int element, long int element_group, double coord[],
   // -updated_without_rotation (initial coordinates fixed).
   db( GROUP_BEAM_MEMORY, element_group, &memory, ddum,
     ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( memory==-TOTAL_LINEAR ) memory = -UPDATED_WITHOUT_ROTATION;
+  // -updated_linear: accepted by the Professional 02-08-2026 with the
+  // linear result (probes bul), as -total_linear
+  if ( memory==-TOTAL_LINEAR || memory==-UPDATED_LINEAR )
+    memory = -UPDATED_WITHOUT_ROTATION;
   if ( memory!=-UPDATED && memory!=-UPDATED_WITHOUT_ROTATION )
     db_error( GROUP_BEAM_MEMORY, element_group );
 
@@ -508,7 +511,10 @@ void beam_local( long int element, long int element_group, long int record,
   }
   db( GROUP_BEAM_MEMORY, element_group, &memory, ddum,
     ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( memory==-TOTAL_LINEAR ) memory = -UPDATED_WITHOUT_ROTATION;
+  // -updated_linear: accepted by the Professional 02-08-2026 with the
+  // linear result (probes bul), as -total_linear
+  if ( memory==-TOTAL_LINEAR || memory==-UPDATED_LINEAR )
+    memory = -UPDATED_WITHOUT_ROTATION;
   if ( memory!=-UPDATED && memory!=-UPDATED_WITHOUT_ROTATION )
     db_error( GROUP_BEAM_MEMORY, element_group );
 
@@ -556,8 +562,20 @@ void beam_local( long int element, long int element_group, long int record,
   }
   array_subtract( &initial_coord[3], &initial_coord[0], ex0, 3 );
   L = array_size( ex0, 3 );
-  array_subtract( &new_coord[3], &new_coord[0], ex, 3 );
-  Lnew = array_size( ex, 3 );
+  // BEAM-UPDATED-LINEAR (2026-11-27, Professional 02-08-2026 probes bul):
+  // the -updated beam takes its local axes and its length from the
+  // deformed geometry at the START of the step (old_coord); within the step
+  // the axes do not follow the velocity. Before, the GNU took the axes from
+  // the end-of-step chord (new_coord) and the initial length.
+  if ( memory==-UPDATED ) {
+    array_subtract( &old_coord[3], &old_coord[0], ex, 3 );
+    Lnew = array_size( ex, 3 );
+    L = Lnew;
+  }
+  else {
+    array_subtract( &new_coord[3], &new_coord[0], ex, 3 );
+    Lnew = array_size( ex, 3 );
+  }
   if ( L<=0. || Lnew<=0. ) {
     pri( "Error: zero length detected in beam ", element );
     exit_tn_on_error();

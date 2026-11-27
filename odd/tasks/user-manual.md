@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale) + B BEAM-UPDATED-LINEAR | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -258,3 +258,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   tried and reverted: -updated rows are held by the chord rotation after iteration 1). New class B BEAM-UPDATED-LINEAR: Pro
   accepts -updated with materi_velocity_integrated and is linear; GNU co-rotational gives singular / arbitrary axial velocity.
   Tests beam_axial_free1..3. Counts: A 61, B 41, C 48, D 75, total 225.
+- L49 (2026-11-27) BEAM-UPDATED-LINEAR owner: "mejor como Pro, si no da divergencias o cosas sin sentido". Correction of L48:
+  the Professional -updated beam is not linear; one step looked linear because it uses the step-start geometry. Probes bul
+  (10 steps): Pro axes and length from the geometry at the start of each step; -updated_linear = linear. GNU beam_local() now
+  the same (all 3D probes = Pro); 2D beam_2d unchanged (Pro 2D singular). The free axial dof with -updated drifts in both
+  versions (Pro velx 1.5009 = GNU). group_beam_memory_updated1 0.2399880 -> 0.24. Tests group_beam_memory_updated_steps1/2,
+  group_beam_memory_updated_linear1. Counts: A 61, B 40, C 48, D 75, total 224.

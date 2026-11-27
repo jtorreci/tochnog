@@ -3560,7 +3560,16 @@ run_ok "$T2026" group_beam_memory_default1
 beam_rec_check group_beam_memory_default1 element_beam_force_moment 1 "0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0"
 beam_rec_check group_beam_memory_default1 node_dof 2 "0 0.01 0 0 0.01 0 0 0 0.015"
 run_ok "$T2026" group_beam_memory_updated1
-beam_rec_check group_beam_memory_updated1 element_beam_force_moment 1 "0 -0.239988 0 0 0 -0.239988 0 0.239988 0 0 0 0"
+beam_rec_check group_beam_memory_updated1 element_beam_force_moment 1 "0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_steps1
+beam_rec_check group_beam_memory_updated_steps1 node_dof 2 "0 0.03 0 0 0.3 0 0 0 0.4389861686"
+beam_rec_check group_beam_memory_updated_steps1 element_beam_force_moment 1 "0 -3.427780396 0 0 0 -3.469348361 0 3.427780396 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_steps2
+beam_rec_check group_beam_memory_updated_steps2 node_dof 2 "1.500900405 0.03 0 14.00900405 0.3 0 0 0 -4.05e-05"
+beam_rec_check group_beam_memory_updated_steps2 element_beam_force_moment 1 "0 0 0 0 0 0.0001619635664 0 0 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_linear1
+beam_rec_check group_beam_memory_updated_linear1 node_dof 2 "0 0.03 0 0 0.3 0 0 0 0.45"
+beam_rec_check group_beam_memory_updated_linear1 element_beam_force_moment 1 "0 -3.6 0 0 0 -3.6 0 3.6 0 0 0 0"
 run_ok "$T2026" group_beam_plane_3d1
 beam_rec_check group_beam_plane_3d1 element_beam_direction 1 "1 0 0 0 0 1 0 -1 0"
 beam_rec_check group_beam_plane_3d1 node_dof 2 "0 1.666666667e-03 0 0 1.666666667e-03 0 0 0 2.5e-03"

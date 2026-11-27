@@ -83,9 +83,9 @@ reference points (0.5, 3, 0) (local z = global y) and (0.5, 2, -3)
   `bounda_dof`) solves with the default `-total_linear` memory and every
   solver; the axial dof stays 0, as in the Professional 02-08-2026
   (BEAM-AXIAL-FREE closed 2026-11-27, tests `beam_axial_free1`..`3`). With
-  `group_beam_memory -updated` the axial dof is singular in the first
-  iteration and then only held by the chord rotation
-  (BEAM-UPDATED-LINEAR): restrain it or add a truss.
+  `group_beam_memory -updated` it is only held by the rotation of the
+  chord between steps and gets a large axial velocity, in both versions
+  (`group_beam_memory_updated_steps2`): restrain it or add a truss.
 - The perpendicularity check of `group_beam_direction_z` /
   `element_beam_direction_z` uses a tolerance of 1e-3 on the cosine
   (the Professional tolerance is not known).
