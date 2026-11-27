@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147 | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -296,3 +296,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   Differential vs HEAD on 40 mpc inputs: only eps_iso1 (intended) and a wall-clock time_calculation. Tests
   mpc_element_group_eps_iso1 (records), _eps_iso3, _eps_iso4; suite 1551 OK / 0 FALLO. New class B C147 (tria6 master:
   Pro linear corner interpolation, GNU quadratic). Counts A 61 / B 40 / C 49 / D 76 = 226.
+- L54 (2026-11-27) C128. Owner: "adelante". Done: mpc_node_apply (mpc.cc) eliminates a tie inside the solve when its
+  slave is free and at least one master is free (before: all masters free). Every truss13 tie has a bounded master, so
+  all were value-constrained (factor ~0.48 per iteration: 3.87 / 6.13 at 2 iterations). Now 5 / 5 at 2 iterations
+  (4.99999999993; Pro 4.999999999923). mpc1 (all masters bounded) and mpc8 (bounded slave) unchanged. Differential with
+  and without the change on the 64 validation-suite mpc inputs: only truss13. test-2026 truss13 back to the default
+  iterations (RED rc 1 on 8dd0a9a+). Counts A 61 / B 39 / C 49 / D 76 = 225.

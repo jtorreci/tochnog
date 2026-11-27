@@ -1781,25 +1781,33 @@ void mpc_node_apply( void )
       // the eligibility inputs, evaluated per pass: the slave dof is free
       // unless a DIRECT bounda record of the current pass owns it (the
       // per-pass clearing above removed the flags the mpc machinery itself
-      // set on earlier passes), and all master dofs are free unknowns.
-      // Ties touching a directly prescribed dof keep the value-constrained
-      // semantics (measured byte-identical: mpc1 Dirichlet master, mpc8
-      // bounda'd slave).
+      // set on earlier passes), and the master nodes exist with at least
+      // one free master dof. A directly prescribed slave or an all-bounded
+      // master set keeps the value-constrained semantics (measured
+      // byte-identical: mpc1 Dirichlet master, mpc8 bounda'd slave).
       long int slave_free = 1;
       if ( db_active_index( NODE, node_0, VERSION_NORMAL ) ) {
         long int *nb = db_int( NODE_BOUNDED, node_0, VERSION_NORMAL );
         if ( nb[ipuknwn_0] ) slave_free = 0;
       }
-      long int masters_free = 1;
+      // C128: a tie with some bounded masters is eligible too when at least
+      // one master is free (solve() folds the slave row into the free
+      // masters only; a bounded master has no increment). Before C128 such
+      // ties stayed value-constrained and converged one iteration behind
+      // (Professional truss13: 3.87 / 6.13 with 2 iterations, Professional
+      // 5 / 5). A tie whose masters are all bounded (mpc1) is a known value
+      // and stays value-constrained.
+      long int masters_free = 1, masters_any_free = 0;
       for ( i=0; i<nmaster; i++ ) {
         if ( !db_active_index( NODE, master_nodes[i], VERSION_NORMAL ) )
           masters_free = 0;
         else {
           long int *nbm = db_int( NODE_BOUNDED, master_nodes[i],
             VERSION_NORMAL );
-          if ( nbm[master_dofs[i]/nder] ) masters_free = 0;
+          if ( !nbm[master_dofs[i]/nder] ) masters_any_free = 1;
         }
       }
+      if ( !masters_any_free ) masters_free = 0;
 
       // energy-consistent elimination: register the ELIGIBLE ties in the
       // slave map consumed by solve() (only when the slave node still
@@ -1816,8 +1824,9 @@ void mpc_node_apply( void )
       // - the -veln generated free ties (from_bounda, validation_8),
       // - explicit user records with a free slave and free masters
       //   (mpc9; condensed diagonal K22+K33 = 11/6, v2 = 5/11).
-      // Ties touching a DIRECTLY bounded dof (mpc7's bounded master, mpc1's
-      // master, mpc8's slave) stay value-constrained in every class.
+      // Ties with a DIRECTLY bounded slave (mpc8) or with only bounded
+      // masters (mpc1) stay value-constrained in every class; ties with
+      // some bounded and some free masters are eliminated (C128).
       {
         long int already = 0, ig0 = node_0*npuknwn + ipuknwn_0;
         for ( long int it=0; it<mpc_tie_count; it++ )

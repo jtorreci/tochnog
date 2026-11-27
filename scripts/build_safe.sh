@@ -3229,7 +3229,8 @@ mpc_check control_mpc_element_group_no1 ""
 # air3, air4 and group2, the manual cases (DIVERGENCES
 # TRUSS-DISTRIBUTE-AIR-DEFAULT / -AIR-NO / -ISO-SELECTION). truss10-15 and
 # mpc2 are copies of the Professional test/other examples (truss13 with
-# the GNU element number and 50 iterations, BACKLOG C128).
+# the GNU element number; its force targets at the default 2 iterations
+# pin C128).
 td_check() {
   local t="$1" want_e="$2" want_m="$3" got_e got_m
   run_ok "$T2026" "$t"
