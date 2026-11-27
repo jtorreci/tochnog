@@ -90,8 +90,11 @@ tria3 refined with `-nothing`:
 
 ## Pending
 
-- `element_delete_factor` is not printed by the GNU (`external = 0`), the
-  Professional prints it: C124.
+- Slow deletion with gravity: a node shared only by partially deleted
+  elements moves far more than in the Professional: C145. (C124, the
+  printing of `element_delete_factor` / `element_rhside_delete`, closed
+  2026-11-27: both records are `external = 1`; the factor alone would make
+  a `.dbs` fail as input.)
 - `-average` ignores the node-only filters and `geometry_node_type` of the
   geometry (the middle coordinate is not a node).
 - Other all-nodes selections (`control_mesh_split_only`,

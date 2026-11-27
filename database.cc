@@ -3012,7 +3012,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   strcpy(name[ELEMENT_DELETE_FACTOR],"element_delete_factor");
   type[ELEMENT_DELETE_FACTOR] = DOUBLE_PRECISION;
   data_length[ELEMENT_DELETE_FACTOR] = 1;
-  external[ELEMENT_DELETE_FACTOR] = 0;
+  external[ELEMENT_DELETE_FACTOR] = 1;
   version_all[ELEMENT_DELETE_FACTOR] = 1;
   data_class[ELEMENT_DELETE_FACTOR] = ELEMENT;
   data_required[ELEMENT_DELETE_FACTOR] = ELEMENT;
@@ -3243,7 +3243,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   type[ELEMENT_RHSIDE_DELETE] = DOUBLE_PRECISION;
   data_length[ELEMENT_RHSIDE_DELETE] = MNOL*npuknwn;
   fixed_length[ELEMENT_RHSIDE_DELETE] = 0;
-  external[ELEMENT_RHSIDE_DELETE] = 0;
+  external[ELEMENT_RHSIDE_DELETE] = 1;
   data_class[ELEMENT_RHSIDE_DELETE] = ELEMENT;
   data_required[ELEMENT_RHSIDE_DELETE] = ELEMENT;
 

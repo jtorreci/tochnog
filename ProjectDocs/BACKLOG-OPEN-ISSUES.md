@@ -3063,6 +3063,16 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C146. `control_print_database -separate_index / -separate_sequential` are not implemented (C124 probes, 2026-11-27)
+
+- **Found:** `delete_geometry_direct2` with `control_print_database 0 -separate_index` or `-separate_sequential`: the Professional 02-08-2026 writes `d_0.dbs`, or `d_0000.dbs` .. `d_0003.dbs` (one per step). The GNU `print_database` (print_db.cc) only names a file for `-yes` (`<base><icontrol>.dbs`); any other value writes `tn.tmp`, with no error. Pre-existing.
+- **Severity:** LOW. **Effort:** small (file names in print_db.cc, as the other `-separate_*` printers).
+
+### C145. Slow deletion with gravity: displacement of a node of the partially deleted elements (C124 probes, 2026-11-27)
+
+- **Found:** `delete_geometry_direct2` plus `group_materi_density 0 2.` and `force_gravity 0 -10.` (elements 1, 2, 5, 6 at `element_delete_factor` 0.4). Node 7 (1,1), shared only by those four elements: GNU vely -2.8e9 / -5.2e9 / -7.2e9 / -8.8e9 per step, Professional 02-08-2026 vely -740 (disy -184). `element_rhside_delete` and `element_delete_factor` equal the Professional; the other nodes agree. Pre-existing (the pre-C116 binary gives the same -8.8e9). Not investigated (see the stiffness scaling of `delete_factor_element_matrix_scaling`).
+- **Severity:** LOW. **Effort:** unknown.
+
 ### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27)
 
 - **Measured**: quad4 cantilever 4x2 in bending, `-updated_linear`,
@@ -3181,10 +3191,11 @@ Original report:
 - **Severity:** MEDIUM (abort). **Effort:** small for `point_el` (the prism15 Newton with the prism6 shape), medium for `force_element_edge`. Scheduled with F5 T4 U5b (`control_mesh_split_element_to -prism6`).
 - **Resolution (part, F5 T4 U5b):** `point_el()` serves `-prism6` through the prism15 Newton branch with the linear shape; the Professional `other/prism6` (split to prism6, `post_point` sigzz 1) now runs. Open: the `area.cc` edge / face loads have no `-prism6` side table (mixed faces), so `other/extrude2` stops with `Error: prism6 not available for force_element_edge.` (severity LOW now, effort medium).
 
-### C124. `element_delete_factor` is not printed by the GNU (F5 T4 U4, 2026-11-08)
+### C124. `element_delete_factor` is not printed by the GNU (F5 T4 U4, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** `control_mesh_delete_geometry` with `control_mesh_delete_geometry_factor 0.2 0.6` over four steps on a 4x4 quad4 mesh: the Professional 02-08-2026 prints `element_delete_factor` 0.7 / 0.6 / 0.5 / 0.4 per step in the `.dbs`; the GNU keeps the record internal (`external[ELEMENT_DELETE_FACTOR] = 0`, database.cc) and prints nothing. The deletion itself agrees (same elements kept or removed). Pre-existing, not caused by U4. DIVERGENCES C124-DELETE-FACTOR-PRINT.
 - **Severity:** LOW. **Effort:** small (mark the record external, check its value against the Professional per step).
+- **Resolution (2026-11-27):** `element_delete_factor` and `element_rhside_delete` are external (database.cc), so the `.dbs` prints them as the Professional does. The factor equals the Professional per step (0.7 / 0.6 / 0.5 / 0.4, via `control_print`), and `element_rhside_delete` equals it with gravity (max 5.0, difference 0). Printing only the factor would break a run from the `.dbs` (a partially deleted element without `element_rhside_delete` stops with `Program error detected for data: element_rhside_delete`); with both the `.dbs` runs as input. Check in build_safe.sh after `delete_geometry_direct2`.
 
 ### C123. Default of `control_mesh_delete_geometry_projection_type` (F5 T4 U4, 2026-11-08) — DECIDED 2026-11-08 (class D, Professional-suspect)
 
@@ -4130,7 +4141,9 @@ Original report:
 | C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el | LOW | small |
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
-| C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) | LOW | small |
+| C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
+| C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
+| C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
 | C123 | F5 T4 U4 | default of `control_mesh_delete_geometry_projection_type`: manual 6.166 filled vs 6.173 `-project_exact`; Professional edge only — decided 2026-11-08: filled 6.166 default kept | LOW | — |
 | C122 | F5 T4 U3 | `-time_current` dependency at the end of the step (GNU) vs the middle of the step (Professional); Professional total-linear stress summed per step — decided 2026-11-08: class D, GNU kept | LOW | — |
 | C121 | T3 verifier | Professional `other/hypo10.dat` misses its own disx target (GNU -4.0e-09, target 9.84e-08) | LOW | unknown |

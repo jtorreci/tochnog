@@ -2770,6 +2770,13 @@ u4_list_check delete_geometry_projection3 element "1 2 3 4 5 8 9 12 13 14 15 16"
 expected_error_ok "$T2026" delete_geometry_projection_error1
 u4_list_check delete_geometry_direct1 element "3 4 7 8 9 10 11 12 13 14 15 16"
 u4_list_check delete_geometry_direct2 element "$U4_ALL16"
+# C124: element_delete_factor and element_rhside_delete are printed in the
+# .dbs, as the Professional 02-08-2026 (factor 0.4 on elements 1 2 5 6)
+if awk '$1=="element_delete_factor" { n++; d=$3-0.4; if (d<0) d=-d; if (d>1.e-6) bad=1 } $1=="element_rhside_delete" { r++ } END { exit (bad || n!=4 || r!=4) }' "$T2026/delete_geometry_direct2.dbs"; then
+  check_ok "delete_geometry_direct2 (element_delete_factor 0.4 and element_rhside_delete printed, C124)"
+else
+  check_fail "delete_geometry_direct2" "element_delete_factor / element_rhside_delete not printed as the Professional"
+fi
 expected_error_ok "$T2026" delete_geometry_direct_error1
 u4_count_check refine_locally_only_method1 16 14
 u4_count_check refine_locally_only_method2 32 25
