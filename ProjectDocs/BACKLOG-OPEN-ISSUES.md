@@ -3063,6 +3063,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27)
+
+- **Found:** the C127 probe `mpc_element_group_eps_iso1` with the master element a tria6 (1 11 3 12 13 4, midside node 13 at 1 0.5): the Professional 02-08-2026 ties node 6 (1 0.5) to the corners 3 and 4 with 0.5 0.5, and a node at 1.0004 0.25 with 0.7501 0.2499 (the linear interpolation of the corner nodes); the GNU ties with the quadratic shape functions (node 6 to the midside node 13 with factor 1; 0.375 / 0.75 / -0.125 at y 0.25). The quadratic tie is the interpolation of the master element; the linear one is not compatible along a curved displacement field. Pre-existing, not caused by C127. Quad8 / quad9 / tet10 / hex masters not measured.
+- **Severity:** LOW. **Effort:** unknown (decide; measure the other quadratic masters).
+
 ### C146. `control_print_database -separate_index / -separate_sequential` are not implemented (C124 probes, 2026-11-27)
 
 - **Found:** `delete_geometry_direct2` with `control_print_database 0 -separate_index` or `-separate_sequential`: the Professional 02-08-2026 writes `d_0.dbs`, or `d_0000.dbs` .. `d_0003.dbs` (one per step). The GNU `print_database` (print_db.cc) only names a file for `-yes` (`<base><icontrol>.dbs`); any other value writes `tn.tmp`, with no error. Pre-existing.
@@ -3174,10 +3179,11 @@ Original report:
 - **Found:** the Professional 02-08-2026 example `other/truss13` (a truss EA 100 split by `control_mesh_truss_distribute_mpc_exact` over two soft quad4, E 1, joined by a stiff interface, 1e10): with the default 2 equilibrium iterations the GNU gives the truss forces 3.866 / 6.134, the Professional 5 / 5 (the symmetric analytic answer); with 50 iterations the GNU gives 5.0000001 / 5.0000002. The same happens on the binary before U7 with the same mpc records written by hand, so the cause is the mpc solve (staggered tie map, DIAG-SOLVE-MIXTO §16/§21), not the generation. The test-2026 copy of `truss13` adds `control_timestep_iterations 20 50`.
 - **Severity:** LOW. **Effort:** medium (mpc condensation with a direct-solver breakdown fallback; see the mpc notes in `mpc_node_apply`).
 
-### C127. `mpc_element_group` factors of nodes slightly outside the master element (F5 T4 U6, 2026-11-08)
+### C127. `mpc_element_group` factors of nodes slightly outside the master element (F5 T4 U6, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** the U6 `mpc_element_group_eps_iso` probes: a node 4.e-4 outside a unit quad4 (8.e-4 in isoparametric coordinates) tied with `mpc_element_group_eps_iso 1.e-3` gets the extrapolated shape functions in the GNU (`mpc_weights_polish` solves x(iso) = point without clamping: -0.0002 -0.0002 0.5002 0.5002 on the four nodes), the Professional 02-08-2026 writes the clamped ones (0.5 0.5 on the edge nodes). Nodes slightly outside near a corner (1.0001 0 beside the corner 1 0) are not found by `point_el()` at all (finite-difference descent), the Professional ties them to the corner. Pre-existing: the default path (eps 1.e-4) has the same behaviour; U6 left it unchanged. DIVERGENCES C127-MPC-OUTSIDE-WEIGHTS.
 - **Severity:** LOW. **Effort:** small (clamp the iso coordinates of an accepted outside node, as `mpc_closest_weights` does; changes the factors of existing inputs with such nodes by at most eps_iso).
+- **Resolution (2026-11-27):** `mpc_inside_weights()` (mpc.cc) gives an accepted node the factors of the clamped location, measured on the Professional 02-08-2026 with 11 probes (quad4 and tria3 masters, eps 1.e-3 and 1.e-4, edge and corner): quad4 = clamped isoparametric coordinates (0.5 0.5; 0.75 0.25; corner factor 1), tria3 = negative barycentric coordinate set to zero and the others renormalized (0.5002 0.4998, 0.7501 0.2499). Tensor-product masters use the Gauss-Newton inversion `mpc_iso_invert()` (split from `mpc_weights_polish()`), which also finds the nodes near a corner that the `point_el()` descent missed. Equal on all probes except the acceptance itself (1.2e-3 outside with eps 1.e-3: the GNU follows the manual, DIVERGENCES MPC-ELEMENT-GROUP-EPS-ISO). Tests `mpc_element_group_eps_iso1` (now its records), `_eps_iso3` (corners), `_eps_iso4` (tria3). New: C147.
 
 ### C126. `control_mesh_remove -method3` is not implemented (F5 T4 U5c, 2026-11-08) — RESOLVED 2026-11-13
 
@@ -4141,6 +4147,7 @@ Original report:
 | C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el | LOW | small |
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
+| C147 | C127 probes | `mpc_element_group` with a quadratic master (tria6): the Professional ties with the linear corner interpolation, the GNU with the quadratic shape functions | LOW | unknown |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |

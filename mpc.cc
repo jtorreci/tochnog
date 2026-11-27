@@ -351,19 +351,36 @@ static void mpc_polish_weights( double iso[], long int nnx, long int nny,
 // Gauss-Newton polish of the isoparametric inversion x(iso) = point for a
 // tensor-product master; on success weight[] holds the machine-precision
 // shape functions, on any failure the point_el weights are restored
+static long int mpc_iso_invert( double point[], double coords[],
+  long int name, long int nnol, double iso_best[] );
+
 static void mpc_weights_polish( double point[], double coords[],
   double weight[], long int name, long int nnol )
 
 {
   long int nnx=0, nny=0, nnz=0;
+  double iso[3];
+  mpc_polish_dims( name, &nnx, &nny, &nnz );
+  if ( !mpc_iso_invert( point, coords, name, nnol, iso ) ) return;
+  mpc_polish_weights( iso, nnx, nny, nnz, weight );
+}
+
+// Gauss-Newton inversion x(iso) = point for a tensor-product master
+// (mpc_polish_dims), starting at the element centre; returns 1 when the
+// residual reaches machine precision (iso_best[] then holds the
+// isoparametric coordinates, also outside [-1,1]), 0 otherwise
+static long int mpc_iso_invert( double point[], double coords[],
+  long int name, long int nnol, double iso_best[] )
+
+{
+  long int nnx=0, nny=0, nnz=0;
   mpc_polish_dims( name, &nnx, &nny, &nnz );
   long int niso = ( nnx>1 ) + ( nny>1 ) + ( nnz>1 );
-  if ( niso<1 || niso>ndim ) return;
+  if ( niso<1 || niso>ndim ) return 0;
 
   double h_xi[MPOINT], p_xi[MPOINT], h_eta[MPOINT], p_eta[MPOINT],
-    h_zeta[MPOINT], p_zeta[MPOINT], iso[3], iso_best[3], weight_in[MPOINT],
+    h_zeta[MPOINT], p_zeta[MPOINT], iso[3],
     resid[MDIM], jac[MDIM*3], normal[9], rhside[3], delta[3];
-  for ( long int i=0; i<nnol; i++ ) weight_in[i] = weight[i];
 
   // element scale for the convergence test
   double scale = 0.;
@@ -376,7 +393,7 @@ static void mpc_weights_polish( double point[], double coords[],
     if ( d2>scale ) scale = d2;
   }
   scale = sqrt( scale );
-  if ( scale<=0. ) return;
+  if ( scale<=0. ) return 0;
   double tol = 1.e-14*scale;
 
   iso[0] = iso[1] = iso[2] = 0.;
@@ -428,19 +445,14 @@ static void mpc_weights_polish( double point[], double coords[],
           normal[j*niso+k] += jac[idim*niso+j]*jac[idim*niso+k];
       }
     }
-    if ( !mpc_polish_solve( niso, normal, rhside ) ) {
-      array_move( weight_in, weight, nnol );
-      return;
-    }
+    if ( !mpc_polish_solve( niso, normal, rhside ) ) return 0;
     double dnorm = 0.;
     for ( long int j=0; j<niso; j++ ) {
       delta[j] = rhside[j];
       dnorm += delta[j]*delta[j];
     }
-    if ( sqrt( dnorm )*scale<1.e-16 && err>tol ) {
-      array_move( weight_in, weight, nnol );
-      return;   // GN stalled short of machine precision: keep point_el
-    }
+    if ( sqrt( dnorm )*scale<1.e-16 && err>tol )
+      return 0;   // GN stalled short of machine precision
     // damped update: halve the step while it does not reduce the residual
     double step = 1.;
     long int ih = 0;
@@ -464,16 +476,9 @@ static void mpc_weights_polish( double point[], double coords[],
       }
       step *= 0.5;
     }
-    if ( ih==30 ) {
-      array_move( weight_in, weight, nnol );
-      return;   // no progress: keep the point_el weights
-    }
+    if ( ih==30 ) return 0;   // no progress
   }
-  if ( err_best>tol ) {
-    array_move( weight_in, weight, nnol );
-    return;
-  }
-  mpc_polish_weights( iso_best, nnx, nny, nnz, weight );
+  return err_best<=tol;
 }
 
 static long int mpc_element_is_linear( long int name )
@@ -936,6 +941,110 @@ static long int mpc_closest_weights( double point[], double coords[],
   return mpc_closest_tensor( point, coords, name, nnol, weight, dist );
 }
 
+// mpc_element_group (BACKLOG C127, = Professional 02-08-2026): a master
+// element that contains the node within eps_iso, with the factors of the
+// clamped location. Simplex masters: the negative barycentric coordinates
+// are set to zero and the others renormalized (a node 4.e-4 outside the
+// edge of a unit tria3: 0.5002 0.4998). Tensor-product masters
+// (mpc_polish_dims): the isoparametric coordinates are clamped to [-1,1]
+// (0.5 0.5 beside an edge, 1 beside a corner); a node slightly outside
+// near a corner that point_el's descent misses is found by the
+// Gauss-Newton inversion. Other masters: point_el as before. Returns 1
+// when the element contains the node.
+static long int mpc_inside_weights( double point[], double coords[],
+  double weight[], long int name, long int nnol, double eps_iso )
+
+{
+  long int nnx=0, nny=0, nnz=0, i=0, idim=0;
+
+  if ( name==-TRIA3 || name==-TRIA6 || name==-TET4 || name==-TET10 ) {
+    if ( !point_el( point, coords, weight, name, nnol, eps_iso ) ) return 0;
+    long int linear = ( name==-TRIA3 || name==-TET4 );
+    long int nl = ( name==-TRIA3 || name==-TRIA6 ) ? 3 : 4;
+    long int corner_tria6[3] = { 0, 2, 5 }, corner_tet10[4] = { 0, 2, 5, 9 };
+    double L[4], corner_coords[4*MDIM];
+    if ( linear ) {
+      for ( i=0; i<nl; i++ ) L[i] = weight[i];
+    }
+    else {
+      for ( i=0; i<nl; i++ ) {
+        long int c = ( nl==3 ) ? corner_tria6[i] : corner_tet10[i];
+        for ( idim=0; idim<ndim; idim++ )
+          corner_coords[i*ndim+idim] = coords[c*ndim+idim];
+      }
+      if ( !point_el( point, corner_coords, L, nl==3 ? -TRIA3 : -TET4, nl,
+           eps_iso ) ) return 1;   // keep the quadratic point_el weights
+    }
+    double sum = 0.;
+    for ( i=0; i<nl; i++ ) {
+      if ( L[i]<0. ) L[i] = 0.;
+      sum += L[i];
+    }
+    if ( sum<=0. ) return 1;
+    for ( i=0; i<nl; i++ ) L[i] /= sum;
+    if ( linear ) {
+      for ( i=0; i<nl; i++ ) weight[i] = L[i];
+    }
+    else if ( nl==3 ) {
+      weight[0] = (2.*L[0]-1.)*L[0];
+      weight[1] = 4.*L[0]*L[1];
+      weight[2] = (2.*L[1]-1.)*L[1];
+      weight[3] = 4.*L[2]*L[0];
+      weight[4] = 4.*L[1]*L[2];
+      weight[5] = (2.*L[2]-1.)*L[2];
+    }
+    else {
+      weight[0] = (2.*L[0]-1.)*L[0];
+      weight[1] = 4.*L[0]*L[1];
+      weight[2] = (2.*L[1]-1.)*L[1];
+      weight[3] = 4.*L[2]*L[0];
+      weight[4] = 4.*L[1]*L[2];
+      weight[5] = (2.*L[2]-1.)*L[2];
+      weight[6] = 4.*L[0]*L[3];
+      weight[7] = 4.*L[1]*L[3];
+      weight[8] = 4.*L[2]*L[3];
+      weight[9] = (2.*L[3]-1.)*L[3];
+    }
+    return 1;
+  }
+
+  mpc_polish_dims( name, &nnx, &nny, &nnz );
+  if ( nnx<=0 ) return point_el( point, coords, weight, name, nnol, eps_iso );
+
+  long int found = point_el( point, coords, weight, name, nnol, eps_iso );
+  if ( !found ) {
+    // only near the element: its bounding box widened by eps_iso times
+    // the element size
+    double size = 0.;
+    for ( idim=0; idim<ndim; idim++ ) {
+      double lo = coords[idim], hi = coords[idim];
+      for ( i=1; i<nnol; i++ ) {
+        lo = scalar_dmin( lo, coords[i*ndim+idim] );
+        hi = scalar_dmax( hi, coords[i*ndim+idim] );
+      }
+      size = scalar_dmax( size, hi-lo );
+    }
+    for ( idim=0; idim<ndim; idim++ ) {
+      double lo = coords[idim], hi = coords[idim];
+      for ( i=1; i<nnol; i++ ) {
+        lo = scalar_dmin( lo, coords[i*ndim+idim] );
+        hi = scalar_dmax( hi, coords[i*ndim+idim] );
+      }
+      if ( point[idim]<lo-eps_iso*size || point[idim]>hi+eps_iso*size )
+        return 0;
+    }
+  }
+  double iso[3];
+  if ( !mpc_iso_invert( point, coords, name, nnol, iso ) ) return found;
+  for ( i=0; i<3; i++ ) {
+    if ( !found && scalar_dabs( iso[i] )>1.+eps_iso ) return 0;
+    if ( iso[i]>1. ) iso[i] = 1.;
+    if ( iso[i]<-1. ) iso[i] = -1.;
+  }
+  mpc_polish_weights( iso, nnx, nny, nnz, weight );
+  return 1;
+}
+
 // the dofs an mpc generator ties (indices into dof_label, in dof
 // order): the principal dofs, restricted to the dof keywords dof_sel[]
 // when ndof_sel>0 (mpc_element_group_dof, control_mesh_truss_distribute_mpc_dof)
@@ -1185,14 +1294,10 @@ static void mpc_element_group_index( long int ieg, long int start_index,
               &coords_m[jnol*ndim], ldum, VERSION_NORMAL, GET );
           }
           if ( pass==0 ) {
-            if ( point_el( coord, coords_m, weight, name_m, nnol_m,
-                eps_iso ) ) {
-              // machine-precision factors (DIAG §21): point_el's
-              // finite-difference descent stops ~2.4e-8 short
-              mpc_weights_polish( coord, coords_m, weight, name_m,
-                nnol_m );
-              found = 1;
-            }
+            // machine-precision factors (DIAG §21) of the clamped
+            // location (C127)
+            if ( mpc_inside_weights( coord, coords_m, weight, name_m,
+                nnol_m, eps_iso ) ) found = 1;
           }
           else {
             // lower bound of the distance: the bounding box distance

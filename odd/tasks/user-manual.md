@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146 | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147 | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -288,3 +288,11 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   element_rhside_delete), both together run. Suite check after delete_geometry_direct2. New class B: C145 (gravity,
   node 7 vely -8.8e9 vs Pro -740, pre-existing), C146 (control_print_database -separate_* write tn.tmp).
   Counts A 61 / B 40 / C 49 / D 76 = 226.
+- L53 (2026-11-27) C127. Owner: "si, seguimos. Me está gustando que en esta revisión de divergencias nos están
+  apareciendo cuestiones nuevas no detectadas que están suponiendo un improvement real del programa, incluso sobre el
+  Pro ¿no te parece?". Done: mpc_inside_weights (mpc.cc) = clamped location of an accepted node (Pro: quad4 clamped
+  iso, tria3 zero negative barycentric + renormalize); mpc_iso_invert split from mpc_weights_polish also finds the
+  corner nodes point_el missed. 11 Pro probes equal except the acceptance at 1.2e-3 (MPC-ELEMENT-GROUP-EPS-ISO).
+  Differential vs HEAD on 40 mpc inputs: only eps_iso1 (intended) and a wall-clock time_calculation. Tests
+  mpc_element_group_eps_iso1 (records), _eps_iso3, _eps_iso4; suite 1551 OK / 0 FALLO. New class B C147 (tria6 master:
+  Pro linear corner interpolation, GNU quadratic). Counts A 61 / B 40 / C 49 / D 76 = 226.

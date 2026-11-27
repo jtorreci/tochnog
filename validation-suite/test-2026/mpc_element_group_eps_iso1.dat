@@ -1,8 +1,8 @@
 (
 mpc_element_group_eps_iso 1.e-3 [manual 6.863]: node 6 lies 4.e-4 outside the
-element_group_1 quad4 [8.e-4 in isoparametric coordinates] and is tied.
-The tied nodes equal the Professional 02-08-2026 ones [build_safe mpc_check
-slaves; the GNU factors extrapolate, BACKLOG C127].
+element_group_1 quad4 [8.e-4 in isoparametric coordinates] and is tied with
+the factors of the clamped location, 0.5 0.5 on nodes 3 and 4 [C127]. The
+records equal the Professional 02-08-2026 ones [build_safe mpc_check].
 )
 echo -no
 number_of_space_dimensions 2

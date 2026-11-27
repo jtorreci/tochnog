@@ -79,8 +79,14 @@ Compared with the Professional 02-08-2026 binary:
 - `mpc_element_group_eps_iso`: without the record the Professional accepts
   nodes up to about 1.e-3 outside a unit element (the GNU follows the manual
   default 1.e-4), and with a tolerance of 1.e-2 or more it ties no node
-  outside the element at all. The GNU factors of an accepted outside node
-  are extrapolated, the Professional ones clamped (BACKLOG C127).
+  outside the element at all. Since C127 (2026-11-27) an accepted outside
+  node gets the factors of the clamped location, as the Professional: 0.5
+  0.5 on the edge nodes of a quad4, 1 on the corner beside a corner (also
+  found near a corner now), and on a tria3 the negative barycentric
+  coordinate set to zero with the others renormalized (0.5002 0.4998).
+- Quadratic masters (tria6): the Professional ties with the linear
+  interpolation of the corner nodes, the GNU with the quadratic shape
+  functions (a node on a midside node is tied to it) (BACKLOG C147).
 - `mpc_element_group_keep -yes`: ignored by the Professional.
 - `control_mpc_element_group -no`: the Professional creates the ties again
   at every timestep anyway. The GNU follows the manual.
