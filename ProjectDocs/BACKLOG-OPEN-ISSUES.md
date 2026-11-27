@@ -3223,10 +3223,11 @@ Original report:
 - **Found:** 1D bar in compression (E 2, `group_materi_plasti_vonmises 0 1.`, `materi_plasti_f`, velx -1 over two steps 0.5 / 1) with `group_materi_plasti_visco_exponential 0 0.5 alpha`: alpha 0.1 GNU = Professional 02-08-2026 (eppxx -0.192164), alpha 2 and 10 (exponent capped at the limit) agree, alpha 1 GNU eppxx -1.0117 (f -0.9649), Professional -0.744133 (f 0.2324); alpha 0.01 GNU -0.337493, Professional -0.169173. With `materi_plasti_maximum_iterations 50` the GNU converges to -1.01561 (f below the yield surface) and the Professional moves to -0.563379, so it is not only the iteration cap: the GNU fixed point lambda = gamma (-p) exp(alpha f) overshoots. Found while verifying the exponential names and limit, whose tests use alpha 0.1 and the limited regime.
 - **Severity:** LOW. **Effort:** medium (visco iteration scheme).
 
-### C116. Two plasticity models in one group (tension + vonmises) differ from the Professional (F5 T3 D2, 2026-11-06)
+### C116. Two plasticity models in one group (tension + vonmises) differ from the Professional (F5 T3 D2, 2026-11-06) — RESOLVED 2026-11-27
 
 - **Found:** 1D bar of `materi_plasti_visco_apply1` (E 2, strain 1.5) with `group_materi_plasti_tension 0 1.` and `group_materi_plasti_vonmises 0 0.8`: GNU sigxx 0.8283 / eppxx 1.0858, Professional 02-08-2026 sigxx 1 / eppxx 1; with `group_materi_plasti_visco_power 0 0.1 1.` GNU 2.6482 (= vonmises alone with visco), Professional 1.1987. Each model alone agrees (tension 1 / 1; vonmises 1.5333 / 1.5333; visco 2.6667 and 2.6482). The active-surface selection or the combined return of `plasti_rule` differs; found while verifying the per-model visco data (D2), which therefore uses single-model tests.
 - **Severity:** LOW. **Effort:** medium (multi-surface return).
+- **Resolution (2026-11-27):** not a combination defect. The rate-independent return (most violated surface first, then restart) equals the Professional when one principal stress is positive. The difference was the `group_materi_plasti_tension` surface: the GNU used the norm of the positive principal stresses, the Professional a Rankine cut-off (each principal stress <= sig_t, flow only along the ones above it). "Each model alone agrees" only held for one positive principal stress (equal biaxial: Professional 1 / 1, GNU 0.7071). `plasti.cc` now uses f = largest principal - sig_t (owner: follow the Professional, document the criterion: user page `group_materi_plasti_tension`). The viscous multi-surface case stays different: DIVERGENCES class D C116-VISCO-MULTI-SURFACE.
 
 ### C115. `group_materi_plasti_bounda` wall detection broader than the Professional; missing wall laws and per-index factors (C114 verifier, 2026-11-06)
 
@@ -4107,7 +4108,7 @@ Original report:
 | C106 | code reading | `control_reset_value_dof` + spatial value record share one buffer (diagram overwritten after the first point) | LOW | small |
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
-| C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional — RESOLVED 2026-11-27 (Rankine tension = Professional; visco multi-surface class D) | LOW | medium |
 | C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) | LOW | unknown |
 | C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
 | C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |

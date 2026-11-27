@@ -1561,15 +1561,22 @@ void plasti_rule( long int element, long int gr,
       if ( swit ) pri( "sig_yield", sig_yield );
       matrix_eigenvalues( sig, sig_princ );
       if ( swit ) pri( "sig_princ", sig_princ, MDIM );
-      tmp_sig_eq = 0.;
-      for ( idim=0; idim<MDIM; idim++ ) {
-        if ( sig_princ[idim]>0. ) {
-          tmp_sig_eq += sig_princ[idim] * sig_princ[idim];
-        }
-      }
-      tmp_sig_eq = sqrt( scalar_dabs(tmp_sig_eq) ); 
+        // C116 (Professional 02-08-2026): Rankine cut-off, every principal
+        // stress at most sig_yield. The yield and flow value is the
+        // largest principal stress minus the limit: the flow follows the
+        // largest principal direction (the numerical gradient of
+        // plasti_rule averages equal largest principal stresses, so an
+        // equal biaxial corner returns along both), and a principal
+        // stress still above the limit after the return is cut by the
+        // restart of the stress update. Before C116 the GNU used the
+        // norm of the positive principal stresses, which yields at
+        // sig_yield/sqrt(2) in equal biaxial tension and makes a lateral
+        // tension below the limit flow.
+      tmp_sig_eq = sig_princ[0];
+      for ( idim=1; idim<MDIM; idim++ )
+        if ( sig_princ[idim]>tmp_sig_eq ) tmp_sig_eq = sig_princ[idim];
       f_yield = tmp_sig_eq - sig_yield;
-      f_flow = tmp_sig_eq - sig_yield;
+      f_flow = f_yield;
       if      ( task==GET_YIELD_RULE ) {
         if (  f_yield>f ) {
           f = f_yield;

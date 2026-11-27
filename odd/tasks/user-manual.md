@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -264,3 +264,14 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   the same (all 3D probes = Pro); 2D beam_2d unchanged (Pro 2D singular). The free axial dof with -updated drifts in both
   versions (Pro velx 1.5009 = GNU). group_beam_memory_updated1 0.2399880 -> 0.24. Tests group_beam_memory_updated_steps1/2,
   group_beam_memory_updated_linear1. Counts: A 61, B 40, C 48, D 75, total 224.
+- L50 (2026-11-27) C116. Owner: "si. En principio GNU parecía combinar bien superficies de fluencia. Estudia si es
+  diferencia de criterio y no error". Measured: the rate-independent combination agrees with the Pro (one positive
+  principal stress, 1e-5); the difference is the tension surface (GNU norm of the positive principal stresses, Pro
+  Rankine). Owner: "esto es muy geotécnico. El modelo de Rankine es aceptado en suelos, pero por ejemplo en compresión
+  hidrostática anticipa la plastificación en multicompresión frente a los datos empíricos. Me parece bien seguir al Pro,
+  pero deberíamos documentar bien el criterio, porque por ejemplo en un VonMises+Daño la combinación GNU me puede
+  parecer más correcta". Done: plasti.cc f = largest principal - sig_t; 15 probes = Pro; tests
+  group_materi_plasti_tension_rankine1/2, group_materi_plasti_tension_vonmises1; user page group_materi_plasti_tension
+  (criterion, former GNU criterion, multi-surface rule). Viscous multi-surface: Pro ignores the tension surface (elastic
+  with f_t 2), GNU uses the most violated surface -> class D C116-VISCO-MULTI-SURFACE. Counts A 61, B 39, C 48, D 76,
+  total 224. Risk: item 3 (every input with group_materi_plasti_tension and more than one positive principal stress).
