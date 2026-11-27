@@ -9719,7 +9719,8 @@ void db_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR )
       strcpy( basename, "kapsh" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY )
-      strcpy( basename, "pc" );
+      // C68b: Professional name of the cap1 history (stored <= 0).
+      strcpy( basename, "c1his" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY )
       // maximum |p| history of the hardsoil model (manual Professional
       // 4.22): same concept as materi_stress_pressure_history (4.50),

@@ -15,21 +15,29 @@
   array_set( &dof_type[cap1_indx], -MATERI_PLASTI_CAP1_HISTORY, n*nder );
   array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
   ```
-- **Registro** (database.cc): name[] de la initia + basename `pc` en la
+- **Registro** (database.cc): name[] de la initia + basename `c1his` en la
   tabla DOF_LABEL (tras el basename de `MATERI_PLASTI_KAPPA`), para que
-  el dof sea direccionable en `target_item -post_point_dof ... -pc`.
+  el dof sea direccionable en `target_item -post_point_dof ... -c1his`
+  (C68b, 2026-11-28: nombre del Professional; antes `pc`).
 - **Ecuación** (general.cc): casos `MATERI_PLASTI_CAP1_HISTORY` en
   `unknown_belongs_to_type` (`inertia = 1.`) y en `conv_part = 1.`
   (patrón exacto de `MATERI_PLASTI_KAPPA`).
-- **RHS** (materi.cc): `element_rhside += volume*w*(new_cap1pc -
-  old_cap1pc)/dtime` con `w = strain_recovery_weight()` desde C68 (F4
-  T6f, 2026-10-12; patrón kappa, ver "Integration-point state (C68)"); `old_cap1pc`/`new_cap1pc` se leen
-  de old/new_unknowns y se pasan a `set_stress()` por referencia.
+- **Convención de signo** (C68b, 2026-11-28, como el Professional
+  02-08-2026): el valor guardado es `c1his = -pc <= 0`; la lectura es
+  insensible al signo. `materi.cc` lee `old_cap1pc = |old|`,
+  `new_cap1pc = |new|` (y guarda el valor crudo `old_cap1_stored`);
+  `plasti.cc` usa `pc = |new_unknowns[cap1_indx]|`. La ley de
+  `set_stress()` (stress.cc) trabaja con `pc` positivo, sin cambios.
+- **RHS** (materi.cc): `element_rhside += volume*w*(-new_cap1pc -
+  old_cap1_stored)/dtime` con `w = strain_recovery_weight()` desde C68 (F4
+  T6f, 2026-10-12; patrón kappa, ver "Integration-point state (C68)"):
+  el incremento se toma desde el valor guardado, así un valor inicial
+  positivo pasa a `-pc` en el primer paso. El valor IP es `-new_cap1pc`.
 - **Actualización** (stress.cc, `set_stress()`): `new_cap1pc` se calcula
   tras las iteraciones plásticas con el `inc_epp` convergido (ver
   group_materi_plasti_cap1.md para la ley y la decisión de diseño).
-- **Clamp** (dof.cc, `parallel_new_dof_diagonal`): `pc >= 0` tras cada
-  paso (patrón del clamp de kap).
+- **Signo nodal** (dof.cc, `parallel_new_dof_diagonal`): tras cada paso
+  `c1his = -|c1his|` (antes de C68b, clamp `pc >= 0`).
 
 ## Física
 
@@ -65,7 +73,7 @@ records").
 - La initia es obligatoria para `group_materi_plasti_cap1`: el bloque
   de plasti.cc sale con error si falta (patrón CAMCLAY) y check.cc
   falla el chequeo de combinación.
-- El basename es `pc` (NO `materi_plasti_cap1_history`, que es el nombre
+- El basename es `c1his` (NO `materi_plasti_cap1_history`, que es el nombre
   de la initia y `array_member()` sobre dof_label no lo encuentra —
   mismo GOTCHA que kap vs materi_plasti_kappa).
 
@@ -87,11 +95,10 @@ records").
   same weight.
 
 Verification: by the manual and the physics only (pc is a point history
-variable). No Professional evidence: the Professional cap1 model diverges
-at model level (c1his -17 vs GNU pc 108, reactions 6x; BACKLOG C68b), so
-there is no cap1 test against it. Changed for consistency with kappa and
-the manual.
+variable). No non-uniform Professional test: the Professional hardening
+lags one step (C68b, class D), so a field test would compare the lag,
+not the IP state. Changed for consistency with kappa and the manual.
 
 ## Differences with the Professional version
 
-- **cap1 model** (C68b, class B, cause unknown): Professional c1his -17 vs GNU pc 108, reactions 6x; the integration-point state of pc follows the manual and is not verified against the Professional. Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **cap1 hardening lag** (C68b, class D, owner 2026-11-28): the Professional returns the stress to the start-of-step cap and then updates c1his (sigma(n) = c1his(n-1) in isotropic compression), first order in dt; GNU implicit, dt-independent, analytic (tests `test-2026/cap1_c1his_analytic1`, `cap1_c1his_negative1`). The earlier "c1his -17 vs pc 108, reactions 6x" came from a probe without `global_element_dof_from_node_dof -yes` and the opposite sign. The integration-point state of pc follows the manual and is not verified against the Professional on a non-uniform field. Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

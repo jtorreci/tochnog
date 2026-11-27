@@ -147,7 +147,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     plasti_heatgeneration=0., viscosity_heatgeneration=0.,
     viscosity=0., old_damage=0., new_damage=0., old_kappa=0., new_kappa=0., 
     old_kapsh=0., new_kapsh=0., 
-    old_cap1pc=0., new_cap1pc=0.,
+    old_cap1pc=0., new_cap1pc=0., old_cap1_stored=0.,
     old_f=0., new_f=0., void_fraction=0., new_pres=0., old_substeps=0., new_substeps=0.,
     softvar_nonl=0, softvar_l=0, 
     md_factor=1., disp_primary_factor=1., // materi_dynamic/control_materi_dynamic momentum factor
@@ -411,8 +411,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
   }
   if ( materi_plasti_cap1_history ) {
     iuknwn = cap1_indx;
-    old_cap1pc = old_unknowns[iuknwn];
-    new_cap1pc = new_unknowns[iuknwn];
+    // C68b: the stored c1his is <= 0 (Professional 02-08-2026), the
+    // initial value is read sign-insensitive; the update works on the
+    // positive pc = |c1his|.
+    old_cap1_stored = old_unknowns[iuknwn];
+    old_cap1pc = scalar_dabs( old_unknowns[iuknwn] );
+    new_cap1pc = scalar_dabs( new_unknowns[iuknwn] );
   }
   if ( materi_damage ) {
     iuknwn = dam_indx;
@@ -1669,8 +1673,10 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
         if ( materi_plasti_cap1_history ) {
           indx = inol*npuknwn + cap1_indx/nder;
-          element_rhside[indx] += volume * w_rec * ( new_cap1pc - old_cap1pc ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = new_cap1pc;
+          // C68b: stored value -pc; the increment is taken from the
+          // stored old value, so a positive initial value flips sign.
+          element_rhside[indx] += volume * w_rec * ( -new_cap1pc - old_cap1_stored ) / dtime;
+          if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = -new_cap1pc;
         }
         if ( materi_damage ) {
           indx = inol*npuknwn + dam_indx/nder;

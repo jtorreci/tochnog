@@ -259,7 +259,8 @@ void parallel_new_dof_diagonal( void )
         }
         if ( materi_plasti_cap1_history ) {
           iuknwn = cap1_indx;
-          if ( node_dof_new[iuknwn]<0. ) node_dof_new[iuknwn] = 0.;
+          // C68b: c1his is stored <= 0 (Professional 02-08-2026).
+          node_dof_new[iuknwn] = -scalar_dabs( node_dof_new[iuknwn] );
         }
         if ( ( materi_stress_pressure_history || materi_plasti_hardsoil_history ) &&
              materi_stress ) {

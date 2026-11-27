@@ -2184,6 +2184,14 @@ run_ok "$T2026" maxwell_two_chains_state1
 #   msig = E_c tau rate (1 - exp(-t/tau)) = -20.2508461397 at 1e-6
 #   relative (Professional 02-08-2026: -23.81 at dt 0.1, first order).
 run_ok "$T2026" maxwell_relaxation_analytic1
+# C68b (2026-11-28), class D guard (owner decision 2026-11-28): cap1
+#   isotropic compression, analytic p = c1his = 214.996 (implicit
+#   hardening, dt-independent; Professional 02-08-2026 lags one step:
+#   -203.746 at dt 1, -214.883 at dt 0.01). The history is c1his, stored
+#   <= 0 and read sign-insensitive as the Professional (initial +100 and
+#   -100 give the same result).
+run_ok "$T2026" cap1_c1his_analytic1
+run_ok "$T2026" cap1_c1his_negative1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

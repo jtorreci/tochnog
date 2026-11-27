@@ -514,7 +514,7 @@ void plasti_rule( long int element, long int gr,
         pri( "Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'" );
         exit(TN_EXIT_STATUS);
       }
-      pc = new_unknowns[cap1_indx];
+      pc = scalar_dabs( new_unknowns[cap1_indx] ); // C68b: c1his <= 0 stored
         // invariants: p compression-positive; q invariant to the sign
       p = -( sig[0] + sig[4] + sig[8] ) / 3.;
       q = sqrt( 

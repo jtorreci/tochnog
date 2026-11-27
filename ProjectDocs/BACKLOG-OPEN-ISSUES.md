@@ -2744,7 +2744,31 @@ Original report:
   Professional-suspect, not decided).
 - **Severity**: LOW. **Effort**: done (guard test + class D row).
 
-### C68b. cap1 model: GNU and Professional differ at model level (F4 T6f C68, 2026-10-12) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C68b. cap1 model: GNU and Professional differ at model level (F4 T6f C68, 2026-10-12) — DECIDED 2026-11-28 (class D, Professional-suspect; name and sign = Professional)
+
+- **Decision (owner 2026-11-28)**: class D, GNU hardening kept
+  (DIVERGENCES C68b, SEGUIMIENTO Descarte); the history follows the
+  Professional name and sign. Measured (T13 round 3, hex8 isotropic
+  compression, scratch probe `c68b/iso.dat`): (1) the old evidence came
+  from a probe without `global_element_dof_from_node_dof -yes` (C100):
+  the Professional ignored the initial value 100 and started from 0;
+  (2) the Professional dof is `c1his`, stored <= 0, and the initial
+  value is read sign-insensitive (+100 and -100 give identical
+  results), while GNU had `pc` >= 0; (3) the Professional returns the
+  stress to the cap of the start-of-step c1his and updates it
+  afterwards (isotropic path sigma(n) = c1his(n-1)): sigxx -203.746 /
+  -213.871 / -214.883 at dt 1 / 0.1 / 0.01, first order, towards the
+  GNU value -214.996, which is dt-independent and equals the analytic
+  100 + 1.38 K H/(K+H). Change: label `pc` -> `c1his` (database.cc),
+  stored -pc with a sign-insensitive read (materi.cc, plasti.cc), nodal
+  value set to -|c1his| after each step (dof.cc, was a clamp >= 0);
+  the law (stress.cc) is unchanged. Guard tests
+  `test-2026/cap1_c1his_analytic1` (initial 100) and
+  `cap1_c1his_negative1` (initial -100), RED before (`I do not know :
+  -c1his`). Inputs `test-2014/mcap1`, `mcap1_comb`, `mstrain_cap`:
+  target `-c1his -110.4`. Differential vs the previous binary on the
+  five cap inputs: only the label, the sign of the history column and
+  `time_calculation` change (magnitudes within 2e-11).
 
 - **Deferred (2026-10-17)**: model-level cap1 investigation (medium/expensive), no corpus
   case affected.
@@ -4209,7 +4233,7 @@ Original report:
 | C67 | — | nodal recovery of the unmeasured element rules — resolved 2026-10-16 (`d875874` bars/quad16, `dc4a59a` tet4 `-maximal`, prism15, prism6 `-minimal`) | closed | - |
 | C68 | — | other integration-point state variables (kapsh, cap1pc, rho, damage, Maxwell msig) read back from the nodes — resolved 2026-10-12 (F4 T6f, `70235c6`) | MEDIUM | cheap/medium |
 | C68a | — | Professional Maxwell chain differs from the analytic relaxation even homogeneous (msig -23.81 vs -20.25) — decided 2026-10-18: class D, Professional-suspect (guard `maxwell_relaxation_analytic1`) | closed | - |
-| C68b | — | cap1 model: Professional c1his -17 vs GNU pc 108, reactions 6x — deferred (class B, 2026-10-17) | LOW | medium/expensive |
+| C68b | — | cap1 model: Professional c1his -17 vs GNU pc 108, reactions 6x — decided 2026-11-28: class D, Professional hardening lags one step (guards `cap1_c1his_analytic1`, `cap1_c1his_negative1`); name/sign = Professional `c1his` | closed | - |
 | C68c | — | Mohr-Coulomb hardening-softening on kappa_shear 1.2x off the Professional (homogeneous) — deferred (class B, 2026-10-17) | LOW | medium |
 | C68d | — | `materi.cc` old rho/epi/epp read with the Maxwell loop index (two or more chains) — resolved 2026-10-12 (F4 T6f, `2327083`) | LOW | cheap |
 | C69 | — | plane-stress membrane: yy/zz split of the plastic strain first order in dt (eptzz -0.00721 at dt 0.1 vs analytic -0.00882) — deferred (class B, 2026-10-17) | LOW | medium |
