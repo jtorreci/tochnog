@@ -6260,6 +6260,14 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[GROUP_MATERI_PLASTI_TENSION_DIRECT_WALL] = MATERI;
   data_required[GROUP_MATERI_PLASTI_TENSION_DIRECT_WALL] = GROUP_MATERI_PLASTI_TENSION_DIRECT;
 
+  // GNU extension (C116): -yes restores the former GNU norm criterion of
+  // group_materi_plasti_tension (biaxial interaction)
+  strcpy(name[GROUP_MATERI_PLASTI_TENSION_NORM],"group_materi_plasti_tension_norm");
+  type[GROUP_MATERI_PLASTI_TENSION_NORM] = INTEGER;
+  data_length[GROUP_MATERI_PLASTI_TENSION_NORM] = 1;
+  data_class[GROUP_MATERI_PLASTI_TENSION_NORM] = MATERI;
+  data_required[GROUP_MATERI_PLASTI_TENSION_NORM] = GROUP_MATERI_PLASTI_TENSION;
+
   strcpy(name[GROUP_MATERI_PLASTI_TSKH],"group_materi_plasti_tskh");
   type[GROUP_MATERI_PLASTI_TSKH] = DOUBLE_PRECISION;
   data_length[GROUP_MATERI_PLASTI_TSKH] = DATA_ITEM_SIZE;

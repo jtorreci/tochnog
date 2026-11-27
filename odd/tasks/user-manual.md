@@ -275,3 +275,10 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   (criterion, former GNU criterion, multi-surface rule). Viscous multi-surface: Pro ignores the tension surface (elastic
   with f_t 2), GNU uses the most violated surface -> class D C116-VISCO-MULTI-SURFACE. Counts A 61, B 39, C 48, D 76,
   total 224. Risk: item 3 (every input with group_materi_plasti_tension and more than one positive principal stress).
+- L51 (2026-11-27) C116 option. Owner: "creo que es mejor tener un flag para activar el criterio anterior y documentar
+  el posible uso diferencial (suelos-materiales plásticos o metálicos)". Done: GNU-only INTEGER record
+  group_materi_plasti_tension_norm (requires group_materi_plasti_tension), -yes = former norm criterion. Differential:
+  pre-C116 binary vs new binary with -yes, node_dof/element_dof identical on 19 suite inputs (18 with a .dbs). Pro stops
+  with "I do not know : group_materi_plasti_tension_norm". Tests group_materi_plasti_tension_norm1/2; user page
+  sections "Norm criterion" and "Which criterion to use"; DIVERGENCES class C TENSION-NORM (C 49, total 225). The former
+  doc value sigyy -0.413 was wrong for the plane-strain bar (measured -0.0909), corrected.

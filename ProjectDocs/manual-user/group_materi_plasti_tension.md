@@ -4,21 +4,29 @@
 
 `group_materi_plasti_tension index sig_t`: tension cut-off plasticity of
 the material group `index`, with tension limit `sig_t`. Since C116
-(2026-11-27) the criterion is the one of the Professional 02-08-2026: a
-Rankine cut-off on every principal stress.
+(2026-11-27) the default criterion is the one of the Professional
+02-08-2026: a Rankine cut-off on every principal stress. The GNU-only
+record `group_materi_plasti_tension_norm index -yes` selects the former
+GNU norm criterion instead.
 
 ## Usage
 
 ```
 group_materi_plasti_tension index sig_t
+group_materi_plasti_tension_norm index -yes|-no
 ```
 
 | Parameter | Meaning |
 |-----------|---------|
 | `index` | the material group |
 | `sig_t` | the tension limit (stress units) |
+| `-yes` / `-no` | norm criterion / Rankine criterion (default `-no`) |
 
-## Criterion
+`group_materi_plasti_tension_norm` is a GNU extension. It needs
+`group_materi_plasti_tension` for the same group. The Professional
+02-08-2026 stops on it with `I do not know : group_materi_plasti_tension_norm`.
+
+## Rankine criterion (default)
 
 Yield function, with sigma_1 >= sigma_2 >= sigma_3 the principal stresses:
 
@@ -43,19 +51,33 @@ those materials, combine it with another surface (for example
 `group_materi_plasti_vonmises` or a Mohr-Coulomb record) or use a damage
 model.
 
-### Former GNU criterion (before C116)
+## Norm criterion (`group_materi_plasti_tension_norm -yes`)
 
-Before 2026-11-27 the GNU used the norm of the positive principal stresses:
+The GNU criterion before C116 (2026-11-27), the norm of the positive
+principal stresses:
 
     f = sqrt( <sigma_1>^2 + <sigma_2>^2 + <sigma_3>^2 ) - sig_t
 
-`<x>` means max(x, 0). In this circular cap the principal stresses interact:
-equal biaxial tension yields at `sig_t/sqrt(2)`. The flow of the norm also
-acts on a lateral tension below the limit, and in the Poisson bar above it
-turned the lateral stress into compression (sigyy -0.413). This criterion
-was replaced to follow the Professional. A combination that relies on
-biaxial interaction (for example a von Mises surface with damage) has to
-model that interaction with its own surface.
+`<x>` means max(x, 0). The admissible domain is a spherical cap in the
+tension octant, so the principal stresses interact: equal biaxial tension
+yields at `sig_t/sqrt(2)`. The flow is associated with the norm, so every
+positive principal stress flows, also one below the limit. In the
+plane-strain Poisson bar of the tests the lateral tension 0.333 becomes
+the compression -0.0909. With `-yes` the results are the GNU results
+before C116 (checked on the 19 suite inputs with this record).
+
+## Which criterion to use
+
+| Material | Criterion | Why |
+|---|---|---|
+| Soils, rock, granular materials, masonry joints | Rankine (default) | The classical tension cut-off of soil mechanics: each principal direction opens on its own, with no interaction between directions. It is also the Professional behaviour. |
+| Ductile materials, metals, plastic-like solids (for example with `group_materi_plasti_vonmises` or a damage model) | norm (`-yes`) | Biaxial tension is more critical than uniaxial tension, and the tension surface stays smooth in the tension octant. |
+
+Neither criterion limits compression. Outside soils and rock, a
+maximum-principal-stress criterion such as Rankine can depart from
+multiaxial test data, and it has a corner on every axis. The norm
+criterion is a GNU modelling choice, not a fitted fracture criterion.
+Check either one against the data of the material.
 
 ## Several surfaces in one group
 
@@ -80,8 +102,8 @@ group_materi_plasti_tension 0  1.
 group_materi_plasti_vonmises 0  0.8
 ```
 
-Self-checking inputs in `validation-suite/test-2026/` (all equal to the
-Professional 02-08-2026):
+Self-checking inputs in `validation-suite/test-2026/` (the Rankine ones
+equal to the Professional 02-08-2026):
 
 - `group_materi_plasti_tension_rankine1.dat`: equal biaxial plane strain,
   sigxx = sigyy = 1, eppxx = eppyy = 0.5.
@@ -89,6 +111,10 @@ Professional 02-08-2026):
   0.25. The lateral sigyy is 0.333 and eppyy is 0.
 - `group_materi_plasti_tension_vonmises1.dat`: tension 1 + von Mises 0.8 in
   the 1D bar, sigxx 1, sigyy 0.7333, eppxx 1, eppyy -0.3667.
+- `group_materi_plasti_tension_norm1.dat`: the equal biaxial case with
+  `_norm -yes`, sigxx = sigyy = 0.7071, eppxx = eppyy = 0.6464.
+- `group_materi_plasti_tension_norm2.dat`: the Poisson bar with `_norm
+  -yes`, sigxx 1, sigyy -0.0909, eppxx 0.4773, eppyy 0.1591.
 
 ## See also
 

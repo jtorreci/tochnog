@@ -2493,6 +2493,8 @@ run_ok "$T2026" control_materi_plasti_visco_apply1
 run_ok "$T2026" group_materi_plasti_tension_rankine1
 run_ok "$T2026" group_materi_plasti_tension_rankine2
 run_ok "$T2026" group_materi_plasti_tension_vonmises1
+run_ok "$T2026" group_materi_plasti_tension_norm1
+run_ok "$T2026" group_materi_plasti_tension_norm2
 run_ok "$T2026" group_plasti_apply1
 run_ok "$T2026" group_plasti_apply2
 run_ok "$T2026" truss_rope_apply1
