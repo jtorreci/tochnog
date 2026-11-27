@@ -84,6 +84,11 @@ Compared with the Professional 02-08-2026 binary:
   0.5 on the edge nodes of a quad4, 1 on the corner beside a corner (also
   found near a corner now), and on a tria3 the negative barycentric
   coordinate set to zero with the others renormalized (0.5002 0.4998).
+  This equals the Professional on parallelogram quad4 masters; on a
+  distorted quad4 the Professional factors differ by up to about 1.e-4
+  (BACKLOG C148). A tet4 master ties no node outside the element in the
+  GNU, whatever `_eps_iso`; the Professional ties nodes about 3.e-4
+  outside (BACKLOG C149).
 - Quadratic masters (tria6): the Professional ties with the linear
   interpolation of the corner nodes, the GNU with the quadratic shape
   functions (a node on a midside node is tied to it) (BACKLOG C147).

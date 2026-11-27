@@ -19,7 +19,11 @@ inside a record.
 
 Restrictions:
 
-- The included file must end with the `end_data` keyword.
+- The included file must end with the `end_data` keyword, and the main
+  file must end with its own `end_data` too: a main file whose last line
+  is an `include` stops with `Unexpected end of input detected` (as the
+  Professional; before C129 the GNU accepted it).
+- A record value that is the word `include` starts an include.
 - The included file may NOT contain another `include`.
 - The included file should not contain comments.
 

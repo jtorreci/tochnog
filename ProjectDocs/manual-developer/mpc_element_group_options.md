@@ -74,13 +74,13 @@ Listed in DIVERGENCES-PROFESSIONAL.md: MPC-ELEMENT-GROUP-ALWAYS,
 MPC-ELEMENT-GROUP-COORD-GEOMETRY, MPC-ELEMENT-GROUP-EPS-ISO,
 MPC-ELEMENT-GROUP-KEEP, CONTROL-MPC-ELEMENT-GROUP (class D: the GNU follows
 the manual), MPC-ELEMENT-GROUP-CLOSEST (class C) and C147-MPC-QUADRATIC-MASTER
-(class B). Since C127 (2026-11-27) `mpc_inside_weights()` gives a node
+(class B), C148-MPC-DISTORTED-QUAD4 and C149-MPC-TET4-OUTSIDE (class B). Since C127 (2026-11-27) `mpc_inside_weights()` gives a node
 accepted within `_eps_iso` the factors of the clamped location, as the
 Professional: simplex masters set the negative barycentric coordinates to
 zero and renormalize the others; tensor-product masters clamp the
 isoparametric coordinates of the Gauss-Newton inversion `mpc_iso_invert()`
 (also used by `mpc_weights_polish()`) to [-1, 1], which also finds the
 nodes slightly outside near a corner that the `point_el()` descent misses.
-Other masters (quad8, hex20, prisms) keep the `point_el()` weights. The Professional also numbers its generated records from the
+Other masters (quad8, hex20, prisms) keep the `point_el()` weights. The simplex branch is reached only when `point_el()` accepts the node: for a tet4 / tet10 master it accepts no node outside the element, so the clamping applies to tria3 / tria6 only (BACKLOG C149). On a distorted quad4 the clamped isoparametric location is not the Professional location (BACKLOG C148). The Professional also numbers its generated records from the
 `mpc_element_group` index, lists zero-factor masters and prints an
 `mpc_from_element_group` record (pre-existing, not part of U6).

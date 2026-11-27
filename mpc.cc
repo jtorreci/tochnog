@@ -945,7 +945,9 @@ static long int mpc_closest_weights( double point[], double coords[],
 // element that contains the node within eps_iso, with the factors of the
 // clamped location. Simplex masters: the negative barycentric coordinates
 // are set to zero and the others renormalized (a node 4.e-4 outside the
-// edge of a unit tria3: 0.5002 0.4998). Tensor-product masters
+// edge of a unit tria3: 0.5002 0.4998); point_el accepts no node outside
+// a tet4 / tet10, so only the triangles get here (BACKLOG C149).
+// Tensor-product masters
 // (mpc_polish_dims): the isoparametric coordinates are clamped to [-1,1]
 // (0.5 0.5 beside an edge, 1 beside a corner); a node slightly outside
 // near a corner that point_el's descent misses is found by the

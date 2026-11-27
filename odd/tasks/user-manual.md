@@ -310,3 +310,10 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   data part (records after an include lost) and include inside a record was refused; include now transparent in
   input_read_string (= Pro). Differential vs fa9d9d0 on 1084 inputs with include / bounda_time: no change (wall clock,
   a parallel tn.tmp race). Tests bounda_time_long1, include_continue1. Counts A 61 / B 38 / C 49 / D 76 = 224.
+- L56 (2026-11-27) Round 3 independent verifier (owner: "sigue"): C93, NNSV, ELEMENT-INTPNT-DOF-TEMPERATURE,
+  BEAM-UPDATED-LINEAR, C116 (+ norm flag), C124, C127, C128, C129 against 232e30a and the Pro: no blocker. 1030
+  test-2026 inputs baseline vs HEAD: every difference traced to an intended item (469 only element_dof /
+  element_intpnt_dof displacement slots = ELEMENT-INTPNT-DOF-TEMPERATURE, = Pro). ~60 probes; C128 time-dependent
+  bounded master and C129 restart / include in integer records / 50000 pairs = Pro. Advisories: A include page (main
+  file needs its own end_data, case kept) documented; B enum numbers in double records -> C150; C distorted quad4
+  -> C148 (class B); D tet4 outside -> C149 (class B). Counts A 61 / B 40 / C 49 / D 76 = 226.

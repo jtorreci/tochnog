@@ -3063,6 +3063,21 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C150. Keyword values stored in double records shift with the enum (round 3 verifier, 2026-11-27)
+
+- **Found:** the independent verifier of round 3: `force_element_edge_water` stores the switch keyword as its negative enum number in a DOUBLE record (input.cc), so `phreatic_static_submerged1.dbs` prints -1467 before C116 and -1468 after it (C116 added `GROUP_MATERI_PLASTI_TENSION_NORM` to the enum). The result is unchanged, but a `.dbs` written by an older binary decodes to another keyword when read back. Pre-existing: any new enum entry shifts these values. Not a Professional difference.
+- **Severity:** LOW. **Effort:** small (print the keyword name instead of the number, or a fixed code).
+
+### C149. `mpc_element_group` with a tet4 master ties no node outside the element (round 3 verifier, 2026-11-27)
+
+- **Found:** the independent verifier of round 3: a node 3.e-4 outside a face of a tet4 master, or at (-0.0002, -0.0002, -0.0002), is not tied by the GNU even with `mpc_element_group_eps_iso 0.1` (`point_el()` rejects it before `mpc_inside_weights()`); the Professional 02-08-2026 ties it and does not clamp (0.1003 0.5 0.0003 0.3994). Pre-existing (equal at 232e30a).
+- **Severity:** LOW. **Effort:** small (barycentric acceptance with eps_iso for tet4 / tet10, then decide the clamping).
+
+### C148. `mpc_element_group` factors of an outside node on a distorted quad4 master (round 3 verifier, 2026-11-27)
+
+- **Found:** the independent verifier of round 3: master quad4 (0,0) (0,1) (1.2,-0.1) (1,1.3), `_eps_iso 1.e-3`: the GNU (C127) clamps the isoparametric coordinates (node 103: 0.5 0.5; node 115: 0.49997 0.50003; node 121: 0.9998 0.0002), the Professional 02-08-2026 gives 0.49996 0.50004, 0.50001 0.49999, 0.99969 0.00031, closer to a projection normal to the edge. Equal on parallelogram masters. With eps 1.e-2 the Professional factors of an interior point also drift slightly.
+- **Severity:** LOW. **Effort:** unknown (find the Professional projection).
+
 ### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27)
 
 - **Found:** the C127 probe `mpc_element_group_eps_iso1` with the master element a tria6 (1 11 3 12 13 4, midside node 13 at 1 0.5): the Professional 02-08-2026 ties node 6 (1 0.5) to the corners 3 and 4 with 0.5 0.5, and a node at 1.0004 0.25 with 0.7501 0.2499 (the linear interpolation of the corner nodes); the GNU ties with the quadratic shape functions (node 6 to the midside node 13 with factor 1; 0.375 / 0.75 / -0.125 at y 0.25). The quadratic tie is the interpolation of the master element; the linear one is not compatible along a curved displacement field. Pre-existing, not caused by C127. Quad8 / quad9 / tet10 / hex masters not measured.
@@ -4150,6 +4165,9 @@ Original report:
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
 | C147 | C127 probes | `mpc_element_group` with a quadratic master (tria6): the Professional ties with the linear corner interpolation, the GNU with the quadratic shape functions | LOW | unknown |
+| C148 | round 3 verifier | `mpc_element_group` outside node on a distorted quad4: clamped iso location vs the Professional projection (about 1.e-4) | LOW | unknown |
+| C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
+| C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
