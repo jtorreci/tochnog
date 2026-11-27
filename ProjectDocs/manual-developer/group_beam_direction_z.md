@@ -78,7 +78,9 @@ projected perpendicular to x, global y for a beam along z.
 
 ## Pending refactorings / open items
 
-- BEAM-AXIAL-FREE: zero axial stiffness makes the direct solver fail.
+- BEAM-AXIAL-FREE closed 2026-11-27: with `-total_linear` the free axial
+  dof solves with every solver (no code change; stale since F5 T2 V4d).
+  With `-updated` see BEAM-UPDATED-LINEAR.
 - `print_el.cc` (`control_print_element -element_beam_moment`) still
   reads `ELEMENT_BEAM_MOMENT`, so it skips the local-axes beams, which
   since F5 T2 V4d are every 3D beam.
@@ -87,6 +89,6 @@ projected perpendicular to x, global y for a beam along z.
 
 ## Differences with the Professional version
 
-See the user page: `group_beam_plane` (GNU-only), BEAM-AXIAL-FREE, and
+See the user page: `group_beam_plane` (GNU-only), BEAM-UPDATED-LINEAR, and
 the 1e-3 perpendicularity tolerance. C37, BEAM-MEMORY-DEFAULT and
 BEAM-DIRECTION-LENGTH were resolved in F5 T2 V4d (2026-11-02).

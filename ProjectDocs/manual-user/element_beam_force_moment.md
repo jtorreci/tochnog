@@ -48,9 +48,13 @@ moment about y on beams with local axes.
 
 ## Differences with the Professional version
 
-- A beam whose axial displacement is free stops the GNU direct solver;
-  the Professional solves it (BEAM-AXIAL-FREE). Restrain the axial dof or
-  add a truss.
+- A beam whose axial displacement is free (no axial stiffness, no
+  `bounda_dof`) solves with the default `-total_linear` memory and every
+  solver; the axial dof stays 0, as in the Professional 02-08-2026
+  (BEAM-AXIAL-FREE closed 2026-11-27, tests `beam_axial_free1`..`3`). With
+  `group_beam_memory -updated` the axial dof is singular in the first
+  iteration and then only held by the chord rotation
+  (BEAM-UPDATED-LINEAR): restrain it or add a truss.
 - The Professional 2D beam could not be measured (singular on the test
   inputs); the GNU 2D values are checked against the analytic answer
   (`element_beam_force_moment_2d1`).

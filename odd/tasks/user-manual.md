@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale) + B BEAM-UPDATED-LINEAR | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -253,3 +253,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   ELEMENT-DOF-DISPLACEMENT (LIMITATION list); residual class B ELEMENT-INTPNT-DOF-ZERO-RECORD. 7 expected lines corrected
   (displacement slots only). Tests element_intpnt_dof_temperature1/2, element_intpnt_dof_pressure1. Counts: A 61, B 41, C 48,
   D 75, total 225.
+- L48 (2026-11-27) BEAM-AXIAL-FREE owner: "dale". Professional (baf): free axial dof solves, stays 0. GNU with the -total_linear
+  default (F5 T2 V4d) already = Pro with Bi-CG, SuperLU, pardiso: stale, no code change (an empty-row exclusion in so.cc was
+  tried and reverted: -updated rows are held by the chord rotation after iteration 1). New class B BEAM-UPDATED-LINEAR: Pro
+  accepts -updated with materi_velocity_integrated and is linear; GNU co-rotational gives singular / arbitrary axial velocity.
+  Tests beam_axial_free1..3. Counts: A 61, B 41, C 48, D 75, total 225.

@@ -41,3 +41,9 @@ element_beam_force_moment 1 0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0
   be initialised.` for `-updated` / `-updated_linear` on these inputs;
   the GNU computes the updated beam (BEAM-MEMORY-UPDATED,
   [DIVERGENCES-PROFESSIONAL](../DIVERGENCES-PROFESSIONAL.md)).
+- With `materi_velocity_integrated` instead of `materi_displacement` the
+  Professional accepts `-updated`, and its beam gives the `-total_linear`
+  result (cantilever, tip force: the same tip values, the free axial dof
+  0); the GNU rotates the chord, which on a free axial dof gives a
+  singular first iteration or an arbitrary axial velocity (probes baf,
+  2026-11-27; DIVERGENCES BEAM-UPDATED-LINEAR, class B).

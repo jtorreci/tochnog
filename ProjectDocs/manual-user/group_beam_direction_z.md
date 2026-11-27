@@ -79,8 +79,13 @@ reference points (0.5, 3, 0) (local z = global y) and (0.5, 2, -3)
   local z of a 3D beam); the Professional ignores it. Until 2026-11-02
   the GNU 3D beam without a local z record was a planar beam in that
   plane (C37, resolved by the owner decision for a native 3D beam).
-- A beam whose axial displacement is free stops the GNU direct solver;
-  the Professional solves it (BEAM-AXIAL-FREE).
+- A beam whose axial displacement is free (no axial stiffness, no
+  `bounda_dof`) solves with the default `-total_linear` memory and every
+  solver; the axial dof stays 0, as in the Professional 02-08-2026
+  (BEAM-AXIAL-FREE closed 2026-11-27, tests `beam_axial_free1`..`3`). With
+  `group_beam_memory -updated` the axial dof is singular in the first
+  iteration and then only held by the chord rotation
+  (BEAM-UPDATED-LINEAR): restrain it or add a truss.
 - The perpendicularity check of `group_beam_direction_z` /
   `element_beam_direction_z` uses a tolerance of 1e-3 on the cosine
   (the Professional tolerance is not known).
