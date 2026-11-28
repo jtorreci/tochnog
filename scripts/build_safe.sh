@@ -2224,6 +2224,15 @@ run_ok "$T2026" derivatives_mesh_follow1
 run_ok "$T2026" mpc_default_iterations1
 run_ok "$T2026" mpc_default_iterations2
 run_ok "$T2026" mohr_coul_direct_lower_corner1
+# C39-UPD2 (2026-11-28), = Professional: force_edge_factor and
+#   force_edge_normal_factor evaluated at the reference coordinates
+#   (rigid-translation probes, Pro test update2 end moment). Guard of the
+#   class D WATER-EDGE-REFERENCE row: the GNU water load uses the current
+#   depth of a sinking edge.
+run_ok "$T2026" force_edge_normal_factor_reference1
+run_ok "$T2026" force_edge_factor_reference1
+run_ok "$T2026" follow_material_end_moment1
+run_ok "$T2026" force_edge_water_current_depth1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

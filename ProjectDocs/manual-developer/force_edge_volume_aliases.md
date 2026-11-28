@@ -30,6 +30,28 @@ site.
   plasti_visco). The updated_apply gate sits at the single
   GROUP_MATERI_MEMORY read of set_stress (canonical point).
 
+## Spatial factor coordinates (C39-UPD2, 2026-11-28)
+
+- `area.cc` `edge_factor_coord(inod, current)`: returns
+  `node_start_refined` of the node (the reference coordinates) or the
+  current coordinates when the node has no reference record. Used for
+  `FORCE_ELEMENT_EDGE_FACTOR` (also its `_multi_linear_factor_x`, read
+  through the same `force_factor()` call) and
+  `FORCE_ELEMENT_EDGE_NORMAL_FACTOR`.
+- Not changed: `force_volume_factor` (`force.cc`, current coordinates =
+  Professional), `force_edge_water` depth and `force_edge_water_factor`,
+  `force_edge_projected_factor`, `support_edge_normal_factor` and the
+  flux companions (current coordinates; only the water depth was
+  measured: class D WATER-EDGE-REFERENCE).
+- The side direction and length come from `new_coord` (current: follower
+  `force_edge_normal`, current length; both = Professional). The side
+  normal is the chord of the end nodes (BACKLOG C154 for curved `-quad9`
+  sides).
+- Evidence: rigid-translation probes with factor 1 + y (Professional keeps
+  1e5 * 1.006; the GNU before the fix gave 4.0e5 / -2.0e5) and the
+  Professional test `update2` (end moment 0.5 - 0.1 y: net axial force
+  -1e6 * u at the moved y, divergence).
+
 ## Verification (suite 91/91)
 
 fedge_alias (pure Professional syntax, sigxx 5.0), fedge_restrict

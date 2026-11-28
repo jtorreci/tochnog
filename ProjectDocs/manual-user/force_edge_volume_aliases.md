@@ -52,6 +52,40 @@ Registered and parsed, behaviour NOT wired (documented partials):
 `_hypo_niemunis_visco_ocr_apply`, `_hypo_pressure_dependent_void_ratio`,
 `_hypo_substepping`, `control_materi_undrained_apply`.
 
+## Spatial factors and a moving mesh
+
+With `mesh -follow_material` (or `materi_displacement`) the mesh moves.
+The spatial polynomial factors are evaluated as follows (measured on the
+Professional 02-08-2026, 2026-11-28, C39-UPD2):
+
+- `force_edge_factor` and `force_edge_normal_factor`: at the REFERENCE
+  coordinates. The factor describes how the load is spread over the
+  material, so it travels with the material (an end moment written as
+  `0.5 - 0.1 y` over a section stays a moment). Tests
+  `force_edge_factor_reference1`, `force_edge_normal_factor_reference1`,
+  `follow_material_end_moment1`.
+- `force_volume_factor`: at the current coordinates (both programs).
+- `force_edge_water`: the water depth is taken at the current
+  coordinates, so the pressure on a sinking edge grows. The Professional
+  takes the reference depth (class D WATER-EDGE-REFERENCE; guard
+  `force_edge_water_current_depth1`).
+
+The load direction does not depend on the factor: `force_edge` keeps its
+given direction (a dead load, like gravity) and `force_edge_normal`
+follows the current edge normal (a pressure), in both programs. The point
+of application always moves with the material.
+
+## Differences with the Professional version
+
+- **`force_edge_water` on a moving edge** (class D WATER-EDGE-REFERENCE):
+  GNU current depth (sigxx -1.1e5 / -1.2e5 / -1.3e5 for a block sinking
+  by 1 per step under a phreatic level 10); Professional reference depth
+  (-1.0001e5 at every step). Index:
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **Curved `-quad9` sides with a moving mesh** (class B, BACKLOG C154):
+  the load direction of a side is the chord normal of its end nodes;
+  `update2` veliy 12.2838 vs Professional 12.2428.
+
 ## Examples
 
 ```

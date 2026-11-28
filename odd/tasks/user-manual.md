@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT); C41 = Pro (default iterations 3 with mpc, lower corner; + B C153) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT); C41 = Pro (default iterations 3 with mpc, lower corner; + B C153); C39-UPD2 = Pro (edge spatial factors at the reference coordinates; + D WATER-EDGE-REFERENCE, B C154, F3-INSTEP evidence) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -361,3 +361,16 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   probe = Pro). RED/GREEN mpc_default_iterations1, mohr_coul_direct_lower_corner1; mpc_default_iterations2 guards
   explicit 2. Differential 86 mpc/direct inputs: 5 tests retargeted to the Pro values (they encoded 2 iterations);
   bounda_direct noise 1e-14; closest3 pre-existing -> new B C153. Counts A 61 / B 36 / C 52 / D 80 = 229.
+- L64 (2026-11-28) C39-UPD2. Owner: "si" (copy Pro other/update2.dat), then on the mesh timing "¿pero lo que hace
+  GNU ahora no se parece más a lo se trata de hacer (-follow_material) que dejar la malla intacta hasta la última
+  iteración como el Pro? ...", "me preocupa en algun situación. Imagina una ménsula horizontal con carga puntual
+  PERPENDICULAR a la ménsula en el extremo ...", "me parece bien. Lo que no sé es si recuperar el 0.16% de
+  diferencia mejora la solución realmente". Cause: mesh -follow_material + force_edge_normal_factor 0.5-0.1y taken
+  at the moved y (end moment -> net axial force -1e6*u). Pro: force_edge_factor / force_edge_normal_factor at the
+  reference coords (rigid probes), force_volume_factor current (unchanged), force_edge_water depth at the reference
+  (GNU current -> D WATER-EDGE-REFERENCE); force_edge dead, force_edge_normal follower in both. area.cc
+  edge_factor_coord(). Mesh moved per iteration kept (A F3-INSTEP): dt sweeps, same limit, GNU error 0.362 vs 0.385
+  (end moment) and 0.011 vs 0.044 (tip load) at dt 1e-2. update2 veliy 12.2838 (Pro 12.2428); quad9 residual -> B
+  C154. Differential: mlx1 unchanged. materi_displacement probes (factor 1+y, sinking block): -total_linear unchanged
+  (= Pro 1e5); GNU-only -updated_linear + materi_displacement (F3-ULDISP) 70565 -> 100664, the run without the
+  displacement dof gives 1e5 (0.66% left, not explained). Counts A 61 / B 36 / C 52 / D 81 = 230.

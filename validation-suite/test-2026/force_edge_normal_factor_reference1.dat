@@ -1,0 +1,39 @@
+(
+force_edge_normal_factor at the reference coordinates (C39-UPD2).
+A 1 x 1 block (2 x 2 quad4, -updated, mesh -follow_material) translates
+rigidly upwards with vely 1 at every node (dt 1, 3 steps); the left edge
+has velx 0. The right edge carries force_edge_normal 1e5 with the spatial
+factor 1 + y. The factor is a distribution over the material, so it keeps
+its reference value while the block moves: sigxx at the lower right
+corner stays about 1e5 * 1.006.
+Professional 02-08-2026: sigxx 100592.939. GNU 100593.786 (the GNU moves
+the mesh in every equilibrium iteration, the Professional once per step:
+class A FOLLOW-MATERIAL-ITERATION). Before the fix the factor was taken at
+the moved y: sigxx 401075.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+mesh -follow_material -follow_material
+geometry_line 0  0. 0. 0. 1. 0.01
+geometry_line 2  1. 0. 1. 1. 0.01
+bounda_dof 0 -geometry_line 0 -velx
+bounda_time 0 0. 0. 10. 0.
+bounda_dof 1 -all -vely
+bounda_time 1 0. 1. 10. 1.
+force_edge_normal_geometry 0 -geometry_line 2
+force_edge_normal 0 1.e5
+force_edge_normal_factor 0 1. 0. 1.
+group_type 0 -materi
+group_materi_elasti_young 0 1.e7
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -updated
+post_point 0 1. 0.
+control_mesh_macro 0 -rectangle 0 2 2
+control_mesh_macro_parameters 0 0.5 0.5 1. 1.
+control_timestep 10 1. 3.
+target_item 0 -post_point_dof 0 -sigxx
+target_value 0 100592.939 5.
+end_data

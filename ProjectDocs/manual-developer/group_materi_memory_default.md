@@ -79,10 +79,14 @@ target not edited); Pro `validation` unchanged.
   (tolerance 1e-3). Professional 02-08-2026: Meets its own target. Status:
   Open, LOW; revisit with the Masin kernel calibration. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`-updated` large-rotation robustness (`update2`)** (known difference,
-  not decided; BACKLOG C39). GNU: "solution seems to diverge" (veliy -86434)
-  with p-refinement. Professional 02-08-2026: veliy 12.243 (target 12.24).
-  Status: Open, LOW; not investigated (related to AUDIT K19). Index:
+- **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the
+  Professional). Not a robustness problem of `-updated`: the run uses
+  `mesh -follow_material` and an end moment written as
+  `force_edge_normal_factor 0.5 0. -0.1`; the factor is now evaluated at
+  the reference coordinates as in the Professional (see
+  [force_edge_volume_aliases](force_edge_volume_aliases.md)). veliy
+  12.2838 (Professional 12.2428, target 12.24 +- 0.1); the `-quad9`
+  residual is BACKLOG C154. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **`group_materi_memory -updated_without_rotation`** (GNU extension / input
   dialect; AUDIT 1.1). GNU: GNU-only memory (legacy). Professional

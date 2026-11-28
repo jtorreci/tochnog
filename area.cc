@@ -213,6 +213,22 @@ static long int force_edge_is_master( long int item )
     item==FORCE_ELEMENT_EDGE_WATER || item==FORCE_ELEMENT_EDGE_PROJECTED;
 }
 
+// C39-UPD2: the spatial factor of force_edge and force_edge_normal
+// (force_edge_factor / force_edge_normal_factor) is a distribution over
+// the material, so it is evaluated at the reference coordinates
+// (node_start_refined), not at the moved mesh. Measured on the
+// Professional 02-08-2026 with a rigidly translating block (factor 1+y
+// keeps its reference value) and Pro test update2 (an end moment
+// 0.5-0.1y over the section: at the current y the moment turns into a
+// net axial force -1e6*u and the solution diverges). Falls back to the
+// current coordinates when the node has no reference record.
+static double *edge_factor_coord( long int inod, double *current_coord )
+{
+  if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
+    return db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL );
+  return current_coord;
+}
+
 // Side-level node restriction of the edge families (_node and
 // _element_node companions). A side is selected only when ALL its nodes
 // are in the list: the Professional 02-08-2026 applies the edge load to
@@ -1063,7 +1079,8 @@ void area( long int element, long int name,
                     node_factor *= fac_dg;
                   }
                   force_factor( FORCE_ELEMENT_EDGE_FACTOR, ind,
-                    &new_coord[inol*ndim], factor );
+                    edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
+                    factor );
                   db( FORCE_ELEMENT_EDGE, ind, idum, values, 
                     ldum, VERSION_NORMAL, GET );
                   // one value per space direction (Professional
@@ -1114,7 +1131,8 @@ void area( long int element, long int name,
                   }
                   if ( !use_it ) continue;
                   force_factor( FORCE_ELEMENT_EDGE_NORMAL_FACTOR, ind,
-                    &new_coord[inol*ndim], factor );
+                    edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
+                    factor );
                   db( FORCE_ELEMENT_EDGE_NORMAL, ind, idum, values,
                     ldum, VERSION_NORMAL, GET );
                   for ( idim=0; idim<ndim; idim++ ) {

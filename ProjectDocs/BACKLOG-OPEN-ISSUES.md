@@ -1491,7 +1491,7 @@ Original report:
   carries the old planar sign, the Professional gives -1e-2 too.
   Test `beam_3d_default_axes1` (14 directions = Professional probe `obl`).
 
-### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17)
+### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17) — `update2` RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
 
 - **`truss8`** (Pro `other`): a truss born at t = 1 (`group_time`), node 1
   driven by a constant velocity 0.1 from t = 0. Node 2 disx 0.1 in both
@@ -1516,9 +1516,31 @@ Original report:
   -updated quad cantilever 100 x 10, E = 1e7, edge force 1e6 with
   `force_edge_normal_factor`, p-refinement. GNU "solution seems to
   diverge" (veliy -86434), Professional veliy 12.243 (target 12.24).
-  Without p-refinement or with -updated_linear both stop. Large-rotation
-  robustness of the -updated material, related to K19; not investigated
-  further.
+  **RESOLVED 2026-11-28** (class B triage round 3, owner "me parece
+  bien"): not a material robustness problem. The trigger is `mesh
+  -follow_material` (with a fixed mesh GNU = Professional to 12 digits;
+  p-refinement and `-updated` vs `-updated_linear` do not matter). The
+  right edge carries `force_edge_normal 1e6` with the spatial factor
+  0.5 - 0.1 y, a pure end moment over the section; the GNU evaluated the
+  factor at the moved coordinates, so the moment turned into a net axial
+  force -1e6 * u (u = tip deflection) and the run diverged. The
+  Professional evaluates `force_edge_factor` and
+  `force_edge_normal_factor` at the reference coordinates (rigid
+  translation probes = Professional to 10 digits when the GNU mesh is
+  moved once per step as in the Professional, 8e-6 with the GNU timing);
+  `area.cc`
+  `edge_factor_coord()` now does the same. `update2` gives veliy 12.2838
+  (target met). Measured at the same time: `force_volume_factor` is at
+  the current coordinates in both programs (unchanged);
+  `force_edge_water` takes the depth at the reference coordinates in the
+  Professional and at the current ones in the GNU (class D
+  WATER-EDGE-REFERENCE); `force_edge` keeps its fixed direction (dead
+  load) and `force_edge_normal` follows the edge (follower) in both. The
+  GNU moves the mesh in every equilibrium iteration, the Professional
+  once per step (class A F3-INSTEP; dt sweeps show the GNU error 1x to
+  4x smaller, same limit). Residual with `-quad9` sides: C154. Tests
+  `force_edge_normal_factor_reference1`, `force_edge_factor_reference1`,
+  `follow_material_end_moment1`, `force_edge_water_current_depth1`.
 - **`truss13`** (Pro `other`): `control_mesh_truss_distribute_mpc` is not
   implemented (SEGUIMIENTO "PENDIENTE"); the truss across an interface
   carries no force in the GNU (Pro 5.0). Since C77 (2026-10-15) the
@@ -3107,6 +3129,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C154. Edge loads on curved `-quad9` sides with a moving mesh (C39-UPD2, 2026-11-28)
+
+- **Found** closing C39-UPD2: `follow_material_end_moment1` (model of the Professional test `update2`, p-refined to `-quad9`) gives veliy(191) 12.2838 in the GNU and 12.2428 in the Professional 02-08-2026 (target 12.24 +- 0.1 met by both). The same model without p-refinement (`-quad4`) agrees to 1e-8 per step and 1e-6 after 100 steps once the mesh-motion timing (F3-INSTEP) is accounted for. Suspected cause: the GNU takes the load direction of a side from the chord of its end nodes (`area.cc`), which differs from the local normal of a curved `-quad9` side. Not measured.
+- **Severity**: LOW. **Effort**: small (measure the Professional on a curved side, then the normal per side node).
+
 ### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28)
 
 - **Found** in the C41 differential: `mpc_element_group_closest3` prescribes `-velx -vely` of nodes 8, 9 and 10, and `mpc_element_group` also makes them slaves (node 10 of node 4). The Professional 02-08-2026 keeps the prescribed value (node 10 vely 0); the GNU applies the tie and node 10 vely is -0.031 / -0.046 / -0.060 with 2 / 3 / 20 iterations (no convergence). Pre-existing; the test checks only the mpc records.
@@ -4161,7 +4188,7 @@ Original report:
 | C36 | validation-suite | `young_power` + `young`: Pro adds both stiffnesses, manual says law = modulus (K06) — decided 2026-10-06: deliberate divergence (GNU = manual), no code change | LOW | cheap |
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
 | C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
-| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
+| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` resolved 2026-11-28 (edge spatial factors at the reference coordinates), `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
 | C40 | Pro `other` | element-target contact residuals — RESOLVED 2026-11-26 (single-layer error and hex8 targets = Professional; hex8 x faces class D HEX8-TARGET-X-FACE; target record required class B CONTACT-TARGET-REQUIRED) | LOW | cheap |
 | C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference — residual RESOLVED 2026-11-28 (default iterations 3 with an active mpc = Professional) | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |
@@ -4235,6 +4262,7 @@ Original report:
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
 | C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
 | C153 | C41 | a prescribed node that is also an mpc slave: the GNU lets the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
+| C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
