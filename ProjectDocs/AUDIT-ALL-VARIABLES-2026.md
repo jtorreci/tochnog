@@ -409,7 +409,8 @@ Known backlog items seen in this audit:
 - **C7 (Mazars gamma, damage + plasticity)** is not exercised by any corpus
   test. The 7 damage tests match after `4cfaa0e`.
 - **The `-updated` strain 5.99823e-4 case** did not show up as a separate
-  cluster.
+  cluster. Closed 2026-11-29 (DMG-UPD): the GNU now gives 6.0e-4 = Professional
+  (guard `test-2026/damage_stress_updated1`).
 - **The force7 crash on the Pro** did not reproduce: `force7` ran and matched
   on both binaries.
 

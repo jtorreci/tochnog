@@ -128,22 +128,22 @@ Pro = Professional 02-08-2026; theory = manual 2.2.5 with the Mazars d.
 |---|---|---|---|---|
 | `damage_stress1` 1D, eps 6e-4, `-total_linear` | 85598.32178 | 85598.32178 | 1436.828 | 85598.32178 |
 | `damage_stress_hold1` load + hold | 85598.32178 | 85598.32178 | -3.0e-13 | 85598.32178 |
-| 1D `-updated`, no `materi_displacement`, load | (1−d)E·eps | 85598.32 | 1439.82 | 85800.49 (*) |
-| same, load + hold | (1−d)E·eps | 85598.32 | -3.2e-14 | 85800.49 (*) |
+| 1D `-updated`, no `materi_displacement`, load | (1−d)E·eps | 85598.32 | 1439.82 | 85598.32 (*) |
+| same, load + hold | (1−d)E·eps | 85598.32 | -3.2e-14 | 85598.32 (*) |
 | `damage_stress_3d1` hex8 load + hold, `sigyy` | — | -275960.2381 | -0.766 | -275960.2381 |
 | same, load only, `sigyy` | — | -275960.2381 | -35511.71 | -275960.2381 |
 | hex8 `diag(-1e-3,-1e-3,8e-4)`, `sigxx` | -673833.77 | -673833.77 | -88435.64 | -673833.77 |
 | `materi_damage_apply2` (gated step 2) | — | 1.0872657685e7 | 284630.4 | 1.0872657685e7 |
 | 1D + `vonmises 1.e7` | 85598.32 | 85598.32 | 1436.83 | 85598.32 |
 
-(*) The `-updated` bar without `materi_displacement` reaches a total strain
-5.99823e-4 in the GNU (6.0e-4 in the Professional), so d = 0.9938871 vs
-0.9939033; the GNU stress equals (1−d)·E·eps for its own strain exactly
-(85800.488). This strain-measure difference is pre-existing (identical in
-the old binary) and independent of this fix.
+(*) The `-updated` bar without `materi_displacement` first reached a total
+strain of 5.99823e-4 in the GNU (stress 85800.49). Remeasured 2026-11-29
+(DMG-UPD): 6.0e-4, d = 0.9939032534 and 85598.32178 in the GNU and in the
+Professional 02-08-2026, load and load + hold (guard
+`damage_stress_updated1`).
 
 Self-checking inputs (`validation-suite/test-2026/`): `damage_stress1.dat`,
-`damage_stress_hold1.dat`, `damage_stress_3d1.dat` (pass on the GNU and the
+`damage_stress_hold1.dat`, `damage_stress_3d1.dat`, `damage_stress_updated1.dat` (pass on the GNU and the
 Professional; fail with rc=1 on the pre-fix binary and when a target is
 changed).
 
@@ -229,7 +229,5 @@ same defect. Deliberate divergence, class A (owner 2026-10-12).
   shear gives an orientation-dependent `dam`). Same in the Professional,
   so not a divergence; noted in BACKLOG C7, no fix planned.
 - **`-updated` without `materi_displacement`: total strain (damage bar)**
-  (known difference, not decided; AUDIT section 5 (known items)). GNU:
-  5.99823e-4. Professional 02-08-2026: 6.0e-4 (dam and stress differ ~0.2
-  %). Status: Pre-existing, not decided. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+  closed 2026-11-29 (DMG-UPD): GNU 6.0e-4 = Professional 02-08-2026 (the
+  old 5.99823e-4 no longer reproduces); guard `damage_stress_updated1`.

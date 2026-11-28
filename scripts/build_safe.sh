@@ -2280,6 +2280,13 @@ run_ok "$T2026" hypo_wolff_igs_oedometer1
 run_ok "$T2026" hypo_wolff_igs_oedometer2
 run_ok "$T2026" damage_mazars_eq_two_positive1
 run_ok "$T2026" damage_mazars_vonmises1
+#   damage_stress1 / _hold1 / _3d1 (2026-09-29 damage stress fix, = Professional,
+#   not registered before 2026-11-29); damage_stress_updated1 (DMG-UPD):
+#   -updated without materi_displacement, eptxx 6e-4 and stress 85598.32178
+#   = Professional.
+for t in damage_stress1 damage_stress_hold1 damage_stress_3d1 damage_stress_updated1; do
+  run_ok "$T2026" $t
+done
 
 # ---------------------------------------------------------------------
 # K21 WU1 (F4 T6f, 2026-10-12): integration-point -> node recovery of the

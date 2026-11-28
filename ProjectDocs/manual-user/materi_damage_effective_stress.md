@@ -96,10 +96,10 @@ compression and shear, load and hold).
   components in both codes (not objective: a compressive xx with xy or xz
   shear gives an orientation-dependent `dam`). Same in the Professional,
   so not a divergence; noted in BACKLOG C7, no fix planned.
-- `group_materi_memory -updated` without `materi_displacement`: the total
-  strain differs slightly (5.99823e-4 vs 6.0e-4 in the bar example), so
-  `dam` and the stress differ by ~0.2 %. Pre-existing, not related to
-  damage.
+- `group_materi_memory -updated` without `materi_displacement`: the bar
+  example gives the same total strain (6.0e-4), `dam` and stress as with
+  `-total_linear` and as the Professional (checked 2026-11-29, test
+  `damage_stress_updated1`).
 - Re-enabling damage after timesteps with `control_materi_damage_apply -no`
   and a non-zero damage: not verified against the Professional.
 - A restart from a printed database starts from the damaged stress (the
