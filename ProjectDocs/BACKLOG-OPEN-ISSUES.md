@@ -558,7 +558,11 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   regression). Optionally remove it from the regression set.
 - **Effort**: **cheap**.
 
-### C2. `groundflow_interface` — `gvelx` sign convention residual
+### C2. `groundflow_interface` — `gvelx` sign convention residual — RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Resolved (2026-11-28, class B triage round 3)**: re-measured against the Professional 02-08-2026 with the input in modern syntax (`post_calcul -groundflow_pressure -total_pressure` is required by the Professional). Both programs give gvelx = gvely = 0 at every node (dry-zone rule of `groundflow_total_pressure_limit`, default 0, F4 T1) and the same pressures (node 5 1.999998000394, node 6 3.9596e-4); with the limit 1.e10 both give gvelx -1.99960204e-6 (sign of the manual 8.2). The old residual compared an older GNU with an archived dump of another Professional version. No code change; tests `groundflow_interface_velocity1` and `_velocity2` (a wrong target gives rc 1).
+
+- **History**:
 
 - **Corpus**: validation-suite 233 (the test itself now PASSes on pressure).
 - **Symptom**: the `gvelx` dof sign differs from the archived Professional dump
@@ -4117,7 +4121,7 @@ Original report:
 | B14 | sfnet | `calcul1/2`, `ctvmis2`, `examp18` targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a) | LOW | cheap |
 | B15 | sfnet | `truss2`/`truss3` targets calibrated on the legacy `-updated` truss memory default (F4 T6d) — resolved 2026-10-11 (inputs adapted as the Pro copies) | closed | - |
 | C1 | sfnet | `pruebavel` dead/malformed | LOW | cheap |
-| C2 | validation-suite | `groundflow_interface` `gvelx` sign | LOW | medium |
+| C2 | validation-suite | `groundflow_interface` `gvelx` sign — RESOLVED 2026-11-28 (= Professional 02-08-2026, no difference) | LOW | medium |
 | C3 | sfnet | `gforce10` 3D section sign — sign resolved 2026-10-11 (F4 T6a: plot_switch convention, test-2014 input restored, -5000 = Pro); square-face tie kept as deliberate divergence (owner 2026-10-11) | closed | - |
 | C5 | — | `contact_target_geometry` index-0 alias — resolved 2026-10-07 (F2 T3a) | MEDIUM | medium |
 | C6 | validation-suite | `iface_gen*` generation-coverage gap — resolved 2026-10-11 (F4 T6a: generated elements removed from the inputs) | MEDIUM | cheap |

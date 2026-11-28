@@ -2208,6 +2208,11 @@ run_ok "$T2026" interface_mc_inertia_slide1
 #   -0.01 (ten steps). Professional 02-08-2026: -2971.967 / 0.
 run_ok "$T2026" interface_mc_dilatancy_gap1
 run_ok "$T2026" interface_mc_dilatancy_gap2
+# C2 (2026-11-28), = Professional: groundflow_interface velocities and
+#   pressures equal to the Professional 02-08-2026 (gvel 0 by the dry-zone
+#   rule; gvelx -1.99960204e-6 with groundflow_total_pressure_limit 1.e10).
+run_ok "$T2026" groundflow_interface_velocity1
+run_ok "$T2026" groundflow_interface_velocity2
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05
