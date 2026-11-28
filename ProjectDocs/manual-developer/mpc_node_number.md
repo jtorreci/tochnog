@@ -79,9 +79,9 @@ records (also when there are no bounda records: the call sits after the
 ## Differences with the Professional version
 
 - `mohr_coul_direct7` after F4 T2: sigxy 0.0998334 = Professional, tied
-  nodes equal, but disy -0.00175 vs Professional -0.0018458 and sigzz
-  -1.0084 vs -0.90785. This residual difference belongs to the
-  `mohr_coul_direct` law under `-total_linear` (out-of-plane/flow), not to
-  the tie (both tied nodes are exactly equal in both programs); recorded
-  in BACKLOG C41.
+  nodes equal. The remaining disy / sigzz difference (C41) was the
+  default number of equilibrium iterations, not the tie nor the law:
+  `top.cc` `mpc_records_active()` makes the default 3 when mpc records are
+  active (2 otherwise), as the Professional 02-08-2026; resolved
+  2026-11-28 (test `mpc_default_iterations1`).
 

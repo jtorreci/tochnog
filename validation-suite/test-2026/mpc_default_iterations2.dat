@@ -1,0 +1,35 @@
+(C41: mpc_default_iterations1 with control_timestep_iterations 2: an
+ explicit number is used as given, also with an active mpc: node 4 disy
+ -0.00182127, sigzz -0.944769, equal to the Professional 02-08-2026.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+materi_plasti_f
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+group_type 0  -materi
+group_materi_elasti_young 0  1.e3
+group_materi_plasti_tension_direct 0  0.0
+group_materi_plasti_mohr_coul_direct 0  0.1 0.0 0.0
+bounda_dof 0  -ra 1 2 -ra -velx -vely
+bounda_dof 1  3 -velx
+bounda_time 1  1.0
+bounda_force 10  3 -vely
+bounda_time  10  -1.0
+mpc_node_number 10  4 -velx 3 -velx
+mpc_node_number 20  4 -vely 3 -vely
+post_calcul -materi_stress -prival
+control_timestep 0  1.e-3 1.
+control_timestep_iterations 0 2
+target_item 0 -node_dof 4 -disy
+target_value 0 -0.00182127 1.e-8
+target_item 1 -node_dof 4 -sigzz
+target_value 1 -0.944769 1.e-6
+end_data

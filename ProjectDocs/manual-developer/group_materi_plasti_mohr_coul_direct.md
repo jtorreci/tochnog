@@ -112,6 +112,13 @@ The direct records have TWO modes selected by the presence of a plane normal:
   use plastic strains; phi_flow enters the cut DIRECTION (the non-assoc
   flow ratio `(1+sin psi)/(1-sin psi)` of the max/min corrections; for
   psi=0 the cut is the mean-preserving difference cut).
+- Corners of the full cut (`materi_direct_full_mc`, stress.cc): after the
+  return of the largest and smallest principal, the middle principal is
+  pulled down to the new maximum when it ends above it (upper corner) and
+  raised to the new minimum when it ends below it (lower corner, C41,
+  2026-11-28). Both are the Professional 02-08-2026 behaviour; the lower
+  one shows with poisson 0 (test `mohr_coul_direct_lower_corner1`: trial
+  -1.25 / -0.75 / 0 gives sigxx = sigyy = -0.687396, sigxy 0).
 - Plane mode (6.727/6.739): limits the friction/tension stress on the
   specific plane (interface semantics). phi_flow: the slip plastic strain
   `deps = dlambda (sym(t x n) + tan(psi) n x n)` gives `dtau = -G dlambda`

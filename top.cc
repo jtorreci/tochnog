@@ -85,6 +85,29 @@ static void bounda_rhside_snapshot_restore( void )
   }
 }
 
+// mpc_records_active - 1 when the input has multi-point constraint
+// records (mpc_node_number, mpc_element_group, mpc_geometry,
+// mpc_linear_quadratic) and neither mpc_apply nor control_mpc_apply of
+// the control index switches them off (C41).
+static long int mpc_records_active( long int icontrol )
+{
+  long int ldum=0, max_index=-1, mpc_apply=-YES, any=0;
+  double ddum[1];
+  db( MPC_APPLY, 0, &mpc_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  if ( mpc_apply==-NO ) return 0;
+  const long int records[] = { MPC_NODE_NUMBER, MPC_ELEMENT_GROUP,
+    MPC_GEOMETRY };
+  for ( long int r : records ) {
+    max_index = -1;
+    db_max_index( r, max_index, VERSION_NORMAL, GET );
+    if ( max_index>=0 ) any = 1;
+  }
+  if ( db_active_index( MPC_LINEAR_QUADRATIC, 0, VERSION_NORMAL ) ) any = 1;
+  return any;
+}
+
 void top( void )
 {
 
@@ -597,8 +620,15 @@ void top( void )
                     }
                   }
                   else {
-                    iteration_min = 2;
-                    iteration_max = 2;
+                    // default number of equilibrium iterations (C41,
+                    // 2026-11-28): 3 when multi-point constraints are
+                    // active, 2 otherwise, as the Professional 02-08-2026
+                    // (measured with mpc_node_number, mpc_element_group
+                    // and mpc_geometry; mpc_apply -no gives 2)
+                    long int default_iterations = 2;
+                    if ( mpc_records_active( icontrol ) ) default_iterations = 3;
+                    iteration_min = default_iterations;
+                    iteration_max = default_iterations;
                   }
                   if ( db_active_index(  CONTROL_TIMESTEP_SIZE_AUTOMATIC_DECREASE, 
                       icontrol, VERSION_NORMAL ) ) {

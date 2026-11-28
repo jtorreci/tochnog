@@ -2218,6 +2218,12 @@ run_ok "$T2026" groundflow_interface_velocity2
 #   D guard: the Professional 02-08-2026 lags one step, 0.6667 in 2 steps).
 run_ok "$T2026" derivatives_empty_group1
 run_ok "$T2026" derivatives_mesh_follow1
+# C41 (2026-11-28), = Professional: default 3 equilibrium iterations with
+#   an active mpc (2 otherwise); explicit iterations used as given; lower
+#   corner of the full direct Mohr-Coulomb cut (poisson 0 probe).
+run_ok "$T2026" mpc_default_iterations1
+run_ok "$T2026" mpc_default_iterations2
+run_ok "$T2026" mohr_coul_direct_lower_corner1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

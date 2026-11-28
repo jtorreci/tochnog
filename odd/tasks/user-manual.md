@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT); C41 = Pro (default iterations 3 with mpc, lower corner; + B C153) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -355,3 +355,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   solve (xvelx 1, Pro 0) -> C DERIV-ALL-DOFS; -condif without group_condif_* runs (Pro stops) -> C
   CONDIF-DATA-DEFAULT. Tests derivatives_empty_group1, derivatives_mesh_follow1 (wrong target rc 1). New pages
   derivatives (user/dev). No code change. Counts A 61 / B 36 / C 52 / D 80 = 229.
+- L63 (2026-11-28) C41 (owner: "si" to follow the Pro in both). mohr_coul_direct7: explicit iterations GNU = Pro
+  bit for bit; Pro default 3 with an active mpc (node_number, +factor, element_group, geometry; mpc_apply -no -> 2),
+  2 otherwise (C151 is not this). top.cc mpc_records_active(); stress.cc materi_direct_full_mc lower corner (nu 0
+  probe = Pro). RED/GREEN mpc_default_iterations1, mohr_coul_direct_lower_corner1; mpc_default_iterations2 guards
+  explicit 2. Differential 86 mpc/direct inputs: 5 tests retargeted to the Pro values (they encoded 2 iterations);
+  bounda_direct noise 1e-14; closest3 pre-existing -> new B C153. Counts A 61 / B 36 / C 52 / D 80 = 229.

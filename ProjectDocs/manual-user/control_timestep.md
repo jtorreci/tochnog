@@ -15,6 +15,13 @@ last full step stretched to the end of the interval
 an interval of automatic time stepping
 ([control_timestep_iterations_automatic](control_timestep_iterations_automatic.md)).
 
+Equilibrium iterations per step: `control_timestep_iterations index n`
+sets them. Without it the default is 2, or 3 when multi-point constraints
+are active (`mpc_node_number`, `mpc_element_group`, `mpc_geometry`,
+`mpc_linear_quadratic`; not with `mpc_apply -no`), as the Professional
+02-08-2026 (C41, 2026-11-28). Before C41 the GNU used 2 also with mpc.
+An explicit `control_timestep_iterations` is used as given.
+
 ## Usage
 
 ```
@@ -33,6 +40,10 @@ Tests: `validation-suite/test-2026/control_timestep_last_step1`,
 `control_timestep_last_step2`.
 
 ## Differences with the Professional version
+
+- None for the default iterations (C41 closed 2026-11-28). Tests
+  `mpc_default_iterations1` (default with an mpc tie, = Professional) and
+  `mpc_default_iterations2` (explicit 2).
 
 - None for the last step (LAST-STEP-STRETCH closed 2026-11-26). Before,
   the GNU stretched the last step when less than half a step remained

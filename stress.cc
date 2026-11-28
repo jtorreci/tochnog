@@ -314,6 +314,11 @@ void materi_direct_full_mc( long int element, long int gr,
         // surface edge (Professional behaviour).
         w_new[1] = w[1] - dlam*cd2;
         if ( w_new[1] > w_new[2] ) w_new[1] = w_new[2];
+        // lower corner (C41, 2026-11-28): when the middle principal ends
+        // below the new minimum it is raised to it, as the Professional
+        // 02-08-2026 (poisson 0, trial -1.25 / -0.75 / 0: both in-plane
+        // principals -0.687396, sigxy 0).
+        if ( w_new[1] < w_new[0] ) w_new[1] = w_new[0];
         // apply with the visco factor (partial relaxation)
         for ( i=0; i<3; i++ ) {
           double corr = (w_new[i]-w[i]);

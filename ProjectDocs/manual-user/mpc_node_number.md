@@ -85,9 +85,11 @@ family (mohr_coul_direct1/3/5/6/8 — no mpc — fail the same way).
 
 ## Differences with the Professional version
 
-- `mohr_coul_direct7` (tie + `-total_linear`): stresses sigxx, sigyy,
-  sigxy equal to the Professional 02-08-2026 and the tied nodes equal, but
-  disy -0.00175 vs -0.0018458 and sigzz -1.0084 vs -0.90785 (known
-  difference, not decided; BACKLOG C41; not caused by the tie). Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- `mohr_coul_direct7` (tie + `-total_linear`): equal to the Professional
+  02-08-2026 since C41 (2026-11-28). The residual (disy, sigzz) was the
+  default number of equilibrium iterations: the Professional uses 3 when
+  an mpc is active, the GNU used 2. With the same number of iterations
+  both programs give the same values bit for bit (2: disy -0.00182127,
+  sigzz -0.944769; 3: -0.00184576, -0.907855; converged -0.00186423,
+  -0.900167). See [control_timestep](control_timestep.md).
 

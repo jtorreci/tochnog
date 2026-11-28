@@ -1575,7 +1575,9 @@ Original report:
 - **Severity**: **LOW**. **Effort**: **cheap** (1, 2).
 ---
 
-### C41. `mohr_coul_direct7` (Pro `other`): `-total_linear` with a velocity `mpc_node_number` tie (F3, 2026-10-07) — tie RESOLVED 2026-10-09 (F4 T2); residual open
+### C41. `mohr_coul_direct7` (Pro `other`): `-total_linear` with a velocity `mpc_node_number` tie (F3, 2026-10-07) — tie RESOLVED 2026-10-09 (F4 T2); residual RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Residual resolved (2026-11-28, class B triage round 3)**: with any explicit `control_timestep_iterations` GNU and Professional 02-08-2026 give the same values bit for bit (1: sigzz -1.02424; 2: -0.944769; 3: -0.907855; >= 5: -0.900167). Without the record the Professional uses 3 equilibrium iterations when an mpc is active (`mpc_node_number` with or without factors, `mpc_element_group`, `mpc_geometry`; `mpc_apply -no` gives 2) and 2 otherwise; the GNU used 2. Fix (owner: "si"): `top.cc` `mpc_records_active()` makes the default 3 with an active mpc. Found on the way and fixed too: the full direct Mohr-Coulomb cut raises the middle principal to the new minimum when it ends below it (lower corner, Professional; visible with poisson 0). Tests `mpc_default_iterations1` (RED -> GREEN), `mpc_default_iterations2` (explicit 2 unchanged), `mohr_coul_direct_lower_corner1` (RED -> GREEN); `group_materi_plasti_mpc1`-`4` and `group_materi_plasti_bounda_druck_prag1` retargeted to the Professional values (they encoded the 2-iteration GNU). New item C153 (mpc slave that is also prescribed).
 
 - **Resolution (F4 T2)**: root cause `mpc.cc` `mpc_node_apply()`: the
   post-solve re-sync set the slave VELOCITY but not its integrated
@@ -3105,6 +3107,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28)
+
+- **Found** in the C41 differential: `mpc_element_group_closest3` prescribes `-velx -vely` of nodes 8, 9 and 10, and `mpc_element_group` also makes them slaves (node 10 of node 4). The Professional 02-08-2026 keeps the prescribed value (node 10 vely 0); the GNU applies the tie and node 10 vely is -0.031 / -0.046 / -0.060 with 2 / 3 / 20 iterations (no convergence). Pre-existing; the test checks only the mpc records.
+- **Severity**: LOW. **Effort**: small (skip the tie of a prescribed slave dof, or let the prescribed value win, as the Professional).
+
 ### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28)
 
 - **Found** during C89: `element_interface_intpnt_strain` and `element_interface_strain_average` hold the relative displacement of the last step in the GNU (`interface.cc` `rec_strain` from `du_ip`, shear / 2; the old comment cites interface7). The Professional 02-08-2026 prints the accumulated values (`iface_mc_dil`, 10 steps: GNU 0.139338 0.25, Professional 1.393376 2.5). The accumulated GNU state is in `element_interface_strain_normal` (without the dilatant opening) and in the stress records.
@@ -4156,7 +4163,7 @@ Original report:
 | C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
 | C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
 | C40 | Pro `other` | element-target contact residuals — RESOLVED 2026-11-26 (single-layer error and hex8 targets = Professional; hex8 x faces class D HEX8-TARGET-X-FACE; target record required class B CONTACT-TARGET-REQUIRED) | LOW | cheap |
-| C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference | LOW | medium |
+| C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference — residual RESOLVED 2026-11-28 (default iterations 3 with an active mpc = Professional) | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |
 | C43 | Pro `other` | memory hogs of the Bi-CG solver (`force11`, `large1`, `ground19`, `mesh_activate1`, `foundation_consolidation_settlement`): resolved 2026-10-09 (F4 T7 A dense n x n matrix, B lazy band retry, C macro per step); solver speed resolved 2026-10-10 (F4 T9: `-matrix_pardiso` -> SuperLU, CSR operator, recovery table); `foundation...` still Bi-CG bound | MEDIUM | cheap/medium |
 | C44 | Pro `other` | one-shot mesh records (`control_mesh_macro`/`_copy`/`_mirror`/`_switch`) re-applied on every time step — resolved 2026-10-09 (F4 T7 C) | MEDIUM | cheap |
@@ -4227,6 +4234,7 @@ Original report:
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
 | C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
+| C153 | C41 | a prescribed node that is also an mpc slave: the GNU lets the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
