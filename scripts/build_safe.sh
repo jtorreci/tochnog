@@ -2243,6 +2243,13 @@ run_ok "$T2026" mohr_coul_edge_initial_stress1
 #   disk_axisym_refine1 (K18, 2026-11-29): 2014 disk1 model (axisymmetric
 #   spinning disk, two global h-refinements, curved fillet) = Professional.
 run_ok "$T2026" disk_axisym_refine1
+#   K19 (2026-11-29), nonlinear kinematics = Professional:
+#   updated_uniaxial_stretch_strain1 (2014 elasti1, eptyy 3 at 300 %),
+#   navier_stokes_uniform_flow_stress1 (2014 incnav2, stress 0),
+#   updated_rigid_rotation_stress1 (initial sigxx 1 rotated 90 deg).
+run_ok "$T2026" updated_uniaxial_stretch_strain1
+run_ok "$T2026" navier_stokes_uniform_flow_stress1
+run_ok "$T2026" updated_rigid_rotation_stress1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05
