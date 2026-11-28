@@ -2197,6 +2197,11 @@ run_ok "$T2026" cap1_c1his_negative1
 #   end-of-step kapsh. quad4 compression, 40 iterations: sigyy -5.53282,
 #   kapsh 9.9525e-3 (Professional 02-08-2026); before C68c -5.42435.
 run_ok "$T2026" mohr_coul_hs_flow_kapsh1
+# C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
+#   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
+#   default iterations; the Professional 02-08-2026 converges slowly
+#   (0.117 at 2 iterations, 0.4512195 at 200).
+run_ok "$T2026" interface_mc_inertia_slide1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

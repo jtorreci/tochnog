@@ -3950,7 +3950,11 @@ Original report:
   then probes + corpus A/B.
 - **Severity**: LOW. **Effort**: cheap/medium.
 
-### C61. Interface Mohr-Coulomb under `inertia_apply`: first-step velocity differs from the Professional (F4 T6d, 2026-10-11) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C61. Interface Mohr-Coulomb under `inertia_apply`: first-step velocity differs from the Professional (F4 T6d, 2026-10-11) — DECIDED 2026-11-28 (class D, owner decision 2026-11-28)
+
+- **Decided (2026-11-28, class B triage round 3)**: re-measured with a modern-syntax `iface_mc` probe (right block pushed by 0.01, volume force 5 in y, dt 0.1). With an elastic interface GNU = Professional. With the interface sliding the interface stress is equal (-0.512195 / 0.512195), and node 6 vely after one step is 0.451220 in the GNU for any iteration count; the Professional 02-08-2026 gives 0.117 / 0.290 / 0.447 / 0.4512195 with 2 / 10 / 50 / 200 iterations (10 steps at 200 iterations: both 2.25125). Rigid-block estimate (5 - 0.512)*0.1 = 0.449. The gap is the Professional global convergence while the interface slides, not inertia: class D (owner: "si, perfecto"). Guard `test-2026/interface_mc_inertia_slide1` (vely 0.451220, shear 0.512195, 1e-5; a wrong target gives rc 1).
+
+- **History**:
 
 - **Deferred (2026-10-17)**: cause not established (interface + inertia first step, medium);
   no corpus case affected. May share the orientation question of C60.
@@ -4156,7 +4160,7 @@ Original report:
 | C59 | sfnet | `group_truss_memory -updated` + `materi_displacement` (and `-total*` without it): input error in the Pro — resolved 2026-10-11 (F4 T6d) | LOW | cheap |
 | C63 | — | Pro `slide4` `post_node_rhside_fixed` 3.44e-3 / 7.88e-3 vs Pro -5.77e-3 / 9.995e-3 (pre-existing; unchanged by C62) — RESOLVED 2026-11-05 by C110 (= Professional) | LOW | cheap/medium |
 | C62 | — | post-solve pass skips `parallel_new_dof_before`: reported `node_rhside` without node_force / nodal mass terms — resolved 2026-10-17 (`a2e68b6`: also the `bounda_force` loads; node_dof unchanged) | closed | - |
-| C61 | — | interface Mohr-Coulomb + `inertia_apply`: first-step velocity differs from the Pro (0.412 vs 0.273), independent of the pass — deferred (class B, 2026-10-17) | LOW | medium |
+| C61 | — | interface Mohr-Coulomb + `inertia_apply`: first-step velocity differs from the Pro (0.412 vs 0.273), independent of the pass — DECIDED 2026-11-28, class D (Professional slow convergence while the interface slides; converged = GNU) | LOW | medium |
 | C60 | — | interface `element_interface_intpnt_stress` normal sign depends on the node order — resolved 2026-10-19 (geometric orientation, side 1 to side 2, = Professional for every node order) | closed | - |
 | C88 | Pro probe | spring element elongation / tangent / `-spring1` indices — resolved 2026-10-19 (F4 T6f C88: projection on the fixed direction = Professional) | closed | - |
 | C87 | Pro probe | free elastic interface pulled apart: default gap and shear on opened interfaces — resolved 2026-10-21 (F4 T6f C87: default gap 0, no stress on an opened interface = Professional) | closed | - |

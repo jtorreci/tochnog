@@ -645,6 +645,12 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
 
 ## Differences with the Professional version
 
+- **Sliding Mohr-Coulomb interface** (C61, class D, 2026-11-28): equal
+  interface stress; the Professional global iterations converge slowly
+  while the interface slides (first-step vely 0.117 / 0.290 / 0.447 /
+  0.4512195 with 2 / 10 / 50 / 200 iterations), the GNU converges in 2
+  (0.451220). Guard `test-2026/interface_mc_inertia_slide1`.
+
 - **C87 (resolved 2026-10-21, owner "si, corrige")**: default gap 0
   and no shear on an opened interface, as the Professional 02-08-2026.
   Probes (C60 geometry, four quad4 block pairs, kn = kt = 1000, pulled

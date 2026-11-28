@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -332,3 +332,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   bit-identical; others <= 1e-8 relative on node_dof, global iterations +-1 (examp14, validation_3_kappa,
   membrane_eptzz_total1). Suite 1557 OK / 0 FALLO. Counts A 61 / B 39 / C 50 /
   D 77 = 227.
+- L59 (2026-11-28) C61 (owner: "si, perfecto" to class D + guard). Modern-syntax iface_mc probe: elastic
+  interface GNU = Pro; sliding interface equal stress, node 6 vely GNU 0.451220 (any iterations), Pro 0.117 /
+  0.290 / 0.447 / 0.4512195 at 2 / 10 / 50 / 200 iterations; 10 steps at 200: both 2.25125. Guard
+  interface_mc_inertia_slide1 (wrong target rc 1). No code change. Counts A 61 / B 38 / C 50 / D 78 = 227.

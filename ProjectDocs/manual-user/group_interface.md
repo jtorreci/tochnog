@@ -275,6 +275,14 @@ is unchanged.
   Professional for a single step with a gap >= 0 and for any step size
   with gap 1.e20; with gap 0 and several steps the GNU keeps the
   1.e20 result (`iface_mc_dil`: GNU -1493.4, Professional -2972.0).
+- Sliding Mohr-Coulomb interface (C61, class D, owner decision
+  2026-11-28): the Professional has the same interface stress but its
+  global iterations converge slowly while the interface slides. On a block
+  that slides with inertia (test `interface_mc_inertia_slide1`) the GNU
+  gives node 6 vely 0.451220 with the default iterations; the Professional
+  02-08-2026 gives 0.117 with 2 iterations, 0.290 with 10, 0.447 with 50
+  and 0.4512195 with 200. With the Professional use many iterations
+  (`control_timestep_iterations`) when an interface slides.
 
 The interface normal does not depend on the node order of the element
 (F4 T6f C60, 2026-10-19). It points from side 1 towards side 2, so the
