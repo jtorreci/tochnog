@@ -462,13 +462,15 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   | `contac1` | node 2 x 1.01 +/- 1e-3 | 1.01 | 0.99 | does not run the sfnet input (contact target record) |
   | `contac2` | node 2 x 1 | 1 | 0.99 | 0.99 (= GNU new) |
   | `examp12` (`-updated`) | post-point sigxy -1.13905e-4 | -1.18897e-4 | -6.80231e-4 | does not run the sfnet input |
-  | `temp4` (`-empty` group, condif) | node 1 xtemp 0.5 | 0.5 | 1 | 0 (divergence, see DIVERGENCES-PROFESSIONAL.md) |
-  | `temp5` (`materi_displacement`, condif) | node 1 xtemp 0.5 | 0.5 | 1 | 0 (same) |
+  | `temp4` (`-empty` group, condif) | node 1 xtemp 0.5 | 0.5 | 1 (0 since 2026-11-28) | 0 (= GNU, F3-CONDIF closed 2026-11-28) |
+  | `temp5` (`materi_displacement`, condif) | node 1 xtemp 0.5 | 0.5 | 1 (0 since 2026-11-28) | 0 (same) |
   | `visc_pl2` (`-updated_without_rotation`) | node 1 sigxx 1.66666 | 1.66666 | 2 | does not run the sfnet input (parse error) |
 
 - **Root cause**: stale targets of the external corpus (they encode the
   legacy GNU `-follow_material` default); not a GNU defect, except the
-  `temp4/5` condif difference listed in DIVERGENCES-PROFESSIONAL.md.
+  `temp4/5` condif difference, closed 2026-11-28 (F3-CONDIF: the GNU now
+  gives xtemp 0 with the `-empty` group, as the Professional; the moving-mesh
+  derivative lag of the Professional is DIVERGENCES DERIV-MESH-LAG, class D).
 - **Proposed fix**: none in the GNU; a versioned copy would need an
   explicit `mesh -follow_material ...` record.
 - **Severity**: **LOW**. **Effort**: **cheap**.

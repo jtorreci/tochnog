@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -349,3 +349,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   everywhere (dry-zone rule, total pressure limit 0) and equal pres; limit 1.e10: gvelx -1.99960204e-6 in both.
   Old residual = old GNU vs archived dump of another Pro version. Tests groundflow_interface_velocity1/2 (wrong
   target rc 1). No code change. Counts A 61 / B 37 / C 50 / D 79 = 227.
+- L62 (2026-11-28) F3-CONDIF (owner: "si"). sfnet temp4/temp5 modern syntax: -empty group xtemp 0 in GNU and Pro
+  (4 variants). New: -condif + mesh -follow_material bar 1 -> 2: GNU xtemp 0.5 any dt, Pro 1/0.667/0.571/0.526 at
+  1/2/4/10 steps (start-of-last-step geometry) -> D DERIV-MESH-LAG; GNU differentiates unknowns the group does not
+  solve (xvelx 1, Pro 0) -> C DERIV-ALL-DOFS; -condif without group_condif_* runs (Pro stops) -> C
+  CONDIF-DATA-DEFAULT. Tests derivatives_empty_group1, derivatives_mesh_follow1 (wrong target rc 1). New pages
+  derivatives (user/dev). No code change. Counts A 61 / B 36 / C 52 / D 80 = 229.

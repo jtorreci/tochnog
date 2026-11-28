@@ -2213,6 +2213,11 @@ run_ok "$T2026" interface_mc_dilatancy_gap2
 #   rule; gvelx -1.99960204e-6 with groundflow_total_pressure_limit 1.e10).
 run_ok "$T2026" groundflow_interface_velocity1
 run_ok "$T2026" groundflow_interface_velocity2
+# F3-CONDIF (2026-11-28): -empty group derivatives = Professional (xtemp
+#   0); moving-mesh derivatives on the current geometry, xtemp 0.5 (class
+#   D guard: the Professional 02-08-2026 lags one step, 0.6667 in 2 steps).
+run_ok "$T2026" derivatives_empty_group1
+run_ok "$T2026" derivatives_mesh_follow1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

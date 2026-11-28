@@ -50,6 +50,11 @@ the first step towards a full conductivity tensor, not the final model.
 
 ## Differences with the Professional version
 
+- A `-condif` group without any `group_condif_*` record (CONDIF-DATA-DEFAULT,
+  class C, measured 2026-11-28): the Professional 02-08-2026 stops with
+  `Error, no GROUP_CONDIF_* data detected for group: 0`; the GNU runs with
+  the default values of the records.
+
 - **Per-direction values: the GNU follows the manual, not the
   Professional** (class D, owner 2026-11-26, DIVERGENCES C29). The
   Professional 02-08-2026 accepts 1 to `ndim` values but uses only the
