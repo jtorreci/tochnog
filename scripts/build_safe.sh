@@ -2192,6 +2192,11 @@ run_ok "$T2026" maxwell_relaxation_analytic1
 #   -100 give the same result).
 run_ok "$T2026" cap1_c1his_analytic1
 run_ok "$T2026" cap1_c1his_negative1
+# C68c (2026-11-28), = Professional (owner decision 2026-11-28: local
+#   fixed point): mohr_coul_hardening_softening flow direction at the
+#   end-of-step kapsh. quad4 compression, 40 iterations: sigyy -5.53282,
+#   kapsh 9.9525e-3 (Professional 02-08-2026); before C68c -5.42435.
+run_ok "$T2026" mohr_coul_hs_flow_kapsh1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -323,3 +323,12 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   1/0.1/0.01 vs GNU -214.996 dt-independent = analytic). pc -> c1his, stored -pc; guards cap1_c1his_analytic1 /
   _negative1 (RED: unknown -c1his); test-2014 cap targets -c1his -110.4. Differential on the 5 cap inputs: label,
   sign and time_calculation only. Counts A 61 / B 39 / C 49 / D 77 = 226.
+- L58 (2026-11-28) C68c (owner: "vamos" to the local fixed point, option A). Quad4 compression, MC-HS on kapsh:
+  default 2 iterations GNU -3.445 vs Pro -5.832 (neither converged; new B item C151); 40 iterations GNU -5.42435
+  vs Pro -5.53282: psi(kapsh) of the flow direction used the step-start kapsh (C35 pl_unknowns). stress.cc:
+  dir_unknowns for the flow direction, whole return redone with the end kappa/kapsh (max 50, tol 1e-12+1e-10|k|);
+  a per-sub-iteration version gave -5.53109 (multi-surface restart). GNU -5.53280 / kapsh 9.95255e-3 = Pro.
+  RED/GREEN mohr_coul_hs_flow_kapsh1. Differential on the 38 kappa/kapsh inputs vs 75a1c25: hardsoil and mmchs
+  bit-identical; others <= 1e-8 relative on node_dof, global iterations +-1 (examp14, validation_3_kappa,
+  membrane_eptzz_total1). Suite 1557 OK / 0 FALLO. Counts A 61 / B 39 / C 50 /
+  D 77 = 227.

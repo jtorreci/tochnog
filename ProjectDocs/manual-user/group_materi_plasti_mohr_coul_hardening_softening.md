@@ -23,6 +23,14 @@ with the accumulated equivalent plastic shear strain `kappa`:
 `kappa = integral sqrt(0.5 * depsp:depsp)` over the plastic strain increment
 (the `materi_plasti_kappa` dof). Softening is obtained with
 `c_1 < c_0` (or `phi_1 < phi_0`); hardening with `c_1 > c_0`.
+When `materi_plasti_kappa_shear` is declared, the law reads `kapsh` (the
+shear part of the plastic strain) instead of `kappa`.
+
+The yield surface and the flow direction (the dilatancy angle
+`phi_flow`) both use the `kappa` at the end of the step. Since C68c
+(2026-11-28) this equals the Professional 02-08-2026. Before, the GNU
+took the flow direction from the `kappa` at the start of the step, which
+gave a 2% lower stress on a homogeneous compression.
 
 ## Uso
 
@@ -74,3 +82,19 @@ strength is `sig_t = 2*c(kappa)`. With `c_0 = 80`, `c_1 = 20`,
 the measured `kappa` is 0.318 -> ratio 0.636 -> `c = 41.8` -> analytic
 `sig_t = 83.6`; the measured `sigxx = 81.9` (98%). Test `mmchs_soft` in
 `scripts/build_safe.sh`.
+
+Test `validation-suite/test-2026/mohr_coul_hs_flow_kapsh1.dat`: one quad4
+in vertical compression, 10 steps of -0.01, with `kapsh` and
+`0.5 10 0.1 0.3 2 0.05 0.01`. With 40 iterations per step it gives
+`sigyy = -5.53280` and `kapsh = 9.95255e-3`; the Professional 02-08-2026
+gives -5.53282 and 9.95254e-3.
+
+## Differences with the Professional version
+
+- The Professional stops with `materi_plasti_kappa_shear should be
+  initialised` when `materi_plasti_kappa_shear` is not declared. The GNU
+  then uses `kappa` (GNU extension).
+- With few global iterations per step the GNU is further from the
+  converged answer than the Professional (C151, open). For the test above,
+  2 iterations give -3.62 in the GNU and -5.832 in the Professional.
+  Use enough iterations (`control_timestep_iterations`) with this law.

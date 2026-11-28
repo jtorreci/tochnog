@@ -49,6 +49,31 @@ A/B without softening (`c_1 = c_0 = 80`) gives `159.2 = 2*c_0`: the test
 discriminates. The earlier single-step rig diverged (7.55) because kappa
 jumped past kappa_crit and the surface moved faster than the return.
 
+Test `validation-suite/test-2026/mohr_coul_hs_flow_kapsh1.dat` (C68c):
+quad4 vertical compression with `kapsh`, 40 iterations per step; targets
+`sigyy -5.53282` and `kapsh 9.9525e-3` at node 4, the Professional
+02-08-2026 values. Before C68c the GNU gave -5.42435 and 1.006e-2.
+
+## Flow direction and the hardening variable (C68c, 2026-11-28)
+
+`phi_flow` depends on `kapsh`, so the flow direction depends on the
+hardening variable. The Professional reads `kapsh` for the direction from
+the previous global iteration; at global convergence that is the
+end-of-step value. The GNU plasticity driver (`stress.cc`) computes every
+flow direction from `dir_unknowns`, a copy of `pl_unknowns` whose
+`kappa`/`kapsh` slots start at the step-start values. When the return
+ends with other values, the driver copies them into `dir_unknowns` and
+redoes the whole return from the trial state, at most 50 times, until the
+values change by less than `1e-12 + 1e-10*|k|`. The yield rules keep
+reading `pl_unknowns` (C35), so the result does not depend on the number
+of material evaluations.
+
+All directions of the return use the same values, also when the return
+has several sub-iterations (multi-surface restarts). A first version that
+recomputed the direction per sub-iteration gave -5.53109 (0.03% off the
+Professional) because the first sub-iteration then used a partial
+`kapsh`.
+
 ## Pendiente / gotchas
 
 - GOTCHA (test, not code): the target/post `post_point_dof` basename for

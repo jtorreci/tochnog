@@ -2780,7 +2780,15 @@ Original report:
 - **Severity**: LOW. **Effort**: medium/expensive (cap1 law and its
   history variable, `group_materi_plasti_cap1`).
 
-### C68c. Mohr-Coulomb hardening-softening on kappa_shear: 1.2x off the Professional (F4 T6f C68, 2026-10-12) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C68c. Mohr-Coulomb hardening-softening on kappa_shear: 1.2x off the Professional (F4 T6f C68, 2026-10-12) — RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Resolved (2026-11-28, class B triage round 3)**: measured on one quad4 in vertical compression (E 7e3, nu 0.2, `-total_linear`, `0.5 10 0.1 0.3 2 0.05 0.01`, 10 steps of -0.01, `kapsh`). Two causes:
+  1. At the default 2 global iterations neither program is converged (sigxx is not 0): GNU sigyy -3.445, Professional -5.832. This is most of the 1.2x and is a separate item, C151.
+  2. With 40 iterations the GNU gave -5.42435 and the Professional -5.53282. The dilatancy angle psi(kapsh) of the flow direction used the step-start kapsh (`pl_unknowns` of the C35 follow-up). The Professional reads kapsh from the previous global iteration, which is the end-of-step value at convergence. A one-line experiment with `new_unknowns` gave -5.532798.
+- **Fix** (owner: local fixed point, 2026-11-28): `stress.cc` computes every flow direction from `dir_unknowns` (step-start kappa/kapsh at first); when the return ends with other values, the whole return is redone with the end values, at most 50 times. The yield rules keep `pl_unknowns`, so the result stays independent of the number of evaluations. GNU -5.53280 / kapsh 9.95255e-3, Professional -5.53282 / 9.95254e-3. Test `mohr_coul_hs_flow_kapsh1`.
+- **Also measured**: without `materi_plasti_kappa_shear` the Professional stops (`materi_plasti_kappa_shear should be initialised`); the GNU uses kappa (DIVERGENCES class C row MC-HS-KAPPA-FALLBACK).
+
+- **History**: deferred 2026-10-17 (class B, F4 T6f LOW queue), cause unknown.
 
 - **Deferred (2026-10-17)**: cause unknown, homogeneous model-level difference (medium).
 
@@ -3086,6 +3094,11 @@ Original report:
   Pre-existing (the node loop before C100 had the same order). No suite
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
+
+### C151. Global convergence slower than the Professional with Mohr-Coulomb hardening-softening (C68c, 2026-11-28)
+
+- **Found** during C68c: the quad4 compression of `mohr_coul_hs_flow_kapsh1` with the default 2 global iterations per step gives sigyy -3.62 in the GNU (after C68c; -3.445 before) and -5.832 in the Professional 02-08-2026; both converge to -5.533 with 40 iterations. Neither is converged at 2 iterations (sigxx is not 0), but the Professional is much closer. Cause not investigated (material tangent or iteration scheme).
+- **Severity**: LOW. **Effort**: medium.
 
 ### C150. Keyword values stored in double records shift with the enum (round 3 verifier, 2026-11-27)
 
@@ -4192,6 +4205,7 @@ Original report:
 | C148 | round 3 verifier | `mpc_element_group` outside node on a distorted quad4: clamped iso location vs the Professional projection (about 1.e-4) | LOW | unknown |
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
+| C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
@@ -4234,7 +4248,7 @@ Original report:
 | C68 | — | other integration-point state variables (kapsh, cap1pc, rho, damage, Maxwell msig) read back from the nodes — resolved 2026-10-12 (F4 T6f, `70235c6`) | MEDIUM | cheap/medium |
 | C68a | — | Professional Maxwell chain differs from the analytic relaxation even homogeneous (msig -23.81 vs -20.25) — decided 2026-10-18: class D, Professional-suspect (guard `maxwell_relaxation_analytic1`) | closed | - |
 | C68b | — | cap1 model: Professional c1his -17 vs GNU pc 108, reactions 6x — decided 2026-11-28: class D, Professional hardening lags one step (guards `cap1_c1his_analytic1`, `cap1_c1his_negative1`); name/sign = Professional `c1his` | closed | - |
-| C68c | — | Mohr-Coulomb hardening-softening on kappa_shear 1.2x off the Professional (homogeneous) — deferred (class B, 2026-10-17) | LOW | medium |
+| C68c | — | Mohr-Coulomb hardening-softening on kappa_shear 1.2x off the Professional (homogeneous) — RESOLVED 2026-11-28 (flow direction at the end kapsh = Professional; the default-iteration gap is C151) | LOW | medium |
 | C68d | — | `materi.cc` old rho/epi/epp read with the Maxwell loop index (two or more chains) — resolved 2026-10-12 (F4 T6f, `2327083`) | LOW | cheap |
 | C69 | — | plane-stress membrane: yy/zz split of the plastic strain first order in dt (eptzz -0.00721 at dt 0.1 vs analytic -0.00882) — deferred (class B, 2026-10-17) | LOW | medium |
 
