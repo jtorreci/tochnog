@@ -2925,7 +2925,11 @@ Original report:
   `-updated` memory keeps the rotating axis; spring1 index), plus corpus
   A/B.
 
-### C89. Mohr-Coulomb interface dilatancy with `group_interface_gap` (F4 T6f C87, 2026-10-21) — DEFERRED (class B, owner 2026-11-01)
+### C89. Mohr-Coulomb interface dilatancy with `group_interface_gap` (F4 T6f C87, 2026-10-21) — DECIDED 2026-11-28 (class D, GNU = analytic; owner decision 2026-11-28)
+
+- **Decided (2026-11-28, class B triage round 3)**: analytic answer of the `iface_mc_dil` geometry: tau = 0 (c = phi = 0), the slip 5 is plastic and opens the interface by 5*tan(psi) = 2.887; the left block (E 1000) is in series with kn 1000, so sigma_n = (-0.1 - 2.887)*500 = -1493.376 for any step size. Both programs gave it with gap >= 10. Cause of the other values: the gap test `strain_eff > gap` (`interface.cc`) read the accumulated relative displacement, which contains the dilatant opening (+1.393 at convergence), so a compressed dilating interface read as open. Fix (owner: "si"): when the trial reads open by the gap and the law dilates, the return is done as closed and the interface stays closed if the strain after the return is <= gap. GNU -1493.376 in the 18 probes (gap 1e20 / 10 / 0.5 / 0.01 / 0 / -0.01, dt 1 / 0.5 / 0.1). The Professional (-2971.967 with gap 0 to 0.5, 0 with gap -0.01) is class D. Tests `interface_mc_dilatancy_gap1`, `interface_mc_dilatancy_gap2` (RED before the fix); `iface_mc_dil_1step` target -2.97197 -> -1.49338. The strain output semantics found on the way are C152.
+
+- **History**:
 
 - **Measured** (Professional 02-08-2026, `iface_mc_dil` geometry: two
   quad4 blocks and a thick quad4 interface, c = phi = 0, psi 30 deg,
@@ -3094,6 +3098,12 @@ Original report:
   Pre-existing (the node loop before C100 had the same order). No suite
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
+
+### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28)
+
+- **Found** during C89: `element_interface_intpnt_strain` and `element_interface_strain_average` hold the relative displacement of the last step in the GNU (`interface.cc` `rec_strain` from `du_ip`, shear / 2; the old comment cites interface7). The Professional 02-08-2026 prints the accumulated values (`iface_mc_dil`, 10 steps: GNU 0.139338 0.25, Professional 1.393376 2.5). The accumulated GNU state is in `element_interface_strain_normal` (without the dilatant opening) and in the stress records.
+- **Owner request (2026-11-28)**: "Conviene explicitar cómo imprimimos element_interface_intpnt_strain, independientemente de si convergemos o no". Documented in the user page `group_interface`, section "Output: interface strain records". Alignment not decided.
+- **Severity**: LOW. **Effort**: small (accumulate the output; check interface7 and the targets that read the record).
 
 ### C151. Global convergence slower than the Professional with Mohr-Coulomb hardening-softening (C68c, 2026-11-28)
 
@@ -4164,7 +4174,7 @@ Original report:
 | C60 | — | interface `element_interface_intpnt_stress` normal sign depends on the node order — resolved 2026-10-19 (geometric orientation, side 1 to side 2, = Professional for every node order) | closed | - |
 | C88 | Pro probe | spring element elongation / tangent / `-spring1` indices — resolved 2026-10-19 (F4 T6f C88: projection on the fixed direction = Professional) | closed | - |
 | C87 | Pro probe | free elastic interface pulled apart: default gap and shear on opened interfaces — resolved 2026-10-21 (F4 T6f C87: default gap 0, no stress on an opened interface = Professional) | closed | - |
-| C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap: GNU differs from the Professional with gap < 10 and several steps — DEFERRED (class B, owner 2026-11-01) | LOW | medium |
+| C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap — DECIDED 2026-11-28, class D (gap decision without the dilatant opening = analytic -1493.376; the Professional depends on the gap) | LOW | medium |
 | C90 | Pro probe | `control_print_history` file names differ from the Professional — RESOLVED 2026-11-25 (= Professional) | LOW | small |
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
 | C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
@@ -4210,6 +4220,7 @@ Original report:
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
+| C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |

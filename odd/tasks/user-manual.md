@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -336,3 +336,12 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   interface GNU = Pro; sliding interface equal stress, node 6 vely GNU 0.451220 (any iterations), Pro 0.117 /
   0.290 / 0.447 / 0.4512195 at 2 / 10 / 50 / 200 iterations; 10 steps at 200: both 2.25125. Guard
   interface_mc_inertia_slide1 (wrong target rc 1). No code change. Counts A 61 / B 38 / C 50 / D 78 = 227.
+- L60 (2026-11-28) C89 (owner: "si. Conviene explicitar cómo imprimimos element_interface_intpnt_strain,
+  independientemente de si convergemos o no"). iface_mc_dil analytic -1493.376 for any dt (tau 0, slip 5 plastic,
+  opening 5 tan30, left block in series with kn). Pro: = analytic only with gap >= 10; -2971.967 gap 0..0.5, 0 with
+  gap -0.01. Cause: gap test on the relative displacement incl. the dilatant opening (+1.393). interface.cc
+  dilatant_gap_check: return as closed, closed if post-return strain <= gap. 18 probes -1493.376. RED/GREEN
+  interface_mc_dilatancy_gap1/2; iface_mc_dil_1step target -2.97197 -> -1.49338. intpnt_strain: GNU last step,
+  Pro accumulated: documented (user group_interface "Output: interface strain records"), new B item C152.
+  Incidents: /tmp full (corpus copies of whole test dirs; owner approved deleting them); 319 repo files with mode
+  000 (NAS) restored to 664. Counts A 61 / B 38 / C 50 / D 79 = 228.

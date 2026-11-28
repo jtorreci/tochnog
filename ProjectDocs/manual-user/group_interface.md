@@ -223,6 +223,28 @@ These are the Professional 02-08-2026 values on the same input. Before
 F4 T10 (BACKLOG C48) the GNU wrote this record from the wrong buffer and
 the printed statuses were garbage.
 
+## Output: interface strain records (C152, 2026-11-28)
+
+The GNU writes these interface strain records to the `.dbs`:
+
+| Record | GNU value | Professional 02-08-2026 |
+|---|---|---|
+| `element_interface_intpnt_strain` | Per integration point: normal relative displacement of the **last step**, then tangential relative displacement of the last step divided by 2 (3D: two tangential values). | The same quantities **accumulated** over the calculation. |
+| `element_interface_strain_average` | Mean of `element_interface_intpnt_strain` over the integration points (last step). | Mean of the accumulated values. |
+| `element_interface_strain_normal` | Per integration point: the accumulated normal relative displacement minus the dilatant opening. The gap, tension and Mohr-Coulomb rules use this value. Negative under compression. | Not printed. The Professional prints `element_interface_strain` per node instead. |
+
+The relative displacement is not divided by the interface thickness.
+The stress records (`element_interface_intpnt_stress`,
+`element_interface_stress_average`) are accumulated in both programs.
+
+Example: on `iface_mc_dil` with 10 steps (each step: the right block moves
+-0.01 normal and 0.5 tangential, and the dilatancy opens the interface
+0.2887), the GNU prints `element_interface_intpnt_strain 2 0.139338 0.25
+0.139338 0.25` and `element_interface_strain_normal 2 -1.493376
+-1.493376`. The Professional prints `element_interface_intpnt_strain 2
+1.393376 2.5 1.393376 2.5`. Use `element_interface_strain_normal` or the
+stress records for the accumulated state of the GNU.
+
 ## Related
 
 - `group_interface_materi_elasti_stiffness index kn kt,first kt,second` —
@@ -268,13 +290,21 @@ is unchanged.
   since F4 T6f C87 (2026-10-21; default gap 0, no shear stress on an
   opened interface). Tests `interface_tension_default_gap1`,
   `interface_open_gap0_shear1`, `interface_tension_gap1e20_1`.
-- Mohr-Coulomb dilatancy combined with the gap (BACKLOG C89, deferred): the
-  Professional's open/closed decision with dilatancy does not follow the
-  accumulated normal strain (with a physical gap of -0.01 it reports 0
-  stress on a compressed, dilating interface). The GNU equals the
-  Professional for a single step with a gap >= 0 and for any step size
-  with gap 1.e20; with gap 0 and several steps the GNU keeps the
-  1.e20 result (`iface_mc_dil`: GNU -1493.4, Professional -2972.0).
+- Mohr-Coulomb dilatancy combined with the gap (C89, class D, owner
+  decision 2026-11-28). The dilatancy opens the interface while it
+  slides; the GNU decides open/closed on the normal strain WITHOUT that
+  opening, so a compressed dilating interface stays closed for any gap.
+  On `iface_mc_dil` (c = phi = 0, psi 30 deg, pushed 0.1, slid 5) the GNU
+  gives the analytic -1493.376 for every gap and step size. The
+  Professional 02-08-2026 gives it only with gap >= 10: -2971.967 with
+  gap 0, 0.01 or 0.5, and 0 with gap -0.01 (a compressed interface
+  reported open). Before C89 the GNU gave -2971.967 for one step with a
+  gap below 10. Tests `interface_mc_dilatancy_gap1` and
+  `interface_mc_dilatancy_gap2`.
+- Strain output records (C152, open): `element_interface_intpnt_strain`
+  and `element_interface_strain_average` are the values of the LAST STEP
+  in the GNU and the accumulated values in the Professional. See the
+  section "Output: interface strain records".
 - Sliding Mohr-Coulomb interface (C61, class D, owner decision
   2026-11-28): the Professional has the same interface stress but its
   global iterations converge slowly while the interface slides. On a block

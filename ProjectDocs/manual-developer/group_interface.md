@@ -657,13 +657,31 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
   0.01, slid 0.002): no gap record Professional 0 / 0 (GNU before 10 /
   +-2); gap 0 Professional 0 / 0 (GNU before 0 / +-2); gap 1.e20 both
   10 / +-2; compression both -10 / +-2.
-- **C89 (deferred, class B, owner 2026-11-01)**: Mohr-Coulomb dilatancy with the gap. `iface_mc_dil`
-  geometry (c = phi = 0, psi 30 deg, pushed 0.1, slid 5): the
-  Professional gives -1493.376 with gap >= 10 (any step size), -2971.967
-  with gap 0, 0.01 or 0.5 (any step size) and 0 with gap -0.01 (a
-  compressed interface reported open). The GNU equals it for gap 1.e20
-  and for one step with gap >= 0; with several steps and gap < 10 it
-  stays at -1493.376 (gap -0.01 included; one step with gap -0.01
-  gives -2971.967). The Professional
-  apparently compares the gap with a measure that includes the dilatant
-  opening; not yet identified.
+- **C89 (class D, owner 2026-11-28)**: Mohr-Coulomb dilatancy with the gap. `iface_mc_dil`
+  geometry (c = phi = 0, psi 30 deg, pushed 0.1, slid 5): the analytic
+  normal stress is (-0.1 - 5*tan(30 deg))*500 = -1493.376 for any step
+  size (tau = 0, the slip is plastic, the left block E 1000 is in series
+  with kn 1000). The Professional gives it only with gap >= 10;
+  -2971.967 with gap 0, 0.01 or 0.5 and 0 with gap -0.01 (a compressed
+  interface reported open). Cause: the gap test `strain_eff > gap` in
+  `interface.cc` reads the accumulated relative displacement, which
+  contains the opening that the dilatancy itself produces (+1.393 at
+  convergence). Since C89 (2026-11-28), when the trial reads open by the
+  gap, the law dilates (`tan(phi_flow)` not 0) and the tension limit did
+  not open it, the Mohr-Coulomb return is done as closed
+  (`dilatant_gap_check`); the interface stays closed if the strain after
+  the return (without the dilatant opening of the step) is <= gap,
+  otherwise the return is discarded. The GNU gives -1493.376 for the 18
+  probes (gap 1e20, 10, 0.5, 0.01, 0, -0.01; dt 1, 0.5, 0.1). Without
+  dilatancy or with a trial that reads closed nothing changes. Tests
+  `test-2026/interface_mc_dilatancy_gap1` (gap 0, one step) and
+  `interface_mc_dilatancy_gap2` (gap -0.01, ten steps); the test-2014
+  `iface_mc_dil_1step` target moved from -2.97197 to -1.49338.
+- **Strain output records** (owner request 2026-11-28, C152): see the
+  user page, section "Output: interface strain records". In the code,
+  `rec_strain` (`element_interface_intpnt_strain`,
+  `element_interface_strain_average`) is the relative displacement of the
+  CURRENT step (`du_ip`), the shear divided by 2;
+  `ELEMENT_INTERFACE_STRAIN_NORMAL` is the accumulated history used by the
+  gap, tension and Mohr-Coulomb decisions (relative displacement minus the
+  dilatant opening).

@@ -2202,6 +2202,12 @@ run_ok "$T2026" mohr_coul_hs_flow_kapsh1
 #   default iterations; the Professional 02-08-2026 converges slowly
 #   (0.117 at 2 iterations, 0.4512195 at 200).
 run_ok "$T2026" interface_mc_inertia_slide1
+# C89 (2026-11-28), class D (owner decision 2026-11-28): interface
+#   dilatancy with a gap; the gap decision uses the strain without the
+#   dilatant opening, analytic -1493.376 for gap 0 (one step) and gap
+#   -0.01 (ten steps). Professional 02-08-2026: -2971.967 / 0.
+run_ok "$T2026" interface_mc_dilatancy_gap1
+run_ok "$T2026" interface_mc_dilatancy_gap2
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

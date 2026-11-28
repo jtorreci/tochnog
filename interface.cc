@@ -754,6 +754,7 @@ void interface_element( long int element, long int name,
     // normal strain <= gap, OPEN otherwise (manual 6.625; the strain_eff
     // history was accumulated with this step's du above)
     long int iface_open_i = ( strain_eff_ip[inol] > gap );
+    long int gap_open_i = iface_open_i, tension_open_i = 0;
     if ( iface_open_i ) stiff_normal_i = kn * residual_factor;
     // tension limit (FIX 2, RF-2): opens in traction when the TOTAL
     // accumulated normal force |Fn_total| exceeds the limit, and only if
@@ -766,6 +767,7 @@ void interface_element( long int element, long int name,
         fabs(fn_total_i)>tension_limit && !iface_open_i ) {
       stiff_normal_i = kn * residual_factor;
       iface_open_i = 1;
+      tension_open_i = 1;
     }
     stiff_normal_ip[inol] = stiff_normal_i;
 
@@ -800,8 +802,19 @@ void interface_element( long int element, long int name,
     long int plast_i = 0;
     double f_t_clamped_i = trial_el_i;
     double f_t2_clamped_i = trial_el2_i;
-    // no friction (and no dilatancy) on an opened interface (C87)
-    if ( mc_active && !iface_open_i ) {
+    // no friction (and no dilatancy) on an opened interface (C87).
+    // C89 (2026-11-28): the gap decision uses the normal strain WITHOUT the
+    // plastic dilatant opening of this step. The accumulated strain above
+    // contains the relative displacement, which includes the opening that
+    // the dilatancy itself produces, so a compressed dilating interface
+    // could read as open (iface_mc_dil with gap 0: -2972 for one step
+    // instead of the analytic -1493.38). When the trial reads open by the
+    // gap and the law dilates, the return is done as closed and the
+    // interface stays closed if the strain after the return is <= gap.
+    const int dilatant_gap_check = mc_active && gap_open_i &&
+      !tension_open_i && tan( phi_flow )!=0.;
+    const double strain_normal_before_mc_i = strain_normal_ip[inol];
+    if ( mc_active && ( !iface_open_i || dilatant_gap_check ) ) {
       double strain_eff_mc_i = strain_eff_ip[inol];
       double trial_mag = sqrt( trial_el_i*trial_el_i + trial_el2_i*trial_el2_i );
       // Normal force of the yield limit: the Professional uses the normal
@@ -826,6 +839,21 @@ void interface_element( long int element, long int name,
         // total slip of 1e-6, NOT -250).
         double dgamma_inc = dgamma;
         strain_normal_ip[inol] += -dgamma_inc * tan( phi_flow );
+      }
+      if ( dilatant_gap_check ) {
+        double strain_post_i = strain_eff_ip[inol] +
+          ( strain_normal_ip[inol] - strain_normal_before_mc_i );
+        if ( strain_post_i <= gap ) {
+          // closed after the dilatant return
+          iface_open_i = 0;
+          stiff_normal_ip[inol] = kn;
+          strain_eff_ip[inol] = strain_post_i;
+        }
+        else {
+          // really open: no plastic slip, no dilatancy
+          strain_normal_ip[inol] = strain_normal_before_mc_i;
+          plast_i = 0;
+        }
       }
     }
     // an opened interface (gap or tension limit) "does not have stresses"
