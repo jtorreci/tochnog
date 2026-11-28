@@ -2240,6 +2240,9 @@ run_ok "$T2026" plasti_kappa_nodal_absolute1
 #   mohr_coul_edge_initial_stress1: model of the 2014 mohrcou2 (initial
 #   stress through global_element_dof_from_node_dof -yes) = Professional.
 run_ok "$T2026" mohr_coul_edge_initial_stress1
+#   disk_axisym_refine1 (K18, 2026-11-29): 2014 disk1 model (axisymmetric
+#   spinning disk, two global h-refinements, curved fillet) = Professional.
+run_ok "$T2026" disk_axisym_refine1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05
