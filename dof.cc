@@ -220,6 +220,10 @@ void parallel_new_dof_diagonal( void )
               if ( stress_recovery_absolute && stres_indx>=0 &&
                    iuknwn>=stres_indx && iuknwn<stres_indx+6*nder )
                 node_dof_new[iuknwn] = tmp;
+              // K15 (2026-11-28): kappa assigned as the stress (materi.cc
+              // absolute numerator/denominator); clamped at 0 below
+              else if ( materi_plasti_kappa && iuknwn==kap_indx )
+                node_dof_new[iuknwn] = tmp;
               else
                 node_dof_new[iuknwn] += tmp;
               if ( iuknwn==stres_indx+0*nder ) {

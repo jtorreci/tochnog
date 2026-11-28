@@ -38,7 +38,7 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 | T10 | S4 | inline | done (L19-L20): K12 post_calcul -prival order, privec pairing, item names = Professional | this commit |
 | T11 | S4 | inline | done (L21-L22): F3-ULDISP class A with a warning | this commit |
 | T12 | S4 | inline (mapping: 1 explorer) | done (L23-L26): DOF-ELEMENT-DOF-SET partly, f and work = Professional | this commit |
-| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT); C41 = Pro (default iterations 3 with mpc, lower corner; + B C153); C39-UPD2 = Pro (edge spatial factors at the reference coordinates; + D WATER-EDGE-REFERENCE, B C154, F3-INSTEP evidence) | - |
+| T13 | S4 | inline (docs) | in progress: class B triage round 3 (L30-): C72, SPH-TRUNC, C29 -> D; C50 = Pro; C46d = Pro; C38 = Pro + D; C39-DEATH = Pro; C40 = Pro + D; SINE0 = Pro; RELAX = Pro; C142 -> D; LINCALC = Pro + C; C94 = Pro; LAST-STEP-STRETCH = Pro; C93 = Pro + B C144; NODE-NO-STIFFNESS-VELOCITY = Pro; ELEMENT-INTPNT-DOF-TEMPERATURE + ELEMENT-DOF-DISPLACEMENT = Pro; BEAM-AXIAL-FREE = Pro (stale); BEAM-UPDATED-LINEAR = Pro; C116 = Pro (Rankine tension) + D + C option TENSION-NORM; C124 = Pro + B C145/C146; C127 = Pro + B C147; C128 = Pro; C129 = Pro (+ include continuation fix); INVESTIGATE: C68b -> D (name/sign = Pro); C68c = Pro (+ B C151, C MC-HS-KAPPA-FALLBACK); C61 -> D (Pro slow convergence); C89 -> D (gap without the dilatant opening = analytic; + B C152); C2 = Pro (no difference); F3-CONDIF = Pro (+ D DERIV-MESH-LAG, C DERIV-ALL-DOFS, CONDIF-DATA-DEFAULT); C41 = Pro (default iterations 3 with mpc, lower corner; + B C153); C39-UPD2 = Pro (edge spatial factors at the reference coordinates; + D WATER-EDGE-REFERENCE, B C154, F3-INSTEP evidence); K15 = Pro (nodal kap absolute recovery; mohrcou2 input default) | - |
 | T6 | S4 | explorer + inline (docs: 1 delegated writer, parallel with test fixes) | done (L10): K09, `pres` dof in the Professional convention | this commit |
 | M2 | S5 | milestone | developer manual, more comprehensible | - |
 | M3 | S5 | milestone | examples manual | - |
@@ -374,3 +374,13 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   C154. Differential: mlx1 unchanged. materi_displacement probes (factor 1+y, sinking block): -total_linear unchanged
   (= Pro 1e5); GNU-only -updated_linear + materi_displacement (F3-ULDISP) 70565 -> 100664, the run without the
   displacement dof gives 1e5 (0.66% left, not explained). Counts A 61 / B 36 / C 52 / D 81 = 230.
+- L65 (2026-11-28) K15. Owner: "investígalo ahora. ¿El -6.932 es un artefacto o es que de nuevo GNU tiene sentido
+  físico y el Pro pone a 0 de forma espúrea? ¿sigue siendo más preciso o al menos más físico GNU o en esta ocasión es
+  mejor Pro?", then "si, me parece bien". mohrcou2: GNU also 0 since C100 (row stale, test not in the suite); with
+  global_element_dof_from_node_dof -yes GNU = Pro -6.93198; GNU nodal -10 with element 0 = incremental stress recovery
+  (STRESS-RECOVERY-BIRTH root, Pro more physical). validation_14_pass1 = Pro 1.1e-4. validation_3: 10 iterations ->
+  strains = Pro 5e-4; nodal kap +15% at plastic-zone edge = clamp of the incremental recovery every step (dof.cc);
+  no clamp -> edge = Pro 1e-4, node 13 negative where Pro 0. Fix: absolute kap recovery + clamp (materi/general/dof/
+  elem). kap = Pro 1.4e-4; kappa_ip_state1 kap = Pro. Differential 35 inputs: kap of validation_3_kappa,
+  kappa_ip_state1; ho_mech3 (GNU-only control_mesh_new_mesh) force 17613 -> 17583 (target 22000 fails before and
+  after); node_rhside of the kap slot; derivative noise < 1e-10. Counts A 61 / B 35 / C 52 / D 81 = 229.

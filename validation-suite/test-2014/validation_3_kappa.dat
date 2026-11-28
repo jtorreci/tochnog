@@ -6,7 +6,9 @@
  node 7 disy 3.396333e-2, node 1 kap 0.014532 [11.6 % off]. After the fix:
  -129.353, -2.938817e-2, 3.377779e-2 [displacements within 0.1 %] and
  kap 0.016004 [2.7 %: the quad4 nodal recovery operator, BACKLOG C42/C64;
- tolerance 3 %]. The original target -128 +- 10 is kept.)
+ tolerance 3 %]. The original target -128 +- 10 is kept.
+ K15 [2026-11-28]: the nodal kap is now the absolute recovery of the
+ integration-point kappa clamped at 0 [= Professional]: node 1 0.016418.)
 
 echo -no
 number_of_space_dimensions 2

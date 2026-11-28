@@ -1114,6 +1114,13 @@ void elem( long int element, long int ithread )
           element_lhside[inol*npuknwn+ipuknwn] = 0.;
         }
     }
+    // K15 (2026-11-28): the absolutely recovered kappa likewise
+    if ( materi_plasti_kappa ) {
+      for ( inol=0; inol<nnol; inol++ ) {
+        element_rhside[inol*npuknwn+kap_indx/nder] = 0.;
+        element_lhside[inol*npuknwn+kap_indx/nder] = 0.;
+      }
+    }
     for ( inol=0; inol<nnol*npuknwn*nnol*npuknwn; inol++ )
       element_matrix[inol] = 0.;
   }

@@ -463,7 +463,9 @@ void general( long int element, long int name, long int nnol, long int element_g
           // mean. Every other lumped dof keeps the incremental form.
         if ( ( options_inertia==-YES || !principal_unknown ) &&
              !( dof_type[iuknwn]==-MATERI_STRESS &&
-                stress_recovery_absolute ) ) {
+                stress_recovery_absolute ) &&
+             // K15 (2026-11-28): kappa is recovered absolutely in materi.cc
+             dof_type[iuknwn]!=-MATERI_PLASTI_KAPPA ) {
           double weight = h[inol];
           // C31 (F4 T4, 2026-10-09): the tet10 5-point rule has h < 0 at
           // the corners (consistent corner share -V/20), so the row-sum
@@ -567,6 +569,8 @@ void general( long int element, long int name, long int nnol, long int element_g
             // artificial-diffusion terms may be added to it.
           if ( dof_type[iuknwn]==-MATERI_STRESS && stress_recovery_absolute )
             continue;
+          if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA ) continue; // K15
+
 
             // diffusion: real dissusion
             // diff_part: diffusion term used for determination peclet number

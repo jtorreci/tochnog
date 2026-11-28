@@ -2233,6 +2233,13 @@ run_ok "$T2026" force_edge_normal_factor_reference1
 run_ok "$T2026" force_edge_factor_reference1
 run_ok "$T2026" follow_material_end_moment1
 run_ok "$T2026" force_edge_water_current_depth1
+# K15 (2026-11-28), = Professional: nodal materi_plasti_kappa is the
+#   absolute weighted average of the integration-point kappa, clamped at 0
+#   (validation_3 model, 10 iterations: plastic-zone edge nodes).
+run_ok "$T2026" plasti_kappa_nodal_absolute1
+#   mohr_coul_edge_initial_stress1: model of the 2014 mohrcou2 (initial
+#   stress through global_element_dof_from_node_dof -yes) = Professional.
+run_ok "$T2026" mohr_coul_edge_initial_stress1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05

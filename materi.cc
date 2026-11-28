@@ -1593,8 +1593,19 @@ void materi( long int element, long int gr, long int name, long int nnol,
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
         ipuknwn = kap_indx/nder;
         indx = inol*npuknwn + ipuknwn;
-        tmp = volume * w_rec * ( new_kappa - old_kappa ) / dtime;
+        // K15 (2026-11-28): ABSOLUTE weighted average of the IP kappa,
+        // as the stress (stress_recovery_absolute): numerator
+        // volume*w_rec*new_kappa, denominator volume*w_rec; general.cc
+        // skips the incremental lumped term and dof.cc assigns the ratio
+        // and clamps it at 0. The former increment (new - old)/dtime,
+        // clamped at 0 every step in dof.cc, accumulated the clipped
+        // negative undershoots of the least-squares extrapolation at the
+        // edge of the plastic zone (validation_3: nodal kap up to 15 %
+        // above the Professional 02-08-2026, which recovers without bias
+        // and shows 0 where the recovery is negative).
+        tmp = volume * w_rec * new_kappa;
         element_rhside[indx] += tmp;
+        element_lhside[indx] += volume * w_rec;
         if ( options_element_dof==-YES ) new_unknowns[kap_indx] = new_kappa;
       }
     }
