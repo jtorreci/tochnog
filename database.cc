@@ -3236,6 +3236,19 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[ELEMENT_NORMAL] = ELEMENT;
   data_required[ELEMENT_NORMAL] = ELEMENT;
 
+  // node_normal (C14, 2026-11-29): the inward node normals of the mesh
+  // boundary that element_normal is built from (zero for a node without
+  // boundary side), written by element_normal_set together with
+  // element_normal and printed in the database like the Professional.
+  // NODE class: deleted by mesh_has_changed with the other node records.
+  strcpy(name[NODE_NORMAL],"node_normal");
+  type[NODE_NORMAL] = DOUBLE_PRECISION;
+  data_length[NODE_NORMAL] = ndim;
+  external[NODE_NORMAL] = 1;
+  version_all[NODE_NORMAL] = 0;
+  data_class[NODE_NORMAL] = NODE;
+  data_required[NODE_NORMAL] = NODE;
+
   strcpy(name[ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL],
     "element_intpnt_materi_plasti_hardsoil_gammap_initial");
   type[ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL] = DOUBLE_PRECISION;

@@ -875,7 +875,7 @@ Original report:
   version).
 - **Effort**: **cheap**.
 
-### C14. `element_normal` residual differences with the Professional
+### C14. `element_normal` residual differences with the Professional — CLOSED 2026-11-29 (class D)
 
 - **Symptom**: (1) **RESOLVED** (commit `a8d6452`, 2026-10-01): an
   element whose `element_normal` is zero (interior element, single
@@ -911,6 +911,7 @@ Original report:
   Professional rule is known; (3) add the records if a user needs them;
   (4) done.
 - **Effort**: **cheap**.
+- **Resolution (2026-11-29, owner "me parece bien")**: (2) re-measured on one quad9 with a curved top side: the Professional node normal (0.749838, -0.661622) at the corner follows none of the consistent / unit-normal / W_k x nodal-normal rules and differs from its own `node_force_edge_normal` (0.624695, -0.780869); the GNU keeps the consistent rule (class D C14-CURVED-NORMAL). (3) `node_normal` is now printed with `element_normal` (straight probes = Professional to 5e-13; test `node_normal2d_curved1`); `node_boundary` / `element_boundary` with the automatic normal (GNU: only with `mesh_boundary -yes`) and `global_normal` stay on user demand.
 
 ### C15. Plane direct cut-off: phi_flow factor M/G instead of the Professional 2 (deliberate divergence)
 

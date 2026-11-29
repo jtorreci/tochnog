@@ -196,11 +196,23 @@ Error detected for record : 0
 - Curved quad9/tria6 sides: the Professional does not follow the
   consistent rule (probe `q9d_2x2`/`t6d_2x2`: some node normals come out
   axis-aligned, e.g. (0,-1) on a side whose normal is (-0.6,0.8)); not
-  reproduced.
+  reproduced. Re-measured 2026-11-29 (one quad9, top mid node at y 1.2):
+  node 7 Professional (0.749838, -0.661622), GNU (0.874157, -0.485643);
+  none of the consistent / unit-normal / W_k x nodal-normal rules gives
+  the Professional value, which also differs from the Professional's own
+  `node_force_edge_normal` (0.624695, -0.780869). Class D
+  C14-CURVED-NORMAL (owner 2026-11-29).
 - Element types without a border table (tet10, hex20, hex64, prism6, quad8,
   ...) contribute no boundary side.
-- `node_normal`, `node_boundary`, `element_boundary` (printed by the
-  Professional) and `global_normal` are not implemented.
+- `node_normal` (C14, 2026-11-29): enum `NODE_NORMAL` (both headers),
+  `database.cc` after `element_normal` (DOUBLE_PRECISION, ndim, external
+  1, VERSION_NORMAL only, class NODE so `mesh_has_changed` deletes it with
+  the other node records). `element_normal_set` writes it for every
+  active node right after normalising the node normals. Agreement with
+  the Professional on the straight probes `element_normal2d_corner1` and
+  `_row_layer1`: 5e-13. `node_boundary` / `element_boundary` with the
+  automatic normal (the Professional prints them; the GNU only with
+  `mesh_boundary -yes`) and `global_normal` are not implemented.
 - A restart from a `.dbs` recomputes the normal from the current node
   coordinates (mesh_has_changed at the start of top()); the Professional
   restart behaviour was not measured.
@@ -212,13 +224,12 @@ Error detected for record : 0
 
 ## Differences with the Professional version
 
-- **`element_normal` residuals** (known difference, not decided; BACKLOG C14
-  (2)(3)). GNU: Consistent normal rule also on curved quad9/tria6 sides; no
-  `node_normal`, `element_boundary` output, no `global_normal`. Professional
-  02-08-2026: Some curved-side node normals come out axis-aligned; prints
-  `node_normal`, `node_boundary`, `element_boundary`; accepts `global_normal
-  -yes`. Status: Open, LOW; (2) none until the Pro rule is known, (3) add on
-  user demand. Index:
+- **Curved-side node normals** (class D C14-CURVED-NORMAL, owner
+  2026-11-29; BACKLOG C14 (2)(3)). GNU: consistent rule also on curved
+  quad9/tria6 sides; `node_normal` printed. Professional 02-08-2026: no
+  identified rule on curved sides; also prints `node_boundary`,
+  `element_boundary` and accepts `global_normal -yes` (GNU: on user
+  demand). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **zero `element_normal` with `_normal_automatic -yes`** (GNU extension /
   input dialect; BACKLOG C14 (1)). GNU: Readable input error (element,

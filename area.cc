@@ -2466,6 +2466,15 @@ void element_normal_set( void )
     else
       array_set( &node_normal[inod*MDIM], 0., MDIM );
   }
+    // node_normal record (C14): every node, as the Professional prints it
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+    for ( idim=0; idim<ndim; idim++ )
+      if ( node_normal[inod*MDIM+idim]==0. ) node_normal[inod*MDIM+idim] = 0.;
+    length = ndim;
+    db( NODE_NORMAL, inod, idum, &node_normal[inod*MDIM], length,
+      VERSION_NORMAL, PUT );
+  }
 
     // element normals: normalized sum of the node normals (all elements)
   for ( element=0; element<=max_element; element++ ) {

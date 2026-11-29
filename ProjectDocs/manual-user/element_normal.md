@@ -175,15 +175,23 @@ not checked.
   cut-off (no plane). Until 2026-10-02 the GNU still used the element
   normal with `-no` (plane cut-off).
 - Quadratic elements with **curved** sides (quad9/tria6 whose mid-side
-  nodes are off the chord): the Professional gives values that do not
-  follow any consistent rule found (some node normals are axis-aligned),
-  the GNU keeps the consistent rule. Straight-sided quadratic elements
-  agree exactly.
+  nodes are off the chord; class D C14-CURVED-NORMAL): the GNU keeps the
+  consistent rule unit( sum integral( N_k n dA ) ), the same integral as
+  the `force_edge_normal` load. The Professional gives values that follow
+  no consistent rule found (one quad9 with the top mid node raised to
+  y 1.2: corner node 7 (0.7498, -0.6616) against the GNU (0.8742,
+  -0.4856)), and its own `force_edge_normal` uses yet another normal at
+  that node (0.6247, -0.7809). Straight-sided quadratic elements agree
+  exactly.
 - Supported element types for the boundary sides: bar2 (1D), tria3, tria6,
   quad4, quad9, quad16 (2D), tet4, hex8, hex27 (3D). Other types (tet10,
   hex20, prism, ...) contribute no boundary side in the GNU.
-- The Professional also prints `node_normal`, `node_boundary` and
-  `element_boundary` records in the same situation; the GNU does not
-  (the node normals are internal).
+- `node_normal` (the node normals the element normal is built from; zero
+  for a node without boundary side) is printed together with
+  `element_normal`, as in the Professional (2026-11-29; test
+  `node_normal2d_curved1`). The Professional also prints `node_boundary`
+  and `element_boundary` in the same situation; the GNU prints them only
+  with `mesh_boundary -yes` (to be added on user demand).
 - `global_normal -yes` (manual 9.1, generates the normals without a
-  `_normal_automatic` group) is not accepted by the GNU.
+  `_normal_automatic` group) is not accepted by the GNU (to be added on
+  user demand).

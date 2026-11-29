@@ -2046,6 +2046,10 @@ enum {
   PRISM18,
   CONTROL_MESH_EXTRUDE_ELEMENT,
   PRISM12,
+  // node_normal (C14, 2026-11-29): the node normals element_normal_set
+  // builds element_normal from, printed in the database as the
+  // Professional does (tochnog.h and tochnog-mod.h stay in sync).
+  NODE_NORMAL,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
