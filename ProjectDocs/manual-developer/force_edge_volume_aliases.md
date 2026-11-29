@@ -45,8 +45,16 @@ site.
   measured: class D WATER-EDGE-REFERENCE).
 - The side direction and length come from `new_coord` (current: follower
   `force_edge_normal`, current length; both = Professional). The side
-  normal is the chord of the end nodes (BACKLOG C154 for curved `-quad9`
-  sides).
+  normal of a linear side is the chord of its end nodes. Quadratic sides
+  (3-node edge, 9-node `-hex27` face; C135 / C154, 2026-11-29):
+  `area.cc` `quadratic_side_integrals` integrates with 4 (4x4) Gauss points
+  on `new_coord` and returns per side node w_k = int( N_k |J| ), the vector
+  int( N_k n |J| ) (oriented by the chord normal) and its unit vector.
+  `force_edge` and the scalar flux / convection loads use w_k (`ar` = 1);
+  `force_edge_normal` uses the vector itself (exact resultant; class D
+  C135-EDGE-NORMAL); `support_edge_normal` uses the unit vector. The
+  axisymmetric factor stays 2 pi r_k at the node. Other side shapes
+  (`-tria6` faces, `-tet10`) keep the lumped scheme.
 - Evidence: rigid-translation probes with factor 1 + y (Professional keeps
   1e5 * 1.006; the GNU before the fix gave 4.0e5 / -2.0e5) and the
   Professional test `update2` (end moment 0.5 - 0.1 y: net axial force
@@ -59,6 +67,13 @@ fedge_alias (pure Professional syntax, sigxx 5.0), fedge_restrict
 total_linear), fvol_elem (group restriction: 0.5/0.0), cmat_gate
 (tension cutoff ignored -> linear -88.4 vs capped ~1; A/B fails without
 the gate).
+
+C135 (2026-11-29): `force_edge_quad9_curved1`, `force_edge_hex27_curved1`
+(= Professional to 1e-10), `force_edge_normal_quad9_curved1`,
+`force_edge_normal_hex27_curved1` (targets = the same models loaded by the
+analytic nodal forces p * int( N_k n dA )); all four RED on the previous
+build. Professional `other/map1` disz(1245) -1.901754e-05 (not in the
+suite: Professional file).
 
 ## force_edge_projected (Sprint 9 lote 2)
 

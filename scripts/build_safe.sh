@@ -2233,6 +2233,14 @@ run_ok "$T2026" force_edge_normal_factor_reference1
 run_ok "$T2026" force_edge_factor_reference1
 run_ok "$T2026" follow_material_end_moment1
 run_ok "$T2026" force_edge_water_current_depth1
+#   C135 (2026-11-29): quadratic sides (3-node edge, hex27 face) integrated
+#   consistently on the curved geometry. force_edge = Professional;
+#   force_edge_normal = exact vector load p*int(N_k n dA) (GNU, documented
+#   divergence C135-EDGE-NORMAL).
+run_ok "$T2026" force_edge_quad9_curved1
+run_ok "$T2026" force_edge_normal_quad9_curved1
+run_ok "$T2026" force_edge_hex27_curved1
+run_ok "$T2026" force_edge_normal_hex27_curved1
 # K15 (2026-11-28), = Professional: nodal materi_plasti_kappa is the
 #   absolute weighted average of the integration-point kappa, clamped at 0
 #   (validation_3 model, 10 iterations: plastic-zone edge nodes).

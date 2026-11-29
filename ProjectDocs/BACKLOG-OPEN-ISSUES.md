@@ -3129,10 +3129,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
-### C154. Edge loads on curved `-quad9` sides with a moving mesh (C39-UPD2, 2026-11-28)
+### C154. Edge loads on curved `-quad9` sides with a moving mesh (C39-UPD2, 2026-11-28) — CLOSED 2026-11-29
 
 - **Found** closing C39-UPD2: `follow_material_end_moment1` (model of the Professional test `update2`, p-refined to `-quad9`) gives veliy(191) 12.2838 in the GNU and 12.2428 in the Professional 02-08-2026 (target 12.24 +- 0.1 met by both). The same model without p-refinement (`-quad4`) agrees to 1e-8 per step and 1e-6 after 100 steps once the mesh-motion timing (F3-INSTEP) is accounted for. Suspected cause: the GNU takes the load direction of a side from the chord of its end nodes (`area.cc`), which differs from the local normal of a curved `-quad9` side. Not measured.
 - **Severity**: LOW. **Effort**: small (measure the Professional on a curved side, then the normal per side node).
+- **Resolution (2026-11-29, with C135)**: the quadratic sides are now integrated consistently on the curved geometry (`area.cc` `quadratic_side_integrals`). `follow_material_end_moment1` gives veliy(191) 12.2290 (Professional 12.2428). A step sweep shows the remaining gap is first order in the step and both programs tend to the same limit (dt 0.01 / 0.005: Professional 12.2428 / 12.1406, GNU 12.2290 / 12.1337, extrapolated about 12.04), so the residual is the class A row FOLLOW-MATERIAL-ITERATION; the GNU error is the smaller one.
 
 ### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28)
 
@@ -3253,10 +3254,12 @@ Original report:
 - **Also (F5 T4 U9e, 2026-11-11):** a 2D column of two `-quad4` under self-weight (no remove record, binary before U9e) differs as well with `-no` (nodal stresses up to 1.16 of 15.5), equal with `-yes` (2e-11): not limited to `-hex27`.
 - **Severity:** LOW. **Effort:** medium (compare the `-no` nodal averaging and element evaluation with the Professional on one hex27).
 
-### C135. Professional `other/map1` ring of `-hex27`: GNU displacement 6 % off (F5 T4 U9d, 2026-11-11)
+### C135. Professional `other/map1` ring of `-hex27`: GNU displacement 6 % off (F5 T4 U9d, 2026-11-11) — CLOSED 2026-11-29
 
 - **Found:** the Professional example `other/map1` (ring of 100 `-hex27`, `force_edge` on the top face, `bounda_dof` on the bottom): `-disz` of node 1245 GNU -1.7795e-05, Professional -1.9017e-05 (target -1.9e-5 +- 1e-6), with and without `control_mesh_map`. The linear phase (`-hex8`) equals the Professional (displacements to 1.6e-11 of 1.9e-5) and the hex27 column of `control_mesh_map1` too, so the cause is in the curved hex27 ring (face load distribution or stiffness). `control_print_gid -separate_index` also stops the GNU run ("Error detected in gid 6 printing", pre-existing). Not in the suite (DIVERGENCES C135-MAP1-RING).
 - **Severity:** MEDIUM. **Effort:** medium (one curved hex27 with `force_edge`, compare `node_rhside` with the Professional).
+- **Cause (2026-11-29):** the face load. The area of a `-hex27` face came from two flat corner triangles and a 3-node edge used its chord, so a curved side lost load (about 6.5 % on the 36 degree sectors of `map1`); the direction of `force_edge_normal` was the chord normal, degenerate on a curved `-hex27` face (no load at all). The Professional 02-08-2026 integrates quadratic sides consistently with 4 Gauss points (`node_rhside` of a curved quad9 edge to 1e-7) and lumps linear sides.
+- **Resolution:** `area.cc` `quadratic_side_integrals` (3-node edges in 2D, the 9-node `-hex27` face): w_k = integral( N_k dA ) with 4 (4x4) Gauss points on the curved geometry; spatial factors stay at the nodes. `map1` disz(1245) -1.901754e-05 (Professional -1.9017e-05); `force_edge` on a curved quad9 edge and a curved hex27 face = Professional to 1e-10 (guards `force_edge_quad9_curved1`, `force_edge_hex27_curved1`). For `force_edge_normal` the owner chose the exact vector load p * integral( N_k n dA ) ("usa el esquema A, es más físico"), whose resultant is p times the projected area; the Professional overestimates it (class D row C135-EDGE-NORMAL; guards `force_edge_normal_quad9_curved1`, `force_edge_normal_hex27_curved1`). The normal supports keep the unit normal of the same integral. Differential against the previous build on the corpus inputs with quadratic elements and side loads: only these cases change (and `follow_material_end_moment1`, C154). `map1` is a Professional file and stays outside the suite.
 
 ### C134. `control_mesh_map`: the quadratic result is not the quadratic solution (F5 T4 U9d, 2026-11-11) — CLOSED 2026-11-11 (owner decision: keep the Professional behaviour)
 

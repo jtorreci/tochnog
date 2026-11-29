@@ -83,8 +83,9 @@ Result: `sigxy` 0.5, `sigxx` = `sigyy` = 0 (as the Professional). With
   `force_edge_normal_factor 0.5 0. -0.1`; the factor is now evaluated at
   the reference coordinates as in the Professional (see
   [force_edge_volume_aliases](force_edge_volume_aliases.md)). veliy
-  12.2838 (Professional 12.2428, target 12.24 +- 0.1); the `-quad9`
-  residual is BACKLOG C154. Index:
+  12.2290 (Professional 12.2428, target 12.24 +- 0.1); the residual is
+  first order in the step (class A FOLLOW-MATERIAL-ITERATION; BACKLOG
+  C154 closed 2026-11-29). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **`group_materi_memory -updated_without_rotation`** (GNU extension / input
   dialect; AUDIT 1.1). GNU: GNU-only memory (legacy). Professional

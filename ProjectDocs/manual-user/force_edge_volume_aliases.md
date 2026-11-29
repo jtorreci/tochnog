@@ -82,9 +82,24 @@ of application always moves with the material.
   by 1 per step under a phreatic level 10); Professional reference depth
   (-1.0001e5 at every step). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **Curved `-quad9` sides with a moving mesh** (class B, BACKLOG C154):
-  the load direction of a side is the chord normal of its end nodes;
-  `update2` veliy 12.2838 vs Professional 12.2428.
+- **`force_edge_normal` on a curved quadratic side** (class D
+  C135-EDGE-NORMAL): the GNU applies the consistent vector load
+  p * integral( N_k n dA ) over the curved side, whose resultant is exactly
+  p times the projected area. The Professional multiplies the nodal
+  weight by a nodal normal and overestimates it (a curved `-hex27` dome:
+  resultant 1.027 instead of 1). Tests `force_edge_normal_quad9_curved1`,
+  `force_edge_normal_hex27_curved1`.
+
+## Quadratic sides
+
+A 3-node edge (2D) and the 9-node face of a `-hex27` are integrated
+consistently on the curved geometry (4 Gauss points per direction), as in
+the Professional: the nodal force of `force_edge` is q * integral( N_k dA ),
+so a curved side receives its whole load (the ring of the Professional
+example `other/map1` now meets its target, disz -1.9018e-05). Spatial
+factors are evaluated at the side nodes. Linear sides keep the lumped
+scheme (equal nodal shares). Tests `force_edge_quad9_curved1`,
+`force_edge_hex27_curved1` (= Professional).
 
 ## Examples
 

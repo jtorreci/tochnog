@@ -229,6 +229,90 @@ static double *edge_factor_coord( long int inod, double *current_coord )
   return current_coord;
 }
 
+// C135 / C154 (2026-11-29): consistent integration over a QUADRATIC side
+// (a 3-node edge in 2D, the 9-node face of a -hex27). For side node k:
+//   w[k]          = integral of N_k |J| over the side (4x4 Gauss points),
+//   n[k*ndim..]   = unit vector of the integral of N_k n |J|, oriented
+//                   outward (positive inner product with out_vec),
+//   nvec_int[k*ndim..] = the integral of N_k n |J| itself (vector).
+// A side load q then gives the nodal force q w[k] (fixed direction) or
+// q nvec_int[k] (normal direction): the consistent vector load, whose
+// resultant is exactly q times the projected area. The chord / flat
+// corner face lost about 6.5 % of the load on a 36 degree ring sector
+// (Professional other/map1). Measured on the Professional 02-08-2026:
+// force_edge = the 4-point consistent loads to 1e-7 (quad9 edge and
+// hex27 face). For force_edge_normal the Professional applies w[k]
+// times a nodal normal, which overestimates the resultant on curved
+// sides (hex27 dome: 1.027 instead of 1); GNU keeps the exact vector
+// integral (owner decision 2026-11-29, DIVERGENCES C135-EDGE-NORMAL).
+// n[] (unit) stays the direction of the normal supports. Linear
+// sides keep the lumped scheme (the Professional lumps them: map1 -hex8
+// phase equal to 1.6e-11). Side node order: along the edge (2D), lattice
+// i fastest (hex27 face). Returns 0 when the side is not quadratic.
+static long int quadratic_side_integrals( long int name, long int nnol_side,
+  long int side_nodes[], double coord[], double out_vec[], double w[],
+  double n[], double nvec_int[] )
+{
+  const double gp[4] = { -0.861136311594052575, -0.339981043584856265,
+    0.339981043584856265, 0.861136311594052575 };
+  const double gw[4] = { 0.347854845137453857, 0.652145154862546143,
+    0.652145154862546143, 0.347854845137453857 };
+  long int k=0, i=0, j=0, ig=0, jg=0, idim=0;
+  double L[3], dL[3], Lj[3], dLj[3], acc[27*MDIM];
+
+  if ( !( (ndim==2 && nnol_side==3) ||
+          (ndim==3 && name==-HEX27 && nnol_side==9) ) ) return 0;
+  for ( k=0; k<nnol_side; k++ ) w[k] = 0.;
+  array_set( acc, 0., nnol_side*ndim );
+  for ( ig=0; ig<4; ig++ ) {
+    double s = gp[ig];
+    L[0] = 0.5*s*(s-1.); L[1] = 1.-s*s; L[2] = 0.5*s*(s+1.);
+    dL[0] = s-0.5; dL[1] = -2.*s; dL[2] = s+0.5;
+    for ( jg=0; jg<(ndim==2?1:4); jg++ ) {
+      double gwt = gw[ig], nvec[MDIM], a[MDIM], b[MDIM], jac=0.;
+      array_set( a, 0., MDIM ); array_set( b, 0., MDIM );
+      if ( ndim==2 ) {
+        for ( i=0; i<3; i++ )
+          for ( idim=0; idim<2; idim++ )
+            a[idim] += dL[i]*coord[side_nodes[i]*ndim+idim];
+        nvec[0] = a[1]; nvec[1] = -a[0];
+      }
+      else {
+        double t = gp[jg];
+        gwt *= gw[jg];
+        Lj[0] = 0.5*t*(t-1.); Lj[1] = 1.-t*t; Lj[2] = 0.5*t*(t+1.);
+        dLj[0] = t-0.5; dLj[1] = -2.*t; dLj[2] = t+0.5;
+        for ( j=0; j<3; j++ )
+          for ( i=0; i<3; i++ )
+            for ( idim=0; idim<3; idim++ ) {
+              double x = coord[side_nodes[j*3+i]*ndim+idim];
+              a[idim] += dL[i]*Lj[j]*x;
+              b[idim] += L[i]*dLj[j]*x;
+            }
+        array_outproduct_3D( a, b, nvec );
+      }
+      if ( array_inproduct( nvec, out_vec, ndim )<0. )
+        array_multiply( nvec, nvec, -1., ndim );
+      jac = array_size( nvec, ndim );
+      for ( j=0; j<(ndim==2?1:3); j++ ) {
+        for ( i=0; i<3; i++ ) {
+          double Nk = ( ndim==2 ) ? L[i] : L[i]*Lj[j];
+          k = ( ndim==2 ) ? i : j*3+i;
+          w[k] += Nk*jac*gwt;
+          for ( idim=0; idim<ndim; idim++ )
+            acc[k*ndim+idim] += Nk*nvec[idim]*gwt;
+        }
+      }
+    }
+  }
+  for ( k=0; k<nnol_side; k++ ) {
+    array_move( &acc[k*ndim], &nvec_int[k*ndim], ndim );
+    array_move( &acc[k*ndim], &n[k*ndim], ndim );
+    array_normalize( &n[k*ndim], ndim );
+  }
+  return 1;
+}
+
 // Side-level node restriction of the edge families (_node and
 // _element_node companions). A side is selected only when ALL its nodes
 // are in the list: the Professional 02-08-2026 applies the edge load to
@@ -359,8 +443,8 @@ void area( long int element, long int name,
     iside=0, nside=0, ok=0, ok_tmp=0, itype=0, use_geom=0, swit=0, inod=0, idim=0,
     ind1=0, ind2=0, i=0, j=0, n=0, axisymmetric=-NO, any_area_integral=0,
     length=0, indx=0, nnol_side=0, iprinc=0, iuknwn=0, 
-    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, idum[1], 
-    *sides, type[MTYPES], type_area[MTYPES], 
+    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, idum[1],
+    quad_side=0, *sides, type[MTYPES], type_area[MTYPES], 
     geometry_entity[DATA_ITEM_SIZE], dof_principal[MUKNWN], *area=NULL;
   double alpha=0., temp=0., env_temp=0., ar=0., 
     frequency=0., amplitude=0., area_size=0., heat_flux=0.,
@@ -372,6 +456,7 @@ void area( long int element, long int name,
     weight[MNOL], weight_tmp[MNOL], vec01[MDIM], vec02[MDIM],
     values[DATA_ITEM_SIZE], vec[MDIM], normal[MDIM], normal_tmp[MDIM],
     values_fac[DATA_ITEM_SIZE],
+    quad_side_w[27], quad_side_n[27*MDIM], quad_side_a[27*MDIM],
     *force_element_edge_time=NULL, *force_element_edge_normal_time=NULL,
     *force_element_edge_water_time=NULL, *force_element_edge_sine=NULL,
     *force_element_edge_normal_sine=NULL,
@@ -904,13 +989,29 @@ void area( long int element, long int name,
                 }
               }
               }
+              // C135 / C154: quadratic sides integrated consistently,
+              // with the normal of each side node (out direction = the
+              // outward chord normal above)
+              quad_side = 0;
+              if ( ndim>1 ) {
+                double out_dir[MDIM];
+                array_move( normal, out_dir, ndim );
+                quad_side = quadratic_side_integrals( name, nnol_side,
+                  &sides[iside * nnol_side], new_coord, out_dir,
+                  quad_side_w, quad_side_n, quad_side_a );
+                if ( quad_side ) ar = 1.;
+              }
               if ( swit ) {
                 pri( "ar", ar );
                 pri( "weight", weight, nnol_side );
               }
               for ( inol_side=0; inol_side<nnol_side; inol_side++ ) {
-                inol = sides[iside * nnol_side + inol_side]; 
+                inol = sides[iside * nnol_side + inol_side];
                 inod = nodes[inol];
+                if ( quad_side ) {
+                  weight[inol_side] = quad_side_w[inol_side];
+                  array_move( &quad_side_n[inol_side*ndim], normal, ndim );
+                }
                 if ( axisymmetric==-YES ) {
                   radius = new_coord[inol*ndim];
                   area_size = ar * 2. * PIRAD * radius;
@@ -1137,9 +1238,13 @@ void area( long int element, long int name,
                     ldum, VERSION_NORMAL, GET );
                   for ( idim=0; idim<ndim; idim++ ) {
                     ipuknwn = vel_indx/nder + idim;
-                    tmp = factor * node_factor *
-                      load * weight[inol_side] * area_size *
-                      values[0] * normal[idim];
+                    // quadratic side: the consistent vector load
+                    // p * integral( N_k n dA ) (exact resultant
+                    // p * projected area; C135 scheme A)
+                    tmp = factor * node_factor * load * area_size *
+                      values[0] * ( quad_side ?
+                      quad_side_a[inol_side*ndim+idim] :
+                      weight[inol_side] * normal[idim] );
                     element_rhside[inol*npuknwn+ipuknwn] += tmp;
                   }
                 }

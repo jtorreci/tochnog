@@ -94,10 +94,10 @@ interpolation `control_mesh_map_tet10_2`, `_prism15_2`.
   MESH-MAP-HEX20 (class A, owner 2026-11-25): a known limitation of the
   GNU, which has no native `-hex20` element; little is lost with the
   `-hex27`, and it goes away when a native `-hex20` is implemented.
-- The Professional example `other/map1` misses its target in the GNU
-  (`-disz` of node 1245: GNU -1.7795e-05, Professional -1.9017e-05, target
-  -1.9e-5 +- 1e-6) also without the map: the plain `-hex27` run of that
-  ring already differs (BACKLOG C135).
+- The Professional example `other/map1` (a curved `-hex27` ring with
+  `force_edge`) equals the Professional since the consistent integration
+  of quadratic sides (BACKLOG C135, closed 2026-11-29: `-disz` of node
+  1245 GNU -1.901754e-05, Professional -1.9017e-05).
 - With `global_element_dof_apply -no` (the manual's advice) the `-hex27`
   column differs from the Professional also without the map (nodal
   stresses up to 1.8 of 20; BACKLOG C136); with the default `-yes` the GNU
