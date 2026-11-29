@@ -47,6 +47,16 @@
   yield function unknown `fn_indx` (line 768).
 - The exponential `alpha*f` is capped at `visco_limit` (default 3) to avoid
   overflow of `exp()`.
+- One viscoplastic increment per step (C117, 2026-11-29): the local
+  fixed point `lambda = gamma (-p) exp(alpha f)` ends the return when it
+  converges, also when `f` is still positive (overstress). The
+  rate-independent branch restarts with `lambda = 0` while `f > 0`; the
+  viscoplastic branch did the same before the fix, which added a new
+  `dt*lambda` per restart up to the iteration cap: about twice the flow,
+  and `eppxx` -0.668 for any alpha at small dt (1D bar of
+  `group_materi_plasti_visco_exponential_rate1/2`). Professional
+  02-08-2026 = the fixed rule (dt 0.01: -0.3539782 alpha 0.1, -0.5143811
+  alpha 1; `limit1/2` -0.453047; `name3` -0.0795076).
 
 ## Missing / not implemented (professional parity)
 
@@ -63,8 +73,10 @@
 
 ## Hardcoded parameters / pending refactorings
 
-- BACKLOG C117: with the limit inactive the plain exponential law differs
-  from the Professional 02-08-2026 for some alpha.
+- BACKLOG C117 (residual): with large steps (dt 0.5 then 1, alpha 1, no
+  limit) the GNU fixed point gives eppxx -1.0117 with f below the yield
+  surface; the Professional is not converged there (-0.744 / -0.563 /
+  -0.543 with 10 / 50 / 500 local iterations). Small steps agree.
 - The exponential law uses `-pressure` from the current stress; for purely
   tensile paths this may give `lambda=0` — a documented limitation.
 

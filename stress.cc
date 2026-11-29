@@ -2225,7 +2225,13 @@ void set_stress( long int element, long int gr,
           pl_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
           old_epp, inc_epp, inc_ept, GET_YIELD_RULE,
           plasti_type, test_sig, f, new_f, ddum );
-        if ( f<EPS_F )
+          // C117 (2026-11-29): a converged viscoplastic return is the
+          // solution of the step even when f stays positive (overstress);
+          // the rate law gives one increment dt*lambda per step. Restarting
+          // added further increments until f<0 or the iteration cap, which
+          // doubled the flow (eppxx -0.668 for any alpha at small dt).
+          // Professional 02-08-2026: the same values as this rule.
+        if ( f<EPS_F || viscoplasti )
           plasti_found = 1;
         else {
           plasti_iter = 0; lambda = 0.;

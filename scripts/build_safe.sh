@@ -4475,6 +4475,10 @@ run_ok "$T2026" group_materi_plasti_visco_exponential_name4
 run_ok "$T2026" group_materi_plasti_visco_exponential_name5
 run_ok "$T2026" group_materi_plasti_visco_exponential_limit1
 run_ok "$T2026" group_materi_plasti_visco_exponential_limit2
+#   C117 (2026-11-29): one viscoplastic increment per step (overstress kept),
+#   dt 0.01, alpha 0.1 / 1 = Professional (RED on the restart rule).
+run_ok "$T2026" group_materi_plasti_visco_exponential_rate1
+run_ok "$T2026" group_materi_plasti_visco_exponential_rate2
 expected_error_ok "$T2026" group_materi_plasti_visco_exponential_name_error1
 # F5 T3 D3 / C118: group_materi_plasti_hypo_void_ratio_linear (manual 6.722),
 # Professional other/hypo11 without the Niemunis record.
