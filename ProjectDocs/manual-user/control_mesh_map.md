@@ -98,7 +98,11 @@ interpolation `control_mesh_map_tet10_2`, `_prism15_2`.
   `force_edge`) equals the Professional since the consistent integration
   of quadratic sides (BACKLOG C135, closed 2026-11-29: `-disz` of node
   1245 GNU -1.901754e-05, Professional -1.9017e-05).
-- With `global_element_dof_apply -no` (the manual's advice) the `-hex27`
-  column differs from the Professional also without the map (nodal
-  stresses up to 1.8 of 20; BACKLOG C136); with the default `-yes` the GNU
-  equals the Professional at every stage.
+- The manual advises `global_element_dof_apply -no` for the map. It is not
+  needed: with the default `-yes` the integration-point state is projected
+  to the nodes once per map and the new integration points start from
+  those nodal values, so the projection error enters once per map instead
+  of every step (`-no` drifts with the steps: DIVERGENCES
+  `C136-GEDA-NO-NODAL`, class A; see
+  [global_element_dof_apply](global_element_dof_apply.md)). With `-yes`
+  the GNU equals the Professional at every stage.

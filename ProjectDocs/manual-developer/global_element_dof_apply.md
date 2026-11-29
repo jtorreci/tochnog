@@ -31,3 +31,12 @@
   `-yes` or the store in the same layout with `-no`; every section path
   (1D, the tensor helpers, `pol()`) reads it.
 - `ELEMENT_INTPNT_DOF` itself is not written with `-no` (58 readers).
+- C136 (2026-11-29, class A C136-GEDA-NO-NODAL): with `-no` each step
+  starts from the nodal stresses interpolated to the integration points
+  (`elem.cc`, `new_unknowns` from `h * new_dof`); the nodal values are the
+  `-yes` output recovery. The Professional projects with
+  sum(N w sigma) / sum(N w) instead (lumped). The drift with the steps is
+  inherent to the mode; not aligned. `control_mesh_map` with `-yes`
+  re-initialises the new integration points from the nodes once per map
+  (`mesh_map.cc`, `ELEMENT_DOF_INITIALISED` 0). Guard
+  `global_element_dof_apply_steps1`.
