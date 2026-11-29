@@ -1874,7 +1874,9 @@ Original report:
   9.437e-7 for a nodal 1.898e-7. The GNU is analytically right there.
 - **Severity**: **LOW** (resolved). **Effort**: cheap.
 
-### C58. `control_restart`: element history records outside the integration-point dofs not verified (F4 T6c, 2026-10-11) — interface/spring VERIFIED 2026-10-17; rest DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C58. `control_restart`: element history records outside the integration-point dofs not verified (F4 T6c, 2026-10-11) — RESOLVED 2026-11-30
+
+- **Resolution (2026-11-30)**: probes vs the Professional 02-08-2026. Contact spring: the force history is kept by both (-0.867347 / 0.340237 after a restart, fresh -0.357143 / 0.192308), pinned by `test-2026/control_restart_contact_spring_history1`. Damage: the Professional resets the whole damage state (restart = fresh run, sigxx 3852657.68538, dam 0.451188363906); the GNU reset the damage but kept `element_intpnt_materi_stress_effective`, so the stress was three times the fresh value (11557973.0561; also with `materi_damage` and no damage law). `restart.cc` now zeroes that record with the integration-point state; `test-2026/control_restart_damage1` (RED rc 1 before). Tendon: the Professional has no tendons (`tendon`, `tendon_elasti` unknown); the GNU keeps the tendon strain/stress, as the truss force. `number_timesteps`: the Professional counts the steps of the last `control_timestep` index (5 after 10 + 5 steps with or without a restart), so it is not a restart reset; the missing step counters are C156.
 
 - **Status (2026-10-17, `ef9af63`)**: restart probes vs the Professional
   02-08-2026: the interface history (normal/shear -1.5 / 1.5 after the
@@ -3141,6 +3143,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C156. Professional step counters absent in the GNU (C58, 2026-11-30)
+
+- **Found** closing C58: the Professional 02-08-2026 writes `number_steps` and `number_timesteps_total` (all steps, 15 after 10 + 5), `number_timesteps` (steps of the last `control_timestep` index, 5) and `number_iterations` (last step) to the database; the GNU writes none of them. Output only (targets or prints that name them fail in the GNU).
+- **Severity**: LOW. **Effort**: small (four records in `database.cc`, counted in `top.cc`).
+
 ### C155. Axisymmetric edge loads lumped at the node radius (C46c, 2026-11-29)
 
 - **Found** comparing the 2D axisymmetric run with its 3D sweep (C46c): `area.cc` lumps an axisymmetric edge load as `ar * w_i * 2 pi r_i` (the node radius) instead of the consistent integral( N_i 2 pi r dA ). The total load is right, the distribution is first order: a uniform pressure on the top of a cylinder (2x2 quad4, r <= 1) gives the axis node no load and an axial displacement -0.00074 on the axis against -0.002 analytic (3D sweep -0.00206, uniform field); an axial ring load 0.5 <= r <= 1 differs from the 3D sweep by 28 / 12 / 6 % with 2 / 4 / 8 elements and both converge together. Not compared with the Professional yet (probably the same rule).
@@ -4230,7 +4237,7 @@ Original report:
 | C55 | validation-suite | `print_unknownsrhside()` indexes `node_rhside` (npuknwn values) with `iuknwn` (heap read past the end, wrong column when nder > 1)  — resolved 2026-10-11 (F4 T6a)| LOW | cheap |
 | C56 | Pro `other` | input tokens longer than `MCHAR`-1 (`cin >> str`) overflow the parser buffers (`ground19_water_under_dam`, 141-char URL in a comment)  — resolved 2026-10-11 (F4 T6a)| LOW | cheap |
 | C57 | Pro `other` | `post_point` on a quad9 -> hex27 extruded mesh — resolved 2026-10-13 (F4 T6f C57: inner-plane `node_start_refined` z; nodal stress part by C70) | closed | - |
-| C58 | Pro `validation` | `control_restart`: interface/spring/contact-spring/tendon/damage element history records not verified after the F4 T6c integration-point reset (`number_timesteps` record absent) — interface/spring verified = Pro 2026-10-17 (`ef9af63`); contact-spring/tendon/damage and `number_timesteps` deferred (class B) | LOW | cheap/medium |
+| C58 | Pro `validation` | `control_restart` element history after the F4 T6c reset — RESOLVED 2026-11-30: interface/spring/contact-spring/truss histories kept = Pro, damage effective stress now reset = Pro (`control_restart_damage1`), Pro has no tendons; step counters moved to C156 | LOW | done |
 | C59 | sfnet | `group_truss_memory -updated` + `materi_displacement` (and `-total*` without it): input error in the Pro — resolved 2026-10-11 (F4 T6d) | LOW | cheap |
 | C63 | — | Pro `slide4` `post_node_rhside_fixed` 3.44e-3 / 7.88e-3 vs Pro -5.77e-3 / 9.995e-3 (pre-existing; unchanged by C62) — RESOLVED 2026-11-05 by C110 (= Professional) | LOW | cheap/medium |
 | C62 | — | post-solve pass skips `parallel_new_dof_before`: reported `node_rhside` without node_force / nodal mass terms — resolved 2026-10-17 (`a2e68b6`: also the `bounda_force` loads; node_dof unchanged) | closed | - |
@@ -4288,6 +4295,7 @@ Original report:
 | C153 | C41 | a prescribed node that is also an mpc slave: the GNU lets the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
+| C156 | C58 | Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |

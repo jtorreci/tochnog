@@ -48,17 +48,36 @@ The result at t 0.5 equals a fresh 0.5 run (Professional 02-08-2026):
 sigyy -24.1835 at node 4. The elastic copy (`control_restart_reset_ip2`)
 gives sigyy -52.0833, eptyy -5e-3.
 
+## What is reset and what is kept
+
+Reset with the integration-point state (= Professional 02-08-2026):
+
+- the continuum stresses, strains and history variables;
+- the damage state (`materi_damage`): the damage and the stored
+  effective stress start again from zero, so a restarted damage run
+  equals a fresh run (`control_restart_damage1`: sigxx 3852657.68538,
+  dam 0.451188363906; before 2026-11-30 the GNU kept the effective stress
+  and gave three times that stress).
+
+Kept over a restart by both programs (element history outside the
+integration points):
+
+- `element_truss_force` (probe 1.5 in both);
+- the interface history (normal/shear stress -1.5 / 1.5 after a restart
+  vs -0.5 / 0.5 in a fresh run), `control_restart_interface_history1`;
+- the spring force (0.15 vs 0.05, `-total_linear` and `-updated`),
+  `control_restart_spring_history1`;
+- the contact-spring force (-0.867347 / 0.340237 after a restart vs
+  -0.357143 / 0.192308 in a fresh run), `control_restart_contact_spring_history1`;
+- the tendon strain and stress (GNU only: the Professional 02-08-2026
+  has no tendons; kept as the truss force).
+
+The undrained pressure equals the Professional (probe).
+
 ## Differences with the Professional version
 
-- The Professional sets `number_timesteps` to 0 on a restart
-  (`number_timesteps_total` is kept). The GNU has no `number_timesteps`
-  record, so there is nothing to reset (output-only difference).
-- Element records outside the integration-point dofs: `element_truss_force`
-  is kept by both binaries (probe: 1.5 in both), the undrained pressure
-  equals the Professional (probe). The interface and spring history is
-  KEPT over a restart by both programs (2026-10-17 probes: interface
-  normal/shear stress -1.5 / 1.5 after a restart vs -0.5 / 0.5 in a
-  fresh run; spring force 0.15 vs 0.05, `-total_linear` and `-updated`),
-  pinned by `control_restart_interface_history1` /
-  `control_restart_spring_history1`. Contact-spring, tendon and damage
-  effective-stress records are not verified (deferred, DIVERGENCES C58).
+- The Professional writes the step counters `number_steps`,
+  `number_timesteps` (steps of the last `control_timestep` index, so it
+  starts again at every index, with or without a restart),
+  `number_timesteps_total` and `number_iterations`; the GNU has none of
+  them (output only, DIVERGENCES class B C156-STEP-COUNTERS).

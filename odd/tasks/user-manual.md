@@ -439,3 +439,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   chapuza"; "esos registros son los que deben generarse automáticamente"; "así sí". Implemented as the feature
   `odd/tasks/c46c-rotate3d.md` (rotate3d.cc + area.cc prism6 faces); class D C46c-ROTATE-SWEEP; new BACKLOG C155
   (axisymmetric edge load lumped at the node radius). Counts B 25, D 85, total 224.
+- L76 (2026-11-30) C58. Owner: "vamos con C58". Pro restart probes (scratch c58): contact-spring force history kept
+  by both (-0.867347 vs fresh -0.357143); damage: Pro restart = fresh run (sigxx 3852657.68538), GNU kept the damage
+  effective stress (11557973.0561, 3x) -> restart.cc zeroes element_intpnt_materi_stress_effective (RED/GREEN
+  control_restart_damage1); Pro has no tendons (GNU keeps the history, as the truss force); Pro number_timesteps =
+  steps of the last control_timestep index (not a restart reset) -> new class B C156-STEP-COUNTERS replaces the C58
+  row. Counts unchanged (B 25, total 224).

@@ -38,6 +38,25 @@ static void restart_reset_element_state( void )
     db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one, VERSION_NORMAL, PUT );
     if ( db_version( ELEMENT_DOF_INITIALISED, VERSION_NEW ) )
       db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one, VERSION_NEW, PUT );
+      // damage effective stress (materi.cc): part of the integration-point
+      // state, reset with it (C58, = Professional 02-08-2026); zeroed, not
+      // deleted, because the record is pre-allocated outside the parallel
+      // element loop
+    if ( db_active_index( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem,
+        VERSION_NORMAL ) ) {
+      long int eff_len = 0;
+      double eff[MPOINT*MSTRESS_EFF_SLOTS];
+      db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem, &zero, eff, eff_len,
+        VERSION_NORMAL, GET );
+      array_set( eff, 0., eff_len );
+      db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem, &zero, eff, eff_len,
+        VERSION_NORMAL, PUT );
+      if ( db_version( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, VERSION_NEW ) &&
+          db_active_index( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem,
+          VERSION_NEW ) )
+        db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem, &zero, eff,
+          eff_len, VERSION_NEW, PUT );
+    }
   }
 }
 

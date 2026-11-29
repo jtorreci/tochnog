@@ -28,10 +28,10 @@ Runner: `scripts/build_safe.sh` (suite), focused probes against the Professional
 
 | ID | S# | route | status | commit |
 |---|---|---|---|---|
-| T1 | S1, S2 | inline | done: generator + exec, mesh/node_dof = Pro rotate1 (5e-11), integration points from the 2D points; mesh_rotate_sweep1, _sweep_error1; suite 1593 OK | pending commit |
-| T2 | S3 | inline | done: geometry -> geometry_list, bounda_dof (axial -> z, radial -> bounda_dof_cylindrical), cut planes (mpc at a non-90 angle); mesh_rotate_bounda1, _intpnt1 | pending commit |
-| T3 | S3 | inline | done: force_gravity, force_element_edge / _normal / _volume (+ geometry, time); area.cc prism6 faces; mesh_rotate_force1, _force_prism1, _force_error1 | pending commit |
-| T4 | S2, S3 | inline | done: user/dev pages, DIVERGENCES C46c-ROTATE-SWEEP (class D), BACKLOG C46c resolved + C155, SEGUIMIENTO, logbook L75 | pending commit |
+| T1 | S1, S2 | inline | done: generator + exec, mesh/node_dof = Pro rotate1 (5e-11), integration points from the 2D points; mesh_rotate_sweep1, _sweep_error1; suite 1593 OK | bd1dbb0 |
+| T2 | S3 | inline | done: geometry -> geometry_list, bounda_dof (axial -> z, radial -> bounda_dof_cylindrical), cut planes (mpc at a non-90 angle); mesh_rotate_bounda1, _intpnt1 | bd1dbb0 |
+| T3 | S3 | inline | done: force_gravity, force_element_edge / _normal / _volume (+ geometry, time); area.cc prism6 faces; mesh_rotate_force1, _force_prism1, _force_error1 | bd1dbb0 |
+| T4 | S2, S3 | inline | done: user/dev pages, DIVERGENCES C46c-ROTATE-SWEEP (class D), BACKLOG C46c resolved + C155, SEGUIMIENTO, logbook L75 | bd1dbb0 |
 
 ## Log
 

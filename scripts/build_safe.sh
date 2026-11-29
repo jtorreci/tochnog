@@ -5207,6 +5207,8 @@ expected_error_ok "$T2026" quad6_interface_vtk_error1
 #   spring force 0.15 vs 0.05). Pinning tests (pass before and after).
 run_ok "$T2026" control_restart_interface_history1
 run_ok "$T2026" control_restart_spring_history1
+run_ok "$T2026" control_restart_contact_spring_history1
+run_ok "$T2026" control_restart_damage1
 
 # ---------------------------------------------------------------------
 # Sub-sprint materi_stress_force, lote 2 (integracion 2D quad4/quad9):
