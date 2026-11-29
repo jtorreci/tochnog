@@ -352,7 +352,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	damage.$(OBJ) data.$(OBJ) date.$(OBJ) \
 	database.$(OBJ) delete.$(OBJ) distri.$(OBJ) \
 	dof.$(OBJ) elasti.$(OBJ) elem.$(OBJ) \
-	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) \
+	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) rotate3d.$(OBJ) \
 	filter.$(OBJ) force.$(OBJ) general.$(OBJ) \
 	geometry.$(OBJ) geometry_moving.$(OBJ) generate.$(OBJ) \
 	groundda.$(OBJ) groundfl.$(OBJ) group.$(OBJ) \
@@ -463,6 +463,8 @@ error.$(OBJ): error.$(SRC_CPP) tochnog.h
 
 extrude.$(OBJ): extrude.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)extrude.$(SRC_CPP)
+rotate3d.$(OBJ): rotate3d.$(SRC_CPP) tochnog.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)rotate3d.$(SRC_CPP)
 
 geometry_moving.$(OBJ): geometry_moving.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)geometry_moving.$(SRC_CPP)

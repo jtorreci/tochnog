@@ -994,8 +994,8 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 - [x] `control_mesh_renumber` — presente en el GNU
 - [x] `control_mesh_renumber_element_geometry_o` — F5 T4 U5c, 394ac2a, 2026-11-08
 - [x] `control_mesh_renumber_element_group_o` — F5 T4 U5c, 394ac2a, 2026-11-08
-- [~] `control_mesh_rotate` — PARCIAL (commit `d8d3a72`, 2026-08-05): F4 T8 found that the manual 2D -> 3D sweep (Pro `rotate1.dat`) does not run in the GNU; parked (BACKLOG/DIVERGENCES C46c)
-- [~] `control_mesh_rotate_angle` — PARCIAL (commit `415d26f`, 2026-08-05): GNU 2D rotation, in the manual/Pro the sweep angle of `control_mesh_rotate` (C46c)
+- [x] `control_mesh_rotate` — DONE (2026-11-29, C46c): 2D run swept into a complete 3D input and continued in 3D (rotate3d.cc); mesh and node_dof = Pro `rotate1`; groups, bounda, loads and control indices translated (Pro keeps only mesh + node_dof: DIVERGENCES C46c-ROTATE-SWEEP, class D)
+- [x] `control_mesh_rotate_angle` — DONE (2026-11-29, C46c): sweep angle of `control_mesh_rotate` in 2D (= manual/Pro); alone, the GNU planar rotation
 - [x] `control_mesh_split` — presente en el GNU
 - [x] `control_mesh_split_element_from` — F5 T4 U5b, 140e7a0, 2026-11-08
 - [x] `control_mesh_split_element_to` — F5 T4 U5b, 140e7a0, 2026-11-08

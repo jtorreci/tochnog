@@ -401,6 +401,16 @@ static long int border_nodes_quad16[] =  {
 static long int border_nodes_quad6_xi[] = { 0, 1, 2,  5, 4, 3 };
 static long int border_nodes_quad6_eta[] = { 2, 5,  3, 0 };
 
+// prism6 (C46c, the axis elements of a control_mesh_rotate sweep): the two
+// triangular faces (as tet4) and the three quadrilateral faces in the
+// tensor node order of the hex8 faces; area() walks them in two passes, as
+// the quad6.
+static long int border_nodes_prism6_tria[] = { 0, 1, 2,  3, 4, 5 };
+static long int border_nodes_prism6_quad[] = {
+    0, 1, 3, 4,
+    1, 2, 4, 5,
+    0, 2, 3, 5};
+
 static long int border_nodes_tet4[] =  {
     0, 1, 2,
     0, 1, 3,
@@ -585,6 +595,11 @@ void area( long int element, long int name,
       nside = 4;
       nnol_side = 3;
       sides = border_nodes_tet4;
+    }
+    else if ( name==-PRISM6 && nnol==6 ) {
+      nside = 2;
+      nnol_side = 3;
+      sides = border_nodes_prism6_tria;
     }
     else if ( name==-HEX8 ) {
       nside = 6;
@@ -942,7 +957,9 @@ void area( long int element, long int name,
               }
               else {
                 assert( ndim==3 );
-                if ( name==-TET4 ) {
+                // by the face: 3-node triangles (tet4, prism6 ends) and
+                // 4-node quadrilaterals (hex8, prism6 sides), C46c
+                if ( nnol_side==3 ) {
                   inol = sides[iside * nnol_side + 0];
                   jnol = sides[iside * nnol_side + 1];
                   knol = sides[iside * nnol_side + 2];
@@ -961,13 +978,13 @@ void area( long int element, long int name,
                   weight[2] = 1./3.;
                 }
                 else {
-                  if ( name==-HEX8 ) {
+                  if ( nnol_side==4 ) {
                     ind1 = 1;
                     ind2 = 2;
                     n = 2;
                   }
                   else {
-                    assert( name==-HEX27 );
+                    assert( name==-HEX27 && nnol_side==9 );
                     ind1 = 2;
                     ind2 = 6;
                     n = 3;
@@ -2081,6 +2098,12 @@ void area( long int element, long int name,
       nside = 2;
       nnol_side = 2;
       sides = border_nodes_quad6_eta;
+      goto quad6_second_pass;
+    }
+    if ( name==-PRISM6 && sides==border_nodes_prism6_tria ) {
+      nside = 3;
+      nnol_side = 4;
+      sides = border_nodes_prism6_quad;
       goto quad6_second_pass;
     }
 

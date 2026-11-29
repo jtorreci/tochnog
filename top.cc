@@ -1283,6 +1283,16 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     mesh_mirror( mirror_axis );
   }
 
+  // control_mesh_rotate in a 2D run (manual Professional 6.238 / 6.239,
+  // C46c): the 2D state is swept around the y axis into a complete 3D
+  // input (control_mesh_rotate_angle is then the sweep angle); the 2D run
+  // ends here and exit_tn starts the 3D run (rotate3d.cc)
+  if ( ndim==2 &&
+       db_active_index( CONTROL_MESH_ROTATE, icontrol, VERSION_NORMAL ) ) {
+    mesh_rotate_to_3d( icontrol );
+    exit_tn( -YES );
+  }
+
   // control_mesh_rotate_angle: rotate the 2D mesh around z-axis
   if ( db_active_index( CONTROL_MESH_ROTATE_ANGLE, icontrol, VERSION_NORMAL ) ) {
     long int rot_length=0, idum_r=0;

@@ -1748,7 +1748,17 @@ Original report:
   Manual 6.217: the mesh is moved. The GNU moves node and
   `node_start_refined`, now once per index (was every step). Owner
   decision 2026-10-10: keep the GNU (DIVERGENCES C46b, class A).
-- **C46c `control_mesh_rotate` — PARKED**: the F4 T7 probe was an invalid
+- **C46c `control_mesh_rotate` — RESOLVED 2026-11-29 (class B triage round
+  3, `odd/tasks/c46c-rotate3d.md`)**: owner "¿no es más fácil lanzar
+  internamente un problema 3D ...?". The 2D run writes a complete 3D input
+  (`<base>_rotate3d.dat`, rotate3d.cc) and the program is re-executed on
+  it: swept mesh and rotated `node_dof` = Professional `rotate1` (14 nodes,
+  5 prism6, 5e-11), integration points from the 2D points (with
+  `element_dof_initialised`), translated `bounda_dof` (geometry ->
+  `geometry_list`, radial -> `bounda_dof_cylindrical`, cut-plane symmetry),
+  `force_gravity`, edge / volume loads; `area.cc` gained the prism6 faces.
+  An untranslated record stops with an error naming it. DIVERGENCES
+  C46c-ROTATE-SWEEP (class D). Earlier text: the F4 T7 probe was an invalid
   input. Valid probe = the Professional example `test/other/rotate1.dat`
   (2D axisymmetric, swept 180 degrees into 5 prism6): Professional 14
   nodes / 5 prism6; GNU rc 1 ("Length too small of : node"). The GNU has
@@ -3131,6 +3141,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### C155. Axisymmetric edge loads lumped at the node radius (C46c, 2026-11-29)
+
+- **Found** comparing the 2D axisymmetric run with its 3D sweep (C46c): `area.cc` lumps an axisymmetric edge load as `ar * w_i * 2 pi r_i` (the node radius) instead of the consistent integral( N_i 2 pi r dA ). The total load is right, the distribution is first order: a uniform pressure on the top of a cylinder (2x2 quad4, r <= 1) gives the axis node no load and an axial displacement -0.00074 on the axis against -0.002 analytic (3D sweep -0.00206, uniform field); an axial ring load 0.5 <= r <= 1 differs from the 3D sweep by 28 / 12 / 6 % with 2 / 4 / 8 elements and both converge together. Not compared with the Professional yet (probably the same rule).
+- **Severity**: LOW. **Effort**: small (the consistent radial weight per side node; measure the Professional first).
+
 ### C154. Edge loads on curved `-quad9` sides with a moving mesh (C39-UPD2, 2026-11-28) — CLOSED 2026-11-29
 
 - **Found** closing C39-UPD2: `follow_material_end_moment1` (model of the Professional test `update2`, p-refined to `-quad9`) gives veliy(191) 12.2838 in the GNU and 12.2428 in the Professional 02-08-2026 (target 12.24 +- 0.1 met by both). The same model without p-refinement (`-quad4`) agrees to 1e-8 per step and 1e-6 after 100 steps once the mesh-motion timing (F3-INSTEP) is accounted for. Suspected cause: the GNU takes the load direction of a side from the chord of its end nodes (`area.cc`), which differs from the local normal of a curved `-quad9` side. Not measured.
@@ -4272,6 +4287,7 @@ Original report:
 | C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
 | C153 | C41 | a prescribed node that is also an mpc slave: the GNU lets the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
+| C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |

@@ -1,0 +1,49 @@
+( control_mesh_rotate in a 2D axisymmetric run, manual Professional
+  6.238 / 6.239, BACKLOG C46c. Two quad4, the first with a side on the
+  axis, swept over 90 degrees with 12 segments per 360 degrees (3
+  elements per element): 3 prism6 + 3 hex8. Mesh (numbering and node
+  order) and rotated node_dof = Professional 02-08-2026. The 2D run
+  writes mesh_rotate_sweep1_rotate3d.dat and continues in 3D, where the
+  targets are checked; dof names in the 2D input are 2D names (vely is
+  axial and becomes velz, sigzz is hoop and becomes sigyy at theta 0).
+  Node 8 = node 2 swept by 30 degrees:
+    velx = 0.1 cos 30, vely = 0.1 sin 30, velz = 0.2;
+    sigxx = -11 c^2 + 2 (-13) c (-s) - 16 s^2 = -0.99167;
+  node 18 = node 6 swept by 60 degrees: disx = 2.3 cos 60 = 1.15. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0.0 0.0
+node 2  1.0 0.0
+node 3  0.0 1.0
+node 4  1.0 1.0
+node 5  2.0 0.0
+node 6  2.0 1.0
+element 1  -quad4 1 3 2 4
+element 2  -quad4 2 4 5 6
+node_dof 2  0.1 0.2 0.3 0.4 -11 -12 -13 -14 -15 -16
+node_dof 4  0.5 0.6 0.7 0.8 -21 -22 -23 -24 -25 -26
+node_dof 5  1.1 1.2 1.3 1.4 -31 -32 -33 -34 -35 -36
+node_dof 6  2.1 2.2 2.3 2.4 -41 -42 -43 -44 -45 -46
+group_type 0  -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0  1.0e7
+group_materi_memory 0  -total_linear
+control_mesh_rotate  10  12
+control_mesh_rotate_angle  10  90.
+target_item  0  -node_dof 8 -velx
+target_value 0  0.0866025403784 1.e-9
+target_item  1  -node_dof 8 -vely
+target_value 1  0.2 1.e-9
+target_item  2  -node_dof 8 -sigxx
+target_value 2  -0.991669750802 1.e-9
+target_item  3  -node_dof 8 -sigzz
+target_value 3  -26.0083302492 1.e-9
+target_item  4  -node_dof 8 -sigxy
+target_value 4  -2.89230484541 1.e-9
+target_item  5  -node_dof 18 -disx
+target_value 5  1.15 1.e-9
+end_data

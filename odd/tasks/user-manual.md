@@ -433,3 +433,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 - L74 (2026-11-29) C22. Owner consent "si" to copy other/hypo12 (scratch only). GNU -143.4945 / -143.4940 at dt 1e-4 /
   1e-5 (converged); Pro -143.4948 / -143.4030 (target is a dt 1e-4 Pro value). Owner "si": class D C22-HYPO12-DT.
   Early-path diff -> K14 (hyhis3). Counts B 26, D 84, total 224.
+- L75 (2026-11-29) C46c. Owner: "¿no es más fácil lanzar internamente un problema 3D en el que la malla resulte de la
+  extrusión 3D o la rotación del problema original?"; Pro measured (rotate1, consent "si"): mesh + node_dof only, groups /
+  bounda / controls dropped, time 0, wrong axis nodes. Owner: "vamos por ahí. Lo del Pro, sinceramente, me parece un poco
+  chapuza"; "esos registros son los que deben generarse automáticamente"; "así sí". Implemented as the feature
+  `odd/tasks/c46c-rotate3d.md` (rotate3d.cc + area.cc prism6 faces); class D C46c-ROTATE-SWEEP; new BACKLOG C155
+  (axisymmetric edge load lumped at the node radius). Counts B 25, D 85, total 224.

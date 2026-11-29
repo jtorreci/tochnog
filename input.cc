@@ -1320,6 +1320,10 @@ void input( )
     exit(TN_EXIT_STATUS);
   }
 
+  // the records given in the input: candidates for the 3D input of a
+  // control_mesh_rotate sweep (rotate3d.cc)
+  rotate3d_mark_input();
+
   if ( nuknwn>0 ) {
     db( DOF_AMOUNT, 0, dof_amount, ddum, nuknwn, VERSION_NORMAL, PUT );
     db( DOF_LABEL, 0, dof_label, ddum, nuknwn, VERSION_NORMAL, PUT );

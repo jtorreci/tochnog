@@ -2023,6 +2023,27 @@ run_ok "$T2026" post_point_extrude_hex27_1
 # C71 (F4 T6f, 2026-10-13): axisymmetric -lobatto element on the axis
 # r=0 integrated with Gauss (= Professional); before NaN.
 run_ok "$T2026" axisym_lobatto_axis1
+# C46c (2026-11-29): control_mesh_rotate in a 2D run sweeps the state into
+# a complete 3D input (<base>_rotate3d.dat) and continues there
+# (rotate3d.cc). Mesh and rotated node_dof = Professional 02-08-2026; the
+# targets are checked by the 3D run.
+run_ok "$T2026" mesh_rotate_sweep1
+n_rot=$(grep -c '^ *element .*-hex8\|^ *element .*-prism6' "$T2026/mesh_rotate_sweep1_rotate3d.dbs" 2>/dev/null)
+if [ "$n_rot" = "6" ]; then
+  check_ok "mesh_rotate_sweep1 (3 prism6 + 3 hex8 in the 3D run)"
+else
+  check_fail "mesh_rotate_sweep1" "swept elements $n_rot, expected 6"
+fi
+expected_error_ok "$T2026" mesh_rotate_sweep_error1
+# C46c T2/T3: translated boundary conditions (geometry -> geometry_list,
+# radial -velx -> bounda_dof_cylindrical, cut-plane symmetry with mpc),
+# integration points transferred from the 2D points, gravity and face
+# loads (prism6 faces in area.cc). Targets checked by the 3D run.
+run_ok "$T2026" mesh_rotate_bounda1
+run_ok "$T2026" mesh_rotate_intpnt1
+run_ok "$T2026" mesh_rotate_force1
+run_ok "$T2026" mesh_rotate_force_prism1
+expected_error_ok "$T2026" mesh_rotate_force_error1
 
 # ---------------------------------------------------------------------
 # F4 T6a (2026-10-11), cheap batch.

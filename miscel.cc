@@ -1378,6 +1378,8 @@ void exit_tn( long int print_database_type )
 
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db_max_index( TARGET_ITEM, ntarget, VERSION_NORMAL, GET );
+  // control_mesh_rotate (2D to 3D): the targets are checked by the 3D run
+  if ( rotate3d_pending() ) ntarget = -1;
   if ( ntarget>=0 ) {
     for ( itarget=0; itarget<=ntarget; itarget++ ) {
       if ( db_active_index( TARGET_ITEM, itarget, VERSION_NORMAL ) &&
@@ -1515,6 +1517,8 @@ void exit_tn( long int print_database_type )
   ofstream out( "tn.log", ios::app );
   out << "\nCalculation with data file " << data_file << " ready.\n";
   out.close();
+  // control_mesh_rotate (2D to 3D): continue with the generated 3D input
+  rotate3d_exec();
   exit(0);
 
 }
