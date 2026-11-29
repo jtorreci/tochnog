@@ -2244,6 +2244,8 @@ run_ok "$T2026" force_edge_normal_hex27_curved1
 #   C136 (2026-11-29): global_element_dof_apply -yes, 10 equal steps under a
 #   constant load = 1 step (= Professional); -no drifts (class A).
 run_ok "$T2026" global_element_dof_apply_steps1
+#   C144 (2026-11-29): plastic cantilever with -yes = Professional.
+run_ok "$T2026" global_element_dof_apply_plastic1
 # K15 (2026-11-28), = Professional: nodal materi_plasti_kappa is the
 #   absolute weighted average of the integration-point kappa, clamped at 0
 #   (validation_3 model, 10 iterations: plastic-zone edge nodes).

@@ -32,8 +32,11 @@ step starts from that smoothed field, which is not in equilibrium with the
 load, so the displacements drift with the number of steps even for a
 constant load and a linear elastic material (column of two `-hex27` under
 self-weight: disz -0.019301 after 1 step, -0.020074 after 50; with `-yes`
--0.019301 for any number of steps). Use the default `-yes` unless memory
-is the constraint. With `control_mesh_map`, `-yes` projects the state to
+-0.019301 for any number of steps). When to use `-no`: only to save memory
+in large linear calculations solved in one step (there the integration
+point stresses are D B u and the nodal projection is output only, so
+`-no` = `-yes`). With several steps, plasticity or any history variable,
+use the default `-yes`. With `control_mesh_map`, `-yes` projects the state to
 the nodes only once per map (see [control_mesh_map](control_mesh_map.md)).
 
 ## Usage
@@ -52,7 +55,8 @@ Tests: `validation-suite/test-2026/global_element_dof_apply1` (`-yes`,
 = Professional), `_apply2` (`-no`, = Professional nodal stresses),
 `_apply3` (`-only`: node sigyy 0, `post_element_force` from the
 integration points 3.2967), `_apply_steps1` (`-yes`: 10 steps under a
-constant load = 1 step, = Professional).
+constant load = 1 step, = Professional), `_apply_plastic1` (`-yes`,
+von Mises cantilever = Professional).
 
 ## Differences with the Professional version
 
@@ -62,8 +66,11 @@ constant load = 1 step, = Professional).
 - `post_element_force` with `-no` = the Professional (C93, 2026-11-27):
   the integration-point stresses are kept for the section, the result is
   the `-yes` one.
-- With plasticity, `-no` gives other nodal stresses than the Professional
-  (DIVERGENCES `C144-GEDA-NO-PLASTIC`, class B).
+- With plasticity `-no` does not converge with the step size in either
+  program (quad4 cantilever, von Mises: section shear -0.071 / -0.094 /
+  -0.103 / -0.082 in the GNU and -0.060 / -0.077 / -0.079 / -0.056 in the
+  Professional at 5 / 10 / 20 / 50 steps, against -0.179 with `-yes`,
+  where both programs agree). Part of `C136-GEDA-NO-NODAL`.
 - The projection to the nodes with `-no` differs (DIVERGENCES
   `C136-GEDA-NO-NODAL`, class A): the Professional uses the lumped
   projection sum(N w sigma) / sum(N w), the GNU the `-yes` output

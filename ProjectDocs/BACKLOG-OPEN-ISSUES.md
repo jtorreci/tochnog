@@ -3181,7 +3181,7 @@ Original report:
 - **Found:** `delete_geometry_direct2` plus `group_materi_density 0 2.` and `force_gravity 0 -10.` (elements 1, 2, 5, 6 at `element_delete_factor` 0.4). Node 7 (1,1), shared only by those four elements: GNU vely -2.8e9 / -5.2e9 / -7.2e9 / -8.8e9 per step, Professional 02-08-2026 vely -740 (disy -184). `element_rhside_delete` and `element_delete_factor` equal the Professional; the other nodes agree. Pre-existing (the pre-C116 binary gives the same -8.8e9). Not investigated (see the stiffness scaling of `delete_factor_element_matrix_scaling`).
 - **Severity:** LOW. **Effort:** unknown.
 
-### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27)
+### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27) — CLOSED 2026-11-29 (class A, with C136)
 
 - **Measured**: quad4 cantilever 4x2 in bending, `-updated_linear`,
   `group_materi_plasti_vonmises 0 0.5`, tip `vely` -0.05 in 5 steps:
@@ -3191,6 +3191,7 @@ Original report:
   solution, not in the section device. Elastic `-no` is equal. Related:
   C136 (elastic hex27 `-no`). DIVERGENCES `C144-GEDA-NO-PLASTIC`.
 - **Severity**: LOW. **Effort**: unknown.
+- **Resolution (2026-11-29, owner "si")**: same mechanism as C136. Step sweep (same final tip displacement, inputs without `materi_displacement`, which the Professional rejects with `-updated_linear`): with `-yes` GNU = Professional (shear -0.0739 / -0.1175 / -0.1736 / -0.1788 at 5 / 10 / 20 / 50 steps, converging); with `-no` neither program converges (GNU -0.0709 / -0.0942 / -0.1033 / -0.0825, Professional -0.0600 / -0.0774 / -0.0789 / -0.0562) because the plastic history is projected to one value per node every step. Merged into the class A row C136-GEDA-NO-NODAL. Guard `global_element_dof_apply_plastic1` (`-yes`, = Professional).
 
 ### C143. Contact spring friction slip differs from the Professional (LINCALC probes, 2026-11-26)
 
