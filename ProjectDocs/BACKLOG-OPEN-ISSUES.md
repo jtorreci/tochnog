@@ -1030,7 +1030,7 @@ Original report:
 - **Effort**: **cheap** (drop the `-yes` branch of
   `materi_memory_default()` if the binary behaviour is preferred).
 
-### C22. `hypo12` (Pro `other`) marginal target miss after R10 — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C22. `hypo12` (Pro `other`) marginal target miss after R10 — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17) — CLOSED 2026-11-29 (class D)
 
 - **Deferred (2026-10-17)**: a 1.02e-3 miss for a 1e-3 tolerance on a
   Professional file; revisit with the Masin kernel calibration (K14).
@@ -1042,6 +1042,7 @@ Original report:
 - **Proposed fix**: none required; revisit with the Masin kernel
   calibration.
 - **Effort**: **cheap**.
+- **Resolution (2026-11-29, owner "si")**: step sweep. GNU sigyy(t 0.1) -143.4945 / -143.4940 with dt 1e-4 / 1e-5 (converged); Professional -143.4948 / -143.4030 (misses its own target by 0.093 at dt 1e-5; early path t 1e-3 -80.394 / -81.430, GNU -80.192 / -80.191). The target is a time-discretisation value of the Professional: class D C22-HYPO12-DT. The early-path difference belongs to K14 (intergranular tangent hyhis3).
 ### C23. `dofid_no` — uninitialized values in the `dof.21` print — RESOLVED 2026-10-05
 
 - **Resolution**: the root cause was NOT an uninitialized `get_new_dbl()`

@@ -74,8 +74,11 @@ Result: `sigxy` 0.5, `sigxx` = `sigyy` = 0 (as the Professional). With
   unspecified memory becomes `-updated`); the Professional 02-08-2026
   binary ignores `-yes` and stays linear.
 - Corpus test `hypo12` (Professional distribution, no memory record)
-  misses its sigyy target marginally since this change (off 1.02e-3 with
-  tolerance 1e-3).
+  misses its sigyy target marginally since this change (off 1.1e-3 with
+  tolerance 1e-3). The GNU is dt-converged: sigyy at t 0.1 -143.4945 / -143.4940 with dt 1e-4 / 1e-5;
+  the Professional -143.4948 / -143.4030, and with dt 1e-5 it misses its
+  own target by 0.093. The target is a dt 1e-4 value of the Professional
+  (class D C22-HYPO12-DT, 2026-11-29).
 
 - **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the
   Professional). Not a robustness problem of `-updated`: the run uses
