@@ -456,3 +456,11 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   acumule. En todo caso convergemos prácticamente a valores de Pro. La velocidad es secundaria, y creo que nosotros
   somos más fieles a la teoría. ¿seguimos con K14?" Both ISA rows moved to class D (B 25, D 87, total 226). Next: K14
   residuals (hyhis1, hypo9, hypo12 hyhis3).
+- L79 (2026-11-30) K14 `hypo9`. The basic Masin kernel ignored `group_materi_plasti_hypo_strain_intergranular`
+  (silently). Implemented Niemunis & Herle on the Appendix-C rate (masin_basic.c mb_rate_igs, delta in the same RK3
+  substeps). Pro probes (own one-quad4 variants of hypo9): m_R has no effect at rho = 1 in both; with a 5e-4 strain
+  step (5 R) the Pro depends on the step (1/10/100 steps: -102.700/-103.137/-103.367) and converges to the GNU
+  (-103.383/-103.393/-103.393): it integrates one substep per step (hyhis1 = dt). New class D row MASIN-IGS-STEP
+  (D 88, total 227). hypo9 -231.834 (Pro -231.811, target -231.81 +- 0.1). Test
+  group_materi_plasti_hypo_masin_intergranular1 (RED base -102.561). Finding for hyhis1: the Pro value is its own
+  substep (= the step), so storing dt in the GNU would misreport the GNU substep; decision asked.

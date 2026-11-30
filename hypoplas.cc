@@ -492,6 +492,25 @@ void hypoplasticity( long int element, long int gr,
       mprops[11] = mgr[4];   // beta_r
       mprops[12] = mgr[5];   // chi
     }
+      // intergranular strain on the basic law (Niemunis & Herle,
+      // masin_basic.c mb_rate_igs): R mR mT beta_r chi [theta] ->
+      // props[10..14], props[15] = 1 switches it on. The delta is the
+      // epi dof (hyhis layout) or hisv[0..5] (legacy layout).
+    long int masin_basic_igs = 0;
+    if ( !hypo_masin_clay && !hypo_masin_visco && !hypo_masin_visco_jm &&
+         db_active_index( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, VERSION_NORMAL ) ) {
+      double migs[LENGTH_INTERGRANULARSTRAIN];
+      long int migs_length = LENGTH_INTERGRANULARSTRAIN;
+      db( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, idum, migs,
+        migs_length, VERSION_NORMAL, GET );
+      if ( migs[0]<=0. ) {
+        pri( "Error: R in GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN should be positive." );
+        exit(TN_EXIT_STATUS);
+      }
+      for ( i=0; i<5; i++ ) mprops[10+i] = migs[i];
+      mprops[15] = 1.;
+      masin_basic_igs = 1;
+    }
       // initial void ratio / OCR: props[21] = e0, or OCR+10 if > 10.
       // History layout (manual Professional 4.23): with the
       // materi_plasti_hypo_history initia the 8 slots are hyhis0..7
@@ -703,6 +722,13 @@ void hypoplasticity( long int element, long int gr,
               new_hisv[5] = ( mI1<0. ) ? -
                 exp( ( mprops[4] - log( 1.+mstatev[6] ) )/mprops[2] )/( mI1/3. ) : 0.;
               new_hisv[7] = 0.;
+              if ( masin_basic_igs ) {
+                  // rho = |delta|/R of the integrated delta (tensorial)
+                double mh2 = mstatev[0]*mstatev[0] + mstatev[1]*mstatev[1] +
+                  mstatev[2]*mstatev[2] + 2.*( mstatev[3]*mstatev[3] +
+                  mstatev[4]*mstatev[4] + mstatev[5]*mstatev[5] );
+                new_hisv[7] = sqrt(mh2)/mprops[10];
+              }
               for ( i=0; i<6; i++ ) {
                 mstress0[i] = mstress[i];
                 mdstran0[i] = 0.;

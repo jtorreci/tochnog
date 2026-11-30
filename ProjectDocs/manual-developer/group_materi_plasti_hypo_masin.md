@@ -69,6 +69,16 @@
     (`!hypo_masin_clay && !hypo_masin_visco && !hypo_masin_visco_jm`) to
     `masin_basic_umat()`; `makefile` adds `MASIN_BASIC_SRC=masin_basic.c`
     and `masin_basic.o` to the link.
+  - Intergranular strain (K14, 2026-11-30): `hypoplas.cc` copies
+    `group_materi_plasti_hypo_strain_intergranular` into `props[10..14]`
+    (R, m_R, m_T, beta_r, chi; theta unused) and sets `props[15] = 1`; the
+    delta travels in `statev[0..5]` like the clay route (epi dof or legacy
+    `hisv[0..5]`). `mb_rate_igs` applies Niemunis & Herle on the Appendix-C
+    rate: L:x = (rate(x) - rate(-x))/2 and N|d| = (rate(d) + rate(-d))/2
+    from `mb_rate`, rho = |delta|/R capped at 1 in the stiffness;
+    `mb_integrate` carries delta through the same RK3 substeps and scales it
+    back to R when the explicit update overshoots. `hyhis7` = |delta|/R.
+    Without the record (`props[15] = 0`) the path is the original one.
 - `hypoplas.cc` — dispatch block for `GROUP_MATERI_PLASTI_HYPO_MASIN`:
   reads parameters, converts tensors 3x3(row-major) to/from Voigt6, maps
   `hisv` to/from `statev`, calls `masin_umat()`, writes back
@@ -288,8 +298,11 @@
   time step / 32, clay law: the adaptive substep) where the Professional
   reports the time step; `hyhis3` with intergranular strain near rho = 1
   (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); `hypo9` (basic law with `group_materi_plasti_hypo_strain_
-  intergranular`, not used by the GNU basic kernel: `hyhis3`/`hyhis7`
-  differ); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
+  kernel); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
   4.3e-9 (Pro 9.84e-8) unchanged. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **MASIN-IGS-STEP** (class D): the Professional integrates the basic law
+  with intergranular strain in one substep per step and converges to the
+  GNU on refinement (probes in AUDIT K14: one step of 5e-4 at |delta| = R
+  sigyy -102.70 / -103.14 / -103.37 with 1 / 10 / 100 steps, GNU
+  -103.38 / -103.39 / -103.39; the parameters m_R, m_T act alike in both).

@@ -2085,6 +2085,9 @@ run_ok "$T2026" post_calcul_size_tot1
 # K14a: hyhis1/2/3/5/7 written back for the Masin laws (hypoplas.cc);
 #   targets = Professional hypo7 at t 0.1. Old GNU: 0.
 run_ok "$T2026" hypo_masin_history_slots1
+# K14: intergranular strain on the basic Masin law (masin_basic.c
+#   mb_rate_igs); before 2026-11-30 the record was ignored (sigyy -102.561).
+run_ok "$T2026" group_materi_plasti_hypo_masin_intergranular1
 # C6: the iface_gen family inputs carry no generated interface element
 #   any more; the run must generate it (element 3, element_group 3 10).
 for t in iface_gen iface_gen_method iface_gen_geom iface_gen_quad9; do

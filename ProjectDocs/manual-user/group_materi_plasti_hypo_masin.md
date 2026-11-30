@@ -111,8 +111,12 @@ The structure variant is exercised by `hypo8.dat` (Pisa clay, `k=0.4`,
 (Professional `-230.588`, target `-230.58 ±0.1`) with `s` degrading from
 `2.0` to `1.609`.
 
-**Limitations.** The intergranular-strain extension is not available for the
-basic route; see the developer manual.
+**Intergranular strain.** `group_materi_plasti_hypo_strain_intergranular`
+(`R m_R m_T beta_r chi [theta]`, theta not used) adds the Niemunis & Herle
+small-strain stiffness to the basic route; the intergranular strain is the
+`materi_strain_intergranular` state (`epixx ...`) and `hyhis7` is
+rho = |delta|/R. Before 2026-11-30 the basic route ignored this record.
+Test `validation-suite/test-2026/group_materi_plasti_hypo_masin_intergranular1.dat`.
 
 ## Usage
 
@@ -248,7 +252,8 @@ index (von Wolffersdorff only, 0 here), `hyhis7` intergranular strain
 rho. Only `hyhis0` and `hyhis4` are state variables (read back each
 step); the others are for post-processing. For the basic law `hyhis1`
 is the time step / 32 (fixed Runge-Kutta substeps), `hyhis5` = p_e/p
-without the structure factor and `hyhis7` = 0; for the clay laws they
+without the structure factor and `hyhis7` = rho of the intergranular
+strain (0 without it); for the clay laws they
 come from the kernel (adaptive substep, OCR with s, rho). Test
 `validation-suite/test-2026/hypo_masin_history_slots1.dat`.
 
@@ -263,8 +268,14 @@ come from the kernel (adaptive substep, OCR with s, rho). Test
   time step / 32, clay law: the adaptive substep) where the Professional
   reports the time step; `hyhis3` with intergranular strain near rho = 1
   (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); `hypo9` (basic law with `group_materi_plasti_hypo_strain_
-  intergranular`, not used by the GNU basic kernel: `hyhis3`/`hyhis7`
-  differ); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
+  kernel); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
   4.3e-9 (Pro 9.84e-8) unchanged. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **intergranular strain on the basic law, large steps** (class D,
+  DIVERGENCES MASIN-IGS-STEP). The Professional 02-08-2026 integrates each
+  time step in one substep (`hyhis1` = the time step), so with a strain
+  increment of several R its answer depends on the step; refined, it
+  converges to the GNU (one step of 5e-4 at |delta| = R: sigyy -102.70,
+  10 steps -103.14, 100 steps -103.37; GNU -103.38 / -103.39 / -103.39).
+  The Professional test `hypo9` gives sigyy -231.834 (Professional
+  -231.811, target -231.81 +- 0.1).
