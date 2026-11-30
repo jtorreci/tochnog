@@ -58,14 +58,17 @@ rate is used.
   Wolffersdorff or without the three state records.
 - `his[8]` (`hyhis7`) = `rho` of the last plastic state.
 
-## Open
+## Differences with the Professional (class D, owner 2026-11-30)
 
 - ISA-EACC-RATE: the Professional eacc grows about ten times faster
   (fitted 9.84-9.97); with a factor 10 the GNU matches its lateral strain
-  within 0.1 % and the `hypo10` target. Owner 2026-11-30: published rate
-  first, decision later.
+  within 0.1 % and the `hypo10` target. The GNU keeps the published rate.
 - ISA-REYIELD: at the re-yield after a reversal the Professional moves `c`
-  against the published rate and accumulates more `eacc`.
+  against the published rate and accumulates more `eacc`. The difference
+  remains with the Professional eacc factor, so it is not explained by
+  the eacc rate alone.
+## Open
+
 - `incremental_driver` keeps the syntax-only exit
   ([incremental_driver_isa_parse_only](incremental_driver_isa_parse_only.md)):
   the driver has no hypoplastic dispatch.

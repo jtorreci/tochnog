@@ -81,14 +81,15 @@ elastic), as in the Professional.
 
 ## Differences with the Professional version
 
-- **eacc rate** (class B, decision pending, DIVERGENCES ISA-EACC-RATE).
+- **eacc rate** (class D, DIVERGENCES ISA-EACC-RATE).
   The GNU uses the published rate `Ca/R (1 - y_h - eacc) |d|`; the
   Professional 02-08-2026 accumulates about ten times faster. In its
   `hypo10` test the lateral strain is 0.2 % lower than the Professional
   (the stresses agree within 4e-5) and the target is missed by 2e-10.
-- **Re-yield after a reversal** (class B, open, DIVERGENCES ISA-REYIELD).
+- **Re-yield after a reversal** (class D, DIVERGENCES ISA-REYIELD).
   The Professional shows more ISA plastic flow where the strain path comes
-  back to the locus.
+  back to the locus, and moves `c` against the published rate. The GNU
+  keeps the published equations.
 - With the Professional eacc rate the GNU reproduces the Professional on
   monotonic loading (lateral strain within 0.1 %) and on unloading. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

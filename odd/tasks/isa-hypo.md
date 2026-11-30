@@ -12,8 +12,9 @@ against the Professional 02-08-2026 binary.
 - S2 (L2) "encaremos ISA. Estamos cerca de la convergencia con divergencias pactadas, no vamos a dejar esta deuda sin
   intentarlo". ISA is computed in FE runs (hypo10 = Professional: target disx 9.84045e-08 +- 1e-10). The
   `incremental_driver` keeps its syntax-only exit: it has no hypoplastic dispatch (L7).
-- S5 (L7) "probamos publicada y decidimos luego": the eacc rate is the published one; the Professional factor
-  (about 10) is recorded as class B ISA-EACC-RATE until the owner decides.
+- S5 (L7, L8) "probamos publicada y decidimos luego", then "ISA-EACC-RATE: ahora tenemos la versión publicada, la
+  mantenemos. Es una divergencia tipo D.": the eacc rate is the published one; ISA-EACC-RATE and ISA-REYIELD are
+  class D.
 - S3 (standing rule) "mejor como Pro, si no da divergencias o cosas sin sentido". Where the GNU result differs from the
   Professional, it is measured and either fixed or recorded in DIVERGENCES.
 - S4 (assumption, from K14 measurements) No explicit option is silently ignored: any ISA combination that is not
@@ -70,3 +71,8 @@ against the Professional 02-08-2026 binary.
   incremental_driver: no hypoplastic dispatch (only Mohr-Coulomb), the syntax-only exit stays (S2 rewritten).
   RED: base binary fails isa1/2/3 targets and runs the error inputs with rc 0. Suite 1603 OK, runs 226/226 (the two
   error tests then lacked the EXPECTED_ERROR marker, added and checked). Commit ff08b5c.
+- L8 2026-11-30 (owner): "ISA-EACC-RATE: ahora tenemos la versión publicada, la mantenemos. Es una divergencia tipo D.
+  ISA-REYIELD: seguramente al acumular más rápido eacc puede ser que también el flujo plástico se acumule. En todo caso
+  convergemos prácticamente a valores de Pro. La velocidad es secundaria, y creo que nosotros somos más fieles a la
+  teoría. ¿seguimos con K14?" Both rows moved to class D (B 25, D 87). Evidence note: the re-yield residual was
+  measured with the Professional eacc factor (L6), so the eacc rate alone does not explain it.

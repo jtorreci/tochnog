@@ -451,3 +451,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   Wolffersdorff (scheme measured on the Pro: whole-step ISA state, end-state stiffness, two stress substeps); new class
   B rows ISA-EACC-RATE (Pro eacc ~10x the published rate, decision pending) and ISA-REYIELD (open). Counts B 27,
   total 226. Remaining K14: hyhis1 alignment, hypo9 (basic Masin ignores the intergranular strain), hypo12 hyhis3.
+- L78 (2026-11-30) K14 ISA decision. Owner: "ISA-EACC-RATE: ahora tenemos la versión publicada, la mantenemos. Es una
+  divergencia tipo D. ISA-REYIELD: seguramente al acumular más rápido eacc puede ser que también el flujo plástico se
+  acumule. En todo caso convergemos prácticamente a valores de Pro. La velocidad es secundaria, y creo que nosotros
+  somos más fieles a la teoría. ¿seguimos con K14?" Both ISA rows moved to class D (B 25, D 87, total 226). Next: K14
+  residuals (hyhis1, hypo9, hypo12 hyhis3).
