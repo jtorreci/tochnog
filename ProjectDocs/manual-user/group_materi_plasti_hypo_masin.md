@@ -267,10 +267,11 @@ come from the kernel (adaptive substep, OCR with s, rho). Test
   22518.8 / 2.09449). `hyhis1` is the substep the GNU really uses (basic
   law: time step / 32, clay law: the adaptive substep); the Professional
   reports the time step, its own single substep (class A, owner
-  2026-11-30, DIVERGENCES HYHIS1-SUBSTEP). Remaining: `hyhis3` with intergranular strain near rho = 1
-  (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
-  4.3e-9 (Pro 9.84e-8) unchanged. Index:
+  2026-11-30, DIVERGENCES HYHIS1-SUBSTEP). `hyhis3` of the clay laws is the tangent of the stress
+  update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
+  stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
+  -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
+  ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **intergranular strain on the basic law, large steps** (class D,
   DIVERGENCES MASIN-IGS-STEP). The Professional 02-08-2026 integrates each

@@ -270,7 +270,11 @@
   (`masin_umat`, `masin_visco_umat`, `masin_niemunis_visco_umat`):
   `hyhis1` = statev[12] (dtsub, time units), `hyhis2` = statev[10],
   `hyhis5` = statev[14], `hyhis7` = statev[11] (`calc_statev`), `hyhis3`
-  = `hypo_masin_stiffness_size(mddsdde, 1.0)` (engineering-shear Voigt).
+  = `hypo_masin_stiffness_size` of the central-difference tangent of the
+  kernel update at the new state (strain +-1e-8 per column, engineering-shear
+  Voigt like ddsdde; 12 extra kernel calls, `hypo12` 1.0 -> 2.4 s). The
+  returned ddsdde is m_R L with intergranular strain (157632 in `hypo12`,
+  Professional 74297, GNU now 75656); without it the two agree (`hypo13`).
   Basic kernel: phi_mob from the `calc_statev` formula, OCR =
   exp((N - ln(1+e))/lambda*)/p (no s factor: Professional hypo8),
   `hyhis1` = dt / `MASIN_BASIC_NSUB` (32, must equal `nsub` of
@@ -295,10 +299,11 @@
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
   22518.8 / 2.09449). `hyhis1` stays the real GNU substep (class A
-  HYHIS1-SUBSTEP, owner 2026-11-30). Remaining: `hyhis3` with intergranular strain near rho = 1
-  (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
-  4.3e-9 (Pro 9.84e-8) unchanged. Index:
+  HYHIS1-SUBSTEP, owner 2026-11-30). `hyhis3` of the clay laws is the tangent of the stress
+  update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
+  stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
+  -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
+  ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **MASIN-IGS-STEP** (class D): the Professional integrates the basic law
   with intergranular strain in one substep per step and converges to the

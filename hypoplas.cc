@@ -686,7 +686,38 @@ void hypoplasticity( long int element, long int gr,
                 // the engineering-shear Voigt form: M_ij12 = D[ij][3].
               new_hisv[1] = mstatev[12];
               new_hisv[2] = mstatev[10];
-              new_hisv[3] = hypo_masin_stiffness_size( mddsdde, 1.0 );
+                // hyhis3: the returned ddsdde is m_R L with intergranular
+                // strain (the elastic stiffness of a reversal); the
+                // Professional reports the tangent of the stress update
+                // (hypo12 74297, m_R L 157632). Central differences of the
+                // kernel update at the new state, columns per engineering
+                // shear like ddsdde (no intergranular strain: = ddsdde,
+                // hypo13 24308).
+              {
+                double hs[6], hv[16], hd[36], hdp[6], sp[6], sm[6], nd[36];
+                const double heps = 1.e-8;
+                int he=0, jj, ii, sg;
+                for ( jj=0; jj<6; jj++ ) {
+                  for ( sg=0; sg<2; sg++ ) {
+                    for ( ii=0; ii<6; ii++ ) { hs[ii] = mstress[ii]; hdp[ii] = 0.; }
+                    for ( ii=0; ii<16; ii++ ) hv[ii] = mstatev[ii];
+                    hdp[jj] = sg ? -heps : heps;
+                    if ( hypo_masin_visco )
+                      masin_niemunis_visco_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    else if ( hypo_masin_visco_jm )
+                      masin_visco_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    else
+                      masin_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    for ( ii=0; ii<6; ii++ ) {
+                      if ( sg ) sm[ii] = hs[ii];
+                      else sp[ii] = hs[ii];
+                    }
+                  }
+                  for ( ii=0; ii<6; ii++ ) nd[ii*6+jj] = ( sp[ii]-sm[ii] )/( 2.*heps );
+                }
+                new_hisv[3] = he==10 ? hypo_masin_stiffness_size( mddsdde, 1.0 ) :
+                  hypo_masin_stiffness_size( nd, 1.0 );
+              }
               new_hisv[5] = mstatev[14];
               new_hisv[7] = mstatev[11];
             }

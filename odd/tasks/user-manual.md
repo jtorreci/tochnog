@@ -467,3 +467,8 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
 - L80 (2026-11-30) K14 hyhis1. Owner: "subpaso real". hyhis1 keeps the substep the GNU uses (basic dt/32, clay
   adaptive); class A row HYHIS1-SUBSTEP (A 63, total 228). Remaining K14: hypo12 hyhis3 (Pro 74297, GNU 157632) and
   the hypo3 hyhis slots (deferred, F4 T6f LOW queue).
+- L81 (2026-11-30) K14 hypo12 hyhis3. Pro probe: the Pro reports the tangent of the stress update (hypo9 basic with
+  IGS 93262 = about m_T L; clay hypo12 74297 = about m_T L with m_T = m_rat m_R); the GNU reported the HCEA ddsdde
+  (m_R L, 157632). Now central differences of the kernel update (+-1e-8): hypo12 75656 (Pro 74297), hypo13 unchanged
+  (24308, Pro 24250); short variant t 0.01: 64879 (Pro 62301, base 133683). Cost hypo12 1.0 -> 2.4 s (hyhis layout
+  only). Test group_materi_plasti_hypo_masin_clay_stiffness1. K14 left: hypo3 hyhis slots (deferred, F4 T6f LOW).

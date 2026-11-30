@@ -2088,6 +2088,9 @@ run_ok "$T2026" hypo_masin_history_slots1
 # K14: intergranular strain on the basic Masin law (masin_basic.c
 #   mb_rate_igs); before 2026-11-30 the record was ignored (sigyy -102.561).
 run_ok "$T2026" group_materi_plasti_hypo_masin_intergranular1
+# K14: hyhis3 of the Masin clay law = tangent of the stress update (central
+#   differences), as the Professional; old GNU: the m_R L of the kernel (133683).
+run_ok "$T2026" group_materi_plasti_hypo_masin_clay_stiffness1
 # C6: the iface_gen family inputs carry no generated interface element
 #   any more; the run must generate it (element 3, element_group 3 10).
 for t in iface_gen iface_gen_method iface_gen_geom iface_gen_quad9; do
