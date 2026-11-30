@@ -338,6 +338,8 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   // C129: tables of any length (Professional earthquake examples: 2500
   // accelerations; the Professional 02-08-2026 runs 100000 values)
   variable_length[BOUNDA_TIME] = 1;
+    // INTPNT-H-LENGTH: npoint x nnol values per element (729 for a hex27)
+  variable_length[ELEMENT_INTPNT_H] = 1;
   data_class[BOUNDA_TIME] = BOUNDA;
 
   strcpy(name[BOUNDA_TIME_FILE],"bounda_time_file");

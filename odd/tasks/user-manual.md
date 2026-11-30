@@ -472,3 +472,13 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   (m_R L, 157632). Now central differences of the kernel update (+-1e-8): hypo12 75656 (Pro 74297), hypo13 unchanged
   (24308, Pro 24250); short variant t 0.01: 64879 (Pro 62301, base 133683). Cost hypo12 1.0 -> 2.4 s (hyhis layout
   only). Test group_materi_plasti_hypo_masin_clay_stiffness1. K14 left: hypo3 hyhis slots (deferred, F4 T6f LOW).
+- L82 (2026-11-30) INTPNT-H-LENGTH. Owner: "si, adelante". Explorer map: db() core, the .dbs writer and the input
+  reader size by data length; create_element copied every element record through a 190-value buffer (mirror and
+  duplicate); user-named readers (control_print_data_versus_data, data_copy, post_integrate, ...) GET into 190-value
+  buffers. Route: variable_length for element_intpnt_h (C129: dense 190, whole record in db_long, GET of a longer
+  record stops with an error), create_element copies each record by its own length. Hex27 h = Pro to 3e-13. Found:
+  mirror / duplicate of a hex27 aborted already on the base (element_matrix_unknowns 11286, element_matrix_values
+  5643); the Pro stops with "assertion failed" on a duplicated hex27 group (own input and element_intpnt_3d1 +
+  duplicate; tet4 group runs): class D HEX27-COPY-ASSERT (B 24, D 89, total 228). Seen, not changed (same on the base):
+  a tet4 -maximal group duplicated to group 7: the Pro copy keeps 5 points, the GNU copy shows 1 point (the group 7
+  rule); element_intpnt_coord/detf/dof_average are not written by the GNU.

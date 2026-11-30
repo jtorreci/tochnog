@@ -3463,6 +3463,19 @@ intpnt_check() {
   if [ "$bad" = "0" ]; then check_ok "$t element $el (element_intpnt_* = Professional)"
   else check_fail "$t element $el" "element_intpnt_* records differ"; fi
 }
+intpnt_h_long() {
+  if LC_ALL=C awk -v el="$2" -v np="$3" -v nn="$4" -v ex="$5" '
+    $1=="element_intpnt_h" && $2==el { found=1
+      if (NF-2!=np*nn) bad=1
+      for (p=0; p<np && !bad; p++) { s=0
+        for (k=1; k<=nn; k++) s+=$(2+p*nn+k)
+        d=s-1; if (d<0) d=-d; if (d>1e-9) bad=1 }
+      n=split(ex,e," ")
+      for (k=1; k<=n && !bad; k++) { d=$(2+k)-e[k]; if (d<0) d=-d; if (d>1e-9) bad=1 } }
+    END { exit (!found || bad) }' "$T2026/$1.dbs"; then
+    check_ok "$1 element $2 (element_intpnt_h, $3 x $4 values)"
+  else check_fail "$1 element $2" "element_intpnt_h: expected $3 x $4 values"; fi
+}
 intpnt_none() {
   if grep -q "^element_intpnt_[a-z_]*  $2 " "$T2026/$1.dbs"; then
     check_fail "$1 element $2" "element_intpnt_* written for a $3"
@@ -3526,7 +3539,17 @@ intpnt_check element_intpnt_3d1 5 "0" "6" \
   "-"
 intpnt_check element_intpnt_3d1 6 "-gauss" "27" \
   "-0.7745966692 -0.7745966692 -0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 -0.7745966692 -0.7745966692 0 -0.7745966692 0 0 -0.7745966692 0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 0 0.7745966692 -0.7745966692 0.7745966692 0.7745966692 -0.7745966692 -0.7745966692 -0.7745966692 0 0 -0.7745966692 0 0.7745966692 -0.7745966692 0 -0.7745966692 0 0 0 0 0 0.7745966692 0 0 -0.7745966692 0.7745966692 0 0 0.7745966692 0 0.7745966692 0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 0 -0.7745966692 0.7745966692 0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 0 0.7745966692 0 0 0.7745966692 0.7745966692 0 0.7745966692 -0.7745966692 0.7745966692 0.7745966692 0 0.7745966692 0.7745966692 0.7745966692 0.7745966692 0.7745966692" \
-  "absent"
+  "-"
+# INTPNT-H-LENGTH: the hex27 element_intpnt_h has 27 x 27 = 729 values
+#   (variable_length record); = Professional 02-08-2026 to 3e-13. Checked:
+#   the count, the partition of unity per point and the first point.
+intpnt_h_long element_intpnt_3d1 6 27 27 "0.3246653005 0.1889516003 -0.04123790008 0.1889516003 0.1099677335 -0.024 -0.04123790008 -0.024 0.005237900077 0.1889516003 0.1099677335 -0.024 0.1099677335 0.064 -0.01396773354 -0.024 -0.01396773354 0.003048399691 -0.04123790008 -0.024 0.005237900077 -0.024 -0.01396773354 0.003048399691 0.005237900077 0.003048399691 -0.0006653005407"
+# INTPNT-H-LENGTH: control_mesh_duplicate_element_group of a hex27 copies
+#   every element record through a buffer of its own length (old GNU:
+#   abort, element_matrix_* and element_intpnt_h longer than 190 values;
+#   the Professional 02-08-2026 stops with "assertion failed").
+run_ok "$T2026" element_intpnt_hex27_duplicate1
+intpnt_h_long element_intpnt_hex27_duplicate1 2 27 27 "0.3246653005 0.1889516003 -0.04123790008 0.1889516003 0.1099677335 -0.024 -0.04123790008 -0.024 0.005237900077 0.1889516003 0.1099677335 -0.024 0.1099677335 0.064 -0.01396773354 -0.024 -0.01396773354 0.003048399691 -0.04123790008 -0.024 0.005237900077 -0.024 -0.01396773354 0.003048399691 0.005237900077 0.003048399691 -0.0006653005407"
 run_ok "$T2026" element_intpnt_1d1
 intpnt_check element_intpnt_1d1 1 "-gauss" "1" \
   "0" \

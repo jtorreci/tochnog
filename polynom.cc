@@ -1406,10 +1406,9 @@ void element_intpnt_set( void )
     db( ELEMENT_INTPNT_ISO_COORD, element, idum, iso, length,
       VERSION_NORMAL, PUT );
     length = npoint*nnol;
-    if ( length<=DATA_ITEM_SIZE )
-      db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
-    else if ( db_active_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL ) )
-      db_delete_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
+      // variable_length item: more than DATA_ITEM_SIZE values allowed
+      // (hex27 3x3x3: 729), as the Professional (INTPNT-H-LENGTH)
+    db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
   }
   check_element_shape_factor = save_shape_factor;
 

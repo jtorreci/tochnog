@@ -68,10 +68,22 @@
 - The interface layouts (ns1 ranges, the prism6 corner order) are the
   measured Professional ones, not derived from a rule table.
 
+## Records longer than DATA_ITEM_SIZE (INTPNT-H-LENGTH, 2026-11-30)
+
+- `element_intpnt_h` is a `variable_length` item (database.cc, the C129
+  mechanism of `bounda_time`): the dense slot keeps 190 values, the whole
+  record lives in `db_long`; `db_dbl()`/`db_len()` return it whole (the
+  `.dbs` writer), `db()` GET of a longer record stops with an error
+  instead of overflowing a caller buffer.
+- `create_element()` (create.cc) copies every element record through a
+  buffer of its own `db_len()` length, a `variable_length` record longer
+  than its data length by `db_dbl()`. The old 190-value buffer overflowed
+  on a hex27 (`element_matrix_unknowns` 11286, `element_matrix_values`
+  5643, `element_intpnt_h` 729) in `control_mesh_mirror` and
+  `control_mesh_duplicate_element_group`.
+
 ## Pending
 
-- `element_intpnt_h` for the rules above 190 values (DIVERGENCES
-  INTPNT-H-LENGTH, class B).
 - Elements created after the last `step_start()` (refinement at the end
   of a step) have no records until the next step.
 - Tests: `element_intpnt_quad4_1`, `_tria3_1`, `_interface_quad4_1`,

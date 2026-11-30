@@ -48,13 +48,24 @@ void create_element( long int old_element, long int new_element,
       	&& idat!=ELEMENT_INTPNT_DOF && idat!=ELEMENT_DOF_INITIALISED
 	&& idat!=ELEMENT_DOF // F5 V5: nodal output of the old element only
 	&& idat!=NONLOCAL_ELEMENT_INFO) {
+          // each record through a buffer of its own length (records of a
+          // hex27 exceed DATA_ITEM_SIZE; a variable_length record longer
+          // than its data_length, element_intpnt_h, is read by pointer)
+        length = db_len( idat, old_element, version_from );
         if ( db_type(idat)==DOUBLE_PRECISION ) {
-          db( idat, old_element, idum, dval, length, version_from, GET );
-          db( idat, new_element, idum, dval, length, version_to, PUT );
+          std::vector<double> whole( length );
+          if ( length>db_data_length(idat) ) {
+            double *src = db_dbl( idat, old_element, version_from );
+            whole.assign( src, src+length );
+          }
+          else
+            db( idat, old_element, idum, whole.data(), length, version_from, GET );
+          db( idat, new_element, idum, whole.data(), length, version_to, PUT );
         }
         else {
-          db( idat, old_element, ival, ddum, length, version_from, GET );
-          db( idat, new_element, ival, ddum, length, version_to, PUT );
+          std::vector<long int> whole( length );
+          db( idat, old_element, whole.data(), ddum, length, version_from, GET );
+          db( idat, new_element, whole.data(), ddum, length, version_to, PUT );
         }
       }
     }

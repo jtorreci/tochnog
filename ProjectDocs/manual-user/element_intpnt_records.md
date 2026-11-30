@@ -58,11 +58,14 @@ Other tests: `element_intpnt_tria3_1`, `element_intpnt_interface_quad4_1`,
 
 ## Differences with the Professional version
 
-- `element_intpnt_h` is not written when npoint x nnol exceeds 190
-  values (the hex27 3x3x3 rule, the prism15 21-point rule, the quad16
-  4x4 rule); the Professional writes it (729 values for a hex27)
-  (DIVERGENCES INTPNT-H-LENGTH, class B). The other three records are
-  written.
+- Before 2026-11-30 `element_intpnt_h` was not written when npoint x
+  nnol exceeds 190 values (hex27 3x3x3, prism15 21 points, quad16 4x4);
+  it is now written in full like the Professional (729 values for a
+  hex27, equal to 3e-13).
+- `control_mesh_duplicate_element_group` and `control_mesh_mirror` of a
+  hex27 copy its records; the Professional 02-08-2026 stops with
+  "assertion failed" when it duplicates a hex27 group (class D,
+  DIVERGENCES HEX27-COPY-ASSERT). Before 2026-11-30 the GNU aborted too.
 - The records show the GNU rule, so the known rule divergences appear in
   them: the prism6 interior triangle points (C75, the Professional uses
   the triangle corners) and the default `-reduced` factor 10 (C80, the
