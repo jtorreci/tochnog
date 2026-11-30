@@ -445,3 +445,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   control_restart_damage1); Pro has no tendons (GNU keeps the history, as the truss force); Pro number_timesteps =
   steps of the last control_timestep index (not a restart reset) -> new class B C156-STEP-COUNTERS replaces the C58
   row. Counts unchanged (B 25, total 224).
+- L77 (2026-11-30) K14 ISA. Owner: "me gustaría saber cuánto se prevé que costaría implementar ISA", then "encaremos
+  ISA. Estamos cerca de la convergencia con divergencias pactadas, no vamos a dejar esta deuda sin intentarlo", then
+  (eacc rate) "probamos publicada y decidimos luego". Feature document odd/tasks/isa-hypo.md. ISA computed for von
+  Wolffersdorff (scheme measured on the Pro: whole-step ISA state, end-state stiffness, two stress substeps); new class
+  B rows ISA-EACC-RATE (Pro eacc ~10x the published rate, decision pending) and ISA-REYIELD (open). Counts B 27,
+  total 226. Remaining K14: hyhis1 alignment, hypo9 (basic Masin ignores the intergranular strain), hypo12 hyhis3.

@@ -390,6 +390,7 @@ page lists its own in "Differences with the Professional version".
 - [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md) — registered, not consumed (F5).
 - [control_timestep_until_data](control_timestep_until_data.md) — `control_timestep_until_reached()` (top.cc), `data_item_value()` (bounda.cc); [_minimum](control_timestep_until_minimum.md), [_maximum](control_timestep_until_maximum.md) (F5).
 - [group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md) — variable-length (`data_length=6`, `fixed_length=0`) + `LENGTH_INTERGRANULARSTRAIN` 6; consumer reads with GET (5 or 6 values); theta has no kernel slot (kernel uses chi).
+- [group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md) — ISA kernel in hypo.c (whole-step h/c/eacc, end-state stiffness, two stress substeps = Professional); state dofs isac_indx / isaeacc_indx.
 - [control_reset_dof_scoping](control_reset_dof_scoping.md) — icontrol==ireset gate (relaxed for resets sharing a timestep index, to reconcile delete3 with creset_geom) + multi-dof iteration in data.cc; verified against the Professional binary.
 - [area_element_group_sequence_no_selectors](area_element_group_sequence_no_selectors.md) — previous-group matching in group.cc.
 - [mesh](mesh.md) — db_number routing to OPTIONS_MESH (dead MESH placeholder avoided); default -FIXED_IN_SPACE in top() (F3, manual 6.806).

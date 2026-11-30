@@ -483,15 +483,17 @@ void input( )
       array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_c") ) {
-      // Professional syntax layout: six symmetric back-strain components.
-      // Registration is parse/storage only; no material law reads this DOF.
+      // ISA back strain c: six symmetric components (hypo.c ISA)
+      materi_strain_isa_c = 1;
+      isac_indx = unknown_indx;
       n = 6;
       array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_C, n*nder );
       array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_eacc") ) {
-      // Professional syntax layout: one accumulated-strain scalar.
-      // Registration is parse/storage only; no material law reads this DOF.
+      // ISA accumulated strain eacc (hypo.c ISA)
+      materi_strain_isa_eacc = 1;
+      isaeacc_indx = unknown_indx;
       n = 1;
       array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_EACC, n*nder );
       array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
@@ -1344,6 +1346,7 @@ void input( )
       dof_element_dof[iu] = ( t==MATERI_STRESS || t==MATERI_STRAIN_ELASTI ||
         t==MATERI_STRAIN_PLASTI || t==MATERI_STRAIN_TOTAL ||
         t==MATERI_STRAIN_INTERGRANULAR || t==MATERI_HISTORY_VARIABLES ||
+        t==MATERI_STRAIN_ISA_C || t==MATERI_STRAIN_ISA_EACC ||
         t==MATERI_PLASTI_CAMCLAY_HISTORY || t==MATERI_PLASTI_HYPO_HISTORY ||
         t==MATERI_PLASTI_GENCAM_BONDED_HISTORY ||
         t==MATERI_PLASTI_KAPPA || t==MATERI_PLASTI_KAPPA_SHEAR ||

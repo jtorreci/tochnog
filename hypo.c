@@ -28,6 +28,17 @@ __thread long int hypo_void_ratio_exact = 0;
 /* group_materi_plasti_hypo_wolffersdorff_niemunis nu z */
 __thread long int hypo_niemunis_on = 0;
 __thread double hypo_niemunis_nu = 0., hypo_niemunis_z = 0.;
+/* group_materi_plasti_hypo_strain_isa chi_max Ca (ISA extension of the
+   intergranular strain, see hypo_isa_substep). hypo_isa_c points to the
+   9 components of the back strain c and hypo_isa_eacc to the accumulated
+   strain: the old values on entry, the new values on exit. hypo_isa_rho
+   returns rho of the last substep for the history output. */
+__thread long int hypo_isa_on = 0;
+__thread double hypo_isa_chimax = 0., hypo_isa_ca = 0., hypo_isa_rho = 0.;
+__thread double *hypo_isa_c = 0, *hypo_isa_eacc = 0;
+/* state of the current substep, passed from hypo_ to sigma_ */
+static __thread double isa_alpha = 1., isa_rhochi = 0., isa_yh = 0.,
+  isa_n[9];
 
 /* ------------------------------------------------------------------------------ */
 /* Niemunis visco-hypoplasticity (manual Professional "Niemunis visco law",
@@ -206,6 +217,133 @@ static double c_b45 = 1.5;
 static long int c__81 = 81;
 
 /* ------------------------------------------------------------------------------ */
+/* ISA extension of the intergranular strain (Fuentes & Triantafyllidis 2015,
+   Poblete et al. 2016; equations as in the numgeo theory manual,
+   "Hypoplasticity + ISA"), without the cyclic mobility terms. All tensors
+   are 3x3 (9 components); h = intergranular strain, c = back strain.
+
+     F_H = |h - c| - R/2,   N = (h - c)/|h - c|
+     elastic (F_H < 0, or N:de <= 0):  dh = de
+     plastic (F_H = 0, N:de > 0):
+       c_b = R/2 de/|de|,  cbar = b_h (c_b - c)/R,
+       dlambda = N:de/(1 + N:cbar),  dh = de - dlambda N,  dc = dlambda cbar
+       rho = 1 - |R N - h|/(2R),  chi = chi_0 + eacc (chi_max - chi_0)
+       y_h = rho^chi <N:de>/|de|,  deacc = Ca/R (1 - y_h - eacc) |de|
+     stiffness (sigma_): M = m (L + rho^chi Nhyp N) plastic, m_R L elastic,
+       m = m_R + (1 - m_R) y_h
+
+   hypo_isa_substep integrates h, c and eacc over the strain increment de of
+   the time step in sub-increments of at most HYPO_ISA_DH R (explicit, with
+   the elastic part up to the surface split off), and sets the stiffness
+   state from the END state: isa_n = N, isa_rhochi and isa_yh, with
+   isa_alpha the elastic fraction of de (1: elastic, m_R L). hypo_ then
+   integrates the stress in at least two substeps with that stiffness.
+   This scheme was measured against the Professional 02-08-2026 (probes on
+   its hypo10 test: lateral strain within 0.1 %, stresses within 6e-6).
+   eacc follows the published rate; the Professional accumulates about ten
+   times faster (DIVERGENCES ISA-EACC-RATE). */
+#define HYPO_ISA_DH 1.e-3
+static double isa_dot(const double *a, const double *b)
+{
+    double s = 0.;
+    int i;
+    for (i = 0; i < 9; ++i) s += a[i] * b[i];
+    return s;
+}
+
+  /* one explicit sub-increment; returns the elastic fraction of de */
+static double hypo_isa_increment(double *h, double *c, double *eacc,
+	const double *de, double r, double bh, double chi0, double chimax,
+	double ca)
+{
+    double a[9], b[9], n[9], hb[9], cbar[9], aa, ab, bb, rr, dn, disc,
+	alpha = 0., nd, nn, rho, rhochi, lam, yh;
+    int i;
+
+    dn = sqrt(isa_dot(de, de));
+    if (dn <= 0.) return 1.;
+    rr = r / 2.;
+    for (i = 0; i < 9; ++i) a[i] = h[i] - c[i];
+    aa = isa_dot(a, a);
+    if (sqrt(aa) < rr * (1. - 1e-6)) {
+	/* inside the elastic locus: elastic up to the surface */
+	ab = isa_dot(a, de);
+	bb = dn * dn;
+	disc = ab * ab - bb * (aa - rr * rr);
+	alpha = (-ab + sqrt(disc > 0. ? disc : 0.)) / bb;
+	if (alpha >= 1.) {
+	    for (i = 0; i < 9; ++i) h[i] += de[i];
+	    return 1.;
+	}
+	if (alpha < 0.) alpha = 0.;
+	for (i = 0; i < 9; ++i) h[i] += alpha * de[i];
+    }
+    for (i = 0; i < 9; ++i) b[i] = (1. - alpha) * de[i];
+    dn *= (1. - alpha);
+    for (i = 0; i < 9; ++i) a[i] = h[i] - c[i];
+    nn = sqrt(isa_dot(a, a));
+    for (i = 0; i < 9; ++i) n[i] = a[i] / nn;
+    nd = isa_dot(n, b);
+    if (nd <= 0.) {
+	/* unloading from the surface: elastic */
+	for (i = 0; i < 9; ++i) h[i] += b[i];
+	return 1.;
+    }
+    for (i = 0; i < 9; ++i) hb[i] = r * n[i] - h[i];
+    rho = 1. - sqrt(isa_dot(hb, hb)) / (2. * r);
+    if (rho < 0.) rho = 0.;
+    if (rho > 1.) rho = 1.;
+    rhochi = pow(rho, chi0 + *eacc * (chimax - chi0));
+    yh = rhochi * nd / dn;
+    for (i = 0; i < 9; ++i) cbar[i] = bh * (rr * b[i] / dn - c[i]) / r;
+    lam = nd / (1. + isa_dot(n, cbar));
+    for (i = 0; i < 9; ++i) {
+	h[i] += b[i] - lam * n[i];
+	c[i] += lam * cbar[i];
+    }
+    *eacc += ca / r * (1. - yh - *eacc) * dn;
+    return alpha;
+}
+
+static void hypo_isa_substep(double *h, double *c, double *eacc,
+	const double *de, double r, double bh, double chi0, double chimax,
+	double ca)
+{
+    double sub[9], a[9], hb[9], dn, nn, nd, rho, elastic = 0.;
+    long int i, k, nsub;
+
+    isa_alpha = 1.;
+    isa_rhochi = 0.;
+    isa_yh = 0.;
+    for (i = 0; i < 9; ++i) isa_n[i] = 0.;
+    dn = sqrt(isa_dot(de, de));
+    if (dn <= 0.) return;
+    nsub = (long int) ceil(dn / (HYPO_ISA_DH * r));
+    if (nsub < 1) nsub = 1;
+    if (nsub > 100000) nsub = 100000;
+    for (i = 0; i < 9; ++i) sub[i] = de[i] / nsub;
+    for (k = 0; k < nsub; ++k)
+	elastic += hypo_isa_increment(h, c, eacc, sub, r, bh, chi0, chimax, ca);
+    elastic /= nsub;
+
+    /* stiffness state of the substep: end state */
+    for (i = 0; i < 9; ++i) a[i] = h[i] - c[i];
+    nn = sqrt(isa_dot(a, a));
+    if (elastic >= 1. || nn < r / 2. * (1. - 1e-6)) return;
+    for (i = 0; i < 9; ++i) isa_n[i] = a[i] / nn;
+    nd = isa_dot(isa_n, de);
+    if (nd <= 0.) return;
+    for (i = 0; i < 9; ++i) hb[i] = r * isa_n[i] - h[i];
+    rho = 1. - sqrt(isa_dot(hb, hb)) / (2. * r);
+    if (rho < 0.) rho = 0.;
+    if (rho > 1.) rho = 1.;
+    hypo_isa_rho = rho;
+    isa_rhochi = pow(rho, chi0 + *eacc * (chimax - chi0));
+    isa_yh = isa_rhochi * nd / dn;
+    isa_alpha = elastic;
+}
+
+/* ------------------------------------------------------------------------------ */
 /* Subroutine */ int hypo_(stress, mmat, his, inc_ept__, time, dtime, nhis, 
 	data, ndata, cohesion, epi_r__, epi_mr__, epi_mt__, epi_betar__, 
 	epi_chi__, old_epi__, new_epi__, iusepres, iuseepi, ihypotype, 
@@ -326,11 +464,20 @@ long int *iusepres, *iuseepi, *ihypotype;
     }
 /* *********************  stress with sub-stepping **************** */
     dt = *dtime;
+    /* ISA: two stress substeps at least (Professional 02-08-2026) */
+    if (*iuseepi == 1 && hypo_isa_on) dt = *dtime / 2.;
     epid = 0.;
     dt_tot__ = 0.;
     switch__ = FALSE_;
     copy_(&old_epi__[4], &new_epi__[4], &c__9);
     counter=0;
+    /* ISA: intergranular strain, back strain and accumulated strain over
+       the whole time step; the stiffness state (end of step) is used by
+       every stress substep (Professional 02-08-2026) */
+    if (*iuseepi == 1 && hypo_isa_on)
+	hypo_isa_substep(&new_epi__[4], hypo_isa_c, hypo_isa_eacc,
+		&inc_ept__[4], *epi_r__, *epi_betar__, *epi_chi__,
+		hypo_isa_chimax, hypo_isa_ca);
 
     while(dt_tot__ < *dtime) {
     	counter++;
@@ -353,9 +500,9 @@ long int *iusepres, *iuseepi, *ihypotype;
 	if(options_nonlocal[0] && !find_local_sv[0]) 
 	   dnorm_nonloc[0]=sqrt(softvar_nonloc[0]);	
 
-/*           *** intergranular strain for sub step */
+/*           *** intergranular strain for sub step (ISA: done above) */
 /*           *** mid-point-rule to determine rate of intergranular strain */
-	if (*iuseepi == 1) {
+	if (*iuseepi == 1 && !hypo_isa_on) {
 	    extract_(dstr, &dt, d__);
 	    copy_(&new_epi__[4], previous_epi__, &c__9);
 	    for (iter_strain__ = 1; iter_strain__ <= 10; ++iter_strain__) {
@@ -466,6 +613,9 @@ long int *iusepres, *iuseepi, *ihypotype;
 L210:
 /*       store for plotting */
     his[2] = dt;
+/*       ISA: rho of the intergranular strain (history slot 7, as the
+         Professional 02-08-2026) */
+    if (*iuseepi == 1 && hypo_isa_on && *nhis >= 8) his[8] = hypo_isa_rho;
 
 /* ***************  some last printing ******************** */
     switch__ = FALSE_;
@@ -836,7 +986,38 @@ long int *iuseepi, *ihypotype;
     }
 
 /*        total stress increment and material stiffness */
-    if (*iuseepi == 1) {
+    if (*iuseepi == 1 && hypo_isa_on) {
+/*        ISA: m_R L on the elastic fraction isa_alpha of the substep,
+          m (L + rho^chi Nhyp N) on the plastic rest (hypo_isa_substep) */
+	double mfac = *epi_mr__ + (1. - *epi_mr__) * isa_yh, nd = 0.,
+		elastic[9], work[9];
+	for (i__ = 0; i__ < 9; ++i__) nd += isa_n[i__] * d__[i__];
+	for (i__ = 1; i__ <= 3; ++i__) {
+	    for (j = 1; j <= 3; ++j) {
+		for (k = 1; k <= 3; ++k) {
+		    for (l = 1; l <= 3; ++l) {
+			tmp = lmat[i__ + (j + (k + l * 3) * 3) * 3 - 40];
+			if (isa_alpha < 1.) {
+			    tmp = mfac * (tmp + isa_rhochi * nmat[i__ + j * 3 - 4]
+				    * isa_n[k + l * 3 - 4]);
+			} else {
+			    tmp *= *epi_mr__;
+			}
+			mmat[i__ + (j + (k + l * 3) * 3) * 3] = tmp;
+		    }
+		}
+	    }
+	}
+	a4bc_(lmat, d__, elastic);
+	for (i__ = 0; i__ < 9; ++i__) {
+	    work[i__] = isa_alpha * *epi_mr__ * elastic[i__];
+	    if (isa_alpha < 1.) {
+		work[i__] += (1. - isa_alpha) * mfac * (elastic[i__] +
+			isa_rhochi * nmat[i__] * nd);
+	    }
+	    inc_stress__[i__] = work[i__];
+	}
+    } else if (*iuseepi == 1) {
 	epi_rhochi__ = power_(epi_rho__, epi_chi__);
 	for (i__ = 1; i__ <= 3; ++i__) {
 	    for (j = 1; j <= 3; ++j) {

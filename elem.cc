@@ -707,6 +707,9 @@ void elem( long int element, long int ithread )
    	      (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
    	      (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
    	      (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	      // ISA back strain c and accumulated strain
+	      (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
+	      (isaeacc_indx>=0 && i==isaeacc_indx)||
 	      // F4 T6f WU2 (2026-10-11): the hardening parameter kappa is an
 	      // integration-point state (manual: materi_plasti_kappa); read
 	      // it back from ELEMENT_INTPNT_DOF instead of the h-lumped nodal value.
@@ -919,6 +922,8 @@ void elem( long int element, long int ithread )
    	    (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
    	    (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
    	    (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	    (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
+	    (isaeacc_indx>=0 && i==isaeacc_indx)||
 	    (materi_plasti_kappa && i==kap_indx) || // F4 T6f WU2: IP kappa
 	    // C68 (F4 T6f): the other integration-point states
 	    (materi_plasti_kappa_shear && i==kapsh_indx) ||

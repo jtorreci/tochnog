@@ -29,6 +29,9 @@ extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
   hypo_void_ratio_exact, hypo_niemunis_on;
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
 extern "C" __thread double hypo_minimum_void_ratio;
+extern "C" __thread long int hypo_isa_on;
+extern "C" __thread double hypo_isa_chimax, hypo_isa_ca, hypo_isa_rho,
+  *hypo_isa_c, *hypo_isa_eacc;
 extern "C" int niemunis_visco_peplus( double *t, double *data,
   double *peplus );
 extern long int step_first_of_control;
@@ -95,7 +98,7 @@ static double hypo_masin_stiffness_size( const double ddsdde[36],
 
 void hypoplasticity( long int element, long int gr,
   long int formulation, double old_hisv[], double new_hisv[], 
-  double /*old_unknowns*/[], double /*new_unknowns*/[], 
+  double old_unknowns[], double new_unknowns[], 
   double inc_ept[], double old_epi[], double new_epi[], 
   double rotated_old_sig[], double new_sig[], 
   double *Chypo, double softvar_nonl, double &softvar_l )
@@ -115,6 +118,7 @@ void hypoplasticity( long int element, long int gr,
     softvar_nonloc[1], softvar_loc[1],
     stress[MDIM*MDIM], data[MAX_DATA_LENGTH], 
     hypo_intergranularstrain[LENGTH_INTERGRANULARSTRAIN],
+    isa_c[MDIM*MDIM], isa_eacc=0.,
     Mmat[MDIM*MDIM*MDIM*MDIM];
 
   // F5 T3 C1: substepping switch (manual 6.803 global, 6.149 per
@@ -149,6 +153,14 @@ void hypoplasticity( long int element, long int gr,
     if(db_active_index( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, gr, VERSION_NORMAL )) hypo_wolfersdorff=1; 
     else if(db_active_index( GROUP_MATERI_PLASTI_HYPO_LOWANGLES, gr, VERSION_NORMAL )) hypo_lowangles=1;
     else if(db_active_index( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO, gr, VERSION_NORMAL )) hypo_niemunis_visco=1;
+    // the ISA extension exists only for the von Wolffersdorff law; with any
+    // other law it would be ignored
+  if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, VERSION_NORMAL ) &&
+       !hypo_wolfersdorff ) {
+    pri( "Error: group_materi_plasti_hypo_strain_isa is only available "
+      "with group_materi_plasti_hypo_wolffersdorff." );
+    exit(TN_EXIT_STATUS);
+  }
 
   if ( hypo_wolfersdorff || hypo_lowangles || hypo_niemunis_visco || 
        db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN, gr, VERSION_NORMAL ) ) {
@@ -232,6 +244,36 @@ void hypoplasticity( long int element, long int gr,
       }
     }
 
+      // group_materi_plasti_hypo_strain_isa chi_max Ca: ISA extension of the
+      // intergranular strain (hypo.c hypo_isa_substep). The back strain c
+      // and the accumulated strain are integration-point dofs.
+    hypo_isa_on = 0;
+    hypo_isa_rho = 0.;
+    if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr,
+        VERSION_NORMAL ) ) {
+      double isa[2];
+      long int isa_length = 2;
+      if ( !materi_strain_intergranular || !materi_strain_isa_c ||
+           !materi_strain_isa_eacc ) {
+        pri( "Error: group_materi_plasti_hypo_strain_isa needs "
+          "materi_strain_intergranular, materi_strain_isa_c and "
+          "materi_strain_isa_eacc." );
+        exit(TN_EXIT_STATUS);
+      }
+      db( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, idum, isa, isa_length,
+        VERSION_NORMAL, GET );
+      hypo_isa_on = 1;
+      hypo_isa_chimax = isa[0];
+      hypo_isa_ca = isa[1];
+      for ( i=0; i<MDIM; i++ ) {
+        for ( j=0; j<MDIM; j++ ) isa_c[i*MDIM+j] =
+          old_unknowns[isac_indx+stress_indx(i,j)*nder];
+      }
+      isa_eacc = old_unknowns[isaeacc_indx];
+      hypo_isa_c = isa_c;
+      hypo_isa_eacc = &isa_eacc;
+    }
+
     use_pres[0] = 0;
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO, 
          gr, VERSION_NORMAL ) ) {
@@ -308,6 +350,16 @@ void hypoplasticity( long int element, long int gr,
       softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal);
 #endif
     if(find_local_softvar) softvar_l=softvar_loc[0];
+    if ( hypo_isa_on ) {
+        // new ISA state into the integration-point unknowns (materi.cc
+        // assembles it into the nodal dofs)
+      for ( i=0; i<MDIM; i++ ) {
+        for ( j=i; j<MDIM; j++ ) new_unknowns[isac_indx+stress_indx(i,j)*nder] =
+          0.5*( isa_c[i*MDIM+j] + isa_c[j*MDIM+i] );
+      }
+      new_unknowns[isaeacc_indx] = isa_eacc;
+      hypo_isa_on = 0;
+    }
 
       // from fortran to c
     for ( i=0; i<MDIM; i++ ) {

@@ -9778,10 +9778,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
       else if ( n==6 ) strcpy( basename, "epizz" );
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ) {
-      // No global ISA index exists: this parse-only record is not consumed by
-      // a GNU material model, so reset from the preceding primary DOF type.
-      if ( ipuknwn==0 ||
-           dof_type[iuknwn-nder]!=-MATERI_STRAIN_ISA_C ) n = 0;
+      if ( iuknwn==isac_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "episa_cxx" );
       else if ( n==2 ) strcpy( basename, "episa_cxy" );

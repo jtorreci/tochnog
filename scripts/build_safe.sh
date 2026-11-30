@@ -4527,6 +4527,15 @@ run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis1
 run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis2
 run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis3
 expected_error_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis_error1
+# ISA extension of the intergranular strain (group_materi_plasti_hypo_strain_isa,
+#   K14, odd/tasks/isa-hypo.md): monotonic (published eacc rate), elastic
+#   (= Professional 02-08-2026), one cycle; errors instead of ignoring the
+#   extension without its dofs or with another hypoplastic law.
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa1
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa2
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa3
+expected_error_ok "$T2026" group_materi_plasti_hypo_strain_isa_error1
+expected_error_ok "$T2026" group_materi_plasti_hypo_strain_isa_error2
 # F5 T3 D4: group_materi_elasti_borja_tamagnini (manual 6.641, Borja and
 # Tamagnini 1998 eq. 3.12); analytic targets (owner: paper over Professional).
 run_ok "$T2026" group_materi_elasti_borja_tamagnini1

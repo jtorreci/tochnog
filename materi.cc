@@ -667,6 +667,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
       GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_NORMAL_AUTOMATIC, mc_normal );
     direct_normal_get( element, gr, GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL,
       GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL_AUTOMATIC, ten_normal );
+      // ISA state (hypoplas.cc): the new values start from the old ones, a
+      // group without the ISA extension keeps them unchanged
+    if ( materi_strain_isa_c ) {
+      for ( i=0; i<6; i++ ) new_unknowns[isac_indx+i*nder] =
+        old_unknowns[isac_indx+i*nder];
+    }
+    if ( materi_strain_isa_eacc ) new_unknowns[isaeacc_indx] =
+      old_unknowns[isaeacc_indx];
     set_stress( element, gr, plasti_on_boundary, coord_ip,
       old_unknowns, new_unknowns,
       old_grad_old_unknowns, new_grad_new_unknowns, 
@@ -1799,6 +1807,21 @@ void materi( long int element, long int gr, long int name, long int nnol,
             ipuknwn++;
           }
         }
+      }
+        // ISA back strain c and accumulated strain (new values set by
+        // hypoplasticity in new_unknowns)
+      if ( materi_strain_isa_c ) {
+        for ( i=0; i<6; i++ ) {
+          iuknwn = isac_indx + i*nder;
+          indx = inol*npuknwn + iuknwn/nder;
+          element_rhside[indx] += volume * h_lump *
+            ( new_unknowns[iuknwn] - old_unknowns[iuknwn] ) / dtime;
+        }
+      }
+      if ( materi_strain_isa_eacc ) {
+        indx = inol*npuknwn + isaeacc_indx/nder;
+        element_rhside[indx] += volume * h_lump *
+          ( new_unknowns[isaeacc_indx] - old_unknowns[isaeacc_indx] ) / dtime;
       }
 
       if ( materi_strain_plasti ) {

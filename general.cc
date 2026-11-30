@@ -341,7 +341,9 @@ void general( long int element, long int name, long int nnol, long int element_g
         unknown_belongs_to_type = 1;
         inertia = 1.;
       }
-      else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ) {
+      else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ||
+                dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ||
+                dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC ) {
         unknown_belongs_to_type = 1;
         inertia = 1.;
       }
@@ -611,6 +613,9 @@ void general( long int element, long int name, long int nnol, long int element_g
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_ELASTI && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR && type==-MATERI )
+            conv_part = 1.;
+          else if ( ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ||
+                      dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC ) && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI && type==-MATERI )
             conv_part = 1.;

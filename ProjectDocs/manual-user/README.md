@@ -395,6 +395,7 @@ page lists its own in "Differences with the Professional version".
 - [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md) — accepted; the GNU keeps the minimum (6.384) (F5).
 - [control_timestep_until_data](control_timestep_until_data.md) — stop the timesteps of an index when a value leaves [minimum, maximum] (6.390-6.392); also [_minimum](control_timestep_until_minimum.md), [_maximum](control_timestep_until_maximum.md) (F5).
 - [group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md) — VARIABLE 5-6 parameters: R m_R m_T beta_r chi [theta] (6.715); the 5-value corpus form omits theta (defaults to chi).
+- [group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md) — ISA extension of the intergranular strain (von Wolffersdorff): chi_max Ca; needs materi_strain_isa_c / materi_strain_isa_eacc.
 - [control_reset_dof_scoping](control_reset_dof_scoping.md) — the reset runs ONCE at its own control index (the Professional rejects a reset at the timestep index), EXCEPT a reset whose index also carries a timestep (legacy GNU every-step behavior, needed by creset_geom); multi-dof records reset EVERY listed dof.
 - [area_element_group_sequence_no_selectors](area_element_group_sequence_no_selectors.md) — the sequence without geometry/element selectors: group_(i-1) elements become group_i at time_i (dam_building).
 - [mesh](mesh.md) — the short alias of options_mesh (mesh -fixed_in_space ...); default -fixed_in_space (manual 6.806, F3).

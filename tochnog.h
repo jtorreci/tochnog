@@ -2091,6 +2091,7 @@ extern long int echo, ndim, derivatives,
   materi_plasti_softvar_local,
   materi_plasti_softvar_nonlocal,
   materi_strain_intergranular, materi_plasti_rho, materi_strainenergy,
+  materi_strain_isa_c, materi_strain_isa_eacc,
   materi_plasti_phimob, // F5 T3 C3 (manual 4.26)
   materi_strain_elasti, materi_strain_plasti, materi_strain_total, 
   materi_stress, materi_stress_pressure_history,
@@ -2120,6 +2121,7 @@ extern long int
   phimob_indx, // index of materi_plasti_phimob in node_dof
   epe_indx, // index stating start of materi_strain_elasti in node_dof
   epi_indx, // index stating start of strain_intergranular in node_dof
+  isac_indx, isaeacc_indx, // ISA back strain c and accumulated strain
   epp_indx, // index stating start of materi_strain_plasti in node_dof
   ept_indx, // index stating start of materi_strain_total in node_dof
   maxe_indx, // index stating start of maxwell_e in node_dof
