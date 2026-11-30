@@ -1,10 +1,11 @@
-# element_intpnt_h / element_intpnt_iso_coord / element_intpnt_method / element_intpnt_npoint
+# element_intpnt_h / _iso_coord / _method / _npoint / _coord / _detf / _dof_average
 
 ## Description
 
-Four print records (manual Professional 6.438, 6.439, 6.442, 6.443) that
+Print records (manual Professional 6.438, 6.439, 6.442, 6.443) that
 show, per element, the space integration rule the calculation actually
-uses:
+uses, and three records the Professional 02-08-2026 also writes for every
+element (`_coord`, `_detf`, `_dof_average`):
 
 | record | values | meaning |
 |---|---|---|
@@ -12,6 +13,9 @@ uses:
 | `element_intpnt_npoint index npoint` | 1 | the number of integration points |
 | `element_intpnt_iso_coord index ...` | npoint x ndim | per point the isoparametric coordinates |
 | `element_intpnt_h index ...` | npoint x nnol | per point the value of the interpolation polynomial of every node of the element |
+| `element_intpnt_coord index ...` | npoint x ndim | per point the physical coordinates, sum of h times the node coordinates |
+| `element_intpnt_detf index ...` | npoint | per point 1 + div u, plus u_r / r in an axisymmetric group: the linear volume ratio of the displacement (1 without `materi_displacement`); not written for interfaces |
+| `element_intpnt_dof_average index ...` | nuknwn | the plain mean over the points of `element_intpnt_dof` (no volume weights); zeros for an element without that record |
 
 They are useful to check which rule an element gets from
 `group_integration_method` / `group_integration_points` (and from the
@@ -20,7 +24,9 @@ element touching the axis), and to interpolate nodal values to the
 integration points of a post-processing script.
 
 The records are written in every run, for every element, in the database
-(`.dbs`) at the end of every time step; there is no switch. They are
+(`.dbs`); there is no switch. They are set at the start of every time step
+and again before the database is printed, so `_detf` and `_dof_average`
+show the printed state. They are
 print-only: they are ignored when read from an input file.
 
 ## Layout
@@ -52,7 +58,10 @@ element_intpnt_method  1  -gauss
 element_intpnt_npoint  1  4
 ```
 
-Other tests: `element_intpnt_tria3_1`, `element_intpnt_interface_quad4_1`,
+Other tests: `element_intpnt_coord_detf1` (plane and axisymmetric
+`_coord`, `_detf`, `_dof_average`), `element_intpnt_detf_nodisp1`,
+`element_intpnt_duplicate_step1`, `element_intpnt_duplicate_last1`,
+`element_intpnt_tria3_1`, `element_intpnt_interface_quad4_1`,
 `element_intpnt_1d1`, `element_intpnt_2d1`, `element_intpnt_3d1`,
 `element_intpnt_interface2d1`, `element_intpnt_interface3d1`.
 
@@ -70,6 +79,19 @@ Other tests: `element_intpnt_tria3_1`, `element_intpnt_interface_quad4_1`,
   them: the prism6 interior triangle points (C75, the Professional uses
   the triangle corners) and the default `-reduced` factor 10 (C80, the
   Professional applies 1: points at the nodes).
-- The records are filled at the start of every time step, after the mesh
-  operations of the step; an element created at the end of the last step
-  (refinement) has no records yet.
+- Right after `control_mesh_duplicate_element_group` the GNU prints the
+  rule of the new group, the rule the copy is integrated with in the next
+  step; the Professional 02-08-2026 still prints the copied records of the
+  source element until that step (class D, DIVERGENCES
+  INTPNT-DUPLICATE-PRINT). Before 2026-12-01 the GNU printed the new rule
+  followed by the rest of the copy (a 1.79769e+308 inside
+  `element_intpnt_h` and `_iso_coord`).
+- Before 2026-12-01 `element_intpnt_coord`, `_detf` and `_dof_average`
+  were not written.
+- Without unknowns (no `materi_*` / `condif_*` dof) the Professional
+  writes no `element_intpnt_*` record; the GNU writes the four rule
+  records (as before 2026-12-01) but not `_coord`, `_detf` and
+  `_dof_average`.
+- `element_intpnt_detf` = the Professional on small-displacement probes
+  (plane and axisymmetric quad4, tet4); a `-updated` or large-displacement
+  calculation was not measured.

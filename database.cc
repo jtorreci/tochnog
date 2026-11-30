@@ -7218,6 +7218,31 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   print_only[ELEMENT_INTPNT_NPOINT] = 1;
   data_class[ELEMENT_INTPNT_NPOINT] = ELEMENT;
 
+  // element_intpnt_coord / _detf / _dof_average (2026-12-01, measured on
+  // the Professional 02-08-2026): per point the ndim physical
+  // coordinates; per point 1 + the linear volumetric strain of the
+  // displacement (1 without materi_displacement); the plain mean over the
+  // points of element_intpnt_dof (nuknwn values). Set by
+  // element_intpnt_set every step_start and before a database print.
+  strcpy(name[ELEMENT_INTPNT_COORD],"element_intpnt_coord");
+  type[ELEMENT_INTPNT_COORD] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_COORD] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_COORD] = 0;
+  print_only[ELEMENT_INTPNT_COORD] = 1;
+  data_class[ELEMENT_INTPNT_COORD] = ELEMENT;
+  strcpy(name[ELEMENT_INTPNT_DETF],"element_intpnt_detf");
+  type[ELEMENT_INTPNT_DETF] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_DETF] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_DETF] = 0;
+  print_only[ELEMENT_INTPNT_DETF] = 1;
+  data_class[ELEMENT_INTPNT_DETF] = ELEMENT;
+  strcpy(name[ELEMENT_INTPNT_DOF_AVERAGE],"element_intpnt_dof_average");
+  type[ELEMENT_INTPNT_DOF_AVERAGE] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_DOF_AVERAGE] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_DOF_AVERAGE] = 0;
+  print_only[ELEMENT_INTPNT_DOF_AVERAGE] = 1;
+  data_class[ELEMENT_INTPNT_DOF_AVERAGE] = ELEMENT;
+
   strcpy(name[NODE_DAMPING],"node_damping");
   type[NODE_DAMPING] = DOUBLE_PRECISION;
   data_length[NODE_DAMPING] = ndim;
@@ -10663,11 +10688,21 @@ long int db( long int idat, long int index, long int *ival,
   }
 
   if ( task==PUT ) {
-    if ( ncopy<db_data_length(data_number) ) {
-      if ( db_type(data_number)==INTEGER )
-        int_data[data_number][version][data_ptr+ncopy] = LONG_MIN;
-      else
-        dbl_data[data_number][version][data_ptr+ncopy] = DBL_MAX;
+      // terminator, and clear the stale tail of a longer previous record:
+      // db_len() bisects for the terminator and assumes only terminators
+      // follow it (a 1-point rule written over a copied 5-point one gave
+      // the old length with a DBL_MAX inside, 2026-12-01)
+    for ( i=ncopy; i<db_data_length(data_number); i++ ) {
+      if ( db_type(data_number)==INTEGER ) {
+        if ( i>ncopy && int_data[data_number][version][data_ptr+i]==LONG_MIN )
+          break;
+        int_data[data_number][version][data_ptr+i] = LONG_MIN;
+      }
+      else {
+        if ( i>ncopy && dbl_data[data_number][version][data_ptr+i]==DBL_MAX )
+          break;
+        dbl_data[data_number][version][data_ptr+i] = DBL_MAX;
+      }
     }
   }
 

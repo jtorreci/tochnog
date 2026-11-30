@@ -2060,6 +2060,12 @@ enum {
   // builds element_normal from, printed in the database as the
   // Professional does (tochnog.h and tochnog-mod.h stay in sync).
   NODE_NORMAL,
+  // element_intpnt_coord / _detf / _dof_average (2026-12-01): written by
+  // the Professional for every element; computed in element_intpnt_set
+  // (tochnog.h and tochnog-mod.h stay in sync).
+  ELEMENT_INTPNT_COORD,
+  ELEMENT_INTPNT_DETF,
+  ELEMENT_INTPNT_DOF_AVERAGE,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns

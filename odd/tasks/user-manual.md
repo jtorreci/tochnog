@@ -482,3 +482,14 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   duplicate; tet4 group runs): class D HEX27-COPY-ASSERT (B 24, D 89, total 228). Seen, not changed (same on the base):
   a tet4 -maximal group duplicated to group 7: the Pro copy keeps 5 points, the GNU copy shows 1 point (the group 7
   rule); element_intpnt_coord/detf/dof_average are not written by the GNU.
+- L83 (2026-12-01) Owner: "¿por qué no convergemos en esas dos diferencias? no parecen complicadas", then "si".
+  Pro probes (scratch ia): element_intpnt_coord = sum h x node coordinates; _detf = 1 + div u (12 digits on a
+  distorted quad4), + u_r/r axisymmetric, 1 without materi_displacement, none for interfaces; _dof_average = plain mean
+  of element_intpnt_dof (not volume weighted). Duplicate + one more step: the Pro integrates the copy with the new group
+  rule (npoint 1, element_intpnt_dof 12 values); its 5-point print right after the duplicate is the copied record:
+  class D INTPNT-DUPLICATE-PRINT (D 90, total 229). Found: the GNU 1-point h of the copy was followed by the stale copy
+  (DBL_MAX inside, also on the base): db() PUT left the tail of a longer record and db_len bisects for the
+  terminator; fixed by clearing the tail. Records set in element_intpnt_set and before a full database print (not without
+  unknowns: the first suite failed 8 mesh tests on a 0-length PUT; the Pro writes no intpnt record there). Suite
+  1632 OK, runs 226/226; differential vs HEAD 0 diffs on 76 + 8 dbs.
+  Tests element_intpnt_coord_detf1, _detf_nodisp1, _duplicate_step1, _duplicate_last1: RED on base3, GREEN.

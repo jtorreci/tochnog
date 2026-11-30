@@ -3550,6 +3550,47 @@ intpnt_h_long element_intpnt_3d1 6 27 27 "0.3246653005 0.1889516003 -0.041237900
 #   the Professional 02-08-2026 stops with "assertion failed").
 run_ok "$T2026" element_intpnt_hex27_duplicate1
 intpnt_h_long element_intpnt_hex27_duplicate1 2 27 27 "0.3246653005 0.1889516003 -0.04123790008 0.1889516003 0.1099677335 -0.024 -0.04123790008 -0.024 0.005237900077 0.1889516003 0.1099677335 -0.024 0.1099677335 0.064 -0.01396773354 -0.024 -0.01396773354 0.003048399691 -0.04123790008 -0.024 0.005237900077 -0.024 -0.01396773354 0.003048399691 0.005237900077 0.003048399691 -0.0006653005407"
+# element_intpnt_coord / _detf / _dof_average (2026-12-01), Professional
+# 02-08-2026 values. intpnt_rec <test> <record> <element> <values>: the
+# same count and every value within 1e-9 relative ("absent": missing);
+# an optional fifth argument replaces the "= Professional" label.
+intpnt_rec() {
+  if LC_ALL=C awk -v rec="element_intpnt_$2" -v el="$3" -v ex="$4" '
+    $1==rec && $2==el { found=1; n=split(ex,e," "); if (NF-2!=n) bad=1
+      for (i=1; i<=n && !bad; i++) { d=$(i+2)-e[i]; if (d<0) d=-d
+        t=e[i]; if (t<0) t=-t; if (t<1) t=1; if (d>1e-9*t) bad=1 } }
+    END { if (ex=="absent") exit found; exit (!found || bad) }' \
+    "$T2026/$1.dbs"; then
+    check_ok "$1 element $3 (element_intpnt_$2 ${5:-= Professional})"
+  else check_fail "$1 element $3" "element_intpnt_$2 differs"; fi
+}
+run_ok "$T2026" element_intpnt_coord_detf1
+intpnt_rec element_intpnt_coord_detf1 coord 1 "0.3779915320716 0.211324865405 1.410683602523 0.211324865405 0.2559830641434 0.788675134595 0.9553418012616 0.788675134595"
+intpnt_rec element_intpnt_coord_detf1 coord 2 "3.377991532072 0.211324865405 4.410683602523 0.211324865405 3.255983064143 0.788675134595 3.955341801262 0.788675134595"
+intpnt_rec element_intpnt_coord_detf1 detf 1 "1.141347051353 1.117706756014 1.137222821451 1.102314920478"
+intpnt_rec element_intpnt_coord_detf1 detf 2 "1.15606917586 1.157983946618 1.145969991576 1.127177935294"
+intpnt_rec element_intpnt_coord_detf1 dof_average 1 "0.1125 -0.009154929577461 0 0 159.6244131455 -5.868544600938 0 13.49765258217 0 34.62441314554"
+intpnt_rec element_intpnt_coord_detf1 dof_average 2 "0.1125 -0.01133720930232 0 0 165.7778506492 -7.267441860464 0 14.61505995154 0 64.27419329448"
+run_ok "$T2026" element_intpnt_detf_nodisp1
+intpnt_rec element_intpnt_detf_nodisp1 detf 1 "1 1 1 1"
+intpnt_rec element_intpnt_detf_nodisp1 detf 2 "1 1 1 1"
+intpnt_rec element_intpnt_detf_nodisp1 dof_average 2 "0.1125 -0.01133720930232 165.7778506492 -7.267441860464 0 14.61505995154 0 64.27419329448"
+run_ok "$T2026" element_intpnt_duplicate_step1
+intpnt_check element_intpnt_duplicate_step1 2 "0" "1" "0.25 0.25 0.25" "0.25 0.25 0.25 0.25"
+intpnt_rec element_intpnt_duplicate_step1 coord 2 "0.25 0.25 0.25"
+intpnt_rec element_intpnt_duplicate_step1 detf 1 "1.3 1.3 1.3 1.3 1.3"
+intpnt_rec element_intpnt_duplicate_step1 detf 2 "1.3"
+intpnt_rec element_intpnt_duplicate_step1 dof_average 2 "0 0 0.05 0 0 0 173.0769230769 0 0 173.0769230769 0 403.8461538462"
+if LC_ALL=C awk '$1=="element_intpnt_dof" && $2==2 { found=1; if (NF-2!=12) bad=1 }
+    END { exit (!found || bad) }' "$T2026/element_intpnt_duplicate_step1.dbs"; then
+  check_ok "element_intpnt_duplicate_step1 element 2 (element_intpnt_dof 1 point = Professional)"
+else check_fail "element_intpnt_duplicate_step1 element 2" "element_intpnt_dof: expected 12 values"; fi
+# INTPNT-DUPLICATE-PRINT (class D): the GNU prints the rule of the new
+# group; the Professional still prints the copied 5-point records
+run_ok "$T2026" element_intpnt_duplicate_last1
+intpnt_rec element_intpnt_duplicate_last1 npoint 2 "1" "= rule of group 7"
+intpnt_rec element_intpnt_duplicate_last1 h 2 "0.25 0.25 0.25 0.25" "= rule of group 7"
+intpnt_rec element_intpnt_duplicate_last1 iso_coord 2 "0.25 0.25 0.25" "= rule of group 7"
 run_ok "$T2026" element_intpnt_1d1
 intpnt_check element_intpnt_1d1 1 "-gauss" "1" \
   "0" \

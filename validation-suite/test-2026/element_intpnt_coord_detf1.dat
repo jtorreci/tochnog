@@ -1,0 +1,57 @@
+(element_intpnt_coord / _detf / _dof_average, 2026-12-01.
+ Element 1: distorted plane quad4 {0,0 2,0 0,1 1,1}, element 2: the
+ same quad4 shifted by x 3, axisymmetric {group 1}. The right side is
+ pulled in x {0.3 at the bottom node, 0.15 at the top node}.
+ Expected, = Professional 02-08-2026: coord the physical point
+ coordinates; detf 1 + div u, plus u_r/r for the axisymmetric element;
+ dof_average the plain mean of element_intpnt_dof over the 4 points.
+ Tolerance 1e-9 relative.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 2 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+element_group 1 0
+node 5 3 0
+node 6 5 0
+node 7 3 1
+node 8 4 1
+element 2 -quad4 5 6 7 8
+element_group 2 1
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.2
+group_type 1 -materi
+group_axisymmetric 1 -yes
+group_materi_elasti_young 1 1000.
+group_materi_elasti_poisson 1 0.2
+geometry_point 1 0 0 1.e-4
+geometry_point 2 2 0 1.e-4
+geometry_point 3 0 1 1.e-4
+geometry_point 4 1 1 1.e-4
+geometry_point 5 3 0 1.e-4
+geometry_point 6 5 0 1.e-4
+geometry_point 7 3 1 1.e-4
+geometry_point 8 4 1 1.e-4
+bounda_dof 1 -geometry_point 1 -velx -vely
+bounda_dof 2 -geometry_point 3 -velx -vely
+bounda_dof 3 -geometry_point 2 -velx
+bounda_dof 4 -geometry_point 4 -velx
+bounda_dof 5 -geometry_point 2 -vely
+bounda_dof 6 -geometry_point 5 -velx -vely
+bounda_dof 7 -geometry_point 7 -velx -vely
+bounda_dof 8 -geometry_point 6 -velx
+bounda_dof 9 -geometry_point 8 -velx
+bounda_dof 10 -geometry_point 6 -vely
+bounda_time 3 0. 0. 1. 0.3
+bounda_time 4 0. 0. 1. 0.15
+bounda_time 8 0. 0. 1. 0.3
+bounda_time 9 0. 0. 1. 0.15
+control_timestep 0 1. 1.
+end_data

@@ -1363,9 +1363,10 @@ void element_intpnt_set( void )
 {
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
     length=0, npoint=0, method=0, inol=0, ldum=0, idum[1],
-    el[1+MNOL];
+    el[1+MNOL], is_interface=0, axisymmetric=-NO, ip=0, idim=0;
   double ddum[1], save_shape_factor=check_element_shape_factor,
-    coord[MNOL*MDIM], iso[MPOINT*MDIM];
+    coord[MNOL*MDIM], iso[MPOINT*MDIM], xp[MPOINT*MDIM], detf[MPOINT],
+    u[MNOL*MDIM], node_dof[MUKNWN], average[MUKNWN];
 
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
   double *h = get_new_dbl( MPOINT*MNOL );
@@ -1383,15 +1384,17 @@ void element_intpnt_set( void )
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
+    is_interface = db_active_index( GROUP_INTERFACE, element_group,
+      VERSION_NORMAL );
+    if ( is_interface ) {
       if ( !element_intpnt_interface( nnol, npoint, method, h, iso ) )
         continue;
     }
-    else {
-      if ( !element_intpnt_supported( name, nnol ) ) continue;
-      for ( inol=0; inol<nnol; inol++ )
-        db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
-          VERSION_NORMAL, GET );
+    else if ( !element_intpnt_supported( name, nnol ) ) continue;
+    for ( inol=0; inol<nnol; inol++ )
+      db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
+        VERSION_NORMAL, GET );
+    if ( !is_interface ) {
       pol( element, element_group, name, nnol, coord, coord, npoint, h,
         old_d, new_d, new_b, volume );
       method = pol_method_used;
@@ -1409,6 +1412,66 @@ void element_intpnt_set( void )
       // variable_length item: more than DATA_ITEM_SIZE values allowed
       // (hex27 3x3x3: 729), as the Professional (INTPNT-H-LENGTH)
     db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
+      // without unknowns the Professional writes no element_intpnt_*
+      // record; the GNU keeps only the four rule records it wrote before
+    if ( nuknwn==0 ) continue;
+
+      // element_intpnt_coord: per point sum_n h_n x_n
+    for ( ip=0; ip<npoint; ip++ ) {
+      for ( idim=0; idim<ndim; idim++ ) {
+        xp[ip*ndim+idim] = 0.;
+        for ( inol=0; inol<nnol; inol++ )
+          xp[ip*ndim+idim] += h[ip*nnol+inol] * coord[inol*ndim+idim];
+      }
+    }
+    length = npoint*ndim;
+    db( ELEMENT_INTPNT_COORD, element, idum, xp, length, VERSION_NORMAL, PUT );
+
+      // element_intpnt_detf (not for interfaces, as the Professional):
+      // 1 + div u (+ u_r/r axisymmetric), the linear volume ratio the
+      // Professional 02-08-2026 writes (measured on a distorted quad4)
+    if ( !is_interface ) {
+      axisymmetric = -NO;
+      db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      for ( inol=0; inol<nnol && materi_displacement; inol++ ) {
+        db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+        for ( idim=0; idim<ndim; idim++ )
+          u[inol*ndim+idim] = node_dof[dis_indx+idim*nder];
+      }
+      for ( ip=0; ip<npoint; ip++ ) {
+        detf[ip] = 1.;
+        if ( !materi_displacement ) continue;
+        for ( idim=0; idim<ndim; idim++ ) {
+          for ( inol=0; inol<nnol; inol++ )
+            detf[ip] += new_d[ip*ndim*nnol+idim*nnol+inol] *
+              u[inol*ndim+idim];
+        }
+        if ( axisymmetric==-YES && xp[ip*ndim]!=0. ) {
+          for ( inol=0; inol<nnol; inol++ )
+            detf[ip] += h[ip*nnol+inol] * u[inol*ndim] / xp[ip*ndim];
+        }
+      }
+      length = npoint;
+      db( ELEMENT_INTPNT_DETF, element, idum, detf, length,
+        VERSION_NORMAL, PUT );
+    }
+
+      // element_intpnt_dof_average: plain mean over the points of
+      // element_intpnt_dof (zeros when the element has none)
+    array_set( average, 0., nuknwn );
+    if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
+      double *edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      long int n = db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) /
+        nuknwn;
+      for ( ip=0; ip<n; ip++ ) {
+        for ( long int iuknwn=0; iuknwn<nuknwn; iuknwn++ )
+          average[iuknwn] += edof[ip*nuknwn+iuknwn] / n;
+      }
+    }
+    length = nuknwn;
+    db( ELEMENT_INTPNT_DOF_AVERAGE, element, idum, average, length,
+      VERSION_NORMAL, PUT );
   }
   check_element_shape_factor = save_shape_factor;
 

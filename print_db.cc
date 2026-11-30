@@ -31,6 +31,19 @@ void print_database( long int icontrol, long int version, long int data_number )
 
   set_swit(-1,-1,"print_database");
 
+    // element_intpnt_* records of the state being printed (the
+    // Professional writes element_intpnt_detf / _dof_average of the final
+    // state); the guard stops a recursion through an error exit; a run
+    // without unknowns keeps the records of its last step_start
+  static long int intpnt_set_active = 0;
+  if ( version==VERSION_NORMAL && !intpnt_set_active && nuknwn>0 &&
+      ( data_number==-YES || data_number==-EVERYTHING ||
+        data_number==-PRINT_LASTDATABASE ) ) {
+    intpnt_set_active = 1;
+    element_intpnt_set();
+    intpnt_set_active = 0;
+  }
+
   db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
     ninitia, VERSION_NORMAL, GET_IF_EXISTS );
 
