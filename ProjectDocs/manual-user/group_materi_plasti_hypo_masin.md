@@ -264,9 +264,10 @@ come from the kernel (adaptive substep, OCR with s, rho). Test
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
-  22518.8 / 2.09449). Remaining: `hyhis1` is the GNU substep (basic law:
-  time step / 32, clay law: the adaptive substep) where the Professional
-  reports the time step; `hyhis3` with intergranular strain near rho = 1
+  22518.8 / 2.09449). `hyhis1` is the substep the GNU really uses (basic
+  law: time step / 32, clay law: the adaptive substep); the Professional
+  reports the time step, its own single substep (class A, owner
+  2026-11-30, DIVERGENCES HYHIS1-SUBSTEP). Remaining: `hyhis3` with intergranular strain near rho = 1
   (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
   kernel); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
   4.3e-9 (Pro 9.84e-8) unchanged. Index:

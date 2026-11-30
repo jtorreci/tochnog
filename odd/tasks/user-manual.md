@@ -464,3 +464,6 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   (D 88, total 227). hypo9 -231.834 (Pro -231.811, target -231.81 +- 0.1). Test
   group_materi_plasti_hypo_masin_intergranular1 (RED base -102.561). Finding for hyhis1: the Pro value is its own
   substep (= the step), so storing dt in the GNU would misreport the GNU substep; decision asked.
+- L80 (2026-11-30) K14 hyhis1. Owner: "subpaso real". hyhis1 keeps the substep the GNU uses (basic dt/32, clay
+  adaptive); class A row HYHIS1-SUBSTEP (A 63, total 228). Remaining K14: hypo12 hyhis3 (Pro 74297, GNU 157632) and
+  the hypo3 hyhis slots (deferred, F4 T6f LOW queue).
