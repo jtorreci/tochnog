@@ -23,10 +23,10 @@ against the Professional 02-08-2026 binary.
 
 | ID | S# | route | status | commit |
 |---|---|---|---|---|
-| T1 | S2, S3 | inline | done: numgeo theory manual (papers paywalled, no reference code used); parameters mapped by Pro probes | pending commit |
-| T2 | S2, S4, S5 | inline | done: hypo.c kernel, plumbing, errors; RED on the base binary (targets fail, error inputs rc 0), GREEN | pending commit |
-| T3 | S2, S3 | inline | done: 7 monotonic + cyclic probes vs Pro; tests group_materi_plasti_hypo_strain_isa1/2/3, _error1/2; hypo10 target needs the Pro eacc factor (ISA-EACC-RATE); re-yield residual ISA-REYIELD open | pending commit |
-| T4 | S2, S3 | inline | done: user/dev pages, READMEs, incremental_driver_isa_parse_only, DIVERGENCES (B 27, total 226), SEGUIMIENTO, logbook L77 | pending commit |
+| T1 | S2, S3 | inline | done: numgeo theory manual (papers paywalled, no reference code used); parameters mapped by Pro probes | ff08b5c |
+| T2 | S2, S4, S5 | inline | done: hypo.c kernel, plumbing, errors; RED on the base binary (targets fail, error inputs rc 0), GREEN | ff08b5c |
+| T3 | S2, S3 | inline | done: 7 monotonic + cyclic probes vs Pro; tests group_materi_plasti_hypo_strain_isa1/2/3, _error1/2; hypo10 target needs the Pro eacc factor (ISA-EACC-RATE); re-yield residual ISA-REYIELD open | ff08b5c |
+| T4 | S2, S3 | inline | done: user/dev pages, READMEs, incremental_driver_isa_parse_only, DIVERGENCES (B 27, total 226), SEGUIMIENTO, logbook L77 | ff08b5c |
 
 ## Log
 
@@ -68,4 +68,5 @@ against the Professional 02-08-2026 binary.
   whole-step ISA, end-state stiffness, two stress substeps, published eacc. Probes vs Pro: sigyy <= 4e-5, eptxx
   -0.003 % (dy1) to -0.73 % (R 0.7e-4), elastic case exact; cycle: unloading sigyy 6.6e-4 off (eacc-driven chi).
   incremental_driver: no hypoplastic dispatch (only Mohr-Coulomb), the syntax-only exit stays (S2 rewritten).
-  RED: base binary fails isa1/2/3 targets and runs the error inputs with rc 0. Suite: see commit.
+  RED: base binary fails isa1/2/3 targets and runs the error inputs with rc 0. Suite 1603 OK, runs 226/226 (the two
+  error tests then lacked the EXPECTED_ERROR marker, added and checked). Commit ff08b5c.
