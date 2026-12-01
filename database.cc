@@ -10057,6 +10057,16 @@ void db_initialize( long int dof_type[], long int dof_label[] )
     }
   }
 
+    // 2D beam_rotation keeps the single in-plane rotation rotz. The
+    // Professional 2D beam keeps all three rotation dofs, and its inputs
+    // fix the out-of-plane ones with bounda_dof ... -rotx -roty. The two
+    // names are registered here as words without a dof, so they parse
+    // and bounda() skips them; rotz stays free unless named itself.
+  if ( ndim==2 && beam_rotation ) {
+    idat++; assert( idat<MDAT ); strcpy( name[idat], "rotx" );
+    idat++; assert( idat<MDAT ); strcpy( name[idat], "roty" );
+  }
+
   // ------------------------------------------------------------------
   // KEYWORDS BATCH C (2026-09-04): small keyword clusters blocking
   // corpus tests. All records appended at the END of the enum (see
@@ -11510,16 +11520,6 @@ long int db_number( const char str[] )
       // Professional short name of options_processors: number of
       // solver threads (consumed in area.cc/elem.cc).
       return OPTIONS_PROCESSORS;
-    else if ( ndim==2 && ( !strcmp( str, "rotx" ) || !strcmp( str, "roty" ) ) ) {
-      // 2D beam_rotation declares a SINGLE rotation unknown named rotz
-      // (the in-plane rotation). The Professional beam inputs prescribe
-      // all three of -rotx -roty -rotz (its 2D beam model keeps the
-      // three rotation dofs); map the two out-of-plane names onto the
-      // same unknown so the bounda_dof records parse.
-      long int idat_tmp=0;
-      for ( idat_tmp=0; idat_tmp<MDAT; idat_tmp++ )
-        if ( !strcmp( name[idat_tmp], "rotz" ) ) return idat_tmp;
-    }
   }
 
   return found;

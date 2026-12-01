@@ -2,12 +2,11 @@
   loads velx 50 and vely 5 at the two x=4 corners, section x=0} plus a
   -beam from node 1 {on the section} to node 5. Was the expected-error
   test post_element_force_2d_beam_error1 {C86, 2026-10-19}: the beam is
-  now included with its end forces and moments. Targets: normal 100 and
-  shear0 10, the total load {= Professional 02-08-2026}. moment0 is not
-  a target: the GNU maps -rotx -roty of bounda_dof 30 onto the single
-  2D rotation rotz {database.cc}, which clamps the beam ends {GNU
-  -20.6636}; in the Professional the beam ends rotate freely and the
-  beam carries no force {-40}.)
+  now included with its end forces and moments. Targets: normal 100,
+  shear0 10 and moment0 -40 {= Professional 02-08-2026}. bounda_dof 30
+  -all -rotx -roty fixes only the out-of-plane rotations: the beam ends
+  rotate freely and the beam carries no force {ROT2D-OUT-OF-PLANE,
+  2026-12-01; the GNU clamped rotz before, moment0 -20.6636}.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -67,4 +66,6 @@ target_item 40 -post_element_force_result 10 0
 target_value 40 100 4.0e-04
 target_item 41 -post_element_force_result 10 1
 target_value 41 10 4.0e-05
+target_item 42 -post_element_force_result 10 2
+target_value 42 -40 1.6e-04
 end_data

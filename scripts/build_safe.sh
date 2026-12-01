@@ -2587,6 +2587,7 @@ run_ok "$T2026" post_element_force_3d_truss1
 #   end forces and end moments (the Professional 02-08-2026 omits the
 #   nodal moment: class D C84-BEAM-MOMENT); targets in the files.
 run_ok "$T2026" post_element_force_2d_beam_strip1
+run_ok "$T2026" beam_2d_rotxy_free1
 run_ok "$T2026" post_element_force_2d_beam1
 run_ok "$T2026" post_element_force_2d_beam_inclined1
 run_ok "$T2026" post_element_force_3d_beam1

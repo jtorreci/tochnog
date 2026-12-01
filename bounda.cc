@@ -1179,6 +1179,12 @@ void bounda( )
                   // once per mesh state above); the token prescribes
                   // no dof by itself.
                   if ( unknown && val[iu]==-VELN ) continue;
+                  // 2D -rotx / -roty (Professional inputs fixing its
+                  // out-of-plane rotation dofs): words without a dof in
+                  // the GNU 2D beam model (database.cc), no condition.
+                  if ( unknown && ndim==2 && val[iu]<0 &&
+                       ( !strcmp( db_name(val[iu]), "rotx" ) ||
+                         !strcmp( db_name(val[iu]), "roty" ) ) ) continue;
                   // bounda_dof ... -topres (manual Professional 2.4.1
                   // groundflow): prescribe the TOTAL pore pressure
                   // (p_total = h - rho*g*z with h the hydraulic head

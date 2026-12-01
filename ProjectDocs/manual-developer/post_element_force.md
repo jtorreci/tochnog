@@ -287,10 +287,12 @@ change touches only those slots (active nodes are refilled from
   beam without axial stiffness); the cantilever probes of 2026-12-01
   give the Professional reference (class D C84-BEAM-MOMENT: the end
   moment is omitted).
-- `post_element_force_2d_beam_strip1` checks only the normal and shear
-  force: its `bounda_dof -all -rotx -roty` clamps the 2D beam ends in the
-  GNU (`-rotx` / `-roty` are mapped onto `rotz` in 2D, database.cc),
-  while the Professional keeps three rotation dofs and rotz free.
+- `post_element_force_2d_beam_strip1` checks the normal force, the
+  shear force and the moment (100, 10, -40 = Professional 02-08-2026):
+  its `bounda_dof -all -rotx -roty` fixes only the out-of-plane
+  rotations, so the beam ends rotate freely and the beam carries no
+  force. Before 2026-12-01 the GNU mapped `-rotx` / `-roty` onto `rotz`
+  and clamped the beam ends (moment -20.6636).
 - The spring1 and oblique-spring section tests rely on the C88 spring
   kinematics (projection on the fixed direction).
 - Hardcoded: the supported name lists in `post_element_force_calculate`

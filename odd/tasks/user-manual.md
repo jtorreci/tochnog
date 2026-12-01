@@ -501,3 +501,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   changed: in 2D the GNU maps -rotx/-roty onto rotz (database.cc), so the Pro pattern bounda_dof -all -rotx -roty
   clamps rotz; the Pro keeps rotx roty rotz in 2D (strip probe: GNU beam carries force, Pro 0; moment -20.66 vs -40).
   Tests element_intpnt_coord_detf1, _detf_nodisp1, _duplicate_step1, _duplicate_last1: RED on base3, GREEN.
+- L85 (2026-12-01) ROT2D-OUT-OF-PLANE. Owner: "si, ábrelo". Pro 2D cantilever probe (scratch rot2d): with
+  bounda_dof -all -rotx -roty the Pro leaves rotz free (tip disy 3.3333e-5, rotz 5e-5, exact); GNU clamped rotz
+  (2.0833e-6, 0). Fix: rotx/roty registered in 2D (beam_rotation) as names without a dof (database.cc), skipped in
+  bounda() next to -veln; the db_number() alias onto rotz removed. GNU = Pro on the cantilever and on
+  post_element_force_2d_beam_strip1 (moment0 -40 now a target). New test beam_2d_rotxy_free1 (negative target check rc 1).
+  No DIVERGENCES row (= Pro); counts unchanged.
