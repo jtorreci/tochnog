@@ -3354,10 +3354,11 @@ Original report:
 - **Found:** the end-of-T3 independent verifier: `hypo10` (Professional test, `group_materi_plasti_hypo_void_ratio_linear -yes`) target disx 9.84e-08; GNU 4.3e-09 at the T3 baseline 7101205 (when the record was the C118 alias) and -4.0e-09 now. Pre-existing gap, not caused by T3; not compared with the Professional binary yet.
 - **Severity:** LOW. **Effort:** unknown.
 
-### C120. `hyhis3` of the Niemunis visco law differs from the Professional (F5 T3 E3, 2026-11-07)
+### C120. `hyhis3` of the Niemunis visco law differs from the Professional (F5 T3 E3, 2026-11-07) — RESOLVED 2026-12-01
 
 - **Found:** Professional `other/hypo6.dat` at t 1.e-3: Professional `hyhis3` 37.874 (nu 0.2) and 25.374 (nu 0.3); the GNU writes the size of the tangent M (68.77). Stress, void ratio and OCR (`hyhis5`) agree within 5e-5 relative. The Professional quantity is not sqrt(L::L) nor a simple multiple of it. Output only.
 - **Severity:** LOW. **Effort:** unknown (definition of the Professional stiffness measure).
+- **Resolution (2026-12-01, owner "si"):** Professional 02-08-2026 sweep on the `_visco1` relaxation (nu 0.1-0.4, mT, mR, rho 0 / 0.52 / 0.9994): `hyhis3`^2/fb^2 = 8 fac^2 alpha^2 + (bulk)^2, i.e. the size of M with the unsymmetrised identity delta_ik delta_jl (deviatoric part 8 alpha^2, not 5) and the intergranular term of the h:D >= 0 branch at D = 0 (the GNU took the h:D < 0 branch, `epid > 0`). `hypo.c niemunis_visco_rate()`: branch `epid >= 0` (as the von Wolffersdorff `mmat`), size computed with delta_ik delta_jl; M:D unchanged. = Professional to 1e-4 on relaxation, oedometric loading / unloading and simple shear. Tests `group_materi_plasti_hypo_niemunis_visco_stiffness1`, `_stiffness2` (RED on the base).
 
 ### C119. Plain di Prisco plasticity differs from the Professional by about 0.2 % (F5 T3 E2, 2026-11-07)
 
@@ -4302,7 +4303,7 @@ Original report:
 | C123 | F5 T4 U4 | default of `control_mesh_delete_geometry_projection_type`: manual 6.166 filled vs 6.173 `-project_exact`; Professional edge only — decided 2026-11-08: filled 6.166 default kept | LOW | — |
 | C122 | F5 T4 U3 | `-time_current` dependency at the end of the step (GNU) vs the middle of the step (Professional); Professional total-linear stress summed per step — decided 2026-11-08: class D, GNU kept | LOW | — |
 | C121 | T3 verifier | Professional `other/hypo10.dat` misses its own disx target (GNU -4.0e-09, target 9.84e-08) | LOW | unknown |
-| C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional | LOW | unknown |
+| C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional — RESOLVED 2026-12-01 | LOW | small |
 | C119 | F5 T3 E2 | plain di Prisco plasticity differs from the Professional by about 0.2 % on the diprisc1 rig | LOW | unknown |
 | C118 | F5 T3 D3 | `hypo_void_ratio_linear` was an alias of the pressure dependent void ratio correction — RESOLVED 2026-11-07 | MEDIUM | small |
 | C117 | F5 T3 D2x | exponential visco-plasticity without an active limit differs from the Professional (fixed point overshoots) | LOW | medium |

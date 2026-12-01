@@ -507,3 +507,9 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   bounda() next to -veln; the db_number() alias onto rotz removed. GNU = Pro on the cantilever and on
   post_element_force_2d_beam_strip1 (moment0 -40 now a target). New test beam_2d_rotxy_free1 (negative target check rc 1).
   No DIVERGENCES row (= Pro); counts unchanged.
+- L86 (2026-12-01) C120. Owner: "si". Pro sweep on the _visco1 relaxation (scratch c120, our own test input):
+  hyhis3 = |M| with delta_ik delta_jl in L (deviatoric norm 8 alpha^2) and the h:D >= 0 branch at D = 0 (rho 0:
+  108.63 = 5|L'|). GNU fixed in niemunis_visco_rate (branch >=, size with the unsymmetrised identity; mm and M:D
+  unchanged). = Pro to 1e-4 on relaxation, oedometric loading/unloading, simple shear. Tests _stiffness1/2 RED on
+  base4, GREEN. C120 row removed: B 23, total 229. Noted: Pro hyhis2 -3.45e-4 at isotropic stress, GNU ~0 (not
+  investigated); nu 0.4 (b2 < 0) refused by the GNU = existing class D NIEMUNIS-VISCO-B2.

@@ -4659,6 +4659,8 @@ run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco4
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr1
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr2
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr3
+run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_stiffness1
+run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_stiffness2
 expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error1
 expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error2
 # F5 T2 V8: post_calcul modifiers (manual 6.902-6.905, 6.916, 6.917,

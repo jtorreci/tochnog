@@ -137,7 +137,7 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
     long int i, j, k, l, ind;
     double that[9], thatd[9], f, peplus, sinphi, a, a2, b2, nu, tr, fb,
 	    bmat[9], bnrm, tt, tdtd, pe, ocr, creep, dvis[9], lmat[81], lh[9],
-	    fac, coef, rhochi, dt_[9], tmp, delta_ij, delta_kl, iso;
+	    fac, coef, rhochi, dt_[9], tmp, delta_ij, delta_kl, iso, mval;
 
     if (niemunis_visco_shape(t, data, that, thatd, &f, &peplus)) return 1;
     tr = t[0] + t[4] + t[8];
@@ -188,19 +188,34 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
     if (iuseepi == 1) {
 	rhochi = pow(rho, chi);
 	fac = rhochi * mt + (1. - rhochi) * mr;
-	coef = epid > 0. ? rhochi * (1. - mt) : rhochi * (mr - mt);
+	coef = epid >= 0. ? rhochi * (1. - mt) : rhochi * (mr - mt);
 	for (i = 0; i < 9; ++i) {
 	    lh[i] = 0.;
 	    for (k = 0; k < 9; ++k) lh[i] += lmat[i + 9 * k] * hdir[k];
 	}
     }
-    tmp = 0.;
     for (i = 0; i < 9; ++i)
 	for (k = 0; k < 9; ++k) {
 	    mm[i + 9 * k] = fac * lmat[i + 9 * k];
 	    if (iuseepi == 1) mm[i + 9 * k] += coef * lh[i] * hdir[k];
-	    tmp += mm[i + 9 * k] * mm[i + 9 * k];
 	}
+
+/*       stiffness measure (hyhis3) = Professional 02-08-2026: size of M
+         with the unsymmetrised identity delta_ik delta_jl in the F^2 and
+         b2 terms (as the von Wolffersdorff lmat). M:D is the same for a
+         symmetric D, so only the printed size differs from |mm|. */
+    tmp = 0.;
+    for (i = 0; i < 3; ++i)
+	for (j = 0; j < 3; ++j)
+	    for (k = 0; k < 3; ++k)
+		for (l = 0; l < 3; ++l) {
+		    ind = i + 3 * j + 9 * (k + 3 * l);
+		    iso = 0.5 * ((i == k && j == l ? 1. : 0.) +
+			    (i == l && j == k ? 1. : 0.));
+		    mval = mm[ind] + fac * fb * (f * f + b2) *
+			    ((i == k && j == l ? 1. : 0.) - iso);
+		    tmp += mval * mval;
+		}
     *stiffness = sqrt(tmp);
 
 /*       dT = M:D - L:Dvis */
