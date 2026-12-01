@@ -2578,12 +2578,19 @@ run_ok "$T2026" post_element_force_element_dof_no3
 run_ok "$T2026" post_element_force_element_dof_no4
 # C86 (F4 T6f, 2026-10-19): trusses and springs with a node on a 2D/3D
 #   post_element_force section contribute their axial force (= the
-#   Professional 02-08-2026); beams stay refused.
+#   Professional 02-08-2026).
 run_ok "$T2026" post_element_force_2d_truss1
 run_ok "$T2026" post_element_force_2d_truss_interior1
 run_ok "$T2026" post_element_force_2d_spring2_1
 run_ok "$T2026" post_element_force_3d_truss1
-expected_error_ok "$T2026" post_element_force_2d_beam_error1
+# C84-REFUSE (2026-12-01, owner): beams and truss-beams contribute their
+#   end forces and end moments (the Professional 02-08-2026 omits the
+#   nodal moment: class D C84-BEAM-MOMENT); targets in the files.
+run_ok "$T2026" post_element_force_2d_beam_strip1
+run_ok "$T2026" post_element_force_2d_beam1
+run_ok "$T2026" post_element_force_2d_beam_inclined1
+run_ok "$T2026" post_element_force_3d_beam1
+run_ok "$T2026" post_element_force_2d_truss_beam1
 # C88 (F4 T6f, 2026-10-19): spring elongation projected on the spring
 #   direction (initial axis without the record), signed tangent
 #   k dir dir^T, spring1 right-hand side index (= Professional 02-08-2026).

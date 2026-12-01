@@ -2878,6 +2878,12 @@ void post_element_force_calculate( void )
     // before.
     double *node_force_minus = get_new_dbl( (max_node+1)*MDIM );
     array_set( node_force_minus, 0., (max_node+1)*MDIM );
+    // C84-REFUSE (2026-12-01): the nodal moments the beams exert on the
+    // section nodes, per side (global axes; 2D: about z)
+    double *node_moment = get_new_dbl( (max_node+1)*MDIM );
+    double *node_moment_minus = get_new_dbl( (max_node+1)*MDIM );
+    array_set( node_moment, 0., (max_node+1)*MDIM );
+    array_set( node_moment_minus, 0., (max_node+1)*MDIM );
     long int pef_has_plus = 0, pef_has_minus = 0;
 
     // scan the elements and accumulate the internal nodal forces
@@ -2948,7 +2954,7 @@ void post_element_force_calculate( void )
       // stresses of their real points. Before C84 every element went
       // through the tensor helpers (a tet4 read 2x2x2 points of a
       // 1-point element: normal 3143 instead of the Professional -123.4).
-      // Any other element (bars, trusses, springs, interface groups,
+      // Any other element (bars, contact springs, interface groups,
       // hex64) has no continuum stress to integrate: refused.
       // An axisymmetric 2D group takes the pol() path for every element
       // (the ring forces with the hoop term; the quad helper has none).
@@ -2966,11 +2972,14 @@ void post_element_force_calculate( void )
       // C86 (F4 T6f, 2026-10-19): trusses and springs carry their
       // axial force into the section (Professional 02-08-2026: a truss
       // or spring with a node on the section is INCLUDED, the total =
-      // the analytic section force). Beams, truss-beams, contact
-      // springs and interface groups stay refused (DIVERGENCES
-      // C84-REFUSE).
+      // the analytic section force). C84-REFUSE (2026-12-01, owner):
+      // beams and truss-beams carry their end forces AND end moments
+      // (the Professional 02-08-2026 adds the beam shear but not its
+      // nodal moment: class D). Contact springs and interface groups
+      // stay refused.
+      long int pef_beam = ( name==-BEAM || name==-TRUSSBEAM );
       long int pef_struct = ( name==-TRUSS || name==-SPRING1 ||
-        name==-SPRING2 );
+        name==-SPRING2 || pef_beam );
       if ( ( !pef_tensor && !pef_pol && !pef_struct ) ||
            db_active_index( GROUP_INTERFACE, element_group,
              VERSION_NORMAL ) ) {
@@ -2978,7 +2987,7 @@ void post_element_force_calculate( void )
         pri( "Supported: quad4, quad6, quad9, quad16, tria3, tria6 (2D); hex8, "
              "hex27, tet4, tet10, prism6, prism15, prism18, prism12 (3D); "
              "truss, spring1, "
-             "spring2; not in an interface group. Restrict the section "
+             "spring2, beam, truss_beam; not in an interface group. Restrict the section "
              "with post_element_force_group or post_element_force_number." );
         exit(TN_EXIT_STATUS);
       }
@@ -2993,20 +3002,44 @@ void post_element_force_calculate( void )
       if ( pef_struct ) {
         double pef_f = 0., pef_dir[MDIM];
         array_set( pef_dir, 0., MDIM );
-        if ( name==-TRUSS ) {
+        if ( name==-TRUSS || name==-TRUSSBEAM ) {
           db( ELEMENT_TRUSS_FORCE, ielem, idum, &pef_f, ldum,
             VERSION_NORMAL, GET_IF_EXISTS );
           for ( i=0; i<ndim; i++ )
             pef_dir[i] = coords[1*MDIM+i] - coords[0*MDIM+i];
           if ( !array_normalize( pef_dir, ndim ) ) pef_f = 0.;
         }
-        else {
+        else if ( !pef_beam ) {
           db( ELEMENT_SPRING_FORCE, ielem, idum, &pef_f, ldum,
             VERSION_NORMAL, GET_IF_EXISTS );
           db( ELEMENT_SPRING_DIRECTION, ielem, idum, pef_dir, ldum,
             VERSION_NORMAL, GET_IF_EXISTS );
         }
         double *nf = ( pef_minus ? node_force_minus : node_force );
+        // beam part: the local end forces and moments
+        // (ELEMENT_BEAM_FORCE_MOMENT, 2 x fx fy fz mx my mz, the internal
+        // force of beam_local / beam_2d) rotated to the global axes with
+        // ELEMENT_BEAM_DIRECTION (rows local x, y, z); the beam exerts
+        // the opposite on its nodes
+        double pef_fm[12], pef_axes[9], pef_g[12];
+        array_set( pef_g, 0., 12 );
+        if ( pef_beam ) {
+          array_set( pef_fm, 0., 12 );
+          array_set( pef_axes, 0., 9 );
+          pef_axes[0] = pef_axes[4] = pef_axes[8] = 1.;
+          db( ELEMENT_BEAM_FORCE_MOMENT, ielem, idum, pef_fm, ldum,
+            VERSION_NORMAL, GET_IF_EXISTS );
+          db( ELEMENT_BEAM_DIRECTION, ielem, idum, pef_axes, ldum,
+            VERSION_NORMAL, GET_IF_EXISTS );
+          for ( long int iblk=0; iblk<4; iblk++ ) {
+            for ( idim=0; idim<3; idim++ ) {
+              for ( long int jdim=0; jdim<3; jdim++ )
+                pef_g[iblk*3+idim] += pef_axes[jdim*3+idim] *
+                  pef_fm[iblk*3+jdim];
+            }
+          }
+        }
+        double *nm = ( pef_minus ? node_moment_minus : node_moment );
         el = get_new_int(DATA_ITEM_SIZE);
         db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL, GET );
         for ( inol=0; inol<nnol; inol++ ) {
@@ -3014,6 +3047,12 @@ void post_element_force_calculate( void )
           double sgn = ( name==-SPRING1 ? -1. : ( inol==0 ? 1. : -1. ) );
           for ( idim=0; idim<ndim; idim++ )
             nf[node*MDIM+idim] += sgn*pef_f*pef_dir[idim];
+          if ( pef_beam && inol<2 ) {
+            for ( idim=0; idim<ndim; idim++ )
+              nf[node*MDIM+idim] -= pef_g[inol*6+idim];
+            for ( idim=0; idim<3; idim++ )
+              nm[node*MDIM+idim] -= pef_g[inol*6+3+idim];
+          }
           if ( pef_node_ok[node] ) {
             if ( pef_minus ) pef_has_minus = 1;
             else pef_has_plus = 1;
@@ -3102,7 +3141,13 @@ void post_element_force_calculate( void )
     for ( long int iside=0; iside<2; iside++ ) {
       if ( iside==1 && !pef_has_minus ) continue;
       double *nf = ( iside==0 ? node_force : node_force_minus );
+      double *nm = ( iside==0 ? node_moment : node_moment_minus );
       double *rs = ( iside==0 ? res : res_minus );
+      // a nodal moment m enters the moments as m . (s x n), the moment
+      // of a normal-force couple sum fn a s x n (C84-REFUSE)
+      double sxn0[3], sxn1[3];
+      array_outproduct_3D( dir_s0, dir_n, sxn0 );
+      array_outproduct_3D( dir_s1, dir_n, sxn1 );
       for ( inod=0; inod<=max_node; inod++ ) {
 
         if ( !pef_node_ok[inod] ) continue;
@@ -3124,8 +3169,8 @@ void post_element_force_calculate( void )
         rs[0] += fn;
         rs[1] += fs0;
         rs[2] += fs1;
-        rs[3] += fn*a0;
-        rs[4] += fn*a1;
+        rs[3] += fn*a0 + array_inproduct( &nm[inod*MDIM], sxn0, 3 );
+        rs[4] += fn*a1 + array_inproduct( &nm[inod*MDIM], sxn1, 3 );
       }
     }
     if ( pef_has_minus ) {
@@ -3136,6 +3181,8 @@ void post_element_force_calculate( void )
     }
     delete[] pef_node_ok;
     delete[] node_force_minus;
+    delete[] node_moment;
+    delete[] node_moment_minus;
 
     for ( i=0; i<5; i++ ) res[i] *= fac;
 

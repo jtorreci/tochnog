@@ -86,9 +86,15 @@ continuum element; a `-spring1` on a section node counts on the
 positive side. Exclude them with `post_element_force_group` to get the
 continuum share alone.
 
-Other elements cannot be part of the selection: beams, truss-beams,
-contact springs, bars in 2D/3D, interface element groups and `hex64`
-stop the calculation with an error. Restrict the section with
+Beams (`-beam`) and truss-beams (`-truss_beam`) with a node on the
+section add their end forces and their end moments (the truss part of a
+truss-beam its axial force), each on the side of its centroid: a beam
+cantilever gives the same section force as the cantilever made of
+continuum elements.
+
+Other elements cannot be part of the selection: contact springs, bars
+in 2D/3D, interface element groups and `hex64` stop the calculation
+with an error. Restrict the section with
 `post_element_force_group` or `post_element_force_number`.
 
 The integration-point stresses come from `element_intpnt_dof`
@@ -129,8 +135,13 @@ equilibrium. See `validation-suite/test-2026/post_element_force_*` and
   2026-11-27): quad4, tria3 and hex8 cantilevers in bending and a bar2
   give the `-yes` values (`post_element_force_element_dof_no1`..`4`).
   Before, the GNU gave 0.
-- The refusal of beams, truss-beams, contact springs and interface
-  groups is a GNU check: in the 2D probe the Professional beam carries
-  no force, so there is no reference for its contribution; contact
-  springs and interfaces were not measured (DIVERGENCES, class B row
+- Beams and truss-beams (class D, DIVERGENCES C84-BEAM-MOMENT): the
+  Professional 02-08-2026 adds the beam end forces but not the beam end
+  moments. On a beam cantilever with the section on a beam node it gives
+  moment 0 where the exact value, its own `element_beam_force_moment`
+  and the quad4 cantilever give -1 (2D 0 1 0 instead of 0 1 -1; 3D
+  0 1 1 0 0 instead of 0 1 1 -1 -1; truss-beam 2 1 0 instead of
+  2 1 -1). Before 2026-12-01 the GNU stopped with an error.
+- The refusal of contact springs and interface groups is a GNU check;
+  they were not measured on the Professional (DIVERGENCES, class B row
   C84-REFUSE).

@@ -492,4 +492,12 @@ Branch `dev/user-manual`. Delivery: ask-on-risk, work-unit commits. Runner: `lat
   terminator; fixed by clearing the tail. Records set in element_intpnt_set and before a full database print (not without
   unknowns: the first suite failed 8 mesh tests on a 0-length PUT; the Pro writes no intpnt record there). Suite
   1632 OK, runs 226/226; differential vs HEAD 0 diffs on 76 + 8 dbs.
+- L84 (2026-12-01) C84-REFUSE. Owner: "Si" (next item), then on the beam end moment: "si, efectivamente". Pro
+  probes (scratch c84): the old beam_error1 Pro beam carried 0 because its ends rotate freely (pin-pin, no axial
+  stiffness); cantilever probes: Pro adds the beam end forces, not the end moments (2D 0 1 0, 3D 0 1 1 0 0, truss-beam
+  2 1 0); exact and quad4 cantilever (Pro = GNU) 0 1 -1. GNU now adds beam/truss-beam end forces and moments (class D
+  C84-BEAM-MOMENT, D 91, total 230); C84-REFUSE narrowed to contact springs and interfaces. Inclined 30 deg beam
+  verifies the axes rotation. beam_error1 renamed beam_strip1 (targets normal 100, shear 10 only). Found, not
+  changed: in 2D the GNU maps -rotx/-roty onto rotz (database.cc), so the Pro pattern bounda_dof -all -rotx -roty
+  clamps rotz; the Pro keeps rotx roty rotz in 2D (strip probe: GNU beam carries force, Pro 0; moment -20.66 vs -40).
   Tests element_intpnt_coord_detf1, _detf_nodisp1, _duplicate_step1, _duplicate_last1: RED on base3, GREEN.
