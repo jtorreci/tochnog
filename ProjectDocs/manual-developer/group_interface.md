@@ -66,7 +66,11 @@
   normal FORCE is positive under compression regardless of the numbering.
 - **Gap** (`group_interface_gap`, CONVERGENCE 2026-09-04): the
   interface is CLOSED when the accumulated normal strain `<= gap` and
-  OPEN when `strain_normal > gap` (manual Professional 6.625: "Only
+  OPEN when `strain_normal > gap + INTERFACE_OPEN_TOLERANCE` (1e-12,
+  `interface.cc`, added to `gap` after it is read; C140 2026-12-03:
+  Professional pure shear probes closed at 9.2e-13 / 7.9e-13 and open at
+  1.0e-12 / 1.2e-12 for element sizes 1 and 10; tests
+  `interface_shear_closed1`, `interface_open_tolerance1/2`) (manual Professional 6.625: "Only
   when the sides displacements are such that the normal strain becomes
   lower then the specified gap value the interface will be closed and
   start to generate stresses"). An opened interface "does not have

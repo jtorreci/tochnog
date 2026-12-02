@@ -18,7 +18,9 @@ implemented:
 - `group_interface_gap gap`: initial empty space between the sides
   (manual Professional 6.625). The interface is CLOSED (builds
   stresses) when the accumulated normal strain `<= gap` and OPEN
-  ("does not have stresses") when `strain_normal > gap`. A **negative**
+  ("does not have stresses") when `strain_normal > gap + 1e-12` (the
+  opening tolerance of the Professional 02-08-2026, C140: the round-off
+  normal strain of a sheared interface does not open it). A **negative**
   gap is a real gap: the interface stays open (stress exactly 0, only
   the residual stiffness keeps the matrix regularized) until the
   compression brings the accumulated strain below |gap|. Without the
@@ -105,7 +107,7 @@ group_interface_materi_elasti_stiffness 10  1000.0  0.0  0.0
 
 | Record | Parameters | Meaning |
 |--------|------------|---------|
-| `group_interface_gap` | `gap` | Physical gap (negative = real gap; the interface stays open — no stress — until compression brings the accumulated strain below |gap|). Closed when strain <= gap, open when strain > gap (manual 6.625). Default without the record: always closed (+1e20). The stress counts only the strain of the closed steps (interface2: −101, not kn·total). |
+| `group_interface_gap` | `gap` | Physical gap (negative = real gap; the interface stays open — no stress — until compression brings the accumulated strain below |gap|). Closed when strain <= gap, open when strain > gap + 1e-12 (manual 6.625; tolerance as the Professional, C140). Default without the record: always closed (+1e20). The stress counts only the strain of the closed steps (interface2: −101, not kn·total). |
 | `group_interface_materi_residual_stiffness` | `factor` | Stiffness fraction of an open interface (default 0.01). |
 | `group_interface_materi_plasti_tension_direct` | `tension_limit` | Opens in traction when the total normal force `\|kn*strain_normal\|` exceeds the limit (and the interface was closed). |
 | `group_interface_materi_plasti_mohr_coul_direct` | `phi c phi_flow` | phi = friction angle (rad), c = cohesion, phi_flow = dilatancy angle (rad). The record's presence activates the cumulative Mohr-Coulomb law on the TOTAL accumulated tangential force (`trial = kt*gamma_total` clamped to `\|c + Fn*tan(phi)\|`, Fn = accumulated normal force, positive under compression); phi=0,c=0 gives free sliding. |

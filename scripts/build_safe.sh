@@ -1792,6 +1792,10 @@ run_ok "$T2026" condif_conductivity_anisotropic2
 # Targets: element connectivity slots + interface stress -1.833333.
 # ---------------------------------------------------------------------
 run_ok "$T2026" interface_convert_2d_default1
+# C140 (2026-12-03): opening tolerance 1e-12 of the interface normal strain
+run_ok "$T2026" interface_shear_closed1
+run_ok "$T2026" interface_open_tolerance1
+run_ok "$T2026" interface_open_tolerance2
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0

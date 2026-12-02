@@ -19,6 +19,9 @@
 
 #include "tochnog.h"
 
+  // normal strain beyond the gap that opens an interface (C140)
+#define INTERFACE_OPEN_TOLERANCE 1.e-12
+
 // interface_element - interface elements (Carril A, Fases 1 y 3).
 //
 // An interface element models a joint/discontinuity between two blocks
@@ -721,6 +724,13 @@ void interface_element( long int element, long int name,
   if ( interface_gap_apply==-NO || !db( GROUP_INTERFACE_GAP, element_group,
       idum, &gap, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
     gap = 0.;
+  // C140 (2026-12-03): the interface opens only when the normal strain
+  // exceeds the gap by more than 1.e-12, as the Professional 02-08-2026
+  // (pure shear probes: closed at a normal strain of 9.2e-13 / 7.9e-13,
+  // open at 1.0e-12 / 1.2e-12, the same for a 1 and a 10 element size).
+  // Without it the round-off normal strain of a sheared interface (4e-17)
+  // opened it and the interface carried no shear stress.
+  gap += INTERFACE_OPEN_TOLERANCE;
 
   // per-IP constitutive state
   // Mohr-Coulomb (FIX 1, RF-1): friction limit on the TOTAL tangential

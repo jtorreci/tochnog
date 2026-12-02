@@ -3253,10 +3253,11 @@ Original report:
 - **Found:** a single prism pair with a converted `-tria3` interface (records identical to the Professional 02-08-2026) gives the compressed normal stress -1.0055 in the GNU and -1.1788 in the Professional. Baseline 273c565 gives the same GNU value, so it is not caused by C50; reported by the C50 verifier, not re-measured by the parent.
 - **Severity:** LOW. **Effort:** unknown (prism6 interface integration or nodal split).
 
-### C140. 2D interface in pure shear: GNU shear stress 0, Professional -0.506 (C50 verifier, 2026-11-26)
+### C140. 2D interface in pure shear: GNU shear stress 0, Professional -0.506 (C50 verifier, 2026-11-26) — RESOLVED 2026-12-03
 
 - **Found:** 3-bar `-bar2` chain converted by `control_mesh_convert` (no group list), `group_interface_materi_elasti_stiffness 1000 1000`, `_plasti_tension_direct 0.5`, `-total_linear`, top edge moved 0.01 in x with the vertical fixed. Professional 02-08-2026 `element_interface_stress_average` = (~0, -0.5063), (~0, -0.6962), (~0, -0.5063); GNU (0, 0) on all three. Connectivity identical; baseline 273c565 and a pre-built interface give the same GNU (0, 0), so the cause is in the interface material (closed-state test at zero normal stress?), not in the conversion. Parent spot check reproduced it.
 - **Severity:** MEDIUM (a sheared interface transmits no shear). **Effort:** unknown.
+- **Resolution (2026-12-03):** the round-off normal strain of the sheared interface (4e-17) was above the default gap 0, so the GNU opened the interface (no stress). The Professional opens it only above a normal strain of 1e-12 beyond the gap (probes: closed at 9.2e-13 / 7.9e-13, open at 1.0e-12 / 1.2e-12, element sizes 1 and 10). `interface.cc` adds `INTERFACE_OPEN_TOLERANCE` 1e-12 to the gap; single pure shear probe GNU = Professional (shear 0.611111). Tests `interface_shear_closed1`, `interface_open_tolerance1`, `interface_open_tolerance2`. DIVERGENCES row removed.
 
 ### C139. GNU rejects the `post_calcul` item names as input (K12 verifier, 2026-11-25)
 
