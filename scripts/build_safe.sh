@@ -4911,6 +4911,11 @@ pv_case control_print_database_separate_index1 '<base>_0.dbs at t=1 and <base>_1
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0.dbs ${t}_12.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0.dbs)" = 1 ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_12.dbs)" = 2 ] && grep -q "^node_dof " ${t}_12.dbs && ! ls tn.tmp >/dev/null 2>&1'
 pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs .. _0003.dbs, the third at t=1.5' \
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}_0002.dbs ${t}_0003.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0002.dbs)" = 1.5 ] && grep -q "^node_dof " ${t}_0003.dbs'
+# C156 (2026-12-03): number_steps / number_timesteps / number_timesteps_total / number_iterations
+pv_case number_steps_counters1 'steps 1 2 2 3 4 5, timesteps 1 2 0 1 2 3, total = steps, iterations 2' \
+  '[ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_steps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 0 1 2 3 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps_total /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(awk '"'"'/^number_iterations /{print $2}'"'"' $t.dbs)" = 2 ] && [ "$(awk '"'"'/^number_steps /{print $2}'"'"' $t.dbs)" = 5 ]'
+pv_case number_steps_counters2 'no time step: number_timesteps 0 and number_timesteps_total 0, no number_steps' \
+  '[ "$(awk '"'"'/^number_timesteps /{print $2}'"'"' $t.dbs)" = 0 ] && [ "$(awk '"'"'/^number_timesteps_total /{print $2}'"'"' $t.dbs)" = 0 ] && ! grep -q "^number_steps" $t.dbs'
 pv_case control_print_tecplot_separate_index1 '_0000.plt t=0.2 and _0012.plt t=0.5, one zone and its own mesh each' \
   '[ "$(ls *.plt | tr "\n" " ")" = "${t}_0000.plt ${t}_0012.plt " ] && [ "$(grep "^ZONE" ${t}_0000.plt)" = "ZONE T=\"t=0.2\", F=FEPOINT, N=4, E=1, ET=QUADRILATERAL" ] && [ "$(grep -c "^ZONE" ${t}_0012.plt)" = 1 ] && grep -q "^ZONE T=\"t=0.5\"" ${t}_0012.plt && ! grep -q FECONNECT ${t}_0012.plt && grep -q "^TITLE" ${t}_0012.plt'
 pv_case control_print_tecplot_separate_sequential1 'five files, _0004.plt at t=0.5 with its own mesh' \

@@ -1208,6 +1208,18 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   long int first_of_control = step_start_control_entry;
   step_start_control_entry = 0;
   step_first_of_control = first_of_control;
+  // C156: entering a control index restarts its time step counter (also
+  // an index without control_timestep), as the Professional 02-08-2026
+  if ( first_of_control ) {
+    long int zero = 0, ldum_c = 1;
+    double ddum_c[1];
+    db( NUMBER_TIMESTEPS, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL, PUT );
+      // number_timesteps_total 0 also without any time step; number_steps
+      // only from the first time step (Professional, truss_distribute_mpc_air3)
+    if ( !db_active_index( NUMBER_TIMESTEPS_TOTAL, 0, VERSION_NORMAL ) )
+      db( NUMBER_TIMESTEPS_TOTAL, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL,
+        PUT );
+  }
 
   // node_geometry_present (manual Professional 6.886): fill the
   // per-node list of present geometries at the START of every step,
@@ -1816,6 +1828,22 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
   ival = get_new_int(DATA_ITEM_SIZE);
 
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+
+  // C156: step counters of the Professional 02-08-2026, counted for every
+  // time step before the prints of the step
+  if ( task==YES ) {
+    long int n_steps = 0, n_timesteps = 0, n_total = 0, l1 = 1;
+    db( NUMBER_STEPS, 0, &n_steps, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    n_steps++; n_timesteps++; n_total++;
+    db( NUMBER_STEPS, 0, &n_steps, ddum, l1, VERSION_NORMAL, PUT );
+    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, l1, VERSION_NORMAL, PUT );
+    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, l1, VERSION_NORMAL, PUT );
+  }
 
   // control_reset_interface / _interface_strain (manual Professional
   // 6.355) fire at step CLOSE, after the element loop promoted

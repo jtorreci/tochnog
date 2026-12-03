@@ -7557,8 +7557,32 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   version_all[NUMBER_ITERATIONS] = 1;
   data_length[NUMBER_ITERATIONS] = 1;
   no_index[NUMBER_ITERATIONS] = 1;
-  external[NUMBER_ITERATIONS] = 0;
+  // C156 (2026-12-03): printed in the database, as the Professional
+  // 02-08-2026 (iterations of the last time step)
+  external[NUMBER_ITERATIONS] = 1;
   data_class[NUMBER_ITERATIONS] = NUMBER_ITERATIONS;
+
+  // C156 (2026-12-03): step counters of the Professional 02-08-2026
+  // (top.cc step_start / step_close): all time steps (number_steps and
+  // number_timesteps_total) and the time steps of the current control
+  // index (number_timesteps, 0 when the index is entered)
+  strcpy(name[NUMBER_STEPS],"number_steps");
+  type[NUMBER_STEPS] = INTEGER;
+  data_length[NUMBER_STEPS] = 1;
+  no_index[NUMBER_STEPS] = 1;
+  external[NUMBER_STEPS] = 1;
+
+  strcpy(name[NUMBER_TIMESTEPS],"number_timesteps");
+  type[NUMBER_TIMESTEPS] = INTEGER;
+  data_length[NUMBER_TIMESTEPS] = 1;
+  no_index[NUMBER_TIMESTEPS] = 1;
+  external[NUMBER_TIMESTEPS] = 1;
+
+  strcpy(name[NUMBER_TIMESTEPS_TOTAL],"number_timesteps_total");
+  type[NUMBER_TIMESTEPS_TOTAL] = INTEGER;
+  data_length[NUMBER_TIMESTEPS_TOTAL] = 1;
+  no_index[NUMBER_TIMESTEPS_TOTAL] = 1;
+  external[NUMBER_TIMESTEPS_TOTAL] = 1;
 
   strcpy(name[OPTIONS_CONVECTION],"options_convection");
   type[OPTIONS_CONVECTION] = INTEGER;

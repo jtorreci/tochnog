@@ -65,8 +65,8 @@ Side findings (not restart): the Professional writes
 GNU lacks; the GNU `element_interface_intpnt_strain` holds the last
 step's increment (C152); the Professional step counters `number_steps`,
 `number_timesteps` (steps of the last `control_timestep` index, not a
-restart reset), `number_timesteps_total`, `number_iterations` are absent
-in the GNU (C156).
+restart reset), `number_timesteps_total`, `number_iterations` were absent
+in the GNU (C156, implemented 2026-12-03: [number_steps](number_steps.md)).
 
 ## Pending refactorings
 

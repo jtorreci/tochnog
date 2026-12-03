@@ -76,8 +76,8 @@ The undrained pressure equals the Professional (probe).
 
 ## Differences with the Professional version
 
-- The Professional writes the step counters `number_steps`,
-  `number_timesteps` (steps of the last `control_timestep` index, so it
-  starts again at every index, with or without a restart),
-  `number_timesteps_total` and `number_iterations`; the GNU has none of
-  them (output only, DIVERGENCES class B C156-STEP-COUNTERS).
+- Step counters: `number_steps`, `number_timesteps` (steps of the current
+  control index, so it starts again at every index, with or without a
+  restart), `number_timesteps_total` and `number_iterations` are written
+  as by the Professional since C156 (2026-12-03, see
+  [number_steps](number_steps.md)).

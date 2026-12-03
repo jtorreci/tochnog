@@ -271,6 +271,7 @@ page lists its own in "Differences with the Professional version".
 ## Sprint 11 — control_print family (batch 1)
 
 - [control_print_database](control_print_database.md) — complete database print per control index: -separate_index (<base>_<index>.dbs), -separate_sequential (<base>_NNNN.dbs), -yes (GNU extension).
+- [number_steps](number_steps.md) — step counters in the database: number_steps, number_timesteps (current index), number_timesteps_total, number_iterations (last step); = Professional.
 - [control_print_database_method](control_print_database_method.md) — database print method: -all (default), -size_tot (sizes of all base records) and -size_tot_large (records > 1 Mb); with the size methods also the system matrix size.
 - [control_print_dof_id](control_print_dof_id.md) — add the node number ('identity') to the control_print_dof files (default -yes).
 - [control_print_dof_rhside](control_print_dof_rhside.md) — right-hand-side of the primary dofs with coordinates (Professional name of control_print_unknownsrhside).

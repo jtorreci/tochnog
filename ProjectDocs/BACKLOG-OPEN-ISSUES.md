@@ -3143,10 +3143,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
-### C156. Professional step counters absent in the GNU (C58, 2026-11-30)
+### C156. Professional step counters absent in the GNU (C58, 2026-11-30) — RESOLVED 2026-12-03
 
 - **Found** closing C58: the Professional 02-08-2026 writes `number_steps` and `number_timesteps_total` (all steps, 15 after 10 + 5), `number_timesteps` (steps of the last `control_timestep` index, 5) and `number_iterations` (last step) to the database; the GNU writes none of them. Output only (targets or prints that name them fail in the GNU).
 - **Severity**: LOW. **Effort**: small (four records in `database.cc`, counted in `top.cc`).
+- **Resolution (2026-12-03)**: `number_steps`, `number_timesteps`, `number_timesteps_total` added and `number_iterations` made external; reset of `number_timesteps` when a control index is entered (also without a time step), increment before the prints of every time step. = Professional 02-08-2026 on separate-sequential prints across three indices, iterations 4 / 1 / default, a restart (15 / 5 / 15) and a run without time steps. Tests `number_steps_counters1`, `number_steps_counters2`. Page `manual-user/number_steps.md`.
 
 ### C155. Axisymmetric edge loads lumped at the node radius (C46c, 2026-11-29)
 
@@ -4299,7 +4300,7 @@ Original report:
 | C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
-| C156 | C58 | Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
+| C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
 | C146 | C124 probes | RESOLVED 2026-12-03 (= Professional). `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
