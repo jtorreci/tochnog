@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include <vector>
 
 // ---------------------------------------------------------------------------
 // Multi point constraints (MPC) - manual Professional 6.856-6.875.
@@ -151,6 +152,13 @@ static void mpc_tie_map_clear( void )
   mpc_tie_elim_lo = -1;
   mpc_tie_elim_hi = -1;
 }
+
+// C153 (2026-12-03): slave dofs whose bounded flag a VALUE-CONSTRAINED tie
+// set on the previous pass. bounda() clears every flag before the pre-solve
+// pass, but the post-solve re-sync of the same iteration still sees them;
+// they are cleared at the start of each pass so that only a DIRECT bounda
+// record makes a slave dof prescribed (the tie is then inert).
+static std::vector<long int> mpc_value_applied;
 
 // register a slave dof applied through an eliminated tie in the list the
 // post-solve re-sync uses to clear the mpc-owned bounded flags
@@ -1716,6 +1724,21 @@ void mpc_node_apply( void )
     }
     mpc_applied_n = 0;
   }
+  for ( long int ig : mpc_value_applied ) {
+    long int ig_nod = ig / npuknwn, ig_puk = ig % npuknwn;
+    if ( db_active_index( NODE, ig_nod, VERSION_NORMAL ) )
+      db_int( NODE_BOUNDED, ig_nod, VERSION_NORMAL )[ig_puk] = 0;
+  }
+  mpc_value_applied.clear();
+  // slave dofs bounded by a tie of THIS pass (a second record on the same
+  // slave, such as the per-element duplicates of mpc_linear_quadratic,
+  // must not read the first one as a direct prescription)
+  std::vector<char> pass_bounded;
+  {
+    long int max_node_p = -1;
+    db_max_index( NODE, max_node_p, VERSION_NORMAL, GET );
+    pass_bounded.assign( ( 1 + max_node_p ) * npuknwn, 0 );
+  }
 
   for ( impc=0; impc<=max_mpc; impc++ ) {
     if ( db_active_index( MPC_NODE_NUMBER, impc, VERSION_NORMAL ) ) {
@@ -1910,16 +1933,28 @@ void mpc_node_apply( void )
 
       // apply: bound the slave dof and set its value from the current
       // master values (VERSION_NEW). Nodes that no longer exist (mesh
-      // deletion) are skipped. A -veln generated tie whose slave dof an
-      // explicit bounda record of the current pass already bounded is
-      // INERT: the direct prescription wins and the tie value is never
-      // forced on the dof (measured on the Professional binary at the
-      // inflow corner of the -veln wall).
+      // deletion) are skipped. A tie whose slave dof an explicit bounda
+      // record of the current pass already bounded is INERT: the direct
+      // prescription wins and the tie value is never forced on the dof.
+      // Measured on the Professional binary for the -veln generated ties
+      // (inflow corner of the -veln wall) and, C153 (2026-12-03,
+      // Professional 02-08-2026), for every other tie: other/mpc8 (user
+      // record, prescribed slave node 1 velx 0, force 0.5) and
+      // mpc_element_group_closest3 (prescribed slaves 8 9 10 stay 0).
       if ( db_active_index( NODE, node_0, VERSION_NORMAL ) ) {
         long int *node_bounded = db_int( NODE_BOUNDED, node_0,
           VERSION_NORMAL );
         double *new_node_dof = db_dbl( NODE_DOF, node_0, VERSION_NEW );
-        if ( !( from_bounda==-YES && node_bounded[ipuknwn_0] ) ) {
+        long int ig_s = node_0*npuknwn + ipuknwn_0;
+        long int direct = node_bounded[ipuknwn_0] &&
+          !( ig_s<(long int)pass_bounded.size() && pass_bounded[ig_s] );
+        if ( !direct ) {
+          if ( ig_s<(long int)pass_bounded.size() && !pass_bounded[ig_s] ) {
+            pass_bounded[ig_s] = 1;
+            // cleared again at the next pass (an eliminated tie is also in
+            // mpc_applied; clearing a flag twice is harmless)
+            mpc_value_applied.push_back( ig_s );
+          }
           node_bounded[ipuknwn_0] = 1;
           double value = 0.;
           for ( i=0; i<nmaster; i++ ) {

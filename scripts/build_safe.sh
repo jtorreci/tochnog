@@ -3337,6 +3337,9 @@ mpc_check mpc_element_group_always2 "15 -velx 14:1|15 -vely 14:1"
 mpc_check mpc_element_group_closest1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1|8 -velx 3:1|8 -vely 3:1|9 -velx 3:0.5 4:0.5|9 -vely 3:0.5 4:0.5|10 -velx 4:1|10 -vely 4:1"
 mpc_check mpc_element_group_closest2 "11 -velx 2:1|13 -velx 4:1|15 -velx 6:1|17 -velx 8:1"
 mpc_check mpc_element_group_closest3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.727273 4:0.272727|6 -vely 3:0.727273 4:0.272727|7 -velx 4:1|7 -vely 4:1|8 -velx 3:1|8 -vely 3:1|9 -velx 3:0.769231 4:0.230769|9 -vely 3:0.769231 4:0.230769|10 -velx 4:1|10 -vely 4:1"
+# C153 (2026-12-03): a directly prescribed slave dof makes its tie inert
+run_ok "$T2026" mpc_slave_prescribed1
+run_ok "$T2026" mpc_element_group_prescribed_slave1
 mpc_check mpc_element_group_coord_geometry1 "6 -velx 3:0.666667 4:0.333333|6 -vely 3:0.666667 4:0.333333|7 -velx 4:1|7 -vely 4:1"
 mpc_check mpc_element_group_coord_geometry2 "15 -velx 6:1|17 -velx 8:1"
 mpc_check mpc_element_group_coord_geometry3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.666667 4:0.333333|6 -vely 3:0.666667 4:0.333333|7 -velx 4:1|7 -vely 4:1"

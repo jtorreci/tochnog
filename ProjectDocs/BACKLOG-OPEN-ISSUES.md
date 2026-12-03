@@ -3159,10 +3159,11 @@ Original report:
 - **Severity**: LOW. **Effort**: small (measure the Professional on a curved side, then the normal per side node).
 - **Resolution (2026-11-29, with C135)**: the quadratic sides are now integrated consistently on the curved geometry (`area.cc` `quadratic_side_integrals`). `follow_material_end_moment1` gives veliy(191) 12.2290 (Professional 12.2428). A step sweep shows the remaining gap is first order in the step and both programs tend to the same limit (dt 0.01 / 0.005: Professional 12.2428 / 12.1406, GNU 12.2290 / 12.1337, extrapolated about 12.04), so the residual is the class A row FOLLOW-MATERIAL-ITERATION; the GNU error is the smaller one.
 
-### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28)
+### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28) — RESOLVED 2026-12-03
 
 - **Found** in the C41 differential: `mpc_element_group_closest3` prescribes `-velx -vely` of nodes 8, 9 and 10, and `mpc_element_group` also makes them slaves (node 10 of node 4). The Professional 02-08-2026 keeps the prescribed value (node 10 vely 0); the GNU applies the tie and node 10 vely is -0.031 / -0.046 / -0.060 with 2 / 3 / 20 iterations (no convergence). Pre-existing; the test checks only the mpc records.
 - **Severity**: LOW. **Effort**: small (skip the tie of a prescribed slave dof, or let the prescribed value win, as the Professional).
+- **Resolution (2026-12-03)**: the Professional 02-08-2026 makes the tie INERT for every mpc class when a direct bounda record prescribes the slave dof: `other/mpc8` (user record, slave node 1 velx prescribed 0: Pro node 1 0, node 2 0.5, force 0.5 = its target; the GNU gave 0.875 / 0.875 / 0.125) and `closest3` (nodes 8 9 10 stay 0). Before, only the `-veln` generated ties were inert. `mpc_node_apply()` now applies that rule to every tie; the bounded flags set by value-constrained ties are cleared at the start of each pass (`mpc_value_applied`) so that the post-solve re-sync does not read them as direct prescriptions. Tests `mpc_slave_prescribed1`, `mpc_element_group_prescribed_slave1`. DIVERGENCES row removed.
 
 ### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28)
 
@@ -4294,7 +4295,7 @@ Original report:
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
 | C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
-| C153 | C41 | a prescribed node that is also an mpc slave: the GNU lets the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
+| C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
 | C156 | C58 | Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
