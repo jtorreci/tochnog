@@ -1597,6 +1597,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
             ELEMENT_INTERFACE_INTPNT_STRAIN ) )
           db_data_length_put( ELEMENT_INTERFACE_INTPNT_STRAIN,
             ns1_max*nval_iface );
+        if ( ns1_max*nval_iface>db_data_length(
+            ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT ) )
+          db_data_length_put( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
+            ns1_max*nval_iface );
         if ( nval_iface>db_data_length( ELEMENT_INTERFACE_STRESS_AVERAGE ) )
           db_data_length_put( ELEMENT_INTERFACE_STRESS_AVERAGE,
             nval_iface );
@@ -1616,6 +1620,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRESS, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN, max_element, VERSION_NORMAL, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN, max_element, VERSION_NEW, MINIMAL );
+      db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, max_element, VERSION_NORMAL, MINIMAL );
+      db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRESS_AVERAGE, max_element, VERSION_NORMAL, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRESS_AVERAGE, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRAIN_AVERAGE, max_element, VERSION_NORMAL, MINIMAL );

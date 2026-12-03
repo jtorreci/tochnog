@@ -225,27 +225,44 @@ These are the Professional 02-08-2026 values on the same input. Before
 F4 T10 (BACKLOG C48) the GNU wrote this record from the wrong buffer and
 the printed statuses were garbage.
 
-## Output: interface strain records (C152, 2026-11-28)
+## Output: interface strain records (C152)
 
 The GNU writes these interface strain records to the `.dbs`:
 
-| Record | GNU value | Professional 02-08-2026 |
+| Record | Value | Professional 02-08-2026 |
 |---|---|---|
-| `element_interface_intpnt_strain` | Per integration point: normal relative displacement of the **last step**, then tangential relative displacement of the last step divided by 2 (3D: two tangential values). | The same quantities **accumulated** over the calculation. |
-| `element_interface_strain_average` | Mean of `element_interface_intpnt_strain` over the integration points (last step). | Mean of the accumulated values. |
-| `element_interface_strain_normal` | Per integration point: the accumulated normal relative displacement minus the dilatant opening. The gap, tension and Mohr-Coulomb rules use this value. Negative under compression. | Not printed. The Professional prints `element_interface_strain` per node instead. |
+| `element_interface_intpnt_strain` | Per integration point: the normal relative displacement **accumulated** over the calculation, then the accumulated tangential relative displacement divided by 2 (3D: two tangential values). | The same. |
+| `element_interface_strain_average` | Mean of `element_interface_intpnt_strain` over the integration points. | The same. |
+| `element_interface_intpnt_strain_increment` | GNU only: the same quantities for the **last time step** only. | Not printed. |
+| `element_interface_strain_normal` | GNU only: per integration point, the accumulated normal relative displacement minus the dilatant opening. The gap, tension and Mohr-Coulomb rules use this value. | Not printed. The Professional prints `element_interface_strain` per node instead. |
 
-The relative displacement is not divided by the interface thickness.
-The stress records (`element_interface_intpnt_stress`,
-`element_interface_stress_average`) are accumulated in both programs.
+Before 2026-12-03 the GNU wrote the last-step values in
+`element_interface_intpnt_strain` and `element_interface_strain_average`.
+Since then those two records hold the accumulated values, as in the
+Professional. The last-step values moved to
+`element_interface_intpnt_strain_increment`.
+
+Notes:
+
+- The relative displacement is not divided by the interface thickness.
+  Compression gives a negative normal value.
+- The accumulated normal value includes the dilatant opening of a sliding
+  Mohr-Coulomb interface.
+- `control_reset_interface_strain` and `control_reset_interface` restart
+  the accumulated records, as in the Professional: the reset counts from
+  the start of the reset step, so right after it the records hold that
+  step's increment. The stress records are not reset by
+  `control_reset_interface_strain`.
+- The stress records (`element_interface_intpnt_stress`,
+  `element_interface_stress_average`) are accumulated in both programs.
 
 Example: on `iface_mc_dil` with 10 steps (each step: the right block moves
 -0.01 normal and 0.5 tangential, and the dilatancy opens the interface
-0.2887), the GNU prints `element_interface_intpnt_strain 2 0.139338 0.25
-0.139338 0.25` and `element_interface_strain_normal 2 -1.493376
--1.493376`. The Professional prints `element_interface_intpnt_strain 2
-1.393376 2.5 1.393376 2.5`. Use `element_interface_strain_normal` or the
-stress records for the accumulated state of the GNU.
+0.2887) both programs print `element_interface_intpnt_strain 2 1.393376
+2.5 1.393376 2.5`. The GNU also prints
+`element_interface_intpnt_strain_increment 2 0.139338 0.25 0.139338 0.25`
+and `element_interface_strain_normal 2 -1.493376 -1.493376`. Tests
+`test-2026/interface_strain_accumulated1` and `interface_strain_reset1`.
 
 ## Related
 
@@ -303,10 +320,16 @@ is unchanged.
   reported open). Before C89 the GNU gave -2971.967 for one step with a
   gap below 10. Tests `interface_mc_dilatancy_gap1` and
   `interface_mc_dilatancy_gap2`.
-- Strain output records (C152, open): `element_interface_intpnt_strain`
-  and `element_interface_strain_average` are the values of the LAST STEP
-  in the GNU and the accumulated values in the Professional. See the
-  section "Output: interface strain records".
+- Strain output records (C152, closed 2026-12-03): the accumulated values,
+  as the Professional; the GNU adds `element_interface_intpnt_strain_increment`
+  (class C row INTERFACE-STRAIN-INCREMENT). See the section "Output:
+  interface strain records".
+- `control_reset_interface` timing (row RESET-INTERFACE-TIMING, open): the
+  GNU resets the interface stresses at the close of the reset step, the
+  Professional at its start. With compression and shear the stress three
+  steps after a full reset is -0.2333 in the GNU and -0.2444 in the
+  Professional. `control_reset_interface_strain` gives the same stresses
+  in both.
 - Sliding Mohr-Coulomb interface (C61, class D, owner decision
   2026-11-28): the Professional has the same interface stress but its
   global iterations converge slowly while the interface slides. On a block

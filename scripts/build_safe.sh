@@ -1799,6 +1799,9 @@ run_ok "$T2026" interface_open_tolerance1
 run_ok "$T2026" interface_open_tolerance2
 # VG-SUCTION-DOF (2026-12-03): van Genuchten saturation from the total pore pressure
 run_ok "$T2026" groundflow_vangenuchten_column1
+# C152 (2026-12-03): accumulated interface strain output + GNU increment record
+run_ok "$T2026" interface_strain_accumulated1
+run_ok "$T2026" interface_strain_reset1
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0

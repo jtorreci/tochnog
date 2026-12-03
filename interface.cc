@@ -1068,12 +1068,16 @@ void interface_element( long int element, long int name,
   //   - n_intpnt = nnol/2 (nodes per side): bar2=1, quad4=2, quad6=3,
   //     prism6=3, hex8=4. Each intpnt carries (normal, shear_first,
   //     [shear_second 3D]).
-  //   - strain,normal = du_norm of the CURRENT step (incremental, not the
-  //     accumulated history: interface7 with 2 steps of vely=-1 targets
-  //     -1e10 = kn*(-1) = kn * du of the last step);
-  //   - strain,shear = du_tang/2 (interface13: du=(2,-1), tangent=(2,1)/|..|
-  //     -> du_tang=3/sqrt(5)=1.34164, gamma=0.67082 EXACT; the manual:
-  //     shear,gamma = 2*strain,shear so strain,shear = du_tang/2);
+  //   - strain,normal = du_norm ACCUMULATED over the calculation and
+  //     strain,shear = du_tang/2 accumulated (C152, 2026-12-03, probes vs
+  //     the Professional 02-08-2026: iface_mc_dil 10 steps 1.393376 2.5;
+  //     interface13: du=(2,-1), tangent=(2,1)/|..| -> du_tang=3/sqrt(5),
+  //     gamma=0.67082; the manual: shear,gamma = 2*strain,shear). The
+  //     value of the step start (VERSION_NORMAL, promoted at step close)
+  //     plus this step's increment, so the iterations of a step do not
+  //     accumulate. Reset by control_reset_interface(_strain) (data.cc).
+  //     The GNU-only element_interface_intpnt_strain_increment keeps the
+  //     increment of the last step (the former content of this record);
   //   - stress,normal = the accumulated contact stress (FORCE_NORM
   //     history): kn times the strain accumulated over CLOSED steps only,
   //     dilatancy opening INCLUDED (interface15 sigma_n = -1730.48 =
@@ -1099,21 +1103,40 @@ void interface_element( long int element, long int name,
     double *avg_strain = get_new_dbl( nval );
     array_set( rec_stress, 0., n_intpnt * nval );
     array_set( rec_strain, 0., n_intpnt * nval );
+    // C152: the accumulated value at the start of the step
+    double *rec_strain_inc = get_new_dbl( n_intpnt * nval );
+    double *rec_strain_old = get_new_dbl( n_intpnt * nval );
+    array_set( rec_strain_inc, 0., n_intpnt * nval );
+    array_set( rec_strain_old, 0., n_intpnt * nval );
+    {
+      long int ln_old = 0;
+      if ( db_active_index( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+           VERSION_NORMAL ) &&
+           db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+             VERSION_NORMAL )==n_intpnt*nval ) {
+        ln_old = n_intpnt * nval;
+        db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain_old,
+          ln_old, VERSION_NORMAL, GET );
+      }
+    }
     array_set( avg_stress, 0., nval );
     array_set( avg_strain, 0., nval );
     for ( i_intpnt=0; i_intpnt<n_intpnt; i_intpnt++ ) {
       // the current-step values per integration point
       rec_stress[i_intpnt*nval+0] = stress_normal_ip[i_intpnt];
       rec_stress[i_intpnt*nval+1] = stress_shear_ip[i_intpnt];
-      rec_strain[i_intpnt*nval+0] =
+      rec_strain_inc[i_intpnt*nval+0] =
         array_inproduct( &du_ip[i_intpnt*MDIM], normal, ndim );
-      rec_strain[i_intpnt*nval+1] =
+      rec_strain_inc[i_intpnt*nval+1] =
         array_inproduct( &du_ip[i_intpnt*MDIM], tangent, ndim ) / 2.;
       if ( ndim==3 ) {
         rec_stress[i_intpnt*nval+2] = stress_shear2_ip[i_intpnt];
-        rec_strain[i_intpnt*nval+2] =
+        rec_strain_inc[i_intpnt*nval+2] =
           array_inproduct( &du_ip[i_intpnt*MDIM], tangent2, ndim ) / 2.;
       }
+      for ( iv=0; iv<nval; iv++ )
+        rec_strain[i_intpnt*nval+iv] = rec_strain_old[i_intpnt*nval+iv] +
+          rec_strain_inc[i_intpnt*nval+iv];
       // tension status per integration point, as the Professional prints
       // it (-closed / -opened; an INTEGER record holding the negative enum)
       rec_status[i_intpnt] =
@@ -1151,10 +1174,13 @@ void interface_element( long int element, long int name,
       ldum, VERSION_NORMAL, PUT );
     db( ELEMENT_INTERFACE_INTPNT_STRESS, element, idum, rec_stress,
       ldum, VERSION_NEW, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain,
-      ldum, VERSION_NORMAL, PUT );
+    // C152: the accumulated strain only in VERSION_NEW (VERSION_NORMAL
+    // holds the step start, read above; step close promotes NEW), so
+    // every iteration of the step adds its increment to the same base
     db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain,
       ldum, VERSION_NEW, PUT );
+    db( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, element, idum,
+      rec_strain_inc, ldum, VERSION_NEW, PUT );
     // tension_status: one INTEGER value per integration point. It is PUT
     // from the long int array (C48, F4 T10: the old code filled a double
     // buffer and PUT idum[1] with length n_intpnt, so the stored statuses
@@ -1179,9 +1205,8 @@ void interface_element( long int element, long int name,
     db( ELEMENT_INTERFACE_STRESS_AVERAGE, element, idum, avg_stress,
       ldum, VERSION_NEW, PUT );
     db( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, idum, avg_strain,
-      ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, idum, avg_strain,
       ldum, VERSION_NEW, PUT );
+    delete[] rec_strain_inc; delete[] rec_strain_old;
     delete[] rec_stress; delete[] rec_strain; delete[] rec_status;
     delete[] avg_stress; delete[] avg_strain;
     delete[] rec_gap_status; delete[] rec_direction;

@@ -157,6 +157,39 @@ void control_reset_interface( long int icontrol )
               ns1_r, VERSION_NORMAL, PUT );
             db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
               ns1_r, VERSION_NEW, PUT );
+            // C152 (2026-12-03): the accumulated output records restart
+            // as the Professional 02-08-2026 shows them: the reset takes
+            // effect at the START of the reset step, so after it they
+            // hold the increment of that step only (probe: one step of
+            // -3.33e-5 at the reset index, four steps -1.33e-4 three
+            // steps later). Both resets, the stresses are not touched.
+            if ( db_active_index( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
+                 iel_i, VERSION_NORMAL ) ) {
+              long int len_inc = db_len(
+                ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, iel_i,
+                VERSION_NORMAL );
+              long int nval_r = ( ns1_r>0 ) ? len_inc/ns1_r : 0;
+              double *inc = db_dbl( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
+                iel_i, VERSION_NORMAL );
+              double inc_copy[DATA_ITEM_SIZE], avg_r[3];
+              long int iv_r = 0, ip_r = 0;
+              for ( iv_r=0; iv_r<len_inc && iv_r<DATA_ITEM_SIZE; iv_r++ )
+                inc_copy[iv_r] = inc[iv_r];
+              for ( iv_r=0; iv_r<3; iv_r++ ) avg_r[iv_r] = 0.;
+              for ( ip_r=0; ip_r<ns1_r; ip_r++ )
+                for ( iv_r=0; iv_r<nval_r && iv_r<3; iv_r++ )
+                  avg_r[iv_r] += inc_copy[ip_r*nval_r+iv_r] / ns1_r;
+              db( ELEMENT_INTERFACE_INTPNT_STRAIN, iel_i, idum, inc_copy,
+                len_inc, VERSION_NORMAL, PUT );
+              db( ELEMENT_INTERFACE_INTPNT_STRAIN, iel_i, idum, inc_copy,
+                len_inc, VERSION_NEW, PUT );
+              if ( nval_r>0 && nval_r<=3 ) {
+                db( ELEMENT_INTERFACE_STRAIN_AVERAGE, iel_i, idum, avg_r,
+                  nval_r, VERSION_NORMAL, PUT );
+                db( ELEMENT_INTERFACE_STRAIN_AVERAGE, iel_i, idum, avg_r,
+                  nval_r, VERSION_NEW, PUT );
+              }
+            }
           }
           if ( full_reset ) {
             long int ns1_r = ( length_el_i-1 )/2;

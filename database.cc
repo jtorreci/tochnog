@@ -4743,6 +4743,19 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_INTERFACE_INTPNT_STRAIN] = ELEMENT;
   fixed_length[ELEMENT_INTERFACE_INTPNT_STRAIN] = 0;
 
+  // C152 (2026-12-03): GNU-only record, the relative displacement of the
+  // LAST time step per integration point (normal, tangential / 2), which
+  // element_interface_intpnt_strain held before it became accumulated as
+  // in the Professional.
+  strcpy(name[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT],"element_interface_intpnt_strain_increment");
+  type[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 12;
+  version_all[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 1;
+  print_only[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 1;
+  data_class[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = ELEMENT;
+  data_required[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = ELEMENT;
+  fixed_length[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 0;
+
   strcpy(name[GROUP_INTERFACE_DAMPING],"group_interface_damping");
   type[GROUP_INTERFACE_DAMPING] = DOUBLE_PRECISION;
   data_length[GROUP_INTERFACE_DAMPING] = 1;

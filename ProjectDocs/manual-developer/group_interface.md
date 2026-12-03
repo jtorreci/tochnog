@@ -684,8 +684,24 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
 - **Strain output records** (owner request 2026-11-28, C152): see the
   user page, section "Output: interface strain records". In the code,
   `rec_strain` (`element_interface_intpnt_strain`,
-  `element_interface_strain_average`) is the relative displacement of the
-  CURRENT step (`du_ip`), the shear divided by 2;
+  `element_interface_strain_average`) is ACCUMULATED since 2026-12-03:
+  the `VERSION_NORMAL` value of the step start plus this step's
+  `rec_strain_inc` (`du_ip`, the shear divided by 2). It is written to
+  `VERSION_NEW` only, so the iterations and the stress-recovery post pass
+  of a step add to the same base; step close promotes it.
+  `rec_strain_inc` goes to the GNU-only
+  `ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT` (enum after
+  `ELEMENT_INTERFACE_INTPNT_STRAIN`, `database.cc`, sized and allocated in
+  `top.cc` with the other output records). `control_reset_interface()`
+  (`data.cc`, run at step close) copies the increment into the accumulated
+  record and its average for both reset kinds, which gives the
+  Professional reading of a reset at the start of the step. Probes
+  2026-12-03 (strain reset at index 5): -3.333e-5 at the reset index and
+  -1.333e-4 three steps later in both programs.
+  `control_restart` keeps the accumulated value, as the Professional
+  (`control_restart_interface_history1`: -1.5e-3 / 7.5e-4 in both).
+  Not checked: a calculation restarted from a `.dbs` input file
+  (`print_only` record);
   `ELEMENT_INTERFACE_STRAIN_NORMAL` is the accumulated history used by the
   gap, tension and Mohr-Coulomb decisions (relative displacement minus the
   dilatant opening).

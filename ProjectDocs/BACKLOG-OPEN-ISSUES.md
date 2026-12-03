@@ -3171,11 +3171,17 @@ Original report:
 - **Severity**: LOW. **Effort**: small (skip the tie of a prescribed slave dof, or let the prescribed value win, as the Professional).
 - **Resolution (2026-12-03)**: the Professional 02-08-2026 makes the tie INERT for every mpc class when a direct bounda record prescribes the slave dof: `other/mpc8` (user record, slave node 1 velx prescribed 0: Pro node 1 0, node 2 0.5, force 0.5 = its target; the GNU gave 0.875 / 0.875 / 0.125) and `closest3` (nodes 8 9 10 stay 0). Before, only the `-veln` generated ties were inert. `mpc_node_apply()` now applies that rule to every tie; the bounded flags set by value-constrained ties are cleared at the start of each pass (`mpc_value_applied`) so that the post-solve re-sync does not read them as direct prescriptions. Tests `mpc_slave_prescribed1`, `mpc_element_group_prescribed_slave1`. DIVERGENCES row removed.
 
-### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28)
+### RESET-INTERFACE-TIMING. `control_reset_interface` applied at the step close in the GNU, at the step start in the Professional (C152, 2026-12-03)
+
+- **Found** closing C152: compression + shear of a bar2 interface between two quad4 blocks [kn = kt = 1000], `control_reset_interface` at index 5. GNU sigma_n -0.2 at the reset index and -0.2333 three steps later; Professional 02-08-2026 -0.1444 and -0.2444. The GNU resets at the step close (`data.cc`, chosen 2026-09-15 for `creset_iface`); the Professional resets before the step, so the blocks spring back inside the reset step. `control_reset_interface_strain` keeps the stresses and gives the same values in both.
+- **Severity**: LOW. **Effort**: small (move the full reset to the step start; check `creset_iface`).
+
+### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28) — RESOLVED 2026-12-03
 
 - **Found** during C89: `element_interface_intpnt_strain` and `element_interface_strain_average` hold the relative displacement of the last step in the GNU (`interface.cc` `rec_strain` from `du_ip`, shear / 2; the old comment cites interface7). The Professional 02-08-2026 prints the accumulated values (`iface_mc_dil`, 10 steps: GNU 0.139338 0.25, Professional 1.393376 2.5). The accumulated GNU state is in `element_interface_strain_normal` (without the dilatant opening) and in the stress records.
 - **Owner request (2026-11-28)**: "Conviene explicitar cómo imprimimos element_interface_intpnt_strain, independientemente de si convergemos o no". Documented in the user page `group_interface`, section "Output: interface strain records". Alignment not decided.
 - **Severity**: LOW. **Effort**: small (accumulate the output; check interface7 and the targets that read the record).
+- **Resolution (2026-12-03)**: owner: "vamos con eso, perfecto" to the accumulated records as the Professional plus a GNU-only record of the step value. `element_interface_intpnt_strain` / `element_interface_strain_average` = step-start value + step increment (written to `VERSION_NEW` only); new `element_interface_intpnt_strain_increment`; both resets restart the records from the start of the reset step. = Professional on compression + shear (9 steps: -3e-4 / 5e-4), strain reset (-3.333e-5 at the reset index, -1.333e-4 three steps later), `iface_mc_dil` (1.393376 / 2.5) and `control_restart_interface_history1` (-1.5e-3 / 7.5e-4). Tests `interface_strain_accumulated1`, `interface_strain_reset1`. The full-reset stress timing is the new row RESET-INTERFACE-TIMING.
 
 ### C151. Global convergence slower than the Professional with Mohr-Coulomb hardening-softening (C68c, 2026-11-28)
 
@@ -4301,7 +4307,8 @@ Original report:
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
-| C152 | C89 | `element_interface_intpnt_strain` / `_strain_average`: last-step values in the GNU, accumulated in the Professional (documented, owner 2026-11-28) | LOW | small |
+| C152 | C89 | RESOLVED 2026-12-03 (= Professional). `element_interface_intpnt_strain` / `_strain_average` accumulated; GNU adds `element_interface_intpnt_strain_increment` | LOW | small |
+| RESET-INTERFACE-TIMING | C152 | `control_reset_interface` at the step close in the GNU, at the step start in the Professional (sigma_n -0.2333 vs -0.2444) | LOW | small |
 | C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
