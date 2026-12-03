@@ -3143,6 +3143,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### VG-KREL. van Genuchten relative permeability under suction differs from the Professional (VG-SUCTION-DOF, 2026-12-03)
+
+- **Found** closing VG-SUCTION-DOF: with the saturation equal to the Professional 02-08-2026 (total pore pressure at the integration point, saturated for p <= 0, lumped nodal recovery), a steady column with a real suction still differs. 2 quad4, head 0 at the bottom and 10 at the top, rho 1, g -1, `0.1 1 0.1 1 2`: node 3 pres 1.9117 in the GNU and 0.85224 in the Professional. The Professional is converged (20 iterations give the same) and its printed saturation follows its own head exactly. In a 10-element column, the flux balance gives a top-to-bottom k ratio of 2.9e-4 in the Professional against 9.5e-3 from the manual Mualem formula. A Python model of the manual formula reproduces the GNU exactly; k^2, the element centre, the nodal saturation, Se and S do not reproduce the Professional.
+- **Severity**: MEDIUM (it changes non-saturated flow results). **Effort**: unknown (measure k(p) with one-element probes first). Owner 2026-12-03: "investigamos luego la permeabilidad relativa".
+
 ### C156. Professional step counters absent in the GNU (C58, 2026-11-30) — RESOLVED 2026-12-03
 
 - **Found** closing C58: the Professional 02-08-2026 writes `number_steps` and `number_timesteps_total` (all steps, 15 after 10 + 5), `number_timesteps` (steps of the last `control_timestep` index, 5) and `number_iterations` (last step) to the database; the GNU writes none of them. Output only (targets or prints that name them fail in the GNU).
@@ -4300,6 +4305,7 @@ Original report:
 | C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
+| VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional much lower (node 3 pres 1.91 vs 0.85) | MEDIUM | unknown |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |

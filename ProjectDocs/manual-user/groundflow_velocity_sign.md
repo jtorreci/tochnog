@@ -91,8 +91,9 @@ identical to the Professional binary.
   `pres` dof now equals the Professional value, the head in pressure units
   (`pres = p_total + rho*g_vert*z`); before, the GNU stored the pressure
   (`ground4` pres 0 where the Professional gives 500). Total pore pressure
-  and stresses were and stay identical. The van Genuchten saturation and
-  two related terms still read the raw dof (open row VG-SUCTION-DOF). Index:
+  and stresses were and stay identical. The van Genuchten saturation reads
+  the total pore pressure since 2026-12-03 (= Professional); two related
+  terms still read the raw dof (open row VG-SUCTION-DOF). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 Resolved (F4 T1, 2026-10-09): the groundflow velocity is 0 where the

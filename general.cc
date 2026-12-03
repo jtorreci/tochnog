@@ -259,6 +259,11 @@ void general( long int element, long int name, long int nnol, long int element_g
         inertia = C;
         principal_unknown = 1;
       }
+      else if ( dof_type[iuknwn]==-GROUNDFLOW_SATURATION ) {
+        // lumped recovery of the van Genuchten saturation (groundfl.cc)
+        unknown_belongs_to_type = 1;
+        inertia = 1.;
+      }
     }
     else if ( type==-MATERI ) {
       if      ( dof_type[iuknwn]==-MATERI_DAMAGE ) {

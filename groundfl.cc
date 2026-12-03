@@ -138,7 +138,9 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
       dry = 1;
   }
 
-  groundflow_data( element, gr, nodes, old_unknowns, new_unknowns, coord_ip, pe, C, h, nnol );
+  double saturation_ip=-1.;
+  groundflow_data( element, gr, nodes, old_unknowns, new_unknowns, coord_ip,
+    pe, C, h, nnol, &saturation_ip );
 
   if ( materi_velocity ) {
     for ( jdim=0; jdim<ndim; jdim++ ) {
@@ -175,6 +177,24 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
             old_unknowns[iuknwn] ) / dtime;
         element_rhside[indx] += volume * tmp;
       }
+    }
+    // groundflow_saturation (VG-SUCTION-DOF): lumped recovery of the van
+    // Genuchten point saturation, node value = sum(volume*h*S) /
+    // sum(volume*h), as the Professional 02-08-2026. With the unit inertia
+    // of general.cc (-volume*h*(new_node - old_node)/dtime) the numerator
+    // takes the OLD NODAL value of this node, not the old value
+    // interpolated to the point: then the increment is exactly the
+    // average minus the current nodal value, and nothing accumulates
+    // over the time steps. Without an applied van Genuchten law the dof
+    // keeps its value.
+    if ( groundflow_saturation && saturation_ip>=0. ) {
+      iuknwn = gsat_indx;
+      ipuknwn = iuknwn/nder;
+      indx = inol*npuknwn + ipuknwn;
+      double h_lump = lumped_hrz_active ? lumped_hrz_weight[inol] : h[inol];
+      double *node_dof_old = db_dbl( NODE_DOF, nodes[inol], VERSION_NORMAL );
+      tmp = h_lump * ( saturation_ip - node_dof_old[iuknwn] ) / dtime;
+      element_rhside[indx] += volume * tmp;
     }
     if ( materidivergence==-YES ) {
       if ( materi_velocity ) {

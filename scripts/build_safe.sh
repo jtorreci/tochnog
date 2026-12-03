@@ -233,8 +233,9 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
 # + contact (familia contact_*: apply, penalty, plasti_friction, target).
 # + groundflow_consolidate_off (groundflow_consolidation_apply -no: omite el
 #   termino de divergencia material; presion queda 0 frente a 1.67 con default).
-# + groundflow_vangenuchten (ley van Genuchten: gsat nodo 5 = 0.7364 y pres
-#   media -2.76 vs -5 lineal por la k reducida) y groundflow_nonsaturated_off
+# + groundflow_vangenuchten (ley van Genuchten: presion de poro <= 0 en toda
+#   la columna -> saturada, gsat 1 y pres lineal -5 = Professional; VG-SUCTION-DOF
+#   2026-12-03) y groundflow_nonsaturated_off
 #   (groundflow_nonsaturated_apply -no: pres media -5.0 exacta, saturado).
 # + groundflow_total_pressure_tension (con epp inicial 0.01, la presion estatica
 #   de water_height reemplaza a la de la ecuacion: node_rhside -4.147 vs 0.0525)
@@ -1796,6 +1797,8 @@ run_ok "$T2026" interface_convert_2d_default1
 run_ok "$T2026" interface_shear_closed1
 run_ok "$T2026" interface_open_tolerance1
 run_ok "$T2026" interface_open_tolerance2
+# VG-SUCTION-DOF (2026-12-03): van Genuchten saturation from the total pore pressure
+run_ok "$T2026" groundflow_vangenuchten_column1
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0

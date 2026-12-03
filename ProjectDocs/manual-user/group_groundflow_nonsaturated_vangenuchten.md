@@ -6,9 +6,22 @@ Parameters of the van Genuchten non-saturated ground water flow model. The
 saturation is a function of the pore-pressure head:
 
 ```
-phi_p = -pres / (density * |g|)
+p     = h - density * g_vert * z
+phi_p = -p / (density * |g|)
 S(phi_p) = Sresidu + (Ssat - Sresidu) * (1 + (ga*|phi_p|)^gn) ^ ((1-gn)/gn)
 ```
+
+`p` is the total (pore) pressure at the integration point, computed from the
+`pres` dof, which is the hydraulic head `h` in pressure units (`z` is the
+vertical coordinate, `g_vert` the vertical gravity component). Pressure is
+negative in compression, so `p <= 0` is water under pressure: the point is
+saturated (`S = Ssat`, `krel = 1`, no extra capacity). Only a suction `p > 0`
+desaturates. In a hydrostatic column the saturation is 1 below the water
+table and falls with the height above it.
+
+The nodal `groundflow_saturation` is the weighted average of the
+integration-point values (weight volume times shape function). It is updated
+only while the law is applied.
 
 The total capacity is the saturated capacity plus a non-saturated part, and the
 total permeabilities are a relative factor of the saturated ones:
@@ -58,6 +71,26 @@ group_groundflow_nonsaturated_vangenuchten 0
                         1.0
                         2.0
 ```
+
+## Example: hydrostatic column
+
+`validation-suite/test-2026/groundflow_vangenuchten_column1.dat`: three quad4
+elements, uniform head `pres -20`, `groundflow_density 2`, gravity `-10`. The
+pore pressure is -20 at the bottom and +20 per unit height above. The nodal
+saturation is 1 / 0.99963 / 0.99482 / 0.98753 at y = 0 / 1 / 2 / 3, the same
+as the Professional.
+
+## Differences with the Professional version
+
+- The saturation is the same as the Professional 02-08-2026 (12 digits).
+- The relative permeability under a real suction is not (row VG-KREL in
+  `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`). GNU applies the Mualem formula
+  above. The Professional lowers the permeability much more than that
+  formula. In a steady 2-element column with suction, node 3 has head 1.91
+  in GNU and 0.85 in the Professional. Under investigation.
+- The Professional stops with an input error unless `post_calcul
+  -groundflow_pressure -total_pressure` is in the input. GNU does not need it
+  (row VG-POST-CALCUL).
 
 Since the van Genuchten law is highly non-linear, convergence may be hard;
 check `post_node_rhside_ratio` and consider including inertia. Use

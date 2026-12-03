@@ -2519,7 +2519,7 @@ int      *get_new_int_short( long int n );
 void      groundflow_data( long int element, long int gr, long int nodes[],
             double old_unknowns[], double new_unknowns[], 
             double coord_ip[], double pe[], double &C,
-            double h[], long int nnol );
+            double h[], long int nnol, double *saturation=NULL );
 void      groundflow( long int element, long int group, long int nnol,
             long int nodes[],
             double coord_ip[], double h[], double d[], 
