@@ -3262,10 +3262,11 @@ Original report:
   the K09 head convention or a water-weight factor.
 - **Severity:** LOW. **Effort:** unknown.
 
-### C141. Prism6 interface normal stress differs from the Professional (C50 verifier, 2026-11-26)
+### C141. Prism6 interface normal stress differs from the Professional (C50 verifier, 2026-11-26) — RESOLVED 2026-12-03
 
 - **Found:** a single prism pair with a converted `-tria3` interface (records identical to the Professional 02-08-2026) gives the compressed normal stress -1.0055 in the GNU and -1.1788 in the Professional. Baseline 273c565 gives the same GNU value, so it is not caused by C50; reported by the C50 verifier, not re-measured by the parent.
 - **Severity:** LOW. **Effort:** unknown (prism6 interface integration or nodal split).
+- **Resolution (2026-12-03):** re-measured on two stacked prisms (GNU -0.947, Professional -1.266). The interface integrates in the nodes in both programs; the difference is the `-prism6` SOLID rule (class A C75: interior points (2/3,1/6,1/6) in the GNU, triangle corners in the Professional), already visible without interface. With the prisms split into `-tet4` and the same converted interface the GNU = Professional to 1e-10 in displacements and normal stress. That probe exposed a real difference: the first tangent of a `-prism6` interface. The Professional takes t1 = (c0-c2)/|c0-c2| (edge from the third to the first side-1 node; its `element_interface_direction` on 13 triangle orientations), the GNU took c1-c0; with kt1 != kt2 the results changed. `interface.cc` frame block: tangent = -e2 for `-prism6`; quadrilateral faces were already equal (3 orientations). Tests `interface_prism6_tangent1`, `interface_prism6_tangent2`. Differential on the 24 3D interface / prism6 inputs: only `element_interface_intpnt_direction` of two `-prism6` inputs with isotropic shear changes. DIVERGENCES row removed.
 
 ### C140. 2D interface in pure shear: GNU shear stress 0, Professional -0.506 (C50 verifier, 2026-11-26) — RESOLVED 2026-12-03
 
@@ -4285,7 +4286,7 @@ Original report:
 | C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) | LOW | unknown |
 | C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
 | C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |
-| C141 | C50 verifier | prism6 interface normal stress -1.0055 vs Professional -1.1788 (records identical) | LOW | unknown |
+| C141 | C50 verifier | RESOLVED 2026-12-03 (= Professional). Normal stress difference = class A C75 (prism6 solid rule); first tangent of a `-prism6` interface now c0-c2 as the Professional | LOW | small |
 | C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |
 | C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
 | C138 | K12 verifier | `MCALCUL` 20: more than 20 `post_calcul` items abort (Professional accepts 24) | LOW | small |

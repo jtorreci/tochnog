@@ -18,6 +18,20 @@ Output records of an interface element (manual Professional 6.430 and
 The interface has one integration point per pair of facing nodes
 (quad4: 2, quad6: 3, prism6: 3, hex8: 4).
 
+Without `group_interface_tangential_reference_point` the first tangential
+direction of a 3D interface follows the node order of side 1, as the
+Professional 02-08-2026 (C141):
+
+- quadrilateral face (`-hex8`, `-hex18`): along the edge from the first to
+  the second side-1 node;
+- triangular face (`-prism6`): along the edge from the third to the first
+  side-1 node, t1 = (c0 - c2) / |c0 - c2|.
+
+The second tangential direction is always normal x first tangential. With
+different `kt,first` / `kt,second` in
+`group_interface_materi_elasti_stiffness` the results depend on these
+directions.
+
 ## Example
 
 `element_interface_intpnt_direction1.dat` (validation-suite/test-2026),
@@ -32,6 +46,10 @@ element_interface_intpnt_direction 2 -0.8 0.6 0 0.6 0.8 0 0 0 -1 -0.8 0.6 0 0.6 
 compressed one gives `-closed -closed`.
 
 ## Differences with the Professional version
+
+- Directions: the vectors equal the Professional `element_interface_direction`
+  (checked on 13 triangular and 3 quadrilateral face orientations, C141,
+  2026-12-03; tests `interface_prism6_tangent1/2`).
 
 - The Professional 02-08-2026 writes neither record (also with an opened
   gap). It writes `element_interface_direction` instead (not a GNU

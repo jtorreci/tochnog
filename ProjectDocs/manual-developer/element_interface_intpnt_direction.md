@@ -18,12 +18,23 @@
   limit is not a gap opening). PUT VERSION_NORMAL and VERSION_NEW.
 - The directions are those of the element (one normal per interface
   element), equal on every integration point.
+- 3D frame (`interface_element()`, "interface frame" block): normal =
+  e1 x e2 of the side-1 edges e1 = c1-c0, e2 = c2-c0 (hex18: corners 0, 2,
+  6), oriented by `interface_orient_normal`; tangent = e1, except
+  `-prism6`, where tangent = -e2 = c0-c2 (C141, 2026-12-03: the
+  Professional 02-08-2026 `element_interface_direction` on oblique and
+  rotated triangles); tangent2 = normal x tangent. The reference point
+  (`group_interface_tangential_reference_point`) overrides the tangent.
 
 ## Tests
 
 - `test-2026/element_interface_intpnt_direction1` (2D),
   `element_interface_intpnt_direction_3d1` (hex8),
-  `element_interface_intpnt_gap_status1`.
+  `element_interface_intpnt_gap_status1`,
+  `interface_prism6_tangent1` (one oblique prism6 interface, kt1 300,
+  kt2 700, every node prescribed), `interface_prism6_tangent2` (tet4
+  solids, converted tria3 interface, kt1 300: displacements of the
+  Professional).
 
 ## Pending refactorings
 

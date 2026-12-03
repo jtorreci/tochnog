@@ -1802,6 +1802,9 @@ run_ok "$T2026" groundflow_vangenuchten_column1
 # C152 (2026-12-03): accumulated interface strain output + GNU increment record
 run_ok "$T2026" interface_strain_accumulated1
 run_ok "$T2026" interface_strain_reset1
+# C141 (2026-12-03): first tangent of a -prism6 interface along c0-c2, as the Professional
+run_ok "$T2026" interface_prism6_tangent1
+run_ok "$T2026" interface_prism6_tangent2
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0

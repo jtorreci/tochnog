@@ -346,6 +346,14 @@ void interface_element( long int element, long int name,
     // thick-interface flip pointed it from side 2 towards side 1)
     interface_orient_normal( element, nodes, nnol, ndim, coord, normal );
     tangent[0] = e1[0]; tangent[1] = e1[1]; tangent[2] = e1[2];
+    // C141 (2026-12-03): on the triangular face of a -prism6 interface the
+    // Professional 02-08-2026 takes the first tangent along the edge from
+    // the third to the first side-1 node, t1 = (c0-c2)/|c0-c2| (measured
+    // on right-angled, oblique and rotated faces with kt1 != kt2); the
+    // quadrilateral faces already used e1 = c1-c0 as the Professional.
+    if ( name==-PRISM6 ) {
+      for ( idim=0; idim<3; idim++ ) tangent[idim] = -e2[idim];
+    }
     array_normalize( tangent, 3 );
     tangent2[0] = normal[1]*tangent[2] - normal[2]*tangent[1];
     tangent2[1] = normal[2]*tangent[0] - normal[0]*tangent[2];
