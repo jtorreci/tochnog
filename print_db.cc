@@ -31,6 +31,17 @@ void print_database( long int icontrol, long int version, long int data_number )
 
   set_swit(-1,-1,"print_database");
 
+    // control_print_database -separate_index / -separate_sequential
+    // (manual Professional 6.265; C146, 2026-12-03): the complete database
+    // of -yes, in <base>_<index>.dbs (overwritten at every step of the
+    // index) or <base>_<counter, 4 digits>.dbs (one file per print), as
+    // the Professional 02-08-2026
+  long int separate_task = 0;
+  if ( data_number==-SEPARATE_INDEX || data_number==-SEPARATE_SEQUENTIAL ) {
+    separate_task = data_number;
+    data_number = -YES;
+  }
+
     // element_intpnt_* records of the state being printed (the
     // Professional writes element_intpnt_detf / _dof_average of the final
     // state); the guard stops a recursion through an error exit; a run
@@ -47,7 +58,14 @@ void print_database( long int icontrol, long int version, long int data_number )
   db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
     ninitia, VERSION_NORMAL, GET_IF_EXISTS );
 
-  if ( data_number==-YES || data_number==-EVERYTHING || data_number==-SIZETOT ||
+  if ( separate_task==-SEPARATE_INDEX )
+    snprintf( filename, MCHAR, "%s_%ld.dbs", data_file_base, icontrol );
+  else if ( separate_task==-SEPARATE_SEQUENTIAL ) {
+    static long int dbs_sequential = 0;
+    snprintf( filename, MCHAR, "%s_%04ld.dbs", data_file_base,
+      dbs_sequential++ );
+  }
+  else if ( data_number==-YES || data_number==-EVERYTHING || data_number==-SIZETOT ||
       data_number==-SIZE_TOT_LARGE ) {
     strcpy( filename, data_file_base );
     if ( icontrol!=-1 ) {

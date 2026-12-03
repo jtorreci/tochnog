@@ -4906,6 +4906,11 @@ pv_case control_print_vtk_separate_index1 '<base>_000.vtk and <base>_012.vtk onl
   '[ "$(ls *.vtk | tr "\n" " ")" = "${t}_000.vtk ${t}_012.vtk " ]'
 pv_case control_print_vtk_separate_sequential1 'five files <base>_0000.vtk .. _0004.vtk' \
   '[ "$(ls *.vtk | tr "\n" " ")" = "${t}_0000.vtk ${t}_0001.vtk ${t}_0002.vtk ${t}_0003.vtk ${t}_0004.vtk " ]'
+# C146 (2026-12-03): control_print_database -separate_index / -separate_sequential
+pv_case control_print_database_separate_index1 '<base>_0.dbs at t=1 and <base>_12.dbs at t=2' \
+  '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0.dbs ${t}_12.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0.dbs)" = 1 ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_12.dbs)" = 2 ] && grep -q "^node_dof " ${t}_12.dbs && ! ls tn.tmp >/dev/null 2>&1'
+pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs .. _0003.dbs, the third at t=1.5' \
+  '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}_0002.dbs ${t}_0003.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0002.dbs)" = 1.5 ] && grep -q "^node_dof " ${t}_0003.dbs'
 pv_case control_print_tecplot_separate_index1 '_0000.plt t=0.2 and _0012.plt t=0.5, one zone and its own mesh each' \
   '[ "$(ls *.plt | tr "\n" " ")" = "${t}_0000.plt ${t}_0012.plt " ] && [ "$(grep "^ZONE" ${t}_0000.plt)" = "ZONE T=\"t=0.2\", F=FEPOINT, N=4, E=1, ET=QUADRILATERAL" ] && [ "$(grep -c "^ZONE" ${t}_0012.plt)" = 1 ] && grep -q "^ZONE T=\"t=0.5\"" ${t}_0012.plt && ! grep -q FECONNECT ${t}_0012.plt && grep -q "^TITLE" ${t}_0012.plt'
 pv_case control_print_tecplot_separate_sequential1 'five files, _0004.plt at t=0.5 with its own mesh' \

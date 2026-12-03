@@ -263,6 +263,7 @@ page lists its own in "Differences with the Professional version".
 
 ## Sprint 11 — control_print family (batch 1)
 
+- [control_print_database](control_print_database.md) — file names of -separate_index / -separate_sequential in print_database (print_db.cc), static 4-digit counter.
 - [control_print_database_method](control_print_database_method.md) — dispatch in top.cc + -SIZE_TOT_LARGE branch in print_database (1 Mb filter); system matrix size via solve_nlocal; "size_tot" vs "size_tot_large" naming GOTCHA resolved in db_number.
 - [control_print_dof_id](control_print_dof_id.md) — node-number mapping captured BEFORE renumbering (position -> original node number); 1-based node indices discovery.
 - [control_print_dof_rhside](control_print_dof_rhside.md) — pure alias via db_number (end-of-values detection GOTCHA, pattern f178849).
