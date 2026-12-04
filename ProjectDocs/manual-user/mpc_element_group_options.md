@@ -91,7 +91,13 @@ Compared with the Professional 02-08-2026 binary:
   outside (BACKLOG C149).
 - Quadratic masters (tria6): the Professional ties with the linear
   interpolation of the corner nodes, the GNU with the quadratic shape
-  functions (a node on a midside node is tied to it) (BACKLOG C147).
+  functions (a node on a midside node is tied to it). Not followed (class
+  D, C147, 2026-12-04): in a quadratic patch test (an exact equilibrium
+  field that is quadratic along the interface) the GNU tie is exact and the
+  Professional's gives a displacement error equal to the whole quadratic
+  part. With a quad9 master both programs tie quadratically and are exact.
+  Tests `mpc_element_group_quadratic_master1` (tria6) and
+  `mpc_element_group_quadratic_master2` (quad9).
 - `mpc_element_group_keep -yes`: ignored by the Professional.
 - `control_mpc_element_group -no`: the Professional creates the ties again
   at every timestep anyway. The GNU follows the manual.

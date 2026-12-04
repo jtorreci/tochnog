@@ -73,8 +73,11 @@
 Listed in DIVERGENCES-PROFESSIONAL.md: MPC-ELEMENT-GROUP-ALWAYS,
 MPC-ELEMENT-GROUP-COORD-GEOMETRY, MPC-ELEMENT-GROUP-EPS-ISO,
 MPC-ELEMENT-GROUP-KEEP, CONTROL-MPC-ELEMENT-GROUP (class D: the GNU follows
-the manual), MPC-ELEMENT-GROUP-CLOSEST (class C) and C147-MPC-QUADRATIC-MASTER
-(class B), C148-MPC-DISTORTED-QUAD4 and C149-MPC-TET4-OUTSIDE (class B). Since C127 (2026-11-27) `mpc_inside_weights()` gives a node
+the manual), MPC-ELEMENT-GROUP-CLOSEST (class C), C147-MPC-QUADRATIC-MASTER
+(class D since 2026-12-04: the master's own shape functions pass the
+quadratic patch test `mpc_element_group_quadratic_master1`, the
+Professional's linear tria6 tie fails it), C148-MPC-DISTORTED-QUAD4 and
+C149-MPC-TET4-OUTSIDE (class B). Since C127 (2026-11-27) `mpc_inside_weights()` gives a node
 accepted within `_eps_iso` the factors of the clamped location, as the
 Professional: simplex masters set the negative barycentric coordinates to
 zero and renormalize the others; tensor-product masters clamp the

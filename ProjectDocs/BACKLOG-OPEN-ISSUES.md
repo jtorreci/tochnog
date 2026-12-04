@@ -3203,10 +3203,11 @@ Original report:
 - **Found:** the independent verifier of round 3: master quad4 (0,0) (0,1) (1.2,-0.1) (1,1.3), `_eps_iso 1.e-3`: the GNU (C127) clamps the isoparametric coordinates (node 103: 0.5 0.5; node 115: 0.49997 0.50003; node 121: 0.9998 0.0002), the Professional 02-08-2026 gives 0.49996 0.50004, 0.50001 0.49999, 0.99969 0.00031, closer to a projection normal to the edge. Equal on parallelogram masters. With eps 1.e-2 the Professional factors of an interior point also drift slightly.
 - **Severity:** LOW. **Effort:** unknown (find the Professional projection).
 
-### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27)
+### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27) — CLOSED 2026-12-04 (class D)
 
 - **Found:** the C127 probe `mpc_element_group_eps_iso1` with the master element a tria6 (1 11 3 12 13 4, midside node 13 at 1 0.5): the Professional 02-08-2026 ties node 6 (1 0.5) to the corners 3 and 4 with 0.5 0.5, and a node at 1.0004 0.25 with 0.7501 0.2499 (the linear interpolation of the corner nodes); the GNU ties with the quadratic shape functions (node 6 to the midside node 13 with factor 1; 0.375 / 0.75 / -0.125 at y 0.25). The quadratic tie is the interpolation of the master element; the linear one is not compatible along a curved displacement field. Pre-existing, not caused by C127. Quad8 / quad9 / tet10 / hex masters not measured.
 - **Severity:** LOW. **Effort:** unknown (decide; measure the other quadratic masters).
+- **Resolution (2026-12-04, owner: "si, reclasifica a D y añade el test"):** quadratic patch test (E 1, nu 0, exact equilibrium field velx = -a y^2/2, vely = a x y, quadratic along the interface; slave quad9 mesh with nodes halfway along the master side segments; outer boundary prescribed). quad9 master: GNU and Professional exact (1e-19). tria6 master: GNU exact, Professional velx error 1.25e-4 (the whole quadratic part) and nodal stress error 2.1e-4. The Professional linearizes only the tria6 master and fails the patch test; the GNU is kept (class D). Tests `mpc_element_group_quadratic_master1` (tria6) and `_master2` (quad9). quad8 / tet10 masters not measured.
 
 ### C146. `control_print_database -separate_index / -separate_sequential` are not implemented (C124 probes, 2026-11-27) — RESOLVED 2026-12-03
 
@@ -4304,7 +4305,7 @@ Original report:
 | C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el | LOW | small |
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
-| C147 | C127 probes | `mpc_element_group` with a quadratic master (tria6): the Professional ties with the linear corner interpolation, the GNU with the quadratic shape functions | LOW | unknown |
+| C147 | C127 probes | CLOSED 2026-12-04 (class D). The Professional's linear tie of a tria6 master fails the quadratic patch test; the GNU quadratic tie passes (quad9: both quadratic) | LOW | small |
 | C148 | round 3 verifier | `mpc_element_group` outside node on a distorted quad4: clamped iso location vs the Professional projection (about 1.e-4) | LOW | unknown |
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |

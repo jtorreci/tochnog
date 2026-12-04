@@ -1809,6 +1809,9 @@ run_ok "$T2026" interface_prism6_tangent2
 run_ok "$T2026" delete_gravity_stiffless1
 run_ok "$T2026" delete_released_load_state1
 run_ok "$T2026" stiffless_dof_control_start1
+# C147 (2026-12-04, class D): quadratic patch test of the mpc_element_group tie, tria6 and quad9 masters
+run_ok "$T2026" mpc_element_group_quadratic_master1
+run_ok "$T2026" mpc_element_group_quadratic_master2
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0
