@@ -3198,10 +3198,11 @@ Original report:
 - **Found:** the independent verifier of round 3: a node 3.e-4 outside a face of a tet4 master, or at (-0.0002, -0.0002, -0.0002), is not tied by the GNU even with `mpc_element_group_eps_iso 0.1` (`point_el()` rejects it before `mpc_inside_weights()`); the Professional 02-08-2026 ties it and does not clamp (0.1003 0.5 0.0003 0.3994). Pre-existing (equal at 232e30a).
 - **Severity:** LOW. **Effort:** small (barycentric acceptance with eps_iso for tet4 / tet10, then decide the clamping).
 
-### C148. `mpc_element_group` factors of an outside node on a distorted quad4 master (round 3 verifier, 2026-11-27)
+### C148. `mpc_element_group` factors of an outside node on a distorted quad4 master (round 3 verifier, 2026-11-27) — RESOLVED 2026-12-04 (tensor masters; tria3 window open)
 
 - **Found:** the independent verifier of round 3: master quad4 (0,0) (0,1) (1.2,-0.1) (1,1.3), `_eps_iso 1.e-3`: the GNU (C127) clamps the isoparametric coordinates (node 103: 0.5 0.5; node 115: 0.49997 0.50003; node 121: 0.9998 0.0002), the Professional 02-08-2026 gives 0.49996 0.50004, 0.50001 0.49999, 0.99969 0.00031, closer to a projection normal to the edge. Equal on parallelogram masters. With eps 1.e-2 the Professional factors of an interior point also drift slightly.
 - **Severity:** LOW. **Effort:** unknown (find the Professional projection).
+- **Resolution (2026-12-04, owner: "si" to converging):** ten Professional 02-08-2026 probes (distorted, sheared, scaled and rectangular quad4, quad9 2 x 1, distorted hex8, corner regions). The Professional accepts a node outside a tensor-product master when its Euclidean distance to the element is below `_eps_iso` times the shortest distance between neighbouring element nodes (1 on the unit and the distorted quad4, 1.5 on a 1.5 x 3.16 parallelogram, 10 when scaled by 10, 0.5 on a quad9 with mid-side nodes), and ties it at its closest point (iteratively, within 5.e-5). The GNU accepted only |iso| <= 1 + eps (half the window: nodes 6.e-4 to 1.e-3 beyond a unit square were left untied) and used the clamped isoparametric location (up to 7.e-5 off the closest point on a distorted master). `mpc_inside_weights()` now uses the exact isoparametric location inside and the `mpc_closest_tensor()` closest point with that window outside; a containing element wins over an accepting one. Same node sets as the Professional in all ten probes. Tests `mpc_element_group_eps_iso5` (distorted quad4), `_eps_iso6` (unit square and corner), `_eps_iso7` (quad9). Residual: the tria3 window (Professional about 7.5e-4 to 9.e-4 beyond a unit right triangle, varying along the edge; GNU 1.e-3; factors equal), DIVERGENCES C148-TRIA3-WINDOW.
 
 ### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27) — CLOSED 2026-12-04 (class D)
 
@@ -4306,7 +4307,7 @@ Original report:
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
 | C147 | C127 probes | CLOSED 2026-12-04 (class D). The Professional's linear tie of a tria6 master fails the quadratic patch test; the GNU quadratic tie passes (quad9: both quadratic) | LOW | small |
-| C148 | round 3 verifier | `mpc_element_group` outside node on a distorted quad4: clamped iso location vs the Professional projection (about 1.e-4) | LOW | unknown |
+| C148 | round 3 verifier | `mpc_element_group` outside node: RESOLVED 2026-12-04 for tensor masters (window eps times shortest node spacing, closest point); tria3 window residual | LOW | unknown (tria3) |
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master ties no node outside the element (Professional ties 3.e-4 outside, no clamping) | LOW | small |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |

@@ -1,0 +1,71 @@
+(
+mpc_element_group_eps_iso 1.e-3 [manual 6.863], C148: quad9 master 2 by 1
+with mid-side nodes. The window is eps_iso times the shortest distance
+between neighbouring nodes, 0.5: nodes 101 and 121, 4.e-4 beyond the edges
+x 2 and y 1, are tied with the quadratic shape functions at the closest
+point; nodes 111 and 131, 7.e-4 beyond them, are not tied. Records equal
+the Professional 02-08-2026 ones [build_safe mpc_check].
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+node 1 0.000000000000 0.000000000000
+node 2 1.000000000000 0.000000000000
+node 3 2.000000000000 0.000000000000
+node 4 0.000000000000 0.500000000000
+node 5 1.000000000000 0.500000000000
+node 6 2.000000000000 0.500000000000
+node 7 0.000000000000 1.000000000000
+node 8 1.000000000000 1.000000000000
+node 9 2.000000000000 1.000000000000
+element 1 -quad9 1 2 3 4 5 6 7 8 9
+element_group 1 1
+node 101 2.000400000000 0.300000000000
+node 102 21.61231506 -3.62081469
+node 103 21.71033542 -3.13051681
+node 104 3.96551232 -0.07246955
+element 2 -quad4 101 102 104 103
+element_group 2 2
+node 111 2.000700000000 0.300000000000
+node 112 21.61284099 -3.61968442
+node 113 21.71083310 -3.12938089
+node 114 3.96583378 -0.07235630
+element 3 -quad4 111 112 114 113
+element_group 3 2
+node 121 1.300000000000 1.000400000000
+node 122 11.58386514 18.15388705
+node 123 11.15502796 18.41098368
+node 124 2.31123303 2.72603257
+element 4 -quad4 121 122 124 123
+element_group 4 2
+node 131 1.300000000000 1.000700000000
+node 132 11.57933149 18.15690425
+node 133 11.15042638 18.41388754
+node 134 2.31077694 2.72659976
+element 5 -quad4 131 132 134 133
+element_group 5 2
+group_type 1 -materi
+group_materi_elasti_young 1 1.0
+group_type 2 -materi
+group_materi_elasti_young 2 1.0
+mpc_element_group 10 2 1
+mpc_element_group_dof 10 -velx
+mpc_element_group_eps_iso 10 1.e-3
+bounda_dof 10 -ra 1 9 -ra -velx -vely
+bounda_dof 20 102 -velx -vely
+bounda_dof 21 103 -velx -vely
+bounda_dof 22 104 -velx -vely
+bounda_dof 23 112 -velx -vely
+bounda_dof 24 113 -velx -vely
+bounda_dof 25 114 -velx -vely
+bounda_dof 26 122 -velx -vely
+bounda_dof 27 123 -velx -vely
+bounda_dof 28 124 -velx -vely
+bounda_dof 29 132 -velx -vely
+bounda_dof 30 133 -velx -vely
+bounda_dof 31 134 -velx -vely
+control_timestep 20 1. 1.0
+control_print 20 -time_current
+end_data

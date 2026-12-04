@@ -3363,6 +3363,11 @@ mpc_check mpc_element_group_eps_iso1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.
 mpc_check mpc_element_group_eps_iso3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check mpc_element_group_eps_iso4 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5002 4:0.4998|6 -vely 3:0.5002 4:0.4998|7 -velx 4:1|7 -vely 4:1"
 mpc_check mpc_element_group_eps_iso2 "5 -velx 3:1|5 -vely 3:1|7 -velx 4:1|7 -vely 4:1"
+# C148 (2026-12-04): outside window eps_iso times the shortest node spacing,
+# closest-point factors (= Professional 02-08-2026 node sets, factors to 2e-5)
+mpc_check mpc_element_group_eps_iso5 "101 -velx 3:0.75 4:0.25|111 -velx 3:0.5 4:0.5|121 -velx 1:0.000135985 2:0.000135979 3:0.499875 4:0.499853"
+mpc_check mpc_element_group_eps_iso6 "101 -velx 3:0.7 4:0.3|111 -velx 3:0.7 4:0.3|131 -velx 4:1"
+mpc_check mpc_element_group_eps_iso7 "101 -velx 3:0.28 6:0.84 9:-0.12|121 -velx 7:-0.105 8:0.91 9:0.195"
 mpc_check mpc_element_group_keep1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_yes1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_no1 ""

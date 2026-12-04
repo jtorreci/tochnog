@@ -76,14 +76,26 @@ MPC-ELEMENT-GROUP-KEEP, CONTROL-MPC-ELEMENT-GROUP (class D: the GNU follows
 the manual), MPC-ELEMENT-GROUP-CLOSEST (class C), C147-MPC-QUADRATIC-MASTER
 (class D since 2026-12-04: the master's own shape functions pass the
 quadratic patch test `mpc_element_group_quadratic_master1`, the
-Professional's linear tria6 tie fails it), C148-MPC-DISTORTED-QUAD4 and
-C149-MPC-TET4-OUTSIDE (class B). Since C127 (2026-11-27) `mpc_inside_weights()` gives a node
-accepted within `_eps_iso` the factors of the clamped location, as the
-Professional: simplex masters set the negative barycentric coordinates to
-zero and renormalize the others; tensor-product masters clamp the
-isoparametric coordinates of the Gauss-Newton inversion `mpc_iso_invert()`
-(also used by `mpc_weights_polish()`) to [-1, 1], which also finds the
-nodes slightly outside near a corner that the `point_el()` descent misses.
-Other masters (quad8, hex20, prisms) keep the `point_el()` weights. The simplex branch is reached only when `point_el()` accepts the node: for a tet4 / tet10 master it accepts no node outside the element, so the clamping applies to tria3 / tria6 only (BACKLOG C149). On a distorted quad4 the clamped isoparametric location is not the Professional location (BACKLOG C148). The Professional also numbers its generated records from the
+Professional's linear tria6 tie fails it) and C149-MPC-TET4-OUTSIDE
+(class B). `mpc_inside_weights()` (mpc.cc) returns 1 for a containing
+element and 2 for a tensor-product master that accepts the node from
+outside. Simplex masters (C127, = Professional) set the negative
+barycentric coordinates to zero and renormalize the others. Tensor-product
+masters (C148, 2026-12-04, = Professional 02-08-2026): a node whose
+Gauss-Newton inversion `mpc_iso_invert()` (also used by
+`mpc_weights_polish()`) lies within [-1, 1] gets the shape functions
+there; otherwise its Euclidean distance to the element from
+`mpc_closest_tensor()` (the `_closest` search) must be below `_eps_iso`
+times the shortest distance between neighbouring element nodes (grid
+neighbours in the xi / eta / zeta node order), and the node gets the shape
+functions at the closest point. The caller keeps the first containing
+element; with none, the closest accepting element. Measured on the
+Professional with ten probes (distorted, sheared, scaled and rectangular
+quad4, quad9 2 x 1, distorted hex8, corner regions): the same node sets,
+factors within 5.e-5 (its iterative closest point). Tests
+`mpc_element_group_eps_iso5` to `_eps_iso7`. Before, the tensor masters
+clamped the isoparametric coordinates and accepted |iso| <= 1 + eps,
+half the Professional window. Other masters (quad8, hex20, prisms) keep
+the `point_el()` weights. The simplex branch is reached only when `point_el()` accepts the node: for a tet4 / tet10 master it accepts no node outside the element, so the clamping applies to tria3 / tria6 only (BACKLOG C149); the Professional tria3 window was not identified (it varies along the edge between about 7.5e-4 and 9.e-4 for eps 1.e-3 on a unit triangle, the GNU accepts 1.e-3 in barycentric coordinates). The Professional also numbers its generated records from the
 `mpc_element_group` index, lists zero-factor masters and prints an
 `mpc_from_element_group` record (pre-existing, not part of U6).

@@ -956,13 +956,18 @@ static long int mpc_closest_weights( double point[], double coords[],
 // edge of a unit tria3: 0.5002 0.4998); point_el accepts no node outside
 // a tet4 / tet10, so only the triangles get here (BACKLOG C149).
 // Tensor-product masters
-// (mpc_polish_dims): the isoparametric coordinates are clamped to [-1,1]
-// (0.5 0.5 beside an edge, 1 beside a corner); a node slightly outside
-// near a corner that point_el's descent misses is found by the
-// Gauss-Newton inversion. Other masters: point_el as before. Returns 1
-// when the element contains the node.
+// (mpc_polish_dims): a node inside gets the shape functions at its
+// Gauss-Newton isoparametric location; a node outside is accepted when
+// its Euclidean distance to the element is below eps_iso times the
+// shortest distance between neighbouring element nodes, with the shape
+// functions at its closest point of the element (C148, = Professional
+// 02-08-2026, which approximates the closest point to about 5.e-5). Other masters:
+// point_el as before. Returns 1 when the element contains the node, 2
+// when a tensor-product master accepts it from outside (*dist then
+// holds the distance), 0 otherwise.
 static long int mpc_inside_weights( double point[], double coords[],
-  double weight[], long int name, long int nnol, double eps_iso )
+  double weight[], long int name, long int nnol, double eps_iso,
+  double *dist )
 
 {
   long int nnx=0, nny=0, nnz=0, i=0, idim=0;
@@ -1021,38 +1026,62 @@ static long int mpc_inside_weights( double point[], double coords[],
   mpc_polish_dims( name, &nnx, &nny, &nnz );
   if ( nnx<=0 ) return point_el( point, coords, weight, name, nnol, eps_iso );
 
-  long int found = point_el( point, coords, weight, name, nnol, eps_iso );
-  if ( !found ) {
-    // only near the element: its bounding box widened by eps_iso times
-    // the element size
-    double size = 0.;
-    for ( idim=0; idim<ndim; idim++ ) {
-      double lo = coords[idim], hi = coords[idim];
-      for ( i=1; i<nnol; i++ ) {
-        lo = scalar_dmin( lo, coords[i*ndim+idim] );
-        hi = scalar_dmax( hi, coords[i*ndim+idim] );
-      }
-      size = scalar_dmax( size, hi-lo );
-    }
-    for ( idim=0; idim<ndim; idim++ ) {
-      double lo = coords[idim], hi = coords[idim];
-      for ( i=1; i<nnol; i++ ) {
-        lo = scalar_dmin( lo, coords[i*ndim+idim] );
-        hi = scalar_dmax( hi, coords[i*ndim+idim] );
-      }
-      if ( point[idim]<lo-eps_iso*size || point[idim]>hi+eps_iso*size )
-        return 0;
-    }
-  }
+  // inside the element: the shape functions at the inverted location
   double iso[3];
-  if ( !mpc_iso_invert( point, coords, name, nnol, iso ) ) return found;
-  for ( i=0; i<3; i++ ) {
-    if ( !found && scalar_dabs( iso[i] )>1.+eps_iso ) return 0;
-    if ( iso[i]>1. ) iso[i] = 1.;
-    if ( iso[i]<-1. ) iso[i] = -1.;
+  if ( mpc_iso_invert( point, coords, name, nnol, iso ) ) {
+    long int inside = 1;
+    for ( i=0; i<3; i++ )
+      if ( scalar_dabs( iso[i] )>1.+1.e-12 ) inside = 0;
+    if ( inside ) {
+      for ( i=0; i<3; i++ ) {
+        if ( iso[i]>1. ) iso[i] = 1.;
+        if ( iso[i]<-1. ) iso[i] = -1.;
+      }
+      mpc_polish_weights( iso, nnx, nny, nnz, weight );
+      return 1;
+    }
   }
-  mpc_polish_weights( iso, nnx, nny, nnz, weight );
-  return 1;
+
+  // outside: the window is eps_iso times the shortest distance between
+  // two neighbouring nodes of the element (the corner edge of a quad4 /
+  // hex8, half of it on a quad9 with mid-side nodes; C148, measured on
+  // the Professional 02-08-2026)
+  long int nn[3] = { nnx, nny, nnz };
+  double edge_min = -1.;
+  for ( long int iz=0; iz<nnz; iz++ ) {
+    for ( long int iy=0; iy<nny; iy++ ) {
+      for ( long int ix=0; ix<nnx; ix++ ) {
+        long int ijk[3] = { ix, iy, iz }, inol = ix + nnx*( iy + nny*iz );
+        for ( long int j=0; j<3; j++ ) {
+          if ( ijk[j]+1>=nn[j] ) continue;
+          long int jnol = inol + ( j==0 ? 1 : ( j==1 ? nnx : nnx*nny ) );
+          double d2 = 0.;
+          for ( idim=0; idim<ndim; idim++ ) {
+            double d = coords[jnol*ndim+idim] - coords[inol*ndim+idim];
+            d2 += d*d;
+          }
+          if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
+        }
+      }
+    }
+  }
+  double window = eps_iso*edge_min;
+  if ( window<=0. ) return 0;
+  // cheap rejection: the bounding box widened by the window
+  for ( idim=0; idim<ndim; idim++ ) {
+    double lo = coords[idim], hi = coords[idim];
+    for ( i=1; i<nnol; i++ ) {
+      lo = scalar_dmin( lo, coords[i*ndim+idim] );
+      hi = scalar_dmax( hi, coords[i*ndim+idim] );
+    }
+    if ( point[idim]<lo-window || point[idim]>hi+window ) return 0;
+  }
+  // the shape functions at the closest point of the element
+  double d = 0.;
+  if ( !mpc_closest_tensor( point, coords, name, nnol, weight, &d ) ) return 0;
+  if ( !( d<window ) ) return 0;
+  *dist = d;
+  return 2;
 }
 
 // the dofs an mpc generator ties (indices into dof_label, in dof
@@ -1304,10 +1333,19 @@ static void mpc_element_group_index( long int ieg, long int start_index,
               &coords_m[jnol*ndim], ldum, VERSION_NORMAL, GET );
           }
           if ( pass==0 ) {
-            // machine-precision factors (DIAG §21) of the clamped
-            // location (C127)
-            if ( mpc_inside_weights( coord, coords_m, weight, name_m,
-                nnol_m, eps_iso ) ) found = 1;
+            // machine-precision factors (DIAG §21); a containing element wins; otherwise the closest element
+            // that accepts the node from outside (C148)
+            double dist = 0.;
+            long int in = mpc_inside_weights( coord, coords_m, weight,
+              name_m, nnol_m, eps_iso, &dist );
+            if ( in==1 ) found = 1;
+            else if ( in==2 && ( dist_best<0. || dist<dist_best ) ) {
+              dist_best = dist;
+              name_best = name_m; nnol_best = nnol_m;
+              for ( jnol=0; jnol<=nnol_m; jnol++ ) el_best[jnol] = el_m[jnol];
+              for ( jnol=0; jnol<nnol_m; jnol++ )
+                weight_best[jnol] = weight[jnol];
+            }
           }
           else {
             // lower bound of the distance: the bounding box distance
@@ -1336,7 +1374,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
             }
           }
         }
-        if ( pass==1 && dist_best>=0. ) {
+        if ( !found && dist_best>=0. ) {
           name_m = name_best; nnol_m = nnol_best;
           for ( jnol=0; jnol<=nnol_m; jnol++ ) el_m[jnol] = el_best[jnol];
           for ( jnol=0; jnol<nnol_m; jnol++ ) weight[jnol] = weight_best[jnol];

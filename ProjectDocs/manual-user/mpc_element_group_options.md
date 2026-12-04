@@ -79,14 +79,19 @@ Compared with the Professional 02-08-2026 binary:
 - `mpc_element_group_eps_iso`: without the record the Professional accepts
   nodes up to about 1.e-3 outside a unit element (the GNU follows the manual
   default 1.e-4), and with a tolerance of 1.e-2 or more it ties no node
-  outside the element at all. Since C127 (2026-11-27) an accepted outside
-  node gets the factors of the clamped location, as the Professional: 0.5
-  0.5 on the edge nodes of a quad4, 1 on the corner beside a corner (also
-  found near a corner now), and on a tria3 the negative barycentric
-  coordinate set to zero with the others renormalized (0.5002 0.4998).
-  This equals the Professional on parallelogram quad4 masters; on a
-  distorted quad4 the Professional factors differ by up to about 1.e-4
-  (BACKLOG C148). A tet4 master ties no node outside the element in the
+  outside the element at all. Since C148 (2026-12-04), as the
+  Professional, a quad4 / quad9 / hex8 (tensor-product) master accepts a
+  node outside when its distance to the element is below `_eps_iso` times
+  the shortest distance between two neighbouring nodes of the element
+  (the shortest edge of a quad4, half of it on a quad9), and ties it with
+  the shape functions at its closest point of the element (0.5 0.5 beside
+  the middle of an edge, 1 beside a corner). Before, the GNU accepted only
+  half of that window (isoparametric coordinates within 1 + `_eps_iso`)
+  and, on a distorted master, used the clamped isoparametric location,
+  up to 7.e-5 off the closest point. The Professional reaches the closest
+  point iteratively, within about 5.e-5. On a tria3 the negative
+  barycentric coordinate is set to zero and the others renormalized
+  (0.5002 0.4998), as the Professional (C127). A tet4 master ties no node outside the element in the
   GNU, whatever `_eps_iso`; the Professional ties nodes about 3.e-4
   outside (BACKLOG C149).
 - Quadratic masters (tria6): the Professional ties with the linear
