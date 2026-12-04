@@ -25,6 +25,7 @@
 #include <sys/resource.h>
 #include <algorithm>
 #include <new>
+#include <vector>
 
   // c routines
 extern "C" 
@@ -111,6 +112,38 @@ static long int sparse_list_add( int **inz, double **solve_A,
 }
 
 #define EPS_MAT 1.e-8
+// C145 (2026-12-03): a direct-solver diagonal below EPS_MAT (a dof without
+// stiffness, e.g. a node shared only by partially deleted elements, whose
+// element matrix is zeroed) is replaced by the time increment, as the
+// Professional 02-08-2026 does (measured: velocity increment = rhside/dt for
+// dt 0.05 / 0.1 / 0.2, independent of the Young modulus). EPS_MAT itself
+// gave a 1e8 amplification (vely -8.8e9 against -740). Set at each solve()
+// entry; EPS_MAT when no positive time increment exists.
+static double solve_zero_diagonal = EPS_MAT;
+// C145: the solver equations whose diagonal was regularized in this solve
+// (indexed by the local equation number), and the Professional's update of
+// such a stiffless dof (measured 2026-12-04 on Professional 02-08-2026):
+// - the first iteration of a step does not change it;
+// - the first iteration of the first step of a control index that follows
+//   another solved one resets it to zero when it is a velocity
+//   (solve_control_start, set by top(); the initial velocity of the first
+//   control index and the other dofs, e.g. the temperature of an empty
+//   node, are kept);
+// - in a step in which slow deletion freezes the released load of an element
+//   (delete_capture_iteration, set by elem()) the second iteration does not
+//   change it either.
+static std::vector<char> solve_zero_diagonal_flag;
+static long int solve_zero_diagonal_capture_step = 0;
+extern long int delete_capture_iteration;
+long int solve_control_start = 0;
+static long int solve_any_previous = 0;
+void solve_zero_diagonal_mark( long int ilocal )
+{
+  if ( ilocal<0 ) return;
+  if ( (long int) solve_zero_diagonal_flag.size()<=ilocal )
+    solve_zero_diagonal_flag.resize( ilocal+1, 0 );
+  solve_zero_diagonal_flag[ilocal] = 1;
+}
 #define EPS_EIGEN 1.e-10
 #define EPS_SOL 1.e15
 #define INITIAL_SIZE 100
@@ -331,7 +364,10 @@ static long int solve_band_retry( long int max_node, long int max_element,
       if ( ilocal==-NO ) continue;
       double &diag = mat[ perm[ilocal]*ldmat + kl + ku ];
       if ( node_lhside!=NULL ) diag += node_lhside[ipuknwn];
-      if ( scalar_dabs(diag)<EPS_MAT ) diag = EPS_MAT;
+      if ( scalar_dabs(diag)<EPS_MAT ) {
+        diag = solve_zero_diagonal;
+        solve_zero_diagonal_mark( ilocal );
+      }
     }
   }
   for ( ilocal=0; ilocal<solve_nlocal; ilocal++ )
@@ -539,7 +575,10 @@ static long int solve_superlu_retry( long int max_node, long int max_element,
       }
     }
     for ( k=xa[j]; k<nnz; k++ )
-      if ( row[k]==(int) j && scalar_dabs(val[k])<EPS_MAT ) val[k] = EPS_MAT;
+      if ( row[k]==(int) j && scalar_dabs(val[k])<EPS_MAT ) {
+        val[k] = solve_zero_diagonal;
+        solve_zero_diagonal_mark( j );
+      }
   }
   xa[n] = (int) nnz;
   delete[] cnt;
@@ -594,6 +633,28 @@ void solve( long int task )
 
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   if ( max_node<0 ) return;
+
+  {
+    double dtime_zero = 0.;
+    db( DTIME, 0, idum, &dtime_zero, ldum, VERSION_NEW, GET_IF_EXISTS );
+    solve_zero_diagonal = dtime_zero>EPS_MAT ? dtime_zero : EPS_MAT;
+    solve_zero_diagonal_flag.clear();
+  }
+  long int solve_iteration = 0;
+  if ( task!=-CONTROL_EIGEN ) {
+    db( NUMBER_ITERATIONS, 0, &solve_iteration, ddum, ldum, VERSION_NEW,
+      GET_IF_EXISTS );
+    if ( solve_iteration==1 ) {
+      solve_zero_diagonal_capture_step = delete_capture_iteration;
+      delete_capture_iteration = 0;
+    }
+  }
+  long int solve_zero_diagonal_reset = 0;
+  if ( task!=-CONTROL_EIGEN && solve_iteration==1 ) {
+    solve_zero_diagonal_reset = solve_control_start && solve_any_previous;
+    solve_control_start = 0;
+    solve_any_previous = 1;
+  }
 
   swit = set_swit(-1,-1,"solve");
   if ( swit ) pri( "In routine SOLVE" );
@@ -1262,7 +1323,8 @@ void solve( long int task )
                 indx = (jj-1)*ldmat + ii;
                 if ( use_node_lhside ) mat[indx-1] += node_lhside[ipuknwn];
                 if ( ilocal==jlocal && scalar_dabs(mat[indx-1])<EPS_MAT ) {
-                  mat[indx-1] = EPS_MAT;
+                  mat[indx-1] = solve_zero_diagonal;
+                  solve_zero_diagonal_mark( ilocal );
                 }
                 if ( neigen>0 ) {
                   ii = ku + 1 + (ilocal+1) - (jlocal+1);
@@ -1285,7 +1347,8 @@ void solve( long int task )
                 index = sparse_list_add( inz, solve_A, nnz, length_inz,
                   a, b, use_node_lhside ? node_lhside[ipuknwn] : 0. );
                 if ( a==b && scalar_dabs(solve_A[a][index])<EPS_MAT ) {
-                  solve_A[a][index] = EPS_MAT;
+                  solve_A[a][index] = solve_zero_diagonal;
+                  solve_zero_diagonal_mark( ilocal );
                 }
               }
             }
@@ -1588,6 +1651,20 @@ if (band_solver)
                      || lapack_solver || band_solver ) ) {
                 tmp = solve_b[ilocal];
                 if ( dof_principal[iuknwn]>=0 ) tmp *= options_relaxation[iprinc];
+                if ( ilocal<(long int) solve_zero_diagonal_flag.size() &&
+                     solve_zero_diagonal_flag[ilocal] ) {
+                  // C145: regularized (stiffless) dof, see
+                  // solve_zero_diagonal_flag
+                  if ( solve_iteration==1 ) {
+                    tmp = 0.;
+                    if ( solve_zero_diagonal_reset && materi_velocity &&
+                         iuknwn>=vel_indx && iuknwn<vel_indx+ndim*nder )
+                      node_dof_new[iuknwn] = 0.;
+                  }
+                  else if ( solve_iteration==2 &&
+                            solve_zero_diagonal_capture_step )
+                    tmp = 0.;
+                }
                 node_dof_new[iuknwn] += tmp;
                 if ( node_dof_new[iuknwn]<-EPS_SOL || node_dof_new[iuknwn]>EPS_SOL ) {
                   pri( "Error: the solution seems to diverge for unknown ", 

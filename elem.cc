@@ -23,6 +23,9 @@
 #define EPS_MATRIX 1.e-10
 
 long int *node_nel;
+// C145: set when an element freezes its released load (ELEMENT_RHSIDE_DELETE)
+// in this iteration; read and cleared by solve() at the first iteration.
+long int delete_capture_iteration = 0;
 double   *node_lhside;
 double   *node_rhside;
 double   *node_dof_tmp;
@@ -395,8 +398,22 @@ void elem( long int element, long int ithread )
     indx = inod*npuknwn;
     array_move( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), 
       &old_dof[inol*nuknwn], nuknwn );
-    array_move( db_dbl( NODE_DOF, inod, VERSION_NEW ), 
+    array_move( db_dbl( NODE_DOF, inod, VERSION_NEW ),
       &new_dof[inol*nuknwn], nuknwn );
+    // C145 (2026-12-04): the iteration that freezes the released load of a
+    // partially deleted element (ELEMENT_RHSIDE_DELETE not yet stored)
+    // evaluates the element in the state at the start of the step: zero
+    // velocity, so the displacement and stress are the old ones. The step
+    // predictor (new velocity = old velocity) gave an extrapolated stress
+    // (2 x the stress force in a linear case) and a released load out of
+    // equilibrium; the Professional 02-08-2026 freezes stress force plus
+    // body force at the old state (0 at equilibrium).
+    if ( materi_velocity && !stress_recovery_post_pass &&
+         db_active_index( ELEMENT_DELETE_FACTOR, element, VERSION_NORMAL ) &&
+         !db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) {
+      for ( idim=0; idim<ndim; idim++ )
+        new_dof[inol*nuknwn+vel_indx+idim*nder] = 0.;
+    }
     if ( materi_displacement ) {
       for ( idim=0; idim<ndim; idim++ ) {
         new_dof[inol*nuknwn+dis_indx+idim*nder] = 
@@ -1093,6 +1110,7 @@ void elem( long int element, long int ithread )
       length = nnol*npuknwn;
       db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside,
         length, VERSION_NORMAL, PUT );
+      delete_capture_iteration = 1;  // read by solve() (C145)
     }
     db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside_delete,
       ldum, VERSION_NORMAL, GET );

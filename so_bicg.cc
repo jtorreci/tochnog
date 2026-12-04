@@ -43,6 +43,8 @@ static double bicg_breakdown_initial_error = 0., bicg_breakdown_real_residual = 
 #define BICG_BREAKDOWN_REL 1.e-14
 #define BICG_FLOOR_ACCEPT 1.e-6
 #define EPS_P 1.e-10
+// C145: a zero diagonal marks a stiffless solver equation (so.cc)
+void solve_zero_diagonal_mark( long int ilocal );
 #define EPS_SYMMETRY 1.e-8
 #define MAX_PUKNWN_SYMMETRY 32
 
@@ -364,7 +366,10 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
     }
     else
       Ad2[i] = 0.;
-    if ( scalar_dabs(p_tmp[i])<EPS_P ) p_tmp[i] = 1.;
+    if ( scalar_dabs(p_tmp[i])<EPS_P ) {
+      p_tmp[i] = 1.;
+      solve_zero_diagonal_mark( i );
+    }
   }
 }
 // ---------------------------------------------------------------------------
@@ -984,7 +989,10 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
       p_tmp[ilocal] += p_thread[ithread*solve_nlocal+ilocal];
       residue[ilocal] += residue_thread[ithread*solve_nlocal+ilocal];
     }
-    if ( scalar_dabs(p_tmp[ilocal])<EPS_P ) p_tmp[ilocal] = 1.;
+    if ( scalar_dabs(p_tmp[ilocal])<EPS_P ) {
+      p_tmp[ilocal] = 1.;
+      solve_zero_diagonal_mark( ilocal );
+    }
   }
     // the residue of the current iterate, in the PRIMAL system:
     // residue = b_hat - A_hat x_hat (preconditioned). For a symmetric

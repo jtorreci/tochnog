@@ -89,6 +89,7 @@ static void bounda_rhside_snapshot_restore( void )
 // records (mpc_node_number, mpc_element_group, mpc_geometry,
 // mpc_linear_quadratic) and neither mpc_apply nor control_mpc_apply of
 // the control index switches them off (C41).
+extern long int solve_control_start;  // so.cc (C145)
 static long int mpc_records_active( long int icontrol )
 {
   long int ldum=0, max_index=-1, mpc_apply=-YES, any=0;
@@ -625,8 +626,14 @@ void top( void )
                     // active, 2 otherwise, as the Professional 02-08-2026
                     // (measured with mpc_node_number, mpc_element_group
                     // and mpc_geometry; mpc_apply -no gives 2)
+                    // C145 (2026-12-04): also 3 when the control index has
+                    // control_mesh_delete_geometry (slow or direct, even
+                    // when no element lies in the geometry), as the
+                    // Professional 02-08-2026
                     long int default_iterations = 2;
                     if ( mpc_records_active( icontrol ) ) default_iterations = 3;
+                    if ( db_active_index( CONTROL_MESH_DELETE_GEOMETRY,
+                           icontrol, VERSION_NORMAL ) ) default_iterations = 3;
                     iteration_min = default_iterations;
                     iteration_max = default_iterations;
                   }
@@ -647,6 +654,9 @@ void top( void )
                   ninc = db_len( CONTROL_TIMESTEP, icontrol, VERSION_NORMAL )/2;
                   if ( ninc==0 ) db_error( CONTROL_TIMESTEP, icontrol );
 		  
+                    // C145: the first solve of this control index resets
+                    // the stiffless dofs (so.cc solve_zero_diagonal_flag)
+                  solve_control_start = 1;
                     // time increments loop
                   for ( iinc=0; iinc<ninc; iinc++ ) {
                     time_old = time_current;

@@ -91,7 +91,8 @@ tria3 refined with `-nothing`:
 ## Pending
 
 - Slow deletion with gravity: a node shared only by partially deleted
-  elements moves far more than in the Professional: C145. (C124, the
+  elements moved far more than in the Professional: C145, closed
+  2026-12-04 (see delete_factor_element_matrix_scaling.md). (C124, the
   printing of `element_delete_factor` / `element_rhside_delete`, closed
   2026-11-27: both records are `external = 1`; the factor alone would make
   a `.dbs` fail as input.)

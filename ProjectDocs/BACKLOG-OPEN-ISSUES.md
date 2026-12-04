@@ -3214,10 +3214,11 @@ Original report:
 - **Severity:** LOW. **Effort:** small (file names in print_db.cc, as the other `-separate_*` printers).
 - **Resolution (2026-12-03):** `print_database()` writes the `-yes` contents to `<base>_<index>.dbs` (`-separate_index`, overwritten at every step of the index) or `<base>_<counter, 4 digits>.dbs` (`-separate_sequential`, one per print), = Professional 02-08-2026 probes and manual 6.265. Tests `control_print_database_separate_index1`, `control_print_database_separate_sequential1`. The Professional rejects `-yes`, which the GNU keeps (class C PRINT-DATABASE-YES).
 
-### C145. Slow deletion with gravity: displacement of a node of the partially deleted elements (C124 probes, 2026-11-27)
+### C145. Slow deletion with gravity: displacement of a node of the partially deleted elements (C124 probes, 2026-11-27) — RESOLVED 2026-12-04
 
 - **Found:** `delete_geometry_direct2` plus `group_materi_density 0 2.` and `force_gravity 0 -10.` (elements 1, 2, 5, 6 at `element_delete_factor` 0.4). Node 7 (1,1), shared only by those four elements: GNU vely -2.8e9 / -5.2e9 / -7.2e9 / -8.8e9 per step, Professional 02-08-2026 vely -740 (disy -184). `element_rhside_delete` and `element_delete_factor` equal the Professional; the other nodes agree. Pre-existing (the pre-C116 binary gives the same -8.8e9). Not investigated (see the stiffness scaling of `delete_factor_element_matrix_scaling`).
 - **Severity:** LOW. **Effort:** unknown.
+- **Resolution (2026-12-04, = Professional 02-08-2026):** node 7 lies only in deleted elements, whose matrix is zero, so its solver equation has no stiffness. (1) `so.cc`: a diagonal below `EPS_MAT` becomes the time increment instead of 1e-8 (Professional: velocity increment = load/dt, for dt 0.05 / 0.1 / 0.2, independent of E). (2) Stiffless equations follow the Professional's iteration rules: no update in the first iteration of a step, velocity reset to 0 in the first step of a control index that follows another one, no update in the second iteration of the step that freezes a released load. (3) `elem.cc`: the released load is frozen at the start-of-step state (zero element velocity); before, the step predictor froze about twice the stress force, and a deletion after a loaded step was off by 0.14 in node 3 disx. (4) `top.cc`: default iterations 3 with `control_mesh_delete_geometry`. 19 probes equal to 5e-10. Tests `delete_gravity_stiffless1`, `delete_released_load_state1`, `stiffless_dof_control_start1`.
 
 ### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27) — CLOSED 2026-11-29 (class A, with C136)
 
@@ -4316,7 +4317,7 @@ Original report:
 | VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional much lower (node 3 pres 1.91 vs 0.85) | MEDIUM | unknown |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
-| C145 | C124 probes | slow deletion with gravity: node shared by partially deleted elements, GNU vely -8.8e9 vs Professional -740 | LOW | unknown |
+| C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |
 | C146 | C124 probes | RESOLVED 2026-12-03 (= Professional). `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
 | C123 | F5 T4 U4 | default of `control_mesh_delete_geometry_projection_type`: manual 6.166 filled vs 6.173 `-project_exact`; Professional edge only — decided 2026-11-08: filled 6.166 default kept | LOW | — |
 | C122 | F5 T4 U3 | `-time_current` dependency at the end of the step (GNU) vs the middle of the step (Professional); Professional total-linear stress summed per step — decided 2026-11-08: class D, GNU kept | LOW | — |

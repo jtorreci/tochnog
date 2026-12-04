@@ -92,7 +92,8 @@ Tests (validation-suite/test-2026): `geometry_method1`-`5`,
 - Since C124 (2026-11-27) the `.dbs` prints `element_delete_factor` and
   `element_rhside_delete` of the partially deleted elements, as the
   Professional; a `.dbs` with them runs again as input. With gravity, a
-  node shared only by partially deleted elements moves far more in the GNU
-  than in the Professional (BACKLOG C145).
+  node shared only by partially deleted elements moved far more in the GNU
+  than in the Professional; equal since C145 (2026-12-04, see
+  [delete_factor_element_matrix_scaling](delete_factor_element_matrix_scaling.md)).
 - Before F5 T4 U4 the GNU used `-any` for `control_mesh_refine_locally_only`;
   it now uses `-all` like the manual and the Professional.
