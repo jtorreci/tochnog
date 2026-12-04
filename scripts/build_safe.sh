@@ -3368,6 +3368,12 @@ mpc_check mpc_element_group_eps_iso2 "5 -velx 3:1|5 -vely 3:1|7 -velx 4:1|7 -vel
 mpc_check mpc_element_group_eps_iso5 "101 -velx 3:0.75 4:0.25|111 -velx 3:0.5 4:0.5|121 -velx 1:0.000135985 2:0.000135979 3:0.499875 4:0.499853"
 mpc_check mpc_element_group_eps_iso6 "101 -velx 3:0.7 4:0.3|111 -velx 3:0.7 4:0.3|131 -velx 4:1"
 mpc_check mpc_element_group_eps_iso7 "101 -velx 3:0.28 6:0.84 9:-0.12|121 -velx 7:-0.105 8:0.91 9:0.195"
+# C148-TRIA3-WINDOW / C149 (2026-12-04): tria3 / tet4 window = distance to
+# the renormalized barycentric point below eps_iso times the shortest edge
+# (tria3 = Professional; tet4 nodes 111 / 121 differ: the Professional
+# mirrors them, DIVERGENCES C149-TET4-UNSIGNED-VOLUME)
+mpc_check mpc_element_group_eps_iso8 "101 -velx 1:0.0506645 2:0.949335|121 -velx 2:0.5 3:0.5|131 -velx 2:1"
+mpc_check mpc_element_group_eps_iso9 "101 -velx 1:0.50025 2:0.249875 3:0.249875|111 -velx 1:0.4003 2:0.29985 4:0.29985|121 -velx 1:0.40018 2:0.29991 4:0.29991"
 mpc_check mpc_element_group_keep1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_yes1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_no1 ""

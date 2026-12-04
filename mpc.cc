@@ -953,8 +953,10 @@ static long int mpc_closest_weights( double point[], double coords[],
 // element that contains the node within eps_iso, with the factors of the
 // clamped location. Simplex masters: the negative barycentric coordinates
 // are set to zero and the others renormalized (a node 4.e-4 outside the
-// edge of a unit tria3: 0.5002 0.4998); point_el accepts no node outside
-// a tet4 / tet10, so only the triangles get here (BACKLOG C149).
+// edge of a unit tria3: 0.5002 0.4998). A tria3 (2D) / tet4 (3D) accepts
+// a node outside when that renormalized point is closer than eps_iso
+// times the shortest edge (C148-TRIA3-WINDOW, C149); the tria6 / tet10
+// keep the point_el window (which accepts no node outside a tet10).
 // Tensor-product masters
 // (mpc_polish_dims): a node inside gets the shape functions at its
 // Gauss-Newton isoparametric location; a node outside is accepted when
@@ -971,6 +973,60 @@ static long int mpc_inside_weights( double point[], double coords[],
 
 {
   long int nnx=0, nny=0, nnz=0, i=0, idim=0;
+
+  if ( ( name==-TRIA3 && ndim==2 ) || ( name==-TET4 && ndim==3 ) ) {
+    // linear simplex (C148-TRIA3-WINDOW, C149): signed barycentric
+    // coordinates; outside, the negative ones are set to zero and the
+    // others renormalized, and the node is accepted when that point is
+    // closer than eps_iso times the shortest edge (= Professional
+    // 02-08-2026 for the tria3; its tet4 takes the first three
+    // coordinates from unsigned volumes, which the GNU does not copy:
+    // DIVERGENCES C149-TET4-UNSIGNED-VOLUME)
+    long int nl = ndim + 1;
+    double a[9], b[3], L[4];
+    for ( idim=0; idim<ndim; idim++ ) {
+      b[idim] = point[idim] - coords[idim];
+      for ( long int k=0; k<ndim; k++ )
+        a[idim*ndim+k] = coords[(k+1)*ndim+idim] - coords[idim];
+    }
+    if ( !mpc_polish_solve( ndim, a, b ) ) return 0;
+    L[0] = 1.;
+    for ( long int k=0; k<ndim; k++ ) {
+      L[k+1] = b[k];
+      L[0] -= b[k];
+    }
+    long int inside = 1;
+    double sum = 0.;
+    for ( i=0; i<nl; i++ ) {
+      if ( L[i]<-1.e-12 ) inside = 0;
+      if ( L[i]<0. ) L[i] = 0.;
+      sum += L[i];
+    }
+    if ( sum<=0. ) return 0;
+    for ( i=0; i<nl; i++ ) weight[i] = L[i]/sum;
+    if ( inside ) return 1;
+    double edge_min = -1.;
+    for ( i=0; i<nl; i++ ) {
+      for ( long int j=i+1; j<nl; j++ ) {
+        double d2 = 0.;
+        for ( idim=0; idim<ndim; idim++ ) {
+          double d = coords[j*ndim+idim] - coords[i*ndim+idim];
+          d2 += d*d;
+        }
+        if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
+      }
+    }
+    double d2 = 0.;
+    for ( idim=0; idim<ndim; idim++ ) {
+      double x = 0.;
+      for ( i=0; i<nl; i++ ) x += weight[i]*coords[i*ndim+idim];
+      d2 += ( x-point[idim] )*( x-point[idim] );
+    }
+    double d = sqrt( d2 );
+    if ( !( d<eps_iso*edge_min ) ) return 0;
+    *dist = d;
+    return 2;
+  }
 
   if ( name==-TRIA3 || name==-TRIA6 || name==-TET4 || name==-TET10 ) {
     if ( !point_el( point, coords, weight, name, nnol, eps_iso ) ) return 0;
