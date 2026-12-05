@@ -201,7 +201,7 @@ page lists its own in "Differences with the Professional version".
 - [group_groundflow_total_pressure_tension](group_groundflow_total_pressure_tension.md) — crack pressure block in materi.cc (groundflow_pressure).
 - [group_interface_groundflow_capacity](group_interface_groundflow_capacity.md) — lumped storage on pres dofs (interface.cc).
 - [group_interface_groundflow_permeability](group_interface_groundflow_permeability.md) — across-interface flow q=pe*(p1-p2) with symmetric tangent (interface.cc).
-- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — forced static pressure on opening interfaces (interface.cc).
+- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — crack water pressure on opened interface faces, mechanical assembly (interface.cc); class D.
 - [groundflow_flux_edge_normal](groundflow_flux_edge_normal.md) — nodal flux from edge-normal water flux (area.cc area(), type[5]).
 - [groundflow_phreatic_level](groundflow_phreatic_level.md) — single level: static split in groundflow_phreatic_coord (pres = Professional head, total = pres - rho*g_vert*z, K09) + free-surface dry zone (pres = rho*g_vert*z_L at/above the level, groundflow_phreatic_apply).
 - [groundflow_phreatic_project](groundflow_phreatic_level.md) — groundfl.cc groundflow_phreatic_project_height() in the free-surface block (dry node bounded to rho*g_vert times the projected height); the inclined-level helper groundflow_phreatic_level_reference() of F5 T5 U3b was removed by K09.

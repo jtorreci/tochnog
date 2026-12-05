@@ -199,7 +199,7 @@ page lists its own in "Differences with the Professional version".
 - [group_groundflow_total_pressure_tension](group_groundflow_total_pressure_tension.md) — static crack water pressure when plastic tension strain exceeds a threshold.
 - [group_interface_groundflow_capacity](group_interface_groundflow_capacity.md) — lumped storage in the pressure dofs of interface elements.
 - [group_interface_groundflow_permeability](group_interface_groundflow_permeability.md) — water flow across the interface q = pe*(p1-p2).
-- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — forced static pressure when the interface normal strain opens.
+- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — crack water pressure (static from water_height or pore pressure) on opened interface faces.
 - [groundflow_flux_edge_normal](groundflow_flux_edge_normal.md) — distributed water flux normal to an edge (11-keyword family).
 - [groundflow_phreatic_level](groundflow_phreatic_level.md) — single groundwater level (phreatic line): static pressure split + free-surface dry zone (p_total = 0 at/above the level).
 - [groundflow_phreatic_project](groundflow_phreatic_level.md) — dry nodes take the head of the nearest point of an inclined level line (6.582, F5 T5 U3b).

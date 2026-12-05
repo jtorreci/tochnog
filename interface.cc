@@ -170,7 +170,7 @@ void interface_element( long int element, long int name,
   double dtime=0., kn=0., kt1=0., kt2=0., tmp=0., ddum[1],
     normal[MDIM], tangent[MDIM], tangent2[MDIM], du[MDIM],
     du_norm=0., du_tang=0., du_tang2=0., stress_normal=0., stress_shear=0.,
-    stress_shear2=0., strain_normal=0., strain_eff=0.,
+    stress_shear2=0., strain_normal=0.,
     gap=0., tension_limit=0.,
     residual_factor=0.01, phi=0., c=0., phi_flow=0.,
     ddum3[DATA_ITEM_SIZE], // db() GET writes the stored length, not length_stiff
@@ -985,9 +985,52 @@ void interface_element( long int element, long int name,
   // per side (SINGULAR for ns1>1) and applied ns1 times the force.
   // The Professional nodal force is weight_i * sigma_i (interface1:
   // loads -1,-4,-1 = (1/6,4/6,1/6)*(-6)).
+  // group_interface_groundflow_total_pressure_tension (manual 6.635): an
+  // OPEN interface (accumulated normal strain of the pair, strain_eff_ip,
+  // above strain_normal_minimum) is a water-filled crack. Its faces carry
+  // the water pressure P, the static pressure rho*g*(water_height - z) of
+  // the pair when it is larger in absolute value than the pore pressure
+  // of the groundflow equation (mean of the pair's nodal total pressures,
+  // groundflow_phreatic_coord as in materi.cc). P is compression-negative
+  // as every Tochnog pressure and is added to the normal stress of the
+  // pair in the assembly only (the recorded interface stress stays
+  // effective, like materi_stress): a negative P pushes the faces apart.
+  // The static pressure is clamped to <= 0 (no suction above the water
+  // height). GNU only: the Professional 02-08-2026 ignores the record
+  // (VG-SUCTION-DOF, 2026-12-05, class D).
+  double *crack_pres_ip = get_new_dbl( ns1 );
+  array_set( crack_pres_ip, 0., ns1 );
+  if ( materi_velocity && groundflow_pressure &&
+      db_active_index( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION,
+      element_group, VERSION_NORMAL ) ) {
+    double gitpt[2], dens_w=0., grav[MDIM];
+    db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
+      idum, gitpt, ldum, VERSION_NORMAL, GET );
+    db( GROUNDFLOW_DENSITY, 0, idum, &dens_w, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    force_gravity_calculate( grav );
+    for ( inol=0; inol<ns1; inol++ ) {
+      if ( strain_eff_ip[inol] <= gitpt[0] ) continue;
+      double p_pore = 0., z_pair = 0.;
+      for ( jnol=0; jnol<2; jnol++ ) {
+        long int inod = inol + ( jnol ? ns1 : 0 );
+        double tp = 0., sp = 0., loc = 0.;
+        groundflow_phreatic_coord( nodes[inod], &coord[inod*ndim],
+          &new_dof[inod*nuknwn], tp, sp, loc, NULL );
+        p_pore += 0.5 * tp;
+        z_pair += 0.5 * coord[inod*ndim+ndim-1];
+      }
+      double p_static = grav[ndim-1] * dens_w * ( gitpt[1] - z_pair );
+      if ( p_static > 0. ) p_static = 0.;
+      crack_pres_ip[inol] = p_pore;
+      if ( scalar_dabs(p_static) > scalar_dabs(p_pore) )
+        crack_pres_ip[inol] = p_static;
+    }
+  }
+
   for ( inol=0; inol<ns1; inol++ ) {
     double w_i = w_ip[inol] * iface_measure;
-    double s_normal_i = stress_normal_ip[inol];
+    double s_normal_i = stress_normal_ip[inol] + crack_pres_ip[inol];
     double s_shear_i  = rhs_shear_ip[inol];
     double s_shear2_i = rhs_shear2_ip[inol];
     double stiff_n_i = stiff_normal_ip[inol];
@@ -1227,7 +1270,7 @@ void interface_element( long int element, long int name,
   delete[] strain_normal_old_ip; delete[] force_norm_ip;
   delete[] f_t_old_ip; delete[] f_t_ip;
   delete[] f_t2_old_ip; delete[] f_t2_ip;
-  delete[] stiff_normal_ip; delete[] stress_normal_ip;
+  delete[] stiff_normal_ip; delete[] stress_normal_ip; delete[] crack_pres_ip;
   delete[] stress_shear_ip; delete[] stress_shear2_ip;
   delete[] stiff_tang_ip; delete[] stiff_tang2_ip;
   delete[] plastified_ip;
@@ -1238,10 +1281,8 @@ void interface_element( long int element, long int name,
   // length (2D) or area (3D), assembled on the pressure dofs of the
   // facing node pairs. group_interface_groundflow_capacity adds a storage
   // term on the pressure dofs of the interface nodes.
-  // group_interface_groundflow_total_pressure_tension: when the accumulated
-  // normal strain exceeds strain_normal_minimum (crack open), the static
-  // water pressure from water_height is used instead of the pore pressure
-  // from the groundflow equation when it is larger in absolute value.
+  // (group_interface_groundflow_total_pressure_tension is a mechanical
+  // crack pressure, assembled with the normal stress above.)
   if ( groundflow_pressure ) {
     double pe_iface = 0., C_iface = 0.;
     long int has_pe = 0, has_C = 0;
@@ -1249,9 +1290,7 @@ void interface_element( long int element, long int name,
       &pe_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
     has_C  = db( GROUP_INTERFACE_GROUNDFLOW_CAPACITY, element_group, idum,
       &C_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    if ( has_pe || has_C || db_active_index(
-        GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-        VERSION_NORMAL ) ) {
+    if ( has_pe || has_C ) {
       // storage term on the pressure dofs of the interface nodes (lumped)
       // (K04 ground9, 2026-10-06): per unit length/area like the
       // permeability, the storage C*w_i*L of a facing pair split evenly
@@ -1294,26 +1333,6 @@ void interface_element( long int element, long int name,
           element_matrix[jn1*nnol*npuknwn+jn2] -= pe_i;
           element_matrix[jn2*nnol*npuknwn+jn1] -= pe_i;
           element_matrix[jn2*nnol*npuknwn+jn2] += pe_i;
-        }
-      }
-      // crack pressure: static water pressure on an opened interface
-      if ( db_active_index( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION,
-          element_group, VERSION_NORMAL ) ) {
-        double gitpt[2], dens=0.;
-        db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-          idum, gitpt, ldum, VERSION_NORMAL, GET );
-        db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
-        force_gravity_calculate( force_gravity );
-        if ( strain_eff > gitpt[0] && dens>0. ) {
-          for ( inol=0; inol<nnol; inol++ ) {
-            long int jndx = inol*npuknwn + pres_indx/nder;
-            double static_pres =
-              force_gravity[ndim-1] * dens * gitpt[1];
-            double pres_n = new_dof[inol*nuknwn+pres_indx];
-            if ( scalar_dabs(static_pres) > scalar_dabs(pres_n) )
-              element_rhside[jndx] += static_pres - pres_n;
-          }
         }
       }
     }

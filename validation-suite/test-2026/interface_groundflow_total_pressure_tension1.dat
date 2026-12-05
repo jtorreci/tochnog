@@ -1,0 +1,84 @@
+(group_interface_groundflow_total_pressure_tension (manual Professional
+ 6.635): crack water pressure on an OPEN interface. Three independent
+ columns: interface (side 1 fixed) + elastic block E=1000 on top (top
+ fixed), head -2 prescribed everywhere, gravity -1, water density 1, so
+ the pore pressure is p = -2 + z (block mean -1.5, which already loads
+ the block face; pre-existing). Analytic disy of the interface side 2:
+ column 1 threshold -1 (open), water_height 5: P = static -5 wins over
+   pore -2: disy = (5 - 1.5)/1000 = 0.0035.
+ column 2 threshold 1e-3: stays closed, no crack pressure: the block pore
+   pressure alone, -1.5/(1000+1000) = -0.00075.
+ column 3 threshold -1, water_height 1: static -1, pore -2 wins:
+   disy = (2 - 1.5)/1000 = 0.0005.
+ GNU only: the Professional 02-08-2026 ignores the record (class D).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+groundflow_pressure
+end_initia
+node 1 0.0 0
+node 2 1.0 0
+node 3 0.0 0
+node 4 1.0 0
+node 5 0.0 1
+node 6 1.0 1
+element 1 -quad4 1 2 3 4
+element_group 1 10
+element 2 -quad4 3 4 5 6
+element_group 2 0
+node 7 3.0 0
+node 8 4.0 0
+node 9 3.0 0
+node 10 4.0 0
+node 11 3.0 1
+node 12 4.0 1
+element 3 -quad4 7 8 9 10
+element_group 3 11
+element 4 -quad4 9 10 11 12
+element_group 4 0
+node 13 6.0 0
+node 14 7.0 0
+node 15 6.0 0
+node 16 7.0 0
+node 17 6.0 1
+node 18 7.0 1
+element 5 -quad4 13 14 15 16
+element_group 5 12
+element 6 -quad4 15 16 17 18
+element_group 6 0
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+group_type 10 -materi -groundflow
+group_interface 10 -yes
+group_interface_materi_memory 10 -total_linear
+group_interface_materi_elasti_stiffness 10 1000. 1000.
+group_interface_groundflow_total_pressure_tension 10 -1.0 5.0
+group_type 11 -materi -groundflow
+group_interface 11 -yes
+group_interface_materi_memory 11 -total_linear
+group_interface_materi_elasti_stiffness 11 1000. 1000.
+group_interface_groundflow_total_pressure_tension 11 0.001 5.0
+group_type 12 -materi -groundflow
+group_interface 12 -yes
+group_interface_materi_memory 12 -total_linear
+group_interface_materi_elasti_stiffness 12 1000. 1000.
+group_interface_groundflow_total_pressure_tension 12 -1.0 1.0
+bounda_dof 0 -ra 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 -ra -velx
+bounda_dof 1 -ra 1 2 5 6 7 8 11 12 13 14 17 18 -ra -vely
+bounda_dof 2 -ra 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 -ra -pres
+bounda_time 2 0. -2. 1. -2.
+force_gravity 0 -1
+groundflow_density 1
+control_timestep 0 1. 1.
+control_timestep_iterations 0 20
+target_item 1 -node_dof 3 -disy
+target_value 1 0.0035 1.e-10
+target_item 2 -node_dof 9 -disy
+target_value 2 -0.00075 1.e-10
+target_item 3 -node_dof 15 -disy
+target_value 3 0.0005 1.e-10
+end_data
