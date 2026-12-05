@@ -3143,6 +3143,11 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
+### VG-GSAT-MIXED-GROUPS. Transient nodal saturation at nodes of non-van-Genuchten groups (VG-KREL, 2026-12-05)
+
+- **Found** building the VG-KREL floor test: a pair of quad4 in series (group 1 saturated, group 2 van Genuchten `0.1 1 0.1 1 2`, pore pressure 50, initial `groundflow_saturation` 1, dt 1e3). Nodal saturation after 1 / 3 / 10 steps: node only in the saturated element GNU 1 / 1 / 1, Professional 0.759 / 0.393 / 0.2773; shared node GNU 0.638 / 0.367 / 0.2772 (factor 0.5 per step), Professional 0.457 / 0.319 / 0.2768; node only in the van Genuchten element 0.27650 in both from the first step. Heads identical. In the GNU only van Genuchten elements contribute to the lumped recovery (`groundfl.cc`); the Professional also relaxes the nodes of the saturated element and couples the nodes. Probes: scratch `vgk/mx1`, `mx3`, `mx10` (gen.py with 1 / 3 / 10 steps).
+- **Severity**: LOW (transient output of the nodal saturation; the flow uses the point values). **Effort**: unknown (measure the Professional recovery rule: per-node relaxation, group 1 contribution, coupling).
+
 ### VG-KREL. van Genuchten relative permeability under suction differs from the Professional (VG-SUCTION-DOF, 2026-12-03) — CLASS D 2026-12-05
 
 - **Found** closing VG-SUCTION-DOF: with the saturation equal to the Professional 02-08-2026 (total pore pressure at the integration point, saturated for p <= 0, lumped nodal recovery), a steady column with a real suction still differs. 2 quad4, head 0 at the bottom and 10 at the top, rho 1, g -1, `0.1 1 0.1 1 2`: node 3 pres 1.9117 in the GNU and 0.85224 in the Professional. The Professional is converged (20 iterations give the same) and its printed saturation follows its own head exactly. In a 10-element column, the flux balance gives a top-to-bottom k ratio of 2.9e-4 in the Professional against 9.5e-3 from the manual Mualem formula. A Python model of the manual formula reproduces the GNU exactly; k^2, the element centre, the nodal saturation, Se and S do not reproduce the Professional.
@@ -4319,6 +4324,7 @@ Original report:
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
 | VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional exp(-c ga phi); CLASS D 2026-12-05, default floor 1e-4 converged | MEDIUM | done |
+| VG-GSAT-MIXED-GROUPS | VG-KREL | transient nodal groundflow_saturation at nodes of a non-van-Genuchten group: GNU keeps them / relaxes by 0.5 per step, the Professional relaxes all nodes, coupled | LOW | unknown |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |

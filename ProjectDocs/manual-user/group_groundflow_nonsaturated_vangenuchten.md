@@ -89,6 +89,11 @@ as the Professional.
   `krel = exp(-c * ga * phi_p)` instead, with a factor `c` that depends on
   `gl` and `gn` (4.46 for `gl` 0, `gn` 2) and almost vanishes for `gn` >= 4,
   which is not physical. GNU keeps the manual formula.
+- With several element groups, the nodal saturation of nodes touched by a
+  group without this record differs during the first time steps (row
+  VG-GSAT-MIXED-GROUPS): GNU recovers it only from the van Genuchten
+  elements, the Professional relaxes every node. Both tend to the same
+  value.
 - The default floor of `krel` is `1.e-4` in both programs
   (`group_groundflow_nonsaturated_eps_permeability`).
 - The Professional stops with an input error unless `post_calcul
