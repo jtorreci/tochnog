@@ -73,6 +73,11 @@
   Professional.
 - `test-2026/groundflow_vangenuchten_krel_floor1`: default `krel` floor
   1e-4 at deep suction, the Professional heads.
+- `test-2026/groundflow_vangenuchten_mixed_groups1`: pins the GNU nodal
+  recovery next to a saturated group (class D VG-GSAT-MIXED-GROUPS). The
+  Professional rule, measured exactly: the lumped projection with the
+  interpolated current nodal values in elements without the law, applied
+  iterations + 1 times per step. Not followed.
 
 ## Pending
 
