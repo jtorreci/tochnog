@@ -652,15 +652,34 @@ long int groundflow_static_pressure_group( long int element_group )
 // pore pressure (bottom sigyy -1995, like the uncorrected GNU).
 
 {
+  if ( groundflow_pressure ) return 0;
+  if ( !groundflow_static_pressure_active() ) return 0;
+  return group_type_has_groundflow( element_group );
+}
+
+long int group_type_has_groundflow( long int element_group )
+{
+  return group_type_has( element_group, -GROUNDFLOW );
+}
+
+long int group_type_has( long int element_group, long int type )
+
+// 1 when the group_type of element_group holds type (e.g. -GROUNDFLOW).
+// With -GROUNDFLOW (group_type_has_groundflow): only such
+// groups carry the pore pressure on the skeleton (manual Professional:
+// the total stress = effective stress + pore pressure "will only be done
+// for isoparametric finite elements which have groundflow data
+// specified"), and only such interface groups load their faces with it
+// (GF-PORE-PRESSURE-GROUPS, measured on the Professional 02-08-2026).
+
+{
   long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
   double ddum[1];
 
-  if ( groundflow_pressure ) return 0;
-  if ( !groundflow_static_pressure_active() ) return 0;
   db( GROUP_TYPE, element_group, types, ddum, len_type,
     VERSION_NORMAL, GET_IF_EXISTS );
   for ( itype=0; itype<len_type; itype++ ) {
-    if ( types[itype]==-GROUNDFLOW ) return 1;
+    if ( types[itype]==type ) return 1;
   }
   return 0;
 }

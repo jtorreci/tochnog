@@ -4,6 +4,8 @@
   group_groundflow_permeability (build_safe.sh greps the .dbs). The
   database edit and the total pressures equal the Professional 02-08-2026
   (bottom head -3; K09: the pres dof is the head, the same input as the Professional).
+  Group 2 (no -groundflow after the edit) carries no pore pressure on the
+  skeleton (GF-PORE-PRESSURE-GROUPS): top disy = the Professional.
 )
 echo -no
 number_of_space_dimensions 2
@@ -53,4 +55,6 @@ target_item 0 -node_dof_calcul 1 0
 target_value 0 -3. 1.e-6
 target_item 1 -node_dof_calcul 5 0
 target_value 1 -1. 1.e-6
+target_item 2 -node_dof 7 -disy
+target_value 2 -5.464051542641e-03 1.e-10
 end_data

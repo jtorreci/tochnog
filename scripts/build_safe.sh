@@ -1808,6 +1808,7 @@ run_ok "$T2026" groundflow_permeability_vertical_stress1
 run_ok "$T2026" groundflow_permeability_vertical_stress2
 run_ok "$T2026" groundflow_permeability_vertical_stress3
 run_ok "$T2026" interface_groundflow_total_pressure_tension1
+run_ok "$T2026" groundflow_pore_pressure_groups1
 # C152 (2026-12-03): accumulated interface strain output + GNU increment record
 run_ok "$T2026" interface_strain_accumulated1
 run_ok "$T2026" interface_strain_reset1

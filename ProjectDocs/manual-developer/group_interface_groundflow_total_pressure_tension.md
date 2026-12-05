@@ -3,14 +3,15 @@
 ## Files and functions
 
 - `interface.cc` — `interface_element()`, just before the mechanical
-  assembly loop: `crack_pres_ip[ns1]` (one value per facing pair). When
-  `materi_velocity`, `groundflow_pressure` and the record are active, for
-  every pair with `strain_eff_ip[i] > strain_normal_minimum`:
-  - `p_pore` = mean of `groundflow_phreatic_coord()` total pressure of the
-    two nodes (head minus `rho*g_vert*z`, the same helper as materi.cc for
-    the continuum pore pressure);
-  - `p_static = g_vert * rho_w * (water_height - z_pair)`, clamped to <= 0;
-  - `crack_pres_ip[i]` = the one with the larger absolute value.
+  assembly loop: `crack_pres_ip[ns1]` (one value per facing pair), computed
+  for an interface group with `-materi` (`group_type_has`) when
+  `materi_velocity` and `groundflow_pressure` are active:
+  - with `-groundflow`: `crack_pres_ip[i]` = mean of the
+    `groundflow_phreatic_coord()` total pressures of the two nodes
+    (GF-PORE-PRESSURE-GROUPS, open or closed);
+  - with this record and `strain_eff_ip[i] > strain_normal_minimum`:
+    `p_static = g_vert * rho_w * (water_height - z_pair)`, clamped to <= 0,
+    replaces it when larger in absolute value.
   The assembly uses `s_normal_i = stress_normal_ip[i] + crack_pres_ip[i]`
   for the rhs only (explicit load, no matrix term); the recorded stress
   `stress_normal_ip` stays the contact stress.
@@ -34,14 +35,13 @@
 ## Verification
 
 - `test-2026/interface_groundflow_total_pressure_tension1`: three columns
-  with analytic targets (1e-10); fails on the previous binary.
+  with analytic targets (1e-10: 0.005 / 0.002 / 0.002, re-derived with
+  GF-PORE-PRESSURE-GROUPS); fails on the previous binaries.
 
 ## Hardcoded parameters / pending refactorings
 
 - Explicit load (rhs only): no tangent term for the dependence of `P` on
   the head; converges in the Newton-like iterations because `P` is
   independent of the displacement.
-- The continuum (`-materi` groups) adds the pore pressure to its total
-  stress also next to a closed interface, while the interface carries no
-  pore pressure when closed (pre-existing; candidate side item, see
-  BACKLOG VG-SUCTION-DOF).
+- The pore pressure of `-groundflow` continuum groups and interfaces:
+  [groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md).

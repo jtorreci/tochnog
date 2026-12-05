@@ -2541,6 +2541,8 @@ long int  groundflow_phreatic_level_multiple_active( void );
 void      groundflow_phreatic_only_apply( void );
 long int  groundflow_static_pressure_active( void );
 long int  groundflow_static_pressure_group( long int element_group );
+long int  group_type_has_groundflow( long int element_group );
+long int  group_type_has( long int element_group, long int type );
 void      group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
             long int element_group, long int &plasti_on_boundary );
 void      hypoplasticity( long int element, long int gr,

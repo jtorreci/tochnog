@@ -985,32 +985,42 @@ void interface_element( long int element, long int name,
   // per side (SINGULAR for ns1>1) and applied ns1 times the force.
   // The Professional nodal force is weight_i * sigma_i (interface1:
   // loads -1,-4,-1 = (1/6,4/6,1/6)*(-6)).
-  // group_interface_groundflow_total_pressure_tension (manual 6.635): an
-  // OPEN interface (accumulated normal strain of the pair, strain_eff_ip,
-  // above strain_normal_minimum) is a water-filled crack. Its faces carry
-  // the water pressure P, the static pressure rho*g*(water_height - z) of
-  // the pair when it is larger in absolute value than the pore pressure
-  // of the groundflow equation (mean of the pair's nodal total pressures,
-  // groundflow_phreatic_coord as in materi.cc). P is compression-negative
-  // as every Tochnog pressure and is added to the normal stress of the
-  // pair in the assembly only (the recorded interface stress stays
-  // effective, like materi_stress): a negative P pushes the faces apart.
-  // The static pressure is clamped to <= 0 (no suction above the water
-  // height). GNU only: the Professional 02-08-2026 ignores the record
-  // (VG-SUCTION-DOF, 2026-12-05, class D).
+  // Water pressure on the interface faces (GF-PORE-PRESSURE-GROUPS,
+  // measured on the Professional 02-08-2026): an interface group with
+  // -groundflow in its group_type loads its faces with the pore pressure
+  // P of each facing pair, the mean of the nodal total pressures of the
+  // pair (groundflow_phreatic_coord, as materi.cc for the continuum), open
+  // or closed. P is compression-negative and is added to the normal stress
+  // of the pair in the assembly only: the recorded interface stress stays
+  // the contact stress (the Professional element_interface_intpnt_stress
+  // is kn*u). A negative P pushes the faces apart.
+  // group_interface_groundflow_total_pressure_tension (manual 6.635): on an
+  // OPEN pair (accumulated normal strain strain_eff_ip above
+  // strain_normal_minimum, a water-filled crack) the static pressure
+  // rho*g*(water_height - z) of the pair (clamped to <= 0, no suction above
+  // the water height) replaces P when it is larger in absolute value.
+  // GNU only: the Professional ignores this record (class D
+  // VG-SUCTION-DOF-CRACK).
   double *crack_pres_ip = get_new_dbl( ns1 );
   array_set( crack_pres_ip, 0., ns1 );
+  // Only a mechanical interface group (-materi in group_type) is loaded: a
+  // groundflow-only interface gets no face pressure (Professional
+  // 02-08-2026, groundflow_interface_velocity2: interface strain 0).
   if ( materi_velocity && groundflow_pressure &&
-      db_active_index( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION,
-      element_group, VERSION_NORMAL ) ) {
-    double gitpt[2], dens_w=0., grav[MDIM];
-    db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-      idum, gitpt, ldum, VERSION_NORMAL, GET );
-    db( GROUNDFLOW_DENSITY, 0, idum, &dens_w, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
-    force_gravity_calculate( grav );
-    for ( inol=0; inol<ns1; inol++ ) {
-      if ( strain_eff_ip[inol] <= gitpt[0] ) continue;
+      group_type_has( element_group, -MATERI ) ) {
+    long int has_gf = group_type_has_groundflow( element_group );
+    long int has_crack = db_active_index(
+      GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
+      VERSION_NORMAL );
+    double gitpt[2] = { 0., 0. }, dens_w=0., grav[MDIM];
+    if ( has_crack ) {
+      db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
+        idum, gitpt, ldum, VERSION_NORMAL, GET );
+      db( GROUNDFLOW_DENSITY, 0, idum, &dens_w, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      force_gravity_calculate( grav );
+    }
+    for ( inol=0; inol<ns1 && ( has_gf || has_crack ); inol++ ) {
       double p_pore = 0., z_pair = 0.;
       for ( jnol=0; jnol<2; jnol++ ) {
         long int inod = inol + ( jnol ? ns1 : 0 );
@@ -1020,11 +1030,13 @@ void interface_element( long int element, long int name,
         p_pore += 0.5 * tp;
         z_pair += 0.5 * coord[inod*ndim+ndim-1];
       }
-      double p_static = grav[ndim-1] * dens_w * ( gitpt[1] - z_pair );
-      if ( p_static > 0. ) p_static = 0.;
-      crack_pres_ip[inol] = p_pore;
-      if ( scalar_dabs(p_static) > scalar_dabs(p_pore) )
-        crack_pres_ip[inol] = p_static;
+      if ( has_gf ) crack_pres_ip[inol] = p_pore;
+      if ( has_crack && strain_eff_ip[inol] > gitpt[0] ) {
+        double p_static = grav[ndim-1] * dens_w * ( gitpt[1] - z_pair );
+        if ( p_static > 0. ) p_static = 0.;
+        if ( scalar_dabs(p_static) > scalar_dabs(crack_pres_ip[inol]) )
+          crack_pres_ip[inol] = p_static;
+      }
     }
   }
 

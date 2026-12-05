@@ -303,6 +303,13 @@ corpus) converged to a non-uniform traction instead of the equilibrium
 `sigma_n = n·sigma·n`. The Professional-validated unit-length behaviour
 is unchanged.
 
+## Ground water pressure on the faces
+
+An interface group with `-materi -groundflow` in `group_type` is loaded on
+its faces by the pore pressure of each facing pair (open or closed), as the
+Professional; see
+[groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md).
+
 ## Differences with the Professional version
 
 - Default gap and opened interfaces: the GNU follows the Professional

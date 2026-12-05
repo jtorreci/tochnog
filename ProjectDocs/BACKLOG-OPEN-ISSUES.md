@@ -3151,7 +3151,7 @@ Original report:
 - **Side finding (opened as class B GF-PORE-PRESSURE-GROUPS 2026-12-05)**: the continuum adds the pore pressure to its total stress (also in `-materi`-only groups when `groundflow_pressure` is on) while a closed interface carries no pore pressure, so the block face is pushed against the interface (in the crack test a closed column gets -1.5/(E+kn)). In the `itp` probe (head -10) the GNU interface closes (normal strain -0.0035) while the Professional opens it (+0.0075); without groundflow both give 0.0074990. Not measured further.
 - **Severity**: LOW.
 
-### GF-PORE-PRESSURE-GROUPS. Pore pressure on the skeleton in groups without -groundflow and on interfaces (VG-SUCTION-DOF side finding, 2026-12-05) — OPEN class B
+### GF-PORE-PRESSURE-GROUPS. Pore pressure on the skeleton in groups without -groundflow and on interfaces (VG-SUCTION-DOF side finding, 2026-12-05) — RESOLVED 2026-12-05 = Professional
 
 - **Found** closing VG-SUCTION-DOF-CRACK: with the `itp` probe (head -10) the GNU interface closes (normal strain -0.0035) while the Professional opens it (+0.0075).
 - **Investigation (2026-12-05, scratch `ipc`, gen.py / gen2.py)**: column of an explicit quad4 interface (side 1 fixed) + elastic block E 1000 (top fixed or pushed -0.01), kn 1000, heads prescribed, gravity -1, rho 1, no `group_interface_groundflow_total_pressure_tension`. Professional 02-08-2026 rule, exact in every probe:
@@ -3159,7 +3159,8 @@ Original report:
   2. An interface group with `-groundflow` loads its faces with the pore pressure, open or closed: P = mean of the pair's nodal total pressures (sides -4 / -2 -> -3, probes s1, s2; elevation z0 1, h -3 -> -2, s3; gravity 0, s7). Closed under compression: kn*u + P = block stress (s4: u3 -0.004 = (-10+2)/2000; recorded `element_interface_intpnt_stress` -4 = kn*u, the contact stress; block sigyy -6). Without `-groundflow` in the interface group: no pressure (s5, d). The GNU interface never carries the pore pressure (only the crack record since ab1ed98).
   3. A `-groundflow` group without any `group_groundflow_*` data stops the Professional (`Error, no GROUP_GROUNDFLOW_* data detected for group: 0`, s6); the GNU runs.
 - **Scope**: validation suite inputs with `groundflow_pressure` and a `-materi` group without `-groundflow`: 2 (`alias_names_2026_4`, `interface_groundflow_total_pressure_tension1`).
-- **Severity**: MEDIUM (wrong total stress next to non-groundflow groups and interfaces). **Effort**: small (group check in materi.cc; pair pore pressure in interface.cc, which the crack record then overrides when open).
+- **Severity**: MEDIUM (wrong total stress next to non-groundflow groups and interfaces).
+- **Resolution (2026-12-05, owner "si, convergemos al Pro")**: `group_type_has()` / `group_type_has_groundflow()` (groundfl.cc); materi.cc adds the pore pressure only in `-groundflow` groups; interface.cc loads the faces of a `-materi -groundflow` interface group with the pair mean total pressure, open or closed (the crack record replaces it on an opened pair). A groundflow-only interface (no `-materi`) gets no load: the Professional gives strain 0 on `groundflow_interface_velocity2`. Tests: `groundflow_pore_pressure_groups1` (6 columns = Professional), `groundflow_phreatic_only1` (top disy now = Professional -5.464051542641e-03, new target), `interface_groundflow_total_pressure_tension1` re-derived (0.005 / 0.002 / 0.002); all three fail on the previous binary. Differential on the 99 groundflow / interface inputs: only these three. Item 3 left as class C GF-GROUP-NO-DATA.
 
 ### VG-GSAT-MIXED-GROUPS. Transient nodal saturation at nodes of non-van-Genuchten groups (VG-KREL, 2026-12-05) — CLASS D 2026-12-05
 

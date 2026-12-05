@@ -23,11 +23,16 @@ pressure of the environment, for a critical (safe) cracking analysis.
 
 The check and the pressure are evaluated per integration point (facing node
 pair), with the vertical coordinate `z` of the pair and the mean pore
-pressure of its two nodes. The recorded interface stress
-(`element_interface_intpnt_stress`) stays the effective (contact) stress;
-the crack pressure is only added to the forces on the interface sides.
+pressure of its two nodes. An interface group with `-materi -groundflow`
+already carries that pore pressure on its faces, open or closed (see
+[groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md)); this
+record only replaces it by the static pressure on an opened pair. In a
+group without `-groundflow` the comparison is with 0. The recorded interface
+stress (`element_interface_intpnt_stress`) stays the contact stress; the
+water pressure is only added to the forces on the interface sides.
 
-Requires `materi_velocity`, `groundflow_pressure`, `force_gravity` and
+Requires `materi_velocity`, `groundflow_pressure`, `-materi` in the
+`group_type` of the interface group, `force_gravity` and
 `groundflow_density`.
 
 ## Usage
@@ -58,8 +63,8 @@ group_interface_groundflow_total_pressure_tension 10
 
 Complete example with analytic targets:
 `validation-suite/test-2026/interface_groundflow_total_pressure_tension1.dat`
-(static pressure wins, closed interface without pressure, pore pressure
-wins).
+(static pressure wins, crack threshold not reached: pore pressure only,
+pore pressure wins).
 
 ## Differences with the Professional version
 

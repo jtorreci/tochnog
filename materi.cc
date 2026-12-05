@@ -821,7 +821,10 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // forces on nodes
   if ( materi_stress ) {
     array_move( new_sig, total_new_sig, MDIM*MDIM );
-    if ( groundflow_pressure ) {
+    // only groups with -groundflow in group_type carry the pore pressure
+    // (GF-PORE-PRESSURE-GROUPS, manual Professional 2.4, Professional
+    // 02-08-2026: a -materi group next to groundflow groups gets none)
+    if ( groundflow_pressure && group_type_has_groundflow( gr ) ) {
       double gpf = 1.;
       db( GROUNDFLOW_PRESSURE_FACTOR, 0, idum, &gpf, ldum,
         VERSION_NORMAL, GET_IF_EXISTS );

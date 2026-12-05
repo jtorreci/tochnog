@@ -1,15 +1,16 @@
 (group_interface_groundflow_total_pressure_tension (manual Professional
  6.635): crack water pressure on an OPEN interface. Three independent
- columns: interface (side 1 fixed) + elastic block E=1000 on top (top
- fixed), head -2 prescribed everywhere, gravity -1, water density 1, so
- the pore pressure is p = -2 + z (block mean -1.5, which already loads
- the block face; pre-existing). Analytic disy of the interface side 2:
- column 1 threshold -1 (open), water_height 5: P = static -5 wins over
-   pore -2: disy = (5 - 1.5)/1000 = 0.0035.
- column 2 threshold 1e-3: stays closed, no crack pressure: the block pore
-   pressure alone, -1.5/(1000+1000) = -0.00075.
+ columns: interface group -materi -groundflow (side 1 fixed) + elastic
+ block E=1000, group -materi only (no pore pressure, GF-PORE-PRESSURE-GROUPS)
+ on top (top fixed), head -2 prescribed everywhere, gravity -1, water
+ density 1, so the interface pair carries its pore pressure -2 (open or
+ closed) and opens: disy = |P|/1000.
+ column 1 threshold -1, water_height 5: static -5 wins over pore -2:
+   disy = 0.005.
+ column 2 threshold 0.01: opening 0.002 stays below it: pore -2 only:
+   disy = 0.002.
  column 3 threshold -1, water_height 1: static -1, pore -2 wins:
-   disy = (2 - 1.5)/1000 = 0.0005.
+   disy = 0.002.
  GNU only: the Professional 02-08-2026 ignores the record (class D).)
 echo -no
 number_of_space_dimensions 2
@@ -61,7 +62,7 @@ group_type 11 -materi -groundflow
 group_interface 11 -yes
 group_interface_materi_memory 11 -total_linear
 group_interface_materi_elasti_stiffness 11 1000. 1000.
-group_interface_groundflow_total_pressure_tension 11 0.001 5.0
+group_interface_groundflow_total_pressure_tension 11 0.01 5.0
 group_type 12 -materi -groundflow
 group_interface 12 -yes
 group_interface_materi_memory 12 -total_linear
@@ -76,9 +77,9 @@ groundflow_density 1
 control_timestep 0 1. 1.
 control_timestep_iterations 0 20
 target_item 1 -node_dof 3 -disy
-target_value 1 0.0035 1.e-10
+target_value 1 0.005 1.e-10
 target_item 2 -node_dof 9 -disy
-target_value 2 -0.00075 1.e-10
+target_value 2 0.002 1.e-10
 target_item 3 -node_dof 15 -disy
-target_value 3 0.0005 1.e-10
+target_value 3 0.002 1.e-10
 end_data
