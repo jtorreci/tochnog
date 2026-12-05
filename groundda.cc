@@ -25,10 +25,10 @@ void groundflow_data( long int element, long int gr, long int nodes[],
   double pe[], double &C, double /*h*/[], long int nnol, double *saturation )
 
 {
-  long int ldum=0, idum[1], inol=0, idim=0, vert=0, inod=0,
+  long int ldum=0, idum[1], idim=0,
     icontrol=0, nonsaturated_apply=-YES, permeability_length=0;
-  double ddum[1], pvs[5], vg[5], sigv=0., tmp=0., sig=0., pres=0., vertmax=0.,
-    *node_dof=NULL, por=0., head=0., S=0., Se=0., krel=0., dS=0., dens=0.,
+  double ddum[1], pvs[5], vg[5], sigv=0., tmp=0., pres=0.,
+    por=0., head=0., S=0., Se=0., krel=0., dS=0., dens=0.,
     gravity=0., eps_permeability=1.e-4;
   double force_gravity[MDIM];
 
@@ -44,34 +44,25 @@ void groundflow_data( long int element, long int gr, long int nodes[],
     for ( idim=1; idim<ndim; idim++ ) pe[idim] = pe[0];
   }
 
-  // group_groundflow_permeability_vertical_stress: kp = a / (sigv/sig0)^b,
-  // clamped to [minimum, maximum]. sigv = vertical EFFECTIVE stress.
-  // Only used in 2D/3D; falls back to group_groundflow_permeability when the
-  // vertical stress is extremely small (avoid division by zero).
+  // group_groundflow_permeability_vertical_stress (manual Professional
+  // 6.619): kp = a / (sigv/sig0)^b, clamped to [minimum, maximum], sigv
+  // the vertical effective stress. Measured on the Professional
+  // 02-08-2026 (VG-SUCTION-DOF, 2026-12-05): per integration point, sigv
+  // is the last-axis normal component (sigyy in 2D) of the constitutive
+  // materi stress of THIS point, which in Tochnog already is the effective
+  // stress (no pore pressure or head subtracted), taken in absolute value,
+  // whatever the gravity direction; the element conductance is then the
+  // usual integral of the point values. A point without a materi stress
+  // (no -materi type, stress 0) or with an extremely small one keeps
+  // group_groundflow_permeability.
   if ( db_active_index( GROUP_GROUNDFLOW_PERMEABILITY_VERTICAL_STRESS, gr, VERSION_NORMAL ) ) {
     ldum = 5;
     get_group_data( GROUP_GROUNDFLOW_PERMEABILITY_VERTICAL_STRESS, gr, element,
       new_unknowns, pvs, ldum, GET_AND_CHECK );
     // pvs[0]=a, pvs[1]=b, pvs[2]=sig0, pvs[3]=minimum, pvs[4]=maximum
-
-    force_gravity_calculate( force_gravity );
-
-    // vertical direction = component of gravity with largest magnitude
-    vert = 0; vertmax = fabs(force_gravity[0]);
-    for ( idim=1; idim<ndim; idim++ ) {
-      if ( fabs(force_gravity[idim]) > vertmax ) { vertmax = fabs(force_gravity[idim]); vert = idim; }
-    }
-
-    // average the effective vertical stress over the element nodes
     sigv = 0.;
-    for ( inol=0; inol<nnol; inol++ ) {
-      inod = nodes[inol];
-      node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-      sig = node_dof[ stres_indx + stress_indx(vert,vert)*nder ];
-      pres = node_dof[ pres_indx ];
-      sigv += ( sig - pres );   // effective vertical stress
-    }
-    sigv /= (double)nnol;
+    if ( materi_ip_stress_current_valid )
+      sigv = materi_ip_stress_current[ stress_indx(ndim-1,ndim-1) ];
     if ( fabs(sigv) > 1.e-10 ) {
       tmp = pvs[0] / pow( fabs(sigv)/pvs[2], pvs[1] );
       if ( tmp < pvs[3] ) tmp = pvs[3];

@@ -141,7 +141,7 @@ page lists its own in "Differences with the Professional version".
 ## Phase 4 features
 
 - [groundflow_pressure_factor](groundflow_pressure_factor.md) — scale the pore-pressure contribution to the total stress.
-- [group_groundflow_permeability_vertical_stress](group_groundflow_permeability_vertical_stress.md) — stress-dependent groundflow permeability (groundda.cc groundflow_data, extended signature).
+- [group_groundflow_permeability_vertical_stress](group_groundflow_permeability_vertical_stress.md) — stress-dependent groundflow permeability (groundda.cc groundflow_data, point materi stress from materi.cc).
 - [group_groundflow_permeability](group_groundflow_permeability.md) — base saturated permeability: variable-length 1..ndim (single value isotropic) in groundda.cc groundflow_data + database.cc metadata; ground19/large2/large3.
 - [group_materi_hyper_besseling](group_materi_hyper_besseling.md) — hyperelastic family (hyperela.cc: hyperelasticity/hyper_Cmat/hyper_stress/hyper_law).
 - [group_materi_maxwell_chain](group_materi_maxwell_chain.md) — Maxwell chains (viscoela.cc); nonlinear chain is a stub.

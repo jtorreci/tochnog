@@ -102,6 +102,8 @@ long int stress_recovery_post_pass = 0;
 double *materi_ip_stress = NULL;
 long int *materi_ip_stress_npoint = NULL;
 long int materi_ip_stress_nelem = 0;
+thread_local double materi_ip_stress_current[6] = { 0., 0., 0., 0., 0., 0. };
+thread_local long int materi_ip_stress_current_valid = 0;
 
 // Quadratic triangle (tria6) shape functions h6[inol] and their
 // derivatives p6[idim*6+inol] with respect to the area coordinates

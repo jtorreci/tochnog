@@ -1,0 +1,77 @@
+( VG-SUCTION-DOF: group_groundflow_permeability_vertical_stress 7 1 1 on
+  group 2, a pair of materi + groundflow quad4 in series with
+  group_type -groundflow -materi (either order is the same), group 1
+  stiffer (E 3e6) under the same imposed vertical strain: sigyy -30 in
+  group 1 and -10 in group 2, the shared nodes average -20. The
+  Professional takes the stress of the integration points of the law
+  element itself (-10): k 0.7, middle head 0.1 (1-k)/(1+k) = 0.0176471.
+  Target = the Professional 02-08-2026 [same input]. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+groundflow_pressure
+end_initia
+node 1 0 0.0
+node 2 0 0.001
+node 3 1 0.0
+node 4 1 0.001
+node 5 2 0.0
+node 6 2 0.001
+element 1 -quad4 1 3 2 4
+element_group 1 1
+element 2 -quad4 3 5 4 6
+element_group 2 2
+bounda_dof 0 1 -pres
+bounda_time 0 0 0.1 1e9 0.1
+bounda_dof 1 5 -pres
+bounda_time 1 0 -0.1 1e9 -0.1
+bounda_dof 2 2 -pres
+bounda_time 2 0 0.1 1e9 0.1
+bounda_dof 3 6 -pres
+bounda_time 3 0 -0.1 1e9 -0.1
+bounda_dof 4 1 -velx -vely
+bounda_time 4 0 0 1e9 0
+bounda_dof 5 2 -velx
+bounda_time 5 0 0 1e9 0
+bounda_dof 6 2 -vely
+bounda_time 6 0 -1e-08 1e9 -1e-08
+bounda_dof 7 3 -velx -vely
+bounda_time 7 0 0 1e9 0
+bounda_dof 8 4 -velx
+bounda_time 8 0 0 1e9 0
+bounda_dof 9 4 -vely
+bounda_time 9 0 -1e-08 1e9 -1e-08
+bounda_dof 10 5 -velx -vely
+bounda_time 10 0 0 1e9 0
+bounda_dof 11 6 -velx
+bounda_time 11 0 0 1e9 0
+bounda_dof 12 6 -vely
+bounda_time 12 0 -1e-08 1e9 -1e-08
+node_dof 1 0 0 0 0 0 0 0 0 0.0
+node_dof 2 0 0 0 0 0 0 0 0 0.0
+node_dof 3 0 0 0 0 0 0 0 0 0.0
+node_dof 4 0 0 0 0 0 0 0 0 0.0
+node_dof 5 0 0 0 0 0 0 0 0 0.0
+node_dof 6 0 0 0 0 0 0 0 0 0.0
+group_type 1 -groundflow -materi
+group_materi_elasti_young 1 3000000.0
+group_materi_elasti_poisson 1 0.
+group_materi_density 1 0.
+group_groundflow_capacity 1 1.e-6
+group_groundflow_permeability 1 1 1
+group_type 2 -groundflow -materi
+group_materi_elasti_young 2 1000000.0
+group_materi_elasti_poisson 2 0.
+group_materi_density 2 0.
+group_groundflow_capacity 2 1.e-6
+group_groundflow_permeability 2 1 1
+group_groundflow_permeability_vertical_stress 2 7 1 1 1.e-6 1.e6
+force_gravity 0 -1
+groundflow_density 1
+post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1 1
+control_solver 0 -matrix_iterative_bicg
+target_item 0  -node_dof 3 -pres
+target_value 0  0.0176470588 1.e-8
+end_data

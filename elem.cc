@@ -376,6 +376,23 @@ void elem( long int element, long int ithread )
   db( GROUP_TYPE, element_group, types, ddum, len_type, 
     VERSION_NORMAL, GET_IF_EXISTS );
   if ( len_type<=0 ) goto skip_element;
+  // VG-SUCTION-DOF (2026-12-05): a -groundflow listed before -materi is
+  // assembled after it, so that group_groundflow_permeability_vertical_stress
+  // reads the constitutive stress of the same integration point, as the
+  // Professional 02-08-2026 does in either group_type order
+  for ( itype=0; itype<len_type && types[itype]!=-GROUNDFLOW; itype++ ) ;
+  if ( itype<len_type ) {
+    for ( ipuknwn=itype+1; ipuknwn<len_type; ipuknwn++ ) {
+      if ( types[ipuknwn]==-MATERI ) {
+        for ( ; ipuknwn>itype; ipuknwn-- ) {
+          ldum = types[ipuknwn];
+          types[ipuknwn] = types[ipuknwn-1];
+          types[ipuknwn-1] = ldum;
+        }
+        break;
+      }
+    }
+  }
 
   options_matrix_length = nnol*nprinc*nnol*nprinc;
   db( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ddum, ldum, 
@@ -678,6 +695,7 @@ void elem( long int element, long int ithread )
   
     // loop over integration points
   for ( ipoint=0; ipoint<npoint; ipoint++ ) {
+    materi_ip_stress_current_valid = 0;   // VG-SUCTION-DOF (materi.cc, groundda.cc)
     if ( swit ) pri( "ipoint", ipoint );
 
       // old_unknowns

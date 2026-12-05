@@ -2235,6 +2235,10 @@ extern long int stress_recovery_post_pass;
 extern double *materi_ip_stress;
 extern long int *materi_ip_stress_npoint;
 extern long int materi_ip_stress_nelem;
+// VG-SUCTION-DOF: constitutive stress of the current integration point
+// (materi.cc), valid while the same point is assembled (elem.cc)
+extern thread_local double materi_ip_stress_current[6];
+extern thread_local long int materi_ip_stress_current_valid;
   // post-solve material state pass (F4 T5, BACKLOG C35; top.cc):
   // set while the element loop re-evaluates the material on the final
   // iterate; elem() then skips the element matrix store (no solve follows)

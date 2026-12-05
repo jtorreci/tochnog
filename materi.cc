@@ -1454,6 +1454,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
                       !find_local_softvar && !stress_recovery_post_pass )
               materi_ip_stress[(element*MPOINT+ipoint)*6 +
                 ( ipuknwn - stres_indx/nder )] = new_sig[idim*MDIM+jdim];
+            // VG-SUCTION-DOF: the constitutive stress of this point for
+            // the other equations of the same point (groundda.cc,
+            // group_groundflow_permeability_vertical_stress)
+            if ( !find_local_softvar && !stress_recovery_post_pass ) {
+              materi_ip_stress_current[ ipuknwn - stres_indx/nder ] =
+                new_sig[idim*MDIM+jdim];
+              materi_ip_stress_current_valid = 1;
+            }
             ipuknwn++;
           }
         }

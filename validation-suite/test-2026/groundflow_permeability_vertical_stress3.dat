@@ -1,0 +1,137 @@
+( VG-SUCTION-DOF: group_groundflow_permeability_vertical_stress 7 1 1 in
+  3D. A pair of materi + groundflow hex8 in series, sigyy -40 and sigzz
+  -10 imposed by prescribed velocities (E 1e6, nu 0), gravity along -y.
+  The Professional takes sigzz (the last axis), not the gravity axis:
+  k 0.7, middle head 0.1 (1-k)/(1+k) = 0.0176471. Target = the
+  Professional 02-08-2026 [same input]. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_stress
+groundflow_pressure
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 2 0 0
+node 4 0 0.001 0
+node 5 1 0.001 0
+node 6 2 0.001 0
+node 7 0 0 0.001
+node 8 1 0 0.001
+node 9 2 0 0.001
+node 10 0 0.001 0.001
+node 11 1 0.001 0.001
+node 12 2 0.001 0.001
+element 1 -hex8 1 2 4 5 7 8 10 11
+element_group 1 1
+element 2 -hex8 2 3 5 6 8 9 11 12
+element_group 2 2
+bounda_dof 0 1 -velx
+bounda_time 0 0 0 1e9 0
+bounda_dof 1 1 -vely
+bounda_time 1 0 0.0 1e9 0.0
+bounda_dof 2 1 -velz
+bounda_time 2 0 0.0 1e9 0.0
+bounda_dof 3 1 -pres
+bounda_time 3 0 0.1 1e9 0.1
+bounda_dof 4 2 -velx
+bounda_time 4 0 0 1e9 0
+bounda_dof 5 2 -vely
+bounda_time 5 0 0.0 1e9 0.0
+bounda_dof 6 2 -velz
+bounda_time 6 0 0.0 1e9 0.0
+bounda_dof 7 3 -velx
+bounda_time 7 0 0 1e9 0
+bounda_dof 8 3 -vely
+bounda_time 8 0 0.0 1e9 0.0
+bounda_dof 9 3 -velz
+bounda_time 9 0 0.0 1e9 0.0
+bounda_dof 10 3 -pres
+bounda_time 10 0 -0.1 1e9 -0.1
+bounda_dof 11 4 -velx
+bounda_time 11 0 0 1e9 0
+bounda_dof 12 4 -vely
+bounda_time 12 0 -4e-08 1e9 -4e-08
+bounda_dof 13 4 -velz
+bounda_time 13 0 0.0 1e9 0.0
+bounda_dof 14 4 -pres
+bounda_time 14 0 0.1 1e9 0.1
+bounda_dof 15 5 -velx
+bounda_time 15 0 0 1e9 0
+bounda_dof 16 5 -vely
+bounda_time 16 0 -4e-08 1e9 -4e-08
+bounda_dof 17 5 -velz
+bounda_time 17 0 0.0 1e9 0.0
+bounda_dof 18 6 -velx
+bounda_time 18 0 0 1e9 0
+bounda_dof 19 6 -vely
+bounda_time 19 0 -4e-08 1e9 -4e-08
+bounda_dof 20 6 -velz
+bounda_time 20 0 0.0 1e9 0.0
+bounda_dof 21 6 -pres
+bounda_time 21 0 -0.1 1e9 -0.1
+bounda_dof 22 7 -velx
+bounda_time 22 0 0 1e9 0
+bounda_dof 23 7 -vely
+bounda_time 23 0 0.0 1e9 0.0
+bounda_dof 24 7 -velz
+bounda_time 24 0 -1e-08 1e9 -1e-08
+bounda_dof 25 7 -pres
+bounda_time 25 0 0.1 1e9 0.1
+bounda_dof 26 8 -velx
+bounda_time 26 0 0 1e9 0
+bounda_dof 27 8 -vely
+bounda_time 27 0 0.0 1e9 0.0
+bounda_dof 28 8 -velz
+bounda_time 28 0 -1e-08 1e9 -1e-08
+bounda_dof 29 9 -velx
+bounda_time 29 0 0 1e9 0
+bounda_dof 30 9 -vely
+bounda_time 30 0 0.0 1e9 0.0
+bounda_dof 31 9 -velz
+bounda_time 31 0 -1e-08 1e9 -1e-08
+bounda_dof 32 9 -pres
+bounda_time 32 0 -0.1 1e9 -0.1
+bounda_dof 33 10 -velx
+bounda_time 33 0 0 1e9 0
+bounda_dof 34 10 -vely
+bounda_time 34 0 -4e-08 1e9 -4e-08
+bounda_dof 35 10 -velz
+bounda_time 35 0 -1e-08 1e9 -1e-08
+bounda_dof 36 10 -pres
+bounda_time 36 0 0.1 1e9 0.1
+bounda_dof 37 11 -velx
+bounda_time 37 0 0 1e9 0
+bounda_dof 38 11 -vely
+bounda_time 38 0 -4e-08 1e9 -4e-08
+bounda_dof 39 11 -velz
+bounda_time 39 0 -1e-08 1e9 -1e-08
+bounda_dof 40 12 -velx
+bounda_time 40 0 0 1e9 0
+bounda_dof 41 12 -vely
+bounda_time 41 0 -4e-08 1e9 -4e-08
+bounda_dof 42 12 -velz
+bounda_time 42 0 -1e-08 1e9 -1e-08
+bounda_dof 43 12 -pres
+bounda_time 43 0 -0.1 1e9 -0.1
+group_type 1 -materi -groundflow
+group_materi_elasti_young 1 1000000.0
+group_materi_elasti_poisson 1 0.
+group_materi_density 1 0.
+group_groundflow_capacity 1 1.e-6
+group_groundflow_permeability 1 1 1 1
+group_type 2 -materi -groundflow
+group_materi_elasti_young 2 1000000.0
+group_materi_elasti_poisson 2 0.
+group_materi_density 2 0.
+group_groundflow_capacity 2 1.e-6
+group_groundflow_permeability 2 1 1 1
+group_groundflow_permeability_vertical_stress 2 7 1 1 1.e-6 1.e6
+force_gravity 0 -1 0
+groundflow_density 1
+post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1 1
+control_solver 0 -matrix_iterative_bicg
+target_item 0  -node_dof 2 -pres
+target_value 0  0.0176470588 1.e-8
+end_data
