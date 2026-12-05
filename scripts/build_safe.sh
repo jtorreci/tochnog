@@ -1799,6 +1799,8 @@ run_ok "$T2026" interface_open_tolerance1
 run_ok "$T2026" interface_open_tolerance2
 # VG-SUCTION-DOF (2026-12-03): van Genuchten saturation from the total pore pressure
 run_ok "$T2026" groundflow_vangenuchten_column1
+# VG-KREL (2026-12-05, class D): default floor 1e-4 of the relative permeability = Professional
+run_ok "$T2026" groundflow_vangenuchten_krel_floor1
 # C152 (2026-12-03): accumulated interface strain output + GNU increment record
 run_ok "$T2026" interface_strain_accumulated1
 run_ok "$T2026" interface_strain_reset1

@@ -83,11 +83,14 @@ as the Professional.
 ## Differences with the Professional version
 
 - The saturation is the same as the Professional 02-08-2026 (12 digits).
-- The relative permeability under a real suction is not (row VG-KREL in
-  `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`). GNU applies the Mualem formula
-  above. The Professional lowers the permeability much more than that
-  formula. In a steady 2-element column with suction, node 3 has head 1.91
-  in GNU and 0.85 in the Professional. Under investigation.
+- The relative permeability under a real suction is not (class D row
+  VG-KREL in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`). GNU applies the
+  Mualem formula above, as both manuals state. The Professional applies
+  `krel = exp(-c * ga * phi_p)` instead, with a factor `c` that depends on
+  `gl` and `gn` (4.46 for `gl` 0, `gn` 2) and almost vanishes for `gn` >= 4,
+  which is not physical. GNU keeps the manual formula.
+- The default floor of `krel` is `1.e-4` in both programs
+  (`group_groundflow_nonsaturated_eps_permeability`).
 - The Professional stops with an input error unless `post_calcul
   -groundflow_pressure -total_pressure` is in the input. GNU does not need it
   (row VG-POST-CALCUL).

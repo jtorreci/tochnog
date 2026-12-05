@@ -35,3 +35,14 @@ group_groundflow_nonsaturated_eps_permeability 0  1.e-4
 ```
 
 The relative permeability never goes below `1.e-4`, even at very high suction.
+
+## Default
+
+Without this record the floor is `1.e-4`, the same as the Professional
+02-08-2026 (measured; its manual states no default). Give `0` to switch the
+floor off.
+
+Example: `validation-suite/test-2026/groundflow_vangenuchten_krel_floor1.dat`
+(no record, pore pressure 50 / 100 / 1000 with `0.1 1 0.1 1 2`: the Mualem
+`krel` 7.4e-5 / 2.5e-6 / 2.5e-11 is raised to 1e-4, the same as the
+Professional).

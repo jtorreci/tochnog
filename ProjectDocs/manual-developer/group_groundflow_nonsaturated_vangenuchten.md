@@ -71,15 +71,19 @@
   target 0.7364 read the head as the pressure.
 - `test-2014/groundflow_nonsaturated_off`: unchanged, gsat 0 as in the
   Professional.
+- `test-2026/groundflow_vangenuchten_krel_floor1`: default `krel` floor
+  1e-4 at deep suction, the Professional heads.
 
 ## Pending
 
-- VG-KREL: the Professional relative permeability under suction does not
-  follow the manual Mualem formula. Python model:
-  `krel = Se^gl (1-(1-Se^(gn/(gn-1)))^((gn-1)/gn))^2` with the 2x2 Gauss
-  average reproduces GNU exactly. The Professional values are not
-  reproduced by k^2, the element centre, the nodal saturation, Se or S.
-  Next step: one-element k(p) probes.
+- VG-KREL (class D, 2026-12-05): the Professional relative permeability
+  is `exp(-c(gl,gn) * ga * phi_p)`, measured with pairs of elements in
+  series (saturated + van Genuchten, head jump 2e-4, krel = ratio of the
+  head drops): exact over x = ga*phi 0.05..2, local, independent of dt, the
+  element size, Sresidu and Ssat. c(gl=0) = 4.76 / 4.46 / 5.11 / 0.62 /
+  0.09 for gn 1.5 / 2 / 3 / 4 / 5. GNU keeps the manual Mualem formula.
+  The default floor 1e-4 was converged (see
+  `group_groundflow_nonsaturated_eps_permeability`).
 - VG-SUCTION-DOF residual: `group_groundflow_permeability_vertical_stress`
   (`sig - pres`) and the interface crack term still read the head dof.
 - `gravity` as the sum of absolute components is a simplification for

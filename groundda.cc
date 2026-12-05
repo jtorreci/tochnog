@@ -29,7 +29,7 @@ void groundflow_data( long int element, long int gr, long int nodes[],
     icontrol=0, nonsaturated_apply=-YES, permeability_length=0;
   double ddum[1], pvs[5], vg[5], sigv=0., tmp=0., sig=0., pres=0., vertmax=0.,
     *node_dof=NULL, por=0., head=0., S=0., Se=0., krel=0., dS=0., dens=0.,
-    gravity=0., eps_permeability=0.;
+    gravity=0., eps_permeability=1.e-4;
   double force_gravity[MDIM];
 
 
