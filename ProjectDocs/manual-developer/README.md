@@ -108,6 +108,7 @@ page lists its own in "Differences with the Professional version".
 - [control_mesh_convert_quad9_quad6](control_mesh_convert_quad9_quad6.md) — mesh_convert_quad9_quad6 in mesh.cc, the continuum quad6 (pol, recovery, area) and the VTK cell types 30 and 26 (F5 T4 U9a).
 - [prism18](prism18.md) — prism18_shape() (tria6_shape x interpolation_polynomial), pol() 21-point branch, recovery kind 1, point_el, post_element_force (F5 T4 U9b).
 - [prism12](prism12.md) — prism12_shape() (tria6_shape x 2-node interpolation_polynomial), pol() 14-point branch, recovery kind 1, point_el, post_element_force, the elem.cc interface refusal (F5 T4 U9c).
+- [interface_prism12](interface_prism12.md) — interface_npoint(), the n_ip point interpolation of interface_element(), element_intpnt_interface() and the element_dof least-squares fit for the 7-point prism12 interface (PRISM12-INTERFACE 2026-12-06).
 - [control_mesh_extrude_element](control_mesh_extrude_element.md) — mesh_extrude tria6 -> prism18 with mid planes or -> prism12 without them, mesh_extrude_source(), the record check (F5 T4 U9b, U9c).
 - [control_mesh_convert_tria6_tria3](control_mesh_convert_tria6_tria3.md) — mesh_convert_tria6_tria3 in mesh.cc (F5 T4 U5b).
 - [control_mesh_map](control_mesh_map.md) — mesh_map.cc, called from step_start() after extrude(); element_map / element_map_node records (F5 T4 U9d).

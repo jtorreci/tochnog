@@ -1190,6 +1190,96 @@ static void element_dof_interface_set( long int element, long int nnol,
     }
   }
 
+  // element_dof of an interface whose points are not the facing pairs
+  // (the -prism12: 7 points of the tria6 rule, PRISM12-INTERFACE
+  // 2026-12-06): the least-squares tria6 field through the 7 point values,
+  // A[ip][a] = 2 h[ip][a] = N_a(ip), (A^T A) v = A^T value, the same value
+  // on both nodes of a pair. Exact for a quadratic field over the side
+  // (GNU choice: the Professional 02-08-2026 prints other values, probe
+  // p12: -8.74 / 2.49 / 8.79 / 2.72 / 3.71 / 14.48 for the exact 1 / 2 / 5
+  // / 2.375 / 4.625 / 6.5, DIVERGENCES class D PRISM12-INTERFACE-NODAL).
+  long int npair = nnol/2;
+  if ( nnol%2==0 && npoint!=npair && npair>0 && npoint>=npair ) {
+    double *ata = get_new_dbl( npair*npair );
+    double *atb = get_new_dbl( npair );
+    long int a=0, b=0, c=0, ok=1;
+    for ( a=0; a<npair; a++ )
+      for ( b=0; b<npair; b++ ) {
+        double sum = 0.;
+        for ( ip=0; ip<npoint; ip++ )
+          sum += 4.*h[ip*nnol+a]*h[ip*nnol+b];
+        ata[a*npair+b] = sum;
+      }
+    // Gauss elimination with partial pivoting, one right-hand side per dof
+    double *lu = get_new_dbl( npair*npair );
+    long int *perm = get_new_int( npair );
+    array_move( ata, lu, npair*npair );
+    for ( a=0; a<npair; a++ ) perm[a] = a;
+    for ( c=0; c<npair && ok; c++ ) {
+      long int piv = c;
+      for ( a=c+1; a<npair; a++ )
+        if ( scalar_dabs(lu[a*npair+c])>scalar_dabs(lu[piv*npair+c]) )
+          piv = a;
+      if ( scalar_dabs(lu[piv*npair+c])<1.e-300 ) { ok = 0; break; }
+      if ( piv!=c ) {
+        for ( b=0; b<npair; b++ ) {
+          double t = lu[c*npair+b]; lu[c*npair+b] = lu[piv*npair+b];
+          lu[piv*npair+b] = t;
+        }
+        long int t = perm[c]; perm[c] = perm[piv]; perm[piv] = t;
+      }
+      for ( a=c+1; a<npair; a++ ) {
+        lu[a*npair+c] /= lu[c*npair+c];
+        for ( b=c+1; b<npair; b++ )
+          lu[a*npair+b] -= lu[a*npair+c]*lu[c*npair+b];
+      }
+    }
+    for ( iuknwn=0; iuknwn<nuknwn && ok; iuknwn++ ) {
+      if ( dof_principal[iuknwn]>=0 ) continue;
+      for ( a=0; a<npair; a++ ) {
+        double sum = 0.;
+        for ( ip=0; ip<npoint; ip++ )
+          sum += 2.*h[ip*nnol+a]*ipdof[ip*nuknwn+iuknwn];
+        atb[a] = sum;
+      }
+      double x[MNOL];
+      for ( a=0; a<npair; a++ ) {
+        double sum = atb[perm[a]];
+        for ( b=0; b<a; b++ ) sum -= lu[a*npair+b]*x[b];
+        x[a] = sum;
+      }
+      for ( a=npair-1; a>=0; a-- ) {
+        double sum = x[a];
+        for ( b=a+1; b<npair; b++ ) sum -= lu[a*npair+b]*x[b];
+        x[a] = sum / lu[a*npair+a];
+      }
+      for ( a=0; a<npair; a++ ) {
+        nodal[a*nuknwn+iuknwn] = x[a];
+        nodal[(a+npair)*nuknwn+iuknwn] = x[a];
+      }
+    }
+    delete[] ata;
+    delete[] atb;
+    delete[] lu;
+    delete[] perm;
+    if ( ok ) {
+      long int length = npoint*nuknwn;
+      if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
+           db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
+        db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL,
+        PUT );
+      length = nnol*nuknwn;
+      if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
+           db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
+        db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
+      db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+      delete[] ipdof;
+      delete[] nodal;
+      return;
+    }
+  }
+
   // element_dof: the state of the point of the pair of the node
   for ( inol=0; inol<nnol; inol++ ) {
     long int ipair = -1;

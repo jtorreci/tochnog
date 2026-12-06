@@ -2589,6 +2589,7 @@ void      prism18_shape( double L1, double L2, double zeta, double h[],
             double p[] );
 void      prism12_shape( double L1, double L2, double zeta, double h[],
             double p[] );
+long int  interface_npoint( long int name, long int nnol );
 long int  intersect_line_with_line( double line_a0[], double line_a1[], 
             double line_b0[], double line_b1[], double &iso_line_a,
             double &iso_line_b );

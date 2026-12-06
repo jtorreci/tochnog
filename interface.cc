@@ -158,6 +158,17 @@ static void interface_orient_normal( long int element, long int nodes[],
   (void) idum;
 }
 
+// Number of integration points of an interface element of nnol nodes: the
+// facing node pairs (nnol/2, at least 1), but 7 for the -prism12 (the tria6
+// rule of its two -tria6 sides, PRISM12-INTERFACE 2026-12-06). Sizes the
+// per-point histories and records (top.cc, data.cc resets, polynom.cc).
+long int interface_npoint( long int name, long int nnol )
+{
+  if ( name==-PRISM12 ) return 7;
+  if ( nnol<2 ) return 1;
+  return nnol/2;
+}
+
 void interface_element( long int element, long int name,
   long int element_group, double coord[], double old_dof[], double new_dof[], 
   double element_lhside[], double element_matrix[], double element_rhside[] )
@@ -279,6 +290,19 @@ void interface_element( long int element, long int name,
     // like interface3): two -quad9 sides of 9 nodes each (ns1 = 9)
     nnol = 18;
   }
+  else if ( name==-PRISM12 ) {
+    // PRISM12-INTERFACE (2026-12-06): two -tria6 sides of 6 nodes each
+    // (prism12 node order: corners 0, 2, 5 of each side), integrated with
+    // the 7-point triangle rule as the Professional 02-08-2026 (below).
+    // The ground flow and heat couplings assemble per facing node pair and
+    // are not available for it yet.
+    nnol = 12;
+    if ( groundflow_pressure || condif_temperature ) {
+      pri( "Error: an interface -prism12 with groundflow_pressure or "
+        "condif_temperature is not available yet; element", element );
+      exit_tn_on_error();
+    }
+  }
   else {
     assert( name==-HEX8 );
     nnol = 8;
@@ -320,6 +344,8 @@ void interface_element( long int element, long int name,
     // collinear with BL/BR and would give a degenerate cross product.
     long int ic1 = 1, ic2 = 2;
     if ( name==-HEX18 ) { ic1 = 2; ic2 = 6; }
+    // prism12: the -tria6 side corners are the side-1 nodes 0, 2 and 5
+    if ( name==-PRISM12 ) { ic1 = 2; ic2 = 5; }
     double *c0, *c1, *c2;
     if ( memory==-TOTAL_LINEAR ) {
       c0 = db_dbl( NODE_START_REFINED, nodes[0], VERSION_NORMAL );
@@ -328,8 +354,8 @@ void interface_element( long int element, long int name,
     }
     else {
       c0 = &coord[0*ndim];
-      c1 = &coord[1*ndim];
-      c2 = &coord[2*ndim];
+      c1 = &coord[( name==-PRISM12 ? ic1 : 1 )*ndim];
+      c2 = &coord[( name==-PRISM12 ? ic2 : 2 )*ndim];
     }
     double e1[MDIM], e2[MDIM];
     for ( idim=0; idim<3; idim++ ) {
@@ -351,7 +377,9 @@ void interface_element( long int element, long int name,
     // the third to the first side-1 node, t1 = (c0-c2)/|c0-c2| (measured
     // on right-angled, oblique and rotated faces with kt1 != kt2); the
     // quadrilateral faces already used e1 = c1-c0 as the Professional.
-    if ( name==-PRISM6 ) {
+    // The -prism12 interface follows the same rule with its corners
+    // (Professional 02-08-2026 probe p12: t1 = (c0-c5)/|c0-c5|).
+    if ( name==-PRISM6 || name==-PRISM12 ) {
       for ( idim=0; idim<3; idim++ ) tangent[idim] = -e2[idim];
     }
     array_normalize( tangent, 3 );
@@ -411,7 +439,22 @@ void interface_element( long int element, long int name,
   // loads -1,-4,-1 on nodes 4,5,6 ARE the Lobatto weights times the
   // total 6 (the interface nodal force = weight_i * sigma_i).
   ns1 = nnol/2;
-  double *w_ip = get_new_dbl( ns1 );
+  // Integration points: for every interface but the prism12 they are the
+  // facing node pairs (n_ip = identity, nip = ns1). The -prism12
+  // (PRISM12-INTERFACE, 2026-12-06) uses the 7 points of the tria6 rule
+  // (polynom.cc pol() -TRIA6, Hammer/Radon degree 5): the displacement
+  // jump of a point is the tria6 interpolation of the node-pair jumps,
+  // n_ip[ip*npair+a] = N_a(ip), and the point force goes back to the
+  // pairs with the same N (consistent nodal forces). Measured equal to
+  // the Professional 02-08-2026 (point coordinates, strains and nodal
+  // forces, probe p12).
+  long int npair = ns1, nip = ns1;
+  nip = interface_npoint( name, nnol );
+  double *n_ip = get_new_dbl( nip * npair );
+  array_set( n_ip, 0., nip * npair );
+  if ( name!=-PRISM12 )
+    for ( inol=0; inol<npair; inol++ ) n_ip[inol*npair+inol] = 1.;
+  double *w_ip = get_new_dbl( nip );
   // Integration weights of the interface side:
   //  2D: Lobatto along the side (quad6: 1/6,4/6,1/6; quad4: 1/2,1/2) -
   //  verified against the Professional nodal loads of interface1
@@ -427,7 +470,23 @@ void interface_element( long int element, long int name,
   //  centre = (1,4,16)/36 per tensor slot; the uniform weights would
   //  give a NON-uniform per-intpnt stress field, e.g. sigma = -20.25 on
   //  the corner intpnt instead of -9).
-  if ( ndim==3 && ns1==9 ) {
+  if ( name==-PRISM12 ) {
+    double s15 = sqrt( 15. );
+    double ta = (6.+s15)/21., tb = (9.-2.*s15)/21., tc = (6.-s15)/21.,
+      td = (9.+2.*s15)/21.;
+    double tri7[7][3] = { {1./3.,1./3.,9./40.},
+      {tb,ta,(155.+s15)/1200.}, {ta,tb,(155.+s15)/1200.},
+      {ta,ta,(155.+s15)/1200.}, {td,tc,(155.-s15)/1200.},
+      {tc,td,(155.-s15)/1200.}, {tc,tc,(155.-s15)/1200.} };
+    double h12[12], p12[3*12];
+    for ( long int ip=0; ip<nip; ip++ ) {
+      w_ip[ip] = tri7[ip][2];
+      // side 1 = the zeta = -1 layer of the prism12: h12[0..5] = tria6 N
+      prism12_shape( tri7[ip][0], tri7[ip][1], -1., h12, p12 );
+      for ( inol=0; inol<npair; inol++ ) n_ip[ip*npair+inol] = h12[inol];
+    }
+  }
+  else if ( ndim==3 && ns1==9 ) {
     static const double lobatto_2d[9] = { 1., 4., 1., 4., 16., 4.,
       1., 4., 1. };
     for ( inol=0; inol<ns1; inol++ )
@@ -488,6 +547,10 @@ void interface_element( long int element, long int name,
       // polygon read in record order would be a bowtie).
       long int inol_c[4];
       if ( nnol==18 ) { inol_c[0]=0; inol_c[1]=2; inol_c[2]=6; inol_c[3]=8; }
+      else if ( nnol==12 ) {
+        // prism12: the flat -tria6 side, corners 0, 2 and 5
+        inol_c[0]=0; inol_c[1]=2; inol_c[2]=5; inol_c[3]=5;
+      }
       else {
         inol_c[0]=0; inol_c[1]=1; inol_c[2]=2;
         long int i3 = ns1-1;
@@ -530,7 +593,7 @@ void interface_element( long int element, long int name,
       nrm[2] = e1[0]*e2[1] - e1[1]*e2[0];
       iface_measure = 0.5 * sqrt( nrm[0]*nrm[0] + nrm[1]*nrm[1] +
         nrm[2]*nrm[2] );
-      if ( ns1!=3 ) {
+      if ( ns1!=3 && nnol!=12 ) {
         for ( idim=0; idim<3; idim++ ) {
           e1[idim] = x2[idim]-x0[idim];
           e2[idim] = x3[idim]-x0[idim];
@@ -543,8 +606,10 @@ void interface_element( long int element, long int name,
       }
     }
   }
-  double *du_ip = get_new_dbl( ns1 * MDIM );
-  array_set( du_ip, 0., ns1 * MDIM );
+  double *du_ip = get_new_dbl( nip * MDIM );
+  array_set( du_ip, 0., nip * MDIM );
+  double *du_pair = get_new_dbl( npair * MDIM );
+  array_set( du_pair, 0., npair * MDIM );
   if ( name==-BAR2 ) {
     for ( idim=0; idim<ndim; idim++ ) {
       double v1 = new_dof[0*nuknwn+vel_indx+idim*nder];
@@ -553,17 +618,24 @@ void interface_element( long int element, long int name,
     }
   }
   else {
-    for ( inol=0; inol<ns1; inol++ ) {
+    for ( inol=0; inol<npair; inol++ ) {
       for ( idim=0; idim<ndim; idim++ ) {
         double v1 = new_dof[inol*nuknwn+vel_indx+idim*nder];
-        double v2 = new_dof[(inol+ns1)*nuknwn+vel_indx+idim*nder];
-        du_ip[inol*MDIM+idim] = ( v2 - v1 ) * dtime;
+        double v2 = new_dof[(inol+npair)*nuknwn+vel_indx+idim*nder];
+        du_pair[inol*MDIM+idim] = ( v2 - v1 ) * dtime;
       }
     }
+    for ( long int ip=0; ip<nip; ip++ )
+      for ( inol=0; inol<npair; inol++ )
+        if ( n_ip[ip*npair+inol]!=0. )
+          for ( idim=0; idim<ndim; idim++ )
+            du_ip[ip*MDIM+idim] += n_ip[ip*npair+inol] *
+              du_pair[inol*MDIM+idim];
   }
   // mean over the pairs (the value the whole element sees for the
-  // records: for uniform loading all pairs carry the same du)
-  ns1 = nnol/2;
+  // records: for uniform loading all pairs carry the same du). From here
+  // on ns1 counts the integration points (= the pairs but for prism12).
+  ns1 = nip;
   du[0] = 0.; du[1] = 0.; du[2] = 0.;
   for ( inol=0; inol<ns1; inol++ )
     for ( idim=0; idim<ndim; idim++ )
@@ -1040,6 +1112,9 @@ void interface_element( long int element, long int name,
     }
   }
 
+  // Point inol (an integration point) loads the facing node pairs a with
+  // n_ip[inol][a] and is stiff against the pairs b with n_ip[inol][b]
+  // (identity for every interface but the prism12: pair = point).
   for ( inol=0; inol<ns1; inol++ ) {
     double w_i = w_ip[inol] * iface_measure;
     double s_normal_i = stress_normal_ip[inol] + crack_pres_ip[inol];
@@ -1060,43 +1135,53 @@ void interface_element( long int element, long int name,
         cr = &coord[inol*ndim];
       w_ax *= 2. * PIRAD * cr[0];
     }
-    for ( idim=0; idim<ndim; idim++ ) {
-      double dirn = normal[idim], dirt = tangent[idim], dirt2 = tangent2[idim];
-      // side 1 node (negative sign), side 2 node (positive sign)
-      for ( jnol=0; jnol<2; jnol++ ) {
-        long int inod = inol + ( jnol ? ns1 : 0 );
-        double sign = ( jnol ) ? +1. : -1.;
-        indx = inod*npuknwn + (vel_indx+idim*nder)/nder;
-        tmp = -sign * w_ax * ( s_normal_i*dirn + s_shear_i*dirt +
-          s_shear2_i*dirt2 );
-        // damping: -d*(v_side2 - v_side1) on the relative velocity
-        // (v = du/dtime), assembled like the stiffness but WITHOUT the
-        // dtime factor (the damping force is proportional to velocity)
-        if ( damping_iface>0. ) {
-          double v_rel = du_ip[inol*MDIM+idim] / dtime;
-          tmp += -sign * w_ax * damping_iface * v_rel;
-        }
-        element_rhside[indx] += tmp;
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          double jdirn = normal[jdim], jdirt = tangent[jdim],
-            jdirt2 = tangent2[jdim];
-          double kkk = sign * w_ax * ( stiff_n_i*dirn*jdirn +
-            stiff_t_i*dirt*jdirt + stiff_t2_i*dirt2*jdirt2 );
-          double kkk_damp = 0.;
-          if ( damping_iface>0. && jdim==idim )
-            kkk_damp = sign * w_ax * damping_iface;
-          // jnode: same pair's side-1 or side-2 node
-          for ( knol=0; knol<2; knol++ ) {
-            long int jnod = inol + ( knol ? ns1 : 0 );
-            double jsign = ( knol ) ? +1. : -1.;
-            long int jndx = inod*npuknwn*nnol*npuknwn +
-              ((vel_indx+idim*nder)/nder)*nnol*npuknwn +
-              jnod*npuknwn + (vel_indx+jdim*nder)/nder;
-            element_matrix[jndx] += kkk * jsign * dtime;
-            element_matrix[jndx] += kkk_damp * jsign;
-            if ( jnod==inod && jdim==idim )
-              element_lhside[inod*npuknwn+(vel_indx+idim*nder)/nder] +=
-                kkk * jsign * dtime + kkk_damp * jsign;
+    for ( long int ia=0; ia<npair; ia++ ) {
+      double na = n_ip[inol*npair+ia];
+      if ( na==0. ) continue;
+      for ( idim=0; idim<ndim; idim++ ) {
+        double dirn = normal[idim], dirt = tangent[idim], dirt2 = tangent2[idim];
+        // side 1 node (negative sign), side 2 node (positive sign)
+        for ( jnol=0; jnol<2; jnol++ ) {
+          long int inod = ia + ( jnol ? npair : 0 );
+          double sign = ( jnol ) ? +1. : -1.;
+          indx = inod*npuknwn + (vel_indx+idim*nder)/nder;
+          tmp = -sign * w_ax * ( s_normal_i*dirn + s_shear_i*dirt +
+            s_shear2_i*dirt2 );
+          // damping: -d*(v_side2 - v_side1) on the relative velocity
+          // (v = du/dtime), assembled like the stiffness but WITHOUT the
+          // dtime factor (the damping force is proportional to velocity)
+          if ( damping_iface>0. ) {
+            double v_rel = du_ip[inol*MDIM+idim] / dtime;
+            tmp += -sign * w_ax * damping_iface * v_rel;
+          }
+          element_rhside[indx] += na * tmp;
+          for ( long int ib=0; ib<npair; ib++ ) {
+            double nb = n_ip[inol*npair+ib];
+            if ( nb==0. ) continue;
+            double nab = na * nb;
+            for ( jdim=0; jdim<ndim; jdim++ ) {
+              double jdirn = normal[jdim], jdirt = tangent[jdim],
+                jdirt2 = tangent2[jdim];
+              double kkk = sign * w_ax * ( stiff_n_i*dirn*jdirn +
+                stiff_t_i*dirt*jdirt + stiff_t2_i*dirt2*jdirt2 );
+              double kkk_damp = 0.;
+              if ( damping_iface>0. && jdim==idim )
+                kkk_damp = sign * w_ax * damping_iface;
+              if ( nab!=1. ) { kkk *= nab; kkk_damp *= nab; }
+              // jnode: side-1 or side-2 node of the pair b
+              for ( knol=0; knol<2; knol++ ) {
+                long int jnod = ib + ( knol ? npair : 0 );
+                double jsign = ( knol ) ? +1. : -1.;
+                long int jndx = inod*npuknwn*nnol*npuknwn +
+                  ((vel_indx+idim*nder)/nder)*nnol*npuknwn +
+                  jnod*npuknwn + (vel_indx+jdim*nder)/nder;
+                element_matrix[jndx] += kkk * jsign * dtime;
+                element_matrix[jndx] += kkk_damp * jsign;
+                if ( jnod==inod && jdim==idim )
+                  element_lhside[inod*npuknwn+(vel_indx+idim*nder)/nder] +=
+                    kkk * jsign * dtime + kkk_damp * jsign;
+              }
+            }
           }
         }
       }
@@ -1154,7 +1239,7 @@ void interface_element( long int element, long int name,
   // interpolation is linear/quadratic; for uniform loading all intpnts
   // carry the same value).
   {
-    long int n_intpnt = nnol/2;
+    long int n_intpnt = nip;
     long int nval = ( ndim==3 ) ? 3 : 2;
     long int i_intpnt = 0, iv = 0;
     double *rec_stress = get_new_dbl( n_intpnt * nval );
@@ -1278,6 +1363,8 @@ void interface_element( long int element, long int name,
   // release per-IP work arrays (w_ip is kept for the groundflow /
   // condif interface flux below)
   delete[] du_ip;
+  delete[] du_pair;
+  delete[] n_ip;
   delete[] strain_normal_ip; delete[] strain_eff_ip;
   delete[] strain_normal_old_ip; delete[] force_norm_ip;
   delete[] f_t_old_ip; delete[] f_t_ip;

@@ -1313,13 +1313,38 @@ long int element_intpnt_supported( long int name, long int nnol )
     ( name==-HEX8 && nnol==8 ) || ( name==-HEX27 && nnol==27 );
 }
 
-static long int element_intpnt_interface( long int nnol, long int &npoint,
-  long int &method, double h[], double iso[] )
+static long int element_intpnt_interface( long int name, long int nnol,
+  long int &npoint, long int &method, double h[], double iso[] )
 {
   long int ns1=nnol/2, nf=0, ip=0, i=0, j=0;
   double pts[MPOINT], wts[MPOINT];
 
   if ( nnol%2!=0 ) return 0;
+  if ( ndim==3 && name==-PRISM12 ) {
+    // PRISM12-INTERFACE (2026-12-06): the 7 points of the tria6 rule,
+    // iso = (L1, L2, 0) and h = N_a/2 on both sides (Professional
+    // 02-08-2026, probe p12: element_intpnt_npoint 7, method 0)
+    double s15 = sqrt( 15. );
+    double ta = (6.+s15)/21., tb = (9.-2.*s15)/21., tc = (6.-s15)/21.,
+      td = (9.+2.*s15)/21.;
+    double tri7[7][2] = { {1./3.,1./3.}, {tb,ta}, {ta,tb}, {ta,ta},
+      {td,tc}, {tc,td}, {tc,tc} };
+    double h12[12], p12[3*12];
+    npoint = 7;
+    method = 0;
+    array_set( h, 0., npoint*nnol );
+    for ( ip=0; ip<npoint; ip++ ) {
+      iso[ip*3+0] = tri7[ip][0];
+      iso[ip*3+1] = tri7[ip][1];
+      iso[ip*3+2] = 0.;
+      prism12_shape( tri7[ip][0], tri7[ip][1], -1., h12, p12 );
+      for ( i=0; i<ns1; i++ ) {
+        h[ip*nnol+i] = 0.5*h12[i];
+        h[ip*nnol+i+ns1] = 0.5*h12[i];
+      }
+    }
+    return 1;
+  }
   if ( ndim==2 && ns1>=2 && ns1<=4 ) {
     integration_lobatto( ns1, pts, wts );
     npoint = ns1;
@@ -1392,7 +1417,7 @@ void element_intpnt_set( void )
       // element of a -empty group (as the Professional 02-08-2026)
     if ( group_type_only_empty( element_group ) ) continue;
     if ( is_interface ) {
-      if ( !element_intpnt_interface( nnol, npoint, method, h, iso ) )
+      if ( !element_intpnt_interface( name, nnol, npoint, method, h, iso ) )
         continue;
     }
     else if ( !element_intpnt_supported( name, nnol ) ) continue;

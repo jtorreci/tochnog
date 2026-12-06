@@ -1,0 +1,106 @@
+( PRISM12-INTERFACE, 2026-12-06: a -prism12 interface (element 3)
+  between two -prism15 blocks; block 1 fixed at its base, the top of block
+  2 moved by a non-uniform velz and a velx. The solution goes through the
+  coupled stiffness of the 7-point interface. Targets: interface point
+  stresses of the Professional 02-08-2026 (GNU and Professional node
+  displacements equal to 1e-6 relative, the iteration convergence). )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0.0
+node 2 2 0 0.0
+node 3 0.5 1.5 0.0
+node 4 0 0 1.0
+node 5 2 0 1.0
+node 6 0.5 1.5 1.0
+node 7 0 0 0.5
+node 8 2 0 0.5
+node 9 0.5 1.5 0.5
+node 10 1.0 0.0 0.0
+node 11 1.25 0.75 0.0
+node 12 0.25 0.75 0.0
+node 13 1.0 0.0 1.0
+node 14 1.25 0.75 1.0
+node 15 0.25 0.75 1.0
+node 16 0 0 1.0
+node 17 2 0 1.0
+node 18 0.5 1.5 1.0
+node 19 0 0 2.0
+node 20 2 0 2.0
+node 21 0.5 1.5 2.0
+node 22 0 0 1.5
+node 23 2 0 1.5
+node 24 0.5 1.5 1.5
+node 25 1.0 0.0 1.0
+node 26 1.25 0.75 1.0
+node 27 0.25 0.75 1.0
+node 28 1.0 0.0 2.0
+node 29 1.25 0.75 2.0
+node 30 0.25 0.75 2.0
+element 1 -prism15 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+element 2 -prism15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+element 3 -prism12 4 13 5 15 14 6 16 25 17 27 26 18
+element_group 1 0
+element_group 2 0
+element_group 3 1
+bounda_dof 0 -ra 1 2 3 10 11 12 -ra -velx -vely -velz
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 19 -velz
+bounda_time 1 0. 0. 1. -0.01
+bounda_dof 2 19 -velx
+bounda_time 2 0. 0. 1. 0.003
+bounda_dof 3 19 -vely
+bounda_time 3 0. 0. 1. 0.
+bounda_dof 4 20 -velz
+bounda_time 4 0. 0. 1. -0.02
+bounda_dof 5 20 -velx
+bounda_time 5 0. 0. 1. 0.003
+bounda_dof 6 20 -vely
+bounda_time 6 0. 0. 1. 0.
+bounda_dof 7 21 -velz
+bounda_time 7 0. 0. 1. -0.035
+bounda_dof 8 21 -velx
+bounda_time 8 0. 0. 1. 0.0075
+bounda_dof 9 21 -vely
+bounda_time 9 0. 0. 1. 0.
+bounda_dof 10 28 -velz
+bounda_time 10 0. 0. 1. -0.015
+bounda_dof 11 28 -velx
+bounda_time 11 0. 0. 1. 0.003
+bounda_dof 12 28 -vely
+bounda_time 12 0. 0. 1. 0.
+bounda_dof 13 29 -velz
+bounda_time 13 0. 0. 1. -0.021875
+bounda_dof 14 29 -velx
+bounda_time 14 0. 0. 1. 0.00525
+bounda_dof 15 29 -vely
+bounda_time 15 0. 0. 1. 0.
+bounda_dof 16 30 -velz
+bounda_time 16 0. 0. 1. -0.016875
+bounda_dof 17 30 -velx
+bounda_time 17 0. 0. 1. 0.00525
+bounda_dof 18 30 -vely
+bounda_time 18 0. 0. 1. 0.
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+group_type 1 -materi
+group_interface 1 -yes
+group_interface_materi_elasti_stiffness 1 100. 50. 70.
+group_interface_materi_memory 1 -total_linear
+control_timestep 0 0.5 1.
+target_item 1  -element_interface_intpnt_stress 3 0
+target_value 1  -1.15432387e+00 1.e-5
+target_item 2  -element_interface_intpnt_stress 3 1
+target_value 2  2.68051863e-01 1.e-5
+target_item 3  -element_interface_intpnt_stress 3 2
+target_value 3  1.11483190e-01 1.e-5
+target_item 4  -element_interface_intpnt_stress 3 9
+target_value 4  -8.38580180e-01 1.e-5
+target_item 5  -element_interface_intpnt_stress 3 20
+target_value 5  1.46913943e-01 1.e-5
+end_data

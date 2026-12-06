@@ -1,13 +1,15 @@
-( F5 T4 U9c: the -prism12 is a continuum element in the GNU. Manual 6.624
-  also lists it as an interface {group_interface -yes}; the interface
-  -prism12 {two tria6 sides} is not implemented yet and is refused
-  [DIVERGENCES PRISM12-INTERFACE].
-  EXPECTED_ERROR: Error: an interface -prism12 is not available yet )
+( PRISM12-INTERFACE, 2026-12-06: the interface -prism12 {two tria6 sides,
+  7 integration points} is available for the mechanical interface; with
+  groundflow_pressure or condif_temperature it is refused, since the
+  ground flow and heat couplings of the interface assemble per facing node
+  pair. {Until 2026-12-06 every interface -prism12 was refused.}
+  EXPECTED_ERROR: Error: an interface -prism12 with groundflow_pressure or condif_temperature is not available yet )
 echo -no
 number_of_space_dimensions 3
 materi_velocity
 materi_displacement
 materi_stress
+groundflow_pressure
 end_initia
 node 1 0 0 0
 node 2 0.5 0 0

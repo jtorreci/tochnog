@@ -1571,7 +1571,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       // default-sized records (e.g. 2D quad6 models, whose intpnt
       // record default is 12 and needs only 6) would change the flat
       // record stride and corrupt every read/write of the item.
-      long int iface_nnol_max = 0;
+      long int iface_nnol_max = 0, iface_npoint_max = 0;
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       for ( element=0; element<=max_element; element++ ) {
         if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -1580,11 +1580,15 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
           VERSION_NORMAL, GET_IF_EXISTS );
         if ( db_active_index( GROUP_INTERFACE, element_group,
-            VERSION_NORMAL ) && length-1>iface_nnol_max )
-          iface_nnol_max = length - 1;
+            VERSION_NORMAL ) ) {
+          if ( length-1>iface_nnol_max ) iface_nnol_max = length - 1;
+          // integration points (7 for a -prism12 of 12 nodes)
+          if ( interface_npoint( el[0], length-1 )>iface_npoint_max )
+            iface_npoint_max = interface_npoint( el[0], length-1 );
+        }
       }
       if ( iface_nnol_max>0 ) {
-        long int ns1_max = iface_nnol_max/2;
+        long int ns1_max = iface_npoint_max;
         if ( ns1_max<1 ) ns1_max = 1;
         long int nval_iface = ( ndim==3 ) ? 3 : 2;
         if ( ns1_max>db_data_length( ELEMENT_INTERFACE_STRAIN_NORMAL ) )

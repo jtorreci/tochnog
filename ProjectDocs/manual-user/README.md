@@ -106,6 +106,7 @@ page lists its own in "Differences with the Professional version".
 - [control_mesh_convert_quad9_quad6](control_mesh_convert_quad9_quad6.md) — quad9 to a 6-noded quad6 (6.160, F5 T4 U9a); the continuum `-quad6` element.
 - [prism18](prism18.md) — the 18-node quadratic prism (6.413, F5 T4 U9b): three tria6 layers, 21-point rule (7-point tria6 x 3 Gauss) = Professional.
 - [prism12](prism12.md) — the 12-node prism (6.413, F5 T4 U9c): tria6 bottom and top layers, 14-point rule (7-point tria6 x 2 Gauss; the Professional default stops); no interface prism12.
+- [interface_prism12](interface_prism12.md) — the 12-node interface element (two tria6 sides, 7 points; manual 6.624, PRISM12-INTERFACE 2026-12-06): mechanical only, nodal element_dof = least-squares tria6 field (class D).
 - [control_mesh_extrude_element](control_mesh_extrude_element.md) — the element a `-tria6` becomes in `control_mesh_extrude` (6.181, F5 T4 U9b, U9c): `-prism18` (default) or `-prism12`.
 - [control_mesh_convert_tria6_tria3](control_mesh_convert_tria6_tria3.md) — tria6 to the tria3 of its corners (6.161, F5 T4 U5b).
 - [control_mesh_map](control_mesh_map.md) — map quadratic elements to linear ones and back (6.210, F5 T4 U9d): a linear first guess for the iterative solver.

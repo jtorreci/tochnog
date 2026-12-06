@@ -147,7 +147,7 @@ void control_reset_interface( long int icontrol )
           // (probe vs Professional 02-08-2026: slide at c=5, strain
           // reset, reverse -1.0 -> shear 4.0 both; full reset -> -1.0).
           if ( strain_reset || full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -178,7 +178,7 @@ void control_reset_interface( long int icontrol )
             }
           }
           if ( full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -1496,7 +1496,7 @@ void data( long int task, double dtime, double time_current )
                   if ( !all_in_r ) continue;
                 }
                 {
-                  long int ns1_r = ( length_el_r-1 )/2;
+                  long int ns1_r = interface_npoint( el_r[0], length_el_r-1 );
                   double strain_r[9], force_norm_r[9];
                   for ( inol_r=0; inol_r<ns1_r && inol_r<9; inol_r++ ) {
                     strain_r[inol_r] = reset_value_constant / kn_r;

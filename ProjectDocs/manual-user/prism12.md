@@ -47,8 +47,8 @@ Place the elements in the data part like any other element
 u-sigma formulation (`materi_velocity` / `materi_displacement` /
 `materi_stress`) with `post_point`, `post_node`, `post_element_force`,
 boundary conditions on nodes and geometries, gravity, etc. It is a
-continuum element: an element group with `group_interface` is refused
-(see Limitations).
+continuum element; in a `group_interface` group it is the 12-node interface
+element, see [interface_prism12](interface_prism12.md).
 
 ## Integration and nodal stresses
 
@@ -90,8 +90,8 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
   interpolates with the 12 shape functions; the Professional does not
   (u = 0.01 x^2 (1+z) at (0.25, 0.25, 0.5): GNU 9.375e-4 = analytic,
   Professional 5e-3). DIVERGENCES PRISM12-POST-POINT, class D.
-- Interface: manual 6.624 also lists `-prism12` for `group_interface`; the
-  GNU refuses it (DIVERGENCES PRISM12-INTERFACE, class B).
+- Interface: see [interface_prism12](interface_prism12.md)
+  (PRISM12-INTERFACE-NODAL, class D).
 - VTK: the Professional drops the cell (`CELLS 0 0`, `-minimal` run); the
   GNU writes the 12-point cell (owner rule 2026-11-09, DIVERGENCES
   VTK-PRISM12).
@@ -99,10 +99,9 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
 ## Limitations
 
 - 3D only.
-- No interface `-prism12`: an element in a `group_interface` group stops
-  with "Error: an interface -prism12 is not available yet; element ...".
-  `control_mesh_convert` does not create interface prism12 elements from
-  `-tria6` or `-prism15` either.
+- The interface `-prism12` is mechanical only (see
+  [interface_prism12](interface_prism12.md)); `control_mesh_convert` does
+  not create interface prism12 elements from `-tria6` or `-prism15`.
 - Like the prism15 and prism18, no face loads through `area()`
   (`force_edge` and the edge-normal records skip the element), and the
   mesh tools that list element types (refinement, split, mpc polishing,

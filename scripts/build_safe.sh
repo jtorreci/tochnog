@@ -5306,6 +5306,8 @@ pv_case prism12_vtk1 'cell 12 points corners and mid-edges, type 31 (VTK_QUADRAT
    && [ "$(grep -A1 ^CELL_TYPES $t.vtk | sed -n 2p | tr -d " ")" = 31 ]'
 rm -rf "$PVDIR"
 expected_error_ok "$T2026" prism12_interface_error1
+run_ok "$T2026" interface_prism12_1
+run_ok "$T2026" interface_prism12_2
 # F5 W1 U5: element group selection (Professional 02-08-2026 probes; the
 # manual decides where the Professional differs) and print_precision.
 for t in mesh_element_group_apply1 mesh_element_group_apply2 \
