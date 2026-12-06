@@ -1782,6 +1782,19 @@ Original report:
   takes the element out of the calculation before its start time
   (Professional); test `mesh_activate_gravity_method1`. Residuals:
   DIVERGENCES METHOD1-VELI-ACTIVATION and STRESS-RECOVERY-BIRTH (class B).
+  **STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional)**: owner
+  "si". Probes (scratch srb): `-method1` column with
+  `materi_strain_total` front node sigyy GNU -2.625, Professional -2.5;
+  `group_time` pair (upper quad4 born after t 1) middle node -1.25 vs -1.
+  Cause: the incremental lumped recovery adds the born element's weight to
+  the denominator while the old nodal value is the lower elements' one.
+  Fix: `group.cc` `element_recovery_birth()`; the born element has past
+  nodal stress 0 (`general.cc`) and assembles its whole stress
+  (`materi.cc`). Tests `mesh_activate_gravity_method1_strain_total1`,
+  `group_time_stress_recovery1` (RED on the base). Differential on the 532
+  `materi_strain_total` inputs: identical. Switching every case to the
+  absolute recovery was measured and rejected for now (16 inputs change,
+  no Professional oracle): residual DIVERGENCES STRESS-RECOVERY-INCREMENTAL.
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

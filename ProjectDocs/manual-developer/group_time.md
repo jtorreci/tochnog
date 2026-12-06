@@ -50,6 +50,20 @@
 - Nodes without any element are not marked dormant (the Professional
   aborts such a model with a singular-matrix message).
 
+## Nodal stress at birth (STRESS-RECOVERY-BIRTH, 2026-12-06)
+
+- `group.cc` `element_recovery_birth( element, element_group )`: 1 when
+  the element is out of the calculation at `time_current` and in it at
+  `time_current + dtime` (`group_time_alive`, also `group_time_fill`;
+  `mesh_activate_gravity_in_calculation` for `-method1`).
+- Used only with the incremental nodal stress recovery
+  (`stress_recovery_absolute==0`, i.e. `materi_strain_total`): `general.cc`
+  takes past nodal stress 0 for such an element and `materi.cc` assembles
+  `volume w new_sig / dtime`, so the element enters with the absolute
+  form. Evaluated once per `general()` / `materi()` call.
+- Differential on the 532 suite inputs with `materi_strain_total`:
+  identical (none has a birth with a shared node).
+
 ## Differences with the Professional version
 
 None known for the nodes of inactive elements (C39-DEATH closed

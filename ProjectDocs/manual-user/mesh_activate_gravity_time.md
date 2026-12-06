@@ -104,7 +104,12 @@ Professional values, t = 0.5 with the front half way).
   the neighbouring active node, 1.75e-8 in the test column); the GNU
   integrates from the activation on. Velocities, stresses and reactions are
   equal (DIVERGENCES METHOD1-VELI-ACTIVATION, class B).
-- With `materi_strain_total` the GNU nodal stress is an incremental
-  recovery: a node activated during the run (`-method1`, `group_time`)
-  keeps an offset (-0.125 in the test column); the integration-point
-  stresses are equal (DIVERGENCES STRESS-RECOVERY-BIRTH, class B).
+- With `materi_strain_total` the nodal stress is an incremental recovery
+  in the GNU. Since 2026-12-06 an element that enters the calculation
+  (`-method1`, `group_time`) enters it with its whole stress, so the node
+  it shares with older elements gets the weighted average of the current
+  point stresses, as the Professional (front node sigyy -2.5, before
+  -2.625; test `mesh_activate_gravity_method1_strain_total1`). Other
+  causes of a difference between the incremental recovery and the
+  Professional's absolute recovery remain (DIVERGENCES
+  STRESS-RECOVERY-INCREMENTAL, class B).

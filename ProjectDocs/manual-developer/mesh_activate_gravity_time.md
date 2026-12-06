@@ -81,10 +81,19 @@
   to 3e-12 in node_dof; closed by later work after F4 T8, not bisected).
 - Residuals (class B): METHOD1-VELI-ACTIVATION (one extra integrated
   velocity increment in the Professional at the activation step; rule not
-  identified) and STRESS-RECOVERY-BIRTH (incremental nodal stress
-  recovery with `materi_strain_total`, `general.cc`
-  `stress_recovery_absolute = !materi_strain_total`, keeps the stale 0 of
-  a node activated during the run; also `group_time`).
+  identified). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
+  with the incremental nodal stress recovery (`general.cc`
+  `stress_recovery_absolute = !materi_strain_total`) an element entering
+  the calculation in the step (`group.cc` `element_recovery_birth()`:
+  out at `time_current`, in at `time_current + dtime`, by `group_time` /
+  `group_time_fill` or `-method1`) has past nodal stress 0 in the lumped
+  term of `general.cc` and assembles `volume w new_sig / dtime` in
+  `materi.cc` instead of the increment. The shared node then ends at
+  `sum(w sig_new) / sum(w)`, the absolute average, when its old value was
+  the average of the older elements. Tests
+  `mesh_activate_gravity_method1_strain_total1`,
+  `group_time_stress_recovery1` (= Professional, RED on the base).
+  Residual: STRESS-RECOVERY-INCREMENTAL (class B).
 
 ## Pending refactorings (F4 T8)
 

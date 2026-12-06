@@ -1841,6 +1841,8 @@ expected_error_ok "$T2026" interface_convert_group_none_error1
 # gave the -method2 results.
 # ---------------------------------------------------------------------
 run_ok "$T2026" mesh_activate_gravity_method1
+run_ok "$T2026" mesh_activate_gravity_method1_strain_total1
+run_ok "$T2026" group_time_stress_recovery1
 
 # ---------------------------------------------------------------------
 # C38 (owner 2026-11-26): control_support_edge_normal_stiffness_freeze

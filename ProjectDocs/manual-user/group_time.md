@@ -63,3 +63,11 @@ nodes have `disx = 0.1` (Professional test `other/truss8`).
 None known for the nodes of inactive elements (C39-DEATH closed
 2026-11-26: birth, death, `global_node_dof_empty -yes` / `-no`, free and
 bounded nodes measured on the Professional 02-08-2026).
+
+Nodal stress at a birth with `materi_strain_total` (STRESS-RECOVERY-BIRTH,
+closed 2026-12-06): the node shared by the born element and the older
+ones gets the weighted average of the current point stresses, as the
+Professional (two quad4 stacked, the upper one born after t = 1, gravity
+-1: middle node sigyy -1, before -1.25). Test
+`test-2026/group_time_stress_recovery1`. Other differences of the
+incremental recovery: DIVERGENCES STRESS-RECOVERY-INCREMENTAL.

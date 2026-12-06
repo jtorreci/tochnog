@@ -158,6 +158,36 @@ long int group_time_alive( long int element_group, double time_total )
   return 0;
 }
 
+// element_recovery_birth - 1 when the element enters the calculation in
+// the current step: out of it at time_current and in it at time_current +
+// dtime, by group_time / group_time_fill or by mesh_activate_gravity_method
+// -method1 (STRESS-RECOVERY-BIRTH, 2026-12-06). The incremental nodal
+// stress recovery (stress_recovery_absolute==0) lets such an element enter
+// with the absolute form, so a node it shares with older elements gets the
+// weighted average of the current point stresses, as the Professional
+// 02-08-2026, instead of keeping the old value of the older elements.
+long int element_recovery_birth( long int element, long int element_group )
+{
+  long int ldum=0, idum[1];
+  double time_current=0., dtime=0.;
+
+  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  double time_new = time_current + dtime;
+  if ( db_active_index( GROUP_TIME, element_group, VERSION_NORMAL ) ||
+       db_active_index( GROUP_TIME_FILL, element_group, VERSION_NORMAL ) ) {
+    if ( group_time_alive( element_group, time_new ) &&
+         !group_time_alive( element_group, time_current ) ) return 1;
+  }
+  if ( mesh_activate_gravity_method1_any() &&
+       mesh_activate_gravity_in_calculation( element, element_group,
+         time_new ) &&
+       !mesh_activate_gravity_in_calculation( element, element_group,
+         time_current ) ) return 1;
+  return 0;
+}
+
 // group_time_fill (manual 6.770): filling factor of element_group at the
 // end of the current step, 0 at birth_empty rising linearly to 1 at
 // birth_filled; 1 without the record. Measured on the Professional

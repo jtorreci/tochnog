@@ -5,9 +5,8 @@
   vely = veliy = 0; the nodal stress at the front node is the stress of the
   active element below it, sigyy -0.25. Before C46d the GNU ignored
   -method1 and gave the -method2 results: the whole column moving, the
-  front node sigyy -0.125. Without materi_strain_total: with it the GNU
-  nodal stress is an incremental recovery that keeps an offset at the
-  nodes activated during the run, DIVERGENCES STRESS-RECOVERY-BIRTH. )
+  front node sigyy -0.125. Without materi_strain_total; with it see
+  mesh_activate_gravity_method1_strain_total1 (STRESS-RECOVERY-BIRTH). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity

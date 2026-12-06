@@ -135,7 +135,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   double tendon_element_rhside[])
 
 {
-  long int i=0, j=0, idim=0, jdim=0, kdim=0,
+  long int i=0, j=0, idim=0, jdim=0, kdim=0, recovery_birth=-1,
     inol=0, jnol=0, m=0, n=0, indx=0, ipuknwn=0, iuknwn=0, jpuknwn=0, 
     swit=0, indxi=0, indxj=0, indx1=0, indx2=0, memory=-UPDATED, 
     ind_ddsdde=0, ldum=0, idum[1],
@@ -1387,6 +1387,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     if ( materi_stress &&
          ( scalar_dabs(h[inol])>EPS_H || stress_recovery_gauss ) ) {
         ipuknwn = stres_indx/nder;
+        if ( recovery_birth<0 ) recovery_birth = stress_recovery_absolute ?
+          0 : element_recovery_birth( element, gr );
         // Nodal stress recovery weight (2026-09-13, Professional
         // alignment): sri_stress_recovery_weight returns the per-element
         // least-squares fit identified against the Professional binary,
@@ -1426,6 +1428,13 @@ void materi( long int element, long int gr, long int name, long int nnol,
               // and denominator volume*weight; dof.cc assigns the ratio.
               tmp = volume * rec_w * new_sig[idim*MDIM+jdim];
               element_lhside[indx] += volume * rec_w;
+            }
+            else if ( recovery_birth ) {
+              // STRESS-RECOVERY-BIRTH: an element entering the
+              // calculation in this step brings its whole stress (its
+              // past nodal value is 0 in general.cc), so the shared node
+              // ends at the absolute weighted average, as the Professional
+              tmp = volume * rec_w * new_sig[idim*MDIM+jdim] / dtime;
             }
             else {
               // Convected stress dof: keep the historic increment; the

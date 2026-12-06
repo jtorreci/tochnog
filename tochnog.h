@@ -2291,6 +2291,7 @@ long int  strain_volume_in_set( long int ind, long int element,
 long int  strain_volume_eigen( long int element, long int element_group,
             double &eigen_old, double &eigen_new );
 long int  group_time_alive( long int element_group, double time_total );
+long int  element_recovery_birth( long int element, long int element_group );
 long int  element_group_applied( long int element_group );
 long int  element_group_apply_active( void );
 void      control_element_group_apply( long int icontrol );

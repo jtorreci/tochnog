@@ -62,7 +62,8 @@ void general( long int element, long int name, long int nnol, long int element_g
     artificial_diffusion=0., tmp=0., D=0., diffusion=1.,
     element_lhside_add = 0., element_rhside_add=0.,
     ddum[1], pe[MDIM], node_remesh_velocity[MDIM], condif_flow[MDIM];
-  long int element_dof_initial_active=0, edi_idum[1], edi_n=0;
+  long int element_dof_initial_active=0, edi_idum[1], edi_n=0,
+    recovery_birth=-1;
   double edi_vals[DATA_ITEM_SIZE], element_dof_initial_values[MUKNWN];
   long int edis_active=0, edis_label=0, edis_iuknwn=-1, edis_n=0,
     edis_idum[1], dof_label[MUKNWN];
@@ -556,6 +557,15 @@ void general( long int element, long int name, long int nnol, long int element_g
                 nodes );
           }
           double past_dof = old_dof[inol*nuknwn+ipuknwn*nder];
+          // STRESS-RECOVERY-BIRTH (2026-12-06): an element entering the
+          // calculation in this step has no past nodal stress (materi.cc
+          // assembles its whole stress), see element_recovery_birth()
+          if ( dof_type[iuknwn]==-MATERI_STRESS ) {
+            if ( recovery_birth<0 )
+              recovery_birth = element_recovery_birth( element,
+                element_group );
+            if ( recovery_birth ) past_dof = 0.;
+          }
           if ( element_dof_initial_active && ipuknwn<nuknwn )
             past_dof = element_dof_initial_values[ipuknwn];
           else if ( edis_active && iuknwn==edis_iuknwn )
