@@ -1,0 +1,38 @@
+(C117 residual, 2026-12-06: group_materi_plasti_visco_exponential 0.5 1.
+ without a limit, 1D bar in compression {E 2, vonmises 1, velx -1}, LARGE
+ steps {dt 0.5, then dt 1 up to t 2}. The step solves lambda =
+ gamma {-p} exp{alpha f{lambda}}; the plain substitution falls into a
+ two-value cycle {lambda 1.0156 / 0.0643} and the old GNU stopped on the
+ branch of the iteration cap {eppxx -1.0117 with 10 iterations}. The
+ bracketed solve converges to eppxx -0.8179868 whatever the cap. The
+ Professional 02-08-2026 does not converge here {-0.973 / -0.976 / -0.979
+ / -0.997 with 10 / 50 / 500 / 5000 iterations}: DIVERGENCES class D
+ C117-VISCO-EXPONENTIAL.
+ Iteration cap 11: the old GNU ended on the other branch of the cycle.)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_plasti_f
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+bounda_dof 0  1 -velx
+bounda_time 0  0. 0. 100. 0.
+bounda_dof 1  2 -velx
+bounda_time 1  0. -1. 100. -1.
+group_type 0  -materi
+group_materi_elasti_young 0  2.0
+group_materi_memory 0  -total_linear
+group_materi_plasti_vonmises 0  1.
+group_materi_plasti_visco_exponential 0 0.5 1.
+control_timestep 0  0.5 0.5
+control_timestep 1  1. 1.5
+materi_plasti_maximum_iterations 11
+target_item 0 -node_dof 2 -eppxx
+target_value 0 -0.8179868 1.e-5
+end_data

@@ -73,5 +73,16 @@ group_materi_plasti_visco_exponential 0  0.01  0.5
   yield surface (overstress, `f > 0`) at the end of the step, as in the
   Professional 02-08-2026 (fixed 2026-11-29, BACKLOG C117; before, the GNU
   kept adding plastic increments while `f > 0`, about twice the flow).
-  With very large steps and no exponent limit the result still depends on
-  the step size (BACKLOG C117 residual); use steps that resolve the flow.
+  With very large steps and no exponent limit the step equation is still
+  solved to convergence (since 2026-12-06; before, the result depended on
+  the iteration cap), but the result naturally depends on the step size;
+  use steps that resolve the flow.
+
+## Differences with the Professional version
+
+- Very large steps without an exponent limit (DIVERGENCES C117-VISCO-
+  EXPONENTIAL, class D): the GNU converges the rate equation of the step
+  (1D example: eppxx -0.8179868 for any iteration cap); the Professional
+  02-08-2026 does not converge there and its result moves with
+  `materi_plasti_maximum_iterations` (-0.973 to -0.997). Small steps
+  agree.

@@ -720,6 +720,10 @@ void set_stress( long int element, long int gr,
     damage_done=0, direct_on=0, plastic_ip=0, visco_named=0,
     n_visco_names=0, visco_names[DATA_ITEM_SIZE], max_iter_visco=0,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
+  // C117 (2026-12-06): bracket of the viscoplastic rate equation
+  // g(lambda) = lambda - rate(f(lambda)), increasing in lambda
+  double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_gprev=0.;
+  long int vis_hi_set=0, vis_side=0;
   double lambda=0., deps_size=0., lambda_new=0., lambda_previous=0., 
     tmp=0., tmp_old=0., tmp_inc=0., tmp_new=0., 
     f=0., f_previous=0, f_ref=0., materi_expansion_linear=0., 
@@ -2190,6 +2194,9 @@ void set_stress( long int element, long int gr,
             assert( plasti_visco_power[0]>0. );
             lambda = eta * scalar_power(f/f_ref,p);
           }
+            // C117: lambda 0 (the trial state) is below the root
+          vis_lo = 0.; vis_glo = -lambda; vis_gprev = -lambda;
+          vis_hi = vis_ghi = 0.; vis_hi_set = 0; vis_side = 0;
         }
         else {
           lambda_previous = 0.; f_previous = f;
@@ -2262,16 +2269,43 @@ void set_stress( long int element, long int gr,
         }
       }
       else if ( viscoplasti ) {
+        double vis_rate = 0., vis_g = 0.;
         lambda_previous = lambda; f_previous = f;
         if ( plasti_visco_exponential[0]>0. ) {
           tmp = alpha*f;
           if ( tmp>visco_limit ) tmp = visco_limit;
-          lambda = gamma * (-pressure) * exp(tmp);
+          vis_rate = gamma * (-pressure) * exp(tmp);
         }
         else {
           assert( plasti_visco_power[0]>0. );
-          lambda = eta * scalar_power(f/f_ref,p);
+          vis_rate = eta * scalar_power(f/f_ref,p);
         }
+          // C117 (2026-12-06): the step solves lambda = rate(f(lambda)).
+          // f decreases with lambda and the rate increases with f, so
+          // g = lambda - rate has one root. The plain substitution
+          // lambda <- rate(f) is kept while it contracts (|g| halves);
+          // with large steps it falls into a two-value cycle (C117: 1D
+          // bar, alpha 1, dt 1: 1.0156 / 0.0643 up to the iteration cap),
+          // then an Illinois regula falsi step inside the bracket of the
+          // root is taken instead.
+        vis_g = lambda - vis_rate;
+        if ( vis_g<0. ) {
+          if ( vis_side==-1 && vis_hi_set ) vis_ghi *= 0.5;
+          vis_lo = lambda; vis_glo = vis_g; vis_side = -1;
+        }
+        else {
+          if ( vis_side==1 ) vis_glo *= 0.5;
+          vis_hi = lambda; vis_ghi = vis_g; vis_hi_set = 1; vis_side = 1;
+        }
+        if ( !vis_hi_set || ( scalar_dabs(vis_g)<=0.5*scalar_dabs(vis_gprev) &&
+             vis_rate>=vis_lo && vis_rate<=vis_hi ) )
+          lambda = vis_rate;
+        else {
+          lambda = ( vis_lo*vis_ghi - vis_hi*vis_glo )/( vis_ghi - vis_glo );
+          if ( !( lambda>vis_lo && lambda<vis_hi ) )
+            lambda = 0.5*( vis_lo + vis_hi );
+        }
+        vis_gprev = vis_g;
       }
       else {
         if      ( f>f_previous || f<0. ) {
