@@ -67,8 +67,10 @@
 
 - **HEX8-TARGET-X-FACE** (class D). The Professional finds no contact
   on the x faces of a hex8 target; the GNU handles all six faces alike.
-- **CONTACT-TARGET-REQUIRED** (class B). Without a target record the
-  Professional stops; the GNU accepts it (2014 inputs).
+- **CONTACT-TARGET-REQUIRED** (class C, GNU extension, owner decision
+  2026-12-06). Without a target record the Professional stops; the GNU
+  accepts it (2014 inputs `contact`, `contact_block`, `contact_heatgen`,
+  `contact_ctrl_apply`). No code change: the missing-target path stays.
 - `node_boundary` / `element_boundary` written in every run by the
   Professional: class A MESH-BOUNDARY-DEFAULT and class D
   ELEMENT-BOUNDARY-ALL. Index:

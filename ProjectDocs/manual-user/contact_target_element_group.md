@@ -77,4 +77,7 @@ After one step node 2 has velx 0.02 and node 3 velx 0.01 (Professional
 - Without `contact_target_element_group` and `contact_target_geometry`
   the Professional stops ("Error, either CONTACT_TARGET_GEOMETRY or
   CONTACT_TARGET_ELEMENT_GROUP should be specified."); the GNU accepts it
-  for the 2014 inputs (DIVERGENCES class B CONTACT-TARGET-REQUIRED).
+  for the 2014 inputs, and then every element can act as target. This is a
+  deliberate GNU extension (DIVERGENCES class C CONTACT-TARGET-REQUIRED,
+  2026-12-06); give a target record for inputs that must also run in the
+  Professional.
