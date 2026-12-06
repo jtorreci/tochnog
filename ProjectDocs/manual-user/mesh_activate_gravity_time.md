@@ -99,11 +99,20 @@ Professional values, t = 0.5 with the front half way).
 - The former partly-activated-element residual (DIVERGENCES C46d) is
   closed: the `mesh_activate_gravity_time1` column equals the
   Professional to 3e-12 in the nodal dofs.
-- `-method1`: in the step in which a node is activated the Professional
-  integrated velocity gains one extra increment (dt times the velocity of
-  the neighbouring active node, 1.75e-8 in the test column); the GNU
-  integrates from the activation on. Velocities, stresses and reactions are
-  equal (DIVERGENCES METHOD1-VELI-ACTIVATION, class B).
+- `-method1` (2026-12-06, = Professional): an element enters the
+  calculation in the step whose end time is strictly after its start
+  time, compared without tolerance. The end of a step is the accumulated
+  time, and the last step of a `control_timestep` ends exactly at its end
+  time, so round-off decides the case of a start time on a step end (0.01
+  added 25 times passes 0.25: in; 0.25 against 0.25: out). Tests
+  `test-2026/mesh_activate_gravity_method1_step_end1` / `_end2`.
+- `-method1` with `control_mesh_macro`: the GNU macro mesh coordinates
+  round differently (y 0.09999999999999998 for 0.1), so an element whose
+  start time is a step end can enter one step earlier than in the
+  Professional (`veliy` 1 % off at two nodes of the test column;
+  DIVERGENCES METHOD1-MACRO-ROUNDING, class B).
+- With `materi_strain_total` the nodal total strain of a node shared by a
+  born element differs (DIVERGENCES STRAIN-RECOVERY-BIRTH, class B).
 - With `materi_strain_total` the nodal stress is an incremental recovery
   in the GNU. Since 2026-12-06 an element that enters the calculation
   (`-method1`, `group_time`) enters it with its whole stress, so the node

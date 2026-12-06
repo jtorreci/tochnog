@@ -1806,6 +1806,17 @@ Original report:
   Updated geometry measured = Professional. Differential on the 12
   `group_time` inputs: only the new tests. The row stays open for the
   global absolute recovery (no oracle).
+  **METHOD1-VELI-ACTIVATION closed 2026-12-06 (= Professional)**: owner
+  "sigamos". Probes (scratch mva, three quad4, exact coordinates, dt 0.01
+  .. 0.25): the Professional takes an element in when the end of the step
+  is strictly after its start time, no tolerance (0.1 > 0.3*1/3: in;
+  0.25 = 0.25: out); the GNU 1e-10 tolerance kept it out one step. Fix:
+  `mesh.cc` `mesh_activate_gravity_in_calculation()` strict. Tests
+  `mesh_activate_gravity_method1_step_end1` (RED on the base), `_end2`,
+  `mesh_activate_gravity_method1` node 11 veliy = Professional. Differential
+  on the 6 `-method1` inputs: the two other changed ones move nearer the
+  Professional. New class B rows METHOD1-MACRO-ROUNDING (macro coordinate
+  round-off) and STRAIN-RECOVERY-BIRTH (nodal total strain at a birth).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

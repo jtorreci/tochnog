@@ -6,7 +6,11 @@
   active element below it, sigyy -0.25. Before C46d the GNU ignored
   -method1 and gave the -method2 results: the whole column moving, the
   front node sigyy -0.125. Without materi_strain_total; with it see
-  mesh_activate_gravity_method1_strain_total1 (STRESS-RECOVERY-BIRTH). )
+  mesh_activate_gravity_method1_strain_total1 (STRESS-RECOVERY-BIRTH).
+  METHOD1-VELI-ACTIVATION (2026-12-06): the node at y 0.25 integrates one
+  more step (the accumulated time 0.25000000000000006 passes its start
+  time 0.25), veliy -7.549999999888e-07 as the Professional (before
+  -7.375e-07). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -40,4 +44,6 @@ target_item 6  -node_dof 21 -sigyy
 target_value 6  -2.500000000349e-01 1.e-5
 target_item 7  -node_dof 11 -sigyy
 target_value 7  -2.499999999961e+00 1.e-5
+target_item 8  -node_dof 11 -veliy
+target_value 8  -7.549999999888e-07 1.e-11
 end_data

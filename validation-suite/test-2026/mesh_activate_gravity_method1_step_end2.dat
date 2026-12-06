@@ -1,0 +1,41 @@
+( METHOD1-VELI-ACTIVATION: mesh_activate_gravity_method -method1, three
+  quad4 in a column, activation 0 .. 0.75 over the height 0 .. 3, steps of
+  0.25 up to 0.5. The start time of the top element is exactly 0.5, the
+  end of the last step: it stays out of the calculation (strict
+  comparison), as the Professional 02-08-2026 [node 7 vely / veliy 0,
+  node 5 veliy -1.5e-03, node 5 sigyy -5.0e-01]. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+node 5  0. 2.
+node 6  1. 2.
+node 7  0. 3.
+node 8  1. 3.
+element 1  -quad4 1 2 3 4
+element 2  -quad4 3 4 5 6
+element 3  -quad4 5 6 7 8
+group_type 0  -materi
+group_materi_elasti_young   0  1000.
+group_materi_density   0  1.0
+bounda_dof 0  -ra 1 2 -ra -velx -vely
+bounda_dof 1  -ra 1 8 -ra -velx
+force_gravity 0. -1.
+mesh_activate_gravity_time 0  0. 0.75
+mesh_activate_gravity_method 0  -method1
+control_timestep  10  0.25 0.5
+target_item 1  -node_dof 7 -vely
+target_value 1  0. 1.e-12
+target_item 2  -node_dof 7 -veliy
+target_value 2  0. 1.e-12
+target_item 3  -node_dof 5 -veliy
+target_value 3  -1.5e-3 1.e-10
+target_item 4  -node_dof 5 -sigyy
+target_value 4  -0.5 1.e-8
+end_data

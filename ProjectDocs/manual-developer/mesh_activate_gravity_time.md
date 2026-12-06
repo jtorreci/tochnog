@@ -64,10 +64,13 @@
 - `mesh.cc` `mesh_activate_gravity_method1_any()` (any active index with
   `-method1`) and `mesh_activate_gravity_in_calculation(element, group,
   time)`: 0 for a `-method1` element up to its `_time_initial` and up to
-  its start time of activation (same window as the gravity factor), with a
-  1e-10 relative tolerance on the start time (accumulated time steps
-  against the coordinate-interpolated start: an element starting at the
-  end of the step stays out, as the Professional).
+  its start time of activation (same window as the gravity factor). Since
+  2026-12-06 (METHOD1-VELI-ACTIVATION) the comparison is strict without a
+  tolerance, `time > t_start_el`, as the Professional; the former 1e-10
+  tolerance kept an element whose start time round-off places just before
+  the end of the step out one step too long (one missing `veliy`
+  increment). Probes (scratch mva, three quad4, hand-written exact
+  coordinates, dt 0.01 / 0.05 / 0.1 / 0.25): all = Professional.
 - `elem.cc` `elem()` returns early for such an element (like a
   `group_time` element that is not alive); `bounda.cc`
   `bounda_node_dormant()` counts it as not alive, so nodes without any
@@ -79,9 +82,14 @@
   `materi_strain_total`. Test `mesh_activate_gravity_method1`.
 - The old partly-activated-element residual is gone (column = Professional
   to 3e-12 in node_dof; closed by later work after F4 T8, not bisected).
-- Residuals (class B): METHOD1-VELI-ACTIVATION (one extra integrated
-  velocity increment in the Professional at the activation step; rule not
-  identified). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
+- Residuals (class B): METHOD1-VELI-ACTIVATION closed 2026-12-06 (strict
+  start-time comparison above); METHOD1-MACRO-ROUNDING (the
+  `control_mesh_macro` coordinates are built as centre + (k/n - 0.5) size,
+  0.09999999999999998 for 0.1, so the start time from them rounds below
+  the accumulated step time where the Professional's does not:
+  `mesh_activate_gravity_method1` nodes 5 / 7 `veliy` 1 % off;
+  STRAIN-RECOVERY-BIRTH (the nodal total strain of a born element keeps
+  the old value at a shared node, as the stress did). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
   with the incremental nodal stress recovery (`general.cc`
   `stress_recovery_absolute = !materi_strain_total`) an element entering
   the calculation in the step (`group.cc` `element_recovery_birth()`:

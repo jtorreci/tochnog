@@ -1704,9 +1704,12 @@ long int mesh_activate_gravity_in_calculation( long int element,
   double t_start_el = 0., t_end_el = 0.;
   mesh_activate_gravity_window( index, length-1, &el[1], t_start_el,
     t_end_el );
-  // tolerance on the start time: the accumulated time steps and the
-  // interpolated window round differently (0.01 added five times against
-  // a start time 0.05 from the node coordinate), and an element whose
-  // start time is the end of the step must stay out (Professional)
-  return time > t_start_el + 1.e-10*( 1. + scalar_dabs(t_start_el) );
+  // METHOD1-VELI-ACTIVATION (2026-12-06): strict comparison without a
+  // tolerance, as the Professional 02-08-2026. The end of the step is the
+  // accumulated time (0.01 added 25 times is 0.25000000000000006 > 0.25:
+  // the element is in), the last step of a control_timestep ends exactly
+  // at its end time (0.1 > 0.3*1/3 = 0.09999999999999999: in), and an
+  // element whose start time equals the end of the step stays out. The
+  // former 1e-10 tolerance kept such elements out one step too long.
+  return time > t_start_el;
 }
