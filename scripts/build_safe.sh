@@ -1853,6 +1853,9 @@ run_ok "$T2026" mesh_activate_gravity_method1_strain_total1
 run_ok "$T2026" group_time_stress_recovery1
 run_ok "$T2026" group_time_stress_recovery_death1
 run_ok "$T2026" group_time_stress_recovery_death2
+# STRESS-RECOVERY-INCREMENTAL (2026-12-06): absolute nodal stress recovery
+# also with materi_strain_total (sfnet mohrcou2 = Professional).
+run_ok "$T2026" stress_recovery_strain_total1
 run_ok "$T2026" group_time_strain_recovery_birth1
 run_ok "$T2026" group_time_strain_recovery_death1
 run_ok "$T2026" group_time_strain_recovery_plasti1

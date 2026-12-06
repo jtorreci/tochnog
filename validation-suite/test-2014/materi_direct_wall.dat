@@ -1,3 +1,9 @@
+( STRESS-RECOVERY-INCREMENTAL 2026-12-06: absolute nodal recovery as the
+  Professional. The point stress is 10 in element 1 (wall) and 0 in
+  element 2; nodes 3/4 average 5, nodes 5/6 belong to element 2 only
+  (sigyy 0; the incremental recovery left 1.81) and the post point at the
+  centre of element 1 interpolates 7.5 (target was 10 +- 2, met by the
+  incremental 8.14). )
 ( K03 2026-10-06: explicit convection_apply -yes. The target was
   calibrated on the legacy GNU default -yes; the default is now -no
   as in the Professional manual 6.395. )
@@ -46,7 +52,9 @@ options_processors   1
 options_stabilization   -static
 post_point  1  0.5 0.5
 target_item  1  -post_point_dof 1 -sigyy
-target_value  1  10 2
+target_value  1  7.5 1.e-6
+target_item  2  -node_dof 5 -sigyy
+target_value  2  0. 1.e-10
 node_dof  1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 node_dof  2  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 node_dof  3  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

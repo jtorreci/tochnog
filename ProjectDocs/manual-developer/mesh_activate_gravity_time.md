@@ -101,7 +101,8 @@
   the average of the older elements. Tests
   `mesh_activate_gravity_method1_strain_total1`,
   `group_time_stress_recovery1` (= Professional, RED on the base).
-  Residual: STRESS-RECOVERY-INCREMENTAL (class B).
+  STRESS-RECOVERY-INCREMENTAL closed 2026-12-06: absolute recovery in
+  every case (dev/nodal_stress_recovery).
 
 ## Pending refactorings (F4 T8)
 

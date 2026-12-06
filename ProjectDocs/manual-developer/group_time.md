@@ -56,7 +56,9 @@
   the element is out of the calculation at `time_current` and in it at
   `time_current + dtime` (`group_time_alive`, also `group_time_fill`;
   `mesh_activate_gravity_in_calculation` for `-method1`).
-- Used only with the incremental nodal stress recovery
+- Unreachable since STRESS-RECOVERY-INCREMENTAL (2026-12-06,
+  `stress_recovery_absolute = 1` always; pending removal together with
+  `node_recovery_death()`). Was used only with the incremental nodal stress recovery
   (`stress_recovery_absolute==0`, i.e. `materi_strain_total`): `general.cc`
   takes past nodal stress 0 for such an element and `materi.cc` assembles
   `volume w new_sig / dtime`, so the element enters with the absolute

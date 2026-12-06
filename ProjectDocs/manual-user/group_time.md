@@ -75,9 +75,10 @@ Nodal stress at a death with `materi_strain_total` (2026-12-06): a node
 the dead element shared with surviving ones gets the weighted average of
 the surviving point stresses, as the Professional (same pair, the upper
 one dead after t = 1: middle node sigyy -0.5, before 0). Tests
-`test-2026/group_time_stress_recovery_death1` and `_death2`. Other
-differences of the incremental recovery: DIVERGENCES
-STRESS-RECOVERY-INCREMENTAL.
+`test-2026/group_time_stress_recovery_death1` and `_death2`. Since
+STRESS-RECOVERY-INCREMENTAL was closed (2026-12-06) the nodal stress uses
+the absolute recovery in every case, so births and deaths need no special
+handling any more (see nodal_stress_recovery).
 
 Nodal strains (`materi_strain_total`, `materi_strain_elasti`,
 `materi_strain_plasti` and the per-model plastic strains) at a birth or a

@@ -82,8 +82,9 @@ void general( long int element, long int name, long int nnol, long int element_g
   db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   options_convection = convection_apply_switch();
   // Nodal stress recovery (2026-09-15): the absolute weighted average is
-  // only valid when the stress dofs are a PURE recovered field. One case
-  // keeps the historic incremental lumped update: an INDEPENDENT strain
+  // only valid when the stress dofs are a PURE recovered field. Until
+  // 2026-12-06 one case kept the historic incremental lumped update: an
+  // INDEPENDENT strain
   // unknown exists (materi_strain_total and the plasti/elasti strain
   // variants): the stress dof evolves with that unknown (measured:
   // examp9/10/23, where the Pro cannot validate the model - unsupported
@@ -97,7 +98,17 @@ void general( long int element, long int name, long int nnol, long int element_g
   // convected update was also inconsistent: its lumped mass used the
   // per-element recovery weight F/volume while the convective term used
   // h, so the nodal stress moved at about v*volume_ip instead of v.
-  stress_recovery_absolute = !materi_strain_total;
+  // STRESS-RECOVERY-INCREMENTAL (2026-12-06): the absolute recovery also
+  // with materi_strain_total, as the Professional 02-08-2026 (the nodal
+  // stress is the weighted average of the point stresses). Probes on the
+  // inputs it changes: mohrcou2 nodal sigxx 0 (incremental -10) and
+  // update1 = Professional exactly, materi_memory_updated_linear_current2
+  // and update2 closer, none further (scratch sri). The incremental
+  // branches stay in place for stress_recovery_absolute == 0 but are not
+  // reached any more. examp9/10 are identical; examp23 node_dof moves at
+  // most 1e-5 relative and its post_node sum 0.46 (the Professional stops
+  // on the input, no reference).
+  stress_recovery_absolute = 1;
   db( OPTIONS_INERTIA, 0, &options_inertia, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   {
     // multi-valued record (Professional: one switch per principal dof);

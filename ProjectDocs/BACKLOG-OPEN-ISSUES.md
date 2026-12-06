@@ -1804,8 +1804,16 @@ Original report:
   death step (`general.cc`, `materi.cc`). Tests
   `group_time_stress_recovery_death1`, `_death2` (RED on the base).
   Updated geometry measured = Professional. Differential on the 12
-  `group_time` inputs: only the new tests. The row stays open for the
-  global absolute recovery (no oracle).
+  `group_time` inputs: only the new tests.
+  **STRESS-RECOVERY-INCREMENTAL closed = Professional 2026-12-06**: the
+  absolute recovery is now used with `materi_strain_total` too
+  (`general.cc` `stress_recovery_absolute = 1`). A/B over the 727
+  `materi_strain_total` inputs: 29 change beyond 1e-6. Professional
+  oracle (GNU-dialect inputs converted): `mohrcou2` (nodal sigxx 0, GNU
+  -10) and `update1` identical, four inputs closer, none further, the
+  rest unchanged or rejected by the Professional. Test
+  `stress_recovery_strain_total1` (RED on the base); `materi_direct_wall`
+  retargeted.
   **METHOD1-VELI-ACTIVATION closed 2026-12-06 (= Professional)**: owner
   "sigamos". Probes (scratch mva, three quad4, exact coordinates, dt 0.01
   .. 0.25): the Professional takes an element in when the end of the step

@@ -121,5 +121,6 @@ Professional values, t = 0.5 with the front half way).
   point stresses, as the Professional (front node sigyy -2.5, before
   -2.625; test `mesh_activate_gravity_method1_strain_total1`). Other
   causes of a difference between the incremental recovery and the
-  Professional's absolute recovery remain (DIVERGENCES
-  STRESS-RECOVERY-INCREMENTAL, class B).
+  Professional's absolute recovery were removed later the same day: the
+  GNU now uses the absolute recovery in every case (STRESS-RECOVERY-INCREMENTAL
+  closed, see nodal_stress_recovery).
