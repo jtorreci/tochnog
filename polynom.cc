@@ -1388,6 +1388,9 @@ void element_intpnt_set( void )
       VERSION_NORMAL, GET_IF_EXISTS );
     is_interface = db_active_index( GROUP_INTERFACE, element_group,
       VERSION_NORMAL );
+      // ELEMENT-INTPNT-DOF-ZERO-RECORD: no element_intpnt_* record for an
+      // element of a -empty group (as the Professional 02-08-2026)
+    if ( group_type_only_empty( element_group ) ) continue;
     if ( is_interface ) {
       if ( !element_intpnt_interface( nnol, npoint, method, h, iso ) )
         continue;

@@ -1,0 +1,41 @@
+( ELEMENT-INTPNT-DOF-ZERO-RECORD: a 2D -quad4 interface along (0.6, 0.8),
+  side 1 fixed, side 2 moved with different velocities per node,
+  materi_strain_total / _elasti / _plasti. Professional 02-08-2026: the
+  element_intpnt_dof of the interface holds its 2 Lobatto points, per
+  point the mean velocity of the facing pair, 0 displacement, the
+  interface stress in global axes sn n n + t (n t + t n), the interface
+  strain the same way in the ept slots and 0 in the epe / epp slots;
+  element_dof holds per node its velocity and the state of its pair point;
+  element_intpnt_dof_average the plain mean of the points. Checked by
+  build_safe (values of the Professional .dbs). Before 2026-12-06 the GNU
+  kept a 27-point zero record and wrote no element_dof. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_elasti
+materi_strain_plasti
+end_initia
+node 1 0 0
+node 2 1.2 1.6
+node 3 0 0
+node 4 1.2 1.6
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_interface 0 -yes
+group_interface_materi_memory 0 -total_linear
+group_interface_materi_elasti_stiffness 0 1.e3 2.e3
+bounda_dof 10 -ra 1 2 -ra -velx -vely
+bounda_time 10 0.
+bounda_dof 20 3 -velx
+bounda_time 20 1.e-3
+bounda_dof 21 4 -velx
+bounda_time 21 3.e-3
+bounda_dof 22 3 -vely
+bounda_time 22 -1.e-3
+bounda_dof 23 4 -vely
+bounda_time 23 -4.e-3
+control_timestep 10 0.1 1.0
+end_data

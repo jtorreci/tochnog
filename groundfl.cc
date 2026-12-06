@@ -684,6 +684,27 @@ long int group_type_has( long int element_group, long int type )
   return 0;
 }
 
+long int group_type_only_empty( long int element_group )
+
+// 1 when every entry of the group_type of element_group is -empty
+// (ELEMENT-INTPNT-DOF-ZERO-RECORD: the Professional 02-08-2026 writes no
+// element_intpnt_* / element_dof record for such elements).
+
+{
+  long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
+  double ddum[1];
+
+  if ( !db_active_index( GROUP_TYPE, element_group, VERSION_NORMAL ) )
+    return 0;
+  db( GROUP_TYPE, element_group, types, ddum, len_type,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( len_type<1 ) return 0;
+  for ( itype=0; itype<len_type; itype++ ) {
+    if ( types[itype]!=-EMPTY ) return 0;
+  }
+  return 1;
+}
+
 static double groundflow_phreatic_project_height( double level[],
   long int length, double coord[] )
 

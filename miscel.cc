@@ -1105,6 +1105,120 @@ double sri_stress_recovery_weight( long int sri, long int name, long int nnol,
 //     (the plain mean over the points when that sum vanishes).
 // The SRI quad4/hex8 (GNU-only feature) take the same fit (its lumped
 // nodal stress mixes the Lagrange extrapolation in, not reproduced here).
+static void element_dof_interface_set( long int element, long int nnol,
+  long int el[], long int dof_principal[] )
+
+// ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06, Professional 02-08-2026
+// probes, scratch zr): the element_intpnt_dof of an interface element has
+// its own npoint (Lobatto pairs) and per point
+//  - the principal dofs interpolated with element_intpnt_h (1/2 on both
+//    nodes of the facing pair: the mean of the two sides);
+//  - the stress slots: the interface stress in global axes,
+//    sn n n + t1 (n t1 + t1 n) + t2 (n t2 + t2 n), from
+//    element_interface_intpnt_stress and _direction;
+//  - the materi_strain_total slots: the same with the interface strains;
+//  - 0 elsewhere (displacement, elastic / plastic strains, ...).
+// element_dof: per node the principal dofs of the node and the values of
+// the point of its pair.
+
+{
+  long int npoint=0, ldum=0, idum[1], ip=0, inol=0, iuknwn=0, i=0, j=0,
+    k=0, nval=ndim, nstate=0;
+  double ddum[1], node_dof[MUKNWN];
+  const long int vi[6] = { 0, 0, 0, 1, 1, 2 }, vj[6] = { 0, 1, 2, 1, 2, 2 };
+
+  db( ELEMENT_INTPNT_NPOINT, element, &npoint, ddum, ldum, VERSION_NORMAL,
+    GET );
+  if ( npoint<1 || npoint>MPOINT ||
+       !db_active_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL ) ||
+       db_len( ELEMENT_INTPNT_H, element, VERSION_NORMAL )<npoint*nnol )
+    return;
+  double *h = db_dbl( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
+  double *ipdof = get_new_dbl( npoint*nuknwn );
+  double *nodal = get_new_dbl( nnol*nuknwn );
+  array_set( ipdof, 0., npoint*nuknwn );
+  array_set( nodal, 0., nnol*nuknwn );
+
+  for ( inol=0; inol<nnol; inol++ ) {
+    db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      if ( dof_principal[iuknwn]<0 ) continue;
+      nodal[inol*nuknwn+iuknwn] = node_dof[iuknwn];
+      for ( ip=0; ip<npoint; ip++ )
+        ipdof[ip*nuknwn+iuknwn] += h[ip*nnol+inol] * node_dof[iuknwn];
+    }
+  }
+
+  // the interface state in global axes
+  double *sig = NULL, *eps = NULL, *dir = NULL;
+  if ( db_active_index( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+         VERSION_NORMAL ) &&
+       db_len( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+         VERSION_NORMAL )>=npoint*9 ) {
+    dir = db_dbl( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+      VERSION_NORMAL );
+    nstate = npoint*nval;
+    if ( materi_stress && db_active_index( ELEMENT_INTERFACE_INTPNT_STRESS,
+           element, VERSION_NORMAL ) &&
+         db_len( ELEMENT_INTERFACE_INTPNT_STRESS, element,
+           VERSION_NORMAL )>=nstate )
+      sig = db_dbl( ELEMENT_INTERFACE_INTPNT_STRESS, element,
+        VERSION_NORMAL );
+    if ( materi_strain_total && db_active_index(
+           ELEMENT_INTERFACE_INTPNT_STRAIN, element, VERSION_NORMAL ) &&
+         db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+           VERSION_NORMAL )>=nstate )
+      eps = db_dbl( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+        VERSION_NORMAL );
+  }
+  for ( ip=0; ip<npoint && dir!=NULL; ip++ ) {
+    double *n = &dir[ip*9], *t1 = &dir[ip*9+3], *t2 = &dir[ip*9+6];
+    for ( k=0; k<6; k++ ) {
+      i = vi[k]; j = vj[k];
+      double nn = n[i]*n[j], nt1 = n[i]*t1[j] + t1[i]*n[j],
+        nt2 = n[i]*t2[j] + t2[i]*n[j];
+      if ( sig!=NULL ) {
+        double *s = &sig[ip*nval];
+        double v = s[0]*nn + s[1]*nt1 + ( nval==3 ? s[2]*nt2 : 0. );
+        ipdof[ip*nuknwn+stres_indx+k*nder] = v;
+      }
+      if ( eps!=NULL ) {
+        double *e = &eps[ip*nval];
+        double v = e[0]*nn + e[1]*nt1 + ( nval==3 ? e[2]*nt2 : 0. );
+        ipdof[ip*nuknwn+ept_indx+k*nder] = v;
+      }
+    }
+  }
+
+  // element_dof: the state of the point of the pair of the node
+  for ( inol=0; inol<nnol; inol++ ) {
+    long int ipair = -1;
+    double hmax = 0.;
+    for ( ip=0; ip<npoint; ip++ ) {
+      if ( h[ip*nnol+inol]>hmax ) { hmax = h[ip*nnol+inol]; ipair = ip; }
+    }
+    if ( ipair<0 ) continue;
+    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      if ( dof_principal[iuknwn]>=0 ) continue;
+      nodal[inol*nuknwn+iuknwn] = ipdof[ipair*nuknwn+iuknwn];
+    }
+  }
+
+  long int length = npoint*nuknwn;
+  if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
+       db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
+    db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+  db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL, PUT );
+  length = nnol*nuknwn;
+  if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
+       db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
+    db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
+  db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+
+  delete[] ipdof;
+  delete[] nodal;
+}
+
 void element_dof_nodal_set( void )
 
 {
@@ -1144,13 +1258,22 @@ void element_dof_nodal_set( void )
       db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
       continue;
     }
-    if ( !db_active_index( ELEMENT_INTPNT_NPOINT, element, VERSION_NORMAL ) )
-      continue;
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
+    // ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06, Professional 02-08-2026):
+    // an element of a -empty group gets no record
+    if ( group_type_only_empty( element_group ) ) {
+      db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
       continue;
+    }
+    if ( !db_active_index( ELEMENT_INTPNT_NPOINT, element, VERSION_NORMAL ) )
+      continue;
+    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
+      element_dof_interface_set( element, nnol, el, dof_principal );
+      continue;
+    }
     for ( inol=0; inol<nnol; inol++ )
       db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
         VERSION_NORMAL, GET );

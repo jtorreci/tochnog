@@ -1851,6 +1851,16 @@ Original report:
   `interface_convert_2d_group_order1`, `_3d_group_order1` (RED on the
   base). Differential on the 7 inputs with a group list: only the two new
   tests change.
+  **ELEMENT-INTPNT-DOF-ZERO-RECORD closed 2026-12-06 (= Professional)**:
+  the Professional fills the interface record (per interface point: mean
+  velocity of the pair, interface stress / strain in global axes) and
+  writes element_dof and the average from it; it writes no record for a
+  -empty element. `miscel.cc` `element_dof_interface_set()`,
+  `groundfl.cc` `group_type_only_empty()`. Tests
+  `element_intpnt_dof_interface2d1`, `_interface3d1`, `_empty1` (RED on
+  the base). Differential on 89 inputs: only these records change.
+  Observed, not filed: the Professional `-quad6` interface gives 0 stress
+  at its third point (probe zr/q2).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the
