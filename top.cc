@@ -1397,6 +1397,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   change_geometry( task, dtime, time_current );
 
   data( task, dtime, time_current ); 
+  // control_reset_interface / _interface_strain (manual Professional
+  // 6.354 / 6.355): once, before the element loop of the first step of
+  // the record's control index, as the Professional (see data.cc)
+  if ( first_of_control ) control_reset_interface( icontrol );
 
   merge(); 
 
@@ -1860,14 +1864,6 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, l1, VERSION_NORMAL, PUT );
     db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, l1, VERSION_NORMAL, PUT );
   }
-
-  // control_reset_interface / _interface_strain (manual Professional
-  // 6.355) fire at step CLOSE, after the element loop promoted
-  // VERSION_NEW to VERSION_NORMAL: the reset defines the new strain zero
-  // "at this moment of resetting" and the NEXT steps accumulate from it,
-  // so the reset step's own deformation must not be re-added. See
-  // control_reset_interface() in data.cc.
-  control_reset_interface( icontrol );
 
   // element_dof_initial (manual Professional 6.422): an element that
   // carries an initial past-dof field applies it during its birth step

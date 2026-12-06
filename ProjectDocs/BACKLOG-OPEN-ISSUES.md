@@ -3201,6 +3201,7 @@ Original report:
 
 - **Found** closing C152: compression + shear of a bar2 interface between two quad4 blocks [kn = kt = 1000], `control_reset_interface` at index 5. GNU sigma_n -0.2 at the reset index and -0.2333 three steps later; Professional 02-08-2026 -0.1444 and -0.2444. The GNU resets at the step close (`data.cc`, chosen 2026-09-15 for `creset_iface`); the Professional resets before the step, so the blocks spring back inside the reset step. `control_reset_interface_strain` keeps the stresses and gives the same values in both.
 - **Severity**: LOW. **Effort**: small (move the full reset to the step start; check `creset_iface`).
+- **Resolution (2026-12-06, = Professional)**: owner: "si, RESET-INTERFACE-TIMING". Manual 6.354 / 6.355 do not fix the moment. New probes (scratch rit): the Professional resets ONCE, before the first step of the control index, for both records (an index with 3 steps: full reset -0.2444 one step later, strain reset strain output -1.333e-4 over four steps); the GNU reset at the close of EVERY step of the index (-0.1296, -6.667e-5). `top.cc` `step_start()` now calls `control_reset_interface()` after `data()` when `first_of_control`; `data.cc` zeroes the strain history and the accumulated strain output records (full reset also the forces). Tests `interface_reset_timing1`-`3` (= Professional, RED on the base); the Professional tests `interface7` (strain -1) and `interface10` (strain 0, its own target, failed before) now equal the Professional; `creset_iface` target = the step increment 5.000749828e-4 (only internal record that changes).
 
 ### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28) — RESOLVED 2026-12-03
 
@@ -4339,7 +4340,7 @@ Original report:
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
 | C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
 | C152 | C89 | RESOLVED 2026-12-03 (= Professional). `element_interface_intpnt_strain` / `_strain_average` accumulated; GNU adds `element_interface_intpnt_strain_increment` | LOW | small |
-| RESET-INTERFACE-TIMING | C152 | `control_reset_interface` at the step close in the GNU, at the step start in the Professional (sigma_n -0.2333 vs -0.2444) | LOW | small |
+| RESET-INTERFACE-TIMING | C152 | RESOLVED 2026-12-06 (= Professional): both interface resets once, before the first step of their control index | LOW | small |
 | C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
 | C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |

@@ -70,16 +70,14 @@ static void data_copy_apply( long int idat_from, long int index_from,
 // 6.350): interface7 resets at index 15 between the control 10/20
 // phases.
 //
-// CONVERGENCE (2026-09-15, creset_iface): this runs at step CLOSE
-// (after the element loop promoted VERSION_NEW to VERSION_NORMAL),
-// NOT at step start. The manual Professional 6.355 says the strains
-// are reset "at this moment of resetting" and that "in the NEXT time
-// steps the new interface strains start with 0". Zeroing the
-// accumulated strain BEFORE the reset step's element loop let that
-// step's deformation increment be added again, so the target read
-// -5e-4 (the per-IP normal increment of the constant-velocity test)
-// instead of 0. Applying it after the step leaves the recorded
-// strain at exactly 0 and the remembered FORCE_NORM untouched.
+// RESET-INTERFACE-TIMING (2026-12-06): this runs ONCE, at the START of
+// the first step of the control index of the record, before its element
+// loop (step_start in top.cc), as the Professional 02-08-2026: with a
+// full reset the blocks spring back inside the reset step (compression +
+// shear probe, sigma_n -0.1444 at the reset index), and a reset index
+// with several steps resets only before the first one. Manual 6.354 /
+// 6.355 do not fix the moment. Until this date the GNU reset at the
+// close of EVERY step of the index.
 void control_reset_interface( long int icontrol )
 
 {
@@ -157,38 +155,26 @@ void control_reset_interface( long int icontrol )
               ns1_r, VERSION_NORMAL, PUT );
             db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
               ns1_r, VERSION_NEW, PUT );
-            // C152 (2026-12-03): the accumulated output records restart
-            // as the Professional 02-08-2026 shows them: the reset takes
-            // effect at the START of the reset step, so after it they
-            // hold the increment of that step only (probe: one step of
-            // -3.33e-5 at the reset index, four steps -1.33e-4 three
-            // steps later). Both resets, the stresses are not touched.
-            if ( db_active_index( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
-                 iel_i, VERSION_NORMAL ) ) {
-              long int len_inc = db_len(
-                ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, iel_i,
-                VERSION_NORMAL );
-              long int nval_r = ( ns1_r>0 ) ? len_inc/ns1_r : 0;
-              double *inc = db_dbl( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
-                iel_i, VERSION_NORMAL );
-              double inc_copy[DATA_ITEM_SIZE], avg_r[3];
-              long int iv_r = 0, ip_r = 0;
-              for ( iv_r=0; iv_r<len_inc && iv_r<DATA_ITEM_SIZE; iv_r++ )
-                inc_copy[iv_r] = inc[iv_r];
-              for ( iv_r=0; iv_r<3; iv_r++ ) avg_r[iv_r] = 0.;
-              for ( ip_r=0; ip_r<ns1_r; ip_r++ )
-                for ( iv_r=0; iv_r<nval_r && iv_r<3; iv_r++ )
-                  avg_r[iv_r] += inc_copy[ip_r*nval_r+iv_r] / ns1_r;
-              db( ELEMENT_INTERFACE_INTPNT_STRAIN, iel_i, idum, inc_copy,
-                len_inc, VERSION_NORMAL, PUT );
-              db( ELEMENT_INTERFACE_INTPNT_STRAIN, iel_i, idum, inc_copy,
-                len_inc, VERSION_NEW, PUT );
-              if ( nval_r>0 && nval_r<=3 ) {
-                db( ELEMENT_INTERFACE_STRAIN_AVERAGE, iel_i, idum, avg_r,
-                  nval_r, VERSION_NORMAL, PUT );
-                db( ELEMENT_INTERFACE_STRAIN_AVERAGE, iel_i, idum, avg_r,
-                  nval_r, VERSION_NEW, PUT );
-              }
+            // The accumulated output records restart with the history
+            // (RESET-INTERFACE-TIMING, 2026-12-06): the reset runs before
+            // the element loop of the reset step, so the step accumulates
+            // its own increment from 0, as the Professional 02-08-2026
+            // (C152 probes). Both resets, the stresses are not touched.
+            long int irec_r = 0;
+            long int recs_r[2] = { ELEMENT_INTERFACE_INTPNT_STRAIN,
+              ELEMENT_INTERFACE_STRAIN_AVERAGE };
+            for ( irec_r=0; irec_r<2; irec_r++ ) {
+              if ( !db_active_index( recs_r[irec_r], iel_i, VERSION_NORMAL ) )
+                continue;
+              long int len_r = db_len( recs_r[irec_r], iel_i, VERSION_NORMAL );
+              if ( len_r<1 || len_r>DATA_ITEM_SIZE ) continue;
+              double *zero_rec = get_new_dbl( len_r );
+              array_set( zero_rec, 0., len_r );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NORMAL, PUT );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NEW, PUT );
+              delete[] zero_rec;
             }
           }
           if ( full_reset ) {

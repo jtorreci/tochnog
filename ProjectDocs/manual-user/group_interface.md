@@ -331,12 +331,13 @@ Professional; see
   as the Professional; the GNU adds `element_interface_intpnt_strain_increment`
   (class C row INTERFACE-STRAIN-INCREMENT). See the section "Output:
   interface strain records".
-- `control_reset_interface` timing (row RESET-INTERFACE-TIMING, open): the
-  GNU resets the interface stresses at the close of the reset step, the
-  Professional at its start. With compression and shear the stress three
-  steps after a full reset is -0.2333 in the GNU and -0.2444 in the
-  Professional. `control_reset_interface_strain` gives the same stresses
-  in both.
+- `control_reset_interface` timing: none since 2026-12-06. Both resets act
+  once, before the first step of their control index, as the
+  Professional (compression + shear probe: sigma_n -0.1444 at the reset
+  index, -0.2444 three steps later; before, the GNU reset at the close of
+  every step of the index). Tests `interface_reset_timing1` to `3`; the
+  Professional tests `interface7` and `interface10` now give its strain
+  output (-1 and 0).
 - Sliding Mohr-Coulomb interface (C61, class D, owner decision
   2026-11-28): the Professional has the same interface stress but its
   global iterations converge slowly while the interface slides. On a block

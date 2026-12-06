@@ -1812,6 +1812,9 @@ run_ok "$T2026" groundflow_pore_pressure_groups1
 # C152 (2026-12-03): accumulated interface strain output + GNU increment record
 run_ok "$T2026" interface_strain_accumulated1
 run_ok "$T2026" interface_strain_reset1
+run_ok "$T2026" interface_reset_timing1
+run_ok "$T2026" interface_reset_timing2
+run_ok "$T2026" interface_reset_timing3
 # C141 (2026-12-03): first tangent of a -prism6 interface along c0-c2, as the Professional
 run_ok "$T2026" interface_prism6_tangent1
 run_ok "$T2026" interface_prism6_tangent2

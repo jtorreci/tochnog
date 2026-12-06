@@ -30,6 +30,14 @@ Interface resets (independent records):
   NOT re-compress the interface after the reset (interface10 of the
   corpus: displacement −6e-4 and sigma_n −6 stay, strain record ≈ 0 —
   identical to the Professional).
+- Timing of both interface resets (as the Professional 02-08-2026,
+  RESET-INTERFACE-TIMING, 2026-12-06): the reset acts ONCE, before the
+  first step of its control index. That step already deforms from the
+  reset state: after a full reset of a compressed interface the blocks
+  spring back inside the reset step, and the accumulated strain records
+  hold that step's increment. A control index with several steps resets
+  only before the first one. Tests `test-2026/interface_reset_timing1`
+  to `3`.
 - `control_reset_element_dof index <-yes|-no>` — registered; -yes (only
   element_dof/element_intpnt_dof, not node_dof) is not yet wired
   (documented partial).
@@ -47,5 +55,6 @@ control_reset_geometry       1  -geometry_brick 1
 
 Test `creset_geom`: hisv0 0.5 -> 0 only in the left column (inside the
 brick); the right column keeps 0.5 — without the filter both reset
-(the A/B fails). Test `creset_iface`: the interface normal-strain
-history reads exactly 0.0 after `control_reset_interface_strain`.
+(the A/B fails). Test `creset_iface`: after `control_reset_interface_strain` the interface
+normal-strain history holds only the increment of the reset step (it
+starts from 0 before that step).

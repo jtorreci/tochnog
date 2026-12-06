@@ -1,0 +1,59 @@
+( RESET-INTERFACE-TIMING: control_reset_interface_strain with three steps
+  at its index resets ONCE, before the first one, as the Professional
+  02-08-2026: the strain output accumulates the four steps since then and
+  the remembered stress keeps growing [Professional -1.333333297e-04
+  2.222222202e-04, stress -2.999999917e-01 9.999999907e-01]. Before
+  2026-12-06 the GNU restarted the strain at every step of the index
+  (-6.667e-5). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+node 5  0. 2.
+node 6  1. 2.
+element 1  -quad4 1 2 3 4
+element 2  -quad4 3 4 5 6
+element 3  -bar2 3 4
+element_group 1  0
+element_group 2  1
+element_group 3  10
+group_type 0  -materi
+group_type 1  -materi
+group_type 10  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+group_materi_elasti_young 1  1000.
+group_materi_elasti_poisson 1  0.
+group_materi_memory 1  -total_linear
+group_interface 10  -yes
+group_interface_materi_elasti_stiffness 10  1000. 1000.
+group_interface_materi_memory 10  -total_linear
+control_mesh_convert 0  -yes
+bounda_dof 0  -ra 1 2 -ra -velx -vely
+bounda_dof 1  -ra 5 6 -ra -velx
+bounda_time 1  0. 0.01 100. 0.01
+bounda_dof 2  -ra 5 6 -ra -vely
+bounda_time 2  0. -0.001 100. -0.001
+control_timestep 0  0.1 0.5
+control_timestep 5  0.1 0.3
+control_reset_interface_strain 5  -geometry_line 1
+control_timestep 10  0.1 0.1
+geometry_line 1  0. 1. 1. 1. 0.01
+target_item 0  -element_interface_intpnt_strain 3 0
+target_value 0  -1.33333333333e-4 1.e-8
+target_item 1  -element_interface_strain_average 3 0
+target_value 1  -1.33333333333e-4 1.e-8
+target_item 2  -element_interface_strain_average 3 1
+target_value 2  2.22222222222e-4 1.e-8
+target_item 3  -element_interface_stress_average 3 0
+target_value 3  -0.3 1.e-8
+target_item 4  -element_interface_stress_average 3 1
+target_value 4  1. 1.e-8
+end_data

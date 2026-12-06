@@ -693,11 +693,37 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
   `ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT` (enum after
   `ELEMENT_INTERFACE_INTPNT_STRAIN`, `database.cc`, sized and allocated in
   `top.cc` with the other output records). `control_reset_interface()`
-  (`data.cc`, run at step close) copies the increment into the accumulated
-  record and its average for both reset kinds, which gives the
-  Professional reading of a reset at the start of the step. Probes
-  2026-12-03 (strain reset at index 5): -3.333e-5 at the reset index and
-  -1.333e-4 three steps later in both programs.
+  (`data.cc`) zeroes the accumulated record and its average for both
+  reset kinds; it runs before the element loop of the reset step (see
+  "Reset timing" below), so the step accumulates its own increment.
+  Probes 2026-12-03 (strain reset at index 5): -3.333e-5 at the reset
+  index and -1.333e-4 three steps later in both programs.
+
+## Reset timing (RESET-INTERFACE-TIMING, 2026-12-06)
+
+- `top.cc` `step_start()`: `control_reset_interface( icontrol )` is called
+  right after `data()`, only when `first_of_control` (first step of the
+  control index), i.e. before the element loop of that step. The call at
+  `step_close()` was removed.
+- `data.cc` `control_reset_interface()`: both resets zero
+  `ELEMENT_INTERFACE_STRAIN_NORMAL`, `ELEMENT_INTERFACE_INTPNT_STRAIN` and
+  `ELEMENT_INTERFACE_STRAIN_AVERAGE` (both versions); the full reset also
+  zeroes `ELEMENT_INTERFACE_FORCE_NORM`, `_FORCE_TANG`, `_FORCE_TANG2`.
+- Measured on the Professional 02-08-2026 (scratch probes, compression +
+  shear of a bar2 interface between two quad4 blocks, E 1000, kn = kt =
+  1000): full reset at index 5 gives sigma_n -0.1444 at the reset step
+  (series closure -6e-4 = 3 s/1000 - 1.667e-4) and -0.2444 three steps
+  later; a reset index with 3 steps resets only before the first (full:
+  -0.2444 one step after the index; strain: strain output -1.333e-4 over
+  four steps). Manual 6.354 / 6.355 do not fix the moment.
+- Before: the reset ran at `step_close()` of EVERY step of the index
+  (chosen 2026-09-15 so that `creset_iface` read a strain history of 0).
+  Professional tests `interface7` (strain -2 -> -1) and `interface10`
+  (strain -6e-4 -> 0, its own target) now equal the Professional; the
+  `creset_iface` target is the step increment 5.000749828e-4.
+- A reset at a control index without time steps (`interface7`: index 15
+  between the time step indices 10 and 20) fires in the control step of
+  that index, as before. Hardcoded parameters / pending: none.
   `control_restart` keeps the accumulated value, as the Professional
   (`control_restart_interface_history1`: -1.5e-3 / 7.5e-4 in both).
   Not checked: a calculation restarted from a `.dbs` input file
