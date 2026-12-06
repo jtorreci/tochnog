@@ -3,7 +3,9 @@
   calculation after t = 1; the node it shared with the lower element gets
   the weighted average of the surviving point stresses, as the Professional
   02-08-2026 [nodes 3 / 1 sigyy -5.000000000001e-01]. Before 2026-12-06 the
-  GNU kept the stress of the dead element in the node (0). )
+  GNU kept the stress of the dead element in the node (0). The dead node 5
+  keeps its integrated velocity, veliy -2e-3 (EMPTY-NODE-VELI, 2026-12-06;
+  the GNU set it to 0 before). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -36,4 +38,6 @@ target_item 1  -node_dof 3 -sigyy
 target_value 1  -0.5 1.e-8
 target_item 2  -node_dof 1 -sigyy
 target_value 2  -0.5 1.e-8
+target_item 3  -node_dof 5 -veliy
+target_value 3  -2.e-3 1.e-12
 end_data

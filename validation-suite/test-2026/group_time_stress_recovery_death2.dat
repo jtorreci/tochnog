@@ -5,7 +5,9 @@
   point stresses, as the Professional 02-08-2026 [node 4 sigxx / sigxy /
   sigyy -6.060606060602e-01 / 2.575757575750e-01 / -1.378787878787e+00,
   node 5 sigxx / sigxy -4.242424242422e-01 / -3.030303030290e-02]. Before
-  2026-12-06 the GNU kept the stress of the dead element in these nodes. )
+  2026-12-06 the GNU kept the stress of the dead element in these nodes. The dead node 7
+  keeps its integrated velocity, veliy -5.285068397865e-03
+  (EMPTY-NODE-VELI, 2026-12-06; the GNU set it to 0 before). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -51,4 +53,6 @@ target_item 5  -node_dof 5 -sigxy
 target_value 5  -0.0303030303029 1.e-8
 target_item 6  -node_dof 3 -sigyy
 target_value 6  -1.621212121211 1.e-8
+target_item 7  -node_dof 7 -veliy
+target_value 7  -5.285068397865e-03 1.e-10
 end_data

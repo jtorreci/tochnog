@@ -88,5 +88,5 @@ average of the current point strains as the stress, as the Professional
 `_death1`, `_plasti1`.
 
 The integrated velocity (`materi_velocity_integrated`) of the nodes of a
-dead group is set to 0 by the GNU; the Professional keeps it, as it keeps
-the displacement (DIVERGENCES EMPTY-NODE-VELI, class B).
+dead group is kept, as the displacement (EMPTY-NODE-VELI, closed
+2026-12-06, = Professional: death pair, dead nodes veliy -2e-3).

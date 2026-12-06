@@ -21,7 +21,9 @@ every time step. Nodes that belong to no element at all are not touched.
 
 The displacement is not set to zero: it keeps the value of the start of the
 step (the zero velocity adds no increment), as in the Professional (see
-below).
+below). The integrated velocity (`materi_velocity_integrated`) is kept
+the same way (EMPTY-NODE-VELI, 2026-12-06, Professional 02-08-2026:
+`group_time` death pair, dead nodes veliy -2e-3).
 
 With `-yes` a node whose elements are all inactive (`group_time`,
 `mesh_activate_gravity_method -method1`) is also not driven by its

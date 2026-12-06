@@ -1828,6 +1828,13 @@ Original report:
   with strains and a birth or death now = Professional in the strains.
   New class B row EMPTY-NODE-VELI (dead-group nodes: Professional keeps
   the integrated velocity, GNU zeroes it).
+  **EMPTY-NODE-VELI closed 2026-12-06 (= Professional)**: owner
+  "adelante". `bounda.cc` `node_dof_empty_apply()` keeps the integrated
+  velocity of a dormant node like the displacement. Targets added to
+  `group_time_stress_recovery_death1` (node 5 veliy -2e-3) and `_death2`
+  (node 7 -5.285068397865e-3), RED on the base. Differential on the 13
+  inputs with `materi_velocity_integrated` and inactive elements: only the
+  three death tests change.
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

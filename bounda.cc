@@ -315,7 +315,8 @@ static void bounda_veln_mpc( long int iboun, long int val[],
 // kappa, work) EXCEPT the displacement, which keeps its value; the manual
 // says "the dof's in a node are set to zero", so the displacement is the
 // open owner decision GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT (the GNU keeps it,
-// as the Professional). Nodes without any element are not touched.
+// as the Professional); the integrated velocity is kept too
+// (EMPTY-NODE-VELI). Nodes without any element are not touched.
 // ---------------------------------------------------------------------------
 void node_dof_empty_apply( void )
 {
@@ -368,6 +369,12 @@ void node_dof_empty_apply( void )
       // c2_def: disx/disy = input values)
       if ( materi_displacement && iuknwn>=dis_indx &&
            iuknwn<dis_indx+ndim*nder )
+        node_dof_new[iuknwn] = node_dof_old[iuknwn];
+      // EMPTY-NODE-VELI (2026-12-06, Professional 02-08-2026 probes: a
+      // group_time death pair keeps veliy -2e-3 on the dead nodes): the
+      // integrated velocity is kept like the displacement
+      else if ( materi_velocity_integrated && iuknwn>=veli_indx &&
+                iuknwn<veli_indx+ndim*nder )
         node_dof_new[iuknwn] = node_dof_old[iuknwn];
       else
         node_dof_new[iuknwn] = 0.;

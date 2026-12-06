@@ -14,8 +14,9 @@
   - `node_dof_empty_apply()` (serial): reads the switch (default `-YES`),
     marks the nodes with `bounda_node_dormant(..., time_current+dtime, 1)`
     and sets every `NODE_DOF` VERSION_NEW slot to zero except the
-    displacement slots (`dis_indx .. +ndim*nder`), which get the VERSION_NORMAL
-    (start of step) value.
+    displacement slots (`dis_indx .. +ndim*nder`) and, since 2026-12-06
+    (EMPTY-NODE-VELI), the integrated velocity slots (`veli_indx ..
+    +ndim*nder`), which get the VERSION_NORMAL (start of step) value.
   - With `-no` (NODE-NO-STIFFNESS-VELOCITY, 2026-11-27) the same nodes get,
     per velocity component not set in `NODE_BOUNDED`, all its `nder` slots 0
     and the displacement component of VERSION_NORMAL; every other dof is
