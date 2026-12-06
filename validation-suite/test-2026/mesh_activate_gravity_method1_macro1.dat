@@ -1,0 +1,30 @@
+( METHOD1-MACRO-ROUNDING: control_mesh_macro -rectangle 2 x 11 nodes,
+  centre (0.05, 0.5), size (0.1, 0.3), mesh_activate_gravity_method -method1
+  over 0 .. 1, steps of 0.01. The node coordinates are the lower corner plus
+  i times the spacing, rounded as the Professional 02-08-2026; the start
+  times of the elements fall on step ends and the rounding decides their
+  activation step [nodes 13 / 15 veliy -2.655000000111e-07 /
+  -2.475000000231e-07]. Before 2026-12-06 the GNU built centre +
+  (-L/2 + i L/(n-1)) and activated two elements one step early
+  (-2.6955e-07 / -2.5245e-07). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+bounda_dof 1  -ra 1 2 -ra -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10  0. 1.
+mesh_activate_gravity_method 10  -method1
+control_mesh_macro 10   -rectangle 0 2 11
+control_mesh_macro_parameters 10   0.05 0.5 0.1 0.3
+control_timestep  10  0.01 1.
+target_item 1  -node_dof 13 -veliy
+target_value 1  -2.655000000111e-07 1.e-11
+target_item 2  -node_dof 15 -veliy
+target_value 2  -2.475000000231e-07 1.e-11
+end_data

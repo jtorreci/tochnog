@@ -83,11 +83,10 @@
 - The old partly-activated-element residual is gone (column = Professional
   to 3e-12 in node_dof; closed by later work after F4 T8, not bisected).
 - Residuals (class B): METHOD1-VELI-ACTIVATION closed 2026-12-06 (strict
-  start-time comparison above); METHOD1-MACRO-ROUNDING (the
-  `control_mesh_macro` coordinates are built as centre + (k/n - 0.5) size,
-  0.09999999999999998 for 0.1, so the start time from them rounds below
-  the accumulated step time where the Professional's does not:
-  `mesh_activate_gravity_method1` nodes 5 / 7 `veliy` 1 % off;
+  start-time comparison above); METHOD1-MACRO-ROUNDING closed
+  2026-12-06 (the `control_mesh_macro` coordinates are the lower corner
+  plus i times the spacing, rounded as the Professional, see
+  dev/control_mesh_macro);
   STRAIN-RECOVERY-BIRTH closed 2026-12-06 (= Professional: the strain
   blocks take the absolute form of the stress at a birth or a death, see
   dev/group_time). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):

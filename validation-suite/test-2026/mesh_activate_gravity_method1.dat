@@ -10,7 +10,11 @@
   METHOD1-VELI-ACTIVATION (2026-12-06): the node at y 0.25 integrates one
   more step (the accumulated time 0.25000000000000006 passes its start
   time 0.25), veliy -7.549999999888e-07 as the Professional (before
-  -7.375e-07). )
+  -7.375e-07). METHOD1-MACRO-ROUNDING (2026-12-06): the macro coordinates
+  are rounded as the Professional (lower corner + i x spacing), so the
+  elements starting at y 0.05 and 0.1 stay out at the step ends 0.05 and
+  0.09999999999999999 [nodes 5 / 7 veliy -4.374999999936e-07 /
+  -5.874999999934e-07]. )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -46,4 +50,8 @@ target_item 7  -node_dof 11 -sigyy
 target_value 7  -2.499999999961e+00 1.e-5
 target_item 8  -node_dof 11 -veliy
 target_value 8  -7.549999999888e-07 1.e-11
+target_item 9  -node_dof 5 -veliy
+target_value 9  -4.374999999936e-07 1.e-11
+target_item 10  -node_dof 7 -veliy
+target_value 10  -5.874999999934e-07 1.e-11
 end_data

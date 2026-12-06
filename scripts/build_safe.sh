@@ -1846,6 +1846,7 @@ expected_error_ok "$T2026" interface_convert_group_none_error1
 run_ok "$T2026" mesh_activate_gravity_method1
 run_ok "$T2026" mesh_activate_gravity_method1_step_end1
 run_ok "$T2026" mesh_activate_gravity_method1_step_end2
+run_ok "$T2026" mesh_activate_gravity_method1_macro1
 run_ok "$T2026" mesh_activate_gravity_method1_strain_total1
 run_ok "$T2026" group_time_stress_recovery1
 run_ok "$T2026" group_time_stress_recovery_death1

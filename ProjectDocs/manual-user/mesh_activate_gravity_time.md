@@ -106,11 +106,10 @@ Professional values, t = 0.5 with the front half way).
   time, so round-off decides the case of a start time on a step end (0.01
   added 25 times passes 0.25: in; 0.25 against 0.25: out). Tests
   `test-2026/mesh_activate_gravity_method1_step_end1` / `_end2`.
-- `-method1` with `control_mesh_macro`: the GNU macro mesh coordinates
-  round differently (y 0.09999999999999998 for 0.1), so an element whose
-  start time is a step end can enter one step earlier than in the
-  Professional (`veliy` 1 % off at two nodes of the test column;
-  DIVERGENCES METHOD1-MACRO-ROUNDING, class B).
+- `-method1` with `control_mesh_macro`: since 2026-12-06 the macro mesh
+  coordinates round as the Professional (METHOD1-MACRO-ROUNDING closed),
+  so the activation step of an element whose start time is a step end is
+  the same. Test `test-2026/mesh_activate_gravity_method1_macro1`.
 - The nodal strains (`materi_strain_total`, `_elasti`, `_plasti` and the
   per-model plastic strains) of a node shared by a born element are the
   weighted average of the current point strains, as the stress

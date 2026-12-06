@@ -1835,6 +1835,14 @@ Original report:
   (node 7 -5.285068397865e-3), RED on the base. Differential on the 13
   inputs with `materi_velocity_integrated` and inactive elements: only the
   three death tests change.
+  **METHOD1-MACRO-ROUNDING closed 2026-12-06 (= Professional)**: owner
+  "empecemos por las que dependen de medir en el Pro". The same macro
+  columns written with explicit 17-digit coordinates for six candidate
+  formulas (scratch mmr): only `(centre - L/2) + i*(L/(n-1))` matches the
+  Professional `veliy` in all four `-method1` columns. `macro.cc` uses it.
+  Tests `mesh_activate_gravity_method1_macro1` (new) and two targets in
+  `mesh_activate_gravity_method1` (RED on the base). Differential on the
+  50 macro inputs: round-off only, `beam3d` 1.6e-5 (ill-conditioned).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

@@ -437,12 +437,19 @@ void macro( void )
           for ( ix=0; ix<ncount[0]; ix++ ) {
             long int ic[MDIM] = { ix, iy, iz };
             long int on_bnd[MDIM] = { 0, 0, 0 };
+            // METHOD1-MACRO-ROUNDING (2026-12-06): the coordinate is the
+            // lower corner plus i times the spacing, rounded as the
+            // Professional 02-08-2026 (four -rectangle columns with
+            // -method1 activation on step ends, where the round-off of
+            // the coordinate decides the activation step). The former
+            // centre + (-L/2 + i L/(n-1)) gave 0.09999999999999998 for 0.1.
             for ( idim=0; idim<ndim; idim++ ) {
-              coord[idim] = -0.5*lcount[idim] +
-                ic[idim]*lcount[idim]/(ncount[idim]-1);
+              double corner = control_mesh_macro_parameters[idim] -
+                0.5*lcount[idim];
+              double spacing = lcount[idim]/(ncount[idim]-1);
+              coord[idim] = corner + ic[idim]*spacing;
               on_bnd[idim] = ( ic[idim]==0 || ic[idim]==ncount[idim]-1 );
             }
-            array_add( coord, control_mesh_macro_parameters, coord, ndim );
             db( NODE, inod, idum, coord, ndim, VERSION_MACRO, PUT );
             db( NODE_START_REFINED, inod, idum, coord, ndim, VERSION_MACRO, PUT );
             length = 1; db( NODE_MACRO_GENERATE, inod, &icontrol, ddum, length, VERSION_MACRO, PUT );
