@@ -38,5 +38,9 @@ The nodal f is read by the nonlocal `fn` (`nonloc.cc`) and the gradient
 term (`plasti.cc`): nonlocal models changed with this fix (owner accepted,
 2026-11-25; test `materi_plasti_f_nonlocal_recovery1`).
 
-Differences: DIVERGENCES DOF-ELEMENT-DOF-SET (class B): the Professional
-also marks the other non-principal dofs `-yes` (`void` for example).
+Differences: the Professional marks `void` (`materi_void_fraction`) `-yes`
+and the GNU `-no`, because the GNU evolves the void at the nodes. The other
+non-principal dofs agree (`gvelx`, `gvely`, `saturation` are `-no` in both;
+probe des2 2026-12-06). The Professional's integration-point void loses the
+start value, so the GNU keeps its nodal void: DIVERGENCES class D
+VOID-START-LOST (DOF-ELEMENT-DOF-SET closed 2026-12-06).

@@ -3185,7 +3185,11 @@ Original report:
 - **Measured** (probes `g_w`, `g_f`, `g_vf`): the Professional marks every
   non-principal dof except the displacement `-yes` (work, f, void too); the
   GNU remembers only the constitutive states per element and marks those.
-  DIVERGENCES DOF-ELEMENT-DOF-SET (class B).
+  DIVERGENCES DOF-ELEMENT-DOF-SET (class B). **Closed 2026-12-06**: the
+  re-measure (probe des2) shows `gvelx`, `gvely`, `saturation` `-no` in the
+  Professional too; only `void` differs, and the Professional loses the
+  start void (class D VOID-START-LOST, owner "si, clase D"); test
+  `gurson_void_start1`.
 - **Severity**: LOW. **Effort**: medium (per-element storage of the extra
   dofs in `elem.cc`, with a check of every reader).
 - **Partly resolved** (2026-11-25, odd/tasks/user-manual.md T12): the

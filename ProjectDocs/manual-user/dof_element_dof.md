@@ -57,6 +57,9 @@ same record with `global_element_dof_apply -no`.
   so their results changed slightly with this fix (examp19: sigxx at the
   post point 0.1121 -> 0.1155, accepted by the owner; test
   `test-2026/materi_plasti_f_nonlocal_recovery1`).
-- The Professional also marks the other non-principal dofs `-yes` (for
-  example `materi_void_fraction`); the GNU still evolves those at the nodes
-  and marks them `-no` (DIVERGENCES DOF-ELEMENT-DOF-SET, class B).
+- `materi_void_fraction`: `-yes` in the Professional, `-no` in the GNU,
+  which evolves the void at the nodes. The Professional loses the start
+  void fraction (Gurson then behaves as von Mises), so the GNU keeps its
+  form (DIVERGENCES class D VOID-START-LOST, 2026-12-06). The other
+  non-principal dofs (`groundflow_velocity`, `groundflow_saturation`) are
+  `-no` in both programs.

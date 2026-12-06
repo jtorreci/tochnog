@@ -4791,6 +4791,9 @@ run_ok "$T2026" materi_updated_linear_displacement1
 # integration points and recovered like kappa/damage; node targets = the
 # Professional 02-08-2026 (probe des w2).
 run_ok "$T2026" materi_work_f_intpnt1
+# VOID-START-LOST (class D, 2026-12-06): the GNU keeps the start void of
+# group_materi_plasti_gurson; the Professional loses it.
+run_ok "$T2026" gurson_void_start1
 # The nodal f feeds the nonlocal fn: examp19 values after the f/work fix
 # (owner-accepted change, 2026-11-25).
 run_ok "$T2026" materi_plasti_f_nonlocal_recovery1
