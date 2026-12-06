@@ -1429,7 +1429,9 @@ void materi( long int element, long int gr, long int name, long int nnol,
               tmp = volume * rec_w * new_sig[idim*MDIM+jdim];
               element_lhside[indx] += volume * rec_w;
             }
-            else if ( recovery_birth ) {
+            else if ( recovery_birth || node_recovery_death( nodes[inol] ) ) {
+              // (a neighbour leaving the calculation in this step,
+              // node_recovery_death(), takes the same absolute form)
               // STRESS-RECOVERY-BIRTH: an element entering the
               // calculation in this step brings its whole stress (its
               // past nodal value is 0 in general.cc), so the shared node

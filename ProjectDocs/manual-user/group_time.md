@@ -69,5 +69,12 @@ closed 2026-12-06): the node shared by the born element and the older
 ones gets the weighted average of the current point stresses, as the
 Professional (two quad4 stacked, the upper one born after t = 1, gravity
 -1: middle node sigyy -1, before -1.25). Test
-`test-2026/group_time_stress_recovery1`. Other differences of the
-incremental recovery: DIVERGENCES STRESS-RECOVERY-INCREMENTAL.
+`test-2026/group_time_stress_recovery1`.
+
+Nodal stress at a death with `materi_strain_total` (2026-12-06): a node
+the dead element shared with surviving ones gets the weighted average of
+the surviving point stresses, as the Professional (same pair, the upper
+one dead after t = 1: middle node sigyy -0.5, before 0). Tests
+`test-2026/group_time_stress_recovery_death1` and `_death2`. Other
+differences of the incremental recovery: DIVERGENCES
+STRESS-RECOVERY-INCREMENTAL.

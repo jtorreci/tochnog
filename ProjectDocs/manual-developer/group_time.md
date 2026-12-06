@@ -64,6 +64,27 @@
 - Differential on the 532 suite inputs with `materi_strain_total`:
   identical (none has a birth with a shared node).
 
+## Nodal stress at death (STRESS-RECOVERY-INCREMENTAL deaths, 2026-12-06)
+
+- `group.cc` `node_recovery_death( inod )`: 1 when an element of the node
+  (`NODE_ELEMENT`) is in the calculation at `time_current` and out of it at
+  `time_current + dtime` (`group_time` / `group_time_fill`). Returns 0 at
+  once when neither record exists.
+- The old nodal stress of such a node still holds the dead element's
+  weight. In the death step every surviving element assembles that node
+  with the absolute form (`general.cc` past nodal stress 0, `materi.cc`
+  `volume w new_sig / dtime`); the choice is per (element, node), so the
+  other nodes of the surviving elements stay incremental and consistent.
+- Evaluated per node and integration point (one `NODE_ELEMENT` scan); only
+  models with `group_time` / `group_time_fill` pay for it.
+- Probes on the Professional 02-08-2026 (scratch sri): stacked pair, the
+  upper quad4 dead after t 1, middle node -0.5 (GNU before 0); three
+  quad4 with the upper one dead, nodes 4 / 5 = Professional to 1e-12.
+  Updated geometry (`-updated`, `-updated_linear`, two quad4 with
+  different stiffness): the incremental recovery already = Professional.
+- Differential on the 12 suite inputs with `group_time` /
+  `group_time_fill`: only the two new tests change.
+
 ## Differences with the Professional version
 
 None known for the nodes of inactive elements (C39-DEATH closed

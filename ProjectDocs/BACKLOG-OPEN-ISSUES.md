@@ -1795,6 +1795,17 @@ Original report:
   `materi_strain_total` inputs: identical. Switching every case to the
   absolute recovery was measured and rejected for now (16 inputs change,
   no Professional oracle): residual DIVERGENCES STRESS-RECOVERY-INCREMENTAL.
+  **STRESS-RECOVERY-INCREMENTAL deaths = Professional 2026-12-06**: owner
+  "si, venga". Probes (scratch sri): stacked pair with the upper quad4
+  dead after t 1, middle node sigyy GNU 0, Professional -0.5; three quad4
+  with the upper one dead, nodes 4 / 5 differ. Cause: the old nodal value
+  keeps the dead element's weight. Fix: `group.cc` `node_recovery_death()`;
+  the surviving elements assemble that node with the absolute form in the
+  death step (`general.cc`, `materi.cc`). Tests
+  `group_time_stress_recovery_death1`, `_death2` (RED on the base).
+  Updated geometry measured = Professional. Differential on the 12
+  `group_time` inputs: only the new tests. The row stays open for the
+  global absolute recovery (no oracle).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

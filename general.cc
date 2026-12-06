@@ -564,7 +564,9 @@ void general( long int element, long int name, long int nnol, long int element_g
             if ( recovery_birth<0 )
               recovery_birth = element_recovery_birth( element,
                 element_group );
-            if ( recovery_birth ) past_dof = 0.;
+            // deaths: node_recovery_death() (STRESS-RECOVERY-INCREMENTAL)
+            if ( recovery_birth || node_recovery_death( nodes[inol] ) )
+              past_dof = 0.;
           }
           if ( element_dof_initial_active && ipuknwn<nuknwn )
             past_dof = element_dof_initial_values[ipuknwn];

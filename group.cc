@@ -188,6 +188,43 @@ long int element_recovery_birth( long int element, long int element_group )
   return 0;
 }
 
+// node_recovery_death - 1 when an element of node inod leaves the
+// calculation in the current step: in it at time_current and out of it at
+// time_current + dtime by group_time / group_time_fill
+// (STRESS-RECOVERY-INCREMENTAL deaths, 2026-12-06). The old nodal stress
+// of such a node still holds the weight of the dying element, so the
+// incremental recovery would keep its stress; the surviving elements then
+// assemble the node with the absolute form (past nodal value 0, whole
+// stress) and the node gets the weighted average of the surviving point
+// stresses, as the Professional 02-08-2026.
+long int node_recovery_death( long int inod )
+{
+  long int ldum=0, max_time=-1, max_fill=-1, iel=0, nel=0, gr=0, idum[1],
+    *node_element=NULL;
+  double time_current=0., dtime=0., ddum[1];
+
+  db_max_index( GROUP_TIME, max_time, VERSION_NORMAL, GET );
+  db_max_index( GROUP_TIME_FILL, max_fill, VERSION_NORMAL, GET );
+  if ( max_time<0 && max_fill<0 ) return 0;
+  if ( !db_active_index( NODE_ELEMENT, inod, VERSION_NORMAL ) ) return 0;
+  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  double time_new = time_current + dtime;
+  node_element = db_int( NODE_ELEMENT, inod, VERSION_NORMAL );
+  nel = db_len( NODE_ELEMENT, inod, VERSION_NORMAL );
+  for ( iel=0; iel<nel; iel++ ) {
+    gr = 0;
+    db( ELEMENT_GROUP, node_element[iel], &gr, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    if ( !db_active_index( GROUP_TIME, gr, VERSION_NORMAL ) &&
+         !db_active_index( GROUP_TIME_FILL, gr, VERSION_NORMAL ) ) continue;
+    if ( group_time_alive( gr, time_current ) &&
+         !group_time_alive( gr, time_new ) ) return 1;
+  }
+  return 0;
+}
+
 // group_time_fill (manual 6.770): filling factor of element_group at the
 // end of the current step, 0 at birth_empty rising linearly to 1 at
 // birth_filled; 1 without the record. Measured on the Professional

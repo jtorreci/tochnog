@@ -2263,6 +2263,7 @@ void      area_element_group( long int version );
 long int  area_element_group_time_active( void );
 long int  group_time_alive( long int element_group, double time_total );
 long int  element_recovery_birth( long int element, long int element_group );
+long int  node_recovery_death( long int inod );
 long int  element_group_applied( long int element_group );
 long int  element_group_apply_active( void );
 void      control_element_group_apply( long int icontrol );
