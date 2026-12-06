@@ -88,13 +88,18 @@ changes the node numbering, not the results:
 
 Side 1 of the converted interface element is the listed side, or without
 a list the block of the lowest-numbered neighbouring element; the side-1
-nodes keep the order of the input line or face.
+nodes keep the order of the input line or face. One exception, as the
+Professional: when the lowest-numbered neighbouring element belongs to a
+listed group that is not the first entry of
+`control_mesh_convert_element_group` (`7 0` with element 1 in group 0),
+side 1 is the original nodes. Only the record order changes; the results
+are the same.
 
 The conversion is done once, also in 2D runs with many time steps.
 
 ## Differences with the Professional version
 
-- With two or more listed groups the Professional sometimes puts the
-  original nodes in side 1 of the converted element; Tochnog GNU always
-  puts the new nodes there. The results are the same (C50-MULTIGROUP-SIDE1).
+- None known for the side order (C50-MULTIGROUP-SIDE1 closed 2026-12-06:
+  the first-position rule above, measured on the Professional; tests
+  `interface_convert_2d_group_order1`, `interface_convert_3d_group_order1`).
 

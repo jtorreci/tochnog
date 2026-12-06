@@ -1546,7 +1546,8 @@ void interface_convert( long int icontrol )
   //                  duplicate side. Professional layout (interface_tria3_
   //                  prism6 / quad4_hex8 / bar2_quad4 corpus, C50 probes
   //                  with swapped element numbers and reversed bars): with
-  //                  a group list side 1 is the listed side, otherwise the
+  //                  a group list side 1 is the listed side (first-position
+  //                  exception below), otherwise the
   //                  block of the LOWEST-numbered volume element that
   //                  shares the face; the side-1 nodes keep the record
   //                  order and side 2 holds their copies in the same order.
@@ -1575,7 +1576,7 @@ void interface_convert( long int icontrol )
       for ( i=0; i<ndim; i++ ) fcp[i] += cnp[i]/(double)ns1p;
     }
     long int min_minus = -1, min_plus = -1, listed_minus = 0,
-      listed_plus = 0;
+      listed_plus = 0, gr_min_minus = 0, gr_min_plus = 0;
     for ( long int iel2=0; iel2<=max_element; iel2++ ) {
       if ( iel2==e2 ) continue;
       if ( !db_active_index( ELEMENT, iel2, VERSION_NORMAL ) ) continue;
@@ -1603,11 +1604,15 @@ void interface_convert( long int icontrol )
       for ( long int ig=0; ig<length_convert_groups; ig++ )
         if ( convert_groups[ig]==grp ) { listed = 1; break; }
       if ( dot<0. ) {
-        if ( min_minus<0 || iel2<min_minus ) min_minus = iel2;
+        if ( min_minus<0 || iel2<min_minus ) {
+          min_minus = iel2; gr_min_minus = grp;
+        }
         if ( listed ) listed_minus = 1;
       }
       else if ( dot>0. ) {
-        if ( min_plus<0 || iel2<min_plus ) min_plus = iel2;
+        if ( min_plus<0 || iel2<min_plus ) {
+          min_plus = iel2; gr_min_plus = grp;
+        }
         if ( listed ) listed_plus = 1;
       }
     }
@@ -1620,7 +1625,18 @@ void interface_convert( long int icontrol )
         exit_tn_on_error();
       }
       dup_sign[e2] = listed_plus ? 1 : -1;
-      side1_dup[e2] = 1;
+      // C50-MULTIGROUP-SIDE1 (2026-12-06, Professional 02-08-2026 probes,
+      // 2D and 3D, swapped element numbers, reversed bars): side 1 is the
+      // duplicate side, except when the lowest-numbered sharing volume
+      // belongs to a listed group that is not the first entry of the list
+      // (its first position > 0): then side 1 is the originals.
+      long int low_plus = ( min_plus>=0 &&
+        ( min_minus<0 || min_plus<min_minus ) );
+      long int gr_low = low_plus ? gr_min_plus : gr_min_minus;
+      long int first_pos = -1;
+      for ( long int ig=0; ig<length_convert_groups; ig++ )
+        if ( convert_groups[ig]==gr_low ) { first_pos = ig; break; }
+      side1_dup[e2] = ( first_pos>0 ) ? 0 : 1;
     }
     else {
       long int lowest_plus = ( min_plus>=0 &&

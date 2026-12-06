@@ -1843,6 +1843,14 @@ Original report:
   Tests `mesh_activate_gravity_method1_macro1` (new) and two targets in
   `mesh_activate_gravity_method1` (RED on the base). Differential on the
   50 macro inputs: round-off only, `beam3d` 1.6e-5 (ill-conditioned).
+  **C50-MULTIGROUP-SIDE1 closed 2026-12-06 (= Professional)**: 34
+  Professional probes (scratch c50): with a group list side 1 is the
+  duplicates, except when the lowest-numbered sharing volume belongs to a
+  listed group whose first position in the list is > 0 (then the
+  originals). `interface.cc` pre-pass. Tests
+  `interface_convert_2d_group_order1`, `_3d_group_order1` (RED on the
+  base). Differential on the 7 inputs with a group list: only the two new
+  tests change.
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

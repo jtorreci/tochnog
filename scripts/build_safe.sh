@@ -1831,6 +1831,8 @@ run_ok "$T2026" mpc_element_group_quadratic_master2
 run_ok "$T2026" interface_convert_2d_group1
 run_ok "$T2026" interface_convert_2d_reverse1
 run_ok "$T2026" interface_convert_3d_group0
+run_ok "$T2026" interface_convert_2d_group_order1
+run_ok "$T2026" interface_convert_3d_group_order1
 run_ok "$T2026" interface_convert_3d_default1
 expected_error_ok "$T2026" interface_convert_group_both_error1
 expected_error_ok "$T2026" interface_convert_group_none_error1

@@ -32,7 +32,9 @@ again on the next step into an 8-node `-hex8` with zero interface stress.
      lie on exactly one side, otherwise the run stops with the
      Professional message "Error, an interface element could not be
      correctly generated for CONTROL_MESH_CONVERT."; `dup_sign` = that
-     side, `side1_dup` = 1;
+     side, `side1_dup` = 1, except when the group of the lowest-numbered
+     sharing volume (`gr_min_plus` / `gr_min_minus`) first appears at a
+     position > 0 of the list: `side1_dup` = 0 (C50-MULTIGROUP-SIDE1);
    - without the record: `dup_sign` = +1; `side1_dup` = 1 when the
      lowest-numbered sharing volume lies on the +n side.
 3. **Duplicates**: one coincident copy per interface node (zero
@@ -77,10 +79,16 @@ interface stress (-1.833333 in compression). Tests
 
 ## Differences with the Professional version
 
-- C50-MULTIGROUP-SIDE1 (class B): with two or more listed groups the
-  Professional makes side 1 the duplicates or the originals depending on
-  the list (`7 1` duplicates, `7 0` originals; rule not identified); the
-  GNU always puts the duplicates in side 1. Same results.
+- C50-MULTIGROUP-SIDE1 closed 2026-12-06 (= Professional): 34
+  Professional 02-08-2026 probes (scratch c50; lists `0`, `1`, `7 0`,
+  `7 1`, `0 7`, `1 7`, `1 3`, `3 1`, `0 3`, `3 0`, `7 3 0`, `7 0 3`,
+  `3 7 1`, `0 0`, `7 0 0` and the both-sides errors; swapped element
+  numbers, a reversed bar, the bar numbered first, the extruded hex8
+  case) give the first-position rule of step 2; GNU element records =
+  Professional in all of them. The rule is empirical: no Professional
+  case with two volumes on the listed side was measured. Tests
+  `interface_convert_2d_group_order1`, `interface_convert_3d_group_order1`
+  (RED on the base).
 - The `-hex18` layout with a group list matches the Professional (C50
   verifier); the face-centre node numbering of the hex20 -> hex27 step
   differs (pre-existing).
