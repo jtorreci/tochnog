@@ -1335,11 +1335,14 @@ expected_error_ok() {
     check_fail "$t" "rc=$rc, expected error '$msg' not found"
   fi
 }
+# run_ok dir test [timeout_s]: the optional third argument raises the
+# default 60 s limit for a test whose run time on the NAS swings with its
+# load (bounda_time_smc_upland1: 7.5 s local, 12 s NAS, up to 86 s loaded).
 run_ok() {
-  local dir="$1" t="$2"
+  local dir="$1" t="$2" tmo="${3:-60}"
   ( cd "$dir" &&
     ulimit -v "$TN_MEMLIMIT_KB" &&
-    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+    timeout "$tmo" "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
   if [ "$rc" = "0" ]; then check_ok "$t (rc=0, targets met)";
   else check_fail "$t" "rc=$rc"; fi
@@ -4196,7 +4199,7 @@ expected_error_ok "$T2026" strain_volume_error3
 # Professional 02-08-2026 (examples other/smc_1, smc_2 and probes); files
 # 41.smc .. 52.smc. glued2 pins the SMC-GLUED-LINE-END divergence.
 run_ok "$T2026" bounda_time_smc_constant1
-run_ok "$T2026" bounda_time_smc_upland1
+run_ok "$T2026" bounda_time_smc_upland1 180
 run_ok "$T2026" bounda_time_smc_offset1
 run_ok "$T2026" bounda_time_smc_free1
 run_ok "$T2026" bounda_time_smc_velocity1
