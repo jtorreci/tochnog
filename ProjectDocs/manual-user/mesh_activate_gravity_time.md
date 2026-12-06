@@ -111,8 +111,10 @@ Professional values, t = 0.5 with the front half way).
   start time is a step end can enter one step earlier than in the
   Professional (`veliy` 1 % off at two nodes of the test column;
   DIVERGENCES METHOD1-MACRO-ROUNDING, class B).
-- With `materi_strain_total` the nodal total strain of a node shared by a
-  born element differs (DIVERGENCES STRAIN-RECOVERY-BIRTH, class B).
+- The nodal strains (`materi_strain_total`, `_elasti`, `_plasti` and the
+  per-model plastic strains) of a node shared by a born element are the
+  weighted average of the current point strains, as the stress
+  (STRAIN-RECOVERY-BIRTH closed 2026-12-06, = Professional).
 - With `materi_strain_total` the nodal stress is an incremental recovery
   in the GNU. Since 2026-12-06 an element that enters the calculation
   (`-method1`, `group_time`) enters it with its whole stress, so the node

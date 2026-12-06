@@ -85,6 +85,33 @@
 - Differential on the 12 suite inputs with `group_time` /
   `group_time_fill`: only the two new tests change.
 
+## Nodal strains at birth and death (STRAIN-RECOVERY-BIRTH, 2026-12-06)
+
+- The strain tensors are always recovered incrementally
+  (`materi.cc` strain block, `strain_recovery_weight`). At a birth
+  (`element_recovery_birth`) or at a node of a death
+  (`node_recovery_death`) they take the absolute form of the stress:
+  `general.cc` takes past nodal value 0 for `MATERI_STRAIN_TOTAL`,
+  `_ELASTI`, `_PLASTI` and the ten per-model plastic strains, and
+  `materi.cc` assembles `volume w (old + inc) / dtime`.
+- `old_ept`, `old_epe`, `old_epp` are integration-point states
+  (`ELEMENT_INTPNT_DOF`, elem.cc). The per-model plastic strains have no
+  integration-point state (their `old_unknowns` is the nodal
+  interpolation, which the least-squares weight maps back to the nodal
+  value, so using it would change nothing): a born element takes 0, a
+  surviving one `old_epp` when `materi_strain_plasti` is present (equal to
+  the per-model strain in a group with that model), else the nodal
+  interpolation (residual, no probe).
+- `materi.cc` evaluates `element_recovery_birth()` once per call
+  (`strain_recovery_birth`), independent of `stress_recovery_absolute`.
+- Probes on the Professional 02-08-2026 (scratch stb): birth and death
+  pairs with `materi_strain_total` + `_elasti` + `_plasti` = Professional;
+  von Mises birth: `eppyy` = `eppvoyy` at the birth node (the plastic
+  solution itself differs from the Professional).
+- Differential on the 18 suite inputs with `group_time` / `-method1`: the
+  four with `materi_strain_total` and a birth or death change, their
+  strains now = Professional to 1e-9.
+
 ## Differences with the Professional version
 
 None known for the nodes of inactive elements (C39-DEATH closed

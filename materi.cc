@@ -136,6 +136,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
 
 {
   long int i=0, j=0, idim=0, jdim=0, kdim=0, recovery_birth=-1,
+    strain_recovery_birth=-1,
     inol=0, jnol=0, m=0, n=0, indx=0, ipuknwn=0, iuknwn=0, jpuknwn=0, 
     swit=0, indxi=0, indxj=0, indx1=0, indx2=0, memory=-UPDATED, 
     ind_ddsdde=0, ldum=0, idum[1],
@@ -1500,6 +1501,16 @@ void materi( long int element, long int gr, long int name, long int nnol,
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
+        // STRAIN-RECOVERY-BIRTH (2026-12-06): an element entering the
+        // calculation in this step, or every surviving element at a node
+        // whose neighbour leaves it, assembles the whole point strain
+        // (old + increment; general.cc takes the past nodal value 0), so
+        // the node gets the weighted average of the current point
+        // strains, as the stress and as the Professional 02-08-2026
+        if ( strain_recovery_birth<0 )
+          strain_recovery_birth = element_recovery_birth( element, gr );
+        long int strain_abs = strain_recovery_birth ||
+          node_recovery_death( nodes[inol] );
         long int iblk=0, blk_indx=0;
         double *blk_old=NULL, *blk_inc=NULL;
         for ( iblk=0; iblk<3; iblk++ ) {
@@ -1517,7 +1528,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               indx = inol*npuknwn + ipuknwn;
-              tmp = volume * w_rec * blk_inc[idim*MDIM+jdim] / dtime;
+              tmp = volume * w_rec * ( blk_inc[idim*MDIM+jdim] +
+                ( strain_abs ? blk_old[idim*MDIM+jdim] : 0. ) ) / dtime;
               element_rhside[indx] += tmp;
               // added for options_element_dof
               if ( options_element_dof==-YES )
@@ -1597,8 +1609,19 @@ void materi( long int element, long int gr, long int name, long int nnol,
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
                 indx = inol*npuknwn + ipuknwn;
+                // whole point value for the absolute form: a per-model
+                // plastic strain has no integration-point state of its
+                // own (its old_unknowns is the nodal interpolation), so a
+                // born element takes 0 and a surviving one the
+                // integration-point materi_strain_plasti (= the per-model
+                // strain in a group with that model); without
+                // materi_strain_plasti the nodal interpolation is kept
+                double pm_old = strain_recovery_birth ? 0. :
+                  ( materi_strain_plasti ? old_epp[idim*MDIM+jdim] :
+                    old_unknowns[ipuknwn*nder] );
                 element_rhside[indx] += volume * w_rec *
-                  inc_epp[idim*MDIM+jdim] / dtime;
+                  ( inc_epp[idim*MDIM+jdim] +
+                    ( strain_abs ? pm_old : 0. ) ) / dtime;
                 if ( options_element_dof==-YES )
                   new_unknowns[ipuknwn*nder] = old_unknowns[ipuknwn*nder] +
                     inc_epp[idim*MDIM+jdim];

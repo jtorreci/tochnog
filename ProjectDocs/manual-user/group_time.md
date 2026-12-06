@@ -78,3 +78,15 @@ one dead after t = 1: middle node sigyy -0.5, before 0). Tests
 `test-2026/group_time_stress_recovery_death1` and `_death2`. Other
 differences of the incremental recovery: DIVERGENCES
 STRESS-RECOVERY-INCREMENTAL.
+
+Nodal strains (`materi_strain_total`, `materi_strain_elasti`,
+`materi_strain_plasti` and the per-model plastic strains) at a birth or a
+death (STRAIN-RECOVERY-BIRTH, closed 2026-12-06): the same weighted
+average of the current point strains as the stress, as the Professional
+(birth pair: middle node eptyy / epeyy -1e-3, before -1.25e-3; death pair
+-5e-4, before 0). Tests `test-2026/group_time_strain_recovery_birth1`,
+`_death1`, `_plasti1`.
+
+The integrated velocity (`materi_velocity_integrated`) of the nodes of a
+dead group is set to 0 by the GNU; the Professional keeps it, as it keeps
+the displacement (DIVERGENCES EMPTY-NODE-VELI, class B).

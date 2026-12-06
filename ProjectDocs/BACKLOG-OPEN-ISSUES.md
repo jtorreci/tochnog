@@ -1817,6 +1817,17 @@ Original report:
   on the 6 `-method1` inputs: the two other changed ones move nearer the
   Professional. New class B rows METHOD1-MACRO-ROUNDING (macro coordinate
   round-off) and STRAIN-RECOVERY-BIRTH (nodal total strain at a birth).
+  **STRAIN-RECOVERY-BIRTH closed 2026-12-06 (= Professional)**: owner
+  "venga, vamos con ello". Probes (scratch stb): birth pair eptyy / epeyy
+  GNU -1.25e-3, Professional -1e-3; death pair GNU 0, Professional -5e-4.
+  Fix: the strain blocks of `materi.cc` and their lumped term in
+  `general.cc` take the absolute form at a birth / death, like the stress
+  (per-model plastic strains: 0 at a birth, `old_epp` at a death). Tests
+  `group_time_strain_recovery_birth1`, `_death1`, `_plasti1` (RED on the
+  base). Differential on the 18 `group_time` / `-method1` inputs: the four
+  with strains and a birth or death now = Professional in the strains.
+  New class B row EMPTY-NODE-VELI (dead-group nodes: Professional keeps
+  the integrated velocity, GNU zeroes it).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

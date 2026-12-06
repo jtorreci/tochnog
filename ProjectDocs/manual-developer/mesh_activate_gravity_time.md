@@ -88,8 +88,9 @@
   0.09999999999999998 for 0.1, so the start time from them rounds below
   the accumulated step time where the Professional's does not:
   `mesh_activate_gravity_method1` nodes 5 / 7 `veliy` 1 % off;
-  STRAIN-RECOVERY-BIRTH (the nodal total strain of a born element keeps
-  the old value at a shared node, as the stress did). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
+  STRAIN-RECOVERY-BIRTH closed 2026-12-06 (= Professional: the strain
+  blocks take the absolute form of the stress at a birth or a death, see
+  dev/group_time). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
   with the incremental nodal stress recovery (`general.cc`
   `stress_recovery_absolute = !materi_strain_total`) an element entering
   the calculation in the step (`group.cc` `element_recovery_birth()`:

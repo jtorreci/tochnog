@@ -1847,6 +1847,9 @@ run_ok "$T2026" mesh_activate_gravity_method1_strain_total1
 run_ok "$T2026" group_time_stress_recovery1
 run_ok "$T2026" group_time_stress_recovery_death1
 run_ok "$T2026" group_time_stress_recovery_death2
+run_ok "$T2026" group_time_strain_recovery_birth1
+run_ok "$T2026" group_time_strain_recovery_death1
+run_ok "$T2026" group_time_strain_recovery_plasti1
 
 # ---------------------------------------------------------------------
 # C38 (owner 2026-11-26): control_support_edge_normal_stiffness_freeze

@@ -560,7 +560,24 @@ void general( long int element, long int name, long int nnol, long int element_g
           // STRESS-RECOVERY-BIRTH (2026-12-06): an element entering the
           // calculation in this step has no past nodal stress (materi.cc
           // assembles its whole stress), see element_recovery_birth()
-          if ( dof_type[iuknwn]==-MATERI_STRESS ) {
+          // STRAIN-RECOVERY-BIRTH (2026-12-06): the incrementally recovered
+          // strain tensors (total, elastic, plastic and the per-model
+          // plastic strains) take the same absolute form at a birth or a
+          // death, see materi.cc
+          if ( dof_type[iuknwn]==-MATERI_STRESS ||
+               dof_type[iuknwn]==-MATERI_STRAIN_TOTAL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_ELASTI ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_HARDSOIL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAP ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_COMPRESSION ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DIPRISCO ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DRUCKPRAG ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAMCLAY ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_MOHR_COUL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_TENSION ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_VONMISES ) {
             if ( recovery_birth<0 )
               recovery_birth = element_recovery_birth( element,
                 element_group );
