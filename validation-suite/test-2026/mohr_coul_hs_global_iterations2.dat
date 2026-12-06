@@ -1,0 +1,41 @@
+(C151, 2026-12-06: as mohr_coul_hs_global_iterations1 with every
+ velocity prescribed {homogeneous field, velx 0.0025 at x = 1}, 2 global
+ iterations per step. With the strain fixed the Professional 02-08-2026
+ stress still depends on the global iteration count: the return reads
+ kappa_shear of the previous iteration {1 / 2 / 3 / 40 iterations:
+ sigxx -0.88472 / -0.90160 / -0.90411 / -0.90454}. Professional at 2
+ iterations: sigxx -0.90159671, kapsh 1.3285125e-4. Before: GNU
+ -0.9045441 for any count.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa_shear
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_dof 3 3 -velx
+bounda_dof 4 -ra 2 4 -ra -velx
+bounda_time 4 0. 0.0025 0.4 0.0025 0.5 0.0025
+bounda_dof 1 2 -vely
+bounda_dof 2 -ra 3 4 -ra -vely
+bounda_time 2 0. -0.01 1.e10 -0.01
+group_type 0 -materi
+group_materi_elasti_young 0 7.e3
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+group_materi_plasti_mohr_coul_hardening_softening 0 0.5 10 0.1 0.3 2 0.05 0.01
+control_timestep 10 0.1 0.5
+control_timestep_iterations 10 2
+target_item 0 -node_dof 4 -sigxx
+target_value 0 -0.90159671 1.e-7
+target_item 1 -node_dof 4 -kapsh
+target_value 1 1.3285125e-4 1.e-11
+end_data

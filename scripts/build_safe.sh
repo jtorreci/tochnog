@@ -2283,6 +2283,10 @@ run_ok "$T2026" cap1_c1his_negative1
 #   end-of-step kapsh. quad4 compression, 40 iterations: sigyy -5.53282,
 #   kapsh 9.9525e-3 (Professional 02-08-2026); before C68c -5.42435.
 run_ok "$T2026" mohr_coul_hs_flow_kapsh1
+# C151 (2026-12-06): plasticity rules read kappa_shear of the previous global
+# iteration (Professional 02-08-2026); 2 iterations, free and prescribed.
+run_ok "$T2026" mohr_coul_hs_global_iterations1
+run_ok "$T2026" mohr_coul_hs_global_iterations2
 # C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
 #   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
 #   default iterations; the Professional 02-08-2026 converges slowly

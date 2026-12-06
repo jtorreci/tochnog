@@ -104,3 +104,11 @@ and `materi_plasti_hardsoil_history` to be initialized.
   Before that fix the two inputs above gave different values for odd
   and even iteration counts. These values are GNU-calibrated: the
   Professional 02-08-2026 returns a zero field on these inputs.
+
+## Differences with the Professional version
+
+- Stress relaxation at zero total strain (an initial stress outside the
+  yield surface, every velocity prescribed) differs from the Professional
+  02-08-2026: one quad4 with initial sigxx -4 ends at sigxx -3.119 in the
+  GNU and -1.3335 in the Professional (DIVERGENCES C157-HARDSOIL-RELAX,
+  open).

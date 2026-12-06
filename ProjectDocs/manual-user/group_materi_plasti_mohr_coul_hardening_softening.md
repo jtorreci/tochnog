@@ -27,10 +27,11 @@ When `materi_plasti_kappa_shear` is declared, the law reads `kapsh` (the
 shear part of the plastic strain) instead of `kappa`.
 
 The yield surface and the flow direction (the dilatancy angle
-`phi_flow`) both use the `kappa` at the end of the step. Since C68c
-(2026-11-28) this equals the Professional 02-08-2026. Before, the GNU
-took the flow direction from the `kappa` at the start of the step, which
-gave a 2% lower stress on a homogeneous compression.
+`phi_flow`) use the `kappa` of the previous global iteration at the
+integration point, as the Professional 02-08-2026 (C151, 2026-12-06). At
+convergence of the global iterations this is the end-of-step value; with
+few iterations the result depends on their number, as in the
+Professional.
 
 ## Uso
 
@@ -94,7 +95,7 @@ gives -5.53282 and 9.95254e-3.
 - The Professional stops with `materi_plasti_kappa_shear should be
   initialised` when `materi_plasti_kappa_shear` is not declared. The GNU
   then uses `kappa` (GNU extension).
-- With few global iterations per step the GNU is further from the
-  converged answer than the Professional (C151, open). For the test above,
-  2 iterations give -3.62 in the GNU and -5.832 in the Professional.
-  Use enough iterations (`control_timestep_iterations`) with this law.
+- With few global iterations per step both programs give the same
+  non-converged answer since 2026-12-06 (C151 closed; 2 iterations:
+  sigyy -5.832, before -3.62 in the GNU). Use enough iterations
+  (`control_timestep_iterations`) to reach the converged answer.

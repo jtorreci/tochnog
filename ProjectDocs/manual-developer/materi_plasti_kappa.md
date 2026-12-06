@@ -64,6 +64,15 @@ Verification:
 - `test-2014/validation_3_kappa`: Pro targets post_node_result vely,
   disx/disy, kap node 1; HEAD rc 1, fix rc 0.
 
+## Value seen by the plasticity rules (C151, 2026-12-06)
+
+The plasticity rules of the return read `kappa` of the previous global
+iteration at the integration point (`elem.cc`, `ELEMENT_INTPNT_DOF`
+VERSION_NEW; `stress.cc` `hist_unknowns`), as the Professional 02-08-2026.
+The hardening-soil `gamma_p` keeps the step-start value plus the return's
+own increment (the Professional hardsoil result does not depend on the
+iteration count). See dev/group_materi_plasti_mohr_coul_hardening_softening.
+
 ## Hardcoded / pending
 
 - `kapsh_indx`, `cap1_indx`, the `rho` block, `dam_indx` and the Maxwell

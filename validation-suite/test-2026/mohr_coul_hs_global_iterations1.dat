@@ -1,0 +1,37 @@
+(C151, 2026-12-06: mohr_coul_hardening_softening, quad4 homogeneous
+ vertical compression, 10 steps of -0.01 with 2 global iterations per
+ step {not converged}. The yield {c, phi} and flow {psi} rules of the
+ return read kappa_shear of the previous global iteration, as the
+ Professional 02-08-2026: sigyy -5.83177 and kapsh 9.918468e-3 at node 4
+ {Professional to 1e-9}. Before: GNU -3.62485 / 1.018636e-2 {local fixed
+ point, step-start kapsh for the yield rules}.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa_shear
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_dof 1 2 -vely
+bounda_dof 2 -ra 3 4 -ra -vely
+bounda_time 2 0. -0.01 1.e10 -0.01
+group_type 0 -materi
+group_materi_elasti_young 0 7.e3
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+group_materi_plasti_mohr_coul_hardening_softening 0 0.5 10 0.1 0.3 2 0.05 0.01
+control_timestep 10 0.1 1.0
+control_timestep_iterations 10 2
+target_item 0 -node_dof 4 -sigyy
+target_value 0 -5.8317704 1.e-5
+target_item 1 -node_dof 4 -kapsh
+target_value 1 9.9184685e-3 1.e-9
+end_data

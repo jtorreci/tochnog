@@ -4,7 +4,10 @@
  on the flow direction), not the step-start kapsh. With the global
  iterations converged (40) the Professional 02-08-2026 gives sigyy
  -5.532820 and kapsh 9.95254e-3 at node 4; before C68c the GNU gave
- -5.42435 and 1.006e-2.)
+ -5.42435 and 1.006e-2.
+ C151, 2026-12-06: the local fixed point was replaced by the Professional
+ rule {yield and flow rules read kapsh of the previous global iteration};
+ at 40 iterations the result is the same: -5.532820, 9.95254e-3.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity

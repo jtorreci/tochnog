@@ -217,6 +217,7 @@ void elem( long int element, long int ithread )
     *nonlocal_element_info=NULL;
   // C27: conductive heat flux per integration point (element_flux_temperature)
   long int flux_temperature_set=0;
+  long int iter_state_found=0;
   double flux_temperature[MPOINT*MDIM];
 
   db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
@@ -445,8 +446,13 @@ void elem( long int element, long int ithread )
     // elements without an integration rule (springs, trusses, beams); the
     // buffers are zero then, as the record was
     db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint, mnolnuknwn, VERSION_NORMAL, GET_IF_EXISTS );		
-    if(materi_plasti_softvar_nonlocal && !find_local_softvar)
-    	db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint_new, mnolnuknwn, VERSION_NEW, GET_IF_EXISTS );		
+    // C151 (2026-12-06): the kappa / kappa_shear of the previous global
+    // iteration at the integration point (VERSION_NEW, written by the
+    // previous material evaluation) feed the plasticity rules, as the
+    // Professional 02-08-2026
+    if( (materi_plasti_softvar_nonlocal && !find_local_softvar) ||
+        materi_plasti_kappa || materi_plasti_kappa_shear )
+    	iter_state_found = db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint_new, mnolnuknwn, VERSION_NEW, GET_IF_EXISTS );		
     db( ELEMENT_DOF_INITIALISED, element, &element_dof_initialised, 
     		ddum, one, VERSION_NORMAL, GET );
   }
@@ -768,6 +774,12 @@ void elem( long int element, long int ithread )
 	       i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
 	      i==svloc_indx || i==svnonloc_indx) 
 	       old_unknowns[i]=element_dof_npoint[i+startindx];
+	  // C151: previous global iteration value of the hardening
+	  // parameters at this point (step-start value without a record)
+	  if ( materi_plasti_kappa ) new_unknowns[kap_indx] = iter_state_found ?
+	    element_dof_npoint_new[kap_indx+startindx] : old_unknowns[kap_indx];
+	  if ( materi_plasti_kappa_shear ) new_unknowns[kapsh_indx] = iter_state_found ?
+	    element_dof_npoint_new[kapsh_indx+startindx] : old_unknowns[kapsh_indx];
 	}
 	if( materi_plasti_softvar_nonlocal && materi_plasti_softvar_local &&
 			!find_local_softvar ) {  

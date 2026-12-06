@@ -7,7 +7,12 @@
   kap 0.00655852, sigxx 0.115507, f 0.115507, fn 0.102882 (before:
   kap 0.00654020, sigxx 0.112096, f 0.157621, fn 0.110979). The
   Professional 02-08-2026 rejects options_nonlocal (no reference).
-  The examp19 target kap 0.00488 is not met by either binary. )
+  The examp19 target kap 0.00488 is not met by either binary.
+  C151 (2026-12-06): the tension law depends on kap; the plasticity rules
+  read kap of the previous global iteration at the integration point (the
+  Professional rule measured on mohr_coul_hardening_softening), so the
+  targets moved: kap 0.00658466947, sigxx 0.121022113, fn 0.107139624
+  (before 0.00655852440, 0.115506986, 0.102882136). )
 
 echo -no
 number_of_space_dimensions 1
@@ -78,9 +83,9 @@ control_print                          20  -time_current -post_node_rhside_ratio
 )
 
 target_item 0  -post_point_dof 1 -kap
-target_value 0  0.00655852440415 1.e-8
+target_value 0  0.00658466947498 1.e-8
 target_item 1  -post_point_dof 1 -sigxx
-target_value 1  0.11550698636 1.e-7
+target_value 1  0.121022113392 1.e-7
 target_item 2  -post_point_dof 1 -fn
-target_value 2  0.102882136199 1.e-7
+target_value 2  0.107139624112 1.e-7
 end_data
