@@ -92,10 +92,19 @@ truss-beam its axial force), each on the side of its centroid: a beam
 cantilever gives the same section force as the cantilever made of
 continuum elements.
 
-Other elements cannot be part of the selection: contact springs, bars
-in 2D/3D, interface element groups and `hex64` stop the calculation
-with an error. Restrict the section with
-`post_element_force_group` or `post_element_force_number`.
+Contact springs (`-contact_spring2`) add their nodal force (the normal
+and tangential forces along the spring direction) like a `-spring2`. A
+spring with both nodes on the section adds nothing, because its two
+nodal forces cancel. An element of an interface group (`group_interface`)
+counts on its side of the section with no force. Since 2026-12-06 both
+follow the Professional; before, the GNU stopped with an error. Two
+quad4 joined by an interface 0.2 thick, with the section on the lower
+face, give half the load. That is the mean of the quad4 side and the
+force-free interface side, so restrict the section with
+`post_element_force_group` or `post_element_force_normal` when the
+interface side should be left out. Other elements stop the calculation
+with an error. Bars in 2D/3D and `hex64` are not valid elements in
+either program.
 
 The integration-point stresses come from `element_intpnt_dof`
 (`global_element_dof_apply -yes`, the default for the stress analyses).
@@ -142,6 +151,7 @@ equilibrium. See `validation-suite/test-2026/post_element_force_*` and
   and the quad4 cantilever give -1 (2D 0 1 0 instead of 0 1 -1; 3D
   0 1 1 0 0 instead of 0 1 1 -1 -1; truss-beam 2 1 0 instead of
   2 1 -1). Before 2026-12-01 the GNU stopped with an error.
-- The refusal of contact springs and interface groups is a GNU check;
-  they were not measured on the Professional (DIVERGENCES, class B row
-  C84-REFUSE).
+- Contact springs and interface groups: = Professional since
+  2026-12-06 (C84-REFUSE closed). The GNU also accepts a single-node
+  `-contact_spring`, which adds its force at its node; the Professional
+  refuses that element.

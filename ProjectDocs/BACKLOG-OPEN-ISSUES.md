@@ -1874,6 +1874,16 @@ Original report:
   away from the Professional, and both programs converge as dt goes to 0
   (sigxx -0.17365). Residuals are those of the class A rows
   HYHIS1-SUBSTEP (substep) and K14b (stress path).
+  **C84-REFUSE closed 2026-12-06 (= Professional)**: probes in scratch
+  c84. A contact spring adds its nodal force like a spring2 (coincident
+  springs on the section cancel). An interface element counts on its side
+  with no force (an interface 0.2 thick on the section gives half the
+  load). Bars in 2D/3D and hex64 are refused as elements by both
+  programs, and the Professional also refuses a single-node
+  `-contact_spring`. `calcul_force.cc`. Tests
+  `post_element_force_2d_contact_spring1/2`, `_3d_contact_spring1`,
+  `_2d_interface1/2` (RED on the base). Differential on 56
+  post_element_force inputs: only the new tests change.
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

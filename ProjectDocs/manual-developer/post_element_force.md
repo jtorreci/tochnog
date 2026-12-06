@@ -199,9 +199,28 @@ quad4 included. The 2D result had 5 values; the Professional writes 3.
     the moment of the normal-force couple sum fn a s x n of the
     continuum path (2D result moment0 = rs[3]). The truss part of a
     truss-beam takes the truss branch (`ELEMENT_TRUSS_FORCE`).
-  - anything else (bar/contact-spring names, `hex64`, an
-    element in a `group_interface` group): `Error: post_element_force
-    does not support element : N` + the supported list, exit 1.
+  - contact spring (`-CONTACTSPRING`, C84-REFUSE closed 2026-12-06):
+    the `pef_struct` branch with the force vector
+    sum_k `ELEMENT_CONTACTSPRING_FORCE[k]` x row k of
+    `ELEMENT_CONTACTSPRING_DIRECTION` (normal, tangent 1, tangent 2) and
+    a unit factor. Sign: + at the first node, - at the second, as the
+    `conspr.cc` element_rhside; a single-node spring (GNU only) takes +.
+  - element of a `group_interface` group: no force; it only sets
+    `pef_has_plus` / `pef_has_minus` when one of its nodes is on the
+    section.
+  - anything else: `Error: post_element_force does not support element :
+    N` + the supported list, exit 1. `-hex64` and a 2D/3D `-bar2` are
+    refused as elements by both programs.
+  - Professional 02-08-2026 probes (scratch c84), all equal:
+    - coincident and 0.2-long 2D contact springs: group alone 0 and
+      4 / 1 / 0;
+    - interfaces: group alone 0; all elements 4 / 1 / 0 coincident and
+      2 / 0.5 / 0 at 0.2 thick;
+    - 3D contact springs: 10 2 -1 -1 3;
+    - with `post_element_force_normal -yes`: 4 / 1 / 0.
+
+    Tests `post_element_force_2d_contact_spring1/2`,
+    `_3d_contact_spring1`, `_2d_interface1/2` (RED on the base).
 - Both sides (manual 6.933, "elements on both sides will be used if
   present"): the element centroid side `(c - mid) . dir_n` picks the
   accumulator, `node_force` (>= 0) or `node_force_minus` (< 0); with
@@ -274,8 +293,8 @@ change touches only those slots (active nodes are refilled from
 
 ### Pending
 
-- Contact springs or interface groups inside the selection: the GNU
-  refuses them (DIVERGENCES C84-REFUSE, not measured). Trusses and
+- Contact springs and interface groups: closed 2026-12-06 (= Professional,
+  see the element types above). Trusses and
   springs were added by C86 (2026-10-19, tests
   `post_element_force_2d_truss1`, `_truss_interior1`, `_spring2_1`,
   `_spring1_interior1`, `post_element_force_3d_truss1`,

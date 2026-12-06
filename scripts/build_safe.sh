@@ -2648,6 +2648,12 @@ run_ok "$T2026" post_element_force_2d_beam1
 run_ok "$T2026" post_element_force_2d_beam_inclined1
 run_ok "$T2026" post_element_force_3d_beam1
 run_ok "$T2026" post_element_force_2d_truss_beam1
+# C84-REFUSE closed (2026-12-06): contact springs add their nodal force,
+#   interface groups count on their side with no force (Professional
+#   02-08-2026 values in the files; old GNU: refused).
+for t in post_element_force_2d_contact_spring1 post_element_force_2d_contact_spring2 post_element_force_3d_contact_spring1 post_element_force_2d_interface1 post_element_force_2d_interface2; do
+  run_ok "$T2026" $t
+done
 # C88 (F4 T6f, 2026-10-19): spring elongation projected on the spring
 #   direction (initial axis without the record), signed tangent
 #   k dir dir^T, spring1 right-hand side index (= Professional 02-08-2026).

@@ -2954,8 +2954,10 @@ void post_element_force_calculate( void )
       // stresses of their real points. Before C84 every element went
       // through the tensor helpers (a tet4 read 2x2x2 points of a
       // 1-point element: normal 3143 instead of the Professional -123.4).
-      // Any other element (bars, contact springs, interface groups,
-      // hex64) has no continuum stress to integrate: refused.
+      // Contact springs carry their nodal force, interface groups count
+      // with no force (C84-REFUSE closed 2026-12-06, below). Any other
+      // element has no section force here: refused (a 2D/3D bar or a
+      // hex64 is not a valid element in either program).
       // An axisymmetric 2D group takes the pol() path for every element
       // (the ring forces with the hoop term; the quad helper has none).
       long int pef_axisym = -NO;
@@ -2978,16 +2980,39 @@ void post_element_force_calculate( void )
       // nodal moment: class D). Contact springs and interface groups
       // stay refused.
       long int pef_beam = ( name==-BEAM || name==-TRUSSBEAM );
+      // C84-REFUSE (closed 2026-12-06, = Professional 02-08-2026): a
+      // contact spring exerts its force like a spring2 (the
+      // conspr.cc element_rhside: sum_k F_k dir_k, + at the first node,
+      // - at the second; both nodes on the section cancel), and an
+      // element of a group_interface group counts on its side of the
+      // section with no force (two quad4 joined by an interface 0.2
+      // thick, section on the lower face: 2 = half the load, the mean of
+      // the quad4 side and the force-free interface side; the interface
+      // group alone gives 0).
+      long int pef_contact = ( name==-CONTACTSPRING );
+      long int pef_iface = db_active_index( GROUP_INTERFACE, element_group,
+        VERSION_NORMAL );
       long int pef_struct = ( name==-TRUSS || name==-SPRING1 ||
-        name==-SPRING2 || pef_beam );
-      if ( ( !pef_tensor && !pef_pol && !pef_struct ) ||
-           db_active_index( GROUP_INTERFACE, element_group,
-             VERSION_NORMAL ) ) {
+        name==-SPRING2 || pef_beam || pef_contact );
+      if ( pef_iface ) {
+        el = get_new_int(DATA_ITEM_SIZE);
+        db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL, GET );
+        for ( inol=0; inol<nnol; inol++ ) {
+          if ( pef_node_ok[el[1+inol]] ) {
+            if ( pef_minus ) pef_has_minus = 1;
+            else pef_has_plus = 1;
+          }
+        }
+        delete[] el;
+        continue;
+      }
+      if ( !pef_tensor && !pef_pol && !pef_struct ) {
         pri( "Error: post_element_force does not support element ", ielem );
         pri( "Supported: quad4, quad6, quad9, quad16, tria3, tria6 (2D); hex8, "
              "hex27, tet4, tet10, prism6, prism15, prism18, prism12 (3D); "
              "truss, spring1, "
-             "spring2, beam, truss_beam; not in an interface group. Restrict the section "
+             "spring2, beam, truss_beam, contact_spring; interface groups "
+             "count with no force. Restrict the section "
              "with post_element_force_group or post_element_force_number." );
         exit(TN_EXIT_STATUS);
       }
@@ -3008,6 +3033,21 @@ void post_element_force_calculate( void )
           for ( i=0; i<ndim; i++ )
             pef_dir[i] = coords[1*MDIM+i] - coords[0*MDIM+i];
           if ( !array_normalize( pef_dir, ndim ) ) pef_f = 0.;
+        }
+        else if ( pef_contact ) {
+          // the force vector sum_k F_k dir_k (rows of the direction
+          // record: normal, tangent 1, tangent 2), as a unit force along it
+          double csf[MDIM], csd[MDIM*MDIM];
+          array_set( csf, 0., MDIM );
+          array_set( csd, 0., MDIM*MDIM );
+          db( ELEMENT_CONTACTSPRING_FORCE, ielem, idum, csf, ldum,
+            VERSION_NORMAL, GET_IF_EXISTS );
+          db( ELEMENT_CONTACTSPRING_DIRECTION, ielem, idum, csd, ldum,
+            VERSION_NORMAL, GET_IF_EXISTS );
+          for ( idim=0; idim<ndim; idim++ )
+            for ( long int kdim=0; kdim<MDIM; kdim++ )
+              pef_dir[idim] += csf[kdim]*csd[kdim*MDIM+idim];
+          pef_f = 1.;
         }
         else if ( !pef_beam ) {
           db( ELEMENT_SPRING_FORCE, ielem, idum, &pef_f, ldum,
