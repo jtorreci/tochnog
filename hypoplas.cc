@@ -30,6 +30,7 @@ extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
 extern "C" __thread double hypo_minimum_void_ratio;
 extern "C" __thread long int hypo_isa_on;
+extern "C" __thread double hypo_post_phimob, hypo_post_msize;
 extern "C" __thread double hypo_isa_chimax, hypo_isa_ca, hypo_isa_rho,
   *hypo_isa_c, *hypo_isa_eacc;
 extern "C" int niemunis_visco_peplus( double *t, double *data,
@@ -350,6 +351,30 @@ void hypoplasticity( long int element, long int gr,
       softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal);
 #endif
     if(find_local_softvar) softvar_l=softvar_loc[0];
+      // Post-processing slots of the hyhis layout (manual Professional
+      // 4.23), as the Professional 02-08-2026 (AUDIT K14): von
+      // Wolffersdorff hyhis2 = mobilized friction angle of the midpoint
+      // stress of the last substep, hyhis3 = size sqrt(Mijkl Mijkl) of its
+      // tangent (the kernel leaves the relative void ratio re there),
+      // hyhis6 = density index 1 - re; with intergranular strain hyhis7 =
+      // rho = |delta|/R of the new intergranular strain, at most 1 like
+      // the rho the kernel uses (its midpoint rule can leave |delta|
+      // slightly above R; the ISA kernel writes its own rho). None of
+      // them is read back by the kernel.
+    if ( materi_plasti_hypo_history && nhis[0]>=8 && !find_local_softvar ) {
+      if ( hypo_type[0]==0 ) {
+        double re = new_hisv[3];
+        new_hisv[2] = hypo_post_phimob;
+        new_hisv[3] = hypo_post_msize;
+        new_hisv[6] = 1. - re;
+      }
+      if ( use_epi[0] && !hypo_isa_on && new_epi!=NULL ) {
+        double h2 = 0.;
+        for ( i=0; i<MDIM*MDIM; i++ ) h2 += new_epi[i]*new_epi[i];
+        new_hisv[7] = sqrt(h2)/epi_R[0];
+        if ( new_hisv[7]>1. ) new_hisv[7] = 1.;
+      }
+    }
     if ( hypo_isa_on ) {
         // new ISA state into the integration-point unknowns (materi.cc
         // assembles it into the nodal dofs)

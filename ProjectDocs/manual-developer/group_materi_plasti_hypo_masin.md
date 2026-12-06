@@ -294,7 +294,8 @@
 ## Differences with the Professional version
 
 - **hypoplasticity history slots and stress path** (known difference, not
-  decided; AUDIT K14). Since F4 T6a (K14a) the GNU fills the
+  decided; AUDIT K14, closed 2026-12-06 with the von Wolffersdorff slots,
+  see dev/group_materi_plasti_hypo_wolfersdorff). Since F4 T6a (K14a) the GNU fills the
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /

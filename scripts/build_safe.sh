@@ -2139,6 +2139,14 @@ run_ok "$T2026" group_materi_plasti_hypo_masin_intergranular1
 # K14: hyhis3 of the Masin clay law = tangent of the stress update (central
 #   differences), as the Professional; old GNU: the m_R L of the kernel (133683).
 run_ok "$T2026" group_materi_plasti_hypo_masin_clay_stiffness1
+# K14 (2026-12-06): von Wolffersdorff hyhis slots as the Professional
+#   (test/other hypo1 / hypo4 / hypo2): hyhis2 Mohr angle of the midpoint
+#   stress of the last substep, hyhis3 |M| of the tangent, hyhis6 1 - re,
+#   hyhis7 |delta|/R at most 1 (also the Niemunis visco law, hypo6).
+#   Old GNU: end-stress angle, re, 0, 0.
+for t in hypo_wolff_history_slots1 hypo_wolff_history_slots2 hypo_wolff_history_slots3 hypo_niemunis_history_slots1; do
+  run_ok "$T2026" $t
+done
 # C6: the iface_gen family inputs carry no generated interface element
 #   any more; the run must generate it (element 3, element_group 3 10).
 for t in iface_gen iface_gen_method iface_gen_geom iface_gen_quad9; do

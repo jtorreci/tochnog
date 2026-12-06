@@ -36,6 +36,14 @@ __thread double hypo_niemunis_nu = 0., hypo_niemunis_z = 0.;
 __thread long int hypo_isa_on = 0;
 __thread double hypo_isa_chimax = 0., hypo_isa_ca = 0., hypo_isa_rho = 0.;
 __thread double *hypo_isa_c = 0, *hypo_isa_eacc = 0;
+/* Post-processing values of the last accepted substep for the hyhis
+   layout (materi_plasti_hypo_history, manual Professional 4.23), measured
+   on the Professional 02-08-2026: hypo_post_phimob is the mobilized
+   friction angle (Mohr) of the midpoint stress of the substep, (start +
+   end)/2, and hypo_post_msize the size sqrt(Mijkl Mijkl) of the tangent
+   of the substep (with the intergranular strain factors). */
+__thread double hypo_post_phimob = 0., hypo_post_msize = 0.;
+static __thread double sigma_start_stress[9];
 /* state of the current substep, passed from hypo_ to sigma_ */
 static __thread double isa_alpha = 1., isa_rhochi = 0., isa_yh = 0.,
   isa_n[9];
@@ -727,6 +735,7 @@ long int *iuseepi, *ihypotype;
     (void)softvar_nonloc;
 
     /* Function Body */
+    copy_(&stress[4], sigma_start_stress, &c__9);
     eold = his[1];
 /*       new void ratio */
     extract_(&dstr[4], dt, d__);
@@ -1132,6 +1141,24 @@ L_mobilised:
 	phimob = phimob * 360. / 6.2831853999999998;
     }
     his[3] = phimob;
+
+/*       hyhis layout: phimob of the midpoint stress and size of M */
+    {
+	double smid[9], emid[3], amax, amin, msum = 0.;
+	int q;
+	for (q = 0; q < 9; ++q)
+	    smid[q] = 0.5 * (sigma_start_stress[q] + stress[4 + q]);
+	eigen_(smid, emid);
+	amax = -fmax(fabs(emid[0]), fmax(fabs(emid[1]), fabs(emid[2])));
+	amin = -fmin(fabs(emid[0]), fmin(fabs(emid[1]), fabs(emid[2])));
+	if (fabs(amax + amin) < 1e-12)
+	    hypo_post_phimob = phic * 360. / 6.2831853999999998;
+	else
+	    hypo_post_phimob = asin(fabs(amax - amin) / fabs(amax + amin))
+		* 360. / 6.2831853999999998;
+	for (q = 0; q < 81; ++q) msum += mmat[40 + q] * mmat[40 + q];
+	hypo_post_msize = sqrt(msum);
+    }
 
     /*       effective stiffness */
     /*his[4] = effective_stiffness__;*/

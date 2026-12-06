@@ -1861,6 +1861,19 @@ Original report:
   the base). Differential on 89 inputs: only these records change.
   Observed, not filed: the Professional `-quad6` interface gives 0 stress
   at its third point (probe zr/q2).
+  **K14 closed 2026-12-06 (= Professional)**: the von Wolffersdorff hyhis
+  slots measured on the Professional `test/other/hypo1/2/3/4/6/10`
+  (scratch k14). `hyhis2` = Mohr angle of the midpoint stress of the last
+  substep, `hyhis3` = |M| with the intergranular factors (the kernel left
+  re there), `hyhis6` = 1 - re, `hyhis7` = |delta|/R clamped at 1 (also
+  for the Niemunis visco law). `hypo.c` `sigma_` + `hypoplas.cc`. Tests
+  `hypo_wolff_history_slots1/2/3`, `hypo_niemunis_history_slots1` (RED on
+  the base). Differential on the 45 hypoplasticity inputs: only these
+  four slots change, the `materi_history_variables` layout is unchanged.
+  Projecting delta onto |delta| = R was tried and rejected: `hypo2` moves
+  away from the Professional, and both programs converge as dt goes to 0
+  (sigxx -0.17365). Residuals are those of the class A rows
+  HYHIS1-SUBSTEP (substep) and K14b (stress path).
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the

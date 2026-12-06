@@ -112,5 +112,7 @@ compression, `sigyy=-863` at the end).
   -0.1629 at dt 1e-3 (56 % off), -0.10499 at dt 1e-5: a time-discretisation
   error at the reversal that vanishes only as dt -> 0. Guard tests
   `test-2026/hypo_wolff_igs_oedometer1/2`. The printed history slots
-  (`hyhis*`) of `hypo3` still differ (AUDIT K14, open). Index:
+  (`hyhis*`) follow the Professional definitions since 2026-12-06 (K14
+  closed, see [materi_plasti_hypo_history](materi_plasti_hypo_history.md));
+  those of `hypo3` differ only through its stress path. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
