@@ -30,6 +30,12 @@ round-off (F6, 2026-12-07).
   results with several threads.
 - A `post_point` on a face shared by two elements takes the
   lowest-numbered element, as with one thread.
+- `mesh_activate_gravity_time` with several threads could crash
+  (segmentation fault) in the first step; fixed.
+- Speed: the worker threads are now started once per run instead of once
+  per element sweep or solver iteration. Results are unchanged; large
+  models gain from several threads, very small models can still run
+  faster on one thread.
 
 ## Example
 

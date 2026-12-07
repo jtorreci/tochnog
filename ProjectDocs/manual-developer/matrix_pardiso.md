@@ -51,7 +51,7 @@ the GNU already holds.
 - `pardiso_superlu1` (13x7x7 hex8, analytic): SuperLU solves it ("Solution
   Found"); old GNU: Bi-CG ("falling back"). Results equal to the Bi-CG to
   the Bi-CG tolerance (disy -0.00120000000011 vs -0.001200000002).
-- `pardiso_bicg_fallback1` (25x13x13 hex8) with `TN_PARDISO_SUPERLU_MB=4`:
+- `pardiso_bicg_fallback1` (25x13x13 hex8) with `TN_PARDISO_SUPERLU_MB=16`:
   `dgstrf` info > n, fallback to the Bi-CG, targets met.
 - Professional `large1` with `solver -matrix_pardiso` under a 4 GB cap:
   SuperLU fails cleanly (info > n), the Bi-CG finishes, rc 0, 47 s,

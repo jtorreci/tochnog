@@ -3,14 +3,48 @@
 Goal: a run with `options_processors N` equals the 1-thread run up to
 round-off (owner, odd/tasks/f6-multithread.md L5).
 
-## Thread model (unchanged)
+## Thread model
 
-`parallel_sys_routine()` (`sysposix.cc`) starts `nthread` pthreads on one
-routine; `parallel_sys_next_of_loop()` gives each call one fixed block of
+`parallel_sys_routine()` (`sysposix.cc`) runs one routine on `nthread`
+worker threads and waits for all of them; `parallel_sys_next_of_loop()` gives each call one fixed block of
 `1 + max/nthread` items (`ithread` = block). Called OUTSIDE
 `parallel_sys_routine()` (`parallel_active` 0) it now gives the whole
 range, so a `parallel_*` routine can be run serially by a direct call
 (`sysposix.cc`, `sysother.cc`).
+
+## Persistent thread pool (2026-12-07)
+
+`sysposix.cc` used to `pthread_create`/`pthread_join` `nthread` threads per
+`parallel_sys_routine()` call (per element sweep, per Bi-CG iteration, per
+post point). The workers are now created on demand (ids 0 .. pool_size-1,
+`threads[]`) and kept for the whole run:
+
+- `pool_worker()` waits on `pool_work` until `pool_generation` changes, runs
+  `pool_routine` when its id < `pool_nrun`, decrements `pool_remaining` and
+  signals `pool_done` at zero. `pool_mutex` (separate from the db `mutex`
+  of `parallel_sys_lock()`) guards the pool state.
+- `parallel_sys_routine()` creates missing workers (each stores the
+  generation before its first call in `pool_start_generation[id]`, so a
+  late-starting worker still runs that call), publishes the routine,
+  bumps the generation, broadcasts and waits for `pool_remaining==0`.
+- The main thread does not run the routine, as before: the routine still
+  runs exactly once on each of `nthread` threads, the block split of
+  `parallel_sys_next_of_loop()` is unchanged, so results are bit-identical
+  to the create/join version at the same thread count.
+- Fewer threads than the pool size: the extra workers wake and go back to
+  waiting. Hardcoded: `MTHREAD` 64 (tochnog.h).
+- `thread_local` state now persists across calls in a worker. Audit:
+  `pol()` resets the stress recovery and lumped flags on entry, `elem()`
+  resets `materi_ip_stress_current_valid`, the recovery fit cache
+  (`miscel.cc`) re-reads the geometry on the first call of every element,
+  `geometry_exclude_depth` is balanced, the swit stacks are a debug trace.
+
+Measured on a loaded machine (another user's jobs, load 18-21):
+validation1_steady1 (80 elements) on 16 threads 264 s -> 48 s, system
+time 145 s -> 25 s; a 14 400-element plastic quad4 block on 8 threads
+42 s -> 31 s (1 thread 57 s); mesh_activate1 on 4 threads 118 s -> 59 s.
+Small models still run slower with threads than with one (a wake-up per
+call; the 1-thread run calls the routine on one worker too).
 
 ## Fixes
 
@@ -32,6 +66,13 @@ range, so a `parallel_*` routine can be run serially by a direct call
   No dedicated test: `post_point_dof` interpolates the continuous nodal
   dofs, so two elements sharing the face give the same value up to
   round-off; the change makes the choice deterministic.
+- `mesh.cc` `mesh_activate_gravity_range()`: the vertical-range cache
+  (`std::vector` statics resized on a new record index) is `thread_local`
+  (2026-12-07, found by the pool sweep; it also crashed before the pool:
+  two element threads resized the same vector, ~1 run in 13 of
+  mesh_activate1 on 4 threads died with SIGSEGV or a glibc malloc
+  assertion). Each thread computes the same range from the database.
+  Test `mesh_activate_gravity_threads1` (30 runs in build_safe.sh).
 - `initia.cc`, `tochnog.h`, `tochnog-mod.h`: `swit_routine_stack`,
   `swit_element_stack`, `swit_node_stack` are `thread_local` (`set_swit()`
   copied strings into the shared stack from every element thread).
@@ -53,6 +94,12 @@ range, so a `parallel_*` routine can be run serially by a direct call
 - Constructed probes for the map hazards: support-edge strip (node 1 0
   instead of -62.5 on 4 threads), two bodies targets of each other (sigxx
   8.34 vs -0.106). Tests RED on the base, GREEN now.
+- Pool: strict `.dbs` text diff (timestamps excluded) against the
+  pre-pool binary at 4 threads over the whole corpus (1802 inputs): equal
+  except mesh_activate1 / print_gid_mesh_activate_gravity1 (the mesh.cc
+  race, now fixed, same `.dbs` after the fix) and 60 s timeouts on the
+  loaded machine (same rc and `.dbs` with 400 s). ASan + UBSan clean on
+  mesh_activate1 on 4 threads.
 
 ## Pending
 
@@ -60,8 +107,12 @@ range, so a `parallel_*` routine can be run serially by a direct call
   `parallel_sys_next_of_loop()`; a direct `parallel_contact()` call there
   would get a stale block (BACKLOG C158).
 
-- Thread pool and buffers allocated once (performance), then the
-  `processors_maximum -yes` default (PROC-MAX).
+- `element_loop()` per-thread nodal buffers are still allocated and
+  zeroed per sweep (serial memset, minor next to the pool cost); the
+  `processors_maximum -yes` default (PROC-MAX) is next.
+- Wake-up cost: a spin-then-block wait or running block 0 on the main
+  thread would cut the small-model overhead (the latter changes the
+  thread that runs block 0, not the split).
 - `NODE_INERTIA` VERSION_NEW written in the parallel region: an
   allocation there aborts with one or more threads alike (not a thread
   difference).

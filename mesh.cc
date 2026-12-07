@@ -1491,13 +1491,17 @@ static double mesh_activate_gravity_vertical( long int inod )
 }
 
 // vertical range of all elements selected by the record at index; cached
-// per time step (the loop over the elements runs once per step and index)
+// per time step (the loop over the elements runs once per step and index).
+// The cache is per thread (F6, 2026-12-07): it is filled from the element
+// loop, and a shared static vector resized by two threads at once crashed
+// mesh_activate1 with several threads; every thread computes the same
+// range from the database.
 static void mesh_activate_gravity_range( long int index, double &zmin,
   double &zmax )
 
 {
-  static std::vector<double> c_min, c_max, c_time, c_dtime;
-  static std::vector<long int> c_nel;
+  static thread_local std::vector<double> c_min, c_max, c_time, c_dtime;
+  static thread_local std::vector<long int> c_nel;
   long int element=0, max_element=-1, length=0, ldum=0, inol=0, nnol=0,
     element_group=0, el[1+MNOL], idum[1];
   double time_current=0., dtime=0., ddum[1];

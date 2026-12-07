@@ -1541,8 +1541,11 @@ run_ok "$T2026" superlu_solve1
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU
 #   factorization fails. pardiso_bicg_fallback1 forces the failure with the
-#   memory guard budget TN_PARDISO_SUPERLU_MB=4 (4 MB above the current
-#   address space; SuperLU needs ~130 MB). Same analytic targets.
+#   memory guard budget TN_PARDISO_SUPERLU_MB=16 (16 MB above the current
+#   address space; SuperLU needs ~130 MB). Same analytic targets. F6 pool
+#   (2026-12-07): with the persistent worker threads a 2-4 MB budget fails
+#   already in the SuperLU preordering intMalloc, which aborts instead of
+#   returning; 8 MB and more fall back cleanly, old and new binary alike.
 run_ok "$T2026" pardiso_superlu1
 if grep -aq "Solution Found" /tmp/pardiso_superlu1_safe.out 2>/dev/null &&
    ! grep -aq "falling back to the iterative Bi-CG" /tmp/pardiso_superlu1_safe.out 2>/dev/null;
@@ -1550,7 +1553,7 @@ then check_ok "pardiso_superlu1 (-matrix_pardiso solved by SuperLU)";
 else check_fail "pardiso_superlu1" "SuperLU did not solve -matrix_pardiso"; fi
 ( cd "$T2026" &&
   ulimit -v "$TN_MEMLIMIT_KB" &&
-  TN_PARDISO_SUPERLU_MB=4 timeout 60 "$REPO_DIR/build/$TN_BIN" \
+  TN_PARDISO_SUPERLU_MB=16 timeout 60 "$REPO_DIR/build/$TN_BIN" \
     pardiso_bicg_fallback1.dat > /tmp/pardiso_bicg_fallback1_safe.out 2>&1 )
 RC_PBF=$?
 if [ "$RC_PBF" = "0" ] &&
@@ -1677,6 +1680,19 @@ run_ok "$T2026" node_mass_per_node_threads1
 run_ok "$T2026" node_mass_per_node_threads4
 run_ok "$T2026" support_edge_normal_force_threads1
 run_ok "$T2026" contact_both_targets_threads1
+# F6 pool (2026-12-07): mesh_activate_gravity_time on 4 threads; the shared
+#   static range cache of mesh.cc crashed ~1 run in 13 in the first step
+#   (now thread_local). 30 runs of 0.2 s: one failure fails the check.
+RC_MAT=0
+for i_mat in $(seq 1 30); do
+  ( cd "$T2026" &&
+    ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" mesh_activate_gravity_threads1.dat \
+      > /tmp/mesh_activate_gravity_threads1_safe.out 2>&1 ) || { RC_MAT=$?; break; }
+done
+if [ "$RC_MAT" = "0" ];
+then check_ok "mesh_activate_gravity_threads1 (30 runs on 4 threads, targets met)";
+else check_fail "mesh_activate_gravity_threads1" "rc=$RC_MAT in run $i_mat of 30"; fi
 # F5 W1 U2: control_reset_value_logarithmic_first / _exponent with the
 # manual 6.360/6.362 quotient (b + c x)/(d + e x) (= Professional 02-08-2026).
 run_ok "$T2026" control_reset_value_logarithmic_first1
