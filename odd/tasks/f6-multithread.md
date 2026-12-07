@@ -52,7 +52,7 @@ thread A/B runs (`options_processors N`).
 | T3 | S2-S4 | inline | done (99c6ba7) | L6 |
 | T5 | S5 | inline | done | 9f9e87c; L8, L9 |
 | T6 | S6 | inline | done (a8c90d5) | so_bicg.cc threshold; L13-L15 |
-| T7 | S7 | inline | done | top.cc default; L16 |
+| T7 | S7 | inline | done (c6640b8) | top.cc default; L16 |
 | T4 | S2 | inline (local, no omen) | done | L3, L4, L6: full corpus 1 vs 4 local (1932 inputs), only round-off amplification left |
 
 ## Log
