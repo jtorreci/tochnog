@@ -1538,6 +1538,14 @@ run_ok "$T2026" mesh_activate_gravity_time1
 #   new[] matrix arrays (ASan alloc-dealloc-mismatch). Old GNU: segmentation
 #   fault (rc 139) after the first solve. Analytic plane-strain targets.
 run_ok "$T2026" superlu_solve1
+# Solver interface (2026-12-07): -matrix_lapack band LU route (dgbsv),
+#   analytic bar targets (disx 2 / 4 / 6) and the band solver banner.
+run_ok "$T2026" matrix_lapack1
+if grep -aq "Solving using Lapack Band Solver" /tmp/matrix_lapack1_safe.out; then
+  check_ok "matrix_lapack1 (band LU banner)"
+else
+  check_fail "matrix_lapack1" "band LU banner missing"
+fi
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU
 #   factorization fails. pardiso_bicg_fallback1 forces the failure with the
