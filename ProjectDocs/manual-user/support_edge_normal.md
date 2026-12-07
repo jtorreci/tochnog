@@ -42,9 +42,8 @@ additional restrictions:
 
 `node_support_edge_normal_force <node>` (declare per node, ndim
 values): filled with the consistent nodal support force of the last
-assembly sweep. Single-threaded only (`OPTIONS_PROCESSORS 1`); with
-more processors the support FORCES are correct but the record
-accumulation is not (warned once).
+assembly sweep, also with several threads (F6 2026-12-07, test
+`support_edge_normal_force_threads1`; before, single-threaded only).
 
 ## Example
 

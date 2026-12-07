@@ -1,0 +1,42 @@
+( F6 multithread correctness, 2026-12-07: node_mass / node_damping /
+  node_stiffness are read per node in parallel_new_dof_before. Before the
+  fix the arrays were cleared once per thread, so the mass of node 3 was
+  also applied to node 4 (the next node of the same thread): 1 thread gave
+  node 4 vely 6.45e-4, 4 threads 4.93e-5 (test-2014 node_force_inertia).
+  Node 4 has no node_mass: the targets are the run with the mass on node
+  3 only, the same for options_processors 1 and 4
+  (node_mass_per_node_threads1 / _threads4). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_stress
+end_initia
+
+bounda_time  0  0 0 100 0
+bounda_dof  0  -ra 1 2 -ra -velx -vely
+control_timestep  0  0.01 0.01
+element  1  -quad4 1 2 3 4
+element_group  1  0
+force_gravity   0 -10
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  10000000
+group_materi_memory  0  -updated
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+node_force  3  0 -30
+node_mass  3  0 2
+( Target retargeted on 2026-10-06 from -19.83 to -20.11 after the node_force sign fix, BACKLOG B12 and C28. The old value was calibrated on the reversed node_force sign. )
+
+options_processors 4
+target_item 1  -node_dof 3 -vely
+target_value 1  -3.47912720785e-04 1.e-12
+target_item 2  -node_dof 4 -vely
+target_value 2  4.93038786142e-05 1.e-12
+target_item 3  -node_dof 4 -velx
+target_value 3  -1.98608672933e-04 1.e-12
+end_data

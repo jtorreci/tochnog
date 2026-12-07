@@ -2257,8 +2257,9 @@ extern thread_local long int materi_ip_stress_current_valid;
 extern long int material_state_post_pass;
 
   // for swit
-extern long int swit_element_stack, swit_node_stack;
-extern char swit_routine_stack[MSTACK][MCHAR]; // routines called
+// per thread (F6 2026-12-07): set_swit() runs in the element threads
+extern thread_local long int swit_element_stack, swit_node_stack;
+extern thread_local char swit_routine_stack[MSTACK][MCHAR]; // routines called
 
   // added for options_element_dof
 extern long int options_element_dof; 	   //in initia.cc

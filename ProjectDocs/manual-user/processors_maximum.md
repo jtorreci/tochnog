@@ -38,6 +38,14 @@ On small models they slow the run down (80 elements, 300 steps: 1.3x
 slower on 4 threads, 5.5x on 16), because the GNU starts and joins the
 threads in every parallel region. Use `processors 4` for large models.
 
+## Results with several threads
+
+A run with several threads gives the 1-thread results up to round-off
+(F6, 2026-12-07; see [multithread_correctness](multithread_correctness.md)).
+The element contributions are summed in another order, so the last digits
+change; a model that amplifies round-off (a singular system, a plastic
+collapse, automatic time stepping) can then drift further.
+
 ## Differences with the Professional version
 
 - Default: the Professional default is `-yes` (it writes `processors_used

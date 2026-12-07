@@ -43,6 +43,15 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
   long int i=0, nthread=0, ldum=0;
   double ddum[1];
 
+  // called directly, outside parallel_sys_routine (a routine that must
+  // run serially, e.g. parallel_contact, F6 2026-12-07): the whole range
+  if ( !parallel_active ) {
+    nloop = max_loop + 1;
+    for ( i=0; i<nloop; i++ ) next_of_loop[i] = i;
+    ithread = 0;
+    return;
+  }
+
   db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
 
   parallel_sys_lock();

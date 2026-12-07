@@ -28,8 +28,9 @@
   `NODE_RHSIDE`. It now runs serially in `top()` before both
   `parallel_sys_routine( &parallel_new_dof_before )` calls. Test
   `force_point_threads1` (`options_processors 4`).
-- Known single-thread-only path: the `node_support_edge_normal_force`
-  accumulation (`area.cc`, warning).
+- F6 multithread correctness (2026-12-07): the per-node discrete
+  records, the support-edge output, contact, `post_point` and the debug
+  routine stack; see [multithread_correctness](multithread_correctness.md).
 
 ## Pending (F6, BACKLOG C92)
 

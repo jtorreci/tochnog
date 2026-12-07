@@ -1,0 +1,75 @@
+( F6 multithread correctness, 2026-12-07: node_support_edge_normal_force
+  with options_processors 4. A strip of 8 quad4 on a Winkler bottom,
+  uniform settlement: the consistent nodal support forces are -62.5 at
+  the two end nodes and -125 at the 7 inner nodes (sum -1000). Before the
+  fix area() re-zeroed the record when the element number did not
+  increase (a static per process), so with 4 threads the accumulation
+  restarted inside the sweep: node 1 0, nodes 2-4 -62.5. Now elem()
+  zeroes it before the threads start and area() adds under the lock. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.125 0.0
+node 3 0.25 0.0
+node 4 0.375 0.0
+node 5 0.5 0.0
+node 6 0.625 0.0
+node 7 0.75 0.0
+node 8 0.875 0.0
+node 9 1.0 0.0
+node 10 0.0 1.0
+node 11 0.125 1.0
+node 12 0.25 1.0
+node 13 0.375 1.0
+node 14 0.5 1.0
+node 15 0.625 1.0
+node 16 0.75 1.0
+node 17 0.875 1.0
+node 18 1.0 1.0
+element 1 -quad4 1 2 10 11
+element 2 -quad4 2 3 11 12
+element 3 -quad4 3 4 12 13
+element 4 -quad4 4 5 13 14
+element 5 -quad4 5 6 14 15
+element 6 -quad4 6 7 15 16
+element 7 -quad4 7 8 16 17
+element 8 -quad4 8 9 17 18
+start_define
+  bottom geometry_line 10
+end_define
+bottom 0. 0. 1. 0. 1.e-4
+start_define
+  top geometry_line 20
+end_define
+top 0. 1. 1. 1. 1.e-4
+group_type 0  -materi
+group_materi_memory 0  -total_linear
+group_materi_elasti_young 0  1.0e6
+support_edge_normal  10  1.e6 1.e6
+support_edge_normal_geometry  10  -bottom
+bounda_dof 10 -all -velx
+bounda_dof 20 -top -disy
+bounda_time 20 0. 0. 10. 10.
+node_support_edge_normal_force 1 0 0
+node_support_edge_normal_force 2 0 0
+node_support_edge_normal_force 3 0 0
+node_support_edge_normal_force 4 0 0
+node_support_edge_normal_force 5 0 0
+node_support_edge_normal_force 6 0 0
+node_support_edge_normal_force 7 0 0
+node_support_edge_normal_force 8 0 0
+node_support_edge_normal_force 9 0 0
+control_timestep 20  1.e-3 2.e-3
+
+options_processors 4
+target_item 1  -node_support_edge_normal_force 1 1
+target_value 1  -62.5 1.e-8
+target_item 2  -node_support_edge_normal_force 3 1
+target_value 2  -125. 1.e-8
+target_item 3  -node_support_edge_normal_force 9 1
+target_value 3  -62.5 1.e-8
+end_data

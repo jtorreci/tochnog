@@ -510,44 +510,10 @@ void area( long int element, long int name,
 
   if ( any_area_integral ) {
 
-    // Sprint 13 lot 1: re-zero the node_support_edge_normal_force
-    // records ONCE per area() call at the start of each assembly sweep
-    // (the element loop runs ascending and area() is called once per
-    // element per sweep: a non-increasing element number means a new
-    // sweep started). The records accumulate over the elements sharing
-    // a node within the sweep. Single-threaded only: with
-    // OPTIONS_PROCESSORS > 1 the interleaving breaks the accumulation
-    // (the support forces themselves stay correct) - warned once.
-    {
-      static long int s_last_element = -1;
-      static long int s_warned_thread = 0;
-      if ( db_max_index( SUPPORT_EDGE_NORMAL, max, VERSION_NORMAL, GET )
-           >=0 ) {
-        long int nthread = 1;
-        db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
-        if ( nthread>1 && !s_warned_thread ) {
-          pri( "Warning: node_support_edge_normal_force accumulation "
-               "requires OPTIONS_PROCESSORS 1 (the support forces "
-               "themselves are correct)" );
-          s_warned_thread = 1;
-        }
-        if ( element<=s_last_element ) {
-          long int max_nd = -1, ind2;
-          db_max_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, max_nd,
-            VERSION_NORMAL, GET );
-          for ( ind2=0; ind2<=max_nd; ind2++ )
-            if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, ind2,
-                 VERSION_NORMAL ) ) {
-              double z[MDIM];
-              array_set( z, 0., MDIM );
-              db( NODE_SUPPORT_EDGE_NORMAL_FORCE, ind2, idum, z, ndim,
-                VERSION_NEW, PUT );
-            }
-        }
-        s_last_element = element;
-      }
-    }
+    // node_support_edge_normal_force is re-zeroed once per assembly
+    // sweep by elem(), serially before the element threads start (F6,
+    // 2026-12-07; it was detected here from the element numbering with a
+    // static, which broke with more than one thread).
 
     swit = set_swit(-1,-1,"area");
     if ( swit ) pri( "In routine AREA" );
@@ -1841,16 +1807,13 @@ void area( long int element, long int name,
                       // the output record
                       // node_support_edge_normal_force: the consistent
                       // nodal support force, accumulated over the
-                      // elements sharing the node. Re-zeroed at EVERY
-                      // assembly sweep (detected by the element number
-                      // NOT increasing - one call per element per
-                      // sweep, the loop runs ascending). Single
-                      // threaded only: with OPTIONS_PROCESSORS > 1 the
-                      // interleaving breaks the accumulation (the
-                      // support forces themselves stay correct) -
-                      // warned once.
+                      // elements sharing the node. Re-zeroed at every
+                      // assembly sweep by elem() before the threads
+                      // start; the read-add-write runs under the lock
+                      // (F6: elements of a node may be in other threads)
                       if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE,
                            inod, VERSION_NORMAL ) ) {
+                        parallel_sys_lock();
                         double acc[MDIM];
                         array_set( acc, 0., MDIM );
                         db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
@@ -1859,6 +1822,7 @@ void area( long int element, long int name,
                           acc[idim] += sup_nodal[idim];
                         db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
                           idum, acc, ndim, VERSION_NEW, PUT );
+                        parallel_sys_unlock();
                       }
                       }
                     }

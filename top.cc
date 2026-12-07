@@ -832,7 +832,8 @@ void top( void )
                             element_loop(); 
                             if ( print_where==-YES ) pri( "Where: after element_loop." ); 
                           }
-                          parallel_sys_routine( &parallel_contact );
+                          parallel_contact(); // serial (F6): a contacter reads the
+                          // node_rhside of the earlier contacters
                           if ( materi_velocity ) force_point_calculate();
                           parallel_sys_routine( &parallel_new_dof_before );
                           slide(); 
@@ -896,7 +897,7 @@ void top( void )
                         material_state_post_pass = 1;
                         element_loop();
                         material_state_post_pass = 0;
-                        parallel_sys_routine( &parallel_contact );
+                        parallel_contact(); // serial (F6), as above
                         // C62 (F4 T6f LOW queue Q3): the nodal terms of an
                         // equilibrium iteration (bounda_force through the
                         // snapshot restored above, node_force, force_point,

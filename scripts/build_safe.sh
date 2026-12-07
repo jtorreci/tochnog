@@ -1673,6 +1673,10 @@ run_ok "$T2026" edge_node_restriction_force1
 run_ok "$T2026" force_point_sign1
 # F5 W1 U2: force_point with 4 threads (it was added once per thread).
 run_ok "$T2026" force_point_threads1
+run_ok "$T2026" node_mass_per_node_threads1
+run_ok "$T2026" node_mass_per_node_threads4
+run_ok "$T2026" support_edge_normal_force_threads1
+run_ok "$T2026" contact_both_targets_threads1
 # F5 W1 U2: control_reset_value_logarithmic_first / _exponent with the
 # manual 6.360/6.362 quotient (b + c x)/(d + e x) (= Professional 02-08-2026).
 run_ok "$T2026" control_reset_value_logarithmic_first1

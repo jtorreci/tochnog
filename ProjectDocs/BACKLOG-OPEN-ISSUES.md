@@ -3788,6 +3788,12 @@ Original report:
   `inext` counter in a `for(;;)` loop (fragile coverage with more than one
   thread). A restart from a `.dbs` carries the `options_processors` value
   of the machine that wrote it.
+- **F6 unit 1 (2026-12-07, odd/tasks/f6-multithread.md)**: re-measured on
+  17bc465 (local 1 vs 4 threads, Professional test/other, test-2026, sfnet,
+  test-2014): no abort, one real race (`node_force_inertia`); fixed with the
+  map hazards (support-edge output, contact now serial, post_point element
+  choice, thread_local routine stack). Remaining differences are round-off
+  amplified. Left: the thread pool, then the default.
 - **Severity**: LOW. **Effort**: medium (F6: persistent pool, buffers
   allocated once, then flip the default).
 

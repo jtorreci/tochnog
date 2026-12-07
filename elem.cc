@@ -87,6 +87,26 @@ void element_loop( void )
     }
   }
 
+  // node_support_edge_normal_force (support_edge_normal output): area()
+  // accumulates it over the elements of the sweep; zero it here, before
+  // the threads start (F6, 2026-12-07: the per-element static sweep
+  // detection in area() broke with more than one thread)
+  {
+    long int max_sen = -1, max_nsf = -1, isen = 0, idum_sen[1];
+    db_max_index( SUPPORT_EDGE_NORMAL, max_sen, VERSION_NORMAL, GET );
+    db_max_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, max_nsf, VERSION_NORMAL,
+      GET );
+    if ( max_sen>=0 ) {
+      double zero_sen[MDIM];
+      array_set( zero_sen, 0., MDIM );
+      for ( isen=0; isen<=max_nsf; isen++ )
+        if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen,
+             VERSION_NORMAL ) )
+          db( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, idum_sen, zero_sen, ndim,
+            VERSION_NEW, PUT );
+    }
+  }
+
   parallel_sys_routine( &parallel_element_loop );
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );

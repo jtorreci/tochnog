@@ -106,9 +106,9 @@ long int
   *solve_global_local, solve_nlocal, solve_options_matrix_group;
 double 
   *solve_b, *solve_x;
-long int 
+thread_local long int 
   swit_element_stack=-1, swit_node_stack=-1;
-char 
+thread_local char 
   swit_routine_stack[MSTACK][MCHAR];
 	// added for options_element_dof
 long int options_element_dof=-YES;

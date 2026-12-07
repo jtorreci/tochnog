@@ -89,6 +89,13 @@ void parallel_new_dof_before( void )
           node_dof_new = db_dbl( NODE_DOF, inod, VERSION_NEW );
           node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
           node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
+          // per node: GET_IF_EXISTS leaves the arrays untouched when the
+          // node has no record, so a value set once before the loop
+          // leaked into the next nodes of the same thread (F6, 1 vs 4
+          // threads differed: test-2014 node_force_inertia)
+          array_set( node_damping, 0., ndim );
+          array_set( node_stiffness, 0., ndim );
+          array_set( node_mass, 0., ndim );
           db( NODE_DAMPING, inod, idum, node_damping, ldum,
             VERSION_NORMAL, GET_IF_EXISTS );
           db( NODE_STIFFNESS, inod, idum, node_stiffness, ldum,
