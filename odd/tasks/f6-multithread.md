@@ -34,6 +34,12 @@ thread A/B runs (`options_processors N`).
   `parallel_sys_routine()` call; results identical to the same thread
   count before the pool (same work split).
 
+- S6. Owner (2026-12-07): "si, podemos hacerlo así, pero del Bi-CG ya hablamos
+  hace tiempo. ¿no tenemos un solver mejor y más actual?¿o el bi-cg es la
+  alternativa correcta? si lo es, vamos con lo que dices". Bi-CG CSR products
+  of small matrices run serially (bit-identical to the pooled run at the same
+  thread count).
+
 ## Tasks
 
 | id | specs | route | status | evidence |
@@ -42,6 +48,7 @@ thread A/B runs (`options_processors N`).
 | T2 | S4 | inline | done | scratch f6/ab.sh + cmp2.py + diff1.py; sweeps L3, L4 |
 | T3 | S2-S4 | inline | done (99c6ba7) | L6 |
 | T5 | S5 | inline | done | 9f9e87c; L8, L9 |
+| T6 | S6 | inline | done | so_bicg.cc threshold; L13, L14 |
 | T4 | S2 | inline (local, no omen) | done | L3, L4, L6: full corpus 1 vs 4 local (1932 inputs), only round-off amplification left |
 
 ## Log
@@ -58,3 +65,5 @@ thread A/B runs (`options_processors N`).
 - L10 (2026-12-07) Independent verifier on 9f9e87c: PASS, no blockers. Pool logic sound (no lost/duplicate wake-ups, late worker creation handled); 120 repeated *threads* runs rc 0 with one .dbs each; 26-input strict A/B at 4 threads identical; mesh_activate_gravity_threads1 pre-pool 1/40 crash, pool 0/100. Advisories documented in the developer manual: nested parallel_sys_routine from exit_tn->post() deadlocks (latent), SuperLU 2-4 MB budget aborts with the pool, pre-existing shared statics.
 - L11 (2026-12-07) Owner: "¿podemos lanzar una comprobación / actualización usando el omen con ssh para lanzar las ejecuciones? está descargado y nos permitiría medir sin el ruido de otras aplicaciones". omen (idle, 16 cores, WSL), sequential runs, pre-pool vs pool, TOCHNOG_OPTIONS_PROCESSORS=n; .dbs md5 identical pre-pool/pool at every n. Real time s (pre-pool -> pool): validation1_steady1 n1 17.3/17.1, n2 33.0/26.5, n4 44.9/31.8, n8 90.0/47.9, n16 138.6/82.7; 14 400-el. plastic block n1 38.6/38.4, n2 29.6/28.8, n4 23.2/23.2, n8 20.9/19.2, n16 25.1/21.4; mesh_activate1 n1 24.0/23.4, n2 70.4/60.7, n4 93.2/81.9, n8 198.7/135.4, n16 358.8/241.2. Pool helps, but small/medium models are still 3-10x slower with threads than with one: system time stays high (pool n16: 103 s steady, 319 s mesh_activate1), so the remaining overhead is not thread creation. Must be profiled before the processors_maximum -yes default.
 - L12 (2026-12-07) Owner: "si, perfílalo y luego decidimos". No perf/strace on omen or locally (no sudo): scratch-instrumented sysposix.cc (calls, wall, slowest worker, time until the last worker starts, lock contention per routine), run on omen. Result: with n>1 the Bi-CG CSR matvec (so_bicg.cc bicg_csr_sys) calls parallel_sys_routine once per product (n=1 runs it inline): mesh_activate1 615 817 calls, n16 229 s of 244 s, of which 214 s is waiting for the last worker to start (~350 us per call at 16 threads, ~90 us at 4) against ~3 us of work per call; steady 197 790 calls, 75 s of 84 s at n16. The element loop scales (mesh_activate1 15.0/7.1/5.7 s, steady 9.3/4.1/2.9 s, big 20.8/8.4/4.3 s at n 1/4/16). Lock contention negligible. Candidate fixes: run the CSR blocks serially (same block/ithread order, bit-identical) below a work threshold; short spin before the condition wait to cut the wake latency.
+- L13 (2026-12-07) Owner: "si, podemos hacerlo así, pero del Bi-CG ya hablamos hace tiempo. ¿no tenemos un solver mejor y más actual?¿o el bi-cg es la alternativa correcta? si lo es, vamos con lo que dices". Solver check on omen (pool binary, 1 thread, default Bi-CG vs `solver -matrix_superlu`): steady 16.5 -> 11.3 s, mact 23.3 -> 17.3 s, big 39.2 -> 33.7 s, results equal to 3e-13 / 3e-16 / 1.2e-10 relative. Bi-CG stays the default (Professional default, convergence target); compiled alternatives: SuperLU, band LU; no ILU/AMG/PARDISO/PETSc.
+- L14 (2026-12-07) T6: `BICG_CSR_PARALLEL_NNZ` 200 000 in so_bicg.cc; below it the blocks run serially as `bicg_csr_rows(b, b)`. Calibration build (env override, scratch) on omen, pooled -> serial real s with identical `.dbs` md5: steady (nnz 15 571) n4 32.0 -> 12.2, n16 82.7 -> 12.5; mact (4 768) n4 82.0 -> 16.6, n16 241.9 -> 16.2; big (514 425) n4 22.7 vs 26.3 serial, n16 21.3 vs 24.8 serial (keeps the pool). Local clean build + suite 1720 OK / 0 FALLO, audit 0.

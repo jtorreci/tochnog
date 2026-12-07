@@ -37,6 +37,18 @@ round-off (F6, 2026-12-07).
   models gain from several threads, very small models can still run
   faster on one thread.
 
+## Speed (2026-12-07)
+
+The threads pay off in the element loop. The iterative solver of a small
+model (below about 200 000 matrix entries) runs its products on one
+thread, so a small model is no longer slower with threads than with one
+(for example 16.9 s on 1 thread, 12.2 s on 4, 12.5 s on 16). The results
+are the same as before, digit for digit, for the same number of threads.
+
+For 2D models of a few thousand elements the direct solver
+(`solver -matrix_superlu`) is often faster than the default iterative
+solver; the default stays the iterative Bi-CG, as in the Professional.
+
 ## Example
 
 ```

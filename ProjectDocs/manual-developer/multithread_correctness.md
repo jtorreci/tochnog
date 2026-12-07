@@ -46,6 +46,40 @@ time 145 s -> 25 s; a 14 400-element plastic quad4 block on 8 threads
 Small models still run slower with threads than with one (a wake-up per
 call; the 1-thread run calls the routine on one worker too).
 
+### Bi-CG CSR products below a size threshold (2026-12-07)
+
+A profile on the idle omen machine (scratch-instrumented sysposix.cc:
+calls, wall time, slowest worker, time until the last worker starts,
+lock contention per routine) showed that with more than one thread the
+remaining overhead is the Bi-CG CSR product (`so_bicg.cc`
+`bicg_csr_sys`): one `parallel_sys_routine` call per product, ~600 000
+calls in mesh_activate1, each with ~3 microseconds of work and a wake-up
+of ~90 (4 threads) to ~350 (16 threads) microseconds until the last
+worker starts. The element loop scales (14 400-element block 20.8 / 8.4
+/ 4.3 s on 1 / 4 / 16 threads); lock contention is negligible.
+
+`bicg_csr_build()` now sets `bicg_csr_parallel` only when the CSR matrix
+holds at least `BICG_CSR_PARALLEL_NNZ` (200 000, hardcoded) entries.
+Below it `bicg_csr_sys()` runs the blocks one after another on the
+calling thread, `bicg_csr_rows( b, b )`: the split
+(`bicg_csr_nblock` = threads) and the thread slot of each block are the
+pool's (in `parallel_solve_iterative_bicg_csr` `nloop` is 1, so worker b
+runs block b), so the result is bit-identical to the pooled run with the
+same thread count.
+
+Threshold: one product costs ~2 ns per entry (514 425 entries ~1 ms),
+the wake-up ~350 microseconds on 16 threads, i.e. ~175 000 entries.
+Measured on omen (real seconds, pooled products -> serial products,
+`.dbs` md5 identical in every pair):
+
+| model | nnz | 1 thread | 4 threads | 16 threads |
+|---|---|---|---|---|
+| validation1_steady1 | 15 571 | 16.9 | 32.0 -> 12.2 | 82.7 -> 12.5 |
+| mesh_activate1 (cut) | 4 768 | 23.3 | 82.0 -> 16.6 | 241.9 -> 16.2 |
+| 14 400-element block | 514 425 | 38.7 | 22.7 (26.3 serial) | 21.3 (24.8 serial) |
+
+The large block keeps the pooled products (above the threshold).
+
 ## Fixes
 
 - `dof.cc` `parallel_new_dof_before()`: `node_mass`, `node_damping`,
@@ -127,9 +161,18 @@ call; the 1-thread run calls the routine on one worker too).
   changed by the pool; candidates for the same `thread_local` treatment
   as mesh.cc): random generator state (math.cc), warn-once flags
   (materi.cc, calcul_force.cc), `translated` buffer (database.cc).
-- Wake-up cost: a spin-then-block wait or running block 0 on the main
-  thread would cut the small-model overhead (the latter changes the
-  thread that runs block 0, not the split).
+- Wake-up cost: the Bi-CG CSR products of small models no longer wake
+  the pool (see above). A spin-then-block wait or running block 0 on the
+  main thread would still cut the per-call cost of the remaining routines
+  and of large models (the latter changes the thread that runs block 0,
+  not the split). The threshold does not depend on the thread count; a
+  per-machine calibration is not done.
+- Solver choice (measured 2026-12-07, omen, 1 thread): `solver
+  -matrix_superlu` is faster than the default Bi-CG on these 2D models
+  (16.5 -> 11.3 s, 23.3 -> 17.3 s, 39.2 -> 33.7 s; results equal to
+  1e-10 relative). The default stays the Bi-CG, the Professional default.
+  Preconditioned Krylov methods (ILU, AMG) and PARDISO / PETSc are not
+  compiled in.
 - `NODE_INERTIA` VERSION_NEW written in the parallel region: an
   allocation there aborts with one or more threads alike (not a thread
   difference).
