@@ -110,6 +110,23 @@ call; the 1-thread run calls the routine on one worker too).
 - `element_loop()` per-thread nodal buffers are still allocated and
   zeroed per sweep (serial memset, minor next to the pool cost); the
   `processors_maximum -yes` default (PROC-MAX) is next.
+- Nested calls are not supported: a `parallel_sys_routine()` call from
+  inside a worker waits for itself. The only path found is `exit_tn()`
+  (miscel.cc) running `post()` when `post_stale` is set, reached from the
+  1D configuration errors in elasti.cc / plasti_i.cc inside the element
+  loop (needs `control_post_apply -no`); the old create/join code spawned
+  nested threads there, also racy. A recursion guard that runs the
+  routine serially in the calling worker would remove it.
+- SuperLU memory guard: with `TN_PARDISO_SUPERLU_MB` at 2-4 MB the pool
+  binary aborts inside SuperLU (`intMalloc`, rc 255) instead of falling
+  back to the Bi-CG; at 8 MB and more it falls back as before. Likely the
+  persistent workers' stacks / malloc arenas use part of that budget (not
+  confirmed). The default budget (a fraction of the free room) is not
+  affected; `pardiso_bicg_fallback1` runs with 16 MB.
+- Pre-existing process-wide statics reached from worker threads (not
+  changed by the pool; candidates for the same `thread_local` treatment
+  as mesh.cc): random generator state (math.cc), warn-once flags
+  (materi.cc, calcul_force.cc), `translated` buffer (database.cc).
 - Wake-up cost: a spin-then-block wait or running block 0 on the main
   thread would cut the small-model overhead (the latter changes the
   thread that runs block 0, not the split).
