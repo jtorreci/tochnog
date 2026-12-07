@@ -24,6 +24,7 @@ page lists its own in "Differences with the Professional version".
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
+- [linear_solver_interface](linear_solver_interface.md) — the solvers behind one interface (2026-12-07): same records, identical results; test `matrix_lapack1` (band LU).
 - [check_element_shape](check_element_shape.md) — warn about distorted elements.
 - [check_memory](check_memory.md) — report peak memory usage.
 - [check_memory_usage](check_memory_usage.md) — record peak memory usage result.

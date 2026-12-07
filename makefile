@@ -381,7 +381,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	refine_g.$(OBJ) refine_l.$(OBJ) remesh.$(OBJ) \
 	renumber.$(OBJ) repeat.$(OBJ) restart.$(OBJ) \
 	slide.$(OBJ) \
-	so.$(OBJ) so_bicg.$(OBJ) so_suplu.$(OBJ) \
+	so.$(OBJ) so_bicg.$(OBJ) so_linear.$(OBJ) so_suplu.$(OBJ) \
 	   split.$(OBJ) \
 	spring.$(OBJ) stress.$(OBJ) interface.$(OBJ) \
 	$(INCRE_OBJ) \
@@ -712,11 +712,14 @@ restart.$(OBJ): restart.$(SRC_CPP) tochnog.h
 slide.$(OBJ): slide.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)slide.$(SRC_CPP)
 
-so.$(OBJ): so.$(SRC_CPP) tochnog.h
+so.$(OBJ): so.$(SRC_CPP) so_linear.h tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so.$(SRC_CPP)
 
 so_bicg.$(OBJ): so_bicg.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so_bicg.$(SRC_CPP)
+
+so_linear.$(OBJ): so_linear.$(SRC_CPP) so_linear.h tochnog.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so_linear.$(SRC_CPP)
 
 so_suplu.$(OBJ): so_suplu.c tochnog.h tnsuplu.h
 	$(COMPILER_C) $(COMPILER_FLAGS) so_suplu.c

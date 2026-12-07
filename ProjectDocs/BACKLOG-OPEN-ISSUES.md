@@ -3330,6 +3330,22 @@ Original report:
 - **Severity**: LOW. **Effort**: medium.
 - **Resolution (2026-12-06, owner "por mi seguir al Pro, pero me preocupa lo que podemos romper por el camino"):** the material matrix is linear in both programs (Professional manual 6.377); the difference is the return. With the strain prescribed the Professional stress still changes with the global iteration count (1 / 2 / 3 / 40: sigxx -0.88472 / -0.90160 / -0.90411 / -0.90454): its yield (c, phi) and flow (psi) rules read kapsh of the previous global iteration, frozen in the return. The GNU used the step-start value plus the return's increment (C35 follow-up) and the C68c local fixed point. `elem.cc` passes the integration-point kappa / kapsh of the previous iteration (`ELEMENT_INTPNT_DOF` VERSION_NEW; the nodal interpolation moved `kappa_shear_ip_state1` away from the Professional) and `stress.cc` feeds them to every rule (`hist_unknowns`); the hardening-soil gamma_p is excepted (the Professional hardsoil relaxation does not depend on the iteration count; a lagged gamma_p oscillated). Probes = Professional to 1e-10 at 1 / 2 / 3 / 5 / 40 iterations. Tests `mohr_coul_hs_global_iterations1/2` (RED rc 1 on the base). A/B on the 59 inputs with `materi_plasti_kappa(_shear)`: 28 change; with a Professional run (converted where needed) 9 closer (mohr_coul_hs_flow_kapsh1 1.05 -> 3e-5, mmchs_soft 1.0 -> 3e-5, membrane_eptzz_total1/2 1.0 -> 1e-4, kappa_shear_ip_state1 4e-2 -> 5e-3, tensile_instability 1.0 -> 0.48, ...), the rest similar, none further; the hardsoil family unchanged. One GNU-pinned target moved: `materi_plasti_f_nonlocal_recovery1` (options_nonlocal, no Professional reference). New C157.
 
+### C159. `geometry_moving1` result depends on the thread count (solver interface A/B, 2026-12-07)
+
+- **Found**: corpus A/B of the solver interface on omen. test-2026
+  `geometry_moving1` on 4 threads misses its target `post_point_dof 10
+  sigyy` -0.348913 (actual -0.353965, 1.4 %), with the pre-interface
+  binary too (identical `.dbs`); the suite passes it on 1 thread and on
+  16 (the `processors_maximum -yes` default of a 16-CPU machine).
+- **Open**: round-off amplification (excavation with plasticity, as
+  `materi_plasti_maximum_iterations_default1`) or a thread defect of the
+  geometry_moving path (the released-load record is allocated before the
+  parallel element loop). With the new default a 4-CPU machine fails this
+  suite test.
+- **Next**: 1 / 2 / 4 / 8 / 16 thread sweep of the final value; if it is
+  smooth round-off, pin the test to `processors 1`, otherwise fix the
+  race.
+
 ### C158. syssgi.cc lacks the F6 serial-call guard (F6 unit 1, 2026-12-07)
 
 - **Found**: independent verification of 99c6ba7 (odd/tasks/f6-multithread.md
@@ -4498,6 +4514,7 @@ Original report:
 | VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional exp(-c ga phi); CLASS D 2026-12-05, default floor 1e-4 converged | MEDIUM | done |
 | VG-GSAT-MIXED-GROUPS | VG-KREL | transient nodal groundflow_saturation at nodes of a non-van-Genuchten group: the Professional smooths by iteration count (projection iterations + 1 times per step); CLASS D 2026-12-05 | LOW | done |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
+| C159 | F6 | `geometry_moving1` misses its target on 4 threads (pre-existing, found by the solver interface A/B); round-off or thread defect to decide | LOW | small |
 | C158 | F6 | `syssgi.cc` (legacy SGI build) lacks the serial-call guard of `parallel_sys_next_of_loop()`: the direct `parallel_contact()` call of F6 would get a stale block there | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |

@@ -22,6 +22,7 @@
 */
 
 #include "tochnog.h"
+#include "so_linear.h"
 #include <sys/resource.h>
 #include <algorithm>
 #include <new>
@@ -46,11 +47,6 @@ extern "C"
 extern "C"
   int dgesv_(integer *n, integer *nrhs, double *a, integer *lda,
     integer *ipiv, double *b, integer *ldb, integer *info);
-//Lapack Band Solver
-extern "C" 
-  long int solve_iterative_petsc( double **solve_A, double solve_b[],
-    long int solve_nlocal, int nnz[], int **inz, 
-    char *ksptype, char *pctype, long int mg, long int &iter );
 
 extern "C" 
   long int solve_superlu( double *superlu_A, int *superlu_asub, int *superlu_xa, 
@@ -58,58 +54,8 @@ extern "C"
 
 double *solve_solution;
 
-// Sparse assembly helper for the column (SuperLU) / row (PETSc) lists
-// used by the direct sparse solvers. inz[list] and solve_A[list] are
-// parallel int/double arrays with nnz[list] used entries and
-// length_inz[list] allocated capacity. If the row (col) index is already
-// present the value is accumulated into its slot; otherwise a new slot is
-// appended (growing the arrays when full) and the value stored there.
-// Returns the slot index used for the value.
-// (2026-09-04: the previous code searched with array_member() casting the
-// int buffer to long int* - a long-stride scan over an int array. For
-// columns with more than two entries the scan compared composite
-// int-pairs against the searched index, so repeated (row,col) pairs were
-// NOT merged: duplicate CSC entries, values accumulated into wrong slots
-// and missing diagonals resulted, and SuperLU (colamd) crashed on the
-// malformed structure. This helper scans with the correct int stride.)
-static long int sparse_list_add( int **inz, double **solve_A,
-  int *nnz, int *length_inz, long int list, int member,
-  double value )
-
-{
-  long int i=0, index=-1;
-
-  for ( i=0; i<nnz[list]; i++ ) {
-    if ( inz[list][i]==member ) {
-      index = i;
-      break;
-    }
-  }
-  if ( index<0 ) {
-    if ( nnz[list]+1>length_inz[list] ) {
-      int *int_ptr = get_new_int_short( 2*length_inz[list] );
-      double *dbl_ptr = get_new_dbl( 2*length_inz[list] );
-      for ( i=0; i<length_inz[list]; i++ ) {
-        int_ptr[i] = inz[list][i];
-        dbl_ptr[i] = solve_A[list][i];
-      }
-      for ( i=length_inz[list]; i<2*length_inz[list]; i++ ) {
-        int_ptr[i] = 0;
-        dbl_ptr[i] = 0.;
-      }
-      delete[] inz[list];
-      delete[] solve_A[list];
-      inz[list] = int_ptr;
-      solve_A[list] = dbl_ptr;
-      length_inz[list] *= 2;
-    }
-    index = nnz[list];
-    nnz[list]++;
-    inz[list][index] = member;
-  }
-  solve_A[list][index] += value;
-  return index;
-}
+// The sparse-list assembly of SuperLU / PETSc moved to so_linear.cc
+// (SparseListSolver, 2026-12-07).
 
 #define EPS_MAT 1.e-8
 // C145 (2026-12-03): a direct-solver diagonal below EPS_MAT (a dof without
@@ -474,7 +420,7 @@ static long int solve_proc_kb( const char *file, const char *key )
   return kb;
 }
 
-static long int solve_pardiso_memory_guard( struct rlimit &saved )
+long int solve_pardiso_memory_guard( struct rlimit &saved )
 
 {
   long int vm_kb = solve_proc_kb( "/proc/self/status", "VmSize:" );
@@ -602,31 +548,28 @@ void solve( long int task )
 
 {
   integer n=0, kl=0, ku=0, ldmat=0, ldmatlin=0, 
-    ldmatss=0, lmat=0, lmatlin=0, lmatss=0, lz=0, 
-    lw=0, lwork=0, info=0, kd=0, ldz=0, nrhs=0;
-  long int i=0, a=0, b=0, imat=0, ii=0, jj=0, index=0, inod=0, jnod=0, nnod=0,
+    ldmatss=0, lmatlin=0, lmatss=0, lz=0, 
+    lw=0, lwork=0, info=0, kd=0, ldz=0;
+  long int i=0, imat=0, ii=0, jj=0, inod=0, jnod=0, nnod=0,
     max_node=0, ipuknwn=0, iuknwn=0, element=0, max_element=0,
     element_group=0, swit=0, length=0, band=0, itmp=0,
     iprinc=0, ilocal=0, jlocal=0, iglobal=0, jglobal=0, indx=0,
-    lglobal_local=0, ready=0, iter=0, anything_ordered=0, 
+    lglobal_local=0, ready=0, anything_ordered=0, 
     icontrol=0, ieigen=0, neigen=0, neigen_positive=0,
     new_node=0, ldum=0, succesful=0, test1=0, test2=0,
-    mg=0, nthread=1, band_solver=0, bicg_solver=0,lapack_solver=0,
+    nthread=1, band_solver=0, bicg_solver=0,
     petsc_solver=0, superlu_solver=0, pardiso_superlu=0, use_node_lhside=0, 
-    control_options_solver_petsc_ksptype=-1, control_options_solver_petsc_pctype=-1,
     idum[1], control_eigen[2], *node_bounded=NULL, *dof_principal=NULL, 
     *node_node=NULL, *dof_label=NULL, *dof_type=NULL,
-    *element_matrix_unknowns=NULL, *ipiv=NULL,
+    *element_matrix_unknowns=NULL,
     *ordered_global=NULL, *global_ordered=NULL, *ordering_has_been_done=NULL;
-  int superlu_nnz=0, *nnz=NULL, **inz=NULL,  *length_inz=NULL,
-    *superlu_asub=NULL, *superlu_xa=NULL;
   double max=0., tmp=0., control_eigen_scale=0., ddum[1],
     *node_eigen=NULL, *options_relaxation=NULL,
-    *mat=NULL, *matlin=NULL, *matss=NULL, *w=NULL, *z=NULL, *work=NULL, 
+    *matlin=NULL, *matss=NULL, *w=NULL, *z=NULL, *work=NULL, 
     *node_lhside=NULL, *node_rhside=NULL, *element_matrix_values=NULL,  
     *element_matrix_second_values=NULL, *node_dof_new=NULL,
-    **solve_A=NULL, *superlu_A=NULL, *solve_b_temp=NULL;
-  char jobz[10], uplo[10], *ksptype=NULL, *pctype=NULL, cdum[MCHAR];
+    *solve_b_temp=NULL;
+  char jobz[10], uplo[10];
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_element<0 ) return;
@@ -695,9 +638,6 @@ void solve( long int task )
       exit(TN_EXIT_STATUS);
     }
     petsc_solver = 1;
-    strcpy(cdum,"none");
-    ksptype = cdum;
-    pctype = cdum;
   }
 
   if ( task==-MATRIX_SUPERLU ) {
@@ -727,7 +667,6 @@ void solve( long int task )
 	/*----- lapack  ----*/  
 	if ( task==-MATRIX_LAPACK ) 
 	{   cout<< "Solving using Lapack Band Solver ..."<<endl;
-		lapack_solver=1;
 		band_solver = 1;
 	}
 	/*----- lapack  ----*/  
@@ -945,6 +884,17 @@ void solve( long int task )
   db( OPTIONS_MATRIX_GROUP, 0, &solve_options_matrix_group, ddum, ldum,
     VERSION_NORMAL, GET_IF_EXISTS );
 
+  // the linear solver of this call (so_linear.h); NULL when the task
+  // selects none (nothing is solved). linear_fallback: the Bi-CG that
+  // takes over a failed -matrix_pardiso SuperLU factorization.
+  long int linear_kind = LINEAR_SOLVER_NONE;
+  if      ( bicg_solver ) linear_kind = LINEAR_SOLVER_BICG;
+  else if ( petsc_solver ) linear_kind = LINEAR_SOLVER_PETSC;
+  else if ( superlu_solver ) linear_kind = LINEAR_SOLVER_SUPERLU;
+  else if ( band_solver ) linear_kind = LINEAR_SOLVER_BAND;
+  LinearSolver *linear_solver = linear_solver_create( linear_kind,
+    pardiso_superlu, nthread, icontrol ), *linear_fallback = NULL;
+
   length = 2*MNOL*nprinc*MNOL*nprinc;
   element_matrix_unknowns = get_new_int( length );
 
@@ -970,8 +920,9 @@ void solve( long int task )
   array_set( ordered_global, -NO, length );
   array_set( ordering_has_been_done, 0, length );
 
-    // order nodes numbers to minimize band width
-  if ( bicg_solver )
+    // order nodes numbers to minimize band width (the Bi-CG keeps the
+    // node order: LinearSolver::cuthill_mckee())
+  if ( linear_solver!=NULL && !linear_solver->cuthill_mckee() )
   {
     for ( inod=0; inod<=max_node; inod++ )
     {
@@ -1129,42 +1080,13 @@ void solve( long int task )
         exit(TN_EXIT_STATUS);
       }
     }
-    if ( petsc_solver )
-    {
-      solve_solution = get_new_dbl( solve_nlocal );
-      array_set( solve_solution, 0., solve_nlocal );
-    }
-    if ( petsc_solver || superlu_solver )
-    {
-      nnz = get_new_int_short( solve_nlocal );
-      length_inz = get_new_int_short( solve_nlocal );
-      solve_A = new double * [solve_nlocal];
-      inz = new int * [solve_nlocal];
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ )
-      {
-        nnz[ilocal] = 0;
-        length_inz[ilocal] = INITIAL_SIZE;
-        inz[ilocal] = get_new_int_short(INITIAL_SIZE);
-        solve_A[ilocal] = get_new_dbl(INITIAL_SIZE);
-        array_set( solve_A[ilocal], 0., INITIAL_SIZE );
-      }
-    }
-
-    // band LU workspace (dgbsv): only for the band routes (-matrix_lapack,
-    // eigen). The Bi-CG retry after a failure builds its own band matrix
-    // lazily (solve_band_retry, F4 T7): allocating it here on every solve,
-    // plus a dense n*n copy that was never read, exhausted the memory of
-    // large models.
+    // storage of the solver (band LU workspace only for the band routes,
+    // -matrix_lapack and eigen: the Bi-CG retry after a failure builds its
+    // own band matrix lazily, solve_band_retry, F4 T7)
+    if ( linear_solver!=NULL ) linear_solver->setup( solve_nlocal, band );
     kl = band;
     ku = band;
     ldmat = 2*kl+ku+1;
-    lmat = ldmat*solve_nlocal;
-    if ( band_solver && solve_nlocal>0 ) {
-      mat = get_new_dbl( lmat );
-      array_set( mat, 0., lmat );
-      ipiv = get_new_int( solve_nlocal );
-      array_set( ipiv, 0, solve_nlocal );
-    }
     if ( band_solver )
     {
       n = solve_nlocal;
@@ -1202,7 +1124,7 @@ void solve( long int task )
     }
 
 // fill matrices in band format or profile format
-    if ( band_solver || petsc_solver || superlu_solver ) {
+    if ( linear_solver!=NULL && linear_solver->assembled() ) {
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
           element_group = 0;
@@ -1259,13 +1181,10 @@ void solve( long int task )
                 jlocal = solve_global_local[col_t[it2]];
                 if ( ilocal!=-NO && jlocal!=-NO ) {
                   double val = element_matrix_values[imat] * fac_t[it2];
-                  // the band fill feeds the -matrix_lapack and eigen
-                  // routes; the sparse fill below feeds SuperLU/PETSc.
-                  if ( mat && !petsc_solver && !superlu_solver ) {
-                    ii = kl + ku + 1 + (ilocal+1) - (jlocal+1);
-                    jj = jlocal + 1;
-                    indx = (jj-1)*ldmat + ii;
-                    mat[indx-1] += val;
+                  linear_solver->add( ilocal, jlocal, val );
+                  // eigen route (band LU): upper band of the matrices of
+                  // the eigenproblem
+                  {
                     if ( neigen>0 && jlocal>=ilocal ) {
                       double val2 = 0.;
                       if ( element_matrix_second_values!=NULL )
@@ -1280,22 +1199,6 @@ void solve( long int task )
 // prevent small negative diagonals due to limited numerical accuracy
                         if ( jlocal==ilocal ) matss[indx-1] += EPS_EIGEN; 
                       }
-                    }
-                  }
-                  else {
-                    assert( petsc_solver || superlu_solver );
-                    if ( val!=0. ) {
-                      if ( petsc_solver ) {
-                        a = ilocal;
-                        b = jlocal;
-                      }
-                      else {
-                        assert( superlu_solver );
-                        a = jlocal;
-                        b = ilocal;
-                      }
-                      sparse_list_add( inz, solve_A, nnz, length_inz, a, b,
-                        val );
                     }
                   }
                 }
@@ -1317,38 +1220,16 @@ void solve( long int task )
             ilocal = solve_global_local[iglobal];
             jlocal = ilocal;
             if ( ilocal!=-NO ) {
-              if ( mat && !petsc_solver && !superlu_solver ) {
-                ii = kl + ku + 1 + (ilocal+1) - (jlocal+1);
-                jj = jlocal + 1;
-                indx = (jj-1)*ldmat + ii;
-                if ( use_node_lhside ) mat[indx-1] += node_lhside[ipuknwn];
-                if ( ilocal==jlocal && scalar_dabs(mat[indx-1])<EPS_MAT ) {
-                  mat[indx-1] = solve_zero_diagonal;
-                  solve_zero_diagonal_mark( ilocal );
-                }
+              if ( linear_solver->add_node_diagonal( ilocal, use_node_lhside,
+                     use_node_lhside ? node_lhside[ipuknwn] : 0., EPS_MAT,
+                     solve_zero_diagonal ) )
+                solve_zero_diagonal_mark( ilocal );
+              {
                 if ( neigen>0 ) {
                   ii = ku + 1 + (ilocal+1) - (jlocal+1);
                   jj = jlocal + 1;
                   indx = (jj-1)*ldmatlin + ii;
                   if ( use_node_lhside ) matlin[indx-1] += node_lhside[ipuknwn];
-                }
-              }
-              else {
-                assert( petsc_solver || superlu_solver );
-                if ( petsc_solver ) {
-                  a = ilocal;
-                  b = jlocal;
-                }
-                else {
-                  assert( superlu_solver );
-                  a = jlocal;
-                  b = ilocal;
-                }
-                index = sparse_list_add( inz, solve_A, nnz, length_inz,
-                  a, b, use_node_lhside ? node_lhside[ipuknwn] : 0. );
-                if ( a==b && scalar_dabs(solve_A[a][index])<EPS_MAT ) {
-                  solve_A[a][index] = solve_zero_diagonal;
-                  solve_zero_diagonal_mark( ilocal );
                 }
               }
             }
@@ -1358,47 +1239,12 @@ void solve( long int task )
     }
 
 // call solver
-    // SuperLU first: -matrix_superlu, and -matrix_pardiso (F4 T9), which
-    // falls back to the Bi-CG below when the factorization fails.
-    if ( superlu_solver ) {
-      superlu_nnz = 0;
-      for ( jlocal=0; jlocal<solve_nlocal; jlocal++ ) superlu_nnz += nnz[jlocal];
-      superlu_A = get_new_dbl(superlu_nnz);
-      superlu_asub = get_new_int_short(superlu_nnz);
-      superlu_xa = get_new_int_short(solve_nlocal+1);
-      for ( i=0; i<superlu_nnz; i++ ) superlu_A[i] = 0.;
-      for ( i=0; i<superlu_nnz; i++ ) superlu_asub[i] = 0;
-      for ( i=0; i<solve_nlocal+1; i++ ) superlu_xa[i] = 0;
-      index = 0;
-      for ( jlocal=0; jlocal<solve_nlocal; jlocal++ ) {
-        for ( ilocal=0; ilocal<nnz[jlocal]; ilocal++ ) {
-          assert(index<superlu_nnz);
-          if ( ilocal==0 ) superlu_xa[jlocal] = index;
-          superlu_A[index] = solve_A[jlocal][ilocal];
-          superlu_asub[index] = inz[jlocal][ilocal];
-          index++;
-        }
-        superlu_xa[solve_nlocal] = superlu_nnz;
-      }
-#if ( SUPERLU_USE || SUPERLU_MT_USE || SUPERLU_DIST_USE )
-      {
-        struct rlimit saved_as;
-        long int guarded = 0;
-        if ( pardiso_superlu )
-          guarded = solve_pardiso_memory_guard( saved_as );
-        succesful = solve_superlu( superlu_A, superlu_asub, superlu_xa, 
-          superlu_nnz, solve_b, solve_nlocal, nthread );
-        if ( guarded ) setrlimit( RLIMIT_AS, &saved_as );
-      }
-#endif
-      // the compressed-column arrays are owned here (new[]); SuperLU only
-      // destroys its SuperMatrix store (so_suplu.c, F4 T9)
-      delete[] superlu_A;
-      delete[] superlu_asub;
-      delete[] superlu_xa;
-      superlu_A = NULL;
-      superlu_asub = NULL;
-      superlu_xa = NULL;
+    // The assembled direct solvers first: SuperLU (-matrix_superlu, and
+    // -matrix_pardiso, F4 T9, which falls back to the Bi-CG below when the
+    // factorization fails), PETSc, and the band LU (-matrix_lapack, eigen;
+    // it stops the run itself when dgbsv fails).
+    if ( linear_solver!=NULL && linear_solver->kind()!=LINEAR_SOLVER_BICG ) {
+      succesful = linear_solver->solve( solve_b );
       if ( !succesful && pardiso_superlu ) {
         static long int warned_pardiso_bicg = 0;
         if ( !warned_pardiso_bicg ) {
@@ -1414,10 +1260,18 @@ void solve( long int task )
         array_set( solve_x, 0., solve_nlocal );
         bicg_solver = 1;
         solve_pardiso_superlu_failed = 1;
+        // the SuperLU lists stay allocated until the end of solve() (the
+        // memory budget of the retries below is measured with them)
+        linear_fallback = linear_solver_create( LINEAR_SOLVER_BICG, 0,
+          nthread, icontrol );
       }
     }
-    if      ( bicg_solver ) {
-      succesful = solve_iterative_bicg( );
+    LinearSolver *bicg = NULL;
+    if ( linear_fallback!=NULL ) bicg = linear_fallback;
+    else if ( linear_solver!=NULL &&
+              linear_solver->kind()==LINEAR_SOLVER_BICG ) bicg = linear_solver;
+    if      ( bicg!=NULL ) {
+      succesful = bicg->solve( solve_b );
       // CONVERGENCE (2026-08-30): if the iterative solver fails (3D
       // interfaces with kn >> E, ratio 1e10), retry with a direct solver.
       // F4 T6f C77: SuperLU first (sparse, small memory), then the band LU
@@ -1493,7 +1347,7 @@ void solve( long int task )
             for ( long int i_dp=0; i_dp<solve_nlocal; i_dp++ )
               solve_b_temp[i_dp+1] = solve_b[i_dp];
             if (
-            solve_iterative_bicg( )==1 ) {
+            bicg->solve( solve_b )==1 ) {
           array_move( solve_b, disp_x2, solve_nlocal );
         }
         else {
@@ -1513,62 +1367,13 @@ void solve( long int task )
         }
       }
     }
-    else if ( petsc_solver ) {
-      if ( db( CONTROL_OPTIONS_SOLVER_PETSC_KSPTYPE, icontrol, &control_options_solver_petsc_ksptype, 
-          ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
-        ksptype = db_name( control_options_solver_petsc_ksptype );
-      }
-      if ( db( CONTROL_OPTIONS_SOLVER_PETSC_PCTYPE, icontrol, &control_options_solver_petsc_pctype, 
-          ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
-        pctype = db_name( control_options_solver_petsc_pctype );
-      }
-      (void)ksptype; (void)pctype;
-      if ( db( CONTROL_OPTIONS_SOLVER_PETSC_MG, icontrol, &mg, 
-          ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) { }
-#if PETSC_USE
-      succesful = solve_iterative_petsc( solve_A, solve_b, solve_nlocal, 
-        nnz, inz, ksptype, pctype, mg, iter );
-#endif
-      array_move( solve_solution, solve_b, solve_nlocal );
-      length = 1;
-      db( GLOBAL_SOLVER_ITERATIONS, 0, &iter, ddum, length, VERSION_NORMAL, PUT );    
-    }
-    else if ( !superlu_solver )
+    else if ( linear_solver==NULL ||
+              linear_solver->kind()==LINEAR_SOLVER_BAND )
       succesful = 1;
     if ( !succesful ) {
       pri( "The solver did not find a solution." );
       exit_tn_on_error();
     }
-//+++++Lapack Solver Section
-	  
-if (band_solver) 
-{
-	n = solve_nlocal;
-	cout << "number of equations/size of matrix= "<<n<<endl;
-	nrhs= 1;
-	// check_solver: warn if diagonal terms are smaller than eps
-	if ( check_solver_eps>0. ) {
-	  long int idiag=0;
-	  for ( idiag=0; idiag<n; idiag++ ) {
-	    if ( scalar_dabs( mat[kl+ku + idiag*ldmat] )<check_solver_eps ) {
-	      cout << "Warning: small diagonal term in equation " << idiag+1
-	           << " (" << mat[kl+ku+idiag*ldmat] << " < eps="
-	           << check_solver_eps << ").\n";
-	      cout << "This normally indicates a problem in the input file.\n";
-	    }
-	  }
-	}
-	dgbsv_( &n, &kl, &ku, &nrhs, mat, &ldmat, ipiv, solve_b, &n, &info );
-	
-	if ( info !=0 ) 
-	{
-		pri( "Error with Lapack band solver." );
-		pri( "Try one of the other solver option:" );
-		exit(TN_EXIT_STATUS);
-	}
-/*	cout<<"Value of info is "<<info<<"\n";	*/
-}
-//+++++Lapack Solver Section	  
     if ( neigen>0 ) {
       jobz[0] = 'V';
       uplo[0] = 'U';
@@ -1634,9 +1439,7 @@ if (band_solver)
         // exist in that call. The eigen task only fills NODE_EIGEN (the
         // historic jan-2014 behaviour, where band_solver - set by the eigen
         // task - was deliberately NOT part of this condition).
-        if ( task!=-CONTROL_EIGEN &&
-             ( bicg_solver || petsc_solver || superlu_solver || lapack_solver
-               || band_solver ) )
+        if ( task!=-CONTROL_EIGEN && linear_solver!=NULL )
           node_dof_new = db_dbl( NODE_DOF, inod, VERSION_NEW );
         for ( i=0; i<neigen_positive*nuknwn; i++ ) node_eigen[i] = 0.;
         iprinc=0;
@@ -1646,9 +1449,7 @@ if (band_solver)
           if ( solve_global_local[iglobal]>=0 ) {
             ilocal = solve_global_local[iglobal];
             if ( ilocal!=-NO ) {
-              if ( task!=-CONTROL_EIGEN &&
-                   ( bicg_solver || petsc_solver || superlu_solver
-                     || lapack_solver || band_solver ) ) {
+              if ( task!=-CONTROL_EIGEN && linear_solver!=NULL ) {
                 tmp = solve_b[ilocal];
                 if ( dof_principal[iuknwn]>=0 ) tmp *= options_relaxation[iprinc];
                 if ( ilocal<(long int) solve_zero_diagonal_flag.size() &&
@@ -1691,35 +1492,11 @@ if (band_solver)
       }
     }
 
-    // band workspace of the -matrix_lapack / eigen routes
-    if ( mat )
-    {
-      delete[] mat;
-      delete[] ipiv;
-      mat = NULL;
-      ipiv = NULL;
-    }
         // DEV-B displacement-primary scratch
         if ( disp_mass_dt!=NULL ) { delete[] disp_mass_dt; disp_mass_dt = NULL; }
         if ( disp_rhside!=NULL ) { delete[] disp_rhside; disp_rhside = NULL; }
         if ( disp_x1!=NULL ) { delete[] disp_x1; disp_x1 = NULL; }
         if ( disp_x2!=NULL ) { delete[] disp_x2; disp_x2 = NULL; }
-    if ( petsc_solver ) 
-	{
-      delete[] solve_solution;
-    }
-    if ( petsc_solver || superlu_solver ) 
-	{
-      delete[] nnz;
-      delete[] length_inz;
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) 
-	  {
-        delete[] solve_A[ilocal];
-        delete[] inz[ilocal];
-      }
-      delete[] solve_A;
-      delete[] inz;
-    }
     if ( neigen>0 ) 
 	{
       delete[] w;
@@ -1731,6 +1508,8 @@ if (band_solver)
 
   }
 
+  delete linear_solver;
+  delete linear_fallback;
   delete[] element_matrix_unknowns;
   delete[] solve_b;
   delete[] solve_x;

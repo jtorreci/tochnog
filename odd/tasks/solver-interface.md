@@ -14,12 +14,13 @@ Branch: dev/solver-interface (from cc517ec). Delivery: ask-on-risk, work-unit co
 
 | id | specs | route | status | evidence |
 |---|---|---|---|---|
-| T1 | S3 | inline | pending | coverage pin: `-matrix_lapack` test (analytic target), green on cc517ec |
-| T2 | S2, S3 | inline | pending | so_linear.h interface; band, sparse-list (SuperLU / PETSc) and Bi-CG backends; fallback chain in one function |
-| T3 | S3 | inline (omen runs) | pending | suite + strict corpus A/B 1 and 4 threads vs cc517ec |
-| T4 | S1, S2 | inline | pending | user + developer manual (`linear_solver_interface`), SEGUIMIENTO, READMEs |
+| T1 | S3 | inline | done (6b857f4) | coverage pin: `-matrix_lapack` test (analytic target), green on cc517ec |
+| T2 | S2, S3 | inline | done | so_linear.h interface; band, sparse-list (SuperLU / PETSc) and Bi-CG backends; fallback chain in one function |
+| T3 | S3 | inline (omen runs) | done | L3 | suite + strict corpus A/B 1 and 4 threads vs cc517ec |
+| T4 | S1, S2 | inline | done | user + developer manual (`linear_solver_interface`), SEGUIMIENTO, READMEs |
 
 ## Log
 
 - L1 (2026-12-07) Owner: "sí, arrancá con la interfaz bit-idéntica"
 - L2 (2026-12-07) Map (explorer): solve() so.cc:601-1752 phases a-r; every backend returns the solution in `solve_b` (in place); `solve_b_temp` 1-based rhs copy for the retries; Bi-CG uses the identity numbering, every other route the Cuthill-McKee front (so.cc:987-1036), and the pardiso -> Bi-CG fallback runs on the CM numbering; SuperLU main path columns in insertion order (`sparse_list_add`, zero values skipped), the SuperLU retry sorts and merges (different order: keep both as they are); no test for `-matrix_lapack`, eigen, or a successful Bi-CG retry in test-2026 (the corpus A/B covers them: test-2014 eigen inputs, breakdown cases).
+- L3 (2026-12-07) T2/T3: so_linear.h/.cc (BandLuSolver, SparseListSolver -> SuperLuSolver / PetscSolver, BicgSolver), solve() assembles through add() / add_node_diagonal(), the pardiso Bi-CG fallback is a second backend (the SuperLU lists stay allocated as before: the retry memory budgets read VmSize). Suite 1722 OK, audit 0. Strict A/B on omen vs cc517ec (one.sh / all.sh in the scratch solvab dir; 2081 inputs x 1 and 4 threads): .dbs identical everywhere; rc equal except geometry_moving1 4 threads (base timeout 120 s; rerun 900 s: identical .dbs, same target miss -0.353965 vs -0.348913, pre-existing thread-count sensitivity -> BACKLOG C159). Log diffs: timeout-cut runs, peak-memory lines, binary name in an assert, and the error message printed from a worker on 4 threads (base vs base: 3 different logs in 3 runs, pre-existing race). Final binary byte-identical to the A/B binary.
