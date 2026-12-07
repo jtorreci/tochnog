@@ -39,6 +39,9 @@ thread A/B runs (`options_processors N`).
   alternativa correcta? si lo es, vamos con lo que dices". Bi-CG CSR products
   of small matrices run serially (bit-identical to the pooled run at the same
   thread count).
+- S7. Owner (2026-12-07): "sí, ya podemos cambiarlo. De todas formas, la
+  convergencia es en entrada y salida. El solver puede cambiar sin
+  problema." `processors_maximum` default `-yes` (PROC-MAX).
 
 ## Tasks
 
@@ -49,6 +52,7 @@ thread A/B runs (`options_processors N`).
 | T3 | S2-S4 | inline | done (99c6ba7) | L6 |
 | T5 | S5 | inline | done | 9f9e87c; L8, L9 |
 | T6 | S6 | inline | done (a8c90d5) | so_bicg.cc threshold; L13-L15 |
+| T7 | S7 | inline | done | top.cc default; L16 |
 | T4 | S2 | inline (local, no omen) | done | L3, L4, L6: full corpus 1 vs 4 local (1932 inputs), only round-off amplification left |
 
 ## Log
@@ -68,3 +72,4 @@ thread A/B runs (`options_processors N`).
 - L13 (2026-12-07) Owner: "si, podemos hacerlo así, pero del Bi-CG ya hablamos hace tiempo. ¿no tenemos un solver mejor y más actual?¿o el bi-cg es la alternativa correcta? si lo es, vamos con lo que dices". Solver check on omen (pool binary, 1 thread, default Bi-CG vs `solver -matrix_superlu`): steady 16.5 -> 11.3 s, mact 23.3 -> 17.3 s, big 39.2 -> 33.7 s, results equal to 3e-13 / 3e-16 / 1.2e-10 relative. Bi-CG stays the default (Professional default, convergence target); compiled alternatives: SuperLU, band LU; no ILU/AMG/PARDISO/PETSc.
 - L14 (2026-12-07) T6: `BICG_CSR_PARALLEL_NNZ` 200 000 in so_bicg.cc; below it the blocks run serially as `bicg_csr_rows(b, b)`. Calibration build (env override, scratch) on omen, pooled -> serial real s with identical `.dbs` md5: steady (nnz 15 571) n4 32.0 -> 12.2, n16 82.7 -> 12.5; mact (4 768) n4 82.0 -> 16.6, n16 241.9 -> 16.2; big (514 425) n4 22.7 vs 26.3 serial, n16 21.3 vs 24.8 serial (keeps the pool). Local clean build + suite 1720 OK / 0 FALLO, audit 0.
 - L15 (2026-12-07) Independent verifier on a8c90d5: PASS, no blockers (block b <-> slot b holds for every nthread: top.cc clamps to MTHREAD before the pool, nloop is 1; sysother forces 1 block; bicg_csr_parallel cannot be read stale; same floating-point order, no FMA in the canonical build). Advisories: OPTIONS_PROCESSORS read three times per solve (pre-existing); threshold hardcoded, documented in the developer manual.
+- L16 (2026-12-07) Owner: "sí, ya podemos cambiarlo. De todas formas, la convergencia es en entrada y salida. El solver puede cambiar sin problema. los que has comentado, ¿nos ofrecen alguna ventaja clara? ¿podríamos tener el código de modo que fuera más o menos "agnóstico" ante el solver y que fuera configurable?" T7: default flipped in top.cc. Full suite on all 16 CPUs: one failure, materi_plasti_maximum_iterations_default1 (target node 26 sigyy -237309 +-2000: -225129 on 2 threads, -214300 on 4, -201897 on 16; non-converged Mohr-Coulomb points, round-off amplification of L3), pinned to `processors 1` (must be in the data part: before end_initia it is silently ignored, noted in the developer manual). Solver-agnostic design question answered separately (no code).

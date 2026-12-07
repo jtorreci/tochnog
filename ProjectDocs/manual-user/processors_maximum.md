@@ -13,7 +13,9 @@ the `TOCHNOG_OPTIONS_PROCESSORS` environment variable) is given.
 processors_maximum switch
 ```
 
-- `switch`: `-yes` or `-no`. GNU default `-no` (one thread), see below.
+- `switch`: `-yes` or `-no`. Default `-yes` (every CPU), as the
+  Professional (since 2026-12-07; `-no` before). With `-no` and no
+  `processors` record the run uses one thread.
 
 The number of CPUs is the affinity mask of the process (so `taskset` and
 container CPU limits are honoured), capped at 64 threads. With
@@ -26,17 +28,20 @@ written to the `.dbs` as `options_processors`.
 processors_maximum -yes
 ```
 
-Tests: `validation-suite/test-2026/processors_maximum1` (absent: 1
-thread), `processors_maximum2` (`-yes`: every CPU), `processors_maximum3`
+Tests: `validation-suite/test-2026/processors_maximum1` (absent: every
+CPU), `processors_maximum2` (`-yes`: every CPU), `processors_maximum3`
 (`processors 2` wins over `-yes`).
 
 ## When to use it
 
-Threads pay off on large meshes only: a 22 500-element plastic quad4 model
-runs 1.7x faster on 4 threads, and no faster on 16 (the solver is serial).
-On small models they slow the run down (80 elements, 300 steps: 1.3x
-slower on 4 threads, 5.5x on 16), because the GNU starts and joins the
-threads in every parallel region. Use `processors 4` for large models.
+The default (every CPU) suits most runs since F6 (2026-12-07): the
+threads are kept alive between parallel regions and the iterative solver
+of a small model runs on one thread, so a small model is no longer slower
+with threads (80 elements, 300 steps: 16.9 s on 1 thread, 12.5 s on 16;
+14 400-element plastic block: 38.7 s / 21.3 s). Use `processors 1` (in
+the data part) or `TOCHNOG_OPTIONS_PROCESSORS=1` for a run whose last
+digits must not depend on the machine, for example a model near
+collapse whose non-converged integration points amplify round-off.
 
 ## Results with several threads
 
@@ -48,9 +53,8 @@ collapse, automatic time stepping) can then drift further.
 
 ## Differences with the Professional version
 
-- Default: the Professional default is `-yes` (it writes `processors_used
-  16` on a 16-core machine); the GNU default stays `-no` until the thread
-  overhead is removed in F6 (project owner decision 2026-11-02;
-  DIVERGENCES `PROC-MAX`, class B; BACKLOG C92).
+- Default `-yes`, as the Professional, since 2026-12-07 (F6; the GNU
+  default was `-no` from 2026-11-02 while the thread overhead was open,
+  BACKLOG C92).
 - The Professional writes the threads used as `processors_used`; the GNU
   writes `options_processors`.

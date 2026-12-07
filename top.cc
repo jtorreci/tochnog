@@ -273,12 +273,12 @@ void top( void )
   // processors_maximum (manual Professional 6.1005): -yes without a
   // processors / options_processors record (or the
   // TOCHNOG_OPTIONS_PROCESSORS environment variable, stored as the record
-  // by miscel.cc) runs on every CPU available to the process. The
-  // Professional default is -yes; the GNU default stays -no until F6 (the
-  // threads are created and joined in every parallel region: 80 elements x
-  // 300 steps run 5.5x slower on 16 threads; DIVERGENCES PROC-MAX).
+  // by miscel.cc) runs on every CPU available to the process. Default -yes,
+  // as the Professional (F6 2026-12-07: persistent thread pool and serial
+  // Bi-CG products for small matrices removed the thread overhead that
+  // kept the GNU default at -no since 2026-11-02).
   if ( !db_active_index( OPTIONS_PROCESSORS, 0, VERSION_NORMAL ) ) {
-    long int processors_maximum = -NO;
+    long int processors_maximum = -YES;
     db( PROCESSORS_MAXIMUM, 0, &processors_maximum, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
     if ( processors_maximum==-YES ) number_processors = available_processors();

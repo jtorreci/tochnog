@@ -3768,7 +3768,14 @@ Original report:
   (`calcul_force.cc`). Tests `post_element_force_element_dof_no1`..`4`.
   Found with it: C144.
 
-### C92. Thread overhead; `processors_maximum` default deferred (F5 W1 U2, 2026-11-02) — DEFERRED (class B, F6)
+### C92. Thread overhead; `processors_maximum` default deferred (F5 W1 U2, 2026-11-02) — RESOLVED (F6, 2026-12-07)
+
+- **Resolution (2026-12-07)**: persistent thread pool (9f9e87c), serial
+  Bi-CG CSR products below 200 000 matrix entries (a8c90d5) and the
+  multithread correctness fixes of F6 (99c6ba7); `processors_maximum`
+  now defaults to `-yes` as the Professional. omen: `validation1_steady1`
+  16.9 s on 1 thread, 12.5 s on 16; 14 400-element block 38.7 / 21.3 s.
+  DIVERGENCES `PROC-MAX` closed.
 
 - **Measured**: `parallel_sys_routine()` creates and joins `nthread`
   pthreads per call and `element_loop()` allocates `nthread` copies of
@@ -4440,7 +4447,7 @@ Original report:
 | C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap — DECIDED 2026-11-28, class D (gap decision without the dilatant opening = analytic -1493.376; the Professional depends on the gap) | LOW | medium |
 | C90 | Pro probe | `control_print_history` file names differ from the Professional — RESOLVED 2026-11-25 (= Professional) | LOW | small |
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
-| C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
+| C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — RESOLVED 2026-12-07 (pool + serial small Bi-CG products, default `-yes`) | LOW | medium |
 | C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |
 | C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval aligned too) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) | LOW | small |

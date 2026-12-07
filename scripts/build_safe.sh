@@ -1757,9 +1757,9 @@ else
   check_fail "control_zip1" "rc=$MSRC or zipped / new files missing"
 fi
 rm -rf "$MSDIR"
-# F5 W1 U2: processors_maximum (manual 6.1005; GNU default -no until F6, -yes = every CPU).
+# F5 W1 U2: processors_maximum (manual 6.1005; default -yes since F6 2026-12-07, -yes = every CPU).
 PM_EXP=$(nproc); [ "$PM_EXP" -gt 64 ] && PM_EXP=64
-for pm in "processors_maximum1 1" "processors_maximum2 $PM_EXP" "processors_maximum3 2"; do
+for pm in "processors_maximum1 $PM_EXP" "processors_maximum2 $PM_EXP" "processors_maximum3 2"; do
   read -r pmt pmn <<< "$pm"
   run_ok "$T2026" "$pmt"
   if [ "$(awk '$1=="options_processors"{print $2}' "$T2026/$pmt.dbs")" = "$pmn" ]; then
