@@ -3330,6 +3330,22 @@ Original report:
 - **Severity**: LOW. **Effort**: medium.
 - **Resolution (2026-12-06, owner "por mi seguir al Pro, pero me preocupa lo que podemos romper por el camino"):** the material matrix is linear in both programs (Professional manual 6.377); the difference is the return. With the strain prescribed the Professional stress still changes with the global iteration count (1 / 2 / 3 / 40: sigxx -0.88472 / -0.90160 / -0.90411 / -0.90454): its yield (c, phi) and flow (psi) rules read kapsh of the previous global iteration, frozen in the return. The GNU used the step-start value plus the return's increment (C35 follow-up) and the C68c local fixed point. `elem.cc` passes the integration-point kappa / kapsh of the previous iteration (`ELEMENT_INTPNT_DOF` VERSION_NEW; the nodal interpolation moved `kappa_shear_ip_state1` away from the Professional) and `stress.cc` feeds them to every rule (`hist_unknowns`); the hardening-soil gamma_p is excepted (the Professional hardsoil relaxation does not depend on the iteration count; a lagged gamma_p oscillated). Probes = Professional to 1e-10 at 1 / 2 / 3 / 5 / 40 iterations. Tests `mohr_coul_hs_global_iterations1/2` (RED rc 1 on the base). A/B on the 59 inputs with `materi_plasti_kappa(_shear)`: 28 change; with a Professional run (converted where needed) 9 closer (mohr_coul_hs_flow_kapsh1 1.05 -> 3e-5, mmchs_soft 1.0 -> 3e-5, membrane_eptzz_total1/2 1.0 -> 1e-4, kappa_shear_ip_state1 4e-2 -> 5e-3, tensile_instability 1.0 -> 0.48, ...), the rest similar, none further; the hardsoil family unchanged. One GNU-pinned target moved: `materi_plasti_f_nonlocal_recovery1` (options_nonlocal, no Professional reference). New C157.
 
+### C158. syssgi.cc lacks the F6 serial-call guard (F6 unit 1, 2026-12-07)
+
+- **Found**: independent verification of 99c6ba7 (odd/tasks/f6-multithread.md
+  L7). F6 calls `parallel_contact()` directly (serially, `top.cc`), and
+  `parallel_sys_next_of_loop()` gives the whole range when
+  `parallel_active` is 0 in `sysposix.cc` (the Linux build) and
+  `sysother.cc` (the serial build). `syssgi.cc` (the SGI `m_fork` build,
+  makefile target with `SYS_FILE=syssgi`) was not changed: there a direct
+  call would hand out the block of a stale `inext`, so contact would
+  cover only part of the nodes.
+- **Impact**: none on the Linux / serial builds; only if the SGI build is
+  ever used again.
+- **Fix**: the same `!parallel_active` guard in `syssgi.cc`, or drop the
+  SGI build.
+- **Severity**: LOW. **Effort**: small.
+
 ### C157. Hardening-soil relaxation at zero strain differs from the Professional (C151, 2026-12-06)
 
 - **Found** during C151: `hardsoil_kappa_iterations1` (one quad4, every velocity prescribed, initial sigxx -4, `group_materi_plasti_hardsoil 0 0.523599 10 0 0.9`, 10 steps) converted for the Professional (GNU-only init records dropped, `node_dof` vectors rebuilt by dof name): Professional kap 0.003002017, sigxx -1.333515, sigyy = sigzz -1.333243 for 1 to 20 iterations (mean stress -4/3 kept); GNU kap 0.00104991, sigxx -3.11898, sigyy -0.517426. The test header "no Professional oracle: zero field" came from the GNU `node_dof` layout. Cause not investigated (hardsoil return / gamma_p / volumetric plastic strain).
@@ -4475,6 +4491,7 @@ Original report:
 | VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional exp(-c ga phi); CLASS D 2026-12-05, default floor 1e-4 converged | MEDIUM | done |
 | VG-GSAT-MIXED-GROUPS | VG-KREL | transient nodal groundflow_saturation at nodes of a non-van-Genuchten group: the Professional smooths by iteration count (projection iterations + 1 times per step); CLASS D 2026-12-05 | LOW | done |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
+| C158 | F6 | `syssgi.cc` (legacy SGI build) lacks the serial-call guard of `parallel_sys_next_of_loop()`: the direct `parallel_contact()` call of F6 would get a stale block there | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |
 | C146 | C124 probes | RESOLVED 2026-12-03 (= Professional). `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |

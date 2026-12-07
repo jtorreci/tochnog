@@ -56,6 +56,10 @@ range, so a `parallel_*` routine can be run serially by a direct call
 
 ## Pending
 
+- `syssgi.cc` (legacy SGI build) has no serial-call guard in
+  `parallel_sys_next_of_loop()`; a direct `parallel_contact()` call there
+  would get a stale block (BACKLOG C158).
+
 - Thread pool and buffers allocated once (performance), then the
   `processors_maximum -yes` default (PROC-MAX).
 - `NODE_INERTIA` VERSION_NEW written in the parallel region: an
