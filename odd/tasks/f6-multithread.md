@@ -29,6 +29,11 @@ thread A/B runs (`options_processors N`).
   `ground11_nonsaturated`, `taylor3`, `examp16`, `examp17`, `examp18`;
   test-2026 `reduced_*`, `spring_oblique_free1`.
 
+- S5. Owner (2026-12-07): "anota en documentación el issue de syssgi y vamos
+  con el pool". Persistent thread pool instead of create/join per
+  `parallel_sys_routine()` call; results identical to the same thread
+  count before the pool (same work split).
+
 ## Tasks
 
 | id | specs | route | status | evidence |
@@ -36,6 +41,7 @@ thread A/B runs (`options_processors N`).
 | T1 | S3, S4 | delegated (mapping trigger: explorer) | done | map in L2 |
 | T2 | S4 | inline | done | scratch f6/ab.sh + cmp2.py + diff1.py; sweeps L3, L4 |
 | T3 | S2-S4 | inline | done (99c6ba7) | L6 |
+| T5 | S5 | inline | done (verifier pending) | 9f9e87c; L8, L9 |
 | T4 | S2 | inline (local, no omen) | done | L3, L4, L6: full corpus 1 vs 4 local (1932 inputs), only round-off amplification left |
 
 ## Log
@@ -47,3 +53,5 @@ thread A/B runs (`options_processors N`).
 - L5 (2026-12-07) Owner: "me vale con igual a 1 thread con un cierto redondeo" (option A: fix the real hazards, make arrival-order accumulations reproducible; no bit-identity across thread counts).
 - L6 (2026-12-07) Unit 1 fixes: dof.cc per-node clear of node_mass / damping / stiffness (also a 1-thread fix); element_loop zeroes NODE_SUPPORT_EDGE_NORMAL_FORCE before the threads, area.cc adds under the lock (static sweep detection removed); contact called serially (parallel_sys_next_of_loop gives the whole range outside a parallel region; a contacter reads the node_rhside of earlier contacters, contact.cc:604, so a parallel pass cannot equal serial); post_point keeps the lowest element; swit stacks thread_local. NODE_INERTIA allocation hazard: not thread-specific, left. Tests node_mass_per_node_threads1/4, support_edge_normal_force_threads1, contact_both_targets_threads1 (RED base, GREEN). Suite 1719 OK. Differential new vs base 1 thread on 1932 inputs: only node_force_inertia; ground11_phreatic_level ~60 s at the timeout, identical with 300 s. New 1 vs 4 sweep: the L3 round-off set only.
 - L7 (2026-12-07) Independent verifier (item 4) on 99c6ba7: no blockers; S1 S3 S4 pass, S2 partial until T4 (corpus A/B on omen needs owner authorization). Probes: 4 new tests + support_edge_normal_freeze1 at N 2/3/4/8 = 1 thread (contact 1e-10 round-off); 6 repeated 4-thread runs identical md5; base vs new 1 thread strict .dbs diff on 13 contact / support-edge inputs: 0 lines (node_force_inertia: the intended change). Advisories: support-edge sum in lock-arrival order (round-off, output only); unlocked read of post_found_element (re-checked under the lock); exit_tn takes the mutex, a db error inside a locked region hangs instead of exiting (pre-existing); syssgi.cc lacks the serial-call guard (legacy SGI build).
+- L8 (2026-12-07) Owner: "anota en documentación el issue de syssgi y vamos con el pool" (C158 39ffeaa). Pool in sysposix.cc: workers created on demand, woken per call by a generation counter, the routine still runs once per worker 0..nthread-1 (main thread waits), thread_local state audited (pol() resets the recovery flags, elem() the material point state). Measured under a loaded machine (load 18-21, foreign python jobs): validation1_steady1 (80 el.) 16 threads 264 s -> 48 s (1 thread 22-27 s); 14 400-element plastic quad4 1/4/8 threads 57/35/42 s -> 59/35/31 s; .dbs identical to the pre-pool binary at the same thread count. Small models stay slower with threads (wake-up per call): open point for the default flip.
+- L9 (2026-12-07) Pool corpus sweep (4 threads, strict .dbs diff vs pre-pool tochnog_new): equal except mesh_activate1 / print_gid_mesh_activate_gravity1 crashes -> pre-existing race in mesh.cc mesh_activate_gravity_range (static std::vector cache resized from element threads; base 17bc465 crashes too); fixed with thread_local, test mesh_activate_gravity_threads1 x30 (RED 3/40 on tochnog_new, GREEN 0/40). Timeouts were the 60 s limit under load (same rc/.dbs at 400 s). pardiso_bicg_fallback1: TN_PARDISO_SUPERLU_MB 4 -> 16 (2-4 MB aborts in SuperLU intMalloc with the persistent workers' address space). Suite 1720 OK, audit 0. Commit 9f9e87c. Independent verifier launched (item 4).
