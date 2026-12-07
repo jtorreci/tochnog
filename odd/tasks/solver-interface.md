@@ -15,8 +15,8 @@ Branch: dev/solver-interface (from cc517ec). Delivery: ask-on-risk, work-unit co
 | id | specs | route | status | evidence |
 |---|---|---|---|---|
 | T1 | S3 | inline | done (6b857f4) | coverage pin: `-matrix_lapack` test (analytic target), green on cc517ec |
-| T2 | S2, S3 | inline | done | so_linear.h interface; band, sparse-list (SuperLU / PETSc) and Bi-CG backends; fallback chain in one function |
-| T3 | S3 | inline (omen runs) | done | L3 | suite + strict corpus A/B 1 and 4 threads vs cc517ec |
+| T2 | S2, S3 | inline | done (03b5969) | so_linear.h interface; band, sparse-list (SuperLU / PETSc) and Bi-CG backends; fallback chain in one function |
+| T3 | S3 | inline (omen runs) | done | L3: suite + strict corpus A/B 1 and 4 threads vs cc517ec |
 | T4 | S1, S2 | inline | done | user + developer manual (`linear_solver_interface`), SEGUIMIENTO, READMEs |
 
 ## Log
