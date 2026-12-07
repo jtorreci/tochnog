@@ -36,7 +36,7 @@ thread A/B runs (`options_processors N`).
 | T1 | S3, S4 | delegated (mapping trigger: explorer) | done | map in L2 |
 | T2 | S4 | inline | done | scratch f6/ab.sh + cmp2.py + diff1.py; sweeps L3, L4 |
 | T3 | S2-S4 | inline | done (99c6ba7) | L6 |
-| T4 | S2 | inline (omen run needs owner authorization) | pending | corpus A/B 1 vs 4 threads |
+| T4 | S2 | inline (local, no omen) | done | L3, L4, L6: full corpus 1 vs 4 local (1932 inputs), only round-off amplification left |
 
 ## Log
 
