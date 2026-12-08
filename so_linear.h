@@ -10,7 +10,8 @@
 // Backends (so_linear.cc): band LU (LAPACK dgbsv, -matrix_lapack and the
 // eigen route), SuperLU (-matrix_superlu, -matrix_pardiso), PETSc (only
 // with PETSC_USE), the iterative Bi-CG (so_bicg.cc) and, with SuiteSparse,
-// CHOLMOD (-matrix_cholmod) and UMFPACK (-matrix_umfpack). The fallbacks
+// CHOLMOD (-matrix_cholmod) and UMFPACK (-matrix_umfpack) and, with AMGCL,
+// -matrix_amgcl (algebraic multigrid). The fallbacks
 // between them (Bi-CG -> SuperLU retry -> band LU retry; -matrix_pardiso
 // SuperLU -> Bi-CG) stay in so.cc, solve_linear_system().
 //
@@ -30,7 +31,9 @@ enum LinearSolverKind {
   LINEAR_SOLVER_PETSC,     // PETSc KSP (so_petsc.c, PETSC_USE only)
   LINEAR_SOLVER_BAND,      // direct band LU (LAPACK dgbsv)
   LINEAR_SOLVER_CHOLMOD,   // direct sparse Cholesky (SuiteSparse CHOLMOD)
-  LINEAR_SOLVER_UMFPACK    // direct sparse LU (SuiteSparse UMFPACK)
+  LINEAR_SOLVER_UMFPACK,   // direct sparse LU (SuiteSparse UMFPACK)
+  LINEAR_SOLVER_AMGCL,     // AMG-preconditioned BiCGStab (AMGCL)
+  LINEAR_SOLVER_MKL_PARDISO // Intel oneMKL PARDISO (private builds only)
 };
 
 class LinearSolver {
@@ -69,6 +72,10 @@ LinearSolver *linear_solver_create( long int kind, long int memory_guard,
 
 // 1 when the build links SuiteSparse (TN_SUITESPARSE)
 long int linear_suitesparse_available( void );
+// 1 when the build includes AMGCL (TN_AMGCL)
+long int linear_amgcl_available( void );
+// 1 when the build opens Intel oneMKL PARDISO (TN_MKL_PARDISO)
+long int linear_mkl_pardiso_available( void );
 
 // so.cc: address-space cap around the SuperLU factorization of
 // -matrix_pardiso (restored by the caller with setrlimit)

@@ -56,43 +56,117 @@ TN_CHECK_ONLY="${TN_CHECK_ONLY:-0}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_DIR"
 
-# Seleccion de SuperLU: se prefiere la version mas moderna disponible.
-# Orden: (1) SuperLU del sistema (apt, ej. libsuperlu-dev 6.0.1),
-#        (2) SuperLU 6.0.1 local compilado, (3) SuperLU 4.3 local.
-SUPERLU_A=""
-SUPERLU_INC=""
-if [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.so ] || [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.a ]; then
-  SUPERLU_A="-lsuperlu"
-  SUPERLU_INC="-I/usr/include/superlu"
-  echo "==> Usando SuperLU del sistema (apt): /usr/lib/x86_64-linux-gnu/libsuperlu"
-elif [ -f "$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a" ]; then
-  SUPERLU_A="$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a"
-  SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-6.0.1/SRC"
-  echo "==> Usando SuperLU 6.0.1 local: external-downloads/superlu-6.0.1"
-elif [ -f "$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a" ]; then
-  SUPERLU_A="$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a"
-  SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-4.3/SRC"
-  echo "==> Usando SuperLU 4.3 local: external-downloads/superlu-4.3"
-else
-  echo "!! No se encontro SuperLU. Instala libsuperlu-dev (sudo ./scripts/install_solvers.sh)"
-  echo "   o compila uno local en external-downloads/superlu-4.3/ o superlu-6.0.1/."
-  exit 1
+# ---------------------------------------------------------------------------
+# Linear solvers compiled in (TN_SOLVERS; manual-user/solver_build_selection).
+# The iterative Bi-CG and the LAPACK band LU are always compiled (the
+# Professional default solver and the fallback of the others). TN_SOLVERS
+# selects the optional ones:
+#   auto     (default) every optional solver found installed, except
+#            mkl_pardiso (proprietary: only on explicit request)
+#   minimal  none
+#   a comma list of superlu, suitesparse, amgcl, mkl_pardiso: each one must be
+#            installed, otherwise the build stops
+# ---------------------------------------------------------------------------
+TN_SOLVERS="${TN_SOLVERS:-auto}"
+TN_SOLVERS_KNOWN="superlu suitesparse amgcl mkl_pardiso"
+if [ "$TN_SOLVERS" != "auto" ] && [ "$TN_SOLVERS" != "minimal" ]; then
+  for s_ in ${TN_SOLVERS//,/ }; do
+    case " $TN_SOLVERS_KNOWN " in
+      *" $s_ "*) ;;
+      *) echo "!! TN_SOLVERS: unknown solver '$s_' (known: auto, minimal, ${TN_SOLVERS_KNOWN// /, })"
+         exit 1 ;;
+    esac
+  done
 fi
+# solver_wanted NAME: 0 when NAME is requested explicitly or by auto.
+solver_wanted() {
+  case ",$TN_SOLVERS," in *",$1,"*) return 0 ;; esac
+  [ "$TN_SOLVERS" = "auto" ] && [ "$1" != "mkl_pardiso" ]
+}
+# solver_missing NAME HINT: stop when NAME was requested explicitly,
+# otherwise report it as left out.
+solver_missing() {
+  if [ "$TN_SOLVERS" = "auto" ]; then
+    echo "==> $1 not found: left out of the build ($2)"
+  else
+    echo "!! TN_SOLVERS asks for $1 but it is not installed ($2)"
+    exit 1
+  fi
+}
+TN_SOLVERS_BUILT="bicg lapack"
 
-# SuiteSparse (optional): CHOLMOD / UMFPACK for -matrix_cholmod /
-# -matrix_umfpack (so_linear.cc). Built without root by
-# scripts/build_suitesparse.sh; linked statically when present, otherwise
-# the build defines nothing and those types stop with an error.
+# SuperLU (-matrix_superlu, and -matrix_pardiso without MKL PARDISO).
+# Order: (1) system SuperLU (apt, e.g. libsuperlu-dev 6.0.1),
+#        (2) local SuperLU 6.0.1, (3) local SuperLU 4.3.
+SUPERLU_A=""
+SUPERLU_INC="-DSUPERLU_USE=0"
+if solver_wanted superlu; then
+  if [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.so ] || [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.a ]; then
+    SUPERLU_A="-lsuperlu"
+    SUPERLU_INC="-I/usr/include/superlu"
+    echo "==> SuperLU del sistema (apt): /usr/lib/x86_64-linux-gnu/libsuperlu"
+  elif [ -f "$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a" ]; then
+    SUPERLU_A="$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a"
+    SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-6.0.1/SRC"
+    echo "==> SuperLU 6.0.1 local: external-downloads/superlu-6.0.1"
+  elif [ -f "$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a" ]; then
+    SUPERLU_A="$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a"
+    SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-4.3/SRC"
+    echo "==> SuperLU 4.3 local: external-downloads/superlu-4.3"
+  else
+    solver_missing superlu "libsuperlu-dev, or a local build in external-downloads/superlu-6.0.1"
+  fi
+fi
+[ -n "$SUPERLU_A" ] && TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT superlu"
+
+# SuiteSparse: CHOLMOD / UMFPACK for -matrix_cholmod / -matrix_umfpack
+# (so_linear.cc). Built without root by scripts/build_suitesparse.sh and
+# linked statically; without it those types stop with an error.
 SS_DIR="$REPO_DIR/external-downloads/suitesparse-7.14.1"
 SS_INC=""
 SS_A=""
-if [ -f "$SS_DIR/lib/libcholmod.a" ] && [ -f "$SS_DIR/lib/libumfpack.a" ]; then
-  SS_INC="-DTN_SUITESPARSE -I$SS_DIR/include/suitesparse"
-  SS_A="$SS_DIR/lib/libumfpack.a $SS_DIR/lib/libcholmod.a $SS_DIR/lib/libamd.a $SS_DIR/lib/libcamd.a $SS_DIR/lib/libcolamd.a $SS_DIR/lib/libccolamd.a $SS_DIR/lib/libsuitesparseconfig.a"
-  echo "==> SuiteSparse 7.14.1 local (CHOLMOD / UMFPACK): external-downloads/suitesparse-7.14.1"
-else
-  echo "==> SuiteSparse not found: -matrix_cholmod / -matrix_umfpack disabled (scripts/build_suitesparse.sh)"
+if solver_wanted suitesparse; then
+  if [ -f "$SS_DIR/lib/libcholmod.a" ] && [ -f "$SS_DIR/lib/libumfpack.a" ]; then
+    SS_INC="-DTN_SUITESPARSE -I$SS_DIR/include/suitesparse"
+    SS_A="$SS_DIR/lib/libumfpack.a $SS_DIR/lib/libcholmod.a $SS_DIR/lib/libamd.a $SS_DIR/lib/libcamd.a $SS_DIR/lib/libcolamd.a $SS_DIR/lib/libccolamd.a $SS_DIR/lib/libsuitesparseconfig.a"
+    echo "==> SuiteSparse 7.14.1 local (CHOLMOD / UMFPACK): external-downloads/suitesparse-7.14.1"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT suitesparse"
+  else
+    solver_missing suitesparse "run scripts/build_suitesparse.sh"
+  fi
 fi
+# AMGCL (header-only, MIT): -matrix_amgcl (so_linear.cc), fetched without
+# root by scripts/fetch_amgcl.sh; used without Boost.
+AMGCL_DIR="$REPO_DIR/external-downloads/amgcl-1.5.1"
+AMGCL_INC=""
+if solver_wanted amgcl; then
+  if [ -f "$AMGCL_DIR/amgcl/make_solver.hpp" ]; then
+    AMGCL_INC="-DTN_AMGCL -isystem $AMGCL_DIR"
+    echo "==> AMGCL 1.5.1 local: external-downloads/amgcl-1.5.1"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT amgcl"
+  else
+    solver_missing amgcl "run scripts/fetch_amgcl.sh"
+  fi
+fi
+# Intel oneMKL PARDISO (PROPRIETARY, Intel Simplified Software License):
+# -matrix_pardiso solved by PARDISO. Only on explicit request (never auto,
+# never build/tochnog-full); the binary is for private use. The runtime is
+# fetched by scripts/fetch_mkl.sh and opened with dlopen (not linked).
+MKL_DIR="$REPO_DIR/external-downloads/mkl-2026.2.2"
+MKL_INC=""
+MKL_LIB=""
+if solver_wanted mkl_pardiso; then
+  if [ -f "$MKL_DIR/lib/libmkl_rt.so.3" ]; then
+    # the quotes survive the make recipe shell: the macro is a C string
+    MKL_INC="-DTN_MKL_PARDISO -DTN_MKL_LIB_DIR='\"$MKL_DIR/lib\"'"
+    MKL_LIB="-ldl"
+    echo "==> Intel oneMKL PARDISO (proprietary, private build): external-downloads/mkl-2026.2.2"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT mkl_pardiso"
+  else
+    solver_missing mkl_pardiso "run scripts/fetch_mkl.sh"
+  fi
+fi
+echo "==> Linear solvers compiled in: $TN_SOLVERS_BUILT"
 
 # SQLite (optional, for tabular export). The header may come from the
 # system (libsqlite3-dev) or from external-downloads/numlib-runtime/include
@@ -128,10 +202,10 @@ fi
 # appended, so a later -O1 / -O0 in it still wins (sanitizer targets).
 MAKE_FLAGS=( "SYS_FILE=sysposix" "OBJ=o" "BCPP=" "VCPP="
   "COMPILER_C=gcc" "COMPILER_CPP=g++"
-  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $SQLITE_INC $TN_EXTRA_FLAGS"
+  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS"
   "LINK_FLAGS_BEFORE=" )
 
-LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A $SS_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
+LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A $SS_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm $MKL_LIB -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
 
 echo "==> Limite de memoria por proceso: $TN_MEMLIMIT_KB"
 ulimit -v "$TN_MEMLIMIT_KB" 2>/dev/null || echo "    (no se pudo aplicar ulimit, continuando)"
@@ -674,7 +748,11 @@ while read -r t; do
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 120 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   RC=$?
-  if [ $RC -eq 0 ]; then
+  if [ "$t" = "tslv_override" ] && [ -z "$SUPERLU_A" ] && [ $RC -ne 0 ] &&
+     grep -aq "is not compiled in this binary" "/tmp/${t}_safe.out"; then
+    HIPO_OK=$((HIPO_OK+1))
+    echo "    $t: OK (no SuperLU in this build: the not-compiled error)"
+  elif [ $RC -eq 0 ]; then
     HIPO_OK=$((HIPO_OK+1))
     echo "    $t: OK (exit 0)"
   else
@@ -693,8 +771,11 @@ T2014="$REPO_DIR/validation-suite/test-2014"
 CHECK_FAIL=0
 N_CHECK_OK=0
 N_CHECK_FAIL=0
+N_CHECK_SKIP=0
 check_ok()   { echo "    $1: OK"; N_CHECK_OK=$((N_CHECK_OK+1)); }
 check_fail() { echo "    $1: FALLO ($2)"; CHECK_FAIL=1; N_CHECK_FAIL=$((N_CHECK_FAIL+1)); }
+# check_skip: a check that needs a solver left out of this build (TN_SOLVERS).
+check_skip() { echo "    $1: SKIP ($2)"; N_CHECK_SKIP=$((N_CHECK_SKIP+1)); }
 
 # dof1: control_print_dof_id DEFAULT -yes -> sigxx.20 con 4 columnas (x y dof node)
 # (C26: un archivo por dof; sigxx porque velx.20 tambien lo escribe control_print_node)
@@ -1552,7 +1633,22 @@ run_ok "$T2026" mesh_activate_gravity_time1
 #   code read L and U (dQuerySpace) after destroying them and free()d the
 #   new[] matrix arrays (ASan alloc-dealloc-mismatch). Old GNU: segmentation
 #   fault (rc 139) after the first solve. Analytic plane-strain targets.
-run_ok "$T2026" superlu_solve1
+# TN_SOLVERS (2026-12-08): without SuperLU, -matrix_superlu stops with an
+#   error that names the build to use.
+if [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" superlu_solve1
+else
+  ( cd "$T2026" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" superlu_solve1.dat \
+      > /tmp/superlu_solve1_safe.out 2>&1 )
+  RC_SLU=$?
+  if [ "$RC_SLU" != "0" ] &&
+     grep -aq "Error: -matrix_superlu is not compiled in this binary" /tmp/superlu_solve1_safe.out; then
+    check_ok "superlu_solve1 (no SuperLU in this build: clear error, rc=$RC_SLU)"
+  else
+    check_fail "superlu_solve1" "no SuperLU: expected the not-compiled error, rc=$RC_SLU"
+  fi
+fi
 # Solver interface (2026-12-07): -matrix_lapack band LU route (dgbsv),
 #   analytic bar targets (disx 2 / 4 / 6) and the band solver banner.
 run_ok "$T2026" matrix_lapack1
@@ -1594,7 +1690,23 @@ if [ -n "$SS_A" ]; then
     check_fail "matrix_umfpack_singular1" "expected one singular warning and the Bi-CG fallback"
   fi
 else
-  echo "    matrix_cholmod1 / matrix_umfpack1 / matrix_cholmod_unsymmetric1 / matrix_umfpack_singular1: skipped (no SuiteSparse)"
+  check_skip "matrix_cholmod1 / matrix_umfpack1 / matrix_cholmod_unsymmetric1 / matrix_umfpack_singular1" "no SuiteSparse in this build"
+fi
+# AMGCL (2026-12-08, GNU extension): -matrix_amgcl (AMG-preconditioned
+#   BiCGStab) on the analytic bar (ten steps, banner, no Bi-CG fallback)
+#   and on the non-symmetric velocity-stress system of
+#   mesh_activate_gravity_time1 (Professional targets). Only with AMGCL.
+if [ -n "$AMGCL_INC" ]; then
+  run_ok "$T2026" matrix_amgcl1
+  if grep -aq "Solving with AMGCL" /tmp/matrix_amgcl1_safe.out &&
+     ! grep -aq "Warning: -matrix_amgcl" /tmp/matrix_amgcl1_safe.out; then
+    check_ok "matrix_amgcl1 (AMGCL banner, no Bi-CG fallback)"
+  else
+    check_fail "matrix_amgcl1" "expected the AMGCL banner and no fallback warning"
+  fi
+  run_ok "$T2026" matrix_amgcl_unsymmetric1
+else
+  check_skip "matrix_amgcl1 / matrix_amgcl_unsymmetric1" "no AMGCL in this build"
 fi
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU
@@ -1604,20 +1716,34 @@ fi
 #   (2026-12-07): with the persistent worker threads a 2-4 MB budget fails
 #   already in the SuperLU preordering intMalloc, which aborts instead of
 #   returning; 8 MB and more fall back cleanly, old and new binary alike.
-run_ok "$T2026" pardiso_superlu1
-if grep -aq "Solution Found" /tmp/pardiso_superlu1_safe.out 2>/dev/null &&
-   ! grep -aq "falling back to the iterative Bi-CG" /tmp/pardiso_superlu1_safe.out 2>/dev/null;
-then check_ok "pardiso_superlu1 (-matrix_pardiso solved by SuperLU)";
-else check_fail "pardiso_superlu1" "SuperLU did not solve -matrix_pardiso"; fi
-( cd "$T2026" &&
-  ulimit -v "$TN_MEMLIMIT_KB" &&
-  TN_PARDISO_SUPERLU_MB=16 timeout 60 "$REPO_DIR/build/$TN_BIN" \
-    pardiso_bicg_fallback1.dat > /tmp/pardiso_bicg_fallback1_safe.out 2>&1 )
-RC_PBF=$?
-if [ "$RC_PBF" = "0" ] &&
-   grep -aq "SuperLU failed for -matrix_pardiso - falling back" /tmp/pardiso_bicg_fallback1_safe.out 2>/dev/null;
-then check_ok "pardiso_bicg_fallback1 (SuperLU out of memory -> Bi-CG, targets met)";
-else check_fail "pardiso_bicg_fallback1" "rc=$RC_PBF or no Bi-CG fallback"; fi
+if [ -n "$MKL_INC" ]; then
+  # private MKL PARDISO build: -matrix_pardiso is solved by PARDISO
+  run_ok "$T2026" pardiso_superlu1
+  if grep -aq "Solving with Intel oneMKL PARDISO" /tmp/pardiso_superlu1_safe.out &&
+     ! grep -aq "Warning: -matrix_pardiso" /tmp/pardiso_superlu1_safe.out; then
+    check_ok "pardiso_superlu1 (MKL build: -matrix_pardiso solved by MKL PARDISO)"
+  else
+    check_fail "pardiso_superlu1" "MKL build: expected the MKL PARDISO banner and no fallback"
+  fi
+  check_skip "pardiso_bicg_fallback1" "MKL PARDISO build (the SuperLU memory guard does not apply)"
+elif [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" pardiso_superlu1
+  if grep -aq "Solution Found" /tmp/pardiso_superlu1_safe.out 2>/dev/null &&
+     ! grep -aq "falling back to the iterative Bi-CG" /tmp/pardiso_superlu1_safe.out 2>/dev/null;
+  then check_ok "pardiso_superlu1 (-matrix_pardiso solved by SuperLU)";
+  else check_fail "pardiso_superlu1" "SuperLU did not solve -matrix_pardiso"; fi
+  ( cd "$T2026" &&
+    ulimit -v "$TN_MEMLIMIT_KB" &&
+    TN_PARDISO_SUPERLU_MB=16 timeout 60 "$REPO_DIR/build/$TN_BIN" \
+      pardiso_bicg_fallback1.dat > /tmp/pardiso_bicg_fallback1_safe.out 2>&1 )
+  RC_PBF=$?
+  if [ "$RC_PBF" = "0" ] &&
+     grep -aq "SuperLU failed for -matrix_pardiso - falling back" /tmp/pardiso_bicg_fallback1_safe.out 2>/dev/null;
+  then check_ok "pardiso_bicg_fallback1 (SuperLU out of memory -> Bi-CG, targets met)";
+  else check_fail "pardiso_bicg_fallback1" "rc=$RC_PBF or no Bi-CG fallback"; fi
+else
+  check_skip "pardiso_superlu1 / pardiso_bicg_fallback1" "no SuperLU in this build"
+fi
 # F4 T9 / C43: the iterative solver multiplies with an assembled CSR matrix
 #   (so_bicg.cc bicg_csr_build/bicg_csr_sys) instead of the element-by-
 #   element products; two threads (options_processors 2). print_solver -yes
@@ -4450,6 +4576,11 @@ gid_opt_run() {
 # gid_opt_done "<what>" <status of the test command>
 gid_opt_done() {
   if [ "$GO_RC" = "0" ] && [ "$2" = "0" ]; then check_ok "$GO_T ($1)"
+  elif [ -z "$SUPERLU_A" ] && [ "$GO_RC" != "0" ] &&
+       grep -aq "the iterative solver broke down" "$GO_DIR/$GO_T.out"; then
+    # singular mesh: the Bi-CG breaks down and only the SuperLU retry
+    # (so.cc solve_superlu_retry) solves it
+    check_skip "$GO_T" "singular system, needs the SuperLU retry (no SuperLU in this build)"
   else check_fail "$GO_T" "rc=$GO_RC, expected: $1"; fi
   rm -rf -- "${GO_DIR:?}"
 }
@@ -6022,7 +6153,9 @@ fi
 TSLV_OK=1
 # tslv_override: el banner de SuperLU prueba que el record GLOBAL
 # solver piso al control_solver -matrix_iterative_bicg
-if rg -q "Solution Found" /tmp/tslv_override_safe.out 2>/dev/null; then
+if [ -z "$SUPERLU_A" ]; then
+  check_skip "tslv_override" "no SuperLU in this build (the run checks the not-compiled error)"
+elif rg -q "Solution Found" /tmp/tslv_override_safe.out 2>/dev/null; then
   check_ok "tslv_override (solver -matrix_superlu GLOBAL pisa a control_solver bicg: banner SuperLU en stdout)"
 else
   check_fail "tslv_override" "sin banner de SuperLU - el override global no tomo efecto"; TSLV_OK=0
@@ -6109,7 +6242,8 @@ if [ "$HIPO_OK" != "$HIPO_TOTAL" ]; then
   CHECK_FAIL=1
 fi
 
-echo "==> Checks: $N_CHECK_OK OK / $N_CHECK_FAIL FALLO; runs: $HIPO_OK/$HIPO_TOTAL OK"
+echo "==> Linear solvers compiled in: $TN_SOLVERS_BUILT"
+echo "==> Checks: $N_CHECK_OK OK / $N_CHECK_FAIL FALLO / $N_CHECK_SKIP SKIP; runs: $HIPO_OK/$HIPO_TOTAL OK"
 if [ "$CHECK_FAIL" = "1" ]; then
   echo "==> ALGUNAS VERIFICACIONES DE ARCHIVOS FALLARON"
   exit 1

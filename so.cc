@@ -405,6 +405,10 @@ static long int solve_pardiso_superlu_failed = 0;
 // -matrix_cholmod / -matrix_umfpack failed once (singular to working
 // precision, out of memory): the Bi-CG solves for the rest of the run
 static long int solve_suitesparse_failed = 0;
+// -matrix_amgcl failed once (no convergence, setup failure): the same
+static long int solve_amgcl_failed = 0;
+// -matrix_pardiso with Intel oneMKL PARDISO (private builds) failed once
+static long int solve_mkl_pardiso_failed = 0;
 static long int solve_proc_kb( const char *file, const char *key )
 
 {
@@ -562,7 +566,7 @@ void solve( long int task )
     new_node=0, ldum=0, succesful=0, test1=0, test2=0,
     nthread=1, band_solver=0, bicg_solver=0,
     petsc_solver=0, superlu_solver=0, pardiso_superlu=0, use_node_lhside=0, 
-    suitesparse_kind=0, 
+    assembled_kind=0, 
     idum[1], control_eigen[2], *node_bounded=NULL, *dof_principal=NULL, 
     *node_node=NULL, *dof_label=NULL, *dof_type=NULL,
     *element_matrix_unknowns=NULL,
@@ -646,7 +650,9 @@ void solve( long int task )
 
   if ( task==-MATRIX_SUPERLU ) {
     if ( !SUPERLU_USE && !SUPERLU_MT_USE && !SUPERLU_DIST_USE ) {
-      pri( "Error: set SUPERLU_USE to 1 in tnsuplu.h and recompile." );
+      pri( "Error: -matrix_superlu is not compiled in this binary: "
+        "build with TN_SOLVERS=auto or a list with superlu "
+        "(scripts/build_safe.sh), or use build/tochnog-full." );
       exit(TN_EXIT_STATUS);
     }
     superlu_solver = 1;
@@ -686,7 +692,15 @@ void solve( long int task )
           GNU route of -matrix_pardiso. The GNU default solver stays the
           Bi-CG: SuperLU does not scale to large 3D models (Professional
           large1 30x30x30 exhausts 4 GB). */
-	if ( task==-MATRIX_PARDISO )
+	if ( task==-MATRIX_PARDISO && linear_mkl_pardiso_available() )
+	{
+          // private build with Intel oneMKL PARDISO (TN_SOLVERS
+          // mkl_pardiso, 2026-12-08): the Professional solver itself;
+          // the Bi-CG after a failure
+          if ( solve_mkl_pardiso_failed ) bicg_solver = 1;
+          else assembled_kind = LINEAR_SOLVER_MKL_PARDISO;
+	}
+	else if ( task==-MATRIX_PARDISO )
 	{
           static long int warned_pardiso = 0;
           if ( SUPERLU_USE && !solve_pardiso_superlu_failed ) {
@@ -715,13 +729,28 @@ void solve( long int task )
     (scripts/build_suitesparse.sh, TN_SUITESPARSE). */
   if ( task==-MATRIX_CHOLMOD || task==-MATRIX_UMFPACK ) {
     if ( !linear_suitesparse_available() ) {
-      pri( "Error: -matrix_cholmod and -matrix_umfpack need SuiteSparse: "
-        "run scripts/build_suitesparse.sh and rebuild." );
+      pri( "Error: -matrix_cholmod and -matrix_umfpack are not compiled "
+        "in this binary: run scripts/build_suitesparse.sh and build with "
+        "TN_SOLVERS=auto or a list with suitesparse (scripts/build_safe.sh), "
+        "or use build/tochnog-full." );
       exit(TN_EXIT_STATUS);
     }
     if ( solve_suitesparse_failed ) bicg_solver = 1;
-    else suitesparse_kind = ( task==-MATRIX_CHOLMOD ) ?
+    else assembled_kind = ( task==-MATRIX_CHOLMOD ) ?
       LINEAR_SOLVER_CHOLMOD : LINEAR_SOLVER_UMFPACK;
+  }
+  /*----- AMGCL (GNU extension, 2026-12-08): -matrix_amgcl (algebraic
+    multigrid preconditioned BiCGStab on the assembled matrix). Only in a
+    build with AMGCL (scripts/fetch_amgcl.sh, TN_AMGCL). */
+  if ( task==-MATRIX_AMGCL ) {
+    if ( !linear_amgcl_available() ) {
+      pri( "Error: -matrix_amgcl is not compiled in this binary: run "
+        "scripts/fetch_amgcl.sh and build with TN_SOLVERS=auto or a list "
+        "with amgcl (scripts/build_safe.sh), or use build/tochnog-full." );
+      exit(TN_EXIT_STATUS);
+    }
+    if ( solve_amgcl_failed ) bicg_solver = 1;
+    else assembled_kind = LINEAR_SOLVER_AMGCL;
   }
 
   // ---------------------------------------------------------------------
@@ -910,7 +939,7 @@ void solve( long int task )
   if      ( bicg_solver ) linear_kind = LINEAR_SOLVER_BICG;
   else if ( petsc_solver ) linear_kind = LINEAR_SOLVER_PETSC;
   else if ( superlu_solver ) linear_kind = LINEAR_SOLVER_SUPERLU;
-  else if ( suitesparse_kind ) linear_kind = suitesparse_kind;
+  else if ( assembled_kind ) linear_kind = assembled_kind;
   else if ( band_solver ) linear_kind = LINEAR_SOLVER_BAND;
   LinearSolver *linear_solver = linear_solver_create( linear_kind,
     pardiso_superlu, nthread, icontrol ), *linear_fallback = NULL;
@@ -1265,13 +1294,16 @@ void solve( long int task )
     // it stops the run itself when dgbsv fails).
     if ( linear_solver!=NULL && linear_solver->kind()!=LINEAR_SOLVER_BICG ) {
       succesful = linear_solver->solve( solve_b );
-      if ( !succesful && ( pardiso_superlu || suitesparse_kind ) ) {
+      if ( !succesful && ( pardiso_superlu || assembled_kind ) ) {
         static long int warned_pardiso_bicg = 0;
-        if ( suitesparse_kind ) {
-          // CHOLMOD / UMFPACK printed why; the Bi-CG from now on
+        if ( assembled_kind ) {
+          // CHOLMOD / UMFPACK / AMGCL printed why; the Bi-CG from now on
           pri( "  solving with the iterative Bi-CG solver "
             "for the rest of the calculation" );
-          solve_suitesparse_failed = 1;
+          if ( assembled_kind==LINEAR_SOLVER_AMGCL ) solve_amgcl_failed = 1;
+          else if ( assembled_kind==LINEAR_SOLVER_MKL_PARDISO )
+            solve_mkl_pardiso_failed = 1;
+          else solve_suitesparse_failed = 1;
         }
         else if ( !warned_pardiso_bicg ) {
           pri( "Warning: SuperLU failed for -matrix_pardiso - "

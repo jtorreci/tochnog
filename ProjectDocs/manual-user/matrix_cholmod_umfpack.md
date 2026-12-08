@@ -43,7 +43,7 @@ The types exist only in a GNU build with SuiteSparse (see the developer
 manual: `scripts/build_suitesparse.sh`). Without it the calculation stops:
 
 ```
-Error: -matrix_cholmod and -matrix_umfpack need SuiteSparse: run scripts/build_suitesparse.sh and rebuild.
+Error: -matrix_cholmod and -matrix_umfpack are not compiled in this binary: run scripts/build_suitesparse.sh and build with TN_SOLVERS=auto or a list with suitesparse (scripts/build_safe.sh), or use build/tochnog-full.
 ```
 
 Messages:

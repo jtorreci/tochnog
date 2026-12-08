@@ -239,7 +239,19 @@ linux_insure:
 # en el arbol, asi que para volver al build por defecto corre
 # ./scripts/build_safe.sh --clean (solo las builds limpias son fiables en
 # este arbol, ver AGENTS.md).
-.PHONY: audit asan ubsan
+# Solver variants (2026-12-08, manual-user/solver_build_selection):
+#   make minimal -> build/tochnog-minimal (Bi-CG + LAPACK band LU)
+#   make full    -> build/tochnog-full (every optional solver installed)
+#   TN_SOLVERS=... (auto | minimal | superlu,suitesparse,...) selects the
+#   optional solvers of any scripts/build_safe.sh build.
+.PHONY: audit asan ubsan minimal full
+
+minimal:
+	./scripts/build_variants.sh minimal
+
+full:
+	./scripts/build_variants.sh full
+
 
 audit:
 	TN_EXTRA_FLAGS="-Wall -Wextra -Wpedantic" \

@@ -579,6 +579,247 @@ long int linear_suitesparse_available( void ) { return 0; }
 #endif
 
 // ---------------------------------------------------------------------------
+// AMGCL (GNU extension, 2026-12-08, TN_AMGCL, scripts/fetch_amgcl.sh):
+// -matrix_amgcl, the BiCGStab Krylov solver preconditioned with smoothed
+// aggregation algebraic multigrid (SPAI-0 smoother), built from the
+// assembled matrix (row lists of SparseListSolver(0), packed into CRS with
+// the columns sorted). No Boost (AMGCL_NO_BOOST), serial.
+//
+// A solve that does not reach the relative residual AMGCL_TOL within
+// AMGCL_MAXITER iterations, or whose setup throws (e.g. a zero diagonal),
+// warns once and returns 0: so.cc then solves with the Bi-CG for the rest
+// of the run (the route of -matrix_cholmod / -matrix_umfpack).
+#ifdef TN_AMGCL
+#define AMGCL_NO_BOOST
+#include <amgcl/backend/builtin.hpp>
+#include <amgcl/adapter/crs_tuple.hpp>
+#include <amgcl/make_solver.hpp>
+#include <amgcl/amg.hpp>
+#include <amgcl/coarsening/smoothed_aggregation.hpp>
+#include <amgcl/relaxation/spai0.hpp>
+#include <amgcl/solver/bicgstab.hpp>
+#include <vector>
+#include <algorithm>
+#include <tuple>
+#include <exception>
+
+#define AMGCL_TOL 1.e-10
+#define AMGCL_MAXITER 1000
+
+class AmgclSolver : public SparseListSolver {
+ public:
+  AmgclSolver() : SparseListSolver( 0 ) {}
+  long int kind() const { return LINEAR_SOLVER_AMGCL; }
+  const char *name() const { return "AMGCL"; }
+  long int solve( double *b ) {
+    typedef amgcl::backend::builtin<double> Backend;
+    typedef amgcl::make_solver<
+      amgcl::amg< Backend, amgcl::coarsening::smoothed_aggregation,
+        amgcl::relaxation::spai0 >,
+      amgcl::solver::bicgstab<Backend> > Solver;
+    static long int announced = 0;
+    if ( !announced ) {
+      pri( "Solving with AMGCL (BiCGStab, smoothed aggregation algebraic "
+        "multigrid)" );
+      announced = 1;
+    }
+    std::vector<ptrdiff_t> ptr, col;
+    std::vector<double> val;
+    pack( ptr, col, val );
+    std::vector<double> rhs( b, b+n_ ), x( n_, 0. );
+    size_t iters = 0;
+    double error = 0.;
+    try {
+      Solver::params prm;
+      prm.solver.tol = AMGCL_TOL;
+      prm.solver.maxiter = AMGCL_MAXITER;
+      Solver amg_solve( std::make_tuple( (ptrdiff_t) n_, std::cref(ptr),
+        std::cref(col), std::cref(val) ), prm );
+      std::tie( iters, error ) = amg_solve( rhs, x );
+    }
+    catch ( const std::exception &e ) {
+      char text[256];
+      snprintf( text, sizeof(text),
+        "Warning: -matrix_amgcl: the setup failed (%s)", e.what() );
+      pri( text );
+      return 0;
+    }
+    if ( !( error<=AMGCL_TOL ) ) {
+      char text[256];
+      snprintf( text, sizeof(text), "Warning: -matrix_amgcl: no convergence "
+        "(relative residual %.3g after %ld iterations)", error,
+        (long int) iters );
+      pri( text );
+      return 0;
+    }
+    for ( long int i=0; i<n_; i++ ) b[i] = x[i];
+    return 1;
+  }
+ private:
+  // compressed rows, columns sorted within each row
+  void pack( std::vector<ptrdiff_t> &ptr, std::vector<ptrdiff_t> &col,
+      std::vector<double> &val ) {
+    long int il=0, k=0, nnz=0;
+    for ( il=0; il<n_; il++ ) nnz += nnz_[il];
+    ptr.assign( n_+1, 0 ); col.resize( nnz ); val.resize( nnz );
+    std::vector<int> order;
+    for ( il=0; il<n_; il++ ) {
+      ptr[il] = k;
+      order.resize( nnz_[il] );
+      for ( int m=0; m<nnz_[il]; m++ ) order[m] = m;
+      int *member = member_[il];
+      std::sort( order.begin(), order.end(),
+        [member]( int a, int c ) { return member[a]<member[c]; } );
+      for ( int m=0; m<nnz_[il]; m++ ) {
+        col[k] = member[order[m]];
+        val[k] = value_[il][order[m]];
+        k++;
+      }
+    }
+    ptr[n_] = k;
+  }
+};
+
+long int linear_amgcl_available( void ) { return 1; }
+
+#else
+
+long int linear_amgcl_available( void ) { return 0; }
+
+#endif
+
+// ---------------------------------------------------------------------------
+// Intel oneMKL PARDISO (2026-12-08, TN_MKL_PARDISO): -matrix_pardiso solved
+// by the PARDISO the Professional uses. PROPRIETARY: only in a build made
+// with TN_SOLVERS=...,mkl_pardiso (never auto, never tochnog-full), for
+// private use. libmkl_rt.so.3 is opened at run time (dlopen, RTLD_LOCAL,
+// from TN_MKL_LIB_DIR given by the build, scripts/fetch_mkl.sh, or the
+// environment variable of the same name), so the
+// binary does not link MKL and the MKL BLAS / LAPACK never replace the
+// ones of the other solvers. Sequential threading layer, LP64 interface,
+// real unsymmetric matrix (mtype 11), zero-based CSR (iparm[34] = 1),
+// analysis + factorization + solve per call (phase 13), then release.
+// A failure, or a factorization with perturbed pivots (iparm[13] > 0: the
+// matrix is singular to working precision, the rule of -matrix_umfpack),
+// warns once and returns 0: so.cc solves with the Bi-CG for the rest of
+// the run.
+#ifdef TN_MKL_PARDISO
+#include <dlfcn.h>
+#include <cstdlib>
+#include <string>
+#include <vector>
+#include <algorithm>
+
+typedef void (*mkl_pardisoinit_t)( void *, const int *, int * );
+typedef void (*mkl_pardiso_t)( void *, const int *, const int *, const int *,
+  const int *, const int *, const void *, const int *, const int *, int *,
+  const int *, int *, const int *, void *, void *, int * );
+typedef int (*mkl_set_layer_t)( int );
+
+#define MKL_PARDISO_MTYPE_UNSYMMETRIC 11
+#define MKL_INTERFACE_LP64 0
+#define MKL_THREADING_SEQUENTIAL 1
+
+class MklPardisoSolver : public SparseListSolver {
+ public:
+  MklPardisoSolver() : SparseListSolver( 0 ) {}
+  long int kind() const { return LINEAR_SOLVER_MKL_PARDISO; }
+  const char *name() const { return "MKL PARDISO"; }
+  long int solve( double *b ) {
+    static void *handle = NULL;
+    static mkl_pardisoinit_t pardisoinit = NULL;
+    static mkl_pardiso_t pardiso = NULL;
+    static long int announced = 0;
+    if ( handle==NULL ) {
+      // the environment variable TN_MKL_LIB_DIR overrides the directory
+      // given by the build (a binary moved to another machine)
+      std::string lib = TN_MKL_LIB_DIR;
+      const char *env = getenv( "TN_MKL_LIB_DIR" );
+      if ( env!=NULL && env[0]!=0 ) lib = env;
+      lib += "/libmkl_rt.so.3";
+      handle = dlopen( lib.c_str(), RTLD_NOW | RTLD_LOCAL );
+      if ( handle==NULL ) return fail( dlerror() );
+      pardisoinit = (mkl_pardisoinit_t) dlsym( handle, "pardisoinit" );
+      pardiso = (mkl_pardiso_t) dlsym( handle, "pardiso" );
+      mkl_set_layer_t interface_layer =
+        (mkl_set_layer_t) dlsym( handle, "MKL_Set_Interface_Layer" );
+      mkl_set_layer_t threading_layer =
+        (mkl_set_layer_t) dlsym( handle, "MKL_Set_Threading_Layer" );
+      if ( !pardisoinit || !pardiso || !interface_layer || !threading_layer )
+        return fail( "missing PARDISO symbols in libmkl_rt.so.3" );
+      interface_layer( MKL_INTERFACE_LP64 );
+      threading_layer( MKL_THREADING_SEQUENTIAL );
+    }
+    if ( !announced ) {
+      pri( "Solving with Intel oneMKL PARDISO (proprietary, private build)" );
+      announced = 1;
+    }
+    std::vector<int> ia, ja, perm( n_, 0 );
+    std::vector<double> a, x( n_, 0. );
+    pack( ia, ja, a );
+    void *pt[64];
+    int iparm[64], mtype = MKL_PARDISO_MTYPE_UNSYMMETRIC, maxfct = 1,
+      mnum = 1, phase = 13, n = (int) n_, nrhs = 1, msglvl = 0, error = 0;
+    for ( int i=0; i<64; i++ ) { pt[i] = NULL; iparm[i] = 0; }
+    pardisoinit( pt, &mtype, iparm );
+    iparm[34] = 1;
+    pardiso( pt, &maxfct, &mnum, &mtype, &phase, &n, a.data(), ia.data(),
+      ja.data(), perm.data(), &nrhs, iparm, &msglvl, b, x.data(), &error );
+    int perturbed = iparm[13];
+    int release = -1, ierr = 0;
+    pardiso( pt, &maxfct, &mnum, &mtype, &release, &n, a.data(), ia.data(),
+      ja.data(), perm.data(), &nrhs, iparm, &msglvl, b, x.data(), &ierr );
+    if ( error!=0 ) {
+      char text[64];
+      snprintf( text, sizeof(text), "PARDISO error %d", error );
+      return fail( text );
+    }
+    if ( perturbed>0 )
+      return fail( "the matrix is singular to working precision "
+        "(perturbed pivots)" );
+    for ( long int i=0; i<n_; i++ ) b[i] = x[i];
+    return 1;
+  }
+ private:
+  long int fail( const char *why ) {
+    char text[512];
+    snprintf( text, sizeof(text), "Warning: -matrix_pardiso (MKL): %s", why );
+    pri( text );
+    return 0;
+  }
+  // compressed rows, columns sorted within each row
+  void pack( std::vector<int> &ia, std::vector<int> &ja,
+      std::vector<double> &a ) {
+    long int il=0, k=0, nnz=0;
+    for ( il=0; il<n_; il++ ) nnz += nnz_[il];
+    ia.assign( n_+1, 0 ); ja.resize( nnz ); a.resize( nnz );
+    std::vector<int> order;
+    for ( il=0; il<n_; il++ ) {
+      ia[il] = (int) k;
+      order.resize( nnz_[il] );
+      for ( int m=0; m<nnz_[il]; m++ ) order[m] = m;
+      int *member = member_[il];
+      std::sort( order.begin(), order.end(),
+        [member]( int p, int q ) { return member[p]<member[q]; } );
+      for ( int m=0; m<nnz_[il]; m++ ) {
+        ja[k] = member[order[m]];
+        a[k] = value_[il][order[m]];
+        k++;
+      }
+    }
+    ia[n_] = (int) k;
+  }
+};
+
+long int linear_mkl_pardiso_available( void ) { return 1; }
+
+#else
+
+long int linear_mkl_pardiso_available( void ) { return 0; }
+
+#endif
+
+// ---------------------------------------------------------------------------
 // Iterative Bi-CG / CG (so_bicg.cc): reads the element matrices itself,
 // works on the global solve_b / solve_x and the node numbering.
 class BicgSolver : public LinearSolver {
@@ -606,6 +847,12 @@ LinearSolver *linear_solver_create( long int kind, long int memory_guard,
 #ifdef TN_SUITESPARSE
   else if ( kind==LINEAR_SOLVER_CHOLMOD || kind==LINEAR_SOLVER_UMFPACK )
     return new SuiteSparseSolver( kind );
+#endif
+#ifdef TN_AMGCL
+  else if ( kind==LINEAR_SOLVER_AMGCL ) return new AmgclSolver();
+#endif
+#ifdef TN_MKL_PARDISO
+  else if ( kind==LINEAR_SOLVER_MKL_PARDISO ) return new MklPardisoSolver();
 #endif
   return NULL;
 }

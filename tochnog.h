@@ -2062,6 +2062,9 @@ enum {
   // (.dbs files store them).
   MATRIX_CHOLMOD,
   MATRIX_UMFPACK,
+  // -matrix_amgcl solver type (2026-12-08): AMGCL algebraic multigrid
+  // (so_linear.cc); appended so earlier enums keep their values.
+  MATRIX_AMGCL,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
