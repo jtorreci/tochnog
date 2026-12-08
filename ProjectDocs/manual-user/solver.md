@@ -177,3 +177,10 @@ the SuperLU banner appears in the output (the direct solver ran).
   message); the GNU prints `Warning: iterative solver breakdown, system
   solved with the direct SuperLU` (C77 fallback) and also finishes with
   rc 0. Neither code detects the singular model.
+- **Bi-CG with partly excavated elements** (BACKLOG C130, open,
+  performance only): with `element_delete_factor` between 0 and 1, a node
+  that only belongs to such elements has a zero stiffness row; the Bi-CG
+  breaks down and every iteration falls back to SuperLU (the results are
+  right). Professional `other/geometry_moving1`: 200 steps take 180 s in
+  the GNU, the Professional runs 2000 steps in 245 s (DIVERGENCES
+  `C130-BICG-ZERO-STIFFNESS`, class B).

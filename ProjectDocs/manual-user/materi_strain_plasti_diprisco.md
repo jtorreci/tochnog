@@ -43,3 +43,13 @@ uses the nodal recovery of `materi_strain_plasti`, so with a single model
 it equals `epp*` at every node. Test `materi_strain_plasti_model5`
 (test-2026: druckprag on tria3, `eppdr*` = `epp*`, `eppca*` and
 `eppha*` 0).
+
+## Differences with the Professional version
+
+- Plain di Prisco plasticity (Professional `other/diprisc1.dat` shortened
+  to t 0.004, isochoric axisymmetric triaxial test) differs by about
+  0.2 %: loose data sigxx -27.941 / sigyy -60.450 in the GNU, -28.006 /
+  -60.553 in the Professional; dense data -22.449 / -70.314 against
+  -22.511 / -70.445. Pre-existing, cause not identified (di Prisco return
+  or history update) (DIVERGENCES `C119-DIPRISCO-PLAIN`, class B;
+  BACKLOG C119).

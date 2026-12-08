@@ -36,3 +36,9 @@ tangential force there, even with f = 0.5. That is not physical, so the GNU vers
 With any nonzero FN, both limit the tangential force to f |FN|. Guard test:
 `contact_spring_friction_zero_normal1`.
 
+Open difference (class B, not analysed): friction slip with
+`group_contact_spring_plasti_friction 1 1.e-3` (`contact_spring_3d_direction1`,
+direction 1 1 1, top pushed down) gives node 1 velz -1.172 in the GNU and
+-1.238 in the Professional (-1.198 / -1.238 with cohesion 1e-6). Without
+slip (very large friction or `plasti_apply -no`) both give -0.5
+(DIVERGENCES `C143-CONTACT-SPRING-SLIP`; BACKLOG C143).
