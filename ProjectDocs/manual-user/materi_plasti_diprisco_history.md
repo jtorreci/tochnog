@@ -42,3 +42,14 @@ rc = sqrt(3) times the mean pressure).
   matches diprisc1 EXACTLY (same physics, same history dof).
 - `mstrain_diprisco` also uses the alias and keeps the diprisco
   history target `dipriscohis10 = -152.795`.
+
+## Initial history (2026-12-08, BACKLOG C166)
+
+The di Prisco history tensor chi (`dipriscohis0` .. `dipriscohis8`) must
+be initialised, for example with `control_reset_dof` /
+`control_reset_value_constant` as in the Professional `other/diprisc1`
+(0.57735 on the diagonal). A zero tensor stops the run with
+`Error, illegal history variables for GROUP_MATERI_PLASTI_DIPRISCO`, the
+Professional message. Test:
+`validation-suite/test-2026/diprisco_history_zero_error1.dat`.
+

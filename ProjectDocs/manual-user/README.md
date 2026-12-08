@@ -176,7 +176,7 @@ page lists its own in "Differences with the Professional version".
 - [materi_strain_total_compression_kappa](materi_strain_total_compression_kappa.md) — initia: history maximum of a total strain measure, dof strtocokap (manual 4.46) (F5 T2 V7).
 - [materi_strain_total_shear_kappa](materi_strain_total_shear_kappa.md) — initia: history maximum of a total strain measure, dof strtoshkap (manual 4.47) (F5 T2 V7).
 - [materi_strain_total_tension_kappa](materi_strain_total_tension_kappa.md) — initia: history maximum of a total strain measure, dof strtotekap (manual 4.48) (F5 T2 V7).
-- [materi_plasti_diprisco_history](materi_plasti_diprisco_history.md) — initia: per-model name of materi_history_variables for the di Prisco models (11 vars, 12 for diprisco_density).
+- [materi_plasti_diprisco_history](materi_plasti_diprisco_history.md) — initia: per-model name of materi_history_variables for the di Prisco models (11 vars, 12 for diprisco_density); a zero chi tensor is the Professional input error (C166).
 - [group_materi_elasti_camclay_pressure_min](group_materi_elasti_camclay_pressure_min.md) — minimal allowed pressure for the camclay bulk modulus K = (1+e)*p/kappa (clamp prevents very low/negative K).
 - [control_materi_plasti_hardsoil_gammap_initial](control_materi_plasti_hardsoil_gammap_initial.md) — -yes creates the extra initial gamma_p so f = 0 at the initial deviatoric stress (element_intpnt_materi_plasti_hardsoil_gammap_initial).
 - [group_materi_failure_crunching](group_materi_failure_crunching.md) — element failure on the compression strain (Professional spelling; GNU typo kept as alias).

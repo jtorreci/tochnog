@@ -2209,6 +2209,9 @@ run_ok "$T2026" contact_target_geometry_fixed_mesh1
 # in every iteration (shared contact_predict). Pro: node 7 vely -19.32953,
 # node 10 -95.09508. Before: contact lost after iteration 1, vely -100.
 run_ok "$T2026" contact_element_target_fixed_mesh1
+# C166 (2026-12-08): a zero di Prisco history tensor chi is the
+# Professional input error, not an assert abort.
+expected_error_ok "$T2026" diprisco_history_zero_error1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

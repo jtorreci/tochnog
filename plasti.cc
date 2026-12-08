@@ -786,7 +786,12 @@ void plasti_rule( long int element, long int gr,
         // history variables
       array_move( old_hisv, prisco_chi, MDIM*MDIM );
       tmp = array_size( prisco_chi, MDIM*MDIM );
-      assert( tmp!=0. );
+        // C166: a zero chi tensor (history never initialised) is an
+        // input error, as in the Professional
+      if ( tmp==0. ) {
+        pri( "Error, illegal history variables for GROUP_MATERI_PLASTI_DIPRISCO" );
+        exit_tn_on_error();
+      }
       array_multiply( prisco_chi, prisco_chi, 1./tmp, MDIM*MDIM );
       prisco_beta = old_hisv[MDIM*MDIM];
       prisco_rc = - old_hisv[MDIM*MDIM+1];
