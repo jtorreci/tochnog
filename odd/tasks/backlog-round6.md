@@ -15,15 +15,16 @@ Branch: fix/backlog-round6 (stacked on fix/b1-contact-geometry-fixed-mesh). Deli
 | T3 | C166 di Prisco zero history: input error instead of assert | inline | done (= Pro message) | ded6db0 |
 | T4 | C167 control_print_database other values: input error | inline | done (= Pro) | 826f465 |
 | T5 | C171 hardsoil + stress_pressure history share a dof | inline | done (= Pro; residual class B) | 897ac64 |
-| T6 | C137 sort() duplicate eigenvector | inline | pending | |
-| T7 | C138 MCALCUL 20 | inline | pending | |
-| T8 | C106 control_reset_value_dof shared buffer | inline | pending | |
-| T9 | C155 axisymmetric edge load at the axis node | inline | pending | |
+| T6 | C137 sort() duplicate eigenvector | inline | done (= Pro, orthogonal set) | 1b2b5e0 |
+| T7 | C138 MCALCUL 20 | inline | done (95; > 95 stays class C) | 6ea6289 |
+| T8 | C106 control_reset_value_dof shared buffer | inline | done (= Pro) | 37bdc57 |
+| T9 | C155 axisymmetric edge load at the axis node | inline | done (= Pro) | 82f7816 |
 | T10 | C163 parsed-only records | inline | pending | |
-| T11 | C165 / C158 parallel latent defects | inline | pending | |
+| T11 | C165 / C158 parallel latent defects | inline | done (RED hang -> GREEN) | 7d5cdc4 |
 
 ## Log
 
 - L1 (2026-12-08, user): "Vale, ¿vamos a por los backlogs que persisten?"
 - L2: order chosen by cost; medium/large/unknown items (B4, B6, B8, C97, C115, C119, C121, C125, C130, C131, C133, C143, C160, C162, C164, C168, C169, C170, C91/C150, C95, C139, C159, C161) after the small ones.
 - L3: T1-T5 done; suite 1748 OK / 0 FALLO, audit 0 (tree of 897ac64). Shared BACKLOG/DIVERGENCES/SEGUIMIENTO status in 01af1bb. Independent verifier planned at the end of the round (contact + hardsoil dof change, Risk item 3).
+- L4: T6-T9, T11 done; suite 1753 OK / 0 FALLO, audit 0 (tree of 7d5cdc4). A NAS glitch at 22:01 created ~414 files with mode 000 (generated outputs + two new docs); chmod 664 and rerun green. The C165 error exit writes no post_point_dof (noted in the multithread dev manual). The Professional also rejects control_reset_dof at the control_timestep index (already DIVERGENCES RESET-TS). Next: T10 C163, then the independent verifier (contact, hardsoil dof, C165 concurrency: Risk items 3 and 4).

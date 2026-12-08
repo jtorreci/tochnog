@@ -419,7 +419,8 @@ page lists its own in "Differences with the Professional version".
 - [processors](processors.md) — the Professional short name of options_processors: number of solver threads.
 - [names_2026_aliases](names_2026_aliases.md) — 2026 manual names accepted as aliases: materi_history_variable, materi_strain_energy, control_print_{dof_line,gmsh,vtk}_node_type, element_contact_spring_direction, element_interface_intpnt_{strain,stress}_average, post_node_rhside_ratio_dof_type, group_materi_hyper_reduced_polynomial, group_materi_hyper_volumetric_simo_taylor, group_materi_umat(_parameters) (F5).
 - [processors_maximum](processors_maximum.md) — `processors_maximum switch` (6.1005): `-yes` uses every CPU; default `-yes` as the Professional since F6 (2026-12-07) (F5).
-- [multithread_correctness](multithread_correctness.md) — several threads give the 1-thread results up to round-off (F6 2026-12-07): fixed node_mass leak, support-edge output, contact between mutual targets, post_point on shared faces.
+- [multithread_correctness](multithread_correctness.md) — several threads give the 1-thread results up to round-off (F6 2026-12-07): fixed node_mass leak, support-edge output, contact between mutual targets, post_point on shared faces. Error exit inside the element loop no longer hangs (C165).
+- [axisymmetric_edge_load](axisymmetric_edge_load.md) — consistent ring integral of axisymmetric edge loads (C155).
 - [processors_partition](processors_partition.md) — accepted, no effect (6.1006) (F5).
 - [print_precision](print_precision.md) — significant digits of every printed value (6.997), default 12 (F5).
 - [print_vtk_calculation](print_vtk_calculation.md) — end-of-run vtk / gmsh / tecplot output: also [print_gmsh_calculation](print_gmsh_calculation.md), [print_tecplot_calculation](print_tecplot_calculation.md) (6.991, 6.998, 6.999); default -no = Professional (owner decision, against the manual -yes) (F5).
