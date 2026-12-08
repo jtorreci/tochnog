@@ -1,0 +1,56 @@
+(
+C155 verifier (2026-12-08): the tria3 variant of
+axisym_edge_load_consistent1 (cylinder r 0..1, z 0..1, 8 tria3, top
+pressure 1). The Professional 02-08-2026 lumps the axisymmetric edge
+load of tria3 sides at the node radius (quad4 sides consistently):
+disy -5.529502308440e-04 / -9.728815677363e-04 / -1.121952072548e-03 at
+the top nodes 7 / 8 / 9; the GNU follows it.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 0.5 0.
+node 3 1. 0.
+node 4 0. 0.5
+node 5 0.5 0.5
+node 6 1. 0.5
+node 7 0. 1.
+node 8 0.5 1.
+node 9 1. 1.
+element 1 -tria3 1 2 5
+element 2 -tria3 1 5 4
+element 3 -tria3 2 3 6
+element 4 -tria3 2 6 5
+element 5 -tria3 4 5 8
+element 6 -tria3 4 8 7
+element 7 -tria3 5 6 9
+element 8 -tria3 5 9 8
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+geometry_line 1 0. 1. 1. 1. 1.e-4
+geometry_line 2 0. 0. 1. 0. 1.e-4
+geometry_line 3 0. 0. 0. 1. 1.e-4
+bounda_dof 1 -geometry_line 2 -vely
+bounda_time 1 0. 0. 1. 0.
+bounda_dof 2 -geometry_line 3 -velx
+bounda_time 2 0. 0. 1. 0.
+force_edge 0 0. -1.
+force_edge_geometry 0 -geometry_line 1
+force_edge_time 0 0. 1. 1. 1.
+control_timestep 1 1. 1.
+
+target_item 0 -node_dof 7 -disy
+target_value 0 -5.529502308440e-04 1.e-12
+target_item 1 -node_dof 8 -disy
+target_value 1 -9.728815677363e-04 1.e-12
+target_item 2 -node_dof 9 -disy
+target_value 2 -1.121952072548e-03 1.e-12
+end_data

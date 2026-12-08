@@ -161,6 +161,13 @@ The large block keeps the pooled products (above the threshold).
 - The C165 error exit (below) does not write `post_point_dof`: the nested
   `post()` runs, but the record is missing from the `.dbs` (probe c165,
   1 and 4 threads; cause not traced). Only an input-error path.
+- The nested C165 run is serial in one worker but the other workers of
+  the outer call keep running (error path only): the nested `post()` may
+  race with them on shared data, and it runs with `parallel_active=1`, so
+  a database allocation inside it would take the `exit_tn_on_error` path
+  (database.cc). Verifier 2026-12-08: 1/2/4/8 threads x 6 runs and a
+  40-element variant (5 workers hitting the error at once) all rc 1 with
+  identical `.dbs`.
 - SuperLU memory guard: with `TN_PARDISO_SUPERLU_MB` at 2-4 MB the pool
   binary aborts inside SuperLU (`intMalloc`, rc 255) instead of falling
   back to the Bi-CG; at 8 MB and more it falls back as before. Likely the

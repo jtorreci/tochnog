@@ -2225,6 +2225,7 @@ run_ok "$T2026" control_reset_value_dof_spatial1
 # C155 (2026-12-08): consistent axisymmetric edge load (= Professional:
 # uniform field under a uniform top pressure; before the axis was unloaded).
 run_ok "$T2026" axisym_edge_load_consistent1
+run_ok "$T2026" axisym_edge_load_tria3_1
 # C165 (2026-12-08): a nested parallel_sys_routine() call (exit_tn -> post
 # from a worker) runs serially instead of hanging (4 threads).
 expected_error_ok "$T2026" pool_nested_exit_error1

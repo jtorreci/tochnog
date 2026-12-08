@@ -988,7 +988,7 @@ void set_stress( long int element, long int gr,
   // (verified analytically in the mhardsoil tests, see manual-developer).
   // First loading uses E50/nu50, unloading/reloading Eur/nuur. The
   // switch reads the maximum |p| history dof (initia
-  // materi_plasti_hardsoil_history, manual 4.22 -- the shared sph dof,
+  // materi_plasti_hardsoil_history, manual 4.22 -- its own hshis dof (C171),
   // updated in dof.cc): if the CURRENT estimated pressure of the step
   // (p_old + dp, dp the elastic pressure increment evaluated with the
   // first-loading tangent) is SMALLER than the maximum at step start,

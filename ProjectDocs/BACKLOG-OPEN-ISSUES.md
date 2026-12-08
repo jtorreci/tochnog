@@ -469,8 +469,8 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 
   | test | target | GNU old | GNU new | Professional 02-08-2026 |
   |---|---|---|---|---|
-  | `axisym3` (`-updated`) | node 2 velx -1e-3 +/- 1e-4 | -0.000999951 | -0.00999896 | does not run the sfnet input (contact target record) |
-  | `axisym4` (`-updated`) | node 2 velx -1e-3 | -0.000999986 | -0.00199997 | does not run the sfnet input |
+  | `axisym3` (`-updated`) | node 2 velx -1e-3 +/- 1e-4 | -0.000999951 | -0.00999896 (-0.000999951 again since C173 `a5d6f80`, 2026-12-08) | does not run the sfnet input (contact target record) |
+  | `axisym4` (`-updated`) | node 2 velx -1e-3 | -0.000999986 | -0.00199997 (-0.000999986 again since C173 `a5d6f80`, 2026-12-08) | does not run the sfnet input |
   | `contac1` | node 2 x 1.01 +/- 1e-3 | 1.01 | 0.99 | does not run the sfnet input (contact target record) |
   | `contac2` | node 2 x 1 | 1 | 0.99 | 0.99 (= GNU new) |
   | `examp12` (`-updated`) | post-point sigxy -1.13905e-4 | -1.18897e-4 | -6.80231e-4 | does not run the sfnet input |
@@ -3316,7 +3316,9 @@ Original report:
 
 ### C155. Axisymmetric edge loads lumped at the node radius (C46c, 2026-11-29) — RESOLVED 2026-12-08
 
-- **Resolution**: consistent ring integral (`axisym_side_radius()`, area.cc);
+- **Resolution** (verifier correction the same day: tria3 / tria6 sides keep
+  the node radius, as the Professional; test `axisym_edge_load_tria3_1`):
+  consistent ring integral (`axisym_side_radius()`, area.cc);
   the Professional 02-08-2026 gives the uniform field (probes quad4 / quad9),
   now equal. Test `axisym_edge_load_consistent1`; `mesh_rotate_force_prism1`
   3D targets updated.

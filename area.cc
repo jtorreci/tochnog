@@ -1043,7 +1043,11 @@ void area( long int element, long int name,
                   array_move( &quad_side_n[inol_side*ndim], normal, ndim );
                 }
                 if ( axisymmetric==-YES ) {
-                  radius = ( ndim==2 ) ?
+                  // consistent radius on 2D sides, but tria3 / tria6
+                  // keep the node radius as the Professional 02-08-2026
+                  // (its tria3 results equal the lumped GNU to 13
+                  // digits; tria6 sides are exact either way)
+                  radius = ( ndim==2 && name!=-TRIA3 && name!=-TRIA6 ) ?
                     axisym_side_radius( nnol_side, &sides[iside*nnol_side],
                       new_coord, inol_side ) :
                     new_coord[inol*ndim];
