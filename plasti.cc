@@ -620,8 +620,44 @@ void plasti_rule( long int element, long int gr,
           // manual-developer) plus the optional extra initial
           // contribution from control_materi_plasti_hardsoil_gammap_initial
           // (stored per element by set_stress on the first timestep)
+        // gamma_p (C157, = Professional 02-08-2026): the hardening-soil
+        // measure |eps1 - eps2 - eps3| of the HARDSOIL plastic strain
+        // (materi_strain_plasti_hardsoil), principal values in the
+        // geotechnical convention, eps1 the most compressive (Schanz et
+        // al. 1999: gamma_p = 2 eps1_p - eps_v_p). new_unknowns holds its
+        // step-start value (stress.cc set_stress hist_unknowns), so the
+        // surface is frozen during the return. Before: the
+        // materi_plasti_kappa dof, which the Professional neither needs
+        // nor reads.
         gammap = 0.;
-        if ( materi_plasti_kappa ) gammap = new_unknowns[kap_indx];
+        if ( materi_strain_plasti_hardsoil ) {
+          double hs_epp[MDIM*MDIM], hs_epp_princ[MDIM], hs_e1 = 0.,
+            hs_scale = 0.;
+          long int hs_k = 0;
+          for ( idim=0; idim<MDIM; idim++ ) {
+            for ( jdim=idim; jdim<MDIM; jdim++ ) {
+              hs_epp[idim*MDIM+jdim] = hs_epp[jdim*MDIM+idim] =
+                -new_unknowns[hsepp_indx+hs_k*nder];
+              hs_scale = scalar_dmax( hs_scale,
+                scalar_dabs(new_unknowns[hsepp_indx+hs_k*nder]) );
+              hs_k++;
+            }
+          }
+          if ( hs_scale>0. ) {
+            // matrix_eigenvalues treats its cubic invariant as zero
+            // below an absolute 1e-10 (math.cc EPS_Q): scale the strain
+            // to entries of order 1 so small plastic strains keep exact
+            // principal values
+            array_multiply( hs_epp, hs_epp, 1./hs_scale, MDIM*MDIM );
+            matrix_eigenvalues( hs_epp, hs_epp_princ );
+            array_multiply( hs_epp_princ, hs_epp_princ, hs_scale, MDIM );
+            hs_e1 = hs_epp_princ[0];
+            for ( i=1; i<MDIM; i++ )
+              if ( hs_epp_princ[i]>hs_e1 ) hs_e1 = hs_epp_princ[i];
+            gammap = scalar_dabs( 2.*hs_e1 -
+              ( hs_epp_princ[0] + hs_epp_princ[1] + hs_epp_princ[2] ) );
+          }
+        }
         hs_gp_extra = 0.;
         ldum = 0;
         db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
@@ -637,15 +673,14 @@ void plasti_rule( long int element, long int gr,
                scalar_square(sig[5]) ) );
         hs_qf = 2. * sin(phi) * hs_base / ( 1. - sin(phi) );
         hs_qa = hs_qf / hs_Rf;
-          // q >= qa is the asymptote of the surface: the stress can
-          // never reach qa, f -> +infinity approaching it. Set f to a
-          // very large positive value (the driver's own "too large
-          // time steps" exit threshold) so the return is driven hard;
-          // if the plastic iterations cannot bring q below qa, the
-          // driver exits with "too large time steps" (documented).
-        if ( q>=hs_qa ) f_yield = DBL_MAX/1.e6;
-        else f_yield = q / ( hs_E50 * ( 1. - q/hs_qa ) ) - 2.*q/hs_Eur - gammap;
-        f_flow = f_yield;
+          // yield function multiplied by (1 - q/qa) > 0 (C157): the same
+          // surface for q < qa, continuous and positive beyond the
+          // asymptote, so a trial with q >= qa is returned (the
+          // Professional does; before, f = DBL_MAX/1e6 there and the
+          // point stayed elastic). Flow: purely deviatoric, the gradient
+          // of q (Professional: no plastic volume change, psi ignored).
+        f_yield = q/hs_E50 - ( 1. - q/hs_qa ) * ( 2.*q/hs_Eur + gammap );
+        f_flow = q;
       }
       if ( task==GET_YIELD_RULE ) {
         if (  f_yield>f ) {

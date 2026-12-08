@@ -10,6 +10,9 @@ reads
 f = q/(E50*(1 - q/qa)) - 2*q/Eur - gamma_p
 ```
 
+(computed as `q/E50 - (1 - q/qa)*(2*q/Eur + gamma_p)`, the same surface,
+so that a stress beyond the asymptote `q >= qa` is also returned)
+
 with
 
 - `q` the equivalent shear stress
@@ -20,7 +23,7 @@ with
   evaluated at the CURRENT minor principal stress (coupled
   elasticity-plasticity, one step lag);
 - `qa = qf/Rf` the asymptotic shear stress;
-- `gamma_p` the equivalent plastic shear strain (hardening variable).
+- `gamma_p` the plastic shear strain (hardening variable, see below).
 
 The manual gives `qa = qf/Rf` but not the explicit `qf`. The standard
 Schanz derivation is used: in triaxial `q = sig1 - sig3` and at
@@ -36,18 +39,24 @@ with `sig3` the minor principal stress in the manual (compression
 positive) convention (`sig3_manual = -(largest algebraic eigenvalue) +
 c*cot(phi)` in this tension-positive code, see the elastic page).
 
-The flow rule is **associative**: the driver computes the flow direction
-by central finite differences of `f` (the law only defines `f`). The
-parameter `psi` (dilatancy angle) is accepted for input compatibility;
-the non-associative HS flow potential is not implemented (see the
-developer manual).
+The flow is **purely deviatoric**: the plastic strain increment follows
+the gradient of `q`, so plastic flow does not change the volume. The
+parameter `psi` (dilatancy angle) is accepted but has no effect, as in
+the Professional 02-08-2026.
 
-The hardening variable `gamma_p` is the accumulated plastic strain size
-from [`materi_plasti_kappa`](materi_plasti_kappa.md)
-(`kappa = int sqrt(0.5*deps_p:deps_p)`, the same measure the manual
-calls "equivalent plastic shear strain") plus the optional extra initial
-contribution of
-[`control_materi_plasti_hardsoil_gammap_initial`](control_materi_plasti_hardsoil_gammap_initial.md).
+The hardening variable is `gamma_p = |eps1 - eps2 - eps3|`, from the
+principal values of the hardsoil plastic strain
+[`materi_strain_plasti_hardsoil`](materi_strain_plasti_hardsoil.md)
+(compression positive, `eps1` the most compressive; Schanz et al. 1999:
+`gamma_p = 2*eps1_p - eps_v_p`). The optional extra initial contribution
+of
+[`control_materi_plasti_hardsoil_gammap_initial`](control_materi_plasti_hardsoil_gammap_initial.md)
+is added. During a time step the yield function uses the value at the
+start of the step, so the surface does not move during the return, and
+the result does not depend on the number of equilibrium iterations.
+
+With `Eur > 2*E50` and `gamma_p = 0`, `f > 0` for every `q > 0`: a
+deviatoric stress without hardening relaxes fully in one step.
 
 The manual warns that the model "requires sufficient small timesteps";
 it is suited for monotonic loading.
@@ -71,8 +80,10 @@ group_materi_plasti_hardsoil 0
 ```
 
 The data check requires `materi_stress`, `materi_velocity`,
-`materi_plasti_kappa` (the hardening variable), `materi_strain_plasti_hardsoil`
-and `materi_plasti_hardsoil_history` to be initialized.
+`materi_strain_plasti_hardsoil` and `materi_plasti_hardsoil_history` to
+be initialized. `materi_plasti_kappa` is not needed (before 2026-12-08 it
+was the hardening variable and was required). The history dof is named
+`hshis`, as in the Professional (before: `sph`).
 
 ## Parámetros
 
@@ -80,35 +91,42 @@ and `materi_plasti_hardsoil_history` to be initialized.
 |---|-----------|---------|
 | 1 | `phi` | Maximum friction angle (radians, `0 < phi < pi/2`) |
 | 2 | `c` | Cohesion |
-| 3 | `psi` | Maximum dilatancy angle (radians, accepted; the flow is associative, see Description) |
+| 3 | `psi` | Maximum dilatancy angle (radians, accepted, no effect: the flow is deviatoric) |
 | 4 | `Rf` | Failure ratio, `0 < Rf` (typically 0.9) |
 
 ## Validation
 
-- `mhardsoil_gp0` (initial deviatoric stress `sigxx = -2` with the
-  `gammap_initial` control): the yield function value at the initial
-  state `f = q/(E50*(1-q/qa)) - 2*q/Eur = 2/(1000*(1-2/38.49)) -
-  4/3000 = 0.0007763` is stored EXACTLY as the extra gamma_p: with the
-  control the state does not relax (`sigxx = -2.0` EXACT, `kappa = 0`).
-- `mhardsoil_gp0_off` (same, without the control): the return relaxes
-  the deviatoric stress (`sigxx -2 -> -1.56781`, `sigyy -0.226726`) and
-  `kappa` grows to `0.000494563`; the end state lies on the expanding
-  surface (`f` = 2e-7) and satisfies `sigma = sigma0 - C eps_p` with
-  E50 and nu50 (zero total strain).
-- `mhardsoil_plast` (initial `sigxx = -4`): `sigxx -3.11898`,
-  `kappa 0.00104991`.
-- The result does not depend on the number of equilibrium iterations
-  (`test-2026/hardsoil_kappa_iterations1/2`): the hardening variable of
-  the yield function is the value at the start of the step plus the
-  plastic strain of the current return (F4 T5 follow-up, 2026-10-10).
-  Before that fix the two inputs above gave different values for odd
-  and even iteration counts. These values are GNU-calibrated: the
-  Professional 02-08-2026 returns a zero field on these inputs.
+All values below equal the Professional 02-08-2026 on the same model
+(converted inputs, 2026-12-08), within its return tolerance (about 1e-4
+relative).
+
+- `mhardsoil_gp0` (initial `sigxx = -2` with the `gammap_initial`
+  control): the extra gamma_p is the yield function value at the initial
+  state, so the state does not relax (`sigxx = -2.0`, `kappa = 0`).
+- `mhardsoil_gp0_off` (same, without the control) and `mhardsoil_plast`
+  (initial `sigxx = -4`): `Eur/E50 = 3`, so the deviatoric stress relaxes
+  fully in the first step with the mean stress kept: `sigxx -0.66677`
+  and `-1.33334` (Professional `-0.66677`, `-1.33351`).
+- `test-2026/hardsoil_kappa_iterations1/2`: the same for 1 and 2
+  equilibrium iterations.
+- `test-2026/hardsoil_gammap_epph1`: gamma_p from an initial hardsoil
+  plastic strain, without `materi_plasti_kappa`.
+- `test-2026/hardsoil_asymptote1`: a trial beyond the asymptote is
+  returned to `q = qa*(1 - Eur/(2*E50))`.
+- `test-2026/hardsoil_isochoric_switch1`: isochoric loading keeps `E50`
+  in every step (the loading/unloading switch has a 1e-10 relative
+  tolerance).
+- Professional example `hardsoil1` (axisymmetric, medium hardsoil): node
+  1 `sigyy -368.81` (Professional `-369.01`).
 
 ## Differences with the Professional version
 
-- Stress relaxation at zero total strain (an initial stress outside the
-  yield surface, every velocity prescribed) differs from the Professional
-  02-08-2026: one quad4 with initial sigxx -4 ends at sigxx -3.119 in the
-  GNU and -1.3335 in the Professional (DIVERGENCES C157-HARDSOIL-RELAX,
-  open).
+- None known for the plastic law since 2026-12-08 (C157: gamma_p, flow,
+  asymptote and history name aligned with the Professional).
+- The Professional switches E50 / Eur on round-off when `|p|` stays at
+  its maximum (isochoric loading with small steps); the GNU uses a
+  tolerance (DIVERGENCES class D HARDSOIL-SWITCH-ROUNDOFF).
+- The Professional refuses `group_materi_elasti_hardsoil` without
+  `group_materi_plasti_hardsoil`; the GNU accepts the elastic law alone
+  (class C HARDSOIL-ELASTIC-ALONE).
+- Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

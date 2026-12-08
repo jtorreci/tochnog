@@ -1,20 +1,14 @@
 (
-F4 T5 follow-up, 2026-10-10: the hardening-soil yield function reads
-gamma_p = kappa at the STEP-START value plus the increment of its own
-return mapping, stress.cc set_stress pl_unknowns, never the nodal
-kappa written by a previous material evaluation of the same step.
-Input = test-2014 mhardsoil_plast: one quad4, zero total strain, initial
-sigxx -4, hardsoil m 0, relaxation at the integration point; with
-control_timestep_iterations 2. The result must not depend on the number
-of equilibrium iterations: kap 0.00104991189, sigxx -3.11898011, sigyy
--0.517426372 for 1, 2, 3, 4 and 8 iterations. Hand check of the end
-state: sigma = sigma0 - C eps_p with E50 1000 and nu 0.3 holds exactly,
-kap = sqrt of 0.5 eps_p:eps_p, and the yield value
-f = q/E50/[1-q/qa] - 2q/Eur - kap = 5e-9.
-Old GNU, gamma_p from the nodal kappa of the previous evaluation, a
-period-2 oscillation: kap 0.0030029 / sigxx -1.48018 with 1 or 3
-iterations, kap 0.0005995 / sigxx -2.469 to -2.489 with 2, 4 or 8.
-No Professional oracle: it returns a zero field on this input.
+C157 (2026-12-08), = Professional 02-08-2026: hardening-soil relaxation
+of test-2014 mhardsoil_plast (one quad4, zero total strain, initial sigxx
+-4, m 0) with control_timestep_iterations 2. gamma_p is |eps1 - eps2 -
+eps3| of the step-start hardsoil plastic strain, so the result does not
+depend on the number of equilibrium iterations, and the flow is purely
+deviatoric (mean stress -4/3 kept). Professional (converted input, the
+C157 probe): kap 0.003002017, sigxx -1.333515, sigyy -1.333243, eppxx
+-0.0034664. Before C157 (gamma_p = kappa plus the return's own
+increment): kap 0.00104991, sigxx -3.11898; before 2026-10-10 a period-2
+oscillation with the iteration count.
 )
 echo -no
 number_of_space_dimensions 2
@@ -61,13 +55,13 @@ node_dof  2  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 node_dof  3  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 node_dof  4  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 target_item  1  -post_point_dof 1 -kap
-target_value  1  0.00104991189 1.e-9
+target_value  1  0.00300220945 1.e-9
 target_item  2  -post_point_dof 1 -sigxx
-target_value  2  -3.11898011 1.e-6
+target_value  2  -1.33334395 1.e-6
 target_item  3  -post_point_dof 1 -sigyy
-target_value  3  -0.517426372 1.e-6
+target_value  3  -1.33332803 1.e-6
 target_item  4  -post_point_dof 1 -eppxx
-target_value  4  -0.00119147571 1.e-9
+target_value  4  -0.00346665287 1.e-9
 (C100: the initial state comes from node_dof; the default is -no)
 global_element_dof_from_node_dof -yes
 end_data
