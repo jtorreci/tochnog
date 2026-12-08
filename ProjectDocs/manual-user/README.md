@@ -710,6 +710,7 @@ page lists its own in "Differences with the Professional version".
 
 ## F4 T6f — LOW queue (2026-10-17)
 
+- [post_node](post_node.md) — sum / average / moment of a nodal item over a geometry, `-all`, a node or a node range `-ra .. -ra` (6.947; range since C175).
 - [data_item_type_check](data_item_type_check.md) — `post_node`, `post_integrate`, `control_repeat_save`, `control_repeat_until_item` and `control_print_element` require a DOUBLE PRECISION data item; an INTEGER item is an input error (BACKLOG C54).
 
 ## F4 T6f — C84 post_element_force (2026-10-17)

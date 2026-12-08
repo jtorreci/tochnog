@@ -7976,7 +7976,9 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_NODE],"post_node");
   type[POST_NODE] = INTEGER;
-  data_length[POST_NODE] = 4;
+  // index data_item operat and a geometry entity, -all, a node number or a
+  // node range -ra .. -ra (manual Professional 6.947; C175)
+  data_length[POST_NODE] = DATA_ITEM_SIZE;
   fixed_length[POST_NODE] = 0;
   data_class[POST_NODE] = POST;
 

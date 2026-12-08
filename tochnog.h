@@ -2189,7 +2189,7 @@ extern char
 extern long int map_version_from, map_version_to, map_always;
 
   // for post routines
-extern long int post_found, post_node[4], post_node_length, npost_node;
+extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_node;
   // 1 when the last post / post_element_force evaluation was skipped by
   // post_apply, control_post_apply or control_post_element_force -no
 extern long int post_stale, post_element_force_stale;

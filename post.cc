@@ -21,6 +21,9 @@
 
 #include "tochnog.h"
 
+// nodes of a post_node range -ra .. -ra (C175), filled in post()
+static long int *post_node_in_range = NULL;
+
 // The element that holds the post point: the lowest-numbered one, as a
 // serial run finds it first (F6 2026-12-07: with threads the last thread
 // to take the lock won, another element on a shared face or node).
@@ -419,7 +422,24 @@ void post( long int task )
       }
       npost_node = 0;
       array_set( post_node_result, 0., DATA_ITEM_SIZE );
+      // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
+      if ( post_node[2]==-RA ) {
+        long int max_node_range=-1, range_len=0, range_length=0,
+          *range_list=get_new_int(MRANGE);
+        db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
+        post_node_in_range = get_new_int( max_node_range+2 );
+        array_set( post_node_in_range, 0, max_node_range+2 );
+        range_expand( &post_node[2], range_list, range_len, range_length );
+        for ( long int ir=0; ir<range_length; ir++ )
+          if ( range_list[ir]>=0 && range_list[ir]<=max_node_range )
+            post_node_in_range[range_list[ir]] = 1;
+        delete[] range_list;
+      }
       parallel_sys_routine( &parallel_post_node );
+      if ( post_node_in_range ) {
+        delete[] post_node_in_range;
+        post_node_in_range = NULL;
+      }
       if ( npost_node>0 ) {
         if      ( post_node[1]==-AVERAGE )
           array_multiply( post_node_result, post_node_result, 1./npost_node, post_node_length );
@@ -522,6 +542,8 @@ void parallel_post_node( void )
         else if ( db_active_index( post_node[0], inod, VERSION_NORMAL ) ) {
           if      ( post_node[2]>0 )
             found = inod==post_node[2];
+          else if ( post_node[2]==-RA )
+            found = post_node_in_range!=NULL && post_node_in_range[inod];
           else if ( post_node[2]==-ALL )
             found = 1;
           else
