@@ -5294,6 +5294,9 @@ run_ok "$T2026" mrange_value_range_expanded1
 expected_error_ok "$T2026" mrange_value_range_error1
 run_ok "$T2026" mrange_geometry_set1
 run_ok "$T2026" bounda_dof_node_list1
+# C170 (2026-12-09): truss_distribute_mpc splits a truss_beam into truss_beams
+pv_case truss_distribute_mpc_trussbeam1 'two -trussbeam elements, targets met' \
+  '[ "$(grep -cE "^element +[0-9]+ +-trussbeam " ${t}.dbs)" = 2 ]'
 # C161 (2026-12-09): geometry_set with bounda_time (= Professional)
 run_ok "$T2026" geometry_set_bounda_time1
 # C175 (2026-12-08): post_node with a node range (= Professional)

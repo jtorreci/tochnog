@@ -96,8 +96,11 @@
 - The candidate loop is O(trusses x elements) and the node location
   O(nodes x elements); a spatial search would help large meshes.
 - Curved quadratic sides are clipped as straight ones.
-- `-trussbeam` generation (manual "special option", no record defined) is
-  not implemented.
+- `-trussbeam` (C170, 2026-12-09): `mpc.cc` takes `-TRUSSBEAM` elements
+  as candidates and gives the new pieces the type of the old element
+  (`truss_name`); the ties use the same default dof list (every principal
+  dof, rotz included). Probe "c170" against the Professional 02-08-2026
+  (bicg run): elements, tie set and node values equal.
 - The generated ties usually have some bounded masters (the supports of
   the continuum). Since C128 (2026-11-27) `mpc_node_apply` eliminates a
   tie inside the solve when its slave is free and at least one master is

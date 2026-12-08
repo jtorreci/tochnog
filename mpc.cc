@@ -2534,7 +2534,11 @@ void mesh_truss_distribute_mpc( void )
       if ( processed[truss] ) continue;
       if ( !db_active_index( ELEMENT, truss, VERSION_NORMAL ) ) continue;
       db( ELEMENT, truss, el, ddum, length, VERSION_NORMAL, GET );
-      if ( el[0]!=-TRUSS || length!=3 ) continue;
+      // trusses and, the manual "special option" (6.245), truss_beams:
+      // a truss_beam is split into truss_beams (Professional 02-08-2026,
+      // C170)
+      if ( ( el[0]!=-TRUSS && el[0]!=-TRUSSBEAM ) || length!=3 ) continue;
+      long int truss_name = el[0];
       long int group = 0;
       db( ELEMENT_GROUP, truss, &group, ddum, ldum, VERSION_NORMAL,
         GET_IF_EXISTS );
@@ -2645,7 +2649,7 @@ void mesh_truss_distribute_mpc( void )
       for ( k=0; k<npiece; k++ ) {
         if ( !keep[k] ) continue;
         long int lo = alias[k], hi = alias[k+1];
-        long int el_new[3] = { -TRUSS, split_node( lo ), split_node( hi ) };
+        long int el_new[3] = { truss_name, split_node( lo ), split_node( hi ) };
         new_element++;
         length = 3;
         create_element( truss, new_element, el_new, length, VERSION_NORMAL,
