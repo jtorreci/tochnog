@@ -33,8 +33,19 @@
   the missing lists (`node_nonlocal` db_error). validation_12
   (nonlocal tension, kap target 0.0065) passes with the fix.
 
+## nonlocal_name gate (C164, 2026-12-09)
+
+`stress.cc`, static `nonlocal_law_applies( plasti_type )`: reads
+`NONLOCAL_NAME`; without the record it returns 1 (every law, GNU
+legacy), otherwise `labs(name)==labs(plasti_type)`. Both places that
+replace the local `f` by `new_unknowns[fn_indx]` (the viscoplastic
+trial and iteration branches) require it. Professional 02-08-2026 probe
+c164 (`validation_12`: name of the tension law = target kap; name of
+`-group_materi_plasti_vonmises` = the tension law diverges; no record =
+input error in the Professional).
+
 ## Pending
 
-- The per-model gate of `nonlocal_name` (the GNU applies the nonlocal
-  contribution to every model).
+- The gradient form in `plasti.cc` (`f += options_nonlocal * grad`) has
+  no `nonlocal_name` gate.
 - The nonlocal neighbour-search buffer bug (NONLOCAL_ITEM_SIZE).

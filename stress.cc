@@ -660,6 +660,23 @@ long int direct_plastic_strain( double dsig[],
 // constants {eta p, or gamma alpha} of the active plasticity model
 // plasti_type {sub-surfaces map to their record}.
 // Returns 1 and fills visco_pair[0..1] when the model is named.
+// nonlocal_name (manual 6.898, C164): the averaged yield function of
+// materi_plasti_f_nonlocal replaces the local one only for the plasticity
+// law the record names (Professional 02-08-2026: validation_12 with the
+// name of another law leaves the tension law local and it diverges).
+// Without the record every law takes it (GNU: older inputs such as the
+// 2014 examp19 have no nonlocal_name; the Professional rejects them).
+static long int nonlocal_law_applies( long int plasti_type )
+
+{
+  long int name=0, ldum=0;
+  double ddum[1];
+
+  if ( !db( NONLOCAL_NAME, 0, &name, ddum, ldum, VERSION_NORMAL,
+       GET_IF_EXISTS ) ) return 1;
+  return labs(name)==labs(plasti_type);
+}
+
 static long int visco_named_select( long int plasti_type, long int n_names,
   long int names[], double values[], double visco_pair[] )
 {
@@ -2175,7 +2192,8 @@ void set_stress( long int element, long int gr,
         max_plasti_iter = viscoplasti ? max_iter_visco : max_iter_ep;
       }
 
-      if ( materi_plasti_f_nonlocal && viscoplasti ) f = new_unknowns[fn_indx];
+      if ( materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
       if ( swit ) {
         pri( "plasti_iter", plasti_iter );
         pri( "plasti_type", -plasti_type );
@@ -2218,7 +2236,8 @@ void set_stress( long int element, long int gr,
       plasti_rule( element, gr, plasti_on_boundary, user_data, hist_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept, GET_YIELD_RULE, plasti_type, 
         test_sig, f, new_f, ddum );
-      if ( materi_plasti_f_nonlocal && viscoplasti ) f = new_unknowns[fn_indx];
+      if ( materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
       if ( f>DBL_MAX/1.e6 ) {
         pri( "Error detected in plasticity." );
         pri( "Maybe too large time steps. Try smaller time steps." );

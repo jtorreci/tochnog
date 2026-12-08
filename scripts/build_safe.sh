@@ -1454,6 +1454,8 @@ expected_error_ok "$T2026" element_normal2d_row_error1
 run_ok "$T2026" element_normal2d_row_explicit1
 run_ok "$T2026" element_normal2d_row_layer1
 run_ok "$T2026" extrude2_prism6_force_edge1   # C125 (2026-12-09): prism6 force_edge, Pro other/extrude2
+run_ok "$T2026" nonlocal_name_law1   # C164 (2026-12-09): nonlocal_name gate, Pro validation_12
+expected_error_ok "$T2026" nonlocal_name_other_law_error1
 run_ok "$T2026" post_global_summed1   # C162 (2026-12-09): post_*_summed = Professional
 run_ok "$T2026" element_normal_quad6_1   # C131 (2026-12-09): continuum quad6 sides
 #   C14 (2026-11-29): node_normal printed with element_normal (straight sides

@@ -1,0 +1,73 @@
+( C164 (2026-12-09): validation_12 with nonlocal_name naming another
+  law (vonmises): the tension law stays local, softens without
+  regularization and diverges. The Professional 02-08-2026 does the
+  same (post_point velx 8.1e21, no stop); the GNU stops:
+  EXPECTED_ERROR: Error: the solution seems to diverge
+  Before 2026-12-09 the GNU averaged every law and met the kap target. )
+
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_plasti_f_nonlocal
+materi_stress
+end_initia
+
+nonlocal  0.2
+nonlocal_name  -group_materi_plasti_vonmises
+ 
+geometry_point 1  0. 1.e-4
+geometry_point 2  1. 1.e-4
+
+bounda_dof   0  -geometry_point 1 -velx
+bounda_time  0  0. 0. 100. 0.
+bounda_dof   1  -geometry_point 2 -velx
+bounda_time  1  0. 1.e-3 100. 1.e-3
+
+group_type 0   -materi
+group_materi_elasti_young  0   1.e3
+group_materi_memory  0   -total_linear
+group_materi_plasti_tension 0 1.01
+dependency_item 0  -group_materi_plasti_tension 0 -kap 2
+dependency_diagram 0  0. 1.e-3 1.01 0.
+group_materi_plasti_visco_power  0  1.e0 1.
+
+group_type 1   -materi
+group_materi_elasti_young  1   1.e3
+group_materi_memory  1   -total_linear
+group_materi_plasti_tension 1 1.0
+dependency_item 1  -group_materi_plasti_tension 1 -kap 2
+dependency_diagram 1  0. 1.e-3 1. 0.
+group_materi_plasti_visco_power  1  1.e0 1.
+
+post_point 1  1.
+
+control_mesh_macro 1 -bar 0 100 
+control_mesh_macro_parameters 1  0.48 0.96
+
+control_mesh_macro 2 -bar 1 10 
+control_mesh_macro_parameters 2  0.98 0.04
+
+control_mesh_merge 3  -yes
+
+control_timestep                       10  0.01 1.
+(
+control_print                          10  -time_current -post_node_rhside_ratio
+)
+
+control_timestep                       20  1.e-4 5.e-2
+(
+control_print                          20  -time_current -post_node_rhside_ratio
+)
+
+(
+control_print_dof                      30  -separate_index
+)
+
+target_item  0   -post_point_dof 1 -kap
+target_value 0   0.0065 1.e-3
+end_data

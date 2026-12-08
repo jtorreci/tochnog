@@ -29,10 +29,17 @@ nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
 
 ## Notes
 
-- The GNU applies the nonlocal yield-rule contribution to every
-  plasticity model (plasti.cc: `f += options_nonlocal * grad(f_n)`); the
-  `nonlocal_name` record is accepted but has no per-model gate
-  (partial).
+- `nonlocal_name` (since 2026-12-09, C164): the averaged yield function
+  (`materi_plasti_f_nonlocal`) replaces the local one only for the
+  plasticity law the record names, as in the Professional 02-08-2026
+  (its `validation_12` with the name of another law leaves the tension
+  law local and it diverges; tests `nonlocal_name_law1`,
+  `nonlocal_name_other_law_error1`). Without the record the GNU applies
+  it to every law (older inputs, such as the 2014 `examp19`, have none);
+  the Professional rejects a nonlocal input without `nonlocal_name`
+  (DIVERGENCES NONLOCAL-NAME-OPTIONAL, class C).
+- The gradient form (`materi_plasti_f` with derivatives,
+  `f += nonlocal * grad(f)`) is not gated by `nonlocal_name`.
 - The classic nonlocal path (`materi_plasti_f_nonlocal`) builds the
   node averaging lists (`NODE_NONLOCAL`) once per mesh change: the call
   to `nonlocal_set()` is restored in the equilibrium iteration loop
