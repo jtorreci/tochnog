@@ -83,9 +83,14 @@ control_convection_apply 10 -no
 
 ## Related records
 
-- `node_convection_apply` (manual 6.880): per-node deactivation of the
-  convection contributions. Registered in the GNU as a partial (parses,
-  no behaviour) - not covered by this batch.
+- `node_convection_apply index -no` (manual 6.880): switches the material
+  convection off in the equations of node `index` when `convection_apply`
+  / `control_convection_apply` switch it on (2026-12-08, BACKLOG C163;
+  = Professional 02-08-2026). Those rows keep only the diffusion. Test
+  `node_convection_apply1`.
+- `node_mesh index switch_x switch_y ...` (manual 6.891): `mesh` per node
+  (see [node_mesh](node_mesh.md)); a `-follow_material` node of a mesh
+  fixed in space also has no material convection in its rows.
 - `condif_convection_*` / `condif_radiation_*`: different feature
   (convection/radiation boundary conditions of heat conduction), see
   their manuals.

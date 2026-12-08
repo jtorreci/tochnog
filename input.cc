@@ -1309,6 +1309,7 @@ void input( )
 
   // -updated_linear with materi_displacement: warning (F3-ULDISP, class A)
   check_updated_linear_displacement();
+  check_bounda_time_until_value();
 
   if ( using_define ) {
     pri( "\n\nError: start_define not closed." );

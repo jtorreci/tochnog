@@ -2358,6 +2358,7 @@ long int  check_unknowns_are_specified( long int task );
 void      check_used_report( void );
 void      check_element_node( long int check_element_node_switch );
 void      check_updated_linear_displacement( void );
+void      check_bounda_time_until_value( void );
 void      check_data_integrity( void );
 void      check_nan_results( long int check_nan_switch );
 void      crack( void );
@@ -2925,6 +2926,8 @@ long int  data_item_value( long int name, long int index, long int number,
 long int  control_timestep_until_reached( long int icontrol );
 long int  materi_memory_default( void );
 long int  convection_apply_switch( void );
+void      node_options_mesh( long int inod, long int options_mesh[],
+            long int node_mesh[] );
 long int  materi_apply_gate_off( long int global_item, long int control_item );
 long int  groundflow_apply_off( void );
 void      groundflow_apply_transform( void );

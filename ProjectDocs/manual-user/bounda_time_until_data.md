@@ -80,7 +80,11 @@ reaction of node 1 and reduces the -1.0 load as the reaction falls from
 ## Related records
 
 - `bounda_time_until_value` (3 values, corpus 02-08-2026 variant) is
-  registered as a known keyword but its consumption is PENDING (the
-  25-10-2023 binary rejects the record, so it could not be verified).
+  registered as a known keyword without effect: it is not in the
+  Professional manual and its values could not be identified. Since
+  2026-12-08 the run warns "Warning: bounda_time_until_value has no effect
+  in Tochnog GNU (use bounda_time_until_value_minimum)." (BACKLOG C163,
+  DIVERGENCES `C163-UNTIL-VALUE`; test
+  `bounda_time_until_value_warning1`).
 - `bounda_time_until_force` (GNU, 2026-08-05) covers the reaction-force
   case with a simpler linear reduction.

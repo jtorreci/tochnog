@@ -81,6 +81,22 @@ void general( long int element, long int name, long int nnol, long int element_g
 
   db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   options_convection = convection_apply_switch();
+  // node_convection_apply (manual Professional 6.880, C163 2026-12-08):
+  // -no switches the material convection off in the equations (rows) of
+  // that node when convection_apply / control_convection_apply switch it
+  // on for the mesh. Measured on the Professional 02-08-2026 (1D condif2
+  // variant): the row of the node keeps only the diffusion.
+  long int node_convection_off[MNOL], node_mesh_all[MNOL*MDIM];
+  for ( long int knol=0; knol<nnol; knol++ ) {
+    long int nca=-YES, lnca=0;
+    double dnca[1];
+    node_convection_off[knol] = 0;
+    node_options_mesh( nodes[knol], options_mesh, &node_mesh_all[knol*MDIM] );
+    if ( options_convection!=-NO &&
+         db( NODE_CONVECTION_APPLY, nodes[knol], &nca, dnca, lnca,
+           VERSION_NORMAL, GET_IF_EXISTS ) && nca==-NO )
+      node_convection_off[knol] = 1;
+  }
   // Nodal stress recovery (2026-09-15): the absolute weighted average is
   // only valid when the stress dofs are a PURE recovered field. Until
   // 2026-12-06 one case kept the historic incremental lumped update: an
@@ -705,8 +721,10 @@ void general( long int element, long int name, long int nnol, long int element_g
           else if ( dof_type[iuknwn]==-MATERI_VOID_FRACTION && type==-MATERI )
             conv_part = 1.;
 
-          if ( options_convection==-NO || materi_displacement ||
-               ( materi_velocity && options_mesh[jdim]==-FOLLOW_MATERIAL ) )
+          const long int *row_mesh = &node_mesh_all[inol*MDIM];
+          if ( options_convection==-NO || node_convection_off[inol] ||
+               materi_displacement ||
+               ( materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) )
              lagrange = 1;
           else
              lagrange = 0;
@@ -719,7 +737,7 @@ void general( long int element, long int name, long int nnol, long int element_g
           // Professional 02-08-2026: sfnet condif1 / condif5 give the
           // convected temp = 1 with convection_apply -no, -yes or absent).
           long int lagrange_flow = ( materi_displacement ||
-            ( materi_velocity && options_mesh[jdim]==-FOLLOW_MATERIAL ) );
+            ( materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) );
           vel = 0.;
           if ( !lagrange && materi_velocity )
             vel += new_dof[inol*nuknwn+vel_indx+jdim*nder];
@@ -878,6 +896,28 @@ double materi_dynamic_effective( long int *specified )
   if ( specified!=NULL ) *specified = spec;
   if ( disp_primary_reference==-YES ) return 1.;
   return f;
+}
+
+// node_mesh (manual Professional 6.891, C163 2026-12-08): the mesh switch
+// per dimension of node inod; the record overrules mesh (options_mesh) for
+// that node. Measured on the Professional 02-08-2026: it needs ndim words
+// and acts per dimension on the node motion (locate) and on the material
+// convection of the node's equations.
+void node_options_mesh( long int inod, long int options_mesh[],
+  long int node_mesh[] )
+{
+  long int idim=0, length=0, values[MDIM];
+  double ddum[1];
+
+  array_move( options_mesh, node_mesh, ndim );
+  if ( inod>=0 && db( NODE_MESH, inod, values, ddum, length, VERSION_NORMAL,
+       GET_IF_EXISTS ) ) {
+    for ( idim=0; idim<ndim; idim++ ) {
+      if ( values[idim]!=-FOLLOW_MATERIAL && values[idim]!=-FIXED_IN_SPACE )
+        db_error( NODE_MESH, inod );
+      node_mesh[idim] = values[idim];
+    }
+  }
 }
 
 // convection_apply switch (K03). Single source of truth for every

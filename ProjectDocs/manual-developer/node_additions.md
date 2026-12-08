@@ -58,10 +58,8 @@
   trivially; a physically measurable slide-friction verification needs a
   dedicated model (the post-solve node_rhside carries the reaction, not
   the friction term the slide added before the solve).
-- node_mesh / node_convection_apply: registered + parsed but WITHOUT
-  behaviour (the `mesh` per-node record has no GNU consumer; the
-  per-node convection switch would need options_convection surgery).
-  Documented as partial.
+- node_mesh / node_convection_apply: implemented 2026-12-08 (C163), see
+  [node_mesh](node_mesh.md).
 - node_bounded_index / node_geometry_present: print-only records,
   still PENDIENTE (no consumer value in the GNU).
 

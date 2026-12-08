@@ -1418,6 +1418,21 @@ void check_updated_linear_displacement( void )
   }
 }
 
+// bounda_time_until_value (C163, 2026-12-08): registered so that the
+// Professional corpus input validation_14_mesh parses, but without effect:
+// the record is not in the Professional manual and its three values could
+// not be identified. Warn once instead of ignoring it silently.
+void check_bounda_time_until_value( void )
+
+{
+  long int max_index=-1;
+
+  db_max_index( BOUNDA_TIME_UNTIL_VALUE, max_index, VERSION_NORMAL, GET );
+  if ( max_index>=0 )
+    pri( "Warning: bounda_time_until_value has no effect in Tochnog GNU "
+      "(use bounda_time_until_value_minimum)." );
+}
+
 void check_element_node( long int check_element_node_switch )
 
 {

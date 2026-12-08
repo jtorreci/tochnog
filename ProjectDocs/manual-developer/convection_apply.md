@@ -87,7 +87,8 @@ same input names (`convection_apply -yes`, `convection_stabilization
 - `validation_8`: blocked before the physics by the `-veln` bounda_dof
   pseudo-dof (normal-velocity MPC generation, manual 6.22) - not
   implemented in the GNU nor in the GNU-2014 lineage.
-- `node_convection_apply` (6.880) stays registered-without-behaviour.
+- `node_convection_apply` (6.880): implemented 2026-12-08 (C163), see
+  [node_mesh](node_mesh.md) (`general()` row switch).
 
 ## Differences with the Professional version
 

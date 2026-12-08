@@ -421,6 +421,7 @@ page lists its own in "Differences with the Professional version".
 - [processors_maximum](processors_maximum.md) — `processors_maximum switch` (6.1005): `-yes` uses every CPU; default `-yes` as the Professional since F6 (2026-12-07) (F5).
 - [multithread_correctness](multithread_correctness.md) — several threads give the 1-thread results up to round-off (F6 2026-12-07): fixed node_mass leak, support-edge output, contact between mutual targets, post_point on shared faces. Error exit inside the element loop no longer hangs (C165).
 - [axisymmetric_edge_load](axisymmetric_edge_load.md) — consistent ring integral of axisymmetric edge loads (C155).
+- [node_mesh](node_mesh.md) — mesh switch per node and dimension; with node_convection_apply (C163).
 - [processors_partition](processors_partition.md) — accepted, no effect (6.1006) (F5).
 - [print_precision](print_precision.md) — significant digits of every printed value (6.997), default 12 (F5).
 - [print_vtk_calculation](print_vtk_calculation.md) — end-of-run vtk / gmsh / tecplot output: also [print_gmsh_calculation](print_gmsh_calculation.md), [print_tecplot_calculation](print_tecplot_calculation.md) (6.991, 6.998, 6.999); default -no = Professional (owner decision, against the manual -yes) (F5).

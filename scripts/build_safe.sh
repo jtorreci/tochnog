@@ -2228,6 +2228,10 @@ run_ok "$T2026" axisym_edge_load_consistent1
 # C165 (2026-12-08): a nested parallel_sys_routine() call (exit_tn -> post
 # from a worker) runs serially instead of hanging (4 threads).
 expected_error_ok "$T2026" pool_nested_exit_error1
+# C163 (2026-12-08): node_convection_apply / node_mesh (= Professional),
+# bounda_time_until_value warns that it has no effect.
+run_ok "$T2026" node_convection_apply1
+expected_error_ok "$T2026" node_mesh_error1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,
@@ -5276,6 +5280,11 @@ pv_case post_calcul_privec_equal1 'node 7: three mutually orthogonal privec vect
 # C138 (2026-12-08): more than 20 post_calcul values (MCALCUL 95; = Professional)
 pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
   '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 27 ]'
+# C163 (2026-12-08): node_mesh per node / dimension; bounda_time_until_value warning
+pv_case node_mesh1 'node 4 at (2, 1), node 3 at (0, 1)' \
+  'grep -Eq "^ *node +4 +2 +1 *$" ${t}.dbs && grep -Eq "^ *node +3 +0 +1 *$" ${t}.dbs'
+pv_case bounda_time_until_value_warning1 'warning bounda_time_until_value has no effect' \
+  'grep -q "Warning: bounda_time_until_value has no effect" ${t}.out'
 # C167 (2026-12-08): control_print_database -no prints nothing (= Professional)
 pv_case control_print_database_no1 'only <base>.dbs, no tn.tmp' \
   '[ "$(ls *.dbs | tr "\n" " ")" = "${t}.dbs " ] && ! ls tn.tmp >/dev/null 2>&1'

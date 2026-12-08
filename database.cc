@@ -7478,7 +7478,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[NODE_MESH],"node_mesh");
   type[NODE_MESH] = INTEGER;
-  data_length[NODE_MESH] = 1;
+  data_length[NODE_MESH] = ndim; // as mesh (C163; the Professional needs ndim words)
   version_all[NODE_MESH] = 1;
   data_class[NODE_MESH] = NODE;
   data_required[NODE_MESH] = NODE;
