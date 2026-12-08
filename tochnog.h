@@ -1667,7 +1667,7 @@ enum {
   BOUNDA_BASELINE_CORRECTION_PARAMETERS,
   // KEYWORDS BATCH C (2026-09-04): small keyword clusters blocking
   // corpus tests. Appended at the end of the enum to keep existing
-  // values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // values stable.
   GROUP_SPRING_MEMORY,
   GROUP_SPRING_STIFFNESS_NONLINEAR,
   ELEMENT_SPRING_STRAIN,
@@ -1739,7 +1739,7 @@ enum {
   // undrained analysis) + its average + the -young_apparent/-poisson_
   // apparent post_calcul operators (6.903, apparent E/nu from the last
   // incremental stresses/strains). Appended at the end of the enum to
-  // keep existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // keep existing values stable.
   GROUP_MATERI_UNDRAINED_CAPACITY,
   ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE,
   ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE_AVERAGE,
@@ -1752,8 +1752,7 @@ enum {
   // forces of the removed elements) and control_bounda_relax (+ _geometry,
   // manual 6.108/6.109 - store the nodal RHS of prescribed nodes on a
   // geometry for later relaxation of the boundary conditions). Appended at
-  // the end of the enum to keep existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // the end of the enum to keep existing values stable.
   CONTROL_MESH_CUT_GEOMETRY,
   CONTROL_MESH_CUT_NODE_FORCE,
   CONTROL_BOUNDA_RELAX,
@@ -1769,8 +1768,7 @@ enum {
   // projection_type (6.543) records and the node_geometry_present
   // (6.886) + print_node_geometry_present (6.995) machinery with the
   // -project_inside keyword value. Appended at the end of the enum to
-  // keep existing values stable (tochnog.h and tochnog-mod.h stay in
-  // sync).
+  // keep existing values stable.
   K0,
   K0_SIG,
   ELEMENT_DOF_INITIAL,
@@ -1810,8 +1808,7 @@ enum {
   // PRISM15 (DEV-B prism15 sprint): 15-node serendipity quadratic
   // prism (wedge) element type - the quadratic upgrade of PRISM6 that
   // the Professional supports (corpus prism15.dat). Appended at the
-  // end of the enum to keep existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // end of the enum to keep existing values stable.
   PRISM15,
   // MESH_INTERFACE_TRIANGLE FAMILY (2026-09-07): mesh_interface_triangle_
   // coordinate (manual Professional 6.856, SINGULAR spelling used by the
@@ -1819,7 +1816,7 @@ enum {
   // element_group (6.857) + control_mesh_interface_triangle (6.201):
   // generate zero-thickness interface elements by cutting the tet4 mesh
   // with the triangulated plane. Appended at the end of the enum to keep
-  // existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // existing values stable.
   MESH_INTERFACE_TRIANGLE_COORDINATE,
   MESH_INTERFACE_TRIANGLE_ELEMENT_GROUP,
   CONTROL_MESH_INTERFACE_TRIANGLE,
@@ -1827,7 +1824,7 @@ enum {
   // method selector (-element / -all_nodes). Registered parse-only: the
   // corpus test interface11 carries the record and the GNU GiD printer
   // is self-contained (no method dispatch). Enum append keeps existing
-  // values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // values stable.
   CONTROL_PRINT_GID_METHOD,
   // -veln FAMILY (2026-09-07, DEV-2 sprint -veln): bounda_dof/-veln
   // (manual Professional 6.22 - prescribe zero velocity NORMAL to a
@@ -1837,8 +1834,7 @@ enum {
   // -veln bounda generated (regeneration bookkeeping), +
   // BOUNDA_VELN_MESH_FINGERPRINT (INTERNAL, indexed by bounda record:
   // [mesh fingerprint, start index, count] of the generated records).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   VELN,
   MPC_FROM_BOUNDA,
   BOUNDA_VELN_MESH_FINGERPRINT,
@@ -1851,7 +1847,7 @@ enum {
   // -incremental_driver_* experiment values below are name-only records
   // (like -yes/-no). Ground truth + probes:
   // ProjectDocs/manual-developer/incremental_driver.md. Enum append keeps
-  // existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // existing values stable.
   INCREMENTAL_NTIME,
   INCREMENTAL_DRIVER,
   INCREMENTAL_DRIVER_COMBINED,
@@ -1882,42 +1878,36 @@ enum {
   // control_mesh_delete_geometry family (manual Professional 6.174/6.175):
   // _stop destroys the remaining delete factors and reactivates the
   // partially deleted elements; _stop_geometry restricts the stop to a
-  // geometry entity. Enum append keeps existing values stable
-  // (tochnog.h and tochnog-mod.h stay in sync).
+  // geometry entity. Enum append keeps existing values stable.
   CONTROL_MESH_DELETE_GEOMETRY_STOP,
   CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY,
   // damage effective stress (2026-09-29): INTERNAL per-integration-point
   // record holding the effective (undamaged) stress of materi_damage
   // (no Professional counterpart; not readable from the input file).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE,
   // element_normal (manual Professional 6.445, 2026-09-30): inward normal
   // of an element with respect to the mesh boundary, generated when a
   // group needs it (group_materi_plasti_*_direct_normal_automatic).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_NORMAL,
   UPDATED_JAUMANN,
   // group_integration_method -reduced + group_integration_method_reduced_
   // factor (manual Professional 6.620/6.621, C80 F4 T6f 2026-10-16).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   REDUCED,
   GROUP_INTEGRATION_METHOD_REDUCED_FACTOR,
   // group_element_selective_reduced_integration -volumetric (C80.1) /
   // -lambda (C80.2; replaces the removed -both IN PLACE so the
   // numbering is unchanged) (GNU-only extension, F4 T6f 2026-10-16).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   VOLUMETRIC,
   LAMBDA,
   ONLY,
   // mesh_boundary + element_boundary (manual Professional 6.816/6.417)
   // and print_element_geometry_present (+ _node_type) with its print
   // record element_geometry_present (6.975/6.976/6.427) (F5 T2 V3).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   MESH_BOUNDARY,
   ELEMENT_BOUNDARY,
   MESH_CORRECT,
@@ -1926,15 +1916,13 @@ enum {
   ELEMENT_GEOMETRY_PRESENT,
   // element_truss_strain(_temperature) (6.451/6.452), node_bounded_index
   // (6.879), element_print_group_data_values (6.446) (F5 T2 V4).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_TRUSS_STRAIN,
   ELEMENT_TRUSS_STRAIN_TEMPERATURE,
   NODE_BOUNDED_INDEX,
   ELEMENT_PRINT_GROUP_DATA_VALUES,
   // element_intpnt_h / _iso_coord / _method / _npoint (6.438 / 6.439 /
-  // 6.442 / 6.443) (F5 T2 V4b). Enum append keeps existing values stable
-  // (tochnog.h and tochnog-mod.h stay in sync).
+  // 6.442 / 6.443) (F5 T2 V4b). Enum append keeps existing values stable.
   ELEMENT_INTPNT_H,
   ELEMENT_INTPNT_ISO_COORD,
   ELEMENT_INTPNT_METHOD,
@@ -1942,7 +1930,7 @@ enum {
   // group_beam_direction_z (6.593), group_beam_direction_z_reference_
   // point (6.594), element_beam_direction_z (6.415) and element_beam_
   // force_moment (6.416) (F5 T2 V4c). Enum append keeps existing values
-  // stable (tochnog.h and tochnog-mod.h stay in sync).
+  // stable.
   GROUP_BEAM_DIRECTION_Z,
   GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT,
   ELEMENT_BEAM_DIRECTION_Z,
@@ -2062,11 +2050,10 @@ enum {
   PRISM12,
   // node_normal (C14, 2026-11-29): the node normals element_normal_set
   // builds element_normal from, printed in the database as the
-  // Professional does (tochnog.h and tochnog-mod.h stay in sync).
+  // Professional does.
   NODE_NORMAL,
   // element_intpnt_coord / _detf / _dof_average (2026-12-01): written by
-  // the Professional for every element; computed in element_intpnt_set
-  // (tochnog.h and tochnog-mod.h stay in sync).
+  // the Professional for every element; computed in element_intpnt_set.
   ELEMENT_INTPNT_COORD,
   ELEMENT_INTPNT_DETF,
   ELEMENT_INTPNT_DOF_AVERAGE,
