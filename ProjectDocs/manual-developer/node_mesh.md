@@ -13,8 +13,8 @@
   `convection_apply_switch()` is not `-no`) are computed once; the
   `lagrange` / `lagrange_flow` decisions of row node `inol` use them.
 - `check.cc` `check_bounda_time_until_value()` (called from input.cc after
-  the other input checks): one warning when any `BOUNDA_TIME_UNTIL_VALUE`
-  record exists.
+  the other input checks): error when any `BOUNDA_TIME_UNTIL_VALUE` record
+  exists (see [bounda_time_until_data](bounda_time_until_data.md)).
 
 ## Verification
 
@@ -28,11 +28,10 @@ Professional 02-08-2026 probes (scratch c163):
   convects with the new velocity. Pre-existing, not part of C163.
 
 Tests: `node_convection_apply1`, `node_mesh1`, `node_mesh_error1`,
-`bounda_time_until_value_warning1`.
+`bounda_time_until_value_error1`.
 
 ## Pending
 
 - The mixed-element convection difference (C163-NODE-MESH-MIXED).
 - `beam.cc`, `truss.cc`, `spring.cc`, `conspr.cc`, `contact.cc` read only
   `OPTIONS_MESH`.
-- `bounda_time_until_value`: semantics unknown.

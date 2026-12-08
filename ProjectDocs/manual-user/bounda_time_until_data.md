@@ -37,25 +37,32 @@ bounda_time_until_value_minimum index wanted start
 - `wanted` — monitored value at which the applied load becomes 0.
 - `start` — monitored value below which the load starts to be reduced.
 
-## Semantics (verified against the Professional binary 25-10-2023)
+## Semantics (Professional 02-08-2026, measured 2026-12-08)
 
 The load of the `bounda_time` record with the same index is multiplied
-by a quadratic reduction factor:
+by a factor that depends on the monitor `m` (the data item value of the
+PREVIOUS time step) and on the raw values `W = wanted*first` and
+`S = start*first`:
 
 ```
-factor = clamp( ((monitor/first - wanted) / (start - wanted))^2 , 0, 1 )
+m <  W        : factor 0
+W <= m < S    : factor ((m - W) / (S - W))^2   (at most 1)
+otherwise     : factor 1
 ```
 
-where:
-
-- `monitor` is the value of the data item of the PREVIOUS time step;
-- `first` is the value of the monitor when the mechanism starts (written
-  to the database as `bounda_time_until_first`).
-
-So while `monitor >= start*first` the full load is applied, and the load
-decreases quadratically to zero as `monitor` approaches `wanted*first`.
-The applied factor of the last step is written to the database as
-`bounda_time_until_used` (same output records as the Professional .dbs).
+- `first` is the monitor value when the mechanism starts (written to the
+  database as `bounda_time_until_first`).
+- `bounda_time_until_used` (the factor) is written only in the middle
+  range.
+- The comparisons use the raw values, not `m/first`: with a negative
+  monitor (for example a summed `node_rhside` reaction) "lower" means
+  more negative. Tests `bounda_time_until_minimum_negative1` (reduction
+  from t = 0.5, velx 0.0928345 at t = 0.7) and
+  `bounda_time_until_minimum_reached1` (load 0 once `W` is passed).
+- Until 2026-12-08 the GNU used `clamp(((m/first - wanted)/(start -
+  wanted))^2)` only when `start > wanted` (verified on the 25-10-2023
+  binary with a positive monitor, where both rules agree, e.g. corpus
+  `until1`).
 
 ## Example (corpus test until1.dat, passes rc=0)
 
@@ -79,12 +86,13 @@ reaction of node 1 and reduces the -1.0 load as the reaction falls from
 
 ## Related records
 
-- `bounda_time_until_value` (3 values, corpus 02-08-2026 variant) is
-  registered as a known keyword without effect: it is not in the
-  Professional manual and its values could not be identified. Since
-  2026-12-08 the run warns "Warning: bounda_time_until_value has no effect
-  in Tochnog GNU (use bounda_time_until_value_minimum)." (BACKLOG C163,
-  DIVERGENCES `C163-UNTIL-VALUE`; test
-  `bounda_time_until_value_warning1`).
+- `bounda_time_until_value` (3 values, corpus `validation_14_mesh`) is
+  not known to the Professional 02-08-2026 (it stops on that very input:
+  "I do not know : bounda_time_until_value") nor in its manual. The GNU
+  stops the same way (test `bounda_time_until_value_error1`).
+- `bounda_time_until_value_maximum` exists in the Professional binary but
+  stops with "Error detected for data item :
+  bounda_time_until_value_maximum" whatever its values (probes
+  2026-12-08); not in its manual and not in the GNU.
 - `bounda_time_until_force` (GNU, 2026-08-05) covers the reaction-force
   case with a simpler linear reduction.

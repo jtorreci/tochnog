@@ -416,7 +416,7 @@ page lists its own in "Differences with the Professional version".
 - [processors_maximum](processors_maximum.md) — record `PROCESSORS_MAXIMUM`, `available_processors()` in `top.cc`; force_point threading fix (F5).
 - [multithread_correctness](multithread_correctness.md) — F6: serial call of parallel_* routines, per-node clears in parallel_new_dof_before, support-edge zeroing in element_loop, serial contact, post_point lowest element, thread_local routine stack. Nested-call guard (C165); syssgi serial guard (C158).
 - [axisymmetric_edge_load](axisymmetric_edge_load.md) — area.cc axisym_side_radius(), consistent r_eff (C155).
-- [node_mesh](node_mesh.md) — node_options_mesh(), node_convection_off in general(), bounda_time_until_value warning (C163).
+- [node_mesh](node_mesh.md) — node_options_mesh(), node_convection_off in general() (C163).
 - [processors_partition](processors_partition.md) — registered, not consumed (F5).
 - [print_precision](print_precision.md) — `TN_PRECISION` = `tn_print_precision` (F5).
 - [print_global_defaults](print_global_defaults.md) — `print_option()` (global record, control record overrules), end-of-run prints in `exit_tn`, vtk `element_group` CELL_DATA, frd freecad / prepomax extrusion; pointer pages for the 10 keywords (F5).

@@ -1,9 +1,10 @@
 (
-C163 (2026-12-08): bounda_time_until_value is registered (Professional
-corpus validation_14_mesh) but has no effect in the GNU: its three values
-are not in the Professional manual. The run warns once and gives the
-result without it (temp 0.975 / 0.9 / 0.675). Checked in
-scripts/build_safe.sh.
+bounda_time_until_value (corpus validation_14_mesh) is unknown to the
+Professional 02-08-2026, which stops on it ("I do not know :
+bounda_time_until_value", also on validation_14_mesh itself); it is not
+in its manual. The GNU stops the same way (2026-12-08; before C163 it
+ignored the record, then warned).
+EXPECTED_ERROR: I do not know : bounda_time_until_value
 )
 echo -no
 number_of_space_dimensions 1

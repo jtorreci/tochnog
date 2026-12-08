@@ -1056,18 +1056,31 @@ void bounda( )
             db( BOUNDA_TIME_UNTIL_FIRST, iboun, idum, &bounda_until_first,
               ldum, VERSION_NORMAL, PUT );
           }
-          if ( bounda_until_first!=0. &&
-               bounda_until_start>bounda_until_wanted ) {
-            double ratio = ( bounda_until_monitor/bounda_until_first
-              - bounda_until_wanted ) /
-              ( bounda_until_start - bounda_until_wanted );
-            if ( ratio<0. ) ratio = 0.;
-            if ( ratio>1. ) ratio = 1.;
+          // Professional 02-08-2026 (probes "until", 2026-12-08): the
+          // monitor m is compared with the raw values W = wanted*first
+          // and S = start*first (not the ratio m/first: with a negative
+          // first, e.g. a reaction force, the comparisons flip).
+          //   m < W      : factor 0
+          //   W <= m < S : factor ((m-W)/(S-W))^2, at most 1
+          //   otherwise  : factor 1
+          // bounda_time_until_used is written only in the middle range.
+          double until_w = bounda_until_wanted*bounda_until_first,
+            until_s = bounda_until_start*bounda_until_first;
+          long int until_put = 0;
+          if      ( bounda_until_monitor<until_w )
+            bounda_until_factor = 0.;
+          else if ( bounda_until_monitor<until_s && until_s!=until_w ) {
+            double ratio = ( bounda_until_monitor - until_w ) /
+              ( until_s - until_w );
             bounda_until_factor = ratio*ratio;
+            if ( bounda_until_factor>1. ) bounda_until_factor = 1.;
+            until_put = 1;
           }
-          ldum = 1;
-          db( BOUNDA_TIME_UNTIL_USED, iboun, idum, &bounda_until_factor,
-            ldum, VERSION_NORMAL, PUT );
+          if ( until_put ) {
+            ldum = 1;
+            db( BOUNDA_TIME_UNTIL_USED, iboun, idum, &bounda_until_factor,
+              ldum, VERSION_NORMAL, PUT );
+          }
           load *= bounda_until_factor;
         }
 

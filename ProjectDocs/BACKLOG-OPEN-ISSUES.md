@@ -3437,10 +3437,12 @@ Original report:
 
 - **Resolution**: `node_convection_apply` and `node_mesh` implemented
   (general.cc / locate.cc, = Professional probes; mixed-element convection
-  close, DIVERGENCES C163-NODE-MESH-MIXED); `bounda_time_until_value` warns
-  that it has no effect (DIVERGENCES C163-UNTIL-VALUE). Tests
+  close, DIVERGENCES C163-NODE-MESH-MIXED); `bounda_time_until_value` is an error
+  as in the Professional, which does not know it (follow-up the same day;
+  the until rule of `_minimum` now compares raw values, = Professional). Tests
   `node_convection_apply1`, `node_mesh1`, `node_mesh_error1`,
-  `bounda_time_until_value_warning1`.
+  `bounda_time_until_value_error1`, `bounda_time_until_minimum_negative1`,
+  `bounda_time_until_minimum_reached1`.
 
 - **Found**: the three records are registered (`database.cc:7269`,
   `:7479`, `:420`) but no other source file reads `NODE_CONVECTION_APPLY`,
