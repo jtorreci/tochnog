@@ -96,10 +96,12 @@ rc=0). The Professional 02-08-2026 also parses it but applies nothing
 
 ## Pending / notes
 
-- `geometry_set` combined with `bounda_time`: in a probe the Professional
-  gave `temp=1` everywhere (ignoring the time table) while the GNU gave 10;
-  the same divergence appears with purely geometric set members, so it is a
-  `geometry_set` difference, not a `geometry_list` one. Not investigated.
+- `geometry_set` combined with `bounda_time` (BACKLOG C161, closed
+  2026-12-09): an early probe recorded `temp=1` in the Professional and
+  10 in the GNU; it does not reproduce with the Professional 02-08-2026:
+  a set of a `geometry_point`, a set of a `geometry_list` and the point
+  itself give the same temperatures in both programs (test
+  `geometry_set_bounda_time1`).
 - `change_geometry` on a list: GNU stops with "Sorry"; the Professional
   behaviour was not measured.
 - An undefined list index stops with the database error of `db_int`.

@@ -5294,6 +5294,8 @@ run_ok "$T2026" mrange_value_range_expanded1
 expected_error_ok "$T2026" mrange_value_range_error1
 run_ok "$T2026" mrange_geometry_set1
 run_ok "$T2026" bounda_dof_node_list1
+# C161 (2026-12-09): geometry_set with bounda_time (= Professional)
+run_ok "$T2026" geometry_set_bounda_time1
 # C175 (2026-12-08): post_node with a node range (= Professional)
 run_ok "$T2026" post_node_range1
 # C139 (2026-12-08): post_calcul item names as target / print items
