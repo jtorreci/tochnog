@@ -16,10 +16,10 @@ Branch: dev/solver-interface (after 9c85caa). Delivery: ask-on-risk, work-unit c
 
 | id | specs | route | status | evidence |
 |---|---|---|---|---|
-| T1 | S5 | inline | done (COMMIT) | build script + static libs; build_safe links them when present |
-| T2 | S2, S3, S4 | inline | done (COMMIT) | backends + enums + selection; tests (analytic SPD, unsymmetric fallback) |
-| T3 | S6 | inline (omen) | done (COMMIT) | corpus run vs SuperLU (tolerance), timing steady / mact / big / 3D |
-| T4 | S1-S6 | inline | done (COMMIT) | manuals, DIVERGENCES class C, SEGUIMIENTO, READMEs |
+| T1 | S5 | inline | done (51e2a8b) | build script + static libs; build_safe links them when present |
+| T2 | S2, S3, S4 | inline | done (51e2a8b) | backends + enums + selection; tests (analytic SPD, unsymmetric fallback) |
+| T3 | S6 | inline (omen) | done (51e2a8b) | corpus run vs SuperLU (tolerance), timing steady / mact / big / 3D |
+| T4 | S1-S6 | inline | done (51e2a8b) | manuals, DIVERGENCES class C, SEGUIMIENTO, READMEs |
 
 ## Log
 
