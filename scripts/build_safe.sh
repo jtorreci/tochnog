@@ -5260,6 +5260,10 @@ pv_case control_print_database_separate_index1 '<base>_0.dbs at t=1 and <base>_1
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0.dbs ${t}_12.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0.dbs)" = 1 ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_12.dbs)" = 2 ] && grep -q "^node_dof " ${t}_12.dbs && ! ls tn.tmp >/dev/null 2>&1'
 pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs .. _0003.dbs, the third at t=1.5' \
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}_0002.dbs ${t}_0003.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0002.dbs)" = 1.5 ] && grep -q "^node_dof " ${t}_0003.dbs'
+# C137 (2026-12-08): three equal principal values give three orthogonal
+# -privec vectors (= Professional), not one eigenvector twice
+pv_case post_calcul_privec_equal1 'node 7: three mutually orthogonal privec vectors of length 2' \
+  'LC_ALL=C awk '"'"'/^node_dof_calcul +7 /{for(i=0;i<9;i++)v[i]=$(i+3); ok=1; for(a=0;a<3;a++){l=0; for(k=0;k<3;k++) l+=v[3*a+k]^2; if (l<3.9||l>4.1) ok=0; for(b=a+1;b<3;b++){d=0; for(k=0;k<3;k++) d+=v[3*a+k]*v[3*b+k]; if (d<-1e-6||d>1e-6) ok=0}} f=1} END{exit !(f&&ok)}'"'"' ${t}.dbs'
 # C167 (2026-12-08): control_print_database -no prints nothing (= Professional)
 pv_case control_print_database_no1 'only <base>.dbs, no tn.tmp' \
   '[ "$(ls *.dbs | tr "\n" " ")" = "${t}.dbs " ] && ! ls tn.tmp >/dev/null 2>&1'
