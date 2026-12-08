@@ -1,0 +1,31 @@
+( spring1_projection1 solved with -matrix_superlu: the node of a
+  single-node -spring1 element has no node_node record, and the
+  Cuthill-McKee ordering of the assembled solvers stopped on it
+  ("Error detected for data item : node_node"). Same targets.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+end_initia
+node 1 0. 0.
+node 2 1. 0.
+element 1 -spring1 2
+group_type 0 -spring
+group_spring_stiffness 0 10.
+group_spring_direction 0 1.0 0.0
+bounda_dof 1 1 -velx -vely
+bounda_time 1 0.
+bounda_dof 2 2 -velx
+bounda_time 2 -0.2
+bounda_dof 3 2 -vely
+bounda_time 3 0.5
+control_timestep 10 1.0 1.
+control_solver 10 -matrix_superlu
+target_item 20 -element_spring_force 1 0
+target_value 20 -2. 1.e-9
+target_item 21 -node_rhside 2 -velx
+target_value 21 2. 1.e-9
+target_item 22 -node_rhside 2 -vely
+target_value 22 0. 1.e-9
+end_data

@@ -345,7 +345,12 @@ static long int disp_primary_gate( long int task )
 {
   long int ldum_gate = 0, idum_gate[1], maxg = -1;
   double f_gate = 0., ddum_gate[1];
-  if ( task!=-MATRIX_ITERATIVE_BICG ) return 0;
+  // the solvers that can solve the same assembled system twice: the
+  // Bi-CG and the assembled backends (not the band LU, dgbsv overwrites
+  // its matrix; not PETSc)
+  if ( task!=-MATRIX_ITERATIVE_BICG && task!=-MATRIX_SUPERLU &&
+       task!=-MATRIX_PARDISO && task!=-MATRIX_CHOLMOD &&
+       task!=-MATRIX_UMFPACK && task!=-MATRIX_AMGCL ) return 0;
   {
     long int spec_gate = 0;
     f_gate = materi_dynamic_effective( &spec_gate );
@@ -784,7 +789,7 @@ void solve( long int task )
   // At iterations >= 2 the scheme is a one-shot map: solve() returns
   // without a correction. The gate (disp_primary_gate) is deliberately
   // conservative: only the plain mechanical transient (elastic,
-  // inertia_apply -yes, Bi-CG, no plasticity/damping/viscosity/flow/
+  // inertia_apply -yes, Bi-CG or an assembled backend, no plasticity/damping/viscosity/flow/
   // heat/damage extras) takes the new branch; everything else keeps the
   // historic path untouched.
   // ---------------------------------------------------------------------
@@ -998,7 +1003,13 @@ void solve( long int task )
         {
           anything_ordered = 1;
           ordering_has_been_done[inod] = 1;
-          db( NODE_NODE, inod, node_node, ddum, nnod, VERSION_NORMAL, GET );
+          // a node of a single-node element only (-spring1, -mass) has no
+          // NODE_NODE record (2026-12-08: spring1_projection1 stopped with
+          // "Error detected for data item : node_node" under every
+          // assembled solver; solve_band_retry already reads it this way)
+          nnod = 0;
+          db( NODE_NODE, inod, node_node, ddum, nnod, VERSION_NORMAL,
+            GET_IF_EXISTS );
           for ( jj=0; jj<nnod; jj++ )
           {
             jnod = labs(node_node[jj]);
@@ -1377,57 +1388,63 @@ void solve( long int task )
         }
         succesful = 1;
       }
-      // DEV-B displacement-primary second solve: x1 is the first velocity
-      // correction dt*w1.  Therefore x2 solves the SAME (M/dt + dt*K)
-      // system with right-hand side (M/dt)*x1 = M*w1; the returned
-      // correction is dv = 2*x1 - x2 = dt*a with
-      // a = alpha(dt^2 M^-1 K) M^-1 r (see the block comment above).
-      // Only taken when the FIRST Bi-CG solve of the gated iteration-1
-      // system converged; otherwise the plain solve above is kept
-      // (graceful degradation to the historic f=0 semantics).
-      if ( disp_primary_pass && succesful ) {
-        disp_x1 = get_new_dbl( solve_nlocal );
-        disp_x2 = get_new_dbl( solve_nlocal );
-        array_move( solve_b, disp_x1, solve_nlocal );
-        for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
-          if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
-          for ( long int ipuk_dp=0; ipuk_dp<npuknwn; ipuk_dp++ ) {
-            long int ig_dp = inod_dp*npuknwn + ipuk_dp;
-            long int il_dp = solve_global_local[ig_dp];
-            if ( il_dp!=-NO && il_dp>=0 )
-              solve_b[il_dp] = disp_mass_dt[ig_dp] * disp_x1[il_dp];
-          }
-        }
-        // The second right-hand side is M*x1.
-            // solve_iterative_bicg() retains its iterate in solve_x between
-            // calls. The second independent system must start at x=0.
-            array_set( solve_x, 0., solve_nlocal );
-            for ( long int i_dp=0; i_dp<solve_nlocal; i_dp++ )
-              solve_b_temp[i_dp+1] = solve_b[i_dp];
-            if (
-            bicg->solve( solve_b )==1 ) {
-          array_move( solve_b, disp_x2, solve_nlocal );
-        }
-        else {
-          // no LU retry on this second solve: keep the full diagnostic
-          if ( solve_iterative_bicg_breakdown )
-            solve_iterative_bicg_breakdown_report();
-          // second solve failed: keep the first solve only (x2 = 0
-          // degrades the correction to 2*x1, still far closer to the
-          // Professional map than the historic explicit update)
-          array_set( disp_x2, 0., solve_nlocal );
-          pri( "Warning: displacement-primary second solve did not "
-            "converge - using the first solve only" );
-        }
-        for ( long int i_dp=0; i_dp<solve_nlocal; i_dp++ ) {
-          solve_b[i_dp] = 2.*disp_x1[i_dp] - disp_x2[i_dp];
-          solve_b_temp[i_dp+1] = solve_b[i_dp];
-        }
-      }
     }
     else if ( linear_solver==NULL ||
               linear_solver->kind()==LINEAR_SOLVER_BAND )
       succesful = 1;
+    // DEV-B displacement-primary second solve: x1 is the first velocity
+    // correction dt*w1.  Therefore x2 solves the SAME (M/dt + dt*K)
+    // system with right-hand side (M/dt)*x1 = M*w1; the returned
+    // correction is dv = 2*x1 - x2 = dt*a with
+    // a = alpha(dt^2 M^-1 K) M^-1 r (see the block comment above).
+    // Only taken when the FIRST solve of the gated iteration-1 system
+    // succeeded; otherwise the plain solve above is kept (graceful
+    // degradation to the historic f=0 semantics). The second solve uses
+    // the solver of the first one: the Bi-CG (also after an assembled
+    // backend fell back to it) or the assembled backend, whose row
+    // lists stay intact after solve() (2026-12-08: before, the scheme
+    // was Bi-CG only and every assembled solver missed the Professional
+    // target on materi_dynamic < 1).
+    if ( disp_primary_pass && succesful ) {
+      LinearSolver *dp_solver = bicg!=NULL ? bicg : linear_solver;
+      disp_x1 = get_new_dbl( solve_nlocal );
+      disp_x2 = get_new_dbl( solve_nlocal );
+      array_move( solve_b, disp_x1, solve_nlocal );
+      for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
+        if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
+        for ( long int ipuk_dp=0; ipuk_dp<npuknwn; ipuk_dp++ ) {
+          long int ig_dp = inod_dp*npuknwn + ipuk_dp;
+          long int il_dp = solve_global_local[ig_dp];
+          if ( il_dp!=-NO && il_dp>=0 )
+            solve_b[il_dp] = disp_mass_dt[ig_dp] * disp_x1[il_dp];
+        }
+      }
+      // The second right-hand side is M*x1.
+      // solve_iterative_bicg() retains its iterate in solve_x between
+      // calls. The second independent system must start at x=0.
+      array_set( solve_x, 0., solve_nlocal );
+      for ( long int i_dp=0; i_dp<solve_nlocal; i_dp++ )
+        solve_b_temp[i_dp+1] = solve_b[i_dp];
+      if ( dp_solver->solve( solve_b )==1 ) {
+        array_move( solve_b, disp_x2, solve_nlocal );
+      }
+      else {
+        // no LU retry on this second solve: keep the full diagnostic
+        if ( dp_solver->kind()==LINEAR_SOLVER_BICG &&
+             solve_iterative_bicg_breakdown )
+          solve_iterative_bicg_breakdown_report();
+        // second solve failed: keep the first solve only (x2 = 0
+        // degrades the correction to 2*x1, still far closer to the
+        // Professional map than the historic explicit update)
+        array_set( disp_x2, 0., solve_nlocal );
+        pri( "Warning: displacement-primary second solve did not "
+          "converge - using the first solve only" );
+      }
+      for ( long int i_dp=0; i_dp<solve_nlocal; i_dp++ ) {
+        solve_b[i_dp] = 2.*disp_x1[i_dp] - disp_x2[i_dp];
+        solve_b_temp[i_dp+1] = solve_b[i_dp];
+      }
+    }
     if ( !succesful ) {
       pri( "The solver did not find a solution." );
       exit_tn_on_error();

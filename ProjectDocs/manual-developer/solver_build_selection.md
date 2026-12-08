@@ -60,6 +60,24 @@ minimal and the full binary.
   them through the SuperLU retry).
 - Without SuiteSparse: the four CHOLMOD / UMFPACK checks skipped.
 
+## Fixes found by the corpus A/B (2026-12-08)
+
+- `so.cc disp_primary_gate`: the displacement-primary dynamics
+  (`materi_dynamic < 1`) also runs with the assembled backends; see
+  `dynamic_displacement_primary`. Before, every assembled solver missed
+  the Professional target of `dynamic1` (0.0937873 vs 0.095889).
+- `so.cc solve()` Cuthill-McKee ordering of the assembled solvers: it read
+  `NODE_NODE` with `GET`, and the node of a single-node element
+  (`-spring1`) has no record, so `spring1_projection1` stopped with
+  "Error detected for data item : node_node". It now uses `GET_IF_EXISTS`
+  with `nnod = 0`, as `solve_band_retry` does. Test
+  `spring1_assembled_solver1`.
+- Not a defect: `contact_both_targets_threads1` and
+  `materi_plasti_maximum_iterations_default1` miss their targets with
+  every assembled solver. Those targets pin a GNU Bi-CG run of a
+  round-off-sensitive model (contact; plastic points that do not
+  converge), not a Professional value.
+
 ## Hardcoded parameters
 
 | name | value | meaning |

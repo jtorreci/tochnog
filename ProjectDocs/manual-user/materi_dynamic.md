@@ -97,9 +97,23 @@ global + control 0. 0.0958890, control 0.5 0.932818, no record 0.995505.
 Tests: `validation-suite/test-2026/control_materi_dynamic_only1`,
 `control_materi_dynamic_half1`, `truss_dynamic_no_record1`.
 
+## Solver types (2026-12-08)
+
+The displacement-primary scheme (factor below 1) now runs with every
+solver type that solves the assembled system: the default Bi-CG,
+`-matrix_superlu`, `-matrix_pardiso`, `-matrix_cholmod`,
+`-matrix_umfpack` and `-matrix_amgcl`. Before, it ran only with the Bi-CG.
+The other solvers took the old path, so `dynamic1` gave disx 0.0937873
+with them instead of the Professional 0.095889. `-matrix_lapack` still
+takes the old path. Tests: `validation-suite/test-2026/`
+`dynamic_disp_primary_superlu1`, `dynamic_disp_primary_pardiso1`,
+`dynamic_disp_primary_amgcl1`.
+
 ## Differences with the Professional version
 
 - None known for the factor resolution: the former C11 difference
   (`control_materi_dynamic` ignored by the displacement-primary gate,
   truss default memory) was resolved on 2026-10-11 (F4 T6d; BACKLOG C11).
+- With `control_solver -matrix_lapack` a factor below 1 runs the old
+  blended path (the band LU cannot solve the scheme's second system).
   Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

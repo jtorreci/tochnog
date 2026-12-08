@@ -1705,8 +1705,23 @@ if [ -n "$AMGCL_INC" ]; then
     check_fail "matrix_amgcl1" "expected the AMGCL banner and no fallback warning"
   fi
   run_ok "$T2026" matrix_amgcl_unsymmetric1
+  run_ok "$T2026" dynamic_disp_primary_amgcl1
 else
-  check_skip "matrix_amgcl1 / matrix_amgcl_unsymmetric1" "no AMGCL in this build"
+  check_skip "matrix_amgcl1 / matrix_amgcl_unsymmetric1 / dynamic_disp_primary_amgcl1" "no AMGCL in this build"
+fi
+# Displacement-primary transient (materi_dynamic < 1) with an assembled
+#   solver (2026-12-08): the two-solve scheme ran with the Bi-CG only, so
+#   -matrix_superlu / -matrix_pardiso / -matrix_amgcl missed the
+#   Professional target of pro_other/dynamic1 (0.0937873 vs 0.095889).
+#   -matrix_pardiso holds in every build (SuperLU, MKL or the Bi-CG).
+run_ok "$T2026" dynamic_disp_primary_pardiso1
+if [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" dynamic_disp_primary_superlu1
+  # a single-node -spring1 node has no node_node record: the assembled
+  #   solvers' Cuthill-McKee ordering stopped on it (2026-12-08)
+  run_ok "$T2026" spring1_assembled_solver1
+else
+  check_skip "dynamic_disp_primary_superlu1 / spring1_assembled_solver1" "no SuperLU in this build"
 fi
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU
