@@ -1801,6 +1801,7 @@ run_ok "$T2026" hardsoil_kappa_iterations2
 #   materi_plasti_kappa, the return from beyond the asymptote, and the
 #   E50/Eur switch tolerance (all = Professional 02-08-2026)
 run_ok "$T2026" hardsoil_gammap_epph1
+run_ok "$T2026" hardsoil_gammap_epph_small1
 run_ok "$T2026" hardsoil_asymptote1
 run_ok "$T2026" hardsoil_isochoric_switch1
 # F4 T5 / C35 (2026-10-10): post-solve material state pass (top.cc): the

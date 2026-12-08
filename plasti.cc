@@ -631,21 +631,32 @@ void plasti_rule( long int element, long int gr,
         // nor reads.
         gammap = 0.;
         if ( materi_strain_plasti_hardsoil ) {
-          double hs_epp[MDIM*MDIM], hs_epp_princ[MDIM], hs_e1 = 0.;
+          double hs_epp[MDIM*MDIM], hs_epp_princ[MDIM], hs_e1 = 0.,
+            hs_scale = 0.;
           long int hs_k = 0;
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               hs_epp[idim*MDIM+jdim] = hs_epp[jdim*MDIM+idim] =
                 -new_unknowns[hsepp_indx+hs_k*nder];
+              hs_scale = scalar_dmax( hs_scale,
+                scalar_dabs(new_unknowns[hsepp_indx+hs_k*nder]) );
               hs_k++;
             }
           }
-          matrix_eigenvalues( hs_epp, hs_epp_princ );
-          hs_e1 = hs_epp_princ[0];
-          for ( i=1; i<MDIM; i++ )
-            if ( hs_epp_princ[i]>hs_e1 ) hs_e1 = hs_epp_princ[i];
-          gammap = scalar_dabs( 2.*hs_e1 -
-            ( hs_epp_princ[0] + hs_epp_princ[1] + hs_epp_princ[2] ) );
+          if ( hs_scale>0. ) {
+            // matrix_eigenvalues treats its cubic invariant as zero
+            // below an absolute 1e-10 (math.cc EPS_Q): scale the strain
+            // to entries of order 1 so small plastic strains keep exact
+            // principal values
+            array_multiply( hs_epp, hs_epp, 1./hs_scale, MDIM*MDIM );
+            matrix_eigenvalues( hs_epp, hs_epp_princ );
+            array_multiply( hs_epp_princ, hs_epp_princ, hs_scale, MDIM );
+            hs_e1 = hs_epp_princ[0];
+            for ( i=1; i<MDIM; i++ )
+              if ( hs_epp_princ[i]>hs_e1 ) hs_e1 = hs_epp_princ[i];
+            gammap = scalar_dabs( 2.*hs_e1 -
+              ( hs_epp_princ[0] + hs_epp_princ[1] + hs_epp_princ[2] ) );
+          }
         }
         hs_gp_extra = 0.;
         ldum = 0;

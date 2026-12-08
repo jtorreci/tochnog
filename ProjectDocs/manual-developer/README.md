@@ -164,7 +164,7 @@ page lists its own in "Differences with the Professional version".
 - [materi_plasti_cap1_history](materi_plasti_cap1_history.md) — initia: scalar dof pc (basename `pc`), kappa-pattern evolution (general.cc inertia/conv_part, dof.cc clamp >= 0).
 - [group_materi_elasti_hardsoil](group_materi_elasti_hardsoil.md) — Hardening-Soil elastic block in set_stress() (sig3 = largest algebraic eigenvalue = manual's least compressive; E50/Eur switch via the sph max|p| dof; base clamps).
 - [group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md) — Hardening-Soil yield/flow block in plasti_rule() (f = q/(E50(1-q/qa)) - 2q/Eur - gamma_p; qf from Mohr-Coulomb; gamma_p = kappa + gammap_initial record; numeric gotchas of the small-f return).
-- [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md) — initia: shared sph dof (running max |p| in dof.cc), basename `sph`.
+- [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md) — initia: dof at the shared sph_indx (running max |p| in dof.cc), basename `hshis` (Professional name, C157).
 - [materi_strain_plasti_hardsoil](materi_strain_plasti_hardsoil.md) — initia: dedicated plastic-strain dof hsepp (RHS in materi.cc, inertia in general.cc).
 - [materi_strain_plasti_cap](materi_strain_plasti_cap.md) — initia: dedicated dof capepp; consolidated per-model epp RHS block in materi.cc (table of {flag, indx}).
 - [materi_strain_plasti_compression](materi_strain_plasti_compression.md) — initia: dedicated dof cepp (same consolidated RHS block).

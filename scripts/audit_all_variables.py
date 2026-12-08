@@ -608,7 +608,7 @@ FAMILIES = [
     ('elastic strain', r'^epe'),
     ('plastic strain', r'^epp'),
     ('stress', r'^sig[xyz]{2}$'),
-    ('stress pressure history', r'^sph$'),
+    ('stress pressure history', r'^(sph|hshis)$'),
     ('plastic kappa/f', r'^(kap|kapshear|f|fnl|plf)$'),
     ('damage', r'^dam$'),
     ('history variables', r'^(hisv\d+|pc|isa|ig\w*|hsg\w*)$'),
