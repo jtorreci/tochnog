@@ -58,6 +58,20 @@ After one step node 2 has velx 0.02 and node 3 velx 0.01 (Professional
 0.02 / 0.01). A 2D quad4 case is
 `validation-suite/test-2026/contact_element_target_boundary2d1.dat`.
 
+### Contact on a fixed mesh (2026-12-08, BACKLOG C173)
+
+On the default `-fixed_in_space` mesh without `materi_displacement` the
+node coordinates never move. The contacter and the target element are
+then tested at their material position (node plus velocity times time
+step) in every equilibrium iteration, not only in the first one.
+Before, the contact was found in iteration 1 and lost in iteration 2, and
+a contacter that only reached the target within the step kept its
+velocity. Example:
+`validation-suite/test-2026/contact_element_target_fixed_mesh1.dat` (quad4
+falling at vely 100 on a 2x2 target block, 3 iterations): node 10 vely
+-95.0951, target node 7 -19.3295, the same as the Professional
+02-08-2026.
+
 ## Differences with the Professional version
 
 - A target needs more than one layer of elements (manual 6.105). When a

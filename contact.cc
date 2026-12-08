@@ -149,6 +149,14 @@ void parallel_contact( void )
     array_set( options_mesh_contact, -FIXED_IN_SPACE, ndim );
     db( OPTIONS_MESH, 0, options_mesh_contact, ddum, ldum, VERSION_NORMAL,
       GET_IF_EXISTS );
+    // explicit prediction x + v*dtime: in the first iteration, and in
+    // every iteration in a fixed_in_space direction without
+    // displacements, where the stored node never moves (B1, C173)
+    long int contact_predict[MDIM]={0,0,0};
+    for ( idim=0; idim<ndim; idim++ )
+      contact_predict[idim] = ( iteration==1 ||
+        ( !materi_displacement &&
+          options_mesh_contact[idim]==-FIXED_IN_SPACE ) );
     // contact_heatgeneration is the legacy GNU name; contact_heat_generation
     // (manual 6.100) is the Professional name of the same factor (which part
     // of the frictional energy loss Q = eta*Ff*vf becomes heat on the
@@ -204,7 +212,7 @@ void parallel_contact( void )
             if ( materi_displacement ) cont_coord[idim] += 
               new_node_dof[dis_indx+idim*nder];
               // explicit prediction
-            if ( iteration==1 ) cont_coord[idim] += 
+            if ( contact_predict[idim] ) cont_coord[idim] += 
               new_node_dof[vel_indx+idim*nder]*dtime;
             cont_vel[idim] = new_node_dof[vel_indx+idim*nder];
           }
@@ -267,7 +275,7 @@ void parallel_contact( void )
                   for ( idim=0; idim<ndim; idim++ ) {
                     if ( materi_displacement ) tar_coord[inol*ndim+idim] += 
                       new_node_dof[dis_indx+idim*nder];
-                    if ( iteration==1 ) tar_coord[inol*ndim+idim] += 
+                    if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] += 
                       new_node_dof[vel_indx+idim*nder]*dtime;
                     average_tar_coord[idim] += tar_coord[inol*ndim+idim]/nnol;
                     average_tar_vel[idim] += new_node_dof[vel_indx+idim*nder]/nnol;
@@ -451,7 +459,7 @@ void parallel_contact( void )
                           if ( materi_displacement ) 
                             tar_side_coord[inol*ndim+idim] +=
                             new_node_dof[dis_indx+idim*nder];
-                          if ( iteration==1 ) 
+                          if ( contact_predict[idim] ) 
                             tar_side_coord[inol*ndim+idim] +=
                             new_node_dof[vel_indx+idim*nder]*dtime;
                           average_tar_side_coord[idim] += 
@@ -551,20 +559,9 @@ void parallel_contact( void )
                   // plus the explicit prediction), not the stored node
                   // record; on a -fixed_in_space mesh the stored record
                   // never moves and the contact never acted
-                  // on a fixed_in_space mesh without displacements the
-                  // node never moves: keep the material prediction in
-                  // every iteration, not only in the first one
-                double geom_coord[MDIM];
-                array_move( cont_coord, geom_coord, ndim );
-                if ( iteration!=1 && !materi_displacement ) {
-                  for ( idim=0; idim<ndim; idim++ ) {
-                    if ( options_mesh_contact[idim]==-FIXED_IN_SPACE )
-                      geom_coord[idim] += cont_vel[idim]*dtime;
-                  }
-                }
                 geometry( icont, ddum, contact_geometry, inside_target, rdum, 
                   normal_dir, penetration, ddum, PLUS_DISPLACEMENT, 
-                  PROJECT_ON_EDGE, VERSION_NEW, geom_coord );
+                  PROJECT_ON_EDGE, VERSION_NEW, cont_coord );
                 if ( inside_target ) {
                   if ( contact_geometry_switch==-YES ) {
                     array_multiply( normal_dir, normal_dir, -1., ndim );

@@ -2205,6 +2205,10 @@ run_ok "$T2026" contact_target_geometry_switch1
 # every iteration), not the stored node. Pro 02-08-2026: node 5 vely
 # 9.5649e-4, nodes 4/6 99.566. Before: no contact, vely 100.
 run_ok "$T2026" contact_target_geometry_fixed_mesh1
+# C173 (2026-12-08): element targets on a fixed mesh keep the prediction
+# in every iteration (shared contact_predict). Pro: node 7 vely -19.32953,
+# node 10 -95.09508. Before: contact lost after iteration 1, vely -100.
+run_ok "$T2026" contact_element_target_fixed_mesh1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

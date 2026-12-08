@@ -41,6 +41,20 @@
   `contact_element_target_boundary2d1` (2D quad4): RED rc 1 old / GREEN
   rc 0 new; the Professional meets both targets.
 
+## Fixed-mesh prediction (C173, 2026-12-08)
+
+- `contact.cc`, `parallel_contact()`: `contact_predict[idim]` (iteration 1,
+  or `-fixed_in_space` direction without `materi_displacement`) adds
+  `vel*dtime` to `cont_coord`, `tar_coord` and `tar_side_coord`. Before,
+  only iteration 1 predicted: on a fixed mesh the contact of iteration 1
+  was lost in iteration 2, whose solve overwrote it (trace: 3 CONTACT
+  calls per step, only the first with `cont_inod`).
+- Verification: `contact_element_target_fixed_mesh1` (3 iterations):
+  node 7 vely -19.3295, node 10 -95.0951 = Professional 02-08-2026
+  (-19.32953 / -95.09508); with 1 iteration -19.0509 / -94.9851 =
+  Professional; RED on the B1 binary (vely -100). The 7 sfnet contact
+  inputs give byte-identical .dbs before/after.
+
 ## C40 residuals (resolved 2026-11-26)
 
 - `parallel_contact` (`contact.cc`): once `point_el` puts the contacter

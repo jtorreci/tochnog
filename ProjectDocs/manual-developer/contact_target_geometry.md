@@ -54,11 +54,12 @@ created and the dbs output keeps the user's spelling. Same pattern as
   still apply. A `geometry_node_type` override still re-reads the node.
   Every other caller passes nothing and is unchanged.
 - `contact.cc`, `parallel_contact()`: the geometry-target branch passes
-  `geom_coord`, a copy of `cont_coord` (node + displacement + `vel*dtime`
-  on iteration 1, the same position as the element-target branch). On
-  iterations > 1, in every direction whose `OPTIONS_MESH` is
-  `-fixed_in_space` and without `materi_displacement`, `vel*dtime` is
-  added again, because the stored node never moves.
+  `cont_coord` (node + displacement + prediction `vel*dtime`, the same
+  position as the element-target branch). The prediction flag
+  `contact_predict[idim]` is set once per call: iteration 1, or every
+  iteration in a direction whose `OPTIONS_MESH` is `-fixed_in_space`
+  without `materi_displacement`, because the stored node never moves.
+  Since C173 it also drives `tar_coord` and `tar_side_coord`.
 - Cause: `248ce83` (2026-10-08) made `-fixed_in_space` the default mesh;
   the branch had always read the NODE record through
   `geometry(icont, ..., PLUS_DISPLACEMENT, ...)` and only worked while the
@@ -80,9 +81,6 @@ created and the dbs output keeps the user's spelling. Same pattern as
   the base failed. The Professional makes no contact there (C172).
 
 ## Pending
-
-- Element-target branch: same prediction on a fixed mesh after iteration 1
-  (BACKLOG C173).
 
 - Element targets with `contact_target_element_group` need the mesh
   boundary: see `contact_target_element_group.md`.
