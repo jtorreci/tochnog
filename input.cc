@@ -522,14 +522,15 @@ void input( )
     else if ( !strcmp(str,"materi_plasti_hardsoil_history") ) {
       // manual Professional 4.22: the history variable abs(p) (maximum
       // pressure history) for the hardsoil model. Same concept as
-      // materi_stress_pressure_history (4.50): the dof sph is SHARED
-      // (same running max |p| update in dof.cc, same basename). The
-      // loading/unloading switch of group_materi_elasti_hardsoil
-      // (E50 vs Eur) reads this dof (old_unknowns[sph_indx]).
+      // materi_stress_pressure_history (4.50), but its own dof (C171:
+      // with both records the Professional keeps two dofs, each with
+      // its own consumer). The loading/unloading switch of
+      // group_materi_elasti_hardsoil (E50 vs Eur) reads this dof
+      // (old_unknowns[hshis_indx]).
       materi_plasti_hardsoil_history = 1;
-      sph_indx = unknown_indx;
+      hshis_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[sph_indx], -MATERI_PLASTI_HARDSOIL_HISTORY, n*nder );
+      array_set( &dof_type[hshis_indx], -MATERI_PLASTI_HARDSOIL_HISTORY, n*nder );
       array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
     }
     else if ( !strcmp(str,"materi_plasti_rho") ) {

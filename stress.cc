@@ -1134,7 +1134,7 @@ void set_stress( long int element, long int gr,
     // switch below; a strict comparison took Eur on round-off when |p|
     // stays at its maximum (isochoric loading)
     if ( materi_plasti_hardsoil_history &&
-         scalar_dabs(p) < old_unknowns[sph_indx] * ( 1. - 1.e-10 ) ) {
+         scalar_dabs(p) < old_unknowns[hshis_indx] * ( 1. - 1.e-10 ) ) {
       // unloading/reloading
       young = hs_Eur;
       poisson = nuur;

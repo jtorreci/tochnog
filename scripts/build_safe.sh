@@ -2215,6 +2215,10 @@ expected_error_ok "$T2026" diprisco_history_zero_error1
 # C167 (2026-12-08): control_print_database with another word than
 # -yes/-no/-restart/-separate_* is the Professional input error.
 expected_error_ok "$T2026" control_print_database_value_error1
+# C171 (2026-12-08): materi_plasti_hardsoil_history and
+# materi_stress_pressure_history keep two dofs (Professional hardsoil1
+# with both: hshis = stres_pres_his = 189.7098). Before: hshis kept -100.
+run_ok "$T2026" hardsoil_stress_pressure_history_both1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

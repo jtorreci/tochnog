@@ -288,11 +288,14 @@ void parallel_new_dof_diagonal( void )
           // consumers are group_materi_elasti_stress_pressure_history_factor
           // and the hardsoil E50/Eur switch in set_stress() (stress.cc),
           // which read the interpolated dof.
-          iuknwn = sph_indx;
+          // C171: each record has its own dof (sph_indx, hshis_indx)
           tmp = scalar_dabs( -( node_dof_new[stres_indx] +
             node_dof_new[stres_indx+3*nder] +
             node_dof_new[stres_indx+5*nder] ) / 3. );
-          if ( node_dof_new[iuknwn] < tmp ) node_dof_new[iuknwn] = tmp;
+          if ( materi_stress_pressure_history &&
+               node_dof_new[sph_indx] < tmp ) node_dof_new[sph_indx] = tmp;
+          if ( materi_plasti_hardsoil_history &&
+               node_dof_new[hshis_indx] < tmp ) node_dof_new[hshis_indx] = tmp;
         }
         if ( materi_acceleration ) {
           // acceleration records (manual Professional 4.11): the GNU

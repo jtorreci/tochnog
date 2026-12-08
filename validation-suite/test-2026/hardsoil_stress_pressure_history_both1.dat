@@ -1,0 +1,120 @@
+(
+C171 (2026-12-08): materi_plasti_hardsoil_history and
+materi_stress_pressure_history declared together keep two dofs, each
+updated with the maximum |p|. Professional other/hardsoil1 with both
+records, 02-08-2026: hshis = stres_pres_his = 189.7098 at node 1 (GNU
+189.6276, the hardsoil1 value of both programs differs by 0.04 %).
+GNU before: both records wrote sph_indx, so the first-declared dof
+(here hshis) kept its reset value -100.
+)
+( Test from Plaxis, material models manual, section 7.1
+  Triaxial test on hard soil model.
+)
+ 
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_strain_plasti_hardsoil
+materi_plasti_hardsoil_history
+materi_stress_pressure_history
+materi_stress
+end_initia
+
+start_arithmetic
+  eps_geometry 1.e-4
+end_arithmetic
+start_arithmetic
+  radius 1.
+end_arithmetic
+start_arithmetic
+  half_radius radius MULTIPLY 0.5
+end_arithmetic
+start_arithmetic
+  height 1.
+end_arithmetic
+start_arithmetic
+  half_height height MULTIPLY 0.5
+end_arithmetic
+start_define
+  inner_edge  geometry_line counter_a
+end_define
+inner_edge  0. 0. 0. height eps_geometry
+start_define
+  outer_edge  geometry_line counter_a
+end_define
+outer_edge  radius 0. radius height eps_geometry
+start_define
+  lower_edge  geometry_line counter_a
+end_define
+lower_edge  0. 0. radius 0. eps_geometry
+start_define
+  upper_edge  geometry_line counter_a
+end_define
+upper_edge  0. height radius height eps_geometry
+
+node 1  0.  0.
+node 2  radius 0.
+node 3  0. height
+node 4  radius height
+element 1  -quad4 1 2 3 4
+
+group_type 0  -materi
+group_axisymmetric 0  -yes
+group_materi_memory 0  -total_linear
+
+( mohr-coulomb )
+(
+group_materi_elasti_young 0  40000.
+group_materi_elasti_poisson 0  0.33
+group_materi_plasti_mohr_coul 0   0.69813 0. 0.17453
+)
+
+( loose hardsoil )
+(
+group_materi_plasti_hardsoil 0  0.5235 0. 0.0 0.9
+group_materi_elasti_hardsoil 0  20000. 100. 0.333 0.5 60000. 100. 0.2
+)
+
+
+( medium hardsoil )
+group_materi_plasti_hardsoil 0  0.61086 0. 0.08726 0.9
+group_materi_elasti_hardsoil 0  30000. 100. 0.333 0.5 90000. 100. 0.2
+
+
+( dense hardsoil )
+(
+group_materi_plasti_hardsoil 0  0.69813 0. 0.17453 1.
+group_materi_elasti_hardsoil 0  40000. 100. 0.265 0.5 120000. 100. 0.2
+)
+
+bounda_dof 1  -lower_edge -vely 
+bounda_dof 2  -inner_edge -velx 
+bounda_dof 3  -upper_edge -vely
+bounda_time    3  -1.
+
+force_edge_normal          1  -100.
+force_edge_normal_geometry 1  -outer_edge
+
+post_calcul -materi_strain_total -average
+post_point 1 half_radius half_height
+print_filter 1 -post_point_dof -all -sigxx -sigyy -sigzz
+
+control_reset_dof                            1 -hshis
+control_reset_value_constant                 1 -100.
+control_reset_dof                            2 -sigxx -sigyy -sigzz
+control_reset_value_constant                 2 -100.
+
+control_timestep                            10  1.e-4 5.e-2
+(
+control_print                               10 -time_current -post_point_dof -post_node_rhside_ratio
+control_print_history                       10 -post_point_dof 1 -sigyy -post_point_dof_calcul 1 0
+)
+
+target_item 10 -node_dof 1 -hshis
+target_value 10 189.65 0.1
+target_item 11 -node_dof 1 -sph
+target_value 11 189.65 0.1
+end_data

@@ -71,7 +71,7 @@ long int
   cap1_indx=-1,
   mstres_indx=-1, pres_indx=-1, res_indx=-1, rho_indx=-1,
   gsat_indx=-1, pres_grad_indx=-1,
-  rot_indx=-1, scal_indx=-1, stres_indx=-1, sph_indx=-1, substeps_indx=-1,
+  rot_indx=-1, scal_indx=-1, stres_indx=-1, sph_indx=-1, hshis_indx=-1, substeps_indx=-1,
   svloc_indx=-1, svnonloc_indx=-1,
   temp_indx=-1, fscal_indx=-1, vel_indx=-1,
   acc_indx=-1,

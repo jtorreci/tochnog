@@ -10,13 +10,21 @@ elastic law between first loading (`E50`) and unloading/reloading
 first loading, when |p| drops below the maximum (by more than 1e-10
 relative, since 2026-12-08) it is unloading.
 
-This is the SAME concept as `materi_stress_pressure_history` (manual
-4.50): both initialize the shared dof (same running-max update in the
-solver). Initializing either record is sufficient for the hardsoil
-loading/unloading switch. The dof is named `hshis` when
-`materi_plasti_hardsoil_history` initializes it (Professional name,
-since 2026-12-08; before `sph`) and `sph` for
-`materi_stress_pressure_history`.
+This is the same concept as `materi_stress_pressure_history` (manual
+4.50), but each record has its own dof: `hshis` (Professional name,
+since 2026-12-08; before `sph`) for this record, `sph` for
+`materi_stress_pressure_history`. Both hold the running maximum of |p|.
+The hardsoil loading/unloading switch reads `hshis`, so it needs this
+record. Declaring both records keeps both dofs (2026-12-08, BACKLOG
+C171; before, the first-declared dof was never updated). Test:
+`validation-suite/test-2026/hardsoil_stress_pressure_history_both1.dat`.
+
+## Differences with the Professional version
+
+- The GNU updates `hshis` at every node with a stress; the Professional
+  02-08-2026 only inside a hardsoil material (an elastic model with both
+  records: GNU hshis 1.0167, Professional 0). Class B row
+  HSHIS-NON-HARDSOIL.
 
 ## Uso
 

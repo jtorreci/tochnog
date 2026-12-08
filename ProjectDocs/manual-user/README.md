@@ -162,7 +162,7 @@ page lists its own in "Differences with the Professional version".
 - [materi_plasti_cap1_history](materi_plasti_cap1_history.md) — initia: scalar history dof pc (cap1 hardening) in the node_dof records, initial value via node_dof.
 - [group_materi_elasti_hardsoil](group_materi_elasti_hardsoil.md) — Hardening-Soil elastic power law E = Eref*((sig3 + c*cot(phi))/(sigmaref + c*cot(phi)))^m in the minor principal stress, with E50/nu50 first loading vs Eur/nuur unloading (max |p| history switch).
 - [group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md) — Hardening-Soil yield f = q/(E50*(1-q/qa)) - 2q/Eur - gamma_p (phi c psi Rf; qa = qf/Rf with qf from Mohr-Coulomb at failure; hardening = kappa).
-- [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md) — initia: maximum |p| history dof `hshis` for the hardsoil loading/unloading switch.
+- [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md) — initia: maximum |p| history dof `hshis` for the hardsoil loading/unloading switch (own dof, also with materi_stress_pressure_history, C171).
 - [materi_strain_plasti_hardsoil](materi_strain_plasti_hardsoil.md) — initia: hardsoil plastic strain tensor in the node_dof records (dedicated dof epphaxx...).
 - [materi_strain_plasti_cap](materi_strain_plasti_cap.md) — initia: cap plastic strain tensor in the node_dof records (dedicated dof eppcaxx...).
 - [materi_strain_plasti_compression](materi_strain_plasti_compression.md) — initia: compression plastic strain tensor in the node_dof records (dedicated dof eppcoxx...).

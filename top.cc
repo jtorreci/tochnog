@@ -1004,8 +1004,12 @@ void top( void )
                             double p_ps = scalar_dabs( -( node_dof_ps[stres_indx] +
                               node_dof_ps[stres_indx+3*nder] +
                               node_dof_ps[stres_indx+5*nder] ) / 3. );
-                            if ( node_dof_ps[sph_indx] < p_ps )
+                            if ( materi_stress_pressure_history &&
+                                 node_dof_ps[sph_indx] < p_ps )
                               node_dof_ps[sph_indx] = p_ps;
+                            if ( materi_plasti_hardsoil_history &&
+                                 node_dof_ps[hshis_indx] < p_ps )
+                              node_dof_ps[hshis_indx] = p_ps;
                           }
                           // derivatives (dof.cc): refresh the stress-rate
                           // slots from the NEW stress; otherwise they keep the

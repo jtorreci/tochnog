@@ -9804,7 +9804,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY )
       // maximum |p| history of the hardsoil model (manual Professional
       // 4.22): same concept as materi_stress_pressure_history (4.50),
-      // same shared dof (sph_indx); Professional name hshis (C157,
+      // own dof (hshis_indx, C171); Professional name hshis (C157,
       // pro_other/hardsoil1 resets -hshis)
       strcpy( basename, "hshis" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_RHO ) {

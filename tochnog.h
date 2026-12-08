@@ -2166,6 +2166,7 @@ extern long int
   scal_indx, // index stating start of wave_scalar in node_dof
   stres_indx, // index stating start of materi_stress in node_dof
   sph_indx, // index stating start of materi_stress_pressure_history in node_dof
+  hshis_indx, // index of materi_plasti_hardsoil_history in node_dof (C171)
   substeps_indx, // index stating start of materi_plasti_incremental_substeps in node_dof
   svloc_indx, // index stating start of materi_plasti_softvar_local in node_dof
   svnonloc_indx, // index stating start of materi_plasti_softvar_nonlocal in node_dof
