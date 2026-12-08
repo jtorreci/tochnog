@@ -1453,6 +1453,7 @@ expected_error_ok "$T2014" materi_direct_auto
 expected_error_ok "$T2026" element_normal2d_row_error1
 run_ok "$T2026" element_normal2d_row_explicit1
 run_ok "$T2026" element_normal2d_row_layer1
+run_ok "$T2026" element_normal_quad6_1   # C131 (2026-12-09): continuum quad6 sides
 #   C14 (2026-11-29): node_normal printed with element_normal (straight sides
 #   = Professional; curved quad9 side = consistent rule, class D).
 run_ok "$T2026" node_normal2d_curved1

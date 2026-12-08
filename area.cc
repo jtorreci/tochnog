@@ -2210,12 +2210,20 @@ static double element_normal_gauss_weight[4] = {
   // side table of an element type for element_normal
   // kind: 0 end point (1D), 1 line of nnol_side equally spaced nodes (2D),
   //       2 linear triangle (3D), 3 k x k lexicographic face (3D)
+  // pass 1 only exists for the continuum quad6 (C131): its 3-node xi
+  // sides come in pass 0, its 2-node eta sides in pass 1
 static long int element_normal_sides( long int name, long int &nside,
-  long int &nnol_side, long int &kind, long int *&sides )
+  long int &nnol_side, long int &kind, long int *&sides, long int pass=0 )
 
 {
   nside = nnol_side = kind = 0;
   sides = NULL;
+  if ( pass>0 ) {
+    if ( ndim==2 && name==-QUAD6 ) {
+      kind = 1; nside = 2; nnol_side = 2; sides = border_nodes_quad6_eta;
+    }
+    return nside>0;
+  }
   if      ( ndim==1 ) {
     if ( name==-BAR2 ) {
       nside = 2; nnol_side = 1; kind = 0; sides = border_nodes_bar2;
@@ -2234,6 +2242,9 @@ static long int element_normal_sides( long int name, long int &nside,
     }
     else if ( name==-QUAD9 ) {
       nside = 4; nnol_side = 3; sides = border_nodes_quad9;
+    }
+    else if ( name==-QUAD6 ) {
+      nside = 2; nnol_side = 3; sides = border_nodes_quad6_xi;
     }
     else if ( name==-QUAD16 ) {
       nside = 4; nnol_side = 4; sides = border_nodes_quad16;
@@ -2460,6 +2471,9 @@ void element_normal_set( void )
       array_add( &coord[inol*MDIM], centre, centre, ndim );
     }
     array_multiply( centre, centre, 1./nnol, ndim );
+    for ( long int pass=0; pass<2; pass++ ) {
+    if ( pass>0 && !element_normal_sides( el[0], nside, nnol_side, kind,
+        sides, pass ) ) break;
     for ( iside=0; iside<nside; iside++ ) {
         // shared side: another side-bearing element holds all side nodes
       inod = nodes[sides[iside*nnol_side]];
@@ -2497,6 +2511,7 @@ void element_normal_set( void )
           &node_normal[inod*MDIM], ndim );
         node_scale[inod] += array_size( &w[a*MDIM], ndim );
       }
+    }
     }
   }
   for ( inod=0; inod<=max_node; inod++ ) {

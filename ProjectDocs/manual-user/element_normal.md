@@ -183,8 +183,14 @@ not checked.
   -0.4856)), and its own `force_edge_normal` uses yet another normal at
   that node (0.6247, -0.7809). Straight-sided quadratic elements agree
   exactly.
+- Continuum `-quad6` (since 2026-12-09, C131): its 3-node and 2-node
+  sides take the same consistent rule (test `element_normal_quad6_1`).
+  The Professional 02-08-2026 weights the two side kinds differently even
+  on a straight rectangular mesh (corner ratio 2-node / 3-node side
+  2 Ll / (3 Lb) instead of 3 Ll / Lb; corner element (0.40761, 0.91316)
+  against the GNU (0.58277, 0.81264)); class D C131-QUAD6-NORMAL.
 - Supported element types for the boundary sides: bar2 (1D), tria3, tria6,
-  quad4, quad9, quad16 (2D), tet4, hex8, hex27 (3D). Other types (tet10,
+  quad4, quad6, quad9, quad16 (2D), tet4, hex8, hex27 (3D). Other types (tet10,
   hex20, prism, ...) contribute no boundary side in the GNU.
 - `node_normal` (the node normals the element normal is built from; zero
   for a node without boundary side) is printed together with

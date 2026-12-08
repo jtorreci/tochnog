@@ -74,9 +74,17 @@ except the curved quadratic sides (see below).
 - `area.cc` (end of file, reuses the static `border_nodes_*` side tables of
   `area()`):
   - `element_normal_sides()`: side table per element type (bar2 in 1D;
-    tria3, tria6, quad4, quad9, quad16 in 2D; tet4, hex8, hex27 in 3D) and
-    the side kind (end point, Lagrange line, linear triangle, k x k
-    lexicographic face);
+    tria3, tria6, quad4, quad6, quad9, quad16 in 2D; tet4, hex8, hex27 in
+    3D) and the side kind (end point, Lagrange line, linear triangle, k x k
+    lexicographic face); a `pass` argument (default 0) returns a second
+    side set for the continuum quad6 only (C131, 2026-12-09): pass 0 the
+    two 3-node xi sides (`border_nodes_quad6_xi`), pass 1 the two 2-node
+    eta sides (`border_nodes_quad6_eta`); the side loop of
+    `element_normal_set()` runs both passes. The Professional's quad6
+    corner weights are not the consistent ones (class D
+    C131-QUAD6-NORMAL: straight probes fit 2 Ll / (3 Lb), a curved xi side
+    fits neither the consistent, lumped nor grad-integral rule nor any
+    node order of the 3 x 2 tensor);
   - `element_normal_lagrange()`: 1D Lagrange shape functions (equally
     spaced nodes on [-1,1]) and derivatives;
   - `element_normal_side_weights()`: consistent nodal side normals, 4-point

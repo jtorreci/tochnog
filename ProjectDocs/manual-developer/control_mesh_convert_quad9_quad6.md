@@ -77,7 +77,8 @@ quad6_post_element_force1).
   conversion; for mesh set-up, before the calculation).
 - Unsupported for the quad6 (no side / tensor data): `tendon.cc`,
   `delete.cc` mesh cut, `geometry_moving.cc`, `mpc.cc` element polishing,
-  `post.cc` post_force_edge, `element_normal_sides` (BACKLOG C131).
+  `post.cc` post_force_edge (BACKLOG C131). `element_normal` supports it
+  since 2026-12-09 (class D C131-QUAD6-NORMAL).
 - `mesh_convert_tria6_tria3()` still shrinks its record in place without
   `db_delete_index`; its test passes, but the stale tail is the same hazard.
 
