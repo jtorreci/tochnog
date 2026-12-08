@@ -1,0 +1,91 @@
+(ISA extension of the intergranular strain, monotonic: axisymmetric unit
+ quad4 under sigma 166.667, top pushed down 1e-5 in one step; h on the ISA
+ yield surface at the start (isotropic h = -R/sqrt3, c = h/2). Published
+ eacc rate (owner 2026-11-30); the Professional 02-08-2026 accumulates eacc
+ about ten times faster (DIVERGENCES ISA-EACC-RATE): Professional eptxx
+ 1.96809e-6, sigyy -167.743304, eacc 7.949e-3, rho 0.969113.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_intergranular
+materi_strain_isa_c
+materi_strain_isa_eacc
+materi_plasti_hypo_history
+end_initia
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+(left edge)
+geometry_line 0  0.00 0.00 0.00 1.00 1.e-5
+(lower edge)
+geometry_line 1  0.00 0.00 1.00 0.00 1.e-5
+(upper edge)
+geometry_line 2  0.00 1.00 1.00 1.00 1.e-5
+(right edge)
+geometry_line 3  1.00 0.00 1.00 1.00 1.e-5
+
+bounda_dof     0  -geometry_line 0 -velx
+bounda_time    0  0. 0. 1.e10 0.
+bounda_dof     1  -geometry_line 1 -vely
+bounda_time    1  0. 0. 1.e10 0.
+bounda_dof     2  -geometry_line 2 -vely
+bounda_time    2  0. -1.e-5 1.e10 -1.e-5
+force_edge_geometry   0  -geometry_line 3
+force_edge            0  -166.667 0.
+
+group_type           0  -materi
+group_axisymmetric   0  -yes
+group_integration_points 0  -minimal
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_void_ratio_linear 0  -yes
+group_materi_plasti_hypo_wolffersdorff 0
+                        33.0   (phic deg)
+                        862600 (hs kPa)
+                        0.32   (n)
+                        1.09   (ec0)
+                        0.67   (ed0)
+                        1.21   (ei0)
+                        0.21   (alpha)
+                        1.5    (beta)
+group_materi_plasti_hypo_strain_intergranular 0
+                        1.4e-4 (R)
+                        5.0   (mR)
+                        2.0   (mT)
+                        0.2   (beta_r)
+                        7.    (chi)
+                        6.    (theta)
+group_materi_plasti_hypo_strain_isa 0  20. (chi_max)  0.017 (Ca)
+
+post_point 1 1.0 1.0
+
+control_reset_dof             1  -sigxx -sigyy -sigzz
+control_reset_value_constant  1  -166.667
+control_reset_dof             2  -hyhis0 (initial void ratio)
+control_reset_value_constant  2  0.857
+control_reset_dof             3  -epixx -epiyy -epizz
+control_reset_value_constant  3  -8.0829e-5
+control_reset_dof             4  -episa_cxx -episa_cyy -episa_czz
+control_reset_value_constant  4  -4.04145e-5
+control_reset_dof             5  -episa_eacc
+control_reset_value_constant  5  0.
+
+control_timestep        20  1. 1.
+control_print           20  -time_current -post_point_dof
+
+target_item 0 -post_point_dof 1 -eptxx
+target_value 0 1.96392932e-06 1.e-10
+target_item 1 -post_point_dof 1 -sigyy
+target_value 1 -167.741291 1.e-5
+target_item 2 -post_point_dof 1 -episa_eacc
+target_value 2 8.12096848e-04 1.e-8
+target_item 3 -post_point_dof 1 -hyhis7
+target_value 3 0.969105555 1.e-6
+end_data

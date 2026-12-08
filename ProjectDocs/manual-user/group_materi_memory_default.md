@@ -74,13 +74,21 @@ Result: `sigxy` 0.5, `sigxx` = `sigyy` = 0 (as the Professional). With
   unspecified memory becomes `-updated`); the Professional 02-08-2026
   binary ignores `-yes` and stays linear.
 - Corpus test `hypo12` (Professional distribution, no memory record)
-  misses its sigyy target marginally since this change (off 1.02e-3 with
-  tolerance 1e-3).
+  misses its sigyy target marginally since this change (off 1.1e-3 with
+  tolerance 1e-3). The GNU is dt-converged: sigyy at t 0.1 -143.4945 / -143.4940 with dt 1e-4 / 1e-5;
+  the Professional -143.4948 / -143.4030, and with dt 1e-5 it misses its
+  own target by 0.093. The target is a dt 1e-4 value of the Professional
+  (class D C22-HYPO12-DT, 2026-11-29).
 
-- **`-updated` large-rotation robustness (`update2`)** (known difference,
-  not decided; BACKLOG C39). GNU: "solution seems to diverge" (veliy -86434)
-  with p-refinement. Professional 02-08-2026: veliy 12.243 (target 12.24).
-  Status: Open, LOW; not investigated (related to AUDIT K19). Index:
+- **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the
+  Professional). Not a robustness problem of `-updated`: the run uses
+  `mesh -follow_material` and an end moment written as
+  `force_edge_normal_factor 0.5 0. -0.1`; the factor is now evaluated at
+  the reference coordinates as in the Professional (see
+  [force_edge_volume_aliases](force_edge_volume_aliases.md)). veliy
+  12.2290 (Professional 12.2428, target 12.24 +- 0.1); the residual is
+  first order in the step (class A FOLLOW-MATERIAL-ITERATION; BACKLOG
+  C154 closed 2026-11-29). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **`group_materi_memory -updated_without_rotation`** (GNU extension / input
   dialect; AUDIT 1.1). GNU: GNU-only memory (legacy). Professional

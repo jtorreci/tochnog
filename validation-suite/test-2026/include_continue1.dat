@@ -1,0 +1,23 @@
+( C129: an include file ends with end_data; the records after the
+  include in the main file are read too [before C129 the GNU ended the
+  data part there, so control_timestep was lost and nothing was
+  calculated]. velx of node 2 at t = 1.5 is 1.5, Professional 02-08-2026
+  1.5. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+bounda_dof 10 1 -velx
+bounda_dof 40 2 -velx
+include include_continue1_part.txt
+control_timestep 10 0.01 1.5
+target_item 10 -node_dof 2 -velx
+target_value 10 1.5 1.e-6
+end_data

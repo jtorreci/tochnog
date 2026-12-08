@@ -42,8 +42,9 @@ zero when the displacements do not change).
   fix the GNU recomputed the stress from the total strain, discarding the
   reset (the delete tests gave `sigyy = 0`).
 - The reported stress in these problems converges with the number of
-  `control_timestep_iterations`; the Professional's default is 3, the GNU
-  default is 1.
+  `control_timestep_iterations`. Without the record both programs use 3
+  iterations when an mpc is active and 2 otherwise (C41, 2026-11-28; see
+  [control_timestep](control_timestep.md)).
 - `group_materi_elasti_compressibility` adds `tr(incremental elastic
   strain)/compressibility` per step (since 2026-09-29). Before, the GNU
   added the TOTAL strain every step unless `materi_strain_elasti` was

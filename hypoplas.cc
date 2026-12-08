@@ -29,6 +29,10 @@ extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
   hypo_void_ratio_exact, hypo_niemunis_on;
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
 extern "C" __thread double hypo_minimum_void_ratio;
+extern "C" __thread long int hypo_isa_on;
+extern "C" __thread double hypo_post_phimob, hypo_post_msize;
+extern "C" __thread double hypo_isa_chimax, hypo_isa_ca, hypo_isa_rho,
+  *hypo_isa_c, *hypo_isa_eacc;
 extern "C" int niemunis_visco_peplus( double *t, double *data,
   double *peplus );
 extern long int step_first_of_control;
@@ -95,7 +99,7 @@ static double hypo_masin_stiffness_size( const double ddsdde[36],
 
 void hypoplasticity( long int element, long int gr,
   long int formulation, double old_hisv[], double new_hisv[], 
-  double /*old_unknowns*/[], double /*new_unknowns*/[], 
+  double old_unknowns[], double new_unknowns[], 
   double inc_ept[], double old_epi[], double new_epi[], 
   double rotated_old_sig[], double new_sig[], 
   double *Chypo, double softvar_nonl, double &softvar_l )
@@ -115,6 +119,7 @@ void hypoplasticity( long int element, long int gr,
     softvar_nonloc[1], softvar_loc[1],
     stress[MDIM*MDIM], data[MAX_DATA_LENGTH], 
     hypo_intergranularstrain[LENGTH_INTERGRANULARSTRAIN],
+    isa_c[MDIM*MDIM], isa_eacc=0.,
     Mmat[MDIM*MDIM*MDIM*MDIM];
 
   // F5 T3 C1: substepping switch (manual 6.803 global, 6.149 per
@@ -149,6 +154,14 @@ void hypoplasticity( long int element, long int gr,
     if(db_active_index( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, gr, VERSION_NORMAL )) hypo_wolfersdorff=1; 
     else if(db_active_index( GROUP_MATERI_PLASTI_HYPO_LOWANGLES, gr, VERSION_NORMAL )) hypo_lowangles=1;
     else if(db_active_index( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO, gr, VERSION_NORMAL )) hypo_niemunis_visco=1;
+    // the ISA extension exists only for the von Wolffersdorff law; with any
+    // other law it would be ignored
+  if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, VERSION_NORMAL ) &&
+       !hypo_wolfersdorff ) {
+    pri( "Error: group_materi_plasti_hypo_strain_isa is only available "
+      "with group_materi_plasti_hypo_wolffersdorff." );
+    exit(TN_EXIT_STATUS);
+  }
 
   if ( hypo_wolfersdorff || hypo_lowangles || hypo_niemunis_visco || 
        db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN, gr, VERSION_NORMAL ) ) {
@@ -232,6 +245,36 @@ void hypoplasticity( long int element, long int gr,
       }
     }
 
+      // group_materi_plasti_hypo_strain_isa chi_max Ca: ISA extension of the
+      // intergranular strain (hypo.c hypo_isa_substep). The back strain c
+      // and the accumulated strain are integration-point dofs.
+    hypo_isa_on = 0;
+    hypo_isa_rho = 0.;
+    if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr,
+        VERSION_NORMAL ) ) {
+      double isa[2];
+      long int isa_length = 2;
+      if ( !materi_strain_intergranular || !materi_strain_isa_c ||
+           !materi_strain_isa_eacc ) {
+        pri( "Error: group_materi_plasti_hypo_strain_isa needs "
+          "materi_strain_intergranular, materi_strain_isa_c and "
+          "materi_strain_isa_eacc." );
+        exit(TN_EXIT_STATUS);
+      }
+      db( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, idum, isa, isa_length,
+        VERSION_NORMAL, GET );
+      hypo_isa_on = 1;
+      hypo_isa_chimax = isa[0];
+      hypo_isa_ca = isa[1];
+      for ( i=0; i<MDIM; i++ ) {
+        for ( j=0; j<MDIM; j++ ) isa_c[i*MDIM+j] =
+          old_unknowns[isac_indx+stress_indx(i,j)*nder];
+      }
+      isa_eacc = old_unknowns[isaeacc_indx];
+      hypo_isa_c = isa_c;
+      hypo_isa_eacc = &isa_eacc;
+    }
+
     use_pres[0] = 0;
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO, 
          gr, VERSION_NORMAL ) ) {
@@ -308,6 +351,40 @@ void hypoplasticity( long int element, long int gr,
       softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal);
 #endif
     if(find_local_softvar) softvar_l=softvar_loc[0];
+      // Post-processing slots of the hyhis layout (manual Professional
+      // 4.23), as the Professional 02-08-2026 (AUDIT K14): von
+      // Wolffersdorff hyhis2 = mobilized friction angle of the midpoint
+      // stress of the last substep, hyhis3 = size sqrt(Mijkl Mijkl) of its
+      // tangent (the kernel leaves the relative void ratio re there),
+      // hyhis6 = density index 1 - re; with intergranular strain hyhis7 =
+      // rho = |delta|/R of the new intergranular strain, at most 1 like
+      // the rho the kernel uses (its midpoint rule can leave |delta|
+      // slightly above R; the ISA kernel writes its own rho). None of
+      // them is read back by the kernel.
+    if ( materi_plasti_hypo_history && nhis[0]>=8 && !find_local_softvar ) {
+      if ( hypo_type[0]==0 ) {
+        double re = new_hisv[3];
+        new_hisv[2] = hypo_post_phimob;
+        new_hisv[3] = hypo_post_msize;
+        new_hisv[6] = 1. - re;
+      }
+      if ( use_epi[0] && !hypo_isa_on && new_epi!=NULL ) {
+        double h2 = 0.;
+        for ( i=0; i<MDIM*MDIM; i++ ) h2 += new_epi[i]*new_epi[i];
+        new_hisv[7] = sqrt(h2)/epi_R[0];
+        if ( new_hisv[7]>1. ) new_hisv[7] = 1.;
+      }
+    }
+    if ( hypo_isa_on ) {
+        // new ISA state into the integration-point unknowns (materi.cc
+        // assembles it into the nodal dofs)
+      for ( i=0; i<MDIM; i++ ) {
+        for ( j=i; j<MDIM; j++ ) new_unknowns[isac_indx+stress_indx(i,j)*nder] =
+          0.5*( isa_c[i*MDIM+j] + isa_c[j*MDIM+i] );
+      }
+      new_unknowns[isaeacc_indx] = isa_eacc;
+      hypo_isa_on = 0;
+    }
 
       // from fortran to c
     for ( i=0; i<MDIM; i++ ) {
@@ -439,6 +516,25 @@ void hypoplasticity( long int element, long int gr,
       mprops[15] = mgr[3];   // m_rat
       mprops[11] = mgr[4];   // beta_r
       mprops[12] = mgr[5];   // chi
+    }
+      // intergranular strain on the basic law (Niemunis & Herle,
+      // masin_basic.c mb_rate_igs): R mR mT beta_r chi [theta] ->
+      // props[10..14], props[15] = 1 switches it on. The delta is the
+      // epi dof (hyhis layout) or hisv[0..5] (legacy layout).
+    long int masin_basic_igs = 0;
+    if ( !hypo_masin_clay && !hypo_masin_visco && !hypo_masin_visco_jm &&
+         db_active_index( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, VERSION_NORMAL ) ) {
+      double migs[LENGTH_INTERGRANULARSTRAIN];
+      long int migs_length = LENGTH_INTERGRANULARSTRAIN;
+      db( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, idum, migs,
+        migs_length, VERSION_NORMAL, GET );
+      if ( migs[0]<=0. ) {
+        pri( "Error: R in GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN should be positive." );
+        exit(TN_EXIT_STATUS);
+      }
+      for ( i=0; i<5; i++ ) mprops[10+i] = migs[i];
+      mprops[15] = 1.;
+      masin_basic_igs = 1;
     }
       // initial void ratio / OCR: props[21] = e0, or OCR+10 if > 10.
       // History layout (manual Professional 4.23): with the
@@ -615,7 +711,38 @@ void hypoplasticity( long int element, long int gr,
                 // the engineering-shear Voigt form: M_ij12 = D[ij][3].
               new_hisv[1] = mstatev[12];
               new_hisv[2] = mstatev[10];
-              new_hisv[3] = hypo_masin_stiffness_size( mddsdde, 1.0 );
+                // hyhis3: the returned ddsdde is m_R L with intergranular
+                // strain (the elastic stiffness of a reversal); the
+                // Professional reports the tangent of the stress update
+                // (hypo12 74297, m_R L 157632). Central differences of the
+                // kernel update at the new state, columns per engineering
+                // shear like ddsdde (no intergranular strain: = ddsdde,
+                // hypo13 24308).
+              {
+                double hs[6], hv[16], hd[36], hdp[6], sp[6], sm[6], nd[36];
+                const double heps = 1.e-8;
+                int he=0, jj, ii, sg;
+                for ( jj=0; jj<6; jj++ ) {
+                  for ( sg=0; sg<2; sg++ ) {
+                    for ( ii=0; ii<6; ii++ ) { hs[ii] = mstress[ii]; hdp[ii] = 0.; }
+                    for ( ii=0; ii<16; ii++ ) hv[ii] = mstatev[ii];
+                    hdp[jj] = sg ? -heps : heps;
+                    if ( hypo_masin_visco )
+                      masin_niemunis_visco_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    else if ( hypo_masin_visco_jm )
+                      masin_visco_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    else
+                      masin_umat( hs, hv, hd, hdp, mdt, mprops, 29, mtesting, &he );
+                    for ( ii=0; ii<6; ii++ ) {
+                      if ( sg ) sm[ii] = hs[ii];
+                      else sp[ii] = hs[ii];
+                    }
+                  }
+                  for ( ii=0; ii<6; ii++ ) nd[ii*6+jj] = ( sp[ii]-sm[ii] )/( 2.*heps );
+                }
+                new_hisv[3] = he==10 ? hypo_masin_stiffness_size( mddsdde, 1.0 ) :
+                  hypo_masin_stiffness_size( nd, 1.0 );
+              }
               new_hisv[5] = mstatev[14];
               new_hisv[7] = mstatev[11];
             }
@@ -651,6 +778,13 @@ void hypoplasticity( long int element, long int gr,
               new_hisv[5] = ( mI1<0. ) ? -
                 exp( ( mprops[4] - log( 1.+mstatev[6] ) )/mprops[2] )/( mI1/3. ) : 0.;
               new_hisv[7] = 0.;
+              if ( masin_basic_igs ) {
+                  // rho = |delta|/R of the integrated delta (tensorial)
+                double mh2 = mstatev[0]*mstatev[0] + mstatev[1]*mstatev[1] +
+                  mstatev[2]*mstatev[2] + 2.*( mstatev[3]*mstatev[3] +
+                  mstatev[4]*mstatev[4] + mstatev[5]*mstatev[5] );
+                new_hisv[7] = sqrt(mh2)/mprops[10];
+              }
               for ( i=0; i<6; i++ ) {
                 mstress0[i] = mstress[i];
                 mdstran0[i] = 0.;

@@ -27,6 +27,11 @@ the node stays at rest until one of its elements is active. A node that
 also belongs to an active element follows its boundary condition as
 usual. Nodes that belong to no element at all are not affected by this
 rule. This follows the Professional 02-08-2026 (the manual is silent).
+With the default `global_node_dof_empty -yes` such a node is at rest
+(velocity 0, displacement kept), also after the death of the group. With
+`global_node_dof_empty -no` its `bounda_dof` / `bounda_unknown` records
+are still applied (Professional 02-08-2026, C39-DEATH 2026-11-26); a free
+node keeps its velocity.
 
 ## Example
 
@@ -55,8 +60,34 @@ nodes have `disx = 0.1` (Professional test `other/truss8`).
 
 ## Differences with the Professional version
 
-- After the DEATH of all its elements, the Professional also brings the
-  free and bounded nodes to rest (velocity 0); the GNU no longer applies
-  the `bounda_dof` to such a node, but a node keeps the velocity it had
-  (BACKLOG C39). Inputs that kill a group and keep loading its nodes may
-  therefore differ.
+None known for the nodes of inactive elements (C39-DEATH closed
+2026-11-26: birth, death, `global_node_dof_empty -yes` / `-no`, free and
+bounded nodes measured on the Professional 02-08-2026).
+
+Nodal stress at a birth with `materi_strain_total` (STRESS-RECOVERY-BIRTH,
+closed 2026-12-06): the node shared by the born element and the older
+ones gets the weighted average of the current point stresses, as the
+Professional (two quad4 stacked, the upper one born after t = 1, gravity
+-1: middle node sigyy -1, before -1.25). Test
+`test-2026/group_time_stress_recovery1`.
+
+Nodal stress at a death with `materi_strain_total` (2026-12-06): a node
+the dead element shared with surviving ones gets the weighted average of
+the surviving point stresses, as the Professional (same pair, the upper
+one dead after t = 1: middle node sigyy -0.5, before 0). Tests
+`test-2026/group_time_stress_recovery_death1` and `_death2`. Since
+STRESS-RECOVERY-INCREMENTAL was closed (2026-12-06) the nodal stress uses
+the absolute recovery in every case, so births and deaths need no special
+handling any more (see nodal_stress_recovery).
+
+Nodal strains (`materi_strain_total`, `materi_strain_elasti`,
+`materi_strain_plasti` and the per-model plastic strains) at a birth or a
+death (STRAIN-RECOVERY-BIRTH, closed 2026-12-06): the same weighted
+average of the current point strains as the stress, as the Professional
+(birth pair: middle node eptyy / epeyy -1e-3, before -1.25e-3; death pair
+-5e-4, before 0). Tests `test-2026/group_time_strain_recovery_birth1`,
+`_death1`, `_plasti1`.
+
+The integrated velocity (`materi_velocity_integrated`) of the nodes of a
+dead group is kept, as the displacement (EMPTY-NODE-VELI, closed
+2026-12-06, = Professional: death pair, dead nodes veliy -2e-3).

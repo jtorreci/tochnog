@@ -314,6 +314,11 @@ void materi_direct_full_mc( long int element, long int gr,
         // surface edge (Professional behaviour).
         w_new[1] = w[1] - dlam*cd2;
         if ( w_new[1] > w_new[2] ) w_new[1] = w_new[2];
+        // lower corner (C41, 2026-11-28): when the middle principal ends
+        // below the new minimum it is raised to it, as the Professional
+        // 02-08-2026 (poisson 0, trial -1.25 / -0.75 / 0: both in-plane
+        // principals -0.687396, sigxy 0).
+        if ( w_new[1] < w_new[0] ) w_new[1] = w_new[0];
         // apply with the visco factor (partial relaxation)
         for ( i=0; i<3; i++ ) {
           double corr = (w_new[i]-w[i]);
@@ -715,6 +720,10 @@ void set_stress( long int element, long int gr,
     damage_done=0, direct_on=0, plastic_ip=0, visco_named=0,
     n_visco_names=0, visco_names[DATA_ITEM_SIZE], max_iter_visco=0,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
+  // C117 (2026-12-06): bracket of the viscoplastic rate equation
+  // g(lambda) = lambda - rate(f(lambda)), increasing in lambda
+  double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_gprev=0.;
+  long int vis_hi_set=0, vis_side=0;
   double lambda=0., deps_size=0., lambda_new=0., lambda_previous=0., 
     tmp=0., tmp_old=0., tmp_inc=0., tmp_new=0., 
     f=0., f_previous=0, f_ref=0., materi_expansion_linear=0., 
@@ -1775,19 +1784,30 @@ void set_stress( long int element, long int gr,
   /*********************************************************************************/
 
     // plastic iterations
-    // History dofs seen by the yield rules (F4 T5 / C35 follow-up,
-    // 2026-10-10): plasti_rule() reads the hardening variables kappa and
-    // kappa_shear from its unknowns array (hardsoil gamma_p, the kappa
-    // hardened mohr_coul variants, von Mises Nadai). new_unknowns holds
-    // the NODAL value written by the previous material evaluation of the
-    // same step, so the result depended on the number of evaluations
-    // (period-2 oscillation of mhardsoil_plast). The return mapping must
-    // use the step-start value plus its own increment: pl_unknowns is
-    // new_unknowns with those two slots replaced by old + increment.
-  double pl_unknowns[MUKNWN];
-  array_move( new_unknowns, pl_unknowns, nuknwn );
-  if ( materi_plasti_kappa ) pl_unknowns[kap_indx] = old_kappa;
-  if ( materi_plasti_kappa_shear ) pl_unknowns[kapsh_indx] = old_kapsh;
+    // History dofs seen by the plasticity rules (C151, 2026-12-06):
+    // plasti_rule() reads the hardening variables kappa and kappa_shear
+    // from its unknowns array (hardsoil gamma_p, the kappa hardened
+    // mohr_coul variants, von Mises Nadai, psi(kapsh) of the
+    // hardening-softening flow). As the Professional 02-08-2026, the yield
+    // and flow rules of the return take them from new_unknowns, the value
+    // of the previous global iteration, frozen during the return; the
+    // kappa/kapsh dofs themselves are old + increment of this return.
+    // At global convergence this is the end-of-step value. Probes (scratch
+    // c151, mohr_coul_hardening_softening quad4, prescribed strain and
+    // 1 / 2 / 3 / 5 / 40 global iterations) = Professional to all digits.
+    // Before: step-start values plus the return's own increment for the
+    // yield rules (F4 T5 / C35 follow-up) and a local fixed point on the
+    // flow directions (C68c), independent of the global iterations.
+    // Exception: the hardening-soil gamma_p (= kappa) keeps the step-start
+    // value plus the return's own increment (F4 T5 / C35 follow-up): the
+    // Professional 02-08-2026 gives the same hardsoil relaxation for 1 to
+    // 20 global iterations (test hardsoil_kappa_iterations1 converted,
+    // kap 0.003002017), so it does not lag gamma_p; a lagged gamma_p gave
+    // a period-2 oscillation with the iteration count.
+  double hist_unknowns[MUKNWN];
+  array_move( new_unknowns, hist_unknowns, nuknwn );
+  const int hist_consistent_kappa = hs_plasti_present && materi_plasti_kappa;
+  if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = old_kappa;
   while ( !plasti_found && total_plasti_iter<max_plasti_iter ) {
     plasti_iter++;
     total_plasti_iter++;
@@ -1809,7 +1829,7 @@ void set_stress( long int element, long int gr,
       tmp = array_inproduct( inc_epp, inc_epp, MDIM*MDIM );
       new_kappa = old_kappa + sqrt(0.5*tmp);     
       if ( swit ) pri( "new_kappa", new_kappa );
-      pl_unknowns[kap_indx] = new_kappa;
+      if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = new_kappa;
     }
     // materi_plasti_kappa_shear (manual 4.25): the size of the SHEAR
     // plastic strain rate (deviatoric part), independent of the total
@@ -1826,7 +1846,6 @@ void set_stress( long int element, long int gr,
       tmp = array_inproduct( epp_dev2, epp_dev2, MDIM*MDIM );
       new_kapsh = old_kapsh + sqrt(0.5*tmp);
       if ( swit ) pri( "new_kapsh", new_kapsh );
-      pl_unknowns[kapsh_indx] = new_kapsh;
     }
     else
       new_kapsh = old_kapsh;
@@ -2129,7 +2148,7 @@ void set_stress( long int element, long int gr,
       // new lambda
     if ( plasti_iter==1 ) {
       plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data, 
-        pl_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
+        hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
         old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
         plasti_type, test_sig, f, new_f, ddum );
       if ( visco_named ) {
@@ -2170,13 +2189,16 @@ void set_stress( long int element, long int gr,
             assert( plasti_visco_power[0]>0. );
             lambda = eta * scalar_power(f/f_ref,p);
           }
+            // C117: lambda 0 (the trial state) is below the root
+          vis_lo = 0.; vis_glo = -lambda; vis_gprev = -lambda;
+          vis_hi = vis_ghi = 0.; vis_hi_set = 0; vis_side = 0;
         }
         else {
           lambda_previous = 0.; f_previous = f;
           lambda = EPS_LAMBDA;
         }
-        plasti_rule( element, gr, plasti_on_boundary, user_data, 
-          pl_unknowns, new_grad_new_unknowns,
+        plasti_rule( element, gr, plasti_on_boundary, user_data,
+          hist_unknowns, new_grad_new_unknowns,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
@@ -2184,7 +2206,7 @@ void set_stress( long int element, long int gr,
       }
     }
     else {
-      plasti_rule( element, gr, plasti_on_boundary, user_data, pl_unknowns, new_grad_new_unknowns,
+      plasti_rule( element, gr, plasti_on_boundary, user_data, hist_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept, GET_YIELD_RULE, plasti_type, 
         test_sig, f, new_f, ddum );
       if ( materi_plasti_f_nonlocal && viscoplasti ) f = new_unknowns[fn_indx];
@@ -2201,27 +2223,60 @@ void set_stress( long int element, long int gr,
       }
       if ( scalar_dabs(f)<EPS_F || scalar_dabs(f-f_previous)<EPS_EPS_F*EPS_F ) {
         array_add( work_inc_epp, total_inc_epp, total_inc_epp, MDIM*MDIM );
-        plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data, 
-          pl_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
-          old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
+        plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data,
+          hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
+          old_epp, inc_epp, inc_ept, GET_YIELD_RULE,
           plasti_type, test_sig, f, new_f, ddum );
-        if ( f<EPS_F ) 
+          // C117 (2026-11-29): a converged viscoplastic return is the
+          // solution of the step even when f stays positive (overstress);
+          // the rate law gives one increment dt*lambda per step. Restarting
+          // added further increments until f<0 or the iteration cap, which
+          // doubled the flow (eppxx -0.668 for any alpha at small dt).
+          // Professional 02-08-2026: the same values as this rule.
+        if ( f<EPS_F || viscoplasti )
           plasti_found = 1;
         else {
           plasti_iter = 0; lambda = 0.;
         }
       }
       else if ( viscoplasti ) {
+        double vis_rate = 0., vis_g = 0.;
         lambda_previous = lambda; f_previous = f;
         if ( plasti_visco_exponential[0]>0. ) {
           tmp = alpha*f;
           if ( tmp>visco_limit ) tmp = visco_limit;
-          lambda = gamma * (-pressure) * exp(tmp);
+          vis_rate = gamma * (-pressure) * exp(tmp);
         }
         else {
           assert( plasti_visco_power[0]>0. );
-          lambda = eta * scalar_power(f/f_ref,p);
+          vis_rate = eta * scalar_power(f/f_ref,p);
         }
+          // C117 (2026-12-06): the step solves lambda = rate(f(lambda)).
+          // f decreases with lambda and the rate increases with f, so
+          // g = lambda - rate has one root. The plain substitution
+          // lambda <- rate(f) is kept while it contracts (|g| halves);
+          // with large steps it falls into a two-value cycle (C117: 1D
+          // bar, alpha 1, dt 1: 1.0156 / 0.0643 up to the iteration cap),
+          // then an Illinois regula falsi step inside the bracket of the
+          // root is taken instead.
+        vis_g = lambda - vis_rate;
+        if ( vis_g<0. ) {
+          if ( vis_side==-1 && vis_hi_set ) vis_ghi *= 0.5;
+          vis_lo = lambda; vis_glo = vis_g; vis_side = -1;
+        }
+        else {
+          if ( vis_side==1 ) vis_glo *= 0.5;
+          vis_hi = lambda; vis_ghi = vis_g; vis_hi_set = 1; vis_side = 1;
+        }
+        if ( !vis_hi_set || ( scalar_dabs(vis_g)<=0.5*scalar_dabs(vis_gprev) &&
+             vis_rate>=vis_lo && vis_rate<=vis_hi ) )
+          lambda = vis_rate;
+        else {
+          lambda = ( vis_lo*vis_ghi - vis_hi*vis_glo )/( vis_ghi - vis_glo );
+          if ( !( lambda>vis_lo && lambda<vis_hi ) )
+            lambda = 0.5*( vis_lo + vis_hi );
+        }
+        vis_gprev = vis_g;
       }
       else {
         if      ( f>f_previous || f<0. ) {

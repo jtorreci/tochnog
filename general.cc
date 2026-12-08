@@ -54,7 +54,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     options_inertia=-NO, options_convection=-NO, options_axisymmetric=0,
     lagrange=0, stokes=-YES, principal_unknown=0, ldum=0, 
     idum[1], options_mesh[MDIM], dof_type[MUKNWN], dof_principal[MUKNWN];
-  double condif_conductivity=0., dens=0.,
+  double condif_conductivity[MDIM], dens=0.,
     condif_capacity=0., visc=0., vel=0.,
     C=0., dtime=0., inertia=0., radius=0.,
     conv_part=0., diff_part=0., peclet=0., peclet_factor=0., 
@@ -62,7 +62,8 @@ void general( long int element, long int name, long int nnol, long int element_g
     artificial_diffusion=0., tmp=0., D=0., diffusion=1.,
     element_lhside_add = 0., element_rhside_add=0.,
     ddum[1], pe[MDIM], node_remesh_velocity[MDIM], condif_flow[MDIM];
-  long int element_dof_initial_active=0, edi_idum[1], edi_n=0;
+  long int element_dof_initial_active=0, edi_idum[1], edi_n=0,
+    recovery_birth=-1;
   double edi_vals[DATA_ITEM_SIZE], element_dof_initial_values[MUKNWN];
   long int edis_active=0, edis_label=0, edis_iuknwn=-1, edis_n=0,
     edis_idum[1], dof_label[MUKNWN];
@@ -81,8 +82,9 @@ void general( long int element, long int name, long int nnol, long int element_g
   db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   options_convection = convection_apply_switch();
   // Nodal stress recovery (2026-09-15): the absolute weighted average is
-  // only valid when the stress dofs are a PURE recovered field. One case
-  // keeps the historic incremental lumped update: an INDEPENDENT strain
+  // only valid when the stress dofs are a PURE recovered field. Until
+  // 2026-12-06 one case kept the historic incremental lumped update: an
+  // INDEPENDENT strain
   // unknown exists (materi_strain_total and the plasti/elasti strain
   // variants): the stress dof evolves with that unknown (measured:
   // examp9/10/23, where the Pro cannot validate the model - unsupported
@@ -96,7 +98,17 @@ void general( long int element, long int name, long int nnol, long int element_g
   // convected update was also inconsistent: its lumped mass used the
   // per-element recovery weight F/volume while the convective term used
   // h, so the nodal stress moved at about v*volume_ip instead of v.
-  stress_recovery_absolute = !materi_strain_total;
+  // STRESS-RECOVERY-INCREMENTAL (2026-12-06): the absolute recovery also
+  // with materi_strain_total, as the Professional 02-08-2026 (the nodal
+  // stress is the weighted average of the point stresses). Probes on the
+  // inputs it changes: mohrcou2 nodal sigxx 0 (incremental -10) and
+  // update1 = Professional exactly, materi_memory_updated_linear_current2
+  // and update2 closer, none further (scratch sri). The incremental
+  // branches stay in place for stress_recovery_absolute == 0 but are not
+  // reached any more. examp9/10 are identical; examp23 node_dof moves at
+  // most 1e-5 relative and its post_node sum 0.46 (the Professional stops
+  // on the input, no reference).
+  stress_recovery_absolute = 1;
   db( OPTIONS_INERTIA, 0, &options_inertia, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   {
     // multi-valued record (Professional: one switch per principal dof);
@@ -125,8 +137,8 @@ void general( long int element, long int name, long int nnol, long int element_g
       condif_flow, ldum, GET_IF_EXISTS );
     get_group_data( GROUP_CONDIF_CAPACITY, element_group, element, new_unknowns, 
       &condif_capacity, ldum, GET_IF_EXISTS );
-    get_group_data( GROUP_CONDIF_CONDUCTIVITY, element_group, element, new_unknowns, 
-      &condif_conductivity, ldum, GET_IF_EXISTS );
+    condif_conductivity_get( element, element_group, new_unknowns,
+      condif_conductivity );
   }
   else if ( type==-GROUNDFLOW ) {
     groundflow_data( element, element_group, nodes, old_unknowns, new_unknowns, coord_ip, pe, C, h, nnol );
@@ -259,6 +271,11 @@ void general( long int element, long int name, long int nnol, long int element_g
         inertia = C;
         principal_unknown = 1;
       }
+      else if ( dof_type[iuknwn]==-GROUNDFLOW_SATURATION ) {
+        // lumped recovery of the van Genuchten saturation (groundfl.cc)
+        unknown_belongs_to_type = 1;
+        inertia = 1.;
+      }
     }
     else if ( type==-MATERI ) {
       if      ( dof_type[iuknwn]==-MATERI_DAMAGE ) {
@@ -341,7 +358,9 @@ void general( long int element, long int name, long int nnol, long int element_g
         unknown_belongs_to_type = 1;
         inertia = 1.;
       }
-      else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ) {
+      else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ||
+                dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ||
+                dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC ) {
         unknown_belongs_to_type = 1;
         inertia = 1.;
       }
@@ -463,7 +482,9 @@ void general( long int element, long int name, long int nnol, long int element_g
           // mean. Every other lumped dof keeps the incremental form.
         if ( ( options_inertia==-YES || !principal_unknown ) &&
              !( dof_type[iuknwn]==-MATERI_STRESS &&
-                stress_recovery_absolute ) ) {
+                stress_recovery_absolute ) &&
+             // K15 (2026-11-28): kappa is recovered absolutely in materi.cc
+             dof_type[iuknwn]!=-MATERI_PLASTI_KAPPA ) {
           double weight = h[inol];
           // C31 (F4 T4, 2026-10-09): the tet10 5-point rule has h < 0 at
           // the corners (consistent corner share -V/20), so the row-sum
@@ -503,6 +524,9 @@ void general( long int element, long int name, long int nnol, long int element_g
                dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR ||
                dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY ||
                dof_type[iuknwn]==-MATERI_DAMAGE ||
+               // DOF-ELEMENT-DOF-SET (2026-11-25): f and work
+               dof_type[iuknwn]==-MATERI_PLASTI_F ||
+               dof_type[iuknwn]==-MATERI_WORK ||
                dof_type[iuknwn]==-MATERI_PLASTI_RHO ||
                dof_type[iuknwn]==-MATERI_MAXWELL_STRESS ||
                // F5 T2 V7 / C107: the per-model plastic strains follow
@@ -544,6 +568,34 @@ void general( long int element, long int name, long int nnol, long int element_g
                 nodes );
           }
           double past_dof = old_dof[inol*nuknwn+ipuknwn*nder];
+          // STRESS-RECOVERY-BIRTH (2026-12-06): an element entering the
+          // calculation in this step has no past nodal stress (materi.cc
+          // assembles its whole stress), see element_recovery_birth()
+          // STRAIN-RECOVERY-BIRTH (2026-12-06): the incrementally recovered
+          // strain tensors (total, elastic, plastic and the per-model
+          // plastic strains) take the same absolute form at a birth or a
+          // death, see materi.cc
+          if ( dof_type[iuknwn]==-MATERI_STRESS ||
+               dof_type[iuknwn]==-MATERI_STRAIN_TOTAL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_ELASTI ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_HARDSOIL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAP ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_COMPRESSION ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DIPRISCO ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DRUCKPRAG ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAMCLAY ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_MOHR_COUL ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_TENSION ||
+               dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_VONMISES ) {
+            if ( recovery_birth<0 )
+              recovery_birth = element_recovery_birth( element,
+                element_group );
+            // deaths: node_recovery_death() (STRESS-RECOVERY-INCREMENTAL)
+            if ( recovery_birth || node_recovery_death( nodes[inol] ) )
+              past_dof = 0.;
+          }
           if ( element_dof_initial_active && ipuknwn<nuknwn )
             past_dof = element_dof_initial_values[ipuknwn];
           else if ( edis_active && iuknwn==edis_iuknwn )
@@ -564,6 +616,8 @@ void general( long int element, long int name, long int nnol, long int element_g
             // artificial-diffusion terms may be added to it.
           if ( dof_type[iuknwn]==-MATERI_STRESS && stress_recovery_absolute )
             continue;
+          if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA ) continue; // K15
+
 
             // diffusion: real dissusion
             // diff_part: diffusion term used for determination peclet number
@@ -571,8 +625,8 @@ void general( long int element, long int name, long int nnol, long int element_g
           diffusion = conv_part = diff_part = 0.;
           if      ( dof_type[iuknwn]==-CONDIF_TEMPERATURE && type==-CONDIF ) {
             conv_part = dens*condif_capacity;
-            diff_part = condif_conductivity;
-            diffusion = condif_conductivity;
+            diff_part = condif_conductivity[jdim];
+            diffusion = condif_conductivity[jdim];
           }
           else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE && type==-GROUNDFLOW ) {
             conv_part = C;
@@ -604,6 +658,9 @@ void general( long int element, long int name, long int nnol, long int element_g
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_ELASTI && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR && type==-MATERI )
+            conv_part = 1.;
+          else if ( ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ||
+                      dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC ) && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI && type==-MATERI )
             conv_part = 1.;

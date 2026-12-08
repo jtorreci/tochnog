@@ -11,12 +11,16 @@
 - Memory: `beam.cc` maps `-total_linear` onto
   `-UPDATED_WITHOUT_ROTATION` (linear kinematics, initial coordinates
   fixed) before the type check.
-- 2D rotation alias: `database.cc` `db_number()` — when `ndim==2` the
-  names `rotx`/`roty` resolve to the name index whose registered
-  basename is `rotz` (the single in-plane rotation unknown created by
-  `beam_rotation` in 2D). Required because the Professional inputs
-  prescribe `-rotx -roty -rotz` even in 2D (its beam model keeps the
-  three rotation unknowns).
+- 2D out-of-plane rotation names: `database.cc` `db_initialize()`
+  registers `rotx` and `roty` after the dof labels when `ndim==2` and
+  `beam_rotation` is set, as words without a dof (no `dof_label`
+  entry). `bounda()` (`bounda.cc`) skips them in a `bounda_dof` /
+  `bounda_unknown` record, next to `-veln`. The Professional 2D beam
+  keeps three rotation unknowns and its inputs fix `-rotx -roty`;
+  until 2026-12-01 the GNU mapped both names onto `rotz`, which
+  clamped the in-plane rotation (ROT2D-OUT-OF-PLANE, test
+  `beam_2d_rotxy_free1`). A `bounda_force` on them still fails as an
+  unknown dof.
 
 ## Design notes
 

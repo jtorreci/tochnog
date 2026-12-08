@@ -1,0 +1,57 @@
+(C144 guard, 2026-11-29: quad4 cantilever 4x2 in bending, -updated_linear,
+ group_materi_plasti_vonmises 0.5, tip vely -0.05 in 5 steps, default
+ global_element_dof_apply -yes: the plastic state stays in the integration
+ points. Section at mid-span, Professional 02-08-2026: shear
+ -7.390062865558e-02, moment 1.584225757993e-01. With -no the history is
+ projected to one value per node every step and the result does not
+ converge with the step size in either program (class A C136-GEDA-NO-NODAL).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_stress
+materi_strain_plasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 3 0
+node 5 4 0
+node 6 0 0.5
+node 7 1 0.5
+node 8 2 0.5
+node 9 3 0.5
+node 10 4 0.5
+node 11 0 1
+node 12 1 1
+node 13 2 1
+node 14 3 1
+node 15 4 1
+element 1 -quad4 1 2 6 7
+element 2 -quad4 2 3 7 8
+element 3 -quad4 3 4 8 9
+element 4 -quad4 4 5 9 10
+element 5 -quad4 6 7 11 12
+element 6 -quad4 7 8 12 13
+element 7 -quad4 8 9 13 14
+element 8 -quad4 9 10 14 15
+group_type 0 -materi
+group_materi_memory 0 -updated_linear
+group_materi_plasti_vonmises 0 0.5
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 0 1 0.01
+geometry_line 2 4 0 4 1 0.01
+geometry_line 3 2 0 2 1 0.01
+bounda_dof 0 -geometry_line 1 -velx -vely
+bounda_dof 1 -geometry_line 2 -vely
+bounda_time 1 0 0 5 -0.05
+post_element_force 0 1. 0. 0. 1. 2. 0.5
+post_element_force_geometry 0 -geometry_line 3
+global_element_dof_apply -yes
+control_timestep 0 1.0 5.0
+target_item 0 -post_element_force_result 0 1
+target_value 0 -7.390062865558e-02 2.e-6
+target_item 1 -post_element_force_result 0 2
+target_value 1 1.584225757993e-01 4.e-6
+end_data

@@ -1,0 +1,53 @@
+( C38, control_support_edge_normal_stiffness_freeze, Professional 02-08-2026
+  measured: unit quad4, E 1e6, on a Winkler bottom k 1e6, top pushed 1e-3
+  per control index 20, 40, 60, 80, so without a freeze the bottom moves
+  half of the top.
+  Freeze -yes at 20, -no at 40, -yes at 60: 40 frozen at 500, bottom
+  1.5e-3; the -no releases the forces at the end of 40, so 60 is the
+  normal total solution, bottom 1.5e-3; the -yes of 60 captures k u =
+  1500, frozen in 80: bottom 2.5e-3. Class D DIVERGENCES SUPPORT-FREEZE-NO:
+  the Professional ignores -no, keeps 60 frozen at 500 and captures 2500
+  at the end of 60: bottom 1.5e-3. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+start_define
+  bottom geometry_line 10
+end_define
+bottom 0. 0. 1. 0. 1.e-4
+start_define
+  top geometry_line 20
+end_define
+top 0. 1. 1. 1. 1.e-4
+node 1  0  0
+node 2  1. 0
+node 3  0  1.
+node 4  1. 1.
+element 1  -quad4 1 2 3 4
+group_type 0  -materi
+group_materi_memory 0  -total_linear
+group_materi_density 0  1.0
+group_materi_elasti_young 0  1.0e6
+support_edge_normal  10  1.e6 1.e6
+support_edge_normal_damping  10  1.e6 1.e6
+support_edge_normal_geometry  10  -bottom
+bounda_dof 10 -all -velx
+bounda_dof 20 -top -disy
+control_timestep 20  1.e-3 1.e-3
+control_support_edge_normal_damping_apply 20  -no
+control_timestep 40  1.e-3 1.e-3
+control_support_edge_normal_damping_apply 40  -no
+control_timestep 60  1.e-3 1.e-3
+control_support_edge_normal_damping_apply 60  -no
+control_timestep 80  1.e-3 1.e-3
+control_support_edge_normal_damping_apply 80  -no
+bounda_time 20 0. 0. 10. 10.
+control_support_edge_normal_stiffness_freeze 20  -yes
+control_support_edge_normal_stiffness_freeze 40  -no
+control_support_edge_normal_stiffness_freeze 60  -yes
+target_item 10  -node_dof 1 -disy
+target_value 10  2.5e-3 1.e-9
+end_data

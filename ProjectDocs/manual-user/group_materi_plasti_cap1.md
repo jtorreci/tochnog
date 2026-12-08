@@ -44,7 +44,8 @@ group_materi_plasti_cap1 0
                         0.     ( m, exponent of the hardening law )
 ```
 
-The history variable `pc` comes from the initialization option
+The history variable `pc` (printed as `c1his = -pc`, as the
+Professional) comes from the initialization option
 [`materi_plasti_cap1_history`](materi_plasti_cap1_history.md) and its
 initial value is given via `node_dof` (see that page for the exact
 record layout). Without the initia the data check fails.
@@ -99,3 +100,11 @@ compression and stays constant during unloading/reloading.
   shear mechanism also contributes to the trace — for an exact cap-only
   hardening the cap should be the dominant mechanism in compression
   (see the developer manual for the design decision).
+
+## Differences with the Professional version
+
+- **Hardening lag** (C68b, class D, owner decision 2026-11-28): the
+  Professional 02-08-2026 updates the cap one step late (the stress is
+  returned to the start-of-step cap), a first-order time-step error;
+  GNU hardens implicitly. Details and numbers in
+  [materi_plasti_cap1_history](materi_plasti_cap1_history.md).

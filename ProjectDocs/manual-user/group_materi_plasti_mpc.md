@@ -40,9 +40,10 @@ Tests: `validation-suite/test-2026/group_materi_plasti_mpc1` to `_mpc4`
 
 - Which elements are on the wall, which factor applies and the reduced
   parameters (phi, phi_flow, c; C114) agree with the Professional
-  02-08-2026. The stresses differ as much as the GNU Mohr-Coulomb law
-  differs from the Professional without a wall (2e-4 on the test mesh, up
-  to about 10 % on other probes).
+  02-08-2026, and since C41 (2026-11-28) so do the stresses of the tests
+  (`group_materi_plasti_mpc1`-`4`: node 1 sigyy -3.37319). The earlier gap
+  (-3.39353) was the default number of equilibrium iterations: 3 with an
+  active mpc in the Professional, 2 in the GNU before C41.
 - The wall detection through `group_materi_plasti_bounda` is broader in
   the GNU (BACKLOG C115); the mpc detection is not affected.
 - The mpc records that a `-veln` bounda generates internally also count as

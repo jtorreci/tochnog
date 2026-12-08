@@ -47,3 +47,14 @@
   concreto se deja al `_geometry`. Refinamiento posible.
 - El signo del flux (entrada = positivo) se tomó de la convención de fuerzas de
   borde; verificar contra un ejemplo de Professional si aparece.
+
+## Differences with the Professional version
+
+- **GROUNDFLOW-FLUX-EDGE-DTIME** (class D, BACKLOG C142, 2026-11-26). The
+  Professional 02-08-2026 scales the edge flux by the `dtime` of the last
+  step (probes: dt 0.1 / 1 / 0.01 give `pres` 0.1 / 1 / 0.01 for a steady
+  flux 1, two control indices with dt 0.1 then 0.5 give 0.5; capacity
+  1 or 1e-3 does not change it). Its nodal `bounda_force -pres` and the
+  `condif_heat_edge_normal` flux are not scaled. The GNU keeps the
+  dt-independent Darcy load. Index:
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

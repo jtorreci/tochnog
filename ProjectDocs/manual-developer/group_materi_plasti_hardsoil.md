@@ -98,6 +98,10 @@ qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulom
   this return (the `new_kappa` / `new_kapsh` the driver already
   computes). The four `plasti_rule()` calls of the loop use it (the
   central-difference flow gradient passes it on).
+  Since C68c (2026-11-28) the flow-direction call reads `dir_unknowns`
+  instead (end-of-step kappa/kapsh through a local fixed point, see
+  [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md));
+  the hardsoil suite inputs are bit-identical.
 - **Scope**: every yield rule that reads kappa or kappa_shear through
   that array: hardsoil `gamma_p`, the kappa-hardened Mohr-Coulomb
   variants (`plasti.cc` ~774/776 and ~1118) and the von Mises Nadai
@@ -118,3 +122,16 @@ qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulom
   `mhardsoil_gp0_off` (kap 0.000494563, sigxx -1.56781) were retargeted
   as GNU-calibrated (project owner 2026-10-10).
 
+
+## Hardening variable in the return and C157 (2026-12-06)
+
+- C151 made the plasticity rules read kappa / kappa_shear of the previous
+  global iteration (Professional rule). The hardening-soil `gamma_p`
+  (= `kappa`) is excepted in `stress.cc` (`hist_consistent_kappa`,
+  `hs_plasti_present`): step-start value plus the return's own increment,
+  because the Professional relaxation of `hardsoil_kappa_iterations1`
+  does not depend on the iteration count (a lagged `gamma_p` gave a
+  period-2 oscillation).
+- Open (BACKLOG C157, DIVERGENCES C157-HARDSOIL-RELAX): that relaxation
+  differs from the Professional (kap 0.00105 vs 0.003002, sigxx -3.119 vs
+  -1.3335; the Professional keeps the mean stress).

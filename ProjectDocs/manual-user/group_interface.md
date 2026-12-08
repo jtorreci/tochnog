@@ -18,7 +18,9 @@ implemented:
 - `group_interface_gap gap`: initial empty space between the sides
   (manual Professional 6.625). The interface is CLOSED (builds
   stresses) when the accumulated normal strain `<= gap` and OPEN
-  ("does not have stresses") when `strain_normal > gap`. A **negative**
+  ("does not have stresses") when `strain_normal > gap + 1e-12` (the
+  opening tolerance of the Professional 02-08-2026, C140: the round-off
+  normal strain of a sheared interface does not open it). A **negative**
   gap is a real gap: the interface stays open (stress exactly 0, only
   the residual stiffness keeps the matrix regularized) until the
   compression brings the accumulated strain below |gap|. Without the
@@ -105,7 +107,7 @@ group_interface_materi_elasti_stiffness 10  1000.0  0.0  0.0
 
 | Record | Parameters | Meaning |
 |--------|------------|---------|
-| `group_interface_gap` | `gap` | Physical gap (negative = real gap; the interface stays open — no stress — until compression brings the accumulated strain below |gap|). Closed when strain <= gap, open when strain > gap (manual 6.625). Default without the record: always closed (+1e20). The stress counts only the strain of the closed steps (interface2: −101, not kn·total). |
+| `group_interface_gap` | `gap` | Physical gap (negative = real gap; the interface stays open — no stress — until compression brings the accumulated strain below |gap|). Closed when strain <= gap, open when strain > gap + 1e-12 (manual 6.625; tolerance as the Professional, C140). Default without the record: always closed (+1e20). The stress counts only the strain of the closed steps (interface2: −101, not kn·total). |
 | `group_interface_materi_residual_stiffness` | `factor` | Stiffness fraction of an open interface (default 0.01). |
 | `group_interface_materi_plasti_tension_direct` | `tension_limit` | Opens in traction when the total normal force `\|kn*strain_normal\|` exceeds the limit (and the interface was closed). |
 | `group_interface_materi_plasti_mohr_coul_direct` | `phi c phi_flow` | phi = friction angle (rad), c = cohesion, phi_flow = dilatancy angle (rad). The record's presence activates the cumulative Mohr-Coulomb law on the TOTAL accumulated tangential force (`trial = kt*gamma_total` clamped to `\|c + Fn*tan(phi)\|`, Fn = accumulated normal force, positive under compression); phi=0,c=0 gives free sliding. |
@@ -223,6 +225,45 @@ These are the Professional 02-08-2026 values on the same input. Before
 F4 T10 (BACKLOG C48) the GNU wrote this record from the wrong buffer and
 the printed statuses were garbage.
 
+## Output: interface strain records (C152)
+
+The GNU writes these interface strain records to the `.dbs`:
+
+| Record | Value | Professional 02-08-2026 |
+|---|---|---|
+| `element_interface_intpnt_strain` | Per integration point: the normal relative displacement **accumulated** over the calculation, then the accumulated tangential relative displacement divided by 2 (3D: two tangential values). | The same. |
+| `element_interface_strain_average` | Mean of `element_interface_intpnt_strain` over the integration points. | The same. |
+| `element_interface_intpnt_strain_increment` | GNU only: the same quantities for the **last time step** only. | Not printed. |
+| `element_interface_strain_normal` | GNU only: per integration point, the accumulated normal relative displacement minus the dilatant opening. The gap, tension and Mohr-Coulomb rules use this value. | Not printed. The Professional prints `element_interface_strain` per node instead. |
+
+Before 2026-12-03 the GNU wrote the last-step values in
+`element_interface_intpnt_strain` and `element_interface_strain_average`.
+Since then those two records hold the accumulated values, as in the
+Professional. The last-step values moved to
+`element_interface_intpnt_strain_increment`.
+
+Notes:
+
+- The relative displacement is not divided by the interface thickness.
+  Compression gives a negative normal value.
+- The accumulated normal value includes the dilatant opening of a sliding
+  Mohr-Coulomb interface.
+- `control_reset_interface_strain` and `control_reset_interface` restart
+  the accumulated records, as in the Professional: the reset counts from
+  the start of the reset step, so right after it the records hold that
+  step's increment. The stress records are not reset by
+  `control_reset_interface_strain`.
+- The stress records (`element_interface_intpnt_stress`,
+  `element_interface_stress_average`) are accumulated in both programs.
+
+Example: on `iface_mc_dil` with 10 steps (each step: the right block moves
+-0.01 normal and 0.5 tangential, and the dilatancy opens the interface
+0.2887) both programs print `element_interface_intpnt_strain 2 1.393376
+2.5 1.393376 2.5`. The GNU also prints
+`element_interface_intpnt_strain_increment 2 0.139338 0.25 0.139338 0.25`
+and `element_interface_strain_normal 2 -1.493376 -1.493376`. Tests
+`test-2026/interface_strain_accumulated1` and `interface_strain_reset1`.
+
 ## Related
 
 - `group_interface_materi_elasti_stiffness index kn kt,first kt,second` —
@@ -262,19 +303,49 @@ corpus) converged to a non-uniform traction instead of the equilibrium
 `sigma_n = n·sigma·n`. The Professional-validated unit-length behaviour
 is unchanged.
 
+## Ground water pressure on the faces
+
+An interface group with `-materi -groundflow` in `group_type` is loaded on
+its faces by the pore pressure of each facing pair (open or closed), as the
+Professional; see
+[groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md).
+
 ## Differences with the Professional version
 
 - Default gap and opened interfaces: the GNU follows the Professional
   since F4 T6f C87 (2026-10-21; default gap 0, no shear stress on an
   opened interface). Tests `interface_tension_default_gap1`,
   `interface_open_gap0_shear1`, `interface_tension_gap1e20_1`.
-- Mohr-Coulomb dilatancy combined with the gap (BACKLOG C89, deferred): the
-  Professional's open/closed decision with dilatancy does not follow the
-  accumulated normal strain (with a physical gap of -0.01 it reports 0
-  stress on a compressed, dilating interface). The GNU equals the
-  Professional for a single step with a gap >= 0 and for any step size
-  with gap 1.e20; with gap 0 and several steps the GNU keeps the
-  1.e20 result (`iface_mc_dil`: GNU -1493.4, Professional -2972.0).
+- Mohr-Coulomb dilatancy combined with the gap (C89, class D, owner
+  decision 2026-11-28). The dilatancy opens the interface while it
+  slides; the GNU decides open/closed on the normal strain WITHOUT that
+  opening, so a compressed dilating interface stays closed for any gap.
+  On `iface_mc_dil` (c = phi = 0, psi 30 deg, pushed 0.1, slid 5) the GNU
+  gives the analytic -1493.376 for every gap and step size. The
+  Professional 02-08-2026 gives it only with gap >= 10: -2971.967 with
+  gap 0, 0.01 or 0.5, and 0 with gap -0.01 (a compressed interface
+  reported open). Before C89 the GNU gave -2971.967 for one step with a
+  gap below 10. Tests `interface_mc_dilatancy_gap1` and
+  `interface_mc_dilatancy_gap2`.
+- Strain output records (C152, closed 2026-12-03): the accumulated values,
+  as the Professional; the GNU adds `element_interface_intpnt_strain_increment`
+  (class C row INTERFACE-STRAIN-INCREMENT). See the section "Output:
+  interface strain records".
+- `control_reset_interface` timing: none since 2026-12-06. Both resets act
+  once, before the first step of their control index, as the
+  Professional (compression + shear probe: sigma_n -0.1444 at the reset
+  index, -0.2444 three steps later; before, the GNU reset at the close of
+  every step of the index). Tests `interface_reset_timing1` to `3`; the
+  Professional tests `interface7` and `interface10` now give its strain
+  output (-1 and 0).
+- Sliding Mohr-Coulomb interface (C61, class D, owner decision
+  2026-11-28): the Professional has the same interface stress but its
+  global iterations converge slowly while the interface slides. On a block
+  that slides with inertia (test `interface_mc_inertia_slide1`) the GNU
+  gives node 6 vely 0.451220 with the default iterations; the Professional
+  02-08-2026 gives 0.117 with 2 iterations, 0.290 with 10, 0.447 with 50
+  and 0.4512195 with 200. With the Professional use many iterations
+  (`control_timestep_iterations`) when an interface slides.
 
 The interface normal does not depend on the node order of the element
 (F4 T6f C60, 2026-10-19). It points from side 1 towards side 2, so the

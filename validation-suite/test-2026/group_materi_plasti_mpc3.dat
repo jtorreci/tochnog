@@ -1,3 +1,4 @@
+(C41 2026-11-28: the default number of equilibrium iterations is 3 with an active mpc, as the Professional 02-08-2026; the targets are now the Professional values, the earlier GNU values came from 2 iterations)
 (F5 T3 C2: group_materi_plasti_mpc -no: the mpc factor is ignored and
  no element is on a wall; sigyy -3.39353 at both nodes, as without the
  records. Professional 02-08-2026: -3.37319 at both.)
@@ -33,7 +34,7 @@ control_timestep 0 0.1 1.
 group_materi_plasti_mpc 0 -no
 group_materi_plasti_mpc_factor 0 0.5
 target_item 0 -node_dof 1 -sigyy
-target_value 0 -3.39353 1.e-4
+target_value 0 -3.37319 1.e-4
 target_item 1 -node_dof 5 -sigyy
-target_value 1 -3.39353 1.e-4
+target_value 1 -3.37319 1.e-4
 end_data

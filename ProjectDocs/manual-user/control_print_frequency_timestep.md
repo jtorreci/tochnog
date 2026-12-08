@@ -48,21 +48,21 @@ requires a step exactly at 0.40 - use a separate final increment
 
 ```
 control_timestep                10  0.04 0.40 0.01 0.01
-control_print_dof               10  -yes
+control_print_dof               10  -separate_sequential
 control_print_frequency_timestep 10  5
 ```
 
-The file `dof.10` receives 3 blocks (at t = 0.20, 0.40, 0.41) instead
-of one block per step (11).
+`control_print_dof` writes 3 sets of files (`velx.0`, `velx.1`,
+`velx.2`, ... at t = 0.20, 0.40, 0.41) instead of one set per step (11).
 
 ## Validation
 
 Test `freq_timestep` (validation-suite/test-2014): a 2D elastic model
 with `control_timestep 22 0.04 0.40 0.01 0.01`, `control_print_dof 22
 -separate_index`, `control_print_frd 22 -separate_sequential` and
-`control_print_frequency_timestep 22 5` writes exactly 3 dof blocks and
-3 .frd files whose 100CL lines carry the times 0.20, 0.40, 0.41 (the
-exact times of the manual example, checked in build_safe.sh). The
-control index 23 without the frequency record writes 11 blocks (one per
-step). `control_print_history` on the same index still writes one line
+`control_print_frequency_timestep 22 5` writes exactly 3 .frd files whose 100CL lines carry the times 0.20, 0.40, 0.41 (the
+exact times of the manual example, checked in build_safe.sh). Since the
+dof files are rewritten by every print (BACKLOG C26), `sigxx.22` and
+`sigxx.23` hold the last print only; the dof gate is discriminated by the
+file count of `freq_timeint`. `control_print_history` on the same index still writes one line
 per step (11), proving it is NOT gated.

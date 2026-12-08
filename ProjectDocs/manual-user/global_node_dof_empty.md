@@ -10,7 +10,9 @@ global_node_dof_empty switch
 
 - `-yes` (default): the dofs of a node that is only connected to empty
   elements are set to zero.
-- `-no`: they are not set to zero; the node keeps its values.
+- `-no`: they are not set to zero; the node keeps its values, except the
+  velocity: each velocity component that no `bounda_dof` prescribes is 0
+  and its displacement does not change (the node has no stiffness).
 
 An element is empty when its group has `group_type` `-empty` (or only
 `-empty` / `-none` types), or when its group has a `group_time` record and
@@ -19,7 +21,14 @@ every time step. Nodes that belong to no element at all are not touched.
 
 The displacement is not set to zero: it keeps the value of the start of the
 step (the zero velocity adds no increment), as in the Professional (see
-below).
+below). The integrated velocity (`materi_velocity_integrated`) is kept
+the same way (EMPTY-NODE-VELI, 2026-12-06, Professional 02-08-2026:
+`group_time` death pair, dead nodes veliy -2e-3).
+
+With `-yes` a node whose elements are all inactive (`group_time`,
+`mesh_activate_gravity_method -method1`) is also not driven by its
+`bounda_dof`; with `-no` its `bounda_dof` is applied (Professional
+02-08-2026, C39-DEATH).
 
 ## Why it is useful
 
@@ -44,7 +53,9 @@ node_dof  3  0 0 1.3 1.4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 
 (velocity 0, displacement kept, strains / stresses / kappa / work /
 temperature 0), equal to the Professional 02-08-2026.
-`global_node_dof_empty2.dat` (`-no`) keeps the input values;
+`global_node_dof_empty2.dat` (`-no`) keeps the input values (velocity 0,
+displacement kept); `global_node_dof_empty_no_velocity1/2` (`-no` with a
+dead `group_time` group, and with one prescribed velocity component);
 `global_node_dof_empty3.dat` uses a dead `group_time` group instead.
 
 ## Differences with the Professional version
@@ -55,10 +66,10 @@ temperature 0), equal to the Professional 02-08-2026.
   nodes of an element that becomes active again back at their start
   position, possibly inside the deformed neighbouring elements;
   DIVERGENCES GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT, class A).
-- With `-no` the Professional still gives such a node zero velocity (and
-  no displacement increment); the GNU leaves the velocity of a node without
-  stiffness unchanged, so the displacement keeps growing with it
-  (DIVERGENCES NODE-NO-STIFFNESS-VELOCITY, class B, pre-existing).
+- With `-no` the velocity of such a node = the Professional 02-08-2026
+  (NODE-NO-STIFFNESS-VELOCITY closed 2026-11-27): 0 and no displacement
+  increment, a prescribed component driven. Before, the GNU kept the
+  velocity and the displacement grew by v*dt every step.
 - Groups excluded by `mesh_element_group_apply` /
   `control_mesh_element_group_apply` are not empty: they keep their state
   (the Professional ignores that record outside index 0).

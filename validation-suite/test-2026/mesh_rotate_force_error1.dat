@@ -1,0 +1,23 @@
+( Expected-error test for control_mesh_rotate in 2D (BACKLOG C46c): a
+  radial force_gravity is not one direction in 3D; the GNU stops with an
+  error instead of dropping it.
+  EXPECTED_ERROR: cannot translate a radial force_gravity )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0.0 0.0
+node 2  1.0 0.0
+node 3  0.0 1.0
+node 4  1.0 1.0
+element 1  -quad4 1 3 2 4
+group_type 0  -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0  1.0e7
+group_materi_density 0 1.
+group_materi_memory 0  -total_linear
+force_gravity -10. 0.
+control_mesh_rotate  10  12
+end_data

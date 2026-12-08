@@ -66,3 +66,35 @@ control_reset_value_constant   2  0.645
   group self-checks for the hypoplasticity group records).
 - The corpus tests hypo1..hypo13 use this keyword; hypo2 and hypo4 pass
   rc=0 with the targets of the Professional.
+
+## Post-processing slots of von Wolffersdorff (2026-12-06, K14)
+
+With `group_materi_plasti_hypo_wolffersdorff` the slots hold, as the
+Professional 02-08-2026:
+
+- `hyhis2`: mobilized friction angle (Mohr, degrees) of the midpoint
+  stress of the last substep, (start + end)/2.
+- `hyhis3`: size sqrt(Mijkl Mijkl) of the tangent of the last substep,
+  with the intergranular strain factors.
+- `hyhis6`: density index 1 - re, re = (e - ed)/(ec - ed) with the
+  pressure-dependent limit void ratios.
+- `hyhis7` (with intergranular strain, also the Niemunis visco law):
+  rho = |delta|/R of the intergranular strain, at most 1.
+
+Before, `hyhis2` was the angle of the end stress, `hyhis3` the relative
+void ratio re, and `hyhis6` and `hyhis7` were 0. None of these slots is
+read back by the law. The `materi_history_variables` layout is unchanged.
+
+## Differences with the Professional version
+
+- `hyhis1`, the substep, is the substep of each program (DIVERGENCES
+  HYHIS1-SUBSTEP). Where the substeps differ, so do `hyhis2` and
+  `hyhis3`, because both are evaluated in the last substep. Example:
+  `hypo10`, one Professional substep, two GNU substeps: `hyhis2` 0.0923
+  against 0.138. Where they are equal (`hypo1`, `hypo2`, `hypo4`), they
+  agree to the state difference: `hyhis3` 0.06 to 0.7 %.
+- `hypo3` (a strain reversal) and `hypo2` at dt 1e-4 have different stress
+  paths in the two programs (time discretisation, DIVERGENCES K14b), so
+  their slots differ. `hypo2` converges in both programs as dt goes to 0:
+  at dt 1e-6 the Professional gives sigxx -0.173614 and `hyhis2` 11.4751,
+  the GNU -0.173649 and 11.4770.

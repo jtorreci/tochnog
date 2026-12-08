@@ -1,0 +1,90 @@
+(Intergranular strain (Niemunis & Herle) on the basic Masin law: drained
+ plane-strain compression of one quad4 at constant lateral stress -100,
+ isotropic intergranular strain on the locus (|delta| = R = 1e-4), axial
+ strain 5e-4 in 10 steps (own variant of the Professional test hypo9).
+ Before 2026-11-30 the basic law ignored the intergranular record.
+ The GNU result does not depend on the step (1 step: sigyy -103.3832); the
+ Professional 02-08-2026 integrates each step in one substep and converges
+ to it on refinement (1 / 10 / 100 steps: -102.6995 / -103.1374 / -103.3666).
+ Without the intergranular strain sigyy is -102.58 and eptxx +6.8e-5.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_strain_plasti
+materi_stress
+materi_strain_intergranular
+materi_plasti_hypo_history
+end_initia
+
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+
+element 1 -quad4 1 2 3 4
+
+start_define  edge_bottom geometry_line 1 end_define
+start_define  edge_left   geometry_line 2 end_define
+start_define  edge_right  geometry_line 3 end_define
+start_define  edge_top    geometry_line 4 end_define
+
+edge_bottom 0. 0. 1. 0. 1.e-5
+edge_left   0. 0. 0. 1. 1.e-5
+edge_right  1. 0. 1. 1. 1.e-5
+edge_top    0. 1. 1. 1. 1.e-5
+
+bounda_dof                   1 -edge_bottom -vely
+bounda_time                  1  0. 0. 100. 0.
+bounda_dof                   2 -edge_left   -velx
+bounda_time                  2  0. 0. 100. 0.
+bounda_dof                   4 -edge_top    -vely
+bounda_time                  4  0. -1. 1.e10 -1
+
+force_edge_normal_geometry   0  -edge_right
+force_edge_normal            0  -100
+
+group_type                   0  -materi 
+group_axisymmetric           0  -yes
+group_materi_memory          0  -updated_linear
+group_materi_plasti_hypo_masin 	0
+				22.56   (phic deg)
+                        	0.11 	(lambda*)
+                        	0.016 	(kappa*)
+                        	1.375  	(N)
+                        	0.4  	(r)
+group_materi_plasti_hypo_strain_intergranular 0
+				0.0001 	(R)
+				4.5 	(mR)
+				4.5 	(mT)
+				0.2 	(beta r)
+				6 	(chi)
+				6 	(theta)
+			
+post_point    0   0.5   0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100
+
+control_reset_dof               2  -hyhis0 (void ratio)
+control_reset_value_constant    2   1.03
+
+control_reset_dof               3  -epixx (epixx)
+control_reset_value_constant    3  -5.7735e-05
+control_reset_dof               4  -epiyy (epiyy)
+control_reset_value_constant    4  -5.7735e-05
+control_reset_dof               5  -epizz (epizz)
+control_reset_value_constant    5  -5.7735e-05
+
+control_timestep               20   	5e-05 5.e-4
+
+target_item  0   -post_point_dof 0 -sigyy
+target_value 0   -103.393013 1.e-5
+target_item  1   -post_point_dof 0 -eptxx
+target_value 1   -7.84175739e-05 1.e-12
+target_item  2   -post_point_dof 0 -epixx
+target_value 2   -6.67983230e-06 1.e-13
+target_item  3   -post_point_dof 0 -hyhis7
+target_value 3   1. 1.e-9
+end_data

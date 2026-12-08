@@ -60,10 +60,24 @@ After one step node 2 has velx 0.02 and node 3 velx 0.01 (Professional
 
 ## Differences with the Professional version
 
-- The Professional stops with "a target element has all nodes on the
-  boundary of the mesh" when the target is a single layer of elements
-  (manual: "more than 1 layer"); the GNU does not check it (BACKLOG C40).
+- A target needs more than one layer of elements (manual 6.105). When a
+  contacter node enters a target element whose nodes are all on the
+  boundary of the mesh, both versions stop with "Error, a target element
+  has all nodes on the boundary of the mesh." A single-layer target that
+  no contacter enters does not stop the run (test
+  `contact_element_target_single_layer1` / `_free1`).
 - The Professional writes `node_boundary` and `element_boundary` in every
   run; the GNU only generates `node_boundary`, and only for element-target
-  contact.
-- hex8 target sides are not detected in the GNU (BACKLOG C40).
+  contact (DIVERGENCES MESH-BOUNDARY-DEFAULT, ELEMENT-BOUNDARY-ALL).
+- hex8 targets: contact on the top, bottom and y faces equals the
+  Professional (test `contact_element_target_hex8_1`). On the two x faces
+  of a hex8 target the Professional finds no contact; the GNU treats them
+  as every other face (DIVERGENCES class D HEX8-TARGET-X-FACE, test
+  `contact_element_target_hex8_xface1`).
+- Without `contact_target_element_group` and `contact_target_geometry`
+  the Professional stops ("Error, either CONTACT_TARGET_GEOMETRY or
+  CONTACT_TARGET_ELEMENT_GROUP should be specified."); the GNU accepts it
+  for the 2014 inputs, and then every element can act as target. This is a
+  deliberate GNU extension (DIVERGENCES class C CONTACT-TARGET-REQUIRED,
+  2026-12-06); give a target record for inputs that must also run in the
+  Professional.

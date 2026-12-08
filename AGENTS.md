@@ -48,7 +48,10 @@ feature in `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`:
 - Only clean builds are reliable on the current filesystem (`/mnt/z`).
   Incremental builds mix old/new enums and corrupt the binary.
 - Linking to `/tmp` and copying the binary to `build/` avoids I/O failures.
-- `tochnog.h` and `tochnog-mod.h` must stay in sync (same enum, same order).
+- New record enums in `tochnog.h` go at the end, just before `LAST_DUMMY`:
+  the `.dbs` stores raw enum values, so an insertion in the middle changes
+  the output of unrelated models. (`tochnog-mod.h`, an unused 2016 copy,
+  was removed.)
 - When copying the source to a scratch directory for a build, exclude
   `.codegraph/` (and `.git/`): rsync exits with code 24 on the live index
   files and, under `set -e`, the build silently never starts.

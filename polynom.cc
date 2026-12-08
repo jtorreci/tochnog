@@ -91,6 +91,20 @@ long int stress_recovery_absolute = 1;
 // untouched. Set by top() around a second element_loop() after solve().
 long int stress_recovery_post_pass = 0;
 
+// C93 (2026-11-26): global_element_dof_apply -no stores no
+// ELEMENT_INTPNT_DOF, but post_element_force integrates the
+// integration-point stresses (= Professional 02-08-2026, the same section
+// forces as with -yes). element_loop() allocates this store, 6 stress
+// components per point of each element (the stress_indx() order), only
+// for -no with post_element_force records; elem() and materi() fill it as
+// they would fill ELEMENT_INTPNT_DOF; calcul_force.cc reads it. Each element
+// writes its own slots, so the threads never share one.
+double *materi_ip_stress = NULL;
+long int *materi_ip_stress_npoint = NULL;
+long int materi_ip_stress_nelem = 0;
+thread_local double materi_ip_stress_current[6] = { 0., 0., 0., 0., 0., 0. };
+thread_local long int materi_ip_stress_current_valid = 0;
+
 // Quadratic triangle (tria6) shape functions h6[inol] and their
 // derivatives p6[idim*6+inol] with respect to the area coordinates
 // xi = L1, eta = L2 (L3 = 1 - L1 - L2); node order of pol(): corner 1,
@@ -1299,13 +1313,38 @@ long int element_intpnt_supported( long int name, long int nnol )
     ( name==-HEX8 && nnol==8 ) || ( name==-HEX27 && nnol==27 );
 }
 
-static long int element_intpnt_interface( long int nnol, long int &npoint,
-  long int &method, double h[], double iso[] )
+static long int element_intpnt_interface( long int name, long int nnol,
+  long int &npoint, long int &method, double h[], double iso[] )
 {
   long int ns1=nnol/2, nf=0, ip=0, i=0, j=0;
   double pts[MPOINT], wts[MPOINT];
 
   if ( nnol%2!=0 ) return 0;
+  if ( ndim==3 && name==-PRISM12 ) {
+    // PRISM12-INTERFACE (2026-12-06): the 7 points of the tria6 rule,
+    // iso = (L1, L2, 0) and h = N_a/2 on both sides (Professional
+    // 02-08-2026, probe p12: element_intpnt_npoint 7, method 0)
+    double s15 = sqrt( 15. );
+    double ta = (6.+s15)/21., tb = (9.-2.*s15)/21., tc = (6.-s15)/21.,
+      td = (9.+2.*s15)/21.;
+    double tri7[7][2] = { {1./3.,1./3.}, {tb,ta}, {ta,tb}, {ta,ta},
+      {td,tc}, {tc,td}, {tc,tc} };
+    double h12[12], p12[3*12];
+    npoint = 7;
+    method = 0;
+    array_set( h, 0., npoint*nnol );
+    for ( ip=0; ip<npoint; ip++ ) {
+      iso[ip*3+0] = tri7[ip][0];
+      iso[ip*3+1] = tri7[ip][1];
+      iso[ip*3+2] = 0.;
+      prism12_shape( tri7[ip][0], tri7[ip][1], -1., h12, p12 );
+      for ( i=0; i<ns1; i++ ) {
+        h[ip*nnol+i] = 0.5*h12[i];
+        h[ip*nnol+i+ns1] = 0.5*h12[i];
+      }
+    }
+    return 1;
+  }
   if ( ndim==2 && ns1>=2 && ns1<=4 ) {
     integration_lobatto( ns1, pts, wts );
     npoint = ns1;
@@ -1351,9 +1390,10 @@ void element_intpnt_set( void )
 {
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
     length=0, npoint=0, method=0, inol=0, ldum=0, idum[1],
-    el[1+MNOL];
+    el[1+MNOL], is_interface=0, axisymmetric=-NO, ip=0, idim=0;
   double ddum[1], save_shape_factor=check_element_shape_factor,
-    coord[MNOL*MDIM], iso[MPOINT*MDIM];
+    coord[MNOL*MDIM], iso[MPOINT*MDIM], xp[MPOINT*MDIM], detf[MPOINT],
+    u[MNOL*MDIM], node_dof[MUKNWN], average[MUKNWN];
 
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
   double *h = get_new_dbl( MPOINT*MNOL );
@@ -1371,15 +1411,20 @@ void element_intpnt_set( void )
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
-      if ( !element_intpnt_interface( nnol, npoint, method, h, iso ) )
+    is_interface = db_active_index( GROUP_INTERFACE, element_group,
+      VERSION_NORMAL );
+      // ELEMENT-INTPNT-DOF-ZERO-RECORD: no element_intpnt_* record for an
+      // element of a -empty group (as the Professional 02-08-2026)
+    if ( group_type_only_empty( element_group ) ) continue;
+    if ( is_interface ) {
+      if ( !element_intpnt_interface( name, nnol, npoint, method, h, iso ) )
         continue;
     }
-    else {
-      if ( !element_intpnt_supported( name, nnol ) ) continue;
-      for ( inol=0; inol<nnol; inol++ )
-        db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
-          VERSION_NORMAL, GET );
+    else if ( !element_intpnt_supported( name, nnol ) ) continue;
+    for ( inol=0; inol<nnol; inol++ )
+      db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
+        VERSION_NORMAL, GET );
+    if ( !is_interface ) {
       pol( element, element_group, name, nnol, coord, coord, npoint, h,
         old_d, new_d, new_b, volume );
       method = pol_method_used;
@@ -1394,10 +1439,69 @@ void element_intpnt_set( void )
     db( ELEMENT_INTPNT_ISO_COORD, element, idum, iso, length,
       VERSION_NORMAL, PUT );
     length = npoint*nnol;
-    if ( length<=DATA_ITEM_SIZE )
-      db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
-    else if ( db_active_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL ) )
-      db_delete_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
+      // variable_length item: more than DATA_ITEM_SIZE values allowed
+      // (hex27 3x3x3: 729), as the Professional (INTPNT-H-LENGTH)
+    db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
+      // without unknowns the Professional writes no element_intpnt_*
+      // record; the GNU keeps only the four rule records it wrote before
+    if ( nuknwn==0 ) continue;
+
+      // element_intpnt_coord: per point sum_n h_n x_n
+    for ( ip=0; ip<npoint; ip++ ) {
+      for ( idim=0; idim<ndim; idim++ ) {
+        xp[ip*ndim+idim] = 0.;
+        for ( inol=0; inol<nnol; inol++ )
+          xp[ip*ndim+idim] += h[ip*nnol+inol] * coord[inol*ndim+idim];
+      }
+    }
+    length = npoint*ndim;
+    db( ELEMENT_INTPNT_COORD, element, idum, xp, length, VERSION_NORMAL, PUT );
+
+      // element_intpnt_detf (not for interfaces, as the Professional):
+      // 1 + div u (+ u_r/r axisymmetric), the linear volume ratio the
+      // Professional 02-08-2026 writes (measured on a distorted quad4)
+    if ( !is_interface ) {
+      axisymmetric = -NO;
+      db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      for ( inol=0; inol<nnol && materi_displacement; inol++ ) {
+        db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+        for ( idim=0; idim<ndim; idim++ )
+          u[inol*ndim+idim] = node_dof[dis_indx+idim*nder];
+      }
+      for ( ip=0; ip<npoint; ip++ ) {
+        detf[ip] = 1.;
+        if ( !materi_displacement ) continue;
+        for ( idim=0; idim<ndim; idim++ ) {
+          for ( inol=0; inol<nnol; inol++ )
+            detf[ip] += new_d[ip*ndim*nnol+idim*nnol+inol] *
+              u[inol*ndim+idim];
+        }
+        if ( axisymmetric==-YES && xp[ip*ndim]!=0. ) {
+          for ( inol=0; inol<nnol; inol++ )
+            detf[ip] += h[ip*nnol+inol] * u[inol*ndim] / xp[ip*ndim];
+        }
+      }
+      length = npoint;
+      db( ELEMENT_INTPNT_DETF, element, idum, detf, length,
+        VERSION_NORMAL, PUT );
+    }
+
+      // element_intpnt_dof_average: plain mean over the points of
+      // element_intpnt_dof (zeros when the element has none)
+    array_set( average, 0., nuknwn );
+    if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
+      double *edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      long int n = db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) /
+        nuknwn;
+      for ( ip=0; ip<n; ip++ ) {
+        for ( long int iuknwn=0; iuknwn<nuknwn; iuknwn++ )
+          average[iuknwn] += edof[ip*nuknwn+iuknwn] / n;
+      }
+    }
+    length = nuknwn;
+    db( ELEMENT_INTPNT_DOF_AVERAGE, element, idum, average, length,
+      VERSION_NORMAL, PUT );
   }
   check_element_shape_factor = save_shape_factor;
 

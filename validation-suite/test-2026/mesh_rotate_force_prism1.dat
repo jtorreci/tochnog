@@ -1,0 +1,58 @@
+( control_mesh_rotate in 2D: a face load on the prism6 elements of the
+  axis (BACKLOG C46c; area.cc walks the prism6 faces in two passes, the
+  2 triangles as tet4 faces and the 3 quadrilaterals as hex8 faces;
+  before, any prism6 in a mesh with an edge load stopped the run with
+  "prism6 not available for force_element_edge"). Cylinder r <= 1,
+  h = 1, uniform normal pressure -2 on the whole top (prism6 triangles at
+  the axis, hex8 quadrilaterals outside), 2 steps in 2D, the sweep over
+  60 degrees, 2 steps in 3D (t = 4). Axial displacement of the top:
+    analytic (uniform field):  -0.002
+    3D (targets): axis node 7 -0.00205755336, node 9 (r 1) -0.00185477220
+    2D axisymmetric:  axis -0.00073911552, r 1 -0.00234838732
+  (the 2D run lumps the edge load at the node radius, area.cc, so the
+  axis node gets none). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.6 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_density 0 1.
+group_materi_memory 0 -total_linear
+geometry_line 0 0. 0. 1. 0. 1.e-6
+geometry_line 1 0. 1. 1. 1. 1.e-6
+geometry_line 2 0. 0. 0. 1. 1.e-6
+geometry_line 3 1. 0. 1. 1. 1.e-6
+bounda_dof 0 -geometry_line 0 -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 2 -geometry_line 2 -velx
+bounda_time 2 0. 0. 100. 0.
+force_element_edge_normal 0 -2.
+force_element_edge_normal_geometry 0 -geometry_line 1
+force_element_edge_normal_time 0 0. 0. 4. 1.
+control_timestep 5 1. 2.
+control_mesh_rotate 10 18
+control_mesh_rotate_angle 10 60.
+control_timestep 20 1. 2.
+target_item 0 -node_dof 7 -disy
+target_value 0 -0.00205755335808 1.e-11
+target_item 1 -node_dof 9 -disy
+target_value 1 -0.00185477220239 1.e-11
+end_data

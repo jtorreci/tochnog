@@ -71,7 +71,23 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
     db_max_index( GROUP_TIME_FILL, max_group_time_fill, VERSION_NORMAL, GET );
     if ( max_group_time_fill>max_group_time ) max_group_time = max_group_time_fill;
   }
-  if ( !empty_type && max_group_time<0 && !element_group_apply_active() )
+  long int method1 = mesh_activate_gravity_method1_any();
+  // C39-DEATH (Professional 02-08-2026, probes c39 d/k/m1no): with
+  // global_node_dof_empty -no the nodes of the elements that are not
+  // alive (a group_time group not born yet or already dead, a -method1
+  // element before its activation) are still driven by bounda_dof; only
+  // with -yes (the default) do they stay at rest. The exclusion by
+  // (control_)mesh_element_group_apply is not affected.
+  long int inactive_driven = 0;
+  if ( !empty_type ) {
+    long int node_dof_empty = -YES, ldum_e = 0;
+    double ddum_e[1];
+    db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum_e, ldum_e,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    inactive_driven = ( node_dof_empty==-NO );
+  }
+  if ( !empty_type && ( ( max_group_time<0 && !method1 ) || inactive_driven ) &&
+       !element_group_apply_active() )
     return NULL;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return NULL;
@@ -90,9 +106,16 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
       // state (F5 W1 U5, control_mesh_element_group_apply1): not empty
       alive = group_time_alive( element_group, time_total ) &&
         !bounda_group_type_empty( element_group );
+    else if ( inactive_driven )
+      alive = element_group_applied( element_group );
     else
       alive = group_time_alive( element_group, time_total ) &&
         element_group_applied( element_group );
+    // mesh_activate_gravity_method -method1 (C46d): an element before its
+    // start time of activation is out of the calculation
+    if ( alive && method1 && !inactive_driven )
+      alive = mesh_activate_gravity_in_calculation( element, element_group,
+        time_total );
     length = db_len( ELEMENT, element, VERSION_NORMAL );
     el = db_int( ELEMENT, element, VERSION_NORMAL );
     for ( inol=1; inol<length; inol++ ) {
@@ -292,7 +315,8 @@ static void bounda_veln_mpc( long int iboun, long int val[],
 // kappa, work) EXCEPT the displacement, which keeps its value; the manual
 // says "the dof's in a node are set to zero", so the displacement is the
 // open owner decision GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT (the GNU keeps it,
-// as the Professional). Nodes without any element are not touched.
+// as the Professional); the integrated velocity is kept too
+// (EMPTY-NODE-VELI). Nodes without any element are not touched.
 // ---------------------------------------------------------------------------
 void node_dof_empty_apply( void )
 {
@@ -303,7 +327,13 @@ void node_dof_empty_apply( void )
 
   db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum, ldum,
     VERSION_NORMAL, GET_IF_EXISTS );
-  if ( node_dof_empty!=-YES || nuknwn<=0 ) return;
+  if ( nuknwn<=0 ) return;
+  // NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026
+  // probes nnsv p1-p3, p8, p9): with -no the other dofs keep their values,
+  // but each velocity component that no bounda_dof prescribes is 0 and its
+  // displacement gets no increment (before, the GNU kept the velocity of a
+  // node without stiffness and the displacement grew by v*dt every step)
+  if ( node_dof_empty!=-YES && !materi_velocity ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
   db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
@@ -316,6 +346,21 @@ void node_dof_empty_apply( void )
       continue;
     node_dof_new = db_dbl( NODE_DOF, inod, VERSION_NEW );
     node_dof_old = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+    if ( node_dof_empty!=-YES ) {
+      long int *node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
+      for ( long int idim=0; idim<ndim; idim++ ) {
+        long int ivel = vel_indx + idim*nder;
+        if ( node_bounded[ivel/nder] ) continue;
+        for ( long int ider=0; ider<nder; ider++ )
+          node_dof_new[ivel+ider] = 0.;
+        if ( materi_displacement ) {
+          long int idis = dis_indx + idim*nder;
+          for ( long int ider=0; ider<nder; ider++ )
+            node_dof_new[idis+ider] = node_dof_old[idis+ider];
+        }
+      }
+      continue;
+    }
     for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
       // the displacement keeps the value of the start of the step: the
       // zero velocity adds no increment (the GNU leaves the velocity of a
@@ -324,6 +369,12 @@ void node_dof_empty_apply( void )
       // c2_def: disx/disy = input values)
       if ( materi_displacement && iuknwn>=dis_indx &&
            iuknwn<dis_indx+ndim*nder )
+        node_dof_new[iuknwn] = node_dof_old[iuknwn];
+      // EMPTY-NODE-VELI (2026-12-06, Professional 02-08-2026 probes: a
+      // group_time death pair keeps veliy -2e-3 on the dead nodes): the
+      // integrated velocity is kept like the displacement
+      else if ( materi_velocity_integrated && iuknwn>=veli_indx &&
+                iuknwn<veli_indx+ndim*nder )
         node_dof_new[iuknwn] = node_dof_old[iuknwn];
       else
         node_dof_new[iuknwn] = 0.;
@@ -599,7 +650,8 @@ void bounda( )
   integer_range = get_new_int(MRANGE);
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
-  bounda_time = get_new_dbl(DATA_ITEM_SIZE);
+  long int bounda_time_cap = DATA_ITEM_SIZE;
+  bounda_time = get_new_dbl(bounda_time_cap);
 
   db_set_int( NODE_BOUNDED, VERSION_NORMAL );
     // node_bounded_index (manual Professional 6.879): per principal dof
@@ -718,8 +770,17 @@ void bounda( )
           db_error( BOUNDA_TIME_FILE, iboun );
       }
       else if ( db_active_index( BOUNDA_TIME, iboun, VERSION_NORMAL ) ) {
-        db( BOUNDA_TIME, iboun, idum, bounda_time, length_bounda_time, 
-          VERSION_NORMAL, GET );
+        // C129: the table may be longer than DATA_ITEM_SIZE (db_long in
+        // database.cc); copy it through db_dbl/db_len into a buffer of
+        // its own length (the units and factor below scale the copy)
+        length_bounda_time = db_len( BOUNDA_TIME, iboun, VERSION_NORMAL );
+        if ( length_bounda_time>bounda_time_cap ) {
+          delete[] bounda_time;
+          bounda_time_cap = length_bounda_time;
+          bounda_time = get_new_dbl( bounda_time_cap );
+        }
+        array_move( db_dbl( BOUNDA_TIME, iboun, VERSION_NORMAL ),
+          bounda_time, length_bounda_time );
         time = 1;
         // bounda_time_units: convert time and length units in bounda_time
         bounda_time_units[0] = 1.; bounda_time_units[1] = 1.;
@@ -1125,6 +1186,12 @@ void bounda( )
                   // once per mesh state above); the token prescribes
                   // no dof by itself.
                   if ( unknown && val[iu]==-VELN ) continue;
+                  // 2D -rotx / -roty (Professional inputs fixing its
+                  // out-of-plane rotation dofs): words without a dof in
+                  // the GNU 2D beam model (database.cc), no condition.
+                  if ( unknown && ndim==2 && val[iu]<0 &&
+                       ( !strcmp( db_name(val[iu]), "rotx" ) ||
+                         !strcmp( db_name(val[iu]), "roty" ) ) ) continue;
                   // bounda_dof ... -topres (manual Professional 2.4.1
                   // groundflow): prescribe the TOTAL pore pressure
                   // (p_total = h - rho*g*z with h the hydraulic head
@@ -1227,8 +1294,8 @@ void bounda( )
                         // offset 2: skip start_time and end_time (manual 6.34)
                         frequency = bounda_sine[2+ifreq*2+0];
                         amplitude = bounda_sine[2+ifreq*2+1];
-                        new_node_dof[iuknwn] += factor * amplitude *
-                          sin( 2. * PIRAD * frequency * time_total );
+                        new_node_dof[iuknwn] += factor *
+                          sine_term( frequency, amplitude, time_total );
                         if ( derivatives ) new_node_dof[ind1] += 
                           factor * amplitude * 2. * PIRAD * frequency *
                           cos( 2. * PIRAD * frequency * time_total );
@@ -1369,7 +1436,10 @@ void bounda( )
                             if ( plen>=1 ) wl = phreatic[0];
                           }
                           sp = fg[ndim-1] * dens * ( wl - coords_w[ndim-1] );
-                          new_node_dof[iuknwn] = factor * sp;
+                          // total pressure factor*sp: the dof is the head
+                          // total + rho*g*z (K09)
+                          new_node_dof[iuknwn] = factor * sp +
+                            dens * fg[ndim-1] * coords_w[ndim-1];
                         }
                         else if ( topres_bounda && iuknwn==pres_indx &&
                                   groundflow_pressure && !force ) {
@@ -1380,33 +1450,23 @@ void bounda( )
                           // set per node so that the total pressure that
                           // groundflow_phreatic_coord() evaluates at the
                           // node equals the prescribed load. The dof is
-                          // the DYNAMIC pressure (p_total - p_static), so
-                          // the conversion depends on the source of the
+                          // the head h, total = h - rho*g*z (K09), so the
+                          // conversion depends on the source of the
                           // static pressure (level_source):
-                          //  - post_calcul_static_pressure_height region
-                          //    (level_source 2): the head bound follows
-                          //    the reference height: pres_dof = load -
-                          //    static (invert of total = pres + static;
-                          //    ground13 verified digit-by-digit vs the
-                          //    Professional .dbs);
                           //  - groundflow_phreatic_level (level_source 1):
                           //    MEASURED on the Professional binary
                           //    (probes undrained1/groundflow): the head h
                           //    keeps the load (h = load) and the total
-                          //    pressure follows p_total = h - rho*g*z, so
-                          //    pres_dof = p_dynamic = load - rho*g*level
-                          //    (uniform under a constant level; the
-                          //    static-pressure option of the manual 2.2.7
-                          //    undrained strategy). When the level lies
-                          //    above the whole mesh the static profile of
-                          //    to_pres = -rho*g*z reproduces the
-                          //    Professional .dbs of undrained1.
-                          //  - no level (level_source 0): total = pres -
-                          //    rho*g*z (invert: pres_dof = load +
-                          //    rho*g*z).
+                          //    pressure follows p_total = h - rho*g*z
+                          //    (the static-pressure option of the manual
+                          //    2.2.7 undrained strategy);
+                          //  - post_calcul_static_pressure_height region
+                          //    (level_source 2) or no level (level_source
+                          //    0): the total equals the load, pres_dof =
+                          //    load + rho*g*z (ground13 verified against
+                          //    the Professional .dbs).
                           // addtopressure is subtracted on all branches
-                          // (it is added by phreatic_coord after the
-                          // pressure split).
+                          // (phreatic_coord adds it to the total).
                           double coords_tp[MDIM], total_tp=0., static_tp=0.,
                             location_tp=0., dens_tp=0., addtop=0., fg_tp[MDIM];
                           long int found_tp=0, level_source_tp=0;
@@ -1425,18 +1485,8 @@ void bounda( )
                           found_tp = groundflow_phreatic_coord( inod,
                             coords_tp, node_dof, total_tp, static_tp,
                             location_tp, &level_source_tp );
-                          if ( found_tp && level_source_tp==1 ) {
-                            // the dof reference is z_ref of the level,
-                            // not the local level (F5 T5 U3b/U3c)
-                            groundflow_phreatic_level_reference( inod,
-                              coords_tp, location_tp );
-                            new_node_dof[iuknwn] = factor * ( load
-                              - dens_tp * fg_tp[ndim-1] * location_tp
-                              - addtop );
-                          }
-                          else if ( found_tp )
-                            new_node_dof[iuknwn] =
-                              factor * ( load - static_tp - addtop );
+                          if ( found_tp && level_source_tp==1 )
+                            new_node_dof[iuknwn] = factor * ( load - addtop );
                           else
                             new_node_dof[iuknwn] = factor * ( load
                               + dens_tp * fg_tp[ndim-1] *
@@ -1607,8 +1657,8 @@ void bounda( )
                         // offset 2: skip start_time and end_time (manual 6.34)
                         frequency = bounda_sine[2+ifreq*2+0];
                         amplitude = bounda_sine[2+ifreq*2+1];
-                        node_rhside[indx] += factor*amplitude*
-                          sin(2.*PIRAD*frequency*time_total);
+                        node_rhside[indx] += factor*
+                          sine_term( frequency, amplitude, time_total );
                       }
                     }
                     else {

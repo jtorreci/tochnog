@@ -79,8 +79,45 @@ Compared with the Professional 02-08-2026 binary:
 - `mpc_element_group_eps_iso`: without the record the Professional accepts
   nodes up to about 1.e-3 outside a unit element (the GNU follows the manual
   default 1.e-4), and with a tolerance of 1.e-2 or more it ties no node
-  outside the element at all. The GNU factors of an accepted outside node
-  are extrapolated, the Professional ones clamped (BACKLOG C127).
+  outside the element at all. Since C148 (2026-12-04), as the
+  Professional, a quad4 / quad9 / hex8 (tensor-product) master accepts a
+  node outside when its distance to the element is below `_eps_iso` times
+  the shortest distance between two neighbouring nodes of the element
+  (the shortest edge of a quad4, half of it on a quad9), and ties it with
+  the shape functions at its closest point of the element (0.5 0.5 beside
+  the middle of an edge, 1 beside a corner). Before, the GNU accepted only
+  half of that window (isoparametric coordinates within 1 + `_eps_iso`)
+  and, on a distorted master, used the clamped isoparametric location,
+  up to 7.e-5 off the closest point. The Professional reaches the closest
+  point iteratively, within about 5.e-5. On a tria3 the negative
+  barycentric coordinates are set to zero and the others renormalized
+  (0.5002 0.4998), as the Professional (C127). Since C148-TRIA3-WINDOW /
+  C149 (2026-12-04) a tria3 or tet4 master accepts a node outside when
+  its distance to that renormalized point is below `_eps_iso` times the
+  shortest edge of the element. Beside the middle of the hypotenuse of a
+  unit right triangle that is the distance to the edge (window 1.e-3 for
+  `_eps_iso` 1.e-3); near an acute corner the renormalized point lies
+  further away than the closest point, so the window narrows (about
+  7.4e-4 beside a 45 degree corner). The tria3 equals the Professional
+  02-08-2026 (5025 probes, same node sets, factors to 2.e-7). On a tet4
+  the Professional takes the first three barycentric coordinates from
+  unsigned volumes: a node outside a face opposite node 1, 2 or 3 gets
+  the mirrored positive coordinate (a node 3.e-4 outside gets 0.4003 0.3
+  3.e-4 0.2994 instead of 0.4002 0.2999 0 0.2999) and half the window.
+  Not followed (class D, C149-TET4-UNSIGNED-VOLUME): the GNU applies the
+  tria3 rule to every face. Before, the GNU accepted a tria3 node by its
+  barycentric coordinate (above -`_eps_iso`) and tied no node outside a
+  tet4. Quadratic simplex masters (tria6 / tet10) keep the barycentric
+  window; a tet10 ties no node outside.
+- Quadratic masters (tria6): the Professional ties with the linear
+  interpolation of the corner nodes, the GNU with the quadratic shape
+  functions (a node on a midside node is tied to it). Not followed (class
+  D, C147, 2026-12-04): in a quadratic patch test (an exact equilibrium
+  field that is quadratic along the interface) the GNU tie is exact and the
+  Professional's gives a displacement error equal to the whole quadratic
+  part. With a quad9 master both programs tie quadratically and are exact.
+  Tests `mpc_element_group_quadratic_master1` (tria6) and
+  `mpc_element_group_quadratic_master2` (quad9).
 - `mpc_element_group_keep -yes`: ignored by the Professional.
 - `control_mpc_element_group -no`: the Professional creates the ties again
   at every timestep anyway. The GNU follows the manual.

@@ -66,7 +66,11 @@
   normal FORCE is positive under compression regardless of the numbering.
 - **Gap** (`group_interface_gap`, CONVERGENCE 2026-09-04): the
   interface is CLOSED when the accumulated normal strain `<= gap` and
-  OPEN when `strain_normal > gap` (manual Professional 6.625: "Only
+  OPEN when `strain_normal > gap + INTERFACE_OPEN_TOLERANCE` (1e-12,
+  `interface.cc`, added to `gap` after it is read; C140 2026-12-03:
+  Professional pure shear probes closed at 9.2e-13 / 7.9e-13 and open at
+  1.0e-12 / 1.2e-12 for element sizes 1 and 10; tests
+  `interface_shear_closed1`, `interface_open_tolerance1/2`) (manual Professional 6.625: "Only
   when the sides displacements are such that the normal strain becomes
   lower then the specified gap value the interface will be closed and
   start to generate stresses"). An opened interface "does not have
@@ -645,19 +649,85 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
 
 ## Differences with the Professional version
 
+- **Sliding Mohr-Coulomb interface** (C61, class D, 2026-11-28): equal
+  interface stress; the Professional global iterations converge slowly
+  while the interface slides (first-step vely 0.117 / 0.290 / 0.447 /
+  0.4512195 with 2 / 10 / 50 / 200 iterations), the GNU converges in 2
+  (0.451220). Guard `test-2026/interface_mc_inertia_slide1`.
+
 - **C87 (resolved 2026-10-21, owner "si, corrige")**: default gap 0
   and no shear on an opened interface, as the Professional 02-08-2026.
   Probes (C60 geometry, four quad4 block pairs, kn = kt = 1000, pulled
   0.01, slid 0.002): no gap record Professional 0 / 0 (GNU before 10 /
   +-2); gap 0 Professional 0 / 0 (GNU before 0 / +-2); gap 1.e20 both
   10 / +-2; compression both -10 / +-2.
-- **C89 (deferred, class B, owner 2026-11-01)**: Mohr-Coulomb dilatancy with the gap. `iface_mc_dil`
-  geometry (c = phi = 0, psi 30 deg, pushed 0.1, slid 5): the
-  Professional gives -1493.376 with gap >= 10 (any step size), -2971.967
-  with gap 0, 0.01 or 0.5 (any step size) and 0 with gap -0.01 (a
-  compressed interface reported open). The GNU equals it for gap 1.e20
-  and for one step with gap >= 0; with several steps and gap < 10 it
-  stays at -1493.376 (gap -0.01 included; one step with gap -0.01
-  gives -2971.967). The Professional
-  apparently compares the gap with a measure that includes the dilatant
-  opening; not yet identified.
+- **C89 (class D, owner 2026-11-28)**: Mohr-Coulomb dilatancy with the gap. `iface_mc_dil`
+  geometry (c = phi = 0, psi 30 deg, pushed 0.1, slid 5): the analytic
+  normal stress is (-0.1 - 5*tan(30 deg))*500 = -1493.376 for any step
+  size (tau = 0, the slip is plastic, the left block E 1000 is in series
+  with kn 1000). The Professional gives it only with gap >= 10;
+  -2971.967 with gap 0, 0.01 or 0.5 and 0 with gap -0.01 (a compressed
+  interface reported open). Cause: the gap test `strain_eff > gap` in
+  `interface.cc` reads the accumulated relative displacement, which
+  contains the opening that the dilatancy itself produces (+1.393 at
+  convergence). Since C89 (2026-11-28), when the trial reads open by the
+  gap, the law dilates (`tan(phi_flow)` not 0) and the tension limit did
+  not open it, the Mohr-Coulomb return is done as closed
+  (`dilatant_gap_check`); the interface stays closed if the strain after
+  the return (without the dilatant opening of the step) is <= gap,
+  otherwise the return is discarded. The GNU gives -1493.376 for the 18
+  probes (gap 1e20, 10, 0.5, 0.01, 0, -0.01; dt 1, 0.5, 0.1). Without
+  dilatancy or with a trial that reads closed nothing changes. Tests
+  `test-2026/interface_mc_dilatancy_gap1` (gap 0, one step) and
+  `interface_mc_dilatancy_gap2` (gap -0.01, ten steps); the test-2014
+  `iface_mc_dil_1step` target moved from -2.97197 to -1.49338.
+- **Strain output records** (owner request 2026-11-28, C152): see the
+  user page, section "Output: interface strain records". In the code,
+  `rec_strain` (`element_interface_intpnt_strain`,
+  `element_interface_strain_average`) is ACCUMULATED since 2026-12-03:
+  the `VERSION_NORMAL` value of the step start plus this step's
+  `rec_strain_inc` (`du_ip`, the shear divided by 2). It is written to
+  `VERSION_NEW` only, so the iterations and the stress-recovery post pass
+  of a step add to the same base; step close promotes it.
+  `rec_strain_inc` goes to the GNU-only
+  `ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT` (enum after
+  `ELEMENT_INTERFACE_INTPNT_STRAIN`, `database.cc`, sized and allocated in
+  `top.cc` with the other output records). `control_reset_interface()`
+  (`data.cc`) zeroes the accumulated record and its average for both
+  reset kinds; it runs before the element loop of the reset step (see
+  "Reset timing" below), so the step accumulates its own increment.
+  Probes 2026-12-03 (strain reset at index 5): -3.333e-5 at the reset
+  index and -1.333e-4 three steps later in both programs.
+
+## Reset timing (RESET-INTERFACE-TIMING, 2026-12-06)
+
+- `top.cc` `step_start()`: `control_reset_interface( icontrol )` is called
+  right after `data()`, only when `first_of_control` (first step of the
+  control index), i.e. before the element loop of that step. The call at
+  `step_close()` was removed.
+- `data.cc` `control_reset_interface()`: both resets zero
+  `ELEMENT_INTERFACE_STRAIN_NORMAL`, `ELEMENT_INTERFACE_INTPNT_STRAIN` and
+  `ELEMENT_INTERFACE_STRAIN_AVERAGE` (both versions); the full reset also
+  zeroes `ELEMENT_INTERFACE_FORCE_NORM`, `_FORCE_TANG`, `_FORCE_TANG2`.
+- Measured on the Professional 02-08-2026 (scratch probes, compression +
+  shear of a bar2 interface between two quad4 blocks, E 1000, kn = kt =
+  1000): full reset at index 5 gives sigma_n -0.1444 at the reset step
+  (series closure -6e-4 = 3 s/1000 - 1.667e-4) and -0.2444 three steps
+  later; a reset index with 3 steps resets only before the first (full:
+  -0.2444 one step after the index; strain: strain output -1.333e-4 over
+  four steps). Manual 6.354 / 6.355 do not fix the moment.
+- Before: the reset ran at `step_close()` of EVERY step of the index
+  (chosen 2026-09-15 so that `creset_iface` read a strain history of 0).
+  Professional tests `interface7` (strain -2 -> -1) and `interface10`
+  (strain -6e-4 -> 0, its own target) now equal the Professional; the
+  `creset_iface` target is the step increment 5.000749828e-4.
+- A reset at a control index without time steps (`interface7`: index 15
+  between the time step indices 10 and 20) fires in the control step of
+  that index, as before. Hardcoded parameters / pending: none.
+  `control_restart` keeps the accumulated value, as the Professional
+  (`control_restart_interface_history1`: -1.5e-3 / 7.5e-4 in both).
+  Not checked: a calculation restarted from a `.dbs` input file
+  (`print_only` record);
+  `ELEMENT_INTERFACE_STRAIN_NORMAL` is the accumulated history used by the
+  gap, tension and Mohr-Coulomb decisions (relative displacement minus the
+  dilatant opening).

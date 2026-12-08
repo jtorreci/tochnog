@@ -1,0 +1,69 @@
+% Tochnog GNU user manual.
+% Build: python3 scripts/manual_gen.py && latexmk -lualatex tochnog-user-manual.tex
+\documentclass[11pt,a4paper,twoside,openright,parskip=half,
+  toc=index,toc=bibliography,headings=optiontoheadandtoc]{scrbook}
+\usepackage{tochnog-manual}
+
+\title{Tochnog GNU}
+\subtitle{User manual}
+\date{Draft, \today}
+
+\begin{document}
+\frontmatter
+\begin{titlepage}
+  \centering\sffamily
+  \vspace*{0.22\textheight}
+  {\color{tnaccent}\rule{0.18\linewidth}{2pt}}\par\vspace{1.4cm}
+  {\fontsize{40}{44}\selectfont\bfseries Tochnog GNU\par}
+  \vspace{0.6cm}
+  {\Large\color{tnmuted} User manual\par}
+  \vfill
+  {\small\color{tnmuted} Finite element program for geotechnical and structural analysis\par
+   Draft of \today\par}
+  \vspace*{1.5cm}
+\end{titlepage}
+
+\chapter*{How to read this manual}
+\addcontentsline{toc}{chapter}{How to read this manual}
+Tochnog GNU follows the input language of Tochnog Professional 02-08-2026. Every keyword of the
+Professional manual has an entry here, in the order of that manual; the margin gives the number of
+the corresponding Professional section. Where the two programs behave differently, the entry says so
+in a box:
+
+\begin{gnuextension}[ID]
+  A GNU extension or input dialect: something the GNU accepts or writes that the Professional does
+  not.
+\end{gnuextension}
+\begin{divergence}[ID]
+  A deliberate divergence, decided by the project owner, with the criterion and the date.
+\end{divergence}
+\begin{prosuspect}[ID]
+  The Professional contradicts its own manual or the analytic answer; the box says what the GNU
+  does instead and why.
+\end{prosuspect}
+\begin{knowndiff}[ID]
+  A known difference that is still under review.
+\end{knowndiff}
+
+Records added since Tochnog GNU 2014 carry the badge \kwnew\noindent The identifier at the top
+right of a box is the row of the divergence index, \texttt{ProjectDocs/DIVERGENCES-PROFESSIONAL.md}.
+
+\medskip
+\input{generated/coverage.tex}
+
+\tableofcontents
+
+\mainmatter
+\chapter{Input file, initialisation part}
+\input{generated/keywords-init.tex}
+
+\chapter{Input file, data part}
+\input{generated/keywords-data.tex}
+
+\appendix
+\chapter{Further topics}
+\input{generated/topics.tex}
+
+\backmatter
+\printindex[kw]
+\end{document}

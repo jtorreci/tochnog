@@ -1,0 +1,52 @@
+( C153, mpc_element_group_closest3 with targets: the slave nodes 8 9 10 are
+  also prescribed by bounda_dof 20. Professional 02-08-2026: the prescribed
+  value wins, nodes 8 9 10 velx vely 0; the free slaves 5 and 7 follow their
+  masters 3 and 4 [node 5 velx 0.1341003593]. The GNU tied 8 9 10 before
+  C153 [node 8 velx 0.2202]. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.0 1.0
+node 3 1.0 0.0
+node 4 1.0 1.0
+element 1 -tria3 1 3 4
+element 4 -tria3 1 4 2
+element_group 4 1
+node 5 1.1 -0.2
+node 6 1.1 0.3
+node 7 1.1 1.0
+node 8 2.0 -0.2
+node 9 2.0 0.3
+node 10 2.0 1.0
+element 2 -quad4 5 6 8 9
+element 3 -quad4 6 7 9 10
+element_group 1 1
+element_group 2 2
+element_group 3 2
+group_type 1  -materi
+group_materi_elasti_young 1  1.0
+group_type 2  -materi
+group_materi_elasti_young 2  1.0
+mpc_element_group 10 2 1
+mpc_element_group_dof 10 -velx -vely
+mpc_element_group_closest 10 -yes
+bounda_dof  10  -ra 1 2 -ra -velx -vely
+bounda_dof  20  -ra 8 9 10 -ra -velx -vely
+control_reset_dof 10  -sigxx
+control_reset_value_constant 10  1.
+control_timestep  20  1. 1.0
+control_print     20  -time_current -node_dof
+target_item  0  -node_dof 8 -velx
+target_value 0  0. 1.e-10
+target_item  1  -node_dof 10 -vely
+target_value 1  0. 1.e-10
+target_item  2  -node_dof 5 -velx
+target_value 2  0.1341003593 1.e-8
+target_item  3  -node_dof 7 -vely
+target_value 3  -0.007451588286 1.e-8
+target_item  4  -node_dof 3 -velx
+target_value 4  0.1341003593 1.e-8
+end_data

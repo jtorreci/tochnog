@@ -1,0 +1,38 @@
+(ELEMENT-INTPNT-DOF-TEMPERATURE, 2026-11-27: element_intpnt_dof of
+ a quad4 with mechanics and groundflow_pressure. Expected record (scripts/build_safe.sh) = Professional
+ 02-08-2026 probe eidt t3: the principal dofs (velocity, pressure) are
+ interpolated to the points, the displacement slots are 0, the strains and
+ stresses are the point values. Before, the GNU wrote 0 in the pressure slot
+ and the interpolated displacement.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+groundflow_pressure
+
+end_initia
+node 1 0 0
+node 2 2 0
+node 3 0 1
+node 4 2 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi -groundflow
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_groundflow_permeability 0 1. 1.
+group_groundflow_capacity 0 1.
+bounda_dof 0 1 -velx -vely -pres
+bounda_time 0 0.
+bounda_dof 1 3 -velx
+bounda_dof 2 2 -velx
+bounda_time 2 0.01
+bounda_dof 4 2 -pres
+bounda_time 4 20.
+bounda_dof 3 4 -pres
+bounda_time 3 40.
+post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1. 2.
+end_data

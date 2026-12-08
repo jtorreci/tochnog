@@ -1,10 +1,9 @@
 (F5 T2 V5b: global_node_dof_empty -no: same model as global_node_dof_empty1;
  nodes 3 and 6 keep their input dofs. Expected node_dof 3: strains,
- stresses, kap, work and temp = input 1.5 .. 2.9 (Professional 02-08-2026
- probe f5/v5b c2_no). The velocity and displacement slots hold the GNU values:
- the GNU leaves the velocity of a node without stiffness unchanged (1.1 1.2,
- displacement 1.3+1.1 1.4+1.2), the Professional sets it to zero
- (divergence NODE-NO-STIFFNESS-VELOCITY, class B).)
+ stresses, kap, work and temp = input 1.5 .. 2.9, velocity 0 and the
+ displacement = input 1.3 1.4 (Professional 02-08-2026 probe f5/v5b c2_no;
+ NODE-NO-STIFFNESS-VELOCITY closed 2026-11-27: before, the GNU kept the
+ velocity 1.1 1.2 and the displacement grew to 2.4 2.6).)
 echo -no
 number_of_space_dimensions 2
 materi_velocity

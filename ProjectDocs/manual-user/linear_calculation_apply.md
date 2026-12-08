@@ -11,7 +11,10 @@ The database is rewritten once, at the start of the calculation:
 
 - any `control_plasti_apply` is deleted and `plasti_apply` is set to
   `-no`; the `group_materi_plasti_*` and `group_interface_materi_plasti_*`
-  records are deleted (Professional 02-08-2026, manual silent);
+  records are deleted (Professional 02-08-2026, manual silent); through
+  `plasti_apply -no` the truss, beam hinge and contact spring plasticity
+  are switched off too, `group_spring_plasti` is kept (see
+  [plasti_apply](plasti_apply.md));
 - `mesh` (`options_mesh`) is set to `-fixed_in_space`;
 - every `group_*_memory` record is set to `-total_linear` when
   `materi_displacement` is initialised, else to `-updated_linear` (groups

@@ -1,9 +1,12 @@
-(F5 T2 V4d: group_beam_memory -updated still selects the updated beam
- (the GNU default before 2026-11-02): the local axes follow the deformed
- chord. Same cantilever as group_beam_memory_default1: the tip vely 0.01
- rotates the chord by 0.01: force 0.2399880 instead of 0.24. The
- Professional 02-08-2026 stops on this input with
- "materi_displacement should not be initialised." (BEAM-MEMORY-UPDATED).)
+(F5 T2 V4d: group_beam_memory -updated selects the updated beam. Same
+ cantilever as group_beam_memory_default1, one step: the updated beam takes
+ its local axes and length from the geometry at the start of the step
+ (BEAM-UPDATED-LINEAR, 2026-11-27, = the Professional 02-08-2026 scheme), so
+ a single step gives the linear force 0.24 (before, the GNU rotated the
+ axes with the end-of-step chord: 0.2399880). The Professional stops on
+ this input with "materi_displacement should not be initialised."
+ (BEAM-MEMORY-UPDATED); group_beam_memory_updated_steps1 is the multi-step
+ case with materi_velocity_integrated.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity

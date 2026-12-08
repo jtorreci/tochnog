@@ -19,9 +19,9 @@ The `-yes` dofs are the integration-point states of the material update:
 `materi_strain_total`, `materi_strain_intergranular`, the history variables
 (`materi_history_variables`, cam-clay and hypoplastic history),
 `materi_plasti_kappa`, `materi_plasti_kappa_shear`, the cap history,
-`materi_damage`, `materi_plasti_rho`, `materi_maxwell_stress` and the
-softening variables. Every other dof (velocity, displacement, temperature,
-pressure, work, ...) is `-no`.
+`materi_damage`, `materi_plasti_rho`, `materi_maxwell_stress`, the
+softening variables, `materi_plasti_f` and `materi_work`. Every other dof
+(velocity, displacement, temperature, pressure, void fraction, ...) is `-no`.
 
 The record shows the default classification: `global_element_dof_apply -no`
 (elements use the averaged nodal values) does not change it.
@@ -47,8 +47,19 @@ same record with `global_element_dof_apply -no`.
 
 ## Differences with the Professional version
 
-- The Professional marks every non-principal dof except the displacement
-  `-yes` (also `materi_work`, `materi_plasti_f`, `materi_void_fraction`); the
-  GNU marks only the dofs it really remembers in the integration points
-  (the list above), so `work`, `f` and `void` are `-no` in the GNU
-  (DIVERGENCES DOF-ELEMENT-DOF-SET, class B).
+- `materi_plasti_f` and `materi_work`: `-yes` as in the Professional since
+  2026-11-25 (DOF-ELEMENT-DOF-SET, owner). They are now remembered in the
+  integration points and recovered to the nodes like kappa and damage, so
+  their values equal the Professional too (test
+  `test-2026/materi_work_f_intpnt1`). Before, the integration points held
+  the node values of the previous iteration interpolated back. Models with
+  a nonlocal yield function (`materi_plasti_f_nonlocal`) use the nodal f,
+  so their results changed slightly with this fix (examp19: sigxx at the
+  post point 0.1121 -> 0.1155, accepted by the owner; test
+  `test-2026/materi_plasti_f_nonlocal_recovery1`).
+- `materi_void_fraction`: `-yes` in the Professional, `-no` in the GNU,
+  which evolves the void at the nodes. The Professional loses the start
+  void fraction (Gurson then behaves as von Mises), so the GNU keeps its
+  form (DIVERGENCES class D VOID-START-LOST, 2026-12-06). The other
+  non-principal dofs (`groundflow_velocity`, `groundflow_saturation`) are
+  `-no` in both programs.

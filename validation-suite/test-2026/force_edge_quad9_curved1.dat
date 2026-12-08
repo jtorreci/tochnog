@@ -1,0 +1,37 @@
+(C135 guard, 2026-11-29: force_edge 0 -1 on the curved top edge of one
+ -quad9 (mid node raised to y 1.2). Quadratic sides are integrated
+ consistently (4 Gauss points) on the curved geometry. Professional
+ 02-08-2026: disy node 7 -1.1259129502e-03, node 8 -1.2964798214e-03.
+ Before the fix the GNU used the chord length.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 0.5 0.
+node 3 1. 0.
+node 4 0. 0.5
+node 5 0.5 0.6
+node 6 1. 0.5
+node 7 0. 1.
+node 8 0.5 1.2
+node 9 1. 1.
+element 1 -quad9 1 2 3 4 5 6 7 8 9
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+geometry_line 1 0. 0. 1. 0. 1.e-4
+bounda_dof 1 -geometry_line 1 -velx -vely
+bounda_time 1 0. 0. 10. 0.
+geometry_point 2 0.5 1.1 0.55
+force_edge 1 0. -1.
+force_edge_geometry 1 -geometry_point 2
+control_timestep 0 1. 1.
+target_item 0 -node_dof 7 -disy
+target_value 0 -1.1259129502e-03 1.e-11
+target_item 1 -node_dof 8 -disy
+target_value 1 -1.2964798214e-03 1.e-11
+end_data

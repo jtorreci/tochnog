@@ -1,0 +1,126 @@
+( PRISM12-INTERFACE, 2026-12-06: one -prism12 interface {two tria6 sides,
+  oblique face with corners 0,0 / 2,0 / 0.5,1.5}, every node prescribed,
+  side 2 moved normal to the face by 0.001 [1 + x^2 + 2 y^2 + x y]. The 7
+  integration points of the tria6 rule interpolate the jump with the tria6
+  shape functions, so the quadratic field is exact at the points: the
+  stresses kn x jump of the Professional 02-08-2026 {centroid 2.6111111,
+  point 4 2.0441219, points 5 and 7 below} and its stress average
+  3.0464853. The nodal element_dof is the least-squares tria6 field
+  through the 7 point values, exact for this quadratic field {sigzz 1 at
+  node 1, 6.5 at node 6}; the Professional prints other nodal values
+  {-8.74 and 14.48}, DIVERGENCES class D PRISM12-INTERFACE-NODAL. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1.0 0.0 0
+node 3 2 0 0
+node 4 0.25 0.75 0
+node 5 1.25 0.75 0
+node 6 0.5 1.5 0
+node 7 0 0 0
+node 8 1.0 0.0 0
+node 9 2 0 0
+node 10 0.25 0.75 0
+node 11 1.25 0.75 0
+node 12 0.5 1.5 0
+element 1 -prism12 1 2 3 4 5 6 7 8 9 10 11 12
+element_group 1 0
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 1. 0
+bounda_dof 1 1 -vely
+bounda_time 1 0. 0. 1. 0
+bounda_dof 2 1 -velz
+bounda_time 2 0. 0. 1. 0
+bounda_dof 3 2 -velx
+bounda_time 3 0. 0. 1. 0
+bounda_dof 4 2 -vely
+bounda_time 4 0. 0. 1. 0
+bounda_dof 5 2 -velz
+bounda_time 5 0. 0. 1. 0
+bounda_dof 6 3 -velx
+bounda_time 6 0. 0. 1. 0
+bounda_dof 7 3 -vely
+bounda_time 7 0. 0. 1. 0
+bounda_dof 8 3 -velz
+bounda_time 8 0. 0. 1. 0
+bounda_dof 9 4 -velx
+bounda_time 9 0. 0. 1. 0
+bounda_dof 10 4 -vely
+bounda_time 10 0. 0. 1. 0
+bounda_dof 11 4 -velz
+bounda_time 11 0. 0. 1. 0
+bounda_dof 12 5 -velx
+bounda_time 12 0. 0. 1. 0
+bounda_dof 13 5 -vely
+bounda_time 13 0. 0. 1. 0
+bounda_dof 14 5 -velz
+bounda_time 14 0. 0. 1. 0
+bounda_dof 15 6 -velx
+bounda_time 15 0. 0. 1. 0
+bounda_dof 16 6 -vely
+bounda_time 16 0. 0. 1. 0
+bounda_dof 17 6 -velz
+bounda_time 17 0. 0. 1. 0
+bounda_dof 18 7 -velx
+bounda_time 18 0. 0. 1. 0
+bounda_dof 19 7 -vely
+bounda_time 19 0. 0. 1. 0
+bounda_dof 20 7 -velz
+bounda_time 20 0. 0. 1. 0.001
+bounda_dof 21 8 -velx
+bounda_time 21 0. 0. 1. 0
+bounda_dof 22 8 -vely
+bounda_time 22 0. 0. 1. 0
+bounda_dof 23 8 -velz
+bounda_time 23 0. 0. 1. 0.002
+bounda_dof 24 9 -velx
+bounda_time 24 0. 0. 1. 0
+bounda_dof 25 9 -vely
+bounda_time 25 0. 0. 1. 0
+bounda_dof 26 9 -velz
+bounda_time 26 0. 0. 1. 0.005
+bounda_dof 27 10 -velx
+bounda_time 27 0. 0. 1. 0
+bounda_dof 28 10 -vely
+bounda_time 28 0. 0. 1. 0
+bounda_dof 29 10 -velz
+bounda_time 29 0. 0. 1. 0.002375
+bounda_dof 30 11 -velx
+bounda_time 30 0. 0. 1. 0
+bounda_dof 31 11 -vely
+bounda_time 31 0. 0. 1. 0
+bounda_dof 32 11 -velz
+bounda_time 32 0. 0. 1. 0.004625
+bounda_dof 33 12 -velx
+bounda_time 33 0. 0. 1. 0
+bounda_dof 34 12 -vely
+bounda_time 34 0. 0. 1. 0
+bounda_dof 35 12 -velz
+bounda_time 35 0. 0. 1. 0.0065
+group_type 0 -materi
+group_interface 0 -yes
+group_interface_gap 0 1.
+group_interface_materi_elasti_stiffness 0 1000. 300. 700.
+group_interface_materi_memory 0 -total_linear
+control_timestep 0 1. 1.
+target_item 1  -element_interface_intpnt_stress 1 0
+target_value 1  2.6111111111e+00 1.e-7
+target_item 2  -element_interface_intpnt_stress 1 3
+target_value 2  4.2049866271e+00 1.e-7
+target_item 3  -element_interface_intpnt_stress 1 12
+target_value 3  1.1487548703e+00 1.e-7
+target_item 4  -element_interface_intpnt_stress 1 18
+target_value 4  4.9422726809e+00 1.e-7
+target_item 5  -element_interface_stress_average 1 0
+target_value 5  3.0464852610e+00 1.e-7
+target_item 6  -element_dof 1 11
+target_value 6  1. 1.e-8
+target_item 7  -element_dof 1 71
+target_value 7  6.5 1.e-8
+target_item 8  -element_intpnt_npoint 1 0
+target_value 8  7 0.
+end_data

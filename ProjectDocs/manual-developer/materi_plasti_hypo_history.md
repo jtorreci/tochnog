@@ -58,3 +58,15 @@
 - The ISA extension (`materi_strain_isa_c`, `materi_strain_isa_eacc`,
   `group_materi_plasti_hypo_strain_isa`) is not implemented; hypo10
   stays PARSE.
+
+## von Wolffersdorff post-processing slots (2026-12-06, K14)
+
+- `hypoplas.cc` overwrites `hyhis2` / `hyhis3` / `hyhis6` (von
+  Wolffersdorff) and `hyhis7` (any law with intergranular strain, except
+  ISA) after `hypo_`, from the `hypo.c` globals `hypo_post_phimob` /
+  `hypo_post_msize` and the new intergranular strain. Details and the
+  Professional measurements are in
+  [group_materi_plasti_hypo_wolfersdorff](group_materi_plasti_hypo_wolfersdorff.md).
+- Only the `materi_plasti_hypo_history` layout changes. The
+  `materi_history_variables` layout (`hisv0..3` = e, substep, end-stress
+  angle, re) is unchanged.

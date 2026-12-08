@@ -49,6 +49,42 @@ A/B without softening (`c_1 = c_0 = 80`) gives `159.2 = 2*c_0`: the test
 discriminates. The earlier single-step rig diverged (7.55) because kappa
 jumped past kappa_crit and the surface moved faster than the return.
 
+Test `validation-suite/test-2026/mohr_coul_hs_flow_kapsh1.dat` (C68c):
+quad4 vertical compression with `kapsh`, 40 iterations per step; targets
+`sigyy -5.53282` and `kapsh 9.9525e-3` at node 4, the Professional
+02-08-2026 values. Before C68c the GNU gave -5.42435 and 1.006e-2.
+
+## Hardening variable seen by the return (C151, 2026-12-06)
+
+`c`, `phi` (yield) and `phi_flow` (flow) depend on `kapsh`. As the
+Professional 02-08-2026, the return reads `kapsh` (and `kappa`) of the
+PREVIOUS GLOBAL ITERATION at the integration point and keeps it frozen
+during the return; the `kapsh` dof of the point is still old + the
+return's increment. At global convergence this is the end-of-step value.
+
+- `elem.cc` `elem()`: with `options_element_dof -yes` the record
+  `ELEMENT_INTPNT_DOF` VERSION_NEW (state written by the previous material
+  evaluation of the step; a copy of VERSION_NORMAL at the step start) is
+  read whenever `materi_plasti_kappa` / `materi_plasti_kappa_shear` exist,
+  and its `kap` / `kapsh` slots go into `new_unknowns` of the point
+  (step-start value without the record).
+- `stress.cc` `set_stress()`: `hist_unknowns` (copy of `new_unknowns`)
+  feeds every `plasti_rule()` call of the return (yield and flow). The
+  hardening-soil `gamma_p` (= `kappa`, `hs_plasti_present`) is excepted:
+  step-start value plus the return's own increment (F4 T5 / C35), because
+  the Professional hardsoil relaxation does not depend on the iteration
+  count (a lagged `gamma_p` oscillated with period 2).
+- Removed: `pl_unknowns` / `dir_unknowns` and the C68c local fixed point
+  (at most 50 restarts of the return) - the GNU result was independent of
+  the iteration count, the Professional's is not.
+- Probes (scratch c151): quad4 compression with 1 / 2 / 3 / 5 / 40
+  global iterations and the same with every velocity prescribed (the
+  Professional stress converges linearly with the iteration count, factor
+  ~0.15): GNU = Professional to 1e-10. 2 iterations: sigyy -5.83177
+  (before -3.62485). Tests `mohr_coul_hs_global_iterations1/2`.
+- The material matrix is not involved: both programs use the linear
+  matrix (Professional manual 6.377).
+
 ## Pendiente / gotchas
 
 - GOTCHA (test, not code): the target/post `post_point_dof` basename for

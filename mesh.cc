@@ -1491,13 +1491,17 @@ static double mesh_activate_gravity_vertical( long int inod )
 }
 
 // vertical range of all elements selected by the record at index; cached
-// per time step (the loop over the elements runs once per step and index)
+// per time step (the loop over the elements runs once per step and index).
+// The cache is per thread (F6, 2026-12-07): it is filled from the element
+// loop, and a shared static vector resized by two threads at once crashed
+// mesh_activate1 with several threads; every thread computes the same
+// range from the database.
 static void mesh_activate_gravity_range( long int index, double &zmin,
   double &zmax )
 
 {
-  static std::vector<double> c_min, c_max, c_time, c_dtime;
-  static std::vector<long int> c_nel;
+  static thread_local std::vector<double> c_min, c_max, c_time, c_dtime;
+  static thread_local std::vector<long int> c_nel;
   long int element=0, max_element=-1, length=0, ldum=0, inol=0, nnol=0,
     element_group=0, el[1+MNOL], idum[1];
   double time_current=0., dtime=0., ddum[1];
@@ -1650,4 +1654,66 @@ long int mesh_activate_gravity_active( long int element, double time )
     t_end_el );
   if ( method==-METHOD1 ) return time>t_start_el;
   return time>=t_start_el;
+}
+
+// mesh_activate_gravity_method -method1 (manual 6.810; C46d, measured on
+// the Professional 02-08-2026 with the mesh_activate_gravity_time1
+// column): the element is OUT OF THE CALCULATION until its start time of
+// activation (bottom to top, the same window as the gravity factor) and
+// up to and including its mesh_activate_gravity_time_initial. elem()
+// skips it like a group_time element that is not alive, and bounda()
+// makes the nodes without any element in the calculation dormant (at
+// rest: velocity and integrated velocity 0 until their first element is
+// activated). -method2 elements always stay in the calculation, with the
+// reduced stiffness before activation. Before C46d the GNU ignored
+// -method1 and gave the -method2 results.
+long int mesh_activate_gravity_method1_any( void )
+{
+  long int index=0, max_index=-1, method=-METHOD2, ldum=0;
+  double ddum[1];
+
+  db_max_index( MESH_ACTIVATE_GRAVITY_METHOD, max_index, VERSION_NORMAL, GET );
+  for ( index=0; index<=max_index; index++ ) {
+    if ( !db_active_index( MESH_ACTIVATE_GRAVITY_METHOD, index,
+         VERSION_NORMAL ) ) continue;
+    if ( !db_active_index( MESH_ACTIVATE_GRAVITY_TIME, index,
+         VERSION_NORMAL ) ) continue;
+    db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
+      VERSION_NORMAL, GET );
+    if ( method==-METHOD1 ) return 1;
+  }
+  return 0;
+}
+
+long int mesh_activate_gravity_in_calculation( long int element,
+  long int element_group, double time )
+{
+  long int index=0, length=0, ldum=0, method=-METHOD2, idum[1],
+    el[1+MNOL];
+  double ddum[MDIM];
+
+  if ( !mesh_activate_gravity_method1_any() ) return 1;
+  if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) return 1;
+  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  index = mesh_activate_gravity_index( element, element_group, length-1,
+    &el[1] );
+  if ( index<0 ) return 1;
+  db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( method!=-METHOD1 ) return 1;
+  double time_birth = -DBL_MAX;
+  db( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, idum, &time_birth, ldum,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( time<=time_birth ) return 0;
+  double t_start_el = 0., t_end_el = 0.;
+  mesh_activate_gravity_window( index, length-1, &el[1], t_start_el,
+    t_end_el );
+  // METHOD1-VELI-ACTIVATION (2026-12-06): strict comparison without a
+  // tolerance, as the Professional 02-08-2026. The end of the step is the
+  // accumulated time (0.01 added 25 times is 0.25000000000000006 > 0.25:
+  // the element is in), the last step of a control_timestep ends exactly
+  // at its end time (0.1 > 0.3*1/3 = 0.09999999999999999: in), and an
+  // element whose start time equals the end of the step stays out. The
+  // former 1e-10 tolerance kept such elements out one step too long.
+  return time > t_start_el;
 }

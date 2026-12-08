@@ -1,0 +1,129 @@
+% Tochnog GNU user manual: layout, fonts, colours and annotation boxes.
+% Compile with lualatex (latexmk -lualatex tochnog-user-manual.tex).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{tochnog-manual}[2026/11/25 Tochnog GNU user manual style]
+
+% ---------------------------------------------------------------- fonts
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+% glyphs missing in the main faces (superscript letters, some Greek and
+% mathematical signs in code) come from DejaVu
+\directlua{luaotfload.add_fallback("tnserif",{"DejaVu Serif:mode=harf;"})
+  luaotfload.add_fallback("tnmono",{"DejaVu Sans Mono:mode=harf;"})}
+\setmainfont{Libertinus Serif}[RawFeature={fallback=tnserif}]
+\setsansfont{Inter}[Scale=MatchLowercase]
+\setmonofont{Source Code Pro}[Scale=MatchLowercase,RawFeature={fallback=tnmono}]
+\setmathfont{Libertinus Math}
+\RequirePackage{microtype}
+
+% ---------------------------------------------------------------- layout
+\RequirePackage[a4paper,top=28mm,bottom=30mm,inner=30mm,outer=26mm,
+  headsep=10mm,footskip=14mm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{enumitem}
+\RequirePackage{booktabs,longtable,tabularx,array,xltabular}
+\RequirePackage{fontawesome5}
+\setlist{itemsep=0.25ex,topsep=0.6ex}
+
+\definecolor{tnink}{HTML}{1F2933}
+\definecolor{tnaccent}{HTML}{1D5C8C}
+\definecolor{tnmuted}{HTML}{6B7785}
+\definecolor{tnrule}{HTML}{C9D2DC}
+\definecolor{tncode}{HTML}{F4F6F8}
+% box families
+\definecolor{tnnew}{HTML}{1A7F6B}       % new in GNU (class C, GNU additions)
+\definecolor{tndecided}{HTML}{2F5DA8}   % deliberate divergence (class A)
+\definecolor{tnsuspect}{HTML}{B4610E}   % Professional-suspect (class D)
+\definecolor{tnknown}{HTML}{7A4E9C}     % known difference (class B)
+\color{tnink}
+
+% KOMA headings in the sans face, accent colour
+\setkomafont{disposition}{\sffamily\bfseries\color{tnink}}
+\setkomafont{chapter}{\sffamily\bfseries\huge\color{tnink}}
+\setkomafont{chapterprefix}{\sffamily\color{tnaccent}}
+\setkomafont{section}{\sffamily\bfseries\Large}
+\setkomafont{subsection}{\sffamily\bfseries\large}
+\setkomafont{descriptionlabel}{\sffamily\bfseries}
+\RedeclareSectionCommand[beforeskip=-3.2ex plus -1ex,afterskip=1.4ex]{section}
+\RedeclareSectionCommand[beforeskip=-2.6ex plus -1ex,afterskip=1ex]{subsection}
+
+% running heads
+\RequirePackage[automark,headsepline]{scrlayer-scrpage}
+\clearpairofpagestyles
+\setkomafont{pagehead}{\sffamily\small\color{tnmuted}}
+\setkomafont{pagefoot}{\sffamily\small\color{tnmuted}}
+\setkomafont{headsepline}{\color{tnrule}}
+\ohead{\headmark}
+\ihead{Tochnog GNU}
+\ofoot*{\pagemark}
+\automark[section]{chapter}
+
+% ---------------------------------------------------------------- code
+\RequirePackage{listings}
+\lstdefinelanguage{tochnog}{
+  morecomment=[n]{(}{)},
+  morekeywords={end_initia,end_data,echo,number_of_space_dimensions},
+  sensitive=true}
+\lstset{
+  basicstyle=\ttfamily\small,
+  commentstyle=\color{tnmuted}\itshape,
+  keywordstyle=\color{tnaccent}\bfseries,
+  columns=fullflexible,keepspaces=true,
+  breaklines=true,breakatwhitespace=false,
+  postbreak=\mbox{\textcolor{tnmuted}{$\hookrightarrow$}\space},
+  upquote=true,showstringspaces=false,
+  extendedchars=true,inputencoding=utf8}
+
+% ---------------------------------------------------------------- boxes
+\RequirePackage[most]{tcolorbox}
+\tcbset{
+  tnbase/.style={
+    enhanced,breakable,
+    colback=#1!4!white,colframe=#1,
+    boxrule=0pt,leftrule=2.4pt,arc=1.5pt,outer arc=1.5pt,
+    left=9pt,right=8pt,top=5pt,bottom=5pt,
+    before skip=1.6ex,after skip=1.6ex,
+    fonttitle=\sffamily\bfseries\small,
+    coltitle=#1!85!black,
+    attach title to upper,
+    title after break={}},
+}
+% \tnbox{colour}{icon}{label}{id}{body}
+\newtcolorbox{tnannot}[4]{tnbase=#1,
+  title={\faIcon{#2}\hspace{0.45em}#3\ifx\relax#4\relax\else
+    \hfill\mbox{\normalfont\ttfamily\footnotesize\color{tnmuted}#4}\fi\par\smallskip}}
+
+% public box environments; the optional argument is the divergence id
+\newenvironment{gnunew}[1][]{\begin{tnannot}{tnnew}{plus-circle}{New in Tochnog GNU}{#1}}{\end{tnannot}}
+\newenvironment{gnuextension}[1][]{\begin{tnannot}{tnnew}{code-branch}{GNU extension}{#1}}{\end{tnannot}}
+\newenvironment{divergence}[1][]{\begin{tnannot}{tndecided}{balance-scale}{Divergence from the Professional, decided}{#1}}{\end{tnannot}}
+\newenvironment{prosuspect}[1][]{\begin{tnannot}{tnsuspect}{exclamation-triangle}{Professional-suspect behaviour}{#1}}{\end{tnannot}}
+\newenvironment{knowndiff}[1][]{\begin{tnannot}{tnknown}{info-circle}{Known difference, under review}{#1}}{\end{tnannot}}
+
+% labelled fields inside a box: \tnfield{GNU}{...}
+\newcommand{\tnfield}[2]{\par\noindent{\sffamily\bfseries\footnotesize\color{tnmuted}\MakeUppercase{#1}}\quad #2\par}
+
+% ---------------------------------------------------------------- keyword entries
+\RequirePackage{imakeidx}
+\makeindex[name=kw,title={Index of keywords},columns=2,intoc]
+% \kwentry{display name}{name}{Professional manual section}
+\newcommand{\kwentry}[3]{%
+  \section[\texorpdfstring{\texttt{#1}}{#2}]{\texttt{#1}%
+    \ifx\relax#3\relax\else\hfill
+      {\normalfont\sffamily\footnotesize\color{tnmuted}Professional~#3}\fi}%
+  \index[kw]{#2@\texttt{#1}}%
+  \label{kw:#2}}
+% badge after the heading of a record added since Tochnog GNU 2014
+\newcommand{\kwnew}{\par\vspace{-0.6ex}\noindent{\sffamily\scriptsize\bfseries
+  \colorbox{tnnew!12}{\color{tnnew}\faIcon{plus-circle}\ NEW IN TOCHNOG GNU 2026}}\par\smallskip}
+% an entry whose text is not written yet
+\newcommand{\tnpending}{\noindent{\color{tnmuted}\itshape\small This entry is being written.}\par}
+% a page still to translate into English
+\newcommand{\tntranslate}{\noindent{\sffamily\scriptsize\color{tnsuspect}\faIcon{language}\
+  translation into English pending}\par\smallskip}
+\newcommand{\kwpart}[1]{\subsection*{#1}}
+\newcommand{\kw}[1]{\texttt{\detokenize{#1}}}
+
+% ---------------------------------------------------------------- links
+\RequirePackage[hidelinks,unicode,bookmarksnumbered]{hyperref}
+\endinput

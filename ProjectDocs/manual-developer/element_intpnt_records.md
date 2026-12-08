@@ -1,4 +1,4 @@
-# element_intpnt_h / _iso_coord / _method / _npoint (developer)
+# element_intpnt_h / _iso_coord / _method / _npoint / _coord / _detf / _dof_average (developer)
 
 ## Where
 
@@ -19,6 +19,20 @@
     tria3/6, quad4/9/16 in 2D; tet4/10, prism6/15, hex8/27 in 3D): one
     `pol()` call on the `NODE` coordinates (VERSION_NORMAL, old = new), then
     `npoint`, `h`, and the two new thread-local outputs of `pol()`.
+  - every element with records (interfaces included): `_coord` = sum h x
+    the `NODE` coordinates, `_dof_average` = mean over the
+    `db_len(ELEMENT_INTPNT_DOF)/nuknwn` points (nuknwn zeros without the
+    record); non-interface elements: `_detf` = 1 + sum_i dN/dx_i u_i
+    (`new_d` of the same `pol()` call, `NODE_DOF` `dis_indx`), + u_r/r
+    with `group_axisymmetric -yes`, 1 without `materi_displacement`.
+- `print_db.cc`, `print_database()`: calls `element_intpnt_set()` before a
+  full database print (`-YES`, `-EVERYTHING`, `-PRINT_LASTDATABASE`,
+  VERSION_NORMAL) so `_detf` / `_dof_average` show the printed state (the
+  Professional prints the end-of-step values); a static flag stops the
+  recursion through an error exit that prints the database. Not with
+  nuknwn 0: such a run keeps the rule records of its last `step_start()`
+  (the mesh-operation tests print them unchanged) and gets no
+  `_coord` / `_detf` / `_dof_average` (a 0-length PUT is a db error).
 - `polynom.cc`, `pol()`: `pol_method_used` (the final
   `integration_method` of the tensor branch, after the SRI and C71/C80
   switches; 0 for the triangle, tetrahedron and prism branches) and
@@ -60,20 +74,38 @@
 
 ## Hardcoded parameters
 
-- `DATA_ITEM_SIZE` (190): `element_intpnt_h` is skipped (and an older
-  record deleted) when npoint x nnol is larger (hex27, prism15, quad16
-  `-maximal`); the Professional writes it. Writing it would need a longer
-  record, but generic readers (`print_data_versus_data`, filters) use
-  `DATA_ITEM_SIZE` buffers.
+- `element_intpnt_coord` (at most 27 x 3), `_detf` (27) and
+  `_dof_average` (nuknwn <= MUKNWN) fit in `DATA_ITEM_SIZE`.
 - The interface layouts (ns1 ranges, the prism6 corner order) are the
   measured Professional ones, not derived from a rule table.
 
-## Pending
+## Records longer than DATA_ITEM_SIZE (INTPNT-H-LENGTH, 2026-11-30)
 
-- `element_intpnt_h` for the rules above 190 values (DIVERGENCES
-  INTPNT-H-LENGTH, class B).
-- Elements created after the last `step_start()` (refinement at the end
-  of a step) have no records until the next step.
-- Tests: `element_intpnt_quad4_1`, `_tria3_1`, `_interface_quad4_1`,
-  `_1d1`, `_2d1`, `_3d1`, `_interface2d1`, `_interface3d1`
-  (`scripts/build_safe.sh`, `intpnt_check`).
+- `element_intpnt_h` is a `variable_length` item (database.cc, the C129
+  mechanism of `bounda_time`): the dense slot keeps 190 values, the whole
+  record lives in `db_long`; `db_dbl()`/`db_len()` return it whole (the
+  `.dbs` writer), `db()` GET of a longer record stops with an error
+  instead of overflowing a caller buffer.
+- `create_element()` (create.cc) copies every element record through a
+  buffer of its own `db_len()` length, a `variable_length` record longer
+  than its data length by `db_dbl()`. The old 190-value buffer overflowed
+  on a hex27 (`element_matrix_unknowns` 11286, `element_matrix_values`
+  5643, `element_intpnt_h` 729) in `control_mesh_mirror` and
+  `control_mesh_duplicate_element_group`.
+
+## Shortened records (2026-12-01)
+
+- `db()` PUT writes the terminator after the new values and clears the
+  rest of a longer previous record up to the old terminator: `db_len()`
+  bisects for the terminator and assumes only terminators follow it. A
+  1-point rule written over the copied 5-point rule of a duplicated tet4
+  `-maximal` element gave the old length with a DBL_MAX inside. Normal
+  case cost: one comparison.
+
+## Tests
+
+- `element_intpnt_quad4_1`, `_tria3_1`, `_interface_quad4_1`, `_1d1`,
+  `_2d1`, `_3d1`, `_interface2d1`, `_interface3d1`, `_hex27_duplicate1`
+  (`intpnt_check`, `intpnt_h_long`); `_coord_detf1`, `_detf_nodisp1`,
+  `_duplicate_step1`, `_duplicate_last1` (`intpnt_rec`), all in
+  `scripts/build_safe.sh`.

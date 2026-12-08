@@ -56,28 +56,117 @@ TN_CHECK_ONLY="${TN_CHECK_ONLY:-0}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_DIR"
 
-# Seleccion de SuperLU: se prefiere la version mas moderna disponible.
-# Orden: (1) SuperLU del sistema (apt, ej. libsuperlu-dev 6.0.1),
-#        (2) SuperLU 6.0.1 local compilado, (3) SuperLU 4.3 local.
-SUPERLU_A=""
-SUPERLU_INC=""
-if [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.so ] || [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.a ]; then
-  SUPERLU_A="-lsuperlu"
-  SUPERLU_INC="-I/usr/include/superlu"
-  echo "==> Usando SuperLU del sistema (apt): /usr/lib/x86_64-linux-gnu/libsuperlu"
-elif [ -f "$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a" ]; then
-  SUPERLU_A="$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a"
-  SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-6.0.1/SRC"
-  echo "==> Usando SuperLU 6.0.1 local: external-downloads/superlu-6.0.1"
-elif [ -f "$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a" ]; then
-  SUPERLU_A="$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a"
-  SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-4.3/SRC"
-  echo "==> Usando SuperLU 4.3 local: external-downloads/superlu-4.3"
-else
-  echo "!! No se encontro SuperLU. Instala libsuperlu-dev (sudo ./scripts/install_solvers.sh)"
-  echo "   o compila uno local en external-downloads/superlu-4.3/ o superlu-6.0.1/."
-  exit 1
+# ---------------------------------------------------------------------------
+# Linear solvers compiled in (TN_SOLVERS; manual-user/solver_build_selection).
+# The iterative Bi-CG and the LAPACK band LU are always compiled (the
+# Professional default solver and the fallback of the others). TN_SOLVERS
+# selects the optional ones:
+#   auto     (default) every optional solver found installed, except
+#            mkl_pardiso (proprietary: only on explicit request)
+#   minimal  none
+#   a comma list of superlu, suitesparse, amgcl, mkl_pardiso: each one must be
+#            installed, otherwise the build stops
+# ---------------------------------------------------------------------------
+TN_SOLVERS="${TN_SOLVERS:-auto}"
+TN_SOLVERS_KNOWN="superlu suitesparse amgcl mkl_pardiso"
+if [ "$TN_SOLVERS" != "auto" ] && [ "$TN_SOLVERS" != "minimal" ]; then
+  for s_ in ${TN_SOLVERS//,/ }; do
+    case " $TN_SOLVERS_KNOWN " in
+      *" $s_ "*) ;;
+      *) echo "!! TN_SOLVERS: unknown solver '$s_' (known: auto, minimal, ${TN_SOLVERS_KNOWN// /, })"
+         exit 1 ;;
+    esac
+  done
 fi
+# solver_wanted NAME: 0 when NAME is requested explicitly or by auto.
+solver_wanted() {
+  case ",$TN_SOLVERS," in *",$1,"*) return 0 ;; esac
+  [ "$TN_SOLVERS" = "auto" ] && [ "$1" != "mkl_pardiso" ]
+}
+# solver_missing NAME HINT: stop when NAME was requested explicitly,
+# otherwise report it as left out.
+solver_missing() {
+  if [ "$TN_SOLVERS" = "auto" ]; then
+    echo "==> $1 not found: left out of the build ($2)"
+  else
+    echo "!! TN_SOLVERS asks for $1 but it is not installed ($2)"
+    exit 1
+  fi
+}
+TN_SOLVERS_BUILT="bicg lapack"
+
+# SuperLU (-matrix_superlu, and -matrix_pardiso without MKL PARDISO).
+# Order: (1) system SuperLU (apt, e.g. libsuperlu-dev 6.0.1),
+#        (2) local SuperLU 6.0.1, (3) local SuperLU 4.3.
+SUPERLU_A=""
+SUPERLU_INC="-DSUPERLU_USE=0"
+if solver_wanted superlu; then
+  if [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.so ] || [ -f /usr/lib/x86_64-linux-gnu/libsuperlu.a ]; then
+    SUPERLU_A="-lsuperlu"
+    SUPERLU_INC="-I/usr/include/superlu"
+    echo "==> SuperLU del sistema (apt): /usr/lib/x86_64-linux-gnu/libsuperlu"
+  elif [ -f "$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a" ]; then
+    SUPERLU_A="$REPO_DIR/external-downloads/superlu-6.0.1/lib/libsuperlu.a"
+    SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-6.0.1/SRC"
+    echo "==> SuperLU 6.0.1 local: external-downloads/superlu-6.0.1"
+  elif [ -f "$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a" ]; then
+    SUPERLU_A="$REPO_DIR/external-downloads/superlu-4.3/lib/libsuperlu_4.3.a"
+    SUPERLU_INC="-I$REPO_DIR/external-downloads/superlu-4.3/SRC"
+    echo "==> SuperLU 4.3 local: external-downloads/superlu-4.3"
+  else
+    solver_missing superlu "libsuperlu-dev, or a local build in external-downloads/superlu-6.0.1"
+  fi
+fi
+[ -n "$SUPERLU_A" ] && TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT superlu"
+
+# SuiteSparse: CHOLMOD / UMFPACK for -matrix_cholmod / -matrix_umfpack
+# (so_linear.cc). Built without root by scripts/build_suitesparse.sh and
+# linked statically; without it those types stop with an error.
+SS_DIR="$REPO_DIR/external-downloads/suitesparse-7.14.1"
+SS_INC=""
+SS_A=""
+if solver_wanted suitesparse; then
+  if [ -f "$SS_DIR/lib/libcholmod.a" ] && [ -f "$SS_DIR/lib/libumfpack.a" ]; then
+    SS_INC="-DTN_SUITESPARSE -I$SS_DIR/include/suitesparse"
+    SS_A="$SS_DIR/lib/libumfpack.a $SS_DIR/lib/libcholmod.a $SS_DIR/lib/libamd.a $SS_DIR/lib/libcamd.a $SS_DIR/lib/libcolamd.a $SS_DIR/lib/libccolamd.a $SS_DIR/lib/libsuitesparseconfig.a"
+    echo "==> SuiteSparse 7.14.1 local (CHOLMOD / UMFPACK): external-downloads/suitesparse-7.14.1"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT suitesparse"
+  else
+    solver_missing suitesparse "run scripts/build_suitesparse.sh"
+  fi
+fi
+# AMGCL (header-only, MIT): -matrix_amgcl (so_linear.cc), fetched without
+# root by scripts/fetch_amgcl.sh; used without Boost.
+AMGCL_DIR="$REPO_DIR/external-downloads/amgcl-1.5.1"
+AMGCL_INC=""
+if solver_wanted amgcl; then
+  if [ -f "$AMGCL_DIR/amgcl/make_solver.hpp" ]; then
+    AMGCL_INC="-DTN_AMGCL -isystem $AMGCL_DIR"
+    echo "==> AMGCL 1.5.1 local: external-downloads/amgcl-1.5.1"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT amgcl"
+  else
+    solver_missing amgcl "run scripts/fetch_amgcl.sh"
+  fi
+fi
+# Intel oneMKL PARDISO (PROPRIETARY, Intel Simplified Software License):
+# -matrix_pardiso solved by PARDISO. Only on explicit request (never auto,
+# never build/tochnog-full); the binary is for private use. The runtime is
+# fetched by scripts/fetch_mkl.sh and opened with dlopen (not linked).
+MKL_DIR="$REPO_DIR/external-downloads/mkl-2026.2.2"
+MKL_INC=""
+MKL_LIB=""
+if solver_wanted mkl_pardiso; then
+  if [ -f "$MKL_DIR/lib/libmkl_rt.so.3" ]; then
+    # the quotes survive the make recipe shell: the macro is a C string
+    MKL_INC="-DTN_MKL_PARDISO -DTN_MKL_LIB_DIR='\"$MKL_DIR/lib\"'"
+    MKL_LIB="-ldl"
+    echo "==> Intel oneMKL PARDISO (proprietary, private build): external-downloads/mkl-2026.2.2"
+    TN_SOLVERS_BUILT="$TN_SOLVERS_BUILT mkl_pardiso"
+  else
+    solver_missing mkl_pardiso "run scripts/fetch_mkl.sh"
+  fi
+fi
+echo "==> Linear solvers compiled in: $TN_SOLVERS_BUILT"
 
 # SQLite (optional, for tabular export). The header may come from the
 # system (libsqlite3-dev) or from external-downloads/numlib-runtime/include
@@ -113,10 +202,10 @@ fi
 # appended, so a later -O1 / -O0 in it still wins (sanitizer targets).
 MAKE_FLAGS=( "SYS_FILE=sysposix" "OBJ=o" "BCPP=" "VCPP="
   "COMPILER_C=gcc" "COMPILER_CPP=g++"
-  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SQLITE_INC $TN_EXTRA_FLAGS"
+  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS"
   "LINK_FLAGS_BEFORE=" )
 
-LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
+LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A $SS_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm $MKL_LIB -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
 
 echo "==> Limite de memoria por proceso: $TN_MEMLIMIT_KB"
 ulimit -v "$TN_MEMLIMIT_KB" 2>/dev/null || echo "    (no se pudo aplicar ulimit, continuando)"
@@ -181,11 +270,11 @@ HIPO_TOTAL=0
 # vtk_dofcalc1/vtk_empty1/vtk_nodmeth1/vtk_other1.
 # Sprint 11 lote 4 (dof_line/dof_point): disy.*/velx.*/vely.*/disx.* de
 # dpline1/dpline_n/dpline_geom/dpline_group/dpline_eps/dpline_method/
-# dpline_move/dpline_time/dpoint_time/dpoint1 y adis.* (calcul de dpoint1).
+# dpline_move/dpline_time/dpoint_time/dpoint1 y a_dis.* (calcul de dpoint1).
 # Sprint 11 lote 5 (node prints + dof smoothing): velx.10/11/20/30/40/52,
 # vely.10/11/20/21/54/55/56/57/50/51 (cpn1/cpn_angular/cpn_geom/cpn_sort/
 # cpn_zero; velx.*/vely.* ya cubiertos), node_dof_0.11/node_dof_1.11
-# (cpn1 numerico), avel.12 (calcul de cpn1) y dof.60/61/70/71
+# (cpn1 numerico), a_vel.82 (calcul de cpn1) y dof.60/61/70/71
 # (dsmooth1/dsmooth_n; dof.* ya cubierto).
 # Sprint 11 lote 6 (beam force/moment): beam_force_moment.5/7/8 (bmom1/
 # bmom_truss/bmom_2d), beam_force_moment.0 (bmom_switch, sequential) y
@@ -193,10 +282,13 @@ HIPO_TOTAL=0
 # Sub-sprint materi_stress_force lote 1 (infraestructura): los archivos
 # materi_stress_force.* de msf_parse/msf_print/msf_errors_2dwarn (el
 # print escribe UN bloque por step_close en modo append).
-rm -f validation-suite/test-2014/dof.* \
+# C26 / C90 (2026-11-25): control_print_dof writes one file per dof
+# (sigxx.N, coord_0.N, ...) and the history file of -node_dof 4 -sigxx is
+# node_dof_4_sigxx.his (layout and names of the Professional).
+rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
       validation-suite/test-2014/freq_timeint*.frd \
       validation-suite/test-2014/freq_timestep*.frd \
-      validation-suite/test-2014/sigxx4.his \
+      validation-suite/test-2014/node_dof_4_sigxx.his \
       validation-suite/test-2014/vtk_coord1_0*.vtk \
       validation-suite/test-2014/vtk_dofcalc1_0*.vtk \
       validation-suite/test-2014/vtk_empty1_0*.vtk \
@@ -204,9 +296,9 @@ rm -f validation-suite/test-2014/dof.* \
       validation-suite/test-2014/vtk_other1_0*.vtk \
       validation-suite/test-2014/velx.* validation-suite/test-2014/vely.* \
       validation-suite/test-2014/disx.* validation-suite/test-2014/disy.* \
-      validation-suite/test-2014/adis.* \
-      validation-suite/test-2014/avel.* \
-      validation-suite/test-2014/node_dof_0.11 validation-suite/test-2014/node_dof_1.11 \
+      validation-suite/test-2014/a_dis.* \
+      validation-suite/test-2014/a_vel.* \
+      validation-suite/test-2014/node_dof_0.81 validation-suite/test-2014/node_dof_1.81 \
       validation-suite/test-2014/beam_force_moment.* \
       validation-suite/test-2014/materi_stress_force.* \
       validation-suite/test-2014/element_truss_force_0.7
@@ -230,8 +322,9 @@ rm -f validation-suite/test-2014/dof.* \
 # + contact (familia contact_*: apply, penalty, plasti_friction, target).
 # + groundflow_consolidate_off (groundflow_consolidation_apply -no: omite el
 #   termino de divergencia material; presion queda 0 frente a 1.67 con default).
-# + groundflow_vangenuchten (ley van Genuchten: gsat nodo 5 = 0.7364 y pres
-#   media -2.76 vs -5 lineal por la k reducida) y groundflow_nonsaturated_off
+# + groundflow_vangenuchten (ley van Genuchten: presion de poro <= 0 en toda
+#   la columna -> saturada, gsat 1 y pres lineal -5 = Professional; VG-SUCTION-DOF
+#   2026-12-03) y groundflow_nonsaturated_off
 #   (groundflow_nonsaturated_apply -no: pres media -5.0 exacta, saturado).
 # + groundflow_total_pressure_tension (con epp inicial 0.01, la presion estatica
 #   de water_height reemplaza a la de la ecuacion: node_rhside -4.147 vs 0.0525)
@@ -638,7 +731,7 @@ rm -f validation-suite/test-2014/dof.* \
 #   gnuplot) en disy.42 / disy.43.
 # + dpoint1 (control_print_dof_point 6.281): serie temporal en el punto
 #   (0.5,0.5) -> disy.44 2 lineas -0.001/-0.002 (t=0.1/0.2) + calcul
-#   node_dof_calcul: post_calcul -materi_displacement -average -> adis.44
+#   node_dof_calcul: post_calcul -materi_displacement -average -> a_dis.44
 #   con la media del vector desplazamiento (disx+disy)/2 = -0.0005/-0.001.
 #   GOTCHA del modelo: con fixed_in_space el strain total es 0 (F=I), por
 #   eso el calcul usa el desplazamiento, no el strain.
@@ -655,7 +748,11 @@ while read -r t; do
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 120 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   RC=$?
-  if [ $RC -eq 0 ]; then
+  if [ "$t" = "tslv_override" ] && [ -z "$SUPERLU_A" ] && [ $RC -ne 0 ] &&
+     grep -aq "is not compiled in this binary" "/tmp/${t}_safe.out"; then
+    HIPO_OK=$((HIPO_OK+1))
+    echo "    $t: OK (no SuperLU in this build: the not-compiled error)"
+  elif [ $RC -eq 0 ]; then
     HIPO_OK=$((HIPO_OK+1))
     echo "    $t: OK (exit 0)"
   else
@@ -674,25 +771,31 @@ T2014="$REPO_DIR/validation-suite/test-2014"
 CHECK_FAIL=0
 N_CHECK_OK=0
 N_CHECK_FAIL=0
+N_CHECK_SKIP=0
 check_ok()   { echo "    $1: OK"; N_CHECK_OK=$((N_CHECK_OK+1)); }
 check_fail() { echo "    $1: FALLO ($2)"; CHECK_FAIL=1; N_CHECK_FAIL=$((N_CHECK_FAIL+1)); }
+# check_skip: a check that needs a solver left out of this build (TN_SOLVERS).
+check_skip() { echo "    $1: SKIP ($2)"; N_CHECK_SKIP=$((N_CHECK_SKIP+1)); }
 
-# dof1: control_print_dof_id DEFAULT -yes -> dof.20 con 4 columnas (x y dof node)
-if awk 'NF!=4{exit 1}' "$T2014/dof.20" 2>/dev/null; then
-  check_ok "dof.20 (control_print_dof_id default -yes: lineas x y dof node)"
+# dof1: control_print_dof_id DEFAULT -yes -> sigxx.20 con 4 columnas (x y dof node)
+# (C26: un archivo por dof; sigxx porque velx.20 tambien lo escribe control_print_node)
+if [ -s "$T2014/sigxx.20" ] && awk 'NF!=4{exit 1}' "$T2014/sigxx.20" 2>/dev/null; then
+  check_ok "sigxx.20 (control_print_dof_id default -yes: lineas x y dof node)"
 else
-  check_fail "dof.20" "esperaba 4 columnas por linea (x y dof node)"
+  check_fail "sigxx.20" "esperaba 4 columnas por linea (x y dof node)"
 fi
 
-# dofid_no: control_print_dof_id -no -> dof.21 con 3 columnas (x y dof).
-# C23: 48 lineas = 12 componentes (vel 2, velint 2, dis 2, sig 6) x 4
-# nodos, una por componente, y sin basura del heap (denormales e-3xx).
-if awk 'NF!=3{exit 1}' "$T2014/dof.21" 2>/dev/null && \
-   [ "$(wc -l < "$T2014/dof.21")" = "48" ] && \
-   ! rg -q 'e-3[0-9][0-9]' "$T2014/dof.21"; then
-  check_ok "dof.21 (control_print_dof_id -no: 48 lineas x y dof, sin basura e-3xx)"
+# dofid_no: control_print_dof_id -no -> <dof>.21 con 3 columnas (x y dof).
+# C23: 12 componentes (vel 2, velint 2, dis 2, sig 6) x 4 nodos; C26: un
+# archivo por componente (sig??.21 = 6 archivos de 4 lineas), sin basura
+# del heap (denormales e-3xx).
+NS21=$(ls "$T2014"/sig??.21 2>/dev/null | wc -l)
+if [ "$NS21" = "6" ] && awk 'NF!=3{exit 1}' "$T2014"/sig??.21 2>/dev/null && \
+   [ "$(cat "$T2014"/sig??.21 | wc -l)" = "24" ] && \
+   ! rg -q 'e-3[0-9][0-9]' "$T2014"/sig??.21; then
+  check_ok "sig??.21 (control_print_dof_id -no: 6 archivos de 4 lineas x y dof, sin basura e-3xx)"
 else
-  check_fail "dof.21" "esperaba 48 lineas de 3 columnas (x y dof) sin denormales"
+  check_fail "sig??.21" "esperaba 6 archivos sig??.21 de 4 lineas de 3 columnas sin denormales (hay $NS21)"
 fi
 
 # dbmeth: -all sin tamanos; -size_tot con tamanos + matriz del sistema;
@@ -739,10 +842,10 @@ else
   check_fail "elmethod" "lineas o relacion media/nodal incorrecta"
 fi
 
-# hreltime: con tr=0.2 la ultima linea de disx1.his es 0.1 (0.3-0.2);
-# sin tr la ultima de disx2.his es 0.4
-T1=$(awk 'END{print $1}' "$T2014/disx1.his")
-T2=$(awk 'END{print $1}' "$T2014/disx2.his")
+# hreltime: con tr=0.2 la ultima linea de node_dof_1_disx.his es 0.1
+# (0.3-0.2); sin tr la ultima de node_dof_2_disx.his es 0.4
+T1=$(awk 'END{print $1}' "$T2014/node_dof_1_disx.his")
+T2=$(awk 'END{print $1}' "$T2014/node_dof_2_disx.his")
 if awk -v a="$T1" -v b="$T2" \
    'BEGIN{ d1=a-0.1; d2=b-0.4; exit !(d1<1.e-3 && d1>-1.e-3 && d2<1.e-3 && d2>-1.e-3) }'; then
   check_ok "hreltime (tr=0.2: ultima linea 0.1 vs 0.4 sin tr)"
@@ -781,10 +884,10 @@ fi
 
 # freq_timeint: 3 prints SOLO en t=0.16, 0.32, 0.41 (ejemplo del manual
 # 6.291: control_timestep 10 0.04 0.41 + frequency_timeinterval 10 0.15)
-FTI0=$(grep "100CL" "$T2014/freq_timeint0.frd" 2>/dev/null | awk '{print $3}')
-FTI1=$(grep "100CL" "$T2014/freq_timeint1.frd" 2>/dev/null | awk '{print $3}')
-FTI2=$(grep "100CL" "$T2014/freq_timeint2.frd" 2>/dev/null | awk '{print $3}')
-NFRD_TI=$(ls "$T2014"/freq_timeint?.frd 2>/dev/null | wc -l)
+FTI0=$(grep -m1 "100CL" "$T2014/freq_timeint_0000.frd" 2>/dev/null | awk '{print $3}')
+FTI1=$(grep -m1 "100CL" "$T2014/freq_timeint_0001.frd" 2>/dev/null | awk '{print $3}')
+FTI2=$(grep -m1 "100CL" "$T2014/freq_timeint_0002.frd" 2>/dev/null | awk '{print $3}')
+NFRD_TI=$(ls "$T2014"/freq_timeint_????.frd 2>/dev/null | wc -l)
 if [ "$NFRD_TI" = "3" ] && \
    awk -v a="$FTI0" -v b="$FTI1" -v c="$FTI2" \
    'BEGIN{ d1=a-0.16; d2=b-0.32; d3=c-0.41;
@@ -798,24 +901,27 @@ fi
 # 10 componentes velx vely velintx velinty + 6 sig x 4 nodos - eran 176
 # hasta el fix C23 del bucle de print_dof, que repetia bloques y leia
 # node_dof fuera del record);
-# el bloque 11 sin frecuencia escribe dof.3..dof.12 (10 archivos) ->
-# 13 archivos en total. Sin el gate habria 13 archivos solo de dof.0..12
+# el bloque 11 sin frecuencia escribe dof.3..dof.13 (11 archivos: 0.04 hasta
+# 0.41 son 10 pasos + el resto 0.40 -> 0.41, LAST-STEP-STRETCH 2026-11-26 =
+# Professional) -> 14 archivos en total. Sin el gate habria 13 archivos solo de dof.0..12
 # con los MISMO conteos... el discriminator real es 3 vs 10 por bloque.
-NDF_TI=$(ls "$T2014"/dof.[0-9] "$T2014"/dof.1[0-2] 2>/dev/null | wc -l)
-L0_TI=$(wc -l < "$T2014/dof.0" 2>/dev/null || echo 0)
-L12_TI=$(wc -l < "$T2014/dof.12" 2>/dev/null || echo 0)
-if [ "$NDF_TI" = "13" ] && [ "$L0_TI" = "40" ] && [ "$L12_TI" = "40" ]; then
-  check_ok "freq_timeint (dof.0..dof.12 = $NDF_TI archivos: 3 gated + 10 sin frecuencia, 40 lineas/print)"
+# C26: un archivo por dof, sigxx.0..sigxx.13 de 4 lineas (4 nodos) y
+# ningun sigxx.14 (Professional 02-08-2026: 14 archivos).
+NDF_TI=$(ls "$T2014"/sigxx.[0-9] "$T2014"/sigxx.1[0-3] 2>/dev/null | wc -l)
+L0_TI=$(wc -l < "$T2014/sigxx.0" 2>/dev/null || echo 0)
+L13_TI=$(wc -l < "$T2014/sigxx.13" 2>/dev/null || echo 0)
+if [ "$NDF_TI" = "14" ] && [ ! -f "$T2014/sigxx.14" ] && [ "$L0_TI" = "4" ] && [ "$L13_TI" = "4" ]; then
+  check_ok "freq_timeint (sigxx.0..sigxx.13 = $NDF_TI archivos: 3 gated + 11 sin frecuencia, 4 lineas/print)"
 else
-  check_fail "freq_timeint dof.*" "esperaba 13 archivos de 40 lineas (3 gated + 10), hay $NDF_TI archivos (dof.0=$L0_TI dof.12=$L12_TI lineas)"
+  check_fail "freq_timeint sigxx.*" "esperaba 14 archivos de 4 lineas (3 gated + 11), hay $NDF_TI archivos (sigxx.0=$L0_TI sigxx.13=$L13_TI lineas)"
 fi
 
 # freq_timestep: 3 prints SOLO en t=0.20, 0.40, 0.41 (ejemplo del manual
 # 6.292: control_print_frequency_timestep 22 5)
-FTS0=$(grep "100CL" "$T2014/freq_timestep0.frd" 2>/dev/null | awk '{print $3}')
-FTS1=$(grep "100CL" "$T2014/freq_timestep1.frd" 2>/dev/null | awk '{print $3}')
-FTS2=$(grep "100CL" "$T2014/freq_timestep2.frd" 2>/dev/null | awk '{print $3}')
-NFRD_TS=$(ls "$T2014"/freq_timestep?.frd 2>/dev/null | wc -l)
+FTS0=$(grep -m1 "100CL" "$T2014/freq_timestep_0000.frd" 2>/dev/null | awk '{print $3}')
+FTS1=$(grep -m1 "100CL" "$T2014/freq_timestep_0001.frd" 2>/dev/null | awk '{print $3}')
+FTS2=$(grep -m1 "100CL" "$T2014/freq_timestep_0002.frd" 2>/dev/null | awk '{print $3}')
+NFRD_TS=$(ls "$T2014"/freq_timestep_????.frd 2>/dev/null | wc -l)
 if [ "$NFRD_TS" = "3" ] && \
    awk -v a="$FTS0" -v b="$FTS1" -v c="$FTS2" \
    'BEGIN{ d1=a-0.20; d2=b-0.40; d3=c-0.41;
@@ -825,24 +931,27 @@ else
   check_fail "freq_timestep" "esperaba 3 prints en 0.20/0.40/0.41, hay $NFRD_TS frd con tiempos $FTS0/$FTS1/$FTS2"
 fi
 
-# freq_timestep: dof.22 (3 prints gated) vs dof.23 (11 prints sin
-# frecuencia): mismo numero de lineas por print -> 3*L23 == 11*L22
-L22_TS=$(wc -l < "$T2014/dof.22" 2>/dev/null || echo 0)
-L23_TS=$(wc -l < "$T2014/dof.23" 2>/dev/null || echo 0)
-if [ "$L22_TS" != "0" ] && [ "$((3*L23_TS))" = "$((11*L22_TS))" ]; then
-  check_ok "freq_timestep (ratio 3*L23==11*L22: dof.22=$L22_TS lineas, dof.23=$L23_TS)"
+# freq_timestep: sigxx.22 (gated) y sigxx.23 (sin frecuencia). C26: cada
+# print reescribe su archivo (= Professional), asi que el conteo de lineas
+# ya no discrimina el gate (lo discriminan los .frd de arriba y el conteo
+# de archivos de freq_timeint): ambos con 4 lineas del ultimo print.
+L22_TS=$(wc -l < "$T2014/sigxx.22" 2>/dev/null || echo 0)
+L23_TS=$(wc -l < "$T2014/sigxx.23" 2>/dev/null || echo 0)
+if [ "$L22_TS" = "4" ] && [ "$L23_TS" = "4" ]; then
+  check_ok "freq_timestep (sigxx.22 y sigxx.23 reescritos por print: 4 lineas)"
 else
-  check_fail "freq_timestep ratio" "3*$L23_TS != 11*$L22_TS"
+  check_fail "freq_timestep sigxx" "esperaba 4 lineas en sigxx.22/23, hay $L22_TS/$L23_TS"
 fi
 
-# excepciones: control_print_history NO se gatea -> sigxx4.his tiene una
-# linea por paso (10 pasos de freq_timeint + 11 de freq_timestep = 21),
-# no 6 (2 bloques x 3 prints gated)
-NHIS=$(wc -l < "$T2014/sigxx4.his" 2>/dev/null || echo 0)
-if [ "$NHIS" = "21" ]; then
-  check_ok "excepcion history (sigxx4.his con $NHIS lineas = 10+11 pasos: control_print_history NO gateado)"
+# excepciones: control_print_history NO se gatea -> node_dof_4_sigxx.his tiene una
+# linea por paso (11 pasos de freq_timeint, Professional 02-08-2026 con el
+# resto 0.40 -> 0.41, + 11 de freq_timestep = 22), no 6 (2 bloques x 3
+# prints gated)
+NHIS=$(wc -l < "$T2014/node_dof_4_sigxx.his" 2>/dev/null || echo 0)
+if [ "$NHIS" = "22" ]; then
+  check_ok "excepcion history (node_dof_4_sigxx.his con $NHIS lineas = 11+11 pasos: control_print_history NO gateado)"
 else
-  check_fail "excepcion history" "esperaba 21 lineas en sigxx4.his (10+11 pasos), hay $NHIS"
+  check_fail "excepcion history" "esperaba 22 lineas en node_dof_4_sigxx.his (11+11 pasos), hay $NHIS"
 fi
 
 # ---------------------------------------------------------------------
@@ -920,7 +1029,7 @@ fi
 # Sprint 11 lote 4: verificacion de ARCHIVOS de dof_line/dof_point
 # (manual Professional 6.273-6.283). Lineas "x y <dof>", un archivo por
 # label de dof (disy.30, vely.38, ...) y por item de node_dof_calcul
-# (adis.44 = "a"+dis, convencion de print_unknowns).
+# (a_dis.44 = "a_"+dis, nombres del Professional desde K12).
 # ---------------------------------------------------------------------
 
 # dpline1: interpolacion EXACTA del campo lineal disy=-0.01*y en la
@@ -1029,18 +1138,18 @@ else
 fi
 
 # dpoint1: serie temporal en el punto (0.5,0.5): disy = -0.001 (t=0.1) y
-# -0.002 (t=0.2); adis.44 (node_dof_calcul: media del desplazamiento)
+# -0.002 (t=0.2); a_dis.44 (node_dof_calcul: media del desplazamiento)
 # = -0.0005 y -0.001
 V1_44=$(awk 'NR==1{print $3}' "$T2014/disy.44" 2>/dev/null)
 V2_44=$(awk 'NR==2{print $3}' "$T2014/disy.44" 2>/dev/null)
-A1_44=$(awk 'NR==1{print $3}' "$T2014/adis.44" 2>/dev/null)
-A2_44=$(awk 'NR==2{print $3}' "$T2014/adis.44" 2>/dev/null)
+A1_44=$(awk 'NR==1{print $3}' "$T2014/a_dis.44" 2>/dev/null)
+A2_44=$(awk 'NR==2{print $3}' "$T2014/a_dis.44" 2>/dev/null)
 if awk -v a="$V1_44" -v b="$V2_44" -v c="$A1_44" -v d="$A2_44" \
    'BEGIN{exit !(a+0.001<1e-3&&a+0.001>-1e-3 && b+0.002<1e-3&&b+0.002>-1e-3 &&
                  c+0.0005<1e-3&&c+0.0005>-1e-3 && d+0.001<1e-3&&d+0.001>-1e-3)}'; then
-  check_ok "dpoint1 (disy.44 $V1_44/$V2_44 serie; adis.44 $A1_44/$A2_44 calcul)"
+  check_ok "dpoint1 (disy.44 $V1_44/$V2_44 serie; a_dis.44 $A1_44/$A2_44 calcul)"
 else
-  check_fail "dpoint1" "punto o calcul incorrectos (disy $V1_44/$V2_44, adis $A1_44/$A2_44)"
+  check_fail "dpoint1" "punto o calcul incorrectos (disy $V1_44/$V2_44, a_dis $A1_44/$A2_44)"
 fi
 
 # ---------------------------------------------------------------------
@@ -1050,18 +1159,21 @@ fi
 # por parte seleccionada; el suavizado modifica la salida dof.<index>.
 # ---------------------------------------------------------------------
 
-# cpn1: labels -velx -vely (ejemplo del manual) -> vely.10 con el campo
+# C26 (2026-11-25): indices 80-82 / 84-85 (los control_print_dof de
+# freq_timeint, dof1 y dofid_no escriben vely.10/20/21 con el layout del
+# Professional).
+# cpn1: labels -velx -vely (ejemplo del manual) -> vely.80 con el campo
 # EXACTO 0/0/-0.01/-0.01 (todos los dofs Dirichlet); partes numericas
-# 0 1 -> node_dof_1.11 == vely.10; node_dof_calcul -materi_velocity
-# (post_calcul -average) -> avel.12 = (velx+vely)/2 = -0.005 arriba
-N10=$(wc -l < "$T2014/vely.10" 2>/dev/null || echo 0)
-V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.10" 2>/dev/null)
-AV12_4=$(awk 'NR==4{print $3}' "$T2014/avel.12" 2>/dev/null)
+# 0 1 -> node_dof_1.81 == vely.80; node_dof_calcul -materi_velocity
+# (post_calcul -average) -> a_vel.82 = (velx+vely)/2 = -0.005 arriba
+N10=$(wc -l < "$T2014/vely.80" 2>/dev/null || echo 0)
+V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.80" 2>/dev/null)
+AV12_4=$(awk 'NR==4{print $3}' "$T2014/a_vel.82" 2>/dev/null)
 if [ "$N10" = "4" ] && \
    awk -v v="$V10_4" 'BEGIN{d=v+0.01; exit !(d<1e-3 && d>-1e-3)}' && \
    awk -v v="$AV12_4" 'BEGIN{d=v+0.005; exit !(d<1e-3 && d>-1e-3)}' && \
-   diff -q "$T2014/vely.10" "$T2014/node_dof_1.11" >/dev/null 2>&1; then
-  check_ok "cpn1 (labels vely.10; numerico node_dof_1.11 == vely.10; calcul avel.12)"
+   diff -q "$T2014/vely.80" "$T2014/node_dof_1.81" >/dev/null 2>&1; then
+  check_ok "cpn1 (labels vely.80; numerico node_dof_1.81 == vely.80; calcul a_vel.82)"
 else
   check_fail "cpn1" "labels/numerico/calcul incorrectos (N10=$N10 v10_4=$V10_4 avel_4=$AV12_4)"
 fi
@@ -1069,9 +1181,9 @@ fi
 # cpn_angular: angulo en GRADOS desde +x hacia +y con middle (0.5,0.5):
 # nodo 4 (1,1) = atan2(0.5,0.5) = 45 grados EXACTO; sin sort el orden de
 # nodo es -135/-45/135/45; con sort -angle ascendente -135/-45/45/135
-A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.20" 2>/dev/null)
-A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.21" 2>/dev/null)
-A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.21" 2>/dev/null)
+A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.84" 2>/dev/null)
+A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.85" 2>/dev/null)
+A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.85" 2>/dev/null)
 if awk -v a="$A20_4" -v b="$A21_1" -v c="$A21_4" \
    'BEGIN{exit !(a-45<1e-6 && a-45>-1e-6 && b+135<1e-6 && b+135>-1e-6 && c-135<1e-6 && c-135>-1e-6)}'; then
   check_ok "cpn_angular (nodo (1,1)=45 grados; sort -angle: -135..135)"
@@ -1115,26 +1227,26 @@ else
 fi
 
 # dsmooth1: 1 pasada con -all sobre la cadena 0,1,2,3,4 -> el interior es
-# el promedio de vecinos EXACTO (1,1,2,3,3) vs raw (0,1,2,3,4) en dof.61
-SEQ60=$(awk '{printf "%s ", $2}' "$T2014/dof.60" 2>/dev/null)
-SEQ61=$(awk '{printf "%s ", $2}' "$T2014/dof.61" 2>/dev/null)
+# el promedio de vecinos EXACTO (1,1,2,3,3) vs raw (0,1,2,3,4) en velx.61
+SEQ60=$(awk '{printf "%g ", $2}' "$T2014/velx.60" 2>/dev/null)
+SEQ61=$(awk '{printf "%g ", $2}' "$T2014/velx.61" 2>/dev/null)
 if [ "$SEQ60" = "1 1 2 3 3 " ] && [ "$SEQ61" = "0 1 2 3 4 " ]; then
   check_ok "dsmooth1 (1 pasada: interior=promedio de vecinos (1,1,2,3,3) vs raw)"
 else
-  check_fail "dsmooth1" "suavizado 1 pasada incorrecto (dof.60=$SEQ60 dof.61=$SEQ61)"
+  check_fail "dsmooth1" "suavizado 1 pasada incorrecto (velx.60=$SEQ60 velx.61=$SEQ61)"
 fi
 
 # dsmooth_n: A/B 3 pasadas (1.5,1.5,2,2.5,2.5 EXACTO) vs default 10
 # pasadas (1.9375,1.96875,2,2.03125,2.0625): todos los valores a menos
 # de 0.1 de la MEDIA 2.0 (convergencia) y el nodo central x=2 EXACTO
-SEQ70=$(awk '{printf "%s ", $2}' "$T2014/dof.70" 2>/dev/null)
-D71_3=$(awk 'NR==3{print $2}' "$T2014/dof.71" 2>/dev/null)
+SEQ70=$(awk '{printf "%g ", $2}' "$T2014/velx.70" 2>/dev/null)
+D71_3=$(awk 'NR==3{printf "%g", $2}' "$T2014/velx.71" 2>/dev/null)
 if [ "$SEQ70" = "1.5 1.5 2 2.5 2.5 " ] && \
-   awk '{d=$2-2; if (d<0) d=-d; if (d>0.1) exit 1}' "$T2014/dof.71" 2>/dev/null \
+   awk '{d=$2-2; if (d<0) d=-d; if (d>0.1) exit 1}' "$T2014/velx.71" 2>/dev/null \
    && [ "$D71_3" = "2" ]; then
   check_ok "dsmooth_n (3 pasadas exactas; default 10 convergido a la media 2.0)"
 else
-  check_fail "dsmooth_n" "pasadas incorrectas (dof.70=$SEQ70 d71_3=$D71_3)"
+  check_fail "dsmooth_n" "pasadas incorrectas (velx.70=$SEQ70 d71_3=$D71_3)"
 fi
 
 # ---------------------------------------------------------------------
@@ -1319,11 +1431,14 @@ expected_error_ok() {
     check_fail "$t" "rc=$rc, expected error '$msg' not found"
   fi
 }
+# run_ok dir test [timeout_s]: the optional third argument raises the
+# default 60 s limit for a test whose run time on the NAS swings with its
+# load (bounda_time_smc_upland1: 7.5 s local, 12 s NAS, up to 86 s loaded).
 run_ok() {
-  local dir="$1" t="$2"
+  local dir="$1" t="$2" tmo="${3:-60}"
   ( cd "$dir" &&
     ulimit -v "$TN_MEMLIMIT_KB" &&
-    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+    timeout "$tmo" "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
   if [ "$rc" = "0" ]; then check_ok "$t (rc=0, targets met)";
   else check_fail "$t" "rc=$rc"; fi
@@ -1333,6 +1448,9 @@ expected_error_ok "$T2014" materi_direct_auto
 expected_error_ok "$T2026" element_normal2d_row_error1
 run_ok "$T2026" element_normal2d_row_explicit1
 run_ok "$T2026" element_normal2d_row_layer1
+#   C14 (2026-11-29): node_normal printed with element_normal (straight sides
+#   = Professional; curved quad9 side = consistent rule, class D).
+run_ok "$T2026" node_normal2d_curved1
 expected_error_ok "$T2026" element_normal2d_row_mixed_error1
 run_ok "$T2026" element_normal2d_row_mixed1
 
@@ -1515,26 +1633,132 @@ run_ok "$T2026" mesh_activate_gravity_time1
 #   code read L and U (dQuerySpace) after destroying them and free()d the
 #   new[] matrix arrays (ASan alloc-dealloc-mismatch). Old GNU: segmentation
 #   fault (rc 139) after the first solve. Analytic plane-strain targets.
-run_ok "$T2026" superlu_solve1
+# TN_SOLVERS (2026-12-08): without SuperLU, -matrix_superlu stops with an
+#   error that names the build to use.
+if [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" superlu_solve1
+else
+  ( cd "$T2026" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" superlu_solve1.dat \
+      > /tmp/superlu_solve1_safe.out 2>&1 )
+  RC_SLU=$?
+  if [ "$RC_SLU" != "0" ] &&
+     grep -aq "Error: -matrix_superlu is not compiled in this binary" /tmp/superlu_solve1_safe.out; then
+    check_ok "superlu_solve1 (no SuperLU in this build: clear error, rc=$RC_SLU)"
+  else
+    check_fail "superlu_solve1" "no SuperLU: expected the not-compiled error, rc=$RC_SLU"
+  fi
+fi
+# Solver interface (2026-12-07): -matrix_lapack band LU route (dgbsv),
+#   analytic bar targets (disx 2 / 4 / 6) and the band solver banner.
+run_ok "$T2026" matrix_lapack1
+if grep -aq "Solving using Lapack Band Solver" /tmp/matrix_lapack1_safe.out; then
+  check_ok "matrix_lapack1 (band LU banner)"
+else
+  check_fail "matrix_lapack1" "band LU banner missing"
+fi
+# SuiteSparse (2026-12-07, GNU extension): -matrix_cholmod (sparse
+#   Cholesky, ten steps reusing the symbolic analysis) and -matrix_umfpack
+#   (sparse LU) on the analytic bar; -matrix_cholmod on a non-symmetric
+#   system (mesh_activate_gravity_time1 model, Professional targets) warns
+#   ONCE and solves with UMFPACK. Only in a build with SuiteSparse.
+if [ -n "$SS_A" ]; then
+  run_ok "$T2026" matrix_cholmod1
+  if grep -aq "Solving with CHOLMOD" /tmp/matrix_cholmod1_safe.out &&
+     ! grep -aq "Warning: -matrix_cholmod" /tmp/matrix_cholmod1_safe.out; then
+    check_ok "matrix_cholmod1 (CHOLMOD banner, no UMFPACK fallback)"
+  else
+    check_fail "matrix_cholmod1" "CHOLMOD banner missing or UMFPACK fallback"
+  fi
+  run_ok "$T2026" matrix_umfpack1
+  if grep -aq "Solving with UMFPACK" /tmp/matrix_umfpack1_safe.out; then
+    check_ok "matrix_umfpack1 (UMFPACK banner)"
+  else
+    check_fail "matrix_umfpack1" "UMFPACK banner missing"
+  fi
+  run_ok "$T2026" matrix_cholmod_unsymmetric1
+  if [ "$(grep -ac 'Warning: -matrix_cholmod: the matrix is not symmetric' /tmp/matrix_cholmod_unsymmetric1_safe.out)" = "1" ]; then
+    check_ok "matrix_cholmod_unsymmetric1 (one not-symmetric warning, UMFPACK)"
+  else
+    check_fail "matrix_cholmod_unsymmetric1" "expected exactly one not-symmetric warning"
+  fi
+  run_ok "$T2026" matrix_umfpack_singular1
+  if [ "$(grep -ac 'Warning: -matrix_umfpack: the matrix is singular to working precision' /tmp/matrix_umfpack_singular1_safe.out)" = "1" ] && \
+     grep -aq "solving with the iterative Bi-CG solver for the rest of the calculation" /tmp/matrix_umfpack_singular1_safe.out; then
+    check_ok "matrix_umfpack_singular1 (one singular warning, Bi-CG)"
+  else
+    check_fail "matrix_umfpack_singular1" "expected one singular warning and the Bi-CG fallback"
+  fi
+else
+  check_skip "matrix_cholmod1 / matrix_umfpack1 / matrix_cholmod_unsymmetric1 / matrix_umfpack_singular1" "no SuiteSparse in this build"
+fi
+# AMGCL (2026-12-08, GNU extension): -matrix_amgcl (AMG-preconditioned
+#   BiCGStab) on the analytic bar (ten steps, banner, no Bi-CG fallback)
+#   and on the non-symmetric velocity-stress system of
+#   mesh_activate_gravity_time1 (Professional targets). Only with AMGCL.
+if [ -n "$AMGCL_INC" ]; then
+  run_ok "$T2026" matrix_amgcl1
+  if grep -aq "Solving with AMGCL" /tmp/matrix_amgcl1_safe.out &&
+     ! grep -aq "Warning: -matrix_amgcl" /tmp/matrix_amgcl1_safe.out; then
+    check_ok "matrix_amgcl1 (AMGCL banner, no Bi-CG fallback)"
+  else
+    check_fail "matrix_amgcl1" "expected the AMGCL banner and no fallback warning"
+  fi
+  run_ok "$T2026" matrix_amgcl_unsymmetric1
+  run_ok "$T2026" dynamic_disp_primary_amgcl1
+else
+  check_skip "matrix_amgcl1 / matrix_amgcl_unsymmetric1 / dynamic_disp_primary_amgcl1" "no AMGCL in this build"
+fi
+# Displacement-primary transient (materi_dynamic < 1) with an assembled
+#   solver (2026-12-08): the two-solve scheme ran with the Bi-CG only, so
+#   -matrix_superlu / -matrix_pardiso / -matrix_amgcl missed the
+#   Professional target of pro_other/dynamic1 (0.0937873 vs 0.095889).
+#   -matrix_pardiso holds in every build (SuperLU, MKL or the Bi-CG).
+run_ok "$T2026" dynamic_disp_primary_pardiso1
+if [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" dynamic_disp_primary_superlu1
+  # a single-node -spring1 node has no node_node record: the assembled
+  #   solvers' Cuthill-McKee ordering stopped on it (2026-12-08)
+  run_ok "$T2026" spring1_assembled_solver1
+else
+  check_skip "dynamic_disp_primary_superlu1 / spring1_assembled_solver1" "no SuperLU in this build"
+fi
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU
 #   factorization fails. pardiso_bicg_fallback1 forces the failure with the
-#   memory guard budget TN_PARDISO_SUPERLU_MB=4 (4 MB above the current
-#   address space; SuperLU needs ~130 MB). Same analytic targets.
-run_ok "$T2026" pardiso_superlu1
-if grep -aq "Solution Found" /tmp/pardiso_superlu1_safe.out 2>/dev/null &&
-   ! grep -aq "falling back to the iterative Bi-CG" /tmp/pardiso_superlu1_safe.out 2>/dev/null;
-then check_ok "pardiso_superlu1 (-matrix_pardiso solved by SuperLU)";
-else check_fail "pardiso_superlu1" "SuperLU did not solve -matrix_pardiso"; fi
-( cd "$T2026" &&
-  ulimit -v "$TN_MEMLIMIT_KB" &&
-  TN_PARDISO_SUPERLU_MB=4 timeout 60 "$REPO_DIR/build/$TN_BIN" \
-    pardiso_bicg_fallback1.dat > /tmp/pardiso_bicg_fallback1_safe.out 2>&1 )
-RC_PBF=$?
-if [ "$RC_PBF" = "0" ] &&
-   grep -aq "SuperLU failed for -matrix_pardiso - falling back" /tmp/pardiso_bicg_fallback1_safe.out 2>/dev/null;
-then check_ok "pardiso_bicg_fallback1 (SuperLU out of memory -> Bi-CG, targets met)";
-else check_fail "pardiso_bicg_fallback1" "rc=$RC_PBF or no Bi-CG fallback"; fi
+#   memory guard budget TN_PARDISO_SUPERLU_MB=16 (16 MB above the current
+#   address space; SuperLU needs ~130 MB). Same analytic targets. F6 pool
+#   (2026-12-07): with the persistent worker threads a 2-4 MB budget fails
+#   already in the SuperLU preordering intMalloc, which aborts instead of
+#   returning; 8 MB and more fall back cleanly, old and new binary alike.
+if [ -n "$MKL_INC" ]; then
+  # private MKL PARDISO build: -matrix_pardiso is solved by PARDISO
+  run_ok "$T2026" pardiso_superlu1
+  if grep -aq "Solving with Intel oneMKL PARDISO" /tmp/pardiso_superlu1_safe.out &&
+     ! grep -aq "Warning: -matrix_pardiso" /tmp/pardiso_superlu1_safe.out; then
+    check_ok "pardiso_superlu1 (MKL build: -matrix_pardiso solved by MKL PARDISO)"
+  else
+    check_fail "pardiso_superlu1" "MKL build: expected the MKL PARDISO banner and no fallback"
+  fi
+  check_skip "pardiso_bicg_fallback1" "MKL PARDISO build (the SuperLU memory guard does not apply)"
+elif [ -n "$SUPERLU_A" ]; then
+  run_ok "$T2026" pardiso_superlu1
+  if grep -aq "Solution Found" /tmp/pardiso_superlu1_safe.out 2>/dev/null &&
+     ! grep -aq "falling back to the iterative Bi-CG" /tmp/pardiso_superlu1_safe.out 2>/dev/null;
+  then check_ok "pardiso_superlu1 (-matrix_pardiso solved by SuperLU)";
+  else check_fail "pardiso_superlu1" "SuperLU did not solve -matrix_pardiso"; fi
+  ( cd "$T2026" &&
+    ulimit -v "$TN_MEMLIMIT_KB" &&
+    TN_PARDISO_SUPERLU_MB=16 timeout 60 "$REPO_DIR/build/$TN_BIN" \
+      pardiso_bicg_fallback1.dat > /tmp/pardiso_bicg_fallback1_safe.out 2>&1 )
+  RC_PBF=$?
+  if [ "$RC_PBF" = "0" ] &&
+     grep -aq "SuperLU failed for -matrix_pardiso - falling back" /tmp/pardiso_bicg_fallback1_safe.out 2>/dev/null;
+  then check_ok "pardiso_bicg_fallback1 (SuperLU out of memory -> Bi-CG, targets met)";
+  else check_fail "pardiso_bicg_fallback1" "rc=$RC_PBF or no Bi-CG fallback"; fi
+else
+  check_skip "pardiso_superlu1 / pardiso_bicg_fallback1" "no SuperLU in this build"
+fi
 # F4 T9 / C43: the iterative solver multiplies with an assembled CSR matrix
 #   (so_bicg.cc bicg_csr_build/bicg_csr_sys) instead of the element-by-
 #   element products; two threads (options_processors 2). print_solver -yes
@@ -1578,11 +1802,11 @@ run_ok "$T2026" hardsoil_kappa_iterations2
 #   stretch1 node 2 velx 0.5 in every step (old GNU 0.5 1 1 0.5 0 0),
 #   plastic1 eppxx 0.01 / sigxx 0.015 at node 1 (old GNU 0 / 0),
 #   rigid1 eptxx = sigxx = 0 (old GNU -0.01).
-rm -f "$T2026/velx2.his"
+rm -f "$T2026/node_dof_2_velx.his"
 run_ok "$T2026" post_solve_state_stretch1
-if [ -f "$T2026/velx2.his" ] &&
-   [ "$(wc -l < "$T2026/velx2.his")" = "6" ] &&
-   awk '{ d=$2-0.5; if (d<0) d=-d; if (d>1.e-10) bad=1 } END { exit bad }' "$T2026/velx2.his";
+if [ -f "$T2026/node_dof_2_velx.his" ] &&
+   [ "$(wc -l < "$T2026/node_dof_2_velx.his")" = "6" ] &&
+   awk '{ d=$2-0.5; if (d<0) d=-d; if (d>1.e-10) bad=1 } END { exit bad }' "$T2026/node_dof_2_velx.his";
 then check_ok "post_solve_state_stretch1 (node 2 velx 0.5 in all 6 steps)";
 else check_fail "post_solve_state_stretch1" "node 2 velx history is not 0.5 in every step"; fi
 run_ok "$T2026" post_solve_state_plastic1
@@ -1601,9 +1825,11 @@ run_ok "$T2026" convection_apply_yes1
 # ---------------------------------------------------------------------
 # C24 (2026-10-05): control_print_frd / control_print_gmsh loop over the
 # PRIMARY unknowns (as print_vt.cc and print_dof after C23). Single quad4
-# with derivatives: the FRD must hold exactly VELO DISP STRESS TOSTRAIN
-# NDTEMP (once each), node 2 D1 = 1e-2 and D3 = 0 (2D), SXX = 10; the
-# gmsh file 17 node_ fields (2+2+6+6+1 components), no heap garbage.
+# with derivatives: the FRD must hold each dof once (C27, Professional
+# layout: scalars, vectors, matrices, then BOUNDA_X/Y, BOUNDA_D, BOUNDARY,
+# REACTION; no derivative blocks), node 2 D1 = 1e-2 and D3 = 0 (2D),
+# S11 = 10; the gmsh file one node_<dof> block per dof (C27 layout: 3
+# bounda/boundary, 5 dofs, 2 rhside = 11 node_ blocks), no heap garbage.
 # Before C24: 68 FRD blocks and 324 node_ fields (shifted duplicates).
 # The .frd is appended to when it exists, so both outputs are removed
 # before the run.
@@ -1612,14 +1838,16 @@ rm -f "$T2026/print_frd_gmsh_dof_loop1.frd" "$T2026/print_frd_gmsh_dof_loop1.msh
 run_ok "$T2026" print_frd_gmsh_dof_loop1
 FRDL="$T2026/print_frd_gmsh_dof_loop1.frd"
 MSHL="$T2026/print_frd_gmsh_dof_loop1.msh"
-if [ "$(awk '$1=="-4"{printf "%s ", $2}' "$FRDL" 2>/dev/null)" = "VELO DISP STRESS TOSTRAIN NDTEMP " ] && \
-   awk '$1=="-4"{b=$2} b=="DISP" && $1=="-1" && $2==2 { if ($3!="1.00000E-02" || $5!="0.00000E+00") bad=1; n++ }
-        b=="STRESS" && $1=="-1" && $2==2 { if ($3!="1.00000E+01") bad=1; n++ }
+if [ "$(awk '$1=="-4"{printf "%s ", $2}' "$FRDL" 2>/dev/null)" = "NDTEMP VELOCITY DISP STRESS TOSTRAIN BOUNDA_X BOUNDA_Y BOUNDA_D BOUNDARY REACTION " ] && \
+   awk '$1=="-4"{b=$2} b=="DISP" && $1=="-1" && $2==2 { if ($3!="1.00000e-02" || $5!="0.00000e+00") bad=1; n++ }
+        b=="STRESS" && $1=="-1" && $2==2 { if ($3!="1.00000e+01") bad=1; n++ }
         END { exit (bad || n!=2) }' "$FRDL" && \
-   [ "$(grep -c '^"node_' "$MSHL" 2>/dev/null)" = "17" ] && \
-   [ "$(grep '^"node_' "$MSHL" | sort -u | wc -l)" = "17" ] && \
+   [ "$(grep -c '^"node_' "$MSHL" 2>/dev/null)" = "11" ] && \
+   [ "$(grep '^"node_' "$MSHL" | sort -u | wc -l)" = "11" ] && \
+   [ "$(grep '^"node_[a-z_]*"$' "$MSHL" | grep -v 'bounda\|boundary\|rhside' | tr -d '"' | tr '\n' ' ')" = \
+     "node_materi_velocity node_materi_displacement node_materi_stress node_materi_strain_total node_condif_temperature " ] && \
    ! rg -q 'e-3[0-9][0-9]' "$FRDL" "$MSHL"; then
-  check_ok "print_frd_gmsh_dof_loop1 (C24: 5 FRD blocks, 17 gmsh node_ fields, D3=0, SXX=10)"
+  check_ok "print_frd_gmsh_dof_loop1 (C24/C27: one FRD block per dof + 5 record blocks, one gmsh node_<dof> block per dof, D3=0, S11=10)"
 else
   check_fail "print_frd_gmsh_dof_loop1" "FRD/gmsh blocks not one per primary dof (C24)"
 fi
@@ -1647,6 +1875,23 @@ run_ok "$T2026" edge_node_restriction_force1
 run_ok "$T2026" force_point_sign1
 # F5 W1 U2: force_point with 4 threads (it was added once per thread).
 run_ok "$T2026" force_point_threads1
+run_ok "$T2026" node_mass_per_node_threads1
+run_ok "$T2026" node_mass_per_node_threads4
+run_ok "$T2026" support_edge_normal_force_threads1
+run_ok "$T2026" contact_both_targets_threads1
+# F6 pool (2026-12-07): mesh_activate_gravity_time on 4 threads; the shared
+#   static range cache of mesh.cc crashed ~1 run in 13 in the first step
+#   (now thread_local). 30 runs of 0.2 s: one failure fails the check.
+RC_MAT=0
+for i_mat in $(seq 1 30); do
+  ( cd "$T2026" &&
+    ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" mesh_activate_gravity_threads1.dat \
+      > /tmp/mesh_activate_gravity_threads1_safe.out 2>&1 ) || { RC_MAT=$?; break; }
+done
+if [ "$RC_MAT" = "0" ];
+then check_ok "mesh_activate_gravity_threads1 (30 runs on 4 threads, targets met)";
+else check_fail "mesh_activate_gravity_threads1" "rc=$RC_MAT in run $i_mat of 30"; fi
 # F5 W1 U2: control_reset_value_logarithmic_first / _exponent with the
 # manual 6.360/6.362 quotient (b + c x)/(d + e x) (= Professional 02-08-2026).
 run_ok "$T2026" control_reset_value_logarithmic_first1
@@ -1711,9 +1956,9 @@ else
   check_fail "control_zip1" "rc=$MSRC or zipped / new files missing"
 fi
 rm -rf "$MSDIR"
-# F5 W1 U2: processors_maximum (manual 6.1005; GNU default -no until F6, -yes = every CPU).
+# F5 W1 U2: processors_maximum (manual 6.1005; default -yes since F6 2026-12-07, -yes = every CPU).
 PM_EXP=$(nproc); [ "$PM_EXP" -gt 64 ] && PM_EXP=64
-for pm in "processors_maximum1 1" "processors_maximum2 $PM_EXP" "processors_maximum3 2"; do
+for pm in "processors_maximum1 $PM_EXP" "processors_maximum2 $PM_EXP" "processors_maximum3 2"; do
   read -r pmt pmn <<< "$pm"
   run_ok "$T2026" "$pmt"
   if [ "$(awk '$1=="options_processors"{print $2}' "$T2026/$pmt.dbs")" = "$pmn" ]; then
@@ -1747,6 +1992,117 @@ run_ok "$T2026" interface_capacity_transient1
 # ---------------------------------------------------------------------
 run_ok "$T2026" stress_pressure_factor_reload1
 run_ok "$T2026" stress_pressure_factor_reload2
+
+# ---------------------------------------------------------------------
+# C29 (owner 2026-11-26: follow the manual 6.599 kx ky kz, not the
+# Professional, which parses 1..ndim values but uses only the first):
+# diagonal conductivity. anisotropic1 = transport along y with kx ky =
+# 1 0.1 equals the isotropic k = 0.1 field; anisotropic2 = transport
+# along x equals the isotropic k = 1 field (= Professional).
+# ---------------------------------------------------------------------
+run_ok "$T2026" condif_conductivity_anisotropic1
+run_ok "$T2026" condif_conductivity_anisotropic2
+
+# ---------------------------------------------------------------------
+# C50 (owner 2026-11-26: align control_mesh_convert with the Professional
+# 02-08-2026, 14 probes measured, connectivity and interface stress
+# identical): the listed groups of control_mesh_convert_element_group
+# RECEIVE the duplicates (both/neither side = Professional error); no
+# list = the duplicates on the right of a 2D bar / the e1 x e2 side of a
+# 3D face; side 1 = the listed side or the lowest-numbered neighbour, in
+# the record order (no slot swap); a 2D -quad4 is not reconverted on the
+# later steps (it became an 8-node -hex8 with zero interface stress).
+# Targets: element connectivity slots + interface stress -1.833333.
+# ---------------------------------------------------------------------
+run_ok "$T2026" interface_convert_2d_default1
+# C140 (2026-12-03): opening tolerance 1e-12 of the interface normal strain
+run_ok "$T2026" interface_shear_closed1
+run_ok "$T2026" interface_open_tolerance1
+run_ok "$T2026" interface_open_tolerance2
+# VG-SUCTION-DOF (2026-12-03): van Genuchten saturation from the total pore pressure
+run_ok "$T2026" groundflow_vangenuchten_column1
+# VG-KREL (2026-12-05, class D): default floor 1e-4 of the relative permeability = Professional
+run_ok "$T2026" groundflow_vangenuchten_krel_floor1
+# VG-GSAT-MIXED-GROUPS (2026-12-05, class D): GNU nodal saturation recovery only from van Genuchten elements
+run_ok "$T2026" groundflow_vangenuchten_mixed_groups1
+# VG-SUCTION-DOF (2026-12-05): permeability_vertical_stress from the point materi stress = Professional
+run_ok "$T2026" groundflow_permeability_vertical_stress1
+run_ok "$T2026" groundflow_permeability_vertical_stress2
+run_ok "$T2026" groundflow_permeability_vertical_stress3
+run_ok "$T2026" interface_groundflow_total_pressure_tension1
+run_ok "$T2026" groundflow_pore_pressure_groups1
+# C152 (2026-12-03): accumulated interface strain output + GNU increment record
+run_ok "$T2026" interface_strain_accumulated1
+run_ok "$T2026" interface_strain_reset1
+run_ok "$T2026" interface_reset_timing1
+run_ok "$T2026" interface_reset_timing2
+run_ok "$T2026" interface_reset_timing3
+# C141 (2026-12-03): first tangent of a -prism6 interface along c0-c2, as the Professional
+run_ok "$T2026" interface_prism6_tangent1
+run_ok "$T2026" interface_prism6_tangent2
+# C145 (2026-12-04): slow deletion with gravity and stiffless dofs = Professional
+run_ok "$T2026" delete_gravity_stiffless1
+run_ok "$T2026" delete_released_load_state1
+run_ok "$T2026" stiffless_dof_control_start1
+# C147 (2026-12-04, class D): quadratic patch test of the mpc_element_group tie, tria6 and quad9 masters
+run_ok "$T2026" mpc_element_group_quadratic_master1
+run_ok "$T2026" mpc_element_group_quadratic_master2
+run_ok "$T2026" interface_convert_2d_group1
+run_ok "$T2026" interface_convert_2d_reverse1
+run_ok "$T2026" interface_convert_3d_group0
+run_ok "$T2026" interface_convert_2d_group_order1
+run_ok "$T2026" interface_convert_3d_group_order1
+run_ok "$T2026" interface_convert_3d_default1
+expected_error_ok "$T2026" interface_convert_group_both_error1
+expected_error_ok "$T2026" interface_convert_group_none_error1
+
+# ---------------------------------------------------------------------
+# C46d (owner 2026-11-26: "si, intenta resolver lo de que se ignora
+# -method1"): mesh_activate_gravity_method -method1 takes an element out
+# of the calculation until its start time of activation (Professional
+# 02-08-2026): the nodes above the front stay at rest and the front node
+# stress is the stress of the active element below it. Before, -method1
+# gave the -method2 results.
+# ---------------------------------------------------------------------
+run_ok "$T2026" mesh_activate_gravity_method1
+run_ok "$T2026" mesh_activate_gravity_method1_step_end1
+run_ok "$T2026" mesh_activate_gravity_method1_step_end2
+run_ok "$T2026" mesh_activate_gravity_method1_macro1
+run_ok "$T2026" mesh_activate_gravity_method1_strain_total1
+run_ok "$T2026" group_time_stress_recovery1
+run_ok "$T2026" group_time_stress_recovery_death1
+run_ok "$T2026" group_time_stress_recovery_death2
+# STRESS-RECOVERY-INCREMENTAL (2026-12-06): absolute nodal stress recovery
+# also with materi_strain_total (sfnet mohrcou2 = Professional).
+run_ok "$T2026" stress_recovery_strain_total1
+run_ok "$T2026" group_time_strain_recovery_birth1
+run_ok "$T2026" group_time_strain_recovery_death1
+run_ok "$T2026" group_time_strain_recovery_plasti1
+
+# ---------------------------------------------------------------------
+# C38 (owner 2026-11-26): control_support_edge_normal_stiffness_freeze
+# as the Professional 02-08-2026 (26 probes, 23 identical): a -yes at
+# index i acts after i, freezing the support stiffness forces k u at the
+# end of i for the following indices; a later -yes captures again; index
+# 0 captures before the first step. Class D SUPPORT-FREEZE-NO: -no
+# releases at the end of its index (the Professional ignores it).
+# ---------------------------------------------------------------------
+run_ok "$T2026" support_edge_normal_freeze0
+run_ok "$T2026" support_edge_normal_freeze1
+run_ok "$T2026" support_edge_normal_freeze2
+run_ok "$T2026" support_edge_normal_freeze3
+run_ok "$T2026" support_edge_normal_freeze_release1
+
+# ---------------------------------------------------------------------
+# C39-DEATH (owner 2026-11-26: "sigamos con C39-DEATH"; Professional
+# 02-08-2026): free nodes of a dead group_time group already equal the
+# Professional; with global_node_dof_empty -no the nodes of inactive
+# elements (group_time dead or not born, -method1 before activation) are
+# still driven by bounda_dof (with the default -yes they stay at rest).
+# ---------------------------------------------------------------------
+run_ok "$T2026" group_time_empty_no_bounda1
+run_ok "$T2026" group_time_empty_no_bounda2
+run_ok "$T2026" mesh_activate_gravity_method1_empty_no1
 
 # ---------------------------------------------------------------------
 # K04 incnav3 (2026-10-06): group_materi_expansion_volume reduces the
@@ -1847,6 +2203,75 @@ run_ok "$T2026" contact_element_target_boundary1
 run_ok "$T2026" contact_element_target_boundary2d1
 
 # ---------------------------------------------------------------------
+# C40 (2026-11-26): element-target contact residuals (contact.cc).
+# A contacter inside a target element whose nodes are all on the mesh
+# boundary stops with the Professional error (single-layer target).
+# hex8 targets: the side check compared the boundary nodes with ndim
+# (a hex8 side has 4), the face lists assumed cyclic numbering and
+# project_point_exactly_on_quad swapped the weights of nodes 2 and 3.
+# Top face = Professional 02-08-2026; x faces GNU only (class D
+# HEX8-TARGET-X-FACE: the Professional finds no contact there).
+# ---------------------------------------------------------------------
+expected_error_ok "$T2026" contact_element_target_single_layer1
+run_ok "$T2026" contact_element_target_single_layer_free1
+run_ok "$T2026" contact_element_target_hex8_1
+run_ok "$T2026" contact_element_target_hex8_xface1
+
+# ---------------------------------------------------------------------
+# SINE0 (2026-11-26): a frequency 0 term of bounda_sine and of the edge
+# *_sine loads (force_edge(_normal/_projected), condif_heat_edge_normal,
+# groundflow_flux_edge_normal) is the constant static value amplitude
+# (math.cc sine_term). The volume loads force_volume_sine and
+# condif_heat_volume_sine keep 0 for frequency 0. All = Professional
+# 02-08-2026 (probes). Before: a frequency 0 term gave 0 everywhere.
+# ---------------------------------------------------------------------
+run_ok "$T2026" bounda_sine_freq0_1
+run_ok "$T2026" bounda_sine_freq0_start1
+run_ok "$T2026" force_edge_sine_freq0_1
+run_ok "$T2026" condif_heat_edge_normal_sine_freq0_1
+run_ok "$T2026" force_volume_sine_freq0_1
+run_ok "$T2026" condif_heat_volume_sine_freq0_1
+
+# ---------------------------------------------------------------------
+# RELAX (2026-11-26): control_bounda_relax = Professional 02-08-2026.
+# The stored reaction of manual 6.108 has no observable effect in the
+# Professional (identical runs with and without the records, also with
+# E = 2); the relaxed force is the bounda_force time function alone.
+# The Professional rejects the record on a control_timestep index
+# (input.cc input_check_required).
+# ---------------------------------------------------------------------
+run_ok "$T2026" control_bounda_relax_example1
+run_ok "$T2026" control_bounda_relax_stiff1
+expected_error_ok "$T2026" control_bounda_relax_index_error1
+
+# ---------------------------------------------------------------------
+# C142 (2026-11-26): groundflow_flux_edge_normal gives the dt-independent
+# Darcy load (pres 1 with dt 0.01). The Professional 02-08-2026 scales
+# the edge flux by the last dtime (0.01 here): class D
+# GROUNDFLOW-FLUX-EDGE-DTIME. Guard test, GNU only.
+# ---------------------------------------------------------------------
+run_ok "$T2026" groundflow_flux_edge_normal_dtime1
+
+# ---------------------------------------------------------------------
+# LINCALC (2026-11-26): plasti_apply / control_plasti_apply -no (and so
+# linear_calculation_apply) also switch off the truss, interface
+# Mohr-Coulomb, beam hinge and contact spring plasticity, not the
+# group_spring_plasti limit (Professional 02-08-2026). group_truss_plasti
+# takes the Professional <compression> <tension> stress limits; one value
+# stays the GNU symmetric limit (class C TRUSS-PLASTI-ONE-VALUE).
+# ---------------------------------------------------------------------
+run_ok "$T2026" group_truss_plasti_tension1
+run_ok "$T2026" group_truss_plasti_compression1
+run_ok "$T2026" group_truss_plasti_one_value1
+run_ok "$T2026" plasti_apply_truss1
+run_ok "$T2026" control_plasti_apply_truss1
+run_ok "$T2026" plasti_apply_spring1
+run_ok "$T2026" plasti_apply_interface1
+run_ok "$T2026" plasti_apply_beam1
+run_ok "$T2026" plasti_apply_contact_spring1
+
+
+# ---------------------------------------------------------------------
 # F4 T12 / BACKLOG C47 (2026-10-11): control_mesh_extrude quad9 -> hex27
 # (mesh.cc mesh_extrude). The inner z planes (mid-planes and layer tops)
 # hold ONE node per source node, shared by the neighbouring hex27, as in
@@ -1868,6 +2293,27 @@ run_ok "$T2026" post_point_extrude_hex27_1
 # C71 (F4 T6f, 2026-10-13): axisymmetric -lobatto element on the axis
 # r=0 integrated with Gauss (= Professional); before NaN.
 run_ok "$T2026" axisym_lobatto_axis1
+# C46c (2026-11-29): control_mesh_rotate in a 2D run sweeps the state into
+# a complete 3D input (<base>_rotate3d.dat) and continues there
+# (rotate3d.cc). Mesh and rotated node_dof = Professional 02-08-2026; the
+# targets are checked by the 3D run.
+run_ok "$T2026" mesh_rotate_sweep1
+n_rot=$(grep -c '^ *element .*-hex8\|^ *element .*-prism6' "$T2026/mesh_rotate_sweep1_rotate3d.dbs" 2>/dev/null)
+if [ "$n_rot" = "6" ]; then
+  check_ok "mesh_rotate_sweep1 (3 prism6 + 3 hex8 in the 3D run)"
+else
+  check_fail "mesh_rotate_sweep1" "swept elements $n_rot, expected 6"
+fi
+expected_error_ok "$T2026" mesh_rotate_sweep_error1
+# C46c T2/T3: translated boundary conditions (geometry -> geometry_list,
+# radial -velx -> bounda_dof_cylindrical, cut-plane symmetry with mpc),
+# integration points transferred from the 2D points, gravity and face
+# loads (prism6 faces in area.cc). Targets checked by the 3D run.
+run_ok "$T2026" mesh_rotate_bounda1
+run_ok "$T2026" mesh_rotate_intpnt1
+run_ok "$T2026" mesh_rotate_force1
+run_ok "$T2026" mesh_rotate_force_prism1
+expected_error_ok "$T2026" mesh_rotate_force_error1
 
 # ---------------------------------------------------------------------
 # F4 T6a (2026-10-11), cheap batch.
@@ -1909,6 +2355,20 @@ run_ok "$T2026" post_calcul_size_tot1
 # K14a: hyhis1/2/3/5/7 written back for the Masin laws (hypoplas.cc);
 #   targets = Professional hypo7 at t 0.1. Old GNU: 0.
 run_ok "$T2026" hypo_masin_history_slots1
+# K14: intergranular strain on the basic Masin law (masin_basic.c
+#   mb_rate_igs); before 2026-11-30 the record was ignored (sigyy -102.561).
+run_ok "$T2026" group_materi_plasti_hypo_masin_intergranular1
+# K14: hyhis3 of the Masin clay law = tangent of the stress update (central
+#   differences), as the Professional; old GNU: the m_R L of the kernel (133683).
+run_ok "$T2026" group_materi_plasti_hypo_masin_clay_stiffness1
+# K14 (2026-12-06): von Wolffersdorff hyhis slots as the Professional
+#   (test/other hypo1 / hypo4 / hypo2): hyhis2 Mohr angle of the midpoint
+#   stress of the last substep, hyhis3 |M| of the tangent, hyhis6 1 - re,
+#   hyhis7 |delta|/R at most 1 (also the Niemunis visco law, hypo6).
+#   Old GNU: end-stress angle, re, 0, 0.
+for t in hypo_wolff_history_slots1 hypo_wolff_history_slots2 hypo_wolff_history_slots3 hypo_niemunis_history_slots1; do
+  run_ok "$T2026" $t
+done
 # C6: the iface_gen family inputs carry no generated interface element
 #   any more; the run must generate it (element 3, element_group 3 10).
 for t in iface_gen iface_gen_method iface_gen_geom iface_gen_quad9; do
@@ -2032,6 +2492,89 @@ run_ok "$T2026" maxwell_two_chains_state1
 #   msig = E_c tau rate (1 - exp(-t/tau)) = -20.2508461397 at 1e-6
 #   relative (Professional 02-08-2026: -23.81 at dt 0.1, first order).
 run_ok "$T2026" maxwell_relaxation_analytic1
+# C68b (2026-11-28), class D guard (owner decision 2026-11-28): cap1
+#   isotropic compression, analytic p = c1his = 214.996 (implicit
+#   hardening, dt-independent; Professional 02-08-2026 lags one step:
+#   -203.746 at dt 1, -214.883 at dt 0.01). The history is c1his, stored
+#   <= 0 and read sign-insensitive as the Professional (initial +100 and
+#   -100 give the same result).
+run_ok "$T2026" cap1_c1his_analytic1
+run_ok "$T2026" cap1_c1his_negative1
+# C68c (2026-11-28), = Professional (owner decision 2026-11-28: local
+#   fixed point): mohr_coul_hardening_softening flow direction at the
+#   end-of-step kapsh. quad4 compression, 40 iterations: sigyy -5.53282,
+#   kapsh 9.9525e-3 (Professional 02-08-2026); before C68c -5.42435.
+run_ok "$T2026" mohr_coul_hs_flow_kapsh1
+# C151 (2026-12-06): plasticity rules read kappa_shear of the previous global
+# iteration (Professional 02-08-2026); 2 iterations, free and prescribed.
+run_ok "$T2026" mohr_coul_hs_global_iterations1
+run_ok "$T2026" mohr_coul_hs_global_iterations2
+# C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
+#   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
+#   default iterations; the Professional 02-08-2026 converges slowly
+#   (0.117 at 2 iterations, 0.4512195 at 200).
+run_ok "$T2026" interface_mc_inertia_slide1
+# C89 (2026-11-28), class D (owner decision 2026-11-28): interface
+#   dilatancy with a gap; the gap decision uses the strain without the
+#   dilatant opening, analytic -1493.376 for gap 0 (one step) and gap
+#   -0.01 (ten steps). Professional 02-08-2026: -2971.967 / 0.
+run_ok "$T2026" interface_mc_dilatancy_gap1
+run_ok "$T2026" interface_mc_dilatancy_gap2
+# C2 (2026-11-28), = Professional: groundflow_interface velocities and
+#   pressures equal to the Professional 02-08-2026 (gvel 0 by the dry-zone
+#   rule; gvelx -1.99960204e-6 with groundflow_total_pressure_limit 1.e10).
+run_ok "$T2026" groundflow_interface_velocity1
+run_ok "$T2026" groundflow_interface_velocity2
+# F3-CONDIF (2026-11-28): -empty group derivatives = Professional (xtemp
+#   0); moving-mesh derivatives on the current geometry, xtemp 0.5 (class
+#   D guard: the Professional 02-08-2026 lags one step, 0.6667 in 2 steps).
+run_ok "$T2026" derivatives_empty_group1
+run_ok "$T2026" derivatives_mesh_follow1
+# C41 (2026-11-28), = Professional: default 3 equilibrium iterations with
+#   an active mpc (2 otherwise); explicit iterations used as given; lower
+#   corner of the full direct Mohr-Coulomb cut (poisson 0 probe).
+run_ok "$T2026" mpc_default_iterations1
+run_ok "$T2026" mpc_default_iterations2
+run_ok "$T2026" mohr_coul_direct_lower_corner1
+# C39-UPD2 (2026-11-28), = Professional: force_edge_factor and
+#   force_edge_normal_factor evaluated at the reference coordinates
+#   (rigid-translation probes, Pro test update2 end moment). Guard of the
+#   class D WATER-EDGE-REFERENCE row: the GNU water load uses the current
+#   depth of a sinking edge.
+run_ok "$T2026" force_edge_normal_factor_reference1
+run_ok "$T2026" force_edge_factor_reference1
+run_ok "$T2026" follow_material_end_moment1
+run_ok "$T2026" force_edge_water_current_depth1
+#   C135 (2026-11-29): quadratic sides (3-node edge, hex27 face) integrated
+#   consistently on the curved geometry. force_edge = Professional;
+#   force_edge_normal = exact vector load p*int(N_k n dA) (GNU, documented
+#   divergence C135-EDGE-NORMAL).
+run_ok "$T2026" force_edge_quad9_curved1
+run_ok "$T2026" force_edge_normal_quad9_curved1
+run_ok "$T2026" force_edge_hex27_curved1
+run_ok "$T2026" force_edge_normal_hex27_curved1
+#   C136 (2026-11-29): global_element_dof_apply -yes, 10 equal steps under a
+#   constant load = 1 step (= Professional); -no drifts (class A).
+run_ok "$T2026" global_element_dof_apply_steps1
+#   C144 (2026-11-29): plastic cantilever with -yes = Professional.
+run_ok "$T2026" global_element_dof_apply_plastic1
+# K15 (2026-11-28), = Professional: nodal materi_plasti_kappa is the
+#   absolute weighted average of the integration-point kappa, clamped at 0
+#   (validation_3 model, 10 iterations: plastic-zone edge nodes).
+run_ok "$T2026" plasti_kappa_nodal_absolute1
+#   mohr_coul_edge_initial_stress1: model of the 2014 mohrcou2 (initial
+#   stress through global_element_dof_from_node_dof -yes) = Professional.
+run_ok "$T2026" mohr_coul_edge_initial_stress1
+#   disk_axisym_refine1 (K18, 2026-11-29): 2014 disk1 model (axisymmetric
+#   spinning disk, two global h-refinements, curved fillet) = Professional.
+run_ok "$T2026" disk_axisym_refine1
+#   K19 (2026-11-29), nonlinear kinematics = Professional:
+#   updated_uniaxial_stretch_strain1 (2014 elasti1, eptyy 3 at 300 %),
+#   navier_stokes_uniform_flow_stress1 (2014 incnav2, stress 0),
+#   updated_rigid_rotation_stress1 (initial sigxx 1 rotated 90 deg).
+run_ok "$T2026" updated_uniaxial_stretch_strain1
+run_ok "$T2026" navier_stokes_uniform_flow_stress1
+run_ok "$T2026" updated_rigid_rotation_stress1
 # F4 T6f (2026-10-12), class A divergences (owner decision 2026-10-12),
 #   guard tests: GNU already follows the continuum / manual answer.
 #   mmc_tension_vertex1/2 (MC-VERTEX-ZZ): test-2014 mmc_tension at dt 0.05
@@ -2062,6 +2605,13 @@ run_ok "$T2026" hypo_wolff_igs_oedometer1
 run_ok "$T2026" hypo_wolff_igs_oedometer2
 run_ok "$T2026" damage_mazars_eq_two_positive1
 run_ok "$T2026" damage_mazars_vonmises1
+#   damage_stress1 / _hold1 / _3d1 (2026-09-29 damage stress fix, = Professional,
+#   not registered before 2026-11-29); damage_stress_updated1 (DMG-UPD):
+#   -updated without materi_displacement, eptxx 6e-4 and stress 85598.32178
+#   = Professional.
+for t in damage_stress1 damage_stress_hold1 damage_stress_3d1 damage_stress_updated1; do
+  run_ok "$T2026" $t
+done
 
 # ---------------------------------------------------------------------
 # K21 WU1 (F4 T6f, 2026-10-12): integration-point -> node recovery of the
@@ -2301,14 +2851,35 @@ expected_error_ok "$T2026" post_element_force_2d_length_error1
 #   5.034285714286); a target on value 1 is an error (before: 4 zeros).
 run_ok "$T2026" post_element_force_1d_length1
 expected_error_ok "$T2026" post_element_force_1d_length_error1
+# C93 (2026-11-27): global_element_dof_apply -no integrates the
+#   integration-point stresses too (before: 0); quad4, tria3, hex8 and bar2
+#   = Professional 02-08-2026 (-yes and -no equal)
+run_ok "$T2026" post_element_force_element_dof_no1
+run_ok "$T2026" post_element_force_element_dof_no2
+run_ok "$T2026" post_element_force_element_dof_no3
+run_ok "$T2026" post_element_force_element_dof_no4
 # C86 (F4 T6f, 2026-10-19): trusses and springs with a node on a 2D/3D
 #   post_element_force section contribute their axial force (= the
-#   Professional 02-08-2026); beams stay refused.
+#   Professional 02-08-2026).
 run_ok "$T2026" post_element_force_2d_truss1
 run_ok "$T2026" post_element_force_2d_truss_interior1
 run_ok "$T2026" post_element_force_2d_spring2_1
 run_ok "$T2026" post_element_force_3d_truss1
-expected_error_ok "$T2026" post_element_force_2d_beam_error1
+# C84-REFUSE (2026-12-01, owner): beams and truss-beams contribute their
+#   end forces and end moments (the Professional 02-08-2026 omits the
+#   nodal moment: class D C84-BEAM-MOMENT); targets in the files.
+run_ok "$T2026" post_element_force_2d_beam_strip1
+run_ok "$T2026" beam_2d_rotxy_free1
+run_ok "$T2026" post_element_force_2d_beam1
+run_ok "$T2026" post_element_force_2d_beam_inclined1
+run_ok "$T2026" post_element_force_3d_beam1
+run_ok "$T2026" post_element_force_2d_truss_beam1
+# C84-REFUSE closed (2026-12-06): contact springs add their nodal force,
+#   interface groups count on their side with no force (Professional
+#   02-08-2026 values in the files; old GNU: refused).
+for t in post_element_force_2d_contact_spring1 post_element_force_2d_contact_spring2 post_element_force_3d_contact_spring1 post_element_force_2d_interface1 post_element_force_2d_interface2; do
+  run_ok "$T2026" $t
+done
 # C88 (F4 T6f, 2026-10-19): spring elongation projected on the spring
 #   direction (initial axis without the record), signed tangent
 #   k dir dir^T, spring1 right-hand side index (= Professional 02-08-2026).
@@ -2331,6 +2902,11 @@ run_ok "$T2026" materi_plasti_tension_apply2
 run_ok "$T2026" control_materi_plasti_tension_apply_yield1
 run_ok "$T2026" materi_plasti_visco_apply1
 run_ok "$T2026" control_materi_plasti_visco_apply1
+run_ok "$T2026" group_materi_plasti_tension_rankine1
+run_ok "$T2026" group_materi_plasti_tension_rankine2
+run_ok "$T2026" group_materi_plasti_tension_vonmises1
+run_ok "$T2026" group_materi_plasti_tension_norm1
+run_ok "$T2026" group_materi_plasti_tension_norm2
 run_ok "$T2026" group_plasti_apply1
 run_ok "$T2026" group_plasti_apply2
 run_ok "$T2026" truss_rope_apply1
@@ -2352,31 +2928,67 @@ post_his_check() {
   fi
   rm -f "$T2026/$f"
 }
-post_his_check control_post_apply1 disy0.his \
+post_his_check control_post_apply1 post_point_dof_0_disy.his \
   'NR>=6 && ($2<0.0015-1e-12 || $2>0.0015+1e-12){bad=1} END{exit (NR!=10||bad)}' \
   "10 lines, disy 0.0015 from line 6"
-post_his_check post_apply2 disy0.his \
+post_his_check post_apply2 post_point_dof_0_disy.his \
   'NR==1 && ($1<0.6-1e-9 || $1>0.6+1e-9 || $2<0.0021-1e-12 || $2>0.0021+1e-12){bad=1} END{exit (NR!=5||bad)}' \
   "5 lines from t 0.6, disy 0.0021"
-post_his_check control_post_element_force1 00.his \
+post_his_check control_post_element_force1 post_element_force_result_0_0.his \
   'NR>=6 && ($2<3.2967032967-1e-8 || $2>3.2967032967+1e-8){bad=1} END{exit (NR!=10||bad)}' \
   "10 lines, force 3.2967 from line 6"
-post_his_check control_post1 00.his \
+post_his_check control_post1 post_element_force_result_0_0.his \
   'NR==10 && ($2<3.2967032967-1e-8 || $2>3.2967032967+1e-8){bad=1} NR==11 && ($2<12.0879120879-1e-8 || $2>12.0879120879+1e-8){bad=1} END{exit (NR!=11||bad)}' \
   "11 lines, index 2 force 12.0879"
-rm -f "$T2026/disy0.his"
+
+# ---------------------------------------------------------------------
+# C94 (2026-11-26): automatic time stepping law = Professional 02-08-2026
+# (top.cc): next step x (1 + (wished - n)/8) below the maximum; at the
+# maximum the step is kept, the next one divided by 4 (not below the
+# minimal_timestep) and the reduced step is not written to the history;
+# a step at the maximum of size <= minimal_timestep ends the calculation
+# (_stop -yes) or keeps the minimal_timestep (-no); 1 <= min < wished <
+# max. Times = Professional (the end of the index differs, class B
+# LAST-STEP-STRETCH).
+# ---------------------------------------------------------------------
+post_his_check control_timestep_iterations_automatic_growth1 post_point_dof_0_velx.his \
+  'NR==3 && ($1<0.2375-1e-12 || $1>0.2375+1e-12){bad=1} NR==5 && ($1<0.659375-1e-12 || $1>0.659375+1e-12){bad=1} END{exit (NR!=6||bad)}' \
+  "6 lines, t 0.2375 / 0.659375"
+post_his_check control_timestep_iterations_automatic_maximum1 post_point_dof_0_velx.his \
+  'NR==1 && ($1<0.066625-1e-12 || $1>0.066625+1e-12){bad=1} NR==2 && ($1<0.067625-1e-12 || $1>0.067625+1e-12){bad=1} END{exit (NR<930||bad)}' \
+  "first line t 0.066625, then 1e-3 steps"
+rm -f "$T2026/post_point_dof_0_velx.his"
+run_ok "$T2026" control_timestep_iterations_automatic_minimal1
+if grep -q "The minimal timestep is reached. The calculation is terminated." \
+     "/tmp/control_timestep_iterations_automatic_minimal1_safe.out" && \
+   [ ! -f "$T2026/post_point_dof_0_velx.his" ]; then
+  check_ok "control_timestep_iterations_automatic_minimal1 (minimal timestep message, no history)"
+else
+  check_fail "control_timestep_iterations_automatic_minimal1" "message or history"
+fi
+rm -f "$T2026/post_point_dof_0_velx.his"
+expected_error_ok "$T2026" control_timestep_iterations_automatic_wished_error1
+# LAST-STEP-STRETCH (2026-11-26): the last step of an interval is
+# stretched only when less than 1 % of a step remains (Professional).
+post_his_check control_timestep_last_step1 post_point_dof_0_velx.his \
+  'NR==3 && ($1<0.9-1e-12 || $1>0.9+1e-12){bad=1} NR==4 && ($1<1-1e-12 || $1>1+1e-12){bad=1} END{exit (NR!=4||bad)}' \
+  "0.3 0.6 0.9 1"
+post_his_check control_timestep_last_step2 post_point_dof_0_velx.his \
+  'NR==2 && ($1<0.665-1e-12 || $1>0.665+1e-12){bad=1} NR==3 && ($1<1-1e-12 || $1>1+1e-12){bad=1} END{exit (NR!=3||bad)}' \
+  "0.3325 0.665 1"
+rm -f "$T2026/post_point_dof_0_disy.his"
 run_ok "$T2026" post_apply1
-if [ ! -f "$T2026/disy0.his" ] && \
+if [ ! -f "$T2026/post_point_dof_0_disy.his" ] && \
    ! grep -q '^post_point_dof\|^post_element_force_result' "$T2026/post_apply1.dbs"; then
   check_ok "post_apply1 (no post record, no history file)"
 else
   check_fail "post_apply1" "post records or history file present"
 fi
-rm -f "$T2026/disy0.his"
+rm -f "$T2026/post_point_dof_0_disy.his"
 # F5 W1 U4: control_timestep_until_* (Professional 02-08-2026 probes) and
 # the 2 8 4 default / record of the automatic iterations.
 run_ok "$T2026" control_timestep_until1
-post_his_check control_timestep_until2 sigyy4.his \
+post_his_check control_timestep_until2 node_dof_4_sigyy.his \
   'END{exit (NR!=14 || $1<1.4-1e-9 || $1>1.4+1e-9)}' \
   "14 lines, index 1 stopped after one step, last t 1.4"
 expected_error_ok "$T2026" control_timestep_until_error1
@@ -2390,7 +3002,7 @@ for am in "control_timestep_iterations_automatic_default1 8" \
     check_fail "$amt" "maximum iteration count is not $amn"
   fi
 done
-rm -f "$T2026/velx0.his" "$T2026/sigyy4.his"
+rm -f "$T2026/post_point_dof_0_velx.his" "$T2026/node_dof_4_sigyy.his"
 # F5 W2 V1: 2026 manual names stored under the GNU records.
 run_ok "$T2026" alias_names_2026_1
 if grep -q "^control_print_vtk_node_method  0  -node_deformed_mesh" "$T2026/alias_names_2026_1.dbs" && \
@@ -2570,6 +3182,13 @@ u4_list_check delete_geometry_projection3 element "1 2 3 4 5 8 9 12 13 14 15 16"
 expected_error_ok "$T2026" delete_geometry_projection_error1
 u4_list_check delete_geometry_direct1 element "3 4 7 8 9 10 11 12 13 14 15 16"
 u4_list_check delete_geometry_direct2 element "$U4_ALL16"
+# C124: element_delete_factor and element_rhside_delete are printed in the
+# .dbs, as the Professional 02-08-2026 (factor 0.4 on elements 1 2 5 6)
+if awk '$1=="element_delete_factor" { n++; d=$3-0.4; if (d<0) d=-d; if (d>1.e-6) bad=1 } $1=="element_rhside_delete" { r++ } END { exit (bad || n!=4 || r!=4) }' "$T2026/delete_geometry_direct2.dbs"; then
+  check_ok "delete_geometry_direct2 (element_delete_factor 0.4 and element_rhside_delete printed, C124)"
+else
+  check_fail "delete_geometry_direct2" "element_delete_factor / element_rhside_delete not printed as the Professional"
+fi
 expected_error_ok "$T2026" delete_geometry_direct_error1
 u4_count_check refine_locally_only_method1 16 14
 u4_count_check refine_locally_only_method2 32 25
@@ -3002,11 +3621,27 @@ mpc_check mpc_element_group_always2 "15 -velx 14:1|15 -vely 14:1"
 mpc_check mpc_element_group_closest1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1|8 -velx 3:1|8 -vely 3:1|9 -velx 3:0.5 4:0.5|9 -vely 3:0.5 4:0.5|10 -velx 4:1|10 -vely 4:1"
 mpc_check mpc_element_group_closest2 "11 -velx 2:1|13 -velx 4:1|15 -velx 6:1|17 -velx 8:1"
 mpc_check mpc_element_group_closest3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.727273 4:0.272727|6 -vely 3:0.727273 4:0.272727|7 -velx 4:1|7 -vely 4:1|8 -velx 3:1|8 -vely 3:1|9 -velx 3:0.769231 4:0.230769|9 -vely 3:0.769231 4:0.230769|10 -velx 4:1|10 -vely 4:1"
+# C153 (2026-12-03): a directly prescribed slave dof makes its tie inert
+run_ok "$T2026" mpc_slave_prescribed1
+run_ok "$T2026" mpc_element_group_prescribed_slave1
 mpc_check mpc_element_group_coord_geometry1 "6 -velx 3:0.666667 4:0.333333|6 -vely 3:0.666667 4:0.333333|7 -velx 4:1|7 -vely 4:1"
 mpc_check mpc_element_group_coord_geometry2 "15 -velx 6:1|17 -velx 8:1"
 mpc_check mpc_element_group_coord_geometry3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.666667 4:0.333333|6 -vely 3:0.666667 4:0.333333|7 -velx 4:1|7 -vely 4:1"
-mpc_check mpc_element_group_eps_iso1 "5 6 7" slaves
+mpc_check mpc_element_group_eps_iso1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
+mpc_check mpc_element_group_eps_iso3 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
+mpc_check mpc_element_group_eps_iso4 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5002 4:0.4998|6 -vely 3:0.5002 4:0.4998|7 -velx 4:1|7 -vely 4:1"
 mpc_check mpc_element_group_eps_iso2 "5 -velx 3:1|5 -vely 3:1|7 -velx 4:1|7 -vely 4:1"
+# C148 (2026-12-04): outside window eps_iso times the shortest node spacing,
+# closest-point factors (= Professional 02-08-2026 node sets, factors to 2e-5)
+mpc_check mpc_element_group_eps_iso5 "101 -velx 3:0.75 4:0.25|111 -velx 3:0.5 4:0.5|121 -velx 1:0.000135985 2:0.000135979 3:0.499875 4:0.499853"
+mpc_check mpc_element_group_eps_iso6 "101 -velx 3:0.7 4:0.3|111 -velx 3:0.7 4:0.3|131 -velx 4:1"
+mpc_check mpc_element_group_eps_iso7 "101 -velx 3:0.28 6:0.84 9:-0.12|121 -velx 7:-0.105 8:0.91 9:0.195"
+# C148-TRIA3-WINDOW / C149 (2026-12-04): tria3 / tet4 window = distance to
+# the renormalized barycentric point below eps_iso times the shortest edge
+# (tria3 = Professional; tet4 nodes 111 / 121 differ: the Professional
+# mirrors them, DIVERGENCES C149-TET4-UNSIGNED-VOLUME)
+mpc_check mpc_element_group_eps_iso8 "101 -velx 1:0.0506645 2:0.949335|121 -velx 2:0.5 3:0.5|131 -velx 2:1"
+mpc_check mpc_element_group_eps_iso9 "101 -velx 1:0.50025 2:0.249875 3:0.249875|111 -velx 1:0.4003 2:0.29985 4:0.29985|121 -velx 1:0.40018 2:0.29991 4:0.29991"
 mpc_check mpc_element_group_keep1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_yes1 "5 -velx 3:1|5 -vely 3:1|6 -velx 3:0.5 4:0.5|6 -vely 3:0.5 4:0.5|7 -velx 4:1|7 -vely 4:1"
 mpc_check control_mpc_element_group_no1 ""
@@ -3020,7 +3655,8 @@ mpc_check control_mpc_element_group_no1 ""
 # air3, air4 and group2, the manual cases (DIVERGENCES
 # TRUSS-DISTRIBUTE-AIR-DEFAULT / -AIR-NO / -ISO-SELECTION). truss10-15 and
 # mpc2 are copies of the Professional test/other examples (truss13 with
-# the GNU element number and 50 iterations, BACKLOG C128).
+# the GNU element number; its force targets at the default 2 iterations
+# pin C128).
 td_check() {
   local t="$1" want_e="$2" want_m="$3" got_e got_m
   run_ok "$T2026" "$t"
@@ -3137,6 +3773,19 @@ intpnt_check() {
   if [ "$bad" = "0" ]; then check_ok "$t element $el (element_intpnt_* = Professional)"
   else check_fail "$t element $el" "element_intpnt_* records differ"; fi
 }
+intpnt_h_long() {
+  if LC_ALL=C awk -v el="$2" -v np="$3" -v nn="$4" -v ex="$5" '
+    $1=="element_intpnt_h" && $2==el { found=1
+      if (NF-2!=np*nn) bad=1
+      for (p=0; p<np && !bad; p++) { s=0
+        for (k=1; k<=nn; k++) s+=$(2+p*nn+k)
+        d=s-1; if (d<0) d=-d; if (d>1e-9) bad=1 }
+      n=split(ex,e," ")
+      for (k=1; k<=n && !bad; k++) { d=$(2+k)-e[k]; if (d<0) d=-d; if (d>1e-9) bad=1 } }
+    END { exit (!found || bad) }' "$T2026/$1.dbs"; then
+    check_ok "$1 element $2 (element_intpnt_h, $3 x $4 values)"
+  else check_fail "$1 element $2" "element_intpnt_h: expected $3 x $4 values"; fi
+}
 intpnt_none() {
   if grep -q "^element_intpnt_[a-z_]*  $2 " "$T2026/$1.dbs"; then
     check_fail "$1 element $2" "element_intpnt_* written for a $3"
@@ -3200,7 +3849,58 @@ intpnt_check element_intpnt_3d1 5 "0" "6" \
   "-"
 intpnt_check element_intpnt_3d1 6 "-gauss" "27" \
   "-0.7745966692 -0.7745966692 -0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 -0.7745966692 -0.7745966692 0 -0.7745966692 0 0 -0.7745966692 0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 0 0.7745966692 -0.7745966692 0.7745966692 0.7745966692 -0.7745966692 -0.7745966692 -0.7745966692 0 0 -0.7745966692 0 0.7745966692 -0.7745966692 0 -0.7745966692 0 0 0 0 0 0.7745966692 0 0 -0.7745966692 0.7745966692 0 0 0.7745966692 0 0.7745966692 0.7745966692 0 -0.7745966692 -0.7745966692 0.7745966692 0 -0.7745966692 0.7745966692 0.7745966692 -0.7745966692 0.7745966692 -0.7745966692 0 0.7745966692 0 0 0.7745966692 0.7745966692 0 0.7745966692 -0.7745966692 0.7745966692 0.7745966692 0 0.7745966692 0.7745966692 0.7745966692 0.7745966692 0.7745966692" \
-  "absent"
+  "-"
+# INTPNT-H-LENGTH: the hex27 element_intpnt_h has 27 x 27 = 729 values
+#   (variable_length record); = Professional 02-08-2026 to 3e-13. Checked:
+#   the count, the partition of unity per point and the first point.
+intpnt_h_long element_intpnt_3d1 6 27 27 "0.3246653005 0.1889516003 -0.04123790008 0.1889516003 0.1099677335 -0.024 -0.04123790008 -0.024 0.005237900077 0.1889516003 0.1099677335 -0.024 0.1099677335 0.064 -0.01396773354 -0.024 -0.01396773354 0.003048399691 -0.04123790008 -0.024 0.005237900077 -0.024 -0.01396773354 0.003048399691 0.005237900077 0.003048399691 -0.0006653005407"
+# INTPNT-H-LENGTH: control_mesh_duplicate_element_group of a hex27 copies
+#   every element record through a buffer of its own length (old GNU:
+#   abort, element_matrix_* and element_intpnt_h longer than 190 values;
+#   the Professional 02-08-2026 stops with "assertion failed").
+run_ok "$T2026" element_intpnt_hex27_duplicate1
+intpnt_h_long element_intpnt_hex27_duplicate1 2 27 27 "0.3246653005 0.1889516003 -0.04123790008 0.1889516003 0.1099677335 -0.024 -0.04123790008 -0.024 0.005237900077 0.1889516003 0.1099677335 -0.024 0.1099677335 0.064 -0.01396773354 -0.024 -0.01396773354 0.003048399691 -0.04123790008 -0.024 0.005237900077 -0.024 -0.01396773354 0.003048399691 0.005237900077 0.003048399691 -0.0006653005407"
+# element_intpnt_coord / _detf / _dof_average (2026-12-01), Professional
+# 02-08-2026 values. intpnt_rec <test> <record> <element> <values>: the
+# same count and every value within 1e-9 relative ("absent": missing);
+# an optional fifth argument replaces the "= Professional" label.
+intpnt_rec() {
+  if LC_ALL=C awk -v rec="element_intpnt_$2" -v el="$3" -v ex="$4" '
+    $1==rec && $2==el { found=1; n=split(ex,e," "); if (NF-2!=n) bad=1
+      for (i=1; i<=n && !bad; i++) { d=$(i+2)-e[i]; if (d<0) d=-d
+        t=e[i]; if (t<0) t=-t; if (t<1) t=1; if (d>1e-9*t) bad=1 } }
+    END { if (ex=="absent") exit found; exit (!found || bad) }' \
+    "$T2026/$1.dbs"; then
+    check_ok "$1 element $3 (element_intpnt_$2 ${5:-= Professional})"
+  else check_fail "$1 element $3" "element_intpnt_$2 differs"; fi
+}
+run_ok "$T2026" element_intpnt_coord_detf1
+intpnt_rec element_intpnt_coord_detf1 coord 1 "0.3779915320716 0.211324865405 1.410683602523 0.211324865405 0.2559830641434 0.788675134595 0.9553418012616 0.788675134595"
+intpnt_rec element_intpnt_coord_detf1 coord 2 "3.377991532072 0.211324865405 4.410683602523 0.211324865405 3.255983064143 0.788675134595 3.955341801262 0.788675134595"
+intpnt_rec element_intpnt_coord_detf1 detf 1 "1.141347051353 1.117706756014 1.137222821451 1.102314920478"
+intpnt_rec element_intpnt_coord_detf1 detf 2 "1.15606917586 1.157983946618 1.145969991576 1.127177935294"
+intpnt_rec element_intpnt_coord_detf1 dof_average 1 "0.1125 -0.009154929577461 0 0 159.6244131455 -5.868544600938 0 13.49765258217 0 34.62441314554"
+intpnt_rec element_intpnt_coord_detf1 dof_average 2 "0.1125 -0.01133720930232 0 0 165.7778506492 -7.267441860464 0 14.61505995154 0 64.27419329448"
+run_ok "$T2026" element_intpnt_detf_nodisp1
+intpnt_rec element_intpnt_detf_nodisp1 detf 1 "1 1 1 1"
+intpnt_rec element_intpnt_detf_nodisp1 detf 2 "1 1 1 1"
+intpnt_rec element_intpnt_detf_nodisp1 dof_average 2 "0.1125 -0.01133720930232 165.7778506492 -7.267441860464 0 14.61505995154 0 64.27419329448"
+run_ok "$T2026" element_intpnt_duplicate_step1
+intpnt_check element_intpnt_duplicate_step1 2 "0" "1" "0.25 0.25 0.25" "0.25 0.25 0.25 0.25"
+intpnt_rec element_intpnt_duplicate_step1 coord 2 "0.25 0.25 0.25"
+intpnt_rec element_intpnt_duplicate_step1 detf 1 "1.3 1.3 1.3 1.3 1.3"
+intpnt_rec element_intpnt_duplicate_step1 detf 2 "1.3"
+intpnt_rec element_intpnt_duplicate_step1 dof_average 2 "0 0 0.05 0 0 0 173.0769230769 0 0 173.0769230769 0 403.8461538462"
+if LC_ALL=C awk '$1=="element_intpnt_dof" && $2==2 { found=1; if (NF-2!=12) bad=1 }
+    END { exit (!found || bad) }' "$T2026/element_intpnt_duplicate_step1.dbs"; then
+  check_ok "element_intpnt_duplicate_step1 element 2 (element_intpnt_dof 1 point = Professional)"
+else check_fail "element_intpnt_duplicate_step1 element 2" "element_intpnt_dof: expected 12 values"; fi
+# INTPNT-DUPLICATE-PRINT (class D): the GNU prints the rule of the new
+# group; the Professional still prints the copied 5-point records
+run_ok "$T2026" element_intpnt_duplicate_last1
+intpnt_rec element_intpnt_duplicate_last1 npoint 2 "1" "= rule of group 7"
+intpnt_rec element_intpnt_duplicate_last1 h 2 "0.25 0.25 0.25 0.25" "= rule of group 7"
+intpnt_rec element_intpnt_duplicate_last1 iso_coord 2 "0.25 0.25 0.25" "= rule of group 7"
 run_ok "$T2026" element_intpnt_1d1
 intpnt_check element_intpnt_1d1 1 "-gauss" "1" \
   "0" \
@@ -3365,7 +4065,16 @@ run_ok "$T2026" group_beam_memory_default1
 beam_rec_check group_beam_memory_default1 element_beam_force_moment 1 "0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0"
 beam_rec_check group_beam_memory_default1 node_dof 2 "0 0.01 0 0 0.01 0 0 0 0.015"
 run_ok "$T2026" group_beam_memory_updated1
-beam_rec_check group_beam_memory_updated1 element_beam_force_moment 1 "0 -0.239988 0 0 0 -0.239988 0 0.239988 0 0 0 0"
+beam_rec_check group_beam_memory_updated1 element_beam_force_moment 1 "0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_steps1
+beam_rec_check group_beam_memory_updated_steps1 node_dof 2 "0 0.03 0 0 0.3 0 0 0 0.4389861686"
+beam_rec_check group_beam_memory_updated_steps1 element_beam_force_moment 1 "0 -3.427780396 0 0 0 -3.469348361 0 3.427780396 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_steps2
+beam_rec_check group_beam_memory_updated_steps2 node_dof 2 "1.500900405 0.03 0 14.00900405 0.3 0 0 0 -4.05e-05"
+beam_rec_check group_beam_memory_updated_steps2 element_beam_force_moment 1 "0 0 0 0 0 0.0001619635664 0 0 0 0 0 0"
+run_ok "$T2026" group_beam_memory_updated_linear1
+beam_rec_check group_beam_memory_updated_linear1 node_dof 2 "0 0.03 0 0 0.3 0 0 0 0.45"
+beam_rec_check group_beam_memory_updated_linear1 element_beam_force_moment 1 "0 -3.6 0 0 0 -3.6 0 3.6 0 0 0 0"
 run_ok "$T2026" group_beam_plane_3d1
 beam_rec_check group_beam_plane_3d1 element_beam_direction 1 "1 0 0 0 0 1 0 -1 0"
 beam_rec_check group_beam_plane_3d1 node_dof 2 "0 1.666666667e-03 0 0 1.666666667e-03 0 0 0 2.5e-03"
@@ -3393,17 +4102,32 @@ done
 # points) and element_dof (6.421, per-element nodal values: principal dofs
 # = node values, the rest = the per-element nodal recovery of the points).
 # Professional 02-08-2026 probes intq / two / p1 / q9: every slot equal
-# within 1e-11 except disx/disy (Professional 0; the expected lines carry
-# the GNU displacement, class B ELEMENT-DOF-DISPLACEMENT).
+# within 1e-11, disx/disy 0 included (ELEMENT-INTPNT-DOF-TEMPERATURE,
+# 2026-11-27: the displacement is no longer written to the points; before,
+# the expected lines carried the GNU interpolated displacement).
 run_ok "$T2026" element_intpnt_dof1
-beam_rec_check element_intpnt_dof1 element_intpnt_dof 1 "0.0004465819874 -0.0001860758281 0.0004465819874 -0.0001860758281 2.336765339 0.4741263006 0 0.03386616433 0 0.7111894509 0.001666666667 -0.0006944444444 0.001666666667 -0.0006944444444 0.9489041146 2.694704259 0 -3.204476692 0 -0.6766717731 0.001666666667 -0.0006944444444 0.001666666667 -0.0006944444444 10.10878819 -0.4511145154 0 3.364733102 0 4.042056389 0.006220084679 -0.00259170195 0.006220084679 -0.00259170195 8.720926969 1.769463443 0 0.1263902459 0 2.654195165"
-beam_rec_check element_intpnt_dof1 element_dof 1 "0 0 -0.0025 0.001041666667 1.314504061e-13 -2.220446049e-16 0 1.005168171e-13 0 6.883382753e-14 0 0 0.0025 -0.001041666667 -2.403846154 3.846153846 0 -5.608974359 0 -2.403846154 0 0 0.0025 -0.001041666667 13.46153846 -1.602564103 0 5.769230769 0 5.769230769 0.01 -0.004166666667 0.0075 -0.003125 11.05769231 2.243589744 0 0.1602564103 0 3.365384615"
+beam_rec_check element_intpnt_dof1 element_intpnt_dof 1 "0.0004465819874 -0.0001860758281 0 0 2.336765339 0.4741263006 0 0.03386616433 0 0.7111894509 0.001666666667 -0.0006944444444 0 0 0.9489041146 2.694704259 0 -3.204476692 0 -0.6766717731 0.001666666667 -0.0006944444444 0 0 10.10878819 -0.4511145154 0 3.364733102 0 4.042056389 0.006220084679 -0.00259170195 0 0 8.720926969 1.769463443 0 0.1263902459 0 2.654195165"
+# ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06): interface records = the
+# Professional 02-08-2026 values; no record for a -empty element
+run_ok "$T2026" element_intpnt_dof_interface2d1
+beam_rec_check element_intpnt_dof_interface2d1 element_intpnt_dof 1 "0.0005 -0.0005 0 0 -0.511999999674 0.784000000095 0 -0.888000000326 0 0 -0.000799999999921 0.000700000000021 0 -0.000600000000085 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.0015 -0.002 0 0 -0.383999967901 3.08799974459 0 -4.41599963494 0 0 -0.00239999980134 0.00249999979317 0 -0.00239999980151 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+beam_rec_check element_intpnt_dof_interface2d1 element_dof 1 "0 0 0 0 -0.511999999674 0.784000000095 0 -0.888000000326 0 0 -0.000799999999921 0.000700000000021 0 -0.000600000000085 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.383999967901 3.08799974459 0 -4.41599963494 0 0 -0.00239999980134 0.00249999979317 0 -0.00239999980151 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.001 -0.001 0 0 -0.511999999674 0.784000000095 0 -0.888000000326 0 0 -0.000799999999921 0.000700000000021 0 -0.000600000000085 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.003 -0.004 0 0 -0.383999967901 3.08799974459 0 -4.41599963494 0 0 -0.00239999980134 0.00249999979317 0 -0.00239999980151 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+beam_rec_check element_intpnt_dof_interface2d1 element_intpnt_dof_average 1 "0.001 -0.00125 0 0 -0.447999983788 1.93599987234 0 -2.65199981764 0 0 -0.00159999990063 0.0015999998966 0 -0.0014999999008 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+run_ok "$T2026" element_intpnt_dof_interface3d1
+beam_rec_check element_intpnt_dof_interface3d1 element_intpnt_dof 1 "0.0005 0.001 -0.0005 0 0 0 0 -0.89442719092 1.78885438184 -3.5777087639 3.13049516843 1.7888543819 5.00000000001e-15 -0.000223606797736 0.000447213595457 -0.000894427190986 0.00111803398874 -0.000894427191016 0.001 0.001 -0.0015 0 0 0 0 -1.78885438192 3.57770876384 -1.78885438238 2.23606797779 -1.78885438162 5.00000000001e-15 -0.000447213595485 0.000894427190957 -0.000894427191057 0.0015652475843 -0.00268328157293 -0.0005 0.001 -0.001 0 0 0 0 0.894427182908 -1.78885436582 -2.68328154899 2.68328154901 -9.60005408501e-11 7.5e-15 0.000223606795726 -0.000447213591454 -0.000894427183014 0.00134164077453 -0.00178885436607 0.00025 0.001 0.0005 0 0 0 0 -0.447213591634 0.894427183268 -5.36656309855 4.02492232391 5.36656309855 7.5e-15 -0.000111803397908 0.000223606795817 -0.000894427183086 0.000670820387322 0.000894427183094"
+run_ok "$T2026" element_intpnt_dof_empty1
+if LC_ALL=C awk '$2=="2" && ($1 ~ /^element_intpnt_/ || $1=="element_dof") { bad=1 }
+    $1=="element_intpnt_dof" && $2=="1" { found=1 }
+    END { exit (bad || !found) }' "$T2026/element_intpnt_dof_empty1.dbs"; then
+  check_ok "element_intpnt_dof_empty1 (no element_intpnt_* / element_dof for the -empty element)"
+else check_fail "element_intpnt_dof_empty1" "records of the -empty element 2 written"; fi
+beam_rec_check element_intpnt_dof1 element_dof 1 "0 0 0 0 1.314504061e-13 -2.220446049e-16 0 1.005168171e-13 0 6.883382753e-14 0 0 0 0 -2.403846154 3.846153846 0 -5.608974359 0 -2.403846154 0 0 0 0 13.46153846 -1.602564103 0 5.769230769 0 5.769230769 0.01 -0.004166666667 0 0 11.05769231 2.243589744 0 0.1602564103 0 3.365384615"
 run_ok "$T2026" element_dof_nodal1
-beam_rec_check element_dof_nodal1 element_dof 1 "0 0 -0.001236244676 0.0003467497928 -0.8175921382 -2.220446049e-16 0 -0.3503966307 0 -0.3503966307 -0.0006073541598 0 0.0006288905163 -0.0003467497928 -1.617783968 1.901914886 0 -2.2175109 0 -1.15058846 0 0 0.001236244676 -0.0003467497928 5.839109964 -0.5334612197 0 2.502475699 0 2.502475699 0.004337624545 -0.001386999171 0.003101379869 -0.001040249378 5.038918134 1.368453667 0 0.6353614298 0 1.702283869"
-beam_rec_check element_dof_nodal1 element_dof 2 "-0.0006073541598 0 -0.002436595425 -0.0001848657712 -3.02752399 -1.549313105 0 -2.821685195 0 -1.754762755 -0.002261943765 -0.008973192777 -0.0004327024996 -0.008788327006 -2.600910672 1.264904226 0 -1.826254119 0 -1.328149437 0.004337624545 -0.001386999171 0.00616686581 -0.0012021334 6.822236668 -1.264904226 0 1.399640801 0 2.466563241 0.01 -0.009620728864 0.008170758735 -0.009805594635 7.248849986 1.549313105 0 2.395071877 0 2.893176559"
+beam_rec_check element_dof_nodal1 element_dof 1 "0 0 0 0 -0.8175921382 -2.220446049e-16 0 -0.3503966307 0 -0.3503966307 -0.0006073541598 0 0 0 -1.617783968 1.901914886 0 -2.2175109 0 -1.15058846 0 0 0 0 5.839109964 -0.5334612197 0 2.502475699 0 2.502475699 0.004337624545 -0.001386999171 0 0 5.038918134 1.368453667 0 0.6353614298 0 1.702283869"
+beam_rec_check element_dof_nodal1 element_dof 2 "-0.0006073541598 0 0 0 -3.02752399 -1.549313105 0 -2.821685195 0 -1.754762755 -0.002261943765 -0.008973192777 0 0 -2.600910672 1.264904226 0 -1.826254119 0 -1.328149437 0.004337624545 -0.001386999171 0 0 6.822236668 -1.264904226 0 1.399640801 0 2.466563241 0.01 -0.009620728864 0 0 7.248849986 1.549313105 0 2.395071877 0 2.893176559"
 run_ok "$T2026" element_dof_nodal_1pt1
-beam_rec_check element_dof_nodal_1pt1 element_dof 1 "0 0 0.0025 -0.001388888889 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0 0 0.0025 -0.001388888889 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0 0 0.0025 -0.001388888889 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0.01 -0.005555555556 0.0025 -0.001388888889 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282"
-beam_rec_check element_dof_nodal_1pt1 element_intpnt_dof 1 "0.0025 -0.001388888889 0.0025 -0.001388888889 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282"
+beam_rec_check element_dof_nodal_1pt1 element_dof 1 "0 0 0 0 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0 0 0 0 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0 0 0 0 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282 0.01 -0.005555555556 0 0 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282"
+beam_rec_check element_dof_nodal_1pt1 element_intpnt_dof 1 "0.0025 -0.001388888889 0 0 5.128205128 0.8547008547 0 -0.8547008547 0 1.282051282"
 # F5 T2 V5b: dof_element_dof (6.409), dof_limit (6.411), global_node_dof_empty
 # (6.552), global_element_dof_from_node_dof (6.554). Expected values:
 # Professional 02-08-2026 probes f5/v5b (same inputs; see the .dat headers).
@@ -3430,8 +4154,36 @@ expected_error_ok "$T2026" dof_limit_error1
 run_ok "$T2026" global_node_dof_empty1
 for n in 3 6; do beam_rec_check global_node_dof_empty1 node_dof $n "0 0 1.3 1.4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"; done
 run_ok "$T2026" global_node_dof_empty2
-for n in 3 6; do beam_rec_check global_node_dof_empty2 node_dof $n "1.1 1.2 2.4 2.6 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"; done
+for n in 3 6; do beam_rec_check global_node_dof_empty2 node_dof $n "0 0 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"; done
 run_ok "$T2026" global_node_dof_empty3
+# NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026): with -no
+#   a node only connected to empty or not alive elements has velocity 0 and
+#   no displacement increment, except the components a bounda_dof drives
+run_ok "$T2026" global_node_dof_empty_no_velocity1
+for n in 3 6; do beam_rec_check global_node_dof_empty_no_velocity1 node_dof $n "0 0 0.3 0.4 5 6 7 8 9 10"; done
+run_ok "$T2026" global_node_dof_empty_no_velocity2
+beam_rec_check global_node_dof_empty_no_velocity2 node_dof 3 "0.05 0 1.45 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"
+beam_rec_check global_node_dof_empty_no_velocity2 node_dof 6 "0 0 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9"
+# ELEMENT-INTPNT-DOF-TEMPERATURE (2026-11-27, Professional 02-08-2026):
+#   element_intpnt_dof holds the interpolated principal dofs (velocity,
+#   temperature, pressure), 0 in the displacement slots, and the point states
+run_ok "$T2026" element_intpnt_dof_temperature1
+run_ok "$T2026" element_intpnt_dof_pressure1
+run_ok "$T2026" element_intpnt_dof_temperature2
+beam_rec_check element_intpnt_dof_temperature1 element_intpnt_dof 1 "0.001636894534 0.002042807032 0 0 0.007745868102 0.003079201436 0 -0.002 0 0 9.273283984 2.368616489 0 1.776462367 0 3.314923905 5.452994616 0.006108973568 0.008201209904 0 0 0.007745868102 -0.003079201436 0 -0.002 0 0 9.273283984 -2.368616489 0 1.776462367 0 3.314923905 19.19615242 0.0003354708763 0.001465456763 0 0 0.001587465231 0.003079201436 0 -0.002 0 0 0.9831262725 2.368616489 0 -1.776462367 0 -0.2380008283 8.803847577 0.001251994355 0.007623859634 0 0 0.001587465231 -0.003079201436 0 -0.002 0 0 0.9831262725 -2.368616489 0 -1.776462367 0 -0.2380008283 28.54700538"
+beam_rec_check element_intpnt_dof_pressure1 element_intpnt_dof 1 "0.001636894534 0.002042807032 0 0 0.007745868102 0.003079201436 0 -0.002 0 0 9.273283984 2.368616489 0 1.776462367 0 3.314923905 5.452994616 0.006108973568 0.008201209904 0 0 0.007745868102 -0.003079201436 0 -0.002 0 0 9.273283984 -2.368616489 0 1.776462367 0 3.314923905 19.19615242 0.0003354708763 0.001465456763 0 0 0.001587465231 0.003079201436 0 -0.002 0 0 0.9831262725 2.368616489 0 -1.776462367 0 -0.2380008283 8.803847577 0.001251994355 0.007623859634 0 0 0.001587465231 -0.003079201436 0 -0.002 0 0 0.9831262725 -2.368616489 0 -1.776462367 0 -0.2380008283 28.54700538"
+beam_rec_check element_intpnt_dof_temperature2 element_intpnt_dof 1 "0.002113248654 -0.0004997481752 0.0001338301294 0 0 0 0.01 -0.0001266581943 0.0003166454858 -0.003852153801 0 -0.0009272023345 10.70421761 -0.09742938026 0.2435734506 0.04871469013 0 2.298677357 8.243520917 0.007886751346 -0.0006460004604 0.0004994608423 0 0 0 0.01 -0.0001266581943 0.0003166454858 -0.002838888246 0 -0.003460366221 9.827353192 -0.09742938026 0.2435734506 -0.04871469013 0 -0.5267746708 16.40562612 0.002113248654 -0.001611769192 0.0001338301294 0 0 0 0.01 0.0001266581943 0.0003166454858 -0.003852153801 0 -0.0009272023345 10.70421761 0.09742938026 0.2435734506 0.04871469013 0 2.298677357 12.7094737 0.007886751346 -0.001465516907 0.0004994608423 0 0 0 0.01 0.0001266581943 0.0003166454858 -0.002838888246 0 -0.003460366221 9.827353192 0.09742938026 0.2435734506 -0.04871469013 0 -0.5267746708 18.2905263 0.002113248654 -0.0004997481752 -0.0001338301294 0 0 0 0.01 -0.0001266581943 -0.0003166454858 -0.003852153801 0 -0.0009272023345 10.70421761 -0.09742938026 -0.2435734506 0.04871469013 0 2.298677357 12.7094737 0.007886751346 -0.0006460004604 -0.0004994608423 0 0 0 0.01 -0.0001266581943 -0.0003166454858 -0.002838888246 0 -0.003460366221 9.827353192 -0.09742938026 -0.2435734506 -0.04871469013 0 -0.5267746708 18.2905263 0.002113248654 -0.001611769192 -0.0001338301294 0 0 0 0.01 0.0001266581943 -0.0003166454858 -0.003852153801 0 -0.0009272023345 10.70421761 0.09742938026 -0.2435734506 0.04871469013 0 2.298677357 11.59437388 0.007886751346 -0.001465516907 -0.0004994608423 0 0 0 0.01 0.0001266581943 -0.0003166454858 -0.002838888246 0 -0.003460366221 9.827353192 0.09742938026 -0.2435734506 -0.04871469013 0 -0.5267746708 25.75647908"
+# BEAM-AXIAL-FREE (2026-11-27, Professional 02-08-2026): a beam whose axial
+#   dof is free (no axial stiffness, no bounda_dof) solves with the default
+#   -total_linear memory and every solver; the axial dof stays 0
+run_ok "$T2026" beam_axial_free1
+run_ok "$T2026" beam_axial_free2
+run_ok "$T2026" beam_axial_free3
+beam_rec_check beam_axial_free1 node_dof 2 "0 0.8333333333 0 0 0.8333333333 0 0 0 1.25"
+beam_rec_check beam_axial_free1 element_beam_force_moment 1 "0 -10 0 0 0 -10 0 10 0 0 0 0"
+beam_rec_check beam_axial_free2 node_dof 2 "0 0.8333333333 0 0 0.8333333333 0 0 0 1.25"
+beam_rec_check beam_axial_free3 node_dof 2 "0 0.0008333333333 0 0 0.0008333333333 0 0 0 0.00125"
+beam_rec_check beam_axial_free3 node_dof 4 "0 0.003333333333 0 0 0.003333333333 0 0 0 0.005"
 for n in 3 6; do beam_rec_check global_node_dof_empty3 node_dof $n "0 0 0.3 0.4 0 0 0 0 0 0"; done
 # C100: node 2 (live element, default -no) = Professional 02-08-2026 (minipc run of the same input).
 beam_rec_check global_node_dof_empty3 node_dof 2 "0.01 0.003 0.31 0.403 10 1.153846153846 0 -2.307692307689 0 2.307692307694"
@@ -3542,6 +4294,76 @@ fi
 # pressures and heads equal the Professional (node 5 of _bounda2: PHREATIC-BOUNDA-NO-POST).
 run_ok "$T2026" groundflow_phreatic_bounda1
 run_ok "$T2026" groundflow_phreatic_bounda2
+# K09: the pres dof is the Professional head p_total + rho*g*z, also under a
+# phreatic level (hydrostatic, prescribed head, inclined level, two levels).
+run_ok "$T2026" groundflow_pres_head1
+run_ok "$T2026" groundflow_pres_head2
+run_ok "$T2026" groundflow_pres_head3
+run_ok "$T2026" groundflow_pres_head4
+# K09 side rules: -dynamic_pressure without a level = total (GNU extension),
+# post_calcul_static_pressure_height gives the static only (= Professional),
+# groundflow_addtopressure added once.
+run_ok "$T2026" groundflow_pres_head5
+run_ok "$T2026" groundflow_pres_head6
+run_ok "$T2026" groundflow_pres_head7
+# C26 / C90 (owner 2026-11-25: follow the Professional): the
+# control_print_dof and control_print_history files are byte-equal to the
+# Professional 02-08-2026 output of the same input (names, %.12e layout,
+# one file per dof, rewritten per print; md5 of "== <file>" + contents over
+# the sorted print files). Run in a scratch directory so other tests'
+# files do not mix in.
+pro_files_check() {
+  local t="$1" md5="$2" msg="$3" d
+  d=$(mktemp -d)
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+  local rc=$?
+  local got
+  # the input, its .dbs and logs are left out, except the <t>.frd / <t>.msh
+  # print files; the FRD 1UDATE / 1UTIME lines (run date) are left out (C27)
+  got=$(cd "$d" && for f in $(ls | awk -v t="$t." 'index($0,t)==1 && $0 !~ /\.(frd|msh)$/ {next}
+          /^tn\.|tochnog\.log|flavia/ {next} {print}' | LC_ALL=C sort); do
+          echo "== $f"; grep -v "^    1U\(DATE\|TIME\) " "$f"; done | md5sum | awk '{print $1}')
+  if [ "$rc" = "0" ] && [ "$got" = "$md5" ]; then check_ok "$t ($msg)";
+  else check_fail "$t" "rc=$rc, print files differ from the Professional (md5 $got): $(ls "$d" | tr '\n' ' ')"; fi
+  rm -rf "$d"
+}
+pro_files_check control_print_dof_files1 0860c24963452b109c6eae0d3efa58e8 \
+  "dof files = Professional: <dof>.<suffix>, coord_<idim>.<suffix>"
+pro_files_check control_print_history_names1 98d8f7c2375330317f8d8be146d79aaa \
+  "history files = Professional: <record>_<index>_<item>.his, smooth_*"
+# C27 (owner 2026-11-25): control_print_frd in the Professional layout
+# (header, Tochnog numbers, 1PSTEP/100CL per block, scalar/vector/matrix
+# order, VELOCITY/S11/T11 names, ALL, BOUNDA_*, BOUNDARY, FORCE_GR,
+# REACTION, 9999 at the end of the run, <base>_%03ld / _%04ld files).
+# layout2 has `derivatives`: its digest is the Professional one of layout1
+# (no derivative blocks, DIVERGENCES C27-FRD).
+pro_files_check control_print_frd_layout1 764342c8cabd3d1e60477f5a9fed83e1 \
+  "frd = Professional: quad4 materi + condif, record blocks"
+pro_files_check control_print_frd_layout2 128d8e64e8c0048bcf7ca9559a53138e \
+  "frd with derivatives = Professional without (value blocks only)"
+pro_files_check control_print_frd_layout3 5108d78ce069de6423ba5981b4679b2e \
+  "frd = Professional: time formats, 1PSTEP counter/increment/step, 9999"
+pro_files_check control_print_frd_layout4 dd3b5c9b9d0ee8ff048ef28ba4b9d781 \
+  "frd -separate_index = Professional: <base>_%03ld.frd"
+pro_files_check control_print_frd_layout5 591ca4f576a070817584bfe76f995924 \
+  "frd = Professional: node and element numbers kept"
+pro_files_check control_print_frd_layout6 1fb9838145d27ed037ed2191abec6394 \
+  "frd prepomax = Professional: extrusion n+max_node+1"
+pro_files_check control_print_frd_layout7 96728a3cdb97e19cf7345d43ad0feb58 \
+  "frd = Professional: 3D hex8, FORCE_GR, BOUNDA_Z"
+D27=$(mktemp -d)
+cp "$T2026/control_print_frd_matrix1.dat" "$D27/"
+( cd "$D27" && ulimit -v "$TN_MEMLIMIT_KB" &&
+  timeout 60 "$REPO_DIR/build/$TN_BIN" control_print_frd_matrix1.dat > /dev/null 2>&1 )
+if awk '$1=="-4"{b=$2} b=="STRESS" && $1=="-1" && $2==1 { ok=($7=="0.00000e+00" && $8=="5.00000e+00"); n++ }
+        END { exit !(n==1 && ok) }' "$D27/control_print_frd_matrix1.frd" 2>/dev/null; then
+  check_ok "control_print_frd_matrix1 (sigxz under S13, CalculiX order; C27-FRD)"
+else
+  check_fail "control_print_frd_matrix1" "sigxz not in the S13 column of the frd"
+fi
+rm -rf "$D27"
 # F5 T5 U3a: groundflow_phreatic_only (manual 6.581): the unlisted group loses
 # -groundflow and its group_groundflow_* records (the Professional .dbs is the same).
 run_ok "$T2026" groundflow_phreatic_only1
@@ -3634,7 +4456,7 @@ expected_error_ok "$T2026" strain_volume_error3
 # Professional 02-08-2026 (examples other/smc_1, smc_2 and probes); files
 # 41.smc .. 52.smc. glued2 pins the SMC-GLUED-LINE-END divergence.
 run_ok "$T2026" bounda_time_smc_constant1
-run_ok "$T2026" bounda_time_smc_upland1
+run_ok "$T2026" bounda_time_smc_upland1 180
 run_ok "$T2026" bounda_time_smc_offset1
 run_ok "$T2026" bounda_time_smc_free1
 run_ok "$T2026" bounda_time_smc_velocity1
@@ -3645,6 +4467,18 @@ expected_error_ok "$T2026" bounda_time_smc_error1
 expected_error_ok "$T2026" bounda_time_smc_error2
 expected_error_ok "$T2026" bounda_time_smc_error3
 expected_error_ok "$T2026" bounda_time_smc_error4
+# C129: a bounda_time table of 2500 values read with include inside the
+# record (target sin(20) at load index 2000), and the records after an
+# include are read (velx 1.5 in the .dbs; the targets after the include
+# were lost before, so the .dbs value is checked too).
+run_ok "$T2026" bounda_time_long1
+run_ok "$T2026" include_continue1
+if LC_ALL=C awk '$1=="node_dof" && $2==2 {v=$3} END {exit !(v==1.5)}' \
+     "$T2026/include_continue1.dbs" 2>/dev/null; then
+  check_ok "include_continue1 (velx 1.5 after the include)"
+else
+  check_fail "include_continue1" "velx of node 2 is not 1.5"
+fi
 # Bonded-soil generalised Cam clay (6.700, 4.21, 4.38; GNU definition, the
 # Professional 02-08-2026 never runs the model): analytic isotropic
 # compression and tension, constant-volume shear, drained triaxial,
@@ -3757,6 +4591,11 @@ gid_opt_run() {
 # gid_opt_done "<what>" <status of the test command>
 gid_opt_done() {
   if [ "$GO_RC" = "0" ] && [ "$2" = "0" ]; then check_ok "$GO_T ($1)"
+  elif [ -z "$SUPERLU_A" ] && [ "$GO_RC" != "0" ] &&
+       grep -aq "the iterative solver broke down" "$GO_DIR/$GO_T.out"; then
+    # singular mesh: the Bi-CG breaks down and only the SuperLU retry
+    # (so.cc solve_superlu_retry) solves it
+    check_skip "$GO_T" "singular system, needs the SuperLU retry (no SuperLU in this build)"
   else check_fail "$GO_T" "rc=$GO_RC, expected: $1"; fi
   rm -rf -- "${GO_DIR:?}"
 }
@@ -3815,11 +4654,11 @@ gid_opt_done "-none: no dof field, mesh deform kept, coord and element_group by 
 # L8 guard: a named post field is written alone (manual); the Professional
 # 02-08-2026 suppresses it
 gid_opt_run control_print_gid_dof_calcul1
-[ "$(gid_nres mises-sig)" = "1" ] && [ "$(gid_nres aept)" = "0" ] &&
+[ "$(gid_nres mises-sig)" = "1" ] && [ "$(gid_nres a_ept)" = "0" ] &&
   [ "$(gid_nres materi_stress)" = "1" ]
 gid_opt_done "named -materi_stress: only its post field mises-sig (L8)" $?
 gid_opt_run control_print_gid_dof_calcul2
-[ "$(gid_nres mises-sig)" = "0" ] && [ "$(gid_nres aept)" = "0" ] &&
+[ "$(gid_nres mises-sig)" = "0" ] && [ "$(gid_nres a_ept)" = "0" ] &&
   [ "$(gid_nres materi_stress)" = "1" ]
 gid_opt_done "-none: no post field, dof fields kept" $?
 gid_opt_run control_print_gid_element_group1
@@ -4072,6 +4911,14 @@ run_ok "$T2026" group_materi_plasti_visco_exponential_name4
 run_ok "$T2026" group_materi_plasti_visco_exponential_name5
 run_ok "$T2026" group_materi_plasti_visco_exponential_limit1
 run_ok "$T2026" group_materi_plasti_visco_exponential_limit2
+#   C117 (2026-11-29): one viscoplastic increment per step (overstress kept),
+#   dt 0.01, alpha 0.1 / 1 = Professional (RED on the restart rule).
+run_ok "$T2026" group_materi_plasti_visco_exponential_rate1
+# C117 residual (2026-12-06): bracketed solve of the visco rate equation
+# with large steps (the plain substitution cycled up to the iteration cap).
+run_ok "$T2026" group_materi_plasti_visco_exponential_large_step1
+run_ok "$T2026" group_materi_plasti_visco_exponential_large_step2
+run_ok "$T2026" group_materi_plasti_visco_exponential_rate2
 expected_error_ok "$T2026" group_materi_plasti_visco_exponential_name_error1
 # F5 T3 D3 / C118: group_materi_plasti_hypo_void_ratio_linear (manual 6.722),
 # Professional other/hypo11 without the Niemunis record.
@@ -4083,6 +4930,15 @@ run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis1
 run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis2
 run_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis3
 expected_error_ok "$T2026" group_materi_plasti_hypo_wolffersdorff_niemunis_error1
+# ISA extension of the intergranular strain (group_materi_plasti_hypo_strain_isa,
+#   K14, odd/tasks/isa-hypo.md): monotonic (published eacc rate), elastic
+#   (= Professional 02-08-2026), one cycle; errors instead of ignoring the
+#   extension without its dofs or with another hypoplastic law.
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa1
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa2
+run_ok "$T2026" group_materi_plasti_hypo_strain_isa3
+expected_error_ok "$T2026" group_materi_plasti_hypo_strain_isa_error1
+expected_error_ok "$T2026" group_materi_plasti_hypo_strain_isa_error2
 # F5 T3 D4: group_materi_elasti_borja_tamagnini (manual 6.641, Borja and
 # Tamagnini 1998 eq. 3.12); analytic targets (owner: paper over Professional).
 run_ok "$T2026" group_materi_elasti_borja_tamagnini1
@@ -4128,23 +4984,58 @@ run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco4
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr1
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr2
 run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_ocr3
+run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_stiffness1
+run_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_stiffness2
 expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error1
 expected_error_ok "$T2026" group_materi_plasti_hypo_niemunis_visco_error2
 # F5 T2 V8: post_calcul modifiers (manual 6.902-6.905, 6.916, 6.917,
 # 6.920); expected node_dof_calcul = Professional 02-08-2026 on the same
-# inputs (probes v8pro; -prival largest first, DIVERGENCES K12).
+# inputs (probes v8pro; -prival smallest first = Professional since K12,
+# owner 2026-11-25).
 # post_calcul_label is written in the .dbs with
 # the GNU item names (DIVERGENCES POST-CALCUL-LABEL-NAMES).
 run_ok "$T2026" post_calcul_modify1
-beam_rec_check post_calcul_modify1 node_dof_calcul 1 "0.5 0 0 3 5"
-if grep -q "^post_calcul_label  -aept -va0ept -va1ept -va2ept -sept *$" \
+beam_rec_check post_calcul_modify1 node_dof_calcul 1 "0.5 3 0 0 5"
+if grep -q "^post_calcul_label  -a_ept -va0_ept -va1_ept -va2_ept -s_ept *$" \
     "$T2026/post_calcul_modify1.dbs"; then
   check_ok "post_calcul_modify1 (post_calcul_label written)"
 else
   check_fail "post_calcul_modify1" "post_calcul_label not written"
 fi
 run_ok "$T2026" post_calcul_modify2
-beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 0 0 1 1"
+beam_rec_check post_calcul_modify2 node_dof_calcul 1 "0.1 1 0 0 1"
+# K12 (owner 2026-11-25): -prival smallest first, -privec in the same
+# order with each vector scaled by its own value, labels <operator>_<unknown>
+# (= Professional 02-08-2026, probe k12 sh: simple shear sigxz = 5).
+# F3-ULDISP (class A, owner 2026-11-25): -updated_linear with
+# materi_displacement runs (targets: disx 0.01, sigxx 10, sigyy -20) and
+# warns once; the Professional rejects the combination.
+run_ok "$T2026" materi_updated_linear_displacement1
+# DOF-ELEMENT-DOF-SET (owner 2026-11-25): f and work remembered in the
+# integration points and recovered like kappa/damage; node targets = the
+# Professional 02-08-2026 (probe des w2).
+run_ok "$T2026" materi_work_f_intpnt1
+# VOID-START-LOST (class D, 2026-12-06): the GNU keeps the start void of
+# group_materi_plasti_gurson; the Professional loses it.
+run_ok "$T2026" gurson_void_start1
+# The nodal f feeds the nonlocal fn: examp19 values after the f/work fix
+# (owner-accepted change, 2026-11-25).
+run_ok "$T2026" materi_plasti_f_nonlocal_recovery1
+if [ "$(grep -c 'Warning: group_materi_memory -updated_linear with materi_displacement' /tmp/materi_updated_linear_displacement1_safe.out 2>/dev/null)" = "1" ]; then
+  check_ok "materi_updated_linear_displacement1 (one warning)"
+else
+  check_fail "materi_updated_linear_displacement1" "warning missing or repeated"
+fi
+run_ok "$T2026" post_calcul_prival1
+if LC_ALL=C awk '$1=="node_dof_calcul" && $2==1 {
+       split("-5 0 5 -3.53553 0 3.53553 0 0 0 3.53553 0 3.53553", e, " ");
+       for (i=1;i<=12;i++) { d=$(i+2)-e[i]; if (d>1e-4 || d<-1e-4) bad=1 } n++ }
+     $1=="post_calcul_label" { lab=($2=="-va0_sig" && $5=="-ve0x_sig" && $13=="-ve2z_sig") }
+     END { exit !(n==1 && !bad && lab) }' "$T2026/post_calcul_prival1.dbs" 2>/dev/null; then
+  check_ok "post_calcul_prival1 (-prival -5 0 5, ve0 (-3.54,0,3.54), labels va0_sig..)"
+else
+  check_fail "post_calcul_prival1" "prival/privec order, pairing or labels differ from the Professional"
+fi
 expected_error_ok "$T2026" post_calcul_modify_error1
 expected_error_ok "$T2026" post_calcul_modify_error2
 run_ok "$T2026" post_calcul_apparent_total1
@@ -4283,7 +5174,7 @@ fi
 beam_rec_check control_reset_value_exponent1 element_intpnt_dof 1 "0 0 1.99093035335 0 0 0 0 0 0 0 2.087684361052 0 0 0 0 0 0 0 1.99093035335 0 0 0 0 0 0 0 2.087684361052 0 0 0 0 0"
 beam_rec_check control_reset_value_logarithmic_first1 element_intpnt_dof 1 "0 0 -0.3730917601299 0 0 0 0 0 0 0 -0.3064497683743 0 0 0 0 0 0 0 -0.3730917601299 0 0 0 0 0 0 0 -0.3064497683743 0 0 0 0 0"
 run_ok "$T2026" element_dof_nodal_quad9_1
-beam_rec_check element_dof_nodal_quad9_1 element_dof 1 "0 0 -0.001743980333 0.001296564348 -2.653036698 -0.2603691686 0 3.057057821 0 0.1212063371 0 0 -0.0009583218454 0.0003058695586 -3.884187681 -0.6744996571 0 -0.2716096513 0 -1.2467392 0 0 -0.0001726633581 -0.0006848252305 -5.115338664 -1.088630146 0 -3.600277124 0 -2.614684736 0 0 -2.963881996e-05 0.001012789878 3.018953292 0.9707818145 0 3.47118831 0 1.947042481 0.0004510442514 0.0006869485801 0.0007560196673 2.20950893e-05 1.787802309 0.5566513259 0 0.1425208373 0 0.5790969439 -0.0001430245382 -0.001697615109 0.001541678155 -0.0009685996998 0.5566513259 0.1425208373 0 -3.186146635 0 -0.7888485928 0 0 0.001684702693 0.0007290154091 8.690943282 2.201932797 0 3.885318798 0 3.772878624 0.002643024538 0.0004231458506 0.00247036118 -0.00026167938 7.459792299 1.787802309 0 0.5566513259 0 2.404933087 0.01 -0.005097877033 0.003256019667 -0.001252374169 6.228641315 1.37367182 0 -2.772016147 0 1.036987551"
+beam_rec_check element_dof_nodal_quad9_1 element_dof 1 "0 0 0 0 -2.653036698 -0.2603691686 0 3.057057821 0 0.1212063371 0 0 0 0 -3.884187681 -0.6744996571 0 -0.2716096513 0 -1.2467392 0 0 0 0 -5.115338664 -1.088630146 0 -3.600277124 0 -2.614684736 0 0 0 0 3.018953292 0.9707818145 0 3.47118831 0 1.947042481 0.0004510442514 0.0006869485801 0 0 1.787802309 0.5566513259 0 0.1425208373 0 0.5790969439 -0.0001430245382 -0.001697615109 0 0 0.5566513259 0.1425208373 0 -3.186146635 0 -0.7888485928 0 0 0 0 8.690943282 2.201932797 0 3.885318798 0 3.772878624 0.002643024538 0.0004231458506 0 0 7.459792299 1.787802309 0 0.5566513259 0 2.404933087 0.01 -0.005097877033 0 0 6.228641315 1.37367182 0 -2.772016147 0 1.036987551"
 beam_rec_check element_beam_force_moment_2d1 element_beam_direction 1 "1 0 0 0 1 0 0 0 1"
 beam_rec_check element_beam_force_moment_2d1 element_beam_direction 2 "1 0 0 0 -1 0 0 0 -1"
 # F5 W2 V2: global print defaults (print_*_calculation, print_gmsh_dummy /
@@ -4311,10 +5202,10 @@ pv_case print_tecplot_calculation1 'one zone at t=0.5 in $t.plt' \
   '[ "$(grep -c '\''^ZONE'\'' $t.plt)" = 1 ] && grep -q '\''^ZONE T="t=0.5"'\'' $t.plt'
 pv_case print_tecplot_calculation2 'three zones, the last at t=0.5' \
   '[ "$(grep -c '\''^ZONE'\'' $t.plt)" = 3 ] && [ "$(grep '\''^ZONE'\'' $t.plt | tail -1 | cut -d'\''"'\'' -f2)" = "t=0.5" ]'
-pv_case print_gmsh_calculation1 'three node_materi_velocity_0 sets, the last at t=0.5' \
-  '[ "$(grep -c '\''"node_materi_velocity_0"'\'' print_gmsh_calculation1.msh)" = 3 ] && [ "$(grep -A2 '\''"node_materi_velocity_0"'\'' print_gmsh_calculation1.msh | sed -n '\''$p'\'')" = 0.5 ]'
+pv_case print_gmsh_calculation1 'three node_materi_velocity sets, the last at t=0.5' \
+  '[ "$(grep -c '\''"node_materi_velocity"'\'' print_gmsh_calculation1.msh)" = 3 ] && [ "$(grep -A2 '\''"node_materi_velocity"'\'' print_gmsh_calculation1.msh | sed -n '\''$p'\'')" = 5.000000000000e-01 ]'
 pv_case print_gmsh_calculation2 'final state not repeated, five sets' \
-  '[ "$(grep -c '\''"node_materi_velocity_0"'\'' print_gmsh_calculation2.msh)" = 5 ]'
+  '[ "$(grep -c '\''"node_materi_velocity"'\'' print_gmsh_calculation2.msh)" = 5 ]'
 pv_case print_vtk_group1 'CELL_DATA element_group 2' \
   '[ "$(grep -A3 '\''^SCALARS element_group int'\'' $t.vtk | sed -n 3p)" = 2 ] && grep -q "^CELL_DATA 1" $t.vtk'
 pv_case print_vtk_group2 'no element_group cell field' \
@@ -4336,6 +5227,16 @@ pv_case control_print_vtk_separate_index1 '<base>_000.vtk and <base>_012.vtk onl
   '[ "$(ls *.vtk | tr "\n" " ")" = "${t}_000.vtk ${t}_012.vtk " ]'
 pv_case control_print_vtk_separate_sequential1 'five files <base>_0000.vtk .. _0004.vtk' \
   '[ "$(ls *.vtk | tr "\n" " ")" = "${t}_0000.vtk ${t}_0001.vtk ${t}_0002.vtk ${t}_0003.vtk ${t}_0004.vtk " ]'
+# C146 (2026-12-03): control_print_database -separate_index / -separate_sequential
+pv_case control_print_database_separate_index1 '<base>_0.dbs at t=1 and <base>_12.dbs at t=2' \
+  '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0.dbs ${t}_12.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0.dbs)" = 1 ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_12.dbs)" = 2 ] && grep -q "^node_dof " ${t}_12.dbs && ! ls tn.tmp >/dev/null 2>&1'
+pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs .. _0003.dbs, the third at t=1.5' \
+  '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}_0002.dbs ${t}_0003.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0002.dbs)" = 1.5 ] && grep -q "^node_dof " ${t}_0003.dbs'
+# C156 (2026-12-03): number_steps / number_timesteps / number_timesteps_total / number_iterations
+pv_case number_steps_counters1 'steps 1 2 2 3 4 5, timesteps 1 2 0 1 2 3, total = steps, iterations 2' \
+  '[ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_steps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 0 1 2 3 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps_total /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(awk '"'"'/^number_iterations /{print $2}'"'"' $t.dbs)" = 2 ] && [ "$(awk '"'"'/^number_steps /{print $2}'"'"' $t.dbs)" = 5 ]'
+pv_case number_steps_counters2 'no time step: number_timesteps 0 and number_timesteps_total 0, no number_steps' \
+  '[ "$(awk '"'"'/^number_timesteps /{print $2}'"'"' $t.dbs)" = 0 ] && [ "$(awk '"'"'/^number_timesteps_total /{print $2}'"'"' $t.dbs)" = 0 ] && ! grep -q "^number_steps" $t.dbs'
 pv_case control_print_tecplot_separate_index1 '_0000.plt t=0.2 and _0012.plt t=0.5, one zone and its own mesh each' \
   '[ "$(ls *.plt | tr "\n" " ")" = "${t}_0000.plt ${t}_0012.plt " ] && [ "$(grep "^ZONE" ${t}_0000.plt)" = "ZONE T=\"t=0.2\", F=FEPOINT, N=4, E=1, ET=QUADRILATERAL" ] && [ "$(grep -c "^ZONE" ${t}_0012.plt)" = 1 ] && grep -q "^ZONE T=\"t=0.5\"" ${t}_0012.plt && ! grep -q FECONNECT ${t}_0012.plt && grep -q "^TITLE" ${t}_0012.plt'
 pv_case control_print_tecplot_separate_sequential1 'five files, _0004.plt at t=0.5 with its own mesh' \
@@ -4359,6 +5260,83 @@ pv_case print_gmsh_dummy2 'control -yes overrules, four dummies' \
   '[ "$(grep -c '\'' 15 2 1234 '\'' print_gmsh_dummy2.msh)" = 4 ]'
 pv_case print_gmsh_node_type1 'deformed nodes at t=0.1, node 2 x 0.9999142857' \
   '[ "$(LC_ALL=C awk '\''$1==2 && NF==4 {printf "%.10f", $2; exit}'\'' print_gmsh_node_type1.msh)" = 0.9999142857 ]'
+# C27 (owner 2026-11-25: follow the Professional except its defects): the
+# control_print_gmsh files are byte-equal to the Professional 02-08-2026
+# output of the same input (md5 of "== <file>" + contents over the sorted
+# <base>*.msh files, GiD *flavia* files excluded). Same scheme as
+# pro_files_check, plus the optional rounding below. layout1 = probe p2
+# (2D quad4, materi + condif), layout2 = probe q6hex8 (3D hex8), files1 =
+# -yes / -separate_sequential / -separate_index names and step tags.
+# derivatives1: the Professional file with its rhside blocks corrected
+# (DELIBERATE DIVERGENCE: the Professional reads node_rhside with the
+# full unknown index), i.e. the layout1 file with the derivatives1 name.
+# A 4th argument "round" compares the values at 7 digits (|v| < 1e-12 as
+# 0): files1 is a transient run whose round-off noise (1e-18 velocities)
+# differs; names, blocks, step tags and times stay exact.
+gmsh_round() {
+  LC_ALL=C awk '{ for (i=1;i<=NF;i++) if ($i ~ /^-?[0-9]\.[0-9]+e[-+][0-9]+$/) {
+    v=$i+0; if (v<1e-12 && v>-1e-12) v=0; $i=sprintf("%.6e", v) } print }' "$1"
+}
+pro_msh_check() {
+  local t="$1" md5="$2" msg="$3" mode="${4:-}" d
+  d=$(mktemp -d)
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+  local rc=$?
+  local got
+  got=$(cd "$d" && for f in $(ls | grep '\.msh$' | grep -v flavia | LC_ALL=C sort); do
+          echo "== $f"; if [ "$mode" = round ]; then gmsh_round "$f"; else cat "$f"; fi
+        done | md5sum | awk '{print $1}')
+  if [ "$rc" = "0" ] && [ "$got" = "$md5" ]; then check_ok "$t ($msg)";
+  else check_fail "$t" "rc=$rc, .msh files differ from the Professional (md5 $got): $(ls "$d" | tr '\n' ' ')"; fi
+  rm -rf "$d"
+}
+pro_msh_check control_print_gmsh_layout1 ed3e4282c3c7e832bf66e3fbd7320d89 \
+  "2D gmsh file = Professional: header, ids, dummies, record/dof/rhside/element blocks"
+pro_msh_check control_print_gmsh_layout2 d886e4239f6b721dcfb7cb3489c73f13 \
+  "3D gmsh file = Professional: hex8, flux 0 0 -2, 3x3 tensors"
+pro_msh_check control_print_gmsh_files1 368d430e30b2cf69eff6863c29b93b03 \
+  "gmsh names = Professional: <base>.msh appended, _0000/_0001, _012" round
+pro_msh_check control_print_gmsh_derivatives1 e32ef014e474dfb93f7199a3bec9f724 \
+  "derivatives: rhside of the primary unknown, not the shifted Professional value"
+# C27 independent-verifier regressions (2026-11-25): the FRD of a single
+# hex27 ran out of its mesh-boundary buffer (heap overflow, exit 134); the
+# gmsh file lacked node_force_gravity, named the groundflow total pressure
+# operator "total" and wrote -privec as 9 scalar blocks.
+c27_run() {
+  local t="$1" d="$2"
+  cp "$T2026/$t.dat" "$d/"
+  ( cd "$d" && ulimit -v "$TN_MEMLIMIT_KB" &&
+    timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
+}
+D27=$(mktemp -d)
+c27_run control_print_frd_hex27_1 "$D27"; rc=$?
+if [ "$rc" = "0" ] && [ "$(tail -1 "$D27/control_print_frd_hex27_1.frd" 2>/dev/null)" = " 9999" ]; then
+  check_ok "control_print_frd_hex27_1 (hex27 frd written, no heap overflow)"
+else
+  check_fail "control_print_frd_hex27_1" "rc=$rc, frd missing or not closed by 9999"
+fi
+c27_run control_print_gmsh_records1 "$D27"; rc=$?
+M27="$D27/control_print_gmsh_records1.msh"
+if [ "$rc" = "0" ] && \
+   [ "$(grep '^"' "$M27" 2>/dev/null | md5sum | awk '{print $1}')" = faf2f711951fdaeb27f29b47f6a28262 ] && \
+   [ "$(grep -A8 '^"node_force_gravity"$' "$M27" | sed -n 8p)" = "0 0.000000000000e+00 -2.000000000000e+01 0.000000000000e+00 " ]; then
+  check_ok "control_print_gmsh_records1 (block names = Professional, node_force_gravity, total_pressure name)"
+else
+  check_fail "control_print_gmsh_records1" "rc=$rc, gmsh block names or node_force_gravity differ from the Professional"
+fi
+c27_run control_print_gmsh_privec1 "$D27"; rc=$?
+M27="$D27/control_print_gmsh_privec1.msh"
+if [ "$rc" = "0" ] && \
+   [ "$(grep -c '^"node_materi_stress_privec_ve[0-2]x_sig_ve[0-2]y_sig_ve[0-2]z_sig"$' "$M27" 2>/dev/null)" = "12" ] && \
+   ! grep -q '^"node_materi_stress_privec_ve0x_sig"$' "$M27" && \
+   grep -A8 '^"node_materi_stress_privec_ve0x_sig' "$M27" | sed -n 8p | grep -Eq '^[0-9]+ [-0-9.e+]+ [-0-9.e+]+ 0\.0 $'; then
+  check_ok "control_print_gmsh_privec1 (one 3-component block per eigenvector, z 0.0 in 2D)"
+else
+  check_fail "control_print_gmsh_privec1" "rc=$rc, privec not written as 3-component blocks"
+fi
+rm -rf "$D27"
 pv_case print_frd_freecad1 'no frd file without materi_strain_total' \
   '! ls *.frd >/dev/null 2>&1'
 pv_case print_frd_freecad2 'frd file with TOSTRAIN' \
@@ -4366,11 +5344,11 @@ pv_case print_frd_freecad2 'frd file with TOSTRAIN' \
 pv_case control_print_frd_freecad1 'no frd file without materi_strain_total' \
   '! ls *.frd >/dev/null 2>&1'
 pv_case print_frd_prepomax1 '8 nodes, hex8 1 2 4 3 6 7 9 8' \
-  'grep -q "^     2C *8 *1$" print_frd_prepomax1.frd && grep -q "^ -1         6 0.00000E+00 0.00000E+00 1.00000E+00" print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" print_frd_prepomax1.frd && grep -q "^ -1         1    1    0" print_frd_prepomax1.frd'
+  'grep -q "^    2C *8 *1$" print_frd_prepomax1.frd && grep -q "^ -1         6 0.00000e+00 0.00000e+00 1.00000e+00" print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" print_frd_prepomax1.frd && grep -q "^ -1         1    1    0" print_frd_prepomax1.frd'
 pv_case print_frd_prepomax2 'penta6 1 2 3 6 7 8 and 2 4 3 7 9 8' \
   'grep -q "^ -2         1         2         3         6         7         8$" print_frd_prepomax2.frd && grep -q "^ -2         2         4         3         7         9         8$" print_frd_prepomax2.frd && grep -q "^ -1         2    2    0" print_frd_prepomax2.frd'
 pv_case control_print_frd_prepomax1 '8 nodes, hex8' \
-  'grep -q "^     2C *8 *1$" control_print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" control_print_frd_prepomax1.frd'
+  'grep -q "^    2C *8 *1$" control_print_frd_prepomax1.frd && grep -q "^ -2         1         2         4         3         6         7         9         8$" control_print_frd_prepomax1.frd'
 # ---------------------------------------------------------------------
 # F5 T4 U9a: continuum quad6 (manual 6.413). dbs_near <file> <record>
 # <index> <column (1-based after the index)> <value> <tol>: value targets
@@ -4552,6 +5530,8 @@ pv_case prism12_vtk1 'cell 12 points corners and mid-edges, type 31 (VTK_QUADRAT
    && [ "$(grep -A1 ^CELL_TYPES $t.vtk | sed -n 2p | tr -d " ")" = 31 ]'
 rm -rf "$PVDIR"
 expected_error_ok "$T2026" prism12_interface_error1
+run_ok "$T2026" interface_prism12_1
+run_ok "$T2026" interface_prism12_2
 # F5 W1 U5: element group selection (Professional 02-08-2026 probes; the
 # manual decides where the Professional differs) and print_precision.
 for t in mesh_element_group_apply1 mesh_element_group_apply2 \
@@ -4656,6 +5636,8 @@ expected_error_ok "$T2026" quad6_interface_vtk_error1
 #   spring force 0.15 vs 0.05). Pinning tests (pass before and after).
 run_ok "$T2026" control_restart_interface_history1
 run_ok "$T2026" control_restart_spring_history1
+run_ok "$T2026" control_restart_contact_spring_history1
+run_ok "$T2026" control_restart_damage1
 
 # ---------------------------------------------------------------------
 # Sub-sprint materi_stress_force, lote 2 (integracion 2D quad4/quad9):
@@ -5186,7 +6168,9 @@ fi
 TSLV_OK=1
 # tslv_override: el banner de SuperLU prueba que el record GLOBAL
 # solver piso al control_solver -matrix_iterative_bicg
-if rg -q "Solution Found" /tmp/tslv_override_safe.out 2>/dev/null; then
+if [ -z "$SUPERLU_A" ]; then
+  check_skip "tslv_override" "no SuperLU in this build (the run checks the not-compiled error)"
+elif rg -q "Solution Found" /tmp/tslv_override_safe.out 2>/dev/null; then
   check_ok "tslv_override (solver -matrix_superlu GLOBAL pisa a control_solver bicg: banner SuperLU en stdout)"
 else
   check_fail "tslv_override" "sin banner de SuperLU - el override global no tomo efecto"; TSLV_OK=0
@@ -5273,7 +6257,8 @@ if [ "$HIPO_OK" != "$HIPO_TOTAL" ]; then
   CHECK_FAIL=1
 fi
 
-echo "==> Checks: $N_CHECK_OK OK / $N_CHECK_FAIL FALLO; runs: $HIPO_OK/$HIPO_TOTAL OK"
+echo "==> Linear solvers compiled in: $TN_SOLVERS_BUILT"
+echo "==> Checks: $N_CHECK_OK OK / $N_CHECK_FAIL FALLO / $N_CHECK_SKIP SKIP; runs: $HIPO_OK/$HIPO_TOTAL OK"
 if [ "$CHECK_FAIL" = "1" ]; then
   echo "==> ALGUNAS VERIFICACIONES DE ARCHIVOS FALLARON"
   exit 1

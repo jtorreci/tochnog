@@ -135,7 +135,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
   double tendon_element_rhside[])
 
 {
-  long int i=0, j=0, idim=0, jdim=0, kdim=0,
+  long int i=0, j=0, idim=0, jdim=0, kdim=0, recovery_birth=-1,
+    strain_recovery_birth=-1,
     inol=0, jnol=0, m=0, n=0, indx=0, ipuknwn=0, iuknwn=0, jpuknwn=0, 
     swit=0, indxi=0, indxj=0, indx1=0, indx2=0, memory=-UPDATED, 
     ind_ddsdde=0, ldum=0, idum[1],
@@ -147,7 +148,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     plasti_heatgeneration=0., viscosity_heatgeneration=0.,
     viscosity=0., old_damage=0., new_damage=0., old_kappa=0., new_kappa=0., 
     old_kapsh=0., new_kapsh=0., 
-    old_cap1pc=0., new_cap1pc=0.,
+    old_cap1pc=0., new_cap1pc=0., old_cap1_stored=0.,
     old_f=0., new_f=0., void_fraction=0., new_pres=0., old_substeps=0., new_substeps=0.,
     softvar_nonl=0, softvar_l=0, 
     md_factor=1., disp_primary_factor=1., // materi_dynamic/control_materi_dynamic momentum factor
@@ -411,8 +412,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
   }
   if ( materi_plasti_cap1_history ) {
     iuknwn = cap1_indx;
-    old_cap1pc = old_unknowns[iuknwn];
-    new_cap1pc = new_unknowns[iuknwn];
+    // C68b: the stored c1his is <= 0 (Professional 02-08-2026), the
+    // initial value is read sign-insensitive; the update works on the
+    // positive pc = |c1his|.
+    old_cap1_stored = old_unknowns[iuknwn];
+    old_cap1pc = scalar_dabs( old_unknowns[iuknwn] );
+    new_cap1pc = scalar_dabs( new_unknowns[iuknwn] );
   }
   if ( materi_damage ) {
     iuknwn = dam_indx;
@@ -663,6 +668,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
       GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_NORMAL_AUTOMATIC, mc_normal );
     direct_normal_get( element, gr, GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL,
       GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL_AUTOMATIC, ten_normal );
+      // ISA state (hypoplas.cc): the new values start from the old ones, a
+      // group without the ISA extension keeps them unchanged
+    if ( materi_strain_isa_c ) {
+      for ( i=0; i<6; i++ ) new_unknowns[isac_indx+i*nder] =
+        old_unknowns[isac_indx+i*nder];
+    }
+    if ( materi_strain_isa_eacc ) new_unknowns[isaeacc_indx] =
+      old_unknowns[isaeacc_indx];
     set_stress( element, gr, plasti_on_boundary, coord_ip,
       old_unknowns, new_unknowns,
       old_grad_old_unknowns, new_grad_new_unknowns, 
@@ -809,7 +822,10 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // forces on nodes
   if ( materi_stress ) {
     array_move( new_sig, total_new_sig, MDIM*MDIM );
-    if ( groundflow_pressure ) {
+    // only groups with -groundflow in group_type carry the pore pressure
+    // (GF-PORE-PRESSURE-GROUPS, manual Professional 2.4, Professional
+    // 02-08-2026: a -materi group next to groundflow groups gets none)
+    if ( groundflow_pressure && group_type_has_groundflow( gr ) ) {
       double gpf = 1.;
       db( GROUNDFLOW_PRESSURE_FACTOR, 0, idum, &gpf, ldum,
         VERSION_NORMAL, GET_IF_EXISTS );
@@ -817,41 +833,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // with the filling factor like the density (Professional 02-08-2026)
       gpf *= group_time_fill_factor( gr );
       new_pres = new_unknowns[pres_indx];
-      // groundflow_phreatic_coord total-pressure substitution: pore
-      // pressure acting on the skeleton becomes the TOTAL pressure when a
-      // single groundflow_phreatic_level covers the integration point
-      // (calibrated on ground15/16). NOT applied when
-      // groundflow_phreatic_level_multiple records exist: their domains
-      // are often combined with head-prescribing bounda_dof -pres loads
-      // (the reservoir statics of ground19 of the corpus), where adding
-      // the level static to the solved head double counts rho*g*z_level
-      // and destabilizes the coupled system (Bi-CG breakdown). The
-      // multiple-level mechanics coupling is pending calibration (see
-      // SEGUIMIENTO ground8 row).
-      // Measured on ground11_nonsaturated against the Professional
-      // 25-10-2023: when NO phreatic level / static-pressure-height
-      // machinery exists at all, the total pressure of the Professional
-      // is p_total = h - rho*g*z (the reference datum at z=0) and the
-      // effective-stress equilibrium of the gravity-loaded column needs
-      // that hydrostatic part: with the raw pres dof (0 at the start)
-      // the skeleton carries the FULL saturated weight while the reset
-      // stress covers only the buoyant part -> instantaneous collapse
-      // (veliy -0.39 at t=1 vs ~0 in the Professional) and a zero hypo
-      // tangent at zero confining stress. With the substitution the
-      // first step is in equilibrium like the Professional (the step-1
-      // velocity ~0). The dry zone above a phreatic level keeps the raw
-      // dof: there phreatic_coord clamps the static to the atmospheric
-      // and the saturated part below the level gets the hydrostatic.
-      if ( !groundflow_phreatic_level_multiple_active() ) {
-        long int level_found = groundflow_phreatic_coord( -1, coord_ip,
-          new_unknowns, total_pressure, static_pressure, location, NULL );
-        if ( !db_active_index( GROUNDFLOW_PHREATICLEVEL, 0,
-              VERSION_NORMAL ) &&
-             !db_active_index( POST_CALCUL_STATIC_PRESSURE_HEIGHT, 0,
-               VERSION_NORMAL ) )
-          level_found = 1;   // no reference records: total = h - rho*g*z
-        if ( level_found ) new_pres = total_pressure;
-      }
+      // The pore pressure acting on the skeleton is the TOTAL pressure
+      // p_total = h - rho*g*z of groundflow_phreatic_coord (capped to
+      // groundflow_total_pressure_limit): the pres dof is the head h
+      // (K09), never a pressure itself, with or without phreatic levels
+      // (single or multiple). Measured on ground11_nonsaturated against
+      // the Professional 25-10-2023: with the raw dof the skeleton
+      // carries the full saturated weight while the reset stress covers
+      // only the buoyant part (veliy -0.39 at t=1 vs ~0 in the
+      // Professional).
+      groundflow_phreatic_coord( -1, coord_ip, new_unknowns,
+        total_pressure, static_pressure, location, NULL );
+      new_pres = total_pressure;
       // group_groundflow_total_pressure_tension: if the largest eigenvalue of
       // materi_strain_plastic_tension exceeds plastic_tension_minimum, use the
       // static water pore pressure determined from water_height (when it is
@@ -1395,6 +1388,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     if ( materi_stress &&
          ( scalar_dabs(h[inol])>EPS_H || stress_recovery_gauss ) ) {
         ipuknwn = stres_indx/nder;
+        if ( recovery_birth<0 ) recovery_birth = stress_recovery_absolute ?
+          0 : element_recovery_birth( element, gr );
         // Nodal stress recovery weight (2026-09-13, Professional
         // alignment): sri_stress_recovery_weight returns the per-element
         // least-squares fit identified against the Professional binary,
@@ -1435,6 +1430,15 @@ void materi( long int element, long int gr, long int name, long int nnol,
               tmp = volume * rec_w * new_sig[idim*MDIM+jdim];
               element_lhside[indx] += volume * rec_w;
             }
+            else if ( recovery_birth || node_recovery_death( nodes[inol] ) ) {
+              // (a neighbour leaving the calculation in this step,
+              // node_recovery_death(), takes the same absolute form)
+              // STRESS-RECOVERY-BIRTH: an element entering the
+              // calculation in this step brings its whole stress (its
+              // past nodal value is 0 in general.cc), so the shared node
+              // ends at the absolute weighted average, as the Professional
+              tmp = volume * rec_w * new_sig[idim*MDIM+jdim] / dtime;
+            }
             else {
               // Convected stress dof: keep the historic increment; the
               // denominator/inertia come from general().
@@ -1459,6 +1463,20 @@ void materi( long int element, long int gr, long int name, long int nnol,
             // element integration-point stresses stayed zero. Same
             // fix for the materi_history_variables write above.
             if(options_element_dof==-YES) new_unknowns[stres_indx + (ipuknwn - stres_indx/nder)*nder] = new_sig[idim*MDIM+jdim];// new_sig_nonrot[idim*MDIM+jdim];
+            // C93: the -no integration-point stress store (polynom.cc)
+            else if ( materi_ip_stress!=NULL &&
+                      element<materi_ip_stress_nelem && ipoint<MPOINT &&
+                      !find_local_softvar && !stress_recovery_post_pass )
+              materi_ip_stress[(element*MPOINT+ipoint)*6 +
+                ( ipuknwn - stres_indx/nder )] = new_sig[idim*MDIM+jdim];
+            // VG-SUCTION-DOF: the constitutive stress of this point for
+            // the other equations of the same point (groundda.cc,
+            // group_groundflow_permeability_vertical_stress)
+            if ( !find_local_softvar && !stress_recovery_post_pass ) {
+              materi_ip_stress_current[ ipuknwn - stres_indx/nder ] =
+                new_sig[idim*MDIM+jdim];
+              materi_ip_stress_current_valid = 1;
+            }
             ipuknwn++;
           }
         }
@@ -1483,6 +1501,16 @@ void materi( long int element, long int gr, long int name, long int nnol,
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
+        // STRAIN-RECOVERY-BIRTH (2026-12-06): an element entering the
+        // calculation in this step, or every surviving element at a node
+        // whose neighbour leaves it, assembles the whole point strain
+        // (old + increment; general.cc takes the past nodal value 0), so
+        // the node gets the weighted average of the current point
+        // strains, as the stress and as the Professional 02-08-2026
+        if ( strain_recovery_birth<0 )
+          strain_recovery_birth = element_recovery_birth( element, gr );
+        long int strain_abs = strain_recovery_birth ||
+          node_recovery_death( nodes[inol] );
         long int iblk=0, blk_indx=0;
         double *blk_old=NULL, *blk_inc=NULL;
         for ( iblk=0; iblk<3; iblk++ ) {
@@ -1500,7 +1528,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               indx = inol*npuknwn + ipuknwn;
-              tmp = volume * w_rec * blk_inc[idim*MDIM+jdim] / dtime;
+              tmp = volume * w_rec * ( blk_inc[idim*MDIM+jdim] +
+                ( strain_abs ? blk_old[idim*MDIM+jdim] : 0. ) ) / dtime;
               element_rhside[indx] += tmp;
               // added for options_element_dof
               if ( options_element_dof==-YES )
@@ -1580,8 +1609,19 @@ void materi( long int element, long int gr, long int name, long int nnol,
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
                 indx = inol*npuknwn + ipuknwn;
+                // whole point value for the absolute form: a per-model
+                // plastic strain has no integration-point state of its
+                // own (its old_unknowns is the nodal interpolation), so a
+                // born element takes 0 and a surviving one the
+                // integration-point materi_strain_plasti (= the per-model
+                // strain in a group with that model); without
+                // materi_strain_plasti the nodal interpolation is kept
+                double pm_old = strain_recovery_birth ? 0. :
+                  ( materi_strain_plasti ? old_epp[idim*MDIM+jdim] :
+                    old_unknowns[ipuknwn*nder] );
                 element_rhside[indx] += volume * w_rec *
-                  inc_epp[idim*MDIM+jdim] / dtime;
+                  ( inc_epp[idim*MDIM+jdim] +
+                    ( strain_abs ? pm_old : 0. ) ) / dtime;
                 if ( options_element_dof==-YES )
                   new_unknowns[ipuknwn*nder] = old_unknowns[ipuknwn*nder] +
                     inc_epp[idim*MDIM+jdim];
@@ -1606,8 +1646,19 @@ void materi( long int element, long int gr, long int name, long int nnol,
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
         ipuknwn = kap_indx/nder;
         indx = inol*npuknwn + ipuknwn;
-        tmp = volume * w_rec * ( new_kappa - old_kappa ) / dtime;
+        // K15 (2026-11-28): ABSOLUTE weighted average of the IP kappa,
+        // as the stress (stress_recovery_absolute): numerator
+        // volume*w_rec*new_kappa, denominator volume*w_rec; general.cc
+        // skips the incremental lumped term and dof.cc assigns the ratio
+        // and clamps it at 0. The former increment (new - old)/dtime,
+        // clamped at 0 every step in dof.cc, accumulated the clipped
+        // negative undershoots of the least-squares extrapolation at the
+        // edge of the plastic zone (validation_3: nodal kap up to 15 %
+        // above the Professional 02-08-2026, which recovers without bias
+        // and shows 0 where the recovery is negative).
+        tmp = volume * w_rec * new_kappa;
         element_rhside[indx] += tmp;
+        element_lhside[indx] += volume * w_rec;
         if ( options_element_dof==-YES ) new_unknowns[kap_indx] = new_kappa;
       }
     }
@@ -1686,8 +1737,10 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
         if ( materi_plasti_cap1_history ) {
           indx = inol*npuknwn + cap1_indx/nder;
-          element_rhside[indx] += volume * w_rec * ( new_cap1pc - old_cap1pc ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = new_cap1pc;
+          // C68b: stored value -pc; the increment is taken from the
+          // stored old value, so a positive initial value flips sign.
+          element_rhside[indx] += volume * w_rec * ( -new_cap1pc - old_cap1_stored ) / dtime;
+          if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = -new_cap1pc;
         }
         if ( materi_damage ) {
           indx = inol*npuknwn + dam_indx/nder;
@@ -1722,18 +1775,34 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
       }
     }
-    if ( scalar_dabs(h[inol])>EPS_H ) {
-      if ( materi_plasti_f ) {
-        ipuknwn = f_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
-        // an element without a yield law reports f = 0, not the internal
-        // NO_YIELD_F = -1e10 (K13 follow-up, measured on the Professional
-        // 02-08-2026: tension_direct1 with materi_plasti_f gives f 0 at
-        // the nodes of the elastic element; the GNU averaged -1e10 in)
-        tmp = volume * h_lump *
-          ( ( new_f==NO_YIELD_F ? 0. : new_f ) - old_f ) / dtime;
-        element_rhside[indx] += tmp;
+    // f and work: integration-point states (DOF-ELEMENT-DOF-SET,
+    // 2026-11-25), recovered to the nodes with the recovery weight of the
+    // other states (kappa, damage), as the Professional 02-08-2026 (probes
+    // des w1-w3); general.cc uses the same weight in the denominator.
+    if ( materi_plasti_f || materi_work ) {
+      double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
+        npoint, ipoint, h[inol], volume, gr, nodes );
+      if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
+        if ( materi_plasti_f ) {
+          indx = inol*npuknwn + f_indx/nder;
+          // an element without a yield law reports f = 0, not the internal
+          // NO_YIELD_F = -1e10 (K13 follow-up, measured on the Professional
+          // 02-08-2026: tension_direct1 with materi_plasti_f gives f 0 at
+          // the nodes of the elastic element; the GNU averaged -1e10 in)
+          element_rhside[indx] += volume * w_rec *
+            ( ( new_f==NO_YIELD_F ? 0. : new_f ) - old_f ) / dtime;
+        }
+        if ( materi_work ) {
+          // material second order work of the step (manual GNU 3.0 6.25)
+          indx = inol*npuknwn + work_indx/nder;
+          array_subtract( new_sig, old_sig, work, MDIM*MDIM );
+          tmp = array_inproduct( work, inc_ept, MDIM*MDIM );
+          element_rhside[indx] += volume * w_rec *
+            ( tmp - old_unknowns[work_indx] ) / dtime;
+        }
       }
+    }
+    if ( scalar_dabs(h[inol])>EPS_H ) {
 
       if ( materi_plasti_incremental_substeps ) {
         ipuknwn = substeps_indx/nder;
@@ -1784,6 +1853,21 @@ void materi( long int element, long int gr, long int name, long int nnol,
           }
         }
       }
+        // ISA back strain c and accumulated strain (new values set by
+        // hypoplasticity in new_unknowns)
+      if ( materi_strain_isa_c ) {
+        for ( i=0; i<6; i++ ) {
+          iuknwn = isac_indx + i*nder;
+          indx = inol*npuknwn + iuknwn/nder;
+          element_rhside[indx] += volume * h_lump *
+            ( new_unknowns[iuknwn] - old_unknowns[iuknwn] ) / dtime;
+        }
+      }
+      if ( materi_strain_isa_eacc ) {
+        indx = inol*npuknwn + isaeacc_indx/nder;
+        element_rhside[indx] += volume * h_lump *
+          ( new_unknowns[isaeacc_indx] - old_unknowns[isaeacc_indx] ) / dtime;
+      }
 
       if ( materi_strain_plasti ) {
         if ( condif_temperature ) {
@@ -1813,15 +1897,22 @@ void materi( long int element, long int gr, long int name, long int nnol,
         element_rhside[indx] += tmp;
       }
 
+    }
+      // f and work are remembered in the integration point, as the other
+      // material state dofs (kappa, damage, stress): before, the slots kept
+      // the node values of the previous iteration interpolated back
+      // (smoothed twice, one iteration behind), and old_f / old_work of
+      // the next step were those smoothed values. = Professional 02-08-2026
+      // (probes des w1-w3: f = law value on the stress, work = the step
+      // increment (new_sig-old_sig):inc_ept; dof_element_dof -yes),
+      // DIVERGENCES DOF-ELEMENT-DOF-SET, owner 2026-11-25.
+    if ( options_element_dof==-YES ) {
+      if ( materi_plasti_f )
+        new_unknowns[f_indx] = ( new_f==NO_YIELD_F ? 0. : new_f );
       if ( materi_work ) {
-        ipuknwn = work_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
         array_subtract( new_sig, old_sig, work, MDIM*MDIM );
-        tmp = array_inproduct( work, inc_ept, MDIM*MDIM );
-        tmp = volume * h_lump * ( tmp - old_unknowns[work_indx] ) / dtime;
-        element_rhside[indx] += tmp;
+        new_unknowns[work_indx] = array_inproduct( work, inc_ept, MDIM*MDIM );
       }
-
     }
     }//Not used when searching for local values of softening variable -- end
   }

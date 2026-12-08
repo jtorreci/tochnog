@@ -90,6 +90,11 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity, ddum,
     ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    // plasti_apply / control_plasti_apply -no (and linear_calculation_apply)
+    // also switch off the contact spring cohesion and friction slip
+    // (Professional 02-08-2026, LINCALC).
+  if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
+    options_skip_plasticity = -YES;
 
   array_set( options_mesh, -FOLLOW_MATERIAL, ndim );
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );

@@ -70,16 +70,14 @@ static void data_copy_apply( long int idat_from, long int index_from,
 // 6.350): interface7 resets at index 15 between the control 10/20
 // phases.
 //
-// CONVERGENCE (2026-09-15, creset_iface): this runs at step CLOSE
-// (after the element loop promoted VERSION_NEW to VERSION_NORMAL),
-// NOT at step start. The manual Professional 6.355 says the strains
-// are reset "at this moment of resetting" and that "in the NEXT time
-// steps the new interface strains start with 0". Zeroing the
-// accumulated strain BEFORE the reset step's element loop let that
-// step's deformation increment be added again, so the target read
-// -5e-4 (the per-IP normal increment of the constant-velocity test)
-// instead of 0. Applying it after the step leaves the recorded
-// strain at exactly 0 and the remembered FORCE_NORM untouched.
+// RESET-INTERFACE-TIMING (2026-12-06): this runs ONCE, at the START of
+// the first step of the control index of the record, before its element
+// loop (step_start in top.cc), as the Professional 02-08-2026: with a
+// full reset the blocks spring back inside the reset step (compression +
+// shear probe, sigma_n -0.1444 at the reset index), and a reset index
+// with several steps resets only before the first one. Manual 6.354 /
+// 6.355 do not fix the moment. Until this date the GNU reset at the
+// close of EVERY step of the index.
 void control_reset_interface( long int icontrol )
 
 {
@@ -149,7 +147,7 @@ void control_reset_interface( long int icontrol )
           // (probe vs Professional 02-08-2026: slide at c=5, strain
           // reset, reverse -1.0 -> shear 4.0 both; full reset -> -1.0).
           if ( strain_reset || full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -157,9 +155,30 @@ void control_reset_interface( long int icontrol )
               ns1_r, VERSION_NORMAL, PUT );
             db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
               ns1_r, VERSION_NEW, PUT );
+            // The accumulated output records restart with the history
+            // (RESET-INTERFACE-TIMING, 2026-12-06): the reset runs before
+            // the element loop of the reset step, so the step accumulates
+            // its own increment from 0, as the Professional 02-08-2026
+            // (C152 probes). Both resets, the stresses are not touched.
+            long int irec_r = 0;
+            long int recs_r[2] = { ELEMENT_INTERFACE_INTPNT_STRAIN,
+              ELEMENT_INTERFACE_STRAIN_AVERAGE };
+            for ( irec_r=0; irec_r<2; irec_r++ ) {
+              if ( !db_active_index( recs_r[irec_r], iel_i, VERSION_NORMAL ) )
+                continue;
+              long int len_r = db_len( recs_r[irec_r], iel_i, VERSION_NORMAL );
+              if ( len_r<1 || len_r>DATA_ITEM_SIZE ) continue;
+              double *zero_rec = get_new_dbl( len_r );
+              array_set( zero_rec, 0., len_r );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NORMAL, PUT );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NEW, PUT );
+              delete[] zero_rec;
+            }
           }
           if ( full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -1477,7 +1496,7 @@ void data( long int task, double dtime, double time_current )
                   if ( !all_in_r ) continue;
                 }
                 {
-                  long int ns1_r = ( length_el_r-1 )/2;
+                  long int ns1_r = interface_npoint( el_r[0], length_el_r-1 );
                   double strain_r[9], force_norm_r[9];
                   for ( inol_r=0; inol_r<ns1_r && inol_r<9; inol_r++ ) {
                     strain_r[inol_r] = reset_value_constant / kn_r;

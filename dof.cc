@@ -89,6 +89,13 @@ void parallel_new_dof_before( void )
           node_dof_new = db_dbl( NODE_DOF, inod, VERSION_NEW );
           node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
           node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
+          // per node: GET_IF_EXISTS leaves the arrays untouched when the
+          // node has no record, so a value set once before the loop
+          // leaked into the next nodes of the same thread (F6, 1 vs 4
+          // threads differed: test-2014 node_force_inertia)
+          array_set( node_damping, 0., ndim );
+          array_set( node_stiffness, 0., ndim );
+          array_set( node_mass, 0., ndim );
           db( NODE_DAMPING, inod, idum, node_damping, ldum,
             VERSION_NORMAL, GET_IF_EXISTS );
           db( NODE_STIFFNESS, inod, idum, node_stiffness, ldum,
@@ -220,6 +227,10 @@ void parallel_new_dof_diagonal( void )
               if ( stress_recovery_absolute && stres_indx>=0 &&
                    iuknwn>=stres_indx && iuknwn<stres_indx+6*nder )
                 node_dof_new[iuknwn] = tmp;
+              // K15 (2026-11-28): kappa assigned as the stress (materi.cc
+              // absolute numerator/denominator); clamped at 0 below
+              else if ( materi_plasti_kappa && iuknwn==kap_indx )
+                node_dof_new[iuknwn] = tmp;
               else
                 node_dof_new[iuknwn] += tmp;
               if ( iuknwn==stres_indx+0*nder ) {
@@ -259,7 +270,8 @@ void parallel_new_dof_diagonal( void )
         }
         if ( materi_plasti_cap1_history ) {
           iuknwn = cap1_indx;
-          if ( node_dof_new[iuknwn]<0. ) node_dof_new[iuknwn] = 0.;
+          // C68b: c1his is stored <= 0 (Professional 02-08-2026).
+          node_dof_new[iuknwn] = -scalar_dabs( node_dof_new[iuknwn] );
         }
         if ( ( materi_stress_pressure_history || materi_plasti_hardsoil_history ) &&
              materi_stress ) {

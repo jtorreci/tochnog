@@ -1,0 +1,34 @@
+( STRESS-RECOVERY-BIRTH: mesh_activate_gravity_method -method1 with
+  materi_strain_total (incremental nodal stress recovery). The node at the
+  activation front shared with the element that entered the calculation
+  gets the weighted average of the current point stresses, as the
+  Professional 02-08-2026 [node 11 sigyy -2.499999999961, node 3
+  -4.500000000018]. Before 2026-12-06 the GNU kept the old value of the
+  lower element at such nodes (node 11 -2.625, node 3 -4.625). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+materi_strain_total
+end_initia
+geometry_line 10 0. 0. 1. 0. 1.e-4
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+bounda_dof 1  -geometry_line 10 -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10  0. 1.
+mesh_activate_gravity_method 10  -method1
+post_point 1  0. 0.25
+post_point 2  0. 1.
+control_mesh_macro 10   -rectangle 0 2 21
+control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
+control_timestep  10  1.e-2 0.5
+target_item 1  -node_dof 11 -sigyy
+target_value 1  -2.5 1.e-6
+target_item 2  -node_dof 3 -sigyy
+target_value 2  -4.5 1.e-6
+target_item 3  -node_dof 21 -sigyy
+target_value 3  -0.25 1.e-6
+end_data

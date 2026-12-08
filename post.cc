@@ -21,6 +21,12 @@
 
 #include "tochnog.h"
 
+// The element that holds the post point: the lowest-numbered one, as a
+// serial run finds it first (F6 2026-12-07: with threads the last thread
+// to take the lock won, another element on a shared face or node).
+static long int post_found_element = LONG_MAX;
+
+
 #define EPS_RHSIDE_FIXED 1.e-10
 #define EPS_LARGE 1.e20
 #define MGROUP 1000
@@ -237,7 +243,7 @@ void post( long int task )
           post_point_search_coord = NODE_START_REFINED;
         else
           db_error( POST_POINT_NODE_TYPE, ipost );
-        post_found = 0;
+        post_found = 0; post_found_element = LONG_MAX;
         parallel_sys_routine( &parallel_post_point );
         if ( post_found ) {
           db( POST_POINT_DOF, ipost, idum, post_point_dof, 
@@ -301,7 +307,7 @@ void post( long int task )
             array_multiply( &post_line[0*ndim], vec0, h0, ndim );
             array_multiply( &post_line[1*ndim], vec1, h1, ndim );
             array_add( vec0, vec1, post_point, ndim );
-            post_found = 0;
+            post_found = 0; post_found_element = LONG_MAX;
             parallel_sys_routine( &parallel_post_point );
             if ( post_found ) {
               if ( post_line_moment==-YES )
@@ -375,7 +381,7 @@ void post( long int task )
               array_add( vec1, post_point, post_point, ndim );
               array_add( vec2, post_point, post_point, ndim );
               array_add( vec3, post_point, post_point, ndim );
-              post_found = 0;
+              post_found = 0; post_found_element = LONG_MAX;
               parallel_sys_routine( &parallel_post_point );
               if ( post_found ) {
                 total_weight += weight_xi[i] * weight_eta[j];
@@ -454,8 +460,8 @@ void parallel_post_point( void )
       element = next_of_loop[iloop];
       if ( element>max_element )
         break;
-      else if ( !post_found && db_active_index( ELEMENT, element, 
-          VERSION_NORMAL ) ) {
+      else if ( element<post_found_element && db_active_index( ELEMENT,
+          element, VERSION_NORMAL ) ) {
         if ( post_point_search_group>=0 ) {
           long int element_group = 0;
           db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
@@ -472,7 +478,12 @@ void parallel_post_point( void )
         if ( point_el( post_point, coords, weight, name, nnol,
              post_point_search_eps ) ) {
           parallel_sys_lock();
+          if ( element>post_found_element ) {
+            parallel_sys_unlock();
+            continue;
+          }
           post_found = 1;
+          post_found_element = element;
           array_set( post_point_dof, 0., nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
@@ -868,7 +879,7 @@ void post_force_edge_summed_calculate( void )
         for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
           frequency = sine_tab[2+ifreq*2+0];
           amplitude  = sine_tab[2+ifreq*2+1];
-          load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+          load += sine_term( frequency, amplitude, time_total );
         }
       }
     }

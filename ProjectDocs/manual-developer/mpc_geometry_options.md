@@ -62,5 +62,6 @@ by coincidence, a rigid translation).
 `-method2` with three or more coincident nodes ties all to the highest node
 (the Professional stops with a double-slave error): DIVERGENCES
 MPC-GEOMETRY-METHOD2-GROUP (class C). The Professional earthquake examples
-are blocked by BACKLOG C129 (`bounda_time` with 2500 values), not by
-`mpc_geometry`.
+were blocked by BACKLOG C129 (`bounda_time` with 2500 values read with
+`include` inside the record), not by `mpc_geometry`; C129 is resolved
+(2026-11-27), the examples are not in the repository.

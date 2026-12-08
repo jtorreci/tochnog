@@ -1,5 +1,7 @@
 (F5 T3 D2x: the exponent argument alpha*f is capped at the limit 1
- {Professional 02-08-2026 eppxx -0.453047 sigxx -2.09391}.)
+ {Professional 02-08-2026 eppxx -0.453047 sigxx -2.09391}.
+ C117 2026-11-29: targets = Professional; the old -0.453174 / -2.09365
+ were the GNU before the viscoplastic return fix)
 echo -no
 number_of_space_dimensions 1
 materi_velocity
@@ -25,7 +27,7 @@ group_materi_plasti_visco_exponential_limit 0 1.
 control_timestep 0  0.5 0.5
 control_timestep 1  1. 1.
 target_item 0 -node_dof 2 -eppxx
-target_value 0 -0.453174 1.e-5
+target_value 0 -0.453047 1.e-5
 target_item 1 -node_dof 2 -sigxx
-target_value 1 -2.09365 1.e-5
+target_value 1 -2.09391 1.e-5
 end_data

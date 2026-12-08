@@ -1,0 +1,55 @@
+(C2, closed = Professional 2026-11-28: groundflow through a groundflow
+ interface between two quad4 blocks (permeability 0.1 and 1e-6, interface
+ permeability 1, total pressure tension 0.001 5), pressure 2 on the left
+ block, gravity 0 -1, inertia, 100 steps. The Professional 02-08-2026 and
+ the GNU give gvelx = gvely = 0 at every node and the same pressures:
+ node 5 1.999998000394, node 6 3.9596000225e-4. The old residual of BACKLOG
+ C2 (gvelx -2.0e-6 vs +2.0e-6) compared an older GNU with an archived dump
+ of another Professional version.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+groundflow_velocity
+groundflow_pressure
+end_initia
+inertia_apply   -yes
+bounda_time  0  0 2 100 2
+bounda_dof  0  -ra 1 2 3 4 -ra -pres
+control_timestep  0  1 100
+element  1  -quad4 1 2 3 4
+element  2  -quad4 2 4 5 7
+element  3  -quad4 5 6 7 8
+element_group  1  0
+element_group  2  10
+element_group  3  20
+force_gravity   0 -1
+groundflow_density   1
+group_groundflow_capacity  0  1
+group_groundflow_capacity  20  1
+group_groundflow_permeability  0  0.1 0.1
+group_groundflow_permeability  20  1e-06 1e-06
+group_interface  10  -yes
+group_interface_groundflow_capacity  10  1
+group_interface_groundflow_permeability  10  1
+group_interface_groundflow_total_pressure_tension  10  0.001 5
+group_type  0  -groundflow
+group_type  10  -groundflow
+group_type  20  -groundflow
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+node  5  2 0
+node  6  3 0
+node  7  2 1
+node  8  3 1
+post_calcul -groundflow_pressure -total_pressure
+target_item 0 -node_dof 5 -gvelx
+target_value 0 0 1.e-12
+target_item 1 -node_dof 6 -gvely
+target_value 1 0 1.e-12
+target_item 2 -node_dof 5 -pres
+target_value 2 1.999998 1.e-6
+target_item 3 -node_dof 6 -pres
+target_value 3 3.9596e-4 1.e-8
+end_data

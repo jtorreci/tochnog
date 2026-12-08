@@ -29,7 +29,7 @@ control_print_history_relative_time   20  0.2
 
 ## Output
 
-The history files (`<dof><index>.his`, `smooth...` files) keep the same
+The history files (`<record>_<index>_<item>.his`, `smooth_...` files) keep the same
 layout; only the first column (time) changes: `time_current - tr`.
 
 ## Example
@@ -46,6 +46,6 @@ prints the times -0.1, 0.0, 0.1.
 ## Validation
 
 Test `hreltime` (validation-suite/test-2014): block 20 runs t = 0.1..
-0.3 with `tr = 0.2` — the last line of `disx1.his` is 0.1 (0.3-0.2).
-Block 21 runs without the record — the last line of `disx2.his` is 0.4.
+0.3 with `tr = 0.2` — the last line of `node_dof_1_disx.his` is 0.1 (0.3-0.2).
+Block 21 runs without the record — the last line of `node_dof_2_disx.his` is 0.4.
 The 0.3 difference between the two files discriminates the shift.

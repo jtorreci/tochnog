@@ -177,7 +177,7 @@ void plasti_rule( long int element, long int gr,
     length=0, group_materi_plasti_user=-NO, 
     test1=0, test2=0, test3=0, test4=0, test5=0,
     test6=0, test7=0, test8=0, test9=0, ldum=0, icontrol=0,
-    tension_cutoff=-NO, tension_limit=-NO,
+    tension_cutoff=-NO, tension_limit=-NO, tension_norm=-NO,
     prisco_record=GROUP_MATERI_PLASTI_DIPRISCO,
     options_skip_plasticity=-NO, idum[1];
   double sig_yield=0., sigm=0., signorm=0., K=0., K_flow=0., alpha=0.,
@@ -514,7 +514,7 @@ void plasti_rule( long int element, long int gr,
         pri( "Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'" );
         exit(TN_EXIT_STATUS);
       }
-      pc = new_unknowns[cap1_indx];
+      pc = scalar_dabs( new_unknowns[cap1_indx] ); // C68b: c1his <= 0 stored
         // invariants: p compression-positive; q invariant to the sign
       p = -( sig[0] + sig[4] + sig[8] ) / 3.;
       q = sqrt( 
@@ -1561,15 +1561,37 @@ void plasti_rule( long int element, long int gr,
       if ( swit ) pri( "sig_yield", sig_yield );
       matrix_eigenvalues( sig, sig_princ );
       if ( swit ) pri( "sig_princ", sig_princ, MDIM );
-      tmp_sig_eq = 0.;
-      for ( idim=0; idim<MDIM; idim++ ) {
-        if ( sig_princ[idim]>0. ) {
-          tmp_sig_eq += sig_princ[idim] * sig_princ[idim];
+        // C116 (Professional 02-08-2026): Rankine cut-off, every principal
+        // stress at most sig_yield. The yield and flow value is the
+        // largest principal stress minus the limit: the flow follows the
+        // largest principal direction (the numerical gradient of
+        // plasti_rule averages equal largest principal stresses, so an
+        // equal biaxial corner returns along both), and a principal
+        // stress still above the limit after the return is cut by the
+        // restart of the stress update. Before C116 the GNU used the
+        // norm of the positive principal stresses, which yields at
+        // sig_yield/sqrt(2) in equal biaxial tension and makes a lateral
+        // tension below the limit flow. group_materi_plasti_tension_norm
+        // -yes (GNU extension) restores that norm criterion, with
+        // biaxial interaction (metals / ductile materials).
+      tension_norm = -NO;
+      db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( tension_norm==-YES ) {
+        tmp_sig_eq = 0.;
+        for ( idim=0; idim<MDIM; idim++ ) {
+          if ( sig_princ[idim]>0. )
+            tmp_sig_eq += sig_princ[idim]*sig_princ[idim];
         }
+        tmp_sig_eq = sqrt( tmp_sig_eq );
       }
-      tmp_sig_eq = sqrt( scalar_dabs(tmp_sig_eq) ); 
+      else {
+        tmp_sig_eq = sig_princ[0];
+        for ( idim=1; idim<MDIM; idim++ )
+          if ( sig_princ[idim]>tmp_sig_eq ) tmp_sig_eq = sig_princ[idim];
+      }
       f_yield = tmp_sig_eq - sig_yield;
-      f_flow = tmp_sig_eq - sig_yield;
+      f_flow = f_yield;
       if      ( task==GET_YIELD_RULE ) {
         if (  f_yield>f ) {
           f = f_yield;

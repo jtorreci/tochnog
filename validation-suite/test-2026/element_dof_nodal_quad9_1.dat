@@ -3,8 +3,8 @@
  the stresses the per-element linear least-squares fit of the 4 point
  values (single element: equal to node_dof), velx/vely the node values.
  Source: Professional 02-08-2026 probe q9 (same input); every slot equal
- within 1e-11 except disx/disy (Professional 0, GNU the fit of the
- integration-point displacement; class B ELEMENT-DOF-DISPLACEMENT).
+ within 1e-11, disx/disy 0 included (ELEMENT-INTPNT-DOF-TEMPERATURE,
+ 2026-11-27; before, the GNU fitted the integration-point displacement).
  Tolerance 1e-5 of the largest value.)
 echo -no
 number_of_space_dimensions 2

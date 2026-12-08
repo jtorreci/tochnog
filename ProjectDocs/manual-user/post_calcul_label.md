@@ -15,7 +15,7 @@ example a database file read back), its names are ignored.
 The record appears in the `.dbs` file, for example:
 
 ```
-post_calcul_label  -aept -va0ept -va1ept -va2ept -sept
+post_calcul_label  -a_ept -va0_ept -va1_ept -va2_ept -s_ept
 ```
 
 for `post_calcul -materi_strain_total -average -materi_strain_total -prival
@@ -30,7 +30,10 @@ for `post_calcul -materi_strain_total -average -materi_strain_total -prival
 
 ## Differences with the Professional version
 
-The generic operators are named without an underscore, as in the manual
-example (`-aept`). The Professional 02-08-2026 writes `-a_ept -va0_ept
--s_ept`. The pressure, safety and apparent names are the same (`-to_pres`,
-`-safety_piping`, `-young_apparent`). DIVERGENCES POST-CALCUL-LABEL-NAMES, BACKLOG C109.
+None: since K12 (owner 2026-11-25: naming follows the Professional) the
+generic operators are named `<operator>_<unknown>` as in the Professional
+`.dbs` (`-a_ept`, `-va0_ept`, `-ve0x_sig`, `-s_ept`, `-sd_sig`, `-abs_temp`);
+before, the GNU used the manual example without separator (`-aept`,
+BACKLOG C109). The pressure, safety and apparent names were already the
+same (`-to_pres`, `-safety_piping`, `-young_apparent`). The GNU-only
+operators keep their names (`mises-sig`, `pm`...).

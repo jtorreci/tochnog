@@ -1,0 +1,48 @@
+( DOF-ELEMENT-DOF-SET (owner 2026-11-25): materi_plasti_f and materi_work
+  are integration-point states, recovered to the nodes like kappa and
+  damage. 3 quad4 cantilever, tip vely, tension_direct 5 (element 3
+  yields). Before, the integration-point slots held the node values of the
+  previous iteration interpolated back and the nodes were a plain lumped
+  projection (node 1 f -4.52, work 0.0149). Targets = Professional
+  02-08-2026 node_dof (probe des w2); dof_element_dof -yes for f and work. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_elasti
+materi_strain_plasti
+materi_plasti_f
+materi_work
+materi_stress
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  2 0
+node 4  3 0
+node 5  0 1
+node 6  1 1
+node 7  2 1
+node 8  3 1
+element 1  -quad4 1 2 5 6
+element 2  -quad4 2 3 6 7
+element 3  -quad4 3 4 7 8
+group_type 0  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.25
+group_materi_memory 0  -total_linear
+group_materi_plasti_tension_direct 0  5.
+bounda_dof 0  -ra 1 5 -ra -velx -vely
+bounda_dof 1  -ra 4 8 -ra -vely
+bounda_time 1  0. 0. 1. -0.05
+control_timestep 0  1. 1.
+
+target_item 0  -node_dof 1 -f
+target_value 0  -6.7089687658 1.e-6
+target_item 1  -node_dof 1 -work
+target_value 1  1.8232215312e-02 1.e-8
+target_item 2  -node_dof 5 -f
+target_value 2  1.2799455334 1.e-6
+target_item 3  -node_dof 3 -work
+target_value 3  2.8989681942e-02 1.e-8
+end_data

@@ -29,8 +29,9 @@ Professional 02-08-2026 probes on the 1D bar of `materi_plasti_visco_apply1`
 = elasto-plastic (1), second name with eta 0.2 (2.428571; GNU 2.428422 =
 its own visco_power 0.2), visco_power wins (2.666667), visco_apply -no (1).
 A full name list equals visco_power also on a tension + vonmises group
-(GNU and Professional each), but that combination differs between them
-already without visco (BACKLOG C116).
+(GNU and Professional each), but the viscous combination differs between
+them (DIVERGENCES C116-VISCO-MULTI-SURFACE; the rate-independent one agrees
+since C116, 2026-11-27).
 
 ## Pending
 

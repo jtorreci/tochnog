@@ -1,0 +1,30 @@
+(F3-CONDIF, class D guard (owner decision 2026-11-28): one bar2,
+ group_type -condif, mesh -follow_material, node 2 velx 1 for time 1 in
+ two steps: the bar is stretched from length 1 to 2, temp 0 at node 1 and
+ 1 at node 2. The GNU derivative uses the current geometry: xtemp 0.5 for
+ any step size (sfnet temp4 "gradient over deformed length is 0.5"). The
+ Professional 02-08-2026 uses the geometry at the start of the last step:
+ 1 / 0.6667 / 0.5714 / 0.5263 with 1 / 2 / 4 / 10 steps.)
+echo -no
+number_of_space_dimensions 1
+derivatives
+materi_velocity
+condif_temperature
+end_initia
+node 1  0 
+node 2  1 
+element 1  -bar2 1 2 
+group_type 0  -condif
+bounda_dof 0  2 -temp
+bounda_time   0  0.0 1. 100. 1.
+bounda_dof 1  1 -temp
+bounda_time   1  0.0 0.0 100.0 0.
+bounda_dof 2  2 -velx
+bounda_time   2  0.0 1.0 100.0 1.
+control_timestep  0  0.5 1.0
+group_condif_conductivity 0 1
+group_condif_capacity 0 0
+mesh -follow_material
+target_item 0 -node_dof 1 -xtemp
+target_value 0 0.5 1.e-10
+end_data

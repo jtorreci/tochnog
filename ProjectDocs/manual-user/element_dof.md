@@ -40,9 +40,9 @@ displacement slots.
 
 ## Differences with the Professional version
 
-- The displacement slots (`disx`, `disy`, `disz`) hold the recovery of the
-  GNU integration-point displacement; the Professional writes 0 there
-  (DIVERGENCES ELEMENT-DOF-DISPLACEMENT, class B).
+- The displacement slots (`disx`, `disy`, `disz`) are 0, as in the
+  Professional 02-08-2026 (2026-11-27; before, the GNU recovered the
+  integration-point displacement there).
 - Rules without a measured Professional fit use a GNU fallback: the mean of
   the points weighted with the shape function of the node and the point
   volume. Every rule `pol()` currently produces has a fit; the fallback is a

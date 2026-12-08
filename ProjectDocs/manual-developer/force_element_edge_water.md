@@ -98,6 +98,14 @@ elementos), así que el registro parse-only es suficiente para el test.
   keyword `_static` funcionan; el test queda RUNFAIL por blockers de la
   familia groundflow (ver diagnóstico en el reporte del sprint).
 
+## Moving mesh (2026-11-28)
+
+- With `mesh -follow_material` the depth is taken at the current
+  coordinates of the side nodes: the pressure on a sinking edge grows. The
+  Professional 02-08-2026 takes the reference depth (DIVERGENCES
+  WATER-EDGE-REFERENCE, class D, owner 2026-11-28). Guard
+  `test-2026/force_edge_water_current_depth1` (sigxx -130017.454).
+
 ## Pendiente
 
 - `force_edge_water -no` se parsea pero no tiene semántica de apagado

@@ -58,10 +58,12 @@ long int project_point_exactly_on_quad( double coord[], double coord0[],
   project_point_exactly_on_line( coord, co3, co1, wa );
   project_point_exactly_on_line( coord, co0, co2, wb );
 
+    // coord0..coord3 are cyclic: weight[i] belongs to coord<i>
+    // (wa runs from edge 3-0 to edge 1-2, wb from edge 0-1 to edge 2-3)
   weight[0] = wa[0] * wb[0];
   weight[1] = wa[1] * wb[0];
-  weight[2] = wa[0] * wb[1];
-  weight[3] = wa[1] * wb[1];
+  weight[2] = wa[1] * wb[1];
+  weight[3] = wa[0] * wb[1];
 
   return return_value;
 }

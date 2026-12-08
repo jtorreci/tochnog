@@ -1,0 +1,123 @@
+# group_materi_plasti_tension
+
+## Description
+
+`group_materi_plasti_tension index sig_t`: tension cut-off plasticity of
+the material group `index`, with tension limit `sig_t`. Since C116
+(2026-11-27) the default criterion is the one of the Professional
+02-08-2026: a Rankine cut-off on every principal stress. The GNU-only
+record `group_materi_plasti_tension_norm index -yes` selects the former
+GNU norm criterion instead.
+
+## Usage
+
+```
+group_materi_plasti_tension index sig_t
+group_materi_plasti_tension_norm index -yes|-no
+```
+
+| Parameter | Meaning |
+|-----------|---------|
+| `index` | the material group |
+| `sig_t` | the tension limit (stress units) |
+| `-yes` / `-no` | norm criterion / Rankine criterion (default `-no`) |
+
+`group_materi_plasti_tension_norm` is a GNU extension. It needs
+`group_materi_plasti_tension` for the same group. The Professional
+02-08-2026 stops on it with `I do not know : group_materi_plasti_tension_norm`.
+
+## Rankine criterion (default)
+
+Yield function, with sigma_1 >= sigma_2 >= sigma_3 the principal stresses:
+
+    f = max(sigma_1, sigma_2, sigma_3) - sig_t
+
+- The admissible domain is a cube corner in principal-stress space: every
+  principal stress at most `sig_t`. Compression is unlimited, so the
+  hydrostatic compression axis never yields.
+- Flow is associated and follows only the principal stresses that are above
+  the limit. A principal stress below the limit gets no plastic strain. In a
+  uniaxial strain bar with Poisson 0.25, the lateral tension 0.333 stays
+  elastic.
+- At a corner, the return is along each principal stress above the limit.
+  With equal biaxial tension both principal stresses are cut to `sig_t`.
+- The plastic strain is stored in `materi_strain_plasti` and, with
+  `materi_strain_plasti_tension`, in its own tension record.
+
+This is the classical tension cut-off of soil and rock mechanics. It is
+not a fracture criterion for concrete or brittle materials. It has no
+biaxial interaction and no compression limit, and it does not soften. For
+those materials, combine it with another surface (for example
+`group_materi_plasti_vonmises` or a Mohr-Coulomb record) or use a damage
+model.
+
+## Norm criterion (`group_materi_plasti_tension_norm -yes`)
+
+The GNU criterion before C116 (2026-11-27), the norm of the positive
+principal stresses:
+
+    f = sqrt( <sigma_1>^2 + <sigma_2>^2 + <sigma_3>^2 ) - sig_t
+
+`<x>` means max(x, 0). The admissible domain is a spherical cap in the
+tension octant, so the principal stresses interact: equal biaxial tension
+yields at `sig_t/sqrt(2)`. The flow is associated with the norm, so every
+positive principal stress flows, also one below the limit. In the
+plane-strain Poisson bar of the tests the lateral tension 0.333 becomes
+the compression -0.0909. With `-yes` the results are the GNU results
+before C116 (checked on the 19 suite inputs with this record).
+
+## Which criterion to use
+
+| Material | Criterion | Why |
+|---|---|---|
+| Soils, rock, granular materials, masonry joints | Rankine (default) | The classical tension cut-off of soil mechanics: each principal direction opens on its own, with no interaction between directions. It is also the Professional behaviour. |
+| Ductile materials, metals, plastic-like solids (for example with `group_materi_plasti_vonmises` or a damage model) | norm (`-yes`) | Biaxial tension is more critical than uniaxial tension, and the tension surface stays smooth in the tension octant. |
+
+Neither criterion limits compression. Outside soils and rock, a
+maximum-principal-stress criterion such as Rankine can depart from
+multiaxial test data, and it has a corner on every axis. The norm
+criterion is a GNU modelling choice, not a fitted fracture criterion.
+Check either one against the data of the material.
+
+## Several surfaces in one group
+
+When a group has several plasticity records (for example `_tension` and
+`_vonmises`), the stress update first returns to the surface with the
+largest yield value. It then evaluates all surfaces again and restarts from
+the new state while any of them is still violated. The final state is
+admissible for every surface. It is not always the closest-point
+(multi-surface) projection: in the 1D bar with `_tension` 1 + `_vonmises`
+0.8 below, the state is the von Mises state followed by the Rankine cut of
+sigxx, as in the Professional.
+
+With `group_materi_plasti_visco_power` or `_visco_exponential` the two
+codes differ when a group has more than one surface: see DIVERGENCES
+C116-VISCO-MULTI-SURFACE.
+
+## Example
+
+```
+group_materi_elasti_young 0  2.0
+group_materi_plasti_tension 0  1.
+group_materi_plasti_vonmises 0  0.8
+```
+
+Self-checking inputs in `validation-suite/test-2026/` (the Rankine ones
+equal to the Professional 02-08-2026):
+
+- `group_materi_plasti_tension_rankine1.dat`: equal biaxial plane strain,
+  sigxx = sigyy = 1, eppxx = eppyy = 0.5.
+- `group_materi_plasti_tension_rankine2.dat`: uniaxial stretch with Poisson
+  0.25. The lateral sigyy is 0.333 and eppyy is 0.
+- `group_materi_plasti_tension_vonmises1.dat`: tension 1 + von Mises 0.8 in
+  the 1D bar, sigxx 1, sigyy 0.7333, eppxx 1, eppyy -0.3667.
+- `group_materi_plasti_tension_norm1.dat`: the equal biaxial case with
+  `_norm -yes`, sigxx = sigyy = 0.7071, eppxx = eppyy = 0.6464.
+- `group_materi_plasti_tension_norm2.dat`: the Poisson bar with `_norm
+  -yes`, sigxx 1, sigyy -0.0909, eppxx 0.4773, eppyy 0.1591.
+
+## See also
+
+[materi_plasti_tension_apply](materi_plasti_tension_apply.md),
+[materi_strain_plasti_tension](materi_strain_plasti_tension.md),
+[group_materi_plasti_visco_power](group_materi_plasti_visco_power.md).

@@ -1,0 +1,61 @@
+(C135 guard, 2026-11-29: force_edge_normal -1 on the curved top face of
+ one -hex27 (face centre raised to z 1.2). GNU applies the consistent
+ vector load p * integral( N_k n dA ) (resultant = p times the projected
+ area 1); targets = the same model loaded by those nodal forces. The
+ Professional 02-08-2026 applies w_k times a nodal normal (resultant
+ 1.027; node 19 disz -9.246e-04; DIVERGENCES C135-EDGE-NORMAL). Before
+ the fix the GNU applied no load (degenerate chord normal).)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 0.5 0 0
+node 3 1 0 0
+node 4 0 0.5 0
+node 5 0.5 0.5 0
+node 6 1 0.5 0
+node 7 0 1 0
+node 8 0.5 1 0
+node 9 1 1 0
+node 10 0 0 0.5
+node 11 0.5 0 0.5
+node 12 1 0 0.5
+node 13 0 0.5 0.5
+node 14 0.5 0.5 0.6
+node 15 1 0.5 0.5
+node 16 0 1 0.5
+node 17 0.5 1 0.5
+node 18 1 1 0.5
+node 19 0 0 1
+node 20 0.5 0 1
+node 21 1 0 1
+node 22 0 0.5 1
+node 23 0.5 0.5 1.2
+node 24 1 0.5 1
+node 25 0 1 1
+node 26 0.5 1 1
+node 27 1 1 1
+element 1 -hex27 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+geometry_quadrilateral 1 -1. -1. 0. 2. -1. 0. -1. 2. 0. 2. 2. 0. 1.e-4
+bounda_dof 1 -geometry_quadrilateral 1 -velx -vely -velz
+bounda_time 1 0. 0. 10. 0.
+geometry_point 2 0.5 0.5 1.1 0.75
+force_edge_normal 1 -1.
+force_edge_normal_geometry 1 -geometry_point 2
+control_timestep 0 1. 1.
+target_item 0 -node_dof 19 -disx
+target_value 0 1.2736121915e-04 1.e-10
+target_item 1 -node_dof 19 -disz
+target_value 1 -8.8568550095e-04 1.e-10
+target_item 2 -node_dof 20 -disy
+target_value 2 1.8765846057e-04 1.e-10
+target_item 3 -node_dof 23 -disz
+target_value 3 -1.2711304228e-03 1.e-10
+end_data

@@ -1,0 +1,42 @@
+( C39-DEATH, global_node_dof_empty -no with a dead group_time group,
+  Professional 02-08-2026: the nodes 5 6 of the top element, dead from
+  t 0.5 on, are still driven by their bounda_dof, vely = 0.01 t at t 1 and
+  disy = sum of vely dt = 5.5e-3. With the default -yes they stay at rest.
+  Before C39-DEATH the GNU left them undriven: vely kept at 5e-3, disy
+  4e-3. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+node 5  0. 2.
+node 6  1. 2.
+element 1  -quad4 1 2 3 4
+element 2  -quad4 3 4 5 6
+element_group 1  1
+element_group 2  2
+group_type 1  -materi
+group_type 2  -materi
+group_materi_elasti_young 1  1000.
+group_materi_elasti_young 2  1000.
+group_materi_density 1  1.
+group_materi_density 2  1.
+group_materi_memory 1  -total_linear
+group_materi_memory 2  -total_linear
+bounda_dof 0  -ra 1 2 -ra -velx -vely
+force_gravity 0. -10.
+group_time 2  -1. 0.5
+global_node_dof_empty -no
+bounda_dof 1  -ra 5 6 -ra -vely
+bounda_time 1  0. 0. 1. 0.01
+control_timestep 0  0.1 1.
+target_item 1  -node_dof 5 -vely
+target_value 1  1.e-2 1.e-9
+target_item 2  -node_dof 5 -disy
+target_value 2  5.5e-3 1.e-9
+end_data

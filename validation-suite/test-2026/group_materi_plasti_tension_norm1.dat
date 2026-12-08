@@ -1,0 +1,48 @@
+(C116: group_materi_plasti_tension_norm -yes, GNU extension, restores
+ the former GNU norm criterion of group_materi_plasti_tension, the norm
+ of the positive principal stresses at most the limit. Equal biaxial
+ stretch of a plane-strain quad4, E 2, nu 0, tension 1: the circular
+ cap yields at 1/sqrt(2), sigxx = sigyy = 0.7071068,
+ eppxx = eppyy = 1 - 0.7071068/2 = 0.6464466.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+bounda_dof 0  1 -velx -vely
+bounda_time 0  0.
+bounda_dof 1  2 -vely
+bounda_dof 2  3 -velx
+bounda_dof 3  2 -velx
+bounda_time 3  1.
+bounda_dof 4  4 -velx
+bounda_time 4  1.
+bounda_dof 5  3 -vely
+bounda_time 5  1.
+bounda_dof 6  4 -vely
+bounda_time 6  1.
+bounda_time 1  0.
+bounda_time 2  0.
+group_type 0  -materi
+group_materi_elasti_young 0  2.0
+group_materi_memory 0  -total_linear
+group_materi_plasti_tension 0  1.
+group_materi_plasti_tension_norm 0  -yes
+control_timestep 0  1. 1.
+target_item 0 -node_dof 4 -sigxx
+target_value 0 0.7071068 1.e-5
+target_item 1 -node_dof 4 -sigyy
+target_value 1 0.7071068 1.e-5
+target_item 2 -node_dof 4 -eppxx
+target_value 2 0.6464466 1.e-5
+target_item 3 -node_dof 4 -eppyy
+target_value 3 0.6464466 1.e-5
+end_data

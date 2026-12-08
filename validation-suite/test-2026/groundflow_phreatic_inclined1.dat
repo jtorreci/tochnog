@@ -1,7 +1,7 @@
 ( F5 T5 U3b: inclined single groundflow_phreatic_level.
   The nodes at and above the level get the head of the level above them,
   rho*g*z_L(x), so water seeps through the column (no pressure records).
-  GNU pressure dof = head - rho*g*z_ref, z_ref = first level height (1).
+  K09: the pressure dof is the head p_total + rho*g*z (dry nodes rho*g*z_L(x)).
   The total pressures equal the Professional 02-08-2026 for the same input.
 )
 echo -no
@@ -49,7 +49,7 @@ target_value 2   -0.3571366707085 1.e-6
 target_item  3   -node_dof_calcul 6 0
 target_value 3   -0.4843235752642 1.e-6
 target_item  4   -node_dof 8 0
-target_value 4   -0.75 1.e-6
+target_value 4   -1.75 1.e-6
 target_item  5   -node_dof 12 0
-target_value 5   -1.5 1.e-6
+target_value 5   -2.5 1.e-6
 end_data

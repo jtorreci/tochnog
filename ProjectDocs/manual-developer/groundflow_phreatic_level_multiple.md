@@ -44,19 +44,21 @@
       habría aplicado encima de los dominios multiple);
     - BLOQUE NUEVO: superficie libre POR NIVEL multiple SIN `_static -yes`,
       análoga al nivel simple: para cada nodo del dominio del nivel, si
-      `coord >= level − EPS` se boundea `pres_dof = 0` (zona seca; el static de
-      `phreatic_coord` se clampea a 0 sobre el nivel) → la zona saturada queda
-      confinada bajo el nivel con su Dirichlet de superficie libre;
-    - bloque `_static -yes`: gateado con `_multiple_active()` (antes índice 0).
-- `materi.cc` (~línea 560) — sustitución de la presión de poro en la mecánica:
-  `new_pres = total_pressure` del nivel SOLO cuando NO hay registros multiple
-  (`!groundflow_phreatic_level_multiple_active()`). La rama multiple queda
-  PENDIENTE de calibración (ver "pending"): con dominios multiple + cargas de
-  head `bounda_dof -pres` (estáticas de embalse de ground19), sumar el static
-  del nivel al head resuelto duplica ρg·z_L y rompe el sistema acoplado
-  (Bi-CG breakdown → retry LU que no termina). Medido: con la sustitución
-  activa ground19 entra en breakdown; sin ella rc=0 con el MISMO flujo
-  (−0.00557923). El nivel simple (ground15/16) mantiene la sustitución.
+      `coord >= level − EPS` se boundea `pres = rho*g_vert*z_L` (dry zone;
+      `z_L` the local level height of the owning record; bounded to 0 before
+      K09, 2026-11-25) → la zona saturada queda confinada bajo el nivel con su
+      Dirichlet de superficie libre;
+    - bloque `_static -yes`: gateado con `_multiple_active()` (antes índice 0);
+      it sets `pres = p_static + rho*g_vert*z` (total = static, K09).
+- `materi.cc` (~line 560) — pore-pressure substitution in the mechanics:
+  the skeleton always receives `total_pressure` from
+  `groundflow_phreatic_coord`, with single AND multiple levels (K09,
+  2026-11-25). The former exclusion of the multiple branch
+  (`!groundflow_phreatic_level_multiple_active()`) existed because adding
+  the level static to the solved head double-counted `rho*g*z_L` (ground19
+  went into Bi-CG breakdown); with the dof in the Professional convention
+  (`total = pres - rho*g_vert*z`) there is no double count and the
+  exclusion is gone.
 - `database.cc` — 7 keywords registradas como `groundflow_phreatic_level_multiple*`
   (con guion, coincidiendo con el manual de Professional 2024; la única sigue
   siendo `groundflow_phreaticlevel` sin guion, convención del GNU).
@@ -77,17 +79,16 @@
   modo estático prescribe la presión sobre TODO el dominio, no hay zona seca
   que boundear).
 
-- Inclined level (F5 T5 U3c, 2026-11-16):
-  `groundflow_phreatic_level_reference(inod, coord, z_ref)` (groundfl.cc)
-  returns the first table height of the record that owns the node
-  (`_find`) or the coordinate (`_find_coord`); records with `_static -yes`
-  return 0 (local level kept). The multiple branch of
-  `groundflow_phreatic_coord` computes `p_total = pres_dof +
-  rho*g*(z_ref - z)`, the per-level free surface bounds `pres_dof =
-  rho*g*(level(x) - z_ref)`, and the `-topres` conversion (bounda.cc) uses
-  `z_ref`. Before, the dry nodes were bounded to 0: a hydrostatic field
-  without flow under an inclined level; the Professional gives the same
-  seepage as for a single level (probe 2x3 quad4, level `0 1 2 2.5`).
+- Inclined level (F5 T5 U3c, 2026-11-16): the per-level free surface bounds
+  the dry nodes to `pres = rho*g_vert*z_L(x)`, with `z_L(x)` the level of
+  the owning record above the node, and the multiple branch of
+  `groundflow_phreatic_coord` computes `p_total = pres - rho*g_vert*z` with
+  the local static pressure; the Professional gives the same seepage as for
+  a single level (probe 2x3 quad4, level `0 1 2 2.5`). Until K09
+  (2026-11-25) this used a shifted head (helper
+  `groundflow_phreatic_level_reference`, now removed). Test
+  `groundflow_pres_head4` (two levels by element group) checks the dof
+  against the Professional.
 
 ## External dependencies
 
@@ -100,13 +101,12 @@
   solo corre para evaluaciones con inod<0 (post points, pocas por paso). Si un
   día se evalúan muchos puntos contra mallas grandes, cachear el último
   elemento acertado o indexar por cajas.
-- El acoplamiento MECÁNICO de los niveles múltiples (sustitución
-  total_pressure en materi.cc para dominios multiple) está PENDIENTE de
-  calibración: requiere alinear primero la convención del dof pres entre los
-  loads `-pres` (head completo) y el split dinámico del nivel (ver registro de
-  ground8 en SEGUIMIENTO-CONVERGENCIA.md). ground8 (targets de to_pres, rc=0)
-  NO necesita la sustitución: sus pres dofs se resuelven a 0 (agua en reposo
-  bajo el nivel) y el perfil hidrostático sale del static del nivel en el
-  post-cálculo.
+- The MECHANICAL coupling of the multiple levels (total_pressure
+  substitution in materi.cc for multiple domains) was pending until the dof
+  convention of the `-pres` loads (full head) and the level split were
+  aligned; K09 (2026-11-25) aligned them and the substitution now applies
+  to every level. ground8 (to_pres targets): the pres dofs under each level
+  are the uniform `rho*g_vert*z_L` (water at rest) and the total comes from
+  `pres - rho*g_vert*z`.
 - `_element_geometry` acepta "all OR any" nodo del elemento en la geometría
   (patrón `geometry_method`); el manual no especifica el método.

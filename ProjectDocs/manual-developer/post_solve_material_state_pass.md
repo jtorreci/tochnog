@@ -80,8 +80,9 @@ without the gate), and the test-2014 `iface_gen`, `iface_gen_geom`,
 was the interface Mohr-Coulomb elastic-trial history (fixed in
 `interface.cc`, `manual-developer/group_interface.md` record 2026-10-11).
 With both fixes these tests are rc 0 with the pass. An interface +
-`inertia_apply` probe keeps an older GNU/Professional gap that
-the pass does not cause (BACKLOG C61). Slide and contact stay gated (C53).
+`inertia_apply` probe showed a GNU/Professional gap that
+the pass does not cause (BACKLOG C61: the Professional converges slowly
+while the interface slides; class D since 2026-11-28). Slide and contact stay gated (C53).
 
 **Slide and contact widened, gate removed (F4 T6e, BACKLOG C53,
 2026-10-11)**: the pass now calls `parallel_sys_routine( &parallel_contact )`

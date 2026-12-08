@@ -19,10 +19,9 @@
   (`L1, L2, zeta`) for `-PRISM12` and returns the 12 shape values.
 - `calcul_force.cc` — `post_element_force_calculate()` integrates the
   prism12 through `pol()` (the non-tensor path of C84).
-- `elem.cc` — in the `GROUP_INTERFACE` branch a `-PRISM12` stops with
-  "Error: an interface -prism12 is not available yet; element N" before
-  `interface_element()` (whose name dispatch would end in
-  `assert( name==-HEX8 )`).
+- `elem.cc` — in the `GROUP_INTERFACE` branch a `-PRISM12` goes to
+  `interface_element()` (2026-12-06, see
+  [interface_prism12](interface_prism12.md)).
 - `print_vt.cc` — VTK cell type 31 (see the VTK section).
 
 The continuum element loop needs nothing else (`elem.cc` dispatches on
@@ -94,10 +93,9 @@ u = 0.01 x^2 (1+z) at (0.25, 0.25, 0.5), (0.5, 0.25, 0.25),
 
 The interface status comes from `GROUP_INTERFACE` (elem.cc), not from the
 name. Manual 6.624 lists `-prism12` among the interface elements (two
-tria6 sides) and 6.158 converts an interface `-tria6` / `-prism15` to it;
-neither is implemented (PRISM12-INTERFACE, class B). The refusal sits in
-`elem()`, so a `group_interface -prism12` input stops in the first
-element loop.
+tria6 sides) and 6.158 converts an interface `-tria6` / `-prism15` to it.
+The interface element is implemented since 2026-12-06
+([interface_prism12](interface_prism12.md)); the 6.158 conversion is not.
 
 ## VTK
 
@@ -118,7 +116,8 @@ in the U9c scratch directory). The Professional drops the cell
 - PRISM12-MINIMAL (class A, the C82 / C132 owner rule): see the
   integration rule.
 - PRISM12-POST-POINT (class D): see the point location.
-- PRISM12-INTERFACE (class B): see the interface section.
+- PRISM12-INTERFACE-NODAL (class D): see
+  [interface_prism12](interface_prism12.md).
 - VTK-PRISM12 (class A, owner rule): see the VTK section.
 
 ## Verification
@@ -137,4 +136,5 @@ in the U9c scratch directory). The Professional drops the cell
 
 - BACKLOG C133: no `area()` side table (face loads), refine / split /
   mpc polishing / geometry_moving sampling do not list the element.
-- The interface `-prism12` (PRISM12-INTERFACE).
+- The interface `-prism12` with ground flow / heat, and its creation by
+  `control_mesh_convert` (see [interface_prism12](interface_prism12.md)).

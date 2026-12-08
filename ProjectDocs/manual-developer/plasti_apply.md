@@ -76,16 +76,32 @@ Self-checking inputs (`validation-suite/test-2026/`): `plasti_apply1.dat`,
 `control_plasti_apply2.dat`; rc=0 on both binaries, a changed target makes
 the GNU return rc=1.
 
+## Element plasticity (LINCALC, 2026-11-26)
+
+`materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY )` also gates:
+- `truss.cc`: the `group_truss_plasti` force limit;
+- `interface.cc`: `mc_active` of `group_interface_materi_plasti_mohr_coul_direct`;
+- `beam.cc`: `beam_plastic_hinges()` (the 3D/local beam path chosen by
+  the record is kept, only the hinges are skipped);
+- `conspr.cc`: sets `options_skip_plasticity -yes` (cohesion and friction
+  slip).
+`spring.cc` `group_spring_plasti` is not gated. Measured on the
+Professional 02-08-2026 for each case, with `plasti_apply -no`,
+`control_plasti_apply -no` (truss) and `linear_calculation_apply -yes`
+(truss, interface). `group_plasti_apply` does not gate the truss limit
+in the Professional (probe), nor in the GNU.
+
+`group_truss_plasti` reads the Professional `<compression> <tension>`
+stress limits (force in `[-c A, t A]`, `database.cc` length 2, variable);
+one value is the GNU symmetric limit, which the Professional rejects
+(class C TRUSS-PLASTI-ONE-VALUE).
+
 ## Left out / pending
 
-- `group_truss_plasti` (truss.cc), `group_spring_plasti` (spring.cc),
-  `group_interface_materi_plasti_*` (interface.cc) and beam plasticity are
-  not gated: their behaviour under `plasti_apply -no` was not measured on
-  the Professional.
+- `group_interface_materi_plasti_tension_direct` is not gated (a tension
+  probe opens the interface in both versions, so the cut-off was not
+  measurable).
 - `user_sigma` / `stress_umat` (user laws) are not gated.
-- `group_plasti_apply` (6.762, per element group) and
-  `linear_calculation_apply` (6.797, which sets `plasti_apply -no` among
-  other things) are not implemented.
 - `group_materi_plasti_hardsoil` c*cot(phi) is still used by the hardsoil
   elastic stiffness with `-no` (cohesionless in the only Pro example, so
   not discriminated).
@@ -98,10 +114,5 @@ the GNU return rc=1.
   sigyy -3.487. Professional 02-08-2026: `mohrcou2` 0; MC sigyy -3.394.
   Status: UNKNOWN root cause; investigate before touching code. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`linear_calculation_apply`; truss/spring/interface/beam plasticity
-  gating** (known difference, not decided; manual pages only). GNU:
-  `linear_calculation_apply` not implemented; `plasti_apply` does not gate
-  truss/spring/interface/beam plasticity. Professional 02-08-2026:
-  `linear_calculation_apply` sets `plasti_apply -no`; gating of the other
-  elements not measured. Status: Not implemented / not measured. Index:
+- Element plasticity gating: none (LINCALC closed 2026-11-26). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

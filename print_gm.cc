@@ -281,309 +281,692 @@ void print_gmv( long int icontrol, long int ival[] )
 }
 
 // print_gmsh - control_print_gmsh: Gmsh 2.2 ASCII output (.msh).
-// Writes the mesh once (nodes + elements, plus dummy point elements for
-// vector plots) and appends NodeData / ElementData per time step.
-// switch task: -yes (single <base>.msh, mesh written only the first time),
-// -separate_index (<base><icontrol>.msh), -separate_sequential
-// (<base><n>.msh with increasing n).
+//
+// Layout of the Tochnog Professional 02-08-2026 (BACKLOG C27, owner
+// 2026-11-25: follow the Professional except its defects; measured
+// byte-level on the Professional probes):
+//   file names: -yes and the end of the run (print_gmsh_calculation,
+//     icontrol -1) <base>.msh, created on the first print of the run, the
+//     later prints append $Comments + data blocks (mesh once);
+//     -separate_index <base>_<icontrol %03ld>.msh, rewritten per print;
+//     -separate_sequential <base>_<counter %04ld>.msh, one new file per
+//     print. Other switch values GNU accepts (e.g. -yes_sequential) act as
+//     -yes (GNU addition; the Professional rejects them).
+//   step tag of a data block = number of previous prints into that file.
+//   ids: the Tochnog node / element numbers as they are (no renumbering,
+//     gaps kept); dummy point element of node n = highest element number
+//     + n (Professional conventions; node 0 gives gmsh id 0).
+//   values: %.12e; "id v v v \n" (trailing space) or "id v\n" for the
+//     scalar record blocks node_bounda_dof_<scalar dof>, node_boundary and
+//     the post_calcul blocks.
+//   blocks, in this order: (a) node records node_bounda_dof_*,
+//     node_boundary; (b) element records element_beam_*,
+//     element_flux_temperature, element_group, element_truss_*; (c)
+//     node_<dof> for every dof; (d) node_<principal dof>_rhside; (e)
+//     element_<dof> for the integration-point dofs (unweighted mean over
+//     the points); (f) node_<post_calcul name>.
+// Deliberate divergences (Professional defects not copied, class D):
+//   quad8 written in the gmsh node order (the Professional reuses the
+//   quad4 map); rhside of the primary unknown with derivatives (the
+//   Professional reads node_rhside with the full unknown index); 2D
+//   beam_rotation_z bounda flag kept (the Professional prints only ndim
+//   components of that record); control_print_gmsh_element_data -no
+//   writes per element NODE in gmsh node order (the Professional writes
+//   the integration points as nodes, the flux component-major).
+// GNU additions: control_print_gmsh_node_method (-node,
+// -node_deformed_mesh, -node_start_refined).
+// Not written (not reproduced yet): node_bounda_force (the Professional
+// writes the prescribed bounda_force components per node; GNU keeps no
+// per-node record of them).
+
+static void gmsh_block_begin( FILE *fp, const char *kind, const char *label,
+  double time_current, long int step, long int ncomp, long int n )
+
+{
+  fprintf( fp, "$%s\n1\n\"%s\"\n1\n%.12e\n3\n%ld\n%ld\n%ld\n", kind, label,
+    time_current, step, ncomp, n );
+}
+
+static void gmsh_block_end( FILE *fp, const char *kind )
+
+{
+  fprintf( fp, "$End%s\n", kind );
+}
+
+// one value line, "dof style": "id v v v \n"
+static void gmsh_line( FILE *fp, long int id, const double *val,
+  long int ncomp )
+
+{
+  fprintf( fp, "%ld ", id );
+  for ( long int i=0; i<ncomp; i++ ) fprintf( fp, "%.12e ", val[i] );
+  fprintf( fp, "\n" );
+}
+
+// gmsh element type and node order (0-based positions in the Tochnog
+// element record); 0 when the element is not written
+static long int gmsh_element_type( long int name, const long int **order )
+
+{
+  static const long int o_bar2[] = { 0, 1 };
+  static const long int o_bar3[] = { 0, 2, 1 };
+  static const long int o_tria3[] = { 0, 1, 2 };
+  static const long int o_tria6[] = { 0, 2, 5, 1, 4, 3 };
+  static const long int o_quad4[] = { 0, 1, 3, 2 };
+  static const long int o_quad8[] = { 0, 2, 7, 5, 1, 4, 6, 3 };
+  static const long int o_quad9[] = { 0, 2, 8, 6, 1, 5, 7, 3, 4 };
+  static const long int o_tet4[] = { 0, 1, 2, 3 };
+  static const long int o_tet10[] = { 0, 5, 9, 2, 3, 8, 6, 1, 7, 4 };
+  static const long int o_prism6[] = { 0, 1, 2, 3, 4, 5 };
+  static const long int o_hex8[] = { 0, 1, 3, 2, 4, 5, 7, 6 };
+  static const long int o_hex27[] = { 0, 6, 24, 18, 2, 8, 26, 20, 3, 9, 1,
+    15, 7, 21, 25, 19, 5, 11, 17, 23, 12, 4, 10, 16, 22, 14, 13 };
+
+  if ( name==-BAR2 || name==-TRUSS || name==-BEAM || name==-TRUSSBEAM ) {
+    *order = o_bar2; return 1;
+  }
+  else if ( name==-BAR3 ) { *order = o_bar3; return 8; }
+  else if ( name==-TRIA3 ) { *order = o_tria3; return 2; }
+  else if ( name==-TRIA6 ) { *order = o_tria6; return 9; }
+  else if ( name==-QUAD4 ) { *order = o_quad4; return 3; }
+  else if ( name==-QUAD8 ) { *order = o_quad8; return 16; }
+  else if ( name==-QUAD9 ) { *order = o_quad9; return 10; }
+  else if ( name==-TET4 ) { *order = o_tet4; return 4; }
+  else if ( name==-TET10 ) { *order = o_tet10; return 11; }
+  else if ( name==-PRISM6 ) { *order = o_prism6; return 6; }
+  else if ( name==-HEX8 ) { *order = o_hex8; return 5; }
+  else if ( name==-HEX27 ) { *order = o_hex27; return 12; }
+  *order = NULL;
+  return 0;
+}
+
+static long int gmsh_element_nnod( long int gtype )
+
+{
+  switch ( gtype ) {
+    case 1: return 2;
+    case 8: return 3;
+    case 2: return 3;
+    case 9: return 6;
+    case 3: return 4;
+    case 16: return 8;
+    case 10: return 9;
+    case 4: return 4;
+    case 11: return 10;
+    case 6: return 6;
+    case 5: return 8;
+    case 12: return 27;
+  }
+  return 0;
+}
+
+// number of primary unknowns of the dof starting at primary unknown ipuknwn
+static long int gmsh_dof_count( long int ipuknwn, long int npuknwn_,
+  long int nder_, const long int *dof_type )
+
+{
+  long int n = 1;
+  while ( ipuknwn+n<npuknwn_ &&
+          dof_type[(ipuknwn+n)*nder_]==dof_type[ipuknwn*nder_] ) n++;
+  return n;
+}
+
+// gmsh components of a dof (1 scalar, 3 vector, 9 matrix; 0 = not
+// printed) and the first component the n primary unknowns go to: the
+// beam rotation is always written as a 3-vector, its single 2D unknown
+// (rotz) in the z component (Professional layout)
+static long int gmsh_dof_ncomp( long int type, long int dsvm, long int n,
+  long int *offset )
+
+{
+  *offset = 0;
+  if ( type==-BEAM_ROTATION && n<=3 ) { *offset = 3 - n; return 3; }
+  if ( dsvm==-MATRIX && n==6 ) return 9;
+  if ( dsvm==-VECTOR && n<=3 ) return 3;
+  if ( n==1 ) return 1;
+  if ( n<=3 ) return 3;
+  return 0;
+}
+
+// values of a dof from a record holding its primary unknowns at stride
+// `stride` (rec = record + first unknown); matrices (6 stored Voigt
+// components) as the full 3x3 tensor row by row
+static void gmsh_dof_values( const double *rec, long int stride,
+  long int ncomp, long int n, long int offset, double *val )
+
+{
+  long int i=0, k=0, l=0;
+  if ( ncomp==9 ) {
+    for ( k=0; k<MDIM; k++ )
+      for ( l=0; l<MDIM; l++ )
+        val[k*MDIM+l] = rec[stress_indx(k,l)*stride];
+  }
+  else {
+    for ( i=0; i<ncomp; i++ )
+      val[i] = ( i>=offset && i-offset<n ) ? rec[(i-offset)*stride] : 0.;
+  }
+}
+
 void print_gmsh( long int icontrol, long int task )
 
 {
-  long int inod=0, element=0, max_node=0, max_element=0, nnol=0, name=0,
-    length=0, idim=0, ipuknwn=0,
-    nder_=0, nuknwn_=0, element_group=0, swit=0, ldum=0, first=1,
-    dummy=-YES, element_data=-YES, node_method=-NODE;
-  long int idum[1], *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
-    *nodes=NULL, *el=NULL;
-  double ddum[1], time_current=0., coord[MDIM], *node_dof=NULL;
-  char filename[MCHAR], str[MCHAR];
+  long int inod=0, element=0, max_node=-1, max_element=-1, length=0,
+    idim=0, ipuknwn=0, iuknwn=0, n=0, ncomp=0, i=0, k=0, swit=0, ldum=0,
+    step=0, gtype=0, nwritten=0, nnode=0, icalcul=0, ncalcul=0, offset=0,
+    dummy=-YES, element_data=-YES, node_method=-NODE, element_group=0;
+  long int idum[1], *dof_type=NULL, *dof_scal_vec_mat=NULL,
+    *dof_principal=NULL, *dof_element_dof=NULL, *el=NULL;
+  const long int *order=NULL;
+  double ddum[1], time_current=0., coord[MDIM], val[MDIM*MDIM],
+    sum[MDIM*MDIM], *node_dof=NULL;
+  char filename[MCHAR], label[MCHAR], kind[MCHAR];
+  static long int gmsh_yes_prints=0, gmsh_sequential=0;
+  static double gmsh_yes_time=0.;
 
   swit = set_swit(-1,-1,"print_gmsh");
   if ( swit ) pri( "In routine PRINT_GMSH" );
 
   // options (per control record): control_print_gmsh_dummy (default -yes),
-  // gmsh_element_data (default -yes -> ElementData; -no -> ElementNodeData),
-  // gmsh_node_method (default -node).
+  // control_print_gmsh_element_data (default -yes -> ElementData; -no ->
+  // ElementNodeData), control_print_gmsh_node_method (default -node).
   // The global print_gmsh_dummy (6.992) / print_gmsh_node_type (6.993)
   // are the defaults of the control records (control index overrules).
   dummy = print_option( PRINT_GMSH_DUMMY, CONTROL_PRINT_GMSH_DUMMY,
     icontrol, -YES );
-  db( CONTROL_PRINT_GMSH_ELEMENT_DATA, icontrol, &element_data, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( icontrol>=0 )
+    db( CONTROL_PRINT_GMSH_ELEMENT_DATA, icontrol, &element_data, ddum, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
   node_method = print_option( PRINT_GMSH_NODE_TYPE,
     CONTROL_PRINT_GMSH_NODE_METHOD, icontrol, -NODE );
 
-  db_version_copy( VERSION_NORMAL, VERSION_PRINT );
-  renumbering( VERSION_PRINT, NO, 0, 0, idum, idum );
-  db_highest_index( NODE, max_node, VERSION_PRINT );
-  db_highest_index( ELEMENT, max_element, VERSION_PRINT );
+  db_highest_index( NODE, max_node, VERSION_NORMAL );
+  db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_node<0 || max_element<0 ) return;
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
-  // print_gmsh_calculation (end of the run, icontrol -1): skip when the
-  // <base>.msh file already holds the state at this time (a
-  // control_print_gmsh -yes at the last time step; = Professional).
-  {
-    static long int gmsh_yes_printed=0;
-    static double gmsh_yes_time=0.;
-    if ( task==-YES ) {
-      if ( icontrol<0 && gmsh_yes_printed && gmsh_yes_time==time_current ) {
-        db_version_delete( VERSION_PRINT );
-        return;
-      }
-      gmsh_yes_printed = 1; gmsh_yes_time = time_current;
-    }
-  }
-  nder_ = nder;
-  nuknwn_ = nuknwn;
 
-  dof_label = get_new_int(MUKNWN);
+  // file name and step tag
+  long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL )
+    && icontrol>=0;
+  if      ( separate && task==-SEPARATE_INDEX )
+    snprintf( filename, MCHAR, "%s_%03ld.msh", data_file_base, icontrol );
+  else if ( separate )
+    snprintf( filename, MCHAR, "%s_%04ld.msh", data_file_base,
+      gmsh_sequential++ );
+  else {
+    // print_gmsh_calculation (end of the run, icontrol -1): skip when the
+    // <base>.msh file already holds the state at this time (a
+    // control_print_gmsh -yes at the last time step; = Professional).
+    if ( icontrol<0 && gmsh_yes_prints>0 && gmsh_yes_time==time_current ) {
+      if ( swit ) pri( "Out routine PRINT_GMSH" );
+      return;
+    }
+    snprintf( filename, MCHAR, "%s.msh", data_file_base );
+  }
+  long int write_mesh = separate || gmsh_yes_prints==0;
+  if ( !separate ) {
+    step = gmsh_yes_prints++;
+    gmsh_yes_time = time_current;
+  }
+  FILE *fp = fopen( filename, write_mesh ? "w" : "a" );
+  if ( fp==NULL ) {
+    cout << "\nError: cannot open the control_print_gmsh file " << filename
+      << "\n";
+    exit_tn_on_error();
+  }
+
+  long int npuknwn_ = nder>0 ? nuknwn/nder : 0;
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  nodes = get_new_int(MAXIMUM_NODE);
+  dof_principal = get_new_int(MUKNWN);
+  dof_element_dof = get_new_int(MUKNWN);
   el = get_new_int(MAXIMUM_NODE+1);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  array_set( dof_principal, -1, MUKNWN );
+  array_set( dof_element_dof, -NO, MUKNWN );
   db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL,
     GET_IF_EXISTS );
+  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( DOF_ELEMENT_DOF, 0, dof_element_dof, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
 
-  // file name: -yes -> <base>.msh (mesh once); -separate_index ->
-  // <base><icontrol>.msh; -separate_sequential -> <base><n>.msh.
-  strcpy( filename, data_file_base );
-  if      ( task==-SEPARATE_INDEX && icontrol>=0 ) {
-    long_to_a( icontrol, str );
-    strcat( filename, str );
-  }
-  else if ( task==-SEPARATE_SEQUENTIAL ) {
-    static long int gmsh_seq=0;
-    long_to_a( gmsh_seq++, str );
-    strcat( filename, str );
-  }
-  strcat( filename, ".msh" );
-
-  {
-    std::ifstream fexists( filename );
-    first = !fexists.is_open();
-    fexists.close();
+  // written elements: the supported types, in element number order
+  for ( inod=0; inod<=max_node; inod++ )
+    if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) nnode++;
+  long int any_beam=0, any_truss=0;
+  for ( element=0; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    gtype = gmsh_element_type( el[0], &order );
+    if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
+    nwritten++;
+    if ( el[0]==-BEAM || el[0]==-TRUSSBEAM ) any_beam = 1;
+    if ( el[0]==-TRUSS || el[0]==-TRUSSBEAM ) any_truss = 1;
   }
 
-  std::ofstream out( filename, std::ios::app );
-  out.precision(TN_PRECISION);
-
-  if ( first ) {
-    out << "$MeshFormat\n";
-    out << "2.2 0 8\n";
-    out << "$EndMeshFormat\n";
-
-    out << "$Nodes\n" << max_node+1 << "\n";
+  // header (every print) and mesh (once per file)
+  fprintf( fp, "$Comments\ntochnog gmsh file from calculation %s\n"
+    "$EndComments\n", data_file );
+  if ( write_mesh ) {
+    fprintf( fp, "$MeshFormat\n2.2 0 8\n$EndMeshFormat\n" );
+    fprintf( fp, "$Nodes\n%ld\n", nnode );
     for ( inod=0; inod<=max_node; inod++ ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+      array_set( coord, 0., MDIM );
+      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
       if ( node_method==-NODE_DEFORMED_MESH && materi_displacement ) {
-        node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-        out << inod+1;
+        node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
         for ( idim=0; idim<ndim; idim++ )
-          out << " " << coord[idim]+node_dof[dis_indx+idim*nder_];
-        for ( idim=ndim; idim<MDIM; idim++ ) out << " 0";
+          coord[idim] += node_dof[dis_indx+idim*nder];
       }
       else if ( node_method==-NODE_START_REFINED &&
-                db_active_index( NODE_START_REFINED, inod, VERSION_PRINT ) ) {
-        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_PRINT, GET );
-        out << inod+1;
-        // ndim values are stored (z of a 2D mesh was stack garbage)
-        for ( idim=0; idim<ndim; idim++ ) out << " " << coord[idim];
-        for ( idim=ndim; idim<MDIM; idim++ ) out << " 0";
+                db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
+        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      fprintf( fp, "%ld", inod );
+      for ( idim=0; idim<MDIM; idim++ ) {
+        if ( idim<ndim ) fprintf( fp, " %.12e", coord[idim] );
+        else fprintf( fp, " 0.0" );
       }
-      else {
-        out << inod+1;
-        for ( idim=0; idim<ndim; idim++ ) out << " " << coord[idim];
-        for ( idim=ndim; idim<MDIM; idim++ ) out << " 0";
-      }
-      out << "\n";
+      fprintf( fp, " \n" );
     }
-    out << "$EndNodes\n";
+    fprintf( fp, "$EndNodes\n" );
 
-    // element connectivity (Gmsh 2.2 types; node order matches print_vtk)
-    out << "$Elements\n";
-    // dummy point element in each node for vector-field plots (group 1234)
-    long int ntotal = max_element+1;
-    if ( dummy!=-NO ) ntotal += max_node+1;
-    out << ntotal << "\n";
-    long int nelem=0;
+    fprintf( fp, "$Elements\n%ld\n", nwritten + ( dummy!=-NO ? nnode : 0 ) );
     for ( element=0; element<=max_element; element++ ) {
-      if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
-      name = el[0];
-      nnol = length - 1; array_move( &el[1], nodes, nnol );
-      if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_PRINT, GET );
-      else
-        element_group = 0;
-      if      ( name==-BAR2 ) {
-        nelem++;
-        out << nelem << " 1 2 " << element_group << " " << element_group;
-        out << " " << nodes[0]+1 << " " << nodes[1]+1 << "\n";
-      }
-      else if ( name==-TRIA3 ) {
-        nelem++;
-        out << nelem << " 2 2 " << element_group << " " << element_group;
-        out << " " << nodes[0]+1 << " " << nodes[1]+1 << " " << nodes[2]+1 << "\n";
-      }
-      else if ( name==-QUAD4 ) {
-        nelem++;
-        out << nelem << " 3 2 " << element_group << " " << element_group;
-        out << " " << nodes[0]+1 << " " << nodes[1]+1 << " " << nodes[3]+1
-            << " " << nodes[2]+1 << "\n";
-      }
-      else if ( name==-TET4 ) {
-        nelem++;
-        out << nelem << " 4 2 " << element_group << " " << element_group;
-        out << " " << nodes[0]+1 << " " << nodes[1]+1 << " " << nodes[2]+1
-            << " " << nodes[3]+1 << "\n";
-      }
-      else if ( name==-HEX8 ) {
-        nelem++;
-        out << nelem << " 5 2 " << element_group << " " << element_group;
-        out << " " << nodes[0]+1 << " " << nodes[1]+1 << " " << nodes[3]+1
-            << " " << nodes[2]+1 << " " << nodes[4]+1 << " " << nodes[5]+1
-            << " " << nodes[7]+1 << " " << nodes[6]+1 << "\n";
-      }
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      gtype = gmsh_element_type( el[0], &order );
+      if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
+      element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      fprintf( fp, "%ld %ld 2 %ld %ld", element, gtype, element_group,
+        element_group );
+      for ( i=0; i<gmsh_element_nnod(gtype); i++ )
+        fprintf( fp, " %ld", el[1+order[i]] );
+      fprintf( fp, " \n" );
     }
     if ( dummy!=-NO ) {
+      // dummy point element per node for vector-field plots
       for ( inod=0; inod<=max_node; inod++ ) {
-        nelem++;
-        out << nelem << " 15 2 1234 1234 " << inod+1 << "\n";
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        fprintf( fp, "%ld 15 2 1234 1    %ld\n", max_element+inod, inod );
       }
     }
-    out << "$EndElements\n";
+    fprintf( fp, "$EndElements\n" );
+
+    // physical names: the groups with a group_type record (= Professional:
+    // the group number is written as the physical dimension too)
+    long int max_group=-1, ngroup=0, igroup=0;
+    db_max_index( GROUP_TYPE, max_group, VERSION_NORMAL, GET );
+    for ( igroup=0; igroup<=max_group; igroup++ )
+      if ( db_active_index( GROUP_TYPE, igroup, VERSION_NORMAL ) ) ngroup++;
+    fprintf( fp, "$PhysicalNames\n%ld\n", ngroup );
+    for ( igroup=0; igroup<=max_group; igroup++ )
+      if ( db_active_index( GROUP_TYPE, igroup, VERSION_NORMAL ) )
+        fprintf( fp, "%ld %ld \"group_%ld\"\n", igroup, igroup, igroup );
+    fprintf( fp, "$EndPhysicalNames\n" );
   }
 
-  // node / element data for each exported dof (append per time step)
-  // One set of node_/element_ blocks per component of each PRIMARY
-  // unknown, as in print_vt.cc and print_dof (BACKLOG C23/C24): the
-  // primary unknown ipuknwn starts at iuknwn = ipuknwn*nder_, the dof_*
-  // arrays are indexed by iuknwn (set for every value AND derivative of
-  // the dof) and a vector/matrix dof spans nval primary unknowns. Looping
-  // ipuknwn over nuknwn_ wrote shifted duplicate blocks and, with
-  // derivatives, read node_dof past the end of the record. Field names
-  // use the dof type (materi_velocity, condif_temperature, ...) as the
-  // Professional does; components get _0/_1/_2 (vector) or _xx.. (matrix).
-  long int npuknwn_ = nder_>0 ? nuknwn_/nder_ : 0;
-  if ( npuknwn_>0 ) {
-    long int nval = 1;
-    for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=nval ) {
-      long int iuknwn = ipuknwn*nder_;
-      long int dsvm = dof_scal_vec_mat[iuknwn];
-      nval = 1;
-      if ( dsvm!=-SCALAR && dsvm!=-VECTOR && dsvm!=-MATRIX ) continue;
-      if      ( dsvm==-VECTOR ) nval = ndim;
-      else if ( dsvm==-MATRIX ) nval = 6;
-      long int base_indx = iuknwn;
-      for ( idim=0; idim<nval; idim++ ) {
-        char label[MCHAR];
-        if      ( dsvm==-SCALAR )
-          strcpy( label, db_name(dof_type[iuknwn]) );
-        else if ( dsvm==-VECTOR ) {
-          sprintf( label, "%s_%ld", db_name(dof_type[iuknwn]), idim );
-        }
-        else {
-          // matrix: idim 0..5 = xx,yy,zz,xy,xz,yz (Voigt)
-          const char* comp[6] = { "xx","yy","zz","xy","xz","yz" };
-          sprintf( label, "%s_%s", db_name(dof_type[iuknwn]), comp[idim] );
-        }
-        // node_* data
-        out << "$NodeData\n";
-        out << "1\n\"node_" << label << "\"\n1\n" << time_current
-            << "\n3\n0\n0\n1\n" << max_node+1 << "\n";
-        for ( inod=0; inod<=max_node; inod++ ) {
-          node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-          long int indx = base_indx;
-          if      ( dsvm==-VECTOR )
-            indx = base_indx + idim*nder_;
-          else if ( dsvm==-MATRIX ) {
-            long int kk, ll;
-            if      ( idim==0 ) { kk=0; ll=0; }
-            else if ( idim==1 ) { kk=1; ll=1; }
-            else if ( idim==2 ) { kk=2; ll=2; }
-            else if ( idim==3 ) { kk=0; ll=1; }
-            else if ( idim==4 ) { kk=0; ll=2; }
-            else                 { kk=1; ll=2; }
-            indx = base_indx + stress_indx(kk,ll)*nder_;
-          }
-          out << inod+1 << " " << node_dof[indx] << "\n";
-        }
-        out << "$EndNodeData\n";
-
-        // element_* data: averaged over the element (ElementData) or
-        // per element node (ElementNodeData), per gmsh_element_data.
-        long int nact=0;
-        for ( element=0; element<=max_element; element++ )
-          if ( db_active_index( ELEMENT, element, VERSION_PRINT ) ) nact++;
-        out << "$" << ( element_data==-NO ? "ElementNodeData" : "ElementData" )
-            << "\n";
-        out << "1\n\"element_" << label << "\"\n1\n" << time_current
-            << "\n3\n0\n0\n1\n" << nact << "\n";
-        for ( element=0; element<=max_element; element++ ) {
-          if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-          db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
-          name = el[0];
-          nnol = length - 1; array_move( &el[1], nodes, nnol );
-          double sum=0.;
-          for ( inod=0; inod<nnol; inod++ ) {
-            node_dof = db_dbl( NODE_DOF, nodes[inod], VERSION_PRINT );
-            long int indx = base_indx;
-            if      ( dsvm==-VECTOR )
-              indx = base_indx + idim*nder_;
-            else if ( dsvm==-MATRIX ) {
-              long int kk, ll;
-              if      ( idim==0 ) { kk=0; ll=0; }
-              else if ( idim==1 ) { kk=1; ll=1; }
-              else if ( idim==2 ) { kk=2; ll=2; }
-              else if ( idim==3 ) { kk=0; ll=1; }
-              else if ( idim==4 ) { kk=0; ll=2; }
-              else                 { kk=1; ll=2; }
-              indx = base_indx + stress_indx(kk,ll)*nder_;
+  // (a) node record blocks. node_bounda_dof_<dof>: 1 where the primary
+  // unknown is prescribed (node_bounded), one block per component of a
+  // vector dof; dof families in the Professional record order
+  // materi_velocity, beam_rotation, condif_temperature,
+  // groundflow_pressure, then the other principal dofs.
+  {
+    long int family[4] = { -MATERI_VELOCITY, -BEAM_ROTATION,
+      -CONDIF_TEMPERATURE, -GROUNDFLOW_PRESSURE };
+    for ( long int pass=0; pass<5; pass++ ) {
+      for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=n ) {
+        iuknwn = ipuknwn*nder;
+        n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+        if ( dof_principal[iuknwn]<0 ) continue;
+        long int fam = -1;
+        for ( k=0; k<4; k++ ) if ( dof_type[iuknwn]==family[k] ) fam = k;
+        if ( pass<4 ? fam!=pass : fam>=0 ) continue;
+        ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn],
+          n, &offset );
+        if ( ncomp!=1 && ncomp!=3 ) continue;
+        for ( long int icomp=0; icomp<(ncomp==1 ? 1 : offset+n); icomp++ ) {
+          if ( ncomp==1 )
+            snprintf( label, MCHAR, "node_bounda_dof_%s",
+              db_name(dof_type[iuknwn]) );
+          else
+            snprintf( label, MCHAR, "node_bounda_dof_%s_%c",
+              db_name(dof_type[iuknwn]), (char)('x'+icomp) );
+          gmsh_block_begin( fp, "NodeData", label, time_current, step,
+            ncomp, nnode );
+          for ( inod=0; inod<=max_node; inod++ ) {
+            if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+            long int bounded = 0;
+            if ( icomp>=offset &&
+                 db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) )
+              bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL )
+                [ipuknwn+icomp-offset];
+            if ( ncomp==1 )
+              fprintf( fp, "%ld %.12e\n", inod, bounded ? 1. : 0. );
+            else {
+              array_set( val, 0., 3 );
+              if ( bounded ) val[icomp] = 1.;
+              gmsh_line( fp, inod, val, 3 );
             }
-            sum += node_dof[indx];
           }
-          double avg = ( nnol>0 ) ? sum/((double)nnol) : 0.;
-          if ( element_data==-NO ) {
-            out << element+1 << " " << nnol;
-            for ( inod=0; inod<nnol; inod++ ) {
-              node_dof = db_dbl( NODE_DOF, nodes[inod], VERSION_PRINT );
-              long int indx = base_indx;
-              if      ( dsvm==-VECTOR )
-                indx = base_indx + idim*nder_;
-              else if ( dsvm==-MATRIX ) {
-                long int kk, ll;
-                if      ( idim==0 ) { kk=0; ll=0; }
-                else if ( idim==1 ) { kk=1; ll=1; }
-                else if ( idim==2 ) { kk=2; ll=2; }
-                else if ( idim==3 ) { kk=0; ll=1; }
-                else if ( idim==4 ) { kk=0; ll=2; }
-                else                 { kk=1; ll=2; }
-                indx = base_indx + stress_indx(kk,ll)*nder_;
-              }
-              out << " " << nodes[inod]+1 << " " << node_dof[indx];
-            }
-            out << "\n";
-          }
-          else {
-            out << element+1 << " " << avg << "\n";
-          }
+          gmsh_block_end( fp, "NodeData" );
         }
-        out << "$End" << ( element_data==-NO ? "ElementNodeData" : "ElementData" )
-            << "\n";
       }
     }
   }
+  // node_boundary: 1 on the mesh boundary (the node_boundary records when
+  // they exist, else the sides no other element shares, as
+  // mesh_boundary_set); written when the mesh has side-bearing elements
+  // (= Professional: not for a truss / beam only mesh)
+  {
+    long int max_boundary = -1, max_node_alloc = -1, have_boundary = 0;
+    db_max_index( NODE, max_node_alloc, VERSION_NORMAL, GET );
+    long int *on_boundary = get_new_int( scalar_imax( max_node,
+      max_node_alloc ) + 1 );
+    db_max_index( NODE_BOUNDARY, max_boundary, VERSION_NORMAL, GET );
+    if ( max_boundary>=0 ) {
+      have_boundary = 1;
+      for ( inod=0; inod<=max_node; inod++ ) {
+        long int node_boundary = -NO;
+        if ( inod<=max_boundary )
+          db( NODE_BOUNDARY, inod, &node_boundary, ddum, ldum,
+            VERSION_NORMAL, GET_IF_EXISTS );
+        on_boundary[inod] = node_boundary==-YES;
+      }
+    }
+    else
+      have_boundary = mesh_boundary_nodes( on_boundary, NULL );
+    if ( have_boundary && nwritten>0 ) {
+      gmsh_block_begin( fp, "NodeData", "node_boundary", time_current, step,
+        1, nnode );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        fprintf( fp, "%ld %.12e\n", inod, on_boundary[inod] ? 1. : 0. );
+      }
+      gmsh_block_end( fp, "NodeData" );
+    }
+    delete[] on_boundary;
+  }
+  // node_force_gravity: density * gravity averaged over the elements of the
+  // node, 3 components (= Professional; same values as the FRD FORCE_GR)
+  {
+    double *fg = print_force_gravity_nodal( max_node );
+    if ( fg!=NULL ) {
+      gmsh_block_begin( fp, "NodeData", "node_force_gravity", time_current,
+        step, 3, nnode );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        gmsh_line( fp, inod, &fg[inod*3], 3 );
+      }
+      gmsh_block_end( fp, "NodeData" );
+      delete[] fg;
+    }
+  }
 
-  out.close();
+  // element blocks: ElementData (one line per written element) or, with
+  // control_print_gmsh_element_data -no, ElementNodeData (the element
+  // value repeated for every element node, written in gmsh node order)
+  strcpy( kind, element_data==-NO ? "ElementNodeData" : "ElementData" );
+  // (b) element record blocks. which: 0..4 element_beam_force_y,
+  // _force_z, _moment_x, _moment_y, _moment_z; 5 element_flux_temperature;
+  // 6 element_group; 7 element_truss_force; 8 element_truss_strain
+  for ( long int which=0; which<9 && nwritten>0; which++ ) {
+    if      ( which<5 ) {
+      if ( !any_beam ) continue;
+      const char *bn[5] = { "element_beam_force_y", "element_beam_force_z",
+        "element_beam_moment_x", "element_beam_moment_y",
+        "element_beam_moment_z" };
+      strcpy( label, bn[which] );
+      ncomp = 3;
+    }
+    else if ( which==5 ) {
+      if ( !condif_temperature ) continue;
+      strcpy( label, "element_flux_temperature" );
+      ncomp = 3;
+    }
+    else if ( which==6 ) {
+      strcpy( label, "element_group" );
+      ncomp = 1;
+    }
+    else {
+      if ( !any_truss ) continue;
+      strcpy( label, which==7 ? "element_truss_force" :
+        "element_truss_strain" );
+      ncomp = 3;
+    }
+    gmsh_block_begin( fp, kind, label, time_current, step, ncomp,
+      nwritten );
+    for ( element=0; element<=max_element; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      gtype = gmsh_element_type( el[0], &order );
+      if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
+      array_set( val, 0., MDIM*MDIM );
+      if ( which<5 ) {
+        // f = ( -end 1 + end 2 ) / 2 of local force_moment component
+        // which+1, along the local axis (rows of element_beam_direction)
+        if ( ( el[0]==-BEAM || el[0]==-TRUSSBEAM ) &&
+             db_active_index( ELEMENT_BEAM_FORCE_MOMENT, element,
+               VERSION_NORMAL ) &&
+             db_active_index( ELEMENT_BEAM_DIRECTION, element,
+               VERSION_NORMAL ) ) {
+          double *fm = db_dbl( ELEMENT_BEAM_FORCE_MOMENT, element,
+            VERSION_NORMAL );
+          double *dir = db_dbl( ELEMENT_BEAM_DIRECTION, element,
+            VERSION_NORMAL );
+          k = which + 1;
+          double f = ( -fm[k] + fm[6+k] ) / 2.;
+          long int axis = k<3 ? k : k-3;
+          for ( idim=0; idim<MDIM; idim++ )
+            val[idim] = f * dir[axis*MDIM+idim];
+        }
+      }
+      else if ( which==5 ) {
+        if ( db_active_index( ELEMENT_FLUX_TEMPERATURE, element,
+             VERSION_NORMAL ) ) {
+          double *flux = db_dbl( ELEMENT_FLUX_TEMPERATURE, element,
+            VERSION_NORMAL );
+          long int npoint = db_len( ELEMENT_FLUX_TEMPERATURE, element,
+            VERSION_NORMAL ) / ndim;
+          for ( long int ipoint=0; ipoint<npoint; ipoint++ )
+            for ( idim=0; idim<ndim; idim++ )
+              val[idim] += flux[ipoint*ndim+idim];
+          if ( npoint>0 )
+            for ( idim=0; idim<ndim; idim++ ) val[idim] /= npoint;
+        }
+      }
+      else if ( which==6 ) {
+        element_group = 0;
+        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+          VERSION_NORMAL, GET_IF_EXISTS );
+        val[0] = (double) element_group;
+      }
+      else {
+        if ( ( el[0]==-TRUSS || el[0]==-TRUSSBEAM ) &&
+             db_active_index( ELEMENT_TRUSS_DIRECTION, element,
+               VERSION_NORMAL ) ) {
+          double scalar = 0.;
+          db( which==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element,
+            idum, &scalar, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+          double *dir = db_dbl( ELEMENT_TRUSS_DIRECTION, element,
+            VERSION_NORMAL );
+          for ( idim=0; idim<ndim; idim++ ) val[idim] = scalar * dir[idim];
+        }
+      }
+      if ( element_data==-NO ) {
+        long int nnod = gmsh_element_nnod( gtype );
+        fprintf( fp, "%ld %ld ", element, nnod );
+        for ( i=0; i<nnod; i++ )
+          for ( k=0; k<ncomp; k++ ) fprintf( fp, "%.12e ", val[k] );
+        fprintf( fp, "\n" );
+      }
+      else
+        gmsh_line( fp, element, val, ncomp );
+    }
+    gmsh_block_end( fp, kind );
+  }
 
-  db_version_delete( VERSION_PRINT );
-  delete[] dof_label;
+  // (c) node_<dof>: every dof, value entries of node_dof
+  // (d) node_<principal dof>_rhside: node_rhside of the primary unknown
+  for ( long int rhside=0; rhside<2; rhside++ ) {
+    for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=n ) {
+      iuknwn = ipuknwn*nder;
+      n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+      if ( rhside && dof_principal[iuknwn]<0 ) continue;
+      ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
+        &offset );
+      if ( ncomp==0 ) continue;
+      snprintf( label, MCHAR, rhside ? "node_%s_rhside" : "node_%s",
+        db_name(dof_type[iuknwn]) );
+      gmsh_block_begin( fp, "NodeData", label, time_current, step, ncomp,
+        nnode );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        array_set( val, 0., MDIM*MDIM );
+        if ( rhside ) {
+          if ( db_active_index( NODE_RHSIDE, inod, VERSION_NORMAL ) )
+            gmsh_dof_values( db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL ) +
+              ipuknwn, 1, ncomp, n, offset, val );
+        }
+        else if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
+          gmsh_dof_values( db_dbl( NODE_DOF, inod, VERSION_NORMAL ) + iuknwn,
+            nder, ncomp, n, offset, val );
+        gmsh_line( fp, inod, val, ncomp );
+      }
+      gmsh_block_end( fp, "NodeData" );
+    }
+  }
+
+  // (e) element_<dof>: dofs with dof_element_dof -yes, unweighted mean over
+  // the integration points of element_intpnt_dof (element nodes' node_dof
+  // mean when the element has no integration-point record)
+  for ( ipuknwn=0; ipuknwn<npuknwn_ && nwritten>0; ipuknwn+=n ) {
+    iuknwn = ipuknwn*nder;
+    n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+    if ( dof_element_dof[iuknwn]!=-YES ) continue;
+    ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
+      &offset );
+    if ( ncomp==0 ) continue;
+    snprintf( label, MCHAR, "element_%s", db_name(dof_type[iuknwn]) );
+    gmsh_block_begin( fp, kind, label, time_current, step, ncomp, nwritten );
+    for ( element=0; element<=max_element; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      gtype = gmsh_element_type( el[0], &order );
+      if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
+      long int nnol = length - 1, npoint = 0, nmean = 0;
+      array_set( sum, 0., MDIM*MDIM );
+      if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
+        npoint = db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) /
+          nuknwn;
+        if ( db_active_index( ELEMENT_INTPNT_NPOINT, element,
+             VERSION_NORMAL ) ) {
+          long int np = 0;
+          db( ELEMENT_INTPNT_NPOINT, element, &np, ddum, ldum,
+            VERSION_NORMAL, GET );
+          if ( np>0 && np<npoint ) npoint = np;
+        }
+      }
+      if ( npoint>0 ) {
+        double *ipdof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+        for ( long int ipoint=0; ipoint<npoint; ipoint++ ) {
+          gmsh_dof_values( ipdof + ipoint*nuknwn + iuknwn, nder, ncomp, n,
+            offset, val );
+          for ( k=0; k<ncomp; k++ ) sum[k] += val[k];
+        }
+        nmean = npoint;
+      }
+      else {
+        for ( i=0; i<nnol; i++ ) {
+          if ( !db_active_index( NODE_DOF, el[1+i], VERSION_NORMAL ) )
+            continue;
+          gmsh_dof_values( db_dbl( NODE_DOF, el[1+i], VERSION_NORMAL ) +
+            iuknwn, nder, ncomp, n, offset, val );
+          for ( k=0; k<ncomp; k++ ) sum[k] += val[k];
+          nmean++;
+        }
+      }
+      for ( k=0; k<ncomp; k++ ) val[k] = nmean>0 ? sum[k]/nmean : 0.;
+      if ( element_data==-NO ) {
+        long int nnod = gmsh_element_nnod( gtype );
+        fprintf( fp, "%ld %ld ", element, nnod );
+        for ( i=0; i<nnod; i++ )
+          for ( k=0; k<ncomp; k++ ) fprintf( fp, "%.12e ", val[k] );
+        fprintf( fp, "\n" );
+      }
+      else
+        gmsh_line( fp, element, val, ncomp );
+    }
+    gmsh_block_end( fp, kind );
+  }
+
+  // (f) post_calcul: node_dof_calcul, named
+  // node_<unknown>_<operator>_<result name>. Professional probes: q5many
+  // post_calcul -groundflow_pressure -total_pressure ->
+  // node_groundflow_pressure_total_pressure_to_pres (scalar line style);
+  // c27/verify v5 -materi_stress -privec -> one 3-component block per
+  // eigenvector, node_materi_stress_privec_<x name>_<y name>_<z name>, the
+  // z value written as a literal 0.0 in 2D. The groundflow pressure
+  // operators -total/-static/-dynamic are named <operator>_pressure.
+  long int *unknown_operat = get_new_int( DATA_ITEM_SIZE );
+  long int *calcul_svm = get_new_int( DATA_ITEM_SIZE );
+  if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET )>=0 )
+    db( POST_CALCUL_SCAL_VEC_MAT, 0, calcul_svm, ddum, ncalcul,
+      VERSION_NORMAL, GET );
+  long int have_operat = ncalcul>0 && db( POST_CALCUL_UNKNOWN_OPERAT, 0,
+    unknown_operat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
+    ldum>=2*ncalcul;
+  long int nc=1;
+  for ( icalcul=0; icalcul<ncalcul; icalcul+=nc ) {
+    nc = ( calcul_svm[icalcul]==-VECTOR && icalcul+3<=ncalcul ) ? 3 : 1;
+    char names[3*MCHAR] = "";
+    for ( k=0; k<nc; k++ ) {
+      if ( k>0 ) strcat( names, "_" );
+      strcat( names, post_calcul_names[icalcul+k] );
+    }
+    if ( have_operat ) {
+      long int unknown = unknown_operat[icalcul*2+0],
+        operat = labs( unknown_operat[icalcul*2+1] );
+      char opname[MCHAR];
+      strcpy( opname, db_name(operat) );
+      if ( labs(unknown)==GROUNDFLOW_PRESSURE &&
+           ( operat==TOTAL || operat==STATIC || operat==DYNAMIC ) )
+        strcat( opname, "_pressure" );
+      snprintf( label, MCHAR, "node_%s_%s_%s", db_name(unknown), opname,
+        names );
+    }
+    else
+      snprintf( label, MCHAR, "node_%s", names );
+    gmsh_block_begin( fp, "NodeData", label, time_current, step, nc, nnode );
+    for ( inod=0; inod<=max_node; inod++ ) {
+      if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+      array_set( val, 0., 3 );
+      if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_NORMAL ) )
+        for ( k=0; k<nc; k++ )
+          val[k] = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL )[icalcul+k];
+      if ( nc==1 ) fprintf( fp, "%ld %.12e\n", inod, val[0] );
+      else {
+        fprintf( fp, "%ld ", inod );
+        for ( k=0; k<3; k++ ) {
+          if ( k>=ndim ) fprintf( fp, "0.0 " );
+          else fprintf( fp, "%.12e ", val[k] );
+        }
+        fprintf( fp, "\n" );
+      }
+    }
+    gmsh_block_end( fp, "NodeData" );
+  }
+
+  fclose( fp );
+
+  delete[] unknown_operat;
+  delete[] calcul_svm;
   delete[] dof_type;
   delete[] dof_scal_vec_mat;
-  delete[] nodes;
+  delete[] dof_principal;
+  delete[] dof_element_dof;
   delete[] el;
 
   if ( swit ) pri( "Out routine PRINT_GMSH" );

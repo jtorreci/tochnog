@@ -1,0 +1,136 @@
+( disk_axisym_refine1: K18 guard, 2026-11-29.
+  Model of the 2014 corpus disk1 (spinning axisymmetric disk, blade rim
+  edge load, two global h-refinements with a curved fillet adjusted to a
+  circle), written in the Professional dialect and with 10 fixed
+  iterations instead of the automatic stepping.
+  The Professional 02-08-2026 gives the same post_point values:
+  point 0 velx 3.285597811e-3, sigzz 50436.855; point 2 sigxx 13584.344.
+)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+materi_strain_total
+end_initia
+
+start_arithmetic
+   ri     2.0
+end_arithmetic
+start_arithmetic
+   ro     10.0
+end_arithmetic
+start_arithmetic
+   r1     5.5 
+end_arithmetic
+start_arithmetic
+   r2     7.5
+end_arithmetic
+start_arithmetic
+   w1     4.0
+end_arithmetic
+start_arithmetic
+   w2     1.0
+end_arithmetic
+start_arithmetic
+   omega  1000.0 
+end_arithmetic
+start_arithmetic
+   rho    7.4e-4
+end_arithmetic
+start_arithmetic
+   fbody  rho MULTIPLY omega MULTIPLY omega 
+end_arithmetic
+start_define
+   disk_rim  geometry_line 1
+end_define
+( due to symmetry only 1/2 of the weight )
+start_arithmetic
+   blade_wgt   0.300
+end_arithmetic
+start_arithmetic
+   number_of_blades 80.0
+end_arithmetic
+start_arithmetic
+   blade_cg    12.0
+end_arithmetic
+start_arithmetic
+   gc  386.4
+end_arithmetic
+start_arithmetic
+   pi2  6.2831853
+end_arithmetic
+start_arithmetic 
+ blade_cf blade_wgt MULTIPLY number_of_blades MULTIPLY omega MULTIPLY omega MULTIPLY blade_cg DIVIDE gc DIVIDE pi2 DIVIDE ro
+end_arithmetic
+
+node         0     ri   w1
+node         1     ri   0.0
+node         2     r1   w1
+node         3     r1   0.
+node         4     7.203  1.446
+node         5     7.203  0.0
+node         6     7.563  1.118
+node         7     7.563  0.0
+node         8     8.035  1.0
+node         9     8.035  0.0
+node        10     ro   w2
+node        11     ro   0.
+
+element 0 -quad4  0 1 2 3
+element 1 -quad4  2 3 4 5
+element 2 -quad4  4 5 6 7
+element 3 -quad4  6 7 8 9
+element 4 -quad4  8 9 10 11
+
+geometry_line    0  0.0  0.0   ro   0.0   0.01
+disk_rim            ro   w2    ro   0.0   0.01
+
+( circle for the fillet )
+geometry_circle  2  8.035 2.0 1.0         0.01
+
+bounda_dof   0 -geometry_line 0 -vely
+bounda_time      0 0. 0. 1.e10 0.
+
+( apply the blade rim load )
+force_edge 0          blade_cf 0. 
+force_edge_geometry 0 -disk_rim
+
+( apply body load due to the rotational speed  )
+force_volume            0  1. 0.
+force_volume_factor     0  0. fbody 0.
+geometry_quadrilateral 9 -100. -100. 100. -100. -100. 100. 100. 100. 0.01
+force_volume_geometry 0 -geometry_quadrilateral 9
+
+( material props  )
+group_type 			0  -materi
+group_materi_elasti_young 	0  30e6
+group_materi_elasti_poisson 0  0.3
+group_materi_density        0  rho
+group_axisymmetric          0 -yes
+group_materi_memory 		0  -updated_linear
+
+post_point 0    ri 0.0
+post_point 1    ri 4.0
+post_point 2    ro 0.0
+post_point 3    ro 1.0
+
+control_mesh_adjust_geometry    0 -geometry_circle  2  -geometry_circle  2
+control_mesh_refine_globally    1 -h_refinement
+control_mesh_adjust_geometry    1 -geometry_circle  2  -geometry_circle  2
+control_mesh_refine_globally    2 -h_refinement
+control_mesh_adjust_geometry    2 -geometry_circle  2  -geometry_circle  2
+
+control_timestep                     		5  1. 1.
+control_timestep_iterations 5 10
+(
+control_print                                   5 -time_current
+)
+
+target_item 1  -post_point_dof 0 -sigzz
+target_value 1  50436.855 0.05
+target_item 2  -post_point_dof 2 -sigxx
+target_value 2  13584.344 0.05
+target_item 3  -post_point_dof 0 -velx
+target_value 3  3.285597811e-3 1.e-10
+end_data

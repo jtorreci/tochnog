@@ -24,6 +24,10 @@ page lists its own in "Differences with the Professional version".
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
+- [linear_solver_interface](linear_solver_interface.md) — `so_linear.h/.cc`: `LinearSolver` (setup / add / add_node_diagonal / solve) with band LU, SuperLU, PETSc and Bi-CG backends; fallback chain in `solve()`; bit-identical A/B; how to add a backend.
+- [solver_build_selection](solver_build_selection.md) — `TN_SOLVERS` in `scripts/build_safe.sh`, `-DSUPERLU_USE=0` (`tnsuplu.h`, `so_suplu.c`), `scripts/build_variants.sh`, `scripts/fetch_openblas.sh`, `check_skip` in the suite.
+- [matrix_amgcl](matrix_amgcl.md) — `AmgclSolver` (so_linear.cc), `scripts/fetch_amgcl.sh`, `TN_AMGCL`, `AMGCL_NO_BOOST`; `assembled_kind` route in so.cc.
+- [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md) — `SuiteSparseSolver` (so_linear.cc), `scripts/build_suitesparse.sh`, `TN_SUITESPARSE`; symmetry test, analysis reuse, rcond singular check, enums appended before `LAST_DUMMY`.
 - [check_element_shape](check_element_shape.md) — warn about distorted elements.
 - [check_memory](check_memory.md) — report peak memory usage.
 - [check_memory_usage](check_memory_usage.md) — record peak memory usage result.
@@ -69,7 +73,7 @@ page lists its own in "Differences with the Professional version".
 - [group_beam_force_moment_plasti](group_beam_force_moment_plasti.md) — beam.cc beam_plastic_hinges / beam_plastic_plane, return mapping of the end moments (F5 T5 U10).
 - [control_safety_slip](control_safety_slip.md) — safety_slip.cc, step_close hook, point stresses from element_dof (F5 T6 U1).
 - [group_interface](group_interface.md) — interface elements (joints between blocks).
-- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of bar2 to quad4 for interfaces.
+- [control_mesh_convert](control_mesh_convert.md) — automatic conversion of interface lines and faces (bar2 to quad4, tria3/quad4 to prism6/hex8); listed groups receive the new nodes (C50 = Professional).
 - [post_force_edge_summed](post_force_edge_summed.md) — total force of the force_edge records, integrated over the edges.
 
 - [quad8](quad8.md) — auto-conversion of quad8 to quad9 for quadratic solids (Professional compatibility).
@@ -108,6 +112,7 @@ page lists its own in "Differences with the Professional version".
 - [control_mesh_convert_quad9_quad6](control_mesh_convert_quad9_quad6.md) — mesh_convert_quad9_quad6 in mesh.cc, the continuum quad6 (pol, recovery, area) and the VTK cell types 30 and 26 (F5 T4 U9a).
 - [prism18](prism18.md) — prism18_shape() (tria6_shape x interpolation_polynomial), pol() 21-point branch, recovery kind 1, point_el, post_element_force (F5 T4 U9b).
 - [prism12](prism12.md) — prism12_shape() (tria6_shape x 2-node interpolation_polynomial), pol() 14-point branch, recovery kind 1, point_el, post_element_force, the elem.cc interface refusal (F5 T4 U9c).
+- [interface_prism12](interface_prism12.md) — interface_npoint(), the n_ip point interpolation of interface_element(), element_intpnt_interface() and the element_dof least-squares fit for the 7-point prism12 interface (PRISM12-INTERFACE 2026-12-06).
 - [control_mesh_extrude_element](control_mesh_extrude_element.md) — mesh_extrude tria6 -> prism18 with mid planes or -> prism12 without them, mesh_extrude_source(), the record check (F5 T4 U9b, U9c).
 - [control_mesh_convert_tria6_tria3](control_mesh_convert_tria6_tria3.md) — mesh_convert_tria6_tria3 in mesh.cc (F5 T4 U5b).
 - [control_mesh_map](control_mesh_map.md) — mesh_map.cc, called from step_start() after extrude(); element_map / element_map_node records (F5 T4 U9d).
@@ -141,7 +146,7 @@ page lists its own in "Differences with the Professional version".
 ## Phase 4 features
 
 - [groundflow_pressure_factor](groundflow_pressure_factor.md) — scale the pore-pressure contribution to the total stress.
-- [group_groundflow_permeability_vertical_stress](group_groundflow_permeability_vertical_stress.md) — stress-dependent groundflow permeability (groundda.cc groundflow_data, extended signature).
+- [group_groundflow_permeability_vertical_stress](group_groundflow_permeability_vertical_stress.md) — stress-dependent groundflow permeability (groundda.cc groundflow_data, point materi stress from materi.cc).
 - [group_groundflow_permeability](group_groundflow_permeability.md) — base saturated permeability: variable-length 1..ndim (single value isotropic) in groundda.cc groundflow_data + database.cc metadata; ground19/large2/large3.
 - [group_materi_hyper_besseling](group_materi_hyper_besseling.md) — hyperelastic family (hyperela.cc: hyperelasticity/hyper_Cmat/hyper_stress/hyper_law).
 - [group_materi_maxwell_chain](group_materi_maxwell_chain.md) — Maxwell chains (viscoela.cc); nonlinear chain is a stub.
@@ -201,10 +206,11 @@ page lists its own in "Differences with the Professional version".
 - [group_groundflow_total_pressure_tension](group_groundflow_total_pressure_tension.md) — crack pressure block in materi.cc (groundflow_pressure).
 - [group_interface_groundflow_capacity](group_interface_groundflow_capacity.md) — lumped storage on pres dofs (interface.cc).
 - [group_interface_groundflow_permeability](group_interface_groundflow_permeability.md) — across-interface flow q=pe*(p1-p2) with symmetric tangent (interface.cc).
-- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — forced static pressure on opening interfaces (interface.cc).
+- [groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md) — group_type_has / group_type_has_groundflow (groundfl.cc), pore pressure check in materi.cc, interface face pressure (interface.cc).
+- [group_interface_groundflow_total_pressure_tension](group_interface_groundflow_total_pressure_tension.md) — crack water pressure on opened interface faces, mechanical assembly (interface.cc); class D.
 - [groundflow_flux_edge_normal](groundflow_flux_edge_normal.md) — nodal flux from edge-normal water flux (area.cc area(), type[5]).
-- [groundflow_phreatic_level](groundflow_phreatic_level.md) — single level: static split en groundflow_phreatic_coord + free-surface dry zone (pres_dof = 0 at/above the level, groundflow_phreatic_apply).
-- [groundflow_phreatic_project](groundflow_phreatic_level.md) — groundfl.cc groundflow_phreatic_project_height() in the free-surface block; inclined-level head reference groundflow_phreatic_level_reference() (F5 T5 U3b).
+- [groundflow_phreatic_level](groundflow_phreatic_level.md) — single level: static split in groundflow_phreatic_coord (pres = Professional head, total = pres - rho*g_vert*z, K09) + free-surface dry zone (pres = rho*g_vert*z_L at/above the level, groundflow_phreatic_apply).
+- [groundflow_phreatic_project](groundflow_phreatic_level.md) — groundfl.cc groundflow_phreatic_project_height() in the free-surface block (dry node bounded to rho*g_vert times the projected height); the inclined-level helper groundflow_phreatic_level_reference() of F5 T5 U3b was removed by K09.
 - [groundflow_phreatic_only](groundflow_phreatic_only.md) — groundfl.cc groundflow_phreatic_only_apply() after end_data: -groundflow and group_groundflow_* removed from the unlisted groups (F5 T5 U3a).
 - [groundflow_phreatic_level_static](groundflow_phreatic_level_static.md) — mechanics-only static groundflow: `groundflow_static_pressure_group` gate, pore pressure in materi() forces, wet/dry in get_materi_density (audit K22).
 - [groundflow_phreatic_level_multiple](groundflow_phreatic_level_multiple.md) — multiple phreatic levels (groundfl.cc _find/_coord + phreatic_apply _static).
@@ -236,7 +242,7 @@ page lists its own in "Differences with the Professional version".
 
 - [condif_heat_edge_normal](condif_heat_edge_normal.md) — shared edge-normal machinery in area.cc (MTYPES 7, flux_edge_companion helper; temp_indx target).
 - [condif_heat_volume](condif_heat_volume.md) — volume source block in condif.cc (coord_ip signature extension; user_condif_heat_volume stub in user.cc).
-- [group_condif_conductivity](group_condif_conductivity.md) — scalar GROUP_CONDIF_CONDUCTIVITY read in general.cc (data_length 1; per-direction values pending, BACKLOG C29).
+- [group_condif_conductivity](group_condif_conductivity.md) — GROUP_CONDIF_CONDUCTIVITY, 1..ndim values read by condif_conductivity_get() (diagonal conductivity used per direction in general.cc and elem.cc; C29).
 - [condif_convection_radiation_edge_normal](condif_convection_radiation_edge_normal.md) — Professional masters as area.cc types 7/8 (MTYPES 9, conv_rad_companion helper; quad4 Z-node border gotcha documented).
 
 ## Sprint 8 — area_element_group + bounda_time_factor
@@ -263,6 +269,8 @@ page lists its own in "Differences with the Professional version".
 
 ## Sprint 11 — control_print family (batch 1)
 
+- [control_print_database](control_print_database.md) — file names of -separate_index / -separate_sequential in print_database (print_db.cc), static 4-digit counter.
+- [number_steps](number_steps.md) — counters in top.cc step_start (index reset) / step_close (increment before the prints); external records in database.cc.
 - [control_print_database_method](control_print_database_method.md) — dispatch in top.cc + -SIZE_TOT_LARGE branch in print_database (1 Mb filter); system matrix size via solve_nlocal; "size_tot" vs "size_tot_large" naming GOTCHA resolved in db_number.
 - [control_print_dof_id](control_print_dof_id.md) — node-number mapping captured BEFORE renumbering (position -> original node number); 1-based node indices discovery.
 - [control_print_dof_rhside](control_print_dof_rhside.md) — pure alias via db_number (end-of-values detection GOTCHA, pattern f178849).
@@ -360,7 +368,7 @@ page lists its own in "Differences with the Professional version".
 
 ## Sprint 13 lote 1 — soporte Winkler distribuido
 
-- [support_edge_normal](support_edge_normal.md) — area.cc type[10]: the RHS force from total displacements + the consistent dt-scaled side stiffness in the matrix (solvability), the output record with per-sweep re-zeroing (last-element detection), the bounda gotchas (-node no-op, shared bounda_time values, 3D two-record quirk). K17 (2026-10-06): the side matrix carries the damping c and density d/dt next to k*dt (support_edge_normal_3 converged = Pro).
+- [support_edge_normal](support_edge_normal.md) — area.cc type[10]: the RHS force from total displacements + the consistent dt-scaled side stiffness in the matrix (solvability), the output record with per-sweep re-zeroing (last-element detection), the bounda gotchas (-node no-op, shared bounda_time values, 3D two-record quirk). K17 (2026-10-06): the side matrix carries the damping c and density d/dt next to k*dt (support_edge_normal_3 converged = Pro). C38 (2026-11-26): the stiffness freeze (displacement image captured at a control index change, no k*dt while frozen).
   - the lot-2 additions: damping (manual record + automatic from group E/ν/ρ with Eoed/G), density (a from old NODE_DOF VERSION_NORMAL), factor (scales stiffnesses only), force_initial (compression preload), time diagram (scales the total force), the two control records; the "E from the attached element" gotcha; the 4 tests verified analytically.
 
 ## Batch hypo/mohr/kapsh (hyhis, kappa_shear, direct hardening, resets, updated_linear)
@@ -390,6 +398,7 @@ page lists its own in "Differences with the Professional version".
 - [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md) — registered, not consumed (F5).
 - [control_timestep_until_data](control_timestep_until_data.md) — `control_timestep_until_reached()` (top.cc), `data_item_value()` (bounda.cc); [_minimum](control_timestep_until_minimum.md), [_maximum](control_timestep_until_maximum.md) (F5).
 - [group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md) — variable-length (`data_length=6`, `fixed_length=0`) + `LENGTH_INTERGRANULARSTRAIN` 6; consumer reads with GET (5 or 6 values); theta has no kernel slot (kernel uses chi).
+- [group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md) — ISA kernel in hypo.c (whole-step h/c/eacc, end-state stiffness, two stress substeps = Professional); state dofs isac_indx / isaeacc_indx.
 - [control_reset_dof_scoping](control_reset_dof_scoping.md) — icontrol==ireset gate (relaxed for resets sharing a timestep index, to reconcile delete3 with creset_geom) + multi-dof iteration in data.cc; verified against the Professional binary.
 - [area_element_group_sequence_no_selectors](area_element_group_sequence_no_selectors.md) — previous-group matching in group.cc.
 - [mesh](mesh.md) — db_number routing to OPTIONS_MESH (dead MESH placeholder avoided); default -FIXED_IN_SPACE in top() (F3, manual 6.806).
@@ -405,6 +414,7 @@ page lists its own in "Differences with the Professional version".
 - [processors](processors.md) — db_number alias to OPTIONS_PROCESSORS (elem.cc thread buffers); exact-match only, processors_used NOT translated.
 - [names_2026_aliases](names_2026_aliases.md) — db_number aliases and the initialization-part name normalisation in input() (F5).
 - [processors_maximum](processors_maximum.md) — record `PROCESSORS_MAXIMUM`, `available_processors()` in `top.cc`; force_point threading fix (F5).
+- [multithread_correctness](multithread_correctness.md) — F6: serial call of parallel_* routines, per-node clears in parallel_new_dof_before, support-edge zeroing in element_loop, serial contact, post_point lowest element, thread_local routine stack.
 - [processors_partition](processors_partition.md) — registered, not consumed (F5).
 - [print_precision](print_precision.md) — `TN_PRECISION` = `tn_print_precision` (F5).
 - [print_global_defaults](print_global_defaults.md) — `print_option()` (global record, control record overrules), end-of-run prints in `exit_tn`, vtk `element_group` CELL_DATA, frd freecad / prepomax extrusion; pointer pages for the 10 keywords (F5).
@@ -676,7 +686,7 @@ page lists its own in "Differences with the Professional version".
 - [control_mesh_move](control_mesh_move.md) — once per control index; Professional moves only `node_start_refined` (C46b, class A deliberate divergence, owner 2026-10-10).
 - [control_mesh_switch](control_mesh_switch.md) — two entries swap the two axes (manual 6.244).
 - [control_mesh_rotate](control_mesh_rotate.md) / [control_mesh_rotate_angle](control_mesh_rotate_angle.md) — 2D -> 3D sweep missing, parked (C46c).
-- [mesh_activate_gravity_time](mesh_activate_gravity_time.md) — indexed records, bottom-to-top activation, method 2 default, consistent reduced stiffness (C46d, Pro `mesh_activate1`).
+- [mesh_activate_gravity_time](mesh_activate_gravity_time.md) — indexed records, bottom-to-top activation, method 2 default, consistent reduced stiffness, `-method1` out of the calculation before activation (C46d, Pro `mesh_activate1`).
 
 ## F4 T9 — solvers (2026-10-10)
 

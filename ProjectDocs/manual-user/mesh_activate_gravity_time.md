@@ -59,9 +59,11 @@ mesh_activate_gravity_element 0  -ra 1 5 -ra
   element selection (`_element`/`_element_group`/`_geometry`),
   `_time_initial`, the factor interpolation, and **`_method`** (method 1 and
   2) with **`_stiffness_factor`** are implemented. Method 2 keeps the element
-  active with reduced stiffness before activation (the element matrix and
-  lhside are scaled by the stiffness factor in materi.cc). Validated with
-  `mesh_act_grav` (method 1) and `mesh_act_grav2` (method 2).
+  active with reduced stiffness before activation (the material tangent and
+  stress increment are scaled by the stiffness factor in materi.cc); method 1
+  takes it out of the calculation (C46d). Validated with `mesh_act_grav` and
+  `mesh_act_grav2` (method 2), `mesh_activate_gravity_time1` (method 2) and
+  `mesh_activate_gravity_method1` (method 1).
 
 ## F4 T8 (2026-10-10): aligned with the manual and the Professional
 
@@ -78,8 +80,13 @@ mesh_activate_gravity_element 0  -ra 1 5 -ra
   element has no gravity and its stiffness (material tangent and stress
   increment) is multiplied by the stiffness factor; between the start and
   end times it has full stiffness and ramping gravity.
-- `-method1` keeps the element in the calculation without gravity before
-  its start time (the Professional takes it out; not implemented).
+- `-method1`: before its start time the element is out of the
+  calculation (C46d, 2026-11-26, as the Professional): it adds no stiffness,
+  load or stress; a node without any element in the calculation stays at
+  rest (velocity and integrated velocity 0, its other dofs set to zero by
+  `global_node_dof_empty -yes`) and is not driven by `bounda_dof`; the
+  nodal stress averages only the elements in the calculation. Before, the
+  GNU ignored `-method1` and gave the `-method2` results.
 
 Professional `mesh_activate1` (202 nodes, 1000 steps): final `veliy`,
 `vely` and `sigyy` = Professional to 3e-4 relative (vely top -9.9504e-6 vs
@@ -89,9 +96,31 @@ Professional values, t = 0.5 with the front half way).
 
 ## Differences with the Professional version
 
-- The partly activated element is loaded uniformly over its height; the
-  Professional nodal values are the exact column solution. GNU off by
-  2.2e-9 (0.2 %) on `veliy` in the coarse test and 6 % on `vely` above the
-  front; 3e-4 in `mesh_activate1` (DIVERGENCES C46d, class B).
-- `-method1` does not take the element out of the calculation.
-
+- The former partly-activated-element residual (DIVERGENCES C46d) is
+  closed: the `mesh_activate_gravity_time1` column equals the
+  Professional to 3e-12 in the nodal dofs.
+- `-method1` (2026-12-06, = Professional): an element enters the
+  calculation in the step whose end time is strictly after its start
+  time, compared without tolerance. The end of a step is the accumulated
+  time, and the last step of a `control_timestep` ends exactly at its end
+  time, so round-off decides the case of a start time on a step end (0.01
+  added 25 times passes 0.25: in; 0.25 against 0.25: out). Tests
+  `test-2026/mesh_activate_gravity_method1_step_end1` / `_end2`.
+- `-method1` with `control_mesh_macro`: since 2026-12-06 the macro mesh
+  coordinates round as the Professional (METHOD1-MACRO-ROUNDING closed),
+  so the activation step of an element whose start time is a step end is
+  the same. Test `test-2026/mesh_activate_gravity_method1_macro1`.
+- The nodal strains (`materi_strain_total`, `_elasti`, `_plasti` and the
+  per-model plastic strains) of a node shared by a born element are the
+  weighted average of the current point strains, as the stress
+  (STRAIN-RECOVERY-BIRTH closed 2026-12-06, = Professional).
+- With `materi_strain_total` the nodal stress is an incremental recovery
+  in the GNU. Since 2026-12-06 an element that enters the calculation
+  (`-method1`, `group_time`) enters it with its whole stress, so the node
+  it shares with older elements gets the weighted average of the current
+  point stresses, as the Professional (front node sigyy -2.5, before
+  -2.625; test `mesh_activate_gravity_method1_strain_total1`). Other
+  causes of a difference between the incremental recovery and the
+  Professional's absolute recovery were removed later the same day: the
+  GNU now uses the absolute recovery in every case (STRESS-RECOVERY-INCREMENTAL
+  closed, see nodal_stress_recovery).

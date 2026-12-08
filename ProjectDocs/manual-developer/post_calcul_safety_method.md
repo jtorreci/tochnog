@@ -25,8 +25,9 @@
   `safety_lifting = (sigma_i + p_total)/p_total`,
   `safety_piping = (sigma_i + p_dynamic)/p_dynamic` where
   `p_dynamic = p_total - p_static` and `p_total`/`p_static` come from
-  `groundflow_phreatic_coord()` (so `p_dynamic == pres_dof` when a level
-  applies). Division by a pressure with `|p| < TINY` yields 0
+  `groundflow_phreatic_coord()` (`p_total = pres - rho*g_vert*z`; since
+  K09, 2026-11-25, `p_dynamic` is no longer the `pres` dof, which is the
+  Professional head). Division by a pressure with `|p| < TINY` yields 0
   (post_calcul_safety_default: eps very small, value 0); the optional
   `post_calcul_safety_maximum` caps the result.
 - `sigma_i` selection: `-vertical` reads the diagonal entry of the

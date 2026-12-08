@@ -17,6 +17,17 @@ the node loop and the element loop.
   1 of a quad4 along y). Professional 02-08-2026 probes (F4 T8: 1D bar,
   2D 3x3 rectangle, 3D 3x2x2 brick) give x fastest; the GNU nodes and
   elements are now identical to the Professional `.dbs`.
+- Coordinates (METHOD1-MACRO-ROUNDING, 2026-12-06): `macro.cc` computes
+  `corner = centre - 0.5*L` and `spacing = L/(n-1)`, then
+  `corner + i*spacing`. The Professional rounds this way: four `-rectangle`
+  columns with `-method1` activation on step ends (scratch mmr, the same
+  mesh written with explicit 17-digit coordinates for six candidate
+  formulas) match only this one. The former `(-0.5*L + i*L/(n-1)) +
+  centre` gave 0.09999999999999998 for 0.1. Differential on the 50 suite
+  inputs with `-bar` / `-rectangle` / `-brick`: round-off (at most 5e-9)
+  except the `-method1` tests (intended) and `beam3d` (1.6e-5 in a
+  post-point stress of an ill-conditioned beam, inside its target; the
+  Professional rejects the input).
 
 ## External features / libraries
 

@@ -59,19 +59,27 @@ routine for geometry-based selection.
   it maps the token onto the pres dof (`iuknwn = pres_indx`) and sets the
   per-record flag `topres_bounda` (reset per iboun next to `rotate`).
 - The load application (`else` branch of the value setting) converts the
-  prescribed total pressure `load` into the head value per node by INVERTING
-  `groundflow_phreatic_coord()`:
-  - `found` (phreatic level / static height covers the node):
-    `new_node_dof = load - static_pressure - addtopressure`;
-  - otherwise (no level): `new_node_dof = load + dens*g*z - addtopressure`
-    (the no-level total is `pres_dof - rho*g*z`).
+  prescribed total pressure `load` into the head value per node (K09,
+  2026-11-25: the `pres` dof is the Professional head,
+  `pres = p_total + rho*g_vert*z`):
+  - phreatic level covers the node (level_source 1): `new_node_dof = load -
+    addtopressure` (measured Professional behaviour: the head keeps the
+    load);
+  - static-height region (level_source 2) or no level:
+    `new_node_dof = load + rho*g_vert*z - addtopressure`, so
+    `p_total = load`.
   The node coordinate is the current one (NODE + materi displacement).
-- GOTCHA: the inversion uses the SAME static the machinery adds, so it is
-  exact for whatever covers the node — including a
-  `post_calcul_static_pressure_height` region (ground13: bottom/top rows lie
-  inside the region height_ref=123, so the prescribed -20/-10 become the
-  uniform head +1210, and `-to_pres` = -20/-10 / `-dy_pres` = 1210 match the
-  Professional .dbs digit by digit).
+  Before K09 the level/height branch subtracted the static pressure
+  (`load - static`), matching the old excess-pressure dof.
+- ground13: bottom/top rows lie inside the static-height region
+  height_ref=123, so the prescribed -20/-10 become the uniform head -20
+  (+1210 under the pre-K09 convention), and `-to_pres` = -20/-10 /
+  `-dy_pres` = 1210 match the Professional .dbs.
+- A prescribed `-pres` value is the head itself (same input meaning as the
+  Professional): with a level, bottom -4 gives `p_total = -4` (-54 in a
+  probe before K09). `bounda_water` (only reachable with `bounda_unknown`;
+  the Professional ignores it with `bounda_dof`) sets
+  `total = factor*rho*g*(wl - z)` and `pres = total + rho*g_vert*z`.
 - Explicit bounds always win over automatic defaults: `bounda()` zeroes
   `NODE_BOUNDED`, then `groundflow_phreatic_apply()` applies the phreatic
   conditions and finally the bounda_dof records overwrite their nodes.

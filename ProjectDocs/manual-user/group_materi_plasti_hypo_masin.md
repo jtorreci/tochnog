@@ -111,8 +111,12 @@ The structure variant is exercised by `hypo8.dat` (Pisa clay, `k=0.4`,
 (Professional `-230.588`, target `-230.58 ±0.1`) with `s` degrading from
 `2.0` to `1.609`.
 
-**Limitations.** The intergranular-strain extension is not available for the
-basic route; see the developer manual.
+**Intergranular strain.** `group_materi_plasti_hypo_strain_intergranular`
+(`R m_R m_T beta_r chi [theta]`, theta not used) adds the Niemunis & Herle
+small-strain stiffness to the basic route; the intergranular strain is the
+`materi_strain_intergranular` state (`epixx ...`) and `hyhis7` is
+rho = |delta|/R. Before 2026-11-30 the basic route ignored this record.
+Test `validation-suite/test-2026/group_materi_plasti_hypo_masin_intergranular1.dat`.
 
 ## Usage
 
@@ -248,23 +252,33 @@ index (von Wolffersdorff only, 0 here), `hyhis7` intergranular strain
 rho. Only `hyhis0` and `hyhis4` are state variables (read back each
 step); the others are for post-processing. For the basic law `hyhis1`
 is the time step / 32 (fixed Runge-Kutta substeps), `hyhis5` = p_e/p
-without the structure factor and `hyhis7` = 0; for the clay laws they
+without the structure factor and `hyhis7` = rho of the intergranular
+strain (0 without it); for the clay laws they
 come from the kernel (adaptive substep, OCR with s, rho). Test
 `validation-suite/test-2026/hypo_masin_history_slots1.dat`.
 
 ## Differences with the Professional version
 
-- **hypoplasticity history slots and stress path** (known difference, not
-  decided; AUDIT K14). Since F4 T6a (K14a) the GNU fills the
+- **hypoplasticity history slots and stress path** (AUDIT K14, closed
+  2026-12-06; the von Wolffersdorff slots are in
+  [materi_plasti_hypo_history](materi_plasti_hypo_history.md)). Since F4 T6a (K14a) the GNU fills the
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
-  22518.8 / 2.09449). Remaining: `hyhis1` is the GNU substep (basic law:
-  time step / 32, clay law: the adaptive substep) where the Professional
-  reports the time step; `hyhis3` with intergranular strain near rho = 1
-  (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); `hypo9` (basic law with `group_materi_plasti_hypo_strain_
-  intergranular`, not used by the GNU basic kernel: `hyhis3`/`hyhis7`
-  differ); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
-  4.3e-9 (Pro 9.84e-8) unchanged. Index:
+  22518.8 / 2.09449). `hyhis1` is the substep the GNU really uses (basic
+  law: time step / 32, clay law: the adaptive substep); the Professional
+  reports the time step, its own single substep (class A, owner
+  2026-11-30, DIVERGENCES HYHIS1-SUBSTEP). `hyhis3` of the clay laws is the tangent of the stress
+  update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
+  stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
+  -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
+  ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **intergranular strain on the basic law, large steps** (class D,
+  DIVERGENCES MASIN-IGS-STEP). The Professional 02-08-2026 integrates each
+  time step in one substep (`hyhis1` = the time step), so with a strain
+  increment of several R its answer depends on the step; refined, it
+  converges to the GNU (one step of 5e-4 at |delta| = R: sigyy -102.70,
+  10 steps -103.14, 100 steps -103.37; GNU -103.38 / -103.39 / -103.39).
+  The Professional test `hypo9` gives sigyy -231.834 (Professional
+  -231.811, target -231.81 +- 0.1).

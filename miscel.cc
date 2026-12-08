@@ -1105,6 +1105,210 @@ double sri_stress_recovery_weight( long int sri, long int name, long int nnol,
 //     (the plain mean over the points when that sum vanishes).
 // The SRI quad4/hex8 (GNU-only feature) take the same fit (its lumped
 // nodal stress mixes the Lagrange extrapolation in, not reproduced here).
+static void element_dof_interface_set( long int element, long int nnol,
+  long int el[], long int dof_principal[] )
+
+// ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06, Professional 02-08-2026
+// probes, scratch zr): the element_intpnt_dof of an interface element has
+// its own npoint (Lobatto pairs) and per point
+//  - the principal dofs interpolated with element_intpnt_h (1/2 on both
+//    nodes of the facing pair: the mean of the two sides);
+//  - the stress slots: the interface stress in global axes,
+//    sn n n + t1 (n t1 + t1 n) + t2 (n t2 + t2 n), from
+//    element_interface_intpnt_stress and _direction;
+//  - the materi_strain_total slots: the same with the interface strains;
+//  - 0 elsewhere (displacement, elastic / plastic strains, ...).
+// element_dof: per node the principal dofs of the node and the values of
+// the point of its pair.
+
+{
+  long int npoint=0, ldum=0, idum[1], ip=0, inol=0, iuknwn=0, i=0, j=0,
+    k=0, nval=ndim, nstate=0;
+  double ddum[1], node_dof[MUKNWN];
+  const long int vi[6] = { 0, 0, 0, 1, 1, 2 }, vj[6] = { 0, 1, 2, 1, 2, 2 };
+
+  db( ELEMENT_INTPNT_NPOINT, element, &npoint, ddum, ldum, VERSION_NORMAL,
+    GET );
+  if ( npoint<1 || npoint>MPOINT ||
+       !db_active_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL ) ||
+       db_len( ELEMENT_INTPNT_H, element, VERSION_NORMAL )<npoint*nnol )
+    return;
+  double *h = db_dbl( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
+  double *ipdof = get_new_dbl( npoint*nuknwn );
+  double *nodal = get_new_dbl( nnol*nuknwn );
+  array_set( ipdof, 0., npoint*nuknwn );
+  array_set( nodal, 0., nnol*nuknwn );
+
+  for ( inol=0; inol<nnol; inol++ ) {
+    db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      if ( dof_principal[iuknwn]<0 ) continue;
+      nodal[inol*nuknwn+iuknwn] = node_dof[iuknwn];
+      for ( ip=0; ip<npoint; ip++ )
+        ipdof[ip*nuknwn+iuknwn] += h[ip*nnol+inol] * node_dof[iuknwn];
+    }
+  }
+
+  // the interface state in global axes
+  double *sig = NULL, *eps = NULL, *dir = NULL;
+  if ( db_active_index( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+         VERSION_NORMAL ) &&
+       db_len( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+         VERSION_NORMAL )>=npoint*9 ) {
+    dir = db_dbl( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+      VERSION_NORMAL );
+    nstate = npoint*nval;
+    if ( materi_stress && db_active_index( ELEMENT_INTERFACE_INTPNT_STRESS,
+           element, VERSION_NORMAL ) &&
+         db_len( ELEMENT_INTERFACE_INTPNT_STRESS, element,
+           VERSION_NORMAL )>=nstate )
+      sig = db_dbl( ELEMENT_INTERFACE_INTPNT_STRESS, element,
+        VERSION_NORMAL );
+    if ( materi_strain_total && db_active_index(
+           ELEMENT_INTERFACE_INTPNT_STRAIN, element, VERSION_NORMAL ) &&
+         db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+           VERSION_NORMAL )>=nstate )
+      eps = db_dbl( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+        VERSION_NORMAL );
+  }
+  for ( ip=0; ip<npoint && dir!=NULL; ip++ ) {
+    double *n = &dir[ip*9], *t1 = &dir[ip*9+3], *t2 = &dir[ip*9+6];
+    for ( k=0; k<6; k++ ) {
+      i = vi[k]; j = vj[k];
+      double nn = n[i]*n[j], nt1 = n[i]*t1[j] + t1[i]*n[j],
+        nt2 = n[i]*t2[j] + t2[i]*n[j];
+      if ( sig!=NULL ) {
+        double *s = &sig[ip*nval];
+        double v = s[0]*nn + s[1]*nt1 + ( nval==3 ? s[2]*nt2 : 0. );
+        ipdof[ip*nuknwn+stres_indx+k*nder] = v;
+      }
+      if ( eps!=NULL ) {
+        double *e = &eps[ip*nval];
+        double v = e[0]*nn + e[1]*nt1 + ( nval==3 ? e[2]*nt2 : 0. );
+        ipdof[ip*nuknwn+ept_indx+k*nder] = v;
+      }
+    }
+  }
+
+  // element_dof of an interface whose points are not the facing pairs
+  // (the -prism12: 7 points of the tria6 rule, PRISM12-INTERFACE
+  // 2026-12-06): the least-squares tria6 field through the 7 point values,
+  // A[ip][a] = 2 h[ip][a] = N_a(ip), (A^T A) v = A^T value, the same value
+  // on both nodes of a pair. Exact for a quadratic field over the side
+  // (GNU choice: the Professional 02-08-2026 prints other values, probe
+  // p12: -8.74 / 2.49 / 8.79 / 2.72 / 3.71 / 14.48 for the exact 1 / 2 / 5
+  // / 2.375 / 4.625 / 6.5, DIVERGENCES class D PRISM12-INTERFACE-NODAL).
+  long int npair = nnol/2;
+  if ( nnol%2==0 && npoint!=npair && npair>0 && npoint>=npair ) {
+    double *ata = get_new_dbl( npair*npair );
+    double *atb = get_new_dbl( npair );
+    long int a=0, b=0, c=0, ok=1;
+    for ( a=0; a<npair; a++ )
+      for ( b=0; b<npair; b++ ) {
+        double sum = 0.;
+        for ( ip=0; ip<npoint; ip++ )
+          sum += 4.*h[ip*nnol+a]*h[ip*nnol+b];
+        ata[a*npair+b] = sum;
+      }
+    // Gauss elimination with partial pivoting, one right-hand side per dof
+    double *lu = get_new_dbl( npair*npair );
+    long int *perm = get_new_int( npair );
+    array_move( ata, lu, npair*npair );
+    for ( a=0; a<npair; a++ ) perm[a] = a;
+    for ( c=0; c<npair && ok; c++ ) {
+      long int piv = c;
+      for ( a=c+1; a<npair; a++ )
+        if ( scalar_dabs(lu[a*npair+c])>scalar_dabs(lu[piv*npair+c]) )
+          piv = a;
+      if ( scalar_dabs(lu[piv*npair+c])<1.e-300 ) { ok = 0; break; }
+      if ( piv!=c ) {
+        for ( b=0; b<npair; b++ ) {
+          double t = lu[c*npair+b]; lu[c*npair+b] = lu[piv*npair+b];
+          lu[piv*npair+b] = t;
+        }
+        long int t = perm[c]; perm[c] = perm[piv]; perm[piv] = t;
+      }
+      for ( a=c+1; a<npair; a++ ) {
+        lu[a*npair+c] /= lu[c*npair+c];
+        for ( b=c+1; b<npair; b++ )
+          lu[a*npair+b] -= lu[a*npair+c]*lu[c*npair+b];
+      }
+    }
+    for ( iuknwn=0; iuknwn<nuknwn && ok; iuknwn++ ) {
+      if ( dof_principal[iuknwn]>=0 ) continue;
+      for ( a=0; a<npair; a++ ) {
+        double sum = 0.;
+        for ( ip=0; ip<npoint; ip++ )
+          sum += 2.*h[ip*nnol+a]*ipdof[ip*nuknwn+iuknwn];
+        atb[a] = sum;
+      }
+      double x[MNOL];
+      for ( a=0; a<npair; a++ ) {
+        double sum = atb[perm[a]];
+        for ( b=0; b<a; b++ ) sum -= lu[a*npair+b]*x[b];
+        x[a] = sum;
+      }
+      for ( a=npair-1; a>=0; a-- ) {
+        double sum = x[a];
+        for ( b=a+1; b<npair; b++ ) sum -= lu[a*npair+b]*x[b];
+        x[a] = sum / lu[a*npair+a];
+      }
+      for ( a=0; a<npair; a++ ) {
+        nodal[a*nuknwn+iuknwn] = x[a];
+        nodal[(a+npair)*nuknwn+iuknwn] = x[a];
+      }
+    }
+    delete[] ata;
+    delete[] atb;
+    delete[] lu;
+    delete[] perm;
+    if ( ok ) {
+      long int length = npoint*nuknwn;
+      if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
+           db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
+        db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL,
+        PUT );
+      length = nnol*nuknwn;
+      if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
+           db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
+        db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
+      db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+      delete[] ipdof;
+      delete[] nodal;
+      return;
+    }
+  }
+
+  // element_dof: the state of the point of the pair of the node
+  for ( inol=0; inol<nnol; inol++ ) {
+    long int ipair = -1;
+    double hmax = 0.;
+    for ( ip=0; ip<npoint; ip++ ) {
+      if ( h[ip*nnol+inol]>hmax ) { hmax = h[ip*nnol+inol]; ipair = ip; }
+    }
+    if ( ipair<0 ) continue;
+    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      if ( dof_principal[iuknwn]>=0 ) continue;
+      nodal[inol*nuknwn+iuknwn] = ipdof[ipair*nuknwn+iuknwn];
+    }
+  }
+
+  long int length = npoint*nuknwn;
+  if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
+       db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
+    db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+  db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL, PUT );
+  length = nnol*nuknwn;
+  if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
+       db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
+    db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
+  db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+
+  delete[] ipdof;
+  delete[] nodal;
+}
+
 void element_dof_nodal_set( void )
 
 {
@@ -1144,13 +1348,22 @@ void element_dof_nodal_set( void )
       db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
       continue;
     }
-    if ( !db_active_index( ELEMENT_INTPNT_NPOINT, element, VERSION_NORMAL ) )
-      continue;
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
+    // ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06, Professional 02-08-2026):
+    // an element of a -empty group gets no record
+    if ( group_type_only_empty( element_group ) ) {
+      db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
+      db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
       continue;
+    }
+    if ( !db_active_index( ELEMENT_INTPNT_NPOINT, element, VERSION_NORMAL ) )
+      continue;
+    if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
+      element_dof_interface_set( element, nnol, el, dof_principal );
+      continue;
+    }
     for ( inol=0; inol<nnol; inol++ )
       db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
         VERSION_NORMAL, GET );
@@ -1366,6 +1579,9 @@ void exit_tn( long int print_database_type )
   // at the final time (= Professional); vtk writes <base>.vtk.
   if ( print_option( PRINT_GMSH_CALCULATION, -1, -1, -NO )==-YES )
     print_gmsh( -1, -YES );
+  // control_print_frd -yes: the end marker " 9999" closes the file at the
+  // end of the run (= Professional 02-08-2026, BACKLOG C27)
+  print_frd_end();
   if ( print_option( PRINT_TECPLOT_CALCULATION, -1, -1, -NO )==-YES ) {
     long int ival_tecplot[1] = { -YES };
     print_tecplot( ival_tecplot, 1 );
@@ -1375,6 +1591,8 @@ void exit_tn( long int print_database_type )
 
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db_max_index( TARGET_ITEM, ntarget, VERSION_NORMAL, GET );
+  // control_mesh_rotate (2D to 3D): the targets are checked by the 3D run
+  if ( rotate3d_pending() ) ntarget = -1;
   if ( ntarget>=0 ) {
     for ( itarget=0; itarget<=ntarget; itarget++ ) {
       if ( db_active_index( TARGET_ITEM, itarget, VERSION_NORMAL ) &&
@@ -1512,6 +1730,8 @@ void exit_tn( long int print_database_type )
   ofstream out( "tn.log", ios::app );
   out << "\nCalculation with data file " << data_file << " ready.\n";
   out.close();
+  // control_mesh_rotate (2D to 3D): continue with the generated 3D input
+  rotate3d_exec();
   exit(0);
 
 }

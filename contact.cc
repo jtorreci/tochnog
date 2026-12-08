@@ -136,7 +136,7 @@ void parallel_contact( void )
     tar_side_vel = get_new_dbl( MDIM );
     slip_dir = get_new_dbl( MDIM );
     penetration_coord = get_new_dbl( MDIM );
-    weight = get_new_dbl( MDIM );
+    weight = get_new_dbl( MNOL ); // one weight per side node (4 on a hex8 side)
 
     area_node_dataitem();
 
@@ -276,6 +276,19 @@ void parallel_contact( void )
                     pri( "average_tar_coord", average_tar_coord, ndim );
                     pri( "average_tar_vel", average_tar_vel, ndim );
                   }
+                    // A target element needs more than one layer (manual
+                    // 6.105): the Professional stops when the contacter is
+                    // inside a target element whose nodes are all on the
+                    // boundary of the mesh.
+                  long int nnol_boundary = 0;
+                  for ( inol=0; inol<nnol; inol++ ) {
+                    if ( db_active_index( NODE_BOUNDARY, nodes[inol],
+                        VERSION_NORMAL ) ) nnol_boundary++;
+                  }
+                  if ( nnol_boundary==nnol ) {
+                    pri( "Error, a target element has all nodes on the boundary of the mesh." );
+                    exit_tn_on_error();
+                  }
                     // loop over target sides
                   if      ( name==-BAR2 ) {
                     nside = 2;
@@ -369,41 +382,44 @@ void parallel_contact( void )
                       }
                     }
                     else if ( name==-HEX8 ) {
+                        // hex8 nodes are in tensor order (as quad4);
+                        // each face is listed cyclically, as
+                        // project_point_exactly_on_quad expects
                       if      ( iside==0 ) {
                         side_nodes[0] = 0;
                         side_nodes[1] = 1;
-                        side_nodes[2] = 2;
-                        side_nodes[3] = 3;
+                        side_nodes[2] = 3;
+                        side_nodes[3] = 2;
                       }
                       else if ( iside==1 ) {
                         side_nodes[0] = 0;
                         side_nodes[1] = 1;
-                        side_nodes[2] = 4;
-                        side_nodes[3] = 5;
+                        side_nodes[2] = 5;
+                        side_nodes[3] = 4;
                       }
                       else if ( iside==2 ) {
                         side_nodes[0] = 1;
-                        side_nodes[1] = 2;
-                        side_nodes[2] = 5;
-                        side_nodes[3] = 6;
+                        side_nodes[1] = 3;
+                        side_nodes[2] = 7;
+                        side_nodes[3] = 5;
                       }
                       else if ( iside==3 ) {
-                        side_nodes[0] = 2;
-                        side_nodes[1] = 3;
+                        side_nodes[0] = 3;
+                        side_nodes[1] = 2;
                         side_nodes[2] = 6;
                         side_nodes[3] = 7;
                       }
                       else if ( iside==4 ) {
-                        side_nodes[0] = 3;
+                        side_nodes[0] = 2;
                         side_nodes[1] = 0;
-                        side_nodes[2] = 7;
-                        side_nodes[3] = 4;
+                        side_nodes[2] = 4;
+                        side_nodes[3] = 6;
                       }
                       else if ( iside==5 ) {
                         side_nodes[0] = 4;
                         side_nodes[1] = 5;
-                        side_nodes[2] = 6;
-                        side_nodes[3] = 7;
+                        side_nodes[2] = 7;
+                        side_nodes[3] = 6;
                       }
                     }
                     number_of_side_boundary_nodes = 0;
@@ -414,7 +430,9 @@ void parallel_contact( void )
                     }
                     if ( swit ) pri( "number_of_side_boundary_nodes",
                       number_of_side_boundary_nodes );
-                    if ( number_of_side_boundary_nodes==ndim ) {
+                      // every node of the side on the boundary (a hex8
+                      // side has 4 nodes, not ndim)
+                    if ( number_of_side_boundary_nodes==nnol_side ) {
                       inside_target = 1;
                         // side properties
                       array_set( average_tar_side_coord, 0., ndim );

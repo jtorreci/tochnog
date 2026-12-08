@@ -1,0 +1,40 @@
+(C68c: mohr_coul_hardening_softening, quad4 homogeneous vertical
+ compression, 10 steps of -0.01. The dilatancy angle psi(kapsh) of the
+ flow direction uses the kapsh of the converged return (local fixed point
+ on the flow direction), not the step-start kapsh. With the global
+ iterations converged (40) the Professional 02-08-2026 gives sigyy
+ -5.532820 and kapsh 9.95254e-3 at node 4; before C68c the GNU gave
+ -5.42435 and 1.006e-2.
+ C151, 2026-12-06: the local fixed point was replaced by the Professional
+ rule {yield and flow rules read kapsh of the previous global iteration};
+ at 40 iterations the result is the same: -5.532820, 9.95254e-3.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa_shear
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_dof 1 2 -vely
+bounda_dof 2 -ra 3 4 -ra -vely
+bounda_time 2 0. -0.01 1.e10 -0.01
+group_type 0 -materi
+group_materi_elasti_young 0 7.e3
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+group_materi_plasti_mohr_coul_hardening_softening 0 0.5 10 0.1 0.3 2 0.05 0.01
+control_timestep 10 0.1 1.
+control_timestep_iterations 10 40
+target_item 0 -node_dof 4 -sigyy
+target_value 0 -5.53282 1.e-3
+target_item 1 -node_dof 4 -kapsh
+target_value 1 9.9525e-3 1.e-6
+end_data

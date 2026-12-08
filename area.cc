@@ -126,6 +126,72 @@ static long int force_edge_companion( long int master, long int which )
   return -1;
 }
 
+// control_support_edge_normal_stiffness_freeze (manual 6.381, C38,
+// measured on the Professional 02-08-2026): a -yes record at control index
+// i has no effect during index i; at its END the support stiffness forces
+// k u (normal and tangential, from the total displacements) are frozen at
+// their present value and stay frozen in the following indices; a later
+// -yes captures k u again at the end of its own index. A record at index 0
+// (before the first time step) captures before the first step. The GNU
+// keeps the record image of the displacements (the forces follow from k
+// and the fixed side normal); while frozen the stiffness forces use them
+// and the iteration matrix drops k*dt (damping and density stay).
+// Class D (owner 2026-11-26, DIVERGENCES SUPPORT-FREEZE-NO): a -no record
+// releases the forces at the end of its index; the Professional ignores
+// -no and keeps them frozen.
+static long int sen_freeze_active = 0, sen_freeze_last_icontrol = -1,
+  sen_freeze_max_node = -1;
+static double *sen_freeze_dis = NULL;
+
+static void support_edge_normal_freeze_capture( void )
+{
+  long int inod=0, idim=0, max_node=-1;
+
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  if ( max_node<0 ) return;
+  if ( sen_freeze_dis ) delete[] sen_freeze_dis;
+  sen_freeze_dis = get_new_dbl( (1+max_node)*MDIM );
+  array_set( sen_freeze_dis, 0., (1+max_node)*MDIM );
+  sen_freeze_max_node = max_node;
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) continue;
+    double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+    for ( idim=0; idim<ndim; idim++ )
+      sen_freeze_dis[inod*MDIM+idim] = node_dof[dis_indx+idim*nder];
+  }
+}
+
+// Called once per step from step_start() (single thread): when the control
+// index changed, apply in ascending order the freeze records of the
+// indices that ended (the previous one, and on the first call every index
+// below the first one run, e.g. index 0).
+void support_edge_normal_freeze_update( void )
+{
+  long int icontrol=0, ldum=0, from=0, to=0, j=0, sw=0;
+  double ddum[1];
+
+  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  if ( icontrol==sen_freeze_last_icontrol ) return;
+  if ( sen_freeze_last_icontrol<0 ) { from = 0; to = icontrol-1; }
+  else if ( icontrol>sen_freeze_last_icontrol ) {
+    from = sen_freeze_last_icontrol; to = icontrol-1;
+  }
+  else { from = sen_freeze_last_icontrol; to = sen_freeze_last_icontrol; }
+  sen_freeze_last_icontrol = icontrol;
+  if ( !materi_displacement ) return;
+  for ( j=from; j<=to; j++ ) {
+    if ( !db_active_index( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j,
+         VERSION_NORMAL ) ) continue;
+    db( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j, &sw, ddum, ldum,
+      VERSION_NORMAL, GET );
+    if ( sw==-YES ) {
+      support_edge_normal_freeze_capture();
+      sen_freeze_active = 1;
+    }
+    else sen_freeze_active = 0;
+  }
+}
+
 // Sprint 13 lot 1: the support_edge_normal family companions (same
 // index): element / element_group / element_side (element-level) and
 // node / element_node (node-level)
@@ -145,6 +211,106 @@ static long int force_edge_is_master( long int item )
 {
   return item==FORCE_ELEMENT_EDGE || item==FORCE_ELEMENT_EDGE_NORMAL ||
     item==FORCE_ELEMENT_EDGE_WATER || item==FORCE_ELEMENT_EDGE_PROJECTED;
+}
+
+// C39-UPD2: the spatial factor of force_edge and force_edge_normal
+// (force_edge_factor / force_edge_normal_factor) is a distribution over
+// the material, so it is evaluated at the reference coordinates
+// (node_start_refined), not at the moved mesh. Measured on the
+// Professional 02-08-2026 with a rigidly translating block (factor 1+y
+// keeps its reference value) and Pro test update2 (an end moment
+// 0.5-0.1y over the section: at the current y the moment turns into a
+// net axial force -1e6*u and the solution diverges). Falls back to the
+// current coordinates when the node has no reference record.
+static double *edge_factor_coord( long int inod, double *current_coord )
+{
+  if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
+    return db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL );
+  return current_coord;
+}
+
+// C135 / C154 (2026-11-29): consistent integration over a QUADRATIC side
+// (a 3-node edge in 2D, the 9-node face of a -hex27). For side node k:
+//   w[k]          = integral of N_k |J| over the side (4x4 Gauss points),
+//   n[k*ndim..]   = unit vector of the integral of N_k n |J|, oriented
+//                   outward (positive inner product with out_vec),
+//   nvec_int[k*ndim..] = the integral of N_k n |J| itself (vector).
+// A side load q then gives the nodal force q w[k] (fixed direction) or
+// q nvec_int[k] (normal direction): the consistent vector load, whose
+// resultant is exactly q times the projected area. The chord / flat
+// corner face lost about 6.5 % of the load on a 36 degree ring sector
+// (Professional other/map1). Measured on the Professional 02-08-2026:
+// force_edge = the 4-point consistent loads to 1e-7 (quad9 edge and
+// hex27 face). For force_edge_normal the Professional applies w[k]
+// times a nodal normal, which overestimates the resultant on curved
+// sides (hex27 dome: 1.027 instead of 1); GNU keeps the exact vector
+// integral (owner decision 2026-11-29, DIVERGENCES C135-EDGE-NORMAL).
+// n[] (unit) stays the direction of the normal supports. Linear
+// sides keep the lumped scheme (the Professional lumps them: map1 -hex8
+// phase equal to 1.6e-11). Side node order: along the edge (2D), lattice
+// i fastest (hex27 face). Returns 0 when the side is not quadratic.
+static long int quadratic_side_integrals( long int name, long int nnol_side,
+  long int side_nodes[], double coord[], double out_vec[], double w[],
+  double n[], double nvec_int[] )
+{
+  const double gp[4] = { -0.861136311594052575, -0.339981043584856265,
+    0.339981043584856265, 0.861136311594052575 };
+  const double gw[4] = { 0.347854845137453857, 0.652145154862546143,
+    0.652145154862546143, 0.347854845137453857 };
+  long int k=0, i=0, j=0, ig=0, jg=0, idim=0;
+  double L[3], dL[3], Lj[3], dLj[3], acc[27*MDIM];
+
+  if ( !( (ndim==2 && nnol_side==3) ||
+          (ndim==3 && name==-HEX27 && nnol_side==9) ) ) return 0;
+  for ( k=0; k<nnol_side; k++ ) w[k] = 0.;
+  array_set( acc, 0., nnol_side*ndim );
+  for ( ig=0; ig<4; ig++ ) {
+    double s = gp[ig];
+    L[0] = 0.5*s*(s-1.); L[1] = 1.-s*s; L[2] = 0.5*s*(s+1.);
+    dL[0] = s-0.5; dL[1] = -2.*s; dL[2] = s+0.5;
+    for ( jg=0; jg<(ndim==2?1:4); jg++ ) {
+      double gwt = gw[ig], nvec[MDIM], a[MDIM], b[MDIM], jac=0.;
+      array_set( a, 0., MDIM ); array_set( b, 0., MDIM );
+      if ( ndim==2 ) {
+        for ( i=0; i<3; i++ )
+          for ( idim=0; idim<2; idim++ )
+            a[idim] += dL[i]*coord[side_nodes[i]*ndim+idim];
+        nvec[0] = a[1]; nvec[1] = -a[0];
+      }
+      else {
+        double t = gp[jg];
+        gwt *= gw[jg];
+        Lj[0] = 0.5*t*(t-1.); Lj[1] = 1.-t*t; Lj[2] = 0.5*t*(t+1.);
+        dLj[0] = t-0.5; dLj[1] = -2.*t; dLj[2] = t+0.5;
+        for ( j=0; j<3; j++ )
+          for ( i=0; i<3; i++ )
+            for ( idim=0; idim<3; idim++ ) {
+              double x = coord[side_nodes[j*3+i]*ndim+idim];
+              a[idim] += dL[i]*Lj[j]*x;
+              b[idim] += L[i]*dLj[j]*x;
+            }
+        array_outproduct_3D( a, b, nvec );
+      }
+      if ( array_inproduct( nvec, out_vec, ndim )<0. )
+        array_multiply( nvec, nvec, -1., ndim );
+      jac = array_size( nvec, ndim );
+      for ( j=0; j<(ndim==2?1:3); j++ ) {
+        for ( i=0; i<3; i++ ) {
+          double Nk = ( ndim==2 ) ? L[i] : L[i]*Lj[j];
+          k = ( ndim==2 ) ? i : j*3+i;
+          w[k] += Nk*jac*gwt;
+          for ( idim=0; idim<ndim; idim++ )
+            acc[k*ndim+idim] += Nk*nvec[idim]*gwt;
+        }
+      }
+    }
+  }
+  for ( k=0; k<nnol_side; k++ ) {
+    array_move( &acc[k*ndim], &nvec_int[k*ndim], ndim );
+    array_move( &acc[k*ndim], &n[k*ndim], ndim );
+    array_normalize( &n[k*ndim], ndim );
+  }
+  return 1;
 }
 
 // Side-level node restriction of the edge families (_node and
@@ -235,6 +401,16 @@ static long int border_nodes_quad16[] =  {
 static long int border_nodes_quad6_xi[] = { 0, 1, 2,  5, 4, 3 };
 static long int border_nodes_quad6_eta[] = { 2, 5,  3, 0 };
 
+// prism6 (C46c, the axis elements of a control_mesh_rotate sweep): the two
+// triangular faces (as tet4) and the three quadrilateral faces in the
+// tensor node order of the hex8 faces; area() walks them in two passes, as
+// the quad6.
+static long int border_nodes_prism6_tria[] = { 0, 1, 2,  3, 4, 5 };
+static long int border_nodes_prism6_quad[] = {
+    0, 1, 3, 4,
+    1, 2, 4, 5,
+    0, 2, 3, 5};
+
 static long int border_nodes_tet4[] =  {
     0, 1, 2,
     0, 1, 3,
@@ -277,8 +453,8 @@ void area( long int element, long int name,
     iside=0, nside=0, ok=0, ok_tmp=0, itype=0, use_geom=0, swit=0, inod=0, idim=0,
     ind1=0, ind2=0, i=0, j=0, n=0, axisymmetric=-NO, any_area_integral=0,
     length=0, indx=0, nnol_side=0, iprinc=0, iuknwn=0, 
-    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, idum[1], 
-    *sides, type[MTYPES], type_area[MTYPES], 
+    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, idum[1],
+    quad_side=0, *sides, type[MTYPES], type_area[MTYPES], 
     geometry_entity[DATA_ITEM_SIZE], dof_principal[MUKNWN], *area=NULL;
   double alpha=0., temp=0., env_temp=0., ar=0., 
     frequency=0., amplitude=0., area_size=0., heat_flux=0.,
@@ -290,6 +466,7 @@ void area( long int element, long int name,
     weight[MNOL], weight_tmp[MNOL], vec01[MDIM], vec02[MDIM],
     values[DATA_ITEM_SIZE], vec[MDIM], normal[MDIM], normal_tmp[MDIM],
     values_fac[DATA_ITEM_SIZE],
+    quad_side_w[27], quad_side_n[27*MDIM], quad_side_a[27*MDIM],
     *force_element_edge_time=NULL, *force_element_edge_normal_time=NULL,
     *force_element_edge_water_time=NULL, *force_element_edge_sine=NULL,
     *force_element_edge_normal_sine=NULL,
@@ -333,44 +510,10 @@ void area( long int element, long int name,
 
   if ( any_area_integral ) {
 
-    // Sprint 13 lot 1: re-zero the node_support_edge_normal_force
-    // records ONCE per area() call at the start of each assembly sweep
-    // (the element loop runs ascending and area() is called once per
-    // element per sweep: a non-increasing element number means a new
-    // sweep started). The records accumulate over the elements sharing
-    // a node within the sweep. Single-threaded only: with
-    // OPTIONS_PROCESSORS > 1 the interleaving breaks the accumulation
-    // (the support forces themselves stay correct) - warned once.
-    {
-      static long int s_last_element = -1;
-      static long int s_warned_thread = 0;
-      if ( db_max_index( SUPPORT_EDGE_NORMAL, max, VERSION_NORMAL, GET )
-           >=0 ) {
-        long int nthread = 1;
-        db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
-        if ( nthread>1 && !s_warned_thread ) {
-          pri( "Warning: node_support_edge_normal_force accumulation "
-               "requires OPTIONS_PROCESSORS 1 (the support forces "
-               "themselves are correct)" );
-          s_warned_thread = 1;
-        }
-        if ( element<=s_last_element ) {
-          long int max_nd = -1, ind2;
-          db_max_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, max_nd,
-            VERSION_NORMAL, GET );
-          for ( ind2=0; ind2<=max_nd; ind2++ )
-            if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, ind2,
-                 VERSION_NORMAL ) ) {
-              double z[MDIM];
-              array_set( z, 0., MDIM );
-              db( NODE_SUPPORT_EDGE_NORMAL_FORCE, ind2, idum, z, ndim,
-                VERSION_NEW, PUT );
-            }
-        }
-        s_last_element = element;
-      }
-    }
+    // node_support_edge_normal_force is re-zeroed once per assembly
+    // sweep by elem(), serially before the element threads start (F6,
+    // 2026-12-07; it was detected here from the element numbering with a
+    // static, which broke with more than one thread).
 
     swit = set_swit(-1,-1,"area");
     if ( swit ) pri( "In routine AREA" );
@@ -418,6 +561,11 @@ void area( long int element, long int name,
       nside = 4;
       nnol_side = 3;
       sides = border_nodes_tet4;
+    }
+    else if ( name==-PRISM6 && nnol==6 ) {
+      nside = 2;
+      nnol_side = 3;
+      sides = border_nodes_prism6_tria;
     }
     else if ( name==-HEX8 ) {
       nside = 6;
@@ -534,7 +682,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = force_element_edge_sine[2+ifreq*2+0];
                   amplitude = force_element_edge_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -568,7 +716,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = force_element_edge_normal_sine[2+ifreq*2+0];
                   amplitude = force_element_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -611,7 +759,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = groundflow_flux_edge_normal_sine[2+ifreq*2+0];
                   amplitude = groundflow_flux_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -643,7 +791,7 @@ void area( long int element, long int name,
                 for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
                   frequency = groundflow_flux_edge_normal_sine[2+ifreq*2+0];
                   amplitude = groundflow_flux_edge_normal_sine[2+ifreq*2+1];
-                  load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+                  load += sine_term( frequency, amplitude, time_total );
                 }
               }
             }
@@ -775,7 +923,9 @@ void area( long int element, long int name,
               }
               else {
                 assert( ndim==3 );
-                if ( name==-TET4 ) {
+                // by the face: 3-node triangles (tet4, prism6 ends) and
+                // 4-node quadrilaterals (hex8, prism6 sides), C46c
+                if ( nnol_side==3 ) {
                   inol = sides[iside * nnol_side + 0];
                   jnol = sides[iside * nnol_side + 1];
                   knol = sides[iside * nnol_side + 2];
@@ -794,13 +944,13 @@ void area( long int element, long int name,
                   weight[2] = 1./3.;
                 }
                 else {
-                  if ( name==-HEX8 ) {
+                  if ( nnol_side==4 ) {
                     ind1 = 1;
                     ind2 = 2;
                     n = 2;
                   }
                   else {
-                    assert( name==-HEX27 );
+                    assert( name==-HEX27 && nnol_side==9 );
                     ind1 = 2;
                     ind2 = 6;
                     n = 3;
@@ -822,13 +972,29 @@ void area( long int element, long int name,
                 }
               }
               }
+              // C135 / C154: quadratic sides integrated consistently,
+              // with the normal of each side node (out direction = the
+              // outward chord normal above)
+              quad_side = 0;
+              if ( ndim>1 ) {
+                double out_dir[MDIM];
+                array_move( normal, out_dir, ndim );
+                quad_side = quadratic_side_integrals( name, nnol_side,
+                  &sides[iside * nnol_side], new_coord, out_dir,
+                  quad_side_w, quad_side_n, quad_side_a );
+                if ( quad_side ) ar = 1.;
+              }
               if ( swit ) {
                 pri( "ar", ar );
                 pri( "weight", weight, nnol_side );
               }
               for ( inol_side=0; inol_side<nnol_side; inol_side++ ) {
-                inol = sides[iside * nnol_side + inol_side]; 
+                inol = sides[iside * nnol_side + inol_side];
                 inod = nodes[inol];
+                if ( quad_side ) {
+                  weight[inol_side] = quad_side_w[inol_side];
+                  array_move( &quad_side_n[inol_side*ndim], normal, ndim );
+                }
                 if ( axisymmetric==-YES ) {
                   radius = new_coord[inol*ndim];
                   area_size = ar * 2. * PIRAD * radius;
@@ -997,7 +1163,8 @@ void area( long int element, long int name,
                     node_factor *= fac_dg;
                   }
                   force_factor( FORCE_ELEMENT_EDGE_FACTOR, ind,
-                    &new_coord[inol*ndim], factor );
+                    edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
+                    factor );
                   db( FORCE_ELEMENT_EDGE, ind, idum, values, 
                     ldum, VERSION_NORMAL, GET );
                   // one value per space direction (Professional
@@ -1048,14 +1215,19 @@ void area( long int element, long int name,
                   }
                   if ( !use_it ) continue;
                   force_factor( FORCE_ELEMENT_EDGE_NORMAL_FACTOR, ind,
-                    &new_coord[inol*ndim], factor );
+                    edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
+                    factor );
                   db( FORCE_ELEMENT_EDGE_NORMAL, ind, idum, values,
                     ldum, VERSION_NORMAL, GET );
                   for ( idim=0; idim<ndim; idim++ ) {
                     ipuknwn = vel_indx/nder + idim;
-                    tmp = factor * node_factor *
-                      load * weight[inol_side] * area_size *
-                      values[0] * normal[idim];
+                    // quadratic side: the consistent vector load
+                    // p * integral( N_k n dA ) (exact resultant
+                    // p * projected area; C135 scheme A)
+                    tmp = factor * node_factor * load * area_size *
+                      values[0] * ( quad_side ?
+                      quad_side_a[inol_side*ndim+idim] :
+                      weight[inol_side] * normal[idim] );
                     element_rhside[inol*npuknwn+ipuknwn] += tmp;
                   }
                 }
@@ -1265,7 +1437,22 @@ void area( long int element, long int name,
                       // compression, manual convention 6.1079); fn
                       // = -S is the NORMAL REACTION (positive = pushes
                       // the element OUT of the support).
-                      double fn_raw = -( fac_k*values[0]*un
+                      // stiffness freeze (C38): the stiffness forces
+                      // from the displacements captured at the freeze
+                      double u_k[MDIM], un_k = un;
+                      long int frozen_k = sen_freeze_active &&
+                        sen_freeze_dis && inod>=0 &&
+                        inod<=sen_freeze_max_node;
+                      for ( idim=0; idim<ndim; idim++ )
+                        u_k[idim] = frozen_k ?
+                          sen_freeze_dis[inod*MDIM+idim] :
+                          new_dof[inol*nuknwn+dis_indx+idim*nder];
+                      if ( frozen_k ) {
+                        un_k = 0.;
+                        for ( idim=0; idim<ndim; idim++ )
+                          un_k += u_k[idim]*normal[idim];
+                      }
+                      double fn_raw = -( fac_k*values[0]*un_k
                         + cn*vn + dn*an + f0 );
                       double ft_raw_local[MDIM];
                       double ft_mag2_local = 0.;
@@ -1274,9 +1461,8 @@ void area( long int element, long int name,
                       // v_t = v - (v.n)n and acceleration a_t, NOT the
                       // full vectors (the normal part is carried by fn)
                       for ( long int idim_p = 0; idim_p<ndim; idim_p++ ) {
-                        double ut_p =
-                          new_dof[inol*nuknwn+dis_indx+idim_p*nder]
-                          - un*normal[idim_p];
+                        double ut_p = u_k[idim_p]
+                          - un_k*normal[idim_p];
                         double vt_p =
                           new_dof[inol*nuknwn+vel_indx+idim_p*nder]
                           - vn*normal[idim_p];
@@ -1580,8 +1766,11 @@ void area( long int element, long int name,
                                 // disy 124.75 (Pro 5.01e-4).
                                 double nn = normal[ia]*normal[ib];
                                 double tt = (ia==ib?1.:0.) - nn;
+                                // frozen stiffness forces (C38): no
+                                // k*dt, the force does not follow u
+                                double kfac = frozen_k ? 0. : 1.;
                                 double kterm =
-                                  ( dtime*( values[0]*nn + values[1]*tt )
+                                  ( kfac*dtime*( values[0]*nn + values[1]*tt )
                                     + cn*nn + ct*tt
                                     + ( dn*nn + dt_*tt )/dtime ) *
                                   cij[inol_i*nnol_side+inol_j];
@@ -1618,16 +1807,13 @@ void area( long int element, long int name,
                       // the output record
                       // node_support_edge_normal_force: the consistent
                       // nodal support force, accumulated over the
-                      // elements sharing the node. Re-zeroed at EVERY
-                      // assembly sweep (detected by the element number
-                      // NOT increasing - one call per element per
-                      // sweep, the loop runs ascending). Single
-                      // threaded only: with OPTIONS_PROCESSORS > 1 the
-                      // interleaving breaks the accumulation (the
-                      // support forces themselves stay correct) -
-                      // warned once.
+                      // elements sharing the node. Re-zeroed at every
+                      // assembly sweep by elem() before the threads
+                      // start; the read-add-write runs under the lock
+                      // (F6: elements of a node may be in other threads)
                       if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE,
                            inod, VERSION_NORMAL ) ) {
+                        parallel_sys_lock();
                         double acc[MDIM];
                         array_set( acc, 0., MDIM );
                         db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
@@ -1636,6 +1822,7 @@ void area( long int element, long int name,
                           acc[idim] += sup_nodal[idim];
                         db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
                           idum, acc, ndim, VERSION_NEW, PUT );
+                        parallel_sys_unlock();
                       }
                       }
                     }
@@ -1875,6 +2062,12 @@ void area( long int element, long int name,
       nside = 2;
       nnol_side = 2;
       sides = border_nodes_quad6_eta;
+      goto quad6_second_pass;
+    }
+    if ( name==-PRISM6 && sides==border_nodes_prism6_tria ) {
+      nside = 3;
+      nnol_side = 4;
+      sides = border_nodes_prism6_quad;
       goto quad6_second_pass;
     }
 
@@ -2260,6 +2453,15 @@ void element_normal_set( void )
     else
       array_set( &node_normal[inod*MDIM], 0., MDIM );
   }
+    // node_normal record (C14): every node, as the Professional prints it
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+    for ( idim=0; idim<ndim; idim++ )
+      if ( node_normal[inod*MDIM+idim]==0. ) node_normal[inod*MDIM+idim] = 0.;
+    length = ndim;
+    db( NODE_NORMAL, inod, idum, &node_normal[inod*MDIM], length,
+      VERSION_NORMAL, PUT );
+  }
 
     // element normals: normalized sum of the node normals (all elements)
   for ( element=0; element<=max_element; element++ ) {
@@ -2340,12 +2542,10 @@ void mesh_boundary_set( void )
   // iteration regenerates them for the new mesh.
 
 {
-  long int element=0, other=0, max_element=0, max_node=0, max=0, length=0,
-    other_length=0, inol=0, inod=0, iside=0, nside=0, nnol_side=0, kind=0,
-    a=0, j=0, shared=0, ldum=0, total=0, node_boundary=-YES,
-    element_boundary=-YES, mesh_boundary=-NO, set_elements=0, el[1+MNOL],
-    *sides=NULL, *other_el=NULL, *count=NULL, *list=NULL, *fill=NULL,
-    *on_boundary=NULL;
+  long int element=0, max_element=0, max_node=0, max=0, length=0,
+    inod=0, ldum=0, node_boundary=-YES,
+    element_boundary=-YES, mesh_boundary=-NO, set_elements=0,
+    *on_boundary=NULL, *element_on_boundary=NULL;
   double ddum[1];
 
   db( MESH_BOUNDARY, 0, &mesh_boundary, ddum, ldum, VERSION_NORMAL,
@@ -2366,6 +2566,54 @@ void mesh_boundary_set( void )
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_node<0 || max_element<0 ) return;
 
+  on_boundary = get_new_int( max_node+1 );
+  element_on_boundary = get_new_int( max_element+1 );
+  mesh_boundary_nodes( on_boundary, element_on_boundary );
+  if ( set_elements ) {
+    for ( element=0; element<=max_element; element++ ) {
+      if ( element_on_boundary[element] ) {
+        length = 1;
+        db( ELEMENT_BOUNDARY, element, &element_boundary, ddum, length,
+          VERSION_NORMAL, PUT );
+      }
+    }
+  }
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( on_boundary[inod] && db_active_index( NODE, inod, VERSION_NORMAL ) ) {
+      length = 1;
+      db( NODE_BOUNDARY, inod, &node_boundary, ddum, length, VERSION_NORMAL,
+        PUT );
+    }
+  }
+
+  delete[] on_boundary;
+  delete[] element_on_boundary;
+}
+
+// mesh boundary of the current mesh (VERSION_NORMAL) without writing any
+// record: on_boundary[inod] (max_node+1 entries) = 1 for the nodes of the
+// element sides that no other side-bearing element shares,
+// element_on_boundary[element] (max_element+1 entries, may be NULL) = 1
+// for the elements owning such a side. Returns 1 when the mesh has a
+// side-bearing element. Used by mesh_boundary_set and by
+// control_print_gmsh (node_boundary block, C27).
+long int mesh_boundary_nodes( long int on_boundary[],
+  long int element_on_boundary[] )
+
+{
+  long int element=0, other=0, max_element=-1, max_node=-1, length=0,
+    other_length=0, inol=0, inod=0, iside=0, nside=0, nnol_side=0, kind=0,
+    a=0, j=0, shared=0, ldum=0, total=0, any=0, el[1+MNOL],
+    *sides=NULL, *other_el=NULL, *count=NULL, *list=NULL, *fill=NULL;
+  double ddum[1];
+
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+  if ( max_node>=0 ) array_set( on_boundary, 0, max_node+1 );
+  if ( element_on_boundary!=NULL && max_element>=0 )
+    array_set( element_on_boundary, 0, max_element+1 );
+  if ( max_node<0 || max_element<0 ) return 0;
+
     // node -> side-bearing elements (compressed lists)
   count = get_new_int( max_node+2 );
   array_set( count, 0, max_node+2 );
@@ -2374,6 +2622,7 @@ void mesh_boundary_set( void )
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
     if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
       continue;
+    any = 1;
     for ( inol=1; inol<length; inol++ ) count[el[inol]+1]++;
   }
   for ( inod=0; inod<=max_node; inod++ ) count[inod+1] += count[inod];
@@ -2390,8 +2639,6 @@ void mesh_boundary_set( void )
   }
 
     // nodes of the sides that no other side-bearing element shares
-  on_boundary = get_new_int( max_node+1 );
-  array_set( on_boundary, 0, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
@@ -2415,23 +2662,12 @@ void mesh_boundary_set( void )
       if ( shared ) continue;
       for ( a=0; a<nnol_side; a++ )
         on_boundary[el[1+sides[iside*nnol_side+a]]] = 1;
-      if ( set_elements ) {
-        length = 1;
-        db( ELEMENT_BOUNDARY, element, &element_boundary, ddum, length,
-          VERSION_NORMAL, PUT );
-      }
-    }
-  }
-  for ( inod=0; inod<=max_node; inod++ ) {
-    if ( on_boundary[inod] && db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-      length = 1;
-      db( NODE_BOUNDARY, inod, &node_boundary, ddum, length, VERSION_NORMAL,
-        PUT );
+      if ( element_on_boundary!=NULL ) element_on_boundary[element] = 1;
     }
   }
 
   delete[] count;
   delete[] list;
   delete[] fill;
-  delete[] on_boundary;
+  return any;
 }

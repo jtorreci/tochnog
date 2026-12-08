@@ -54,16 +54,15 @@ Measured on the corpus models:
 The head-to-dof conversion of `bounda_dof ... -topres` depends on the source
 of the static pressure (`groundflow_phreatic_coord` gained the out-param
 `level_source`; groundfl.cc):
-- static-pressure-height region (level_source 2): `pres = load - static`
-  (unchanged; ground13 verified digit by digit).
+- static-pressure-height region (level_source 2): `pres = load +
+  rho*g_vert*z`, so `p_total = load` (K09, 2026-11-25; `load - static`
+  before; ground13 verified).
 - phreatic level (level_source 1): MEASURED on the Professional binary the
-  head keeps the load (`h = load`) and `p_total = h - rho*g*z`, so
-  `pres = p_dynamic = load - rho*g*level` (uniform under a constant level;
-  probes: undrained1 +10, groundflow load -100 -> -90/-105 inside/above).
-  The static subtraction of the previous batch was only verified for the
-  static-height branch (ground13); for a phreatic level ABOVE the mesh it
-  produced p_fixed = 0 instead of the measured -rho*g*z profile.
-- no level: `pres = load + rho*g*z` (unchanged).
+  head keeps the load: `pres = load` and `p_total = pres - rho*g_vert*z`.
+  Before K09 the GNU stored `load - rho*g*level` (probes: undrained1 +10,
+  groundflow load -100 -> -90/-105 inside/above).
+- no level: `pres = load + rho*g_vert*z` (unchanged).
+- `groundflow_addtopressure` is subtracted in every branch.
 
 ## Stress recovery / effective output
 

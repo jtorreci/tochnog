@@ -102,4 +102,4 @@ against the Professional values, `tol*(1+|value|)`), `map_mid_check`
 ## Differences with the Professional version
 
 See the user page: MESH-MAP-MID-NODES, MESH-MAP-TET10, MESH-MAP-PRISM15,
-MESH-MAP-HEX20; BACKLOG C134-C136.
+MESH-MAP-HEX20, C136-GEDA-NO-NODAL; BACKLOG C134-C136.

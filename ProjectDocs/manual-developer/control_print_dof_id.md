@@ -35,7 +35,8 @@
 ## Detalles
 
 - `dof_id` inválido (!= -YES/-NO) -> `db_error`.
-- El archivo `coord.<index>` no cambia con el switch.
+- Los archivos `coord_<idim>.<index>` llevan la misma columna de nodo que
+  los de dof con `-yes` (= Professional 02-08-2026).
 
 ## Pendiente
 

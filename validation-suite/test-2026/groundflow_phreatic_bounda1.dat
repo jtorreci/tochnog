@@ -2,7 +2,8 @@
   -yes (the default): the nodes at and above the level are dry, their pressure dof is bounded.
   Column of three quad4, level at y = 1.5, bottom pressure prescribed.
   The total pressures equal the Professional 02-08-2026 for the same input
-  (bottom head -2.5, i.e. the GNU dynamic pressure -1 plus rho*g*z_L = -1.5).
+  (bottom head -2.5; K09: the pres dof is the head p_total + rho*g*z, as in the
+  Professional, so the input is the same in both programs).
 )
 echo -no
 number_of_space_dimensions 2
@@ -28,7 +29,7 @@ groundflow_density 1.
 groundflow_phreatic_level 0. 1.5 1. 1.5
 groundflow_phreatic_bounda -yes
 bounda_dof 1 -ra 1 2 -ra -pres
-bounda_time 1 0. -1. 10. -1.
+bounda_time 1 0. -2.5 10. -2.5
 post_calcul -groundflow_pressure -total_pressure
 group_type 1  -groundflow
 group_groundflow_permeability 1  0.1 0.1
@@ -40,5 +41,5 @@ target_value 1   -1. 1.e-6
 target_item  2   -node_dof_calcul 5 0
 target_value 2   0. 1.e-6
 target_item  3   -node_dof 5 0
-target_value 3   0. 1.e-6
+target_value 3   -1.5 1.e-6
 end_data

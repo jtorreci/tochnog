@@ -1,0 +1,33 @@
+(Integration-point records printed right after a duplicate, 2026-12-01.
+ A tet4 of group 1 {-maximal, 5 points} is duplicated into group 7
+ {default, 1 point} by the last control index. Expected GNU: element 2
+ with the rule of group 7 {npoint 1, element_intpnt_h 0.25 x 4}, the
+ rule its next step uses. The Professional 02-08-2026 still prints the
+ copied 5-point records {class D, INTPNT-DUPLICATE-PRINT}. Before
+ 2026-12-01 the GNU printed the 1-point rule followed by the stale copy
+ {DBL_MAX inside element_intpnt_h and _iso_coord}.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0
+node 4 0 0 1
+element 1 -tet4 1 2 3 4
+element_group 1 1
+group_type 1 -materi
+group_materi_elasti_young 1 1000.
+group_materi_elasti_poisson 1 0.3
+group_integration_points 1 -maximal
+group_type 7 -materi
+group_materi_elasti_young 7 1000.
+group_materi_elasti_poisson 7 0.3
+bounda_dof 0 -ra 1 2 3 -ra -velx -vely -velz
+bounda_dof 1 4 -velz
+bounda_time 1 0. 0. 10. 1.
+control_timestep 0 1. 1.
+control_mesh_duplicate_element_group 1 1 7
+end_data

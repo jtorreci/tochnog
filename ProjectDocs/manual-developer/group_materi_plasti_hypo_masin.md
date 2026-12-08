@@ -69,6 +69,16 @@
     (`!hypo_masin_clay && !hypo_masin_visco && !hypo_masin_visco_jm`) to
     `masin_basic_umat()`; `makefile` adds `MASIN_BASIC_SRC=masin_basic.c`
     and `masin_basic.o` to the link.
+  - Intergranular strain (K14, 2026-11-30): `hypoplas.cc` copies
+    `group_materi_plasti_hypo_strain_intergranular` into `props[10..14]`
+    (R, m_R, m_T, beta_r, chi; theta unused) and sets `props[15] = 1`; the
+    delta travels in `statev[0..5]` like the clay route (epi dof or legacy
+    `hisv[0..5]`). `mb_rate_igs` applies Niemunis & Herle on the Appendix-C
+    rate: L:x = (rate(x) - rate(-x))/2 and N|d| = (rate(d) + rate(-d))/2
+    from `mb_rate`, rho = |delta|/R capped at 1 in the stiffness;
+    `mb_integrate` carries delta through the same RK3 substeps and scales it
+    back to R when the explicit update overshoots. `hyhis7` = |delta|/R.
+    Without the record (`props[15] = 0`) the path is the original one.
 - `hypoplas.cc` — dispatch block for `GROUP_MATERI_PLASTI_HYPO_MASIN`:
   reads parameters, converts tensors 3x3(row-major) to/from Voigt6, maps
   `hisv` to/from `statev`, calls `masin_umat()`, writes back
@@ -260,7 +270,11 @@
   (`masin_umat`, `masin_visco_umat`, `masin_niemunis_visco_umat`):
   `hyhis1` = statev[12] (dtsub, time units), `hyhis2` = statev[10],
   `hyhis5` = statev[14], `hyhis7` = statev[11] (`calc_statev`), `hyhis3`
-  = `hypo_masin_stiffness_size(mddsdde, 1.0)` (engineering-shear Voigt).
+  = `hypo_masin_stiffness_size` of the central-difference tangent of the
+  kernel update at the new state (strain +-1e-8 per column, engineering-shear
+  Voigt like ddsdde; 12 extra kernel calls, `hypo12` 1.0 -> 2.4 s). The
+  returned ddsdde is m_R L with intergranular strain (157632 in `hypo12`,
+  Professional 74297, GNU now 75656); without it the two agree (`hypo13`).
   Basic kernel: phi_mob from the `calc_statev` formula, OCR =
   exp((N - ln(1+e))/lambda*)/p (no s factor: Professional hypo8),
   `hyhis1` = dt / `MASIN_BASIC_NSUB` (32, must equal `nsub` of
@@ -280,16 +294,20 @@
 ## Differences with the Professional version
 
 - **hypoplasticity history slots and stress path** (known difference, not
-  decided; AUDIT K14). Since F4 T6a (K14a) the GNU fills the
+  decided; AUDIT K14, closed 2026-12-06 with the von Wolffersdorff slots,
+  see dev/group_materi_plasti_hypo_wolfersdorff). Since F4 T6a (K14a) the GNU fills the
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
-  22518.8 / 2.09449). Remaining: `hyhis1` is the GNU substep (basic law:
-  time step / 32, clay law: the adaptive substep) where the Professional
-  reports the time step; `hyhis3` with intergranular strain near rho = 1
-  (`hypo12` 157632, Pro 74297: the GNU reports the m_R L tangent of the
-  kernel); `hypo9` (basic law with `group_materi_plasti_hypo_strain_
-  intergranular`, not used by the GNU basic kernel: `hyhis3`/`hyhis7`
-  differ); stress path `hypo3` -0.1034 (Pro -0.1629) and `hypo10` disx
-  4.3e-9 (Pro 9.84e-8) unchanged. Index:
+  22518.8 / 2.09449). `hyhis1` stays the real GNU substep (class A
+  HYHIS1-SUBSTEP, owner 2026-11-30). `hyhis3` of the clay laws is the tangent of the stress
+  update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
+  stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
+  -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
+  ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **MASIN-IGS-STEP** (class D): the Professional integrates the basic law
+  with intergranular strain in one substep per step and converges to the
+  GNU on refinement (probes in AUDIT K14: one step of 5e-4 at |delta| = R
+  sigyy -102.70 / -103.14 / -103.37 with 1 / 10 / 100 steps, GNU
+  -103.38 / -103.39 / -103.39; the parameters m_R, m_T act alike in both).

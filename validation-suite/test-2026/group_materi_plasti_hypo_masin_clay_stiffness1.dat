@@ -1,0 +1,130 @@
+(hyhis3 (stiffness size sqrt(Mijkl Mijkl)) of the Masin clay law with
+ intergranular strain: own variant of the Professional test hypo12 (one
+ quad4, Masin 2014 clay, intergranular strain R 5e-5, to t 0.01).
+ hyhis3 is the tangent of the stress update (central differences of the
+ kernel), like the Professional 02-08-2026 (62301 here, 74297 at t 0.1 where
+ the GNU gives 75656). Before 2026-11-30 the GNU reported the m_R L
+ stiffness the kernel returns (133683 here).)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_intergranular 
+materi_strain_total
+materi_plasti_hypo_history
+materi_stress
+end_initia
+
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+start_define
+  left_edge geometry_line 0
+end_define
+left_edge  0.00 0.00 0.00 1.00 1.e-5
+start_define
+  lower_edge geometry_line 1
+end_define
+lower_edge 0.00 0.00 1.00 0.00 1.e-5
+start_define
+  upper_edge geometry_line 2  
+end_define
+upper_edge 0.00 1.00 1.00 1.00 1.e-5
+start_define
+  right_edge geometry_line 3  
+end_define
+right_edge 1.00 0.00 1.00 1.00 1.e-5
+
+start_define
+  sig0 -50.
+end_define
+
+force_edge_normal_geometry   0  -right_edge
+force_edge_normal            0  sig0
+
+bounda_dof     0  -left_edge -velx
+bounda_dof     1  -lower_edge -vely
+bounda_dof     2  -upper_edge -vely
+bounda_time    2  -1.
+
+group_type 0  -materi
+group_materi_plasti_hypo_masin_clay_ocr 0  1.2 
+group_materi_plasti_hypo_cohesion 0  0.
+group_materi_plasti_hypo_masin_clay 0  
+                        25 (phic in degrees)
+                        0.1 (lambda_star)
+                        0.01 (kappa_star)
+                        1 (N)
+                        0.2 (nu_pp)
+group_materi_plasti_hypo_strain_intergranular_masin_clay 0 
+                        5.e-5 (R)
+                        270. (A_g)
+                        1.0 (n_g)
+                        0.5 (m_rat)
+                        0.08 (beta_r)
+                        7.0 (chi)
+                        7.0 (theta)
+(
+group_materi_plasti_hypo_masin_clay_structure 0
+                        0.4 (k)
+                        0.1 (A)
+                        1.5 (s_f)
+group_materi_plasti_hypo_masin_clay_visco 0
+                        1.e-6 (D_r)
+                        0.1 (I_v)
+group_materi_plasti_hypo_masin_clay_ocr 0  
+                        1.5 (ocr)
+group_materi_plasti_hypo_masin_clay_advanced_parameters 0  
+                        1.0 (alpha_g)
+                        equation 40  (alpha_f)
+                        0.3 (a_y)
+                        2.0 (o_c)
+)
+
+post_point 1 0.5 0.5
+
+control_reset_dof             10  -hyhis0
+control_reset_value_constant  10  0.6
+control_reset_dof             20  -sigxx -sigzz
+control_reset_value_constant  20  sig0
+control_reset_dof             30  -sigyy
+control_reset_value_constant  30  sig0
+control_reset_dof             40  -hyhis4 (structure)
+control_reset_value_constant  40   2
+control_reset_dof             50  -epixx
+control_reset_value_constant  50  -0.00001
+control_reset_dof             60  -epiyy
+control_reset_value_constant  60  -0.00001
+control_reset_dof             70  -epizz
+control_reset_value_constant  70  -0.00001
+
+control_print_history         80  -post_point_dof 1 -velx
+                                  -post_point_dof 1 -eptyy
+				  -post_point_dof 1 -sigyy
+				  -post_point_dof 1 -eptxx
+				  -post_point_dof 1 -sigxx
+				  -post_point_dof 1 -hyhis0
+				  -post_point_dof 1 -hyhis4
+
+control_timestep              90  1.e-4 0.01
+control_materi_plasti_hypo_masin_clay_ocr_apply 90  -no
+control_print                 90  -time_current -post_node_rhside_ratio -post_point_dof
+control_print_history         90  -post_point_dof 1 -velx
+                                  -post_point_dof 1 -eptyy
+				  -post_point_dof 1 -sigyy
+				  -post_point_dof 1 -eptxx
+				  -post_point_dof 1 -sigxx
+				  -post_point_dof 1 -hyhis0
+				  -post_point_dof 1 -hyhis4
+
+target_item 0   -post_point_dof 1 -hyhis3
+target_value 0  64878.56 1.e-1
+target_item 1   -post_point_dof 1 -sigyy
+target_value 1  -128.481248 1.e-5
+end_data

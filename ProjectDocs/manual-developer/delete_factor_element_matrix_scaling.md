@@ -66,6 +66,36 @@ Against the Professional binary 02-08-2026, `LC_ALL=C`:
 - Corpus: sfnet 197 and validation-suite 233 classification byte-identical
   to the 1e31fd6 baseline; internal suite 16/16.
 
+## C145 (2026-12-04): capture state and stiffless dofs
+
+- `elem.cc` (`elem`, dof load loop): in the iteration that stores
+  `ELEMENT_RHSIDE_DELETE` (factor active, record absent, not the
+  stress-only pass) the element's local velocities are set to 0, so the
+  displacement and stress are those at the start of the step. The stored
+  load sets `delete_capture_iteration = 1` (global in `elem.cc`).
+- `so.cc`: `solve_zero_diagonal` (the time increment, else `EPS_MAT`)
+  replaces a diagonal below `EPS_MAT` in the four direct paths (band retry,
+  SuperLU retry, band, PETSc/SuperLU); each such equation is marked with
+  `solve_zero_diagonal_mark()` (also called by `so_bicg.cc` where the
+  diagonal preconditioner finds a zero diagonal). When the dofs are filled,
+  a marked equation gets no update in iteration 1 (and, when it is a
+  velocity, is reset to 0 there when `solve_control_start`, set by `top.cc`
+  at each control index, is on and an earlier solve exists:
+  `solve_any_previous`), and no update in iteration 2 of a capture step.
+  The reset leaves the other dofs alone (`global_node_dof_empty2`: the
+  temperature of an empty node is kept) and the initial velocity of the
+  first control index (`contact_target_geometry_index1`).
+- `top.cc`: the default iterations are 3 when `CONTROL_MESH_DELETE_GEOMETRY`
+  is active for the control index.
+- Measured against Professional 02-08-2026 on 19 probes (dt 0.05 / 0.1 /
+  0.2, E 1000 / 2000, 1 to 4 explicit iterations, default iterations,
+  deletion after a loaded step, E = 0 element without deletion, two control
+  indices): `node_dof` equal to 5e-10 (2e-6 with one iteration, bicg
+  tolerance). Tests `delete_gravity_stiffless1`,
+  `delete_released_load_state1`, `stiffless_dof_control_start1`.
+- The rules for stiffless dofs are inferred from the Professional's
+  results; its internal mechanism is not known.
+
 ## External dependencies
 
 None. Uses the internal database API (`db`, `db_active_index`).

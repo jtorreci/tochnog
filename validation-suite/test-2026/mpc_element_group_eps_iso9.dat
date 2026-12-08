@@ -1,0 +1,69 @@
+(
+mpc_element_group_eps_iso 1.e-3 [manual 6.863], C149: unit tet4 master,
+same window as the tria3 [the clamped and renormalized barycentric point
+closer than eps_iso times the shortest edge]. Node 101 lies 5.e-4 below the
+face 1-2-3: tied 0.5002 0.2499 0.2499 [= Professional 02-08-2026]. Nodes 111 and
+121 lie 5.e-4 and 3.e-4 outside the face 1-2-4: tied 0.4002 0.2999 0.2999 [the
+Professional, which computes the first three barycentric coordinates from
+unsigned volumes, mirrors them inside: it rejects node 111 and ties node
+121 with 0.4003 0.3 3.e-4 0.2994; DIVERGENCES C149-TET4-UNSIGNED-VOLUME].
+Node 131 lies 1.1e-3 below the face 1-2-3: not tied.
+)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_stress
+end_initia
+node 1 0.000000000000 0.000000000000 0.000000000000
+node 2 1.000000000000 0.000000000000 0.000000000000
+node 3 0.000000000000 1.000000000000 0.000000000000
+node 4 0.000000000000 0.000000000000 1.000000000000
+element 1 -tet4 1 2 3 4
+element_group 1 1
+node 101 0.250000000000 0.250000000000 -0.000500000000
+node 102 20.250000000000 -19.750000000000 -0.000500000000
+node 103 20.250000000000 -18.750000000000 -0.000500000000
+node 104 20.250000000000 -19.750000000000 0.999500000000
+element 2 -tet4 101 102 103 104
+element_group 2 2
+node 111 0.300000000000 -0.000500000000 0.300000000000
+node 112 20.300000000000 -20.000500000000 0.300000000000
+node 113 20.300000000000 -19.000500000000 0.300000000000
+node 114 20.300000000000 -20.000500000000 1.300000000000
+element 3 -tet4 111 112 113 114
+element_group 3 2
+node 121 0.300000000000 -0.000300000000 0.300000000000
+node 122 20.300000000000 -20.000300000000 0.300000000000
+node 123 20.300000000000 -19.000300000000 0.300000000000
+node 124 20.300000000000 -20.000300000000 1.300000000000
+element 4 -tet4 121 122 123 124
+element_group 4 2
+node 131 0.250000000000 0.250000000000 -0.001100000000
+node 132 20.250000000000 -19.750000000000 -0.001100000000
+node 133 20.250000000000 -18.750000000000 -0.001100000000
+node 134 20.250000000000 -19.750000000000 0.998900000000
+element 5 -tet4 131 132 133 134
+element_group 5 2
+group_type 1 -materi
+group_materi_elasti_young 1 1.0
+group_type 2 -materi
+group_materi_elasti_young 2 1.0
+mpc_element_group 10 2 1
+mpc_element_group_dof 10 -velx
+mpc_element_group_eps_iso 10 1.e-3
+bounda_dof 10 -ra 1 4 -ra -velx -vely -velz
+bounda_dof 20 102 -velx -vely -velz
+bounda_dof 21 103 -velx -vely -velz
+bounda_dof 22 104 -velx -vely -velz
+bounda_dof 23 112 -velx -vely -velz
+bounda_dof 24 113 -velx -vely -velz
+bounda_dof 25 114 -velx -vely -velz
+bounda_dof 26 122 -velx -vely -velz
+bounda_dof 27 123 -velx -vely -velz
+bounda_dof 28 124 -velx -vely -velz
+bounda_dof 29 132 -velx -vely -velz
+bounda_dof 30 133 -velx -vely -velz
+bounda_dof 31 134 -velx -vely -velz
+control_timestep 20 1. 1.0
+control_print 20 -time_current
+end_data

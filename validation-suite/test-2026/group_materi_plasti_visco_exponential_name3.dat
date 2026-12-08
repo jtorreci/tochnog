@@ -1,5 +1,7 @@
 (F5 T3 D2x: two names, the used von Mises model second with gamma 0.2
- {= group_materi_plasti_visco_exponential 0.2 0.1}.)
+ {= group_materi_plasti_visco_exponential 0.2 0.1; Professional 02-08-2026
+ on that record: eppxx -0.079508 sigxx -2.840985. C117 2026-11-29: the old
+ targets -0.159015 / -2.68197 were the doubled GNU flow}.)
 echo -no
 number_of_space_dimensions 1
 materi_velocity
@@ -25,7 +27,7 @@ group_materi_plasti_visco_exponential_values 0 0.5 0.1 0.2 0.1
 control_timestep 0  0.5 0.5
 control_timestep 1  1. 1.
 target_item 0 -node_dof 2 -eppxx
-target_value 0 -0.159015 1.e-5
+target_value 0 -0.0795076 1.e-5
 target_item 1 -node_dof 2 -sigxx
-target_value 1 -2.68197 1.e-5
+target_value 1 -2.84098 1.e-5
 end_data

@@ -43,6 +43,8 @@ static double bicg_breakdown_initial_error = 0., bicg_breakdown_real_residual = 
 #define BICG_BREAKDOWN_REL 1.e-14
 #define BICG_FLOOR_ACCEPT 1.e-6
 #define EPS_P 1.e-10
+// C145: a zero diagonal marks a stiffless solver equation (so.cc)
+void solve_zero_diagonal_mark( long int ilocal );
 #define EPS_SYMMETRY 1.e-8
 #define MAX_PUKNWN_SYMMETRY 32
 
@@ -80,6 +82,16 @@ static double *bicg_csr_bfac = NULL;
 static double *bicg_csr_Ad1 = NULL, *bicg_csr_Ad2 = NULL,
   *bicg_csr_p_tmp = NULL, *bicg_csr_residue = NULL;
 static long int bicg_csr_nblock = 1;
+// F6 (2026-12-07): the CSR products run on the thread pool only when the
+// matrix holds at least BICG_CSR_PARALLEL_NNZ entries. One product is a
+// single pass over the matrix (a few microseconds for a small model) while
+// waking the workers costs 90-350 microseconds per call on a busy pool;
+// below the threshold the blocks run one after another on the calling
+// thread. Block b keeps thread slot b, as on the pool (nloop is 1 there, so
+// block b is run by worker b), so the result is bit-identical to the
+// threaded run with the same number of processors.
+#define BICG_CSR_PARALLEL_NNZ 200000
+static long int bicg_csr_parallel = 0;
 
 // Visit the matrix entries of one element that map to solver dofs, with the
 // same element/group matrix selection as solve_iterative_bicg_element():
@@ -214,6 +226,7 @@ static long int bicg_csr_build( void )
   }
   for ( k=0; k<n; k++ ) bicg_csr_rowptr[k+1] += bicg_csr_rowptr[k];
   long int nnz = bicg_csr_rowptr[n];
+  bicg_csr_parallel = ( bicg_csr_nblock>1 && nnz>=BICG_CSR_PARALLEL_NNZ );
 
   // 4. sorted column lists (one per node, copied to each of its dof rows)
   bicg_csr_col = new int[nnz>0 ? nnz : 1];
@@ -351,10 +364,12 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
     array_set( Ad2_thread, 0., nthread*n );
   bicg_csr_Ad1 = Ad1; bicg_csr_Ad2 = Ad2;
   bicg_csr_p_tmp = p_tmp; bicg_csr_residue = residue;
-  if ( bicg_csr_nblock>1 )
+  if ( bicg_csr_parallel )
     parallel_sys_routine( &parallel_solve_iterative_bicg_csr );
-  else
-    bicg_csr_rows( 0, 0 );
+  else {
+    for ( long int iblock=0; iblock<bicg_csr_nblock; iblock++ )
+      bicg_csr_rows( iblock, iblock );
+  }
   for ( i=0; i<n; i++ ) {
     if ( !solve_iterative_bicg_use_cg ) {
       double a2 = bicg_csr_lhside[i]*d2[i]*p[i]*p[i];
@@ -364,7 +379,10 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
     }
     else
       Ad2[i] = 0.;
-    if ( scalar_dabs(p_tmp[i])<EPS_P ) p_tmp[i] = 1.;
+    if ( scalar_dabs(p_tmp[i])<EPS_P ) {
+      p_tmp[i] = 1.;
+      solve_zero_diagonal_mark( i );
+    }
   }
 }
 // ---------------------------------------------------------------------------
@@ -984,7 +1002,10 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
       p_tmp[ilocal] += p_thread[ithread*solve_nlocal+ilocal];
       residue[ilocal] += residue_thread[ithread*solve_nlocal+ilocal];
     }
-    if ( scalar_dabs(p_tmp[ilocal])<EPS_P ) p_tmp[ilocal] = 1.;
+    if ( scalar_dabs(p_tmp[ilocal])<EPS_P ) {
+      p_tmp[ilocal] = 1.;
+      solve_zero_diagonal_mark( ilocal );
+    }
   }
     // the residue of the current iterate, in the PRIMAL system:
     // residue = b_hat - A_hat x_hat (preconditioned). For a symmetric

@@ -1,0 +1,23 @@
+( C146, control_print_database -separate_index [manual 6.265]: the complete
+  database at the indices 0 and 12, in <base>_0.dbs [time 1] and
+  <base>_12.dbs [time 2], as the Professional 02-08-2026; the GNU wrote
+  tn.tmp before C146. build_safe checks the files. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+bounda_dof 10  1 -velx
+bounda_dof 20  2 -velx
+bounda_time 20  1.
+control_timestep 0  0.5 1.
+control_timestep 12  0.5 1.
+control_print_database 0  -separate_index
+control_print_database 12  -separate_index
+end_data

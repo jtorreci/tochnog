@@ -47,6 +47,16 @@
   yield function unknown `fn_indx` (line 768).
 - The exponential `alpha*f` is capped at `visco_limit` (default 3) to avoid
   overflow of `exp()`.
+- One viscoplastic increment per step (C117, 2026-11-29): the local
+  fixed point `lambda = gamma (-p) exp(alpha f)` ends the return when it
+  converges, also when `f` is still positive (overstress). The
+  rate-independent branch restarts with `lambda = 0` while `f > 0`; the
+  viscoplastic branch did the same before the fix, which added a new
+  `dt*lambda` per restart up to the iteration cap: about twice the flow,
+  and `eppxx` -0.668 for any alpha at small dt (1D bar of
+  `group_materi_plasti_visco_exponential_rate1/2`). Professional
+  02-08-2026 = the fixed rule (dt 0.01: -0.3539782 alpha 0.1, -0.5143811
+  alpha 1; `limit1/2` -0.453047; `name3` -0.0795076).
 
 ## Missing / not implemented (professional parity)
 
@@ -63,8 +73,8 @@
 
 ## Hardcoded parameters / pending refactorings
 
-- BACKLOG C117: with the limit inactive the plain exponential law differs
-  from the Professional 02-08-2026 for some alpha.
+- BACKLOG C117 (residual, class D since 2026-12-06): see "Local solve of
+  the rate equation" below.
 - The exponential law uses `-pressure` from the current stress; for purely
   tensile paths this may give `lambda=0` — a documented limitation.
 
@@ -76,3 +86,31 @@ previous step; 0 in the first step) before BACKLOG C33 was resolved.
 Verified on the Professional 02-08-2026 (1D bar, tension 1, visco_power
 0.1 1, dt 0.5 then 1: sigxx 2.666667, old GNU 2.818182); test
 `test-2026/materi_plasti_visco_power_dt1`.
+
+## Local solve of the rate equation (C117, 2026-12-06)
+
+- `stress.cc` `set_stress()`, viscoplastic branch of the plastic loop. A
+  step solves `lambda = rate(f(lambda))`, with `rate = gamma (-p)
+  exp(min(alpha f, limit))` (or `eta (f/f_ref)^p` for `_visco_power`) and
+  `f(lambda)` the yield value after the increment `dt lambda dir`. Since f
+  decreases with lambda, `g = lambda - rate` is increasing: one root.
+- Locals `vis_lo/vis_hi` (bracket: last lambda with g < 0 / g >= 0),
+  `vis_glo/vis_ghi`, `vis_gprev`, `vis_hi_set`, `vis_side` (Illinois
+  halving of the retained end). The first iterate is the plain rate at the
+  trial state (lambda 0 is the lower end, g = -rate).
+- Rule: the plain substitution `lambda = rate` is kept while |g| at least
+  halves and the new value lies in the closed bracket (a saturated
+  exponent hits the root exactly, g = 0); otherwise the Illinois regula
+  falsi point, or bisection if it leaves the open bracket. Convergence and
+  the iteration cap are unchanged (`EPS_F`, `EPS_EPS_F`, `max_iter_visco`
+  10 / `materi_plasti_maximum_iterations`).
+- Before, the plain substitution fell into a two-value cycle with large
+  steps (1D bar, E 2, vonmises 1, gamma 0.5, alpha 1, dt 0.5 then 1:
+  lambda 1.0156 / 0.0643) and the result was the branch where the cap
+  fell (eppxx -1.0117 at 10, -5.085 at 11). Now -0.8179868 for any cap.
+- Professional 02-08-2026: not converged for this case (-0.973 .. -0.997
+  for 10 .. 20000 iterations): DIVERGENCES class D C117-VISCO-EXPONENTIAL.
+  Small steps (where the substitution contracts) are unchanged and equal
+  the Professional.
+- Tests `test-2026/group_materi_plasti_visco_exponential_large_step1/2`.
+- Hardcoded: contraction factor 0.5 for keeping the substitution.

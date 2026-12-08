@@ -138,7 +138,9 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
       dry = 1;
   }
 
-  groundflow_data( element, gr, nodes, old_unknowns, new_unknowns, coord_ip, pe, C, h, nnol );
+  double saturation_ip=-1.;
+  groundflow_data( element, gr, nodes, old_unknowns, new_unknowns, coord_ip,
+    pe, C, h, nnol, &saturation_ip );
 
   if ( materi_velocity ) {
     for ( jdim=0; jdim<ndim; jdim++ ) {
@@ -175,6 +177,24 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
             old_unknowns[iuknwn] ) / dtime;
         element_rhside[indx] += volume * tmp;
       }
+    }
+    // groundflow_saturation (VG-SUCTION-DOF): lumped recovery of the van
+    // Genuchten point saturation, node value = sum(volume*h*S) /
+    // sum(volume*h), as the Professional 02-08-2026. With the unit inertia
+    // of general.cc (-volume*h*(new_node - old_node)/dtime) the numerator
+    // takes the OLD NODAL value of this node, not the old value
+    // interpolated to the point: then the increment is exactly the
+    // average minus the current nodal value, and nothing accumulates
+    // over the time steps. Without an applied van Genuchten law the dof
+    // keeps its value.
+    if ( groundflow_saturation && saturation_ip>=0. ) {
+      iuknwn = gsat_indx;
+      ipuknwn = iuknwn/nder;
+      indx = inol*npuknwn + ipuknwn;
+      double h_lump = lumped_hrz_active ? lumped_hrz_weight[inol] : h[inol];
+      double *node_dof_old = db_dbl( NODE_DOF, nodes[inol], VERSION_NORMAL );
+      tmp = h_lump * ( saturation_ip - node_dof_old[iuknwn] ) / dtime;
+      element_rhside[indx] += volume * tmp;
     }
     if ( materidivergence==-YES ) {
       if ( materi_velocity ) {
@@ -380,64 +400,23 @@ long int groundflow_phreatic_level_multiple_find_coord( double coord[] )
   return groundflow_phreatic_level_multiple_find_element( found_el );
 }
 
-long int groundflow_phreatic_level_reference( long int inod, double coord[],
-  double &z_ref )
-
-// Head reference of a groundflow phreatic level (F5 T5 U3b/U3c).
-// The pressure dof is the head minus rho*g*z_ref, with z_ref the height
-// of the first point of the level table (the level itself when it is
-// one value). Under a horizontal level z_ref = z_L, so the dof is the
-// dynamic pressure p_total - rho*g*(z_L - z) of the GNU split. Under an
-// inclined level a single constant keeps the dof a shifted head, so the
-// Darcy flow follows the head gradient: measured on the Professional
-// 02-08-2026, the nodes at and above an inclined level get the head
-// rho*g*z_L(x) and water seeps through the domain, for a single
-// groundflow_phreatic_level and for a groundflow_phreatic_level_multiple
-// alike. For multiple levels the record that owns the node (inod>=0) or
-// the coordinate (inod<0) gives z_ref. Returns 0 (z_ref untouched) when
-// no level applies.
-
-{
-  long int length=0, imult=-1, idat=GROUNDFLOW_PHREATICLEVEL, index=0;
-  double *level=NULL;
-
-  if ( groundflow_phreatic_level_multiple_active() ) {
-    if ( inod>=0 )
-      imult = groundflow_phreatic_level_multiple_find( inod );
-    else
-      imult = groundflow_phreatic_level_multiple_find_coord( coord );
-    if ( imult<0 ) return 0;
-    // _static -yes records prescribe the local static pressure instead
-    // (groundflow_phreatic_apply); their reference stays the local level
-    if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult,
-         VERSION_NORMAL ) &&
-         db_int( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult,
-           VERSION_NORMAL )[0]==-YES ) return 0;
-    idat = GROUNDFLOW_PHREATICLEVEL_MULTIPLE;
-    index = imult;
-  }
-  if ( !db_active_index( idat, index, VERSION_NORMAL ) ) return 0;
-  length = db_len( idat, index, VERSION_NORMAL );
-  level = db_dbl( idat, index, VERSION_NORMAL );
-  if      ( length==1 ) z_ref = level[0];
-  else if ( ndim==2 && length>=2 ) z_ref = level[1];
-  else if ( ndim==3 && length>=3 ) z_ref = level[2];
-  else db_error( idat, index );
-  return 1;
-}
-
 long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
   double &total_pressure, double &static_pressure, double &location,
   long int *level_source )
 
+// The pres dof is the hydraulic head in pressure units, as in the
+// Professional 02-08-2026 (manual: "Primary dof is the hydraulic pressure
+// head h"): h = p_total + rho*g_vert*z, so p_total = h - rho*g_vert*z at
+// every node, with or without a phreatic level (K09, measured on the
+// Professional: a hydrostatic column below a level z_L has the uniform
+// dof rho*g_vert*z_L). With the compression-negative pressure of Tochnog
+// h = -rho*|g|*H, H the hydraulic head z + u/(rho*|g|). A phreatic level or
+// a post_calcul_static_pressure_height region only gives the static
+// pressure; the dynamic (excess) pressure is p_total - p_static.
 // inod only in arguments for test printing. When level_source is not
 // NULL it receives the source of the static pressure at the node:
 // 0 = no level found, 1 = groundflow_phreatic_level(_multiple),
-// 2 = post_calcul_static_pressure_height region. Callers that convert
-// a prescribed TOTAL pressure into the pres dof (bounda_dof -topres)
-// need the distinction: the head-to-dof conversion differs between the
-// phreatic level (dynamic pressure uniform below the level) and the
-// static-pressure-height reference (per-node static subtraction).
+// 2 = post_calcul_static_pressure_height region.
 
 {
   long int length=0, found=0, ldum=0, idum[1], number[2], imult=0,
@@ -515,13 +494,10 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         location = water_level;
         if ( level_source ) *level_source = 1;
         if ( groundflow_pressure ) {
-          double z_ref = water_level;
-          groundflow_phreatic_level_reference( inod, coord, z_ref );
+          // the level gives the static pressure only; the total pressure
+          // stays dof - rho*g*z (K09, see the header)
           static_pressure =
             force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
-          // the dof is the head minus rho*g*z_ref of the record (F5 T5 U3c)
-          total_pressure = dof[pres_indx] +
-            force_gravity[ndim-1] * dens * ( z_ref - coord[ndim-1] );
         }
         else if ( static_switch==-YES ) {
           // groundflow_phreatic_level_multiple_static without a
@@ -578,14 +554,10 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       location = water_level;
       if ( level_source ) *level_source = 1;
       if ( groundflow_pressure ) {
-        double z_ref = water_level;
-        groundflow_phreatic_level_reference( inod, coord, z_ref );
+        // the level gives the static pressure only; the total pressure
+        // stays dof - rho*g*z (K09, see the header)
         static_pressure =
           force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
-        // the dof is the head minus rho*g*z_ref (inclined level: z_ref
-        // is not the local level, see groundflow_phreatic_level_reference)
-        total_pressure = dof[pres_indx] +
-          force_gravity[ndim-1] * dens * ( z_ref - coord[ndim-1] );
       }
       else if ( static_switch==-YES ) {
         // groundflow_phreatic_level_static without a pressure unknown
@@ -600,18 +572,17 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
     }
   }
 
-  if ( static_pressure>=pressure_atmospheric ) static_pressure = pressure_atmospheric;
-  if ( total_pressure>=total_pressure_limit ) total_pressure = total_pressure_limit;
-  total_pressure += addtopressure;
-
   // post_calcul_static_pressure_height (manual Professional 6.921/6.922):
   // when no groundwater level applies to the node, the static pressure
   // is determined relative to a reference height instead: regions of
   // the vertical coordinate (coord_min, coord_max) each with their own
   // height_ref; p_static = rho*g*(height_ref - coord_vertical). The
   // post_calcul_static_pressure_height_element_group record restricts
-  // each region to an element group (-all = every group). total =
-  // pres_dof + static like in the phreatic-level branch.
+  // each region to an element group (-all = every group). Like a phreatic
+  // level, the region gives the static pressure only: the total pressure
+  // stays dof - rho*g*z (measured on the Professional 02-08-2026, K09).
+  // The caps and groundflow_addtopressure below apply once, after both
+  // the level and the height branches.
   if ( !found && groundflow_pressure &&
        db_active_index( POST_CALCUL_STATIC_PRESSURE_HEIGHT, 0,
          VERSION_NORMAL ) ) {
@@ -654,7 +625,6 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
           if ( level_source ) *level_source = 2;
           static_pressure = force_gravity[ndim-1] * dens *
             ( location - coord[ndim-1] );
-          total_pressure = dof[pres_indx] + static_pressure;
           found = 1;
         }
       }
@@ -682,17 +652,57 @@ long int groundflow_static_pressure_group( long int element_group )
 // pore pressure (bottom sigyy -1995, like the uncorrected GNU).
 
 {
+  if ( groundflow_pressure ) return 0;
+  if ( !groundflow_static_pressure_active() ) return 0;
+  return group_type_has_groundflow( element_group );
+}
+
+long int group_type_has_groundflow( long int element_group )
+{
+  return group_type_has( element_group, -GROUNDFLOW );
+}
+
+long int group_type_has( long int element_group, long int type )
+
+// 1 when the group_type of element_group holds type (e.g. -GROUNDFLOW).
+// With -GROUNDFLOW (group_type_has_groundflow): only such
+// groups carry the pore pressure on the skeleton (manual Professional:
+// the total stress = effective stress + pore pressure "will only be done
+// for isoparametric finite elements which have groundflow data
+// specified"), and only such interface groups load their faces with it
+// (GF-PORE-PRESSURE-GROUPS, measured on the Professional 02-08-2026).
+
+{
   long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
   double ddum[1];
 
-  if ( groundflow_pressure ) return 0;
-  if ( !groundflow_static_pressure_active() ) return 0;
   db( GROUP_TYPE, element_group, types, ddum, len_type,
     VERSION_NORMAL, GET_IF_EXISTS );
   for ( itype=0; itype<len_type; itype++ ) {
-    if ( types[itype]==-GROUNDFLOW ) return 1;
+    if ( types[itype]==type ) return 1;
   }
   return 0;
+}
+
+long int group_type_only_empty( long int element_group )
+
+// 1 when every entry of the group_type of element_group is -empty
+// (ELEMENT-INTPNT-DOF-ZERO-RECORD: the Professional 02-08-2026 writes no
+// element_intpnt_* / element_dof record for such elements).
+
+{
+  long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
+  double ddum[1];
+
+  if ( !db_active_index( GROUP_TYPE, element_group, VERSION_NORMAL ) )
+    return 0;
+  db( GROUP_TYPE, element_group, types, ddum, len_type,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( len_type<1 ) return 0;
+  for ( itype=0; itype<len_type; itype++ ) {
+    if ( types[itype]!=-EMPTY ) return 0;
+  }
+  return 1;
 }
 
 static double groundflow_phreatic_project_height( double level[],
@@ -791,25 +801,22 @@ void groundflow_phreatic_apply( void )
 
   // Single groundflow_phreatic_level: free-surface condition of the
   // saturated zone. Nodes at or above the phreatic line are dry and
-  // carry no water pressure (p_total = 0). In the GNU pressure
-  // convention (p_total = pres_dof + static_pressure, with the static
-  // part clamped to the atmospheric pressure 0 above the level) that
-  // bounds the pres dof to 0 there, which confines the saturated flow
+  // carry no water pressure (p_total = 0 after the cap): their pres dof
+  // (the head) is bounded to rho*g*z_L, which confines the saturated flow
   // domain below the level. Measured against the Professional
   // (ground15/16 of the corpus): its hydraulic head on/above the
-  // phreatic line is h = rho*g*z_L (p_total = 0), i.e. p_dynamic = 0 in
-  // the GNU split. Explicit bounda_dof records win over this default
+  // phreatic line is h = rho*g*z_L. Explicit bounda_dof records win over this default
   // (bounda() applies them afterwards).
   // Inclined level (F5 T5 U3b, measured on the Professional 02-08-2026):
   // the head is rho*g*z_L(x) of the level above the node, so the dof is
-  // rho*g*(z_L(x) - z_ref) (groundflow_phreatic_level_reference). With
+  // rho*g*z_L(x) (K09: the dof is the head itself). With
   // groundflow_phreatic_project -yes (manual 6.582) z_L is the height of
   // the nearest point of the 2D level line, clamped to its end points.
   if ( groundflow_pressure && groundflow_phreaticlevel_bounda!=-NO &&
        db_active_index( GROUNDFLOW_PHREATICLEVEL, 0, VERSION_NORMAL ) &&
        !groundflow_phreatic_level_multiple_active() ) {
     long int level_len=0, gfound=0, number2[2], project=-NO;
-    double water_level2=0., z_ref=0., z_head=0., *groundflow_phreatic2=NULL;
+    double water_level2=0., z_head=0., *groundflow_phreatic2=NULL;
     level_len = db_len( GROUNDFLOW_PHREATICLEVEL, 0, VERSION_NORMAL );
     groundflow_phreatic2 = db_dbl( GROUNDFLOW_PHREATICLEVEL, 0,
       VERSION_NORMAL );
@@ -865,14 +872,12 @@ void groundflow_phreatic_apply( void )
           if ( project==-YES && ndim==2 && level_len>=4 )
             z_head = groundflow_phreatic_project_height( groundflow_phreatic2,
               level_len, coord );
-          z_ref = water_level2;
-          groundflow_phreatic_level_reference( inod, coord, z_ref );
           node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
           iuknwn = pres_indx;
           ipuknwn = iuknwn / nder;
-            // + 0.: a zero height difference times negative gravity must
-            // print 0, not -0 (output unchanged for a horizontal level)
-          node_dof[iuknwn] = dens * force_gravity[ndim-1] * ( z_head - z_ref ) + 0.;
+            // + 0.: a zero level height times negative gravity must
+            // print 0, not -0
+          node_dof[iuknwn] = dens * force_gravity[ndim-1] * z_head + 0.;
           node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
           node_bounded[ipuknwn] = 1;
         }
@@ -884,22 +889,19 @@ void groundflow_phreatic_apply( void )
   // free-surface condition as the single groundflow_phreatic_level, but
   // per level and restricted to the nodes of its own domain (selected by
   // _element/_element_group/_element_geometry/_node). Nodes of the domain
-  // at or above the phreatic line are dry: their pres dof is bounded to 0
-  // (p_total = 0 there once the static part is clamped to the atmospheric
-  // pressure), which confines the saturated flow domain below the level.
+  // at or above the phreatic line are dry: their pres dof (the head) is
+  // bounded to rho*g*z_L (p_total = 0 there after the cap), which confines the saturated flow domain below the level.
   // Measured against the Professional binary (ground8 of the corpus, .dbs
   // 25-10-2023): below each level the hydraulic head is uniform
-  // h = rho*g*z_L, i.e. p_dynamic = 0 in the GNU split, and the total
+  // h = rho*g*z_L, and the total
   // pressure is the hydrostatic profile rho*g*(z_L - z) capped to 0 above
   // the level. Levels with _static -yes are excluded: the block below
   // prescribes the static pressure over the whole domain instead.
   // Inclined multiple level (F5 T5 U3c, measured on the Professional
   // 02-08-2026, same result as the single level): the dry node gets the
-  // head rho*g*z_L(x), i.e. pres_dof = rho*g*(z_L(x) - z_ref) with z_ref
-  // the first height of its record (groundflow_phreatic_level_reference).
+  // head rho*g*z_L(x), which is the pres dof itself (K09).
   if ( groundflow_pressure && groundflow_phreatic_level_multiple_active() ) {
     long int static_switch3=-NO;
-    double z_ref3=0.;
     db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
     force_gravity_calculate( force_gravity );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -920,12 +922,10 @@ void groundflow_phreatic_apply( void )
       if ( groundflow_phreatic_coord( inod, coord, node_dof, total_pressure,
           static_pressure, location, NULL ) &&
            coord[ndim-1]>=location-EPS_COORD ) {
-        z_ref3 = location;
-        groundflow_phreatic_level_reference( inod, coord, z_ref3 );
         iuknwn = pres_indx;
         ipuknwn = iuknwn / nder;
-          // + 0.: no -0 for a zero height difference (see above)
-        node_dof[iuknwn] = dens * force_gravity[ndim-1] * ( location - z_ref3 ) + 0.;
+          // + 0.: no -0 for a zero level height (see above)
+        node_dof[iuknwn] = dens * force_gravity[ndim-1] * location + 0.;
         node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
         node_bounded[ipuknwn] = 1;
       }
@@ -961,7 +961,9 @@ void groundflow_phreatic_apply( void )
                   static_pressure, location, NULL ) ) {
                 iuknwn = pres_indx;
                 ipuknwn = iuknwn / nder;
-                node_dof[iuknwn] = static_pressure;
+                // total = static: the head is static + rho*g*z (K09)
+                node_dof[iuknwn] = static_pressure +
+                  dens * force_gravity[ndim-1] * coord[ndim-1];
                 node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
                 node_bounded[ipuknwn] = 1;
               }

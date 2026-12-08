@@ -44,12 +44,12 @@ clamped to the increment end).
 
 ```
 control_timestep                10  0.04 0.41
-control_print_dof               10  -yes
+control_print_dof               10  -separate_sequential
 control_print_frequency_timeinterval 10  0.15
 ```
 
-The file `dof.10` receives 3 blocks (at t = 0.16, 0.32, 0.41) instead
-of one block per step (10).
+`control_print_dof` writes 3 sets of files (`velx.0`, `velx.1`,
+`velx.2`, ... at t = 0.16, 0.32, 0.41) instead of one set per step (10).
 
 ## Validation
 
@@ -57,8 +57,8 @@ Test `freq_timeint` (validation-suite/test-2014): a 2D elastic model
 with `control_timestep 10 0.04 0.41`, `control_print_dof 10
 -separate_sequential`, `control_print_frd 10 -separate_sequential` and
 `control_print_frequency_timeinterval 10 0.15` writes exactly 3 dof
-files and 3 .frd files whose 100CL lines carry the times 0.16, 0.32,
+file sets (`sigxx.0..2`) and 3 .frd files whose 100CL lines carry the times 0.16, 0.32,
 0.41 (the exact times of the manual example, checked in build_safe.sh).
-The control index 11 without the frequency record writes 10 files (one
-per step). `control_print_history` on the same index still writes one
+The control index 11 without the frequency record writes 10 file sets
+(`sigxx.3..12`, one per step). `control_print_history` on the same index still writes one
 line per step (10), proving it is NOT gated.

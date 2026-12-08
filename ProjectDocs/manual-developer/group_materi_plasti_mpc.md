@@ -32,7 +32,8 @@
 Professional 02-08-2026 probes (t3/c2): two quad4, mpc on the nodes of
 element 2 only: element 1 unchanged in both codes; `-no` and a factor
 without `-yes` have no effect; bounda + mpc = bounda alone. After C114
-node 5 sigyy -1.87283 (Professional -1.87260).
+node 5 sigyy -1.87283 (Professional -1.87260); since C41 (2026-11-28,
+default 3 iterations with an active mpc) -1.87260 = Professional.
 
 ## Pending
 

@@ -1,0 +1,48 @@
+( ELEMENT-INTPNT-DOF-ZERO-RECORD: a 3D -hex8 interface on an inclined
+  plane, side 2 moved with different velocities per node in x, y and z.
+  Professional 02-08-2026: element_intpnt_dof of the interface = its 4
+  Lobatto points, mean velocity of the facing pair, interface stress and
+  strain in global axes sn n n + t1 (n t1 + t1 n) + t2 (n t2 + t2 n).
+  Checked by build_safe (values of the Professional .dbs). )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0.5
+node 4 1 1 0.5
+node 5 0 0 0
+node 6 1 0 0
+node 7 0 1 0.5
+node 8 1 1 0.5
+element 1 -hex8 1 2 3 4 5 6 7 8
+group_type 0 -materi
+group_interface 0 -yes
+group_interface_materi_memory 0 -total_linear
+group_interface_materi_elasti_stiffness 0 1.e3 2.e3 3.e3
+bounda_dof 10 -ra 1 2 3 4 -ra -velx -vely -velz
+bounda_time 10 0.
+bounda_dof 20 5 -velx
+bounda_time 20 1.e-3
+bounda_dof 21 6 -velx
+bounda_time 21 2.e-3
+bounda_dof 22 7 -velx
+bounda_time 22 -1.e-3
+bounda_dof 23 8 -velx
+bounda_time 23 0.5e-3
+bounda_dof 24 -ra 5 6 7 8 -ra -vely
+bounda_time 24 2.e-3
+bounda_dof 25 5 -velz
+bounda_time 25 -1.e-3
+bounda_dof 26 6 -velz
+bounda_time 26 -3.e-3
+bounda_dof 27 7 -velz
+bounda_time 27 -2.e-3
+bounda_dof 28 8 -velz
+bounda_time 28 1.e-3
+control_timestep 10 0.1 1.0
+end_data

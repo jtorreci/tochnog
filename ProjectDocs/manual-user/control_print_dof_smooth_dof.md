@@ -11,7 +11,7 @@ smooths every dof.
 The smoothing is NODAL: each pass replaces the value of a node by the
 average of the values of its NEIGHBOUR nodes (nodes connected to it by
 at least one element). The smoothing is applied to the values written to
-the `dof.<index>` file, BEFORE the lines are written; the node id column
+the `<dof>.<index>` files, BEFORE the lines are written; the node id column
 ([`control_print_dof_id`](control_print_dof_id.md)) is not smoothed.
 
 The smoothing is done a number of times, with increasingly smooth
@@ -40,7 +40,7 @@ control_timestep            0  1.0 1.0
 
 ## Output
 
-No output by itself; it modifies the values written to `dof.<index>` by
+No output by itself; it modifies the values written to the `<dof>.<index>` files by
 [`control_print_dof`](control_print_dof.md).
 
 ## Example
@@ -58,7 +58,8 @@ control_print_dof_smooth_n   60  1
 control_timestep            60  1.0 1.0
 ```
 
-Produces `dof.60` with `x <value>` lines `0 1 / 1 1 / 2 2 / 3 3 / 4 3`.
+Produces `velx.60` with `x <value>` lines `0 1 / 1 1 / 2 2 / 3 3 / 4 3`
+(written in `%.12e`).
 
 ## Differences with the Professional version
 

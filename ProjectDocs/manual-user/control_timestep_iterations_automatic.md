@@ -48,9 +48,10 @@ control_timestep_iterations_automatic  5  0.0001 1.0e-6
 ## Notes
 
 - The automatic sub-stepping (`control_timestep_iterations_automatic`
-  without `_apply -no`) shrinks the timestep when the equilibrium
-  criterion is not met and retries, and grows it when the step converges
-  below the wished iteration count.
+  without `_apply -no`) grows the timestep when a step converges below the
+  wished iteration count and shrinks it otherwise; a step that reaches the
+  maximum iteration count is kept and the next step is four times smaller
+  (no retry, Professional).
 - The record must not swallow the following keyword: a short list ends
   at the next keyword token (`control_options_solver`,
   `control_mesh_delete_geometry`, `target_item`, ...), which is what the
@@ -58,4 +59,5 @@ control_timestep_iterations_automatic  5  0.0001 1.0e-6
 - The number of iterations per step is bounded by
   [control_timestep_iterations_automatic_minimum_maximum_wished](control_timestep_iterations_automatic_minimum_maximum_wished.md)
   (default 2 8 4; the GNU had 2 20 4 before 2026-11-02). The step-size law
-  differs from the Professional one (BACKLOG C94).
+  is the Professional one (C94, 2026-11-26): see that page. The
+  second value of the 3-value record is the minimal time step.

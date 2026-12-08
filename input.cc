@@ -129,7 +129,7 @@ void input( )
     *dof_amount=NULL, *initialization_values=NULL;
   double d=0., ddum[1], *dval=NULL;
   char str_total[MCHAR], str[MCHAR], str_tmp[MCHAR];
-  long int include_depth = 0;
+  long int mlength = MLENGTH;
 
   integer_range = get_new_int(MRANGE);
   range = get_new_int(MRANGE);
@@ -483,15 +483,17 @@ void input( )
       array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_c") ) {
-      // Professional syntax layout: six symmetric back-strain components.
-      // Registration is parse/storage only; no material law reads this DOF.
+      // ISA back strain c: six symmetric components (hypo.c ISA)
+      materi_strain_isa_c = 1;
+      isac_indx = unknown_indx;
       n = 6;
       array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_C, n*nder );
       array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_eacc") ) {
-      // Professional syntax layout: one accumulated-strain scalar.
-      // Registration is parse/storage only; no material law reads this DOF.
+      // ISA accumulated strain eacc (hypo.c ISA)
+      materi_strain_isa_eacc = 1;
+      isaeacc_indx = unknown_indx;
       n = 1;
       array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_EACC, n*nder );
       array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
@@ -923,17 +925,6 @@ void input( )
   input_skip_comment( str );
   while ( strcmp(str,"end_data") ) {
 
-      // if the end_data of an included file is reached, restore the
-      // main input stream and continue with the remaining records
-    if ( !strcmp(str,"end_data") && include_reading ) {
-      include_file_stream.close();
-      include_reading = 0;
-      include_depth = 0;
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      continue;
-    }
-
       // data item name
     input_skip_comment( str );
     if ( echo ) cout << str << " ";
@@ -1057,29 +1048,7 @@ void input( )
       continue;
     }
 
-    // include a data file
-    if ( idat==INCLUDE ) {
-      if ( include_depth>=1 ) {
-        pri( "\nError in data part." );
-        pri( "include files cannot contain an include." );
-        exit(TN_EXIT_STATUS);
-      }
-      // read the file name
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
-      include_file_stream.open( str );
-      if ( !include_file_stream ) {
-        pri( "\nError in data part." );
-        pri( "Cannot open include file ", str );
-        exit(TN_EXIT_STATUS);
-      }
-      include_reading = 1;
-      include_depth = 1;
-      input_read_string( echo, str, d, d_is_set );
-      input_skip_comment( str );
-      continue;
-    }
+    // include: handled inside input_read_string (C129)
 
     check( idat, CHECK_USAGE_AND_ERROR );
 
@@ -1266,10 +1235,17 @@ void input( )
           }
         }
         length = iv + 1;
-        if ( length>MLENGTH-1 ) {
-          pri( "\nError in data part. Record length exceeds MLENGTH." );
-          pri( "\nIncrease MLENGTH in input.cc." );
-          exit(TN_EXIT_STATUS);
+        if ( length>mlength-1 ) {
+          // C129: grow the record buffers (a bounda_time table may hold
+          // any number of values, as in the Professional)
+          long int new_mlength = 2*mlength;
+          long int *new_ival = get_new_int( new_mlength );
+          double *new_dval = get_new_dbl( new_mlength );
+          array_move( ival, new_ival, mlength );
+          array_move( dval, new_dval, mlength );
+          delete[] ival; delete[] dval;
+          ival = new_ival; dval = new_dval;
+          mlength = new_mlength;
         }
       }
     }
@@ -1330,6 +1306,9 @@ void input( )
     check_element_node( check_element_node_switch );
   }
 
+  // -updated_linear with materi_displacement: warning (F3-ULDISP, class A)
+  check_updated_linear_displacement();
+
   if ( using_define ) {
     pri( "\n\nError: start_define not closed." );
     exit(TN_EXIT_STATUS);
@@ -1342,6 +1321,10 @@ void input( )
     pri( "\n\nError: start_if not closed." );
     exit(TN_EXIT_STATUS);
   }
+
+  // the records given in the input: candidates for the 3D input of a
+  // control_mesh_rotate sweep (rotate3d.cc)
+  rotate3d_mark_input();
 
   if ( nuknwn>0 ) {
     db( DOF_AMOUNT, 0, dof_amount, ddum, nuknwn, VERSION_NORMAL, PUT );
@@ -1363,12 +1346,16 @@ void input( )
       dof_element_dof[iu] = ( t==MATERI_STRESS || t==MATERI_STRAIN_ELASTI ||
         t==MATERI_STRAIN_PLASTI || t==MATERI_STRAIN_TOTAL ||
         t==MATERI_STRAIN_INTERGRANULAR || t==MATERI_HISTORY_VARIABLES ||
+        t==MATERI_STRAIN_ISA_C || t==MATERI_STRAIN_ISA_EACC ||
         t==MATERI_PLASTI_CAMCLAY_HISTORY || t==MATERI_PLASTI_HYPO_HISTORY ||
         t==MATERI_PLASTI_GENCAM_BONDED_HISTORY ||
         t==MATERI_PLASTI_KAPPA || t==MATERI_PLASTI_KAPPA_SHEAR ||
         t==MATERI_PLASTI_CAP1_HISTORY || t==MATERI_DAMAGE ||
         t==MATERI_PLASTI_RHO || t==MATERI_MAXWELL_STRESS ||
-        t==MATERI_PLASTI_SOFTVAR_LOCAL || t==MATERI_PLASTI_SOFTVAR_NONLOCAL ) ?
+        t==MATERI_PLASTI_SOFTVAR_LOCAL || t==MATERI_PLASTI_SOFTVAR_NONLOCAL ||
+        // f and work: integration-point states since DOF-ELEMENT-DOF-SET
+        // (2026-11-25, = Professional probes g_w, g_f)
+        t==MATERI_PLASTI_F || t==MATERI_WORK ) ?
         -YES : -NO;
     }
     db( DOF_ELEMENT_DOF, 0, dof_element_dof, ddum, nuknwn, VERSION_NORMAL, PUT );
@@ -1453,6 +1440,39 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       exit(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
+
+      // C129: include is transparent, as in the Professional 02-08-2026:
+      // the words of the included file are read as if typed in place,
+      // also inside a record (bounda_time 40 include acc.txt), and its
+      // end_data returns to the main input, whose remaining records are
+      // read (before, the end_data of an included file ended the data
+      // part and the records after the include were lost)
+    if ( include_reading && !strcmp(str,"end_data") ) {
+      include_file_stream.close();
+      include_reading = 0;
+      goto start_of_input_read_string;
+    }
+    if ( !strcmp(str,"include") ) {
+      if ( include_reading ) {
+        pri( "\nError in data part." );
+        pri( "include files cannot contain an include." );
+        exit(TN_EXIT_STATUS);
+      }
+      if ( !input_word( cin, str, 0 ) ) {
+        pri( "\nError in data part." );
+        pri( "Unexpected end of input detected after include." );
+        exit(TN_EXIT_STATUS);
+      }
+      if ( echo ) cout << "\ninclude " << str << "\n";
+      include_file_stream.open( str );
+      if ( !include_file_stream ) {
+        pri( "\nError in data part." );
+        pri( "Cannot open include file ", str );
+        exit(TN_EXIT_STATUS);
+      }
+      include_reading = 1;
+      goto start_of_input_read_string;
+    }
   }
 
   if ( !strcmp(str,"start_define") ) {
@@ -2180,6 +2200,18 @@ void input_check_required( void )
           }
         }
       }
+    }
+  }
+
+    // control_bounda_relax (manual 6.108) acts at a control index of
+    // its own: the Professional 02-08-2026 rejects it on an index that
+    // also holds a control_timestep.
+  db_max_index( CONTROL_BOUNDA_RELAX, max_index, VERSION_NORMAL, GET );
+  for ( index=0; index<=max_index; index++ ) {
+    if ( db_active_index( CONTROL_BOUNDA_RELAX, index, VERSION_NORMAL ) &&
+         db_active_index( CONTROL_TIMESTEP, index, VERSION_NORMAL ) ) {
+      pri( "Error, CONTROL_BOUNDA_RELAX cannot be combined with CONTROL_TIMESTEP. Use another index." );
+      exit(TN_EXIT_STATUS);
     }
   }
 }

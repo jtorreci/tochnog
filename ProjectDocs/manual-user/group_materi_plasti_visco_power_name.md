@@ -43,6 +43,7 @@ Tests: `validation-suite/test-2026/group_materi_plasti_visco_power_name1`-`5`,
 
 - `_value` must hold exactly two values per name (error otherwise); the
   Professional 02-08-2026 runs with a missing value.
-- Groups that combine several plasticity models already differ from the
-  Professional without visco data (BACKLOG C116), so the named data were
-  verified on single-model groups.
+- The named data were verified on single-model groups. Several viscous
+  plasticity models in one group differ from the Professional (DIVERGENCES
+  C116-VISCO-MULTI-SURFACE); without visco data the combination agrees since
+  C116 (2026-11-27).

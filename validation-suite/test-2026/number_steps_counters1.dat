@@ -1,0 +1,28 @@
+( C156, the step counters of the Professional 02-08-2026 in the database:
+  indices 0 [2 steps], 5 [no time step] and 12 [3 steps], one
+  -separate_sequential database per print. The Professional writes
+  number_steps = number_timesteps_total = all time steps, number_timesteps =
+  the time steps of the current index [0 when the index is entered, also
+  without control_timestep], number_iterations of the last step. Files
+  _0000 .. _0005: steps 1 2 2 3 4 5, timesteps 1 2 0 1 2 3. build_safe
+  checks the files. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+bounda_dof 10  1 -velx
+bounda_dof 20  2 -velx
+bounda_time 20  1.
+control_timestep 0  0.5 1.
+control_timestep 12  0.25 0.75
+control_print_database 0  -separate_sequential
+control_print_database 5  -separate_sequential
+control_print_database 12  -separate_sequential
+end_data

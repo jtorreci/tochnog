@@ -11,15 +11,15 @@ bounda_time  2  0 -0.01 100 -0.01
 bounda_unknown  0  -ra 1 4 -ra -velx
 bounda_unknown  1  -ra 1 2 -ra -vely
 bounda_unknown  2  -ra 3 4 -ra -vely
-control_print_node  20  -node_dof -vely
-control_print_node  21  -node_dof -vely
-control_print_node_angular  20  -yes -yes
-control_print_node_angular  21  -yes -yes
-control_print_node_angular_middle  20  0.5 0.5
-control_print_node_angular_middle  21  0.5 0.5
-control_print_node_sort  21  -angle
-control_timestep  20  1 1
-control_timestep  21  1 1
+control_print_node  84  -node_dof -vely
+control_print_node  85  -node_dof -vely
+control_print_node_angular  84  -yes -yes
+control_print_node_angular  85  -yes -yes
+control_print_node_angular_middle  84  0.5 0.5
+control_print_node_angular_middle  85  0.5 0.5
+control_print_node_sort  85  -angle
+control_timestep  84  1 1
+control_timestep  85  1 1
 element  1  -quad4 1 2 3 4
 element_group  1  0
 group_materi_density  0  1

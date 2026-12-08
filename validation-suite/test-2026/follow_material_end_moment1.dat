@@ -1,0 +1,56 @@
+(
+End moment on a -updated cantilever with mesh -follow_material
+(C39-UPD2, model of Professional test other/update2).
+Quad cantilever 100 x 10 (10 x 6 macro, p-refined to quad9), E 1e7,
+nu 0.3, -updated memory, left end held (velx on the edge, vely at the
+lower corner). The right edge carries force_edge_normal 1e6 with the
+spatial factor 0.5 - 0.1 y: a pure end moment (zero resultant over the
+section), ramped over t = 1 in 100 steps.
+The factor belongs to the material section, so it is evaluated at the
+reference coordinates. At the moved y the moment turns into a net axial
+force -1e6 * u (u = tip deflection) and the GNU stopped with "the
+solution seems to diverge" (veliy -86434).
+Professional 02-08-2026: veliy(191) 12.2428 (Pro target 12.24 +- 0.1).
+GNU 12.2838; the rest of the gap is the quad9 edge normal (C154) and the
+mesh moved in every iteration (class A FOLLOW-MATERIAL-ITERATION).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+materi_strain_total
+end_initia
+
+mesh -follow_material -follow_material
+
+geometry_point   0  0.0 0.0  0.01
+geometry_point   1  100.0 5.0 0.01
+geometry_line    1  0.0  0.0   0.0  10.   0.01
+geometry_line    2  100.0  0.0   100.0  10.   0.01
+
+bounda_dof   0 -geometry_point 0 -vely
+bounda_time  0 0.0 0.0 100.00  0.0
+bounda_dof   1 -geometry_line 1 -velx
+bounda_time  1 0.0 0.0 100.00  0.0
+
+force_edge_normal 10  1.e6
+force_edge_normal_geometry 10  -geometry_line 2
+force_edge_normal_time 10  0. 0. 1. 1.
+force_edge_normal_factor 10  0.5 0. -1.e-1
+
+group_type                  0  -materi
+group_materi_elasti_young   0  1e7
+group_materi_elasti_poisson 0  0.3
+group_materi_memory         0  -updated
+
+control_mesh_macro              10 -rectangle 0 10 6
+control_mesh_macro_parameters   10  50. 5  100.0 10.0
+
+control_mesh_refine_globally    20   -p_refinement
+
+control_timestep                30  1.e-2  1.0
+
+target_item  0  -node_dof 191 -veliy
+target_value 0  12.24 1.e-1
+end_data

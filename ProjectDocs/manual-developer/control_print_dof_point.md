@@ -21,7 +21,7 @@
   decision as the line family).
 - `node_dof_calcul`: interpolated like `node_dof` (same weights) and
   written to files named `post_calcul_names_without_extension[icalcul]`
-  (the print_unknowns convention, e.g. `adis`, `avel`). This mirrors the
+  (the Professional `post_calcul_label` names since K12, e.g. `a_dis`, `a_vel`). This mirrors the
   manual statement that dof_point prints "values of the node_dof records
   and node_dof_calcul records" (6.281) — note that the legacy
   `print_dof()` of `control_print_dof` does NOT print `node_dof_calcul`

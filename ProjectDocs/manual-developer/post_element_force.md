@@ -189,9 +189,38 @@ quad4 included. The 2D result had 5 values; the Professional writes 3.
     the continuum (a spring1 on the plane counts on the positive side,
     = Professional). Gravity / inertia shares of the truss rhside are
     not added (the continuum path adds none either).
-  - anything else (bar/beam/truss-beam/contact-spring names, `hex64`, an
-    element in a `group_interface` group): `Error: post_element_force
-    does not support element : N` + the supported list, exit 1.
+  - beam / truss-beam (C84-REFUSE, 2026-12-01): the local end forces and
+    moments `ELEMENT_BEAM_FORCE_MOMENT` (2 x fx fy fz mx my mz, the
+    internal force of `beam_local` / `beam_2d`) rotated to the global
+    axes with `ELEMENT_BEAM_DIRECTION` (rows local x, y, z); the
+    element exerts the opposite on its nodes: forces into
+    `node_force[_minus]`, moments into `node_moment[_minus]`. A nodal
+    moment m enters the moment results as m . (s0 x n) and m . (s1 x n),
+    the moment of the normal-force couple sum fn a s x n of the
+    continuum path (2D result moment0 = rs[3]). The truss part of a
+    truss-beam takes the truss branch (`ELEMENT_TRUSS_FORCE`).
+  - contact spring (`-CONTACTSPRING`, C84-REFUSE closed 2026-12-06):
+    the `pef_struct` branch with the force vector
+    sum_k `ELEMENT_CONTACTSPRING_FORCE[k]` x row k of
+    `ELEMENT_CONTACTSPRING_DIRECTION` (normal, tangent 1, tangent 2) and
+    a unit factor. Sign: + at the first node, - at the second, as the
+    `conspr.cc` element_rhside; a single-node spring (GNU only) takes +.
+  - element of a `group_interface` group: no force; it only sets
+    `pef_has_plus` / `pef_has_minus` when one of its nodes is on the
+    section.
+  - anything else: `Error: post_element_force does not support element :
+    N` + the supported list, exit 1. `-hex64` and a 2D/3D `-bar2` are
+    refused as elements by both programs.
+  - Professional 02-08-2026 probes (scratch c84), all equal:
+    - coincident and 0.2-long 2D contact springs: group alone 0 and
+      4 / 1 / 0;
+    - interfaces: group alone 0; all elements 4 / 1 / 0 coincident and
+      2 / 0.5 / 0 at 0.2 thick;
+    - 3D contact springs: 10 2 -1 -1 3;
+    - with `post_element_force_normal -yes`: 4 / 1 / 0.
+
+    Tests `post_element_force_2d_contact_spring1/2`,
+    `_3d_contact_spring1`, `_2d_interface1/2` (RED on the base).
 - Both sides (manual 6.933, "elements on both sides will be used if
   present"): the element centroid side `(c - mid) . dir_n` picks the
   accumulator, `node_force` (>= 0) or `node_force_minus` (< 0); with
@@ -264,15 +293,25 @@ change touches only those slots (active nodes are refilled from
 
 ### Pending
 
-- Beams, truss-beams, contact springs or interface groups inside the
-  selection: the GNU refuses them. Trusses and springs were added by C86
-  (2026-10-19, tests `post_element_force_2d_truss1`,
-  `_truss_interior1`, `_spring2_1`, `_spring1_interior1`, `post_element_force_3d_truss1`, `_3d_truss_spring1`, refusal
-  `post_element_force_2d_beam_error1`). The Professional 2D `-beam` and
-  `-truss_beam` probes (`beam_rotation`, rotz fixed off the beam) carry
-  no beam force (`element_beam_force_moment` all 0; the truss part of
-  the truss-beam 45 is included), so the beam shear/moment share has no
-  reference (DIVERGENCES C84-REFUSE; the planar beam is BACKLOG C37).
+- Contact springs and interface groups: closed 2026-12-06 (= Professional,
+  see the element types above). Trusses and
+  springs were added by C86 (2026-10-19, tests
+  `post_element_force_2d_truss1`, `_truss_interior1`, `_spring2_1`,
+  `_spring1_interior1`, `post_element_force_3d_truss1`,
+  `_3d_truss_spring1`); beams and truss-beams by C84-REFUSE
+  (2026-12-01, tests `post_element_force_2d_beam1`, `_2d_beam_inclined1`,
+  `_3d_beam1`, `_2d_truss_beam1`, `_2d_beam_strip1`, the former refusal
+  test `_2d_beam_error1`). The 2026-10-19 Professional beam probe
+  carried no beam force because its beam ends rotate freely (pin-pin
+  beam without axial stiffness); the cantilever probes of 2026-12-01
+  give the Professional reference (class D C84-BEAM-MOMENT: the end
+  moment is omitted).
+- `post_element_force_2d_beam_strip1` checks the normal force, the
+  shear force and the moment (100, 10, -40 = Professional 02-08-2026):
+  its `bounda_dof -all -rotx -roty` fixes only the out-of-plane
+  rotations, so the beam ends rotate freely and the beam carries no
+  force. Before 2026-12-01 the GNU mapped `-rotx` / `-roty` onto `rotz`
+  and clamped the beam ends (moment -20.6636).
 - The spring1 and oblique-spring section tests rely on the C88 spring
   kinematics (projection on the fixed direction).
 - Hardcoded: the supported name lists in `post_element_force_calculate`

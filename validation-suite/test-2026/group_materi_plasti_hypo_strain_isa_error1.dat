@@ -1,0 +1,75 @@
+(Error: group_materi_plasti_hypo_strain_isa without the ISA dofs
+ materi_strain_isa_c / materi_strain_isa_eacc; the extension must not be
+ ignored.
+ EXPECTED_ERROR: group_materi_plasti_hypo_strain_isa needs materi_strain_intergranular)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_strain_intergranular
+materi_plasti_hypo_history
+end_initia
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+(left edge)
+geometry_line 0  0.00 0.00 0.00 1.00 1.e-5
+(lower edge)
+geometry_line 1  0.00 0.00 1.00 0.00 1.e-5
+(upper edge)
+geometry_line 2  0.00 1.00 1.00 1.00 1.e-5
+(right edge)
+geometry_line 3  1.00 0.00 1.00 1.00 1.e-5
+
+bounda_dof     0  -geometry_line 0 -velx
+bounda_time    0  0. 0. 1.e10 0.
+bounda_dof     1  -geometry_line 1 -vely
+bounda_time    1  0. 0. 1.e10 0.
+bounda_dof     2  -geometry_line 2 -vely
+bounda_time    2  0. -1.e-5 1.e10 -1.e-5
+force_edge_geometry   0  -geometry_line 3
+force_edge            0  -166.667 0.
+
+group_type           0  -materi
+group_axisymmetric   0  -yes
+group_integration_points 0  -minimal
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_void_ratio_linear 0  -yes
+group_materi_plasti_hypo_wolffersdorff 0
+                        33.0   (phic deg)
+                        862600 (hs kPa)
+                        0.32   (n)
+                        1.09   (ec0)
+                        0.67   (ed0)
+                        1.21   (ei0)
+                        0.21   (alpha)
+                        1.5    (beta)
+group_materi_plasti_hypo_strain_intergranular 0
+                        1.4e-4 (R)
+                        5.0   (mR)
+                        2.0   (mT)
+                        0.2   (beta_r)
+                        7.    (chi)
+                        6.    (theta)
+group_materi_plasti_hypo_strain_isa 0  20. (chi_max)  0.017 (Ca)
+
+post_point 1 1.0 1.0
+
+control_reset_dof             1  -sigxx -sigyy -sigzz
+control_reset_value_constant  1  -166.667
+control_reset_dof             2  -hyhis0 (initial void ratio)
+control_reset_value_constant  2  0.857
+control_reset_dof             3  -epixx -epiyy -epizz
+control_reset_value_constant  3  -8.0829e-5
+
+control_timestep        20  1. 1.
+control_print           20  -time_current -post_point_dof
+
+end_data

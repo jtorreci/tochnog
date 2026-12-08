@@ -56,3 +56,13 @@ groundflow_flux_edge_normal 0  0.1
 A distributed water flux of 0.1 is injected normal to the edge on line 1. In
 steady state the injected flux is drained by the prescribed pressures, giving
 `pres = flux * height / k` at the bottom.
+
+## Differences with the Professional version
+
+- The Professional 02-08-2026 multiplies the distributed flux by the time
+  step of the last step: one quad4 with permeability 1 and flux 1 gives
+  `pres` 0.1 with dt 0.1, 1 with dt 1 and 0.01 with dt 0.01, while the
+  equivalent nodal `bounda_force -pres` gives 1 in both versions. The GNU
+  result does not depend on the time step (`pres = flux * length / k`,
+  test `groundflow_flux_edge_normal_dtime1`). DIVERGENCES class D
+  GROUNDFLOW-FLUX-EDGE-DTIME (BACKLOG C142).

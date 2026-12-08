@@ -3,7 +3,9 @@
   lists group 1 only, so group 2 loses -groundflow and its
   group_groundflow_permeability (build_safe.sh greps the .dbs). The
   database edit and the total pressures equal the Professional 02-08-2026
-  (bottom head -3 there = GNU dynamic pressure -0.5).
+  (bottom head -3; K09: the pres dof is the head, the same input as the Professional).
+  Group 2 (no -groundflow after the edit) carries no pore pressure on the
+  skeleton (GF-PORE-PRESSURE-GROUPS): top disy = the Professional.
 )
 echo -no
 number_of_space_dimensions 2
@@ -35,7 +37,7 @@ groundflow_phreatic_only -yes
 bounda_dof 1 -ra 1 2 -ra -velx -vely
 bounda_time 1 0.
 bounda_dof 2 -ra 1 2 -ra -pres
-bounda_time 2 0. -0.5 10. -0.5
+bounda_time 2 0. -3. 10. -3.
 post_calcul -groundflow_pressure -total_pressure
 group_type 1  -materi -groundflow
 group_materi_elasti_young 1 1000.
@@ -53,4 +55,6 @@ target_item 0 -node_dof_calcul 1 0
 target_value 0 -3. 1.e-6
 target_item 1 -node_dof_calcul 5 0
 target_value 1 -1. 1.e-6
+target_item 2 -node_dof 7 -disy
+target_value 2 -5.464051542641e-03 1.e-10
 end_data

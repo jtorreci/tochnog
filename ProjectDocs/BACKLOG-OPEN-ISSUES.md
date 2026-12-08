@@ -462,13 +462,15 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   | `contac1` | node 2 x 1.01 +/- 1e-3 | 1.01 | 0.99 | does not run the sfnet input (contact target record) |
   | `contac2` | node 2 x 1 | 1 | 0.99 | 0.99 (= GNU new) |
   | `examp12` (`-updated`) | post-point sigxy -1.13905e-4 | -1.18897e-4 | -6.80231e-4 | does not run the sfnet input |
-  | `temp4` (`-empty` group, condif) | node 1 xtemp 0.5 | 0.5 | 1 | 0 (divergence, see DIVERGENCES-PROFESSIONAL.md) |
-  | `temp5` (`materi_displacement`, condif) | node 1 xtemp 0.5 | 0.5 | 1 | 0 (same) |
+  | `temp4` (`-empty` group, condif) | node 1 xtemp 0.5 | 0.5 | 1 (0 since 2026-11-28) | 0 (= GNU, F3-CONDIF closed 2026-11-28) |
+  | `temp5` (`materi_displacement`, condif) | node 1 xtemp 0.5 | 0.5 | 1 (0 since 2026-11-28) | 0 (same) |
   | `visc_pl2` (`-updated_without_rotation`) | node 1 sigxx 1.66666 | 1.66666 | 2 | does not run the sfnet input (parse error) |
 
 - **Root cause**: stale targets of the external corpus (they encode the
   legacy GNU `-follow_material` default); not a GNU defect, except the
-  `temp4/5` condif difference listed in DIVERGENCES-PROFESSIONAL.md.
+  `temp4/5` condif difference, closed 2026-11-28 (F3-CONDIF: the GNU now
+  gives xtemp 0 with the `-empty` group, as the Professional; the moving-mesh
+  derivative lag of the Professional is DIVERGENCES DERIV-MESH-LAG, class D).
 - **Proposed fix**: none in the GNU; a versioned copy would need an
   explicit `mesh -follow_material ...` record.
 - **Severity**: **LOW**. **Effort**: **cheap**.
@@ -558,7 +560,11 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   regression). Optionally remove it from the regression set.
 - **Effort**: **cheap**.
 
-### C2. `groundflow_interface` — `gvelx` sign convention residual
+### C2. `groundflow_interface` — `gvelx` sign convention residual — RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Resolved (2026-11-28, class B triage round 3)**: re-measured against the Professional 02-08-2026 with the input in modern syntax (`post_calcul -groundflow_pressure -total_pressure` is required by the Professional). Both programs give gvelx = gvely = 0 at every node (dry-zone rule of `groundflow_total_pressure_limit`, default 0, F4 T1) and the same pressures (node 5 1.999998000394, node 6 3.9596e-4); with the limit 1.e10 both give gvelx -1.99960204e-6 (sign of the manual 8.2). The old residual compared an older GNU with an archived dump of another Professional version. No code change; tests `groundflow_interface_velocity1` and `_velocity2` (a wrong target gives rc 1).
+
+- **History**:
 
 - **Corpus**: validation-suite 233 (the test itself now PASSes on pressure).
 - **Symptom**: the `gvelx` dof sign differs from the archived Professional dump
@@ -869,7 +875,7 @@ Original report:
   version).
 - **Effort**: **cheap**.
 
-### C14. `element_normal` residual differences with the Professional
+### C14. `element_normal` residual differences with the Professional — CLOSED 2026-11-29 (class D)
 
 - **Symptom**: (1) **RESOLVED** (commit `a8d6452`, 2026-10-01): an
   element whose `element_normal` is zero (interior element, single
@@ -905,6 +911,7 @@ Original report:
   Professional rule is known; (3) add the records if a user needs them;
   (4) done.
 - **Effort**: **cheap**.
+- **Resolution (2026-11-29, owner "me parece bien")**: (2) re-measured on one quad9 with a curved top side: the Professional node normal (0.749838, -0.661622) at the corner follows none of the consistent / unit-normal / W_k x nodal-normal rules and differs from its own `node_force_edge_normal` (0.624695, -0.780869); the GNU keeps the consistent rule (class D C14-CURVED-NORMAL). (3) `node_normal` is now printed with `element_normal` (straight probes = Professional to 5e-13; test `node_normal2d_curved1`); `node_boundary` / `element_boundary` with the automatic normal (GNU: only with `mesh_boundary -yes`) and `global_normal` stay on user demand.
 
 ### C15. Plane direct cut-off: phi_flow factor M/G instead of the Professional 2 (deliberate divergence)
 
@@ -1023,7 +1030,7 @@ Original report:
 - **Effort**: **cheap** (drop the `-yes` branch of
   `materi_memory_default()` if the binary behaviour is preferred).
 
-### C22. `hypo12` (Pro `other`) marginal target miss after R10 — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C22. `hypo12` (Pro `other`) marginal target miss after R10 — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17) — CLOSED 2026-11-29 (class D)
 
 - **Deferred (2026-10-17)**: a 1.02e-3 miss for a 1e-3 tolerance on a
   Professional file; revisit with the Masin kernel calibration (K14).
@@ -1035,6 +1042,7 @@ Original report:
 - **Proposed fix**: none required; revisit with the Masin kernel
   calibration.
 - **Effort**: **cheap**.
+- **Resolution (2026-11-29, owner "si")**: step sweep. GNU sigyy(t 0.1) -143.4945 / -143.4940 with dt 1e-4 / 1e-5 (converged); Professional -143.4948 / -143.4030 (misses its own target by 0.093 at dt 1e-5; early path t 1e-3 -80.394 / -81.430, GNU -80.192 / -80.191). The target is a time-discretisation value of the Professional: class D C22-HYPO12-DT. The early-path difference belongs to K14 (intergranular tangent hyhis3).
 ### C23. `dofid_no` — uninitialized values in the `dof.21` print — RESOLVED 2026-10-05
 
 - **Resolution**: the root cause was NOT an uninitialized `get_new_dbl()`
@@ -1125,7 +1133,14 @@ Original report:
 - **Severity**: **LOW** (edge cases, none observed in the corpora).
   **Effort**: **cheap** each.
 
-### C26. `control_print_dof -separate_index` file layout differs from the Professional
+### C26. `control_print_dof -separate_index` file layout differs from the Professional — RESOLVED 2026-11-25
+
+- **Resolution** (owner 2026-11-25: follow the Professional): `print_hi.cc`
+  `print_dof()` writes one file per dof `<dof>.<suffix>` and one per
+  direction `coord_<idim>.<suffix>`, `%.12e`, rewritten per print; byte-equal
+  to the Professional 02-08-2026 (`test-2026/control_print_dof_files1`).
+  The `control_print_dof_id` default stays the manual's `-yes` (class D row
+  DOF-ID-DEFAULT; the Professional writes no node column without the record).
 
 - **Symptom**: `dofid_no` (converted to the Pro dialect) with
   `control_print_dof 21 -separate_index`: the Professional 02-08-2026
@@ -1141,7 +1156,7 @@ Original report:
   checks.
 - **Severity**: **LOW**. **Effort**: **cheap/medium**.
 
-### C27. FRD / gmsh file layout differs from the Professional
+### C27. FRD / gmsh file layout differs from the Professional — RESOLVED 2026-11-25 (= Professional, class B triage)
 
 - **Symptom** (found by F1 T1, `print_frd_gmsh_dof_loop1` converted and
   run on the Professional 02-08-2026): the dof values agree, the layout
@@ -1163,6 +1178,27 @@ Original report:
   follow (post-processors: CalculiX cgx, PrePoMax, FreeCAD, gmsh); do NOT
   copy the derivative-block defect.
 - **Severity**: **LOW** (output files only). **Effort**: **medium**.
+- **Resolution** (2026-11-25, owner: "sigamos al Pro salvo en derivatives y
+  documentemos esa pequeña divergencia"; odd/tasks/user-manual.md T8/T9):
+  both layouts measured on the Professional 02-08-2026 and reproduced.
+  FRD (`print_fr.cc`): Pro header, Tochnog numbers, linear corner
+  elements, `1PSTEP`/`100CL` per block, scalar/vector/matrix order, Pro
+  names with `ALL`, `BOUNDA_*`, `BOUNDARY`, `FORCE_GR`, `REACTION`, ` 9999`
+  at the end of the run, `<base>_%03ld` / `_%04ld` files. gmsh
+  (`print_gm.cc`): `$Comments`, Tochnog ids, dummy points, `$PhysicalNames`,
+  bounda/boundary record blocks, one multi-component `node_<dof>` block per
+  dof, `node_<dof>_rhside`, integration-point means `element_<dof>`, new
+  record `element_flux_temperature` (`elem.cc`), `<base>_%03ld` / `_%04ld`
+  files, step tag = prints into the file. Not copied (DIVERGENCES class D
+  C27-FRD, C27-GMSH): the derivative blocks / shifted rhside, the FRD matrix
+  column swap, 3C count and 4-node tria6, negative zero, the gmsh quad8 map,
+  the 2D beam-rotation z flag and the ElementNodeData layout. Tests
+  `test-2026/control_print_frd_layout1-7`, `_frd_matrix1`,
+  `control_print_gmsh_layout1/2`, `_files1`, `_derivatives1` (md5 = the
+  Professional output). Residuals (not separate items): `BOUNDARY` /
+  `node_boundary` of tet10, prism6/prism18 and bar3 meshes
+  (`element_normal_sides` does not cover them); gmsh `node_bounda_force`
+  not written (no per-node GNU record); 2D beam rotation (GNU `rotz` only).
 
 ### C28. `node_force` applied with the opposite sign (and doubled in a 1D probe) — RESOLVED 2026-10-06 (F1 T6)
 
@@ -1185,7 +1221,17 @@ Original report:
   changes (stale target, B12, retargeted to -20.11).
 - **Severity**: **MEDIUM** (wrong load direction). **Effort**: **cheap/medium**.
 
-### C29. `group_condif_conductivity` with one value per direction not accepted
+### C29. `group_condif_conductivity` with one value per direction not accepted — CLOSED 2026-11-26 (diagonal anisotropy, Professional class D)
+
+- **Decision** (owner 2026-11-26: follow the manual and document that the
+  Professional is not followed because it does not do it correctly; the
+  adopted model is not perfect but moves towards real anisotropy): the GNU
+  accepts 1..ndim values and applies them as a diagonal conductivity in the
+  global axes (`condif.cc` `condif_conductivity_get()`, `general.cc`,
+  `elem.cc` flux). Measured Professional 02-08-2026: it parses 1..ndim
+  values but uses only the first one (DIVERGENCES C29, class D). Tests
+  `condif_conductivity_anisotropic1/2`. Remaining improvement: a full
+  tensor (off-diagonal terms or rotated principal axes).
 
 - **Symptom** (F1 T3, Pro test `condif11`): `group_condif_conductivity 0
   0.1 0.1` is a PARSE error in the GNU ("I do not know : 0.1"); the
@@ -1396,7 +1442,7 @@ Original report:
 - **Severity**: **LOW** (input with both records only). **Effort**:
   **cheap** either way.
 
-### C38. `control_support_edge_normal_stiffness_freeze` is parse-only
+### C38. `control_support_edge_normal_stiffness_freeze` is parse-only — RESOLVED 2026-11-26 (Professional semantics, class B triage round 3)
 
 - **Manual** 6.381: with `-yes` the stiffness FORCES of
   `support_edge_normal` are frozen at their present value (gravity with
@@ -1410,6 +1456,16 @@ Original report:
   per-node stiffness force `k u` (normal and tangential) and use it
   instead of `k u` (and drop `k*dt` from the matrix) while frozen.
 - **Severity**: **LOW**. **Effort**: **cheap/medium**.
+- **Resolution (2026-11-26)**: 26 Professional probes showed that a `-yes`
+  at index i does not act during i: it freezes `k u` at the END of i for
+  the following indices (a later `-yes` captures again; index 0 captures
+  before the first step), which is why the effect on
+  `support_edge_normal_3` was only 1e-9. Implemented in `area.cc`
+  (displacement image captured by `support_edge_normal_freeze_update()`,
+  no k*dt in the matrix while frozen): 23 probes identical to 9 digits.
+  The Professional ignores `-no`; the GNU releases the forces at the end
+  of the `-no` index (class D SUPPORT-FREEZE-NO, owner decision). Tests
+  `support_edge_normal_freeze0/1/2/3`, `_freeze_release1`.
 
 ### C37. 3D beam: the GNU beam is planar, the Professional beam is a full 3D frame element (audit K17 `trubea2/3`) — RESOLVED 2026-11-02
 
@@ -1437,7 +1493,7 @@ Original report:
   carries the old planar sign, the Professional gives -1e-2 too.
   Test `beam_3d_default_axes1` (14 directions = Professional probe `obl`).
 
-### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17)
+### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17) — `update2` RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
 
 - **`truss8`** (Pro `other`): a truss born at t = 1 (`group_time`), node 1
   driven by a constant velocity 0.1 from t = 0. Node 2 disx 0.1 in both
@@ -1447,12 +1503,14 @@ Original report:
   F2 T2c, hash in `odd/tasks/f2-medium-bugs.md`): `bounda.cc`
   `bounda_node_dormant()` skips `bounda_dof`/`bounda_unknown` on a node
   whose elements are all inactive by `group_time`; truss8 node 1 disx
-  0.1 = Pro at every step; test `group_time_bounda_dormant1`. **Still
-  open (LOW)**: after the DEATH of a group the Professional brings its
-  nodes to rest (velocity 0, also the free ones; probe `group_time 0 0.
-  1.`), the GNU keeps their old velocity (no equation); and only
-  `group_time` makes a node dormant (mesh_activate_gravity method 1 and
-  mesh_delete not measured).
+  0.1 = Pro at every step; test `group_time_bounda_dormant1`. The death
+  residual is **RESOLVED 2026-11-26** (C39-DEATH, class B triage round
+  3): with the default `global_node_dof_empty -yes` the free nodes of a
+  dead group were already at rest as in the Professional; with `-no` the
+  Professional still drives the nodes of inactive elements (death, birth,
+  `-method1`) by `bounda_dof` and now so does the GNU. Tests
+  `group_time_empty_no_bounda1/2`, `mesh_activate_gravity_method1_empty_no1`.
+  `mesh_delete` not measured.
 - **`dynamic3`** (Pro `other`): implicit truss dynamics without
   `materi_dynamic`; the target node passes, node 2 disx GNU 32.66 vs Pro
   60.44. Same gap as C11 ("plain implicit truss case"); tracked there.
@@ -1460,9 +1518,31 @@ Original report:
   -updated quad cantilever 100 x 10, E = 1e7, edge force 1e6 with
   `force_edge_normal_factor`, p-refinement. GNU "solution seems to
   diverge" (veliy -86434), Professional veliy 12.243 (target 12.24).
-  Without p-refinement or with -updated_linear both stop. Large-rotation
-  robustness of the -updated material, related to K19; not investigated
-  further.
+  **RESOLVED 2026-11-28** (class B triage round 3, owner "me parece
+  bien"): not a material robustness problem. The trigger is `mesh
+  -follow_material` (with a fixed mesh GNU = Professional to 12 digits;
+  p-refinement and `-updated` vs `-updated_linear` do not matter). The
+  right edge carries `force_edge_normal 1e6` with the spatial factor
+  0.5 - 0.1 y, a pure end moment over the section; the GNU evaluated the
+  factor at the moved coordinates, so the moment turned into a net axial
+  force -1e6 * u (u = tip deflection) and the run diverged. The
+  Professional evaluates `force_edge_factor` and
+  `force_edge_normal_factor` at the reference coordinates (rigid
+  translation probes = Professional to 10 digits when the GNU mesh is
+  moved once per step as in the Professional, 8e-6 with the GNU timing);
+  `area.cc`
+  `edge_factor_coord()` now does the same. `update2` gives veliy 12.2838
+  (target met). Measured at the same time: `force_volume_factor` is at
+  the current coordinates in both programs (unchanged);
+  `force_edge_water` takes the depth at the reference coordinates in the
+  Professional and at the current ones in the GNU (class D
+  WATER-EDGE-REFERENCE); `force_edge` keeps its fixed direction (dead
+  load) and `force_edge_normal` follows the edge (follower) in both. The
+  GNU moves the mesh in every equilibrium iteration, the Professional
+  once per step (class A F3-INSTEP; dt sweeps show the GNU error 1x to
+  4x smaller, same limit). Residual with `-quad9` sides: C154. Tests
+  `force_edge_normal_factor_reference1`, `force_edge_factor_reference1`,
+  `follow_material_end_moment1`, `force_edge_water_current_depth1`.
 - **`truss13`** (Pro `other`): `control_mesh_truss_distribute_mpc` is not
   implemented (SEGUIMIENTO "PENDIENTE"); the truss across an interface
   carries no force in the GNU (Pro 5.0). Since C77 (2026-10-15) the
@@ -1476,7 +1556,23 @@ Original report:
 - **Severity**: **LOW**. **Effort**: **cheap** (truss8 decision) to
   **large** (update2).
 
-### C40. Element-target contact residuals (audit K05, after F2 T3b)
+### C40. Element-target contact residuals (audit K05, after F2 T3b) — RESOLVED 2026-11-26 (Professional semantics, class B triage round 3)
+
+- **Resolution (2026-11-26)**: (1) `contact.cc` `parallel_contact` stops
+  with the Professional error "Error, a target element has all nodes on
+  the boundary of the mesh." when the contacter is inside a target
+  element whose nodes are all in `node_boundary` (measured: only then;
+  a single layer that no contacter enters runs). (2) hex8 sides: the side
+  test compares with `nnol_side`, the face lists are cyclic for the
+  tensor node order, `project_point_exactly_on_quad` returns `weight[i]`
+  for `coord<i>` (2 and 3 were swapped) and the weight buffer holds MNOL
+  values. Top, bottom and y faces = Professional 02-08-2026 to 1e-7; the
+  Professional finds no contact on the x faces (class D
+  HEX8-TARGET-X-FACE). Measured on the way: without a target record the
+  Professional stops, the GNU 2014 contact inputs rely on it (class C
+  CONTACT-TARGET-REQUIRED, GNU extension, owner 2026-12-06). Tests
+  `contact_element_target_single_layer1`, `_single_layer_free1`,
+  `_hex8_1`, `_hex8_xface1`.
 
 - **Fixed in F2 T3b (2026-10-07)**: with `contact_target_element_group`
   (manual 6.105) the target sides need `node_boundary` (6.875); the GNU
@@ -1503,7 +1599,9 @@ Original report:
 - **Severity**: **LOW**. **Effort**: **cheap** (1, 2).
 ---
 
-### C41. `mohr_coul_direct7` (Pro `other`): `-total_linear` with a velocity `mpc_node_number` tie (F3, 2026-10-07) — tie RESOLVED 2026-10-09 (F4 T2); residual open
+### C41. `mohr_coul_direct7` (Pro `other`): `-total_linear` with a velocity `mpc_node_number` tie (F3, 2026-10-07) — tie RESOLVED 2026-10-09 (F4 T2); residual RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Residual resolved (2026-11-28, class B triage round 3)**: with any explicit `control_timestep_iterations` GNU and Professional 02-08-2026 give the same values bit for bit (1: sigzz -1.02424; 2: -0.944769; 3: -0.907855; >= 5: -0.900167). Without the record the Professional uses 3 equilibrium iterations when an mpc is active (`mpc_node_number` with or without factors, `mpc_element_group`, `mpc_geometry`; `mpc_apply -no` gives 2) and 2 otherwise; the GNU used 2. Fix (owner: "si"): `top.cc` `mpc_records_active()` makes the default 3 with an active mpc. Found on the way and fixed too: the full direct Mohr-Coulomb cut raises the middle principal to the new minimum when it ends below it (lower corner, Professional; visible with poisson 0). Tests `mpc_default_iterations1` (RED -> GREEN), `mpc_default_iterations2` (explicit 2 unchanged), `mohr_coul_direct_lower_corner1` (RED -> GREEN); `group_materi_plasti_mpc1`-`4` and `group_materi_plasti_bounda_druck_prag1` retargeted to the Professional values (they encoded the 2-iteration GNU). New item C153 (mpc slave that is also prescribed).
 
 - **Resolution (F4 T2)**: root cause `mpc.cc` `mpc_node_apply()`: the
   post-solve re-sync set the slave VELOCITY but not its integrated
@@ -1650,7 +1748,17 @@ Original report:
   Manual 6.217: the mesh is moved. The GNU moves node and
   `node_start_refined`, now once per index (was every step). Owner
   decision 2026-10-10: keep the GNU (DIVERGENCES C46b, class A).
-- **C46c `control_mesh_rotate` — PARKED**: the F4 T7 probe was an invalid
+- **C46c `control_mesh_rotate` — RESOLVED 2026-11-29 (class B triage round
+  3, `odd/tasks/c46c-rotate3d.md`)**: owner "¿no es más fácil lanzar
+  internamente un problema 3D ...?". The 2D run writes a complete 3D input
+  (`<base>_rotate3d.dat`, rotate3d.cc) and the program is re-executed on
+  it: swept mesh and rotated `node_dof` = Professional `rotate1` (14 nodes,
+  5 prism6, 5e-11), integration points from the 2D points (with
+  `element_dof_initialised`), translated `bounda_dof` (geometry ->
+  `geometry_list`, radial -> `bounda_dof_cylindrical`, cut-plane symmetry),
+  `force_gravity`, edge / volume loads; `area.cc` gained the prism6 faces.
+  An untranslated record stops with an error naming it. DIVERGENCES
+  C46c-ROTATE-SWEEP (class D). Earlier text: the F4 T7 probe was an invalid
   input. Valid probe = the Professional example `test/other/rotate1.dat`
   (2D axisymmetric, swept 180 degrees into 5 prism6): Professional 14
   nodes / 5 prism6; GNU rc 1 ("Length too small of : node"). The GNU has
@@ -1669,6 +1777,121 @@ Original report:
   Now final vely/veliy/sigyy = Pro to 3e-4 and the target passes. Residual
   (partly activated element loaded uniformly): DIVERGENCES C46d (class B).
   Tests `mesh_activate_gravity_time1`, `mesh_macro_numbering1/2`.
+  **Closed 2026-11-26 (class B triage round 3)**: the residual is gone
+  (column = Professional to 3e-12); `-method1`, which the GNU ignored, now
+  takes the element out of the calculation before its start time
+  (Professional); test `mesh_activate_gravity_method1`. Residuals:
+  DIVERGENCES METHOD1-VELI-ACTIVATION and STRESS-RECOVERY-BIRTH (class B).
+  **STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional)**: owner
+  "si". Probes (scratch srb): `-method1` column with
+  `materi_strain_total` front node sigyy GNU -2.625, Professional -2.5;
+  `group_time` pair (upper quad4 born after t 1) middle node -1.25 vs -1.
+  Cause: the incremental lumped recovery adds the born element's weight to
+  the denominator while the old nodal value is the lower elements' one.
+  Fix: `group.cc` `element_recovery_birth()`; the born element has past
+  nodal stress 0 (`general.cc`) and assembles its whole stress
+  (`materi.cc`). Tests `mesh_activate_gravity_method1_strain_total1`,
+  `group_time_stress_recovery1` (RED on the base). Differential on the 532
+  `materi_strain_total` inputs: identical. Switching every case to the
+  absolute recovery was measured and rejected for now (16 inputs change,
+  no Professional oracle): residual DIVERGENCES STRESS-RECOVERY-INCREMENTAL.
+  **STRESS-RECOVERY-INCREMENTAL deaths = Professional 2026-12-06**: owner
+  "si, venga". Probes (scratch sri): stacked pair with the upper quad4
+  dead after t 1, middle node sigyy GNU 0, Professional -0.5; three quad4
+  with the upper one dead, nodes 4 / 5 differ. Cause: the old nodal value
+  keeps the dead element's weight. Fix: `group.cc` `node_recovery_death()`;
+  the surviving elements assemble that node with the absolute form in the
+  death step (`general.cc`, `materi.cc`). Tests
+  `group_time_stress_recovery_death1`, `_death2` (RED on the base).
+  Updated geometry measured = Professional. Differential on the 12
+  `group_time` inputs: only the new tests.
+  **STRESS-RECOVERY-INCREMENTAL closed = Professional 2026-12-06**: the
+  absolute recovery is now used with `materi_strain_total` too
+  (`general.cc` `stress_recovery_absolute = 1`). A/B over the 727
+  `materi_strain_total` inputs: 29 change beyond 1e-6. Professional
+  oracle (GNU-dialect inputs converted): `mohrcou2` (nodal sigxx 0, GNU
+  -10) and `update1` identical, four inputs closer, none further, the
+  rest unchanged or rejected by the Professional. Test
+  `stress_recovery_strain_total1` (RED on the base); `materi_direct_wall`
+  retargeted.
+  **METHOD1-VELI-ACTIVATION closed 2026-12-06 (= Professional)**: owner
+  "sigamos". Probes (scratch mva, three quad4, exact coordinates, dt 0.01
+  .. 0.25): the Professional takes an element in when the end of the step
+  is strictly after its start time, no tolerance (0.1 > 0.3*1/3: in;
+  0.25 = 0.25: out); the GNU 1e-10 tolerance kept it out one step. Fix:
+  `mesh.cc` `mesh_activate_gravity_in_calculation()` strict. Tests
+  `mesh_activate_gravity_method1_step_end1` (RED on the base), `_end2`,
+  `mesh_activate_gravity_method1` node 11 veliy = Professional. Differential
+  on the 6 `-method1` inputs: the two other changed ones move nearer the
+  Professional. New class B rows METHOD1-MACRO-ROUNDING (macro coordinate
+  round-off) and STRAIN-RECOVERY-BIRTH (nodal total strain at a birth).
+  **STRAIN-RECOVERY-BIRTH closed 2026-12-06 (= Professional)**: owner
+  "venga, vamos con ello". Probes (scratch stb): birth pair eptyy / epeyy
+  GNU -1.25e-3, Professional -1e-3; death pair GNU 0, Professional -5e-4.
+  Fix: the strain blocks of `materi.cc` and their lumped term in
+  `general.cc` take the absolute form at a birth / death, like the stress
+  (per-model plastic strains: 0 at a birth, `old_epp` at a death). Tests
+  `group_time_strain_recovery_birth1`, `_death1`, `_plasti1` (RED on the
+  base). Differential on the 18 `group_time` / `-method1` inputs: the four
+  with strains and a birth or death now = Professional in the strains.
+  New class B row EMPTY-NODE-VELI (dead-group nodes: Professional keeps
+  the integrated velocity, GNU zeroes it).
+  **EMPTY-NODE-VELI closed 2026-12-06 (= Professional)**: owner
+  "adelante". `bounda.cc` `node_dof_empty_apply()` keeps the integrated
+  velocity of a dormant node like the displacement. Targets added to
+  `group_time_stress_recovery_death1` (node 5 veliy -2e-3) and `_death2`
+  (node 7 -5.285068397865e-3), RED on the base. Differential on the 13
+  inputs with `materi_velocity_integrated` and inactive elements: only the
+  three death tests change.
+  **METHOD1-MACRO-ROUNDING closed 2026-12-06 (= Professional)**: owner
+  "empecemos por las que dependen de medir en el Pro". The same macro
+  columns written with explicit 17-digit coordinates for six candidate
+  formulas (scratch mmr): only `(centre - L/2) + i*(L/(n-1))` matches the
+  Professional `veliy` in all four `-method1` columns. `macro.cc` uses it.
+  Tests `mesh_activate_gravity_method1_macro1` (new) and two targets in
+  `mesh_activate_gravity_method1` (RED on the base). Differential on the
+  50 macro inputs: round-off only, `beam3d` 1.6e-5 (ill-conditioned).
+  **C50-MULTIGROUP-SIDE1 closed 2026-12-06 (= Professional)**: 34
+  Professional probes (scratch c50): with a group list side 1 is the
+  duplicates, except when the lowest-numbered sharing volume belongs to a
+  listed group whose first position in the list is > 0 (then the
+  originals). `interface.cc` pre-pass. Tests
+  `interface_convert_2d_group_order1`, `_3d_group_order1` (RED on the
+  base). Differential on the 7 inputs with a group list: only the two new
+  tests change.
+  **ELEMENT-INTPNT-DOF-ZERO-RECORD closed 2026-12-06 (= Professional)**:
+  the Professional fills the interface record (per interface point: mean
+  velocity of the pair, interface stress / strain in global axes) and
+  writes element_dof and the average from it; it writes no record for a
+  -empty element. `miscel.cc` `element_dof_interface_set()`,
+  `groundfl.cc` `group_type_only_empty()`. Tests
+  `element_intpnt_dof_interface2d1`, `_interface3d1`, `_empty1` (RED on
+  the base). Differential on 89 inputs: only these records change.
+  Observed, not filed: the Professional `-quad6` interface gives 0 stress
+  at its third point (probe zr/q2).
+  **K14 closed 2026-12-06 (= Professional)**: the von Wolffersdorff hyhis
+  slots measured on the Professional `test/other/hypo1/2/3/4/6/10`
+  (scratch k14). `hyhis2` = Mohr angle of the midpoint stress of the last
+  substep, `hyhis3` = |M| with the intergranular factors (the kernel left
+  re there), `hyhis6` = 1 - re, `hyhis7` = |delta|/R clamped at 1 (also
+  for the Niemunis visco law). `hypo.c` `sigma_` + `hypoplas.cc`. Tests
+  `hypo_wolff_history_slots1/2/3`, `hypo_niemunis_history_slots1` (RED on
+  the base). Differential on the 45 hypoplasticity inputs: only these
+  four slots change, the `materi_history_variables` layout is unchanged.
+  Projecting delta onto |delta| = R was tried and rejected: `hypo2` moves
+  away from the Professional, and both programs converge as dt goes to 0
+  (sigxx -0.17365). Residuals are those of the class A rows
+  HYHIS1-SUBSTEP (substep) and K14b (stress path).
+  **C84-REFUSE closed 2026-12-06 (= Professional)**: probes in scratch
+  c84. A contact spring adds its nodal force like a spring2 (coincident
+  springs on the section cancel). An interface element counts on its side
+  with no force (an interface 0.2 thick on the section gives half the
+  load). Bars in 2D/3D and hex64 are refused as elements by both
+  programs, and the Professional also refuses a single-node
+  `-contact_spring`. `calcul_force.cc`. Tests
+  `post_element_force_2d_contact_spring1/2`, `_3d_contact_spring1`,
+  `_2d_interface1/2` (RED on the base). Differential on 56
+  post_element_force inputs: only the new tests change.
 - **C46e `control_mesh_switch`** `fb834c6`: two entries are a swap
   (manual 6.244, Professional: `-x -y` swaps; GNU read them as the axis
   order). The Professional leaves `node_start_refined` unswitched; the
@@ -1761,7 +1984,9 @@ Original report:
   9.437e-7 for a nodal 1.898e-7. The GNU is analytically right there.
 - **Severity**: **LOW** (resolved). **Effort**: cheap.
 
-### C58. `control_restart`: element history records outside the integration-point dofs not verified (F4 T6c, 2026-10-11) — interface/spring VERIFIED 2026-10-17; rest DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C58. `control_restart`: element history records outside the integration-point dofs not verified (F4 T6c, 2026-10-11) — RESOLVED 2026-11-30
+
+- **Resolution (2026-11-30)**: probes vs the Professional 02-08-2026. Contact spring: the force history is kept by both (-0.867347 / 0.340237 after a restart, fresh -0.357143 / 0.192308), pinned by `test-2026/control_restart_contact_spring_history1`. Damage: the Professional resets the whole damage state (restart = fresh run, sigxx 3852657.68538, dam 0.451188363906); the GNU reset the damage but kept `element_intpnt_materi_stress_effective`, so the stress was three times the fresh value (11557973.0561; also with `materi_damage` and no damage law). `restart.cc` now zeroes that record with the integration-point state; `test-2026/control_restart_damage1` (RED rc 1 before). Tendon: the Professional has no tendons (`tendon`, `tendon_elasti` unknown); the GNU keeps the tendon strain/stress, as the truss force. `number_timesteps`: the Professional counts the steps of the last `control_timestep` index (5 after 10 + 5 steps with or without a restart), so it is not a restart reset; the missing step counters are C156.
 
 - **Status (2026-10-17, `ef9af63`)**: restart probes vs the Professional
   02-08-2026: the interface history (normal/shear -1.5 / 1.5 after the
@@ -1853,7 +2078,7 @@ Original report:
   `test-2026/interface_tension_status1` (`-opened` case). Two GNU runs give
   byte-identical `.dbs`.
 
-### C50. `interface_bar2_hex8`: extruded + converted interface mesh differs from the Professional (F4 T10, 2026-10-10) — MESH RESOLVED 2026-11-08 (F5 T4 U5a)
+### C50. `interface_bar2_hex8`: extruded + converted interface mesh differs from the Professional (F4 T10, 2026-10-10) — RESOLVED 2026-11-26 (mesh F5 T4 U5a; `control_mesh_convert` = Professional, class B triage round 3)
 
 - **Found by**: the F4 T10 tension-status sweep (Professional `test/other`).
 - **Symptom**: after `control_mesh_extrude` (`_n 2 2`) and
@@ -1872,6 +2097,19 @@ Original report:
   equal): `interface_convert` writes the two converted interface hex8
   with the side nodes swapped (`20 19 21 22 4 3 9 10`, Professional
   `19 20 21 22 3 4 9 10`).
+- **Resolution of the remainder (2026-11-26, class B triage round 3)**:
+  the slot swap was one of three `interface_convert()` differences found
+  by 14 Professional probes. (1) `control_mesh_convert_element_group`
+  was inverted: the Professional gives the duplicates TO the listed
+  groups and aborts when they lie on both or neither side; the GNU kept
+  the originals there, so listing the +normal block left the interface
+  inactive (stress 0, Professional -1.833333). (2) A 2D `-quad4`
+  interface was reconverted on every later step into an 8-node `-hex8`
+  (zero interface stress in every multi-step 2D run). (3) The swap of
+  slots 0 and 1 twisted the quad face; the Professional keeps the record
+  order and side 1 = the listed side or the lowest-numbered neighbour.
+  All three aligned; the 14 probes now give the Professional
+  connectivity and stress. Tests `interface_convert_*` (7).
 
 ### C49. The build uses `-O1` (F4 T9, 2026-10-10) — RESOLVED 2026-10-11 (F4 T13, default `-O2`)
 
@@ -2296,7 +2534,13 @@ Original report:
 - **Severity**: LOW (no corpus model relies on Eulerian solid history).
   **Effort**: large.
 
-### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — OPEN (Professional-side residuals)
+### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — CLOSED 2026-11-25 (Professional-side residuals class D)
+
+- **Decision** (owner 2026-11-25, class B triage round 3: "clase D"): the
+  remaining Professional-side residuals (Stokes `validation_1` gap with and
+  without `convection_apply`, `cd_method` rigid rotation with sigxy dropping
+  to 0 from t = 0.6) are Professional-suspect; the GNU keeps its behaviour.
+  Convecting the integration-point state stays an optional GNU improvement.
 
 - **Corrected premise (2026-10-13, Engram 2775)**: the Professional
   02-08-2026 does NOT convect the integration-point stress. A sigzz,
@@ -2654,7 +2898,31 @@ Original report:
   Professional-suspect, not decided).
 - **Severity**: LOW. **Effort**: done (guard test + class D row).
 
-### C68b. cap1 model: GNU and Professional differ at model level (F4 T6f C68, 2026-10-12) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C68b. cap1 model: GNU and Professional differ at model level (F4 T6f C68, 2026-10-12) — DECIDED 2026-11-28 (class D, Professional-suspect; name and sign = Professional)
+
+- **Decision (owner 2026-11-28)**: class D, GNU hardening kept
+  (DIVERGENCES C68b, SEGUIMIENTO Descarte); the history follows the
+  Professional name and sign. Measured (T13 round 3, hex8 isotropic
+  compression, scratch probe `c68b/iso.dat`): (1) the old evidence came
+  from a probe without `global_element_dof_from_node_dof -yes` (C100):
+  the Professional ignored the initial value 100 and started from 0;
+  (2) the Professional dof is `c1his`, stored <= 0, and the initial
+  value is read sign-insensitive (+100 and -100 give identical
+  results), while GNU had `pc` >= 0; (3) the Professional returns the
+  stress to the cap of the start-of-step c1his and updates it
+  afterwards (isotropic path sigma(n) = c1his(n-1)): sigxx -203.746 /
+  -213.871 / -214.883 at dt 1 / 0.1 / 0.01, first order, towards the
+  GNU value -214.996, which is dt-independent and equals the analytic
+  100 + 1.38 K H/(K+H). Change: label `pc` -> `c1his` (database.cc),
+  stored -pc with a sign-insensitive read (materi.cc, plasti.cc), nodal
+  value set to -|c1his| after each step (dof.cc, was a clamp >= 0);
+  the law (stress.cc) is unchanged. Guard tests
+  `test-2026/cap1_c1his_analytic1` (initial 100) and
+  `cap1_c1his_negative1` (initial -100), RED before (`I do not know :
+  -c1his`). Inputs `test-2014/mcap1`, `mcap1_comb`, `mstrain_cap`:
+  target `-c1his -110.4`. Differential vs the previous binary on the
+  five cap inputs: only the label, the sign of the history column and
+  `time_calculation` change (magnitudes within 2e-11).
 
 - **Deferred (2026-10-17)**: model-level cap1 investigation (medium/expensive), no corpus
   case affected.
@@ -2666,7 +2934,15 @@ Original report:
 - **Severity**: LOW. **Effort**: medium/expensive (cap1 law and its
   history variable, `group_materi_plasti_cap1`).
 
-### C68c. Mohr-Coulomb hardening-softening on kappa_shear: 1.2x off the Professional (F4 T6f C68, 2026-10-12) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C68c. Mohr-Coulomb hardening-softening on kappa_shear: 1.2x off the Professional (F4 T6f C68, 2026-10-12) — RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+
+- **Resolved (2026-11-28, class B triage round 3)**: measured on one quad4 in vertical compression (E 7e3, nu 0.2, `-total_linear`, `0.5 10 0.1 0.3 2 0.05 0.01`, 10 steps of -0.01, `kapsh`). Two causes:
+  1. At the default 2 global iterations neither program is converged (sigxx is not 0): GNU sigyy -3.445, Professional -5.832. This is most of the 1.2x and is a separate item, C151.
+  2. With 40 iterations the GNU gave -5.42435 and the Professional -5.53282. The dilatancy angle psi(kapsh) of the flow direction used the step-start kapsh (`pl_unknowns` of the C35 follow-up). The Professional reads kapsh from the previous global iteration, which is the end-of-step value at convergence. A one-line experiment with `new_unknowns` gave -5.532798.
+- **Fix** (owner: local fixed point, 2026-11-28): `stress.cc` computes every flow direction from `dir_unknowns` (step-start kappa/kapsh at first); when the return ends with other values, the whole return is redone with the end values, at most 50 times. The yield rules keep `pl_unknowns`, so the result stays independent of the number of evaluations. GNU -5.53280 / kapsh 9.95255e-3, Professional -5.53282 / 9.95254e-3. Test `mohr_coul_hs_flow_kapsh1`.
+- **Also measured**: without `materi_plasti_kappa_shear` the Professional stops (`materi_plasti_kappa_shear should be initialised`); the GNU uses kappa (DIVERGENCES class C row MC-HS-KAPPA-FALLBACK).
+
+- **History**: deferred 2026-10-17 (class B, F4 T6f LOW queue), cause unknown.
 
 - **Deferred (2026-10-17)**: cause unknown, homogeneous model-level difference (medium).
 
@@ -2803,7 +3079,11 @@ Original report:
   `-updated` memory keeps the rotating axis; spring1 index), plus corpus
   A/B.
 
-### C89. Mohr-Coulomb interface dilatancy with `group_interface_gap` (F4 T6f C87, 2026-10-21) — DEFERRED (class B, owner 2026-11-01)
+### C89. Mohr-Coulomb interface dilatancy with `group_interface_gap` (F4 T6f C87, 2026-10-21) — DECIDED 2026-11-28 (class D, GNU = analytic; owner decision 2026-11-28)
+
+- **Decided (2026-11-28, class B triage round 3)**: analytic answer of the `iface_mc_dil` geometry: tau = 0 (c = phi = 0), the slip 5 is plastic and opens the interface by 5*tan(psi) = 2.887; the left block (E 1000) is in series with kn 1000, so sigma_n = (-0.1 - 2.887)*500 = -1493.376 for any step size. Both programs gave it with gap >= 10. Cause of the other values: the gap test `strain_eff > gap` (`interface.cc`) read the accumulated relative displacement, which contains the dilatant opening (+1.393 at convergence), so a compressed dilating interface read as open. Fix (owner: "si"): when the trial reads open by the gap and the law dilates, the return is done as closed and the interface stays closed if the strain after the return is <= gap. GNU -1493.376 in the 18 probes (gap 1e20 / 10 / 0.5 / 0.01 / 0 / -0.01, dt 1 / 0.5 / 0.1). The Professional (-2971.967 with gap 0 to 0.5, 0 with gap -0.01) is class D. Tests `interface_mc_dilatancy_gap1`, `interface_mc_dilatancy_gap2` (RED before the fix); `iface_mc_dil_1step` target -2.97197 -> -1.49338. The strain output semantics found on the way are C152.
+
+- **History**:
 
 - **Measured** (Professional 02-08-2026, `iface_mc_dil` geometry: two
   quad4 blocks and a thick quad4 interface, c = phi = 0, psi 30 deg,
@@ -2882,7 +3162,7 @@ Original report:
   with an updated memory, nodes of a re-activated element lying inside
   other elements). No code change; DIVERGENCES row moved to class A.
 
-### C102. Velocity of a node without stiffness (F5 T2 V5b, 2026-11-03)
+### C102. Velocity of a node without stiffness (F5 T2 V5b, 2026-11-03) — RESOLVED 2026-11-27
 
 - **Measured** (probes `c_no`, `c2_no`): the Professional gives a node that
   is only connected to empty elements zero velocity even with
@@ -2890,17 +3170,56 @@ Original report:
   so the displacement grows by v*dt. Pre-existing. DIVERGENCES
   NODE-NO-STIFFNESS-VELOCITY (class B).
 - **Severity**: LOW. **Effort**: small/medium (solver rows with a zero diagonal).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "vamos con ello")**:
+  Professional 02-08-2026 probes nnsv p1-p3, p8, p9 (`group_type -empty`
+  and a dead `group_time` group, 1 and 3 steps, one prescribed velocity
+  component): with `-no` each velocity component without `bounda_dof` is 0
+  and its displacement keeps the start value; prescribed components are
+  driven; every other dof (strains, stresses, kappa, work, temperature) is
+  kept. `bounda.cc` `node_dof_empty_apply()` applies it at the step end;
+  all node dofs = Professional (4e-11). Tests `global_node_dof_empty2`
+  (expected values corrected), `global_node_dof_empty_no_velocity1/2`.
 
 ### C103. `dof_element_dof` set (F5 T2 V5b, 2026-11-03)
 
 - **Measured** (probes `g_w`, `g_f`, `g_vf`): the Professional marks every
   non-principal dof except the displacement `-yes` (work, f, void too); the
   GNU remembers only the constitutive states per element and marks those.
-  DIVERGENCES DOF-ELEMENT-DOF-SET (class B).
+  DIVERGENCES DOF-ELEMENT-DOF-SET (class B). **Closed 2026-12-06**: the
+  re-measure (probe des2) shows `gvelx`, `gvely`, `saturation` `-no` in the
+  Professional too; only `void` differs, and the Professional loses the
+  start void (class D VOID-START-LOST, owner "si, clase D"); test
+  `gurson_void_start1`.
 - **Severity**: LOW. **Effort**: medium (per-element storage of the extra
   dofs in `elem.cc`, with a check of every reader).
+- **Partly resolved** (2026-11-25, odd/tasks/user-manual.md T12): the
+  measurement (probes des w1-w3) showed that GNU f and work differed from
+  the Professional at the integration points and at the nodes: `materi.cc`
+  never wrote them in the integration point, so the slots held the node
+  values of the previous iteration interpolated back (smoothed twice, one
+  iteration behind) and the next step started from them. Now they are
+  integration-point states recovered like kappa/damage (`strain_recovery_weight`)
+  and marked `-yes`: integration-point and node values equal the
+  Professional (also with plastic yielding). Open: `materi_void_fraction`
+  and the other non-principal dofs. Found on the way, not changed: the
+  `elem.cc` restore/store windows of the strain blocks are 9 slots wide
+  (MDIM*MDIM) for 6 slots, so the `epp_indx` window also covers the next
+  dofs (f, work, or the first stress slot).
+- **Nonlocal models** (independent verifier, 2026-11-25): the nodal f is the
+  input of the nonlocal `fn` (`nonloc.cc`) and of the gradient term
+  (`plasti.cc`), so the stresses of `materi_plasti_f_nonlocal` models change
+  (examp19: post_point 1 sigxx 0.112096 -> 0.115507, kap 0.00654020 ->
+  0.00655852; up to 0.34 % in sigxx; f uniform under a uniform stress
+  now). Owner 2026-11-25: "opción 1, acepta el cambio y documéntalo". Test
+  `test-2026/materi_plasti_f_nonlocal_recovery1`. The Professional rejects
+  `options_nonlocal` (no reference).
 
-### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03)
+### C104. `dof_limit` and prescribed values outside the limit (F5 T2 V5b, 2026-11-03) — DECIDED 2026-11-25 (class A, owner)
+
+- **Decision** (owner 2026-11-25: "si, a mi también me parece más correcto lo
+  que hace GNU. Si el dof prescrito está fuera de límites, archivar ese valor
+  no es físico"): the GNU keeps clamping the prescribed node before the
+  material pass. DIVERGENCES DOF-LIMIT-PRESCRIBED (class A).
 
 - **Measured** (probe `b_m22`): the Professional element pass uses the
   unclamped prescribed values; the GNU post-solve material pass sees the
@@ -2908,7 +3227,7 @@ Original report:
   (class B).
 - **Severity**: LOW (contradictory input). **Effort**: small.
 
-### C105. Temperature slot of `element_intpnt_dof` (F5 T2 V5b, 2026-11-03)
+### C105. Temperature slot of `element_intpnt_dof` (F5 T2 V5b, 2026-11-03) — RESOLVED 2026-11-27
 
 - **Measured** (probe `b_m22`, also on c01bb20): with `condif_temperature`
   and mechanics the GNU writes 0 in the temperature slot of
@@ -2917,6 +3236,16 @@ Original report:
   (class B).
 - **Severity**: LOW. **Effort**: small/medium (find where the condif
   element path skips the integration-point PUT).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "venga")**:
+  Professional 02-08-2026 probes eidt t1-t5: the record holds the
+  interpolated principal dofs (velocity, temperature, pressure), 0 in the
+  displacement slots, and the point states. The GNU copy lists of `elem.cc`
+  tested `i>=epe_indx && i<epe_indx+9` with the unused index -1, so they took
+  the slots 0..7 (velocity, displacement); the temperature and pressure were
+  never written. Fix: guards `index>=0` in the write and restore lists, the
+  principal dofs written. This also closes the displacement slots of
+  DIVERGENCES ELEMENT-DOF-DISPLACEMENT (`element_dof` = Professional). Tests
+  `element_intpnt_dof_temperature1/2`, `element_intpnt_dof_pressure1`.
 
 ### C106. `control_reset_value_dof` combined with a spatial value record (C100 review, 2026-11-03)
 
@@ -2928,16 +3257,236 @@ Original report:
   input combines both records; not compared with the Professional.
 - **Severity**: LOW. **Effort**: small (separate buffer per record).
 
-### C136. `global_element_dof_apply -no` with `-hex27` differs from the Professional (F5 T4 U9d, 2026-11-11)
+### VG-SUCTION-DOF. Head dof read as a pressure in two terms (2026-11-25) — vertical stress RESOLVED, crack term CLASS D 2026-12-05
+
+- **Found** (2026-11-25): after K09 the `pres` dof is the hydraulic head, but `group_groundflow_permeability_vertical_stress` (`sig - pres`) and the crack term of `group_interface_groundflow_total_pressure_tension` still read it as a pressure. The van Genuchten part was closed on 2026-12-03.
+- **Resolution, vertical stress (2026-12-05)**: pairs of materi + groundflow elements in series (scratch `vsd`, k from the head drops) give the Professional rule: per integration point, `sigv` = last-axis normal component (`sigyy` 2D, `sigzz` 3D) of the point's own materi stress (the effective stress), absolute value, independent of the head, the elevation, the gravity direction and the `group_type` order; zero stress (no `-materi`) keeps `group_groundflow_permeability`. The GNU averaged the nodal stresses along the gravity axis minus the head. `materi()` now passes the point stress through a thread-local slot and `elem()` assembles `-materi` before `-groundflow`. Tests `groundflow_permeability_vertical_stress1`-`3` (= Professional 1e-10, RED on the base); differential on 30 materi + groundflow inputs: only `time_calculation`.
+- **Resolution, crack term (2026-12-05, class D VG-SUCTION-DOF-CRACK)**: the Professional ignores `group_interface_groundflow_total_pressure_tension` (identical database on an opened interface, `water_height` 20 / +-1000, threshold -1, plastic tension; scratch `itp`). The old GNU term was dead too: its opening check read the scalar `strain_eff`, never assigned, and it only added a flow source `static - head` to the pressure rhs. Owner ("clase D"; "si solo documentamos D pero no divergemos ... no es D"; "si"): the GNU implements the manual 6.635 crack pressure: per opened pair the faces carry the larger (in absolute value) of the static `g*rho*(water_height - z)` (<= 0) and the pore pressure, added to the normal stress in the assembly (`interface.cc`). Test `interface_groundflow_total_pressure_tension1` (analytic, RED on the base); differential on the 42 interface inputs: identical.
+- **Side finding (opened as class B GF-PORE-PRESSURE-GROUPS 2026-12-05)**: the continuum adds the pore pressure to its total stress (also in `-materi`-only groups when `groundflow_pressure` is on) while a closed interface carries no pore pressure, so the block face is pushed against the interface (in the crack test a closed column gets -1.5/(E+kn)). In the `itp` probe (head -10) the GNU interface closes (normal strain -0.0035) while the Professional opens it (+0.0075); without groundflow both give 0.0074990. Not measured further.
+- **Severity**: LOW.
+
+### GF-PORE-PRESSURE-GROUPS. Pore pressure on the skeleton in groups without -groundflow and on interfaces (VG-SUCTION-DOF side finding, 2026-12-05) — RESOLVED 2026-12-05 = Professional
+
+- **Found** closing VG-SUCTION-DOF-CRACK: with the `itp` probe (head -10) the GNU interface closes (normal strain -0.0035) while the Professional opens it (+0.0075).
+- **Investigation (2026-12-05, scratch `ipc`, gen.py / gen2.py)**: column of an explicit quad4 interface (side 1 fixed) + elastic block E 1000 (top fixed or pushed -0.01), kn 1000, heads prescribed, gravity -1, rho 1, no `group_interface_groundflow_total_pressure_tension`. Professional 02-08-2026 rule, exact in every probe:
+  1. The continuum adds the total pore pressure `h - rho*g*z` to its total stress only in groups whose `group_type` holds `-groundflow` (manual 3193: "only ... for isoparametric finite elements which have groundflow data specified"). Block `-materi` only: no pore pressure (probe c: 0; GNU -0.00075 = -1.5/(E+kn), it adds it in every group when `groundflow_pressure` is on, `materi.cc` `if ( groundflow_pressure )`).
+  2. An interface group with `-groundflow` loads its faces with the pore pressure, open or closed: P = mean of the pair's nodal total pressures (sides -4 / -2 -> -3, probes s1, s2; elevation z0 1, h -3 -> -2, s3; gravity 0, s7). Closed under compression: kn*u + P = block stress (s4: u3 -0.004 = (-10+2)/2000; recorded `element_interface_intpnt_stress` -4 = kn*u, the contact stress; block sigyy -6). Without `-groundflow` in the interface group: no pressure (s5, d). The GNU interface never carries the pore pressure (only the crack record since ab1ed98).
+  3. A `-groundflow` group without any `group_groundflow_*` data stops the Professional (`Error, no GROUP_GROUNDFLOW_* data detected for group: 0`, s6); the GNU runs.
+- **Scope**: validation suite inputs with `groundflow_pressure` and a `-materi` group without `-groundflow`: 2 (`alias_names_2026_4`, `interface_groundflow_total_pressure_tension1`).
+- **Severity**: MEDIUM (wrong total stress next to non-groundflow groups and interfaces).
+- **Resolution (2026-12-05, owner "si, convergemos al Pro")**: `group_type_has()` / `group_type_has_groundflow()` (groundfl.cc); materi.cc adds the pore pressure only in `-groundflow` groups; interface.cc loads the faces of a `-materi -groundflow` interface group with the pair mean total pressure, open or closed (the crack record replaces it on an opened pair). A groundflow-only interface (no `-materi`) gets no load: the Professional gives strain 0 on `groundflow_interface_velocity2`. Tests: `groundflow_pore_pressure_groups1` (6 columns = Professional), `groundflow_phreatic_only1` (top disy now = Professional -5.464051542641e-03, new target), `interface_groundflow_total_pressure_tension1` re-derived (0.005 / 0.002 / 0.002); all three fail on the previous binary. Differential on the 99 groundflow / interface inputs: only these three. Item 3 left as class C GF-GROUP-NO-DATA.
+
+### VG-GSAT-MIXED-GROUPS. Transient nodal saturation at nodes of non-van-Genuchten groups (VG-KREL, 2026-12-05) — CLASS D 2026-12-05
+
+- **Found** building the VG-KREL floor test: a pair of quad4 in series (group 1 saturated, group 2 van Genuchten `0.1 1 0.1 1 2`, pore pressure 50, initial `groundflow_saturation` 1, dt 1e3). Nodal saturation after 1 / 3 / 10 steps: node only in the saturated element GNU 1 / 1 / 1, Professional 0.759 / 0.393 / 0.2773; shared node GNU 0.638 / 0.367 / 0.2772 (factor 0.5 per step), Professional 0.457 / 0.319 / 0.2768; node only in the van Genuchten element 0.27650 in both from the first step. Heads identical. In the GNU only van Genuchten elements contribute to the lumped recovery (`groundfl.cc`); the Professional also relaxes the nodes of the saturated element and couples the nodes. Probes: scratch `vgk/mx1`, `mx3`, `mx10` (gen.py with 1 / 3 / 10 steps).
+- **Severity**: LOW (transient output of the nodal saturation; the flow uses the point values). **Effort**: unknown (measure the Professional recovery rule: per-node relaxation, group 1 contribution, coupling).
+- **Resolution (2026-12-05, class D)**: unit-vector probes (scratch `vgs`, `gen2.py`: one iteration, one node perturbed at a time) give the full one-iteration matrix of the Professional: the lumped projection `node = sum(w N s_ip) / sum(w N)` applied twice, with `s_ip` the van Genuchten formula in van Genuchten elements and the interpolation of the current nodal values in every other groundflow element (1D factor [[2/3, 1/3], [1/6, 1/3]] squared, y factor [[5/9, 4/9], [4/9, 5/9]]). Per step it applies the projection iterations + 1 times (2 / 3 / 4 / 6 iterations -> P^3 / P^4 / P^5 / P^7; 3 steps of 2 iterations -> P^9). It also smooths without any van Genuchten element and with `groundflow_nonsaturated_apply -no`. Owner 2026-12-05 ("clase D, claramente"): not followed, a smoothing by iteration count; the GNU rule is pinned by `groundflow_vangenuchten_mixed_groups1`.
+
+### VG-KREL. van Genuchten relative permeability under suction differs from the Professional (VG-SUCTION-DOF, 2026-12-03) — CLASS D 2026-12-05
+
+- **Found** closing VG-SUCTION-DOF: with the saturation equal to the Professional 02-08-2026 (total pore pressure at the integration point, saturated for p <= 0, lumped nodal recovery), a steady column with a real suction still differs. 2 quad4, head 0 at the bottom and 10 at the top, rho 1, g -1, `0.1 1 0.1 1 2`: node 3 pres 1.9117 in the GNU and 0.85224 in the Professional. The Professional is converged (20 iterations give the same) and its printed saturation follows its own head exactly. In a 10-element column, the flux balance gives a top-to-bottom k ratio of 2.9e-4 in the Professional against 9.5e-3 from the manual Mualem formula. A Python model of the manual formula reproduces the GNU exactly; k^2, the element centre, the nodal saturation, Se and S do not reproduce the Professional.
+- **Severity**: MEDIUM (it changes non-saturated flow results). **Effort**: unknown (measure k(p) with one-element probes first). Owner 2026-12-03: "investigamos luego la permeabilidad relativa".
+- **Resolution (2026-12-05, class D)**: pairs of elements in series (saturated + van Genuchten, head jump 2e-4) give the Professional krel as the head-drop ratio: krel = exp(-c(gl,gn) * ga * phi_p), exact over ga*phi 0.05..2, local, independent of dt, the element size, Sresidu and Ssat; c is irregular (gl 0: 4.76 / 4.46 / 5.11 / 0.62 / 0.09 for gn 1.5 / 2 / 3 / 4 / 5) and almost no reduction for gn >= 4. Both manuals state the Mualem formula, which the GNU follows. Owner 2026-12-05 ("si, perfecto"): class D, keep Mualem, converge the default floor of `group_groundflow_nonsaturated_eps_permeability` to the Professional 1e-4 (was 0). Test `groundflow_vangenuchten_krel_floor1`.
+
+### C156. Professional step counters absent in the GNU (C58, 2026-11-30) — RESOLVED 2026-12-03
+
+- **Found** closing C58: the Professional 02-08-2026 writes `number_steps` and `number_timesteps_total` (all steps, 15 after 10 + 5), `number_timesteps` (steps of the last `control_timestep` index, 5) and `number_iterations` (last step) to the database; the GNU writes none of them. Output only (targets or prints that name them fail in the GNU).
+- **Severity**: LOW. **Effort**: small (four records in `database.cc`, counted in `top.cc`).
+- **Resolution (2026-12-03)**: `number_steps`, `number_timesteps`, `number_timesteps_total` added and `number_iterations` made external; reset of `number_timesteps` when a control index is entered (also without a time step), increment before the prints of every time step. = Professional 02-08-2026 on separate-sequential prints across three indices, iterations 4 / 1 / default, a restart (15 / 5 / 15) and a run without time steps. Tests `number_steps_counters1`, `number_steps_counters2`. Page `manual-user/number_steps.md`.
+
+### C155. Axisymmetric edge loads lumped at the node radius (C46c, 2026-11-29)
+
+- **Found** comparing the 2D axisymmetric run with its 3D sweep (C46c): `area.cc` lumps an axisymmetric edge load as `ar * w_i * 2 pi r_i` (the node radius) instead of the consistent integral( N_i 2 pi r dA ). The total load is right, the distribution is first order: a uniform pressure on the top of a cylinder (2x2 quad4, r <= 1) gives the axis node no load and an axial displacement -0.00074 on the axis against -0.002 analytic (3D sweep -0.00206, uniform field); an axial ring load 0.5 <= r <= 1 differs from the 3D sweep by 28 / 12 / 6 % with 2 / 4 / 8 elements and both converge together. Not compared with the Professional yet (probably the same rule).
+- **Severity**: LOW. **Effort**: small (the consistent radial weight per side node; measure the Professional first).
+
+### C154. Edge loads on curved `-quad9` sides with a moving mesh (C39-UPD2, 2026-11-28) — CLOSED 2026-11-29
+
+- **Found** closing C39-UPD2: `follow_material_end_moment1` (model of the Professional test `update2`, p-refined to `-quad9`) gives veliy(191) 12.2838 in the GNU and 12.2428 in the Professional 02-08-2026 (target 12.24 +- 0.1 met by both). The same model without p-refinement (`-quad4`) agrees to 1e-8 per step and 1e-6 after 100 steps once the mesh-motion timing (F3-INSTEP) is accounted for. Suspected cause: the GNU takes the load direction of a side from the chord of its end nodes (`area.cc`), which differs from the local normal of a curved `-quad9` side. Not measured.
+- **Severity**: LOW. **Effort**: small (measure the Professional on a curved side, then the normal per side node).
+- **Resolution (2026-11-29, with C135)**: the quadratic sides are now integrated consistently on the curved geometry (`area.cc` `quadratic_side_integrals`). `follow_material_end_moment1` gives veliy(191) 12.2290 (Professional 12.2428). A step sweep shows the remaining gap is first order in the step and both programs tend to the same limit (dt 0.01 / 0.005: Professional 12.2428 / 12.1406, GNU 12.2290 / 12.1337, extrapolated about 12.04), so the residual is the class A row FOLLOW-MATERIAL-ITERATION; the GNU error is the smaller one.
+
+### C153. A prescribed node that is also an mpc slave (C41, 2026-11-28) — RESOLVED 2026-12-03
+
+- **Found** in the C41 differential: `mpc_element_group_closest3` prescribes `-velx -vely` of nodes 8, 9 and 10, and `mpc_element_group` also makes them slaves (node 10 of node 4). The Professional 02-08-2026 keeps the prescribed value (node 10 vely 0); the GNU applies the tie and node 10 vely is -0.031 / -0.046 / -0.060 with 2 / 3 / 20 iterations (no convergence). Pre-existing; the test checks only the mpc records.
+- **Severity**: LOW. **Effort**: small (skip the tie of a prescribed slave dof, or let the prescribed value win, as the Professional).
+- **Resolution (2026-12-03)**: the Professional 02-08-2026 makes the tie INERT for every mpc class when a direct bounda record prescribes the slave dof: `other/mpc8` (user record, slave node 1 velx prescribed 0: Pro node 1 0, node 2 0.5, force 0.5 = its target; the GNU gave 0.875 / 0.875 / 0.125) and `closest3` (nodes 8 9 10 stay 0). Before, only the `-veln` generated ties were inert. `mpc_node_apply()` now applies that rule to every tie; the bounded flags set by value-constrained ties are cleared at the start of each pass (`mpc_value_applied`) so that the post-solve re-sync does not read them as direct prescriptions. Tests `mpc_slave_prescribed1`, `mpc_element_group_prescribed_slave1`. DIVERGENCES row removed.
+
+### RESET-INTERFACE-TIMING. `control_reset_interface` applied at the step close in the GNU, at the step start in the Professional (C152, 2026-12-03)
+
+- **Found** closing C152: compression + shear of a bar2 interface between two quad4 blocks [kn = kt = 1000], `control_reset_interface` at index 5. GNU sigma_n -0.2 at the reset index and -0.2333 three steps later; Professional 02-08-2026 -0.1444 and -0.2444. The GNU resets at the step close (`data.cc`, chosen 2026-09-15 for `creset_iface`); the Professional resets before the step, so the blocks spring back inside the reset step. `control_reset_interface_strain` keeps the stresses and gives the same values in both.
+- **Severity**: LOW. **Effort**: small (move the full reset to the step start; check `creset_iface`).
+- **Resolution (2026-12-06, = Professional)**: owner: "si, RESET-INTERFACE-TIMING". Manual 6.354 / 6.355 do not fix the moment. New probes (scratch rit): the Professional resets ONCE, before the first step of the control index, for both records (an index with 3 steps: full reset -0.2444 one step later, strain reset strain output -1.333e-4 over four steps); the GNU reset at the close of EVERY step of the index (-0.1296, -6.667e-5). `top.cc` `step_start()` now calls `control_reset_interface()` after `data()` when `first_of_control`; `data.cc` zeroes the strain history and the accumulated strain output records (full reset also the forces). Tests `interface_reset_timing1`-`3` (= Professional, RED on the base); the Professional tests `interface7` (strain -1) and `interface10` (strain 0, its own target, failed before) now equal the Professional; `creset_iface` target = the step increment 5.000749828e-4 (only internal record that changes).
+
+### C152. Interface strain output records: last step in the GNU, accumulated in the Professional (C89, 2026-11-28) — RESOLVED 2026-12-03
+
+- **Found** during C89: `element_interface_intpnt_strain` and `element_interface_strain_average` hold the relative displacement of the last step in the GNU (`interface.cc` `rec_strain` from `du_ip`, shear / 2; the old comment cites interface7). The Professional 02-08-2026 prints the accumulated values (`iface_mc_dil`, 10 steps: GNU 0.139338 0.25, Professional 1.393376 2.5). The accumulated GNU state is in `element_interface_strain_normal` (without the dilatant opening) and in the stress records.
+- **Owner request (2026-11-28)**: "Conviene explicitar cómo imprimimos element_interface_intpnt_strain, independientemente de si convergemos o no". Documented in the user page `group_interface`, section "Output: interface strain records". Alignment not decided.
+- **Severity**: LOW. **Effort**: small (accumulate the output; check interface7 and the targets that read the record).
+- **Resolution (2026-12-03)**: owner: "vamos con eso, perfecto" to the accumulated records as the Professional plus a GNU-only record of the step value. `element_interface_intpnt_strain` / `element_interface_strain_average` = step-start value + step increment (written to `VERSION_NEW` only); new `element_interface_intpnt_strain_increment`; both resets restart the records from the start of the reset step. = Professional on compression + shear (9 steps: -3e-4 / 5e-4), strain reset (-3.333e-5 at the reset index, -1.333e-4 three steps later), `iface_mc_dil` (1.393376 / 2.5) and `control_restart_interface_history1` (-1.5e-3 / 7.5e-4). Tests `interface_strain_accumulated1`, `interface_strain_reset1`. The full-reset stress timing is the new row RESET-INTERFACE-TIMING.
+
+### C151. Global convergence slower than the Professional with Mohr-Coulomb hardening-softening (C68c, 2026-11-28) — RESOLVED 2026-12-06
+
+- **Found** during C68c: the quad4 compression of `mohr_coul_hs_flow_kapsh1` with the default 2 global iterations per step gives sigyy -3.62 in the GNU (after C68c; -3.445 before) and -5.832 in the Professional 02-08-2026; both converge to -5.533 with 40 iterations. Neither is converged at 2 iterations (sigxx is not 0), but the Professional is much closer. Cause not investigated (material tangent or iteration scheme).
+- **Severity**: LOW. **Effort**: medium.
+- **Resolution (2026-12-06, owner "por mi seguir al Pro, pero me preocupa lo que podemos romper por el camino"):** the material matrix is linear in both programs (Professional manual 6.377); the difference is the return. With the strain prescribed the Professional stress still changes with the global iteration count (1 / 2 / 3 / 40: sigxx -0.88472 / -0.90160 / -0.90411 / -0.90454): its yield (c, phi) and flow (psi) rules read kapsh of the previous global iteration, frozen in the return. The GNU used the step-start value plus the return's increment (C35 follow-up) and the C68c local fixed point. `elem.cc` passes the integration-point kappa / kapsh of the previous iteration (`ELEMENT_INTPNT_DOF` VERSION_NEW; the nodal interpolation moved `kappa_shear_ip_state1` away from the Professional) and `stress.cc` feeds them to every rule (`hist_unknowns`); the hardening-soil gamma_p is excepted (the Professional hardsoil relaxation does not depend on the iteration count; a lagged gamma_p oscillated). Probes = Professional to 1e-10 at 1 / 2 / 3 / 5 / 40 iterations. Tests `mohr_coul_hs_global_iterations1/2` (RED rc 1 on the base). A/B on the 59 inputs with `materi_plasti_kappa(_shear)`: 28 change; with a Professional run (converted where needed) 9 closer (mohr_coul_hs_flow_kapsh1 1.05 -> 3e-5, mmchs_soft 1.0 -> 3e-5, membrane_eptzz_total1/2 1.0 -> 1e-4, kappa_shear_ip_state1 4e-2 -> 5e-3, tensile_instability 1.0 -> 0.48, ...), the rest similar, none further; the hardsoil family unchanged. One GNU-pinned target moved: `materi_plasti_f_nonlocal_recovery1` (options_nonlocal, no Professional reference). New C157.
+
+### C159. `geometry_moving1` result depends on the thread count (solver interface A/B, 2026-12-07)
+
+- **Found**: corpus A/B of the solver interface on omen. test-2026
+  `geometry_moving1` on 4 threads misses its target `post_point_dof 10
+  sigyy` -0.348913 (actual -0.353965, 1.4 %), with the pre-interface
+  binary too (identical `.dbs`); the suite passes it on 1 thread and on
+  16 (the `processors_maximum -yes` default of a 16-CPU machine).
+- **Open**: round-off amplification (excavation with plasticity, as
+  `materi_plasti_maximum_iterations_default1`) or a thread defect of the
+  geometry_moving path (the released-load record is allocated before the
+  parallel element loop). With the new default a 4-CPU machine fails this
+  suite test.
+- **Next**: 1 / 2 / 4 / 8 / 16 thread sweep of the final value; if it is
+  smooth round-off, pin the test to `processors 1`, otherwise fix the
+  race.
+
+### C158. syssgi.cc lacks the F6 serial-call guard (F6 unit 1, 2026-12-07)
+
+- **Found**: independent verification of 99c6ba7 (odd/tasks/f6-multithread.md
+  L7). F6 calls `parallel_contact()` directly (serially, `top.cc`), and
+  `parallel_sys_next_of_loop()` gives the whole range when
+  `parallel_active` is 0 in `sysposix.cc` (the Linux build) and
+  `sysother.cc` (the serial build). `syssgi.cc` (the SGI `m_fork` build,
+  makefile target with `SYS_FILE=syssgi`) was not changed: there a direct
+  call would hand out the block of a stale `inext`, so contact would
+  cover only part of the nodes.
+- **Impact**: none on the Linux / serial builds; only if the SGI build is
+  ever used again.
+- **Fix**: the same `!parallel_active` guard in `syssgi.cc`, or drop the
+  SGI build.
+- **Severity**: LOW. **Effort**: small.
+
+### C157. Hardening-soil relaxation at zero strain differs from the Professional (C151, 2026-12-06)
+
+- **Found** during C151: `hardsoil_kappa_iterations1` (one quad4, every velocity prescribed, initial sigxx -4, `group_materi_plasti_hardsoil 0 0.523599 10 0 0.9`, 10 steps) converted for the Professional (GNU-only init records dropped, `node_dof` vectors rebuilt by dof name): Professional kap 0.003002017, sigxx -1.333515, sigyy = sigzz -1.333243 for 1 to 20 iterations (mean stress -4/3 kept); GNU kap 0.00104991, sigxx -3.11898, sigyy -0.517426. The test header "no Professional oracle: zero field" came from the GNU `node_dof` layout. Cause not investigated (hardsoil return / gamma_p / volumetric plastic strain).
+- **Measured 2026-12-06** (scratch c157): (1) the Professional reaches its end state in the FIRST step (one step of 0.05 and ten steps of 0.005 give the same kap 0.00300202, sigxx -1.33351), and that state is exactly the full relaxation of q from 4 to 0 with the E50 shear modulus (eppxx -2.6667/(2 x 384.6) = -0.003467, isochoric plastic strain, mean stress kept). It matches a yield function with gamma_p frozen at the step start: with Eur/E50 = 3 > 2 and gamma_p 0, f = q/E50/(1-q/qa) - 2q/Eur is positive for every q > 0, so the return can only stop at q = 0. The GNU hardens inside the return (gamma_p = start + own increment) and stops on f = 0 (q 2.6, kap 0.00105). The GNU plastic strain also has a small volumetric part (6.2e-5, psi 0), the Professional none. (2) Strain-driven isochoric plane-strain loading from isotropic -100 (exx = -eyy = 0.01 in time 1): both programs depend on the step size and not monotonically: Professional kap 0.00257 / 0.00230 / 0.00504 / 0.00228 for dt 0.1 / 0.01 / 0.001 / 0.0001, GNU 0.00357 / 0.00473 / 0.00615 / 0.00330 (20 iterations give the same as 3). Neither converges with dt, so the hardening-soil return needs its own investigation before choosing a side.
+- **Severity**: MEDIUM (hardening-soil law). **Effort**: medium to large.
+
+### C150. Keyword values stored in double records shift with the enum (round 3 verifier, 2026-11-27)
+
+- **Found:** the independent verifier of round 3: `force_element_edge_water` stores the switch keyword as its negative enum number in a DOUBLE record (input.cc), so `phreatic_static_submerged1.dbs` prints -1467 before C116 and -1468 after it (C116 added `GROUP_MATERI_PLASTI_TENSION_NORM` to the enum). The result is unchanged, but a `.dbs` written by an older binary decodes to another keyword when read back. Pre-existing: any new enum entry shifts these values. Not a Professional difference.
+- **Severity:** LOW. **Effort:** small (print the keyword name instead of the number, or a fixed code).
+
+### C149. `mpc_element_group` with a tet4 master ties no node outside the element (round 3 verifier, 2026-11-27) — CLOSED 2026-12-04 (class D residual)
+
+- **Found:** the independent verifier of round 3: a node 3.e-4 outside a face of a tet4 master, or at (-0.0002, -0.0002, -0.0002), is not tied by the GNU even with `mpc_element_group_eps_iso 0.1` (`point_el()` rejects it before `mpc_inside_weights()`); the Professional 02-08-2026 ties it and does not clamp (0.1003 0.5 0.0003 0.3994). Pre-existing (equal at 232e30a).
+- **Severity:** LOW. **Effort:** small (barycentric acceptance with eps_iso for tet4 / tet10, then decide the clamping).
+- **Resolution (2026-12-04, owner: "si" to the consistent rule):** Professional 02-08-2026 random probes (3000, eps 1.e-3 and 1.e-2): it computes L1..L3 from unsigned volumes and L4 = 1 - L1 - L2 - L3, sets negatives to zero, renormalizes and accepts when that point is closer than `_eps_iso` times the shortest edge (model exact). Outside a face opposite node 1, 2 or 3 the node is mirrored inside (the C149 factors 0.1003 0.5 0.0003 0.3994) with half the window. The GNU now applies the tria3 rule (C148-TRIA3-WINDOW, = Professional) to the tet4: signed barycentric coordinates, clamped and renormalized, same window. The face-dependent Professional behaviour is the class D row C149-TET4-UNSIGNED-VOLUME. Test `mpc_element_group_eps_iso9`. tet10 not changed (point_el window; no node outside tied), not measured.
+
+### C148. `mpc_element_group` factors of an outside node on a distorted quad4 master (round 3 verifier, 2026-11-27) — RESOLVED 2026-12-04 (tensor masters; tria3 window open)
+
+- **Found:** the independent verifier of round 3: master quad4 (0,0) (0,1) (1.2,-0.1) (1,1.3), `_eps_iso 1.e-3`: the GNU (C127) clamps the isoparametric coordinates (node 103: 0.5 0.5; node 115: 0.49997 0.50003; node 121: 0.9998 0.0002), the Professional 02-08-2026 gives 0.49996 0.50004, 0.50001 0.49999, 0.99969 0.00031, closer to a projection normal to the edge. Equal on parallelogram masters. With eps 1.e-2 the Professional factors of an interior point also drift slightly.
+- **Severity:** LOW. **Effort:** unknown (find the Professional projection).
+- **Resolution (2026-12-04, owner: "si" to converging):** ten Professional 02-08-2026 probes (distorted, sheared, scaled and rectangular quad4, quad9 2 x 1, distorted hex8, corner regions). The Professional accepts a node outside a tensor-product master when its Euclidean distance to the element is below `_eps_iso` times the shortest distance between neighbouring element nodes (1 on the unit and the distorted quad4, 1.5 on a 1.5 x 3.16 parallelogram, 10 when scaled by 10, 0.5 on a quad9 with mid-side nodes), and ties it at its closest point (iteratively, within 5.e-5). The GNU accepted only |iso| <= 1 + eps (half the window: nodes 6.e-4 to 1.e-3 beyond a unit square were left untied) and used the clamped isoparametric location (up to 7.e-5 off the closest point on a distorted master). `mpc_inside_weights()` now uses the exact isoparametric location inside and the `mpc_closest_tensor()` closest point with that window outside; a containing element wins over an accepting one. Same node sets as the Professional in all ten probes. Tests `mpc_element_group_eps_iso5` (distorted quad4), `_eps_iso6` (unit square and corner), `_eps_iso7` (quad9). Residual: the tria3 window (Professional about 7.5e-4 to 9.e-4 beyond a unit right triangle, varying along the edge; GNU 1.e-3; factors equal), DIVERGENCES C148-TRIA3-WINDOW. **Tria3 residual resolved 2026-12-04:** the Professional window is the distance to the renormalized barycentric point (negatives set to zero) below `_eps_iso` times the shortest edge; the point lies on the ray from the opposite corner, so the window narrows near an acute corner (5025 probes, exact). Same rule in the GNU since then; test `mpc_element_group_eps_iso8`.
+
+### C147. `mpc_element_group` with a quadratic master element (C127 probes, 2026-11-27) — CLOSED 2026-12-04 (class D)
+
+- **Found:** the C127 probe `mpc_element_group_eps_iso1` with the master element a tria6 (1 11 3 12 13 4, midside node 13 at 1 0.5): the Professional 02-08-2026 ties node 6 (1 0.5) to the corners 3 and 4 with 0.5 0.5, and a node at 1.0004 0.25 with 0.7501 0.2499 (the linear interpolation of the corner nodes); the GNU ties with the quadratic shape functions (node 6 to the midside node 13 with factor 1; 0.375 / 0.75 / -0.125 at y 0.25). The quadratic tie is the interpolation of the master element; the linear one is not compatible along a curved displacement field. Pre-existing, not caused by C127. Quad8 / quad9 / tet10 / hex masters not measured.
+- **Severity:** LOW. **Effort:** unknown (decide; measure the other quadratic masters).
+- **Resolution (2026-12-04, owner: "si, reclasifica a D y añade el test"):** quadratic patch test (E 1, nu 0, exact equilibrium field velx = -a y^2/2, vely = a x y, quadratic along the interface; slave quad9 mesh with nodes halfway along the master side segments; outer boundary prescribed). quad9 master: GNU and Professional exact (1e-19). tria6 master: GNU exact, Professional velx error 1.25e-4 (the whole quadratic part) and nodal stress error 2.1e-4. The Professional linearizes only the tria6 master and fails the patch test; the GNU is kept (class D). Tests `mpc_element_group_quadratic_master1` (tria6) and `_master2` (quad9). quad8 / tet10 masters not measured.
+
+### C146. `control_print_database -separate_index / -separate_sequential` are not implemented (C124 probes, 2026-11-27) — RESOLVED 2026-12-03
+
+- **Found:** `delete_geometry_direct2` with `control_print_database 0 -separate_index` or `-separate_sequential`: the Professional 02-08-2026 writes `d_0.dbs`, or `d_0000.dbs` .. `d_0003.dbs` (one per step). The GNU `print_database` (print_db.cc) only names a file for `-yes` (`<base><icontrol>.dbs`); any other value writes `tn.tmp`, with no error. Pre-existing.
+- **Severity:** LOW. **Effort:** small (file names in print_db.cc, as the other `-separate_*` printers).
+- **Resolution (2026-12-03):** `print_database()` writes the `-yes` contents to `<base>_<index>.dbs` (`-separate_index`, overwritten at every step of the index) or `<base>_<counter, 4 digits>.dbs` (`-separate_sequential`, one per print), = Professional 02-08-2026 probes and manual 6.265. Tests `control_print_database_separate_index1`, `control_print_database_separate_sequential1`. The Professional rejects `-yes`, which the GNU keeps (class C PRINT-DATABASE-YES).
+
+### C145. Slow deletion with gravity: displacement of a node of the partially deleted elements (C124 probes, 2026-11-27) — RESOLVED 2026-12-04
+
+- **Found:** `delete_geometry_direct2` plus `group_materi_density 0 2.` and `force_gravity 0 -10.` (elements 1, 2, 5, 6 at `element_delete_factor` 0.4). Node 7 (1,1), shared only by those four elements: GNU vely -2.8e9 / -5.2e9 / -7.2e9 / -8.8e9 per step, Professional 02-08-2026 vely -740 (disy -184). `element_rhside_delete` and `element_delete_factor` equal the Professional; the other nodes agree. Pre-existing (the pre-C116 binary gives the same -8.8e9). Not investigated (see the stiffness scaling of `delete_factor_element_matrix_scaling`).
+- **Severity:** LOW. **Effort:** unknown.
+- **Resolution (2026-12-04, = Professional 02-08-2026):** node 7 lies only in deleted elements, whose matrix is zero, so its solver equation has no stiffness. (1) `so.cc`: a diagonal below `EPS_MAT` becomes the time increment instead of 1e-8 (Professional: velocity increment = load/dt, for dt 0.05 / 0.1 / 0.2, independent of E). (2) Stiffless equations follow the Professional's iteration rules: no update in the first iteration of a step, velocity reset to 0 in the first step of a control index that follows another one, no update in the second iteration of the step that freezes a released load. (3) `elem.cc`: the released load is frozen at the start-of-step state (zero element velocity); before, the step predictor froze about twice the stress force, and a deletion after a loaded step was off by 0.14 in node 3 disx. (4) `top.cc`: default iterations 3 with `control_mesh_delete_geometry`. 19 probes equal to 5e-10. Tests `delete_gravity_stiffless1`, `delete_released_load_state1`, `stiffless_dof_control_start1`.
+
+### C144. Plastic `global_element_dof_apply -no` differs from the Professional (C93 probes, 2026-11-27) — CLOSED 2026-11-29 (class A, with C136)
+
+- **Measured**: quad4 cantilever 4x2 in bending, `-updated_linear`,
+  `group_materi_plasti_vonmises 0 0.5`, tip `vely` -0.05 in 5 steps:
+  `post_element_force` shear GNU -0.070768, Professional -0.060174 with
+  `-no`; with `-yes` both -0.073680. The nodal stresses differ as well
+  (node 1 sigxx -1.445 against -0.720), so the difference is in the `-no`
+  solution, not in the section device. Elastic `-no` is equal. Related:
+  C136 (elastic hex27 `-no`). DIVERGENCES `C144-GEDA-NO-PLASTIC`.
+- **Severity**: LOW. **Effort**: unknown.
+- **Resolution (2026-11-29, owner "si")**: same mechanism as C136. Step sweep (same final tip displacement, inputs without `materi_displacement`, which the Professional rejects with `-updated_linear`): with `-yes` GNU = Professional (shear -0.0739 / -0.1175 / -0.1736 / -0.1788 at 5 / 10 / 20 / 50 steps, converging); with `-no` neither program converges (GNU -0.0709 / -0.0942 / -0.1033 / -0.0825, Professional -0.0600 / -0.0774 / -0.0789 / -0.0562) because the plastic history is projected to one value per node every step. Merged into the class A row C136-GEDA-NO-NODAL. Guard `global_element_dof_apply_plastic1` (`-yes`, = Professional).
+
+### C143. Contact spring friction slip differs from the Professional (LINCALC probes, 2026-11-26)
+
+- **Found:** `contact_spring_3d_direction1` (conspr, direction 1 1 1,
+  stiffness 0.25 0.25, top pushed down) with
+  `group_contact_spring_plasti_friction 1 1.e-3` (the springs slide):
+  node 1 velz -1.172 in the GNU, -1.238 in the Professional 02-08-2026
+  (-1.198 / -1.238 with cohesion 1e-6). Without slip (friction 1e6, or
+  `plasti_apply -no`) both give -0.5. Not caused by LINCALC; not analysed.
+- **Severity:** LOW. **Effort:** unknown.
+
+### C142. `groundflow_flux_edge_normal`: GNU pressure 10 times the Professional (SINE0 probes, 2026-11-26) — DECIDED 2026-11-26 (class D GROUNDFLOW-FLUX-EDGE-DTIME)
+
+- **Resolution:** the factor is the time step. The Professional 02-08-2026
+  multiplies the edge flux by the `dtime` of the last step (dt 0.1 / 1 /
+  0.01 give `pres` 0.1 / 1 / 0.01, a last control with dt 0.5 gives 0.5;
+  permeability scales as 1/k, capacity 1 or 1e-3 changes nothing). Its
+  nodal `bounda_force -pres` gives the dt-independent 1 as the GNU, and
+  `condif_heat_edge_normal` is not scaled. Professional-suspect: the GNU
+  keeps its value, class D GROUNDFLOW-FLUX-EDGE-DTIME. Test
+  `groundflow_flux_edge_normal_dtime1`.
+
+- **Found:** one quad4 `-groundflow` element, permeability 1 1, capacity 1,
+  `pres` fixed on the left edge, `groundflow_flux_edge_normal 1 1.` on the
+  right edge, ten steps of 0.1 (no gravity): node 2 `pres` 1 in the GNU,
+  0.1 in the Professional 02-08-2026. With a `groundflow_flux_edge_normal_sine`
+  frequency 0 amplitude 3 both scale by 3 (3 / 0.3), so the factor is in
+  the flux or the permeability scaling, not in the sine. Not yet compared
+  with the manual (6.566 / group_groundflow_permeability); may relate to
+  the K09 head convention or a water-weight factor.
+- **Severity:** LOW. **Effort:** unknown.
+
+### C141. Prism6 interface normal stress differs from the Professional (C50 verifier, 2026-11-26) — RESOLVED 2026-12-03
+
+- **Found:** a single prism pair with a converted `-tria3` interface (records identical to the Professional 02-08-2026) gives the compressed normal stress -1.0055 in the GNU and -1.1788 in the Professional. Baseline 273c565 gives the same GNU value, so it is not caused by C50; reported by the C50 verifier, not re-measured by the parent.
+- **Severity:** LOW. **Effort:** unknown (prism6 interface integration or nodal split).
+- **Resolution (2026-12-03):** re-measured on two stacked prisms (GNU -0.947, Professional -1.266). The interface integrates in the nodes in both programs; the difference is the `-prism6` SOLID rule (class A C75: interior points (2/3,1/6,1/6) in the GNU, triangle corners in the Professional), already visible without interface. With the prisms split into `-tet4` and the same converted interface the GNU = Professional to 1e-10 in displacements and normal stress. That probe exposed a real difference: the first tangent of a `-prism6` interface. The Professional takes t1 = (c0-c2)/|c0-c2| (edge from the third to the first side-1 node; its `element_interface_direction` on 13 triangle orientations), the GNU took c1-c0; with kt1 != kt2 the results changed. `interface.cc` frame block: tangent = -e2 for `-prism6`; quadrilateral faces were already equal (3 orientations). Tests `interface_prism6_tangent1`, `interface_prism6_tangent2`. Differential on the 24 3D interface / prism6 inputs: only `element_interface_intpnt_direction` of two `-prism6` inputs with isotropic shear changes. DIVERGENCES row removed.
+
+### C140. 2D interface in pure shear: GNU shear stress 0, Professional -0.506 (C50 verifier, 2026-11-26) — RESOLVED 2026-12-03
+
+- **Found:** 3-bar `-bar2` chain converted by `control_mesh_convert` (no group list), `group_interface_materi_elasti_stiffness 1000 1000`, `_plasti_tension_direct 0.5`, `-total_linear`, top edge moved 0.01 in x with the vertical fixed. Professional 02-08-2026 `element_interface_stress_average` = (~0, -0.5063), (~0, -0.6962), (~0, -0.5063); GNU (0, 0) on all three. Connectivity identical; baseline 273c565 and a pre-built interface give the same GNU (0, 0), so the cause is in the interface material (closed-state test at zero normal stress?), not in the conversion. Parent spot check reproduced it.
+- **Severity:** MEDIUM (a sheared interface transmits no shear). **Effort:** unknown.
+- **Resolution (2026-12-03):** the round-off normal strain of the sheared interface (4e-17) was above the default gap 0, so the GNU opened the interface (no stress). The Professional opens it only above a normal strain of 1e-12 beyond the gap (probes: closed at 9.2e-13 / 7.9e-13, open at 1.0e-12 / 1.2e-12, element sizes 1 and 10). `interface.cc` adds `INTERFACE_OPEN_TOLERANCE` 1e-12 to the gap; single pure shear probe GNU = Professional (shear 0.611111). Tests `interface_shear_closed1`, `interface_open_tolerance1`, `interface_open_tolerance2`. DIVERGENCES row removed.
+
+### C139. GNU rejects the `post_calcul` item names as input (K12 verifier, 2026-11-25)
+
+- **Found:** `target_item ... -node_dof_calcul 8 -va0_sig` and `control_print_node -node_dof_calcul -va0_sig` stop with "I do not know : -va0_sig"; the Professional 02-08-2026 accepts both (the names of its `post_calcul_label`). The GNU accepts the slot number only. With `-materi_stress` as item, `control_print_node` writes the three `-privec` components appended in one `ve0_sig.N` file (the Professional rejects that form and uses `-ve0x_sig`).
+- **Severity:** LOW. **Effort:** small/medium (register the item names, as the pure names `norx_sig` / `k0_sig` already are).
+
+### C138. `MCALCUL` 20: more than 20 `post_calcul` items abort (K12 verifier, 2026-11-25)
+
+- **Found:** 24 items stop the GNU with "MCALCUL too small. Increase it in tochnog.h and recompile."; the Professional 02-08-2026 accepts them (probe k12 `g3`).
+- **Severity:** LOW. **Effort:** small (raise the constant; check the record lengths that use it).
+
+### C137. `sort()` of three equal principal values duplicates an eigenvector (K12 verifier, 2026-11-25)
+
+- **Found:** `math.cc` `sort()` takes `min_indx == max_indx` when the three values are equal, so one eigenvector is copied twice: a hydrostatic stress gives `ve0 == ve2` in `post_calcul -privec` (probe k12 `hyd`); the Professional writes three orthogonal vectors. `failure.cc` uses only the values (not affected).
+- **Severity:** LOW. **Effort:** small.
+
+### C136. `global_element_dof_apply -no` with `-hex27` differs from the Professional (F5 T4 U9d, 2026-11-11) — CLOSED 2026-11-29 (class A)
 
 - **Found:** the U9d probes (column of two `-hex27` under self-weight, `group_materi_memory -total_linear`, the input of `control_mesh_map1` without the map): with `global_element_dof_apply -no` the nodal stresses differ from the Professional 02-08-2026 by up to 1.8 (of 20), `-disz` of node 45 -0.019511 against -0.019367; with the default `-yes` the GNU equals the Professional (2e-12). Pre-existing, independent of `control_mesh_map`; manual 6.210 advises `-no` for the map (DIVERGENCES C136-GEDA-NO-HEX27).
 - **Also (F5 T4 U9e, 2026-11-11):** a 2D column of two `-quad4` under self-weight (no remove record, binary before U9e) differs as well with `-no` (nodal stresses up to 1.16 of 15.5), equal with `-yes` (2e-11): not limited to `-hex27`.
 - **Severity:** LOW. **Effort:** medium (compare the `-no` nodal averaging and element evaluation with the Professional on one hex27).
+- **Re-measured (2026-11-29):** the old values were 2 steps. After 1 step `-no` = `-yes` = Professional in displacements (disz(45) -0.019301); then both programs drift with the number of steps under the constant load (GNU -0.019511 / -0.020074 after 2 / 50 steps, limit -0.0200737; Professional -0.019367 / -0.019917, limit -0.0199184), while `-yes` stays at -0.0193006. Cause: with `-no` each step starts from the stresses interpolated from one value per node, a projection of the discontinuous integration-point field that cannot be inverted; the step converges to the displacement for which the smoothed stresses are in equilibrium. The programs differ only in the projection: the Professional uses the lumped projection sum(N w sigma) / sum(N w) (exact at every `-quad4` node and the `-hex27` corners; mid-node rule not identified), the GNU the `-yes` output recovery.
+- **Decision (owner, 2026-11-29):** class A (DIVERGENCES C136-GEDA-NO-NODAL). `-no` is approximate by construction; the integration-point stress from the element displacements (`-yes`) is the better approximation. With `control_mesh_map` the default `-yes` already projects the state to the nodes once per map and initialises the new integration points from them (`mesh_map.cc`, `ELEMENT_DOF_INITIALISED` 0), the scheme the owner proposed; `-no` is not needed for the map. Guard `global_element_dof_apply_steps1`. The plastic case C144 has the same mechanism (not measured).
 
-### C135. Professional `other/map1` ring of `-hex27`: GNU displacement 6 % off (F5 T4 U9d, 2026-11-11)
+### C135. Professional `other/map1` ring of `-hex27`: GNU displacement 6 % off (F5 T4 U9d, 2026-11-11) — CLOSED 2026-11-29
 
 - **Found:** the Professional example `other/map1` (ring of 100 `-hex27`, `force_edge` on the top face, `bounda_dof` on the bottom): `-disz` of node 1245 GNU -1.7795e-05, Professional -1.9017e-05 (target -1.9e-5 +- 1e-6), with and without `control_mesh_map`. The linear phase (`-hex8`) equals the Professional (displacements to 1.6e-11 of 1.9e-5) and the hex27 column of `control_mesh_map1` too, so the cause is in the curved hex27 ring (face load distribution or stiffness). `control_print_gid -separate_index` also stops the GNU run ("Error detected in gid 6 printing", pre-existing). Not in the suite (DIVERGENCES C135-MAP1-RING).
 - **Severity:** MEDIUM. **Effort:** medium (one curved hex27 with `force_edge`, compare `node_rhside` with the Professional).
+- **Cause (2026-11-29):** the face load. The area of a `-hex27` face came from two flat corner triangles and a 3-node edge used its chord, so a curved side lost load (about 6.5 % on the 36 degree sectors of `map1`); the direction of `force_edge_normal` was the chord normal, degenerate on a curved `-hex27` face (no load at all). The Professional 02-08-2026 integrates quadratic sides consistently with 4 Gauss points (`node_rhside` of a curved quad9 edge to 1e-7) and lumps linear sides.
+- **Resolution:** `area.cc` `quadratic_side_integrals` (3-node edges in 2D, the 9-node `-hex27` face): w_k = integral( N_k dA ) with 4 (4x4) Gauss points on the curved geometry; spatial factors stay at the nodes. `map1` disz(1245) -1.901754e-05 (Professional -1.9017e-05); `force_edge` on a curved quad9 edge and a curved hex27 face = Professional to 1e-10 (guards `force_edge_quad9_curved1`, `force_edge_hex27_curved1`). For `force_edge_normal` the owner chose the exact vector load p * integral( N_k n dA ) ("usa el esquema A, es más físico"), whose resultant is p times the projected area; the Professional overestimates it (class D row C135-EDGE-NORMAL; guards `force_edge_normal_quad9_curved1`, `force_edge_normal_hex27_curved1`). The normal supports keep the unit normal of the same integral. Differential against the previous build on the corpus inputs with quadratic elements and side loads: only these cases change (and `follow_material_end_moment1`, C154). `map1` is a Professional file and stays outside the suite.
 
 ### C134. `control_mesh_map`: the quadratic result is not the quadratic solution (F5 T4 U9d, 2026-11-11) — CLOSED 2026-11-11 (owner decision: keep the Professional behaviour)
 
@@ -2952,20 +3501,23 @@ Original report:
 - **Found:** the U8 runs of the Professional 02-08-2026 example `other/geometry_moving1` (`solver -matrix_iterative_bicg`): once elements are partly excavated (`element_delete_factor` between 0 and 1: frozen released load, no stiffness) the nodes that only belong to such elements have a zero stiffness row, the bicg solve breaks down and every iteration falls back to SuperLU ("Warning: iterative solver breakdown, system solved with the direct SuperLU"). 200 steps of the example take 180 s in the GNU; the Professional runs the 2000 steps in 245 s (serial). Pre-existing: the binary before U8 shows the same breakdown on a 2 x 2 quad4 probe with `control_mesh_delete_geometry_factor` (8 breakdowns in 8 iterations). The results are right (the SuperLU solution); the cost keeps `geometry_moving1` out of the build_safe suite.
 - **Severity:** LOW. **Effort:** medium (give the dofs of nodes without stiffness a unit diagonal, or exclude them from the iterative system, as the direct solvers effectively do).
 
-### C129. `bounda_time` tables longer than 190 values (Professional earthquake examples, F5 T4 U7, 2026-11-08)
+### C129. `bounda_time` tables longer than 190 values (Professional earthquake examples, F5 T4 U7, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** the U7 runs of the Professional 02-08-2026 examples `other/earthquake_1` / `_2` / `_3` (they use `mpc_geometry`): the GNU stops at input with "Error detected for data item : bounda_time / record 40". Their `bounda_time 40 include earthquake_*_acc.txt` reads 2500 accelerations (with `bounda_time_increment`), and `bounda_time` has `data_length` `DATA_ITEM_SIZE` (190). Pre-existing, not caused by `mpc_geometry` (the record is now consumed; `mpc2` checks it). The Professional runs them (targets `post_point_dof` -0.000161241, -1.14513e-06, 8.794e-04).
 - **Severity:** LOW. **Effort:** medium (a longer data length for `bounda_time`, or a dynamic one; memory per bounda record, the time-table readers, then a check of the long earthquake runs against the targets).
+- **Resolution (2026-11-27, owner: variable length for `bounda_time` only):** a fixed larger `data_length` was not viable (dense storage `data_length x (max index + 1)`; suite inputs use `bounda_time` indices up to 4143). `bounda_time` is now a `variable_length` item (database.cc): a record longer than `DATA_ITEM_SIZE` keeps its first 190 values in the dense slot (so `db_active_index` and every other item are unchanged) and the whole record in `db_long`; `db_dbl()` / `db_len()` return the whole record, `db()` GET refuses it with a message (fixed caller buffers), `db_delete_index` / `db_delete` clear it. `bounda()` copies the table through `db_dbl` into a buffer of its length; the record buffers of `input()` grow beyond `MLENGTH` (10000). Measured with the Professional 02-08-2026: it runs at least 100000 values (velx at t 999.5 = sin(999.5) = 0.456036, GNU equal); 2500 values with `include` and 2600 inline equal. A second defect was found on the way and fixed: the GNU ended the data part at the `end_data` of an included file (the records after an `include` were silently lost) and did not accept `include` inside a record (`bounda_time 40 include acc.txt`, the form of the earthquake examples); `include` is now handled inside `input_read_string()`, transparent as in the Professional. The `.dbs` with 2500 values reads back. Differential against the binary before (fa9d9d0) on the 1084 validation-suite inputs with `include` or `bounda_time`: no change (only wall-clock `time_at_start` and a `tn.tmp` race of the parallel run, equal when run alone). Tests `bounda_time_long1` (RED rc 1), `include_continue1` (RED velx 0, checked in the `.dbs`). The earthquake examples themselves are not in the repository and were not run.
 
-### C128. Slow convergence of mpc ties of a stiff truss across an interface (Professional `truss13`, F5 T4 U7, 2026-11-08)
+### C128. Slow convergence of mpc ties of a stiff truss across an interface (Professional `truss13`, F5 T4 U7, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** the Professional 02-08-2026 example `other/truss13` (a truss EA 100 split by `control_mesh_truss_distribute_mpc_exact` over two soft quad4, E 1, joined by a stiff interface, 1e10): with the default 2 equilibrium iterations the GNU gives the truss forces 3.866 / 6.134, the Professional 5 / 5 (the symmetric analytic answer); with 50 iterations the GNU gives 5.0000001 / 5.0000002. The same happens on the binary before U7 with the same mpc records written by hand, so the cause is the mpc solve (staggered tie map, DIAG-SOLVE-MIXTO §16/§21), not the generation. The test-2026 copy of `truss13` adds `control_timestep_iterations 20 50`.
 - **Severity:** LOW. **Effort:** medium (mpc condensation with a direct-solver breakdown fallback; see the mpc notes in `mpc_node_apply`).
+- **Resolution (2026-11-27):** the cause was the eligibility of the energy-consistent elimination in `mpc_node_apply()` (mpc.cc), not the solve: a tie was eliminated only when all its masters were free, and every `truss13` tie has a bounded master (velx of nodes 1, 5, 4, 8, vely of all nodes), so all stayed value-constrained and converged by a factor of about 0.48 per iteration (2.62, 3.87, 4.46, ... 5 at 50). A tie is now eliminated when its slave is free and at least one master is free; `solve()` already folds the slave row into the free masters only. All-bounded masters (mpc1) and a bounded slave (mpc8) stay value-constrained. GNU 4.9999982 / 5.0000018 with 1 iteration and 4.99999999993 / 4.99999999987 with 2, Professional 02-08-2026 4.9999974 / 5.0000026 and 4.999999999923 / 4.999999999877. Differential on the 64 validation-suite inputs with mpc records, `-veln` or truss distribution: only `truss13` changes. The test-2026 copy of `truss13` runs with the default 2 iterations again (RED on the binary before: rc 1, 3.866 / 6.134).
 
-### C127. `mpc_element_group` factors of nodes slightly outside the master element (F5 T4 U6, 2026-11-08)
+### C127. `mpc_element_group` factors of nodes slightly outside the master element (F5 T4 U6, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** the U6 `mpc_element_group_eps_iso` probes: a node 4.e-4 outside a unit quad4 (8.e-4 in isoparametric coordinates) tied with `mpc_element_group_eps_iso 1.e-3` gets the extrapolated shape functions in the GNU (`mpc_weights_polish` solves x(iso) = point without clamping: -0.0002 -0.0002 0.5002 0.5002 on the four nodes), the Professional 02-08-2026 writes the clamped ones (0.5 0.5 on the edge nodes). Nodes slightly outside near a corner (1.0001 0 beside the corner 1 0) are not found by `point_el()` at all (finite-difference descent), the Professional ties them to the corner. Pre-existing: the default path (eps 1.e-4) has the same behaviour; U6 left it unchanged. DIVERGENCES C127-MPC-OUTSIDE-WEIGHTS.
 - **Severity:** LOW. **Effort:** small (clamp the iso coordinates of an accepted outside node, as `mpc_closest_weights` does; changes the factors of existing inputs with such nodes by at most eps_iso).
+- **Resolution (2026-11-27):** `mpc_inside_weights()` (mpc.cc) gives an accepted node the factors of the clamped location, measured on the Professional 02-08-2026 with 11 probes (quad4 and tria3 masters, eps 1.e-3 and 1.e-4, edge and corner): quad4 = clamped isoparametric coordinates (0.5 0.5; 0.75 0.25; corner factor 1), tria3 = negative barycentric coordinate set to zero and the others renormalized (0.5002 0.4998, 0.7501 0.2499). Tensor-product masters use the Gauss-Newton inversion `mpc_iso_invert()` (split from `mpc_weights_polish()`), which also finds the nodes near a corner that the `point_el()` descent missed. Equal on all probes except the acceptance itself (1.2e-3 outside with eps 1.e-3: the GNU follows the manual, DIVERGENCES MPC-ELEMENT-GROUP-EPS-ISO). Tests `mpc_element_group_eps_iso1` (now its records), `_eps_iso3` (corners), `_eps_iso4` (tria3). New: C147.
 
 ### C126. `control_mesh_remove -method3` is not implemented (F5 T4 U5c, 2026-11-08) — RESOLVED 2026-11-13
 
@@ -2979,10 +3531,11 @@ Original report:
 - **Severity:** MEDIUM (abort). **Effort:** small for `point_el` (the prism15 Newton with the prism6 shape), medium for `force_element_edge`. Scheduled with F5 T4 U5b (`control_mesh_split_element_to -prism6`).
 - **Resolution (part, F5 T4 U5b):** `point_el()` serves `-prism6` through the prism15 Newton branch with the linear shape; the Professional `other/prism6` (split to prism6, `post_point` sigzz 1) now runs. Open: the `area.cc` edge / face loads have no `-prism6` side table (mixed faces), so `other/extrude2` stops with `Error: prism6 not available for force_element_edge.` (severity LOW now, effort medium).
 
-### C124. `element_delete_factor` is not printed by the GNU (F5 T4 U4, 2026-11-08)
+### C124. `element_delete_factor` is not printed by the GNU (F5 T4 U4, 2026-11-08) — RESOLVED 2026-11-27
 
 - **Found:** `control_mesh_delete_geometry` with `control_mesh_delete_geometry_factor 0.2 0.6` over four steps on a 4x4 quad4 mesh: the Professional 02-08-2026 prints `element_delete_factor` 0.7 / 0.6 / 0.5 / 0.4 per step in the `.dbs`; the GNU keeps the record internal (`external[ELEMENT_DELETE_FACTOR] = 0`, database.cc) and prints nothing. The deletion itself agrees (same elements kept or removed). Pre-existing, not caused by U4. DIVERGENCES C124-DELETE-FACTOR-PRINT.
 - **Severity:** LOW. **Effort:** small (mark the record external, check its value against the Professional per step).
+- **Resolution (2026-11-27):** `element_delete_factor` and `element_rhside_delete` are external (database.cc), so the `.dbs` prints them as the Professional does. The factor equals the Professional per step (0.7 / 0.6 / 0.5 / 0.4, via `control_print`), and `element_rhside_delete` equals it with gravity (max 5.0, difference 0). Printing only the factor would break a run from the `.dbs` (a partially deleted element without `element_rhside_delete` stops with `Program error detected for data: element_rhside_delete`); with both the `.dbs` runs as input. Check in build_safe.sh after `delete_geometry_direct2`.
 
 ### C123. Default of `control_mesh_delete_geometry_projection_type` (F5 T4 U4, 2026-11-08) — DECIDED 2026-11-08 (class D, Professional-suspect)
 
@@ -3001,10 +3554,11 @@ Original report:
 - **Found:** the end-of-T3 independent verifier: `hypo10` (Professional test, `group_materi_plasti_hypo_void_ratio_linear -yes`) target disx 9.84e-08; GNU 4.3e-09 at the T3 baseline 7101205 (when the record was the C118 alias) and -4.0e-09 now. Pre-existing gap, not caused by T3; not compared with the Professional binary yet.
 - **Severity:** LOW. **Effort:** unknown.
 
-### C120. `hyhis3` of the Niemunis visco law differs from the Professional (F5 T3 E3, 2026-11-07)
+### C120. `hyhis3` of the Niemunis visco law differs from the Professional (F5 T3 E3, 2026-11-07) — RESOLVED 2026-12-01
 
 - **Found:** Professional `other/hypo6.dat` at t 1.e-3: Professional `hyhis3` 37.874 (nu 0.2) and 25.374 (nu 0.3); the GNU writes the size of the tangent M (68.77). Stress, void ratio and OCR (`hyhis5`) agree within 5e-5 relative. The Professional quantity is not sqrt(L::L) nor a simple multiple of it. Output only.
 - **Severity:** LOW. **Effort:** unknown (definition of the Professional stiffness measure).
+- **Resolution (2026-12-01, owner "si"):** Professional 02-08-2026 sweep on the `_visco1` relaxation (nu 0.1-0.4, mT, mR, rho 0 / 0.52 / 0.9994): `hyhis3`^2/fb^2 = 8 fac^2 alpha^2 + (bulk)^2, i.e. the size of M with the unsymmetrised identity delta_ik delta_jl (deviatoric part 8 alpha^2, not 5) and the intergranular term of the h:D >= 0 branch at D = 0 (the GNU took the h:D < 0 branch, `epid > 0`). `hypo.c niemunis_visco_rate()`: branch `epid >= 0` (as the von Wolffersdorff `mmat`), size computed with delta_ik delta_jl; M:D unchanged. = Professional to 1e-4 on relaxation, oedometric loading / unloading and simple shear. Tests `group_materi_plasti_hypo_niemunis_visco_stiffness1`, `_stiffness2` (RED on the base).
 
 ### C119. Plain di Prisco plasticity differs from the Professional by about 0.2 % (F5 T3 E2, 2026-11-07)
 
@@ -3020,11 +3574,15 @@ Original report:
 
 - **Found:** 1D bar in compression (E 2, `group_materi_plasti_vonmises 0 1.`, `materi_plasti_f`, velx -1 over two steps 0.5 / 1) with `group_materi_plasti_visco_exponential 0 0.5 alpha`: alpha 0.1 GNU = Professional 02-08-2026 (eppxx -0.192164), alpha 2 and 10 (exponent capped at the limit) agree, alpha 1 GNU eppxx -1.0117 (f -0.9649), Professional -0.744133 (f 0.2324); alpha 0.01 GNU -0.337493, Professional -0.169173. With `materi_plasti_maximum_iterations 50` the GNU converges to -1.01561 (f below the yield surface) and the Professional moves to -0.563379, so it is not only the iteration cap: the GNU fixed point lambda = gamma (-p) exp(alpha f) overshoots. Found while verifying the exponential names and limit, whose tests use alpha 0.1 and the limited regime.
 - **Severity:** LOW. **Effort:** medium (visco iteration scheme).
+- **Partial resolution (2026-11-29, owner "si"):** root cause of the small-step difference: after a converged local fixed point with f > 0 the return restarted with lambda 0 and added another dt*lambda (rate-independent rule), doubling the flow; dt -> 0 gave eppxx -0.668 for any alpha (Professional -0.5154 alpha 1, -0.3553 alpha 0.1, which follows the fine-step integration of the law with p = |sigma|/3). `stress.cc`: a converged viscoplastic return ends the step (overstress kept). = Professional to 1e-6 at dt 0.1 / 0.01 / 0.001; `limit1/2` = Professional -0.453047 / -2.09391 (old targets were the GNU), `name3` = Professional -0.0795076 (old -0.159015). Tests `group_materi_plasti_visco_exponential_rate1/2` (RED rc 1 before). Differential on the 21 visco corpus inputs: only these tests change. Residual: the large-step alpha 1 case (GNU -1.0117, Professional not converged).
+- **Residual resolved (2026-12-06, owner "haz lo que recomiendas con c117"), class D:** the large-step GNU value was the iteration-cap branch of a two-value cycle of the plain substitution lambda <- gamma (-p) exp(alpha f(lambda)) (lambda 1.0156 / 0.0643; -1.0117 at 10 iterations, -5.085 at 11). g(lambda) = lambda - rate(f(lambda)) is increasing, so the step has one root. `stress.cc` `set_stress()`: the substitution is kept while |g| halves and its value stays in the bracket [lambda with g<0, lambda with g>=0]; otherwise an Illinois regula falsi step (bisection fallback). The case converges to eppxx -0.8179868 for any cap from 10 on. The Professional 02-08-2026 does not converge (-0.973 / -0.976 / -0.979 / -0.997 / -0.993 with 10 / 50 / 500 / 5000 / 20000 local iterations): DIVERGENCES class D C117-VISCO-EXPONENTIAL. Tests `group_materi_plasti_visco_exponential_large_step1/2` (RED rc 1 on the base). Differential on the visco corpus inputs: only these tests change (see SEGUIMIENTO).
 
-### C116. Two plasticity models in one group (tension + vonmises) differ from the Professional (F5 T3 D2, 2026-11-06)
+### C116. Two plasticity models in one group (tension + vonmises) differ from the Professional (F5 T3 D2, 2026-11-06) — RESOLVED 2026-11-27
 
 - **Found:** 1D bar of `materi_plasti_visco_apply1` (E 2, strain 1.5) with `group_materi_plasti_tension 0 1.` and `group_materi_plasti_vonmises 0 0.8`: GNU sigxx 0.8283 / eppxx 1.0858, Professional 02-08-2026 sigxx 1 / eppxx 1; with `group_materi_plasti_visco_power 0 0.1 1.` GNU 2.6482 (= vonmises alone with visco), Professional 1.1987. Each model alone agrees (tension 1 / 1; vonmises 1.5333 / 1.5333; visco 2.6667 and 2.6482). The active-surface selection or the combined return of `plasti_rule` differs; found while verifying the per-model visco data (D2), which therefore uses single-model tests.
 - **Severity:** LOW. **Effort:** medium (multi-surface return).
+- **Resolution (2026-11-27):** not a combination defect. The rate-independent return (most violated surface first, then restart) equals the Professional when one principal stress is positive. The difference was the `group_materi_plasti_tension` surface: the GNU used the norm of the positive principal stresses, the Professional a Rankine cut-off (each principal stress <= sig_t, flow only along the ones above it). "Each model alone agrees" only held for one positive principal stress (equal biaxial: Professional 1 / 1, GNU 0.7071). `plasti.cc` now uses f = largest principal - sig_t (owner: follow the Professional, document the criterion: user page `group_materi_plasti_tension`). The viscous multi-surface case stays different: DIVERGENCES class D C116-VISCO-MULTI-SURFACE.
+- **Option (2026-11-27):** owner: "creo que es mejor tener un flag para activar el criterio anterior y documentar el posible uso diferencial (suelos-materiales plásticos o metálicos)". GNU-only record `group_materi_plasti_tension_norm <group> -yes` restores the norm criterion (same results as the GNU before C116 on the 19 suite inputs with the tension record); DIVERGENCES class C TENSION-NORM; tests `group_materi_plasti_tension_norm1/2`.
 
 ### C115. `group_materi_plasti_bounda` wall detection broader than the Professional; missing wall laws and per-index factors (C114 verifier, 2026-11-06)
 
@@ -3065,7 +3623,15 @@ Original report:
 - **Severity:** LOW. **Effort:** small code, large blast radius (iteration counts); owner decision.
 - **Decision** (owner 2026-11-05: "converjamos. Registramos la suma") and **resolution:** `post_node_rhside_fixed_free()` now stores the signed sums per principal dof. The ratio is the measured Professional rule: per principal dof, the mean |node_rhside| over the free nodes divided by the mean over the fixed nodes (the mean free value when the fixed one is below 1.e-10, and always with `-post_node_rhside_free`), the largest over the dofs. `top.cc` re-evaluates it after the post-solve material pass, so the reported records are those of the final residual (this also resolves C63). Professional probes (c110pro, v9t t3 input): fixed -3.98859 0.0908132 / free 3.98859 -0.0908132, ratio 12.9442 (GNU 12.9430) and 1.23884 with the method (GNU 1.23878). Tests `post_node_rhside_ratio1`, `post_node_rhside_ratio_method1`. The iteration control still uses the per-iteration ratio, with the new formula: `control_timestep_iterations_automatic_default1` 843 -> 723 printed iterations (Professional 654), `_minimum_maximum_wished1` 944 -> 968 (Professional 682); final ratio closer to the Professional in both.
 
-### C109. Generic `post_calcul` item names differ from the Professional `post_calcul_label` (F5 T2 V8, 2026-11-04) — DECIDED 2026-11-04 (class A)
+### C109. Generic `post_calcul` item names differ from the Professional `post_calcul_label` (F5 T2 V8, 2026-11-04) — RESOLVED 2026-11-25 (= Professional, K12; was class A 2026-11-04)
+
+- **Resolution** (2026-11-25, owner: "cuestiones de nombre, salvo que nos
+  fuercen a un cambio grande, que lo comentamos, seguimos a Pro"): the
+  generic items are named `<operator>_<unknown>` (`a_ept`, `va0_ept`,
+  `ve0x_sig`, `s_sig`, `sd_ept`, `abs_temp`, `n_sig`, `p_sig`) as the
+  Professional `.dbs` (probes k12). The print file names follow
+  (`a_vel.82`, `a_dis.44`). Together with K12 (`-prival` / `-privec`
+  smallest first).
 
 - **Found:** the `.dbs` record `post_calcul_label` (manual 6.904, now written by `print_db.cc`) of the Professional 02-08-2026 names the generic operators with an underscore: `-a_ept -va0_ept -va1_ept -va2_ept -s_ept`. The GNU names have no separator: `-aept -va0ept -va1ept -va2ept -sept`. The pressure, safety and apparent names agree (`-to_pres -st_pres -dy_pres -safety_piping -safety_lifting -young_apparent -poisson_apparent`).
 - **Manual:** its example is `-aept` (post_calcul_label names, `target_item` section), so by S2 the GNU keeps its names (DIVERGENCES POST-CALCUL-LABEL-NAMES).
@@ -3157,7 +3723,20 @@ Original report:
 - **Severity**: LOW. **Effort**: small (one probe, then a check in the
   three run-time expansions if needed).
 
-### C94. Automatic time stepping: step-size law differs from the Professional (F5 W1 U4, 2026-11-02) — DEFERRED (class B)
+### C94. Automatic time stepping: step-size law differs from the Professional (F5 W1 U4, 2026-11-02) — RESOLVED 2026-11-26 (Professional law, class B triage round 3)
+
+- **Resolution (2026-11-26)**: `top.cc` follows the measured Professional
+  law: next step x(1 + (wished - n)/8) below the maximum; at the maximum
+  the step is kept, the next one /4 not below the minimal time step, the
+  reduced step not written to the history; a step at the maximum of size
+  <= minimal time step ends the calculation (`_stop -yes`) or keeps it
+  (`-no`); input 1 <= minimum < wished < maximum. The "1.25 / 1.5625"
+  ratios below were the unprinted steps at the maximum. The end of an
+  interval was aligned the same day (LAST-STEP-STRETCH: stretch only below
+  1 % of a step). Remaining:
+  `control_timestep_adjust_minimum_iterations` (no observed effect). Tests
+  `control_timestep_iterations_automatic_growth1`, `_maximum1`,
+  `_minimal1`, `_wished_error1`.
 
 - **Measured** (4x4 quad4 von Mises, `control_timestep 0 0.05 1.`,
   `control_timestep_iterations_automatic 0 1.e-4 1.e-6 0.5`, iterations
@@ -3184,7 +3763,7 @@ Original report:
   differ). **Effort**: medium (measure the Professional law on several
   iteration patterns).
 
-### C93. `post_element_force` is 0 with `global_element_dof_apply -no` (F5 W1 U2, 2026-11-02) — OPEN
+### C93. `post_element_force` is 0 with `global_element_dof_apply -no` (F5 W1 U2, 2026-11-02) — RESOLVED 2026-11-27
 
 - **Measured**: quad4 of `control_post1` pulled in y, 5 steps,
   `global_element_dof_apply -no` (= `options_element_dof -no`): GNU
@@ -3193,8 +3772,26 @@ Original report:
   the section forces from `ELEMENT_DOF`, which `-no` does not store.
 - **Severity**: LOW. **Effort**: small/medium (fall back to the nodal
   stresses, or reject the combination).
+- **Resolved 2026-11-27 (class B triage round 3, owner: "si, alinéalo con
+  Pro")**: Professional 02-08-2026 probes (quad4, tria3 and hex8
+  cantilevers in bending, the bar2 of `post_element_force_1d_length1`,
+  `control_post1`): `-no` gives the `-yes` result to 1e-12, so the
+  Professional integrates the true integration-point stresses. The nodal
+  fallback was measured and rejected (quad4 shear -0.016 against -0.059,
+  tria3 normal -0.037 against 0). Fix: an integration-point stress store
+  for `-no` filled by `elem()` / `materi()` like `ELEMENT_INTPNT_DOF`
+  (`polynom.cc`, `elem.cc`, `materi.cc`) and read by `pef_intpnt_dof()`
+  (`calcul_force.cc`). Tests `post_element_force_element_dof_no1`..`4`.
+  Found with it: C144.
 
-### C92. Thread overhead; `processors_maximum` default deferred (F5 W1 U2, 2026-11-02) — DEFERRED (class B, F6)
+### C92. Thread overhead; `processors_maximum` default deferred (F5 W1 U2, 2026-11-02) — RESOLVED (F6, 2026-12-07)
+
+- **Resolution (2026-12-07)**: persistent thread pool (9f9e87c), serial
+  Bi-CG CSR products below 200 000 matrix entries (a8c90d5) and the
+  multithread correctness fixes of F6 (99c6ba7); `processors_maximum`
+  now defaults to `-yes` as the Professional. omen: `validation1_steady1`
+  16.9 s on 1 thread, 12.5 s on 16; 14 400-element block 38.7 / 21.3 s.
+  DIVERGENCES `PROC-MAX` closed.
 
 - **Measured**: `parallel_sys_routine()` creates and joins `nthread`
   pthreads per call and `element_loop()` allocates `nthread` copies of
@@ -3230,10 +3827,22 @@ Original report:
   `inext` counter in a `for(;;)` loop (fragile coverage with more than one
   thread). A restart from a `.dbs` carries the `options_processors` value
   of the machine that wrote it.
+- **F6 unit 1 (2026-12-07, odd/tasks/f6-multithread.md)**: re-measured on
+  17bc465 (local 1 vs 4 threads, Professional test/other, test-2026, sfnet,
+  test-2014): no abort, one real race (`node_force_inertia`); fixed with the
+  map hazards (support-edge output, contact now serial, post_point element
+  choice, thread_local routine stack). Remaining differences are round-off
+  amplified. Left: the thread pool, then the default.
 - **Severity**: LOW. **Effort**: medium (F6: persistent pool, buffers
   allocated once, then flip the default).
 
-### C90. `control_print_history` file names differ from the Professional (F5 W1 U3, 2026-11-02) — OPEN
+### C90. `control_print_history` file names differ from the Professional (F5 W1 U3, 2026-11-02) — RESOLVED 2026-11-25
+
+- **Resolution** (owner 2026-11-25: follow the Professional): names
+  `<record>[_<index>][_<item>].his` (index left out for a record without
+  index, number for a record of length 1), `smooth_` prefix, lines in
+  `%.12e`, no smoothed file of an integer record; byte-equal to the
+  Professional 02-08-2026 (`test-2026/control_print_history_names1`).
 
 - **Measured**: `control_print_history 0 -post_point_dof 0 -disy` writes
   `disy0.his` in the GNU and `post_point_dof_0_disy.his` in the
@@ -3637,7 +4246,11 @@ Original report:
   then probes + corpus A/B.
 - **Severity**: LOW. **Effort**: cheap/medium.
 
-### C61. Interface Mohr-Coulomb under `inertia_apply`: first-step velocity differs from the Professional (F4 T6d, 2026-10-11) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C61. Interface Mohr-Coulomb under `inertia_apply`: first-step velocity differs from the Professional (F4 T6d, 2026-10-11) — DECIDED 2026-11-28 (class D, owner decision 2026-11-28)
+
+- **Decided (2026-11-28, class B triage round 3)**: re-measured with a modern-syntax `iface_mc` probe (right block pushed by 0.01, volume force 5 in y, dt 0.1). With an elastic interface GNU = Professional. With the interface sliding the interface stress is equal (-0.512195 / 0.512195), and node 6 vely after one step is 0.451220 in the GNU for any iteration count; the Professional 02-08-2026 gives 0.117 / 0.290 / 0.447 / 0.4512195 with 2 / 10 / 50 / 200 iterations (10 steps at 200 iterations: both 2.25125). Rigid-block estimate (5 - 0.512)*0.1 = 0.449. The gap is the Professional global convergence while the interface slides, not inertia: class D (owner: "si, perfecto"). Guard `test-2026/interface_mc_inertia_slide1` (vely 0.451220, shear 0.512195, 1e-5; a wrong target gives rc 1).
+
+- **History**:
 
 - **Deferred (2026-10-17)**: cause not established (interface + inertia first step, medium);
   no corpus case affected. May share the orientation question of C60.
@@ -3790,7 +4403,7 @@ Original report:
 | B14 | sfnet | `calcul1/2`, `ctvmis2`, `examp18` targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a) | LOW | cheap |
 | B15 | sfnet | `truss2`/`truss3` targets calibrated on the legacy `-updated` truss memory default (F4 T6d) — resolved 2026-10-11 (inputs adapted as the Pro copies) | closed | - |
 | C1 | sfnet | `pruebavel` dead/malformed | LOW | cheap |
-| C2 | validation-suite | `groundflow_interface` `gvelx` sign | LOW | medium |
+| C2 | validation-suite | `groundflow_interface` `gvelx` sign — RESOLVED 2026-11-28 (= Professional 02-08-2026, no difference) | LOW | medium |
 | C3 | sfnet | `gforce10` 3D section sign — sign resolved 2026-10-11 (F4 T6a: plot_switch convention, test-2014 input restored, -5000 = Pro); square-face tie kept as deliberate divergence (owner 2026-10-11) | closed | - |
 | C5 | — | `contact_target_geometry` index-0 alias — resolved 2026-10-07 (F2 T3a) | MEDIUM | medium |
 | C6 | validation-suite | `iface_gen*` generation-coverage gap — resolved 2026-10-11 (F4 T6a: generated elements removed from the inputs) | MEDIUM | cheap |
@@ -3809,9 +4422,9 @@ Original report:
 | C21 | — | `control_materi_updated_apply -yes`: Pro ignores its manual (deliberate divergence) | LOW | cheap |
 | C22 | Pro `other` | `hypo12` marginal sigyy target miss after the default-memory change — deferred (class B, 2026-10-17) | LOW | cheap |
 | C25 | — | uninitialized-buffer audit follow-ups — `pef_vel_prev` realloc resolved 2026-10-17 (`efff819`), beam/interface already fixed; NODE_EIGEN print, split, mpc, nonloc deferred (class B) | LOW | cheap |
-| C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` | LOW | cheap/medium |
-| C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) | LOW | medium |
-| C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed | LOW | cheap/medium |
+| C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` — RESOLVED 2026-11-25 (= Professional) | LOW | cheap/medium |
+| C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) — RESOLVED 2026-11-25 (= Professional, defects class D) | LOW | medium |
+| C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed — CLOSED 2026-11-26 (diagonal anisotropy; Pro uses only the first value, class D) | LOW | cheap/medium |
 | C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) | LOW | — |
 | C31 | Pro `other` | `tet10` nodal quadrature only degree 1 (`tet10_2` gravity) — resolved 2026-10-09 (F4 T4: Keast 5-point + LSQ recovery + HRZ lumping) | MEDIUM | medium |
 | C32 | Pro `other` | `axisym9` (stale row, already = Pro), `distri2` (random generator): not GNU defects — closed 2026-10-09 (F4 T4) | LOW | — |
@@ -3820,10 +4433,10 @@ Original report:
 | C35 | — | one-iteration lag of the whole material state (K02, `spring4` 1 iteration) — resolved 2026-10-10 (F4 T5, post-solve material state pass); inertia/slide/contact widened 2026-10-11 (C52, C53) | MEDIUM | medium/large |
 | C36 | validation-suite | `young_power` + `young`: Pro adds both stiffnesses, manual says law = modulus (K06) — decided 2026-10-06: deliberate divergence (GNU = manual), no code change | LOW | cheap |
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
-| C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` parse-only (support_edge_normal_3, 1e-9 effect) | LOW | cheap/medium |
-| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death velocity reset open), `update2` -updated robustness, `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
-| C40 | Pro `other` | element-target contact residuals after F2 T3b: no Pro check "target element has all nodes on the boundary", hex8 target sides never detected, (element_boundary / mesh_boundary resolved F5 T2 V3) | LOW | cheap |
-| C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference | LOW | medium |
+| C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
+| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` resolved 2026-11-28 (edge spatial factors at the reference coordinates), `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
+| C40 | Pro `other` | element-target contact residuals — RESOLVED 2026-11-26 (single-layer error and hex8 targets = Professional; hex8 x faces class D HEX8-TARGET-X-FACE; target record required class C CONTACT-TARGET-REQUIRED) | LOW | cheap |
+| C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference — residual RESOLVED 2026-11-28 (default iterations 3 with an active mpc = Professional) | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |
 | C43 | Pro `other` | memory hogs of the Bi-CG solver (`force11`, `large1`, `ground19`, `mesh_activate1`, `foundation_consolidation_settlement`): resolved 2026-10-09 (F4 T7 A dense n x n matrix, B lazy band retry, C macro per step); solver speed resolved 2026-10-10 (F4 T9: `-matrix_pardiso` -> SuperLU, CSR operator, recovery table); `foundation...` still Bi-CG bound | MEDIUM | cheap/medium |
 | C44 | Pro `other` | one-shot mesh records (`control_mesh_macro`/`_copy`/`_mirror`/`_switch`) re-applied on every time step — resolved 2026-10-09 (F4 T7 C) | MEDIUM | cheap |
@@ -3831,7 +4444,7 @@ Original report:
 | C46 | Pro `other` | `step_start()` mesh residuals — F4 T8: order, move once, switch pair, `mesh_activate1` resolved; rotate sweep parked, not scheduled (C46c, large); move/switch `node_start_refined` deliberate divergences (A, 2026-10-10) | LOW | large (C46c) |
 | C47 | Pro `other` | `force11` 3D section moment `mom1y_sig` 5.80223 vs Pro 5.76460 — resolved 2026-10-11 (F4 T12: quad9 -> hex27 extrusion shares the inner-plane nodes) | LOW | cheap |
 | C49 | — | build at `-O1` — resolved 2026-10-11 (F4 T13: 34 scratch-buffer call sites fixed, default `-O2`, results identical) | LOW | medium |
-| C50 | Pro other | `interface_bar2_hex8` extruded/converted interface mesh numbering — mesh resolved 2026-11-08 (F5 T4 U5a); interface hex8 side order left | LOW | small |
+| C50 | Pro other | `interface_bar2_hex8` extruded/converted interface mesh numbering — RESOLVED 2026-11-26 (mesh F5 T4 U5a; `control_mesh_convert` list semantics, record order and 2D single conversion = Professional) | LOW | small |
 | C51 | validation-suite | hardsoil `gamma_p` read the nodal kappa of the previous evaluation (iteration-count oscillation, `mhardsoil_plast`) — resolved 2026-10-10 (F4 T5); cap/cap1/void reads resolved 2026-10-12 (`70235c6`, C68) | closed | - |
 | C52 | Pro `other` | post-solve state pass for inertia models (`dynamic3`) — resolved 2026-10-11 (F4 T6d: interface history fix + inertia removed from the gate) | LOW | medium |
 | C53 | Pro `other` | post-solve state pass for slide/contact models (`slide4`) — resolved 2026-10-11 (F4 T6e: slide/contact in the pass, gate removed, slide tension default / `\|Fn\|` cap / penalty index) | LOW | medium |
@@ -3839,20 +4452,20 @@ Original report:
 | C55 | validation-suite | `print_unknownsrhside()` indexes `node_rhside` (npuknwn values) with `iuknwn` (heap read past the end, wrong column when nder > 1)  — resolved 2026-10-11 (F4 T6a)| LOW | cheap |
 | C56 | Pro `other` | input tokens longer than `MCHAR`-1 (`cin >> str`) overflow the parser buffers (`ground19_water_under_dam`, 141-char URL in a comment)  — resolved 2026-10-11 (F4 T6a)| LOW | cheap |
 | C57 | Pro `other` | `post_point` on a quad9 -> hex27 extruded mesh — resolved 2026-10-13 (F4 T6f C57: inner-plane `node_start_refined` z; nodal stress part by C70) | closed | - |
-| C58 | Pro `validation` | `control_restart`: interface/spring/contact-spring/tendon/damage element history records not verified after the F4 T6c integration-point reset (`number_timesteps` record absent) — interface/spring verified = Pro 2026-10-17 (`ef9af63`); contact-spring/tendon/damage and `number_timesteps` deferred (class B) | LOW | cheap/medium |
+| C58 | Pro `validation` | `control_restart` element history after the F4 T6c reset — RESOLVED 2026-11-30: interface/spring/contact-spring/truss histories kept = Pro, damage effective stress now reset = Pro (`control_restart_damage1`), Pro has no tendons; step counters moved to C156 | LOW | done |
 | C59 | sfnet | `group_truss_memory -updated` + `materi_displacement` (and `-total*` without it): input error in the Pro — resolved 2026-10-11 (F4 T6d) | LOW | cheap |
 | C63 | — | Pro `slide4` `post_node_rhside_fixed` 3.44e-3 / 7.88e-3 vs Pro -5.77e-3 / 9.995e-3 (pre-existing; unchanged by C62) — RESOLVED 2026-11-05 by C110 (= Professional) | LOW | cheap/medium |
 | C62 | — | post-solve pass skips `parallel_new_dof_before`: reported `node_rhside` without node_force / nodal mass terms — resolved 2026-10-17 (`a2e68b6`: also the `bounda_force` loads; node_dof unchanged) | closed | - |
-| C61 | — | interface Mohr-Coulomb + `inertia_apply`: first-step velocity differs from the Pro (0.412 vs 0.273), independent of the pass — deferred (class B, 2026-10-17) | LOW | medium |
+| C61 | — | interface Mohr-Coulomb + `inertia_apply`: first-step velocity differs from the Pro (0.412 vs 0.273), independent of the pass — DECIDED 2026-11-28, class D (Professional slow convergence while the interface slides; converged = GNU) | LOW | medium |
 | C60 | — | interface `element_interface_intpnt_stress` normal sign depends on the node order — resolved 2026-10-19 (geometric orientation, side 1 to side 2, = Professional for every node order) | closed | - |
 | C88 | Pro probe | spring element elongation / tangent / `-spring1` indices — resolved 2026-10-19 (F4 T6f C88: projection on the fixed direction = Professional) | closed | - |
 | C87 | Pro probe | free elastic interface pulled apart: default gap and shear on opened interfaces — resolved 2026-10-21 (F4 T6f C87: default gap 0, no stress on an opened interface = Professional) | closed | - |
-| C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap: GNU differs from the Professional with gap < 10 and several steps — DEFERRED (class B, owner 2026-11-01) | LOW | medium |
-| C90 | Pro probe | `control_print_history` file names differ from the Professional | LOW | small |
+| C89 | Pro probe | Mohr-Coulomb interface dilatancy with the gap — DECIDED 2026-11-28, class D (gap decision without the dilatant opening = analytic -1493.376; the Professional depends on the gap) | LOW | medium |
+| C90 | Pro probe | `control_print_history` file names differ from the Professional — RESOLVED 2026-11-25 (= Professional) | LOW | small |
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
-| C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — DEFERRED (class B, owner 2026-11-02) | LOW | medium |
+| C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — RESOLVED 2026-12-07 (pool + serial small Bi-CG products, default `-yes`) | LOW | medium |
 | C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |
-| C94 | Pro probe | Automatic time stepping: the Professional step-size law (x1.25, /4) is not reproduced; adjust_minimum_iterations not consumed — DEFERRED (class B, F5 W1 U4) | LOW | medium |
+| C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval aligned too) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) | LOW | small |
 | C96 | Pro probe | Integration-point state of an element added by `control_input` differs from the Professional (CTRL-INPUT-NEWELEM) | LOW | small |
 | C97 | Pro example | `tutorial_4` does not run in the GNU (`-force` with `post_point`, GiD print) and its nonlinear result differs | LOW | medium |
@@ -3867,24 +4480,49 @@ Original report:
 | C106 | code reading | `control_reset_value_dof` + spatial value record share one buffer (diagram overwritten after the first point) | LOW | small |
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
-| C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional | LOW | medium |
+| C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional — RESOLVED 2026-11-27 (Rankine tension = Professional; visco multi-surface class D) | LOW | medium |
+| C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) | LOW | unknown |
+| C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
+| C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |
+| C141 | C50 verifier | RESOLVED 2026-12-03 (= Professional). Normal stress difference = class A C75 (prism6 solid rule); first tangent of a `-prism6` interface now c0-c2 as the Professional | LOW | small |
+| C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |
+| C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
+| C138 | K12 verifier | `MCALCUL` 20: more than 20 `post_calcul` items abort (Professional accepts 24) | LOW | small |
+| C137 | K12 verifier | `sort()` duplicates an eigenvector for three equal principal values (`-privec` hydrostatic) | LOW | small |
 | C136 | F5 T4 U9d | `global_element_dof_apply -no` with `-hex27`: nodal stresses up to 1.8 of 20 off the Professional (`-yes` equal) | LOW | medium |
 | C135 | F5 T4 U9d | Professional `other/map1` hex27 ring: `-disz` 1245 -1.7795e-05 vs -1.9017e-05 (target missed), also without the map | MEDIUM | medium |
 | C134 | F5 T4 U9d | `control_mesh_map`: the quadratic result keeps the interpolated linear stresses (15 % on a coarse column, = Professional) — decided 2026-11-11: keep the Professional behaviour | MEDIUM | medium |
-| C133 | F5 T4 U9b, U9c | prism18 and prism12 (like the prism15) without an `area()` side table (face loads, edge normals) and not listed by refine / split / mpc polishing / geometry_moving sampling (Professional behaviour not probed); U9c: no interface `-prism12` (manual 6.624, 6.158; DIVERGENCES PRISM12-INTERFACE) | LOW | small |
+| C133 | F5 T4 U9b, U9c | prism18 and prism12 (like the prism15) without an `area()` side table (face loads, edge normals) and not listed by refine / split / mpc polishing / geometry_moving sampling (Professional behaviour not probed); U9c: the interface `-prism12` (manual 6.624) is implemented since 2026-12-06 (PRISM12-INTERFACE, mechanical only); left: its ground flow / heat couplings and the 6.158 `control_mesh_convert` creation | LOW | small |
 | C132 | F5 T4 U9b | prism18 `group_integration_points -minimal`: GNU 21 points (the C82 rule of the prism15), Professional 8 points with an indefinite stiffness — decided 2026-11-10: deliberate divergence (class A, DIVERGENCES PRISM18-MINIMAL) | closed | - |
 | C131 | F5 T4 U9a | continuum quad6 without support in tendons, mesh cut, geometry_moving, mpc polish, post_force_edge and element_normal (the element is skipped there; Professional behaviour not probed) | LOW | small |
 | C130 | F5 T4 U8 | bicg breakdown on the zero-stiffness nodes of partly deleted elements: SuperLU fallback every iteration (Pro `geometry_moving1` 7x slower than the Professional) | LOW | medium |
-| C129 | F5 T4 U7 | `bounda_time` limited to 190 values: the Professional earthquake_1-3 (2500 accelerations) stop at input | LOW | medium |
-| C128 | F5 T4 U7 | mpc ties of a stiff truss across an interface converge slowly with the default 2 iterations (Pro `truss13`: 3.87 / 6.13 vs 5 / 5) | LOW | medium |
+| C129 | F5 T4 U7 | `bounda_time` limited to 190 values: the Professional earthquake_1-3 (2500 accelerations) stop at input — RESOLVED 2026-11-27 | LOW | medium |
+| C128 | F5 T4 U7 | mpc ties of a stiff truss across an interface converge slowly with the default 2 iterations (Pro `truss13`: 3.87 / 6.13 vs 5 / 5) — RESOLVED 2026-11-27 | LOW | medium |
 | C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el | LOW | small |
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
-| C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) | LOW | small |
+| C147 | C127 probes | CLOSED 2026-12-04 (class D). The Professional's linear tie of a tria6 master fails the quadratic patch test; the GNU quadratic tie passes (quad9: both quadratic) | LOW | small |
+| C148 | round 3 verifier | `mpc_element_group` outside node: RESOLVED 2026-12-04 (tensor masters: window eps times shortest node spacing, closest point; tria3: distance to the renormalized barycentric point) | LOW | done |
+| C149 | round 3 verifier | `mpc_element_group` with a tet4 master: CLOSED 2026-12-04, tria3 rule on every face; Professional unsigned volumes = class D | LOW | done |
+| C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
+| C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
+| C152 | C89 | RESOLVED 2026-12-03 (= Professional). `element_interface_intpnt_strain` / `_strain_average` accumulated; GNU adds `element_interface_intpnt_strain_increment` | LOW | small |
+| RESET-INTERFACE-TIMING | C152 | RESOLVED 2026-12-06 (= Professional): both interface resets once, before the first step of their control index | LOW | small |
+| C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
+| C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
+| C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
+| VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional exp(-c ga phi); CLASS D 2026-12-05, default floor 1e-4 converged | MEDIUM | done |
+| VG-GSAT-MIXED-GROUPS | VG-KREL | transient nodal groundflow_saturation at nodes of a non-van-Genuchten group: the Professional smooths by iteration count (projection iterations + 1 times per step); CLASS D 2026-12-05 | LOW | done |
+| C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
+| C159 | F6 | `geometry_moving1` misses its target on 4 threads (pre-existing, found by the solver interface A/B); round-off or thread defect to decide | LOW | small |
+| C158 | F6 | `syssgi.cc` (legacy SGI build) lacks the serial-call guard of `parallel_sys_next_of_loop()`: the direct `parallel_contact()` call of F6 would get a stale block there | LOW | small |
+| C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
+| C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |
+| C146 | C124 probes | RESOLVED 2026-12-03 (= Professional). `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
 | C123 | F5 T4 U4 | default of `control_mesh_delete_geometry_projection_type`: manual 6.166 filled vs 6.173 `-project_exact`; Professional edge only — decided 2026-11-08: filled 6.166 default kept | LOW | — |
 | C122 | F5 T4 U3 | `-time_current` dependency at the end of the step (GNU) vs the middle of the step (Professional); Professional total-linear stress summed per step — decided 2026-11-08: class D, GNU kept | LOW | — |
 | C121 | T3 verifier | Professional `other/hypo10.dat` misses its own disx target (GNU -4.0e-09, target 9.84e-08) | LOW | unknown |
-| C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional | LOW | unknown |
+| C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional — RESOLVED 2026-12-01 | LOW | small |
 | C119 | F5 T3 E2 | plain di Prisco plasticity differs from the Professional by about 0.2 % on the diprisc1 rig | LOW | unknown |
 | C118 | F5 T3 D3 | `hypo_void_ratio_linear` was an alias of the pressure dependent void ratio correction — RESOLVED 2026-11-07 | MEDIUM | small |
 | C117 | F5 T3 D2x | exponential visco-plasticity without an active limit differs from the Professional (fixed point overshoots) | LOW | medium |
@@ -3893,7 +4531,7 @@ Original report:
 | C112 | F5 T3 B | materi_plasti_maximum_iterations default 20000 in the manual, GNU MAX_ITER 1000 — RESOLVED 2026-11-06 (20000, owner) | LOW | small |
 | C111 | F5 T2 V9 | post_point_eps_iso / post_point_node_type -node have no effect in the Professional; GNU follows the manual — DECIDED 2026-11-05 (class A, owner) | LOW | small |
 | C110 | F5 T2 V9 | post_node_rhside_fixed/_free: GNU largest absolute value, manual and Professional the sum (ratio differs) — RESOLVED 2026-11-05 (sums, Professional ratio rule) | LOW | small (large blast radius) |
-| C109 | F5 T2 V8 | Generic post_calcul item names (`aept`) differ from the Professional post_calcul_label (`a_ept`); GNU follows the manual example — DECIDED 2026-11-04 (class A, owner) | LOW | small |
+| C109 | F5 T2 V8 | Generic post_calcul item names (`aept`) differ from the Professional post_calcul_label (`a_ept`); GNU follows the manual example — RESOLVED 2026-11-25 (= Professional, K12) | LOW | small |
 | C108 | F5 T2 C107 probes | V7 per-model dof labels and total strain kappa measures differ from the Professional (the V7 "adds no dof" claim was wrong) — RESOLVED 2026-11-04 | LOW | medium |
 | C64 | — | quad4 per-element nodal recovery of the Professional — resolved 2026-10-12 (F4 T6f K21: physical linear fit, 1-point value, on-axis rule) | closed | - |
 | C70 | — | 3x3 quad9 / hex8 / hex27 / tet10 / prism6 recovery in physical coordinates — resolved 2026-10-13 (F4 T6f C70) | closed | - |
@@ -3901,7 +4539,7 @@ Original report:
 | C79 | sfnet | Lobatto nodal recovery volume weighted (`tube1` r=1.25 column) — resolved 2026-10-13 (F4 T6f C79: point value / corner fit, arithmetic mean = Pro; `msf_element_rule()` on-axis switch) | closed | - |
 | C80 | — | `group_integration_method -reduced` refused by the GNU — resolved 2026-10-16 (F4 T6f C80: Pro rule, linear-fit recovery; default factor 10 = manual, class A) | — | — |
 | C80.1 | — | selective / B-bar integration, explicit opt-in GNU extension — resolved 2026-10-16 (F4 T6f C80.1: `-volumetric` of `group_element_selective_reduced_integration`; C80.2 added `-lambda` and removed `-both`) | — | — |
-| C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) | LOW | medium |
+| C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) — CLOSED 2026-11-25 (residuals class D) | LOW | medium |
 | C73 | — | optional: convect the integration-point state of history materials on an Eulerian mesh (neither code does; class A improvement, owner decision) | LOW | large |
 | C74 | — | `validation_1` prints "Bi-CG iteration broke down" about 600 times — resolved 2026-10-13 (F4 T6f C74: one warning per LU-rescued solve; solver part -> C77) | closed | - |
 | C77 | — | Bi-CG absolute breakdown test and convergence floor — resolved 2026-10-15 (F4 T6f C77: relative stop, relative breakdown, guarded SuperLU / band LU retry; BiCGStab choice pending) | closed | - |
@@ -3919,8 +4557,8 @@ Original report:
 | C67 | — | nodal recovery of the unmeasured element rules — resolved 2026-10-16 (`d875874` bars/quad16, `dc4a59a` tet4 `-maximal`, prism15, prism6 `-minimal`) | closed | - |
 | C68 | — | other integration-point state variables (kapsh, cap1pc, rho, damage, Maxwell msig) read back from the nodes — resolved 2026-10-12 (F4 T6f, `70235c6`) | MEDIUM | cheap/medium |
 | C68a | — | Professional Maxwell chain differs from the analytic relaxation even homogeneous (msig -23.81 vs -20.25) — decided 2026-10-18: class D, Professional-suspect (guard `maxwell_relaxation_analytic1`) | closed | - |
-| C68b | — | cap1 model: Professional c1his -17 vs GNU pc 108, reactions 6x — deferred (class B, 2026-10-17) | LOW | medium/expensive |
-| C68c | — | Mohr-Coulomb hardening-softening on kappa_shear 1.2x off the Professional (homogeneous) — deferred (class B, 2026-10-17) | LOW | medium |
+| C68b | — | cap1 model: Professional c1his -17 vs GNU pc 108, reactions 6x — decided 2026-11-28: class D, Professional hardening lags one step (guards `cap1_c1his_analytic1`, `cap1_c1his_negative1`); name/sign = Professional `c1his` | closed | - |
+| C68c | — | Mohr-Coulomb hardening-softening on kappa_shear 1.2x off the Professional (homogeneous) — RESOLVED 2026-11-28 (flow direction at the end kapsh = Professional; the default-iteration gap is C151) | LOW | medium |
 | C68d | — | `materi.cc` old rho/epi/epp read with the Maxwell loop index (two or more chains) — resolved 2026-10-12 (F4 T6f, `2327083`) | LOW | cheap |
 | C69 | — | plane-stress membrane: yy/zz split of the plastic strain first order in dt (eptzz -0.00721 at dt 0.1 vs analytic -0.00882) — deferred (class B, 2026-10-17) | LOW | medium |
 

@@ -19,6 +19,9 @@
 
 #include "tochnog.h"
 
+  // normal strain beyond the gap that opens an interface (C140)
+#define INTERFACE_OPEN_TOLERANCE 1.e-12
+
 // interface_element - interface elements (Carril A, Fases 1 y 3).
 //
 // An interface element models a joint/discontinuity between two blocks
@@ -155,6 +158,17 @@ static void interface_orient_normal( long int element, long int nodes[],
   (void) idum;
 }
 
+// Number of integration points of an interface element of nnol nodes: the
+// facing node pairs (nnol/2, at least 1), but 7 for the -prism12 (the tria6
+// rule of its two -tria6 sides, PRISM12-INTERFACE 2026-12-06). Sizes the
+// per-point histories and records (top.cc, data.cc resets, polynom.cc).
+long int interface_npoint( long int name, long int nnol )
+{
+  if ( name==-PRISM12 ) return 7;
+  if ( nnol<2 ) return 1;
+  return nnol/2;
+}
+
 void interface_element( long int element, long int name,
   long int element_group, double coord[], double old_dof[], double new_dof[], 
   double element_lhside[], double element_matrix[], double element_rhside[] )
@@ -167,7 +181,7 @@ void interface_element( long int element, long int name,
   double dtime=0., kn=0., kt1=0., kt2=0., tmp=0., ddum[1],
     normal[MDIM], tangent[MDIM], tangent2[MDIM], du[MDIM],
     du_norm=0., du_tang=0., du_tang2=0., stress_normal=0., stress_shear=0.,
-    stress_shear2=0., strain_normal=0., strain_eff=0.,
+    stress_shear2=0., strain_normal=0.,
     gap=0., tension_limit=0.,
     residual_factor=0.01, phi=0., c=0., phi_flow=0.,
     ddum3[DATA_ITEM_SIZE], // db() GET writes the stored length, not length_stiff
@@ -276,6 +290,19 @@ void interface_element( long int element, long int name,
     // like interface3): two -quad9 sides of 9 nodes each (ns1 = 9)
     nnol = 18;
   }
+  else if ( name==-PRISM12 ) {
+    // PRISM12-INTERFACE (2026-12-06): two -tria6 sides of 6 nodes each
+    // (prism12 node order: corners 0, 2, 5 of each side), integrated with
+    // the 7-point triangle rule as the Professional 02-08-2026 (below).
+    // The ground flow and heat couplings assemble per facing node pair and
+    // are not available for it yet.
+    nnol = 12;
+    if ( groundflow_pressure || condif_temperature ) {
+      pri( "Error: an interface -prism12 with groundflow_pressure or "
+        "condif_temperature is not available yet; element", element );
+      exit_tn_on_error();
+    }
+  }
   else {
     assert( name==-HEX8 );
     nnol = 8;
@@ -317,6 +344,8 @@ void interface_element( long int element, long int name,
     // collinear with BL/BR and would give a degenerate cross product.
     long int ic1 = 1, ic2 = 2;
     if ( name==-HEX18 ) { ic1 = 2; ic2 = 6; }
+    // prism12: the -tria6 side corners are the side-1 nodes 0, 2 and 5
+    if ( name==-PRISM12 ) { ic1 = 2; ic2 = 5; }
     double *c0, *c1, *c2;
     if ( memory==-TOTAL_LINEAR ) {
       c0 = db_dbl( NODE_START_REFINED, nodes[0], VERSION_NORMAL );
@@ -325,8 +354,8 @@ void interface_element( long int element, long int name,
     }
     else {
       c0 = &coord[0*ndim];
-      c1 = &coord[1*ndim];
-      c2 = &coord[2*ndim];
+      c1 = &coord[( name==-PRISM12 ? ic1 : 1 )*ndim];
+      c2 = &coord[( name==-PRISM12 ? ic2 : 2 )*ndim];
     }
     double e1[MDIM], e2[MDIM];
     for ( idim=0; idim<3; idim++ ) {
@@ -343,6 +372,16 @@ void interface_element( long int element, long int name,
     // thick-interface flip pointed it from side 2 towards side 1)
     interface_orient_normal( element, nodes, nnol, ndim, coord, normal );
     tangent[0] = e1[0]; tangent[1] = e1[1]; tangent[2] = e1[2];
+    // C141 (2026-12-03): on the triangular face of a -prism6 interface the
+    // Professional 02-08-2026 takes the first tangent along the edge from
+    // the third to the first side-1 node, t1 = (c0-c2)/|c0-c2| (measured
+    // on right-angled, oblique and rotated faces with kt1 != kt2); the
+    // quadrilateral faces already used e1 = c1-c0 as the Professional.
+    // The -prism12 interface follows the same rule with its corners
+    // (Professional 02-08-2026 probe p12: t1 = (c0-c5)/|c0-c5|).
+    if ( name==-PRISM6 || name==-PRISM12 ) {
+      for ( idim=0; idim<3; idim++ ) tangent[idim] = -e2[idim];
+    }
     array_normalize( tangent, 3 );
     tangent2[0] = normal[1]*tangent[2] - normal[2]*tangent[1];
     tangent2[1] = normal[2]*tangent[0] - normal[0]*tangent[2];
@@ -400,7 +439,22 @@ void interface_element( long int element, long int name,
   // loads -1,-4,-1 on nodes 4,5,6 ARE the Lobatto weights times the
   // total 6 (the interface nodal force = weight_i * sigma_i).
   ns1 = nnol/2;
-  double *w_ip = get_new_dbl( ns1 );
+  // Integration points: for every interface but the prism12 they are the
+  // facing node pairs (n_ip = identity, nip = ns1). The -prism12
+  // (PRISM12-INTERFACE, 2026-12-06) uses the 7 points of the tria6 rule
+  // (polynom.cc pol() -TRIA6, Hammer/Radon degree 5): the displacement
+  // jump of a point is the tria6 interpolation of the node-pair jumps,
+  // n_ip[ip*npair+a] = N_a(ip), and the point force goes back to the
+  // pairs with the same N (consistent nodal forces). Measured equal to
+  // the Professional 02-08-2026 (point coordinates, strains and nodal
+  // forces, probe p12).
+  long int npair = ns1, nip = ns1;
+  nip = interface_npoint( name, nnol );
+  double *n_ip = get_new_dbl( nip * npair );
+  array_set( n_ip, 0., nip * npair );
+  if ( name!=-PRISM12 )
+    for ( inol=0; inol<npair; inol++ ) n_ip[inol*npair+inol] = 1.;
+  double *w_ip = get_new_dbl( nip );
   // Integration weights of the interface side:
   //  2D: Lobatto along the side (quad6: 1/6,4/6,1/6; quad4: 1/2,1/2) -
   //  verified against the Professional nodal loads of interface1
@@ -416,7 +470,23 @@ void interface_element( long int element, long int name,
   //  centre = (1,4,16)/36 per tensor slot; the uniform weights would
   //  give a NON-uniform per-intpnt stress field, e.g. sigma = -20.25 on
   //  the corner intpnt instead of -9).
-  if ( ndim==3 && ns1==9 ) {
+  if ( name==-PRISM12 ) {
+    double s15 = sqrt( 15. );
+    double ta = (6.+s15)/21., tb = (9.-2.*s15)/21., tc = (6.-s15)/21.,
+      td = (9.+2.*s15)/21.;
+    double tri7[7][3] = { {1./3.,1./3.,9./40.},
+      {tb,ta,(155.+s15)/1200.}, {ta,tb,(155.+s15)/1200.},
+      {ta,ta,(155.+s15)/1200.}, {td,tc,(155.-s15)/1200.},
+      {tc,td,(155.-s15)/1200.}, {tc,tc,(155.-s15)/1200.} };
+    double h12[12], p12[3*12];
+    for ( long int ip=0; ip<nip; ip++ ) {
+      w_ip[ip] = tri7[ip][2];
+      // side 1 = the zeta = -1 layer of the prism12: h12[0..5] = tria6 N
+      prism12_shape( tri7[ip][0], tri7[ip][1], -1., h12, p12 );
+      for ( inol=0; inol<npair; inol++ ) n_ip[ip*npair+inol] = h12[inol];
+    }
+  }
+  else if ( ndim==3 && ns1==9 ) {
     static const double lobatto_2d[9] = { 1., 4., 1., 4., 16., 4.,
       1., 4., 1. };
     for ( inol=0; inol<ns1; inol++ )
@@ -477,6 +547,10 @@ void interface_element( long int element, long int name,
       // polygon read in record order would be a bowtie).
       long int inol_c[4];
       if ( nnol==18 ) { inol_c[0]=0; inol_c[1]=2; inol_c[2]=6; inol_c[3]=8; }
+      else if ( nnol==12 ) {
+        // prism12: the flat -tria6 side, corners 0, 2 and 5
+        inol_c[0]=0; inol_c[1]=2; inol_c[2]=5; inol_c[3]=5;
+      }
       else {
         inol_c[0]=0; inol_c[1]=1; inol_c[2]=2;
         long int i3 = ns1-1;
@@ -519,7 +593,7 @@ void interface_element( long int element, long int name,
       nrm[2] = e1[0]*e2[1] - e1[1]*e2[0];
       iface_measure = 0.5 * sqrt( nrm[0]*nrm[0] + nrm[1]*nrm[1] +
         nrm[2]*nrm[2] );
-      if ( ns1!=3 ) {
+      if ( ns1!=3 && nnol!=12 ) {
         for ( idim=0; idim<3; idim++ ) {
           e1[idim] = x2[idim]-x0[idim];
           e2[idim] = x3[idim]-x0[idim];
@@ -532,8 +606,10 @@ void interface_element( long int element, long int name,
       }
     }
   }
-  double *du_ip = get_new_dbl( ns1 * MDIM );
-  array_set( du_ip, 0., ns1 * MDIM );
+  double *du_ip = get_new_dbl( nip * MDIM );
+  array_set( du_ip, 0., nip * MDIM );
+  double *du_pair = get_new_dbl( npair * MDIM );
+  array_set( du_pair, 0., npair * MDIM );
   if ( name==-BAR2 ) {
     for ( idim=0; idim<ndim; idim++ ) {
       double v1 = new_dof[0*nuknwn+vel_indx+idim*nder];
@@ -542,17 +618,24 @@ void interface_element( long int element, long int name,
     }
   }
   else {
-    for ( inol=0; inol<ns1; inol++ ) {
+    for ( inol=0; inol<npair; inol++ ) {
       for ( idim=0; idim<ndim; idim++ ) {
         double v1 = new_dof[inol*nuknwn+vel_indx+idim*nder];
-        double v2 = new_dof[(inol+ns1)*nuknwn+vel_indx+idim*nder];
-        du_ip[inol*MDIM+idim] = ( v2 - v1 ) * dtime;
+        double v2 = new_dof[(inol+npair)*nuknwn+vel_indx+idim*nder];
+        du_pair[inol*MDIM+idim] = ( v2 - v1 ) * dtime;
       }
     }
+    for ( long int ip=0; ip<nip; ip++ )
+      for ( inol=0; inol<npair; inol++ )
+        if ( n_ip[ip*npair+inol]!=0. )
+          for ( idim=0; idim<ndim; idim++ )
+            du_ip[ip*MDIM+idim] += n_ip[ip*npair+inol] *
+              du_pair[inol*MDIM+idim];
   }
   // mean over the pairs (the value the whole element sees for the
-  // records: for uniform loading all pairs carry the same du)
-  ns1 = nnol/2;
+  // records: for uniform loading all pairs carry the same du). From here
+  // on ns1 counts the integration points (= the pairs but for prism12).
+  ns1 = nip;
   du[0] = 0.; du[1] = 0.; du[2] = 0.;
   for ( inol=0; inol<ns1; inol++ )
     for ( idim=0; idim<ndim; idim++ )
@@ -721,6 +804,13 @@ void interface_element( long int element, long int name,
   if ( interface_gap_apply==-NO || !db( GROUP_INTERFACE_GAP, element_group,
       idum, &gap, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
     gap = 0.;
+  // C140 (2026-12-03): the interface opens only when the normal strain
+  // exceeds the gap by more than 1.e-12, as the Professional 02-08-2026
+  // (pure shear probes: closed at a normal strain of 9.2e-13 / 7.9e-13,
+  // open at 1.0e-12 / 1.2e-12, the same for a 1 and a 10 element size).
+  // Without it the round-off normal strain of a sheared interface (4e-17)
+  // opened it and the interface carried no shear stress.
+  gap += INTERFACE_OPEN_TOLERANCE;
 
   // per-IP constitutive state
   // Mohr-Coulomb (FIX 1, RF-1): friction limit on the TOTAL tangential
@@ -731,6 +821,10 @@ void interface_element( long int element, long int name,
   // normal FORCE (negative under compression).
   mc_active = db( GROUP_INTERFACE_MATERI_PLASTI_MOHR_COUL_DIRECT, element_group,
     idum, ddum3, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    // plasti_apply / control_plasti_apply -no (and linear_calculation_apply):
+    // elastic interface (Professional 02-08-2026, LINCALC)
+  if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
+    mc_active = 0;
   phi = ddum3[0]; c = ddum3[1]; phi_flow = ddum3[2];
   double *stiff_normal_ip = get_new_dbl( ns1 );
   double *stress_normal_ip = get_new_dbl( ns1 );
@@ -750,6 +844,7 @@ void interface_element( long int element, long int name,
     // normal strain <= gap, OPEN otherwise (manual 6.625; the strain_eff
     // history was accumulated with this step's du above)
     long int iface_open_i = ( strain_eff_ip[inol] > gap );
+    long int gap_open_i = iface_open_i, tension_open_i = 0;
     if ( iface_open_i ) stiff_normal_i = kn * residual_factor;
     // tension limit (FIX 2, RF-2): opens in traction when the TOTAL
     // accumulated normal force |Fn_total| exceeds the limit, and only if
@@ -762,6 +857,7 @@ void interface_element( long int element, long int name,
         fabs(fn_total_i)>tension_limit && !iface_open_i ) {
       stiff_normal_i = kn * residual_factor;
       iface_open_i = 1;
+      tension_open_i = 1;
     }
     stiff_normal_ip[inol] = stiff_normal_i;
 
@@ -796,8 +892,19 @@ void interface_element( long int element, long int name,
     long int plast_i = 0;
     double f_t_clamped_i = trial_el_i;
     double f_t2_clamped_i = trial_el2_i;
-    // no friction (and no dilatancy) on an opened interface (C87)
-    if ( mc_active && !iface_open_i ) {
+    // no friction (and no dilatancy) on an opened interface (C87).
+    // C89 (2026-11-28): the gap decision uses the normal strain WITHOUT the
+    // plastic dilatant opening of this step. The accumulated strain above
+    // contains the relative displacement, which includes the opening that
+    // the dilatancy itself produces, so a compressed dilating interface
+    // could read as open (iface_mc_dil with gap 0: -2972 for one step
+    // instead of the analytic -1493.38). When the trial reads open by the
+    // gap and the law dilates, the return is done as closed and the
+    // interface stays closed if the strain after the return is <= gap.
+    const int dilatant_gap_check = mc_active && gap_open_i &&
+      !tension_open_i && tan( phi_flow )!=0.;
+    const double strain_normal_before_mc_i = strain_normal_ip[inol];
+    if ( mc_active && ( !iface_open_i || dilatant_gap_check ) ) {
       double strain_eff_mc_i = strain_eff_ip[inol];
       double trial_mag = sqrt( trial_el_i*trial_el_i + trial_el2_i*trial_el2_i );
       // Normal force of the yield limit: the Professional uses the normal
@@ -822,6 +929,21 @@ void interface_element( long int element, long int name,
         // total slip of 1e-6, NOT -250).
         double dgamma_inc = dgamma;
         strain_normal_ip[inol] += -dgamma_inc * tan( phi_flow );
+      }
+      if ( dilatant_gap_check ) {
+        double strain_post_i = strain_eff_ip[inol] +
+          ( strain_normal_ip[inol] - strain_normal_before_mc_i );
+        if ( strain_post_i <= gap ) {
+          // closed after the dilatant return
+          iface_open_i = 0;
+          stiff_normal_ip[inol] = kn;
+          strain_eff_ip[inol] = strain_post_i;
+        }
+        else {
+          // really open: no plastic slip, no dilatancy
+          strain_normal_ip[inol] = strain_normal_before_mc_i;
+          plast_i = 0;
+        }
       }
     }
     // an opened interface (gap or tension limit) "does not have stresses"
@@ -935,9 +1057,67 @@ void interface_element( long int element, long int name,
   // per side (SINGULAR for ns1>1) and applied ns1 times the force.
   // The Professional nodal force is weight_i * sigma_i (interface1:
   // loads -1,-4,-1 = (1/6,4/6,1/6)*(-6)).
+  // Water pressure on the interface faces (GF-PORE-PRESSURE-GROUPS,
+  // measured on the Professional 02-08-2026): an interface group with
+  // -groundflow in its group_type loads its faces with the pore pressure
+  // P of each facing pair, the mean of the nodal total pressures of the
+  // pair (groundflow_phreatic_coord, as materi.cc for the continuum), open
+  // or closed. P is compression-negative and is added to the normal stress
+  // of the pair in the assembly only: the recorded interface stress stays
+  // the contact stress (the Professional element_interface_intpnt_stress
+  // is kn*u). A negative P pushes the faces apart.
+  // group_interface_groundflow_total_pressure_tension (manual 6.635): on an
+  // OPEN pair (accumulated normal strain strain_eff_ip above
+  // strain_normal_minimum, a water-filled crack) the static pressure
+  // rho*g*(water_height - z) of the pair (clamped to <= 0, no suction above
+  // the water height) replaces P when it is larger in absolute value.
+  // GNU only: the Professional ignores this record (class D
+  // VG-SUCTION-DOF-CRACK).
+  double *crack_pres_ip = get_new_dbl( ns1 );
+  array_set( crack_pres_ip, 0., ns1 );
+  // Only a mechanical interface group (-materi in group_type) is loaded: a
+  // groundflow-only interface gets no face pressure (Professional
+  // 02-08-2026, groundflow_interface_velocity2: interface strain 0).
+  if ( materi_velocity && groundflow_pressure &&
+      group_type_has( element_group, -MATERI ) ) {
+    long int has_gf = group_type_has_groundflow( element_group );
+    long int has_crack = db_active_index(
+      GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
+      VERSION_NORMAL );
+    double gitpt[2] = { 0., 0. }, dens_w=0., grav[MDIM];
+    if ( has_crack ) {
+      db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
+        idum, gitpt, ldum, VERSION_NORMAL, GET );
+      db( GROUNDFLOW_DENSITY, 0, idum, &dens_w, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      force_gravity_calculate( grav );
+    }
+    for ( inol=0; inol<ns1 && ( has_gf || has_crack ); inol++ ) {
+      double p_pore = 0., z_pair = 0.;
+      for ( jnol=0; jnol<2; jnol++ ) {
+        long int inod = inol + ( jnol ? ns1 : 0 );
+        double tp = 0., sp = 0., loc = 0.;
+        groundflow_phreatic_coord( nodes[inod], &coord[inod*ndim],
+          &new_dof[inod*nuknwn], tp, sp, loc, NULL );
+        p_pore += 0.5 * tp;
+        z_pair += 0.5 * coord[inod*ndim+ndim-1];
+      }
+      if ( has_gf ) crack_pres_ip[inol] = p_pore;
+      if ( has_crack && strain_eff_ip[inol] > gitpt[0] ) {
+        double p_static = grav[ndim-1] * dens_w * ( gitpt[1] - z_pair );
+        if ( p_static > 0. ) p_static = 0.;
+        if ( scalar_dabs(p_static) > scalar_dabs(crack_pres_ip[inol]) )
+          crack_pres_ip[inol] = p_static;
+      }
+    }
+  }
+
+  // Point inol (an integration point) loads the facing node pairs a with
+  // n_ip[inol][a] and is stiff against the pairs b with n_ip[inol][b]
+  // (identity for every interface but the prism12: pair = point).
   for ( inol=0; inol<ns1; inol++ ) {
     double w_i = w_ip[inol] * iface_measure;
-    double s_normal_i = stress_normal_ip[inol];
+    double s_normal_i = stress_normal_ip[inol] + crack_pres_ip[inol];
     double s_shear_i  = rhs_shear_ip[inol];
     double s_shear2_i = rhs_shear2_ip[inol];
     double stiff_n_i = stiff_normal_ip[inol];
@@ -955,43 +1135,53 @@ void interface_element( long int element, long int name,
         cr = &coord[inol*ndim];
       w_ax *= 2. * PIRAD * cr[0];
     }
-    for ( idim=0; idim<ndim; idim++ ) {
-      double dirn = normal[idim], dirt = tangent[idim], dirt2 = tangent2[idim];
-      // side 1 node (negative sign), side 2 node (positive sign)
-      for ( jnol=0; jnol<2; jnol++ ) {
-        long int inod = inol + ( jnol ? ns1 : 0 );
-        double sign = ( jnol ) ? +1. : -1.;
-        indx = inod*npuknwn + (vel_indx+idim*nder)/nder;
-        tmp = -sign * w_ax * ( s_normal_i*dirn + s_shear_i*dirt +
-          s_shear2_i*dirt2 );
-        // damping: -d*(v_side2 - v_side1) on the relative velocity
-        // (v = du/dtime), assembled like the stiffness but WITHOUT the
-        // dtime factor (the damping force is proportional to velocity)
-        if ( damping_iface>0. ) {
-          double v_rel = du_ip[inol*MDIM+idim] / dtime;
-          tmp += -sign * w_ax * damping_iface * v_rel;
-        }
-        element_rhside[indx] += tmp;
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          double jdirn = normal[jdim], jdirt = tangent[jdim],
-            jdirt2 = tangent2[jdim];
-          double kkk = sign * w_ax * ( stiff_n_i*dirn*jdirn +
-            stiff_t_i*dirt*jdirt + stiff_t2_i*dirt2*jdirt2 );
-          double kkk_damp = 0.;
-          if ( damping_iface>0. && jdim==idim )
-            kkk_damp = sign * w_ax * damping_iface;
-          // jnode: same pair's side-1 or side-2 node
-          for ( knol=0; knol<2; knol++ ) {
-            long int jnod = inol + ( knol ? ns1 : 0 );
-            double jsign = ( knol ) ? +1. : -1.;
-            long int jndx = inod*npuknwn*nnol*npuknwn +
-              ((vel_indx+idim*nder)/nder)*nnol*npuknwn +
-              jnod*npuknwn + (vel_indx+jdim*nder)/nder;
-            element_matrix[jndx] += kkk * jsign * dtime;
-            element_matrix[jndx] += kkk_damp * jsign;
-            if ( jnod==inod && jdim==idim )
-              element_lhside[inod*npuknwn+(vel_indx+idim*nder)/nder] +=
-                kkk * jsign * dtime + kkk_damp * jsign;
+    for ( long int ia=0; ia<npair; ia++ ) {
+      double na = n_ip[inol*npair+ia];
+      if ( na==0. ) continue;
+      for ( idim=0; idim<ndim; idim++ ) {
+        double dirn = normal[idim], dirt = tangent[idim], dirt2 = tangent2[idim];
+        // side 1 node (negative sign), side 2 node (positive sign)
+        for ( jnol=0; jnol<2; jnol++ ) {
+          long int inod = ia + ( jnol ? npair : 0 );
+          double sign = ( jnol ) ? +1. : -1.;
+          indx = inod*npuknwn + (vel_indx+idim*nder)/nder;
+          tmp = -sign * w_ax * ( s_normal_i*dirn + s_shear_i*dirt +
+            s_shear2_i*dirt2 );
+          // damping: -d*(v_side2 - v_side1) on the relative velocity
+          // (v = du/dtime), assembled like the stiffness but WITHOUT the
+          // dtime factor (the damping force is proportional to velocity)
+          if ( damping_iface>0. ) {
+            double v_rel = du_ip[inol*MDIM+idim] / dtime;
+            tmp += -sign * w_ax * damping_iface * v_rel;
+          }
+          element_rhside[indx] += na * tmp;
+          for ( long int ib=0; ib<npair; ib++ ) {
+            double nb = n_ip[inol*npair+ib];
+            if ( nb==0. ) continue;
+            double nab = na * nb;
+            for ( jdim=0; jdim<ndim; jdim++ ) {
+              double jdirn = normal[jdim], jdirt = tangent[jdim],
+                jdirt2 = tangent2[jdim];
+              double kkk = sign * w_ax * ( stiff_n_i*dirn*jdirn +
+                stiff_t_i*dirt*jdirt + stiff_t2_i*dirt2*jdirt2 );
+              double kkk_damp = 0.;
+              if ( damping_iface>0. && jdim==idim )
+                kkk_damp = sign * w_ax * damping_iface;
+              if ( nab!=1. ) { kkk *= nab; kkk_damp *= nab; }
+              // jnode: side-1 or side-2 node of the pair b
+              for ( knol=0; knol<2; knol++ ) {
+                long int jnod = ib + ( knol ? npair : 0 );
+                double jsign = ( knol ) ? +1. : -1.;
+                long int jndx = inod*npuknwn*nnol*npuknwn +
+                  ((vel_indx+idim*nder)/nder)*nnol*npuknwn +
+                  jnod*npuknwn + (vel_indx+jdim*nder)/nder;
+                element_matrix[jndx] += kkk * jsign * dtime;
+                element_matrix[jndx] += kkk_damp * jsign;
+                if ( jnod==inod && jdim==idim )
+                  element_lhside[inod*npuknwn+(vel_indx+idim*nder)/nder] +=
+                    kkk * jsign * dtime + kkk_damp * jsign;
+              }
+            }
           }
         }
       }
@@ -1026,12 +1216,16 @@ void interface_element( long int element, long int name,
   //   - n_intpnt = nnol/2 (nodes per side): bar2=1, quad4=2, quad6=3,
   //     prism6=3, hex8=4. Each intpnt carries (normal, shear_first,
   //     [shear_second 3D]).
-  //   - strain,normal = du_norm of the CURRENT step (incremental, not the
-  //     accumulated history: interface7 with 2 steps of vely=-1 targets
-  //     -1e10 = kn*(-1) = kn * du of the last step);
-  //   - strain,shear = du_tang/2 (interface13: du=(2,-1), tangent=(2,1)/|..|
-  //     -> du_tang=3/sqrt(5)=1.34164, gamma=0.67082 EXACT; the manual:
-  //     shear,gamma = 2*strain,shear so strain,shear = du_tang/2);
+  //   - strain,normal = du_norm ACCUMULATED over the calculation and
+  //     strain,shear = du_tang/2 accumulated (C152, 2026-12-03, probes vs
+  //     the Professional 02-08-2026: iface_mc_dil 10 steps 1.393376 2.5;
+  //     interface13: du=(2,-1), tangent=(2,1)/|..| -> du_tang=3/sqrt(5),
+  //     gamma=0.67082; the manual: shear,gamma = 2*strain,shear). The
+  //     value of the step start (VERSION_NORMAL, promoted at step close)
+  //     plus this step's increment, so the iterations of a step do not
+  //     accumulate. Reset by control_reset_interface(_strain) (data.cc).
+  //     The GNU-only element_interface_intpnt_strain_increment keeps the
+  //     increment of the last step (the former content of this record);
   //   - stress,normal = the accumulated contact stress (FORCE_NORM
   //     history): kn times the strain accumulated over CLOSED steps only,
   //     dilatancy opening INCLUDED (interface15 sigma_n = -1730.48 =
@@ -1045,7 +1239,7 @@ void interface_element( long int element, long int name,
   // interpolation is linear/quadratic; for uniform loading all intpnts
   // carry the same value).
   {
-    long int n_intpnt = nnol/2;
+    long int n_intpnt = nip;
     long int nval = ( ndim==3 ) ? 3 : 2;
     long int i_intpnt = 0, iv = 0;
     double *rec_stress = get_new_dbl( n_intpnt * nval );
@@ -1057,21 +1251,40 @@ void interface_element( long int element, long int name,
     double *avg_strain = get_new_dbl( nval );
     array_set( rec_stress, 0., n_intpnt * nval );
     array_set( rec_strain, 0., n_intpnt * nval );
+    // C152: the accumulated value at the start of the step
+    double *rec_strain_inc = get_new_dbl( n_intpnt * nval );
+    double *rec_strain_old = get_new_dbl( n_intpnt * nval );
+    array_set( rec_strain_inc, 0., n_intpnt * nval );
+    array_set( rec_strain_old, 0., n_intpnt * nval );
+    {
+      long int ln_old = 0;
+      if ( db_active_index( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+           VERSION_NORMAL ) &&
+           db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
+             VERSION_NORMAL )==n_intpnt*nval ) {
+        ln_old = n_intpnt * nval;
+        db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain_old,
+          ln_old, VERSION_NORMAL, GET );
+      }
+    }
     array_set( avg_stress, 0., nval );
     array_set( avg_strain, 0., nval );
     for ( i_intpnt=0; i_intpnt<n_intpnt; i_intpnt++ ) {
       // the current-step values per integration point
       rec_stress[i_intpnt*nval+0] = stress_normal_ip[i_intpnt];
       rec_stress[i_intpnt*nval+1] = stress_shear_ip[i_intpnt];
-      rec_strain[i_intpnt*nval+0] =
+      rec_strain_inc[i_intpnt*nval+0] =
         array_inproduct( &du_ip[i_intpnt*MDIM], normal, ndim );
-      rec_strain[i_intpnt*nval+1] =
+      rec_strain_inc[i_intpnt*nval+1] =
         array_inproduct( &du_ip[i_intpnt*MDIM], tangent, ndim ) / 2.;
       if ( ndim==3 ) {
         rec_stress[i_intpnt*nval+2] = stress_shear2_ip[i_intpnt];
-        rec_strain[i_intpnt*nval+2] =
+        rec_strain_inc[i_intpnt*nval+2] =
           array_inproduct( &du_ip[i_intpnt*MDIM], tangent2, ndim ) / 2.;
       }
+      for ( iv=0; iv<nval; iv++ )
+        rec_strain[i_intpnt*nval+iv] = rec_strain_old[i_intpnt*nval+iv] +
+          rec_strain_inc[i_intpnt*nval+iv];
       // tension status per integration point, as the Professional prints
       // it (-closed / -opened; an INTEGER record holding the negative enum)
       rec_status[i_intpnt] =
@@ -1109,10 +1322,13 @@ void interface_element( long int element, long int name,
       ldum, VERSION_NORMAL, PUT );
     db( ELEMENT_INTERFACE_INTPNT_STRESS, element, idum, rec_stress,
       ldum, VERSION_NEW, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain,
-      ldum, VERSION_NORMAL, PUT );
+    // C152: the accumulated strain only in VERSION_NEW (VERSION_NORMAL
+    // holds the step start, read above; step close promotes NEW), so
+    // every iteration of the step adds its increment to the same base
     db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain,
       ldum, VERSION_NEW, PUT );
+    db( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, element, idum,
+      rec_strain_inc, ldum, VERSION_NEW, PUT );
     // tension_status: one INTEGER value per integration point. It is PUT
     // from the long int array (C48, F4 T10: the old code filled a double
     // buffer and PUT idum[1] with length n_intpnt, so the stored statuses
@@ -1137,9 +1353,8 @@ void interface_element( long int element, long int name,
     db( ELEMENT_INTERFACE_STRESS_AVERAGE, element, idum, avg_stress,
       ldum, VERSION_NEW, PUT );
     db( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, idum, avg_strain,
-      ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, idum, avg_strain,
       ldum, VERSION_NEW, PUT );
+    delete[] rec_strain_inc; delete[] rec_strain_old;
     delete[] rec_stress; delete[] rec_strain; delete[] rec_status;
     delete[] avg_stress; delete[] avg_strain;
     delete[] rec_gap_status; delete[] rec_direction;
@@ -1148,11 +1363,13 @@ void interface_element( long int element, long int name,
   // release per-IP work arrays (w_ip is kept for the groundflow /
   // condif interface flux below)
   delete[] du_ip;
+  delete[] du_pair;
+  delete[] n_ip;
   delete[] strain_normal_ip; delete[] strain_eff_ip;
   delete[] strain_normal_old_ip; delete[] force_norm_ip;
   delete[] f_t_old_ip; delete[] f_t_ip;
   delete[] f_t2_old_ip; delete[] f_t2_ip;
-  delete[] stiff_normal_ip; delete[] stress_normal_ip;
+  delete[] stiff_normal_ip; delete[] stress_normal_ip; delete[] crack_pres_ip;
   delete[] stress_shear_ip; delete[] stress_shear2_ip;
   delete[] stiff_tang_ip; delete[] stiff_tang2_ip;
   delete[] plastified_ip;
@@ -1163,10 +1380,8 @@ void interface_element( long int element, long int name,
   // length (2D) or area (3D), assembled on the pressure dofs of the
   // facing node pairs. group_interface_groundflow_capacity adds a storage
   // term on the pressure dofs of the interface nodes.
-  // group_interface_groundflow_total_pressure_tension: when the accumulated
-  // normal strain exceeds strain_normal_minimum (crack open), the static
-  // water pressure from water_height is used instead of the pore pressure
-  // from the groundflow equation when it is larger in absolute value.
+  // (group_interface_groundflow_total_pressure_tension is a mechanical
+  // crack pressure, assembled with the normal stress above.)
   if ( groundflow_pressure ) {
     double pe_iface = 0., C_iface = 0.;
     long int has_pe = 0, has_C = 0;
@@ -1174,9 +1389,7 @@ void interface_element( long int element, long int name,
       &pe_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
     has_C  = db( GROUP_INTERFACE_GROUNDFLOW_CAPACITY, element_group, idum,
       &C_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    if ( has_pe || has_C || db_active_index(
-        GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-        VERSION_NORMAL ) ) {
+    if ( has_pe || has_C ) {
       // storage term on the pressure dofs of the interface nodes (lumped)
       // (K04 ground9, 2026-10-06): per unit length/area like the
       // permeability, the storage C*w_i*L of a facing pair split evenly
@@ -1219,26 +1432,6 @@ void interface_element( long int element, long int name,
           element_matrix[jn1*nnol*npuknwn+jn2] -= pe_i;
           element_matrix[jn2*nnol*npuknwn+jn1] -= pe_i;
           element_matrix[jn2*nnol*npuknwn+jn2] += pe_i;
-        }
-      }
-      // crack pressure: static water pressure on an opened interface
-      if ( db_active_index( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION,
-          element_group, VERSION_NORMAL ) ) {
-        double gitpt[2], dens=0.;
-        db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-          idum, gitpt, ldum, VERSION_NORMAL, GET );
-        db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
-        force_gravity_calculate( force_gravity );
-        if ( strain_eff > gitpt[0] && dens>0. ) {
-          for ( inol=0; inol<nnol; inol++ ) {
-            long int jndx = inol*npuknwn + pres_indx/nder;
-            double static_pres =
-              force_gravity[ndim-1] * dens * gitpt[1];
-            double pres_n = new_dof[inol*nuknwn+pres_indx];
-            if ( scalar_dabs(static_pres) > scalar_dabs(pres_n) )
-              element_rhside[jndx] += static_pres - pres_n;
-          }
         }
       }
     }
@@ -1318,6 +1511,68 @@ static void interface_copy_node_dbl( long int idat, long int from,
   delete[] buf;
 }
 
+// interface_convert_candidate - the interface elements control_mesh_convert
+// lifts: -bar2/-bar3 lines (2D, and the 3D line branch), -tria3/-quad4 and
+// the quadratic -quad8 faces in 3D only. C50 (2026-11-26): the 3D surface
+// names were accepted in 2D too, so the -quad4 that a 2D -bar2 becomes was
+// converted AGAIN on the next step (interface_convert runs on every step)
+// into a meaningless 8-node -hex8 with zero interface stress.
+static long int interface_convert_candidate( long int name )
+{
+  if ( name==-BAR2 || name==-BAR3 ) return 1;
+  if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 || name==-QUAD8 ) )
+    return 1;
+  return 0;
+}
+
+// interface_convert_normal - the normal that decides the duplicate side of
+// a converted interface element (C50, Professional 02-08-2026 measured):
+// 2D lines: the right of the bar direction, n = (t_y, -t_x); 3D lines:
+// z x t; 3D faces: e1 x e2 of the first two record edges. Without
+// control_mesh_convert_element_group the volumes on the +n side receive
+// the duplicate nodes.
+static void interface_convert_normal( long int name, long int el[],
+  double normal[], double tangent[] )
+{
+  long int i=0;
+  double *ca = db_dbl( NODE, el[1], VERSION_NORMAL );
+  double *cb = db_dbl( NODE, el[2], VERSION_NORMAL );
+  array_set( normal, 0., MDIM );
+  array_set( tangent, 0., MDIM );
+  if ( name==-BAR2 || name==-BAR3 ) {
+    for ( i=0; i<ndim; i++ ) tangent[i] = cb[i] - ca[i];
+    array_normalize( tangent, ndim );
+    if ( ndim==2 ) {
+      normal[0] =  tangent[1];
+      normal[1] = -tangent[0];
+    }
+    else {
+      // 3D line: z_hat x tangent (interface_bar2_hex8 layout)
+      normal[0] = -tangent[1];
+      normal[1] =  tangent[0];
+      normal[2] = 0.;
+      array_normalize( normal, 3 );
+      if ( array_size( normal, 3 )<1.e-12 ) {
+        // degenerate (bar along z): pick +x
+        normal[0] = 1.; normal[1] = 0.; normal[2] = 0.;
+      }
+    }
+    return;
+  }
+  double *cc = db_dbl( NODE, el[3], VERSION_NORMAL );
+  double e1[MDIM], e2[MDIM];
+  for ( i=0; i<3; i++ ) {
+    e1[i] = cb[i] - ca[i];
+    e2[i] = cc[i] - ca[i];
+  }
+  normal[0] = e1[1]*e2[2] - e1[2]*e2[1];
+  normal[1] = e1[2]*e2[0] - e1[0]*e2[2];
+  normal[2] = e1[0]*e2[1] - e1[1]*e2[0];
+  array_normalize( normal, 3 );
+  for ( i=0; i<3; i++ ) tangent[i] = e1[i];
+  array_normalize( tangent, 3 );
+}
+
 void interface_convert( long int icontrol )
 
 {
@@ -1356,61 +1611,59 @@ void interface_convert( long int icontrol )
   max_element_c = max_element;
   db_highest_index( NODE, max_node, VERSION_NORMAL );
 
-  // element groups located on ONE side of the interfaces; neighbours in
-  // these groups keep the original nodes, the others get the new ones
+  // control_mesh_convert_element_group: element groups located on ONE
+  // side of the interfaces. C50 (2026-11-26, Professional 02-08-2026
+  // measured): the volumes of the listed groups RECEIVE the duplicate
+  // nodes (the old GNU rule kept the originals there, so listing the
+  // +normal block reconnected nothing and left the interface inactive),
+  // and listed groups on both sides or on neither side of an interface
+  // element stop the run with the Professional error.
   convert_groups = get_new_int(DATA_ITEM_SIZE);
   db( CONTROL_MESH_CONVERT_ELEMENT_GROUP, icontrol, convert_groups,
     ddum, length_convert_groups, VERSION_NORMAL, GET_IF_EXISTS );
   nconv = 0;
 
-  // PRE-PASS (2026-09-07, interface_tria3_prism6): per interface element
-  // to convert, record on which side of its normal the element-record
-  // side 1 sits. Professional layout of the converted family (verified
-  // against its .dbs of interface_tria3_prism6 / interface_quad4_hex8 /
-  // interface_bar2_quad4 and variants with swapped element numbers):
-  // side 1 of the record is the block of the LOWEST-numbered volume
-  // element that shares the whole interface face. side1_minus[e] = 1 when
-  // that block lies on the -normal side of the element, 0 when it lies on
-  // the +normal side (a clockwise triangle of a triangulated quad keeps
-  // its exclusive corner on the opposite block than the counter-clockwise
-  // one: interface_tria3_prism6 - bottom hex8 1 2 3 4 5 6 7 22 with the
-  // COPY of node 8, top hex8 19 20 21 8 ... with the ORIGINAL 8).
-  // Only the 3D surface conversions need it (the 2D orientation is the
-  // numbering heuristic of interface_element(); there the record keeps
-  // side 1 = the originals = the -normal side, like the old code).
-  long int *side1_minus = get_new_int( max_element+1 );
+  // PRE-PASS: per interface element to convert, from the volumes that
+  // share its whole record (side-1 nodes), decide
+  //   dup_sign[e]  = +1 / -1: the side of the normal
+  //                  (interface_convert_normal) whose volumes receive the
+  //                  duplicates: +1 without a group list, the side of the
+  //                  listed volumes with it;
+  //   side1_dup[e] = 1 when side 1 of the converted record is the
+  //                  duplicate side. Professional layout (interface_tria3_
+  //                  prism6 / quad4_hex8 / bar2_quad4 corpus, C50 probes
+  //                  with swapped element numbers and reversed bars): with
+  //                  a group list side 1 is the listed side (first-position
+  //                  exception below), otherwise the
+  //                  block of the LOWEST-numbered volume element that
+  //                  shares the face; the side-1 nodes keep the record
+  //                  order and side 2 holds their copies in the same order.
+  long int *dup_sign  = get_new_int( max_element+1 );
+  long int *side1_dup = get_new_int( max_element+1 );
   long int nconv_total = 0;
   long int *nel_pre = get_new_int( MAXIMUM_NODE+1 );
   for ( long int e2=0; e2<=max_element; e2++ ) {
-    side1_minus[e2] = 1;
+    dup_sign[e2] = 1;
+    side1_dup[e2] = 0;
     if ( !db_active_index( ELEMENT, e2, VERSION_NORMAL ) ) continue;
     db( ELEMENT, e2, el, ddum, length, VERSION_NORMAL, GET );
     name = el[0];
     long int gr2 = 0;
     db( ELEMENT_GROUP, e2, &gr2, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    if ( name!=-BAR2 && name!=-BAR3 && name!=-TRIA3 && name!=-QUAD4 &&
-         !( name==-QUAD8 && ndim==3 ) ) continue;
+    if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, gr2, VERSION_NORMAL ) ) continue;
     nconv_total++;
-    if ( !( ndim==3 && ( name==-TRIA3 || name==-QUAD4 ) ) ) continue;
-    long int ns1p = ( name==-TRIA3 ) ? 3 : 4;
-    // element normal (same formulas as the conversion below)
-    double np[MDIM], e1p[MDIM], e2p[MDIM];
-    double *cap = db_dbl( NODE, el[1], VERSION_NORMAL );
-    double *cbp = db_dbl( NODE, el[2], VERSION_NORMAL );
-    double *ccp = db_dbl( NODE, el[3], VERSION_NORMAL );
-    for ( i=0; i<3; i++ ) { e1p[i] = cbp[i]-cap[i]; e2p[i] = ccp[i]-cap[i]; }
-    np[0] = e1p[1]*e2p[2] - e1p[2]*e2p[1];
-    np[1] = e1p[2]*e2p[0] - e1p[0]*e2p[2];
-    np[2] = e1p[0]*e2p[1] - e1p[1]*e2p[0];
-    array_normalize( np, 3 );
+    long int ns1p = length - 1;
+    double np[MDIM], tp[MDIM];
+    interface_convert_normal( name, el, np, tp );
     // face centroid of the interface element
     double fcp[MDIM]; array_set( fcp, 0., MDIM );
     for ( j=0; j<ns1p; j++ ) {
       double *cnp = db_dbl( NODE, el[1+j], VERSION_NORMAL );
-      for ( i=0; i<3; i++ ) fcp[i] += cnp[i]/(double)ns1p;
+      for ( i=0; i<ndim; i++ ) fcp[i] += cnp[i]/(double)ns1p;
     }
-    long int min_minus = -1, min_plus = -1;
+    long int min_minus = -1, min_plus = -1, listed_minus = 0,
+      listed_plus = 0, gr_min_minus = 0, gr_min_plus = 0;
     for ( long int iel2=0; iel2<=max_element; iel2++ ) {
       if ( iel2==e2 ) continue;
       if ( !db_active_index( ELEMENT, iel2, VERSION_NORMAL ) ) continue;
@@ -1426,23 +1679,57 @@ void interface_convert( long int icontrol )
           if ( nel_pre[k2]==s2p ) { shared++; break; }
       }
       if ( shared!=ns1p ) continue;   // not sharing the whole face
-      double cx = 0., cy = 0., cz = 0.;
+      double cx[MDIM]; array_set( cx, 0., MDIM );
       long int nn2 = ( lnp>1 ) ? lnp-1 : 1;
       for ( long int k2=1; k2<lnp; k2++ ) {
         double *cn2 = db_dbl( NODE, nel_pre[k2], VERSION_NORMAL );
-        cx += cn2[0]; cy += cn2[1]; cz += cn2[2];
+        for ( i=0; i<ndim; i++ ) cx[i] += cn2[i]/(double)nn2;
       }
-      cx /= nn2; cy /= nn2; cz /= nn2;
-      double dot = (cx-fcp[0])*np[0] + (cy-fcp[1])*np[1] +
-        (cz-fcp[2])*np[2];
-      if ( dot<0. && ( min_minus<0 || iel2<min_minus ) ) min_minus = iel2;
-      if ( dot>0. && ( min_plus<0 || iel2<min_plus ) ) min_plus = iel2;
+      double dot = 0.;
+      for ( i=0; i<ndim; i++ ) dot += (cx[i]-fcp[i])*np[i];
+      long int listed = 0;
+      for ( long int ig=0; ig<length_convert_groups; ig++ )
+        if ( convert_groups[ig]==grp ) { listed = 1; break; }
+      if ( dot<0. ) {
+        if ( min_minus<0 || iel2<min_minus ) {
+          min_minus = iel2; gr_min_minus = grp;
+        }
+        if ( listed ) listed_minus = 1;
+      }
+      else if ( dot>0. ) {
+        if ( min_plus<0 || iel2<min_plus ) {
+          min_plus = iel2; gr_min_plus = grp;
+        }
+        if ( listed ) listed_plus = 1;
+      }
     }
-    if ( min_minus<0 && min_plus>=0 ) side1_minus[e2] = 0;
-    else if ( min_minus>=0 && min_plus>=0 && min_plus<min_minus )
-      side1_minus[e2] = 0;
-    // else: side 1 = the -normal side (default; also when only the
-    // -normal side has volumes or none was found)
+    if ( length_convert_groups>0 ) {
+      if ( listed_minus==listed_plus ) {
+        pri( "Error, an interface element could not be correctly generated "
+          "for CONTROL_MESH_CONVERT." );
+        pri( "The groups of control_mesh_convert_element_group must lie on "
+          "exactly one side of interface element ", e2 );
+        exit_tn_on_error();
+      }
+      dup_sign[e2] = listed_plus ? 1 : -1;
+      // C50-MULTIGROUP-SIDE1 (2026-12-06, Professional 02-08-2026 probes,
+      // 2D and 3D, swapped element numbers, reversed bars): side 1 is the
+      // duplicate side, except when the lowest-numbered sharing volume
+      // belongs to a listed group that is not the first entry of the list
+      // (its first position > 0): then side 1 is the originals.
+      long int low_plus = ( min_plus>=0 &&
+        ( min_minus<0 || min_plus<min_minus ) );
+      long int gr_low = low_plus ? gr_min_plus : gr_min_minus;
+      long int first_pos = -1;
+      for ( long int ig=0; ig<length_convert_groups; ig++ )
+        if ( convert_groups[ig]==gr_low ) { first_pos = ig; break; }
+      side1_dup[e2] = ( first_pos>0 ) ? 0 : 1;
+    }
+    else {
+      long int lowest_plus = ( min_plus>=0 &&
+        ( min_minus<0 || min_plus<min_minus ) );
+      side1_dup[e2] = lowest_plus ? 1 : 0;
+    }
   }
   delete[] nel_pre;
   // per-node pair state of the conversion: every interface node is
@@ -1467,9 +1754,7 @@ void interface_convert( long int icontrol )
     element_group = 0;
     db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
-    if ( name!=-BAR2 && name!=-BAR3 && name!=-TRIA3 && name!=-QUAD4 &&
-         !( name==-QUAD8 && ndim==3 ) )
-      continue;
+    if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
 
@@ -1569,20 +1854,14 @@ void interface_convert( long int icontrol )
       for ( j=0; j<ns1q; j++ ) el[1+j] = s1[j];
       length = 1 + 2*ns1q;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
-      // reconnect the neighbours on the other side (same logic as the
+      // reconnect the neighbours on the duplicate side (same logic as the
       // linear conversions below: all 9 side-1 nodes shared + centroid
-      // on the +normal side)
+      // on the dup_sign side of the normal; with a group list that is the
+      // side of the listed volumes, C50)
       {
         long int *nel_neigh = get_new_int(MAXIMUM_NODE+1);
         for ( long int iel=0; iel<=max_element_c; iel++ ) {
           if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
-          long int gr = 0;
-          db( ELEMENT_GROUP, iel, &gr, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          found = 0;
-          for ( long int ig=0; ig<length_convert_groups; ig++ )
-            if ( convert_groups[ig]==gr ) { found = 1; break; }
-          if ( found ) continue;
           if ( iel==element ) continue;
           long int ln_n = 0;
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
@@ -1615,7 +1894,7 @@ void interface_convert( long int icontrol )
               double ddx = ncx-icx, ddy = ncy-icy, ddz = ncz-icz;
               double dot = ddx*normal[0] + ddy*normal[1] +
                 ddz*normal[2];
-              if ( dot<=0. ) continue;
+              if ( dot*dup_sign[element]<=0. ) continue;
             }
           }
           for ( long int jj2=0; jj2<ns1q; jj2++ ) {
@@ -1627,6 +1906,15 @@ void interface_convert( long int icontrol )
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
         }
         delete[] nel_neigh;
+      }
+      // with a group list side 1 is the listed (duplicate) side, as in the
+      // linear conversions; without it the verified interface_quad8_hex20
+      // layout (side 1 = the originals) is kept
+      if ( length_convert_groups>0 && side1_dup[element] ) {
+        for ( j=0; j<ns1q; j++ ) {
+          long int t = el[1+j]; el[1+j] = el[1+ns1q+j]; el[1+ns1q+j] = t;
+        }
+        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
       }
       nconv++;
       continue;
@@ -1641,55 +1929,9 @@ void interface_convert( long int icontrol )
     else if ( name==-TRIA3 ) ns1 = 3;
     else                     ns1 = 4;
 
-    // tangent along the first edge, normal perpendicular to the surface
-    array_set( tangent, 0., MDIM );
-    if ( ndim==2 ) {
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      tangent[0] = cb[0] - ca[0];
-      tangent[1] = cb[1] - ca[1];
-      array_normalize( tangent, ndim );
-      normal[0] = -tangent[1];
-      normal[1] =  tangent[0];
-    }
-    else if ( name==-BAR2 || name==-BAR3 ) {
-      // 3D bar2/bar3: a LINE (only 2/3 collinear nodes) - the normal
-      // cannot come from a cross product of two edges. Verified against
-      // the Professional .dbs of interface_bar2_hex8: the extruded
-      // quad4 interface has normal (0,1,0) for a bar2 along +x in the
-      // xy-plane, which is z_hat x tangent (the extrusion direction is
-      // z). The converted quad4 lives in the xy-plane; later
-      // control_mesh_convert lifts it to the hex8 interface.
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      for ( i=0; i<3; i++ ) tangent[i] = cb[i] - ca[i];
-      array_normalize( tangent, 3 );
-      normal[0] = 0.*tangent[2] - tangent[1]*1.;
-      normal[1] = tangent[0]*1. - 0.*tangent[2];
-      normal[2] = 0.;
-      array_normalize( normal, 3 );
-      if ( array_size( normal, 3 )<1.e-12 ) {
-        // degenerate (bar2 along z): pick +x
-        normal[0] = 1.; normal[1] = 0.; normal[2] = 0.;
-      }
-    }
-    else {
-      // 3D tria3/quad4: normal = cross product of two side-1 edges
-      ca = db_dbl( NODE, el[1], VERSION_NORMAL );
-      cb = db_dbl( NODE, el[2], VERSION_NORMAL );
-      double *cc = db_dbl( NODE, el[3], VERSION_NORMAL );
-      double e1[MDIM], e2[MDIM];
-      for ( i=0; i<3; i++ ) {
-        e1[i] = cb[i] - ca[i];
-        e2[i] = cc[i] - ca[i];
-      }
-      normal[0] = e1[1]*e2[2] - e1[2]*e2[1];
-      normal[1] = e1[2]*e2[0] - e1[0]*e2[2];
-      normal[2] = e1[0]*e2[1] - e1[1]*e2[0];
-      array_normalize( normal, 3 );
-      tangent[0] = e1[0]; tangent[1] = e1[1]; tangent[2] = e1[2];
-      array_normalize( tangent, 3 );
-    }
+    // tangent along the first edge, normal of the duplicate side
+    // (interface_convert_normal, shared with the pre-pass)
+    interface_convert_normal( name, el, normal, tangent );
 
     // CONVERGENCE (2026-09-07, interface_tria3_prism6): the side-2
     // copies are created COINCIDENT with side 1 (zero-thickness
@@ -1703,12 +1945,13 @@ void interface_convert( long int icontrol )
     // the interface elements, and the converged interface stress was
     // +1.51 (compression POSITIVE, flipped normal) with a 1/6-1/3-1/3-1/6
     // nodal split instead of the Professional -1.0 with 1/4 per node.
-    // Per-corner rule (Professional layout): the ORIGINAL node stays with
-    // the block on the -normal side of the FIRST interface element that
-    // contains it (lowest element number); the DUPLICATE goes to the
-    // +normal side. Both blocks share the node at the input; the
-    // reconnection below moves the duplicate into every volume element on
-    // the +normal side that still references the original.
+    // Per-corner rule (Professional layout): the DUPLICATE goes to the
+    // volumes of the FIRST interface element that contains the node
+    // (lowest element number) that lie on its dup_sign side: the listed
+    // groups of control_mesh_convert_element_group (C50), or without a
+    // list the +normal side of interface_convert_normal. Both blocks share
+    // the node at the input; the reconnection below moves the duplicate
+    // into those volume elements.
     shift = 0.;
 
     // face centroid of the element (side-1 nodes)
@@ -1736,10 +1979,11 @@ void interface_convert( long int icontrol )
         length = 1;
         db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
           VERSION_NORMAL, PUT );
-        // record sides of the pair (side 1 = lowest-numbered volume side)
-        if ( side1_minus[element] ) { node_s1[c] = c;  node_s2[c] = dst; }
-        else                        { node_s1[c] = dst; node_s2[c] = c;  }
-        // reconnect the volumes on the +normal side of THIS element that
+        // record sides of the pair (side 1 = the listed side, or the
+        // lowest-numbered volume side without a list: pre-pass)
+        if ( side1_dup[element] ) { node_s1[c] = dst; node_s2[c] = c;  }
+        else                      { node_s1[c] = c;  node_s2[c] = dst; }
+        // reconnect the volumes of the duplicate side of THIS element that
         // still contain the original node (other interface elements keep
         // their original records - they are rewritten by their own
         // conversion with the same per-node pairs)
@@ -1753,24 +1997,34 @@ void interface_convert( long int icontrol )
           found = 0;
           for ( long int ig=0; ig<length_convert_groups; ig++ )
             if ( convert_groups[ig]==gr ) { found = 1; break; }
-          if ( found ) continue;      // keep-side group of the control
+          // with a group list only the listed volumes receive the
+          // duplicate (C50, Professional 02-08-2026)
+          if ( length_convert_groups>0 && !found ) continue;
           long int ln_n = 0;
           db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
           long int has_c = 0;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) { has_c = 1; break; }
           if ( !has_c ) continue;
-          // centroid side test: only the +normal-side volumes move to the
-          // duplicate (the -normal side keeps the original node)
-          double ncx = 0., ncy = 0., ncz = 0.;
+          // centroid side test without a list: only the +normal-side
+          // volumes move to the duplicate (the -normal side keeps the
+          // original node)
+          if ( length_convert_groups>0 ) {
+            for ( long int k2=1; k2<ln_n; k2++ )
+              if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
+            db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
+            continue;
+          }
+          // (ndim components only: a 2D node record holds 2 coordinates)
+          double ncen[MDIM];
+          array_set( ncen, 0., MDIM );
           long int nsh = ( ln_n>1 ) ? ln_n-1 : 1;
           for ( long int k2=1; k2<ln_n; k2++ ) {
             double *cn2 = db_dbl( NODE, nel_neigh[k2], VERSION_NORMAL );
-            ncx += cn2[0]; ncy += cn2[1]; ncz += cn2[2];
+            for ( i=0; i<ndim; i++ ) ncen[i] += cn2[i]/(double)nsh;
           }
-          ncx /= nsh; ncy /= nsh; ncz /= nsh;
-          double dot = (ncx-fc[0])*normal[0] + (ncy-fc[1])*normal[1] +
-            (ncz-fc[2])*normal[2];
+          double dot = 0.;
+          for ( i=0; i<ndim; i++ ) dot += (ncen[i]-fc[i])*normal[i];
           if ( dot<=0. ) continue;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
@@ -1783,34 +2037,12 @@ void interface_convert( long int icontrol )
     }
     delete[] nel_neigh;
 
-    // 3D surface conversions only: order side 1 counter-clockwise around
-    // the interface normal pointing from the side-1 block to the side-2
-    // block. interface_element() derives the normal of a zero-thickness
-    // interface as the cross product of the first three side-1 nodes (the
-    // geometric dir-flip of a thick interface never triggers: dir=0), so
-    // the record must encode the orientation. A transposition of slots 0
-    // and 1 reverses the cross and preserves the per-slot pairs (the
-    // integration weights of the side are uniform 1/ns1 in 3D).
-    if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 ) ) {
-      double *c0 = db_dbl( NODE, el[1], VERSION_NORMAL );
-      double *c1 = db_dbl( NODE, el[2], VERSION_NORMAL );
-      double *c2 = db_dbl( NODE, el[3], VERSION_NORMAL );
-      double e1c[MDIM], e2c[MDIM], ncross[MDIM];
-      for ( i=0; i<3; i++ ) { e1c[i] = c1[i]-c0[i]; e2c[i] = c2[i]-c0[i]; }
-      ncross[0] = e1c[1]*e2c[2] - e1c[2]*e2c[1];
-      ncross[1] = e1c[2]*e2c[0] - e1c[0]*e2c[2];
-      ncross[2] = e1c[0]*e2c[1] - e1c[1]*e2c[0];
-      // side 1 = the -normal side (side1_minus=1): the normal points
-      // along +n; otherwise it points along -n
-      double sgn = side1_minus[element] ? 1. : -1.;
-      double dot = sgn * ( ncross[0]*normal[0] + ncross[1]*normal[1] +
-        ncross[2]*normal[2] );
-      if ( dot<0. ) {
-        long int t;
-        t = el[1]; el[1] = el[2]; el[2] = t;
-        t = el[1+ns1]; el[1+ns1] = el[2+ns1]; el[2+ns1] = t;
-      }
-    }
+    // C50 (2026-11-26): no slot reordering. The old transposition of
+    // slots 0 and 1 (to encode the side-1 -> side-2 orientation in the
+    // record) twisted the tensor-ordered quad face (14 13 15 16 4 3 9 10);
+    // the Professional keeps the record order (13 14 15 16 3 4 9 10) and
+    // interface_element() orients the normal from the geometry
+    // (interface_orient_normal, C60).
 
     // rewrite the element: bar2->quad4, bar3->quad6, tria3->prism6,
     // quad4->hex8. el[0]=name, el[1..ns1]=side1,
@@ -1822,7 +2054,8 @@ void interface_convert( long int icontrol )
   }
   delete[] el;
   delete[] convert_groups;
-  delete[] side1_minus;
+  delete[] dup_sign;
+  delete[] side1_dup;
   delete[] node_done;
   delete[] node_dup;
   delete[] node_s1;

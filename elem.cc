@@ -23,6 +23,9 @@
 #define EPS_MATRIX 1.e-10
 
 long int *node_nel;
+// C145: set when an element freezes its released load (ELEMENT_RHSIDE_DELETE)
+// in this iteration; read and cleared by solve() at the first iteration.
+long int delete_capture_iteration = 0;
 double   *node_lhside;
 double   *node_rhside;
 double   *node_dof_tmp;
@@ -56,6 +59,53 @@ void element_loop( void )
   length = (1+max_node)*nuknwn*nthread;
   node_dof_tmp = get_new_dbl( length );
   array_set( node_dof_tmp, 0., length );
+
+  // C93: the integration-point stress store of global_element_dof_apply
+  // -no for post_element_force (polynom.cc); allocated here, before the
+  // threads start
+  {
+    long int max_el_ips=-1, max_pef_ips=-1;
+    db_max_index( POST_ELEMENT_FORCE, max_pef_ips, VERSION_NORMAL, GET );
+    db_max_index( ELEMENT, max_el_ips, VERSION_NORMAL, GET );
+    if ( options_element_dof!=-YES && stres_indx>=0 && max_pef_ips>=0 &&
+         max_el_ips+1>materi_ip_stress_nelem ) {
+      long int nel_ips = max_el_ips+1;
+      double *ips = get_new_dbl( nel_ips*MPOINT*6 );
+      long int *ipn = get_new_int( nel_ips );
+      array_set( ips, 0., nel_ips*MPOINT*6 );
+      array_set( ipn, 0, nel_ips );
+      if ( materi_ip_stress!=NULL ) {
+        array_move( materi_ip_stress, ips, materi_ip_stress_nelem*MPOINT*6 );
+        for ( long int iel=0; iel<materi_ip_stress_nelem; iel++ )
+          ipn[iel] = materi_ip_stress_npoint[iel];
+        delete[] materi_ip_stress;
+        delete[] materi_ip_stress_npoint;
+      }
+      materi_ip_stress = ips;
+      materi_ip_stress_npoint = ipn;
+      materi_ip_stress_nelem = nel_ips;
+    }
+  }
+
+  // node_support_edge_normal_force (support_edge_normal output): area()
+  // accumulates it over the elements of the sweep; zero it here, before
+  // the threads start (F6, 2026-12-07: the per-element static sweep
+  // detection in area() broke with more than one thread)
+  {
+    long int max_sen = -1, max_nsf = -1, isen = 0, idum_sen[1];
+    db_max_index( SUPPORT_EDGE_NORMAL, max_sen, VERSION_NORMAL, GET );
+    db_max_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, max_nsf, VERSION_NORMAL,
+      GET );
+    if ( max_sen>=0 ) {
+      double zero_sen[MDIM];
+      array_set( zero_sen, 0., MDIM );
+      for ( isen=0; isen<=max_nsf; isen++ )
+        if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen,
+             VERSION_NORMAL ) )
+          db( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, idum_sen, zero_sen, ndim,
+            VERSION_NEW, PUT );
+    }
+  }
 
   parallel_sys_routine( &parallel_element_loop );
 
@@ -185,6 +235,10 @@ void elem( long int element, long int ithread )
     *massflow=NULL, *grad_massflow=NULL, 
     *dbl_array=NULL, *element_dof_npoint=NULL, *element_dof_npoint_new=NULL,
     *nonlocal_element_info=NULL;
+  // C27: conductive heat flux per integration point (element_flux_temperature)
+  long int flux_temperature_set=0;
+  long int iter_state_found=0;
+  double flux_temperature[MPOINT*MDIM];
 
   db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
     VERSION_NORMAL, GET_IF_EXISTS );
@@ -213,6 +267,14 @@ void elem( long int element, long int ithread )
   }
   // mesh_element_group_apply / control_mesh_element_group_apply
   if ( !element_group_applied( element_group ) ) return;
+  // mesh_activate_gravity_method -method1: out of the calculation before
+  // the element start time of activation (C46d)
+  if ( mesh_activate_gravity_method1_any() ) {
+    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    if ( !mesh_activate_gravity_in_calculation( element, element_group,
+         time_current+dtime ) ) return;
+  }
 
   swit = set_swit(element,-1,"elem");
   if ( swit ) pri( "In routine ELEM" );
@@ -335,6 +397,23 @@ void elem( long int element, long int ithread )
   db( GROUP_TYPE, element_group, types, ddum, len_type, 
     VERSION_NORMAL, GET_IF_EXISTS );
   if ( len_type<=0 ) goto skip_element;
+  // VG-SUCTION-DOF (2026-12-05): a -groundflow listed before -materi is
+  // assembled after it, so that group_groundflow_permeability_vertical_stress
+  // reads the constitutive stress of the same integration point, as the
+  // Professional 02-08-2026 does in either group_type order
+  for ( itype=0; itype<len_type && types[itype]!=-GROUNDFLOW; itype++ ) ;
+  if ( itype<len_type ) {
+    for ( ipuknwn=itype+1; ipuknwn<len_type; ipuknwn++ ) {
+      if ( types[ipuknwn]==-MATERI ) {
+        for ( ; ipuknwn>itype; ipuknwn-- ) {
+          ldum = types[ipuknwn];
+          types[ipuknwn] = types[ipuknwn-1];
+          types[ipuknwn-1] = ldum;
+        }
+        break;
+      }
+    }
+  }
 
   options_matrix_length = nnol*nprinc*nnol*nprinc;
   db( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ddum, ldum, 
@@ -357,8 +436,22 @@ void elem( long int element, long int ithread )
     indx = inod*npuknwn;
     array_move( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), 
       &old_dof[inol*nuknwn], nuknwn );
-    array_move( db_dbl( NODE_DOF, inod, VERSION_NEW ), 
+    array_move( db_dbl( NODE_DOF, inod, VERSION_NEW ),
       &new_dof[inol*nuknwn], nuknwn );
+    // C145 (2026-12-04): the iteration that freezes the released load of a
+    // partially deleted element (ELEMENT_RHSIDE_DELETE not yet stored)
+    // evaluates the element in the state at the start of the step: zero
+    // velocity, so the displacement and stress are the old ones. The step
+    // predictor (new velocity = old velocity) gave an extrapolated stress
+    // (2 x the stress force in a linear case) and a released load out of
+    // equilibrium; the Professional 02-08-2026 freezes stress force plus
+    // body force at the old state (0 at equilibrium).
+    if ( materi_velocity && !stress_recovery_post_pass &&
+         db_active_index( ELEMENT_DELETE_FACTOR, element, VERSION_NORMAL ) &&
+         !db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) {
+      for ( idim=0; idim<ndim; idim++ )
+        new_dof[inol*nuknwn+vel_indx+idim*nder] = 0.;
+    }
     if ( materi_displacement ) {
       for ( idim=0; idim<ndim; idim++ ) {
         new_dof[inol*nuknwn+dis_indx+idim*nder] = 
@@ -373,8 +466,13 @@ void elem( long int element, long int ithread )
     // elements without an integration rule (springs, trusses, beams); the
     // buffers are zero then, as the record was
     db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint, mnolnuknwn, VERSION_NORMAL, GET_IF_EXISTS );		
-    if(materi_plasti_softvar_nonlocal && !find_local_softvar)
-    	db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint_new, mnolnuknwn, VERSION_NEW, GET_IF_EXISTS );		
+    // C151 (2026-12-06): the kappa / kappa_shear of the previous global
+    // iteration at the integration point (VERSION_NEW, written by the
+    // previous material evaluation) feed the plasticity rules, as the
+    // Professional 02-08-2026
+    if( (materi_plasti_softvar_nonlocal && !find_local_softvar) ||
+        materi_plasti_kappa || materi_plasti_kappa_shear )
+    	iter_state_found = db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint_new, mnolnuknwn, VERSION_NEW, GET_IF_EXISTS );		
     db( ELEMENT_DOF_INITIALISED, element, &element_dof_initialised, 
     		ddum, one, VERSION_NORMAL, GET );
   }
@@ -516,15 +614,7 @@ void elem( long int element, long int ithread )
   else if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
     // interface elements (Carril A): 2D quadrilaterals whose strains are
     // the displacement differences between the two opposite sides
-    if ( name==-PRISM12 ) {
-      // F5 T4 U9c: the GNU prism12 is the continuum element; the interface
-      // prism12 of manual 6.624 (two tria6 sides) is not implemented
-      // (DIVERGENCES PRISM12-INTERFACE)
-      pri( "Error: an interface -prism12 is not available yet; element",
-        element );
-      pri( "Its element group has group_interface; use a continuum group." );
-      exit_tn_on_error();
-    }
+    // -prism12 (two tria6 sides): PRISM12-INTERFACE, 2026-12-06
     interface_element( element, name, element_group, coord, old_dof,
       new_dof, element_lhside, element_matrix, element_rhside );
     if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
@@ -623,6 +713,7 @@ void elem( long int element, long int ithread )
   
     // loop over integration points
   for ( ipoint=0; ipoint<npoint; ipoint++ ) {
+    materi_ip_stress_current_valid = 0;   // VG-SUCTION-DOF (materi.cc, groundda.cc)
     if ( swit ) pri( "ipoint", ipoint );
 
       // old_unknowns
@@ -632,6 +723,18 @@ void elem( long int element, long int ithread )
       // new_unknowns
     matrix_ab( &h[ipoint*nnol], new_dof, new_unknowns, 1, nnol, nuknwn );
     if ( swit ) pri( "new_unknowns", new_unknowns, nuknwn );
+
+    // C93: the -no integration-point stress store starts from the
+    // interpolated unknowns, as ELEMENT_INTPNT_DOF does with -yes;
+    // materi() overwrites it with the constitutive stress
+    if ( materi_ip_stress!=NULL && element<materi_ip_stress_nelem &&
+         ipoint<MPOINT && !find_local_softvar &&
+         !stress_recovery_post_pass ) {
+      for ( long int ics=0; ics<6; ics++ )
+        materi_ip_stress[(element*MPOINT+ipoint)*6+ics] =
+          new_unknowns[stres_indx+ics*nder];
+      materi_ip_stress_npoint[element] = npoint;
+    }
     
 	// added for options_element_dof
 	// uses remembered values of dofs in integration point
@@ -653,10 +756,13 @@ void elem( long int element, long int ithread )
           for ( int i=0; i<nuknwn; i++ ) 
 	    if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
 	      (i>=stres_indx && i<(stres_indx+6*nder))||
-	      (i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	      (i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	      (i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	      (i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	      (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
+   	      (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
+   	      (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
+   	      (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	      // ISA back strain c and accumulated strain
+	      (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
+	      (isaeacc_indx>=0 && i==isaeacc_indx)||
 	      // F4 T6f WU2 (2026-10-11): the hardening parameter kappa is an
 	      // integration-point state (manual: materi_plasti_kappa); read
 	      // it back from ELEMENT_INTPNT_DOF instead of the h-lumped nodal value.
@@ -672,11 +778,20 @@ void elem( long int element, long int ithread )
 	      (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	      (materi_plasti_cap1_history && i==cap1_indx) ||
 	      (materi_damage && i==dam_indx) ||
+	      // DOF-ELEMENT-DOF-SET (2026-11-25): f and work are
+	      // integration-point states too (materi.cc writes them)
+	      (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
 	      (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
 	      (materi_maxwell_stress && i>=mstres_indx &&
 	       i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
 	      i==svloc_indx || i==svnonloc_indx) 
 	       old_unknowns[i]=element_dof_npoint[i+startindx];
+	  // C151: previous global iteration value of the hardening
+	  // parameters at this point (step-start value without a record)
+	  if ( materi_plasti_kappa ) new_unknowns[kap_indx] = iter_state_found ?
+	    element_dof_npoint_new[kap_indx+startindx] : old_unknowns[kap_indx];
+	  if ( materi_plasti_kappa_shear ) new_unknowns[kapsh_indx] = iter_state_found ?
+	    element_dof_npoint_new[kapsh_indx+startindx] : old_unknowns[kapsh_indx];
 	}
 	if( materi_plasti_softvar_nonlocal && materi_plasti_softvar_local &&
 			!find_local_softvar ) {  
@@ -776,6 +891,19 @@ void elem( long int element, long int ithread )
         grad_massflow, element_rhside, element_residue, 
         element_lhside, element_matrix );
       if      ( type==-CONDIF ) {
+        // C27: conductive heat flux -conductivity * grad(temp) at this
+        // point (Professional 02-08-2026 element_flux_temperature, printed
+        // by control_print_gmsh as the mean over the points)
+        if ( condif_temperature && !stress_recovery_post_pass &&
+             !find_local_softvar && ipoint<MPOINT ) {
+          double flux_conductivity[MDIM];
+          condif_conductivity_get( element, element_group, new_unknowns,
+            flux_conductivity );
+          for ( idim=0; idim<ndim; idim++ )
+            flux_temperature[ipoint*ndim+idim] = -flux_conductivity[idim] *
+              new_grad_new_unknowns[idim*nuknwn+temp_indx];
+          flux_temperature_set = 1;
+        }
         if ( !stress_recovery_post_pass )
         condif( element, element_group, nnol,
           &h[ipoint*nnol], coord_ip, volumeip,
@@ -849,10 +977,12 @@ void elem( long int element, long int ithread )
         for ( int i=0; i<nuknwn; i++ ) 
  	  if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
 	    (i>=stres_indx && i<(stres_indx+6*nder))||
-	    (i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	    (i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	    (i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	    (i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	    (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
+   	    (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
+   	    (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
+   	    (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+	    (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
+	    (isaeacc_indx>=0 && i==isaeacc_indx)||
 	    (materi_plasti_kappa && i==kap_indx) || // F4 T6f WU2: IP kappa
 	    // C68 (F4 T6f): the other integration-point states
 	    (materi_plasti_kappa_shear && i==kapsh_indx) ||
@@ -863,10 +993,19 @@ void elem( long int element, long int ithread )
 	    (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	    (materi_plasti_cap1_history && i==cap1_indx) ||
 	    (materi_damage && i==dam_indx) ||
+	    // DOF-ELEMENT-DOF-SET: f and work (materi.cc)
+	    (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
 	    (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
 	    (materi_maxwell_stress && i>=mstres_indx &&
 	     i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
-	           i==svloc_indx || i==svnonloc_indx)
+	           i==svloc_indx || i==svnonloc_indx ||
+	    // ELEMENT-INTPNT-DOF-TEMPERATURE (2026-11-27, Professional
+	    // 02-08-2026 probes eidt t1-t5): the principal dofs (velocity,
+	    // temperature, pressure) are written interpolated; the
+	    // displacement is not written (0). Before, the -1 index of an
+	    // unused strain block copied the slots 0..7 (velocity and
+	    // displacement) and the temperature / pressure slots stayed 0.
+	    dof_principal[i]>=0)
 	    element_dof_npoint[i+startindx]=new_unknowns[i];//only for unknowns filled in materi.cc
     }
     } //Not used when searching for local values of softening variable - end
@@ -969,6 +1108,11 @@ void elem( long int element, long int ithread )
     db( ELEMENT_STRAINENERGY, element, idum, &element_strainenergy, 
       length, VERSION_NORMAL, PUT );
   }
+  if ( flux_temperature_set ) {
+    length = npoint*ndim;
+    db( ELEMENT_FLUX_TEMPERATURE, element, idum, flux_temperature,
+      length, VERSION_NORMAL, PUT );
+  }
   }//Not used when searching for local values of softening variable - end
   
   add_to_system_vectors:
@@ -1008,6 +1152,7 @@ void elem( long int element, long int ithread )
       length = nnol*npuknwn;
       db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside,
         length, VERSION_NORMAL, PUT );
+      delete_capture_iteration = 1;  // read by solve() (C145)
     }
     db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside_delete,
       ldum, VERSION_NORMAL, GET );
@@ -1033,6 +1178,13 @@ void elem( long int element, long int ithread )
           element_rhside[inol*npuknwn+ipuknwn] = 0.;
           element_lhside[inol*npuknwn+ipuknwn] = 0.;
         }
+    }
+    // K15 (2026-11-28): the absolutely recovered kappa likewise
+    if ( materi_plasti_kappa ) {
+      for ( inol=0; inol<nnol; inol++ ) {
+        element_rhside[inol*npuknwn+kap_indx/nder] = 0.;
+        element_lhside[inol*npuknwn+kap_indx/nder] = 0.;
+      }
     }
     for ( inol=0; inol<nnol*npuknwn*nnol*npuknwn; inol++ )
       element_matrix[inol] = 0.;

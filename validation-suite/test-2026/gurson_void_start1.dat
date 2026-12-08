@@ -1,0 +1,42 @@
+(VOID-START-LOST, class D, 2026-12-06: group_materi_plasti_gurson with a
+ start void fraction 0.05 given by node_dof, plane-strain tension. The GNU
+ keeps the start value and evolves it at the nodes (manual: the rate
+ equation "defines the evolution of f* if the start value for f* is
+ specified"): void 0.0500117, sigxx 1.03826 (softened by the voids).
+ The Professional 02-08-2026 loses the start value (node_dof alone, with
+ global_element_dof_apply / global_element_dof_from_node_dof -yes, or
+ with element_intpnt_dof in the input): void 0 and sigxx 1.15471 = 2/sqrt(3),
+ the von Mises plane-strain value. The targets pin the GNU result.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_void_fraction
+materi_stress
+materi_strain_plasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 1 1
+node 4 0 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_memory 0 -updated
+group_materi_plasti_gurson 0 1. 1.5 1. 1.5
+bounda_dof 0 -ra 1 4 -ra -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 -ra 1 2 -ra -vely
+bounda_time 1 0. 0. 100. 0.
+bounda_dof 2 -ra 2 3 -ra -velx
+bounda_time 2 0. 0.002 100. 0.002
+control_timestep 0 0.5 5.
+node_dof 1 0 0 0.05 0 0 0 0 0 0 0 0 0 0 0 0 
+node_dof 2 0 0 0.05 0 0 0 0 0 0 0 0 0 0 0 0 
+node_dof 3 0 0 0.05 0 0 0 0 0 0 0 0 0 0 0 0 
+node_dof 4 0 0 0.05 0 0 0 0 0 0 0 0 0 0 0 0 
+target_item 1  -node_dof 3 -void
+target_value 1  0.0500117188293 1.e-9
+target_item 2  -node_dof 3 -sigxx
+target_value 2  1.03825537936 1.e-8
+end_data

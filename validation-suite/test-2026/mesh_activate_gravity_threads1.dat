@@ -1,0 +1,46 @@
+( F6 pool, 2026-12-07: mesh_activate_gravity_time on four threads.
+  Professional mesh_activate1 [test/other] cut to 5 steps of 1.e-3.
+  mesh.cc mesh_activate_gravity_range cached the vertical range of the
+  selected elements in shared static vectors that the element loop threads
+  resized at once: about 1 run in 13 crashed [segmentation fault or glibc
+  malloc assertion] in the first step. The cache is now thread_local.
+  build_safe.sh runs this input 30 times. Targets = the 1-thread result
+  [node 5 vely and veliy at t = 0.005]. )
+( Test mesh_activate_gravity_time )
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_stress
+end_initia
+
+geometry_line 10 0. 0. 1. 0. 1.e-4
+
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+
+bounda_dof 1  -geometry_line 10 -velx -vely
+
+force_gravity 0. -10.
+
+mesh_activate_gravity_time 10  0. 1.
+
+post_point 10  0.5 0.5
+
+control_mesh_macro 10   -rectangle 0 2 101
+control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
+
+control_timestep  10  1.e-3 0.005
+(
+control_print     10  -time_current
+)
+
+target_item 0 -node_dof 5 -vely
+target_value 0 -4.99999999305e-08 1.e-13
+target_item 1 -node_dof 5 -veliy
+target_value 1 -2.49999999768e-10 1.e-15
+options_processors 4
+end_data

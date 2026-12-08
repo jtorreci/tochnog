@@ -72,4 +72,12 @@ damage test).
 
 ## Differences with the Professional version
 
+- Since 2026-12-06 (C151), within a time step the plasticity laws that
+  depend on this variable use its value from the previous global
+  iteration at the integration point, as the Professional 02-08-2026; with
+  converged global iterations this is the end-of-step value, with few
+  iterations the result depends on their number in both programs. The
+  hardening-soil law (gamma_p) is the exception: it uses the value updated
+  inside its own return, and its result does not depend on the number of
+  iterations.
 - **Mohr-Coulomb hardening-softening on kapsh** (C68c, class B, cause unknown): 1.2x between GNU and the Professional on a homogeneous control. Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

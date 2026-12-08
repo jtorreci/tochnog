@@ -1,0 +1,91 @@
+( DOF-ELEMENT-DOF-SET follow-up (owner 2026-11-25: "opción 1, acepta el
+  cambio y documéntalo"): examp19 (1D softening bar, nonlocal f,
+  options_nonlocal 0.2). The nodal materi_plasti_f feeds the nonlocal fn
+  (nonloc.cc) and the gradient term (plasti.cc); since f is remembered in
+  the integration points and recovered like kappa (92c600a) the stresses
+  of nonlocal models change slightly. post_point 1 at t = 1.05:
+  kap 0.00655852, sigxx 0.115507, f 0.115507, fn 0.102882 (before:
+  kap 0.00654020, sigxx 0.112096, f 0.157621, fn 0.110979). The
+  Professional 02-08-2026 rejects options_nonlocal (no reference).
+  The examp19 target kap 0.00488 is not met by either binary.
+  C151 (2026-12-06): the tension law depends on kap; the plasticity rules
+  read kap of the previous global iteration at the integration point (the
+  Professional rule measured on mohr_coul_hardening_softening), so the
+  targets moved: kap 0.00658466947, sigxx 0.121022113, fn 0.107139624
+  (before 0.00655852440, 0.115506986, 0.102882136). )
+
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_plasti_f_nonlocal
+materi_stress
+end_initia
+
+options_mesh -fixed_in_space
+options_convection -no
+options_nonlocal  0.2
+ 
+element  1  -bar2 1 2 
+
+node 1  0.0
+node 2  1.0
+
+geometry_line  1  0.0 0.96 1.e-4
+geometry_line  2  0.96 1.0 1.e-4
+
+geometry_point 1  0. 1.e-4
+geometry_point 2  1. 1.e-4
+
+bounda_unknown 0  -geometry_point 1 -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_unknown 1  -geometry_point 2 -velx
+bounda_time    1  0. 1.e-3 100. 1.e-3
+
+area_element_group 1 -geometry_line 1 0
+area_element_group 2 -geometry_line 2 1
+
+group_type 0   -materi
+group_materi_elasti_young  0   1.e3
+group_materi_memory  0   -updated_without_rotation
+dependency_item 0  -group_materi_plasti_tension 0 -kap 2
+dependency_diagram 0  0. 1.e-3 1.01 0.
+group_materi_plasti_visco_power  0  1.e0 1. 1.
+
+group_type 1   -materi
+group_materi_elasti_young  1   1.e3
+group_materi_memory  1   -updated_without_rotation
+dependency_item 1  -group_materi_plasti_tension 1 -kap 2
+dependency_diagram 1  0. 1.e-3 1. 0.
+group_materi_plasti_visco_power  1  1.e0 1. 1.
+
+post_point 1  1.
+
+control_mesh_refine_globally            1  -h_refinement
+control_mesh_refine_globally            2  -h_refinement
+control_mesh_refine_globally            3  -h_refinement
+control_mesh_refine_globally            4  -h_refinement
+control_mesh_refine_globally            5  -h_refinement
+control_mesh_refine_globally            6  -h_refinement
+
+control_timestep                       10  0.01 1.
+(
+control_print                          10  -time_current -post_node_rhside_ratio
+)
+
+control_timestep                       20  1.e-4 5.e-2
+control_timestep_iterations            20  1
+(
+control_print                          20  -time_current -post_node_rhside_ratio
+)
+
+target_item 0  -post_point_dof 1 -kap
+target_value 0  0.00658466947498 1.e-8
+target_item 1  -post_point_dof 1 -sigxx
+target_value 1  0.121022113392 1.e-7
+target_item 2  -post_point_dof 1 -fn
+target_value 2  0.107139624112 1.e-7
+end_data

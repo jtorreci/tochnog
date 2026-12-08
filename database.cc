@@ -24,6 +24,8 @@
 
 #include "tochnog.h" 
 #include "tochnog_exceptions.h"
+#include <map>
+#include <vector>
 
 double   *dbl_data[MDAT][MVERSION]; // pointer to actual double data
 long int *int_data[MDAT][MVERSION]; // pointers to actual integer data
@@ -39,6 +41,39 @@ long int data_required[MDAT];  // data required for this data (for the same inde
 long int print_only[MDAT];     // 0: for reading and printing; 1: for printing only
 long int version_all[MDAT];    // 1: with versions, 0: without versions
 long int db_read[MDAT];        // set to 1 when item is read (GET/GET_IF_EXISTS)
+
+// C129: a DOUBLE_PRECISION item with variable_length set (bounda_time)
+// may hold records longer than its data_length. The dense slot keeps the
+// first data_length values, so db_active_index() and the dense layout of
+// every item are unchanged; the whole record lives in db_long, keyed by
+// (item*MVERSION+version, index). db_dbl() and db_len() return the whole
+// record; db() GET refuses it (its callers have fixed buffers).
+static long int variable_length[MDAT];
+static std::map< std::pair<long int,long int>, std::vector<double> > db_long;
+
+static std::vector<double> *db_long_find( long int data_number,
+  long int index, long int version )
+{
+  if ( !variable_length[data_number] || db_long.empty() ) return NULL;
+  std::map< std::pair<long int,long int>, std::vector<double> >::iterator it =
+    db_long.find( std::make_pair( data_number*MVERSION+version, index ) );
+  return ( it==db_long.end() ) ? NULL : &it->second;
+}
+
+static void db_long_erase( long int data_number, long int index,
+  long int version )
+{
+  if ( !variable_length[data_number] ) return;
+  db_long.erase( std::make_pair( data_number*MVERSION+version, index ) );
+}
+
+static void db_long_erase_item( long int data_number, long int version )
+{
+  if ( !variable_length[data_number] ) return;
+  long int key = data_number*MVERSION+version;
+  db_long.erase( db_long.lower_bound( std::make_pair( key, LONG_MIN ) ),
+    db_long.lower_bound( std::make_pair( key+1, LONG_MIN ) ) );
+}
 
 void db_initialize( long int dof_type[], long int dof_label[] )
 
@@ -62,6 +97,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   array_set( no_index, 0, MDAT );
   array_set( type, 0, MDAT );
   array_set( print_only, 0, MDAT );
+  array_set( variable_length, 0, MDAT );
 
   strcpy(name[ABOVE],"above" );
 
@@ -299,6 +335,11 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   type[BOUNDA_TIME] = DOUBLE_PRECISION;
   data_length[BOUNDA_TIME] = DATA_ITEM_SIZE;
   fixed_length[BOUNDA_TIME] = 0;
+  // C129: tables of any length (Professional earthquake examples: 2500
+  // accelerations; the Professional 02-08-2026 runs 100000 values)
+  variable_length[BOUNDA_TIME] = 1;
+    // INTPNT-H-LENGTH: npoint x nnol values per element (729 for a hex27)
+  variable_length[ELEMENT_INTPNT_H] = 1;
   data_class[BOUNDA_TIME] = BOUNDA;
 
   strcpy(name[BOUNDA_TIME_FILE],"bounda_time_file");
@@ -3012,7 +3053,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   strcpy(name[ELEMENT_DELETE_FACTOR],"element_delete_factor");
   type[ELEMENT_DELETE_FACTOR] = DOUBLE_PRECISION;
   data_length[ELEMENT_DELETE_FACTOR] = 1;
-  external[ELEMENT_DELETE_FACTOR] = 0;
+  external[ELEMENT_DELETE_FACTOR] = 1;
   version_all[ELEMENT_DELETE_FACTOR] = 1;
   data_class[ELEMENT_DELETE_FACTOR] = ELEMENT;
   data_required[ELEMENT_DELETE_FACTOR] = ELEMENT;
@@ -3197,6 +3238,19 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[ELEMENT_NORMAL] = ELEMENT;
   data_required[ELEMENT_NORMAL] = ELEMENT;
 
+  // node_normal (C14, 2026-11-29): the inward node normals of the mesh
+  // boundary that element_normal is built from (zero for a node without
+  // boundary side), written by element_normal_set together with
+  // element_normal and printed in the database like the Professional.
+  // NODE class: deleted by mesh_has_changed with the other node records.
+  strcpy(name[NODE_NORMAL],"node_normal");
+  type[NODE_NORMAL] = DOUBLE_PRECISION;
+  data_length[NODE_NORMAL] = ndim;
+  external[NODE_NORMAL] = 1;
+  version_all[NODE_NORMAL] = 0;
+  data_class[NODE_NORMAL] = NODE;
+  data_required[NODE_NORMAL] = NODE;
+
   strcpy(name[ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL],
     "element_intpnt_materi_plasti_hardsoil_gammap_initial");
   type[ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL] = DOUBLE_PRECISION;
@@ -3243,7 +3297,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   type[ELEMENT_RHSIDE_DELETE] = DOUBLE_PRECISION;
   data_length[ELEMENT_RHSIDE_DELETE] = MNOL*npuknwn;
   fixed_length[ELEMENT_RHSIDE_DELETE] = 0;
-  external[ELEMENT_RHSIDE_DELETE] = 0;
+  external[ELEMENT_RHSIDE_DELETE] = 1;
   data_class[ELEMENT_RHSIDE_DELETE] = ELEMENT;
   data_required[ELEMENT_RHSIDE_DELETE] = ELEMENT;
 
@@ -3305,6 +3359,18 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   external[ELEMENT_STRAINENERGY] = 0;
   data_class[ELEMENT_STRAINENERGY] = ELEMENT;
   data_required[ELEMENT_STRAINENERGY] = ELEMENT;
+
+  // element_flux_temperature (C27, = Professional 02-08-2026 record name):
+  // conductive heat flux -conductivity * grad(temp) per integration point
+  // (ndim values per point), written by elem() for the -condif elements;
+  // output only (control_print_gmsh element_flux_temperature block).
+  strcpy(name[ELEMENT_FLUX_TEMPERATURE],"element_flux_temperature");
+  type[ELEMENT_FLUX_TEMPERATURE] = DOUBLE_PRECISION;
+  data_length[ELEMENT_FLUX_TEMPERATURE] = MPOINT*MDIM;
+  fixed_length[ELEMENT_FLUX_TEMPERATURE] = 0;
+  external[ELEMENT_FLUX_TEMPERATURE] = 0;
+  data_class[ELEMENT_FLUX_TEMPERATURE] = ELEMENT;
+  data_required[ELEMENT_FLUX_TEMPERATURE] = ELEMENT;
 
   strcpy(name[ELEMENT_TENDON_DIRECTION],"element_tendon_direction");
   type[ELEMENT_TENDON_DIRECTION] = DOUBLE_PRECISION;
@@ -4396,9 +4462,13 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[GROUP_CONDIF_CONDUCTIVITY],"group_condif_conductivity");
   type[GROUP_CONDIF_CONDUCTIVITY] = DOUBLE_PRECISION;
-  data_length[GROUP_CONDIF_CONDUCTIVITY] = 1;
+  data_length[GROUP_CONDIF_CONDUCTIVITY] = ndim;
   data_class[GROUP_CONDIF_CONDUCTIVITY] = CONDIF;
   data_required[GROUP_CONDIF_CONDUCTIVITY] = GROUP_TYPE;
+  // C29: variable length 1..ndim (manual Professional 6.599 kx ky kz):
+  // one value is isotropic, otherwise one value per global direction
+  // (diagonal conductivity; see condif_conductivity_get())
+  fixed_length[GROUP_CONDIF_CONDUCTIVITY] = 0;
 
   strcpy(name[GROUP_CONTACTSPRING_COHESION],"group_contactspring_cohesion");
   type[GROUP_CONTACTSPRING_COHESION] = DOUBLE_PRECISION;
@@ -4672,6 +4742,19 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[ELEMENT_INTERFACE_INTPNT_STRAIN] = ELEMENT;
   data_required[ELEMENT_INTERFACE_INTPNT_STRAIN] = ELEMENT;
   fixed_length[ELEMENT_INTERFACE_INTPNT_STRAIN] = 0;
+
+  // C152 (2026-12-03): GNU-only record, the relative displacement of the
+  // LAST time step per integration point (normal, tangential / 2), which
+  // element_interface_intpnt_strain held before it became accumulated as
+  // in the Professional.
+  strcpy(name[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT],"element_interface_intpnt_strain_increment");
+  type[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 12;
+  version_all[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 1;
+  print_only[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 1;
+  data_class[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = ELEMENT;
+  data_required[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = ELEMENT;
+  fixed_length[ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT] = 0;
 
   strcpy(name[GROUP_INTERFACE_DAMPING],"group_interface_damping");
   type[GROUP_INTERFACE_DAMPING] = DOUBLE_PRECISION;
@@ -6244,6 +6327,14 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[GROUP_MATERI_PLASTI_TENSION_DIRECT_WALL] = MATERI;
   data_required[GROUP_MATERI_PLASTI_TENSION_DIRECT_WALL] = GROUP_MATERI_PLASTI_TENSION_DIRECT;
 
+  // GNU extension (C116): -yes restores the former GNU norm criterion of
+  // group_materi_plasti_tension (biaxial interaction)
+  strcpy(name[GROUP_MATERI_PLASTI_TENSION_NORM],"group_materi_plasti_tension_norm");
+  type[GROUP_MATERI_PLASTI_TENSION_NORM] = INTEGER;
+  data_length[GROUP_MATERI_PLASTI_TENSION_NORM] = 1;
+  data_class[GROUP_MATERI_PLASTI_TENSION_NORM] = MATERI;
+  data_required[GROUP_MATERI_PLASTI_TENSION_NORM] = GROUP_MATERI_PLASTI_TENSION;
+
   strcpy(name[GROUP_MATERI_PLASTI_TSKH],"group_materi_plasti_tskh");
   type[GROUP_MATERI_PLASTI_TSKH] = DOUBLE_PRECISION;
   data_length[GROUP_MATERI_PLASTI_TSKH] = DATA_ITEM_SIZE;
@@ -6486,7 +6577,10 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[GROUP_TRUSS_PLASTI],"group_truss_plasti");
   type[GROUP_TRUSS_PLASTI] = DOUBLE_PRECISION;
-  data_length[GROUP_TRUSS_PLASTI] = 1;
+  // Professional: compression and tension limit (stress); one value is
+  // the GNU symmetric limit (LINCALC, 2026-11-26).
+  data_length[GROUP_TRUSS_PLASTI] = 2;
+  fixed_length[GROUP_TRUSS_PLASTI] = 0;
   data_class[GROUP_TRUSS_PLASTI] = TRUSS;
   data_required[GROUP_TRUSS_PLASTI] = GROUP_TYPE;
 
@@ -6906,6 +7000,9 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   
   strcpy(name[MATRIX_LAPACK],"matrix_lapack");
   strcpy(name[MATRIX_PARDISO],"matrix_pardiso");
+  strcpy(name[MATRIX_CHOLMOD],"matrix_cholmod");
+  strcpy(name[MATRIX_UMFPACK],"matrix_umfpack");
+  strcpy(name[MATRIX_AMGCL],"matrix_amgcl");
 
   strcpy(name[MAXFRE],"maxfre");
 
@@ -7136,6 +7233,31 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_length[ELEMENT_INTPNT_NPOINT] = 1;
   print_only[ELEMENT_INTPNT_NPOINT] = 1;
   data_class[ELEMENT_INTPNT_NPOINT] = ELEMENT;
+
+  // element_intpnt_coord / _detf / _dof_average (2026-12-01, measured on
+  // the Professional 02-08-2026): per point the ndim physical
+  // coordinates; per point 1 + the linear volumetric strain of the
+  // displacement (1 without materi_displacement); the plain mean over the
+  // points of element_intpnt_dof (nuknwn values). Set by
+  // element_intpnt_set every step_start and before a database print.
+  strcpy(name[ELEMENT_INTPNT_COORD],"element_intpnt_coord");
+  type[ELEMENT_INTPNT_COORD] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_COORD] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_COORD] = 0;
+  print_only[ELEMENT_INTPNT_COORD] = 1;
+  data_class[ELEMENT_INTPNT_COORD] = ELEMENT;
+  strcpy(name[ELEMENT_INTPNT_DETF],"element_intpnt_detf");
+  type[ELEMENT_INTPNT_DETF] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_DETF] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_DETF] = 0;
+  print_only[ELEMENT_INTPNT_DETF] = 1;
+  data_class[ELEMENT_INTPNT_DETF] = ELEMENT;
+  strcpy(name[ELEMENT_INTPNT_DOF_AVERAGE],"element_intpnt_dof_average");
+  type[ELEMENT_INTPNT_DOF_AVERAGE] = DOUBLE_PRECISION;
+  data_length[ELEMENT_INTPNT_DOF_AVERAGE] = DATA_ITEM_SIZE;
+  fixed_length[ELEMENT_INTPNT_DOF_AVERAGE] = 0;
+  print_only[ELEMENT_INTPNT_DOF_AVERAGE] = 1;
+  data_class[ELEMENT_INTPNT_DOF_AVERAGE] = ELEMENT;
 
   strcpy(name[NODE_DAMPING],"node_damping");
   type[NODE_DAMPING] = DOUBLE_PRECISION;
@@ -7451,8 +7573,32 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   version_all[NUMBER_ITERATIONS] = 1;
   data_length[NUMBER_ITERATIONS] = 1;
   no_index[NUMBER_ITERATIONS] = 1;
-  external[NUMBER_ITERATIONS] = 0;
+  // C156 (2026-12-03): printed in the database, as the Professional
+  // 02-08-2026 (iterations of the last time step)
+  external[NUMBER_ITERATIONS] = 1;
   data_class[NUMBER_ITERATIONS] = NUMBER_ITERATIONS;
+
+  // C156 (2026-12-03): step counters of the Professional 02-08-2026
+  // (top.cc step_start / step_close): all time steps (number_steps and
+  // number_timesteps_total) and the time steps of the current control
+  // index (number_timesteps, 0 when the index is entered)
+  strcpy(name[NUMBER_STEPS],"number_steps");
+  type[NUMBER_STEPS] = INTEGER;
+  data_length[NUMBER_STEPS] = 1;
+  no_index[NUMBER_STEPS] = 1;
+  external[NUMBER_STEPS] = 1;
+
+  strcpy(name[NUMBER_TIMESTEPS],"number_timesteps");
+  type[NUMBER_TIMESTEPS] = INTEGER;
+  data_length[NUMBER_TIMESTEPS] = 1;
+  no_index[NUMBER_TIMESTEPS] = 1;
+  external[NUMBER_TIMESTEPS] = 1;
+
+  strcpy(name[NUMBER_TIMESTEPS_TOTAL],"number_timesteps_total");
+  type[NUMBER_TIMESTEPS_TOTAL] = INTEGER;
+  data_length[NUMBER_TIMESTEPS_TOTAL] = 1;
+  no_index[NUMBER_TIMESTEPS_TOTAL] = 1;
+  external[NUMBER_TIMESTEPS_TOTAL] = 1;
 
   strcpy(name[OPTIONS_CONVECTION],"options_convection");
   type[OPTIONS_CONVECTION] = INTEGER;
@@ -9653,7 +9799,8 @@ void db_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR )
       strcpy( basename, "kapsh" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY )
-      strcpy( basename, "pc" );
+      // C68b: Professional name of the cap1 history (stored <= 0).
+      strcpy( basename, "c1his" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY )
       // maximum |p| history of the hardsoil model (manual Professional
       // 4.22): same concept as materi_stress_pressure_history (4.50),
@@ -9698,10 +9845,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
       else if ( n==6 ) strcpy( basename, "epizz" );
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ) {
-      // No global ISA index exists: this parse-only record is not consumed by
-      // a GNU material model, so reset from the preceding primary DOF type.
-      if ( ipuknwn==0 ||
-           dof_type[iuknwn-nder]!=-MATERI_STRAIN_ISA_C ) n = 0;
+      if ( iuknwn==isac_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "episa_cxx" );
       else if ( n==2 ) strcpy( basename, "episa_cxy" );
@@ -9951,6 +10095,16 @@ void db_initialize( long int dof_type[], long int dof_label[] )
       idat++; strcpy( name[idat], str );
       dof_label[iuknwn] = -idat;
     }
+  }
+
+    // 2D beam_rotation keeps the single in-plane rotation rotz. The
+    // Professional 2D beam keeps all three rotation dofs, and its inputs
+    // fix the out-of-plane ones with bounda_dof ... -rotx -roty. The two
+    // names are registered here as words without a dof, so they parse
+    // and bounda() skips them; rotz stays free unless named itself.
+  if ( ndim==2 && beam_rotation ) {
+    idat++; assert( idat<MDAT ); strcpy( name[idat], "rotx" );
+    idat++; assert( idat<MDAT ); strcpy( name[idat], "roty" );
   }
 
   // ------------------------------------------------------------------
@@ -10534,7 +10688,8 @@ long int db( long int idat, long int index, long int *ival,
       db_error( idat, index );
     if ( length<1 )
       db_error( idat, index );
-    if ( length>db_data_length(data_number) ) {
+    if ( length>db_data_length(data_number) &&
+         !variable_length[data_number] ) {
       pri( "Length too small of ", db_name(data_number) );
       pri( "The length is ", db_data_length(data_number) );
       pri( "It should become at least", length );
@@ -10547,8 +10702,26 @@ long int db( long int idat, long int index, long int *ival,
   }
   data_ptr = db_data_length(data_number) * index;
 
+  // C129: a record longer than data_length (variable_length items only)
+  // keeps its first data_length values in the dense slot and the whole
+  // record in db_long; db() GET cannot return it (fixed caller buffers)
+  long int ncopy = length;
+  if ( length>db_data_length(data_number) ) {
+    if ( task!=PUT ) {
+      pri( "Error: this function reads at most DATA_ITEM_SIZE values of ",
+        db_name(data_number) );
+      pri( "The record has ", length );
+      db_error( idat, index );
+    }
+    db_long[ std::make_pair( data_number*MVERSION+version, index ) ] =
+      std::vector<double>( dval, dval+length );
+    ncopy = db_data_length(data_number);
+  }
+  else if ( task==PUT )
+    db_long_erase( data_number, index, version );
+
   if ( db_type(data_number)==INTEGER ) {
-    for ( i=0; i<length; i++ ) {
+    for ( i=0; i<ncopy; i++ ) {
       if ( task==PUT )
         int_data[data_number][version][data_ptr+i] = ival[i];
       else
@@ -10556,7 +10729,7 @@ long int db( long int idat, long int index, long int *ival,
     }
   }
   else {
-    for ( i=0; i<length; i++ ) {
+    for ( i=0; i<ncopy; i++ ) {
       if ( task==PUT )
         dbl_data[data_number][version][data_ptr+i] = dval[i];
       else
@@ -10565,11 +10738,21 @@ long int db( long int idat, long int index, long int *ival,
   }
 
   if ( task==PUT ) {
-    if ( length<db_data_length(data_number) ) {
-      if ( db_type(data_number)==INTEGER )
-        int_data[data_number][version][data_ptr+length] = LONG_MIN;
-      else
-        dbl_data[data_number][version][data_ptr+length] = DBL_MAX;
+      // terminator, and clear the stale tail of a longer previous record:
+      // db_len() bisects for the terminator and assumes only terminators
+      // follow it (a 1-point rule written over a copied 5-point one gave
+      // the old length with a DBL_MAX inside, 2026-12-01)
+    for ( i=ncopy; i<db_data_length(data_number); i++ ) {
+      if ( db_type(data_number)==INTEGER ) {
+        if ( i>ncopy && int_data[data_number][version][data_ptr+i]==LONG_MIN )
+          break;
+        int_data[data_number][version][data_ptr+i] = LONG_MIN;
+      }
+      else {
+        if ( i>ncopy && dbl_data[data_number][version][data_ptr+i]==DBL_MAX )
+          break;
+        dbl_data[data_number][version][data_ptr+i] = DBL_MAX;
+      }
     }
   }
 
@@ -10847,6 +11030,10 @@ double *db_dbl( long int idat, long int index, long int version )
   if ( db_type(data_number)!=DOUBLE_PRECISION ) db_error( idat, index );
   db_read[data_number] = 1;
 
+  std::vector<double> *long_record = db_long_find( data_number, index,
+    version );
+  if ( long_record!=NULL ) return &(*long_record)[0];
+
   data_ptr = data_length[data_number] * index;
   ptr = &dbl_data[data_number][version][data_ptr];
 
@@ -10867,6 +11054,7 @@ void db_delete( long int idat, long int version )
   }
 
   if ( db_max_index(idat,ldum,version,GET)>=0 ) {
+    db_long_erase_item( data_number, version );
     if      ( db_type(data_number)==INTEGER )
       delete[] int_data[data_number][version];
     else
@@ -10889,6 +11077,7 @@ void db_delete_index( long int idat, long int index, long int version )
   }
 
   if ( db_active_index(idat,index,version) ) {
+    db_long_erase( data_number, index, version );
     length = db_data_length( idat );
     if      ( db_type(idat)==INTEGER )
       array_set( db_int(idat,index,version), LONG_MIN, length );
@@ -11012,7 +11201,11 @@ long int db_len( long int idat, long int index, long int version )
   }
 
   l = data_length[data_number];
-  if ( fixed_length[data_number] )
+  std::vector<double> *long_record = db_long_find( data_number, index,
+    version );
+  if ( long_record!=NULL )
+    length = (long int) long_record->size();
+  else if ( fixed_length[data_number] )
     length = l;
   else if ( db_active_index( idat, index, version ) ) {
     data_ptr = l * index;
@@ -11367,16 +11560,6 @@ long int db_number( const char str[] )
       // Professional short name of options_processors: number of
       // solver threads (consumed in area.cc/elem.cc).
       return OPTIONS_PROCESSORS;
-    else if ( ndim==2 && ( !strcmp( str, "rotx" ) || !strcmp( str, "roty" ) ) ) {
-      // 2D beam_rotation declares a SINGLE rotation unknown named rotz
-      // (the in-plane rotation). The Professional beam inputs prescribe
-      // all three of -rotx -roty -rotz (its 2D beam model keeps the
-      // three rotation dofs); map the two out-of-plane names onto the
-      // same unknown so the bounda_dof records parse.
-      long int idat_tmp=0;
-      for ( idat_tmp=0; idat_tmp<MDAT; idat_tmp++ )
-        if ( !strcmp( name[idat_tmp], "rotz" ) ) return idat_tmp;
-    }
   }
 
   return found;

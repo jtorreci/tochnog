@@ -1,0 +1,49 @@
+(
+BACKLOG C27: control_print_gmsh layout in 3D probe q6hex8 of the
+Professional 02-08-2026. Single hex8 gmsh node order 0 1 3 2 4 5 7 6
+with prescribed velx/vely/velz on the faces and temp 0 at z=0 / 2 at
+z=1: element_flux_temperature = 0 0 -2, full 3x3 stress / strain
+tensors, three node_bounda_dof_materi_velocity blocks. <base>.msh is
+byte-equal to the Professional output of this same input md5 check in
+scripts/build_safe.sh.
+)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+condif_temperature
+end_initia
+node 1  0 0 0
+node 2  1 0 0
+node 3  0 1 0
+node 4  1 1 0
+node 5  0 0 1
+node 6  1 0 1
+node 7  0 1 1
+node 8  1 1 1
+element 1  -hex8 1 2 3 4 5 6 7 8
+element_group 1 2
+group_type 2  -materi -condif
+group_materi_elasti_young 2  1000.
+group_materi_elasti_poisson 2  0.25
+group_materi_memory 2  -total_linear
+group_condif_density 2  1.
+group_condif_capacity 2  1.
+group_condif_conductivity 2  1.
+bounda_dof 0  -ra 1 3 5 7 -ra -velx
+bounda_dof 1  -ra 1 2 5 6 -ra -vely
+bounda_dof 2  -ra 1 2 3 4 -ra -velz
+bounda_dof 3  -ra 2 4 6 8 -ra -velx
+bounda_time 3  0. 0.01 1. 0.01
+bounda_dof 5  -ra 3 4 7 8 -ra -vely
+bounda_time 5  0. 0.003 1. 0.003
+bounda_dof 6  -ra 5 6 7 8 -ra -velz
+bounda_time 6  0. 0.002 1. 0.002
+bounda_dof 7  -ra 1 2 3 4 -ra -temp
+bounda_dof 8  -ra 5 6 7 8 -ra -temp
+bounda_time 8  0. 2. 1. 2.
+control_timestep 0  1. 1.
+control_print_gmsh 0  -yes
+end_data

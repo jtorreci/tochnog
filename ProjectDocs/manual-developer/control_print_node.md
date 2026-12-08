@@ -29,7 +29,7 @@
     against `dof_label` with `array_member` (unmatched -> error).
   - node_dof_calcul labels -> one file per matched item
     `post_calcul_names_without_extension[icalcul].<icontrol>` (e.g.
-    `avel.10`). Matching (GNU adaptation, `post_calcul_label` does not
+    `a_vel.10`). Matching (GNU adaptation, `post_calcul_label` does not
     exist): exact match on the underlying unknown
     (`post_calcul_unknown_operat[icalcul*2+0] == part`, e.g.
     `-materi_velocity`) OR substring of the item label
