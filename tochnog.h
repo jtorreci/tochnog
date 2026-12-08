@@ -2067,6 +2067,15 @@ enum {
   // -matrix_amgcl solver type (2026-12-08): AMGCL algebraic multigrid
   // (so_linear.cc); appended so earlier enums keep their values.
   MATRIX_AMGCL,
+  // post_global *_summed items (C162, 2026-12-09); appended so earlier
+  // enums keep their values.
+  POST_NODE_SUMMED,
+  POST_ELEMENT_SUMMED,
+  POST_GROUP_SUMMED,
+  POST_ELEMENT_VOLUME_SUMMED,
+  POST_ELEMENT_MASS_SUMMED,
+  POST_FORCE_GRAVITY_SUMMED,
+  POST_NODE_DOF_SUMMED,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns

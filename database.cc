@@ -10482,6 +10482,51 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   no_index[POST_GROUP_VOLUME_SUMMED] = 1;
   data_class[POST_GROUP_VOLUME_SUMMED] = POST;
 
+  // post_global *_summed items (C162, 2026-12-09; Professional 02-08-2026)
+  strcpy(name[POST_NODE_SUMMED],"post_node_summed");
+  type[POST_NODE_SUMMED] = INTEGER;
+  data_length[POST_NODE_SUMMED] = 1;
+  no_index[POST_NODE_SUMMED] = 1;
+  data_class[POST_NODE_SUMMED] = POST;
+
+  strcpy(name[POST_ELEMENT_SUMMED],"post_element_summed");
+  type[POST_ELEMENT_SUMMED] = INTEGER;
+  data_length[POST_ELEMENT_SUMMED] = 1;
+  no_index[POST_ELEMENT_SUMMED] = 1;
+  data_class[POST_ELEMENT_SUMMED] = POST;
+
+  strcpy(name[POST_GROUP_SUMMED],"post_group_summed");
+  type[POST_GROUP_SUMMED] = INTEGER;
+  data_length[POST_GROUP_SUMMED] = DATA_ITEM_SIZE;
+  fixed_length[POST_GROUP_SUMMED] = 0;
+  no_index[POST_GROUP_SUMMED] = 1;
+  data_class[POST_GROUP_SUMMED] = POST;
+
+  strcpy(name[POST_ELEMENT_VOLUME_SUMMED],"post_element_volume_summed");
+  type[POST_ELEMENT_VOLUME_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_ELEMENT_VOLUME_SUMMED] = 1;
+  no_index[POST_ELEMENT_VOLUME_SUMMED] = 1;
+  data_class[POST_ELEMENT_VOLUME_SUMMED] = POST;
+
+  strcpy(name[POST_ELEMENT_MASS_SUMMED],"post_element_mass_summed");
+  type[POST_ELEMENT_MASS_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_ELEMENT_MASS_SUMMED] = 1;
+  no_index[POST_ELEMENT_MASS_SUMMED] = 1;
+  data_class[POST_ELEMENT_MASS_SUMMED] = POST;
+
+  strcpy(name[POST_FORCE_GRAVITY_SUMMED],"post_force_gravity_summed");
+  type[POST_FORCE_GRAVITY_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_FORCE_GRAVITY_SUMMED] = ndim;
+  no_index[POST_FORCE_GRAVITY_SUMMED] = 1;
+  data_class[POST_FORCE_GRAVITY_SUMMED] = POST;
+
+  strcpy(name[POST_NODE_DOF_SUMMED],"post_node_dof_summed");
+  type[POST_NODE_DOF_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_NODE_DOF_SUMMED] = DATA_ITEM_SIZE;
+  fixed_length[POST_NODE_DOF_SUMMED] = 0;
+  no_index[POST_NODE_DOF_SUMMED] = 1;
+  data_class[POST_NODE_DOF_SUMMED] = POST;
+
   strcpy(name[POST_NODE_FACTOR],"post_node_factor");
   type[POST_NODE_FACTOR] = DOUBLE_PRECISION;
   data_length[POST_NODE_FACTOR] = 1;

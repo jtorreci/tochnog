@@ -52,6 +52,105 @@ static void post_point_search_default( void )
   post_point_search_eps = 1.e-3;
 }
 
+static long int post_item_requested( long int idat );
+
+// post_global *_summed items (C162, 2026-12-09), measured on the
+// Professional 02-08-2026 (two groups of quad4, densities 2 and 3,
+// gravity -10): node count, element count (non-empty elements, as
+// post_group_volume_summed), elements per group, total volume, total
+// mass (group density times element volume), total gravity force (mass
+// times the current force_gravity) and the sum of node_dof over the
+// active nodes. Computed on demand (target_item / control_print), as
+// post_group_volume_summed; the Professional prints them in every .dbs.
+static void post_global_summed( void )
+
+{
+  long int i=0, element=0, max_element=0, max_node=0, inod=0, group=0,
+    ngroup=0, nelement=0, nnode=0, ldum=0, element_empty=-NO, idum[1],
+    group_count[DATA_ITEM_SIZE];
+  double volume=0., density=0., total_volume=0., total_mass=0.,
+    gravity[MDIM], ddum[1], *node_dof=NULL, dof_sum[DATA_ITEM_SIZE];
+  long int want_node = post_item_requested( POST_NODE_SUMMED ),
+    want_element = post_item_requested( POST_ELEMENT_SUMMED ),
+    want_group = post_item_requested( POST_GROUP_SUMMED ),
+    want_volume = post_item_requested( POST_ELEMENT_VOLUME_SUMMED ),
+    want_mass = post_item_requested( POST_ELEMENT_MASS_SUMMED ),
+    want_gravity = post_item_requested( POST_FORCE_GRAVITY_SUMMED ),
+    want_dof = post_item_requested( POST_NODE_DOF_SUMMED );
+
+  if ( want_element || want_group || want_volume || want_mass ||
+       want_gravity ) {
+    array_set( group_count, 0, DATA_ITEM_SIZE );
+    db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+    for ( element=0; element<=max_element; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      element_empty = -NO;
+      db( ELEMENT_EMPTY, element, &element_empty, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( element_empty!=-NO && element_empty!=-FRONT ) continue;
+      nelement++;
+      group = 0;
+      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      volume = 0.;
+      db( ELEMENT_VOLUME, element, idum, &volume, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      total_volume += volume;
+      density = 0.;
+      db( GROUP_MATERI_DENSITY, group, idum, &density, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      total_mass += density * volume;
+      if ( group>=0 && group<DATA_ITEM_SIZE ) {
+        group_count[group]++;
+        if ( group+1>ngroup ) ngroup = group+1;
+      }
+    }
+    ldum = 1;
+    if ( want_element )
+      db( POST_ELEMENT_SUMMED, 0, &nelement, ddum, ldum, VERSION_NORMAL,
+        PUT );
+    if ( want_group && ngroup>0 )
+      db( POST_GROUP_SUMMED, 0, group_count, ddum, ngroup, VERSION_NORMAL,
+        PUT );
+    ldum = 1;
+    if ( want_volume )
+      db( POST_ELEMENT_VOLUME_SUMMED, 0, idum, &total_volume, ldum,
+        VERSION_NORMAL, PUT );
+    if ( want_mass )
+      db( POST_ELEMENT_MASS_SUMMED, 0, idum, &total_mass, ldum,
+        VERSION_NORMAL, PUT );
+    if ( want_gravity ) {
+      force_gravity_calculate( gravity );
+      for ( i=0; i<ndim; i++ ) gravity[i] *= total_mass;
+      ldum = ndim;
+      db( POST_FORCE_GRAVITY_SUMMED, 0, idum, gravity, ldum, VERSION_NORMAL,
+        PUT );
+    }
+  }
+
+  if ( want_node || want_dof ) {
+    array_set( dof_sum, 0., DATA_ITEM_SIZE );
+    db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+    for ( inod=0; inod<=max_node; inod++ ) {
+      if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+      nnode++;
+      if ( want_dof && db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {
+        node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+        for ( i=0; i<nuknwn && i<DATA_ITEM_SIZE; i++ )
+          dof_sum[i] += node_dof[i];
+      }
+    }
+    ldum = 1;
+    if ( want_node )
+      db( POST_NODE_SUMMED, 0, &nnode, ddum, ldum, VERSION_NORMAL, PUT );
+    if ( want_dof && nuknwn>0 ) {
+      ldum = nuknwn<DATA_ITEM_SIZE ? nuknwn : DATA_ITEM_SIZE;
+      db( POST_NODE_DOF_SUMMED, 0, idum, dof_sum, ldum, VERSION_NORMAL,
+        PUT );
+    }
+  }
+}
+
 // 1 when a target_item or a control_print asks for the data item idat
 // (the on-demand post results: post_force_edge_summed,
 // post_group_volume_summed).
@@ -169,6 +268,7 @@ static void post_count_data_volume( void )
     if ( ngroup>0 ) db( POST_GROUP_VOLUME_SUMMED, 0, idum, group_volume,
       ngroup, VERSION_NORMAL, PUT );
   }
+  post_global_summed();
 
   // strain_volume_* (F5 T5 U8): the initial volume of each set is stored
   // by strain_volume_setup (materi.cc); the absolute result is the summed

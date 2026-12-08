@@ -510,6 +510,7 @@ page lists its own in "Differences with the Professional version".
 - [post_data_factor](post_data_factor.md) — factors of post_data (6.925) (F5 T2 V9).
 - [post_data_result](post_data_result.md) — output of post_data (6.926) (F5 T2 V9).
 - [post_group_volume_summed](post_group_volume_summed.md) — volume per element group, on demand (6.937) (F5 T2 V9).
+- [post_global_summed](post_global_summed.md) — post_node / element / group / element_volume / element_mass / force_gravity / node_dof `_summed`, on demand (C162).
 - [post_node_factor](post_node_factor.md) — factor of post_node_result (6.946) (F5 T2 V9).
 - [post_node_rhside_ratio_method](post_node_rhside_ratio_method.md) — -post_node_rhside_free ratio (6.952) (F5 T2 V9).
 - [post_point_element_group](post_point_element_group.md) — post point search in one element group (6.954) (F5 T2 V9).
