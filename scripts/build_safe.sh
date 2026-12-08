@@ -2200,6 +2200,11 @@ run_ok "$T2026" group_time_bounda_dormant1
 run_ok "$T2026" contact_target_geometry_index1
 run_ok "$T2026" contact_target_geometry_index0
 run_ok "$T2026" contact_target_geometry_switch1
+# B1 (2026-12-08): on the default -fixed_in_space mesh the geometry
+# target tests the predicted contacter position (node + vel*dtime in
+# every iteration), not the stored node. Pro 02-08-2026: node 5 vely
+# 9.5649e-4, nodes 4/6 99.566. Before: no contact, vely 100.
+run_ok "$T2026" contact_target_geometry_fixed_mesh1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

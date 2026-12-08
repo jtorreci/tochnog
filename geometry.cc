@@ -102,7 +102,8 @@ static long int geometry_element_geometry_filter( long int inod, long int index 
 void geometry( long int inod, double co[], long int geometry_entity[],
   long int &in_geometry, double &factor, double normal[], 
   double &penetration, double projection[],
-  long int node_type, long int projection_type, long int version )
+  long int node_type, long int projection_type, long int version,
+  const double *coord_given )
 
 {
   int i=0, level=0;
@@ -138,7 +139,11 @@ void geometry( long int inod, double co[], long int geometry_entity[],
   entity = geometry_entity[0];
   index  = geometry_entity[1];
 
-  if ( inod>=0 ) {
+    // coord_given: node test (inod>=0, node filters kept) evaluated at
+    // caller-supplied coordinates, e.g. the predicted contacter position
+  if ( inod>=0 && coord_given!=NULL )
+    array_move( (double*) coord_given, coord, ndim );
+  else if ( inod>=0 ) {
     if      ( node_type==PLUS_DISPLACEMENT ) {
       db( NODE, inod, idum, coord, ldum, version, GET );
       if ( materi_displacement ) {

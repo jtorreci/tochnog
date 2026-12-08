@@ -2499,7 +2499,8 @@ void      generate_interface_triangle( long int icontrol );
  void      geometry( long int inod, double co[], long int geometry_entity[],
             long int &found, double &factor, double normal[],
             double &penetration, double projection[],
-            long int node_type, long int projection_type, long int version );
+            long int node_type, long int projection_type, long int version,
+            const double *coord_given=NULL );
  void      node_geometry_present_calculate( void );
  void      element_geometry_present_calculate( void );
  long int  element_in_geometry( long int element, long int geometry_entity[],

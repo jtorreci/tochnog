@@ -44,6 +44,41 @@ created and the dbs output keeps the user's spelling. Same pattern as
   1e4; before ~0), `pressed_rubber_cylinder` max |dof - Pro| 6e-7 (before
   0.10), `contac2` x = 1.0 (= Pro).
 
+## Contacter position (B1, 2026-12-08)
+
+- `geometry.cc`, `geometry()`: new optional last argument
+  `const double *coord_given=NULL` (declared in `tochnog.h`). With
+  `inod>=0` and `coord_given` set, the geometry is evaluated at those
+  coordinates while the node-number filters (`geometry_boundary`,
+  `geometry_mpc`, `geometry_element_geometry`, `geometry_element_group`)
+  still apply. A `geometry_node_type` override still re-reads the node.
+  Every other caller passes nothing and is unchanged.
+- `contact.cc`, `parallel_contact()`: the geometry-target branch passes
+  `geom_coord`, a copy of `cont_coord` (node + displacement + `vel*dtime`
+  on iteration 1, the same position as the element-target branch). On
+  iterations > 1, in every direction whose `OPTIONS_MESH` is
+  `-fixed_in_space` and without `materi_displacement`, `vel*dtime` is
+  added again, because the stored node never moves.
+- Cause: `248ce83` (2026-10-08) made `-fixed_in_space` the default mesh;
+  the branch had always read the NODE record through
+  `geometry(icont, ..., PLUS_DISPLACEMENT, ...)` and only worked while the
+  old `-follow_material` default moved the nodes.
+- Verification: `contact_target_geometry_fixed_mesh1` (fixed mesh,
+  inertia): node 5 vely 9.56488e-4, nodes 4/6 99.566 = Professional
+  02-08-2026 (9.564883e-4 / 99.565974); before: 100 everywhere. Same input
+  with `mesh -follow_material`: node 5 1.949e-4 (Pro 1.949e-4; before
+  0.39). sfnet `examp6` rc 0 (node 259 within 0.51 +- 0.02; before 8321
+  nodes, x 0.1875).
+- Not reproducible on the Professional: contact + inertia + `-diagonal`
+  crashes it (rc 139).
+- Differential against the base binary on the 8 sfnet inputs with a
+  geometry contact: `examp9` .dbs identical; `examp6` rc 1 -> 0;
+  `contac2`, `examp12`, `examp17` (stale B13/B3 targets) rc 1 both;
+  `ho_mech1` rc 0 both; `examp24` timeout (B4); `contac3` rc 0 -> 1, a
+  moving-mesh input that passed on the fixed mesh by chance (sigxx -0.28
+  for an expected -0.01); with `mesh -follow_material` it now passes and
+  the base failed. The Professional makes no contact there (C172).
+
 ## Pending
 
 - Element targets with `contact_target_element_group` need the mesh

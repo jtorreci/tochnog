@@ -50,7 +50,7 @@ page lists its own in "Differences with the Professional version".
 - [mesh_activate_gravity_time](mesh_activate_gravity_time.md) — gradual gravity activation (dams/dumping).
 - [strain_settlement_parameters](strain_settlement_parameters.md) — settlement creep strain model.
 - [contact_apply](contact_apply.md) — contact algorithm records (apply, plastic friction, targets).
-- [contact_target_geometry](contact_target_geometry.md) — Professional name of contact_geometry/_switch, every index (fixed 2026-10-07, K05/C5).
+- [contact_target_geometry](contact_target_geometry.md) — Professional name of contact_geometry/_switch, every index (fixed 2026-10-07, K05/C5); acts on the default fixed mesh (B1, 2026-12-08).
 - [contact_target_element_group](contact_target_element_group.md) — element-target contact; node_boundary generated automatically (fixed 2026-10-07, K05).
 - [control_print_history](control_print_history.md) — time history files `<record>_<index>_<item>.his` (Professional names).
 - [control_print_history_factor](control_print_history_factor.md) — multiply history output values.

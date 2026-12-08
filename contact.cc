@@ -144,6 +144,11 @@ void parallel_contact( void )
     if ( swit ) pri( "In routine CONTACT" );
 
     db( NUMBER_ITERATIONS, 0, &iteration, ddum, ldum, VERSION_NEW, GET );
+    // B1: per-direction fixed_in_space flag (options_mesh, set by top.cc)
+    long int options_mesh_contact[MDIM]={0,0,0};
+    array_set( options_mesh_contact, -FIXED_IN_SPACE, ndim );
+    db( OPTIONS_MESH, 0, options_mesh_contact, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
     // contact_heatgeneration is the legacy GNU name; contact_heat_generation
     // (manual 6.100) is the Professional name of the same factor (which part
     // of the frictional energy loss Q = eta*Ff*vf becomes heat on the
@@ -541,9 +546,25 @@ void parallel_contact( void )
                 assert( use_contact_geometry );
                   // contact_geometry and its switch were read by
                   // contact_geometry_get in the target test above
+                  // B1 (2026-12-08): test the contacter position used
+                  // by the element-target branch (node plus displacement
+                  // plus the explicit prediction), not the stored node
+                  // record; on a -fixed_in_space mesh the stored record
+                  // never moves and the contact never acted
+                  // on a fixed_in_space mesh without displacements the
+                  // node never moves: keep the material prediction in
+                  // every iteration, not only in the first one
+                double geom_coord[MDIM];
+                array_move( cont_coord, geom_coord, ndim );
+                if ( iteration!=1 && !materi_displacement ) {
+                  for ( idim=0; idim<ndim; idim++ ) {
+                    if ( options_mesh_contact[idim]==-FIXED_IN_SPACE )
+                      geom_coord[idim] += cont_vel[idim]*dtime;
+                  }
+                }
                 geometry( icont, ddum, contact_geometry, inside_target, rdum, 
                   normal_dir, penetration, ddum, PLUS_DISPLACEMENT, 
-                  PROJECT_ON_EDGE, VERSION_NEW );
+                  PROJECT_ON_EDGE, VERSION_NEW, geom_coord );
                 if ( inside_target ) {
                   if ( contact_geometry_switch==-YES ) {
                     array_multiply( normal_dir, normal_dir, -1., ndim );

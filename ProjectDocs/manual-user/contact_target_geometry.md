@@ -58,3 +58,33 @@ Implemented (2026-10-07, K05 / BACKLOG C5). Before, only index 0 was read
 and, when it was, the GNU aborted with "Program error detected for data:
 contact_geometry. Data is allocated in a parallel loop"; other indices were
 silently ignored.
+
+### Contact on a fixed mesh (2026-12-08, BACKLOG B1)
+
+The penetration test uses the contacting node's material position: the
+node coordinates, plus its displacement when `materi_displacement` is
+initialised, plus velocity times time step. On the default
+`-fixed_in_space` mesh (no `materi_displacement`) the node coordinates
+never move, so the velocity term is used in every equilibrium iteration;
+otherwise only in the first one (explicit prediction).
+
+Before, the geometry test read the stored node coordinates. On a fixed
+mesh a node that only touched the geometry never penetrated it, and the
+contact never acted (sfnet `examp6`: every node kept its initial velocity,
+the residue was zero and `control_mesh_refine_locally` refined every
+element, 8321 nodes instead of about 300).
+
+Example: `validation-suite/test-2026/contact_target_geometry_fixed_mesh1.dat`,
+two quad4 moving up at vely 100 against the circle `geometry_point 1 0.5
+1.3 0.3`, with `inertia_apply -yes`. Node 5 ends at vely 9.5649e-4 and
+nodes 4/6 at 99.566, the same as the Professional 02-08-2026.
+
+## Differences with the Professional version
+
+- With contact, `inertia_apply -yes` and `solver -diagonal` the
+  Professional 02-08-2026 crashes (segmentation fault on the first step);
+  the GNU runs.
+- sfnet `contac3` (2D, `geometry_line`, nodes starting 0.01 beyond the
+  line): the Professional 02-08-2026 gives no contact on a fixed or moving
+  mesh; the GNU pushes the nodes out. Not measured yet (BACKLOG C172).
+
