@@ -7,10 +7,11 @@
   the axis, hex8 quadrilaterals outside), 2 steps in 2D, the sweep over
   60 degrees, 2 steps in 3D (t = 4). Axial displacement of the top:
     analytic (uniform field):  -0.002
-    3D (targets): axis node 7 -0.00205755336, node 9 (r 1) -0.00185477220
-    2D axisymmetric:  axis -0.00073911552, r 1 -0.00234838732
-  (the 2D run lumps the edge load at the node radius, area.cc, so the
-  axis node gets none). )
+    3D (targets): axis node 7 -0.00206131992, node 9 (r 1) -0.00185202712
+    2D axisymmetric:  uniform -0.002 (consistent edge load, C155)
+  (before 2026-12-08 the 2D run lumped the edge load at the node
+  radius, area.cc: axis -0.00073911552, r 1 -0.00234838732, and the 3D
+  targets were -0.00205755336 / -0.00185477220). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -52,7 +53,7 @@ control_mesh_rotate 10 18
 control_mesh_rotate_angle 10 60.
 control_timestep 20 1. 2.
 target_item 0 -node_dof 7 -disy
-target_value 0 -0.00205755335808 1.e-11
+target_value 0 -0.00206131992274 1.e-11
 target_item 1 -node_dof 9 -disy
-target_value 1 -0.00185477220239 1.e-11
+target_value 1 -0.00185202712254 1.e-11
 end_data

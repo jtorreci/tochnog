@@ -441,6 +441,53 @@ static long int border_nodes_hex27[] =  {
    6,  7,  8, 15, 16, 17, 24, 25, 26,
    0,  3,  6,  9, 12, 15, 18, 21, 24};
 
+// C155 (2026-12-08): consistent axisymmetric radius of side node a,
+// integral( N_a r ds ) / integral( N_a ds ), on a 2D side of nnol_side
+// equally spaced nodes (side node order along the edge). The edge load
+// of node a is then (its plane weight) x 2 pi r_eff. Before, the node
+// radius r_a was used: a uniform pressure on the top of a cylinder gave
+// the axis node no load (the Professional 02-08-2026 integrates it
+// consistently: uniform field, probe c155).
+static double axisym_side_radius( long int nnol_side, long int side_nodes[],
+  double coord[], long int a )
+{
+  const double gp[4] = { -0.861136311594052575, -0.339981043584856265,
+    0.339981043584856265, 0.861136311594052575 };
+  const double gw[4] = { 0.347854845137453857, 0.652145154862546143,
+    0.652145154862546143, 0.347854845137453857 };
+  long int ig=0, i=0, j=0;
+  double xs[MNOL], N[MNOL], dN[MNOL], num=0., den=0., r=0., tx=0., ty=0.,
+    jac=0., term=0.;
+
+  if ( nnol_side<2 ) return coord[side_nodes[a]*ndim];
+  for ( i=0; i<nnol_side; i++ ) xs[i] = -1. + 2.*i/(nnol_side-1);
+  for ( ig=0; ig<4; ig++ ) {
+    for ( i=0; i<nnol_side; i++ ) {
+      N[i] = 1.; dN[i] = 0.;
+      for ( j=0; j<nnol_side; j++ )
+        if ( j!=i ) N[i] *= ( gp[ig]-xs[j] ) / ( xs[i]-xs[j] );
+      for ( long int k=0; k<nnol_side; k++ ) {
+        if ( k==i ) continue;
+        term = 1. / ( xs[i]-xs[k] );
+        for ( j=0; j<nnol_side; j++ )
+          if ( j!=i && j!=k ) term *= ( gp[ig]-xs[j] ) / ( xs[i]-xs[j] );
+        dN[i] += term;
+      }
+    }
+    r = tx = ty = 0.;
+    for ( i=0; i<nnol_side; i++ ) {
+      r  += N[i]*coord[side_nodes[i]*ndim+0];
+      tx += dN[i]*coord[side_nodes[i]*ndim+0];
+      ty += dN[i]*coord[side_nodes[i]*ndim+1];
+    }
+    jac = sqrt( tx*tx + ty*ty );
+    num += gw[ig]*N[a]*r*jac;
+    den += gw[ig]*N[a]*jac;
+  }
+  if ( scalar_dabs(den)<=1.e-30 ) return coord[side_nodes[a]*ndim];
+  return num/den;
+}
+
   // things with area integral, e.g. convection, radiation, element_edge force
 
 void area( long int element, long int name, 
@@ -996,7 +1043,10 @@ void area( long int element, long int name,
                   array_move( &quad_side_n[inol_side*ndim], normal, ndim );
                 }
                 if ( axisymmetric==-YES ) {
-                  radius = new_coord[inol*ndim];
+                  radius = ( ndim==2 ) ?
+                    axisym_side_radius( nnol_side, &sides[iside*nnol_side],
+                      new_coord, inol_side ) :
+                    new_coord[inol*ndim];
                   area_size = ar * 2. * PIRAD * radius;
                 }
                 else

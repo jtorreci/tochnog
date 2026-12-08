@@ -2222,6 +2222,9 @@ run_ok "$T2026" hardsoil_stress_pressure_history_both1
 # C106 (2026-12-08): control_reset_value_dof + a spatial reset record use
 # separate buffers (Professional temp 1 / 3 / 5; before 1 / 2.111 / 4.222).
 run_ok "$T2026" control_reset_value_dof_spatial1
+# C155 (2026-12-08): consistent axisymmetric edge load (= Professional:
+# uniform field under a uniform top pressure; before the axis was unloaded).
+run_ok "$T2026" axisym_edge_load_consistent1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,
