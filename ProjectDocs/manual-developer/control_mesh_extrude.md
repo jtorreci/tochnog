@@ -69,8 +69,10 @@ two converted interface hex8 differs, `interface_convert`), and the probes
 of the tests below. `force11`, `extrude_quad9_shared_nodes1` and
 `post_point_extrude_hex27_1`: the same coordinates and nodal results as
 before U5a (by coordinates, 7e-9 of a scale of 819), new numbers.
-`other/extrude2` still stops in both binaries (GNU: `point_el` has no
-`-prism6` for its `post_point`, BACKLOG C125). `other/safety2` and
+`other/extrude2` runs in both binaries since the prism6 `point_el`
+(U5b) and the prism6 face tables of `area()` (C46c): sigxx -1, disx
+-4.901e-07 in both (BACKLOG C125 closed 2026-12-09, test
+`extrude2_prism6_force_edge1`). `other/safety2` and
 `validation_14_mesh` cannot run in the GNU for other reasons
 (`safety_slip`, `change_dataitem_time_until_data`).
 
