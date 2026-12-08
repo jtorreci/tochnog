@@ -2140,16 +2140,30 @@ void input_control_input( long int icontrol )
       array_set( dworkmnol, 0., mnolnuknwn );
       array_set( dworknei, 0., length_nei );
       dworknei[length_nei-1] = 1;
+      double time_current=0.;
+      db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
       db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
       for ( ielem=0; ielem<=max_elem; ielem++ ) {
         if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
         if ( !db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) )
           db( ELEMENT_INTPNT_DOF, ielem, idum, dworkmnol, mnolnuknwn,
             VERSION_NORMAL, PUT );
+          // C96 (2026-12-08): a new element is new material and starts
+          // with zero integration-point state (stress, strains, history),
+          // as the Professional 02-08-2026, instead of interpolating the
+          // node values (ELEMENT_DOF_INITIALISED 0, the rule of the mesh
+          // operations, which refine existing material)
         if ( !db_active_index( ELEMENT_DOF_INITIALISED, ielem,
-            VERSION_NORMAL ) )
-          db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one,
+            VERSION_NORMAL ) ) {
+          db( ELEMENT_DOF_INITIALISED, ielem,
+            options_element_dof==-YES ? &one : &zero, ddum, one,
             VERSION_NORMAL, PUT );
+            // and the incremental nodal recovery treats it as a birth
+            // in its first step (absolute form, STRAIN-RECOVERY-BIRTH)
+          if ( options_element_dof==-YES )
+            element_recovery_birth_control_input( ielem, time_current );
+        }
         if ( !db_active_index( NONLOCAL_ELEMENT_INFO, ielem,
             VERSION_NORMAL ) )
           db( NONLOCAL_ELEMENT_INFO, ielem, idum, dworknei, length_nei,

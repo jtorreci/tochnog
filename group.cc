@@ -166,6 +166,28 @@ long int group_time_alive( long int element_group, double time_total )
 // with the absolute form, so a node it shares with older elements gets the
 // weighted average of the current point stresses, as the Professional
 // 02-08-2026, instead of keeping the old value of the older elements.
+// C96 (2026-12-08): the elements control_input adds enter as a birth in
+// their first step (the step that starts at the time they were added).
+static double *control_input_birth_time = NULL;
+static long int control_input_birth_length = 0;
+
+void element_recovery_birth_control_input( long int element,
+  double time_current )
+{
+  if ( element<0 ) return;
+  if ( element>=control_input_birth_length ) {
+    long int new_length = element + 1 + 64, i=0;
+    double *tmp = get_new_dbl( new_length );
+    for ( i=0; i<new_length; i++ )
+      tmp[i] = i<control_input_birth_length ?
+        control_input_birth_time[i] : -DBL_MAX;
+    if ( control_input_birth_time!=NULL ) delete[] control_input_birth_time;
+    control_input_birth_time = tmp;
+    control_input_birth_length = new_length;
+  }
+  control_input_birth_time[element] = time_current;
+}
+
 long int element_recovery_birth( long int element, long int element_group )
 {
   long int ldum=0, idum[1];
@@ -175,6 +197,8 @@ long int element_recovery_birth( long int element, long int element_group )
     GET_IF_EXISTS );
   db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
   double time_new = time_current + dtime;
+  if ( element>=0 && element<control_input_birth_length &&
+       control_input_birth_time[element]==time_current ) return 1;
   if ( db_active_index( GROUP_TIME, element_group, VERSION_NORMAL ) ||
        db_active_index( GROUP_TIME_FILL, element_group, VERSION_NORMAL ) ) {
     if ( group_time_alive( element_group, time_new ) &&

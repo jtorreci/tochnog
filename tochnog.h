@@ -2288,6 +2288,8 @@ long int  strain_volume_eigen( long int element, long int element_group,
             double &eigen_old, double &eigen_new );
 long int  group_time_alive( long int element_group, double time_total );
 long int  element_recovery_birth( long int element, long int element_group );
+void      element_recovery_birth_control_input( long int element,
+            double time_current );
 long int  node_recovery_death( long int inod );
 long int  element_group_applied( long int element_group );
 long int  element_group_apply_active( void );

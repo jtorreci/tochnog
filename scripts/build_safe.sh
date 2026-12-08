@@ -5582,6 +5582,7 @@ fi
 CIDIR="/tmp/control_input_isolated"
 for ci in "control_input1 group_materi_elasti_young 0 2000 end_data" \
           "control_input2 node 5 0 2 node 6 1 2 element 2 -quad4 3 4 5 6 end_data" \
+          "control_input_newelem1 node 5 0 2 node 6 1 2 element 2 -quad4 3 4 5 6 end_data" \
           "control_input_error1 ( comment ) group_materi_elasti_young 0 2000 end_data"; do
   read -r cit cic <<< "$ci"
   rm -rf "$CIDIR" && mkdir -p "$CIDIR" && cp "$T2026/$cit.dat" "$CIDIR/" && \

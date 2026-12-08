@@ -37,7 +37,7 @@ page lists its own in "Differences with the Professional version".
 - [mrange](mrange.md) — initialization keywords mrange / [mstring](mstring.md): `input_initia_limit()`, `input_mrange_check()`, define limit in `input.cc` (F5).
 - [groundflow_apply](groundflow_apply.md) — record `GROUNDFLOW_APPLY`, `groundflow_apply_transform()` (general.cc) in `top()`, element gate in elem.cc (F5).
 - [linear_calculation_apply](linear_calculation_apply.md) — record `LINEAR_CALCULATION_APPLY`, `linear_calculation_apply_transform()` (general.cc) in `top()` (F5).
-- [control_input](control_input.md) — record `CONTROL_INPUT`, `input_control_input()` / `input_simple_records()` (input.cc, shared with the runtime file) (F5).
+- [control_input](control_input.md) — record `CONTROL_INPUT`, `input_control_input()` / `input_simple_records()` (input.cc, shared with the runtime file); new elements `element_dof_initialised` 1 (F5, C96).
 - [check_error](check_error.md) — suppress "Error" messages.
 - [check_warning](check_warning.md) — suppress "Warning" messages.
 

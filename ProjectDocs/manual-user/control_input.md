@@ -39,17 +39,25 @@ group_materi_elasti_young 0 2000
 end_data
 ```
 
+A new element is new material: its integration points start with zero
+state (stress, strains, history variables), as in the Professional
+02-08-2026, and do not take over the values of the nodes it shares with
+the old mesh (BACKLOG C96, 2026-12-08). Elements that a mesh operation
+adds by refinement keep interpolating the node values. With
+`options_element_dof -no` (no integration-point storage) the element
+still starts from the node values; the Professional was not measured
+there.
+
 Tests (run by `scripts/build_safe.sh` in an isolated directory that holds
 the `1.dat`): `validation-suite/test-2026/control_input1` (Young's modulus
 replaced at index 1: sigyy -50 = Professional), `control_input2` (a node
-pair and an element added), `control_input_error1` (comment in the file).
+pair and an element added; the shared nodes average to sigyy -5 =
+Professional), `control_input_newelem1` (the same extension without
+motion in the second step: the new element starts at zero, the shared
+nodes average to -10 = Professional), `control_input_error1` (comment in
+the file).
 
 ## Differences with the Professional version
 
-- A new element starts its integration-point state from the node values
-  (as every element a GNU mesh operation adds); the Professional starts it
-  otherwise. In `control_input2` the nodes of the new element only agree
-  (sigyy 20); the shared nodes average to -10 in the GNU and -5 in the
-  Professional (DIVERGENCES `CTRL-INPUT-NEWELEM`, class C; BACKLOG C96).
 - The manual says the piece of input "needs to be closed by two end_data
   statements"; both programs stop at the first `end_data`.

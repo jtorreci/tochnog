@@ -3,11 +3,10 @@ F5 W1 U6: control_input with a mesh extension (Professional 02-08-2026
  probe): 1.dat = "node 5 0 2 node 6 1 2 element 2 -quad4 3 4 5 6 end_data"
  (build_safe.sh, isolated directory); the nodes 5 and 6 are fixed by
  bounda_dof 3. The second step stretches the new element: node 5 sigyy
- 20 (= Professional 02-08-2026). The integration-point state of the new
- element starts from the node values in the GNU (as for every element a
- mesh operation adds); the Professional starts it otherwise, so the shared
- nodes 3 and 4 average to sigyy -10 in the GNU and -5 in the Professional
- (DIVERGENCES CTRL-INPUT-NEWELEM, class C).)
+ 20 (= Professional 02-08-2026). The new element starts with zero
+ integration-point state (C96, as the Professional), so the shared nodes
+ 3 and 4 average to sigyy -5 (the GNU interpolated the node values before
+ and gave -10).)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -35,4 +34,8 @@ target_item 0 -node_dof 5 -sigyy
 target_value 0 20. 1.e-6
 target_item 1 -node_dof 6 -sigyy
 target_value 1 20. 1.e-6
+target_item 2 -node_dof 3 -sigyy
+target_value 2 -5. 1.e-6
+target_item 3 -node_dof 4 -sigyy
+target_value 3 -5. 1.e-6
 end_data
