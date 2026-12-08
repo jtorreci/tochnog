@@ -12,8 +12,8 @@ Branch: fix/c157-hardsoil (from dev/solver-interface). Delivery: ask-on-risk. Te
 ## Tasks
 
 - T1 S1 inline — done: Professional probes (scratch c157b) found five causes, see L3.
-- T2 S2 inline — done: plasti.cc, stress.cc, check.cc, database.cc, tests renamed -sph -> -hshis; suite 1740 OK / 0 FALLO, audit 0; A/B see L4.
-- T3 S2 inline — done: 4 tests retargeted to Professional values, 3 new tests (RED on the base), user/dev docs, BACKLOG, DIVERGENCES (B row closed, class D HARDSOIL-SWITCH-ROUNDOFF), SEGUIMIENTO.
+- T2 S2 inline — done (b75e530): plasti.cc, stress.cc, check.cc, database.cc, tests renamed -sph -> -hshis; suite 1740 OK / 0 FALLO, audit 0; A/B see L4.
+- T3 S2 inline — done (b75e530): 4 tests retargeted to Professional values, 3 new tests (RED on the base), user/dev docs, BACKLOG, DIVERGENCES (B row closed, class D HARDSOIL-SWITCH-ROUNDOFF), SEGUIMIENTO.
 
 ## Log
 
