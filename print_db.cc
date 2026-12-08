@@ -19,6 +19,20 @@
 
 #include "tochnog.h"
 
+// C91/C150: force_element_edge_water stores its Professional switch
+// (force_edge_water index -yes/-no) as the negative YES/NO enum in a
+// DOUBLE record. Print the keyword, as the Professional .dbs does, so the
+// file reads back and does not depend on the enum numbering.
+static const char *print_db_double_keyword( long int idat, long int index,
+  long int version, double value )
+{
+  if ( labs(idat)!=FORCE_ELEMENT_EDGE_WATER ) return NULL;
+  if ( db_len( idat, index, version )!=1 ) return NULL;
+  if ( value==-(double)YES ) return "-yes";
+  if ( value==-(double)NO ) return "-no";
+  return NULL;
+}
+
 void print_database( long int icontrol, long int version, long int data_number )
 
 {
@@ -183,11 +197,17 @@ void print_database( long int icontrol, long int version, long int data_number )
                     }
                   }
                   else if ( db_type(idat)==DOUBLE_PRECISION ) {
+                    const char *kw = print_db_double_keyword( idat, index,
+                      version, dval[i] );
                     if ( data_number==-YES || data_number==-EVERYTHING ||
-                        data_number==-PRINT_LASTDATABASE )
-                      out  << " " << dval[i];
-                    else
-                      cout << " " << dval[i];
+                        data_number==-PRINT_LASTDATABASE ) {
+                      if ( kw ) out << " " << kw;
+                      else out << " " << dval[i];
+                    }
+                    else {
+                      if ( kw ) cout << " " << kw;
+                      else cout << " " << dval[i];
+                    }
                   }
                 }
                 l = db_len( idat, index, version );
@@ -313,7 +333,10 @@ void print_partialname( long int icontrol, long int version,
                     cout << " " << int_data[i];
                 }
                 else if ( db_type(idat)==DOUBLE_PRECISION ) {
-                  cout << " " << dval[i];
+                  const char *kw = print_db_double_keyword( idat, index,
+                    version, dval[i] );
+                  if ( kw ) cout << " " << kw;
+                  else cout << " " << dval[i];
                 }
               }
               l = db_len( idat, index, version );

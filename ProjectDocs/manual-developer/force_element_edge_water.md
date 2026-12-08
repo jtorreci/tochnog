@@ -106,6 +106,16 @@ elementos), así que el registro parse-only es suficiente para el test.
   WATER-EDGE-REFERENCE, class D, owner 2026-11-28). Guard
   `test-2026/force_edge_water_current_depth1` (sigxx -130017.454).
 
+## Printing the switch (C91/C150, 2026-12-08)
+
+`print_db.cc` `print_db_double_keyword()`: a one-value
+`FORCE_ELEMENT_EDGE_WATER` record holding `-YES` / `-NO` (the switch form
+stored by `input.cc`) prints as `-yes` / `-no` in both print paths of
+`print_database()`, as the Professional .dbs does; the number depended on
+the enum numbering (-1472 at the time). Still the GNU record name
+(`force_element_edge_water`); the Professional prints the user name
+`force_edge_water`. Test `force_edge_water_dbs_keyword1`.
+
 ## Pendiente
 
 - `force_edge_water -no` se parsea pero no tiene semántica de apagado

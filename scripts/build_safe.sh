@@ -5288,6 +5288,9 @@ pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
 # C163 (2026-12-08): node_mesh per node / dimension
 pv_case node_mesh1 'node 4 at (2, 1), node 3 at (0, 1)' \
   'grep -Eq "^ *node +4 +2 +1 *$" ${t}.dbs && grep -Eq "^ *node +3 +0 +1 *$" ${t}.dbs'
+# C91/C150 (2026-12-08): the force_edge_water switch prints as a keyword
+pv_case force_edge_water_dbs_keyword1 'force_element_edge_water 10 -yes in the .dbs' \
+  'grep -Eq "^force_element_edge_water +10 +-yes *$" ${t}.dbs'
 # C167 (2026-12-08): control_print_database -no prints nothing (= Professional)
 pv_case control_print_database_no1 'only <base>.dbs, no tn.tmp' \
   '[ "$(ls *.dbs | tr "\n" " ")" = "${t}.dbs " ] && ! ls tn.tmp >/dev/null 2>&1'
