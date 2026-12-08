@@ -7000,6 +7000,8 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   
   strcpy(name[MATRIX_LAPACK],"matrix_lapack");
   strcpy(name[MATRIX_PARDISO],"matrix_pardiso");
+  strcpy(name[MATRIX_CHOLMOD],"matrix_cholmod");
+  strcpy(name[MATRIX_UMFPACK],"matrix_umfpack");
 
   strcpy(name[MAXFRE],"maxfre");
 

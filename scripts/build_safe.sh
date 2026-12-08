@@ -79,6 +79,21 @@ else
   exit 1
 fi
 
+# SuiteSparse (optional): CHOLMOD / UMFPACK for -matrix_cholmod /
+# -matrix_umfpack (so_linear.cc). Built without root by
+# scripts/build_suitesparse.sh; linked statically when present, otherwise
+# the build defines nothing and those types stop with an error.
+SS_DIR="$REPO_DIR/external-downloads/suitesparse-7.14.1"
+SS_INC=""
+SS_A=""
+if [ -f "$SS_DIR/lib/libcholmod.a" ] && [ -f "$SS_DIR/lib/libumfpack.a" ]; then
+  SS_INC="-DTN_SUITESPARSE -I$SS_DIR/include/suitesparse"
+  SS_A="$SS_DIR/lib/libumfpack.a $SS_DIR/lib/libcholmod.a $SS_DIR/lib/libamd.a $SS_DIR/lib/libcamd.a $SS_DIR/lib/libcolamd.a $SS_DIR/lib/libccolamd.a $SS_DIR/lib/libsuitesparseconfig.a"
+  echo "==> SuiteSparse 7.14.1 local (CHOLMOD / UMFPACK): external-downloads/suitesparse-7.14.1"
+else
+  echo "==> SuiteSparse not found: -matrix_cholmod / -matrix_umfpack disabled (scripts/build_suitesparse.sh)"
+fi
+
 # SQLite (optional, for tabular export). The header may come from the
 # system (libsqlite3-dev) or from external-downloads/numlib-runtime/include
 # (header extracted from a .deb for machines without the dev package);
@@ -113,10 +128,10 @@ fi
 # appended, so a later -O1 / -O0 in it still wins (sanitizer targets).
 MAKE_FLAGS=( "SYS_FILE=sysposix" "OBJ=o" "BCPP=" "VCPP="
   "COMPILER_C=gcc" "COMPILER_CPP=g++"
-  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SQLITE_INC $TN_EXTRA_FLAGS"
+  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $SQLITE_INC $TN_EXTRA_FLAGS"
   "LINK_FLAGS_BEFORE=" )
 
-LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
+LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A $SS_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
 
 echo "==> Limite de memoria por proceso: $TN_MEMLIMIT_KB"
 ulimit -v "$TN_MEMLIMIT_KB" 2>/dev/null || echo "    (no se pudo aplicar ulimit, continuando)"
@@ -1545,6 +1560,41 @@ if grep -aq "Solving using Lapack Band Solver" /tmp/matrix_lapack1_safe.out; the
   check_ok "matrix_lapack1 (band LU banner)"
 else
   check_fail "matrix_lapack1" "band LU banner missing"
+fi
+# SuiteSparse (2026-12-07, GNU extension): -matrix_cholmod (sparse
+#   Cholesky, ten steps reusing the symbolic analysis) and -matrix_umfpack
+#   (sparse LU) on the analytic bar; -matrix_cholmod on a non-symmetric
+#   system (mesh_activate_gravity_time1 model, Professional targets) warns
+#   ONCE and solves with UMFPACK. Only in a build with SuiteSparse.
+if [ -n "$SS_A" ]; then
+  run_ok "$T2026" matrix_cholmod1
+  if grep -aq "Solving with CHOLMOD" /tmp/matrix_cholmod1_safe.out &&
+     ! grep -aq "Warning: -matrix_cholmod" /tmp/matrix_cholmod1_safe.out; then
+    check_ok "matrix_cholmod1 (CHOLMOD banner, no UMFPACK fallback)"
+  else
+    check_fail "matrix_cholmod1" "CHOLMOD banner missing or UMFPACK fallback"
+  fi
+  run_ok "$T2026" matrix_umfpack1
+  if grep -aq "Solving with UMFPACK" /tmp/matrix_umfpack1_safe.out; then
+    check_ok "matrix_umfpack1 (UMFPACK banner)"
+  else
+    check_fail "matrix_umfpack1" "UMFPACK banner missing"
+  fi
+  run_ok "$T2026" matrix_cholmod_unsymmetric1
+  if [ "$(grep -ac 'Warning: -matrix_cholmod: the matrix is not symmetric' /tmp/matrix_cholmod_unsymmetric1_safe.out)" = "1" ]; then
+    check_ok "matrix_cholmod_unsymmetric1 (one not-symmetric warning, UMFPACK)"
+  else
+    check_fail "matrix_cholmod_unsymmetric1" "expected exactly one not-symmetric warning"
+  fi
+  run_ok "$T2026" matrix_umfpack_singular1
+  if [ "$(grep -ac 'Warning: -matrix_umfpack: the matrix is singular to working precision' /tmp/matrix_umfpack_singular1_safe.out)" = "1" ] && \
+     grep -aq "solving with the iterative Bi-CG solver for the rest of the calculation" /tmp/matrix_umfpack_singular1_safe.out; then
+    check_ok "matrix_umfpack_singular1 (one singular warning, Bi-CG)"
+  else
+    check_fail "matrix_umfpack_singular1" "expected one singular warning and the Bi-CG fallback"
+  fi
+else
+  echo "    matrix_cholmod1 / matrix_umfpack1 / matrix_cholmod_unsymmetric1 / matrix_umfpack_singular1: skipped (no SuiteSparse)"
 fi
 # F4 T9 / C43 (2026-10-10): -matrix_pardiso is solved with SuperLU (so.cc;
 #   old GNU: always the Bi-CG) and falls back to the Bi-CG when the SuperLU

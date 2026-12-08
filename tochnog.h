@@ -2070,6 +2070,11 @@ enum {
   ELEMENT_INTPNT_COORD,
   ELEMENT_INTPNT_DETF,
   ELEMENT_INTPNT_DOF_AVERAGE,
+  // -matrix_cholmod / -matrix_umfpack solver types (2026-12-07): SuiteSparse
+  // direct solvers (so_linear.cc); appended so earlier enums keep their values
+  // (.dbs files store them).
+  MATRIX_CHOLMOD,
+  MATRIX_UMFPACK,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns

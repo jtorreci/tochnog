@@ -402,6 +402,9 @@ static long int disp_primary_gate( long int task )
 // rest of the run uses the Bi-CG directly (a failed dgssv leaks its
 // workspace, so repeated attempts would eat the room left for the Bi-CG).
 static long int solve_pardiso_superlu_failed = 0;
+// -matrix_cholmod / -matrix_umfpack failed once (singular to working
+// precision, out of memory): the Bi-CG solves for the rest of the run
+static long int solve_suitesparse_failed = 0;
 static long int solve_proc_kb( const char *file, const char *key )
 
 {
@@ -559,6 +562,7 @@ void solve( long int task )
     new_node=0, ldum=0, succesful=0, test1=0, test2=0,
     nthread=1, band_solver=0, bicg_solver=0,
     petsc_solver=0, superlu_solver=0, pardiso_superlu=0, use_node_lhside=0, 
+    suitesparse_kind=0, 
     idum[1], control_eigen[2], *node_bounded=NULL, *dof_principal=NULL, 
     *node_node=NULL, *dof_label=NULL, *dof_type=NULL,
     *element_matrix_unknowns=NULL,
@@ -704,6 +708,21 @@ void solve( long int task )
             bicg_solver = 1;
           }
 	}
+
+  /*----- SuiteSparse (GNU extension, 2026-12-07): -matrix_cholmod (sparse
+    Cholesky, UMFPACK when the system is not symmetric positive definite)
+    and -matrix_umfpack (sparse LU). Only in a build with SuiteSparse
+    (scripts/build_suitesparse.sh, TN_SUITESPARSE). */
+  if ( task==-MATRIX_CHOLMOD || task==-MATRIX_UMFPACK ) {
+    if ( !linear_suitesparse_available() ) {
+      pri( "Error: -matrix_cholmod and -matrix_umfpack need SuiteSparse: "
+        "run scripts/build_suitesparse.sh and rebuild." );
+      exit(TN_EXIT_STATUS);
+    }
+    if ( solve_suitesparse_failed ) bicg_solver = 1;
+    else suitesparse_kind = ( task==-MATRIX_CHOLMOD ) ?
+      LINEAR_SOLVER_CHOLMOD : LINEAR_SOLVER_UMFPACK;
+  }
 
   // ---------------------------------------------------------------------
   // DEV-B displacement-primary transient branch (materi_dynamic < 1,
@@ -891,6 +910,7 @@ void solve( long int task )
   if      ( bicg_solver ) linear_kind = LINEAR_SOLVER_BICG;
   else if ( petsc_solver ) linear_kind = LINEAR_SOLVER_PETSC;
   else if ( superlu_solver ) linear_kind = LINEAR_SOLVER_SUPERLU;
+  else if ( suitesparse_kind ) linear_kind = suitesparse_kind;
   else if ( band_solver ) linear_kind = LINEAR_SOLVER_BAND;
   LinearSolver *linear_solver = linear_solver_create( linear_kind,
     pardiso_superlu, nthread, icontrol ), *linear_fallback = NULL;
@@ -1245,9 +1265,15 @@ void solve( long int task )
     // it stops the run itself when dgbsv fails).
     if ( linear_solver!=NULL && linear_solver->kind()!=LINEAR_SOLVER_BICG ) {
       succesful = linear_solver->solve( solve_b );
-      if ( !succesful && pardiso_superlu ) {
+      if ( !succesful && ( pardiso_superlu || suitesparse_kind ) ) {
         static long int warned_pardiso_bicg = 0;
-        if ( !warned_pardiso_bicg ) {
+        if ( suitesparse_kind ) {
+          // CHOLMOD / UMFPACK printed why; the Bi-CG from now on
+          pri( "  solving with the iterative Bi-CG solver "
+            "for the rest of the calculation" );
+          solve_suitesparse_failed = 1;
+        }
+        else if ( !warned_pardiso_bicg ) {
           pri( "Warning: SuperLU failed for -matrix_pardiso - "
             "falling back to the iterative Bi-CG solver "
             "(for the rest of the calculation)" );
@@ -1259,7 +1285,7 @@ void solve( long int task )
           solve_b[ilocal] = solve_b_temp[ilocal+1];
         array_set( solve_x, 0., solve_nlocal );
         bicg_solver = 1;
-        solve_pardiso_superlu_failed = 1;
+        if ( pardiso_superlu ) solve_pardiso_superlu_failed = 1;
         // the SuperLU lists stay allocated until the end of solve() (the
         // memory budget of the retries below is measured with them)
         linear_fallback = linear_solver_create( LINEAR_SOLVER_BICG, 0,

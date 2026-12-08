@@ -25,6 +25,7 @@ page lists its own in "Differences with the Professional version".
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
 - [linear_solver_interface](linear_solver_interface.md) — the solvers behind one interface (2026-12-07): same records, identical results; test `matrix_lapack1` (band LU).
+- [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md) — `-matrix_cholmod` / `-matrix_umfpack`: SuiteSparse sparse Cholesky / LU (GNU extension, 2026-12-07); CHOLMOD falls back to UMFPACK on non-symmetric systems, both to the Bi-CG on singular ones.
 - [check_element_shape](check_element_shape.md) — warn about distorted elements.
 - [check_memory](check_memory.md) — report peak memory usage.
 - [check_memory_usage](check_memory_usage.md) — record peak memory usage result.

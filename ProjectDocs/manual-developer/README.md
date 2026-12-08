@@ -25,6 +25,7 @@ page lists its own in "Differences with the Professional version".
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
 - [linear_solver_interface](linear_solver_interface.md) — `so_linear.h/.cc`: `LinearSolver` (setup / add / add_node_diagonal / solve) with band LU, SuperLU, PETSc and Bi-CG backends; fallback chain in `solve()`; bit-identical A/B; how to add a backend.
+- [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md) — `SuiteSparseSolver` (so_linear.cc), `scripts/build_suitesparse.sh`, `TN_SUITESPARSE`; symmetry test, analysis reuse, rcond singular check, enums appended before `LAST_DUMMY`.
 - [check_element_shape](check_element_shape.md) — warn about distorted elements.
 - [check_memory](check_memory.md) — report peak memory usage.
 - [check_memory_usage](check_memory_usage.md) — record peak memory usage result.

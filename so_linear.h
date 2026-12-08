@@ -9,7 +9,8 @@
 //
 // Backends (so_linear.cc): band LU (LAPACK dgbsv, -matrix_lapack and the
 // eigen route), SuperLU (-matrix_superlu, -matrix_pardiso), PETSc (only
-// with PETSC_USE) and the iterative Bi-CG (so_bicg.cc). The fallbacks
+// with PETSC_USE), the iterative Bi-CG (so_bicg.cc) and, with SuiteSparse,
+// CHOLMOD (-matrix_cholmod) and UMFPACK (-matrix_umfpack). The fallbacks
 // between them (Bi-CG -> SuperLU retry -> band LU retry; -matrix_pardiso
 // SuperLU -> Bi-CG) stay in so.cc, solve_linear_system().
 //
@@ -27,7 +28,9 @@ enum LinearSolverKind {
   LINEAR_SOLVER_BICG,      // iterative Bi-CG / CG (so_bicg.cc)
   LINEAR_SOLVER_SUPERLU,   // direct sparse LU (so_suplu.c)
   LINEAR_SOLVER_PETSC,     // PETSc KSP (so_petsc.c, PETSC_USE only)
-  LINEAR_SOLVER_BAND       // direct band LU (LAPACK dgbsv)
+  LINEAR_SOLVER_BAND,      // direct band LU (LAPACK dgbsv)
+  LINEAR_SOLVER_CHOLMOD,   // direct sparse Cholesky (SuiteSparse CHOLMOD)
+  LINEAR_SOLVER_UMFPACK    // direct sparse LU (SuiteSparse UMFPACK)
 };
 
 class LinearSolver {
@@ -63,6 +66,9 @@ class LinearSolver {
 // (PETSc options).
 LinearSolver *linear_solver_create( long int kind, long int memory_guard,
   long int nthread, long int icontrol );
+
+// 1 when the build links SuiteSparse (TN_SUITESPARSE)
+long int linear_suitesparse_available( void );
 
 // so.cc: address-space cap around the SuperLU factorization of
 // -matrix_pardiso (restored by the caller with setrlimit)

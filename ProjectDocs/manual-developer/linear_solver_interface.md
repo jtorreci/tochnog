@@ -44,11 +44,16 @@ SEGUIMIENTO).
 
 ## Fallback chain (unchanged, in `solve()`)
 
-1. Assembled backend first (SuperLU / PETSc / band LU).
+1. Assembled backend first (SuperLU / PETSc / band LU / CHOLMOD /
+   UMFPACK).
 2. `-matrix_pardiso`: a failed SuperLU factorization creates a second
    backend, the Bi-CG (`linear_fallback`), on the same (Cuthill-McKee)
    numbering, and sets `solve_pardiso_superlu_failed` for the rest of the
    run.
+   `-matrix_cholmod` / `-matrix_umfpack` (2026-12-07, see
+   `matrix_cholmod_umfpack`): a failed factorization (singular to working
+   precision, out of memory) takes the same route and sets
+   `solve_suitesparse_failed` (the Bi-CG for the rest of the run).
 3. Bi-CG failure: `solve_superlu_retry()` (its own sorted CSC, memory
    guard), then `solve_band_retry()` (its own ordering, memory budget).
 4. DEV-B displacement-primary: a second Bi-CG solve, no retry.

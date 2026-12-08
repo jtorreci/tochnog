@@ -308,6 +308,277 @@ class PetscSolver : public SparseListSolver {
 };
 
 // ---------------------------------------------------------------------------
+// SuiteSparse direct solvers (GNU extension, 2026-12-07; only with
+// TN_SUITESPARSE, scripts/build_suitesparse.sh): -matrix_cholmod (CHOLMOD
+// supernodal Cholesky, AMD/METIS-free ordering) and -matrix_umfpack
+// (UMFPACK multifrontal LU). The system is gathered in the column lists of
+// SparseListSolver and packed into compressed columns with sorted rows.
+//
+// -matrix_cholmod needs a symmetric positive definite matrix. Symmetry is
+// measured on the assembled matrix with the test of the Bi-CG
+// (so_bicg.cc: |a_ij - a_ji| / max(|a_ij|,|a_ji|) > 1e-8 for entries above
+// 1e-10); a non-symmetric matrix, or a factorization that finds a
+// non-positive pivot, is solved with UMFPACK instead, for the rest of the
+// run (one warning line).
+//
+// A factorization whose reciprocal condition estimate (CHOLMOD: squared
+// ratio of the extreme diagonal entries of L, UMFPACK: ratio of the extreme
+// diagonal entries of U) is below SS_RCOND_MIN, the machine epsilon, is
+// singular to working precision (e.g. an unsupported rigid body mode): the
+// solution is not used, solve() returns 0 and so.cc solves with the
+// iterative Bi-CG for the rest of the run. Any other CHOLMOD / UMFPACK
+// failure takes the same route.
+//
+// The symbolic analysis (fill-reducing ordering, elimination tree) depends
+// on the sparsity pattern only: it is kept between solve() calls while the
+// pattern of the compressed columns does not change, and only the numerical
+// factorization runs per solve.
+#ifdef TN_SUITESPARSE
+#include <vector>
+#include <algorithm>
+#include <cfloat>
+#include "cholmod.h"
+#include "umfpack.h"
+
+#define SS_EPS_SCALE 1.e-10
+#define SS_EPS_SYMMETRY 1.e-8
+#define SS_RCOND_MIN DBL_EPSILON
+
+namespace {
+
+struct SuiteSparseState {
+  int64_t n;
+  std::vector<int64_t> Ap, Ai;      // pattern of the last analysis
+  cholmod_common c;
+  int c_started;
+  cholmod_factor *L;                // CHOLMOD symbolic (+ numeric) factor
+  void *symbolic;                   // UMFPACK symbolic analysis
+  int cholmod_rejected;             // sticky: use UMFPACK for the run
+  SuiteSparseState() : n(-1), c_started(0), L(NULL), symbolic(NULL),
+    cholmod_rejected(0) {}
+  void forget_analysis() {
+    if ( L ) cholmod_l_free_factor( &L, &c );
+    if ( symbolic ) umfpack_dl_free_symbolic( &symbolic );
+    n = -1; Ap.clear(); Ai.clear();
+  }
+};
+
+SuiteSparseState ss_state;
+
+}
+
+class SuiteSparseSolver : public SparseListSolver {
+ public:
+  explicit SuiteSparseSolver( long int kind )
+    : SparseListSolver( 1 ), kind_(kind) {}
+  long int kind() const { return kind_; }
+  const char *name() const {
+    return kind_==LINEAR_SOLVER_CHOLMOD ? "CHOLMOD" : "UMFPACK"; }
+  long int solve( double *b ) {
+    SuiteSparseState &st = ss_state;
+    std::vector<int64_t> Ap, Ai;
+    std::vector<double> Ax;
+    pack( Ap, Ai, Ax );
+    if ( !st.c_started ) {
+      cholmod_l_start( &st.c );
+      st.c.print = 0;
+      st.c_started = 1;
+    }
+    if ( st.n!=(int64_t) n_ || st.Ap!=Ap || st.Ai!=Ai ) {
+      st.forget_analysis();
+      st.n = n_; st.Ap = Ap; st.Ai = Ai;
+    }
+    static long int announced[2] = { 0, 0 };
+    long int ia = ( kind_==LINEAR_SOLVER_CHOLMOD ) ? 0 : 1;
+    if ( !announced[ia] ) {
+      pri( kind_==LINEAR_SOLVER_CHOLMOD ?
+        "Solving with CHOLMOD (SuiteSparse sparse Cholesky)" :
+        "Solving with UMFPACK (SuiteSparse sparse LU)" );
+      announced[ia] = 1;
+    }
+    long int use_cholmod = ( kind_==LINEAR_SOLVER_CHOLMOD &&
+      !st.cholmod_rejected );
+    if ( use_cholmod && !symmetric( Ap, Ai, Ax ) ) {
+      reject_cholmod( "the matrix is not symmetric" );
+      use_cholmod = 0;
+    }
+    if ( use_cholmod ) {
+      long int status = solve_cholmod( Ap, Ai, Ax, b );
+      if ( status>=0 ) return status;
+      reject_cholmod( "the matrix is not positive definite" );
+    }
+    return solve_umfpack( Ap, Ai, Ax, b );
+  }
+ private:
+  long int kind_;
+
+  // compressed columns, rows sorted within each column
+  void pack( std::vector<int64_t> &Ap, std::vector<int64_t> &Ai,
+      std::vector<double> &Ax ) {
+    long int jl=0, k=0, nnz=0;
+    for ( jl=0; jl<n_; jl++ ) nnz += nnz_[jl];
+    Ap.assign( n_+1, 0 ); Ai.resize( nnz ); Ax.resize( nnz );
+    std::vector<int> order;
+    for ( jl=0; jl<n_; jl++ ) {
+      Ap[jl] = k;
+      order.resize( nnz_[jl] );
+      for ( int m=0; m<nnz_[jl]; m++ ) order[m] = m;
+      int *member = member_[jl];
+      std::sort( order.begin(), order.end(),
+        [member]( int a, int b ) { return member[a]<member[b]; } );
+      for ( int m=0; m<nnz_[jl]; m++ ) {
+        Ai[k] = member[order[m]];
+        Ax[k] = value_[jl][order[m]];
+        k++;
+      }
+    }
+    Ap[n_] = k;
+  }
+
+  // the Bi-CG symmetry test on the assembled matrix (a missing mirror
+  // entry counts as zero)
+  long int symmetric( const std::vector<int64_t> &Ap,
+      const std::vector<int64_t> &Ai, const std::vector<double> &Ax ) {
+    for ( long int j=0; j<n_; j++ ) {
+      for ( int64_t k=Ap[j]; k<Ap[j+1]; k++ ) {
+        int64_t i = Ai[k];
+        if ( i==j ) continue;
+        double aij = Ax[k], aji = 0.;
+        const int64_t *first = &Ai[0] + Ap[i], *last = &Ai[0] + Ap[i+1];
+        const int64_t *pos = std::lower_bound( first, last, (int64_t) j );
+        if ( pos!=last && *pos==j ) aji = Ax[pos-&Ai[0]];
+        double scale = scalar_dabs( aij );
+        if ( scalar_dabs( aji )>scale ) scale = scalar_dabs( aji );
+        if ( scale>SS_EPS_SCALE &&
+             scalar_dabs( aij-aji )/scale>SS_EPS_SYMMETRY ) return 0;
+      }
+    }
+    return 1;
+  }
+
+  const char *option() const {
+    return kind_==LINEAR_SOLVER_CHOLMOD ? "Warning: -matrix_cholmod" :
+      "Warning: -matrix_umfpack"; }
+
+  // 1 (with a warning) when the factorization is singular to working
+  // precision; NaN counts as singular
+  long int singular( double rcond ) {
+    if ( rcond>=SS_RCOND_MIN ) return 0;
+    char text[256];
+    snprintf( text, sizeof(text), "%s: the matrix is singular to working precision "
+      "(reciprocal condition %.3g)", option(), rcond );
+    pri( text );
+    return 1;
+  }
+
+  void reject_cholmod( const char *why ) {
+    SuiteSparseState &st = ss_state;
+    st.cholmod_rejected = 1;
+    if ( st.L ) cholmod_l_free_factor( &st.L, &st.c );
+    pri( "Warning: -matrix_cholmod", why );
+    pri( "  solving with UMFPACK (sparse LU) for the rest of the calculation" );
+  }
+
+  // 1 solved, 0 failed (singular to working precision, out of memory), -1 not positive definite
+  long int solve_cholmod( std::vector<int64_t> &Ap, std::vector<int64_t> &Ai,
+      std::vector<double> &Ax, double *b ) {
+    SuiteSparseState &st = ss_state;
+    cholmod_sparse A;
+    memset( &A, 0, sizeof(A) );
+    A.nrow = n_; A.ncol = n_; A.nzmax = Ax.size();
+    A.p = &Ap[0]; A.i = &Ai[0]; A.x = &Ax[0];
+    A.stype = -1;               // lower triangle (the upper one is ignored)
+    A.itype = CHOLMOD_LONG; A.xtype = CHOLMOD_REAL; A.dtype = CHOLMOD_DOUBLE;
+    A.sorted = 1; A.packed = 1;
+    if ( st.L==NULL ) {
+      st.L = cholmod_l_analyze( &A, &st.c );
+      if ( st.L==NULL ) return out_of_memory( "CHOLMOD analysis" );
+    }
+    cholmod_l_factorize( &A, st.L, &st.c );
+    if ( st.c.status==CHOLMOD_NOT_POSDEF || st.L->minor<(size_t) n_ )
+      return -1;
+    if ( st.c.status<CHOLMOD_OK ) return out_of_memory( "CHOLMOD factorization" );
+    if ( singular( cholmod_l_rcond( st.L, &st.c ) ) ) return 0;
+    cholmod_dense B;
+    memset( &B, 0, sizeof(B) );
+    B.nrow = n_; B.ncol = 1; B.nzmax = n_; B.d = n_; B.x = b;
+    B.xtype = CHOLMOD_REAL; B.dtype = CHOLMOD_DOUBLE;
+    cholmod_dense *X = cholmod_l_solve( CHOLMOD_A, st.L, &B, &st.c );
+    if ( X==NULL ) return out_of_memory( "CHOLMOD solve" );
+    double *x = (double *) X->x;
+    for ( long int i=0; i<n_; i++ ) b[i] = x[i];
+    cholmod_l_free_dense( &X, &st.c );
+    return 1;
+  }
+
+  // 1 solved, 0 failed (singular matrix, out of memory)
+  long int solve_umfpack( std::vector<int64_t> &Ap, std::vector<int64_t> &Ai,
+      std::vector<double> &Ax, double *b ) {
+    SuiteSparseState &st = ss_state;
+    double control[UMFPACK_CONTROL], info[UMFPACK_INFO];
+    void *numeric = NULL;
+    umfpack_dl_defaults( control );
+    control[UMFPACK_PRL] = 0;
+    if ( st.symbolic==NULL ) {
+      int status = umfpack_dl_symbolic( n_, n_, &Ap[0], &Ai[0], &Ax[0],
+        &st.symbolic, control, info );
+      if ( status!=UMFPACK_OK ) {
+        st.symbolic = NULL;
+        return umfpack_failed( "analysis", status );
+      }
+    }
+    int status = umfpack_dl_numeric( &Ap[0], &Ai[0], &Ax[0], st.symbolic,
+      &numeric, control, info );
+    if ( status!=UMFPACK_OK ) {
+      if ( numeric ) umfpack_dl_free_numeric( &numeric );
+      return umfpack_failed( "factorization", status );
+    }
+    if ( singular( info[UMFPACK_RCOND] ) ) {
+      umfpack_dl_free_numeric( &numeric );
+      return 0;
+    }
+    std::vector<double> x( n_ );
+    status = umfpack_dl_solve( UMFPACK_A, &Ap[0], &Ai[0], &Ax[0], &x[0], b,
+      numeric, control, info );
+    umfpack_dl_free_numeric( &numeric );
+    if ( status!=UMFPACK_OK ) return umfpack_failed( "solve", status );
+    for ( long int i=0; i<n_; i++ ) b[i] = x[i];
+    return 1;
+  }
+
+  long int out_of_memory( const char *step ) {
+    char text[256];
+    snprintf( text, sizeof(text), "%s: out of memory in the %s", option(), step );
+    pri( text );
+    return 0;
+  }
+
+  long int umfpack_failed( const char *step, int status ) {
+    if ( status==UMFPACK_WARNING_singular_matrix ) {
+      singular( 0. );
+      return 0;
+    }
+    char text[256];
+    if ( status==UMFPACK_ERROR_out_of_memory )
+      snprintf( text, sizeof(text), "%s: UMFPACK ran out of memory in the %s",
+        option(), step );
+    else
+      snprintf( text, sizeof(text), "%s: UMFPACK failed in the %s (status %d)",
+        option(), step, status );
+    pri( text );
+    return 0;
+  }
+};
+
+long int linear_suitesparse_available( void ) { return 1; }
+
+#else
+
+long int linear_suitesparse_available( void ) { return 0; }
+
+#endif
+
+// ---------------------------------------------------------------------------
 // Iterative Bi-CG / CG (so_bicg.cc): reads the element matrices itself,
 // works on the global solve_b / solve_x and the node numbering.
 class BicgSolver : public LinearSolver {
@@ -332,5 +603,9 @@ LinearSolver *linear_solver_create( long int kind, long int memory_guard,
     return new SuperLuSolver( memory_guard, nthread );
   else if ( kind==LINEAR_SOLVER_PETSC ) return new PetscSolver( icontrol );
   else if ( kind==LINEAR_SOLVER_BAND ) return new BandLuSolver();
+#ifdef TN_SUITESPARSE
+  else if ( kind==LINEAR_SOLVER_CHOLMOD || kind==LINEAR_SOLVER_UMFPACK )
+    return new SuiteSparseSolver( kind );
+#endif
   return NULL;
 }
