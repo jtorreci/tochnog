@@ -94,4 +94,9 @@ For vertical stress -100 the void ratio is reset to 0.4, for -200 to
 - A reset at an index that also has a `control_timestep`: see
   [control_reset_dof_scoping](control_reset_dof_scoping.md) (DIVERGENCES
   RESET-TS).
+- `control_reset_value_dof` together with a spatial record
+  (`control_reset_value_linear`, ...) adds both terms at every node, as the
+  Professional 02-08-2026 (test `control_reset_value_dof_spatial1`: temp
+  1 / 3 / 5). Before 2026-12-08 the GNU read the spatial coefficients over
+  the dof diagram after the first node (BACKLOG C106).
 

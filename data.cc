@@ -216,7 +216,7 @@ void data( long int task, double dtime, double time_current )
     idum[1], change_dataitem[DATA_ITEM_SIZE], *dof_label=NULL, *integer_range=NULL, 
     *data_delete=NULL, *data_put=NULL, *reset_dof=NULL, *reset_value_dof=NULL;
   double rdum=0., val=0., ddum[MDIM], *change_dataitem_time=NULL, 
-    *dval=NULL, *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL,
+    *dval=NULL, *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
 
   dof_label = get_new_int(MUKNWN);
@@ -948,6 +948,7 @@ void data( long int task, double dtime, double time_current )
   reset_dof = get_new_int(DATA_ITEM_SIZE);
   reset_value_dof = get_new_int(DATA_ITEM_SIZE);
   reset_value_diagram = get_new_dbl(DATA_ITEM_SIZE);
+  reset_value_spatial = get_new_dbl(DATA_ITEM_SIZE);
   db_max_index( CONTROL_RESET_DOF, max_reset, VERSION_NORMAL, GET );
   // control_reset_interface / control_reset_interface_strain (manual
   // Professional 6.354/6.355) may exist WITHOUT any control_reset_dof
@@ -1208,26 +1209,27 @@ void data( long int task, double dtime, double time_current )
                   if ( !spatial_active[sdat] ) continue;
                   for ( idim=0; idim<ndim; idim++ )
                     coords[idim] = xyz[idim];
-                  db( spatial_data[sdat], ireset, idum, reset_value_diagram,
+                    // C106: own buffer, the dof diagram stays intact
+                  db( spatial_data[sdat], ireset, idum, reset_value_spatial,
                     ldum, VERSION_NORMAL, GET );
                   if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LINEAR ) {
                     // ax x + ay y + az z
                     for ( idim=0; idim<ndim; idim++ )
-                      val += reset_value_diagram[idim] * coords[idim];
+                      val += reset_value_spatial[idim] * coords[idim];
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_POWER ) {
                     // ax x^bx + ay y^by + az z^bz
                     for ( idim=0; idim<ndim; idim++ )
-                      val += reset_value_diagram[2*idim] *
+                      val += reset_value_spatial[2*idim] *
                         scalar_power( coords[idim],
-                          reset_value_diagram[2*idim+1] );
+                          reset_value_spatial[2*idim+1] );
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_SQUARE_ROOT ) {
                     // ax sqrt( bx x + cx x^2 ) ... (3 coefs per dim)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double b = reset_value_diagram[3*idim+1];
-                      double c = reset_value_diagram[3*idim+2];
-                      val += reset_value_diagram[3*idim] *
+                      double b = reset_value_spatial[3*idim+1];
+                      double c = reset_value_spatial[3*idim+2];
+                      val += reset_value_spatial[3*idim] *
                         sqrt( scalar_dabs( b*coords[idim] +
                           c*coords[idim]*coords[idim] ) );
                     }
@@ -1239,11 +1241,11 @@ void data( long int task, double dtime, double time_current )
                     // in the Professional 02-08-2026 (the GNU evaluated
                     // e^(b + c x d + e x) before F5 W1 U2)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[5*idim+0];
-                      double b = reset_value_diagram[5*idim+1];
-                      double c = reset_value_diagram[5*idim+2];
-                      double d = reset_value_diagram[5*idim+3];
-                      double e = reset_value_diagram[5*idim+4];
+                      double a = reset_value_spatial[5*idim+0];
+                      double b = reset_value_spatial[5*idim+1];
+                      double c = reset_value_spatial[5*idim+2];
+                      double d = reset_value_spatial[5*idim+3];
+                      double e = reset_value_spatial[5*idim+4];
                       double den = d + e * coords[idim];
                       if ( den==0. ) {
                         pri( "Error, divide by zero detected for "
@@ -1260,11 +1262,11 @@ void data( long int task, double dtime, double time_current )
                     // an error, as in the Professional 02-08-2026 (the GNU
                     // evaluated ln|b + c x d + e x| before F5 W1 U2)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[5*idim+0];
-                      double b = reset_value_diagram[5*idim+1];
-                      double c = reset_value_diagram[5*idim+2];
-                      double d = reset_value_diagram[5*idim+3];
-                      double e = reset_value_diagram[5*idim+4];
+                      double a = reset_value_spatial[5*idim+0];
+                      double b = reset_value_spatial[5*idim+1];
+                      double c = reset_value_spatial[5*idim+2];
+                      double d = reset_value_spatial[5*idim+3];
+                      double e = reset_value_spatial[5*idim+4];
                       double num = b + c * coords[idim];
                       double den = d + e * coords[idim];
                       if ( den==0. || num/den<=0. ) {
@@ -1278,13 +1280,13 @@ void data( long int task, double dtime, double time_current )
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LOGARITHMIC_SECOND ) {
                     // (ax + bx) e^(cx ln(dx (x+ex)/fx)) + gx (7 per dim)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[7*idim+0];
-                      double b = reset_value_diagram[7*idim+1];
-                      double c = reset_value_diagram[7*idim+2];
-                      double d = reset_value_diagram[7*idim+3];
-                      double e = reset_value_diagram[7*idim+4];
-                      double f = reset_value_diagram[7*idim+5];
-                      double g = reset_value_diagram[7*idim+6];
+                      double a = reset_value_spatial[7*idim+0];
+                      double b = reset_value_spatial[7*idim+1];
+                      double c = reset_value_spatial[7*idim+2];
+                      double d = reset_value_spatial[7*idim+3];
+                      double e = reset_value_spatial[7*idim+4];
+                      double f = reset_value_spatial[7*idim+5];
+                      double g = reset_value_spatial[7*idim+6];
                       val += (a+b) * exp( c * log( scalar_dabs(
                         d*(coords[idim]+e)/f ) ) ) + g;
                     }
@@ -1293,7 +1295,7 @@ void data( long int task, double dtime, double time_current )
                     // table (z0 value0 z1 value1 ...); vertical coord:
                     // 1D -> x, 2D -> y, 3D -> z
                     long int vdim = ( ndim==1 ) ? 0 : ( ndim==2 ) ? 1 : 2;
-                    table_xy( reset_value_diagram,
+                    table_xy( reset_value_spatial,
                       "CONTROL_RESET_VALUE_MULTI_LINEAR",
                       spatial_nl[sdat]/2, coords[vdim], val );
                   }
@@ -1526,6 +1528,7 @@ void data( long int task, double dtime, double time_current )
       delete[] reset_dof;
       delete[] reset_value_dof;
       delete[] reset_value_diagram;
+      delete[] reset_value_spatial;
 
   delete[] dof_label;
   delete[] integer_range;

@@ -2219,6 +2219,9 @@ expected_error_ok "$T2026" control_print_database_value_error1
 # materi_stress_pressure_history keep two dofs (Professional hardsoil1
 # with both: hshis = stres_pres_his = 189.7098). Before: hshis kept -100.
 run_ok "$T2026" hardsoil_stress_pressure_history_both1
+# C106 (2026-12-08): control_reset_value_dof + a spatial reset record use
+# separate buffers (Professional temp 1 / 3 / 5; before 1 / 2.111 / 4.222).
+run_ok "$T2026" control_reset_value_dof_spatial1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

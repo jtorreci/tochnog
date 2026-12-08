@@ -60,7 +60,7 @@ page lists its own in "Differences with the Professional version".
 - [control_print_dof](control_print_dof.md) — print primary dofs with coordinates to plain ASCII files.
 - [control_print_vtk_dof](control_print_vtk_dof.md) — limit the fields written to VTK files.
 - [control_mesh_generate_truss](control_mesh_generate_truss.md) — generate truss/beam elements between neighbouring nodes on a geometry.
-- [control_reset_dof](control_reset_dof.md) — reset a nodal dof to a constant value or one depending on another dof.
+- [control_reset_dof](control_reset_dof.md) — reset a nodal dof to a constant value or one depending on another dof. Separate spatial buffer in reset_value_at (C106).
 - [slide_axisymmetric](slide_axisymmetric.md) — axisymmetric scaling of the slide friction (slide.cc).
 - [slide_damping](slide_damping.md) — slide.cc slide_spring(): viscous damping -c*v, control gate, user_slide_friction_force hook (F5 T5 U2).
 - [force_edge_diagram](force_edge_diagram.md) — area.cc FORCE_ELEMENT_EDGE branch: node_factor *= table_xy(diagram, vertical dis of the iterate), 0 outside (F5 T5 U5).

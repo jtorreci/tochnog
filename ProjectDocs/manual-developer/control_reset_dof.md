@@ -92,6 +92,16 @@ at the same index, the spatial `db()` reads overwrite the dof diagram
 buffer `reset_value_diagram` for the following points.
 See [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md).
 
+## C106 (2026-12-08): separate spatial buffer
+
+`data.cc` (`reset_value_at` lambda in the `control_reset_dof` block): the
+spatial `control_reset_value_*` records are read into
+`reset_value_spatial` (new `DATA_ITEM_SIZE` buffer, freed with
+`reset_value_diagram`); before, they shared `reset_value_diagram` and the
+first point's spatial read overwrote the dof diagram. Professional probe
+(1D bar2, diagram on velx + linear a_x 1): temp 1 / 3 / 5, now equal.
+Test `control_reset_value_dof_spatial1`.
+
 ## Verification
 
 creset_geom (hisv0 0.5 -> 0 left column only; A/B without the filter
