@@ -40,6 +40,11 @@ static pthread_cond_t pool_done = PTHREAD_COND_INITIALIZER;
 static void (*pool_routine)(void) = NULL;
 static long int pool_size = 0, pool_nrun = 0, pool_remaining = 0,
   pool_generation = 0, pool_start_generation[MTHREAD];
+// C165 (2026-12-08): set in the worker threads; a parallel_sys_routine()
+// call from inside a worker (exit_tn() -> post() on an input error inside
+// the element loop) runs the routine serially in that worker instead of
+// waiting for itself. pool_serial_depth > 0: its loops get the whole range.
+static thread_local long int pool_in_worker = 0, pool_serial_depth = 0;
 
 static void *pool_worker( void *arg )
 
@@ -51,6 +56,7 @@ static void *pool_worker( void *arg )
   // before pthread_create): the worker runs that call however late it
   // starts
   seen = pool_start_generation[id];
+  pool_in_worker = 1;
   for ( ;; ) {
     pthread_mutex_lock( &pool_mutex );
     while ( pool_generation==seen )
@@ -91,7 +97,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 
   // called directly, outside parallel_sys_routine (a routine that must
   // run serially, e.g. parallel_contact, F6 2026-12-07): the whole range
-  if ( !parallel_active ) {
+  if ( !parallel_active || pool_serial_depth>0 ) {
     nloop = max_loop + 1;
     for ( i=0; i<nloop; i++ ) next_of_loop[i] = i;
     ithread = 0;
@@ -121,6 +127,13 @@ void parallel_sys_routine( void (*routine)(void) )
 {
   long int ithread=0, nthread=0, icheck=0, ldum=0;
   double ddum[1];
+
+  if ( pool_in_worker ) {
+    pool_serial_depth++;
+    routine();
+    pool_serial_depth--;
+    return;
+  }
 
   parallel_active = 1;
   inext = -1;

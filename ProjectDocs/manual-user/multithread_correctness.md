@@ -37,6 +37,15 @@ round-off (F6, 2026-12-07).
   models gain from several threads, very small models can still run
   faster on one thread.
 
+## Fixed (2026-12-08)
+
+- An input error found inside the element loop (for example a 1D
+  `group_materi_elasti_transverse_isotropy_grahoul`) after a
+  `control_post_apply -no` step hung the run: the error exit evaluates the
+  post records again and waited for the busy worker thread. It now stops
+  with the error message (BACKLOG C165, test `pool_nested_exit_error1`).
+  The `post_point_dof` records are not written in that error exit.
+
 ## Speed (2026-12-07)
 
 The threads pay off in the element loop. The iterative solver of a small

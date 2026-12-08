@@ -1,0 +1,33 @@
+(
+C165 (2026-12-08): an input error inside the element loop (1D
+group_materi_elasti_transverse_isotropy_grahoul, put at step 2) after a
+control_post_apply -no step: exit_tn() runs post() from inside a pool
+worker. Before, that nested parallel_sys_routine() call waited for
+itself (hang, killed by the timeout); now the worker runs it serially
+and the run stops with the error. GNU-only record (the Professional
+02-08-2026 does not know it).
+EXPECTED_ERROR: Transverse isotropy grahoul not implemented for 1D
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.2
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 10. 0.
+post_point 0 0.5
+control_post_apply 1 -no
+control_timestep 1 1. 1.
+control_data_put 2 -group_materi_elasti_transverse_isotropy_grahoul 0
+control_data_put_double 2 0.5
+control_timestep 2 1. 1.
+options_processors 4
+end_data

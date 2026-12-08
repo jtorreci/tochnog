@@ -135,22 +135,32 @@ The large block keeps the pooled products (above the threshold).
   loaded machine (same rc and `.dbs` with 400 s). ASan + UBSan clean on
   mesh_activate1 on 4 threads.
 
+## C165 / C158 (2026-12-08)
+
+- `sysposix.cc`: `thread_local pool_in_worker` (set by `pool_worker()`)
+  and `pool_serial_depth`. A `parallel_sys_routine()` call from a worker
+  runs the routine at once in that worker (depth++ / depth--) instead of
+  queueing a pool generation it would wait for; while depth > 0,
+  `parallel_sys_next_of_loop()` gives that thread the whole range (the
+  F6 serial branch). The other workers of the outer call are untouched
+  (`parallel_active`, `inext` are not changed). Path: `exit_tn()` ->
+  `post()` from `elasti.cc` (1D grahoul) after a `control_post_apply -no`
+  step. RED: the old binary hangs (rc 124 under `timeout`); test
+  `pool_nested_exit_error1` (4 threads, `expected_error_ok`).
+- `syssgi.cc`: the same `!parallel_active` whole-range branch as
+  sysposix.cc / sysother.cc in `parallel_sys_next_of_loop()` (C158). Not
+  compiled or run: the SGI `m_fork` build has no toolchain here; code
+  reading only.
+
 ## Pending
 
-- `syssgi.cc` (legacy SGI build) has no serial-call guard in
-  `parallel_sys_next_of_loop()`; a direct `parallel_contact()` call there
-  would get a stale block (BACKLOG C158).
 
 - `element_loop()` per-thread nodal buffers are still allocated and
   zeroed per sweep (serial memset, minor next to the pool cost); the
   `processors_maximum -yes` default (PROC-MAX) is next.
-- Nested calls are not supported: a `parallel_sys_routine()` call from
-  inside a worker waits for itself. The only path found is `exit_tn()`
-  (miscel.cc) running `post()` when `post_stale` is set, reached from the
-  1D configuration errors in elasti.cc / plasti_i.cc inside the element
-  loop (needs `control_post_apply -no`); the old create/join code spawned
-  nested threads there, also racy. A recursion guard that runs the
-  routine serially in the calling worker would remove it.
+- The C165 error exit (below) does not write `post_point_dof`: the nested
+  `post()` runs, but the record is missing from the `.dbs` (probe c165,
+  1 and 4 threads; cause not traced). Only an input-error path.
 - SuperLU memory guard: with `TN_PARDISO_SUPERLU_MB` at 2-4 MB the pool
   binary aborts inside SuperLU (`intMalloc`, rc 255) instead of falling
   back to the Bi-CG; at 8 MB and more it falls back as before. Likely the
