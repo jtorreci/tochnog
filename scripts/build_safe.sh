@@ -5288,6 +5288,12 @@ pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
 # C163 (2026-12-08): node_mesh per node / dimension
 pv_case node_mesh1 'node 4 at (2, 1), node 3 at (0, 1)' \
   'grep -Eq "^ *node +4 +2 +1 *$" ${t}.dbs && grep -Eq "^ *node +3 +0 +1 *$" ${t}.dbs'
+# C95 (2026-12-08): mrange on the expanded length of value ranges; plain
+# bounda_dof node lists (= Professional 02-08-2026)
+run_ok "$T2026" mrange_value_range_expanded1
+expected_error_ok "$T2026" mrange_value_range_error1
+run_ok "$T2026" mrange_geometry_set1
+run_ok "$T2026" bounda_dof_node_list1
 # C91/C150 (2026-12-08): the force_edge_water switch prints as a keyword
 pv_case force_edge_water_dbs_keyword1 'force_element_edge_water 10 -yes in the .dbs' \
   'grep -Eq "^force_element_edge_water +10 +-yes *$" ${t}.dbs'

@@ -1,0 +1,42 @@
+(
+C95 (2026-12-08): mrange 3 and geometry_set 0 -ra -from 4 -to 8 -ra (5
+nodes): the Professional 02-08-2026 does not check a geometry_set range
+against mrange and runs (the GNU stopped at input). velx 0 everywhere on
+both (bounda_dof -geometry_set prescribes no node here, = Professional).
+)
+echo -no
+number_of_space_dimensions 1
+mrange 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0
+node 2 1.0
+node 3 2.0
+node 4 3.0
+node 5 4.0
+node 6 5.0
+node 7 6.0
+node 8 7.0
+element 1 -bar2 1 2
+element 2 -bar2 2 3
+element 3 -bar2 3 4
+element 4 -bar2 4 5
+element 5 -bar2 5 6
+element 6 -bar2 6 7
+element 7 -bar2 7 8
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+geometry_set 0 -ra -from 4 -to 8 -ra
+bounda_dof 1 -geometry_set 0 -velx
+bounda_time 1 0. 1. 100. 1.
+control_timestep 0 0.1 0.1
+
+target_item 0 -node_dof 8 -velx
+target_value 0 0. 1.e-10
+end_data

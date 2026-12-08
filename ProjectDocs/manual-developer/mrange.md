@@ -31,3 +31,22 @@
 
 See the user page: `MSTRING-PRO` (class D), `MRANGE-COMPILED` (class C);
 BACKLOG C95 (value-range expansion against `mrange`).
+
+## Value ranges checked on the expanded length (C95, 2026-12-08)
+
+- `range.cc` `range_expand()`: after the expansion, `range_length >
+  mrange_run_limit` (global, 0 = no `mrange`, set by `input.cc` when
+  `mrange` is read) stops with "Error: mrange exceeded.". Every run-time
+  expansion (bounda.cc, data.cc, filter.cc, rotate3d.cc) and the input
+  index-range expansion go through it.
+- `input.cc`: the word count of a value range at input
+  (`value_range_words`) was removed; a value range in a record that is
+  never expanded through `range_expand` (`geometry_set`) is not checked,
+  as in the Professional.
+- `bounda.cc` `bounda()`: a plain node list (leading non-negative values,
+  `bounda_dof 1 4 5 6 7 8 -velx`) is copied into `integer_range` and used
+  as a range (`use_range`), without the mrange check (Professional
+  02-08-2026). Before, the second node was read as a dof and stopped with
+  a `bounda_unknown` error.
+- Professional probes (scratch "c95", 7 bar2 elements): 11 cases, velx of
+  every node and the error equal.

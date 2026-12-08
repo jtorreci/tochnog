@@ -118,7 +118,7 @@ static void input_mrange_check( long int length )
 void input( )
 
 {
-  long int in_value_range=0, value_range_words=0,
+  long int in_value_range=0,
     i=0, j=0, n=0, iv=0, length=0, max=0, idat=0, itmp=0, idim=0,
     ready=0, d_is_set=0, index=0, range_length=0, last_data_value=0,
     unknown_indx=0, ninitia=0, istr=0, nstr=0,
@@ -836,6 +836,7 @@ void input( )
       mrange_limit = input_initia_limit( "mrange", MRANGE,
         "MRANGE in tochnog.h" );
       mrange_given = 1;
+      mrange_run_limit = mrange_limit;
       if ( echo ) cout << mrange_limit;
       initialization_values[ninitia-1] = mrange_limit;
     }
@@ -1172,12 +1173,12 @@ void input( )
             check( itmp, CHECK_USAGE_AND_ERROR );
             ival[iv] = -itmp;
             if ( itmp==RA ) {
-              // mrange: the words of the value range just closed
-              if ( in_value_range ) input_mrange_check( value_range_words );
+              // mrange of a value range: checked on its EXPANDED length
+              // when it is used (range_expand, C95), as the Professional
+              // 02-08-2026 does (-from 4 -to 8 -step 4 passes mrange 2; a
+              // geometry_set range is not checked)
               in_value_range = !in_value_range;
-              value_range_words = 0;
             }
-            else if ( in_value_range ) value_range_words++;
           }
           else {
             if ( d_is_set )
@@ -1196,7 +1197,6 @@ void input( )
               }
               ival[iv] = atoi(str);
             }
-            if ( in_value_range ) value_range_words++;
           }
         }
         else if ( db_type(idat)==DOUBLE_PRECISION ) {

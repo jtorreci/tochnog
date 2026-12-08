@@ -1130,8 +1130,21 @@ void bounda( )
             use_geom = 1;
             iu_start = 2;
           }
-          else
-            iu_start = 1;
+          else {
+            // a plain node list (bounda_dof 1 4 5 6 7 8 -velx): the
+            // Professional 02-08-2026 prescribes every listed node; not
+            // checked against mrange (C95 probes, 2026-12-08)
+            long int nlist = 1;
+            while ( nlist<bounda_length && val[nlist]>=0 ) nlist++;
+            if ( nlist>1 ) {
+              use_range = 1;
+              for ( range_length=0; range_length<nlist; range_length++ ) {
+                range_test_expand( range_length );
+                integer_range[range_length] = val[range_length];
+              }
+            }
+            iu_start = nlist;
+          }
 
           // bounda_dof/bounda_unknown ... -veln (manual Professional
           // 6.22): generate the mpc records that impose the zero
