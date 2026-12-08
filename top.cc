@@ -2058,8 +2058,16 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_DATABASE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
-      if ( ival[0]==-RESTART ) print_restart( icontrol );
-      else print_database( icontrol, VERSION_NORMAL, ival[0] );
+        // C167: -no prints nothing (Professional); -separate_index,
+        // -separate_sequential (manual 6.265), -yes and -restart (GNU
+        // extensions) print; any other word is the Professional input
+        // error (it used to write tn.tmp silently)
+      if      ( ival[0]==-NO ) ;
+      else if ( ival[0]==-RESTART ) print_restart( icontrol );
+      else if ( ival[0]==-YES || ival[0]==-SEPARATE_INDEX ||
+                ival[0]==-SEPARATE_SEQUENTIAL )
+        print_database( icontrol, VERSION_NORMAL, ival[0] );
+      else db_error( CONTROL_PRINT_DATABASE, icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE_METHOD, icontrol, VERSION_NORMAL ) ) {
       // control_print_database_method (manual Professional 6.266): method

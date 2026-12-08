@@ -2212,6 +2212,9 @@ run_ok "$T2026" contact_element_target_fixed_mesh1
 # C166 (2026-12-08): a zero di Prisco history tensor chi is the
 # Professional input error, not an assert abort.
 expected_error_ok "$T2026" diprisco_history_zero_error1
+# C167 (2026-12-08): control_print_database with another word than
+# -yes/-no/-restart/-separate_* is the Professional input error.
+expected_error_ok "$T2026" control_print_database_value_error1
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,
@@ -5253,6 +5256,9 @@ pv_case control_print_database_separate_index1 '<base>_0.dbs at t=1 and <base>_1
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0.dbs ${t}_12.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0.dbs)" = 1 ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_12.dbs)" = 2 ] && grep -q "^node_dof " ${t}_12.dbs && ! ls tn.tmp >/dev/null 2>&1'
 pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs .. _0003.dbs, the third at t=1.5' \
   '[ "$(ls ${t}_*.dbs | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}_0002.dbs ${t}_0003.dbs " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0002.dbs)" = 1.5 ] && grep -q "^node_dof " ${t}_0003.dbs'
+# C167 (2026-12-08): control_print_database -no prints nothing (= Professional)
+pv_case control_print_database_no1 'only <base>.dbs, no tn.tmp' \
+  '[ "$(ls *.dbs | tr "\n" " ")" = "${t}.dbs " ] && ! ls tn.tmp >/dev/null 2>&1'
 # C156 (2026-12-03): number_steps / number_timesteps / number_timesteps_total / number_iterations
 pv_case number_steps_counters1 'steps 1 2 2 3 4 5, timesteps 1 2 0 1 2 3, total = steps, iterations 2' \
   '[ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_steps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps /{printf "%s ", $2}'"'"' $f; done)" = "1 2 0 1 2 3 " ] && [ "$(for f in ${t}_000?.dbs; do awk '"'"'/^number_timesteps_total /{printf "%s ", $2}'"'"' $f; done)" = "1 2 2 3 4 5 " ] && [ "$(awk '"'"'/^number_iterations /{print $2}'"'"' $t.dbs)" = 2 ] && [ "$(awk '"'"'/^number_steps /{print $2}'"'"' $t.dbs)" = 5 ]'

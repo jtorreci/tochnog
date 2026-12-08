@@ -1,0 +1,17 @@
+(
+C167 (2026-12-08): control_print_database -no prints nothing. The
+Professional 02-08-2026 writes only <base>.dbs at the end. GNU before:
+an extra tn.tmp.
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_density 0 1.
+control_timestep 0 1. 1.
+control_print_database 0 -no
+end_data
