@@ -84,7 +84,12 @@ nodes 4/6 at 99.566, the same as the Professional 02-08-2026.
 - With contact, `inertia_apply -yes` and `solver -diagonal` the
   Professional 02-08-2026 crashes (segmentation fault on the first step);
   the GNU runs.
-- sfnet `contac3` (2D, `geometry_line`, nodes starting 0.01 beyond the
-  line): the Professional 02-08-2026 gives no contact on a fixed or moving
-  mesh; the GNU pushes the nodes out. Not measured yet (BACKLOG C172).
+- `geometry_line` in 2D: the GNU takes the normal of manual 6.106, the
+  outer product of the 3-direction and the line direction (from point 0
+  to point 1), so reversing the points flips it. The Professional
+  02-08-2026 ignores the point order: in sfnet `contac3` (vertical line
+  from (1,-1) to (1,2), normal -x) it gives no contact with either order,
+  and only `contact_target_geometry_switch -yes` gives contact (then the
+  same result as the GNU without the switch). Class D in DIVERGENCES
+  (C172-GEOMETRY-LINE-NORMAL).
 
