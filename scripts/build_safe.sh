@@ -5264,6 +5264,9 @@ pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs 
 # -privec vectors (= Professional), not one eigenvector twice
 pv_case post_calcul_privec_equal1 'node 7: three mutually orthogonal privec vectors of length 2' \
   'LC_ALL=C awk '"'"'/^node_dof_calcul +7 /{for(i=0;i<9;i++)v[i]=$(i+3); ok=1; for(a=0;a<3;a++){l=0; for(k=0;k<3;k++) l+=v[3*a+k]^2; if (l<3.9||l>4.1) ok=0; for(b=a+1;b<3;b++){d=0; for(k=0;k<3;k++) d+=v[3*a+k]*v[3*b+k]; if (d<-1e-6||d>1e-6) ok=0}} f=1} END{exit !(f&&ok)}'"'"' ${t}.dbs'
+# C138 (2026-12-08): more than 20 post_calcul values (MCALCUL 95; = Professional)
+pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
+  '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 27 ]'
 # C167 (2026-12-08): control_print_database -no prints nothing (= Professional)
 pv_case control_print_database_no1 'only <base>.dbs, no tn.tmp' \
   '[ "$(ls *.dbs | tr "\n" " ")" = "${t}.dbs " ] && ! ls tn.tmp >/dev/null 2>&1'

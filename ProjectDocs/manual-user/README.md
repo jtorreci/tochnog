@@ -498,7 +498,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value of the safety factors with a zero pressure (6.917) (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — absolute value of all post_calcul results (6.902) (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — apparent Young / Poisson from the totals (6.903) (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8).
+- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8). -privec of equal values gives three distinct vectors (C137); up to 95 post_calcul values (C138).
 - [post_calcul_limit](post_calcul_limit.md) — lower / upper value per post_calcul item (6.905) (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — factor per post_calcul item (6.916) (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — static pressure of the whole domain in postprocessing (6.920) (F5 T2 V8).

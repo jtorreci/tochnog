@@ -40,13 +40,15 @@ operators keep their names (`mises-sig`, `pm`...).
 
 Open differences of `post_calcul` (class B, not decided yet):
 
-- `-privec` with three equal principal values (hydrostatic stress): the
-  GNU copies one eigenvector twice (`ve0` equals `ve2`); the Professional
-  gives three orthogonal vectors (DIVERGENCES `C137-PRIVEC-EQUAL`;
-  BACKLOG C137).
-- More than 20 `post_calcul` items stop the GNU with "MCALCUL too small.
-  Increase it in tochnog.h and recompile."; the Professional accepts them
-  (DIVERGENCES `C138-MCALCUL`; BACKLOG C138).
+- More than 95 `post_calcul` values stop the GNU with "MCALCUL too small.
+  Increase it in tochnog.h and recompile."; the Professional 02-08-2026
+  accepts at least 810 (DIVERGENCES `C138-MCALCUL`). Until 2026-12-08 the
+  GNU limit was 20 (BACKLOG C138; test
+  `validation-suite/test-2026/post_calcul_items_many1.dat`, 27 values).
+- `-privec` with three equal principal values (hydrostatic stress): both
+  programs write three orthogonal vectors, but their directions are
+  arbitrary and differ. Until 2026-12-08 the GNU copied one eigenvector
+  twice (BACKLOG C137; test `post_calcul_privec_equal1`).
 - Item names as input: the GNU accepts only the slot number
   (`-node_dof_calcul 8`), not the label (`-va0_sig`), in `target_item`
   and `control_print_node`; with `-materi_stress` as item it writes the

@@ -69,7 +69,9 @@ enum {
 #define MSTRAIN 6 // maximum number of strain components
 #define MTENDON 10 // maximum number of tendons in an element
 #define MTYPE 10 // maximum number of types
-#define MCALCUL 20 // maximum length of calcul records
+#define MCALCUL (DATA_ITEM_SIZE/2) // maximum length of calcul records:
+  // 95 values; POST_CALCUL_UNKNOWN_OPERAT keeps 2 entries per item in a
+  // DATA_ITEM_SIZE record (C138, 2026-12-08; was 20)
 #define MRANGE 500000 // maximum range length
 #define MMAXWELL 50 // maximum number of maxwell chains
 #define MTHREAD 64 // maximum number of threads

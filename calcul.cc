@@ -645,8 +645,7 @@ void calculate( void )
         // SCALARS section of print_vt.cc reads them one by one); the
         // -VECTOR marks group the item with its ndim component siblings
         // (print_vt.cc advances nval=MDIM for -VECTOR entries). Both
-        // layouts fit in MCALCUL=20 (9 and 16); the 3D block leaves only
-        // 4 slots for other post_calcul items (documented limitation).
+        // layouts fit in MCALCUL (95 since C138; 9 and 16 values).
         if ( ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
         else           { nforce_stems = 4; nforce_comp = 4; }
         for ( iforce=0; iforce<nforce_stems; iforce++ ) {

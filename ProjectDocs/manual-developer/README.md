@@ -474,7 +474,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value replacing TINY / 0 in the safety branch of calculate_operat (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — calculate_modify() in calcul.cc, fabs last (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — zero previous state in the apparent branch of calculate_operat (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8).
+- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8). sort() equal-value order (C137); MCALCUL = DATA_ITEM_SIZE/2 (C138).
 - [post_calcul_limit](post_calcul_limit.md) — per-item clamp in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — per-item factor in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — calcul_phreatic_coord() override in calcul.cc, postprocessing only (F5 T2 V8).

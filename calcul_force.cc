@@ -84,7 +84,7 @@
 
 // Number of result items of the -force family: 3 vector groups of
 // (ndim components + size) in 2D (nor, she, mom) and 4 in 3D (nor, she,
-// mom1, mom2). Both fit in MCALCUL=20 (tochnog.h): 9 <= 20 and 16 <= 20.
+// mom1, mom2). Both fit in MCALCUL (95, tochnog.h): 9 and 16 values.
 // Documented limitation: a 3D -force block leaves only 4 slots of the
 // per-node NODE_DOF_CALCUL record for other post_calcul items; combining
 // it with e.g. a 6-value -total stress block (6+16=22 > 20) aborts with

@@ -13,6 +13,24 @@
   `POST_CALCUL_SCAL_VEC_MAT` exists, it writes `post_calcul_label` with
   `post_calcul_names[0..ncalcul-1]` (`calcul.cc`, `calculate()`).
 
+## C137 / C138 (2026-12-08)
+
+- `math.cc` `sort()`: with three equal values `min_indx == max_indx`;
+  the order is now kept (0, 1, 2) so the three eigenvectors stay
+  distinct. Professional probes (hex8, uniform expansion): three
+  orthogonal vectors, the same set as the GNU solver gives in one probe
+  and a different one in another (degenerate case). Test
+  `post_calcul_privec_equal1` (build_safe checks orthogonality and length
+  2 with `LC_ALL=C awk`: a Spanish locale reads `3.3e-02` as 3).
+- `tochnog.h` `MCALCUL` = `DATA_ITEM_SIZE/2` = 95 (was 20): the limit of
+  the `NODE_DOF_CALCUL`, `POST_POINT_DOF_CALCUL`, `POST_LINE_DOF_CALCUL`,
+  `REPEAT_SAVE_RESULT` lengths and of the `dof_calcul` buffers.
+  `POST_CALCUL_UNKNOWN_OPERAT` stores 2 entries per item in a
+  `DATA_ITEM_SIZE` record (and `calculate()` / `print_node.cc` /
+  `print_materi_stress_force.cc` buffers of that size), so 95 is the
+  largest value without resizing those. The Professional accepts at least
+  810 values (90 `-privec` blocks). Test `post_calcul_items_many1`.
+
 ## Pending
 
 - The generic names are built in `calcul.cc` (`calculate()`) as
