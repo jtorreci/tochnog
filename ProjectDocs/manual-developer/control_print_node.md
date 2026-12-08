@@ -41,8 +41,12 @@
   - NO parts -> ALL parts (`nuknwn` for node_dof, `ncalcul` for
     node_dof_calcul, `db_data_length` otherwise) — decision, the manual
     does not state a default.
-- **Line format**: `x y z <value>` (1D: `x`), one line per node,
-  append mode. Nodes without an active record, and parts beyond the
+- **File and line format** (C174, 2026-12-09, = Professional 02-08-2026):
+  `snprintf( "%s.%04ld", base, icontrol )`, `fopen( "w" )` (every print
+  rewrites the file), lines `x y z <value>` (1D: `x`) in `%.12e`
+  separated by one space, no trailing space; INTEGER records `%ld`.
+  Before: `<base>.<icontrol>` in append mode with the default stream
+  format. Probe c174 (two control indices, 3 and 5 prints). Nodes without an active record, and parts beyond the
   per-node record length, are omitted for that file (decision).
 - **Data source**: VERSION_NORMAL (no renumbering; node order =
   ascending node id). INTEGER records are printed as integers.

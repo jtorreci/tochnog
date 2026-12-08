@@ -301,12 +301,11 @@ void print_node( long int icontrol, long int ival[], long int nval )
   ival2 = get_new_int(DATA_ITEM_SIZE);
   dval = get_new_dbl(DATA_ITEM_SIZE);
   for ( ifile=0; ifile<nfiles; ifile++ ) {
-    strcpy( filename, base[ifile] );
-    strcat( filename, "." );
-    long_to_a( icontrol, str );
-    strcat( filename, str );
-    ofstream out( filename, ios::app );
-    out.precision(TN_PRECISION);
+    // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
+    // rewritten by every print (the last print stays), values in %.12e
+    snprintf( filename, MCHAR, "%s.%04ld", base[ifile], icontrol );
+    FILE *fp = fopen( filename, "w" );
+    if ( fp==NULL ) continue;
     for ( i=0; i<nlist; i++ ) {
       inod = node_list[ ( sort_axis>=0 ) ? order[i] : i ];
       if ( !db_active_index( data_item, inod, VERSION_NORMAL ) ) continue;
@@ -323,15 +322,15 @@ void print_node( long int icontrol, long int ival[], long int nval )
       if ( zero==-NO && value==0. ) continue;
       db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
       if ( angular )
-        out << node_angle_degrees( coord, middle, ang_axis ) << " ";
+        fprintf( fp, "%.12e ", node_angle_degrees( coord, middle, ang_axis ) );
       else
-        for ( idim=0; idim<ndim; idim++ ) out << coord[idim] << " ";
+        for ( idim=0; idim<ndim; idim++ ) fprintf( fp, "%.12e ", coord[idim] );
       if ( db_type(data_item)==INTEGER )
-        out << (long int) value << "\n";
+        fprintf( fp, "%ld\n", (long int) value );
       else
-        out << value << "\n";
+        fprintf( fp, "%.12e\n", value );
     }
-    out.close();
+    fclose( fp );
   }
 
   delete[] geom_entity;

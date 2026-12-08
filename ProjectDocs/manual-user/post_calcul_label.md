@@ -54,7 +54,7 @@ Open differences of `post_calcul` (class B, not decided yet):
   `target_item` and `control_print_node`, besides the slot number; a word
   that is not an item name (`-bogus_sig`) stays "I do not know". With
   `control_print_node` an exact label prints that item only, in a file of
-  that name (`ve0x_sig.<index>`). The GNU accepts the words that follow
+  that name (`ve0x_sig.<index>`, e.g. `ve0x_sig.0000`). The GNU accepts the words that follow
   the label grammar (operator prefix `abs_`, `a_`, `n_`, `p_`, `s_`,
   `sd_`, `va0_`..`va2_`, `ve0x_`..`ve2z_`, `mises-`, `pm`); the
   Professional registers each label as a keyword. A label of an item the
@@ -63,6 +63,3 @@ Open differences of `post_calcul` (class B, not decided yet):
 - The `-materi_stress` form of `control_print_node -node_dof_calcul`
   (all items of that unknown, the GNU adaptation) is kept; the
   Professional rejects it.
-- `control_print_node` file of the Professional: `ve0x_sig.0000` holding
-  the last print; the GNU appends every print to `ve0x_sig.<index>`
-  (BACKLOG C174).

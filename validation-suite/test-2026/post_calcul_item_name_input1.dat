@@ -4,7 +4,7 @@ C139 (2026-12-08): a post_calcul item name as input. The Professional
 control_print_node -node_dof_calcul -ve0x_sig (its post_calcul_label
 names); the GNU stopped ("I do not know : -ve0x_sig"). node_dof_calcul 3
 ve0x_sig 9.786482454591e-05 (= Professional); the print writes the one
-item in ve0x_sig.0 (Professional ve0x_sig.0000).
+item in ve0x_sig.0000 holding the last print (= Professional, C174).
 )
 echo -no
 number_of_space_dimensions 2

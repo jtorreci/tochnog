@@ -46,11 +46,13 @@ control_timestep 10  1.0 1.0
 
 ## Output
 
-- One file per selected part: `label.<index>` for dof labels (e.g.
-  `velx.10`, consistent with `control_print_dof_line`) and post_calcul
-  items (e.g. `a_vel.10`); `<record>_<n>.<index>` for numeric parts
-  (e.g. `node_dof_0.10`). Each call appends the current state.
-- Lines `x y z <value>` (in 1D only `x`). With
+- One file per selected part, named with the control index in four
+  digits as the Professional 02-08-2026: `label.<index>` for dof labels
+  (e.g. `velx.0010`) and post_calcul items (e.g. `a_vel.0010`);
+  `<record>_<n>.<index>` for numeric parts (e.g. `node_dof_0.0010`).
+  Every print rewrites the file, so it holds the last print (since
+  2026-12-09, C174; before, `velx.10` with every print appended).
+- Lines `x y z <value>` (in 1D only `x`) in `%.12e`. With
   [`control_print_node_angular`](control_print_node_angular.md) the
   first column is the angle in degrees instead of the coordinates.
 - Nodes whose record is not active, and parts beyond the record length,
@@ -66,26 +68,27 @@ control_print_node 10  -node_dof -velx -vely
 control_timestep 10  1.0 1.0
 ```
 
-Produces `velx.10` (all zeros) and `vely.10`:
+Produces `velx.0010` (all zeros) and `vely.0010`:
 
 ```
-0 0 0
-1 0 0
-0 1 -0.01
-1 1 -0.01
+0.000000000000e+00 0.000000000000e+00 0.000000000000e+00
+1.000000000000e+00 0.000000000000e+00 0.000000000000e+00
+0.000000000000e+00 1.000000000000e+00 -1.000000000000e-02
+1.000000000000e+00 1.000000000000e+00 -1.000000000000e-02
 ```
 
 ## Differences with the Professional version
 
 - File naming of the numeric parts is a GNU decision
-  (`<record>_<n>.<index>`); the manual only shows the label case.
+  (`<record>_<n>.<index>`, index in four digits); the manual only shows
+  the label case.
 - A post_calcul label given exactly (`-ve0x_sig`, as the Professional
   `post_calcul_label`) selects that item only, in a file of that name
   (C139, 2026-12-08). The GNU also accepts the underlying unknown
   (`-materi_velocity` selects every operator of it) or a substring of
   the label (`-sigyy` matches `a_sigyy`); the Professional rejects these
   forms.
-- The Professional writes one file `<label>.0000` with the last print;
-  the GNU appends every print to `<label>.<index>` (BACKLOG C174).
+- File names, rewriting and number format = Professional since
+  2026-12-09 (C174; test `control_print_node_file1`).
 - No parts given means "all parts" (the manual does not state a
   default).

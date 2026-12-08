@@ -1157,6 +1157,8 @@ fi
 
 # ---------------------------------------------------------------------
 # Sprint 11 lote 5: verificacion de ARCHIVOS de control_print_node
+# (C174, 2026-12-09: files <label>.<index %04ld> rewritten by every print,
+# values in %.12e, as the Professional 02-08-2026)
 # (manual Professional 6.330-6.335) y del suavizado de control_print_dof
 # (6.271-6.272). control_print_node: "x y <value>" por nodo, un archivo
 # por parte seleccionada; el suavizado modifica la salida dof.<index>.
@@ -1169,13 +1171,13 @@ fi
 # EXACTO 0/0/-0.01/-0.01 (todos los dofs Dirichlet); partes numericas
 # 0 1 -> node_dof_1.81 == vely.80; node_dof_calcul -materi_velocity
 # (post_calcul -average) -> a_vel.82 = (velx+vely)/2 = -0.005 arriba
-N10=$(wc -l < "$T2014/vely.80" 2>/dev/null || echo 0)
-V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.80" 2>/dev/null)
-AV12_4=$(awk 'NR==4{print $3}' "$T2014/a_vel.82" 2>/dev/null)
+N10=$(wc -l < "$T2014/vely.0080" 2>/dev/null || echo 0)
+V10_4=$(awk 'NR==4{print $3}' "$T2014/vely.0080" 2>/dev/null)
+AV12_4=$(awk 'NR==4{print $3}' "$T2014/a_vel.0082" 2>/dev/null)
 if [ "$N10" = "4" ] && \
    awk -v v="$V10_4" 'BEGIN{d=v+0.01; exit !(d<1e-3 && d>-1e-3)}' && \
    awk -v v="$AV12_4" 'BEGIN{d=v+0.005; exit !(d<1e-3 && d>-1e-3)}' && \
-   diff -q "$T2014/vely.80" "$T2014/node_dof_1.81" >/dev/null 2>&1; then
+   diff -q "$T2014/vely.0080" "$T2014/node_dof_1.0081" >/dev/null 2>&1; then
   check_ok "cpn1 (labels vely.80; numerico node_dof_1.81 == vely.80; calcul a_vel.82)"
 else
   check_fail "cpn1" "labels/numerico/calcul incorrectos (N10=$N10 v10_4=$V10_4 avel_4=$AV12_4)"
@@ -1184,9 +1186,9 @@ fi
 # cpn_angular: angulo en GRADOS desde +x hacia +y con middle (0.5,0.5):
 # nodo 4 (1,1) = atan2(0.5,0.5) = 45 grados EXACTO; sin sort el orden de
 # nodo es -135/-45/135/45; con sort -angle ascendente -135/-45/45/135
-A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.84" 2>/dev/null)
-A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.85" 2>/dev/null)
-A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.85" 2>/dev/null)
+A20_4=$(awk 'NR==4{print $1}' "$T2014/vely.0084" 2>/dev/null)
+A21_1=$(awk 'NR==1{print $1}' "$T2014/vely.0085" 2>/dev/null)
+A21_4=$(awk 'NR==4{print $1}' "$T2014/vely.0085" 2>/dev/null)
 if awk -v a="$A20_4" -v b="$A21_1" -v c="$A21_4" \
    'BEGIN{exit !(a-45<1e-6 && a-45>-1e-6 && b+135<1e-6 && b+135>-1e-6 && c-135<1e-6 && c-135>-1e-6)}'; then
   check_ok "cpn_angular (nodo (1,1)=45 grados; sort -angle: -135..135)"
@@ -1198,8 +1200,8 @@ fi
 # borde (2 lineas) vs 4 lineas sin el record. Icrontrols 54/55: los
 # 30-44 estan ocupados por la familia dof_line (dpline1 escribe
 # vely.30; dpline_move vely.40/41 - colision de nombres de archivo).
-N30=$(wc -l < "$T2014/vely.54" 2>/dev/null || echo 0)
-N31=$(wc -l < "$T2014/vely.55" 2>/dev/null || echo 0)
+N30=$(wc -l < "$T2014/vely.0054" 2>/dev/null || echo 0)
+N31=$(wc -l < "$T2014/vely.0055" 2>/dev/null || echo 0)
 if [ "$N30" = "2" ] && [ "$N31" = "4" ]; then
   check_ok "cpn_geom (filtro geometria: $N30 lineas vs $N31 sin filtro)"
 else
@@ -1209,9 +1211,9 @@ fi
 # cpn_sort: nodos 1=(0,1) 2=(0,0) 3=(1,1) 4=(1,0) -> sin sort la primera
 # linea es "0 1 -0.01" (orden de nodo); con sort -y la primera es
 # "0 0 0" y la ultima "1 1 -0.01" (y ascendente). Icrontrols 56/57.
-S40_1=$(head -1 "$T2014/vely.56" 2>/dev/null)
-S41_1=$(head -1 "$T2014/vely.57" 2>/dev/null)
-S41_4=$(tail -1 "$T2014/vely.57" 2>/dev/null)
+S40_1=$(head -1 "$T2014/vely.0056" 2>/dev/null | awk '{printf "%g %g %g", $1, $2, $3}')
+S41_1=$(head -1 "$T2014/vely.0057" 2>/dev/null | awk '{printf "%g %g %g", $1, $2, $3}')
+S41_4=$(tail -1 "$T2014/vely.0057" 2>/dev/null | awk '{printf "%g %g %g", $1, $2, $3}')
 if [ "$S40_1" = "0 1 -0.01" ] && [ "$S41_1" = "0 0 0" ] && [ "$S41_4" = "1 1 -0.01" ]; then
   check_ok "cpn_sort (sort -y ascendente: $S41_1 .. $S41_4 vs $S40_1 sin sort)"
 else
@@ -1220,9 +1222,9 @@ fi
 
 # cpn_zero: -no suprime los valores 0 (2 lineas vs 4 con el default -yes);
 # con -velx (TODO 0) el archivo queda VACIO (comparacion de cero EXACTA)
-N50=$(wc -l < "$T2014/vely.50" 2>/dev/null || echo 0)
-N51=$(wc -l < "$T2014/vely.51" 2>/dev/null || echo 0)
-N52=$(wc -l < "$T2014/velx.52" 2>/dev/null || echo 0)
+N50=$(wc -l < "$T2014/vely.0050" 2>/dev/null || echo 0)
+N51=$(wc -l < "$T2014/vely.0051" 2>/dev/null || echo 0)
+N52=$(wc -l < "$T2014/velx.0052" 2>/dev/null || echo 0)
 if [ "$N50" = "2" ] && [ "$N51" = "4" ] && [ "$N52" = "0" ]; then
   check_ok "cpn_zero (zero -no: $N50 lineas vs default $N51; velx todo 0: $N52)"
 else
@@ -5294,6 +5296,9 @@ run_ok "$T2026" mrange_value_range_expanded1
 expected_error_ok "$T2026" mrange_value_range_error1
 run_ok "$T2026" mrange_geometry_set1
 run_ok "$T2026" bounda_dof_node_list1
+# C174 (2026-12-09): control_print_node files <label>.<%04d index>, last print
+pv_case control_print_node_file1 'disx.0005 = Professional (2 lines, last print), no disx.5' \
+  '[ "$(wc -l < disx.0005)" = 2 ] && [ "$(tail -1 disx.0005)" = "1.000000000000e+00 8.000000000000e-01" ] && [ "$(tail -1 disx.0000)" = "1.000000000000e+00 3.000000000000e-01" ] && [ "$(tail -1 velx.0000)" = "1.000000000000e+00 1.000000000000e+00" ] && [ ! -f disx.5 ]'
 # C170 (2026-12-09): truss_distribute_mpc splits a truss_beam into truss_beams
 pv_case truss_distribute_mpc_trussbeam1 'two -trussbeam elements, targets met' \
   '[ "$(grep -cE "^element +[0-9]+ +-trussbeam " ${t}.dbs)" = 2 ]'
@@ -5302,8 +5307,8 @@ run_ok "$T2026" geometry_set_bounda_time1
 # C175 (2026-12-08): post_node with a node range (= Professional)
 run_ok "$T2026" post_node_range1
 # C139 (2026-12-08): post_calcul item names as target / print items
-pv_case post_calcul_item_name_input1 'target on -ve0x_sig met, ve0x_sig.0 printed alone' \
-  '[ -f ve0x_sig.0 ] && [ ! -f ve0_sig.0 ] && [ "$(wc -l < ve0x_sig.0)" = 12 ]'
+pv_case post_calcul_item_name_input1 'target on -ve0x_sig met, ve0x_sig.0000 printed alone' \
+  '[ -f ve0x_sig.0000 ] && [ ! -f ve0_sig.0000 ] && [ "$(wc -l < ve0x_sig.0000)" = 6 ]'
 expected_error_ok "$T2026" post_calcul_item_name_error1
 # C91/C150 (2026-12-08): the force_edge_water switch prints as a keyword
 pv_case force_edge_water_dbs_keyword1 'force_element_edge_water 10 -yes in the .dbs' \

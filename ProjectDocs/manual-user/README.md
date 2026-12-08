@@ -320,7 +320,7 @@ page lists its own in "Differences with the Professional version".
 
 - [control_print_dof_smooth_dof](control_print_dof_smooth_dof.md) — smooth the control_print_dof values: each pass replaces a node value by the average of its neighbour nodes; -all or dof labels; number of passes from _smooth_n (default 10).
 - [control_print_dof_smooth_n](control_print_dof_smooth_n.md) — number of smoothing passes (default 10); repeated passes converge to the mean value.
-- [control_print_node](control_print_node.md) — print any node* data record to files, one file per selected part (dof labels like -velx -> velx.index; numbers -> node_<record>_<n>.index; node_dof_calcul labels).
+- [control_print_node](control_print_node.md) — print any node* data record to files, one file per selected part (dof labels like -velx -> velx.index; numbers -> node_<record>_<n>.index; node_dof_calcul labels). Files `<label>.0010` holding the last print (C174).
 - [control_print_node_angular](control_print_node_angular.md) — print an angle in DEGREES (from +x to +y, +y to +z or +x to +z) instead of the coordinates.
 - [control_print_node_angular_middle](control_print_node_angular_middle.md) — middle point of the angle axes (default 0 0 0).
 - [control_print_node_geometry](control_print_node_geometry.md) — print only the nodes located on the given geometry.
