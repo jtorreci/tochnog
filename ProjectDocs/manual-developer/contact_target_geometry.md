@@ -81,5 +81,8 @@ created and the dbs output keeps the user's spelling. Same pattern as
 
 ## Pending
 
+- Element-target branch: same prediction on a fixed mesh after iteration 1
+  (BACKLOG C173).
+
 - Element targets with `contact_target_element_group` need the mesh
   boundary: see `contact_target_element_group.md`.
