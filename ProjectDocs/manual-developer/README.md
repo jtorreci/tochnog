@@ -717,3 +717,34 @@ page lists its own in "Differences with the Professional version".
 ## F4 T6f — LOW queue (2026-10-17)
 
 - [db_buffer_contract](db_buffer_contract.md) — section "Run-time record names": `db_type()` check of the run-time record names of post.cc / print_el.cc / repeat.cc (BACKLOG C54); the audit REVIEW sites already safe.
+
+## Index sync (2026-12-08) — pages that had no index line
+
+- [control_print_dof_line_node_type](control_print_dof_line_node_type.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [control_print_gmsh_node_type](control_print_gmsh_node_type.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [control_print_vtk_node_type](control_print_vtk_node_type.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [derivatives](derivatives.md) — `elem.cc` element loop: every integration point adds `h * new_grad_new_unknowns` of each principal unknown to the derivative slots of `element_dof_tmp`.
+- [dynamic_displacement_primary](dynamic_displacement_primary.md) — displacement-primary dynamics for `materi_dynamic < 1`: the gated `so.cc` path of the plain elastic mechanical transient.
+- [element_contact_spring_direction](element_contact_spring_direction.md) — alias of `ELEMENT_CONTACTSPRING_DIRECTION`, written by `contactspring()` (`conspr.cc`) with 9 values (N, T1, T2).
+- [element_interface_intpnt_strain_average](element_interface_intpnt_strain_average.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [element_interface_intpnt_stress_average](element_interface_intpnt_stress_average.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [eqloop_semantics](eqloop_semantics.md) — DEV-EQLOOP sprint notes (2026-09-09): the Professional equilibrium-loop semantics, measured and closed.
+- [force_mpc_residuals](force_mpc_residuals.md) — `post_element_force` / mpc residuals of `force16`, `force17`, `mpc9` (2026-09-08 sprint, dev/fmpc).
+- [hypo_masin_convergence_devc](hypo_masin_convergence_devc.md) — DEV-C hypo-kernel calibration of `hypo3/7/8/9/12/13` against the Professional 25-10-2023 (2026-09-08).
+- [hypo_niemunis_visco_devmasin2](hypo_niemunis_visco_devmasin2.md) — DEV-MASIN2: Niemunis visco law for the Masin clay family (`masin_visco.c`).
+- [incremental_driver](incremental_driver.md) — `incremental_driver` ground-truth algorithm measured from the Professional binary 25-10-2023 (A/B probes and disassembly).
+- [incremental_driver_isa_parse_only](incremental_driver_isa_parse_only.md) — the Professional ISA metadata records of `incremental_driver` that the GNU only parses and stores.
+- [masin3_response_curve_fit](masin3_response_curve_fit.md) — DEV-MASIN3: response-curve fitting of the Professional Masin kernel (2026-09-09).
+- [materi_history_variable](materi_history_variable.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [materi_strain_energy](materi_strain_energy.md) — alias page; see [names_2026_aliases](names_2026_aliases.md).
+- [post_node_rhside_ratio_dof_type](post_node_rhside_ratio_dof_type.md) — alias of `POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES` (`database.cc`).
+- [print_frd_freecad](print_frd_freecad.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_frd_prepomax](print_frd_prepomax.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_gmsh_calculation](print_gmsh_calculation.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_gmsh_dummy](print_gmsh_dummy.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_gmsh_node_type](print_gmsh_node_type.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_tecplot_calculation](print_tecplot_calculation.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_vtk_calculation](print_vtk_calculation.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_vtk_coord](print_vtk_coord.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_vtk_group](print_vtk_group.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [print_vtk_node_type](print_vtk_node_type.md) — global print default; see [print_global_defaults](print_global_defaults.md).

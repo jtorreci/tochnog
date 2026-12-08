@@ -726,7 +726,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   corpus A/B, because many GNU tests rely on the moving mesh.
 - **Effort**: **large**.
 
-### C9. `-total_linear` + compressibility: the Professional is time-step dependent
+### C9. `-total_linear` + compressibility: the Professional is time-step dependent — DECIDED 2026-09-29 (class A)
 
 - **Corpus**: none (no corpus test combines them); probe = Pro `interac1` with
   `-total_linear` and `materi_displacement`.
@@ -744,7 +744,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   (merge `93966ef`); to be investigated further before reporting upstream.
 - **Effort**: **cheap**.
 
-### C10. Static pore pressure: the Professional couples it to a post_calcul request
+### C10. Static pore pressure: the Professional couples it to a post_calcul request — DECIDED 2026-09-29 (class A)
 
 - **Corpus**: Pro `test/other/excavate1` (target node 13 `vely`
   -0.00210987 +- 1e-6).
@@ -847,7 +847,7 @@ Original report:
   failure in `solve()`/`top.cc` for this breakdown exit.
 - **Effort**: **cheap**.
 
-### C13. `control_solver_bicg_stop` at the timestep's index: the Professional ignores it
+### C13. `control_solver_bicg_stop` at the timestep's index: the Professional ignores it — DECIDED 2026-09-29 (class A)
 
 - **Corpus**: none; probes = elasti7 mesh without supports, `solver
   -matrix_iterative_bicg` (2026-09-29, scratch; same probes as R8).
@@ -913,7 +913,7 @@ Original report:
 - **Effort**: **cheap**.
 - **Resolution (2026-11-29, owner "me parece bien")**: (2) re-measured on one quad9 with a curved top side: the Professional node normal (0.749838, -0.661622) at the corner follows none of the consistent / unit-normal / W_k x nodal-normal rules and differs from its own `node_force_edge_normal` (0.624695, -0.780869); the GNU keeps the consistent rule (class D C14-CURVED-NORMAL). (3) `node_normal` is now printed with `element_normal` (straight probes = Professional to 5e-13; test `node_normal2d_curved1`); `node_boundary` / `element_boundary` with the automatic normal (GNU: only with `mesh_boundary -yes`) and `global_normal` stay on user demand.
 
-### C15. Plane direct cut-off: phi_flow factor M/G instead of the Professional 2 (deliberate divergence)
+### C15. Plane direct cut-off: phi_flow factor M/G instead of the Professional 2 (deliberate divergence) — DECIDED 2026-10-02 (class A)
 
 - **Symptom**: `group_materi_plasti_mohr_coul_direct` with a plane normal
   and `phi_flow != 0`: the Professional 02-08-2026 shifts the normal
@@ -1017,7 +1017,7 @@ Original report:
   against the Professional in simple shear.
 - **Effort**: **medium**.
 
-### C21. `control_materi_updated_apply -yes`: the Professional ignores its manual (deliberate divergence)
+### C21. `control_materi_updated_apply -yes`: the Professional ignores its manual (deliberate divergence) — DECIDED 2026-10-04 (class A)
 
 - **Symptom**: manual 6.152: `-yes` makes any non-specified memory
   `-updated`. The Professional 02-08-2026 binary ignores it (simple shear
@@ -1240,7 +1240,7 @@ Original report:
 - **Proposed fix**: accept ndim values, isotropic when one value.
 - **Severity**: **LOW**. **Effort**: **cheap/medium**.
 
-### C30. `mohr_coul_direct4` (Pro `other`): the Professional does not enforce the interface Mohr-Coulomb strength (deliberate divergence)
+### C30. `mohr_coul_direct4` (Pro `other`): the Professional does not enforce the interface Mohr-Coulomb strength (deliberate divergence) — DECIDED 2026-10-06 (class A)
 
 - **Symptom** (F1 T3, audit K04): interface shear test (phi 0.2 rad,
   c 1, normal stress -1, top displaced 1 at t = 1 and held to t = 100).
@@ -1348,7 +1348,7 @@ Original report:
 - **Severity**: **MEDIUM** (`_visco` direct laws relax with the wrong
   time step). **Effort**: **cheap/medium**.
 
-### C34. Direct cut-off shear plastic strain: the Professional writes twice the tensor value (deliberate divergence)
+### C34. Direct cut-off shear plastic strain: the Professional writes twice the tensor value (deliberate divergence) — DECIDED 2026-10-06 (class A)
 
 - **Symptom** (F1 T4, K13): since K13 the GNU stores the direct cut as
   plastic strain C^-1 (sigma_trial - sigma). Normal components and the
@@ -1493,7 +1493,7 @@ Original report:
   carries the old planar sign, the Professional gives -1e-2 too.
   Test `beam_3d_default_axes1` (14 directions = Professional probe `obl`).
 
-### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17) — `update2` RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
+### C39. K17 residuals: inactive-element nodes, `update2`, `truss13` (audit K17) — `update2` RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28) — CLOSED 2026-12-08 (bookkeeping: nothing open)
 
 - **`truss8`** (Pro `other`): a truss born at t = 1 (`group_time`), node 1
   driven by a constant velocity 0.1 from t = 0. Node 2 disx 0.1 in both
@@ -1553,6 +1553,7 @@ Original report:
   under a transverse load is still singular (no force, so no geometric
   stiffness); the GNU prints "iterative solver broke down" and continues
   (C12), then converges (Pro `truss2/3/14` equal after F2 T2).
+- **Status (2026-12-08, bookkeeping)**: the `truss13` bullet above is stale: `control_mesh_truss_distribute_mpc` is implemented and C128 (2026-11-27, `fa9d9d0`) made `truss13` give 5 / 5 with the default iterations, as the Professional (`manual-developer/control_mesh_truss_distribute_mpc.md`). The zero-force straight truss only prints the breakdown warning of its first iteration; the converged results equal the Professional. Nothing of C39 stays open.
 - **Severity**: **LOW**. **Effort**: **cheap** (truss8 decision) to
   **large** (update2).
 
@@ -1737,7 +1738,7 @@ Original report:
   Loaded copy/mirror probes = Professional to 4e-10. Tests
   `mesh_copy_timestep1`, `mesh_mirror_timestep1`.
 
-### C46. `step_start()` mesh-operation residuals vs the Professional (F4 T7; studied in F4 T8, 2026-10-10)
+### C46. `step_start()` mesh-operation residuals vs the Professional (F4 T7; studied in F4 T8, 2026-10-10) — CLOSED 2026-11-29 (every sub-item resolved or decided)
 
 - **C46a order — RESOLVED** `e730052`: Professional order on one index
   (pairwise probes, record order irrelevant): macro, copy, move, switch,
@@ -1897,8 +1898,9 @@ Original report:
   order). The Professional leaves `node_start_refined` unswitched; the
   GNU switches it (manual 6.244). Owner decision 2026-10-10: keep the GNU
   (DIVERGENCES C46e, class A). Test `mesh_switch_pair1`.
-- **Severity**: **LOW** (open: C46c large, not scheduled; C46b/C46e
-  decided 2026-10-10).
+- **Severity**: **LOW** (C46b/C46e decided 2026-10-10; C46c, the last
+  open part, resolved and decided class D 2026-11-29, `bd1dbb0`: nothing
+  open).
 
 ### C47. `force11` 3D section moment 0.65 % off the Professional (F4 T9, 2026-10-10) — RESOLVED 2026-10-11 (F4 T12)
 
@@ -2495,7 +2497,7 @@ Original report:
   stop is kept until the owner decides.
 - **Severity**: LOW. **Effort**: medium.
 
-### C81. ILU / AMG preconditioning of the iterative solver (F6, owner 2026-10-15) — OPEN (F6)
+### C81. ILU / AMG preconditioning of the iterative solver (F6, owner 2026-10-15) — RESOLVED 2026-12-08 (`4bfed10`)
 
 - **Context**: the CG / Bi-CG use only the symmetric Jacobi scaling
   `P = diag(A)^-1/2`. With the C77 relative stop the iteration counts
@@ -2516,6 +2518,7 @@ Original report:
 - **Owner rationale** (2026-10-15): in large meshes with many steps even
   small per-solve gains compound.
 - **Severity**: LOW (performance). **Effort**: medium/large.
+- **Resolution (2026-12-08, `4bfed10`)**: build-time solver selection; `-matrix_amgcl` solves with AMGCL 1.5.1 (MIT, header-only) BiCGStab preconditioned by smoothed aggregation AMG on the assembled matrix, with the Bi-CG as fallback when it does not converge (`scripts/fetch_amgcl.sh`; DIVERGENCES SOLVER-AMGCL, class C). The default solver stays the Jacobi-scaled Bi-CG (Professional default, odd/tasks/f6-multithread.md L13); an ILU option for the default Bi-CG was not added.
 
 ### C73. Convection of the integration-point state of history materials (F4 T6f C72, 2026-10-13) — OPEN (optional improvement)
 
@@ -3180,7 +3183,7 @@ Original report:
   all node dofs = Professional (4e-11). Tests `global_node_dof_empty2`
   (expected values corrected), `global_node_dof_empty_no_velocity1/2`.
 
-### C103. `dof_element_dof` set (F5 T2 V5b, 2026-11-03)
+### C103. `dof_element_dof` set (F5 T2 V5b, 2026-11-03) — CLOSED 2026-12-06 (class D VOID-START-LOST)
 
 - **Measured** (probes `g_w`, `g_f`, `g_vf`): the Professional marks every
   non-principal dof except the displacement `-yes` (work, f, void too); the
@@ -3368,6 +3371,141 @@ Original report:
 - **Measured 2026-12-06** (scratch c157): (1) the Professional reaches its end state in the FIRST step (one step of 0.05 and ten steps of 0.005 give the same kap 0.00300202, sigxx -1.33351), and that state is exactly the full relaxation of q from 4 to 0 with the E50 shear modulus (eppxx -2.6667/(2 x 384.6) = -0.003467, isochoric plastic strain, mean stress kept). It matches a yield function with gamma_p frozen at the step start: with Eur/E50 = 3 > 2 and gamma_p 0, f = q/E50/(1-q/qa) - 2q/Eur is positive for every q > 0, so the return can only stop at q = 0. The GNU hardens inside the return (gamma_p = start + own increment) and stops on f = 0 (q 2.6, kap 0.00105). The GNU plastic strain also has a small volumetric part (6.2e-5, psi 0), the Professional none. (2) Strain-driven isochoric plane-strain loading from isotropic -100 (exx = -eyy = 0.01 in time 1): both programs depend on the step size and not monotonically: Professional kap 0.00257 / 0.00230 / 0.00504 / 0.00228 for dt 0.1 / 0.01 / 0.001 / 0.0001, GNU 0.00357 / 0.00473 / 0.00615 / 0.00330 (20 iterations give the same as 3). Neither converges with dt, so the hardening-soil return needs its own investigation before choosing a side.
 - **Severity**: MEDIUM (hardening-soil law). **Effort**: medium to large.
 - **Resolution (2026-12-08, owner: "¿vemos qué cambia al meter C157?"):** five Professional behaviours measured (scratch c157b, relaxation probes with initial sigxx -4 / -20 / -40, Eur 3000 / 1500, psi 0 / 0.2, 8 initial-epph probes) and applied: (1) gamma_p = |eps1 - eps2 - eps3| of the step-start hardsoil plastic strain (not materi_plasti_kappa, no longer required); (2) purely deviatoric flow, psi ignored; (3) the yield function evaluated as q/E50 - (1 - q/qa)(2q/Eur + gamma_p), so a trial beyond qa is returned; (4) the E50/Eur switch with a 1e-10 relative tolerance (the Professional keeps the round-off switch: class D HARDSOIL-SWITCH-ROUNDOFF); (5) history dof named hshis. Relaxation = Professional to about 1e-4; `pro_other/hardsoil1` node 1 sigyy -368.81 (Professional -369.01, before -1812.4). Tests mhardsoil_plast, mhardsoil_gp0_off, hardsoil_kappa_iterations1/2 retargeted to the Professional values; new hardsoil_gammap_epph1, hardsoil_asymptote1, hardsoil_isochoric_switch1 (RED on the base).
+
+### C160. `-spring2` solution differs from the Professional (GiD work, 2026-11-24)
+
+- **Found**: while aligning the GiD writer (odd/tasks/gid.md:106, L12): "a
+  spring2 solution difference GNU vs Pro noticed (not in scope)". Never
+  filed; not characterised (model, records and values were not recorded).
+  It postdates the C88 spring fix (2026-10-19).
+- **Next**: rebuild a Professional probe with a `-spring2` (the GiD
+  probes of odd/tasks/gid.md), measure, then decide.
+- **Severity**: LOW. **Effort**: unknown.
+
+### C161. `geometry_set` combined with `bounda_time` differs from the Professional (geometry_list work)
+
+- **Found**: `ProjectDocs/manual-developer/geometry_list.md:99`: "in a probe
+  the Professional gave `temp=1` everywhere (ignoring the time table)
+  while the GNU gave 10; the same divergence appears with purely
+  geometric set members, so it is a `geometry_set` difference". Not
+  investigated.
+- **Severity**: LOW. **Effort**: small/medium (probe, then decide which
+  side follows the manual).
+
+### C162. Professional `post_global` `*_summed` items not implemented
+
+- **Found**: only `post_force_edge_summed` and `post_group_volume_summed`
+  exist (`database.cc:7923`, `:10476`); the rest of the Professional
+  `post_global` family (manual 6.936: `post_bounda_force_summed`,
+  `post_node_summed`, `post_group_summed`, `post_element_volume_summed`,
+  ...) is not implemented
+  (`ProjectDocs/manual-developer/post_force_edge_summed.md:50`,
+  `ProjectDocs/manual-developer/post_group_volume_summed.md:14`,
+  `SEGUIMIENTO-CONVERGENCIA.md:2860`). The GNU computes the two existing
+  items on demand (DIVERGENCES POST-GROUP-VOLUME-ON-DEMAND).
+- **Severity**: LOW. **Effort**: medium (one item at a time, each
+  verified against the Professional).
+
+### C163. `node_convection_apply`, `node_mesh` and `bounda_time_until_value` are parsed only
+
+- **Found**: the three records are registered (`database.cc:7269`,
+  `:7479`, `:420`) but no other source file reads `NODE_CONVECTION_APPLY`,
+  `NODE_MESH` or `BOUNDA_TIME_UNTIL_VALUE` (grep of `*.cc`, 2026-12-08).
+  Documented as pending in
+  `ProjectDocs/manual-developer/node_additions.md:61`,
+  `ProjectDocs/manual-developer/convection_apply.md:90` (manual 6.880) and
+  `ProjectDocs/manual-developer/bounda_time_until_data.md:63-90` (the
+  25-10-2023 Professional binary rejects the 3-value variant). An input
+  using them runs without their effect and without a warning.
+- **Severity**: LOW. **Effort**: small each (or a warning that the record
+  has no effect).
+
+### C164. `nonlocal_name` has no per-model gate; nonlocal neighbour buffer overflow
+
+- **Found**: the GNU applies the nonlocal yield-rule contribution to every
+  plasticity model (`plasti.cc`: `f += options_nonlocal * grad(f_n)`);
+  `nonlocal_name` (manual 6.898) is accepted but no source reads
+  `NONLOCAL_NAME` outside `database.cc` (`ProjectDocs/manual-user/nonlocal.md:34`,
+  `ProjectDocs/manual-developer/nonlocal.md:38`, SEGUIMIENTO line 2150
+  "PARCIAL"). Also pending there: the `NONLOCAL_ITEM_SIZE` (160) buffer of
+  `node_nonlocal` overflows on dense meshes (`nonlocal.md:40`;
+  `slope_nonlocal_refine` hits it, SEGUIMIENTO line 2743).
+- **Severity**: LOW. **Effort**: medium (per-model gate; dynamic
+  neighbour lists).
+
+### C165. A nested `parallel_sys_routine()` call deadlocks (F6 pool verifier, 2026-12-07)
+
+- **Found**: independent verifier of `9f9e87c`
+  (odd/tasks/f6-multithread.md L10), documented in
+  `ProjectDocs/manual-developer/multithread_correctness.md:147`: a
+  `parallel_sys_routine()` call from inside a worker waits for itself. The
+  only path found is `exit_tn()` (miscel.cc) running `post()` when
+  `post_stale` is set, reached from the 1D configuration errors in
+  `elasti.cc` / `plasti_i.cc` inside the element loop (needs
+  `control_post_apply -no`). Latent: no corpus input reaches it.
+- **Fix**: a recursion guard that runs the routine serially in the
+  calling worker.
+- **Severity**: LOW (hang on an input error path). **Effort**: small.
+
+### C166. `mdiprisco_hist` without an initial history aborts on an assert instead of an input error (F5 verifier, 2026-11-05)
+
+- **Found**: odd/tasks/f5-keywords.md:556: "the old text of mdiprisco_hist
+  (without -yes) aborts at plasti.cc:485 (assert tmp!=0.) instead of a
+  clean error". The assert is now `plasti.cc:789` (`tmp =
+  array_size( prisco_chi )`, `assert( tmp!=0. )`): a zero initial di
+  Prisco history tensor reaches it; `check.cc` only checks that
+  `materi_history_variables` or `materi_plasti_diprisco_history` is
+  declared (`check.cc:748-765`). Not re-run (code reading, 2026-12-08).
+- **Fix**: an input error when the di Prisco history starts at zero.
+- **Severity**: LOW. **Effort**: small.
+
+### C167. `control_print_database` values other than `-yes` / `-separate_*` write `tn.tmp` silently
+
+- **Found**: `print_db.cc` `print_database()` writes any other value to
+  `tn.tmp` instead of stopping with an input error
+  (`ProjectDocs/manual-developer/control_print_database.md:14-15,34`;
+  `database.cc` accepts any word for `CONTROL_PRINT_DATABASE`). The
+  Professional rejects `-yes` itself (DIVERGENCES PRINT-DATABASE-YES).
+- **Severity**: LOW. **Effort**: small.
+
+### C168. `control_print_gmsh` writer gaps
+
+- **Found**: pending list of
+  `ProjectDocs/manual-developer/control_print_gmsh.md:80-92`:
+  `node_bounda_force` not written (no per-node record of the prescribed
+  forces); `node_boundary` missing for element types without a side
+  table (bar3, prism6, tet10, ...); post_calcul naming verified on one
+  Professional probe only; element types not written: bar4, quad16 (as
+  the Professional), quad6, hex18/20/64, prism12/15/18, springs,
+  interfaces.
+- **Severity**: LOW. **Effort**: medium.
+
+### C169. `control_timestep_adjust_minimum_iterations -yes` (Professional default) has no effect
+
+- **Found**: the record is registered (`database.cc:2790`) and read
+  nowhere else; the Professional default is `-yes` but no rule is
+  specified and no effect was observed in the Professional probes
+  (`ProjectDocs/manual-developer/control_timestep_iterations_automatic_minimum_maximum_wished.md:38`).
+- **Next**: a Professional probe where the iteration count falls below
+  the minimum, to find the rule.
+- **Severity**: LOW. **Effort**: unknown.
+
+### C170. `-trussbeam` generation of `control_mesh_truss_distribute_mpc` is not implemented
+
+- **Found**: the manual "special option" (no record defined) to generate
+  truss-beams instead of trusses is not implemented
+  (`ProjectDocs/manual-developer/control_mesh_truss_distribute_mpc.md:98`).
+- **Severity**: LOW. **Effort**: small/medium (the record is not defined
+  in the manual; probe the Professional first).
+
+### C171. `materi_plasti_hardsoil_history` and `materi_stress_pressure_history` share one dof (C157 verifier, 2026-12-08)
+
+- **Found**: both records set the same `sph_indx` (`input.cc:530` and
+  `input.cc:727`), so with both declared the dof belongs to whichever is
+  declared last and the first-declared history stays 0. `check.cc`
+  (lines 1060-1063) does not reject the combination.
+- **Fix**: an input error for the pair (or separate indices).
+- **Severity**: LOW. **Effort**: small.
 
 ### C150. Keyword values stored in double records shift with the enum (round 3 verifier, 2026-11-27)
 
@@ -3571,7 +3709,7 @@ Original report:
 - **Found:** `db_number` mapped the Professional `group_materi_plasti_hypo_void_ratio_linear` (6.722: -yes linear void ratio change from the trace, -no exact from the determinant) to the GNU `group_materi_plasti_hypo_pressuredependentvoidratio`, so `-yes` switched on the pressure dependent initial void ratio correction. Professional `other/hypo11` without the Niemunis record: GNU sigyy -1.15668, Professional -1.019954 (the same with and without the record).
 - **Resolution:** own record `GROUP_MATERI_PLASTI_HYPO_VOID_RATIO_LINEAR`, default -yes; -no uses (1 + e) det(I + d_eps) - 1 in `hypo.c`. GNU -1.0198992 / -1.0199336 (-yes / -no), Professional -1.019954 / -1.019924. Tests `group_materi_plasti_hypo_void_ratio_linear1`, `2`. 932c5f9
 
-### C117. Exponential visco-plasticity without an active limit differs from the Professional (F5 T3 D2x, 2026-11-07)
+### C117. Exponential visco-plasticity without an active limit differs from the Professional (F5 T3 D2x, 2026-11-07) — CLOSED 2026-12-06 (residual class D)
 
 - **Found:** 1D bar in compression (E 2, `group_materi_plasti_vonmises 0 1.`, `materi_plasti_f`, velx -1 over two steps 0.5 / 1) with `group_materi_plasti_visco_exponential 0 0.5 alpha`: alpha 0.1 GNU = Professional 02-08-2026 (eppxx -0.192164), alpha 2 and 10 (exponent capped at the limit) agree, alpha 1 GNU eppxx -1.0117 (f -0.9649), Professional -0.744133 (f 0.2324); alpha 0.01 GNU -0.337493, Professional -0.169173. With `materi_plasti_maximum_iterations 50` the GNU converges to -1.01561 (f below the yield surface) and the Professional moves to -0.563379, so it is not only the iteration cap: the GNU fixed point lambda = gamma (-p) exp(alpha f) overshoots. Found while verifying the exponential names and limit, whose tests use alpha 0.1 and the limited regime.
 - **Severity:** LOW. **Effort:** medium (visco iteration scheme).
@@ -4156,7 +4294,7 @@ Original report:
   0, unchanged (quad4 control in the absorption tests; corpus A/B).
 - **Severity**: LOW. **Effort**: cheap.
 
-### C65. Professional `post_point_dof` at a node differs from its own `node_dof` (F4 T6f, 2026-10-11) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17)
+### C65. Professional `post_point_dof` at a node differs from its own `node_dof` (F4 T6f, 2026-10-11) — DEFERRED (class B, F4 T6f LOW queue, owner plan 2026-10-17) — DECIDED 2026-11-25 (class A PPD)
 
 - **Deferred (2026-10-17)**: Professional-side post-processing inconsistency, folded into
   DIVERGENCES PPD (the Professional evaluates post points from the
@@ -4410,39 +4548,39 @@ Original report:
 | C6 | validation-suite | `iface_gen*` generation-coverage gap — resolved 2026-10-11 (F4 T6a: generated elements removed from the inputs) | MEDIUM | cheap |
 | C7 | — | Mazars damage vs Pro: Pro equivalent strain weights 4,2,1 (also with plasticity, C7b) — closed 2026-10-12 as a deliberate divergence (class A, F4 T6f); shared non-objective gamma noted, no fix | closed | - |
 | C8 | — | default `mesh` `-follow_material` vs Pro `-fixed_in_space` — resolved 2026-10-07 (F3 T2) | MEDIUM | large |
-| C9 | — | `-total_linear` + compressibility: Pro time-step dependent (deliberate divergence) | LOW | cheap |
-| C10 | Pro `other` | static pore pressure tied to `post_calcul -total_pressure` in the Pro (`excavate1` target) | MEDIUM | cheap |
+| C9 | — | `-total_linear` + compressibility: Pro time-step dependent (deliberate divergence) — decided 2026-09-29: deliberate divergence (class A, owner; DIVERGENCES C9) | closed | - |
+| C10 | Pro `other` | static pore pressure tied to `post_calcul -total_pressure` in the Pro (`excavate1` target) — decided 2026-09-29: deliberate divergence (class A, owner; DIVERGENCES C10) | closed | - |
 | C11 | — | `control_materi_dynamic` and implicit truss dynamics vs Pro — resolved 2026-10-11 (F4 T6d) | MEDIUM | medium |
 | C12 | — | bicg stop does not abort the GNU on a singular system — closed 2026-10-17 (superseded: re-measured, the Professional 02-08-2026 does not stop either; GNU C77 LU fallback with a warning) | closed | - |
-| C13 | — | `control_solver_bicg_stop` at the timestep index: Pro reads index 0 only (deliberate divergence) | LOW | cheap |
-| C14 | — | `element_normal`: curved quadratic sides, `node_normal`/`element_boundary`/`global_normal` not implemented (zero normal and plane MC direct return resolved) | LOW | cheap |
-| C15 | — | plane direct cut-off phi_flow factor M/G vs Pro 2 (deliberate divergence) | LOW | cheap |
+| C13 | — | `control_solver_bicg_stop` at the timestep index: Pro reads index 0 only (deliberate divergence) — decided 2026-09-29: deliberate divergence (class A, owner; DIVERGENCES C13) | closed | - |
+| C14 | — | `element_normal`: curved quadratic sides, `node_normal`/`element_boundary`/`global_normal` not implemented (zero normal and plane MC direct return resolved) — CLOSED 2026-11-29 (class D C14-CURVED-NORMAL, `node_normal` printed, `625638a`) | closed | - |
+| C15 | — | plane direct cut-off phi_flow factor M/G vs Pro 2 (deliberate divergence) — decided 2026-10-02 (class A, owner; DIVERGENCES C15) | closed | - |
 | C18 | — | default memory with `materi_displacement`: Pro behaves as `-total_linear` — resolved 2026-10-07 (F3 T2) | MEDIUM | large |
 | C19 | — | explicit `-updated_linear` on `-follow_material`: GNU reference gradient vs Pro current — resolved 2026-10-07 (F3 T2) | LOW | medium |
 | C20 | — | `-updated_jaumann` not implemented — resolved 2026-10-08 (F3 T2) | LOW | medium |
-| C21 | — | `control_materi_updated_apply -yes`: Pro ignores its manual (deliberate divergence) | LOW | cheap |
-| C22 | Pro `other` | `hypo12` marginal sigyy target miss after the default-memory change — deferred (class B, 2026-10-17) | LOW | cheap |
+| C21 | — | `control_materi_updated_apply -yes`: Pro ignores its manual (deliberate divergence) — decided 2026-10-04 (class A, owner: follow the manual; DIVERGENCES C21) | closed | - |
+| C22 | Pro `other` | `hypo12` marginal sigyy target miss after the default-memory change — CLOSED 2026-11-29 (class D C22-HYPO12-DT, `b78c171`) | closed | - |
 | C25 | — | uninitialized-buffer audit follow-ups — `pef_vel_prev` realloc resolved 2026-10-17 (`efff819`), beam/interface already fixed; NODE_EIGEN print, split, mpc, nonloc deferred (class B) | LOW | cheap |
 | C26 | — | `control_print_dof -separate_index`: Pro writes one file per dof, GNU one `dof.N` — RESOLVED 2026-11-25 (= Professional) | LOW | cheap/medium |
 | C27 | — | FRD/gmsh layout vs Pro (PSTEP per block, `ALL` component, names, extra blocks/fields, multi-component gmsh fields) — RESOLVED 2026-11-25 (= Professional, defects class D) | LOW | medium |
 | C29 | Pro `other` | `group_condif_conductivity` per-direction values (condif11) not parsed — CLOSED 2026-11-26 (diagonal anisotropy; Pro uses only the first value, class D) | LOW | cheap/medium |
-| C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) | LOW | — |
+| C30 | Pro `other` | `mohr_coul_direct4`: Pro does not enforce the interface MC strength (deliberate divergence, GNU = manual 6.632) — decided 2026-10-06 (class A, owner; DIVERGENCES C30) | closed | - |
 | C31 | Pro `other` | `tet10` nodal quadrature only degree 1 (`tet10_2` gravity) — resolved 2026-10-09 (F4 T4: Keast 5-point + LSQ recovery + HRZ lumping) | MEDIUM | medium |
 | C32 | Pro `other` | `axisym9` (stale row, already = Pro), `distri2` (random generator): not GNU defects — closed 2026-10-09 (F4 T4) | LOW | — |
 | C33 | — | `_visco` direct cut-offs: `DTIME` from the previous step, no visco on the principal tension cap — resolved 2026-10-09 (F4 T3) | MEDIUM | cheap/medium |
-| C34 | — | direct cut shear plastic strain: Pro twice the tensor value (deliberate divergence) | LOW | — |
+| C34 | — | direct cut shear plastic strain: Pro twice the tensor value (deliberate divergence) — decided 2026-10-06 (class A, owner; DIVERGENCES C34) | closed | - |
 | C35 | — | one-iteration lag of the whole material state (K02, `spring4` 1 iteration) — resolved 2026-10-10 (F4 T5, post-solve material state pass); inertia/slide/contact widened 2026-10-11 (C52, C53) | MEDIUM | medium/large |
 | C36 | validation-suite | `young_power` + `young`: Pro adds both stiffnesses, manual says law = modulus (K06) — decided 2026-10-06: deliberate divergence (GNU = manual), no code change | LOW | cheap |
 | C37 | Pro `other` | planar GNU beam vs Pro 3D frame beam (`trubea2/3`, K17) — RESOLVED 2026-11-02 (native 3D beam = Professional) | MEDIUM | large |
 | C38 | Pro `other` | `control_support_edge_normal_stiffness_freeze` — RESOLVED 2026-11-26 (Professional semantics; `-no` release class D SUPPORT-FREEZE-NO) | LOW | cheap/medium |
-| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` resolved 2026-11-28 (edge spatial factors at the reference coordinates), `truss13` truss_distribute_mpc, zero-force truss first iteration | LOW | cheap/large |
+| C39 | Pro `other` | K17 residuals: `truss8` birth node resolved 2026-10-06 (death / `-no` resolved 2026-11-26), `update2` resolved 2026-11-28 (edge spatial factors at the reference coordinates), `truss13` resolved 2026-11-27 by C128 (`fa9d9d0`, 5 / 5 = Professional), zero-force truss first iteration only warns (results = Professional) — CLOSED 2026-12-08 (bookkeeping) | closed | - |
 | C40 | Pro `other` | element-target contact residuals — RESOLVED 2026-11-26 (single-layer error and hex8 targets = Professional; hex8 x faces class D HEX8-TARGET-X-FACE; target record required class C CONTACT-TARGET-REQUIRED) | LOW | cheap |
 | C41 | Pro `other` | `mohr_coul_direct7`: `-total_linear` + velocity `mpc_node_number` tie — tie resolved 2026-10-09 (F4 T2); residual disy/sigzz difference — residual RESOLVED 2026-11-28 (default iterations 3 with an active mpc = Professional) | LOW | medium |
 | C42 | Pro `other` | quad4 nodal stress recovery: natural bilinear (GNU) vs physical linear least squares (Pro) — resolved 2026-10-12 (F4 T6f K21: `axisym2` sigzz 10759.2155 = Pro) | closed | - |
 | C43 | Pro `other` | memory hogs of the Bi-CG solver (`force11`, `large1`, `ground19`, `mesh_activate1`, `foundation_consolidation_settlement`): resolved 2026-10-09 (F4 T7 A dense n x n matrix, B lazy band retry, C macro per step); solver speed resolved 2026-10-10 (F4 T9: `-matrix_pardiso` -> SuperLU, CSR operator, recovery table); `foundation...` still Bi-CG bound | MEDIUM | cheap/medium |
 | C44 | Pro `other` | one-shot mesh records (`control_mesh_macro`/`_copy`/`_mirror`/`_switch`) re-applied on every time step — resolved 2026-10-09 (F4 T7 C) | MEDIUM | cheap |
 | C45 | — | `control_mesh_copy`/`_mirror` after the first time step: `node_dof_start_refined` error — resolved 2026-10-10 (F4 T8 `0ca144c`) | LOW | cheap |
-| C46 | Pro `other` | `step_start()` mesh residuals — F4 T8: order, move once, switch pair, `mesh_activate1` resolved; rotate sweep parked, not scheduled (C46c, large); move/switch `node_start_refined` deliberate divergences (A, 2026-10-10) | LOW | large (C46c) |
+| C46 | Pro `other` | `step_start()` mesh residuals — F4 T8: order, move once, switch pair, `mesh_activate1` resolved; move/switch `node_start_refined` deliberate divergences (A, 2026-10-10) — CLOSED: every sub-item resolved or decided, C46c swept 2D run into 3D and decided class D C46c-ROTATE-SWEEP 2026-11-29 (`bd1dbb0`) | closed | - |
 | C47 | Pro `other` | `force11` 3D section moment `mom1y_sig` 5.80223 vs Pro 5.76460 — resolved 2026-10-11 (F4 T12: quad9 -> hex27 extrusion shares the inner-plane nodes) | LOW | cheap |
 | C49 | — | build at `-O1` — resolved 2026-10-11 (F4 T13: 34 scratch-buffer call sites fixed, default `-O2`, results identical) | LOW | medium |
 | C50 | Pro other | `interface_bar2_hex8` extruded/converted interface mesh numbering — RESOLVED 2026-11-26 (mesh F5 T4 U5a; `control_mesh_convert` list semantics, record order and 2D single conversion = Professional) | LOW | small |
@@ -4465,7 +4603,7 @@ Original report:
 | C90 | Pro probe | `control_print_history` file names differ from the Professional — RESOLVED 2026-11-25 (= Professional) | LOW | small |
 | C91 | corpus diff | A `-yes` read into a DOUBLE PRECISION record (`force_edge_water`) is stored as a raw enum number | LOW | small |
 | C92 | timing | Threads are created per parallel region (small models 5.5x slower on 16 threads); `processors_maximum` default `-no` until F6 — RESOLVED 2026-12-07 (pool + serial small Bi-CG products, default `-yes`) | LOW | medium |
-| C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) | LOW | small |
+| C93 | Pro probe | `post_element_force` is 0 with `global_element_dof_apply -no` (Professional 3.2967) — RESOLVED 2026-11-27 (= Professional, `cae4846`) | closed | - |
 | C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval aligned too) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) | LOW | small |
 | C96 | Pro probe | Integration-point state of an element added by `control_input` differs from the Professional (CTRL-INPUT-NEWELEM) | LOW | small |
@@ -4474,24 +4612,24 @@ Original report:
 | C99 | Pro probe | vtk / tecplot file names (`tn<index>.vtk`, `tecplot.plt`) differ from the Professional `<name>.vtk` / `<name>.plt` — RESOLVED 2026-11-02 (= Professional) | LOW | small |
 | C100 | Pro probe | `global_element_dof_from_node_dof` default: GNU -yes, manual / Professional -no — RESOLVED 2026-11-03 (default -no = Professional) | LOW | small |
 | C101 | Pro probe | `global_node_dof_empty -yes` keeps the displacement (Professional) while the manual zeroes every dof — RESOLVED 2026-11-03 (kept, = Professional) | LOW | small |
-| C102 | Pro probe | node only connected to empty elements keeps its velocity in the GNU (Professional 0) | LOW | small |
-| C103 | Pro probe | `dof_element_dof`: the Professional also marks work, f, void -yes | LOW | medium |
-| C104 | Pro probe | `dof_limit`: prescribed value outside its limit, clamped in the GNU post-solve element pass | LOW | small |
-| C105 | Pro probe | `element_intpnt_dof` temperature slot 0 with condif + mechanics (Professional interpolated) | LOW | small |
+| C102 | Pro probe | node only connected to empty elements keeps its velocity in the GNU (Professional 0) — RESOLVED 2026-11-27 (= Professional, `7acfd65`) | closed | - |
+| C103 | Pro probe | `dof_element_dof`: the Professional also marks work, f, void -yes — CLOSED 2026-12-06 (only `void` differs: class D VOID-START-LOST, `ccef59d`) | closed | - |
+| C104 | Pro probe | `dof_limit`: prescribed value outside its limit, clamped in the GNU post-solve element pass — DECIDED 2026-11-25 (class A DOF-LIMIT-PRESCRIBED, owner, `25581c4`) | closed | - |
+| C105 | Pro probe | `element_intpnt_dof` temperature slot 0 with condif + mechanics (Professional interpolated) — RESOLVED 2026-11-27 (= Professional, `571cf4c`) | closed | - |
 | C106 | code reading | `control_reset_value_dof` + spatial value record share one buffer (diagram overwritten after the first point) | LOW | small |
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
 | C115 | C114 verifier | bounda wall detection broader than the Professional; no wall reduction for hardsoil / camclay / hypo / tension; no per-index factors | LOW | medium |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional — RESOLVED 2026-11-27 (Rankine tension = Professional; visco multi-surface class D) | LOW | medium |
-| C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) | LOW | unknown |
+| C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) — CLOSED 2026-11-29 (merged into class A C136-GEDA-NO-NODAL, `d6eb77f`) | closed | - |
 | C143 | LINCALC probes | contact spring friction slip: node 1 velz -1.172 vs Professional -1.238 | LOW | unknown |
 | C142 | SINE0 probes | `groundflow_flux_edge_normal` on one quad4: GNU pres 1, Professional 0.1 — DECIDED 2026-11-26 (the Professional scales the edge flux by dtime; class D GROUNDFLOW-FLUX-EDGE-DTIME) | LOW | none |
 | C141 | C50 verifier | RESOLVED 2026-12-03 (= Professional). Normal stress difference = class A C75 (prism6 solid rule); first tangent of a `-prism6` interface now c0-c2 as the Professional | LOW | small |
-| C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) | MEDIUM | unknown |
+| C140 | C50 verifier | 2D interface in pure shear transmits no shear stress (GNU 0, Professional -0.506) — RESOLVED 2026-12-03 (= Professional, `0afe23f`) | closed | - |
 | C139 | K12 verifier | `post_calcul` item names (`-va0_sig`) not accepted as `target_item` / `control_print_node` input (Professional accepts) | LOW | small/medium |
 | C138 | K12 verifier | `MCALCUL` 20: more than 20 `post_calcul` items abort (Professional accepts 24) | LOW | small |
 | C137 | K12 verifier | `sort()` duplicates an eigenvector for three equal principal values (`-privec` hydrostatic) | LOW | small |
-| C136 | F5 T4 U9d | `global_element_dof_apply -no` with `-hex27`: nodal stresses up to 1.8 of 20 off the Professional (`-yes` equal) | LOW | medium |
-| C135 | F5 T4 U9d | Professional `other/map1` hex27 ring: `-disz` 1245 -1.7795e-05 vs -1.9017e-05 (target missed), also without the map | MEDIUM | medium |
+| C136 | F5 T4 U9d | `global_element_dof_apply -no` with `-hex27`: nodal stresses up to 1.8 of 20 off the Professional (`-yes` equal) — CLOSED 2026-11-29 (class A C136-GEDA-NO-NODAL, `4c1b7dc`) | closed | - |
+| C135 | F5 T4 U9d | Professional `other/map1` hex27 ring: `-disz` 1245 -1.7795e-05 vs -1.9017e-05 (target missed), also without the map — CLOSED 2026-11-29 (consistent quadratic sides, `72b375d`) | closed | - |
 | C134 | F5 T4 U9d | `control_mesh_map`: the quadratic result keeps the interpolated linear stresses (15 % on a coarse column, = Professional) — decided 2026-11-11: keep the Professional behaviour | MEDIUM | medium |
 | C133 | F5 T4 U9b, U9c | prism18 and prism12 (like the prism15) without an `area()` side table (face loads, edge normals) and not listed by refine / split / mpc polishing / geometry_moving sampling (Professional behaviour not probed); U9c: the interface `-prism12` (manual 6.624) is implemented since 2026-12-06 (PRISM12-INTERFACE, mechanical only); left: its ground flow / heat couplings and the 6.158 `control_mesh_convert` creation | LOW | small |
 | C132 | F5 T4 U9b | prism18 `group_integration_points -minimal`: GNU 21 points (the C82 rule of the prism15), Professional 8 points with an indefinite stiffness — decided 2026-11-10: deliberate divergence (class A, DIVERGENCES PRISM18-MINIMAL) | closed | - |
@@ -4499,24 +4637,37 @@ Original report:
 | C130 | F5 T4 U8 | bicg breakdown on the zero-stiffness nodes of partly deleted elements: SuperLU fallback every iteration (Pro `geometry_moving1` 7x slower than the Professional) | LOW | medium |
 | C129 | F5 T4 U7 | `bounda_time` limited to 190 values: the Professional earthquake_1-3 (2500 accelerations) stop at input — RESOLVED 2026-11-27 | LOW | medium |
 | C128 | F5 T4 U7 | mpc ties of a stiff truss across an interface converge slowly with the default 2 iterations (Pro `truss13`: 3.87 / 6.13 vs 5 / 5) — RESOLVED 2026-11-27 | LOW | medium |
-| C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el | LOW | small |
+| C127 | F5 T4 U6 | `mpc_element_group` nodes outside the master within eps_iso: extrapolated factors (Pro clamped), corner misses in point_el — RESOLVED 2026-11-27 (= Professional, `79fc9bb`) | closed | - |
 | C126 | F5 T4 U5c | `control_mesh_remove -method3` (all nodes with an mpc) not implemented; -method1 matches node numbers — RESOLVED 2026-11-13 (F5 T4 U9f, owner) | LOW | small |
 | C125 | F5 T4 U5a | `force_element_edge` (area.cc) has no `-prism6` (Pro `extrude2`); `point_el` prism6 resolved in U5b | LOW | medium |
 | C147 | C127 probes | CLOSED 2026-12-04 (class D). The Professional's linear tie of a tria6 master fails the quadratic patch test; the GNU quadratic tie passes (quad9: both quadratic) | LOW | small |
 | C148 | round 3 verifier | `mpc_element_group` outside node: RESOLVED 2026-12-04 (tensor masters: window eps times shortest node spacing, closest point; tria3: distance to the renormalized barycentric point) | LOW | done |
 | C149 | round 3 verifier | `mpc_element_group` with a tet4 master: CLOSED 2026-12-04, tria3 rule on every face; Professional unsigned volumes = class D | LOW | done |
 | C150 | round 3 verifier | keyword values stored as enum numbers in double records (`force_element_edge_water`) shift when the enum grows | LOW | small |
-| C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) | LOW | medium |
+| C151 | C68c | global iterations converge slower than the Professional on `group_materi_plasti_mohr_coul_hardening_softening` (2 iterations: GNU sigyy -3.62, Professional -5.83, converged -5.533) — RESOLVED 2026-12-06 (= Professional, `92e8c39`) | closed | - |
 | C152 | C89 | RESOLVED 2026-12-03 (= Professional). `element_interface_intpnt_strain` / `_strain_average` accumulated; GNU adds `element_interface_intpnt_strain_increment` | LOW | small |
 | RESET-INTERFACE-TIMING | C152 | RESOLVED 2026-12-06 (= Professional): both interface resets once, before the first step of their control index | LOW | small |
 | C153 | C41 | RESOLVED 2026-12-03 (= Professional, the tie is inert). A prescribed node that is also an mpc slave: the GNU let the mpc win (value grows with the iterations), the Professional keeps the prescribed value | LOW | small |
-| C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) | LOW | small |
+| C154 | C39-UPD2 | edge loads on curved `-quad9` sides with a moving mesh: veliy 12.2838 vs Professional 12.2428 in `update2` (suspected chord normal) — CLOSED 2026-11-29 (with C135, `72b375d`; residual class A FOLLOW-MATERIAL-ITERATION) | closed | - |
 | C155 | C46c | axisymmetric edge loads lumped at the node radius (`area.cc`): the axis node of a uniformly loaded top gets no load (-0.00074 vs -0.002 analytic) | LOW | small |
 | VG-KREL | VG-SUCTION-DOF | van Genuchten relative permeability under suction: GNU = manual Mualem formula, the Professional exp(-c ga phi); CLASS D 2026-12-05, default floor 1e-4 converged | MEDIUM | done |
 | VG-GSAT-MIXED-GROUPS | VG-KREL | transient nodal groundflow_saturation at nodes of a non-van-Genuchten group: the Professional smooths by iteration count (projection iterations + 1 times per step); CLASS D 2026-12-05 | LOW | done |
 | C156 | C58 | RESOLVED 2026-12-03 (= Professional). Professional step counters `number_steps` / `number_timesteps` / `number_timesteps_total` / `number_iterations` absent in the GNU (output only) | LOW | small |
 | C159 | F6 | `geometry_moving1` misses its target on 4 threads (pre-existing, found by the solver interface A/B); round-off or thread defect to decide | LOW | small |
 | C158 | F6 | `syssgi.cc` (legacy SGI build) lacks the serial-call guard of `parallel_sys_next_of_loop()`: the direct `parallel_contact()` call of F6 would get a stale block there | LOW | small |
+| C157 | C151 | hardening-soil relaxation at zero strain differs from the Professional (`hardsoil_kappa_iterations1`) — CLOSED 2026-12-08 (= Professional: gamma_p, flow, asymptote and history dof, `b75e530`, `c6cf9b9`; class D HARDSOIL-SWITCH-ROUNDOFF) | closed | - |
+| C160 | GiD work | `-spring2` solution differs from the Professional (noticed, not characterised) | LOW | unknown |
+| C161 | geometry_list | `geometry_set` with `bounda_time`: Professional temp 1 (time table ignored), GNU 10 | LOW | small/medium |
+| C162 | — | Professional `post_global` `*_summed` items not implemented (only `post_force_edge_summed`, `post_group_volume_summed`) | LOW | medium |
+| C163 | — | `node_convection_apply`, `node_mesh`, `bounda_time_until_value` parsed only (no effect, no warning) | LOW | small |
+| C164 | — | `nonlocal_name` without per-model gate; `NONLOCAL_ITEM_SIZE` neighbour buffer overflow | LOW | medium |
+| C165 | F6 verifier | nested `parallel_sys_routine()` (exit_tn -> post inside a worker) deadlocks (latent) | LOW | small |
+| C166 | F5 verifier | zero initial di Prisco history aborts on `assert( tmp!=0. )` (plasti.cc:789) instead of an input error | LOW | small |
+| C167 | — | `control_print_database` other values write `tn.tmp` silently instead of an input error | LOW | small |
+| C168 | — | `control_print_gmsh` gaps: `node_bounda_force`, `node_boundary` of some types, unwritten element types | LOW | medium |
+| C169 | — | `control_timestep_adjust_minimum_iterations -yes` (Professional default) has no effect, rule unknown | LOW | unknown |
+| C170 | — | `-trussbeam` generation of `control_mesh_truss_distribute_mpc` not implemented | LOW | small/medium |
+| C171 | C157 verifier | `materi_plasti_hardsoil_history` + `materi_stress_pressure_history` share `sph_indx`: first-declared history stays 0, not rejected | LOW | small |
 | C124 | F5 T4 U4 | `element_delete_factor` not printed in the GNU `.dbs` (Professional prints it) — RESOLVED 2026-11-27 (with `element_rhside_delete`) | LOW | small |
 | C145 | C124 probes | RESOLVED 2026-12-04 (= Professional). Stiffless dof diagonal = dt with the Professional's iteration rules; released load frozen at the old state; default iterations 3 with control_mesh_delete_geometry | LOW | medium |
 | C146 | C124 probes | RESOLVED 2026-12-03 (= Professional). `control_print_database -separate_index / -separate_sequential` write `tn.tmp` in the GNU (Professional `<base>_0.dbs`, `<base>_0000.dbs` per step) | LOW | small |
@@ -4526,7 +4677,7 @@ Original report:
 | C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional — RESOLVED 2026-12-01 | LOW | small |
 | C119 | F5 T3 E2 | plain di Prisco plasticity differs from the Professional by about 0.2 % on the diprisc1 rig | LOW | unknown |
 | C118 | F5 T3 D3 | `hypo_void_ratio_linear` was an alias of the pressure dependent void ratio correction — RESOLVED 2026-11-07 | MEDIUM | small |
-| C117 | F5 T3 D2x | exponential visco-plasticity without an active limit differs from the Professional (fixed point overshoots) | LOW | medium |
+| C117 | F5 T3 D2x | exponential visco-plasticity without an active limit differs from the Professional (fixed point overshoots) — CLOSED 2026-12-06 (small steps = Professional `08d913b`; large-step residual class D, `ee07f89`) | closed | - |
 | C114 | F5 T3 C2 | wall friction reduction: cohesion not reduced; direct paths ignore / default 1 the factor (manual and Professional: 2/3 on phi, phi_flow, c) — RESOLVED 2026-11-06 | LOW | small |
 | C113 | F5 T3 C1 | materi_plasti_hypo_substepping -no ignored by the Masin routes (Professional: small change) — DEFERRED (class B) | LOW | unknown |
 | C112 | F5 T3 B | materi_plasti_maximum_iterations default 20000 in the manual, GNU MAX_ITER 1000 — RESOLVED 2026-11-06 (20000, owner) | LOW | small |
@@ -4544,11 +4695,11 @@ Original report:
 | C73 | — | optional: convect the integration-point state of history materials on an Eulerian mesh (neither code does; class A improvement, owner decision) | LOW | large |
 | C74 | — | `validation_1` prints "Bi-CG iteration broke down" about 600 times — resolved 2026-10-13 (F4 T6f C74: one warning per LU-rescued solve; solver part -> C77) | closed | - |
 | C77 | — | Bi-CG absolute breakdown test and convergence floor — resolved 2026-10-15 (F4 T6f C77: relative stop, relative breakdown, guarded SuperLU / band LU retry; BiCGStab choice pending) | closed | - |
-| C81 | — | ILU / AMG preconditioning of the iterative solver (F6 profiling, owner 2026-10-15) | LOW | medium/large |
+| C81 | — | ILU / AMG preconditioning of the iterative solver (F6 profiling, owner 2026-10-15) — RESOLVED 2026-12-08 (`4bfed10`: opt-in `-matrix_amgcl`, AMGCL BiCGStab with smoothed aggregation AMG, Bi-CG fallback) | closed | - |
 | C75 | — | `prism6` integration points: Professional triangle corners, GNU interior (2/3,1/6,1/6) points — decided 2026-10-13: deliberate divergence (GNU half the bending error) | closed | - |
 | C76 | — | `prism6` `group_integration_points -minimal` ignored — resolved 2026-10-16 (`dc4a59a`: Professional 2-point rule, `sum h sig / sum h` recovery) | closed | - |
 | C78 | — | `post_point` in curved quad9 / hex27: Professional corner-node (sub-parametric) location, GNU isoparametric — decided 2026-10-13: deliberate divergence (class A) | closed | - |
-| C65 | — | Professional `post_point_dof` at a node differs from its own `node_dof` — deferred (class B, folded into DIVERGENCES PPD) | LOW | cheap |
+| C65 | — | Professional `post_point_dof` at a node differs from its own `node_dof` — decided 2026-11-25 (class A DIVERGENCES PPD, owner, `2ce5879`) | closed | - |
 | C66 | — | tria6 integration rule — resolved 2026-10-16 (F4 T6f C66 phase 2, `175faf1`: manual 7 / 4 points, linear-fit recovery = Pro, axisymmetric accepted; HRZ lumping, class A TRIA6-HRZ) | closed | - |
 | C84 | — | `post_element_force` 2D/3D on tria/tet/prism elements, 2D record 7 vs 6 values and NaN — resolved 2026-10-17 (F4 T6f C84, `f2ae525`: pol() integration, 6-value 2D record, 3-value 2D result, axisymmetric ring forces; non-continuum elements refused, DIVERGENCES C84-REFUSE) | closed | - |
 | C85 | — | tria6 h-weighted lumped terms (groundflow velocity, condif absorption) — resolved 2026-10-17 (F4 T6f C85: HRZ weight, TRIA6-HRZ) | closed | - |
@@ -4563,7 +4714,7 @@ Original report:
 | C68d | — | `materi.cc` old rho/epi/epp read with the Maxwell loop index (two or more chains) — resolved 2026-10-12 (F4 T6f, `2327083`) | LOW | cheap |
 | C69 | — | plane-stress membrane: yy/zz split of the plastic strain first order in dt (eptzz -0.00721 at dt 0.1 vs analytic -0.00882) — deferred (class B, 2026-10-17) | LOW | medium |
 
-Sixty-seven items remain open (C126 resolved 2026-11-13, F5 T4 U9f). Sixty-eight items remained open (C134 decided 2026-11-11). Sixty-nine items remained open (F5 T4 U9d added C134, C135 and C136). Sixty-six items remained open (F5 T4 U9c widened C133 to the prism12, no new item). Sixty-six items remained open (C132 decided 2026-11-10). Sixty-seven items remained open (F5 T4 U9b added C132 and C133). Sixty-five items remained open (F5 T4 U9a added C131). Sixty-four items remained open (F5 T4 U8 added C130). Sixty-three items remained open (F5 T4 U7 added C128 and C129). Sixty-one items remained open (F5 T4 U6 added C127). Sixty items remained open (F5 T4 U5c added C126). Fifty-nine items remained open (F5 T4 U5a added C125; C50 stays open for the interface side order only). Fifty-eight items remained open (C123 decided 2026-11-08). Fifty-nine items remained open (C122 decided 2026-11-08, class D). Sixty items remained open (F5 T4 U4 added C123 and C124, 2026-11-08). Fifty-eight items remained open (F5 T4 U3 added C122, 2026-11-08). Fifty-seven items remained open (the T3 verifier added C121, 2026-11-07). Fifty-six items remained open (F5 T3 E3 added C120, 2026-11-07). Fifty-five items remained open (F5 T3 E2 added C119, 2026-11-07). Fifty-four items remained open (F5 T3 D3 added and resolved C118, 2026-11-07). Fifty-four items remained open (F5 T3 D2x added C117, 2026-11-07). Fifty-three items remained open (F5 T3 D2 added C116, 2026-11-06). Fifty-two items remained open (C115 added by the C114 verifier, 2026-11-06). Fifty-one items remained open (C114 resolved, 2026-11-06). Fifty-two items remained open (F5 T3 C2 added C114, 2026-11-06). Fifty-one items remained open (F5 T3 C1 added C113, deferred as class B, 2026-11-06). Fifty items remained open (C112 resolved, 2026-11-06). Fifty-one items remained open (F5 T3 B added C112, 2026-11-06). Fifty items remained open (C110 and C63 resolved, 2026-11-05). Fifty-two items remained open (C111 decided as a class A divergence, owner 2026-11-05). Fifty-three items remained open (F5 T2 V9 added C110 and C111, 2026-11-04). Fifty-one items remained open (F5 T2 V8 added C109, decided the same day as a class A divergence, owner 2026-11-04). Fifty-one items remained open (C107 and C108 resolved, 2026-11-04). Fifty-two items remained open (F5 T2 V7 added C107, 2026-11-03). Fifty-one items remained open (C100 and C101 resolved, C106 added, 2026-11-03). Fifty-two items remained open (F5 T2 V5b, 2026-11-03, added C100-C105, all LOW and active; the earlier recount follows). Forty-six items remained open (recount of the summary table, 2026-11-02, after C60, C86, C88 and C87 resolved, C89 added and deferred, C90 and C91 added, C92 added and deferred, C93 added, C94 added and deferred, C95, C96 and C97 added, C98 and C99 added and resolved, C37 resolved): one MEDIUM (B1) and forty-five LOW. Thirty-four are active (the sfnet input items B1-B11, B13, B14; C1, C2, C14, C26, C27, C29, C38, C39, C40, C41, C46, C50, C72, C73, C81, C90, C91, C93, C95, C96 and C97; C14, C39, C41, C46 and C72 count because of their open residuals) and twelve are deferred as class B (C22, C25 rest, C58 rest, C61, C63, C65, C68b, C68c, C69, C89, C92, C94). The twelve class A deliberate divergences of the table (C7, C9, C10, C13, C15, C21, C30, C34, C36, C75, C78, C82) are decided, not open; C68a is decided as class D (Professional-suspect, owner 2026-10-18), not open, and so is the C72 residual C72-V1 (C72 stays open for its Stokes and `cd_method` residuals); fifty-two items are resolved or closed. The earlier running count (45 after C84) also counted decided and closed items; the F4 T6f LOW queue resolved C54 and C62, closed C12, partly resolved C25 and C58, re-scoped C60, deferred nine items and added C86. History of the earlier counts: C23 and C24 resolved 2026-10-05; C25, C26, C27 and B10 added; F1 T3 / K04 2026-10-06 added B11, C28-C32; F1 T6 resolved C28, added and resolved B12; F2 T1 added C36; F2 T2 added C37, C38, C39; F2 T3 resolved C5 and added C40; F3 T2 resolved C8, C18, C19, C20 and added B13, C41; F4 T2 fixed the C41 tie and left a residual; F4 T3 resolved C33; F4 T4 closed C32, added C42 and resolved C31; F4 T7-T8 added C43-C46; F4 T9 resolved the C43 solver speed, decided C46b/C46e and added C47, C48, C49; F4 T10 resolved C48 and added C50; F4 T5 added C52, C53 and resolved C51; F4 T13 resolved C49 and added C54-C56; F4 T12 resolved C47 and added C57; F4 T6a resolved C6, C55, C56 and the C3 sign, the C3 square-face tie becoming a deliberate divergence (owner 2026-10-11), and added B14; F4 T6c fixed the `control_restart` integration-point reset and added C58; F4 T6d resolved C11 and C59, fixed the interface history and resolved C52, and added B15, C60 and C61; B15 resolved the same day; F4 T6e resolved C53 and added C62 and C63; F4 T6f added C64-C68 and C69, and closed the K15 `mmc_tension` vertex sigzz/eppzz and `validation_3` eptzz items as deliberate divergences MC-VERTEX-ZZ / MEMBRANE-EPTZZ, owner 2026-10-12; F4 T6f resolved C68 and added C68a-C68d; C68d resolved the same day; F4 T6f closed C7 (Mazars equivalent strain, with C7b) and the AUDIT K14b `hypo3` sigxx reversal as deliberate divergences C7 / K14b, owner 2026-10-12; the `hypo3` hyhis slot residual stays open under AUDIT K14; F4 T6f K21 WU2 widened C72 with the Stokes-flow residual and closed its `cmat_gate` rewrite, no new item; F4 T6f C72 resolved the convected nodal stress output (C72 stays open for the Professional-side residuals) and added C73 and C74; F4 T6f C70 resolved C70 and added C75; F4 T6f C75 closed C75 as a deliberate divergence, owner 2026-10-13, and added C76; F4 T6f C74 resolved C74 and added C77; F4 T6f C57 resolved C57 and added C78, decided the same day as a deliberate divergence, owner 2026-10-13; F4 T6f C71 resolved C71 and added C79; F4 T6f C79 resolved C79 and added C80; F4 T6f C77 resolved C77 and added C81 (F6); F4 T6f C80 resolved C80 and added C80.1; F4 T6f C80.1 resolved C80.1; F4 T6f C80.2 extended C80.1 with `-lambda`, no new item; F4 T6f C67 resolved the bar and quad16 rules and narrowed C67, no new item; F4 T6f C67 remainder + C76 resolved C67 and C76, re-scoped C66 and added C82 and C83; F4 T6f C82 + C83 decided C82 and C83 part 1 as deliberate divergences (owner 2026-10-16) and resolved C83 part 2; F4 T6f C66 measured the Professional tria6 lumping and added C84; F4 T6f C66 phase 2 resolved C66 (lumping class A TRIA6-HRZ, owner 2026-10-16) and added C85; F4 T6f C85 resolved C85; F4 T6f C84 resolved C84 (the unmeasured Professional handling of non-continuum elements is the DIVERGENCES class B row C84-REFUSE); F4 T6f C60 resolved C60 (owner 2026-10-19: geometric interface orientation) and added C87; F4 T6f C86 resolved C86 for trusses and springs (beams, contact springs and interfaces stay in C84-REFUSE) and added C88; F4 T6f C88 resolved C88; F4 T6f C87 resolved C87 and added C89; C89 deferred as class B at the T6f closure, owner 2026-11-01; F5 W1 U3 added C90 and C91; F5 W1 U2 added and deferred C92 and added C93; F5 W1 U4 added and deferred C94; F5 W1 U6 added C95, C96 and C97; F5 W2 V2 added C98 and C99; C98 and C99 resolved the same day (owner: follow the Professional); F5 T2 V4d resolved C37 (owner: native 3D beam). No open issue is CRITICAL or
+Recount of the summary table on 2026-12-08 (after C157 closed, `b75e530` / `c6cf9b9`, the bookkeeping sync of the table with the item sections, and C160-C171 filed for pending work found in the manuals and task logs): forty items are open, one MEDIUM (B1) and thirty-nine LOW. Thirty-six are active: B1, B4, B6, B8, C91 (with its merge candidate C150), C95, C96, C97, C106, C115, C119, C121, C125, C130, C131, C133, C137, C138, C139, C143, C150, C155, C158, C159 and C160-C171; four are deferred: C25 (rest, class B), C69 (class B), C73 (optional improvement, owner decision) and C113 (class B). Ten more rows are stale or malformed sfnet corpus targets with no GNU change pending (B2, B3, B5, B7, B9, B10, B11, B13, B14, C1); every other row is resolved, closed or decided (class A / D). Sixty-seven items remained open (C126 resolved 2026-11-13, F5 T4 U9f). Sixty-eight items remained open (C134 decided 2026-11-11). Sixty-nine items remained open (F5 T4 U9d added C134, C135 and C136). Sixty-six items remained open (F5 T4 U9c widened C133 to the prism12, no new item). Sixty-six items remained open (C132 decided 2026-11-10). Sixty-seven items remained open (F5 T4 U9b added C132 and C133). Sixty-five items remained open (F5 T4 U9a added C131). Sixty-four items remained open (F5 T4 U8 added C130). Sixty-three items remained open (F5 T4 U7 added C128 and C129). Sixty-one items remained open (F5 T4 U6 added C127). Sixty items remained open (F5 T4 U5c added C126). Fifty-nine items remained open (F5 T4 U5a added C125; C50 stays open for the interface side order only). Fifty-eight items remained open (C123 decided 2026-11-08). Fifty-nine items remained open (C122 decided 2026-11-08, class D). Sixty items remained open (F5 T4 U4 added C123 and C124, 2026-11-08). Fifty-eight items remained open (F5 T4 U3 added C122, 2026-11-08). Fifty-seven items remained open (the T3 verifier added C121, 2026-11-07). Fifty-six items remained open (F5 T3 E3 added C120, 2026-11-07). Fifty-five items remained open (F5 T3 E2 added C119, 2026-11-07). Fifty-four items remained open (F5 T3 D3 added and resolved C118, 2026-11-07). Fifty-four items remained open (F5 T3 D2x added C117, 2026-11-07). Fifty-three items remained open (F5 T3 D2 added C116, 2026-11-06). Fifty-two items remained open (C115 added by the C114 verifier, 2026-11-06). Fifty-one items remained open (C114 resolved, 2026-11-06). Fifty-two items remained open (F5 T3 C2 added C114, 2026-11-06). Fifty-one items remained open (F5 T3 C1 added C113, deferred as class B, 2026-11-06). Fifty items remained open (C112 resolved, 2026-11-06). Fifty-one items remained open (F5 T3 B added C112, 2026-11-06). Fifty items remained open (C110 and C63 resolved, 2026-11-05). Fifty-two items remained open (C111 decided as a class A divergence, owner 2026-11-05). Fifty-three items remained open (F5 T2 V9 added C110 and C111, 2026-11-04). Fifty-one items remained open (F5 T2 V8 added C109, decided the same day as a class A divergence, owner 2026-11-04). Fifty-one items remained open (C107 and C108 resolved, 2026-11-04). Fifty-two items remained open (F5 T2 V7 added C107, 2026-11-03). Fifty-one items remained open (C100 and C101 resolved, C106 added, 2026-11-03). Fifty-two items remained open (F5 T2 V5b, 2026-11-03, added C100-C105, all LOW and active; the earlier recount follows). Forty-six items remained open (recount of the summary table, 2026-11-02, after C60, C86, C88 and C87 resolved, C89 added and deferred, C90 and C91 added, C92 added and deferred, C93 added, C94 added and deferred, C95, C96 and C97 added, C98 and C99 added and resolved, C37 resolved): one MEDIUM (B1) and forty-five LOW. Thirty-four are active (the sfnet input items B1-B11, B13, B14; C1, C2, C14, C26, C27, C29, C38, C39, C40, C41, C46, C50, C72, C73, C81, C90, C91, C93, C95, C96 and C97; C14, C39, C41, C46 and C72 count because of their open residuals) and twelve are deferred as class B (C22, C25 rest, C58 rest, C61, C63, C65, C68b, C68c, C69, C89, C92, C94). The twelve class A deliberate divergences of the table (C7, C9, C10, C13, C15, C21, C30, C34, C36, C75, C78, C82) are decided, not open; C68a is decided as class D (Professional-suspect, owner 2026-10-18), not open, and so is the C72 residual C72-V1 (C72 stays open for its Stokes and `cd_method` residuals); fifty-two items are resolved or closed. The earlier running count (45 after C84) also counted decided and closed items; the F4 T6f LOW queue resolved C54 and C62, closed C12, partly resolved C25 and C58, re-scoped C60, deferred nine items and added C86. History of the earlier counts: C23 and C24 resolved 2026-10-05; C25, C26, C27 and B10 added; F1 T3 / K04 2026-10-06 added B11, C28-C32; F1 T6 resolved C28, added and resolved B12; F2 T1 added C36; F2 T2 added C37, C38, C39; F2 T3 resolved C5 and added C40; F3 T2 resolved C8, C18, C19, C20 and added B13, C41; F4 T2 fixed the C41 tie and left a residual; F4 T3 resolved C33; F4 T4 closed C32, added C42 and resolved C31; F4 T7-T8 added C43-C46; F4 T9 resolved the C43 solver speed, decided C46b/C46e and added C47, C48, C49; F4 T10 resolved C48 and added C50; F4 T5 added C52, C53 and resolved C51; F4 T13 resolved C49 and added C54-C56; F4 T12 resolved C47 and added C57; F4 T6a resolved C6, C55, C56 and the C3 sign, the C3 square-face tie becoming a deliberate divergence (owner 2026-10-11), and added B14; F4 T6c fixed the `control_restart` integration-point reset and added C58; F4 T6d resolved C11 and C59, fixed the interface history and resolved C52, and added B15, C60 and C61; B15 resolved the same day; F4 T6e resolved C53 and added C62 and C63; F4 T6f added C64-C68 and C69, and closed the K15 `mmc_tension` vertex sigzz/eppzz and `validation_3` eptzz items as deliberate divergences MC-VERTEX-ZZ / MEMBRANE-EPTZZ, owner 2026-10-12; F4 T6f resolved C68 and added C68a-C68d; C68d resolved the same day; F4 T6f closed C7 (Mazars equivalent strain, with C7b) and the AUDIT K14b `hypo3` sigxx reversal as deliberate divergences C7 / K14b, owner 2026-10-12; the `hypo3` hyhis slot residual stays open under AUDIT K14; F4 T6f K21 WU2 widened C72 with the Stokes-flow residual and closed its `cmat_gate` rewrite, no new item; F4 T6f C72 resolved the convected nodal stress output (C72 stays open for the Professional-side residuals) and added C73 and C74; F4 T6f C70 resolved C70 and added C75; F4 T6f C75 closed C75 as a deliberate divergence, owner 2026-10-13, and added C76; F4 T6f C74 resolved C74 and added C77; F4 T6f C57 resolved C57 and added C78, decided the same day as a deliberate divergence, owner 2026-10-13; F4 T6f C71 resolved C71 and added C79; F4 T6f C79 resolved C79 and added C80; F4 T6f C77 resolved C77 and added C81 (F6); F4 T6f C80 resolved C80 and added C80.1; F4 T6f C80.1 resolved C80.1; F4 T6f C80.2 extended C80.1 with `-lambda`, no new item; F4 T6f C67 resolved the bar and quad16 rules and narrowed C67, no new item; F4 T6f C67 remainder + C76 resolved C67 and C76, re-scoped C66 and added C82 and C83; F4 T6f C82 + C83 decided C82 and C83 part 1 as deliberate divergences (owner 2026-10-16) and resolved C83 part 2; F4 T6f C66 measured the Professional tria6 lumping and added C84; F4 T6f C66 phase 2 resolved C66 (lumping class A TRIA6-HRZ, owner 2026-10-16) and added C85; F4 T6f C85 resolved C85; F4 T6f C84 resolved C84 (the unmeasured Professional handling of non-continuum elements is the DIVERGENCES class B row C84-REFUSE); F4 T6f C60 resolved C60 (owner 2026-10-19: geometric interface orientation) and added C87; F4 T6f C86 resolved C86 for trusses and springs (beams, contact springs and interfaces stay in C84-REFUSE) and added C88; F4 T6f C88 resolved C88; F4 T6f C87 resolved C87 and added C89; C89 deferred as class B at the T6f closure, owner 2026-11-01; F5 W1 U3 added C90 and C91; F5 W1 U2 added and deferred C92 and added C93; F5 W1 U4 added and deferred C94; F5 W1 U6 added C95, C96 and C97; F5 W2 V2 added C98 and C99; C98 and C99 resolved the same day (owner: follow the Professional); F5 T2 V4d resolved C37 (owner: native 3D beam). No open issue is CRITICAL or
 HIGH. The validation-suite corpus has no open failure — its 233 real tests
 pass (`materi_direct_mc` input corrected, C17 resolved). Every remaining failure is a stale or malformed test, an out-of-scope model
 or infrastructure limit, a narrow post-processing divergence, a corpus-coverage

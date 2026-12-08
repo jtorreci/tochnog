@@ -713,3 +713,17 @@ page lists its own in "Differences with the Professional version".
 ## F4 T6f — C84 post_element_force (2026-10-17)
 
 - [post_element_force](post_element_force.md) — normal force, shear forces and moments of a cross section from the element nodal forces (manual 6.927); every continuum element type (tria/tet/prism through their own rule), 2D record of 6 values with a 3-value result, axisymmetric ring forces, as the Professional.
+
+## Index sync (2026-12-08) — pages that had no index line
+
+- [control_print_dof_line_node_type](control_print_dof_line_node_type.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [control_print_gmsh_node_type](control_print_gmsh_node_type.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [control_print_vtk_node_type](control_print_vtk_node_type.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [control_reset_family](control_reset_family.md) — region/node restrictions for `control_reset_dof` (manual Professional 6.351-6.356); without them every node is reset.
+- [derivatives](derivatives.md) — `derivatives` adds the spatial derivatives (`-xtemp`, `-xvelx`, ...) and the time derivative of every unknown as extra nodal output dofs.
+- [element_interface_intpnt_strain_average](element_interface_intpnt_strain_average.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [element_interface_intpnt_stress_average](element_interface_intpnt_stress_average.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [group_materi_plasti_tension](group_materi_plasti_tension.md) — tension cut-off plasticity `index sig_t`; since C116 (2026-11-27) a Rankine cut-off on every principal stress, as the Professional.
+- [materi_history_variable](materi_history_variable.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [materi_strain_energy](materi_strain_energy.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [post_node_rhside_ratio_dof_type](post_node_rhside_ratio_dof_type.md) — restricts the dofs of `post_node_rhside_ratio` to the listed dof types (manual 6.951).
