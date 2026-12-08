@@ -22,6 +22,7 @@ Branch: dev/solver-interface. Delivery: ask-on-risk. Test runner: `scripts/build
 - T3 S5 inline — scripts/fetch_openblas.sh done (run-time drop-in, no TN_BLAS needed); timing pending (omen bench3).
 - T4 S4 inline — done (commit below): AmgclSolver, fetch_amgcl.sh, matrix_amgcl1 / matrix_amgcl_unsymmetric1; corpus + timing pending (omen r4 / bench3).
 - T5 S6 inline — done (commit below): MklPardisoSolver via dlopen, fetch_mkl.sh, explicit TN_SOLVERS only; corpus pending (omen r4).
+- T7 (A/B finding) inline — done 2a7b3df: assembled solvers run the displacement-primary dynamics; Cuthill-McKee NODE_NODE GET_IF_EXISTS.
 - T6 S4 inline — thread sweep C159 on omen.
 
 ## Log
