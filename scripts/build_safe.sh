@@ -5294,6 +5294,10 @@ run_ok "$T2026" mrange_value_range_expanded1
 expected_error_ok "$T2026" mrange_value_range_error1
 run_ok "$T2026" mrange_geometry_set1
 run_ok "$T2026" bounda_dof_node_list1
+# C139 (2026-12-08): post_calcul item names as target / print items
+pv_case post_calcul_item_name_input1 'target on -ve0x_sig met, ve0x_sig.0 printed alone' \
+  '[ -f ve0x_sig.0 ] && [ ! -f ve0_sig.0 ] && [ "$(wc -l < ve0x_sig.0)" = 12 ]'
+expected_error_ok "$T2026" post_calcul_item_name_error1
 # C91/C150 (2026-12-08): the force_edge_water switch prints as a keyword
 pv_case force_edge_water_dbs_keyword1 'force_element_edge_water 10 -yes in the .dbs' \
   'grep -Eq "^force_element_edge_water +10 +-yes *$" ${t}.dbs'

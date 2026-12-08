@@ -49,9 +49,20 @@ Open differences of `post_calcul` (class B, not decided yet):
   programs write three orthogonal vectors, but their directions are
   arbitrary and differ. Until 2026-12-08 the GNU copied one eigenvector
   twice (BACKLOG C137; test `post_calcul_privec_equal1`).
-- Item names as input: the GNU accepts only the slot number
-  (`-node_dof_calcul 8`), not the label (`-va0_sig`), in `target_item`
-  and `control_print_node`; with `-materi_stress` as item it writes the
-  three `-privec` components in one `ve0_sig.N` file. The Professional
-  accepts the labels, rejects the `-materi_stress` form and uses
-  `-ve0x_sig` (DIVERGENCES `C139-CALCUL-ITEM-NAMES-INPUT`; BACKLOG C139).
+- Item names as input (since 2026-12-08, C139, = Professional): a label
+  (`-va0_sig`, `-ve0x_sig`, `-abs_temp`, ...) is accepted as the item of
+  `target_item` and `control_print_node`, besides the slot number; a word
+  that is not an item name (`-bogus_sig`) stays "I do not know". With
+  `control_print_node` an exact label prints that item only, in a file of
+  that name (`ve0x_sig.<index>`). The GNU accepts the words that follow
+  the label grammar (operator prefix `abs_`, `a_`, `n_`, `p_`, `s_`,
+  `sd_`, `va0_`..`va2_`, `ve0x_`..`ve2z_`, `mises-`, `pm`); the
+  Professional registers each label as a keyword. A label of an item the
+  run does not calculate stops at run time (target or print error). Tests
+  `post_calcul_item_name_input1`, `post_calcul_item_name_error1`.
+- The `-materi_stress` form of `control_print_node -node_dof_calcul`
+  (all items of that unknown, the GNU adaptation) is kept; the
+  Professional rejects it.
+- `control_print_node` file of the Professional: `ve0x_sig.0000` holding
+  the last print; the GNU appends every print to `ve0x_sig.<index>`
+  (BACKLOG C174).

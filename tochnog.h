@@ -2864,6 +2864,7 @@ void      range_scan( long int echo, double d, long int d_is_set,
             long int ival[], long int &length );
 void      range_test_expand( long int i );
 extern long int mrange_run_limit;
+long int  db_calcul_name_code( const char *word );
 void      range_test_scan( long int i );
 void      refine_locally( void );
 void      refine_globally( long int control_refine_globally[4], 

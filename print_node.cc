@@ -212,8 +212,20 @@ void print_node( long int icontrol, long int ival[], long int nval )
           // is a substring of its label (post_calcul_names, e.g. -sigyy
           // matches asigyy). One file per matched calcul item.
           matched = 0;
-          for ( icalcul=0; icalcul<ncalcul && nfiles<DATA_ITEM_SIZE;
-               icalcul++ ) {
+          // an exact post_calcul item name (-ve0x_sig, C139: as the
+          // Professional post_calcul_label) selects that item only,
+          // printed in a file of that name
+          for ( icalcul=0; icalcul<ncalcul && !matched; icalcul++ ) {
+            if ( !strcmp( post_calcul_names[icalcul], db_name(part) ) ) {
+              strcpy( base[nfiles], post_calcul_names[icalcul] );
+              vind[nfiles] = icalcul;
+              nfiles++;
+              matched = 1;
+            }
+          }
+          long int exact = matched;
+          for ( icalcul=0; icalcul<ncalcul && nfiles<DATA_ITEM_SIZE &&
+               !exact; icalcul++ ) {
             is_match = 0;
             if ( post_calcul_unknown_operat[icalcul*2+0]==part )
               is_match = 1;

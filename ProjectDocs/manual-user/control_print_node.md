@@ -79,9 +79,13 @@ Produces `velx.10` (all zeros) and `vely.10`:
 
 - File naming of the numeric parts is a GNU decision
   (`<record>_<n>.<index>`); the manual only shows the label case.
-- `post_calcul_label` does not exist in the GNU: a post_calcul label is
-  matched exactly on the underlying unknown (e.g. `-materi_velocity`
-  selects the `a_vel` item) or as a substring of the item label
-  (e.g. `-sigyy` matches `asigyy`).
+- A post_calcul label given exactly (`-ve0x_sig`, as the Professional
+  `post_calcul_label`) selects that item only, in a file of that name
+  (C139, 2026-12-08). The GNU also accepts the underlying unknown
+  (`-materi_velocity` selects every operator of it) or a substring of
+  the label (`-sigyy` matches `a_sigyy`); the Professional rejects these
+  forms.
+- The Professional writes one file `<label>.0000` with the last print;
+  the GNU appends every print to `<label>.<index>` (BACKLOG C174).
 - No parts given means "all parts" (the manual does not state a
   default).

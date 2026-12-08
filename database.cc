@@ -11264,12 +11264,48 @@ long int db_max_index( long int idat, long int &max, long int version, long int 
   return max;
 }
 
+// post_calcul item names given as input words (C139): the Professional
+// 02-08-2026 registers every <operator>_<unknown> item name of its
+// post_calcul_label as a keyword (-va0_sig, -ve0x_sig, ...) and accepts
+// them in target_item / control_print_node. The GNU builds these names at
+// run time (calcul.cc), so the input stores such a word in this table and
+// gives it a code above every data item and dof name; db_name() returns
+// the word, and the consumers match it against post_calcul_names.
+#define MCALCUL_NAME_INPUT 64
+#define CALCUL_NAME_CODE_BASE (MDAT+1)
+static char calcul_name_input[MCALCUL_NAME_INPUT][MCHAR];
+static long int ncalcul_name_input = 0;
+
+long int db_calcul_name_code( const char *word )
+
+{
+  static const char *prefix[] = { "abs_", "a_", "n_", "p_", "s_", "sd_",
+    "va0_", "va1_", "va2_", "ve0x_", "ve0y_", "ve0z_", "ve1x_", "ve1y_",
+    "ve1z_", "ve2x_", "ve2y_", "ve2z_", "mises-", "pm", NULL };
+  long int i=0, ok=0;
+
+  for ( i=0; prefix[i] && !ok; i++ )
+    if ( !strncmp( word, prefix[i], strlen(prefix[i]) ) &&
+         strlen(word)>strlen(prefix[i]) ) ok = 1;
+  if ( !ok || strlen(word)>=MCHAR ) return -1;
+  for ( i=0; i<ncalcul_name_input; i++ )
+    if ( !strcmp( calcul_name_input[i], word ) )
+      return CALCUL_NAME_CODE_BASE+i;
+  if ( ncalcul_name_input>=MCALCUL_NAME_INPUT ) return -1;
+  strcpy( calcul_name_input[ncalcul_name_input], word );
+  ncalcul_name_input++;
+  return CALCUL_NAME_CODE_BASE+ncalcul_name_input-1;
+}
+
 char *db_name( long int idat )
 
 {
   long int data_number=0;
 
   data_number = labs(idat);
+  if ( data_number>=CALCUL_NAME_CODE_BASE &&
+       data_number<CALCUL_NAME_CODE_BASE+ncalcul_name_input )
+    return calcul_name_input[data_number-CALCUL_NAME_CODE_BASE];
   return name[data_number];
 }
 

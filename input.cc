@@ -1165,14 +1165,24 @@ void input( )
                 "-volumetric (general) instead." );
               exit(TN_EXIT_STATUS);
             }
-            if ( itmp<0 ) {
-              pri( "\nError in data part." );
-              pri( "I do not know ", str );
-              exit(TN_EXIT_STATUS);
+            // a post_calcul item name (-va0_sig) as the item of a
+            // target_item / control_print_node (C139, = Professional)
+            long int calcul_code = -1;
+            if ( itmp<0 && ( idat==TARGET_ITEM || idat==CONTROL_PRINT_NODE ) &&
+                 iv>0 )
+              calcul_code = db_calcul_name_code( &str[1] );
+            if ( calcul_code>=0 )
+              ival[iv] = -calcul_code;
+            else {
+              if ( itmp<0 ) {
+                pri( "\nError in data part." );
+                pri( "I do not know ", str );
+                exit(TN_EXIT_STATUS);
+              }
+              check( itmp, CHECK_USAGE_AND_ERROR );
+              ival[iv] = -itmp;
             }
-            check( itmp, CHECK_USAGE_AND_ERROR );
-            ival[iv] = -itmp;
-            if ( itmp==RA ) {
+            if ( calcul_code<0 && itmp==RA ) {
               // mrange of a value range: checked on its EXPANDED length
               // when it is used (range_expand, C95), as the Professional
               // 02-08-2026 does (-from 4 -to 8 -step 4 passes mrange 2; a

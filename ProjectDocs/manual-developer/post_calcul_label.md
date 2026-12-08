@@ -44,3 +44,24 @@
 
 `post_calcul_modify1`: the `.dbs` line is checked in
 `scripts/build_safe.sh`; the input copy of the Professional record runs.
+
+## Item names as input (C139, 2026-12-08)
+
+- `database.cc` `db_calcul_name_code()`: a word with a post_calcul
+  operator prefix (`abs_`, `a_`, `n_`, `p_`, `s_`, `sd_`, `va0_`..`va2_`,
+  `ve0x_`..`ve2z_`, `mises-`, `pm`) gets a code above `MDAT` in a static
+  table (`MCALCUL_NAME_INPUT` 64 words, hardcoded); `db_name()` returns
+  the word for these codes. No other db function accepts the codes.
+- `input.cc` (generic INTEGER reader): for `TARGET_ITEM` and
+  `CONTROL_PRINT_NODE` only, an unknown `-word` after the first value is
+  stored as `-code` instead of "I do not know".
+- Consumers unchanged: `miscel.cc` (target) matches
+  `db_name(labs(item))` against `post_calcul_names`; `print_node.cc`
+  now takes an EXACT name match first (one item, file named after it)
+  before the substring / unknown matching.
+- Professional 02-08-2026 probes (scratch "c139", `-privec` model):
+  `-ve0x_sig` accepted in both records, `-va0_sig` (not calculated)
+  rejected by `control_print_node`, `-bogus_sig` "I do not know"; the GNU
+  gives the same three outcomes.
+- Pending: the Professional registers the labels as keywords for every
+  record; the GNU only for these two records.
