@@ -5,18 +5,18 @@
 - **Ley**: new block in `plasti_rule()` in `plasti.cc`, right after the
   `GROUP_MATERI_PLASTI_CAP1` block. It reads the group record
   `GROUP_MATERI_PLASTI_HARDSOIL` (DOUBLE, fixed length 4) and
-  implements both `GET_YIELD_RULE` and `GET_FLOW_RULE` (associative:
-  `f_flow = f_yield`) for `plasti_type == -NONE` and for the explicit
-  type. The flow gradient is provided by the standard driver via central
-  finite differences.
+  implements both `GET_YIELD_RULE` and `GET_FLOW_RULE` for
+  `plasti_type == -NONE` and for the explicit type. Flow `f_flow = q`
+  (deviatoric, C157); the driver takes the gradients by central finite
+  differences.
 - **Keywords** registered in `database.cc`:
   - `group_materi_plasti_hardsoil` (DOUBLE, length 4, required
     GROUP_TYPE): `phi c psi Rf`.
 - **check.cc**: `GROUP_MATERI_PLASTI_HARDSOIL` requires
-  `materi_stress`, `materi_velocity`, `materi_plasti_kappa` (the
-  hardening variable gamma_p), `materi_strain_plasti_hardsoil` and
-  `materi_plasti_hardsoil_history` (the manual prescribes both
-  initializations).
+  `materi_stress`, `materi_velocity`, `materi_strain_plasti_hardsoil`
+  (gamma_p source) and `materi_plasti_hardsoil_history` (the manual
+  prescribes both initializations). `materi_plasti_kappa` is no longer
+  required (C157, 2026-12-08).
 - The block requires `GROUP_MATERI_ELASTI_HARDSOIL` (error + exit if
   missing: the yield function needs E50/Eur).
 
@@ -36,32 +36,40 @@ qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulom
   coupled elasticity-plasticity; one step lag documented on the elastic
   page). Same clamps: base `<= 0` -> E = Eref; `m == 0` -> E = Eref;
   non-positive reference base -> db_error.
-- **gamma_p (documented decision)**: the hardening variable is the
-  `materi_plasti_kappa` dof (`kappa = int sqrt(0.5*deps_p:deps_p)`, the
-  measure the manual calls "equivalent plastic shear strain"; the yield
-  function is calibrated to it) PLUS the extra initial contribution of
-  `control_materi_plasti_hardsoil_gammap_initial` read from the element
-  record `ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL`
-  (`GET_IF_EXISTS`, buffer initialized to 0; values `>= 0` after the
-  first-timestep initialization, negative sentinel values are treated as
-  0 by clamping at the buffer initialization). The manual defines NO
-  node dof for gamma_p (its record 4.22 is abs(p)); the kappa coupling is
-  the port decision, documented.
-- **psi**: accepted but unused (the flow is associative: `f_flow =
-  f_yield`); the non-associative HS flow potential is PENDING.
-- **Singularity q >= qa**: the surface is asymptotic to `qa` (the stress
-  can never reach it); `1 - q/qa <= 0` would give a NEGATIVE f (a trial
-  beyond the asymptote would look elastic — wrong). The block sets
-  `f = DBL_MAX/1.e6` (the driver's "too large time steps" exit
-  threshold, NOT exceeded) so the return is driven hard; if the plastic
-  iterations cannot bring q below qa the driver exits with "too large
-  time steps". `qa <= 0` (Rf <= 0 or a non-positive base) -> db_error.
-  Base `<= 0` -> `f = NO_YIELD_F` (no yielding from the hardsoil law;
-  use a tension cut-off for those states, documented).
-- **Flow direction**: with `m = 0` the yield depends on `q` only, so the
-  numerical gradient is purely deviatoric and the return preserves the
-  mean pressure (verified in the tests: the relaxation keeps the mean at
-  the initial value).
+- **Evaluated form (C157)**: `f = q/E50 - (1 - q/qa)*(2q/Eur + gamma_p)`,
+  the yield function above multiplied by `1 - q/qa`: the same zero set
+  for `q < qa`, continuous and positive beyond the asymptote, so a trial
+  with `q >= qa` is returned (before: `f = DBL_MAX/1.e6`, the point
+  stayed elastic). `qa <= 0` -> db_error; base `<= 0` -> `NO_YIELD_F`.
+- **gamma_p (C157, = Professional 02-08-2026)**: `|eps1 - eps2 - eps3|`
+  of the principal values of the hardsoil plastic strain dof
+  (`hsepp_indx`, components `hsepp_indx + k*nder`, k = xx xy xz yy yz
+  zz), negated to the geotechnical sign, eps1 the most compressive
+  (`matrix_eigenvalues`); Schanz et al. 1999 `gamma_p = 2 eps1 - eps_v`.
+  Plus the extra initial contribution of
+  `control_materi_plasti_hardsoil_gammap_initial`
+  (`ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL`, unchanged).
+  `stress.cc` resets the hsepp components of `hist_unknowns` to
+  `old_unknowns` after the history update, so the rule reads the
+  step-start value: the surface is frozen during the return and the
+  result does not depend on the global iteration count. Measured on the
+  Professional with 8 initial-epph probes (implied gamma_p exact; an
+  initial kap or epp has no effect). Before C157: the
+  `materi_plasti_kappa` dof (`int sqrt(0.5 deps_p:deps_p)`) plus the
+  return's own increment.
+- **Flow (C157)**: `f_flow = q`, purely deviatoric; `psi` is read and
+  ignored (Professional: psi 0 and 0.2 give identical results). Before:
+  associative, which added a volumetric part for `m > 0`.
+- **E50/Eur switch (stress.cc)**: unloading when `|p| <
+  hshis*(1 - 1e-10)`; the strict comparison took Eur on round-off at
+  constant |p| (isochoric loading, `hardsoil_isochoric_switch1`). The
+  Professional keeps the strict comparison (class D
+  HARDSOIL-SWITCH-ROUNDOFF).
+- **History dof name**: `hshis` (database.cc `dof_label` basename for
+  `-MATERI_PLASTI_HARDSOIL_HISTORY`, Professional name; the Professional
+  example `hardsoil1` resets `-hshis`). Still the shared `sph_indx`;
+  `materi_stress_pressure_history` keeps `sph`.
+- **Hardcoded**: switch tolerance 1e-10; the six hsepp components.
 
 ## Gotchas (numeric, IMPORTANT)
 
@@ -132,6 +140,9 @@ qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulom
   because the Professional relaxation of `hardsoil_kappa_iterations1`
   does not depend on the iteration count (a lagged `gamma_p` gave a
   period-2 oscillation).
-- Open (BACKLOG C157, DIVERGENCES C157-HARDSOIL-RELAX): that relaxation
-  differs from the Professional (kap 0.00105 vs 0.003002, sigxx -3.119 vs
-  -1.3335; the Professional keeps the mean stress).
+- Closed 2026-12-08 (C157): gamma_p from the step-start hardsoil plastic
+  strain, deviatoric flow, the multiplied yield form and the switch
+  tolerance; `hist_consistent_kappa` no longer matters for the hardsoil
+  law (it reads no kappa). Relaxation = Professional (kap 0.0030022 vs
+  0.0030020, sigxx -1.33334 vs -1.33351); `pro_other/hardsoil1` node 1
+  sigyy -368.81 vs -369.01 (before -1812.4).

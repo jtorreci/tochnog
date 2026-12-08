@@ -1130,8 +1130,11 @@ void set_stress( long int element, long int gr,
     // -0.0 < sph is TRUE, which would take the Eur branch from the
     // very first load step, see lot 6)
     if ( p==0. ) p = 0.;
+    // C157: relative tolerance as the materi_stress_pressure_history
+    // switch below; a strict comparison took Eur on round-off when |p|
+    // stays at its maximum (isochoric loading)
     if ( materi_plasti_hardsoil_history &&
-         scalar_dabs(p) < old_unknowns[sph_indx] ) {
+         scalar_dabs(p) < old_unknowns[sph_indx] * ( 1. - 1.e-10 ) ) {
       // unloading/reloading
       young = hs_Eur;
       poisson = nuur;
@@ -1808,6 +1811,12 @@ void set_stress( long int element, long int gr,
   array_move( new_unknowns, hist_unknowns, nuknwn );
   const int hist_consistent_kappa = hs_plasti_present && materi_plasti_kappa;
   if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = old_kappa;
+  // C157: the hardening-soil gamma_p reads the step-start hardsoil
+  // plastic strain (Professional 02-08-2026: the surface does not move
+  // during the return)
+  if ( hs_plasti_present && materi_strain_plasti_hardsoil )
+    for ( long int hs_k=0; hs_k<6; hs_k++ )
+      hist_unknowns[hsepp_indx+hs_k*nder] = old_unknowns[hsepp_indx+hs_k*nder];
   while ( !plasti_found && total_plasti_iter<max_plasti_iter ) {
     plasti_iter++;
     total_plasti_iter++;

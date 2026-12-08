@@ -582,7 +582,10 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
 #   NO se relaja, sigxx -2.0 EXACTO, record 0.0007763 = f(q=2) analitico,
 #   kappa 0) y mhardsoil_gp0_off (sin control: el retorno relaja la
 #   desviadora y kappa crece; el estado final cumple f ~ 0).
-#   mhardsoil_plast (sigxx=-4). F4 T5 (2026-10-10): tras el fix del
+#   mhardsoil_plast (sigxx=-4). C157 (2026-12-08): gamma_p del epph del
+#   inicio del paso y flujo desviador (= Professional 02-08-2026):
+#   mhardsoil_plast kap 0.0030022 / sigxx -1.33334 y mhardsoil_gp0_off kap
+#   0.0015010 / sigxx -0.66677 (relajacion total). Historia: F4 T5 (2026-10-10): tras el fix del
 #   kappa del hardsoil (gamma_p = kappa del inicio del paso + incremento
 #   del propio retorno) los targets de mhardsoil_plast (kap 0.00104991,
 #   sigxx -3.11898) y mhardsoil_gp0_off (kap 0.000494563, sigxx
@@ -1786,15 +1789,20 @@ if cmp -s <(grep -v '^time_calculation' "$ITS_DBS") \
           <(grep -v '^time_calculation' /tmp/interface_tension_status1_run1.dbs);
 then check_ok "interface_tension_status1 (two runs byte-identical)";
 else check_fail "interface_tension_status1" "two runs give different .dbs"; fi
-# F4 T5 follow-up (2026-10-10): the hardsoil yield function reads gamma_p
-#   = kappa at the step-start value plus the increment of its own return
-#   mapping (stress.cc set_stress pl_unknowns), not the nodal kappa of the
-#   previous material evaluation of the step. Same result for 1 and 2
-#   equilibrium iterations (kap 0.00104991, sigxx -3.11898); old GNU
-#   0.0030 / 0.0006 (period-2 oscillation in the iteration count).
+# C157 (2026-12-08, = Professional 02-08-2026): the hardsoil gamma_p is
+#   |eps1 - eps2 - eps3| of the step-start hardsoil plastic strain and the
+#   flow is deviatoric: full relaxation in the first step for 1 and 2
+#   equilibrium iterations (kap 0.0030022, sigxx -1.33334; Professional
+#   0.0030020 / -1.33351). Before: gamma_p = kappa (kap 0.00104991).
 run_ok "$T2026" hardsoil_kappa_iterations1
 run_ok "$T2026" hardsoil_gammap_initial_index1
 run_ok "$T2026" hardsoil_kappa_iterations2
+# C157 (2026-12-08): gamma_p from the hardsoil plastic strain without
+#   materi_plasti_kappa, the return from beyond the asymptote, and the
+#   E50/Eur switch tolerance (all = Professional 02-08-2026)
+run_ok "$T2026" hardsoil_gammap_epph1
+run_ok "$T2026" hardsoil_asymptote1
+run_ok "$T2026" hardsoil_isochoric_switch1
 # F4 T5 / C35 (2026-10-10): post-solve material state pass (top.cc): the
 #   material is evaluated once more on the final iterate of every step, so
 #   the reported/stored state follows the solved velocity (= Professional

@@ -1,0 +1,60 @@
+(
+C157 (2026-12-08): a trial stress beyond the asymptote of the
+hardening-soil surface (q 40 >= qa 38.5) is returned. The yield function
+is used in the form q/E50 - (1 - q/qa)(2q/Eur + gamma_p): the same zero
+set, positive beyond qa. Before, f = DBL_MAX/1e6 there and the point
+stayed elastic (sigxx -40). One quad4, zero total strain, initial sigxx
+-40, Eur/E50 = 1.5, no materi_plasti_kappa. The return stops at
+q = qa (1 - Eur/(2 E50)) with qa at the returned stress; mean -40/3 kept.
+Professional 02-08-2026: sigxx -22.9127, sigyy -8.54366.
+)
+echo -no
+number_of_space_dimensions 2
+derivatives
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_strain_plasti
+materi_plasti_hardsoil_history
+materi_stress
+materi_strain_plasti_hardsoil
+number_of_integration_points 4
+end_initia
+
+bounda_time  0  0 0 100 0
+bounda_time  1  0 0 100 0
+bounda_time  2  0 0 100 0
+bounda_time  3  0 0 0 0 0 0 0 0 0 0 0
+bounda_time_increment  3  0.05
+bounda_unknown  0  -ra 1 3 -ra -velx
+bounda_unknown  1  -ra 2 4 -ra -velx
+bounda_unknown  2  -ra 1 2 -ra -vely
+bounda_unknown  3  -ra 3 4 -ra -vely
+control_timestep  0  0.05 0.5
+control_timestep_iterations  0  1
+element  1  -quad4 1 2 3 4
+element_group  1  0
+group_materi_density  0  1
+group_materi_elasti_hardsoil  0  1000 100 0.3 0 1500 100 0.3
+group_materi_memory  0  -updated_without_rotation
+group_materi_plasti_hardsoil  0  0.523599 10 0 0.9
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+post_point  1  0.5 0.5
+node_dof  1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+(C100: the initial state comes from node_dof; the default is -no)
+global_element_dof_from_node_dof -yes
+target_item  1  -post_point_dof 1 -sigxx
+target_value  1  -22.9133601 1.e-6
+target_item  2  -post_point_dof 1 -sigyy
+target_value  2  -8.54331997 1.e-6
+end_data

@@ -731,14 +731,13 @@ long int check( long int idat, long int task )
   }
   if ( data_number==GROUP_MATERI_PLASTI_HARDSOIL ) {
     // manual Professional 6.703 + theory HS: the yield function needs
-    // the elastic group (E50/Eur), the hardening gamma_p (here the
-    // materi_plasti_kappa dof, the equivalent plastic strain size),
-    // the maximum |p| history (materi_plasti_hardsoil_history) and
-    // the hardsoil plastic strain dof (materi_strain_plasti_hardsoil,
-    // manual 4.40 prescribes both initializations).
+    // the elastic group (E50/Eur), the maximum |p| history
+    // (materi_plasti_hardsoil_history) and the hardsoil plastic strain
+    // dof (materi_strain_plasti_hardsoil, manual 4.40 prescribes both
+    // initializations; gamma_p is computed from it, C157). Not
+    // materi_plasti_kappa (C157: the Professional does not need it).
     ok = check_unknown( "materi_stress", YES, task );
     ok = ok && check_unknown( "materi_velocity", YES, task );
-    ok = ok && check_unknown( "materi_plasti_kappa", YES, task );
     ok = ok && check_unknown( "materi_strain_plasti_hardsoil", YES, task );
     ok = ok && check_unknown( "materi_plasti_hardsoil_history", YES, task );
   }
