@@ -52,7 +52,7 @@ static void post_point_search_default( void )
   post_point_search_eps = 1.e-3;
 }
 
-static long int post_item_requested( long int idat );
+long int post_item_requested( long int idat );
 
 // post_point_locate - the element that holds post point ipost, with the
 // same search settings as post() (post_point_element_group,
@@ -205,7 +205,7 @@ static void post_global_summed( void )
 // 1 when a target_item or a control_print asks for the data item idat
 // (the on-demand post results: post_force_edge_summed,
 // post_group_volume_summed).
-static long int post_item_requested( long int idat )
+long int post_item_requested( long int idat )
 
 {
   long int i=0, ind=0, imax=0, length=0, requested=0, *target=NULL,

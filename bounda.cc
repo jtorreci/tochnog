@@ -642,6 +642,11 @@ void bounda( )
   // bounda_time_smc: the table read from the SMC file and its data type
   long int smc=0, smc_type=0, smc_switch=0, length_smc_table=0;
   double *smc_table=NULL;
+  // post_bounda_force_summed (C162): the nodal bounda_force load per
+  // principal dof (the last record wins, as in NODE_RHSIDE), summed at
+  // the end; only when the item is requested.
+  long int want_bounda_force_summed=0, bf_max_node=-1;
+  double *bf_node=NULL;
 
   swit = set_swit(-1,-1,"bounda");
   if ( swit ) pri( "In routine BOUNDA" );
@@ -666,6 +671,13 @@ void bounda( )
   }
 
   groundflow_phreatic_apply();
+
+  want_bounda_force_summed = post_item_requested( POST_BOUNDA_FORCE_SUMMED );
+  if ( want_bounda_force_summed && max_node>=0 && npuknwn>0 ) {
+    bf_max_node = max_node;
+    bf_node = get_new_dbl( (1+max_node)*npuknwn );
+    array_set( bf_node, 0., (1+max_node)*npuknwn );
+  }
 
   db_max_index( BOUNDA_UNKNOWN, max_bounda_unknown, VERSION_NORMAL, GET );
   db_max_index( BOUNDA_DOF, max_bounda_dof, VERSION_NORMAL, GET );
@@ -1690,6 +1702,8 @@ void bounda( )
                     else {
                       node_rhside[indx] = factor * load;
                     }
+                    if ( bf_node!=NULL && inod<=bf_max_node )
+                      bf_node[inod*npuknwn+indx] = node_rhside[indx];
                   }
                 }
                 swit = swit_node;
@@ -1715,6 +1729,30 @@ void bounda( )
   if ( node_dormant!=NULL ) delete[] node_dormant;
 
   end_of_bounda:
+
+  if ( want_bounda_force_summed && npuknwn>0 ) {
+    double bf_sum[DATA_ITEM_SIZE];
+    long int bf_len = npuknwn<DATA_ITEM_SIZE ? npuknwn : DATA_ITEM_SIZE,
+      bf_inod=0, bf_i=0;
+    // only the principal dofs, as the Professional 02-08-2026 prints
+    // them (velx vely for a mechanical model)
+    long int bf_principal[MUKNWN], bf_n=0;
+    array_set( bf_principal, -NO, MUKNWN );
+    db( DOF_PRINCIPAL, 0, bf_principal, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    array_set( bf_sum, 0., DATA_ITEM_SIZE );
+    for ( bf_i=0; bf_i<bf_len; bf_i++ ) {
+      if ( bf_principal[bf_i*nder]==-NO ) continue;
+      if ( bf_node!=NULL )
+        for ( bf_inod=0; bf_inod<=bf_max_node; bf_inod++ )
+          bf_sum[bf_n] += bf_node[bf_inod*npuknwn+bf_i];
+      bf_n++;
+    }
+    if ( bf_node!=NULL ) delete[] bf_node;
+    if ( bf_n>0 )
+      db( POST_BOUNDA_FORCE_SUMMED, 0, idum, bf_sum, bf_n, VERSION_NORMAL,
+        PUT );
+  }
 
   // multi point constraints (manual Professional 6.856-6.875): consume
   // the mpc_node_number/mpc_node_factor records. Runs also when there

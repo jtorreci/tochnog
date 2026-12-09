@@ -3441,6 +3441,16 @@ Original report:
 - **Severity**: LOW. **Effort**: medium (one item at a time, each
   verified against the Professional).
 
+- **Resolved (part, 2026-12-09, probe c162b):** `post_bounda_force_summed`
+  is the sum of the `node_bounda_force` loads per principal dof. The
+  Professional gives `5 3` with 5 / 5 on one node and -2 in y on
+  another. Implemented in `bounda.cc` (= Professional; test
+  `post_bounda_force_summed1`). `post_materi_inertia_summed` is the sum
+  of `node_inertia` over the principal dofs. The Professional fills
+  `node_inertia` at every node with the material mass inertia
+  (`control_inertia_apply -yes`), while the GNU only fills it at `node_mass`
+  nodes. Open: that `node_inertia` fill, then the sum.
+
 ### C163. `node_convection_apply`, `node_mesh` and `bounda_time_until_value` are parsed only — RESOLVED 2026-12-08
 
 - **Resolution**: `node_convection_apply` and `node_mesh` implemented
@@ -4865,7 +4875,7 @@ Original report:
 | C157 | C151 | hardening-soil relaxation at zero strain differs from the Professional (`hardsoil_kappa_iterations1`) — CLOSED 2026-12-08 (= Professional: gamma_p, flow, asymptote and history dof, `b75e530`, `c6cf9b9`; class D HARDSOIL-SWITCH-ROUNDOFF) | closed | - |
 | C160 | GiD work | CLOSED 2026-12-09: = Professional; the GiD probe model is a mechanism (axial spring2, beam end free) | LOW | — |
 | C161 | geometry_list | `geometry_set` with `bounda_time`: Professional temp 1 (time table ignored), GNU 10 — CLOSED 2026-12-09 (not reproducible) | LOW | small/medium |
-| C162 | — | Professional `post_global` `post_bounda_force_summed`, `post_materi_inertia_summed` not implemented (the other `*_summed` items done 2026-12-09) | LOW | small |
+| C162 | — | Professional `post_global` `post_materi_inertia_summed` not implemented: it needs node_inertia with the material mass inertia at every node (`post_bounda_force_summed` and the other `*_summed` items done 2026-12-09) | LOW | small |
 | C163 | — | `node_convection_apply`, `node_mesh`, `bounda_time_until_value` parsed only (no effect, no warning) | RESOLVED 2026-12-08 | — |
 | C164 | — | `NONLOCAL_ITEM_SIZE` (160) neighbour limit stops dense nonlocal meshes (`slope_nonlocal_refine`); the `nonlocal_name` gate done 2026-12-09 | LOW | medium |
 | C165 | F6 verifier | nested `parallel_sys_routine()` (exit_tn -> post inside a worker) deadlocks (latent) | RESOLVED 2026-12-08 | — |

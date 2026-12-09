@@ -31,8 +31,22 @@
 
 ## Pending
 
-- `post_bounda_force_summed`, `post_materi_inertia_summed` (zeros in
-  every Professional probe; BACKLOG C162).
+- `post_materi_inertia_summed`: the Professional value is the sum of its
+  `node_inertia` over the principal dofs (probe c162b,
+  `control_inertia_apply -yes`). It needs `node_inertia` filled with the
+  material mass inertia at every node first (BACKLOG C162).
+
+## post_bounda_force_summed (2026-12-09)
+
+`bounda.cc`, `bounda()`: when `post_item_requested(
+POST_BOUNDA_FORCE_SUMMED )` (made non-static in `post.cc`), a per-node
+array of `npuknwn` values records the `bounda_force` load written to
+`NODE_RHSIDE` (the last record wins, sine loads included). At
+`end_of_bounda` the values are summed over the nodes and stored for the
+principal dofs only (`DOF_PRINCIPAL` != -no), the length the
+Professional prints. No `node_bounda_force` record is created, so the
+`.dbs` of other models does not change (the Professional prints one at
+every node). Test `post_bounda_force_summed1` (= Professional `5 3`).
 - `post_group_summed` differs from the Professional on small models
   (class D C162-GROUP-SUMMED); the Professional count is not explained.
 - The Professional also prints `post_node_dof_average` / `_maximum` /

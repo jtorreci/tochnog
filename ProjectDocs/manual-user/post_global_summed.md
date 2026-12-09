@@ -49,6 +49,14 @@ Professional 02-08-2026.
   elements per group), counting only group 0, while its own
   `validation_14_mesh` output counts every group (0 1640 224); the GNU
   counts every group (`2 2`). DIVERGENCES C162-GROUP-SUMMED (class D).
-- `post_bounda_force_summed` and `post_materi_inertia_summed` are not
-  implemented (BACKLOG C162): every Professional probe prints zeros, so
-  their meaning is not known.
+- `post_bounda_force_summed` (2026-12-09): the `bounda_force` loads of the
+  current time, summed over the nodes per principal dof (velx vely for a
+  mechanical model). Where two records load the same node and dof, the
+  last one counts, as in the solved load. Professional 02-08-2026 with
+  5 / 5 on one node and -2 in y on another: `5 3`. Test
+  `post_bounda_force_summed1`.
+- `post_materi_inertia_summed` is not implemented (BACKLOG C162). It is
+  the sum of `node_inertia` over the principal dofs. The Professional
+  fills `node_inertia` at every node with the material mass inertia
+  (`control_inertia_apply -yes`); the GNU only fills it at nodes with a
+  `node_mass` and a user `node_inertia` record.

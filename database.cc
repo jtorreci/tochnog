@@ -10530,6 +10530,15 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   no_index[POST_NODE_DOF_SUMMED] = 1;
   data_class[POST_NODE_DOF_SUMMED] = POST;
 
+  // post_bounda_force_summed (C162, manual 6.936): the bounda_force
+  // loads of the current time summed per principal dof (bounda.cc).
+  strcpy(name[POST_BOUNDA_FORCE_SUMMED],"post_bounda_force_summed");
+  type[POST_BOUNDA_FORCE_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_BOUNDA_FORCE_SUMMED] = npuknwn;
+  fixed_length[POST_BOUNDA_FORCE_SUMMED] = 0;
+  no_index[POST_BOUNDA_FORCE_SUMMED] = 1;
+  data_class[POST_BOUNDA_FORCE_SUMMED] = POST;
+
   strcpy(name[POST_NODE_FACTOR],"post_node_factor");
   type[POST_NODE_FACTOR] = DOUBLE_PRECISION;
   data_length[POST_NODE_FACTOR] = 1;
