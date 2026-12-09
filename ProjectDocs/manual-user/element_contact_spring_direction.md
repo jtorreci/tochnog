@@ -36,9 +36,17 @@ tangential force there, even with f = 0.5. That is not physical, so the GNU vers
 With any nonzero FN, both limit the tangential force to f |FN|. Guard test:
 `contact_spring_friction_zero_normal1`.
 
-Open difference (class B, not analysed): friction slip with
-`group_contact_spring_plasti_friction 1 1.e-3` (`contact_spring_3d_direction1`,
-direction 1 1 1, top pushed down) gives node 1 velz -1.172 in the GNU and
--1.238 in the Professional (-1.198 / -1.238 with cohesion 1e-6). Without
-slip (very large friction or `plasti_apply -no`) both give -0.5
-(DIVERGENCES `C143-CONTACT-SPRING-SLIP`; BACKLOG C143).
+User direction orientation (class D, C143, 2026-12-09): the GNU turns a
+`group_contact_spring_direction` so that it points from the side of the
+first node to the side of the second one, element by element (a node
+without solid elements counts with its own coordinates). The Professional
+02-08-2026 gives every spring of `contact_spring_3d_direction1` the same
+normal, and shifting the whole mesh by -10 turns all of them: it counts a
+node without solid elements as a centroid at the coordinate origin. The
+orientation only matters for `group_contact_spring_plasti_cohesion` (the
+tension cut-off acts on a positive FN): with cohesion 1e-6 the GNU breaks
+spring 5 (node 1 velz -1.14017), the Professional keeps it (-1.171317).
+The converged friction slip itself is equal (velz -1.171317139698 with 50
+iterations; the 2-iteration values -1.172 / -1.238 of the original probe
+were unconverged). DIVERGENCES `C143-CONTACT-SPRING-ORIGIN`; tests
+`contact_spring_friction_slip1`, `contact_spring_cohesion_orientation1`.
