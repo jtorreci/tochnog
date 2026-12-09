@@ -90,20 +90,38 @@ written element (Professional: written for a `-quad6` mesh).
 
 ## Pending
 
-- `node_bounda_force` (the Professional prints the prescribed bounda_force
-  components per node; GNU keeps no per-node record of them).
-- `node_boundary` for element types without a side table (bar3, tet10,
-  ...); `-prism6` and the two side sets of `-quad6` are taken since
-  2026-12-09 through `mesh_boundary_sides()` (area.cc, C168).
-- `node_force_edge` and the Professional interface views
-  (`element_interface_strain_n` / `_t1` / `_t2` and the `_average`,
-  stress variants: element value times the interface direction; the
-  non-average ones read the nodal `element_interface_strain` /
-  `_stress` records the GNU does not have).
+- `node_bounda_force` (the Professional writes a `node_bounda_force`
+  record, zero on the c168 probe with a `bounda_force` + `bounda_time`;
+  GNU keeps no per-node record).
 - post_calcul naming verified on one Professional probe only
   (`-groundflow_pressure -total_pressure`); vector post_calcul results
   are written one scalar block per entry.
-- Element types not written: bar4, quad16 (as the Professional), quad6,
-  hex18/20/64, prism12/15/18, springs, interfaces.
+- Element types not written: bar4, quad16, quad6 (as the Professional,
+  probe c168), hex18/hex64/prism12 (the Professional does not run them),
+  springs.
+
+## C168 views and types (2026-12-09)
+
+- `gmsh_element_type()`: `o_prism15` (type 18) and `o_prism18` (type 13),
+  positions of the Tochnog record in Gmsh order (corners, edges 0-1 0-2
+  0-3 1-2 1-4 2-5 3-4 3-5 4-5, prism18 quad face centres 0-1-4-3 0-2-5-3
+  1-2-5-4), equal to the Professional `$Elements` lines.
+- `node_force_edge` block (before `node_force_gravity`, alphabetical as
+  the Professional): every active `FORCE_ELEMENT_EDGE` with a
+  `FORCE_ELEMENT_EDGE_GEOMETRY`; node list (first entry > 0) or
+  `geometry()` with `NODE_START_REFINED` / `PROJECT_EXACT` as `area()`;
+  the first ndim values added per node.
+- Interface views: the element-block loop runs `9+4*ndim` blocks; index
+  `wk` 100+i maps i = kind*2*ndim + average*ndim + direction. Value =
+  `ELEMENT_INTERFACE_<STRAIN|STRESS>_AVERAGE[direction]` times row
+  `direction` of the first point of `ELEMENT_INTERFACE_INTPNT_DIRECTION`
+  (9 values per point). The non-average views write the same value
+  (class D C168-INTERFACE-VIEW-NODAL). Written only for the written
+  elements holding `ELEMENT_INTERFACE_STRAIN_AVERAGE` (block count
+  `any_interface`, as the Professional: one line for one interface).
+- `node_boundary` of bar3 / tet10: `mesh_boundary_sides()` (area.cc)
+  tables `border_nodes_bar3_mb` (end nodes 0, 2) and
+  `border_nodes_tet10_mb` (four tria6 faces, Tochnog corners 0 2 5 9);
+  `element_normal` does not take them.
 - meshio 5.3.5 has a known incompatibility reading Gmsh 2.2 `$NodeData`
   integer tags; Gmsh 4.x reads the files correctly.

@@ -5339,6 +5339,20 @@ pv_case control_print_gmsh_interface1 'interface quad4 written as the line 3 4' 
 pv_case control_print_gmsh_interface_prism6_1 'hex8 interface as quad4, node_boundary 1 on all 12 nodes' \
   'grep -qx "3 3 2 1 1 1 5 11 7 *" control_print_gmsh_interface_prism6_1.msh && [ "$(awk '"'"'/"node_boundary"/{f=1;n=0;next} f&&/EndNodeData/{exit} f&&NF==2&&$2=="1.000000000000e+00"{n++} END{print n}'"'"' control_print_gmsh_interface_prism6_1.msh)" = 12 ]'
 # C174 (2026-12-09): control_print_node files <label>.<%04d index>, last print
+# C168 (2026-12-09, rest): prism15/18 gmsh types, node_force_edge,
+# interface views, node_boundary of bar3 / tet10 (= Professional 02-08-2026)
+pv_case control_print_gmsh_prism18_1 'prism18 as gmsh type 13 in the Professional node order' \
+  'grep -qx "1 13 2 0 0 1 3 6 13 15 18 2 4 7 5 9 12 14 16 17 8 10 11 *" ${t}.msh'
+pv_case control_print_gmsh_prism15_1 'prism15 as gmsh type 18 in the Professional node order' \
+  'grep -qx "1 18 2 0 0 1 2 3 4 5 6 10 12 7 11 8 9 13 15 14 *" ${t}.msh'
+pv_case control_print_gmsh_force_edge1 'node_force_edge node 4 = 2 -3 0, node 1 = 2 0 0' \
+  'awk '"'"'/"node_force_edge"/{f=1;next} f&&/EndNodeData/{exit} f'"'"' ${t}.msh | grep -qx "4 2.000000000000e+00 -3.000000000000e+00 0.000000000000e+00 *" && awk '"'"'/"node_force_edge"/{f=1;next} f&&/EndNodeData/{exit} f'"'"' ${t}.msh | grep -qx "1 2.000000000000e+00 0.000000000000e+00 0.000000000000e+00 *"'
+pv_case control_print_gmsh_interface_prism6_1 'interface view strain_average_n = -3.589e-11 3.553e-11 0 (Professional)' \
+  'LC_ALL=C awk '"'"'/"element_interface_strain_average_n"/{f=1;next} f&&$1==3&&NF>=4{ok=($2+3.588965754302e-11)^2<1e-26&&($3-3.553076096759e-11)^2<1e-26; exit} END{exit !ok}'"'"' ${t}.msh'
+pv_case mesh_boundary_bar3_1 'node_boundary only at the end nodes 0 and 4' \
+  '[ "$(awk '"'"'/^node_boundary /{printf "%s ",$2}'"'"' ${t}.dbs)" = "0 4 " ]'
+pv_case mesh_boundary_tet10_1 'all 14 nodes node_boundary, both elements element_boundary' \
+  '[ "$(grep -c "^node_boundary .*-yes" ${t}.dbs)" = 14 ] && [ "$(grep -c "^element_boundary .*-yes" ${t}.dbs)" = 2 ]'
 pv_case control_print_node_file1 'disx.0005 = Professional (2 lines, last print), no disx.5' \
   '[ "$(wc -l < disx.0005)" = 2 ] && [ "$(tail -1 disx.0005)" = "1.000000000000e+00 8.000000000000e-01" ] && [ "$(tail -1 disx.0000)" = "1.000000000000e+00 3.000000000000e-01" ] && [ "$(tail -1 velx.0000)" = "1.000000000000e+00 1.000000000000e+00" ] && [ ! -f disx.5 ]'
 # C130 (2026-12-09): Bi-CG gives stiffless equations the direct-solver diagonal (no breakdown)

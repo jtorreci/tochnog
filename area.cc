@@ -2953,13 +2953,32 @@ void mesh_boundary_set( void )
 // side-bearing element. Used by mesh_boundary_set and by
 // control_print_gmsh (node_boundary block, C27).
   // side sets of mesh_boundary_nodes(): the element_normal_sides() sets
-  // plus the -prism6 (C168, 2026-12-09: node_boundary of a prism6 mesh;
+  // plus the -tet10 and -bar3 (above) and the -prism6 (C168, 2026-12-09: node_boundary of a prism6 mesh;
   // pass 0 its two triangles, pass 1 its three quadrilaterals), which
   // element_normal does not take
+  // -tet10 faces (tria6 layout c0 m c1 m m c2, Tochnog corners 0 2 5 9)
+  // and the two -bar3 end nodes (C168, node_boundary only)
+static long int border_nodes_tet10_mb[] = { 0, 1, 2, 3, 4, 5,
+  0, 1, 2, 6, 7, 9,  0, 3, 5, 6, 8, 9,  2, 4, 5, 7, 8, 9 };
+static long int border_nodes_bar3_mb[] = { 0, 2 };
+
 static long int mesh_boundary_sides( long int name, long int &nside,
   long int &nnol_side, long int &kind, long int *&sides, long int pass )
 
 {
+  if ( ( ndim==3 && name==-TET10 ) || ( ndim==1 && name==-BAR3 ) ) {
+    kind = 0;
+    if ( pass==0 && name==-TET10 ) {
+      nside = 4; nnol_side = 6; sides = border_nodes_tet10_mb;
+    }
+    else if ( pass==0 ) {
+      nside = 2; nnol_side = 1; sides = border_nodes_bar3_mb;
+    }
+    else {
+      nside = nnol_side = 0; sides = NULL;
+    }
+    return nside>0;
+  }
   if ( ndim==3 && name==-PRISM6 ) {
     kind = 0;
     if ( pass==0 ) {

@@ -358,6 +358,13 @@ static long int gmsh_element_type( long int name, const long int **order )
   static const long int o_tet4[] = { 0, 1, 2, 3 };
   static const long int o_tet10[] = { 0, 5, 9, 2, 3, 8, 6, 1, 7, 4 };
   static const long int o_prism6[] = { 0, 1, 2, 3, 4, 5 };
+    // quadratic prisms (C168): gmsh corners, edges (0-1, 0-2, 0-3, 1-2,
+    // 1-4, 2-5, 3-4, 3-5, 4-5) and, prism18, the quad face centres
+    // (0-1-4-3, 0-2-5-3, 1-2-5-4); = Professional 02-08-2026
+  static const long int o_prism15[] = { 0, 1, 2, 3, 4, 5, 9, 11, 6, 10, 7,
+    8, 12, 14, 13 };
+  static const long int o_prism18[] = { 0, 2, 5, 12, 14, 17, 1, 3, 6, 4, 8,
+    11, 13, 15, 16, 7, 9, 10 };
   static const long int o_hex8[] = { 0, 1, 3, 2, 4, 5, 7, 6 };
   static const long int o_hex27[] = { 0, 6, 24, 18, 2, 8, 26, 20, 3, 9, 1,
     15, 7, 21, 25, 19, 5, 11, 17, 23, 12, 4, 10, 16, 22, 14, 13 };
@@ -374,6 +381,8 @@ static long int gmsh_element_type( long int name, const long int **order )
   else if ( name==-TET4 ) { *order = o_tet4; return 4; }
   else if ( name==-TET10 ) { *order = o_tet10; return 11; }
   else if ( name==-PRISM6 ) { *order = o_prism6; return 6; }
+  else if ( name==-PRISM15 ) { *order = o_prism15; return 18; }
+  else if ( name==-PRISM18 ) { *order = o_prism18; return 13; }
   else if ( name==-HEX8 ) { *order = o_hex8; return 5; }
   else if ( name==-HEX27 ) { *order = o_hex27; return 12; }
   *order = NULL;
@@ -430,6 +439,8 @@ static long int gmsh_element_nnod( long int gtype )
     case 6: return 6;
     case 5: return 8;
     case 12: return 27;
+    case 18: return 15;
+    case 13: return 18;
   }
   return 0;
 }
@@ -724,6 +735,57 @@ void print_gmsh( long int icontrol, long int task )
     }
     delete[] on_boundary;
   }
+  // node_force_edge (C168): per node the sum of the force_edge values
+  // whose geometry (or node list) holds the node, 3 components; the
+  // value as given, not integrated (= Professional 02-08-2026, probe c168:
+  // two records sharing a node add up)
+  {
+    long int max_fe=-1, any_fe=0;
+    db_max_index( FORCE_ELEMENT_EDGE, max_fe, VERSION_NORMAL, GET );
+    double *fe = NULL;
+    for ( long int ind=0; ind<=max_fe; ind++ ) {
+      if ( !db_active_index( FORCE_ELEMENT_EDGE, ind, VERSION_NORMAL ) ||
+           !db_active_index( FORCE_ELEMENT_EDGE_GEOMETRY, ind,
+             VERSION_NORMAL ) ) continue;
+      if ( fe==NULL ) {
+        fe = new double[(max_node+1)*3];
+        array_set( fe, 0., (max_node+1)*3 );
+      }
+      any_fe = 1;
+      double *val = db_dbl( FORCE_ELEMENT_EDGE, ind, VERSION_NORMAL );
+      long int nval = db_len( FORCE_ELEMENT_EDGE, ind, VERSION_NORMAL );
+      if ( nval>ndim ) nval = ndim;
+      long int *area_fe = db_int( FORCE_ELEMENT_EDGE_GEOMETRY, ind,
+        VERSION_NORMAL );
+      long int nlist = db_len( FORCE_ELEMENT_EDGE_GEOMETRY, ind,
+        VERSION_NORMAL );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        long int in = 0, ldum_fe=0;
+        if ( area_fe[0]>0 )   // node list, as area()
+          in = array_member( area_fe, inod, nlist, ldum_fe );
+        else if ( area_fe[0]<0 &&
+                  db_data_class( area_fe[0] )==GEOMETRY ) {
+          double rdum_fe=0., dd_fe[MDIM*MDIM];
+          geometry( inod, dd_fe, area_fe, in, rdum_fe, dd_fe, rdum_fe,
+            dd_fe, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
+        }
+        if ( in )
+          for ( long int idim_fe=0; idim_fe<nval; idim_fe++ )
+            fe[inod*3+idim_fe] += val[idim_fe];
+      }
+    }
+    if ( any_fe ) {
+      gmsh_block_begin( fp, "NodeData", "node_force_edge", time_current,
+        step, 3, nnode );
+      for ( inod=0; inod<=max_node; inod++ ) {
+        if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+        gmsh_line( fp, inod, &fe[inod*3], 3 );
+      }
+      gmsh_block_end( fp, "NodeData" );
+    }
+    delete[] fe;
+  }
   // node_force_gravity: density * gravity averaged over the elements of the
   // node, 3 components (= Professional; same values as the FRD FORCE_GR)
   {
@@ -744,44 +806,87 @@ void print_gmsh( long int icontrol, long int task )
   // control_print_gmsh_element_data -no, ElementNodeData (the element
   // value repeated for every element node, written in gmsh node order)
   strcpy( kind, element_data==-NO ? "ElementNodeData" : "ElementData" );
-  // (b) element record blocks. which: 0..4 element_beam_force_y,
+  // (b) element record blocks. wk: 0..4 element_beam_force_y,
   // _force_z, _moment_x, _moment_y, _moment_z; 5 element_flux_temperature;
   // 6 element_group; 7 element_truss_force; 8 element_truss_strain
-  for ( long int which=0; which<9 && nwritten>0; which++ ) {
-    if      ( which<5 ) {
+  // 100+i interface views (C168, = Professional 02-08-2026, after
+  // element_group): i = kind*2*ndim + average*ndim + direction, kind 0
+  // strain 1 stress; value = element_interface_<kind>_average[direction]
+  // times that row of the first-point element_interface_intpnt_direction
+  // (only the written interface elements, as the Professional)
+  long int any_interface = 0;
+  for ( element=0; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ||
+         !db_active_index( ELEMENT_INTERFACE_STRAIN_AVERAGE, element,
+           VERSION_NORMAL ) ) continue;
+    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    gtype = gmsh_element_type_of( element, el[0], &order );
+    if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
+    any_interface++;
+  }
+  for ( long int which=0; which<9+4*ndim && nwritten>0; which++ ) {
+    long int wk = which<7 ? which :
+      ( which<7+4*ndim ? 100+(which-7) : which-4*ndim );
+    if ( wk>=100 ) {
+      if ( !any_interface ) continue;
+      long int iv = wk-100, ikind = iv/(2*ndim), iavg = (iv/ndim)%2,
+        idir = iv%ndim;
+      const char *dn[3] = { "n", "t1", "t2" };
+      sprintf( label, "element_interface_%s%s_%s",
+        ikind==0 ? "strain" : "stress", iavg ? "_average" : "", dn[idir] );
+      ncomp = 3;
+    }
+    else if ( wk<5 ) {
       if ( !any_beam ) continue;
       const char *bn[5] = { "element_beam_force_y", "element_beam_force_z",
         "element_beam_moment_x", "element_beam_moment_y",
         "element_beam_moment_z" };
-      strcpy( label, bn[which] );
+      strcpy( label, bn[wk] );
       ncomp = 3;
     }
-    else if ( which==5 ) {
+    else if ( wk==5 ) {
       if ( !condif_temperature ) continue;
       strcpy( label, "element_flux_temperature" );
       ncomp = 3;
     }
-    else if ( which==6 ) {
+    else if ( wk==6 ) {
       strcpy( label, "element_group" );
       ncomp = 1;
     }
     else {
       if ( !any_truss ) continue;
-      strcpy( label, which==7 ? "element_truss_force" :
+      strcpy( label, wk==7 ? "element_truss_force" :
         "element_truss_strain" );
       ncomp = 3;
     }
     gmsh_block_begin( fp, kind, label, time_current, step, ncomp,
-      nwritten );
+      wk>=100 ? any_interface : nwritten );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      if ( wk>=100 && !db_active_index( ELEMENT_INTERFACE_STRAIN_AVERAGE,
+           element, VERSION_NORMAL ) ) continue;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
       gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       array_set( val, 0., MDIM*MDIM );
-      if ( which<5 ) {
+      if ( wk>=100 ) {
+        long int iv = wk-100, ikind = iv/(2*ndim), idir = iv%ndim,
+          rec = ikind==0 ? ELEMENT_INTERFACE_STRAIN_AVERAGE :
+            ELEMENT_INTERFACE_STRESS_AVERAGE;
+        if ( db_active_index( rec, element, VERSION_NORMAL ) &&
+             db_active_index( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+               VERSION_NORMAL ) &&
+             db_len( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+               VERSION_NORMAL )>=9 ) {
+          double a = db_dbl( rec, element, VERSION_NORMAL )[idir];
+          double *dir = db_dbl( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
+            VERSION_NORMAL );
+          for ( idim=0; idim<3; idim++ ) val[idim] = a * dir[idir*3+idim];
+        }
+      }
+      else if ( wk<5 ) {
         // f = ( -end 1 + end 2 ) / 2 of local force_moment component
-        // which+1, along the local axis (rows of element_beam_direction)
+        // wk+1, along the local axis (rows of element_beam_direction)
         if ( ( el[0]==-BEAM || el[0]==-TRUSSBEAM ) &&
              db_active_index( ELEMENT_BEAM_FORCE_MOMENT, element,
                VERSION_NORMAL ) &&
@@ -791,14 +896,14 @@ void print_gmsh( long int icontrol, long int task )
             VERSION_NORMAL );
           double *dir = db_dbl( ELEMENT_BEAM_DIRECTION, element,
             VERSION_NORMAL );
-          k = which + 1;
+          k = wk + 1;
           double f = ( -fm[k] + fm[6+k] ) / 2.;
           long int axis = k<3 ? k : k-3;
           for ( idim=0; idim<MDIM; idim++ )
             val[idim] = f * dir[axis*MDIM+idim];
         }
       }
-      else if ( which==5 ) {
+      else if ( wk==5 ) {
         if ( db_active_index( ELEMENT_FLUX_TEMPERATURE, element,
              VERSION_NORMAL ) ) {
           double *flux = db_dbl( ELEMENT_FLUX_TEMPERATURE, element,
@@ -812,7 +917,7 @@ void print_gmsh( long int icontrol, long int task )
             for ( idim=0; idim<ndim; idim++ ) val[idim] /= npoint;
         }
       }
-      else if ( which==6 ) {
+      else if ( wk==6 ) {
         element_group = 0;
         db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
           VERSION_NORMAL, GET_IF_EXISTS );
@@ -823,7 +928,7 @@ void print_gmsh( long int icontrol, long int task )
              db_active_index( ELEMENT_TRUSS_DIRECTION, element,
                VERSION_NORMAL ) ) {
           double scalar = 0.;
-          db( which==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element,
+          db( wk==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element,
             idum, &scalar, ldum, VERSION_NORMAL, GET_IF_EXISTS );
           double *dir = db_dbl( ELEMENT_TRUSS_DIRECTION, element,
             VERSION_NORMAL );

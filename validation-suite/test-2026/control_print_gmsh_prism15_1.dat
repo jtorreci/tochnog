@@ -1,0 +1,43 @@
+( C168 (2026-12-09): two -prism15 elements written to gmsh as type 18
+  with the Professional 02-08-2026 node order: element 1 = 1 2 3 4 5 6 10
+  12 7 11 8 9 13 15 14, equal to the Professional line. Checked in
+  scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0
+node 4 0 0 1
+node 5 1 0 1
+node 6 0 1 1
+node 7 0 0 0.5
+node 8 1 0 0.5
+node 9 0 1 0.5
+node 10 0.5 0 0
+node 11 0.5 0.5 0
+node 12 0 0.5 0
+node 13 0.5 0 1
+node 14 0.5 0.5 1
+node 15 0 0.5 1
+node 16 1 1 0
+node 17 1 1 1
+node 18 1 1 0.5
+node 19 0.5 1 0
+node 20 1 0.5 0
+node 21 0.5 1 1
+node 22 1 0.5 1
+element 1 -prism15 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+element 2 -prism15 16 3 2 17 6 5 18 9 8 19 11 20 21 14 22
+group_type 0 -materi
+group_materi_elasti_young 0 1.0
+mesh_boundary -yes
+geometry_quadrilateral 1 -1 -1 0 2 -1 0 -1 2 0 2 2 0 1.e-4
+bounda_dof 0 -geometry_quadrilateral 1 -velx -vely -velz
+control_timestep 0 1. 1.
+control_print_gmsh 0 -yes
+end_data

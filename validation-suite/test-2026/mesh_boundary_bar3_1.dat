@@ -1,0 +1,23 @@
+( C168 (2026-12-09): mesh_boundary on a -bar3 chain: only the two free
+  end nodes 0 and 4 are node_boundary, the shared node 2 and the mid nodes
+  not {= Professional 02-08-2026}. Checked in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 0 0
+node 1 0.5
+node 2 1
+node 3 1.5
+node 4 2
+element 0 -bar3 0 1 2
+element 1 -bar3 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+mesh_boundary -yes
+bounda_dof 0 0 -velx
+control_timestep 0 1. 1.
+control_print_gmsh 0 -yes
+end_data

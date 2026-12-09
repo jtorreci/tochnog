@@ -3545,6 +3545,7 @@ Original report:
 
 ### C168. `control_print_gmsh` writer gaps — PARTLY RESOLVED 2026-12-09
 
+- **Resolved (rest, 2026-12-09):** `-prism15` / `-prism18` written (types 18 / 13, Professional node order), `node_force_edge` (sum of the force_edge values per node), the interface views (average times direction; class D C168-INTERFACE-VIEW-NODAL for the non-average ones), `node_boundary` of bar3 / tet10 meshes; quad6 / quad16 / bar4 are not written by the Professional either. Left: `node_bounda_force` (Professional record zero on the probe).
 - **Resolved (part, 2026-12-09):** interface elements written as their side-1 entity, `node_boundary` of `-prism6` / `-quad6` meshes and without a written element (= Professional 02-08-2026, tests `control_print_gmsh_interface1`, `control_print_gmsh_interface_prism6_1`). Open (class B C168-GMSH-VIEWS): `node_force_edge`, `node_bounda_force`, the interface strain / stress views, `node_boundary` of bar3 / tet10, element types bar4, quad16 (as the Professional), continuum quad6, hex20/64, prism15/18, springs.
 
 - **Found**: pending list of
@@ -4881,7 +4882,7 @@ Original report:
 | C165 | F6 verifier | nested `parallel_sys_routine()` (exit_tn -> post inside a worker) deadlocks (latent) | RESOLVED 2026-12-08 | — |
 | C166 | F5 verifier | zero initial di Prisco history aborts on `assert( tmp!=0. )` (plasti.cc:789) instead of an input error | RESOLVED 2026-12-08 | — |
 | C167 | — | `control_print_database` other values write `tn.tmp` silently instead of an input error | RESOLVED 2026-12-08 | — |
-| C168 | — | `control_print_gmsh` gaps: `node_force_edge`, `node_bounda_force`, interface strain / stress views, `node_boundary` of bar3 / tet10, unwritten element types (interfaces and prism6 boundary done 2026-12-09) | LOW | medium |
+| C168 | — | `control_print_gmsh` gaps (2026-12-09 done: interfaces, prism6 / bar3 / tet10 `node_boundary`, prism15 / prism18 types, `node_force_edge`, interface views; class D C168-INTERFACE-VIEW-NODAL) left: `node_bounda_force` (Professional record zero on its probe, meaning unknown) | LOW | small |
 | C169 | — | CLOSED 2026-12-09: = Professional, the record has no effect in either program | LOW | — |
 | C170 | — | `-trussbeam` generation of `control_mesh_truss_distribute_mpc` not implemented — RESOLVED 2026-12-09 (= Professional) | LOW | small/medium |
 | C171 | C157 verifier | `materi_plasti_hardsoil_history` + `materi_stress_pressure_history` share `sph_indx`: first-declared history stays 0, not rejected | RESOLVED 2026-12-08 | — |

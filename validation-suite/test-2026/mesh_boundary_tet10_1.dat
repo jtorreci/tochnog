@@ -1,0 +1,35 @@
+( C168 (2026-12-09): mesh_boundary on two -tet10 sharing a face: every
+  node is node_boundary and both elements element_boundary {= Professional
+  02-08-2026}; before C168 the tet10 had no side table and no record was
+  written. Checked in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 0 0 0 0
+node 1 0.5 0 0
+node 2 1 0 0
+node 3 0 0.5 0
+node 4 0.5 0.5 0
+node 5 0 1 0
+node 6 0.15 0.15 0.5
+node 7 0.65 0.15 0.5
+node 8 0.15 0.65 0.5
+node 9 0.3 0.3 1
+node 10 0.15 0.15 -0.5
+node 11 0.65 0.15 -0.5
+node 12 0.15 0.65 -0.5
+node 13 0.3 0.3 -1
+element 0 -tet10 0 1 2 3 4 5 6 7 8 9
+element 1 -tet10 0 1 2 3 4 5 10 11 12 13
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+mesh_boundary -yes
+bounda_dof 0 0 -velx -vely -velz
+bounda_dof 1 2 -velx -vely -velz
+bounda_dof 2 5 -velx -vely -velz
+control_timestep 0 1. 1.
+control_print_gmsh 0 -yes
+end_data

@@ -73,7 +73,9 @@ followed, once per file, by the mesh:
   number as id and the element group (0 when absent) as both tags. Element
   types: bar2 / truss / beam / truss_beam (1), bar3 (8), tria3 (2), tria6
   (9), quad4 (3), quad8 (16), quad9 (10), tet4 (4), tet10 (11), prism6
-  (6), hex8 (5), hex27 (12); other element types are not written. Then one
+  (6), prism15 (18), prism18 (13), hex8 (5), hex27 (12); other element
+  types are not written (the Professional 02-08-2026 writes no quad6,
+  quad16 or bar4 either; it does not run a hex18, hex64 or prism12 mesh). Then one
   dummy point per node: id = highest element number + node number.
 - `$PhysicalNames`: `g g "group_g"` for every group with a `group_type`
   record.
@@ -160,9 +162,22 @@ when no element of the mesh is a Gmsh element (a `-quad6` mesh), as the
 Professional (tests `control_print_gmsh_interface1`,
 `control_print_gmsh_interface_prism6_1`).
 
-Not written yet (DIVERGENCES C168-GMSH-VIEWS, class B):
-`node_bounda_force` (the prescribed `bounda_force` components per
-node), `node_force_edge`, the interface views
-`element_interface_strain_n` / `_t1` / `_t2`, `_strain_average_*`,
-`_stress_*`, `_stress_average_*` (value times the interface direction),
-and `node_boundary` for meshes made only of bar3 or tet10 elements.
+Since C168 (2026-12-09), as the Professional 02-08-2026:
+
+- `-prism15` / `-prism18` elements (types 18 / 13, Gmsh node order;
+  tests `control_print_gmsh_prism15_1`, `_prism18_1`).
+- `node_force_edge`: per node the sum of the `force_edge` values whose
+  geometry holds the node (the value as given, not integrated; test
+  `control_print_gmsh_force_edge1`).
+- The interface views `element_interface_strain_n` / `_t1` / `_t2`,
+  `_strain_average_*`, `_stress_*`, `_stress_average_*`: the
+  `element_interface_<strain|stress>_average` component times that
+  interface direction (3 components; `_t2` in 3D only).
+- `node_boundary` of bar3 and tet10 meshes.
+
+Still differing: `node_bounda_force` is not written (the Professional
+record stayed zero on its probe, so its meaning is unknown,
+DIVERGENCES C168-GMSH-VIEWS); the non-average interface views repeat the
+average value (the Professional reads its nodal
+`element_interface_strain` / `_stress`, which is zero in a 2D probe while
+the strain is not, class D C168-INTERFACE-VIEW-NODAL).
