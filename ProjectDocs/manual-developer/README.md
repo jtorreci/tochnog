@@ -752,3 +752,4 @@ page lists its own in "Differences with the Professional version".
 - [print_vtk_coord](print_vtk_coord.md) — global print default; see [print_global_defaults](print_global_defaults.md).
 - [print_vtk_group](print_vtk_group.md) — global print default; see [print_global_defaults](print_global_defaults.md).
 - [print_vtk_node_type](print_vtk_node_type.md) — global print default; see [print_global_defaults](print_global_defaults.md).
+- [prism_face_loads](prism_face_loads.md) — area.cc side tables and consistent face integrals of the quadratic prisms (C133).

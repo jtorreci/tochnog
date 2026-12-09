@@ -1,0 +1,44 @@
+(C133, 2026-12-09: force_edge 0 1 0 on the lateral face y = 0 of one
+ -prism15: the 8-node serendipity face gets the consistent loads,
+ corners -1/12 and mid nodes 1/3 of the face load (checked by a
+ least-squares fit of the nodal loads). The Professional 02-08-2026
+ loads this symmetric face asymmetrically (1/3 node 4, 13/36 node 5):
+ DIVERGENCES class D C133-PRISM-LATERAL-FACE. GNU values.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0
+node 4 0 0 1
+node 5 1 0 1
+node 6 0 1 1
+node 7 0 0 0.5
+node 8 1 0 0.5
+node 9 0 1 0.5
+node 10 0.5 0.0 0
+node 11 0.5 0.5 0
+node 12 0.0 0.5 0
+node 13 0.5 0.0 1
+node 14 0.5 0.5 1
+node 15 0.0 0.5 1
+element 1 -prism15 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+geometry_quadrilateral 1 -1. -1. 0. 2. -1. 0. -1. 2. 0. 2. 2. 0. 1.e-4
+bounda_dof 1 -geometry_quadrilateral 1 -velx -vely -velz
+bounda_time 1 0. 0. 10. 0.
+geometry_quadrilateral 2 -1. 0. -1. 2. 0. -1. -1. 0. 2. 2. 0. 2. 1.e-4
+force_edge 1 0. 1. 0.
+force_edge_geometry 1 -geometry_quadrilateral 2
+control_timestep 0 1. 1.
+target_item 0 -node_dof 15 -disy
+target_value 0 0.0065513118332 1.e-11
+target_item 1 -node_dof 13 -disz
+target_value 1 0.00255057112903 1.e-11
+end_data

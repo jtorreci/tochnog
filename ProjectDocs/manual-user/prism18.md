@@ -90,10 +90,12 @@ geometry.
 ## Limitations
 
 - 3D only.
-- Like the prism15, no face loads through `area()` (`force_edge` and the
-  edge-normal records skip the element), and the mesh tools that list
-  element types (refinement, split, mpc polishing, geometry_moving
-  sampling) do not handle it (BACKLOG C133).
+- Face loads (`force_edge`, `force_edge_normal` and the other edge
+  families) are integrated consistently on its faces since 2026-12-09
+  (= Professional, see [prism_face_loads](prism_face_loads.md)). The
+  mesh tools that list element types (refinement, split, mpc polishing,
+  geometry_moving sampling) and `element_normal` do not handle it yet
+  (BACKLOG C133).
 - For a prism linear along the axis use the 12-node [prism12](prism12.md)
   (F5 T4 U9c).
 

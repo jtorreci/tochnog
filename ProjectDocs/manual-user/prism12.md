@@ -102,10 +102,12 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
 - The interface `-prism12` is mechanical only (see
   [interface_prism12](interface_prism12.md)); `control_mesh_convert` does
   not create interface prism12 elements from `-tria6` or `-prism15`.
-- Like the prism15 and prism18, no face loads through `area()`
-  (`force_edge` and the edge-normal records skip the element), and the
+- Face loads are integrated consistently on its faces since 2026-12-09
+  (see [prism_face_loads](prism_face_loads.md); the lateral faces
+  differ from the Professional, class D C133-PRISM-LATERAL-FACE). The
   mesh tools that list element types (refinement, split, mpc polishing,
-  geometry_moving sampling) do not handle it (BACKLOG C133).
+  geometry_moving sampling) and `element_normal` do not handle it yet
+  (BACKLOG C133).
 
 ## Tests
 

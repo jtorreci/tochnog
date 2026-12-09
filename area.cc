@@ -249,6 +249,127 @@ static double *edge_factor_coord( long int inod, double *current_coord )
 // sides keep the lumped scheme (the Professional lumps them: map1 -hex8
 // phase equal to 1.6e-11). Side node order: along the edge (2D), lattice
 // i fastest (hex27 face). Returns 0 when the side is not quadratic.
+// C133: shape functions of the quadratic prism faces at (s,t): the tria6
+// end face (s = L1, t = L2), the 3x3 lattice (prism18 lateral face), the
+// 3x2 lattice (prism12 lateral face: quadratic along the tria6 edge,
+// linear in zeta) and the 8-node serendipity face (prism15 lateral face,
+// the 3x3 lattice without its centre).
+enum { FACE_NONE=0, FACE_TRIA6, FACE_QUAD9, FACE_QUAD6, FACE_QUAD8 };
+
+static void prism_face_shape( long int face, double s, double t,
+  double N[], double dNs[], double dNt[] )
+{
+  long int i=0, j=0, k=0;
+  double L[3], dL[3], M[3], dM[3];
+
+  if ( face==FACE_TRIA6 ) {
+    double h18[18], p18[3*18];
+    prism18_shape( s, t, -1., h18, p18 );
+    for ( k=0; k<6; k++ ) {
+      N[k] = h18[k];
+      dNs[k] = p18[0*18+k];
+      dNt[k] = p18[1*18+k];
+    }
+    return;
+  }
+  if ( face==FACE_QUAD8 ) {
+    const double si[8] = { -1., 0., 1., -1., 1., -1., 0., 1. };
+    const double ti[8] = { -1., -1., -1., 0., 0., 1., 1., 1. };
+    for ( k=0; k<8; k++ ) {
+      if ( si[k]!=0. && ti[k]!=0. ) {
+        N[k] = 0.25*(1.+si[k]*s)*(1.+ti[k]*t)*(si[k]*s+ti[k]*t-1.);
+        dNs[k] = 0.25*si[k]*(1.+ti[k]*t)*(2.*si[k]*s+ti[k]*t);
+        dNt[k] = 0.25*ti[k]*(1.+si[k]*s)*(si[k]*s+2.*ti[k]*t);
+      }
+      else if ( si[k]==0. ) {
+        N[k] = 0.5*(1.-s*s)*(1.+ti[k]*t);
+        dNs[k] = -s*(1.+ti[k]*t);
+        dNt[k] = 0.5*(1.-s*s)*ti[k];
+      }
+      else {
+        N[k] = 0.5*(1.+si[k]*s)*(1.-t*t);
+        dNs[k] = 0.5*si[k]*(1.-t*t);
+        dNt[k] = -t*(1.+si[k]*s);
+      }
+    }
+    return;
+  }
+  L[0] = 0.5*s*(s-1.); L[1] = 1.-s*s; L[2] = 0.5*s*(s+1.);
+  dL[0] = s-0.5; dL[1] = -2.*s; dL[2] = s+0.5;
+  long int nj = ( face==FACE_QUAD6 ) ? 2 : 3;
+  if ( nj==2 ) {
+    M[0] = 0.5*(1.-t); M[1] = 0.5*(1.+t);
+    dM[0] = -0.5; dM[1] = 0.5;
+  }
+  else {
+    M[0] = 0.5*t*(t-1.); M[1] = 1.-t*t; M[2] = 0.5*t*(t+1.);
+    dM[0] = t-0.5; dM[1] = -2.*t; dM[2] = t+0.5;
+  }
+  for ( j=0; j<nj; j++ )
+    for ( i=0; i<3; i++ ) {
+      N[j*3+i] = L[i]*M[j];
+      dNs[j*3+i] = dL[i]*M[j];
+      dNt[j*3+i] = L[i]*dM[j];
+    }
+}
+
+// C133: the consistent integrals of quadratic_side_integrals() over one
+// prism face (7-point Dunavant rule on the tria6 face, 4x4 Gauss points
+// on the lateral faces). Same outputs as quadratic_side_integrals().
+static void prism_face_integrals( long int face, long int nnol_side,
+  long int side_nodes[], double coord[], double out_vec[], double w[],
+  double n[], double nvec_int[] )
+{
+  const double gp[4] = { -0.861136311594052575, -0.339981043584856265,
+    0.339981043584856265, 0.861136311594052575 };
+  const double gw[4] = { 0.347854845137453857, 0.652145154862546143,
+    0.652145154862546143, 0.347854845137453857 };
+  double s15 = sqrt( 15. );
+  double ta = (6.+s15)/21., tb = (9.-2.*s15)/21.;
+  double tc = (6.-s15)/21., td = (9.+2.*s15)/21.;
+  double wa = (155.+s15)/2400., wc = (155.-s15)/2400.;
+  double tpt[7][2] = { {1./3.,1./3.}, {tb,ta}, {ta,tb}, {ta,ta}, {td,tc},
+    {tc,td}, {tc,tc} };
+  double twt[7] = { 9./80., wa, wa, wa, wc, wc, wc };
+  long int k=0, ip=0, npt=0, idim=0;
+  double N[9], dNs[9], dNt[9], acc[9*MDIM];
+
+  npt = ( face==FACE_TRIA6 ) ? 7 : 16;
+  for ( k=0; k<nnol_side; k++ ) w[k] = 0.;
+  array_set( acc, 0., nnol_side*ndim );
+  for ( ip=0; ip<npt; ip++ ) {
+    double s=0., t=0., wt=0., a[MDIM], b[MDIM], nvec[MDIM], jac=0.;
+    if ( face==FACE_TRIA6 ) {
+      s = tpt[ip][0]; t = tpt[ip][1]; wt = twt[ip];
+    }
+    else {
+      s = gp[ip%4]; t = gp[ip/4]; wt = gw[ip%4]*gw[ip/4];
+    }
+    prism_face_shape( face, s, t, N, dNs, dNt );
+    array_set( a, 0., MDIM ); array_set( b, 0., MDIM );
+    for ( k=0; k<nnol_side; k++ )
+      for ( idim=0; idim<3; idim++ ) {
+        double x = coord[side_nodes[k]*ndim+idim];
+        a[idim] += dNs[k]*x;
+        b[idim] += dNt[k]*x;
+      }
+    array_outproduct_3D( a, b, nvec );
+    if ( array_inproduct( nvec, out_vec, ndim )<0. )
+      array_multiply( nvec, nvec, -1., ndim );
+    jac = array_size( nvec, ndim );
+    for ( k=0; k<nnol_side; k++ ) {
+      w[k] += N[k]*jac*wt;
+      for ( idim=0; idim<ndim; idim++ )
+        acc[k*ndim+idim] += N[k]*nvec[idim]*wt;
+    }
+  }
+  for ( k=0; k<nnol_side; k++ ) {
+    array_move( &acc[k*ndim], &nvec_int[k*ndim], ndim );
+    array_move( &acc[k*ndim], &n[k*ndim], ndim );
+    array_normalize( &n[k*ndim], ndim );
+  }
+}
+
 static long int quadratic_side_integrals( long int name, long int nnol_side,
   long int side_nodes[], double coord[], double out_vec[], double w[],
   double n[], double nvec_int[] )
@@ -410,6 +531,50 @@ static long int border_nodes_prism6_quad[] = {
     0, 1, 3, 4,
     1, 2, 4, 5,
     0, 2, 3, 5};
+
+// C133 (2026-12-09): the quadratic prisms. Their end faces are listed in
+// the tria6 node order (corner 1, mid 1-2, corner 2, mid 3-1, mid 2-3,
+// corner 3) and their lateral faces as a lattice along one tria6 edge
+// (i fastest) times the zeta layers; area() walks the end faces in pass
+// 0 and the lateral faces in pass 1, as the prism6. Node orders: prism18
+// and prism12 polynom.cc prism18_shape / prism12_shape (tria6 layers),
+// prism15 miscel.cc (corners 0-2 bottom, 3-5 top, 6-8 vertical mids,
+// 9-11 bottom mids of the edges 0-1, 1-2, 2-0, 12-14 top mids). The
+// prism15 lateral face is the 8-node serendipity lattice without centre.
+static long int border_nodes_prism18_tria[] = {
+     0,  1,  2,  3,  4,  5,
+    12, 13, 14, 15, 16, 17};
+static long int border_nodes_prism18_quad[] = {
+    0, 1, 2,  6,  7,  8, 12, 13, 14,
+    2, 4, 5,  8, 10, 11, 14, 16, 17,
+    5, 3, 0, 11,  9,  6, 17, 15, 12};
+static long int border_nodes_prism12_tria[] = {
+    0, 1, 2, 3,  4,  5,
+    6, 7, 8, 9, 10, 11};
+static long int border_nodes_prism12_quad[] = {
+    0, 1, 2,  6,  7,  8,
+    2, 4, 5,  8, 10, 11,
+    5, 3, 0, 11,  9,  6};
+static long int border_nodes_prism15_tria[] = {
+    0,  9, 1, 11, 10, 2,
+    3, 12, 4, 14, 13, 5};
+static long int border_nodes_prism15_quad[] = {
+    0,  9, 1, 6, 7, 3, 12, 4,
+    1, 10, 2, 7, 8, 4, 13, 5,
+    2, 11, 0, 8, 6, 5, 14, 3};
+
+// C133: face kind of side table 'sides' (FACE_NONE for
+// the elements without quadratic prism faces)
+static long int prism_face_kind( long int *sides )
+{
+  if ( ndim!=3 ) return FACE_NONE;
+  if ( sides==border_nodes_prism18_tria || sides==border_nodes_prism12_tria ||
+       sides==border_nodes_prism15_tria ) return FACE_TRIA6;
+  if ( sides==border_nodes_prism18_quad ) return FACE_QUAD9;
+  if ( sides==border_nodes_prism12_quad ) return FACE_QUAD6;
+  if ( sides==border_nodes_prism15_quad ) return FACE_QUAD8;
+  return FACE_NONE;
+}
 
 static long int border_nodes_tet4[] =  {
     0, 1, 2,
@@ -613,6 +778,22 @@ void area( long int element, long int name,
       nside = 2;
       nnol_side = 3;
       sides = border_nodes_prism6_tria;
+    }
+    else if ( ndim==3 && name==-PRISM18 && nnol==18 ) {
+      nside = 2;
+      nnol_side = 6;
+      sides = border_nodes_prism18_tria;
+    }
+    else if ( ndim==3 && name==-PRISM15 && nnol==15 ) {
+      nside = 2;
+      nnol_side = 6;
+      sides = border_nodes_prism15_tria;
+    }
+    else if ( ndim==3 && name==-PRISM12 && nnol==12 &&
+              !db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) ) {
+      nside = 2;
+      nnol_side = 6;
+      sides = border_nodes_prism12_tria;
     }
     else if ( name==-HEX8 ) {
       nside = 6;
@@ -990,6 +1171,11 @@ void area( long int element, long int name,
                   weight[1] = 1./3.;
                   weight[2] = 1./3.;
                 }
+                else if ( prism_face_kind( sides )!=FACE_NONE ) {
+                  // C133: prism15 / prism18 / prism12 faces, integrated
+                  // consistently by prism_face_integrals() below
+                  ar = 1.;
+                }
                 else {
                   if ( nnol_side==4 ) {
                     ind1 = 1;
@@ -1026,9 +1212,21 @@ void area( long int element, long int name,
               if ( ndim>1 ) {
                 double out_dir[MDIM];
                 array_move( normal, out_dir, ndim );
-                quad_side = quadratic_side_integrals( name, nnol_side,
-                  &sides[iside * nnol_side], new_coord, out_dir,
-                  quad_side_w, quad_side_n, quad_side_a );
+                long int face = prism_face_kind( sides );
+                if ( face!=FACE_NONE ) {
+                  // C133: the chord normal of the first three side nodes
+                  // is degenerate (a corner and its mid node lie on one
+                  // line): orient by the element centre instead
+                  array_move( vec, out_dir, ndim );
+                  prism_face_integrals( face, nnol_side,
+                    &sides[iside * nnol_side], new_coord, out_dir,
+                    quad_side_w, quad_side_n, quad_side_a );
+                  quad_side = 1;
+                }
+                else
+                  quad_side = quadratic_side_integrals( name, nnol_side,
+                    &sides[iside * nnol_side], new_coord, out_dir,
+                    quad_side_w, quad_side_n, quad_side_a );
                 if ( quad_side ) ar = 1.;
               }
               if ( swit ) {
@@ -2122,6 +2320,18 @@ void area( long int element, long int name,
       nside = 3;
       nnol_side = 4;
       sides = border_nodes_prism6_quad;
+      goto quad6_second_pass;
+    }
+    if ( sides==border_nodes_prism18_tria ) {
+      nside = 3; nnol_side = 9; sides = border_nodes_prism18_quad;
+      goto quad6_second_pass;
+    }
+    if ( sides==border_nodes_prism15_tria ) {
+      nside = 3; nnol_side = 8; sides = border_nodes_prism15_quad;
+      goto quad6_second_pass;
+    }
+    if ( sides==border_nodes_prism12_tria ) {
+      nside = 3; nnol_side = 6; sides = border_nodes_prism12_quad;
       goto quad6_second_pass;
     }
 
