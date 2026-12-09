@@ -212,6 +212,17 @@ Error detected for record : 0
   C14-CURVED-NORMAL (owner 2026-11-29).
 - Element types without a border table (tet10, hex20, hex64, prism6, quad8,
   ...) contribute no boundary side.
+- Quadratic prisms (C133, 2026-12-09): `element_normal_sides` returns
+  the tria6 faces (kind 4) in pass 0 and the lateral faces in pass 1
+  (prism18 3x3 kind 3, prism12 3x2 kind 6, prism15 8-node serendipity
+  kind 7), with the `border_nodes_prism*` tables of `area()`.
+  `element_normal_side_weights` integrates kinds 4/6/7 with
+  `prism_face_shape` (7-point Dunavant on the triangle, 4x4 Gauss on
+  the lateral faces); kind 7 uses N^2 weights rescaled to the face
+  integral of n (the consistent serendipity corner integrals are
+  negative). `mesh_boundary_sides` inherits the prisms, so
+  `node_boundary` / `element_boundary` follow (= Professional on the
+  probe: the centre node of a shared prism18 lateral face is interior).
 - `node_normal` (C14, 2026-11-29): enum `NODE_NORMAL` (both headers),
   `database.cc` after `element_normal` (DOUBLE_PRECISION, ndim, external
   1, VERSION_NORMAL only, class NODE so `mesh_has_changed` deletes it with

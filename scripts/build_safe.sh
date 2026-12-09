@@ -1474,6 +1474,9 @@ run_ok "$T2026" quad6_post_force_edge_summed1   # C131 (2026-12-09)
 run_ok "$T2026" quad6_mesh_cut1   # C131 (2026-12-09)
 run_ok "$T2026" quad6_mpc_element_group1   # C131 (2026-12-09)
 run_ok "$T2026" quad6_geometry_moving1   # C131 (2026-12-09)
+run_ok "$T2026" element_normal_prism18_1   # C133 (2026-12-09)
+run_ok "$T2026" element_normal_prism15_1   # C133 (2026-12-09)
+run_ok "$T2026" prism18_mpc_element_group1   # C133 (2026-12-09)
 mpp=$(LC_ALL=C awk '$1=="post_point_dof_calcul" {printf "%s %s ", $8, $11}' "$T2026/msf_post_point1.dbs")
 if LC_ALL=C awk -v v="$mpp" 'BEGIN { n=split(v,a," "); if (n!=6) exit 1;
      e[1]=0.01; e[2]=0.04; e[3]=0.01; e[4]=0.0375; e[5]=0.01; e[6]=0.0375;

@@ -363,6 +363,97 @@ static void mpc_polish_weights( double iso[], long int nnx, long int nny,
 static long int mpc_iso_invert( double point[], double coords[],
   long int name, long int nnol, double iso_best[] );
 
+// shape functions of the quadratic prisms at (L1, L2, zeta), node order
+// of point_el / pol(): prism18 and prism12 polynom.cc, prism15 the
+// serendipity formulas of point_el.cc prism15_shape (C133)
+static void mpc_prism_shape( long int name, double L1, double L2,
+  double zz, double N[] )
+
+{
+  if ( name==-PRISM18 ) {
+    double p18[3*18];
+    prism18_shape( L1, L2, zz, N, p18 );
+  }
+  else if ( name==-PRISM12 ) {
+    double p12[3*12];
+    prism12_shape( L1, L2, zz, N, p12 );
+  }
+  else {
+    double L3 = 1. - L1 - L2, Lk[3] = { L1, L2, L3 };
+    for ( long int k=0; k<3; k++ ) {
+      N[k] = 0.5*Lk[k]*(1.-zz)*(2.*Lk[k]-2.-zz);
+      N[3+k] = 0.5*Lk[k]*(1.+zz)*(2.*Lk[k]-2.+zz);
+      N[6+k] = Lk[k]*(1.-zz*zz);
+    }
+    N[9] = 2.*L1*L2*(1.-zz);
+    N[10] = 2.*L2*L3*(1.-zz);
+    N[11] = 2.*L3*L1*(1.-zz);
+    N[12] = 2.*L1*L2*(1.+zz);
+    N[13] = 2.*L2*L3*(1.+zz);
+    N[14] = 2.*L3*L1*(1.+zz);
+  }
+}
+
+// Gauss-Newton polish of a quadratic prism master (C133): x(L1,L2,zeta) =
+// point solved to machine precision (point_el leaves ~1e-6 there); the
+// Jacobian by central differences only steers the iteration, the
+// converged root is exact. Returns 1 and the shape values in weight[].
+static long int mpc_prism_polish( double point[], double coords[],
+  long int name, long int nnol, double weight[] )
+
+{
+  if ( ndim!=3 ) return 0;
+  if ( !( ( name==-PRISM18 && nnol==18 ) || ( name==-PRISM12 && nnol==12 ) ||
+          ( name==-PRISM15 && nnol==15 ) ) ) return 0;
+  double u[3] = { 1./3., 1./3., 0. }, N[MNOL], x[3], r[3], scale = 0.;
+  for ( long int inol=0; inol<nnol; inol++ )
+    for ( long int idim=0; idim<3; idim++ )
+      scale = scalar_dmax( scale, scalar_dabs(coords[inol*3+idim]) );
+  if ( scale<=0. ) return 0;
+  long int done = 0;
+  for ( long int iter=0; iter<50 && !done; iter++ ) {
+    mpc_prism_shape( name, u[0], u[1], u[2], N );
+    for ( long int idim=0; idim<3; idim++ ) {
+      x[idim] = 0.;
+      for ( long int inol=0; inol<nnol; inol++ )
+        x[idim] += N[inol]*coords[inol*3+idim];
+      r[idim] = x[idim] - point[idim];
+    }
+    if ( array_size( r, 3 )<=4.e-16*scale ) { done = 1; break; }
+    double jac[9], a[9], b[3], h = 1.e-6;
+    for ( long int j=0; j<3; j++ ) {
+      double up[3] = { u[0], u[1], u[2] }, um[3] = { u[0], u[1], u[2] },
+        Np[MNOL], Nm[MNOL];
+      up[j] += h; um[j] -= h;
+      mpc_prism_shape( name, up[0], up[1], up[2], Np );
+      mpc_prism_shape( name, um[0], um[1], um[2], Nm );
+      for ( long int idim=0; idim<3; idim++ ) {
+        double d = 0.;
+        for ( long int inol=0; inol<nnol; inol++ )
+          d += ( Np[inol]-Nm[inol] )*coords[inol*3+idim];
+        jac[idim*3+j] = d/(2.*h);
+      }
+    }
+    for ( long int i=0; i<3; i++ ) {
+      b[i] = 0.;
+      for ( long int k=0; k<3; k++ ) b[i] -= jac[k*3+i]*r[k];
+      for ( long int j=0; j<3; j++ ) {
+        a[i*3+j] = 0.;
+        for ( long int k=0; k<3; k++ ) a[i*3+j] += jac[k*3+i]*jac[k*3+j];
+      }
+    }
+    if ( !mpc_polish_solve( 3, a, b ) ) return 0;
+    for ( long int j=0; j<3; j++ ) u[j] += b[j];
+    if ( array_size( b, 3 )<1.e-15 ) {
+      mpc_prism_shape( name, u[0], u[1], u[2], N );
+      done = 1;
+    }
+  }
+  if ( !done ) return 0;
+  for ( long int inol=0; inol<nnol; inol++ ) weight[inol] = N[inol];
+  return 1;
+}
+
 static void mpc_weights_polish( double point[], double coords[],
   double weight[], long int name, long int nnol )
 
@@ -370,6 +461,7 @@ static void mpc_weights_polish( double point[], double coords[],
   long int nnx=0, nny=0, nnz=0;
   double iso[3];
   mpc_polish_dims( name, &nnx, &nny, &nnz );
+  if ( mpc_prism_polish( point, coords, name, nnol, weight ) ) return;
   if ( !mpc_iso_invert( point, coords, name, nnol, iso ) ) return;
   mpc_polish_weights( iso, nnx, nny, nnz, weight );
 }
@@ -1081,7 +1173,12 @@ static long int mpc_inside_weights( double point[], double coords[],
   }
 
   mpc_polish_dims( name, &nnx, &nny, &nnz );
-  if ( nnx<=0 ) return point_el( point, coords, weight, name, nnol, eps_iso );
+  if ( nnx<=0 ) {
+    if ( !point_el( point, coords, weight, name, nnol, eps_iso ) ) return 0;
+      // quadratic prisms: machine-precision weights (C133)
+    mpc_prism_polish( point, coords, name, nnol, weight );
+    return 1;
+  }
 
   // inside the element: the shape functions at the inverted location
   double iso[3];

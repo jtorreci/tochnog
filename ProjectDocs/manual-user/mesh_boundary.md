@@ -46,9 +46,11 @@ gives `node_boundary` on the 16 outer nodes and `element_boundary` on the
 ## Limitations
 
 Only element types with a side table are scanned: bar2 (1D); tria3,
-tria6, quad4, quad9, quad16 (2D); tet4, hex8, hex27 (3D). Other element
-types (prism, tet10, hex20, truss, beam, spring, interface, contact) give
-no boundary and do not hide one.
+tria6, quad4, quad6, quad9, quad16 (2D); tet4, hex8, hex27, prism6,
+prism12, prism15, prism18 (3D; the quadratic prisms since C133,
+2026-12-09, = Professional 02-08-2026 on a two-prism18 column). Other
+element types (tet10, hex20, truss, beam, spring, interface, contact)
+give no boundary and do not hide one.
 
 ## Differences with the Professional version
 

@@ -2419,9 +2419,13 @@ static double element_normal_gauss_weight[4] = {
 
   // side table of an element type for element_normal
   // kind: 0 end point (1D), 1 line of nnol_side equally spaced nodes (2D),
-  //       2 linear triangle (3D), 3 k x k lexicographic face (3D)
+  //       2 linear triangle (3D), 3 k x k lexicographic face (3D),
+  //       4 tria6 face, 6 3 x 2 face (prism12 lateral), 7 8-node
+  //       serendipity face (prism15 lateral) (C133, prism_face_shape)
   // pass 1 only exists for the continuum quad6 (C131): its 3-node xi
-  // sides come in pass 0, its 2-node eta sides in pass 1
+  // sides come in pass 0, its 2-node eta sides in pass 1; and for the
+  // quadratic prisms (C133): the two tria6 faces in pass 0, the three
+  // lateral faces in pass 1
 static long int element_normal_sides( long int name, long int &nside,
   long int &nnol_side, long int &kind, long int *&sides, long int pass=0 )
 
@@ -2429,8 +2433,17 @@ static long int element_normal_sides( long int name, long int &nside,
   nside = nnol_side = kind = 0;
   sides = NULL;
   if ( pass>0 ) {
-    if ( ndim==2 && name==-QUAD6 ) {
+    if ( pass==1 && ndim==2 && name==-QUAD6 ) {
       kind = 1; nside = 2; nnol_side = 2; sides = border_nodes_quad6_eta;
+    }
+    else if ( pass==1 && ndim==3 && name==-PRISM18 ) {
+      kind = 3; nside = 3; nnol_side = 9; sides = border_nodes_prism18_quad;
+    }
+    else if ( pass==1 && ndim==3 && name==-PRISM12 ) {
+      kind = 6; nside = 3; nnol_side = 6; sides = border_nodes_prism12_quad;
+    }
+    else if ( pass==1 && ndim==3 && name==-PRISM15 ) {
+      kind = 7; nside = 3; nnol_side = 8; sides = border_nodes_prism15_quad;
     }
     return nside>0;
   }
@@ -2469,6 +2482,15 @@ static long int element_normal_sides( long int name, long int &nside,
     }
     else if ( name==-HEX27 ) {
       nside = 6; nnol_side = 9; kind = 3; sides = border_nodes_hex27;
+    }
+    else if ( name==-PRISM18 ) {
+      nside = 2; nnol_side = 6; kind = 4; sides = border_nodes_prism18_tria;
+    }
+    else if ( name==-PRISM12 ) {
+      nside = 2; nnol_side = 6; kind = 4; sides = border_nodes_prism12_tria;
+    }
+    else if ( name==-PRISM15 ) {
+      nside = 2; nnol_side = 6; kind = 4; sides = border_nodes_prism15_tria;
     }
   }
   return nside>0;
@@ -2536,6 +2558,60 @@ static void element_normal_side_weights( long int kind, long int nnol_side,
     array_outproduct_3D( vec1, vec2, n );
     for ( a=0; a<3; a++ ) {
       for ( idim=0; idim<3; idim++ ) w[a*MDIM+idim] = n[idim]/6.;
+    }
+  }
+  else if ( kind==4 || kind==6 || kind==7 ) {
+      // quadratic prism faces (C133): tria6 with the 7-point Dunavant
+      // rule (area coordinates, weights sum 1/2), 3 x 2 and 8-node
+      // serendipity faces with 4 x 4 Gauss points
+    long int face = ( kind==4 ) ? FACE_TRIA6 :
+      ( kind==6 ) ? FACE_QUAD6 : FACE_QUAD8;
+    double s15 = sqrt( 15. );
+    double ta = (6.+s15)/21., tb = (9.-2.*s15)/21.;
+    double tc = (6.-s15)/21., td = (9.+2.*s15)/21.;
+    double wa = (155.+s15)/2400., wc = (155.-s15)/2400.;
+    double tpt[7][2] = { {1./3.,1./3.}, {tb,ta}, {ta,tb}, {ta,ta}, {td,tc},
+      {tc,td}, {tc,tc} };
+    double twt[7] = { 9./80., wa, wa, wa, wc, wc, wc };
+    double Nf[9], dNs[9], dNt[9], total_n[MDIM];
+    long int npt = ( kind==4 ) ? 7 : 16;
+    array_set( total_n, 0., MDIM );
+    for ( ig=0; ig<npt; ig++ ) {
+      double ps=0., pt=0.;
+      if ( kind==4 ) { ps = tpt[ig][0]; pt = tpt[ig][1]; wg = twt[ig]; }
+      else {
+        ps = element_normal_gauss_iso[ig%4];
+        pt = element_normal_gauss_iso[ig/4];
+        wg = element_normal_gauss_weight[ig%4]*element_normal_gauss_weight[ig/4];
+      }
+      prism_face_shape( face, ps, pt, Nf, dNs, dNt );
+      array_set( xu, 0., MDIM );
+      array_set( xv, 0., MDIM );
+      for ( b=0; b<nnol_side; b++ ) {
+        for ( idim=0; idim<3; idim++ ) {
+          xu[idim] += dNs[b]*side_coord[b*MDIM+idim];
+          xv[idim] += dNt[b]*side_coord[b*MDIM+idim];
+        }
+      }
+      array_outproduct_3D( xu, xv, n );
+        // the 8-node serendipity face has negative corner integrals
+        // (-1/12 of the area), which would turn the corner node normals
+        // outwards: HRZ-type positive weights N^2 there, rescaled below
+        // to the face integral of n
+      for ( a=0; a<nnol_side; a++ )
+        for ( idim=0; idim<3; idim++ ) {
+          w[a*MDIM+idim] += wg*( kind==7 ? Nf[a]*Nf[a] : Nf[a] )*n[idim];
+          if ( kind==7 ) total_n[idim] += wg*Nf[a]*n[idim];
+        }
+    }
+    if ( kind==7 ) {
+      double sum_w[MDIM];
+      array_set( sum_w, 0., MDIM );
+      for ( a=0; a<nnol_side; a++ )
+        array_add( &w[a*MDIM], sum_w, sum_w, 3 );
+      double ls = array_size( sum_w, 3 ), lt = array_size( total_n, 3 );
+      if ( ls>0. )
+        array_multiply( w, w, lt/ls, nnol_side*MDIM );
     }
   }
   else {

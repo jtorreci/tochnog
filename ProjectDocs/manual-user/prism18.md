@@ -93,9 +93,17 @@ geometry.
 - Face loads (`force_edge`, `force_edge_normal` and the other edge
   families) are integrated consistently on its faces since 2026-12-09
   (= Professional, see [prism_face_loads](prism_face_loads.md)). The
-  mesh tools that list element types (refinement, split, mpc polishing,
-  geometry_moving sampling) and `element_normal` do not handle it yet
-  (BACKLOG C133).
+  mesh tools (C133, 2026-12-09): `element_normal`, `node_normal` and
+  `mesh_boundary` (`node_boundary`, `element_boundary`) take its faces
+  (element normals and node_boundary = Professional 02-08-2026; corner
+  and edge node normals differ, class D C133-PRISM-NODE-NORMAL); a
+  `mpc_element_group` master gets machine-precision quadratic factors
+  (the Professional ties to the face corners only, class D
+  C133-PRISM-MPC-LINEAR); `geometry_moving` uses the node rule
+  (Professional: first contact window only, class D
+  GEOMETRY-MOVING-SAMPLING). Refinement and split: neither program
+  handles prisms (the Professional rejects control_mesh_refine_globally
+  on a prism mesh and its split list has no prism).
 - For a prism linear along the axis use the 12-node [prism12](prism12.md)
   (F5 T4 U9c).
 

@@ -190,8 +190,18 @@ not checked.
   2 Ll / (3 Lb) instead of 3 Ll / Lb; corner element (0.40761, 0.91316)
   against the GNU (0.58277, 0.81264)); class D C131-QUAD6-NORMAL.
 - Supported element types for the boundary sides: bar2 (1D), tria3, tria6,
-  quad4, quad6, quad9, quad16 (2D), tet4, hex8, hex27 (3D). Other types (tet10,
-  hex20, prism, ...) contribute no boundary side in the GNU.
+  quad4, quad6, quad9, quad16 (2D), tet4, hex8, hex27, prism12, prism15,
+  prism18 (3D, since C133 2026-12-09). Other types (tet10, hex20,
+  prism6, ...) contribute no boundary side in the GNU.
+- Quadratic prisms: the element normals equal the Professional
+  02-08-2026 (tests `element_normal_prism18_1`, `_prism15_1`); the
+  corner and edge node normals do not: the Professional weights differ
+  from the consistent side integrals (e.g. a prism18 bottom-edge midside
+  node has y:z 4:1 there, 2:3 consistent), class D
+  C133-PRISM-NODE-NORMAL. The 8-node serendipity lateral face of the
+  prism15 uses positive HRZ-type weights (integral N^2 n, rescaled to
+  the face integral of n): its consistent corner integrals are negative
+  and would turn the corner normals outwards.
 - `node_normal` (the node normals the element normal is built from; zero
   for a node without boundary side) is printed together with
   `element_normal`, as in the Professional (2026-11-29; test
