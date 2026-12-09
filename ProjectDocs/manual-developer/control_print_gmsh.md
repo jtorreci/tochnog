@@ -90,9 +90,9 @@ written element (Professional: written for a `-quad6` mesh).
 
 ## Pending
 
-- `node_bounda_force` (the Professional writes a `node_bounda_force`
-  record, zero on the c168 probe with a `bounda_force` + `bounda_time`;
-  GNU keeps no per-node record).
+- None. `node_bounda_force` is deliberately not written (class D
+  C168-GMSH-VIEWS: the Professional record and block stay zero while the
+  force is applied, probes c168 with one and two steps).
 - post_calcul naming verified on one Professional probe only
   (`-groundflow_pressure -total_pressure`); vector post_calcul results
   are written one scalar block per entry.

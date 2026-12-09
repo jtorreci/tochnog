@@ -175,9 +175,9 @@ Since C168 (2026-12-09), as the Professional 02-08-2026:
   interface direction (3 components; `_t2` in 3D only).
 - `node_boundary` of bar3 and tet10 meshes.
 
-Still differing: `node_bounda_force` is not written (the Professional
-record stayed zero on its probe, so its meaning is unknown,
-DIVERGENCES C168-GMSH-VIEWS); the non-average interface views repeat the
+Still differing: `node_bounda_force` is not written: the Professional
+writes it, but its record stays zero while the `bounda_force` is
+applied (probes c168), class D C168-GMSH-VIEWS; the non-average interface views repeat the
 average value (the Professional reads its nodal
 `element_interface_strain` / `_stress`, which is zero in a 2D probe while
 the strain is not, class D C168-INTERFACE-VIEW-NODAL).

@@ -4882,7 +4882,7 @@ Original report:
 | C165 | F6 verifier | nested `parallel_sys_routine()` (exit_tn -> post inside a worker) deadlocks (latent) | RESOLVED 2026-12-08 | — |
 | C166 | F5 verifier | zero initial di Prisco history aborts on `assert( tmp!=0. )` (plasti.cc:789) instead of an input error | RESOLVED 2026-12-08 | — |
 | C167 | — | `control_print_database` other values write `tn.tmp` silently instead of an input error | RESOLVED 2026-12-08 | — |
-| C168 | — | `control_print_gmsh` gaps (2026-12-09 done: interfaces, prism6 / bar3 / tet10 `node_boundary`, prism15 / prism18 types, `node_force_edge`, interface views; class D C168-INTERFACE-VIEW-NODAL) left: `node_bounda_force` (Professional record zero on its probe, meaning unknown) | LOW | small |
+| C168 | — | `control_print_gmsh` gaps — RESOLVED 2026-12-09 (interfaces, prism6 / bar3 / tet10 `node_boundary`, prism15 / prism18 types, `node_force_edge`, interface views; `node_bounda_force` DECIDED class D C168-GMSH-VIEWS: the Professional block stays zero while the force is applied) | LOW | none |
 | C169 | — | CLOSED 2026-12-09: = Professional, the record has no effect in either program | LOW | — |
 | C170 | — | `-trussbeam` generation of `control_mesh_truss_distribute_mpc` not implemented — RESOLVED 2026-12-09 (= Professional) | LOW | small/medium |
 | C171 | C157 verifier | `materi_plasti_hardsoil_history` + `materi_stress_pressure_history` share `sph_indx`: first-declared history stays 0, not rejected | RESOLVED 2026-12-08 | — |
