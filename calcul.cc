@@ -245,20 +245,25 @@ void calculate( void )
       calcul_operat = calcul[icalcul*2+1];
 
       // post_calcul -materi_stress -force (manual Professional 6.913):
-      // the family is NODAL - reject the POST_LINE_DOF/POST_POINT_DOF/
-      // POST_QUADRILATERAL_DOF records (there is no element behind them
-      // to integrate over) and validate the configuration records once
-      // per record (calcul_force.cc).
-      if ( unknown==-MATERI_STRESS && labs(calcul_operat)==FORCE ) {
+      // the family is NODAL. A POST_POINT_DOF gets the nodal results
+      // interpolated at the point (below; C97, Professional 02-08-2026:
+      // post_point_dof_calcul = the shape-function interpolation of
+      // node_dof_calcul). POST_LINE_DOF / POST_QUADRILATERAL_DOF are
+      // rejected (not measured). The configuration records are validated
+      // once per record (calcul_force.cc).
+      long int calcul_force = ( unknown==-MATERI_STRESS &&
+        labs(calcul_operat)==FORCE );
+      if ( calcul_force ) {
         for ( itype=0; itype<NTYPE; itype++ ) {
+          if ( type_post_dof[itype]==POST_POINT_DOF ) continue;
           db_max_index( type_post_dof[itype], max_type_post,
             VERSION_NORMAL, GET );
           for ( ipost=0; ipost<=max_type_post; ipost++ ) {
             if ( db_active_index( type_post_dof[itype], ipost,
                  VERSION_NORMAL ) ) {
               pri( "Error: post_calcul -materi_stress -force is a NODAL "
-                   "calculation; POST_LINE_DOF/POST_POINT_DOF/"
-                   "POST_QUADRILATERAL_DOF records are not supported" );
+                   "calculation; POST_LINE_DOF/POST_QUADRILATERAL_DOF "
+                   "records are not supported" );
               exit(TN_EXIT_STATUS);
             }
           }
@@ -323,8 +328,29 @@ void calculate( void )
             else
               unknown_values[0] = ( calcul_scalar_indx>=0 ?
                 post_dof[calcul_scalar_indx] : 0. );
-            calculate_operat( unknown_values, -1, coord, post_dof, result, length_result );
-            calculate_modify( result, length_result );
+            if ( calcul_force ) {
+              // interpolate the -force items this record just stored in
+              // NODE_DOF_CALCUL (its last nitems values; already
+              // modified by calculate_modify per node)
+              long int nitems = post_calcul_materi_stress_force_items(),
+                pnodes[MNOL], pnnol=0, inol=0, nlen=0, i=0;
+              double pweight[MNOL], ncalc[DATA_ITEM_SIZE];
+              array_set( result, 0., nitems );
+              length_result = nitems;
+              if ( !post_point_locate( ipost, pnodes, pweight, pnnol ) )
+                continue;
+              for ( inol=0; inol<pnnol; inol++ ) {
+                nlen = 0;
+                if ( !db( NODE_DOF_CALCUL, pnodes[inol], idum, ncalc, nlen,
+                    VERSION_NORMAL, GET_IF_EXISTS ) || nlen<nitems ) continue;
+                for ( i=0; i<nitems; i++ )
+                  result[i] += pweight[inol]*ncalc[nlen-nitems+i];
+              }
+            }
+            else {
+              calculate_operat( unknown_values, -1, coord, post_dof, result, length_result );
+              calculate_modify( result, length_result );
+            }
             db( type_post_dof_calcul[itype], ipost, idum, dof_calcul, 
               length, VERSION_NORMAL, GET_IF_EXISTS );
             if ( length+length_result>DATA_ITEM_SIZE ) 

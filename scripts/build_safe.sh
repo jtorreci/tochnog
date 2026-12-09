@@ -1463,6 +1463,15 @@ run_ok "$T2026" group_materi_plasti_bounda_index1   # C115 (2026-12-09): wall by
 run_ok "$T2026" contact_spring_friction_slip1   # C143 (2026-12-09): converged slip, Pro
 run_ok "$T2026" contact_spring_cohesion_orientation1   # C143: user direction orientation (class D)
 run_ok "$T2026" spring2_truss_beam1   # C160 (2026-12-09): spring2 + truss_beam, Pro
+run_ok "$T2026" msf_post_point1   # C97 (2026-12-09): -force interpolated at post points, Pro
+mpp=$(LC_ALL=C awk '$1=="post_point_dof_calcul" {printf "%s %s ", $8, $11}' "$T2026/msf_post_point1.dbs")
+if LC_ALL=C awk -v v="$mpp" 'BEGIN { n=split(v,a," "); if (n!=6) exit 1;
+     e[1]=0.01; e[2]=0.04; e[3]=0.01; e[4]=0.0375; e[5]=0.01; e[6]=0.0375;
+     for (i=1;i<=6;i++) { d=a[i]-e[i]; if (d<0) d=-d; if (d>1e-7) exit 1 } }'; then
+  check_ok "msf_post_point1 (post_point shes / moms = Professional 0.01 / 0.04, 0.0375)"
+else
+  check_fail "msf_post_point1" "post_point shes/moms = $mpp"
+fi
 run_ok "$T2026" group_materi_plasti_bounda_group1   # C115: listed values are not element groups, Pro
 run_ok "$T2026" group_materi_plasti_bounda_factor_index1   # C115: one factor per listed index, Pro
 expected_error_ok "$T2026" nonlocal_name_other_law_error1

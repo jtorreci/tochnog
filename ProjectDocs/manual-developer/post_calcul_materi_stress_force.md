@@ -529,6 +529,22 @@
   y qsri3d_beam (mom1s = P·L = 0.08 para SRI/OFF — la estática del
   cuerpo libre; el discriminador SRI es la deflexión).
 
+## Post points (C97, 2026-12-09)
+
+`calculate()` (`calcul.cc`): for `-materi_stress -force` a
+`POST_POINT_DOF` is not passed to `calculate_operat` (the inod<0 path
+of `post_calcul_materi_stress_force` remains a guard only). After
+`parallel_calcul_node` has stored the nodal items, the point is located
+by `post_point_locate()` (`post.cc`, serial, the search settings of
+`post()`: `post_point_element_group`, `post_point_eps_iso`,
+`post_point_node_type`, lowest element wins) and the last `nitems`
+values of each node's `NODE_DOF_CALCUL` are interpolated with the
+`point_el()` weights (the per-node `calculate_modify` already applied).
+`POST_LINE_DOF` / `POST_QUADRILATERAL_DOF` are still rejected. Evidence:
+Professional 02-08-2026 `post_point_dof_calcul` equals the
+interpolation of its `node_dof_calcul` (probe c97). Pending: the line
+and quadrilateral records (Professional behaviour not measured).
+
 ## C71 on-axis switch replica (F4 T6f C79, 2026-10-13)
 
 `msf_element_rule()` (`calcul_force.cc`) mirrors the `pol()` on-axis

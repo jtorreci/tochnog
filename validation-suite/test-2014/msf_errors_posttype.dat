@@ -1,7 +1,9 @@
 ( msf_errors_posttype: rewritten on 2026-10-05 after the rm incident.
-  2D complete -force configuration plus an active post_point.
-  The -force family is NODAL: a POST_POINT_DOF record has no element
-  behind it. Expected: rc=1 and the error 'is a NODAL calculation'.
+  2D complete -force configuration plus an active post_line.
+  The -force family is NODAL: a post_point gets the nodal results
+  interpolated (C97, 2026-12-09, test msf_post_point1), a POST_LINE_DOF /
+  POST_QUADRILATERAL_DOF record is rejected. Expected: rc=1 and the
+  error 'is a NODAL calculation'.
   EXPECTED_ERROR: is a NODAL calculation )
 
 echo -no
@@ -39,5 +41,5 @@ options_stabilization   -static
 post_calcul   -materi_stress -force
 post_calcul_materi_stress_force_element_group   0
 post_calcul_materi_stress_force_reference_point   0.5 0.5
-post_point  1  0.5 0.5
+post_line  1  0.25 0.5 0.75 0.5
 end_data

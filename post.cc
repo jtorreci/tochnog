@@ -54,6 +54,57 @@ static void post_point_search_default( void )
 
 static long int post_item_requested( long int idat );
 
+// post_point_locate - the element that holds post point ipost, with the
+// same search settings as post() (post_point_element_group,
+// post_point_eps_iso, post_point_node_type; the lowest-numbered element
+// wins). Returns 1 and the element nodes and interpolation weights when
+// found. Serial; used by post_calcul -materi_stress -force (C97), which
+// interpolates its nodal results at the point.
+long int post_point_locate( long int ipost, long int nodes[], double weight[],
+  long int &nnol )
+
+{
+  long int element=0, max_element=0, length=0, ldum=0, inol=0,
+    group=-1, coord_key=NODE_START_REFINED, node_type=-NODE_START_REFINED,
+    el[1+MNOL], idum[1];
+  double eps=1.e-3, point[MDIM], coords[MNOL*MDIM], ddum[1];
+
+  nnol = 0;
+  if ( !db_active_index( POST_POINT, ipost, VERSION_NORMAL ) ) return 0;
+  array_set( point, 0., MDIM );
+  db( POST_POINT, ipost, idum, point, ldum, VERSION_NORMAL, GET );
+  db( POST_POINT_ELEMENT_GROUP, ipost, &group, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( POST_POINT_EPS_ISO, ipost, idum, &eps, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( POST_POINT_NODE_TYPE, ipost, &node_type, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  if ( node_type==-NODE ) coord_key = NODE;
+  db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+  for ( element=0; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+    if ( group>=0 ) {
+      long int element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( element_group!=group ) continue;
+    }
+    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    long int n = length - 1;
+    for ( inol=0; inol<n; inol++ ) {
+      nodes[inol] = el[1+inol];
+      db( coord_key, nodes[inol], idum, &coords[inol*ndim], ldum,
+        VERSION_NORMAL, GET );
+    }
+    if ( point_el( point, coords, weight, el[0], n, eps ) ) {
+      nnol = n;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
 // post_global *_summed items (C162, 2026-12-09), measured on the
 // Professional 02-08-2026 (two groups of quad4, densities 2 and 3,
 // gravity -10): node count, element count (non-empty elements, as

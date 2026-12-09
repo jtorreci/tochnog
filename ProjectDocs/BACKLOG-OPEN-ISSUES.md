@@ -4002,6 +4002,16 @@ Original report:
   `-force` + `post_point` refusal, the GiD print, the excavation /
   interface / groundflow result).
 
+- **Progress (2026-12-09):** the `-force` + `post_point` refusal is
+  resolved: the nodal section forces are interpolated at the point
+  (= Professional 02-08-2026 `post_point_dof_calcul`, test
+  `msf_post_point1`). The GiD `-separate_index` print no longer stops
+  either. With `test_calculation true`, tutorial_4 now runs to the end in
+  both programs. Neither one meets the input's own target
+  (`post_node_result 0` velx -11.0366): Professional 298.978, GNU 320.275.
+  Remaining: the excavation / interface / groundflow result (the full
+  run takes over 10 minutes in both programs).
+
 ### C96. Integration-point state of an element added by `control_input` (F5 W1 U6, 2026-11-02) — CLOSED (2026-12-08)
 
 - **Measured** (`control_input2`: one quad4, a second quad4 and two nodes
@@ -4794,7 +4804,7 @@ Original report:
 | C94 | F5 W1 U4 | automatic time stepping law — RESOLVED 2026-11-26 (Professional law; last step of an interval aligned too) | LOW | medium |
 | C95 | Pro probe | `mrange` not checked against the run-time expansion of value ranges (Professional not measured) — RESOLVED 2026-12-08 (= Professional) | LOW | small |
 | C96 | Pro probe | Integration-point state of an element added by `control_input` differs from the Professional (CTRL-INPUT-NEWELEM) — CLOSED 2026-12-08 (= Professional: new element starts at zero) | LOW | small |
-| C97 | Pro example | `tutorial_4` does not run in the GNU (`-force` with `post_point`, GiD print) and its nonlinear result differs | LOW | medium |
+| C97 | Pro example | tutorial_4 runs now (post_point with -force interpolated, = Professional); the nonlinear result differs (quick mode: target -11.04, Professional 298.98, GNU 320.28) | LOW | medium |
 | C98 | Pro probe | `print_vtk_coord` / `control_print_vtk_coord -no`: the Professional drops its `coord` point field, the GNU omits `POINTS` — RESOLVED 2026-11-02 (= Professional) | LOW | small |
 | C99 | Pro probe | vtk / tecplot file names (`tn<index>.vtk`, `tecplot.plt`) differ from the Professional `<name>.vtk` / `<name>.plt` — RESOLVED 2026-11-02 (= Professional) | LOW | small |
 | C100 | Pro probe | `global_element_dof_from_node_dof` default: GNU -yes, manual / Professional -no — RESOLVED 2026-11-03 (default -no = Professional) | LOW | small |

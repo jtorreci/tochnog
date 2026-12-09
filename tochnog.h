@@ -2730,6 +2730,8 @@ void      parallel_new_dof_diagonal( void );
 void      dof_limit_apply( void );
 void      node_dof_empty_apply( void );
 void      parallel_post_point( void );
+long int  post_point_locate( long int ipost, long int nodes[], double weight[],
+            long int &nnol );
 void      parallel_post_node( void );
 void      parallel_solve_iterative_bicg_element( void );
 void      parallel_solve_iterative_bicgs_element( void );

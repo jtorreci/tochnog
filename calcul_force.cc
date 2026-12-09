@@ -2287,10 +2287,10 @@ static void msf_calculate_node_3d( long int inod, double result[] )
 }
 
 // Per-node calculation of the -force family (called from
-// calculate_operat in calcul.cc). The family is NODAL: inod<0 marks the
-// POST_LINE_DOF / POST_POINT_DOF / POST_QUADRILATERAL_DOF branch of
-// calculate(), which is rejected with a clear error (there is no
-// element behind such records to integrate over).
+// calculate_operat in calcul.cc). The family is NODAL: calculate()
+// interpolates these nodal results at a POST_POINT_DOF (C97) and rejects
+// POST_LINE_DOF / POST_QUADRILATERAL_DOF, so inod<0 never reaches here;
+// the guard stays as a safety net.
 // 2D (quad4/quad9): the LOT 2 integration (msf_calculate_node_2d).
 // 3D (hex8/hex27): the LOT 3 integration (msf_calculate_node_3d).
 void post_calcul_materi_stress_force( double /*unknown_values*/[],
