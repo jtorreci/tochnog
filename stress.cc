@@ -170,15 +170,7 @@ void materi_direct_principal_cap( double new_sig[], double sigy,
 // group_materi_plasti_bounda_factor; default 2/3 (manual 6.687, 6.734).
 double direct_wall_factor( long int gr, long int plasti_on_boundary )
 {
-  long int ldum=0, idum[1];
-  double factor=BOUNDARY_REDUCTION_FACTOR;
-  if ( plasti_on_boundary==2 )
-    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &factor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  else
-    db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, &factor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  return factor;
+  return plasti_wall_factor( gr, plasti_on_boundary );
 }
 
 void materi_direct_full_mc( long int element, long int gr,

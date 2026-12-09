@@ -732,3 +732,4 @@ page lists its own in "Differences with the Professional version".
 - [materi_strain_energy](materi_strain_energy.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
 - [post_node_rhside_ratio_dof_type](post_node_rhside_ratio_dof_type.md) — restricts the dofs of `post_node_rhside_ratio` to the listed dof types (manual 6.951).
 - [prism_face_loads](prism_face_loads.md) — edge load families on the prism15 / prism18 / prism12 faces, consistent integration (C133).
+- [group_materi_plasti_bounda](group_materi_plasti_bounda.md) — wall reduction of granular strength next to the listed bounda_dof records, one factor per index (C115).

@@ -830,56 +830,70 @@ long int get_group_data( long int idat, long int gr, long int element,
   return found;
 }
 
+// Wall reduction factor of an element on a wall (plasti.cc, stress.cc).
+// plasti_on_boundary 2: wall through group_materi_plasti_mpc, factor
+// group_materi_plasti_mpc_factor. PLASTI_WALL_BOUNDA + k: wall through
+// the k-th listed index of group_materi_plasti_bounda, factor value k of
+// group_materi_plasti_bounda_factor, the last value when the list is
+// shorter (C115, 2026-12-09, Professional 02-08-2026 probes c115). Default
+// BOUNDARY_REDUCTION_FACTOR (2/3).
+double plasti_wall_factor( long int gr, long int plasti_on_boundary )
+{
+  long int ldum=0, idum[1], length=0;
+  double factor=BOUNDARY_REDUCTION_FACTOR, values[DATA_ITEM_SIZE];
+
+  if ( plasti_on_boundary==2 )
+    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &factor, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+  else if ( plasti_on_boundary>=PLASTI_WALL_BOUNDA &&
+      db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, values, length,
+        VERSION_NORMAL, GET_IF_EXISTS ) && length>0 ) {
+    long int k = plasti_on_boundary - PLASTI_WALL_BOUNDA;
+    factor = values[ k<length ? k : length-1 ];
+  }
+  return factor;
+}
+
 void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
   long int element_group, long int &plasti_on_boundary )
 
 {
-   long int inol=0, inod=0, length=0, iel=0, nel=0, elnum=0, gr=0, ldum=0,
-     group_materi_plasti_boundary[DATA_ITEM_SIZE], *node_element=NULL;
+   long int inol=0, inod=0, length=0, ldum=0,
+     group_materi_plasti_boundary[DATA_ITEM_SIZE];
    double ddum[1];
 
    plasti_on_boundary = 0;
 
    if ( db( GROUP_MATERI_PLASTI_BOUNDARY, element_group, group_materi_plasti_boundary, 
        ddum, length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+     // group_materi_plasti_bounda (manual Professional 6.231): the listed
+     // values are the indices of the bounda_dof records that put the
+     // element on a wall ("an element is on a wall when at least one of
+     // the velocities of the elements is prescribed via bounda_dof"). The
+     // element is on the wall when a velocity or displacement part of one
+     // of its nodes is bounded by a LISTED record (node_bounded_index).
+     // C115 (2026-12-09), Professional 02-08-2026 probes c115: a node
+     // bounded only by another record does not count, and a listed value
+     // never matches element groups (the legacy GNU also put the elements
+     // next to a listed group on the wall).
      for ( inol=0; inol<nnol && !plasti_on_boundary; inol++ ) {
+       long int ip=0, *node_bounded=NULL, *node_bounded_index=NULL;
        inod = nodes[inol];
-       node_element = db_int( NODE_ELEMENT, inod, VERSION_NORMAL );
-       nel = db_len( NODE_ELEMENT, inod, VERSION_NORMAL );
-       for ( iel=0; iel<nel && !plasti_on_boundary; iel++ ) {
-         elnum = node_element[iel];
-         gr = 0;
-         db( ELEMENT_GROUP, elnum, &gr, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-         if ( array_member( group_materi_plasti_boundary, gr, length, ldum ) )
-           plasti_on_boundary = 1;
-       }
-       // group_materi_plasti_bounda (manual Professional 6.231): the
-       // listed values are the indices of the bounda_dof records that put
-       // the element on a wall ("an element is on a wall when at least
-       // one of the velocities of the elements is prescribed via
-       // bounda_dof"). When a listed value matches an ACTIVE bounda_dof
-       // record the element is on the wall when one of its nodes is
-       // bounded (node_bounded) on the velocity or displacement parts.
-       if ( !plasti_on_boundary ) {
-         long int ib=0;
-         for ( ib=0; ib<length && !plasti_on_boundary; ib++ ) {
-           long int iboun = group_materi_plasti_boundary[ib];
-           if ( iboun>=0 && db_active_index( BOUNDA_DOF, iboun,
-               VERSION_NORMAL ) ) {
-             long int ip=0, *node_bounded=NULL;
-             if ( !db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) )
-               continue;
-             node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
-             // velocity/displacement parts (nder = 1 in the current
-             // formulation: one value per dof part)
-             for ( ip=0; ip<npuknwn && !plasti_on_boundary; ip++ ) {
-               if ( node_bounded[ip] &&
-                    ( ( vel_indx>=0 && ip>=vel_indx && ip<vel_indx+ndim ) ||
-                      ( dis_indx>=0 && ip>=dis_indx && ip<dis_indx+ndim ) ) )
-                 plasti_on_boundary = 1;
-             }
-           }
-         }
+       if ( !db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) ||
+            !db_active_index( NODE_BOUNDED_INDEX, inod, VERSION_NORMAL ) )
+         continue;
+       node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
+       node_bounded_index = db_int( NODE_BOUNDED_INDEX, inod,
+         VERSION_NORMAL );
+       // velocity/displacement parts (nder = 1 in the current
+       // formulation: one value per dof part)
+       for ( ip=0; ip<npuknwn && !plasti_on_boundary; ip++ ) {
+         if ( node_bounded[ip] &&
+              ( ( vel_indx>=0 && ip>=vel_indx && ip<vel_indx+ndim ) ||
+                ( dis_indx>=0 && ip>=dis_indx && ip<dis_indx+ndim ) ) &&
+              array_member( group_materi_plasti_boundary,
+                node_bounded_index[ip], length, ldum ) )
+           plasti_on_boundary = PLASTI_WALL_BOUNDA + ldum;
        }
      }
    }
@@ -888,8 +902,9 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
    // element is on a wall when one of its nodes is in an mpc record
    // (a node is a positive entry of mpc_node_number). The value 2 makes
    // plasti.cc / stress.cc use group_materi_plasti_mpc_factor; a wall
-   // found through group_materi_plasti_bounda keeps the value 1 and its
-   // own factor (Professional 02-08-2026: the bounda factor wins).
+   // found through group_materi_plasti_bounda keeps its value
+   // (PLASTI_WALL_BOUNDA + k) and its own factor (Professional 02-08-2026:
+   // the bounda factor wins).
    if ( !plasti_on_boundary ) {
      long int mpc_switch=-NO, max_mpc=-1, impc=0, i=0;
      db( GROUP_MATERI_PLASTI_MPC, element_group, &mpc_switch, ddum, ldum,

@@ -101,6 +101,10 @@ const double EPS_MATERI_DENSITY_MINIMUM=1.e-9; // epsilon density if an element 
 const double PIRAD = 3.14159265358979323846; // Abramowitz and M_PI in GLIBC
 const double NO_YIELD_F=-1.e10; // yield function value for no yielding
 const double BOUNDARY_REDUCTION_FACTOR=2./3.; // reduction factor granular material - wall
+// plasti_on_boundary of an element on a wall through the k-th listed index
+// of group_materi_plasti_bounda: PLASTI_WALL_BOUNDA + k (2: through
+// group_materi_plasti_mpc); group.cc plasti_wall_factor() (C115)
+const long int PLASTI_WALL_BOUNDA=3;
 const double TINY=1.e-20;
 
   // database items + others
@@ -2558,6 +2562,7 @@ long int  groundflow_static_pressure_group( long int element_group );
 long int  group_type_has_groundflow( long int element_group );
 long int  group_type_has( long int element_group, long int type );
 long int  group_type_only_empty( long int element_group );
+double    plasti_wall_factor( long int gr, long int plasti_on_boundary );
 void      group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
             long int element_group, long int &plasti_on_boundary );
 void      hypoplasticity( long int element, long int gr,

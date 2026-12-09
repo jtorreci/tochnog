@@ -5161,7 +5161,10 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR],"group_materi_plasti_boundary_factor");
   type[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = DOUBLE_PRECISION;
-  data_length[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = 1;
+  // C115 (2026-12-09): one factor per listed bounda index (manual 6.232;
+  // Professional 02-08-2026), group.cc plasti_wall_factor()
+  data_length[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = DATA_ITEM_SIZE;
+  fixed_length[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = 0;
   data_class[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = MATERI;
   data_required[GROUP_MATERI_PLASTI_BOUNDARY_FACTOR] = GROUP_TYPE;
 
