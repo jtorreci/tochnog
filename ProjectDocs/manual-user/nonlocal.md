@@ -47,7 +47,15 @@ nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
   integration-point (softvar) branch. `validation_12` (nonlocal
   tension, two material zones with kap hardening) passes its kap
   target.
-- slope_nonlocal_refine uses these records and now parses; the run
-  hits a pre-existing buffer bug of the legacy nonlocal machinery
-  (nonloc.cc, `NONLOCAL_ITEM_SIZE` overflow for dense meshes) - see
-  SEGUIMIENTO.
+- The classic path has no neighbour limit since 2026-12-09 (C164): a
+  node may average over any number of neighbours. Before, more than 160
+  nodes inside the `nonlocal` radius stopped the run with
+  "NONLOCAL_ITEM_SIZE in tochnog.h too small" (dense meshes such as the
+  Professional `slope_nonlocal_refine`). Test `nonlocal_dense1`
+  (`validation_12` with 600 elements, about 500 neighbours per node).
+- Difference with the Professional: the averaged results differ
+  slightly (kap of `validation_12`: GNU 0.0065144 / Professional
+  0.0064733 with 100 elements, 0.0061307 / 0.0060435 with 600); this
+  gap is older than C164 (DIVERGENCES NONLOCAL-AVERAGE).
+- The integration-point (softvar) nonlocal path keeps the fixed
+  `NONLOCAL_ITEM_SIZE` (160) limit per integration point.

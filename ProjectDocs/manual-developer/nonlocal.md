@@ -48,4 +48,22 @@ input error in the Professional).
 
 - The gradient form in `plasti.cc` (`f += options_nonlocal * grad`) has
   no `nonlocal_name` gate.
-- The nonlocal neighbour-search buffer bug (NONLOCAL_ITEM_SIZE).
+- The softvar (integration-point) path still stores fixed
+  `NONLOCAL_ITEM_SIZE*npointmax` slots per element (stride layout read
+  by `calc_nonlocal_softvar`) and stops above 160 neighbours.
+- The GNU / Professional averaging gap (DIVERGENCES NONLOCAL-AVERAGE).
+
+## Neighbour lists without a limit (C164, 2026-12-09)
+
+`nonloc.cc` `nonlocal_set()`, classic path: the neighbour list of every
+node is built breadth-first over `NODE_NODE` in a `std::vector` (a
+`nl_member` flag array replaces the linear `array_member` search; the
+set and its order equal the legacy repeated sweep, so the weights are
+bitwise equal: `nonlocal_name_law1` gives the same kap with the old and
+the new binary). The weights are normalized in the vector, the record
+length of `NODE_NONLOCAL` / `NODE_NONLOCAL_WEIGHT` is set to the
+largest list with `db_data_length_put` (as `NODE_NODE` in node.cc) and
+the lists are stored. `nonlocal_apply()` sizes its read buffers with
+`db_data_length(NODE_NONLOCAL)`. Storage is (1+max_node) times the
+largest list. Test `nonlocal_dense1` (600 elements, old binary: "too
+small", rc 1; Professional runs it: kap 0.0060435, GNU 0.0061307).

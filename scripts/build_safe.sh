@@ -1469,6 +1469,7 @@ run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force su
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1
 run_ok "$T2026" group_materi_plasti_bounda_hypo1
+run_ok "$T2026" nonlocal_dense1   # C164 (2026-12-09): no neighbour limit on the classic nonlocal path
 mpp=$(LC_ALL=C awk '$1=="post_point_dof_calcul" {printf "%s %s ", $8, $11}' "$T2026/msf_post_point1.dbs")
 if LC_ALL=C awk -v v="$mpp" 'BEGIN { n=split(v,a," "); if (n!=6) exit 1;
      e[1]=0.01; e[2]=0.04; e[3]=0.01; e[4]=0.0375; e[5]=0.01; e[6]=0.0375;

@@ -78,7 +78,7 @@ enum {
 #define MAXIMUM_NODE 64 // always 64
 #define DATA_ITEM_SIZE 190 // maximum length of (almost all) records
 #define SAFETY_SLIP_MPOINT 10000 // maximum sample points of one slip surface
-#define NONLOCAL_ITEM_SIZE 160 // maximum number of integration points for nonlocal calculation
+#define NONLOCAL_ITEM_SIZE 160 // maximum number of integration points for the softvar (integration point) nonlocal calculation; the node lists of the classic path are sized dynamically (nonloc.cc, C164)
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), global in initia.cc)
 extern long int tn_print_precision;
