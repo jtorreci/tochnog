@@ -83,6 +83,13 @@ static long int solve_zero_diagonal_capture_step = 0;
 extern long int delete_capture_iteration;
 long int solve_control_start = 0;
 static long int solve_any_previous = 0;
+// C130: the replacement diagonal of a stiffless equation, for the
+// iterative Bi-CG (so_bicg.cc), the same value as the direct solvers
+double solve_zero_diagonal_value( void )
+{
+  return solve_zero_diagonal;
+}
+
 void solve_zero_diagonal_mark( long int ilocal )
 {
   if ( ilocal<0 ) return;

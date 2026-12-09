@@ -45,6 +45,26 @@ static double bicg_breakdown_initial_error = 0., bicg_breakdown_real_residual = 
 #define EPS_P 1.e-10
 // C145: a zero diagonal marks a stiffless solver equation (so.cc)
 void solve_zero_diagonal_mark( long int ilocal );
+double solve_zero_diagonal_value( void );
+
+// C130 (2026-12-09): a stiffless equation (zero row, e.g. a node shared
+// only by partially deleted elements) gets the replacement diagonal of the
+// direct solvers (so.cc solve_zero_diagonal: the time increment, C145) in
+// the preconditioner AND in the operator. Before, the preconditioner took
+// 1 and the operator row stayed zero: with a nonzero right-hand side (the
+// frozen released load) the system was inconsistent, Bi-CG broke down in
+// every iteration and the solve fell back to SuperLU. Adds the diagonal
+// action to row i of P A P d1, P A^T P d2 and P b - P A P x.
+static void bicg_zero_diagonal_row( long int i, double *Ad1, double *Ad2,
+  double *p_tmp, double *residue )
+{
+  double zd = solve_zero_diagonal_value(), pp = p[i]*p[i]*zd;
+  p_tmp[i] = zd;
+  solve_zero_diagonal_mark( i );
+  Ad1[i] += pp*d1[i];
+  if ( !solve_iterative_bicg_use_cg ) Ad2[i] += pp*d2[i];
+  residue[i] -= pp*solve_x[i];
+}
 #define EPS_SYMMETRY 1.e-8
 #define MAX_PUKNWN_SYMMETRY 32
 
@@ -379,10 +399,8 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
     }
     else
       Ad2[i] = 0.;
-    if ( scalar_dabs(p_tmp[i])<EPS_P ) {
-      p_tmp[i] = 1.;
-      solve_zero_diagonal_mark( i );
-    }
+    if ( scalar_dabs(p_tmp[i])<EPS_P )
+      bicg_zero_diagonal_row( i, Ad1, Ad2, p_tmp, residue );
   }
 }
 // ---------------------------------------------------------------------------
@@ -1002,10 +1020,8 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
       p_tmp[ilocal] += p_thread[ithread*solve_nlocal+ilocal];
       residue[ilocal] += residue_thread[ithread*solve_nlocal+ilocal];
     }
-    if ( scalar_dabs(p_tmp[ilocal])<EPS_P ) {
-      p_tmp[ilocal] = 1.;
-      solve_zero_diagonal_mark( ilocal );
-    }
+    if ( scalar_dabs(p_tmp[ilocal])<EPS_P )
+      bicg_zero_diagonal_row( ilocal, Ad1, Ad2, p_tmp, residue );
   }
     // the residue of the current iterate, in the PRIMAL system:
     // residue = b_hat - A_hat x_hat (preconditioned). For a symmetric

@@ -5316,6 +5316,9 @@ pv_case control_print_gmsh_interface_prism6_1 'hex8 interface as quad4, node_bou
 # C174 (2026-12-09): control_print_node files <label>.<%04d index>, last print
 pv_case control_print_node_file1 'disx.0005 = Professional (2 lines, last print), no disx.5' \
   '[ "$(wc -l < disx.0005)" = 2 ] && [ "$(tail -1 disx.0005)" = "1.000000000000e+00 8.000000000000e-01" ] && [ "$(tail -1 disx.0000)" = "1.000000000000e+00 3.000000000000e-01" ] && [ "$(tail -1 velx.0000)" = "1.000000000000e+00 1.000000000000e+00" ] && [ ! -f disx.5 ]'
+# C130 (2026-12-09): Bi-CG gives stiffless equations the direct-solver diagonal (no breakdown)
+pv_case bicg_zero_diagonal_delete1 'targets met with the iterative Bi-CG, no breakdown' \
+  '! grep -q breakdown bicg_zero_diagonal_delete1.out'
 # C170 (2026-12-09): truss_distribute_mpc splits a truss_beam into truss_beams
 pv_case truss_distribute_mpc_trussbeam1 'two -trussbeam elements, targets met' \
   '[ "$(grep -cE "^element +[0-9]+ +-trussbeam " ${t}.dbs)" = 2 ]'
