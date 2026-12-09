@@ -966,6 +966,10 @@ static long int post_fee_border_tria3[] = { 0, 1,  1, 2,  2, 0 };
 static long int post_fee_border_tria6[] = { 0, 1, 2,  2, 4, 5,  5, 3, 0 };
 static long int post_fee_border_quad4[] = { 0, 1,  1, 3,  3, 2,  2, 0 };
 static long int post_fee_border_quad9[] = { 0, 1, 2,  2, 5, 8,  8, 7, 6,  6, 3, 0 };
+// continuum quad6 (C131): the two 3-node xi sides, then the two 2-node
+// eta sides in a second pass (same tables and order as area.cc)
+static long int post_fee_border_quad6_xi[] = { 0, 1, 2,  5, 4, 3 };
+static long int post_fee_border_quad6_eta[] = { 2, 5,  3, 0 };
 static long int post_fee_border_quad16[] =
   { 0, 1, 2, 3,  3, 7, 11, 15,  15, 14, 13, 12,  12, 8, 4, 0 };
 static long int post_fee_border_tet4[] =
@@ -1083,6 +1087,7 @@ void post_force_edge_summed_calculate( void )
       else if ( name==-TRIA6 ) { nside = 3; nnol_side = 3; sides = post_fee_border_tria6; }
       else if ( name==-QUAD4 ) { nside = 4; nnol_side = 2; sides = post_fee_border_quad4; }
       else if ( name==-QUAD9 ) { nside = 4; nnol_side = 3; sides = post_fee_border_quad9; }
+      else if ( name==-QUAD6 ) { nside = 2; nnol_side = 3; sides = post_fee_border_quad6_xi; }
       else if ( name==-QUAD16 ){ nside = 4; nnol_side = 4; sides = post_fee_border_quad16; }
       else if ( name==-TET4  ) { nside = 4; nnol_side = 3; sides = post_fee_border_tet4; }
       else if ( name==-HEX8  ) { nside = 6; nnol_side = 4; sides = post_fee_border_hex8; }
@@ -1093,6 +1098,9 @@ void post_force_edge_summed_calculate( void )
       long int grp = 0;
       db( ELEMENT_GROUP, element, &grp, ddum, ldum, VERSION_NORMAL,
         GET_IF_EXISTS );
+      // an interface quad6 carries no edge load
+      if ( name==-QUAD6 && db_active_index( GROUP_INTERFACE, grp,
+          VERSION_NORMAL ) ) continue;
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT, ind, VERSION_NORMAL ) ) {
         long int elt[DATA_ITEM_SIZE], length_elt = 0;
         db( FORCE_ELEMENT_EDGE_ELEMENT, ind, elt, ddum, length_elt,
@@ -1107,6 +1115,11 @@ void post_force_edge_summed_calculate( void )
         if ( !array_member( gl, grp, length_gl, ldum ) ) continue;
       }
 
+      long int npass = ( name==-QUAD6 ) ? 2 : 1;
+      for ( long int ipass=0; ipass<npass; ipass++ ) {
+      if ( ipass==1 ) {
+        sides = post_fee_border_quad6_eta; nside = 2; nnol_side = 2;
+      }
       for ( iside=0; iside<nside; iside++ ) {
         // side in the geometry / node list: EVERY side node must match
         found = 1;
@@ -1223,6 +1236,7 @@ void post_force_edge_summed_calculate( void )
             }
           }
         }
+      }
       }
     }
   }

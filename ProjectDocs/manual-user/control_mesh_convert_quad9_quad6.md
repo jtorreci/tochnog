@@ -74,10 +74,14 @@ location, `force_edge` on its 3-node and 2-node sides, `post_element_force`,
 VTK output (`control_print_vtk`, native cell type 30, see
 [control_print_vtk](control_print_vtk.md)).
 
-Not supported yet (the element is skipped by these features): tendons
-through the element, `control_mesh_cut_geometry`, `geometry_moving`, mpc
-element polishing, `post_force_edge` totals and `element_normal`
-consistent normals (see the developer page).
+Also supported since 2026-12-09 (C131), equal to the Professional
+02-08-2026: `element_normal`, `post_force_edge_summed` (both side kinds),
+`control_mesh_cut_geometry` with `control_mesh_cut_node_force` (consistent
+nodal forces on the cut 3-node or 2-node side), exact `mpc_element_group`
+factors on a quad6 master, and `geometry_moving` (node rule, as the
+Professional). Tendons stop with "Tendons not available for : quad6";
+the Professional has no `tendon` record at all (GNU extension,
+DIVERGENCES TENDON-GNU).
 
 ## Differences with the Professional version
 

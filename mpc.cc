@@ -302,6 +302,7 @@ static void mpc_polish_dims( long int name, long int *nnx, long int *nny,
   if      ( name==-QUAD4 )  { *nnx=2; *nny=2; }
   else if ( name==-QUAD9 )  { *nnx=3; *nny=3; }
   else if ( name==-QUAD16 ) { *nnx=4; *nny=4; }
+  else if ( name==-QUAD6 )  { *nnx=3; *nny=2; }   // continuum quad6, xi fastest (C131)
   else if ( name==-HEX8 )   { *nnx=2; *nny=2; *nnz=2; }
   else if ( name==-HEX27 )  { *nnx=3; *nny=3; *nnz=3; }
   else if ( name==-HEX64 )  { *nnx=4; *nny=4; *nnz=4; }

@@ -1,0 +1,35 @@
+( C131 {2026-12-09}: post_force_edge_summed on a continuum -quad6 {the
+  model of quad6_force_edge1: force_edge 0 1 on the 3-node top side of
+  length 2 and 1 0 on the 2-node left side of length 1}. Professional
+  02-08-2026: 1 2. Before C131 the GNU skipped the quad6: 0 0. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+element 1 -quad6 1 2 3 4 5 6
+group_type 0 -materi
+group_materi_elasti_young 0 1.0e6
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+geometry_line 1 0 1 2 1 1.e-3
+geometry_line 2 0 0 0 1 1.e-3
+force_edge 1 0. 1.
+force_edge_geometry 1 -geometry_line 1
+force_edge 2 1. 0.
+force_edge_geometry 2 -geometry_line 2
+bounda_dof 10 -ra 1 2 3 -ra -velx -vely
+bounda_time 10 0.
+control_timestep 10 0.5 1.0
+target_item 0 -post_force_edge_summed 0 0
+target_value 0 1. 1.e-10
+target_item 1 -post_force_edge_summed 0 1
+target_value 1 2. 1.e-10
+end_data

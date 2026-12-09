@@ -1,0 +1,51 @@
+( C131 {2026-12-09}: mpc_element_group with a continuum -quad6 master.
+  Slave nodes on its 2-node side x=2 {y 0, 0.3, 1} and on its 3-node side
+  y=1 {x 0.3, 1.7}. Professional 02-08-2026: factors 1, 0.7 0.3, 1,
+  0.595 0.51 -0.105 and -0.105 0.51 0.595 exactly. Before C131 the GNU
+  left the point_el weights unpolished for the quad6 {0.700000647374,
+  0.595000373043, ...}; now the Gauss-Newton polish of mpc.cc gives
+  machine precision. The GNU writes only the nonzero weights. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 1.0 0.0
+node 3 2.0 0.0
+node 4 0.0 1.0
+node 5 1.0 1.0
+node 6 2.0 1.0
+element 1 -quad6 1 2 3 4 5 6
+node 7 2.0 0.0
+node 8 2.0 0.3
+node 9 3.0 0.0
+node 10 3.0 0.3
+node 11 2.0 1.0
+node 12 3.0 1.0
+element 2 -quad4 7 8 9 10
+element 3 -quad4 8 11 10 12
+node 13 0.3 1.0
+node 14 1.7 1.0
+node 15 0.3 2.0
+node 16 1.7 2.0
+element 4 -quad4 13 14 15 16
+element_group 1 1
+element_group 2 2
+element_group 3 2
+element_group 4 2
+group_type 1  -materi
+group_materi_elasti_young 1  1.0
+group_type 2  -materi
+group_materi_elasti_young 2  1.0
+mpc_element_group 10 2 1
+mpc_element_group_dof 10 -velx -vely
+bounda_dof  10  -ra 1 3 -ra -velx -vely
+control_timestep  10  1. 1.0
+target_item 0 -mpc_node_factor 2 0
+target_value 0 0.7 1.e-12
+target_item 1 -mpc_node_factor 6 0
+target_value 1 0.595 1.e-12
+target_item 2 -mpc_node_factor 6 2
+target_value 2 -0.105 1.e-12
+end_data

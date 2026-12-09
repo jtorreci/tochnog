@@ -384,6 +384,16 @@ void delete_geom( double time_current )
 // -bar2 with the MINIMAL 1-point rule and the other tensor-product
 // elements with the MAXIMAL rule (SRI switches to Gauss). Axisymmetric
 // groups are not supported by the cut integration.
+// an interface element (its group has group_interface): no mesh cut
+static long int mc_group_interface( long int element )
+{
+  long int gr = 0, ldum = 0;
+  double ddum[1];
+  db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  return db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL );
+}
+
 static void mc_element_rule( long int element, long int element_group,
   long int name, long int npol, long int nnol, long int nper[],
   double iso[][MPOINT], double weight[][MPOINT] )
@@ -415,7 +425,9 @@ static void mc_element_rule( long int element, long int element_group,
   if ( integration_method==-REDUCED )
     reduced_iso = 1. / integration_reduced_factor( element_group );
   for ( idim=0; idim<ndim; idim++ ) {
-    nper[idim] = ( integration_points==-MINIMAL ? npol-1 : npol );
+    // continuum quad6: quadratic in xi, linear in eta (as pol())
+    long int npol_dir = ( name==-QUAD6 && idim==1 ) ? 2 : npol;
+    nper[idim] = ( integration_points==-MINIMAL ? npol_dir-1 : npol_dir );
     if      ( integration_method==-GAUSS )
       integration_gauss( nper[idim], iso[idim], weight[idim] );
     else if ( integration_method==-LOBATTO )
@@ -487,11 +499,13 @@ static void mc_element_internal_forces( long int element, long int name,
     }
     npol = ( name==-BAR2 ? 2 : 3 );
   }
-  else if ( name==-QUAD4 || name==-QUAD9 ) {
+  else if ( name==-QUAD4 || name==-QUAD9 || ( name==-QUAD6 &&
+      !mc_group_interface( element ) ) ) {
     if ( ndim!=2 ) {
       pri( "Error: quad element in a non-2D mesh_cut." );
       exit(TN_EXIT_STATUS);
     }
+    // quad6 (C131): npol 3 along xi, 2 along eta (npol_eta below)
     npol = ( name==-QUAD4 ? 2 : 3 );
   }
   else if ( name==-HEX8 || name==-HEX27 ) {
@@ -504,7 +518,7 @@ static void mc_element_internal_forces( long int element, long int name,
   else {
     pri( "Error: control_mesh_cut_geometry does not support this "
          "element type in the cut geometry (supported: bar2/bar3, "
-         "quad4/quad9, hex8/hex27)." );
+         "quad4/quad6/quad9, hex8/hex27)." );
     exit(TN_EXIT_STATUS);
   }
 
@@ -549,8 +563,9 @@ static void mc_element_internal_forces( long int element, long int name,
     }
   }
   else if ( ndim==2 ) {
+    long int npol_eta = ( name==-QUAD6 ) ? 2 : npol;
     for ( ieta=0; ieta<nper[1]; ieta++ ) {
-      interpolation_polynomial( iso[1][ieta], npol, hy, py );
+      interpolation_polynomial( iso[1][ieta], npol_eta, hy, py );
       for ( ixi=0; ixi<nper[0]; ixi++ ) {
         interpolation_polynomial( iso[0][ixi], npol, hx, px );
         ip = ieta*nper[0] + ixi;

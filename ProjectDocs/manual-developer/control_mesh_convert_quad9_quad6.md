@@ -75,10 +75,30 @@ quad6_post_element_force1).
 
 - Element-class data of a converted element is not resized (as the tria6
   conversion; for mesh set-up, before the calculation).
-- Unsupported for the quad6 (no side / tensor data): `tendon.cc`,
-  `delete.cc` mesh cut, `geometry_moving.cc`, `mpc.cc` element polishing,
-  `post.cc` post_force_edge (BACKLOG C131). `element_normal` supports it
-  since 2026-12-09 (class D C131-QUAD6-NORMAL).
+- `tendon.cc` stops on a quad6 ("Tendons not available"); tendons are a
+  GNU extension (the Professional 02-08-2026 rejects `tendon`), so this
+  is not a convergence gap (DIVERGENCES TENDON-GNU).
+
+## Quad6 in the mesh tools (C131, 2026-12-09)
+
+- `post.cc` `post_force_edge_summed_calculate`: the xi sides
+  (`post_fee_border_quad6_xi`, 3 nodes) in a first pass and the eta sides
+  (`_eta`, 2 nodes) in a second, the tables and order of `area.cc`; an
+  interface quad6 is skipped. Test `quad6_post_force_edge_summed1`
+  (Professional 1 2, GNU before 0 0).
+- `delete.cc` mesh cut: the quad6 is accepted with npol 3 along xi and
+  `npol_eta` 2 in the 2D force integration; `mc_element_rule` uses
+  `npol_dir` per direction (as `pol()`); interface quad6 still refused
+  (`mc_group_interface`). Test `quad6_mesh_cut1` (= Professional node
+  forces on the cut 3-node side).
+- `mpc.cc` `mpc_polish_dims`: quad6 = 3 x 2 tensor (xi fastest), so the
+  Gauss-Newton polish gives machine-precision factors. Test
+  `quad6_mpc_element_group1` (before: 0.700000647374 for 0.7).
+- `geometry_moving.cc`: no code change; the quad6 falls through to the
+  node rule, which is the Professional rule (test
+  `quad6_geometry_moving1`, = Professional records).
+- `control_mesh_delete_geometry` needed nothing (probe c131: same
+  remaining elements as the Professional for -any, the default and -all).
 - `mesh_convert_tria6_tria3()` still shrinks its record in place without
   `db_delete_index`; its test passes, but the stale tail is the same hazard.
 
