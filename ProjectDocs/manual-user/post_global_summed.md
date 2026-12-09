@@ -55,8 +55,12 @@ Professional 02-08-2026.
   last one counts, as in the solved load. Professional 02-08-2026 with
   5 / 5 on one node and -2 in y on another: `5 3`. Test
   `post_bounda_force_summed1`.
-- `post_materi_inertia_summed` is not implemented (BACKLOG C162). It is
-  the sum of `node_inertia` over the principal dofs. The Professional
-  fills `node_inertia` at every node with the material mass inertia
-  (`control_inertia_apply -yes`); the GNU only fills it at nodes with a
-  `node_mass` and a user `node_inertia` record.
+- `post_materi_inertia_summed` (2026-12-09): the material inertia force
+  (mass times acceleration, without the gravity share) summed over all
+  nodes, prescribed nodes included, one value per velocity direction.
+  Needs `materi_velocity` and the inertia switched on
+  (`control_inertia_apply -yes`). Professional 02-08-2026 on a mesh falling
+  under gravity: `0 -8.1436e-3` (the sum of its `node_inertia` records);
+  the GNU gives the same sum (test `post_materi_inertia_summed1`). The
+  GNU does not fill the per-node `node_inertia` records for the material
+  mass (only for `node_mass`, DIVERGENCES C162-NODE-INERTIA).

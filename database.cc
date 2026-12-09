@@ -10539,6 +10539,16 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   no_index[POST_BOUNDA_FORCE_SUMMED] = 1;
   data_class[POST_BOUNDA_FORCE_SUMMED] = POST;
 
+  // post_materi_inertia_summed (C162, manual 6.936): the material inertia
+  // force (mass times acceleration, no gravity) summed per velocity
+  // direction (general.cc accumulates it, elem.cc stores it).
+  strcpy(name[POST_MATERI_INERTIA_SUMMED],"post_materi_inertia_summed");
+  type[POST_MATERI_INERTIA_SUMMED] = DOUBLE_PRECISION;
+  data_length[POST_MATERI_INERTIA_SUMMED] = MDIM;
+  fixed_length[POST_MATERI_INERTIA_SUMMED] = 0;
+  no_index[POST_MATERI_INERTIA_SUMMED] = 1;
+  data_class[POST_MATERI_INERTIA_SUMMED] = POST;
+
   strcpy(name[POST_NODE_FACTOR],"post_node_factor");
   type[POST_NODE_FACTOR] = DOUBLE_PRECISION;
   data_length[POST_NODE_FACTOR] = 1;

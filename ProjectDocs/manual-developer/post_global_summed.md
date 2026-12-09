@@ -31,10 +31,25 @@
 
 ## Pending
 
-- `post_materi_inertia_summed`: the Professional value is the sum of its
-  `node_inertia` over the principal dofs (probe c162b,
-  `control_inertia_apply -yes`). It needs `node_inertia` filled with the
-  material mass inertia at every node first (BACKLOG C162).
+- Per-node `node_inertia` for the material mass (the Professional fills
+  it at every node; DIVERGENCES C162-NODE-INERTIA, class B).
+
+## post_materi_inertia_summed (2026-12-09)
+
+- Enum `POST_MATERI_INERTIA_SUMMED` (end of the list), `database.cc`
+  DOUBLE_PRECISION, MDIM, variable length, no index, class POST.
+- `elem.cc` (serial part of the assembly, before
+  `parallel_sys_routine( &parallel_element_loop )`): globals
+  `inertia_summed_on` (= `materi_velocity` and
+  `post_item_requested`) and `inertia_summed_acc[MDIM]`, zeroed before
+  every assembly; after the loop the ndim values are PUT, so the last
+  assembly of the step (the converged one) is kept.
+- `general.cc`, lumped inertia term: for a `MATERI_VELOCITY` dof the
+  element share `volume*tmp` (tmp = weight * density * (v_new - v_old) /
+  dtime, the same term assembled into the right-hand side, HRZ / tria6
+  weights included) is subtracted from `inertia_summed_acc[direction]`
+  under `parallel_sys_lock()` (thread safe). Sign = Professional (probe
+  c162i: -8.1436e-3 for a downward acceleration).
 
 ## post_bounda_force_summed (2026-12-09)
 

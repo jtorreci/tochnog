@@ -107,7 +107,19 @@ void element_loop( void )
     }
   }
 
+  // post_materi_inertia_summed (C162): zeroed before every assembly; the
+  // last assembly of the step holds the converged sum
+  inertia_summed_on = materi_velocity &&
+    post_item_requested( POST_MATERI_INERTIA_SUMMED );
+  array_set( inertia_summed_acc, 0., MDIM );
+
   parallel_sys_routine( &parallel_element_loop );
+
+  if ( inertia_summed_on ) {
+    long int idum_is[1];
+    db( POST_MATERI_INERTIA_SUMMED, 0, idum_is, inertia_summed_acc, ndim,
+      VERSION_NORMAL, PUT );
+  }
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );
   db_set_int( NODE_NEL, VERSION_NORMAL );
@@ -154,6 +166,9 @@ void element_loop( void )
 
   if ( swit ) pri( "Out routine ELEMENT_LOOP" );
 }
+
+long int inertia_summed_on = 0;
+double inertia_summed_acc[MDIM];
 
 void parallel_element_loop( void )
 

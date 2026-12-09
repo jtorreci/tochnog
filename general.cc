@@ -619,6 +619,16 @@ void general( long int element, long int name, long int nnol, long int element_g
           tmp = weight * inertia *
             ( new_dof[inol*nuknwn+ipuknwn*nder] - past_dof ) / dtime;
           element_rhside_add -= volume * tmp;
+          // post_materi_inertia_summed (C162): every node's share of the
+          // velocity inertia force, prescribed nodes included
+          if ( inertia_summed_on && dof_type[iuknwn]==-MATERI_VELOCITY ) {
+            long int idir = ipuknwn - vel_indx/nder;
+            if ( idir>=0 && idir<ndim ) {
+              parallel_sys_lock();
+              inertia_summed_acc[idir] -= volume * tmp;   // = Professional sign
+              parallel_sys_unlock();
+            }
+          }
           element_lhside_add += volume * weight * inertia / dtime;
           if ( residue && dof_principal[iuknwn]>=0 ) element_residue[indx] -= tmp;
           element_matrix[indx*nnol*npuknwn+indx] += volume * weight * inertia / dtime;

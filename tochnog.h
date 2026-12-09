@@ -2082,6 +2082,7 @@ enum {
   POST_NODE_DOF_SUMMED,
   // post_bounda_force_summed (C162, 2026-12-09); appended.
   POST_BOUNDA_FORCE_SUMMED,
+  POST_MATERI_INERTIA_SUMMED,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
@@ -2733,6 +2734,8 @@ void      dof_limit_apply( void );
 void      node_dof_empty_apply( void );
 void      parallel_post_point( void );
 long int  post_item_requested( long int idat );
+extern long int inertia_summed_on;
+extern double inertia_summed_acc[MDIM];
 long int  post_point_locate( long int ipost, long int nodes[], double weight[],
             long int &nnol );
 void      parallel_post_node( void );
