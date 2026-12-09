@@ -169,6 +169,50 @@ long int interface_npoint( long int name, long int nnol )
   return nnol/2;
 }
 
+// consistent pair coupling of an interface with point interpolation n_ip
+// (the prism12, C133): with M_ab = sum_ip w_ip L n_ip[a] n_ip[b] and the
+// pair dof u_a (side 1) / v_a (side 2) at index idx,
+//  storage 0 (flux):    q = M (u - v) times coef, on side 1 -q, side 2 +q
+//  storage 1 (capacity): each side r -= coef M (new - old), coef = C/dt
+static void interface_pair_coupling( double n_ip[], double w_ip[],
+  long int nip, long int npair, double measure, double coef, long int idx,
+  double new_dof[], double old_dof[], long int storage,
+  double element_rhside[], double element_lhside[], double element_matrix[] )
+
+{
+  long int nnol = 2*npair;
+  for ( long int a=0; a<npair; a++ ) {
+    for ( long int b=0; b<npair; b++ ) {
+      double m = 0.;
+      for ( long int ip=0; ip<nip; ip++ )
+        m += w_ip[ip] * n_ip[ip*npair+a] * n_ip[ip*npair+b];
+      m *= measure * coef;
+      if ( m==0. ) continue;
+      long int ja1 = a*npuknwn + idx/nder, ja2 = (a+npair)*npuknwn + idx/nder,
+        jb1 = b*npuknwn + idx/nder, jb2 = (b+npair)*npuknwn + idx/nder;
+      if ( storage ) {
+        for ( long int side=0; side<2; side++ ) {
+          long int ja = side ? ja2 : ja1, jb = side ? jb2 : jb1,
+            nb = b + ( side ? npair : 0 );
+          element_rhside[ja] -= m * ( new_dof[nb*nuknwn+idx] -
+            old_dof[nb*nuknwn+idx] );
+          element_matrix[ja*nnol*npuknwn+jb] += m;
+          if ( a==b ) element_lhside[ja] += m;
+        }
+      }
+      else {
+        double jump = new_dof[b*nuknwn+idx] - new_dof[(b+npair)*nuknwn+idx];
+        element_rhside[ja1] -= m * jump;
+        element_rhside[ja2] += m * jump;
+        element_matrix[ja1*nnol*npuknwn+jb1] += m;
+        element_matrix[ja1*nnol*npuknwn+jb2] -= m;
+        element_matrix[ja2*nnol*npuknwn+jb1] -= m;
+        element_matrix[ja2*nnol*npuknwn+jb2] += m;
+      }
+    }
+  }
+}
+
 void interface_element( long int element, long int name,
   long int element_group, double coord[], double old_dof[], double new_dof[], 
   double element_lhside[], double element_matrix[], double element_rhside[] )
@@ -297,11 +341,6 @@ void interface_element( long int element, long int name,
     // The ground flow and heat couplings assemble per facing node pair and
     // are not available for it yet.
     nnol = 12;
-    if ( groundflow_pressure || condif_temperature ) {
-      pri( "Error: an interface -prism12 with groundflow_pressure or "
-        "condif_temperature is not available yet; element", element );
-      exit_tn_on_error();
-    }
   }
   else {
     // C133 (2026-12-09): a clean stop instead of an assert for the element
@@ -1099,15 +1138,25 @@ void interface_element( long int element, long int name,
         GET_IF_EXISTS );
       force_gravity_calculate( grav );
     }
-    for ( inol=0; inol<ns1 && ( has_gf || has_crack ); inol++ ) {
-      double p_pore = 0., z_pair = 0.;
+    // pore pressure and height of the facing pairs, then of the points
+    // (n_ip: identity, or the tria6 interpolation of the prism12, C133)
+    double *p_pair = get_new_dbl( npair ), *z_pairs = get_new_dbl( npair );
+    for ( long int ipair=0; ipair<npair && ( has_gf || has_crack ); ipair++ ) {
+      p_pair[ipair] = z_pairs[ipair] = 0.;
       for ( jnol=0; jnol<2; jnol++ ) {
-        long int inod = inol + ( jnol ? ns1 : 0 );
+        long int inod = ipair + ( jnol ? npair : 0 );
         double tp = 0., sp = 0., loc = 0.;
         groundflow_phreatic_coord( nodes[inod], &coord[inod*ndim],
           &new_dof[inod*nuknwn], tp, sp, loc, NULL );
-        p_pore += 0.5 * tp;
-        z_pair += 0.5 * coord[inod*ndim+ndim-1];
+        p_pair[ipair] += 0.5 * tp;
+        z_pairs[ipair] += 0.5 * coord[inod*ndim+ndim-1];
+      }
+    }
+    for ( inol=0; inol<ns1 && ( has_gf || has_crack ); inol++ ) {
+      double p_pore = 0., z_pair = 0.;
+      for ( long int ipair=0; ipair<npair; ipair++ ) {
+        p_pore += n_ip[inol*npair+ipair] * p_pair[ipair];
+        z_pair += n_ip[inol*npair+ipair] * z_pairs[ipair];
       }
       if ( has_gf ) crack_pres_ip[inol] = p_pore;
       if ( has_crack && strain_eff_ip[inol] > gitpt[0] ) {
@@ -1117,6 +1166,7 @@ void interface_element( long int element, long int name,
           crack_pres_ip[inol] = p_static;
       }
     }
+    delete[] p_pair; delete[] z_pairs;
   }
 
   // Point inol (an integration point) loads the facing node pairs a with
@@ -1371,7 +1421,6 @@ void interface_element( long int element, long int name,
   // condif interface flux below)
   delete[] du_ip;
   delete[] du_pair;
-  delete[] n_ip;
   delete[] strain_normal_ip; delete[] strain_eff_ip;
   delete[] strain_normal_old_ip; delete[] force_norm_ip;
   delete[] f_t_old_ip; delete[] f_t_ip;
@@ -1407,7 +1456,15 @@ void interface_element( long int element, long int name,
       // on a unit-length quad4 interface; the response does not depend on
       // the interface length). The old explicit, unweighted term
       // diverged once the permeability got its measure.
-      if ( has_C ) {
+      if ( has_C && name==-PRISM12 ) {
+        // prism12 (C133): consistent storage sum_ip w N_a N_b per side,
+        // the Professional 02-08-2026 assembles no prism12 storage (class
+        // D PRISM12-INTERFACE-CAPACITY)
+        interface_pair_coupling( n_ip, w_ip, nip, npair, iface_measure,
+          0.5*C_iface/dtime, pres_indx, new_dof, old_dof, 1, element_rhside,
+          element_lhside, element_matrix );
+      }
+      else if ( has_C ) {
         for ( inol=0; inol<nnol; inol++ ) {
           long int jndx = inol*npuknwn + pres_indx/nder;
           double C_i = 0.5 * C_iface * w_ip[inol%ns1] * iface_measure;
@@ -1419,7 +1476,14 @@ void interface_element( long int element, long int name,
         }
       }
       // through-interface flux coupling the facing node pairs
-      if ( has_pe ) {
+      if ( has_pe && name==-PRISM12 ) {
+        // prism12 (C133): consistent flux sum_ip w N_a N_b pe (p1 - p2),
+        // = Professional 02-08-2026 (probe c133g, nodal fluxes to 1e-9)
+        interface_pair_coupling( n_ip, w_ip, nip, npair, iface_measure,
+          pe_iface, pres_indx, new_dof, old_dof, 0, element_rhside,
+          element_lhside, element_matrix );
+      }
+      else if ( has_pe ) {
         long int ns1 = nnol/2;
         for ( inol=0; inol<ns1; inol++ ) {
           long int jn1 = inol*npuknwn + pres_indx/nder;
@@ -1454,6 +1518,12 @@ void interface_element( long int element, long int name,
   if ( condif_temperature ) {
     double k_iface = 0.;
     if ( db( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group, idum,
+        &k_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS ) && name==-PRISM12 ) {
+      interface_pair_coupling( n_ip, w_ip, nip, npair, iface_measure,
+        k_iface, temp_indx, new_dof, old_dof, 0, element_rhside,
+        element_lhside, element_matrix );
+    }
+    else if ( db( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group, idum,
         &k_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
       long int ns1 = nnol/2;
       for ( inol=0; inol<ns1; inol++ ) {
@@ -1476,6 +1546,7 @@ void interface_element( long int element, long int name,
   }
 
   delete[] w_ip;
+  delete[] n_ip;
   delete[] el;
   delete[] nodes;
 

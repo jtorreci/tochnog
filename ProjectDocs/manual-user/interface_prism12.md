@@ -74,9 +74,15 @@ group_interface_materi_memory 1 -total_linear
 
 ## Limitations
 
-- Mechanical interface only: with `groundflow_pressure` or
-  `condif_temperature` the run stops with "Error: an interface -prism12
-  with groundflow_pressure or condif_temperature is not available yet".
-- `control_mesh_convert` (6.158) does not create interface `-prism12`
-  elements from `-tria6` / `-prism15`, and `control_mesh_generate_interface`
-  does not generate them.
+- Ground flow and heat (since 2026-12-09, C133):
+  `group_interface_groundflow_permeability`,
+  `group_interface_groundflow_capacity` and
+  `group_interface_condif_conductivity` couple the two tria6 sides
+  consistently through the 7 points (flux = integral of N_a times the
+  pressure / temperature jump). Permeability and conductivity equal to
+  the Professional 02-08-2026; the Professional ignores the capacity on
+  a prism12 interface (class D PRISM12-INTERFACE-CAPACITY), the GNU
+  applies it.
+- `control_mesh_convert` (6.158) creates interface `-prism12` elements
+  from `-tria6` / `-prism15` since 2026-12-09;
+  `control_mesh_generate_interface` does not generate them.

@@ -11,9 +11,7 @@ PRISM12-INTERFACE, 2026-12-06.
   - `interface_npoint( name, nnol )`: number of integration points of an
     interface element: 7 for `-PRISM12`, `nnol/2` otherwise. Every reader
     that sized the per-point histories with `nnol/2` uses it.
-  - `interface_element()`: `nnol = 12` for `-PRISM12`; refuses
-    `groundflow_pressure` / `condif_temperature` (their couplings assemble
-    per facing node pair). Normal frame from the side-1 corners 0, 2
+  - `interface_element()`: `nnol = 12` for `-PRISM12`. Normal frame from the side-1 corners 0, 2
     (`ic1`), 5 (`ic2`), also in the updated-geometry branch; first tangent
     `t1 = (c0 - c_ic2)/|...|`, the `-PRISM6` rule (C141).
   - Point interpolation matrix `n_ip[ip*npair+ipair]`: the identity for the
@@ -58,8 +56,8 @@ PRISM12-INTERFACE, 2026-12-06.
 - A solved model: two `-prism15` blocks with the interface: node
   displacements and point stresses = Professional to 1e-6 relative
   (iteration convergence). Tests `interface_prism12_1`,
-  `interface_prism12_2`; `prism12_interface_error1` now pins the ground
-  flow refusal.
+  `interface_prism12_2` (`prism12_interface_error1`, the old ground flow
+  refusal, was removed with C133).
 - RED: the base binary stops with "Error: an interface -prism12 is not
   available yet".
 - The existing interfaces (`-quad4`, `-quad6`, `-hex8`, `-hex18`,
@@ -69,10 +67,32 @@ PRISM12-INTERFACE, 2026-12-06.
 
 - PRISM12-INTERFACE-NODAL (class D): the Professional `element_dof` of
   the interface does not reproduce the point field (see the user page).
+- PRISM12-INTERFACE-CAPACITY (class D): the Professional ignores
+  `group_interface_groundflow_capacity` on a prism12 interface.
+
+## Ground flow and heat couplings (C133, 2026-12-09)
+
+- `interface_pair_coupling()` (interface.cc, static): consistent coupling
+  of the facing pairs through the point interpolation, M_ab = sum_ip w_ip
+  L n_ip[a] n_ip[b]; flux mode q = coef M (u - v) on the pairs (side 1
+  -q, side 2 +q) for `group_interface_groundflow_permeability` and
+  `group_interface_condif_conductivity`, storage mode (implicit, coef
+  0.5 C / dt per side) for `group_interface_groundflow_capacity`. Only the
+  `-PRISM12` takes it; the other interfaces keep their lumped pair loops
+  (identity `n_ip`, unchanged).
+- Permeability and conductivity: node_rhside equal to the Professional
+  02-08-2026 (probe c133g, 1e-9). Capacity: the Professional assembles no
+  prism12 interface storage (class D PRISM12-INTERFACE-CAPACITY).
+- The crack / pore pressure of the mechanical face load is interpolated
+  from the pairs to the 7 points with `n_ip` (it was indexed per pair).
+- `n_ip` now lives until the end of `interface_element()`.
+- Tests `interface_prism12_groundflow1`, `interface_prism12_condif1`,
+  `interface_prism12_groundflow_capacity1` (RED: the base binary stops
+  with the old refusal).
 
 ## Pending
 
-- Ground flow and heat couplings of the interface for the prism12.
-- `control_mesh_convert` / `control_mesh_generate_interface` creation.
+- `control_mesh_generate_interface` creation (`control_mesh_convert` done
+  in C133, see [control_mesh_convert](control_mesh_convert.md)).
 - The hex18 updated-geometry branch takes the normal from coord[1] and
   coord[2] (collinear nodes); pre-existing, not touched here.

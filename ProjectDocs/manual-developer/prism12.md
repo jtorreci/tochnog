@@ -137,5 +137,5 @@ in the U9c scratch directory). The Professional drops the cell
 
 - BACKLOG C133: no `area()` side table (face loads), refine / split /
   mpc polishing / geometry_moving sampling do not list the element.
-- The interface `-prism12` with ground flow / heat (see
-  [interface_prism12](interface_prism12.md)).
+- The interface `-prism12` generation by `control_mesh_generate_interface`
+  (see [interface_prism12](interface_prism12.md)).

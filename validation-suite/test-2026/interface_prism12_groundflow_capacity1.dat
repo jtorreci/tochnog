@@ -1,0 +1,56 @@
+( C133 (2026-12-09): interface -prism12 with
+  group_interface_groundflow_capacity 1, side 1 pressure ramped to
+  1+x^2+2y^2+xy in one step: consistent storage 0.5 C sum_ip w N_a N_b
+  dp/dt on side 1 {node 5 -0.891666666667}. GNU only: the Professional
+  02-08-2026 assembles no prism12 interface storage {node_rhside 0},
+  class D PRISM12-INTERFACE-CAPACITY. Checked in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0 0
+node 2 1.0 0.0 0
+node 3 2 0 0
+node 4 0.25 0.75 0
+node 5 1.25 0.75 0
+node 6 0.5 1.5 0
+node 7 0 0 0
+node 8 1.0 0.0 0
+node 9 2 0 0
+node 10 0.25 0.75 0
+node 11 1.25 0.75 0
+node 12 0.5 1.5 0
+element 1 -prism12 1 2 3 4 5 6 7 8 9 10 11 12
+element_group 1 0
+group_type 0 -groundflow
+group_interface 0 -yes
+group_interface_groundflow_capacity 0 1
+bounda_dof 0 1 -pres
+bounda_time 0 0. 0.0 1. 1.0
+bounda_dof 1 2 -pres
+bounda_time 1 0. 0.0 1. 2.0
+bounda_dof 2 3 -pres
+bounda_time 2 0. 0.0 1. 5.0
+bounda_dof 3 4 -pres
+bounda_time 3 0. 0.0 1. 2.375
+bounda_dof 4 5 -pres
+bounda_time 4 0. 0.0 1. 4.625
+bounda_dof 5 6 -pres
+bounda_time 5 0. 0.0 1. 6.5
+bounda_dof 6 7 -pres
+bounda_time 6 0. 0.0 1. 0.0
+bounda_dof 7 8 -pres
+bounda_time 7 0. 0.0 1. 0.0
+bounda_dof 8 9 -pres
+bounda_time 8 0. 0.0 1. 0.0
+bounda_dof 9 10 -pres
+bounda_time 9 0. 0.0 1. 0.0
+bounda_dof 10 11 -pres
+bounda_time 10 0. 0.0 1. 0.0
+bounda_dof 11 12 -pres
+bounda_time 11 0. 0.0 1. 0.0
+post_calcul -groundflow_pressure -total_pressure
+control_timestep 0 1. 1.
+print_filter 0 -node_rhside -node_dof
+end_data

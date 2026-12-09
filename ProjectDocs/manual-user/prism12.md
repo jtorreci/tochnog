@@ -130,7 +130,7 @@ self-weight reaction), `prism12_patch1` (linear patch test, 8 elements in
 two layers, 5 free nodes), `prism12_post_point1` (a field quadratic in
 x, y and linear in z: post_point and the stresses at the 14 points exact),
 `prism12_post_element_force1` (section statics -123.4 / 1000 / -100000),
-`prism12_interface_error1`, `prism12_vtk1` (VTK cell type 31).
+`prism12_vtk1` (VTK cell type 31).
 
 ## Related
 

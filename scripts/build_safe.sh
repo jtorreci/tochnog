@@ -1479,6 +1479,9 @@ run_ok "$T2026" nonlocal_softvar_dense1   # C164 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_tria6_prism12_1   # C133 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_prism15_prism12_1   # C133 (2026-12-09)
 expected_error_ok "$T2026" interface_prism15_error1   # C133 (2026-12-09)
+run_ok "$T2026" interface_prism12_groundflow1   # C133 (2026-12-09)
+run_ok "$T2026" interface_prism12_condif1   # C133 (2026-12-09)
+run_ok "$T2026" interface_prism12_groundflow_capacity1   # C133 (2026-12-09)
 run_ok "$T2026" element_normal_prism18_1   # C133 (2026-12-09)
 run_ok "$T2026" element_normal_prism15_1   # C133 (2026-12-09)
 run_ok "$T2026" prism18_mpc_element_group1   # C133 (2026-12-09)
@@ -5359,6 +5362,13 @@ pv_case mesh_boundary_bar3_1 'node_boundary only at the end nodes 0 and 4' \
 pv_case mesh_boundary_tet10_1 'all 14 nodes node_boundary, both elements element_boundary' \
   '[ "$(grep -c "^node_boundary .*-yes" ${t}.dbs)" = 14 ] && [ "$(grep -c "^element_boundary .*-yes" ${t}.dbs)" = 2 ]'
 # C133 (2026-12-09): control_mesh_convert prism15 -> prism18 and tria6 -> prism12 records = Professional
+# C133 (2026-12-09): interface prism12 groundflow / condif couplings
+pv_case interface_prism12_groundflow1 'node_rhside 5 = -1.783333333' \
+  'awk "/^node_rhside +5 /{v=\$NF} END{exit !(v+0>-1.783333333-1e-6 && v+0<-1.783333333+1e-6)}" ${t}.dbs'
+pv_case interface_prism12_condif1 'node_rhside 11 = 1.783333333' \
+  'awk "/^node_rhside +11 /{v=\$NF} END{exit !(v+0>1.783333333-1e-6 && v+0<1.783333333+1e-6)}" ${t}.dbs'
+pv_case interface_prism12_groundflow_capacity1 'node_rhside 5 = -0.891666667' \
+  'awk "/^node_rhside +5 /{v=\$NF} END{exit !(v+0>-0.891666667-1e-6 && v+0<-0.891666667+1e-6)}" ${t}.dbs'
 pv_case control_mesh_convert_tria6_prism12_1 'element 1 -prism18 and element 3 -prism12 records equal to the Professional' \
   'grep -Eq "^element +1 +-prism18 1 10 2 12 11 3 7 27 8 29 28 9 4 13 5 15 14 6 *$" ${t}.dbs && grep -Eq "^element +3 +-prism12 4 13 5 15 14 6 35 36 37 38 39 40 *$" ${t}.dbs'
 pv_case control_print_node_file1 'disx.0005 = Professional (2 lines, last print), no disx.5' \
@@ -5680,7 +5690,6 @@ pv_case prism12_vtk1 'cell 12 points corners and mid-edges, type 31 (VTK_QUADRAT
   'grep -qE "^CELLS 1 13 *$" $t.vtk && grep -qE "^12 0 2 5 6 8 11 1 4 3 7 10 9 *$" $t.vtk \
    && [ "$(grep -A1 ^CELL_TYPES $t.vtk | sed -n 2p | tr -d " ")" = 31 ]'
 rm -rf "$PVDIR"
-expected_error_ok "$T2026" prism12_interface_error1
 run_ok "$T2026" interface_prism12_1
 run_ok "$T2026" interface_prism12_2
 # F5 W1 U5: element group selection (Professional 02-08-2026 probes; the
