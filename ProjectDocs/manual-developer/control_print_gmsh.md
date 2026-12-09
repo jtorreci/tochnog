@@ -65,6 +65,17 @@
   Written only when the mesh has side-bearing elements and an element is
   written.
 
+## Interface elements (C168, 2026-12-09)
+
+`gmsh_element_type_of( element, name, &order )` wraps
+`gmsh_element_type()`: an element whose group has `group_interface -yes`
+is written as its side-1 entity (`-quad4` -> line, `-quad6` -> 3-node
+line, `-prism6` -> tria3, `-prism12` -> tria6, `-hex8` -> quad4,
+`-hex18` -> quad9; the first nodes of the record in Gmsh order), as the
+Professional 02-08-2026 (probes c168: 2D quad4 interface and
+`other/extrude2`, `$Elements` equal). `node_boundary` no longer needs a
+written element (Professional: written for a `-quad6` mesh).
+
 ## Design decisions
 
 - Professional conventions copied: Tochnog numbers as ids, dummy id =
@@ -81,8 +92,14 @@
 
 - `node_bounda_force` (the Professional prints the prescribed bounda_force
   components per node; GNU keeps no per-node record of them).
-- `node_boundary` for element types without a side table in
-  `element_normal_sides()` (bar3, prism6, tet10, ...).
+- `node_boundary` for element types without a side table (bar3, tet10,
+  ...); `-prism6` and the two side sets of `-quad6` are taken since
+  2026-12-09 through `mesh_boundary_sides()` (area.cc, C168).
+- `node_force_edge` and the Professional interface views
+  (`element_interface_strain_n` / `_t1` / `_t2` and the `_average`,
+  stress variants: element value times the interface direction; the
+  non-average ones read the nodal `element_interface_strain` /
+  `_stress` records the GNU does not have).
 - post_calcul naming verified on one Professional probe only
   (`-groundflow_pressure -total_pressure`); vector post_calcul results
   are written one scalar block per entry.

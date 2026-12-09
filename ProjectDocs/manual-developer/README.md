@@ -85,7 +85,7 @@ page lists its own in "Differences with the Professional version".
 - [control_change_dataitem_apply](control_change_dataitem_apply.md) — enable or disable change_dataitem for a control index.
 - [force_element_edge_multi_linear_factor_x](force_element_edge_multi_linear_factor_x.md) — multilinear x-factor for distributed edge forces.
 - [control_print_tabular](control_print_tabular.md) — CSV/SQLite tabular export of nodal results.
-- [control_print_gmsh](control_print_gmsh.md) — Gmsh 2.2 (.msh) output of mesh and results.
+- [control_print_gmsh](control_print_gmsh.md) — Gmsh 2.2 (.msh) output of mesh and results. C168: interfaces as side 1, prism6 / quad6 node_boundary.
 - [control_print_frd](control_print_frd.md) — CalculiX (.frd) output of mesh and results.
 - [postprocess.py](postprocess_py.md) — Python tool for post-processing the tabular SQLite database.
 - [control_print_data_versus_data_factor](control_print_data_versus_data_factor.md) — multiply data-versus-data output.

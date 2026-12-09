@@ -150,7 +150,19 @@ Professional defects not copied (class D):
 GNU additions: the name `control_print_gmsh_node_method` and the switch
 `-separate` (acts as `-yes`), which the Professional rejects.
 
-Not written yet: `node_bounda_force` (the Professional writes the
-prescribed `bounda_force` components per node). `node_boundary` is not
-written for meshes made only of bar3, prism6 or tet10 elements (no
-boundary side table in GNU).
+Interface elements (groups with `group_interface -yes`) are written as
+their side-1 entity, as the Professional (since 2026-12-09, C168): a 2D
+`-quad4` interface as a 2-node line, a `-hex8` interface as the quad4 of
+its first four nodes (`-quad6` -> 3-node line, `-prism6` -> tria3,
+`-prism12` -> tria6, `-hex18` -> quad9 by the same rule, not probed).
+`node_boundary` covers `-prism6` and `-quad6` meshes and is written also
+when no element of the mesh is a Gmsh element (a `-quad6` mesh), as the
+Professional (tests `control_print_gmsh_interface1`,
+`control_print_gmsh_interface_prism6_1`).
+
+Not written yet (DIVERGENCES C168-GMSH-VIEWS, class B):
+`node_bounda_force` (the prescribed `bounda_force` components per
+node), `node_force_edge`, the interface views
+`element_interface_strain_n` / `_t1` / `_t2`, `_strain_average_*`,
+`_stress_*`, `_stress_average_*` (value times the interface direction),
+and `node_boundary` for meshes made only of bar3 or tet10 elements.

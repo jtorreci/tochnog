@@ -380,6 +380,40 @@ static long int gmsh_element_type( long int name, const long int **order )
   return 0;
 }
 
+// gmsh type of a Tochnog element: an interface element (its group has
+// group_interface) is written as its side-1 entity, as the Professional
+// 02-08-2026 (C168, 2026-12-09: a 2D -quad4 interface as a 2-node line,
+// a 3D -hex8 interface as a quad4 of its first four nodes); the other
+// elements by gmsh_element_type()
+static long int gmsh_element_type_of( long int element, long int name,
+  const long int **order )
+
+{
+  static const long int o_bar2[] = { 0, 1 };
+  static const long int o_bar3[] = { 0, 2, 1 };
+  static const long int o_tria3[] = { 0, 1, 2 };
+  static const long int o_tria6[] = { 0, 2, 5, 1, 4, 3 };
+  static const long int o_quad4[] = { 0, 1, 3, 2 };
+  static const long int o_quad9[] = { 0, 2, 8, 6, 1, 5, 7, 3, 4 };
+  long int gr=0, ldum=0;
+  double ddum[1];
+
+  db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  if ( db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) &&
+       db_int( GROUP_INTERFACE, gr, VERSION_NORMAL )[0]==-YES ) {
+    if      ( name==-QUAD4 ) { *order = o_bar2; return 1; }
+    else if ( name==-QUAD6 ) { *order = o_bar3; return 8; }
+    else if ( name==-PRISM6 ) { *order = o_tria3; return 2; }
+    else if ( name==-PRISM12 ) { *order = o_tria6; return 9; }
+    else if ( name==-HEX8 ) { *order = o_quad4; return 3; }
+    else if ( name==-HEX18 ) { *order = o_quad9; return 10; }
+    *order = NULL;
+    return 0;
+  }
+  return gmsh_element_type( name, order );
+}
+
 static long int gmsh_element_nnod( long int gtype )
 
 {
@@ -537,7 +571,7 @@ void print_gmsh( long int icontrol, long int task )
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-    gtype = gmsh_element_type( el[0], &order );
+    gtype = gmsh_element_type_of( element, el[0], &order );
     if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
     nwritten++;
     if ( el[0]==-BEAM || el[0]==-TRUSSBEAM ) any_beam = 1;
@@ -575,7 +609,7 @@ void print_gmsh( long int icontrol, long int task )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-      gtype = gmsh_element_type( el[0], &order );
+      gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       element_group = 0;
       db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
@@ -659,7 +693,8 @@ void print_gmsh( long int icontrol, long int task )
   // node_boundary: 1 on the mesh boundary (the node_boundary records when
   // they exist, else the sides no other element shares, as
   // mesh_boundary_set); written when the mesh has side-bearing elements
-  // (= Professional: not for a truss / beam only mesh)
+  // (= Professional: not for a truss / beam only mesh), also when none of
+  // them is a written gmsh element (Professional: a -quad6 mesh, C168)
   {
     long int max_boundary = -1, max_node_alloc = -1, have_boundary = 0;
     db_max_index( NODE, max_node_alloc, VERSION_NORMAL, GET );
@@ -678,7 +713,7 @@ void print_gmsh( long int icontrol, long int task )
     }
     else
       have_boundary = mesh_boundary_nodes( on_boundary, NULL );
-    if ( have_boundary && nwritten>0 ) {
+    if ( have_boundary ) {
       gmsh_block_begin( fp, "NodeData", "node_boundary", time_current, step,
         1, nnode );
       for ( inod=0; inod<=max_node; inod++ ) {
@@ -741,7 +776,7 @@ void print_gmsh( long int icontrol, long int task )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-      gtype = gmsh_element_type( el[0], &order );
+      gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       array_set( val, 0., MDIM*MDIM );
       if ( which<5 ) {
@@ -854,7 +889,7 @@ void print_gmsh( long int icontrol, long int task )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-      gtype = gmsh_element_type( el[0], &order );
+      gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       long int nnol = length - 1, npoint = 0, nmean = 0;
       array_set( sum, 0., MDIM*MDIM );

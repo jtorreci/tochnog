@@ -1,0 +1,35 @@
+(
+C168 (2026-12-09): control_print_gmsh writes an interface element as its
+side-1 entity, as the Professional 02-08-2026: this 2D -quad4 interface
+(element 3, nodes 3 4 5 6) is the 2-node line "3 1 2 1 1 3 4"; the GNU
+wrote a degenerate quad4. $Elements equal to the Professional.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0 1
+node 6 1 1
+node 7 0 2
+node 8 1 2
+element 1 -quad4 1 2 3 4
+element 2 -quad4 5 6 7 8
+element 3 -quad4 3 4 5 6
+element_group 3 1
+group_type 0 -materi
+group_materi_elasti_young 0 1.e6
+group_type 1 -materi
+group_interface 1 -yes
+group_interface_materi_elasti_stiffness 1 1.e9 1.e9
+bounda_dof 0 -ra 1 2 -ra -velx -vely
+bounda_dof 1 -ra 7 8 -ra -vely
+bounda_time 1 0. 0. 1. 1.e-3
+control_timestep 0 1. 1.
+control_print_gmsh 0 -yes
+end_data

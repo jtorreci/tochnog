@@ -2666,6 +2666,30 @@ void mesh_boundary_set( void )
 // for the elements owning such a side. Returns 1 when the mesh has a
 // side-bearing element. Used by mesh_boundary_set and by
 // control_print_gmsh (node_boundary block, C27).
+  // side sets of mesh_boundary_nodes(): the element_normal_sides() sets
+  // plus the -prism6 (C168, 2026-12-09: node_boundary of a prism6 mesh;
+  // pass 0 its two triangles, pass 1 its three quadrilaterals), which
+  // element_normal does not take
+static long int mesh_boundary_sides( long int name, long int &nside,
+  long int &nnol_side, long int &kind, long int *&sides, long int pass )
+
+{
+  if ( ndim==3 && name==-PRISM6 ) {
+    kind = 0;
+    if ( pass==0 ) {
+      nside = 2; nnol_side = 3; sides = border_nodes_prism6_tria;
+    }
+    else if ( pass==1 ) {
+      nside = 3; nnol_side = 4; sides = border_nodes_prism6_quad;
+    }
+    else {
+      nside = nnol_side = 0; sides = NULL;
+    }
+    return nside>0;
+  }
+  return element_normal_sides( name, nside, nnol_side, kind, sides, pass );
+}
+
 long int mesh_boundary_nodes( long int on_boundary[],
   long int element_on_boundary[] )
 
@@ -2689,7 +2713,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-    if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
+    if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, 0 ) )
       continue;
     any = 1;
     for ( inol=1; inol<length; inol++ ) count[el[inol]+1]++;
@@ -2702,7 +2726,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-    if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
+    if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, 0 ) )
       continue;
     for ( inol=1; inol<length; inol++ ) list[fill[el[inol]]++] = element;
   }
@@ -2711,8 +2735,9 @@ long int mesh_boundary_nodes( long int on_boundary[],
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-    if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
-      continue;
+    for ( long int pass=0; pass<2; pass++ ) {
+    if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, pass ) )
+      break;
     for ( iside=0; iside<nside; iside++ ) {
       inod = el[1+sides[iside*nnol_side]];
       shared = 0;
@@ -2732,6 +2757,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
       for ( a=0; a<nnol_side; a++ )
         on_boundary[el[1+sides[iside*nnol_side+a]]] = 1;
       if ( element_on_boundary!=NULL ) element_on_boundary[element] = 1;
+    }
     }
   }
 

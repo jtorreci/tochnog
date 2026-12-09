@@ -83,7 +83,7 @@ page lists its own in "Differences with the Professional version".
 - [control_print_interface_stress](control_print_interface_stress.md) — print interface stresses along a cut line.
 - [control_change_dataitem_apply](control_change_dataitem_apply.md) — enable or disable change_dataitem for a control index.
 - [control_print_tabular](control_print_tabular.md) — export nodal results to CSV/SQLite for programmatic post-processing.
-- [control_print_gmsh](control_print_gmsh.md) — write mesh and results in the Gmsh 2.2 (.msh) format.
+- [control_print_gmsh](control_print_gmsh.md) — write mesh and results in the Gmsh 2.2 (.msh) format. Interfaces written as their side 1 (C168).
 - [control_print_frd](control_print_frd.md) — write mesh and results in the CalculiX (.frd) format.
 - [postprocess.py](postprocess_py.md) — Python tool for post-processing the tabular SQLite database.
 - [control_print_data_versus_data_factor](control_print_data_versus_data_factor.md) — multiply data-versus-data output values.

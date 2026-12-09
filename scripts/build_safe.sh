@@ -5301,6 +5301,11 @@ run_ok "$T2026" mrange_value_range_expanded1
 expected_error_ok "$T2026" mrange_value_range_error1
 run_ok "$T2026" mrange_geometry_set1
 run_ok "$T2026" bounda_dof_node_list1
+# C168 (2026-12-09): gmsh interface elements as their side 1, prism6 node_boundary
+pv_case control_print_gmsh_interface1 'interface quad4 written as the line 3 4' \
+  'grep -qx "3 1 2 1 1 3 4 *" control_print_gmsh_interface1.msh'
+pv_case control_print_gmsh_interface_prism6_1 'hex8 interface as quad4, node_boundary 1 on all 12 nodes' \
+  'grep -qx "3 3 2 1 1 1 5 11 7 *" control_print_gmsh_interface_prism6_1.msh && [ "$(awk '"'"'/"node_boundary"/{f=1;n=0;next} f&&/EndNodeData/{exit} f&&NF==2&&$2=="1.000000000000e+00"{n++} END{print n}'"'"' control_print_gmsh_interface_prism6_1.msh)" = 12 ]'
 # C174 (2026-12-09): control_print_node files <label>.<%04d index>, last print
 pv_case control_print_node_file1 'disx.0005 = Professional (2 lines, last print), no disx.5' \
   '[ "$(wc -l < disx.0005)" = 2 ] && [ "$(tail -1 disx.0005)" = "1.000000000000e+00 8.000000000000e-01" ] && [ "$(tail -1 disx.0000)" = "1.000000000000e+00 3.000000000000e-01" ] && [ "$(tail -1 velx.0000)" = "1.000000000000e+00 1.000000000000e+00" ] && [ ! -f disx.5 ]'
