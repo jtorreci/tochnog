@@ -99,7 +99,32 @@ interface stress (-1.833333 in compression). Tests
   and `control_mesh_convert_tria6_tria3` (F5 T4 U5b) are implemented in
   their own records; see
   [control_mesh_convert_quad9_quad6](control_mesh_convert_quad9_quad6.md).
-- Not implemented in `control_mesh_convert` (manual 6.158): `-tria6` 3D to
-  an interface `-prism12`, and `-prism15` to `-prism12` (interface) or
-  `-prism18` (not an interface). The `-prism18` element exists since F5 T4
-  U9b ([prism18](prism18.md)); the continuum `-prism12` is F5 T4 U9c.
+- Not implemented (manual 6.158): 2D `-quad8` / `-quad9` to an interface
+  `-quad6`, 3D `-quad9` and `-hex20` to an interface `-hex18`.
+
+## Prisms (C133, 2026-12-09)
+
+- `mesh_convert_prism15()` (mesh.cc), called by `interface_convert()`
+  once the `-yes` record is found, before the interface pre-pass:
+  - non-interface `-prism15` -> `-prism18`: three tria6 layers [c0 m01 c1
+    m20 m12 c2]: bottom (p0 p9 p1 p11 p10 p2), middle (p6 F01 p7 F20 F12
+    p8), top (p3 p12 p4 p14 p13 p5); the lateral face centres F are the
+    average of the 4 face corners, deduplicated by coordinates (shared
+    faces), created in the order F01, F12, F20 after skipping two node
+    numbers per element: the Professional 02-08-2026 numbering (probe
+    c133c, element and node records equal);
+  - interface `-prism15` -> `-prism12` (its two tria6 sides; the three
+    vertical mid nodes are deleted by `mesh_delete_unused_nodes()`). The
+    Professional stops on such an input ("Error detected for data item :
+    node"): this follows the manual only.
+- `-tria6` (3D) interface -> `-prism12` in the linear path of
+  `interface_convert()` (`ns1` 6, per-node duplicates as the tria3);
+  `interface_convert_normal()` spans the face with the corners (record
+  slots 1, 3, 6), the first three slots being collinear.
+- `interface_element()`: an element type without interface support (e.g.
+  a non-converted `-prism15` interface) stops with "this element type is
+  not available as interface element (use control_mesh_convert)" instead
+  of the old `assert( name==-HEX8 )` abort.
+- Tests `control_mesh_convert_tria6_prism12_1` (records and stress =
+  Professional), `control_mesh_convert_prism15_prism12_1`,
+  `interface_prism15_error1`.

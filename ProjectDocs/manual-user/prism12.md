@@ -100,8 +100,9 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
 
 - 3D only.
 - The interface `-prism12` is mechanical only (see
-  [interface_prism12](interface_prism12.md)); `control_mesh_convert` does
-  not create interface prism12 elements from `-tria6` or `-prism15`.
+  [interface_prism12](interface_prism12.md)); `control_mesh_convert`
+  creates it from a `-tria6` or an interface `-prism15` since 2026-12-09
+  (see [control_mesh_convert](control_mesh_convert.md)).
 - Face loads are integrated consistently on its faces since 2026-12-09
   (see [prism_face_loads](prism_face_loads.md); the lateral faces
   differ from the Professional, class D C133-PRISM-LATERAL-FACE). The

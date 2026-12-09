@@ -95,7 +95,8 @@ The interface status comes from `GROUP_INTERFACE` (elem.cc), not from the
 name. Manual 6.624 lists `-prism12` among the interface elements (two
 tria6 sides) and 6.158 converts an interface `-tria6` / `-prism15` to it.
 The interface element is implemented since 2026-12-06
-([interface_prism12](interface_prism12.md)); the 6.158 conversion is not.
+([interface_prism12](interface_prism12.md)); the 6.158 conversion since
+2026-12-09 (C133, [control_mesh_convert](control_mesh_convert.md)).
 
 ## VTK
 
@@ -136,5 +137,5 @@ in the U9c scratch directory). The Professional drops the cell
 
 - BACKLOG C133: no `area()` side table (face loads), refine / split /
   mpc polishing / geometry_moving sampling do not list the element.
-- The interface `-prism12` with ground flow / heat, and its creation by
-  `control_mesh_convert` (see [interface_prism12](interface_prism12.md)).
+- The interface `-prism12` with ground flow / heat (see
+  [interface_prism12](interface_prism12.md)).

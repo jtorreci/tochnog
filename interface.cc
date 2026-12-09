@@ -304,7 +304,14 @@ void interface_element( long int element, long int name,
     }
   }
   else {
-    assert( name==-HEX8 );
+    // C133 (2026-12-09): a clean stop instead of an assert for the element
+    // types that are no interface (e.g. a -prism15 interface without
+    // control_mesh_convert, which turns it into a -prism12)
+    if ( name!=-HEX8 ) {
+      pri( "Error: this element type is not available as interface "
+        "element (use control_mesh_convert); element", element );
+      exit_tn_on_error();
+    }
     nnol = 8;
   }
 
@@ -1520,7 +1527,8 @@ static void interface_copy_node_dbl( long int idat, long int from,
 static long int interface_convert_candidate( long int name )
 {
   if ( name==-BAR2 || name==-BAR3 ) return 1;
-  if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 || name==-QUAD8 ) )
+  if ( ndim==3 && ( name==-TRIA3 || name==-QUAD4 || name==-QUAD8 ||
+       name==-TRIA6 ) )
     return 1;
   return 0;
 }
@@ -1559,7 +1567,10 @@ static void interface_convert_normal( long int name, long int el[],
     }
     return;
   }
-  double *cc = db_dbl( NODE, el[3], VERSION_NORMAL );
+  // -tria6 (C133): its record starts corner, mid, corner, so the face is
+  // spanned by the corners (record slots 1, 3, 6)
+  if ( name==-TRIA6 ) cb = db_dbl( NODE, el[3], VERSION_NORMAL );
+  double *cc = db_dbl( NODE, el[ name==-TRIA6 ? 6 : 3 ], VERSION_NORMAL );
   double e1[MDIM], e2[MDIM];
   for ( i=0; i<3; i++ ) {
     e1[i] = cb[i] - ca[i];
@@ -1605,6 +1616,10 @@ void interface_convert( long int icontrol )
     if ( ic_found<0 ) return;
     icontrol = ic_found;
   }
+
+  // -prism15 solids to -prism18 first (manual 6.158; C133): the tria6
+  // interface faces then see the prism18 bulk
+  mesh_convert_prism15();
 
   el = get_new_int(MAXIMUM_NODE+1);
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -1927,6 +1942,7 @@ void interface_convert( long int icontrol )
     if      ( name==-BAR2 ) ns1 = 2;
     else if ( name==-BAR3 ) ns1 = 3;
     else if ( name==-TRIA3 ) ns1 = 3;
+    else if ( name==-TRIA6 ) ns1 = 6;   // -> prism12 (C133)
     else                     ns1 = 4;
 
     // tangent along the first edge, normal of the duplicate side
@@ -1962,7 +1978,8 @@ void interface_convert( long int icontrol )
       for ( i=0; i<ndim; i++ ) fc[i] += ccf[i]/(double)ns1;
     }
     long int new_name = ( name==-BAR2 ) ? -QUAD4 :
-      ( name==-BAR3 ) ? -QUAD6 : ( name==-TRIA3 ) ? -PRISM6 : -HEX8;
+      ( name==-BAR3 ) ? -QUAD6 : ( name==-TRIA3 ) ? -PRISM6 :
+      ( name==-TRIA6 ) ? -PRISM12 : -HEX8;
     long int *nel_neigh = get_new_int(MAXIMUM_NODE+1);
     for ( j=0; j<ns1; j++ ) {
       long int c = el[1+j];

@@ -2708,6 +2708,7 @@ long int  rotate3d_pending( void );
 void      rotate3d_exec( void );
 void      mesh_convert_quad8( void );
 void      mesh_convert_hex20( void );
+void      mesh_convert_prism15( void );
 void      mesh_convert_tria6_tria3( void );
 void      mesh_correct_interfaces( void );
 void      mesh_extrude( long int icontrol );
