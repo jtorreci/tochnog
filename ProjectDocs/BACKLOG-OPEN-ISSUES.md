@@ -4878,7 +4878,7 @@ Original report:
 | C161 | geometry_list | `geometry_set` with `bounda_time`: Professional temp 1 (time table ignored), GNU 10 — CLOSED 2026-12-09 (not reproducible) | LOW | small/medium |
 | C162 | — | (2026-12-09: all `post_global` `*_summed` items done, `post_materi_inertia_summed` = Professional, test post_materi_inertia_summed1) left: per-node `node_inertia` of the material mass (class B C162-NODE-INERTIA) | LOW | small |
 | C163 | — | `node_convection_apply`, `node_mesh`, `bounda_time_until_value` parsed only (no effect, no warning) | RESOLVED 2026-12-08 | — |
-| C164 | — | (2026-12-09: `nonlocal_name` gate done; classic-path neighbour limit removed, dynamic NODE_NONLOCAL length, test nonlocal_dense1) open: GNU / Professional averaging gap (kap 0.0065144 / 0.0064733 coarse, 0.0061307 / 0.0060435 dense, DIVERGENCES NONLOCAL-AVERAGE); the softvar integration-point path keeps the fixed 160 limit | LOW | medium |
+| C164 | — | (2026-12-09: `nonlocal_name` gate done; neighbour limits removed on both the classic and the softvar paths, tests nonlocal_dense1, nonlocal_softvar_dense1) open: GNU / Professional averaging gap (kap 0.0065144 / 0.0064733 coarse, 0.0061307 / 0.0060435 dense, DIVERGENCES NONLOCAL-AVERAGE) | LOW | medium |
 | C165 | F6 verifier | nested `parallel_sys_routine()` (exit_tn -> post inside a worker) deadlocks (latent) | RESOLVED 2026-12-08 | — |
 | C166 | F5 verifier | zero initial di Prisco history aborts on `assert( tmp!=0. )` (plasti.cc:789) instead of an input error | RESOLVED 2026-12-08 | — |
 | C167 | — | `control_print_database` other values write `tn.tmp` silently instead of an input error | RESOLVED 2026-12-08 | — |

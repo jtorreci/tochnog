@@ -1,0 +1,968 @@
+( C164 (2026-12-09): integration-point {softvar} nonlocal path on a dense
+  mesh: the Masin clay model of group_materi_plasti_hypo_masin_clay_stiffness1
+  on 20 x 20 quad4 with materi_plasti_softvar_local / _nonlocal and
+  options_nonlocal_softvar 0.5, so several hundred integration points lie
+  inside the radius of each point. Before C164 the run stopped with
+  "NONLOCAL_ITEM_SIZE in tochnog.h too small for nonlocal calculation"
+  {fixed 160 per point}; with fewer neighbours the database is unchanged.
+  Target: the GNU result {regression}. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_intergranular 
+materi_strain_total
+materi_plasti_hypo_history
+materi_stress
+materi_plasti_softvar_local
+materi_plasti_softvar_nonlocal
+end_initia
+node 0 0 0
+node 1 0.05 0
+node 2 0.1 0
+node 3 0.15 0
+node 4 0.2 0
+node 5 0.25 0
+node 6 0.3 0
+node 7 0.35 0
+node 8 0.4 0
+node 9 0.45 0
+node 10 0.5 0
+node 11 0.55 0
+node 12 0.6 0
+node 13 0.65 0
+node 14 0.7 0
+node 15 0.75 0
+node 16 0.8 0
+node 17 0.85 0
+node 18 0.9 0
+node 19 0.95 0
+node 20 1 0
+node 21 0 0.05
+node 22 0.05 0.05
+node 23 0.1 0.05
+node 24 0.15 0.05
+node 25 0.2 0.05
+node 26 0.25 0.05
+node 27 0.3 0.05
+node 28 0.35 0.05
+node 29 0.4 0.05
+node 30 0.45 0.05
+node 31 0.5 0.05
+node 32 0.55 0.05
+node 33 0.6 0.05
+node 34 0.65 0.05
+node 35 0.7 0.05
+node 36 0.75 0.05
+node 37 0.8 0.05
+node 38 0.85 0.05
+node 39 0.9 0.05
+node 40 0.95 0.05
+node 41 1 0.05
+node 42 0 0.1
+node 43 0.05 0.1
+node 44 0.1 0.1
+node 45 0.15 0.1
+node 46 0.2 0.1
+node 47 0.25 0.1
+node 48 0.3 0.1
+node 49 0.35 0.1
+node 50 0.4 0.1
+node 51 0.45 0.1
+node 52 0.5 0.1
+node 53 0.55 0.1
+node 54 0.6 0.1
+node 55 0.65 0.1
+node 56 0.7 0.1
+node 57 0.75 0.1
+node 58 0.8 0.1
+node 59 0.85 0.1
+node 60 0.9 0.1
+node 61 0.95 0.1
+node 62 1 0.1
+node 63 0 0.15
+node 64 0.05 0.15
+node 65 0.1 0.15
+node 66 0.15 0.15
+node 67 0.2 0.15
+node 68 0.25 0.15
+node 69 0.3 0.15
+node 70 0.35 0.15
+node 71 0.4 0.15
+node 72 0.45 0.15
+node 73 0.5 0.15
+node 74 0.55 0.15
+node 75 0.6 0.15
+node 76 0.65 0.15
+node 77 0.7 0.15
+node 78 0.75 0.15
+node 79 0.8 0.15
+node 80 0.85 0.15
+node 81 0.9 0.15
+node 82 0.95 0.15
+node 83 1 0.15
+node 84 0 0.2
+node 85 0.05 0.2
+node 86 0.1 0.2
+node 87 0.15 0.2
+node 88 0.2 0.2
+node 89 0.25 0.2
+node 90 0.3 0.2
+node 91 0.35 0.2
+node 92 0.4 0.2
+node 93 0.45 0.2
+node 94 0.5 0.2
+node 95 0.55 0.2
+node 96 0.6 0.2
+node 97 0.65 0.2
+node 98 0.7 0.2
+node 99 0.75 0.2
+node 100 0.8 0.2
+node 101 0.85 0.2
+node 102 0.9 0.2
+node 103 0.95 0.2
+node 104 1 0.2
+node 105 0 0.25
+node 106 0.05 0.25
+node 107 0.1 0.25
+node 108 0.15 0.25
+node 109 0.2 0.25
+node 110 0.25 0.25
+node 111 0.3 0.25
+node 112 0.35 0.25
+node 113 0.4 0.25
+node 114 0.45 0.25
+node 115 0.5 0.25
+node 116 0.55 0.25
+node 117 0.6 0.25
+node 118 0.65 0.25
+node 119 0.7 0.25
+node 120 0.75 0.25
+node 121 0.8 0.25
+node 122 0.85 0.25
+node 123 0.9 0.25
+node 124 0.95 0.25
+node 125 1 0.25
+node 126 0 0.3
+node 127 0.05 0.3
+node 128 0.1 0.3
+node 129 0.15 0.3
+node 130 0.2 0.3
+node 131 0.25 0.3
+node 132 0.3 0.3
+node 133 0.35 0.3
+node 134 0.4 0.3
+node 135 0.45 0.3
+node 136 0.5 0.3
+node 137 0.55 0.3
+node 138 0.6 0.3
+node 139 0.65 0.3
+node 140 0.7 0.3
+node 141 0.75 0.3
+node 142 0.8 0.3
+node 143 0.85 0.3
+node 144 0.9 0.3
+node 145 0.95 0.3
+node 146 1 0.3
+node 147 0 0.35
+node 148 0.05 0.35
+node 149 0.1 0.35
+node 150 0.15 0.35
+node 151 0.2 0.35
+node 152 0.25 0.35
+node 153 0.3 0.35
+node 154 0.35 0.35
+node 155 0.4 0.35
+node 156 0.45 0.35
+node 157 0.5 0.35
+node 158 0.55 0.35
+node 159 0.6 0.35
+node 160 0.65 0.35
+node 161 0.7 0.35
+node 162 0.75 0.35
+node 163 0.8 0.35
+node 164 0.85 0.35
+node 165 0.9 0.35
+node 166 0.95 0.35
+node 167 1 0.35
+node 168 0 0.4
+node 169 0.05 0.4
+node 170 0.1 0.4
+node 171 0.15 0.4
+node 172 0.2 0.4
+node 173 0.25 0.4
+node 174 0.3 0.4
+node 175 0.35 0.4
+node 176 0.4 0.4
+node 177 0.45 0.4
+node 178 0.5 0.4
+node 179 0.55 0.4
+node 180 0.6 0.4
+node 181 0.65 0.4
+node 182 0.7 0.4
+node 183 0.75 0.4
+node 184 0.8 0.4
+node 185 0.85 0.4
+node 186 0.9 0.4
+node 187 0.95 0.4
+node 188 1 0.4
+node 189 0 0.45
+node 190 0.05 0.45
+node 191 0.1 0.45
+node 192 0.15 0.45
+node 193 0.2 0.45
+node 194 0.25 0.45
+node 195 0.3 0.45
+node 196 0.35 0.45
+node 197 0.4 0.45
+node 198 0.45 0.45
+node 199 0.5 0.45
+node 200 0.55 0.45
+node 201 0.6 0.45
+node 202 0.65 0.45
+node 203 0.7 0.45
+node 204 0.75 0.45
+node 205 0.8 0.45
+node 206 0.85 0.45
+node 207 0.9 0.45
+node 208 0.95 0.45
+node 209 1 0.45
+node 210 0 0.5
+node 211 0.05 0.5
+node 212 0.1 0.5
+node 213 0.15 0.5
+node 214 0.2 0.5
+node 215 0.25 0.5
+node 216 0.3 0.5
+node 217 0.35 0.5
+node 218 0.4 0.5
+node 219 0.45 0.5
+node 220 0.5 0.5
+node 221 0.55 0.5
+node 222 0.6 0.5
+node 223 0.65 0.5
+node 224 0.7 0.5
+node 225 0.75 0.5
+node 226 0.8 0.5
+node 227 0.85 0.5
+node 228 0.9 0.5
+node 229 0.95 0.5
+node 230 1 0.5
+node 231 0 0.55
+node 232 0.05 0.55
+node 233 0.1 0.55
+node 234 0.15 0.55
+node 235 0.2 0.55
+node 236 0.25 0.55
+node 237 0.3 0.55
+node 238 0.35 0.55
+node 239 0.4 0.55
+node 240 0.45 0.55
+node 241 0.5 0.55
+node 242 0.55 0.55
+node 243 0.6 0.55
+node 244 0.65 0.55
+node 245 0.7 0.55
+node 246 0.75 0.55
+node 247 0.8 0.55
+node 248 0.85 0.55
+node 249 0.9 0.55
+node 250 0.95 0.55
+node 251 1 0.55
+node 252 0 0.6
+node 253 0.05 0.6
+node 254 0.1 0.6
+node 255 0.15 0.6
+node 256 0.2 0.6
+node 257 0.25 0.6
+node 258 0.3 0.6
+node 259 0.35 0.6
+node 260 0.4 0.6
+node 261 0.45 0.6
+node 262 0.5 0.6
+node 263 0.55 0.6
+node 264 0.6 0.6
+node 265 0.65 0.6
+node 266 0.7 0.6
+node 267 0.75 0.6
+node 268 0.8 0.6
+node 269 0.85 0.6
+node 270 0.9 0.6
+node 271 0.95 0.6
+node 272 1 0.6
+node 273 0 0.65
+node 274 0.05 0.65
+node 275 0.1 0.65
+node 276 0.15 0.65
+node 277 0.2 0.65
+node 278 0.25 0.65
+node 279 0.3 0.65
+node 280 0.35 0.65
+node 281 0.4 0.65
+node 282 0.45 0.65
+node 283 0.5 0.65
+node 284 0.55 0.65
+node 285 0.6 0.65
+node 286 0.65 0.65
+node 287 0.7 0.65
+node 288 0.75 0.65
+node 289 0.8 0.65
+node 290 0.85 0.65
+node 291 0.9 0.65
+node 292 0.95 0.65
+node 293 1 0.65
+node 294 0 0.7
+node 295 0.05 0.7
+node 296 0.1 0.7
+node 297 0.15 0.7
+node 298 0.2 0.7
+node 299 0.25 0.7
+node 300 0.3 0.7
+node 301 0.35 0.7
+node 302 0.4 0.7
+node 303 0.45 0.7
+node 304 0.5 0.7
+node 305 0.55 0.7
+node 306 0.6 0.7
+node 307 0.65 0.7
+node 308 0.7 0.7
+node 309 0.75 0.7
+node 310 0.8 0.7
+node 311 0.85 0.7
+node 312 0.9 0.7
+node 313 0.95 0.7
+node 314 1 0.7
+node 315 0 0.75
+node 316 0.05 0.75
+node 317 0.1 0.75
+node 318 0.15 0.75
+node 319 0.2 0.75
+node 320 0.25 0.75
+node 321 0.3 0.75
+node 322 0.35 0.75
+node 323 0.4 0.75
+node 324 0.45 0.75
+node 325 0.5 0.75
+node 326 0.55 0.75
+node 327 0.6 0.75
+node 328 0.65 0.75
+node 329 0.7 0.75
+node 330 0.75 0.75
+node 331 0.8 0.75
+node 332 0.85 0.75
+node 333 0.9 0.75
+node 334 0.95 0.75
+node 335 1 0.75
+node 336 0 0.8
+node 337 0.05 0.8
+node 338 0.1 0.8
+node 339 0.15 0.8
+node 340 0.2 0.8
+node 341 0.25 0.8
+node 342 0.3 0.8
+node 343 0.35 0.8
+node 344 0.4 0.8
+node 345 0.45 0.8
+node 346 0.5 0.8
+node 347 0.55 0.8
+node 348 0.6 0.8
+node 349 0.65 0.8
+node 350 0.7 0.8
+node 351 0.75 0.8
+node 352 0.8 0.8
+node 353 0.85 0.8
+node 354 0.9 0.8
+node 355 0.95 0.8
+node 356 1 0.8
+node 357 0 0.85
+node 358 0.05 0.85
+node 359 0.1 0.85
+node 360 0.15 0.85
+node 361 0.2 0.85
+node 362 0.25 0.85
+node 363 0.3 0.85
+node 364 0.35 0.85
+node 365 0.4 0.85
+node 366 0.45 0.85
+node 367 0.5 0.85
+node 368 0.55 0.85
+node 369 0.6 0.85
+node 370 0.65 0.85
+node 371 0.7 0.85
+node 372 0.75 0.85
+node 373 0.8 0.85
+node 374 0.85 0.85
+node 375 0.9 0.85
+node 376 0.95 0.85
+node 377 1 0.85
+node 378 0 0.9
+node 379 0.05 0.9
+node 380 0.1 0.9
+node 381 0.15 0.9
+node 382 0.2 0.9
+node 383 0.25 0.9
+node 384 0.3 0.9
+node 385 0.35 0.9
+node 386 0.4 0.9
+node 387 0.45 0.9
+node 388 0.5 0.9
+node 389 0.55 0.9
+node 390 0.6 0.9
+node 391 0.65 0.9
+node 392 0.7 0.9
+node 393 0.75 0.9
+node 394 0.8 0.9
+node 395 0.85 0.9
+node 396 0.9 0.9
+node 397 0.95 0.9
+node 398 1 0.9
+node 399 0 0.95
+node 400 0.05 0.95
+node 401 0.1 0.95
+node 402 0.15 0.95
+node 403 0.2 0.95
+node 404 0.25 0.95
+node 405 0.3 0.95
+node 406 0.35 0.95
+node 407 0.4 0.95
+node 408 0.45 0.95
+node 409 0.5 0.95
+node 410 0.55 0.95
+node 411 0.6 0.95
+node 412 0.65 0.95
+node 413 0.7 0.95
+node 414 0.75 0.95
+node 415 0.8 0.95
+node 416 0.85 0.95
+node 417 0.9 0.95
+node 418 0.95 0.95
+node 419 1 0.95
+node 420 0 1
+node 421 0.05 1
+node 422 0.1 1
+node 423 0.15 1
+node 424 0.2 1
+node 425 0.25 1
+node 426 0.3 1
+node 427 0.35 1
+node 428 0.4 1
+node 429 0.45 1
+node 430 0.5 1
+node 431 0.55 1
+node 432 0.6 1
+node 433 0.65 1
+node 434 0.7 1
+node 435 0.75 1
+node 436 0.8 1
+node 437 0.85 1
+node 438 0.9 1
+node 439 0.95 1
+node 440 1 1
+element 0 -quad4 0 1 21 22
+element 1 -quad4 1 2 22 23
+element 2 -quad4 2 3 23 24
+element 3 -quad4 3 4 24 25
+element 4 -quad4 4 5 25 26
+element 5 -quad4 5 6 26 27
+element 6 -quad4 6 7 27 28
+element 7 -quad4 7 8 28 29
+element 8 -quad4 8 9 29 30
+element 9 -quad4 9 10 30 31
+element 10 -quad4 10 11 31 32
+element 11 -quad4 11 12 32 33
+element 12 -quad4 12 13 33 34
+element 13 -quad4 13 14 34 35
+element 14 -quad4 14 15 35 36
+element 15 -quad4 15 16 36 37
+element 16 -quad4 16 17 37 38
+element 17 -quad4 17 18 38 39
+element 18 -quad4 18 19 39 40
+element 19 -quad4 19 20 40 41
+element 20 -quad4 21 22 42 43
+element 21 -quad4 22 23 43 44
+element 22 -quad4 23 24 44 45
+element 23 -quad4 24 25 45 46
+element 24 -quad4 25 26 46 47
+element 25 -quad4 26 27 47 48
+element 26 -quad4 27 28 48 49
+element 27 -quad4 28 29 49 50
+element 28 -quad4 29 30 50 51
+element 29 -quad4 30 31 51 52
+element 30 -quad4 31 32 52 53
+element 31 -quad4 32 33 53 54
+element 32 -quad4 33 34 54 55
+element 33 -quad4 34 35 55 56
+element 34 -quad4 35 36 56 57
+element 35 -quad4 36 37 57 58
+element 36 -quad4 37 38 58 59
+element 37 -quad4 38 39 59 60
+element 38 -quad4 39 40 60 61
+element 39 -quad4 40 41 61 62
+element 40 -quad4 42 43 63 64
+element 41 -quad4 43 44 64 65
+element 42 -quad4 44 45 65 66
+element 43 -quad4 45 46 66 67
+element 44 -quad4 46 47 67 68
+element 45 -quad4 47 48 68 69
+element 46 -quad4 48 49 69 70
+element 47 -quad4 49 50 70 71
+element 48 -quad4 50 51 71 72
+element 49 -quad4 51 52 72 73
+element 50 -quad4 52 53 73 74
+element 51 -quad4 53 54 74 75
+element 52 -quad4 54 55 75 76
+element 53 -quad4 55 56 76 77
+element 54 -quad4 56 57 77 78
+element 55 -quad4 57 58 78 79
+element 56 -quad4 58 59 79 80
+element 57 -quad4 59 60 80 81
+element 58 -quad4 60 61 81 82
+element 59 -quad4 61 62 82 83
+element 60 -quad4 63 64 84 85
+element 61 -quad4 64 65 85 86
+element 62 -quad4 65 66 86 87
+element 63 -quad4 66 67 87 88
+element 64 -quad4 67 68 88 89
+element 65 -quad4 68 69 89 90
+element 66 -quad4 69 70 90 91
+element 67 -quad4 70 71 91 92
+element 68 -quad4 71 72 92 93
+element 69 -quad4 72 73 93 94
+element 70 -quad4 73 74 94 95
+element 71 -quad4 74 75 95 96
+element 72 -quad4 75 76 96 97
+element 73 -quad4 76 77 97 98
+element 74 -quad4 77 78 98 99
+element 75 -quad4 78 79 99 100
+element 76 -quad4 79 80 100 101
+element 77 -quad4 80 81 101 102
+element 78 -quad4 81 82 102 103
+element 79 -quad4 82 83 103 104
+element 80 -quad4 84 85 105 106
+element 81 -quad4 85 86 106 107
+element 82 -quad4 86 87 107 108
+element 83 -quad4 87 88 108 109
+element 84 -quad4 88 89 109 110
+element 85 -quad4 89 90 110 111
+element 86 -quad4 90 91 111 112
+element 87 -quad4 91 92 112 113
+element 88 -quad4 92 93 113 114
+element 89 -quad4 93 94 114 115
+element 90 -quad4 94 95 115 116
+element 91 -quad4 95 96 116 117
+element 92 -quad4 96 97 117 118
+element 93 -quad4 97 98 118 119
+element 94 -quad4 98 99 119 120
+element 95 -quad4 99 100 120 121
+element 96 -quad4 100 101 121 122
+element 97 -quad4 101 102 122 123
+element 98 -quad4 102 103 123 124
+element 99 -quad4 103 104 124 125
+element 100 -quad4 105 106 126 127
+element 101 -quad4 106 107 127 128
+element 102 -quad4 107 108 128 129
+element 103 -quad4 108 109 129 130
+element 104 -quad4 109 110 130 131
+element 105 -quad4 110 111 131 132
+element 106 -quad4 111 112 132 133
+element 107 -quad4 112 113 133 134
+element 108 -quad4 113 114 134 135
+element 109 -quad4 114 115 135 136
+element 110 -quad4 115 116 136 137
+element 111 -quad4 116 117 137 138
+element 112 -quad4 117 118 138 139
+element 113 -quad4 118 119 139 140
+element 114 -quad4 119 120 140 141
+element 115 -quad4 120 121 141 142
+element 116 -quad4 121 122 142 143
+element 117 -quad4 122 123 143 144
+element 118 -quad4 123 124 144 145
+element 119 -quad4 124 125 145 146
+element 120 -quad4 126 127 147 148
+element 121 -quad4 127 128 148 149
+element 122 -quad4 128 129 149 150
+element 123 -quad4 129 130 150 151
+element 124 -quad4 130 131 151 152
+element 125 -quad4 131 132 152 153
+element 126 -quad4 132 133 153 154
+element 127 -quad4 133 134 154 155
+element 128 -quad4 134 135 155 156
+element 129 -quad4 135 136 156 157
+element 130 -quad4 136 137 157 158
+element 131 -quad4 137 138 158 159
+element 132 -quad4 138 139 159 160
+element 133 -quad4 139 140 160 161
+element 134 -quad4 140 141 161 162
+element 135 -quad4 141 142 162 163
+element 136 -quad4 142 143 163 164
+element 137 -quad4 143 144 164 165
+element 138 -quad4 144 145 165 166
+element 139 -quad4 145 146 166 167
+element 140 -quad4 147 148 168 169
+element 141 -quad4 148 149 169 170
+element 142 -quad4 149 150 170 171
+element 143 -quad4 150 151 171 172
+element 144 -quad4 151 152 172 173
+element 145 -quad4 152 153 173 174
+element 146 -quad4 153 154 174 175
+element 147 -quad4 154 155 175 176
+element 148 -quad4 155 156 176 177
+element 149 -quad4 156 157 177 178
+element 150 -quad4 157 158 178 179
+element 151 -quad4 158 159 179 180
+element 152 -quad4 159 160 180 181
+element 153 -quad4 160 161 181 182
+element 154 -quad4 161 162 182 183
+element 155 -quad4 162 163 183 184
+element 156 -quad4 163 164 184 185
+element 157 -quad4 164 165 185 186
+element 158 -quad4 165 166 186 187
+element 159 -quad4 166 167 187 188
+element 160 -quad4 168 169 189 190
+element 161 -quad4 169 170 190 191
+element 162 -quad4 170 171 191 192
+element 163 -quad4 171 172 192 193
+element 164 -quad4 172 173 193 194
+element 165 -quad4 173 174 194 195
+element 166 -quad4 174 175 195 196
+element 167 -quad4 175 176 196 197
+element 168 -quad4 176 177 197 198
+element 169 -quad4 177 178 198 199
+element 170 -quad4 178 179 199 200
+element 171 -quad4 179 180 200 201
+element 172 -quad4 180 181 201 202
+element 173 -quad4 181 182 202 203
+element 174 -quad4 182 183 203 204
+element 175 -quad4 183 184 204 205
+element 176 -quad4 184 185 205 206
+element 177 -quad4 185 186 206 207
+element 178 -quad4 186 187 207 208
+element 179 -quad4 187 188 208 209
+element 180 -quad4 189 190 210 211
+element 181 -quad4 190 191 211 212
+element 182 -quad4 191 192 212 213
+element 183 -quad4 192 193 213 214
+element 184 -quad4 193 194 214 215
+element 185 -quad4 194 195 215 216
+element 186 -quad4 195 196 216 217
+element 187 -quad4 196 197 217 218
+element 188 -quad4 197 198 218 219
+element 189 -quad4 198 199 219 220
+element 190 -quad4 199 200 220 221
+element 191 -quad4 200 201 221 222
+element 192 -quad4 201 202 222 223
+element 193 -quad4 202 203 223 224
+element 194 -quad4 203 204 224 225
+element 195 -quad4 204 205 225 226
+element 196 -quad4 205 206 226 227
+element 197 -quad4 206 207 227 228
+element 198 -quad4 207 208 228 229
+element 199 -quad4 208 209 229 230
+element 200 -quad4 210 211 231 232
+element 201 -quad4 211 212 232 233
+element 202 -quad4 212 213 233 234
+element 203 -quad4 213 214 234 235
+element 204 -quad4 214 215 235 236
+element 205 -quad4 215 216 236 237
+element 206 -quad4 216 217 237 238
+element 207 -quad4 217 218 238 239
+element 208 -quad4 218 219 239 240
+element 209 -quad4 219 220 240 241
+element 210 -quad4 220 221 241 242
+element 211 -quad4 221 222 242 243
+element 212 -quad4 222 223 243 244
+element 213 -quad4 223 224 244 245
+element 214 -quad4 224 225 245 246
+element 215 -quad4 225 226 246 247
+element 216 -quad4 226 227 247 248
+element 217 -quad4 227 228 248 249
+element 218 -quad4 228 229 249 250
+element 219 -quad4 229 230 250 251
+element 220 -quad4 231 232 252 253
+element 221 -quad4 232 233 253 254
+element 222 -quad4 233 234 254 255
+element 223 -quad4 234 235 255 256
+element 224 -quad4 235 236 256 257
+element 225 -quad4 236 237 257 258
+element 226 -quad4 237 238 258 259
+element 227 -quad4 238 239 259 260
+element 228 -quad4 239 240 260 261
+element 229 -quad4 240 241 261 262
+element 230 -quad4 241 242 262 263
+element 231 -quad4 242 243 263 264
+element 232 -quad4 243 244 264 265
+element 233 -quad4 244 245 265 266
+element 234 -quad4 245 246 266 267
+element 235 -quad4 246 247 267 268
+element 236 -quad4 247 248 268 269
+element 237 -quad4 248 249 269 270
+element 238 -quad4 249 250 270 271
+element 239 -quad4 250 251 271 272
+element 240 -quad4 252 253 273 274
+element 241 -quad4 253 254 274 275
+element 242 -quad4 254 255 275 276
+element 243 -quad4 255 256 276 277
+element 244 -quad4 256 257 277 278
+element 245 -quad4 257 258 278 279
+element 246 -quad4 258 259 279 280
+element 247 -quad4 259 260 280 281
+element 248 -quad4 260 261 281 282
+element 249 -quad4 261 262 282 283
+element 250 -quad4 262 263 283 284
+element 251 -quad4 263 264 284 285
+element 252 -quad4 264 265 285 286
+element 253 -quad4 265 266 286 287
+element 254 -quad4 266 267 287 288
+element 255 -quad4 267 268 288 289
+element 256 -quad4 268 269 289 290
+element 257 -quad4 269 270 290 291
+element 258 -quad4 270 271 291 292
+element 259 -quad4 271 272 292 293
+element 260 -quad4 273 274 294 295
+element 261 -quad4 274 275 295 296
+element 262 -quad4 275 276 296 297
+element 263 -quad4 276 277 297 298
+element 264 -quad4 277 278 298 299
+element 265 -quad4 278 279 299 300
+element 266 -quad4 279 280 300 301
+element 267 -quad4 280 281 301 302
+element 268 -quad4 281 282 302 303
+element 269 -quad4 282 283 303 304
+element 270 -quad4 283 284 304 305
+element 271 -quad4 284 285 305 306
+element 272 -quad4 285 286 306 307
+element 273 -quad4 286 287 307 308
+element 274 -quad4 287 288 308 309
+element 275 -quad4 288 289 309 310
+element 276 -quad4 289 290 310 311
+element 277 -quad4 290 291 311 312
+element 278 -quad4 291 292 312 313
+element 279 -quad4 292 293 313 314
+element 280 -quad4 294 295 315 316
+element 281 -quad4 295 296 316 317
+element 282 -quad4 296 297 317 318
+element 283 -quad4 297 298 318 319
+element 284 -quad4 298 299 319 320
+element 285 -quad4 299 300 320 321
+element 286 -quad4 300 301 321 322
+element 287 -quad4 301 302 322 323
+element 288 -quad4 302 303 323 324
+element 289 -quad4 303 304 324 325
+element 290 -quad4 304 305 325 326
+element 291 -quad4 305 306 326 327
+element 292 -quad4 306 307 327 328
+element 293 -quad4 307 308 328 329
+element 294 -quad4 308 309 329 330
+element 295 -quad4 309 310 330 331
+element 296 -quad4 310 311 331 332
+element 297 -quad4 311 312 332 333
+element 298 -quad4 312 313 333 334
+element 299 -quad4 313 314 334 335
+element 300 -quad4 315 316 336 337
+element 301 -quad4 316 317 337 338
+element 302 -quad4 317 318 338 339
+element 303 -quad4 318 319 339 340
+element 304 -quad4 319 320 340 341
+element 305 -quad4 320 321 341 342
+element 306 -quad4 321 322 342 343
+element 307 -quad4 322 323 343 344
+element 308 -quad4 323 324 344 345
+element 309 -quad4 324 325 345 346
+element 310 -quad4 325 326 346 347
+element 311 -quad4 326 327 347 348
+element 312 -quad4 327 328 348 349
+element 313 -quad4 328 329 349 350
+element 314 -quad4 329 330 350 351
+element 315 -quad4 330 331 351 352
+element 316 -quad4 331 332 352 353
+element 317 -quad4 332 333 353 354
+element 318 -quad4 333 334 354 355
+element 319 -quad4 334 335 355 356
+element 320 -quad4 336 337 357 358
+element 321 -quad4 337 338 358 359
+element 322 -quad4 338 339 359 360
+element 323 -quad4 339 340 360 361
+element 324 -quad4 340 341 361 362
+element 325 -quad4 341 342 362 363
+element 326 -quad4 342 343 363 364
+element 327 -quad4 343 344 364 365
+element 328 -quad4 344 345 365 366
+element 329 -quad4 345 346 366 367
+element 330 -quad4 346 347 367 368
+element 331 -quad4 347 348 368 369
+element 332 -quad4 348 349 369 370
+element 333 -quad4 349 350 370 371
+element 334 -quad4 350 351 371 372
+element 335 -quad4 351 352 372 373
+element 336 -quad4 352 353 373 374
+element 337 -quad4 353 354 374 375
+element 338 -quad4 354 355 375 376
+element 339 -quad4 355 356 376 377
+element 340 -quad4 357 358 378 379
+element 341 -quad4 358 359 379 380
+element 342 -quad4 359 360 380 381
+element 343 -quad4 360 361 381 382
+element 344 -quad4 361 362 382 383
+element 345 -quad4 362 363 383 384
+element 346 -quad4 363 364 384 385
+element 347 -quad4 364 365 385 386
+element 348 -quad4 365 366 386 387
+element 349 -quad4 366 367 387 388
+element 350 -quad4 367 368 388 389
+element 351 -quad4 368 369 389 390
+element 352 -quad4 369 370 390 391
+element 353 -quad4 370 371 391 392
+element 354 -quad4 371 372 392 393
+element 355 -quad4 372 373 393 394
+element 356 -quad4 373 374 394 395
+element 357 -quad4 374 375 395 396
+element 358 -quad4 375 376 396 397
+element 359 -quad4 376 377 397 398
+element 360 -quad4 378 379 399 400
+element 361 -quad4 379 380 400 401
+element 362 -quad4 380 381 401 402
+element 363 -quad4 381 382 402 403
+element 364 -quad4 382 383 403 404
+element 365 -quad4 383 384 404 405
+element 366 -quad4 384 385 405 406
+element 367 -quad4 385 386 406 407
+element 368 -quad4 386 387 407 408
+element 369 -quad4 387 388 408 409
+element 370 -quad4 388 389 409 410
+element 371 -quad4 389 390 410 411
+element 372 -quad4 390 391 411 412
+element 373 -quad4 391 392 412 413
+element 374 -quad4 392 393 413 414
+element 375 -quad4 393 394 414 415
+element 376 -quad4 394 395 415 416
+element 377 -quad4 395 396 416 417
+element 378 -quad4 396 397 417 418
+element 379 -quad4 397 398 418 419
+element 380 -quad4 399 400 420 421
+element 381 -quad4 400 401 421 422
+element 382 -quad4 401 402 422 423
+element 383 -quad4 402 403 423 424
+element 384 -quad4 403 404 424 425
+element 385 -quad4 404 405 425 426
+element 386 -quad4 405 406 426 427
+element 387 -quad4 406 407 427 428
+element 388 -quad4 407 408 428 429
+element 389 -quad4 408 409 429 430
+element 390 -quad4 409 410 430 431
+element 391 -quad4 410 411 431 432
+element 392 -quad4 411 412 432 433
+element 393 -quad4 412 413 433 434
+element 394 -quad4 413 414 434 435
+element 395 -quad4 414 415 435 436
+element 396 -quad4 415 416 436 437
+element 397 -quad4 416 417 437 438
+element 398 -quad4 417 418 438 439
+element 399 -quad4 418 419 439 440
+options_element_dof -yes
+options_nonlocal_softvar 0.5
+
+
+
+
+start_define
+  left_edge geometry_line 0
+end_define
+left_edge  0.00 0.00 0.00 1.00 1.e-5
+start_define
+  lower_edge geometry_line 1
+end_define
+lower_edge 0.00 0.00 1.00 0.00 1.e-5
+start_define
+  upper_edge geometry_line 2  
+end_define
+upper_edge 0.00 1.00 1.00 1.00 1.e-5
+start_define
+  right_edge geometry_line 3  
+end_define
+right_edge 1.00 0.00 1.00 1.00 1.e-5
+
+start_define
+  sig0 -50.
+end_define
+
+force_edge_normal_geometry   0  -right_edge
+force_edge_normal            0  sig0
+
+bounda_dof     0  -left_edge -velx
+bounda_dof     1  -lower_edge -vely
+bounda_dof     2  -upper_edge -vely
+bounda_time    2  -1.
+
+group_type 0  -materi
+group_materi_plasti_hypo_masin_clay_ocr 0  1.2 
+group_materi_plasti_hypo_cohesion 0  0.
+group_materi_plasti_hypo_masin_clay 0  
+                        25 (phic in degrees)
+                        0.1 (lambda_star)
+                        0.01 (kappa_star)
+                        1 (N)
+                        0.2 (nu_pp)
+group_materi_plasti_hypo_strain_intergranular_masin_clay 0 
+                        5.e-5 (R)
+                        270. (A_g)
+                        1.0 (n_g)
+                        0.5 (m_rat)
+                        0.08 (beta_r)
+                        7.0 (chi)
+                        7.0 (theta)
+(
+group_materi_plasti_hypo_masin_clay_structure 0
+                        0.4 (k)
+                        0.1 (A)
+                        1.5 (s_f)
+group_materi_plasti_hypo_masin_clay_visco 0
+                        1.e-6 (D_r)
+                        0.1 (I_v)
+group_materi_plasti_hypo_masin_clay_ocr 0  
+                        1.5 (ocr)
+group_materi_plasti_hypo_masin_clay_advanced_parameters 0  
+                        1.0 (alpha_g)
+                        equation 40  (alpha_f)
+                        0.3 (a_y)
+                        2.0 (o_c)
+)
+
+post_point 1 0.5 0.5
+
+control_reset_dof             10  -hyhis0
+control_reset_value_constant  10  0.6
+control_reset_dof             20  -sigxx -sigzz
+control_reset_value_constant  20  sig0
+control_reset_dof             30  -sigyy
+control_reset_value_constant  30  sig0
+control_reset_dof             40  -hyhis4 (structure)
+control_reset_value_constant  40   2
+control_reset_dof             50  -epixx
+control_reset_value_constant  50  -0.00001
+control_reset_dof             60  -epiyy
+control_reset_value_constant  60  -0.00001
+control_reset_dof             70  -epizz
+control_reset_value_constant  70  -0.00001
+
+control_print_history         80  -post_point_dof 1 -velx
+                                  -post_point_dof 1 -eptyy
+				  -post_point_dof 1 -sigyy
+				  -post_point_dof 1 -eptxx
+				  -post_point_dof 1 -sigxx
+				  -post_point_dof 1 -hyhis0
+				  -post_point_dof 1 -hyhis4
+
+control_timestep              90  1.e-4 0.01
+control_materi_plasti_hypo_masin_clay_ocr_apply 90  -no
+control_print                 90  -time_current -post_node_rhside_ratio -post_point_dof
+control_print_history         90  -post_point_dof 1 -velx
+                                  -post_point_dof 1 -eptyy
+				  -post_point_dof 1 -sigyy
+				  -post_point_dof 1 -eptxx
+				  -post_point_dof 1 -sigxx
+				  -post_point_dof 1 -hyhis0
+				  -post_point_dof 1 -hyhis4
+
+target_item 0 -node_dof 440 -velx
+target_value 0 0.519581869115 1.e-8
+end_data

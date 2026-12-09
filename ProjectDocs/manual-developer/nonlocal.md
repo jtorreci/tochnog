@@ -48,9 +48,6 @@ input error in the Professional).
 
 - The gradient form in `plasti.cc` (`f += options_nonlocal * grad`) has
   no `nonlocal_name` gate.
-- The softvar (integration-point) path still stores fixed
-  `NONLOCAL_ITEM_SIZE*npointmax` slots per element (stride layout read
-  by `calc_nonlocal_softvar`) and stops above 160 neighbours.
 - The GNU / Professional averaging gap (DIVERGENCES NONLOCAL-AVERAGE).
 
 ## Neighbour lists without a limit (C164, 2026-12-09)
@@ -67,3 +64,21 @@ the lists are stored. `nonlocal_apply()` sizes its read buffers with
 `db_data_length(NODE_NONLOCAL)`. Storage is (1+max_node) times the
 largest list. Test `nonlocal_dense1` (600 elements, old binary: "too
 small", rc 1; Professional runs it: kap 0.0060435, GNU 0.0061307).
+
+## Softvar path without a limit (C164, 2026-12-09)
+
+- `nonlocal_set()` (softvar branch): the neighbours of every integration
+  point are collected in `std::vector<nl_entry>` (element, point, bell
+  weight times volume) per element and point; the stride is the largest
+  list (`nl_stride`), `db_data_length_put()` sets the
+  `ELEMENT_NONLOCAL`, `_IPOINT`, `_WEIGHT` lengths to
+  `nl_stride*npointmax`, and the records are written with the weights
+  already normalized (the separate normalization sweep is gone; empty
+  slots stay -10).
+- The stride is kept in the file static `nonlocal_softvar_stride`, read
+  by `calc_nonlocal_softvar()` for its buffers and loops.
+- `NONLOCAL_ITEM_SIZE` stays only as the initial record length in
+  `database.cc`.
+- Check: a radius-0.1 Masin clay case gives a byte-identical `.dbs`
+  (apart from time / version) before and after; test
+  `nonlocal_softvar_dense1`.

@@ -57,5 +57,8 @@ nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
   slightly (kap of `validation_12`: GNU 0.0065144 / Professional
   0.0064733 with 100 elements, 0.0061307 / 0.0060435 with 600); this
   gap is older than C164 (DIVERGENCES NONLOCAL-AVERAGE).
-- The integration-point (softvar) nonlocal path keeps the fixed
-  `NONLOCAL_ITEM_SIZE` (160) limit per integration point.
+- The integration-point (softvar) nonlocal path has no neighbour limit
+  either since 2026-12-09 (C164): before, more than 160 integration
+  points inside `options_nonlocal_softvar` stopped the run with the same
+  message. Test `nonlocal_softvar_dense1` (Masin clay, 20 x 20 quad4,
+  radius 0.5); with fewer neighbours the results are unchanged.
