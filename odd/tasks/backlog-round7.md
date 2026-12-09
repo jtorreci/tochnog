@@ -23,7 +23,7 @@ Objective: resolve or close every active item, Professional 02-08-2026 as oracle
 | T9 | S2 | C133 prism18 / prism12 side tables | inline | pending | |
 | T10 | S2 | C162 post_global *_summed | inline | part: 7 summed items (class D C162-GROUP-SUMMED); bounda_force / materi_inertia open | e78a74c |
 | T11 | S2 | C164 nonlocal_name gate / buffer | inline | part: nonlocal_name gate (class C NONLOCAL-NAME-OPTIONAL); NONLOCAL_ITEM_SIZE open | 981614e |
-| T12 | S2 | C168 control_print_gmsh gaps | inline | pending | |
+| T12 | S2 | C168 control_print_gmsh gaps | inline | part: interfaces as side 1, prism6/quad6 node_boundary; views open (class B C168-GMSH-VIEWS) | ceb1cb5 |
 | T13 | S2 | C115 bounda wall detection | inline | pending | |
 | T14 | S2 | C130 bicg breakdown on partly deleted elements | inline | pending | |
 | T15 | S2 | C97 tutorial_4 | inline | pending | |
@@ -39,3 +39,4 @@ Objective: resolve or close every active item, Professional 02-08-2026 as oracle
 - L3: order small -> medium -> unknown -> large. Route inline unless a Writer trigger fires.
 - L4 (2026-12-09): T1-T2, T5-T7, T18 done, each with a green suite (1761 -> 1770 OK / 0 FALLO). T4 (C159): the thread sweep 1/2/4/8/16 of geometry_moving1 gives the same sigyy -0.353964753914 for every thread count with the current, solv_base and f6prepool binaries, so it is no thread defect: the target -0.348913 is stale. Bisecting on omen: cc9a1c1 (C145 slow deletion) and its parent running.
 - L5 (2026-12-09): T19 (C174), T3 part, T8, T10 part, T4, T11 part done; suite 1776 OK / 0 FALLO.
+- L6 (2026-12-09): T12 part done, suite 1778 OK / 0 FALLO. Pending: T9 C133, T13 C115, T14 C130, T15 C97, T16 (C119, C121, C143, C160, C169), T17 B4/B6/B8, residuals of T3/T10/T11/T12.
