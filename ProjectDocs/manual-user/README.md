@@ -734,3 +734,4 @@ page lists its own in "Differences with the Professional version".
 - [prism_face_loads](prism_face_loads.md) — edge load families on the prism15 / prism18 / prism12 faces, consistent integration (C133).
 - [group_materi_plasti_bounda](group_materi_plasti_bounda.md) — wall reduction of granular strength next to the listed bounda_dof records, one factor per index (C115).
 - [bicg_zero_diagonal](bicg_zero_diagonal.md) — Bi-CG solves stiffless equations (partially deleted elements) with the direct-solver diagonal instead of breaking down (C130).
+- [group_materi_elasti_lade](group_materi_elasti_lade.md) — Lade stress-dependent elasticity; stiffness at the end-of-step stress (C119).

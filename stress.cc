@@ -1402,10 +1402,37 @@ void set_stress( long int element, long int gr,
     lade_1 = group_materi_elasti_lade[0];
     lade_2 = group_materi_elasti_lade[1];
     lade_3 = group_materi_elasti_lade[2];
-    pressure = ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
-    array_move( new_sig, sig_dev, MDIM*MDIM );
-    for ( idim=0; idim<MDIM; idim++ ) sig_dev[idim*MDIM+idim] -= pressure;
-    C_matrix_lade( lade_1, lade_2, lade_3, pressure, sig_dev, C );
+    // C119 (2026-12-09): the modulus is evaluated with the stress at the
+    // END of the step (backward Euler), found by a local fixed point on
+    // the elastic trial sig = sig_old + C(sig) : inc_ept. Professional
+    // 02-08-2026, Lade alone on the diprisc1 rig: the start-of-step
+    // modulus gave an O(dt) error of the opposite sign.
+    double lade_sig[MDIM*MDIM], lade_trial[MDIM*MDIM],
+      Clade[MDIM][MDIM][MDIM][MDIM];
+    array_move( new_sig, lade_sig, MDIM*MDIM );
+    for ( long int lade_iter=0; lade_iter<50; lade_iter++ ) {
+      pressure = ( lade_sig[0] + lade_sig[4] + lade_sig[8] ) / 3.;
+      array_move( lade_sig, sig_dev, MDIM*MDIM );
+      for ( idim=0; idim<MDIM; idim++ ) sig_dev[idim*MDIM+idim] -= pressure;
+      array_set( &Clade[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
+      C_matrix_lade( lade_1, lade_2, lade_3, pressure, sig_dev, Clade );
+      double change=0., size=0.;
+      for ( long int ii=0; ii<MDIM; ii++ ) {
+        for ( long int jj=0; jj<MDIM; jj++ ) {
+          double tmp_sig = new_sig[ii*MDIM+jj];
+          for ( long int kk=0; kk<MDIM; kk++ )
+            for ( long int ll=0; ll<MDIM; ll++ )
+              tmp_sig += Clade[ii][jj][kk][ll]*inc_ept[kk*MDIM+ll];
+          lade_trial[ii*MDIM+jj] = tmp_sig;
+          change += scalar_square( tmp_sig - lade_sig[ii*MDIM+jj] );
+          size += scalar_square( tmp_sig );
+        }
+      }
+      array_move( lade_trial, lade_sig, MDIM*MDIM );
+      if ( change<=1.e-24*(size+1.) ) break;
+    }
+    array_add( &Clade[0][0][0][0], &C[0][0][0][0], &C[0][0][0][0],
+      MDIM*MDIM*MDIM*MDIM );
     array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
     if ( membrane==-YES ) {
       cout << "\nError: GROUP_MATERI_ELASTI_LADE not available for membrane stress state.\n";

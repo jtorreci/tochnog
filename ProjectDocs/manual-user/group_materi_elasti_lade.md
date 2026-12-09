@@ -1,0 +1,48 @@
+# group_materi_elasti_lade
+
+## Description
+
+Stress-dependent (hypoelastic) elasticity of Lade (manual 6.650), mostly
+used with the di Prisco plasticity of sands. The elastic stiffness depends
+on the mean stress and on the deviatoric stress, with the parameters B, R
+and λ. B and λ come from an isotropic unloading test, R from an
+unloading standard triaxial compression test (loose sand: B 1028, R 0.25,
+λ 0.28).
+
+The stiffness of a time step is evaluated with the stress at the END of
+the step: the elastic trial stress `sig = sig_old + C(sig) : d_eps` is
+solved by a local fixed point. A stiffness taken at the start of the step
+gives a time integration error proportional to the time step.
+
+## Input syntax
+
+```
+group_materi_elasti_lade  index  B  R  lambda
+```
+
+- `index`: the element group.
+- `B`, `R`, `lambda`: the Lade parameters.
+
+It cannot be combined with `group_materi_elasti_poisson`, and it is not
+available for a membrane stress state.
+
+## Example
+
+```
+group_type               0  -materi
+group_axisymmetric       0  -yes
+group_materi_memory      0  -total_linear
+group_materi_elasti_lade 0  1028. 0.25 0.28
+```
+
+Test `group_materi_elasti_lade_step1` (the rig of the Professional
+`other/diprisc1` without plasticity).
+
+## Differences with the Professional version
+
+None measured: since C119 (2026-12-09), node 1 of
+`group_materi_elasti_lade_step1` gives the Professional 02-08-2026
+values (sigxx 16.37057389, sigyy -606.41072125). Before that, the GNU
+evaluated the stiffness at the start of the step (15.76053 / -603.45130).
+The di Prisco plasticity on the same rig still differs by about 0.08 %
+(DIVERGENCES `C119-DIPRISCO-PLAIN`).

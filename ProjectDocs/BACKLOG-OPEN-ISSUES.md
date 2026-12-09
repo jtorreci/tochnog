@@ -3875,6 +3875,16 @@ Original report:
 
 - **Narrowed (2026-12-09, probe c119):** about half of the gap is time integration. Shortened diprisc1 (loose data), node 1 sigxx at dt 1e-5 / 2.5e-6 / 6.25e-7 / 1.5625e-7: Professional -28.00644 / -27.54264 / -27.42625 / -27.39712, GNU -27.94128 / -27.50959 / -27.40149 / -27.37445. The gap goes 0.065 / 0.033 / 0.025 / 0.023 and stays at about 0.08 %. Neither program is converged in dt at the original step. The iteration count (3 or 20) changes nothing. The two programs agree to 1e-9 in the first steps. The gap appears at the onset of plasticity (t 1e-4 to 5e-4) and then stays. The Lade elasticity alone (`group_materi_elasti_lade 1028 0.25 0.28` without di Prisco, t 0.004) differs by O(dt): sigxx Professional 16.37057 / 16.09453 / 16.06707, GNU 15.76053 / 16.03353 / 16.06097 at dt 1e-5 / 1e-6 / 1e-7. Both converge to the same limit, so the stress used for the Lade modulus within a step differs (`stress.cc` around line 1400, `C_matrix_lade` from `new_sig`). Remaining: the 0.08 % plastic plateau (di Prisco return or history update) and the Lade step scheme.
 
+- **Lade part resolved (2026-12-09):** the Lade modulus is now evaluated
+  with the end-of-step stress (local fixed point, `stress.cc`). The Lade
+  rig alone now equals the Professional (16.37057389 / -606.41072125,
+  test `group_materi_elasti_lade_step1`). On diprisc1 (dt 1e-5) the GNU
+  now gives sigxx -27.98271 / sigyy -60.51819, against the Professional's
+  -28.00644 / -60.55333: the gap fell from 0.065 to 0.024. The rest is a
+  plastic plateau of about 0.022 at every dt. It is not the timing of the
+  history update: evaluating f with the updated rc / chi / beta moves the
+  result by less than 0.01. Remaining: the di Prisco return itself.
+
 ### C118. `group_materi_plasti_hypo_void_ratio_linear` was an alias of the pressure dependent void ratio correction (F5 T3 D3, 2026-11-07) — RESOLVED 2026-11-07
 
 - **Found:** `db_number` mapped the Professional `group_materi_plasti_hypo_void_ratio_linear` (6.722: -yes linear void ratio change from the trace, -no exact from the determinant) to the GNU `group_materi_plasti_hypo_pressuredependentvoidratio`, so `-yes` switched on the pressure dependent initial void ratio correction. Professional `other/hypo11` without the Niemunis record: GNU sigyy -1.15668, Professional -1.019954 (the same with and without the record).
@@ -4876,7 +4886,7 @@ Original report:
 | C122 | F5 T4 U3 | `-time_current` dependency at the end of the step (GNU) vs the middle of the step (Professional); Professional total-linear stress summed per step — decided 2026-11-08: class D, GNU kept | LOW | — |
 | C121 | T3 verifier | CLOSED 2026-12-09: `hypo10` disx 9.8196e-08 against 9.8405e-08, the class D row ISA-EACC-RATE | LOW | — |
 | C120 | F5 T3 E3 | `hyhis3` of the Niemunis visco law (stiffness measure) differs from the Professional — RESOLVED 2026-12-01 | LOW | small |
-| C119 | F5 T3 E2 | plain di Prisco: half of the 0.2 % gap is dt integration (Lade modulus O(dt) step scheme); about 0.08 % plastic residual stays when dt is refined | LOW | unknown |
+| C119 | F5 T3 E2 | plain di Prisco: the Lade dt part resolved (end-of-step modulus, = Professional); a plastic plateau of about 0.08 % stays (di Prisco return) | LOW | unknown |
 | C118 | F5 T3 D3 | `hypo_void_ratio_linear` was an alias of the pressure dependent void ratio correction — RESOLVED 2026-11-07 | MEDIUM | small |
 | C117 | F5 T3 D2x | exponential visco-plasticity without an active limit differs from the Professional (fixed point overshoots) — CLOSED 2026-12-06 (small steps = Professional `08d913b`; large-step residual class D, `ee07f89`) | closed | - |
 | C114 | F5 T3 C2 | wall friction reduction: cohesion not reduced; direct paths ignore / default 1 the factor (manual and Professional: 2/3 on phi, phi_flow, c) — RESOLVED 2026-11-06 | LOW | small |

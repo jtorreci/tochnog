@@ -1,0 +1,75 @@
+( C119, 2026-12-09: group_materi_elasti_lade on the diprisc1 rig
+  {Professional other/diprisc1 without di Prisco, axisymmetric, top
+  pushed down, right edge out, t 0.004 with dt 1e-5}. The Lade modulus is
+  evaluated with the end-of-step stress {local fixed point}. Professional
+  02-08-2026: node 1 sigxx 16.37057389, sigyy -606.41072125; the
+  start-of-step modulus of the GNU before gave 15.76053 / -603.45130 {an
+  O(dt) error, both schemes converge to the same limit}. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+
+element 1  -quad4 1 2 3 4
+
+post_point 1  0.5 0.5
+
+start_define
+  left_edge  geometry_line 0
+end_define
+start_define
+  lower_edge geometry_line 1
+end_define
+start_define
+  upper_edge geometry_line 2
+end_define
+start_define
+  right_edge geometry_line 3
+end_define
+
+left_edge  0. 0. 0. 1.  1.e-5
+lower_edge 0. 0. 1. 0.  1.e-5
+upper_edge 0. 1. 1. 1.  1.e-5
+right_edge 1. 0. 1. 1.  1.e-5
+
+group_type                   0  -materi
+group_axisymmetric           0 -yes
+group_materi_memory          0  -total_linear
+group_materi_elasti_lade     0  1028. 0.25 0.28
+
+bounda_dof 0  -left_edge  -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof 1  -lower_edge -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof 2  -upper_edge -vely
+bounda_time    2  0. -1. 100. -1.
+bounda_dof 3  -right_edge -velx
+bounda_time    3  0. +0.5 100. +0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100.
+
+
+
+
+control_timestep 20 0.00001 0.004
+control_timestep_iterations 20 3
+(
+control_print                  20  -time_current 
+)
+
+
+target_item 1 -node_dof 1 -sigxx
+target_value 1 16.37057389 1.e-5
+target_item 2 -node_dof 1 -sigyy
+target_value 2 -606.41072125 1.e-4
+end_data
