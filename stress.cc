@@ -1987,10 +1987,30 @@ void set_stress( long int element, long int gr,
 
         // hypoplasticity (ignored with plasti_apply -no: measured on the
         // Professional 02-08-2026 the hypoplastic stress stays frozen)
+      double hypo_sig_before[MDIM*MDIM];
+      array_move( new_sig, hypo_sig_before, MDIM*MDIM );
       if ( !plasti_off ) hypoplasticity( element, gr, formulation,
         old_hisv, new_hisv, old_unknowns, new_unknowns,
         inc_ept, old_epi, new_epi, rotated_old_sig, 
         new_sig, &Chypo[0][0][0][0], softvar_nonl, softvar_l );
+        // group_materi_plasti_bounda (manual 6.686, C115): on a wall the
+        // deviatoric part of the hypoplastic stress increment is reduced
+        // by the wall factor; the volumetric part is kept (Professional
+        // 02-08-2026, other/hypo1 with the left edge as wall)
+      if ( !plasti_off && plasti_on_boundary ) {
+        double hypo_dsig[MDIM*MDIM], hypo_dp = 0.;
+        array_subtract( new_sig, hypo_sig_before, hypo_dsig, MDIM*MDIM );
+        if ( array_size( hypo_dsig, MDIM*MDIM )>0. ) {
+          double hypo_factor = plasti_wall_factor( gr, plasti_on_boundary );
+          hypo_dp = ( hypo_dsig[0] + hypo_dsig[4] + hypo_dsig[8] ) / 3.;
+          for ( long int hk=0; hk<MDIM*MDIM; hk++ ) {
+            double hypo_dev = hypo_dsig[hk];
+            if ( hk==0 || hk==4 || hk==8 ) hypo_dev -= hypo_dp;
+            hypo_dsig[hk] -= ( 1. - hypo_factor ) * hypo_dev;
+          }
+          array_add( hypo_sig_before, hypo_dsig, new_sig, MDIM*MDIM );
+        }
+      }
       if ( swit ) pri( "stress after hypoplasticity", new_sig, MDIM, MDIM );
 
         // compressibility

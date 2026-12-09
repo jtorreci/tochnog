@@ -1,0 +1,83 @@
+(C115, 2026-12-09: group_materi_plasti_bounda with Cam clay, manual 6.686:
+ M is reduced by the wall factor 2/3. Copy of plasti_apply3 (validation_13)
+ with the right edge (bounda_dof 3) as wall. Professional 02-08-2026: the
+ wall run equals the run with M = 0.588 = 0.882*2/3 given explicitly
+ (sigxx -106.40370260, sigyy -183.90439251); the GNU gives the same
+ equality (the small gap is the pre-existing gap of the plain model:
+ base sigxx GNU -93.173 / Professional -92.635). Before C115 the GNU
+ ignored the wall for Cam clay.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+materi_plasti_camclay_history
+end_initia
+
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+
+element 1  -quad4 1 2 3 4
+
+start_define
+  left_edge  geometry_line 0
+end_define
+start_define
+  lower_edge geometry_line 1
+end_define
+start_define
+  upper_edge geometry_line 2
+end_define
+start_define
+  right_edge geometry_line 3
+end_define
+
+left_edge  0. 0. 0. 1.  1.e-5
+lower_edge 0. 0. 1. 0.  1.e-5
+upper_edge 0. 1. 1. 1.  1.e-5
+right_edge 1. 0. 1. 1.  1.e-5
+
+bounda_dof     0  -left_edge  -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof     1  -lower_edge -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof     2  -upper_edge -vely
+bounda_time    2  0. -1. 100. -1.
+bounda_dof     3  -right_edge  -velx
+bounda_time    3  0. 0.5 100. 0.5
+
+group_type                     0  -materi
+group_materi_memory            0  -total_linear
+group_materi_plasti_camclay    0  0.882  0.031  0.088
+group_materi_plasti_bounda 0 3
+group_materi_elasti_camclay_g  0  3000.
+group_materi_elasti_camclay_pressure_min  0  1.
+group_axisymmetric             0 -yes
+
+post_point 1  0.5 0.5
+
+control_reset_dof                1 -sigxx -sigyy -sigzz
+control_reset_value_constant     1 -207.
+control_reset_dof                2 -cchis0
+control_reset_value_constant     2 0.627
+control_reset_dof                3 -cchis1
+control_reset_value_constant     3 207.0
+
+control_timestep                20   0.001 0.12
+(
+                                    -post_point_dof 1 -eptyy
+                                    -post_point_dof 1 -sigxx
+                                    -post_point_dof 1 -sigyy
+                                    -post_point_dof 1 -cchis0
+                                    -post_point_dof 1 -cchis1
+)
+
+target_item 0 -node_dof 1 -sigxx
+target_value 0 -106.40787653 1.e-5
+target_item 1 -node_dof 1 -sigyy
+target_value 1 -183.91133636 1.e-5
+end_data

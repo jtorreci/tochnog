@@ -284,6 +284,10 @@ void plasti_rule( long int element, long int gr,
         exit(1);
       }
       m = plasti_data[0];
+      // group_materi_plasti_bounda (manual 6.686): on a wall M is reduced
+      // by the wall factor (C115, Professional 02-08-2026: validation_13
+      // with the right edge as wall = M times 2/3 given explicitly)
+      if ( plasti_on_boundary ) m *= plasti_on_boundary_factor;
       kappa = plasti_data[1];
       lambda = plasti_data[2];
       if ( scalar_dabs(lambda-kappa)==0. ) db_error( GROUP_MATERI_PLASTI_CAMCLAY, gr );
@@ -668,7 +672,21 @@ void plasti_rule( long int element, long int gr,
           3.*( scalar_square(sig[1]) +
                scalar_square(sig[2]) +
                scalar_square(sig[5]) ) );
-        hs_qf = 2. * sin(phi) * hs_base / ( 1. - sin(phi) );
+        // group_materi_plasti_bounda (manual 6.686, C115): on a wall
+        // phi and c are reduced by the wall factor in the failure stress
+        // qf only; the moduli E50 / Eur keep the input phi and c, and psi
+        // is not used (Professional 02-08-2026, other/hardsoil1 with the
+        // inner edge as wall: = phi times 2/3 with psi unchanged for
+        // c 0; with c 10 the explicit reduction also changes E50 / Eur)
+        double hs_phi_f = phi, hs_base_f = hs_base;
+        if ( plasti_on_boundary ) {
+          hs_phi_f = phi * plasti_on_boundary_factor;
+          double hs_c_f = c * plasti_on_boundary_factor;
+          hs_base_f = -hs_sig3;
+          if ( hs_c_f!=0. )
+            hs_base_f += hs_c_f * cos(hs_phi_f) / sin(hs_phi_f);
+        }
+        hs_qf = 2. * sin(hs_phi_f) * hs_base_f / ( 1. - sin(hs_phi_f) );
         hs_qa = hs_qf / hs_Rf;
           // yield function multiplied by (1 - q/qa) > 0 (C157): the same
           // surface for q < qa, continuous and positive beyond the

@@ -74,9 +74,24 @@ completo (detección por bounda_dof + factor en runtime) está activo.
   RUNFAIL por la cinemática `-updated` del default GNU con el incremento
   de cortante 100 % (rotación polar; la versión `-total_linear` pasa).
   Detalle en group_materi_plasti_mohr_coul_direct.md.
-- Wall code exists only for the Mohr-Coulomb-type laws of `plasti.cc` and
-  the direct laws of `stress.cc` (C114). hardsoil, camclay (M), hypo
-  (deviatoric increments) and the incremental tension (sigy) listed by the
-  manual have no wall reduction in the GNU (BACKLOG C115).
+- Wall code for the Mohr-Coulomb-type laws of `plasti.cc` and the direct
+  laws of `stress.cc` (C114), plus since C115 (2026-12-09):
+  - camclay: `plasti.cc` plasti_rule, `m *= plasti_on_boundary_factor`
+    (Professional: wall run = M*2/3 given explicitly, test
+    `group_materi_plasti_bounda_camclay1`);
+  - hardsoil: `plasti.cc` plasti_rule, the reduced phi and c enter only
+    the failure stress `hs_qf` (`hs_phi_f`, `hs_base_f`); E50 / Eur keep
+    the input c (Professional other/hardsoil1: c 0 = phi*2/3 with psi
+    unchanged; c 10 close to, not equal to, phi and c *2/3 explicit, the
+    same pattern as the GNU), test `group_materi_plasti_bounda_hardsoil1`;
+  - hypo: `stress.cc` set_stress after `hypoplasticity()`, the deviatoric
+    part of the increment `new_sig - sig_before` times
+    `plasti_wall_factor`; the volumetric part and the tangent `Chypo` are
+    unchanged. Professional other/hypo1 with a wall: -820.890 (dt 0.001),
+    -824.146 (dt 0.0001); GNU -825.128, -824.828 (same limit; the
+    Professional probably reduces inside its substeps), test
+    `group_materi_plasti_bounda_hypo1`.
+- The incremental tension law (sigy) has no wall code (not listed by the
+  manual 6.686, not probed).
 - Detection and per-index factors = Professional since C115 (tests
   `group_materi_plasti_bounda_index1`, `_group1`, `_factor_index1`).

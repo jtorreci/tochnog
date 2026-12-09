@@ -46,6 +46,12 @@ elements on the bottom nodes 1-3 are not. Full input:
 
 - Detection and per-index factors are equal to the Professional
   02-08-2026 (C115, 2026-12-09).
-- hardsoil, camclay (M), hypo (deviatoric increments) and the
-  incremental tension get no wall reduction in the GNU (DIVERGENCES
-  WALL-DETECTION, BACKLOG C115).
+- Since C115 (2026-12-09) the wall also reduces, as in the Professional:
+  camclay (M times the factor, equal to the Professional); hardsoil (phi
+  and c times the factor in the failure stress only, psi and the moduli
+  unchanged, same pattern as the Professional); hypoplasticity (the
+  deviatoric part of the stress increment times the factor; converges to
+  the Professional as the time step is refined, a time-integration gap
+  remains: hypo1 sigyy -825.13 against -820.89 at dt 0.001).
+- The incremental tension law gets no wall reduction (the manual does not
+  list it; not probed).
