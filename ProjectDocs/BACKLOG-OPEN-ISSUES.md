@@ -3929,6 +3929,32 @@ Original report:
   state; four candidate rules refuted (per-substep reduction -828.08,
   scaled strain -860.57, reduced tangent -825.19, reduced phi_c -536.70;
   Professional -820.89). Left: the hypo rule near the critical state.
+- **2026-12-10 (hypo, second pass):** the wall rule itself is not the
+  gap. Evidence (scratch probes, Professional 02-08-2026):
+  - Without a wall, hypo1 also leaves the Professional path at dt
+    0.001: GNU - Professional sigyy +0.40 at t 0.010, -2.05 at t 0.026,
+    +0.004 at t 0.040. The final values agree only because the 2%
+    substep tolerance of `hypo.c` was calibrated on that final value.
+  - At dt 0.0001 the gap with a wall (max -0.90) and the gap without a
+    wall (max -0.72) have the same shape, so the deviatoric reduction is
+    the Professional rule in the small-step limit.
+  - The Professional converges in its iterations (-820.883 with 5 and 10
+    iterations). Its wall result depends strongly on dt (-820.89 at dt
+    0.001, -824.15 at dt 0.0001), more than the GNU result (-825.13,
+    -824.83) and more than its own no-wall result (-862.93, -863.09).
+  - One-step probes from the same Professional states (t 0.010 / 0.020 /
+    0.030 / 0.039, reset sigxx sigyy sigzz hyhis0): with 10 substeps of
+    0.0001 the GNU equals the Professional to 0.05 with and without a
+    wall. With one step of 0.001 both cases differ (no wall at t 0.039:
+    Professional -12.59, GNU -13.08), so the difference is in how one
+    large step is integrated.
+  - Refuted with a temporary build: no single substep tolerance (0.001
+    to 0.03) fits both the wall (-820.89 needs about 0.008) and the
+    no-wall (-862.93 needs 0.02) results. Reducing the deviatoric part
+    inside each substep, before the tolerance check, gives -824.3 to
+    -828.9 for every tolerance.
+  - Left: the Professional scheme for integrating one large step of the
+    von Wolffersdorff law (a base hypo item, not specific to the wall).
 
 ### C114. Wall friction reduction: the GNU does not reduce the cohesion, and the direct Mohr-Coulomb paths ignore or default the factor differently (F5 T3 C2, 2026-11-06) — RESOLVED 2026-11-06
 
