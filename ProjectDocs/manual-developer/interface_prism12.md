@@ -90,9 +90,13 @@ PRISM12-INTERFACE, 2026-12-06.
   `interface_prism12_groundflow_capacity1` (RED: the base binary stops
   with the old refusal).
 
-## Pending
+## Generation
 
-- `control_mesh_generate_interface` creation (`control_mesh_convert` done
-  in C133, see [control_mesh_convert](control_mesh_convert.md)).
+- `control_mesh_convert` creates it (C133, see
+  [control_mesh_convert](control_mesh_convert.md)).
+  `control_mesh_generate_interface` does not, as in the Professional
+  02-08-2026 (manual 6.190 lists no prism12; probe c133i 2026-12-10: two
+  prism15 blocks are only converted to prism18). The generation
+  semantics differ otherwise (BACKLOG C176).
 - The hex18 updated-geometry branch takes the normal from coord[1] and
   coord[2] (collinear nodes); pre-existing, not touched here.
