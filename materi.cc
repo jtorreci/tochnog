@@ -123,9 +123,38 @@ double materi_plasti_phimob_value( long int element, long int gr,
   return best * 180. / PIRAD;
 }
 
+// Pore pressure acting on the skeleton at an integration point (C177,
+// 2026-12-10): the total pressure of groundflow_phreatic_coord {head minus
+// rho*g*z, capped by groundflow_total_pressure_limit; or the static level
+// pressure} is evaluated at the element NODES {node coordinates at t+dt,
+// node dofs} and interpolated with the shape functions h, as the
+// Professional 02-08-2026. Evaluating it at the integration point
+// coordinate capped it per point: an element crossing the phreatic level
+// carried less pore pressure (probe c97b/min m14, test
+// groundflow_pore_pressure_nodal1). Away from the cap both are equal.
+// any_level: 1 when a node found a phreatic level {level_source 1}.
+static double materi_pore_pressure_nodal( long int nnol, long int nodes[],
+  double new_coord[], double new_dof[], double h[], long int &any_level )
+
+{
+  long int inol=0, level_source=0;
+  double pres=0., total=0., stat=0., loc=0.;
+
+  any_level = 0;
+  for ( inol=0; inol<nnol; inol++ ) {
+    total = stat = loc = 0.;
+    level_source = 0;
+    groundflow_phreatic_coord( nodes[inol], &new_coord[inol*ndim],
+      &new_dof[inol*nuknwn], total, stat, loc, &level_source );
+    if ( level_source==1 ) any_level = 1;
+    pres += h[inol] * total;
+  }
+  return pres;
+}
+
 void materi( long int element, long int gr, long int name, long int nnol, 
   long int npoint, long int nodes[], long int plasti_on_boundary,
-  double coord_ip[], double old_coord[], long int ipoint,
+  double coord_ip[], double old_coord[], double new_coord[], long int ipoint,
   double new_dof[], double h[], double new_d[], double new_b[],
   double volume, double old_unknowns[], 
   double new_unknowns[], double old_grad_old_unknowns[], 
@@ -152,7 +181,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     old_f=0., new_f=0., void_fraction=0., new_pres=0., old_substeps=0., new_substeps=0.,
     softvar_nonl=0, softvar_l=0, 
     md_factor=1., disp_primary_factor=1., // materi_dynamic/control_materi_dynamic momentum factor
-    static_pressure=0., total_pressure=0., location=0.,
+    total_pressure=0.,
     J=0., ddum[1], mc_normal[MDIM], ten_normal[MDIM], *force_gravity=NULL, 
     undr_p=0., undr_C=0., undr_buf[MPOINT],
     activation_factor=1., activation_stiff=1.,
@@ -842,9 +871,9 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // carries the full saturated weight while the reset stress covers
       // only the buoyant part (veliy -0.39 at t=1 vs ~0 in the
       // Professional).
-      groundflow_phreatic_coord( -1, coord_ip, new_unknowns,
-        total_pressure, static_pressure, location, NULL );
-      new_pres = total_pressure;
+      long int any_level_np = 0;
+      new_pres = materi_pore_pressure_nodal( nnol, nodes, new_coord,
+        new_dof, h, any_level_np );
       // group_groundflow_total_pressure_tension: if the largest eigenvalue of
       // materi_strain_plastic_tension exceeds plastic_tension_minimum, use the
       // static water pore pressure determined from water_height (when it is
@@ -894,16 +923,15 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // pressure-dof twin ground4); without it the column carried no
       // buoyancy (-1995).
       double gpf = 1.;
-      long int level_source = 0;
       db( GROUNDFLOW_PRESSURE_FACTOR, 0, idum, &gpf, ldum,
         VERSION_NORMAL, GET_IF_EXISTS );
       // group_time_fill (manual 6.770): the total pressure is scaled
       // with the filling factor like the density (Professional 02-08-2026)
       gpf *= group_time_fill_factor( gr );
-      total_pressure = static_pressure = location = 0.;
-      groundflow_phreatic_coord( -1, coord_ip, new_unknowns, total_pressure,
-        static_pressure, location, &level_source );
-      if ( level_source==1 ) {
+      long int any_level_np = 0;
+      total_pressure = materi_pore_pressure_nodal( nnol, nodes, new_coord,
+        new_dof, h, any_level_np );
+      if ( any_level_np ) {
         new_pres = gpf * total_pressure;
         for ( idim=0; idim<MDIM; idim++ ) total_new_sig[idim*MDIM+idim] += new_pres;
       }

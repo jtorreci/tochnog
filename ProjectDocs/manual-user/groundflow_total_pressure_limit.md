@@ -33,6 +33,17 @@ caps the positive (suction) side; compression passes through.
 
 `groundflow_pressure` must be an unknown of the analysis.
 
+### Pore pressure on the soil skeleton (C177)
+
+The pore pressure that acts on the soil skeleton (`-materi -groundflow`
+groups, with `groundflow_pressure` or a static phreatic level) is the total
+pressure computed at the element NODES (capped there by this limit) and
+interpolated to the integration points, as in the Professional. An element
+that crosses the phreatic level therefore gets a linear pore-pressure
+distribution between its wet and dry nodes. Before 2026-12-10 the GNU capped
+the pressure at each integration point, which gave less buoyancy in such
+elements (test `groundflow_pore_pressure_nodal1`).
+
 ## Usage
 
 ```

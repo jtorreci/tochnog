@@ -1962,6 +1962,7 @@ run_ok "$T2026" control_reset_value_logarithmic_first1
 expected_error_ok "$T2026" control_reset_value_logarithmic_first_error1
 run_ok "$T2026" control_reset_value_exponent1
 run_ok "$T2026" control_reset_value_multi_linear1
+run_ok "$T2026" groundflow_pore_pressure_nodal1
 expected_error_ok "$T2026" control_reset_value_exponent_error1
 # F5 W1 U2: global_element_dof_apply (manual 6.553) -yes / -no
 # (= Professional 02-08-2026) and -only (nodes not updated; manual only).

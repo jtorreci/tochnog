@@ -935,7 +935,7 @@ void elem( long int element, long int ithread )
       }
       else if ( type==-MATERI ) 
         materi( element, element_group, name, nnol, npoint, 
-          nodes, plasti_on_boundary, coord_ip, coord, ipoint,
+          nodes, plasti_on_boundary, coord_ip, coord, new_coord, ipoint,
           new_dof, &h[ipoint*nnol], &new_d[ipoint*ndim*nnol], 
           &new_b[ipoint*MSTRAIN*nnol*ndim], 
           volumeip, old_unknowns, new_unknowns,

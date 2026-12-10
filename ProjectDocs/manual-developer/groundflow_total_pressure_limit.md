@@ -35,6 +35,21 @@
   `groundflow_total_pressure_limit_apply()` clamp of the `pres` dof was
   removed).
 
+### Pore pressure on the skeleton: nodal cap, interpolated (C177, 2026-12-10)
+
+`materi.cc` `materi_pore_pressure_nodal()` evaluates
+`groundflow_phreatic_coord()` at every element node (node coordinates at
+t+dt, `new_coord` passed from `elem.cc`, and the node dofs `new_dof`) and
+interpolates the capped totals with the shape functions `h`. It serves both
+branches of `materi()`: `groundflow_pressure` (head dof) and the static
+level (`groundflow_static_pressure_group`, applied when a node finds a
+level, `level_source` 1). Before, the total was evaluated at `coord_ip`
+with the interpolated dofs and capped per integration point. Both forms
+agree away from the cap. Measured on the Professional 02-08-2026 (probe
+c97b/min m14 and its static twin c177/s1: the element crossing the level
+has sigyy -90.5316 in the Professional and in the new GNU, -91.5681 before).
+`materi()` gained the `new_coord` argument (one caller, `elem.cc`).
+
 ## Hardcoded parameters
 
 - `GROUNDFLOW_TOTAL_PRESSURE_LIMIT_DEFAULT` = 0. (manual 6.587).
