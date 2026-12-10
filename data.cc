@@ -1309,8 +1309,11 @@ void data( long int task, double dtime, double time_current )
                 }
                 return val;
           };
-          if ( reset_value_constant_found || reset_value_dof_found ||
-               nspatial>0 ) {
+          // No value record at all: the new value is 0 (manual
+          // Professional 6.350, "If none of these records is specified
+          // then a new value 0 is used"; C178, tutorial_3 control_reset_dof
+          // 330 -disx -disy). The GNU skipped the reset.
+          {
             for ( inod=0; inod<=max_node; inod++ ) {
               if ( db_active_index( NODE, inod, VERSION_NORMAL ) &&
                    ( !reset_dof_node_filter ||

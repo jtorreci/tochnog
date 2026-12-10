@@ -26,7 +26,16 @@ How the directions are built (the same as the Professional 02-08-2026):
 Example: conspr6 with `group_contact_spring_direction 1 1 1 1` gives N (-0.57735, -0.57735, -0.57735),
 T1 (0.707107, -0.707107, 0) and T2 (-0.408248, -0.408248, 0.816497).
 
-Tests: `contact_spring_3d_direction1`, `contact_spring_3d_direction2`, `contact_spring_2d_direction1`.
+Once a spring has a stored direction, its normal keeps that orientation. When the elements of a
+spring node are deleted (excavation), the side rule has no element left; the spring keeps the stored
+normal, as the Professional 02-08-2026 (C178, tutorial_3).
+
+When a spring slips (tangential force at the friction cap f |FN|), only the force is capped: the
+system matrix keeps the elastic tangential stiffness, as the Professional. With few equilibrium
+iterations a slipping spring therefore does not reach the full slip in one step (C178).
+
+Tests: `contact_spring_3d_direction1`, `contact_spring_3d_direction2`, `contact_spring_2d_direction1`,
+`contact_spring_friction_control_start1`, `contact_spring_friction_control_start2`.
 
 ## Differences with the Professional version
 

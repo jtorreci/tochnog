@@ -75,5 +75,7 @@ C97), so the linear runs are not compared further.
   `control_print_gid -separate_index` print. Without both, the result
   differs: `post_node_result 0` velx -2.29 in the GNU and -4.17 in the
   Professional with `-no`, and the final `post_node_rhside_ratio` is
-  4.6e-13 in the GNU and 3.9e-2 in the Professional with `-yes`. Not
-  analysed yet (DIVERGENCES `C97-TUTORIAL4`, class B; BACKLOG C97).
+  4.6e-13 in the GNU and 3.9e-2 in the Professional with `-yes`. Resolved
+  since BACKLOG C97 / C177 / C178 (2026-12-10): tutorial_4 runs and gives
+  298.977 (Professional 298.978); tutorial_3 gives -6.804379, as the
+  Professional.

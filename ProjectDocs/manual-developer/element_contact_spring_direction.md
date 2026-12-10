@@ -15,6 +15,22 @@ it (`VERSION_NEW`) with 9 values: N, T1 and T2.
   normal lies along z, and the code uses e_y x n.
 - **Second tangent:** n x t1.
 
+## C178 (2026-12-10)
+
+- `contactspring()` (`conspr.cc`), user-direction branch: after
+  `contactspring_side_direction()`, a stored `ELEMENT_CONTACTSPRING_DIRECTION`
+  (VERSION_NORMAL, non-zero normal) replaces the side vector, so the normal
+  keeps its orientation when the elements of a spring node are deleted.
+- Friction cap: `element_contactspring_force[1..2] *= fac` only; the lines
+  `stiffness[1..2] *= fac` were removed (the matrix keeps the elastic
+  tangential stiffness, as the Professional). Verified with the tutorial_3
+  excavation probe tE (scratch c97b): equal to 1e-13 with the same
+  iteration count, 3e-5 apart with the secant k*fac.
+- The FN = 0 rule (deliberate divergence below) is unchanged.
+- GNU-value target `contact_spring_cohesion_orientation1` (class D C143)
+  moved from -1.14016505599 to -1.1401655798 (50 iterations with the
+  elastic matrix).
+
 ## Professional 02-08-2026 measurement (2026-11-23)
 
 The probes were conspr6 and conspr7 with nine normals, the spring node order reversed, and

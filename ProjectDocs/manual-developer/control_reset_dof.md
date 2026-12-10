@@ -108,6 +108,16 @@ first point's spatial read overwrote the dof diagram. Professional probe
 (1D bar2, diagram on velx + linear a_x 1): temp 1 / 3 / 5, now equal.
 Test `control_reset_value_dof_spatial1`.
 
+## C178 (2026-12-10): no value record
+
+`data.cc`, reset loop: the node update used to be gated by
+`reset_value_constant_found || reset_value_dof_found || nspatial>0`; the
+gate is removed, so a reset without any value record writes
+`reset_value_constant` = 0 (manual 6.350; with `-add` it is a no-op, with
+`-multiply` it zeroes). The integration-point branch inside the same block
+follows. `nspatial` is still counted but no longer used. Test
+`control_reset_dof_no_value1` (RED: top disy 4.374e-4).
+
 ## Verification
 
 creset_geom (hisv0 0.5 -> 0 left column only; A/B without the filter

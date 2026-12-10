@@ -634,6 +634,13 @@ void top( void )
                     if ( mpc_records_active( icontrol ) ) default_iterations = 3;
                     if ( db_active_index( CONTROL_MESH_DELETE_GEOMETRY,
                            icontrol, VERSION_NORMAL ) ) default_iterations = 3;
+                    // C178 (2026-12-10): 4 when a group couples -materi
+                    // and -groundflow with the pressure unknown
+                    // (groundflow_pressure), with or without deletion,
+                    // as the Professional 02-08-2026 (probes c178 e1-e10;
+                    // pure groundflow and the static level keep 2)
+                    if ( default_iterations<4 && groundflow_pressure &&
+                         materi_groundflow_coupled() ) default_iterations = 4;
                     iteration_min = default_iterations;
                     iteration_max = default_iterations;
                   }
@@ -734,6 +741,34 @@ void top( void )
                       db_delete( CONTROL_EIGEN_VALUES, VERSION_NORMAL );
                       db_delete( NODE_EIGEN, VERSION_NORMAL );
                       db_version_copy( VERSION_NORMAL, VERSION_NEW );
+                      // C178 (2026-12-10): the first time step of a
+                      // control_timestep index starts its iterations from
+                      // zero velocities (the start guess of the unknowns;
+                      // the old velocity of the previous step stays in
+                      // VERSION_NORMAL), the following steps of the index
+                      // from the previous step's velocity, as the
+                      // Professional 02-08-2026. Visible only when the
+                      // step does not converge in its iterations: tutorial_3
+                      // with contact-spring friction (probes c97b tJ /
+                      // t3n300s equal to 1e-12, 4.7e-4 apart before).
+                      // The first time step of the run keeps the input
+                      // velocities (initial conditions; contact tests
+                      // contact_element_target_boundary1 etc. = Professional).
+                      {
+                        static long int first_step_last_icontrol = -1;
+                        if ( materi_velocity && first_step_last_icontrol>=0 &&
+                             icontrol!=first_step_last_icontrol ) {
+                          long int max_node_fs=0;
+                          db_max_index( NODE, max_node_fs, VERSION_NORMAL, GET );
+                          for ( long int inod_fs=0; inod_fs<=max_node_fs; inod_fs++ ) {
+                            if ( !db_active_index( NODE_DOF, inod_fs, VERSION_NEW ) ) continue;
+                            double *nd_fs = db_dbl( NODE_DOF, inod_fs, VERSION_NEW );
+                            for ( long int idim_fs=0; idim_fs<ndim; idim_fs++ )
+                              nd_fs[vel_indx+idim_fs*nder] = 0.;
+                          }
+                        }
+                        first_step_last_icontrol = icontrol;
+                      }
                       length=1;
                       db( DTIME, 0, idum, &dtime, length, VERSION_NEW, PUT );
                       db( TIME_CURRENT, 0, idum, &time_current, length,

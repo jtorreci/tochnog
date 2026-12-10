@@ -2564,6 +2564,7 @@ long int  groundflow_static_pressure_active( void );
 long int  groundflow_static_pressure_group( long int element_group );
 long int  group_type_has_groundflow( long int element_group );
 long int  group_type_has( long int element_group, long int type );
+long int  materi_groundflow_coupled( void );
 long int  group_type_only_empty( long int element_group );
 double    plasti_wall_factor( long int gr, long int plasti_on_boundary );
 void      group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,

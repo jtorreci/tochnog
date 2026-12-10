@@ -109,6 +109,26 @@ fixed point (`mpc_linear_quadratic` value-constrained ties; the
 Professional's full-matrix scaling). See
 `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`.
 
+## C178 (2026-12-10): old strain from the old displacement
+
+`materi.cc`, `-TOTAL_LINEAR` branch of the strain computation: `old_ept`
+is always derived from `old_deften` (before only without
+`materi_strain_total`; with it, `old_ept` came from the ept dofs). After
+`control_reset_dof -disx -disy` the ept dofs still held the strain of the
+reset displacement, so `inc_ept` was negative and the next step re-applied
+the settlement. The Professional 02-08-2026 measures the old strain from
+the old displacement (probe c97b/min r1: top disy -1.8e-16, eptyy 0).
+Exception: with `strain_settlement_parameters` the creep strain lives
+only in the ept dof, so `old_ept` stays the dof value there
+(`strain_settle`, `strain_settle_diag`). Test
+`control_reset_dof_total_linear1`. Regression target changed:
+`nonlocal_softvar_dense1` 0.519582 -> 0.518180 (the node-averaged ept dof
+of a 20 x 20 mesh is not the exact strain of the displacement; the
+Professional rejects that input). Side effect: the printed ept of
+the GNU is the strain of the displacement plus the step increment; nodes
+without a continuum element (isolated after an excavation) keep their
+last ept, the Professional prints 0 there (not compared further).
+
 ## Pending
 
 - `control_mesh_delete_geometry_factor` momentum scaling: the GNU stores

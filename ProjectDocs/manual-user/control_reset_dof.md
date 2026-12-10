@@ -95,6 +95,11 @@ For vertical stress -100 the void ratio is reset to 0.4, for -200 to
 
 ## Differences with the Professional version
 
+- Without any `control_reset_value_*` record the dofs are set to 0 (manual
+  6.350), as the Professional 02-08-2026 (test
+  `control_reset_dof_no_value1`). Before 2026-12-10 the GNU skipped such a
+  reset (BACKLOG C178).
+
 - `_exponent` and `_logarithmic_first` equal the Professional 02-08-2026
   (tests `control_reset_value_exponent1`, `_logarithmic_first1` and their
   `_error1` inputs). Before 2026-11-02 the GNU evaluated `b + c x d + e x`

@@ -755,3 +755,4 @@ page lists its own in "Differences with the Professional version".
 - [prism_face_loads](prism_face_loads.md) — area.cc side tables and consistent face integrals of the quadratic prisms (C133).
 - [bicg_zero_diagonal](bicg_zero_diagonal.md) — so_bicg.cc bicg_zero_diagonal_row: replacement diagonal in preconditioner and operator (C130).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — `set_stress()` Lade block: local fixed point for the end-of-step modulus (C119).
+- [control_timestep](control_timestep.md) — default equilibrium iterations (mpc, delete geometry, coupled materi-groundflow) and the zero-velocity start of a new control index (C41, C145, C178).

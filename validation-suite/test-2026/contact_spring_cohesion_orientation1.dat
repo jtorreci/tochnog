@@ -7,7 +7,8 @@
  solid element counts as a centroid at 0 0 0; the mesh shifted by -10 turns
  all its normals}, keeps element 5 in compression and ignores the cohesion
  here {-1.171317}: DIVERGENCES class D C143-CONTACT-SPRING-ORIGIN. GNU
- value.)
+ value; -1.14016505599 before C178 {2026-12-10: the matrix keeps the
+ elastic tangential stiffness of a slipping spring}.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -52,5 +53,5 @@ print_filter 1  -node_dof -all -velx -vely -velz
 control_timestep 10 1.e-3 2.e-3
 control_timestep_iterations  10  50
 target_item 1 -node_dof 1 -velz
-target_value 1 -1.14016505599 1.e-9
+target_value 1 -1.1401655798 1.e-9
 end_data

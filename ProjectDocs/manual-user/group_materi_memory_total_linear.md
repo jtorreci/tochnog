@@ -31,6 +31,14 @@ the initial stress state is prescribed with `control_reset_dof`: the
 reset value is preserved by the next solve (the incremental strain is
 zero when the displacements do not change).
 
+The old total strain is measured from the displacement field of the
+previous time point, also with `materi_strain_total`. After
+`control_reset_dof -disx -disy` the next step therefore starts from zero
+strain and stays in equilibrium, as the Professional 02-08-2026 (test
+`control_reset_dof_total_linear1`, BACKLOG C178). Before 2026-12-10 the
+GNU took the old strain from the `ept` dofs and re-applied the settlement
+of the reset displacement.
+
 ## Notes
 
 - This is the formulation used by the delete/excavation family

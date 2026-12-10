@@ -1,0 +1,70 @@
+(
+C178: -total_linear with materi_strain_total, one step after
+ control_reset_dof -disx -disy. The old total strain follows the old
+ (reset) displacement, so the step stays in equilibrium: top disy stays 0
+ (Professional 02-08-2026: -1.8e-16). The GNU took the old strain from the
+ ept dof and re-applied the gravity settlement (disy 4.374e-4).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+linear_calculation_apply -yes
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0 2
+node 6 1 2
+node 7 0 3
+node 8 1 3
+node 9 0 4
+node 10 1 4
+node 11 0 5
+node 12 1 5
+node 13 0 6
+node 14 1 6
+node 15 0 7
+node 16 1 7
+node 17 0 8
+node 18 1 8
+element 1 -quad4 1 2 3 4
+element_group 1 0
+element 2 -quad4 3 4 5 6
+element_group 2 0
+element 3 -quad4 5 6 7 8
+element_group 3 0
+element 4 -quad4 7 8 9 10
+element_group 4 0
+element 5 -quad4 9 10 11 12
+element_group 5 0
+element 6 -quad4 11 12 13 14
+element_group 6 0
+element 7 -quad4 13 14 15 16
+element_group 7 0
+element 8 -quad4 15 16 17 18
+element_group 8 0
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 20.e3
+group_materi_elasti_poisson 0 0.3
+group_materi_density 0 1.937
+force_gravity 0. -9.81
+geometry_line 0 0 0 1 0 1.e-5
+geometry_line 1 0 0 0 8 1.e-5
+geometry_line 2 1 0 1 8 1.e-5
+bounda_dof 0 -geometry_line 0 -vely
+bounda_dof 1 -geometry_line 1 -velx
+bounda_dof 2 -geometry_line 2 -velx
+control_reset_dof 101 -sigyy
+control_reset_value_multi_linear 101 0.0 -154.96 8.0 0.0
+control_reset_dof 102 -sigxx -sigzz
+control_reset_value_multi_linear 102 0.0 -66.41 8.0 0.0
+control_timestep 130 1. 1.
+control_reset_dof 140 -disx -disy
+control_timestep 150 1. 1.
+target_item 0 -node_dof 18 -disy
+target_value 0 0. 1.e-12
+end_data

@@ -5271,6 +5271,19 @@ if LC_ALL=C awk -v v="$cz" 'BEGIN { n=split(v,a," "); if (n!=3) exit 1;
 else
   check_fail "contact_spring_friction_zero_normal1" "tangential forces and velz = $cz"
 fi
+# C178: start guess of a new control index, default iterations 4 with a
+# coupled -materi -groundflow group (= Professional 02-08-2026)
+run_ok "$T2026" contact_spring_friction_control_start1
+run_ok "$T2026" contact_spring_friction_control_start2
+run_ok "$T2026" default_iterations_groundflow1
+run_ok "$T2026" control_reset_dof_no_value1
+run_ok "$T2026" control_reset_dof_total_linear1
+di=$(awk '$1=="number_iterations" {print $2}' "$T2026/default_iterations_groundflow1.dbs")
+if [ "$di" = "4" ]; then
+  check_ok "default_iterations_groundflow1 (number_iterations 4)"
+else
+  check_fail "default_iterations_groundflow1" "number_iterations = $di"
+fi
 # C100: under the default -no, control_reset_dof writes the integration
 # points with the reset value at their coordinates (= Professional
 # 02-08-2026 element_intpnt_dof of the same inputs, run above).

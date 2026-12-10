@@ -662,6 +662,23 @@ long int group_type_has_groundflow( long int element_group )
   return group_type_has( element_group, -GROUNDFLOW );
 }
 
+long int materi_groundflow_coupled( void )
+
+// 1 when some element group has both -materi and -groundflow in its
+// group_type (C178: default iteration count of top.cc).
+
+{
+  long int gr=0, max_gr=-1;
+
+  db_max_index( GROUP_TYPE, max_gr, VERSION_NORMAL, GET );
+  for ( gr=0; gr<=max_gr; gr++ ) {
+    if ( !db_active_index( GROUP_TYPE, gr, VERSION_NORMAL ) ) continue;
+    if ( group_type_has( gr, -MATERI ) && group_type_has( gr, -GROUNDFLOW ) )
+      return 1;
+  }
+  return 0;
+}
+
 long int group_type_has( long int element_group, long int type )
 
 // 1 when the group_type of element_group holds type (e.g. -GROUNDFLOW).

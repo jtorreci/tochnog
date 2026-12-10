@@ -2432,7 +2432,16 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
       // strain from the old deformation gradient so inc_ept is a true
       // increment (this is what makes the incremental stress update of
       // -total_linear consistent with the TOTAL recomputation).
-    if ( !materi_strain_total ) {
+    // C178 (2026-12-10): always, also with materi_strain_total. The
+    // Professional 02-08-2026 measures the old total strain from the old
+    // displacement field: after control_reset_dof -disx -disy the next step
+    // stays in equilibrium (probe c97b/min r1: disy 0, the GNU re-applied
+    // the whole gravity settlement because the ept dof kept the strain of
+    // the reset displacement; tutorial_3 disx equal to 1e-11 afterwards).
+    // Exception: strain_settlement_parameters adds a creep strain that
+    // is kept in the ept dof only, so its old strain stays the dof value.
+    if ( !materi_strain_total ||
+         !db_active_index( STRAIN_SETTLEMENT_PARAMETERS, 0, VERSION_NORMAL ) ) {
       for ( idim=0; idim<MDIM; idim++ ) {
         for ( jdim=0; jdim<MDIM; jdim++ ) old_ept[idim*MDIM+jdim] =
           0.5*(old_deften[idim*MDIM+jdim]+old_deften[jdim*MDIM+idim]);

@@ -5,7 +5,9 @@
   inside the radius of each point. Before C164 the run stopped with
   "NONLOCAL_ITEM_SIZE in tochnog.h too small for nonlocal calculation"
   {fixed 160 per point}; with fewer neighbours the database is unchanged.
-  Target: the GNU result {regression}. )
+  Target: the GNU result {regression}; 0.519582 before C178 {2026-12-10:
+  -total_linear old strain from the old displacement, not from the
+  node-averaged ept dof}. The Professional 02-08-2026 rejects the input. )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -964,5 +966,5 @@ control_print_history         90  -post_point_dof 1 -velx
 				  -post_point_dof 1 -hyhis4
 
 target_item 0 -node_dof 440 -velx
-target_value 0 0.519581869115 1.e-8
+target_value 0 0.51818016618 1.e-8
 end_data
