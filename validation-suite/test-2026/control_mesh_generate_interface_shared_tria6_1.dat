@@ -1,0 +1,43 @@
+( C176 (2026-12-10): control_mesh_generate_interface on SHARED nodes, as
+  the Professional 02-08-2026: 2D -tria6 pair on the diagonal: the side 2-0 is taken cyclic {6 4 1}, interface -quad6 10 11 12 6 4 1. Element and node records equal to the
+  Professional {probe c176 t6}; before C176 the GNU wrote a degenerate
+  interface on the shared nodes {stress 0}. Records checked in
+  scripts/build_safe.sh, interface stress by its target. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 0.5 0
+node 3 1 0
+node 4 0.5 0.5
+node 5 1 0.5
+node 6 1 1
+node 7 0 0.5
+node 8 0 1
+node 9 0.5 1
+element 1 -tria6 1 2 3 4 5 6
+element_group 1 0
+element 2 -tria6 1 4 6 7 9 8
+element_group 2 2
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_type 2 -materi
+group_materi_elasti_young 2 1000.
+group_materi_elasti_poisson 2 0.
+group_type 1 -materi
+group_interface 1 -yes
+group_interface_materi_elasti_stiffness 1 100. 100.
+group_interface_materi_memory 1 -total_linear
+control_mesh_generate_interface 0 1 0 2
+bounda_dof 0 -ra 1 2 3 -ra -velx -vely
+bounda_dof 1 -ra 8 9 6 -ra -velx
+bounda_dof 2 -ra 8 9 6 -ra -vely
+bounda_time 2 0. 0. 1. -0.01
+control_timestep 0 1. 1.
+target_item 0 -element_interface_stress_average 3 0
+target_value 0 -0.386087714099 1.e-6
+end_data

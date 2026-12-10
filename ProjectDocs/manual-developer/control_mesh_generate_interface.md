@@ -25,6 +25,51 @@
   `CONTROL_MESH_GENERATE_INTERFACE_METHOD`, `ELEMENT_GEOMETRY` in
   `tochnog.h` / `tochnog-mod.h` (kept in sync).
 
+## Shared nodes: Professional mode (C176, 2026-12-10)
+
+`generate_interface()` (generate.cc), per triple:
+
+1. In the pair scan, the nodes of `iel` (group `eg_a`) whose NUMBER is in
+   `jel` give the shared positions (ascending in `iel`). With 2 or more,
+   the pair is handled here and never by the coincident-coordinate path
+   (before C176 it wrote a degenerate interface {7 9 7 9}).
+   `generate_interface_shared_face()` validates the element / face size
+   and returns the interface name (2D quad4/tria3 2 -> `-QUAD4`,
+   quad9/tria6 3 -> `-QUAD6`; 3D tet4/prism6 3 -> `-PRISM6`, hex8/prism6 4
+   -> `-HEX8`, tet10 6 -> `-PRISM12`, hex27 9 -> `-HEX18`; 0 otherwise),
+   reordering the 2D triangle side 2-0 cyclic (tria3 {2,0}, tria6
+   {5,3,0}). The faces are collected (`sh_iel`, `sh_jel`, `sh_name`,
+   `sh_face`) and processed after the scan, since the reconnection
+   changes the node numbers.
+2. Orientation: a face that shares a node with an earlier face of the
+   triple is turned (`generate_interface_face_flip()`, keeping the node
+   pattern: reversed bar, swapped triangle / lattice axes) when it does
+   not continue it: 2D chain rule (the shared node ends one face and
+   starts the other), 3D normals (`generate_interface_face_normal()`)
+   with a positive product. A face without such a neighbour keeps the
+   element order (the two sides of the sheet pile of `tutorial_4`).
+3. Duplicates: `std::map` original -> new, numbered from the highest
+   `NODE` index in face order; `NODE`, `NODE_START_REFINED`, `NODE_DOF`,
+   `NODE_DOF_START_REFINED` copied, `NODE_MACRO_GENERATE` set (as
+   `interface_convert`).
+4. Interface record {duplicates, originals}, group / element_geometry and
+   the intpnt / initialised / nonlocal records as the coincident path;
+   `ELEMENT_MACRO_GENERATE` on both elements.
+5. Reconnection: every element of `eg_a` (selected as in the scan) that
+   contains an original face node gets the duplicate.
+6. After all triples: `mesh_convert_prism15()` (the Professional
+   generation converts the solids; probe c133i). At entry: a
+   `CONTROL_MESH_CONVERT` record with the same index stops with the
+   Professional message.
+
+Verified (probes c176, Professional 02-08-2026): element and node records
+and interface stress equal on 24 probes, `other/genera3` (1458 nodes),
+`other/genera4` (162 nodes) and `tutorial_4` cut after its generation
+(1207 nodes). The `tutorial_4` result difference (C97) is not caused by
+the generation (same result after C176).
+
+## Coincident nodes: GNU extension
+
 ## Algoritmo
 
 For each triple `(eg_i, eg_a, eg_b)` in the record:
@@ -86,14 +131,10 @@ For each triple `(eg_i, eg_a, eg_b)` in the record:
 
 ## Pendiente y opciones futuras
 
-- **Interfaces cuadráticas nativas** (quad6/tria12/quad18, como hace
-  Professional): no implementadas. La subdivisión de la cara cuadrática en
-  sub-faces lineales acopla todos los nodos y es la opción actual. Una
-  interfaz cuadrática nativa ahorraría elementos generados (1 en vez de
-  2/4) y sería exacta en el borde, pero requiere shape functions de
-  elementos nuevos en `polynom.cc` y soporte en `interface_element`.
-- **Serendipitos (hex20/quad8)**: el GNU no los tiene como elementos
-  volumétricos (solo lagrangianos quad9/hex27/tet10). Si se añadieran, su
-  cara (8 nodos, sin centro) no es subdividible en quads lineales sin
-  inventar un nodo central; la opción sería mallar la cara con triángulos
-  (2 tria6 → 4 tria3 lineales) o añadir el nodo central.
+- The coincident-node path keeps the linear subdivision of quadratic
+  faces; native quadratic interfaces exist only in the shared-node path.
+- The implicit conversion covers `-prism15` only (`-hex20` / `-quad8` are
+  converted on every step anyway); the Professional may also lift
+  low-dimensional interface elements during the generation (not probed).
+- One record with a group on both sides of two triples: the Professional
+  stops; the GNU generates both (not decided, see the user page).

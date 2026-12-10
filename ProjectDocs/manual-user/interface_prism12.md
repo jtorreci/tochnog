@@ -85,5 +85,5 @@ group_interface_materi_memory 1 -total_linear
   applies it.
 - `control_mesh_convert` (6.158) creates interface `-prism12` elements
   from `-tria6` / `-prism15` since 2026-12-09;
-  `control_mesh_generate_interface` does not generate them, as the
-  Professional (manual 6.190).
+  `control_mesh_generate_interface` generates them between two `-tet10`
+  on shared nodes since 2026-12-10, as the Professional.

@@ -94,9 +94,9 @@ PRISM12-INTERFACE, 2026-12-06.
 
 - `control_mesh_convert` creates it (C133, see
   [control_mesh_convert](control_mesh_convert.md)).
-  `control_mesh_generate_interface` does not, as in the Professional
-  02-08-2026 (manual 6.190 lists no prism12; probe c133i 2026-12-10: two
-  prism15 blocks are only converted to prism18). The generation
-  semantics differ otherwise (BACKLOG C176).
+  `control_mesh_generate_interface` creates it between two `-tet10` on
+  shared nodes since C176 (2026-12-10), as the Professional 02-08-2026
+  (its manual says tria12); between `-prism15` / `-prism18` blocks no
+  interface is generated in either program.
 - The hex18 updated-geometry branch takes the normal from coord[1] and
   coord[2] (collinear nodes); pre-existing, not touched here.

@@ -1482,6 +1482,14 @@ expected_error_ok "$T2026" interface_prism15_error1   # C133 (2026-12-09)
 run_ok "$T2026" interface_prism12_groundflow1   # C133 (2026-12-09)
 run_ok "$T2026" interface_prism12_condif1   # C133 (2026-12-09)
 run_ok "$T2026" interface_prism12_groundflow_capacity1   # C133 (2026-12-09)
+run_ok "$T2026" control_mesh_generate_interface_shared1   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_shared2   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_shared_quad9_1   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_shared_tria6_1   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_shared_hex8_1   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_shared_tet10_1   # C176 (2026-12-10)
+expected_error_ok "$T2026" control_mesh_generate_interface_convert_error1   # C176 (2026-12-10)
+run_ok "$T2026" control_mesh_generate_interface_genera4   # C176 (2026-12-10)
 run_ok "$T2026" element_normal_prism18_1   # C133 (2026-12-09)
 run_ok "$T2026" element_normal_prism15_1   # C133 (2026-12-09)
 run_ok "$T2026" prism18_mpc_element_group1   # C133 (2026-12-09)
@@ -5362,6 +5370,21 @@ pv_case mesh_boundary_bar3_1 'node_boundary only at the end nodes 0 and 4' \
 pv_case mesh_boundary_tet10_1 'all 14 nodes node_boundary, both elements element_boundary' \
   '[ "$(grep -c "^node_boundary .*-yes" ${t}.dbs)" = 14 ] && [ "$(grep -c "^element_boundary .*-yes" ${t}.dbs)" = 2 ]'
 # C133 (2026-12-09): control_mesh_convert prism15 -> prism18 and tria6 -> prism12 records = Professional
+# C176 (2026-12-10): control_mesh_generate_interface on shared nodes = Professional
+pv_case control_mesh_generate_interface_shared1 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +1 +-quad4 +10 +11 +2 +1 *$" ${t}.dbs && grep -Eq "^element +5 +-quad4 +10 +11 +5 +4 *$" ${t}.dbs && grep -Eq "^element +6 +-quad4 +12 +10 +6 +5 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_shared2 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +2 +-quad4 +2 +3 +11 +6 *$" ${t}.dbs && grep -Eq "^element +5 +-quad4 +10 +11 +4 +5 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_shared_quad9_1 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +5 +-quad6 +26 +27 +28 +11 +12 +13 *$" ${t}.dbs && grep -Eq "^element +6 +-quad6 +28 +29 +30 +13 +14 +15 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_shared_tria6_1 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +1 +-tria6 +12 +2 +3 +11 +5 +10 *$" ${t}.dbs && grep -Eq "^element +3 +-quad6 +10 +11 +12 +6 +4 +1 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_shared_hex8_1 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +2 +-hex8 +2 +3 +5 +6 +20 +23 +22 +24 *$" ${t}.dbs && grep -Eq "^element +6 +-hex8 +20 +23 +22 +24 +8 +9 +11 +12 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_shared_tet10_1 'generated interface records equal to the Professional' \
+  'grep -Eq "^element +0 +-tet10 +14 +15 +16 +17 +18 +19 +10 +11 +12 +13 *$" ${t}.dbs && grep -Eq "^element +2 +-prism12 +14 +15 +16 +17 +18 +19 +0 +1 +2 +3 +4 +5 *$" ${t}.dbs'
+pv_case control_mesh_generate_interface_genera4 '162 nodes as the Professional' \
+  '[ "$(grep -c "^node " ${t}.dbs)" = 162 ]'
 # C133 (2026-12-09): interface prism12 groundflow / condif couplings
 pv_case interface_prism12_groundflow1 'node_rhside 5 = -1.783333333' \
   'awk "/^node_rhside +5 /{v=\$NF} END{exit !(v+0>-1.783333333-1e-6 && v+0<-1.783333333+1e-6)}" ${t}.dbs'

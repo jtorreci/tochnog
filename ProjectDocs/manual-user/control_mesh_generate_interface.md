@@ -5,13 +5,32 @@
 `control_mesh_generate_interface` generates **interface elements**
 between two element groups that share a common face. It is the mesh
 generation counterpart of `group_interface`: it creates the interface
-elements that connect two blocks of material (e.g. a pile and the soil,
-or two meshes with duplicated nodes on the interface face).
+elements that connect two blocks of material (e.g. a sheet pile and the
+soil).
 
-The two blocks must have **duplicated (spatially coincident) nodes** on
-the interface face. For each element pair (one in each group) that shares
-a complete face, an interface element is generated with the nodes of BOTH
-sides and assigned to the given interface element group.
+**Shared nodes (as the Professional, since 2026-12-10, C176).** The two
+blocks use the SAME node numbers on the common face (a mesh merged with
+`control_mesh_merge`, or written that way). For every triple
+`eg_i eg_a eg_b`:
+
+- the face nodes are **duplicated for the first group** `eg_a`: new nodes
+  after the highest node number, and every element of `eg_a` that contains
+  a face node is reconnected to the duplicate (also an element that
+  touches the face in one node only);
+- one interface element per shared face is written as
+  {duplicates, originals}, in the node order of the `eg_a` element (a 2D
+  triangle side 2-0 is taken cyclic); a face that shares a node with an
+  earlier face continues its orientation;
+- `control_mesh_generate_interface` also performs the `control_mesh_convert`
+  element conversion of the solids (`-prism15` -> `-prism18`), and a
+  `control_mesh_convert` record with the same index is an error: "Error, a
+  CONTROL_MESH_CONVERT and a CONTROL_MESH_GENERATE_INTERFACE with the same
+  index are not allowed".
+
+**Coincident nodes (GNU extension).** When the two blocks have
+already duplicated, spatially coincident nodes on the face, the GNU
+generates the interface between them without new nodes (the Professional
+02-08-2026 generates nothing for such a mesh).
 
 ## Uso
 
@@ -75,25 +94,56 @@ control_mesh_generate_interface_method 0  -element_geometry -element_geometry
 
 ## Elementos generados
 
+Shared nodes (Professional mode):
+
 | Shared face | Generated element |
 |-------------|-------------------|
-| 2D, 2 nodes (between two `quad4`) | `-quad4` |
-| 3D, 3 nodes (between two `tet4`) | `-prism6` |
-| 3D, 4 nodes (between two `hex8`) | `-hex8` |
+| 2D, 2 nodes (`quad4`, `tria3`) | `-quad4` |
+| 2D, 3 nodes (`quad9`, `tria6`) | `-quad6` |
+| 3D, 3 nodes (`tet4`, `prism6`) | `-prism6` |
+| 3D, 4 nodes (`hex8`, `prism6`) | `-hex8` |
+| 3D, 6 nodes (`tet10`) | `-prism12` (the Professional manual says tria12; the Professional writes a prism12) |
+| 3D, 9 nodes (`hex27`) | `-hex18` |
 
-**Elementos cuadráticos**: when the contacting elements are quadratic
-(`quad9`, `tet10`, `hex27`, `bar3`), the shared face has mid-side nodes.
-The face is **subdivided into linear interface elements** so all face
-nodes (including mid-side and centre) are coupled:
+No interface is generated between other elements (e.g. `-prism15` /
+`-prism18` blocks, which are only converted), as in the Professional.
 
-| Shared face | Sub-division |
-|-------------|--------------|
-| 2D quadratic edge (3 nodes, `quad9`/`bar3`) | 2 `-quad4` |
-| 3D tria6 (6 nodes, `tet10`) | 4 `-prism6` |
-| 3D quad9 (9 nodes, `hex27`) | 4 `-hex8` |
+Coincident nodes (GNU extension): a linear face gives `-quad4` /
+`-prism6` / `-hex8`, and a quadratic face is **subdivided into linear
+interface elements** (2D 3-node edge: 2 `-quad4`; 3D tria6: 4 `-prism6`;
+3D quad9: 4 `-hex8`).
 
-This is the current behaviour. Native quadratic interface elements
-(`quad6`/`tria12`/`quad18`) are a documented future option.
+Example (2D, shared nodes 4 5 6, first group 0 below):
+
+```
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+element_group 1 0
+element_group 2 0
+element_group 3 2
+element_group 4 2
+group_interface 1 -yes
+control_mesh_generate_interface 0  1 0 2
+```
+
+gives the new nodes 10, 11, 12 (copies of 4, 5, 6) in the elements 1 and
+2, and the interfaces `element 5 -quad4 10 11 4 5`,
+`element 6 -quad4 11 12 5 6`.
+
+## Differences with the Professional version
+
+- GENERATE-INTERFACE-COINCIDENT (class C): with already duplicated,
+  coincident nodes the GNU generates the interface (quadratic faces split
+  into linear pieces); the Professional generates nothing.
+- The conversion performed by the generation is limited to the
+  `-prism15` solids (the GNU converts `-hex20` and `-quad8` on every step
+  anyway).
+- One record with a group on both sides of two triples (the manual
+  example `10 20 30 31 20 40 41` with 20 on both sides): the Professional
+  stops with "an interface element could not be correctly generated"; the
+  GNU generates both.
 
 ## Related
 
@@ -111,17 +161,13 @@ This is the current behaviour. Native quadratic interface elements
 
 ## Estado de implementación
 
-- **Implementado**: `control_mesh_generate_interface` (2D `quad4`, 3D
-  `prism6`/`hex8`) + `control_mesh_generate_interface_geometry` +
-  `control_mesh_generate_interface_method` (`-element_geometry`) +
-  **subdivisión de caras cuadráticas** (quad9/tet10/hex27/bar3).
-  Validado con `iface_gen` (dos quad4 con nodos duplicados en x=1 →
-  interfaz `{2 4 5 7}` generada; la fricción MC sostiene la carga
-  tangencial), `iface_gen_geom` (geometría que cubre la interfaz → se
-  genera), `iface_gen_geom_off` (geometría desplazada → no se genera, el
-  bloque se mueve libre), `iface_gen_method` (selección por
-  `element_geometry`), `iface_gen_method_gen` (generación con
-  `element_geometry`) e `iface_gen_quad9` (dos `quad9` con arista
-  cuadrática → 2 interfaces `quad4`; la fricción MC sostiene).
-- **Pendiente / futuro**: interfaces cuadráticas nativas
-  (`quad6`/`tria12`/`quad18`); soporte serendipito (`hex20`/`quad8`).
+- Shared nodes (C176, 2026-12-10): element and node records equal to the
+  Professional 02-08-2026 for quad4, quad9, tria3, tria6, hex8, prism6,
+  tet4, tet10, hex27 (probes c176) and for the Professional examples
+  `other/genera3`, `other/genera4` and the generation of
+  `tutorial/tutorial_4`. Tests `control_mesh_generate_interface_shared1`,
+  `_shared2`, `_shared_quad9_1`, `_shared_tria6_1`, `_shared_hex8_1`,
+  `_shared_tet10_1`, `_convert_error1`, `_genera4`.
+- Coincident nodes (GNU extension): tests `iface_gen`, `iface_gen_geom`,
+  `iface_gen_geom_off`, `iface_gen_method`, `iface_gen_method_gen`,
+  `iface_gen_quad9`.

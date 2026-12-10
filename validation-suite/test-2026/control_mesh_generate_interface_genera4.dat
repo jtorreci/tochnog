@@ -1,0 +1,75 @@
+( C176 (2026-12-10): copy of the Professional example other/genera4
+  {refined 2D mesh, shared nodes}: 162 nodes and the element records equal
+  to the Professional 02-08-2026; before C176 the GNU had 153 nodes and
+  degenerate interfaces. )
+( Test control_mesh_generate_interface in 2d.
+)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+
+start_define
+  eps_geometry 1.e-6
+end_define
+
+start_define
+  bottom geometry_line 1
+end_define
+bottom 0. 0. 1. 0.  eps_geometry
+
+start_define
+  top geometry_line 2
+end_define
+top 0. 1. 1. 1. eps_geometry
+
+node  1  0.0 0.0
+node  2  1.0 0.0
+node  3  0.0 0.5
+node  4  1.0 0.5
+node  5  0.0 1.0
+node  6  1.0 1.0
+
+element 1 -quad4 1 2 3 4
+element_group 1 1
+element 2 -quad4 3 4 5 6
+element_group 2 2
+
+group_type 1  -materi
+group_materi_memory 1  -total_linear
+group_materi_elasti_young 1  1.0e0
+
+group_type 2  -materi
+group_materi_memory 2  -total_linear
+group_materi_elasti_young 2  1.0e0
+
+group_type 3  -materi
+group_interface 3  -yes
+group_interface_materi_elasti_stiffness 3 1.e7 0.5e7
+group_interface_materi_memory 3  -total_linear
+
+bounda_dof   0  -bottom -velx -vely
+bounda_time  0  0.
+
+force_edge 10  0. -1.
+force_edge_geometry  10  -top
+force_edge_element_group 10  2
+
+post_point 1 0.5 0.
+
+control_mesh_refine_globally  10  -h_refinement
+control_mesh_refine_globally  11  -h_refinement
+control_mesh_refine_globally  12  -h_refinement
+
+control_mesh_generate_interface    20  3 1 2
+
+control_timestep              30  1. 1.
+
+target_item    0  -post_point_dof 1 -sigyy
+target_value   0  -1. 1.e-4
+
+end_data

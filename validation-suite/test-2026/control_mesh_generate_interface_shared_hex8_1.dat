@@ -1,0 +1,58 @@
+( C176 (2026-12-10): control_mesh_generate_interface on SHARED nodes, as
+  the Professional 02-08-2026: 3D two -hex8 columns: -hex8 interfaces in the face node order of the lower element, duplicates 19..24. Element and node records equal to the
+  Professional {probe c176 h8b}; before C176 the GNU wrote a degenerate
+  interface on the shared nodes {stress 0}. Records checked in
+  scripts/build_safe.sh, interface stress by its target. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 2 0 0
+node 4 0 1 0
+node 5 1 1 0
+node 6 2 1 0
+node 7 0 0 1
+node 8 1 0 1
+node 9 2 0 1
+node 10 0 1 1
+node 11 1 1 1
+node 12 2 1 1
+node 13 0 0 2
+node 14 1 0 2
+node 15 2 0 2
+node 16 0 1 2
+node 17 1 1 2
+node 18 2 1 2
+element 1 -hex8 1 2 4 5 7 8 10 11
+element_group 1 0
+element 2 -hex8 2 3 5 6 8 9 11 12
+element_group 2 0
+element 3 -hex8 7 8 10 11 13 14 16 17
+element_group 3 2
+element 4 -hex8 8 9 11 12 14 15 17 18
+element_group 4 2
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_type 2 -materi
+group_materi_elasti_young 2 1000.
+group_materi_elasti_poisson 2 0.
+group_type 1 -materi
+group_interface 1 -yes
+group_interface_materi_elasti_stiffness 1 100. 100. 100.
+group_interface_materi_memory 1 -total_linear
+control_mesh_generate_interface 0 1 0 2
+geometry_quadrilateral 1 -1 -1 0 3 -1 0 -1 3 0 3 3 0 1.e-4
+geometry_quadrilateral 2 -1 -1 2 3 -1 2 -1 3 2 3 3 2 1.e-4
+bounda_dof 0 -geometry_quadrilateral 1 -velx -vely -velz
+bounda_dof 1 -geometry_quadrilateral 2 -velx -vely
+bounda_dof 2 -geometry_quadrilateral 2 -velz
+bounda_time 2 0. 0. 1. -0.01
+control_timestep 0 1. 1.
+target_item 0 -element_interface_stress_average 5 0
+target_value 0 -0.833333333333 1.e-6
+end_data
