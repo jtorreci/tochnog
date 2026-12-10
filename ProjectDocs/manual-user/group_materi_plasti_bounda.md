@@ -53,5 +53,12 @@ elements on the bottom nodes 1-3 are not. Full input:
   deviatoric part of the stress increment times the factor; converges to
   the Professional as the time step is refined, a time-integration gap
   remains: hypo1 sigyy -825.13 against -820.89 at dt 0.001).
-- The incremental tension law gets no wall reduction (the manual does not
-  list it; not probed).
+- The tension law (`group_materi_plasti_tension`) on a wall has its
+  tensile strength multiplied by the factor, as the Professional 02-08-2026
+  (C115, 2026-12-10), although the manual does not list it: 1D bar with
+  strength 1 gives sigxx 0.666667 (0.5 with factor 0.5). Tests
+  `group_materi_plasti_bounda_tension1`, `_tension_factor1`.
+- Hypoplasticity: the path equals the Professional up to about half of the
+  biaxial test (other/hypo1 with a wall, sigyy -468.61 / -468.81 at
+  t 0.01); the gap grows near the critical state (-656.04 / -657.57 at
+  t 0.02, -820.89 / -825.13 at the end). Open (class B WALL-DETECTION).

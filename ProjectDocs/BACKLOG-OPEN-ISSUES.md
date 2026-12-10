@@ -3921,6 +3921,14 @@ Original report:
 - **Also:** the manual lists wall reductions for hardsoil, camclay (M), hypo (deviatoric increments) and the incremental tension (sigy, `_element_group`); the GNU has none. `group_materi_plasti_bounda_factor` takes one value; the manual allows one per listed index.
 - **Severity:** LOW. **Effort:** medium (the detection change alters existing output of inputs listing a bounda index whose nodes are not the only bounded ones).
 - **Partial resolution** (2026-12-09): `group.cc` detects the wall through `NODE_BOUNDED_INDEX` (only the listed records, no element-group match) and `plasti_wall_factor()` takes the factor of the matching position (the last one when the list is shorter). Professional 02-08-2026 probes c115 (two quad4, Mohr-Coulomb, compression + shear): detection pattern equal in four cases, the reduced element equal to an explicit group with phi and c times the factor in both programs; factors 0.5 0.9 / 0.9 0.5 / 7 3 orders equal. Tests `group_materi_plasti_bounda_index1`, `_group1`, `_factor_index1`. Left: the wall laws of hardsoil, camclay, hypo and the incremental tension.
+- **2026-12-10:** tension resolved (= Professional): the tensile strength of
+  `group_materi_plasti_tension` is multiplied by the wall factor (probe
+  c115t, 1D bar: 0.666667, factors 0.5 0.9: 0.5), tests
+  `group_materi_plasti_bounda_tension1`, `_tension_factor1`. Hypo narrowed:
+  equal to the Professional up to t 0.01 of hypo1, gap near the critical
+  state; four candidate rules refuted (per-substep reduction -828.08,
+  scaled strain -860.57, reduced tangent -825.19, reduced phi_c -536.70;
+  Professional -820.89). Left: the hypo rule near the critical state.
 
 ### C114. Wall friction reduction: the GNU does not reduce the cohesion, and the direct Mohr-Coulomb paths ignore or default the factor differently (F5 T3 C2, 2026-11-06) — RESOLVED 2026-11-06
 
@@ -4919,7 +4927,7 @@ Original report:
 | C105 | Pro probe | `element_intpnt_dof` temperature slot 0 with condif + mechanics (Professional interpolated) — RESOLVED 2026-11-27 (= Professional, `571cf4c`) | closed | - |
 | C106 | code reading | `control_reset_value_dof` + spatial value record share one buffer (diagram overwritten after the first point) | RESOLVED 2026-12-08 | — |
 | C107 | F5 T2 V7 probes | older per-model plastic strain dofs filled for every model with the h_lump weight (Professional: 0 under another model) — RESOLVED 2026-11-04 | LOW | small |
-| C115 | C114 verifier | (2026-12-09: detection by the listed bounda index only and per-index factors done, = Professional; camclay M, hardsoil phi/c in qf and hypo deviatoric increments reduced on walls, tests group_materi_plasti_bounda_camclay1/_hardsoil1/_hypo1) open: hypo wall time-integration gap (-825.13 vs Professional -820.89 at dt 0.001, same limit as dt shrinks); incremental tension has no wall code (unprobed) | LOW | small |
+| C115 | C114 verifier | (2026-12-09: detection by the listed bounda index only and per-index factors done, = Professional; camclay M, hardsoil phi/c in qf and hypo deviatoric increments reduced on walls, tests group_materi_plasti_bounda_camclay1/_hardsoil1/_hypo1; 2026-12-10: tension strength times the factor, = Professional, tests group_materi_plasti_bounda_tension1/_tension_factor1) open: hypo wall gap near the critical state (-825.13 vs Professional -820.89; path equal up to t 0.01; per-substep, strain, tangent and phi_c rules refuted) | LOW | small |
 | C116 | F5 T3 D2 | two plasticity models in one group (tension + vonmises) differ from the Professional — RESOLVED 2026-11-27 (Rankine tension = Professional; visco multi-surface class D) | LOW | medium |
 | C144 | C93 probes | plastic `global_element_dof_apply -no`: quad4 shear -0.070768 vs Professional -0.060174 (`-yes` equal) — CLOSED 2026-11-29 (merged into class A C136-GEDA-NO-NODAL, `d6eb77f`) | closed | - |
 | C143 | LINCALC probes | DECIDED 2026-12-09: class D C143-CONTACT-SPRING-ORIGIN (converged slip equal; user direction turned by the origin in the Professional) | LOW | unknown |

@@ -1613,6 +1613,11 @@ void plasti_rule( long int element, long int gr,
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "check plasti_tension" );
       sig_yield = plasti_data[0];
+      // C115 (2026-12-10): on a wall the tensile strength is multiplied
+      // by the wall factor, as the Professional 02-08-2026 (1D bar, yield
+      // 1, wall: sigxx 0.666667; factors 0.5 0.9 on the first index: 0.5).
+      // The manual 6.686 list does not name the tension.
+      if ( plasti_on_boundary ) sig_yield *= plasti_on_boundary_factor;
       if ( swit ) pri( "sig_yield", sig_yield );
       matrix_eigenvalues( sig, sig_princ );
       if ( swit ) pri( "sig_princ", sig_princ, MDIM );

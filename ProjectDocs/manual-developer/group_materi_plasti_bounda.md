@@ -91,7 +91,19 @@ completo (detección por bounda_dof + factor en runtime) está activo.
     -824.146 (dt 0.0001); GNU -825.128, -824.828 (same limit; the
     Professional probably reduces inside its substeps), test
     `group_materi_plasti_bounda_hypo1`.
-- The incremental tension law (sigy) has no wall code (not listed by the
-  manual 6.686, not probed).
+- Tension (C115, 2026-12-10): `plasti.cc` GROUP_MATERI_PLASTI_TENSION
+  block, `sig_yield *= plasti_on_boundary_factor` on a wall. Professional
+  02-08-2026 probe c115t (1D bar, strength 1): wall 0.666667, factors
+  `0.5 0.9` 0.5, wall through index 1 only 0.666667; GNU before 1. Not
+  applied to `group_materi_plasti_stress` or von Mises (not probed).
+- Hypo gap, measured 2026-12-10 (scratch c115h): with a wall the GNU and
+  the Professional agree to the no-wall difference up to t 0.01; the gap
+  opens near the critical state. Factor sweep (Professional / GNU, end
+  sigyy): none -862.929 / -862.926, 0.9 -862.957 / -864.113, 2/3 -820.890
+  / -825.128, 0.5 -747.060 / -752.900; 20 iterations change neither.
+  Refuted as the Professional rule: the reduction per accepted kernel
+  substep (-828.083), the deviatoric strain input scaled (-860.573), the
+  tangent `Chypo` reduced too (-825.189), and an explicit phi_c with
+  tan(phi_c) times the factor (-536.698).
 - Detection and per-index factors = Professional since C115 (tests
   `group_materi_plasti_bounda_index1`, `_group1`, `_factor_index1`).
