@@ -35,7 +35,11 @@ velocities) starts its equilibrium iterations from zero velocities; the
 following steps of the same index start from the velocities of the
 previous step, as the Professional 02-08-2026 (C178). This only shows when
 a step does not converge within its iterations, for example a contact
-spring that starts or stops slipping.
+spring that starts or stops slipping. A `control_repeat` that jumps back
+to the same `control_timestep` index counts as entering a new index: its
+first step also starts from zero velocities, so a repeat of one index
+gives the same results as the equivalent separate indices (C180,
+2026-12-10, = Professional).
 
 ## Usage
 

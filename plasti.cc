@@ -19,7 +19,9 @@
 
 #include "tochnog.h"
 
+#ifndef EPS_SIG
 #define EPS_SIG 1.e-5
+#endif
 #define EPS_DIR 1.e-10
 #define EPS_PRISCO_1 1.e-8
 #define EPS_PRISCO_2 1.e-5

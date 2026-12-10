@@ -25,6 +25,16 @@ adds each solution to `node_dof_new`). Matches the Professional
 apart before). Tests `contact_spring_friction_control_start1` /
 `_start2`.
 
+C180 (2026-12-10): the comparison of indices missed a `control_repeat`
+re-entry of the same index (`icontrol` unchanged). The static
+`timestep_control_entry`, set with `step_start_control_entry` when the
+control loop enters an index (repeat included) and cleared by this
+block, now also triggers the reset. Professional 02-08-2026: the repeat
+of one `control_timestep` equals two indices (ho_mech3 without
+`control_mesh_new_mesh`, 4x4 mesh, 2e-12); the GNU differed by 1.5e-4.
+Test `control_repeat_first_step_velocity1` (targets: the GNU two-index
+run, identical to the repeat run).
+
 The first time step of the run keeps the input velocities (initial
 conditions: `contact_element_target_boundary1` and the other contact
 tests with an initial `node_dof` velocity are = Professional only so).

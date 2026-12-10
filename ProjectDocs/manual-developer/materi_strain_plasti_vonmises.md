@@ -39,3 +39,15 @@ other models are 0 (`strain_plasti_model_check` in
   under another model. Recorded as BACKLOG C107; it is not changed here
   because the change would alter existing output.
 - Combined models are not split per yield surface.
+
+## Flow-rule derivative step (C181, 2026-12-10, open)
+
+`plasti.cc` `plasti_rule()` `GET_FLOW_RULE_GRAD` builds the flow
+direction by central differences with the relative step `EPS_SIG`
+(1e-5) times the stress norm. The Professional 02-08-2026 uses 1e-2: its
+von Mises plastic strain has a small volumetric part, growing with
+(|sig|/|s|)^2 (confined compression probes `b6/e1`; a GNU build with
+`-DEPS_SIG=1.e-2` matches to 11 digits). `EPS_SIG` is now wrapped in
+`#ifndef` so a study build can override it; the default is unchanged
+because 22 suite checks of other laws change with 1e-2 (BACKLOG C181,
+DIVERGENCES FLOW-DERIVATIVE-STEP).

@@ -1464,6 +1464,7 @@ run_ok "$T2026" contact_spring_friction_slip1   # C143 (2026-12-09): converged s
 run_ok "$T2026" contact_spring_cohesion_orientation1   # C143: user direction orientation (class D)
 run_ok "$T2026" spring2_truss_beam1   # C160 (2026-12-09): spring2 + truss_beam, Pro
 run_ok "$T2026" msf_post_point1   # C97 (2026-12-09): -force interpolated at post points, Pro
+run_ok "$T2026" control_repeat_first_step_velocity1   # C180 (2026-12-10): repeat re-entry starts from zero velocities, Pro
 run_ok "$T2026" group_materi_elasti_lade_step1   # C119 (2026-12-09): end-of-step Lade modulus, Pro
 run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force summed, Pro
 run_ok "$T2026" group_materi_plasti_bounda_camclay1

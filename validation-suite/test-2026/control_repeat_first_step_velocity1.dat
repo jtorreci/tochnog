@@ -1,0 +1,69 @@
+(
+C180 (2026-12-10): a control_repeat re-entry of a control_timestep index
+starts its first step from zero velocities, like entering a new index.
+Professional 02-08-2026: the repeat of one control_timestep (2 x t=1)
+equals two control_timestep indices of t=1 to 2e-12 (ho_mech3 without
+control_mesh_new_mesh on a 4x4 mesh). The GNU kept the velocities of the
+previous step on the repeat: node 13 vely -0.233004469016 (two indices
+-0.233055073961). Targets: the GNU two-index run, identical to this one.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_stress
+end_initia
+
+start_define
+  left_edge   geometry_line 1
+end_define
+start_define
+  lower_edge  geometry_line 2
+end_define
+start_define
+  right_edge  geometry_line 3
+end_define
+start_define
+  object  geometry_line 4
+end_define
+
+left_edge   0 -100 0 200 1.e-0
+lower_edge  -100 0 200 0 1.e-0
+right_edge  100 -100 100 200 1.e-0
+object  20 100 55 100 1.e-0
+
+bounda_unknown 1  -left_edge -velx
+bounda_time    1  0.0 0.0 100. 0.0
+bounda_unknown 2  -lower_edge -velx -vely
+bounda_time    2  0.0 0.0 100. 0.0
+bounda_unknown 3  -right_edge -velx
+bounda_time    3  0.0 0.0 100. 0.0
+bounda_unknown 4  -object -vely
+bounda_time    4  0.0 -1.0 100. -1.0
+
+group_type 0  -materi
+group_materi_elasti_young 0  210000.
+group_materi_elasti_poisson 0  0.3
+group_materi_plasti_vonmises  0 3
+group_materi_plasti_vonmises_nadai 0 200 0.05 0.005 
+
+post_node 1 -node_rhside -sum -object
+
+control_mesh_macro             10 -rectangle 0 4 4
+control_mesh_macro_parameters  10 50. 50. 100. 100.
+
+
+control_timestep 40 1.e-2 1.
+control_print 40 -node_dof
+
+
+
+control_repeat 70 1 20
+
+target_item 0 -node_dof 13 -vely
+target_value 0 -0.233055073961 1.e-6
+target_item 1 -node_dof 13 -kap
+target_value 1 0.0261833937862 1.e-9
+end_data

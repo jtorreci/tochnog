@@ -47,6 +47,10 @@ static long int step_start_control_entry = 0;
 // first step of the current control index, for material routines that
 // act once per index (control_materi_plasti_hypo_niemunis_visco_ocr_apply)
 long int step_first_of_control = 0;
+// Set with step_start_control_entry; the first time step after entering
+// a control index (also a control_repeat re-entry of the same index)
+// starts its iterations from zero velocities (C180 below).
+static long int timestep_control_entry = 0;
 
 // C62 (F4 T6f LOW queue Q3): the node_rhside written by bounda() in an
 // equilibrium iteration (the bounda_force loads, assigned right after
@@ -524,6 +528,7 @@ void top( void )
                 length=1; db( ICONTROL, 0, &icontrol, ddum, length, 
                   VERSION_NORMAL, PUT );
                 step_start_control_entry = 1;
+                timestep_control_entry = 1;
                 // control_mesh_gid_batch (manual Professional 6.200): write
                 // the mesh_gid_* records as GidMeshBatch.bch and, with gid
                 // on the PATH, mesh them into <icontrol>.dat; before
@@ -754,10 +759,15 @@ void top( void )
                       // The first time step of the run keeps the input
                       // velocities (initial conditions; contact tests
                       // contact_element_target_boundary1 etc. = Professional).
+                      // A control_repeat re-entry of the same index counts
+                      // as a new index (C180, Professional 02-08-2026: a
+                      // repeat of one control_timestep equals two indices,
+                      // ho_mech3 without remeshing, probes b6/m4 B and C).
                       {
                         static long int first_step_last_icontrol = -1;
                         if ( materi_velocity && first_step_last_icontrol>=0 &&
-                             icontrol!=first_step_last_icontrol ) {
+                             ( icontrol!=first_step_last_icontrol ||
+                               timestep_control_entry ) ) {
                           long int max_node_fs=0;
                           db_max_index( NODE, max_node_fs, VERSION_NORMAL, GET );
                           for ( long int inod_fs=0; inod_fs<=max_node_fs; inod_fs++ ) {
@@ -768,6 +778,7 @@ void top( void )
                           }
                         }
                         first_step_last_icontrol = icontrol;
+                        timestep_control_entry = 0;
                       }
                       length=1;
                       db( DTIME, 0, idum, &dtime, length, VERSION_NEW, PUT );
