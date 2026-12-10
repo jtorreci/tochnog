@@ -736,3 +736,4 @@ page lists its own in "Differences with the Professional version".
 - [bicg_zero_diagonal](bicg_zero_diagonal.md) — Bi-CG solves stiffless equations (partially deleted elements) with the direct-solver diagonal instead of breaking down (C130).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — Lade stress-dependent elasticity; stiffness at the end-of-step stress (C119).
 - [node_force](node_force.md) — `node_mass`: gravity load m*g always downwards, inertia only with the inertia applied; `node_inertia` never takes the node mass (C179).
+- [group_materi_elasti_lade](group_materi_elasti_lade.md) — the stiffness of a plastic point belongs to the stress after the return (C119).

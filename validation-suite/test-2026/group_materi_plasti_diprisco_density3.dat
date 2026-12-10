@@ -1,7 +1,8 @@
 (F5 T3 E2: diprisco_density with e = 0.5 below ed = 0.6: w is clamped
  to 1, the dense set, equal to plain group_materi_plasti_diprisco with the
  dense parameters.
- Targets updated 2026-12-09 for the end-of-step Lade modulus {C119};
+ Targets updated 2026-12-09 for the end-of-step Lade modulus {C119}
+ and 2026-12-10 for the Lade modulus of the returned stress {C119};
  the equality with the plain model still holds exactly.)
 echo -no
 number_of_space_dimensions 2
@@ -73,8 +74,8 @@ control_reset_value_constant    5  0.5
 control_timestep               20  0.00001 0.004
 control_timestep_iterations    20  3
 target_item 0 -node_dof 4 -sigxx
-target_value 0 -22.4837901 1.e-6
+target_value 0 -22.4985507 1.e-6
 target_item 1 -node_dof 4 -sigyy
-target_value 1 -70.3930868 1.e-6
+target_value 1 -70.4273463 1.e-6
 
 end_data

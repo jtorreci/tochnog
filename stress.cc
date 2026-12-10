@@ -1397,8 +1397,15 @@ void set_stress( long int element, long int gr,
     task[1] = membrane;
     C_matrix( young, poisson, elasti_transverse_isotropy, Cmem, task );
   }
+  // C119: the Lade modulus is re-evaluated inside the plastic return
+  // (see the plasticity loop); C without the Lade part kept for it
+  long int lade_active = 0;
+  double C_no_lade[MDIM][MDIM][MDIM][MDIM];
   if ( get_group_data( GROUP_MATERI_ELASTI_LADE, gr, element,
       new_unknowns, group_materi_elasti_lade, ldum, GET_IF_EXISTS ) ) {
+    lade_active = 1;
+    array_move( &C[0][0][0][0], &C_no_lade[0][0][0][0],
+      MDIM*MDIM*MDIM*MDIM );
     lade_1 = group_materi_elasti_lade[0];
     lade_2 = group_materi_elasti_lade[1];
     lade_3 = group_materi_elasti_lade[2];
@@ -1944,6 +1951,39 @@ void set_stress( long int element, long int gr,
     if ( condif_temperature ) {
       array_add( inc_epe, inc_temperature_strain, inc_epe, MDIM*MDIM );
       array_add( new_epe, new_temperature_strain, new_epe, MDIM*MDIM );
+    }
+
+      // C119 (2026-12-10): with plastic flow the Lade modulus belongs to
+      // the stress after the return, sig = sig_old + C(sig) : inc_epe;
+      // the fixed point before the loop used the elastic trial inc_ept.
+      // The Professional 02-08-2026 converges to it over its global
+      // iterations (diprisc1, homogeneous strain: its local result moves
+      // with the iteration count).
+    if ( lade_active && formulation!=TOTAL &&
+         array_size( inc_epp, MDIM*MDIM )>0. ) {
+      double lade_sig[MDIM*MDIM], lade_dev[MDIM*MDIM], lade_p=0.,
+        Clade[MDIM][MDIM][MDIM][MDIM];
+      matrix_a4b( C, inc_epe, work );
+      array_add( work, rotated_old_sig, lade_sig, MDIM*MDIM );
+      for ( long int lade_iter=0; lade_iter<50; lade_iter++ ) {
+        lade_p = ( lade_sig[0] + lade_sig[4] + lade_sig[8] ) / 3.;
+        array_move( lade_sig, lade_dev, MDIM*MDIM );
+        for ( idim=0; idim<MDIM; idim++ ) lade_dev[idim*MDIM+idim] -= lade_p;
+        array_set( &Clade[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
+        C_matrix_lade( lade_1, lade_2, lade_3, lade_p, lade_dev, Clade );
+        array_add( &Clade[0][0][0][0], &C_no_lade[0][0][0][0], &C[0][0][0][0],
+          MDIM*MDIM*MDIM*MDIM );
+        matrix_a4b( C, inc_epe, work );
+        array_add( work, rotated_old_sig, work, MDIM*MDIM );
+        double change=0., size=0.;
+        for ( long int ii=0; ii<MDIM*MDIM; ii++ ) {
+          change += scalar_square( work[ii] - lade_sig[ii] );
+          size += scalar_square( work[ii] );
+        }
+        array_move( work, lade_sig, MDIM*MDIM );
+        if ( change<=1.e-24*(size+1.) ) break;
+      }
+      array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
     }
 
       // membrane iterations
