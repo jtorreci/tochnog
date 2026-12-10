@@ -65,7 +65,8 @@
 ## Differences with the Professional version
 
 - **`node_inertia` / `node_mass` layout** (GNU extension / input dialect;
-  BACKLOG B12). GNU: `node_inertia` holds ndim values (m (a + g));
-  `node_mass` accepted. Professional 02-08-2026: One value per dof; rejects
-  `node_mass` next to it. Status: Input dialect. Index:
+  BACKLOG B12). GNU: `node_inertia` holds ndim values; `node_mass`
+  never fills it (C179). Professional 02-08-2026: one value per dof (an
+  ndim-valued input record is a parse error, reported at the next
+  record). Status: Input dialect. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

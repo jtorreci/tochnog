@@ -28,13 +28,24 @@ Output record (manual 6.889), filled every step in one of two ways:
   acceleration, per velocity direction, without the gravity share and
   without `node_mass`. Prescribed nodes hold 0. The records sum to
   `post_materi_inertia_summed`. Test `node_inertia_materi1`.
-- **Otherwise** (GNU extension): declare `node_inertia <index> <0.> <0.>`
-  at a node with `node_mass` and tochnog fills it with `m*(a + g)` per
-  direction (node mass acceleration plus the gravity share).
-Typical use — d'alembert: replace the mass inertia by static forces for
-the remainder of the calculation with
-`control_data_copy index -node_inertia -node_force` +
-`control_data_copy_index_factor index -1.` (then remove node_mass).
+- **Otherwise** (inertia not applied): the record keeps its input
+  values (= Professional since 2026-12-10, C179; before, the GNU filled
+  a declared record at a `node_mass` node with `m*(a + g)`).
+
+A `node_mass` never contributes to `node_inertia`.
+
+## node_mass
+
+Discrete nodal mass (manual 6.890): `node_mass <index> <mx> <my> <mz>`.
+Its gravity load `m*g` (from `force_gravity`) always acts on the node,
+downwards for a downward gravity. Its inertia `m*a` enters the equations
+only when the inertia is applied (`inertia_apply` /
+`control_inertia_apply -yes`, default `-no`); a static analysis sees the
+mass as a gravity load only. Equal to the Professional 02-08-2026 since
+2026-12-10 (C179: before, the GNU pushed the node mass upwards and
+applied its inertia in static analyses too). Tests
+`node_mass_gravity1` (inertia applied) and `node_mass_gravity2`
+(static).
 
 ## node_static_pressure / node_dynamic_pressure / node_total_pressure
 
@@ -59,11 +70,11 @@ node_force 3  0. -30.
 node_inertia 3  0. 0.
 ```
 
-Test `node_force_inertia`: with gravity (0,-10) the inertia record of
-node 3 fills to ~m*g = -20 (-20.109 with the downward discrete force
-active since C28; its target was retargeted on 2026-10-06 from
--19.83 +- 0.2, calibrated with the old reversed sign that pushed the
-node up, to -20.11 +- 0.2). Test
+Test `node_force_inertia`: with gravity (0,-10) the node 3 carries
+`node_force` -30 plus the gravity load `m*g` = -20 of its node mass;
+its vertical displacement -1.550005e-5 equals the Professional
+02-08-2026 (retargeted 2026-12-10, C179; before, the target was the
+GNU fill `node_inertia` = `m*(a + g)` = -20.11). Test
 `test-2026/node_force_sign1`: unit quad4 bar, `node_force` (1, 0) at
 the two free nodes gives disx 2 (= Professional).
 
@@ -71,9 +82,8 @@ the two free nodes gives disx 2 (= Professional).
 
 - `node_inertia`: the Professional record holds one value per dof (16
   in a 2D velocity/displacement/stress model), so an input record with
-  ndim values is an error there; the GNU record holds ndim values. The
-  `node_mass` fill `m*(a + g)` is a GNU extension (DIVERGENCES
-  NODE-INERTIA).
-- Gravity on `node_mass` acts upward in the GNU (BACKLOG C179,
-  DIVERGENCES NODE-MASS-GRAVITY). Test `node_pressure`: `node_static_pressure 1 7.5` makes
+  ndim values is an error there; the GNU record holds ndim values
+  (DIVERGENCES NODE-INERTIA).
+
+Test `node_pressure`: `node_static_pressure 1 7.5` makes
 `post_calcul -static` return 7.5 for node 1 (calculated: -2.0).

@@ -24,8 +24,12 @@
   state (now: `node_force 2 -1.0` GNU -2 / Pro -1, `-0.5` both -0.5,
   `force_point` at the node -1 both -1; out of scope, degenerate). `delete.cc` `mesh_cut()`
   dropped its compensating negation in the same work unit (the stored
-  substitute now equals the Professional's record). node_inertia filled per step with
-  m*(a+g). GOTCHA: the PUT must go to VERSION_NEW — the end-of-step
+  substitute now equals the Professional's record). node_inertia was filled per step with
+  m*(a+g) until C179 (2026-12-10, removed: the Professional never puts
+  the node mass in it). C179 also gates the node mass: `mass_factor` is
+  1 only with `inertia_apply` / `control_inertia_apply -yes` (read as in
+  `general.cc`, first switch), and the gravity load is added to the
+  rhs (`node_rhside += m*g`; it was subtracted inside `tmp`). GOTCHA: the PUT must go to VERSION_NEW — the end-of-step
   db_version_copy(NEW->NORMAL) overwrites NORMAL with the input values
   (a NORMAL write was silently lost; found with a debug pri). The PUT
   only fires for records the user declared (parallel-loop safe: never
@@ -40,7 +44,10 @@
 
 ## Verification / limitations (suite 85/85)
 
-- node_force_inertia: inertia record ~ m*g (node_force -30 active;
+- node_force_inertia (since C179, 2026-12-10): target node 3 veliy
+  -1.550005e-5 = Professional (input converted for the Pro: one value
+  per dof in `node_inertia`, `bounda_dof`, `-updated`, no options_*).
+  History: inertia record ~ m*g (node_force -30 active;
   m=2, g=-10): -19.75 with the old reversed sign (target -19.83 +- 0.2
   calibrated on it), -20.109 since C28 (the downward force adds a
   downward acceleration; the Professional cannot run the input:

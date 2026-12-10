@@ -5,7 +5,11 @@
   node 4 vely 6.45e-4, 4 threads 4.93e-5 (test-2014 node_force_inertia).
   Node 4 has no node_mass: the targets are the run with the mass on node
   3 only, the same for options_processors 1 and 4
-  (node_mass_per_node_threads1 / _threads4). )
+  (node_mass_per_node_threads1 / _threads4).
+  Retargeted 2026-12-10 {C179}: without the inertia applied the node mass
+  is a gravity load m*g only {downwards}; the targets are now the
+  Professional 02-08-2026 values of the same model {probe c179 nmt}. A
+  leak of the mass to node 4 would add its gravity load there. )
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -34,9 +38,9 @@ node_mass  3  0 2
 
 options_processors 4
 target_item 1  -node_dof 3 -vely
-target_value 1  -3.47912720785e-04 1.e-12
+target_value 1  -1.550005333409e-03 1.e-11
 target_item 2  -node_dof 4 -vely
-target_value 2  4.93038786142e-05 1.e-12
+target_value 2  4.499928333526e-04 1.e-11
 target_item 3  -node_dof 4 -velx
-target_value 3  -1.98608672933e-04 1.e-12
+target_value 3  -1.000006527836e-03 1.e-11
 end_data

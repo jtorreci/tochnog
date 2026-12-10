@@ -756,3 +756,4 @@ page lists its own in "Differences with the Professional version".
 - [bicg_zero_diagonal](bicg_zero_diagonal.md) — so_bicg.cc bicg_zero_diagonal_row: replacement diagonal in preconditioner and operator (C130).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — `set_stress()` Lade block: local fixed point for the end-of-step modulus (C119).
 - [control_timestep](control_timestep.md) — default equilibrium iterations (mpc, delete geometry, coupled materi-groundflow) and the zero-velocity start of a new control index (C41, C145, C178).
+- [node_additions](node_additions.md) — `dof.cc` `parallel_new_dof_before()`: node mass gated by inertia_apply (`mass_factor`), gravity load added to the rhs, node_inertia node-mass fill removed (C179).

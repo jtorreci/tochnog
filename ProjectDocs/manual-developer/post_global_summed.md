@@ -40,16 +40,16 @@
   `NODE_INERTIA` is PUT in `VERSION_NEW` (ndim values) for every active
   node, so the last assembly of the step (the post pass) is kept.
 - `dof.cc` `parallel_new_dof_before()`: the GNU `node_mass` fill
-  (`m*(a + g)`) is skipped when `node_inertia_materi_filled`; the
+  (`m*(a + g)`) was skipped when `node_inertia_materi_filled` (removed
+  altogether by C179, 2026-12-10); the
   Professional record holds the material share only (probes c162 q3/q4:
   node 5 = -8 times its acceleration with `node_mass 5 7. 7.`, with or
   without a user `node_inertia` record).
 - Verified against the Professional 02-08-2026 (probe c162 p): the nine
   records equal to 7 digits; no records without the inertia (probes q1,
   q2). Test `node_inertia_materi1`.
-- Not covered: `node_mass` together with gravity changes the motion
-  differently in both codes (BACKLOG C179), so the test has no
-  `node_mass`.
+- `node_mass` with gravity: covered by `node_mass_gravity1` since C179
+  (2026-12-10), including `node_inertia` of the node-mass node.
 
 ## post_materi_inertia_summed (2026-12-09)
 

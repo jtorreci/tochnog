@@ -62,11 +62,26 @@ void parallel_new_dof_before( void )
 {
   long int max_node=0, ipuknwn=0, iuknwn=0, idim=0, iloop=0, nloop=0, 
     inod=0, ldum=0, ithread=0, idum[1], *next_of_loop=NULL;
-  double dtime=0., tmp=0., force_gravity[MDIM], node_damping[MDIM], 
+  double ddum[1], dtime=0., tmp=0., force_gravity[MDIM], node_damping[MDIM], 
     node_stiffness[MDIM], node_mass[MDIM], *node_dof=NULL, *node_dof_new=NULL, 
     *node_rhside=NULL, *node_lhside=NULL;
 
   if ( materi_velocity ) {
+    // inertia_apply / control_inertia_apply (manual Professional 6.785,
+    // default -no), read as in general.cc: the mass of a node_mass enters
+    // the equations only when the inertia is applied; its gravity load
+    // m*g always acts (C179, Professional 02-08-2026, probes c179 s1-s3)
+    long int options_inertia=-NO, icontrol=0;
+    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+    db( OPTIONS_INERTIA, 0, &options_inertia, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    {
+      long int inertia_switches[DATA_ITEM_SIZE];
+      if ( db( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches, ddum,
+          ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+        options_inertia = inertia_switches[0];
+    }
+    const double mass_factor = ( options_inertia==-YES ) ? 1. : 0.;
     array_set( node_damping, 0., ndim );
     array_set( node_stiffness, 0., ndim );
     array_set( node_mass, 0., ndim );
@@ -123,39 +138,25 @@ void parallel_new_dof_before( void )
           for ( idim=0; idim<ndim; idim++ ) {
             ipuknwn = vel_indx/nder + idim;
             iuknwn = vel_indx + idim * nder;
+            // node_rhside holds external - internal: the inertia m*a is
+            // subtracted, the gravity load m*g is an external force and is
+            // added (C179: the old "+ m*g" inside tmp pushed it upwards)
             node_lhside[ipuknwn] += node_stiffness[idim]*dtime + node_damping[idim] +
-              node_mass[idim] / dtime;
+              mass_factor * node_mass[idim] / dtime;
             tmp = node_damping[idim] * node_dof_new[iuknwn] +
-              node_mass[idim] * ( node_dof_new[iuknwn] - node_dof[iuknwn] ) /
-              dtime + node_mass[idim] * force_gravity[idim];
+              mass_factor * node_mass[idim] *
+              ( node_dof_new[iuknwn] - node_dof[iuknwn] ) / dtime -
+              node_mass[idim] * force_gravity[idim];
             if ( materi_displacement )
               tmp += node_stiffness[idim] * node_dof_new[dis_indx+idim*nder];
             else if ( materi_velocity_integrated ) 
               tmp += node_stiffness[idim] * node_dof_new[veli_indx+idim*nder];
             node_rhside[ipuknwn] -= tmp;
           }
-          // node_inertia (manual Professional 6.889): fill the record with
-          // the calculated inertia terms (mass*acceleration + gravity
-          // share, per direction). Consumers: printing and the d'alembert
-          // trick control_data_copy node_inertia -> node_force with
-          // factor -1 (static nodal forces replacing the mass inertia for
-          // the remainder of the calculation).
-          // (not when the material inertia filled the record, C162: the
-          // Professional record then holds the material share only)
-          if ( !node_inertia_materi_filled &&
-               db_active_index( NODE_INERTIA, inod, VERSION_NORMAL ) ) {
-            double inertia_terms[MDIM];
-            for ( idim=0; idim<ndim; idim++ )
-              inertia_terms[idim] = node_mass[idim] *
-                ( node_dof_new[vel_indx+idim*nder] -
-                  node_dof[vel_indx+idim*nder] ) / dtime +
-                node_mass[idim] * force_gravity[idim];
-            // PUT in VERSION_NEW: the end-of-step db_version_copy
-            // (NEW -> NORMAL) would overwrite a NORMAL write with the
-            // input values
-            db( NODE_INERTIA, inod, idum, inertia_terms, ndim,
-              VERSION_NEW, PUT );
-          }
+          // node_inertia (manual Professional 6.889): a node_mass does not
+          // fill it (C179, Professional 02-08-2026): without the inertia
+          // applied the record keeps its input values, with it the record
+          // holds the material share only (elem.cc, C162).
         }
       }
       delete[] next_of_loop;

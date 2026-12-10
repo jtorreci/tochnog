@@ -396,9 +396,9 @@ rm -f validation-suite/test-2014/sig??.* validation-suite/test-2014/coord_?.* \
 #   t1 rota a z, la cortante en y pasa a f_t2=10.4 y f_t~0 (frame por
 #   defecto daria f_t=la cortante)).
 # + node_force_inertia/slide/pressure (node_force discreto en dof.cc +
-#   node_inertia calculado m*a+m*g PUT en VERSION_NEW: -20.11 ~= m*g=-20
-#   (target -19.83 until C28 2026-10-06, calibrated on the reversed sign)
-#   con node_force -30 actuando; node_pressure overrides de calcul -static:
+#   target veliy nodo 3 -1.550005e-5 = Professional (C179 2026-12-10:
+#   node_mass sin inercia aplicada = solo carga m*g; el target viejo era
+#   el relleno GNU de node_inertia m*(a+g) -20.11, la Pro deja el input); node_pressure overrides de calcul -static:
 #   node_static_pressure 7.5 -> post_calcul -static da 7.5 exacto vs -2
 #   calculado; node_slide smoke clone de slide_axi con la geometria
 #   desplazada y membresia por record — HALLAZGO: slide_axi original
@@ -1478,6 +1478,8 @@ run_ok "$T2026" quad6_mpc_element_group1   # C131 (2026-12-09)
 run_ok "$T2026" quad6_geometry_moving1   # C131 (2026-12-09)
 run_ok "$T2026" post_materi_inertia_summed1   # C162 (2026-12-09)
 run_ok "$T2026" node_inertia_materi1          # C162 (2026-12-10)
+run_ok "$T2026" node_mass_gravity1            # C179 (2026-12-10)
+run_ok "$T2026" node_mass_gravity2            # C179 (2026-12-10)
 run_ok "$T2026" nonlocal_softvar_dense1   # C164 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_tria6_prism12_1   # C133 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_prism15_prism12_1   # C133 (2026-12-09)
