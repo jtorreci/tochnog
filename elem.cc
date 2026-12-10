@@ -112,8 +112,32 @@ void element_loop( void )
   inertia_summed_on = materi_velocity &&
     post_item_requested( POST_MATERI_INERTIA_SUMMED );
   array_set( inertia_summed_acc, 0., MDIM );
+  // node_inertia (manual 6.889, C162): per-node material inertia force of
+  // this assembly; the last assembly of the step holds the final iterate
+  node_inertia_materi_filled = 0;
+  if ( materi_velocity && max_node>=0 ) {
+    node_inertia_materi = get_new_dbl( (max_node+1)*MDIM );
+    array_set( node_inertia_materi, 0., (max_node+1)*MDIM );
+  }
 
   parallel_sys_routine( &parallel_element_loop );
+
+  // The Professional (02-08-2026, probes c162) fills node_inertia at every
+  // node when the material inertia is applied: minus the lumped material
+  // mass times the acceleration of the velocity dofs, without the gravity
+  // share and without node_mass (that GNU fill in dof.cc is then skipped).
+  if ( node_inertia_materi!=NULL ) {
+    if ( node_inertia_materi_filled ) {
+      long int idum_ni[1], inod_ni=0;
+      for ( inod_ni=0; inod_ni<=max_node; inod_ni++ ) {
+        if ( !db_active_index( NODE, inod_ni, VERSION_NORMAL ) ) continue;
+        db( NODE_INERTIA, inod_ni, idum_ni, &node_inertia_materi[inod_ni*MDIM],
+          ndim, VERSION_NEW, PUT );
+      }
+    }
+    delete[] node_inertia_materi;
+    node_inertia_materi = NULL;
+  }
 
   if ( inertia_summed_on ) {
     long int idum_is[1];
@@ -169,6 +193,8 @@ void element_loop( void )
 
 long int inertia_summed_on = 0;
 double inertia_summed_acc[MDIM];
+long int node_inertia_materi_filled = 0;
+double *node_inertia_materi = NULL;
 
 void parallel_element_loop( void )
 

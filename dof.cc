@@ -140,7 +140,10 @@ void parallel_new_dof_before( void )
           // trick control_data_copy node_inertia -> node_force with
           // factor -1 (static nodal forces replacing the mass inertia for
           // the remainder of the calculation).
-          if ( db_active_index( NODE_INERTIA, inod, VERSION_NORMAL ) ) {
+          // (not when the material inertia filled the record, C162: the
+          // Professional record then holds the material share only)
+          if ( !node_inertia_materi_filled &&
+               db_active_index( NODE_INERTIA, inod, VERSION_NORMAL ) ) {
             double inertia_terms[MDIM];
             for ( idim=0; idim<ndim; idim++ )
               inertia_terms[idim] = node_mass[idim] *

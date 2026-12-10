@@ -19,9 +19,18 @@ flip their `node_force` values.
 
 ## node_inertia
 
-Output record (manual 6.889): declare `node_inertia <index> <0.> <0.>`
-and tochnog fills it every step with the calculated inertia term
-`m*(a + g)` per direction (mass acceleration plus the gravity share).
+Output record (manual 6.889), filled every step in one of two ways:
+
+- **Material inertia applied** (`materi_velocity` and
+  `control_inertia_apply -yes`, since 2026-12-10, = Professional): the
+  record exists at every node, no declaration needed. It holds the
+  material inertia force, minus the lumped material mass times the
+  acceleration, per velocity direction, without the gravity share and
+  without `node_mass`. Prescribed nodes hold 0. The records sum to
+  `post_materi_inertia_summed`. Test `node_inertia_materi1`.
+- **Otherwise** (GNU extension): declare `node_inertia <index> <0.> <0.>`
+  at a node with `node_mass` and tochnog fills it with `m*(a + g)` per
+  direction (node mass acceleration plus the gravity share).
 Typical use — d'alembert: replace the mass inertia by static forces for
 the remainder of the calculation with
 `control_data_copy index -node_inertia -node_force` +
@@ -61,6 +70,10 @@ the two free nodes gives disx 2 (= Professional).
 ## Differences with the Professional version
 
 - `node_inertia`: the Professional record holds one value per dof (16
-  in a 2D velocity/displacement/stress model) and rejects `node_mass`
-  next to it; the GNU record holds ndim values (m*(a + g)). Test `node_pressure`: `node_static_pressure 1 7.5` makes
+  in a 2D velocity/displacement/stress model), so an input record with
+  ndim values is an error there; the GNU record holds ndim values. The
+  `node_mass` fill `m*(a + g)` is a GNU extension (DIVERGENCES
+  NODE-INERTIA).
+- Gravity on `node_mass` acts upward in the GNU (BACKLOG C179,
+  DIVERGENCES NODE-MASS-GRAVITY). Test `node_pressure`: `node_static_pressure 1 7.5` makes
 `post_calcul -static` return 7.5 for node 1 (calculated: -2.0).

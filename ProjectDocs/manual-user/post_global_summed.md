@@ -61,6 +61,7 @@ Professional 02-08-2026.
   Needs `materi_velocity` and the inertia switched on
   (`control_inertia_apply -yes`). Professional 02-08-2026 on a mesh falling
   under gravity: `0 -8.1436e-3` (the sum of its `node_inertia` records);
-  the GNU gives the same sum (test `post_materi_inertia_summed1`). The
-  GNU does not fill the per-node `node_inertia` records for the material
-  mass (only for `node_mass`, DIVERGENCES C162-NODE-INERTIA).
+  the GNU gives the same sum (test `post_materi_inertia_summed1`). Since
+  2026-12-10 the per-node `node_inertia` records are filled as well
+  (= Professional, see [node_force](node_force.md#node_inertia), test
+  `node_inertia_materi1`).

@@ -2738,6 +2738,8 @@ void      parallel_post_point( void );
 long int  post_item_requested( long int idat );
 extern long int inertia_summed_on;
 extern double inertia_summed_acc[MDIM];
+extern long int node_inertia_materi_filled;
+extern double *node_inertia_materi;
 long int  post_point_locate( long int ipost, long int nodes[], double weight[],
             long int &nnol );
 void      parallel_post_node( void );
