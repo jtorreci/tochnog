@@ -389,8 +389,10 @@ void new_mesh_version( long int version, double delta )
   map_always = 0;
   map_version_from = version;
   map_version_to = VERSION_NEW_MESH_TMP;
+  map_cache_build();
   parallel_sys_routine( &parallel_map_element );
   parallel_sys_routine( &parallel_map_node );
+  map_cache_free();
 
   if ( swit ) pri( "Which new nodes are inside the old mesh?" );
   map_node_inside = get_new_int( 1+max_node );
@@ -513,8 +515,10 @@ void new_mesh_version( long int version, double delta )
   map_always = 1;
   map_version_from = version;
   map_version_to = VERSION_NEW_MESH_TMP;
+  map_cache_build();
   parallel_sys_routine( &parallel_map_element );
   parallel_sys_routine( &parallel_map_node );
+  map_cache_free();
 
     // get rid of allocations
   delete[] boundary_segments_node;

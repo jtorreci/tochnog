@@ -54,6 +54,8 @@ static long int contact_geometry_get( long int itar, long int geom[],
   return 0;
 }
 
+#define CONTACT_CACHE_FACTOR 1.1
+
 void parallel_contact( void )
 
 {
@@ -196,6 +198,52 @@ void parallel_contact( void )
     }
 
       // loop over contacters
+    // B4 (2026-12-10): centroid and radius of every target element, with
+    // the coordinates the search below uses (displacement and prediction
+    // added). parallel_contact runs serially and changes no node dof, so
+    // they stay valid for the whole call. A contacter farther than
+    // CONTACT_CACHE_FACTOR radii from the centroid cannot be found inside
+    // the element by point_el() (see map.cc: point_el rejects beyond
+    // (1+1e-6) radii for bars, quads and hexes; the enlarged tet / 2D
+    // triangle stays within 1.004 radii), so that target is skipped.
+    // Triangles in 3D (projection on their plane) and element types the
+    // search refuses are never skipped. The results are unchanged.
+    long int contact_cache_n = 0;
+    double *contact_cache_centroid = NULL, *contact_cache_radius = NULL;
+    if ( max_node_boundary>=0 && max_element>=0 ) {
+      contact_cache_n = max_element + 1;
+      contact_cache_centroid = get_new_dbl( contact_cache_n*MDIM );
+      contact_cache_radius = get_new_dbl( contact_cache_n );
+      for ( itar=0; itar<contact_cache_n; itar++ ) {
+        contact_cache_radius[itar] = -1.;   // -1: never skip
+        if ( !db_active_index( ELEMENT, itar, VERSION_NORMAL ) ) continue;
+        db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
+        name = el[0]; nnol = length - 1;
+        if ( name!=-BAR2 && name!=-QUAD4 && name!=-TET4 && name!=-HEX8 &&
+             !( name==-TRIA3 && ndim<3 ) ) continue;
+        double *centroid = &contact_cache_centroid[itar*MDIM];
+        array_set( centroid, 0., ndim );
+        for ( inol=0; inol<nnol; inol++ ) {
+          inod = el[1+inol];
+          new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
+          db( NODE, inod, idum, &tar_coord[inol*ndim], ldum, VERSION_NEW, GET );
+          for ( idim=0; idim<ndim; idim++ ) {
+            if ( materi_displacement ) tar_coord[inol*ndim+idim] +=
+              new_node_dof[dis_indx+idim*nder];
+            if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] +=
+              new_node_dof[vel_indx+idim*nder]*dtime;
+            centroid[idim] += tar_coord[inol*ndim+idim]/nnol;
+          }
+        }
+        double radius = 0., work_c[MDIM];
+        for ( inol=0; inol<nnol; inol++ ) {
+          tmp = array_distance( centroid, &tar_coord[inol*ndim], work_c, ndim );
+          if ( tmp>radius ) radius = tmp;
+        }
+        contact_cache_radius[itar] = radius;
+      }
+    }
+
     if ( max_node>=0 ) {
       next_of_loop = get_new_int(1+max_node);
       parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
@@ -239,6 +287,13 @@ void parallel_contact( void )
                  (use_contact_geometry&&contact_geometry_get(itar,
                   contact_geometry,contact_geometry_switch)) ) {
               if ( use_element_target ) {
+                if ( itar<contact_cache_n && contact_cache_radius[itar]>=0. ) {
+                  double work_c[MDIM];
+                  if ( array_distance( &contact_cache_centroid[itar*MDIM],
+                         cont_coord, work_c, ndim ) >
+                       CONTACT_CACHE_FACTOR*contact_cache_radius[itar] + 1.e-12 )
+                    continue;
+                }
                 if ( swit ) pri( "itar", itar );
                 db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
                 name = el[0]; nnol = length - 1; 
@@ -744,6 +799,8 @@ void parallel_contact( void )
       }
       delete[] next_of_loop;
     }
+    delete[] contact_cache_centroid;
+    delete[] contact_cache_radius;
 
     delete[] el;
     delete[] nodes;

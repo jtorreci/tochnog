@@ -2203,6 +2203,8 @@ extern char
 
   // for map routine
 extern long int map_version_from, map_version_to, map_always;
+void map_cache_build( void );
+void map_cache_free( void );
 
   // for post routines
 extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_node;

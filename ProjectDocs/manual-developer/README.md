@@ -758,3 +758,4 @@ page lists its own in "Differences with the Professional version".
 - [control_timestep](control_timestep.md) — default equilibrium iterations (mpc, delete geometry, coupled materi-groundflow) and the zero-velocity start of a new control index (C41, C145, C178).
 - [node_additions](node_additions.md) — `dof.cc` `parallel_new_dof_before()`: node mass gated by inertia_apply (`mass_factor`), gravity load added to the rhs, node_inertia node-mass fill removed (C179).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — `stress.cc` plasticity loop: Lade fixed point repeated with `inc_epe` when plastic (C119).
+- [point_search_prefilter](point_search_prefilter.md) — map.cc old-mesh cache and contact.cc bounding-sphere prefilter of point_el() (B4).

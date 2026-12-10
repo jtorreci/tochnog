@@ -737,3 +737,4 @@ page lists its own in "Differences with the Professional version".
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — Lade stress-dependent elasticity; stiffness at the end-of-step stress (C119).
 - [node_force](node_force.md) — `node_mass`: gravity load m*g always downwards, inertia only with the inertia applied; `node_inertia` never takes the node mass (C179).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — the stiffness of a plastic point belongs to the stress after the return (C119).
+- [point_search_prefilter](point_search_prefilter.md) — faster remesh mapping and element-target contact, identical results (B4).
