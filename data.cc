@@ -1294,10 +1294,17 @@ void data( long int task, double dtime, double time_current )
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_MULTI_LINEAR ) {
                     // table (z0 value0 z1 value1 ...); vertical coord:
                     // 1D -> x, 2D -> y, 3D -> z
+                    // C97 (2026-12-10): the whole record (its read length)
+                    // and ADDED to the value, as the other distributions;
+                    // it was called with length 0, which set the value to
+                    // 0 (tutorial_3 / tutorial_4 lost their initial
+                    // stresses; = Professional 02-08-2026, probe c97b m1)
                     long int vdim = ( ndim==1 ) ? 0 : ( ndim==2 ) ? 1 : 2;
+                    double tv = 0.;
                     table_xy( reset_value_spatial,
                       "CONTROL_RESET_VALUE_MULTI_LINEAR",
-                      spatial_nl[sdat]/2, coords[vdim], val );
+                      ldum, coords[vdim], tv );
+                    val += tv;
                   }
                 }
                 return val;

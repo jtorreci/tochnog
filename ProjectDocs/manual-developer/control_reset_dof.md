@@ -49,6 +49,12 @@
   argument. `control_reset_value_logarithmic_first` (2026 manual name) is
   a `db_number()` alias of `CONTROL_RESET_VALUE_LOGARITHMIC`.
   `_logarithmic_second` keeps `|...|` inside its ln (not measured).
+- `_multi_linear` (C97, 2026-12-10): `table_xy()` gets the record's
+  read length (`ldum`) and its value is ADDED to the reset value like the
+  other distributions. Before, it was called with `spatial_nl = 0`, so
+  `table_xy` returned 0 and every multi_linear reset wrote 0 (tutorial_3 /
+  tutorial_4 lost their geostatic stresses). Test
+  `control_reset_value_multi_linear1` (= Professional 02-08-2026).
 - Timing: the reset is gated per index (see
   `control_reset_dof_scoping.md`). A reset at a non-timestep index fires
   once, at its own control step; a reset whose index also carries a

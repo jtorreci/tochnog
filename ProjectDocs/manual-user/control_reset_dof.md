@@ -63,6 +63,14 @@ coefficients follow the same ordering as the space dimensions (1D: only
 | `_logarithmic_second ax bx cx dx ex fx gx ...` | `(ax+bx) e^(cx ln(dx (x+ex)/fx)) + gx` | 7 |
 | `_multi_linear z0 value0 z1 value1 ...` | multilinear table vs the vertical coordinate (1D: x, 2D: y, 3D: z) | pairs |
 
+Example — geostatic vertical stress from -154.96 at y = 0 to 0 at y = 8
+(linear interpolation between the pairs, constant outside them):
+
+```
+control_reset_dof                 101  -sigyy
+control_reset_value_multi_linear  101  0.0 -154.96 8.0 0.0
+```
+
 Example — reset `disx` to the x-coordinate:
 
 ```
