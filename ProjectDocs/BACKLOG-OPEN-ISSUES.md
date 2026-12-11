@@ -3522,6 +3522,27 @@ Original report:
   `slope_nonlocal_refine` hits it, SEGUIMIENTO line 2743).
 - **Severity**: LOW. **Effort**: medium (per-model gate; dynamic
   neighbour lists).
+- **Averaging gap narrowed (2026-12-11, scratch `c164u`)**: the gap is
+  not in the averaging weights. `validation_12` (kap at x = 1):
+  | variant | GNU | Professional |
+  |---|---|---|
+  | as given (radius 0.2) | 0.0065144 | 0.0064733 |
+  | uniform mesh h 0.01 | 0.0064983 | 0.0064309 |
+  | radius 0.001 (own node only) | 0.0134727 | 0.0139967 |
+  | no nonlocal records | 0.0148879 | 0.0148879 |
+  | no nonlocal, no visco_power | 0.0934259 | 0.0934259 |
+  The local model is equal; with a radius below the element size (no
+  neighbour, fn = nodal f) both programs move away from the local answer
+  and from each other. So the difference is in how the viscoplastic law
+  takes the nodal f / fn (GNU `set_stress()`: `f = new_unknowns[fn_indx]`,
+  the fn of the previous solve interpolated to the point and kept fixed
+  in the return; `nonlocal_apply()` after each solve in `top.cc`). At
+  the end of the Professional run fn equals f node by node (radius
+  0.001); in the GNU it lags (0.146421 / 0.146345). Refreshing fn after
+  the post-solve material pass (probe build) changes kap only 0.0134727
+  -> 0.0134907: not the cause. Next probes: when the Professional
+  evaluates fn inside a step (per iteration or per return iteration),
+  and whether it mixes the local f into the return.
 
 ### C165. A nested `parallel_sys_routine()` call deadlocks (F6 pool verifier, 2026-12-07) — RESOLVED 2026-12-08
 
