@@ -5,7 +5,9 @@
   (fixed 160 neighbours). The Professional 02-08-2026 runs it: kap
   0.0060435 (GNU 0.0061307; the averaging gap is older than C164: with
   100 elements GNU 0.0065144 / Professional 0.0064733, DIVERGENCES
-  NONLOCAL-AVERAGE). )
+  NONLOCAL-AVERAGE). C164 (2026-12-11): fn averaged before the element
+  loop (test nonlocal_visco_order1): GNU 0.0061568 (0.0061307 before);
+  the rest of the gap is the local visco law, BACKLOG C183. )
 echo -no
 number_of_space_dimensions 1
 materi_velocity
@@ -70,5 +72,5 @@ control_print_dof                      30  -separate_index
 )
 
 target_item  0   -post_point_dof 1 -kap
-target_value 0   0.00613065011316 1.e-9
+target_value 0   0.00615682363922 1.e-9
 end_data

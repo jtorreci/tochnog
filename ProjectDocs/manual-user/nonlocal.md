@@ -62,3 +62,10 @@ nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
   points inside `options_nonlocal_softvar` stopped the run with the same
   message. Test `nonlocal_softvar_dense1` (Masin clay, 20 x 20 quad4,
   radius 0.5); with fewer neighbours the results are unchanged.
+
+The nonlocal yield rule is averaged from the latest material state at
+the start of every equilibrium iteration and kept fixed while the
+viscoplastic law integrates the step, as in the Professional 02-08-2026.
+With large time steps this explicit use can overshoot (the stress of a
+yielding point may jump past the yield surface in one step); use smaller
+time steps for an accurate softening path (BACKLOG C164, C183).

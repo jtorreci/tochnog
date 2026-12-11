@@ -44,6 +44,22 @@ c164 (`validation_12`: name of the tension law = target kap; name of
 `-group_materi_plasti_vonmises` = the tension law diverges; no record =
 input error in the Professional).
 
+## Order of fn in a step (C164, 2026-12-11)
+
+`top.cc`: `nonlocal_apply()` (classic path, `nonloc.cc`) averages the
+nodal `f` into `fn` just before the `element_loop()` of every equilibrium
+iteration, and once more after the post-solve material pass (printed fn
+and start value of the next step). The viscoplastic return
+(`stress.cc` `set_stress()`) uses that `fn`, fixed during the return.
+Before, the average ran after the solve, so the post-solve material pass
+used the `fn` of the last iteration's own state instead of the `fn` that
+iteration used: a homogeneous visco bar never yielded (kap 0) and a
+two-element bar blew up (kap 201). With the new order the homogeneous bar
+equals the Professional 02-08-2026 to 1e-12 (test
+`nonlocal_visco_order1`). `validation_12` moves from 0.0065144 to 0.0065694
+(Professional 0.0064733): the remaining gap comes from the local
+viscoplastic tension law (BACKLOG C183).
+
 ## Pending
 
 - The gradient form in `plasti.cc` (`f += options_nonlocal * grad`) has

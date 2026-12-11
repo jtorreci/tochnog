@@ -12,7 +12,10 @@
   read kap of the previous global iteration at the integration point (the
   Professional rule measured on mohr_coul_hardening_softening), so the
   targets moved: kap 0.00658466947, sigxx 0.121022113, fn 0.107139624
-  (before 0.00655852440, 0.115506986, 0.102882136). )
+  (before 0.00655852440, 0.115506986, 0.102882136).
+  C164 (2026-12-11): fn averaged before the element loop: kap
+  0.00649652732, sigxx 0.113690902, fn 0.101971066 (before 0.00658466947,
+  0.121022113, 0.107139624). )
 
 echo -no
 number_of_space_dimensions 1
@@ -83,9 +86,9 @@ control_print                          20  -time_current -post_node_rhside_ratio
 )
 
 target_item 0  -post_point_dof 1 -kap
-target_value 0  0.00658466947498 1.e-8
+target_value 0  0.00649652732239 1.e-8
 target_item 1  -post_point_dof 1 -sigxx
-target_value 1  0.121022113392 1.e-7
+target_value 1  0.113690901744 1.e-7
 target_item 2  -post_point_dof 1 -fn
-target_value 2  0.107139624112 1.e-7
+target_value 2  0.101971065938 1.e-7
 end_data

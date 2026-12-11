@@ -874,6 +874,16 @@ void top( void )
 				  find_local_softvar=0;
 				  calc_nonlocal_softvar();
 			    }
+                            // C164 (2026-12-11): the nonlocal yield rule fn is
+                            // averaged from the nodal f of the latest material
+                            // evaluation just before the element loop uses it
+                            // (Professional 02-08-2026). It used to be averaged
+                            // after the solve, so the post-solve material pass
+                            // took the fn of the last loop iteration's state
+                            // instead of the fn that iteration used: a
+                            // homogeneous visco bar never yielded and a
+                            // two-element bar blew up.
+                            nonlocal_apply();
                             if ( print_where==-YES ) pri( "Where: before element_loop." ); 
                             element_loop(); 
                             if ( print_where==-YES ) pri( "Where: after element_loop." ); 
@@ -901,7 +911,6 @@ void top( void )
                           // behind when the masters are free unknowns)
                           mpc_node_apply();
                           locate();
-                          nonlocal_apply();
                           post_node_rhside_fixed_free();
                           db( POST_NODE_RHSIDE_RATIO, 0, idum, &post_node_rhside_ratio, 
                             ldum, VERSION_NORMAL, GET );
@@ -959,6 +968,9 @@ void top( void )
                         slide();
                         parallel_sys_routine( &parallel_new_dof_diagonal );
                         mpc_node_apply();
+                        // C164: fn of the final state (printed, and the start
+                        // value of the next step; = Professional fn = f)
+                        nonlocal_apply();
                         // C110: the reported post_node_rhside_fixed / _free
                         // / _ratio of the final residual, as the
                         // Professional; the iteration control above used
