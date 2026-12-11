@@ -1,0 +1,70 @@
+( C182 (2026-12-11): node_rhside of the recovered materi dofs. A 2x2
+  quad4 mesh, von Mises 5, node 9 pressed down by 0.02. The Professional
+  02-08-2026 reports for every recovered dof the absolute numerator, the
+  sum over the adjacent elements of their nodal values: node_rhside =
+  node_lhside * node_dof with node_lhside the number of elements, node 2:
+  2, node 5: 4, as for the stress slots. Targets are the Professional
+  values. Before C182 the GNU reported the residual of its incremental
+  update in the strain, f and work slots: node 5 eptyy -0.1079,
+  f 0.24. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_strain_elasti
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_work
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.5 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+bounda_dof 1  1 -velx
+bounda_time 1  0. 0. 100. 0.
+bounda_dof 2  1 -vely
+bounda_time 2  0. 0. 100. 0.
+bounda_dof 3  2 -vely
+bounda_time 3  0. 0. 100. 0.
+bounda_dof 4  3 -vely
+bounda_time 4  0. 0. 100. 0.
+bounda_dof 5  9 -vely
+bounda_time 5  0. -1. 100. -1.
+group_type 0  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.25
+group_materi_plasti_vonmises 0  5.
+solver -matrix_iterative_bicg
+control_timestep 10 1.e-2 2.e-2
+target_item 0 -node_rhside 2 -eptyy
+target_value 0 -4.503248719082e-03 1.e-12
+target_item 1 -node_rhside 2 -eppxx
+target_value 1 -6.398058884561e-04 1.e-12
+target_item 2 -node_rhside 2 -f
+target_value 2 -3.607140262259 1.e-8
+target_item 3 -node_rhside 5 -eptyy
+target_value 3 -5.263713849019e-03 1.e-12
+target_item 4 -node_rhside 5 -epexx
+target_value 4 7.511967964824e-03 1.e-12
+target_item 5 -node_rhside 5 -eppxx
+target_value 5 8.733945240441e-04 1.e-12
+target_item 6 -node_rhside 5 -f
+target_value 6 -6.347999276050 1.e-8
+target_item 7 -node_rhside 5 -work
+target_value 7 1.933003564895e-02 1.e-12
+target_item 8 -node_rhside 5 -sigyy
+target_value 8 -3.648955897710 1.e-8
+target_item 9 -node_dof 5 -eptyy
+target_value 9 -1.315928462255e-03 1.e-12
+end_data

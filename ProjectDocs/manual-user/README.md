@@ -738,3 +738,4 @@ page lists its own in "Differences with the Professional version".
 - [node_force](node_force.md) — `node_mass`: gravity load m*g always downwards, inertia only with the inertia applied; `node_inertia` never takes the node mass (C179).
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — the stiffness of a plastic point belongs to the stress after the return (C119).
 - [point_search_prefilter](point_search_prefilter.md) — faster remesh mapping and element-target contact, identical results (B4).
+- [node_rhside](node_rhside.md) — reported node_rhside: residual for solved dofs, sum of the element nodal values for recovered strain, stress, f and work (C182).

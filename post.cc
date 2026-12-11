@@ -735,6 +735,60 @@ void parallel_post_node( void )
 
 // post_node_rhside_fixed / _free (6.948, 6.949): the signed sum of
 // node_rhside over the prescribed / free nodes, per principal dof.
+// C182 (2026-12-11): the reported node_rhside of the incrementally
+// recovered materi dofs. The GNU recovers the strain tensors (total,
+// elastic, plastic, per-model plastic), f and work with the incremental
+// lumped form (general.cc / materi.cc), so their node_rhside slot is the
+// residual of that update (about 0). The Professional 02-08-2026 reports
+// the absolute recovery numerator, the sum over the adjacent elements of
+// their nodal values, as for the stress and kappa slots (2x2 quad4 mesh,
+// elastic and von Mises: node_rhside = node_lhside * node_dof, node_lhside
+// = number of elements). This sets those slots, after the step, to
+// node_dof times the absolute stress-recovery denominator of the node
+// (the stress slot of NODE_LHSIDE, the same weights). Only the reported
+// values change: the solution never reads them again (bounda_time
+// _until_force and post_node_rhside_ratio use principal dofs only).
+void node_rhside_recovered_absolute( void )
+
+{
+  long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, ldum=0,
+    dof_type[MUKNWN];
+  double ddum[1];
+
+  if ( !materi_stress || stres_indx<0 || !stress_recovery_absolute ) return;
+  if ( !db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL,
+       GET_IF_EXISTS ) ) return;
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ||
+         !db_active_index( NODE_RHSIDE, inod, VERSION_NORMAL ) ||
+         !db_active_index( NODE_LHSIDE, inod, VERSION_NORMAL ) ) continue;
+    double *node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
+    double *node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
+    double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
+    double denominator = node_lhside[stres_indx/nder];
+    if ( denominator==0. ) continue;
+    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*nder;
+      long int t = dof_type[iuknwn];
+      if ( t==-MATERI_STRAIN_TOTAL || t==-MATERI_STRAIN_ELASTI ||
+           t==-MATERI_STRAIN_PLASTI || t==-MATERI_PLASTI_F ||
+           t==-MATERI_WORK ||
+           t==-MATERI_STRAIN_PLASTI_HARDSOIL ||
+           t==-MATERI_STRAIN_PLASTI_CAP ||
+           t==-MATERI_STRAIN_PLASTI_COMPRESSION ||
+           t==-MATERI_STRAIN_PLASTI_DIPRISCO ||
+           t==-MATERI_STRAIN_PLASTI_DRUCKPRAG ||
+           t==-MATERI_STRAIN_PLASTI_CAMCLAY ||
+           t==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ||
+           t==-MATERI_STRAIN_PLASTI_MOHR_COUL ||
+           t==-MATERI_STRAIN_PLASTI_TENSION ||
+           t==-MATERI_STRAIN_PLASTI_VONMISES )
+        node_rhside[ipuknwn] = node_dof[iuknwn] * denominator;
+    }
+  }
+}
+
 // post_node_rhside_ratio (6.950): per principal dof the mean |node_rhside|
 // of the free nodes over that of the fixed nodes (the mean free value when
 // the fixed one is below EPS_RHSIDE_FIXED, and always with the method

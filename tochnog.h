@@ -2804,6 +2804,7 @@ void      post_global( void );
 void      post_integrate( void );
 void      post_force_edge_summed_calculate( void );
 void      post_node_rhside_fixed_free( void );
+void      node_rhside_recovered_absolute( void );
 void      pri( const char *s );
 void      pri( const char *s, const char *st );
 void      pri( const char *s, int i );
