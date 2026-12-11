@@ -93,6 +93,15 @@ minimal and the full binary.
 OpenBLAS (BSD-3-Clause), optional at run time. AMGCL (MIT). Intel oneMKL (proprietary ISSL, private builds only). SuperLU (BSD),
 SuiteSparse (LGPL / GPL / BSD), see `matrix_cholmod_umfpack`.
 
+## PETSc (not built, B8)
+
+`tnpetsc.h` keeps `PETSC_USE 0`; `so_petsc.c` is entirely inside `#if
+PETSC_USE` and `TN_SOLVERS` has no PETSc option. A `-matrix_iterative_petsc`
+input stops with `Error: set PETSC_USE to 1 in tnpetsc.h`. Owner decision
+2026-12-11: not built (the Professional 02-08-2026 has no PETSc; enabling
+it needs MPI + PETSc and switches SuperLU off in `so.cc`). The legacy path
+stays as it is; DIVERGENCES SOLVER-PETSC (class C).
+
 ## Pending
 
 - MKL PARDISO: analysis reuse across steps (phase 22/33 with the kept

@@ -140,6 +140,13 @@ the SuperLU banner appears in the output (the direct solver ran).
 
 ## Differences with the Professional version
 
+- **PETSc** (BACKLOG B8, decided 2026-12-11). The legacy GNU solver type
+  `-matrix_iterative_petsc` (with `control_options_solver_petsc_ksptype`
+  / `_pctype`) is accepted by the input reader, but the distributed
+  build does not include PETSc: the run stops with `Error: set
+  PETSC_USE to 1 in tnpetsc.h`. The Professional has no PETSc solver at
+  all. Use `-matrix_iterative_bicg` or a direct solver instead.
+
 - `control_solver_bicg_stop` / `solver_bicg_stop` precedence. The GNU
   reads, last one wins: `solver_bicg_stop`, then
   `control_solver_bicg_stop 0 ...`, then `control_solver_bicg_stop` with
