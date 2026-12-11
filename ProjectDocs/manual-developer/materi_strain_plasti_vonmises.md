@@ -40,28 +40,26 @@ other models are 0 (`strain_plasti_model_check` in
   because the change would alter existing output.
 - Combined models are not split per yield surface.
 
-## Flow-rule derivative step (C181, 2026-12-10, deferred as class B 2026-12-11)
+## Flow-rule derivative step (C181, resolved 2026-12-11)
 
 `plasti.cc` `plasti_rule()` `GET_FLOW_RULE_GRAD` builds the flow
-direction by central differences with the relative step `EPS_SIG`
-(1e-5) times the stress norm. The Professional 02-08-2026 uses 1e-2: its
-von Mises plastic strain has a small volumetric part, growing with
-(|sig|/|s|)^2 (confined compression probes `b6/e1`; a GNU build with
-`-DEPS_SIG=1.e-2` matches to 11 digits). `EPS_SIG` is now wrapped in
-`#ifndef` so a study build can override it; the default is unchanged
-because 22 suite checks of other laws change with 1e-2 (BACKLOG C181,
-DIVERGENCES FLOW-DERIVATIVE-STEP).
+direction by central differences with a relative step times the stress
+norm. The step is `EPS_SIG_VONMISES` (1e-2) when the active law is
+`GROUP_MATERI_PLASTI_VONMISES` and `EPS_SIG` (1e-5) for every other law.
+Both constants are wrapped in `#ifndef`, so a study build can override
+them (`-DEPS_SIG=...`, `-DEPS_SIG_VONMISES=...`). No input record
+selects the step.
 
-The 2026-12-11 study compared those checks with the Professional: only
-von Mises matches 1e-2 to round-off; the exact Mohr-Coulomb return and
-some hardening-soil / wall cases move away, the rest are inconclusive.
-Decision (owner, 2026-12-11): keep 1e-5 for every law, class B.
+The Professional 02-08-2026 uses 1e-2: its von Mises plastic strain has
+a small volumetric part, growing with (|sig|/|s|)^2. With the 1e-2 step
+the GNU equals it to round-off (confined compression probe, test
+`vonmises_flow_step_confined1`; with C180 the `ho_mech3` 4x4 cut and
+`control_repeat_first_step_velocity1` to 1e-12). The other laws keep
+1e-5: the 2026-12-11 study (BACKLOG C181) found no consistent gain for
+them, and the exact Mohr-Coulomb return moves away from the exact answer
+with 1e-2.
 
-Future option, not implemented: use the 1e-2 step for von Mises only (a
-law-dependent step in `plasti_rule()`, e.g. a second constant selected
-when the active yield function is `GROUP_MATERI_PLASTI_VONMISES`). It
-would make the GNU equal to the Professional for von Mises: the confined
-compression probes and, together with C180, the 4x4 `ho_mech3` cut match
-to 1e-11 (about 0.2 % on sigxx under high mean stress today). Cost: a
-special case in the generic flow-rule code, and the von Mises suite
-targets that depend on a deviatoric flow must be re-derived.
+Hardcoded parameters: `EPS_SIG` 1e-5, `EPS_SIG_VONMISES` 1e-2.
+Pending refactoring: the law-dependent step is a single `if` on
+`plasti_type`; a per-law step table would be cleaner if more laws need
+their own step.

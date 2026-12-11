@@ -1,0 +1,44 @@
+( C181 (2026-12-11): von Mises flow direction step. Confined compression
+  of a 2x2 quad4 block (E 210000, nu 0.3, von Mises 3 with Nadai
+  200 0.05 0.005), top vely -0.01 at t 1. The flow direction is a central
+  difference with the relative step 1e-2 for von Mises, as in the
+  Professional 02-08-2026: its plastic strain has a small volumetric part
+  (eppxx + eppyy + eppzz = -1.67e-5). Professional: node 1 sigxx
+  -1680.377548356, eppxx 0.002914831209418, eppyy -0.005846321092579.
+  GNU before (step 1e-5, deviatoric flow): sigxx -1683.2928, eppxx
+  0.0029204, eppyy -0.0058408. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_stress
+end_initia
+geometry_line 1 0 -1 0 2 1.e-3
+geometry_line 2 -1 0 2 0 1.e-3
+geometry_line 4 -1 1 2 1 1.e-3
+geometry_line 3 1 -1 1 2 1.e-3
+bounda_dof 1 -geometry_line 1 -velx
+bounda_time    1  0.0 0.0 100. 0.0
+bounda_dof 2 -geometry_line 2 -vely
+bounda_time    2  0.0 0.0 100. 0.0
+bounda_dof 4 -geometry_line 4 -vely
+bounda_time    4  0.0 -0.01 100. -0.01
+group_type 0  -materi
+group_materi_elasti_young 0  210000.
+group_materi_elasti_poisson 0  0.3
+group_materi_plasti_vonmises  0 3
+group_materi_plasti_vonmises_nadai 0 200 0.05 0.005
+bounda_dof 3 -geometry_line 3 -velx
+bounda_time 3 0.0 0.0 100. 0.0
+control_mesh_macro             10 -rectangle 0 2 2
+control_mesh_macro_parameters  10 0.5 0.5 1. 1.
+control_timestep               40  1.e-2 1.
+target_item 0 -node_dof 1 -sigxx
+target_value 0 -1680.377548356 1.e-6
+target_item 1 -node_dof 1 -eppxx
+target_value 1 0.002914831209418 1.e-12
+target_item 2 -node_dof 1 -eppyy
+target_value 2 -0.005846321092579 1.e-12
+end_data

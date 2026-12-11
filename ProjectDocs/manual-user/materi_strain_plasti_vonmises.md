@@ -42,10 +42,9 @@ When a group combines several models (for example Mohr-Coulomb with a
 tension cut-off), every active model's dof receives the total plastic
 strain of the point. GNU does not split the strain per yield surface.
 
-The flow direction of the plasticity laws is computed numerically. The
-Professional 02-08-2026 uses a larger difference step, so its von Mises
-plastic strain is not exactly volume-preserving: under high mean stress
-(confined compression) its stresses differ from the GNU by about 0.2 %
-(BACKLOG C181, DIVERGENCES FLOW-DERIVATIVE-STEP). This is a known
-difference kept on purpose for now (class B, 2026-12-11): the GNU
-keeps the smaller step, which gives an exactly deviatoric von Mises flow.
+The flow direction of the plasticity laws is computed numerically. For
+von Mises the difference step is the one of the Professional 02-08-2026,
+so the results equal it; a side effect is that the von Mises plastic
+strain is not exactly volume-preserving under a high mean stress (in
+confined compression its trace is about 0.2 % of its size). Nothing in
+the input selects this (BACKLOG C181).

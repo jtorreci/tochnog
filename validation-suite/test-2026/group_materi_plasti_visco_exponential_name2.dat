@@ -1,4 +1,6 @@
-(F5 T3 D2x: a model that is not named stays elasto-plastic {eppxx -2/3}.)
+(F5 T3 D2x: a model that is not named stays elasto-plastic {eppxx -2/3}.
+ C181 (2026-12-11): von Mises flow step 1e-2 as in the Professional
+ 02-08-2026 (plain von Mises bar: eppxx -0.6666749998437, equal).)
 echo -no
 number_of_space_dimensions 1
 materi_velocity
@@ -24,7 +26,7 @@ group_materi_plasti_visco_exponential_values 0 0.5 0.1
 control_timestep 0  0.5 0.5
 control_timestep 1  1. 1.
 target_item 0 -node_dof 2 -eppxx
-target_value 0 -0.666667 1.e-5
+target_value 0 -0.666674999844 1.e-9
 target_item 1 -node_dof 2 -sigxx
-target_value 1 -1.66667 1.e-5
+target_value 1 -1.66665000031 1.e-9
 end_data

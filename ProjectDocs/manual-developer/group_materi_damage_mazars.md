@@ -128,7 +128,7 @@ Target `dam = 0.471973` (tolerance 1e-5):
   the 2014 accumulation defect the GNU fixed on 2026-08-10): dam 0.36409.
   It differs whenever two or three principal strains are positive, also
   through a von Mises + damage path (bar with `vonmises 3e6`: GNU dam
-  0.925372, eppxx 1.87863e-4; Professional 0.96946, 1.368e-4). Guard
+  0.925365, eppxx 1.87868e-4; Professional 0.96946, 1.368e-4). Guard
   tests `test-2026/damage_mazars_eq_two_positive1`,
   `damage_mazars_vonmises1`. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

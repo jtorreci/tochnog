@@ -41,7 +41,7 @@ bounda_dof 1  -ra 1 6 -ra -velx
 force_gravity 0. -1.
 control_timestep 10  0.5 2.
 target_item 1  -node_dof 3 -eppyy
-target_value 1  -4.49833746604e-3 1.e-10
+target_value 1  -4.49856329769e-3 1.e-10
 target_item 2  -node_dof 3 -eppvoyy
-target_value 2  -4.49833746604e-3 1.e-10
+target_value 2  -4.49856329769e-3 1.e-10
 end_data

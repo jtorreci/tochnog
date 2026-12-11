@@ -1465,6 +1465,7 @@ run_ok "$T2026" contact_spring_cohesion_orientation1   # C143: user direction or
 run_ok "$T2026" spring2_truss_beam1   # C160 (2026-12-09): spring2 + truss_beam, Pro
 run_ok "$T2026" msf_post_point1   # C97 (2026-12-09): -force interpolated at post points, Pro
 run_ok "$T2026" control_repeat_first_step_velocity1   # C180 (2026-12-10): repeat re-entry starts from zero velocities, Pro
+run_ok "$T2026" vonmises_flow_step_confined1   # C181 (2026-12-11): von Mises flow step 1e-2, Pro
 run_ok "$T2026" group_materi_elasti_lade_step1   # C119 (2026-12-09): end-of-step Lade modulus, Pro
 run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force summed, Pro
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
@@ -2710,7 +2711,7 @@ run_ok "$T2026" membrane_eptzz_total2
 #   0.28610207515 (manual eps_eq = sqrt(sum <eps_i>+^2)); the Professional
 #   0.36409 (weights 4,2,1 on the ascending positive principal strains).
 #   damage_mazars_vonmises1 (C7b): damage_stress1 bar + von Mises 3e6, dam
-#   0.925372225695, eppxx 1.87863e-4; the Professional 0.96946 / 1.368e-4.
+#   0.925364601265, eppxx 1.87868e-4 (C181); the Professional 0.96946 / 1.368e-4.
 run_ok "$T2026" hypo_wolff_igs_oedometer1
 run_ok "$T2026" hypo_wolff_igs_oedometer2
 run_ok "$T2026" damage_mazars_eq_two_positive1

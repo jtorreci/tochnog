@@ -22,6 +22,13 @@
 #ifndef EPS_SIG
 #define EPS_SIG 1.e-5
 #endif
+// Relative central-difference step of the von Mises flow direction (C181):
+// the Professional 02-08-2026 uses 1e-2, which gives its von Mises plastic
+// strain a small volumetric part under a high mean stress. The other laws
+// keep EPS_SIG.
+#ifndef EPS_SIG_VONMISES
+#define EPS_SIG_VONMISES 1.e-2
+#endif
 #define EPS_DIR 1.e-10
 #define EPS_PRISCO_1 1.e-8
 #define EPS_PRISCO_2 1.e-5
@@ -1742,20 +1749,22 @@ void plasti_rule( long int element, long int gr,
       // use central differences to determine flow direction
   signorm = array_size( sig, MDIM*MDIM );
   if ( task==GET_FLOW_RULE_GRAD ) {
+    double eps_sig = EPS_SIG;
+    if ( plasti_type==GROUP_MATERI_PLASTI_VONMISES ) eps_sig = EPS_SIG_VONMISES;
     array_move( sig, sig_tmp, MDIM*MDIM );
     for ( i=0; i<MDIM*MDIM; i++ ) {
-      sig_tmp[i] += EPS_SIG * signorm;
+      sig_tmp[i] += eps_sig * signorm;
       plasti_rule( element, gr, plasti_on_boundary, 
         user_data, new_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
         GET_FLOW_RULE, plasti_type, sig_tmp, f_flow_right, rdum, ddum );
-      sig_tmp[i] -= 2. * EPS_SIG * signorm;
+      sig_tmp[i] -= 2. * eps_sig * signorm;
       plasti_rule( element, gr, plasti_on_boundary, 
         user_data, new_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
         GET_FLOW_RULE, plasti_type, sig_tmp, f_flow_left, rdum, ddum );
-      dir[i] = (f_flow_right-f_flow_left)/(2.*EPS_SIG*signorm);
-      sig_tmp[i] += EPS_SIG * signorm;
+      dir[i] = (f_flow_right-f_flow_left)/(2.*eps_sig*signorm);
+      sig_tmp[i] += eps_sig * signorm;
     }
   }
 
