@@ -46,4 +46,6 @@ The flow direction of the plasticity laws is computed numerically. The
 Professional 02-08-2026 uses a larger difference step, so its von Mises
 plastic strain is not exactly volume-preserving: under high mean stress
 (confined compression) its stresses differ from the GNU by about 0.2 %
-(BACKLOG C181, DIVERGENCES FLOW-DERIVATIVE-STEP, pending).
+(BACKLOG C181, DIVERGENCES FLOW-DERIVATIVE-STEP). This is a known
+difference kept on purpose for now (class B, 2026-12-11): the GNU
+keeps the smaller step, which gives an exactly deviatoric von Mises flow.

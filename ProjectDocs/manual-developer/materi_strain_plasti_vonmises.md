@@ -40,7 +40,7 @@ other models are 0 (`strain_plasti_model_check` in
   because the change would alter existing output.
 - Combined models are not split per yield surface.
 
-## Flow-rule derivative step (C181, 2026-12-10, open)
+## Flow-rule derivative step (C181, 2026-12-10, deferred as class B 2026-12-11)
 
 `plasti.cc` `plasti_rule()` `GET_FLOW_RULE_GRAD` builds the flow
 direction by central differences with the relative step `EPS_SIG`
@@ -51,3 +51,17 @@ von Mises plastic strain has a small volumetric part, growing with
 `#ifndef` so a study build can override it; the default is unchanged
 because 22 suite checks of other laws change with 1e-2 (BACKLOG C181,
 DIVERGENCES FLOW-DERIVATIVE-STEP).
+
+The 2026-12-11 study compared those checks with the Professional: only
+von Mises matches 1e-2 to round-off; the exact Mohr-Coulomb return and
+some hardening-soil / wall cases move away, the rest are inconclusive.
+Decision (owner, 2026-12-11): keep 1e-5 for every law, class B.
+
+Future option, not implemented: use the 1e-2 step for von Mises only (a
+law-dependent step in `plasti_rule()`, e.g. a second constant selected
+when the active yield function is `GROUP_MATERI_PLASTI_VONMISES`). It
+would make the GNU equal to the Professional for von Mises: the confined
+compression probes and, together with C180, the 4x4 `ho_mech3` cut match
+to 1e-11 (about 0.2 % on sigxx under high mean stress today). Cost: a
+special case in the generic flow-rule code, and the von Mises suite
+targets that depend on a deviatoric flow must be re-derived.
