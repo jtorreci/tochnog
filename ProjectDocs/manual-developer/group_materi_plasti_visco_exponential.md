@@ -95,15 +95,16 @@ Verified on the Professional 02-08-2026 (1D bar, tension 1, visco_power
   `f(lambda)` the yield value after the increment `dt lambda dir`. Since f
   decreases with lambda, `g = lambda - rate` is increasing: one root.
 - Locals `vis_lo/vis_hi` (bracket: last lambda with g < 0 / g >= 0),
-  `vis_glo/vis_ghi`, `vis_gprev`, `vis_hi_set`, `vis_side` (Illinois
+  `vis_glo/vis_ghi`, `vis_flo/vis_fhi` (C183), `vis_hi_set`, `vis_side` (Illinois
   halving of the retained end). The first iterate is the plain rate at the
   trial state (lambda 0 is the lower end, g = -rate).
-- Rule: the plain substitution `lambda = rate` is kept while |g| at least
-  halves and the new value lies in the closed bracket (a saturated
-  exponent hits the root exactly, g = 0); otherwise the Illinois regula
-  falsi point, or bisection if it leaves the open bracket. Convergence and
-  the iteration cap are unchanged (`EPS_F`, `EPS_EPS_F`, `max_iter_visco`
-  10 / `materi_plasti_maximum_iterations`).
+- Rule (C183, 2026-12-11): the Illinois regula falsi point, or
+  bisection if it leaves the open bracket. C117 kept the plain
+  substitution while |g| at least halved; C183 dropped it (slow for
+  `E eta dt` < 1, cycling with the Macaulay power rate). Convergence is
+  now `|lambda - rate| <= 1e-10 (|lambda| + |rate|)` and the cap
+  `max_iter_visco` 30 / `materi_plasti_maximum_iterations` (see
+  `group_materi_plasti_visco_power.md`, "Converged return").
 - Before, the plain substitution fell into a two-value cycle with large
   steps (1D bar, E 2, vonmises 1, gamma 0.5, alpha 1, dt 0.5 then 1:
   lambda 1.0156 / 0.0643) and the result was the branch where the cap

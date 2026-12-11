@@ -1,0 +1,72 @@
+( C183 (2026-12-11): converged return of group_materi_plasti_visco_power.
+  Three separate bar2 elements, tension strength 1, one step dt 0.1 from
+  zero stress with an elastic trial f_tr = 0.1. The backward Euler step
+  solves lambda = eta <f>^p with f = f_tr - E dt lambda:
+  bar 1 (nodes 1-2): E 1e4, eta 1, p 1, a = E eta dt = 1000:
+    f = 0.1/1001, eppxx = (0.1 - f)/1e4.
+  bar 2 (nodes 3-4): E 1e3, eta 0.01, p 1, a = 1: f = 0.05, eppxx 5e-5.
+  bar 3 (nodes 5-6): E 1e3, eta 1, p 2: 100 f^2 + f - 0.1 = 0,
+    f = (sqrt(41)-1)/200, eppxx = (0.1 - f)/1e3.
+  Before C183 the GNU accepted a stagnated iteration when the tension f
+  saturated at -1 (bar 1: f -1, eppxx 8.3e-4), took the first
+  substitution as converged when it landed on f 0 (bar 2: f 0) and gave
+  a positive rate for f < 0 with p 2 (bar 3: f -1, eppxx 0.1).
+  Professional 02-08-2026 (class D, DIVERGENCES C183-VISCO-RETURN):
+  bar 1 f -1, eppxx 6.87e-3; bar 2 f 0, eppxx 1e-4; bar 3 f -0.566. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+node 3 2.
+node 4 3.
+node 5 4.
+node 6 5.
+element 1 -bar2 1 2
+element 2 -bar2 3 4
+element 3 -bar2 5 6
+element_group 1 1
+element_group 2 2
+element_group 3 3
+bounda_dof   0  1 3 5 -velx
+bounda_time  0  0. 0. 100. 0.
+bounda_dof   1  2 -velx
+bounda_time  1  0. 1.1e-3 100. 1.1e-3
+bounda_dof   2  4 6 -velx
+bounda_time  2  0. 1.1e-2 100. 1.1e-2
+group_type 1   -materi
+group_type 2   -materi
+group_type 3   -materi
+group_materi_elasti_young  1   1.e4
+group_materi_elasti_young  2   1.e3
+group_materi_elasti_young  3   1.e3
+group_materi_memory  1   -total_linear
+group_materi_memory  2   -total_linear
+group_materi_memory  3   -total_linear
+group_materi_plasti_tension 1 1.0
+group_materi_plasti_tension 2 1.0
+group_materi_plasti_tension 3 1.0
+group_materi_plasti_visco_power  1  1. 1.
+group_materi_plasti_visco_power  2  0.01 1.
+group_materi_plasti_visco_power  3  1. 2.
+control_timestep 10  0.1 0.1
+target_item 0 -node_dof 2 -f
+target_value 0 9.99000999001e-05 1.e-12
+target_item 1 -node_dof 2 -eppxx
+target_value 1 9.99000999001e-06 1.e-15
+target_item 2 -node_dof 4 -f
+target_value 2 0.05 1.e-10
+target_item 3 -node_dof 4 -eppxx
+target_value 3 5.e-05 1.e-13
+target_item 4 -node_dof 6 -f
+target_value 4 0.0270156211872 1.e-10
+target_item 5 -node_dof 6 -eppxx
+target_value 5 7.29843788128e-05 1.e-13
+end_data

@@ -25,6 +25,10 @@ plasti_dir` (`stress.cc`, "plastic strain part"). With `f_ref = 1` the
 power law reproduces the manual 2.2.11 form `eps_dot^plas_kl =
 eta*(f)^p * d f_flow/d sigma_kl`.
 
+Rate function `visco_power_rate()` (stress.cc, C183): `eta *
+(f/f_ref)^p` for `f > 0`, 0 for `f <= 0` (Macaulay bracket), the plain
+power when `group_materi_plasti_visco_always -yes`.
+
 The two record branches are exclusive: `group_materi_plasti_visco_
 exponential` (fixed 2-value) is tested first, then the power record.
 
@@ -40,9 +44,8 @@ and kap hardening; target kap = 0.0065 met). Legacy 3-value inputs
 
 ## Pending
 
-- `group_materi_plasti_visco_power_name` / `_value` (manual 6.749/6.750,
-  per-plasticity-model visco parameters) are not implemented (records
-  not registered).
+- None (`group_materi_plasti_visco_power_name` / `_value` were added
+  in F5 T3 D2, see their own page).
 
 ## Hardcoded data
 
@@ -58,3 +61,33 @@ previous step; 0 in the first step) before BACKLOG C33 was resolved.
 Verified on the Professional 02-08-2026 (1D bar, tension 1, visco_power
 0.1 1, dt 0.5 then 1: sigxx 2.666667, old GNU 2.818182); test
 `test-2026/materi_plasti_visco_power_dt1`.
+
+## Converged return (C183, 2026-12-11)
+
+`set_stress()` solves `g(lambda) = lambda - rate(f(lambda)) = 0` per
+step (power and exponential laws):
+
+- Convergence: `|lambda - rate| <= EPS_VISCO_RESIDUAL (1e-10) *
+  (|lambda| + |rate|)`. The rate-independent tests (`|f| < EPS_F`,
+  `|f - f_previous| < EPS_EPS_F*EPS_F`) are kept only for plasticity
+  without visco. They accepted wrong states: the first substitution
+  landing on `f = 0` (`E eta dt = 1`: f 0 instead of f_tr/2), and two
+  iterates on the tension cap `f = -t` after an overshoot (E 1e4, dt 0.1:
+  eppxx 8.3e-4 instead of 1e-5).
+- Iterate: the first one is `lambda = rate(f_tr)`, which always lies
+  above the root, so the bracket `[0, rate(f_tr)]` exists from the second
+  iteration; then always the Illinois regula falsi step (exact for a
+  linear g). The plain substitution of C117 contracted only by
+  `E eta dt` per iteration and, with the Macaulay rate, landed on the lower
+  end `lambda = 0` and cycled.
+- When the upper end has `f <= 0` (rate 0, g = lambda) and the lower
+  end `f > 0`, the next iterate is the chord of `f` to `f = 0` (power law
+  without `visco_always`): Illinois only halves lambda there.
+- `max_iter_visco` 30 (was 10; `p = 2` needs about 12 iterations), 2 with
+  `materi_plasti_f_nonlocal` (the nonlocal fn is fixed in the step, so
+  the second iteration has `g = 0`).
+- Test `test-2026/visco_power_return1` (three bars, one step: E eta dt
+  1000, 1 and p 2 against the closed-form backward Euler values; RED old
+  binary: f -1 / 1.6e-13 / -1).
+- Professional 02-08-2026: class D `C183-VISCO-RETURN` (not converged
+  for E eta dt > ~1).

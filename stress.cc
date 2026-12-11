@@ -41,6 +41,22 @@ extern "C"
 #define EPS_TMP 1.e-1
 #define EPS_LAMBDA 1.e-3
 #define EPS_VISCO 3.
+// relative tolerance of the viscoplastic return lambda = rate(f(lambda))
+// (C183): the step is converged when |lambda - rate| is this small
+#define EPS_VISCO_RESIDUAL 1.e-10
+
+// Rate of group_materi_plasti_visco_power, eta <f/f_ref>^p (C183). The
+// Macaulay bracket <f> = max(f,0) keeps the rate zero below the yield
+// surface (for p 2 the plain power gave a positive rate for f < 0 and the
+// return ran away). group_materi_plasti_visco_always -yes keeps the plain
+// power, which also flows below the surface.
+static double visco_power_rate( double eta, double f, double f_ref,
+  double p, long int always )
+
+{
+  if ( f<=0. && always==-NO ) return 0.;
+  return eta * scalar_power( f/f_ref, p );
+}
 
 // materi_compression_cutoff - group_materi_plasti_compression_direct
 // (+_visco) (manual Professional 6.694/6.695): principal stresses lower
@@ -731,7 +747,7 @@ void set_stress( long int element, long int gr,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
   // C117 (2026-12-06): bracket of the viscoplastic rate equation
   // g(lambda) = lambda - rate(f(lambda)), increasing in lambda
-  double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_gprev=0.;
+  double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_flo=0., vis_fhi=0.;
   long int vis_hi_set=0, vis_side=0;
   double lambda=0., deps_size=0., lambda_new=0., lambda_previous=0., 
     tmp=0., tmp_old=0., tmp_inc=0., tmp_new=0., 
@@ -1674,10 +1690,12 @@ void set_stress( long int element, long int gr,
   deps_size = array_size( inc_ept, MDIM*MDIM );
   if ( deps_size<EPS_SIZE ) deps_size = EPS_SIZE;
 
+  // C183 (2026-12-11): 30 (was 10) for the local viscoplastic return,
+  // which converges on lambda = rate(f); a power p 2 needs ~12 iterations
   if ( materi_plasti_f_nonlocal )
     max_iter_visco = 2;
   else
-    max_iter_visco = 10;
+    max_iter_visco = 30;
   max_iter_ep = MAX_PLASTI_ITER;
 
   // user-specified maximum number of plastic iterations on
@@ -2293,10 +2311,10 @@ void set_stress( long int element, long int gr,
           }
           else {
             assert( plasti_visco_power[0]>0. );
-            lambda = eta * scalar_power(f/f_ref,p);
+            lambda = visco_power_rate( eta, f, f_ref, p, viscoplasti_always );
           }
             // C117: lambda 0 (the trial state) is below the root
-          vis_lo = 0.; vis_glo = -lambda; vis_gprev = -lambda;
+          vis_lo = 0.; vis_glo = -lambda; vis_flo = f;
           vis_hi = vis_ghi = 0.; vis_hi_set = 0; vis_side = 0;
         }
         else {
@@ -2328,7 +2346,34 @@ void set_stress( long int element, long int gr,
         pri( "lambda", lambda );
         pri( "f", f );
       }
-      if ( scalar_dabs(f)<EPS_F || scalar_dabs(f-f_previous)<EPS_EPS_F*EPS_F ) {
+        // C183 (2026-12-11): a viscoplastic step is converged when it solves
+        // lambda = rate(f(lambda)). The yield tests of the rate-independent
+        // return accepted wrong states: |f| < EPS_F when the first
+        // substitution landed on f 0 (E eta dt = 1: f 0 instead of
+        // f_tr/2), and |f - f_previous| small when the tension f saturated
+        // at -t after an overshoot (two compressive iterates: f -1, eppxx
+        // 83 times the backward Euler value). The Professional 02-08-2026
+        // overshoots for E eta dt > 1 (class D, DIVERGENCES
+        // C183-VISCO-RETURN).
+      double vis_rate = 0.;
+      long int vis_converged = 0;
+      if ( viscoplasti ) {
+        if ( plasti_visco_exponential[0]>0. ) {
+          tmp = alpha*f;
+          if ( tmp>visco_limit ) tmp = visco_limit;
+          vis_rate = gamma * (-pressure) * exp(tmp);
+        }
+        else {
+          assert( plasti_visco_power[0]>0. );
+          vis_rate = visco_power_rate( eta, f, f_ref, p, viscoplasti_always );
+        }
+        vis_converged = scalar_dabs(lambda-vis_rate) <= EPS_VISCO_RESIDUAL *
+          ( scalar_dabs(lambda) + scalar_dabs(vis_rate) );
+      }
+      else
+        vis_converged = scalar_dabs(f)<EPS_F ||
+          scalar_dabs(f-f_previous)<EPS_EPS_F*EPS_F;
+      if ( vis_converged ) {
         array_add( work_inc_epp, total_inc_epp, total_inc_epp, MDIM*MDIM );
         plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data,
           hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
@@ -2347,43 +2392,50 @@ void set_stress( long int element, long int gr,
         }
       }
       else if ( viscoplasti ) {
-        double vis_rate = 0., vis_g = 0.;
+        double vis_g = 0.;
         lambda_previous = lambda; f_previous = f;
-        if ( plasti_visco_exponential[0]>0. ) {
-          tmp = alpha*f;
-          if ( tmp>visco_limit ) tmp = visco_limit;
-          vis_rate = gamma * (-pressure) * exp(tmp);
-        }
-        else {
-          assert( plasti_visco_power[0]>0. );
-          vis_rate = eta * scalar_power(f/f_ref,p);
-        }
           // C117 (2026-12-06): the step solves lambda = rate(f(lambda)).
           // f decreases with lambda and the rate increases with f, so
           // g = lambda - rate has one root. The plain substitution
-          // lambda <- rate(f) is kept while it contracts (|g| halves);
-          // with large steps it falls into a two-value cycle (C117: 1D
-          // bar, alpha 1, dt 1: 1.0156 / 0.0643 up to the iteration cap),
-          // then an Illinois regula falsi step inside the bracket of the
-          // root is taken instead.
+          // lambda <- rate(f) falls into a two-value cycle with large
+          // steps (C117: 1D bar, alpha 1, dt 1: 1.0156 / 0.0643 up to the
+          // iteration cap); an Illinois regula falsi step inside the
+          // bracket of the root is taken instead.
         vis_g = lambda - vis_rate;
         if ( vis_g<0. ) {
           if ( vis_side==-1 && vis_hi_set ) vis_ghi *= 0.5;
-          vis_lo = lambda; vis_glo = vis_g; vis_side = -1;
+          vis_lo = lambda; vis_glo = vis_g; vis_flo = f; vis_side = -1;
         }
         else {
           if ( vis_side==1 ) vis_glo *= 0.5;
-          vis_hi = lambda; vis_ghi = vis_g; vis_hi_set = 1; vis_side = 1;
+          vis_hi = lambda; vis_ghi = vis_g; vis_fhi = f; vis_hi_set = 1;
+          vis_side = 1;
         }
-        if ( !vis_hi_set || ( scalar_dabs(vis_g)<=0.5*scalar_dabs(vis_gprev) &&
-             vis_rate>=vis_lo && vis_rate<=vis_hi ) )
+          // C183 (2026-12-11): inside the bracket always the Illinois
+          // step. The plain substitution was kept while it contracted, but
+          // it contracts only by E eta dt per iteration (a 0.5: 10
+          // iterations leave 1e-3) and, with the Macaulay rate, lands on
+          // the lower end lambda 0 and cycles. The first substitution
+          // lambda = rate(f_tr) always lies above the root (the rate falls
+          // with lambda), so the bracket exists from the second iteration.
+        if ( !vis_hi_set )
           lambda = vis_rate;
+        else if ( vis_fhi<=0. && vis_flo>0. && vis_side==1 &&
+                  plasti_visco_exponential[0]<=0. &&
+                  viscoplasti_always==-NO ) {
+            // C183: at the upper end the Macaulay rate is zero (g = lambda),
+            // where Illinois only halves lambda (a tension f saturated at
+            // -t needs ~log2(E eta dt) halvings). The root has f > 0, so it
+            // lies below the zero of f: try the chord of f to f = 0.
+          lambda = vis_lo + vis_flo*( vis_hi - vis_lo )/( vis_flo - vis_fhi );
+          if ( !( lambda>vis_lo && lambda<vis_hi ) )
+            lambda = 0.5*( vis_lo + vis_hi );
+        }
         else {
           lambda = ( vis_lo*vis_ghi - vis_hi*vis_glo )/( vis_ghi - vis_glo );
           if ( !( lambda>vis_lo && lambda<vis_hi ) )
             lambda = 0.5*( vis_lo + vis_hi );
         }
-        vis_gprev = vis_g;
       }
       else {
         if      ( f>f_previous || f<0. ) {
