@@ -30,6 +30,11 @@ post_node 1 -node_rhside -average -ra 1 2 -ra
 
 ## Differences with the Professional version
 
+- `-node_rhside -sum` on a model with `materi_strain_total`: the
+  velocity and stress components equal the Professional 02-08-2026, the
+  total (and plastic) strain components do not: about 0 in the GNU,
+  small non-zero residuals in the Professional (BACKLOG C182, pending).
+
 - None known. The node range form stopped the GNU with "Length too small
   of : post_node" until 2026-12-08 (BACKLOG C175); `-sum` / `-average`
   over a range, `-all`, a node number and a geometry point are equal to
