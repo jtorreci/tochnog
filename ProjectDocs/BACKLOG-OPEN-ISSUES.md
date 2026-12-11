@@ -4206,6 +4206,27 @@ Original report:
   di Prisco, Mohr-Coulomb exact return, visco, damage, tension). Each needs
   a Professional comparison before the switch. `plasti.cc` now accepts
   `-DEPS_SIG=` for that study (default unchanged).
+- **Study 2026-12-11** (scratch `b6/c181.py`: GNU 1e-5, GNU 1e-2 and the
+  Professional on the 22 inputs, comments and targets stripped and
+  `bounda_unknown` -> `bounda_dof` for the Professional): no global switch.
+  - Closer with 1e-2: di Prisco `density2` (sigxx gap 0.019 -> 0.0027),
+    `bounda_factor_index1` (node 3 sigxy).
+  - Closer with 1e-5: `bounda_index1`, `bounda_hardsoil1`; the exact
+    Mohr-Coulomb return (`mc_return_exact1/2`, a deliberate divergence
+    MC-RETURN-PRO) moves 5e-5 away from the exact answer with 1e-2.
+  - Mixed: `hardsoil_asymptote1` (sigxx closer, sigyy farther), the
+    `mhardsoil_plast` family (Professional values from the test notes).
+  - Inconclusive (Professional gap far above the 1e-2 shift):
+    `maxwell_two_chains_state1` (0.2-0.7 %), `damage_mazars_vonmises1`,
+    `group_time_strain_recovery_plasti1`, di Prisco `density1/3` (the
+    Professional ignores the density), `maximum_iterations_default1`
+    (non-converged points).
+  - Not runnable on the Professional (GNU dialect or rejected input):
+    `tension_norm2`, `visco_exponential_name2/5`, gencam bonded (3),
+    the hardsoil inputs with `number_of_integration_points` and GNU
+    `node_dof` order.
+  - Only von Mises shows the 1e-2 match to round-off. Pending: owner
+    decision between a von Mises-only step and keeping 1e-5 (class B).
 - **Severity**: LOW. **Effort**: medium.
 
 ### C178. tutorial_3 / tutorial_4 residual after C97 and C177 (2026-12-10) — RESOLVED (2026-12-10)
