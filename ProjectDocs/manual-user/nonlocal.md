@@ -53,19 +53,18 @@ nonlocal_name -group_materi_plasti_mohr_coul_hardening_softening
   "NONLOCAL_ITEM_SIZE in tochnog.h too small" (dense meshes such as the
   Professional `slope_nonlocal_refine`). Test `nonlocal_dense1`
   (`validation_12` with 600 elements, about 500 neighbours per node).
-- Difference with the Professional: the averaged results differ
-  slightly (kap of `validation_12`: GNU 0.0065144 / Professional
-  0.0064733 with 100 elements, 0.0061307 / 0.0060435 with 600); this
-  gap is older than C164 (DIVERGENCES NONLOCAL-AVERAGE).
+- The averaged results equal the Professional 02-08-2026 since
+  2026-12-12 (kap of `validation_12`: 0.0064733 with 100 elements,
+  0.0060435 with 600).
 - The integration-point (softvar) nonlocal path has no neighbour limit
   either since 2026-12-09 (C164): before, more than 160 integration
   points inside `options_nonlocal_softvar` stopped the run with the same
   message. Test `nonlocal_softvar_dense1` (Masin clay, 20 x 20 quad4,
   radius 0.5); with fewer neighbours the results are unchanged.
 
-The nonlocal yield rule is averaged from the latest material state at
-the start of every equilibrium iteration and kept fixed while the
-viscoplastic law integrates the step, as in the Professional 02-08-2026.
+The nonlocal yield rule is averaged from the material state at the end
+of the previous step and kept fixed through all the equilibrium
+iterations of the step, as in the Professional 02-08-2026.
 With large time steps this explicit use can overshoot (the stress of a
 yielding point may jump past the yield surface in one step); use smaller
 time steps for an accurate softening path (BACKLOG C164, C183).

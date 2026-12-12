@@ -1467,6 +1467,7 @@ run_ok "$T2026" msf_post_point1   # C97 (2026-12-09): -force interpolated at pos
 run_ok "$T2026" control_repeat_first_step_velocity1   # C180 (2026-12-10): repeat re-entry starts from zero velocities, Pro
 run_ok "$T2026" vonmises_flow_step_confined1   # C181 (2026-12-11): von Mises flow step 1e-2, Pro
 run_ok "$T2026" nonlocal_visco_order1   # C164 (2026-12-11): fn averaged before the element loop, Pro
+run_ok "$T2026" nonlocal_fn_step1   # C164 (2026-12-12): fn fixed through a step (averaged at the first iteration), Pro
 run_ok "$T2026" visco_power_return1   # C183 (2026-12-11): visco return converged on lambda = rate(f), Macaulay rate
 run_ok "$T2026" node_rhside_recovered1   # C182 (2026-12-11): node_rhside of recovered materi dofs = absolute numerator, Pro
 run_ok "$T2026" node_lhside1   # C184 (2026-12-12): node_lhside printed, 0 velocity, element count recovered dofs, Pro

@@ -875,15 +875,20 @@ void top( void )
 				  calc_nonlocal_softvar();
 			    }
                             // C164 (2026-12-11): the nonlocal yield rule fn is
-                            // averaged from the nodal f of the latest material
-                            // evaluation just before the element loop uses it
-                            // (Professional 02-08-2026). It used to be averaged
-                            // after the solve, so the post-solve material pass
-                            // took the fn of the last loop iteration's state
-                            // instead of the fn that iteration used: a
-                            // homogeneous visco bar never yielded and a
-                            // two-element bar blew up.
-                            nonlocal_apply();
+                            // averaged from the nodal f before the element
+                            // loop uses it (Professional 02-08-2026). It used
+                            // to be averaged only after the solve, so the
+                            // post-solve material pass took the fn of the
+                            // last iteration's state: a homogeneous visco bar
+                            // never yielded and a two-element bar blew up.
+                            // C164 (2026-12-12): only at the first iteration
+                            // of a step, from the nodal f of the previous
+                            // step; fn then stays fixed through the step's
+                            // iterations and its post-solve pass, as the
+                            // Professional (two-element softening bar: the
+                            // Professional yields one step after the elastic
+                            // fn turns positive, kap equal to 1e-12).
+                            if ( iteration==1 ) nonlocal_apply();
                             if ( print_where==-YES ) pri( "Where: before element_loop." ); 
                             element_loop(); 
                             if ( print_where==-YES ) pri( "Where: after element_loop." ); 

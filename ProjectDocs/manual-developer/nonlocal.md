@@ -47,9 +47,11 @@ input error in the Professional).
 ## Order of fn in a step (C164, 2026-12-11)
 
 `top.cc`: `nonlocal_apply()` (classic path, `nonloc.cc`) averages the
-nodal `f` into `fn` just before the `element_loop()` of every equilibrium
-iteration, and once more after the post-solve material pass (printed fn
-and start value of the next step). The viscoplastic return
+nodal `f` into `fn` just before the `element_loop()` of the first
+equilibrium iteration of a step (2026-12-12; before: of every iteration),
+and once more after the post-solve material pass (printed fn and start
+value of the next step). `fn` stays fixed through all the iterations of
+the step and its post-solve pass. The viscoplastic return
 (`stress.cc` `set_stress()`) uses that `fn`, fixed during the return.
 Before, the average ran after the solve, so the post-solve material pass
 used the `fn` of the last iteration's own state instead of the `fn` that
@@ -57,14 +59,24 @@ iteration used: a homogeneous visco bar never yielded (kap 0) and a
 two-element bar blew up (kap 201). With the new order the homogeneous bar
 equals the Professional 02-08-2026 to 1e-12 (test
 `nonlocal_visco_order1`). `validation_12` moves from 0.0065144 to 0.0065694
-(Professional 0.0064733): the remaining gap comes from the local
-viscoplastic tension law (BACKLOG C183).
+(Professional 0.0064733).
+
+2026-12-12: the Professional keeps `fn` of the previous step through the
+whole step. A two-element softening bar (radius 0.001, dt 2e-4, so
+E eta dt 0.2, where the Professional visco return converges) showed it
+yielding exactly one step after the elastic fn turned positive, while
+the GNU, refreshing fn at every iteration, yielded one step earlier.
+With fn averaged only at the first iteration the bar equals the
+Professional to 1e-12 (test `nonlocal_fn_step1`), and so does
+`validation_12`: kap 0.006473318154 (100 elements, test
+`nonlocal_name_law1`) and 0.006043461191 (600 elements, test
+`nonlocal_dense1`). The earlier attribution of the gap to C183 was wrong:
+the validation_12 plastic steps use dt 1e-4 (E eta dt 0.1).
 
 ## Pending
 
 - The gradient form in `plasti.cc` (`f += options_nonlocal * grad`) has
   no `nonlocal_name` gate.
-- The GNU / Professional averaging gap (DIVERGENCES NONLOCAL-AVERAGE).
 
 ## Neighbour lists without a limit (C164, 2026-12-09)
 

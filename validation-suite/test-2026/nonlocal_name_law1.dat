@@ -2,7 +2,9 @@
   zones, kap softening). nonlocal_name names the tension law, so its
   yield function is the nonlocal average and kap reaches 0.0065
   (= Professional target). See nonlocal_name_other_law_error1 for the
-  gate.
+  gate. C164 (2026-12-12): fn fixed through each step, GNU =
+  Professional 02-08-2026 kap 0.006473318154 to 1e-12; target tightened
+  from 0.0065 +- 1e-3 to the Professional value.
 
   Validation 12. See validation manual. )
 
@@ -70,5 +72,5 @@ control_print_dof                      30  -separate_index
 )
 
 target_item  0   -post_point_dof 1 -kap
-target_value 0   0.0065 1.e-3
+target_value 0   6.473318153674e-03 1.e-11
 end_data
