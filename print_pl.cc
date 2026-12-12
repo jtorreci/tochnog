@@ -433,6 +433,9 @@ void print_plotmtv( long int icontrol, long iarg[] )
                     node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
                 }
               }
+              // C25: a node without the record prints zeros, not the
+              // previous node's eigen values
+              array_set( node_eigen, 0., DATA_ITEM_SIZE );
               db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_NORMAL, GET_IF_EXISTS );
               if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
                 node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );

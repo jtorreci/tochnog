@@ -319,8 +319,10 @@ void calc_nonlocal_softvar() {
 	       }
 	    }	 
 	  }
+          // C25: only an averaged element is written back; before, an
+          // element with ielem_nonloc 0 got the previous element's values
+          db( ELEMENT_INTPNT_DOF, ielem, idum, ielem_dof, len_ielem_dof, VERSION_NEW, PUT );
 	}
-        db( ELEMENT_INTPNT_DOF, ielem, idum, ielem_dof, len_ielem_dof, VERSION_NEW, PUT );		
       }
     }
     delete[] element_nonlocal;

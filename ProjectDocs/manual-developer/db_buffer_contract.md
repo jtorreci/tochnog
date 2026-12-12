@@ -187,3 +187,18 @@ pre-change binary): `test-2026/post_node_integer_item_error1`,
 `post_integrate_integer_item_error1`,
 `control_repeat_save_integer_item_error1`,
 `control_repeat_until_integer_item_error1`.
+
+## C25 follow-ups (2026-12-12)
+
+The rest of the F0 T6 uninitialized-buffer audit (BACKLOG C25):
+
+| Site | Defect | Fix |
+|---|---|---|
+| `print_te.cc` `print_tecplot()`, `print_pl.cc` `print_plotmtv()` | `NODE_EIGEN` read with `GET_IF_EXISTS` into a reused buffer: a node without the record printed the previous node's values | buffer zeroed before each read |
+| `split.cc` `mesh_split()` | `ddum` is the output array of `geometry()` and later the zero fallback passed to `create_node()` | `ddum` zeroed (full `MDIM+MUKNWN` length) after the geometry loop |
+| `mpc.cc` (`MPC_NODE_FACTOR` read) | buffer of `nmaster` values filled with the whole record before the length was clamped: overflow when the record lists more factors than master dofs | buffer sized to the larger of `nmaster` and the record length |
+| `nonloc.cc` integration-point averaging (`materi_plasti_softvar_nonlocal`) | an element with `ielem_nonloc` 0 was written with the previous element's `ELEMENT_INTPNT_DOF` | the PUT moved inside the averaged branch |
+
+No corpus or suite model reached these paths: the suite is unchanged
+(1857 OK). No dedicated test: each path needs a malformed or mixed
+input that no corpus model has.

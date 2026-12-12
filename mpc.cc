@@ -1971,8 +1971,14 @@ void mpc_node_apply( void )
 
       // factors (manual 6.874): same order as the master dofs; missing
       // factors default to 1
-      double *master_factors = get_new_dbl( nmaster );
-      for ( i=0; i<nmaster; i++ ) master_factors[i] = 1.;
+      // C25: the buffer holds the whole record, which may list more
+      // factors than master dofs (clamped below)
+      long int nfac_buf = nmaster;
+      if ( db_active_index( MPC_NODE_FACTOR, impc, VERSION_NORMAL ) &&
+           db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL )>nfac_buf )
+        nfac_buf = db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL );
+      double *master_factors = get_new_dbl( nfac_buf );
+      for ( i=0; i<nfac_buf; i++ ) master_factors[i] = 1.;
       long int length_fac = 0;
       db( MPC_NODE_FACTOR, impc, idum, master_factors, length_fac,
         VERSION_NORMAL, GET_IF_EXISTS );
