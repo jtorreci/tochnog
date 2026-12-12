@@ -4107,6 +4107,29 @@ Original report:
 - **Severity:** LOW. **Effort:** small code; it changes the existing output of every input with a wall reduction. The manual and the Professional agree (S2), so no owner decision is needed for the cohesion; the defaults of the direct paths also follow the manual.
 - **Resolution:** `plasti.cc` reduces c with phi and phi_flow at the five Mohr-Coulomb-type sites; `stress.cc` `direct_wall_factor()` (bounda or mpc factor, default 2/3) on phi, c and phi_flow in both direct modes when no `_wall` record is given (the Professional applies no factor on top of `_wall` values). Probes: direct modes equal the Professional to all printed digits (sigxy 0.0799210 / 0.0800989), Mohr-Coulomb and hardening/softening -1.87283 (Professional -1.87260), Drucker-Prager -2.83937 (-2.83475); Professional `other/mohr_coul_direct8` node_dof identical. Corpus inputs with a wall reduction: only that one and the two `heat_exchanger_pile` timeouts. Tests `group_materi_plasti_bounda_direct1`-`3`, `group_materi_plasti_bounda_druck_prag1`; the `group_materi_plasti_mpc` targets moved to the Professional values. 397a3cb
 
+- **Substepping study (2026-12-13, scratch c115y):** one-step probes of
+  the Professional `other/hypo1` model (von Wolffersdorff, biaxial, reset
+  -200, no wall), dt 0.001 / 0.005 / 0.02, 30 equilibrium iterations so
+  that sxx = -200 in both programs:
+  - With `materi_plasti_hypo_substepping -no` the GNU equals the
+    Professional to 1e-8 (one forward Euler step), also over N global
+    steps of dt/N; the law and its single-step update are the same.
+  - With substepping, sigyy Professional / GNU (2 %) / converged (GNU
+    tolerance 1e-4): -243.1259 / -243.0644 / -242.9999; -403.9751 /
+    -402.7419 / -402.3025; -743.6399 / -738.4351 / -738.0018. The
+    Professional is the coarser one, and its error grows faster with dt.
+  - Fixed N uniform Euler substeps: the Professional lies between N 4 and
+    5, near N 9 and near N 22; no integer N fits.
+  - Variants of the GNU halving rule tried, none fits the three dt:
+    tolerance 0.03 to 0.5, the norm of the substep start stress, doubling
+    the substep after an accepted one (always, or when the increment is
+    below half the tolerance).
+  - With 1 equilibrium iteration the single-step results are far from
+    equilibrium (sxx -527 / -520 at dt 0.02), so the earlier one-step
+    comparisons mixed the tangent with the stress update.
+  - Left: the Professional substep rule. It is not a uniform split and not
+    the GNU halving with another tolerance. It is shared with C113 (Masin).
+
 ### C113. `materi_plasti_hypo_substepping -no` has no effect on the Masin routes (F5 T3 C1, 2026-11-06) — DEFERRED (class B)
 
 - **Found:** Professional 02-08-2026, `other/hypo7` (Masin clay): `-no` moves sigyy -231.8090 -> -231.8126. The GNU Masin kernels integrate with a fixed Runge-Kutta substep count (`MASIN_BASIC_NSUB`), so the switch does nothing there (-231.789 either way). The von Wolffersdorff route matches the Professional (-863.7163 both).
