@@ -43,8 +43,11 @@
   see an exact plane-stress state. The trace of the plastic strain stays 0,
   but its split between yy and zz is first order in dt (eppyy / eppzz
   -0.008236 / -0.007847 at dt 0.01, -0.009654 / -0.006426 at dt 0.1,
-  -0.008061 / -0.008022 at dt 0.001; exact -0.0080414 each). A
-  plane-stress-consistent return mapping would remove it.
+  -0.008061 / -0.008022 at dt 0.001; exact -0.0080414 each). The
+  Professional 02-08-2026 gives the same values at the three step sizes
+  (C69 closed 2026-12-12, = Professional; test
+  `test-2026/membrane_epp_split1`). A plane-stress-consistent return
+  mapping would remove it but would diverge from the Professional.
 
 ## Differences with the Professional version
 

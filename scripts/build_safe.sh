@@ -2701,12 +2701,15 @@ run_ok "$T2026" updated_rigid_rotation_stress1
 #   membrane_eptzz_total1/2 (MEMBRANE-EPTZZ): plane-stress von Mises
 #   uniaxial, dt 0.01 / 0.1: eptzz = accumulated elastic + plastic zz
 #   strain, analytic -0.0088249 (+- 3e-4 / 2e-3: GNU eppyy/eppzz split is
-#   first order in dt, BACKLOG C69). The Professional stores only the last
+#   first order in dt, = Professional, BACKLOG C69). The Professional stores only the last
 #   step's zz correction (-9.6e-5 / -7.9e-4).
 run_ok "$T2026" mmc_tension_vertex1
 run_ok "$T2026" mmc_tension_vertex2
 run_ok "$T2026" membrane_eptzz_total1
 run_ok "$T2026" membrane_eptzz_total2
+#   membrane_epp_split1 (C69, = Professional): same model at dt 0.1; the
+#   first-order eppyy / eppzz split equals the Professional 02-08-2026.
+run_ok "$T2026" membrane_epp_split1
 #   hypo_wolff_igs_oedometer1/2 (K14b): test-2014 hypo3 (von Wolffersdorff
 #   + intergranular strain, strain reversal) at dt 1e-3 / 1e-5; sigxx
 #   converged reference -0.10466 (Python integration of the law), +- 2e-3

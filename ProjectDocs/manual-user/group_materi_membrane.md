@@ -53,7 +53,8 @@ strain split between yy and zz converges with the time step).
   value is -0.0088. Guard tests `test-2026/membrane_eptzz_total1` (dt 0.01)
   and `membrane_eptzz_total2` (dt 0.1); the Professional fails both. See
   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MEMBRANE-EPTZZ).
-- Known GNU limitation (not a Professional difference): with plasticity the
-  split of the plastic strain between yy and zz is first order in the time
-  step (eptzz -0.00721 at dt 0.1 in the example). Use smaller steps when
-  eptzz matters. BACKLOG C69.
+- With plasticity the split of the plastic strain between yy and zz is
+  first order in the time step (eptzz -0.00721 at dt 0.1 in the example).
+  The Professional 02-08-2026 gives the same eppyy / eppzz at every step
+  size (test `test-2026/membrane_epp_split1`). Use smaller steps when the
+  split matters. BACKLOG C69 (closed, = Professional).
