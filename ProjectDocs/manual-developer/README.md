@@ -760,3 +760,4 @@ page lists its own in "Differences with the Professional version".
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — `stress.cc` plasticity loop: Lade fixed point repeated with `inc_epe` when plastic (C119).
 - [point_search_prefilter](point_search_prefilter.md) — map.cc old-mesh cache and contact.cc bounding-sphere prefilter of point_el() (B4).
 - [node_rhside](node_rhside.md) — `post.cc` `node_rhside_recovered_absolute()`: recovered slots of NODE_RHSIDE set to node_dof times the absolute recovery denominator after the step (C182).
+- [node_lhside](node_lhside.md) — `database.cc` `external[NODE_LHSIDE] = 1`; `post.cc` `node_rhside_recovered_absolute()` sets the recovered slots to the stress-recovery denominator (C184).

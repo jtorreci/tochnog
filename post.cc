@@ -748,6 +748,10 @@ void parallel_post_node( void )
 // (the stress slot of NODE_LHSIDE, the same weights). Only the reported
 // values change: the solution never reads them again (bounda_time
 // _until_force and post_node_rhside_ratio use principal dofs only).
+// C184 (2026-12-12): the printed node_lhside of those slots is that
+// denominator too (the incremental form left sum volume*weight/dt there),
+// so node_rhside = node_lhside * node_dof holds for every recovered dof,
+// as in the Professional.
 void node_rhside_recovered_absolute( void )
 
 {
@@ -784,7 +788,10 @@ void node_rhside_recovered_absolute( void )
            t==-MATERI_STRAIN_PLASTI_MOHR_COUL ||
            t==-MATERI_STRAIN_PLASTI_TENSION ||
            t==-MATERI_STRAIN_PLASTI_VONMISES )
+      {
         node_rhside[ipuknwn] = node_dof[iuknwn] * denominator;
+        node_lhside[ipuknwn] = denominator;
+      }
     }
   }
 }

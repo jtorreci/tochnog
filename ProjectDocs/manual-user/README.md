@@ -739,3 +739,4 @@ page lists its own in "Differences with the Professional version".
 - [group_materi_elasti_lade](group_materi_elasti_lade.md) — the stiffness of a plastic point belongs to the stress after the return (C119).
 - [point_search_prefilter](point_search_prefilter.md) — faster remesh mapping and element-target contact, identical results (B4).
 - [node_rhside](node_rhside.md) — reported node_rhside: residual for solved dofs, sum of the element nodal values for recovered strain, stress, f and work (C182).
+- [node_lhside](node_lhside.md) — printed node_lhside: 0 for solved dofs, the number of adjacent elements for recovered materi dofs (C184).

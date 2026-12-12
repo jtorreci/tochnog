@@ -38,8 +38,8 @@
 - Not measured on the Professional: `materi_damage`, `materi_plasti_rho`,
   `materi_maxwell_stress`, `materi_plasti_kappa_shear` and the other
   incrementally recovered history dofs (left unchanged).
-- `NODE_LHSIDE` is not printed (`external = 0`); the Professional prints
-  it (BACKLOG C184).
+- `NODE_LHSIDE` is printed since C184 (2026-12-12), see
+  [node_lhside](node_lhside.md).
 
 ## Verification
 

@@ -7362,7 +7362,11 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   strcpy(name[NODE_LHSIDE],"node_lhside");
   type[NODE_LHSIDE] = DOUBLE_PRECISION;
   data_length[NODE_LHSIDE] = npuknwn;
-  external[NODE_LHSIDE] = 0;
+  // C184 (2026-12-12): printed, as the Professional 02-08-2026 does
+  // (0 for the solved dofs, the element count for the recovered materi
+  // dofs, set after the step by node_rhside_recovered_absolute); the
+  // record is reset at every iteration_start, so an input value is inert.
+  external[NODE_LHSIDE] = 1;
   data_class[NODE_LHSIDE] = NODE;
   data_required[NODE_LHSIDE] = NODE;
 

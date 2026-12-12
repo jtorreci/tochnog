@@ -37,5 +37,5 @@ components over its nodes.
 
 None known for the recovered components since C182 (2026-12-11): before,
 the GNU reported about 0 in the strain, f and work components (the
-residual of its incremental nodal update). The Professional also prints
-`node_lhside`, which the GNU keeps internal (BACKLOG C184).
+residual of its incremental nodal update). The matching denominator is
+printed as [node_lhside](node_lhside.md) since C184 (2026-12-12).
