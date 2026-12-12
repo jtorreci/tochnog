@@ -3,7 +3,8 @@
  plain group_materi_plasti_diprisco with the averaged parameters
  4.06 0.55 0.00445 21.5 11. 0.2765 0.1342 -0.27925 -0.1339 1.15.
  Targets updated 2026-12-09 for the end-of-step Lade modulus {C119}
- and 2026-12-10 for the Lade modulus of the returned stress {C119};
+ 2026-12-10 for the Lade modulus of the returned stress {C119}
+ and 2026-12-13 for the di Prisco flow-direction step 1e-2 {C119};
  the equality with the plain model still holds exactly.)
 echo -no
 number_of_space_dimensions 2
@@ -75,9 +76,9 @@ control_reset_value_constant    5  0.75
 control_timestep               20  0.00001 0.004
 control_timestep_iterations    20  3
 target_item 0 -node_dof 4 -sigxx
-target_value 0 -24.2677327 1.e-6
+target_value 0 -24.2846178 1.e-6
 target_item 1 -node_dof 4 -sigyy
-target_value 1 -65.2741086 1.e-6
+target_value 1 -65.2982784 1.e-6
 target_item 2 -node_dof 4 -dipriscohis11
 target_value 2 0.75 1.e-6
 

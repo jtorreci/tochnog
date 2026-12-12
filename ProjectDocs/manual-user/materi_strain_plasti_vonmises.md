@@ -47,4 +47,5 @@ von Mises the difference step is the one of the Professional 02-08-2026,
 so the results equal it; a side effect is that the von Mises plastic
 strain is not exactly volume-preserving under a high mean stress (in
 confined compression its trace is about 0.2 % of its size). Nothing in
-the input selects this (BACKLOG C181).
+the input selects this (BACKLOG C181). The di Prisco law uses the same
+step as the Professional too (BACKLOG C119).

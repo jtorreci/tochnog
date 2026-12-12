@@ -24,10 +24,15 @@
 #endif
 // Relative central-difference step of the von Mises flow direction (C181):
 // the Professional 02-08-2026 uses 1e-2, which gives its von Mises plastic
-// strain a small volumetric part under a high mean stress. The other laws
-// keep EPS_SIG.
+// strain a small volumetric part under a high mean stress. C119
+// (2026-12-13, owner decision): di Prisco uses the same 1e-2 step
+// (EPS_SIG_DIPRISCO); diprisc1 gap to the Professional 0.019 -> 0.0027.
+// The other laws keep EPS_SIG.
 #ifndef EPS_SIG_VONMISES
 #define EPS_SIG_VONMISES 1.e-2
+#endif
+#ifndef EPS_SIG_DIPRISCO
+#define EPS_SIG_DIPRISCO 1.e-2
 #endif
 #define EPS_DIR 1.e-10
 #define EPS_PRISCO_1 1.e-8
@@ -1751,6 +1756,7 @@ void plasti_rule( long int element, long int gr,
   if ( task==GET_FLOW_RULE_GRAD ) {
     double eps_sig = EPS_SIG;
     if ( plasti_type==GROUP_MATERI_PLASTI_VONMISES ) eps_sig = EPS_SIG_VONMISES;
+    if ( plasti_type==GROUP_MATERI_PLASTI_DIPRISCO ) eps_sig = EPS_SIG_DIPRISCO;
     array_move( sig, sig_tmp, MDIM*MDIM );
     for ( i=0; i<MDIM*MDIM; i++ ) {
       sig_tmp[i] += eps_sig * signorm;

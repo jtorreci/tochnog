@@ -45,10 +45,11 @@ other models are 0 (`strain_plasti_model_check` in
 `plasti.cc` `plasti_rule()` `GET_FLOW_RULE_GRAD` builds the flow
 direction by central differences with a relative step times the stress
 norm. The step is `EPS_SIG_VONMISES` (1e-2) when the active law is
-`GROUP_MATERI_PLASTI_VONMISES` and `EPS_SIG` (1e-5) for every other law.
-Both constants are wrapped in `#ifndef`, so a study build can override
-them (`-DEPS_SIG=...`, `-DEPS_SIG_VONMISES=...`). No input record
-selects the step.
+`GROUP_MATERI_PLASTI_VONMISES`, `EPS_SIG_DIPRISCO` (1e-2) for
+`GROUP_MATERI_PLASTI_DIPRISCO` (C119, 2026-12-13) and `EPS_SIG` (1e-5)
+for every other law. The constants are wrapped in `#ifndef`, so a study
+build can override them (`-DEPS_SIG=...`, `-DEPS_SIG_VONMISES=...`,
+`-DEPS_SIG_DIPRISCO=...`). No input record selects the step.
 
 The Professional 02-08-2026 uses 1e-2: its von Mises plastic strain has
 a small volumetric part, growing with (|sig|/|s|)^2. With the 1e-2 step
@@ -57,9 +58,17 @@ the GNU equals it to round-off (confined compression probe, test
 `control_repeat_first_step_velocity1` to 1e-12). The other laws keep
 1e-5: the 2026-12-11 study (BACKLOG C181) found no consistent gain for
 them, and the exact Mohr-Coulomb return moves away from the exact answer
-with 1e-2.
+with 1e-2. C119 (owner decision 2026-12-13): di Prisco also uses 1e-2.
+On the Professional `other/diprisc1` shortened to t 0.004 the sigxx gap
+falls from 0.019 to 0.0027 (loose data) and from 0.012 to 0.0023 (dense
+data). The shift from 1e-5 is exactly quadratic in the step (221 eps^2 on
+sigxx); the Professional behaves as an effective step of about 0.0094, so
+the match is not to round-off (one-sided differences and other stress
+norms tried, none exact; class B residual C119-DIPRISCO-PLAIN). Test
+`diprisco_flow_step1`.
 
-Hardcoded parameters: `EPS_SIG` 1e-5, `EPS_SIG_VONMISES` 1e-2.
+Hardcoded parameters: `EPS_SIG` 1e-5, `EPS_SIG_VONMISES` 1e-2,
+`EPS_SIG_DIPRISCO` 1e-2.
 Pending refactoring: the law-dependent step is a single `if` on
 `plasti_type`; a per-law step table would be cleaner if more laws need
 their own step.
