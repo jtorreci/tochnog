@@ -565,14 +565,36 @@ static void hypo_isa_substep(double *h, double *c, double *eacc,
      nsub < HYPO_IGS_NMIN, up to HYPO_IGS_NMAX;
      at the end rho = |h|/R, and h is scaled back to R when rho > 1.
    The stiffness state for every stress substep is rho (end), the direction
-   n and n:d of the last sub-increment (its start state). */
+   n and n:d of the last sub-increment (its start state).
+   heun (materi_plasti_hypo_substepping_order -second only, GNU extension,
+   feature task T8): each sub-increment is a Heun step (explicit trapezoid:
+   the mean of the rate at its start and at the Euler predictor) instead of
+   explicit Euler. The Euler error (about tolerance times the step) sets an
+   error floor of -second with the intergranular strain; Heun removes it.
+   The sub-increment count and its control are unchanged. */
 #define HYPO_IGS_EPS 1.e-11
 #define HYPO_IGS_TOL 1.e-3
 #define HYPO_IGS_NMIN 10
 #define HYPO_IGS_NMAX 1999
+/* rate of hypo_igs_step over one sub-increment dsub from the state hs */
+static void hypo_igs_rate(const double *hs, const double *dsub,
+	const double *d, double r, double betar, double *k)
+{
+    double size = sqrt(isa_dot(hs, hs)), nn[9], f;
+    int i;
+
+    for (i = 0; i < 9; ++i) {
+	nn[i] = size > 0. ? hs[i] / size : 0.;
+	k[i] = dsub[i];
+    }
+    if (isa_dot(nn, d) > HYPO_IGS_EPS) {
+	f = pow(size / r, betar) * isa_dot(nn, dsub);
+	for (i = 0; i < 9; ++i) k[i] -= f * nn[i];
+    }
+}
 static void hypo_igs_step(double *h, const double *de, double dtime,
 	double r, double betar, double *rho, double *n, double *epid,
-	long int sd_on)
+	long int sd_on, long int heun)
 {
     double h0[9], hs[9], d[9], dsub[9], size = 0., nd = 0., rp, dd, f;
     long int nsub = 1, next, isub;
@@ -597,7 +619,13 @@ static void hypo_igs_step(double *h, const double *de, double dtime,
 	    }
 	    nd = isa_dot(n, d);
 	    *epid = nd;
-	    if (nd > HYPO_IGS_EPS) {
+	    if (heun) {
+		double k1[9], k2[9], hp[9];
+		hypo_igs_rate(hs, dsub, d, r, betar, k1);
+		for (i = 0; i < 9; ++i) hp[i] = hs[i] + k1[i];
+		hypo_igs_rate(hp, dsub, d, r, betar, k2);
+		for (i = 0; i < 9; ++i) h[i] = hs[i] + .5 * (k1[i] + k2[i]);
+	    } else if (nd > HYPO_IGS_EPS) {
 		rp = pow(size / r, betar);
 		f = rp * isa_dot(n, dsub);
 		for (i = 0; i < 9; ++i) h[i] -= f * n[i];
@@ -787,11 +815,11 @@ long int *iusepres, *iuseepi, *ihypotype;
        (Professional 02-08-2026, see hypo_igs_step) */
     if (*iuseepi == 1 && !hypo_isa_on && !sd_second)
 	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
-		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on);
+		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on, 0);
     /* -second: the stress substeps use the state after half the time step
        (rho, direction, epid of a copy integrated over dtime/2); the state
-       of the whole step is still the one stored (EXPERIMENTAL: less than
-       second order, see the developer manual) */
+       of the whole step is still the one stored. Both are integrated
+       with Heun sub-increments (T8: second order, see hypo_igs_step) */
     if (*iuseepi == 1 && !hypo_isa_on && sd_second) {
 	double epi_mid[9], inc_mid[9], rho_end, dir_end[9], epid_end;
 	for (i__ = 0; i__ < 9; ++i__) {
@@ -799,9 +827,9 @@ long int *iusepres, *iuseepi, *ihypotype;
 	    inc_mid[i__] = inc_ept__[4 + i__] * .5;
 	}
 	hypo_igs_step(epi_mid, inc_mid, *dtime * .5, *epi_r__,
-		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on);
+		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on, 1);
 	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
-		*epi_betar__, &rho_end, dir_end, &epid_end, sd_on);
+		*epi_betar__, &rho_end, dir_end, &epid_end, sd_on, 1);
     }
 
     while(dt_tot__ < *dtime) {

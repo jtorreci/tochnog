@@ -41,7 +41,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
 | T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; `c7d4621` |
 | T7 | S5 | inline | done eb3f65c (suite 1872 OK, audit 0) | guard: no Richardson extrapolation into tension |
-| T8 | S5 | delegated | open | intergranular error floor of `-second` |
+| T8 | S5 | delegated | done (commit pending) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
 | T9 | S1 S2 | delegated | open | ISA `-no` path = Professional (1.5e-4) |
 | T10 | S1 S2 | delegated | open | `visco_jm` and clay structure through the Professional scheme |
 
@@ -121,3 +121,16 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     are not covered.
 - L13 (2026-12-13) Owner: "pushea. ¿Vamos con lo que queda abierto?"
   - Branch pushed to origin. Open items are T7-T10.
+- L14 (2026-12-13) T8 done. Cause of the intergranular floor of `-second`: the explicit Euler sub-increments of
+  `hypo_igs_step` (candidate a). nsub doubles until a sub-increment moves h by 1e-3 |h|, so the sub-increment is about
+  1e-3 R whatever the step and its Euler error is a step-independent, power-of-2-jittered floor.
+  - Measured with a probe binary (env knobs), references self-converged (hypo3 6144 steps vs 3072: 1.7e-8; hypo12
+    16000 vs 8000: 4.4e-7). Relative stress error, `-second` Euler -> Heun:
+    hypo3 N 96/192/384/768/1536: 1.36e-3/1.07e-3/6.94e-4/4.56e-4/2.96e-4 (order 0.62) -> 2.05e-4/1.66e-4/4.05e-5/
+    9.86e-6/2.40e-6 (order 2.04); hypo12 N 1000/2000/4000: 4.09e-5/3.11e-5/2.25e-5 -> 2.09e-5/2.83e-6/8.78e-7.
+  - Ruled out: Euler tolerance 1e-5 (lower floor, order 0.8-1.5); the end-state direction (no change on hypo3, worse
+    on hypo12); the current p in Masin clay m_R (candidate c: bit-identical on hypo12); the 1e-6 s reversal ramp of
+    hypo3 (narrowed: same errors). Candidate b (switch / rho clamp) is not limiting: Heun alone gives order 2.
+  - Limit: hypo12 reaches order 2 only once the strain step is below about R (N >= 1000); at N 250-500 the Euler
+    errors were smaller by cancellation. The intergranular part is no longer marked experimental.
+  - `-first` passes heun 0: probe-vs-new `.dbs` identical on hypo3 / hypo12 default runs.

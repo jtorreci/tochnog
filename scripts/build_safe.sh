@@ -1489,6 +1489,7 @@ run_ok "$T2026" hypo_substepping_second1          # T6 (2026-12-13): materi_plas
 run_ok "$T2026" hypo_substepping_second_masin1    # T6: -second on Masin basic, hypo7 converged reference
 run_ok "$T2026" hypo_substepping_second_default1  # T6: -first = default = HEAD values
 expected_error_ok "$T2026" hypo_substepping_second_error1  # T6: a value other than -first / -second
+run_ok "$T2026" hypo_substepping_second_igs1      # T8 (2026-12-13): -second with the intergranular strain (Heun), hypo3 converged reference
 run_ok "$T2026" group_materi_plasti_bounda_tension1
 run_ok "$T2026" group_materi_plasti_bounda_tension_factor1
 run_ok "$T2026" nonlocal_dense1   # C164 (2026-12-09): no neighbour limit on the classic nonlocal path
