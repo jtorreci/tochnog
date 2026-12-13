@@ -4201,6 +4201,11 @@ Original report:
     Professional binary), `other/hypo2`-`4` equal to 5e-9. K14b reverted
     by the owner ("1 con previsión de luego ir a fase 2"): the dt 1e-3
     guard follows the Professional, a second-order scheme comes in T5.
+  - T3 (2026-12-13): step-doubling acceptance = Professional `hypo_law`; ISA
+    integrated with the Professional scheme. The Professional updates eacc
+    ten times per step (ISA-EACC-RATE confirmed); the owner keeps the
+    published rate ("Tasa publicada"). ISA-REYIELD comes from the scheme,
+    now shared.
 
 ### C113. `materi_plasti_hypo_substepping -no` has no effect on the Masin routes (F5 T3 C1, 2026-11-06) — DEFERRED (class B)
 

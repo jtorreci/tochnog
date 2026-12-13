@@ -84,10 +84,14 @@ control_print           20  -time_current -post_point_dof
 
 (2026-12-13 hypo-step-doubling T1 (BACKLOG C115): the hypo substeps follow the Professional step doubling with a per-step void ratio.
  sigyy moved to the new GNU value; Professional -173.352093 (ISA classes D ISA-EACC-RATE / ISA-REYIELD).)
+(2026-12-13 feature hypo-step-doubling T3: ISA integrated with the Professional
+ scheme (once per step, semi-implicit c/h, c projected back), eacc at the
+ published rate (owner: "Tasa publicada", ISA-EACC-RATE class D). Targets
+ moved to the new GNU values; former 1.26650191e-05 / -173.45462 / 5.05836067e-03.)
 target_item 0 -post_point_dof 1 -eptxx
-target_value 0 1.26650191e-05 1.e-10
+target_value 0 1.22101332725e-05 1.e-10
 target_item 1 -post_point_dof 1 -sigyy
-target_value 1 -173.45462 1.e-5
+target_value 1 -173.212321051 1.e-5
 target_item 2 -post_point_dof 1 -episa_eacc
-target_value 2 5.05836067e-03 1.e-8
+target_value 2 5.5248542495e-03 1.e-8
 end_data

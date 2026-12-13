@@ -25,23 +25,43 @@ Parameters: `R`, `m_R`, `beta_r` (= `b_h`) and `chi` (= `chi_0`) come from
 this record. `m_T` and `theta` are not used (no effect in the Professional
 either, measured).
 
-## Integration scheme (= Professional 02-08-2026, measured)
+## Integration scheme (Professional 02-08-2026, decoded 2026-12-13)
 
-1. `hypo_isa_substep` integrates `h`, `c` and `eacc` over the strain
-   increment of the whole time step, in sub-increments of at most
-   `1e-3 R` (`hypo_isa_increment`). A sub-increment that starts inside the
-   locus and leaves it is split at the surface.
-2. The stiffness state (`N`, `rho^chi`, `y_h`, elastic fraction) is taken
-   from the end state.
-3. `hypo_` integrates the stress in at least two substeps (then the usual
-   2 % halving) with that state; `sigma_` applies `m_R L` to the elastic
-   fraction and `m (L + rho^chi Nhyp N)` to the plastic rest.
+Feature `hypo-step-doubling` T3, decoded from the Professional binary
+(`calculate_materi_strain_intergranular`); `hypo.c` `hypo_isa_substep`:
 
-Measured alternatives (scratch probes on the Professional `hypo10` test and
-own variants): start-of-substep stiffness gave lateral strain 0.26 % off,
-one stress substep 0.19 % off in the elastic case; the scheme above gives
-lateral strain within 0.1 % (elastic case exact) when the Professional eacc
-rate is used.
+1. Once per time step, over the whole strain increment: nsub = 1, 2, 4, ...
+   sub-increments (at least `HYPO_ISA_NMIN` 10, at most `HYPO_ISA_NMAX`
+   1999), doubled while the change of h or c in the last sub-increment
+   exceeds `HYPO_ISA_TOL` 1e-3 of their norm (floor `HYPO_ISA_FLOOR` 1e-9).
+2. Each sub-increment: elastic trial over the whole sub-increment; when
+   plastic, a semi-implicit update L = N:D/(1+N:cbar),
+   c += L dt cbar/(1+k), h += (D dt - g(h-c))/(1+g), k = L dt b_h/R,
+   g = L dt/(R/2).
+3. When the last sub-increment is plastic: c is put back on the surface
+   (c = h - R/2 N), rho is computed, and chi, y_h and eacc are updated
+   `HYPO_ISA_NITER` times.
+4. Every stress substep uses the end state: plastic when the last
+   sub-increment was plastic, otherwise `m_R L`.
+
+The Professional repeats the update of step 3 ten times with substepping
+(one time with `-no`), so its eacc grows about ten times faster than the
+published rate. The GNU keeps one update (owner 2026-12-13, "Tasa
+publicada"; `HYPO_ISA_NITER` 1).
+
+Measured against the Professional `other/hypo10` (max relative difference,
+sig / disp / epi / hyhis):
+| GNU | sig | disp | epi | hyhis |
+|---|---|---|---|---|
+| former scheme | 1.2e-5 | 4.2e-4 | 0.90 | 2.0e-3 |
+| new scheme, 10 updates | 1.2e-10 | 5.7e-9 | 1.1e-8 | 1.2e-8 |
+| new scheme, 1 update (default) | 1.3e-5 | 4.7e-4 | 0.90 | 2.3e-3 |
+
+So the whole remaining difference is the eacc rate.
+
+Open: `hypo_` still halves dt for ISA when the step doubling is off
+(`-no`, nonlocal search). With `-no`, GNU and the Professional differ by
+1.5e-4 in sig on the `_isa3` input; that path was not decoded.
 
 ## Data path
 
@@ -58,15 +78,16 @@ rate is used.
   Wolffersdorff or without the three state records.
 - `his[8]` (`hyhis7`) = `rho` of the last plastic state.
 
-## Differences with the Professional (class D, owner 2026-11-30)
+## Differences with the Professional (class D, owner 2026-11-30, 2026-12-13)
 
-- ISA-EACC-RATE: the Professional eacc grows about ten times faster
-  (fitted 9.84-9.97); with a factor 10 the GNU matches its lateral strain
-  within 0.1 % and the `hypo10` target. The GNU keeps the published rate.
-- ISA-REYIELD: at the re-yield after a reversal the Professional moves `c`
-  against the published rate and accumulates more `eacc`. The difference
-  remains with the Professional eacc factor, so it is not explained by
-  the eacc rate alone.
+- ISA-EACC-RATE: the Professional updates chi, y_h and eacc ten times per
+  step (decoded 2026-12-13), so eacc grows about ten times faster. With
+  ten updates the GNU equals the Professional `hypo10` to 1e-10; the GNU
+  keeps one update, the published rate.
+- ISA-REYIELD: explained by the integration scheme (elastic trial over a
+  whole sub-increment, c projected back onto the surface). The GNU now
+  uses that scheme; the remaining re-yield difference comes from the eacc
+  rate only.
 ## Open
 
 - `incremental_driver` keeps the syntax-only exit
@@ -76,5 +97,6 @@ rate is used.
 ## Tests
 
 `validation-suite/test-2026/group_materi_plasti_hypo_strain_isa1` (monotonic),
+(targets moved to the new scheme 2026-12-13),
 `_isa2` (elastic, = Professional), `_isa3` (one cycle), `_isa_error1`
 (no ISA dofs), `_isa_error2` (Masin law).

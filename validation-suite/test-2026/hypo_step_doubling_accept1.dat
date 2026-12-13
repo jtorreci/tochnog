@@ -1,0 +1,93 @@
+(hypo_step_doubling_accept1, 2026-12-13, feature hypo-step-doubling T3 / BACKLOG C115.
+ Professional test other/hypo3 with a full strain reversal (bounda_time 1
+ 1.) in one time step of 6.8129e-3: the stresses stay below 0.1. The
+ Professional step-doubling acceptance (hypo_law) accepts a substep below
+ 0.002 of the time step without a test, and otherwise halves it when one
+ Euler step and two half steps differ by more than 1e-3 of the stress norm
+ (norm above 1e-9). The former GNU test accepted any stress norm below 0.1
+ and kept the whole step (sigxx +0.0361, hyhis1 6.8129e-3). Targets:
+ Professional 02-08-2026, node 1: sigxx -8.465285619864e-03, sigyy
+ -1.990245763177e-02, hyhis1 1.064515625e-04 (the whole step halved six
+ times).)
+( Oedometric hypoplasticity test.
+  Results compared with special purpose program Herle. )
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_intergranular
+materi_strain_total
+materi_plasti_hypo_history
+materi_stress
+end_initia
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+start_define
+  left_edge geometry_line 0
+end_define
+left_edge  0.00 0.00 0.00 1.00 1.e-5
+start_define
+  lower_edge geometry_line 1
+end_define
+lower_edge 0.00 0.00 1.00 0.00 1.e-5
+start_define
+  upper_edge geometry_line 2  
+end_define
+upper_edge 0.00 1.00 1.00 1.00 1.e-5
+start_define
+  right_edge geometry_line 3  
+end_define
+right_edge 1.00 0.00 1.00 1.00 1.e-5
+
+force_edge_normal_geometry   0  -upper_edge
+force_edge_normal            0  -200.
+
+bounda_dof 0  -left_edge -velx
+bounda_time    0  0.
+bounda_dof 1  -right_edge -velx
+bounda_time 1 1.
+bounda_dof 2  -lower_edge -vely
+bounda_time    2  0.
+bounda_dof 3  -upper_edge -vely
+bounda_time    3  0.
+
+group_type           0  -materi
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_wolffersdorff 0  
+                        33.   (phic deg)
+                        1000. (hs MPa)
+                        0.25  (n)
+                        0.95  (ec)
+                        0.55  (ed)
+                        1.05  (ei)
+                        0.25  (alpha)
+                        1.00  (beta)
+group_materi_plasti_hypo_strain_intergranular 0  
+                       1.e-4 5.0 2.0 0.50 6.0 6.0
+                       (R m_R m_T beta_r chi theta)
+
+post_point 1 0.05 0.05
+
+control_reset_dof                        1  -epixx
+control_reset_value_constant                      1  -0.0001
+control_reset_dof                        2  -hyhis0
+control_reset_value_constant                      2  0.645
+control_reset_dof                        3  -sigxx -sigyy -sigzz
+control_reset_value_constant                      3  -0.1
+
+control_timestep 20 6.8129e-03 6.8129e-03
+
+target_item 1   -node_dof 1 -sigxx
+target_value 1  -8.465285619864e-03 1.e-9
+target_item 2   -node_dof 1 -sigyy
+target_value 2  -1.990245763177e-02 1.e-9
+target_item 3   -node_dof 1 -hyhis1
+target_value 3  1.064515625e-04 1.e-12
+end_data

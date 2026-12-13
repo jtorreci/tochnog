@@ -8,7 +8,13 @@ with the same scheme as the Professional. It uses step doubling:
   that size;
 - the two-step result is kept when the two results differ by at most 0.1 %
   of the stress;
-- otherwise the substep size is halved.
+- otherwise the substep size is halved;
+- a substep smaller than 0.2 % of the timestep is accepted without this
+  check.
+
+The intergranular strain (with or without ISA) is integrated once per
+timestep, over the whole strain increment, and every substep uses its
+end-of-step state.
 
 The first trial is the whole timestep, so a timestep always takes at least
 two half steps. The void ratio is updated once per timestep, from the

@@ -87,9 +87,10 @@ elastic), as in the Professional.
   `hypo10` test the lateral strain is 0.2 % lower than the Professional
   (the stresses agree within 4e-5) and the target is missed by 2e-10.
 - **Re-yield after a reversal** (class D, DIVERGENCES ISA-REYIELD).
-  The Professional shows more ISA plastic flow where the strain path comes
-  back to the locus, and moves `c` against the published rate. The GNU
-  keeps the published equations.
+  Since 2026-12-13 the GNU integrates the ISA state with the Professional
+  scheme (once per time step, c put back on the surface), so the re-yield
+  differs only through the eacc rate. With the Professional's ten eacc
+  updates per step the GNU equals its `hypo10` test to 1e-10.
 - With the Professional eacc rate the GNU reproduces the Professional on
   monotonic loading (lateral strain within 0.1 %) and on unloading. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

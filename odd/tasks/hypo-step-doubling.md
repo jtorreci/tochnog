@@ -30,7 +30,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 |---|---|---|---|---|
 | T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; `2a370e4` |
 | T2 | S1 S2 S4 | delegated (mapping: disassembly of the Professional) | done | `hypo_igs_step()`; RED rc=1 / GREEN `hypo_step_doubling_igs1`; hypo2-4 5e-9; suite 1861 OK, audit 0; `a8ffab6` |
-| T3 | S1 S2 S4 | inline | open | ISA (other/hypo10) and Niemunis visco (other/hypo6), lowangles / clay |
+| T3 | S1 S2 S4 | delegated (mapping: disassembly) | done | acceptance (0.002 dtime, 1e-9) + ISA scheme, eacc published rate; RED/GREEN `hypo_step_doubling_accept1`; suite 1862 OK, audit 0; TBD |
 | T4 | S1 S4 | inline | open | Masin routes (other/hypo7-9, 12-13; C113) |
 | T5 | S3 | inline | open | second-order study, measured against T1-T4 |
 
@@ -73,3 +73,13 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     -0.10466.
   - Found for T3: the Professional acceptance rejects only when |s2| > 1e-9 and accepts every substep below
     0.002 dtime (GNU: 0.1 floor, 2e-6 dtime).
+- L7 (2026-12-13) Owner on ISA: "Tasa publicada" (keep 1 eacc update; the Professional does 10).
+- L8 (2026-12-13) T3 done.
+  - Acceptance = Professional `hypo_law`: probe full reversal 2.2 -> 1e-8.
+  - ISA is integrated once per step with the Professional scheme. With 10 updates hypo10 = Professional to 1e-10;
+    with 1 update (default) it is at 1.3e-5.
+  - isa1/isa3 retargeted to the new GNU values; the draft test `hypo_step_doubling_isa1` (Professional targets) was
+    dropped.
+  - Not decoded: the `-no` ISA path (1.5e-4) and the error / NaN fallbacks.
+  - Other routes (ground11 0.19-0.30) are unrelated to the substepping.
+  - Next: T4 Masin.

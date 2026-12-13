@@ -80,12 +80,16 @@ control_reset_value_constant  5  0.
 control_timestep        20  1. 1.
 control_print           20  -time_current -post_point_dof
 
+(2026-12-13 feature hypo-step-doubling T3: ISA integrated with the Professional
+ scheme (once per step, semi-implicit c/h, c projected back), eacc at the
+ published rate (owner: "Tasa publicada", ISA-EACC-RATE class D). Targets
+ moved to the new GNU values; former 1.96392932e-06 / -167.741291 / 8.12096848e-04 / 0.969105555.)
 target_item 0 -post_point_dof 1 -eptxx
-target_value 0 1.96392932e-06 1.e-10
+target_value 0 1.9634220807e-06 1.e-10
 target_item 1 -post_point_dof 1 -sigyy
-target_value 1 -167.741291 1.e-5
+target_value 1 -167.741050563 1.e-5
 target_item 2 -post_point_dof 1 -episa_eacc
-target_value 2 8.12096848e-04 1.e-8
+target_value 2 7.98093638276e-04 1.e-8
 target_item 3 -post_point_dof 1 -hyhis7
-target_value 3 0.969105555 1.e-6
+target_value 3 0.96912967184 1.e-6
 end_data

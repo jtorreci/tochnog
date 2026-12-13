@@ -78,6 +78,20 @@ Intergranular strain without ISA (2026-12-13, feature T2), `hypo.c`
 - Hardcoded: the tolerance 1e-3, the minimum 10 and maximum 1999 parts,
   the 1e-9 and 1e-11 floors.
 
+Acceptance (2026-12-13, feature T3), decoded from `hypo_law`:
+- A substep below `HYPO_STEP_DOUBLING_HMIN` (0.002 dtime) is accepted
+  without a check.
+- The sigma error flag of the three Euler calls is judged after the two
+  half steps. With an error, h is halved; below the minimum the loop stops
+  and keeps the current state.
+- Without an error, h is rejected only when |s2| > `HYPO_STEP_DOUBLING_FLOOR`
+  (1e-9) and |s2 - s1| > 1e-3 |s2|. A void-ratio test (|e2 - e1| > 1e-3 e2)
+  follows; it never fires with the per-step void ratio.
+- Verified: one-step probe of a full reversal (dt >= 2.15e-3), 2.2 -> 1e-8
+  from the Professional; `other/hypo1`-`4`, `6` unchanged. Test
+  `hypo_step_doubling_accept1`.
+- ISA: see `group_materi_plasti_hypo_strain_isa` (developer manual).
+
 Rules that were measured and rejected: uniform substeps, other halving
 factors, regrowth after an accepted substep, and the 2 % increment test
 with other tolerances or reference norms. Each one fits at some time steps
@@ -92,11 +106,12 @@ same.
 ## Pending
 
 - The tolerance `HYPO_STEP_DOUBLING_TOL` (1e-3), the minimum substep
-  `2e-6 dtime` and the stress floor 0.1 (below it a substep is accepted)
-  are hardcoded in `hypo.c`.
-- The Professional step-doubling acceptance, decoded from `hypo_law`,
-  rejects only when |s2| > 1e-9 and accepts every substep below
-  0.002 dtime; the GNU uses the 0.1 floor and 2e-6 dtime (feature task T3).
+  `HYPO_STEP_DOUBLING_HMIN` (0.002 dtime) and the stress floor
+  `HYPO_STEP_DOUBLING_FLOOR` (1e-9) are hardcoded in `hypo.c`.
+- Under `-no` / the nonlocal search the Professional ignores sigma errors;
+  the GNU still halves after one. Its NaN / |sigma| > 1e12 fallback (one
+  Euler step from the original state) is not implemented. Not covered by a
+  test.
 - A second-order variant (Richardson, 2 s2 - s1) is planned as a study
   (feature task T5).
 - No switch in the Masin routes (DIVERGENCES HYPO-SUBSTEPPING-MASIN).
