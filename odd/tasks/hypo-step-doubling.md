@@ -42,7 +42,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; `c7d4621` |
 | T7 | S5 | inline | done eb3f65c (suite 1872 OK, audit 0) | guard: no Richardson extrapolation into tension |
 | T8 | S5 | delegated | done ab674a4 (suite 1873 OK, audit 0) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
-| T9 | S1 S2 | delegated | open | ISA `-no` path = Professional (1.5e-4) |
+| T9 | S1 S2 | delegated | done befab08 (suite 1874 OK, audit 0) | ISA `-no`: one stress substep (was two of dtime/2); RED rc=1 / GREEN `hypo_step_doubling_isa_no1`; hypo10 `-no` 1.2e-10, isa3 `-no` 1.8e-7 (near-isotropic cos3theta threshold: owner decision) |
 | T10 | S1 S2 | delegated | open | `visco_jm` and clay structure through the Professional scheme |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
@@ -134,3 +134,18 @@ Route note: inline. One understood change per task, no parallel units, so no wri
   - Limit: hypo12 reaches order 2 only once the strain step is below about R (N >= 1000); at N 250-500 the Euler
     errors were smaller by cancellation. The intergranular part is no longer marked experimental.
   - `-first` passes heun 0: probe-vs-new `.dbs` identical on hypo3 / hypo12 default runs.
+- L15 (2026-12-13) T9 done (`befab08`). Cause of the ISA `-no` gap: `hypo_` took two stress substeps of dtime/2 for
+  ISA without step doubling; the Professional takes one of the whole step (its `hyhis1` = dtime, `hyhis2` of an
+  isotropic start). The eacc rule already matched (one update with `-no` in both).
+  - Relative difference to the Professional with `-no` (sigyy / eacc), before -> after: hypo10 (= isa1)
+    8.2e-6 / 1.1e-3 -> 1.2e-10 / 1.1e-8; isa2 1.6e-5 -> 2.6e-10; isa3 (cycle) 1.5e-4 -> 1.8e-7.
+  - isa3 residual: appears in the one step starting almost isotropic (tr(dev(T/trT)^2) 2.6e-10). `sigma_` sets
+    cos3theta = 1 below 1e-10; the Professional below 1e-9 (one-step probes bracket it between 9.8e-10 and 1.07e-9).
+    With 1e-9 isa3 `-no` reaches 7.6e-10. Shared by every von Wolffersdorff route, default included: not changed,
+    owner decision needed (DIVERGENCES class B HYPO-COS3-ISOTROPIC).
+  - Under `-no` `hyhis2` / `hyhis6` differ on every route (hypo1, hypo3, hypo10 with `-no`), stresses equal to 3e-8:
+    class B HYPO-NO-HYHIS, not decoded.
+  - Sigma error flags: no probe raised one, so the Professional "ignore errors under `-no`" rule stays untested and
+    unimplemented.
+  - Default ISA and the other routes byte-identical (other/hypo1/3/7/9/10/12, isa1/isa3, igs_no1, masin_no1,
+    hypo1/hypo3 `-no`). Scratch `/tmp/claude-1000/s/166633996687/scratchpad/t9.DoEi`.
