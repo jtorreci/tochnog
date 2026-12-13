@@ -1,0 +1,81 @@
+(hypo_substepping_second_masin1, 2026-12-13, feature hypo-step-doubling T6 /
+ S5. materi_plasti_hypo_substepping_order -second on the Masin basic clay
+ law through hypo_law: Professional test other/hypo7, drained axisymmetric
+ triaxial test, run to its end time 0.3 in 300 steps of 0.001 with 30
+ equilibrium iterations per step, the setup of the T5 convergence study.
+ Targets: node 1 sigyy and hyhis0 of the converged T5 reference, 19200 steps
+ with tolerance 1e-8: sigyy -231.789005814, hyhis0 1.11083170937. Errors at
+ this step, T5: the default scheme 0.040 / 1.7e-4, -second 0.0027 / 1.9e-6;
+ the tolerances 0.012 / 2.e-5 accept -second only.)
+
+(--- Test input file from D. Masin, masin@natur.cuni.cz ---)
+(--- Drained triaxial test, clay hypoplastic model ---)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_strain_plasti
+materi_stress
+materi_plasti_hypo_history
+end_initia
+
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+
+element 1 -quad4 1 2 3 4
+
+start_define  edge_bottom geometry_line 1 end_define
+start_define  edge_left   geometry_line 2 end_define
+start_define  edge_right  geometry_line 3 end_define
+start_define  edge_top    geometry_line 4 end_define
+
+edge_bottom 0. 0. 1. 0. 1.e-5
+edge_left   0. 0. 0. 1. 1.e-5
+edge_right  1. 0. 1. 1. 1.e-5
+edge_top    0. 1. 1. 1. 1.e-5
+
+bounda_dof                   1 -edge_bottom -vely
+bounda_time                  1  0. 0. 100. 0.
+bounda_dof                   2 -edge_left   -velx
+bounda_time                  2  0. 0. 100. 0.
+bounda_dof                   4 -edge_top    -vely
+bounda_time                  4  0. -1. 1.e10 -1
+
+force_edge_normal_geometry   0  -edge_right
+force_edge_normal            0  -100
+
+group_type                   0  -materi 
+group_axisymmetric           0  -yes
+group_materi_memory          0  -updated_linear
+group_materi_plasti_hypo_masin 	0
+				22.56   (phic deg)
+                        	0.11 	(lambda*)
+                        	0.016 	(kappa*)
+                        	1.375  	(N)
+                        	0.4  	(r)
+post_point    0   0.5   0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100
+
+control_reset_dof               2  -hyhis0 (void ratio)
+control_reset_value_constant    2   1.03
+
+materi_plasti_hypo_substepping_order -second
+
+control_timestep 20 0.001 0.3
+control_timestep_iterations 20 30
+
+(
+
+)
+
+target_item 1   -node_dof 1 -sigyy
+target_value 1  -231.789005814 0.012
+target_item 2   -node_dof 1 -hyhis0
+target_value 2  1.11083170937 2.e-5
+end_data

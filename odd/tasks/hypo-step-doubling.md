@@ -23,6 +23,12 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
   evaluations) is built and measured against the S1 scheme. It is a study, not a default change (assumption).
 - S4 (standing rule) Docs, SEGUIMIENTO, DIVERGENCES and BACKLOG are updated with each delivery. Changed suite targets
   are re-pinned to Professional values where a Professional run exists.
+- S5 (2026-12-13) Owner: "si, me parece bien" to: "¿Lo implemento como registro opcional, solo para von Wolffersdorff
+  y Masin, con la parte intergranular marcada como experimental hasta resolver el piso de error?".
+  - An opt-in record (suggested `materi_plasti_hypo_substepping_order -second`) enables the three T5 pieces together:
+    Richardson 2 s2 - s1, the exact per-substep void ratio, and the mid-step intergranular state.
+  - Applies to the von Wolffersdorff and Masin routes. The intergranular part is documented as experimental.
+  - The default is unchanged (= Professional). It is a GNU extension (class C).
 
 ## Tasks
 
@@ -33,6 +39,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T3 | S1 S2 S4 | delegated (mapping: disassembly) | done | acceptance (0.002 dtime, 1e-9) + ISA scheme, eacc published rate; RED/GREEN `hypo_step_doubling_accept1`; suite 1862 OK, audit 0; `55bab38` |
 | T4 | S1 S2 S4 | delegated (mapping: disassembly) | done | Masin basic/clay/visco through `hypo_`; RED/GREEN 6 tests; suite 1868 OK, audit 0; `f76f78b` |
 | T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
+| T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; TBD |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
@@ -102,3 +109,9 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     steps; the equilibrium iterations dominate the CPU, so a looser tolerance does not help.
   - Robustness: about 570 runs, all rc=0, no non-compressive or NaN states.
   - Recommendation: an opt-in record (not the default, since it diverges from the Professional).
+- L12 (2026-12-13) T6 done.
+  - `-second` reproduces the T5 probe exactly.
+  - Test `hypo_substepping_second1` uses N=128: at N=64 sigyy alone does not separate the schemes, so the test also
+    pins sigzz and hyhis0.
+  - Pending: no guard on a non-compressive extrapolated stress; the intergranular part is experimental; ISA and `-no`
+    are not covered.

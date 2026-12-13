@@ -2083,6 +2083,11 @@ enum {
   // post_bounda_force_summed (C162, 2026-12-09); appended.
   POST_BOUNDA_FORCE_SUMMED,
   POST_MATERI_INERTIA_SUMMED,
+  // materi_plasti_hypo_substepping_order -first / -second (feature
+  // hypo-step-doubling T6, 2026-12-13, GNU extension); appended.
+  MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER,
+  FIRST,
+  SECOND,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns

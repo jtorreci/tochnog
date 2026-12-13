@@ -23,6 +23,10 @@ static long int c__9 = 9;
    the minimum to the minimum (6.715). Thread-local: the element loop
    runs in parallel and the minimum depends on the element group. */
 __thread long int hypo_substepping_off = 0;
+/* materi_plasti_hypo_substepping_order -second (GNU extension, feature
+   hypo-step-doubling T6): second-order substepping on top of the step
+   doubling. Set by hypoplasticity() (hypoplas.cc); see hypo_. */
+__thread long int hypo_substepping_second = 0;
 __thread long int hypo_minimum_void_ratio_on = 0;
 __thread long int hypo_void_ratio_exact = 0;
 /* group_materi_plasti_hypo_wolffersdorff_niemunis nu z */
@@ -59,6 +63,10 @@ static __thread double *hypo_mid_start = 0;
    the time step and the WHOLE strain increment of the step, so every
    substep uses (and stores) the end-of-step void ratio. Set by hypo_. */
 static __thread double hypo_step_e0 = 0., *hypo_step_inc = 0;
+/* materi_plasti_hypo_substepping_order -second: sigma_ computes the exact
+   void ratio of each substep, e = (1 + e) exp(eps_vol(substep)) - 1, from
+   the void ratio at the start of the substep. Set by hypo_. */
+static __thread long int hypo_substep_e_exp = 0;
 /* Mean stress at the start of the time step: the Masin clay m_R and m_T
    of every substep (Professional 02-08-2026 hypo_law "p equation 34",
    other/hypo12 with n_g 0.5). Set by hypo_. */
@@ -663,7 +671,7 @@ long int *iusepres, *iuseepi, *ihypotype;
     extern double normvec_();
     double stress_save__[9]	/* was [3][3] */;
     double sd_one__[9], sd_h, sd_e1 = 0.;
-    long int sd_on, sd_phase;
+    long int sd_on, sd_phase, sd_second;
 
     int counter=0;
     double dnorm_nonloc[1]={0};
@@ -744,11 +752,20 @@ long int *iusepres, *iuseepi, *ihypotype;
        search for ||D||^2) one Euler step per substep is taken. */
     sd_on = !hypo_substepping_off &&
 	!(options_nonlocal[0] && find_local_sv[0]);
+    /* materi_plasti_hypo_substepping_order -second (GNU extension, T6):
+       on top of the step doubling, (1) the accepted substep is the
+       Richardson extrapolation 2 s2 - s1 of the two-step (s2) and one-step
+       (s1) stresses, (2) the void ratio is the exact one of each substep
+       instead of the per-step one, and (3) the non-ISA intergranular
+       strain gives the stress substeps its mid-step state. Ignored without
+       step doubling (-no, nonlocal search) and for ISA. */
+    sd_second = hypo_substepping_second && sd_on && !hypo_isa_on;
     sd_phase = 0;
     sd_h = *dtime;
     hypo_step_e0 = his[1];
     hypo_step_p = -(stress[4] + stress[8] + stress[12]) / 3.;
-    hypo_step_inc = &inc_ept__[4];
+    hypo_step_inc = sd_second ? 0 : &inc_ept__[4];
+    hypo_substep_e_exp = sd_second;
     dt = *dtime;
     /* ISA without substepping: two stress substeps at least (Professional
        02-08-2026); with step doubling this holds by construction */
@@ -768,9 +785,24 @@ long int *iusepres, *iuseepi, *ihypotype;
     /* intergranular strain (non-ISA): integrated once over the whole time
        step; its end state is the stiffness state of every stress substep
        (Professional 02-08-2026, see hypo_igs_step) */
-    if (*iuseepi == 1 && !hypo_isa_on)
+    if (*iuseepi == 1 && !hypo_isa_on && !sd_second)
 	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
 		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on);
+    /* -second: the stress substeps use the state after half the time step
+       (rho, direction, epid of a copy integrated over dtime/2); the state
+       of the whole step is still the one stored (EXPERIMENTAL: less than
+       second order, see the developer manual) */
+    if (*iuseepi == 1 && !hypo_isa_on && sd_second) {
+	double epi_mid[9], inc_mid[9], rho_end, dir_end[9], epid_end;
+	for (i__ = 0; i__ < 9; ++i__) {
+	    epi_mid[i__] = new_epi__[4 + i__];
+	    inc_mid[i__] = inc_ept__[4 + i__] * .5;
+	}
+	hypo_igs_step(epi_mid, inc_mid, *dtime * .5, *epi_r__,
+		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on);
+	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
+		*epi_betar__, &rho_end, dir_end, &epid_end, sd_on);
+    }
 
     while(dt_tot__ < *dtime) {
     	counter++;
@@ -865,12 +897,20 @@ long int *iusepres, *iuseepi, *ihypotype;
 		if (*iuseepi == 1) {
 		    copy_(new_epi_save__, &new_epi__[4], &c__9);
 		}
-	    } else dt_tot__ += sd_h;
+	    } else {
+		/* -second: Richardson extrapolation of the accepted substep */
+		if (sd_second) {
+		    for (i__ = 0; i__ < 9; ++i__)
+			stress[4 + i__] = 2. * stress[4 + i__] - sd_one__[i__];
+		}
+		dt_tot__ += sd_h;
+	    }
 	}
 /* L200: */
     }
 L210:
     hypo_step_inc = 0;
+    hypo_substep_e_exp = 0;
     hypo_mid_start = 0;
 /*       store for plotting: the trial substep h (Professional hyhis1) */
     his[2] = sd_on ? sd_h : dt;
@@ -995,6 +1035,12 @@ long int *iuseepi, *ihypotype;
 		   - g[3] * (g[1] * g22 - g[2] * g[7])
 		   + g[6] * (g[1] * g[5] - g[2] * g11);
 	e = (eold + 1.) * det - 1.;
+    }
+    /* materi_plasti_hypo_substepping_order -second: exact void ratio of
+       the substep (hypo_step_inc is 0, so eold and g are the substep's) */
+    if (hypo_substep_e_exp) {
+	double *g = &dstr[4];
+	e = (eold + 1.) * exp(g[0] + g[4] + g[8]) - 1.;
     }
     if (hypo_minimum_void_ratio_on && e < hypo_minimum_void_ratio)
 	e = hypo_minimum_void_ratio;

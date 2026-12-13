@@ -1485,6 +1485,10 @@ run_ok "$T2026" hypo_step_doubling_masin_clay1 # C113/C22: Masin clay through hy
 run_ok "$T2026" hypo_step_doubling_masin_visco1 # C113: Masin clay visco through hypo_law, Pro other/hypo13
 run_ok "$T2026" hypo_step_doubling_masin_no1   # C113: Masin clay with substepping -no, Pro
 run_ok "$T2026" hypo_step_doubling_igs_no1     # C113: intergranular strain in one part with -no, Pro other/hypo3
+run_ok "$T2026" hypo_substepping_second1          # T6 (2026-12-13): materi_plasti_hypo_substepping_order -second, hypo1 converged reference
+run_ok "$T2026" hypo_substepping_second_masin1    # T6: -second on Masin basic, hypo7 converged reference
+run_ok "$T2026" hypo_substepping_second_default1  # T6: -first = default = HEAD values
+expected_error_ok "$T2026" hypo_substepping_second_error1  # T6: a value other than -first / -second
 run_ok "$T2026" group_materi_plasti_bounda_tension1
 run_ok "$T2026" group_materi_plasti_bounda_tension_factor1
 run_ok "$T2026" nonlocal_dense1   # C164 (2026-12-09): no neighbour limit on the classic nonlocal path

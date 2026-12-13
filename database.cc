@@ -5979,6 +5979,15 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[MATERI_PLASTI_HYPO_SUBSTEPPING] = MATERI;
   no_index[MATERI_PLASTI_HYPO_SUBSTEPPING] = 1;
 
+  // GNU extension (feature hypo-step-doubling T6): -first (default, the
+  // Professional step doubling) or -second (second-order substepping,
+  // hypo.c hypo_); read by hypoplas.cc
+  strcpy(name[MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER],"materi_plasti_hypo_substepping_order");
+  type[MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER] = INTEGER;
+  data_length[MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER] = 1;
+  data_class[MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER] = MATERI;
+  no_index[MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER] = 1;
+
   strcpy(name[CONTROL_MATERI_PLASTI_TENSION_APPLY],"control_materi_plasti_tension_apply");
   type[CONTROL_MATERI_PLASTI_TENSION_APPLY] = INTEGER;
   data_length[CONTROL_MATERI_PLASTI_TENSION_APPLY] = 1;
@@ -7008,6 +7017,10 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   strcpy(name[MATRIX_AMGCL],"matrix_amgcl");
 
   strcpy(name[MAXFRE],"maxfre");
+
+  // words of materi_plasti_hypo_substepping_order
+  strcpy(name[FIRST],"first");
+  strcpy(name[SECOND],"second");
 
   strcpy(name[MAXIMAL],"maximal");
 

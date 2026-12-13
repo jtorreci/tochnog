@@ -26,7 +26,7 @@
 #define LENGTH_INTERGRANULARSTRAIN 6
 
 extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
-  hypo_void_ratio_exact, hypo_niemunis_on;
+  hypo_void_ratio_exact, hypo_niemunis_on, hypo_substepping_second;
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
 extern "C" __thread double hypo_minimum_void_ratio;
 extern "C" __thread long int hypo_isa_on;
@@ -127,6 +127,19 @@ void hypoplasticity( long int element, long int gr,
   // timestep index, default -yes) and minimum void ratio (6.715)
   hypo_substepping_off = materi_apply_gate_off( MATERI_PLASTI_HYPO_SUBSTEPPING,
     CONTROL_MATERI_PLASTI_HYPO_SUBSTEPPING );
+  // materi_plasti_hypo_substepping_order (GNU extension, feature
+  // hypo-step-doubling T6): -first (default) or -second
+  {
+    long int order=-FIRST;
+    db( MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER, 0, &order, ddum, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    if ( order!=-FIRST && order!=-SECOND ) {
+      pri( "\nError in data part." );
+      pri( "materi_plasti_hypo_substepping_order must be -first or -second." );
+      exit(TN_EXIT_STATUS);
+    }
+    hypo_substepping_second = ( order==-SECOND );
+  }
   hypo_minimum_void_ratio_on = db( GROUP_MATERI_PLASTI_HYPO_MINIMUM_VOID_RATIO,
     gr, idum, &hypo_minimum_void_ratio, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   // group_materi_plasti_hypo_void_ratio_linear (manual 6.722, default -yes)

@@ -375,6 +375,7 @@ page lists its own in "Differences with the Professional version".
 
 - [group_materi_plasti_hypo_minimum_void_ratio](group_materi_plasti_hypo_minimum_void_ratio.md) — thread-local minimum in hypo.c sigma_() and after the Masin kernel (F5).
 - [materi_plasti_hypo_substepping](materi_plasti_hypo_substepping.md) — thread-local switch of the hypo.c accuracy halving; global + control record (F5).
+- [materi_plasti_hypo_substepping_order](materi_plasti_hypo_substepping_order.md) — hypo.c hypo_() / sigma_() second-order substepping behind the thread-local `hypo_substepping_second` (hypo-step-doubling T6).
 - [group_materi_plasti_mpc](group_materi_plasti_mpc.md) — mpc scan in group_materi_plasti_boundary_evaluate, plasti_on_boundary 2 and the factor selection (F5).
 - [materi_plasti_phimob](materi_plasti_phimob.md) — phimob dof, root of the Mohr-Coulomb yield function, label shared with the PHIMOB operator (F5).
 - [group_materi_plasti_residual_stiffness](group_materi_plasti_residual_stiffness.md) — plastic_ip flag and deviatoric scaling of ddsdde in set_stress (F5).

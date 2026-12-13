@@ -379,6 +379,7 @@ page lists its own in "Differences with the Professional version".
 
 - [group_materi_plasti_hypo_minimum_void_ratio](group_materi_plasti_hypo_minimum_void_ratio.md) — minimum void ratio of the hypoplasticity laws (manual 6.715, F5).
 - [materi_plasti_hypo_substepping](materi_plasti_hypo_substepping.md) — accuracy substepping switch of the von Wolffersdorff hypoplasticity, global and per timestep (manual 6.803, 6.149, F5).
+- [materi_plasti_hypo_substepping_order](materi_plasti_hypo_substepping_order.md) — GNU extension: `-second` switches on second-order hypoplastic substepping (Richardson, per-substep void ratio, mid-step intergranular state, the last EXPERIMENTAL); default `-first` = Professional.
 - [group_materi_plasti_mpc](group_materi_plasti_mpc.md) — wall friction reduction for elements with a node in an mpc record, and its factor (manual 6.733, 6.734, F5).
 - [materi_plasti_phimob](materi_plasti_phimob.md) — mobilized friction angle in degrees as a node dof (manual 4.26, F5).
 - [group_materi_plasti_residual_stiffness](group_materi_plasti_residual_stiffness.md) — shear stiffness fraction of plastic points in the matrix, converged result unchanged (manual 6.735, F5).

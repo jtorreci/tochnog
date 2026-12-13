@@ -1,0 +1,85 @@
+(hypo_substepping_second1, 2026-12-13, feature hypo-step-doubling T6 / S5.
+ materi_plasti_hypo_substepping_order -second: second-order hypoplastic
+ substepping, a GNU extension. Professional test other/hypo1, biaxial test
+ with the von Wolffersdorff law, run to its end time 0.04 in 128 steps of
+ 3.125e-4 with 30 equilibrium iterations per step, the setup of the T5
+ convergence study. Targets: node 1 sigyy, sigzz and hyhis0 of the converged
+ T5 reference, 16384 steps with tolerance 1e-8: sigyy -863.057644321, sigzz
+ -566.783207763, hyhis0 0.598107045227. Errors at this step, T5: the default
+ scheme 0.081 / 0.34 / 4.0e-5, -second 0.0027 / 0.018 / 4.0e-6; the
+ tolerances 0.02 / 0.08 / 1.e-5 accept -second only.)
+
+( Biaxial compression test on Karlsruher sand.
+  Constant lateral stress [200 kPa].
+  Hypoplasticity.
+  1 element, small deformations. 
+  Results compared with special purpose program Herle.)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_plasti_hypo_history
+end_initia
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+(left edge)
+geometry_line 0  0.00 0.00 0.00 1.00 1.e-5
+(lower edge)
+geometry_line 1  0.00 0.00 1.00 0.00 1.e-5
+(upper edge)
+geometry_line 2  0.00 1.00 1.00 1.00 1.e-5
+(right edge)
+geometry_line 3  1.00 0.00 1.00 1.00 1.e-5
+
+force_edge_normal_geometry   0  -geometry_line 3
+force_edge_normal            0  -200.
+
+bounda_dof 0  -geometry_line 0 -velx
+bounda_time    0  0. 0. 1.e10 0.
+bounda_dof 1  -geometry_line 1 -vely
+bounda_time    1  0. 0. 1.e10 0.
+bounda_dof 2  -geometry_line 2 -vely
+bounda_time    2  0. -1. 1.e10 -1.
+
+group_type           0  -materi
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_wolffersdorff 0  
+                        30.   (deg)
+                        5800.e3 (kPa)
+                        0.28 
+                        0.84
+                        0.53 
+                        1.00 
+                        0.13 
+                        1.05 
+
+post_point 1 0.05 0.05
+
+control_reset_dof                        1  -sigxx -sigyy -sigzz
+control_reset_value_constant             1  -200.
+control_reset_dof                        2  -hyhis0
+control_reset_value_constant             2  0.6
+
+materi_plasti_hypo_substepping_order -second
+
+control_timestep 20 0.0003125 0.04
+control_timestep_iterations 20 30
+(
+)
+
+target_item 1   -node_dof 1 -sigyy
+target_value 1  -863.057644321 0.02
+target_item 2   -node_dof 1 -sigzz
+target_value 2  -566.783207763 0.08
+target_item 3   -node_dof 1 -hyhis0
+target_value 3  0.598107045227 1.e-5
+end_data
