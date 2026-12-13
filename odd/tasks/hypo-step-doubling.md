@@ -43,7 +43,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T7 | S5 | inline | done eb3f65c (suite 1872 OK, audit 0) | guard: no Richardson extrapolation into tension |
 | T8 | S5 | delegated | done ab674a4 (suite 1873 OK, audit 0) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
 | T9 | S1 S2 | delegated | done befab08 (suite 1874 OK, audit 0) | ISA `-no`: one stress substep (was two of dtime/2); RED rc=1 / GREEN `hypo_step_doubling_isa_no1`; hypo10 `-no` 1.2e-10, isa3 `-no` 1.8e-7 (near-isotropic cos3theta threshold: owner decision) |
-| T10 | S1 S2 | delegated | open | `visco_jm` and clay structure through the Professional scheme |
+| T10 | S1 S2 | delegated | done 1a1f47d (suite 1875 OK, audit 0) | clay + structure through `hypo_` (s first per substep, m_R plain lambda*, OCR with s); RED rc=1 / GREEN `hypo_step_doubling_masin_structure1`; hypo12+structure 8.0e-13; `visco_jm` unknown to the Professional (class C), unchanged |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
@@ -149,3 +149,18 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     unimplemented.
   - Default ISA and the other routes byte-identical (other/hypo1/3/7/9/10/12, isa1/isa3, igs_no1, masin_no1,
     hypo1/hypo3 `-no`). Scratch `/tmp/claude-1000/s/166633996687/scratchpad/t9.DoEi`.
+- L16 (2026-12-13) T10 done (`1a1f47d`).
+  - `visco_jm` (`group_materi_plasti_hypo_masin_clay_visco_jm`, Jerman-Masin) is not a Professional record: the
+    02-08-2026 binary has no such string and stops with "I do not know : group_materi_plasti_hypo_masin_clay_visco_jm".
+    Kernel kept (probe `.dbs` identical before/after); DIVERGENCES class C MASIN-CLAY-VISCO-JM. No test with
+    Professional targets is possible, so `hypo_step_doubling_visco_jm1` was not created.
+  - Clay + structure: probes from `other/hypo12` with its structure record (k 0.4, A 0.1, s_f 1.5, s0 2), 100 steps.
+    Professional scheme found by probing: s updated first in every substep as the basic law (no-intergranular
+    variants equal to 1e-12 with that alone); with the intergranular strain m_R uses lambda*, not lambda*/Stf
+    (candidates ruled out: no structure in the rate 1.2e-1; step-start s in the rate or in m_R 3.4e-3). `hyhis5`
+    (OCR) includes the factor s (Professional 4.767 = 2.401 x s).
+  - Relative stress difference to the Professional, before -> after: with clay intergranular strain 5.3e-3 ->
+    8.0e-13; without 2.2e-4 -> 2.9e-12; clay visco + structure 8.6e-2 -> 1.8e-12; `-no` 4.8e-4 -> 3.9e-12; `-no` with
+    intergranular strain 3.7e-1 -> 3.7e-12; every hyhis slot to 3e-12.
+  - Other routes byte-identical (other/hypo1/3/7/8/9/10/12/13, `visco_jm` probe; `.dbs` differ only in
+    `time_calculation`). No suite target retargeted. Scratch `/tmp/claude-1000/s/166633996687/scratchpad/t10.O2fX`.
