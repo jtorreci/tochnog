@@ -4148,6 +4148,42 @@ Original report:
     jump locations) but subdivides less than a halving, probably with
     unequal substeps. Pro - GNU grows as dt^2 inside a band and more
     with each band.
+  - Superseded by the next entry: the bands come from the error control,
+    and the extra error comes from the void ratio, not from the split.
+- **Professional scheme identified (2026-12-13, scratch c115v / c115f /
+  c115o, temporary probe builds of `hypo.c`):**
+  - **Step doubling:** the Professional tries a substep h, starting at
+    the whole step. It computes one Euler step h and two Euler steps
+    h/2, and accepts the two-step result when ||s(h/2,h/2) - s(h)|| <=
+    1e-3 ||s(h/2,h/2)||. Otherwise it halves h. h does not grow again.
+  - **Stored substep:** `hyhis1` holds h, which is twice the real
+    substep. That is why there are always at least 2 substeps.
+  - **Void ratio:** e = e0 + (1 + e0) eps_vol(step), computed once per
+    step from the whole strain increment. Every substep uses it in the
+    stiffness, and it is stored.
+  - **Evidence:**
+    - One-step probes at 46 dt from 2e-5 to 0.0025: equal to the
+      Professional to 3e-6. Other step-doubling tolerances (1e-4, 3e-4,
+      3e-3, 1e-2) give 0.03 to 0.35.
+    - Full hypo1, with and without the wall, dt 0.001 and 0.0001, 1 and
+      30 iterations: sigyy to 2e-5 over the whole path (GNU now: 0.7 to
+      4.4), void ratio to 2e-10.
+    - Professional `other/hypo1` node_dof: relative 2.5e-8 (GNU 7.8e-4).
+  - **Ruled out on the way:**
+    - The GNU 2 % increment check with a minimum of 2 substeps plus the
+      per-step void ratio matches up to a step where the increment check
+      accepts and the error estimate rejects (hypo1 step 14, -0.52).
+    - Tolerance and reference-norm variants of the increment check.
+  - **Scope:**
+    - Covered: the plain von Wolffersdorff route (no intergranular
+      strain).
+    - Unchanged by the probe: `other/hypo2`-`4`, `6`-`10`
+      (intergranular, Niemunis visco, Masin, ISA; probe skipped
+      `iuseepi`). Whether they use the same control is open, and so is
+      C113.
+  - **Impact if adopted:** every von Wolffersdorff result changes. The
+    2 % calibration of `hypo.c` is replaced. The C115 wall residual goes
+    away (h_w = Professional to 2e-5).
 
 ### C113. `materi_plasti_hypo_substepping -no` has no effect on the Masin routes (F5 T3 C1, 2026-11-06) — DEFERRED (class B)
 
