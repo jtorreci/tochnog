@@ -39,7 +39,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T3 | S1 S2 S4 | delegated (mapping: disassembly) | done | acceptance (0.002 dtime, 1e-9) + ISA scheme, eacc published rate; RED/GREEN `hypo_step_doubling_accept1`; suite 1862 OK, audit 0; `55bab38` |
 | T4 | S1 S2 S4 | delegated (mapping: disassembly) | done | Masin basic/clay/visco through `hypo_`; RED/GREEN 6 tests; suite 1868 OK, audit 0; `f76f78b` |
 | T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
-| T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; TBD |
+| T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; `c7d4621` |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
