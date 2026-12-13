@@ -232,6 +232,43 @@
 - Core `db()`, `db_active_index()`, `pri()`, `array_add`/`array_subtract`
   from tochnog.
 
+## Integration through `hypo_` (2026-12-13, feature hypo-step-doubling T4)
+
+Decoded from the Professional 02-08-2026 binary: every Masin law is
+integrated inside `hypo_law` (`inc_sigma`), with the step doubling, the
+per-step void ratio and the once-per-step intergranular strain of the von
+Wolffersdorff route. `masin.c` RKF23, `masin_basic.c` (32 RK3 substeps)
+and `masin_niemunis_visco_umat` are not used on these routes any more.
+
+- Basic law: `hypo_` type 3, `hypo.c` `masin_basic_ln`. In each substep
+  the structure is updated first (s_new = s_old + sdot dt) and the stress
+  rate uses s_new.
+- Clay law and clay visco: `hypo.c` calls `masin.c` `get_tan` through
+  `masin_clay_rate`. G0 is raw (no 0.96 factor on this path,
+  `masin_g0_soft` only for the old kernel); rho and the intergranular
+  direction come from `hypo_igs_step`; m_R and m_T use the mean stress at
+  the start of the step (`masin_mr_p > 0`). Visco: alpha_f = 1/Iv, rate
+  L:D + fd N Dr.
+- Post-processing: `hyhis1` = h; `hyhis2` and `hyhis5` from the start
+  stress of the last half step with the new void ratio (PIRAD); `hyhis3`
+  the size of the tangent M; clay `hyhis7` = |h|/R.
+- `-no` (C113): the routed laws honour it; under `-no` the intergranular
+  strain is integrated in one sub-increment (Professional nsub 1), which
+  also fixed von Wolffersdorff with intergranular strain under `-no`
+  (`hypo2`/`3`/`4`: 1.3e-2 / 2.7 / 7.6e-4 -> 5e-9 / 5e-8 / 3e-9).
+- Verified against the Professional (max relative node_dof difference,
+  stress, before -> after): `hypo7` 8.6e-5 -> 4.3e-13, `hypo8` 2.4e-4 ->
+  1.3e-12, `hypo9` 9.9e-5 -> 8.6e-13, `hypo12` 3.9e-6 -> 2.1e-13 (its
+  target now passes, C22), `hypo13` 4.9e-3 -> 2.8e-12; hyhis to 4e-12
+  (`hyhis2` 4.9e-10). `-no`: `hypo7` 8.6e-13, `hypo12` 1.3e-12, `hypo13`
+  2.8e-13. `hypo9 -no` and `hypo12` with n_g 0.5 are chaotic in the
+  Professional itself (an input change of 1e-12 moves it by 1e-2).
+- Tests: `hypo_step_doubling_masin1`, `_masin_igs1`, `_masin_clay1`,
+  `_masin_visco1`, `_masin_no1`, `hypo_step_doubling_igs_no1` (Professional
+  targets, RED on the T3 binary).
+- Not routed (old kernels, not verified): `visco_jm`, clay with
+  structure, clay visco with clay intergranular strain.
+
 ## Hardcoded parameters / pending refactorings
 
 - `mtesting=0` is hardcoded; the PLAXIS first-call loose-tolerance mode
@@ -299,15 +336,14 @@
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
-  22518.8 / 2.09449). `hyhis1` stays the real GNU substep (class A
-  HYHIS1-SUBSTEP, owner 2026-11-30). `hyhis3` of the clay laws is the tangent of the stress
+  22518.8 / 2.09449). `hyhis1` is the accepted substep h (= Professional
+  since 2026-12-13). `hyhis3` of the clay laws is the tangent of the stress
   update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
   stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
   -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
   ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **MASIN-IGS-STEP** (class D): the Professional integrates the basic law
-  with intergranular strain in one substep per step and converges to the
-  GNU on refinement (probes in AUDIT K14: one step of 5e-4 at |delta| = R
-  sigyy -102.70 / -103.14 / -103.37 with 1 / 10 / 100 steps, GNU
-  -103.38 / -103.39 / -103.39; the parameters m_R, m_T act alike in both).
+- **MASIN-IGS-STEP**: class D until 2026-12-13, closed by the owner
+  ("Igual que K14b"): the GNU now uses the Professional scheme and its
+  step dependence (-102.700 / -103.137 / -103.367 with 1 / 10 / 100 steps);
+  a second-order scheme is planned (feature hypo-step-doubling T5).

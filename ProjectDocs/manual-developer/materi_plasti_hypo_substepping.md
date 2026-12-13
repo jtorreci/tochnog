@@ -37,8 +37,10 @@
 - The flags live in `hypo.c` as `__thread` C globals and are declared
   `extern "C" __thread` in `hypoplas.cc`: the element loop runs in
   parallel, so a plain global would race.
-- Masin kernels (`masin_basic.c`, `masin_umat`) use a fixed substep count
-  (`MASIN_BASIC_NSUB`) and ignore the switch.
+- The Masin laws (basic, clay, clay visco) run through `hypo_` with the
+  same scheme since 2026-12-13 and honour the switch (see
+  `group_materi_plasti_hypo_masin`); `visco_jm` and clay with structure
+  still use the old kernels.
 
 ## Verification
 
@@ -114,4 +116,3 @@ same.
   test.
 - A second-order variant (Richardson, 2 s2 - s1) is planned as a study
   (feature task T5).
-- No switch in the Masin routes (DIVERGENCES HYPO-SUBSTEPPING-MASIN).

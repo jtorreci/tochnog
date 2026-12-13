@@ -4,7 +4,9 @@
  hyhis3 is the tangent of the stress update (central differences of the
  kernel), like the Professional 02-08-2026 (62301 here, 74297 at t 0.1 where
  the GNU gives 75656). Before 2026-11-30 the GNU reported the m_R L
- stiffness the kernel returns (133683 here).)
+ stiffness the kernel returns (133683 here).
+ Retargeted 2026-12-13 (C113, hypo-step-doubling T4) to the Professional
+ 02-08-2026 values: the clay law now integrates through hypo_law.)
 
 echo -no
 number_of_space_dimensions 2
@@ -124,7 +126,7 @@ control_print_history         90  -post_point_dof 1 -velx
 				  -post_point_dof 1 -hyhis4
 
 target_item 0   -post_point_dof 1 -hyhis3
-target_value 0  64878.56 1.e-1
+target_value 0  62301.21 1.e-1
 target_item 1   -post_point_dof 1 -sigyy
-target_value 1  -128.481248 1.e-5
+target_value 1  -128.285739 1.e-5
 end_data

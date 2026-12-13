@@ -23,6 +23,15 @@
 #define NASV    8
 #define NYDIM   (6 + NASV)
 
+/* Factor on G0 of the intergranular branch of get_tan: 0.96 for the
+   masin_umat kernel (fitted, see get_tan), 1 for masin_clay_rate (the
+   Professional 02-08-2026 m_R, hypo12 m_R = 6.5454). Thread-local: the
+   element loop runs in parallel. */
+static __thread double masin_g0_soft = 0.96;
+/* Mean stress of m_R in get_tan when positive (masin_clay_rate: the start
+   of the time step, as the Professional), else the current one. */
+static __thread double masin_mr_p = 0.0;
+
 static const double PI = 3.14159265358979323846;
 
 /* ------------------------------------------------------------------ */
@@ -210,7 +219,7 @@ static void get_tan(double *deps, double *sig, double *q, int nasv,
   /* The Professional intergranular branch is 4% softer than the
      published/legacy G0 mapping.  This factor is confined to istrain;
      the basic Masin path does not use the intergranular operator. */
-  if (G0 > 0.5) G0 *= 0.96;
+  if (G0 > 0.5) G0 *= masin_g0_soft;
   nparam = parms[14];
   m_Trat = parms[15];
   vert = (int)parms[17];
@@ -395,7 +404,10 @@ static void get_tan(double *deps, double *sig, double *q, int nasv,
     matmul(LL, eta_del, Leta, 6, 6, 1);
 
     pmeangt1 = p_t/4.0;
-    if (pmean > pmeangt1) pmeangt1 = pmean;
+    if (masin_mr_p > 0.0) {
+      if (masin_mr_p > pmeangt1) pmeangt1 = masin_mr_p;
+    }
+    else if (pmean > pmeangt1) pmeangt1 = pmean;
 
     Gvh = G0*pow(pmeangt1, nparam);
     m_R = Gvh*4*Am*alphaG/(9*pmeangt1*alphaE)*lambda_struct*kap_star/
@@ -1027,4 +1039,75 @@ void masin_umat(double *stress, double *statev, double *ddsdde,
     deps_np1);
 
   (void)theta; (void)ameanstress;
+}
+
+/* ------------------------------------------------------------------ */
+/* HCEA clay law as a rate law of hypo_ (hypo.c sigma_, ihypotype 4),   */
+/* as the Professional 02-08-2026 integrates it (hypo_law step         */
+/* doubling around inc_sigma, measured with its print_debug trace):    */
+/*   rate = M:D with the intergranular strain (get_tan MM, the delta   */
+/*   given as its direction n and rho of hypo_igs_step), else          */
+/*   L:D + N |D|; with the clay visco record (p[29] > 0) alpha_f =     */
+/*   1/I_v and N D_r instead of N |D| (hypo13 probes: the term scales  */
+/*   with D_r and not with |D|).                                       */
+/* t, d (strain rate), n: 3x3 tensors; e the void ratio of the step;   */
+/* p: the props of masin_umat (phi_c in degrees) plus p[29]; pstep:    */
+/* the mean stress of m_R and m_T (start of the time step, hypo12      */
+/* with n_g 0.5); m: the tangent M_ijkl at m[i+3j+9k+27l]. Returns 1   */
+/* on an invalid state.                                                */
+/* ------------------------------------------------------------------ */
+int masin_clay_rate(const double *t, double e, const double *d,
+  const double *p, int use_igs, double rho, const double *n,
+  double pstep, double *rate, double *m)
+{
+  static const int vi[3][3] = { {0,3,4}, {3,1,5}, {4,5,2} };
+  double parms[40], sig[6], deps[6], q[NASV], MM[36], HH[NASV*6], LL[36];
+  double NN[6], F[6], nd, save;
+  int i, j, k, l, error = 0, istrain;
+
+  for (i = 0; i < 40; i++) parms[i] = i < 29 ? p[i] : 0.0;
+  parms[0] = parms[0]*PI/180.0;
+  if (p[29] > 0.0) {
+    parms[13] = 0.0;
+    if (p[26] > 0.0) parms[20] = 1.0/p[26];
+  }
+  istrain = use_igs && parms[13] > 0.5;
+  for (i = 0; i < 3; i++) {
+    sig[i] = t[i*4];
+    deps[i] = d[i*4];
+  }
+  sig[3] = t[1]; sig[4] = t[2]; sig[5] = t[5];
+  deps[3] = d[1] + d[3]; deps[4] = d[2] + d[6]; deps[5] = d[5] + d[7];
+  if (sig[0] + sig[1] + sig[2] >= 0.0) return 1;
+  for (i = 0; i < NASV; i++) q[i] = 0.0;
+  if (istrain) {
+    double r = rho*parms[10];
+    q[0] = n[0]*r; q[1] = n[4]*r; q[2] = n[8]*r;
+    q[3] = (n[1] + n[3])*r; q[4] = (n[2] + n[6])*r; q[5] = (n[5] + n[7])*r;
+  }
+  q[6] = e;
+  save = masin_g0_soft;
+  masin_g0_soft = 1.0;
+  masin_mr_p = pstep;
+  get_tan(deps, sig, q, NASV, parms, 29, MM, HH, LL, NN, istrain, &error);
+  masin_mr_p = 0.0;
+  masin_g0_soft = save;
+  if (error == 10) return 1;
+  if (istrain) matmul(MM, deps, F, 6, 6, 1);
+  else {
+    matmul(LL, deps, F, 6, 6, 1);
+    nd = p[29] > 0.0 ? p[25] : sqrt(dot_vect(2, deps, deps, 6));
+    for (i = 0; i < 6; i++) F[i] += NN[i]*nd;
+  }
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++) {
+      rate[i + 3*j] = F[vi[i][j]];
+      for (k = 0; k < 3; k++)
+        for (l = 0; l < 3; l++)
+          m[i + 3*j + 9*k + 27*l] = istrain ? MM[vi[i][j]*6 + vi[k][l]] :
+            LL[vi[i][j]*6 + vi[k][l]];
+    }
+  for (i = 0; i < 9; i++)
+    if (rate[i] != rate[i]) return 1;
+  return 0;
 }

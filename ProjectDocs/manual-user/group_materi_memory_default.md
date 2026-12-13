@@ -78,7 +78,7 @@ Result: `sigxy` 0.5, `sigxx` = `sigyy` = 0 (as the Professional). With
   tolerance 1e-3). The GNU is dt-converged: sigyy at t 0.1 -143.4945 / -143.4940 with dt 1e-4 / 1e-5;
   the Professional -143.4948 / -143.4030, and with dt 1e-5 it misses its
   own target by 0.093. The target is a dt 1e-4 value of the Professional
-  (class D C22-HYPO12-DT, 2026-11-29).
+  (class D C22-HYPO12-DT, 2026-11-29; resolved 2026-12-13: with the Professional Masin scheme the GNU meets the target, `hypo12` equal to 2e-13).
 
 - **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the
   Professional). Not a robustness problem of `-updated`: the run uses

@@ -62,7 +62,6 @@ Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
 - The manual header shows `materi_plasti_hypo_substepping index switch`;
   the Professional 02-08-2026 rejects the index and accepts
   `materi_plasti_hypo_substepping switch`, as the GNU.
-- The Masin routes (`group_materi_plasti_hypo_masin*`) integrate with a
-  fixed number of Runge-Kutta substeps in the GNU, so the switch has no
-  effect there. In the Professional it moves the `other/hypo7` sigyy from
-  -231.8090 to -231.8126 (DIVERGENCES HYPO-SUBSTEPPING-MASIN).
+- The Masin routes follow the same scheme and the switch since 2026-12-13
+  (`other/hypo7` with `-no` equal to the Professional to 1e-12), except
+  `visco_jm` and the clay law with structure.

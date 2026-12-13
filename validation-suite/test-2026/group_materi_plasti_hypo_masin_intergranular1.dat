@@ -6,7 +6,9 @@
  The GNU result does not depend on the step (1 step: sigyy -103.3832); the
  Professional 02-08-2026 integrates each step in one substep and converges
  to it on refinement (1 / 10 / 100 steps: -102.6995 / -103.1374 / -103.3666).
- Without the intergranular strain sigyy is -102.58 and eptxx +6.8e-5.)
+ Without the intergranular strain sigyy is -102.58 and eptxx +6.8e-5.
+ Retargeted 2026-12-13 (C113, hypo-step-doubling T4) to the Professional
+ 02-08-2026 values: the basic law now integrates through hypo_law.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -80,11 +82,11 @@ control_reset_value_constant    5  -5.7735e-05
 control_timestep               20   	5e-05 5.e-4
 
 target_item  0   -post_point_dof 0 -sigyy
-target_value 0   -103.393013 1.e-5
+target_value 0   -103.137366420 1.e-5
 target_item  1   -post_point_dof 0 -eptxx
-target_value 1   -7.84175739e-05 1.e-12
+target_value 1   -6.36054286147e-05 1.e-12
 target_item  2   -post_point_dof 0 -epixx
-target_value 2   -6.67983230e-06 1.e-13
+target_value 2   -3.43100920644e-06 1.e-13
 target_item  3   -post_point_dof 0 -hyhis7
 target_value 3   1. 1.e-9
 end_data

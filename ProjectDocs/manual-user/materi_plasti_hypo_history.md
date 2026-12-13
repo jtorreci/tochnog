@@ -87,8 +87,9 @@ read back by the law. The `materi_history_variables` layout is unchanged.
 
 ## Differences with the Professional version
 
-- `hyhis1`, the substep, is the substep of each program (DIVERGENCES
-  HYHIS1-SUBSTEP). Where the substeps differ, so do `hyhis2` and
+- `hyhis1`, the substep, is the substep of each program (former
+  DIVERGENCES HYHIS1-SUBSTEP; since 2026-12-13 both programs use the same
+  substep scheme, so the slot agrees, `hypo10` included). Before that, where the substeps differ, so do `hyhis2` and
   `hyhis3`, because both are evaluated in the last substep. Example:
   `hypo10`, one Professional substep, two GNU substeps: `hyhis2` 0.0923
   against 0.138. Where they are equal (`hypo1`, `hypo2`, `hypo4`), they

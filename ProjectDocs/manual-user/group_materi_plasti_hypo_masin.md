@@ -265,20 +265,25 @@ come from the kernel (adaptive substep, OCR with s, rho). Test
   post-processing slots like the Professional 02-08-2026: `hyhis2`, `hyhis3`
   and `hyhis5` of `hypo7`/`hypo8` and of the clay law `hypo12`/`hypo13`
   agree to about 3e-4 (hypo7: 23.4037 / 22516.4 / 2.09388, Pro 23.4076 /
-  22518.8 / 2.09449). `hyhis1` is the substep the GNU really uses (basic
-  law: time step / 32, clay law: the adaptive substep); the Professional
-  reports the time step, its own single substep (class A, owner
-  2026-11-30, DIVERGENCES HYHIS1-SUBSTEP). `hyhis3` of the clay laws is the tangent of the stress
+  22518.8 / 2.09449). `hyhis1` is the substep the GNU really uses; since 2026-12-13 the GNU
+  integrates the Masin laws with the Professional scheme, so it equals the
+  Professional's. `hyhis3` of the clay laws is the tangent of the stress
   update since 2026-11-30 (`hypo12` 75656, Pro 74297; before: the m_R L
   stiffness the kernel returns, 157632). Remaining: stress path `hypo3`
   -0.1034 (Pro -0.1629); `hypo10` is the ISA extension
   ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **intergranular strain on the basic law, large steps** (class D,
-  DIVERGENCES MASIN-IGS-STEP). The Professional 02-08-2026 integrates each
-  time step in one substep (`hyhis1` = the time step), so with a strain
-  increment of several R its answer depends on the step; refined, it
-  converges to the GNU (one step of 5e-4 at |delta| = R: sigyy -102.70,
-  10 steps -103.14, 100 steps -103.37; GNU -103.38 / -103.39 / -103.39).
-  The Professional test `hypo9` gives sigyy -231.834 (Professional
-  -231.811, target -231.81 +- 0.1).
+- **Integration scheme** (2026-12-13, feature hypo-step-doubling T4). The
+  Masin laws (basic, clay, clay visco) are integrated like the
+  Professional 02-08-2026: step doubling (tolerance 1e-3), void ratio once
+  per step, intergranular strain once per step. The Professional tests
+  `hypo7`, `hypo8`, `hypo9`, `hypo12`, `hypo13` agree to about 1e-12,
+  also with `materi_plasti_hypo_substepping -no`. With a strain increment
+  of several R per step, the basic law with intergranular strain depends
+  on the step size as in the Professional (one quad4, |delta| = R: sigyy
+  -102.700 / -103.137 / -103.367 with 1 / 10 / 100 steps, converging to
+  -103.39); the former GNU kernel (32 RK3 substeps) gave -103.38 already
+  with one step. Owner decision 2026-12-13: follow the Professional, a
+  second-order scheme is planned (feature task T5). Not yet routed:
+  `visco_jm`, clay with structure, and clay visco with clay intergranular
+  strain (the Professional rejects that input).

@@ -79,7 +79,7 @@ target not edited); Pro `validation` unchanged.
   and is dt-converged: sigyy at t 0.1 -143.4945 / -143.4940 with dt 1e-4 / 1e-5;
   the Professional -143.4948 / -143.4030, and with dt 1e-5 it misses its
   own target by 0.093. The target is a dt 1e-4 value of the Professional
-  (class D C22-HYPO12-DT, 2026-11-29). The early-path difference (0.5 % at step 5) is the
+  (class D C22-HYPO12-DT, 2026-11-29; resolved 2026-12-13: with the Professional Masin scheme the GNU meets the target, `hypo12` equal to 2e-13). The early-path difference (0.5 % at step 5) is the
   K14 intergranular tangent (hyhis3). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the

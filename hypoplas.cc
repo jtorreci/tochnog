@@ -30,7 +30,8 @@ extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
 extern "C" __thread double hypo_minimum_void_ratio;
 extern "C" __thread long int hypo_isa_on;
-extern "C" __thread double hypo_post_phimob, hypo_post_msize;
+extern "C" __thread double hypo_post_phimob, hypo_post_msize,
+  hypo_post_sigstart[9];
 extern "C" __thread double hypo_isa_chimax, hypo_isa_ca, hypo_isa_rho,
   *hypo_isa_c, *hypo_isa_eacc;
 extern "C" int niemunis_visco_peplus( double *t, double *data,
@@ -425,6 +426,9 @@ void hypoplasticity( long int element, long int gr,
     int merror=0, mtesting=0, i2, j2;
     long int ocr_apply=-NO, hypo_masin_clay=0, hypo_masin_visco=0, diri=0, struct_active=0;
     long int hypo_masin_visco_jm=0;
+      // basic law through hypo_ (see the kernel call below)
+    long int masin_via_hypo=0;
+    double masin_h=0., masin_M[MDIM*MDIM*MDIM*MDIM];
 
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY, gr, VERSION_NORMAL ) )
       hypo_masin_clay = 1;
@@ -648,8 +652,78 @@ void hypoplasticity( long int element, long int gr,
           mstatev[15] = 0.;
 
       db( DTIME, 0, idum, &mdt, ldum, VERSION_NEW, GET );
+      // The basic law with the hyhis layout is integrated by hypo_ as the
+      // Professional 02-08-2026 does (hypo_law step doubling around the
+      // rate law, per-step void ratio, intergranular strain once per step,
+      // structure s per substep; hypo.c masin_basic_ln). The kernel then
+      // only serves the post-processing tangent below. The legacy layout,
+      // an unset void ratio and the HCEA / visco kernels keep masin*.c.
+      // The HCEA clay law (alone, with its intergranular strain or with
+      // its visco record) likewise (hypo.c ihypotype 4, masin.c
+      // masin_clay_rate); its structure and the Jerman-Masin visco law
+      // keep the kernels (not verified against the Professional).
+      long int masin_clay_igs = hypo_masin_clay && mprops[13]>0.5;
+      if ( !hypo_masin_clay )
+        masin_via_hypo = !hypo_masin_visco && !hypo_masin_visco_jm &&
+          ( !masin_basic_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
+      else
+        masin_via_hypo = !hypo_masin_visco_jm && !struct_active &&
+          !( hypo_masin_visco && masin_clay_igs ) &&
+          ( !masin_clay_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
+      if ( !materi_plasti_hypo_history || materi_history_variables<8 ||
+           old_hisv[e_slot]<=0. ) masin_via_hypo = 0;
       // stress contribution by Masin hypoplasticity
-      if ( hypo_masin_visco )
+      if ( masin_via_hypo ) {
+        double hs[MDIM*MDIM], hdata[30], htime[1], hdtime[1], hcoh[1],
+          hR[1], hmr[1], hmt[1], hbr[1], hchi[1], hsv_nl[1], hsv_l[1];
+        long int hnhis[1], hndata[1], hpres[1], hepi[1], htype[1],
+          hfind[1], hopt[1];
+        hdata[0] = mprops[0]; hdata[1] = mprops[2]; hdata[2] = mprops[3];
+        hdata[3] = mprops[4]; hdata[4] = mprops[5];
+        hdata[5] = mprops[7]; hdata[6] = mprops[8]; hdata[7] = mprops[9];
+        hdata[8] = struct_active ? 1. : 0.;
+        hndata[0] = 9; hnhis[0] = materi_history_variables;
+        hpres[0] = 0; htype[0] = 3; hfind[0] = 0; hopt[0] = 0;
+        hsv_nl[0] = hsv_l[0] = 0.; hcoh[0] = 0.;
+        hepi[0] = masin_basic_igs ? 1 : 0;
+        hR[0] = mprops[10]; hmr[0] = mprops[11]; hmt[0] = mprops[12];
+        hbr[0] = mprops[13]; hchi[0] = mprops[14];
+        if ( hypo_masin_clay ) {
+            // the masin_umat props (R at 10, beta_r at 11, chi at 12) and
+            // the visco switch at 29; m_R and m_T come from get_tan
+          for ( i=0; i<29; i++ ) hdata[i] = mprops[i];
+          hdata[29] = hypo_masin_visco ? 1. : 0.;
+          hndata[0] = 30; htype[0] = 4;
+          hepi[0] = masin_clay_igs ? 1 : 0;
+          hR[0] = mprops[10]; hbr[0] = mprops[11]; hchi[0] = mprops[12];
+          hmr[0] = hmt[0] = 0.;
+        }
+        hdtime[0] = mdt;
+        db( TIME_CURRENT, 0, idum, htime, ldum, VERSION_NORMAL, GET );
+        array_move( old_hisv, new_hisv, materi_history_variables );
+        array_move( rotated_old_sig, hs, MDIM*MDIM );
+        array_set( masin_M, 0., MDIM*MDIM*MDIM*MDIM );
+        for ( i=0; i<36; i++ ) mddsdde[i] = 0.;
+        hypo_isa_on = 0;
+#if HYPO_USE
+        hypo_( hs, masin_M, new_hisv, inc_ept, htime, hdtime, hnhis, hdata,
+          hndata, hcoh, hR, hmr, hmt, hbr, hchi, old_epi, new_epi, hpres,
+          hepi, htype, hsv_nl, hsv_l, hfind, hopt );
+#endif
+        masin_h = new_hisv[1];
+          // back to the kernel layout for the shared code below
+        mstress[0] = hs[0*MDIM+0]; mstress[1] = hs[1*MDIM+1];
+        mstress[2] = hs[2*MDIM+2]; mstress[3] = hs[0*MDIM+1];
+        mstress[4] = hs[0*MDIM+2]; mstress[5] = hs[1*MDIM+2];
+        mstatev[6] = new_hisv[e_slot];
+        if ( struct_active ) mstatev[13] = new_hisv[s_slot];
+        if ( masin_basic_igs || masin_clay_igs ) {
+          mstatev[0] = new_epi[0*MDIM+0]; mstatev[1] = new_epi[1*MDIM+1];
+          mstatev[2] = new_epi[2*MDIM+2]; mstatev[3] = new_epi[0*MDIM+1];
+          mstatev[4] = new_epi[0*MDIM+2]; mstatev[5] = new_epi[1*MDIM+2];
+        }
+      }
+      else if ( hypo_masin_visco )
         masin_niemunis_visco_umat( mstress, mstatev, mddsdde, mdstran, mdt,
           mprops, 29, mtesting, &merror );
       else if ( hypo_masin_visco_jm )
@@ -704,7 +778,39 @@ void hypoplasticity( long int element, long int gr,
           // density index, belongs to von Wolffersdorff). None of them is
           // read back by the kernels.
           if ( materi_plasti_hypo_history ) {
-            if ( hypo_masin_visco || hypo_masin_visco_jm || hypo_masin_clay ) {
+            if ( masin_via_hypo && hypo_masin_clay ) {
+                // Through hypo_ (Professional 02-08-2026, hypo12-13): as
+                // the basic law, phi_mob (calc_statev formula) and the
+                // OCR p_e/p of the start stress of the last half step
+                // (hypo_post_sigstart) with the new e, the stiffness the
+                // size of the tangent M of that half step, rho of the new
+                // intergranular strain (at most 1).
+              double g[9], cI1=0., cI2=0., cI3=0., cx=0., csin2=0., h2=0.;
+              for ( i=0; i<9; i++ ) g[i] = hypo_post_sigstart[i];
+              cI1 = g[0] + g[4] + g[8];
+              for ( i=0; i<9; i++ ) cI2 += g[i]*g[i];
+              cI2 = 0.5*( cI2 - cI1*cI1 );
+              cI3 = g[0]*( g[4]*g[8] - g[5]*g[7] ) - g[3]*( g[1]*g[8] - g[7]*g[2] ) +
+                g[6]*( g[1]*g[5] - g[4]*g[2] );
+              if ( cI3!=0. ) {
+                cx = cI1*cI2/cI3;
+                if ( 1.+cx!=0. ) csin2 = ( 9.+cx )/( 1.+cx );
+              }
+              if ( csin2<0. ) csin2 = 0.;
+              if ( csin2>1. ) csin2 = 1.;
+              new_hisv[1] = masin_h;
+              new_hisv[2] = asin(sqrt(csin2))*180./PIRAD;
+              new_hisv[3] = hypo_post_msize;
+              new_hisv[5] = ( cI1<0. ) ?
+                -exp( ( mprops[4] - log( 1.+mstatev[6] ) )/mprops[2] )/( cI1/3. ) : 0.;
+              new_hisv[7] = 0.;
+              if ( masin_clay_igs ) {
+                for ( i=0; i<MDIM*MDIM; i++ ) h2 += new_epi[i]*new_epi[i];
+                new_hisv[7] = sqrt(h2)/mprops[10];
+                if ( new_hisv[7]>1. ) new_hisv[7] = 1.;
+              }
+            }
+            else if ( hypo_masin_visco || hypo_masin_visco_jm || hypo_masin_clay ) {
                 // HCEA kernels (masin.c calc_statev): statev 10 phi_mob,
                 // 11 rho, 12 suggested substep (time), 14 OCR; ddsdde is
                 // the hypoplastic L (m_R L with intergranular strains) in
@@ -757,23 +863,35 @@ void hypoplasticity( long int element, long int gr,
                 // increment (central differences of the |D| term cancel:
                 // L of the new state). Its shear columns are per tensorial
                 // strain (both eps_12 and eps_21): M_ij12 = D[ij][3]/2.
+                // Through hypo_ (Professional 02-08-2026, hypo7-9): phi_mob
+                // and the OCR of the start stress of the last half step
+                // (hypo_post_sigstart) with the new e, the stiffness the
+                // size of the tangent of that half step (hypo_post_msize,
+                // with the intergranular strain factors).
               double mI1=0., mI2=0., mI3=0., mx=0., msin2=0.;
               double mstress0[6], mstatev0[16], mddsdde0[36], mdstran0[6];
+              double mpost[6];
               int merror0=0;
-              mI1 = mstress[0] + mstress[1] + mstress[2];
-              mI2 = 0.5*( mstress[0]*mstress[0] + mstress[1]*mstress[1] +
-                mstress[2]*mstress[2] + 2.*( mstress[3]*mstress[3] +
-                mstress[4]*mstress[4] + mstress[5]*mstress[5] ) - mI1*mI1 );
-              mI3 = mstress[0]*( mstress[1]*mstress[2] - mstress[5]*mstress[5] ) -
-                mstress[3]*( mstress[3]*mstress[2] - mstress[5]*mstress[4] ) +
-                mstress[4]*( mstress[3]*mstress[5] - mstress[4]*mstress[1] );
+              for ( i=0; i<6; i++ ) mpost[i] = mstress[i];
+              if ( masin_via_hypo ) {
+                mpost[0] = hypo_post_sigstart[0]; mpost[1] = hypo_post_sigstart[4];
+                mpost[2] = hypo_post_sigstart[8]; mpost[3] = hypo_post_sigstart[3];
+                mpost[4] = hypo_post_sigstart[6]; mpost[5] = hypo_post_sigstart[7];
+              }
+              mI1 = mpost[0] + mpost[1] + mpost[2];
+              mI2 = 0.5*( mpost[0]*mpost[0] + mpost[1]*mpost[1] +
+                mpost[2]*mpost[2] + 2.*( mpost[3]*mpost[3] +
+                mpost[4]*mpost[4] + mpost[5]*mpost[5] ) - mI1*mI1 );
+              mI3 = mpost[0]*( mpost[1]*mpost[2] - mpost[5]*mpost[5] ) -
+                mpost[3]*( mpost[3]*mpost[2] - mpost[5]*mpost[4] ) +
+                mpost[4]*( mpost[3]*mpost[5] - mpost[4]*mpost[1] );
               if ( mI3!=0. ) {
                 mx = mI1*mI2/mI3;
                 if ( 1.+mx!=0. ) msin2 = ( 9.+mx )/( 1.+mx );
               }
               if ( msin2<0. ) msin2 = 0.;
               if ( msin2>1. ) msin2 = 1.;
-              new_hisv[1] = mdt/MASIN_BASIC_NSUB;
+              new_hisv[1] = masin_via_hypo ? masin_h : mdt/MASIN_BASIC_NSUB;
               new_hisv[2] = asin(sqrt(msin2))*180./PIRAD;
               new_hisv[5] = ( mI1<0. ) ? -
                 exp( ( mprops[4] - log( 1.+mstatev[6] ) )/mprops[2] )/( mI1/3. ) : 0.;
@@ -785,16 +903,19 @@ void hypoplasticity( long int element, long int gr,
                   mstatev[4]*mstatev[4] + mstatev[5]*mstatev[5] );
                 new_hisv[7] = sqrt(mh2)/mprops[10];
               }
-              for ( i=0; i<6; i++ ) {
-                mstress0[i] = mstress[i];
-                mdstran0[i] = 0.;
+              if ( masin_via_hypo ) new_hisv[3] = hypo_post_msize;
+              else {
+                for ( i=0; i<6; i++ ) {
+                  mstress0[i] = mstress[i];
+                  mdstran0[i] = 0.;
+                }
+                for ( i=0; i<16; i++ ) mstatev0[i] = mstatev[i];
+                for ( i=0; i<36; i++ ) mddsdde0[i] = 0.;
+                masin_basic_umat( mstress0, mstatev0, mddsdde0, mdstran0, mdt,
+                  mprops, 29, mtesting, &merror0 );
+                new_hisv[3] = merror0 ? 0. :
+                  hypo_masin_stiffness_size( mddsdde0, 0.5 );
               }
-              for ( i=0; i<16; i++ ) mstatev0[i] = mstatev[i];
-              for ( i=0; i<36; i++ ) mddsdde0[i] = 0.;
-              masin_basic_umat( mstress0, mstatev0, mddsdde0, mdstran0, mdt,
-                mprops, 29, mtesting, &merror0 );
-              new_hisv[3] = merror0 ? 0. :
-                hypo_masin_stiffness_size( mddsdde0, 0.5 );
             }
           }
     }
@@ -821,6 +942,15 @@ void hypoplasticity( long int element, long int gr,
             for ( l=0; l<MDIM; l++ )
               Chypo[i*MDIM*MDIM*MDIM + j*MDIM*MDIM + k*MDIM + l] =
                 mddsdde[ vi[i][j]*6 + vi[k][l] ];
+    }
+      // hypo_ route: the tangent of its last substep (from fortran to c)
+    if ( masin_via_hypo ) {
+      for ( i=0; i<MDIM; i++ )
+        for ( j=0; j<MDIM; j++ )
+          for ( k=0; k<MDIM; k++ )
+            for ( l=0; l<MDIM; l++ )
+              Chypo[l*MDIM*MDIM*MDIM+k*MDIM*MDIM+j*MDIM+i] =
+                masin_M[i*MDIM*MDIM*MDIM+j*MDIM*MDIM+k*MDIM+l];
     }
 
     array_add( new_sig, stress, new_sig, MDIM*MDIM );

@@ -1,0 +1,85 @@
+(hypo_step_doubling_masin1, 2026-12-13, feature hypo-step-doubling T4 / BACKLOG C113, C22.
+ Professional test other/hypo8 (Masin basic law with structure), 40 steps, print_apply -no removed. The
+ Professional integrates the Masin laws in hypo_law (step doubling,
+ tolerance 1e-3, void ratio per step, intergranular strain once per
+ step); the former GNU used the fixed 32-step RK3 of masin_basic.c.
+ Targets: Professional 02-08-2026, node 1: sigyy -3.030878667719e+02,
+ hyhis0 1.029896837816e+00, hyhis1 5.000000000000e-04.)
+(--- Test input file from D. Masin, masin@natur.cuni.cz ---)
+(--- Drained triaxial test, clay hypoplastic model, with structure ---)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_strain_plasti
+materi_stress
+materi_plasti_hypo_history
+end_initia
+
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+
+element 1 -quad4 1 2 3 4
+
+start_define  edge_bottom geometry_line 1 end_define
+start_define  edge_left   geometry_line 2 end_define
+start_define  edge_right  geometry_line 3 end_define
+start_define  edge_top    geometry_line 4 end_define
+
+edge_bottom 0. 0. 1. 0. 1.e-5
+edge_left   0. 0. 0. 1. 1.e-5
+edge_right  1. 0. 1. 1. 1.e-5
+edge_top    0. 1. 1. 1. 1.e-5
+
+bounda_dof                   1 -edge_bottom -vely
+bounda_time                  1  0. 0. 100. 0.
+bounda_dof                   2 -edge_left   -velx
+bounda_time                  2  0. 0. 100. 0.
+bounda_dof                   4 -edge_top    -vely
+bounda_time                  4  0. -1. 1.e10 -1
+
+force_edge_normal_geometry   0  -edge_right
+force_edge_normal            0  -100
+
+group_type                   0  -materi 
+group_axisymmetric           0  -yes
+group_materi_memory          0  -updated_linear
+group_materi_plasti_hypo_masin  0
+				21.9   (phic deg)
+                        	0.14 	(lambda*)
+                        	0.0075 	(kappa*)
+                        	1.56  	(N)
+                        	0.3  	(r)
+group_materi_plasti_hypo_masin_structure  0				
+				0.4	(k)
+				0.1	(A)
+				1	(sf)
+			
+post_point    0   0.5   0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100
+
+control_reset_dof               2  -hyhis0 (void ratio)
+control_reset_value_constant    2   1.03
+
+control_reset_dof               3  -hyhis4 (structure)
+control_reset_value_constant    3   2
+
+control_timestep               20  5.e-4 0.02
+
+(
+
+)
+
+target_item 901   -node_dof 1 -sigyy
+target_value 901  -3.030878667719e+02 1.e-7
+target_item 902   -node_dof 1 -hyhis0
+target_value 902  1.029896837816e+00 1.e-10
+target_item 903   -node_dof 1 -hyhis1
+target_value 903  5.000000000000e-04 1.e-12
+end_data
