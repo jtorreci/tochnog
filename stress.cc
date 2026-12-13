@@ -40,6 +40,10 @@ extern "C"
 #define EPS_DAMAGE 1.e-5
 #define EPS_TMP 1.e-1
 #define EPS_LAMBDA 1.e-3
+// C119: passes of the return with the end-of-step Lade stiffness in the
+// elastic trial, and the change of the unit flow direction that ends them
+#define MAX_LADE_DIR_PASS 50
+#define EPS_LADE_DIR 1.e-13
 #define EPS_VISCO 3.
 // relative tolerance of the viscoplastic return lambda = rate(f(lambda))
 // (C183): the step is converged when |lambda - rate| is this small
@@ -1878,6 +1882,17 @@ void set_stress( long int element, long int gr,
   if ( hs_plasti_present && materi_strain_plasti_hardsoil )
     for ( long int hs_k=0; hs_k<6; hs_k++ )
       hist_unknowns[hsepp_indx+hs_k*nder] = old_unknowns[hsepp_indx+hs_k*nder];
+    // C119 (2026-12-13): with Lade elasticity the elastic trial that gives
+    // the flow direction uses the Lade stiffness of the END-of-step stress
+    // (the returned stress), not of the trial stress. A converged
+    // rate-independent single-surface return is repeated from the elastic
+    // trial with the stiffness of its returned stress until the flow
+    // direction no longer changes. Professional 02-08-2026, diprisc1 one
+    // step from its own state: the direction equals the gradient at
+    // sig_old + C(sig_end) : inc_ept to 5e-9.
+  long int lade_dir_pass = 0, surface_restart = 0;
+  double lade_prev_dir[MDIM*MDIM];
+  array_set( lade_prev_dir, 0., MDIM*MDIM );
   while ( !plasti_found && total_plasti_iter<max_plasti_iter ) {
     plasti_iter++;
     total_plasti_iter++;
@@ -2385,9 +2400,23 @@ void set_stress( long int element, long int gr,
           // added further increments until f<0 or the iteration cap, which
           // doubled the flow (eppxx -0.668 for any alpha at small dt).
           // Professional 02-08-2026: the same values as this rule.
-        if ( f<EPS_F || viscoplasti )
+        if ( f<EPS_F || viscoplasti ) {
           plasti_found = 1;
+            // C119: repeat the return with the end-of-step Lade stiffness
+            // in the elastic trial (C now holds the stiffness of the
+            // returned stress; iteration 1 keeps it because inc_epp is 0)
+          if ( lade_active && formulation!=TOTAL && !viscoplasti &&
+               !surface_restart && lade_dir_pass<MAX_LADE_DIR_PASS &&
+               ( lade_dir_pass==0 || array_distance( plasti_dir,
+                 lade_prev_dir, work, MDIM*MDIM )>EPS_LADE_DIR ) ) {
+            lade_dir_pass++;
+            array_move( plasti_dir, lade_prev_dir, MDIM*MDIM );
+            array_set( total_inc_epp, 0., MDIM*MDIM );
+            plasti_found = 0; plasti_iter = 0; lambda = 0.;
+          }
+        }
         else {
+          surface_restart = 1;
           plasti_iter = 0; lambda = 0.;
         }
       }

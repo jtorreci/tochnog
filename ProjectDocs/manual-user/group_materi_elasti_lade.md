@@ -16,7 +16,11 @@ gives a time integration error proportional to the time step. At a
 plastic integration point the stiffness belongs to the stress after the
 plastic return, `sig = sig_old + C(sig) : d_eps_e` with the elastic part
 `d_eps_e = d_eps - d_eps_p` (since 2026-12-10, C119; test
-`diprisco_lade_return1`).
+`diprisco_lade_return1`). The elastic trial stress that gives the
+direction of the plastic flow also uses the stiffness of the stress after
+the return: the return is repeated until that direction no longer
+changes (since 2026-12-13, C119; tests `diprisco_plain_pro1`,
+`diprisco_plain_pro2`).
 
 ## Input syntax
 
@@ -48,6 +52,6 @@ None measured: since C119 (2026-12-09), node 1 of
 `group_materi_elasti_lade_step1` gives the Professional 02-08-2026
 values (sigxx 16.37057389, sigyy -606.41072125). Before that, the GNU
 evaluated the stiffness at the start of the step (15.76053 / -603.45130).
-The di Prisco plasticity on the same rig still differs by about 0.07 %
-(DIVERGENCES `C119-DIPRISCO-PLAIN`): the direction of the plastic flow,
-not the Lade stiffness.
+With di Prisco plasticity on the same rig (t 0.004) the GNU equals the
+Professional to about 1e-5 (the tolerance of the plastic return) since
+2026-12-13 (C119).

@@ -1507,6 +1507,8 @@ run_ok "$T2026" node_mass_gravity1            # C179 (2026-12-10)
 run_ok "$T2026" node_mass_gravity2            # C179 (2026-12-10)
 run_ok "$T2026" diprisco_lade_return1         # C119 (2026-12-10)
 run_ok "$T2026" diprisco_flow_step1           # C119 (2026-12-13): flow step 1e-2
+run_ok "$T2026" diprisco_plain_pro1           # C119 (2026-12-13): trial with the end-of-step Lade stiffness, Pro
+run_ok "$T2026" diprisco_plain_pro2           # C119: dense data, Pro
 run_ok "$T2026" nonlocal_softvar_dense1   # C164 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_tria6_prism12_1   # C133 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_prism15_prism12_1   # C133 (2026-12-09)

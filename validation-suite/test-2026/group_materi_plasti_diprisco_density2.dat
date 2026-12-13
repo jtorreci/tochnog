@@ -2,7 +2,9 @@
  equal to plain group_materi_plasti_diprisco with the loose parameters.
  Targets updated 2026-12-09 for the end-of-step Lade modulus {C119}
  2026-12-10 for the Lade modulus of the returned stress {C119}
- and 2026-12-13 for the di Prisco flow-direction step 1e-2 {C119};
+ 2026-12-13 for the di Prisco flow-direction step 1e-2 {C119}
+ and 2026-12-13 for the elastic trial with the end-of-step Lade
+ stiffness {C119, plain model = Professional 02-08-2026 to 2e-5};
  the equality with the plain model still holds exactly.)
 echo -no
 number_of_space_dimensions 2
@@ -74,8 +76,8 @@ control_reset_value_constant    5  0.9
 control_timestep               20  0.00001 0.004
 control_timestep_iterations    20  3
 target_item 0 -node_dof 4 -sigxx
-target_value 0 -28.0091212 1.e-6
+target_value 0 -28.0064450 1.e-6
 target_item 1 -node_dof 4 -sigyy
-target_value 1 -60.5569053 1.e-6
+target_value 1 -60.5533412 1.e-6
 
 end_data

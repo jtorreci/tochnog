@@ -16,6 +16,20 @@
   stress of every return iteration uses the modulus of the returned
   stress. Elastic points (`inc_epp` zero) keep the first fixed point
   bit for bit. Incremental formulation only (`formulation!=TOTAL`).
+- `stress.cc`, plasticity loop, converged rate-independent return (C119,
+  2026-12-13): the elastic trial that gives the flow direction
+  (`test_sig` of `plasti_iter` 1, `GET_FLOW_RULE_GRAD`) must use the Lade
+  stiffness of the END-of-step (returned) stress. When a single-surface
+  return has converged (`f<EPS_F`) and `lade_active`, the return is
+  repeated from the elastic trial: `plasti_found`, `plasti_iter`,
+  `lambda` and `total_inc_epp` are reset and `C` keeps the stiffness of
+  the returned stress (iteration 1 has `inc_epp` 0, so the block above
+  does not touch it). The passes end when the unit flow direction changes
+  by at most `EPS_LADE_DIR` 1e-13 (`array_distance`) or after
+  `MAX_LADE_DIR_PASS` 50 passes; two or three passes on diprisc1.
+  Excluded: viscoplastic returns, multi-surface restarts
+  (`surface_restart`), the total formulation. Without Lade elasticity the
+  loop is untouched (bit-identical for every other law).
 - `elasti.cc`, `C_matrix_lade()`: unchanged. It ADDS to the tensor it
   receives, so every pass starts from a zeroed `Clade`. It is called with
   the mean stress (`trace/3`) as its `I1` argument, as before; the
@@ -44,9 +58,35 @@ from the stress of the previous global iteration (the C151 rule of the
 hardening variables) was tried and is not better (2.2e-2 at 400 steps).
 Test `diprisco_lade_return1` (10 steps, tolerance 5e-4).
 
+## Evidence of the trial stiffness (C119, 2026-12-13)
+
+One-step probes on diprisc1 (loose data): both programs restart from the
+Professional state after 19 steps (`control_reset_dof` of the stress,
+plastic strain and the 11 history values; the Professional reproduces its
+own continuous run to 1e-11 and does not depend on the earlier steps or
+on the global iteration count beyond 1e-7). Ratio of the eppxx / eppyy
+increments: Professional 0.4170339889, GNU before 0.4170002308; the
+gradient (step 1e-2) at `sig_old + C(sig_end) : inc_ept` gives
+0.4170339852 (python model and the new GNU), while the trial stiffness of
+the trial stress gives 0.4170002, of the start stress 0.4170103. The
+di Prisco gradient depends only on the stress and the normalised chi
+(rc and beta drop out). The Professional `plasti_rule` was decoded: same
+yield / flow functions (constants sqrt 3, 2.25, 9, 2.7, 1e-5, 1e-8), same
+central differences with step `max(1e-8, 0.01 |sig|)` over the 9
+components, followed by a `matrix_symmetrize` of the direction (no effect
+on symmetric stresses; the GNU does not symmetrise).
+
+Result at t 0.004 (node 1 sigxx / sigyy / dipriscohis10), loose: GNU
+-28.0064450 / -60.5533412 / -192.7884681, Professional -28.0064401 /
+-60.5533305 / -192.7884761 (before -28.00912 / -60.55691 / -192.78442);
+dense: GNU -22.5109930 / -70.4453728, Professional -22.5109888 /
+-70.4453590 (before -22.51326 / -70.44866). The rest is the return
+tolerance: after one step the Professional stops at f = -8.4e-7 (|f| <
+`EPS_F` 1e-6), the GNU at f = 1.9e-9. Tests `diprisco_plain_pro1` /
+`diprisco_plain_pro2` (tolerance 5e-5).
+
 ## Pending
 
-- The di Prisco plastic residual on diprisc1 (about 0.08 %) is not caused
-  by the Lade scheme or by the timing of the di Prisco history update:
-  evaluating the yield function with the updated rc / chi / beta moves
-  the result by less than 0.01 (the gap is about 0.022).
+- Hardcoded `MAX_LADE_DIR_PASS` 50 and `EPS_LADE_DIR` 1e-13 (`stress.cc`).
+- The viscoplastic and multi-surface returns keep the trial stiffness of
+  the trial stress (no Professional evidence with Lade).

@@ -4,7 +4,10 @@
  shortened to t 0.004. Node 1 sigxx / sigyy: Professional 02-08-2026
  -28.00644 / -60.55333; GNU with step 1e-5 -27.98700 / -60.52741 [gap
  0.019], with 1e-2 -28.00912 / -60.55691 [gap 0.0027, class B residual
- C119-DIPRISCO-PLAIN]. Tolerance 4e-3 accepts the 1e-2 result only.)
+ C119-DIPRISCO-PLAIN]. Tolerance 4e-3 accepts the 1e-2 result only.
+ Later on 2026-12-13 the elastic trial of the flow direction took the
+ end-of-step Lade stiffness: GNU -28.00645 / -60.55334 = Professional,
+ test diprisco_plain_pro1.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity

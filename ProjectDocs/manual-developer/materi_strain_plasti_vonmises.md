@@ -62,9 +62,14 @@ with 1e-2. C119 (owner decision 2026-12-13): di Prisco also uses 1e-2.
 On the Professional `other/diprisc1` shortened to t 0.004 the sigxx gap
 falls from 0.019 to 0.0027 (loose data) and from 0.012 to 0.0023 (dense
 data). The shift from 1e-5 is exactly quadratic in the step (221 eps^2 on
-sigxx); the Professional behaves as an effective step of about 0.0094, so
-the match is not to round-off (one-sided differences and other stress
-norms tried, none exact; class B residual C119-DIPRISCO-PLAIN). Test
+sigxx); the residual 0.0027 looked like an effective step of about
+0.0094, but it was the stress where the direction is evaluated: the
+Professional step is exactly 1e-2 times the norm of the 9 stress
+components (`max(1e-8, 0.01 |sig|)`, disassembly `plasti_rule` at
+0x52f107-0x52f19b; a binary patch of that constant moves the Professional
+direction by exactly the GNU quadratic shift), and its trial uses the
+end-of-step Lade stiffness (see
+[group_materi_elasti_lade](group_materi_elasti_lade.md)). Test
 `diprisco_flow_step1`.
 
 Hardcoded parameters: `EPS_SIG` 1e-5, `EPS_SIG_VONMISES` 1e-2,

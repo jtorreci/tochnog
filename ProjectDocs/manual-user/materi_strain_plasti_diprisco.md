@@ -46,10 +46,12 @@ it equals `epp*` at every node. Test `materi_strain_plasti_model5`
 
 ## Differences with the Professional version
 
-- Plain di Prisco plasticity (Professional `other/diprisc1.dat` shortened
-  to t 0.004, isochoric axisymmetric triaxial test) differs by about
-  0.2 %: loose data sigxx -27.941 / sigyy -60.450 in the GNU, -28.006 /
-  -60.553 in the Professional; dense data -22.449 / -70.314 against
-  -22.511 / -70.445. Pre-existing, cause not identified (di Prisco return
-  or history update) (DIVERGENCES `C119-DIPRISCO-PLAIN`, class B;
-  BACKLOG C119).
+- None measured for plain di Prisco plasticity since 2026-12-13 (C119):
+  Professional `other/diprisc1.dat` shortened to t 0.004 (isochoric
+  axisymmetric triaxial test), loose data sigxx -28.006445 / sigyy
+  -60.553341 in the GNU, -28.006440 / -60.553331 in the Professional;
+  dense data -22.510993 / -70.445373 against -22.510989 / -70.445359.
+  The rest is the tolerance of the plastic return. Before C119 the gap
+  was about 0.2 % (Lade stiffness timing, flow-direction step and the
+  stiffness of the elastic trial; see BACKLOG C119). Tests
+  `diprisco_plain_pro1`, `diprisco_plain_pro2`.
