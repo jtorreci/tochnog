@@ -113,6 +113,21 @@ same.
 - Under `-no` / the nonlocal search the Professional ignores sigma errors;
   the GNU still halves after one. Its NaN / |sigma| > 1e12 fallback (one
   Euler step from the original state) is not implemented. Not covered by a
-  test.
+  test (no ISA or other `-no` probe of feature task T9 raised an error).
+- ISA under `-no` takes one stress substep of the whole time step since
+  feature task T9 (2026-12-13), as the other routes and the Professional;
+  before it took two of dtime/2 (see `group_materi_plasti_hypo_strain_isa`).
+- Near-isotropic stress (feature task T9 finding, DIVERGENCES
+  HYPO-COS3-ISOTROPIC): `sigma_` sets cos3theta = 1 when
+  tr(dev(T/trT)^2) < 1e-10; the Professional uses 1e-9 (probes: GNU
+  exact cos3theta matches the Professional at 1.07e-9 and above, the
+  forced value 1 matches it at 9.8e-10 and below). The threshold is shared
+  by every von Wolffersdorff route, default included, so it is left
+  unchanged pending an owner decision.
+- Under `-no` `hyhis2` (mobilised angle) and `hyhis6` (density index)
+  differ from the Professional on every route (`other/hypo1` with `-no`:
+  38.633 vs 38.661 and 1.6e-4; `other/hypo3` with `-no`: 33.67 vs 90.00;
+  `hypo10` with `-no`: 0.092 vs 0), while the stresses agree to 3e-8
+  (DIVERGENCES HYPO-NO-HYHIS). Not decoded.
 - A second-order variant (Richardson, 2 s2 - s1) is planned as a study
   (feature task T5).

@@ -28,6 +28,9 @@ over the global record. The default is `-yes`.
 A substep in which the hypoplastic stress update fails is still halved
 with `-no`.
 
+With `-no` every route, ISA included (since 2026-12-13), takes one stress
+substep of the whole timestep (`hyhis1` = timestep), as the Professional.
+
 ## Syntax
 
 ```
@@ -65,3 +68,10 @@ Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
 - The Masin routes follow the same scheme and the switch since 2026-12-13
   (`other/hypo7` with `-no` equal to the Professional to 1e-12), except
   `visco_jm` and the clay law with structure.
+- ISA with `-no` equals the Professional `other/hypo10` with `-no` to
+  1e-10 in stress since 2026-12-13 (test `hypo_step_doubling_isa_no1`).
+- With `-no`, `hyhis2` and `hyhis6` differ from the Professional
+  (DIVERGENCES HYPO-NO-HYHIS, open), and a stress whose deviator is almost
+  zero (between 1e-10 and 1e-9 in tr(dev(T/trT)^2)) gives a small stiffness
+  difference, about 2e-5 in one step (DIVERGENCES HYPO-COS3-ISOTROPIC,
+  open).

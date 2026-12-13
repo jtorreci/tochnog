@@ -59,9 +59,29 @@ sig / disp / epi / hyhis):
 
 So the whole remaining difference is the eacc rate.
 
-Open: `hypo_` still halves dt for ISA when the step doubling is off
-(`-no`, nonlocal search). With `-no`, GNU and the Professional differ by
-1.5e-4 in sig on the `_isa3` input; that path was not decoded.
+Without step doubling (`materi_plasti_hypo_substepping -no`, nonlocal
+search; feature task T9, 2026-12-13): the ISA state is integrated in one
+sub-increment with one eacc update (as the Professional, which also does
+one update with `-no`), and the stress in ONE substep of the whole time
+step, as every other route (`hyhis1` = dtime, as the Professional). Until
+T9 `hypo_` took two stress substeps dtime/2 for ISA under `-no`; that was
+the whole 1.5e-4 difference. Relative difference to the Professional with
+`-no` (sigyy / eacc), before -> after:
+| input | sigyy | eacc |
+|---|---|---|
+| `_isa1` (= `other/hypo10`) | 8.2e-6 -> 1.2e-10 | 1.1e-3 -> 1.1e-8 |
+| `_isa2` (elastic) | 1.6e-5 -> 2.6e-10 | 0 -> 0 |
+| `_isa3` (cycle) | 1.5e-4 -> 1.8e-7 | 1.2e-8 |
+
+Test `hypo_step_doubling_isa_no1` pins the Professional `_isa1` values.
+
+Open (not ISA specific, see `materi_plasti_hypo_substepping`, developer
+manual): the `_isa3` residual 1.8e-7 appears in the one step whose start
+stress is almost isotropic (tr(dev(T/trT)^2) = 2.6e-10). In `sigma_` the
+GNU sets cos3theta = 1 only below 1e-10; the Professional does so below
+1e-9 (bracketed by probes between 9.8e-10 and 1.07e-9). With the
+Professional threshold `_isa3` with `-no` reaches 7.6e-10. Under `-no`
+`hyhis2` and `hyhis6` also differ on every route.
 
 ## Data path
 

@@ -795,9 +795,9 @@ long int *iusepres, *iuseepi, *ihypotype;
     hypo_step_inc = sd_second ? 0 : &inc_ept__[4];
     hypo_substep_e_exp = sd_second;
     dt = *dtime;
-    /* ISA without substepping: two stress substeps at least (Professional
-       02-08-2026); with step doubling this holds by construction */
-    if (*iuseepi == 1 && hypo_isa_on && !sd_on) dt = sd_h = *dtime / 2.;
+    /* ISA without substepping (-no): one stress substep of the whole time
+       step, as every other route (Professional 02-08-2026, other/hypo10
+       with -no: hyhis1 = dtime; feature hypo-step-doubling T9) */
     epid = 0.;
     dt_tot__ = 0.;
     switch__ = FALSE_;
