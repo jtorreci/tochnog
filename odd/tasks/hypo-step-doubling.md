@@ -29,7 +29,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; `2a370e4` |
-| T2 | S1 S2 S4 | delegated (mapping: disassembly of the Professional) | done | `hypo_igs_step()`; RED rc=1 / GREEN `hypo_step_doubling_igs1`; hypo2-4 5e-9; suite 1861 OK, audit 0; TBD |
+| T2 | S1 S2 S4 | delegated (mapping: disassembly of the Professional) | done | `hypo_igs_step()`; RED rc=1 / GREEN `hypo_step_doubling_igs1`; hypo2-4 5e-9; suite 1861 OK, audit 0; `a8ffab6` |
 | T3 | S1 S2 S4 | inline | open | ISA (other/hypo10) and Niemunis visco (other/hypo6), lowangles / clay |
 | T4 | S1 S4 | inline | open | Masin routes (other/hypo7-9, 12-13; C113) |
 | T5 | S3 | inline | open | second-order study, measured against T1-T4 |
