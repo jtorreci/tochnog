@@ -41,7 +41,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
 | T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; `c7d4621` |
 | T7 | S5 | inline | done eb3f65c (suite 1872 OK, audit 0) | guard: no Richardson extrapolation into tension |
-| T8 | S5 | delegated | done (commit pending) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
+| T8 | S5 | delegated | done ab674a4 (suite 1873 OK, audit 0) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
 | T9 | S1 S2 | delegated | open | ISA `-no` path = Professional (1.5e-4) |
 | T10 | S1 S2 | delegated | open | `visco_jm` and clay structure through the Professional scheme |
 
