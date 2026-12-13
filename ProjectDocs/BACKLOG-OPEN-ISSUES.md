@@ -4448,6 +4448,18 @@ Original report:
 - **Severity**: HIGH for triaxial-type states (gross, step-dependent
   error). **Effort**: medium.
 
+- Open (verifier, 2026-12-14): `mohr_coul_edge_dir` acts only when the
+  trial has two principal stresses equal within 1e-5 |sig|. A trial near
+  an edge (any real mesh, or a lateral rate 0.4999 instead of 0.5 in the
+  3D hex8 triaxial) keeps the generic central-difference return and still
+  drifts: sigxx -220.68 at 4 steps and sigzz -144.75 at 40 steps, against
+  the Professional -138.884 / -138.854; rate 0.49, 40 steps: -153.48 vs
+  -139.38. Extending the edge return to trials whose return crosses an
+  edge broke the class A guards `mmc_tension_vertex1/2` (lagged
+  equilibrium leaves an irreversible eppzz). Next step: a closest-point
+  return that detects the edge after the one-plane return, restricted so
+  the vertex guards hold.
+
 ### C180. A `control_repeat` re-entry keeps the start velocities of the previous step (B6 probes, 2026-12-10) — RESOLVED (2026-12-10)
 
 - **Found**: B6 (`ho_mech3` without remeshing). Professional 02-08-2026:
@@ -5514,7 +5526,7 @@ Original report:
 | C175 | until probes | `post_node` length 4: a `-ra -from a -to b -ra` node range stops with "Length too small" (Professional accepts) — RESOLVED 2026-12-08 (= Professional) | LOW | small |
 | C176 | C133 probe c133i (2026-12-10) | `control_mesh_generate_interface`: the Professional works on SHARED nodes (same node numbers): it duplicates them for the first-side group (new nodes after the highest, that element reconnected) and writes {new side, original side} (quad4 shared: element 1 -quad4 1 3 19 20, interface -quad4 19 20 7 9, stress -0.8333; quad9 shared: interface -quad6 19 20 21 7 8 9). With already duplicated coincident nodes it generates nothing. The GNU does the opposite: coincident nodes only, and on shared nodes it writes a degenerate interface (-quad4 7 9 7 9, stress 0). Also: quadratic faces give native -quad6 in the Professional (the GNU splits into linear pieces); `control_mesh_generate_interface` implies the 6.158 conversion of the non-interface elements (prism15 -> prism18 without control_mesh_convert, and convert + generate with the same index is an error); prism15 / prism18 blocks get no interface (manual 6.190 "other situations")  — RESOLVED 2026-12-10: shared-node mode = Professional (records equal on 24 probes, other/genera3, other/genera4, tutorial_4 generation; tet10 gives -prism12), coincident mode kept as class C GENERATE-INTERFACE-COINCIDENT | HIGH | medium/large |
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
-| C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
+| C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; a trial only NEAR an edge still drifts (verifier: lateral rate 0.4999, 3D, 4 steps sigxx -220.68 vs Professional -138.884), open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
 | C183 | C164 probes (2026-12-11) | RESOLVED 2026-12-11: GNU visco return converged on lambda = rate(f) (Macaulay rate, Illinois, cap 30); the Professional is not converged for E eta dt > ~1, class D C183-VISCO-RETURN | LOW | medium |
 | C182 | B6 probes (2026-12-11) | RESOLVED 2026-12-11: reported node_rhside of the incrementally recovered materi dofs = absolute numerator, node_dof x the stress-recovery denominator (= Professional) | LOW | small to medium |

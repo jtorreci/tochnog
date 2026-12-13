@@ -86,3 +86,11 @@ and `mc_return_exact2` (phiflow = phi). See
   (400 steps: -131.0479 both) but differ at coarse steps (1 step: GNU
   -194.89, Professional -185.55). See
   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-EDGE-RETURN).
+
+- **Stress state near, but not on, an edge (MC-EDGE-RETURN, class B,
+  open).** The edge return applies when two principal stresses are equal
+  (within 1e-5 of the stress size). When the loading only brings the
+  stress close to an edge, as in most real meshes, the GNU still drifts
+  from the Professional and depends on the step size (3D triaxial with
+  slightly unequal lateral rates, 4 steps: GNU -220.68, Professional
+  -138.88). Use small steps there and compare the two lateral stresses.
