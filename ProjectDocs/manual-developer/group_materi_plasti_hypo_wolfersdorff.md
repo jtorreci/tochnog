@@ -151,7 +151,10 @@ Professional version".
 - `hypoplas.cc`, after `hypo_`: only with `materi_plasti_hypo_history`,
   8 slots, and not in the nonlocal search:
   - von Wolffersdorff (`hypo_type 0`): `hyhis2` = phimob, `hyhis3` =
-    msize (the kernel left re there), `hyhis6` = 1 - re;
+    msize (the kernel left re there), `hyhis6` = (ec - e)/(ec - ed) of
+    the end-of-step stress and void ratio (`new_hisv[0]`), p3 =
+    max(-tr T, 0), 0 when |ec - ed| < 1e-11 (Professional `hypo_law`
+    0x53dd40-0x53e0b9, 2026-12-13; before 1 - re of the last `sigma_`);
   - every law with `use_epi`, ISA excepted: `hyhis7` = |new_epi|/R,
     clamped at 1 like the kernel rho.
 - Measured on the Professional 02-08-2026 (`test/other/hypo1`, `2`,
@@ -162,7 +165,9 @@ Professional version".
   - |M| with the factors: `hypo2` 133.33 against 133.50, `hypo4` 240.03
     against 241.59, `hypo10` 333302 against 332629; the bare L gives
     81.5 / 63.7 / 115207;
-  - density index 1 - re: `hypo1` 0.57473 against 0.57469;
+  - density index: the end-of-step rule matches the Professional to the
+    printed precision on `hypo1`, `hypo3` and `hypo10`, default and `-no`
+    (the former 1 - re gave `hypo1` 0.57473 against 0.57469);
   - rho: `hypo4` 0.85901, `hypo6` 0.999393; `hypo2` 1 (the GNU delta
     reaches 1.0046 R).
 - Projecting delta back onto |delta| = R in the kernel was tried and

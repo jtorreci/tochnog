@@ -81,8 +81,8 @@ cos3theta = 1 only below 1e-10, the Professional below 1e-9 (bracketed by
 probes between 9.8e-10 and 1.07e-9). Since feature task T11 (2026-12-13,
 owner decision) the GNU uses 1e-9 on every von Wolffersdorff route and
 `_isa3` with `-no` agrees to 7.6e-10 (test `hypo_step_doubling_isa_no2`).
-Still open (not ISA specific): under `-no` `hyhis2` and `hyhis6` differ on
-every route (DIVERGENCES HYPO-NO-HYHIS).
+Under `-no` `hyhis2` and `hyhis6` follow the Professional rules since
+2026-12-13 (not ISA specific, see `materi_plasti_hypo_substepping`).
 
 ## Data path
 

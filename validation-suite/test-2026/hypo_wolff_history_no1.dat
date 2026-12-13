@@ -1,0 +1,79 @@
+(hypo_wolff_history_no1, 2026-12-13. Professional other/hypo1 (biaxial
+ compression, von Wolffersdorff) with materi_plasti_hypo_substepping -no.
+ Post-processing slots as the Professional hypo_law 02-08-2026 (decoded):
+ hyhis2 = mobilised friction angle of the START-of-step stress under -no
+ (its sigma(0,...) call before the stress loop), hyhis6 = density index
+ (ec-e)/(ec-ed) of the end-of-step stress and void ratio (every mode).
+ Targets: Professional, same input, at t 40: hyhis2 38.66056859109,
+ hyhis6 0.5754443431766. The former GNU used the midpoint stress for
+ hyhis2 and 1 - re of the last sigma_ call for hyhis6. sigyy target: the
+ Professional with -no, -863.7162543384.)
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_plasti_hypo_history
+end_initia
+materi_plasti_hypo_substepping -no
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+(left edge)
+geometry_line 0  0.00 0.00 0.00 1.00 1.e-5
+(lower edge)
+geometry_line 1  0.00 0.00 1.00 0.00 1.e-5
+(upper edge)
+geometry_line 2  0.00 1.00 1.00 1.00 1.e-5
+(right edge)
+geometry_line 3  1.00 0.00 1.00 1.00 1.e-5
+
+force_edge_normal_geometry   0  -geometry_line 3
+force_edge_normal            0  -200.
+
+bounda_dof 0  -geometry_line 0 -velx
+bounda_time    0  0. 0. 1.e10 0.
+bounda_dof 1  -geometry_line 1 -vely
+bounda_time    1  0. 0. 1.e10 0.
+bounda_dof 2  -geometry_line 2 -vely
+bounda_time    2  0. -1. 1.e10 -1.
+
+group_type           0  -materi
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_wolffersdorff 0  
+                        30.   (deg)
+                        5800.e3 (kPa)
+                        0.28 
+                        0.84
+                        0.53 
+                        1.00 
+                        0.13 
+                        1.05 
+
+post_point 1 0.05 0.05
+
+control_reset_dof                        1  -sigxx -sigyy -sigzz
+control_reset_value_constant             1  -200.
+control_reset_dof                        2  -hyhis0
+control_reset_value_constant             2  0.6
+
+control_timestep                        20  0.001 0.04
+(
+)
+
+target_item 1   -post_point_dof 1 -sigyy
+target_value 1  -863.7162543384 1.e-4
+target_item 2   -post_point_dof 1 -hyhis0
+target_value 2   0.60 0.01
+target_item 3   -post_point_dof 1 -hyhis2
+target_value 3  38.66056859109 1.e-5
+target_item 4   -post_point_dof 1 -hyhis6
+target_value 4  0.5754443431766 1.e-8
+end_data
