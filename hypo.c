@@ -1538,8 +1538,12 @@ L_mobilised:
     {
 	double smid[9], emid[3], amax, amin, msum = 0.;
 	int q;
+	/* without substepping (-no) the Professional takes the angle of
+	   the start-of-step stress (its sigma(0,...) call before the stress
+	   loop, hypo_law 02-08-2026); with substepping the midpoint */
 	for (q = 0; q < 9; ++q)
-	    smid[q] = 0.5 * (sigma_start_stress[q] + stress[4 + q]);
+	    smid[q] = hypo_substepping_off ? sigma_start_stress[q] :
+		0.5 * (sigma_start_stress[q] + stress[4 + q]);
 	eigen_(smid, emid);
 	amax = -fmax(fabs(emid[0]), fmax(fabs(emid[1]), fabs(emid[2])));
 	amin = -fmin(fabs(emid[0]), fmin(fabs(emid[1]), fabs(emid[2])));

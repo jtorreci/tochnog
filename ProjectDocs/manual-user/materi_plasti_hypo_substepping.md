@@ -71,8 +71,11 @@ Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
   without a Professional record, keeps its own integration.
 - ISA with `-no` equals the Professional `other/hypo10` with `-no` to
   1e-10 in stress since 2026-12-13 (test `hypo_step_doubling_isa_no1`).
-- With `-no`, `hyhis2` and `hyhis6` differ from the Professional
-  (DIVERGENCES HYPO-NO-HYHIS, open).
+- With `-no`, `hyhis2` is the angle of the start-of-step stress and
+  `hyhis6` the end-of-step density index, as the Professional (since
+  2026-12-13), except a step that starts in tension, where the
+  Professional leaves a stale `hyhis2` (DIVERGENCES
+  HYPO-NO-HYHIS2-TENSION).
 - A stress whose deviator is almost zero (tr(dev(T/trT)^2) below 1e-9) is
   treated as isotropic, as the Professional, since 2026-12-13 (the ISA
   cycle with `-no` equals it to 1e-9, test `hypo_step_doubling_isa_no2`).

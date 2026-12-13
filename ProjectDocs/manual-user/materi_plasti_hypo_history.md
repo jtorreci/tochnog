@@ -73,11 +73,18 @@ With `group_materi_plasti_hypo_wolffersdorff` the slots hold, as the
 Professional 02-08-2026:
 
 - `hyhis2`: mobilized friction angle (Mohr, degrees) of the midpoint
-  stress of the last substep, (start + end)/2.
+  stress of the last substep, (start + end)/2; with
+  `materi_plasti_hypo_substepping -no`, of the start-of-step stress
+  (since 2026-12-13). Exception: when the step starts with a tensile
+  principal stress the Professional leaves a stale value there (for
+  example 89.997 in `other/hypo3` with `-no`); the GNU writes the angle
+  of the start stress (DIVERGENCES HYPO-NO-HYHIS2-TENSION).
 - `hyhis3`: size sqrt(Mijkl Mijkl) of the tangent of the last substep,
   with the intergranular strain factors.
-- `hyhis6`: density index 1 - re, re = (e - ed)/(ec - ed) with the
-  pressure-dependent limit void ratios.
+- `hyhis6`: density index (ec - e)/(ec - ed) of the end-of-step void
+  ratio and stress (pressure-dependent limit void ratios with
+  p3 = max(-tr T, 0)); 0 when ec and ed coincide (since 2026-12-13;
+  before, 1 - re of the last stiffness evaluation, off by about 1e-3).
 - `hyhis7` (with intergranular strain, also the Niemunis visco law):
   rho = |delta|/R of the intergranular strain, at most 1.
 

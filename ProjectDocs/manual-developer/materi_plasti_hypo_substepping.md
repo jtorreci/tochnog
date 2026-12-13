@@ -125,10 +125,18 @@ same.
   Wolffersdorff route and no suite target moved. ISA cycle
   `group_materi_plasti_hypo_strain_isa3` with `-no`: sigyy 1.8e-7 -> 7.6e-10
   from the Professional (test `hypo_step_doubling_isa_no2`).
-- Under `-no` `hyhis2` (mobilised angle) and `hyhis6` (density index)
-  differ from the Professional on every route (`other/hypo1` with `-no`:
-  38.633 vs 38.661 and 1.6e-4; `other/hypo3` with `-no`: 33.67 vs 90.00;
-  `hypo10` with `-no`: 0.092 vs 0), while the stresses agree to 3e-8
-  (DIVERGENCES HYPO-NO-HYHIS). Not decoded.
+- Under `-no` `hyhis2` is the mobilised angle of the start-of-step
+  stress (`sigma_`, post block: `smid` = `sigma_start_stress` when
+  `hypo_substepping_off`), as the Professional, whose `hypo_law` calls
+  `sigma(0,...)` at 0x53d95a before the stress loop and keeps the angle
+  `inc_sigma` writes at 0x535843. `hyhis6` follows the Professional
+  end-of-step density index in every mode (`hypoplas.cc`). Test
+  `hypo_wolff_history_no1` (`other/hypo1` with `-no`: 38.66057 and
+  0.575444 = Professional; before 38.633 and 0.57535). When the step
+  starts with a tensile principal stress the Professional `inc_sigma`
+  returns early (eigenvalue > -1e-9, 0x535ad5) without writing the angle
+  and the slot keeps a stale value (`other/hypo3` last step 89.997); the
+  GNU keeps the start-stress angle (DIVERGENCES class D
+  HYPO-NO-HYHIS2-TENSION).
 - A second-order variant (Richardson, 2 s2 - s1) is planned as a study
   (feature task T5).

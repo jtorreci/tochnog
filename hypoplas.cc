@@ -370,17 +370,25 @@ void hypoplasticity( long int element, long int gr,
       // Wolffersdorff hyhis2 = mobilized friction angle of the midpoint
       // stress of the last substep, hyhis3 = size sqrt(Mijkl Mijkl) of its
       // tangent (the kernel leaves the relative void ratio re there),
-      // hyhis6 = density index 1 - re; with intergranular strain hyhis7 =
+      // hyhis6 = density index (ec-e)/(ec-ed) at the end of the step; with intergranular strain hyhis7 =
       // rho = |delta|/R of the new intergranular strain, at most 1 like
       // the rho the kernel uses (its midpoint rule can leave |delta|
       // slightly above R; the ISA kernel writes its own rho). None of
       // them is read back by the kernel.
     if ( materi_plasti_hypo_history && nhis[0]>=8 && !find_local_softvar ) {
       if ( hypo_type[0]==0 ) {
-        double re = new_hisv[3];
+          // hyhis6 = density index (ec-e)/(ec-ed) of the end-of-step
+          // stress and void ratio, as the Professional hypo_law (decoded,
+          // 02-08-2026): p3 = max(-tr T, 0), ec, ed = (ec0, ed0)
+          // exp(-(p3/hs)^n), 0 when |ec-ed| < 1e-11, no clamp.
+        double p3 = -( stress[0] + stress[4] + stress[8] ), f = 0., ec = 0., ed = 0.;
+        if ( p3<0. ) p3 = 0.;
+        f = exp( -pow( p3/data[1], data[2] ) );
+        ec = data[3]*f;
+        ed = data[4]*f;
         new_hisv[2] = hypo_post_phimob;
         new_hisv[3] = hypo_post_msize;
-        new_hisv[6] = 1. - re;
+        new_hisv[6] = fabs(ec-ed)<1.e-11 ? 0. : ( ec - new_hisv[0] )/( ec - ed );
       }
       if ( use_epi[0] && !hypo_isa_on && new_epi!=NULL ) {
         double h2 = 0.;
