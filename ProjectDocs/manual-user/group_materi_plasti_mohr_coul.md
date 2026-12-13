@@ -26,6 +26,17 @@ group_materi_plasti_mohr_coul index phi c phi_flow
 | `c` | cohesion |
 | `phi_flow` | dilatancy angle of the flow rule, radians |
 
+At an edge of the surface, where two principal stresses are equal (a
+triaxial compression test with sigxx = sigzz, or a triaxial extension
+test), both planes that meet at the edge flow together (Koiter's rule),
+so the two equal stresses stay equal. Example: an axisymmetric triaxial
+test from the isotropic stress -100, E 100000, nu 0.25, phi = phi_flow =
+30 deg, c 1, strain eptyy -0.004, eptxx = eptzz 0.002 ends at sigyy -420
+and sigxx = sigzz = -138.8453 (sigma1 = 3 sigma3 + 2c tan 60) for any
+number of time steps (`validation-suite/test-2026/mohr_coul_edge_triaxial1.dat`;
+`mohr_coul_edge_triaxial2.dat` with phi_flow 0). Before 2026-12-14 the
+GNU version lost that symmetry (sigzz -337.08 in 4 steps).
+
 The uniaxial tensile strength (no tension cut-off) is
 `2 c cos(phi) / (1 + sin(phi))`. Hardening/softening of `c` and `phi` with
 kappa: see `group_materi_plasti_mohr_coul_hardening_softening`.
@@ -67,3 +78,19 @@ plastic eppzz 0.0016 where the flow rule gives 0. The GNU version keeps
 the exact answer. Guard tests: `test-2026/mc_return_exact1` (phiflow 0)
 and `mc_return_exact2` (phiflow = phi). See
 `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-RETURN-PRO).
+
+- **Triaxial edge with Lade elasticity at coarse steps (MC-EDGE-RETURN,
+  class B, open).** With linear elasticity the edge state equals the
+  Professional 02-08-2026 for every step count. With
+  `group_materi_elasti_lade` the two programs agree from about 40 steps
+  (400 steps: -131.0479 both) but differ at coarse steps (1 step: GNU
+  -194.89, Professional -185.55). See
+  `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-EDGE-RETURN).
+
+- **Stress state near, but not on, an edge (MC-EDGE-RETURN, class B,
+  open).** The edge return applies when two principal stresses are equal
+  (within 1e-5 of the stress size). When the loading only brings the
+  stress close to an edge, as in most real meshes, the GNU still drifts
+  from the Professional and depends on the step size (3D triaxial with
+  slightly unequal lateral rates, 4 steps: GNU -220.68, Professional
+  -138.88). Use small steps there and compare the two lateral stresses.

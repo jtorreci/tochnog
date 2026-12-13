@@ -4,9 +4,11 @@
   C119 end-of-step Lade stiffness passes apply to di Prisco only. Applied
   to Mohr-Coulomb they never settled (corner planes), ran 50 passes per
   update (13x CPU), exhausted the iteration budget in 48 updates and gave
-  sigxx -131.32 / sigzz -138.81. Targets: GNU without those passes
-  (Professional 02-08-2026: -131.05 / -131.05, a separate class of
-  difference, not pinned here).)
+  sigxx -131.32 / sigzz -138.81. Targets: GNU without those passes.
+  MC-EDGE-RETURN (2026-12-14): the stress is at the triaxial-compression
+  edge (sigxx = sigzz); with the two-plane edge direction the GNU gives
+  -131.047913817 for both (was -133.160972643 / -131.274048836),
+  Professional 02-08-2026 -131.0479128446 for both.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -72,7 +74,7 @@ control_print                  20  -time_current
 
 
 target_item 1 -node_dof 1 -sigxx
-target_value 1 -133.160972643 1.e-6
+target_value 1 -131.047913817 1.e-6
 target_item 2 -node_dof 1 -sigzz
-target_value 2 -131.274048836 1.e-6
+target_value 2 -131.047913817 1.e-6
 end_data

@@ -1,0 +1,83 @@
+( MC-EDGE-RETURN, 2026-12-14: classic group_materi_plasti_mohr_coul
+  (phi = psi = 30 deg, c 1) at the triaxial-compression edge of the
+  surface (sigma2 = sigma3). Axisymmetric single quad4, homogeneous
+  symmetric strain eptxx = eptzz = 0.002, eptyy = -0.004 from the
+  isotropic stress -100, linear elasticity E 100000 nu 0.25, 4 steps.
+  The two equal lateral stresses must stay equal; analytic edge return
+  (associated, two active planes): sigyy -420, sigxx = sigzz =
+  -138.8452994612 (sigma1 = 3 sigma3 + 2c tan 60, compression positive).
+  Professional 02-08-2026: the same values for every step count. Before
+  the edge return the GNU gave sigzz -337.08 (one plane's normal kept
+  after the principal order flipped). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+
+element 1  -quad4 1 2 3 4
+
+post_point 1  0.5 0.5
+
+start_define
+  left_edge  geometry_line 0
+end_define
+start_define
+  lower_edge geometry_line 1
+end_define
+start_define
+  upper_edge geometry_line 2
+end_define
+start_define
+  right_edge geometry_line 3
+end_define
+
+left_edge  0. 0. 0. 1.  1.e-5
+lower_edge 0. 0. 1. 0.  1.e-5
+upper_edge 0. 1. 1. 1.  1.e-5
+right_edge 1. 0. 1. 1.  1.e-5
+
+group_type                   0  -materi
+group_axisymmetric           0 -yes
+group_materi_memory          0  -total_linear
+group_materi_elasti_young 0 100000.
+group_materi_elasti_poisson 0 0.25
+group_materi_plasti_mohr_coul 0 0.5235987756 1.0 0.5235987756
+
+bounda_dof 0  -left_edge  -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof 1  -lower_edge -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof 2  -upper_edge -vely
+bounda_time    2  0. -1. 100. -1.
+bounda_dof 3  -right_edge -velx
+bounda_time    3  0. +0.5 100. +0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100.
+
+
+
+
+control_timestep 20 0.001 0.004
+control_timestep_iterations 20 3
+(
+control_print                  20  -time_current 
+)
+
+
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -138.8452994612 1.e-4
+target_item 2 -node_dof 1 -sigyy
+target_value 2 -420. 1.e-4
+target_item 3 -node_dof 1 -sigzz
+target_value 3 -138.8452994612 1.e-4
+end_data
