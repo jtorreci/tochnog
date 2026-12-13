@@ -81,6 +81,24 @@ non-compressive or NaN state. The scratch data (inputs, runs, tables
 `ana*_hypo*.txt`) are in `/tmp/claude-1000/s/166633996687/scratchpad/t5`
 (temporary).
 
+
+## Extrapolation guard (2026-12-13, feature task T7)
+
+`hypo_()`, accepted substep with `-second`: the extrapolated stress
+2 s2 - s1 is kept only when its largest principal stress (`eigen_`) does
+not exceed max(0, largest principal stress of s2); otherwise s2 stays. So
+the extrapolation never pushes a compressive state into tension, and a
+cohesive state that is already in tension is not made more tensile.
+
+It is a defensive guard. Along an unloading path that decays to zero the
+extrapolated value behaves like s (1 - x + x^2/2), which never changes
+sign. On the reversal tests (`hypo_step_doubling_accept1`,
+`hypo_step_doubling_igs1`, `hypo_wolff_igs_oedometer1` with `-second`)
+it does not trigger and the results are bit-identical to the unguarded
+build. No input through the public interface was found that triggers it,
+so it has no RED test. Cost: two 3x3 eigenvalue calls per accepted
+substep, with `-second` only.
+
 ## Pending
 
 - Intergranular floor: the mid-step state is not second order (`hypo3`
@@ -89,6 +107,4 @@ non-compressive or NaN state. The scratch data (inputs, runs, tables
 - ISA not covered: the record is ignored with `group_materi_plasti_hypo_strain_isa`.
 - The `-no` path (one Euler step per substep) is not extrapolated: the
   record has no effect there.
-- No guard on the extrapolated stress (the T5 probe never produced a
-  non-compressive state; a cohesive material could legitimately have one).
 - No control-index variant (`control_materi_...`).

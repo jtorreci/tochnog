@@ -40,6 +40,10 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T4 | S1 S2 S4 | delegated (mapping: disassembly) | done | Masin basic/clay/visco through `hypo_`; RED/GREEN 6 tests; suite 1868 OK, audit 0; `f76f78b` |
 | T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
 | T6 | S5 S4 | delegated (writer: context backstop) | done | `materi_plasti_hypo_substepping_order -first/-second`; default bit-identical (hypo1/3/7/12 cmp); RED rc=1 / GREEN 4 tests; suite 1872 OK, audit 0; `c7d4621` |
+| T7 | S5 | inline | done (suite 1872 OK, audit 0) | guard: no Richardson extrapolation into tension |
+| T8 | S5 | delegated | open | intergranular error floor of `-second` |
+| T9 | S1 S2 | delegated | open | ISA `-no` path = Professional (1.5e-4) |
+| T10 | S1 S2 | delegated | open | `visco_jm` and clay structure through the Professional scheme |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
@@ -115,3 +119,5 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     pins sigzz and hyhis0.
   - Pending: no guard on a non-compressive extrapolated stress; the intergranular part is experimental; ISA and `-no`
     are not covered.
+- L13 (2026-12-13) Owner: "pushea. ¿Vamos con lo que queda abierto?"
+  - Branch pushed to origin. Open items are T7-T10.

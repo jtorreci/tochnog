@@ -898,10 +898,25 @@ long int *iusepres, *iuseepi, *ihypotype;
 		    copy_(new_epi_save__, &new_epi__[4], &c__9);
 		}
 	    } else {
-		/* -second: Richardson extrapolation of the accepted substep */
+		/* -second: Richardson extrapolation of the accepted substep.
+		   Guard: the extrapolated stress is kept only when its
+		   largest principal stress does not exceed max(0, that of
+		   the two-step result); otherwise the two-step result s2
+		   stays (no extrapolation into tension). */
 		if (sd_second) {
+		    extern int eigen_();
+		    double s_rich[9], ev2[3], evr[3], m2, mr;
 		    for (i__ = 0; i__ < 9; ++i__)
-			stress[4 + i__] = 2. * stress[4 + i__] - sd_one__[i__];
+			s_rich[i__] = 2. * stress[4 + i__] - sd_one__[i__];
+		    eigen_(&stress[4], ev2);
+		    eigen_(s_rich, evr);
+		    m2 = ev2[0]; mr = evr[0];
+		    for (i__ = 1; i__ < 3; ++i__) {
+			if (ev2[i__] > m2) m2 = ev2[i__];
+			if (evr[i__] > mr) mr = evr[i__];
+		    }
+		    if (mr <= (m2 > 0. ? m2 : 0.))
+			copy_(s_rich, &stress[4], &c__9);
 		}
 		dt_tot__ += sd_h;
 	    }
