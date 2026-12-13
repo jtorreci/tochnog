@@ -20,7 +20,10 @@ plastic return, `sig = sig_old + C(sig) : d_eps_e` with the elastic part
 direction of the plastic flow also uses the stiffness of the stress after
 the return: the return is repeated until that direction no longer
 changes (since 2026-12-13, C119; tests `diprisco_plain_pro1`,
-`diprisco_plain_pro2`).
+`diprisco_plain_pro2`). This repetition applies to the di Prisco law
+only; with other plastic laws (Mohr-Coulomb, von Mises, Drucker-Prager)
+the flow direction comes from the elastic trial of the step, as before
+(test `group_materi_elasti_lade_mohr_coul1`).
 
 ## Input syntax
 

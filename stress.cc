@@ -2404,8 +2404,13 @@ void set_stress( long int element, long int gr,
           plasti_found = 1;
             // C119: repeat the return with the end-of-step Lade stiffness
             // in the elastic trial (C now holds the stiffness of the
-            // returned stress; iteration 1 keeps it because inc_epp is 0)
-          if ( lade_active && formulation!=TOTAL && !viscoplasti &&
+            // returned stress; iteration 1 keeps it because inc_epp is 0).
+            // Only for di Prisco, the law measured on the Professional:
+            // with Lade + Mohr-Coulomb the direction alternates between
+            // corner planes, never settles, and the shared iteration
+            // budget runs out (C119 verifier, 2026-12-13).
+          if ( lade_active && plasti_type==GROUP_MATERI_PLASTI_DIPRISCO &&
+               formulation!=TOTAL && !viscoplasti &&
                !surface_restart && lade_dir_pass<MAX_LADE_DIR_PASS &&
                ( lade_dir_pass==0 || array_distance( plasti_dir,
                  lade_prev_dir, work, MDIM*MDIM )>EPS_LADE_DIR ) ) {

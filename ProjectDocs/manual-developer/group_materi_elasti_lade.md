@@ -27,7 +27,17 @@
   does not touch it). The passes end when the unit flow direction changes
   by at most `EPS_LADE_DIR` 1e-13 (`array_distance`) or after
   `MAX_LADE_DIR_PASS` 50 passes; two or three passes on diprisc1.
-  Excluded: viscoplastic returns, multi-surface restarts
+  Only for `plasti_type==GROUP_MATERI_PLASTI_DIPRISCO`, the law measured
+  on the Professional: with Lade + Mohr-Coulomb the direction alternates
+  between corner planes and never settles, every update ran the 50
+  passes (13x CPU) and the passes share `total_plasti_iter` with
+  `max_plasti_iter`, so 48 updates of an associated case ended
+  unconverged and further from the Professional (verifier probes,
+  2026-12-13; test `group_materi_elasti_lade_mohr_coul1` pins the GNU
+  result without the passes). Von Mises and Drucker-Prager with Lade are
+  also left without them (von Mises moved closer to the Professional,
+  5e-7 -> 3e-9, Drucker-Prager unchanged: no evidence to extend).
+  Excluded as well: viscoplastic returns, multi-surface restarts
   (`surface_restart`), the total formulation. Without Lade elasticity the
   loop is untouched (bit-identical for every other law).
 - `elasti.cc`, `C_matrix_lade()`: unchanged. It ADDS to the tensor it
