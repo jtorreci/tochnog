@@ -1472,6 +1472,7 @@ run_ok "$T2026" visco_power_return1   # C183 (2026-12-11): visco return converge
 run_ok "$T2026" node_rhside_recovered1   # C182 (2026-12-11): node_rhside of recovered materi dofs = absolute numerator, Pro
 run_ok "$T2026" node_lhside1   # C184 (2026-12-12): node_lhside printed, 0 velocity, element count recovered dofs, Pro
 run_ok "$T2026" group_materi_elasti_lade_step1   # C119 (2026-12-09): end-of-step Lade modulus, Pro
+run_ok "$T2026" group_materi_elasti_lade_mohr_coul1   # C119 verifier: Lade + Mohr-Coulomb, no end-of-step Lade passes
 run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force summed, Pro
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1
@@ -1507,6 +1508,8 @@ run_ok "$T2026" node_mass_gravity1            # C179 (2026-12-10)
 run_ok "$T2026" node_mass_gravity2            # C179 (2026-12-10)
 run_ok "$T2026" diprisco_lade_return1         # C119 (2026-12-10)
 run_ok "$T2026" diprisco_flow_step1           # C119 (2026-12-13): flow step 1e-2
+run_ok "$T2026" diprisco_plain_pro1           # C119 (2026-12-13): trial with the end-of-step Lade stiffness, Pro
+run_ok "$T2026" diprisco_plain_pro2           # C119: dense data, Pro
 run_ok "$T2026" nonlocal_softvar_dense1   # C164 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_tria6_prism12_1   # C133 (2026-12-09)
 run_ok "$T2026" control_mesh_convert_prism15_prism12_1   # C133 (2026-12-09)

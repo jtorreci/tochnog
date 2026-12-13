@@ -1,0 +1,86 @@
+(C119 2026-12-13: plain di Prisco plasticity equal to the Professional,
+ dense data. Professional other/diprisc1 [Lade elasticity, isochoric
+ axisymmetric triaxial test] shortened to t 0.004 with the dense
+ parameters 4.5 0.6 0.004 25. 12. 0.3 0.15 -0.3 -0.15 1.2. The elastic
+ trial that gives the flow direction uses the Lade stiffness of the
+ end-of-step stress. Node 1 sigxx / sigyy / dipriscohis10: Professional
+ 02-08-2026 -22.51098877219 / -70.44535897773 / -200.3046076292; GNU
+ with the trial stiffness of the trial stress -22.51326 / -70.44866.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+materi_plasti_diprisco_history 11
+end_initia
+
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+
+element 1  -quad4 1 2 3 4
+
+post_point 1  0.5 0.5
+
+start_define
+  left_edge  geometry_line 0
+end_define
+start_define
+  lower_edge geometry_line 1
+end_define
+start_define
+  upper_edge geometry_line 2
+end_define
+start_define
+  right_edge geometry_line 3
+end_define
+
+left_edge  0. 0. 0. 1.  1.e-5
+lower_edge 0. 0. 1. 0.  1.e-5
+upper_edge 0. 1. 1. 1.  1.e-5
+right_edge 1. 0. 1. 1.  1.e-5
+
+group_type                   0  -materi
+group_axisymmetric           0 -yes
+group_materi_memory          0  -total_linear
+group_materi_elasti_lade     0  1028. 0.25 0.28
+group_materi_plasti_diprisco 0 4.5 0.6 0.004 25. 12. 0.3 0.15 -0.3 -0.15 1.2
+
+bounda_dof 0  -left_edge  -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof 1  -lower_edge -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof 2  -upper_edge -vely
+bounda_time    2  0. -1. 100. -1.
+bounda_dof 3  -right_edge -velx
+bounda_time    3  0. +0.5 100. +0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100.
+
+control_reset_dof               2  -dipriscohis0 -dipriscohis4 -dipriscohis8
+control_reset_value_constant    2  0.57735
+
+control_reset_dof               3  -dipriscohis9
+control_reset_value_constant    3  0.0001
+
+control_reset_dof               4  -dipriscohis10
+control_reset_value_constant    4  -173.205
+
+control_timestep 20 0.00001 0.004
+control_timestep_iterations    20  3
+(
+control_print                  20  -time_current 
+)
+
+
+target_item 0 -node_dof 1 -sigxx
+target_value 0 -22.51098877 5.e-5
+target_item 1 -node_dof 1 -sigyy
+target_value 1 -70.44535898 5.e-5
+target_item 2 -node_dof 1 -dipriscohis10
+target_value 2 -200.3046076 5.e-5
+end_data
