@@ -28,7 +28,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; commit below |
+| T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; `2a370e4` |
 | T2 | S1 S2 S4 | inline | open | intergranular strain (non-ISA): other/hypo2-4 |
 | T3 | S1 S2 S4 | inline | open | ISA (other/hypo10) and Niemunis visco (other/hypo6), lowangles / clay |
 | T4 | S1 S4 | inline | open | Masin routes (other/hypo7-9, 12-13; C113) |
