@@ -4129,6 +4129,25 @@ Original report:
     comparisons mixed the tangent with the stress update.
   - Left: the Professional substep rule. It is not a uniform split and not
     the GNU halving with another tolerance. It is shared with C113 (Masin).
+- **dt sweep (2026-12-13, scratch c115z):** the same one-step probe at 48
+  log-spaced dt from 0.0005 to 0.03, error against a converged GNU run
+  (tolerance 1e-5). Only dt up to about 0.0025 is clean; above it 30
+  iterations no longer hold sxx at -200 (-1211 at dt 0.03), so the larger
+  dt mix equilibrium error with integration error.
+  - Both programs show the same bands, with jumps between dt 0.000649 and
+    0.000708 and between 0.00130 and 0.00142. Inside a band the error
+    grows as dt^2 in both (exponent 1.98 and 2.0), as expected for forward
+    Euler with a fixed substep count.
+  - The GNU equals uniform Euler with N 4, 8, 16 in the three bands, so
+    halving doubles N. At each jump its error drops to about half.
+  - The Professional matches no integer N. Its effective N (uniform error
+    ratio) is about 2.9-3.0, 4.4-4.5 and 6.3-6.6 in the same bands, about
+    x1.5 per band instead of x2. Its error drops only to about 0.8 at
+    each jump.
+  - Reading: the Professional seems to trigger on the same criterion (same
+    jump locations) but subdivides less than a halving, probably with
+    unequal substeps. Pro - GNU grows as dt^2 inside a band and more
+    with each band.
 
 ### C113. `materi_plasti_hypo_substepping -no` has no effect on the Masin routes (F5 T3 C1, 2026-11-06) — DEFERRED (class B)
 
