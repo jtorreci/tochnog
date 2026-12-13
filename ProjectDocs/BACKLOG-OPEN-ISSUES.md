@@ -4196,6 +4196,11 @@ Original report:
   - Left in the feature: the intergranular strain without ISA (T2), ISA
     (T3) and Masin (T4, C113). The exact void ratio
     (`void_ratio_linear -no`) differs by 1e-5 in hyhis0.
+  - T2 (2026-12-13): the non-ISA intergranular strain is integrated once per
+    step with the Professional scheme (`hypo_igs_step`, decoded from the
+    Professional binary), `other/hypo2`-`4` equal to 5e-9. K14b reverted
+    by the owner ("1 con previsión de luego ir a fase 2"): the dt 1e-3
+    guard follows the Professional, a second-order scheme comes in T5.
 
 ### C113. `materi_plasti_hypo_substepping -no` has no effect on the Masin routes (F5 T3 C1, 2026-11-06) — DEFERRED (class B)
 

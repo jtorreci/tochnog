@@ -29,7 +29,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; `2a370e4` |
-| T2 | S1 S2 S4 | inline | open | intergranular strain (non-ISA): other/hypo2-4 |
+| T2 | S1 S2 S4 | delegated (mapping: disassembly of the Professional) | done | `hypo_igs_step()`; RED rc=1 / GREEN `hypo_step_doubling_igs1`; hypo2-4 5e-9; suite 1861 OK, audit 0; TBD |
 | T3 | S1 S2 S4 | inline | open | ISA (other/hypo10) and Niemunis visco (other/hypo6), lowangles / clay |
 | T4 | S1 S4 | inline | open | Masin routes (other/hypo7-9, 12-13; C113) |
 | T5 | S3 | inline | open | second-order study, measured against T1-T4 |
@@ -65,3 +65,11 @@ Route note: inline. One understood change per task, no parallel units, so no wri
   - The exact void ratio (`void_ratio_linear -no`) has a 1e-5 residual.
   - Guard `hypo_wolff_igs_oedometer1` tolerance 0.002 -> 0.0025 (GNU -0.10256) until T2.
   - Next: T2.
+- L5 (2026-12-13) Owner on the K14b guards: "1 con previsión de luego ir a fase 2, como habíamos hablado"
+  (retarget to the Professional, then the second-order phase T5).
+- L6 (2026-12-13) T2 done.
+  - The intergranular strain is integrated once per step (scheme decoded from the Professional binary).
+  - `hypo_wolff_igs_oedometer1` and test-2014 `hypo3` now pin -0.162914620443 (= Professional). oedometer2 keeps
+    -0.10466.
+  - Found for T3: the Professional acceptance rejects only when |s2| > 1e-9 and accepts every substep below
+    0.002 dtime (GNU: 0.1 floor, 2e-6 dtime).

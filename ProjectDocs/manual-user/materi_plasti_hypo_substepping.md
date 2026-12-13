@@ -48,6 +48,11 @@ Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
 
 ## Differences with the Professional version
 
+- The intergranular strain (without ISA) is integrated once per time step
+  with the Professional scheme since 2026-12-13 (`other/hypo2`-`4` equal to
+  5e-9). The guard `hypo_wolff_igs_oedometer1` therefore follows the
+  Professional at dt 1e-3 (-0.16291) instead of the converged -0.10466.
+
 - The manual header shows `materi_plasti_hypo_substepping index switch`;
   the Professional 02-08-2026 rejects the index and accepts
   `materi_plasti_hypo_substepping switch`, as the GNU.

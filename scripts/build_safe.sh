@@ -1477,6 +1477,7 @@ run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1
 run_ok "$T2026" group_materi_plasti_bounda_hypo1
 run_ok "$T2026" hypo_step_doubling1            # C115 (2026-12-13): Professional hypo step doubling
+run_ok "$T2026" hypo_step_doubling_igs1        # C115 (2026-12-13): Professional intergranular strain once per step
 run_ok "$T2026" group_materi_plasti_bounda_tension1
 run_ok "$T2026" group_materi_plasti_bounda_tension_factor1
 run_ok "$T2026" nonlocal_dense1   # C164 (2026-12-09): no neighbour limit on the classic nonlocal path
@@ -2717,6 +2718,8 @@ run_ok "$T2026" membrane_epp_split1
 #   converged reference -0.10466 (Python integration of the law), +- 2e-3
 #   / 5e-4. GNU -0.1034 / -0.104235; the Professional -0.1629 at dt 1e-3
 #   (time-discretisation error at the reversal; hyhis slots: K14 open).
+#   2026-12-13 (hypo-step-doubling T2, K14b reverted): oedometer1 pins the
+#   Professional -0.162914620443; oedometer2 keeps the converged reference.
 #   damage_mazars_eq_two_positive1 (C7): hex8 diag(2e-4,-3e-4,1e-4), dam
 #   0.28610207515 (manual eps_eq = sqrt(sum <eps_i>+^2)); the Professional
 #   0.36409 (weights 4,2,1 on the ascending positive principal strains).

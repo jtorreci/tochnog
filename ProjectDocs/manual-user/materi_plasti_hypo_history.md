@@ -95,6 +95,7 @@ read back by the law. The `materi_history_variables` layout is unchanged.
   agree to the state difference: `hyhis3` 0.06 to 0.7 %.
 - `hypo3` (a strain reversal) and `hypo2` at dt 1e-4 have different stress
   paths in the two programs (time discretisation, DIVERGENCES K14b), so
-  their slots differ. `hypo2` converges in both programs as dt goes to 0:
+  their slots differ (before 2026-12-13; since then the GNU follows the
+  Professional intergranular scheme and `hypo3` is equal). `hypo2` converges in both programs as dt goes to 0:
   at dt 1e-6 the Professional gives sigxx -0.173614 and `hyhis2` 11.4751,
   the GNU -0.173649 and 11.4770.

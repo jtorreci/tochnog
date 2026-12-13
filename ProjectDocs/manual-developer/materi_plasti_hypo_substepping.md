@@ -59,6 +59,25 @@ c115o):
 - Test `hypo_step_doubling1` (hypo1 stopped at t 0.025: sigyy, hyhis0,
   hyhis1).
 
+Intergranular strain without ISA (2026-12-13, feature T2), `hypo.c`
+`hypo_igs_step()`, decoded from the Professional binary
+(`calculate_materi_strain_intergranular`, called once per time step from
+`hypo_law`):
+- It is integrated once per time step, before the stress substeps, over
+  the whole strain increment `de` from the old intergranular strain h.
+- Explicit Euler in nsub equal parts: `dh = de/nsub - rho^beta_r n
+  (n:de/nsub)` when `n:d > 1e-11`, else `dh = de/nsub`, with n = h/|h| and
+  rho = |h|/R.
+- nsub = 1, 2, 4, ... doubles until the last part is at most 1e-3 |h| (or
+  |h| <= 1e-9) with nsub >= 10, at most 1999.
+- At the end rho = |h|/R; when rho > 1, h is scaled back to R.
+- Every stress substep uses this end-of-step state (rho, n and n:d of the
+  last part).
+- Professional `other/hypo2`/`3`/`4`: relative 5e-9 / 4e-9 / 3e-9 (T1:
+  4.1e-3 / 0.37 / 4.1e-4). Test `hypo_step_doubling_igs1` (`other/hypo3`).
+- Hardcoded: the tolerance 1e-3, the minimum 10 and maximum 1999 parts,
+  the 1e-9 and 1e-11 floors.
+
 Rules that were measured and rejected: uniform substeps, other halving
 factors, regrowth after an accepted substep, and the 2 % increment test
 with other tolerances or reference norms. Each one fits at some time steps
@@ -75,8 +94,9 @@ same.
 - The tolerance `HYPO_STEP_DOUBLING_TOL` (1e-3), the minimum substep
   `2e-6 dtime` and the stress floor 0.1 (below it a substep is accepted)
   are hardcoded in `hypo.c`.
-- Intergranular strain without ISA (`other/hypo2`-`4`): closer, but not yet
-  equal (feature task T2).
+- The Professional step-doubling acceptance, decoded from `hypo_law`,
+  rejects only when |s2| > 1e-9 and accepts every substep below
+  0.002 dtime; the GNU uses the 0.1 floor and 2e-6 dtime (feature task T3).
 - A second-order variant (Richardson, 2 s2 - s1) is planned as a study
   (feature task T5).
 - No switch in the Masin routes (DIVERGENCES HYPO-SUBSTEPPING-MASIN).

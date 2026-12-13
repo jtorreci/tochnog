@@ -382,6 +382,78 @@ static void hypo_isa_substep(double *h, double *c, double *eacc,
 }
 
 /* ------------------------------------------------------------------------------ */
+/* Intergranular strain (Niemunis & Herle 1997, non-ISA) over the whole time
+   step, as the Professional 02-08-2026 (calculate_materi_strain_intergranular,
+   called once per step before the stress substeps):
+     explicit Euler in nsub equal sub-increments de/nsub of the step strain
+     increment de; per sub-increment, with n = h/|h|, rho = |h|/R and the
+     strain rate d = de/dt:  dh = de/nsub - rho^beta_r n (n:de/nsub) when
+     n:d > HYPO_IGS_EPS, else dh = de/nsub;
+     nsub = 1, 2, 4, ...: from nsub = 2 on, the last sub-increment is compared
+     with h; nsub doubles while |dh_last| > HYPO_IGS_TOL |h| (|h| > 1e-9) or
+     nsub < HYPO_IGS_NMIN, up to HYPO_IGS_NMAX;
+     at the end rho = |h|/R, and h is scaled back to R when rho > 1.
+   The stiffness state for every stress substep is rho (end), the direction
+   n and n:d of the last sub-increment (its start state). */
+#define HYPO_IGS_EPS 1.e-11
+#define HYPO_IGS_TOL 1.e-3
+#define HYPO_IGS_NMIN 10
+#define HYPO_IGS_NMAX 1999
+static void hypo_igs_step(double *h, const double *de, double dtime,
+	double r, double betar, double *rho, double *n, double *epid)
+{
+    double h0[9], hs[9], d[9], dsub[9], size = 0., nd = 0., rp, dd, f;
+    long int nsub = 1, next, isub;
+    int i;
+
+    for (i = 0; i < 9; ++i) {
+	h0[i] = h[i];
+	d[i] = dtime != 0. ? de[i] / dtime : de[i];
+	n[i] = 0.;
+    }
+    for (;;) {
+	for (i = 0; i < 9; ++i) {
+	    h[i] = h0[i];
+	    dsub[i] = de[i] / (double) nsub;
+	}
+	for (isub = 0; isub < nsub; ++isub) {
+	    for (i = 0; i < 9; ++i) hs[i] = h[i];
+	    size = sqrt(isa_dot(hs, hs));
+	    for (i = 0; i < 9; ++i) {
+		h[i] = hs[i] + dsub[i];
+		n[i] = size > 0. ? hs[i] / size : 0.;
+	    }
+	    nd = isa_dot(n, d);
+	    *epid = nd;
+	    if (nd > HYPO_IGS_EPS) {
+		rp = pow(size / r, betar);
+		f = rp * isa_dot(n, dsub);
+		for (i = 0; i < 9; ++i) h[i] -= f * n[i];
+	    }
+	}
+	if (nsub == 1) {
+	    nsub = 2;
+	    continue;
+	}
+	size = sqrt(isa_dot(h, h));
+	dd = 0.;
+	for (i = 0; i < 9; ++i) dd += (h[i] - hs[i]) * (h[i] - hs[i]);
+	dd = sqrt(dd);
+	next = 2 * nsub;
+	if (!(size > 1.e-9 && dd > HYPO_IGS_TOL * size) &&
+		nsub >= HYPO_IGS_NMIN) next = nsub;
+	if (next == nsub || next > HYPO_IGS_NMAX) break;
+	nsub = next;
+    }
+    size = sqrt(isa_dot(h, h));
+    *rho = size / r;
+    if (*rho > 1.) {
+	for (i = 0; i < 9; ++i) h[i] /= *rho;
+	*rho = 1.;
+    }
+}
+
+/* ------------------------------------------------------------------------------ */
 /* Subroutine */ int hypo_(stress, mmat, his, inc_ept__, time, dtime, nhis, 
 	data, ndata, cohesion, epi_r__, epi_mr__, epi_mt__, epi_betar__, 
 	epi_chi__, old_epi__, new_epi__, iusepres, iuseepi, ihypotype, 
@@ -405,30 +477,23 @@ long int *iusepres, *iuseepi, *ihypotype;
 
     /* Local variables */
     double epid;
-    long int idim, jdim, kdim, ldim;
-    double stress_work__[9]	/* was [3][3] */, rate_epi__[9]	/* 
-	    was [3][3] */;
+    double stress_work__[9]	/* was [3][3] */;
     extern /* Subroutine */ int copy_();
-    double dstr[9]	/* was [3][3] */, his_save__[100], epi_size__,
-	     new_epi_save__[9]	/* was [3][3] */, d__[9]	/* was [3][3] 
-	    */, previous_epi__[9]	/* was [3][3] */;
+    double dstr[9]	/* was [3][3] */, his_save__[100],
+	     new_epi_save__[9]	/* was [3][3] */;
     long int i__;
     double trace;
     extern /* Subroutine */ int sigma_();
-    extern double inpro_();
     long int error;
     extern /* Subroutine */ int minus_();
     extern double power_();
-    double direction_epi__[9]	/* was [3][3] */, ed, ei, ep, 
-	    dt, middle_epi__[9]	/* was [3][3] */;
+    double direction_epi__[9]	/* was [3][3] */, ed, ei, ep, dt;
     extern /* Subroutine */ int pridbl_(), privec_();
     double dt_tot__;
     long int switch__;
     extern /* Subroutine */ int mul_();
     double tmp, epi_rho__;
     extern double normvec_();
-    extern /* Subroutine */ int extract_();
-    long int iter_strain__;
     double stress_save__[9]	/* was [3][3] */;
     double sd_one__[9], sd_h;
     long int sd_on, sd_phase;
@@ -532,6 +597,12 @@ long int *iusepres, *iuseepi, *ihypotype;
 	hypo_isa_substep(&new_epi__[4], hypo_isa_c, hypo_isa_eacc,
 		&inc_ept__[4], *epi_r__, *epi_betar__, *epi_chi__,
 		hypo_isa_chimax, hypo_isa_ca);
+    /* intergranular strain (non-ISA): integrated once over the whole time
+       step; its end state is the stiffness state of every stress substep
+       (Professional 02-08-2026, see hypo_igs_step) */
+    if (*iuseepi == 1 && !hypo_isa_on)
+	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
+		*epi_betar__, &epi_rho__, direction_epi__, &epid);
 
     while(dt_tot__ < *dtime) {
     	counter++;
@@ -558,68 +629,6 @@ long int *iusepres, *iuseepi, *ihypotype;
 	if(options_nonlocal[0] && !find_local_sv[0]) 
 	   dnorm_nonloc[0]=sqrt(softvar_nonloc[0]);	
 
-/*           *** intergranular strain for sub step (ISA: done above) */
-/*           *** mid-point-rule to determine rate of intergranular strain */
-	if (*iuseepi == 1 && !hypo_isa_on) {
-	    extract_(dstr, &dt, d__);
-	    copy_(&new_epi__[4], previous_epi__, &c__9);
-	    for (iter_strain__ = 1; iter_strain__ <= 10; ++iter_strain__) {
-		for (idim = 1; idim <= 3; ++idim) {
-		    for (jdim = 1; jdim <= 3; ++jdim) {
-			middle_epi__[idim + jdim * 3 - 4] = (previous_epi__[
-				idim + jdim * 3 - 4] + new_epi__[idim + jdim *
-				 3]) / 2.;
-/* L50: */
-		    }
-/* L60: */
-		}
-		epi_size__ = normvec_(middle_epi__, &c__9);
-		epi_rho__ = epi_size__ / *epi_r__;
-		/* Professional manual (intergranular strains extension): "From
-		   the evolution equation it follows that rho must remain
-		   between 0 and 1." The discrete midpoint rule can overshoot
-		   rho > 1 when the strain direction rotates within a step
-		   (e.g. an isotropic intergranular-strain reset in an
-		   oedometric path); clamping keeps the stiffness weights
-		   [rho^chi*mT + (1-rho^chi)*mR] inside their physical range
-		   (unclamped, rho > 1 gives a NEGATIVE weight to mR).
-		   Calibrated 2026-09-07 vs the Professional: hypo2 sigxx
-		   -0.176 -> -0.17447 (Professional -0.17284). */
-		if (epi_rho__ > 1.) epi_rho__ = 1.;
-		copy_(middle_epi__, direction_epi__, &c__9);
-		if (epi_size__ > 1e-12) {
-		    d__1 = 1. / epi_size__;
-		    mul_(direction_epi__, &d__1, &c__9);
-		}
-		epid = inpro_(direction_epi__, d__, &c__9);
-		for (idim = 1; idim <= 3; ++idim) {
-		    for (jdim = 1; jdim <= 3; ++jdim) {
-			rate_epi__[idim + jdim * 3 - 4] = d__[idim + jdim * 3 
-				- 4];
-			if (epid >= 0.) {
-			    for (kdim = 1; kdim <= 3; ++kdim) {
-				for (ldim = 1; ldim <= 3; ++ldim) {
-				    rate_epi__[idim + jdim * 3 - 4] -= power_(
-					    &epi_rho__, epi_betar__) * 
-					    direction_epi__[idim + jdim * 3 - 
-					    4] * direction_epi__[kdim + ldim *
-					     3 - 4] * d__[kdim + ldim * 3 - 4]
-					    ;
-/* L70: */
-				}
-/* L80: */
-			    }
-			}
-			new_epi__[idim + jdim * 3] = previous_epi__[idim + 
-				jdim * 3 - 4] + rate_epi__[idim + jdim * 3 - 
-				4] * dt;
-/* L90: */
-		    }
-/* L100: */
-		}
-/* L110: */
-	    }
-	}
 /*           *** calculate new stress */
 	error = FALSE_;
 	hypo_mid_start = (sd_on && sd_phase == 2) ? stress_save__ : 0;
