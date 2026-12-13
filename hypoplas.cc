@@ -671,23 +671,26 @@ void hypoplasticity( long int element, long int gr,
       // structure s per substep; hypo.c masin_basic_ln). The kernel then
       // only serves the post-processing tangent below. The legacy layout,
       // an unset void ratio and the HCEA / visco kernels keep masin*.c.
-      // The HCEA clay law (alone, with its intergranular strain or with
-      // its visco record) likewise (hypo.c ihypotype 4, masin.c
-      // masin_clay_rate); its structure and the Jerman-Masin visco law
-      // keep the kernels (not verified against the Professional).
+      // The HCEA clay law (alone, with its intergranular strain, its
+      // visco record or its structure record) likewise (hypo.c ihypotype
+      // 4, masin.c masin_clay_rate; structure: feature hypo-step-doubling
+      // T10). The Jerman-Masin visco law keeps its kernel: the
+      // Professional 02-08-2026 has no such record ("I do not know").
+      // Clay visco with clay intergranular strain keeps the kernels too
+      // (the Professional rejects that combination).
       long int masin_clay_igs = hypo_masin_clay && mprops[13]>0.5;
       if ( !hypo_masin_clay )
         masin_via_hypo = !hypo_masin_visco && !hypo_masin_visco_jm &&
           ( !masin_basic_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
       else
-        masin_via_hypo = !hypo_masin_visco_jm && !struct_active &&
+        masin_via_hypo = !hypo_masin_visco_jm &&
           !( hypo_masin_visco && masin_clay_igs ) &&
           ( !masin_clay_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
       if ( !materi_plasti_hypo_history || materi_history_variables<8 ||
            old_hisv[e_slot]<=0. ) masin_via_hypo = 0;
       // stress contribution by Masin hypoplasticity
       if ( masin_via_hypo ) {
-        double hs[MDIM*MDIM], hdata[30], htime[1], hdtime[1], hcoh[1],
+        double hs[MDIM*MDIM], hdata[31], htime[1], hdtime[1], hcoh[1],
           hR[1], hmr[1], hmt[1], hbr[1], hchi[1], hsv_nl[1], hsv_l[1];
         long int hnhis[1], hndata[1], hpres[1], hepi[1], htype[1],
           hfind[1], hopt[1];
@@ -703,10 +706,12 @@ void hypoplasticity( long int element, long int gr,
         hbr[0] = mprops[13]; hchi[0] = mprops[14];
         if ( hypo_masin_clay ) {
             // the masin_umat props (R at 10, beta_r at 11, chi at 12) and
-            // the visco switch at 29; m_R and m_T come from get_tan
+            // the visco switch at 29, the structure switch at 30; m_R
+            // and m_T come from get_tan
           for ( i=0; i<29; i++ ) hdata[i] = mprops[i];
           hdata[29] = hypo_masin_visco ? 1. : 0.;
-          hndata[0] = 30; htype[0] = 4;
+          hdata[30] = struct_active ? 1. : 0.;
+          hndata[0] = 31; htype[0] = 4;
           hepi[0] = masin_clay_igs ? 1 : 0;
           hR[0] = mprops[10]; hbr[0] = mprops[11]; hchi[0] = mprops[12];
           hmr[0] = hmt[0] = 0.;
@@ -816,6 +821,10 @@ void hypoplasticity( long int element, long int gr,
               new_hisv[3] = hypo_post_msize;
               new_hisv[5] = ( cI1<0. ) ?
                 -exp( ( mprops[4] - log( 1.+mstatev[6] ) )/mprops[2] )/( cI1/3. ) : 0.;
+                // with the structure record the OCR takes s (p_e of N +
+                // lambda* ln s, as calc_statev; other/hypo12 with its
+                // structure record, feature hypo-step-doubling T10)
+              if ( struct_active && mstatev[13]>=1. ) new_hisv[5] *= mstatev[13];
               new_hisv[7] = 0.;
               if ( masin_clay_igs ) {
                 for ( i=0; i<MDIM*MDIM; i++ ) h2 += new_epi[i]*new_epi[i];

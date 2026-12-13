@@ -239,7 +239,9 @@ intergranular-strain variant (`hypomasin3.dat`) are also regression-tested.
   - `_clay_visco_jm ocparam beta_deg ksi gama_deg Dref` — the Jerman-Masin
     2020 formulation (rate scaling by `Dref`, shear-band rotation). The
     manual documents only `Dr Iv` for `_clay_visco`; the JM variant is kept
-    under its own keyword. Regression: `hypomasin4.dat`.
+    under its own keyword. Regression: `hypomasin4.dat`. GNU extension: the
+    Professional 02-08-2026 does not know this record, and it keeps its own
+    integration (DIVERGENCES class C MASIN-CLAY-VISCO-JM).
   Both require `materi_history_variables 10`.
 
 ### History variables (`materi_plasti_hypo_history`)
@@ -284,6 +286,9 @@ come from the kernel (adaptive substep, OCR with s, rho). Test
   -102.700 / -103.137 / -103.367 with 1 / 10 / 100 steps, converging to
   -103.39); the former GNU kernel (32 RK3 substeps) gave -103.38 already
   with one step. Owner decision 2026-12-13: follow the Professional, a
-  second-order scheme is planned (feature task T5). Not yet routed:
-  `visco_jm`, clay with structure, and clay visco with clay intergranular
-  strain (the Professional rejects that input).
+  second-order scheme is planned (feature task T5). The clay law
+  with its structure record follows the same scheme since T10
+  (`other/hypo12` with the structure record equal to 1e-12, test
+  `hypo_step_doubling_masin_structure1`). Not routed: `visco_jm` (a GNU
+  extension, the Professional has no such record) and clay visco with
+  clay intergranular strain (the Professional rejects that input).

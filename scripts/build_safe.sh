@@ -1484,6 +1484,7 @@ run_ok "$T2026" hypo_step_doubling_masin_igs1  # C113: Masin basic + intergranul
 run_ok "$T2026" hypo_step_doubling_masin_clay1 # C113/C22: Masin clay through hypo_law, Pro other/hypo12
 run_ok "$T2026" hypo_step_doubling_masin_visco1 # C113: Masin clay visco through hypo_law, Pro other/hypo13
 run_ok "$T2026" hypo_step_doubling_masin_no1   # C113: Masin clay with substepping -no, Pro
+run_ok "$T2026" hypo_step_doubling_masin_structure1 # T10 (2026-12-13): Masin clay with structure through hypo_law, Pro other/hypo12 + structure
 run_ok "$T2026" hypo_step_doubling_igs_no1     # C113: intergranular strain in one part with -no, Pro other/hypo3
 run_ok "$T2026" hypo_step_doubling_isa_no1     # T9: ISA with -no, one stress substep, Pro other/hypo10 with -no
 run_ok "$T2026" hypo_substepping_second1          # T6 (2026-12-13): materi_plasti_hypo_substepping_order -second, hypo1 converged reference

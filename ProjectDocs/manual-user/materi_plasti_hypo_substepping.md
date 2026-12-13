@@ -66,8 +66,9 @@ Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
   the Professional 02-08-2026 rejects the index and accepts
   `materi_plasti_hypo_substepping switch`, as the GNU.
 - The Masin routes follow the same scheme and the switch since 2026-12-13
-  (`other/hypo7` with `-no` equal to the Professional to 1e-12), except
-  `visco_jm` and the clay law with structure.
+  (`other/hypo7` with `-no` equal to the Professional to 1e-12), the clay
+  law with structure included (since T10); `visco_jm`, a GNU extension
+  without a Professional record, keeps its own integration.
 - ISA with `-no` equals the Professional `other/hypo10` with `-no` to
   1e-10 in stress since 2026-12-13 (test `hypo_step_doubling_isa_no1`).
 - With `-no`, `hyhis2` and `hyhis6` differ from the Professional

@@ -39,8 +39,8 @@
   parallel, so a plain global would race.
 - The Masin laws (basic, clay, clay visco) run through `hypo_` with the
   same scheme since 2026-12-13 and honour the switch (see
-  `group_materi_plasti_hypo_masin`); `visco_jm` and clay with structure
-  still use the old kernels.
+  `group_materi_plasti_hypo_masin`), clay with structure too since T10;
+  `visco_jm` (no Professional record) keeps its kernel.
 
 ## Verification
 

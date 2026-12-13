@@ -266,8 +266,25 @@ and `masin_niemunis_visco_umat` are not used on these routes any more.
 - Tests: `hypo_step_doubling_masin1`, `_masin_igs1`, `_masin_clay1`,
   `_masin_visco1`, `_masin_no1`, `hypo_step_doubling_igs_no1` (Professional
   targets, RED on the T3 binary).
-- Not routed (old kernels, not verified): `visco_jm`, clay with
-  structure, clay visco with clay intergranular strain.
+- Clay with structure (2026-12-13, feature hypo-step-doubling T10):
+  `hypo_` type 4 with `data[31]` (`hdata[30]` = `struct_active`, ndata
+  31). As the basic law, `hypo.c` `masin_structure_update` (shared with
+  `masin_basic_ln`) moves s (hyhis4, active for s >= 1) first in every
+  substep, and `masin_clay_rate` passes the new s to `get_tan` (`q[7]`:
+  N*, Stf, lambda*/Stf in fs and fd). m_R uses the plain lambda*
+  (`masin_mr_plain`, set only by `masin_clay_rate`; the kernels keep
+  lambda*/Stf). `hyhis5` (OCR) takes the factor s (p_e of N + lambda*
+  ln s). Verified on `other/hypo12` with its structure record, 100 steps
+  (relative node_dof stress difference, before -> after): with the clay
+  intergranular strain 5.3e-3 -> 8.0e-13, without it 2.2e-4 -> 2.9e-12,
+  clay visco with structure 8.6e-2 -> 1.8e-12, `-no` 4.8e-4 -> 3.9e-12
+  and with the intergranular strain 3.7e-1 -> 3.7e-12; every hyhis slot to
+  3e-12. With lambda*/Stf in m_R the intergranular case stayed at 3.4e-3.
+  Test `hypo_step_doubling_masin_structure1`.
+- Not routed: `visco_jm` (the Professional 02-08-2026 has no such record:
+  "I do not know : group_materi_plasti_hypo_masin_clay_visco_jm"; GNU
+  extension, unchanged kernel) and clay visco with clay intergranular
+  strain (the Professional rejects the combination).
 
 ## Hardcoded parameters / pending refactorings
 

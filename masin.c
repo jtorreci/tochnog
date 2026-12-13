@@ -31,6 +31,11 @@ static __thread double masin_g0_soft = 0.96;
 /* Mean stress of m_R in get_tan when positive (masin_clay_rate: the start
    of the time step, as the Professional), else the current one. */
 static __thread double masin_mr_p = 0.0;
+/* lambda* of m_R in get_tan: 1 for masin_clay_rate, the plain lambda*
+   (the Professional 02-08-2026, other/hypo12 with its structure record:
+   m_R does not take the structure factor; feature hypo-step-doubling
+   T10), 0 for the kernels (lambda* over Stf of the structure model). */
+static __thread int masin_mr_plain = 0;
 
 static const double PI = 3.14159265358979323846;
 
@@ -410,8 +415,11 @@ static void get_tan(double *deps, double *sig, double *q, int nasv,
     else if (pmean > pmeangt1) pmeangt1 = pmean;
 
     Gvh = G0*pow(pmeangt1, nparam);
-    m_R = Gvh*4*Am*alphaG/(9*pmeangt1*alphaE)*lambda_struct*kap_star/
-      (lambda_struct + kap_star)/(1 - alphanu*nuvh - 2*alphaE*nuvh*nuvh);
+    {
+      double lam_mr = masin_mr_plain ? lam_star : lambda_struct;
+      m_R = Gvh*4*Am*alphaG/(9*pmeangt1*alphaE)*lam_mr*kap_star/
+        (lam_mr + kap_star)/(1 - alphanu*nuvh - 2*alphaE*nuvh*nuvh);
+    }
     if (m_R > 40) m_R = 40;
     m_T = m_R*m_Trat;
     temp1 = ((pow(rho,chi)*m_T + (1 - pow(rho,chi))*m_R)*fs);
@@ -1053,12 +1061,13 @@ void masin_umat(double *stress, double *statev, double *ddsdde,
 /* t, d (strain rate), n: 3x3 tensors; e the void ratio of the step;   */
 /* p: the props of masin_umat (phi_c in degrees) plus p[29]; pstep:    */
 /* the mean stress of m_R and m_T (start of the time step, hypo12      */
-/* with n_g 0.5); m: the tangent M_ijkl at m[i+3j+9k+27l]. Returns 1   */
-/* on an invalid state.                                                */
+/* with n_g 0.5); sens: the structure s of the substep (0 without the  */
+/* clay structure record; get_tan uses it for s >= 1); m: the tangent  */
+/* M_ijkl at m[i+3j+9k+27l]. Returns 1 on an invalid state.            */
 /* ------------------------------------------------------------------ */
 int masin_clay_rate(const double *t, double e, const double *d,
   const double *p, int use_igs, double rho, const double *n,
-  double pstep, double *rate, double *m)
+  double pstep, double sens, double *rate, double *m)
 {
   static const int vi[3][3] = { {0,3,4}, {3,1,5}, {4,5,2} };
   double parms[40], sig[6], deps[6], q[NASV], MM[36], HH[NASV*6], LL[36];
@@ -1086,10 +1095,13 @@ int masin_clay_rate(const double *t, double e, const double *d,
     q[3] = (n[1] + n[3])*r; q[4] = (n[2] + n[6])*r; q[5] = (n[5] + n[7])*r;
   }
   q[6] = e;
+  q[7] = sens;
   save = masin_g0_soft;
   masin_g0_soft = 1.0;
   masin_mr_p = pstep;
+  masin_mr_plain = 1;
   get_tan(deps, sig, q, NASV, parms, 29, MM, HH, LL, NN, istrain, &error);
+  masin_mr_plain = 0;
   masin_mr_p = 0.0;
   masin_g0_soft = save;
   if (error == 10) return 1;

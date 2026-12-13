@@ -183,7 +183,27 @@ static int niemunis_visco_shape(double *t, double *data, double *that,
 #define MASIN_PI 3.14159265358979323846
 int masin_clay_rate(const double *t, double e, const double *d,
 	const double *p, int use_igs, double rho, const double *n,
-	double pstep, double *rate, double *m);
+	double pstep, double sens, double *rate, double *m);
+/* Masin (2007) structure: the explicit update of s over the substep dt
+   with the strain rate d, s += -(k/lambda*)(s - sf)
+   sqrt(trD^2 + A/(1-A) 2/3 |devD|^2) dt (nothing for A >= 1), as the
+   Professional 02-08-2026 does first in every substep of the basic and
+   the HCEA clay law. Returns the new s. */
+static double masin_structure_update(double s, const double *d, double dt,
+	double lambda, double k, double A, double sf)
+{
+    int i;
+    if (A < 1.) {
+	double trd = d[0] + d[4] + d[8], dd = 0., dv;
+	for (i = 0; i < 9; ++i) {
+	    dv = d[i] - ((i == 0 || i == 4 || i == 8) ? trd / 3. : 0.);
+	    dd += dv * dv;
+	}
+	s += -(k / lambda) * (s - sf) *
+	    sqrt(trd * trd + A / (1. - A) * (2. / 3.) * dd) * dt;
+    }
+    return s;
+}
 static int masin_basic_ln(double *t, double *his, long int nhis, double *d,
 	double dt, double *p, double *lmat, double *nmat)
 {
@@ -204,13 +224,7 @@ static int masin_basic_ln(double *t, double *his, long int nhis, double *d,
     structure_on = p[8] > 0. && s >= 1.;
     if (structure_on) {
 	if (A < 1.) {
-	    double trd = d[0] + d[4] + d[8], dd = 0., dv;
-	    for (i = 0; i < 9; ++i) {
-		dv = d[i] - ((i == 0 || i == 4 || i == 8) ? trd / 3. : 0.);
-		dd += dv * dv;
-	    }
-	    s += -(k / lambda) * (s - sf) *
-		sqrt(trd * trd + A / (1. - A) * (2. / 3.) * dd) * dt;
+	    s = masin_structure_update(s, d, dt, lambda, k, A, sf);
 	    his[4] = s;
 	}
 	structure_on = s >= 1.;
@@ -1106,11 +1120,21 @@ long int *iuseepi, *ihypotype;
          masin.c masin_clay_rate, the intergranular strain state of
          hypo_igs_step (Professional 02-08-2026) */
     if (*ihypotype == 4) {
+	double sens = 0.;
 	phic = data[1] * .017453292777777778;
 	re = 0.;
+	/* the clay structure record (data[31] > 0, s = hyhis4 active for
+	   s >= 1): s updated first in the substep, as the basic law
+	   (Professional 02-08-2026, other/hypo12 with its structure record;
+	   feature hypo-step-doubling T10); the rate uses the new s */
+	if (*ndata >= 31 && data[31] > 0. && *nhis >= 5 && his[5] >= 1.) {
+	    his[5] = masin_structure_update(his[5], d__, *dt, data[3],
+		    data[8], data[9], data[10]);
+	    sens = his[5];
+	}
 	if (masin_clay_rate(&stress[4], his[1], d__, &data[1], (int)*iuseepi,
-		*epi_rho__, &direction_epi__[4], hypo_step_p, inc_stress__,
-		&mmat[40])) {
+		*epi_rho__, &direction_epi__[4], hypo_step_p, sens,
+		inc_stress__, &mmat[40])) {
 	    *error = TRUE_;
 	    return 0;
 	}
