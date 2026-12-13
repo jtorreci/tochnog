@@ -95,9 +95,9 @@ elastic), as in the Professional.
   integrates the ISA state once and the stress in one substep of the whole
   timestep, as the Professional (which then also does one eacc update):
   `hypo10` with `-no` agrees to 1e-10 in stress (test
-  `hypo_step_doubling_isa_no1`, 2026-12-13). A cyclic case agrees to 2e-7;
-  the residual is a near-isotropic stiffness rule shared by every
-  von Wolffersdorff route (DIVERGENCES HYPO-COS3-ISOTROPIC).
+  `hypo_step_doubling_isa_no1`, 2026-12-13). A cyclic case agrees to
+  1e-9 since the near-isotropic stiffness rule uses the Professional
+  threshold (test `hypo_step_doubling_isa_no2`).
 - With the Professional eacc rate the GNU reproduces the Professional on
   monotonic loading (lateral strain within 0.1 %) and on unloading. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

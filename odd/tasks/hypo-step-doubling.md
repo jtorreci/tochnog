@@ -44,6 +44,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T8 | S5 | delegated | done ab674a4 (suite 1873 OK, audit 0) | intergranular floor of `-second` = explicit Euler in `hypo_igs_step`; Heun sub-increments under `-second`; RED rc=1 / GREEN `hypo_substepping_second_igs1`; hypo3 order 2.04 |
 | T9 | S1 S2 | delegated | done befab08 (suite 1874 OK, audit 0) | ISA `-no`: one stress substep (was two of dtime/2); RED rc=1 / GREEN `hypo_step_doubling_isa_no1`; hypo10 `-no` 1.2e-10, isa3 `-no` 1.8e-7 (near-isotropic cos3theta threshold: owner decision) |
 | T10 | S1 S2 | delegated | done 1a1f47d (suite 1875 OK, audit 0) | clay + structure through `hypo_` (s first per substep, m_R plain lambda*, OCR with s); RED rc=1 / GREEN `hypo_step_doubling_masin_structure1`; hypo12+structure 8.0e-13; `visco_jm` unknown to the Professional (class C), unchanged |
+| T11 | S1 S2 | inline | done (suite 1875 OK, audit 0) | near-isotropic cos3theta threshold 1e-10 -> 1e-9 = Professional; RED rc=1 / GREEN `hypo_step_doubling_isa_no2`; isa3 `-no` 1.8e-7 -> 7.6e-10; no suite target moved |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
@@ -164,3 +165,10 @@ Route note: inline. One understood change per task, no parallel units, so no wri
     intergranular strain 3.7e-1 -> 3.7e-12; every hyhis slot to 3e-12.
   - Other routes byte-identical (other/hypo1/3/7/8/9/10/12/13, `visco_jm` probe; `.dbs` differ only in
     `time_calculation`). No suite target retargeted. Scratch `/tmp/claude-1000/s/166633996687/scratchpad/t10.O2fX`.
+- L17 (2026-12-13) Owner on the cos3theta threshold (T9 finding): "lo que me planteas es subir el umbral en el que se
+  considera una cifra nula, ¿verdad? el umbral actual está por debajo de la convergencia, así que subirlo no debería
+  cambiar (por cambiar el umbral). Si mejora la convergencia y no perjudica nuestro criterio, adelante"
+  - T11 done inline: `sigma_` threshold 1e-9. Full suite 1875 OK / 0 FALLO with no retarget (no other target moved),
+    audit 0. isa3 with `-no` vs Professional: sigyy 1.8e-7 -> 7.6e-10, eacc 7e-9. hyhis2/hyhis6 still differ under
+    `-no` (HYPO-NO-HYHIS, open). RED: probe build with 1e-10 fails `hypo_step_doubling_isa_no2` (rc=1); the
+    Professional and the new build pass it. DIVERGENCES HYPO-COS3-ISOTROPIC removed, B 5, total 241.

@@ -117,13 +117,14 @@ same.
 - ISA under `-no` takes one stress substep of the whole time step since
   feature task T9 (2026-12-13), as the other routes and the Professional;
   before it took two of dtime/2 (see `group_materi_plasti_hypo_strain_isa`).
-- Near-isotropic stress (feature task T9 finding, DIVERGENCES
-  HYPO-COS3-ISOTROPIC): `sigma_` sets cos3theta = 1 when
-  tr(dev(T/trT)^2) < 1e-10; the Professional uses 1e-9 (probes: GNU
-  exact cos3theta matches the Professional at 1.07e-9 and above, the
-  forced value 1 matches it at 9.8e-10 and below). The threshold is shared
-  by every von Wolffersdorff route, default included, so it is left
-  unchanged pending an owner decision.
+- Near-isotropic stress: `sigma_` sets cos3theta = 1 when
+  tr(dev(T/trT)^2) < 1e-9, the Professional threshold (probes: exact
+  cos3theta matches the Professional at 1.07e-9 and above, the forced
+  value 1 at 9.8e-10 and below). It was 1e-10 until feature task T11
+  (2026-12-13, owner decision); the threshold is shared by every von
+  Wolffersdorff route and no suite target moved. ISA cycle
+  `group_materi_plasti_hypo_strain_isa3` with `-no`: sigyy 1.8e-7 -> 7.6e-10
+  from the Professional (test `hypo_step_doubling_isa_no2`).
 - Under `-no` `hyhis2` (mobilised angle) and `hyhis6` (density index)
   differ from the Professional on every route (`other/hypo1` with `-no`:
   38.633 vs 38.661 and 1.6e-4; `other/hypo3` with `-no`: 33.67 vs 90.00;

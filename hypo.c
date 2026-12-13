@@ -1193,7 +1193,9 @@ long int *iuseepi, *ihypotype;
     tanpsi = sqrt(3.) * normmat_(thatdev);
     abc_(thatdev, thatdev, work1);
     abc_(thatdev, work1, work2);
-    if (tra_(work1) < 1e-10) {
+    /* Isotropy threshold 1e-9 as in the Professional (decoded,
+       hypo-step-doubling T9/T11): below it cos3th = 1. */
+    if (tra_(work1) < 1e-9) {
 	cos3th = 1.;
     } else {
 	d__1 = tra_(work1);
