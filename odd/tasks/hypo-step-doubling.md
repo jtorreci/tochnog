@@ -32,7 +32,7 @@ focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`1
 | T2 | S1 S2 S4 | delegated (mapping: disassembly of the Professional) | done | `hypo_igs_step()`; RED rc=1 / GREEN `hypo_step_doubling_igs1`; hypo2-4 5e-9; suite 1861 OK, audit 0; `a8ffab6` |
 | T3 | S1 S2 S4 | delegated (mapping: disassembly) | done | acceptance (0.002 dtime, 1e-9) + ISA scheme, eacc published rate; RED/GREEN `hypo_step_doubling_accept1`; suite 1862 OK, audit 0; `55bab38` |
 | T4 | S1 S2 S4 | delegated (mapping: disassembly) | done | Masin basic/clay/visco through `hypo_`; RED/GREEN 6 tests; suite 1868 OK, audit 0; `f76f78b` |
-| T5 | S3 | inline | open | second-order study, measured against T1-T4 |
+| T5 | S3 | delegated (study, context backstop) | done (study) | report in Log L11; scratch t5 |
 
 Route note: inline. One understood change per task, no parallel units, so no writer trigger.
 
@@ -93,3 +93,12 @@ Route note: inline. One understood change per task, no parallel units, so no wri
   - Rows HYPO-SUBSTEPPING-MASIN, C22-HYPO12-DT, MASIN-IGS-STEP and HYHIS1-SUBSTEP were closed.
   - Not routed: visco_jm, clay structure, clay visco + clay intergranular.
   - Next: T5, the second-order study.
+- L11 (2026-12-13) T5 study. Owner: "si, midamos la mejora (o en precsión o en velocidad)".
+  - Richardson alone (2 s2 - s1) stays first order: hypo1 error 8.4e-5 -> 3.9e-5. The step-level frozen states
+    dominate: the per-step void ratio and the once-per-step intergranular state.
+  - Richardson plus the exact per-substep void ratio gives order 2.0-2.3 (hypo1, hypo7).
+  - Adding the mid-step intergranular state cuts hypo3/hypo12 errors 9-25x, but the order stays below 2.
+  - CPU at equal error: hypo1 8.2x, hypo7 4.6x, hypo12 10x, hypo3 7.4x less. The gain comes from fewer global
+    steps; the equilibrium iterations dominate the CPU, so a looser tolerance does not help.
+  - Robustness: about 570 runs, all rc=0, no non-compressive or NaN states.
+  - Recommendation: an opt-in record (not the default, since it diverges from the Professional).
