@@ -4404,6 +4404,50 @@ Original report:
   Professional (the old target was the removed fill). DIVERGENCES row
   NODE-MASS-GRAVITY removed.
 
+### C185. Classic Mohr-Coulomb loses the triaxial edge (sigma2 = sigma3) and depends on the step count (owner probe, 2026-12-14) — RESOLVED for linear elasticity (2026-12-14); Lade coarse-step residual open (class B MC-EDGE-RETURN)
+
+- **Found**: axisymmetric single quad4, homogeneous symmetric strain
+  (eptxx = eptzz 0.002, eptyy -0.004) from -100, E 100000, nu 0.25,
+  phi = psi = 30 deg, c 1. Analytic and Professional 02-08-2026 (every step
+  count): sigxx = sigzz = -138.8452994612, sigyy -420. GNU 4 steps:
+  -138.8492 / -420.0116 / -337.0814; 400 steps -140.3175 for sigzz;
+  psi 0, 400 steps -58.99 / -180.45 / -60.56 (Professional -59.31 /
+  -181.39 / -59.31).
+- **Origin**: not a regression. The classic law did not exist in the GNU
+  fork (2016 initial version and every revision before `b315ade`: only
+  `group_materi_plasti_mohr_coul_direct`); it was written by this project
+  in `b315ade` (2026-08-25), on the generic central-difference flow
+  gradient. Built in a scratch copy, `b315ade` gives the same numbers as
+  master on the probe without `control_reset` (which that revision does
+  not read): dt 0.001 -223.877 / -322.386 / -106.307 both, Professional
+  -105.512 / -320 / -105.512.
+- **Root cause**: `f = max` over the planes is not differentiable at an
+  edge. The central difference of `plasti_rule()` (step 1e-5 |sig|)
+  blends the two planes by the round-off difference of the two equal
+  stresses (`matrix_eigenvalues` at a double root is only accurate to
+  ~sqrt(machine eps) |sig|) and picks one plane outside the step; the
+  `stress.cc` driver keeps that direction after the principal order
+  flips. Probe: 1.9e-5 after the first plastic step, 0.44 after the
+  second, sigzz -337.08 after the third.
+- **Resolution**: `stress.cc` `mohr_coul_edge_dir()`: for a trial on an
+  edge (two principal stresses equal within the 1e-5 |sig| step of the
+  generic gradient), one-plane return of the trial in principal space; if
+  the order flips, Koiter's two-plane direction from the 2x2 system
+  (elastic stiffness of the return in the principal axes). Faces, trials
+  off the edges and the apex keep the generic gradient (MC-RETURN-PRO and
+  MC-VERTEX-ZZ guards unchanged). Applying the edge return to every trial
+  whose one-plane return crosses an edge broke `mmc_tension_vertex1/2`
+  (class A, sigzz 6.81 / 6.54: lagged yy equilibrium, one iteration per
+  step), so it is limited to on-edge trials. Linear elasticity:
+  analytic = Professional for 1 to 4000 steps (to 2e-6), psi 0 the same.
+  Tests `mohr_coul_edge_triaxial1/2`; `group_materi_elasti_lade_mohr_coul1`
+  retargeted to the Professional value (-131.047913817 both).
+- **Residual**: Lade elasticity at coarse steps (1 step -194.89 against
+  -185.55, 4 steps -148.50 against -147.90; equal from 40 steps). Class B
+  row MC-EDGE-RETURN.
+- **Severity**: HIGH for triaxial-type states (gross, step-dependent
+  error). **Effort**: medium.
+
 ### C180. A `control_repeat` re-entry keeps the start velocities of the previous step (B6 probes, 2026-12-10) — RESOLVED (2026-12-10)
 
 - **Found**: B6 (`ho_mech3` without remeshing). Professional 02-08-2026:
@@ -5470,6 +5514,7 @@ Original report:
 | C175 | until probes | `post_node` length 4: a `-ra -from a -to b -ra` node range stops with "Length too small" (Professional accepts) — RESOLVED 2026-12-08 (= Professional) | LOW | small |
 | C176 | C133 probe c133i (2026-12-10) | `control_mesh_generate_interface`: the Professional works on SHARED nodes (same node numbers): it duplicates them for the first-side group (new nodes after the highest, that element reconnected) and writes {new side, original side} (quad4 shared: element 1 -quad4 1 3 19 20, interface -quad4 19 20 7 9, stress -0.8333; quad9 shared: interface -quad6 19 20 21 7 8 9). With already duplicated coincident nodes it generates nothing. The GNU does the opposite: coincident nodes only, and on shared nodes it writes a degenerate interface (-quad4 7 9 7 9, stress 0). Also: quadratic faces give native -quad6 in the Professional (the GNU splits into linear pieces); `control_mesh_generate_interface` implies the 6.158 conversion of the non-interface elements (prism15 -> prism18 without control_mesh_convert, and convert + generate with the same index is an error); prism15 / prism18 blocks get no interface (manual 6.190 "other situations")  — RESOLVED 2026-12-10: shared-node mode = Professional (records equal on 24 probes, other/genera3, other/genera4, tutorial_4 generation; tet10 gives -prism12), coincident mode kept as class C GENERATE-INTERFACE-COINCIDENT | HIGH | medium/large |
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
+| C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
 | C183 | C164 probes (2026-12-11) | RESOLVED 2026-12-11: GNU visco return converged on lambda = rate(f) (Macaulay rate, Illinois, cap 30); the Professional is not converged for E eta dt > ~1, class D C183-VISCO-RETURN | LOW | medium |
 | C182 | B6 probes (2026-12-11) | RESOLVED 2026-12-11: reported node_rhside of the incrementally recovered materi dofs = absolute numerator, node_dof x the stress-recovery denominator (= Professional) | LOW | small to medium |

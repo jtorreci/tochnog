@@ -62,6 +62,144 @@ static double visco_power_rate( double eta, double f, double f_ref,
   return eta * scalar_power( f/f_ref, p );
 }
 
+// mohr_coul_edge_dir - flow direction of the classic
+// group_materi_plasti_mohr_coul at an edge of the surface (MC-EDGE-RETURN,
+// 2026-12-14). The generic flow direction is the central-difference
+// gradient of f_flow = max over the planes (plasti.cc). At an edge
+// (sigma1 = sigma2 or sigma2 = sigma3) that gradient belongs to one plane,
+// or to a blend set by round-off inside the difference step, and the
+// return keeps it after the principal order flips: the triaxial test
+// with sigxx = sigzz gave sigzz -337.08 instead of -138.85 in 4 steps.
+// Here a trial stress ON an edge (two principal stresses equal within
+// EPS_MC_EDGE_BAND) is first returned on the plane of its own order
+// (principal space, elastic stiffness D_ij = C_iijj in the principal
+// axes). When that keeps the order, or the trial is off the edges, the
+// generic direction stays (face return, MC-RETURN-PRO and MC-VERTEX-ZZ
+// unchanged). When the order flips, the stress belongs to the edge: Koiter's rule with the two planes that meet there,
+// both multipliers from f_a = f_b = 0 along the return, gives the
+// direction g_a n_a + g_b n_b (written back in the global axes). The apex
+// (both orders flip) and a singular or negative 2x2 solution keep the
+// generic direction. Returns 1 when dir was replaced.
+#define EPS_MC_EDGE_ORDER 1.e-10
+// relative band of an edge trial: the step EPS_SIG of the generic central
+// difference (plasti.cc), inside which that gradient blends the planes
+#define EPS_MC_EDGE_BAND 1.e-5
+static long int mohr_coul_edge_dir( long int element, long int gr,
+  long int plasti_on_boundary, double unknowns[], double sig[],
+  double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
+
+{
+  long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, ldum=0, edge=0;
+  double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
+    d[MDIM], v[MDIM*MDIM], s[MDIM], vs[MDIM*MDIM], sig_work[MDIM*MDIM],
+    D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], a_b[MDIM], n_b[MDIM],
+    Dn_a[MDIM], Dn_b[MDIM], s_new[MDIM], n_p[MDIM], f_a=0., f_b=0.,
+    den=0., g=0., tol=0., band=0., m11=0., m12=0., m21=0., m22=0., det=0.,
+    g_a=0., g_b=0., plasti_data[DATA_ITEM_SIZE];
+  long int order[MDIM];
+
+  if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
+      unknowns, plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+  phi = plasti_data[0]; c = plasti_data[1]; psi = plasti_data[2];
+  if ( plasti_on_boundary ) {
+    // the wall reduction of plasti_rule() (manual 6.687, C114)
+    double wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
+    phi *= wall_factor; c *= wall_factor; psi *= wall_factor;
+  }
+  sa = sin(phi); sp = sin(psi);
+  ka = 0.5*(1.+sa); ma = 0.5*(1.-sa);
+  kf = 0.5*(1.+sp); mf = 0.5*(1.-sp);
+
+    // principal stresses (tension positive) sorted s[0] >= s[1] >= s[2]
+  for ( i=0; i<MDIM; i++ )
+    for ( j=0; j<MDIM; j++ )
+      sig_work[i*MDIM+j] = 0.5*( sig[i*MDIM+j] + sig[j*MDIM+i] );
+  matrix_jacobi( sig_work, MDIM, d, v, &nrot );
+  for ( i=0; i<MDIM; i++ ) order[i] = i;
+  for ( i=0; i<MDIM; i++ )
+    for ( j=i+1; j<MDIM; j++ )
+      if ( d[order[j]]>d[order[i]] ) {
+        k = order[i]; order[i] = order[j]; order[j] = k;
+      }
+  for ( i=0; i<MDIM; i++ ) {
+    s[i] = d[order[i]];
+    for ( k=0; k<MDIM; k++ ) vs[k*MDIM+i] = v[k*MDIM+order[i]];
+  }
+  tol = EPS_MC_EDGE_ORDER * ( scalar_dabs(s[0]) + scalar_dabs(s[1]) +
+    scalar_dabs(s[2]) + c );
+    // only a trial ON an edge (two principal stresses equal within the
+    // central-difference step of the generic gradient). A trial off the
+    // edge keeps the generic return even when its one-plane return
+    // crosses the edge: with a lagged global equilibrium (one iteration
+    // per step, mmc_tension_vertex1/2) the closest-point edge return of
+    // an unconverged strain leaves a plastic eppzz that never goes back
+    // (sigzz 6.81 instead of 0, MC-VERTEX-ZZ).
+  band = EPS_MC_EDGE_BAND * array_size( sig, MDIM*MDIM );
+  if ( s[0]-s[1]>band && s[1]-s[2]>band ) return 0;
+
+    // elastic stiffness in the principal axes
+  for ( i=0; i<MDIM; i++ )
+    for ( j=0; j<MDIM; j++ ) {
+      D[i][j] = 0.;
+      for ( k=0; k<MDIM; k++ )
+        for ( l=0; l<MDIM; l++ )
+          for ( m=0; m<MDIM; m++ )
+            for ( n=0; n<MDIM; n++ )
+              D[i][j] += C[k][l][m][n] * vs[k*MDIM+i] * vs[l*MDIM+i] *
+                vs[m*MDIM+j] * vs[n*MDIM+j];
+    }
+
+    // plane of the trial order: sigma_max = s[0], sigma_min = s[2]
+  a_a[0] = ka; a_a[1] = 0.; a_a[2] = -ma;
+  n_a[0] = kf; n_a[1] = 0.; n_a[2] = -mf;
+  f_a = ka*s[0] - ma*s[2] - c*cos(phi);
+  if ( f_a<=0. ) return 0;
+  for ( i=0; i<MDIM; i++ ) {
+    Dn_a[i] = 0.;
+    for ( j=0; j<MDIM; j++ ) Dn_a[i] += D[i][j]*n_a[j];
+  }
+  den = array_inproduct( a_a, Dn_a, MDIM );
+  if ( den<=0. ) return 0;
+  g = f_a / den;
+  for ( i=0; i<MDIM; i++ ) s_new[i] = s[i] - g*Dn_a[i];
+  if ( s_new[1]>s_new[0]+tol && s_new[2]>s_new[1]+tol ) return 0; // apex
+  else if ( s_new[1]>s_new[0]+tol ) edge = 1; // sigma1 = sigma2 (compression)
+  else if ( s_new[2]>s_new[1]+tol ) edge = 2; // sigma2 = sigma3 (extension)
+  else return 0; // face: the order holds
+  if ( edge==1 ) {
+      // second plane: sigma_max = s[1], sigma_min = s[2]
+    a_b[0] = 0.; a_b[1] = ka; a_b[2] = -ma;
+    n_b[0] = 0.; n_b[1] = kf; n_b[2] = -mf;
+    f_b = ka*s[1] - ma*s[2] - c*cos(phi);
+  }
+  else {
+      // second plane: sigma_max = s[0], sigma_min = s[1]
+    a_b[0] = ka; a_b[1] = -ma; a_b[2] = 0.;
+    n_b[0] = kf; n_b[1] = -mf; n_b[2] = 0.;
+    f_b = ka*s[0] - ma*s[1] - c*cos(phi);
+  }
+  for ( i=0; i<MDIM; i++ ) {
+    Dn_b[i] = 0.;
+    for ( j=0; j<MDIM; j++ ) Dn_b[i] += D[i][j]*n_b[j];
+  }
+  m11 = den; m12 = array_inproduct( a_a, Dn_b, MDIM );
+  m21 = array_inproduct( a_b, Dn_a, MDIM );
+  m22 = array_inproduct( a_b, Dn_b, MDIM );
+  det = m11*m22 - m12*m21;
+  if ( scalar_dabs(det)<=EPS_MC_EDGE_ORDER*scalar_dabs(m11*m22) ) return 0;
+  g_a = ( f_a*m22 - m12*f_b ) / det;
+  g_b = ( m11*f_b - m21*f_a ) / det;
+  if ( g_a<0. || g_b<0. ) return 0;
+  for ( i=0; i<MDIM; i++ ) n_p[i] = g_a*n_a[i] + g_b*n_b[i];
+  for ( k=0; k<MDIM; k++ )
+    for ( l=0; l<MDIM; l++ ) {
+      dir[k*MDIM+l] = 0.;
+      for ( i=0; i<MDIM; i++ )
+        dir[k*MDIM+l] += n_p[i] * vs[k*MDIM+i] * vs[l*MDIM+i];
+    }
+  return 1;
+}
+
 // materi_compression_cutoff - group_materi_plasti_compression_direct
 // (+_visco) (manual Professional 6.694/6.695): principal stresses lower
 // than sigy are cut off (direct stress cut-off, no plastic strains).
@@ -2340,6 +2478,10 @@ void set_stress( long int element, long int gr,
           hist_unknowns, new_grad_new_unknowns,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
+          // MC-EDGE-RETURN: two-plane direction at a Mohr-Coulomb edge
+        if ( !viscoplasti && plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL )
+          mohr_coul_edge_dir( element, gr, plasti_on_boundary, hist_unknowns,
+            test_sig, C, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
         if ( swit ) pri( "plasti_dir", plasti_dir, MDIM*MDIM );
       }

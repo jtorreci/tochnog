@@ -1472,7 +1472,9 @@ run_ok "$T2026" visco_power_return1   # C183 (2026-12-11): visco return converge
 run_ok "$T2026" node_rhside_recovered1   # C182 (2026-12-11): node_rhside of recovered materi dofs = absolute numerator, Pro
 run_ok "$T2026" node_lhside1   # C184 (2026-12-12): node_lhside printed, 0 velocity, element count recovered dofs, Pro
 run_ok "$T2026" group_materi_elasti_lade_step1   # C119 (2026-12-09): end-of-step Lade modulus, Pro
-run_ok "$T2026" group_materi_elasti_lade_mohr_coul1   # C119 verifier: Lade + Mohr-Coulomb, no end-of-step Lade passes
+run_ok "$T2026" group_materi_elasti_lade_mohr_coul1   # C119 verifier: Lade + Mohr-Coulomb, no end-of-step Lade passes; MC-EDGE-RETURN: sigxx = sigzz, Pro
+run_ok "$T2026" mohr_coul_edge_triaxial1   # MC-EDGE-RETURN (2026-12-14): triaxial-compression edge, associated, analytic = Pro
+run_ok "$T2026" mohr_coul_edge_triaxial2   # MC-EDGE-RETURN: psi 0, Pro
 run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force summed, Pro
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1

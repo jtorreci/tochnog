@@ -3,14 +3,41 @@
 ## Implementation
 
 - `plasti.cc`, `plasti_rule()`, block `GROUP_MATERI_PLASTI_MOHR_COUL`
-  (~lines 819-860, Sprint 10 `b315ade`): `matrix_eigenvalues()` on `sig`,
+  (~lines 1159-1203, Sprint 10 `b315ade`, 2026-08-25; the law did not
+  exist in the GNU fork, which only had `_direct`): `matrix_eigenvalues()` on `sig`,
   sig_max / sig_min of the three principal stresses, then
   `f_yield = 0.5(sig_max-sig_min) + 0.5(sig_max+sig_min) sin(phi) - c cos(phi)`
   and `f_flow` with `phi_flow` (manual Professional 6.725).
-- Flow direction: the generic central-difference gradient of `f_flow`
-  (`plasti_rule()` task `GET_FLOW_RULE_GRAD`, ~lines 1375-1393; step
-  `EPS_SIG * |sig|`). No special vertex/corner treatment: at a vertex the
-  difference quotient averages the adjacent faces.
+- Flow direction on a face: the generic central-difference gradient of
+  `f_flow` (`plasti_rule()` task `GET_FLOW_RULE_GRAD`, ~lines 1754-1773;
+  step `EPS_SIG * |sig|`).
+- Flow direction at an edge (MC-EDGE-RETURN, 2026-12-14): `stress.cc`
+  `mohr_coul_edge_dir()` (~line 87), called in `set_stress()` right after
+  the `GET_FLOW_RULE_GRAD` call of the first plastic iteration (~line
+  2483), rate-independent returns only. It sorts the principal stresses of
+  the trial (`matrix_jacobi`, s1 >= s2 >= s3); only a trial ON an edge
+  (s1 - s2 or s2 - s3 within `EPS_MC_EDGE_BAND * |sig|`, the step of the
+  generic central difference) goes on. It builds the principal
+  elastic stiffness `D_ij = C_klmn v_k^i v_l^i v_m^j v_n^j` from the
+  stiffness `C` of the return, and returns the trial on the plane of its
+  own order (s1, s3). If that keeps the order, the generic direction is
+  kept (face; MC-RETURN-PRO bit for bit). If s2 ends above s1 (triaxial
+  compression edge) or s3 above s2 (triaxial extension edge), Koiter's
+  rule with the two planes that meet there gives the multipliers from the
+  2x2 system `a_i . D (g_a n_a + g_b n_b) = f_i(trial)`, and the direction
+  `g_a n_a + g_b n_b` is written back in the global axes. With linear
+  elasticity the fixed-direction return of the driver then lands exactly
+  on the edge (f_a = f_b = 0 at the same lambda).
+- Why the generic gradient fails at an edge: `f = max` over the planes is
+  not differentiable there. Inside the step `EPS_SIG * |sig|` the central
+  difference blends the two planes by the round-off difference of the two
+  equal stresses (the double root of `matrix_eigenvalues` alone is only
+  accurate to ~sqrt(machine eps) * |sig|); outside it, it is one plane.
+  The driver keeps that direction while the principal order flips, so
+  the flow goes on along the wrong plane until the other plane reaches
+  f = 0. Triaxial probe (4 steps): a 1.9e-5 difference after the first
+  plastic step became 0.44 after the second and sigzz -337.08 (exact
+  -138.85) after the third.
 - The return mapping is the generic cutting-plane driver in `stress.cc`
   (`set_stress()`); `plasti_on_boundary` scales `phi` and `phi_flow`.
 
@@ -18,6 +45,12 @@
 
 - `EPS_SIG` (finite-difference step of the flow gradient, relative to the
   stress norm).
+- `EPS_MC_EDGE_ORDER` 1e-10 (`stress.cc`): relative tolerance of the
+  principal-order test after the one-plane return (relative to
+  |s1| + |s2| + |s3| + c), and of the singular 2x2 test.
+- `EPS_MC_EDGE_BAND` 1e-5 (`stress.cc`): a trial is on an edge when two
+  principal stresses differ by less than this times |sig| (the generic
+  gradient step `EPS_SIG`).
 
 ## Verification
 
@@ -31,11 +64,38 @@
   02-08-2026 values (sigzz 0.974, eppzz -9.7e-4 at dt 0.05; sigzz 0.367 at
   dt 0.047) fail them.
 
+- `validation-suite/test-2026/mohr_coul_edge_triaxial1/2.dat`
+  (MC-EDGE-RETURN, 2026-12-14): axisymmetric triaxial compression from
+  -100, E 100000, nu 0.25, 4 steps; psi = phi: sigxx = sigzz =
+  -138.8452994612, sigyy -420 (analytic, = Professional); psi 0: -59.30717967683
+  / -181.3856406463 (Professional). RED before the fix (sigzz -337.08 /
+  -114.82). The GNU now gives the same values for 1 to 4000 steps (to 2e-6).
+  `group_materi_elasti_lade_mohr_coul1` (Lade, 400 steps) retargeted to
+  -131.047913817 for sigxx and sigzz (was -133.160972643 / -131.274048836;
+  Professional -131.0479128446).
+
 ## Pending refactorings
 
-- None specific to this law. A consistent corner/vertex return (Koiter
-  multi-surface) would make the vertex exact by construction instead of
-  relying on the central-difference gradient.
+- The edge direction is used only by rate-independent returns; the
+  viscoplastic return keeps the generic gradient.
+- The apex (both orders flip) keeps the generic gradient.
+- A trial OFF an edge whose one-plane return crosses it keeps the generic
+  return (no closest-point edge return). The full rule (any crossing
+  goes to the edge) was tried on 2026-12-14: it broke the class A guards
+  `mmc_tension_vertex1/2` (sigzz 6.81 / 6.54 against 0). There the yy
+  equilibrium lags (one iteration per step), the trials of the
+  unconverged strain cross the extension edge, and the edge return puts
+  an eppzz that never goes back; `group_materi_plasti_bounda_index1` /
+  `_factor_index1` moved too (sigxy -0.00744 against -0.01171). With the
+  on-edge band those guards are unchanged (`mmc_tension_vertex1/2` equal
+  to master to 3e-8 absolute, `group_materi_plasti_bounda_index1` byte
+  identical).
+- `D` takes only the `C_iijj` terms in the principal axes (exact for
+  isotropic elasticity; an anisotropic stiffness couples shear terms that
+  are ignored here).
+- The edge direction is fixed at the trial stress. With a stress-dependent
+  stiffness (Lade) the two planes do not reach f = 0 at exactly the same
+  lambda; the driver stops on the max of both.
 
 ## Differences with the Professional version
 
@@ -61,3 +121,13 @@
 
   Not followed. Guard tests `mc_return_exact1/2`; the Professional fails
   both. See `DIVERGENCES-PROFESSIONAL.md`.
+- **MC-EDGE-RETURN (class B, residual, 2026-12-14).** The edge return
+  itself (two active planes) equals the analytic answer and the
+  Professional for every step count with linear elasticity. With
+  `group_materi_elasti_lade` the triaxial edge state differs at coarse
+  steps (1 step sigxx = sigzz -194.890 against -185.546, 4 steps -148.496
+  against -147.902), equal from 40 steps (-132.5171 / -132.5170) and at
+  400 (-131.04791 both). The C119 end-of-step Lade passes are di Prisco
+  only; enabled for Mohr-Coulomb in a probe (2026-12-14) they broke the
+  return (eppxx 0, sigxx +760.9), so they stay off. See
+  `DIVERGENCES-PROFESSIONAL.md`.

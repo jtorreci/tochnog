@@ -1,0 +1,77 @@
+( MC-EDGE-RETURN, 2026-12-14: as mohr_coul_edge_triaxial1 with a
+  non-associated isochoric flow (psi = 0). Professional 02-08-2026, the
+  same for 1, 4 and 40 steps: sigxx = sigzz = -59.30717967683, sigyy
+  -181.3856406463 (eppxx = eppzz = 0.001491339746, eppyy -0.002982679492).
+  Before the edge return the GNU gave -45.44 / -139.78 / -114.82. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+
+element 1  -quad4 1 2 3 4
+
+post_point 1  0.5 0.5
+
+start_define
+  left_edge  geometry_line 0
+end_define
+start_define
+  lower_edge geometry_line 1
+end_define
+start_define
+  upper_edge geometry_line 2
+end_define
+start_define
+  right_edge geometry_line 3
+end_define
+
+left_edge  0. 0. 0. 1.  1.e-5
+lower_edge 0. 0. 1. 0.  1.e-5
+upper_edge 0. 1. 1. 1.  1.e-5
+right_edge 1. 0. 1. 1.  1.e-5
+
+group_type                   0  -materi
+group_axisymmetric           0 -yes
+group_materi_memory          0  -total_linear
+group_materi_elasti_young 0 100000.
+group_materi_elasti_poisson 0 0.25
+group_materi_plasti_mohr_coul 0 0.5235987756 1.0 0
+
+bounda_dof 0  -left_edge  -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof 1  -lower_edge -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof 2  -upper_edge -vely
+bounda_time    2  0. -1. 100. -1.
+bounda_dof 3  -right_edge -velx
+bounda_time    3  0. +0.5 100. +0.5
+
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100.
+
+
+
+
+control_timestep 20 0.001 0.004
+control_timestep_iterations 20 3
+(
+control_print                  20  -time_current 
+)
+
+
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -59.30717967683 1.e-4
+target_item 2 -node_dof 1 -sigyy
+target_value 2 -181.3856406463 1.e-4
+target_item 3 -node_dof 1 -sigzz
+target_value 3 -59.30717967683 1.e-4
+end_data
