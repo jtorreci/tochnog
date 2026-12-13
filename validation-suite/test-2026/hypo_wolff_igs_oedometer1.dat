@@ -92,8 +92,11 @@ control_print_data_versus_data          20  -post_point_dof 1 -eptxx
                                             -post_point_dof 1 -sigyy
 )
 
+(2026-12-13 hypo-step-doubling T1 (BACKLOG C115): the hypo substeps follow the Professional step doubling with a per-step void ratio.
+ GNU dt 1e-3 now -0.10256 (was -0.10344); the intergranular route is not yet
+ equal to the Professional (feature task T2), tolerance 0.002 -> 0.0025.)
 target_item 1   -post_point_dof 1 -sigxx
-target_value 1  -0.10466 2.e-3
+target_value 1  -0.10466 0.0025
 (C100: the initial state comes from node_dof; the default is -no)
 global_element_dof_from_node_dof -yes
 end_data

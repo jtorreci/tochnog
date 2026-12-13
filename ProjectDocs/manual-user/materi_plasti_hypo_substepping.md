@@ -2,9 +2,18 @@
 
 ## Description
 
-The von Wolffersdorff hypoplasticity integrates each timestep in substeps.
-A substep is halved while its stress increment exceeds 2 % of the current
-stress. `materi_plasti_hypo_substepping -no` (manual Professional 6.803)
+The von Wolffersdorff hypoplasticity integrates each timestep in substeps,
+with the same scheme as the Professional. It uses step doubling:
+- one explicit step of the substep size is compared with two steps of half
+  that size;
+- the two-step result is kept when the two results differ by at most 0.1 %
+  of the stress;
+- otherwise the substep size is halved.
+
+The first trial is the whole timestep, so a timestep always takes at least
+two half steps. The void ratio is updated once per timestep, from the
+volumetric strain of the whole timestep. `hyhis1` reports the accepted
+substep size. `materi_plasti_hypo_substepping -no` (manual Professional 6.803)
 switches this accuracy substepping off, which is faster but less
 accurate. `control_materi_plasti_hypo_substepping index switch` (6.149)
 does the same for the timesteps of one `control_timestep` index and wins
@@ -34,7 +43,8 @@ control_materi_plasti_hypo_substepping 20 -yes
 
 Tests: `validation-suite/test-2026/materi_plasti_hypo_substepping1`
 (biaxial test of the Professional `other/hypo1`: sigyy -863.716 instead of
--862.926) and `materi_plasti_hypo_substepping2` (the control record wins).
+-862.926), `materi_plasti_hypo_substepping2` (the control record wins) and
+`hypo_step_doubling1` (the substepping scheme, equal to the Professional).
 
 ## Differences with the Professional version
 

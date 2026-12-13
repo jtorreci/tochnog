@@ -44,6 +44,21 @@ __thread double *hypo_isa_c = 0, *hypo_isa_eacc = 0;
    of the substep (with the intergranular strain factors). */
 __thread double hypo_post_phimob = 0., hypo_post_msize = 0.;
 static __thread double sigma_start_stress[9];
+/* Start stress of the accepted substep h for the midpoint of
+   hypo_post_phimob: with step doubling the last sigma_ call is the second
+   step h/2, but the Professional takes the midpoint over the whole substep
+   h (hypo_wolff_history_slots1 hyhis2: 5.5e-4 from the Professional
+   instead of 1.2e-2 with the h/2 midpoint). Set by hypo_ for that call. */
+static __thread double *hypo_mid_start = 0;
+/* Void ratio per time step (Professional 02-08-2026, BACKLOG C115): sigma_
+   computes e = e0 + (1 + e0) eps_vol from the void ratio at the start of
+   the time step and the WHOLE strain increment of the step, so every
+   substep uses (and stores) the end-of-step void ratio. Set by hypo_. */
+static __thread double hypo_step_e0 = 0., *hypo_step_inc = 0;
+/* Step doubling (Professional 02-08-2026, BACKLOG C115): a substep h is
+   accepted when one Euler step h and two Euler steps h/2 differ by at most
+   HYPO_STEP_DOUBLING_TOL of the stress norm; the two-step result is kept. */
+#define HYPO_STEP_DOUBLING_TOL 1.e-3
 /* state of the current substep, passed from hypo_ to sigma_ */
 static __thread double isa_alpha = 1., isa_rhochi = 0., isa_yh = 0.,
   isa_n[9];
@@ -415,6 +430,8 @@ long int *iusepres, *iuseepi, *ihypotype;
     extern /* Subroutine */ int extract_();
     long int iter_strain__;
     double stress_save__[9]	/* was [3][3] */;
+    double sd_one__[9], sd_h;
+    long int sd_on, sd_phase;
 
     int counter=0;
     double dnorm_nonloc[1]={0};
@@ -486,9 +503,23 @@ long int *iusepres, *iuseepi, *ihypotype;
 	}
     }
 /* *********************  stress with sub-stepping **************** */
+    /* Step doubling (Professional 02-08-2026, BACKLOG C115): sd_h is the
+       trial substep, sd_phase 0 computes one Euler step sd_h from the saved
+       state, 1 and 2 the two Euler steps sd_h/2; after phase 2 the two-step
+       result is accepted when it differs from the one-step result by at
+       most HYPO_STEP_DOUBLING_TOL of its norm, otherwise sd_h is halved.
+       sd_h does not grow again. Without substepping (-no, or the nonlocal
+       search for ||D||^2) one Euler step per substep is taken. */
+    sd_on = !hypo_substepping_off &&
+	!(options_nonlocal[0] && find_local_sv[0]);
+    sd_phase = 0;
+    sd_h = *dtime;
+    hypo_step_e0 = his[1];
+    hypo_step_inc = &inc_ept__[4];
     dt = *dtime;
-    /* ISA: two stress substeps at least (Professional 02-08-2026) */
-    if (*iuseepi == 1 && hypo_isa_on) dt = *dtime / 2.;
+    /* ISA without substepping: two stress substeps at least (Professional
+       02-08-2026); with step doubling this holds by construction */
+    if (*iuseepi == 1 && hypo_isa_on && !sd_on) dt = sd_h = *dtime / 2.;
     epid = 0.;
     dt_tot__ = 0.;
     switch__ = FALSE_;
@@ -507,15 +538,19 @@ long int *iusepres, *iuseepi, *ihypotype;
         /*printf("%lg\n", (double)counter);*/
 	
 /*           *** adjust, if required, last sub-step size */
-	if (dt > *dtime - dt_tot__) {
-	    dt = *dtime - dt_tot__;
-	}
+	if (sd_phase == 0) {
+	    if (sd_h > *dtime - dt_tot__) {
+		sd_h = *dtime - dt_tot__;
+	    }
 /*           *** remember in case timestep size will change */
-	copy_(&his[1], his_save__, nhis);
-	copy_(&stress[4], stress_save__, &c__9);
-	if (*iuseepi == 1) {
-	    copy_(&new_epi__[4], new_epi_save__, &c__9);
+	    copy_(&his[1], his_save__, nhis);
+	    copy_(&stress[4], stress_save__, &c__9);
+	    if (*iuseepi == 1) {
+		copy_(&new_epi__[4], new_epi_save__, &c__9);
+	    }
+	    dt = sd_h;
 	}
+	else dt = sd_h / 2.;
 /*           *** strain increment for sub step */
 	copy_(&inc_ept__[4], dstr, &c__9);
 	d__1 = dt / *dtime;
@@ -587,15 +622,18 @@ long int *iusepres, *iuseepi, *ihypotype;
 	}
 /*           *** calculate new stress */
 	error = FALSE_;
-	sigma_(&switch__, &error, &stress[4], &mmat[40], &his[1], dstr, &dt, 
+	hypo_mid_start = (sd_on && sd_phase == 2) ? stress_save__ : 0;
+	sigma_(&switch__, &error, &stress[4], &mmat[40], &his[1], dstr, &dt,
 		nhis, &data[1], ndata, &cohesion[1], &epi_rho__, epi_mr__, 
 		epi_mt__, epi_betar__, epi_chi__, &epid, direction_epi__, 
 		iuseepi, ihypotype,
 		softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal, 
 		dnorm_nonloc);
 	if (error) {
-	    if (dt >= *dtime * 1.9999999999999999e-6) {
-		dt /= 2.;
+	    /* failed substep: halve the trial substep and restart it */
+	    if (sd_h >= *dtime * 1.9999999999999999e-6) {
+		sd_h /= 2.;
+		sd_phase = 0;
 		copy_(his_save__, &his[1], nhis);
 		copy_(stress_save__, &stress[4], &c__9);
 		if (*iuseepi == 1) {
@@ -604,38 +642,44 @@ long int *iusepres, *iuseepi, *ihypotype;
 	    } else {
 		goto L210;
 	    }
-	} else {
-	    minus_(&stress[4], stress_save__, stress_work__, &c__9);
-	    /*increases number of substeps, if necessary*/
-	    if(!(options_nonlocal[0] && find_local_sv[0])) { /*substepping not used when searching for local ||D||^2*/
-     	      /* Substeps are halved while the trial stress increment of
-		 the substep exceeds 2% of the current stress magnitude (and
-		 the current stress is not negligible). The historical
-		 tolerance was 1% (hypo.f, GNU 2014). Calibrated 2026-09-07
-		 against the Professional binary: the effective tolerance of
-		 the Professional kernel is ~2% (hypo1 sigyy -862.766 @1%
-		 vs Professional -862.929; @2% the GNU gives -862.927,
-		 within the target -862.92 +- 0.1 -> rc=0; @5% it
-		 overshoots to -863.29). */
-     	      if (!hypo_substepping_off &&
-		  normvec_(stress_work__, &c__9) > normvec_(&stress[4], &c__9) *
-	         0.02 && normvec_(&stress[4], &c__9) > .1 && dt >= *dtime *
-	    	     1.9999999999999999e-6) {
-			dt /= 2.;
-			copy_(his_save__, &his[1], nhis);
-			copy_(stress_save__, &stress[4], &c__9);
-			if (*iuseepi == 1) {
-			    copy_(new_epi_save__, &new_epi__[4], &c__9);
-			}
-	      } else dt_tot__ += dt;
+	} else if (!sd_on) {
+	    dt_tot__ += dt;
+	} else if (sd_phase == 0) {
+	    /* one Euler step sd_h done: keep it, restart for two of sd_h/2 */
+	    copy_(&stress[4], sd_one__, &c__9);
+	    copy_(his_save__, &his[1], nhis);
+	    copy_(stress_save__, &stress[4], &c__9);
+	    if (*iuseepi == 1) {
+		copy_(new_epi_save__, &new_epi__[4], &c__9);
 	    }
-	    else dt_tot__ += dt;
+	    sd_phase = 1;
+	} else if (sd_phase == 1) {
+	    sd_phase = 2;
+	} else {
+	    /* two Euler steps sd_h/2 done: accept or halve sd_h. A negligible
+	       stress (norm below 0.1, as the former increment check) is
+	       accepted, otherwise the relative test would halve down to the
+	       minimum substep. */
+	    minus_(&stress[4], sd_one__, stress_work__, &c__9);
+	    sd_phase = 0;
+	    if (normvec_(stress_work__, &c__9) > normvec_(&stress[4], &c__9) *
+		    HYPO_STEP_DOUBLING_TOL && normvec_(&stress[4], &c__9) > .1 &&
+		    sd_h >= *dtime * 1.9999999999999999e-6) {
+		sd_h /= 2.;
+		copy_(his_save__, &his[1], nhis);
+		copy_(stress_save__, &stress[4], &c__9);
+		if (*iuseepi == 1) {
+		    copy_(new_epi_save__, &new_epi__[4], &c__9);
+		}
+	    } else dt_tot__ += sd_h;
 	}
 /* L200: */
     }
 L210:
-/*       store for plotting */
-    his[2] = dt;
+    hypo_step_inc = 0;
+    hypo_mid_start = 0;
+/*       store for plotting: the trial substep h (Professional hyhis1) */
+    his[2] = sd_on ? sd_h : dt;
 /*       ISA: rho of the intergranular strain (history slot 7, as the
          Professional 02-08-2026) */
     if (*iuseepi == 1 && hypo_isa_on && *nhis >= 8) his[8] = hypo_isa_rho;
@@ -735,16 +779,22 @@ long int *iuseepi, *ihypotype;
     (void)softvar_nonloc;
 
     /* Function Body */
-    copy_(&stress[4], sigma_start_stress, &c__9);
-    eold = his[1];
-/*       new void ratio */
+    copy_(hypo_mid_start ? hypo_mid_start : &stress[4], sigma_start_stress,
+	&c__9);
+/*       new void ratio: from the start of the time step and the whole
+         strain increment of the step (hypo_step_e0, hypo_step_inc), the
+         same for every substep (Professional 02-08-2026) */
     extract_(&dstr[4], dt, d__);
-    edot = (eold + 1.) * tra_(d__);
-    e = eold + edot * *dt;
+    eold = hypo_step_inc ? hypo_step_e0 : his[1];
+    {
+	double *g = hypo_step_inc ? hypo_step_inc : &dstr[4];
+	edot = (eold + 1.) * (g[0] + g[4] + g[8]);
+	e = eold + edot;
+    }
 /*       group_materi_plasti_hypo_void_ratio_linear -no: exact volume
          change from the determinant of I + strain increment */
     if (hypo_void_ratio_exact) {
-	double *g = &dstr[4];
+	double *g = hypo_step_inc ? hypo_step_inc : &dstr[4];
 	double g00 = 1. + g[0], g11 = 1. + g[4], g22 = 1. + g[8];
 	double det = g00 * (g11 * g22 - g[5] * g[7])
 		   - g[3] * (g[1] * g22 - g[2] * g[7])

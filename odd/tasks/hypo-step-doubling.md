@@ -1,0 +1,67 @@
+# Hypoplastic substepping: the Professional step-doubling scheme on every hypo route
+
+Objective: integrate every hypoplastic route as the Professional 02-08-2026 does: step-doubling error control (tol 1e-3)
+plus a per-step void ratio. This replaces the GNU 2 % increment halving. A second-order variant is studied afterwards.
+Branch `feat/hypo-step-doubling`. Delivery: ask-on-risk, work-unit commits. Runner: `scripts/build_safe.sh` (suite),
+focused probes against the Professional 02-08-2026 binary (`test/other/hypo1`-`13`).
+
+## Specs
+
+- S1 (L1) "si, adelante con todas las rutas hypo". Every hypoplastic route uses the Professional scheme:
+  - the routes are von Wolffersdorff, lowangles / clay, Niemunis visco, intergranular strain, ISA and Masin;
+  - each route is verified against its Professional `other/hypoN` test, or a dedicated probe when there is none;
+  - a route whose Professional scheme turns out to differ is measured and recorded, not forced.
+- S2 (L1) The scheme, as identified in BACKLOG C115 "Professional scheme identified":
+  - **Error control:** try h (the whole step first); compare one Euler step h with two Euler steps h/2; accept the
+    two-step result when ||s2 - s1|| <= 1e-3 ||s2||, otherwise halve h; no regrowth.
+  - **History:** the stored substep (hyhis1) is h.
+  - **Void ratio:** e = e0 + (1 + e0) eps_vol(step), computed once per step from the whole increment; it is used in
+    every substep and stored.
+  - `materi_plasti_hypo_substepping -no` keeps one Euler step (already equal to the Professional).
+- S3 (L1) "Pero este es el primer paso. Cuando lo tengamos vamos a probar a montar un método de orden 2 sin costo extra
+  y medimos contra lo que hayamos implementado". After S1, a second-order variant (Richardson: 2 s2 - s1, no extra
+  evaluations) is built and measured against the S1 scheme. It is a study, not a default change (assumption).
+- S4 (standing rule) Docs, SEGUIMIENTO, DIVERGENCES and BACKLOG are updated with each delivery. Changed suite targets
+  are re-pinned to Professional values where a Professional run exists.
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|---|---|---|---|---|
+| T1 | S1 S2 S4 | inline | done | `hypo.c` step doubling + per-step void ratio + hyhis2 midpoint over h; RED rc=1 / GREEN `hypo_step_doubling1`; suite 1860 OK, audit 0; commit below |
+| T2 | S1 S2 S4 | inline | open | intergranular strain (non-ISA): other/hypo2-4 |
+| T3 | S1 S2 S4 | inline | open | ISA (other/hypo10) and Niemunis visco (other/hypo6), lowangles / clay |
+| T4 | S1 S4 | inline | open | Masin routes (other/hypo7-9, 12-13; C113) |
+| T5 | S3 | inline | open | second-order study, measured against T1-T4 |
+
+Route note: inline. One understood change per task, no parallel units, so no writer trigger.
+
+## Log
+
+- L1 (2026-12-13) "si, adelante con todas las rutas hypo. Pero este es el primer paso. Cuando lo tengamos vamos a
+  probar a montar un método de orden 2 sin costo extra y medimos contra lo que hayamos implementado"
+- L2 (2026-12-13) Earlier evidence: BACKLOG C115 (`bb9f1e4`). Probe binaries in scratch c115v (`tn_probe7`:
+  `TN_HYPO_SD`, `TN_HYPO_EMODE=4`).
+  - The probe skipped `iuseepi`. On other/hypo2-4 and 6-10 it changed nothing, so those routes are untested.
+  - other/hypo11-13 use `print_apply -no`, so they need a print record for a comparison.
+- L3 (2026-12-13) Measured accuracy, from the convergence study (hypo1 with 30 iterations, dt refinement):
+  - The Professional scheme is order 1.03, the GNU 2 % scheme order 0.83. The Professional error is half of GNU's at
+    small dt.
+  - The per-step void ratio costs almost nothing (sd0 ~ Professional).
+- L4 (2026-12-13) T1 done.
+  - The implementation is generic: every `hypo_()` route uses it.
+  - Professional `other/hypoN`, relative node_dof difference:
+    | test | before | after |
+    |---|---|---|
+    | hypo1 | 7.8e-4 | 2.5e-8 |
+    | hypo6 | 4.6e-5 | 2.4e-13 |
+    | hypo2 | 9.4e-3 | 4.1e-3 |
+    | hypo4 | 3.0e-4 | 4.1e-4 |
+    | hypo3 | 0.37 | 0.37 |
+    | hypo10 | unchanged | unchanged |
+  - Masin is unchanged (own kernels).
+  - hyhis2 uses the midpoint over h. hypo_wolff_history_slots2 hyhis2 still 9.3e-3 off; the rho clamp is not the
+    intergranular cause.
+  - The exact void ratio (`void_ratio_linear -no`) has a 1e-5 residual.
+  - Guard `hypo_wolff_igs_oedometer1` tolerance 0.002 -> 0.0025 (GNU -0.10256) until T2.
+  - Next: T2.

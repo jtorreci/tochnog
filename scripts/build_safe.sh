@@ -1476,6 +1476,7 @@ run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force su
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1
 run_ok "$T2026" group_materi_plasti_bounda_hypo1
+run_ok "$T2026" hypo_step_doubling1            # C115 (2026-12-13): Professional hypo step doubling
 run_ok "$T2026" group_materi_plasti_bounda_tension1
 run_ok "$T2026" group_materi_plasti_bounda_tension_factor1
 run_ok "$T2026" nonlocal_dense1   # C164 (2026-12-09): no neighbour limit on the classic nonlocal path

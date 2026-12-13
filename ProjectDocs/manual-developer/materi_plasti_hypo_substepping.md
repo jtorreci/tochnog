@@ -11,9 +11,26 @@
   `hypo_substepping_off` with `materi_apply_gate_off(
   MATERI_PLASTI_HYPO_SUBSTEPPING, CONTROL_MATERI_PLASTI_HYPO_SUBSTEPPING )`
   (`general.cc`: the control record of ICONTROL wins over the global one).
-- `hypo.c`, `hypo_()`: the accuracy halving test (stress increment > 2 %
-  of the stress) is skipped when `hypo_substepping_off` is set. The
-  halving after a failed `sigma_()` stays.
+- `hypo.c`, `hypo_()`: step-doubling error control (since 2026-12-13,
+  feature `hypo-step-doubling`, BACKLOG C115). The Professional 02-08-2026
+  scheme:
+  - the trial substep `sd_h` starts at the whole time step;
+  - `sd_phase` 0 takes one Euler step `sd_h` from the saved state, phases 1
+    and 2 take two Euler steps `sd_h/2`;
+  - the two-step result is accepted when ||s2 - s1|| <= `HYPO_STEP_DOUBLING_TOL`
+    (1e-3) ||s2||, otherwise `sd_h` is halved and the substep restarts;
+  - `sd_h` never grows again within the step.
+
+  With `hypo_substepping_off` (or the nonlocal ||D||^2 search) one Euler
+  step per substep is taken. The halving after a failed `sigma_()` stays in
+  both modes. `his[2]` (`hyhis1`) stores `sd_h`, as the Professional.
+- `hypo.c`, `sigma_()`: the void ratio is e = e0 + (1 + e0) eps_vol, with
+  e0 the void ratio at the start of the time step and eps_vol the trace of
+  the whole strain increment of the step (`hypo_step_e0`,
+  `hypo_step_inc`, set by `hypo_()`). Every substep therefore uses and
+  stores the end-of-step void ratio, as the Professional. With
+  `group_materi_plasti_hypo_void_ratio_linear -no` the determinant of
+  I + the whole step increment is used.
 
 ## Implementation details
 
@@ -27,11 +44,39 @@
 
 Professional 02-08-2026 probes on its `other/hypo1`: default -862.9291,
 `-no` -863.7163, `control ... 20 -no` -863.7163, global `-no` + control
-`-yes` -862.9291; GNU -862.9255 / -863.7163 / -863.7163 / -862.9255.
-Tests `materi_plasti_hypo_substepping1`, `_2`.
+`-yes` -862.9291. Tests `materi_plasti_hypo_substepping1`, `_2`.
+
+Step doubling (2026-12-13, BACKLOG C115, scratch probes c115v / c115f /
+c115o):
+- One-step probes at 46 time steps from 2e-5 to 0.0025: equal to the
+  Professional to 3e-6.
+- Full `hypo1` with and without a wall, dt 0.001 and 0.0001: sigyy to 2e-5
+  over the whole path, void ratio to 2e-10.
+- Professional `other/hypo1` node_dof: relative 2.5e-8 (former 2 % rule:
+  7.8e-4).
+- Professional `other/hypo6` (Niemunis visco with intergranular strain):
+  2e-14 (before: 4.6e-5).
+- Test `hypo_step_doubling1` (hypo1 stopped at t 0.025: sigyy, hyhis0,
+  hyhis1).
+
+Rules that were measured and rejected: uniform substeps, other halving
+factors, regrowth after an accepted substep, and the 2 % increment test
+with other tolerances or reference norms. Each one fits at some time steps
+and not at others.
+
+Accuracy (hypo1, 30 iterations, dt refinement against a tolerance-1e-7
+run): order 1.03, against 0.83 for the former 2 % rule. The error is about
+half of the former rule's at small dt. The per-step void ratio costs
+almost nothing: with a per-substep void ratio the error is almost the
+same.
 
 ## Pending
 
-- The 2 % tolerance and the minimum substep `2e-6 dtime` are hardcoded in
-  `hypo.c`.
+- The tolerance `HYPO_STEP_DOUBLING_TOL` (1e-3), the minimum substep
+  `2e-6 dtime` and the stress floor 0.1 (below it a substep is accepted)
+  are hardcoded in `hypo.c`.
+- Intergranular strain without ISA (`other/hypo2`-`4`): closer, but not yet
+  equal (feature task T2).
+- A second-order variant (Richardson, 2 s2 - s1) is planned as a study
+  (feature task T5).
 - No switch in the Masin routes (DIVERGENCES HYPO-SUBSTEPPING-MASIN).

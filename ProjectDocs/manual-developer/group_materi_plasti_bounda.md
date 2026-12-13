@@ -88,15 +88,18 @@ completo (detección por bounda_dof + factor en runtime) está activo.
     part of the increment `new_sig - sig_before` times
     `plasti_wall_factor`; the volumetric part and the tangent `Chypo` are
     unchanged. Professional other/hypo1 with a wall: -820.890 (dt 0.001),
-    -824.146 (dt 0.0001); GNU -825.128, -824.828 (same limit; the
-    Professional probably reduces inside its substeps), test
-    `group_materi_plasti_bounda_hypo1`.
+    -824.146 (dt 0.0001); GNU -825.128, -824.828 with the former 2 %
+    substepping. Since 2026-12-13 (step doubling, see
+    `materi_plasti_hypo_substepping`) the GNU gives -820.890156 and
+    -824.146 (path to 2e-5), so the wall rule itself was right. Test
+    `group_materi_plasti_bounda_hypo1` (target = Professional).
 - Tension (C115, 2026-12-10): `plasti.cc` GROUP_MATERI_PLASTI_TENSION
   block, `sig_yield *= plasti_on_boundary_factor` on a wall. Professional
   02-08-2026 probe c115t (1D bar, strength 1): wall 0.666667, factors
   `0.5 0.9` 0.5, wall through index 1 only 0.666667; GNU before 1. Not
   applied to `group_materi_plasti_stress` or von Mises (not probed).
-- Hypo gap, measured 2026-12-10 (scratch c115h): with a wall the GNU and
+- Hypo gap, measured 2026-12-10 (scratch c115h), resolved 2026-12-13 by
+  the Professional substepping scheme (BACKLOG C115): with a wall the GNU and
   the Professional agree to the no-wall difference up to t 0.01; the gap
   opens near the critical state. Factor sweep (Professional / GNU, end
   sigyy): none -862.929 / -862.926, 0.9 -862.957 / -864.113, 2/3 -820.890
