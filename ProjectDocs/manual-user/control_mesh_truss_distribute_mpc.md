@@ -131,5 +131,11 @@ Compared with the Professional 02-08-2026 binary (DIVERGENCES-PROFESSIONAL.md):
   them); the tie is the same.
 - `_dof`: the manual heading shows no index; the record takes the control
   index as in the Professional.
-- Generating `-trussbeam` elements instead of trusses (manual 6.245, "as a
-  special option") is not implemented: the manual names no record for it.
+- `-truss_beam` elements (manual 6.245, "as a special option"): a
+  truss_beam is split into truss_beams, as in the Professional 02-08-2026,
+  and every principal dof is tied, rotations included (since 2026-12-09,
+  C170; test `truss_distribute_mpc_trussbeam1`). The Professional's
+  default Pardiso stops on that tie set (rotations tied to continuum
+  nodes without rotational stiffness; DIVERGENCES `C170-TRUSSBEAM-PARDISO`);
+  the GNU solves it and equals the Professional run with
+  `-matrix_iterative_bicg`.

@@ -1,3 +1,4 @@
+(C41 2026-11-28: the default number of equilibrium iterations is 3 with an active mpc, as the Professional 02-08-2026; the targets are now the Professional values, the earlier GNU values came from 2 iterations)
 (F5 T3 C2: an element on a wall through group_materi_plasti_bounda and
  through group_materi_plasti_mpc uses the bounda factor 0.8, not the mpc
  factor 0.5 {Professional 02-08-2026}. Every element touches bounda_dof
@@ -37,7 +38,7 @@ group_materi_plasti_mpc_factor 0 0.5
 group_materi_plasti_bounda 0 0
 group_materi_plasti_bounda_factor 0 0.8
 target_item 0 -node_dof 1 -sigyy
-target_value 0 -2.41804 1.e-4
+target_value 0 -2.41342 1.e-4
 target_item 1 -node_dof 5 -sigyy
-target_value 1 -2.41804 1.e-4
+target_value 1 -2.41342 1.e-4
 end_data

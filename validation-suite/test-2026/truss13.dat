@@ -1,10 +1,9 @@
 ( Copy of the Professional 02-08-2026 example test/other/truss13.dat
-  [_exact over an interface element]. Two changes: the second truss is
-  element 6 here [Professional 8, class C TRUSS-DISTRIBUTE-NUMBERING], and
-  control_timestep_iterations 20 50 is added: with the default 2 iterations
-  the GNU mpc ties of this stiff truss converge too slowly [3.87 / 6.13,
-  also with hand-written mpc records on the binary before F5 T4 U7,
-  BACKLOG C128]; with 50 iterations both forces are 5 = Professional. )
+  [_exact over an interface element]. One change: the second truss is
+  element 6 here [Professional 8, class C TRUSS-DISTRIBUTE-NUMBERING].
+  With the default 2 iterations both forces are 5 = Professional; before
+  C128 the ties with a bounded master were value-constrained and gave
+  3.87 / 6.13 [BACKLOG C128]. )
 ( test distribution truss over an interface element )
 
 echo -no
@@ -63,7 +62,6 @@ control_mesh_truss_distribute_mpc 10 -yes
 control_mesh_truss_distribute_mpc_exact 10 -yes
 
 control_timestep 20  10. 10.
-control_timestep_iterations 20 50
 
 target_item  10 -element_truss_force 5 0
 target_value 10 5. 1.e-2

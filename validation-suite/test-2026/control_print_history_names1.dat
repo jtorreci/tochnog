@@ -1,0 +1,33 @@
+(
+BACKLOG C90 (owner 2026-11-25: follow the Professional): control_print_history
+file names of the Professional 02-08-2026 (probes p1, p5, p6):
+<record>[_<index>][_<item>].his with item = the dof name or the number;
+the index is left out for a record without index (time_current.his,
+dtime.his) and the number for a record of length 1 (element_group_1.his,
+node_2.his in 1D). control_print_history_smooth writes smooth_<name>.his.
+An integer record gets no smooth file (smooth_element_1_1.his is not
+written). Lines "time value" in %.12e (element_1_1.his "1.000000000000e-01
+1.000000000000e+00"). Old GNU: <item><index>.his (velx2.his, 10.his,
+00.his shared by -element 1 0 and -element_group 1 0).
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node  1  0
+node  2  1
+element  1  -bar2 1 2
+element_group  1  0
+group_type  0  -materi
+group_materi_elasti_young  0  1
+group_materi_memory  0  -total
+bounda_dof  1  1 -velx
+bounda_dof  2  2 -velx
+bounda_time  2  0 0.1 100 0.1
+control_timestep  20  0.1 0.2
+control_print_history  20  -element 1 1 -time_current 0 0 -element_group 1 0 -dtime 0 0 -node 2 0 -node_dof 2 -velx -post_point_dof 0 -velx
+post_point  0  0.5
+control_print_history_smooth  20  2
+end_data

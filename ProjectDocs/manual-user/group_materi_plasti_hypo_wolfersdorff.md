@@ -103,8 +103,7 @@ compression, `sigyy=-863` at the end).
 
 ## Differences with the Professional version
 
-- **Strain reversal with intergranular strain (`hypo3`)** (deliberate
-  divergence, class A, project decision 2026-10-12; DIVERGENCES K14b).
+- **Strain reversal with intergranular strain (`hypo3`)** (class A K14b, project decision 2026-10-12, REVERTED 2026-12-13 by the owner: the GNU now integrates the intergranular strain with the Professional scheme and gives sigxx -0.16291 at dt 1e-3, = Professional; the converged reference -0.10466 stays as the dt 1e-5 guard `hypo_wolff_igs_oedometer2`, GNU -0.104993; a second-order scheme is planned, feature hypo-step-doubling T5). Former text:
   Oedometric von Wolffersdorff + intergranular strain test with a strain
   reversal (test-2014 `hypo3`). Converged reference (independent Python
   integration of the same law, manual 2.2.4): sigxx -0.10466. GNU: -0.1034
@@ -112,5 +111,7 @@ compression, `sigyy=-863` at the end).
   -0.1629 at dt 1e-3 (56 % off), -0.10499 at dt 1e-5: a time-discretisation
   error at the reversal that vanishes only as dt -> 0. Guard tests
   `test-2026/hypo_wolff_igs_oedometer1/2`. The printed history slots
-  (`hyhis*`) of `hypo3` still differ (AUDIT K14, open). Index:
+  (`hyhis*`) follow the Professional definitions since 2026-12-06 (K14
+  closed, see [materi_plasti_hypo_history](materi_plasti_hypo_history.md));
+  those of `hypo3` differ only through its stress path. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

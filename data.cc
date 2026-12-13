@@ -70,16 +70,14 @@ static void data_copy_apply( long int idat_from, long int index_from,
 // 6.350): interface7 resets at index 15 between the control 10/20
 // phases.
 //
-// CONVERGENCE (2026-09-15, creset_iface): this runs at step CLOSE
-// (after the element loop promoted VERSION_NEW to VERSION_NORMAL),
-// NOT at step start. The manual Professional 6.355 says the strains
-// are reset "at this moment of resetting" and that "in the NEXT time
-// steps the new interface strains start with 0". Zeroing the
-// accumulated strain BEFORE the reset step's element loop let that
-// step's deformation increment be added again, so the target read
-// -5e-4 (the per-IP normal increment of the constant-velocity test)
-// instead of 0. Applying it after the step leaves the recorded
-// strain at exactly 0 and the remembered FORCE_NORM untouched.
+// RESET-INTERFACE-TIMING (2026-12-06): this runs ONCE, at the START of
+// the first step of the control index of the record, before its element
+// loop (step_start in top.cc), as the Professional 02-08-2026: with a
+// full reset the blocks spring back inside the reset step (compression +
+// shear probe, sigma_n -0.1444 at the reset index), and a reset index
+// with several steps resets only before the first one. Manual 6.354 /
+// 6.355 do not fix the moment. Until this date the GNU reset at the
+// close of EVERY step of the index.
 void control_reset_interface( long int icontrol )
 
 {
@@ -149,7 +147,7 @@ void control_reset_interface( long int icontrol )
           // (probe vs Professional 02-08-2026: slide at c=5, strain
           // reset, reverse -1.0 -> shear 4.0 both; full reset -> -1.0).
           if ( strain_reset || full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -157,9 +155,30 @@ void control_reset_interface( long int icontrol )
               ns1_r, VERSION_NORMAL, PUT );
             db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
               ns1_r, VERSION_NEW, PUT );
+            // The accumulated output records restart with the history
+            // (RESET-INTERFACE-TIMING, 2026-12-06): the reset runs before
+            // the element loop of the reset step, so the step accumulates
+            // its own increment from 0, as the Professional 02-08-2026
+            // (C152 probes). Both resets, the stresses are not touched.
+            long int irec_r = 0;
+            long int recs_r[2] = { ELEMENT_INTERFACE_INTPNT_STRAIN,
+              ELEMENT_INTERFACE_STRAIN_AVERAGE };
+            for ( irec_r=0; irec_r<2; irec_r++ ) {
+              if ( !db_active_index( recs_r[irec_r], iel_i, VERSION_NORMAL ) )
+                continue;
+              long int len_r = db_len( recs_r[irec_r], iel_i, VERSION_NORMAL );
+              if ( len_r<1 || len_r>DATA_ITEM_SIZE ) continue;
+              double *zero_rec = get_new_dbl( len_r );
+              array_set( zero_rec, 0., len_r );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NORMAL, PUT );
+              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
+                VERSION_NEW, PUT );
+              delete[] zero_rec;
+            }
           }
           if ( full_reset ) {
-            long int ns1_r = ( length_el_i-1 )/2;
+            long int ns1_r = interface_npoint( el_i[0], length_el_i-1 );
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
@@ -197,7 +216,7 @@ void data( long int task, double dtime, double time_current )
     idum[1], change_dataitem[DATA_ITEM_SIZE], *dof_label=NULL, *integer_range=NULL, 
     *data_delete=NULL, *data_put=NULL, *reset_dof=NULL, *reset_value_dof=NULL;
   double rdum=0., val=0., ddum[MDIM], *change_dataitem_time=NULL, 
-    *dval=NULL, *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL,
+    *dval=NULL, *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
 
   dof_label = get_new_int(MUKNWN);
@@ -929,6 +948,7 @@ void data( long int task, double dtime, double time_current )
   reset_dof = get_new_int(DATA_ITEM_SIZE);
   reset_value_dof = get_new_int(DATA_ITEM_SIZE);
   reset_value_diagram = get_new_dbl(DATA_ITEM_SIZE);
+  reset_value_spatial = get_new_dbl(DATA_ITEM_SIZE);
   db_max_index( CONTROL_RESET_DOF, max_reset, VERSION_NORMAL, GET );
   // control_reset_interface / control_reset_interface_strain (manual
   // Professional 6.354/6.355) may exist WITHOUT any control_reset_dof
@@ -1189,26 +1209,27 @@ void data( long int task, double dtime, double time_current )
                   if ( !spatial_active[sdat] ) continue;
                   for ( idim=0; idim<ndim; idim++ )
                     coords[idim] = xyz[idim];
-                  db( spatial_data[sdat], ireset, idum, reset_value_diagram,
+                    // C106: own buffer, the dof diagram stays intact
+                  db( spatial_data[sdat], ireset, idum, reset_value_spatial,
                     ldum, VERSION_NORMAL, GET );
                   if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LINEAR ) {
                     // ax x + ay y + az z
                     for ( idim=0; idim<ndim; idim++ )
-                      val += reset_value_diagram[idim] * coords[idim];
+                      val += reset_value_spatial[idim] * coords[idim];
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_POWER ) {
                     // ax x^bx + ay y^by + az z^bz
                     for ( idim=0; idim<ndim; idim++ )
-                      val += reset_value_diagram[2*idim] *
+                      val += reset_value_spatial[2*idim] *
                         scalar_power( coords[idim],
-                          reset_value_diagram[2*idim+1] );
+                          reset_value_spatial[2*idim+1] );
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_SQUARE_ROOT ) {
                     // ax sqrt( bx x + cx x^2 ) ... (3 coefs per dim)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double b = reset_value_diagram[3*idim+1];
-                      double c = reset_value_diagram[3*idim+2];
-                      val += reset_value_diagram[3*idim] *
+                      double b = reset_value_spatial[3*idim+1];
+                      double c = reset_value_spatial[3*idim+2];
+                      val += reset_value_spatial[3*idim] *
                         sqrt( scalar_dabs( b*coords[idim] +
                           c*coords[idim]*coords[idim] ) );
                     }
@@ -1220,11 +1241,11 @@ void data( long int task, double dtime, double time_current )
                     // in the Professional 02-08-2026 (the GNU evaluated
                     // e^(b + c x d + e x) before F5 W1 U2)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[5*idim+0];
-                      double b = reset_value_diagram[5*idim+1];
-                      double c = reset_value_diagram[5*idim+2];
-                      double d = reset_value_diagram[5*idim+3];
-                      double e = reset_value_diagram[5*idim+4];
+                      double a = reset_value_spatial[5*idim+0];
+                      double b = reset_value_spatial[5*idim+1];
+                      double c = reset_value_spatial[5*idim+2];
+                      double d = reset_value_spatial[5*idim+3];
+                      double e = reset_value_spatial[5*idim+4];
                       double den = d + e * coords[idim];
                       if ( den==0. ) {
                         pri( "Error, divide by zero detected for "
@@ -1241,11 +1262,11 @@ void data( long int task, double dtime, double time_current )
                     // an error, as in the Professional 02-08-2026 (the GNU
                     // evaluated ln|b + c x d + e x| before F5 W1 U2)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[5*idim+0];
-                      double b = reset_value_diagram[5*idim+1];
-                      double c = reset_value_diagram[5*idim+2];
-                      double d = reset_value_diagram[5*idim+3];
-                      double e = reset_value_diagram[5*idim+4];
+                      double a = reset_value_spatial[5*idim+0];
+                      double b = reset_value_spatial[5*idim+1];
+                      double c = reset_value_spatial[5*idim+2];
+                      double d = reset_value_spatial[5*idim+3];
+                      double e = reset_value_spatial[5*idim+4];
                       double num = b + c * coords[idim];
                       double den = d + e * coords[idim];
                       if ( den==0. || num/den<=0. ) {
@@ -1259,13 +1280,13 @@ void data( long int task, double dtime, double time_current )
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LOGARITHMIC_SECOND ) {
                     // (ax + bx) e^(cx ln(dx (x+ex)/fx)) + gx (7 per dim)
                     for ( idim=0; idim<ndim; idim++ ) {
-                      double a = reset_value_diagram[7*idim+0];
-                      double b = reset_value_diagram[7*idim+1];
-                      double c = reset_value_diagram[7*idim+2];
-                      double d = reset_value_diagram[7*idim+3];
-                      double e = reset_value_diagram[7*idim+4];
-                      double f = reset_value_diagram[7*idim+5];
-                      double g = reset_value_diagram[7*idim+6];
+                      double a = reset_value_spatial[7*idim+0];
+                      double b = reset_value_spatial[7*idim+1];
+                      double c = reset_value_spatial[7*idim+2];
+                      double d = reset_value_spatial[7*idim+3];
+                      double e = reset_value_spatial[7*idim+4];
+                      double f = reset_value_spatial[7*idim+5];
+                      double g = reset_value_spatial[7*idim+6];
                       val += (a+b) * exp( c * log( scalar_dabs(
                         d*(coords[idim]+e)/f ) ) ) + g;
                     }
@@ -1273,16 +1294,26 @@ void data( long int task, double dtime, double time_current )
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_MULTI_LINEAR ) {
                     // table (z0 value0 z1 value1 ...); vertical coord:
                     // 1D -> x, 2D -> y, 3D -> z
+                    // C97 (2026-12-10): the whole record (its read length)
+                    // and ADDED to the value, as the other distributions;
+                    // it was called with length 0, which set the value to
+                    // 0 (tutorial_3 / tutorial_4 lost their initial
+                    // stresses; = Professional 02-08-2026, probe c97b m1)
                     long int vdim = ( ndim==1 ) ? 0 : ( ndim==2 ) ? 1 : 2;
-                    table_xy( reset_value_diagram,
+                    double tv = 0.;
+                    table_xy( reset_value_spatial,
                       "CONTROL_RESET_VALUE_MULTI_LINEAR",
-                      spatial_nl[sdat]/2, coords[vdim], val );
+                      ldum, coords[vdim], tv );
+                    val += tv;
                   }
                 }
                 return val;
           };
-          if ( reset_value_constant_found || reset_value_dof_found ||
-               nspatial>0 ) {
+          // No value record at all: the new value is 0 (manual
+          // Professional 6.350, "If none of these records is specified
+          // then a new value 0 is used"; C178, tutorial_3 control_reset_dof
+          // 330 -disx -disy). The GNU skipped the reset.
+          {
             for ( inod=0; inod<=max_node; inod++ ) {
               if ( db_active_index( NODE, inod, VERSION_NORMAL ) &&
                    ( !reset_dof_node_filter ||
@@ -1477,7 +1508,7 @@ void data( long int task, double dtime, double time_current )
                   if ( !all_in_r ) continue;
                 }
                 {
-                  long int ns1_r = ( length_el_r-1 )/2;
+                  long int ns1_r = interface_npoint( el_r[0], length_el_r-1 );
                   double strain_r[9], force_norm_r[9];
                   for ( inol_r=0; inol_r<ns1_r && inol_r<9; inol_r++ ) {
                     strain_r[inol_r] = reset_value_constant / kn_r;
@@ -1507,6 +1538,7 @@ void data( long int task, double dtime, double time_current )
       delete[] reset_dof;
       delete[] reset_value_dof;
       delete[] reset_value_diagram;
+      delete[] reset_value_spatial;
 
   delete[] dof_label;
   delete[] integer_range;

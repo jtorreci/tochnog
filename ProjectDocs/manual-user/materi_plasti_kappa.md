@@ -65,9 +65,25 @@ The top is pushed down 0.01; the bottom reactions equal the Professional
 
 ## Differences with the Professional version
 
-- The nodal `kap` of quad4 meshes differs a few per cent from the
-  Professional (`validation_3` node 1 0.01600 vs 0.01644) while the
-  solution agrees within 0.1 %: the quad4 nodal recovery operator differs
-  (BACKLOG C42/C64), as for the nodal stresses.
+- Since 2026-12-06 (C151), within a time step the plasticity laws that
+  depend on this variable use its value from the previous global
+  iteration at the integration point, as the Professional 02-08-2026; with
+  converged global iterations this is the end-of-step value, with few
+  iterations the result depends on their number in both programs. The
+  hardening-soil law (gamma_p) is the exception: it uses the value updated
+  inside its own return, and its result does not depend on the number of
+  iterations.
+- Nodal `kap` (K15, RESOLVED 2026-11-28, = Professional): the node value
+  is the weighted average of the integration-point kappa of the adjacent
+  elements, recomputed every step and shown as 0 where the average is
+  negative (the least-squares extrapolation can undershoot at the edge of
+  the plastic zone). Before, the GNU accumulated increments and clamped
+  every step, which kept the clipped undershoots: up to 15 % above the
+  Professional at the edge of the plastic zone. `validation_3` with 10
+  iterations: kap = Professional to 1.4e-4 (test
+  `plasti_kappa_nodal_absolute1`). The nodal kap is output only (the
+  hardening reads the integration-point kappa), except when the mesh is
+  rebuilt (`control_mesh_new_mesh`, GNU only), where the nodal values
+  are mapped to the new mesh.
 - The other plasticity state variables (`kapsh`, `pc` of cap1, `rho`,
   `dam`) are still read back from the nodes (BACKLOG C68).

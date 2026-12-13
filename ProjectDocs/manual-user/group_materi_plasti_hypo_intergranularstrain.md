@@ -60,8 +60,7 @@ the GNU canonical name `group_materi_plasti_hypo_intergranularstrain`.)
 
 ## Differences with the Professional version
 
-- **Strain reversal with intergranular strain (`hypo3`)** (deliberate
-  divergence, class A, project decision 2026-10-12; DIVERGENCES K14b).
+- **Strain reversal with intergranular strain (`hypo3`)** (class A K14b, project decision 2026-10-12, REVERTED 2026-12-13 by the owner: the GNU now integrates the intergranular strain with the Professional scheme and gives sigxx -0.16291 at dt 1e-3, = Professional; the converged reference -0.10466 stays as the dt 1e-5 guard `hypo_wolff_igs_oedometer2`, GNU -0.104993; a second-order scheme is planned, feature hypo-step-doubling T5). Former text:
   Oedometric von Wolffersdorff + intergranular strain test with a strain
   reversal (test-2014 `hypo3`). Converged reference (independent Python
   integration of the same law, manual 2.2.4): sigxx -0.10466. GNU: -0.1034

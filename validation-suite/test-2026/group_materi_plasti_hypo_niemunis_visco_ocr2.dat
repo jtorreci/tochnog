@@ -77,8 +77,10 @@ control_print_data_versus_data          20  -time_current 0 0
                                             -post_point_dof 1 -epiyy
 )
 
+(2026-12-13 hypo-step-doubling T1 (BACKLOG C115): the hypo substeps follow the Professional step doubling with a per-step void ratio.
+ Target moved to the Professional -0.0836217511 (GNU equal to 2e-14).)
 target_item  0   -post_point_dof 1 -hyhis0
 target_value 0  1.48  1.e-10
 target_item  1   -post_point_dof 1 -sigxx
-target_value 1  -0.0836179193  1.e-8
+target_value 1  -0.0836217511  1.e-8
 end_data

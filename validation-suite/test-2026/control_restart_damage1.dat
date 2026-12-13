@@ -1,0 +1,35 @@
+( C58 {2026-11-30}: control_restart resets the damage state, as the
+  Professional. 1D bar, Mazars damage, -total_linear; 10 steps to an
+  end strain 6e-4 {t 1}, control_restart, 5 steps to 3e-4 {t 0.5}.
+  The Professional 02-08-2026 on this file gives the fresh-run result
+  {the same 5 steps without the first stage}: sigxx 3852657.68538,
+  dam 0.451188363906. Before the fix the GNU kept the stored damage
+  effective stress {element_intpnt_materi_stress_effective} over the
+  restart: sigxx 11557973.0561, three times the fresh value. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_elasti
+materi_strain_total
+materi_stress
+materi_damage
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  23400.e6
+group_materi_damage_mazars 0  2.6e-4 1. 15000. 1.2 649. 1.05
+group_materi_memory 0  -total_linear
+bounda_dof 0  1 -velx
+bounda_dof 1  2 -velx
+bounda_time    1  6.e-4
+control_timestep 10  0.1 1.
+control_restart 20 -yes
+control_timestep 30  0.1 0.5
+target_item 0 -node_dof 2 -sigxx
+target_value 0 3852657.68538 1.e-2
+target_item 1 -node_dof 2 -dam
+target_value 1 0.451188363906 1.e-8
+end_data

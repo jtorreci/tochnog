@@ -63,3 +63,15 @@ element is recorded in `element_delete_times` and slowly deleted over
   the unmodified state (cannot tell a Pro defect from a different Pro
   syntax). Status: GNU extensions; kept. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **VOID-START-LOST** (class D, owner 2026-12-06). The start void fraction
+  of `group_materi_plasti_gurson` / `group_materi_failure_void_fraction`
+  (given by `node_dof`) is kept by the GNU and evolved at the nodes with
+  the manual's rate equation. The Professional 02-08-2026 loses it in every
+  input form tried (`node_dof` alone; with `global_element_dof_apply` and
+  `global_element_dof_from_node_dof -yes`; `element_intpnt_dof` in the
+  input): the void stays 0, Gurson behaves as von Mises (plane-strain
+  tension sigxx 1.15471 = 2/sqrt(3), GNU 1.03826 with start void 0.05) and
+  `mvoid_low` never fails the element (with several threads the
+  Professional aborts with "Program error detected for data item:
+  element_rhside_delete"). Test `test-2026/gurson_void_start1` pins the GNU
+  result.

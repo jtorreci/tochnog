@@ -1,0 +1,103 @@
+(hypo_step_doubling_igs1, 2026-12-13, feature hypo-step-doubling T2 / BACKLOG C115.
+ Professional test other/hypo3 (oedometer with intergranular strain and a
+ strain reversal at t 0.01, von Wolffersdorff). The Professional integrates
+ the intergranular strain once per time step, before the stress substeps:
+ explicit Euler in nsub equal sub-increments of the step strain increment,
+ nsub doubled (from 2, at least 16, at most 1024) until the last
+ sub-increment is at most 1e-3 of the intergranular strain norm; the norm is
+ scaled back to R at the end. Its end state (rho, direction) is the
+ stiffness state of every stress substep. The former per-substep midpoint
+ update was 0.37 off in sigxx. Targets: Professional 02-08-2026, node 1:
+ sigxx -0.162914620443, epixx 9.999876397173e-05, hyhis7 (rho)
+ 0.9999876397173, hyhis1 0.000125.)
+( Oedometric hypoplasticity test.
+  Results compared with special purpose program Herle. )
+
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_intergranular
+materi_strain_total
+materi_plasti_hypo_history
+materi_stress
+end_initia
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+start_define
+  left_edge geometry_line 0
+end_define
+left_edge  0.00 0.00 0.00 1.00 1.e-5
+start_define
+  lower_edge geometry_line 1
+end_define
+lower_edge 0.00 0.00 1.00 0.00 1.e-5
+start_define
+  upper_edge geometry_line 2  
+end_define
+upper_edge 0.00 1.00 1.00 1.00 1.e-5
+start_define
+  right_edge geometry_line 3  
+end_define
+right_edge 1.00 0.00 1.00 1.00 1.e-5
+
+force_edge_normal_geometry   0  -upper_edge
+force_edge_normal            0  -200.
+
+bounda_dof 0  -left_edge -velx
+bounda_time    0  0.
+bounda_dof 1  -right_edge -velx
+bounda_time    1  0. -1. 0.01 -1. 0.010001 +1. 0.012 +1. 
+bounda_dof 2  -lower_edge -vely
+bounda_time    2  0.
+bounda_dof 3  -upper_edge -vely
+bounda_time    3  0.
+
+group_type           0  -materi
+group_materi_memory  0  -total_linear
+group_materi_plasti_hypo_wolffersdorff 0  
+                        33.   (phic deg)
+                        1000. (hs MPa)
+                        0.25  (n)
+                        0.95  (ec)
+                        0.55  (ed)
+                        1.05  (ei)
+                        0.25  (alpha)
+                        1.00  (beta)
+group_materi_plasti_hypo_strain_intergranular 0  
+                       1.e-4 5.0 2.0 0.50 6.0 6.0
+                       (R m_R m_T beta_r chi theta)
+
+post_point 1 0.05 0.05
+
+control_reset_dof                        1  -epixx
+control_reset_value_constant                      1  -0.0001
+control_reset_dof                        2  -hyhis0
+control_reset_value_constant                      2  0.645
+control_reset_dof                        3  -sigxx -sigyy -sigzz
+control_reset_value_constant                      3  -0.1
+
+control_timestep                        20  1.e-3 0.012
+(
+control_print                           20  -time_current
+control_print_data_versus_data          20  -post_point_dof 1 -eptxx
+                                            -post_point_dof 1 -hyhis0
+                                            -post_point_dof 1 -sigxx
+                                            -post_point_dof 1 -sigyy
+)
+
+target_item 1   -node_dof 1 -sigxx
+target_value 1  -0.162914620443 1.e-6
+target_item 2   -node_dof 1 -epixx
+target_value 2  9.999876397173e-05 1.e-12
+target_item 3   -node_dof 1 -hyhis7
+target_value 3  0.9999876397173 1.e-8
+target_item 4   -node_dof 1 -hyhis1
+target_value 4  0.000125 1.e-12
+end_data

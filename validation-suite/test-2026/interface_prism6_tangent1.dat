@@ -1,0 +1,64 @@
+( C141, first tangential direction of a -prism6 interface: one interface
+  with an oblique triangular face [corners 0,0 / 1,0 / 0.3,1], every node
+  prescribed, side 2 moved 0.001 in x and 0.002 in y. The Professional
+  02-08-2026 takes the first tangent along the face edge from the third to
+  the first side-1 node, t1 = [c0-c2]/|c0-c2| = [-0.287,-0.958,0], and
+  t2 = n x t1 = [0.958,-0.287,0]; with kt1 300 and kt2 700 the shear
+  stresses are 300 du.t1 = -0.6609 and 700 du.t2 = 0.2682. Before C141 the
+  GNU took t1 along the edge c0 to c1: shear stresses 0.3 and 1.4. Values
+  of the Professional 02-08-2026. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0 0 0
+node 2  1 0 0
+node 3  0.3 1 0
+node 4  0 0 0
+node 5  1 0 0
+node 6  0.3 1 0
+element 1  -prism6 1 2 3 4 5 6
+element_group 1  0
+bounda_dof 0  1 -velx
+bounda_dof 1  1 -vely
+bounda_dof 2  1 -velz
+bounda_dof 3  2 -velx
+bounda_dof 4  2 -vely
+bounda_dof 5  2 -velz
+bounda_dof 6  3 -velx
+bounda_dof 7  3 -vely
+bounda_dof 8  3 -velz
+bounda_dof 9  4 -velx
+bounda_time 9  0. 0. 1. 0.001
+bounda_dof 10  4 -vely
+bounda_time 10  0. 0. 1. 0.002
+bounda_dof 11  4 -velz
+bounda_dof 12  5 -velx
+bounda_time 12  0. 0. 1. 0.001
+bounda_dof 13  5 -vely
+bounda_time 13  0. 0. 1. 0.002
+bounda_dof 14  5 -velz
+bounda_dof 15  6 -velx
+bounda_time 15  0. 0. 1. 0.001
+bounda_dof 16  6 -vely
+bounda_time 16  0. 0. 1. 0.002
+bounda_dof 17  6 -velz
+group_type 0  -materi
+group_interface 0  -yes
+group_interface_gap 0  1.
+group_interface_materi_elasti_stiffness 0  1000. 300. 700.
+group_interface_materi_memory 0  -total_linear
+control_timestep 0  1. 1.
+target_item 0  -element_interface_stress_average 1 0
+target_value 0  0. 1.e-8
+target_item 1  -element_interface_stress_average 1 1
+target_value 1  -0.6609001368 1.e-8
+target_item 2  -element_interface_stress_average 1 2
+target_value 2  0.2681913599 1.e-8
+target_item 3  -element_interface_intpnt_strain 1 1
+target_value 3  -1.101500228e-3 1.e-11
+target_item 4  -element_interface_intpnt_strain 1 2
+target_value 4  1.915652570e-4 1.e-11
+end_data

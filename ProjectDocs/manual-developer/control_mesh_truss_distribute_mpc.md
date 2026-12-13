@@ -96,11 +96,17 @@
 - The candidate loop is O(trusses x elements) and the node location
   O(nodes x elements); a spatial search would help large meshes.
 - Curved quadratic sides are clipped as straight ones.
-- `-trussbeam` generation (manual "special option", no record defined) is
-  not implemented.
-- The mpc solve converges slowly for a stiff truss tied across an interface
-  with the default 2 iterations (BACKLOG C128, pre-existing in the mpc
-  solve, not in the generation).
+- `-trussbeam` (C170, 2026-12-09): `mpc.cc` takes `-TRUSSBEAM` elements
+  as candidates and gives the new pieces the type of the old element
+  (`truss_name`); the ties use the same default dof list (every principal
+  dof, rotz included). Probe "c170" against the Professional 02-08-2026
+  (bicg run): elements, tie set and node values equal.
+- The generated ties usually have some bounded masters (the supports of
+  the continuum). Since C128 (2026-11-27) `mpc_node_apply` eliminates a
+  tie inside the solve when its slave is free and at least one master is
+  free, so `truss13` gives 5 / 5 with the default 2 iterations, as the
+  Professional. Before, such ties were value-constrained and lagged one
+  iteration (3.87 / 6.13).
 - The run-once guard is a static flag: a restart from a `.dbs` that still
   holds the record distributes the already distributed trusses again (new
   numbers, duplicated ties); the generated `mpc_from_truss_distribute_mpc`
@@ -112,5 +118,5 @@ Listed in DIVERGENCES-PROFESSIONAL.md: TRUSS-DISTRIBUTE-AIR-DEFAULT,
 TRUSS-DISTRIBUTE-AIR-NO, TRUSS-DISTRIBUTE-AIR-EXIT and
 TRUSS-DISTRIBUTE-ISO-SELECTION (class D: the GNU follows the manual),
 TRUSS-DISTRIBUTE-NUMBERING (class C: compact numbering, no zero-factor
-masters), C128-MPC-TRUSS-CONVERGENCE (class B, BACKLOG C128). `_dof` takes the control index as the Professional although the
+masters). `_dof` takes the control index as the Professional although the
 manual heading shows none (no divergence with the Professional).

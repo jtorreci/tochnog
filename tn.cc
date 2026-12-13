@@ -42,6 +42,9 @@ int main( int argc, char* argv[] )
 
   long int i=0, l=0, any_point=0;
 
+    // program path, for the 3D run of control_mesh_rotate (rotate3d.cc)
+  rotate3d_program_put( argv[0] );
+
     // initialise static variables
   initialize();
 

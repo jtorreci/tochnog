@@ -1,0 +1,58 @@
+( C133 (2026-12-09): mpc_element_group with a -prism18 master {the
+  triangle 0,0 1,0 0,1, z 0..1} and the four bottom nodes of a hex8 slave
+  on its top tria6 face. The GNU ties them with the full quadratic shape
+  functions at machine precision {node 101 at 0.2 0.2 1: 0.12 0.48 -0.12
+  0.48 0.16 -0.12}; before C133 point_el left ~1e-6 errors {0.120001117598}.
+  The Professional 02-08-2026 ties the slaves to the three face corners
+  only {linear: 0.6 0.2 0.2}, DIVERGENCES C133-PRISM-MPC-LINEAR. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 0.5 0 0
+node 3 1 0 0
+node 4 0 0.5 0
+node 5 0.5 0.5 0
+node 6 0 1 0
+node 7 0 0 0.5
+node 8 0.5 0 0.5
+node 9 1 0 0.5
+node 10 0 0.5 0.5
+node 11 0.5 0.5 0.5
+node 12 0 1 0.5
+node 13 0 0 1
+node 14 0.5 0 1
+node 15 1 0 1
+node 16 0 0.5 1
+node 17 0.5 0.5 1
+node 18 0 1 1
+element 1 -prism18 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18
+node 101 0.2 0.2 1
+node 102 0.45 0.2 1
+node 103 0.2 0.45 1
+node 104 0.45 0.45 1
+node 105 0.2 0.2 2
+node 106 0.45 0.2 2
+node 107 0.2 0.45 2
+node 108 0.45 0.45 2
+element 2 -hex8 101 102 103 104 105 106 107 108
+element_group 1 1
+element_group 2 2
+group_type 1 -materi
+group_materi_elasti_young 1 1.0
+group_type 2 -materi
+group_materi_elasti_young 2 1.0
+mpc_element_group 10 2 1
+mpc_element_group_dof 10 -velx -vely -velz
+geometry_quadrilateral 1 -1 -1 0 2 -1 0 -1 2 0 2 2 0 1.e-4
+bounda_dof 0 -geometry_quadrilateral 1 -velx -vely -velz
+control_timestep 0 1. 1.
+target_item 0 -mpc_node_factor 0 0
+target_value 0 0.12 1.e-12
+target_item 1 -mpc_node_factor 3 1
+target_value 1 0.63 1.e-12
+target_item 2 -mpc_node_factor 9 4
+target_value 2 0.81 1.e-12
+end_data

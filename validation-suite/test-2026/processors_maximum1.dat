@@ -1,7 +1,7 @@
 (
-F5 W1 U2: processors_maximum absent: GNU default -no until F6 (the
-Professional default is -yes, DIVERGENCES PROC-MAX): one thread,
-options_processors 1 in the .dbs.
+F5 W1 U2, F6 2026-12-07: processors_maximum absent: default -yes, as the
+Professional: every CPU of the affinity mask, build_safe checks
+options_processors in the .dbs against nproc (capped at 64).
 Same unit quad4 bar as force_point_sign1 (disx 2).
 )
 echo -no

@@ -64,16 +64,21 @@ the middle temperature `1.1e-16`.
 
 ## Differences with the Professional version
 
-- **`gvelx` sign in the interface-coupled groundflow path
-  (`groundflow_interface`)** (known difference, not decided; BACKLOG C2).
-  GNU: gvelx -1.99962e-6. Professional 02-08-2026: +1.99960e-6 (pressure
-  field identical). Status: Open, LOW; root cause not established. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **groundflow `pres` dof datum** (known difference, not decided; AUDIT
-  K09). GNU: Stores the pressure (`ground4` pres 0). Professional
-  02-08-2026: Stores the head h (500), as its manual says. Status:
-  Convention difference (audit BOTH-plausible); total pore pressure and
-  stresses identical. No decision. Index:
+- **`gvelx` in the interface-coupled groundflow path (`groundflow_interface`)**
+  (C2, closed = Professional 2026-11-28). The Professional 02-08-2026 and
+  the GNU give the same velocities and pressures: gvelx = gvely = 0 with
+  the default `groundflow_total_pressure_limit` (dry-zone rule) and gvelx
+  -1.99960204e-6 with the limit 1.e10 (sign of the manual, `v = k dh/dx`).
+  The former residual compared an older GNU (-1.99962e-6) with an archived
+  dump of another Professional version (+1.99960e-6). Tests
+  `test-2026/groundflow_interface_velocity1` and `_velocity2`.
+- **groundflow `pres` dof datum** (AUDIT K09, resolved 2026-11-25). The
+  `pres` dof now equals the Professional value, the head in pressure units
+  (`pres = p_total + rho*g_vert*z`); before, the GNU stored the pressure
+  (`ground4` pres 0 where the Professional gives 500). Total pore pressure
+  and stresses were and stay identical. The van Genuchten saturation reads
+  the total pore pressure since 2026-12-03 (= Professional); two related
+  terms still read the raw dof (open row VG-SUCTION-DOF). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 Resolved (F4 T1, 2026-10-09): former deliberate divergence K10 (`ground1`

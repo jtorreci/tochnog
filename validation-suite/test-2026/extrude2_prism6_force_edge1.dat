@@ -1,0 +1,77 @@
+( C125 (2026-12-09): Professional 02-08-2026 example other/extrude2,
+  closed: force_edge on the extruded -prism6 faces runs since the prism6
+  side tables of area() (bd1dbb0); before it stopped with "prism6 not
+  available for force_element_edge". Professional post_point disx
+  -4.901062404759e-07, GNU -4.90105889501e-07 (interface hex8 in series).
+
+  Extrude 2D mesh to 3D mesh.
+
+  Two isoparametric tria3 elements are extrudes to two prism7 elements.
+  One interface quad4 element is extruded to one interface hex8 element.
+
+  The extruded mesh is compressed with a force -1 on the right.
+)
+
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+
+start_define
+  left_edge geometry_quadrilateral 1
+end_define
+left_edge 0. 0. 0. 0. 1. 0. 0. 0. 1. 0. 1. 1.  1.e-6
+
+start_define
+  right_edge geometry_quadrilateral 2
+end_define
+right_edge 1. 0. 0. 1. 1. 0. 1. 0. 1. 1. 1. 1.  1.e-6
+
+node 1  0.00 0.00 0.0
+node 2  0.01 0.00 0.0
+node 3  1.00 0.00 0.0
+node 4  0.00 1.00 0.0
+node 5  0.99 1.00 0.0
+node 6  1.00 1.00 0.0
+
+element 1  -tria3  1 4 5
+element_group 1 0
+
+element 2  -tria3  2 6 3
+element_group 2 0
+
+element 3  -quad4  1 5 2 6
+element_group 3 1
+
+group_type                      0 -materi
+group_materi_memory             0 -total_linear
+group_materi_elasti_young       0  0.100000E+07
+
+group_type                      1 -materi
+group_interface                 1 -yes
+group_interface_materi_memory   1 -total_linear
+group_interface_materi_elasti_stiffness 1  0.10000E+11  0.50000E+10 0.50000E+10
+
+bounda_dof 10  -left_edge -velx -vely -velz
+
+post_point 10  0.5 0.2 0.2
+
+force_edge 10 -1. 0. 0.
+force_edge_geometry 10 -right_edge
+
+control_mesh_extrude     10  0. 1.
+control_mesh_extrude_n   10  1 1
+
+control_timestep         20  1. 1.
+(
+control_print            20  -time_current -post_node_rhside_ratio
+)
+
+target_item 10  -post_point_dof 10  -sigxx
+target_value 10  -1. 1.e-6
+target_item 11  -post_point_dof 10  -disx
+target_value 11  -4.901062404759e-07 1.e-11
+end_data

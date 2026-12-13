@@ -1,0 +1,26 @@
+(F3-CONDIF, closed = Professional 2026-11-28: sfnet temp4 in modern
+ syntax. One bar2, group_type -empty, node 2 temp 1, node 1 temp 0,
+ node 2 velx 1. An -empty group computes no derivatives: node 1 xtemp 0
+ as the Professional 02-08-2026 (also with materi_displacement and with
+ mesh -follow_material). The sfnet target 0.5 encoded the legacy GNU.)
+echo -no
+number_of_space_dimensions 1
+derivatives
+materi_velocity
+condif_temperature
+end_initia
+node 1  0 
+node 2  1 
+element 1  -bar2 1 2 
+group_type 0  -empty
+bounda_dof 0  2 -temp
+bounda_time   0  0.0 1. 100. 1.
+bounda_dof 1  1 -temp
+bounda_time   1  0.0 0.0 100.0 0.
+bounda_dof 2  2 -velx
+bounda_time   2  0.0 1.0 100.0 1.
+control_timestep  0  1. 1.0
+
+target_item 0 -node_dof 1 -xtemp
+target_value 0 0 1.e-12
+end_data

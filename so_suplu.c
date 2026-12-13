@@ -32,8 +32,10 @@
 #include <math.h>
 #include "superlu_ddefs.h"
 #endif
-#endif
 #include "slu_util.h"
+/* Without SuperLU (TN_SOLVERS without superlu, -DSUPERLU_USE=0) the
+   whole file is empty: solve_superlu is only called under the same
+   condition (so.cc, so_linear.cc). */
  
 long int solve_superlu( double *superlu_A, int *superlu_asub,
   int *superlu_xa, int superlu_nnz, double solve_b[], long int solve_nlocal,
@@ -219,3 +221,4 @@ out:
     
   return ( info == 0 );
 }
+#endif

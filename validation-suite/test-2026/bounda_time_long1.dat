@@ -1,0 +1,25 @@
+( C129: a bounda_time table longer than DATA_ITEM_SIZE [190 values],
+  read with include inside the record, as the Professional earthquake
+  examples [2500 accelerations, bounda_time_increment 0.01]. Value k of
+  the table is sin(0.01 k); at t = 20 the load index is k = 2000, so
+  velx of node 2 is sin(20) = 0.912945. The records after the include
+  are read. Professional 02-08-2026: 0.912945. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+bounda_dof 10 1 -velx
+bounda_dof 40 2 -velx
+bounda_time 40 include bounda_time_long1_acc.txt
+bounda_time_increment 40 0.01
+control_timestep 10 0.5 20.
+target_item 10 -node_dof 2 -velx
+target_value 10 0.912945 1.e-5
+end_data

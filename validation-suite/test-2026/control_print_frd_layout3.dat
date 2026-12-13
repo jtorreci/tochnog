@@ -1,0 +1,33 @@
+( Time formats, several prints per control index and several indices (1PSTEP counter/increment/step), -yes appended, 9999 at the end of the run.
+  BACKLOG C27 (owner 2026-11-25): control_print_frd in the layout of
+  the Professional 02-08-2026; the .frd files are byte-equal to the
+  Professional output of the same input (the 1UDATE and 1UTIME lines
+  excluded). Checked in scripts/build_safe.sh (pro_files_check). )
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+node 5  2 0
+node 6  2 1
+element 1  -quad4 1 2 3 4
+element 2  -quad4 2 5 4 6
+group_type 0  -condif
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+bounda_dof 0  -ra 1 3 -ra -temp
+bounda_time 0  0. 0. 1000. 1000.
+control_timestep 0  1.e-3 1.e-3
+control_print_frd 0  -yes
+control_timestep 1  0.999 0.999
+control_timestep 2  0.5 1.0
+control_print_frd 2  -yes
+control_timestep 3  121.4 121.4
+control_print_frd 3  -yes
+control_timestep 4  1.e5 1.e5
+control_print_frd 4  -yes
+end_data

@@ -73,4 +73,5 @@ homogeneous control (BACKLOG C68c, not an IP-state issue).
 
 ## Differences with the Professional version
 
-- **Mohr-Coulomb hardening-softening on kapsh** (C68c, class B, cause unknown): 1.2x between GNU and the Professional on a homogeneous control. Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- **Mohr-Coulomb hardening-softening on kapsh** (C68c): closed = Professional on 2026-11-28; since C151 (2026-12-06) the yield and flow rules read `kapsh` of the previous global iteration at the integration point (`ELEMENT_INTPNT_DOF` VERSION_NEW), = Professional at any iteration count; see [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md). The "1.2x" came mostly from the default 2 global iterations, where neither program is converged.
+- **Without `materi_plasti_kappa_shear`** the Professional stops with `materi_plasti_kappa_shear should be initialised` for the Mohr-Coulomb hardening-softening law; the GNU uses `kappa` (class C row MC-HS-KAPPA-FALLBACK). Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

@@ -1,0 +1,63 @@
+(
+C173 (2026-12-08): element-target contact (contact_target_element_group)
+on the default -fixed_in_space mesh with 3 equilibrium iterations per
+step. A quad4 (group 1, nodes 10-13) moves down at vely 100 onto a 2x2
+quad4 target block (group 2), gap 5e-4. The stored nodes never move, so
+the contacter and target coordinates keep the prediction x + v*dtime in
+every iteration. Professional 02-08-2026, same input: node 7 vely
+-19.32953, node 10 vely -95.09508, node 11 -100.0017.
+GNU before: the prediction was used in iteration 1 only, the contact
+was lost in iteration 2 and every contacter kept vely -100.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+inertia_apply -yes
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.5 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+node 10 0. 1.0005
+node 11 1. 1.0005
+node 12 0. 2.0005
+node 13 1. 2.0005
+element 1 -quad4 1 2 4 5
+element_group 1 2
+element 2 -quad4 2 3 5 6
+element_group 2 2
+element 3 -quad4 4 5 7 8
+element_group 3 2
+element 4 -quad4 5 6 8 9
+element_group 4 2
+element 5 -quad4 10 11 12 13
+element_group 5 1
+group_type 1 -materi
+group_materi_density 1 8.e3
+group_materi_elasti_young 1 2.e10
+group_materi_elasti_poisson 1 0.3
+group_materi_memory 1 -updated
+group_type 2 -materi
+group_materi_density 2 8.e3
+group_materi_elasti_young 2 2.e10
+group_materi_elasti_poisson 2 0.3
+group_materi_memory 2 -updated
+bounda_dof 0 -ra 1 2 3 -ra -velx -vely
+bounda_time 0 0. 0. 1. 0.
+contact_target_element_group 2
+contact_penalty_velocity 1.e12
+node_dof -ra 10 11 12 13 -ra 0. -1.e2 0. 0. 0. 0. 0. 0.
+control_timestep 60 1.e-5 3.e-5
+
+control_timestep_iterations 60 3
+target_item 0 -node_dof 7 -vely
+target_value 0 -19.3295 1.e-3
+target_item 1 -node_dof 10 -vely
+target_value 1 -95.0951 1.e-3
+end_data

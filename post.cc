@@ -21,6 +21,15 @@
 
 #include "tochnog.h"
 
+// nodes of a post_node range -ra .. -ra (C175), filled in post()
+static long int *post_node_in_range = NULL;
+
+// The element that holds the post point: the lowest-numbered one, as a
+// serial run finds it first (F6 2026-12-07: with threads the last thread
+// to take the lock won, another element on a shared face or node).
+static long int post_found_element = LONG_MAX;
+
+
 #define EPS_RHSIDE_FIXED 1.e-10
 #define EPS_LARGE 1.e20
 #define MGROUP 1000
@@ -43,10 +52,160 @@ static void post_point_search_default( void )
   post_point_search_eps = 1.e-3;
 }
 
+long int post_item_requested( long int idat );
+
+// post_point_locate - the element that holds post point ipost, with the
+// same search settings as post() (post_point_element_group,
+// post_point_eps_iso, post_point_node_type; the lowest-numbered element
+// wins). Returns 1 and the element nodes and interpolation weights when
+// found. Serial; used by post_calcul -materi_stress -force (C97), which
+// interpolates its nodal results at the point.
+long int post_point_locate( long int ipost, long int nodes[], double weight[],
+  long int &nnol )
+
+{
+  long int element=0, max_element=0, length=0, ldum=0, inol=0,
+    group=-1, coord_key=NODE_START_REFINED, node_type=-NODE_START_REFINED,
+    el[1+MNOL], idum[1];
+  double eps=1.e-3, point[MDIM], coords[MNOL*MDIM], ddum[1];
+
+  nnol = 0;
+  if ( !db_active_index( POST_POINT, ipost, VERSION_NORMAL ) ) return 0;
+  array_set( point, 0., MDIM );
+  db( POST_POINT, ipost, idum, point, ldum, VERSION_NORMAL, GET );
+  db( POST_POINT_ELEMENT_GROUP, ipost, &group, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( POST_POINT_EPS_ISO, ipost, idum, &eps, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( POST_POINT_NODE_TYPE, ipost, &node_type, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  if ( node_type==-NODE ) coord_key = NODE;
+  db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+  for ( element=0; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+    if ( group>=0 ) {
+      long int element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( element_group!=group ) continue;
+    }
+    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    long int n = length - 1;
+    for ( inol=0; inol<n; inol++ ) {
+      nodes[inol] = el[1+inol];
+      db( coord_key, nodes[inol], idum, &coords[inol*ndim], ldum,
+        VERSION_NORMAL, GET );
+    }
+    if ( point_el( point, coords, weight, el[0], n, eps ) ) {
+      nnol = n;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+
+// post_global *_summed items (C162, 2026-12-09), measured on the
+// Professional 02-08-2026 (two groups of quad4, densities 2 and 3,
+// gravity -10): node count, element count (non-empty elements, as
+// post_group_volume_summed), elements per group, total volume, total
+// mass (group density times element volume), total gravity force (mass
+// times the current force_gravity) and the sum of node_dof over the
+// active nodes. Computed on demand (target_item / control_print), as
+// post_group_volume_summed; the Professional prints them in every .dbs.
+static void post_global_summed( void )
+
+{
+  long int i=0, element=0, max_element=0, max_node=0, inod=0, group=0,
+    ngroup=0, nelement=0, nnode=0, ldum=0, element_empty=-NO, idum[1],
+    group_count[DATA_ITEM_SIZE];
+  double volume=0., density=0., total_volume=0., total_mass=0.,
+    gravity[MDIM], ddum[1], *node_dof=NULL, dof_sum[DATA_ITEM_SIZE];
+  long int want_node = post_item_requested( POST_NODE_SUMMED ),
+    want_element = post_item_requested( POST_ELEMENT_SUMMED ),
+    want_group = post_item_requested( POST_GROUP_SUMMED ),
+    want_volume = post_item_requested( POST_ELEMENT_VOLUME_SUMMED ),
+    want_mass = post_item_requested( POST_ELEMENT_MASS_SUMMED ),
+    want_gravity = post_item_requested( POST_FORCE_GRAVITY_SUMMED ),
+    want_dof = post_item_requested( POST_NODE_DOF_SUMMED );
+
+  if ( want_element || want_group || want_volume || want_mass ||
+       want_gravity ) {
+    array_set( group_count, 0, DATA_ITEM_SIZE );
+    db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+    for ( element=0; element<=max_element; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      element_empty = -NO;
+      db( ELEMENT_EMPTY, element, &element_empty, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( element_empty!=-NO && element_empty!=-FRONT ) continue;
+      nelement++;
+      group = 0;
+      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      volume = 0.;
+      db( ELEMENT_VOLUME, element, idum, &volume, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      total_volume += volume;
+      density = 0.;
+      db( GROUP_MATERI_DENSITY, group, idum, &density, ldum, VERSION_NORMAL,
+        GET_IF_EXISTS );
+      total_mass += density * volume;
+      if ( group>=0 && group<DATA_ITEM_SIZE ) {
+        group_count[group]++;
+        if ( group+1>ngroup ) ngroup = group+1;
+      }
+    }
+    ldum = 1;
+    if ( want_element )
+      db( POST_ELEMENT_SUMMED, 0, &nelement, ddum, ldum, VERSION_NORMAL,
+        PUT );
+    if ( want_group && ngroup>0 )
+      db( POST_GROUP_SUMMED, 0, group_count, ddum, ngroup, VERSION_NORMAL,
+        PUT );
+    ldum = 1;
+    if ( want_volume )
+      db( POST_ELEMENT_VOLUME_SUMMED, 0, idum, &total_volume, ldum,
+        VERSION_NORMAL, PUT );
+    if ( want_mass )
+      db( POST_ELEMENT_MASS_SUMMED, 0, idum, &total_mass, ldum,
+        VERSION_NORMAL, PUT );
+    if ( want_gravity ) {
+      force_gravity_calculate( gravity );
+      for ( i=0; i<ndim; i++ ) gravity[i] *= total_mass;
+      ldum = ndim;
+      db( POST_FORCE_GRAVITY_SUMMED, 0, idum, gravity, ldum, VERSION_NORMAL,
+        PUT );
+    }
+  }
+
+  if ( want_node || want_dof ) {
+    array_set( dof_sum, 0., DATA_ITEM_SIZE );
+    db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+    for ( inod=0; inod<=max_node; inod++ ) {
+      if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+      nnode++;
+      if ( want_dof && db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {
+        node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
+        for ( i=0; i<nuknwn && i<DATA_ITEM_SIZE; i++ )
+          dof_sum[i] += node_dof[i];
+      }
+    }
+    ldum = 1;
+    if ( want_node )
+      db( POST_NODE_SUMMED, 0, &nnode, ddum, ldum, VERSION_NORMAL, PUT );
+    if ( want_dof && nuknwn>0 ) {
+      ldum = nuknwn<DATA_ITEM_SIZE ? nuknwn : DATA_ITEM_SIZE;
+      db( POST_NODE_DOF_SUMMED, 0, idum, dof_sum, ldum, VERSION_NORMAL,
+        PUT );
+    }
+  }
+}
+
 // 1 when a target_item or a control_print asks for the data item idat
 // (the on-demand post results: post_force_edge_summed,
 // post_group_volume_summed).
-static long int post_item_requested( long int idat )
+long int post_item_requested( long int idat )
 
 {
   long int i=0, ind=0, imax=0, length=0, requested=0, *target=NULL,
@@ -160,6 +319,7 @@ static void post_count_data_volume( void )
     if ( ngroup>0 ) db( POST_GROUP_VOLUME_SUMMED, 0, idum, group_volume,
       ngroup, VERSION_NORMAL, PUT );
   }
+  post_global_summed();
 
   // strain_volume_* (F5 T5 U8): the initial volume of each set is stored
   // by strain_volume_setup (materi.cc); the absolute result is the summed
@@ -237,7 +397,7 @@ void post( long int task )
           post_point_search_coord = NODE_START_REFINED;
         else
           db_error( POST_POINT_NODE_TYPE, ipost );
-        post_found = 0;
+        post_found = 0; post_found_element = LONG_MAX;
         parallel_sys_routine( &parallel_post_point );
         if ( post_found ) {
           db( POST_POINT_DOF, ipost, idum, post_point_dof, 
@@ -301,7 +461,7 @@ void post( long int task )
             array_multiply( &post_line[0*ndim], vec0, h0, ndim );
             array_multiply( &post_line[1*ndim], vec1, h1, ndim );
             array_add( vec0, vec1, post_point, ndim );
-            post_found = 0;
+            post_found = 0; post_found_element = LONG_MAX;
             parallel_sys_routine( &parallel_post_point );
             if ( post_found ) {
               if ( post_line_moment==-YES )
@@ -375,7 +535,7 @@ void post( long int task )
               array_add( vec1, post_point, post_point, ndim );
               array_add( vec2, post_point, post_point, ndim );
               array_add( vec3, post_point, post_point, ndim );
-              post_found = 0;
+              post_found = 0; post_found_element = LONG_MAX;
               parallel_sys_routine( &parallel_post_point );
               if ( post_found ) {
                 total_weight += weight_xi[i] * weight_eta[j];
@@ -413,7 +573,24 @@ void post( long int task )
       }
       npost_node = 0;
       array_set( post_node_result, 0., DATA_ITEM_SIZE );
+      // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
+      if ( post_node[2]==-RA ) {
+        long int max_node_range=-1, range_len=0, range_length=0,
+          *range_list=get_new_int(MRANGE);
+        db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
+        post_node_in_range = get_new_int( max_node_range+2 );
+        array_set( post_node_in_range, 0, max_node_range+2 );
+        range_expand( &post_node[2], range_list, range_len, range_length );
+        for ( long int ir=0; ir<range_length; ir++ )
+          if ( range_list[ir]>=0 && range_list[ir]<=max_node_range )
+            post_node_in_range[range_list[ir]] = 1;
+        delete[] range_list;
+      }
       parallel_sys_routine( &parallel_post_node );
+      if ( post_node_in_range ) {
+        delete[] post_node_in_range;
+        post_node_in_range = NULL;
+      }
       if ( npost_node>0 ) {
         if      ( post_node[1]==-AVERAGE )
           array_multiply( post_node_result, post_node_result, 1./npost_node, post_node_length );
@@ -454,8 +631,8 @@ void parallel_post_point( void )
       element = next_of_loop[iloop];
       if ( element>max_element )
         break;
-      else if ( !post_found && db_active_index( ELEMENT, element, 
-          VERSION_NORMAL ) ) {
+      else if ( element<post_found_element && db_active_index( ELEMENT,
+          element, VERSION_NORMAL ) ) {
         if ( post_point_search_group>=0 ) {
           long int element_group = 0;
           db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
@@ -472,7 +649,12 @@ void parallel_post_point( void )
         if ( point_el( post_point, coords, weight, name, nnol,
              post_point_search_eps ) ) {
           parallel_sys_lock();
+          if ( element>post_found_element ) {
+            parallel_sys_unlock();
+            continue;
+          }
           post_found = 1;
+          post_found_element = element;
           array_set( post_point_dof, 0., nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
@@ -511,6 +693,8 @@ void parallel_post_node( void )
         else if ( db_active_index( post_node[0], inod, VERSION_NORMAL ) ) {
           if      ( post_node[2]>0 )
             found = inod==post_node[2];
+          else if ( post_node[2]==-RA )
+            found = post_node_in_range!=NULL && post_node_in_range[inod];
           else if ( post_node[2]==-ALL )
             found = 1;
           else
@@ -551,6 +735,67 @@ void parallel_post_node( void )
 
 // post_node_rhside_fixed / _free (6.948, 6.949): the signed sum of
 // node_rhside over the prescribed / free nodes, per principal dof.
+// C182 (2026-12-11): the reported node_rhside of the incrementally
+// recovered materi dofs. The GNU recovers the strain tensors (total,
+// elastic, plastic, per-model plastic), f and work with the incremental
+// lumped form (general.cc / materi.cc), so their node_rhside slot is the
+// residual of that update (about 0). The Professional 02-08-2026 reports
+// the absolute recovery numerator, the sum over the adjacent elements of
+// their nodal values, as for the stress and kappa slots (2x2 quad4 mesh,
+// elastic and von Mises: node_rhside = node_lhside * node_dof, node_lhside
+// = number of elements). This sets those slots, after the step, to
+// node_dof times the absolute stress-recovery denominator of the node
+// (the stress slot of NODE_LHSIDE, the same weights). Only the reported
+// values change: the solution never reads them again (bounda_time
+// _until_force and post_node_rhside_ratio use principal dofs only).
+// C184 (2026-12-12): the printed node_lhside of those slots is that
+// denominator too (the incremental form left sum volume*weight/dt there),
+// so node_rhside = node_lhside * node_dof holds for every recovered dof,
+// as in the Professional.
+void node_rhside_recovered_absolute( void )
+
+{
+  long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, ldum=0,
+    dof_type[MUKNWN];
+  double ddum[1];
+
+  if ( !materi_stress || stres_indx<0 || !stress_recovery_absolute ) return;
+  if ( !db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL,
+       GET_IF_EXISTS ) ) return;
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ||
+         !db_active_index( NODE_RHSIDE, inod, VERSION_NORMAL ) ||
+         !db_active_index( NODE_LHSIDE, inod, VERSION_NORMAL ) ) continue;
+    double *node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
+    double *node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
+    double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
+    double denominator = node_lhside[stres_indx/nder];
+    if ( denominator==0. ) continue;
+    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*nder;
+      long int t = dof_type[iuknwn];
+      if ( t==-MATERI_STRAIN_TOTAL || t==-MATERI_STRAIN_ELASTI ||
+           t==-MATERI_STRAIN_PLASTI || t==-MATERI_PLASTI_F ||
+           t==-MATERI_WORK ||
+           t==-MATERI_STRAIN_PLASTI_HARDSOIL ||
+           t==-MATERI_STRAIN_PLASTI_CAP ||
+           t==-MATERI_STRAIN_PLASTI_COMPRESSION ||
+           t==-MATERI_STRAIN_PLASTI_DIPRISCO ||
+           t==-MATERI_STRAIN_PLASTI_DRUCKPRAG ||
+           t==-MATERI_STRAIN_PLASTI_CAMCLAY ||
+           t==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ||
+           t==-MATERI_STRAIN_PLASTI_MOHR_COUL ||
+           t==-MATERI_STRAIN_PLASTI_TENSION ||
+           t==-MATERI_STRAIN_PLASTI_VONMISES )
+      {
+        node_rhside[ipuknwn] = node_dof[iuknwn] * denominator;
+        node_lhside[ipuknwn] = denominator;
+      }
+    }
+  }
+}
+
 // post_node_rhside_ratio (6.950): per principal dof the mean |node_rhside|
 // of the free nodes over that of the fixed nodes (the mean free value when
 // the fixed one is below EPS_RHSIDE_FIXED, and always with the method
@@ -782,6 +1027,10 @@ static long int post_fee_border_tria3[] = { 0, 1,  1, 2,  2, 0 };
 static long int post_fee_border_tria6[] = { 0, 1, 2,  2, 4, 5,  5, 3, 0 };
 static long int post_fee_border_quad4[] = { 0, 1,  1, 3,  3, 2,  2, 0 };
 static long int post_fee_border_quad9[] = { 0, 1, 2,  2, 5, 8,  8, 7, 6,  6, 3, 0 };
+// continuum quad6 (C131): the two 3-node xi sides, then the two 2-node
+// eta sides in a second pass (same tables and order as area.cc)
+static long int post_fee_border_quad6_xi[] = { 0, 1, 2,  5, 4, 3 };
+static long int post_fee_border_quad6_eta[] = { 2, 5,  3, 0 };
 static long int post_fee_border_quad16[] =
   { 0, 1, 2, 3,  3, 7, 11, 15,  15, 14, 13, 12,  12, 8, 4, 0 };
 static long int post_fee_border_tet4[] =
@@ -868,7 +1117,7 @@ void post_force_edge_summed_calculate( void )
         for ( ifreq=0; ifreq<nfreq; ifreq++ ) {
           frequency = sine_tab[2+ifreq*2+0];
           amplitude  = sine_tab[2+ifreq*2+1];
-          load += amplitude * sin( 2. * PIRAD * frequency * time_total );
+          load += sine_term( frequency, amplitude, time_total );
         }
       }
     }
@@ -899,6 +1148,7 @@ void post_force_edge_summed_calculate( void )
       else if ( name==-TRIA6 ) { nside = 3; nnol_side = 3; sides = post_fee_border_tria6; }
       else if ( name==-QUAD4 ) { nside = 4; nnol_side = 2; sides = post_fee_border_quad4; }
       else if ( name==-QUAD9 ) { nside = 4; nnol_side = 3; sides = post_fee_border_quad9; }
+      else if ( name==-QUAD6 ) { nside = 2; nnol_side = 3; sides = post_fee_border_quad6_xi; }
       else if ( name==-QUAD16 ){ nside = 4; nnol_side = 4; sides = post_fee_border_quad16; }
       else if ( name==-TET4  ) { nside = 4; nnol_side = 3; sides = post_fee_border_tet4; }
       else if ( name==-HEX8  ) { nside = 6; nnol_side = 4; sides = post_fee_border_hex8; }
@@ -909,6 +1159,9 @@ void post_force_edge_summed_calculate( void )
       long int grp = 0;
       db( ELEMENT_GROUP, element, &grp, ddum, ldum, VERSION_NORMAL,
         GET_IF_EXISTS );
+      // an interface quad6 carries no edge load
+      if ( name==-QUAD6 && db_active_index( GROUP_INTERFACE, grp,
+          VERSION_NORMAL ) ) continue;
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT, ind, VERSION_NORMAL ) ) {
         long int elt[DATA_ITEM_SIZE], length_elt = 0;
         db( FORCE_ELEMENT_EDGE_ELEMENT, ind, elt, ddum, length_elt,
@@ -923,6 +1176,11 @@ void post_force_edge_summed_calculate( void )
         if ( !array_member( gl, grp, length_gl, ldum ) ) continue;
       }
 
+      long int npass = ( name==-QUAD6 ) ? 2 : 1;
+      for ( long int ipass=0; ipass<npass; ipass++ ) {
+      if ( ipass==1 ) {
+        sides = post_fee_border_quad6_eta; nside = 2; nnol_side = 2;
+      }
       for ( iside=0; iside<nside; iside++ ) {
         // side in the geometry / node list: EVERY side node must match
         found = 1;
@@ -1039,6 +1297,7 @@ void post_force_edge_summed_calculate( void )
             }
           }
         }
+      }
       }
     }
   }

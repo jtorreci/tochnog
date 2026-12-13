@@ -1,0 +1,38 @@
+(
+C178: start guess of the first step of a control_timestep index
+ One contact_spring2 (k 1e7, friction 0.5), node 1 fixed, node 2 pressed
+ (velx -1e-6 in the first second: Fn -10, cap 5) and pushed with vely
+ force 8 for two seconds: it slips (Ft at the cap 5). At t = 2 the force
+ is removed and a NEW control_timestep index starts: its first step starts
+ from zero velocities, so the default 2 iterations unload the spring to
+ Ft 0, disy 2.3e-6 (Professional 02-08-2026). The GNU started from the
+ previous velocity and stayed on the cap. The same history in ONE control
+ index (contact_spring_friction_control_start2) keeps the cap.
+ Targets = Professional 02-08-2026 (same input).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+end_initia
+node 1 0. 0.
+node 2 0. 0.
+element 0 -contact_spring2 1 2
+element_group 0 0
+group_type 0 -contact_spring
+group_contact_spring_memory 0 -total_linear
+group_contact_spring_direction 0 1. 0. 0.
+group_contact_spring_stiffness 0 1.e7 1.e7
+group_contact_spring_plasti_friction 0 0.5
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. -1.e-6 1. -1.e-6 1.000001 0. 100. 0.
+bounda_force 2 2 -vely
+bounda_time 2 0. 8. 2. 8. 2.000001 0. 100. 0.
+control_timestep 10 1. 2.
+control_timestep 20 1. 1.
+target_item 0 -node_dof 2 -disy
+target_value 0 2.3e-06 1.e-12
+target_item 1 -element_contact_spring_force 0 1
+target_value 1 0. 1.e-9
+end_data

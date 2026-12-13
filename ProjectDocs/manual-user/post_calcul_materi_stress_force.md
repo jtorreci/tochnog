@@ -220,6 +220,16 @@ average of the two adjacent sections.
 - `outer -yes` and `plot_switch` are implemented in 2D (3 switches)
   and 3D (4 switches, manual 6.916).
 
+## Values at post points
+
+The section forces are nodal results. A `post_point` gets them
+interpolated at the point with the shape functions of the element that
+holds it (`post_point_dof_calcul`), as the Professional 02-08-2026 does:
+on the `msf_beam2d` cantilever (tip load P 1e-2, L 8) a point at x 4
+gives shes 0.01 and moms 0.04, a point at x 4.25 gives moms 0.0375.
+`post_line` and `post_quadrilateral` records are rejected together with
+`-force` (not measured in the Professional). Test `msf_post_point1`.
+
 ## Axisymmetric `-lobatto` elements on the axis
 
 An axisymmetric element of a `group_integration_method -lobatto` group

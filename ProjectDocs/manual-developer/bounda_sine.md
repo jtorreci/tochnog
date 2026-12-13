@@ -48,11 +48,18 @@ prescribed in such way is free and determined by the governing differential
 equations. The gate therefore deactivates the prescription for
 `time_current > time_end`.
 
+## Frequency 0
+
+- **Frequency 0 (SINE0, resolved 2026-11-26)**: `math.cc` `sine_term(f, a, t)`
+  returns `a` when `f == 0` and `a sin(2 pi f t)` otherwise; it is used by
+  `bounda.cc` (dof value and force) and by the edge loads in `area.cc` /
+  `post.cc`. The dof velocity keeps `a 2 pi f cos(2 pi f t)`, which is 0
+  for `f == 0`. Measured on the Professional 02-08-2026 (probes
+  `bounda_sine` -disx / -velx, start time inside the run, mixed with a
+  sine term). Tests `bounda_sine_freq0_1`, `bounda_sine_freq0_start1`.
+
 ## Pending
 
-- Frequency-0 special case (manual 6.34: "setting a frequency to 0 enforces
-  tochnog to use a constant static value of the specified amplitude") is not
-  implemented. Currently a zero frequency contributes 0.
 - No length-based disambiguation of the legacy GNU 3-value form
   (`start freq amp`) is provided. The blast-radius audit found no GNU input
   using that form, so it was not added. A legacy input would now be read as
@@ -73,8 +80,5 @@ None. `sin` / `cos` from the C library.
 
 ## Differences with the Professional version
 
-- **sine loads with frequency 0** (known difference, not decided; manual
-  pages only). GNU: Frequency 0 contributes 0. Professional 02-08-2026:
-  Imposes a constant static value equal to the amplitude. Status: PENDING
-  (not implemented). Index:
+- None known for the record itself (SINE0 closed 2026-11-26). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

@@ -122,7 +122,7 @@ void print_materi_stress_force( long int icontrol, long int method )
     if ( labs(post_calcul_unknown_operat[j+1])==FORCE ) nforce++;
   delete[] post_calcul_unknown_operat;
   if ( nforce<nitems ) {
-    // incomplete -force block (e.g. cut by the MCALCUL=20 limit):
+    // incomplete -force block (e.g. cut by the MCALCUL limit):
     // nothing reliable to print
     if ( swit )
       pri( "Out function PRINT_MATERI_STRESS_FORCE (incomplete -force block)" );

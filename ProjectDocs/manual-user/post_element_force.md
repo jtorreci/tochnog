@@ -86,13 +86,30 @@ continuum element; a `-spring1` on a section node counts on the
 positive side. Exclude them with `post_element_force_group` to get the
 continuum share alone.
 
-Other elements cannot be part of the selection: beams, truss-beams,
-contact springs, bars in 2D/3D, interface element groups and `hex64`
-stop the calculation with an error. Restrict the section with
-`post_element_force_group` or `post_element_force_number`.
+Beams (`-beam`) and truss-beams (`-truss_beam`) with a node on the
+section add their end forces and their end moments (the truss part of a
+truss-beam its axial force), each on the side of its centroid: a beam
+cantilever gives the same section force as the cantilever made of
+continuum elements.
+
+Contact springs (`-contact_spring2`) add their nodal force (the normal
+and tangential forces along the spring direction) like a `-spring2`. A
+spring with both nodes on the section adds nothing, because its two
+nodal forces cancel. An element of an interface group (`group_interface`)
+counts on its side of the section with no force. Since 2026-12-06 both
+follow the Professional; before, the GNU stopped with an error. Two
+quad4 joined by an interface 0.2 thick, with the section on the lower
+face, give half the load. That is the mean of the quad4 side and the
+force-free interface side, so restrict the section with
+`post_element_force_group` or `post_element_force_normal` when the
+interface side should be left out. Other elements stop the calculation
+with an error. Bars in 2D/3D and `hex64` are not valid elements in
+either program.
 
 The integration-point stresses come from `element_intpnt_dof`
-(`options_element_dof -yes`, the default for the stress analyses).
+(`global_element_dof_apply -yes`, the default for the stress analyses).
+With `global_element_dof_apply -no` the same integration-point stresses
+are kept for this record only, so the result is the same as with `-yes`.
 
 ## Example
 
@@ -123,8 +140,18 @@ equilibrium. See `validation-suite/test-2026/post_element_force_*` and
   continuum 55, a spring2 100 = spring 55.385 + continuum 44.615; two
   trusses at an interior section node, a spring1 on an interior section
   node and a 3D truss plus an oblique spring match too.
-- The refusal of beams, truss-beams, contact springs and interface
-  groups is a GNU check: in the 2D probe the Professional beam carries
-  no force, so there is no reference for its contribution; contact
-  springs and interfaces were not measured (DIVERGENCES, class B row
-  C84-REFUSE).
+- `global_element_dof_apply -no` = the Professional 02-08-2026 (C93,
+  2026-11-27): quad4, tria3 and hex8 cantilevers in bending and a bar2
+  give the `-yes` values (`post_element_force_element_dof_no1`..`4`).
+  Before, the GNU gave 0.
+- Beams and truss-beams (class D, DIVERGENCES C84-BEAM-MOMENT): the
+  Professional 02-08-2026 adds the beam end forces but not the beam end
+  moments. On a beam cantilever with the section on a beam node it gives
+  moment 0 where the exact value, its own `element_beam_force_moment`
+  and the quad4 cantilever give -1 (2D 0 1 0 instead of 0 1 -1; 3D
+  0 1 1 0 0 instead of 0 1 1 -1 -1; truss-beam 2 1 0 instead of
+  2 1 -1). Before 2026-12-01 the GNU stopped with an error.
+- Contact springs and interface groups: = Professional since
+  2026-12-06 (C84-REFUSE closed). The GNU also accepts a single-node
+  `-contact_spring`, which adds its force at its node; the Professional
+  refuses that element.

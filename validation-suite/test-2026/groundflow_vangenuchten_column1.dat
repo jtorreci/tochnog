@@ -1,0 +1,43 @@
+( VG-SUCTION-DOF: van Genuchten saturation from the total pore pressure.
+  Hydrostatic column, uniform head pres -20, rho 2, gravity -10: the pore
+  pressure p = h - rho*g*z is -20 at the bottom and +20 per unit height
+  above. p <= 0 is saturated, a suction p > 0 desaturates. The nodal
+  groundflow_saturation is the volume*h weighted average of the point
+  values. Targets = the Professional 02-08-2026 [same input, 12 digits];
+  three time steps check that the nodal recovery does not accumulate. )
+echo -no
+number_of_space_dimensions 2
+groundflow_pressure
+groundflow_saturation
+end_initia
+bounda_dof  0  -ra 1 8 -ra -pres
+bounda_time  0  0 -20 100 -20
+control_timestep  0  1 3
+element  1  -quad4 1 2 3 4
+element  2  -quad4 3 4 5 6
+element  3  -quad4 5 6 7 8
+force_gravity   0 -10
+groundflow_density   2
+group_groundflow_capacity  0  1
+group_groundflow_nonsaturated_vangenuchten  0  0.1 1 0.1 1 2
+group_groundflow_permeability  0  0.1 0.1
+group_porosity  0  0.5
+group_type  0  -groundflow
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+node  5  0 2
+node  6  1 2
+node  7  0 3
+node  8  1 3
+post_calcul -groundflow_pressure -total_pressure
+target_item 0  -node_dof 1 -gsat
+target_value 0  1. 1.e-10
+target_item 1  -node_dof 3 -gsat
+target_value 1  0.9996263991273 1.e-10
+target_item 2  -node_dof 5 -gsat
+target_value 2  0.9948189933058 1.e-10
+target_item 3  -node_dof 8 -gsat
+target_value 3  0.9875305607207 1.e-10
+end_data

@@ -44,8 +44,8 @@ new record.
 
 - `control_print_element -element_beam_force_moment` (manual 6.285) is
   not implemented (`print_el.cc` reads `ELEMENT_BEAM_MOMENT`).
-- BEAM-AXIAL-FREE (see the divergence index).
+- BEAM-AXIAL-FREE and BEAM-UPDATED-LINEAR closed 2026-11-27.
 
 ## Differences with the Professional version
 
-See the user page: BEAM-AXIAL-FREE; 2D not measured.
+See the user page; 2D not measured.

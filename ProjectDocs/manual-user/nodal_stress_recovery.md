@@ -67,9 +67,11 @@ solid matters (BACKLOG C73).
 
 Difference with the Professional version: on the Eulerian `validation_1`
 flow the Professional velocity drifts in time although the problem is
-steady; the GNU stays steady (DIVERGENCES C72-V1, class D). Other
-Professional-side residuals of the convected path are listed in BACKLOG
-C72.
+steady; the GNU stays steady (DIVERGENCES C72-V1, class D). The other
+Professional-side residuals of the convected path (the Stokes gap with and
+without `convection_apply`, the `cd_method` rigid rotation whose shear
+stress drops to 0 from t = 0.6) are Professional-suspect too (DIVERGENCES
+C72, class D, owner 2026-11-25); the GNU keeps its behaviour.
 
 ## The other Gauss rules and the 3D elements (C70, 2026-10-13)
 
@@ -261,17 +263,22 @@ nodes, `1.0` on the nodes exclusive to the deleted element).
 
 ## Scope
 
-The absolute average is applied when the stress is a purely recovered field.
-Two cases keep the historic incremental update because the stress there is
-not a pure post-processing recovery:
+The absolute weighted average is applied in every case (since
+2026-12-06), as in the Professional 02-08-2026: the nodal stress is always
+the recovery of the integration-point stress.
 
-- the stress is CONVECTED (e.g. `strconv1`, a `materi_strain_total` transport
-  model with `options_mesh -fixed_in_space`);
-- an independent strain unknown exists (`materi_strain_total` and the
-  plasti/elasti strain variants).
+Until 2026-12-06 the models with an independent strain unknown
+(`materi_strain_total` and the plasti/elasti strain variants) kept the
+historic incremental update (new nodal stress = old nodal stress + the
+recovered increment). It differs from the Professional when the old nodal
+stress is not the average of the old point stresses, for example an
+initial stress given by `node_dof` only (sfnet `mohrcou2`: the
+Professional prints nodal sigxx 0, the incremental update kept -10), or a
+node shared by elements whose stresses differ (`materi_direct_wall`).
 
-These cases have no Professional reference (their keyword sets are not
-supported by the Professional binary) and are unchanged.
+Minimal example (`test-2026/stress_recovery_strain_total1`): a `bar2` with
+`materi_strain_total`, nodal `sigxx -10` from `node_dof` and no strain;
+`target_item 1 -node_dof 1 -sigxx` with `target_value 1 0. 1.e-10`.
 
 ## Residual
 

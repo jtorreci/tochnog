@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include <vector>
 
 // ---------------------------------------------------------------------------
 // Multi point constraints (MPC) - manual Professional 6.856-6.875.
@@ -151,6 +152,13 @@ static void mpc_tie_map_clear( void )
   mpc_tie_elim_lo = -1;
   mpc_tie_elim_hi = -1;
 }
+
+// C153 (2026-12-03): slave dofs whose bounded flag a VALUE-CONSTRAINED tie
+// set on the previous pass. bounda() clears every flag before the pre-solve
+// pass, but the post-solve re-sync of the same iteration still sees them;
+// they are cleared at the start of each pass so that only a DIRECT bounda
+// record makes a slave dof prescribed (the tie is then inert).
+static std::vector<long int> mpc_value_applied;
 
 // register a slave dof applied through an eliminated tie in the list the
 // post-solve re-sync uses to clear the mpc-owned bounded flags
@@ -294,6 +302,7 @@ static void mpc_polish_dims( long int name, long int *nnx, long int *nny,
   if      ( name==-QUAD4 )  { *nnx=2; *nny=2; }
   else if ( name==-QUAD9 )  { *nnx=3; *nny=3; }
   else if ( name==-QUAD16 ) { *nnx=4; *nny=4; }
+  else if ( name==-QUAD6 )  { *nnx=3; *nny=2; }   // continuum quad6, xi fastest (C131)
   else if ( name==-HEX8 )   { *nnx=2; *nny=2; *nnz=2; }
   else if ( name==-HEX27 )  { *nnx=3; *nny=3; *nnz=3; }
   else if ( name==-HEX64 )  { *nnx=4; *nny=4; *nnz=4; }
@@ -351,19 +360,128 @@ static void mpc_polish_weights( double iso[], long int nnx, long int nny,
 // Gauss-Newton polish of the isoparametric inversion x(iso) = point for a
 // tensor-product master; on success weight[] holds the machine-precision
 // shape functions, on any failure the point_el weights are restored
+static long int mpc_iso_invert( double point[], double coords[],
+  long int name, long int nnol, double iso_best[] );
+
+// shape functions of the quadratic prisms at (L1, L2, zeta), node order
+// of point_el / pol(): prism18 and prism12 polynom.cc, prism15 the
+// serendipity formulas of point_el.cc prism15_shape (C133)
+static void mpc_prism_shape( long int name, double L1, double L2,
+  double zz, double N[] )
+
+{
+  if ( name==-PRISM18 ) {
+    double p18[3*18];
+    prism18_shape( L1, L2, zz, N, p18 );
+  }
+  else if ( name==-PRISM12 ) {
+    double p12[3*12];
+    prism12_shape( L1, L2, zz, N, p12 );
+  }
+  else {
+    double L3 = 1. - L1 - L2, Lk[3] = { L1, L2, L3 };
+    for ( long int k=0; k<3; k++ ) {
+      N[k] = 0.5*Lk[k]*(1.-zz)*(2.*Lk[k]-2.-zz);
+      N[3+k] = 0.5*Lk[k]*(1.+zz)*(2.*Lk[k]-2.+zz);
+      N[6+k] = Lk[k]*(1.-zz*zz);
+    }
+    N[9] = 2.*L1*L2*(1.-zz);
+    N[10] = 2.*L2*L3*(1.-zz);
+    N[11] = 2.*L3*L1*(1.-zz);
+    N[12] = 2.*L1*L2*(1.+zz);
+    N[13] = 2.*L2*L3*(1.+zz);
+    N[14] = 2.*L3*L1*(1.+zz);
+  }
+}
+
+// Gauss-Newton polish of a quadratic prism master (C133): x(L1,L2,zeta) =
+// point solved to machine precision (point_el leaves ~1e-6 there); the
+// Jacobian by central differences only steers the iteration, the
+// converged root is exact. Returns 1 and the shape values in weight[].
+static long int mpc_prism_polish( double point[], double coords[],
+  long int name, long int nnol, double weight[] )
+
+{
+  if ( ndim!=3 ) return 0;
+  if ( !( ( name==-PRISM18 && nnol==18 ) || ( name==-PRISM12 && nnol==12 ) ||
+          ( name==-PRISM15 && nnol==15 ) ) ) return 0;
+  double u[3] = { 1./3., 1./3., 0. }, N[MNOL], x[3], r[3], scale = 0.;
+  for ( long int inol=0; inol<nnol; inol++ )
+    for ( long int idim=0; idim<3; idim++ )
+      scale = scalar_dmax( scale, scalar_dabs(coords[inol*3+idim]) );
+  if ( scale<=0. ) return 0;
+  long int done = 0;
+  for ( long int iter=0; iter<50 && !done; iter++ ) {
+    mpc_prism_shape( name, u[0], u[1], u[2], N );
+    for ( long int idim=0; idim<3; idim++ ) {
+      x[idim] = 0.;
+      for ( long int inol=0; inol<nnol; inol++ )
+        x[idim] += N[inol]*coords[inol*3+idim];
+      r[idim] = x[idim] - point[idim];
+    }
+    if ( array_size( r, 3 )<=4.e-16*scale ) { done = 1; break; }
+    double jac[9], a[9], b[3], h = 1.e-6;
+    for ( long int j=0; j<3; j++ ) {
+      double up[3] = { u[0], u[1], u[2] }, um[3] = { u[0], u[1], u[2] },
+        Np[MNOL], Nm[MNOL];
+      up[j] += h; um[j] -= h;
+      mpc_prism_shape( name, up[0], up[1], up[2], Np );
+      mpc_prism_shape( name, um[0], um[1], um[2], Nm );
+      for ( long int idim=0; idim<3; idim++ ) {
+        double d = 0.;
+        for ( long int inol=0; inol<nnol; inol++ )
+          d += ( Np[inol]-Nm[inol] )*coords[inol*3+idim];
+        jac[idim*3+j] = d/(2.*h);
+      }
+    }
+    for ( long int i=0; i<3; i++ ) {
+      b[i] = 0.;
+      for ( long int k=0; k<3; k++ ) b[i] -= jac[k*3+i]*r[k];
+      for ( long int j=0; j<3; j++ ) {
+        a[i*3+j] = 0.;
+        for ( long int k=0; k<3; k++ ) a[i*3+j] += jac[k*3+i]*jac[k*3+j];
+      }
+    }
+    if ( !mpc_polish_solve( 3, a, b ) ) return 0;
+    for ( long int j=0; j<3; j++ ) u[j] += b[j];
+    if ( array_size( b, 3 )<1.e-15 ) {
+      mpc_prism_shape( name, u[0], u[1], u[2], N );
+      done = 1;
+    }
+  }
+  if ( !done ) return 0;
+  for ( long int inol=0; inol<nnol; inol++ ) weight[inol] = N[inol];
+  return 1;
+}
+
 static void mpc_weights_polish( double point[], double coords[],
   double weight[], long int name, long int nnol )
 
 {
   long int nnx=0, nny=0, nnz=0;
+  double iso[3];
+  mpc_polish_dims( name, &nnx, &nny, &nnz );
+  if ( mpc_prism_polish( point, coords, name, nnol, weight ) ) return;
+  if ( !mpc_iso_invert( point, coords, name, nnol, iso ) ) return;
+  mpc_polish_weights( iso, nnx, nny, nnz, weight );
+}
+
+// Gauss-Newton inversion x(iso) = point for a tensor-product master
+// (mpc_polish_dims), starting at the element centre; returns 1 when the
+// residual reaches machine precision (iso_best[] then holds the
+// isoparametric coordinates, also outside [-1,1]), 0 otherwise
+static long int mpc_iso_invert( double point[], double coords[],
+  long int name, long int nnol, double iso_best[] )
+
+{
+  long int nnx=0, nny=0, nnz=0;
   mpc_polish_dims( name, &nnx, &nny, &nnz );
   long int niso = ( nnx>1 ) + ( nny>1 ) + ( nnz>1 );
-  if ( niso<1 || niso>ndim ) return;
+  if ( niso<1 || niso>ndim ) return 0;
 
   double h_xi[MPOINT], p_xi[MPOINT], h_eta[MPOINT], p_eta[MPOINT],
-    h_zeta[MPOINT], p_zeta[MPOINT], iso[3], iso_best[3], weight_in[MPOINT],
+    h_zeta[MPOINT], p_zeta[MPOINT], iso[3],
     resid[MDIM], jac[MDIM*3], normal[9], rhside[3], delta[3];
-  for ( long int i=0; i<nnol; i++ ) weight_in[i] = weight[i];
 
   // element scale for the convergence test
   double scale = 0.;
@@ -376,7 +494,7 @@ static void mpc_weights_polish( double point[], double coords[],
     if ( d2>scale ) scale = d2;
   }
   scale = sqrt( scale );
-  if ( scale<=0. ) return;
+  if ( scale<=0. ) return 0;
   double tol = 1.e-14*scale;
 
   iso[0] = iso[1] = iso[2] = 0.;
@@ -428,19 +546,14 @@ static void mpc_weights_polish( double point[], double coords[],
           normal[j*niso+k] += jac[idim*niso+j]*jac[idim*niso+k];
       }
     }
-    if ( !mpc_polish_solve( niso, normal, rhside ) ) {
-      array_move( weight_in, weight, nnol );
-      return;
-    }
+    if ( !mpc_polish_solve( niso, normal, rhside ) ) return 0;
     double dnorm = 0.;
     for ( long int j=0; j<niso; j++ ) {
       delta[j] = rhside[j];
       dnorm += delta[j]*delta[j];
     }
-    if ( sqrt( dnorm )*scale<1.e-16 && err>tol ) {
-      array_move( weight_in, weight, nnol );
-      return;   // GN stalled short of machine precision: keep point_el
-    }
+    if ( sqrt( dnorm )*scale<1.e-16 && err>tol )
+      return 0;   // GN stalled short of machine precision
     // damped update: halve the step while it does not reduce the residual
     double step = 1.;
     long int ih = 0;
@@ -464,16 +577,9 @@ static void mpc_weights_polish( double point[], double coords[],
       }
       step *= 0.5;
     }
-    if ( ih==30 ) {
-      array_move( weight_in, weight, nnol );
-      return;   // no progress: keep the point_el weights
-    }
+    if ( ih==30 ) return 0;   // no progress
   }
-  if ( err_best>tol ) {
-    array_move( weight_in, weight, nnol );
-    return;
-  }
-  mpc_polish_weights( iso_best, nnx, nny, nnz, weight );
+  return err_best<=tol;
 }
 
 static long int mpc_element_is_linear( long int name )
@@ -936,6 +1042,202 @@ static long int mpc_closest_weights( double point[], double coords[],
   return mpc_closest_tensor( point, coords, name, nnol, weight, dist );
 }
 
+// mpc_element_group (BACKLOG C127, = Professional 02-08-2026): a master
+// element that contains the node within eps_iso, with the factors of the
+// clamped location. Simplex masters: the negative barycentric coordinates
+// are set to zero and the others renormalized (a node 4.e-4 outside the
+// edge of a unit tria3: 0.5002 0.4998). A tria3 (2D) / tet4 (3D) accepts
+// a node outside when that renormalized point is closer than eps_iso
+// times the shortest edge (C148-TRIA3-WINDOW, C149); the tria6 / tet10
+// keep the point_el window (which accepts no node outside a tet10).
+// Tensor-product masters
+// (mpc_polish_dims): a node inside gets the shape functions at its
+// Gauss-Newton isoparametric location; a node outside is accepted when
+// its Euclidean distance to the element is below eps_iso times the
+// shortest distance between neighbouring element nodes, with the shape
+// functions at its closest point of the element (C148, = Professional
+// 02-08-2026, which approximates the closest point to about 5.e-5). Other masters:
+// point_el as before. Returns 1 when the element contains the node, 2
+// when a tensor-product master accepts it from outside (*dist then
+// holds the distance), 0 otherwise.
+static long int mpc_inside_weights( double point[], double coords[],
+  double weight[], long int name, long int nnol, double eps_iso,
+  double *dist )
+
+{
+  long int nnx=0, nny=0, nnz=0, i=0, idim=0;
+
+  if ( ( name==-TRIA3 && ndim==2 ) || ( name==-TET4 && ndim==3 ) ) {
+    // linear simplex (C148-TRIA3-WINDOW, C149): signed barycentric
+    // coordinates; outside, the negative ones are set to zero and the
+    // others renormalized, and the node is accepted when that point is
+    // closer than eps_iso times the shortest edge (= Professional
+    // 02-08-2026 for the tria3; its tet4 takes the first three
+    // coordinates from unsigned volumes, which the GNU does not copy:
+    // DIVERGENCES C149-TET4-UNSIGNED-VOLUME)
+    long int nl = ndim + 1;
+    double a[9], b[3], L[4];
+    for ( idim=0; idim<ndim; idim++ ) {
+      b[idim] = point[idim] - coords[idim];
+      for ( long int k=0; k<ndim; k++ )
+        a[idim*ndim+k] = coords[(k+1)*ndim+idim] - coords[idim];
+    }
+    if ( !mpc_polish_solve( ndim, a, b ) ) return 0;
+    L[0] = 1.;
+    for ( long int k=0; k<ndim; k++ ) {
+      L[k+1] = b[k];
+      L[0] -= b[k];
+    }
+    long int inside = 1;
+    double sum = 0.;
+    for ( i=0; i<nl; i++ ) {
+      if ( L[i]<-1.e-12 ) inside = 0;
+      if ( L[i]<0. ) L[i] = 0.;
+      sum += L[i];
+    }
+    if ( sum<=0. ) return 0;
+    for ( i=0; i<nl; i++ ) weight[i] = L[i]/sum;
+    if ( inside ) return 1;
+    double edge_min = -1.;
+    for ( i=0; i<nl; i++ ) {
+      for ( long int j=i+1; j<nl; j++ ) {
+        double d2 = 0.;
+        for ( idim=0; idim<ndim; idim++ ) {
+          double d = coords[j*ndim+idim] - coords[i*ndim+idim];
+          d2 += d*d;
+        }
+        if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
+      }
+    }
+    double d2 = 0.;
+    for ( idim=0; idim<ndim; idim++ ) {
+      double x = 0.;
+      for ( i=0; i<nl; i++ ) x += weight[i]*coords[i*ndim+idim];
+      d2 += ( x-point[idim] )*( x-point[idim] );
+    }
+    double d = sqrt( d2 );
+    if ( !( d<eps_iso*edge_min ) ) return 0;
+    *dist = d;
+    return 2;
+  }
+
+  if ( name==-TRIA3 || name==-TRIA6 || name==-TET4 || name==-TET10 ) {
+    if ( !point_el( point, coords, weight, name, nnol, eps_iso ) ) return 0;
+    long int linear = ( name==-TRIA3 || name==-TET4 );
+    long int nl = ( name==-TRIA3 || name==-TRIA6 ) ? 3 : 4;
+    long int corner_tria6[3] = { 0, 2, 5 }, corner_tet10[4] = { 0, 2, 5, 9 };
+    double L[4], corner_coords[4*MDIM];
+    if ( linear ) {
+      for ( i=0; i<nl; i++ ) L[i] = weight[i];
+    }
+    else {
+      for ( i=0; i<nl; i++ ) {
+        long int c = ( nl==3 ) ? corner_tria6[i] : corner_tet10[i];
+        for ( idim=0; idim<ndim; idim++ )
+          corner_coords[i*ndim+idim] = coords[c*ndim+idim];
+      }
+      if ( !point_el( point, corner_coords, L, nl==3 ? -TRIA3 : -TET4, nl,
+           eps_iso ) ) return 1;   // keep the quadratic point_el weights
+    }
+    double sum = 0.;
+    for ( i=0; i<nl; i++ ) {
+      if ( L[i]<0. ) L[i] = 0.;
+      sum += L[i];
+    }
+    if ( sum<=0. ) return 1;
+    for ( i=0; i<nl; i++ ) L[i] /= sum;
+    if ( linear ) {
+      for ( i=0; i<nl; i++ ) weight[i] = L[i];
+    }
+    else if ( nl==3 ) {
+      weight[0] = (2.*L[0]-1.)*L[0];
+      weight[1] = 4.*L[0]*L[1];
+      weight[2] = (2.*L[1]-1.)*L[1];
+      weight[3] = 4.*L[2]*L[0];
+      weight[4] = 4.*L[1]*L[2];
+      weight[5] = (2.*L[2]-1.)*L[2];
+    }
+    else {
+      weight[0] = (2.*L[0]-1.)*L[0];
+      weight[1] = 4.*L[0]*L[1];
+      weight[2] = (2.*L[1]-1.)*L[1];
+      weight[3] = 4.*L[2]*L[0];
+      weight[4] = 4.*L[1]*L[2];
+      weight[5] = (2.*L[2]-1.)*L[2];
+      weight[6] = 4.*L[0]*L[3];
+      weight[7] = 4.*L[1]*L[3];
+      weight[8] = 4.*L[2]*L[3];
+      weight[9] = (2.*L[3]-1.)*L[3];
+    }
+    return 1;
+  }
+
+  mpc_polish_dims( name, &nnx, &nny, &nnz );
+  if ( nnx<=0 ) {
+    if ( !point_el( point, coords, weight, name, nnol, eps_iso ) ) return 0;
+      // quadratic prisms: machine-precision weights (C133)
+    mpc_prism_polish( point, coords, name, nnol, weight );
+    return 1;
+  }
+
+  // inside the element: the shape functions at the inverted location
+  double iso[3];
+  if ( mpc_iso_invert( point, coords, name, nnol, iso ) ) {
+    long int inside = 1;
+    for ( i=0; i<3; i++ )
+      if ( scalar_dabs( iso[i] )>1.+1.e-12 ) inside = 0;
+    if ( inside ) {
+      for ( i=0; i<3; i++ ) {
+        if ( iso[i]>1. ) iso[i] = 1.;
+        if ( iso[i]<-1. ) iso[i] = -1.;
+      }
+      mpc_polish_weights( iso, nnx, nny, nnz, weight );
+      return 1;
+    }
+  }
+
+  // outside: the window is eps_iso times the shortest distance between
+  // two neighbouring nodes of the element (the corner edge of a quad4 /
+  // hex8, half of it on a quad9 with mid-side nodes; C148, measured on
+  // the Professional 02-08-2026)
+  long int nn[3] = { nnx, nny, nnz };
+  double edge_min = -1.;
+  for ( long int iz=0; iz<nnz; iz++ ) {
+    for ( long int iy=0; iy<nny; iy++ ) {
+      for ( long int ix=0; ix<nnx; ix++ ) {
+        long int ijk[3] = { ix, iy, iz }, inol = ix + nnx*( iy + nny*iz );
+        for ( long int j=0; j<3; j++ ) {
+          if ( ijk[j]+1>=nn[j] ) continue;
+          long int jnol = inol + ( j==0 ? 1 : ( j==1 ? nnx : nnx*nny ) );
+          double d2 = 0.;
+          for ( idim=0; idim<ndim; idim++ ) {
+            double d = coords[jnol*ndim+idim] - coords[inol*ndim+idim];
+            d2 += d*d;
+          }
+          if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
+        }
+      }
+    }
+  }
+  double window = eps_iso*edge_min;
+  if ( window<=0. ) return 0;
+  // cheap rejection: the bounding box widened by the window
+  for ( idim=0; idim<ndim; idim++ ) {
+    double lo = coords[idim], hi = coords[idim];
+    for ( i=1; i<nnol; i++ ) {
+      lo = scalar_dmin( lo, coords[i*ndim+idim] );
+      hi = scalar_dmax( hi, coords[i*ndim+idim] );
+    }
+    if ( point[idim]<lo-window || point[idim]>hi+window ) return 0;
+  }
+  // the shape functions at the closest point of the element
+  double d = 0.;
+  if ( !mpc_closest_tensor( point, coords, name, nnol, weight, &d ) ) return 0;
+  if ( !( d<window ) ) return 0;
+  *dist = d;
+  return 2;
+}
+
 // the dofs an mpc generator ties (indices into dof_label, in dof
 // order): the principal dofs, restricted to the dof keywords dof_sel[]
 // when ndof_sel>0 (mpc_element_group_dof, control_mesh_truss_distribute_mpc_dof)
@@ -1185,13 +1487,18 @@ static void mpc_element_group_index( long int ieg, long int start_index,
               &coords_m[jnol*ndim], ldum, VERSION_NORMAL, GET );
           }
           if ( pass==0 ) {
-            if ( point_el( coord, coords_m, weight, name_m, nnol_m,
-                eps_iso ) ) {
-              // machine-precision factors (DIAG §21): point_el's
-              // finite-difference descent stops ~2.4e-8 short
-              mpc_weights_polish( coord, coords_m, weight, name_m,
-                nnol_m );
-              found = 1;
+            // machine-precision factors (DIAG §21); a containing element wins; otherwise the closest element
+            // that accepts the node from outside (C148)
+            double dist = 0.;
+            long int in = mpc_inside_weights( coord, coords_m, weight,
+              name_m, nnol_m, eps_iso, &dist );
+            if ( in==1 ) found = 1;
+            else if ( in==2 && ( dist_best<0. || dist<dist_best ) ) {
+              dist_best = dist;
+              name_best = name_m; nnol_best = nnol_m;
+              for ( jnol=0; jnol<=nnol_m; jnol++ ) el_best[jnol] = el_m[jnol];
+              for ( jnol=0; jnol<nnol_m; jnol++ )
+                weight_best[jnol] = weight[jnol];
             }
           }
           else {
@@ -1221,7 +1528,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
             }
           }
         }
-        if ( pass==1 && dist_best>=0. ) {
+        if ( !found && dist_best>=0. ) {
           name_m = name_best; nnol_m = nnol_best;
           for ( jnol=0; jnol<=nnol_m; jnol++ ) el_m[jnol] = el_best[jnol];
           for ( jnol=0; jnol<nnol_m; jnol++ ) weight[jnol] = weight_best[jnol];
@@ -1609,6 +1916,21 @@ void mpc_node_apply( void )
     }
     mpc_applied_n = 0;
   }
+  for ( long int ig : mpc_value_applied ) {
+    long int ig_nod = ig / npuknwn, ig_puk = ig % npuknwn;
+    if ( db_active_index( NODE, ig_nod, VERSION_NORMAL ) )
+      db_int( NODE_BOUNDED, ig_nod, VERSION_NORMAL )[ig_puk] = 0;
+  }
+  mpc_value_applied.clear();
+  // slave dofs bounded by a tie of THIS pass (a second record on the same
+  // slave, such as the per-element duplicates of mpc_linear_quadratic,
+  // must not read the first one as a direct prescription)
+  std::vector<char> pass_bounded;
+  {
+    long int max_node_p = -1;
+    db_max_index( NODE, max_node_p, VERSION_NORMAL, GET );
+    pass_bounded.assign( ( 1 + max_node_p ) * npuknwn, 0 );
+  }
 
   for ( impc=0; impc<=max_mpc; impc++ ) {
     if ( db_active_index( MPC_NODE_NUMBER, impc, VERSION_NORMAL ) ) {
@@ -1649,8 +1971,14 @@ void mpc_node_apply( void )
 
       // factors (manual 6.874): same order as the master dofs; missing
       // factors default to 1
-      double *master_factors = get_new_dbl( nmaster );
-      for ( i=0; i<nmaster; i++ ) master_factors[i] = 1.;
+      // C25: the buffer holds the whole record, which may list more
+      // factors than master dofs (clamped below)
+      long int nfac_buf = nmaster;
+      if ( db_active_index( MPC_NODE_FACTOR, impc, VERSION_NORMAL ) &&
+           db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL )>nfac_buf )
+        nfac_buf = db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL );
+      double *master_factors = get_new_dbl( nfac_buf );
+      for ( i=0; i<nfac_buf; i++ ) master_factors[i] = 1.;
       long int length_fac = 0;
       db( MPC_NODE_FACTOR, impc, idum, master_factors, length_fac,
         VERSION_NORMAL, GET_IF_EXISTS );
@@ -1676,25 +2004,33 @@ void mpc_node_apply( void )
       // the eligibility inputs, evaluated per pass: the slave dof is free
       // unless a DIRECT bounda record of the current pass owns it (the
       // per-pass clearing above removed the flags the mpc machinery itself
-      // set on earlier passes), and all master dofs are free unknowns.
-      // Ties touching a directly prescribed dof keep the value-constrained
-      // semantics (measured byte-identical: mpc1 Dirichlet master, mpc8
-      // bounda'd slave).
+      // set on earlier passes), and the master nodes exist with at least
+      // one free master dof. A directly prescribed slave or an all-bounded
+      // master set keeps the value-constrained semantics (measured
+      // byte-identical: mpc1 Dirichlet master, mpc8 bounda'd slave).
       long int slave_free = 1;
       if ( db_active_index( NODE, node_0, VERSION_NORMAL ) ) {
         long int *nb = db_int( NODE_BOUNDED, node_0, VERSION_NORMAL );
         if ( nb[ipuknwn_0] ) slave_free = 0;
       }
-      long int masters_free = 1;
+      // C128: a tie with some bounded masters is eligible too when at least
+      // one master is free (solve() folds the slave row into the free
+      // masters only; a bounded master has no increment). Before C128 such
+      // ties stayed value-constrained and converged one iteration behind
+      // (Professional truss13: 3.87 / 6.13 with 2 iterations, Professional
+      // 5 / 5). A tie whose masters are all bounded (mpc1) is a known value
+      // and stays value-constrained.
+      long int masters_free = 1, masters_any_free = 0;
       for ( i=0; i<nmaster; i++ ) {
         if ( !db_active_index( NODE, master_nodes[i], VERSION_NORMAL ) )
           masters_free = 0;
         else {
           long int *nbm = db_int( NODE_BOUNDED, master_nodes[i],
             VERSION_NORMAL );
-          if ( nbm[master_dofs[i]/nder] ) masters_free = 0;
+          if ( !nbm[master_dofs[i]/nder] ) masters_any_free = 1;
         }
       }
+      if ( !masters_any_free ) masters_free = 0;
 
       // energy-consistent elimination: register the ELIGIBLE ties in the
       // slave map consumed by solve() (only when the slave node still
@@ -1711,8 +2047,9 @@ void mpc_node_apply( void )
       // - the -veln generated free ties (from_bounda, validation_8),
       // - explicit user records with a free slave and free masters
       //   (mpc9; condensed diagonal K22+K33 = 11/6, v2 = 5/11).
-      // Ties touching a DIRECTLY bounded dof (mpc7's bounded master, mpc1's
-      // master, mpc8's slave) stay value-constrained in every class.
+      // Ties with a DIRECTLY bounded slave (mpc8) or with only bounded
+      // masters (mpc1) stay value-constrained in every class; ties with
+      // some bounded and some free masters are eliminated (C128).
       {
         long int already = 0, ig0 = node_0*npuknwn + ipuknwn_0;
         for ( long int it=0; it<mpc_tie_count; it++ )
@@ -1794,16 +2131,28 @@ void mpc_node_apply( void )
 
       // apply: bound the slave dof and set its value from the current
       // master values (VERSION_NEW). Nodes that no longer exist (mesh
-      // deletion) are skipped. A -veln generated tie whose slave dof an
-      // explicit bounda record of the current pass already bounded is
-      // INERT: the direct prescription wins and the tie value is never
-      // forced on the dof (measured on the Professional binary at the
-      // inflow corner of the -veln wall).
+      // deletion) are skipped. A tie whose slave dof an explicit bounda
+      // record of the current pass already bounded is INERT: the direct
+      // prescription wins and the tie value is never forced on the dof.
+      // Measured on the Professional binary for the -veln generated ties
+      // (inflow corner of the -veln wall) and, C153 (2026-12-03,
+      // Professional 02-08-2026), for every other tie: other/mpc8 (user
+      // record, prescribed slave node 1 velx 0, force 0.5) and
+      // mpc_element_group_closest3 (prescribed slaves 8 9 10 stay 0).
       if ( db_active_index( NODE, node_0, VERSION_NORMAL ) ) {
         long int *node_bounded = db_int( NODE_BOUNDED, node_0,
           VERSION_NORMAL );
         double *new_node_dof = db_dbl( NODE_DOF, node_0, VERSION_NEW );
-        if ( !( from_bounda==-YES && node_bounded[ipuknwn_0] ) ) {
+        long int ig_s = node_0*npuknwn + ipuknwn_0;
+        long int direct = node_bounded[ipuknwn_0] &&
+          !( ig_s<(long int)pass_bounded.size() && pass_bounded[ig_s] );
+        if ( !direct ) {
+          if ( ig_s<(long int)pass_bounded.size() && !pass_bounded[ig_s] ) {
+            pass_bounded[ig_s] = 1;
+            // cleared again at the next pass (an eliminated tie is also in
+            // mpc_applied; clearing a flag twice is harmless)
+            mpc_value_applied.push_back( ig_s );
+          }
           node_bounded[ipuknwn_0] = 1;
           double value = 0.;
           for ( i=0; i<nmaster; i++ ) {
@@ -2289,7 +2638,11 @@ void mesh_truss_distribute_mpc( void )
       if ( processed[truss] ) continue;
       if ( !db_active_index( ELEMENT, truss, VERSION_NORMAL ) ) continue;
       db( ELEMENT, truss, el, ddum, length, VERSION_NORMAL, GET );
-      if ( el[0]!=-TRUSS || length!=3 ) continue;
+      // trusses and, the manual "special option" (6.245), truss_beams:
+      // a truss_beam is split into truss_beams (Professional 02-08-2026,
+      // C170)
+      if ( ( el[0]!=-TRUSS && el[0]!=-TRUSSBEAM ) || length!=3 ) continue;
+      long int truss_name = el[0];
       long int group = 0;
       db( ELEMENT_GROUP, truss, &group, ddum, ldum, VERSION_NORMAL,
         GET_IF_EXISTS );
@@ -2400,7 +2753,7 @@ void mesh_truss_distribute_mpc( void )
       for ( k=0; k<npiece; k++ ) {
         if ( !keep[k] ) continue;
         long int lo = alias[k], hi = alias[k+1];
-        long int el_new[3] = { -TRUSS, split_node( lo ), split_node( hi ) };
+        long int el_new[3] = { truss_name, split_node( lo ), split_node( hi ) };
         new_element++;
         length = 3;
         create_element( truss, new_element, el_new, length, VERSION_NORMAL,

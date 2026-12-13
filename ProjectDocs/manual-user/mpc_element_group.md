@@ -29,7 +29,9 @@ mpc_element_group_geometry     <index> -geometry_line <n> ...
 Generated ties use the same records as
 [mpc_node_number](mpc_node_number.md) (slave dof = linear combination of
 master dofs, slave treated as a known/bounded quantity) and are
-re-created automatically when the mesh changes.
+re-created automatically when the mesh changes. A generated slave dof that
+is also prescribed by `bounda_dof` keeps the prescribed value: its tie is
+ignored, as in the Professional 02-08-2026 (C153).
 
 ## Switches
 

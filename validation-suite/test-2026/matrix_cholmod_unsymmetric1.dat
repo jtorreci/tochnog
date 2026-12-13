@@ -1,0 +1,38 @@
+(
+SuiteSparse CHOLMOD on a NON-symmetric system (GNU extension,
+2026-12-07): -matrix_cholmod measures the symmetry of the assembled
+matrix; this one is not symmetric (the GNU velocity-stress system of
+mesh_activate_gravity_time1), so the run warns once and solves every
+step with UMFPACK. Same model and targets as mesh_activate_gravity_time1
+(Professional 02-08-2026 post_point values, 50 steps, gravity
+activation from the bottom).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_stress
+end_initia
+geometry_line 10 0. 0. 1. 0. 1.e-4
+group_type 0  -materi
+group_materi_elasti_young   0  1.0e6
+group_materi_density   0  1.0
+bounda_dof 1  -geometry_line 10 -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10  0. 1.
+post_point 1  0. 0.25
+post_point 2  0. 1.
+control_mesh_macro 10   -rectangle 0 2 21
+control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
+control_timestep  10  1.e-2 0.5
+control_solver 10 -matrix_cholmod
+target_item 1  -post_point_dof 1 -veliy
+target_value 1  -9.375000000718e-07 5.e-9
+target_item 2  -post_point_dof 1 -vely
+target_value 2  -2.500000000765e-06 1.e-9
+target_item 3  -post_point_dof 1 -sigyy
+target_value 3  -2.5 1.e-5
+target_item 4  -post_point_dof 2 -veliy
+target_value 4  -1.250000000107e-06 5.e-9
+end_data

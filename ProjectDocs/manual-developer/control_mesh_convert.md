@@ -13,53 +13,85 @@
   in `tochnog.h` / `tochnog-mod.h` (kept in sync), between
   `CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO` and `CONTROL_MESH_KEEP_ELEMENT`.
 
-## Algoritmo (bar2 -> quad4, bar3 -> quad6)
+## Algorithm
 
-Para cada elemento `-bar2`/`-bar3` cuyo grupo tiene `group_interface -yes`:
+Candidates (`interface_convert_candidate()`): `-bar2`/`-bar3` lines and,
+in 3D only, the `-tria3`/`-quad4`/`-quad8` faces of a group with
+`group_interface -yes`. `interface_convert()` runs on every step
+(`top.cc`, `task==YES`); it stays idempotent because a converted element
+is no longer a candidate. C50 (2026-11-26): the 3D face names used to be
+accepted in 2D, so the `-quad4` that a 2D `-bar2` becomes was converted
+again on the next step into an 8-node `-hex8` with zero interface stress.
 
-1. Leer los nodos {a,b} (lado 1 de la interfaz) — 2 nodos para el bar2,
-   3 para el bar3 (2D cuadrático).
-2. Calcular la normal perpendicular a la línea a-b (2D).
-3. Crear ns1 nodos nuevos {a',b',...} = copias de los del lado 1
-   desplazados `shift` en la normal (`shift = 0.01 * length(a-b)`;
-   el tangent se normaliza antes, así que shift queda 0.01 constante —
-   la posición exacta de los duplicados es físicamente irrelevante para
-   la penalización). Copiar NODE, NODE_START_REFINED, NODE_DOF,
-   NODE_DOF_START_REFINED (patrón de generate.cc).
-4. Reescribir el elemento como `-quad4` {a,b,a',b'} o `-quad6`
-   {a,b,c,a',b',c'} (3+3 nodos).
-5. Reconectar vecinos: para cada elemento que comparte TODOS los nodos
-   del lado 1 y NO está en `control_mesh_convert_element_group`,
-   reemplazar esos nodos por sus duplicados. El test del centroide (dot
-   con la normal > 0) selecciona solo el bloque del lado +normal: el
-   bloque del lado -normal conserva los nodos originales.
-6. `mesh_has_changed(VERSION_NORMAL)` si se convirtió al menos un elemento.
+1. **Normal** (`interface_convert_normal()`): 2D line n = (t_y, -t_x),
+   the right of the bar direction; 3D line z x t; 3D face e1 x e2 of the
+   first two record edges.
+2. **Pre-pass**, per candidate, from the volumes that share its whole
+   record (centroid side of the normal):
+   - with `control_mesh_convert_element_group`: the listed volumes must
+     lie on exactly one side, otherwise the run stops with the
+     Professional message "Error, an interface element could not be
+     correctly generated for CONTROL_MESH_CONVERT."; `dup_sign` = that
+     side, `side1_dup` = 1, except when the group of the lowest-numbered
+     sharing volume (`gr_min_plus` / `gr_min_minus`) first appears at a
+     position > 0 of the list: `side1_dup` = 0 (C50-MULTIGROUP-SIDE1);
+   - without the record: `dup_sign` = +1; `side1_dup` = 1 when the
+     lowest-numbered sharing volume lies on the +n side.
+3. **Duplicates**: one coincident copy per interface node (zero
+   thickness), with NODE, NODE_START_REFINED, NODE_DOF and
+   NODE_DOF_START_REFINED copied. The first interface element that holds
+   the node reconnects the duplicate into the listed volumes that contain
+   the node, or without a list into the volumes whose centroid lies on
+   the +n side.
+4. **Record**: `-quad4` / `-quad6` / `-prism6` / `-hex8`, side 1 then
+   side 2 in the record order of the line or face; side 1 = the
+   duplicates when `side1_dup`, else the originals. No slot reordering:
+   `interface_element()` orients the normal from the geometry
+   (`interface_orient_normal`, C60). The old transposition of slots 0
+   and 1 twisted the tensor-ordered quad face.
+5. `-quad8` (3D) -> `-hex18`: side 1 in the quad9 tensor order with the
+   face centre node; reconnection by the same list / +n rule; with a
+   group list side 1 is the duplicate side, without it the verified
+   `interface_quad8_hex20` layout (side 1 = originals) is kept (the
+   group-list layout of the hex18 was not measured on the Professional).
+6. `mesh_has_changed(VERSION_NORMAL)` when at least one element was
+   converted.
 
-NOTA (verificada contra el binario del Professional 25-10-2023, .dbs de
-interface_bar2_quad4/interface_bar3_quad8): el Professional crea los
-duplicados CON LAS MISMAS coordenadas (interfaz de espesor cero) y los
-asigna al bloque del lado -normal (el bloque +normal conserva los nodos
-originales); el GNU los desplaza 0.01 y los asigna al bloque del lado
-+normal. La física de penalización por pares es la misma (los tests del
-corpus pasan con rc=0 y valores idénticos al Pro en ~1e-7); solo cambia
-el layout de numeración del .dbs.
+Professional 02-08-2026 probes (C50, 2D bar2 and extruded 3D; list 0 /
+1 / none / both / a group on neither side; swapped element numbers;
+reversed bar): the 14 runs give the Professional connectivity and
+interface stress (-1.833333 in compression). Tests
+`validation-suite/test-2026/interface_convert_*` (7).
 
-## Detalles
+## Details
 
-- `interface_element()` admite `-bar2` no convertido (degenerado: nodo 0 =
-  lado 1, nodo 1 = lado 2) para no abortar si un bar2 de interfaz llega al
-  ensamblaje sin conversión. El `-quad6` (3+3, pesos Lobatto 1/6,4/6,1/6,
-  historias por IP) ya existía en `interface_element()`.
-- La conversión es idempotente: en pasos posteriores el elemento ya es
-  `-quad4`/`-quad6`/`-prism6`/`-hex8`/`-hex18`, no se re-convierte.
-- El bar3 2D necesita que los sólidos adyacentes sean cuadráticos: los
-  `-quad8` del input se convierten a `-quad9` ANTES (mesh_convert_quad8,
-  ver manual quad8.md) — el orden en step_start es convert quad8 ->
-  convert hex20 -> extrude -> interface_convert.
-- En 3D un `-bar3` de interfaz se trataría como línea (rama bar2 3D de la
-  normal), pero no hay caso de corpus; el elemento cuadrático facial 3D es
-  la familia `-quad8` interface -> `-hex18` (implementado, ver
-  hex18.md).
+- `interface_element()` accepts an unconverted `-bar2` (degenerate: node
+  0 = side 1, node 1 = side 2) so a bar2 interface that reaches the
+  assembly unconverted does not abort. The `-quad6` (3+3, Lobatto weights
+  1/6, 4/6, 1/6, histories per integration point) already existed.
+- The 2D `-bar3` needs quadratic solids: the `-quad8` of the input are
+  converted to `-quad9` first (mesh_convert_quad8, see quad8.md); the
+  step_start order is convert quad8 -> convert hex20 -> extrude ->
+  interface_convert.
+- In 3D a `-bar3` interface is handled by the line branch of the normal,
+  with no corpus case; the 3D quadratic facial element is the `-quad8`
+  -> `-hex18` family (see hex18.md).
+
+## Differences with the Professional version
+
+- C50-MULTIGROUP-SIDE1 closed 2026-12-06 (= Professional): 34
+  Professional 02-08-2026 probes (scratch c50; lists `0`, `1`, `7 0`,
+  `7 1`, `0 7`, `1 7`, `1 3`, `3 1`, `0 3`, `3 0`, `7 3 0`, `7 0 3`,
+  `3 7 1`, `0 0`, `7 0 0` and the both-sides errors; swapped element
+  numbers, a reversed bar, the bar numbered first, the extruded hex8
+  case) give the first-position rule of step 2; GNU element records =
+  Professional in all of them. The rule is empirical: no Professional
+  case with two volumes on the listed side was measured. Tests
+  `interface_convert_2d_group_order1`, `interface_convert_3d_group_order1`
+  (RED on the base).
+- The `-hex18` layout with a group list matches the Professional (C50
+  verifier); the face-centre node numbering of the hex20 -> hex27 step
+  differs (pre-existing).
 
 ## Pendiente
 
@@ -67,7 +99,32 @@ el layout de numeración del .dbs.
   and `control_mesh_convert_tria6_tria3` (F5 T4 U5b) are implemented in
   their own records; see
   [control_mesh_convert_quad9_quad6](control_mesh_convert_quad9_quad6.md).
-- Not implemented in `control_mesh_convert` (manual 6.158): `-tria6` 3D to
-  an interface `-prism12`, and `-prism15` to `-prism12` (interface) or
-  `-prism18` (not an interface). The `-prism18` element exists since F5 T4
-  U9b ([prism18](prism18.md)); the continuum `-prism12` is F5 T4 U9c.
+- Not implemented (manual 6.158): 2D `-quad8` / `-quad9` to an interface
+  `-quad6`, 3D `-quad9` and `-hex20` to an interface `-hex18`.
+
+## Prisms (C133, 2026-12-09)
+
+- `mesh_convert_prism15()` (mesh.cc), called by `interface_convert()`
+  once the `-yes` record is found, before the interface pre-pass:
+  - non-interface `-prism15` -> `-prism18`: three tria6 layers [c0 m01 c1
+    m20 m12 c2]: bottom (p0 p9 p1 p11 p10 p2), middle (p6 F01 p7 F20 F12
+    p8), top (p3 p12 p4 p14 p13 p5); the lateral face centres F are the
+    average of the 4 face corners, deduplicated by coordinates (shared
+    faces), created in the order F01, F12, F20 after skipping two node
+    numbers per element: the Professional 02-08-2026 numbering (probe
+    c133c, element and node records equal);
+  - interface `-prism15` -> `-prism12` (its two tria6 sides; the three
+    vertical mid nodes are deleted by `mesh_delete_unused_nodes()`). The
+    Professional stops on such an input ("Error detected for data item :
+    node"): this follows the manual only.
+- `-tria6` (3D) interface -> `-prism12` in the linear path of
+  `interface_convert()` (`ns1` 6, per-node duplicates as the tria3);
+  `interface_convert_normal()` spans the face with the corners (record
+  slots 1, 3, 6), the first three slots being collinear.
+- `interface_element()`: an element type without interface support (e.g.
+  a non-converted `-prism15` interface) stops with "this element type is
+  not available as interface element (use control_mesh_convert)" instead
+  of the old `assert( name==-HEX8 )` abort.
+- Tests `control_mesh_convert_tria6_prism12_1` (records and stress =
+  Professional), `control_mesh_convert_prism15_prism12_1`,
+  `interface_prism15_error1`.

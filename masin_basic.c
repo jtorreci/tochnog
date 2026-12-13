@@ -135,34 +135,97 @@ static int mb_rate(const double *stress, double e, double s, const double *d,
   return 1;
 }
 
+/* Intergranular strain (Niemunis & Herle 1997) on the Appendix-C rate,
+ * group_materi_plasti_hypo_strain_intergranular: p[10..14] = R, m_R, m_T,
+ * beta_r, chi; p[15] = 1 switches it on; h = the intergranular strain
+ * (tensorial Voigt).  mb_rate gives fs (L:d + fd N |d|), so the linear
+ * part L:x = (rate(x) - rate(-x))/2 and N |d| = (rate(d) + rate(-d))/2.
+ *   rho = |h|/R (at most 1 in the stiffness), hh = h/|h|
+ *   hh:d > 0: dsig = [rho^chi m_T + (1-rho^chi) m_R] L:d
+ *                  + rho^chi (1 - m_T) (L:hh)(hh:d) + rho^chi N (hh:d)
+ *             dh = d - rho^beta_r hh (hh:d)
+ *   else:     dsig = [...] L:d + rho^chi (m_R - m_T) (L:hh)(hh:d),  dh = d */
+static int mb_rate_igs(const double *stress, double e, double s,
+  const double *h, const double *d, const double *p, double *dstress,
+  double *dsens, double *dh)
+{
+  double rp[6], rm[6], md[6], lh[6], hh[6], hp[6], hm[6], mh[6];
+  double nh, rho, rc, w, hd, g;
+  int i;
+  if (p[15] <= 0.0) {
+    /* no intergranular strain: the statev[0..5] slots stay as they are */
+    for (i=0; i<6; ++i) dh[i] = 0.0;
+    return mb_rate(stress, e, s, d, p, dstress, dsens);
+  }
+  for (i=0; i<6; ++i) md[i] = -d[i];
+  if (!mb_rate(stress, e, s, d, p, rp, dsens)) return 0;
+  if (!mb_rate(stress, e, s, md, p, rm, &g)) return 0;
+  nh = sqrt(mb_dot(h, h));
+  rho = nh/p[10];
+  if (rho > 1.0) rho = 1.0;
+  rc = pow(rho, p[14]);
+  w = rc*p[12] + (1.0-rc)*p[11];
+  hd = 0.0;
+  for (i=0; i<6; ++i) { hh[i] = nh > 0.0 ? h[i]/nh : 0.0; lh[i] = 0.0; }
+  if (nh > 0.0) {
+    for (i=0; i<6; ++i) mh[i] = -hh[i];
+    if (!mb_rate(stress, e, s, hh, p, hp, &g)) return 0;
+    if (!mb_rate(stress, e, s, mh, p, hm, &g)) return 0;
+    for (i=0; i<6; ++i) lh[i] = 0.5*(hp[i] - hm[i]);
+    hd = mb_dot(hh, d);
+  }
+  for (i=0; i<6; ++i) {
+    dstress[i] = w*0.5*(rp[i] - rm[i]);
+    if (hd > 0.0)
+      dstress[i] += rc*(1.0-p[12])*lh[i]*hd + rc*0.5*(rp[i] + rm[i]) *
+        (mb_dot(d, d) > 0.0 ? hd/sqrt(mb_dot(d, d)) : 0.0);
+    else
+      dstress[i] += rc*(p[11]-p[12])*lh[i]*hd;
+    dh[i] = d[i] - (hd > 0.0 ? pow(rho, p[13])*hh[i]*hd : 0.0);
+  }
+  return 1;
+}
+
 static int mb_integrate(const double *stress0, double e0, double s0,
-  const double *d, const double *p, double *stress, double *e, double *s)
+  const double *h0, const double *d, const double *p, double *stress,
+  double *e, double *s, double *hout)
 {
   /* Third-order Runge--Kutta gives a finite-increment integration while
    * retaining the Appendix-C rate law as the sole constitutive equation. */
   const int nsub = 32;
-  double st[6], s2[6], s3[6], k1[6], k2[6], k3[6], ds[6];
+  double st[6], s2[6], s3[6], k1[6], k2[6], k3[6];
+  double hv[6], h2[6], h3[6], q1[6], q2[6], q3[6], nh;
   double ee, e2, e3, de1, de2, de3, trd, h;
   double ss, ss2, ss3, g1, g2, g3, dg1, dg2, dg3;
   int i, k;
-  for (i=0; i<6; ++i) { st[i]=stress0[i]; ds[i]=d[i]/nsub; }
+  for (i=0; i<6; ++i) { st[i]=stress0[i]; hv[i]=h0[i]; }
   ee=e0; ss=s0; h=1.0/(double)nsub; trd=d[0]+d[1]+d[2];
   for (k=0; k<nsub; ++k) {
-    if (!mb_rate(st, ee, ss, d, p, k1, &g1)) return 0;
+    if (!mb_rate_igs(st, ee, ss, hv, d, p, k1, &g1, q1)) return 0;
     de1=(1.0+ee)*trd; dg1=g1;
-    for (i=0; i<6; ++i) s2[i]=st[i]+0.5*h*k1[i];
+    for (i=0; i<6; ++i) { s2[i]=st[i]+0.5*h*k1[i]; h2[i]=hv[i]+0.5*h*q1[i]; }
     e2=ee+0.5*h*de1; ss2=ss+0.5*h*dg1;
-    if (!mb_rate(s2, e2, ss2, d, p, k2, &g2)) return 0;
+    if (!mb_rate_igs(s2, e2, ss2, h2, d, p, k2, &g2, q2)) return 0;
     de2=(1.0+e2)*trd; dg2=g2;
-    for (i=0; i<6; ++i) s3[i]=st[i]-h*k1[i]+2.0*h*k2[i];
+    for (i=0; i<6; ++i) {
+      s3[i]=st[i]-h*k1[i]+2.0*h*k2[i]; h3[i]=hv[i]-h*q1[i]+2.0*h*q2[i];
+    }
     e3=ee-h*de1+2.0*h*de2; ss3=ss-h*dg1+2.0*h*dg2;
-    if (!mb_rate(s3, e3, ss3, d, p, k3, &g3)) return 0;
+    if (!mb_rate_igs(s3, e3, ss3, h3, d, p, k3, &g3, q3)) return 0;
     de3=(1.0+e3)*trd; dg3=g3;
-    for (i=0; i<6; ++i) st[i]+=h*(k1[i]+4.0*k2[i]+k3[i])/6.0;
+    for (i=0; i<6; ++i) {
+      st[i]+=h*(k1[i]+4.0*k2[i]+k3[i])/6.0;
+      hv[i]+=h*(q1[i]+4.0*q2[i]+q3[i])/6.0;
+    }
     ee += h*(de1+4.0*de2+de3)/6.0;
     ss += h*(dg1+4.0*dg2+dg3)/6.0;
+    /* the explicit update can leave |h| slightly above R: back to R */
+    if (p[15] > 0.0) {
+      nh = sqrt(mb_dot(hv, hv));
+      if (nh > p[10]) for (i=0; i<6; ++i) hv[i] *= p[10]/nh;
+    }
   }
-  for (i=0; i<6; ++i) stress[i]=st[i];
+  for (i=0; i<6; ++i) { stress[i]=st[i]; hout[i]=hv[i]; }
   *e=ee; *s=ss;
   return 1;
 }
@@ -172,15 +235,16 @@ void masin_basic_umat(double *stress, double *statev, double *ddsdde,
   int *error)
 {
   double s0[6], sp[6], sm[6], ep, em, dp[6], dm[6], eps, e0, sens0;
-  double sensp, sensm;
+  double sensp, sensm, h0[6], hp[6];
   int i, j;
   (void)dtime; (void)nprops; (void)testing;
   *error=0;
   for (i=0; i<6; ++i) s0[i]=stress[i];
   e0=statev[6];
   sens0=statev[13];
-  if (!mb_integrate(s0, e0, sens0, dstran, props, stress, &statev[6],
-      &statev[13])) {
+  for (i=0; i<6; ++i) h0[i]=statev[i];
+  if (!mb_integrate(s0, e0, sens0, h0, dstran, props, stress, &statev[6],
+      &statev[13], statev)) {
     *error=10;
     return;
   }
@@ -191,8 +255,9 @@ void masin_basic_umat(double *stress, double *statev, double *ddsdde,
   for (j=0; j<6; ++j) {
     for (i=0; i<6; ++i) { dp[i]=dstran[i]; dm[i]=dstran[i]; }
     dp[j]+=eps; dm[j]-=eps;
-    if (!mb_integrate(s0, e0, sens0, dp, props, sp, &ep, &sensp) ||
-        !mb_integrate(s0, e0, sens0, dm, props, sm, &em, &sensm)) continue;
+    if (!mb_integrate(s0, e0, sens0, h0, dp, props, sp, &ep, &sensp, hp) ||
+        !mb_integrate(s0, e0, sens0, h0, dm, props, sm, &em, &sensm, hp))
+      continue;
     for (i=0; i<6; ++i) ddsdde[i*6+j]=(sp[i]-sm[i])/(2.0*eps);
   }
 }

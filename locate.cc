@@ -24,7 +24,7 @@ void locate( void )
 
 {
   long int inod=0, max_node=0, idim=0, ldum=0, length=0, swit=0, 
-    idum[1], options_mesh[MDIM];
+    idum[1], options_mesh[MDIM], node_mesh[MDIM];
   double dtime=0., ddum[1], flow[MDIM],
     *new_node_dof=NULL, *tmp_node=NULL;
 
@@ -43,8 +43,10 @@ void locate( void )
         new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
         for ( idim=0; idim<ndim; idim++ ) 
           flow[idim] = new_node_dof[vel_indx+idim*nder];
+          // node_mesh overrules mesh per node (C163)
+        node_options_mesh( inod, options_mesh, node_mesh );
         for ( idim=0; idim<ndim; idim++ ) {
-          if ( options_mesh[idim]==-FOLLOW_MATERIAL )
+          if ( node_mesh[idim]==-FOLLOW_MATERIAL )
             tmp_node[inod*ndim+idim] += flow[idim] * dtime;
         }
       }

@@ -102,7 +102,7 @@ Professional al 0.4% y todo el desvío se abre en los 2 pasos de descarga
 (dt = 10*R, R = 1e-4); refinando dt ambos códigos convergen al mismo modelo
 (~-0.105) — el valor del Professional (-0.16291) es su integración gruesa
 de la reversión. Ver hypoplasticity_kernels.md (sección hypo3).
-Closed 2026-10-12 (F4 T6f) as class A divergence K14b: the converged
+Closed 2026-10-12 (F4 T6f) as class A divergence K14b, reverted 2026-12-13 (GNU = Professional at dt 1e-3, see below): the converged
 reference (Python integration) is -0.10466; see "Differences with the
 Professional version".
 
@@ -121,8 +121,7 @@ Professional version".
 
 ## Differences with the Professional version
 
-- **Strain reversal with intergranular strain (`hypo3`)** (deliberate
-  divergence, class A, project decision 2026-10-12; DIVERGENCES K14b).
+- **Strain reversal with intergranular strain (`hypo3`)** (class A K14b, project decision 2026-10-12, REVERTED 2026-12-13 by the owner: the GNU now integrates the intergranular strain with the Professional scheme and gives sigxx -0.16291 at dt 1e-3, = Professional; the converged reference -0.10466 stays as the dt 1e-5 guard `hypo_wolff_igs_oedometer2`, GNU -0.104993; a second-order scheme is planned, feature hypo-step-doubling T5). Former text:
   Oedometric von Wolffersdorff + intergranular strain test with a strain
   reversal (test-2014 `hypo3`). Converged reference (independent Python
   integration of the same law, manual 2.2.4): sigxx -0.10466. GNU: -0.1034
@@ -132,5 +131,46 @@ Professional version".
   `test-2026/hypo_wolff_igs_oedometer1/2` (wired in `scripts/build_safe.sh`;
   tolerances 2e-3 / 5e-4 absolute). No source change: the GNU substepping
   of the kernel `hypo.c` already converges to the reference. The printed history slots
-  (`hyhis*`) of `hypo3` still differ (AUDIT K14, open). Index:
+  (`hyhis*`): Professional definitions since 2026-12-06 (K14 closed,
+  see the K14 section below); those of `hypo3` differ only through its
+  stress path. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## K14 (2026-12-06): hyhis post-processing slots
+
+- `hypo.c`: `sigma_` keeps the stress at the start of the substep
+  (`sigma_start_stress`). At `L_mobilised` it writes two `__thread`
+  globals:
+  - `hypo_post_phimob`: the Mohr angle of (start + end)/2, the same
+    formula as the legacy `his[3]`;
+  - `hypo_post_msize`: sqrt(sum M^2) of the substep tangent `mmat`, which
+    includes the intergranular strain factors.
+
+  The last accepted substep leaves the values (a rejected substep is
+  always retried).
+- `hypoplas.cc`, after `hypo_`: only with `materi_plasti_hypo_history`,
+  8 slots, and not in the nonlocal search:
+  - von Wolffersdorff (`hypo_type 0`): `hyhis2` = phimob, `hyhis3` =
+    msize (the kernel left re there), `hyhis6` = 1 - re;
+  - every law with `use_epi`, ISA excepted: `hyhis7` = |new_epi|/R,
+    clamped at 1 like the kernel rho.
+- Measured on the Professional 02-08-2026 (`test/other/hypo1`, `2`,
+  `3`, `4`, `6`, `10`):
+  - phimob of the midpoint: `hypo10` (one step) 0.0923 exact; `hypo2` at
+    dt 1e-4 11.30556 (midpoint of the Professional stresses 11.30556, end
+    11.396);
+  - |M| with the factors: `hypo2` 133.33 against 133.50, `hypo4` 240.03
+    against 241.59, `hypo10` 333302 against 332629; the bare L gives
+    81.5 / 63.7 / 115207;
+  - density index 1 - re: `hypo1` 0.57473 against 0.57469;
+  - rho: `hypo4` 0.85901, `hypo6` 0.999393; `hypo2` 1 (the GNU delta
+    reaches 1.0046 R).
+- Projecting delta back onto |delta| = R in the kernel was tried and
+  rejected: `hypo2` sigxx moved from -0.17447 to -0.17488, further from
+  the Professional's -0.17284. Both programs converge to -0.17365 as
+  dt goes to 0.
+- Tests: `test-2026/hypo_wolff_history_slots1` (`hypo1`), `_slots2`
+  (`hypo4`), `_slots3` (`hypo2`, rho clamp) and
+  `hypo_niemunis_history_slots1` (`hypo6`).
+- Not measured: `group_materi_plasti_hypo_lowangles` (`hypo_type 1`)
+  keeps the kernel values (end angle, re in `hyhis3`).

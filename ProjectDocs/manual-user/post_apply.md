@@ -56,6 +56,6 @@ See also `control_post_element_force` and `control_post`.
 
 ## Differences with the Professional version
 
-None measured. The GNU has no `post_bounda_force_summed` /
-`post_solver_diagonal_*` records (the Professional keeps them with
+None measured. The GNU has no `post_solver_diagonal_*` records, and
+computes `post_bounda_force_summed` only when it is requested (the Professional keeps them with
 `post_apply -no`).

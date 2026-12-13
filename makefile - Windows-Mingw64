@@ -91,7 +91,7 @@ OFILES= adjust.o area.o \
 	damage.o data.o date.o \
 	database.o delete.o distri.o \
 	dof.o elasti.o elem.o \
-	error.o extrude.o failure.o \
+	error.o extrude.o failure.o rotate3d.o \
 	filter.o force.o general.o \
 	geometry.o geometry_moving.o generate.o \
 	groundda.o groundfl.o group.o \
@@ -134,7 +134,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	damage.$(OBJ) data.$(OBJ) date.$(OBJ) \
 	database.$(OBJ) delete.$(OBJ) distri.$(OBJ) \
 	dof.$(OBJ) elasti.$(OBJ) elem.$(OBJ) \
-	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) \
+	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) rotate3d.$(OBJ) \
 	filter.$(OBJ) force.$(OBJ) general.$(OBJ) \
 	geometry.$(OBJ) generate.$(OBJ) \
 	groundda.$(OBJ) groundfl.$(OBJ) group.$(OBJ) \
@@ -242,6 +242,9 @@ error.$(OBJ): error.$(SRC_CPP) tochnog.h
 
 extrude.$(OBJ): extrude.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)extrude.$(SRC_CPP)
+
+rotate3d.$(OBJ): rotate3d.$(SRC_CPP) tochnog.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)rotate3d.$(SRC_CPP)
 
 failure.$(OBJ): failure.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)failure.$(SRC_CPP)

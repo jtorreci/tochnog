@@ -245,20 +245,25 @@ void calculate( void )
       calcul_operat = calcul[icalcul*2+1];
 
       // post_calcul -materi_stress -force (manual Professional 6.913):
-      // the family is NODAL - reject the POST_LINE_DOF/POST_POINT_DOF/
-      // POST_QUADRILATERAL_DOF records (there is no element behind them
-      // to integrate over) and validate the configuration records once
-      // per record (calcul_force.cc).
-      if ( unknown==-MATERI_STRESS && labs(calcul_operat)==FORCE ) {
+      // the family is NODAL. A POST_POINT_DOF gets the nodal results
+      // interpolated at the point (below; C97, Professional 02-08-2026:
+      // post_point_dof_calcul = the shape-function interpolation of
+      // node_dof_calcul). POST_LINE_DOF / POST_QUADRILATERAL_DOF are
+      // rejected (not measured). The configuration records are validated
+      // once per record (calcul_force.cc).
+      long int calcul_force = ( unknown==-MATERI_STRESS &&
+        labs(calcul_operat)==FORCE );
+      if ( calcul_force ) {
         for ( itype=0; itype<NTYPE; itype++ ) {
+          if ( type_post_dof[itype]==POST_POINT_DOF ) continue;
           db_max_index( type_post_dof[itype], max_type_post,
             VERSION_NORMAL, GET );
           for ( ipost=0; ipost<=max_type_post; ipost++ ) {
             if ( db_active_index( type_post_dof[itype], ipost,
                  VERSION_NORMAL ) ) {
               pri( "Error: post_calcul -materi_stress -force is a NODAL "
-                   "calculation; POST_LINE_DOF/POST_POINT_DOF/"
-                   "POST_QUADRILATERAL_DOF records are not supported" );
+                   "calculation; POST_LINE_DOF/POST_QUADRILATERAL_DOF "
+                   "records are not supported" );
               exit(TN_EXIT_STATUS);
             }
           }
@@ -323,8 +328,29 @@ void calculate( void )
             else
               unknown_values[0] = ( calcul_scalar_indx>=0 ?
                 post_dof[calcul_scalar_indx] : 0. );
-            calculate_operat( unknown_values, -1, coord, post_dof, result, length_result );
-            calculate_modify( result, length_result );
+            if ( calcul_force ) {
+              // interpolate the -force items this record just stored in
+              // NODE_DOF_CALCUL (its last nitems values; already
+              // modified by calculate_modify per node)
+              long int nitems = post_calcul_materi_stress_force_items(),
+                pnodes[MNOL], pnnol=0, inol=0, nlen=0, i=0;
+              double pweight[MNOL], ncalc[DATA_ITEM_SIZE];
+              array_set( result, 0., nitems );
+              length_result = nitems;
+              if ( !post_point_locate( ipost, pnodes, pweight, pnnol ) )
+                continue;
+              for ( inol=0; inol<pnnol; inol++ ) {
+                nlen = 0;
+                if ( !db( NODE_DOF_CALCUL, pnodes[inol], idum, ncalc, nlen,
+                    VERSION_NORMAL, GET_IF_EXISTS ) || nlen<nitems ) continue;
+                for ( i=0; i<nitems; i++ )
+                  result[i] += pweight[inol]*ncalc[nlen-nitems+i];
+              }
+            }
+            else {
+              calculate_operat( unknown_values, -1, coord, post_dof, result, length_result );
+              calculate_modify( result, length_result );
+            }
             db( type_post_dof_calcul[itype], ipost, idum, dof_calcul, 
               length, VERSION_NORMAL, GET_IF_EXISTS );
             if ( length+length_result>DATA_ITEM_SIZE ) 
@@ -337,8 +363,12 @@ void calculate( void )
         }
       }
 
+      // item names <operator>_<unknown> (abs_temp, a_sig, n_sig, p_sig,
+      // va0_ept, ve0x_sig, s_sig, sd_ept) as the post_calcul_label of the
+      // Professional 02-08-2026 (probes k12; owner 2026-11-25: naming
+      // follows the Professional, K12; before: aept, va0sig, ...)
       if      ( labs(calcul_operat)==ABSOL ) {
-        strcpy( outname, "abs" );
+        strcpy( outname, "abs_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -348,7 +378,7 @@ void calculate( void )
         post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
       }            
       else if ( labs(calcul_operat)==AVERAGE ) {
-        strcpy( outname, "a" );
+        strcpy( outname, "a_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -358,7 +388,7 @@ void calculate( void )
         post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
       }
       else if ( labs(calcul_operat)==NEGATIVE ) {
-        strcpy( outname, "n" );
+        strcpy( outname, "n_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -368,7 +398,7 @@ void calculate( void )
         post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
       }
       else if ( labs(calcul_operat)==POSITIVE ) {
-        strcpy( outname, "p" );
+        strcpy( outname, "p_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -383,6 +413,7 @@ void calculate( void )
           strcpy( outname, "va" );
           long_to_a( idim, str );
           strcat( outname, str );
+          strcat( outname, "_" );
           strcat( outname, unknown_name );
           ncalcul++;
           strcpy( post_calcul_names[ncalcul-1], outname );
@@ -408,7 +439,9 @@ void calculate( void )
               assert( jdim==2 );
               strcat( outname, "z" );
             }
+            strcat( outname, "_" );
             strcat( outname, unknown_name );
+            strcat( outname_without_extension, "_" );
             strcat( outname_without_extension, unknown_name );
             ncalcul++;
             strcpy( post_calcul_names[ncalcul-1], outname );
@@ -421,7 +454,7 @@ void calculate( void )
         }
       }
       else if ( labs(calcul_operat)==SIZETOT ) {
-        strcpy( outname, "s" );
+        strcpy( outname, "s_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -431,7 +464,7 @@ void calculate( void )
         post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
       }
       else if ( labs(calcul_operat)==SIZEDEV ) {
-        strcpy( outname, "sd" );
+        strcpy( outname, "sd_" );
         strcat( outname, unknown_name );
         ncalcul++;
         strcpy( post_calcul_names[ncalcul-1], outname );
@@ -638,8 +671,7 @@ void calculate( void )
         // SCALARS section of print_vt.cc reads them one by one); the
         // -VECTOR marks group the item with its ndim component siblings
         // (print_vt.cc advances nval=MDIM for -VECTOR entries). Both
-        // layouts fit in MCALCUL=20 (9 and 16); the 3D block leaves only
-        // 4 slots for other post_calcul items (documented limitation).
+        // layouts fit in MCALCUL (95 since C138; 9 and 16 values).
         if ( ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
         else           { nforce_stems = 4; nforce_comp = 4; }
         for ( iforce=0; iforce<nforce_stems; iforce++ ) {
@@ -754,7 +786,7 @@ void calculate_operat( double unknown_values[], long int inod,
   double average=0., phim=0., d__1=0., d__2=0., tmax=0., tmin=0., 
     cohesion=0., tmp1=0., tmp2=0., a=0., b=0., c=0., x1=0., x2=0.,
     pres=0., static_pres=0., total_pres=0., location=0.,
-    prival[MDIM], privec[MDIM*MDIM], tmp_mat[MDIM*MDIM], 
+    prival[MDIM], privec[MDIM*MDIM], tmp_mat[MDIM*MDIM], tmp_mat2[MDIM*MDIM],
     dev_mat[MDIM*MDIM], workval[MDIM], workvec[MDIM*MDIM];
 
   if ( calcul_matrix )
@@ -767,10 +799,22 @@ void calculate_operat( double unknown_values[], long int inod,
 
   if ( calcul_matrix ) {
     array_move( unknown_values, tmp_mat, MDIM*MDIM );
-    matrix_jacobi( tmp_mat, MDIM, workval, workvec, idum );
+    matrix_jacobi( tmp_mat, MDIM, workval, tmp_mat2, idum );
+      // matrix_jacobi returns the eigenvectors as COLUMNS, sort() moves
+      // rows: transpose first, else a principal value got the vector of
+      // another one (simple shear: ve0 of -5 along (1,0,1); K12)
+    for ( idim=0; idim<MDIM; idim++ )
+      for ( jdim=0; jdim<MDIM; jdim++ )
+        workvec[idim*MDIM+jdim] = tmp_mat2[jdim*MDIM+idim];
     sort( workval, workvec );
-    array_move( workval, prival, MDIM );
-    array_move( workvec, privec, MDIM*MDIM );
+      // -prival / -privec: smallest principal value first, as the
+      // Professional 02-08-2026 (probe k12 b/c: stresses 10, -20, 5 ->
+      // va0 -20, va1 5, va2 10; ve0 along y; owner 2026-11-25, DIVERGENCES
+      // K12). sort() gives the largest first (also used by failure.cc).
+    for ( idim=0; idim<MDIM; idim++ ) {
+      prival[idim] = workval[MDIM-1-idim];
+      array_move( &workvec[(MDIM-1-idim)*MDIM], &privec[idim*MDIM], MDIM );
+    }
   }
   
   if      ( calcul_ecomplex ) {
@@ -933,10 +977,16 @@ void calculate_operat( double unknown_values[], long int inod,
     length_result = 1;
   }
   else if ( labs(calcul_operat)==DYNAMIC ) {
-    pres = ( groundflow_pressure ? dof[pres_indx] : 0. );
+    // without a level the static pressure is 0, so the dynamic pressure
+    // is the total one (GNU extension: the Professional 02-08-2026 stops
+    // with "STATIC_PRESSURE cannot be calculated without a
+    // GROUNDFLOW_PHREATIC_LEVEL*", K09)
+    total_pres = 0.;
     if ( calcul_phreatic_coord( inod, coord, dof, total_pres,
         static_pres, location ) )
       pres = total_pres - static_pres;
+    else
+      pres = ( groundflow_pressure ? total_pres : 0. );
     // node_dynamic_pressure: user override (manual Professional 6.886)
     db( NODE_DYNAMIC_PRESSURE, inod, idum, &pres, ldum, VERSION_NORMAL,
       GET_IF_EXISTS );

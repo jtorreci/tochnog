@@ -63,6 +63,14 @@ coefficients follow the same ordering as the space dimensions (1D: only
 | `_logarithmic_second ax bx cx dx ex fx gx ...` | `(ax+bx) e^(cx ln(dx (x+ex)/fx)) + gx` | 7 |
 | `_multi_linear z0 value0 z1 value1 ...` | multilinear table vs the vertical coordinate (1D: x, 2D: y, 3D: z) | pairs |
 
+Example — geostatic vertical stress from -154.96 at y = 0 to 0 at y = 8
+(linear interpolation between the pairs, constant outside them):
+
+```
+control_reset_dof                 101  -sigyy
+control_reset_value_multi_linear  101  0.0 -154.96 8.0 0.0
+```
+
 Example — reset `disx` to the x-coordinate:
 
 ```
@@ -87,6 +95,11 @@ For vertical stress -100 the void ratio is reset to 0.4, for -200 to
 
 ## Differences with the Professional version
 
+- Without any `control_reset_value_*` record the dofs are set to 0 (manual
+  6.350), as the Professional 02-08-2026 (test
+  `control_reset_dof_no_value1`). Before 2026-12-10 the GNU skipped such a
+  reset (BACKLOG C178).
+
 - `_exponent` and `_logarithmic_first` equal the Professional 02-08-2026
   (tests `control_reset_value_exponent1`, `_logarithmic_first1` and their
   `_error1` inputs). Before 2026-11-02 the GNU evaluated `b + c x d + e x`
@@ -94,4 +107,9 @@ For vertical stress -100 the void ratio is reset to 0.4, for -200 to
 - A reset at an index that also has a `control_timestep`: see
   [control_reset_dof_scoping](control_reset_dof_scoping.md) (DIVERGENCES
   RESET-TS).
+- `control_reset_value_dof` together with a spatial record
+  (`control_reset_value_linear`, ...) adds both terms at every node, as the
+  Professional 02-08-2026 (test `control_reset_value_dof_spatial1`: temp
+  1 / 3 / 5). Before 2026-12-08 the GNU read the spatial coefficients over
+  the dof diagram after the first node (BACKLOG C106).
 

@@ -47,10 +47,20 @@ independent Python implementation of the equations (explicit Euler) equals
 the GNU to 1e-8 for relaxation. The isotropic relaxation equals the Euler
 recursion of dp/dt = -sqrt3 Dr/kappa p (p/pe)^(1/Iv).
 
+- `hyhis3` (C120, 2026-12-01): `niemunis_visco_rate()` (`hypo.c`)
+  returns the Frobenius size of M rebuilt with delta_ik delta_jl in the
+  F^2 and b2 terms (`mm` itself keeps the symmetrised identity), and the
+  intergranular term takes the h:D >= 0 branch, as the von Wolffersdorff
+  `mmat` of the same file. Professional 02-08-2026 probes (scratch c120):
+  nu 0.1-0.3, mT 3, mR 8, rho 0, 0.52 and 0.9994, oedometric loading and
+  unloading, simple shear with and without compression: equal to about
+  1e-4 relative (the stress difference of the same probes). Before: |mm|
+  with the h:D > 0 branch (68.765 against 37.874 on `hypo6`). Tests
+  `group_materi_plasti_hypo_niemunis_visco_stiffness1`, `_stiffness2`.
+
 ## Differences with the Professional version
 
 - b2 < 0 rejected (class D NIEMUNIS-VISCO-B2).
-- `hyhis3` content (class B C120-NIEMUNIS-VISCO-HYHIS3).
 
 ## Pending
 

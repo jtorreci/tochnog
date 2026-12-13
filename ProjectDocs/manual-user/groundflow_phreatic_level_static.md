@@ -70,6 +70,13 @@ Full inputs: `validation-suite/test-2026/phreatic_static1.dat` and
 `phreatic_static_submerged1.dat` (level 10 m above the top of the column,
 with `force_edge_water` on the top).
 
+## Output of the switch in the .dbs
+
+`force_edge_water index -yes` (or `-no`) is printed in the `.dbs` as the
+keyword, `force_element_edge_water  index  -yes`, as the Professional
+prints it (since 2026-12-08, C91/C150; before, the internal enum number,
+which changed between builds). Test `force_edge_water_dbs_keyword1`.
+
 ## Differences with the Professional version
 
 The Professional 02-08-2026 applies the static pore pressure to the soil

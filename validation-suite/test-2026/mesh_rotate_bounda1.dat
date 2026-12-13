@@ -1,0 +1,66 @@
+( control_mesh_rotate in 2D: boundary conditions of the 3D run (BACKLOG
+  C46c, rotate3d.cc). Axisymmetric cylinder r <= 1, h = 1, swept over 60
+  degrees with 18 segments per 360 (3 elements). The 2D records become:
+  base -vely -> -velz, axis -velx -> -velx -vely = 0, the prescribed
+  outer radial velocity -velx 0.004 -> -velx -vely with
+  bounda_dof_cylindrical around the z axis; cut planes: vely = 0 at
+  theta 0, mpc velx = (cos 60/sin 60) vely at theta 60 (hoop velocity
+  zero). 2 steps in 2D, the sweep, 2 steps in 3D (t = 4). The field is
+  homogeneous: u_r = 0.016 r, u_z = -0.04 y, exact in both meshes.
+  The targets use the 2D dof names (disy is axial, the 3D disz).
+  Node 27 = node 9 at 40 deg: disx = 0.016 cos 40, axial -0.04;
+  node 32 = node 5 at 60 deg (mpc plane): disx = 0.0096 cos 60, axial
+  -0.02. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.6 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_memory 0 -total_linear
+geometry_line 0 0. 0. 1. 0. 1.e-6
+geometry_line 1 0. 1. 1. 1. 1.e-6
+geometry_line 2 0. 0. 0. 1. 1.e-6
+bounda_dof 0 -geometry_line 0 -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 2 -geometry_line 2 -velx
+bounda_time 2 0. 0. 100. 0.
+bounda_dof 1 -geometry_line 1 -vely
+bounda_time 1 0. -0.01 100. -0.01
+geometry_line 3 1. 0. 1. 1. 1.e-6
+bounda_dof 3 -geometry_line 3 -velx
+bounda_time 3 0. 0.004 100. 0.004
+control_timestep 5 1. 2.
+control_mesh_rotate 10 18
+control_mesh_rotate_angle 10 60.
+control_timestep 20 1. 2.
+target_item 0 -node_dof 9 -disx
+target_value 0 0.016 1.e-9
+target_item 1 -node_dof 9 -disy
+target_value 1 -0.04 1.e-9
+target_item 2 -node_dof 27 -disx
+target_value 2 0.0122567110899 1.e-9
+target_item 3 -node_dof 27 -disy
+target_value 3 -0.04 1.e-9
+target_item 4 -node_dof 32 -disx
+target_value 4 0.0048 1.e-9
+target_item 5 -node_dof 32 -disy
+target_value 5 -0.02 1.e-9
+end_data

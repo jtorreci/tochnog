@@ -1,0 +1,47 @@
+(
+BACKLOG C27: control_print_gmsh file names and append rules of the
+Professional 02-08-2026, probes q12mix / q13idx. Indices 0 and 2 -yes
+append to <base>.msh: mesh once, then $Comments + data blocks with the
+step tag 0, 1, 2, 3 = number of previous prints into that file. Index 1
+-separate_sequential writes <base>_0000.msh, <base>_0001.msh, a full
+file each with step 0, not advancing the -yes counter. Index 12
+-separate_index rewrites <base>_012.msh at every print. All files are
+byte-equal to the Professional output of this same input: md5 check in
+scripts/build_safe.sh.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+condif_temperature
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+group_type 0  -materi -condif
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+bounda_dof 0  -ra 1 3 -ra -velx
+bounda_dof 1  -ra 1 -ra -vely
+bounda_dof 2  -ra 2 4 -ra -velx
+bounda_time 2  0. 0.01 1. 0.01
+bounda_dof 3  -ra 1 3 -ra -temp
+bounda_dof 4  -ra 2 4 -ra -temp
+bounda_time 4  0. 1. 1. 1.
+control_timestep 0  0.25 0.5
+control_timestep 1  0.25 0.5
+control_timestep 2  0.25 0.5
+control_timestep 12  0.25 0.5
+control_print_gmsh 0  -yes
+control_print_gmsh 1  -separate_sequential
+control_print_gmsh 2  -yes
+control_print_gmsh 12  -separate_index
+end_data

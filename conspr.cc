@@ -90,6 +90,11 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity, ddum,
     ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    // plasti_apply / control_plasti_apply -no (and linear_calculation_apply)
+    // also switch off the contact spring cohesion and friction slip
+    // (Professional 02-08-2026, LINCALC).
+  if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
+    options_skip_plasticity = -YES;
 
   array_set( options_mesh, -FOLLOW_MATERIAL, ndim );
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
@@ -291,6 +296,19 @@ void contactspring( long int element, long int /*name*/, long int element_group,
       }
       double side[MDIM];
       contactspring_side_direction( nodes, coord, side );
+      // C178 (2026-12-10): once a spring has a stored direction, its
+      // normal keeps that orientation. When the elements of a spring node
+      // are deleted (excavation) the side rule above has no element left
+      // and turns the normal around; the Professional 02-08-2026 keeps it
+      // (tutorial_3 cut at index 300: left springs of the excavated nodes
+      // keep -1 0 0, the GNU turned them to +1 0 0).
+      double old_dir[MDIM*MDIM];
+      long int lold = 0;
+      array_set( old_dir, 0., MDIM*MDIM );
+      if ( db( ELEMENT_CONTACTSPRING_DIRECTION, element, idum, old_dir,
+             lold, VERSION_NORMAL, GET_IF_EXISTS ) && lold>=MDIM &&
+           array_size( old_dir, MDIM )>0.5 )
+        array_move( old_dir, side, MDIM );
       if ( array_inproduct( group_contactspring_direction, side, MDIM )<0. )
         array_multiply( group_contactspring_direction, group_contactspring_direction, -1., MDIM );
     }
@@ -373,8 +391,12 @@ void contactspring( long int element, long int /*name*/, long int element_group,
         fac = f*scalar_dabs(element_contactspring_force[0]/total_tangential_force);
         element_contactspring_force[1] *= fac;
         element_contactspring_force[2] *= fac;
-        stiffness[1] *= fac;
-        stiffness[2] *= fac;
+        // C178 (2026-12-10): the matrix keeps the elastic tangential
+        // stiffness of a slipping spring, as the Professional 02-08-2026
+        // (only the force is capped). The secant k*fac converged to the
+        // full slip, the Professional iterates with k and stops at its
+        // iteration count: tutorial_3 excavation probe c97b tE equal to
+        // 1e-13 with the same iteration count, 3e-5 apart with k*fac.
       }
     }
 

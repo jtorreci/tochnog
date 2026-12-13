@@ -1,0 +1,48 @@
+( C58 {2026-11-30}: control_restart keeps the contact-spring force
+  history, as the Professional. Two quad4 blocks joined by two
+  -contact_spring2 {stiffness 100 100, direction 0 1 0}; bottom fixed,
+  top pushed with velx = vely = -0.01; 10 steps to t 1,
+  control_restart, 5 steps to t 0.5. The Professional 02-08-2026 on
+  this file: element_contact_spring_force -0.8673469387755 /
+  0.3402366863907 {a fresh 0.5 run gives -0.3571428571429 /
+  0.1923076923078}. The GNU = Professional; this test pins it. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1  0.0 0
+node 2  1.0 0
+node 3  0.0 1
+node 4  1.0 1
+node 5  0.0 1
+node 6  1.0 1
+node 7  0 2
+node 8  1 2
+element 1  -quad4 1 2 3 4
+element 2  -quad4 5 6 7 8
+element 3  -contact_spring2 5 3
+element_group 3 1
+element 4  -contact_spring2 6 4
+element_group 4 1
+group_type 0  -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young  0  1000.
+group_type 1  -contact_spring
+group_contact_spring_stiffness 1 100. 100.
+group_contact_spring_direction 1 0. 1. 0.
+bounda_dof     10  -ra 1 2 -ra -velx -vely
+bounda_dof     20  -ra 7 8 -ra -velx -vely
+bounda_time    20  -0.01
+control_timestep 10  0.1 1.
+control_restart 20 -yes
+control_timestep 30  0.1 0.5
+target_item 0 -element_contact_spring_force 3 0
+target_value 0 -0.8673469387755 1.e-8
+target_item 1 -element_contact_spring_force 3 1
+target_value 1 0.3402366863907 1.e-8
+target_item 2 -element_contact_spring_force 4 0
+target_value 2 -0.8673469387755 1.e-8
+end_data

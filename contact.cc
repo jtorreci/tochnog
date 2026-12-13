@@ -54,6 +54,8 @@ static long int contact_geometry_get( long int itar, long int geom[],
   return 0;
 }
 
+#define CONTACT_CACHE_FACTOR 1.1
+
 void parallel_contact( void )
 
 {
@@ -136,7 +138,7 @@ void parallel_contact( void )
     tar_side_vel = get_new_dbl( MDIM );
     slip_dir = get_new_dbl( MDIM );
     penetration_coord = get_new_dbl( MDIM );
-    weight = get_new_dbl( MDIM );
+    weight = get_new_dbl( MNOL ); // one weight per side node (4 on a hex8 side)
 
     area_node_dataitem();
 
@@ -144,6 +146,19 @@ void parallel_contact( void )
     if ( swit ) pri( "In routine CONTACT" );
 
     db( NUMBER_ITERATIONS, 0, &iteration, ddum, ldum, VERSION_NEW, GET );
+    // B1: per-direction fixed_in_space flag (options_mesh, set by top.cc)
+    long int options_mesh_contact[MDIM]={0,0,0};
+    array_set( options_mesh_contact, -FIXED_IN_SPACE, ndim );
+    db( OPTIONS_MESH, 0, options_mesh_contact, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    // explicit prediction x + v*dtime: in the first iteration, and in
+    // every iteration in a fixed_in_space direction without
+    // displacements, where the stored node never moves (B1, C173)
+    long int contact_predict[MDIM]={0,0,0};
+    for ( idim=0; idim<ndim; idim++ )
+      contact_predict[idim] = ( iteration==1 ||
+        ( !materi_displacement &&
+          options_mesh_contact[idim]==-FIXED_IN_SPACE ) );
     // contact_heatgeneration is the legacy GNU name; contact_heat_generation
     // (manual 6.100) is the Professional name of the same factor (which part
     // of the frictional energy loss Q = eta*Ff*vf becomes heat on the
@@ -183,6 +198,52 @@ void parallel_contact( void )
     }
 
       // loop over contacters
+    // B4 (2026-12-10): centroid and radius of every target element, with
+    // the coordinates the search below uses (displacement and prediction
+    // added). parallel_contact runs serially and changes no node dof, so
+    // they stay valid for the whole call. A contacter farther than
+    // CONTACT_CACHE_FACTOR radii from the centroid cannot be found inside
+    // the element by point_el() (see map.cc: point_el rejects beyond
+    // (1+1e-6) radii for bars, quads and hexes; the enlarged tet / 2D
+    // triangle stays within 1.004 radii), so that target is skipped.
+    // Triangles in 3D (projection on their plane) and element types the
+    // search refuses are never skipped. The results are unchanged.
+    long int contact_cache_n = 0;
+    double *contact_cache_centroid = NULL, *contact_cache_radius = NULL;
+    if ( max_node_boundary>=0 && max_element>=0 ) {
+      contact_cache_n = max_element + 1;
+      contact_cache_centroid = get_new_dbl( contact_cache_n*MDIM );
+      contact_cache_radius = get_new_dbl( contact_cache_n );
+      for ( itar=0; itar<contact_cache_n; itar++ ) {
+        contact_cache_radius[itar] = -1.;   // -1: never skip
+        if ( !db_active_index( ELEMENT, itar, VERSION_NORMAL ) ) continue;
+        db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
+        name = el[0]; nnol = length - 1;
+        if ( name!=-BAR2 && name!=-QUAD4 && name!=-TET4 && name!=-HEX8 &&
+             !( name==-TRIA3 && ndim<3 ) ) continue;
+        double *centroid = &contact_cache_centroid[itar*MDIM];
+        array_set( centroid, 0., ndim );
+        for ( inol=0; inol<nnol; inol++ ) {
+          inod = el[1+inol];
+          new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
+          db( NODE, inod, idum, &tar_coord[inol*ndim], ldum, VERSION_NEW, GET );
+          for ( idim=0; idim<ndim; idim++ ) {
+            if ( materi_displacement ) tar_coord[inol*ndim+idim] +=
+              new_node_dof[dis_indx+idim*nder];
+            if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] +=
+              new_node_dof[vel_indx+idim*nder]*dtime;
+            centroid[idim] += tar_coord[inol*ndim+idim]/nnol;
+          }
+        }
+        double radius = 0., work_c[MDIM];
+        for ( inol=0; inol<nnol; inol++ ) {
+          tmp = array_distance( centroid, &tar_coord[inol*ndim], work_c, ndim );
+          if ( tmp>radius ) radius = tmp;
+        }
+        contact_cache_radius[itar] = radius;
+      }
+    }
+
     if ( max_node>=0 ) {
       next_of_loop = get_new_int(1+max_node);
       parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
@@ -199,7 +260,7 @@ void parallel_contact( void )
             if ( materi_displacement ) cont_coord[idim] += 
               new_node_dof[dis_indx+idim*nder];
               // explicit prediction
-            if ( iteration==1 ) cont_coord[idim] += 
+            if ( contact_predict[idim] ) cont_coord[idim] += 
               new_node_dof[vel_indx+idim*nder]*dtime;
             cont_vel[idim] = new_node_dof[vel_indx+idim*nder];
           }
@@ -226,6 +287,13 @@ void parallel_contact( void )
                  (use_contact_geometry&&contact_geometry_get(itar,
                   contact_geometry,contact_geometry_switch)) ) {
               if ( use_element_target ) {
+                if ( itar<contact_cache_n && contact_cache_radius[itar]>=0. ) {
+                  double work_c[MDIM];
+                  if ( array_distance( &contact_cache_centroid[itar*MDIM],
+                         cont_coord, work_c, ndim ) >
+                       CONTACT_CACHE_FACTOR*contact_cache_radius[itar] + 1.e-12 )
+                    continue;
+                }
                 if ( swit ) pri( "itar", itar );
                 db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
                 name = el[0]; nnol = length - 1; 
@@ -262,7 +330,7 @@ void parallel_contact( void )
                   for ( idim=0; idim<ndim; idim++ ) {
                     if ( materi_displacement ) tar_coord[inol*ndim+idim] += 
                       new_node_dof[dis_indx+idim*nder];
-                    if ( iteration==1 ) tar_coord[inol*ndim+idim] += 
+                    if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] += 
                       new_node_dof[vel_indx+idim*nder]*dtime;
                     average_tar_coord[idim] += tar_coord[inol*ndim+idim]/nnol;
                     average_tar_vel[idim] += new_node_dof[vel_indx+idim*nder]/nnol;
@@ -275,6 +343,19 @@ void parallel_contact( void )
                     pri( "tar_coord", tar_coord, nnol, ndim );
                     pri( "average_tar_coord", average_tar_coord, ndim );
                     pri( "average_tar_vel", average_tar_vel, ndim );
+                  }
+                    // A target element needs more than one layer (manual
+                    // 6.105): the Professional stops when the contacter is
+                    // inside a target element whose nodes are all on the
+                    // boundary of the mesh.
+                  long int nnol_boundary = 0;
+                  for ( inol=0; inol<nnol; inol++ ) {
+                    if ( db_active_index( NODE_BOUNDARY, nodes[inol],
+                        VERSION_NORMAL ) ) nnol_boundary++;
+                  }
+                  if ( nnol_boundary==nnol ) {
+                    pri( "Error, a target element has all nodes on the boundary of the mesh." );
+                    exit_tn_on_error();
                   }
                     // loop over target sides
                   if      ( name==-BAR2 ) {
@@ -369,41 +450,44 @@ void parallel_contact( void )
                       }
                     }
                     else if ( name==-HEX8 ) {
+                        // hex8 nodes are in tensor order (as quad4);
+                        // each face is listed cyclically, as
+                        // project_point_exactly_on_quad expects
                       if      ( iside==0 ) {
                         side_nodes[0] = 0;
                         side_nodes[1] = 1;
-                        side_nodes[2] = 2;
-                        side_nodes[3] = 3;
+                        side_nodes[2] = 3;
+                        side_nodes[3] = 2;
                       }
                       else if ( iside==1 ) {
                         side_nodes[0] = 0;
                         side_nodes[1] = 1;
-                        side_nodes[2] = 4;
-                        side_nodes[3] = 5;
+                        side_nodes[2] = 5;
+                        side_nodes[3] = 4;
                       }
                       else if ( iside==2 ) {
                         side_nodes[0] = 1;
-                        side_nodes[1] = 2;
-                        side_nodes[2] = 5;
-                        side_nodes[3] = 6;
+                        side_nodes[1] = 3;
+                        side_nodes[2] = 7;
+                        side_nodes[3] = 5;
                       }
                       else if ( iside==3 ) {
-                        side_nodes[0] = 2;
-                        side_nodes[1] = 3;
+                        side_nodes[0] = 3;
+                        side_nodes[1] = 2;
                         side_nodes[2] = 6;
                         side_nodes[3] = 7;
                       }
                       else if ( iside==4 ) {
-                        side_nodes[0] = 3;
+                        side_nodes[0] = 2;
                         side_nodes[1] = 0;
-                        side_nodes[2] = 7;
-                        side_nodes[3] = 4;
+                        side_nodes[2] = 4;
+                        side_nodes[3] = 6;
                       }
                       else if ( iside==5 ) {
                         side_nodes[0] = 4;
                         side_nodes[1] = 5;
-                        side_nodes[2] = 6;
-                        side_nodes[3] = 7;
+                        side_nodes[2] = 7;
+                        side_nodes[3] = 6;
                       }
                     }
                     number_of_side_boundary_nodes = 0;
@@ -414,7 +498,9 @@ void parallel_contact( void )
                     }
                     if ( swit ) pri( "number_of_side_boundary_nodes",
                       number_of_side_boundary_nodes );
-                    if ( number_of_side_boundary_nodes==ndim ) {
+                      // every node of the side on the boundary (a hex8
+                      // side has 4 nodes, not ndim)
+                    if ( number_of_side_boundary_nodes==nnol_side ) {
                       inside_target = 1;
                         // side properties
                       array_set( average_tar_side_coord, 0., ndim );
@@ -428,7 +514,7 @@ void parallel_contact( void )
                           if ( materi_displacement ) 
                             tar_side_coord[inol*ndim+idim] +=
                             new_node_dof[dis_indx+idim*nder];
-                          if ( iteration==1 ) 
+                          if ( contact_predict[idim] ) 
                             tar_side_coord[inol*ndim+idim] +=
                             new_node_dof[vel_indx+idim*nder]*dtime;
                           average_tar_side_coord[idim] += 
@@ -523,9 +609,14 @@ void parallel_contact( void )
                 assert( use_contact_geometry );
                   // contact_geometry and its switch were read by
                   // contact_geometry_get in the target test above
+                  // B1 (2026-12-08): test the contacter position used
+                  // by the element-target branch (node plus displacement
+                  // plus the explicit prediction), not the stored node
+                  // record; on a -fixed_in_space mesh the stored record
+                  // never moves and the contact never acted
                 geometry( icont, ddum, contact_geometry, inside_target, rdum, 
                   normal_dir, penetration, ddum, PLUS_DISPLACEMENT, 
-                  PROJECT_ON_EDGE, VERSION_NEW );
+                  PROJECT_ON_EDGE, VERSION_NEW, cont_coord );
                 if ( inside_target ) {
                   if ( contact_geometry_switch==-YES ) {
                     array_multiply( normal_dir, normal_dir, -1., ndim );
@@ -708,6 +799,8 @@ void parallel_contact( void )
       }
       delete[] next_of_loop;
     }
+    delete[] contact_cache_centroid;
+    delete[] contact_cache_radius;
 
     delete[] el;
     delete[] nodes;

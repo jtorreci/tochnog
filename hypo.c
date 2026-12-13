@@ -23,11 +23,68 @@ static long int c__9 = 9;
    the minimum to the minimum (6.715). Thread-local: the element loop
    runs in parallel and the minimum depends on the element group. */
 __thread long int hypo_substepping_off = 0;
+/* materi_plasti_hypo_substepping_order -second (GNU extension, feature
+   hypo-step-doubling T6): second-order substepping on top of the step
+   doubling. Set by hypoplasticity() (hypoplas.cc); see hypo_. */
+__thread long int hypo_substepping_second = 0;
 __thread long int hypo_minimum_void_ratio_on = 0;
 __thread long int hypo_void_ratio_exact = 0;
 /* group_materi_plasti_hypo_wolffersdorff_niemunis nu z */
 __thread long int hypo_niemunis_on = 0;
 __thread double hypo_niemunis_nu = 0., hypo_niemunis_z = 0.;
+/* group_materi_plasti_hypo_strain_isa chi_max Ca (ISA extension of the
+   intergranular strain, see hypo_isa_substep). hypo_isa_c points to the
+   9 components of the back strain c and hypo_isa_eacc to the accumulated
+   strain: the old values on entry, the new values on exit. hypo_isa_rho
+   returns rho of the last substep for the history output. */
+__thread long int hypo_isa_on = 0;
+__thread double hypo_isa_chimax = 0., hypo_isa_ca = 0., hypo_isa_rho = 0.;
+__thread double *hypo_isa_c = 0, *hypo_isa_eacc = 0;
+/* Post-processing values of the last accepted substep for the hyhis
+   layout (materi_plasti_hypo_history, manual Professional 4.23), measured
+   on the Professional 02-08-2026: hypo_post_phimob is the mobilized
+   friction angle (Mohr) of the midpoint stress of the substep, (start +
+   end)/2, and hypo_post_msize the size sqrt(Mijkl Mijkl) of the tangent
+   of the substep (with the intergranular strain factors).
+   hypo_post_sigstart is the start stress of the last sigma_ call (the
+   second half step of the accepted substep), where the Professional
+   evaluates the Masin post-processing values (hypo7-9 hyhis2 and hyhis5). */
+__thread double hypo_post_phimob = 0., hypo_post_msize = 0.,
+  hypo_post_sigstart[9];
+static __thread double sigma_start_stress[9];
+/* Start stress of the accepted substep h for the midpoint of
+   hypo_post_phimob: with step doubling the last sigma_ call is the second
+   step h/2, but the Professional takes the midpoint over the whole substep
+   h (hypo_wolff_history_slots1 hyhis2: 5.5e-4 from the Professional
+   instead of 1.2e-2 with the h/2 midpoint). Set by hypo_ for that call. */
+static __thread double *hypo_mid_start = 0;
+/* Void ratio per time step (Professional 02-08-2026, BACKLOG C115): sigma_
+   computes e = e0 + (1 + e0) eps_vol from the void ratio at the start of
+   the time step and the WHOLE strain increment of the step, so every
+   substep uses (and stores) the end-of-step void ratio. Set by hypo_. */
+static __thread double hypo_step_e0 = 0., *hypo_step_inc = 0;
+/* materi_plasti_hypo_substepping_order -second: sigma_ computes the exact
+   void ratio of each substep, e = (1 + e) exp(eps_vol(substep)) - 1, from
+   the void ratio at the start of the substep. Set by hypo_. */
+static __thread long int hypo_substep_e_exp = 0;
+/* Mean stress at the start of the time step: the Masin clay m_R and m_T
+   of every substep (Professional 02-08-2026 hypo_law "p equation 34",
+   other/hypo12 with n_g 0.5). Set by hypo_. */
+static __thread double hypo_step_p = 0.;
+/* Step doubling (Professional 02-08-2026, BACKLOG C115): a substep h is
+   accepted when one Euler step h and two Euler steps h/2 differ by at most
+   HYPO_STEP_DOUBLING_TOL of the stress norm; the two-step result is kept. */
+#define HYPO_STEP_DOUBLING_TOL 1.e-3
+/* hypo_law (Professional 02-08-2026): a substep below this fraction of the
+   time step is accepted without the step-doubling test; a failed substep
+   (sigma_ error) at or above it is halved, below it ends the time step */
+#define HYPO_STEP_DOUBLING_HMIN 2.e-3
+/* hypo_law: the relative test applies only above this stress norm (and
+   the void ratio test above this void ratio) */
+#define HYPO_STEP_DOUBLING_FLOOR 1.e-9
+/* state of the current substep, passed from hypo_ to sigma_ */
+static __thread double isa_alpha = 1., isa_rhochi = 0., isa_yh = 0.,
+  isa_n[9];
 
 /* ------------------------------------------------------------------------------ */
 /* Niemunis visco-hypoplasticity (manual Professional "Niemunis visco law",
@@ -108,6 +165,143 @@ static int niemunis_visco_shape(double *t, double *data, double *that,
     return 0;
 }
 
+/* ------------------------------------------------------------------------------ */
+/* Masin (2005) basic clay hypoplasticity (group_materi_plasti_hypo_masin,
+   Appendix C; the same equations as masin_basic.c mb_rate) as a rate law of
+   hypo_, as the Professional 02-08-2026 integrates it (hypo_law step
+   doubling around inc_sigma, measured with its print_debug trace):
+     L = 3 fs (c1 I + c2 a^2 That That), I the symmetric identity,
+     N = fd L : (-Y m/|m|), the stress increment L:D + N |D| (or the
+     intergranular strain stiffness of sigma_) times the substep;
+     the structure s (hyhis4, active for s >= 1) is updated first in every
+     substep, s += sdot dt with sdot = -(k/lambda*)(s - sf)
+     sqrt(trD^2 + A/(1-A) 2/3 |devD|^2) of the old s, and fs, fd, alpha and
+     c1 use the new s.
+   p = phi_c [deg] lambda* kappa* N r k A sf structure_on; his[0] = e,
+   his[4] = s; d the strain rate of the substep. Returns 1 on an invalid
+   state. */
+#define MASIN_PI 3.14159265358979323846
+int masin_clay_rate(const double *t, double e, const double *d,
+	const double *p, int use_igs, double rho, const double *n,
+	double pstep, double sens, double *rate, double *m);
+/* Masin (2007) structure: the explicit update of s over the substep dt
+   with the strain rate d, s += -(k/lambda*)(s - sf)
+   sqrt(trD^2 + A/(1-A) 2/3 |devD|^2) dt (nothing for A >= 1), as the
+   Professional 02-08-2026 does first in every substep of the basic and
+   the HCEA clay law. Returns the new s. */
+static double masin_structure_update(double s, const double *d, double dt,
+	double lambda, double k, double A, double sf)
+{
+    int i;
+    if (A < 1.) {
+	double trd = d[0] + d[4] + d[8], dd = 0., dv;
+	for (i = 0; i < 9; ++i) {
+	    dv = d[i] - ((i == 0 || i == 4 || i == 8) ? trd / 3. : 0.);
+	    dd += dv * dv;
+	}
+	s += -(k / lambda) * (s - sf) *
+	    sqrt(trd * trd + A / (1. - A) * (2. / 3.) * dd) * dt;
+    }
+    return s;
+}
+static int masin_basic_ln(double *t, double *his, long int nhis, double *d,
+	double dt, double *p, double *lmat, double *nmat)
+{
+    double phi, lambda, kappa, nvoid, r, k, A, sf, s, si = 1., e;
+    double tr, a, alpha, c1, c2, den, fs, fd, y, tanpsi, cos3, farg, f;
+    double that[9], tdev[9], m[9], larg[9], tt[9];
+    double i1, i2, i3, ts2, ts3, that2, mnorm, ld;
+    int structure_on, i, j, q, l;
+
+    phi = p[0] * MASIN_PI / 180.;
+    lambda = p[1]; kappa = p[2]; nvoid = p[3]; r = p[4];
+    k = p[5]; A = p[6]; sf = p[7];
+    e = his[0];
+    tr = t[0] + t[4] + t[8];
+    if (lambda <= 0. || kappa <= 0. || r <= 0. || tr >= -1.e-12 ||
+	    e <= -0.999999) return 1;
+    s = nhis >= 5 ? his[4] : 0.;
+    structure_on = p[8] > 0. && s >= 1.;
+    if (structure_on) {
+	if (A < 1.) {
+	    s = masin_structure_update(s, d, dt, lambda, k, A, sf);
+	    his[4] = s;
+	}
+	structure_on = s >= 1.;
+	if (structure_on) {
+	    si = (s - k * (s - sf)) / s;
+	    if (si < 1.e-12) si = 1.e-12;
+	}
+    }
+    a = sqrt(3.) * (3. - sin(phi)) / (2. * sqrt(2.) * sin(phi));
+    alpha = log((lambda - kappa * si) / (lambda + kappa * si) *
+	    (3. + a * a) / (a * sqrt(3.))) / log(2.);
+    den = 3. + a * a - pow(2., alpha) * a * sqrt(3.);
+    if (fabs(den) < 1.e-14) return 1;
+    c1 = 2. * den / (9. * r * si);
+    c2 = 1. + (1. - c1) * 3. / (a * a);
+    for (i = 0; i < 9; ++i) {
+	that[i] = t[i] / tr;
+	tdev[i] = that[i] - ((i == 0 || i == 4 || i == 8) ? 1. / 3. : 0.);
+    }
+    i1 = tr;
+    i2 = 0.;
+    for (i = 0; i < 9; ++i) i2 += t[i] * t[i];
+    i2 = 0.5 * (i2 - i1 * i1);
+    i3 = t[0] * (t[4] * t[8] - t[7] * t[5]) - t[3] * (t[1] * t[8] - t[7] * t[2])
+	+ t[6] * (t[1] * t[5] - t[4] * t[2]);
+    if (i3 >= -1.e-18) return 1;
+    y = (sqrt(3.) * a / (3. + a * a) - 1.) *
+	((i1 * i2 + 9. * i3) * (1. - sin(phi) * sin(phi)) /
+	 (8. * i3 * sin(phi) * sin(phi))) + sqrt(3.) * a / (3. + a * a);
+    ts2 = 0.;
+    for (i = 0; i < 9; ++i) ts2 += tdev[i] * tdev[i];
+    tanpsi = sqrt(3. * ts2);
+    for (i = 0; i < 3; ++i)
+	for (j = 0; j < 3; ++j) {
+	    tt[i + 3 * j] = 0.;
+	    for (q = 0; q < 3; ++q) tt[i + 3 * j] += tdev[i + 3 * q] * tdev[q + 3 * j];
+	}
+    ts3 = 0.;
+    for (i = 0; i < 3; ++i)
+	for (q = 0; q < 3; ++q) ts3 += tt[i + 3 * q] * tdev[q + 3 * i];
+    cos3 = ts2 < 1.e-24 ? 1. : -sqrt(6.) * ts3 / pow(ts2, 1.5);
+    if (cos3 > 1.) cos3 = 1.;
+    if (cos3 < -1.) cos3 = -1.;
+    farg = 0.125 * tanpsi * tanpsi +
+	(2. - tanpsi * tanpsi) / (2. + sqrt(2.) * tanpsi * cos3);
+    if (farg <= 0.) return 1;
+    f = sqrt(farg) - tanpsi / (2. * sqrt(2.));
+    if (f <= 1.e-14) return 1;
+    that2 = 0.;
+    for (i = 0; i < 9; ++i) that2 += that[i] * that[i];
+    for (i = 0; i < 9; ++i)
+	m[i] = -(a / f) * (that[i] + tdev[i] - that[i] / 3. *
+		((6. * that2 - 1.) / ((f / a) * (f / a) + that2)));
+    mnorm = 0.;
+    for (i = 0; i < 9; ++i) mnorm += m[i] * m[i];
+    mnorm = sqrt(mnorm);
+    if (mnorm <= 1.e-14) return 1;
+    for (i = 0; i < 9; ++i) larg[i] = -y * m[i] / mnorm;
+    fs = -si * tr / lambda / den;
+    fd = -2. * tr / 3. * exp((log(1. + e) - nvoid) / lambda);
+    if (structure_on) fd /= s;
+    fd = pow(fd, alpha);
+    for (i = 0; i < 3; ++i)
+	for (j = 0; j < 3; ++j)
+	    for (q = 0; q < 3; ++q)
+		for (l = 0; l < 3; ++l)
+		    lmat[i + 3 * j + 9 * q + 27 * l] = 3. * fs *
+			(c1 * 0.5 * ((i == q && j == l) + (i == l && j == q)) +
+			 c2 * a * a * that[i + 3 * j] * that[q + 3 * l]);
+    for (i = 0; i < 9; ++i) {
+	ld = 0.;
+	for (q = 0; q < 9; ++q) ld += lmat[i + 9 * q] * larg[q];
+	nmat[i] = fd * ld;
+    }
+    return 0;
+}
+
 int niemunis_visco_peplus(double *t, double *data, double *peplus)
 {
     double that[9], thatd[9], f;
@@ -126,7 +320,7 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
     long int i, j, k, l, ind;
     double that[9], thatd[9], f, peplus, sinphi, a, a2, b2, nu, tr, fb,
 	    bmat[9], bnrm, tt, tdtd, pe, ocr, creep, dvis[9], lmat[81], lh[9],
-	    fac, coef, rhochi, dt_[9], tmp, delta_ij, delta_kl, iso;
+	    fac, coef, rhochi, dt_[9], tmp, delta_ij, delta_kl, iso, mval;
 
     if (niemunis_visco_shape(t, data, that, thatd, &f, &peplus)) return 1;
     tr = t[0] + t[4] + t[8];
@@ -177,19 +371,34 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
     if (iuseepi == 1) {
 	rhochi = pow(rho, chi);
 	fac = rhochi * mt + (1. - rhochi) * mr;
-	coef = epid > 0. ? rhochi * (1. - mt) : rhochi * (mr - mt);
+	coef = epid >= 0. ? rhochi * (1. - mt) : rhochi * (mr - mt);
 	for (i = 0; i < 9; ++i) {
 	    lh[i] = 0.;
 	    for (k = 0; k < 9; ++k) lh[i] += lmat[i + 9 * k] * hdir[k];
 	}
     }
-    tmp = 0.;
     for (i = 0; i < 9; ++i)
 	for (k = 0; k < 9; ++k) {
 	    mm[i + 9 * k] = fac * lmat[i + 9 * k];
 	    if (iuseepi == 1) mm[i + 9 * k] += coef * lh[i] * hdir[k];
-	    tmp += mm[i + 9 * k] * mm[i + 9 * k];
 	}
+
+/*       stiffness measure (hyhis3) = Professional 02-08-2026: size of M
+         with the unsymmetrised identity delta_ik delta_jl in the F^2 and
+         b2 terms (as the von Wolffersdorff lmat). M:D is the same for a
+         symmetric D, so only the printed size differs from |mm|. */
+    tmp = 0.;
+    for (i = 0; i < 3; ++i)
+	for (j = 0; j < 3; ++j)
+	    for (k = 0; k < 3; ++k)
+		for (l = 0; l < 3; ++l) {
+		    ind = i + 3 * j + 9 * (k + 3 * l);
+		    iso = 0.5 * ((i == k && j == l ? 1. : 0.) +
+			    (i == l && j == k ? 1. : 0.));
+		    mval = mm[ind] + fac * fb * (f * f + b2) *
+			    ((i == k && j == l ? 1. : 0.) - iso);
+		    tmp += mval * mval;
+		}
     *stiffness = sqrt(tmp);
 
 /*       dT = M:D - L:Dvis */
@@ -204,6 +413,262 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
 __thread double hypo_minimum_void_ratio = 0.;
 static double c_b45 = 1.5;
 static long int c__81 = 81;
+
+/* ------------------------------------------------------------------------------ */
+/* ISA extension of the intergranular strain (Fuentes & Triantafyllidis 2015,
+   Poblete et al. 2016; equations as in the numgeo theory manual,
+   "Hypoplasticity + ISA"), without the cyclic mobility terms. All tensors
+   are 3x3 (9 components); h = intergranular strain, c = back strain.
+
+     F_H = |h - c| - R/2,   N = (h - c)/|h - c|
+     elastic (F_H < 0, or N:de <= 0):  dh = de
+     plastic (F_H = 0, N:de > 0):
+       c_b = R/2 de/|de|,  cbar = b_h (c_b - c)/R,
+       dlambda = N:de/(1 + N:cbar),  dh = de - dlambda N,  dc = dlambda cbar
+       rho = 1 - |R N - h|/(2R),  chi = chi_0 + eacc (chi_max - chi_0)
+       y_h = rho^chi <N:de>/|de|,  deacc = Ca/R (1 - y_h - eacc) |de|
+     stiffness (sigma_): M = m (L + rho^chi Nhyp N) plastic, m_R L elastic,
+       m = m_R + (1 - m_R) y_h
+
+   hypo_isa_substep integrates h, c and eacc over the strain increment de of
+   the time step dtime as the Professional 02-08-2026
+   (calculate_materi_strain_intergranular, called once per time step before
+   the stress substeps):
+     nsub equal sub-increments de/nsub (dt_sub = dtime/nsub, D = de/dtime);
+     per sub-increment a trial h_tr = h + de/nsub with the old c: elastic
+     (h = h_tr) when |h_tr - c| < R/2, otherwise plastic with N from h_tr:
+       L = N:D/(1 + N:cbar),  k = L dt_sub b_h/R,  g = L dt_sub/(R/2),
+       c += L dt_sub cbar/(1 + k),  h += (D dt_sub - g (h - c))/(1 + g)
+     nsub = 1, 2, 4, ... with substepping (one sub-increment with -no): from
+     nsub = 2 on, the change of h in the last sub-increment is compared with
+     h and that of c with c (HYPO_ISA_TOL, norms above HYPO_ISA_FLOOR);
+     nsub doubles while a test fails (twice when both fail) or nsub <
+     HYPO_ISA_NMIN, up to HYPO_ISA_NMAX.
+   When the last sub-increment is plastic: N = (h - c)/|h - c|, c is set
+   back on the surface (c = h - R/2 N), rho = 1 - |R N - h|/(2R), and
+   HYPO_ISA_NITER times: chi = chi_0 + eacc (chi_max - chi_0),
+   y_h = rho^chi <N:D/|D|>, eacc += Ca/R (1 - y_h - eacc) |de|. The
+   Professional repeats this update 10 times with substepping (1 with -no),
+   so its eacc grows about ten times faster than the published rate; the
+   GNU keeps one update, the published rate (owner decision 2026-12-13,
+   DIVERGENCES ISA-EACC-RATE, class D). The stiffness state of
+   every stress substep is the END state: isa_n = N, isa_rhochi = rho^chi,
+   isa_yh, isa_alpha 0 (plastic, last sub-increment) or 1 (elastic, m_R L;
+   rho, chi, y_h and eacc are then left unchanged). */
+#define HYPO_ISA_TOL 1.e-3
+#define HYPO_ISA_FLOOR 1.e-9
+#define HYPO_ISA_NMIN 10
+#define HYPO_ISA_NMAX 1999
+#define HYPO_ISA_NITER 1
+static double isa_dot(const double *a, const double *b)
+{
+    double s = 0.;
+    int i;
+    for (i = 0; i < 9; ++i) s += a[i] * b[i];
+    return s;
+}
+
+static void hypo_isa_substep(double *h, double *c, double *eacc,
+	const double *de, double dtime, long int doubling, double r,
+	double bh, double chi0, double chimax, double ca)
+{
+    double h0[9], c0[9], d[9], dhat[9], sub[9], hp[9], cp[9], a[9], n[9],
+	cb[9], cbar[9], hb[9], f = -1., dts, nn, nd, ncb, lam, k, g, rho,
+	chi, nhat, yh = 0., den;
+    long int i, it, isub, nsub = 1, next, niter;
+
+    isa_alpha = 1.;
+    isa_rhochi = 0.;
+    isa_yh = 0.;
+    for (i = 0; i < 9; ++i) {
+	h0[i] = h[i];
+	c0[i] = c[i];
+	d[i] = dtime != 0. ? de[i] / dtime : de[i];
+    }
+    nn = sqrt(isa_dot(d, d));
+    for (i = 0; i < 9; ++i) dhat[i] = nn > 0. ? d[i] / nn : 0.;
+    for (;;) {
+	dts = dtime / nsub;
+	for (i = 0; i < 9; ++i) {
+	    h[i] = h0[i];
+	    c[i] = c0[i];
+	    sub[i] = dtime != 0. ? de[i] * (dts / dtime) : de[i];
+	}
+	for (isub = 0; isub < nsub; ++isub) {
+	    for (i = 0; i < 9; ++i) {
+		hp[i] = h[i];
+		cp[i] = c[i];
+		a[i] = h[i] + sub[i] - c[i];
+	    }
+	    nn = sqrt(isa_dot(a, a));
+	    f = nn - r / 2.;
+	    if (f < 0.) {
+		for (i = 0; i < 9; ++i) h[i] += sub[i];
+		continue;
+	    }
+	    for (i = 0; i < 9; ++i) {
+		n[i] = nn > 0. ? a[i] / nn : 0.;
+		cb[i] = r / 2. * dhat[i];
+		cbar[i] = bh / r * (cb[i] - c[i]);
+	    }
+	    nd = isa_dot(n, d);
+	    ncb = isa_dot(cbar, n);
+	    lam = nd / (1. + ncb);
+	    k = lam * dts * bh / r;
+	    if (1. + k > 1.e-11)
+		for (i = 0; i < 9; ++i) c[i] += lam * dts * cbar[i] / (1. + k);
+	    g = lam * dts / (r / 2.);
+	    if (1. + g > 1.e-11)
+		for (i = 0; i < 9; ++i)
+		    h[i] += (d[i] * dts - g * (h[i] - c[i])) / (1. + g);
+	}
+	if (!doubling) break;
+	if (nsub == 1) {
+	    nsub = 2;
+	    continue;
+	}
+	for (i = 0; i < 9; ++i) a[i] = h[i] - hp[i];
+	nn = sqrt(isa_dot(h, h));
+	if (nn > HYPO_ISA_FLOOR && sqrt(isa_dot(a, a)) > HYPO_ISA_TOL * nn)
+	    next = 2 * nsub;
+	else next = nsub < HYPO_ISA_NMIN ? 2 * nsub : nsub;
+	for (i = 0; i < 9; ++i) a[i] = c[i] - cp[i];
+	nn = sqrt(isa_dot(c, c));
+	if (nn > HYPO_ISA_FLOOR && sqrt(isa_dot(a, a)) > HYPO_ISA_TOL * nn)
+	    next *= 2;
+	if (next == nsub || next > HYPO_ISA_NMAX) break;
+	nsub = next;
+    }
+    if (f < 0.) return;
+
+    /* plastic end state: back strain on the surface, rho, chi, y_h, eacc */
+    for (i = 0; i < 9; ++i) a[i] = h[i] - c[i];
+    nn = sqrt(isa_dot(a, a));
+    for (i = 0; i < 9; ++i) {
+	isa_n[i] = nn > 0. ? a[i] / nn : 0.;
+	c[i] = h[i] - r / 2. * isa_n[i];
+	hb[i] = r * isa_n[i] - h[i];
+    }
+    rho = 1. - sqrt(isa_dot(hb, hb)) / (2. * r);
+    hypo_isa_rho = rho;
+    nhat = isa_dot(isa_n, dhat);
+    niter = HYPO_ISA_NITER;
+    chi = chi0;
+    for (it = 0; it < niter; ++it) {
+	chi = chi0 + (chimax - chi0) * *eacc;
+	yh = nhat > 0. ? pow(rho, chi) * nhat : 0.;
+	den = sqrt(isa_dot(de, de));
+	*eacc += ca / r * (1. - yh - *eacc) * den;
+    }
+    isa_rhochi = pow(rho, chi);
+    isa_yh = yh;
+    isa_alpha = 0.;
+}
+
+/* ------------------------------------------------------------------------------ */
+/* Intergranular strain (Niemunis & Herle 1997, non-ISA) over the whole time
+   step, as the Professional 02-08-2026 (calculate_materi_strain_intergranular,
+   called once per step before the stress substeps):
+     explicit Euler in nsub equal sub-increments de/nsub of the step strain
+     increment de; per sub-increment, with n = h/|h|, rho = |h|/R and the
+     strain rate d = de/dt:  dh = de/nsub - rho^beta_r n (n:de/nsub) when
+     n:d > HYPO_IGS_EPS, else dh = de/nsub;
+     nsub = 1 without substepping (-no); otherwise
+     nsub = 1, 2, 4, ...: from nsub = 2 on, the last sub-increment is compared
+     with h; nsub doubles while |dh_last| > HYPO_IGS_TOL |h| (|h| > 1e-9) or
+     nsub < HYPO_IGS_NMIN, up to HYPO_IGS_NMAX;
+     at the end rho = |h|/R, and h is scaled back to R when rho > 1.
+   The stiffness state for every stress substep is rho (end), the direction
+   n and n:d of the last sub-increment (its start state).
+   heun (materi_plasti_hypo_substepping_order -second only, GNU extension,
+   feature task T8): each sub-increment is a Heun step (explicit trapezoid:
+   the mean of the rate at its start and at the Euler predictor) instead of
+   explicit Euler. The Euler error (about tolerance times the step) sets an
+   error floor of -second with the intergranular strain; Heun removes it.
+   The sub-increment count and its control are unchanged. */
+#define HYPO_IGS_EPS 1.e-11
+#define HYPO_IGS_TOL 1.e-3
+#define HYPO_IGS_NMIN 10
+#define HYPO_IGS_NMAX 1999
+/* rate of hypo_igs_step over one sub-increment dsub from the state hs */
+static void hypo_igs_rate(const double *hs, const double *dsub,
+	const double *d, double r, double betar, double *k)
+{
+    double size = sqrt(isa_dot(hs, hs)), nn[9], f;
+    int i;
+
+    for (i = 0; i < 9; ++i) {
+	nn[i] = size > 0. ? hs[i] / size : 0.;
+	k[i] = dsub[i];
+    }
+    if (isa_dot(nn, d) > HYPO_IGS_EPS) {
+	f = pow(size / r, betar) * isa_dot(nn, dsub);
+	for (i = 0; i < 9; ++i) k[i] -= f * nn[i];
+    }
+}
+static void hypo_igs_step(double *h, const double *de, double dtime,
+	double r, double betar, double *rho, double *n, double *epid,
+	long int sd_on, long int heun)
+{
+    double h0[9], hs[9], d[9], dsub[9], size = 0., nd = 0., rp, dd, f;
+    long int nsub = 1, next, isub;
+    int i;
+
+    for (i = 0; i < 9; ++i) {
+	h0[i] = h[i];
+	d[i] = dtime != 0. ? de[i] / dtime : de[i];
+	n[i] = 0.;
+    }
+    for (;;) {
+	for (i = 0; i < 9; ++i) {
+	    h[i] = h0[i];
+	    dsub[i] = de[i] / (double) nsub;
+	}
+	for (isub = 0; isub < nsub; ++isub) {
+	    for (i = 0; i < 9; ++i) hs[i] = h[i];
+	    size = sqrt(isa_dot(hs, hs));
+	    for (i = 0; i < 9; ++i) {
+		h[i] = hs[i] + dsub[i];
+		n[i] = size > 0. ? hs[i] / size : 0.;
+	    }
+	    nd = isa_dot(n, d);
+	    *epid = nd;
+	    if (heun) {
+		double k1[9], k2[9], hp[9];
+		hypo_igs_rate(hs, dsub, d, r, betar, k1);
+		for (i = 0; i < 9; ++i) hp[i] = hs[i] + k1[i];
+		hypo_igs_rate(hp, dsub, d, r, betar, k2);
+		for (i = 0; i < 9; ++i) h[i] = hs[i] + .5 * (k1[i] + k2[i]);
+	    } else if (nd > HYPO_IGS_EPS) {
+		rp = pow(size / r, betar);
+		f = rp * isa_dot(n, dsub);
+		for (i = 0; i < 9; ++i) h[i] -= f * n[i];
+	    }
+	}
+	/* without substepping (-no) one sub-increment (Professional
+	   02-08-2026, other/hypo9 with -no: nsub 1) */
+	if (!sd_on) break;
+	if (nsub == 1) {
+	    nsub = 2;
+	    continue;
+	}
+	size = sqrt(isa_dot(h, h));
+	dd = 0.;
+	for (i = 0; i < 9; ++i) dd += (h[i] - hs[i]) * (h[i] - hs[i]);
+	dd = sqrt(dd);
+	next = 2 * nsub;
+	if (!(size > 1.e-9 && dd > HYPO_IGS_TOL * size) &&
+		nsub >= HYPO_IGS_NMIN) next = nsub;
+	if (next == nsub || next > HYPO_IGS_NMAX) break;
+	nsub = next;
+    }
+    size = sqrt(isa_dot(h, h));
+    *rho = size / r;
+    if (*rho > 1.) {
+	for (i = 0; i < 9; ++i) h[i] /= *rho;
+	*rho = 1.;
+    }
+}
 
 /* ------------------------------------------------------------------------------ */
 /* Subroutine */ int hypo_(stress, mmat, his, inc_ept__, time, dtime, nhis, 
@@ -229,31 +694,26 @@ long int *iusepres, *iuseepi, *ihypotype;
 
     /* Local variables */
     double epid;
-    long int idim, jdim, kdim, ldim;
-    double stress_work__[9]	/* was [3][3] */, rate_epi__[9]	/* 
-	    was [3][3] */;
+    double stress_work__[9]	/* was [3][3] */;
     extern /* Subroutine */ int copy_();
-    double dstr[9]	/* was [3][3] */, his_save__[100], epi_size__,
-	     new_epi_save__[9]	/* was [3][3] */, d__[9]	/* was [3][3] 
-	    */, previous_epi__[9]	/* was [3][3] */;
+    double dstr[9]	/* was [3][3] */, his_save__[100],
+	     new_epi_save__[9]	/* was [3][3] */;
     long int i__;
     double trace;
     extern /* Subroutine */ int sigma_();
-    extern double inpro_();
     long int error;
     extern /* Subroutine */ int minus_();
     extern double power_();
-    double direction_epi__[9]	/* was [3][3] */, ed, ei, ep, 
-	    dt, middle_epi__[9]	/* was [3][3] */;
+    double direction_epi__[9]	/* was [3][3] */, ed, ei, ep, dt;
     extern /* Subroutine */ int pridbl_(), privec_();
     double dt_tot__;
     long int switch__;
     extern /* Subroutine */ int mul_();
     double tmp, epi_rho__;
     extern double normvec_();
-    extern /* Subroutine */ int extract_();
-    long int iter_strain__;
     double stress_save__[9]	/* was [3][3] */;
+    double sd_one__[9], sd_h, sd_e1 = 0.;
+    long int sd_on, sd_phase, sd_second;
 
     int counter=0;
     double dnorm_nonloc[1]={0};
@@ -325,27 +785,85 @@ long int *iusepres, *iuseepi, *ihypotype;
 	}
     }
 /* *********************  stress with sub-stepping **************** */
+    /* Step doubling (Professional 02-08-2026, BACKLOG C115): sd_h is the
+       trial substep, sd_phase 0 computes one Euler step sd_h from the saved
+       state, 1 and 2 the two Euler steps sd_h/2; after phase 2 the two-step
+       result is accepted when it differs from the one-step result by at
+       most HYPO_STEP_DOUBLING_TOL of its norm, otherwise sd_h is halved.
+       sd_h does not grow again. Without substepping (-no, or the nonlocal
+       search for ||D||^2) one Euler step per substep is taken. */
+    sd_on = !hypo_substepping_off &&
+	!(options_nonlocal[0] && find_local_sv[0]);
+    /* materi_plasti_hypo_substepping_order -second (GNU extension, T6):
+       on top of the step doubling, (1) the accepted substep is the
+       Richardson extrapolation 2 s2 - s1 of the two-step (s2) and one-step
+       (s1) stresses, (2) the void ratio is the exact one of each substep
+       instead of the per-step one, and (3) the non-ISA intergranular
+       strain gives the stress substeps its mid-step state. Ignored without
+       step doubling (-no, nonlocal search) and for ISA. */
+    sd_second = hypo_substepping_second && sd_on && !hypo_isa_on;
+    sd_phase = 0;
+    sd_h = *dtime;
+    hypo_step_e0 = his[1];
+    hypo_step_p = -(stress[4] + stress[8] + stress[12]) / 3.;
+    hypo_step_inc = sd_second ? 0 : &inc_ept__[4];
+    hypo_substep_e_exp = sd_second;
     dt = *dtime;
+    /* ISA without substepping (-no): one stress substep of the whole time
+       step, as every other route (Professional 02-08-2026, other/hypo10
+       with -no: hyhis1 = dtime; feature hypo-step-doubling T9) */
     epid = 0.;
     dt_tot__ = 0.;
     switch__ = FALSE_;
     copy_(&old_epi__[4], &new_epi__[4], &c__9);
     counter=0;
+    /* ISA: intergranular strain, back strain and accumulated strain over
+       the whole time step; the stiffness state (end of step) is used by
+       every stress substep (Professional 02-08-2026) */
+    if (*iuseepi == 1 && hypo_isa_on)
+	hypo_isa_substep(&new_epi__[4], hypo_isa_c, hypo_isa_eacc,
+		&inc_ept__[4], *dtime, sd_on, *epi_r__, *epi_betar__, *epi_chi__,
+		hypo_isa_chimax, hypo_isa_ca);
+    /* intergranular strain (non-ISA): integrated once over the whole time
+       step; its end state is the stiffness state of every stress substep
+       (Professional 02-08-2026, see hypo_igs_step) */
+    if (*iuseepi == 1 && !hypo_isa_on && !sd_second)
+	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
+		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on, 0);
+    /* -second: the stress substeps use the state after half the time step
+       (rho, direction, epid of a copy integrated over dtime/2); the state
+       of the whole step is still the one stored. Both are integrated
+       with Heun sub-increments (T8: second order, see hypo_igs_step) */
+    if (*iuseepi == 1 && !hypo_isa_on && sd_second) {
+	double epi_mid[9], inc_mid[9], rho_end, dir_end[9], epid_end;
+	for (i__ = 0; i__ < 9; ++i__) {
+	    epi_mid[i__] = new_epi__[4 + i__];
+	    inc_mid[i__] = inc_ept__[4 + i__] * .5;
+	}
+	hypo_igs_step(epi_mid, inc_mid, *dtime * .5, *epi_r__,
+		*epi_betar__, &epi_rho__, direction_epi__, &epid, sd_on, 1);
+	hypo_igs_step(&new_epi__[4], &inc_ept__[4], *dtime, *epi_r__,
+		*epi_betar__, &rho_end, dir_end, &epid_end, sd_on, 1);
+    }
 
     while(dt_tot__ < *dtime) {
     	counter++;
         /*printf("%lg\n", (double)counter);*/
 	
 /*           *** adjust, if required, last sub-step size */
-	if (dt > *dtime - dt_tot__) {
-	    dt = *dtime - dt_tot__;
-	}
+	if (sd_phase == 0) {
+	    if (sd_h > *dtime - dt_tot__) {
+		sd_h = *dtime - dt_tot__;
+	    }
 /*           *** remember in case timestep size will change */
-	copy_(&his[1], his_save__, nhis);
-	copy_(&stress[4], stress_save__, &c__9);
-	if (*iuseepi == 1) {
-	    copy_(&new_epi__[4], new_epi_save__, &c__9);
+	    copy_(&his[1], his_save__, nhis);
+	    copy_(&stress[4], stress_save__, &c__9);
+	    if (*iuseepi == 1) {
+		copy_(&new_epi__[4], new_epi_save__, &c__9);
+	    }
+	    dt = sd_h;
 	}
+	else dt = sd_h / 2.;
 /*           *** strain increment for sub step */
 	copy_(&inc_ept__[4], dstr, &c__9);
 	d__1 = dt / *dtime;
@@ -353,119 +871,109 @@ long int *iusepres, *iuseepi, *ihypotype;
 	if(options_nonlocal[0] && !find_local_sv[0]) 
 	   dnorm_nonloc[0]=sqrt(softvar_nonloc[0]);	
 
-/*           *** intergranular strain for sub step */
-/*           *** mid-point-rule to determine rate of intergranular strain */
-	if (*iuseepi == 1) {
-	    extract_(dstr, &dt, d__);
-	    copy_(&new_epi__[4], previous_epi__, &c__9);
-	    for (iter_strain__ = 1; iter_strain__ <= 10; ++iter_strain__) {
-		for (idim = 1; idim <= 3; ++idim) {
-		    for (jdim = 1; jdim <= 3; ++jdim) {
-			middle_epi__[idim + jdim * 3 - 4] = (previous_epi__[
-				idim + jdim * 3 - 4] + new_epi__[idim + jdim *
-				 3]) / 2.;
-/* L50: */
-		    }
-/* L60: */
-		}
-		epi_size__ = normvec_(middle_epi__, &c__9);
-		epi_rho__ = epi_size__ / *epi_r__;
-		/* Professional manual (intergranular strains extension): "From
-		   the evolution equation it follows that rho must remain
-		   between 0 and 1." The discrete midpoint rule can overshoot
-		   rho > 1 when the strain direction rotates within a step
-		   (e.g. an isotropic intergranular-strain reset in an
-		   oedometric path); clamping keeps the stiffness weights
-		   [rho^chi*mT + (1-rho^chi)*mR] inside their physical range
-		   (unclamped, rho > 1 gives a NEGATIVE weight to mR).
-		   Calibrated 2026-09-07 vs the Professional: hypo2 sigxx
-		   -0.176 -> -0.17447 (Professional -0.17284). */
-		if (epi_rho__ > 1.) epi_rho__ = 1.;
-		copy_(middle_epi__, direction_epi__, &c__9);
-		if (epi_size__ > 1e-12) {
-		    d__1 = 1. / epi_size__;
-		    mul_(direction_epi__, &d__1, &c__9);
-		}
-		epid = inpro_(direction_epi__, d__, &c__9);
-		for (idim = 1; idim <= 3; ++idim) {
-		    for (jdim = 1; jdim <= 3; ++jdim) {
-			rate_epi__[idim + jdim * 3 - 4] = d__[idim + jdim * 3 
-				- 4];
-			if (epid >= 0.) {
-			    for (kdim = 1; kdim <= 3; ++kdim) {
-				for (ldim = 1; ldim <= 3; ++ldim) {
-				    rate_epi__[idim + jdim * 3 - 4] -= power_(
-					    &epi_rho__, epi_betar__) * 
-					    direction_epi__[idim + jdim * 3 - 
-					    4] * direction_epi__[kdim + ldim *
-					     3 - 4] * d__[kdim + ldim * 3 - 4]
-					    ;
-/* L70: */
-				}
-/* L80: */
-			    }
-			}
-			new_epi__[idim + jdim * 3] = previous_epi__[idim + 
-				jdim * 3 - 4] + rate_epi__[idim + jdim * 3 - 
-				4] * dt;
-/* L90: */
-		    }
-/* L100: */
-		}
-/* L110: */
-	    }
-	}
 /*           *** calculate new stress */
-	error = FALSE_;
-	sigma_(&switch__, &error, &stress[4], &mmat[40], &his[1], dstr, &dt, 
+	if (!sd_on || sd_phase == 0) error = FALSE_;
+	hypo_mid_start = (sd_on && sd_phase == 2) ? stress_save__ : 0;
+	sigma_(&switch__, &error, &stress[4], &mmat[40], &his[1], dstr, &dt,
 		nhis, &data[1], ndata, &cohesion[1], &epi_rho__, epi_mr__, 
 		epi_mt__, epi_betar__, epi_chi__, &epid, direction_epi__, 
 		iuseepi, ihypotype,
 		softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal, 
 		dnorm_nonloc);
-	if (error) {
-	    if (dt >= *dtime * 1.9999999999999999e-6) {
-		dt /= 2.;
+	if (!sd_on) {
+	    if (error) {
+		/* failed substep: halve the substep and restart it */
+		if (sd_h >= *dtime * 1.9999999999999999e-6) {
+		    sd_h /= 2.;
+		    copy_(his_save__, &his[1], nhis);
+		    copy_(stress_save__, &stress[4], &c__9);
+		    if (*iuseepi == 1) {
+			copy_(new_epi_save__, &new_epi__[4], &c__9);
+		    }
+		} else {
+		    goto L210;
+		}
+	    } else dt_tot__ += dt;
+	} else if (sd_phase == 0) {
+	    /* one Euler step sd_h done: keep it, restart for two of sd_h/2;
+	       an error is kept and judged after the two half steps */
+	    copy_(&stress[4], sd_one__, &c__9);
+	    sd_e1 = his[1];
+	    copy_(his_save__, &his[1], nhis);
+	    copy_(stress_save__, &stress[4], &c__9);
+	    if (*iuseepi == 1) {
+		copy_(new_epi_save__, &new_epi__[4], &c__9);
+	    }
+	    sd_phase = 1;
+	} else if (sd_phase == 1) {
+	    sd_phase = 2;
+	} else {
+	    /* two Euler steps sd_h/2 done (Professional hypo_law): below
+	       HYPO_STEP_DOUBLING_HMIN dtime the substep is accepted, or ends
+	       the time step when it failed; above it a failed substep is
+	       halved, and otherwise halved when the stress (norm above
+	       HYPO_STEP_DOUBLING_FLOOR) or the void ratio of the two results
+	       differ by more than HYPO_STEP_DOUBLING_TOL relative */
+	    long int reject = FALSE_;
+	    double s2n;
+	    sd_phase = 0;
+	    if (sd_h >= *dtime * HYPO_STEP_DOUBLING_HMIN) {
+		if (error) reject = TRUE_;
+		else {
+		    minus_(&stress[4], sd_one__, stress_work__, &c__9);
+		    s2n = normvec_(&stress[4], &c__9);
+		    if (s2n > HYPO_STEP_DOUBLING_FLOOR &&
+			    normvec_(stress_work__, &c__9) >
+			    s2n * HYPO_STEP_DOUBLING_TOL) reject = TRUE_;
+		    else if (his[1] > HYPO_STEP_DOUBLING_FLOOR &&
+			    fabs(his[1] - sd_e1) >
+			    his[1] * HYPO_STEP_DOUBLING_TOL) reject = TRUE_;
+		}
+	    } else if (error) {
+		goto L210;
+	    }
+	    if (reject) {
+		sd_h /= 2.;
 		copy_(his_save__, &his[1], nhis);
 		copy_(stress_save__, &stress[4], &c__9);
 		if (*iuseepi == 1) {
 		    copy_(new_epi_save__, &new_epi__[4], &c__9);
 		}
 	    } else {
-		goto L210;
+		/* -second: Richardson extrapolation of the accepted substep.
+		   Guard: the extrapolated stress is kept only when its
+		   largest principal stress does not exceed max(0, that of
+		   the two-step result); otherwise the two-step result s2
+		   stays (no extrapolation into tension). */
+		if (sd_second) {
+		    extern int eigen_();
+		    double s_rich[9], ev2[3], evr[3], m2, mr;
+		    for (i__ = 0; i__ < 9; ++i__)
+			s_rich[i__] = 2. * stress[4 + i__] - sd_one__[i__];
+		    eigen_(&stress[4], ev2);
+		    eigen_(s_rich, evr);
+		    m2 = ev2[0]; mr = evr[0];
+		    for (i__ = 1; i__ < 3; ++i__) {
+			if (ev2[i__] > m2) m2 = ev2[i__];
+			if (evr[i__] > mr) mr = evr[i__];
+		    }
+		    if (mr <= (m2 > 0. ? m2 : 0.))
+			copy_(s_rich, &stress[4], &c__9);
+		}
+		dt_tot__ += sd_h;
 	    }
-	} else {
-	    minus_(&stress[4], stress_save__, stress_work__, &c__9);
-	    /*increases number of substeps, if necessary*/
-	    if(!(options_nonlocal[0] && find_local_sv[0])) { /*substepping not used when searching for local ||D||^2*/
-     	      /* Substeps are halved while the trial stress increment of
-		 the substep exceeds 2% of the current stress magnitude (and
-		 the current stress is not negligible). The historical
-		 tolerance was 1% (hypo.f, GNU 2014). Calibrated 2026-09-07
-		 against the Professional binary: the effective tolerance of
-		 the Professional kernel is ~2% (hypo1 sigyy -862.766 @1%
-		 vs Professional -862.929; @2% the GNU gives -862.927,
-		 within the target -862.92 +- 0.1 -> rc=0; @5% it
-		 overshoots to -863.29). */
-     	      if (!hypo_substepping_off &&
-		  normvec_(stress_work__, &c__9) > normvec_(&stress[4], &c__9) *
-	         0.02 && normvec_(&stress[4], &c__9) > .1 && dt >= *dtime *
-	    	     1.9999999999999999e-6) {
-			dt /= 2.;
-			copy_(his_save__, &his[1], nhis);
-			copy_(stress_save__, &stress[4], &c__9);
-			if (*iuseepi == 1) {
-			    copy_(new_epi_save__, &new_epi__[4], &c__9);
-			}
-	      } else dt_tot__ += dt;
-	    }
-	    else dt_tot__ += dt;
 	}
 /* L200: */
     }
 L210:
-/*       store for plotting */
-    his[2] = dt;
+    hypo_step_inc = 0;
+    hypo_substep_e_exp = 0;
+    hypo_mid_start = 0;
+/*       store for plotting: the trial substep h (Professional hyhis1) */
+    his[2] = sd_on ? sd_h : dt;
+/*       ISA: rho of the intergranular strain (history slot 7, as the
+         Professional 02-08-2026) */
+    if (*iuseepi == 1 && hypo_isa_on && *nhis >= 8) his[8] = hypo_isa_rho;
 
 /* ***************  some last printing ******************** */
     switch__ = FALSE_;
@@ -562,24 +1070,78 @@ long int *iuseepi, *ihypotype;
     (void)softvar_nonloc;
 
     /* Function Body */
-    eold = his[1];
-/*       new void ratio */
+    copy_(&stress[4], hypo_post_sigstart, &c__9);
+    copy_(hypo_mid_start ? hypo_mid_start : &stress[4], sigma_start_stress,
+	&c__9);
+/*       new void ratio: from the start of the time step and the whole
+         strain increment of the step (hypo_step_e0, hypo_step_inc), the
+         same for every substep (Professional 02-08-2026) */
     extract_(&dstr[4], dt, d__);
-    edot = (eold + 1.) * tra_(d__);
-    e = eold + edot * *dt;
+    eold = hypo_step_inc ? hypo_step_e0 : his[1];
+    {
+	double *g = hypo_step_inc ? hypo_step_inc : &dstr[4];
+	edot = (eold + 1.) * (g[0] + g[4] + g[8]);
+	e = eold + edot;
+    }
 /*       group_materi_plasti_hypo_void_ratio_linear -no: exact volume
          change from the determinant of I + strain increment */
     if (hypo_void_ratio_exact) {
-	double *g = &dstr[4];
+	double *g = hypo_step_inc ? hypo_step_inc : &dstr[4];
 	double g00 = 1. + g[0], g11 = 1. + g[4], g22 = 1. + g[8];
 	double det = g00 * (g11 * g22 - g[5] * g[7])
 		   - g[3] * (g[1] * g22 - g[2] * g[7])
 		   + g[6] * (g[1] * g[5] - g[2] * g11);
 	e = (eold + 1.) * det - 1.;
     }
+    /* materi_plasti_hypo_substepping_order -second: exact void ratio of
+       the substep (hypo_step_inc is 0, so eold and g are the substep's) */
+    if (hypo_substep_e_exp) {
+	double *g = &dstr[4];
+	e = (eold + 1.) * exp(g[0] + g[4] + g[8]) - 1.;
+    }
     if (hypo_minimum_void_ratio_on && e < hypo_minimum_void_ratio)
 	e = hypo_minimum_void_ratio;
     his[1] = e;
+
+/*       Masin (2005) basic clay law: L and N of the substep (and the
+         structure s of the substep), then the shared stress increment */
+    if (*ihypotype == 3) {
+	phic = data[1] * .017453292777777778;
+	re = 0.;
+	if (masin_basic_ln(&stress[4], &his[1], *nhis, d__, *dt, &data[1],
+		lmat, nmat)) {
+	    *error = TRUE_;
+	    return 0;
+	}
+	goto L_increment;
+    }
+
+/*       Masin HCEA clay law (and its visco record): rate and tangent of
+         masin.c masin_clay_rate, the intergranular strain state of
+         hypo_igs_step (Professional 02-08-2026) */
+    if (*ihypotype == 4) {
+	double sens = 0.;
+	phic = data[1] * .017453292777777778;
+	re = 0.;
+	/* the clay structure record (data[31] > 0, s = hyhis4 active for
+	   s >= 1): s updated first in the substep, as the basic law
+	   (Professional 02-08-2026, other/hypo12 with its structure record;
+	   feature hypo-step-doubling T10); the rate uses the new s */
+	if (*ndata >= 31 && data[31] > 0. && *nhis >= 5 && his[5] >= 1.) {
+	    his[5] = masin_structure_update(his[5], d__, *dt, data[3],
+		    data[8], data[9], data[10]);
+	    sens = his[5];
+	}
+	if (masin_clay_rate(&stress[4], his[1], d__, &data[1], (int)*iuseepi,
+		*epi_rho__, &direction_epi__[4], hypo_step_p, sens,
+		inc_stress__, &mmat[40])) {
+	    *error = TRUE_;
+	    return 0;
+	}
+	mul_(inc_stress__, dt, &c__9);
+	add_(&stress[4], inc_stress__, &stress[4], &c__9);
+	goto L_mobilised;
+    }
 
 /*       Niemunis visco-hypoplasticity: own stress update and tangent */
     if (*ihypotype == 2) {
@@ -631,7 +1193,9 @@ long int *iuseepi, *ihypotype;
     tanpsi = sqrt(3.) * normmat_(thatdev);
     abc_(thatdev, thatdev, work1);
     abc_(thatdev, work1, work2);
-    if (tra_(work1) < 1e-10) {
+    /* Isotropy threshold 1e-9 as in the Professional (decoded,
+       hypo-step-doubling T9/T11): below it cos3th = 1. */
+    if (tra_(work1) < 1e-9) {
 	cos3th = 1.;
     } else {
 	d__1 = tra_(work1);
@@ -836,7 +1400,40 @@ long int *iuseepi, *ihypotype;
     }
 
 /*        total stress increment and material stiffness */
-    if (*iuseepi == 1) {
+L_increment:
+    if (*iuseepi == 1 && hypo_isa_on) {
+/*        ISA: m_R L when the step ended elastic (isa_alpha 1),
+          m (L + rho^chi Nhyp N) when it ended plastic (isa_alpha 0,
+          hypo_isa_substep) */
+	double mfac = *epi_mr__ + (1. - *epi_mr__) * isa_yh, nd = 0.,
+		elastic[9], work[9];
+	for (i__ = 0; i__ < 9; ++i__) nd += isa_n[i__] * d__[i__];
+	for (i__ = 1; i__ <= 3; ++i__) {
+	    for (j = 1; j <= 3; ++j) {
+		for (k = 1; k <= 3; ++k) {
+		    for (l = 1; l <= 3; ++l) {
+			tmp = lmat[i__ + (j + (k + l * 3) * 3) * 3 - 40];
+			if (isa_alpha < 1.) {
+			    tmp = mfac * (tmp + isa_rhochi * nmat[i__ + j * 3 - 4]
+				    * isa_n[k + l * 3 - 4]);
+			} else {
+			    tmp *= *epi_mr__;
+			}
+			mmat[i__ + (j + (k + l * 3) * 3) * 3] = tmp;
+		    }
+		}
+	    }
+	}
+	a4bc_(lmat, d__, elastic);
+	for (i__ = 0; i__ < 9; ++i__) {
+	    work[i__] = isa_alpha * *epi_mr__ * elastic[i__];
+	    if (isa_alpha < 1.) {
+		work[i__] += (1. - isa_alpha) * mfac * (elastic[i__] +
+			isa_rhochi * nmat[i__] * nd);
+	    }
+	    inc_stress__[i__] = work[i__];
+	}
+    } else if (*iuseepi == 1) {
 	epi_rhochi__ = power_(epi_rho__, epi_chi__);
 	for (i__ = 1; i__ <= 3; ++i__) {
 	    for (j = 1; j <= 3; ++j) {
@@ -936,6 +1533,24 @@ L_mobilised:
 	phimob = phimob * 360. / 6.2831853999999998;
     }
     his[3] = phimob;
+
+/*       hyhis layout: phimob of the midpoint stress and size of M */
+    {
+	double smid[9], emid[3], amax, amin, msum = 0.;
+	int q;
+	for (q = 0; q < 9; ++q)
+	    smid[q] = 0.5 * (sigma_start_stress[q] + stress[4 + q]);
+	eigen_(smid, emid);
+	amax = -fmax(fabs(emid[0]), fmax(fabs(emid[1]), fabs(emid[2])));
+	amin = -fmin(fabs(emid[0]), fmin(fabs(emid[1]), fabs(emid[2])));
+	if (fabs(amax + amin) < 1e-12)
+	    hypo_post_phimob = phic * 360. / 6.2831853999999998;
+	else
+	    hypo_post_phimob = asin(fabs(amax - amin) / fabs(amax + amin))
+		* 360. / 6.2831853999999998;
+	for (q = 0; q < 81; ++q) msum += mmat[40 + q] * mmat[40 + q];
+	hypo_post_msize = sqrt(msum);
+    }
 
     /*       effective stiffness */
     /*his[4] = effective_stiffness__;*/

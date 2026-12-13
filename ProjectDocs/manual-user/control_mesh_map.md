@@ -90,13 +90,19 @@ interpolation `control_mesh_map_tet10_2`, `_prism15_2`.
   and `1 3 3 4 5 6` (a mid node, a repeated node) (DIVERGENCES
   MESH-MAP-TET10, MESH-MAP-PRISM15).
 - A `-hex20` comes back as a `-hex27` (the GNU converts every `-hex20` to
-  `-hex27`); the Professional restores the `-hex20` (DIVERGENCES
-  MESH-MAP-HEX20).
-- The Professional example `other/map1` misses its target in the GNU
-  (`-disz` of node 1245: GNU -1.7795e-05, Professional -1.9017e-05, target
-  -1.9e-5 +- 1e-6) also without the map: the plain `-hex27` run of that
-  ring already differs (BACKLOG C135).
-- With `global_element_dof_apply -no` (the manual's advice) the `-hex27`
-  column differs from the Professional also without the map (nodal
-  stresses up to 1.8 of 20; BACKLOG C136); with the default `-yes` the GNU
-  equals the Professional at every stage.
+  `-hex27`); the Professional restores the `-hex20`. Deliberate divergence
+  MESH-MAP-HEX20 (class A, owner 2026-11-25): a known limitation of the
+  GNU, which has no native `-hex20` element; little is lost with the
+  `-hex27`, and it goes away when a native `-hex20` is implemented.
+- The Professional example `other/map1` (a curved `-hex27` ring with
+  `force_edge`) equals the Professional since the consistent integration
+  of quadratic sides (BACKLOG C135, closed 2026-11-29: `-disz` of node
+  1245 GNU -1.901754e-05, Professional -1.9017e-05).
+- The manual advises `global_element_dof_apply -no` for the map. It is not
+  needed: with the default `-yes` the integration-point state is projected
+  to the nodes once per map and the new integration points start from
+  those nodal values, so the projection error enters once per map instead
+  of every step (`-no` drifts with the steps: DIVERGENCES
+  `C136-GEDA-NO-NODAL`, class A; see
+  [global_element_dof_apply](global_element_dof_apply.md)). With `-yes`
+  the GNU equals the Professional at every stage.

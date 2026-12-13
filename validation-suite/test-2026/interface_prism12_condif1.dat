@@ -1,0 +1,54 @@
+( C133 (2026-12-09): interface -prism12 with
+  group_interface_condif_conductivity 1, the thermal analog of
+  interface_prism12_groundflow1: node_rhside equal to the Professional
+  02-08-2026 {node 5 -1.783333333, node 11 +1.783333333}. Checked in
+  scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 3
+
+condif_temperature
+end_initia
+node 1 0 0 0
+node 2 1.0 0.0 0
+node 3 2 0 0
+node 4 0.25 0.75 0
+node 5 1.25 0.75 0
+node 6 0.5 1.5 0
+node 7 0 0 0
+node 8 1.0 0.0 0
+node 9 2 0 0
+node 10 0.25 0.75 0
+node 11 1.25 0.75 0
+node 12 0.5 1.5 0
+element 1 -prism12 1 2 3 4 5 6 7 8 9 10 11 12
+element_group 1 0
+group_type 0 -condif
+group_interface 0 -yes
+group_interface_condif_conductivity 0 1
+bounda_dof 0 1 -temp
+bounda_time 0 0. 1.0 1. 1.0
+bounda_dof 1 2 -temp
+bounda_time 1 0. 2.0 1. 2.0
+bounda_dof 2 3 -temp
+bounda_time 2 0. 5.0 1. 5.0
+bounda_dof 3 4 -temp
+bounda_time 3 0. 2.375 1. 2.375
+bounda_dof 4 5 -temp
+bounda_time 4 0. 4.625 1. 4.625
+bounda_dof 5 6 -temp
+bounda_time 5 0. 6.5 1. 6.5
+bounda_dof 6 7 -temp
+bounda_time 6 0. 0.0 1. 0.0
+bounda_dof 7 8 -temp
+bounda_time 7 0. 0.0 1. 0.0
+bounda_dof 8 9 -temp
+bounda_time 8 0. 0.0 1. 0.0
+bounda_dof 9 10 -temp
+bounda_time 9 0. 0.0 1. 0.0
+bounda_dof 10 11 -temp
+bounda_time 10 0. 0.0 1. 0.0
+bounda_dof 11 12 -temp
+bounda_time 11 0. 0.0 1. 0.0
+control_timestep 0 1. 1.
+print_filter 0 -node_rhside -node_dof
+end_data

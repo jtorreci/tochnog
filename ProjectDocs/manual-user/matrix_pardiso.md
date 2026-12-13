@@ -65,7 +65,7 @@ solver -matrix_pardiso
 ```
 
 Tests: `validation-suite/test-2026/pardiso_superlu1.dat` (SuperLU solves
-it) and `pardiso_bicg_fallback1.dat` (run with `TN_PARDISO_SUPERLU_MB=4`:
+it) and `pardiso_bicg_fallback1.dat` (run with `TN_PARDISO_SUPERLU_MB=16`:
 SuperLU runs out of memory and the Bi-CG gives the same analytic result).
 
 ## Differences with the Professional version

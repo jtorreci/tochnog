@@ -54,5 +54,7 @@ right nodes 2 and 4 get the records `2 -velx 1 -velx`, `2 -vely 1 -vely`,
   slave in more than one multi point constraint"); the GNU ties all of them
   to the highest one.
 - The Professional earthquake examples `earthquake_1` ... `_3` use
-  `mpc_geometry` but do not run in the GNU yet: their `bounda_time` table
-  has 2500 values (BACKLOG C129).
+  `mpc_geometry` and a `bounda_time` table of 2500 values read with
+  `include` inside the record. Both stopped the GNU before C129
+  (2026-11-27) and are supported now; the examples themselves are not in
+  the repository and were not run.

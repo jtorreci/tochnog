@@ -1,0 +1,40 @@
+( C131 {2026-12-09}: geometry_moving over continuum -quad6 elements. The
+  GNU samples tensor-product and simplex elements inside; the quad6 uses
+  the node rule of the Professional. A point of radius 0.1 at y 0.02
+  moves along x; Professional 02-08-2026 = GNU: part 1/6 for both
+  elements, entry 1.2 and 4.2, leave 1.5 and 4.5. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 3 0
+node 5 4 0
+node 6 0 1
+node 7 1 1
+node 8 2 1
+node 9 3 1
+node 10 4 1
+element 1 -quad6 1 2 3 6 7 8
+element 2 -quad6 3 4 5 8 9 10
+group_type 0 -materi
+group_materi_elasti_young 0 1.e4
+group_materi_memory 0 -total_linear
+geometry_moving 10 -geometry_point
+geometry_moving_parameter 10 -0.5 0.02 0.1
+geometry_moving_operat 10 -translate
+geometry_moving_operat_parameter 10 1. 0.
+geometry_moving_operat_time 10 0. 6.
+geometry_moving_n 10 20 10
+control_geometry_moving 5 -initialise
+target_item 0 -element_geometry_moving_part 1 0
+target_value 0 0.166666666667 1.e-10
+target_item 1 -element_geometry_moving_in_time 2 0
+target_value 1 4.2 1.e-10
+target_item 2 -element_geometry_moving_out_time 1 0
+target_value 2 1.5 1.e-10
+end_data

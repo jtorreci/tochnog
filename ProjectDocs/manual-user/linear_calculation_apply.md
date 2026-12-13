@@ -11,7 +11,10 @@ The database is rewritten once, at the start of the calculation:
 
 - any `control_plasti_apply` is deleted and `plasti_apply` is set to
   `-no`; the `group_materi_plasti_*` and `group_interface_materi_plasti_*`
-  records are deleted (Professional 02-08-2026, manual silent);
+  records are deleted (Professional 02-08-2026, manual silent); through
+  `plasti_apply -no` the truss, beam hinge and contact spring plasticity
+  are switched off too, `group_spring_plasti` is kept (see
+  [plasti_apply](plasti_apply.md));
 - `mesh` (`options_mesh`) is set to `-fixed_in_space`;
 - every `group_*_memory` record is set to `-total_linear` when
   `materi_displacement` is initialised, else to `-updated_linear` (groups
@@ -66,3 +69,13 @@ C97), so the linear runs are not compared further.
   other contact records; the GNU deletes them as the manual says and adds
   `contact_apply -no` too (DIVERGENCES `LINCALC-CONTACT`, class D; the
   contact is off in both).
+- The Professional example `test/tutorial/tutorial_4` (excavation with
+  interfaces and groundflow) stops in the GNU for two separate reasons:
+  `post_calcul -materi_stress -force` together with `post_point`, and the
+  `control_print_gid -separate_index` print. Without both, the result
+  differs: `post_node_result 0` velx -2.29 in the GNU and -4.17 in the
+  Professional with `-no`, and the final `post_node_rhside_ratio` is
+  4.6e-13 in the GNU and 3.9e-2 in the Professional with `-yes`. Resolved
+  since BACKLOG C97 / C177 / C178 (2026-12-10): tutorial_4 runs and gives
+  298.977 (Professional 298.978); tutorial_3 gives -6.804379, as the
+  Professional.

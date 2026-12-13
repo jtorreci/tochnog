@@ -1,0 +1,55 @@
+( control_mesh_rotate in 2D: the integration points of the 3D run start
+  from the 2D integration points (BACKLOG C46c, rotate3d.cc), not from
+  the nodal projection. Axisymmetric cylinder r <= 1, h = 1, the inner
+  half of the top pushed down (non-homogeneous field), 2 steps in 2D,
+  swept over 60 degrees, 2 steps in 3D (t = 4). Node 5 (r 0.6, y 0.5),
+  radial / axial displacement:
+    2D run to t = 4:              0.00889707397 / -0.01585412960
+    3D, 18 segments per 360:      0.00889862831 / -0.01583580475 (targets)
+    3D, 72 / 288 segments:        0.00889719056 / 0.00889708134 radial
+  Through the nodal projection (and without element_dof_initialised the
+  3D run re-initialises the points from the nodes) it was 0.0097495:
+  the projected stresses are not in equilibrium. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.6 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_memory 0 -total_linear
+geometry_line 0 0. 0. 1. 0. 1.e-6
+geometry_line 1 0. 1. 0.5 1. 1.e-6
+geometry_line 2 0. 0. 0. 1. 1.e-6
+geometry_line 3 1. 0. 1. 1. 1.e-6
+bounda_dof 0 -geometry_line 0 -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 -geometry_line 1 -vely
+bounda_time 1 0. -0.01 100. -0.01
+bounda_dof 2 -geometry_line 2 -velx
+bounda_time 2 0. 0. 100. 0.
+control_timestep 5 1. 2.
+control_mesh_rotate 10 18
+control_mesh_rotate_angle 10 60.
+control_timestep 20 1. 2.
+target_item 0 -node_dof 5 -disx
+target_value 0 0.00889862830879 1.e-9
+target_item 1 -node_dof 5 -disy
+target_value 1 -0.0158358047479 1.e-9
+end_data

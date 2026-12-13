@@ -58,12 +58,40 @@ After one step node 2 has velx 0.02 and node 3 velx 0.01 (Professional
 0.02 / 0.01). A 2D quad4 case is
 `validation-suite/test-2026/contact_element_target_boundary2d1.dat`.
 
+### Contact on a fixed mesh (2026-12-08, BACKLOG C173)
+
+On the default `-fixed_in_space` mesh without `materi_displacement` the
+node coordinates never move. The contacter and the target element are
+then tested at their material position (node plus velocity times time
+step) in every equilibrium iteration, not only in the first one.
+Before, the contact was found in iteration 1 and lost in iteration 2, and
+a contacter that only reached the target within the step kept its
+velocity. Example:
+`validation-suite/test-2026/contact_element_target_fixed_mesh1.dat` (quad4
+falling at vely 100 on a 2x2 target block, 3 iterations): node 10 vely
+-95.0951, target node 7 -19.3295, the same as the Professional
+02-08-2026.
+
 ## Differences with the Professional version
 
-- The Professional stops with "a target element has all nodes on the
-  boundary of the mesh" when the target is a single layer of elements
-  (manual: "more than 1 layer"); the GNU does not check it (BACKLOG C40).
+- A target needs more than one layer of elements (manual 6.105). When a
+  contacter node enters a target element whose nodes are all on the
+  boundary of the mesh, both versions stop with "Error, a target element
+  has all nodes on the boundary of the mesh." A single-layer target that
+  no contacter enters does not stop the run (test
+  `contact_element_target_single_layer1` / `_free1`).
 - The Professional writes `node_boundary` and `element_boundary` in every
   run; the GNU only generates `node_boundary`, and only for element-target
-  contact.
-- hex8 target sides are not detected in the GNU (BACKLOG C40).
+  contact (DIVERGENCES MESH-BOUNDARY-DEFAULT, ELEMENT-BOUNDARY-ALL).
+- hex8 targets: contact on the top, bottom and y faces equals the
+  Professional (test `contact_element_target_hex8_1`). On the two x faces
+  of a hex8 target the Professional finds no contact; the GNU treats them
+  as every other face (DIVERGENCES class D HEX8-TARGET-X-FACE, test
+  `contact_element_target_hex8_xface1`).
+- Without `contact_target_element_group` and `contact_target_geometry`
+  the Professional stops ("Error, either CONTACT_TARGET_GEOMETRY or
+  CONTACT_TARGET_ELEMENT_GROUP should be specified."); the GNU accepts it
+  for the 2014 inputs, and then every element can act as target. This is a
+  deliberate GNU extension (DIVERGENCES class C CONTACT-TARGET-REQUIRED,
+  2026-12-06); give a target record for inputs that must also run in the
+  Professional.

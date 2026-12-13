@@ -8,9 +8,12 @@ GNU recognizes and stores only these Professional ISA metadata records:
 - `materi_strain_isa_eacc`: one scalar component.
 - `group_materi_plasti_hypo_strain_isa`: indexed MATERI data with two doubles.
 
-> **Limitation — not ISA/Niemunis support.** These records do not provide a
-> material implementation, dispatch, state evolution, or computed hypo result.
-> They must never masquerade as simulation output.
+> **Limitation — `incremental_driver` only.** In finite element runs the ISA
+> extension is calculated since 2026-11-30
+> ([group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md)).
+> The `incremental_driver` has no hypoplastic dispatch, so there these
+> records still give no computed result and must never masquerade as
+> simulation output.
 
 This is syntax/metadata support. When an active
 `group_materi_plasti_hypo_strain_isa` record reaches `incremental_driver`, GNU

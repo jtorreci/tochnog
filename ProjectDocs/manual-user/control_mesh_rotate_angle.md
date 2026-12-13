@@ -30,11 +30,10 @@ Rotate the mesh 90 degrees counter-clockwise:
 control_mesh_rotate_angle 0 90.
 ```
 
-## Differences with the Professional version (F4 T8)
+## Differences with the Professional version
 
-Manual 6.239 and the Professional: `control_mesh_rotate_angle index
-angle` is the sweep angle of the `control_mesh_rotate` with the same index
-(default 360). The GNU reads it as a standalone 2D rotation of the mesh
-around z (GNU semantics, conflicting with the manual); with
-`control_mesh_rotate` on the same index the GNU therefore rotates the 2D
-mesh first. Pending with the full rotate sweep (DIVERGENCES C46c, class B).
+With `control_mesh_rotate` on the same index in a 2D run, this record is
+the sweep angle (manual 6.239, = the Professional; default 360; see
+[control_mesh_rotate](control_mesh_rotate.md), BACKLOG C46c, 2026-11-29).
+Alone it keeps the GNU meaning: a planar rotation of the mesh around z
+(the Professional has no such rotation; GNU extension).

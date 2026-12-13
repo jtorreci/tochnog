@@ -59,6 +59,11 @@ index, from `pe = OCR pe+` of the current stress:
 
 History variables: `hyhis0` void ratio, `hyhis1` substep size, `hyhis2`
 mobilised friction angle, `hyhis3` size of the stiffness M, `hyhis5` OCR.
+`hyhis3` = sqrt(M::M) with M = [rho^chi mT + (1 - rho^chi) mR] L +
+rho^chi (1 - mT) (L:h) h for h:D >= 0 (mR - mT for h:D < 0), where L is
+written with the unsymmetrised identity delta_ik delta_jl, as in the
+Professional 02-08-2026. It is an output measure only: the stress update
+uses M:D, which does not depend on that choice.
 
 Errors:
 
@@ -93,5 +98,3 @@ Tests: `validation-suite/test-2026/group_materi_plasti_hypo_niemunis_visco1`-`4`
   identical; in the first step of the index the Professional keeps that
   void ratio, the GNU already applies the strain of the step (1e-5 after
   1000 steps in `_ocr3`).
-- `hyhis3` holds the size of M; the Professional writes another stiffness
-  measure there (DIVERGENCES C120-NIEMUNIS-VISCO-HYHIS3, class B).

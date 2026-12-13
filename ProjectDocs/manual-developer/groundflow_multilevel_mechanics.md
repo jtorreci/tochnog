@@ -51,10 +51,13 @@ Reference binary for every A/B: the Professional 25-10-2023
   the first step (veliy -0.39 at t=1 vs ~1e-15 in the Professional) and a
   vanishing hypoplasticity tangent at zero confining stress (singular solve).
   With the substitution the first step is in equilibrium exactly like the
-  Professional. Multiple-level models keep the raw dof (measured guard of
-  ground19: the head-prescribing `-pres` reservoir loads are full-head
-  statics, adding the level static double counts rho*g*z_L and breaks the
-  coupled system).
+  Professional. Multiple-level models kept the raw dof until K09
+  (2026-11-25): with the old excess-pressure dof, adding the level static to
+  the full-head `-pres` reservoir loads of ground19 double counted
+  rho*g*z_L and broke the coupled system. Since K09 the dof is the
+  Professional head (`p_total = pres - rho*g_vert*z` at every node) and the
+  skeleton always receives the `groundflow_phreatic_coord` total, multiple
+  levels included.
 
 ## Measured evidence (A/B vs the Professional binary, ground11 family)
 

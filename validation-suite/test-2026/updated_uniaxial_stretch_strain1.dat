@@ -1,0 +1,38 @@
+( updated_uniaxial_stretch_strain1: K19 guard, 2026-11-29.
+  Model of the 2014 corpus elasti1: one tria3, updated linear memory,
+  the top node pulled at vely 1 for 3 steps of dt 1 (stretch to 4 times
+  the height, 300 %). Total strain eptyy = 3.0 and stress sigyy = 3.0
+  (young 1, poisson 0), time derivative of sigyy 1. The Professional
+  02-08-2026 gives the same node_dof (the audit value 3.4375 no longer
+  reproduces).
+)
+echo -no
+number_of_space_dimensions 2
+derivatives
+materi_velocity
+materi_strain_total
+materi_stress
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+element 1  -tria3 1 2 3
+group_type 0  -materi
+group_materi_density 0  1.0
+group_materi_elasti_young 0  1.0
+group_materi_elasti_poisson 0  0.0
+group_materi_memory 0  -updated_linear
+bounda_dof 0  -ra 1 2 3 -ra -velx
+bounda_time    0  0. 0. 100. 0.
+bounda_dof 1  -ra 1 2 -ra -vely
+bounda_time    1  0. 0. 100. 0.
+bounda_dof 2  3 -vely
+bounda_time    2  0. 1. 100. 1.
+control_timestep 0  1. 3.
+target_item    0  -node_dof 1 -eptyy
+target_value   0  3. 1.e-8
+target_item    1  -node_dof 3 -sigyy
+target_value   1  3. 1.e-8
+target_item    2  -node_dof 1 -tsigyy
+target_value   2  1. 1.e-8
+end_data

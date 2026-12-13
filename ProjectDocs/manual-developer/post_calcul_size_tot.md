@@ -23,5 +23,8 @@ spellings are translated in `db_number()`).
 
 ## Pending refactorings
 
-- `-prival` ordering (largest first in the GNU, smallest first in the
-  Professional) is a separate item (K12).
+- Done (K12, 2026-11-25): `-prival` / `-privec` smallest first as the
+  Professional; `calculate_operat()` reverses the `sort()` order and
+  transposes the `matrix_jacobi` eigenvectors (columns) before sorting,
+  which also fixed principal vectors paired with the wrong value off the
+  axes.

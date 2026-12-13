@@ -42,6 +42,8 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 {
   long int i=0;
 
+  // called directly (a serial routine, F6): the whole range
+  if ( !parallel_active ) inext = -1;
   inext++; 
 
   nloop = 1+max_loop;

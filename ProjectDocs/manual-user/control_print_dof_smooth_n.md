@@ -26,7 +26,7 @@ control_print_dof_smooth_n   0  3
 
 ## Output
 
-No output by itself; it modifies the values written to `dof.<index>` by
+No output by itself; it modifies the values written to the `<dof>.<index>` files by
 [`control_print_dof`](control_print_dof.md).
 
 ## Example

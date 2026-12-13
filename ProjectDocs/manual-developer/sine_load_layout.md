@@ -75,10 +75,21 @@ response:
 
 Evidence: `/tmp/opencode/dyn8-sine-fix-evidence/`.
 
+## Frequency 0
+
+- **SINE0, resolved 2026-11-26**: the edge consumers (`force_edge_sine`,
+  `force_edge_normal_sine`, `force_edge_projected_sine`,
+  `groundflow_flux_edge_normal_sine`, `condif_heat_edge_normal_sine`;
+  `area.cc` and the `post.cc` mirror) sum `sine_term(f, a, t)` from
+  `math.cc`, which is the constant `a` for `f == 0`. The volume consumers
+  `force_volume_sine` (`force.cc`) and `condif_heat_volume_sine`
+  (`condif.cc`) keep `a sin(0) = 0`: the Professional 02-08-2026 gives 0
+  there too (measured). Tests `force_edge_sine_freq0_1`,
+  `condif_heat_edge_normal_sine_freq0_1`, `force_volume_sine_freq0_1`,
+  `condif_heat_volume_sine_freq0_1`.
+
 ## Pending
 
-- Frequency-0 static value (manual 6.34/6.465 special option) is not
-  implemented; a zero frequency contributes 0.
 - The projected-force application NaN on the single-element synthetic is
   a separate pre-existing issue (out of scope for the layout fix).
 
@@ -88,8 +99,5 @@ None. `sin` from the C library, `PIRAD` the global pi constant.
 
 ## Differences with the Professional version
 
-- **sine loads with frequency 0** (known difference, not decided; manual
-  pages only). GNU: Frequency 0 contributes 0. Professional 02-08-2026:
-  Imposes a constant static value equal to the amplitude. Status: PENDING
-  (not implemented). Index:
+- None known for the frequency 0 rule (SINE0 closed 2026-11-26). Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

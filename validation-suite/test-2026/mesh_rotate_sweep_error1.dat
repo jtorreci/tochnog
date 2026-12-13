@@ -1,0 +1,20 @@
+( Expected-error test for control_mesh_rotate in 2D (BACKLOG C46c): a
+  tria3 that touches the axis in a single corner would sweep into a
+  pyramid; the GNU stops with an error naming it.
+  EXPECTED_ERROR: an element touches the axis in a single corner )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0.0 0.0
+node 2  1.0 0.0
+node 3  1.0 1.0
+element 1  -tria3 1 2 3
+group_type 0  -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0  1.0e7
+group_materi_memory 0  -total_linear
+control_mesh_rotate  10  12
+end_data

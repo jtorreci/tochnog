@@ -239,7 +239,19 @@ linux_insure:
 # en el arbol, asi que para volver al build por defecto corre
 # ./scripts/build_safe.sh --clean (solo las builds limpias son fiables en
 # este arbol, ver AGENTS.md).
-.PHONY: audit asan ubsan
+# Solver variants (2026-12-08, manual-user/solver_build_selection):
+#   make minimal -> build/tochnog-minimal (Bi-CG + LAPACK band LU)
+#   make full    -> build/tochnog-full (every optional solver installed)
+#   TN_SOLVERS=... (auto | minimal | superlu,suitesparse,...) selects the
+#   optional solvers of any scripts/build_safe.sh build.
+.PHONY: audit asan ubsan minimal full
+
+minimal:
+	./scripts/build_variants.sh minimal
+
+full:
+	./scripts/build_variants.sh full
+
 
 audit:
 	TN_EXTRA_FLAGS="-Wall -Wextra -Wpedantic" \
@@ -352,7 +364,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	damage.$(OBJ) data.$(OBJ) date.$(OBJ) \
 	database.$(OBJ) delete.$(OBJ) distri.$(OBJ) \
 	dof.$(OBJ) elasti.$(OBJ) elem.$(OBJ) \
-	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) \
+	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) rotate3d.$(OBJ) \
 	filter.$(OBJ) force.$(OBJ) general.$(OBJ) \
 	geometry.$(OBJ) geometry_moving.$(OBJ) generate.$(OBJ) \
 	groundda.$(OBJ) groundfl.$(OBJ) group.$(OBJ) \
@@ -381,7 +393,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	refine_g.$(OBJ) refine_l.$(OBJ) remesh.$(OBJ) \
 	renumber.$(OBJ) repeat.$(OBJ) restart.$(OBJ) \
 	slide.$(OBJ) \
-	so.$(OBJ) so_bicg.$(OBJ) so_suplu.$(OBJ) \
+	so.$(OBJ) so_bicg.$(OBJ) so_linear.$(OBJ) so_suplu.$(OBJ) \
 	   split.$(OBJ) \
 	spring.$(OBJ) stress.$(OBJ) interface.$(OBJ) \
 	$(INCRE_OBJ) \
@@ -463,6 +475,8 @@ error.$(OBJ): error.$(SRC_CPP) tochnog.h
 
 extrude.$(OBJ): extrude.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)extrude.$(SRC_CPP)
+rotate3d.$(OBJ): rotate3d.$(SRC_CPP) tochnog.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)rotate3d.$(SRC_CPP)
 
 geometry_moving.$(OBJ): geometry_moving.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)geometry_moving.$(SRC_CPP)
@@ -710,11 +724,14 @@ restart.$(OBJ): restart.$(SRC_CPP) tochnog.h
 slide.$(OBJ): slide.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)slide.$(SRC_CPP)
 
-so.$(OBJ): so.$(SRC_CPP) tochnog.h
+so.$(OBJ): so.$(SRC_CPP) so_linear.h tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so.$(SRC_CPP)
 
 so_bicg.$(OBJ): so_bicg.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so_bicg.$(SRC_CPP)
+
+so_linear.$(OBJ): so_linear.$(SRC_CPP) so_linear.h tochnog.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)so_linear.$(SRC_CPP)
 
 so_suplu.$(OBJ): so_suplu.c tochnog.h tnsuplu.h
 	$(COMPILER_C) $(COMPILER_FLAGS) so_suplu.c

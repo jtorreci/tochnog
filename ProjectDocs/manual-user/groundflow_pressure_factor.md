@@ -17,7 +17,8 @@ Useful for consolidation/stability problems, for example to scale the safety
 factor on the pore pressure when assessing stability.
 
 Requires the `groundflow_pressure`, `materi_stress` and `materi_velocity`
-models.
+models. Only groups with `-groundflow` in `group_type` add the pore pressure
+(see [groundflow_pore_pressure_groups](groundflow_pore_pressure_groups.md)).
 
 ## Usage
 

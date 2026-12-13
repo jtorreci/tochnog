@@ -1,0 +1,66 @@
+( C176 (2026-12-10): control_mesh_generate_interface on SHARED nodes, as
+  the Professional 02-08-2026: 2D -quad9 blocks: native -quad6 interfaces {26 27 28 11 12 13}, not split into linear pieces. Element and node records equal to the
+  Professional {probe c176 d}; before C176 the GNU wrote a degenerate
+  interface on the shared nodes {stress 0}. Records checked in
+  scripts/build_safe.sh, interface stress by its target. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 0.5 0
+node 3 1 0
+node 4 1.5 0
+node 5 2 0
+node 6 0 0.5
+node 7 0.5 0.5
+node 8 1 0.5
+node 9 1.5 0.5
+node 10 2 0.5
+node 11 0 1
+node 12 0.5 1
+node 13 1 1
+node 14 1.5 1
+node 15 2 1
+node 16 0 1.5
+node 17 0.5 1.5
+node 18 1 1.5
+node 19 1.5 1.5
+node 20 2 1.5
+node 21 0 2
+node 22 0.5 2
+node 23 1 2
+node 24 1.5 2
+node 25 2 2
+element 1 -quad9 1 2 3 6 7 8 11 12 13
+element_group 1 0
+element 2 -quad9 3 4 5 8 9 10 13 14 15
+element_group 2 0
+element 3 -quad9 11 12 13 16 17 18 21 22 23
+element_group 3 2
+element 4 -quad9 13 14 15 18 19 20 23 24 25
+element_group 4 2
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_type 2 -materi
+group_materi_elasti_young 2 1000.
+group_materi_elasti_poisson 2 0.
+group_type 3 -materi
+group_materi_elasti_young 3 1000.
+group_materi_elasti_poisson 3 0.
+group_type 1 -materi
+group_interface 1 -yes
+group_interface_materi_elasti_stiffness 1 100. 100.
+group_interface_materi_memory 1 -total_linear
+control_mesh_generate_interface 0 1 0 2
+bounda_dof 0 -ra 1 2 3 4 5 -ra -velx -vely
+bounda_dof 1 -ra 21 22 23 24 25 -ra -velx
+bounda_dof 2 -ra 21 22 23 24 25 -ra -vely
+bounda_time 2 0. 0. 1. -0.01
+control_timestep 0 1. 1.
+target_item 0 -element_interface_stress_average 5 0
+target_value 0 -0.833333333333 1.e-6
+end_data

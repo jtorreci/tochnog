@@ -1,0 +1,49 @@
+( C84-REFUSE: a zero-thickness interface on the section. Two quad4
+  joined by a coincident quad4 interface on y = 1, all elements:
+  Professional 02-08-2026 4 / 1 / 0. Old GNU: refused. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1  0.0 0
+node 2  1.0 0
+node 3  0.0 1
+node 4  1.0 1
+node 5  0.0 1
+node 6  1.0 1
+node 7  0.0 2
+node 8  1.0 2
+element 1  -quad4 1 2 3 4
+element 2  -quad4 5 6 7 8
+element 3  -quad4 3 4 5 6
+element_group 3 1
+group_type 0  -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young  0  1.
+group_type 1  -materi
+group_interface 1 -yes
+group_interface_materi_memory 1 -total_linear
+group_interface_materi_elasti_stiffness 1 1.e3 2.e3
+bounda_dof     10  -ra 1 2 -ra -velx -vely
+bounda_time    10  0.
+bounda_force   20  7 -vely
+bounda_time    20  1.
+bounda_force   21  8 -vely
+bounda_time    21  3.
+bounda_force   22  -ra 7 8 -ra -velx
+bounda_time    22  0.5
+geometry_line 1 0. 1. 1. 1. 1.e-5
+post_element_force 10 0. 1. 1. 0. 0.5 1.
+post_element_force_geometry 10 -geometry_line 1
+
+control_timestep 0  1. 1.
+target_item 50 -post_element_force_result 10 0
+target_value 50 4.0 1e-06
+target_item 51 -post_element_force_result 10 1
+target_value 51 1.0 1e-06
+target_item 52 -post_element_force_result 10 2
+target_value 52 0.0 1e-06
+end_data

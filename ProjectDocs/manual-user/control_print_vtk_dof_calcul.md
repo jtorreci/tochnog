@@ -34,7 +34,7 @@ The Professional manual refers to `post_calcul_label` for the allowed
 names; that record does not exist in the GNU, where the post field
 labels are the names shown in the vtk headers (e.g.
 `materi_strain_total_average` for `post_calcul -materi_strain_total
--average`, label `aept`).
+-average`, label `a_ept`).
 
 ## Example
 
@@ -46,6 +46,6 @@ control_print_vtk               34  -yes
 control_print_vtk_dof_calcul    34  -materi_strain_total
 ```
 
-only the `materi_strain_total_average` post field (label `aept`) is
+only the `materi_strain_total_average` post field (label `a_ept`) is
 written; the `materi_stress_mises` field (label `mises-sig`) is not.
 `-none` removes both post fields.

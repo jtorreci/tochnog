@@ -5,8 +5,8 @@
   of -prival share them). Order multiply, limit, absolute: average
   -0.333333*2 = -0.666667, limited to -0.5, absolute 0.5; prival
   -1*-3 = 3; size_tot 5. Professional 02-08-2026: node_dof_calcul
-  0.5 3 0 0 5 (probes v8pro); the GNU lists -prival largest first,
-  0.5 0 0 3 5 (DIVERGENCES K12). The post_calcul_label record is copied
+  0.5 3 0 0 5 (probes v8pro) = GNU since K12 (owner 2026-11-25: -prival
+  smallest first, as the Professional). The post_calcul_label record is copied
   from the Professional .dbs: an output record, read and ignored. )
 echo -no
 number_of_space_dimensions 1

@@ -53,9 +53,9 @@ bounda_sine  20  0.0 1.e8 1.e1 1.e-3
 - The GNU version previously read the record as `start_time freq amp ...`
   (with no `end_time`), which shifted every `(freq, amp)` pair by one slot.
   This is fixed: the GNU now uses the Professional layout.
-- The Professional special case "a frequency of 0 imposes a constant static
-  value equal to the amplitude" is NOT implemented yet (PENDING). In the GNU a
-  frequency of 0 produces a zero contribution.
+- A frequency of 0 imposes a constant static value equal to its amplitude
+  (manual 6.34), also when it is combined with other sine terms; its
+  velocity contribution is 0. Same as the Professional 02-08-2026.
 - A record written with the old 3-value GNU form (`start freq amp`) now has
   length 3 and is interpreted as `nfreq = (3-2)/2 = 0`, i.e. it contributes
   nothing. No GNU input in the repository used the old form, so no

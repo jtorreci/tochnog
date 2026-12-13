@@ -34,8 +34,13 @@ second stay mandatory). The value is an integer larger than 0.
 Counting (measured on the Professional 02-08-2026, the same in the GNU):
 
 - a value range (a list in the values of a record, such as the nodes of
-  `bounda_dof 0 -ra 1 2 3 4 -ra -velx`) counts its words: 4 here;
-  `-ra -from 1 -to 4 -ra` also counts 4;
+  `bounda_dof 0 -ra 1 2 3 4 -ra -velx`) counts its EXPANDED length when it
+  is used: 4 here; `-ra -from 1 -to 4 -ra` also 4, but
+  `-ra -from 4 -to 8 -step 4 -ra` only 2 (since 2026-12-08, C95; before,
+  the GNU counted the words at input). A range in the values of
+  `geometry_set` is not checked; a plain node list
+  (`bounda_dof 1 4 5 6 7 8 -velx`, every listed node prescribed) is not
+  checked either;
 - an index range (`group_materi_elasti_young -ra 0 1 2 -ra 1000`) counts
   its words plus the two `-ra` markers (5 here), and its expanded list
   counts too (`node -ra -from 5 -to 20 -ra ...` needs 16).
@@ -55,7 +60,9 @@ bounda_dof 0 -ra 1 2 3 4 -ra -velx
 ```
 
 Tests: `mrange1`, `mrange_error1` (list of 4 with `mrange 3`),
-`mrange_error2` (`-from 1 -to 4` with `mrange 3`), `mrange_error4` (3-entry
+`mrange_error2` (`-from 1 -to 4` with `mrange 3`),
+`mrange_value_range_expanded1`, `mrange_value_range_error1`,
+`mrange_geometry_set1`, `bounda_dof_node_list1` (C95), `mrange_error4` (3-entry
 index range with `mrange 4`), `mrange_error3` (above
 `MRANGE`), `mstring1`, `mstring_error1`, `mstring_error2` (above
 `MSTRING`).

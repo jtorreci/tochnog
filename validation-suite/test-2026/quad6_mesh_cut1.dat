@@ -1,0 +1,49 @@
+( C131 {2026-12-09}: control_mesh_cut_geometry with continuum -quad6
+  elements {xi quadratic, eta linear}. Two quad6 stacked in y, pulled to
+  disy 2 at y=2; the upper element is cut away and replaced by its nodal
+  forces on the 3-node side y=1. Professional 02-08-2026: node_force y
+  0.366300366299 1.465201465204 0.366300366299 at nodes 4 5 6 {the
+  consistent 1/6 4/6 1/6 split of sigyy 1.0989 times width 2}. Before
+  C131 the GNU stopped: "does not support this element type". )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+node 7 0 2
+node 8 1 2
+node 9 2 2
+element 1 -quad6 1 2 3 4 5 6
+element 2 -quad6 4 5 6 7 8 9
+group_type 0  -materi
+group_materi_memory 0  -total_linear
+group_materi_elasti_young 0  1.0
+group_materi_elasti_poisson 0  0.3
+geometry_line 1 0 0 2 0 1.e-6
+geometry_line 2 0 2 2 2 1.e-6
+geometry_line 3 0 0 0 2 1.e-6
+geometry_quadrilateral 4 -0.1 0.9 2.1 0.9 -0.1 2.1 2.1 2.1 1.e-4
+bounda_dof    10  -geometry_line 1 -disy
+bounda_time   10  0.
+bounda_dof    11  -geometry_line 3 -disx
+bounda_time   11  0.
+bounda_dof    20  -geometry_line 2 -disy
+bounda_time   20  0.0 0.0 1.0 2.0 1.e8 2.0
+control_timestep              20  1.e-1 2
+control_mesh_cut_geometry     30  -geometry_quadrilateral 4
+control_mesh_cut_node_force   30  -yes -yes
+control_timestep              40  1.e-1 1
+target_item 0 -node_force 4 1
+target_value 0 0.366300366299 1.e-9
+target_item 1 -node_force 5 1
+target_value 1 1.4652014652 1.e-9
+target_item 2 -node_force 6 1
+target_value 2 0.366300366299 1.e-9
+end_data

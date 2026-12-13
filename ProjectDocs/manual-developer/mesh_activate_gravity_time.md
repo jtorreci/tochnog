@@ -59,9 +59,54 @@
 - Stiffness factor default 1e-6 (manual). Activation by element extreme
   vertical coordinates (not per integration point).
 
+## C46d (2026-11-26): -method1 takes the element out of the calculation
+
+- `mesh.cc` `mesh_activate_gravity_method1_any()` (any active index with
+  `-method1`) and `mesh_activate_gravity_in_calculation(element, group,
+  time)`: 0 for a `-method1` element up to its `_time_initial` and up to
+  its start time of activation (same window as the gravity factor). Since
+  2026-12-06 (METHOD1-VELI-ACTIVATION) the comparison is strict without a
+  tolerance, `time > t_start_el`, as the Professional; the former 1e-10
+  tolerance kept an element whose start time round-off places just before
+  the end of the step out one step too long (one missing `veliy`
+  increment). Probes (scratch mva, three quad4, hand-written exact
+  coordinates, dt 0.01 / 0.05 / 0.1 / 0.25): all = Professional.
+- `elem.cc` `elem()` returns early for such an element (like a
+  `group_time` element that is not alive); `bounda.cc`
+  `bounda_node_dormant()` counts it as not alive, so nodes without any
+  element in the calculation are dormant (not driven by `bounda_dof`,
+  zeroed by `node_dof_empty_apply()` except the displacement).
+- Professional 02-08-2026 probes (`mesh_activate_gravity_time1` column
+  with `-method1`, end times 0.05 .. 0.5): node velocities, integration
+  point stresses and reactions equal; nodal stresses equal without
+  `materi_strain_total`. Test `mesh_activate_gravity_method1`.
+- The old partly-activated-element residual is gone (column = Professional
+  to 3e-12 in node_dof; closed by later work after F4 T8, not bisected).
+- Residuals (class B): METHOD1-VELI-ACTIVATION closed 2026-12-06 (strict
+  start-time comparison above); METHOD1-MACRO-ROUNDING closed
+  2026-12-06 (the `control_mesh_macro` coordinates are the lower corner
+  plus i times the spacing, rounded as the Professional, see
+  dev/control_mesh_macro);
+  STRAIN-RECOVERY-BIRTH closed 2026-12-06 (= Professional: the strain
+  blocks take the absolute form of the stress at a birth or a death, see
+  dev/group_time). STRESS-RECOVERY-BIRTH closed 2026-12-06 (= Professional):
+  with the incremental nodal stress recovery (`general.cc`
+  `stress_recovery_absolute = !materi_strain_total`) an element entering
+  the calculation in the step (`group.cc` `element_recovery_birth()`:
+  out at `time_current`, in at `time_current + dtime`, by `group_time` /
+  `group_time_fill` or `-method1`) has past nodal stress 0 in the lumped
+  term of `general.cc` and assembles `volume w new_sig / dtime` in
+  `materi.cc` instead of the increment. The shared node then ends at
+  `sum(w sig_new) / sum(w)`, the absolute average, when its old value was
+  the average of the older elements. Tests
+  `mesh_activate_gravity_method1_strain_total1`,
+  `group_time_stress_recovery1` (= Professional, RED on the base).
+  STRESS-RECOVERY-INCREMENTAL closed 2026-12-06: absolute recovery in
+  every case (dev/nodal_stress_recovery).
+
 ## Pending refactorings (F4 T8)
 
-- `-method1` element removal; per-integration-point activation (would
-  close the 2e-9 residual); `materi.cc` `strain_settlement` code still
-  reads `MESH_ACTIVATE_GRAVITY_TIME` index 0 only.
+- Per-integration-point activation is no longer needed (C46d closed);
+  `materi.cc` `strain_settlement` code still reads
+  `MESH_ACTIVATE_GRAVITY_TIME` index 0 only.
 

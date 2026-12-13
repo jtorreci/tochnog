@@ -61,3 +61,10 @@ mesh -fixed_in_space -fixed_in_space
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 - **Deliberate divergence (decision 2026-10-08):** with an explicit `-follow_material` the GNU builds the step on the end-of-step geometry and the Professional on the start-of-step geometry (2-quad4 column: 0.47222 vs 0.5 in one step, 0.52048 vs 0.52093 in 100 steps). Kept on purpose; see `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (F3-INSTEP).
+- **Mesh moved in every equilibrium iteration** (class A F3-INSTEP,
+  re-measured 2026-11-28 with C39-UPD2): the GNU moves the nodes in
+  `locate()` after every solve of the step; the Professional once per
+  step. Both converge to the same answer with the step size and the GNU
+  error is smaller (end-moment cantilever 0.362 vs 0.385, tip-loaded
+  cantilever 0.011 vs 0.044, dt 1e-2). Spatial load factors under a
+  moving mesh: see [force_edge_volume_aliases](force_edge_volume_aliases.md).

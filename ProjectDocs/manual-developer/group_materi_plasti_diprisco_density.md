@@ -45,4 +45,5 @@ DIPRISCO-DENSITY).
 ## Pending
 
 - The plain di Prisco model itself differs from the Professional by about
-  0.2 % on this rig (BACKLOG C119).
+  0.01 % on this rig (sigxx gap 0.0027 on diprisc1 after the 1e-2 flow
+  step of 2026-12-13; BACKLOG C119, class B).

@@ -62,7 +62,7 @@ element; `node_dof` is `0.6` on the shared nodes and keeps its reset value
   2026-10-13, `c1a1ae9`; before, a convected stress dof also cleared it):
 
   ```c
-  stress_recovery_absolute = !materi_strain_total;
+  stress_recovery_absolute = 1;   // since 2026-12-06; before: !materi_strain_total
   ```
 
   and SKIPS the incremental lumped block for `-MATERI_STRESS` dofs when the
@@ -97,9 +97,26 @@ so the node is the per-element arithmetic mean, exactly as the Professional.
 
 ## Gate rationale
 
-The absolute assignment is only valid when the stress dofs are a PURE
-recovered field. One case keeps the historic incremental lumped update
-(until 2026-10-13 a second one did, see below):
+STRESS-RECOVERY-INCREMENTAL (2026-12-06): the gate below was removed and
+the absolute assignment is used in every case. A/B over the 727
+`materi_strain_total` suite inputs (scratch sri): 29 change beyond 1e-6.
+Against the Professional 02-08-2026 (GNU-dialect inputs converted:
+`bounda_unknown` -> `bounda_dof`, GNU-only keywords dropped, `node_dof`
+vectors remapped by dof label) sfnet `mohrcou2` and `update1` become
+identical, `materi_memory_updated_linear_current2`, `update2`,
+`follow_material_end_moment1` and `cylinder_buckle` move closer, none
+moves away; the others are unchanged against the Professional or rejected
+by it. The incremental lumped branches in `general.cc` / `materi.cc` stay
+in place but are unreachable (pending refactoring: remove them together
+with the birth / death handling `element_recovery_birth()` /
+`node_recovery_death()`, which only matter for the incremental form).
+Tests: `test-2026/stress_recovery_strain_total1` (RED on the base),
+`test-2014/materi_direct_wall` retargeted.
+
+Historic gate (until 2026-12-06). The absolute assignment was only applied
+when the stress dofs were a PURE recovered field. One case kept the
+historic incremental lumped update (until 2026-10-13 a second one did, see
+below):
 
 - an INDEPENDENT strain unknown exists (`materi_strain_total` and the
   plasti/elasti strain variants, e.g. `examp9`/`examp10`/`examp23`): the

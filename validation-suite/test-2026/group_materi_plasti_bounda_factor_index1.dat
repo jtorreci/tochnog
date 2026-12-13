@@ -1,0 +1,41 @@
+(C115, 2026-12-09: group_materi_plasti_bounda 0 7 3 with
+ group_materi_plasti_bounda_factor 0 0.5: index 3 is the second listed
+ value, the list of factors is shorter, the last factor 0.5 applies
+ (Professional 02-08-2026: factors 0.9 0.5 with 7 3 give the same run as
+ 0.5; 0.5 0.9 with 3 7 too). GNU value of the factor 0.5 run.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element_group 2 0
+group_type 0 -materi
+group_materi_elasti_young 0 1.e3
+group_materi_elasti_poisson 0 0.2
+group_materi_plasti_mohr_coul 0 0.5 1. 0.
+group_materi_plasti_bounda 0 7 3
+group_materi_plasti_bounda_factor 0 0.5
+bounda_dof 0 -ra 1 2 3 -ra -velx -vely
+bounda_time 0 0.
+bounda_dof 3 6 -velx
+bounda_dof 6 -ra 4 5 -ra -velx
+bounda_time 6 0. 0. 1. 0.004
+bounda_time 3 0.
+bounda_dof 4 -ra 4 5 -ra -vely
+bounda_time 4 0. 0. 1. -0.01
+bounda_dof 5 6 -vely
+bounda_time 5 0. 0. 1. -0.01
+control_timestep 0 0.1 1.
+target_item 0 -node_dof 1 -sigxy
+target_value 0 0.916666666667 1.e-9
+target_item 1 -node_dof 3 -sigxy
+target_value 1 -0.0691047043474 1.e-9
+end_data

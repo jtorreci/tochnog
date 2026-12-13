@@ -1,0 +1,47 @@
+( C27 regression (independent verifier, 2026-11-25): 2D quad4 with node
+  number gaps and post_calcul -materi_stress -privec. As the Professional
+  02-08-2026, the gmsh file holds one 3-component block per eigenvector
+  (node_materi_stress_privec_<x>_<y>_<z>, z written as 0.0 in 2D)
+  instead of 9 scalar blocks; result names ve0x_sig ... as the
+  Professional (K12, 2026-11-25). Checked
+  in scripts/build_safe.sh. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_elasti
+end_initia
+node 2  0 0
+node 3  1 0
+node 5  2.5 0
+node 10  0 1
+node 11  1 1.2
+node 13  2.5 1
+element 4  -quad4 2 3 10 11
+element 7  -quad4 3 5 11 13
+element_group 7  1
+group_type 0  -materi
+group_type 1  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.25
+group_materi_memory 0  -total_linear
+group_materi_elasti_young 1  300.
+group_materi_elasti_poisson 1  0.1
+group_materi_memory 1  -total_linear
+bounda_dof 0  -ra 2 10 -ra -velx
+bounda_dof 1  -ra 2 3 5 -ra -vely
+bounda_dof 2  -ra 5 13 -ra -velx
+bounda_time 2  0. 0.01 10. 0.02
+post_calcul -materi_stress -privec
+control_timestep 0  0.5 1.
+control_print_frd 0  -yes
+control_print_gmsh 0  -yes
+control_timestep 1  0.5 1.
+control_timestep 2  0.25 0.5
+control_print_frd 2  -yes
+control_print_gmsh 2  -yes
+control_timestep 3  1. 1.
+control_print_frd 3  -separate_index
+control_print_gmsh 3  -separate_index
+end_data

@@ -1,0 +1,44 @@
+( updated_rigid_rotation_stress1: K19 guard, 2026-11-29.
+  One tria3 with an initial stress sigxx 1 is rotated rigidly over 90
+  degrees about node 1 in one step of dt 1 (updated memory, mesh
+  following the material). The stress rotates with the material:
+  sigxx 0, sigyy 1, sigxy 0. The Professional 02-08-2026 gives the same
+  node_dof.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_stress
+end_initia
+mesh -follow_material -follow_material
+node 1  0 0
+node 2  1 0
+node 3  0 1
+element 1 -tria3 1 2 3
+group_type 0  -materi
+group_materi_density 0  1.0
+group_materi_elasti_young 0  1.0
+group_materi_elasti_poisson 0  0.3
+group_materi_memory 0  -updated
+bounda_dof 0  2 -velx
+bounda_time    0  0. -1. 2. -1.
+bounda_dof 1  2 -vely
+bounda_time    1  0. 1. 2. 1.
+bounda_dof 2  3 -vely
+bounda_time    2  0. -1. 2. -1.
+bounda_dof 3  3 -velx
+bounda_time    3  0. -1. 2. -1.
+bounda_dof 4  1 -velx -vely
+bounda_time    4  0. 0. 100. 0.
+control_reset_dof    1  -sigxx
+control_reset_value_constant  1  1.
+control_timestep     10  1. 1.
+target_item  0  -node_dof 1 -sigxx
+target_value 0  0. 1.e-8
+target_item  1  -node_dof 1 -sigyy
+target_value 1  1. 1.e-8
+target_item  2  -node_dof 3 -sigxy
+target_value 2  0. 1.e-8
+end_data

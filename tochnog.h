@@ -69,14 +69,16 @@ enum {
 #define MSTRAIN 6 // maximum number of strain components
 #define MTENDON 10 // maximum number of tendons in an element
 #define MTYPE 10 // maximum number of types
-#define MCALCUL 20 // maximum length of calcul records
+#define MCALCUL (DATA_ITEM_SIZE/2) // maximum length of calcul records:
+  // 95 values; POST_CALCUL_UNKNOWN_OPERAT keeps 2 entries per item in a
+  // DATA_ITEM_SIZE record (C138, 2026-12-08; was 20)
 #define MRANGE 500000 // maximum range length
 #define MMAXWELL 50 // maximum number of maxwell chains
 #define MTHREAD 64 // maximum number of threads
 #define MAXIMUM_NODE 64 // always 64
 #define DATA_ITEM_SIZE 190 // maximum length of (almost all) records
 #define SAFETY_SLIP_MPOINT 10000 // maximum sample points of one slip surface
-#define NONLOCAL_ITEM_SIZE 160 // maximum number of integration points for nonlocal calculation
+#define NONLOCAL_ITEM_SIZE 160 // initial length of the nonlocal records; both paths size them dynamically to the largest neighbour list (nonloc.cc, C164)
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), global in initia.cc)
 extern long int tn_print_precision;
@@ -99,6 +101,10 @@ const double EPS_MATERI_DENSITY_MINIMUM=1.e-9; // epsilon density if an element 
 const double PIRAD = 3.14159265358979323846; // Abramowitz and M_PI in GLIBC
 const double NO_YIELD_F=-1.e10; // yield function value for no yielding
 const double BOUNDARY_REDUCTION_FACTOR=2./3.; // reduction factor granular material - wall
+// plasti_on_boundary of an element on a wall through the k-th listed index
+// of group_materi_plasti_bounda: PLASTI_WALL_BOUNDA + k (2: through
+// group_materi_plasti_mpc); group.cc plasti_wall_factor() (C115)
+const long int PLASTI_WALL_BOUNDA=3;
 const double TINY=1.e-20;
 
   // database items + others
@@ -603,6 +609,7 @@ enum {
   ELEMENT_INTERFACE_STRAIN_AVERAGE,
   ELEMENT_INTERFACE_INTPNT_MATERI_TENSION_STATUS,
   ELEMENT_INTERFACE_INTPNT_STRAIN,
+  ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
   ELEMENT_DOF,
   ELEMENT_DOF_INITIALISED,
   ELEMENT_EMPTY,
@@ -635,6 +642,7 @@ enum {
   ELEMENT_INTERFACE_FORCE_NORM,
   ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL,
   ELEMENT_STRAINENERGY,
+  ELEMENT_FLUX_TEMPERATURE,
   ELEMENT_TENDON_DIRECTION,
   ELEMENT_TENDON_INTERSECTIONS,
   ELEMENT_TENDON_NUMBER,
@@ -1036,6 +1044,7 @@ enum {
   GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL_AUTOMATIC,
   GROUP_MATERI_PLASTI_TENSION_DIRECT_VISCO,
   GROUP_MATERI_PLASTI_TENSION_DIRECT_WALL,
+  GROUP_MATERI_PLASTI_TENSION_NORM,
   GROUP_MATERI_PLASTI_TSKH,
   GROUP_MATERI_PLASTI_USER,
   GROUP_MATERI_PLASTI_VISCO_ALWAYS,
@@ -1320,6 +1329,9 @@ enum {
   NOTHING,
   NUMBER,
   NUMBER_ITERATIONS,
+  NUMBER_STEPS,
+  NUMBER_TIMESTEPS,
+  NUMBER_TIMESTEPS_TOTAL,
   ON,
   OPTIONS_CONVECTION,
   OPTIONS_ELEMENT_DOF,
@@ -1661,7 +1673,7 @@ enum {
   BOUNDA_BASELINE_CORRECTION_PARAMETERS,
   // KEYWORDS BATCH C (2026-09-04): small keyword clusters blocking
   // corpus tests. Appended at the end of the enum to keep existing
-  // values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // values stable.
   GROUP_SPRING_MEMORY,
   GROUP_SPRING_STIFFNESS_NONLINEAR,
   ELEMENT_SPRING_STRAIN,
@@ -1733,7 +1745,7 @@ enum {
   // undrained analysis) + its average + the -young_apparent/-poisson_
   // apparent post_calcul operators (6.903, apparent E/nu from the last
   // incremental stresses/strains). Appended at the end of the enum to
-  // keep existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // keep existing values stable.
   GROUP_MATERI_UNDRAINED_CAPACITY,
   ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE,
   ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE_AVERAGE,
@@ -1746,8 +1758,7 @@ enum {
   // forces of the removed elements) and control_bounda_relax (+ _geometry,
   // manual 6.108/6.109 - store the nodal RHS of prescribed nodes on a
   // geometry for later relaxation of the boundary conditions). Appended at
-  // the end of the enum to keep existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // the end of the enum to keep existing values stable.
   CONTROL_MESH_CUT_GEOMETRY,
   CONTROL_MESH_CUT_NODE_FORCE,
   CONTROL_BOUNDA_RELAX,
@@ -1763,8 +1774,7 @@ enum {
   // projection_type (6.543) records and the node_geometry_present
   // (6.886) + print_node_geometry_present (6.995) machinery with the
   // -project_inside keyword value. Appended at the end of the enum to
-  // keep existing values stable (tochnog.h and tochnog-mod.h stay in
-  // sync).
+  // keep existing values stable.
   K0,
   K0_SIG,
   ELEMENT_DOF_INITIAL,
@@ -1804,8 +1814,7 @@ enum {
   // PRISM15 (DEV-B prism15 sprint): 15-node serendipity quadratic
   // prism (wedge) element type - the quadratic upgrade of PRISM6 that
   // the Professional supports (corpus prism15.dat). Appended at the
-  // end of the enum to keep existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // end of the enum to keep existing values stable.
   PRISM15,
   // MESH_INTERFACE_TRIANGLE FAMILY (2026-09-07): mesh_interface_triangle_
   // coordinate (manual Professional 6.856, SINGULAR spelling used by the
@@ -1813,7 +1822,7 @@ enum {
   // element_group (6.857) + control_mesh_interface_triangle (6.201):
   // generate zero-thickness interface elements by cutting the tet4 mesh
   // with the triangulated plane. Appended at the end of the enum to keep
-  // existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // existing values stable.
   MESH_INTERFACE_TRIANGLE_COORDINATE,
   MESH_INTERFACE_TRIANGLE_ELEMENT_GROUP,
   CONTROL_MESH_INTERFACE_TRIANGLE,
@@ -1821,7 +1830,7 @@ enum {
   // method selector (-element / -all_nodes). Registered parse-only: the
   // corpus test interface11 carries the record and the GNU GiD printer
   // is self-contained (no method dispatch). Enum append keeps existing
-  // values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // values stable.
   CONTROL_PRINT_GID_METHOD,
   // -veln FAMILY (2026-09-07, DEV-2 sprint -veln): bounda_dof/-veln
   // (manual Professional 6.22 - prescribe zero velocity NORMAL to a
@@ -1831,8 +1840,7 @@ enum {
   // -veln bounda generated (regeneration bookkeeping), +
   // BOUNDA_VELN_MESH_FINGERPRINT (INTERNAL, indexed by bounda record:
   // [mesh fingerprint, start index, count] of the generated records).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   VELN,
   MPC_FROM_BOUNDA,
   BOUNDA_VELN_MESH_FINGERPRINT,
@@ -1845,7 +1853,7 @@ enum {
   // -incremental_driver_* experiment values below are name-only records
   // (like -yes/-no). Ground truth + probes:
   // ProjectDocs/manual-developer/incremental_driver.md. Enum append keeps
-  // existing values stable (tochnog.h and tochnog-mod.h stay in sync).
+  // existing values stable.
   INCREMENTAL_NTIME,
   INCREMENTAL_DRIVER,
   INCREMENTAL_DRIVER_COMBINED,
@@ -1876,42 +1884,36 @@ enum {
   // control_mesh_delete_geometry family (manual Professional 6.174/6.175):
   // _stop destroys the remaining delete factors and reactivates the
   // partially deleted elements; _stop_geometry restricts the stop to a
-  // geometry entity. Enum append keeps existing values stable
-  // (tochnog.h and tochnog-mod.h stay in sync).
+  // geometry entity. Enum append keeps existing values stable.
   CONTROL_MESH_DELETE_GEOMETRY_STOP,
   CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY,
   // damage effective stress (2026-09-29): INTERNAL per-integration-point
   // record holding the effective (undamaged) stress of materi_damage
   // (no Professional counterpart; not readable from the input file).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE,
   // element_normal (manual Professional 6.445, 2026-09-30): inward normal
   // of an element with respect to the mesh boundary, generated when a
   // group needs it (group_materi_plasti_*_direct_normal_automatic).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_NORMAL,
   UPDATED_JAUMANN,
   // group_integration_method -reduced + group_integration_method_reduced_
   // factor (manual Professional 6.620/6.621, C80 F4 T6f 2026-10-16).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   REDUCED,
   GROUP_INTEGRATION_METHOD_REDUCED_FACTOR,
   // group_element_selective_reduced_integration -volumetric (C80.1) /
   // -lambda (C80.2; replaces the removed -both IN PLACE so the
   // numbering is unchanged) (GNU-only extension, F4 T6f 2026-10-16).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   VOLUMETRIC,
   LAMBDA,
   ONLY,
   // mesh_boundary + element_boundary (manual Professional 6.816/6.417)
   // and print_element_geometry_present (+ _node_type) with its print
   // record element_geometry_present (6.975/6.976/6.427) (F5 T2 V3).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   MESH_BOUNDARY,
   ELEMENT_BOUNDARY,
   MESH_CORRECT,
@@ -1920,15 +1922,13 @@ enum {
   ELEMENT_GEOMETRY_PRESENT,
   // element_truss_strain(_temperature) (6.451/6.452), node_bounded_index
   // (6.879), element_print_group_data_values (6.446) (F5 T2 V4).
-  // Enum append keeps existing values stable (tochnog.h and
-  // tochnog-mod.h stay in sync).
+  // Enum append keeps existing values stable.
   ELEMENT_TRUSS_STRAIN,
   ELEMENT_TRUSS_STRAIN_TEMPERATURE,
   NODE_BOUNDED_INDEX,
   ELEMENT_PRINT_GROUP_DATA_VALUES,
   // element_intpnt_h / _iso_coord / _method / _npoint (6.438 / 6.439 /
-  // 6.442 / 6.443) (F5 T2 V4b). Enum append keeps existing values stable
-  // (tochnog.h and tochnog-mod.h stay in sync).
+  // 6.442 / 6.443) (F5 T2 V4b). Enum append keeps existing values stable.
   ELEMENT_INTPNT_H,
   ELEMENT_INTPNT_ISO_COORD,
   ELEMENT_INTPNT_METHOD,
@@ -1936,7 +1936,7 @@ enum {
   // group_beam_direction_z (6.593), group_beam_direction_z_reference_
   // point (6.594), element_beam_direction_z (6.415) and element_beam_
   // force_moment (6.416) (F5 T2 V4c). Enum append keeps existing values
-  // stable (tochnog.h and tochnog-mod.h stay in sync).
+  // stable.
   GROUP_BEAM_DIRECTION_Z,
   GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT,
   ELEMENT_BEAM_DIRECTION_Z,
@@ -2054,6 +2054,40 @@ enum {
   PRISM18,
   CONTROL_MESH_EXTRUDE_ELEMENT,
   PRISM12,
+  // node_normal (C14, 2026-11-29): the node normals element_normal_set
+  // builds element_normal from, printed in the database as the
+  // Professional does.
+  NODE_NORMAL,
+  // element_intpnt_coord / _detf / _dof_average (2026-12-01): written by
+  // the Professional for every element; computed in element_intpnt_set.
+  ELEMENT_INTPNT_COORD,
+  ELEMENT_INTPNT_DETF,
+  ELEMENT_INTPNT_DOF_AVERAGE,
+  // -matrix_cholmod / -matrix_umfpack solver types (2026-12-07): SuiteSparse
+  // direct solvers (so_linear.cc); appended so earlier enums keep their values
+  // (.dbs files store them).
+  MATRIX_CHOLMOD,
+  MATRIX_UMFPACK,
+  // -matrix_amgcl solver type (2026-12-08): AMGCL algebraic multigrid
+  // (so_linear.cc); appended so earlier enums keep their values.
+  MATRIX_AMGCL,
+  // post_global *_summed items (C162, 2026-12-09); appended so earlier
+  // enums keep their values.
+  POST_NODE_SUMMED,
+  POST_ELEMENT_SUMMED,
+  POST_GROUP_SUMMED,
+  POST_ELEMENT_VOLUME_SUMMED,
+  POST_ELEMENT_MASS_SUMMED,
+  POST_FORCE_GRAVITY_SUMMED,
+  POST_NODE_DOF_SUMMED,
+  // post_bounda_force_summed (C162, 2026-12-09); appended.
+  POST_BOUNDA_FORCE_SUMMED,
+  POST_MATERI_INERTIA_SUMMED,
+  // materi_plasti_hypo_substepping_order -first / -second (feature
+  // hypo-step-doubling T6, 2026-12-13, GNU extension); appended.
+  MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER,
+  FIRST,
+  SECOND,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
@@ -2085,6 +2119,7 @@ extern long int echo, ndim, derivatives,
   materi_plasti_softvar_local,
   materi_plasti_softvar_nonlocal,
   materi_strain_intergranular, materi_plasti_rho, materi_strainenergy,
+  materi_strain_isa_c, materi_strain_isa_eacc,
   materi_plasti_phimob, // F5 T3 C3 (manual 4.26)
   materi_strain_elasti, materi_strain_plasti, materi_strain_total, 
   materi_stress, materi_stress_pressure_history,
@@ -2114,6 +2149,7 @@ extern long int
   phimob_indx, // index of materi_plasti_phimob in node_dof
   epe_indx, // index stating start of materi_strain_elasti in node_dof
   epi_indx, // index stating start of strain_intergranular in node_dof
+  isac_indx, isaeacc_indx, // ISA back strain c and accumulated strain
   epp_indx, // index stating start of materi_strain_plasti in node_dof
   ept_indx, // index stating start of materi_strain_total in node_dof
   maxe_indx, // index stating start of maxwell_e in node_dof
@@ -2153,6 +2189,7 @@ extern long int
   scal_indx, // index stating start of wave_scalar in node_dof
   stres_indx, // index stating start of materi_stress in node_dof
   sph_indx, // index stating start of materi_stress_pressure_history in node_dof
+  hshis_indx, // index of materi_plasti_hardsoil_history in node_dof (C171)
   substeps_indx, // index stating start of materi_plasti_incremental_substeps in node_dof
   svloc_indx, // index stating start of materi_plasti_softvar_local in node_dof
   svnonloc_indx, // index stating start of materi_plasti_softvar_nonlocal in node_dof
@@ -2171,9 +2208,11 @@ extern char
 
   // for map routine
 extern long int map_version_from, map_version_to, map_always;
+void map_cache_build( void );
+void map_cache_free( void );
 
   // for post routines
-extern long int post_found, post_node[4], post_node_length, npost_node;
+extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_node;
   // 1 when the last post / post_element_force evaluation was skipped by
   // post_apply, control_post_apply or control_post_element_force -no
 extern long int post_stale, post_element_force_stale;
@@ -2226,14 +2265,22 @@ extern thread_local double lumped_hrz_weight[MNOL];
   // would discard the transport terms.
 extern long int stress_recovery_absolute;
 extern long int stress_recovery_post_pass;
+extern double *materi_ip_stress;
+extern long int *materi_ip_stress_npoint;
+extern long int materi_ip_stress_nelem;
+// VG-SUCTION-DOF: constitutive stress of the current integration point
+// (materi.cc), valid while the same point is assembled (elem.cc)
+extern thread_local double materi_ip_stress_current[6];
+extern thread_local long int materi_ip_stress_current_valid;
   // post-solve material state pass (F4 T5, BACKLOG C35; top.cc):
   // set while the element loop re-evaluates the material on the final
   // iterate; elem() then skips the element matrix store (no solve follows)
 extern long int material_state_post_pass;
 
   // for swit
-extern long int swit_element_stack, swit_node_stack;
-extern char swit_routine_stack[MSTACK][MCHAR]; // routines called
+// per thread (F6 2026-12-07): set_swit() runs in the element threads
+extern thread_local long int swit_element_stack, swit_node_stack;
+extern thread_local char swit_routine_stack[MSTACK][MCHAR]; // routines called
 
   // added for options_element_dof
 extern long int options_element_dof; 	   //in initia.cc
@@ -2266,6 +2313,10 @@ long int  strain_volume_in_set( long int ind, long int element,
 long int  strain_volume_eigen( long int element, long int element_group,
             double &eigen_old, double &eigen_new );
 long int  group_time_alive( long int element_group, double time_total );
+long int  element_recovery_birth( long int element, long int element_group );
+void      element_recovery_birth_control_input( long int element,
+            double time_current );
+long int  node_recovery_death( long int inod );
 long int  element_group_applied( long int element_group );
 long int  element_group_apply_active( void );
 void      control_element_group_apply( long int icontrol );
@@ -2273,6 +2324,8 @@ void      area_element_group_sequence( );
 void      area_node_dataitem( void );
 void      element_normal_set( void );
 void      mesh_boundary_set( void );
+long int  mesh_boundary_nodes( long int on_boundary[],
+  long int element_on_boundary[] );
 long int  element_normal_needed( void );
 long int  element_normal_automatic( long int gr );
 void      direct_normal_get( long int element, long int gr,
@@ -2327,6 +2380,8 @@ long int  check_unknown_minimum( char str[], long int min, long int task );
 long int  check_unknowns_are_specified( long int task );
 void      check_used_report( void );
 void      check_element_node( long int check_element_node_switch );
+void      check_updated_linear_displacement( void );
+void      check_bounda_time_until_value( void );
 void      check_data_integrity( void );
 void      check_nan_results( long int check_nan_switch );
 void      crack( void );
@@ -2339,6 +2394,8 @@ void      calc_IJlode(double geosigma[9], double &I, double &J, double &lode, bo
 void      calc_nonlocal_softvar();
 void      cinv( Matrix RealA, Matrix ImagA, 
 			 Matrix& RealAinv, Matrix& ImagAinv ); 
+void      condif_conductivity_get( long int element, long int gr,
+            double new_unknowns[], double conductivity[] );
 void      condif( long int element, long int gr, long int nnol, double h[],
             double coord_ip[], double volume, double new_unknowns[],
             double element_lhside[],
@@ -2469,7 +2526,8 @@ void      generate_interface_triangle( long int icontrol );
  void      geometry( long int inod, double co[], long int geometry_entity[],
             long int &found, double &factor, double normal[],
             double &penetration, double projection[],
-            long int node_type, long int projection_type, long int version );
+            long int node_type, long int projection_type, long int version,
+            const double *coord_given=NULL );
  void      node_geometry_present_calculate( void );
  void      element_geometry_present_calculate( void );
  long int  element_in_geometry( long int element, long int geometry_entity[],
@@ -2494,7 +2552,7 @@ int      *get_new_int_short( long int n );
 void      groundflow_data( long int element, long int gr, long int nodes[],
             double old_unknowns[], double new_unknowns[], 
             double coord_ip[], double pe[], double &C,
-            double h[], long int nnol );
+            double h[], long int nnol, double *saturation=NULL );
 void      groundflow( long int element, long int group, long int nnol,
             long int nodes[],
             double coord_ip[], double h[], double d[], 
@@ -2509,10 +2567,13 @@ long int  groundflow_phreatic_coord( long int inod, double coord[], double dof[]
             double &location, long int *level_source );
 long int  groundflow_phreatic_level_multiple_active( void );
 void      groundflow_phreatic_only_apply( void );
-long int  groundflow_phreatic_level_reference( long int inod, double coord[],
-  double &z_ref );
 long int  groundflow_static_pressure_active( void );
 long int  groundflow_static_pressure_group( long int element_group );
+long int  group_type_has_groundflow( long int element_group );
+long int  group_type_has( long int element_group, long int type );
+long int  materi_groundflow_coupled( void );
+long int  group_type_only_empty( long int element_group );
+double    plasti_wall_factor( long int gr, long int plasti_on_boundary );
 void      group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
             long int element_group, long int &plasti_on_boundary );
 void      hypoplasticity( long int element, long int gr,
@@ -2556,6 +2617,7 @@ void      prism18_shape( double L1, double L2, double zeta, double h[],
             double p[] );
 void      prism12_shape( double L1, double L2, double zeta, double h[],
             double p[] );
+long int  interface_npoint( long int name, long int nnol );
 long int  intersect_line_with_line( double line_a0[], double line_a1[], 
             double line_b0[], double line_b1[], double &iso_line_a,
             double &iso_line_b );
@@ -2577,8 +2639,8 @@ void      map_node( long int inod );
 void      materi( long int element, long int group, long int name, long int nnol, 
             long int npoint, long int nodes[], 
             long int plasti_on_boundary, double coord_ip[],
-            double old_coord[], long int ipoint, double new_dof[], 
-            double h[], double new_d[], 
+            double old_coord[], double new_coord[], long int ipoint,
+            double new_dof[], double h[], double new_d[], 
             double new_b[], double volume,
             double old_unknowns[], double new_unknowns[],
             double old_grad_old_unknowns[], double old_grad_new_unknowns[], 
@@ -2634,6 +2696,10 @@ void      mesh_add( long int version_from, long int version_to );
 void      mesh_delete_small( long int version );
 void      mesh_has_changed( long int version );
 long int  mesh_activate_gravity_active( long int element, double time );
+long int  mesh_activate_gravity_method1_any( void );
+void      support_edge_normal_freeze_update( void );
+long int  mesh_activate_gravity_in_calculation( long int element,
+  long int element_group, double time );
 double    mesh_activate_gravity_factor( long int element, long int element_group,
             long int nnol, long int nodes[], double *stiff_factor );
 void      mesh_split( long int version );
@@ -2643,8 +2709,14 @@ void      mesh_mirror( long int axis );
 void      mesh_copy( double move_coords[] );
 void      mesh_rotate_2d( double angle_deg );
 void      mesh_rotate_3d( long int nrot );
+void      mesh_rotate_to_3d( long int icontrol );
+void      rotate3d_program_put( const char *argv0 );
+void      rotate3d_mark_input( void );
+long int  rotate3d_pending( void );
+void      rotate3d_exec( void );
 void      mesh_convert_quad8( void );
 void      mesh_convert_hex20( void );
+void      mesh_convert_prism15( void );
 void      mesh_convert_tria6_tria3( void );
 void      mesh_correct_interfaces( void );
 void      mesh_extrude( long int icontrol );
@@ -2670,6 +2742,13 @@ void      parallel_new_dof_diagonal( void );
 void      dof_limit_apply( void );
 void      node_dof_empty_apply( void );
 void      parallel_post_point( void );
+long int  post_item_requested( long int idat );
+extern long int inertia_summed_on;
+extern double inertia_summed_acc[MDIM];
+extern long int node_inertia_materi_filled;
+extern double *node_inertia_materi;
+long int  post_point_locate( long int ipost, long int nodes[], double weight[],
+            long int &nnol );
 void      parallel_post_node( void );
 void      parallel_solve_iterative_bicg_element( void );
 void      parallel_solve_iterative_bicgs_element( void );
@@ -2730,6 +2809,7 @@ void      post_global( void );
 void      post_integrate( void );
 void      post_force_edge_summed_calculate( void );
 void      post_node_rhside_fixed_free( void );
+void      node_rhside_recovered_absolute( void );
 void      pri( const char *s );
 void      pri( const char *s, const char *st );
 void      pri( const char *s, int i );
@@ -2788,6 +2868,8 @@ void      print_unknownsrhside( void );
 void      print_vtk( long int icontrol, long int task=-YES );
 void      print_gmsh( long int icontrol, long int task );
 void      print_frd( long int icontrol, long int task );
+void      print_frd_end( void );
+double   *print_force_gravity_nodal( long int max_node );
 long int  print_option( long int global_name, long int control_name,
             long int icontrol, long int default_value );
 void      print_option_list( long int global_name, long int control_name,
@@ -2815,6 +2897,8 @@ void      range_expand( long int ival[], long int integer_range[],
 void      range_scan( long int echo, double d, long int d_is_set,
             long int ival[], long int &length );
 void      range_test_expand( long int i );
+extern long int mrange_run_limit;
+long int  db_calcul_name_code( const char *word );
 void      range_test_scan( long int i );
 void      refine_locally( void );
 void      refine_globally( long int control_refine_globally[4], 
@@ -2829,6 +2913,7 @@ void      renumbering( long int version, long int fill_old_numbers, long int low
 void      renumbering_check( long int idat );
 long int  repeat( long int &start_control );
 void      restart( void );
+double    sine_term( double frequency, double amplitude, double time );
 double    scalar_dabs( double a );
 double    scalar_dmax( double a, double b );
 double    scalar_dmin( double a, double b );
@@ -2877,6 +2962,8 @@ long int  data_item_value( long int name, long int index, long int number,
 long int  control_timestep_until_reached( long int icontrol );
 long int  materi_memory_default( void );
 long int  convection_apply_switch( void );
+void      node_options_mesh( long int inod, long int options_mesh[],
+            long int node_mesh[] );
 long int  materi_apply_gate_off( long int global_item, long int control_item );
 long int  groundflow_apply_off( void );
 void      groundflow_apply_transform( void );

@@ -1,0 +1,31 @@
+(
+C174 (2026-12-09): control_print_node file per print. The Professional
+02-08-2026 writes <label>.<control index %04d> (disx.0000, disx.0005),
+rewritten by every print so the last print stays, with %.12e values;
+the GNU appended every print to disx.0 / disx.5. 1D bar, node 2 pulled
+with velx 1: disx.0005 ends with "1.000000000000e+00 8.000000000000e-01".
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. 1. 100. 1.
+geometry_point 0 1. 1.e-4
+post_node 0 -node_rhside -sum -geometry_point 0
+control_timestep 0 0.1 0.3
+control_timestep 5 0.1 0.5
+control_print_node 0 -node_dof -velx -disx
+control_print_node 5 -node_dof -disx
+end_data

@@ -85,8 +85,10 @@ control_print_data_versus_data          20  -post_point_dof 1 -eptxx
                                             -post_point_dof 1 -sigyy
 )
 
+(2026-12-13 feature hypo-step-doubling T2: sigxx target moved from
+ -0.104235 to the Professional 02-08-2026 value -0.162914620443 (GNU equal).)
 target_item 1   -post_point_dof 1 -sigxx
-target_value 1  -0.104235 1.0e-2
+target_value 1  -0.162914620443 1.0e-6
 target_item 2   -post_point_dof 1 -hisv0
 target_value 2  0.6318 1.e-2
 (C100: the initial state comes from node_dof; the default is -no)

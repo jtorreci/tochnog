@@ -56,7 +56,7 @@ skipped (never evaluate `cot(phi)` for `c = 0`). `phi` must be in
 `(0, pi/2)` (db_error otherwise, same as cap1).
 
 **Loading/unloading switch**: the maximum |p| history dof
-(`materi_plasti_hardsoil_history` = the shared `sph` dof, updated in
+(`materi_plasti_hardsoil_history` = the `hshis` dof at `sph_indx`, updated in
 `dof.cc` as the running max of |p| over the stress dofs). The decision
 uses the step pressure ESTIMATE `p_est = p_old + dp` with
 `dp = -mean(C:inc_ept)` evaluated with a TRIAL C built with the

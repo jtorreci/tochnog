@@ -158,6 +158,97 @@ long int group_time_alive( long int element_group, double time_total )
   return 0;
 }
 
+// element_recovery_birth - 1 when the element enters the calculation in
+// the current step: out of it at time_current and in it at time_current +
+// dtime, by group_time / group_time_fill or by mesh_activate_gravity_method
+// -method1 (STRESS-RECOVERY-BIRTH, 2026-12-06). The incremental nodal
+// stress recovery (stress_recovery_absolute==0) lets such an element enter
+// with the absolute form, so a node it shares with older elements gets the
+// weighted average of the current point stresses, as the Professional
+// 02-08-2026, instead of keeping the old value of the older elements.
+// C96 (2026-12-08): the elements control_input adds enter as a birth in
+// their first step (the step that starts at the time they were added).
+static double *control_input_birth_time = NULL;
+static long int control_input_birth_length = 0;
+
+void element_recovery_birth_control_input( long int element,
+  double time_current )
+{
+  if ( element<0 ) return;
+  if ( element>=control_input_birth_length ) {
+    long int new_length = element + 1 + 64, i=0;
+    double *tmp = get_new_dbl( new_length );
+    for ( i=0; i<new_length; i++ )
+      tmp[i] = i<control_input_birth_length ?
+        control_input_birth_time[i] : -DBL_MAX;
+    if ( control_input_birth_time!=NULL ) delete[] control_input_birth_time;
+    control_input_birth_time = tmp;
+    control_input_birth_length = new_length;
+  }
+  control_input_birth_time[element] = time_current;
+}
+
+long int element_recovery_birth( long int element, long int element_group )
+{
+  long int ldum=0, idum[1];
+  double time_current=0., dtime=0.;
+
+  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  double time_new = time_current + dtime;
+  if ( element>=0 && element<control_input_birth_length &&
+       control_input_birth_time[element]==time_current ) return 1;
+  if ( db_active_index( GROUP_TIME, element_group, VERSION_NORMAL ) ||
+       db_active_index( GROUP_TIME_FILL, element_group, VERSION_NORMAL ) ) {
+    if ( group_time_alive( element_group, time_new ) &&
+         !group_time_alive( element_group, time_current ) ) return 1;
+  }
+  if ( mesh_activate_gravity_method1_any() &&
+       mesh_activate_gravity_in_calculation( element, element_group,
+         time_new ) &&
+       !mesh_activate_gravity_in_calculation( element, element_group,
+         time_current ) ) return 1;
+  return 0;
+}
+
+// node_recovery_death - 1 when an element of node inod leaves the
+// calculation in the current step: in it at time_current and out of it at
+// time_current + dtime by group_time / group_time_fill
+// (STRESS-RECOVERY-INCREMENTAL deaths, 2026-12-06). The old nodal stress
+// of such a node still holds the weight of the dying element, so the
+// incremental recovery would keep its stress; the surviving elements then
+// assemble the node with the absolute form (past nodal value 0, whole
+// stress) and the node gets the weighted average of the surviving point
+// stresses, as the Professional 02-08-2026.
+long int node_recovery_death( long int inod )
+{
+  long int ldum=0, max_time=-1, max_fill=-1, iel=0, nel=0, gr=0, idum[1],
+    *node_element=NULL;
+  double time_current=0., dtime=0., ddum[1];
+
+  db_max_index( GROUP_TIME, max_time, VERSION_NORMAL, GET );
+  db_max_index( GROUP_TIME_FILL, max_fill, VERSION_NORMAL, GET );
+  if ( max_time<0 && max_fill<0 ) return 0;
+  if ( !db_active_index( NODE_ELEMENT, inod, VERSION_NORMAL ) ) return 0;
+  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  double time_new = time_current + dtime;
+  node_element = db_int( NODE_ELEMENT, inod, VERSION_NORMAL );
+  nel = db_len( NODE_ELEMENT, inod, VERSION_NORMAL );
+  for ( iel=0; iel<nel; iel++ ) {
+    gr = 0;
+    db( ELEMENT_GROUP, node_element[iel], &gr, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    if ( !db_active_index( GROUP_TIME, gr, VERSION_NORMAL ) &&
+         !db_active_index( GROUP_TIME_FILL, gr, VERSION_NORMAL ) ) continue;
+    if ( group_time_alive( gr, time_current ) &&
+         !group_time_alive( gr, time_new ) ) return 1;
+  }
+  return 0;
+}
+
 // group_time_fill (manual 6.770): filling factor of element_group at the
 // end of the current step, 0 at birth_empty rising linearly to 1 at
 // birth_filled; 1 without the record. Measured on the Professional
@@ -599,8 +690,8 @@ long int get_group_data( long int idat, long int gr, long int element,
             // (-to_pres/-st_pres/-dy_pres, the post_calcul_label names of
             // the groundflow_pressure -total_pressure/-static_pressure/
             // -dynamic_pressure operators): the pressure convention of
-            // groundflow_phreatic_coord (total = pres_dof + the static of
-            // the phreatic level that covers the point), averaged over the
+            // groundflow_phreatic_coord (total = pres_dof - rho*g*z, the
+            // static of the phreatic level that covers the point), averaged over the
             // element nodes. manual Professional 6.406: the dependency dof
             // can be a dof_label name OR a post_calcul_label name - the
             // corpus groundflow tests (ground11_nonsaturated) make the
@@ -739,56 +830,70 @@ long int get_group_data( long int idat, long int gr, long int element,
   return found;
 }
 
+// Wall reduction factor of an element on a wall (plasti.cc, stress.cc).
+// plasti_on_boundary 2: wall through group_materi_plasti_mpc, factor
+// group_materi_plasti_mpc_factor. PLASTI_WALL_BOUNDA + k: wall through
+// the k-th listed index of group_materi_plasti_bounda, factor value k of
+// group_materi_plasti_bounda_factor, the last value when the list is
+// shorter (C115, 2026-12-09, Professional 02-08-2026 probes c115). Default
+// BOUNDARY_REDUCTION_FACTOR (2/3).
+double plasti_wall_factor( long int gr, long int plasti_on_boundary )
+{
+  long int ldum=0, idum[1], length=0;
+  double factor=BOUNDARY_REDUCTION_FACTOR, values[DATA_ITEM_SIZE];
+
+  if ( plasti_on_boundary==2 )
+    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &factor, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+  else if ( plasti_on_boundary>=PLASTI_WALL_BOUNDA &&
+      db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, values, length,
+        VERSION_NORMAL, GET_IF_EXISTS ) && length>0 ) {
+    long int k = plasti_on_boundary - PLASTI_WALL_BOUNDA;
+    factor = values[ k<length ? k : length-1 ];
+  }
+  return factor;
+}
+
 void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
   long int element_group, long int &plasti_on_boundary )
 
 {
-   long int inol=0, inod=0, length=0, iel=0, nel=0, elnum=0, gr=0, ldum=0,
-     group_materi_plasti_boundary[DATA_ITEM_SIZE], *node_element=NULL;
+   long int inol=0, inod=0, length=0, ldum=0,
+     group_materi_plasti_boundary[DATA_ITEM_SIZE];
    double ddum[1];
 
    plasti_on_boundary = 0;
 
    if ( db( GROUP_MATERI_PLASTI_BOUNDARY, element_group, group_materi_plasti_boundary, 
        ddum, length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+     // group_materi_plasti_bounda (manual Professional 6.231): the listed
+     // values are the indices of the bounda_dof records that put the
+     // element on a wall ("an element is on a wall when at least one of
+     // the velocities of the elements is prescribed via bounda_dof"). The
+     // element is on the wall when a velocity or displacement part of one
+     // of its nodes is bounded by a LISTED record (node_bounded_index).
+     // C115 (2026-12-09), Professional 02-08-2026 probes c115: a node
+     // bounded only by another record does not count, and a listed value
+     // never matches element groups (the legacy GNU also put the elements
+     // next to a listed group on the wall).
      for ( inol=0; inol<nnol && !plasti_on_boundary; inol++ ) {
+       long int ip=0, *node_bounded=NULL, *node_bounded_index=NULL;
        inod = nodes[inol];
-       node_element = db_int( NODE_ELEMENT, inod, VERSION_NORMAL );
-       nel = db_len( NODE_ELEMENT, inod, VERSION_NORMAL );
-       for ( iel=0; iel<nel && !plasti_on_boundary; iel++ ) {
-         elnum = node_element[iel];
-         gr = 0;
-         db( ELEMENT_GROUP, elnum, &gr, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-         if ( array_member( group_materi_plasti_boundary, gr, length, ldum ) )
-           plasti_on_boundary = 1;
-       }
-       // group_materi_plasti_bounda (manual Professional 6.231): the
-       // listed values are the indices of the bounda_dof records that put
-       // the element on a wall ("an element is on a wall when at least
-       // one of the velocities of the elements is prescribed via
-       // bounda_dof"). When a listed value matches an ACTIVE bounda_dof
-       // record the element is on the wall when one of its nodes is
-       // bounded (node_bounded) on the velocity or displacement parts.
-       if ( !plasti_on_boundary ) {
-         long int ib=0;
-         for ( ib=0; ib<length && !plasti_on_boundary; ib++ ) {
-           long int iboun = group_materi_plasti_boundary[ib];
-           if ( iboun>=0 && db_active_index( BOUNDA_DOF, iboun,
-               VERSION_NORMAL ) ) {
-             long int ip=0, *node_bounded=NULL;
-             if ( !db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) )
-               continue;
-             node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
-             // velocity/displacement parts (nder = 1 in the current
-             // formulation: one value per dof part)
-             for ( ip=0; ip<npuknwn && !plasti_on_boundary; ip++ ) {
-               if ( node_bounded[ip] &&
-                    ( ( vel_indx>=0 && ip>=vel_indx && ip<vel_indx+ndim ) ||
-                      ( dis_indx>=0 && ip>=dis_indx && ip<dis_indx+ndim ) ) )
-                 plasti_on_boundary = 1;
-             }
-           }
-         }
+       if ( !db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) ||
+            !db_active_index( NODE_BOUNDED_INDEX, inod, VERSION_NORMAL ) )
+         continue;
+       node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
+       node_bounded_index = db_int( NODE_BOUNDED_INDEX, inod,
+         VERSION_NORMAL );
+       // velocity/displacement parts (nder = 1 in the current
+       // formulation: one value per dof part)
+       for ( ip=0; ip<npuknwn && !plasti_on_boundary; ip++ ) {
+         if ( node_bounded[ip] &&
+              ( ( vel_indx>=0 && ip>=vel_indx && ip<vel_indx+ndim ) ||
+                ( dis_indx>=0 && ip>=dis_indx && ip<dis_indx+ndim ) ) &&
+              array_member( group_materi_plasti_boundary,
+                node_bounded_index[ip], length, ldum ) )
+           plasti_on_boundary = PLASTI_WALL_BOUNDA + ldum;
        }
      }
    }
@@ -797,8 +902,9 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
    // element is on a wall when one of its nodes is in an mpc record
    // (a node is a positive entry of mpc_node_number). The value 2 makes
    // plasti.cc / stress.cc use group_materi_plasti_mpc_factor; a wall
-   // found through group_materi_plasti_bounda keeps the value 1 and its
-   // own factor (Professional 02-08-2026: the bounda factor wins).
+   // found through group_materi_plasti_bounda keeps its value
+   // (PLASTI_WALL_BOUNDA + k) and its own factor (Professional 02-08-2026:
+   // the bounda factor wins).
    if ( !plasti_on_boundary ) {
      long int mpc_switch=-NO, max_mpc=-1, impc=0, i=0;
      db( GROUP_MATERI_PLASTI_MPC, element_group, &mpc_switch, ddum, ldum,

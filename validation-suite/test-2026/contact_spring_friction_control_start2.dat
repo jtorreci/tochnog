@@ -1,0 +1,32 @@
+(
+C178: companion of contact_spring_friction_control_start1 with the
+ whole history in ONE control_timestep index (3 steps): the third step
+ starts from the previous step's velocity and keeps the spring on its
+ friction cap (Ft 5, disy 3.5e-6), as the Professional 02-08-2026.
+ Targets = Professional 02-08-2026 (same input).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+end_initia
+node 1 0. 0.
+node 2 0. 0.
+element 0 -contact_spring2 1 2
+element_group 0 0
+group_type 0 -contact_spring
+group_contact_spring_memory 0 -total_linear
+group_contact_spring_direction 0 1. 0. 0.
+group_contact_spring_stiffness 0 1.e7 1.e7
+group_contact_spring_plasti_friction 0 0.5
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. -1.e-6 1. -1.e-6 1.000001 0. 100. 0.
+bounda_force 2 2 -vely
+bounda_time 2 0. 8. 2. 8. 2.000001 0. 100. 0.
+control_timestep 10 1. 3.
+target_item 0 -node_dof 2 -disy
+target_value 0 3.5e-06 1.e-12
+target_item 1 -element_contact_spring_force 0 1
+target_value 1 5. 1.e-9
+end_data

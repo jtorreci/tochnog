@@ -17,7 +17,7 @@
   local se desplaza y se usa en las dos ramas de salida (INTEGER y
   DOUBLE) de `print_history`.
 - **Aplicación también en `print_history_smooth()`**: el archivo smooth
-  (`smooth<dof><index>.his`) comparte el mismo eje de tiempo relativo
+  (`smooth_<record>_<index>_<item>.his`) comparte el mismo eje de tiempo relativo
   (mismo record, mismo icontrol) — el manual 6.322 habla de "the history
   files" en general.
 - **Afecta solo al tiempo impreso**: `time_current` del db NO se

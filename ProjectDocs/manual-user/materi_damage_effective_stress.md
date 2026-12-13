@@ -88,7 +88,7 @@ compression and shear, load and hold).
   the 2014 accumulation defect the GNU fixed on 2026-08-10): dam 0.36409.
   It differs whenever two or three principal strains are positive, also
   through a von Mises + damage path (bar with `vonmises 3e6`: GNU dam
-  0.925372, eppxx 1.87863e-4; Professional 0.96946, 1.368e-4). Guard
+  0.925365, eppxx 1.87868e-4; Professional 0.96946, 1.368e-4). Guard
   tests `test-2026/damage_mazars_eq_two_positive1`,
   `damage_mazars_vonmises1`. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
@@ -96,10 +96,10 @@ compression and shear, load and hold).
   components in both codes (not objective: a compressive xx with xy or xz
   shear gives an orientation-dependent `dam`). Same in the Professional,
   so not a divergence; noted in BACKLOG C7, no fix planned.
-- `group_materi_memory -updated` without `materi_displacement`: the total
-  strain differs slightly (5.99823e-4 vs 6.0e-4 in the bar example), so
-  `dam` and the stress differ by ~0.2 %. Pre-existing, not related to
-  damage.
+- `group_materi_memory -updated` without `materi_displacement`: the bar
+  example gives the same total strain (6.0e-4), `dam` and stress as with
+  `-total_linear` and as the Professional (checked 2026-11-29, test
+  `damage_stress_updated1`).
 - Re-enabling damage after timesteps with `control_materi_damage_apply -no`
   and a non-zero damage: not verified against the Professional.
 - A restart from a printed database starts from the damaged stress (the

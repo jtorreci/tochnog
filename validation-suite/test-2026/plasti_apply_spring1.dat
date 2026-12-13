@@ -1,0 +1,25 @@
+(
+LINCALC (2026-11-26): plasti_apply -no does NOT switch off
+group_spring_plasti: the spring force stays at the limit 0.5. Professional
+02-08-2026 the same.
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+end_initia
+node 1  0
+node 2  1
+element 1  -spring2 1 2
+group_type 0  -spring
+group_spring_stiffness 0  1.0
+group_spring_direction 0  1.
+group_spring_plasti 0  0.5
+bounda_dof 1 1 -velx
+bounda_dof 2 2 -velx
+bounda_time 2  0. 1. 1. 1.
+plasti_apply -no
+control_timestep 10 0.1 1.
+target_item 1 -element_spring_force 1 0
+target_value 1 0.5 1.e-10
+end_data

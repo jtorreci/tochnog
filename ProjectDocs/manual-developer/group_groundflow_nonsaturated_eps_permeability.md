@@ -31,5 +31,9 @@
 
 ## Hardcoded parameters / pending refactorings
 
-- Default (record absent) is `eps_permeability = 0` (no floor), so an absent
-  record behaves as an unbounded reduction.
+- Default (record absent) is `eps_permeability = 1.e-4` (`groundda.cc`,
+  `groundflow_data()` local initialiser), the Professional 02-08-2026 value
+  measured with one-element probes (VG-KREL, 2026-12-05). Before it was 0
+  and an absent record let `krel` reach exactly 0. Hardcoded literal.
+- Test `test-2026/groundflow_vangenuchten_krel_floor1` (RED with the old
+  default 0, GREEN = Professional).

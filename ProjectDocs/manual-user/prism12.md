@@ -47,8 +47,8 @@ Place the elements in the data part like any other element
 u-sigma formulation (`materi_velocity` / `materi_displacement` /
 `materi_stress`) with `post_point`, `post_node`, `post_element_force`,
 boundary conditions on nodes and geometries, gravity, etc. It is a
-continuum element: an element group with `group_interface` is refused
-(see Limitations).
+continuum element; in a `group_interface` group it is the 12-node interface
+element, see [interface_prism12](interface_prism12.md).
 
 ## Integration and nodal stresses
 
@@ -90,8 +90,8 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
   interpolates with the 12 shape functions; the Professional does not
   (u = 0.01 x^2 (1+z) at (0.25, 0.25, 0.5): GNU 9.375e-4 = analytic,
   Professional 5e-3). DIVERGENCES PRISM12-POST-POINT, class D.
-- Interface: manual 6.624 also lists `-prism12` for `group_interface`; the
-  GNU refuses it (DIVERGENCES PRISM12-INTERFACE, class B).
+- Interface: see [interface_prism12](interface_prism12.md)
+  (PRISM12-INTERFACE-NODAL, class D).
 - VTK: the Professional drops the cell (`CELLS 0 0`, `-minimal` run); the
   GNU writes the 12-point cell (owner rule 2026-11-09, DIVERGENCES
   VTK-PRISM12).
@@ -99,14 +99,26 @@ nodes of the two triangles), so ParaView shows the quadratic geometry.
 ## Limitations
 
 - 3D only.
-- No interface `-prism12`: an element in a `group_interface` group stops
-  with "Error: an interface -prism12 is not available yet; element ...".
-  `control_mesh_convert` does not create interface prism12 elements from
-  `-tria6` or `-prism15` either.
-- Like the prism15 and prism18, no face loads through `area()`
-  (`force_edge` and the edge-normal records skip the element), and the
-  mesh tools that list element types (refinement, split, mpc polishing,
-  geometry_moving sampling) do not handle it (BACKLOG C133).
+- The interface `-prism12` is mechanical only (see
+  [interface_prism12](interface_prism12.md)); `control_mesh_convert`
+  creates it from a `-tria6` or an interface `-prism15` since 2026-12-09
+  (see [control_mesh_convert](control_mesh_convert.md)).
+- Face loads are integrated consistently on its faces since 2026-12-09
+  (see [prism_face_loads](prism_face_loads.md); the lateral faces
+  differ from the Professional, class D C133-PRISM-LATERAL-FACE). The
+  mesh tools (C133, 2026-12-09): `element_normal`, `node_normal` and
+  `mesh_boundary` (`node_boundary`, `element_boundary`) take its faces
+  (element normals and node_boundary = Professional 02-08-2026; corner
+  and edge node normals differ, class D C133-PRISM-NODE-NORMAL); a
+  `mpc_element_group` master gets machine-precision quadratic factors
+  (the Professional ties to the face corners only, class D
+  C133-PRISM-MPC-LINEAR); `geometry_moving` uses the node rule
+  (Professional: first contact window only, class D
+  GEOMETRY-MOVING-SAMPLING). Refinement and split: neither program
+  handles prisms (the Professional rejects control_mesh_refine_globally
+  on a prism mesh and its split list has no prism).
+  The Professional 02-08-2026 stops on the probe mesh of two prism12
+  ("element_intpnt_iso_coord"), so its prism12 normals are not probed.
 
 ## Tests
 
@@ -118,7 +130,7 @@ self-weight reaction), `prism12_patch1` (linear patch test, 8 elements in
 two layers, 5 free nodes), `prism12_post_point1` (a field quadratic in
 x, y and linear in z: post_point and the stresses at the 14 points exact),
 `prism12_post_element_force1` (section statics -123.4 / 1000 / -100000),
-`prism12_interface_error1`, `prism12_vtk1` (VTK cell type 31).
+`prism12_vtk1` (VTK cell type 31).
 
 ## Related
 

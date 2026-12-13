@@ -19,6 +19,47 @@
 
 #include "tochnog.h"
 
+// History file name of the Professional 02-08-2026 (BACKLOG C90, owner
+// decision 2026-11-25): <prefix><record>[_<index>][_<item>].his, where
+// <item> is the dof name (-node_dof 4 -disy -> node_dof_4_disy.his) or
+// the number (-node 2 0 -> node_2_0.his). The index is left out for a
+// record without index (time_current.his) and the number for a record of
+// length 1 (element_group_1.his, node_2.his in 1D).
+static void print_history_filename( char filename[], const char prefix[],
+  long int data_item_name, long int data_item_index, long int item )
+
+{
+  char str[MCHAR];
+
+  strcpy( filename, prefix );
+  strcat( filename, db_name(labs(data_item_name)) );
+  if ( !db_no_index(data_item_name) ) {
+    strcat( filename, "_" );
+    strcat( filename, long_to_a(data_item_index,str) );
+  }
+  if ( item<0 ) {
+    strcat( filename, "_" );
+    strcat( filename, db_name(labs(item)) );
+  }
+  else if ( !( db_active_index(data_item_name,data_item_index,VERSION_NORMAL) &&
+               db_len(data_item_name,data_item_index,VERSION_NORMAL)==1 ) ) {
+    strcat( filename, "_" );
+    strcat( filename, long_to_a(item,str) );
+  }
+  strcat( filename, ".his" );
+}
+
+// One history line "time value" in the Professional %.12e format.
+static void print_history_line( const char filename[], double time,
+  double value )
+
+{
+  FILE *fp = fopen( filename, "a" );
+  if ( fp==NULL ) return;
+  fprintf( fp, "%.12e %.12e\n", time, value );
+  fclose( fp );
+}
+
 void print_history( long int ival[], long int nval )
 
 {
@@ -72,30 +113,24 @@ void print_history( long int ival[], long int nval )
     else
       number = ival[iset*3+2];
 
-    if ( ival[iset*3+2]<0 ) 
-      strcpy( filename, db_name(labs(ival[iset*3+2])) );
-    else 
-      strcpy( filename, long_to_a(ival[iset*3+2],str) );
-    strcat( filename, long_to_a(data_item_index,str) );
-    strcat( filename, ".his" );
+    print_history_filename( filename, "", data_item_name, data_item_index,
+      ival[iset*3+2] );
 
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
-      ofstream out( filename, ios::app );
-      out.precision(TN_PRECISION);
       factor = ( factor_d ? factor_d[iset] : 1. );
       if ( db_type(data_item_name)==INTEGER ) {
         db( data_item_name, data_item_index, idat, ddum, len, VERSION_NORMAL, GET );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
-        out << time_current << " " << (long int)(factor*idat[number]) << "\n";
+        print_history_line( filename, time_current,
+          (double)(long int)(factor*idat[number]) );
       }
       else {
         db( data_item_name, data_item_index, idum, ddat, len, VERSION_NORMAL, GET );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
-        out << time_current << " " << factor*ddat[number] << "\n";
+        print_history_line( filename, time_current, factor*ddat[number] );
       }
-      out.close();
     }
 
   }
@@ -193,19 +228,14 @@ void print_history_smooth( long int ival[], long int nval )
     else
       number = ival[iset*3+2];
 
-    if ( ival[iset*3+2]<0 ) 
-      strcpy( filename, "smooth" );
-    else 
-      strcpy( filename, "smooth" );
-    if ( ival[iset*3+2]<0 ) 
-      strcat( filename, db_name(labs(ival[iset*3+2])) );
-    else 
-      strcat( filename, long_to_a(ival[iset*3+2],str) );
-    strcat( filename, long_to_a(data_item_index,str) );
-    strcat( filename, ".his" );
+    print_history_filename( filename, "smooth_", data_item_name,
+      data_item_index, ival[iset*3+2] );
 
     if ( !db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) )
       continue;
+    // the Professional 02-08-2026 writes no smoothed history of an
+    // integer record (element_1_1 gets no smooth_element_1_1.his)
+    if ( db_type(data_item_name)==INTEGER ) continue;
 
     // buffer for this set (allocate/reallocate on window change)
     if ( smooth_buf[iset]==NULL || smooth_n[iset]!=smooth ) {
@@ -238,10 +268,7 @@ void print_history_smooth( long int ival[], long int nval )
     for ( long int k=0; k<nbuf; k++ ) sum += smooth_buf[iset][k];
     double avg = sum / ((double) nbuf);
 
-    ofstream out( filename, ios::app );
-    out.precision(TN_PRECISION);
-    out << time_current << " " << avg << "\n";
-    out.close();
+    print_history_line( filename, time_current, avg );
   }
 
   delete[] idat;
@@ -412,9 +439,9 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
 
 // print_dof - control_print_dof: print the primary dofs with the
 // coordinates at which they hold. Lines like "x y z dof" per node; in 1D
-// only x, etc. The coordinates themselves are also printed in separate
-// files. Filenames: dof.<index> (-separate_index) or dof.<n>
-// (-separate_sequential).
+// only x, etc. One file per dof, <dof>.<index> (-separate_index) or
+// <dof>.<n> (-separate_sequential), and one coordinate file per direction
+// coord_<idim>.<suffix> (layout of the Professional, BACKLOG C26).
 void print_dof( long int icontrol, long int task )
 
 {
@@ -474,56 +501,54 @@ void print_dof( long int icontrol, long int task )
     }
   }
 
-  // file name: dof.<index> or dof.<seq>
-  strcpy( filename, "dof." );
-  if      ( task==-SEPARATE_INDEX && icontrol>=0 ) {
-    long_to_a( icontrol, str );
-    strcat( filename, str );
-  }
-  else if ( task==-SEPARATE_SEQUENTIAL ) {
+  // Layout of the Professional 02-08-2026 (BACKLOG C26, owner decision
+  // 2026-11-25): one file per dof <dof>.<suffix> and one coordinate file
+  // per direction coord_<idim>.<suffix>, rewritten by every print; the
+  // suffix is the control index (-separate_index, and the GNU -yes) or the
+  // print sequence number (-separate_sequential). Lines "x y value " in
+  // %.12e, or "x y value node" with control_print_dof_id -yes.
+  if ( task==-SEPARATE_SEQUENTIAL ) {
     static long int dof_seq=0;
-    long_to_a( dof_seq++, str );
-    strcat( filename, str );
+    seq = dof_seq++;
   }
-  else {
-    long_to_a( icontrol, str );
+  else
+    seq = icontrol;
+  long_to_a( seq, str );
+
+  // write one file: the coordinates and the given value of every node
+  auto write_file = [&]( const char *name, long int icoord, long int indx ) {
+    strcpy( filename, name );
+    strcat( filename, "." );
     strcat( filename, str );
-  }
-
-  ofstream out( filename, ios::app );
-  out.precision(TN_PRECISION);
-
-  // coordinates file: coord.<index> (written only the first time)
-  {
-    char cfname[MCHAR];
-    strcpy( cfname, "coord." );
-    if      ( task==-SEPARATE_INDEX && icontrol>=0 ) {
-      long_to_a( icontrol, str );
-      strcat( cfname, str );
-    }
-    else if ( task==-SEPARATE_SEQUENTIAL ) {
-      long_to_a( seq, str );
-      strcat( cfname, str );
-    }
-    else {
-      long_to_a( icontrol, str );
-      strcat( cfname, str );
-    }
-    {
-      std::ifstream fexists( cfname );
-      if ( !fexists.is_open() ) {
-        ofstream outcoord( cfname, ios::app );
-        outcoord.precision(TN_PRECISION);
-        for ( inod=0; inod<=max_node; inod++ ) {
-          db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
-          for ( idim=0; idim<ndim; idim++ )
-            outcoord << coord[idim] << " ";
-          outcoord << "\n";
-        }
-        outcoord.close();
+    FILE *fp = fopen( filename, "w" );
+    if ( fp==NULL ) return;
+    for ( inod=0; inod<=max_node; inod++ ) {
+      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      for ( idim=0; idim<ndim; idim++ )
+        fprintf( fp, "%.12e ", coord[idim] );
+      double value = 0.;
+      if      ( icoord>=0 )
+        value = coord[icoord];
+      else if ( smooth_field )
+        value = smooth_field[inod*nuknwn_+indx];
+      else {
+        node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
+        value = node_dof[indx];
       }
-      fexists.close();
+      if ( dof_id==-YES )
+        fprintf( fp, "%.12e %ld\n", value, node_number_of_position[inod] );
+      else
+        fprintf( fp, "%.12e \n", value );
     }
+    fclose( fp );
+  };
+
+  // (jdim, not idim: write_file loops over idim)
+  for ( long int jdim=0; jdim<ndim; jdim++ ) {
+    char cname[MCHAR], dstr[MCHAR];
+    strcpy( cname, "coord_" );
+    strcat( cname, long_to_a(jdim,dstr) );
+    write_file( cname, jdim, -1 );
   }
 
   // one block per PRIMARY unknown (the print_vt.cc loop): the primary
@@ -543,35 +568,22 @@ void print_dof( long int icontrol, long int task )
     if      ( dof_scal_vec_mat[iuknwn]==-VECTOR ) nval = ndim;
     else if ( dof_scal_vec_mat[iuknwn]==-MATRIX ) nval = 6;
     for ( long int k=0; k<nval; k++ ) {
-      for ( inod=0; inod<=max_node; inod++ ) {
-        db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
-        node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-        long int indx = iuknwn;
-        if      ( dof_scal_vec_mat[iuknwn]==-VECTOR )
-          indx = iuknwn + k*nder_;
-        else if ( dof_scal_vec_mat[iuknwn]==-MATRIX ) {
-          long int kk, ll;
-          if      ( k==0 ) { kk=0; ll=0; }
-          else if ( k==1 ) { kk=1; ll=1; }
-          else if ( k==2 ) { kk=2; ll=2; }
-          else if ( k==3 ) { kk=0; ll=1; }
-          else if ( k==4 ) { kk=0; ll=2; }
-          else              { kk=1; ll=2; }
-          indx = iuknwn + stress_indx(kk,ll)*nder_;
-        }
-        for ( idim=0; idim<ndim; idim++ )
-          out << coord[idim] << " ";
-        if ( smooth_field )
-          out << smooth_field[inod*nuknwn_+indx];
-        else
-          out << node_dof[indx];
-        if ( dof_id==-YES ) out << " " << node_number_of_position[inod];
-        out << "\n";
+      long int indx = iuknwn;
+      if      ( dof_scal_vec_mat[iuknwn]==-VECTOR )
+        indx = iuknwn + k*nder_;
+      else if ( dof_scal_vec_mat[iuknwn]==-MATRIX ) {
+        long int kk, ll;
+        if      ( k==0 ) { kk=0; ll=0; }
+        else if ( k==1 ) { kk=1; ll=1; }
+        else if ( k==2 ) { kk=2; ll=2; }
+        else if ( k==3 ) { kk=0; ll=1; }
+        else if ( k==4 ) { kk=0; ll=2; }
+        else              { kk=1; ll=2; }
+        indx = iuknwn + stress_indx(kk,ll)*nder_;
       }
+      write_file( db_name(labs(dof_label[indx])), -1, indx );
     }
   }
-
-  out.close();
 
   db_version_delete( VERSION_PRINT );
   delete[] dof_label;

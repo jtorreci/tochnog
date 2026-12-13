@@ -26,6 +26,8 @@ The validation-suite input `dofid_no` (2D, `derivatives`, velocity,
 integrated velocity, displacement and stress on 4 nodes) writes `dof.21`
 with 12 components x 4 nodes = 48 lines of `x y <value>` per print
 (768 lines with garbage before the fix).
+Since 2026-11-25 (BACKLOG C26) the same print writes 12 files
+(`velx.21`, ..., `sigyz.21`) of 4 lines each, as the Professional.
 
 ## FRD and gmsh files (2026-10-05)
 
@@ -44,11 +46,14 @@ Example: `validation-suite/test-2026/print_frd_gmsh_dof_loop1.dat`.
 
 ## Differences with the Professional version
 
-- `control_print_dof -separate_index`: the Professional writes one file
-  per dof (BACKLOG C26).
-- FRD: the Professional writes a `1PSTEP` header per block, an extra
-  `ALL` vector component, the names `VELOCITY`, `S11`.., `T11`.., extra
-  boundary/reaction blocks, and with `derivatives` one block per
-  derivative. gmsh: the Professional writes vectors/tensors as one
-  multi-component field (`node_materi_velocity`) and extra
-  boundary/rhside fields. The values of the dofs agree (BACKLOG C27).
+- `control_print_dof` file layout: closed 2026-11-25, one file per dof
+  as the Professional (BACKLOG C26, see
+  [control_print_dof](control_print_dof.md)).
+- FRD layout: closed 2026-11-25, the Professional layout (`1PSTEP` per
+  block, `ALL`, `VELOCITY`, `S11`.., boundary/reaction blocks), except its
+  derivative blocks (BACKLOG C27, see
+  [control_print_frd](control_print_frd.md)).
+- gmsh layout: closed 2026-11-25 the same way: one multi-component field
+  per dof (`node_materi_velocity`), boundary/rhside fields and
+  integration-point element fields as the Professional (see
+  [control_print_gmsh](control_print_gmsh.md)).

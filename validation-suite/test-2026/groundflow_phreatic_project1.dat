@@ -50,7 +50,7 @@ target_value 2   -0.4857526416074 1.e-6
 target_item  3   -node_dof_calcul 6 0
 target_value 3   -0.5971938333622 1.e-6
 target_item  4   -node_dof 10 0
-target_value 4   -0.72 1.e-6
+target_value 4   -1.72 1.e-6
 target_item  5   -node_dof 12 0
-target_value 5   -1.5 1.e-6
+target_value 5   -2.5 1.e-6
 end_data

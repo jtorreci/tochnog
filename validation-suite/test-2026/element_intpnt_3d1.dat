@@ -10,8 +10,9 @@
  swapped {TET4-MAX-ORDER}: the check expects the Professional values in
  that order. Not compared: the prism6 points {deliberate divergence C75, the GNU
  interior triangle rule; the Professional uses the triangle corners} and
- the hex27 element_intpnt_h {729 values, above DATA_ITEM_SIZE: the GNU
- does not write it}. Tolerance 1e-9.)
+ the hex27 element_intpnt_h by value {729 values; checked by count,
+ partition of unity and first point, = Professional to 3e-13; the GNU did
+ not write it before 2026-11-30}. Tolerance 1e-9.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity

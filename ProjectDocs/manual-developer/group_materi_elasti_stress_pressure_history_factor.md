@@ -118,7 +118,8 @@ first loading deterministically). Measured on the Professional
 02-08-2026: `stress_pressure_factor` at dt 0.1/0.15/0.3/0.4 and a partial
 unload/reload path with factors 0.5 and 3 at dt 0.1/0.25/0.3/0.35/0.4: all
 equal except the truncated last step of factor 3, dt 0.4 (Pro applies the
-factor on a step starting on the loading curve; GNU does not). Before:
+factor on a step starting on the loading curve; GNU does not;
+Professional-suspect, DIVERGENCES SPH-TRUNC class D, owner 2026-11-25). Before:
 unfactored `dp` and strict `<` with no tolerance (one step early at
 dt 0.1, −3.10).
 Not changed: the hardsoil E50/Eur switch (`GROUP_MATERI_ELASTI_HARDSOIL`

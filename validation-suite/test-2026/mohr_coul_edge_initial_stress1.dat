@@ -1,0 +1,47 @@
+(
+Mohr-Coulomb edge return from an initial stress (K15, model of the
+2014 test mohrcou2). One bar2, E 1, no velocity; the initial stress
+sigxx -10 is given in node_dof and taken into the integration point
+with global_element_dof_from_node_dof -yes (manual 6.554, default -no
+as the Professional since C100). phi 0.3, c 1, psi 0.2: the projection
+on the yield surface is exactly on an edge.
+Professional 02-08-2026: sigxx -6.93198, sigyy = sigzz -2.29465 (the
+2014 targets). Without -yes both programs start from a zero stress.
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+global_element_dof_from_node_dof -yes
+
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+
+bounda_dof 0  -ra 1 2 -ra -velx
+bounda_time    0  0. 0. 100. 0.
+
+node_dof -ra 1 2 -ra    0.
+                        0. 0. 0. 0. 0. 0.
+                        0. 0. 0. 0. 0. 0.
+                      -10. 0. 0. 0. 0. 0.
+
+group_type 0  -materi
+group_materi_elasti_young 0 1.
+group_materi_memory 0  -updated_linear
+group_materi_plasti_mohr_coul 0  0.3 1. 0.2
+
+
+control_timestep 0  1. 1.
+(control_print    0  -time_current -node_dof)
+
+target_item 1  -node_dof 1 -sigxx
+target_value 1  -6.93198 1.e-3
+target_item 2  -node_dof 1 -sigyy
+target_value 2  -2.29465 1.e-3
+target_item 3  -node_dof 1 -sigzz
+target_value 3  -2.29465 1.e-3
+end_data

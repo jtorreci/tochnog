@@ -1,0 +1,40 @@
+(
+force_edge_water at the current depth (guard, class D
+WATER-EDGE-REFERENCE).
+A 1 x 1 block (2 x 2 quad4, -updated, mesh -follow_material) sinks
+rigidly with vely -1 at every node (dt 1, 3 steps); the left edge has
+velx 0. The right edge carries the water load of a phreatic level at
+y = 10 (groundflow_density 1e3, gravity 10: p = 1e4 (10 - y)). The water
+is fixed in space, so the pressure on the sinking edge grows with the
+current depth: sigxx at the lower right corner -1.1e5, -1.2e5, -1.3e5.
+Professional 02-08-2026: -1.0001e5 at every step (depth taken at the
+reference coordinates, the sinking is ignored).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+mesh -follow_material -follow_material
+geometry_line 0  0. 0. 0. 1. 0.01
+geometry_line 2  1. 0. 1. 1. 0.01
+bounda_dof 0 -geometry_line 0 -velx
+bounda_time 0 0. 0. 10. 0.
+bounda_dof 1 -all -vely
+bounda_time 1 0. -1. 10. -1.
+force_gravity 0. -10.
+groundflow_density 1.e3
+groundflow_phreatic_level 10.
+force_edge_water 0 -yes
+force_edge_water_geometry 0 -geometry_line 2
+group_type 0 -materi
+group_materi_elasti_young 0 1.e7
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -updated
+post_point 0 1. 0.
+control_mesh_macro 0 -rectangle 0 2 2
+control_mesh_macro_parameters 0 0.5 0.5 1. 1.
+control_timestep 10 1. 3.
+target_item 0 -post_point_dof 0 -sigxx
+target_value 0 -130017.454 5.
+end_data

@@ -47,9 +47,10 @@ force_edge_normal_sine 20 0.0 1.e8 1.e1 1.e-3
   `end_time`), shifting every `(freq, amp)` pair by one slot and ignoring
   the window end. This is fixed: the GNU now uses the Professional
   layout and the `end_time` gate.
-- The Professional special case "a frequency of 0 imposes a constant
-  static value equal to the amplitude" is NOT implemented for these
-  consumers (PENDING). A frequency of 0 contributes 0.
+- A frequency of 0 gives the constant static value equal to its
+  amplitude for every keyword of the table above, as `bounda_sine`.
+  `force_volume_sine` and `condif_heat_volume_sine` are different: there a
+  frequency of 0 contributes 0. Both = Professional 02-08-2026 (measured).
 - A record written with the old 3-value GNU form now yields
   `nfreq = (len-2)/2` (e.g. length 3 -> 0) and contributes nothing. No
   GNU input in the repository used the old form, so no compatibility

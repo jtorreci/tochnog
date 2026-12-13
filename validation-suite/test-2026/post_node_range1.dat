@@ -1,0 +1,33 @@
+(
+C175 (2026-12-08): post_node with a node range -ra .. -ra (manual
+Professional 6.947). The GNU record had length 4 and stopped with "Length
+too small of : post_node". 1D bar, node 2 pulled with velx 1 (E 100),
+t = 0.3: summed node_rhside of node 2 -30, average over nodes 1 and 2 0
+(= Professional 02-08-2026, also -all, a node number and a geometry).
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. 1. 100. 1.
+geometry_point 0 1. 1.e-4
+post_node 0 -node_rhside -sum -ra -from 2 -to 2 -ra
+post_node 1 -node_rhside -average -ra 1 2 -ra
+control_timestep 0 0.1 0.3
+target_item 0 -post_node_result 0 0
+target_value 0 -30. 1.e-8
+target_item 1 -post_node_result 1 0
+target_value 1 0. 1.e-8
+end_data

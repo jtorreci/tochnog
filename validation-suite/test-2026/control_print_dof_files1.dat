@@ -1,0 +1,59 @@
+(
+BACKLOG C26 (owner 2026-11-25: follow the Professional): control_print_dof
+file layout of the Professional 02-08-2026 (probe p2). One file per dof
+<dof>.<suffix> (disx, disy, velx, vely, temp, sigxx .. sigyz) plus one
+coordinate file per direction coord_<idim>.<suffix>; suffix = the control
+index (-separate_index) or the print sequence number 0, 1, ...
+(-separate_sequential); each print rewrites its files. Lines
+"x y value " in %.12e, or "x y value node" with control_print_dof_id -yes.
+Professional: disy.10 line 3 "0.000000000000e+00 1.000000000000e+00
+1.000000000000e-01 3", disy.12 line 3 "... 3.000000000000e-01 ",
+sigyy.1 line 1 "... 4.000000000000e+02 ", coord_1.10 line 3 "...
+1.000000000000e+00 3". Old GNU: one dof.<suffix> with every component,
+%g, appended, and coord.<suffix>. control_print_dof_id is given for
+every index: its default differs (manual and GNU -yes, Professional no
+node column; row DOF-ID-DEFAULT).
+)
+echo -no
+number_of_space_dimensions 2
+derivatives
+condif_temperature
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+element  1  -quad4 1 2 3 4
+element_group  1  0
+group_type  0  -materi -condif
+group_materi_density  0  1
+group_materi_elasti_young  0  1000
+group_materi_elasti_poisson  0  0
+group_materi_memory  0  -total_linear
+group_condif_density  0  1
+group_condif_capacity  0  1
+group_condif_conductivity  0  1
+geometry_line  1  0 1 1 1 1e-05
+geometry_line  2  0 0 1 0 1e-05
+bounda_dof  0  -geometry_line 2 -velx -vely
+bounda_dof  1  -geometry_line 1 -vely
+bounda_time  1  0 1 100 1
+bounda_dof  2  -geometry_line 2 -temp
+bounda_time  2  0 1 100 1
+post_point  0  0.5 0.5
+control_timestep  10  0.1 0.1
+control_print_dof  10  -separate_index
+control_timestep  11  0.1 0.1
+control_print_dof  11  -separate_sequential
+control_timestep  12  0.1 0.1
+control_print_dof  12  -separate_index
+control_print_dof_id  10  -yes
+control_print_dof_id  12  -no
+control_print_dof_id  11  -no
+control_print_dof_id  13  -yes
+control_timestep  13  0.1 0.1
+control_print_dof  13  -separate_sequential
+end_data

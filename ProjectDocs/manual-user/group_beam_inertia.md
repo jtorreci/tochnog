@@ -18,10 +18,12 @@ The GNU beam is the 2D x-y beam bending about the local z axis, so it
 consumes `Izz` (the second value). The legacy GNU single-value form
 (only `Izz`) is still accepted.
 
-The Professional beam inputs prescribe all three rotations
-(`-rotx -roty -rotz`); in a 2D model the GNU declares a single
-in-plane rotation `rotz` and `-rotx`/`-roty` resolve to the same
-unknown (they only appear as zero constraints at clamped ends).
+The Professional 2D beam keeps three rotations (`rotx roty rotz`),
+and its inputs fix the out-of-plane ones with
+`bounda_dof -all -rotx -roty`. In a 2D model the GNU declares the
+single in-plane rotation `rotz`; `-rotx` and `-roty` are accepted in
+`bounda_dof` and impose nothing, so `rotz` stays free unless it is
+named itself.
 
 ## Uso
 

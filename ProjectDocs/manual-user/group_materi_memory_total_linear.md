@@ -31,6 +31,14 @@ the initial stress state is prescribed with `control_reset_dof`: the
 reset value is preserved by the next solve (the incremental strain is
 zero when the displacements do not change).
 
+The old total strain is measured from the displacement field of the
+previous time point, also with `materi_strain_total`. After
+`control_reset_dof -disx -disy` the next step therefore starts from zero
+strain and stays in equilibrium, as the Professional 02-08-2026 (test
+`control_reset_dof_total_linear1`, BACKLOG C178). Before 2026-12-10 the
+GNU took the old strain from the `ept` dofs and re-applied the settlement
+of the reset displacement.
+
 ## Notes
 
 - This is the formulation used by the delete/excavation family
@@ -42,8 +50,9 @@ zero when the displacements do not change).
   fix the GNU recomputed the stress from the total strain, discarding the
   reset (the delete tests gave `sigyy = 0`).
 - The reported stress in these problems converges with the number of
-  `control_timestep_iterations`; the Professional's default is 3, the GNU
-  default is 1.
+  `control_timestep_iterations`. Without the record both programs use 3
+  iterations when an mpc is active and 2 otherwise (C41, 2026-11-28; see
+  [control_timestep](control_timestep.md)).
 - `group_materi_elasti_compressibility` adds `tr(incremental elastic
   strain)/compressibility` per step (since 2026-09-29). Before, the GNU
   added the TOTAL strain every step unless `materi_strain_elasti` was

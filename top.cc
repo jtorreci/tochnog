@@ -29,6 +29,11 @@ extern char **environ;
 
 #define EPS_DTIME 1.e-4
 
+// C94: a step that reached the maximum number of iterations of the
+// automatic time stepping and reduced the next step (/4) is kept but not
+// written to control_print_history (Professional 02-08-2026).
+static long int step_history_skip = 0;
+
 // Set when the control loop enters a control index (also on a
 // control_repeat re-entry); step_start() consumes it, so the one-shot mesh
 // operations of that index run on its FIRST step only (F4 T7). A
@@ -42,6 +47,10 @@ static long int step_start_control_entry = 0;
 // first step of the current control index, for material routines that
 // act once per index (control_materi_plasti_hypo_niemunis_visco_ocr_apply)
 long int step_first_of_control = 0;
+// Set with step_start_control_entry; the first time step after entering
+// a control index (also a control_repeat re-entry of the same index)
+// starts its iterations from zero velocities (C180 below).
+static long int timestep_control_entry = 0;
 
 // C62 (F4 T6f LOW queue Q3): the node_rhside written by bounda() in an
 // equilibrium iteration (the bounda_force loads, assigned right after
@@ -80,6 +89,30 @@ static void bounda_rhside_snapshot_restore( void )
   }
 }
 
+// mpc_records_active - 1 when the input has multi-point constraint
+// records (mpc_node_number, mpc_element_group, mpc_geometry,
+// mpc_linear_quadratic) and neither mpc_apply nor control_mpc_apply of
+// the control index switches them off (C41).
+extern long int solve_control_start;  // so.cc (C145)
+static long int mpc_records_active( long int icontrol )
+{
+  long int ldum=0, max_index=-1, mpc_apply=-YES, any=0;
+  double ddum[1];
+  db( MPC_APPLY, 0, &mpc_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ddum, ldum, VERSION_NORMAL,
+    GET_IF_EXISTS );
+  if ( mpc_apply==-NO ) return 0;
+  const long int records[] = { MPC_NODE_NUMBER, MPC_ELEMENT_GROUP,
+    MPC_GEOMETRY };
+  for ( long int r : records ) {
+    max_index = -1;
+    db_max_index( r, max_index, VERSION_NORMAL, GET );
+    if ( max_index>=0 ) any = 1;
+  }
+  if ( db_active_index( MPC_LINEAR_QUADRATIC, 0, VERSION_NORMAL ) ) any = 1;
+  return any;
+}
+
 void top( void )
 {
 
@@ -95,12 +128,13 @@ void top( void )
     use_control_timestep_size_automatic_decrease=0, 
     control_timestep_iterations_automatic_stop=-YES, 
     timestep_iterations_automatic_apply=-YES, 
-    converged_once=0, time_at_start=0,
+    time_at_start=0,
     options_stabilization=-STATIC, options_elementloop=-YES,
     print_control=-NO, options_solver=-MATRIX_ITERATIVE_BICG, print_where=-NO,
     ldum=0, idum[1], options_mesh[MDIM], mnolnuknwn=npointmax*nuknwn, 
     length_nei=1+npointmax*ndim+npointmax+2,
     max_elem=0, one=1, zero=0;
+  double minimal_timestep=0., dtime_floor=0.;
   double tmp=0., time_increment=0., time_current=0., dtime_initial=0.,
     dtime=0., time_old=0., time_new=0., ratio_criterium=0., 
     ratio_max=0., decrease_factor=0., min_timestep=0.,
@@ -243,12 +277,12 @@ void top( void )
   // processors_maximum (manual Professional 6.1005): -yes without a
   // processors / options_processors record (or the
   // TOCHNOG_OPTIONS_PROCESSORS environment variable, stored as the record
-  // by miscel.cc) runs on every CPU available to the process. The
-  // Professional default is -yes; the GNU default stays -no until F6 (the
-  // threads are created and joined in every parallel region: 80 elements x
-  // 300 steps run 5.5x slower on 16 threads; DIVERGENCES PROC-MAX).
+  // by miscel.cc) runs on every CPU available to the process. Default -yes,
+  // as the Professional (F6 2026-12-07: persistent thread pool and serial
+  // Bi-CG products for small matrices removed the thread overhead that
+  // kept the GNU default at -no since 2026-11-02).
   if ( !db_active_index( OPTIONS_PROCESSORS, 0, VERSION_NORMAL ) ) {
-    long int processors_maximum = -NO;
+    long int processors_maximum = -YES;
     db( PROCESSORS_MAXIMUM, 0, &processors_maximum, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
     if ( processors_maximum==-YES ) number_processors = available_processors();
@@ -494,6 +528,7 @@ void top( void )
                 length=1; db( ICONTROL, 0, &icontrol, ddum, length, 
                   VERSION_NORMAL, PUT );
                 step_start_control_entry = 1;
+                timestep_control_entry = 1;
                 // control_mesh_gid_batch (manual Professional 6.200): write
                 // the mesh_gid_* records as GidMeshBatch.bch and, with gid
                 // on the PATH, mesh them into <icontrol>.dat; before
@@ -517,6 +552,7 @@ void top( void )
                   maximum_timestep = DBL_MAX;
                   ratio_criterium = DBL_MAX;
                   use_control_timestep_iterations_automatic = 0;
+                  minimal_timestep = 0.;
                   // timestep_iterations_automatic_apply -no (manual
                   // Professional 6.1090): neglect every
                   // control_timestep_iterations_automatic record
@@ -537,11 +573,16 @@ void top( void )
                     // Capture the mapping before ldum is reused by the
                     // next GET_IF_EXISTS call.
                     ratio_criterium = control_timestep_iterations_automatic[0];
-                    if ( ldum>=3 )
+                    if ( ldum>=3 ) {
+                      minimal_timestep = control_timestep_iterations_automatic[1];
                       maximum_timestep = control_timestep_iterations_automatic[2];
+                    }
                     else
                       maximum_timestep = control_timestep_iterations_automatic[1];
-                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol, 
+                    // per index, default -yes (an earlier index's -no
+                    // does not carry over)
+                    control_timestep_iterations_automatic_stop = -YES;
+                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol,
                       &control_timestep_iterations_automatic_stop, ddum, ldum, 
                       VERSION_NORMAL, GET_IF_EXISTS );
                     // control_timestep_iterations_automatic_minimum_
@@ -560,8 +601,11 @@ void top( void )
                       long int min_max_wished[3];
                       db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
                         icontrol, min_max_wished, ddum, ldum, VERSION_NORMAL, GET );
-                      if ( min_max_wished[1]<2 || min_max_wished[0]<1 ||
-                           min_max_wished[0]>min_max_wished[1] )
+                      // Professional 02-08-2026: 1 <= minimum < wished <
+                      // maximum (2 8 2, 2 8 8, 1 2 1, 0 8 4 rejected)
+                      if ( min_max_wished[0]<1 ||
+                           min_max_wished[2]<=min_max_wished[0] ||
+                           min_max_wished[2]>=min_max_wished[1] )
                         db_error( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
                           icontrol );
                       iteration_min = min_max_wished[0];
@@ -582,8 +626,28 @@ void top( void )
                     }
                   }
                   else {
-                    iteration_min = 2;
-                    iteration_max = 2;
+                    // default number of equilibrium iterations (C41,
+                    // 2026-11-28): 3 when multi-point constraints are
+                    // active, 2 otherwise, as the Professional 02-08-2026
+                    // (measured with mpc_node_number, mpc_element_group
+                    // and mpc_geometry; mpc_apply -no gives 2)
+                    // C145 (2026-12-04): also 3 when the control index has
+                    // control_mesh_delete_geometry (slow or direct, even
+                    // when no element lies in the geometry), as the
+                    // Professional 02-08-2026
+                    long int default_iterations = 2;
+                    if ( mpc_records_active( icontrol ) ) default_iterations = 3;
+                    if ( db_active_index( CONTROL_MESH_DELETE_GEOMETRY,
+                           icontrol, VERSION_NORMAL ) ) default_iterations = 3;
+                    // C178 (2026-12-10): 4 when a group couples -materi
+                    // and -groundflow with the pressure unknown
+                    // (groundflow_pressure), with or without deletion,
+                    // as the Professional 02-08-2026 (probes c178 e1-e10;
+                    // pure groundflow and the static level keep 2)
+                    if ( default_iterations<4 && groundflow_pressure &&
+                         materi_groundflow_coupled() ) default_iterations = 4;
+                    iteration_min = default_iterations;
+                    iteration_max = default_iterations;
                   }
                   if ( db_active_index(  CONTROL_TIMESTEP_SIZE_AUTOMATIC_DECREASE, 
                       icontrol, VERSION_NORMAL ) ) {
@@ -602,10 +666,17 @@ void top( void )
                   ninc = db_len( CONTROL_TIMESTEP, icontrol, VERSION_NORMAL )/2;
                   if ( ninc==0 ) db_error( CONTROL_TIMESTEP, icontrol );
 		  
+                    // C145: the first solve of this control index resets
+                    // the stiffless dofs (so.cc solve_zero_diagonal_flag)
+                  solve_control_start = 1;
                     // time increments loop
                   for ( iinc=0; iinc<ninc; iinc++ ) {
                     time_old = time_current;
                     dtime_initial = dtime = timestep[iinc*2];
+                    // a given minimal_timestep (C94) ends the step
+                    // reduction itself; else the relative floor
+                    dtime_floor = minimal_timestep>0. ? 0. :
+                      EPS_DTIME*dtime_initial;
                     time_increment = timestep[iinc*2+1];
                     time_new = time_old + time_increment;
                     length = 1;
@@ -639,14 +710,18 @@ void top( void )
                       pri( "timestep_iterations", timestep_iterations );
                     }
 		      
-                    while ( time_current<time_new && (dtime>EPS_DTIME*dtime_initial) ) {
-                      start_of_step:
+                    while ( time_current<time_new && (dtime>dtime_floor) ) {
                       db( TIME_CURRENT, 0, idum, &time_current, length,
                         VERSION_NORMAL, GET );
                       dtime *= multiplier;
                       time_current += dtime;
                       tmp = time_new - time_current;
-                      if ( tmp>0. && tmp<0.5*dtime ) {
+                      // LAST-STEP-STRETCH (2026-11-26): the last step of
+                      // the interval is stretched only when less than 1 %
+                      // of a step would remain (Professional 02-08-2026:
+                      // remainder 0.999 % stretched, 1.001 % a separate
+                      // step; it was 50 %)
+                      if ( tmp>0. && tmp<0.01*dtime ) {
                         dtime += tmp;
                         time_current = time_new;
                       }
@@ -671,6 +746,40 @@ void top( void )
                       db_delete( CONTROL_EIGEN_VALUES, VERSION_NORMAL );
                       db_delete( NODE_EIGEN, VERSION_NORMAL );
                       db_version_copy( VERSION_NORMAL, VERSION_NEW );
+                      // C178 (2026-12-10): the first time step of a
+                      // control_timestep index starts its iterations from
+                      // zero velocities (the start guess of the unknowns;
+                      // the old velocity of the previous step stays in
+                      // VERSION_NORMAL), the following steps of the index
+                      // from the previous step's velocity, as the
+                      // Professional 02-08-2026. Visible only when the
+                      // step does not converge in its iterations: tutorial_3
+                      // with contact-spring friction (probes c97b tJ /
+                      // t3n300s equal to 1e-12, 4.7e-4 apart before).
+                      // The first time step of the run keeps the input
+                      // velocities (initial conditions; contact tests
+                      // contact_element_target_boundary1 etc. = Professional).
+                      // A control_repeat re-entry of the same index counts
+                      // as a new index (C180, Professional 02-08-2026: a
+                      // repeat of one control_timestep equals two indices,
+                      // ho_mech3 without remeshing, probes b6/m4 B and C).
+                      {
+                        static long int first_step_last_icontrol = -1;
+                        if ( materi_velocity && first_step_last_icontrol>=0 &&
+                             ( icontrol!=first_step_last_icontrol ||
+                               timestep_control_entry ) ) {
+                          long int max_node_fs=0;
+                          db_max_index( NODE, max_node_fs, VERSION_NORMAL, GET );
+                          for ( long int inod_fs=0; inod_fs<=max_node_fs; inod_fs++ ) {
+                            if ( !db_active_index( NODE_DOF, inod_fs, VERSION_NEW ) ) continue;
+                            double *nd_fs = db_dbl( NODE_DOF, inod_fs, VERSION_NEW );
+                            for ( long int idim_fs=0; idim_fs<ndim; idim_fs++ )
+                              nd_fs[vel_indx+idim_fs*nder] = 0.;
+                          }
+                        }
+                        first_step_last_icontrol = icontrol;
+                        timestep_control_entry = 0;
+                      }
                       length=1;
                       db( DTIME, 0, idum, &dtime, length, VERSION_NEW, PUT );
                       db( TIME_CURRENT, 0, idum, &time_current, length,
@@ -765,11 +874,27 @@ void top( void )
 				  find_local_softvar=0;
 				  calc_nonlocal_softvar();
 			    }
+                            // C164 (2026-12-11): the nonlocal yield rule fn is
+                            // averaged from the nodal f before the element
+                            // loop uses it (Professional 02-08-2026). It used
+                            // to be averaged only after the solve, so the
+                            // post-solve material pass took the fn of the
+                            // last iteration's state: a homogeneous visco bar
+                            // never yielded and a two-element bar blew up.
+                            // C164 (2026-12-12): only at the first iteration
+                            // of a step, from the nodal f of the previous
+                            // step; fn then stays fixed through the step's
+                            // iterations and its post-solve pass, as the
+                            // Professional (two-element softening bar: the
+                            // Professional yields one step after the elastic
+                            // fn turns positive, kap equal to 1e-12).
+                            if ( iteration==1 ) nonlocal_apply();
                             if ( print_where==-YES ) pri( "Where: before element_loop." ); 
                             element_loop(); 
                             if ( print_where==-YES ) pri( "Where: after element_loop." ); 
                           }
-                          parallel_sys_routine( &parallel_contact );
+                          parallel_contact(); // serial (F6): a contacter reads the
+                          // node_rhside of the earlier contacters
                           if ( materi_velocity ) force_point_calculate();
                           parallel_sys_routine( &parallel_new_dof_before );
                           slide(); 
@@ -791,7 +916,6 @@ void top( void )
                           // behind when the masters are free unknowns)
                           mpc_node_apply();
                           locate();
-                          nonlocal_apply();
                           post_node_rhside_fixed_free();
                           db( POST_NODE_RHSIDE_RATIO, 0, idum, &post_node_rhside_ratio, 
                             ldum, VERSION_NORMAL, GET );
@@ -833,7 +957,7 @@ void top( void )
                         material_state_post_pass = 1;
                         element_loop();
                         material_state_post_pass = 0;
-                        parallel_sys_routine( &parallel_contact );
+                        parallel_contact(); // serial (F6), as above
                         // C62 (F4 T6f LOW queue Q3): the nodal terms of an
                         // equilibrium iteration (bounda_force through the
                         // snapshot restored above, node_force, force_point,
@@ -849,6 +973,9 @@ void top( void )
                         slide();
                         parallel_sys_routine( &parallel_new_dof_diagonal );
                         mpc_node_apply();
+                        // C164: fn of the final state (printed, and the start
+                        // value of the next step; = Professional fn = f)
+                        nonlocal_apply();
                         // C110: the reported post_node_rhside_fixed / _free
                         // / _ratio of the final residual, as the
                         // Professional; the iteration control above used
@@ -940,8 +1067,12 @@ void top( void )
                             double p_ps = scalar_dabs( -( node_dof_ps[stres_indx] +
                               node_dof_ps[stres_indx+3*nder] +
                               node_dof_ps[stres_indx+5*nder] ) / 3. );
-                            if ( node_dof_ps[sph_indx] < p_ps )
+                            if ( materi_stress_pressure_history &&
+                                 node_dof_ps[sph_indx] < p_ps )
                               node_dof_ps[sph_indx] = p_ps;
+                            if ( materi_plasti_hardsoil_history &&
+                                 node_dof_ps[hshis_indx] < p_ps )
+                              node_dof_ps[hshis_indx] = p_ps;
                           }
                           // derivatives (dof.cc): refresh the stress-rate
                           // slots from the NEW stress; otherwise they keep the
@@ -967,19 +1098,42 @@ void top( void )
                       if ( nuknwn>0 ) {
                         node_dof_empty_apply();
                         dof_limit_apply();
+                        // C182: reported node_rhside of the incrementally
+                        // recovered materi dofs = absolute numerator
+                        node_rhside_recovered_absolute();
                       }
                       }
 
+                      // Automatic time stepping (C94, measured on the
+                      // Professional 02-08-2026, 166 steps reproduced): a
+                      // step that needs n < maximum iterations is kept and
+                      // the next step is multiplied by 1 + (wished-n)/8
+                      // (bounded by the maximum time step); a step that
+                      // reaches the maximum is kept too and the next step
+                      // is divided by 4 (no retry). After a step at the
+                      // maximum whose size is not above the minimal_timestep
+                      // the Professional ends the calculation
+                      // (control_timestep_iterations_automatic_stop -yes,
+                      // default) or keeps the minimal_timestep (-no).
+                      step_history_skip = 0;
                       if ( use_control_timestep_iterations_automatic ) {
-                        if ( number_iterations==iteration_max ) {
-                          if ( converged_once ) {
-                            dtime /= 10.;
-                            if ( dtime>EPS_DTIME*dtime_initial ) goto start_of_step;
+                        if ( number_iterations>=iteration_max ) {
+                          step_history_skip = 1;
+                          if ( minimal_timestep>0. && dtime<=minimal_timestep ) {
+                            if ( control_timestep_iterations_automatic_stop==-YES ) {
+                              pri( "The minimal timestep is reached. The calculation is terminated." );
+                              exit_tn( -YES );
+                            }
+                            dtime = minimal_timestep;
+                            step_history_skip = 0;
+                          }
+                          else {
+                            dtime /= 4.;
+                            if ( dtime<minimal_timestep ) dtime = minimal_timestep;
                           }
                         }
                         else {
-                          converged_once = 1;
-                          dtime *= 1. + (iteration_wished-number_iterations)/20.;
+                          dtime *= 1. + (iteration_wished-number_iterations)/8.;
                           if ( dtime>maximum_timestep ) dtime = maximum_timestep;
                         }
                       }
@@ -987,7 +1141,7 @@ void top( void )
 			  if ((post_node_rhside_ratio > ratio_max) && !(dtime<min_timestep))
 			  	dtime /= decrease_factor;
                       }
-                      if ( dtime>EPS_DTIME*dtime_initial ) {
+                      if ( dtime>dtime_floor ) {
 				// added for options_element_dof
 
  		        db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
@@ -1135,6 +1289,18 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   long int first_of_control = step_start_control_entry;
   step_start_control_entry = 0;
   step_first_of_control = first_of_control;
+  // C156: entering a control index restarts its time step counter (also
+  // an index without control_timestep), as the Professional 02-08-2026
+  if ( first_of_control ) {
+    long int zero = 0, ldum_c = 1;
+    double ddum_c[1];
+    db( NUMBER_TIMESTEPS, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL, PUT );
+      // number_timesteps_total 0 also without any time step; number_steps
+      // only from the first time step (Professional, truss_distribute_mpc_air3)
+    if ( !db_active_index( NUMBER_TIMESTEPS_TOTAL, 0, VERSION_NORMAL ) )
+      db( NUMBER_TIMESTEPS_TOTAL, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL,
+        PUT );
+  }
 
   // node_geometry_present (manual Professional 6.886): fill the
   // per-node list of present geometries at the START of every step,
@@ -1208,6 +1374,16 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     db( CONTROL_MESH_MIRROR, icontrol, &mirror_axis, ddum, ldum,
       VERSION_NORMAL, GET );
     mesh_mirror( mirror_axis );
+  }
+
+  // control_mesh_rotate in a 2D run (manual Professional 6.238 / 6.239,
+  // C46c): the 2D state is swept around the y axis into a complete 3D
+  // input (control_mesh_rotate_angle is then the sweep angle); the 2D run
+  // ends here and exit_tn starts the 3D run (rotate3d.cc)
+  if ( ndim==2 &&
+       db_active_index( CONTROL_MESH_ROTATE, icontrol, VERSION_NORMAL ) ) {
+    mesh_rotate_to_3d( icontrol );
+    exit_tn( -YES );
   }
 
   // control_mesh_rotate_angle: rotate the 2D mesh around z-axis
@@ -1284,11 +1460,18 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   // index, after the mesh generators and before the first element loop
   mesh_truss_distribute_mpc();
   if ( task==YES ) interface_convert( icontrol );
+  // control_support_edge_normal_stiffness_freeze (C38): capture / release
+  // at a change of control index
+  support_edge_normal_freeze_update();
   mesh_correct_interfaces(); // mesh_correct -yes (6.816), idempotent
 
   change_geometry( task, dtime, time_current );
 
   data( task, dtime, time_current ); 
+  // control_reset_interface / _interface_strain (manual Professional
+  // 6.354 / 6.355): once, before the element loop of the first step of
+  // the record's control index, as the Professional (see data.cc)
+  if ( first_of_control ) control_reset_interface( icontrol );
 
   merge(); 
 
@@ -1429,6 +1612,9 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     if ( materi_strainenergy ) {
       db_allocate( ELEMENT_STRAINENERGY, max_element, VERSION_NORMAL, MINIMAL );
     }
+    if ( condif_temperature ) {
+      db_allocate( ELEMENT_FLUX_TEMPERATURE, max_element, VERSION_NORMAL, MINIMAL );
+    }
     if ( any_beam ) {
       db_allocate( ELEMENT_BEAM_DIRECTION, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_BEAM_MOMENT, max_element, VERSION_NEW, MINIMAL );
@@ -1456,7 +1642,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       // default-sized records (e.g. 2D quad6 models, whose intpnt
       // record default is 12 and needs only 6) would change the flat
       // record stride and corrupt every read/write of the item.
-      long int iface_nnol_max = 0;
+      long int iface_nnol_max = 0, iface_npoint_max = 0;
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       for ( element=0; element<=max_element; element++ ) {
         if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -1465,11 +1651,15 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
           VERSION_NORMAL, GET_IF_EXISTS );
         if ( db_active_index( GROUP_INTERFACE, element_group,
-            VERSION_NORMAL ) && length-1>iface_nnol_max )
-          iface_nnol_max = length - 1;
+            VERSION_NORMAL ) ) {
+          if ( length-1>iface_nnol_max ) iface_nnol_max = length - 1;
+          // integration points (7 for a -prism12 of 12 nodes)
+          if ( interface_npoint( el[0], length-1 )>iface_npoint_max )
+            iface_npoint_max = interface_npoint( el[0], length-1 );
+        }
       }
       if ( iface_nnol_max>0 ) {
-        long int ns1_max = iface_nnol_max/2;
+        long int ns1_max = iface_npoint_max;
         if ( ns1_max<1 ) ns1_max = 1;
         long int nval_iface = ( ndim==3 ) ? 3 : 2;
         if ( ns1_max>db_data_length( ELEMENT_INTERFACE_STRAIN_NORMAL ) )
@@ -1496,6 +1686,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
             ELEMENT_INTERFACE_INTPNT_STRAIN ) )
           db_data_length_put( ELEMENT_INTERFACE_INTPNT_STRAIN,
             ns1_max*nval_iface );
+        if ( ns1_max*nval_iface>db_data_length(
+            ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT ) )
+          db_data_length_put( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT,
+            ns1_max*nval_iface );
         if ( nval_iface>db_data_length( ELEMENT_INTERFACE_STRESS_AVERAGE ) )
           db_data_length_put( ELEMENT_INTERFACE_STRESS_AVERAGE,
             nval_iface );
@@ -1515,6 +1709,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRESS, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN, max_element, VERSION_NORMAL, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN, max_element, VERSION_NEW, MINIMAL );
+      db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, max_element, VERSION_NORMAL, MINIMAL );
+      db_allocate( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRESS_AVERAGE, max_element, VERSION_NORMAL, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRESS_AVERAGE, max_element, VERSION_NEW, MINIMAL );
       db_allocate( ELEMENT_INTERFACE_STRAIN_AVERAGE, max_element, VERSION_NORMAL, MINIMAL );
@@ -1728,13 +1924,21 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
 
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
 
-  // control_reset_interface / _interface_strain (manual Professional
-  // 6.355) fire at step CLOSE, after the element loop promoted
-  // VERSION_NEW to VERSION_NORMAL: the reset defines the new strain zero
-  // "at this moment of resetting" and the NEXT steps accumulate from it,
-  // so the reset step's own deformation must not be re-added. See
-  // control_reset_interface() in data.cc.
-  control_reset_interface( icontrol );
+  // C156: step counters of the Professional 02-08-2026, counted for every
+  // time step before the prints of the step
+  if ( task==YES ) {
+    long int n_steps = 0, n_timesteps = 0, n_total = 0, l1 = 1;
+    db( NUMBER_STEPS, 0, &n_steps, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, ldum, VERSION_NORMAL,
+      GET_IF_EXISTS );
+    n_steps++; n_timesteps++; n_total++;
+    db( NUMBER_STEPS, 0, &n_steps, ddum, l1, VERSION_NORMAL, PUT );
+    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, l1, VERSION_NORMAL, PUT );
+    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, l1, VERSION_NORMAL, PUT );
+  }
 
   // element_dof_initial (manual Professional 6.422): an element that
   // carries an initial past-dof field applies it during its birth step
@@ -1924,8 +2128,16 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_DATABASE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
-      if ( ival[0]==-RESTART ) print_restart( icontrol );
-      else print_database( icontrol, VERSION_NORMAL, ival[0] );
+        // C167: -no prints nothing (Professional); -separate_index,
+        // -separate_sequential (manual 6.265), -yes and -restart (GNU
+        // extensions) print; any other word is the Professional input
+        // error (it used to write tn.tmp silently)
+      if      ( ival[0]==-NO ) ;
+      else if ( ival[0]==-RESTART ) print_restart( icontrol );
+      else if ( ival[0]==-YES || ival[0]==-SEPARATE_INDEX ||
+                ival[0]==-SEPARATE_SEQUENTIAL )
+        print_database( icontrol, VERSION_NORMAL, ival[0] );
+      else db_error( CONTROL_PRINT_DATABASE, icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE_METHOD, icontrol, VERSION_NORMAL ) ) {
       // control_print_database_method (manual Professional 6.266): method
@@ -1958,9 +2170,11 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     }
     if ( db_active_index( CONTROL_PRINT_HISTORY, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_HISTORY, icontrol, ival, ddum, nval, VERSION_NORMAL, GET );
-      print_history( ival, nval );
-      if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
-        print_history_smooth( ival, nval );
+      if ( !step_history_skip ) {
+        print_history( ival, nval );
+        if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
+          print_history_smooth( ival, nval );
+      }
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_PLOTMTV, icontrol, VERSION_NORMAL ) ) {
       db( CONTROL_PRINT_PLOTMTV, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );

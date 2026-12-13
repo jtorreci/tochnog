@@ -1,0 +1,20 @@
+(
+C167 (2026-12-08): control_print_database accepts -separate_index,
+-separate_sequential, -no and the GNU extensions -yes and -restart.
+Another word is an input error, as in the Professional 02-08-2026
+("Error detected for data item : control_print_database"; also for
+-everything and -yes there). GNU before: -node wrote tn.tmp silently.
+EXPECTED_ERROR: Error detected for data item : control_print_database
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_density 0 1.
+control_timestep 0 1. 1.
+control_print_database 0 -node
+end_data

@@ -1,0 +1,19 @@
+( C156, the step counters without any time step: the Professional 02-08-2026
+  writes number_timesteps 0 and number_timesteps_total 0, and no
+  number_steps. build_safe checks the database. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+bounda_dof 10  1 -velx
+bounda_dof 20  2 -velx
+bounda_time 20  1.
+control_print 0  -node_dof
+end_data

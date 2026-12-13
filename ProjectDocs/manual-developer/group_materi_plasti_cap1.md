@@ -15,7 +15,7 @@
 - **New enum**: `GROUP_MATERI_PLASTI_CAP1` in `tochnog.h` /
   `tochnog-mod.h` (kept in sync, same order; after
   `GROUP_MATERI_PLASTI_CAP`, before `GROUP_MATERI_PLASTI_COMPRESSION`).
-- **History dof**: `pc` is read from `new_unknowns[cap1_indx]` (the
+- **History dof**: `pc = |c1his|` is read from `new_unknowns[cap1_indx]` (C68b: stored `-pc`, label `c1his`; the
   `materi_plasti_cap1_history` initia); the plasti block exits with an
   error if the initia is missing.
 - **check.cc**: `GROUP_MATERI_PLASTI_CAP1` requires `materi_stress`,
@@ -96,7 +96,12 @@ Measured `pc = 110.0` exactly after 20 plastic steps.
   `p_ref = 100`, `m = 0`, `pc_0 = 100`, 40 load + 5 unload steps of
   0.05): cap activates at `p = pc = 100`, `pc` grows 0.5/step to
   `109.9996`, elastic unload ends at `sigxx = -84.9996`
-  (analytic `-85.0`). Targets `-sigxx -85.0 ± 4`, `-pc 110.4 ± 2.5`.
+  (analytic `-85.0`). Targets `-sigxx -85.0 ± 4`, `-c1his -110.4 ± 2.5`
+  (C68b; before `-pc 110.4`).
+- `test-2026/cap1_c1his_analytic1.dat` / `cap1_c1his_negative1.dat`
+  (C68b class D guard): isotropic compression, initial `100` / `-100`,
+  analytic `sigxx = c1his = -214.996` for every dt (Professional lags:
+  -203.746 at dt 1).
 - `mcap1_elast.dat`: elastic twin -> `sigxx = -175.0000` (exact).
 - `mcap1_comb.dat`: cap1 + druck_prag -> identical to mcap1 (max-f
   selection; `f_dp < 0` on the isotropic path).

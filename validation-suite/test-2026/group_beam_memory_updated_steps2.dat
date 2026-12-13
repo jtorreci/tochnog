@@ -1,0 +1,23 @@
+(BEAM-UPDATED-LINEAR, 2026-11-27: the same with a free axial dof: the axial velocity follows the step-start chord (velx 1.5009, = Professional). Cantilever of length 1,
+ tip vely 0.03 per unit time over 10 steps (tip 0.3). Expected node_dof 2 and
+ element_beam_force_moment 1 = Professional 02-08-2026 probe bul updated_free.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_velocity_integrated
+beam_rotation
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+element 1 -beam 1 2
+group_type 0 -beam
+group_beam_young 0 1
+group_beam_shear 0 1
+group_beam_inertia 0 1 4 1
+group_beam_memory 0 -updated
+bounda_dof 0 1 -velx -vely -velz -rotx -roty -rotz
+bounda_dof 2 2 -velz
+bounda_dof 1 2 -vely
+bounda_time 1 0.03
+control_timestep 0 1. 10.
+end_data

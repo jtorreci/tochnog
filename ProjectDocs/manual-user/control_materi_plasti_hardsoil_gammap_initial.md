@@ -46,5 +46,6 @@ control_materi_plasti_hardsoil_gammap_initial 0  -yes
   the yield function is zero at the start, the initial stress stays
   `sigxx = -2.0` EXACT and `kappa` stays 0.
 - `mhardsoil_gp0_off` (A/B without the control): the same state is
-  outside the surface, the return relaxes the deviatoric stress
-  (`sigxx -> -1.225`) and `kappa` grows to `0.000293`.
+  outside the surface, the return relaxes the deviatoric stress fully
+  (`sigxx -> -0.66677`, = Professional 02-08-2026 since C157,
+  2026-12-08; gamma_p is computed from the hardsoil plastic strain).

@@ -85,9 +85,22 @@ consumption (see SEGUIMIENTO-CONVERGENCIA.md):
   (family strain_volume, manual 6.96x).
 - `bounda_used` (output record of the Professional .dbs).
 
+## 2026-12-08: raw-value rule, bounda_time_until_value an error
+
+- `bounda.cc` `bounda()` (until block): `W = wanted*first`,
+  `S = start*first`; `m < W` -> 0, `m < S` -> `((m-W)/(S-W))^2` capped at
+  1, else 1; `BOUNDA_TIME_UNTIL_USED` is PUT only in the middle range.
+  Professional 02-08-2026 probes (scratch "until", 1D bar, monitor
+  `post_node -node_rhside -sum`, negative): 6 (wanted, start) pairs x 4
+  end times equal; corpus `until1` equal.
+- `check.cc` `check_bounda_time_until_value()`: error "I do not know :
+  bounda_time_until_value" (the Professional does not know the record).
+- Seen: the GNU `post_node` record has length 4, so
+  `post_node 0 -node_rhside -sum -ra -from 2 -to 2 -ra` stops with
+  "Length too small of : post_node"; the Professional accepts it.
+
 ## Pending
 
-- `bounda_time_until_value` consumption (3-value variant).
 - The `mpc_*`, `control_mesh_truss_distribute_mpc`, `strain_volume_*`
   families: registered, consumption pending.
 - force16/force17/mpc8/mpc9/post7 segfault in `post_element_force`

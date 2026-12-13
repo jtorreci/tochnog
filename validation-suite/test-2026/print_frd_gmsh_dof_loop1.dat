@@ -4,7 +4,8 @@
   1000, poisson 0 -> sigxx = 10; temp 0 on the left edge and 1 on the
   right edge. The FRD file must hold exactly the blocks VELO, DISP,
   STRESS, TOSTRAIN, NDTEMP (once each; D3 = 0 in 2D) and the gmsh file
-  one node_ field per dof component (17), with no heap garbage. Before
+  one node_<dof> block per dof (C27 layout of the Professional: 11
+  node_ blocks), with no heap garbage. Before
   C24 every component and derivative was written as its own shifted
   block and node_dof was read past the end of the record. Values match
   the first block of each dof of the Professional 02-08-2026. Checked

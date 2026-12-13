@@ -49,6 +49,12 @@
   argument. `control_reset_value_logarithmic_first` (2026 manual name) is
   a `db_number()` alias of `CONTROL_RESET_VALUE_LOGARITHMIC`.
   `_logarithmic_second` keeps `|...|` inside its ln (not measured).
+- `_multi_linear` (C97, 2026-12-10): `table_xy()` gets the record's
+  read length (`ldum`) and its value is ADDED to the reset value like the
+  other distributions. Before, it was called with `spatial_nl = 0`, so
+  `table_xy` returned 0 and every multi_linear reset wrote 0 (tutorial_3 /
+  tutorial_4 lost their geostatic stresses). Test
+  `control_reset_value_multi_linear1` (= Professional 02-08-2026).
 - Timing: the reset is gated per index (see
   `control_reset_dof_scoping.md`). A reset at a non-timestep index fires
   once, at its own control step; a reset whose index also carries a
@@ -91,6 +97,26 @@ Pre-existing quirk kept: with a dof-dependent value and a spatial record
 at the same index, the spatial `db()` reads overwrite the dof diagram
 buffer `reset_value_diagram` for the following points.
 See [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md).
+
+## C106 (2026-12-08): separate spatial buffer
+
+`data.cc` (`reset_value_at` lambda in the `control_reset_dof` block): the
+spatial `control_reset_value_*` records are read into
+`reset_value_spatial` (new `DATA_ITEM_SIZE` buffer, freed with
+`reset_value_diagram`); before, they shared `reset_value_diagram` and the
+first point's spatial read overwrote the dof diagram. Professional probe
+(1D bar2, diagram on velx + linear a_x 1): temp 1 / 3 / 5, now equal.
+Test `control_reset_value_dof_spatial1`.
+
+## C178 (2026-12-10): no value record
+
+`data.cc`, reset loop: the node update used to be gated by
+`reset_value_constant_found || reset_value_dof_found || nspatial>0`; the
+gate is removed, so a reset without any value record writes
+`reset_value_constant` = 0 (manual 6.350; with `-add` it is a no-op, with
+`-multiply` it zeroes). The integration-point branch inside the same block
+follows. `nspatial` is still counted but no longer used. Test
+`control_reset_dof_no_value1` (RED: top disy 4.374e-4).
 
 ## Verification
 

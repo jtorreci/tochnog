@@ -2,53 +2,66 @@
 
 ## Implementación
 
-- **Output**: `print_frd()` in `print_fr.cc` (new file, added to the
-  makefile as `PRINT_FR_OBJ`). Invoked from the control loop in `top.cc`:
-  `db_active_index(CONTROL_PRINT_FRD, icontrol)` && `ival[0]!=-NO`.
-- **Keywords registered** in `database.cc` (data_class CONTROL):
-  `control_print_frd`, `control_print_frd_freecad`,
-  `control_print_frd_prepomax`. All data_length 1.
-- **New enums**: `CONTROL_PRINT_FRD`, `CONTROL_PRINT_FRD_FREECAD`,
-  `CONTROL_PRINT_FRD_PREPOMAX` in `tochnog.h` / `tochnog-mod.h`.
-- **Format**: CalculiX FRD, long format (FORMAT=1). The layout was taken
-  from the CalculiX 2.21 source (`frd.c`, `frdheader.c`, `frdselect.c`).
-  Node lines are ` -1%10ld%12.5E%12.5E%12.5E`; element lines
-  ` -1%10ld%5ld%5s%5ld` + ` -2` + `%10ld` per node.
-- **Element types** (frd): TRIA3=7, TRIA6=8, QUAD4=9, QUAD9=10, TET4=3,
-  TET10=6, HEX8=1, HEX27=4. Connectivity reuses the same node order as
-  `print_vtk` / `print_gmsh` (QUAD4 = 0,1,3,2; HEX8 = 0,1,3,2,4,5,7,6).
-- **Result blocks**: per dof, `-4`/`-5` records with FRD names (DISP,
-  VELO, STRESS, TOSTRAIN, NDTEMP or Tochnog name truncated to 8 chars),
-  one block per primary dof (C24, 2026-10-05, see
-  `print_dof_component_loop.md`); 2D vectors write 0 as third component.
-  Tensor components use CalculiX indices: SXX(1,1) SYY(2,2) SZZ(3,3)
-  SXY(1,2) SYZ(2,3) SZX(3,1).
-- **Time in 100CL**: formatted like CalculiX (up to 9 decimals, else
-  scientific).
+- **Output**: `print_frd()` in `print_fr.cc`, invoked from the control
+  loop in `top.cc` (`db_active_index(CONTROL_PRINT_FRD, icontrol)` &&
+  `ival[0]!=-NO`). `print_frd_end()` (called from `exit_tn`, `miscel.cc`)
+  appends ` 9999` to the `-yes` file of the run.
+- **Keywords** in `database.cc` (data_class CONTROL): `control_print_frd`,
+  `control_print_frd_freecad`, `control_print_frd_prepomax`.
+- **Layout** (BACKLOG C27, 2026-11-25): measured on the Professional
+  02-08-2026 and reproduced byte for byte, except for the class D items of
+  DIVERGENCES C27-FRD (see the header comment of `print_fr.cc`). The
+  measurement notes (probe inputs, Pro outputs, the full printf formats)
+  were made in a scratch directory; the formats are in the code:
+  reals `v<0 ? "%12.5e" : " %11.5e"` (`frd_real`), `1PSTEP%14s%12ld%12ld%12ld`,
+  `100CL%5d<time>%12ld%20s%2d%5d%10s%2d`, ` -4  %-8s%5ld%5ld`,
+  ` -5  %-8s%5ld%5ld%5ld%5ld`.
+- **No renumbering**: nodes and elements are written with their Tochnog
+  numbers from `VERSION_NORMAL` (the Professional keeps them too).
+- **State of the `-yes` file** (statics in `print_fr.cc`): file name,
+  running block counter, last control index, print number of the index
+  (`incr`) and number of indices printed (`step`). The first `-yes` print
+  of the run opens the file with `"w"`.
+- **Elements**: `frd_element()` maps a Tochnog element to its frd type and
+  linear corner nodes; unknown types return 0 and are skipped.
+- **Dof blocks**: a loop per kind (scalar, vector, matrix) over the
+  primary unknowns (value entries only, `iuknwn = ipuknwn*nder`); a dof
+  spans the consecutive primary unknowns with the same `dof_type`.
+  `beam_rotation` is written as a vector (2D: `rotz` as the third
+  component). Matrices in the CalculiX order xx yy zz xy yz zx via
+  `stress_indx`.
+- **Record blocks**: `BOUNDA_*` from `NODE_BOUNDED` (indexed by primary
+  unknown; a velocity component counts as prescribed when the velocity or
+  the displacement is bounded), `BOUNDARY` from `NODE_BOUNDARY` or, when
+  that record does not exist, from `mesh_boundary_nodes()` (`area.cc`,
+  shared with `mesh_boundary_set`), `FORCE_GR` from `FORCE_GRAVITY` and
+  `GROUP_MATERI_DENSITY` (plain average over the elements of a node,
+  `print_force_gravity_nodal()`, shared with the gmsh `node_force_gravity`),
+  `REACTION` from `NODE_RHSIDE` (indexed by primary unknown).
+- **post_calcul**: one scalar block per `post_calcul_names` entry, values
+  `NODE_DOF_CALCUL[icalcul]`.
 
 ## Diseño / decisiones
 
-- Mesh is written only when the target file does not exist yet (for
-  `-yes`), so the file grows as a time series.
-- `-separate_index` / `-separate_sequential` always write a fresh file.
-- Nodal coordinates are the original ones (no displacement added) for the
-  `-yes` case; `node_deformed_mesh` is not applied.
+- Owner 2026-11-25: follow the Professional layout except its derivative
+  blocks; proven Professional defects that give wrong data (matrix column
+  swap, 3C count, tria6 with 4 nodes, negative zero) are not copied
+  (DIVERGENCES C27-FRD, class D).
+- `-yes_sequential` is rejected at input (as by the Professional).
 
-## Detalles
+## Tests
 
-- `db_version_copy(VERSION_NORMAL, VERSION_PRINT)` +
-  `renumbering(VERSION_PRINT, NO, 0, 0, ...)`; node numbers are +1
-  (FRD is 1-based).
-- Matrix dofs (stress) read via `stress_indx(kdim,ldim)` — verified
-  against the SQLite output of `control_print_tabular`.
-- Structural elements (BAR, TRUSS, BEAM, ...) are skipped.
+- `test-2026/control_print_frd_layout1..7`: `pro_files_check` in
+  `scripts/build_safe.sh` compares the md5 of the print files with the
+  Professional digest (`1UDATE`/`1UTIME` lines left out). `_layout2` has
+  `derivatives` and must equal the Professional output without them.
+- `test-2026/control_print_frd_matrix1`: 3D shear, sigxz under `S13`.
+- `print_frd_gmsh_dof_loop1`, `freq_timeint`, `freq_timestep`,
+  `print_frd_prepomax*`, `print_frd_freecad*`: older checks, adapted.
 
 ## Pendiente
 
-- `control_print_frd_freecad` / `control_print_frd_prepomax` are
-  registered but their switches currently do not change the output (the
-  standard names are always written).
-- Higher-order element connectivity (TRIA6, QUAD9, TET10, HEX27) uses the
-  full node list; exact CalculiX node ordering for these was not verified
-  (only linear elements tested).
-- `-separate_sequential` numbering uses a static counter (resets per run).
+- `BOUNDARY` for tet10/prism18 meshes: `element_normal_sides` does not
+  cover these elements (the Professional marks their boundary nodes).
+- Not measured: hex20, prism15, quad6, bar3, contact elements; FORCE_GR
+  weighting with unequal element volumes; a mesh change between prints.

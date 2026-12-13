@@ -1,0 +1,111 @@
+(hypo_step_doubling_masin_structure1, 2026-12-13, feature hypo-step-doubling T10.
+ Professional test other/hypo12 (Masin clay, intergranular strain) with its
+ group_materi_plasti_hypo_masin_clay_structure record (k 0.4, A 0.1, s_f 1.5,
+ s0 2) uncommented, 100 steps, print_apply -no removed. The Professional
+ integrates the clay law with structure in hypo_law (step doubling, tolerance
+ 1e-3, void ratio per step, intergranular strain once per step, structure s
+ updated first in every substep); the former GNU used the RKF23 of masin.c.
+ Targets: Professional 02-08-2026, node 1: sigyy -1.458744931299e+02,
+ hyhis0 5.891251148903e-01, hyhis1 1.000000000000e-04,
+ hyhis4 1.985562894846e+00, hyhis5 (OCR, with s) 4.767062643594e+00.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_intergranular 
+materi_strain_total
+materi_plasti_hypo_history
+materi_stress
+end_initia
+
+
+node 1  0.00 0.00
+node 2  1.00 0.00
+node 3  0.00 1.00
+node 4  1.00 1.00
+
+element 1 -quad4 1 2 3 4
+
+start_define
+  left_edge geometry_line 0
+end_define
+left_edge  0.00 0.00 0.00 1.00 1.e-5
+start_define
+  lower_edge geometry_line 1
+end_define
+lower_edge 0.00 0.00 1.00 0.00 1.e-5
+start_define
+  upper_edge geometry_line 2  
+end_define
+upper_edge 0.00 1.00 1.00 1.00 1.e-5
+start_define
+  right_edge geometry_line 3  
+end_define
+right_edge 1.00 0.00 1.00 1.00 1.e-5
+
+start_define
+  sig0 -50.
+end_define
+
+force_edge_normal_geometry   0  -right_edge
+force_edge_normal            0  sig0
+
+bounda_dof     0  -left_edge -velx
+bounda_dof     1  -lower_edge -vely
+bounda_dof     2  -upper_edge -vely
+bounda_time    2  -1.
+
+group_type 0  -materi
+group_materi_plasti_hypo_masin_clay_ocr 0  1.2 
+group_materi_plasti_hypo_cohesion 0  0.
+group_materi_plasti_hypo_masin_clay 0  
+                        25 (phic in degrees)
+                        0.1 (lambda_star)
+                        0.01 (kappa_star)
+                        1 (N)
+                        0.2 (nu_pp)
+group_materi_plasti_hypo_strain_intergranular_masin_clay 0 
+                        5.e-5 (R)
+                        270. (A_g)
+                        1.0 (n_g)
+                        0.5 (m_rat)
+                        0.08 (beta_r)
+                        7.0 (chi)
+                        7.0 (theta)
+group_materi_plasti_hypo_masin_clay_structure 0
+ 0.4 (k)
+ 0.1 (A)
+ 1.5 (s_f)
+
+post_point 1 0.5 0.5
+
+control_reset_dof             10  -hyhis0
+control_reset_value_constant  10  0.6
+control_reset_dof             20  -sigxx -sigzz
+control_reset_value_constant  20  sig0
+control_reset_dof             30  -sigyy
+control_reset_value_constant  30  sig0
+control_reset_dof             40  -hyhis4 (structure)
+control_reset_value_constant  40   2
+control_reset_dof             50  -epixx
+control_reset_value_constant  50  -0.00001
+control_reset_dof             60  -epiyy
+control_reset_value_constant  60  -0.00001
+control_reset_dof             70  -epizz
+control_reset_value_constant  70  -0.00001
+
+
+control_timestep              90  1.e-4 0.01
+control_materi_plasti_hypo_masin_clay_ocr_apply 90  -no
+
+target_item 901   -node_dof 1 -sigyy
+target_value 901  -1.458744931299e+02 1.e-7
+target_item 902   -node_dof 1 -hyhis0
+target_value 902  5.891251148903e-01 1.e-10
+target_item 903   -node_dof 1 -hyhis1
+target_value 903  1.000000000000e-04 1.e-12
+target_item 904   -node_dof 1 -hyhis4
+target_value 904  1.985562894846e+00 1.e-10
+target_item 905   -node_dof 1 -hyhis5
+target_value 905  4.767062643594e+00 1.e-9
+end_data

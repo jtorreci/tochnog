@@ -1,0 +1,63 @@
+( control_mesh_rotate in 2D: loads of the 3D run (BACKLOG C46c,
+  rotate3d.cc). Axisymmetric cylinder r <= 1, h = 1, swept over 60
+  degrees with 72 segments per 360 (12 elements) at t = 0, then 2 steps:
+  force_gravity (0, -10) -> (0, 0, -10) and a normal pressure -2 on the
+  outer face r = 1 (force_element_edge_normal, its geometry becomes a
+  geometry_list of the swept nodes). Both are per unit volume / area in
+  the 2D axisymmetric run (2 pi r) and in 3D, so the 60 degree sector
+  carries its share. Radial / axial displacement at t = 2:
+    node 9 (r 1, y 1)    2D -0.000381947669 / -0.001686847263
+                         3D -0.000382033866 / -0.001687069601 (targets)
+    node 5 (r .6, y .5)  2D  0.000080223436 / -0.001552154983
+                         3D  0.000080202373 / -0.001552101403 (targets)
+  (the 3D mesh of hex8 / prism6 against the axisymmetric quad4). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.5 0.0
+node 3 1.0 0.0
+node 4 0.0 0.5
+node 5 0.6 0.5
+node 6 1.0 0.5
+node 7 0.0 1.0
+node 8 0.5 1.0
+node 9 1.0 1.0
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_density 0 1.
+group_materi_memory 0 -total_linear
+geometry_line 0 0. 0. 1. 0. 1.e-6
+geometry_line 1 0.5 1. 1. 1. 1.e-6
+geometry_line 2 0. 0. 0. 1. 1.e-6
+geometry_line 3 1. 0. 1. 1. 1.e-6
+bounda_dof 0 -geometry_line 0 -vely
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 2 -geometry_line 2 -velx
+bounda_time 2 0. 0. 100. 0.
+force_gravity 0. -10.
+force_gravity_time 0. 0. 4. 1.
+force_element_edge_normal 0 -2.
+force_element_edge_normal_geometry 0 -geometry_line 3
+force_element_edge_normal_time 0 0. 0. 4. 1.
+control_mesh_rotate 1 72
+control_mesh_rotate_angle 1 60.
+control_timestep 5 1. 2.
+target_item 0 -node_dof 9 -disx
+target_value 0 -0.000382033865652 1.e-11
+target_item 1 -node_dof 9 -disy
+target_value 1 -0.00168706960061 1.e-11
+target_item 2 -node_dof 5 -disx
+target_value 2 8.02023725796e-05 1.e-11
+target_item 3 -node_dof 5 -disy
+target_value 3 -0.00155210140297 1.e-11
+end_data

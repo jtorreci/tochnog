@@ -150,7 +150,17 @@ void range_expand( long int ival[], long int integer_range[],
   length = j+1;
   range_length = i+1;
 
+  // mrange (initialization part, C95): the Professional 02-08-2026 checks
+  // the expanded length of a range when it is used
+  if ( mrange_run_limit>0 && range_length>mrange_run_limit ) {
+    pri( "\nError: mrange exceeded." );
+    pri( "Increase it in the initialisation part." );
+    exit(TN_EXIT_STATUS);
+  }
+
 }
+
+long int mrange_run_limit = 0;
 
 void range_test_scan( long int i )
  

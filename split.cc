@@ -72,6 +72,9 @@ void mesh_split( long int version )
       }
     }
   }
+  // C25: geometry() wrote its projection into ddum; ddum is the zero
+  // fallback of create_node below
+  array_set( ddum, 0., MDIM+MUKNWN );
 
   // control_mesh_split_element_from (manual Professional 6.241): split
   // only the elements with that name; control_mesh_split_element_to

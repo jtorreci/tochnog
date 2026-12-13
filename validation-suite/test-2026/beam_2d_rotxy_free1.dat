@@ -1,0 +1,42 @@
+( ROT2D-OUT-OF-PLANE {2026-12-01}: 2D cantilever of two -beam elements,
+  length 1, EI 1.e4, shear stiffness 1.e10, unit tip load vely at node 3.
+  Node 1 is clamped with -velx -vely -rotz; bounda_dof 3 -all -rotx -roty
+  is the Professional pattern that fixes only the out-of-plane rotation
+  dofs. The GNU 2D beam has the single rotation rotz: -rotx and -roty
+  carry no condition, so rotz stays free at nodes 2 and 3. Targets
+  {= Professional 02-08-2026}: tip deflection PL^3/3EI 3.3333e-5 and tip
+  rotation PL^2/2EI 5.e-5; the GNU clamped rotz before {2.0833e-6, 0}.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0
+node 2 0.5 0
+node 3 1 0
+element 1 -beam 1 2
+element 2 -beam 2 3
+group_type 0 -beam
+group_beam_young 0 1.e4
+group_beam_shear 0 1.e10
+group_beam_inertia 0 1. 1. 1.
+group_beam_memory 0 -total_linear
+bounda_dof 1 1 -velx -vely
+bounda_time 1 0.
+bounda_dof 2 1 -rotz
+bounda_time 2 0.
+bounda_dof 3 -all -rotx -roty
+bounda_time 3 0.
+bounda_dof 4 -all -velx
+bounda_time 4 0.
+bounda_force 5 3 -vely
+bounda_time 5 1.
+control_timestep 10 1. 1.
+target_item 0 -node_dof 3 -disy
+target_value 0 3.333333333e-05 1.e-12
+target_item 1 -node_dof 3 -rotz
+target_value 1 5.e-05 1.e-12
+target_item 2 -node_dof 2 -rotz
+target_value 2 3.75e-05 1.e-12
+end_data

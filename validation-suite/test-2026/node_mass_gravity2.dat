@@ -1,0 +1,51 @@
+( C179 (2026-12-10): without control_inertia_apply {default -no} a
+  node_mass adds no inertia: only its gravity load m*g acts, and the
+  node_inertia record keeps its input values. The model of
+  node_mass_gravity1 without control_inertia_apply. Professional
+  02-08-2026 {probe c179 s2}: node 5 disy -3.359788030331e-4, node 8
+  disy -3.415759626740e-4, node 8 vely 0, node_inertia 8 kept 0. The GNU
+  before C179 applied the mass {node 8 vely 5.95e-7} and filled
+  node_inertia 8 y with m*{a+g} = -9.99998. )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 2 0
+node 3 4 0
+node 4 0 1
+node 5 2 1
+node 6 4 1
+node 7 0 3
+node 8 2 3
+node 9 4 3
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element 3 -quad4 4 5 7 8
+element 4 -quad4 5 6 8 9
+element_group 3 1
+element_group 4 1
+group_type 0 -materi
+group_materi_elasti_young 0 1.e6
+group_materi_elasti_poisson 0 0.2
+group_materi_density 0 2.
+group_type 1 -materi
+group_materi_elasti_young 1 1.e6
+group_materi_density 1 3.
+force_gravity 0. -10.
+node_mass 5 0. 0.
+node_mass 8 1. 1.
+bounda_dof 0 -ra 1 3 -ra -velx -vely
+control_timestep 0 0.1 0.3
+node_inertia 8 0. 0.
+target_item 0 -node_dof 5 -disy
+target_value 0 -3.359788030331e-04 1.e-10
+target_item 1 -node_dof 8 -disy
+target_value 1 -3.415759626740e-04 1.e-10
+target_item 2 -node_dof 8 -vely
+target_value 2 0. 1.e-12
+target_item 3 -node_inertia 8 1
+target_value 3 0. 1.e-12
+end_data

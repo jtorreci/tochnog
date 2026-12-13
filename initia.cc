@@ -31,6 +31,7 @@ long int
   materi_displacement=0, materi_displacement_relative=0, materi_diffusion=0, materi_maxwell_stress=0, 
   materi_plasti_incremental_substeps=0,
   materi_plasti_kappa=0, materi_strain_intergranular=0,
+  materi_strain_isa_c=0, materi_strain_isa_eacc=0,
   materi_plasti_cap1_history=0,
   materi_plasti_camclay_history=0,
   materi_plasti_diprisco_history=0,
@@ -59,6 +60,7 @@ long int
   any_runtime=0, nder=1, npuknwn=0, nuknwn=0, npointmax=27, nprinc=0, dam_indx=-1,
   dens_indx=-1, diff_indx=-1, dis_indx=-1, dis_rel_indx=-1, ener_indx=-1, phimob_indx=-1,
   epe_indx=-1, epi_indx=-1, epp_indx=-1, ept_indx=-1,
+  isac_indx=-1, isaeacc_indx=-1,
   hsepp_indx=-1,
   capepp_indx=-1, cepp_indx=-1, depp_indx=-1, dpepp_indx=-1,
   camepp_indx=-1, mcepp_indx=-1, tnepp_indx=-1, vmepp_indx=-1,
@@ -69,7 +71,7 @@ long int
   cap1_indx=-1,
   mstres_indx=-1, pres_indx=-1, res_indx=-1, rho_indx=-1,
   gsat_indx=-1, pres_grad_indx=-1,
-  rot_indx=-1, scal_indx=-1, stres_indx=-1, sph_indx=-1, substeps_indx=-1,
+  rot_indx=-1, scal_indx=-1, stres_indx=-1, sph_indx=-1, hshis_indx=-1, substeps_indx=-1,
   svloc_indx=-1, svnonloc_indx=-1,
   temp_indx=-1, fscal_indx=-1, vel_indx=-1,
   acc_indx=-1,
@@ -83,7 +85,7 @@ char
 long int 
   map_version_from=0, map_version_to=0, map_always=0;
 long int 
-  post_found=0, post_node[4], post_node_length=0, npost_node=0,
+  post_found=0, post_node[DATA_ITEM_SIZE], post_node_length=0, npost_node=0,
   post_stale=0, post_element_force_stale=0;
 double 
   post_point[MDIM], post_point_dof[MUKNWN], post_node_result[DATA_ITEM_SIZE];
@@ -104,9 +106,9 @@ long int
   *solve_global_local, solve_nlocal, solve_options_matrix_group;
 double 
   *solve_b, *solve_x;
-long int 
+thread_local long int 
   swit_element_stack=-1, swit_node_stack=-1;
-char 
+thread_local char 
   swit_routine_stack[MSTACK][MCHAR];
 	// added for options_element_dof
 long int options_element_dof=-YES;

@@ -41,7 +41,7 @@
 - **Files**: one file per PRIMARY unknown (`db_name(dof_label[iuknwn])`,
   `iuknwn = ipuknwn*nder`) plus one per `node_dof_calcul` item
   (`post_calcul_names_without_extension[icalcul]`, the "a"+<unknown>
-  convention of `print_unknowns`, e.g. `adis`, `avel`). The manual's
+  convention of the Professional `post_calcul_label` since K12, e.g. `a_dis`, `a_vel`). The manual's
   "dof.index" is the dof LABEL, NOT the literal `dof.<index>` of
   `control_print_dof` (that file layout is not reused).
 - **Line points**: `n` points equidistant over the TOTAL polyline length

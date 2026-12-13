@@ -54,7 +54,7 @@ control_print_node_angular_middle 20  0.5 0.5
 control_timestep             20  1.0 1.0
 ```
 
-Produces `vely.20` with lines `angle value`: `-135 0 / -45 0 /
+Produces `vely.0020` with lines `angle value` (in `%.12e`): `-135 0 / -45 0 /
 135 -0.01 / 45 -0.01` (nodes `(0,0) (1,0) (0,1) (1,1)`).
 
 ## Differences with the Professional version

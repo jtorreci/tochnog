@@ -1,0 +1,38 @@
+(
+bounda_time_until_value_minimum with a negative monitor (2026-12-08):
+1D elastic bar, node 2 pulled with velx 1, monitor = summed node_rhside
+of node 2 (-10 per 0.1 s), wanted 5, start 3, 7 steps of 0.1.
+Professional 02-08-2026 compares the raw monitor m with W = wanted*first
+and S = start*first: m < W -> 0, m < S -> ((m-W)/(S-W))^2, else 1. Here
+the load is reduced from t = 0.5: velx 9.283447265625e-02 at t = 0.7,
+bounda_time_until_used the same. The GNU used the ratio m/first and
+applied the full load (velx 1).
+)
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0. 100. 0.
+bounda_dof 1 2 -velx
+bounda_time 1 0. 1. 100. 1.
+geometry_point 0 1. 1.e-4
+post_node 0 -node_rhside -sum -geometry_point 0
+bounda_time_until_data 1 -post_node_result 0 -velx
+bounda_time_until_value_minimum 1 5. 3.
+control_timestep 0 0.1 0.7
+
+target_item 0 -node_dof 2 -velx
+target_value 0 9.283447265625e-02 1.e-10
+target_item 1 -node_dof 2 -disx
+target_value 1 4.483459472656e-01 1.e-10
+end_data

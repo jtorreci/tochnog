@@ -40,3 +40,15 @@ diprisco_density model (F5 T3 E2).
 - The camclay group checks still require the exact string
   `materi_history_variables` (the alias is diprisco-specific, the
   manual gives no cross-model alias).
+
+## Zero initial history (C166, 2026-12-08)
+
+- `plasti.cc`, `plasti_rule()`, di Prisco branch: the norm of chi
+  (`old_hisv[0..8]`) is checked; zero prints the Professional error
+  "Error, illegal history variables for GROUP_MATERI_PLASTI_DIPRISCO"
+  and calls `exit_tn_on_error()` (was `assert( tmp!=0. )`, rc 134).
+- Verification: Professional 02-08-2026 on `other/diprisc1` without the
+  chi reset (10 steps): the same message. Test
+  `diprisco_history_zero_error1` (expected error, rc 1): RED abort on the
+  previous binary.
+

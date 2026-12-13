@@ -19,7 +19,21 @@
 
 #include "tochnog.h"
 
+#ifndef EPS_SIG
 #define EPS_SIG 1.e-5
+#endif
+// Relative central-difference step of the von Mises flow direction (C181):
+// the Professional 02-08-2026 uses 1e-2, which gives its von Mises plastic
+// strain a small volumetric part under a high mean stress. C119
+// (2026-12-13, owner decision): di Prisco uses the same 1e-2 step
+// (EPS_SIG_DIPRISCO); diprisc1 gap to the Professional 0.019 -> 0.0027.
+// The other laws keep EPS_SIG.
+#ifndef EPS_SIG_VONMISES
+#define EPS_SIG_VONMISES 1.e-2
+#endif
+#ifndef EPS_SIG_DIPRISCO
+#define EPS_SIG_DIPRISCO 1.e-2
+#endif
 #define EPS_DIR 1.e-10
 #define EPS_PRISCO_1 1.e-8
 #define EPS_PRISCO_2 1.e-5
@@ -177,7 +191,7 @@ void plasti_rule( long int element, long int gr,
     length=0, group_materi_plasti_user=-NO, 
     test1=0, test2=0, test3=0, test4=0, test5=0,
     test6=0, test7=0, test8=0, test9=0, ldum=0, icontrol=0,
-    tension_cutoff=-NO, tension_limit=-NO,
+    tension_cutoff=-NO, tension_limit=-NO, tension_norm=-NO,
     prisco_record=GROUP_MATERI_PLASTI_DIPRISCO,
     options_skip_plasticity=-NO, idum[1];
   double sig_yield=0., sigm=0., signorm=0., K=0., K_flow=0., alpha=0.,
@@ -248,13 +262,10 @@ void plasti_rule( long int element, long int gr,
     VERSION_NORMAL, GET_IF_EXISTS );
   db( GROUP_MATERI_PLASTI_USER, 0, &group_materi_plasti_user, ddum, ldum, 
     VERSION_NORMAL, GET_IF_EXISTS );
-  if ( plasti_on_boundary==2 )
-    // wall through group_materi_plasti_mpc (group.cc), manual 6.734
-    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &plasti_on_boundary_factor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  else
-    db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, &plasti_on_boundary_factor, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  // wall through group_materi_plasti_bounda (per listed index, C115) or
+  // group_materi_plasti_mpc (manual 6.734), group.cc
+  if ( plasti_on_boundary )
+    plasti_on_boundary_factor = plasti_wall_factor( gr, plasti_on_boundary );
 
     // mean stress
   sigm = ( sig[0] + sig[4] + sig[8] ) / 3.;
@@ -287,6 +298,10 @@ void plasti_rule( long int element, long int gr,
         exit(1);
       }
       m = plasti_data[0];
+      // group_materi_plasti_bounda (manual 6.686): on a wall M is reduced
+      // by the wall factor (C115, Professional 02-08-2026: validation_13
+      // with the right edge as wall = M times 2/3 given explicitly)
+      if ( plasti_on_boundary ) m *= plasti_on_boundary_factor;
       kappa = plasti_data[1];
       lambda = plasti_data[2];
       if ( scalar_dabs(lambda-kappa)==0. ) db_error( GROUP_MATERI_PLASTI_CAMCLAY, gr );
@@ -514,7 +529,7 @@ void plasti_rule( long int element, long int gr,
         pri( "Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'" );
         exit(TN_EXIT_STATUS);
       }
-      pc = new_unknowns[cap1_indx];
+      pc = scalar_dabs( new_unknowns[cap1_indx] ); // C68b: c1his <= 0 stored
         // invariants: p compression-positive; q invariant to the sign
       p = -( sig[0] + sig[4] + sig[8] ) / 3.;
       q = sqrt( 
@@ -620,8 +635,44 @@ void plasti_rule( long int element, long int gr,
           // manual-developer) plus the optional extra initial
           // contribution from control_materi_plasti_hardsoil_gammap_initial
           // (stored per element by set_stress on the first timestep)
+        // gamma_p (C157, = Professional 02-08-2026): the hardening-soil
+        // measure |eps1 - eps2 - eps3| of the HARDSOIL plastic strain
+        // (materi_strain_plasti_hardsoil), principal values in the
+        // geotechnical convention, eps1 the most compressive (Schanz et
+        // al. 1999: gamma_p = 2 eps1_p - eps_v_p). new_unknowns holds its
+        // step-start value (stress.cc set_stress hist_unknowns), so the
+        // surface is frozen during the return. Before: the
+        // materi_plasti_kappa dof, which the Professional neither needs
+        // nor reads.
         gammap = 0.;
-        if ( materi_plasti_kappa ) gammap = new_unknowns[kap_indx];
+        if ( materi_strain_plasti_hardsoil ) {
+          double hs_epp[MDIM*MDIM], hs_epp_princ[MDIM], hs_e1 = 0.,
+            hs_scale = 0.;
+          long int hs_k = 0;
+          for ( idim=0; idim<MDIM; idim++ ) {
+            for ( jdim=idim; jdim<MDIM; jdim++ ) {
+              hs_epp[idim*MDIM+jdim] = hs_epp[jdim*MDIM+idim] =
+                -new_unknowns[hsepp_indx+hs_k*nder];
+              hs_scale = scalar_dmax( hs_scale,
+                scalar_dabs(new_unknowns[hsepp_indx+hs_k*nder]) );
+              hs_k++;
+            }
+          }
+          if ( hs_scale>0. ) {
+            // matrix_eigenvalues treats its cubic invariant as zero
+            // below an absolute 1e-10 (math.cc EPS_Q): scale the strain
+            // to entries of order 1 so small plastic strains keep exact
+            // principal values
+            array_multiply( hs_epp, hs_epp, 1./hs_scale, MDIM*MDIM );
+            matrix_eigenvalues( hs_epp, hs_epp_princ );
+            array_multiply( hs_epp_princ, hs_epp_princ, hs_scale, MDIM );
+            hs_e1 = hs_epp_princ[0];
+            for ( i=1; i<MDIM; i++ )
+              if ( hs_epp_princ[i]>hs_e1 ) hs_e1 = hs_epp_princ[i];
+            gammap = scalar_dabs( 2.*hs_e1 -
+              ( hs_epp_princ[0] + hs_epp_princ[1] + hs_epp_princ[2] ) );
+          }
+        }
         hs_gp_extra = 0.;
         ldum = 0;
         db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
@@ -635,17 +686,30 @@ void plasti_rule( long int element, long int gr,
           3.*( scalar_square(sig[1]) +
                scalar_square(sig[2]) +
                scalar_square(sig[5]) ) );
-        hs_qf = 2. * sin(phi) * hs_base / ( 1. - sin(phi) );
+        // group_materi_plasti_bounda (manual 6.686, C115): on a wall
+        // phi and c are reduced by the wall factor in the failure stress
+        // qf only; the moduli E50 / Eur keep the input phi and c, and psi
+        // is not used (Professional 02-08-2026, other/hardsoil1 with the
+        // inner edge as wall: = phi times 2/3 with psi unchanged for
+        // c 0; with c 10 the explicit reduction also changes E50 / Eur)
+        double hs_phi_f = phi, hs_base_f = hs_base;
+        if ( plasti_on_boundary ) {
+          hs_phi_f = phi * plasti_on_boundary_factor;
+          double hs_c_f = c * plasti_on_boundary_factor;
+          hs_base_f = -hs_sig3;
+          if ( hs_c_f!=0. )
+            hs_base_f += hs_c_f * cos(hs_phi_f) / sin(hs_phi_f);
+        }
+        hs_qf = 2. * sin(hs_phi_f) * hs_base_f / ( 1. - sin(hs_phi_f) );
         hs_qa = hs_qf / hs_Rf;
-          // q >= qa is the asymptote of the surface: the stress can
-          // never reach qa, f -> +infinity approaching it. Set f to a
-          // very large positive value (the driver's own "too large
-          // time steps" exit threshold) so the return is driven hard;
-          // if the plastic iterations cannot bring q below qa, the
-          // driver exits with "too large time steps" (documented).
-        if ( q>=hs_qa ) f_yield = DBL_MAX/1.e6;
-        else f_yield = q / ( hs_E50 * ( 1. - q/hs_qa ) ) - 2.*q/hs_Eur - gammap;
-        f_flow = f_yield;
+          // yield function multiplied by (1 - q/qa) > 0 (C157): the same
+          // surface for q < qa, continuous and positive beyond the
+          // asymptote, so a trial with q >= qa is returned (the
+          // Professional does; before, f = DBL_MAX/1e6 there and the
+          // point stayed elastic). Flow: purely deviatoric, the gradient
+          // of q (Professional: no plastic volume change, psi ignored).
+        f_yield = q/hs_E50 - ( 1. - q/hs_qa ) * ( 2.*q/hs_Eur + gammap );
+        f_flow = q;
       }
       if ( task==GET_YIELD_RULE ) {
         if (  f_yield>f ) {
@@ -751,7 +815,12 @@ void plasti_rule( long int element, long int gr,
         // history variables
       array_move( old_hisv, prisco_chi, MDIM*MDIM );
       tmp = array_size( prisco_chi, MDIM*MDIM );
-      assert( tmp!=0. );
+        // C166: a zero chi tensor (history never initialised) is an
+        // input error, as in the Professional
+      if ( tmp==0. ) {
+        pri( "Error, illegal history variables for GROUP_MATERI_PLASTI_DIPRISCO" );
+        exit_tn_on_error();
+      }
       array_multiply( prisco_chi, prisco_chi, 1./tmp, MDIM*MDIM );
       prisco_beta = old_hisv[MDIM*MDIM];
       prisco_rc = - old_hisv[MDIM*MDIM+1];
@@ -1558,18 +1627,45 @@ void plasti_rule( long int element, long int gr,
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "check plasti_tension" );
       sig_yield = plasti_data[0];
+      // C115 (2026-12-10): on a wall the tensile strength is multiplied
+      // by the wall factor, as the Professional 02-08-2026 (1D bar, yield
+      // 1, wall: sigxx 0.666667; factors 0.5 0.9 on the first index: 0.5).
+      // The manual 6.686 list does not name the tension.
+      if ( plasti_on_boundary ) sig_yield *= plasti_on_boundary_factor;
       if ( swit ) pri( "sig_yield", sig_yield );
       matrix_eigenvalues( sig, sig_princ );
       if ( swit ) pri( "sig_princ", sig_princ, MDIM );
-      tmp_sig_eq = 0.;
-      for ( idim=0; idim<MDIM; idim++ ) {
-        if ( sig_princ[idim]>0. ) {
-          tmp_sig_eq += sig_princ[idim] * sig_princ[idim];
+        // C116 (Professional 02-08-2026): Rankine cut-off, every principal
+        // stress at most sig_yield. The yield and flow value is the
+        // largest principal stress minus the limit: the flow follows the
+        // largest principal direction (the numerical gradient of
+        // plasti_rule averages equal largest principal stresses, so an
+        // equal biaxial corner returns along both), and a principal
+        // stress still above the limit after the return is cut by the
+        // restart of the stress update. Before C116 the GNU used the
+        // norm of the positive principal stresses, which yields at
+        // sig_yield/sqrt(2) in equal biaxial tension and makes a lateral
+        // tension below the limit flow. group_materi_plasti_tension_norm
+        // -yes (GNU extension) restores that norm criterion, with
+        // biaxial interaction (metals / ductile materials).
+      tension_norm = -NO;
+      db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( tension_norm==-YES ) {
+        tmp_sig_eq = 0.;
+        for ( idim=0; idim<MDIM; idim++ ) {
+          if ( sig_princ[idim]>0. )
+            tmp_sig_eq += sig_princ[idim]*sig_princ[idim];
         }
+        tmp_sig_eq = sqrt( tmp_sig_eq );
       }
-      tmp_sig_eq = sqrt( scalar_dabs(tmp_sig_eq) ); 
+      else {
+        tmp_sig_eq = sig_princ[0];
+        for ( idim=1; idim<MDIM; idim++ )
+          if ( sig_princ[idim]>tmp_sig_eq ) tmp_sig_eq = sig_princ[idim];
+      }
       f_yield = tmp_sig_eq - sig_yield;
-      f_flow = tmp_sig_eq - sig_yield;
+      f_flow = f_yield;
       if      ( task==GET_YIELD_RULE ) {
         if (  f_yield>f ) {
           f = f_yield;
@@ -1658,20 +1754,23 @@ void plasti_rule( long int element, long int gr,
       // use central differences to determine flow direction
   signorm = array_size( sig, MDIM*MDIM );
   if ( task==GET_FLOW_RULE_GRAD ) {
+    double eps_sig = EPS_SIG;
+    if ( plasti_type==GROUP_MATERI_PLASTI_VONMISES ) eps_sig = EPS_SIG_VONMISES;
+    if ( plasti_type==GROUP_MATERI_PLASTI_DIPRISCO ) eps_sig = EPS_SIG_DIPRISCO;
     array_move( sig, sig_tmp, MDIM*MDIM );
     for ( i=0; i<MDIM*MDIM; i++ ) {
-      sig_tmp[i] += EPS_SIG * signorm;
+      sig_tmp[i] += eps_sig * signorm;
       plasti_rule( element, gr, plasti_on_boundary, 
         user_data, new_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
         GET_FLOW_RULE, plasti_type, sig_tmp, f_flow_right, rdum, ddum );
-      sig_tmp[i] -= 2. * EPS_SIG * signorm;
+      sig_tmp[i] -= 2. * eps_sig * signorm;
       plasti_rule( element, gr, plasti_on_boundary, 
         user_data, new_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
         GET_FLOW_RULE, plasti_type, sig_tmp, f_flow_left, rdum, ddum );
-      dir[i] = (f_flow_right-f_flow_left)/(2.*EPS_SIG*signorm);
-      sig_tmp[i] += EPS_SIG * signorm;
+      dir[i] = (f_flow_right-f_flow_left)/(2.*eps_sig*signorm);
+      sig_tmp[i] += eps_sig * signorm;
     }
   }
 

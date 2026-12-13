@@ -1,0 +1,167 @@
+( F6 multithread correctness, 2026-12-07: contact between two bodies
+  that are both targets (contact_target_element_group 1 2), so a node is
+  a contacter and a target node of other contacters; options_processors
+  4. A contacter reads node_rhside with the contributions of the earlier
+  contacters, so the contact pass runs serially. Before the fix the
+  threads raced on node_rhside: node 53 sigxx 8.34 with 4 threads,
+  -0.106 with 1. Targets: the 1-thread run (unchanged by the fix). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 0.16666666666666666 0.0
+node 3 0.3333333333333333 0.0
+node 4 0.5 0.0
+node 5 0.6666666666666666 0.0
+node 6 0.8333333333333334 0.0
+node 7 1.0 0.0
+node 8 0.0 0.16666666666666666
+node 9 0.16666666666666666 0.16666666666666666
+node 10 0.3333333333333333 0.16666666666666666
+node 11 0.5 0.16666666666666666
+node 12 0.6666666666666666 0.16666666666666666
+node 13 0.8333333333333334 0.16666666666666666
+node 14 1.0 0.16666666666666666
+node 15 0.0 0.3333333333333333
+node 16 0.16666666666666666 0.3333333333333333
+node 17 0.3333333333333333 0.3333333333333333
+node 18 0.5 0.3333333333333333
+node 19 0.6666666666666666 0.3333333333333333
+node 20 0.8333333333333334 0.3333333333333333
+node 21 1.0 0.3333333333333333
+node 22 0.0 0.5
+node 23 0.16666666666666666 0.5
+node 24 0.3333333333333333 0.5
+node 25 0.5 0.5
+node 26 0.6666666666666666 0.5
+node 27 0.8333333333333334 0.5
+node 28 1.0 0.5
+node 29 0.17 0.5
+node 30 0.33666666666666667 0.5
+node 31 0.5033333333333333 0.5
+node 32 0.67 0.5
+node 33 0.8366666666666667 0.5
+node 34 1.0033333333333334 0.5
+node 35 1.17 0.5
+node 36 0.17 0.6666666666666666
+node 37 0.33666666666666667 0.6666666666666666
+node 38 0.5033333333333333 0.6666666666666666
+node 39 0.67 0.6666666666666666
+node 40 0.8366666666666667 0.6666666666666666
+node 41 1.0033333333333334 0.6666666666666666
+node 42 1.17 0.6666666666666666
+node 43 0.17 0.8333333333333333
+node 44 0.33666666666666667 0.8333333333333333
+node 45 0.5033333333333333 0.8333333333333333
+node 46 0.67 0.8333333333333333
+node 47 0.8366666666666667 0.8333333333333333
+node 48 1.0033333333333334 0.8333333333333333
+node 49 1.17 0.8333333333333333
+node 50 0.17 1.0
+node 51 0.33666666666666667 1.0
+node 52 0.5033333333333333 1.0
+node 53 0.67 1.0
+node 54 0.8366666666666667 1.0
+node 55 1.0033333333333334 1.0
+node 56 1.17 1.0
+element 1 -quad4 1 2 8 9
+element_group 1 1
+element 2 -quad4 2 3 9 10
+element_group 2 1
+element 3 -quad4 3 4 10 11
+element_group 3 1
+element 4 -quad4 4 5 11 12
+element_group 4 1
+element 5 -quad4 5 6 12 13
+element_group 5 1
+element 6 -quad4 6 7 13 14
+element_group 6 1
+element 7 -quad4 8 9 15 16
+element_group 7 1
+element 8 -quad4 9 10 16 17
+element_group 8 1
+element 9 -quad4 10 11 17 18
+element_group 9 1
+element 10 -quad4 11 12 18 19
+element_group 10 1
+element 11 -quad4 12 13 19 20
+element_group 11 1
+element 12 -quad4 13 14 20 21
+element_group 12 1
+element 13 -quad4 15 16 22 23
+element_group 13 1
+element 14 -quad4 16 17 23 24
+element_group 14 1
+element 15 -quad4 17 18 24 25
+element_group 15 1
+element 16 -quad4 18 19 25 26
+element_group 16 1
+element 17 -quad4 19 20 26 27
+element_group 17 1
+element 18 -quad4 20 21 27 28
+element_group 18 1
+element 19 -quad4 29 30 36 37
+element_group 19 2
+element 20 -quad4 30 31 37 38
+element_group 20 2
+element 21 -quad4 31 32 38 39
+element_group 21 2
+element 22 -quad4 32 33 39 40
+element_group 22 2
+element 23 -quad4 33 34 40 41
+element_group 23 2
+element 24 -quad4 34 35 41 42
+element_group 24 2
+element 25 -quad4 36 37 43 44
+element_group 25 2
+element 26 -quad4 37 38 44 45
+element_group 26 2
+element 27 -quad4 38 39 45 46
+element_group 27 2
+element 28 -quad4 39 40 46 47
+element_group 28 2
+element 29 -quad4 40 41 47 48
+element_group 29 2
+element 30 -quad4 41 42 48 49
+element_group 30 2
+element 31 -quad4 43 44 50 51
+element_group 31 2
+element 32 -quad4 44 45 51 52
+element_group 32 2
+element 33 -quad4 45 46 52 53
+element_group 33 2
+element 34 -quad4 46 47 53 54
+element_group 34 2
+element 35 -quad4 47 48 54 55
+element_group 35 2
+element 36 -quad4 48 49 55 56
+element_group 36 2
+group_type 1 -materi
+group_materi_memory 1 -total_linear
+group_materi_elasti_young 1 1000.
+group_materi_elasti_poisson 1 0.3
+group_type 2 -materi
+group_materi_memory 2 -total_linear
+group_materi_elasti_young 2 1000.
+group_materi_elasti_poisson 2 0.3
+bounda_dof 1 -ra 1 2 3 4 5 6 7 -ra -velx -vely
+bounda_time 1 0.
+bounda_dof 2 -ra 50 51 52 53 54 55 56 -ra -vely
+bounda_time 2 0. 0. 1. -0.02
+bounda_dof 3 -ra 50 51 52 53 54 55 56 -ra -velx
+bounda_time 3 0. 0. 1. 0.005
+contact_target_element_group 1 2
+contact_penalty_velocity 1.e5
+contact_friction 0.3
+control_timestep 10 0.25 1.
+options_processors 4
+target_item 1  -node_dof 53 -sigxx
+target_value 1  -1.0573304510e-01 1.e-6
+target_item 2  -node_dof 30 -velx
+target_value 2  -2.0301361016e-02 1.e-9
+target_item 3  -node_dof 2 -sigxy
+target_value 3  -3.7794162898e+01 1.e-6
+end_data

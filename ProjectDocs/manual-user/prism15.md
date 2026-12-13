@@ -73,6 +73,11 @@ the same paths as `-hex27`/`-tet10`.
   x 2 levels), which gives an indefinite element stiffness (3 negative
   eigenvalues on a distorted prism15); the GNU keeps 21 points
   (deliberate divergence, owner decision 2026-10-16; BACKLOG C82).
+- Face loads (`force_edge` and the other edge families) are integrated
+  consistently on its faces since 2026-12-09: the end faces as a tria6
+  (= Professional), the lateral faces as the 8-node serendipity face
+  (the Professional loads them asymmetrically, class D
+  C133-PRISM-LATERAL-FACE); see [prism_face_loads](prism_face_loads.md).
 
 ## Related
 

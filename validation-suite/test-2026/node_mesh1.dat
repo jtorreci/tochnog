@@ -1,0 +1,28 @@
+(
+C163 (2026-12-08): node_mesh overrules mesh per node and per dimension.
+2D quad4 moving with velocity (1, 1) for 1 s on a mesh fixed in space;
+node 4 has node_mesh -follow_material -fixed_in_space. Professional
+02-08-2026: node 4 at (2, 1), the other nodes stay. The GNU ignored the
+record before (node 4 at (1, 1)). Checked in scripts/build_safe.sh.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+mesh -fixed_in_space -fixed_in_space
+node_mesh 4 -follow_material -fixed_in_space
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_density 0 1.
+group_materi_viscosity 0 1.
+group_materi_elasti_compressibility 0 1.
+group_materi_memory 0 -updated_linear
+bounda_dof 0 -ra -from 1 -to 4 -ra -velx -vely
+bounda_time 0 0. 1. 100. 1.
+control_timestep 0 1. 1.
+end_data

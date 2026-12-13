@@ -66,8 +66,10 @@ control_print_data_versus_data          20  -post_point_dof 1 -eptyy
 				            -post_point_dof 1 -hyhis0
 )
 group_materi_plasti_hypo_minimum_void_ratio 0 0.599
+(2026-12-13 hypo-step-doubling T1 (BACKLOG C115): the hypo substeps follow the Professional step doubling with a per-step void ratio.
+ hyhis0 moved to the Professional 0.606515728 (GNU equal to 4e-11).)
 target_item 1 -post_point_dof 1 -sigyy
 target_value 1 -848.563 1.e-2
 target_item 2 -post_point_dof 1 -hyhis0
-target_value 2 0.606528 1.e-5
+target_value 2 0.606515728 1.e-5
 end_data

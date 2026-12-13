@@ -731,14 +731,13 @@ long int check( long int idat, long int task )
   }
   if ( data_number==GROUP_MATERI_PLASTI_HARDSOIL ) {
     // manual Professional 6.703 + theory HS: the yield function needs
-    // the elastic group (E50/Eur), the hardening gamma_p (here the
-    // materi_plasti_kappa dof, the equivalent plastic strain size),
-    // the maximum |p| history (materi_plasti_hardsoil_history) and
-    // the hardsoil plastic strain dof (materi_strain_plasti_hardsoil,
-    // manual 4.40 prescribes both initializations).
+    // the elastic group (E50/Eur), the maximum |p| history
+    // (materi_plasti_hardsoil_history) and the hardsoil plastic strain
+    // dof (materi_strain_plasti_hardsoil, manual 4.40 prescribes both
+    // initializations; gamma_p is computed from it, C157). Not
+    // materi_plasti_kappa (C157: the Professional does not need it).
     ok = check_unknown( "materi_stress", YES, task );
     ok = ok && check_unknown( "materi_velocity", YES, task );
-    ok = ok && check_unknown( "materi_plasti_kappa", YES, task );
     ok = ok && check_unknown( "materi_strain_plasti_hardsoil", YES, task );
     ok = ok && check_unknown( "materi_plasti_hardsoil_history", YES, task );
   }
@@ -1388,6 +1387,54 @@ long int check_unknowns_are_specified( long int task )
   }
 
   return ok;
+}
+
+// group_materi_memory -updated_linear with materi_displacement initialised
+// (F3-ULDISP, class A, owner 2026-11-25): the Professional 02-08-2026 stops
+// with "materi_displacement should not be initialised" (unless check_error
+// -no); the GNU accepts it (same velocity, stress and strain as without the
+// displacement dof, which only adds the accumulated displacement) and warns
+// once so the input can be made Professional-compatible.
+void check_updated_linear_displacement( void )
+
+{
+  long int igroup=0, max_group=-1, memory=0, ldum=0;
+  double ddum[1];
+
+  if ( !materi_displacement ) return;
+  db_max_index( GROUP_MATERI_MEMORY, max_group, VERSION_NORMAL, GET );
+  for ( igroup=0; igroup<=max_group; igroup++ ) {
+    if ( !db_active_index( GROUP_MATERI_MEMORY, igroup, VERSION_NORMAL ) )
+      continue;
+    db( GROUP_MATERI_MEMORY, igroup, &memory, ddum, ldum, VERSION_NORMAL,
+      GET );
+    if ( memory==-UPDATED_LINEAR ) {
+      pri( "Warning: group_materi_memory -updated_linear with "
+        "materi_displacement is accepted by Tochnog GNU (the Professional "
+        "rejects it); remove materi_displacement for Professional-compatible "
+        "input." );
+      return;
+    }
+  }
+}
+
+// bounda_time_until_value: registered so that the old corpus input
+// validation_14_mesh parses, but the Professional 02-08-2026 does not know
+// the record (it stops on that very input: "I do not know :
+// bounda_time_until_value") and its manual has no such record. Stop the
+// same way (C163 follow-up, 2026-12-08; before: a warning).
+void check_bounda_time_until_value( void )
+
+{
+  long int max_index=-1;
+
+  db_max_index( BOUNDA_TIME_UNTIL_VALUE, max_index, VERSION_NORMAL, GET );
+  if ( max_index>=0 ) {
+    pri( "Error in data part." );
+    pri( "I do not know : bounda_time_until_value "
+      "(use bounda_time_until_value_minimum)" );
+    exit_tn_on_error();
+  }
 }
 
 void check_element_node( long int check_element_node_switch )

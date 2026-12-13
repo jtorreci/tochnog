@@ -31,3 +31,10 @@ bottom 4.333333.
 ## Differences with the Professional version
 
 None measured (same node values).
+
+- `-dynamic_pressure` without any phreatic level or static height: the GNU
+  returns the total pressure (static 0); the Professional stops with
+  "STATIC_PRESSURE cannot be calculated without a
+  GROUNDFLOW_PHREATIC_LEVEL*." (GNU extension).
+- Since K09 (2026-11-25) the `pres` dof equals the Professional head, so
+  `-dynamic_pressure` holds what the GNU `pres` dof held before.

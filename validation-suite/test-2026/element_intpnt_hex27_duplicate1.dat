@@ -1,0 +1,50 @@
+(INTPNT-H-LENGTH: control_mesh_duplicate_element_group of a hex27. The
+ copy, element 2, gets the element records of element 1, among them
+ element_intpnt_h with 27 points x 27 nodes = 729 values {more than
+ DATA_ITEM_SIZE} and element_matrix_* {thousands of values}. Old GNU:
+ abort {the copy went through a 190-value buffer}. The Professional
+ 02-08-2026 stops with "assertion failed" on this input and on a hex27
+ group duplicated in its own test element_intpnt_3d1. Checked in
+ scripts/build_safe.sh: count, partition of unity, first point.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 1 0 0
+node 2 1.5 0 0
+node 3 2 0 0
+node 4 1 0.5 0
+node 5 1.5 0.5 0
+node 6 2 0.5 0
+node 7 1 1 0
+node 8 1.5 1 0
+node 9 2 1 0
+node 10 1 0 0.5
+node 11 1.5 0 0.5
+node 12 2 0 0.5
+node 13 1 0.5 0.5
+node 14 1.5 0.5 0.5
+node 15 2 0.5 0.5
+node 16 1 1 0.5
+node 17 1.5 1 0.5
+node 18 2 1 0.5
+node 19 1 0 1
+node 20 1.5 0 1
+node 21 2 0 1
+node 22 1 0.5 1
+node 23 1.5 0.5 1
+node 24 2 0.5 1
+node 25 1 1 1
+node 26 1.5 1 1
+node 27 2 1 1
+element 1 -hex27 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27
+element_group 1 0
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+bounda_dof 0 -ra 1 27 -ra -velx -vely -velz
+control_timestep 0 1. 1.
+control_mesh_duplicate_element_group 1 0 1
+end_data

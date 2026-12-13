@@ -1,0 +1,47 @@
+(C41: mohr_coul_direct full principal cut, poisson 0, one step of
+ imposed strain exx = eyy = -0.001, gamma 0.0005 on one quad4. Trial
+ principal stresses -1.25, -0.75 (in plane) and 0 (zz). After the cut the
+ middle principal sits below the new minimum and is raised to it (lower
+ corner, symmetric to the upper corner rule): sigxx = sigyy = -0.687396,
+ sigxy 0, sigzz -0.562604 = Professional 02-08-2026. Before C41 the GNU
+ kept the middle principal: sigxx -0.718698, sigxy -0.0313021.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+materi_strain_plasti
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+group_type 0  -materi
+group_materi_elasti_young 0  1.e3
+
+group_materi_plasti_tension_direct 0  0.0
+group_materi_plasti_mohr_coul_direct 0  0.1 0.0 0.0
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0. 0. 10. 0.
+bounda_dof 1 2 -velx
+bounda_dof 2 2 -vely
+bounda_time 2 0. 0. 10. 0.
+bounda_time 1 0. -0.001 10. -0.001
+bounda_dof 3 3 -velx
+bounda_time 3 0. 0.0005 10. 0.0005
+bounda_dof 4 3 -vely
+bounda_time 4 0. -0.001 10. -0.001
+bounda_dof 5 4 -velx
+bounda_time 5 0. -0.0005 10. -0.0005
+bounda_dof 6 4 -vely
+bounda_time 6 0. -0.001 10. -0.001
+control_timestep 0 1. 1.
+target_item 0 -node_dof 4 -sigxx
+target_value 0 -0.687395885 1.e-8
+target_item 1 -node_dof 4 -sigxy
+target_value 1 0 1.e-8
+target_item 2 -node_dof 4 -sigzz
+target_value 2 -0.562604115 1.e-8
+end_data

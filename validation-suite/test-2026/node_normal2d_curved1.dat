@@ -1,0 +1,49 @@
+(C14, 2026-11-29: node_normal, the inward node normals element_normal is
+ built from, printed with element_normal (as the Professional 02-08-2026).
+ One -quad9 with a curved top side (mid node raised to y 1.2). Straight
+ sides = Professional: node 1 (0.7071, 0.7071), node 4 (1, 0), interior
+ node 5 (0, 0). Curved side: the GNU keeps the consistent rule
+ unit( sum integral( N_k n dA ) ): node 7 (0.874157, -0.485643); the
+ Professional gives (0.749838, -0.661622), a rule that is not identified
+ and differs from its own force_edge_normal node normal (DIVERGENCES
+ C14-CURVED-NORMAL, class D).)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 0.5 0.
+node 3 1. 0.
+node 4 0. 0.5
+node 5 0.5 0.6
+node 6 1. 0.5
+node 7 0. 1.
+node 8 0.5 1.2
+node 9 1. 1.
+element 1 -quad9 1 2 3 4 5 6 7 8 9
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_materi_plasti_tension_direct 0 1.e10
+group_materi_plasti_tension_direct_normal_automatic 0 -yes
+geometry_line 1 0. 0. 1. 0. 1.e-4
+bounda_dof 1 -geometry_line 1 -velx -vely
+control_timestep 0 1. 1.
+target_item    0  -node_normal 1 0
+target_value   0  0.7071067811865 1.e-10
+target_item    1  -node_normal 1 1
+target_value   1  0.7071067811865 1.e-10
+target_item    2  -node_normal 4 0
+target_value   2  1. 1.e-10
+target_item    3  -node_normal 5 1
+target_value   3  0. 1.e-10
+target_item    4  -node_normal 7 0
+target_value   4  0.874157276122 1.e-10
+target_item    5  -node_normal 7 1
+target_value   5  -0.485642931179 1.e-10
+target_item    6  -element_normal 1 1
+target_value   6  1. 1.e-10
+end_data

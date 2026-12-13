@@ -715,6 +715,18 @@ void matrix_symmetric( double a[], long int n )
   }
 }
 
+double sine_term( double frequency, double amplitude, double time )
+
+  // One (frequency, amplitude) term of a *_sine record (bounda_sine and
+  // the edge loads, manual Professional 6.34 / 6.465): amplitude *
+  // sin(2 pi f t); a frequency of 0 gives the constant static value
+  // amplitude (Professional 02-08-2026, measured).
+
+{
+  if ( frequency==0. ) return amplitude;
+  return amplitude * sin( 2. * PIRAD * frequency * time );
+}
+
 double scalar_dabs( double a ) 
 
 {
@@ -879,7 +891,14 @@ void sort( double val[], double vec[] )
   } 
   assert( max_indx>=0 && max_indx<MDIM ); 
   assert( min_indx>=0 && min_indx<MDIM ); 
-  if ( min_indx!=0 && max_indx!=0 )
+  if ( min_indx==max_indx ) {
+      // C137: three equal values; keep the order, so the three
+      // (orthogonal) eigenvectors are kept instead of one twice
+    max_indx = 0;
+    middle_indx = 1;
+    min_indx = 2;
+  }
+  else if ( min_indx!=0 && max_indx!=0 )
     middle_indx = 0;
   else if ( min_indx!=1 && max_indx!=1 )
     middle_indx = 1;

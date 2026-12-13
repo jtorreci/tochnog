@@ -59,7 +59,8 @@
   `new_unknowns[<indx>+k*nder]`), and the `general.cc` denominator.
   Verified on four-tria3 probes against the Professional (tests
   `test-2026/{damage,kappa_shear,rho,maxwell}_ip_state1`); cap1 by the
-  manual only (BACKLOG C68b).
+  manual only (the Professional cap1 hardening lags one step, C68b
+  class D).
 - The other integration-point dofs (f, history variables, softening
   variables, model-specific plastic strains `epphs*` ...) keep the h
   weight; not measured against the Professional.

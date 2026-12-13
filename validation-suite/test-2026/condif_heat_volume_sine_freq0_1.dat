@@ -1,0 +1,27 @@
+(
+SINE0 (2026-11-26): condif_heat_volume_sine with only a frequency 0 term,
+manual Professional 6.88: the volume source gets factor 0, as
+force_volume_sine; temp of node 2 stays 0. Professional 02-08-2026 the same.
+)
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 1  0. 0.
+node 2  1. 0.
+node 3  0. 1.
+node 4  1. 1.
+element 1  -quad4 1 2 3 4
+group_type 0  -condif
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+geometry_line 1  1. 0. 1. 1. 1.e-3
+geometry_line 2  0. 0. 0. 1. 1.e-3
+bounda_dof 5  -geometry_line 2 -temp
+condif_heat_volume 1  1.
+condif_heat_volume_sine 1  0. 10. 0. 3.
+control_timestep 10  0.1 1.
+target_item 1 -node_dof 2 -temp
+target_value 1 0. 1.e-12
+end_data

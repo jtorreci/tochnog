@@ -41,6 +41,22 @@ extern "C"
 #define EPS_TMP 1.e-1
 #define EPS_LAMBDA 1.e-3
 #define EPS_VISCO 3.
+// relative tolerance of the viscoplastic return lambda = rate(f(lambda))
+// (C183): the step is converged when |lambda - rate| is this small
+#define EPS_VISCO_RESIDUAL 1.e-10
+
+// Rate of group_materi_plasti_visco_power, eta <f/f_ref>^p (C183). The
+// Macaulay bracket <f> = max(f,0) keeps the rate zero below the yield
+// surface (for p 2 the plain power gave a positive rate for f < 0 and the
+// return ran away). group_materi_plasti_visco_always -yes keeps the plain
+// power, which also flows below the surface.
+static double visco_power_rate( double eta, double f, double f_ref,
+  double p, long int always )
+
+{
+  if ( f<=0. && always==-NO ) return 0.;
+  return eta * scalar_power( f/f_ref, p );
+}
 
 // materi_compression_cutoff - group_materi_plasti_compression_direct
 // (+_visco) (manual Professional 6.694/6.695): principal stresses lower
@@ -170,15 +186,7 @@ void materi_direct_principal_cap( double new_sig[], double sigy,
 // group_materi_plasti_bounda_factor; default 2/3 (manual 6.687, 6.734).
 double direct_wall_factor( long int gr, long int plasti_on_boundary )
 {
-  long int ldum=0, idum[1];
-  double factor=BOUNDARY_REDUCTION_FACTOR;
-  if ( plasti_on_boundary==2 )
-    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &factor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  else
-    db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, &factor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  return factor;
+  return plasti_wall_factor( gr, plasti_on_boundary );
 }
 
 void materi_direct_full_mc( long int element, long int gr,
@@ -314,6 +322,11 @@ void materi_direct_full_mc( long int element, long int gr,
         // surface edge (Professional behaviour).
         w_new[1] = w[1] - dlam*cd2;
         if ( w_new[1] > w_new[2] ) w_new[1] = w_new[2];
+        // lower corner (C41, 2026-11-28): when the middle principal ends
+        // below the new minimum it is raised to it, as the Professional
+        // 02-08-2026 (poisson 0, trial -1.25 / -0.75 / 0: both in-plane
+        // principals -0.687396, sigxy 0).
+        if ( w_new[1] < w_new[0] ) w_new[1] = w_new[0];
         // apply with the visco factor (partial relaxation)
         for ( i=0; i<3; i++ ) {
           double corr = (w_new[i]-w[i]);
@@ -655,6 +668,23 @@ long int direct_plastic_strain( double dsig[],
 // constants {eta p, or gamma alpha} of the active plasticity model
 // plasti_type {sub-surfaces map to their record}.
 // Returns 1 and fills visco_pair[0..1] when the model is named.
+// nonlocal_name (manual 6.898, C164): the averaged yield function of
+// materi_plasti_f_nonlocal replaces the local one only for the plasticity
+// law the record names (Professional 02-08-2026: validation_12 with the
+// name of another law leaves the tension law local and it diverges).
+// Without the record every law takes it (GNU: older inputs such as the
+// 2014 examp19 have no nonlocal_name; the Professional rejects them).
+static long int nonlocal_law_applies( long int plasti_type )
+
+{
+  long int name=0, ldum=0;
+  double ddum[1];
+
+  if ( !db( NONLOCAL_NAME, 0, &name, ddum, ldum, VERSION_NORMAL,
+       GET_IF_EXISTS ) ) return 1;
+  return labs(name)==labs(plasti_type);
+}
+
 static long int visco_named_select( long int plasti_type, long int n_names,
   long int names[], double values[], double visco_pair[] )
 {
@@ -715,6 +745,10 @@ void set_stress( long int element, long int gr,
     damage_done=0, direct_on=0, plastic_ip=0, visco_named=0,
     n_visco_names=0, visco_names[DATA_ITEM_SIZE], max_iter_visco=0,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
+  // C117 (2026-12-06): bracket of the viscoplastic rate equation
+  // g(lambda) = lambda - rate(f(lambda)), increasing in lambda
+  double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_flo=0., vis_fhi=0.;
+  long int vis_hi_set=0, vis_side=0;
   double lambda=0., deps_size=0., lambda_new=0., lambda_previous=0., 
     tmp=0., tmp_old=0., tmp_inc=0., tmp_new=0., 
     f=0., f_previous=0, f_ref=0., materi_expansion_linear=0., 
@@ -979,7 +1013,7 @@ void set_stress( long int element, long int gr,
   // (verified analytically in the mhardsoil tests, see manual-developer).
   // First loading uses E50/nu50, unloading/reloading Eur/nuur. The
   // switch reads the maximum |p| history dof (initia
-  // materi_plasti_hardsoil_history, manual 4.22 -- the shared sph dof,
+  // materi_plasti_hardsoil_history, manual 4.22 -- its own hshis dof (C171),
   // updated in dof.cc): if the CURRENT estimated pressure of the step
   // (p_old + dp, dp the elastic pressure increment evaluated with the
   // first-loading tangent) is SMALLER than the maximum at step start,
@@ -1121,8 +1155,11 @@ void set_stress( long int element, long int gr,
     // -0.0 < sph is TRUE, which would take the Eur branch from the
     // very first load step, see lot 6)
     if ( p==0. ) p = 0.;
+    // C157: relative tolerance as the materi_stress_pressure_history
+    // switch below; a strict comparison took Eur on round-off when |p|
+    // stays at its maximum (isochoric loading)
     if ( materi_plasti_hardsoil_history &&
-         scalar_dabs(p) < old_unknowns[sph_indx] ) {
+         scalar_dabs(p) < old_unknowns[hshis_indx] * ( 1. - 1.e-10 ) ) {
       // unloading/reloading
       young = hs_Eur;
       poisson = nuur;
@@ -1376,15 +1413,49 @@ void set_stress( long int element, long int gr,
     task[1] = membrane;
     C_matrix( young, poisson, elasti_transverse_isotropy, Cmem, task );
   }
+  // C119: the Lade modulus is re-evaluated inside the plastic return
+  // (see the plasticity loop); C without the Lade part kept for it
+  long int lade_active = 0;
+  double C_no_lade[MDIM][MDIM][MDIM][MDIM];
   if ( get_group_data( GROUP_MATERI_ELASTI_LADE, gr, element,
       new_unknowns, group_materi_elasti_lade, ldum, GET_IF_EXISTS ) ) {
+    lade_active = 1;
+    array_move( &C[0][0][0][0], &C_no_lade[0][0][0][0],
+      MDIM*MDIM*MDIM*MDIM );
     lade_1 = group_materi_elasti_lade[0];
     lade_2 = group_materi_elasti_lade[1];
     lade_3 = group_materi_elasti_lade[2];
-    pressure = ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
-    array_move( new_sig, sig_dev, MDIM*MDIM );
-    for ( idim=0; idim<MDIM; idim++ ) sig_dev[idim*MDIM+idim] -= pressure;
-    C_matrix_lade( lade_1, lade_2, lade_3, pressure, sig_dev, C );
+    // C119 (2026-12-09): the modulus is evaluated with the stress at the
+    // END of the step (backward Euler), found by a local fixed point on
+    // the elastic trial sig = sig_old + C(sig) : inc_ept. Professional
+    // 02-08-2026, Lade alone on the diprisc1 rig: the start-of-step
+    // modulus gave an O(dt) error of the opposite sign.
+    double lade_sig[MDIM*MDIM], lade_trial[MDIM*MDIM],
+      Clade[MDIM][MDIM][MDIM][MDIM];
+    array_move( new_sig, lade_sig, MDIM*MDIM );
+    for ( long int lade_iter=0; lade_iter<50; lade_iter++ ) {
+      pressure = ( lade_sig[0] + lade_sig[4] + lade_sig[8] ) / 3.;
+      array_move( lade_sig, sig_dev, MDIM*MDIM );
+      for ( idim=0; idim<MDIM; idim++ ) sig_dev[idim*MDIM+idim] -= pressure;
+      array_set( &Clade[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
+      C_matrix_lade( lade_1, lade_2, lade_3, pressure, sig_dev, Clade );
+      double change=0., size=0.;
+      for ( long int ii=0; ii<MDIM; ii++ ) {
+        for ( long int jj=0; jj<MDIM; jj++ ) {
+          double tmp_sig = new_sig[ii*MDIM+jj];
+          for ( long int kk=0; kk<MDIM; kk++ )
+            for ( long int ll=0; ll<MDIM; ll++ )
+              tmp_sig += Clade[ii][jj][kk][ll]*inc_ept[kk*MDIM+ll];
+          lade_trial[ii*MDIM+jj] = tmp_sig;
+          change += scalar_square( tmp_sig - lade_sig[ii*MDIM+jj] );
+          size += scalar_square( tmp_sig );
+        }
+      }
+      array_move( lade_trial, lade_sig, MDIM*MDIM );
+      if ( change<=1.e-24*(size+1.) ) break;
+    }
+    array_add( &Clade[0][0][0][0], &C[0][0][0][0], &C[0][0][0][0],
+      MDIM*MDIM*MDIM*MDIM );
     array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
     if ( membrane==-YES ) {
       cout << "\nError: GROUP_MATERI_ELASTI_LADE not available for membrane stress state.\n";
@@ -1619,10 +1690,12 @@ void set_stress( long int element, long int gr,
   deps_size = array_size( inc_ept, MDIM*MDIM );
   if ( deps_size<EPS_SIZE ) deps_size = EPS_SIZE;
 
+  // C183 (2026-12-11): 30 (was 10) for the local viscoplastic return,
+  // which converges on lambda = rate(f); a power p 2 needs ~12 iterations
   if ( materi_plasti_f_nonlocal )
     max_iter_visco = 2;
   else
-    max_iter_visco = 10;
+    max_iter_visco = 30;
   max_iter_ep = MAX_PLASTI_ITER;
 
   // user-specified maximum number of plastic iterations on
@@ -1775,19 +1848,36 @@ void set_stress( long int element, long int gr,
   /*********************************************************************************/
 
     // plastic iterations
-    // History dofs seen by the yield rules (F4 T5 / C35 follow-up,
-    // 2026-10-10): plasti_rule() reads the hardening variables kappa and
-    // kappa_shear from its unknowns array (hardsoil gamma_p, the kappa
-    // hardened mohr_coul variants, von Mises Nadai). new_unknowns holds
-    // the NODAL value written by the previous material evaluation of the
-    // same step, so the result depended on the number of evaluations
-    // (period-2 oscillation of mhardsoil_plast). The return mapping must
-    // use the step-start value plus its own increment: pl_unknowns is
-    // new_unknowns with those two slots replaced by old + increment.
-  double pl_unknowns[MUKNWN];
-  array_move( new_unknowns, pl_unknowns, nuknwn );
-  if ( materi_plasti_kappa ) pl_unknowns[kap_indx] = old_kappa;
-  if ( materi_plasti_kappa_shear ) pl_unknowns[kapsh_indx] = old_kapsh;
+    // History dofs seen by the plasticity rules (C151, 2026-12-06):
+    // plasti_rule() reads the hardening variables kappa and kappa_shear
+    // from its unknowns array (hardsoil gamma_p, the kappa hardened
+    // mohr_coul variants, von Mises Nadai, psi(kapsh) of the
+    // hardening-softening flow). As the Professional 02-08-2026, the yield
+    // and flow rules of the return take them from new_unknowns, the value
+    // of the previous global iteration, frozen during the return; the
+    // kappa/kapsh dofs themselves are old + increment of this return.
+    // At global convergence this is the end-of-step value. Probes (scratch
+    // c151, mohr_coul_hardening_softening quad4, prescribed strain and
+    // 1 / 2 / 3 / 5 / 40 global iterations) = Professional to all digits.
+    // Before: step-start values plus the return's own increment for the
+    // yield rules (F4 T5 / C35 follow-up) and a local fixed point on the
+    // flow directions (C68c), independent of the global iterations.
+    // Exception: the hardening-soil gamma_p (= kappa) keeps the step-start
+    // value plus the return's own increment (F4 T5 / C35 follow-up): the
+    // Professional 02-08-2026 gives the same hardsoil relaxation for 1 to
+    // 20 global iterations (test hardsoil_kappa_iterations1 converted,
+    // kap 0.003002017), so it does not lag gamma_p; a lagged gamma_p gave
+    // a period-2 oscillation with the iteration count.
+  double hist_unknowns[MUKNWN];
+  array_move( new_unknowns, hist_unknowns, nuknwn );
+  const int hist_consistent_kappa = hs_plasti_present && materi_plasti_kappa;
+  if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = old_kappa;
+  // C157: the hardening-soil gamma_p reads the step-start hardsoil
+  // plastic strain (Professional 02-08-2026: the surface does not move
+  // during the return)
+  if ( hs_plasti_present && materi_strain_plasti_hardsoil )
+    for ( long int hs_k=0; hs_k<6; hs_k++ )
+      hist_unknowns[hsepp_indx+hs_k*nder] = old_unknowns[hsepp_indx+hs_k*nder];
   while ( !plasti_found && total_plasti_iter<max_plasti_iter ) {
     plasti_iter++;
     total_plasti_iter++;
@@ -1809,7 +1899,7 @@ void set_stress( long int element, long int gr,
       tmp = array_inproduct( inc_epp, inc_epp, MDIM*MDIM );
       new_kappa = old_kappa + sqrt(0.5*tmp);     
       if ( swit ) pri( "new_kappa", new_kappa );
-      pl_unknowns[kap_indx] = new_kappa;
+      if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = new_kappa;
     }
     // materi_plasti_kappa_shear (manual 4.25): the size of the SHEAR
     // plastic strain rate (deviatoric part), independent of the total
@@ -1826,7 +1916,6 @@ void set_stress( long int element, long int gr,
       tmp = array_inproduct( epp_dev2, epp_dev2, MDIM*MDIM );
       new_kapsh = old_kapsh + sqrt(0.5*tmp);
       if ( swit ) pri( "new_kapsh", new_kapsh );
-      pl_unknowns[kapsh_indx] = new_kapsh;
     }
     else
       new_kapsh = old_kapsh;
@@ -1882,6 +1971,39 @@ void set_stress( long int element, long int gr,
       array_add( new_epe, new_temperature_strain, new_epe, MDIM*MDIM );
     }
 
+      // C119 (2026-12-10): with plastic flow the Lade modulus belongs to
+      // the stress after the return, sig = sig_old + C(sig) : inc_epe;
+      // the fixed point before the loop used the elastic trial inc_ept.
+      // The Professional 02-08-2026 converges to it over its global
+      // iterations (diprisc1, homogeneous strain: its local result moves
+      // with the iteration count).
+    if ( lade_active && formulation!=TOTAL &&
+         array_size( inc_epp, MDIM*MDIM )>0. ) {
+      double lade_sig[MDIM*MDIM], lade_dev[MDIM*MDIM], lade_p=0.,
+        Clade[MDIM][MDIM][MDIM][MDIM];
+      matrix_a4b( C, inc_epe, work );
+      array_add( work, rotated_old_sig, lade_sig, MDIM*MDIM );
+      for ( long int lade_iter=0; lade_iter<50; lade_iter++ ) {
+        lade_p = ( lade_sig[0] + lade_sig[4] + lade_sig[8] ) / 3.;
+        array_move( lade_sig, lade_dev, MDIM*MDIM );
+        for ( idim=0; idim<MDIM; idim++ ) lade_dev[idim*MDIM+idim] -= lade_p;
+        array_set( &Clade[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
+        C_matrix_lade( lade_1, lade_2, lade_3, lade_p, lade_dev, Clade );
+        array_add( &Clade[0][0][0][0], &C_no_lade[0][0][0][0], &C[0][0][0][0],
+          MDIM*MDIM*MDIM*MDIM );
+        matrix_a4b( C, inc_epe, work );
+        array_add( work, rotated_old_sig, work, MDIM*MDIM );
+        double change=0., size=0.;
+        for ( long int ii=0; ii<MDIM*MDIM; ii++ ) {
+          change += scalar_square( work[ii] - lade_sig[ii] );
+          size += scalar_square( work[ii] );
+        }
+        array_move( work, lade_sig, MDIM*MDIM );
+        if ( change<=1.e-24*(size+1.) ) break;
+      }
+      array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
+    }
+
       // membrane iterations
     membrane_found = membrane_iter = 0;
     while ( !membrane_found && membrane_iter<MAX_ITER ) {
@@ -1923,10 +2045,30 @@ void set_stress( long int element, long int gr,
 
         // hypoplasticity (ignored with plasti_apply -no: measured on the
         // Professional 02-08-2026 the hypoplastic stress stays frozen)
+      double hypo_sig_before[MDIM*MDIM];
+      array_move( new_sig, hypo_sig_before, MDIM*MDIM );
       if ( !plasti_off ) hypoplasticity( element, gr, formulation,
         old_hisv, new_hisv, old_unknowns, new_unknowns,
         inc_ept, old_epi, new_epi, rotated_old_sig, 
         new_sig, &Chypo[0][0][0][0], softvar_nonl, softvar_l );
+        // group_materi_plasti_bounda (manual 6.686, C115): on a wall the
+        // deviatoric part of the hypoplastic stress increment is reduced
+        // by the wall factor; the volumetric part is kept (Professional
+        // 02-08-2026, other/hypo1 with the left edge as wall)
+      if ( !plasti_off && plasti_on_boundary ) {
+        double hypo_dsig[MDIM*MDIM], hypo_dp = 0.;
+        array_subtract( new_sig, hypo_sig_before, hypo_dsig, MDIM*MDIM );
+        if ( array_size( hypo_dsig, MDIM*MDIM )>0. ) {
+          double hypo_factor = plasti_wall_factor( gr, plasti_on_boundary );
+          hypo_dp = ( hypo_dsig[0] + hypo_dsig[4] + hypo_dsig[8] ) / 3.;
+          for ( long int hk=0; hk<MDIM*MDIM; hk++ ) {
+            double hypo_dev = hypo_dsig[hk];
+            if ( hk==0 || hk==4 || hk==8 ) hypo_dev -= hypo_dp;
+            hypo_dsig[hk] -= ( 1. - hypo_factor ) * hypo_dev;
+          }
+          array_add( hypo_sig_before, hypo_dsig, new_sig, MDIM*MDIM );
+        }
+      }
       if ( swit ) pri( "stress after hypoplasticity", new_sig, MDIM, MDIM );
 
         // compressibility
@@ -2129,7 +2271,7 @@ void set_stress( long int element, long int gr,
       // new lambda
     if ( plasti_iter==1 ) {
       plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data, 
-        pl_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
+        hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
         old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
         plasti_type, test_sig, f, new_f, ddum );
       if ( visco_named ) {
@@ -2147,7 +2289,8 @@ void set_stress( long int element, long int gr,
         max_plasti_iter = viscoplasti ? max_iter_visco : max_iter_ep;
       }
 
-      if ( materi_plasti_f_nonlocal && viscoplasti ) f = new_unknowns[fn_indx];
+      if ( materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
       if ( swit ) {
         pri( "plasti_iter", plasti_iter );
         pri( "plasti_type", -plasti_type );
@@ -2168,15 +2311,18 @@ void set_stress( long int element, long int gr,
           }
           else {
             assert( plasti_visco_power[0]>0. );
-            lambda = eta * scalar_power(f/f_ref,p);
+            lambda = visco_power_rate( eta, f, f_ref, p, viscoplasti_always );
           }
+            // C117: lambda 0 (the trial state) is below the root
+          vis_lo = 0.; vis_glo = -lambda; vis_flo = f;
+          vis_hi = vis_ghi = 0.; vis_hi_set = 0; vis_side = 0;
         }
         else {
           lambda_previous = 0.; f_previous = f;
           lambda = EPS_LAMBDA;
         }
-        plasti_rule( element, gr, plasti_on_boundary, user_data, 
-          pl_unknowns, new_grad_new_unknowns,
+        plasti_rule( element, gr, plasti_on_boundary, user_data,
+          hist_unknowns, new_grad_new_unknowns,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
@@ -2184,10 +2330,11 @@ void set_stress( long int element, long int gr,
       }
     }
     else {
-      plasti_rule( element, gr, plasti_on_boundary, user_data, pl_unknowns, new_grad_new_unknowns,
+      plasti_rule( element, gr, plasti_on_boundary, user_data, hist_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept, GET_YIELD_RULE, plasti_type, 
         test_sig, f, new_f, ddum );
-      if ( materi_plasti_f_nonlocal && viscoplasti ) f = new_unknowns[fn_indx];
+      if ( materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
       if ( f>DBL_MAX/1.e6 ) {
         pri( "Error detected in plasticity." );
         pri( "Maybe too large time steps. Try smaller time steps." );
@@ -2199,28 +2346,95 @@ void set_stress( long int element, long int gr,
         pri( "lambda", lambda );
         pri( "f", f );
       }
-      if ( scalar_dabs(f)<EPS_F || scalar_dabs(f-f_previous)<EPS_EPS_F*EPS_F ) {
+        // C183 (2026-12-11): a viscoplastic step is converged when it solves
+        // lambda = rate(f(lambda)). The yield tests of the rate-independent
+        // return accepted wrong states: |f| < EPS_F when the first
+        // substitution landed on f 0 (E eta dt = 1: f 0 instead of
+        // f_tr/2), and |f - f_previous| small when the tension f saturated
+        // at -t after an overshoot (two compressive iterates: f -1, eppxx
+        // 83 times the backward Euler value). The Professional 02-08-2026
+        // overshoots for E eta dt > 1 (class D, DIVERGENCES
+        // C183-VISCO-RETURN).
+      double vis_rate = 0.;
+      long int vis_converged = 0;
+      if ( viscoplasti ) {
+        if ( plasti_visco_exponential[0]>0. ) {
+          tmp = alpha*f;
+          if ( tmp>visco_limit ) tmp = visco_limit;
+          vis_rate = gamma * (-pressure) * exp(tmp);
+        }
+        else {
+          assert( plasti_visco_power[0]>0. );
+          vis_rate = visco_power_rate( eta, f, f_ref, p, viscoplasti_always );
+        }
+        vis_converged = scalar_dabs(lambda-vis_rate) <= EPS_VISCO_RESIDUAL *
+          ( scalar_dabs(lambda) + scalar_dabs(vis_rate) );
+      }
+      else
+        vis_converged = scalar_dabs(f)<EPS_F ||
+          scalar_dabs(f-f_previous)<EPS_EPS_F*EPS_F;
+      if ( vis_converged ) {
         array_add( work_inc_epp, total_inc_epp, total_inc_epp, MDIM*MDIM );
-        plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data, 
-          pl_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
-          old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
+        plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data,
+          hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
+          old_epp, inc_epp, inc_ept, GET_YIELD_RULE,
           plasti_type, test_sig, f, new_f, ddum );
-        if ( f<EPS_F ) 
+          // C117 (2026-11-29): a converged viscoplastic return is the
+          // solution of the step even when f stays positive (overstress);
+          // the rate law gives one increment dt*lambda per step. Restarting
+          // added further increments until f<0 or the iteration cap, which
+          // doubled the flow (eppxx -0.668 for any alpha at small dt).
+          // Professional 02-08-2026: the same values as this rule.
+        if ( f<EPS_F || viscoplasti )
           plasti_found = 1;
         else {
           plasti_iter = 0; lambda = 0.;
         }
       }
       else if ( viscoplasti ) {
+        double vis_g = 0.;
         lambda_previous = lambda; f_previous = f;
-        if ( plasti_visco_exponential[0]>0. ) {
-          tmp = alpha*f;
-          if ( tmp>visco_limit ) tmp = visco_limit;
-          lambda = gamma * (-pressure) * exp(tmp);
+          // C117 (2026-12-06): the step solves lambda = rate(f(lambda)).
+          // f decreases with lambda and the rate increases with f, so
+          // g = lambda - rate has one root. The plain substitution
+          // lambda <- rate(f) falls into a two-value cycle with large
+          // steps (C117: 1D bar, alpha 1, dt 1: 1.0156 / 0.0643 up to the
+          // iteration cap); an Illinois regula falsi step inside the
+          // bracket of the root is taken instead.
+        vis_g = lambda - vis_rate;
+        if ( vis_g<0. ) {
+          if ( vis_side==-1 && vis_hi_set ) vis_ghi *= 0.5;
+          vis_lo = lambda; vis_glo = vis_g; vis_flo = f; vis_side = -1;
         }
         else {
-          assert( plasti_visco_power[0]>0. );
-          lambda = eta * scalar_power(f/f_ref,p);
+          if ( vis_side==1 ) vis_glo *= 0.5;
+          vis_hi = lambda; vis_ghi = vis_g; vis_fhi = f; vis_hi_set = 1;
+          vis_side = 1;
+        }
+          // C183 (2026-12-11): inside the bracket always the Illinois
+          // step. The plain substitution was kept while it contracted, but
+          // it contracts only by E eta dt per iteration (a 0.5: 10
+          // iterations leave 1e-3) and, with the Macaulay rate, lands on
+          // the lower end lambda 0 and cycles. The first substitution
+          // lambda = rate(f_tr) always lies above the root (the rate falls
+          // with lambda), so the bracket exists from the second iteration.
+        if ( !vis_hi_set )
+          lambda = vis_rate;
+        else if ( vis_fhi<=0. && vis_flo>0. && vis_side==1 &&
+                  plasti_visco_exponential[0]<=0. &&
+                  viscoplasti_always==-NO ) {
+            // C183: at the upper end the Macaulay rate is zero (g = lambda),
+            // where Illinois only halves lambda (a tension f saturated at
+            // -t needs ~log2(E eta dt) halvings). The root has f > 0, so it
+            // lies below the zero of f: try the chord of f to f = 0.
+          lambda = vis_lo + vis_flo*( vis_hi - vis_lo )/( vis_flo - vis_fhi );
+          if ( !( lambda>vis_lo && lambda<vis_hi ) )
+            lambda = 0.5*( vis_lo + vis_hi );
+        }
+        else {
+          lambda = ( vis_lo*vis_ghi - vis_hi*vis_glo )/( vis_ghi - vis_glo );
+          if ( !( lambda>vis_lo && lambda<vis_hi ) )
+            lambda = 0.5*( vis_lo + vis_hi );
         }
       }
       else {

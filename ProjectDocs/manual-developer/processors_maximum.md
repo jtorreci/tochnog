@@ -18,7 +18,8 @@
 
 ## Hardcoded parameters
 
-- GNU default `-no` (Professional `-yes`), comment in `top()`.
+- Default `-yes` (= Professional), `top()`: `processors_maximum = -YES`
+  before the optional record is read (F6 2026-12-07; `-NO` before).
 
 ## Threading defects found
 
@@ -28,13 +29,25 @@
   `NODE_RHSIDE`. It now runs serially in `top()` before both
   `parallel_sys_routine( &parallel_new_dof_before )` calls. Test
   `force_point_threads1` (`options_processors 4`).
-- Known single-thread-only path: the `node_support_edge_normal_force`
-  accumulation (`area.cc`, warning).
+- F6 multithread correctness (2026-12-07): the per-node discrete
+  records, the support-edge output, contact, `post_point` and the debug
+  routine stack; see [multithread_correctness](multithread_correctness.md).
 
-## Pending (F6, BACKLOG C92)
+## Default flip (F6, 2026-12-07)
 
-- `parallel_sys_routine()` creates and joins `nthread` pthreads per call
-  and `element_loop()` allocates `nthread` copies of the nodal arrays per
-  sweep: high system time on small models. A persistent thread pool and
-  per-thread buffers allocated once would allow the Professional default.
+The thread overhead that kept the default at `-no` is gone: persistent
+pool (`sysposix.cc`, 9f9e87c) and serial Bi-CG CSR products below
+200 000 matrix entries (`so_bicg.cc`, a8c90d5); see
+[multithread_correctness](multithread_correctness.md). With the default
+every suite input runs on all CPUs; one test is pinned to `processors 1`:
+`materi_plasti_maximum_iterations_default1` (examp16 copy, non-converged
+plastic points; node 26 sigyy -237309 / -225129 / -201897 on 1 / 2 / 16
+threads).
+
+## Pending
+
 - `processors_used` output record not written.
+- `element_loop()` still allocates `nthread` copies of the nodal arrays
+  per sweep.
+- `processors` / `options_processors` in the initialisation part (before
+  `end_initia`) is silently ignored; it is read only in the data part.

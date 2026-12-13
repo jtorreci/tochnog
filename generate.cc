@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include <map>
 
 #define EPS_COORD 1.e-10
 
@@ -731,6 +732,115 @@ void generate_beam_truss( long int icontrol, long int task )
 
 }
 
+// C176 (2026-12-10): Professional semantics of control_mesh_generate_interface
+// on SHARED nodes (the two groups use the same node numbers on the face).
+// Measured on the Professional 02-08-2026 (probes c176 a..t10, corpus
+// other/genera3, other/genera4):
+//  - the shared nodes are duplicated for the FIRST group of the triple:
+//    new nodes after the highest node, created in the face order, and every
+//    element of that group that contains an original node is reconnected
+//    to the duplicate (also an element that touches the face in one node);
+//  - the interface record is {duplicates, originals}, both in the face
+//    order: the shared nodes in the node order of the first-group element,
+//    but the 2D triangle side 2-0 cyclic (tria3 {2,0}, tria6 {5,3,0});
+//  - a face that shares a node with an earlier face of the triple is turned
+//    to continue its orientation (2D: the chain runs on, 3D: the normals
+//    agree); a face without such a neighbour keeps the element order (the
+//    two sides of a sheet pile in other/tutorial_4 are separate chains);
+//  - face of 2 / 3 nodes (2D): -quad4 / -quad6; 3 / 4 / 6 / 9 nodes (3D):
+//    -prism6 / -hex8 / -prism12 / -hex18; elements: 2D quad4 quad9 tria3
+//    tria6, 3D tet4 hex8 prism6 tet10 hex27 (no interface for the other
+//    types, e.g. prism15 / prism18 blocks, as the Professional).
+
+// order the shared positions pos[0..npos-1] (ascending in the element) into
+// face order; returns the interface element name, 0 when the element / face
+// is not supported
+static long int generate_interface_shared_face( long int name, long int pos[],
+  long int npos )
+
+{
+  if ( ndim==2 ) {
+    if ( ( name==-QUAD4 || name==-TRIA3 ) && npos==2 ) {
+      if ( name==-TRIA3 && pos[0]==0 && pos[1]==2 ) { pos[0] = 2; pos[1] = 0; }
+      return -QUAD4;
+    }
+    if ( ( name==-QUAD9 || name==-TRIA6 ) && npos==3 ) {
+      if ( name==-TRIA6 && pos[0]==0 && pos[1]==3 && pos[2]==5 ) {
+        pos[0] = 5; pos[1] = 3; pos[2] = 0;
+      }
+      return -QUAD6;
+    }
+    return 0;
+  }
+  if ( ndim==3 ) {
+    if ( ( name==-TET4 || name==-PRISM6 ) && npos==3 ) return -PRISM6;
+    if ( ( name==-HEX8 || name==-PRISM6 ) && npos==4 ) return -HEX8;
+    if ( name==-TET10 && npos==6 ) return -PRISM12;
+    if ( name==-HEX27 && npos==9 ) return -HEX18;
+  }
+  return 0;
+}
+
+// normal of a face (nodes in face order, NODE_START_REFINED coordinates)
+static void generate_interface_face_normal( std::vector<long int> &f,
+  double normal[] )
+
+{
+  long int nf = f.size(), c0=0, c1=1, c2=2;
+  double *x0=NULL, *x1=NULL, *x2=NULL, a[MDIM], b[MDIM];
+
+  array_set( normal, 0., MDIM );
+  if ( ndim==2 ) {
+    x0 = db_dbl( NODE_START_REFINED, f[0], VERSION_NORMAL );
+    x1 = db_dbl( NODE_START_REFINED, f[nf-1], VERSION_NORMAL );
+    normal[0] = -( x1[1]-x0[1] );
+    normal[1] = x1[0]-x0[0];
+    return;
+  }
+  if ( nf==6 ) { c1 = 2; c2 = 5; }       // tria6 corners
+  else if ( nf==9 ) { c1 = 2; c2 = 6; }  // quad9 lattice corners
+  x0 = db_dbl( NODE_START_REFINED, f[c0], VERSION_NORMAL );
+  x1 = db_dbl( NODE_START_REFINED, f[c1], VERSION_NORMAL );
+  x2 = db_dbl( NODE_START_REFINED, f[c2], VERSION_NORMAL );
+  for ( long int d=0; d<3; d++ ) { a[d] = x1[d]-x0[d]; b[d] = x2[d]-x0[d]; }
+  array_outproduct_3D( a, b, normal );
+}
+
+// turn a face (reverse its normal), keeping its node pattern
+static void generate_interface_face_flip( std::vector<long int> &f )
+
+{
+  long int nf = f.size();
+  std::vector<long int> g = f;
+  if ( ndim==2 ) {
+    for ( long int k=0; k<nf; k++ ) f[k] = g[nf-1-k];
+    return;
+  }
+  if ( nf==3 || nf==4 ) { f[1] = g[2]; f[2] = g[1]; }
+  else if ( nf==6 ) {
+    long int m[6] = { 0, 3, 5, 1, 4, 2 };
+    for ( long int k=0; k<6; k++ ) f[k] = g[m[k]];
+  }
+  else if ( nf==9 ) {
+    long int m[9] = { 0, 3, 6, 1, 4, 7, 2, 5, 8 };
+    for ( long int k=0; k<9; k++ ) f[k] = g[m[k]];
+  }
+}
+
+static void generate_interface_copy_node( long int idat, long int from,
+  long int to )
+
+{
+  long int idum[1];
+  if ( !db_active_index( idat, from, VERSION_NORMAL ) ) return;
+  long int len = db_len( idat, from, VERSION_NORMAL );
+  if ( len<1 ) return;
+  double *buf = get_new_dbl( len );
+  array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
+  db( idat, to, idum, buf, len, VERSION_NORMAL, PUT );
+  delete[] buf;
+}
+
 // generate_interface - control_mesh_generate_interface (Carril B).
 //
 // Generates interface elements between two element groups that share a
@@ -769,6 +879,14 @@ void generate_interface( long int icontrol )
 
   if ( !db_active_index( CONTROL_MESH_GENERATE_INTERFACE, icontrol, VERSION_NORMAL ) )
     return;
+
+  // as the Professional 02-08-2026 (C176): the generation uses the 6.158
+  // conversion, so both records at one index are refused
+  if ( db_active_index( CONTROL_MESH_CONVERT, icontrol, VERSION_NORMAL ) ) {
+    pri( "Error, a CONTROL_MESH_CONVERT and a CONTROL_MESH_GENERATE_INTERFACE "
+      "with the same index are not allowed" );
+    exit_tn_on_error();
+  }
 
   tmp_element_dof = get_new_dbl(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
@@ -813,6 +931,9 @@ void generate_interface( long int icontrol )
     long int eg_iface = gen[i];
     long int eg_a = gen[i+1];
     long int eg_b = gen[i+2];
+    // C176 shared-node faces of this triple: element pair and face nodes
+    std::vector<long int> sh_iel, sh_jel, sh_name;
+    std::vector< std::vector<long int> > sh_face;
 
     for ( iel=0; iel<=max_element_old; iel++ ) {
       if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
@@ -844,6 +965,35 @@ void generate_interface( long int icontrol )
         db( ELEMENT, jel, elB, ddum, length, VERSION_NORMAL, GET );
         long int nnolB = length - 1;
         array_move( &elB[1], nodesB, nnolB );
+
+        // C176: a face of shared node numbers -> Professional mode
+        {
+          long int npos=0, pos[MNOL];
+          for ( inol=0; inol<nnolA && npos<MNOL; inol++ )
+            for ( jnol=0; jnol<nnolB; jnol++ )
+              if ( nodesA[inol]==nodesB[jnol] ) { pos[npos++] = inol; break; }
+          if ( npos>=2 ) {
+            if ( eg_a==eg_b && iel>jel ) continue;
+            long int sh_type = generate_interface_shared_face( elA[0], pos,
+              npos );
+            if ( sh_type==0 ) continue;
+            if ( length_geometry>0 ) {
+              in_geometry = 1;
+              for ( k=0; k<npos && in_geometry; k++ ) {
+                in_geometry = 0;
+                geometry( nodesA[pos[k]], ddum, geometry_entity, in_geometry,
+                  rdum, ddum, rdum, ddum, NODE_START_REFINED, PROJECT_EXACT,
+                  VERSION_NORMAL );
+              }
+              if ( !in_geometry ) continue;
+            }
+            std::vector<long int> f;
+            for ( k=0; k<npos; k++ ) f.push_back( nodesA[pos[k]] );
+            sh_iel.push_back( iel ); sh_jel.push_back( jel );
+            sh_name.push_back( sh_type ); sh_face.push_back( f );
+            continue;
+          }
+        }
 
         // shared face = node pairs of A and B with coincident coordinates
         nshared = 0;
@@ -931,7 +1081,104 @@ void generate_interface( long int icontrol )
           VERSION_NORMAL, PUT );
       }
     }
+
+    // C176: the shared-node faces (Professional mode), see the header of
+    // generate_interface_shared_face
+    if ( !sh_face.empty() ) {
+      std::map<long int,long int> dup;
+      long int max_node_now = 0;
+      db_highest_index( NODE, max_node_now, VERSION_NORMAL );
+      for ( size_t iface=0; iface<sh_face.size(); iface++ ) {
+        std::vector<long int> &f = sh_face[iface];
+        long int nf = f.size();
+        // orientation from the first earlier face sharing a node
+        for ( size_t jface=0; jface<iface; jface++ ) {
+          std::vector<long int> &g = sh_face[jface];
+          long int x = -1;
+          for ( k=0; k<nf && x<0; k++ )
+            for ( size_t q=0; q<g.size(); q++ )
+              if ( f[k]==g[q] ) { x = f[k]; break; }
+          if ( x<0 ) continue;
+          long int turn = 0;
+          if ( ndim==2 )
+            turn = !( ( x==g.back() && x==f.front() ) ||
+                      ( x==g.front() && x==f.back() ) );
+          else {
+            double nf_[MDIM], ng_[MDIM];
+            generate_interface_face_normal( f, nf_ );
+            generate_interface_face_normal( g, ng_ );
+            turn = array_inproduct( nf_, ng_, 3 ) < 0.;
+          }
+          if ( turn ) generate_interface_face_flip( f );
+          break;
+        }
+        for ( k=0; k<nf; k++ ) {
+          if ( dup.count( f[k] ) ) continue;
+          long int dst = ++max_node_now;
+          dup[f[k]] = dst;
+          generate_interface_copy_node( NODE, f[k], dst );
+          generate_interface_copy_node( NODE_START_REFINED, f[k], dst );
+          generate_interface_copy_node( NODE_DOF, f[k], dst );
+          generate_interface_copy_node( NODE_DOF_START_REFINED, f[k], dst );
+          length = 1;
+          db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
+            VERSION_NORMAL, PUT );
+        }
+        max_element++;
+        elB[0] = sh_name[iface];
+        for ( k=0; k<nf; k++ ) {
+          elB[1+k] = dup[f[k]];
+          elB[1+nf+k] = f[k];
+        }
+        length = 1 + 2*nf;
+        db( ELEMENT, max_element, elB, ddum, length, VERSION_NORMAL, PUT );
+        length = 1;
+        element_group = eg_iface;
+        if ( method_generate==-ELEMENT_GEOMETRY )
+          db( ELEMENT_GEOMETRY, max_element, &element_group, ddum, length,
+            VERSION_NORMAL, PUT );
+        else
+          db( ELEMENT_GROUP, max_element, &element_group, ddum, length,
+            VERSION_NORMAL, PUT );
+        db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, ddum, length,
+          VERSION_NORMAL, PUT );
+        db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn,
+          VERSION_NORMAL, PUT );
+        db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length,
+          VERSION_NORMAL, PUT );
+        db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei,
+          VERSION_NORMAL, PUT );
+        db( ELEMENT_MACRO_GENERATE, sh_iel[iface], &icontrol, ddum, length,
+          VERSION_NORMAL, PUT );
+        db( ELEMENT_MACRO_GENERATE, sh_jel[iface], &icontrol, ddum, length,
+          VERSION_NORMAL, PUT );
+      }
+      // reconnect every first-group element to the duplicates
+      for ( iel=0; iel<=max_element_old; iel++ ) {
+        if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
+        long int grA = 0;
+        if ( method_select==-ELEMENT_GEOMETRY )
+          db( ELEMENT_GEOMETRY, iel, &grA, ddum, ldum, VERSION_NORMAL,
+            GET_IF_EXISTS );
+        else
+          db( ELEMENT_GROUP, iel, &grA, ddum, ldum, VERSION_NORMAL,
+            GET_IF_EXISTS );
+        if ( grA!=eg_a ) continue;
+        db( ELEMENT, iel, elA, ddum, length, VERSION_NORMAL, GET );
+        long int changed = 0;
+        for ( k=1; k<length; k++ ) {
+          std::map<long int,long int>::iterator it = dup.find( elA[k] );
+          if ( it!=dup.end() ) { elA[k] = it->second; changed = 1; }
+        }
+        if ( changed )
+          db( ELEMENT, iel, elA, ddum, length, VERSION_NORMAL, PUT );
+      }
+    }
   }
+
+  // the Professional generation runs the 6.158 conversion: -prism15 solids
+  // become -prism18 (probe c133i, no control_mesh_convert record; C176)
+  mesh_convert_prism15();
 
   delete[] gen;
   delete[] geometry_entity;

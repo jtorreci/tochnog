@@ -35,6 +35,8 @@ invalid name. Differential against the U5a commit (33 inputs with
 ## Pending
 
 - `-hex27` -> `-prism18` (no prism18 element).
-- `force_element_edge` and the other edge / face loads of `area.cc` have
-  no `-prism6` side table (mixed triangle / quadrilateral faces): the
-  Professional `other/extrude2` stops there (BACKLOG C125).
+- The edge / face loads of `area.cc` take the `-prism6` in two passes
+  (`border_nodes_prism6_tria`, then `border_nodes_prism6_quad`), added
+  with C46c (`bd1dbb0`); the Professional `other/extrude2` runs and
+  equals the Professional (BACKLOG C125 closed 2026-12-09, test
+  `extrude2_prism6_force_edge1`).

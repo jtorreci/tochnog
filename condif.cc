@@ -186,3 +186,21 @@ void condif( long int element, long int gr, long int nnol, double h[],
   }
 
 }
+
+  // C29: group_condif_conductivity (manual Professional 6.599 kx ky kz).
+  // One value is isotropic; otherwise one value per global direction,
+  // i.e. a diagonal conductivity in the global axes. Unset: 0.
+  // The Professional 02-08-2026 parses 1..ndim values but uses only the
+  // first one (DIVERGENCES C29, class D); the GNU applies each of them.
+void condif_conductivity_get( long int element, long int gr,
+  double new_unknowns[], double conductivity[] )
+{
+  long int idim=0, length=0;
+
+  array_set( conductivity, 0., MDIM );
+  get_group_data( GROUP_CONDIF_CONDUCTIVITY, gr, element, new_unknowns,
+    conductivity, length, GET_IF_EXISTS );
+  if ( length==1 ) {
+    for ( idim=1; idim<MDIM; idim++ ) conductivity[idim] = conductivity[0];
+  }
+}

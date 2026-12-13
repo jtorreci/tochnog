@@ -1,0 +1,31 @@
+(BEAM-AXIAL-FREE, 2026-11-27: two 3D local-axes cantilevers (group_beam_direction_z / element_beam_direction_z), control_solver -matrix_pardiso. The beam has no axial
+ stiffness and no bounda_dof restrains the tip velx: the free axial dof
+ stays 0 and the bending solution = Professional 02-08-2026 (probe baf lzp).
+ Before F5 T2 V4d the default -updated beam stopped the direct solver
+ (dgssv INFO 2); with the -total_linear default the GNU solves it with every
+ solver.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 2 0
+node 4 1 2 0
+element 1 -beam 1 2
+element 2 -beam 3 4
+group_type 0 -beam
+group_beam_young 0 1
+group_beam_shear 0 1
+group_beam_inertia 0 1 4 1
+group_beam_memory 0 -total_linear
+group_beam_direction_z 0 0 0 1
+element_beam_direction_z 2 0 1 0
+bounda_dof 0 -ra 1 3 -ra -velx -vely -velz -rotx -roty -rotz
+bounda_force 1 -ra 2 4 -ra -vely
+bounda_time 1 0.01
+control_solver 0 -matrix_pardiso
+control_timestep 0 1. 1.
+end_data

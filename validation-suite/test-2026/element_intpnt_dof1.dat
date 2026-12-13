@@ -3,11 +3,10 @@
  a unit quad4, default 2x2 Gauss rule, 10 unknowns (velx vely disx disy
  sigxx sigxy sigxz sigyy sigyz sigzz): 40 values. Source: Professional
  02-08-2026 probe intq (same input). Every slot equals the Professional
- within 1e-11 except the disx/disy slots: the Professional writes 0 there,
- the GNU integration-point storage carries the displacement (h-interpolated
- node displacement; class B divergence ELEMENT-DOF-DISPLACEMENT). The
- expected line (scripts/build_safe.sh) holds the Professional values with
- the GNU displacement slots; tolerance 1e-5 of the largest value.)
+ within 1e-11, the disx/disy slots 0 included (ELEMENT-INTPNT-DOF-TEMPERATURE,
+ 2026-11-27; before, the GNU stored the h-interpolated node displacement).
+ The expected line (scripts/build_safe.sh) holds the Professional values;
+ tolerance 1e-5 of the largest value.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity

@@ -1,0 +1,61 @@
+( C133 (2026-12-09): element_normal and node_normal of the -prism15. Two
+  prisms form a unit square column, z 0..1, sharing the lateral face on the
+  diagonal x+y=1. Professional 02-08-2026: element_normal 1 = (0.7071,
+  0.7071, 0), element 2 = (-0.7071, -0.7071, 0) {pointing into the
+  material}; node_normal (0,0,1) on the bottom tria face centre node,
+  (0,1,0) / (1,0,0) on the lateral faces. Before C133 the GNU skipped the
+  prism and wrote zero normals. Corner and edge node normals differ: the
+  Professional does not use the consistent side weights there, DIVERGENCES
+  C133-PRISM-NODE-NORMAL. )
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+node 3 0 1 0
+node 4 0 0 1
+node 5 1 0 1
+node 6 0 1 1
+node 7 0 0 0.5
+node 8 1 0 0.5
+node 9 0 1 0.5
+node 10 0.5 0 0
+node 11 0.5 0.5 0
+node 12 0 0.5 0
+node 13 0.5 0 1
+node 14 0.5 0.5 1
+node 15 0 0.5 1
+node 16 1 1 0
+node 17 1 1 1
+node 18 1 1 0.5
+node 19 0.5 1 0
+node 20 1 0.5 0
+node 21 0.5 1 1
+node 22 1 0.5 1
+element 1 -prism15 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+element 2 -prism15 16 3 2 17 6 5 18 9 8 19 11 20 21 14 22
+group_type 0 -materi
+group_materi_elasti_young 0 1.0
+group_materi_plasti_tension_direct 0 1.e10
+group_materi_plasti_tension_direct_normal_automatic 0 -yes
+mesh_boundary -yes
+geometry_quadrilateral 1 -1 -1 0 2 -1 0 -1 2 0 2 2 0 1.e-4
+bounda_dof 0 -geometry_quadrilateral 1 -velx -vely -velz
+control_timestep 0 1. 1.
+target_item 0 -element_normal 1 0
+target_value 0 0.707106781187 1.e-9
+target_item 1 -element_normal 1 1
+target_value 1 0.707106781187 1.e-9
+target_item 2 -element_normal 2 0
+target_value 2 -0.707106781187 1.e-9
+target_item 3 -node_normal 11 2
+target_value 3 1. 1.e-9
+target_item 4 -node_normal 7 0
+target_value 4 0.707106781187 1.e-9
+target_item 5 -node_normal 14 2
+target_value 5 -1. 1.e-9
+end_data

@@ -15,9 +15,9 @@ p_dynamic`, with the tochnog sign conventions (compression negative, water
 pressures negative):
 
 - `p_total` is the total pore pressure of the groundflow split
-  (`post_calcul -groundflow_pressure -total_pressure`); with a phreatic level
-  or a static height it equals `pres_dof + p_static`, otherwise
-  `pres_dof - rho*g*z`.
+  (`post_calcul -groundflow_pressure -total_pressure`); at every node it is
+  `p_total = pres - rho*g_vert*z`, with `pres` the Professional head in
+  pressure units (K09, 2026-11-25) and `g_vert` the signed vertical gravity.
 - `p_dynamic = p_total - p_static`, the excess over the hydrostatic state of
   the level (`p_static = rho*g*(level - coord_vertical)`).
 

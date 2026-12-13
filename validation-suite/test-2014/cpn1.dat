@@ -11,12 +11,12 @@ bounda_time  2  0 -0.01 100 -0.01
 bounda_unknown  0  -ra 1 4 -ra -velx
 bounda_unknown  1  -ra 1 2 -ra -vely
 bounda_unknown  2  -ra 3 4 -ra -vely
-control_print_node  10  -node_dof -velx -vely
-control_print_node  11  -node_dof 0 1
-control_print_node  12  -node_dof_calcul -materi_velocity
-control_timestep  10  1 1
-control_timestep  11  1 1
-control_timestep  12  1 1
+control_print_node  80  -node_dof -velx -vely
+control_print_node  81  -node_dof 0 1
+control_print_node  82  -node_dof_calcul -materi_velocity
+control_timestep  80  1 1
+control_timestep  81  1 1
+control_timestep  82  1 1
 element  1  -quad4 1 2 3 4
 element_group  1  0
 group_materi_density  0  1

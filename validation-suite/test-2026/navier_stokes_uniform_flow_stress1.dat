@@ -1,0 +1,42 @@
+( navier_stokes_uniform_flow_stress1: K19 guard, 2026-11-29.
+  Model of the 2014 corpus incnav2: four quad4, compressibility 1,
+  no inertia, the boundary nodes prescribed at velx 1. The interior node
+  gets velx 1 and the stresses stay 0 (uniform flow, no velocity
+  gradient). The Professional 02-08-2026 gives the same node_dof (the
+  audit value sigma -0.142 no longer reproduces).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+end_initia
+inertia_apply -no
+node 1 0 0
+node 2 1 0
+node 3 1 1
+node 4 0 1
+node 5 0 0.5
+node 6 0.5 0
+node 7 0.5 0.5
+node 8 0.5 1
+node 9 1 0.5
+element 1  -quad4 1 6 5 7
+element 2  -quad4 5 7 4 8
+element 3  -quad4 6 2 7 9
+element 4  -quad4 7 9 8 3
+bounda_dof 0  -ra -from 1 -to 6 8 9 -ra -velx
+bounda_time    0  0. 0. 1.0 1.0 1.e6 1.0
+bounda_dof 1  -all -vely
+bounda_time    1  0. 0. 1.e6 0.
+group_type 0  -materi
+group_materi_density 0  1.
+group_materi_elasti_compressibility 0  1.
+group_materi_memory 0  -updated_linear
+control_timestep                     0  1. 1.
+target_item 0  -node_dof 7 -velx
+target_value 0  1.0 1.e-10
+target_item 1  -node_dof 7 -sigxx
+target_value 1  0. 1.e-10
+target_item 2  -node_dof 1 -sigyy
+target_value 2  0. 1.e-10
+end_data

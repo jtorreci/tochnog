@@ -42,7 +42,12 @@ Nodes 1, 2, 3 lie at y = 0 (x = 0, 1, 2), nodes 4, 5, 6 at y = 1; element
 
 ## Differences with the Professional version
 
-None left for `-bar`, `-rectangle`, `-brick` (verified with probes). Before
+None left for `-bar`, `-rectangle`, `-brick` (verified with probes). The
+node coordinates are rounded as the Professional too (2026-12-06): lower
+corner plus i times the spacing, so 0.1 is 0.1 and not
+0.09999999999999998; it matters where a coordinate decides a time
+(`mesh_activate_gravity_method -method1` on step ends, test
+`mesh_activate_gravity_method1_macro1`). Before
 F4 T8 the GNU numbered x slowest (node 2 of the example at 0 1); the
 Professional `mesh_activate1` target on `node_dof 5` then read another
 node. Tests: `validation-suite/test-2026/mesh_macro_numbering1` (2D),

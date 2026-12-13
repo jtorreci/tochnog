@@ -1,0 +1,44 @@
+( C164 (2026-12-11): order of the nonlocal yield rule fn in a step.
+  One bar2 element in uniform tension (E 1000, tension strength 1,
+  visco_power 1 1, nonlocal radius 0.001: each node is its own only
+  neighbour, so fn = nodal f), dt 0.1 up to t 2. The plastic step at
+  t 1.1 uses the fn of the elastic trial (0.1), fixed in the return, and
+  the overshoot gives sigxx -8.9; afterwards fn = -1 keeps it elastic.
+  Professional 02-08-2026: eppxx 1.000000000001e-2, kap 7.071067811873e-3,
+  sigxx -8.00000000001, f = fn = -1. Before C164 the GNU averaged fn after
+  the solve, so the post-solve material pass took fn -1 and the bar never
+  yielded (kap 0, sigxx 2, f 1, fn -1). )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_plasti_f_nonlocal
+materi_stress
+end_initia
+nonlocal  0.001
+nonlocal_name  -group_materi_plasti_tension
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+bounda_dof   0  1 -velx
+bounda_time  0  0. 0. 100. 0.
+bounda_dof   1  2 -velx
+bounda_time  1  0. 1.e-3 100. 1.e-3
+group_type 0   -materi
+group_materi_elasti_young  0   1.e3
+group_materi_memory  0   -total_linear
+group_materi_plasti_tension 0 1.0
+group_materi_plasti_visco_power  0  1.e0 1.
+post_point 1  1.
+control_timestep 10  0.1 2.
+target_item 0 -node_dof 2 -kap
+target_value 0 7.071067811873e-3 1.e-12
+target_item 1 -node_dof 2 -sigxx
+target_value 1 -8.00000000001 1.e-8
+target_item 2 -node_dof 2 -fn
+target_value 2 -1. 1.e-10
+end_data

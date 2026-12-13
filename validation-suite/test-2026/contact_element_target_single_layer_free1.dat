@@ -1,0 +1,47 @@
+(
+C40 (2026-11-26): the single-layer check of manual 6.105 only acts when a
+contacter is inside a target element. Same single row of quad4 targets
+as contact_element_target_single_layer1, but the contacter stays far
+above it: the run ends normally with the contacter at vely -0.03,
+Professional 02-08-2026 the same.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+end_initia
+mesh -follow_material -follow_material
+timestep_predict_velocity -yes
+node 1  0. 0.
+node 2  1. 0.
+node 3  2. 0.
+node 4  3. 0.
+node 5  0. 1.
+node 6  1. 1.
+node 7  2. 1.
+node 8  3. 1.
+node 13  1.25 5.0
+node 14  1.75 5.0
+node 15  1.25 5.5
+node 16  1.75 5.5
+element 1  -quad4 1 2 5 6
+element_group 1  2
+element 2  -quad4 2 3 6 7
+element_group 2  2
+element 3  -quad4 3 4 7 8
+element_group 3  2
+element 7  -quad4 13 14 15 16
+element_group 7  1
+group_type 1  -materi
+group_materi_density 1  1.e6
+group_type 2  -materi
+group_materi_density 2  1.e6
+node_dof 13  0. -0.03
+node_dof 14  0. -0.03
+contact_target_element_group  2
+contact_penalty_velocity  1.e10
+control_timestep   10  1. 1.
+target_item  1  -node_dof 13 -vely
+target_value 1  -0.03 1.e-10
+target_item  2  -node_dof 6 -vely
+target_value 2  0. 1.e-10
+end_data

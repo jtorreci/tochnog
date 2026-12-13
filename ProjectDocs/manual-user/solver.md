@@ -140,6 +140,13 @@ the SuperLU banner appears in the output (the direct solver ran).
 
 ## Differences with the Professional version
 
+- **PETSc** (BACKLOG B8, decided 2026-12-11). The legacy GNU solver type
+  `-matrix_iterative_petsc` (with `control_options_solver_petsc_ksptype`
+  / `_pctype`) is accepted by the input reader, but the distributed
+  build does not include PETSc: the run stops with `Error: set
+  PETSC_USE to 1 in tnpetsc.h`. The Professional has no PETSc solver at
+  all. Use `-matrix_iterative_bicg` or a direct solver instead.
+
 - `control_solver_bicg_stop` / `solver_bicg_stop` precedence. The GNU
   reads, last one wins: `solver_bicg_stop`, then
   `control_solver_bicg_stop 0 ...`, then `control_solver_bicg_stop` with
@@ -177,3 +184,10 @@ the SuperLU banner appears in the output (the direct solver ran).
   message); the GNU prints `Warning: iterative solver breakdown, system
   solved with the direct SuperLU` (C77 fallback) and also finishes with
   rc 0. Neither code detects the singular model.
+- **Bi-CG with partly excavated elements** (BACKLOG C130, open,
+  performance only): with `element_delete_factor` between 0 and 1, a node
+  that only belongs to such elements has a zero stiffness row; the Bi-CG
+  breaks down and every iteration falls back to SuperLU (the results are
+  right). Professional `other/geometry_moving1`: 200 steps take 180 s in
+  the GNU, the Professional runs 2000 steps in 245 s (DIVERGENCES
+  `C130-BICG-ZERO-STIFFNESS`, class B).

@@ -242,11 +242,20 @@ fix.
 - **explicit `-updated_linear` on a `mesh -follow_material`** (C19):
   RESOLVED in F3 (2026-10-07). The increment is built on the current
   geometry, as the Professional (bar +50%: 0.407136 in both).
-- **`-updated_linear` together with `materi_displacement`** (known
-  difference, documented in F3 2026-10-07). GNU: accepted (the
-  coordinates are updated, elem.cc). Professional 02-08-2026: rejects the
-  combination. Status: Open, LOW; GNU stays permissive. Index:
+- **`-updated_linear` together with `materi_displacement`** (deliberate
+  divergence F3-ULDISP, class A, owner 2026-11-25). The Professional
+  02-08-2026 stops with "materi_displacement should not be initialised"
+  (unless `check_error -no`). The GNU accepts the combination and prints
+  one warning ("Warning: group_materi_memory -updated_linear with
+  materi_displacement is accepted by Tochnog GNU (the Professional rejects
+  it); remove materi_displacement for Professional-compatible input.").
+  Criterion: the results are the same as without the displacement dof
+  (velocity, stress, strain; hex8 cube, 1 and 4 steps), which only adds
+  the accumulated displacement. Test
+  `test-2026/materi_updated_linear_displacement1`. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+  Code: `check_updated_linear_displacement()` (`check.cc`), called once
+  from `input.cc` after the data part.
 - **explicit `-follow_material`: in-step geometry** (known difference).
   GNU builds the increment on the END-of-step geometry, the Professional
   on the START-of-step geometry: 2-quad4 column sheared by 1, node 3, one

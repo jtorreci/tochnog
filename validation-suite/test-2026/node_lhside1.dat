@@ -1,0 +1,65 @@
+(C184 2026-12-12: the printed node_lhside equals the Professional 02-08-2026: 0 for the velocity dofs, the number of adjacent elements for every recovered materi dof, whatever the element volume. Two quad4 of widths 1 and 3, von Mises. Pro probe scratch c184 v.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_strain_total
+materi_strain_elasti
+materi_strain_plasti
+materi_plasti_kappa
+materi_plasti_f
+materi_work
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 1. 0.
+node 3 4. 0.
+node 4 0. 2.
+node 5 1. 2.
+node 6 4. 2.
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+bounda_dof 1  1 -vely
+bounda_time 1  0. 0. 100. 0.
+bounda_dof 2  2 -vely
+bounda_time 2  0. 0. 100. 0.
+bounda_dof 3  3 -vely
+bounda_time 3  0. 0. 100. 0.
+bounda_dof 4  1 -velx
+bounda_time 4  0. 0. 100. 0.
+bounda_dof 5  4 -velx
+bounda_time 5  0. 0. 100. 0.
+bounda_dof 6  4 -vely
+bounda_time 6  0. -1. 100. -1.
+bounda_dof 7  5 -vely
+bounda_time 7  0. -1. 100. -1.
+bounda_dof 8  6 -vely
+bounda_time 8  0. -1. 100. -1.
+group_type 0  -materi
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.25
+group_materi_plasti_vonmises 0  5.
+solver -matrix_iterative_bicg
+control_timestep 10 1.e-2 2.e-2
+target_item 0 -node_lhside 2 -velx
+target_value 0 0. 1.e-12
+target_item 1 -node_lhside 2 -vely
+target_value 1 0. 1.e-12
+target_item 2 -node_lhside 2 -eptxx
+target_value 2 2. 1.e-12
+target_item 3 -node_lhside 2 -epexx
+target_value 3 2. 1.e-12
+target_item 4 -node_lhside 2 -eppxx
+target_value 4 2. 1.e-12
+target_item 5 -node_lhside 2 -kap
+target_value 5 2. 1.e-12
+target_item 6 -node_lhside 2 -f
+target_value 6 2. 1.e-12
+target_item 7 -node_lhside 2 -work
+target_value 7 2. 1.e-12
+target_item 8 -node_lhside 2 -sigyy
+target_value 8 2. 1.e-12
+target_item 9 -node_lhside 3 -eptyy
+target_value 9 1. 1.e-12
+target_item 10 -node_lhside 3 -sigxx
+target_value 10 1. 1.e-12
+end_data
