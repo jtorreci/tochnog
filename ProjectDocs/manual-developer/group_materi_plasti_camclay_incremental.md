@@ -36,6 +36,19 @@
   run (C189 verifier).
 - `vari.other_f` is empty for `camclay_incremental` (`..._printf`).
 
+## Void ratio in elastic steps (C190, 2026-12-15)
+
+- `Plasti_rule::elastic_hisv( start_hisv, alpha )` sets the history after the
+  fraction alpha of an elastic step. `Forw_eul_substep::calc_results()` calls it
+  before the yield check of the elastic trial (alpha 1) and in each iteration
+  for the intersection with the yield surface; the plastic rest of the step
+  starts from that history.
+- It returns df/dalpha caused by the history. `give_matrix()` gives df/dsig at
+  constant e; without this term the iteration does not use the exact slope.
+- `Camclay_incremental` uses the volume strain update of `give_f()`. The default
+  is empty for `tskh` and `aitskh`: their `give_f()` derives e from the stress
+  in every call (checked: e equal to the state relation within 3e-6).
+
 ## Hardcoded
 
 Error 1e-5 (absolute), 2 to 5000000 substeps, `LIMITF` 1e-5 (absolute) and
@@ -44,5 +57,11 @@ derivative step 1e-5 of the stress size.
 
 ## Pending
 
+- C191: `give_matrix()` differentiates f numerically with `give_f()`, where p0
+  depends on p at constant e. The flow direction then has the extra volumetric
+  part M^2 kappa/(lambda-kappa) p0. Adding M^2 kappa/(lambda-kappa) p0/3 to the
+  normal components for the plastic step gave the oedometer result of
+  `group_materi_plasti_camclay` (q 85.50 against 85.35). The intersection
+  iteration must keep the derivative at constant e.
 - The absolute tolerances depend on the units (compare C187).
 - `exit(1)` on input errors instead of `exit_tn_on_error()`.

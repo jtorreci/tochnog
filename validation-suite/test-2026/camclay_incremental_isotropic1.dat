@@ -1,7 +1,9 @@
 (C189, 2026-12-14: camclay_incremental, default scheme, isotropic compression
  from p 100, e 0.53 {inside the yield surface}. Analytic: at the end p and the
  preconsolidation pressure hisv1 are on the compression line,
- p = exp{{N-1-e}/lambda} = 164.281 for e = 0.489842. hisv1 was 0.)
+ p = exp{{N-1-e}/lambda} = 172.808 for e = 0.484782. hisv1 was 0.
+ C190, 2026-12-15: e also changes in the elastic steps; before that e was
+ 0.489842 and p 164.281.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -48,7 +50,7 @@ control_reset_value_constant 2 0.53
 control_timestep 20 0.0005 0.1
 control_timestep_iterations 20 3
 target_item 1 -node_dof 1 -sigyy
-target_value 1 -164.281 0.15
+target_value 1 -172.808 0.15
 target_item 2 -node_dof 1 -hisv1
-target_value 2 164.281 0.15
+target_value 2 172.808 0.15
 end_data

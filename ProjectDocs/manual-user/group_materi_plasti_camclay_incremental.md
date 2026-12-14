@@ -45,10 +45,19 @@ elastic stiffness is constant in a step. Isotropic compression
 from 100 to 164 in 10 steps ends 1 % below the compression line
 `p = exp((N-1-e)/lambda)`, in 200 steps 0.05 %.
 
-`hisv1` is updated only in plastic steps: it keeps its initial value (0 if not
-given) until the first yielding. `hisv0` (e) is also updated only in plastic
-steps: the elastic volume change is missing in e (BACKLOG C190), so start close
-to the yield surface.
+`hisv0` (e) follows the total volume strain in every step. `hisv1` is updated
+only in plastic steps: it keeps its initial value (0 if not given) until the
+first yielding.
+
+The yield stress follows from e and p. It stays constant in elastic steps only
+with the Cam-Clay elasticity, K = (1+e) p / kappa
+(`group_materi_elasti_camclay_poisson` or `group_materi_elasti_camclay_g`). With
+a constant Young's modulus p0 also changes in the elastic range.
+
+Known limitation (BACKLOG C191): outside isotropic stress the plastic flow
+direction differs from `group_materi_plasti_camclay`. Oedometer compression past
+yielding gives q = 101.5 instead of 85.4 (p 235.6 instead of 246.5). Use
+`group_materi_plasti_camclay` for such stress paths.
 
 ## Example
 
@@ -66,6 +75,9 @@ control_reset_value_constant 2 0.6
 
 ## Notes
 
+- Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
+  soil yielded too early, without a warning: at p = 178 instead of 200 for a
+  start at p = 100, and 11 % too low in p at the end of the compression.
 - Until 2026-12-14 (C189) the default scheme of this law stopped with
   `free(): invalid pointer`. With several threads the three incremental laws
   could crash or give `nan`, and the controls of one group were also used in
@@ -73,4 +85,5 @@ control_reset_value_constant 2 0.6
   the number of threads, and `hisv1` could stay 0 or lag behind.
 - Tests: `camclay_incremental_default_scheme1`, `camclay_incremental_isotropic1`
   (analytic), `camclay_incremental_threads1`,
-  `camclay_incremental_group_controls1`.
+  `camclay_incremental_group_controls1`, `camclay_incremental_elastic_void_ratio1`
+  (analytic).

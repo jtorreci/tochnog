@@ -142,6 +142,11 @@ struct Plasti_rule {
 		{cout<<"Plasti doesn't work virtually ";};					
 	virtual void make_matrix_Cep (double df[], double dg[], double H, bool elpl_matrix);
 	virtual void inic_hisv(double /*hisv*/[], bool /*only_substep*/) {};
+		// C190: history after the fraction alpha of an elastic step with
+		// strain increment vari.d_ept, from the history at its start.
+		// Returns df/dalpha due to this history change (at vari.sig).
+		// Empty for tskh / aitskh: give_f derives e from the stress there.
+	virtual double elastic_hisv(const vector<double> &/*start_hisv*/, double /*alpha*/) { return 0.; };
 	virtual void erase_rec_hist() {};
 };
 
@@ -183,6 +188,7 @@ struct Camclay_incremental : Plasti_rule {
 		 double &f, double &g, bool recount_hisv);
 	void give_matrix(bool only_f, bool elpl_matrix);
 	void inic_hisv(double hisv[], bool only_substep);
+	double elastic_hisv(const vector<double> &start_hisv, double alpha);
 };
 
 struct Tskh_general_plasti : Plasti_rule {	
@@ -495,7 +501,9 @@ void Forw_eul_substep::calc_results() {
 
 	if(!vari.plasti) {
 		double testf_after = -10;
+		const vector<double> start_hisv(vari.hisv);
 		count_elasti(false);		//is stress outside after elastic step?
+		plasti->elastic_hisv(start_hisv, 1.);	// C190
 		plasti->give_f(vari.new_sig, vari.epp, vari.d_epp, testf_after, vari.ddum[0], false);	
 
 			//if yes -> calculates initial intersection with the yield surface
@@ -517,6 +525,7 @@ void Forw_eul_substep::calc_results() {
 				array_multiply(delta_sig_e, dsige_times_alpha, alpha, MDIM*MDIM);
 				array_add(sig_init, dsige_times_alpha, vari.sig, MDIM*MDIM);
 				vari.recount();
+				double dfdalpha_hisv=plasti->elastic_hisv(start_hisv, alpha);	// C190
 				plasti->give_f(vari.sig, vari.epp, vari.d_epp, vari.f, vari.ddum[0], false);	
 				plasti->give_matrix(true, false);	//calculates df/dsig_i
 
@@ -527,7 +536,7 @@ void Forw_eul_substep::calc_results() {
 						df_transposed[3*i+j]=vari.df_trial[3*j+i];
 					}
 				}
-				dftrdsige=array_inproduct(df_transposed, delta_sig_e, MDIM*MDIM);
+				dftrdsige=array_inproduct(df_transposed, delta_sig_e, MDIM*MDIM)+dfdalpha_hisv;
 				if(!dftrdsige==0) dalpha=-vari.f/dftrdsige;
 				else dalpha=0;
 				num_iter++;
@@ -718,6 +727,23 @@ void Camclay_incremental::inic_hisv(double hisv[], bool only_substep) {
 		vari.hisv.push_back(hisv[0]);
 		vari.hisv.push_back(hisv[1]);
 	}
+}
+
+double Camclay_incremental::elastic_hisv(const vector<double> &start_hisv, double alpha) {
+		// Same volume strain update of e as give_f has for a plastic step.
+	double m = vari.plasti_data[0];
+	double kappa = vari.plasti_data[1];
+	double lambda = vari.plasti_data[2];
+	double N = vari.plasti_data[3];
+	double dev = vari.d_ept[0]+vari.d_ept[4]+vari.d_ept[8];
+	double de = dev*(1.+start_hisv[0]);
+	double e = start_hisv[0] + alpha*de;
+	vari.hisv[0] = e;
+
+	double p = -(vari.sig[0]+vari.sig[4]+vari.sig[8])/3;
+	if(p<=0) return 0.;
+	double p0 = exp((N-kappa*log(p)-(1+e))/(lambda-kappa));
+	return m*m*p*p0*de/(lambda-kappa);
 }
 
 void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], double d_epp[9],
