@@ -4565,7 +4565,7 @@ Original report:
   history only in plastic steps; the elastic part of a step that crosses the
   surface was missing too.
 - **Corrected**: new `Plasti_rule::elastic_hisv`. Isotropic compression from
-  p 100 with p0 200 yields at 200 (before 178) and ends at p 269.94;
+  p 100 with p0 200 yields at 200 (before 174) and ends at p 269.94;
   `group_materi_plasti_camclay` gives 269.91, the analytic line 269.95 (before
   239.73). `tskh` and `aitskh` derive e from the stress and are not affected.
 - **Test**: `camclay_incremental_elastic_void_ratio1` (analytic).

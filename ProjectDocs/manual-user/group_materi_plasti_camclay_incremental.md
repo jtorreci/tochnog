@@ -42,7 +42,7 @@ The error is absolute, in the units of the stress.
 
 The substeps do not remove the error of the time step itself, because the
 elastic stiffness is constant in a step. Isotropic compression
-from 100 to 164 in 10 steps ends 1 % below the compression line
+from 100 to 173 in 10 steps ends 1 % below the compression line
 `p = exp((N-1-e)/lambda)`, in 200 steps 0.05 %.
 
 `hisv0` (e) follows the total volume strain in every step. `hisv1` is updated
@@ -50,9 +50,11 @@ only in plastic steps: it keeps its initial value (0 if not given) until the
 first yielding.
 
 The yield stress follows from e and p. It stays constant in elastic steps only
-with the Cam-Clay elasticity, K = (1+e) p / kappa
+with small steps and the Cam-Clay elasticity, K = (1+e) p / kappa
 (`group_materi_elasti_camclay_poisson` or `group_materi_elasti_camclay_g`). With
-a constant Young's modulus p0 also changes in the elastic range.
+a constant Young's modulus p0 also changes in the elastic range. The stiffness is
+constant in a step, so large elastic steps raise p0: one step from p = 100 to 211
+moves it from 200 to 219.
 
 Known limitation (BACKLOG C191): outside isotropic stress the plastic flow
 direction differs from `group_materi_plasti_camclay`. Oedometer compression past
@@ -76,7 +78,7 @@ control_reset_value_constant 2 0.6
 ## Notes
 
 - Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
-  soil yielded too early, without a warning: at p = 178 instead of 200 for a
+  soil yielded too early, without a warning: at p = 174 instead of 200 for a
   start at p = 100, and 11 % too low in p at the end of the compression.
 - Until 2026-12-14 (C189) the default scheme of this law stopped with
   `free(): invalid pointer`. With several threads the three incremental laws

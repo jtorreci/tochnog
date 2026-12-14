@@ -47,7 +47,8 @@
   constant e; without this term the iteration does not use the exact slope.
 - `Camclay_incremental` uses the volume strain update of `give_f()`. The default
   is empty for `tskh` and `aitskh`: their `give_f()` derives e from the stress
-  in every call (checked: e equal to the state relation within 3e-6).
+  in every call (checked: e equal to the state relation within 2e-4, first
+  order in the substep).
 
 ## Hardcoded
 
