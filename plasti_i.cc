@@ -520,6 +520,8 @@ void Forw_eul_substep::calc_results() {
 			double alpha=-vari.f/(testf_after-vari.f);
 			double dalpha=0, dftrdsige=0;
 			double num_iter=1;
+				// C192: f<0 at alpha_in, f>0 at alpha_out
+			double alpha_in=0, alpha_out=1;
 			double dsige_times_alpha[MDIM*MDIM];
 			double df_transposed[MDIM*MDIM];
 			array_set(dsige_times_alpha, 0, MDIM*MDIM);
@@ -545,7 +547,12 @@ void Forw_eul_substep::calc_results() {
 				if(!dftrdsige==0) dalpha=-vari.f/dftrdsige;
 				else dalpha=0;
 				num_iter++;
+				if(vari.f>0) alpha_out=alpha;
+				else alpha_in=alpha;
 				alpha+=dalpha;
+					// written so that a nan is also replaced
+				if(!(alpha>=alpha_in && alpha<=alpha_out)) 
+					alpha=0.5*(alpha_in+alpha_out);
 			}
 				//new d_ept for el-pl time integration, vari.sig is now on yield surface 
 			array_multiply(vari.d_ept, vari.d_ept, (1-alpha), MDIM*MDIM);	

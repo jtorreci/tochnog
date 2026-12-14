@@ -4542,6 +4542,18 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
+### C192. Incremental laws: `nan` or wrong stress in a large step (C190 verifier, 2026-12-15) — RESOLVED (2026-12-15)
+
+- **Found**: 155 random large-step inputs of `camclay_incremental`: 3 failed
+  before C190, 2 after C191 (`nan` or no result), and one gave sigxx +21.4
+  instead of -68.9, all without a message.
+- **Cause**: the Newton search of the intersection with the yield surface
+  (`Forw_eul_substep::calc_results`, `plasti_i.cc`) could leave the step
+  (alpha outside [0, 1]).
+- **Corrected**: bracketed Newton with bisection. 0 of 155 fail; 16 `tskh` /
+  `aitskh` runs are unchanged.
+- **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`.
+
 ### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: one hex8, oedometer compression to 3 % from p 100, p0 200,
@@ -5670,6 +5682,7 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
+| C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |

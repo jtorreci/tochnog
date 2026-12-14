@@ -64,6 +64,13 @@
 - `Count::controll_plasti()` adds the same history term to the loading check.
 - `tskh` and `aitskh` pass no `dfdept` and have an empty `elastic_hisv()`.
 
+## Intersection with the yield surface (C192, 2026-12-15)
+
+`Forw_eul_substep::calc_results()` keeps the bracket [alpha_in, alpha_out] (f<0
+and f>0, at the start 0 and 1) during the Newton iterations and bisects when the
+new alpha is outside it or is nan. f is negative at the start of the step and
+positive at its end, so the root is inside. Shared with `tskh` and `aitskh`.
+
 ## Hardcoded
 
 Error 1e-5 (absolute), 2 to 5000000 substeps, `LIMITF` 1e-5 (absolute) and

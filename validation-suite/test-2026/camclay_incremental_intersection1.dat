@@ -1,0 +1,59 @@
+(C192, 2026-12-15: camclay_incremental, first step much larger than the distance
+ to the yield surface. The search of the intersection left the step and gave
+ nan with exit code 0. Targets: the same input with steps of 0.0005.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_history_variables 2
+materi_stress
+end_initia
+options_element_dof -yes
+processors 1
+node 1 0. 0. 0.
+node 2 1. 0. 0.
+node 3 0. 1. 0.
+node 4 1. 1. 0.
+node 5 0. 0. 1.
+node 6 1. 0. 1.
+node 7 0. 1. 1.
+node 8 1. 1. 1.
+element 1 -hex8 1 2 3 4 5 6 7 8
+element_group 1 0
+bounda_dof 0 -ra 1 3 5 7 -ra -velx
+bounda_time 0 0 0 1000 0
+bounda_dof 1 -ra 2 4 6 8 -ra -velx
+bounda_time 1 0 -0.0120342 1000 -0.0120342
+bounda_dof 2 -ra 1 2 5 6 -ra -vely
+bounda_time 2 0 0 1000 0
+bounda_dof 3 -ra 3 4 7 8 -ra -vely
+bounda_time 3 0 0.0034233 1000 0.0034233
+bounda_dof 4 -ra 1 2 3 4 -ra -velz
+bounda_time 4 0 0 1000 0
+bounda_dof 5 -ra 5 6 7 8 -ra -velz
+bounda_time 5 0 -0.000446545 1000 -0.000446545
+group_materi_elasti_camclay_poisson 0 0.25
+group_materi_plasti_camclay_incremental 0 1 0.02 0.1 2
+group_type 0 -materi
+group_materi_memory 0 -updated_linear
+group_integration_points 0 -maximal
+control_reset_dof 1 -sigxx
+control_reset_value_constant 1 -108.523665321
+control_reset_dof 2 -sigyy
+control_reset_value_constant 2 -108.523665321
+control_reset_dof 3 -sigzz
+control_reset_value_constant 3 -197.505580041
+control_reset_dof 4 -hisv0
+control_reset_value_constant 4 0.477562844133
+control_reset_dof 5 -hisv1
+control_reset_value_constant 5 200
+control_timestep 20 1 3
+control_timestep_iterations 20 3
+group_materi_plasti_incremental_fesubsteps 0 50
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -306.757 1.
+target_item 2 -node_dof 1 -sigzz
+target_value 2 -214.634 1.
+end_data

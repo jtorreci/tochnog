@@ -5022,6 +5022,8 @@ run_ok "$T2026" camclay_incremental_elastic_void_ratio1   # C190: analytic e, p0
 run_ok "$T2026" camclay_incremental_undrained1   # C191: analytic critical state
 run_ok "$T2026" camclay_incremental_oedometer1   # C191: separate integration of the equations
 run_ok "$T2026" camclay_incremental_stiff_young1   # C191: stress stays on the yield surface
+run_ok "$T2026" camclay_incremental_intersection1   # C192: large step, nan before
+run_ok "$T2026" camclay_incremental_intersection2   # C192: large step, wrong finite stress before
 run_ok "$T2026" plasti_cap_warning_incremental1   # C187: incremental law, no plastic loop
 if grep -q "plastic iterations reached" /tmp/plasti_cap_warning_incremental1_safe.out; then
   check_fail "plasti_cap_warning_incremental1" "false iteration-cap warning"
