@@ -116,6 +116,12 @@ equal to the Professional 02-08-2026):
 - `group_materi_plasti_tension_norm2.dat`: the Poisson bar with `_norm
   -yes`, sigxx 1, sigyy -0.0909, eppxx 0.4773, eppyy 0.1591.
 
+## Units
+
+The result does not depend on the units of the calculation. Until 2026-12-14
+(C186) stresses below about 1e-3 (for example in GPa) were cut at about 73 %
+of the strength; test `group_materi_plasti_tension_small_stress1`.
+
 ## See also
 
 [materi_plasti_tension_apply](materi_plasti_tension_apply.md),

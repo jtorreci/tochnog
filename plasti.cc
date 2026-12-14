@@ -659,10 +659,10 @@ void plasti_rule( long int element, long int gr,
             }
           }
           if ( hs_scale>0. ) {
-            // matrix_eigenvalues treats its cubic invariant as zero
-            // below an absolute 1e-10 (math.cc EPS_Q): scale the strain
-            // to entries of order 1 so small plastic strains keep exact
-            // principal values
+            // scaled to entries of order 1. Needed until C186, when
+            // matrix_eigenvalues was wrong for small entries; kept, as
+            // removing it only moves the round-off of the double root of
+            // a triaxial state (sigyy 8e-8 relative)
             array_multiply( hs_epp, hs_epp, 1./hs_scale, MDIM*MDIM );
             matrix_eigenvalues( hs_epp, hs_epp_princ );
             array_multiply( hs_epp_princ, hs_epp_princ, hs_scale, MDIM );
