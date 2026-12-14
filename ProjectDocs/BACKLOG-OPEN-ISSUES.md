@@ -4557,10 +4557,17 @@ Original report:
   it is now `thread_local`. (2) The `group_materi_plasti_incremental_*`
   controls of one group stayed active in groups without them. (3)
   `..._incremental_printf` read an empty vector with `camclay_incremental`.
+  (4) Independent verifier: the yield check used the plastic strain increment
+  of the previous point or element, so the stress depended on the element order
+  and the threads (up to 0.5 of 40), and p0 (`hisv1`) stayed 0 with the default
+  scheme. (5) `materi_plasti_incremental_substeps` gave 1 for plastic steps.
+- **Analytic**: isotropic compression converges to p = exp((N-1-e)/lambda)
+  with the time step (1 % at 10 steps, 0.05 % at 200).
 - **Verified**: default scheme sigyy -119.4593, fixed substeps 10 / 100 / 1000 /
   10000: -119.7378 / -119.4814 / -119.4559 / -119.4534. 12 runs with 4 threads
   equal to 1 thread. Tests `camclay_incremental_default_scheme1`,
-  `camclay_incremental_threads1`, `camclay_incremental_group_controls1`.
+  `camclay_incremental_isotropic1`, `camclay_incremental_threads1`,
+  `camclay_incremental_group_controls1`.
 
 ### C180. A `control_repeat` re-entry keeps the start velocities of the previous step (B6 probes, 2026-12-10) — RESOLVED (2026-12-10)
 

@@ -25,6 +25,15 @@
   calls. `plasti_incr()` first resets the controls
   (`F_euler_errorc_data::set_default_controls()`, `vari.usematrix`); otherwise
   a group without control records uses those of the previous element.
+- `Camclay_incremental::give_f()` adds the hardening of `d_epp` to p0 only
+  with `recount_hisv` (update after a step). In a yield check `vari.d_epp` is
+  still the increment of the previous substep, point or element; it changed
+  the elastic/plastic decision (stress up to 0.5 of 40 in a non-uniform mesh).
+- The update of `hisv1` and `new_substeps` depend on `vari.plasti`, not on
+  f>0: on the yield surface the sign of f is round-off.
+- Test threads and element order with a non-uniform strain field. `tskh` and
+  `aitskh` amplify round-off there: compare with a slightly perturbed 1-thread
+  run (C189 verifier).
 - `vari.other_f` is empty for `camclay_incremental` (`..._printf`).
 
 ## Hardcoded

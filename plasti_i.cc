@@ -413,7 +413,8 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		new_hisv[i]=vari.hisv[i];	 
 	new_f=vari.f;
 	
-	if(new_f>0) new_substeps=errorc.num_substeps;
+		// C189: not new_f>0, its sign is round-off on the yield surface
+	if(vari.plasti) new_substeps=errorc.num_substeps;
 	else new_substeps=1;
 	
 	array_move(&vari.matrix_Cep[0][0][0][0], &Cep_cons[0][0][0][0], MDIM*MDIM*MDIM*MDIM);
@@ -743,8 +744,10 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double devp = (d_eppd[0]+d_eppd[4]+d_eppd[8]);
 	double de = dev*(1.+e);
 	double dp0 = devp * p0 * (1.+e)/(lambda-kappa);
-	e += de;
-	p0 += dp0;
+		// C189: the hardening of d_epp belongs to the update after a step. A
+		// yield check uses the current state: there vari.d_epp still holds
+		// the increment of the previous substep, point or element.
+	if(recount_hisv) p0 += dp0;
 	double q = sqrt( 
         	0.5*( scalar_square(geo_sigd[0]-geo_sigd[4])+
          	     scalar_square(geo_sigd[4]-geo_sigd[8])+
@@ -757,7 +760,8 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 
 	if(recount_hisv) {	
 	        vari.hisv[0] += de;
-        	if (vari.f>0) vari.hisv[1] = p0;
+		// not f>0: on the yield surface the sign of f is round-off
+        	if (vari.plasti) vari.hisv[1] = p0;
 	}
 }
 

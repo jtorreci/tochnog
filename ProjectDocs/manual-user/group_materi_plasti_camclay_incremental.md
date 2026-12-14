@@ -40,6 +40,14 @@ These records are also used by `group_materi_plasti_tskh` and
 
 The error is absolute, in the units of the stress.
 
+The substeps do not remove the error of the time step itself, because the
+elastic stiffness is constant in a step. Isotropic compression
+from 100 to 164 in 10 steps ends 1 % below the compression line
+`p = exp((N-1-e)/lambda)`, in 200 steps 0.05 %.
+
+`hisv1` is updated only in plastic steps: it keeps its initial value (0 if not
+given) until the first yielding.
+
 ## Example
 
 ```
@@ -59,6 +67,8 @@ control_reset_value_constant 2 0.6
 - Until 2026-12-14 (C189) the default scheme of this law stopped with
   `free(): invalid pointer`. With several threads the three incremental laws
   could crash or give `nan`, and the controls of one group were also used in
-  groups without them.
-- Tests: `camclay_incremental_default_scheme1`, `camclay_incremental_threads1`,
+  groups without them. The stress could also depend on the element order and
+  the number of threads, and `hisv1` could stay 0 or lag behind.
+- Tests: `camclay_incremental_default_scheme1`, `camclay_incremental_isotropic1`
+  (analytic), `camclay_incremental_threads1`,
   `camclay_incremental_group_controls1`.
