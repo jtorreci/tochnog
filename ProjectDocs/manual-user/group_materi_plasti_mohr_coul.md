@@ -37,6 +37,16 @@ number of time steps (`validation-suite/test-2026/mohr_coul_edge_triaxial1.dat`;
 `mohr_coul_edge_triaxial2.dat` with phi_flow 0). Before 2026-12-14 the
 GNU version lost that symmetry (sigzz -337.08 in 4 steps).
 
+The same holds when the loading brings the stress only close to an edge
+(two principal stresses not exactly equal), as long as the one-plane
+return would cross the edge by more than the stress's own distance to
+it. Example: a 3D hex8 version of the triaxial test with lateral rates 0.4999
+and 0.5 ends at sigxx = sigzz = -138.8506, sigyy -420.016 (the analytic
+closest-point answer) for 1 to 400 steps; lateral rates 0.49 / 0.5 give
+-139.3786 / -421.6 (`validation-suite/test-2026/mohr_coul_near_edge1.dat`,
+`mohr_coul_near_edge2.dat`). Before this change the GNU gave sigzz
+-220.68 in 4 steps for the first case.
+
 The uniaxial tensile strength (no tension cut-off) is
 `2 c cos(phi) / (1 + sin(phi))`. Hardening/softening of `c` and `phi` with
 kappa: see `group_materi_plasti_mohr_coul_hardening_softening`.
@@ -88,9 +98,17 @@ and `mc_return_exact2` (phiflow = phi). See
   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-EDGE-RETURN).
 
 - **Stress state near, but not on, an edge (MC-EDGE-RETURN, class B,
-  open).** The edge return applies when two principal stresses are equal
-  (within 1e-5 of the stress size). When the loading only brings the
-  stress close to an edge, as in most real meshes, the GNU still drifts
-  from the Professional and depends on the step size (3D triaxial with
-  slightly unequal lateral rates, 4 steps: GNU -220.68, Professional
-  -138.88). Use small steps there and compare the two lateral stresses.
+  narrowed 2026-12-14).** A trial stress near an edge takes the edge
+  return when its one-plane return would cross the edge by more than the
+  trial's distance to it; then the GNU gives the analytic answer for any
+  step count. Farther away (the one-plane return crosses the edge by
+  less than that distance) the GNU keeps the one-plane return of each
+  step and can still depend on the step size: lateral rates 0.35 / 0.5,
+  2 steps, sigxx -240.70 against the analytic -146.85 (40 steps: exact).
+  This limit keeps the vertex guard of MC-VERTEX-ZZ, where an edge return
+  of an unconverged equilibrium iteration leaves a plastic eppzz that
+  never goes back. The Professional 02-08-2026 is not exact near an edge
+  either: lateral rate 0.4999, sigzz -138.9969 (1 step) / -138.8843 (4)
+  against -138.8506; lateral rate 0.49, sigxx -139.7258 (40 steps) /
+  -139.7940 (400) against -139.3786 (MC-NEAR-EDGE-PRO, class D).
+  See `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`.

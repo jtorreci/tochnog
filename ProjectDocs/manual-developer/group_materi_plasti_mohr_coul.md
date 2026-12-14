@@ -14,10 +14,10 @@
 - Flow direction at an edge (MC-EDGE-RETURN, 2026-12-14): `stress.cc`
   `mohr_coul_edge_dir()` (~line 87), called in `set_stress()` right after
   the `GET_FLOW_RULE_GRAD` call of the first plastic iteration (~line
-  2483), rate-independent returns only. It sorts the principal stresses of
-  the trial (`matrix_jacobi`, s1 >= s2 >= s3); only a trial ON an edge
+  2500), rate-independent returns only. It sorts the principal stresses of
+  the trial (`matrix_jacobi`, s1 >= s2 >= s3) and marks a trial ON an edge
   (s1 - s2 or s2 - s3 within `EPS_MC_EDGE_BAND * |sig|`, the step of the
-  generic central difference) goes on. It builds the principal
+  generic central difference). It builds the principal
   elastic stiffness `D_ij = C_klmn v_k^i v_l^i v_m^j v_n^j` from the
   stiffness `C` of the return, and returns the trial on the plane of its
   own order (s1, s3). If that keeps the order, the generic direction is
@@ -28,6 +28,32 @@
   `g_a n_a + g_b n_b` is written back in the global axes. With linear
   elasticity the fixed-direction return of the driver then lands exactly
   on the edge (f_a = f_b = 0 at the same lambda).
+- Near-edge trials (C185 residual (1), 2026-12-14): a trial OFF the edge
+  band takes the two-plane direction only when the one-plane return
+  overshoots the edge by more than the trial's own distance to it
+  (`overshoot > gap`: compression edge `s_new2 - s_new1 > s1 - s2`,
+  extension edge `s_new3 - s_new2 > s2 - s3`), the inner half of Koiter's
+  edge region. Koiter's region itself is `overshoot > 0`; its outer half
+  keeps the generic return. Reason: `mmc_tension_vertex1/2` (MC-VERTEX-ZZ,
+  class A). There the global equilibrium is lagged (two iterations per
+  step, elastic global stiffness `ddsdde`, nu 0): in the first plastic
+  step the trials of the free sigyy are 0, -1.63 and -2.57 against the
+  converged -3.81, below the out-of-plane sigzz = 0. Any exact local
+  return (Koiter is unique: the two directions span the plane, so the
+  multipliers are unique) sends those trials to the extension edge with
+  g_b > 0, i.e. a plastic eppzz that the later steps never undo (sigzz
+  6.81 / 6.54 against 0, eppzz -6.8e-3). With 3 / 5 / 10 / 20 iterations
+  per step the full Koiter rule gives sigzz 3.81 / 1.22 / 0.074 / 2.7e-4,
+  i.e. it converges to the continuum answer; the artefact is the lag,
+  not the return. The last pass of that step (trial 2.57 below the edge,
+  overshoot 0.93) falls in the outer half, so the generic return keeps
+  eppzz 0; the guards equal master to 6e-8 absolute (sigzz 8e-10 /
+  -2e-9, eppzz -8e-13 / 2e-12) and `mc_return_exact1/2` have
+  identical `node_dof` records. Every triaxial
+  near-edge probe of the 3D hex8 test with lateral rates 0.4 to 0.4999
+  (compression edge: 1, 2, 4, 10, 40 steps, and 400 for 0.4999 / 0.49;
+  extension edge, lateral -0.4 to -0.4999 with axial +1: 1, 4, 40 steps,
+  psi = phi and psi 0) equals the analytic closest-point answer.
 - Why the generic gradient fails at an edge: `f = max` over the planes is
   not differentiable there. Inside the step `EPS_SIG * |sig|` the central
   difference blends the two planes by the round-off difference of the two
@@ -51,6 +77,8 @@
 - `EPS_MC_EDGE_BAND` 1e-5 (`stress.cc`): a trial is on an edge when two
   principal stresses differ by less than this times |sig| (the generic
   gradient step `EPS_SIG`).
+- The near-edge split `overshoot > gap` (factor 1, no constant): the
+  inner half of the edge region in the one-plane return metric.
 
 ## Verification
 
@@ -73,23 +101,49 @@
   `group_materi_elasti_lade_mohr_coul1` (Lade, 400 steps) retargeted to
   -131.047913817 for sigxx and sigzz (was -133.160972643 / -131.274048836;
   Professional -131.0479128446).
+- `validation-suite/test-2026/mohr_coul_near_edge1/2.dat` (C185 residual
+  (1), 2026-12-14): 3D hex8 triaxial from -100, E 100000, nu 0.25,
+  phi = psi = 30 deg, c 1, eptyy -0.004, eptzz 0.002 and a lateral rate
+  0.4999 (4 steps) / 0.49 (40 steps) for x. Targets = analytic
+  closest-point return (a Python multi-surface Koiter return in
+  principal space, the same for 1 to 400 steps): sigxx = sigzz
+  -138.850632795, sigyy -420.016 / -139.378632795, -421.6. RED on master
+  (sigzz -220.679 / -153.659). Professional 02-08-2026: sigxx and sigyy
+  equal at 4 steps, sigzz -138.8843175 (class D MC-NEAR-EDGE-PRO); at 40
+  steps of the second test sigxx -139.7258378.
+- Before / after (3D hex8, sigxx | sigzz, analytic in brackets):
+
+  | lateral rate, steps | master | now | Professional |
+  |---|---|---|---|
+  | 0.5, 1-400 [-138.8453] | -138.845 both | -138.845 both | -138.8453 both |
+  | 0.4999, 1 [-138.8506] | -145.657 \| -435.741 | -138.851 both | -138.8506 \| -138.9969 |
+  | 0.4999, 4 | -139.363 \| -220.679 | -138.851 both | -138.8506 \| -138.8843 |
+  | 0.4999, 40 | -139.922 \| -138.851 | -138.851 both | -138.8541 \| -138.8506 |
+  | 0.49, 4 [-139.3786] | -139.709 \| -220.947 | -139.379 both | -139.3786 \| -142.5655 |
+  | 0.49, 40 | -139.379 \| -153.659 | -139.379 both | -139.7258 \| -139.3786 |
+  | 0.49, 400 | -139.605 \| -139.379 | -139.379 both | -139.7940 \| -139.3786 |
+  | 0.3, 1 [-149.5120] | -149.512 \| -426.048 | -149.512 both | -149.5120 \| -426.0479 |
+  | 0.3, 4 | -173.368 \| -149.512 | -173.368 \| -149.512 | -149.5120 \| -157.3950 |
+  | 0.3, 40 | -155.355 \| -149.512 | -149.512 both | -158.8527 \| -149.5120 |
+
+  Still off (outer half at the last plastic step, = master): 0.35 at 2
+  steps, 0.3 at 4 steps, 0.25 at 1 step.
 
 ## Pending refactorings
 
 - The edge direction is used only by rate-independent returns; the
   viscoplastic return keeps the generic gradient.
 - The apex (both orders flip) keeps the generic gradient.
-- A trial OFF an edge whose one-plane return crosses it keeps the generic
-  return (no closest-point edge return). The full rule (any crossing
-  goes to the edge) was tried on 2026-12-14: it broke the class A guards
-  `mmc_tension_vertex1/2` (sigzz 6.81 / 6.54 against 0). There the yy
-  equilibrium lags (one iteration per step), the trials of the
-  unconverged strain cross the extension edge, and the edge return puts
-  an eppzz that never goes back; `group_materi_plasti_bounda_index1` /
-  `_factor_index1` moved too (sigxy -0.00744 against -0.01171). With the
-  on-edge band those guards are unchanged (`mmc_tension_vertex1/2` equal
-  to master to 3e-8 absolute, `group_materi_plasti_bounda_index1` byte
-  identical).
+- A trial OFF an edge in the outer half of the edge region (one-plane
+  overshoot of the edge at most the trial's distance to it) keeps the
+  generic return (MC-EDGE-RETURN class B residual): lateral rates 0.35 /
+  0.3 / 0.25 at 2 / 4 / 1 steps keep the master values. The full Koiter
+  rule (any crossing goes to the edge) breaks `mmc_tension_vertex1/2`
+  (sigzz 6.81 / 6.54 against 0) through the lagged equilibrium, see
+  above; `group_materi_plasti_bounda_index1` / `_factor_index1` moved
+  too (sigxy -0.00744 against -0.01171). Removing the residual needs
+  either converged equilibrium iterations (a global change) or an owner
+  decision on the MC-VERTEX-ZZ guards.
 - `D` takes only the `C_iijj` terms in the principal axes (exact for
   isotropic elasticity; an anisotropic stiffness couples shear terms that
   are ignored here).
@@ -131,3 +185,10 @@
   only; enabled for Mohr-Coulomb in a probe (2026-12-14) they broke the
   return (eppxx 0, sigxx +760.9), so they stay off. See
   `DIVERGENCES-PROFESSIONAL.md`.
+- **MC-NEAR-EDGE-PRO (class D, 2026-12-14).** For a trial near an edge
+  the Professional 02-08-2026 is not the closest-point answer and moves
+  with the step count (table above: lateral rate 0.4999 sigzz -138.9969 /
+  -138.8843 at 1 / 4 steps, rate 0.49 sigxx -139.7258 / -139.7940 at 40 /
+  400 steps, rate 0.3 sigzz -426.05 at 1 step, all against the analytic
+  edge state with equal lateral stresses). The GNU follows the analytic
+  answer. See `DIVERGENCES-PROFESSIONAL.md`.

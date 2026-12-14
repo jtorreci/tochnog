@@ -2,7 +2,11 @@
  group_materi_plasti_bounda_factor 0 0.5: index 3 is the second listed
  value, the list of factors is shorter, the last factor 0.5 applies
  (Professional 02-08-2026: factors 0.9 0.5 with 7 3 give the same run as
- 0.5; 0.5 0.9 with 3 7 too). GNU value of the factor 0.5 run.)
+ 0.5; 0.5 0.9 with 3 7 too). GNU value of the factor 0.5 run.
+ C185 near-edge return, 2026-12-14: node 3 sigxy retargeted from
+ -0.0691047043474 (one-plane return) to the two-plane edge return
+ -0.0432466014214. Professional -0.0448719436804 (class D
+ MC-NEAR-EDGE-PRO).)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -37,5 +41,5 @@ control_timestep 0 0.1 1.
 target_item 0 -node_dof 1 -sigxy
 target_value 0 0.916666666667 1.e-9
 target_item 1 -node_dof 3 -sigxy
-target_value 1 -0.0691047043474 1.e-9
+target_value 1 -0.0432466014214 1.e-9
 end_data
