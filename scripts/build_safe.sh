@@ -5024,6 +5024,7 @@ run_ok "$T2026" camclay_incremental_oedometer1   # C191: separate integration of
 run_ok "$T2026" camclay_incremental_stiff_young1   # C191: stress stays on the yield surface
 run_ok "$T2026" camclay_incremental_intersection1   # C192: large step, nan before
 run_ok "$T2026" camclay_incremental_intersection2   # C192: large step, wrong finite stress before
+run_ok "$T2026" camclay_incremental_usematrix1   # C191 verifier: solver matrix, nan before
 # C193: a nan result does not satisfy a target_value (rc=1, nan in tn.log)
 NAN_DIR=$(mktemp -d)
 cp "$T2026/target_value_nan1.dat" "$NAN_DIR/"

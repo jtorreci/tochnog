@@ -74,9 +74,10 @@ control_reset_value_constant 2 0.6
 
 - Until 2026-12-15 (C192) a step much larger than the distance to the yield
   surface could give `nan` or a wrong stress with exit code 0. Such steps are
-  still inaccurate (errors of up to 10 % in the probes): use small steps.
+  still inaccurate (above 10 % in a third of the probes): use small steps.
 - Until 2026-12-15 (C191) the plastic flow direction was wrong outside isotropic
-  stress, without a warning. Oedometer compression past yielding gave q = 101.4
+  stress, without a warning. The shear part of the flow is still twice too large
+  (BACKLOG C195), as in `group_materi_plasti_camclay`. Oedometer compression past yielding gave q = 101.4
   instead of 85.5, and the undrained critical state was not at q = M p.
 - Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
   soil yielded too early, without a warning: at p = 174 instead of 200 for a
@@ -91,4 +92,5 @@ control_reset_value_constant 2 0.6
   `camclay_incremental_group_controls1`, `camclay_incremental_elastic_void_ratio1`,
   `camclay_incremental_undrained1`, `camclay_incremental_stiff_young1`
   (analytic), `camclay_incremental_oedometer1` (separate integration),
-  `camclay_incremental_intersection1` and `2` (small steps).
+  `camclay_incremental_intersection1` and `2` (small steps),
+  `camclay_incremental_usematrix1`.

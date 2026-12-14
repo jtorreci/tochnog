@@ -844,7 +844,18 @@ void Camclay_incremental::give_matrix(bool only_f, bool elpl_matrix) {
 	array_set(dfdept, 0, MDIM*MDIM);
 	dfdept[0]=dfdept[4]=dfdept[8]=(1+e)*m*m*p*p0/(lambda-kappa);
 	array_move(df, vari.df_trial, MDIM*MDIM);
-	if(!only_f) make_matrix_Cep(df, dg, 0., elpl_matrix, dfdept);
+	if(!only_f && elpl_matrix) {
+			// C191 verifier: the matrix for the equation solver
+			// (usematrix -yes) is the symmetric one with flow = normal
+			// and the hardening of the plastic strain. The consistent
+			// matrix of this update is softer; with it the iterations of
+			// a non-uniform mesh overshot into tension (log(p) = nan).
+			// The stress update below does not use this matrix.
+		double H=0;
+		for(int i=0; i<MDIM*MDIM; i++) H -= dfdept[i]*df[i];
+		make_matrix_Cep(df, df, H, elpl_matrix);
+	}
+	else if(!only_f) make_matrix_Cep(df, dg, 0., elpl_matrix, dfdept);
 }
 
 /***************************3-SKH********************************************************/

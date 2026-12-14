@@ -4542,6 +4542,27 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
+### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — OPEN
+
+- **Found**: `camclay_incremental`, q reversed from +100 to -100 at p 100 in one
+  step: q ends at -167 (step 0.02) or -301 (0.03) and stays outside the surface;
+  `group_materi_plasti_camclay` gives -100. Worse for `tskh` / `aitskh` (bubble
+  of about 4 kPa). Also before C190.
+- **Cause**: `Forw_eul_substep::calc_results` searches the intersection only when
+  f < 0 at the start of the step.
+- **Severity**: MEDIUM. **Effort**: small.
+
+### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — OPEN
+
+- **Found**: q uses only the upper shear components, 3(s01^2+s02^2+s12^2), and
+  the flow is the derivative over all 9 components, so the shear flow doubles.
+  The same isochoric path rotated 45 degrees about z gives p / q 250.05 / 79.28
+  instead of 229.97 / 108.33, in `camclay_incremental` and in
+  `group_materi_plasti_camclay`. The same q pattern is in `plasti.cc` for
+  gencam_bonded, cap1 and hardsoil.
+- **Next step**: compare with the Professional before changing it.
+- **Severity**: HIGH (frame-dependent result). **Effort**: medium.
+
 ### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — OPEN
 
 - **Found**: one hex8, `group_materi_elasti_poisson` 0.5: all stresses are `nan`
@@ -4569,7 +4590,9 @@ Original report:
   (alpha outside [0, 1]).
 - **Corrected**: bracketed Newton with bisection. 0 of 155 fail; 16 `tskh` /
   `aitskh` runs are unchanged.
-- **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`.
+- **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`
+  (the first gives `nan` before; it fails only together with C193).
+- **Not corrected**: a step from the surface across it (C196).
 
 ### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
 
@@ -4586,7 +4609,10 @@ Original report:
   equations gives 246.51 / 85.50; undrained critical state p = q = 114.87,
   analytic (before 91.3 / 140).
 - **Tests**: `camclay_incremental_undrained1`, `camclay_incremental_oedometer1`,
-  `camclay_incremental_stiff_young1`. New references in four older tests.
+  `camclay_incremental_stiff_young1`, `camclay_incremental_usematrix1` (the
+  verifier found `nan` with the consistent solver matrix). New references in
+  four older tests.
+- **Not corrected**: shear flow (C195).
 
 ### C190. `camclay_incremental` does not update the void ratio in elastic steps (C189 verifier, 2026-12-14) — RESOLVED (2026-12-15)
 
@@ -5699,6 +5725,8 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
+| C196 | C191 verifier (2026-12-15) | OPEN: incremental laws: a step from the yield surface across it stays elastic | MEDIUM | small |
+| C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
 | C194 | C193 check (2026-12-15) | OPEN: `group_materi_elasti_poisson` 0.5 gives `nan` without a message; the Professional stops with an input error | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |

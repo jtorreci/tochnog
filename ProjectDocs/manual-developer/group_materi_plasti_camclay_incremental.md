@@ -62,6 +62,14 @@
   elasticity. Taking the hardening from the plastic strain assumes
   K = (1+e) p / kappa: with E 40000 the stress left the yield surface by 3 %.
 - `Count::controll_plasti()` adds the same history term to the loading check.
+- The matrix for the equation solver (`usematrix -yes`, the call with
+  `elpl_matrix`) is not the consistent one: it is the symmetric matrix with
+  flow = normal and H from the plastic strain. With the consistent matrix the
+  iterations on `camclay_incremental_usematrix1` overshot into tension and gave
+  `nan`. The converged result does not depend on this matrix.
+- Not corrected (BACKLOG C195): q and the numerical derivative use only the
+  upper shear components, so the shear part of the flow is twice too large and
+  the result depends on the frame. `group_materi_plasti_camclay` does the same.
 - `tskh` and `aitskh` pass no `dfdept` and have an empty `elastic_hisv()`.
 
 ## Intersection with the yield surface (C192, 2026-12-15)
@@ -70,6 +78,8 @@
 and f>0, at the start 0 and 1) during the Newton iterations and bisects when the
 new alpha is outside it or is nan. f is negative at the start of the step and
 positive at its end, so the root is inside. Shared with `tskh` and `aitskh`.
+The search runs only when f < 0 at the start: a step that starts on the
+surface and crosses it to the other side stays elastic (BACKLOG C196).
 
 ## Hardcoded
 
