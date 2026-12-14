@@ -5014,6 +5014,9 @@ else
   check_ok "plasti_tolerance_relative1 (no iteration-cap warning)"
 fi
 run_ok "$T2026" plasti_tolerance_multi_law1   # C187: hardsoil + compression in Pa = the run in kPa
+run_ok "$T2026" camclay_incremental_default_scheme1   # C189: error-control scheme = 10000 substeps
+run_ok "$T2026" camclay_incremental_threads1   # C189: 4 threads = 1 thread
+run_ok "$T2026" camclay_incremental_group_controls1   # C189: controls per group
 run_ok "$T2026" plasti_cap_warning_incremental1   # C187: incremental law, no plastic loop
 if grep -q "plastic iterations reached" /tmp/plasti_cap_warning_incremental1_safe.out; then
   check_fail "plasti_cap_warning_incremental1" "false iteration-cap warning"

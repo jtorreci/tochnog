@@ -4542,14 +4542,25 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — OPEN
+### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — RESOLVED (2026-12-14)
 
 - **Found**: one hex8 from -100, `group_materi_plasti_camclay_incremental 0
   1.0 0.02 0.1 2.0`, no `group_materi_plasti_incremental_fesubsteps`: the run
   stops with `free(): invalid pointer`. Also before C186 / C187. With
   `fesubsteps` 10 it runs (`plasti_cap_warning_incremental1`).
-- **Next step**: AddressSanitizer build of the error-control scheme.
-- **Severity**: MEDIUM (crash). **Effort**: unknown.
+- **Cause** (AddressSanitizer): `Camclay_incremental::inic_hisv` ignored
+  `only_substep` and appended two values to the history in every substep,
+  read from a dummy of length 1. It now appends only at the start of a step.
+- **Also found and corrected**: (1) the state of the incremental laws
+  (`camclay_incremental`, `tskh`, `aitskh`) was shared by all threads: 64 hex8
+  with 4 threads gave a segmentation fault, an abort or nan with exit code 0;
+  it is now `thread_local`. (2) The `group_materi_plasti_incremental_*`
+  controls of one group stayed active in groups without them. (3)
+  `..._incremental_printf` read an empty vector with `camclay_incremental`.
+- **Verified**: default scheme sigyy -119.4593, fixed substeps 10 / 100 / 1000 /
+  10000: -119.7378 / -119.4814 / -119.4559 / -119.4534. 12 runs with 4 threads
+  equal to 1 thread. Tests `camclay_incremental_default_scheme1`,
+  `camclay_incremental_threads1`, `camclay_incremental_group_controls1`.
 
 ### C180. A `control_repeat` re-entry keeps the start velocities of the previous step (B6 probes, 2026-12-10) — RESOLVED (2026-12-10)
 
@@ -5619,7 +5630,7 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C189 | C187 verifier (2026-12-14) | OPEN: `camclay_incremental` with the default error-control scheme aborts with free(): invalid pointer | MEDIUM | unknown |
+| C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
