@@ -32,6 +32,9 @@ because removing it moves round-off.
 
 ## Pending
 
-At a double root (triaxial state) `acos` loses half of the digits: round-off
-up to ~1e-8 of the matrix size. The yield tolerance takes this into account
-(see [materi_plasti_maximum_iterations](materi_plasti_maximum_iterations.md)).
+`acos` loses digits near equal eigenvalues: round-off up to ~1e-8 of the matrix
+size at a double root and ~1e-5 close to a hydrostatic state. The yield
+tolerance (1e-9 of the stress, see
+[materi_plasti_maximum_iterations](materi_plasti_maximum_iterations.md)) covers
+the usual error, not these extremes; a point that cannot converge is reported
+at the end of the run.

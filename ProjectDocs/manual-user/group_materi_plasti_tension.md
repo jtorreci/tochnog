@@ -118,9 +118,14 @@ equal to the Professional 02-08-2026):
 
 ## Units
 
-The result does not depend on the units of the calculation. Until 2026-12-14
-(C186) stresses below about 1e-3 (for example in GPa) were cut at about 73 %
-of the strength; test `group_materi_plasti_tension_small_stress1`.
+Until 2026-12-14 (C186) stresses below about 1e-3 (for example in GPa) were
+cut at about 73 % of the strength; test
+`group_materi_plasti_tension_small_stress1`.
+
+The yield tolerance is at least 1e-6 in the units of the calculation, as in the
+Professional. Choose units in which the strength is well above 1e-6: with a
+strength of 5e-6 the same test ends at sigyy 5.42e-6 and sigxx 50 % too high,
+and with 5e-7 nothing is cut (Professional 02-08-2026: the same values).
 
 ## See also
 

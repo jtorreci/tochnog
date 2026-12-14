@@ -28,7 +28,9 @@
 
 - `stress.cc` `set_stress()`, after the loop: `!plasti_found` adds the point
   to the static counter `plasti_uncon_pass` (under `parallel_sys_lock()`),
-  except `materi_plasti_f_nonlocal && viscoplasti`.
+  except `materi_plasti_f_nonlocal && viscoplasti` and the incremental laws
+  (`plasti_incremental`: `plasti_incr()` does not use the loop). The lowest
+  element number of the step is kept (independent of the thread order).
 - `plasti_unconverged_pass_start()` resets the counter at the start of every
   `element_loop()` (elem.cc), so only the last loop of a step remains: the
   post-solve material pass, i.e. the stored state.
@@ -40,16 +42,25 @@
 
 - `plasti_f_tolerance( plasti_type, sig )` (stress.cc): `EPS_F` 1e-6, with the
   floor `EPS_F_RELATIVE` 1e-9 times `array_size( sig )` for the laws whose f
-  is a stress computed with `matrix_eigenvalues()`. That routine has a
-  round-off of ~1e-10 of the stress near a double root; with stresses of 3e5
-  (Pa) f could not stay below 1e-6. The restarted return
+  is a stress computed with `matrix_eigenvalues()`. The round-off of f was
+  ~1e-10 of the stress in sfnet `examp16`; with stresses of 3e5 (Pa) f could
+  not stay below 1e-6. The restarted return
   (`surface_restart`) then used up the whole cap and kept the iterate where
   it ended: f up to 17 % of the stress in sfnet `examp16`.
 - Not for `vonmises`, `druckprag`, `cap` (stress invariants, round-off far
   below `EPS_F`; a floor moved `control_repeat_first_step_velocity1` by 5e-9
   off the Professional), nor for laws whose f is a strain, dimensionless or a
   power of the stress (`hardsoil`, `gurson`, `hlc`, `diprisco`, `camclay`,
-  `cap1`, `matsuokanakai`). Their tolerance stays absolute.
+  `gencam_bonded`, `cap1`, `matsuokanakai`), nor for `user`. Their tolerance
+  stays absolute; they are listed in `plasti_absolute_laws[]`.
+- Groups with several laws: `plasti_rule()` with `-NONE` returns the law with
+  the largest f. The lambda `govern_yield_check` (first iteration and final
+  check) tests the laws of `plasti_absolute_laws[]` one by one when that f is
+  between `EPS_F` and the stress tolerance; a violated one becomes the
+  governing law. Without it hardsoil next to `compression` in Pa was 1.6 %
+  off without a warning (`plasti_tolerance_multi_law1`).
+- A new yield law must be added to `plasti_f_tolerance` or to
+  `plasti_absolute_laws[]`.
 - The floor acts above a stress size of 1e3; below it nothing changes.
 
 ## Verification
@@ -58,7 +69,8 @@ Professional 02-08-2026 probes on the `plasti_apply1` square without
 `plasti_apply -no`: default sigyy -3.39353 (GNU equal), cap 1 -21.9773
 (GNU -21.978), cap 0 accepted as 1. Suite: `materi_plasti_maximum_iterations1`,
 `_2` (precedence), `_error1`, `_default1` (default 20000, read from the
-warning), `plasti_tolerance_relative1` (C187). Corpus impact
+warning), `plasti_tolerance_relative1`, `plasti_tolerance_multi_law1`,
+`plasti_cap_warning_incremental1` (C187). Corpus impact
 of the default: BACKLOG C112.
 
 ## Pending

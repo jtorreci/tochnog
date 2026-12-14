@@ -1,0 +1,57 @@
+(C187, 2026-12-14: two laws with yield functions of different units in one
+ group, stresses in Pa. group_materi_plasti_compression has the tolerance
+ 1e-9 |sig|; hardsoil {f is a strain} keeps 1e-6 and must still be checked
+ when the compression law has the largest f. Reference: the same problem in
+ kPa, sigxx -1944.94818, sigyy -549.525104. With the tolerance of the
+ largest f only, sigxx was -1975529.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_strain_plasti_hardsoil
+materi_plasti_hardsoil_history
+materi_stress_pressure_history
+materi_stress
+end_initia
+processors 1
+node 1 0. 0. 0.
+node 2 1. 0. 0.
+node 3 0. 1. 0.
+node 4 1. 1. 0.
+node 5 0. 0. 1.
+node 6 1. 0. 1.
+node 7 0. 1. 1.
+node 8 1. 1. 1.
+element 1 -hex8 1 2 3 4 5 6 7 8
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_hardsoil 0 300000000 1000000 0.333 0.5 900000000 1000000 0.2
+group_materi_plasti_hardsoil 0 0.61086 50000 0.08 0.9
+group_materi_plasti_compression 0 2500000
+bounda_dof 10 -ra 2 6 -ra -velx
+bounda_time 10 0. -0.04 100. -0.04
+bounda_dof 11 -ra 1 5 -ra -velx
+bounda_time 11 0. 0. 100. 0.
+bounda_dof 12 -ra 3 7 -ra -velx
+bounda_time 12 0. 0.0 100. 0.0
+bounda_dof 13 -ra 4 8 -ra -velx
+bounda_time 13 0. -0.04 100. -0.04
+bounda_dof 2 -ra 1 2 5 6 -ra -vely
+bounda_time 2 0. 0. 100. 0.
+bounda_dof 3 -ra 3 4 7 8 -ra -vely
+bounda_time 3 0. 0.0023105709734249184 100. 0.0023105709734249184
+bounda_dof 4 -ra 1 2 3 4 -ra -velz
+bounda_time 4 0. 0. 100. 0.
+bounda_dof 5 -ra 5 6 7 8 -ra -velz
+bounda_time 5 0. -0.02454352742449915 100. -0.02454352742449915
+control_reset_dof 1 -sigxx -sigyy -sigzz
+control_reset_value_constant 1 -1000000
+control_timestep 20 0.02 1.
+control_timestep_iterations 20 5
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -1944948.17 5.
+target_item 2 -node_dof 1 -sigyy
+target_value 2 -549525.10 5.
+end_data

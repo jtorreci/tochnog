@@ -106,11 +106,12 @@ void plasti_unconverged_report( void )
 // iteration cap and ended on an arbitrary iterate (C187, sfnet examp16: f
 // up to 17 % of the stress). The tolerance therefore has a floor relative
 // to the stress, only for the laws whose f is a stress computed from the
-// principal stresses (matrix_eigenvalues: round-off ~1e-10 of the stress).
+// principal stresses (matrix_eigenvalues; round-off of f in examp16 ~1e-10
+// of the stress).
 // vonmises, druckprag and cap use stress invariants, whose round-off stays
 // far below EPS_F; f is a strain or dimensionless for hardsoil, gurson, hlc
-// and di Prisco, and a power of the stress for camclay, cap1 and
-// matsuokanakai.
+// and di Prisco, a power of the stress for camclay, gencam_bonded, cap1 and
+// matsuokanakai, and unknown for user laws.
 static double plasti_f_tolerance( long int plasti_type, double sig[] )
 
 {
@@ -129,6 +130,15 @@ static double plasti_f_tolerance( long int plasti_type, double sig[] )
       EPS_F_RELATIVE*array_size( sig, MDIM*MDIM ) );
   return EPS_F;
 }
+
+// laws that plasti_f_tolerance keeps at the absolute EPS_F
+static const long int plasti_absolute_laws[] = {
+  GROUP_MATERI_PLASTI_CAMCLAY, GROUP_MATERI_PLASTI_CAP,
+  GROUP_MATERI_PLASTI_CAP1, GROUP_MATERI_PLASTI_DIPRISCO,
+  GROUP_MATERI_PLASTI_DRUCKPRAG, GROUP_MATERI_PLASTI_GENCAM_BONDED,
+  GROUP_MATERI_PLASTI_GURSON, GROUP_MATERI_PLASTI_HARDSOIL,
+  GROUP_MATERI_PLASTI_HLC, GROUP_MATERI_PLASTI_MATSUOKANAKAI,
+  GROUP_MATERI_PLASTI_USER, GROUP_MATERI_PLASTI_VONMISES };
 
 // Rate of group_materi_plasti_visco_power, eta <f/f_ref>^p (C183). The
 // Macaulay bracket <f> = max(f,0) keeps the rate zero below the yield
@@ -2129,6 +2139,27 @@ void set_stress( long int element, long int gr,
   double lade_prev_dir[MDIM*MDIM];
   array_set( lade_prev_dir, 0., MDIM*MDIM );
   double eps_f = EPS_F;
+  // C187: governing law of a yield check over all laws of the group, and its
+  // tolerance eps_f. plasti_rule() takes the law with the largest f; under
+  // the stress-relative tolerance of that law a second law with an absolute
+  // tolerance (hardsoil: f is a strain) can still be violated and then
+  // governs.
+  auto govern_yield_check = [&]() {
+    eps_f = plasti_f_tolerance( plasti_type, test_sig );
+    if ( f<EPS_F || f>=eps_f ) return;
+    double f_strict=EPS_F, f_law=0., new_f_law=0.;
+    for ( long int law : plasti_absolute_laws ) {
+      long int law_type = law;
+      plasti_rule( element, gr, plasti_on_boundary, user_data,
+        hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
+        old_epp, inc_epp, inc_ept, GET_YIELD_RULE,
+        law_type, test_sig, f_law, new_f_law, ddum );
+      if ( f_law>=f_strict ) {
+        f_strict = f = f_law; new_f = new_f_law;
+        plasti_type = law; eps_f = EPS_F;
+      }
+    }
+  };
   while ( !plasti_found && total_plasti_iter<max_plasti_iter ) {
     plasti_iter++;
     total_plasti_iter++;
@@ -2525,6 +2556,7 @@ void set_stress( long int element, long int gr,
         hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
         old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
         plasti_type, test_sig, f, new_f, ddum );
+      govern_yield_check();
       if ( visco_named ) {
         viscoplasti = visco_named_select( plasti_type, n_visco_names,
           visco_names, visco_values, visco_pair );
@@ -2549,7 +2581,6 @@ void set_stress( long int element, long int gr,
       }
       //if f is negative, solution is elastic (first iteration->lambda=0)
       //otherwise plastic iterations start
-      eps_f = plasti_f_tolerance( plasti_type, test_sig );
       if ( ( f<eps_f && viscoplasti_always==-NO ) || f==NO_YIELD_F )
         plasti_found = 1;
       else {
@@ -2642,7 +2673,7 @@ void set_stress( long int element, long int gr,
           // added further increments until f<0 or the iteration cap, which
           // doubled the flow (eppxx -0.668 for any alpha at small dt).
           // Professional 02-08-2026: the same values as this rule.
-        eps_f = plasti_f_tolerance( plasti_type, test_sig );
+        govern_yield_check();
         if ( f<eps_f || viscoplasti ) {
           plasti_found = 1;
             // C119: repeat the return with the end-of-step Lade stiffness
@@ -2737,10 +2768,14 @@ void set_stress( long int element, long int gr,
   // C187: the loop ended at the cap: count the point, the calculation
   // reports it at the end. The classic nonlocal viscoplastic return takes
   // its two iterations by design (f is the averaged value).
-  if ( !plasti_found && !( materi_plasti_f_nonlocal && viscoplasti ) ) {
+  // The incremental laws (plasti_incr) do not use the loop. The lowest
+  // element number is kept: it does not depend on the thread order.
+  if ( !plasti_found && !plasti_incremental &&
+       !( materi_plasti_f_nonlocal && viscoplasti ) ) {
     parallel_sys_lock();
     plasti_uncon_pass++;
-    plasti_uncon_pass_element = element;
+    if ( plasti_uncon_pass==1 || element<plasti_uncon_pass_element )
+      plasti_uncon_pass_element = element;
     plasti_uncon_cap = max_plasti_iter;
     parallel_sys_unlock();
   }

@@ -5013,6 +5013,13 @@ if grep -q "plastic iterations reached" /tmp/plasti_tolerance_relative1_safe.out
 else
   check_ok "plasti_tolerance_relative1 (no iteration-cap warning)"
 fi
+run_ok "$T2026" plasti_tolerance_multi_law1   # C187: hardsoil + compression in Pa = the run in kPa
+run_ok "$T2026" plasti_cap_warning_incremental1   # C187: incremental law, no plastic loop
+if grep -q "plastic iterations reached" /tmp/plasti_cap_warning_incremental1_safe.out; then
+  check_fail "plasti_cap_warning_incremental1" "false iteration-cap warning"
+else
+  check_ok "plasti_cap_warning_incremental1 (no iteration-cap warning)"
+fi
 # F5 T3 C1: hypoplasticity substepping switch (6.803 global, 6.149 per
 # timestep index) and minimum void ratio (6.715); targets = Professional
 # 02-08-2026 on the same inputs (copies of its other/hypo1 and hypo7).
