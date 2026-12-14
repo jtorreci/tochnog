@@ -140,7 +140,9 @@ struct Plasti_rule {
 		 double &/*f*/, double &/*g*/, bool /*recount_hisv*/) {};
 	virtual void give_matrix(bool /*only_f*/, bool /*elpl_matrix*/) 
 		{cout<<"Plasti doesn't work virtually ";};					
-	virtual void make_matrix_Cep (double df[], double dg[], double H, bool elpl_matrix);
+		// dfdept: df/d(total strain) at constant stress, 0 if there is none
+	virtual void make_matrix_Cep (double df[], double dg[], double H, bool elpl_matrix,
+		double *dfdept=0);
 	virtual void inic_hisv(double /*hisv*/[], bool /*only_substep*/) {};
 		// C190: history after the fraction alpha of an elastic step with
 		// strain increment vari.d_ept, from the history at its start.
@@ -448,6 +450,9 @@ bool Count::controll_plasti() {
 	if (vari.f>=0) {
 		plasti->give_matrix(false, false);	//calculates df/dsig
 		dfdsig=array_inproduct(vari.df_trial, vari.delta_sig_trial, MDIM*MDIM);	
+			// C191: f also changes with the history in an elastic step
+		const vector<double> start_hisv(vari.hisv);
+		dfdsig+=plasti->elastic_hisv(start_hisv, 0.);
 		if( dfdsig > 0) vari.plasti=true;
 		else vari.plasti=false;
 	}
@@ -674,13 +679,14 @@ void F_euler_errorc::calc_substeps() {
 /********************Elasto-plastic stiffness matrix***********************************/
 
 void Plasti_rule :: make_matrix_Cep (double df[], double dg[], double H, 
-		bool elpl_matrix) { 	
+		bool elpl_matrix, double *dfdept) { 	
 
 	double tmp1[MDIM*MDIM], tmp2[MDIM*MDIM], tmp3[MDIM][MDIM][MDIM][MDIM], chi=1;
 	double Cp[MDIM][MDIM][MDIM][MDIM];
 
 	matrix_a4b(vari.matrix_C, dg, tmp1);
 	matrix_ab4(df, vari.matrix_C, tmp2);
+	if(dfdept) array_add(tmp2, dfdept, tmp2, MDIM*MDIM);
 	matrix4_ab(tmp1, tmp2, tmp3);
 	matrix_a_contr_b(df, tmp1, chi);
 
@@ -820,19 +826,18 @@ void Camclay_incremental::give_matrix(bool only_f, bool elpl_matrix) {
 		df[i]=(f_right-f_left)/(2*signorm);
 		array_move(vari.sig, sigd, MDIM*MDIM);
 	}
+		// C191: df is the derivative at constant e, where p0 depends on p. The
+		// flow direction is the one at constant p0.
 	array_move(df, dg, MDIM*MDIM);
+	for(int i=0; i<MDIM; i++) dg[4*i] += m*m*kappa/(lambda-kappa)*p0/3;
 
-	double dfdep[MDIM*MDIM];
-	array_set(dfdep, 0, MDIM*MDIM);
-
-	dfdep[0]=dfdep[4]=dfdep[8]=(1+e)*m*m*p*p0/(lambda-kappa);
-
-	double H=0;
-	for(int i=0; i<MDIM*MDIM; i++) {
-		H -= dfdep[i]*dg[i];
-	}
+		// Consistency of f(sig,e) with de = (1+e) tr(d_ept): e follows the
+		// total strain, so the hardening is in dfdept and H is 0.
+	double dfdept[MDIM*MDIM];
+	array_set(dfdept, 0, MDIM*MDIM);
+	dfdept[0]=dfdept[4]=dfdept[8]=(1+e)*m*m*p*p0/(lambda-kappa);
 	array_move(df, vari.df_trial, MDIM*MDIM);
-	if(!only_f) make_matrix_Cep(df, dg, H, elpl_matrix);
+	if(!only_f) make_matrix_Cep(df, dg, 0., elpl_matrix, dfdept);
 }
 
 /***************************3-SKH********************************************************/

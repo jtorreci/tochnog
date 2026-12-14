@@ -1,7 +1,8 @@
 (C187, 2026-12-14: an incremental law {camclay_incremental} does not use the
  plastic loop, so its integration points must not be reported at the
  iteration cap. build_safe.sh checks that no "plastic iterations" warning is
- printed. Target: regression value of the GNU.)
+ printed. Target: regression value of the GNU,
+ changed on 2026-12-15 by C191.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -47,6 +48,6 @@ control_reset_value_constant    2  0.6
 control_timestep 20 0.01 0.1
 control_timestep_iterations 20 3
 target_item 1 -node_dof 1 -sigyy
-target_value 1 -119.737758632 1.e-6
+target_value 1 -118.262012518 1.e-6
 group_materi_plasti_incremental_fesubsteps 0 10
 end_data

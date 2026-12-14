@@ -1,7 +1,7 @@
 (C189, 2026-12-14: camclay_incremental with the default integration scheme
  {forward Euler with error control}. It aborted with free: invalid pointer.
- Reference: the same problem with 10000 fixed substeps, sigxx -61.1117897,
- sigyy -119.453392. incremental_printf must not read other yield values.)
+ Reference: the same problem with 10000 fixed substeps, sigxx -62.2093438,
+ sigyy -117.980126 {-61.1117897, -119.453392 before C191, 2026-12-15}. incremental_printf must not read other yield values.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -48,7 +48,7 @@ control_timestep 20 0.01 0.1
 control_timestep_iterations 20 3
 group_materi_plasti_incremental_printf 0 1
 target_item 1 -node_dof 1 -sigxx
-target_value 1 -61.1117897 0.005
+target_value 1 -62.2093438 0.005
 target_item 2 -node_dof 1 -sigyy
-target_value 2 -119.453392 0.01
+target_value 2 -117.980126 0.01
 end_data

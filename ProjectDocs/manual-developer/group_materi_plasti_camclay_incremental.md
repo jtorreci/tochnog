@@ -50,6 +50,20 @@
   in every call (checked: e equal to the state relation within 2e-4, first
   order in the substep).
 
+## Flow direction and consistency (C191, 2026-12-15)
+
+- `Camclay_incremental::give_matrix()` differentiates f numerically with
+  `give_f()`, where p0 depends on p at constant e. That normal is right for the
+  consistency and the intersection, but not for the flow: dg adds
+  M^2 kappa/(lambda-kappa) p0/3 to the normal components (constant p0).
+- e follows the total strain, so the consistency is
+  df/dsig C (d_ept - L dg) + df/de (1+e) tr(d_ept) = 0. The second term is the
+  new argument `dfdept` of `make_matrix_Cep()` (H = 0). It is exact for every
+  elasticity. Taking the hardening from the plastic strain assumes
+  K = (1+e) p / kappa: with E 40000 the stress left the yield surface by 3 %.
+- `Count::controll_plasti()` adds the same history term to the loading check.
+- `tskh` and `aitskh` pass no `dfdept` and have an empty `elastic_hisv()`.
+
 ## Hardcoded
 
 Error 1e-5 (absolute), 2 to 5000000 substeps, `LIMITF` 1e-5 (absolute) and
@@ -58,11 +72,5 @@ derivative step 1e-5 of the stress size.
 
 ## Pending
 
-- C191: `give_matrix()` differentiates f numerically with `give_f()`, where p0
-  depends on p at constant e. The flow direction then has the extra volumetric
-  part M^2 kappa/(lambda-kappa) p0. Adding M^2 kappa/(lambda-kappa) p0/3 to the
-  normal components for the plastic step gave the oedometer result of
-  `group_materi_plasti_camclay` (q 85.50 against 85.35). The intersection
-  iteration must keep the derivative at constant e.
 - The absolute tolerances depend on the units (compare C187).
 - `exit(1)` on input errors instead of `exit_tn_on_error()`.

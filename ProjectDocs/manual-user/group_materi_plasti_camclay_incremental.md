@@ -56,11 +56,6 @@ a constant Young's modulus p0 also changes in the elastic range. The stiffness i
 constant in a step, so large elastic steps raise p0: one step from p = 100 to 211
 moves it from 200 to 219.
 
-Known limitation (BACKLOG C191): outside isotropic stress the plastic flow
-direction differs from `group_materi_plasti_camclay`. Oedometer compression past
-yielding gives q = 101.5 instead of 85.4 (p 235.6 instead of 246.5). Use
-`group_materi_plasti_camclay` for such stress paths.
-
 ## Example
 
 ```
@@ -77,6 +72,9 @@ control_reset_value_constant 2 0.6
 
 ## Notes
 
+- Until 2026-12-15 (C191) the plastic flow direction was wrong outside isotropic
+  stress, without a warning. Oedometer compression past yielding gave q = 101.4
+  instead of 85.5, and the undrained critical state was not at q = M p.
 - Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
   soil yielded too early, without a warning: at p = 174 instead of 200 for a
   start at p = 100, and 11 % too low in p at the end of the compression.
@@ -87,5 +85,6 @@ control_reset_value_constant 2 0.6
   the number of threads, and `hisv1` could stay 0 or lag behind.
 - Tests: `camclay_incremental_default_scheme1`, `camclay_incremental_isotropic1`
   (analytic), `camclay_incremental_threads1`,
-  `camclay_incremental_group_controls1`, `camclay_incremental_elastic_void_ratio1`
-  (analytic).
+  `camclay_incremental_group_controls1`, `camclay_incremental_elastic_void_ratio1`,
+  `camclay_incremental_undrained1`, `camclay_incremental_stiff_young1`
+  (analytic), `camclay_incremental_oedometer1` (separate integration).

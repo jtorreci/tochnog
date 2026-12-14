@@ -4542,7 +4542,7 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — OPEN
+### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: one hex8, oedometer compression to 3 % from p 100, p0 200,
   `group_materi_elasti_camclay_poisson` 0.25, M 1, kappa 0.02, lambda 0.1. At the
@@ -4550,11 +4550,14 @@ Original report:
   Isotropic compression agrees. Also before C190.
 - **Cause**: `Camclay_incremental::give_matrix` (`plasti_i.cc`) differentiates f
   with p0 depending on p at constant e; the flow direction needs constant p0.
-- **Checked** (scratch build): with the correction M^2 kappa/(lambda-kappa) p0/3
-  on the normal components of the plastic step, p / q = 246.5 / 85.50.
-- **Next step**: apply it, with the oedometer comparison as a test. It changes
-  the references of the existing `camclay_incremental` tests.
-- **Severity**: MEDIUM (wrong stress without a warning). **Effort**: small.
+- **Corrected**: flow direction at constant p0, and consistency with the total
+  strain change of e, exact for every elasticity (the plastic-strain hardening
+  left the yield surface by 3 % with E 40000).
+- **Checked**: oedometer p / q = 246.50 / 85.50, a separate integration of the
+  equations gives 246.51 / 85.50; undrained critical state p = q = 114.87,
+  analytic (before 91.3 / 140).
+- **Tests**: `camclay_incremental_undrained1`, `camclay_incremental_oedometer1`,
+  `camclay_incremental_stiff_young1`. New references in four older tests.
 
 ### C190. `camclay_incremental` does not update the void ratio in elastic steps (C189 verifier, 2026-12-14) — RESOLVED (2026-12-15)
 
@@ -4571,7 +4574,6 @@ Original report:
 - **Test**: `camclay_incremental_elastic_void_ratio1` (analytic).
   `camclay_incremental_isotropic1` (analytic) and `camclay_incremental_threads1`
   have new references.
-- **Open**: C191 (flow direction).
 
 ### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — RESOLVED (2026-12-14)
 
@@ -5668,7 +5670,7 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C191 | C190 check (2026-12-15) | OPEN: `camclay_incremental` has the wrong plastic flow direction outside isotropic stress | MEDIUM | small |
+| C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
