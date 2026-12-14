@@ -1,11 +1,13 @@
 (F5 T3 B, BACKLOG C112: default cap of the plastic loop 20000 iterations
  per integration point, manual Professional 6.804. Copy of the sfnet
- test-2014 examp16 {Mohr-Coulomb foundation}: some integration points
- do not converge and reach the cap. Node 26 sigyy: -237309 with the cap
- 20000, -218129 with the old cap 1000, Professional 02-08-2026 -271692.
- F6 2026-12-07: one thread. The non-converged points amplify round-off,
- so the value depends on the thread count {-225129 on 2 threads,
- -201897 on 16}; the target pins the cap on a reproducible run.)
+ test-2014 examp16 {Mohr-Coulomb foundation, stresses in Pa}.
+ C187, 2026-12-14: build_safe.sh checks the cap in the warning at the end
+ of the run {maximum of 20000}; a few integration points still reach it.
+ Until then the test pinned node 26 sigyy -237309, a state with
+ integration points up to 17 % off the yield surface that changed with the
+ cap and with the thread count; with the relative yield tolerance the same
+ node gives -201625, Professional 02-08-2026 -271692.
+ One thread: the points that reach the cap amplify round-off.)
 
 echo -no
 number_of_space_dimensions 2
@@ -69,6 +71,4 @@ control_print_history         10  -post_line_dof 0 -sigyy
 
 target_item 1  -post_line_dof 0 -sigyy
 target_value 1 -1.1e6 1.e5
-target_item 2 -node_dof 26 -sigyy
-target_value 2 -237309. 2000.
 end_data

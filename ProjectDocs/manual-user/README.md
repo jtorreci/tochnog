@@ -45,7 +45,7 @@ page lists its own in "Differences with the Professional version".
 
 - [check_used](check_used.md) — report data items defined but never used.
 - [force_element_edge_multi_linear_factor_x](force_element_edge_multi_linear_factor_x.md) — multilinear x-factor for distributed edge forces.
-- [materi_plasti_maximum_iterations](materi_plasti_maximum_iterations.md) — limit plastic iterations: global record (manual 6.804, F5) and group_materi_plasti_maximum_iterations.
+- [materi_plasti_maximum_iterations](materi_plasti_maximum_iterations.md) — limit plastic iterations: global record (manual 6.804, F5) and group_materi_plasti_maximum_iterations; end-of-run warning and yield tolerance (C187).
 - [materi_displacement_relative](materi_displacement_relative.md) — relative displacement dof (reference re-synced on timestep change / reset).
 - [mesh_activate_gravity_time](mesh_activate_gravity_time.md) — gradual gravity activation (dams/dumping).
 - [strain_settlement_parameters](strain_settlement_parameters.md) — settlement creep strain model.

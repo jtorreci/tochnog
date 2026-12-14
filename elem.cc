@@ -120,6 +120,7 @@ void element_loop( void )
     array_set( node_inertia_materi, 0., (max_node+1)*MDIM );
   }
 
+  plasti_unconverged_pass_start();
   parallel_sys_routine( &parallel_element_loop );
 
   // The Professional (02-08-2026, probes c162) fills node_inertia at every

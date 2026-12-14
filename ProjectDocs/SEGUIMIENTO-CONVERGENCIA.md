@@ -35,6 +35,8 @@ suite sfnet, o un test propio. El registro completo:
 
 | Feature | Commit | Fecha | Verificación |
 |---------|--------|-------|--------------|
+| **C187: yield tolerance relative to the stress (principal-stress laws) and warning at the iteration cap** | `df74b42`, `6595e13` | 2026-12-14 | Instrumented corpus of 2060 inputs: sfnet `examp16` accepted points up to 17 % off the yield surface (tolerance 1e-6 absolute, stresses in Pa). Analytic test `plasti_tolerance_relative1` (`mohr_coul_near_edge2` in Pa; fails before). `materi_plasti_maximum_iterations_default1` checks the cap 20000 in the warning (owner approval). Corpus master against fix: only `examp10`, `examp16`, its copy and one diverging expected error change by more than 1e-6. |
+| **C186: `matrix_eigenvalues` independent of the units** | `2d4f350` | 2026-12-14 | Professional 02-08-2026, tension cut-off with E and strength scaled by 1 to 1e-4: sigyy / scale 0.5 in all; GNU before 0.363 from 1e-3 down, now 0.5. Test `group_materi_plasti_tension_small_stress1`. |
 | **C185 / MC-NEAR-EDGE-PRO: classic Mohr-Coulomb edge return for near-edge trials** | `83f36fc` | 2026-12-14 | 3D hex8 triaxial, phi = psi = 30 deg, c 1, linear elasticity, lateral rates 0.5 and 0.4999 (4 steps) or 0.49 (40 steps): GNU sigxx = sigzz -138.851 / -139.379 = analytic (before -139.36 / -220.68 and -139.38 / -153.66); Professional 02-08-2026 -138.851 / -138.884 and -139.726 / -139.379 (drifts, class D MC-NEAR-EDGE-PRO). Tests `mohr_coul_near_edge1/2`. C115 guards retargeted with owner approval: `group_materi_plasti_bounda_index1` -0.00744226066017, `group_materi_plasti_bounda_factor_index1` -0.0432466014214 (= run with phi and c reduced by hand). Class A guards `mmc_tension_vertex1/2` unchanged. |
 | **C185 / MC-EDGE-RETURN: classic Mohr-Coulomb two-plane (Koiter) return at a surface edge** | `7f0c957` | 2026-12-14 | Owner probe: axisymmetric single quad4, eptxx = eptzz 0.002, eptyy -0.004 from -100, E 100000, nu 0.25, phi 30 deg, c 1. Analytic and Professional 02-08-2026 (every step count): sigxx = sigzz = -138.8452994612, sigyy -420; psi 0: -59.30717967683 / -181.3856406463. GNU before: 4 steps sigzz -337.0814, 400 steps -140.3175; psi 0 -45.44 / -139.78 / -114.82. Not inherited: the law was added in `b315ade` (the GNU fork has only `_direct`); a scratch build of `b315ade` gives master's numbers on the probe without `control_reset` (-223.877 / -322.386 / -106.307, Professional -105.512 / -320 / -105.512). After: 1, 4, 40, 400, 4000 steps = analytic to 1e-6 (psi 0 to 1.4e-6). Lade (400 steps) -131.047913817 both = Professional to 1e-6 (was -133.161 / -131.274); Lade coarse steps differ (class B residual). RED/GREEN: `mohr_coul_edge_triaxial1/2` rc 1 -> 0. Guards: `mmc_tension_vertex1/2` (class A) equal to master to 3e-8, `mc_return_exact1/2` and `group_materi_plasti_bounda_index1` unchanged. Suite 1882 OK / 0 FALLO, audit_db_buffers exit 0. |
 | **F6 multithread correctness, unit 1: several threads = 1 thread up to round-off (node_mass leak, support-edge output, contact, post_point, routine stack)** | 99c6ba7 | 2026-12-07 | Owner: "dale, arrancamos F6 por la correctitud multihilo", "me vale con igual a 1 thread con un cierto redondeo" (odd/tasks/f6-multithread.md L1, L5). Local 1 vs 4 thread sweep of Professional test/other, test-2026, sfnet, test-2014 (scratch f6/ab.sh): one real race on the corpus (`node_force_inertia`: node_mass leaked to the next nodes, also with 1 thread); constructed probes for the hazards of the parallel-region map: support-edge strip, two bodies targets of each other. Fixes in dof.cc, elem.cc / area.cc, top.cc + sysposix.cc / sysother.cc (serial contact), post.cc, initia.cc / tochnog.h. Tests `node_mass_per_node_threads1` / `_threads4`, `support_edge_normal_force_threads1`, `contact_both_targets_threads1` (RED on the base, GREEN). Differential 1 thread base / new over the same corpus: only `node_force_inertia` changes. Remaining 1 vs 4 differences: round-off amplified (singular GiD probe model, plastic collapse, safety ratio 1/0, adaptive steps). Suite 1719 OK. |
@@ -834,7 +836,7 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 - [x] `bounda_time_until_data` — implementada (lote bounda 2026-09-01; ver registro de verificación)
 - [x] `bounda_time_until_value_minimum` — implementada (lote bounda 2026-09-01; ver registro de verificación)
 - [x] `bounda_time_user` — presente en el GNU
-- [ ] `bounda_time_until_value` (variante 3 valores del corpus 02-08-2026) — registrada como keyword conocida; consumo PENDIENTE (el binario 25-10-2023 la rechaza, no verificable)
+- [x] `bounda_time_until_value` — resuelta: desconocida también para la Professional 02-08-2026, con aviso (`0abaf52`, `95c91a8`, 2026-12-08)
 
 ### bounda_water (1/1)
 
@@ -2200,7 +2202,7 @@ Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto 
 - [x] `node_boundary` — presente en el GNU
 - [x] `node_bounded` — presente en el GNU
 - [x] `node_bounded_index` — implementada (F5 T2 V4, 2026-11-02; = Professional)
-- [ ] `node_convection_apply` — PARCIAL: registrado+parseado, sin comportamiento (requiere cirugía de options_convection por nodo)
+- [x] `node_convection_apply` — implementada, = Professional (C163, `0abaf52`, 2026-12-08)
 - [x] `node_damping` — presente en el GNU
 - [x] `node_deformed_mesh` — presente en el GNU
 - [x] `node_dof` — presente en el GNU
@@ -2211,7 +2213,7 @@ Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto 
 - [x] `node_geometry_present` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `node_inertia` — Sprint 8 (2026-08-24; record calculado m·(a+g), fuente del d'alembert)
 - [x] `node_mass` — presente en el GNU + FIX data_length=1→ndim (Sprint 8: en 2D/3D el parser se atragantaba — inutilizable desde los orígenes)
-- [ ] `node_mesh` — PARCIAL: registrado+parseado, sin consumidor del record `mesh` por nodo en el GNU
+- [x] `node_mesh` — implementada, = Professional salvo la mezcla de nodos en un elemento (C163, `0abaf52`, 2026-12-08; clase B C163-NODE-MESH-MIXED)
 - [x] `node_rhside` — presente en el GNU
 - [x] `node_slide` — Sprint 8 (2026-08-24; membresía aditiva en slide.cc; verificación física pendiente de modelo dedicado — smoke test)
 - [x] `node_start_refined` — presente en el GNU (OCR "node_start_re")

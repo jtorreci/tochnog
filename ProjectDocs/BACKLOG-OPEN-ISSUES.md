@@ -4474,6 +4474,83 @@ Original report:
   Still open: the outer near-edge zone (lateral rate about 0.3) keeps the
   one-plane return; widening the rule breaks `mmc_tension_vertex1/2`.
 
+### C186. `matrix_eigenvalues`: an absolute threshold gives wrong principal stresses for small numbers (2026-12-14) — RESOLVED (2026-12-14)
+
+- **Found**: trace of the unconverged plastic returns of sfnet `examp10`
+  (C187). `math.cc` took the reduced cubic invariant q as zero for
+  |q| < 1e-10 (code of 2016). q has the units of the stress cubed: uniaxial
+  stresses below 1.1e-3 (e.g. GPa) gave 0.911 s, 0.333 s, -0.244 s.
+- **Evidence**: one quad4, `group_materi_plasti_tension`, E and strength
+  scaled by 1, 1e-2, 1e-3, 1e-4: sigyy / scale GNU 0.5, 0.5, 0.363, 0.363;
+  Professional 02-08-2026 0.5 for all.
+- **Resolution**: the test is removed; only p = 0 (three equal values) is
+  special. Hardsoil keeps its earlier private scaling of the strain (removing
+  it only moves round-off). Test
+  `group_materi_plasti_tension_small_stress1`.
+- **Severity**: MEDIUM (silent, depends on the units). **Effort**: cheap.
+
+### C187. The plastic return can end unconverged without notice; the yield tolerance is absolute (2026-12-14) — RESOLVED (2026-12-14)
+
+- **Found**: nothing checked `plasti_found` after the plastic loop.
+  Instrumented corpus (2060 inputs; ten large Professional models stopped at
+  150 s): sfnet `examp16`, its copy
+  `materi_plasti_maximum_iterations_default1` and `examp10` accepted
+  unconverged points, with f up to 17 % of the stress; two more inputs do so
+  on purpose (cap 1, a diverging expected error).
+- **Cause**: `examp10` C186. `examp16`: `EPS_F` 1e-6 is absolute; with
+  stresses of 3e5 Pa the round-off of the principal stresses (~1e-10
+  relative) is above it. A converged return was restarted until the 20000
+  iterations were used up and the iterate at that moment was kept. Also one
+  Mohr-Coulomb element in Pa reached the cap in most steps.
+- **Resolution**: tolerance max(1e-6, 1e-9 |sig|) for the laws written in
+  principal stresses, and a warning at the end of the run with the number of
+  steps, points, last time and element. `examp16`: 2 steps with one point
+  each remain (93 point updates before), less than half the run time.
+- **Corpus** (2050 inputs, master against the fix): only `examp10`, `examp16`,
+  `materi_plasti_maximum_iterations_default1` and the diverging
+  `nonlocal_name_other_law_error1` change by more than 1e-6.
+- **Tests**: `plasti_tolerance_relative1` (new);
+  `materi_plasti_maximum_iterations_default1` now checks the cap in the
+  warning (owner approval 2026-12-14) instead of node 26 sigyy -237309, an
+  unconverged value (-201625 now).
+- **Verifier (2026-12-14)**: two defects of the first version corrected.
+  (1) The incremental laws were reported as unconverged although they do not
+  use the loop. (2) In a group with several laws the tolerance of the law with
+  the largest f also covered laws whose f is not a stress: hardsoil with
+  compression in Pa, sigxx -1975529 instead of -1944948. Each law is now
+  checked with its own tolerance. Tests `plasti_cap_warning_incremental1`,
+  `plasti_tolerance_multi_law1`.
+- **Not changed**: the absolute floor 1e-6 also dominates for strengths close
+  to 1e-6; the Professional gives the same values there.
+- **Known limit**: `matsuokanakai` (f is the stress cubed) keeps the absolute
+  tolerance and in Pa often reaches the cap; the stresses are usually right
+  (3e-8) and the run now warns.
+- **Open**: node 26 of that foundation is -271692 in the Professional; not
+  explained. The membrane loop has no report at its cap.
+- **Severity**: MEDIUM. **Effort**: medium.
+
+### C188. Classic Mohr-Coulomb is erratic at the tensile apex (2026-12-14) — OPEN
+
+- **Found**: scale probe of C186. One quad4, plane strain, E 1000, nu 0.2,
+  `group_materi_plasti_mohr_coul` phi 0.5, c 0.3, psi 0.1, biaxial tension
+  (eptxx 1e-3, eptyy 4e-4, 10 steps). Apex c cot(phi) = 0.549. sigxx / sigyy /
+  sigzz after C186: 0.485 / 0.420 / 0.367; with E and c times 1e-2
+  0.539 / 0.533 / 0.543, times 1e-4 0.641 / 0.641 / 0.641. Professional
+  02-08-2026 0.557 / 0.571 / 0.571 (0.558 / 0.573 / 0.574 times 1e-4), also
+  off the apex.
+- **Next step**: an apex return for the classic law, with the analytic apex as
+  the target. A tension cut-off in the group avoids the state.
+- **Severity**: MEDIUM. **Effort**: medium.
+
+### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — OPEN
+
+- **Found**: one hex8 from -100, `group_materi_plasti_camclay_incremental 0
+  1.0 0.02 0.1 2.0`, no `group_materi_plasti_incremental_fesubsteps`: the run
+  stops with `free(): invalid pointer`. Also before C186 / C187. With
+  `fesubsteps` 10 it runs (`plasti_cap_warning_incremental1`).
+- **Next step**: AddressSanitizer build of the error-control scheme.
+- **Severity**: MEDIUM (crash). **Effort**: unknown.
+
 ### C180. A `control_repeat` re-entry keeps the start velocities of the previous step (B6 probes, 2026-12-10) — RESOLVED (2026-12-10)
 
 - **Found**: B6 (`ho_mech3` without remeshing). Professional 02-08-2026:
@@ -5540,6 +5617,10 @@ Original report:
 | C175 | until probes | `post_node` length 4: a `-ra -from a -to b -ra` node range stops with "Length too small" (Professional accepts) — RESOLVED 2026-12-08 (= Professional) | LOW | small |
 | C176 | C133 probe c133i (2026-12-10) | `control_mesh_generate_interface`: the Professional works on SHARED nodes (same node numbers): it duplicates them for the first-side group (new nodes after the highest, that element reconnected) and writes {new side, original side} (quad4 shared: element 1 -quad4 1 3 19 20, interface -quad4 19 20 7 9, stress -0.8333; quad9 shared: interface -quad6 19 20 21 7 8 9). With already duplicated coincident nodes it generates nothing. The GNU does the opposite: coincident nodes only, and on shared nodes it writes a degenerate interface (-quad4 7 9 7 9, stress 0). Also: quadratic faces give native -quad6 in the Professional (the GNU splits into linear pieces); `control_mesh_generate_interface` implies the 6.158 conversion of the non-interface elements (prism15 -> prism18 without control_mesh_convert, and convert + generate with the same index is an error); prism15 / prism18 blocks get no interface (manual 6.190 "other situations")  — RESOLVED 2026-12-10: shared-node mode = Professional (records equal on 24 probes, other/genera3, other/genera4, tutorial_4 generation; tet10 gives -prism12), coincident mode kept as class C GENERATE-INTERFACE-COINCIDENT | HIGH | medium/large |
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
+| C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
+| C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
+| C189 | C187 verifier (2026-12-14) | OPEN: `camclay_incremental` with the default error-control scheme aborts with free(): invalid pointer | MEDIUM | unknown |
+| C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
 | C183 | C164 probes (2026-12-11) | RESOLVED 2026-12-11: GNU visco return converged on lambda = rate(f) (Macaulay rate, Illinois, cap 30); the Professional is not converged for E eta dt > ~1, class D C183-VISCO-RETURN | LOW | medium |

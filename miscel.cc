@@ -1532,6 +1532,7 @@ void exit_tn( long int print_database_type )
   if ( any_runtime ) {
     pri( "*** Runtime file used in calculation. ***" );
   }
+  plasti_unconverged_report();
 
   if ( print_database_type==-RESTART ) {
     print_restart( -1 );

@@ -19,7 +19,6 @@
 
 #include "tochnog.h"
 
-#define EPS_Q 1.e-10
 #define EPS_DET 1.e-10
 
 void array_add( double a[], double b[], double c[], long int n )
@@ -517,14 +516,19 @@ void matrix_eigenvalues( double mat[], double eigenvalues[] )
   t = -I3;
   p = (3.*s-r*r)/3.;
   q = 2.*r*r*r/27. - r*s/3. + t;
-  if ( scalar_dabs(q)<EPS_Q ) {
-    y0 = -sqrt(scalar_dabs(p));
-    y1 = +sqrt(scalar_dabs(p));
-    y2 = 0.;
-  }
-  else {
-    bigR = sqrt(scalar_dabs(p)/3.); if ( q<0. ) bigR = -bigR;
-    tmp = q/(2.*bigR*bigR*bigR);
+    // Three equal eigenvalues (p 0) are the only singular case of the
+    // trigonometric solution; q 0 gives phi = pi/2. Until C186 an absolute
+    // test |q|<1e-10 took q 0 here: q has the units of mat cubed, so every
+    // matrix with small entries (a stress below ~1e-3, a plastic strain)
+    // got wrong eigenvalues (uniaxial s: 0.911 s, 0.333 s, -0.244 s).
+  bigR = sqrt(scalar_dabs(p)/3.);
+  tmp = 2.*bigR*bigR*bigR;
+  if ( tmp>0. ) {
+    if ( q<0. ) {
+      bigR = -bigR;
+      tmp = -tmp;
+    }
+    tmp = q/tmp;
     if ( tmp<-1. ) tmp = -1.;
     if ( tmp>+1. ) tmp = +1.;
     phi = acos(tmp);
