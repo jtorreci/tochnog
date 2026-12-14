@@ -70,16 +70,27 @@ static double visco_power_rate( double eta, double f, double f_ref,
 // or to a blend set by round-off inside the difference step, and the
 // return keeps it after the principal order flips: the triaxial test
 // with sigxx = sigzz gave sigzz -337.08 instead of -138.85 in 4 steps.
-// Here a trial stress ON an edge (two principal stresses equal within
-// EPS_MC_EDGE_BAND) is first returned on the plane of its own order
+// Here the trial stress is first returned on the plane of its own order
 // (principal space, elastic stiffness D_ij = C_iijj in the principal
-// axes). When that keeps the order, or the trial is off the edges, the
-// generic direction stays (face return, MC-RETURN-PRO and MC-VERTEX-ZZ
-// unchanged). When the order flips, the stress belongs to the edge: Koiter's rule with the two planes that meet there,
+// axes). When that keeps the order, the generic direction stays (face
+// return, MC-RETURN-PRO unchanged). When the order flips, the stress
+// belongs to the edge: Koiter's rule with the two planes that meet there,
 // both multipliers from f_a = f_b = 0 along the return, gives the
 // direction g_a n_a + g_b n_b (written back in the global axes). The apex
 // (both orders flip) and a singular or negative 2x2 solution keep the
 // generic direction. Returns 1 when dir was replaced.
+// Which trials take the edge (C185 near-edge residual, 2026-12-14): a
+// trial ON an edge (two principal stresses equal within EPS_MC_EDGE_BAND),
+// and a trial off it whose one-plane return overshoots the edge by more
+// than the trial's own distance to it (the inner half of Koiter's edge
+// region: sigxx 0.4999 / 0.5 triaxial, 4 steps, -220.68 before, analytic
+// -138.85 now). In the outer half (overshoot <= distance) the generic
+// return stays: with the lagged equilibrium of mmc_tension_vertex1/2
+// (two iterations per step, elastic global stiffness) the first plastic
+// step's last pass has a trial 2.57 below the edge that the one-plane
+// return overshoots by 0.93; an edge return there leaves a plastic eppzz
+// that never goes back (sigzz 6.81 instead of 0, MC-VERTEX-ZZ), while the
+// generic return lets the equilibrium iterations correct the free sigyy.
 #define EPS_MC_EDGE_ORDER 1.e-10
 // relative band of an edge trial: the step EPS_SIG of the generic central
 // difference (plasti.cc), inside which that gradient blends the planes
@@ -89,13 +100,14 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
 
 {
-  long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, ldum=0, edge=0;
+  long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, ldum=0, edge=0,
+    on_edge=0;
   double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
     d[MDIM], v[MDIM*MDIM], s[MDIM], vs[MDIM*MDIM], sig_work[MDIM*MDIM],
     D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], a_b[MDIM], n_b[MDIM],
     Dn_a[MDIM], Dn_b[MDIM], s_new[MDIM], n_p[MDIM], f_a=0., f_b=0.,
     den=0., g=0., tol=0., band=0., m11=0., m12=0., m21=0., m22=0., det=0.,
-    g_a=0., g_b=0., plasti_data[DATA_ITEM_SIZE];
+    g_a=0., g_b=0., overshoot=0., gap=0., plasti_data[DATA_ITEM_SIZE];
   long int order[MDIM];
 
   if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
@@ -127,15 +139,10 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   }
   tol = EPS_MC_EDGE_ORDER * ( scalar_dabs(s[0]) + scalar_dabs(s[1]) +
     scalar_dabs(s[2]) + c );
-    // only a trial ON an edge (two principal stresses equal within the
-    // central-difference step of the generic gradient). A trial off the
-    // edge keeps the generic return even when its one-plane return
-    // crosses the edge: with a lagged global equilibrium (one iteration
-    // per step, mmc_tension_vertex1/2) the closest-point edge return of
-    // an unconverged strain leaves a plastic eppzz that never goes back
-    // (sigzz 6.81 instead of 0, MC-VERTEX-ZZ).
+    // a trial ON an edge: two principal stresses equal within the
+    // central-difference step of the generic gradient
   band = EPS_MC_EDGE_BAND * array_size( sig, MDIM*MDIM );
-  if ( s[0]-s[1]>band && s[1]-s[2]>band ) return 0;
+  on_edge = !( s[0]-s[1]>band && s[1]-s[2]>band );
 
     // elastic stiffness in the principal axes
   for ( i=0; i<MDIM; i++ )
@@ -166,6 +173,15 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   else if ( s_new[1]>s_new[0]+tol ) edge = 1; // sigma1 = sigma2 (compression)
   else if ( s_new[2]>s_new[1]+tol ) edge = 2; // sigma2 = sigma3 (extension)
   else return 0; // face: the order holds
+    // a trial off the edge: only when the one-plane return overshoots the
+    // edge by more than the trial's distance to it (inner half of the
+    // edge region); the outer half keeps the generic return (MC-VERTEX-ZZ,
+    // see above)
+  if ( !on_edge ) {
+    if ( edge==1 ) { overshoot = s_new[1] - s_new[0]; gap = s[0] - s[1]; }
+    else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
+    if ( overshoot<=gap ) return 0;
+  }
   if ( edge==1 ) {
       // second plane: sigma_max = s[1], sigma_min = s[2]
     a_b[0] = 0.; a_b[1] = ka; a_b[2] = -ma;

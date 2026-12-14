@@ -5,7 +5,12 @@
  node 3 = the run with element 2 given phi and c times 2/3 explicitly, in
  both programs (the GNU and Professional Mohr-Coulomb returns differ, class
  A MC-RETURN-PRO). Before C115 the GNU reduced both elements: node 1
- sigxy 0.660317.)
+ sigxy 0.660317.
+ C185 near-edge return, 2026-12-14: element 2 has a near-edge trial;
+ node 3 sigxy retargeted from -0.011713544198 (one-plane return) to the
+ two-plane edge return -0.00744226066017. Professional -0.0153359252283
+ (class D MC-NEAR-EDGE-PRO). The explicit-reduction run still gives the
+ same value.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -39,5 +44,5 @@ control_timestep 0 0.1 1.
 target_item 0 -node_dof 1 -sigxy
 target_value 0 0.916666666667 1.e-9
 target_item 1 -node_dof 3 -sigxy
-target_value 1 -0.011713544198 1.e-9
+target_value 1 -0.00744226066017 1.e-9
 end_data

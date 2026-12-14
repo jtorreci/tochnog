@@ -1475,6 +1475,8 @@ run_ok "$T2026" group_materi_elasti_lade_step1   # C119 (2026-12-09): end-of-ste
 run_ok "$T2026" group_materi_elasti_lade_mohr_coul1   # C119 verifier: Lade + Mohr-Coulomb, no end-of-step Lade passes; MC-EDGE-RETURN: sigxx = sigzz, Pro
 run_ok "$T2026" mohr_coul_edge_triaxial1   # MC-EDGE-RETURN (2026-12-14): triaxial-compression edge, associated, analytic = Pro
 run_ok "$T2026" mohr_coul_edge_triaxial2   # MC-EDGE-RETURN: psi 0, Pro
+run_ok "$T2026" mohr_coul_near_edge1   # C185 (2026-12-14): 3D trial near the edge (lateral rate 0.4999), 4 steps, analytic
+run_ok "$T2026" mohr_coul_near_edge2   # C185: lateral rate 0.49, 40 steps, analytic
 run_ok "$T2026" post_bounda_force_summed1   # C162 (2026-12-09): bounda_force summed, Pro
 run_ok "$T2026" group_materi_plasti_bounda_camclay1
 run_ok "$T2026" group_materi_plasti_bounda_hardsoil1
