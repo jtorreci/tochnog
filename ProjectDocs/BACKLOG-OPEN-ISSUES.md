@@ -4542,6 +4542,23 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
+### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — OPEN
+
+- **Found**: one hex8, `group_materi_elasti_poisson` 0.5: all stresses are `nan`
+  and the run ends without a message. The Professional stops with "Error, illegal
+  poisson ratio detected."
+- **Next step**: find the limits of the Professional and add the same input error.
+- **Severity**: MEDIUM. **Effort**: small.
+
+### C193. A `nan` result satisfied `target_value` (C192 test, 2026-12-15) — RESOLVED (2026-12-15)
+
+- **Found**: the C192 test passed with a binary that gives `nan`.
+- **Cause**: `exit_tn` (`miscel.cc`) tested value<min or value>max, both false for
+  `nan`.
+- **Corrected**: the value must be inside the range. No other test of the suite
+  relied on it (1901 checks OK).
+- **Test**: `target_value_nan1`.
+
 ### C192. Incremental laws: `nan` or wrong stress in a large step (C190 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: 155 random large-step inputs of `camclay_incremental`: 3 failed
@@ -5682,6 +5699,8 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
+| C194 | C193 check (2026-12-15) | OPEN: `group_materi_elasti_poisson` 0.5 gives `nan` without a message; the Professional stops with an input error | MEDIUM | small |
+| C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |

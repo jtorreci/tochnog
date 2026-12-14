@@ -20,7 +20,7 @@ page lists its own in "Differences with the Professional version".
 
 ## Checks and diagnostics (P1)
 
-- [check_target](check_target.md) — neglect target records (run without target errors).
+- [check_target](check_target.md) — neglect target records (run without target errors). A `nan` result never meets a target (C193).
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.

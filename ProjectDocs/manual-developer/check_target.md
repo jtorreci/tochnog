@@ -19,7 +19,9 @@
 
 - The target check lives inside `exit_tn()` (`miscel.cc`), iterating the
   `target_item` / `target_value` records and comparing each against the
-  referenced data item with a tolerance.
+  referenced data item with a tolerance. The floating point comparison is written
+  as `!( value>=min && value<=max )`, so a `nan` is not correct (C193, 2026-12-15;
+  test `target_value_nan1`).
 - The only difference in behaviour is the branch inside the `!correct` block:
   `-YES` writes an error to `tn.log` and exits; `-NO` writes a "Note"
   (`check_target -no`) to `tn.log` and keeps going. The message text is

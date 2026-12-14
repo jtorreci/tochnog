@@ -5024,6 +5024,17 @@ run_ok "$T2026" camclay_incremental_oedometer1   # C191: separate integration of
 run_ok "$T2026" camclay_incremental_stiff_young1   # C191: stress stays on the yield surface
 run_ok "$T2026" camclay_incremental_intersection1   # C192: large step, nan before
 run_ok "$T2026" camclay_incremental_intersection2   # C192: large step, wrong finite stress before
+# C193: a nan result does not satisfy a target_value (rc=1, nan in tn.log)
+NAN_DIR=$(mktemp -d)
+cp "$T2026/target_value_nan1.dat" "$NAN_DIR/"
+( cd "$NAN_DIR" && ulimit -v "$TN_MEMLIMIT_KB" &&
+  timeout 60 "$REPO_DIR/build/$TN_BIN" target_value_nan1.dat > out 2>&1 )
+NAN_RC=$?
+if [ "$NAN_RC" = "1" ] && grep -q "actual value is -\{0,1\}nan" "$NAN_DIR/tn.log"; then
+  check_ok "target_value_nan1 (rc=1, nan rejected by target_value)"
+else
+  check_fail "target_value_nan1" "rc=$NAN_RC, expected rc=1 and a nan in tn.log"
+fi
 run_ok "$T2026" plasti_cap_warning_incremental1   # C187: incremental law, no plastic loop
 if grep -q "plastic iterations reached" /tmp/plasti_cap_warning_incremental1_safe.out; then
   check_fail "plasti_cap_warning_incremental1" "false iteration-cap warning"

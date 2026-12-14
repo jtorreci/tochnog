@@ -1652,8 +1652,9 @@ void exit_tn( long int print_database_type )
           }
           else {
             dbl_data = db_dbl( data_item_name, data_item_index, VERSION_NORMAL );
-            if ( dbl_data[number]<(value-tolerance) ||
-                 dbl_data[number]>(value+tolerance) ) correct = 0;
+              // C193: written so that a nan is not correct
+            if ( !( dbl_data[number]>=(value-tolerance) &&
+                    dbl_data[number]<=(value+tolerance) ) ) correct = 0;
           }
           if ( !correct ) {
             if ( check_target==-YES ) {

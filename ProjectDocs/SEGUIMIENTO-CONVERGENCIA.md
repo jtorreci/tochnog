@@ -35,6 +35,7 @@ suite sfnet, o un test propio. El registro completo:
 
 | Feature | Commit | Fecha | Verificación |
 |---------|--------|-------|--------------|
+| **C193: `target_value` rejects a `nan` result** | pending | 2026-12-15 | One hex8 with an overflowing stiffness: exit code 1 (before 0). Test `target_value_nan1`; full suite without other changes. |
 | **C192: bounded search of the yield surface intersection in the incremental laws** | `538466a` | 2026-12-15 | GNU extension, no Professional reference. 155 random large-step inputs: 2 failed before, 0 now; `tskh` / `aitskh` unchanged in 16 runs. Tests `camclay_incremental_intersection1` and `2` against small steps (fail before). |
 | **C191: flow direction and consistency of `camclay_incremental`** | `531061b` | 2026-12-15 | GNU extension, no Professional reference. Undrained critical state p = q = 114.87, analytic (before 91.3 / 140); oedometer p / q 246.50 / 85.50 against 246.51 / 85.50 of a separate integration. Tests `camclay_incremental_undrained1`, `camclay_incremental_oedometer1`, `camclay_incremental_stiff_young1` (all fail before). |
 | **C190: void ratio of `camclay_incremental` in elastic steps** | `af3e443` | 2026-12-15 | GNU extension, no Professional reference. Isotropic compression from p 100 with p0 200: p 269.94 against 269.91 of `group_materi_plasti_camclay` and 269.95 analytic (before 239.73). Analytic test `camclay_incremental_elastic_void_ratio1` (fails before). |
