@@ -4542,6 +4542,19 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
+### C190. `camclay_incremental` does not update the void ratio in elastic steps (C189 verifier, 2026-12-14) — OPEN
+
+- **Found**: one hex8, elastic oedometer compression with 2 % volume strain:
+  e (`hisv0`) stays at 0.35. p0 follows from e and p, so after elastic
+  compression the yield surface is too small. Also before C189.
+- **Cause**: `Forw_eul_substep::calc_results` (`plasti_i.cc`) updates the
+  history only in plastic steps. By code reading the elastic part of a step
+  that crosses the surface is missing too. `tskh` / `aitskh` use the same
+  scheme; not measured.
+- **Next step**: measure the three laws and update e in elastic steps. No
+  Professional reference; analytic check with the swelling line.
+- **Severity**: MEDIUM (wrong yield stress without a warning). **Effort**: small.
+
 ### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — RESOLVED (2026-12-14)
 
 - **Found**: one hex8 from -100, `group_materi_plasti_camclay_incremental 0
@@ -5637,6 +5650,7 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
+| C190 | C189 verifier (2026-12-14) | OPEN: `camclay_incremental` does not update the void ratio in elastic steps | MEDIUM | small |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |

@@ -46,7 +46,9 @@ from 100 to 164 in 10 steps ends 1 % below the compression line
 `p = exp((N-1-e)/lambda)`, in 200 steps 0.05 %.
 
 `hisv1` is updated only in plastic steps: it keeps its initial value (0 if not
-given) until the first yielding.
+given) until the first yielding. `hisv0` (e) is also updated only in plastic
+steps: the elastic volume change is missing in e (BACKLOG C190), so start close
+to the yield surface.
 
 ## Example
 
