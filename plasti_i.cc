@@ -118,6 +118,7 @@ struct F_euler_errorc_data {
 		inicialize();
 	}
 	void inicialize();
+	void set_default_controls();
 };
 
 enum Num_pl_model {
@@ -201,17 +202,21 @@ struct Tskh_general_plasti : Plasti_rule {
 
 /**********************end header***********************************************/
 
-vector<Plasti_rule*> vector_plasti;
-vector<Count*> countv;
-Integration_scheme ischem;
+// C189: plasti_incr works on this state and runs in the element loop, so
+// every thread needs its own copy. The constructor of vari stores the
+// addresses of the models of the same thread in vector_plasti; keep this
+// order of definition.
+static thread_local vector<Plasti_rule*> vector_plasti;
+static thread_local vector<Count*> countv;
+static thread_local Integration_scheme ischem;
 
-Camclay_incremental camclay_incr;
-Tskh_general_plasti tskh_ai_pl(tskh_genai);
-Tskh_general_plasti tskh_std_pl(tskh_std);
+static thread_local Camclay_incremental camclay_incr;
+static thread_local Tskh_general_plasti tskh_ai_pl(tskh_genai);
+static thread_local Tskh_general_plasti tskh_std_pl(tskh_std);
 
-//accesible for everyone
-Variable vari;	
-F_euler_errorc_data errorc;	
+//accesible for everyone in this file
+static thread_local Variable vari;
+static thread_local F_euler_errorc_data errorc;
 
 void Variable :: inicialize() {
 	array_set(sig, 0, MDIM*MDIM);
@@ -260,6 +265,10 @@ void F_euler_errorc_data :: inicialize() {
 	array_set(single_lambda, 0, MDIM*MDIM);
 	array_set(double_lambda, 0, MDIM*MDIM);
 	largeerror=true;
+	set_default_controls();
+}
+
+void F_euler_errorc_data :: set_default_controls() {
 	num_substeps=1;
 	max_substeps=5000000;
 	min_substeps=2;
@@ -317,6 +326,10 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	countv.push_back(&f_euler_errorc);
 	countv.push_back(&forw_eul_substep);
 	countv.push_back(&forward_euler);
+
+		// C189: the controls of another group must not stay active
+	errorc.set_default_controls();
+	vari.usematrix=-NO;
 
 	//ischem=forward_eul;		// not in use actually - without substeps
 	ischem=f_euler_errorcont;	// default with error 0.00001
@@ -380,7 +393,12 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	      db( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, &printf, ddum, ldum, 
 	        VERSION_NORMAL, GET );
 	      if ( printf==element && !find_local_softvar) 
-	      	cout<<vari.f<<" "<<vari.other_f[0]<<" "<<vari.other_f[1]<<endl;
+	      {
+		cout<<vari.f;
+			// empty for camclay_incremental (C189)
+		for(int i=0; i<int(vari.other_f.size()); i++) cout<<" "<<vari.other_f[i];
+		cout<<endl;
+	      }
 	}
 
 		//Feeding output
@@ -395,7 +413,8 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		new_hisv[i]=vari.hisv[i];	 
 	new_f=vari.f;
 	
-	if(new_f>0) new_substeps=errorc.num_substeps;
+		// C189: not new_f>0, its sign is round-off on the yield surface
+	if(vari.plasti) new_substeps=errorc.num_substeps;
 	else new_substeps=1;
 	
 	array_move(&vari.matrix_Cep[0][0][0][0], &Cep_cons[0][0][0][0], MDIM*MDIM*MDIM*MDIM);
@@ -690,10 +709,15 @@ void Plasti_rule :: make_matrix_Cep (double df[], double dg[], double H,
 /***************************MODELS***********************************************/
 /******** Cam-Clay -- incremental solution for comparison with iterative ********/
 
-void Camclay_incremental::inic_hisv(double hisv[], bool /*only_substep*/) {
-	array_set(df, 0, 9);
-	vari.hisv.push_back(hisv[0]);
-	vari.hisv.push_back(hisv[1]);
+void Camclay_incremental::inic_hisv(double hisv[], bool only_substep) {
+		// C189: the error-control scheme calls this again for each substep
+		// with the history already in vari.hisv (hisv is then a dummy of
+		// length 1). give_f and give_matrix read vari.hisv directly.
+	if(!only_substep) {
+		array_set(df, 0, 9);
+		vari.hisv.push_back(hisv[0]);
+		vari.hisv.push_back(hisv[1]);
+	}
 }
 
 void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], double d_epp[9],
@@ -720,8 +744,10 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double devp = (d_eppd[0]+d_eppd[4]+d_eppd[8]);
 	double de = dev*(1.+e);
 	double dp0 = devp * p0 * (1.+e)/(lambda-kappa);
-	e += de;
-	p0 += dp0;
+		// C189: the hardening of d_epp belongs to the update after a step. A
+		// yield check uses the current state: there vari.d_epp still holds
+		// the increment of the previous substep, point or element.
+	if(recount_hisv) p0 += dp0;
 	double q = sqrt( 
         	0.5*( scalar_square(geo_sigd[0]-geo_sigd[4])+
          	     scalar_square(geo_sigd[4]-geo_sigd[8])+
@@ -734,7 +760,8 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 
 	if(recount_hisv) {	
 	        vari.hisv[0] += de;
-        	if (vari.f>0) vari.hisv[1] = p0;
+		// not f>0: on the yield surface the sign of f is round-off
+        	if (vari.plasti) vari.hisv[1] = p0;
 	}
 }
 
