@@ -42,7 +42,8 @@ pool (`sysposix.cc`, 9f9e87c) and serial Bi-CG CSR products below
 every suite input runs on all CPUs; one test is pinned to `processors 1`:
 `materi_plasti_maximum_iterations_default1` (examp16 copy, non-converged
 plastic points; node 26 sigyy -237309 / -225129 / -201897 on 1 / 2 / 16
-threads).
+threads until C187, 2026-12-14; -201625 on 1 thread since, with the yield
+tolerance relative to the stress).
 
 ## Pending
 

@@ -2754,6 +2754,9 @@ void      parallel_solve_iterative_bicg_element( void );
 void      parallel_solve_iterative_bicgs_element( void );
 void      parallel_sys_initialize( void );
 void      parallel_sys_lock( void );
+void      plasti_unconverged_pass_start( void );
+void      plasti_unconverged_report( void );
+void      plasti_unconverged_step_end( double time_current );
 void      parallel_sys_next_of_loop( long int next_of_loop[], 
             long int max_loop, long int &nloop, long int &ithread );
 void      parallel_sys_routine( void (*routine)(void) );

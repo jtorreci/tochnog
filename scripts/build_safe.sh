@@ -5001,6 +5001,18 @@ run_ok "$T2026" materi_plasti_maximum_iterations2
 expected_error_ok "$T2026" materi_plasti_maximum_iterations_error1
 # C112: default cap 20000 (examp16 copy; integration points reach the cap).
 run_ok "$T2026" materi_plasti_maximum_iterations_default1
+# C187 (2026-12-14): the end-of-run warning names the default cap 20000
+if grep -q "plastic iterations reached the maximum of 20000 in" /tmp/materi_plasti_maximum_iterations_default1_safe.out; then
+  check_ok "materi_plasti_maximum_iterations_default1 (warning with the default cap 20000)"
+else
+  check_fail "materi_plasti_maximum_iterations_default1" "no warning with the default cap 20000"
+fi
+run_ok "$T2026" plasti_tolerance_relative1   # C187: near_edge2 in Pa, analytic
+if grep -q "plastic iterations reached" /tmp/plasti_tolerance_relative1_safe.out; then
+  check_fail "plasti_tolerance_relative1" "plastic iterations reached the cap"
+else
+  check_ok "plasti_tolerance_relative1 (no iteration-cap warning)"
+fi
 # F5 T3 C1: hypoplasticity substepping switch (6.803 global, 6.149 per
 # timestep index) and minimum void ratio (6.715); targets = Professional
 # 02-08-2026 on the same inputs (copies of its other/hypo1 and hypo7).

@@ -185,6 +185,9 @@
   only; enabled for Mohr-Coulomb in a probe (2026-12-14) they broke the
   return (eppxx 0, sigxx +760.9), so they stay off. See
   `DIVERGENCES-PROFESSIONAL.md`.
+- **MC-APEX-RETURN (class B, BACKLOG C188, 2026-12-14).** At the tensile
+  apex the classic law has no own return and ends between 0.37 and 0.64 for an
+  apex of 0.549, depending on the scale of the stresses.
 - **MC-NEAR-EDGE-PRO (class D, 2026-12-14).** For a trial near an edge
   the Professional 02-08-2026 is not the closest-point answer and moves
   with the step count (table above: lateral rate 0.4999 sigzz -138.9969 /

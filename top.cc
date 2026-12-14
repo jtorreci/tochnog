@@ -1091,6 +1091,7 @@ void top( void )
                         delete[] save_lh_ps;
                         delete[] save_rh_ps;
                       }
+                      plasti_unconverged_step_end( time_current );
                       // global_node_dof_empty (bounda.cc) and dof_limit
                       // (dof.cc) on the final nodal values of the step
                       // (after the hoisted stress sync, which assigns
