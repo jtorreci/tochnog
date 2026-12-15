@@ -20,6 +20,11 @@ T4, 2026-10-05). Developer tooling only: no user-visible feature.
 - File checks: `check_ok` / `check_fail` (counted in `N_CHECK_OK` /
   `N_CHECK_FAIL`). Expected-error tests run outside the loop
   (`msf_error_ok`, `expected_error_ok`, `run_ok`).
+- `expected_error_ok` reads the `EXPECTED_ERROR: <text>` marker of the
+  input (rc 1 and the text in the output). An optional
+  `NOT_EXPECTED: <text>` marker fails the check when the output holds
+  that text (C197, 2026-12-15: `elasti_poisson_illegal1` checks that no
+  "Error detected for data item" follows the input error).
 - Gate at the end: the build fails when any check failed OR any run of
   the loop returned non-zero (`runs fallidos: N/M: <names>`). Summary
   line: `==> Checks: <ok> OK / <fail> FALLO; runs: <ok>/<total> OK`.

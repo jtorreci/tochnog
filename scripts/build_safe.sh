@@ -1430,7 +1430,14 @@ expected_error_ok() {
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
-  if [ "$rc" = "1" ] && grep -qF -- "$msg" "/tmp/${t}_safe.out"; then
+  # optional NOT_EXPECTED marker: a line the error output must not hold
+  # (C197: the spurious "Error detected for data item" after an input error)
+  local bad
+  bad=$(sed -n 's/^[[:space:]]*NOT_EXPECTED:[[:space:]]*\(.*[^ )]\)[[:space:]]*)*[[:space:]]*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  if [ -n "$bad" ] && grep -qF -- "$bad" "/tmp/${t}_safe.out"; then
+    check_fail "$t" "rc=$rc, unexpected output '$bad' found"
+  elif [ "$rc" = "1" ] && grep -qF -- "$msg" "/tmp/${t}_safe.out"; then
     check_ok "$t (expected error: rc=1 + '$msg')"
   else
     check_fail "$t" "rc=$rc, expected error '$msg' not found"

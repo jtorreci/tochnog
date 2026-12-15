@@ -22,6 +22,7 @@ page lists its own in "Differences with the Professional version".
 
 - [check_target](check_target.md) — neglect target records.
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
+- [error_exit_output](error_exit_output.md) — exit_tn_on_error() (miscel.cc): GiD print only when exit_gid_geometry_ready() (start geometry of every node present) (C197, 2026-12-15).
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
 - [linear_solver_interface](linear_solver_interface.md) — `so_linear.h/.cc`: `LinearSolver` (setup / add / add_node_diagonal / solve) with band LU, SuperLU, PETSc and Bi-CG backends; fallback chain in `solve()`; bit-identical A/B; how to add a backend.

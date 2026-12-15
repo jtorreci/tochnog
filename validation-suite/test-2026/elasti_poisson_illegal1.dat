@@ -1,7 +1,10 @@
 (C194, 2026-12-15: group_materi_elasti_poisson 0.5: the
  Professional 02-08-2026 stops on this input with
  "Error, illegal poisson ratio detected." The GNU gave nan stresses.
- EXPECTED_ERROR: Error, illegal poisson ratio detected.)
+ C197: the stop is not followed by "Error detected for data item :
+ node_start_refined" (the end-of-run GiD print before the start geometry).
+ EXPECTED_ERROR: Error, illegal poisson ratio detected.
+ NOT_EXPECTED: Error detected for data item)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
