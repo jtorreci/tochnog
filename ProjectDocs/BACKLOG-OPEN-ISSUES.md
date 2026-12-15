@@ -4542,20 +4542,41 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C198. Von Mises result slightly frame-dependent (C195 verifier, 2026-12-15) — OPEN
+### C198. Von Mises result slightly frame-dependent (C195 verifier, 2026-12-15) — RESOLVED (2026-12-15, = Professional)
 
 - **Found**: one hex8, isochoric path rotated 45 degrees about z: p 299.789 in the
   axes frame, 300.009 rotated (q 60 in both). The same before and after C195.
-- **Next step**: compare with the Professional; look for a component-wise step in
-  the von Mises return.
-- **Severity**: LOW. **Effort**: unknown.
+- **Cause**: the 1e-2 central-difference step of the von Mises flow direction
+  (C181, chosen to equal the Professional) perturbs each stress component in the
+  axes frame; its truncation error is a small volumetric part of the direction,
+  and it depends on the orientation of the axes. The elastic part is exact
+  (p 400 in both frames with a large yield stress).
+- **Professional**: initial stress -300, E 1000, nu 0.25, yield 60, path
+  [0.05, -0.2, 0]: p 399.763588 in the axes frame, 400.009685 rotated (exact 400),
+  the GNU equal to all printed digits in both frames. Kept (C181).
+- **Resolution**: no code change; tests `vonmises_frame_axes1` and
+  `vonmises_frame_rotation1` pin both frames to the Professional, note in
+  `materi_strain_plasti_vonmises` (user and developer manuals).
 
-### C197. Input error message followed by an unrelated "Error detected for data item" (C195 verifier, 2026-12-15) — OPEN
+### C197. Input error message followed by an unrelated "Error detected for data item" (C195 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: `group_materi_elasti_poisson` 0.5 stops with "Error, illegal poisson
   ratio detected." and then "Error detected for data item : node_start_refined /
   record : 1", which is misleading. It comes from `exit_tn_on_error()`, so other
   input checks may show it too.
+- **Cause**: `exit_tn_on_error()` prints the GiD files; `print_gid_6()` renumbers
+  the nodes and `renumbering()` reads `node_start_refined` of every node, a record
+  the initialisation creates. An input check stops before it.
+- **Fix**: `exit_gid_geometry_ready()` (`miscel.cc`): the GiD print of an error
+  stop runs only when every node has its start geometry (and its dof records when
+  there are unknowns). The database print is unchanged.
+- **Verification**: `elasti_poisson_illegal1` / `_illegal2` with the new
+  `NOT_EXPECTED` marker of `expected_error_ok` (old binary: the line is there;
+  new: not); old/new comparison on the 111 expected-error inputs: only these two
+  change (other differences are the thread order of error lines, also between two
+  runs of one binary).
+- **Professional**: writes `<name>_error_flavia.*` (also for an input check) and
+  exits with status 0: class B row ERROR-EXIT-PRINT.
 - **Severity**: LOW. **Effort**: small.
 
 ### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
@@ -5765,8 +5786,8 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C198 | C195 verifier (2026-12-15) | OPEN: von Mises p differs by 0.07 % between two frames (pre-existing) | LOW | unknown |
-| C197 | C195 verifier (2026-12-15) | OPEN: an input error is followed by an unrelated "Error detected for data item" line from `exit_tn_on_error()` | LOW | small |
+| C198 | C195 verifier (2026-12-15) | RESOLVED 2026-12-15: von Mises frame dependence = Professional to all printed digits (the C181 1e-2 flow step); tests pin both frames | LOW | none |
+| C197 | C195 verifier (2026-12-15) | RESOLVED 2026-12-15: the GiD print of an error stop waits for the start geometry; no spurious "Error detected for data item" | LOW | small |
 | C196 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: incremental laws: a step from the yield surface across it searches the crossing (before: elastic, outside the surface) | MEDIUM | small |
 | C195 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: numerical flow direction is the symmetric gradient; Cam clay frame-independent (= Professional) | HIGH | medium |
 | C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
