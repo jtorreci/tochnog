@@ -8,6 +8,9 @@
   stops with `exit_tn_on_error()` when the value is exactly 0.5 or exactly
   1. The message is the Professional one: "Error, illegal poisson ratio
   detected.", followed by the group index.
+- Only groups that an element uses (`ELEMENT_GROUP`, default 0) are checked:
+  the Professional runs an input with an unused group of poisson 0.5 (C194
+  verifier). Test `elasti_poisson_unused_group1` (run_ok, sigxx -25).
 - The limits come from probes of the Professional 02-08-2026 (one hex8,
   E 1000, isotropic compression): it stops on 0.5 and 1 and runs on
   0.4999, 0.6, 1.5, 0, -0.99, -1 and -1.5. The GNU stresses equal the

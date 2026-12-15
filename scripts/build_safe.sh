@@ -2337,6 +2337,7 @@ run_ok "$T2026" bounda_time_until_minimum_reached1
 # Professional input error (before: nan stresses).
 expected_error_ok "$T2026" elasti_poisson_illegal1
 expected_error_ok "$T2026" elasti_poisson_illegal2
+run_ok "$T2026" elasti_poisson_unused_group1   # unused group: runs as in the Professional
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,

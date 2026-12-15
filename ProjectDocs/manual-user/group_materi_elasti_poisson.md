@@ -28,7 +28,8 @@ group_materi_elasti_poisson index  0
 ```
 
 Before 2026-12-15 (C194) the GNU version accepted these values and the
-stresses became `nan`. Other values are accepted as in the Professional,
+stresses became `nan`. A group that no element uses is not checked, as in
+the Professional. Other values are accepted as in the Professional,
 also outside the physical range -1 < poisson < 0.5 (for example 0.6 or
 -1.5). Use a value slightly below 0.5 (for example 0.4999) for a nearly
 incompressible material.
