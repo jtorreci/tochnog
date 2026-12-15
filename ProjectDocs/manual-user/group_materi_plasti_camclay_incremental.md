@@ -72,6 +72,11 @@ control_reset_value_constant 2 0.6
 
 ## Notes
 
+- Until 2026-12-15 (C196) a step that started on the yield surface, unloaded
+  and crossed the surface again (for example a reversal of the shear stress)
+  stayed elastic and ended outside the surface, without a warning: q -200
+  instead of -100 for a reversal at the critical state. `group_materi_plasti_tskh`
+  and `group_materi_plasti_aitskh` use the same scheme and had the same error.
 - Until 2026-12-15 (C192) a step much larger than the distance to the yield
   surface could give `nan` or a wrong stress with exit code 0. Such steps are
   still inaccurate (above 10 % in a third of the probes): use small steps.

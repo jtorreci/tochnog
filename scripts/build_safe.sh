@@ -5029,6 +5029,9 @@ run_ok "$T2026" camclay_incremental_stiff_young1   # C191: stress stays on the y
 run_ok "$T2026" camclay_incremental_intersection1   # C192: large step, nan before
 run_ok "$T2026" camclay_incremental_intersection2   # C192: large step, wrong finite stress before
 run_ok "$T2026" camclay_incremental_usematrix1   # C191 verifier: solver matrix, nan before
+# C196 (2026-12-15): a step from the yield surface across it is no longer
+# elastic (q reversal at the critical state: -100, before -200).
+run_ok "$T2026" camclay_incremental_reversal1
 # C193: a nan result does not satisfy a target_value (rc=1, nan in tn.log)
 NAN_DIR=$(mktemp -d)
 cp "$T2026/target_value_nan1.dat" "$NAN_DIR/"

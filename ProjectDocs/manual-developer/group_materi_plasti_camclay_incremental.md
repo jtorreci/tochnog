@@ -80,13 +80,31 @@
 and f>0, at the start 0 and 1) during the Newton iterations and bisects when the
 new alpha is outside it or is nan. f is negative at the start of the step and
 positive at its end, so the root is inside. Shared with `tskh` and `aitskh`.
-The search runs only when f < 0 at the start: a step that starts on the
-surface and crosses it to the other side stays elastic (BACKLOG C196).
+
+C196 (2026-12-15): when the elastic end of the step is outside (f > 0) but f is
+not negative at the start (a step that starts on the surface, or just outside
+it after a plastic step, and unloads first), the scheme samples the elastic path
+at `NSUB_UNLOAD` (10) points, then on the first tenth and the first hundredth
+(`NSUB_LEVELS` 3), and takes the first point with f < 0 as alpha_in. The same
+bracketed Newton search then finds the crossing after it; its first alpha is the
+secant between alpha_in and 1 (the same value as before when alpha_in = 0). If
+no sampled point is inside, the step stays elastic as before. State (stress,
+history, f) is put back at the start of the step after the sampling.
+
+- Test `camclay_incremental_reversal1`: q reversed from +100 to an elastic trial
+  of -200 at the critical state gives -100 (before -200).
+- `tskh` / `aitskh` (shared scheme), verifier probes with step 0.005 against
+  step 0.0001: q reversal sigxx / sigzz -89.28 / -106.79 (before -88.24 /
+  -114.37, reference -89.30 / -106.82); `aitskh` -89.23 / -106.73 (before
+  -87.10 / -112.96, reference -89.25 / -106.76); unloading -135.76 / -172.13
+  (before -136.10 / -173.25, reference -135.78 / -172.19). Loading and shear
+  probes are unchanged.
 
 ## Hardcoded
 
 Error 1e-5 (absolute), 2 to 5000000 substeps, `LIMITF` 1e-5 (absolute) and
-`MAX_INTERSEC_ITER` 40 for the intersection with the yield surface, numerical
+`MAX_INTERSEC_ITER` 40 for the intersection with the yield surface,
+`NSUB_UNLOAD` 10 and `NSUB_LEVELS` 3 for the search of a point inside (C196), numerical
 derivative step 1e-5 of the stress size.
 
 ## Pending

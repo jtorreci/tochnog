@@ -4542,7 +4542,7 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — OPEN
+### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: `camclay_incremental`, q reversed from +100 to -100 at p 100 in one
   step: q ends at -167 (step 0.02) or -301 (0.03) and stays outside the surface;
@@ -4550,6 +4550,11 @@ Original report:
   of about 4 kPa). Also before C190.
 - **Cause**: `Forw_eul_substep::calc_results` searches the intersection only when
   f < 0 at the start of the step.
+- **Corrected**: when f is not negative at the start and positive at the elastic
+  end, the scheme samples the elastic path for a point inside the surface and
+  searches the crossing after it. Reversal test `camclay_incremental_reversal1`:
+  q -100 (before -200). `tskh` / `aitskh` reversal with step 0.005: within 0.03
+  of the step-0.0001 reference (before up to 7.6 off).
 - **Severity**: MEDIUM. **Effort**: small.
 
 ### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — OPEN
@@ -4600,7 +4605,7 @@ Original report:
   steps, 8 further, the rest within 2 %).
 - **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`
   (the first gives `nan` before; it fails only together with C193).
-- **Not corrected**: a step from the surface across it (C196).
+- **Not corrected here**: a step from the surface across it (C196, corrected later the same day).
 
 ### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
 
@@ -5733,7 +5738,7 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C196 | C191 verifier (2026-12-15) | OPEN: incremental laws: a step from the yield surface across it stays elastic | MEDIUM | small |
+| C196 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: incremental laws: a step from the yield surface across it searches the crossing (before: elastic, outside the surface) | MEDIUM | small |
 | C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
 | C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
