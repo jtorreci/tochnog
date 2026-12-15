@@ -1,6 +1,7 @@
 (C189, 2026-12-14: two separate equal cubes, groups 0 and 1. The error control
  of group 0, feerror 5, must not stay active in group 1. Target for group 1:
- the result without any control record; it was -120.913134763, as group 0.)
+ the result without any control record; it was the one of group 0.
+ New values by C191, 2026-12-15, flow direction.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -64,7 +65,7 @@ control_timestep 20 0.01 0.1
 control_timestep_iterations 20 3
 group_materi_plasti_incremental_feerror 0 5.
 target_item 1 -node_dof 1 -sigyy
-target_value 1 -120.913134763 1.e-5
+target_value 1 -119.430650945 1.e-5
 target_item 2 -node_dof 9 -sigyy
-target_value 2 -119.459331164 1.e-5
+target_value 2 -117.985891769 1.e-5
 end_data

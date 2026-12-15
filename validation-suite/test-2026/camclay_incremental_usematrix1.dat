@@ -1,0 +1,233 @@
+(C191 verifier, 2026-12-15: camclay_incremental with usematrix -yes on 4 x 4 x 4
+ hex8, half of the top pushed, Cam-Clay elasticity. With the consistent matrix
+ of the C191 update the iterations overshot into tension and every result was
+ nan. Target: the same input without the matrix and with 30 iterations,
+ 4.0862061.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_history_variables 2
+materi_stress
+end_initia
+options_element_dof -yes
+processors 1
+node 1 0.0 0.0 0.0
+node 2 0.25 0.0 0.0
+node 3 0.5 0.0 0.0
+node 4 0.75 0.0 0.0
+node 5 1.0 0.0 0.0
+node 6 0.0 0.25 0.0
+node 7 0.25 0.25 0.0
+node 8 0.5 0.25 0.0
+node 9 0.75 0.25 0.0
+node 10 1.0 0.25 0.0
+node 11 0.0 0.5 0.0
+node 12 0.25 0.5 0.0
+node 13 0.5 0.5 0.0
+node 14 0.75 0.5 0.0
+node 15 1.0 0.5 0.0
+node 16 0.0 0.75 0.0
+node 17 0.25 0.75 0.0
+node 18 0.5 0.75 0.0
+node 19 0.75 0.75 0.0
+node 20 1.0 0.75 0.0
+node 21 0.0 1.0 0.0
+node 22 0.25 1.0 0.0
+node 23 0.5 1.0 0.0
+node 24 0.75 1.0 0.0
+node 25 1.0 1.0 0.0
+node 26 0.0 0.0 0.25
+node 27 0.25 0.0 0.25
+node 28 0.5 0.0 0.25
+node 29 0.75 0.0 0.25
+node 30 1.0 0.0 0.25
+node 31 0.0 0.25 0.25
+node 32 0.25 0.25 0.25
+node 33 0.5 0.25 0.25
+node 34 0.75 0.25 0.25
+node 35 1.0 0.25 0.25
+node 36 0.0 0.5 0.25
+node 37 0.25 0.5 0.25
+node 38 0.5 0.5 0.25
+node 39 0.75 0.5 0.25
+node 40 1.0 0.5 0.25
+node 41 0.0 0.75 0.25
+node 42 0.25 0.75 0.25
+node 43 0.5 0.75 0.25
+node 44 0.75 0.75 0.25
+node 45 1.0 0.75 0.25
+node 46 0.0 1.0 0.25
+node 47 0.25 1.0 0.25
+node 48 0.5 1.0 0.25
+node 49 0.75 1.0 0.25
+node 50 1.0 1.0 0.25
+node 51 0.0 0.0 0.5
+node 52 0.25 0.0 0.5
+node 53 0.5 0.0 0.5
+node 54 0.75 0.0 0.5
+node 55 1.0 0.0 0.5
+node 56 0.0 0.25 0.5
+node 57 0.25 0.25 0.5
+node 58 0.5 0.25 0.5
+node 59 0.75 0.25 0.5
+node 60 1.0 0.25 0.5
+node 61 0.0 0.5 0.5
+node 62 0.25 0.5 0.5
+node 63 0.5 0.5 0.5
+node 64 0.75 0.5 0.5
+node 65 1.0 0.5 0.5
+node 66 0.0 0.75 0.5
+node 67 0.25 0.75 0.5
+node 68 0.5 0.75 0.5
+node 69 0.75 0.75 0.5
+node 70 1.0 0.75 0.5
+node 71 0.0 1.0 0.5
+node 72 0.25 1.0 0.5
+node 73 0.5 1.0 0.5
+node 74 0.75 1.0 0.5
+node 75 1.0 1.0 0.5
+node 76 0.0 0.0 0.75
+node 77 0.25 0.0 0.75
+node 78 0.5 0.0 0.75
+node 79 0.75 0.0 0.75
+node 80 1.0 0.0 0.75
+node 81 0.0 0.25 0.75
+node 82 0.25 0.25 0.75
+node 83 0.5 0.25 0.75
+node 84 0.75 0.25 0.75
+node 85 1.0 0.25 0.75
+node 86 0.0 0.5 0.75
+node 87 0.25 0.5 0.75
+node 88 0.5 0.5 0.75
+node 89 0.75 0.5 0.75
+node 90 1.0 0.5 0.75
+node 91 0.0 0.75 0.75
+node 92 0.25 0.75 0.75
+node 93 0.5 0.75 0.75
+node 94 0.75 0.75 0.75
+node 95 1.0 0.75 0.75
+node 96 0.0 1.0 0.75
+node 97 0.25 1.0 0.75
+node 98 0.5 1.0 0.75
+node 99 0.75 1.0 0.75
+node 100 1.0 1.0 0.75
+node 101 0.0 0.0 1.0
+node 102 0.25 0.0 1.0
+node 103 0.5 0.0 1.0
+node 104 0.75 0.0 1.0
+node 105 1.0 0.0 1.0
+node 106 0.0 0.25 1.0
+node 107 0.25 0.25 1.0
+node 108 0.5 0.25 1.0
+node 109 0.75 0.25 1.0
+node 110 1.0 0.25 1.0
+node 111 0.0 0.5 1.0
+node 112 0.25 0.5 1.0
+node 113 0.5 0.5 1.0
+node 114 0.75 0.5 1.0
+node 115 1.0 0.5 1.0
+node 116 0.0 0.75 1.0
+node 117 0.25 0.75 1.0
+node 118 0.5 0.75 1.0
+node 119 0.75 0.75 1.0
+node 120 1.0 0.75 1.0
+node 121 0.0 1.0 1.0
+node 122 0.25 1.0 1.0
+node 123 0.5 1.0 1.0
+node 124 0.75 1.0 1.0
+node 125 1.0 1.0 1.0
+element 1 -hex8 1 2 6 7 26 27 31 32
+element 2 -hex8 2 3 7 8 27 28 32 33
+element 3 -hex8 3 4 8 9 28 29 33 34
+element 4 -hex8 4 5 9 10 29 30 34 35
+element 5 -hex8 6 7 11 12 31 32 36 37
+element 6 -hex8 7 8 12 13 32 33 37 38
+element 7 -hex8 8 9 13 14 33 34 38 39
+element 8 -hex8 9 10 14 15 34 35 39 40
+element 9 -hex8 11 12 16 17 36 37 41 42
+element 10 -hex8 12 13 17 18 37 38 42 43
+element 11 -hex8 13 14 18 19 38 39 43 44
+element 12 -hex8 14 15 19 20 39 40 44 45
+element 13 -hex8 16 17 21 22 41 42 46 47
+element 14 -hex8 17 18 22 23 42 43 47 48
+element 15 -hex8 18 19 23 24 43 44 48 49
+element 16 -hex8 19 20 24 25 44 45 49 50
+element 17 -hex8 26 27 31 32 51 52 56 57
+element 18 -hex8 27 28 32 33 52 53 57 58
+element 19 -hex8 28 29 33 34 53 54 58 59
+element 20 -hex8 29 30 34 35 54 55 59 60
+element 21 -hex8 31 32 36 37 56 57 61 62
+element 22 -hex8 32 33 37 38 57 58 62 63
+element 23 -hex8 33 34 38 39 58 59 63 64
+element 24 -hex8 34 35 39 40 59 60 64 65
+element 25 -hex8 36 37 41 42 61 62 66 67
+element 26 -hex8 37 38 42 43 62 63 67 68
+element 27 -hex8 38 39 43 44 63 64 68 69
+element 28 -hex8 39 40 44 45 64 65 69 70
+element 29 -hex8 41 42 46 47 66 67 71 72
+element 30 -hex8 42 43 47 48 67 68 72 73
+element 31 -hex8 43 44 48 49 68 69 73 74
+element 32 -hex8 44 45 49 50 69 70 74 75
+element 33 -hex8 51 52 56 57 76 77 81 82
+element 34 -hex8 52 53 57 58 77 78 82 83
+element 35 -hex8 53 54 58 59 78 79 83 84
+element 36 -hex8 54 55 59 60 79 80 84 85
+element 37 -hex8 56 57 61 62 81 82 86 87
+element 38 -hex8 57 58 62 63 82 83 87 88
+element 39 -hex8 58 59 63 64 83 84 88 89
+element 40 -hex8 59 60 64 65 84 85 89 90
+element 41 -hex8 61 62 66 67 86 87 91 92
+element 42 -hex8 62 63 67 68 87 88 92 93
+element 43 -hex8 63 64 68 69 88 89 93 94
+element 44 -hex8 64 65 69 70 89 90 94 95
+element 45 -hex8 66 67 71 72 91 92 96 97
+element 46 -hex8 67 68 72 73 92 93 97 98
+element 47 -hex8 68 69 73 74 93 94 98 99
+element 48 -hex8 69 70 74 75 94 95 99 100
+element 49 -hex8 76 77 81 82 101 102 106 107
+element 50 -hex8 77 78 82 83 102 103 107 108
+element 51 -hex8 78 79 83 84 103 104 108 109
+element 52 -hex8 79 80 84 85 104 105 109 110
+element 53 -hex8 81 82 86 87 106 107 111 112
+element 54 -hex8 82 83 87 88 107 108 112 113
+element 55 -hex8 83 84 88 89 108 109 113 114
+element 56 -hex8 84 85 89 90 109 110 114 115
+element 57 -hex8 86 87 91 92 111 112 116 117
+element 58 -hex8 87 88 92 93 112 113 117 118
+element 59 -hex8 88 89 93 94 113 114 118 119
+element 60 -hex8 89 90 94 95 114 115 119 120
+element 61 -hex8 91 92 96 97 116 117 121 122
+element 62 -hex8 92 93 97 98 117 118 122 123
+element 63 -hex8 93 94 98 99 118 119 123 124
+element 64 -hex8 94 95 99 100 119 120 124 125
+group_type                   0  -materi
+group_materi_memory          0  -updated_linear
+group_materi_elasti_camclay_poisson 0 0.25
+group_materi_plasti_camclay_incremental 0 1.0 0.02 0.1 2.0
+group_integration_points 0 -maximal
+bounda_dof 0 -ra 1 6 11 16 21 26 31 36 41 46 51 56 61 66 71 76 81 86 91 96 101 106 111 116 121 -ra -velx
+bounda_time 0 0. 0 100. 0
+bounda_dof 1 -ra 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100 105 110 115 120 125 -ra -velx
+bounda_time 1 0. 0.03 100. 0.03
+bounda_dof 2 -ra 1 2 3 4 5 26 27 28 29 30 51 52 53 54 55 76 77 78 79 80 101 102 103 104 105 -ra -vely
+bounda_time 2 0. 0 100. 0
+bounda_dof 3 -ra 21 22 23 46 47 48 71 72 73 -ra -vely
+bounda_time 3 0. -0.1 100. -0.1
+bounda_dof 4 -ra 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 -ra -velz
+bounda_time 4 0. 0 100. 0
+bounda_dof 5 -ra 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 -ra -velz
+bounda_time 5 0. 0.03 100. 0.03
+control_reset_dof               1  -sigxx -sigyy -sigzz
+control_reset_value_constant    1  -100
+control_reset_dof               2  -hisv0
+control_reset_value_constant    2  0.5
+control_timestep 20 0.01 0.2
+control_timestep_iterations 20 10
+group_materi_plasti_incremental_fesubsteps 0 10
+group_materi_plasti_incremental_usematrix 0 -yes
+target_item 1 -node_dof 98 -sigyy
+target_value 1 4.0862 0.002
+end_data

@@ -42,13 +42,19 @@ The error is absolute, in the units of the stress.
 
 The substeps do not remove the error of the time step itself, because the
 elastic stiffness is constant in a step. Isotropic compression
-from 100 to 164 in 10 steps ends 1 % below the compression line
+from 100 to 173 in 10 steps ends 1 % below the compression line
 `p = exp((N-1-e)/lambda)`, in 200 steps 0.05 %.
 
-`hisv1` is updated only in plastic steps: it keeps its initial value (0 if not
-given) until the first yielding. `hisv0` (e) is also updated only in plastic
-steps: the elastic volume change is missing in e (BACKLOG C190), so start close
-to the yield surface.
+`hisv0` (e) follows the total volume strain in every step. `hisv1` is updated
+only in plastic steps: it keeps its initial value (0 if not given) until the
+first yielding.
+
+The yield stress follows from e and p. It stays constant in elastic steps only
+with small steps and the Cam-Clay elasticity, K = (1+e) p / kappa
+(`group_materi_elasti_camclay_poisson` or `group_materi_elasti_camclay_g`). With
+a constant Young's modulus p0 also changes in the elastic range. The stiffness is
+constant in a step, so large elastic steps raise p0: one step from p = 100 to 211
+moves it from 200 to 219.
 
 ## Example
 
@@ -66,6 +72,16 @@ control_reset_value_constant 2 0.6
 
 ## Notes
 
+- Until 2026-12-15 (C192) a step much larger than the distance to the yield
+  surface could give `nan` or a wrong stress with exit code 0. Such steps are
+  still inaccurate (above 10 % in a third of the probes): use small steps.
+- Until 2026-12-15 (C191) the plastic flow direction was wrong outside isotropic
+  stress, without a warning. The shear part of the flow is still twice too large
+  (BACKLOG C195), as in `group_materi_plasti_camclay`. Oedometer compression past yielding gave q = 101.4
+  instead of 85.5, and the undrained critical state was not at q = M p.
+- Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
+  soil yielded too early, without a warning: at p = 174 instead of 200 for a
+  start at p = 100, and 11 % too low in p at the end of the compression.
 - Until 2026-12-14 (C189) the default scheme of this law stopped with
   `free(): invalid pointer`. With several threads the three incremental laws
   could crash or give `nan`, and the controls of one group were also used in
@@ -73,4 +89,8 @@ control_reset_value_constant 2 0.6
   the number of threads, and `hisv1` could stay 0 or lag behind.
 - Tests: `camclay_incremental_default_scheme1`, `camclay_incremental_isotropic1`
   (analytic), `camclay_incremental_threads1`,
-  `camclay_incremental_group_controls1`.
+  `camclay_incremental_group_controls1`, `camclay_incremental_elastic_void_ratio1`,
+  `camclay_incremental_undrained1`, `camclay_incremental_stiff_young1`
+  (analytic), `camclay_incremental_oedometer1` (separate integration),
+  `camclay_incremental_intersection1` and `2` (small steps),
+  `camclay_incremental_usematrix1`.

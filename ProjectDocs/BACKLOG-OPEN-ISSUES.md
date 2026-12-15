@@ -4542,18 +4542,95 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C190. `camclay_incremental` does not update the void ratio in elastic steps (C189 verifier, 2026-12-14) — OPEN
+### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — OPEN
+
+- **Found**: `camclay_incremental`, q reversed from +100 to -100 at p 100 in one
+  step: q ends at -167 (step 0.02) or -301 (0.03) and stays outside the surface;
+  `group_materi_plasti_camclay` gives -100. Worse for `tskh` / `aitskh` (bubble
+  of about 4 kPa). Also before C190.
+- **Cause**: `Forw_eul_substep::calc_results` searches the intersection only when
+  f < 0 at the start of the step.
+- **Severity**: MEDIUM. **Effort**: small.
+
+### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — OPEN
+
+- **Found**: q uses only the upper shear components, 3(s01^2+s02^2+s12^2), and
+  the flow is the derivative over all 9 components, so the shear flow doubles.
+  The same isochoric path rotated 45 degrees about z gives p / q 250.05 / 79.28
+  instead of 229.97 / 108.33, in `camclay_incremental` and in
+  `group_materi_plasti_camclay`. The same q pattern is in `plasti.cc` for
+  gencam_bonded, cap1 and hardsoil.
+- **Next step**: compare with the Professional before changing it.
+- **Severity**: HIGH (frame-dependent result). **Effort**: medium.
+
+### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — OPEN
+
+- **Found**: one hex8, `group_materi_elasti_poisson` 0.5: all stresses are `nan`
+  and the run ends without a message. The Professional stops with "Error, illegal
+  poisson ratio detected."
+- **Next step**: find the limits of the Professional and add the same input error.
+- **Severity**: MEDIUM. **Effort**: small.
+
+### C193. A `nan` result satisfied `target_value` (C192 test, 2026-12-15) — RESOLVED (2026-12-15)
+
+- **Found**: the C192 test passed with a binary that gives `nan`.
+- **Cause**: `exit_tn` (`miscel.cc`) tested value<min or value>max, both false for
+  `nan`.
+- **Corrected**: the value must be inside the range. No other test of the suite
+  relied on it (1901 checks OK).
+- **Test**: `target_value_nan1`.
+
+### C192. Incremental laws: `nan` or wrong stress in a large step (C190 verifier, 2026-12-15) — RESOLVED (2026-12-15)
+
+- **Found**: 155 random large-step inputs of `camclay_incremental`: 3 failed
+  before C190, 2 after C191 (`nan` or no result), and one gave sigxx +21.4
+  instead of -68.9, all without a message.
+- **Cause**: the Newton search of the intersection with the yield surface
+  (`Forw_eul_substep::calc_results`, `plasti_i.cc`) could leave the step
+  (alpha outside [0, 1]).
+- **Corrected**: bracketed Newton with bisection. 0 of 155 fail. `tskh` /
+  `aitskh` are unchanged where the old search stayed in the step; with steps
+  10 to 200 times too large 39 of 120 verifier runs change (14 closer to small
+  steps, 8 further, the rest within 2 %).
+- **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`
+  (the first gives `nan` before; it fails only together with C193).
+- **Not corrected**: a step from the surface across it (C196).
+
+### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
+
+- **Found**: one hex8, oedometer compression to 3 % from p 100, p0 200,
+  `group_materi_elasti_camclay_poisson` 0.25, M 1, kappa 0.02, lambda 0.1. At the
+  end p / q = 235.6 / 101.5; `group_materi_plasti_camclay` gives 246.5 / 85.35.
+  Isotropic compression agrees. Also before C190.
+- **Cause**: `Camclay_incremental::give_matrix` (`plasti_i.cc`) differentiates f
+  with p0 depending on p at constant e; the flow direction needs constant p0.
+- **Corrected**: flow direction at constant p0, and consistency with the total
+  strain change of e, exact for every elasticity (the plastic-strain hardening
+  left the yield surface by 3 % with E 40000).
+- **Checked**: oedometer p / q = 246.50 / 85.50, a separate integration of the
+  equations gives 246.51 / 85.50; undrained critical state p = q = 114.87,
+  analytic (before 91.3 / 140).
+- **Tests**: `camclay_incremental_undrained1`, `camclay_incremental_oedometer1`,
+  `camclay_incremental_stiff_young1`, `camclay_incremental_usematrix1` (the
+  verifier found `nan` with the consistent solver matrix). New references in
+  four older tests.
+- **Not corrected**: shear flow (C195).
+
+### C190. `camclay_incremental` does not update the void ratio in elastic steps (C189 verifier, 2026-12-14) — RESOLVED (2026-12-15)
 
 - **Found**: one hex8, elastic oedometer compression with 2 % volume strain:
   e (`hisv0`) stays at 0.35. p0 follows from e and p, so after elastic
   compression the yield surface is too small. Also before C189.
-- **Cause**: `Forw_eul_substep::calc_results` (`plasti_i.cc`) updates the
-  history only in plastic steps. By code reading the elastic part of a step
-  that crosses the surface is missing too. `tskh` / `aitskh` use the same
-  scheme; not measured.
-- **Next step**: measure the three laws and update e in elastic steps. No
-  Professional reference; analytic check with the swelling line.
-- **Severity**: MEDIUM (wrong yield stress without a warning). **Effort**: small.
+- **Cause**: `Forw_eul_substep::calc_results` (`plasti_i.cc`) updated the
+  history only in plastic steps; the elastic part of a step that crosses the
+  surface was missing too.
+- **Corrected**: new `Plasti_rule::elastic_hisv`. Isotropic compression from
+  p 100 with p0 200 yields at 200 (before 174) and ends at p 269.94;
+  `group_materi_plasti_camclay` gives 269.91, the analytic line 269.95 (before
+  239.73). `tskh` and `aitskh` derive e from the stress and are not affected.
+- **Test**: `camclay_incremental_elastic_void_ratio1` (analytic).
+  `camclay_incremental_isotropic1` (analytic) and `camclay_incremental_threads1`
+  have new references.
 
 ### C189. `group_materi_plasti_camclay_incremental` aborts with the default scheme (C187 verifier, 2026-12-14) — RESOLVED (2026-12-14)
 
@@ -5650,7 +5727,13 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C190 | C189 verifier (2026-12-14) | OPEN: `camclay_incremental` does not update the void ratio in elastic steps | MEDIUM | small |
+| C196 | C191 verifier (2026-12-15) | OPEN: incremental laws: a step from the yield surface across it stays elastic | MEDIUM | small |
+| C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
+| C194 | C193 check (2026-12-15) | OPEN: `group_materi_elasti_poisson` 0.5 gives `nan` without a message; the Professional stops with an input error | MEDIUM | small |
+| C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
+| C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
+| C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
+| C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |

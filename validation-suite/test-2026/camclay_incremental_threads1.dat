@@ -1,7 +1,8 @@
 (C189, 2026-12-14: camclay_incremental on 4 x 4 x 4 hex8 with 4 threads; only
  half of the top is pushed, so the elements differ {a uniform field hides state
  that passes from one element to the next}. Segmentation fault or nan before.
- Targets: the same input with processors 1.)
+ Targets: the same input with processors 1; changed on 2026-12-15 by C190, e in
+ the elastic steps, and C191, flow direction.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -292,7 +293,7 @@ control_reset_value_constant 2 0.5
 control_timestep 20 0.01 0.03
 control_timestep_iterations 20 3
 target_item 1 -node_dof 98 -sigyy
-target_value 1 -198.151551339 1.e-5
+target_value 1 -201.077413332 1.e-5
 target_item 2 -node_dof 67 -hisv1
-target_value 2 156.358326081 1.e-5
+target_value 2 82.7845919814 1.e-5
 end_data

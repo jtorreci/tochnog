@@ -9,6 +9,9 @@ no longer abort: they are downgraded to a "Note" entry in `tn.log` and the run
 continues. This is useful while probing variations of the input file, when you
 want the analysis to finish even though the target is not met.
 
+A result that is `nan` never meets its target (C193, 2026-12-15; until then it did,
+and the run ended with exit code 0).
+
 ## Uso
 
 Place it in the data part, as a keyword line:
