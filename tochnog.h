@@ -2382,6 +2382,7 @@ void      check_used_report( void );
 void      check_element_node( long int check_element_node_switch );
 void      check_updated_linear_displacement( void );
 void      check_bounda_time_until_value( void );
+void      check_elasti_poisson( void );
 void      check_data_integrity( void );
 void      check_nan_results( long int check_nan_switch );
 void      crack( void );

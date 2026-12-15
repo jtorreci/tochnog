@@ -2,7 +2,8 @@
  hex8, half of the top pushed, Cam-Clay elasticity. With the consistent matrix
  of the C191 update the iterations overshot into tension and every result was
  nan. Target: the same input without the matrix and with 30 iterations,
- 4.0862061.)
+ 4.0862061; since C195 {shear part of the flow, 2026-12-15} -2.2796968,
+ with the matrix and 10 iterations -2.2786860.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -229,5 +230,5 @@ control_timestep_iterations 20 10
 group_materi_plasti_incremental_fesubsteps 0 10
 group_materi_plasti_incremental_usematrix 0 -yes
 target_item 1 -node_dof 98 -sigyy
-target_value 1 4.0862 0.002
+target_value 1 -2.2797 0.002
 end_data

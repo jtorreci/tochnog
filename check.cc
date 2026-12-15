@@ -1437,6 +1437,42 @@ void check_bounda_time_until_value( void )
   }
 }
 
+// group_materi_elasti_poisson 0.5 or 1: the Professional 02-08-2026 stops on
+// the input with "Error, illegal poisson ratio detected." (C194, 2026-12-15;
+// before, the GNU ran on and gave nan stresses). Other values, also outside
+// (-1, 0.5), are accepted as in the Professional, and so is a group that no
+// element uses (C194 verifier).
+void check_elasti_poisson( void )
+
+{
+  long int igroup=0, max_group=-1, length=1, idum[1], element=0,
+    max_element=-1, element_group=0, used=0, ldum=0;
+  double poisson=0., ddum[1];
+
+  db_max_index( GROUP_MATERI_ELASTI_POISSON, max_group, VERSION_NORMAL, GET );
+  db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
+  for ( igroup=0; igroup<=max_group; igroup++ ) {
+    if ( !db_active_index( GROUP_MATERI_ELASTI_POISSON, igroup,
+        VERSION_NORMAL ) ) continue;
+    db( GROUP_MATERI_ELASTI_POISSON, igroup, idum, &poisson, length,
+      VERSION_NORMAL, GET );
+    if ( !( poisson==0.5 || poisson==1. ) ) continue;
+    used = 0;
+    for ( element=0; element<=max_element && !used; element++ ) {
+      if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
+      element_group = 0;
+      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( element_group==igroup ) used = 1;
+    }
+    if ( used ) {
+      pri( "Error, illegal poisson ratio detected." );
+      pri( "group_materi_elasti_poisson index ", igroup );
+      exit_tn_on_error();
+    }
+  }
+}
+
 void check_element_node( long int check_element_node_switch )
 
 {

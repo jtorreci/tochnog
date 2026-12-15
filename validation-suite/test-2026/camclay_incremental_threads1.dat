@@ -2,7 +2,8 @@
  half of the top is pushed, so the elements differ {a uniform field hides state
  that passes from one element to the next}. Segmentation fault or nan before.
  Targets: the same input with processors 1; changed on 2026-12-15 by C190, e in
- the elastic steps, and C191, flow direction.)
+ the elastic steps, and C191, flow direction, and by C195, shear part of
+ the flow {before -201.077413332 and 82.7845919814}.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -293,7 +294,7 @@ control_reset_value_constant 2 0.5
 control_timestep 20 0.01 0.03
 control_timestep_iterations 20 3
 target_item 1 -node_dof 98 -sigyy
-target_value 1 -201.077413332 1.e-5
+target_value 1 -194.339682709 1.e-5
 target_item 2 -node_dof 67 -hisv1
-target_value 2 82.7845919814 1.e-5
+target_value 2 83.0062337379 1.e-5
 end_data

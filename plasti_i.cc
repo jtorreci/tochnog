@@ -74,6 +74,11 @@ const double EULER = 2.7182818284590452354;	/* e */
 const double onethird=0.333333333333333333333333333333333333333333333333333333333333333333333333333 /*:-)*/;
 const double LIMITF=1.e-5;
 const int MAX_INTERSEC_ITER=40;
+	// C196: search of a point inside the surface for a step that starts on
+	// it: NSUB_UNLOAD samples per level, each level NSUB_UNLOAD times closer
+	// to the start of the step.
+const int NSUB_UNLOAD=10;
+const int NSUB_LEVELS=3;
 
 struct Variable {
 	double  sig[MDIM*MDIM], new_sig[MDIM*MDIM],	 	
@@ -512,16 +517,53 @@ void Forw_eul_substep::calc_results() {
 		plasti->give_f(vari.new_sig, vari.epp, vari.d_epp, testf_after, vari.ddum[0], false);	
 
 			//if yes -> calculates initial intersection with the yield surface
-		if(testf_after>0 && vari.f<0) {
+			// C196: a step that starts on (or just outside) the surface and
+			// unloads first: f>=0 at the start, so search a point inside the
+			// surface on the elastic path; the intersection lies after it.
+		double alpha_in=0, f_in=vari.f;
+		bool crossing=(testf_after>0 && vari.f<0);
+		if(testf_after>0 && !(vari.f<0)) {
+			double delta_sig_e[MDIM*MDIM], sig_step[MDIM*MDIM], sig_init[MDIM*MDIM];
+			array_subtract(vari.new_sig, vari.sig, delta_sig_e, MDIM*MDIM);
+			array_move(vari.sig, sig_init, MDIM*MDIM);
+			const double f_init=vari.f;
+			double alpha_max=1;
+			for(int level=0; level<NSUB_LEVELS && !crossing; level++) {
+				for(int k=1; k<=NSUB_UNLOAD; k++) {
+					double a=alpha_max*k/NSUB_UNLOAD;
+					array_multiply(delta_sig_e, sig_step, a, MDIM*MDIM);
+					array_add(sig_init, sig_step, vari.sig, MDIM*MDIM);
+					vari.recount();
+					plasti->elastic_hisv(start_hisv, a);
+					double f_a=0;
+					plasti->give_f(vari.sig, vari.epp, vari.d_epp, f_a, vari.ddum[0], false);
+					if(f_a<0) {
+						alpha_in=a;
+						f_in=f_a;
+						crossing=true;
+						break;
+					}
+				}
+				alpha_max/=NSUB_UNLOAD;
+			}
+				// back to the start of the step
+			array_move(sig_init, vari.sig, MDIM*MDIM);
+			vari.recount();
+				// no point inside: the step stays elastic, as before C196
+			plasti->elastic_hisv(start_hisv, crossing ? 0. : 1.);
+			if(!crossing) plasti->give_f(vari.new_sig, vari.epp, vari.d_epp, testf_after, vari.ddum[0], false);
+			vari.f=f_init;
+		}
+		if(crossing) {
 			double delta_sig_e[MDIM*MDIM];
 			double sig_init[MDIM*MDIM];
 			array_subtract(vari.new_sig, vari.sig, delta_sig_e, MDIM*MDIM);
 			array_move(vari.sig, sig_init, MDIM*MDIM);
-			double alpha=-vari.f/(testf_after-vari.f);
+			double alpha=alpha_in-f_in*(1-alpha_in)/(testf_after-f_in);
 			double dalpha=0, dftrdsige=0;
 			double num_iter=1;
 				// C192: f<0 at alpha_in, f>0 at alpha_out
-			double alpha_in=0, alpha_out=1;
+			double alpha_out=1;
 			double dsige_times_alpha[MDIM*MDIM];
 			double df_transposed[MDIM*MDIM];
 			array_set(dsige_times_alpha, 0, MDIM*MDIM);
@@ -832,6 +874,15 @@ void Camclay_incremental::give_matrix(bool only_f, bool elpl_matrix) {
 		give_f(sigd, zero, zero, f_left, f_left, false);
 		df[i]=(f_right-f_left)/(2*signorm);
 		array_move(vari.sig, sigd, MDIM*MDIM);
+	}
+		// C195: q reads only the upper shear components; the normal of
+		// the symmetric stress is the symmetric part of the gradient
+		// (matrix_C acts on symmetric tensors only: C0101 = 2G, C0110 = 0).
+	for(int i=0; i<MDIM; i++) {
+		for(int j=i+1; j<MDIM; j++) {
+			double sym=0.5*(df[i*MDIM+j]+df[j*MDIM+i]);
+			df[i*MDIM+j]=df[j*MDIM+i]=sym;
+		}
 	}
 		// C191: df is the derivative at constant e, where p0 depends on p. The
 		// flow direction is the one at constant p0.

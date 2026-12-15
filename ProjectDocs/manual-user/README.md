@@ -182,6 +182,7 @@ page lists its own in "Differences with the Professional version".
 - [control_materi_plasti_hardsoil_gammap_initial](control_materi_plasti_hardsoil_gammap_initial.md) — -yes creates the extra initial gamma_p so f = 0 at the initial deviatoric stress (element_intpnt_materi_plasti_hardsoil_gammap_initial).
 - [group_materi_failure_crunching](group_materi_failure_crunching.md) — element failure on the compression strain (Professional spelling; GNU typo kept as alias).
 - [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md) — element failure on the void fraction (Professional spelling; GNU name kept as alias).
+- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — constant Poisson ratio; 0.5 and 1 stop with the Professional input error (C194, 2026-12-15; before: nan stresses).
 - [group_materi_elasti_poisson_power](group_materi_elasti_poisson_power.md) — pressure-dependent power-law Poisson ratio nu = nu0 + nu1*(p/p1)^alpha (nu <= nu2); replaces the constant poisson (K06 fix 2026-10-06: before, both stiffnesses were added).
 - [group_materi_elasti_shear_factor](group_materi_elasti_shear_factor.md) — multiply the shear stiffness from young+poisson by a factor.
 - [group_materi_elasti_k0](group_materi_elasti_k0.md) — K0 data; with control_materi_elasti_k0 -yes (same control index as the timestep) the poisson becomes K0/(1+K0) for young, young_power and hardsoil.
@@ -628,6 +629,7 @@ page lists its own in "Differences with the Professional version".
 
 - [materi_damage_apply](materi_damage_apply.md) — `materi_damage_apply switch` (manual Professional 6.798): global form of `control_materi_damage_apply`; `-no` ignores the damage data (dam frozen). The control record of the current timestep overrules it. Verified against the Professional 02-08-2026.
 - [materi_failure_apply](materi_failure_apply.md) — `materi_failure_apply switch` (6.801): global form of `control_materi_failure_apply`; `-no` ignores the `group_materi_failure_*` criteria (no element failure/deletion). The failure switches no longer freeze damage (Professional behaviour).
+- [plasti_flow_direction](plasti_flow_direction.md) — numerical plastic flow direction is the symmetric gradient (C195, 2026-12-15): Cam clay and similar laws no longer depend on the frame.
 - [plasti_apply](plasti_apply.md) — `plasti_apply switch` (6.899): `-no` ignores any plasticity data (yield-surface laws, direct cut-offs, camclay, hardsoil, hypoplasticity, incremental models, slide caps by default) for all timesteps. Verified against the Professional 02-08-2026.
 - [control_plasti_apply](control_plasti_apply.md) — `control_plasti_apply index switch` (6.257): per-timestep form of `plasti_apply`, overrules it for its index.
 - [group_plasti_apply](group_plasti_apply.md) — `group_plasti_apply index switch` (6.762): `-no` neglects the plasticity of one element group; a group `-yes` does not overrule a global `-no`. Verified against the Professional 02-08-2026 (F5).

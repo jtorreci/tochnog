@@ -185,6 +185,7 @@ page lists its own in "Differences with the Professional version".
 - [control_materi_plasti_hardsoil_gammap_initial](control_materi_plasti_hardsoil_gammap_initial.md) — first-timestep gamma_p_extra (sentinel -1 pre-allocation in top.cc, parallel-loop safe) stored in element_intpnt_materi_plasti_hardsoil_gammap_initial and added to the yield.
 - [group_materi_failure_crunching](group_materi_failure_crunching.md) — name[] fixed to the Professional spelling + db_number alias for the GNU typo (failure.cc; negative-threshold semantics).
 - [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md) — name[] fixed to the Professional spelling + db_number alias for the GNU name (failure.cc; node_dof -from/-to gotcha).
+- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — check_elasti_poisson() (check.cc, called from input.cc): exact 0.5 and 1 stop as in the Professional (C194, 2026-12-15).
 - [group_materi_elasti_poisson_power](group_materi_elasti_poisson_power.md) — power-law nu block in set_stress() (stress.cc), young_power pattern. K06 (2026-10-06): the block clears C/Cmem before the rebuild (C_matrix accumulates; before, the stiffness was C(young,poisson) + C(young,nu(p))), mpower = Pro within 0.6 %.
 - [group_materi_elasti_shear_factor](group_materi_elasti_shear_factor.md) — scales the shear entries of C/Cmem only (stress.cc); nonlinear post_point response (coupled stress formulation).
 - [group_materi_elasti_k0](group_materi_elasti_k0.md) — K0 record + control_materi_elasti_k0 hook read at the ICONTROL index: nu = K0/(1+K0) in the young/young_power blocks (poisson record optional) and for hardsoil nu50/nuur.
@@ -630,6 +631,7 @@ page lists its own in "Differences with the Professional version".
 
 - [materi_damage_apply](materi_damage_apply.md) — records `MATERI_DAMAGE_APPLY` (INTEGER, no_index, class CONTROL) in `database.cc`; new helper `materi_apply_gate_off( global, control )` in `general.cc` (control at ICONTROL overrules global, default -yes); consumer `damage()` in `damage.cc` (the failure switch test was removed there).
 - [materi_failure_apply](materi_failure_apply.md) — record `MATERI_FAILURE_APPLY`; consumer `failure()` in `failure.cc` (detection of new failures skipped). Professional 02-08-2026 quirk: `control_materi_failure_apply` registered without index there.
+- [plasti_flow_direction](plasti_flow_direction.md) — symmetrization of the numerical flow gradient in plasti_rule() (plasti.cc) and Camclay_incremental::give_matrix() (C195, 2026-12-15); C_matrix() acts on symmetric tensors only.
 - [plasti_apply](plasti_apply.md) — records `CONTROL_PLASTI_APPLY` / `PLASTI_APPLY`; `set_stress()` in `stress.cc` (`plasti_off`: skip `plasti_incr`, `hypoplasticity()`, direct cut-offs and the `plasti_rule` yield test), `slide_spring()` default in `slide.cc`. Truss/spring/interface/beam plasticity left out.
 - [control_plasti_apply](control_plasti_apply.md) — per-timestep form, see plasti_apply.
 - [group_plasti_apply](group_plasti_apply.md) — record `GROUP_PLASTI_APPLY` (group-indexed); `set_stress()` (`stress.cc`) ORs a group `-no` into `plasti_off` (F5).

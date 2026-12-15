@@ -1,0 +1,103 @@
+(C195, 2026-12-15: Cam clay in a rotated frame. One hex8, isochoric strain
+ path [0.1, -0.4, 0] rotated 45 degrees about z, from p 100, p0 200 (M 1,
+ kappa 0.02, lambda 0.1). The same path in the axes frame gives
+ p 230.373, q 107.566; in this frame the result must be the same
+ (sigxx = sigyy -242.110, sigxy 58.682). Professional 02-08-2026:
+ -241.903 / 58.513 (p 230.200, q 107.255, also frame-independent).
+ Before C195 the GNU gave -265.622 / 36.563 (p 250.884, q 77.236): the
+ plastic shear flow was doubled.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_plasti_camclay_history
+materi_stress
+end_initia
+processors 1
+node 1 0. 0. 0.
+node 2 1. 0. 0.
+node 3 0. 1. 0.
+node 4 1. 1. 0.
+node 5 0. 0. 1.
+node 6 1. 0. 1.
+node 7 0. 1. 1.
+node 8 1. 1. 1.
+element 1 -hex8 1 2 3 4 5 6 7 8
+element_group 1 0
+bounda_dof 0 1 -velx
+bounda_time 0 0 0 0.1 0 10.1 0
+bounda_dof 1 1 -vely
+bounda_time 1 0 0 0.1 0 10.1 0
+bounda_dof 2 1 -velz
+bounda_time 2 0 0 0.1 0 10.1 0
+bounda_dof 3 2 -velx
+bounda_time 3 0 -0.15 0.1 -0.15 10.1 -0.15
+bounda_dof 4 2 -vely
+bounda_time 4 0 0.25 0.1 0.25 10.1 0.25
+bounda_dof 5 2 -velz
+bounda_time 5 0 0 0.1 0 10.1 0
+bounda_dof 6 3 -velx
+bounda_time 6 0 0.25 0.1 0.25 10.1 0.25
+bounda_dof 7 3 -vely
+bounda_time 7 0 -0.15 0.1 -0.15 10.1 -0.15
+bounda_dof 8 3 -velz
+bounda_time 8 0 0 0.1 0 10.1 0
+bounda_dof 9 4 -velx
+bounda_time 9 0 0.1 0.1 0.1 10.1 0.1
+bounda_dof 10 4 -vely
+bounda_time 10 0 0.1 0.1 0.1 10.1 0.1
+bounda_dof 11 4 -velz
+bounda_time 11 0 0 0.1 0 10.1 0
+bounda_dof 12 5 -velx
+bounda_time 12 0 0 0.1 0 10.1 0
+bounda_dof 13 5 -vely
+bounda_time 13 0 0 0.1 0 10.1 0
+bounda_dof 14 5 -velz
+bounda_time 14 0 0 0.1 0 10.1 0
+bounda_dof 15 6 -velx
+bounda_time 15 0 -0.15 0.1 -0.15 10.1 -0.15
+bounda_dof 16 6 -vely
+bounda_time 16 0 0.25 0.1 0.25 10.1 0.25
+bounda_dof 17 6 -velz
+bounda_time 17 0 0 0.1 0 10.1 0
+bounda_dof 18 7 -velx
+bounda_time 18 0 0.25 0.1 0.25 10.1 0.25
+bounda_dof 19 7 -vely
+bounda_time 19 0 -0.15 0.1 -0.15 10.1 -0.15
+bounda_dof 20 7 -velz
+bounda_time 20 0 0 0.1 0 10.1 0
+bounda_dof 21 8 -velx
+bounda_time 21 0 0.1 0.1 0.1 10.1 0.1
+bounda_dof 22 8 -vely
+bounda_time 22 0 0.1 0.1 0.1 10.1 0.1
+bounda_dof 23 8 -velz
+bounda_time 23 0 0 0.1 0 10.1 0
+group_materi_elasti_camclay_poisson 0 0.25
+group_materi_elasti_camclay_pressure_min 0 1.
+group_materi_plasti_camclay 0 1 0.02 0.1
+group_type 0 -materi
+group_materi_memory 0 -updated_linear
+control_reset_dof 1 -sigxx
+control_reset_value_constant 1 -100
+control_reset_dof 2 -sigyy
+control_reset_value_constant 2 -100
+control_reset_dof 3 -sigzz
+control_reset_value_constant 3 -100
+control_reset_dof 4 -sigxy
+control_reset_value_constant 4 -7.105427357601e-15
+control_reset_dof 5 -sigxz
+control_reset_value_constant 5 0
+control_reset_dof 6 -sigyz
+control_reset_value_constant 6 0
+control_reset_dof 7 -cchis0
+control_reset_value_constant 7 0.4840312069564
+control_reset_dof 8 -cchis1
+control_reset_value_constant 8 200
+control_timestep 20 0.0005 0.1
+control_timestep_iterations 20 3
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -242.110 0.01
+target_item 2 -node_dof 1 -sigxy
+target_value 2 58.682 0.01
+end_data

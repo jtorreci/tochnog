@@ -4542,7 +4542,23 @@ Original report:
   the target. A tension cut-off in the group avoids the state.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — OPEN
+### C198. Von Mises result slightly frame-dependent (C195 verifier, 2026-12-15) — OPEN
+
+- **Found**: one hex8, isochoric path rotated 45 degrees about z: p 299.789 in the
+  axes frame, 300.009 rotated (q 60 in both). The same before and after C195.
+- **Next step**: compare with the Professional; look for a component-wise step in
+  the von Mises return.
+- **Severity**: LOW. **Effort**: unknown.
+
+### C197. Input error message followed by an unrelated "Error detected for data item" (C195 verifier, 2026-12-15) — OPEN
+
+- **Found**: `group_materi_elasti_poisson` 0.5 stops with "Error, illegal poisson
+  ratio detected." and then "Error detected for data item : node_start_refined /
+  record : 1", which is misleading. It comes from `exit_tn_on_error()`, so other
+  input checks may show it too.
+- **Severity**: LOW. **Effort**: small.
+
+### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: `camclay_incremental`, q reversed from +100 to -100 at p 100 in one
   step: q ends at -167 (step 0.02) or -301 (0.03) and stays outside the surface;
@@ -4550,9 +4566,14 @@ Original report:
   of about 4 kPa). Also before C190.
 - **Cause**: `Forw_eul_substep::calc_results` searches the intersection only when
   f < 0 at the start of the step.
+- **Corrected**: when f is not negative at the start and positive at the elastic
+  end, the scheme samples the elastic path for a point inside the surface and
+  searches the crossing after it. Reversal test `camclay_incremental_reversal1`:
+  q -100 (before -200). `tskh` / `aitskh` reversal with step 0.005: within 0.03
+  of the step-0.0001 reference (before up to 7.6 off).
 - **Severity**: MEDIUM. **Effort**: small.
 
-### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — OPEN
+### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: q uses only the upper shear components, 3(s01^2+s02^2+s12^2), and
   the flow is the derivative over all 9 components, so the shear flow doubles.
@@ -4560,15 +4581,32 @@ Original report:
   instead of 229.97 / 108.33, in `camclay_incremental` and in
   `group_materi_plasti_camclay`. The same q pattern is in `plasti.cc` for
   gencam_bonded, cap1 and hardsoil.
-- **Next step**: compare with the Professional before changing it.
+- **Professional**: frame-independent on the same path (p / q 230.07 to 230.20 /
+  107.13 to 107.26 in three frames).
+- **Cause**: `C_matrix()` sets C0101 = 2G, C0110 = 0 (symmetric tensors only); the
+  numerical gradient of a q that reads only the upper shear components is 6 s01
+  in component 01 and 0 in 10, so C:dir doubled the plastic shear.
+- **Corrected**: the numerical flow direction is the symmetric part of the
+  gradient (`plasti_rule()` GET_FLOW_RULE_GRAD, `Camclay_incremental::give_matrix()`).
+  Camclay 230.373 / 107.566 in every frame; camclay_incremental 229.974 / 108.332
+  (own integration 229.97 / 108.33). Tests `camclay_frame_rotation1`,
+  `camclay_incremental_frame_rotation1`; references of
+  `group_materi_plasti_bounda_hardsoil1` (2e-4), `camclay_incremental_threads1`
+  and `camclay_incremental_usematrix1` recomputed from their oracles.
 - **Severity**: HIGH (frame-dependent result). **Effort**: medium.
 
-### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — OPEN
+### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: one hex8, `group_materi_elasti_poisson` 0.5: all stresses are `nan`
   and the run ends without a message. The Professional stops with "Error, illegal
   poisson ratio detected."
-- **Next step**: find the limits of the Professional and add the same input error.
+- **Professional limits**: it stops on exactly 0.5 and 1 and runs on 0.4999, 0.6,
+  1.5, 0, -0.99, -1 and -1.5 (one hex8, E 1000). The GNU stresses equal the
+  Professional ones for every accepted value except -1 (GNU `nan`, Professional
+  0; divergence ELASTI-POISSON-MINUS-ONE, class B).
+- **Corrected**: `check_elasti_poisson()` (`check.cc`, called from `input.cc`)
+  stops on 0.5 and 1 with the Professional message. Tests
+  `elasti_poisson_illegal1` / `elasti_poisson_illegal2`.
 - **Severity**: MEDIUM. **Effort**: small.
 
 ### C193. A `nan` result satisfied `target_value` (C192 test, 2026-12-15) — RESOLVED (2026-12-15)
@@ -4594,7 +4632,7 @@ Original report:
   steps, 8 further, the rest within 2 %).
 - **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`
   (the first gives `nan` before; it fails only together with C193).
-- **Not corrected**: a step from the surface across it (C196).
+- **Not corrected here**: a step from the surface across it (C196, corrected later the same day).
 
 ### C191. `camclay_incremental` has the wrong plastic flow direction (C190 check, 2026-12-15) — RESOLVED (2026-12-15)
 
@@ -5727,9 +5765,11 @@ Original report:
 | C178 | C97 bisection (2026-12-10) | tutorial_3 -9.854 (target -6.7, met by the Professional) and tutorial_4 299.008 vs 298.978 after C97 / C177. — RESOLVED 2026-12-10: contact-spring slip stiffness and stored direction, default 4 iterations for coupled materi-groundflow, zero-velocity start guess per control index, value-less `control_reset_dof` = 0, `-total_linear` old strain from the old displacement (tutorial_3 -6.804379 and tutorial_4 298.977, = Professional) | LOW | large |
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
-| C196 | C191 verifier (2026-12-15) | OPEN: incremental laws: a step from the yield surface across it stays elastic | MEDIUM | small |
-| C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
-| C194 | C193 check (2026-12-15) | OPEN: `group_materi_elasti_poisson` 0.5 gives `nan` without a message; the Professional stops with an input error | MEDIUM | small |
+| C198 | C195 verifier (2026-12-15) | OPEN: von Mises p differs by 0.07 % between two frames (pre-existing) | LOW | unknown |
+| C197 | C195 verifier (2026-12-15) | OPEN: an input error is followed by an unrelated "Error detected for data item" line from `exit_tn_on_error()` | LOW | small |
+| C196 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: incremental laws: a step from the yield surface across it searches the crossing (before: elastic, outside the surface) | MEDIUM | small |
+| C195 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: numerical flow direction is the symmetric gradient; Cam clay frame-independent (= Professional) | HIGH | medium |
+| C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
