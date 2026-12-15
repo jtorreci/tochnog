@@ -4563,12 +4563,18 @@ Original report:
 - **Next step**: compare with the Professional before changing it.
 - **Severity**: HIGH (frame-dependent result). **Effort**: medium.
 
-### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — OPEN
+### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: one hex8, `group_materi_elasti_poisson` 0.5: all stresses are `nan`
   and the run ends without a message. The Professional stops with "Error, illegal
   poisson ratio detected."
-- **Next step**: find the limits of the Professional and add the same input error.
+- **Professional limits**: it stops on exactly 0.5 and 1 and runs on 0.4999, 0.6,
+  1.5, 0, -0.99, -1 and -1.5 (one hex8, E 1000). The GNU stresses equal the
+  Professional ones for every accepted value except -1 (GNU `nan`, Professional
+  0; divergence ELASTI-POISSON-MINUS-ONE, class B).
+- **Corrected**: `check_elasti_poisson()` (`check.cc`, called from `input.cc`)
+  stops on 0.5 and 1 with the Professional message. Tests
+  `elasti_poisson_illegal1` / `elasti_poisson_illegal2`.
 - **Severity**: MEDIUM. **Effort**: small.
 
 ### C193. A `nan` result satisfied `target_value` (C192 test, 2026-12-15) — RESOLVED (2026-12-15)
@@ -5729,7 +5735,7 @@ Original report:
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
 | C196 | C191 verifier (2026-12-15) | OPEN: incremental laws: a step from the yield surface across it stays elastic | MEDIUM | small |
 | C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
-| C194 | C193 check (2026-12-15) | OPEN: `group_materi_elasti_poisson` 0.5 gives `nan` without a message; the Professional stops with an input error | MEDIUM | small |
+| C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |

@@ -2333,6 +2333,10 @@ expected_error_ok "$T2026" node_mesh_error1
 expected_error_ok "$T2026" bounda_time_until_value_error1
 run_ok "$T2026" bounda_time_until_minimum_negative1
 run_ok "$T2026" bounda_time_until_minimum_reached1
+# C194 (2026-12-15): group_materi_elasti_poisson 0.5 and 1 stop with the
+# Professional input error (before: nan stresses).
+expected_error_ok "$T2026" elasti_poisson_illegal1
+expected_error_ok "$T2026" elasti_poisson_illegal2
 
 # ---------------------------------------------------------------------
 # K05 (2026-10-07): element-target contact (contact_target_element_group,
