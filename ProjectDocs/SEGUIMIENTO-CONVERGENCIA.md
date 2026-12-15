@@ -35,6 +35,7 @@ suite sfnet, o un test propio. El registro completo:
 
 | Feature | Commit | Fecha | Verificación |
 |---------|--------|-------|--------------|
+| **C194: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error** | `05a61f1` | 2026-12-15 | Professional 02-08-2026 probes (one hex8): stops on 0.5 and 1, runs on 0.4999, 0.6, 1.5, 0, -0.99, -1, -1.5; GNU stresses equal for all accepted values except -1 (divergence ELASTI-POISSON-MINUS-ONE). Tests `elasti_poisson_illegal1` / `2`. |
 | **C193: `target_value` rejects a `nan` result** | `b497d36` | 2026-12-15 | One hex8 with an overflowing stiffness: exit code 1 (before 0). Test `target_value_nan1`; full suite without other changes. |
 | **C192: bounded search of the yield surface intersection in the incremental laws** | `538466a` | 2026-12-15 | GNU extension, no Professional reference. 155 random large-step inputs: 2 failed before, 0 now; `tskh` / `aitskh` unchanged unless the old search left the step. Tests `camclay_incremental_intersection1` and `2` against small steps (fail before). |
 | **C191: flow direction and consistency of `camclay_incremental`** | `531061b`, `3a4c8ca` | 2026-12-15 | GNU extension, no Professional reference. Undrained critical state p = q = 114.87, analytic (before 91.3 / 140); oedometer p / q 246.50 / 85.50 against 246.51 / 85.50 of a separate integration. Tests `camclay_incremental_undrained1`, `camclay_incremental_oedometer1`, `camclay_incremental_stiff_young1` (all fail before). |
