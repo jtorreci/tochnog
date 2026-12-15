@@ -49,3 +49,7 @@ strain is not exactly volume-preserving under a high mean stress (in
 confined compression its trace is about 0.2 % of its size). Nothing in
 the input selects this (BACKLOG C181). The di Prisco law uses the same
 step as the Professional too (BACKLOG C119).
+The same step makes the result depend slightly on the orientation of
+the axes: the same isochoric path in the axes frame and rotated 45
+degrees gives a mean stress of 399.764 and 400.010 (exact 400), in both
+programs to all printed digits (BACKLOG C198).

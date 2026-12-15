@@ -5036,6 +5036,8 @@ run_ok "$T2026" camclay_incremental_reversal1
 # C195 (2026-12-15): Cam clay flow is the symmetric gradient; the same path
 # in a rotated frame gives the same p and q (before: shear flow doubled).
 run_ok "$T2026" camclay_frame_rotation1
+run_ok "$T2026" vonmises_frame_axes1
+run_ok "$T2026" vonmises_frame_rotation1
 run_ok "$T2026" camclay_incremental_frame_rotation1
 # C193: a nan result does not satisfy a target_value (rc=1, nan in tn.log)
 NAN_DIR=$(mktemp -d)

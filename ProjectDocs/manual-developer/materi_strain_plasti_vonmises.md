@@ -72,6 +72,16 @@ end-of-step Lade stiffness (see
 [group_materi_elasti_lade](group_materi_elasti_lade.md)). Test
 `diprisco_flow_step1`.
 
+Frame dependence (C198, 2026-12-15): the step perturbs each stress
+component in the axes frame, so the truncation error of the 1e-2 central
+difference (a volumetric part in the direction) depends on the
+orientation of the axes. One hex8, initial stress -300, E 1000, nu 0.25,
+yield 60, isochoric strain path [0.05, -0.2, 0] in the axes frame and
+rotated 45 degrees about z: p 399.763588 / 400.009685 (exact 400,
+q 60 in both). The Professional 02-08-2026 gives the same values to all
+printed digits in both frames, so the behaviour is kept (C181).
+Tests `vonmises_frame_axes1` and `vonmises_frame_rotation1`.
+
 Hardcoded parameters: `EPS_SIG` 1e-5, `EPS_SIG_VONMISES` 1e-2,
 `EPS_SIG_DIPRISCO` 1e-2.
 Pending refactoring: the law-dependent step is a single `if` on
