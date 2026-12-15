@@ -66,7 +66,9 @@
   `elpl_matrix`) is not the consistent one: it is the symmetric matrix with
   flow = normal and H from the plastic strain. With the consistent matrix the
   iterations on `camclay_incremental_usematrix1` overshot into tension and gave
-  `nan`. The converged result does not depend on this matrix.
+  `nan`. The converged result does not depend on this matrix, apart from points
+  that switch between elastic and plastic: with e 0.6 on the same mesh the
+  iterations with the matrix settle 0.6 % away from those without it.
 - Not corrected (BACKLOG C195): q and the numerical derivative use only the
   upper shear components, so the shear part of the flow is twice too large and
   the result depends on the frame. `group_materi_plasti_camclay` does the same.

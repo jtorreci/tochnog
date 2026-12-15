@@ -4588,8 +4588,10 @@ Original report:
 - **Cause**: the Newton search of the intersection with the yield surface
   (`Forw_eul_substep::calc_results`, `plasti_i.cc`) could leave the step
   (alpha outside [0, 1]).
-- **Corrected**: bracketed Newton with bisection. 0 of 155 fail; 16 `tskh` /
-  `aitskh` runs are unchanged.
+- **Corrected**: bracketed Newton with bisection. 0 of 155 fail. `tskh` /
+  `aitskh` are unchanged where the old search stayed in the step; with steps
+  10 to 200 times too large 39 of 120 verifier runs change (14 closer to small
+  steps, 8 further, the rest within 2 %).
 - **Tests**: `camclay_incremental_intersection1`, `camclay_incremental_intersection2`
   (the first gives `nan` before; it fails only together with C193).
 - **Not corrected**: a step from the surface across it (C196).
