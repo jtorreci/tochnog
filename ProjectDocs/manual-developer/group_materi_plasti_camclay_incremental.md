@@ -69,9 +69,14 @@
   `nan`. The converged result does not depend on this matrix, apart from points
   that switch between elastic and plastic: with e 0.6 on the same mesh the
   iterations with the matrix settle 0.6 % away from those without it.
-- Not corrected (BACKLOG C195): q and the numerical derivative use only the
-  upper shear components, so the shear part of the flow is twice too large and
-  the result depends on the frame. `group_materi_plasti_camclay` does the same.
+- C195 (2026-12-15): q reads only the upper shear components, so the numerical
+  derivative was 6 s01 in df[1] and 0 in df[3]. `matrix_C` is built for
+  symmetric tensors (C0101 = 2G, C0110 = 0), so C:dg doubled the plastic shear
+  and the result depended on the frame. `give_matrix()` now takes the symmetric
+  part of df (and so of dg). Test `camclay_incremental_frame_rotation1`: the
+  path rotated 45 degrees gives p / q 229.974 / 108.332 as in the axes frame
+  (before 250.05 / 79.28). `group_materi_plasti_camclay` had the same error,
+  corrected in `plasti_rule()` (see [plasti_flow_direction](plasti_flow_direction.md)).
 - `tskh` and `aitskh` pass no `dfdept` and have an empty `elastic_hisv()`.
 
 ## Intersection with the yield surface (C192, 2026-12-15)

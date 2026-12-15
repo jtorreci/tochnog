@@ -72,6 +72,11 @@ control_reset_value_constant 2 0.6
 
 ## Notes
 
+- Until 2026-12-15 (C195) the shear part of the plastic flow was twice too
+  large when the stress had shear components, so the result depended on the
+  orientation of the axes: the same isochoric path rotated 45 degrees gave
+  p / q 250.05 / 79.28 instead of 229.97 / 108.33. `group_materi_plasti_camclay`
+  had the same error.
 - Until 2026-12-15 (C196) a step that started on the yield surface, unloaded
   and crossed the surface again (for example a reversal of the shear stress)
   stayed elastic and ended outside the surface, without a warning: q -200
@@ -81,8 +86,7 @@ control_reset_value_constant 2 0.6
   surface could give `nan` or a wrong stress with exit code 0. Such steps are
   still inaccurate (above 10 % in a third of the probes): use small steps.
 - Until 2026-12-15 (C191) the plastic flow direction was wrong outside isotropic
-  stress, without a warning. The shear part of the flow is still twice too large
-  (BACKLOG C195), as in `group_materi_plasti_camclay`. Oedometer compression past yielding gave q = 101.4
+  stress, without a warning. Oedometer compression past yielding gave q = 101.4
   instead of 85.5, and the undrained critical state was not at q = M p.
 - Until 2026-12-15 (C190) e did not change in elastic steps. An overconsolidated
   soil yielded too early, without a warning: at p = 174 instead of 200 for a

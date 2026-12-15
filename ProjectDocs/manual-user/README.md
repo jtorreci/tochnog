@@ -629,6 +629,7 @@ page lists its own in "Differences with the Professional version".
 
 - [materi_damage_apply](materi_damage_apply.md) — `materi_damage_apply switch` (manual Professional 6.798): global form of `control_materi_damage_apply`; `-no` ignores the damage data (dam frozen). The control record of the current timestep overrules it. Verified against the Professional 02-08-2026.
 - [materi_failure_apply](materi_failure_apply.md) — `materi_failure_apply switch` (6.801): global form of `control_materi_failure_apply`; `-no` ignores the `group_materi_failure_*` criteria (no element failure/deletion). The failure switches no longer freeze damage (Professional behaviour).
+- [plasti_flow_direction](plasti_flow_direction.md) — numerical plastic flow direction is the symmetric gradient (C195, 2026-12-15): Cam clay and similar laws no longer depend on the frame.
 - [plasti_apply](plasti_apply.md) — `plasti_apply switch` (6.899): `-no` ignores any plasticity data (yield-surface laws, direct cut-offs, camclay, hardsoil, hypoplasticity, incremental models, slide caps by default) for all timesteps. Verified against the Professional 02-08-2026.
 - [control_plasti_apply](control_plasti_apply.md) — `control_plasti_apply index switch` (6.257): per-timestep form of `plasti_apply`, overrules it for its index.
 - [group_plasti_apply](group_plasti_apply.md) — `group_plasti_apply index switch` (6.762): `-no` neglects the plasticity of one element group; a group `-yes` does not overrule a global `-no`. Verified against the Professional 02-08-2026 (F5).

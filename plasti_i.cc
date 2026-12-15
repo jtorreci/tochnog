@@ -875,6 +875,15 @@ void Camclay_incremental::give_matrix(bool only_f, bool elpl_matrix) {
 		df[i]=(f_right-f_left)/(2*signorm);
 		array_move(vari.sig, sigd, MDIM*MDIM);
 	}
+		// C195: q reads only the upper shear components; the normal of
+		// the symmetric stress is the symmetric part of the gradient
+		// (matrix_C acts on symmetric tensors only: C0101 = 2G, C0110 = 0).
+	for(int i=0; i<MDIM; i++) {
+		for(int j=i+1; j<MDIM; j++) {
+			double sym=0.5*(df[i*MDIM+j]+df[j*MDIM+i]);
+			df[i*MDIM+j]=df[j*MDIM+i]=sym;
+		}
+	}
 		// C191: df is the derivative at constant e, where p0 depends on p. The
 		// flow direction is the one at constant p0.
 	array_move(df, dg, MDIM*MDIM);

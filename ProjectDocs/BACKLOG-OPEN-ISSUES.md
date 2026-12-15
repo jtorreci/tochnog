@@ -4557,7 +4557,7 @@ Original report:
   of the step-0.0001 reference (before up to 7.6 off).
 - **Severity**: MEDIUM. **Effort**: small.
 
-### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — OPEN
+### C195. Cam-Clay: shear part of the plastic flow twice too large (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
 
 - **Found**: q uses only the upper shear components, 3(s01^2+s02^2+s12^2), and
   the flow is the derivative over all 9 components, so the shear flow doubles.
@@ -4565,7 +4565,18 @@ Original report:
   instead of 229.97 / 108.33, in `camclay_incremental` and in
   `group_materi_plasti_camclay`. The same q pattern is in `plasti.cc` for
   gencam_bonded, cap1 and hardsoil.
-- **Next step**: compare with the Professional before changing it.
+- **Professional**: frame-independent on the same path (p / q 230.07 to 230.20 /
+  107.13 to 107.26 in three frames).
+- **Cause**: `C_matrix()` sets C0101 = 2G, C0110 = 0 (symmetric tensors only); the
+  numerical gradient of a q that reads only the upper shear components is 6 s01
+  in component 01 and 0 in 10, so C:dir doubled the plastic shear.
+- **Corrected**: the numerical flow direction is the symmetric part of the
+  gradient (`plasti_rule()` GET_FLOW_RULE_GRAD, `Camclay_incremental::give_matrix()`).
+  Camclay 230.373 / 107.566 in every frame; camclay_incremental 229.974 / 108.332
+  (own integration 229.97 / 108.33). Tests `camclay_frame_rotation1`,
+  `camclay_incremental_frame_rotation1`; references of
+  `group_materi_plasti_bounda_hardsoil1` (2e-4), `camclay_incremental_threads1`
+  and `camclay_incremental_usematrix1` recomputed from their oracles.
 - **Severity**: HIGH (frame-dependent result). **Effort**: medium.
 
 ### C194. Poisson ratio 0.5 is accepted and gives `nan` (C193 check, 2026-12-15) — RESOLVED (2026-12-15)
@@ -5739,7 +5750,7 @@ Original report:
 | C186 | C187 trace (2026-12-14) | RESOLVED 2026-12-14: `matrix_eigenvalues` absolute threshold gave wrong principal stresses below ~1e-3 (tension cut at 73 % of the strength); = Professional now | MEDIUM | cheap |
 | C187 | owner request (2026-12-14) | RESOLVED 2026-12-14: yield tolerance relative to the stress for the principal-stress laws, warning at the end of the run when the plastic loop ends at its cap | MEDIUM | medium |
 | C196 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: incremental laws: a step from the yield surface across it searches the crossing (before: elastic, outside the surface) | MEDIUM | small |
-| C195 | C191 verifier (2026-12-15) | OPEN: Cam-Clay shear flow twice too large (upper shear components only), frame-dependent | HIGH | medium |
+| C195 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: numerical flow direction is the symmetric gradient; Cam clay frame-independent (= Professional) | HIGH | medium |
 | C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |

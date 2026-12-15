@@ -631,6 +631,7 @@ page lists its own in "Differences with the Professional version".
 
 - [materi_damage_apply](materi_damage_apply.md) — records `MATERI_DAMAGE_APPLY` (INTEGER, no_index, class CONTROL) in `database.cc`; new helper `materi_apply_gate_off( global, control )` in `general.cc` (control at ICONTROL overrules global, default -yes); consumer `damage()` in `damage.cc` (the failure switch test was removed there).
 - [materi_failure_apply](materi_failure_apply.md) — record `MATERI_FAILURE_APPLY`; consumer `failure()` in `failure.cc` (detection of new failures skipped). Professional 02-08-2026 quirk: `control_materi_failure_apply` registered without index there.
+- [plasti_flow_direction](plasti_flow_direction.md) — symmetrization of the numerical flow gradient in plasti_rule() (plasti.cc) and Camclay_incremental::give_matrix() (C195, 2026-12-15); C_matrix() acts on symmetric tensors only.
 - [plasti_apply](plasti_apply.md) — records `CONTROL_PLASTI_APPLY` / `PLASTI_APPLY`; `set_stress()` in `stress.cc` (`plasti_off`: skip `plasti_incr`, `hypoplasticity()`, direct cut-offs and the `plasti_rule` yield test), `slide_spring()` default in `slide.cc`. Truss/spring/interface/beam plasticity left out.
 - [control_plasti_apply](control_plasti_apply.md) — per-timestep form, see plasti_apply.
 - [group_plasti_apply](group_plasti_apply.md) — record `GROUP_PLASTI_APPLY` (group-indexed); `set_stress()` (`stress.cc`) ORs a group `-no` into `plasti_off` (F5).

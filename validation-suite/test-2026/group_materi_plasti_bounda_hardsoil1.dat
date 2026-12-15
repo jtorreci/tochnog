@@ -7,7 +7,9 @@
  and c enter the failure stress qf only, the moduli E50 / Eur keep the
  input c. The GNU shows the same pattern (-223.56587454 against
  -223.55946261; plain model gap GNU -283.125 / Professional -291.075,
- pre-existing). Before C115 the GNU ignored the wall for hardsoil.)
+ pre-existing). Before C115 the GNU ignored the wall for hardsoil.
+ Target changed on 2026-12-15 by C195 {symmetric flow direction, the
+ axisymmetric shear stress}: -223.56587454 before.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -111,5 +113,5 @@ control_print_history                       10 -post_point_dof 1 -sigyy -post_po
 )
 
 target_item 0 -node_dof 1 -sigyy
-target_value 0 -223.56587454 1.e-5
+target_value 0 -223.56608041 1.e-5
 end_data

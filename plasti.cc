@@ -1772,6 +1772,18 @@ void plasti_rule( long int element, long int gr,
       dir[i] = (f_flow_right-f_flow_left)/(2.*eps_sig*signorm);
       sig_tmp[i] += eps_sig * signorm;
     }
+      // C195 (2026-12-15): the stress is symmetric, so the flow direction
+      // is the symmetric part of the gradient. Laws that read only the
+      // upper shear components (camclay: 3(s01^2+s02^2+s12^2) in q) gave
+      // 6 s01 in dir[1] and 0 in dir[3]; the elasticity tensor (C0101 =
+      // 2G, C0110 = 0, built for symmetric tensors) then doubled the
+      // plastic shear and the result depended on the frame.
+    for ( i=0; i<MDIM; i++ ) {
+      for ( long int j=i+1; j<MDIM; j++ ) {
+        double sym = 0.5*(dir[i*MDIM+j]+dir[j*MDIM+i]);
+        dir[i*MDIM+j] = dir[j*MDIM+i] = sym;
+      }
+    }
   }
 
   if ( swit ) pri( "Out PLASTI_RULE" );
