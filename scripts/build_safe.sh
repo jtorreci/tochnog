@@ -1430,7 +1430,14 @@ expected_error_ok() {
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
-  if [ "$rc" = "1" ] && grep -qF -- "$msg" "/tmp/${t}_safe.out"; then
+  # optional NOT_EXPECTED marker: a line the error output must not hold
+  # (C197: the spurious "Error detected for data item" after an input error)
+  local bad
+  bad=$(sed -n 's/^[[:space:]]*NOT_EXPECTED:[[:space:]]*\(.*[^ )]\)[[:space:]]*)*[[:space:]]*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  if [ -n "$bad" ] && grep -qF -- "$bad" "/tmp/${t}_safe.out"; then
+    check_fail "$t" "rc=$rc, unexpected output '$bad' found"
+  elif [ "$rc" = "1" ] && grep -qF -- "$msg" "/tmp/${t}_safe.out"; then
     check_ok "$t (expected error: rc=1 + '$msg')"
   else
     check_fail "$t" "rc=$rc, expected error '$msg' not found"
@@ -5036,6 +5043,8 @@ run_ok "$T2026" camclay_incremental_reversal1
 # C195 (2026-12-15): Cam clay flow is the symmetric gradient; the same path
 # in a rotated frame gives the same p and q (before: shear flow doubled).
 run_ok "$T2026" camclay_frame_rotation1
+run_ok "$T2026" vonmises_frame_axes1
+run_ok "$T2026" vonmises_frame_rotation1
 run_ok "$T2026" camclay_incremental_frame_rotation1
 # C193: a nan result does not satisfy a target_value (rc=1, nan in tn.log)
 NAN_DIR=$(mktemp -d)

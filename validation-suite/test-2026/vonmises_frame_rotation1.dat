@@ -1,0 +1,91 @@
+(C198, 2026-12-15: von Mises frame dependence, rotated frame. The path of
+ vonmises_frame_axes1 rotated 45 degrees about z. p 400.009685 (exact
+ 400; axes frame 399.763588), q 60. The Professional 02-08-2026 gives
+ sigxx = sigyy -406.5586983 / sigxy 32.7311975 / sigzz -386.9116595,
+ the same as the GNU to all printed digits.)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+processors 1
+node 1 0. 0. 0.
+node 2 1. 0. 0.
+node 3 0. 1. 0.
+node 4 1. 1. 0.
+node 5 0. 0. 1.
+node 6 1. 0. 1.
+node 7 0. 1. 1.
+node 8 1. 1. 1.
+element 1 -hex8 1 2 3 4 5 6 7 8
+element_group 1 0
+bounda_dof 0 1 -velx
+bounda_time 0 0 0 0.1 0 10.1 0
+bounda_dof 1 1 -vely
+bounda_time 1 0 0 0.1 0 10.1 0
+bounda_dof 2 1 -velz
+bounda_time 2 0 0 0.1 0 10.1 0
+bounda_dof 3 2 -velx
+bounda_time 3 0 -0.75 0.1 -0.75 10.1 -0.75
+bounda_dof 4 2 -vely
+bounda_time 4 0 1.25 0.1 1.25 10.1 1.25
+bounda_dof 5 2 -velz
+bounda_time 5 0 0 0.1 0 10.1 0
+bounda_dof 6 3 -velx
+bounda_time 6 0 1.25 0.1 1.25 10.1 1.25
+bounda_dof 7 3 -vely
+bounda_time 7 0 -0.75 0.1 -0.75 10.1 -0.75
+bounda_dof 8 3 -velz
+bounda_time 8 0 0 0.1 0 10.1 0
+bounda_dof 9 4 -velx
+bounda_time 9 0 0.5 0.1 0.5 10.1 0.5
+bounda_dof 10 4 -vely
+bounda_time 10 0 0.5 0.1 0.5 10.1 0.5
+bounda_dof 11 4 -velz
+bounda_time 11 0 0 0.1 0 10.1 0
+bounda_dof 12 5 -velx
+bounda_time 12 0 0 0.1 0 10.1 0
+bounda_dof 13 5 -vely
+bounda_time 13 0 0 0.1 0 10.1 0
+bounda_dof 14 5 -velz
+bounda_time 14 0 0 0.1 0 10.1 0
+bounda_dof 15 6 -velx
+bounda_time 15 0 -0.75 0.1 -0.75 10.1 -0.75
+bounda_dof 16 6 -vely
+bounda_time 16 0 1.25 0.1 1.25 10.1 1.25
+bounda_dof 17 6 -velz
+bounda_time 17 0 0 0.1 0 10.1 0
+bounda_dof 18 7 -velx
+bounda_time 18 0 1.25 0.1 1.25 10.1 1.25
+bounda_dof 19 7 -vely
+bounda_time 19 0 -0.75 0.1 -0.75 10.1 -0.75
+bounda_dof 20 7 -velz
+bounda_time 20 0 0 0.1 0 10.1 0
+bounda_dof 21 8 -velx
+bounda_time 21 0 0.5 0.1 0.5 10.1 0.5
+bounda_dof 22 8 -vely
+bounda_time 22 0 0.5 0.1 0.5 10.1 0.5
+bounda_dof 23 8 -velz
+bounda_time 23 0 0 0.1 0 10.1 0
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.25
+group_materi_plasti_vonmises 0 60.
+group_type 0 -materi
+group_materi_memory 0 -updated_linear
+control_reset_dof 1 -sigxx
+control_reset_value_constant 1 -300
+control_reset_dof 2 -sigyy
+control_reset_value_constant 2 -300
+control_reset_dof 3 -sigzz
+control_reset_value_constant 3 -300
+control_timestep 20 0.0005 0.1
+control_timestep_iterations 20 3
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -406.5586983 1.e-5
+target_item 2 -node_dof 1 -sigxy
+target_value 2 32.7311975 1.e-5
+target_item 3 -node_dof 1 -sigzz
+target_value 3 -386.9116595 1.e-5
+end_data

@@ -1739,6 +1739,27 @@ void exit_tn( long int print_database_type )
 }
 
 
+// C197: true when every active node has the records the GiD print needs
+// (node_start_refined, and node_dof plus node_dof_start_refined when
+// there are unknowns); false before the initialisation creates them.
+static bool exit_gid_geometry_ready( void )
+
+{
+  long int inod=0, max_node=-1;
+
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+    if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
+      return false;
+    if ( nuknwn>0 &&
+         ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ||
+           !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) ) )
+      return false;
+  }
+  return true;
+}
+
 void exit_tn_on_error( void )
 
 {
@@ -1774,7 +1795,11 @@ void exit_tn_on_error( void )
   parallel_sys_lock();
   parallel_active = 0;
   print_database( -1, VERSION_NORMAL, -EVERYTHING );
-  print_gid( -YES, -1 );
+  // C197: an input check stops before the initialisation creates the
+  // start geometry; the GiD print renumbers the nodes and reads
+  // node_start_refined (and node_dof) of every node, so it would stop
+  // with "Error detected for data item : node_start_refined".
+  if ( exit_gid_geometry_ready() ) print_gid( -YES, -1 );
   cout << flush;
   exit(TN_EXIT_STATUS);
   parallel_sys_unlock();
