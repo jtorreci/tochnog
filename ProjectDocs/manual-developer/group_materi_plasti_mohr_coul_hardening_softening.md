@@ -10,10 +10,12 @@
   active) and for the explicit type. The flow gradient is provided by the
   standard driver via central finite differences, so the law only defines
   `f` and `f_flow` — exactly like the classic block.
-- **Interpolation**: linear in `ratio = kappa/kappa_shear_crit` clamped to
-  `[0,1]`; `kappa` is read from the node dof `new_unknowns[kap_indx]`
-  (`materi_plasti_kappa`). At `kappa_shear_crit <= 0` the law falls back
-  to the final values (`ratio = 1`).
+- **Interpolation**: `mohr_coul_hs_data()` (`plasti.cc`, declared in
+  `tochnog.h`) reads the record, or the `_direct` one (degrees), and gives
+  `phi`, `c` and `phi_flow` at `ratio = kappa/kappa_shear_crit` clamped to
+  `[0,1]`. `kappa` is `unknowns[kapsh_indx]`, or `unknowns[kap_indx]` without
+  `materi_plasti_kappa_shear`. At `kappa_shear_crit <= 0` the final values
+  hold (`ratio = 1`). The wall reduction is applied by the callers.
 - **Surface**: same as classic MC — `matrix_eigenvalues` on the stress
   tensor, `f = 0.5*(sig_max-sig_min) + 0.5*(sig_max+sig_min)*sin(phi) -
   c*cos(phi)`. Boundary factor (`plasti_on_boundary`) applies to phi and
@@ -84,6 +86,28 @@ return's increment. At global convergence this is the end-of-step value.
   (before -3.62485). Tests `mohr_coul_hs_global_iterations1/2`.
 - The material matrix is not involved: both programs use the linear
   matrix (Professional manual 6.377).
+
+## Edge and apex return (C199, 2026-12-16)
+
+- `stress.cc` `mohr_coul_edge_dir()` takes the `plasti_type` and serves this
+  law too. Its parameters come from `mohr_coul_hs_data()` with
+  `hist_unknowns`, so the direction and the yield rule see the same surface.
+  That works because `kapsh` is frozen during the return (C151): within one
+  return the surface is a classic Mohr-Coulomb surface.
+- Before, the generic central-difference gradient was used at the edges and
+  at the apex, where it is not defined.
+- Reference: stepwise implicit Koiter return in principal stresses with a
+  fixed point on `kapsh` (Python, independent of the GNU code). One hex8, 8
+  strain paths, 1 / 10 / 100 steps, constant, associated, softening and
+  hardening parameters. With 60 iterations per step the largest error under
+  softening or hardening fell from 85 to 1.6e-3. What is left comes from
+  earlier steps of the path that take the generic return in the outer half of
+  the edge zone and leave a slightly different `kapsh`.
+- With constant associated parameters the paths in that outer half keep errors
+  up to 0.08 (the MC-EDGE-RETURN residual, same values as the classic law).
+- Open, shared with the classic law: combination with
+  `group_materi_plasti_tension` (BACKLOG C200) and the false cap warning of an
+  apex return (C201).
 
 ## Pendiente / gotchas
 

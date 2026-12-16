@@ -161,7 +161,7 @@ page lists its own in "Differences with the Professional version".
 - [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md) — plasti.cc plasti_rule MC block (eigenvalues, f_yield/f_flow) + central-difference flow gradient on faces, two-plane Koiter direction at edges (stress.cc mohr_coul_edge_dir, MC-EDGE-RETURN), apex return (mohr_coul_apex_dir, C188); MC-VERTEX-ZZ guard tests.
 - [group_materi_membrane](group_materi_membrane.md) — membrane.cc membrane_apply (elastic zz correction added to new_ept/new_epe, called from set_stress); C69 yy/zz plastic split; MEMBRANE-EPTZZ guard tests.
 - [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md) — direct stress cut-off (materi_direct_full_mc / materi_direct_cutoff in stress.cc; per-law normals via direct_normal_get in materi.cc; phi_flow M/G from the element stiffness, direct_flow_factor).
-- [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md) — classic MC with linear c/phi hardening-softening vs kappa (plasti.cc plasti_rule block).
+- [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md) — classic MC with linear c/phi hardening-softening vs kappa (plasti.cc plasti_rule block); `mohr_coul_hs_data()` shared with the edge / apex return in stress.cc (C199).
 - [group_materi_plasti_cap2](group_materi_plasti_cap2.md) — db_number alias of GROUP_MATERI_PLASTI_CAP (same physics, plasti.cc untouched).
 - [group_materi_plasti_cap1](group_materi_plasti_cap1.md) — cap1 yield/flow block in plasti_rule() (f = q^2/M^2 + p*(p* - p*c)); pc hardening in set_stress() (kappa pattern) + RHS in materi(); initia dof with basename pc.
 - [materi_plasti_cap1_history](materi_plasti_cap1_history.md) — initia: scalar dof pc (basename `pc`), kappa-pattern evolution (general.cc inertia/conv_part, dof.cc clamp >= 0).
@@ -397,7 +397,7 @@ page lists its own in "Differences with the Professional version".
 - [group_materi_plasti_visco_exponential_name](group_materi_plasti_visco_exponential_name.md) — exponential names (visco_named 2) and visco_limit replacing EPS_VISCO (F5).
 - [materi_plasti_hypo_history](materi_plasti_hypo_history.md) — hyhis0..hyhis7 registration, unknown handling, Masin kernel slot mapping (e = slot 0, s = slot 4 with the hyhis layout).
 - [materi_plasti_kappa_shear](materi_plasti_kappa_shear.md) — kapsh dof registration + deviatoric plastic strain accumulation in set_stress + element RHS + hardening read in plasti_rule.
-- [group_materi_plasti_mohr_coul_direct_hardening_softening](group_materi_plasti_mohr_coul_direct_hardening_softening.md) — degrees conversion (PIRAD/180) in plasti_rule before the interpolation block.
+- [group_materi_plasti_mohr_coul_direct_hardening_softening](group_materi_plasti_mohr_coul_direct_hardening_softening.md) — degrees conversion (PIRAD/180) in `mohr_coul_hs_data()` (plasti.cc).
 - [control_timestep_iterations_automatic](control_timestep_iterations_automatic.md) — variable-length (`data_length=3`, `fixed_length=0`); length-aware mapping [2]=maximum (3-value) / [1]=maximum (legacy 2-value); [1]=minimal registered, not consumed.
 - [control_timestep_iterations_automatic_minimum_maximum_wished](control_timestep_iterations_automatic_minimum_maximum_wished.md) — iteration_min/max/wished in top(), default 2 8 4 (F5).
 - [control_timestep_adjust_minimum_iterations](control_timestep_adjust_minimum_iterations.md) — registered, not consumed (F5).

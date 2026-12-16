@@ -7,16 +7,14 @@
   `GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING`).
 - **Registration** (database.cc): DOUBLE_PRECISION, length 7,
   MATERI class, requires GROUP_TYPE.
-- **Consumption** (plasti.cc, `plasti_rule`): the hardening-softening
-  branch now accepts the non-direct record OR the direct record
-  (`get_group_data` of the direct record sets the local
-  `mc_hs_direct` flag). When the direct variant is used, the angles
-  (indices 0, 2, 3, 5 = phi_0, phiflow_0, phi_1, phiflow_1) are
-  converted with `plasti_data[i] *= PIRAD/180.` BEFORE the interpolation
-  block (the cohesion entries are not angles).
-- **Hardening variable**: the branch reads `new_unknowns[kapsh_indx]`
+- **Consumption** (`plasti.cc`, `mohr_coul_hs_data()`, C199): reads the
+  non-direct record or else this one, and converts the angles (indices 0, 2,
+  3, 5 = phi_0, phiflow_0, phi_1, phiflow_1) with `PIRAD/180.` before the
+  interpolation. `plasti_rule()` and the edge / apex return
+  (`stress.cc` `mohr_coul_edge_dir()`) both use it.
+- **Hardening variable**: it reads `unknowns[kapsh_indx]`
   when `materi_plasti_kappa_shear` is declared, else
-  `new_unknowns[kap_indx]` (manual 6.731: the hardening variable is the
+  `unknowns[kap_indx]` (manual 6.731: the hardening variable is the
   shear plastic strain kappa_shear).
 
 ## Verification
@@ -27,8 +25,5 @@
   so the rc=0 check is not reachable in the corpus; the record, the
   degree conversion and the kappa_shear hardening are exercised.
 
-## Pending
-
-- The softening branch is exercised only by dam_building in the corpus;
-  a dedicated small test (analytical calibration like the non-direct
-  variant, SEGUIMIENTO sprint 10 lote 4) is pending.
+- `validation-suite/test-2026/mohr_coul_hs_near_edge_direct1.dat` (C199):
+  hardening near an edge, degrees, analytic Koiter return.

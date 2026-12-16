@@ -90,7 +90,30 @@ in vertical compression, 10 steps of -0.01, with `kapsh` and
 `sigyy = -5.53280` and `kapsh = 9.95255e-3`; the Professional 02-08-2026
 gives -5.53282 and 9.95254e-3.
 
+## Stress states at an edge or at the tensile apex
+
+Since 2026-12-16 (C199) the law uses the edge and apex return of
+`group_materi_plasti_mohr_coul`, with `c`, `phi` and `phi_flow` at the
+current `kappa_shear`. Two equal principal stresses stay equal, and tension
+beyond the surface ends at the apex `c cot(phi)`. Before, the result at the
+apex was arbitrary (up to -85 for a correct value of 0.32). Use enough global
+iterations (`control_timestep_iterations`) for the hardening variable; the
+limits listed in `group_materi_plasti_mohr_coul` (trials in the outer half of
+the zone near an edge, Lade elasticity with coarse steps) apply here too.
+
+Combined with `group_materi_plasti_tension`, a stress near the compression
+edge can end off the surface without a warning (2 of 36 random paths, BACKLOG
+C200; the classic law has the same limit).
+
+Tests `mohr_coul_hs_apex1/2`, `mohr_coul_hs_edge1` and
+`mohr_coul_hs_near_edge_direct1` in `validation-suite/test-2026`.
+
 ## Differences with the Professional version
+
+- Near an edge and at the tensile apex the Professional 02-08-2026 is off the
+  analytic answer and depends on the number of steps: isotropic tension with
+  constant parameters (apex 0.549) gives -0.77 / -0.13 / -1.37 with 100 steps
+  (divergence MC-HS-EDGE-APEX). Exactly on an edge both are analytic.
 
 - The Professional stops with `materi_plasti_kappa_shear should be
   initialised` when `materi_plasti_kappa_shear` is not declared. The GNU

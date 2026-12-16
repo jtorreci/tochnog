@@ -4529,6 +4529,52 @@ Original report:
   explained. The membrane loop has no report at its cap.
 - **Severity**: MEDIUM. **Effort**: medium.
 
+### C199. Hardening-softening Mohr-Coulomb had no edge or apex return (2026-12-16) — RESOLVED (2026-12-16)
+
+- **Found**: documented limit of C188, measured at the owner's request. One
+  hex8, 8 strain paths, 1 / 10 / 100 steps, against an independent implicit
+  Koiter return.
+- **Symptom**: on the faces both programs are exact. At the apex the GNU was
+  arbitrary (isotropic tension with hardening, 1 step: -84.8 / -35.3 / -84.8
+  for 0.323) and off by up to 0.11 exactly on an edge. The Professional is
+  exact on an edge, but wrong and step dependent near an edge (up to 2.8) and
+  at the apex (up to 0.4). More steps do not converge to the answer at the apex.
+- **Owner decision**: the analytic answer is the target, not the Professional.
+- **Fix**: `mohr_coul_edge_dir()` (`stress.cc`) also serves this law, with the
+  parameters of `mohr_coul_hs_data()` (`plasti.cc`, shared with the yield rule)
+  at the `kapsh` that is frozen during the return.
+- **Verification**: tests `mohr_coul_hs_apex1/2`, `mohr_coul_hs_edge1`,
+  `mohr_coul_hs_near_edge_direct1`, RED before. Suite 1918 OK / 0 failures.
+  Independent verifier: no blockers; 106 random cases at 60 iterations with
+  error at most 2e-5 (85 of them above 1e-3 before), equal `_0` / `_1`
+  parameters = the classic law, classic law unchanged.
+- **Residual**: the outer half of the edge zone (MC-EDGE-RETURN); three
+  verifier cases there became worse (relative error 0.08 to 0.20, 0.04 to 0.06,
+  and 0.24 to 0.38 with 2 iterations). Two further limits shared with the
+  classic law: C200 and C201.
+- **Severity**: HIGH. **Effort**: small.
+
+### C200. Mohr-Coulomb with `group_materi_plasti_tension` can end off the surface (C199 verifier, 2026-12-16) — OPEN
+
+- **Symptom**: random one-element 2D paths that combine the tension law with
+  Mohr-Coulomb near the compression edge: 2 of 36 end outside the
+  Mohr-Coulomb surface (by 1.9 c and 0.37 c) without a warning.
+- **Extent**: the classic law does it too, before and after C199. The
+  hardening-softening law did not violate the surface there before C199, but
+  its lateral stresses were wrong (unequal for equal lateral strains).
+- **Next step**: the return works on one law at a time; trace how it switches
+  between the two laws at the edge. Compare with the Professional.
+- **Severity**: MEDIUM (silent). **Effort**: unknown.
+
+### C201. Apex return can reach the iteration cap with a correct stress (C199 verifier, 2026-12-16) — OPEN
+
+- **Symptom**: some apex returns run to the 20000-iteration cap and print the
+  "can be off the yield surface" warning, although the stress is right to
+  4e-8. Classic law (since C188) and hardening-softening law (C199).
+- **Next step**: stop criterion of the cutting-plane driver at the apex,
+  where f is at the round-off level.
+- **Severity**: LOW (false warning, run time). **Effort**: small.
+
 ### C188. Classic Mohr-Coulomb is erratic at the tensile apex (2026-12-14) — RESOLVED (2026-12-16)
 
 - **Found**: scale probe of C186. One quad4, plane strain, E 1000, nu 0.2,
@@ -5810,6 +5856,9 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C201 | C199 verifier (2026-12-16) | OPEN: an apex return can reach the iteration cap and warn with a correct stress | LOW | small |
+| C200 | C199 verifier (2026-12-16) | OPEN: Mohr-Coulomb + `group_materi_plasti_tension` near the compression edge can end off the surface without a warning | MEDIUM | unknown |
+| C199 | owner request (2026-12-16) | RESOLVED 2026-12-16: edge and apex return of the hardening-softening Mohr-Coulomb law, analytic (class D MC-HS-EDGE-APEX) | closed | - |
 | C188 | C186 scale probe (2026-12-14) | RESOLVED 2026-12-16: apex return of the classic Mohr-Coulomb law, analytic apex for every step count and scale (class D MC-APEX-RETURN) | closed | - |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
