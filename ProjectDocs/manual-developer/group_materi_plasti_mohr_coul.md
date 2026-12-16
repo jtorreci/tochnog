@@ -54,6 +54,18 @@
   (compression edge: 1, 2, 4, 10, 40 steps, and 400 for 0.4999 / 0.49;
   extension edge, lateral -0.4 to -0.4999 with axial +1: 1, 4, 40 steps,
   psi = phi and psi 0) equals the analytic closest-point answer.
+- Apex return (C188, 2026-12-16): `mohr_coul_edge_return()` gives the
+  two-plane direction and also the stress it ends at. If that stress violates the
+  principal order again (compression edge: s3 above s1 = s2; extension edge:
+  s2 = s3 above s1), the trial belongs to the apex s1 = s2 = s3 = c cot(phi).
+  When the one-plane return flips both orders, the compression edge is tried
+  first, then the extension edge, then the apex. `mohr_coul_apex_dir()` gives
+  `D^-1 (s - s_apex)`: the stress moves in a straight line to the apex, f is
+  linear along it and zero at the apex, so the driver of `set_stress()` ends
+  there. The overshoot rule of near-edge trials does not apply to the apex. With
+  phi_flow 0 no plane gives a plastic volume and the apex is the only admissible
+  point; the same direction is used. For phi 0 there is no apex (`sa` at most
+  `EPS_MC_EDGE_ORDER`) and the edge rule stays.
 - Why the generic gradient fails at an edge: `f = max` over the planes is
   not differentiable there. Inside the step `EPS_SIG * |sig|` the central
   difference blends the two planes by the round-off difference of the two
@@ -111,6 +123,10 @@
   (sigzz -220.679 / -153.659). Professional 02-08-2026: sigxx and sigyy
   equal at 4 steps, sigzz -138.8843175 (class D MC-NEAR-EDGE-PRO); at 40
   steps of the second test sigxx -139.7258378.
+- `validation-suite/test-2026/mohr_coul_apex1/2/3.dat` (C188, 2026-12-16):
+  isotropic tension, three different strains, and biaxial tension with
+  phi_flow 0 in 100 steps; target c cot(phi) = 0.5491463165 in sigxx, sigyy and
+  sigzz. RED before (-5.21 / 0.31 / -0.09 for sigxx).
 - Before / after (3D hex8, sigxx | sigzz, analytic in brackets):
 
   | lateral rate, steps | master | now | Professional |
@@ -133,7 +149,16 @@
 
 - The edge direction is used only by rate-independent returns; the
   viscoplastic return keeps the generic gradient.
-- The apex (both orders flip) keeps the generic gradient.
+- The apex direction uses the stiffness of the trial. With
+  `group_materi_elasti_lade` (1028 0.25 0.28, phi 0.5, c 1, from -5, apex
+  1.8305) it needs about 40 steps: 10 steps give 1.790 / 1.782 / 1.814, 2 steps
+  0.46 / -1.05 / -2.05, and 1 step of isotropic tension ends at the iteration cap.
+  The code before C188 was worse in each case that finished.
+- A coarse path that crosses the outer half of the edge region (generic return)
+  can miss the apex: phi 0.718, psi 0.9, 3 steps give 0.006 / 0.122 / 0.144
+  for an apex of 0.179; 100 steps are exact.
+- The apex return covers only the classic law; `_hardening_softening` has
+  neither the edge nor the apex direction.
 - A trial OFF an edge in the outer half of the edge region (one-plane
   overshoot of the edge at most the trial's distance to it) keeps the
   generic return (MC-EDGE-RETURN class B residual): lateral rates 0.35 /
@@ -185,9 +210,11 @@
   only; enabled for Mohr-Coulomb in a probe (2026-12-14) they broke the
   return (eppxx 0, sigxx +760.9), so they stay off. See
   `DIVERGENCES-PROFESSIONAL.md`.
-- **MC-APEX-RETURN (class B, BACKLOG C188, 2026-12-14).** At the tensile
-  apex the classic law has no own return and ends between 0.37 and 0.64 for an
-  apex of 0.549, depending on the scale of the stresses.
+- **MC-APEX-RETURN (class D, C188, 2026-12-16).** Beyond the tensile apex the
+  GNU returns to c cot(phi) in the three principal stresses. The Professional
+  02-08-2026 does so for isotropic tension with c 0.3 (not with c 0); other paths end off the apex and
+  depend on the step count (strains 1e-3 / 4e-4 / 0: 0.471 to 0.589 in 1 step,
+  0.557 to 0.571 in 10, apex 0.5491).
 - **MC-NEAR-EDGE-PRO (class D, 2026-12-14).** For a trial near an edge
   the Professional 02-08-2026 is not the closest-point answer and moves
   with the step count (table above: lateral rate 0.4999 sigzz -138.9969 /

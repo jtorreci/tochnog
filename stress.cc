@@ -167,9 +167,15 @@ static double visco_power_rate( double eta, double f, double f_ref,
 // return, MC-RETURN-PRO unchanged). When the order flips, the stress
 // belongs to the edge: Koiter's rule with the two planes that meet there,
 // both multipliers from f_a = f_b = 0 along the return, gives the
-// direction g_a n_a + g_b n_b (written back in the global axes). The apex
-// (both orders flip) and a singular or negative 2x2 solution keep the
-// generic direction. Returns 1 when dir was replaced.
+// direction g_a n_a + g_b n_b (written back in the global axes). A
+// singular or negative 2x2 solution keeps the generic direction. Returns 1
+// when dir was replaced.
+// Apex (C188, 2026-12-16): when the edge return ends beyond the tensile apex
+// sigma1 = sigma2 = sigma3 = c cot(phi) (the order is violated again), the
+// stress belongs to the apex. The direction is then D^-1 (s - apex), so that
+// the fixed-direction return of the driver moves straight to the apex, where
+// f = 0. The generic gradient has no defined value there: isotropic tension
+// ended at -5.2 instead of 0.549.
 // Which trials take the edge (C185 near-edge residual, 2026-12-14): a
 // trial ON an edge (two principal stresses equal within EPS_MC_EDGE_BAND),
 // and a trial off it whose one-plane return overshoots the edge by more
@@ -186,19 +192,99 @@ static double visco_power_rate( double eta, double f, double f_ref,
 // relative band of an edge trial: the step EPS_SIG of the generic central
 // difference (plasti.cc), inside which that gradient blends the planes
 #define EPS_MC_EDGE_BAND 1.e-5
+
+// mohr_coul_edge_return - Koiter's return of the sorted principal trial
+// stress s on the two planes of an edge. edge 1: sigma1 = sigma2
+// (compression), edge 2: sigma2 = sigma3 (extension). ka, ma, kf, mf: yield
+// and flow coefficients of the largest and smallest principal stress, cc =
+// c cos(phi). Gives the flow direction n_p and the returned stress s_new.
+// Returns 0 without a solution with two non-negative multipliers.
+static long int mohr_coul_edge_return( long int edge, double s[],
+  double D[MDIM][MDIM], double ka, double ma, double kf, double mf,
+  double cc, double n_p[], double s_new[] )
+
+{
+  long int i=0, j=0;
+  double a_a[MDIM], n_a[MDIM], a_b[MDIM], n_b[MDIM], Dn_a[MDIM],
+    Dn_b[MDIM], f_a=0., f_b=0., m11=0., m12=0., m21=0., m22=0., det=0.,
+    g_a=0., g_b=0.;
+
+    // first plane: sigma_max = s[0], sigma_min = s[2]
+  a_a[0] = ka; a_a[1] = 0.; a_a[2] = -ma;
+  n_a[0] = kf; n_a[1] = 0.; n_a[2] = -mf;
+  if ( edge==1 ) {
+      // second plane: sigma_max = s[1], sigma_min = s[2]
+    a_b[0] = 0.; a_b[1] = ka; a_b[2] = -ma;
+    n_b[0] = 0.; n_b[1] = kf; n_b[2] = -mf;
+  }
+  else {
+      // second plane: sigma_max = s[0], sigma_min = s[1]
+    a_b[0] = ka; a_b[1] = -ma; a_b[2] = 0.;
+    n_b[0] = kf; n_b[1] = -mf; n_b[2] = 0.;
+  }
+  f_a = array_inproduct( a_a, s, MDIM ) - cc;
+  f_b = array_inproduct( a_b, s, MDIM ) - cc;
+  for ( i=0; i<MDIM; i++ ) {
+    Dn_a[i] = Dn_b[i] = 0.;
+    for ( j=0; j<MDIM; j++ ) {
+      Dn_a[i] += D[i][j]*n_a[j];
+      Dn_b[i] += D[i][j]*n_b[j];
+    }
+  }
+  m11 = array_inproduct( a_a, Dn_a, MDIM );
+  m12 = array_inproduct( a_a, Dn_b, MDIM );
+  m21 = array_inproduct( a_b, Dn_a, MDIM );
+  m22 = array_inproduct( a_b, Dn_b, MDIM );
+  det = m11*m22 - m12*m21;
+  if ( scalar_dabs(det)<=EPS_MC_EDGE_ORDER*scalar_dabs(m11*m22) ) return 0;
+  g_a = ( f_a*m22 - m12*f_b ) / det;
+  g_b = ( m11*f_b - m21*f_a ) / det;
+  if ( g_a<0. || g_b<0. ) return 0;
+  for ( i=0; i<MDIM; i++ ) {
+    n_p[i] = g_a*n_a[i] + g_b*n_b[i];
+    s_new[i] = s[i] - g_a*Dn_a[i] - g_b*Dn_b[i];
+  }
+  return 1;
+}
+
+// mohr_coul_apex_dir - direction n_p = D^-1 (s - s_apex) of the return to
+// the tensile apex (C188). Returns 0 for a singular D.
+static long int mohr_coul_apex_dir( double s[], double D[MDIM][MDIM],
+  double s_apex, double n_p[] )
+
+{
+  long int i=0, j=0, j1=0, j2=0, i1=0, i2=0;
+  double det=0., size=0., cof[MDIM][MDIM];
+
+  for ( i=0; i<MDIM; i++ ) {
+    i1 = (i+1)%MDIM; i2 = (i+2)%MDIM;
+    for ( j=0; j<MDIM; j++ ) {
+      j1 = (j+1)%MDIM; j2 = (j+2)%MDIM;
+      cof[i][j] = D[i1][j1]*D[i2][j2] - D[i1][j2]*D[i2][j1];
+      size = scalar_dmax( size, scalar_dabs(D[i][j]) );
+    }
+  }
+  for ( j=0; j<MDIM; j++ ) det += D[0][j]*cof[0][j];
+  if ( scalar_dabs(det)<=EPS_MC_EDGE_ORDER*size*size*size ) return 0;
+  for ( i=0; i<MDIM; i++ ) {
+    n_p[i] = 0.;
+    for ( j=0; j<MDIM; j++ ) n_p[i] += cof[j][i]*( s[j] - s_apex )/det;
+  }
+  return 1;
+}
+
 static long int mohr_coul_edge_dir( long int element, long int gr,
   long int plasti_on_boundary, double unknowns[], double sig[],
   double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
 
 {
   long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, ldum=0, edge=0,
-    on_edge=0;
+    on_edge=0, edge_found=0, apex=0;
   double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
     d[MDIM], v[MDIM*MDIM], s[MDIM], vs[MDIM*MDIM], sig_work[MDIM*MDIM],
-    D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], a_b[MDIM], n_b[MDIM],
-    Dn_a[MDIM], Dn_b[MDIM], s_new[MDIM], n_p[MDIM], f_a=0., f_b=0.,
-    den=0., g=0., tol=0., band=0., m11=0., m12=0., m21=0., m22=0., det=0.,
-    g_a=0., g_b=0., overshoot=0., gap=0., plasti_data[DATA_ITEM_SIZE];
+    D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], Dn_a[MDIM], s_new[MDIM],
+    s_edge[MDIM], n_p[MDIM], f_a=0., den=0., g=0., tol=0., band=0.,
+    overshoot=0., gap=0., plasti_data[DATA_ITEM_SIZE];
   long int order[MDIM];
 
   if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
@@ -260,44 +346,38 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   if ( den<=0. ) return 0;
   g = f_a / den;
   for ( i=0; i<MDIM; i++ ) s_new[i] = s[i] - g*Dn_a[i];
-  if ( s_new[1]>s_new[0]+tol && s_new[2]>s_new[1]+tol ) return 0; // apex
-  else if ( s_new[1]>s_new[0]+tol ) edge = 1; // sigma1 = sigma2 (compression)
+  if ( s_new[1]>s_new[0]+tol ) edge = 1; // sigma1 = sigma2 (compression)
   else if ( s_new[2]>s_new[1]+tol ) edge = 2; // sigma2 = sigma3 (extension)
   else return 0; // face: the order holds
-    // a trial off the edge: only when the one-plane return overshoots the
-    // edge by more than the trial's distance to it (inner half of the
-    // edge region); the outer half keeps the generic return (MC-VERTEX-ZZ,
-    // see above)
-  if ( !on_edge ) {
-    if ( edge==1 ) { overshoot = s_new[1] - s_new[0]; gap = s[0] - s[1]; }
-    else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
-    if ( overshoot<=gap ) return 0;
+  edge_found = mohr_coul_edge_return( edge, s, D, ka, ma, kf, mf,
+    c*cos(phi), n_p, s_edge );
+  if ( edge==1 && s_new[2]>s_new[1]+tol &&
+       !( edge_found && s_edge[1]>=s_edge[2]-tol ) ) {
+      // both orders flip: the other edge, else the apex
+    edge = 2;
+    edge_found = mohr_coul_edge_return( edge, s, D, ka, ma, kf, mf,
+      c*cos(phi), n_p, s_edge );
+    apex = !edge_found;
   }
-  if ( edge==1 ) {
-      // second plane: sigma_max = s[1], sigma_min = s[2]
-    a_b[0] = 0.; a_b[1] = ka; a_b[2] = -ma;
-    n_b[0] = 0.; n_b[1] = kf; n_b[2] = -mf;
-    f_b = ka*s[1] - ma*s[2] - c*cos(phi);
+  if ( edge_found ) {
+    if ( edge==1 ) apex = s_edge[2]>s_edge[1]+tol;
+    else apex = s_edge[1]>s_edge[0]+tol;
+  }
+  if ( apex && sa>EPS_MC_EDGE_ORDER ) {
+    if ( !mohr_coul_apex_dir( s, D, c*cos(phi)/sa, n_p ) ) return 0;
   }
   else {
-      // second plane: sigma_max = s[0], sigma_min = s[1]
-    a_b[0] = ka; a_b[1] = -ma; a_b[2] = 0.;
-    n_b[0] = kf; n_b[1] = -mf; n_b[2] = 0.;
-    f_b = ka*s[0] - ma*s[1] - c*cos(phi);
+    if ( !edge_found ) return 0;
+      // a trial off the edge: only when the one-plane return overshoots the
+      // edge by more than the trial's distance to it (inner half of the
+      // edge region); the outer half keeps the generic return (MC-VERTEX-ZZ,
+      // see above)
+    if ( !on_edge ) {
+      if ( edge==1 ) { overshoot = s_new[1] - s_new[0]; gap = s[0] - s[1]; }
+      else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
+      if ( overshoot<=gap ) return 0;
+    }
   }
-  for ( i=0; i<MDIM; i++ ) {
-    Dn_b[i] = 0.;
-    for ( j=0; j<MDIM; j++ ) Dn_b[i] += D[i][j]*n_b[j];
-  }
-  m11 = den; m12 = array_inproduct( a_a, Dn_b, MDIM );
-  m21 = array_inproduct( a_b, Dn_a, MDIM );
-  m22 = array_inproduct( a_b, Dn_b, MDIM );
-  det = m11*m22 - m12*m21;
-  if ( scalar_dabs(det)<=EPS_MC_EDGE_ORDER*scalar_dabs(m11*m22) ) return 0;
-  g_a = ( f_a*m22 - m12*f_b ) / det;
-  g_b = ( m11*f_b - m21*f_a ) / det;
-  if ( g_a<0. || g_b<0. ) return 0;
-  for ( i=0; i<MDIM; i++ ) n_p[i] = g_a*n_a[i] + g_b*n_b[i];
   for ( k=0; k<MDIM; k++ )
     for ( l=0; l<MDIM; l++ ) {
       dir[k*MDIM+l] = 0.;
@@ -2608,7 +2688,8 @@ void set_stress( long int element, long int gr,
           hist_unknowns, new_grad_new_unknowns,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
-          // MC-EDGE-RETURN: two-plane direction at a Mohr-Coulomb edge
+          // MC-EDGE-RETURN: two-plane direction at a Mohr-Coulomb edge;
+          // C188: direction to the tensile apex
         if ( !viscoplasti && plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL )
           mohr_coul_edge_dir( element, gr, plasti_on_boundary, hist_unknowns,
             test_sig, C, plasti_dir );

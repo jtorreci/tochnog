@@ -47,6 +47,20 @@ closest-point answer) for 1 to 400 steps; lateral rates 0.49 / 0.5 give
 `mohr_coul_near_edge2.dat`). Before this change the GNU gave sigzz
 -220.68 in 4 steps for the first case.
 
+The surface ends in tension at the apex, where the three principal stresses
+equal `c / tan(phi)`. A loading that goes beyond it (for example isotropic
+tension) ends at the apex. With linear elasticity one return is exact, in any
+units. Two cases still need small steps: `group_materi_elasti_lade` (about 40
+steps; with 10 steps 1.79 / 1.78 / 1.81 for an apex of 1.83, and one very large
+step can end at the iteration cap), and a path whose first steps pass near an edge
+(see MC-EDGE-RETURN below).
+This also holds for `phi_flow` 0, although the flow rule itself then gives no
+plastic volume change. Example: phi 0.5, c 0.3 gives 0.5491 in the three normal
+stresses (`validation-suite/test-2026/mohr_coul_apex1.dat` to
+`mohr_coul_apex3.dat`). Before 2026-12-16 the GNU result there was erratic, with
+even compressive stresses. Add `group_materi_plasti_tension` when the real
+tensile strength is lower than the apex.
+
 The uniaxial tensile strength (no tension cut-off) is
 `2 c cos(phi) / (1 + sin(phi))`. Hardening/softening of `c` and `phi` with
 kappa: see `group_materi_plasti_mohr_coul_hardening_softening`.
@@ -96,6 +110,12 @@ and `mc_return_exact2` (phiflow = phi). See
   (400 steps: -131.0479 both) but differ at coarse steps (1 step: GNU
   -194.89, Professional -185.55). See
   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-EDGE-RETURN).
+
+- **Tensile apex (MC-APEX-RETURN, class D, 2026-12-16).** The Professional
+  02-08-2026 ended at the apex for isotropic tension with c 0.3, not with c 0 (0.038
+  / 0.038 / 0.109 against 0, 10 steps). For other paths its
+  result is off the apex and depends on the number of steps (strains 1e-3 / 4e-4 /
+  0, apex 0.5491: 0.471 / 0.589 / 0.473 in 1 step, 0.557 / 0.571 / 0.571 in 10).
 
 - **Stress state near, but not on, an edge (MC-EDGE-RETURN, class B,
   narrowed 2026-12-14).** A trial stress near an edge takes the edge
