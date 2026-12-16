@@ -63,7 +63,8 @@ tensile strength is lower than the apex.
 
 The uniaxial tensile strength (no tension cut-off) is
 `2 c cos(phi) / (1 + sin(phi))`. Hardening/softening of `c` and `phi` with
-kappa: see `group_materi_plasti_mohr_coul_hardening_softening`.
+kappa: see `group_materi_plasti_mohr_coul_hardening_softening` (same edge and
+apex return).
 
 ## Example
 

@@ -2666,6 +2666,10 @@ run_ok "$T2026" mohr_coul_hs_flow_kapsh1
 # iteration (Professional 02-08-2026); 2 iterations, free and prescribed.
 run_ok "$T2026" mohr_coul_hs_global_iterations1
 run_ok "$T2026" mohr_coul_hs_global_iterations2
+run_ok "$T2026" mohr_coul_hs_apex1   # C199 (2026-12-16): hardening-softening law, tensile apex, analytic
+run_ok "$T2026" mohr_coul_hs_apex2   # C199: apex with softening, analytic
+run_ok "$T2026" mohr_coul_hs_edge1   # C199: edge with softening, analytic = Pro
+run_ok "$T2026" mohr_coul_hs_near_edge_direct1   # C199: near edge, _direct record, hardening, analytic
 # C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
 #   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
 #   default iterations; the Professional 02-08-2026 converges slowly

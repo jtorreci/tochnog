@@ -178,6 +178,51 @@ static double gencam_potential( double mu, double alpha, double M,
   return q*q/(2.*C*p_c) - C*p_star;
 }
 
+// mohr_coul_hs_data - friction angle phi, cohesion c and dilatancy angle
+// phi_flow (radians) of group_materi_plasti_mohr_coul_hardening_softening
+// or its _direct variant (angles in degrees, like every
+// group_materi_plasti_mohr_coul_direct record) at the hardening variable in
+// unknowns. Used by plasti_rule() and by the edge and apex return in
+// stress.cc (C199), so that both see the same surface. The wall reduction
+// is not applied here. Returns 0 when the group has neither record.
+// Manual Professional 6.731: c and phi (both yield and flow) vary LINEARLY
+// with the size of the deviatoric plastic strain kappa_shear
+// (materi_plasti_kappa_shear dof kapsh, manual 4.25) from the _0 values at
+// 0 up to the _1 values at kappa_shear_crit, constant afterwards. The total
+// kappa (materi_plasti_kappa, 4.24) is used only when the shear dof is not
+// initialized.
+long int mohr_coul_hs_data( long int element, long int gr,
+  double unknowns[], double &phi, double &c, double &phi_flow )
+
+{
+  long int i=0, ldum=0;
+  double kappa_now=0., ratio=1., p[DATA_ITEM_SIZE];
+
+  if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING,
+      gr, element, unknowns, p, ldum, GET_IF_EXISTS ) ) {
+    if ( !get_group_data(
+        GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_HARDENING_SOFTENING,
+        gr, element, unknowns, p, ldum, GET_IF_EXISTS ) ) return 0;
+    for ( i=0; i<=3; i+=3 ) {
+      p[i] *= PIRAD/180.;
+      p[i+2] *= PIRAD/180.;
+    }
+  }
+  if ( materi_plasti_kappa_shear )
+    kappa_now = unknowns[kapsh_indx];
+  else if ( materi_plasti_kappa )
+    kappa_now = unknowns[kap_indx];
+  if ( p[6]>0. ) {
+    ratio = kappa_now/p[6];
+    if ( ratio>1. ) ratio = 1.;
+    if ( ratio<0. ) ratio = 0.;
+  }
+  phi = p[0] + ratio*(p[3]-p[0]);
+  c = p[1] + ratio*(p[4]-p[1]);
+  phi_flow = p[2] + ratio*(p[5]-p[2]);
+  return 1;
+}
+
 void plasti_rule( long int element, long int gr, 
   long int plasti_on_boundary, double user_data[],
   double new_unknowns[], double new_grad_new_unknowns[],
@@ -1073,56 +1118,12 @@ void plasti_rule( long int element, long int gr,
       }
     }
   }
-  long int mc_hs_direct = 0;
-  if ( get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING, gr, element, new_unknowns,
-      plasti_data, ldum, GET_IF_EXISTS ) ||
-       ( ( mc_hs_direct = get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_HARDENING_SOFTENING,
-         gr, element, new_unknowns, plasti_data, ldum, GET_IF_EXISTS ) ) ) ) {
+  if ( mohr_coul_hs_data( element, gr, new_unknowns, phi, c, phi_flow ) ) {
     test1 = task==GET_YIELD_RULE&&plasti_type==-NONE;
     test2 = task==GET_YIELD_RULE&&plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING;
     test3 = task==GET_FLOW_RULE&&plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING;
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "plasti_mohr_coul_hardening_softening" );
-      if ( mc_hs_direct ) {
-        // direct variant: the angles are in degrees (like every
-        // group_materi_plasti_mohr_coul_direct record)
-        plasti_data[0] *= PIRAD/180.;
-        plasti_data[2] *= PIRAD/180.;
-        plasti_data[3] *= PIRAD/180.;
-        plasti_data[5] *= PIRAD/180.;
-      }
-      // manual Professional 6.731: same surface as mohr_coul, but c and
-      // phi (both yield and flow) vary LINEARLY with the effective
-      // plastic strain kappa_shear from the _0 values at kappa=0 up to
-      // the _1 values at kappa_shear_crit, constant afterwards. The
-      // accumulated kappa is the materi_plasti_kappa dof
-      // (new_unknowns[kap_indx], a node dof filled by the standard
-      // driver; kappa = int sqrt(0.5*depsp:depsp)).
-      {
-        double phi_0 = plasti_data[0], c_0 = plasti_data[1],
-               phi_flow_0 = plasti_data[2], phi_1 = plasti_data[3],
-               c_1 = plasti_data[4], phi_flow_1 = plasti_data[5],
-               kappa_crit = plasti_data[6], kappa_now = 0., ratio;
-        // manual Professional 6.731: the hardening variable is the
-        // SHEAR plastic strain kappa_shear (materi_plasti_kappa_shear
-        // dof kapsh, manual 4.25) - the size of the deviatoric plastic
-        // strain. The total kappa (materi_plasti_kappa, 4.24) is used
-        // only when the shear dof is not initialized.
-        if ( materi_plasti_kappa_shear )
-          kappa_now = new_unknowns[kapsh_indx];
-        else if ( materi_plasti_kappa )
-          kappa_now = new_unknowns[kap_indx];
-        if ( kappa_crit>0. ) {
-          ratio = kappa_now/kappa_crit;
-          if ( ratio>1. ) ratio = 1.;
-          if ( ratio<0. ) ratio = 0.;
-        }
-        else
-          ratio = 1.;
-        phi = phi_0 + ratio*(phi_1-phi_0);
-        c = c_0 + ratio*(c_1-c_0);
-        phi_flow = phi_flow_0 + ratio*(phi_flow_1-phi_flow_0);
-      }
       if ( plasti_on_boundary ) {
         // wall reduction of phi, phi_flow and c (manual 6.687, C114)
         phi *= plasti_on_boundary_factor;

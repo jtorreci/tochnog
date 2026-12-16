@@ -33,6 +33,8 @@ with the hardening variable `kapsh` declared in the initialization part
 
 ## Notes
 
+- Edge and apex return as the non-direct record since 2026-12-16 (C199); test
+  `mohr_coul_hs_near_edge_direct1`.
 - Same yield surface as Mohr-Coulomb; phi and c (yield AND flow) vary
   linearly with `ratio = kappa_shear / kappa_shear_crit` clamped to
   [0,1].

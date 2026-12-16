@@ -188,6 +188,8 @@ static double visco_power_rate( double eta, double f, double f_ref,
 // return overshoots by 0.93; an edge return there leaves a plastic eppzz
 // that never goes back (sigzz 6.81 instead of 0, MC-VERTEX-ZZ), while the
 // generic return lets the equilibrium iterations correct the free sigyy.
+// Hardening-softening law (C199, 2026-12-16): the same return with phi, c
+// and psi at the kappa of the yield rule, which is frozen during the return.
 #define EPS_MC_EDGE_ORDER 1.e-10
 // relative band of an edge trial: the step EPS_SIG of the generic central
 // difference (plasti.cc), inside which that gradient blends the planes
@@ -274,7 +276,7 @@ static long int mohr_coul_apex_dir( double s[], double D[MDIM][MDIM],
 }
 
 static long int mohr_coul_edge_dir( long int element, long int gr,
-  long int plasti_on_boundary, double unknowns[], double sig[],
+  long int plasti_type, long int plasti_on_boundary, double unknowns[], double sig[],
   double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
 
 {
@@ -287,9 +289,14 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
     overshoot=0., gap=0., plasti_data[DATA_ITEM_SIZE];
   long int order[MDIM];
 
-  if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
-      unknowns, plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
-  phi = plasti_data[0]; c = plasti_data[1]; psi = plasti_data[2];
+  if ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) {
+    if ( !mohr_coul_hs_data( element, gr, unknowns, phi, c, psi ) ) return 0;
+  }
+  else {
+    if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
+        unknowns, plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+    phi = plasti_data[0]; c = plasti_data[1]; psi = plasti_data[2];
+  }
   if ( plasti_on_boundary ) {
     // the wall reduction of plasti_rule() (manual 6.687, C114)
     double wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
@@ -2689,10 +2696,12 @@ void set_stress( long int element, long int gr,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
           // MC-EDGE-RETURN: two-plane direction at a Mohr-Coulomb edge;
-          // C188: direction to the tensile apex
-        if ( !viscoplasti && plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL )
-          mohr_coul_edge_dir( element, gr, plasti_on_boundary, hist_unknowns,
-            test_sig, C, plasti_dir );
+          // C188: direction to the tensile apex; C199: also for the
+          // hardening-softening law, at the frozen kappa of hist_unknowns
+        if ( !viscoplasti && ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL ||
+             plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) )
+          mohr_coul_edge_dir( element, gr, plasti_type, plasti_on_boundary,
+            hist_unknowns, test_sig, C, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
         if ( swit ) pri( "plasti_dir", plasti_dir, MDIM*MDIM );
       }

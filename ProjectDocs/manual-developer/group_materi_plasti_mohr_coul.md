@@ -157,8 +157,8 @@
 - A coarse path that crosses the outer half of the edge region (generic return)
   can miss the apex: phi 0.718, psi 0.9, 3 steps give 0.006 / 0.122 / 0.144
   for an apex of 0.179; 100 steps are exact.
-- The apex return covers only the classic law; `_hardening_softening` has
-  neither the edge nor the apex direction.
+- `_hardening_softening` (and its `_direct` variant) uses the same edge and
+  apex directions since C199.
 - A trial OFF an edge in the outer half of the edge region (one-plane
   overshoot of the edge at most the trial's distance to it) keeps the
   generic return (MC-EDGE-RETURN class B residual): lateral rates 0.35 /
