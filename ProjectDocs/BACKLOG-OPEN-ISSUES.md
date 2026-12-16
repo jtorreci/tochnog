@@ -4529,7 +4529,7 @@ Original report:
   explained. The membrane loop has no report at its cap.
 - **Severity**: MEDIUM. **Effort**: medium.
 
-### C188. Classic Mohr-Coulomb is erratic at the tensile apex (2026-12-14) — OPEN
+### C188. Classic Mohr-Coulomb is erratic at the tensile apex (2026-12-14) — RESOLVED (2026-12-16)
 
 - **Found**: scale probe of C186. One quad4, plane strain, E 1000, nu 0.2,
   `group_materi_plasti_mohr_coul` phi 0.5, c 0.3, psi 0.1, biaxial tension
@@ -4538,8 +4538,22 @@ Original report:
   0.539 / 0.533 / 0.543, times 1e-4 0.641 / 0.641 / 0.641. Professional
   02-08-2026 0.557 / 0.571 / 0.571 (0.558 / 0.573 / 0.574 times 1e-4), also
   off the apex.
-- **Next step**: an apex return for the classic law, with the analytic apex as
-  the target. A tension cut-off in the group avoids the state.
+- **Extent**: worse than the first probe. Isotropic tension (strain 1e-3 in each
+  direction, psi 0.1, 10 steps) gave -5.21 / -3.87 / -1.48, and some cases ended at
+  the iteration cap. The Professional gives the apex exactly there, also with
+  psi 0.
+- **Cause**: the generic flow gradient is not defined at the apex, and the edge
+  return of C185 left the trials that cross both edges to it.
+- **Fix**: `mohr_coul_edge_dir()` (`stress.cc`): when the two-plane return ends
+  beyond the apex, or no edge takes the trial, the direction is
+  `D^-1 (sigma_trial - sigma_apex)`, which the driver follows to the apex.
+- **Verification**: 33 strain path / psi / step combinations plus two scales whose
+  answer is the apex (independent Koiter return in Python) are exact to the
+  printed digits. Tests `mohr_coul_apex1/2/3`, RED before. No other suite input
+  with the law changes (old/new `.dbs` comparison). Edge trials in the outer half
+  of the edge region keep the MC-EDGE-RETURN residual. Independent verifier: no
+  blockers; 985,000 random trials, old and new directions equal on every face and
+  edge trial. Residual: Lade elasticity needs about 40 steps (dev manual).
 - **Severity**: MEDIUM. **Effort**: medium.
 
 ### C198. Von Mises result slightly frame-dependent (C195 verifier, 2026-12-15) — RESOLVED (2026-12-15, = Professional)
@@ -5796,7 +5810,7 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
-| C188 | C186 scale probe (2026-12-14) | OPEN: classic Mohr-Coulomb erratic at the tensile apex (0.37 to 0.64 against 0.549; Professional 0.557 to 0.574) | MEDIUM | medium |
+| C188 | C186 scale probe (2026-12-14) | RESOLVED 2026-12-16: apex return of the classic Mohr-Coulomb law, analytic apex for every step count and scale (class D MC-APEX-RETURN) | closed | - |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
 | C180 | B6 probes (2026-12-10) | RESOLVED 2026-12-10: a `control_repeat` re-entry of a `control_timestep` index starts from zero velocities (= Professional) | LOW | small |
 | C183 | C164 probes (2026-12-11) | RESOLVED 2026-12-11: GNU visco return converged on lambda = rate(f) (Macaulay rate, Illinois, cap 30); the Professional is not converged for E eta dt > ~1, class D C183-VISCO-RETURN | LOW | medium |
