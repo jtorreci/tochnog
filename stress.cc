@@ -338,9 +338,46 @@ static void mohr_coul_principal( double sig[],
     }
 }
 
+// membrane_condensed_stiffness - elastic stiffness for a group with
+// group_materi_membrane (C206, 2026-12-17). The membrane iterations keep the
+// stresses normal to a plane (2D) or to a bar (1D) at zero, so the stress
+// change by a plastic strain increment is that of the condensed stiffness
+// C_ijkl - C_ijzz C_zzkl / C_zzzz, not that of C. The multi-surface returns
+// need that change: with C the edge, the apex and the corner returns chose
+// a wrong direction, and the plastic strain normal to the plane was wrong.
+// The condensed stiffness is singular, so that the apex, which cannot be
+// reached, is never selected.
+static void membrane_condensed_stiffness( double C[MDIM][MDIM][MDIM][MDIM],
+  double Cc[MDIM][MDIM][MDIM][MDIM] )
+
+{
+  long int i=0, j=0, k=0, l=0, z=0;
+  double work[MDIM][MDIM], row[MDIM][MDIM], c_zz=0.;
+
+  array_move( &C[0][0][0][0], &Cc[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
+  for ( z=MDIM-1; z>=ndim; z-- ) {
+    c_zz = Cc[z][z][z][z];
+    if ( c_zz<=0. ) continue;
+    for ( i=0; i<MDIM; i++ )
+      for ( j=0; j<MDIM; j++ ) {
+        work[i][j] = Cc[i][j][z][z];
+        row[i][j] = Cc[z][z][i][j];
+      }
+    for ( i=0; i<MDIM; i++ )
+      for ( j=0; j<MDIM; j++ )
+        for ( k=0; k<MDIM; k++ )
+          for ( l=0; l<MDIM; l++ ) {
+            if ( ( i==z && j==z ) || ( k==z && l==z ) )
+              Cc[i][j][k][l] = 0.;
+            else
+              Cc[i][j][k][l] -= work[i][j]*row[k][l]/c_zz;
+          }
+  }
+}
+
 static long int mohr_coul_edge_dir( long int element, long int gr,
   long int plasti_type, long int plasti_on_boundary, double unknowns[], double sig[],
-  double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
+  double C[MDIM][MDIM][MDIM][MDIM], long int membrane, double dir[] )
 
 {
   long int i=0, j=0, k=0, l=0, edge=0,
@@ -405,7 +442,8 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
       // edge by more than the trial's distance to it (inner half of the
       // edge region); the outer half keeps the generic return (MC-VERTEX-ZZ,
       // see above)
-    if ( !on_edge ) {
+      // a membrane has no lagged normal stress: always the edge
+    if ( !on_edge && membrane!=-YES ) {
       if ( edge==1 ) { overshoot = s_new[1] - s_new[0]; gap = s[0] - s[1]; }
       else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
       if ( overshoot<=gap ) return 0;
@@ -420,7 +458,350 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   return 1;
 }
 
-// tension_corner_dir - return of a trial stress that violates
+// druckprag_law_data - coefficients of group_materi_plasti_druckprag with the
+// wall reduction of plasti_rule() (manual 6.687, C114): the cone is
+// 3 alpha sigm + sig_eq = K, its tensile apex the mean stress s_apex (DBL_MAX
+// for phi 0). Returns 0 without the record.
+static long int druckprag_law_data( long int element, long int gr,
+  long int plasti_on_boundary, double unknowns[], double &alpha,
+  double &alpha_flow, double &K, double &s_apex )
+
+{
+  long int ldum=0;
+  double phi=0., c=0., phi_flow=0., wall_factor=0.,
+    plasti_data[DATA_ITEM_SIZE];
+
+  if ( !get_group_data( GROUP_MATERI_PLASTI_DRUCKPRAG, gr, element, unknowns,
+      plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+  phi = plasti_data[0]; c = plasti_data[1]; phi_flow = plasti_data[2];
+  if ( plasti_on_boundary ) {
+    wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
+    phi *= wall_factor; c *= wall_factor; phi_flow *= wall_factor;
+  }
+  alpha = 2.*sin(phi)/((3.-sin(phi))*sqrt(3.));
+  alpha_flow = 2.*sin(phi_flow)/((3.-sin(phi_flow))*sqrt(3.));
+  K = 6.*c*cos(phi)/((3.-sin(phi))*sqrt(3.));
+  s_apex = ( sin(phi)>EPS_MC_EDGE_ORDER ) ? c*cos(phi)/sin(phi) : DBL_MAX;
+  return 1;
+}
+
+// corner_linear_solve - A x = r for n <= MCORNER unknowns, Gauss elimination
+// with partial pivoting. Returns 0 for a singular matrix.
+#define MCORNER (2*MDIM)
+static long int corner_linear_solve( double A[MCORNER][MCORNER], double r[],
+  long int n )
+
+{
+  long int i=0, j=0, k=0, m=0;
+  double tmp=0., size=0.;
+
+  for ( i=0; i<n; i++ )
+    for ( j=0; j<n; j++ ) size = scalar_dmax( size, scalar_dabs(A[i][j]) );
+  for ( k=0; k<n; k++ ) {
+    m = k;
+    for ( i=k+1; i<n; i++ )
+      if ( scalar_dabs(A[i][k])>scalar_dabs(A[m][k]) ) m = i;
+    if ( scalar_dabs(A[m][k])<=1.e-13*size ) return 0;
+    for ( j=k; j<n; j++ ) { tmp = A[k][j]; A[k][j] = A[m][j]; A[m][j] = tmp; }
+    tmp = r[k]; r[k] = r[m]; r[m] = tmp;
+    for ( i=k+1; i<n; i++ ) {
+      tmp = A[i][k]/A[k][k];
+      for ( j=k; j<n; j++ ) A[i][j] -= tmp*A[k][j];
+      r[i] -= tmp*r[k];
+    }
+  }
+  for ( i=n-1; i>=0; i-- ) {
+    for ( j=i+1; j<n; j++ ) r[i] -= A[i][j]*r[j];
+    r[i] /= A[i][i];
+  }
+  return 1;
+}
+
+// cone_corner_return - implicit return of the principal trial stress s on the
+// Drucker-Prager cone and n_set (0 to 2) planes a . sig = lim with flow
+// directions b (C205, 2026-12-17):
+//   s_new = s - D ( g_0 n(s_new) + sum g_j b_j ),
+//   n = alpha_flow + dev(s_new)/(2 sig_eq(s_new))
+// Newton iterations on s_new and the multipliers, from the stress s_start and
+// zero multipliers, or from the multipliers that fit s_start when fit is 1.
+// Stresses are divided by size and multipliers by size/stiff. Gives s_new and
+// the plastic strain
+// increment n_p. Returns 0 without convergence, with a negative multiplier,
+// or when the solution is at the apex.
+#define MAX_CORNER_NEWTON 50
+#define EPS_CORNER_NEWTON 1.e-12
+static long int cone_corner_return( double s[], double D[MDIM][MDIM],
+  double alpha, double alpha_flow, double K, long int n_set, double a[][MDIM],
+  double b[][MDIM], double lim[], double size, double s_start[], long int fit,
+  double s_new[], double n_p[] )
+
+{
+  long int i=0, j=0, k=0, iter=0, n=MDIM+1+n_set;
+  double stiff=0., sigm=0., q=0., res=0., step=0., fac=0., dn=0.,
+    x[MCORNER], r[MCORNER], A[MCORNER][MCORNER], dev[MDIM], nf[MDIM],
+    e[MDIM];
+
+  for ( i=0; i<MDIM; i++ ) stiff = scalar_dmax( stiff, D[i][i] );
+  if ( stiff<=0. || size<=0. ) return 0;
+  array_set( x, 0., MCORNER );
+  for ( i=0; i<MDIM; i++ ) x[i] = s_start[i]/size;
+  if ( fit ) {
+      // least squares for the multipliers: D ( g_0 n + sum g_j b_j ) = s - x
+    double col[MDIM+1][MDIM];
+    sigm = ( x[0] + x[1] + x[2] )/3.;
+    for ( i=0; i<MDIM; i++ ) dev[i] = x[i] - sigm;
+    q = sqrt( array_inproduct( dev, dev, MDIM )/2. );
+    if ( q<=EPS_MC_EDGE_ORDER ) return 0;
+    for ( i=0; i<MDIM; i++ ) {
+      nf[i] = alpha_flow + dev[i]/(2.*q);
+      e[i] = s[i]/size - x[i];
+    }
+    for ( i=0; i<MDIM; i++ ) {
+      col[0][i] = array_inproduct( D[i], nf, MDIM )/stiff;
+      for ( j=0; j<n_set; j++ )
+        col[1+j][i] = array_inproduct( D[i], b[j], MDIM )/stiff;
+    }
+    for ( i=0; i<1+n_set; i++ ) {
+      for ( j=0; j<1+n_set; j++ )
+        A[i][j] = array_inproduct( col[i], col[j], MDIM );
+      r[i] = array_inproduct( col[i], e, MDIM );
+    }
+    if ( !corner_linear_solve( A, r, 1+n_set ) ) return 0;
+    for ( i=0; i<1+n_set; i++ ) x[MDIM+i] = r[i];
+  }
+  for ( iter=0; iter<MAX_CORNER_NEWTON; iter++ ) {
+    sigm = ( x[0] + x[1] + x[2] )/3.;
+    for ( i=0; i<MDIM; i++ ) dev[i] = x[i] - sigm;
+    q = sqrt( array_inproduct( dev, dev, MDIM )/2. );
+    if ( q<=EPS_MC_EDGE_ORDER ) return 0;
+    for ( i=0; i<MDIM; i++ ) {
+      nf[i] = alpha_flow + dev[i]/(2.*q);
+      e[i] = x[MDIM]*nf[i];
+      for ( j=0; j<n_set; j++ ) e[i] += x[MDIM+1+j]*b[j][i];
+    }
+    for ( i=0; i<MDIM; i++ )
+      r[i] = x[i] - s[i]/size + array_inproduct( D[i], e, MDIM )/stiff;
+    r[MDIM] = 3.*alpha*sigm + q - K/size;
+    for ( j=0; j<n_set; j++ )
+      r[MDIM+1+j] = array_inproduct( a[j], x, MDIM ) - lim[j]/size;
+    res = 0.;
+    for ( i=0; i<n; i++ ) res = scalar_dmax( res, scalar_dabs(r[i]) );
+    if ( res<EPS_CORNER_NEWTON ) break;
+    for ( i=0; i<MCORNER; i++ ) array_set( A[i], 0., MCORNER );
+    for ( i=0; i<MDIM; i++ ) {
+      A[i][i] = 1.;
+      for ( j=0; j<MDIM; j++ )
+        for ( k=0; k<MDIM; k++ ) {
+            // dn = d n_k / d x_j
+          dn = ( ( (k==j) ? 1. : 0. ) - 1./3. )/(2.*q) -
+            dev[k]*dev[j]/(4.*q*q*q);
+          A[i][j] += x[MDIM]*D[i][k]*dn/stiff;
+        }
+      A[i][MDIM] = array_inproduct( D[i], nf, MDIM )/stiff;
+      A[MDIM][i] = alpha + dev[i]/(2.*q);
+      for ( j=0; j<n_set; j++ ) {
+        A[i][MDIM+1+j] = array_inproduct( D[i], b[j], MDIM )/stiff;
+        A[MDIM+1+j][i] = a[j][i];
+      }
+    }
+    if ( !corner_linear_solve( A, r, n ) ) return 0;
+      // the stress moves at most half the trial size per iteration
+    step = 0.;
+    for ( i=0; i<MDIM; i++ ) step = scalar_dmax( step, scalar_dabs(r[i]) );
+    fac = ( step>0.5 ) ? 0.5/step : 1.;
+    for ( i=0; i<n; i++ ) x[i] -= fac*r[i];
+  }
+  if ( !( res<EPS_CORNER_NEWTON ) ) return 0;
+  for ( j=MDIM; j<n; j++ ) if ( x[j]<-EPS_CORNER_NEWTON ) return 0;
+  for ( i=0; i<MDIM; i++ ) {
+    s_new[i] = x[i]*size;
+    n_p[i] = e[i]*size/stiff;
+  }
+  return 1;
+}
+
+// cone_corner_starts - points of the intersection of the cone with n_set
+// planes where the return from the principal trial stress s can end; they are
+// the starts of cone_corner_return() when Newton from the trial stress fails
+// (C205). A zero normal stress (group_materi_membrane: zero row in D) counts
+// as a plane too.
+//   One plane a . s = lim: the intersection is a curve. With the cone written
+//   as s = m I + q u(t), u(t) the unit deviator (sig_eq 1) at the angle t, and
+//   q = K - 3 alpha m, the plane gives
+//     q(t) = ( K tr(a) - 3 alpha lim )/den(t), den(t) = tr(a) - 3 alpha a . u(t)
+//   so that the curve is the range of t where den has the sign of the
+//   numerator; q goes to infinity at its ends. The return ends where
+//   s_trial - s lies in the span of the flow directions: a root in t, found
+//   with N_CORNER_SCAN intervals, refined towards the ends, and bisection.
+//   When the plane goes through the apex the curve is the two lines den = 0.
+//   Two planes: a line, at most two points.
+// Returns the number of points (at most MAX_CORNER_STARTS).
+#define N_CORNER_SCAN 360
+#define MAX_CORNER_STARTS 8
+static void cone_unit_deviator( double t, double u[] )
+
+{
+  u[0] = cos(t) + sin(t)/sqrt(3.);
+  u[1] = -cos(t) + sin(t)/sqrt(3.);
+  u[2] = -2.*sin(t)/sqrt(3.);
+}
+
+// cone_flow_residual - zero when s - s_t is in the span of the flow
+// directions of the cone (deviator direction u) and of the plane
+static double cone_flow_residual( double s[], double s_t[], double u[],
+  double D[MDIM][MDIM], double alpha_flow, double b[], long int zero )
+
+{
+  long int i=0, i1=0, i2=0;
+  double nf[MDIM], Dn[MDIM], Db[MDIM], d[MDIM];
+
+  for ( i=0; i<MDIM; i++ ) {
+    nf[i] = alpha_flow + u[i]/2.;
+    d[i] = s[i] - s_t[i];
+  }
+  for ( i=0; i<MDIM; i++ ) {
+    Dn[i] = array_inproduct( D[i], nf, MDIM );
+    Db[i] = array_inproduct( D[i], b, MDIM );
+  }
+  if ( zero>=0 ) {
+    i1 = (zero+1)%MDIM; i2 = (zero+2)%MDIM;
+    return Dn[i1]*d[i2] - Dn[i2]*d[i1];
+  }
+  return Dn[0]*( Db[1]*d[2] - Db[2]*d[1] ) -
+    Dn[1]*( Db[0]*d[2] - Db[2]*d[0] ) + Dn[2]*( Db[0]*d[1] - Db[1]*d[0] );
+}
+
+static long int cone_corner_starts( double s[], double D[MDIM][MDIM],
+  double alpha, double alpha_flow, double K, long int n_set, double a[][MDIM],
+  double b[][MDIM], double lim[], double starts[][MDIM] )
+
+{
+  long int i=0, j=0, k=0, n=0, p=0, iter=0, zero=-1;
+  double stiff=0., lo=0., hi=0., mid=0., h=0., h_old=0., h_lo=0., y=0.,
+    det=0., c0=0., c1=0., c2=0., disc=0., root=0., sigm=0., q=0., tr=0.,
+    num=0., den=0., R=0., t_a=0., half=0., centre=0., m=0.,
+    pl[MDIM][MDIM], pl_lim[MDIM], pb[MDIM][MDIM], s_t[MDIM], x0[MDIM],
+    d[MDIM], e0[MDIM], e1[MDIM], u[MDIM], tr0=0., tr1=0.;
+
+  for ( i=0; i<MDIM; i++ ) stiff = scalar_dmax( stiff, D[i][i] );
+  for ( j=0; j<n_set; j++ ) {
+    array_move( a[j], pl[p], MDIM ); array_move( b[j], pb[p], MDIM );
+    pl_lim[p] = lim[j]; p++;
+  }
+  for ( i=0; i<MDIM; i++ )
+    if ( D[i][i]<=EPS_MC_EDGE_ORDER*stiff ) {
+      if ( p==MDIM ) return 0;
+      array_set( pl[p], 0., MDIM ); array_set( pb[p], 0., MDIM );
+      pl[p][i] = 1.; pl_lim[p] = 0.; p++; zero = i;
+    }
+  if ( p==1 ) {
+      // a . u(t) = R cos(t-t_a)
+    cone_unit_deviator( 0., u ); c0 = array_inproduct( pl[0], u, MDIM );
+    cone_unit_deviator( PIRAD/2., u ); c1 = array_inproduct( pl[0], u, MDIM );
+    R = sqrt( c0*c0 + c1*c1 ); t_a = atan2( c1, c0 );
+    tr = pl[0][0] + pl[0][1] + pl[0][2];
+    num = K*tr - 3.*alpha*pl_lim[0];
+    if ( scalar_dabs(num)<=1.e-9*( scalar_dabs(K*tr) +
+         scalar_dabs(3.*alpha*pl_lim[0]) ) ) {
+      if ( alpha<=0. || scalar_dabs(tr)>=3.*alpha*R ) return 0;
+      for ( j=0; j<2; j++ ) {
+        cone_unit_deviator( t_a + ( (j==0) ? 1. : -1. )*
+          acos( tr/(3.*alpha*R) ), u );
+          // the residual is linear in q
+        for ( k=0; k<2; k++ ) {
+          q = k*( K + scalar_dabs(s[0]) + scalar_dabs(s[2]) );
+          for ( i=0; i<MDIM; i++ ) s_t[i] = (K-q)/(3.*alpha) + q*u[i];
+          if ( k==0 ) h_lo = cone_flow_residual( s, s_t, u, D, alpha_flow,
+            pb[0], zero );
+          else h = cone_flow_residual( s, s_t, u, D, alpha_flow, pb[0], zero );
+        }
+        if ( h==h_lo ) continue;
+        q *= h_lo/( h_lo - h );
+        if ( q<=0. ) continue;
+        for ( i=0; i<MDIM; i++ ) starts[n][i] = (K-q)/(3.*alpha) + q*u[i];
+        n++;
+      }
+      return n;
+    }
+    centre = t_a; half = PIRAD;
+    if ( scalar_dabs(tr)<3.*alpha*R ) {
+      half = acos( tr/(3.*alpha*R) );
+        // den < 0 around t_a, den > 0 around t_a + pi
+      if ( num>0. ) { centre = t_a + PIRAD; half = PIRAD - half; }
+    }
+    else if ( num*tr<0. ) return 0;
+    for ( i=1; i<N_CORNER_SCAN && n<MAX_CORNER_STARTS; i++ ) {
+        // y from -1 to 1, the distance to the ends goes with the third power
+      y = -1. + 2.*i/N_CORNER_SCAN;
+      hi = centre + half*( (y<0.) ? -1. : 1. )*
+        ( 1. - scalar_power( 1.-scalar_dabs(y), 3. ) );
+      for ( iter=0; iter<60; iter++ ) {
+          // the new point first, then the bisection
+        mid = ( iter==0 ) ? hi : 0.5*( lo + hi );
+        cone_unit_deviator( mid, u );
+        den = tr - 3.*alpha*array_inproduct( pl[0], u, MDIM );
+        if ( den==0. ) break;
+        q = num/den;
+        if ( alpha*scalar_dabs(tr)>0. && scalar_dabs(tr)>1.e-12*R )
+          m = ( pl_lim[0] - q*array_inproduct( pl[0], u, MDIM ) )/tr;
+        else if ( alpha>0. ) m = ( K - q )/(3.*alpha);
+        else break;
+        for ( k=0; k<MDIM; k++ ) s_t[k] = m + q*u[k];
+        h = cone_flow_residual( s, s_t, u, D, alpha_flow, pb[0], zero );
+        if ( iter==0 ) {
+          h_lo = h_old; h_old = h;
+          if ( i==1 || h*h_lo>0. ) break;
+        }
+        else if ( h*h_lo>0. ) { lo = mid; h_lo = h; }
+        else hi = mid;
+      }
+      if ( iter==60 ) { array_move( s_t, starts[n], MDIM ); n++; }
+      lo = centre + half*( (y<0.) ? -1. : 1. )*
+        ( 1. - scalar_power( 1.-scalar_dabs(y), 3. ) );
+    }
+  }
+  else if ( p==2 ) {
+      // the line x0 + root d
+    d[0] = pl[0][1]*pl[1][2] - pl[0][2]*pl[1][1];
+    d[1] = pl[0][2]*pl[1][0] - pl[0][0]*pl[1][2];
+    d[2] = pl[0][0]*pl[1][1] - pl[0][1]*pl[1][0];
+    if ( !array_normalize( d, MDIM ) ) return 0;
+    c0 = array_inproduct( pl[0], pl[0], MDIM );
+    c1 = array_inproduct( pl[0], pl[1], MDIM );
+    c2 = array_inproduct( pl[1], pl[1], MDIM );
+    det = c0*c2 - c1*c1;
+    if ( det<=EPS_MC_EDGE_ORDER*c0*c2 ) return 0;
+    for ( i=0; i<MDIM; i++ )
+      x0[i] = ( ( pl_lim[0]*c2 - pl_lim[1]*c1 )*pl[0][i] +
+        ( pl_lim[1]*c0 - pl_lim[0]*c1 )*pl[1][i] )/det;
+      // sig_eq^2 = ( K - 3 alpha sigm )^2 on the line
+    for ( i=0; i<MDIM; i++ ) { tr0 += x0[i]; tr1 += d[i]; }
+    for ( i=0; i<MDIM; i++ ) { e0[i] = x0[i]-tr0/3.; e1[i] = d[i]-tr1/3.; }
+    c2 = array_inproduct( e1, e1, MDIM )/2. - alpha*alpha*tr1*tr1;
+    c1 = array_inproduct( e0, e1, MDIM )/2. + alpha*tr1*( K - alpha*tr0 );
+    c0 = array_inproduct( e0, e0, MDIM )/2. -
+      ( K - alpha*tr0 )*( K - alpha*tr0 );
+    disc = c1*c1 - c2*c0;
+    for ( j=0; j<2; j++ ) {
+      if ( scalar_dabs(c2)<=1.e-13 ) {
+        if ( j==1 || c1==0. ) continue;
+        root = -c0/(2.*c1);
+      }
+      else {
+        if ( disc<0. ) continue;
+        root = ( -c1 + ( (j==0) ? 1. : -1. )*sqrt(disc) )/c2;
+      }
+      sigm = ( tr0 + root*tr1 )/3.;
+      q = K - 3.*alpha*sigm;
+      if ( q<=0. ) continue;
+      for ( i=0; i<MDIM; i++ ) starts[n][i] = x0[i] + root*d[i];
+      n++;
+    }
+  }
+  return n;
+}
+
+// multi_surface_dir - return of a trial stress that violates
 // group_materi_plasti_tension (Rankine) to all the planes that are active at
 // the solution (C200, 2026-12-17). The driver returns to one plane at a time
 // and restarts on the next one. At a corner of the tension law (two or three
@@ -434,8 +815,13 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
 // hardening-softening, when the group has one), 3 of the tension law. The
 // smallest set of at most 3 planes with f = 0 on the set, non-negative
 // multipliers (Koiter) and f <= 0 on the other planes is the solution.
+// Drucker-Prager in the same group (C205, 2026-12-17): the sets are then also
+// the cone with 0, 1 or 2 planes (cone_corner_return), and at last the lowest
+// apex. A group with only Drucker-Prager keeps its usual return, also with
+// group_materi_membrane, where that return is first order in the time step
+// (as von Mises, C69, = Professional).
 // Returns
-//   0: nothing changed (no tension law, norm criterion, both Mohr-Coulomb
+//   0: nothing changed (only one law, norm criterion, both Mohr-Coulomb
 //      laws in one group, no solution, or the one-plane return of
 //      plasti_type is the solution),
 //   1: dir is the plastic strain increment of the solution; plasti_type is
@@ -445,35 +831,58 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
 #define N_CORNER_PLANES 9
 #define EPS_CORNER_DET 1.e-10
 #define EPS_CORNER_F 1.e-10
-static long int tension_corner_dir( long int element, long int gr,
+#define EPS_CORNER_APEX 1.e-5
+static long int multi_surface_dir( long int element, long int gr,
   long int &plasti_type, long int plasti_on_boundary, double unknowns[],
   double sig[], double C[MDIM][MDIM][MDIM][MDIM], double &f, double dir[] )
 
 {
   long int i=0, j=0, k=0, l=0, m=0, n=0, ldum=0, mc_type=-NONE,
-    first=2*MDIM, found=0, ok=0, n_mc=0, new_type=0, tension_norm=-NO,
+    first=2*MDIM, last=N_CORNER_PLANES, found=0, ok=0, n_mc=0, tension=0,
+    cone=0, cone_found=0, option=-NO, search=0, n_starts=0,
+    zero_stress=0, new_type=0, tension_norm=-NO,
     set[MDIM], plane_set[MDIM];
   double phi=0., c=0., psi=0., sig_t=0., size=0., det=0., diag=0., f_new=0.,
     f_mc=0., f_t=0., s[MDIM], vs[MDIM*MDIM], D[MDIM][MDIM],
     a[N_CORNER_PLANES][MDIM], b[N_CORNER_PLANES][MDIM],
     Db[N_CORNER_PLANES][MDIM], lim[N_CORNER_PLANES], f_p[N_CORNER_PLANES],
     A[MDIM][MDIM], g[MDIM], g_sol[MDIM], s_new[MDIM], n_p[MDIM],
-    plasti_data[DATA_ITEM_SIZE];
+    starts[MAX_CORNER_STARTS][MDIM], size_cone=0.,
+    alpha=0., alpha_flow=0., K=0., s_apex=0., mc_apex=DBL_MAX, f_dp=0.,
+    apex=0., sigm=0., q=0., a_set[MDIM][MDIM], b_set[MDIM][MDIM], lim_set[MDIM],
+    ddum[1], plasti_data[DATA_ITEM_SIZE];
 
   if ( plasti_type!=GROUP_MATERI_PLASTI_TENSION &&
        plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL &&
-       plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING )
+       plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING &&
+       plasti_type!=GROUP_MATERI_PLASTI_DRUCKPRAG )
     return 0;
-  if ( materi_apply_gate_off( MATERI_PLASTI_TENSION_APPLY,
-       CONTROL_MATERI_PLASTI_TENSION_APPLY ) ) return 0;
-  if ( !get_group_data( GROUP_MATERI_PLASTI_TENSION, gr, element, unknowns,
-      plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
-  sig_t = plasti_data[0];
-  if ( plasti_on_boundary )
-    sig_t *= plasti_wall_factor( gr, plasti_on_boundary );
-  db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, plasti_data, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  if ( tension_norm==-YES ) return 0;
+  if ( !materi_apply_gate_off( MATERI_PLASTI_TENSION_APPLY,
+         CONTROL_MATERI_PLASTI_TENSION_APPLY ) &&
+       get_group_data( GROUP_MATERI_PLASTI_TENSION, gr, element, unknowns,
+         plasti_data, ldum, GET_IF_EXISTS ) ) {
+    tension = 1;
+    sig_t = plasti_data[0];
+    if ( plasti_on_boundary )
+      sig_t *= plasti_wall_factor( gr, plasti_on_boundary );
+    db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, plasti_data,
+      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    if ( tension_norm==-YES ) return 0;
+  }
+  else last = 2*MDIM;
+    // the cone; not with its options, which change the surface in tension
+  cone = druckprag_law_data( element, gr, plasti_on_boundary, unknowns,
+    alpha, alpha_flow, K, s_apex );
+  if ( cone ) {
+    db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &option, ddum, ldum,
+      VERSION_NORMAL, GET_IF_EXISTS );
+    if ( option!=-YES )
+      db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONCUTOFF, 0, &option, ddum, ldum,
+        VERSION_NORMAL, GET_IF_EXISTS );
+    if ( option==-YES ) cone = 0;
+  }
+  if ( !cone && ( !tension || plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG ) )
+    return 0;
 
   mohr_coul_principal( sig, C, s, vs, D );
   if ( mohr_coul_law_data( element, gr, GROUP_MATERI_PLASTI_MOHR_COUL,
@@ -485,13 +894,25 @@ static long int tension_corner_dir( long int element, long int gr,
     if ( mc_type!=-NONE ) return 0;
     mc_type = GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING;
   }
+  if ( !tension && mc_type==-NONE ) return 0;
+    // zero row in D: a zero normal stress of group_materi_membrane
+  for ( i=0; i<MDIM; i++ )
+    if ( D[i][i]<=EPS_MC_EDGE_ORDER*( D[0][0] + D[1][1] + D[2][2] ) )
+      zero_stress = 1;
+  if ( cone ) {
+    sigm = ( s[0] + s[1] + s[2] )/3.;
+    for ( i=0; i<MDIM; i++ ) q += ( s[i] - sigm )*( s[i] - sigm )/2.;
+    q = sqrt( q );
+    f_dp = 3.*alpha*sigm + q - K;
+  }
 
   f_t = s[0] - sig_t;
   if ( mc_type!=-NONE ) {
     first = 0;
     f_mc = 0.5*(1.+sin(phi))*s[0] - 0.5*(1.-sin(phi))*s[2] - c*cos(phi);
       // the tensile apex is below the limit: the tension law never acts
-    if ( c*cos(phi)<=sig_t*sin(phi) ) {
+    if ( sin(phi)>EPS_MC_EDGE_ORDER ) mc_apex = c*cos(phi)/sin(phi);
+    if ( !cone && c*cos(phi)<=sig_t*sin(phi) ) {
       if ( plasti_type==mc_type ) return 0;
       plasti_type = mc_type; f = f_mc;
       return 2;
@@ -513,14 +934,14 @@ static long int tension_corner_dir( long int element, long int gr,
     lim[n] = sig_t;
   }
   size = scalar_dabs(s[0]) + scalar_dabs(s[1]) + scalar_dabs(s[2]) +
-    scalar_dabs(sig_t);
-  for ( n=first; n<N_CORNER_PLANES; n++ ) {
+    scalar_dabs(sig_t) + K + c*cos(phi);
+  for ( n=first; n<last; n++ ) {
     f_p[n] = array_inproduct( a[n], s, MDIM ) - lim[n];
     for ( i=0; i<MDIM; i++ ) Db[n][i] = array_inproduct( D[i], b[n], MDIM );
   }
 
     // sets of m = 1, 2, 3 planes in increasing order
-  for ( m=1; m<=MDIM && !found; m++ ) {
+  for ( m=1; m<=MDIM && m<=last-first && !found; m++ ) {
     for ( i=0; i<m; i++ ) set[i] = first + i;
     while ( !found ) {
         // A_ij = a_i D b_j, A g = f, Cramer's rule
@@ -544,9 +965,16 @@ static long int tension_corner_dir( long int element, long int gr,
           s_new[i] = s[i];
           for ( j=0; j<m; j++ ) s_new[i] -= g[j]*Db[set[j]][i];
         }
-        for ( n=first; n<N_CORNER_PLANES && ok; n++ )
+        for ( n=first; n<last && ok; n++ )
           if ( array_inproduct( a[n], s_new, MDIM )-lim[n]>
                EPS_CORNER_F*size ) ok = 0;
+        if ( cone && ok ) {
+          sigm = ( s_new[0] + s_new[1] + s_new[2] )/3.;
+          q = 0.;
+          for ( i=0; i<MDIM; i++ )
+            q += ( s_new[i] - sigm )*( s_new[i] - sigm )/2.;
+          if ( 3.*alpha*sigm+sqrt(q)-K>EPS_CORNER_F*size ) ok = 0;
+        }
       }
       if ( ok ) {
         found = m;
@@ -554,11 +982,90 @@ static long int tension_corner_dir( long int element, long int gr,
         break;
       }
         // next set
-      for ( i=m-1; i>=0 && set[i]==N_CORNER_PLANES-m+i; i-- ) ;
+      for ( i=m-1; i>=0 && set[i]==last-m+i; i-- ) ;
       if ( i<0 ) break;
       set[i]++;
       for ( j=i+1; j<m; j++ ) set[j] = set[j-1] + 1;
     }
+  }
+    // the cone with m = 0, 1, 2 planes: Newton from the trial stress, and when
+    // no set has a solution from the points of cone_corner_starts()
+  size_cone = scalar_dabs(s[0]) + scalar_dabs(s[1]) + scalar_dabs(s[2]) + K;
+  for ( search=0; search<2; search++ )
+  for ( m=0; cone && m<MDIM && m<=last-first && !found && !cone_found; m++ ) {
+    for ( i=0; i<m; i++ ) set[i] = first + i;
+    while ( !cone_found ) {
+      for ( i=0; i<m; i++ ) {
+        array_move( a[set[i]], a_set[i], MDIM );
+        array_move( b[set[i]], b_set[i], MDIM );
+        lim_set[i] = lim[set[i]];
+      }
+      if ( search==0 ) {
+        n_starts = 1; array_move( s, starts[0], MDIM );
+      }
+      else n_starts = cone_corner_starts( s, D, alpha, alpha_flow, K, m,
+        a_set, b_set, lim_set, starts );
+      for ( l=0; l<n_starts && !cone_found; l++ ) {
+        ok = cone_corner_return( s, D, alpha, alpha_flow, K, m, a_set, b_set,
+          lim_set, size_cone, starts[l], search, s_new, n_p );
+        for ( n=first; n<last && ok; n++ )
+          if ( array_inproduct( a[n], s_new, MDIM )-lim[n]>
+               EPS_CORNER_F*size ) ok = 0;
+        if ( ok ) {
+          cone_found = 1; found = m;
+          for ( j=0; j<m; j++ ) plane_set[j] = set[j];
+        }
+      }
+      if ( cone_found ) break;
+      for ( i=m-1; i>=0 && set[i]==last-m+i; i-- ) ;
+      if ( i<0 ) break;
+      set[i]++;
+      for ( j=i+1; j<m; j++ ) set[j] = set[j-1] + 1;
+    }
+  }
+  if ( cone && !found && !cone_found ) {
+      // no smooth point, edge or corner: the lowest apex
+    apex = scalar_dmin( s_apex, mc_apex );
+    if ( apex==DBL_MAX ) return 0;
+      // a tension limit a round-off below the apex: its planes cut off a tip
+      // too small for the sets above, and the point at the limit is admissible
+    if ( tension && sig_t<apex ) {
+      if ( sig_t<(1.-EPS_CORNER_APEX)*apex ) return 0;
+      apex = sig_t;
+    }
+    if ( !mohr_coul_apex_dir( s, D, apex, n_p ) ) return 0;
+    cone_found = 1;
+      // the law with f = 0 at the return point: the driver checks it
+    if ( tension && apex==sig_t ) {
+      plasti_type = GROUP_MATERI_PLASTI_TENSION; f = f_t;
+    }
+    else if ( mc_apex<s_apex ) { plasti_type = mc_type; f = f_mc; }
+    else { plasti_type = GROUP_MATERI_PLASTI_DRUCKPRAG; f = f_dp; }
+  }
+  else if ( cone_found ) {
+    if ( plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG || found==0 ) ok = 0;
+    for ( j=0; j<found && ok; j++ ) {
+        // keep the governing law when one of its planes is active
+      if ( plane_set[j]<2*MDIM ) n_mc++;
+    }
+    if ( ok && plasti_type==GROUP_MATERI_PLASTI_TENSION ) ok = n_mc<found;
+    else if ( ok ) ok = n_mc>0;
+    if ( !ok ) {
+      new_type = plasti_type;
+      plasti_type = GROUP_MATERI_PLASTI_DRUCKPRAG; f = f_dp;
+        // the cone alone: the usual return, exact without a zero stress
+      if ( found==0 && !zero_stress )
+        return ( new_type==plasti_type ) ? 0 : 2;
+    }
+  }
+  if ( cone_found ) {
+    for ( k=0; k<MDIM; k++ )
+      for ( l=0; l<MDIM; l++ ) {
+        dir[k*MDIM+l] = 0.;
+        for ( i=0; i<MDIM; i++ )
+          dir[k*MDIM+l] += n_p[i] * vs[k*MDIM+i] * vs[l*MDIM+i];
+      }
+    return 1;
   }
   if ( !found ) return 0;
 
@@ -567,9 +1074,12 @@ static long int tension_corner_dir( long int element, long int gr,
   if ( plasti_type==GROUP_MATERI_PLASTI_TENSION )
     new_type = ( n_mc<found ) ? GROUP_MATERI_PLASTI_TENSION : mc_type;
   else
-    new_type = n_mc ? plasti_type : GROUP_MATERI_PLASTI_TENSION;
+    new_type = n_mc ? mc_type : GROUP_MATERI_PLASTI_TENSION;
   f_new = ( new_type==GROUP_MATERI_PLASTI_TENSION ) ? f_t : f_mc;
-  if ( found==1 || n_mc==found ) {
+    // with the cone in the group also sets of only Mohr-Coulomb planes are
+    // returned here: the return of mohr_coul_edge_dir() is approximate in the
+    // outer half of the edge region
+  if ( found==1 || ( n_mc==found && !cone ) ) {
     if ( new_type==plasti_type ) return 0;
     plasti_type = new_type; f = f_new;
     return 2;
@@ -602,35 +1112,22 @@ static long int tension_corner_dir( long int element, long int gr,
 // dir was replaced.
 static long int druckprag_apex_dir( long int element, long int gr,
   long int plasti_on_boundary, double unknowns[], double sig[],
-  double C[MDIM][MDIM][MDIM][MDIM], double compressibility, double dir[] )
+  double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
 
 {
-  long int i=0, j=0, k=0, l=0, tension_limit=-NO, ldum=0;
-  double phi=0., c=0., phi_flow=0., wall_factor=0., alpha=0., alpha_flow=0.,
-    K=0., sigm=0., sig_eq=0., f=0., den=0., g=0., dev_dir=0., ddum[1],
-    s[MDIM], vs[MDIM*MDIM], D[MDIM][MDIM], dev[MDIM], n_f[MDIM], Dn[MDIM],
-    n_p[MDIM], plasti_data[DATA_ITEM_SIZE];
+  long int i=0, k=0, l=0, tension_limit=-NO, ldum=0;
+  double alpha=0., alpha_flow=0., K=0., s_apex=0., sigm=0., sig_eq=0., f=0.,
+    den=0., g=0., dev_dir=0., ddum[1], s[MDIM], vs[MDIM*MDIM],
+    D[MDIM][MDIM], dev[MDIM], n_f[MDIM], Dn[MDIM], n_p[MDIM];
 
-  if ( !get_group_data( GROUP_MATERI_PLASTI_DRUCKPRAG, gr, element, unknowns,
-      plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+  if ( !druckprag_law_data( element, gr, plasti_on_boundary, unknowns, alpha,
+      alpha_flow, K, s_apex ) ) return 0;
     // sig_eq = K at a tensile mean stress: that surface has no apex
   db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit, ddum,
     ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( tension_limit==-YES ) return 0;
-  phi = plasti_data[0]; c = plasti_data[1]; phi_flow = plasti_data[2];
-  if ( plasti_on_boundary ) {
-    wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
-    phi *= wall_factor; c *= wall_factor; phi_flow *= wall_factor;
-  }
-  if ( sin(phi)<=EPS_MC_EDGE_ORDER ) return 0;
-  alpha = 2.*sin(phi)/((3.-sin(phi))*sqrt(3.));
-  alpha_flow = 2.*sin(phi_flow)/((3.-sin(phi_flow))*sqrt(3.));
-  K = 6.*c*cos(phi)/((3.-sin(phi))*sqrt(3.));
+  if ( tension_limit==-YES || s_apex==DBL_MAX ) return 0;
 
   mohr_coul_principal( sig, C, s, vs, D );
-  if ( compressibility!=0. )
-    for ( i=0; i<MDIM; i++ )
-      for ( j=0; j<MDIM; j++ ) D[i][j] += 1./compressibility;
   sigm = ( s[0] + s[1] + s[2] ) / 3.;
   for ( i=0; i<MDIM; i++ ) dev[i] = s[i] - sigm;
   sig_eq = sqrt( array_inproduct( dev, dev, MDIM )/2. );
@@ -648,7 +1145,7 @@ static long int druckprag_apex_dir( long int element, long int gr,
       // the deviator keeps its sign: the return ends on the cone
     if ( array_inproduct( dev, dev, MDIM )-g*dev_dir>=0. ) return 0;
   }
-  if ( !mohr_coul_apex_dir( s, D, c*cos(phi)/sin(phi), n_p ) ) return 0;
+  if ( !mohr_coul_apex_dir( s, D, s_apex, n_p ) ) return 0;
   for ( k=0; k<MDIM; k++ )
     for ( l=0; l<MDIM; l++ ) {
       dir[k*MDIM+l] = 0.;
@@ -1347,6 +1844,7 @@ void set_stress( long int element, long int gr,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
   // C117 (2026-12-06): bracket of the viscoplastic rate equation
   // g(lambda) = lambda - rate(f(lambda)), increasing in lambda
+  double C_return[MDIM][MDIM][MDIM][MDIM];
   double vis_lo=0., vis_hi=0., vis_glo=0., vis_ghi=0., vis_flo=0., vis_fhi=0.;
   long int vis_hi_set=0, vis_side=0;
   double lambda=0., deps_size=0., lambda_new=0., lambda_previous=0., 
@@ -2958,14 +3456,23 @@ void set_stress( long int element, long int gr,
         }
         else {
           lambda = EPS_LAMBDA;
+          if ( membrane==-YES ) membrane_condensed_stiffness( C, C_return );
+          else array_move( &C[0][0][0][0], &C_return[0][0][0][0],
+            MDIM*MDIM*MDIM*MDIM );
+            // the volumetric term of group_materi_elasti_compressibility
+          if ( compressibility!=0. )
+            for ( idim=0; idim<MDIM; idim++ )
+              for ( jdim=0; jdim<MDIM; jdim++ )
+                C_return[idim][idim][jdim][jdim] += 1./compressibility;
             // C200: all the active planes of a tension corner at once
             // Not with viscosity by name: a law of the corner can then be
             // viscoplastic. Not with Lade elasticity: C follows the stress
             // of the previous iteration, and a jump to the corner with the
             // trial stiffness can end far outside
           if ( !visco_named && !lade_active && !corner_off )
-            corner = tension_corner_dir( element, gr, plasti_type,
-              plasti_on_boundary, hist_unknowns, test_sig, C, f, plasti_dir );
+            corner = multi_surface_dir( element, gr, plasti_type,
+              plasti_on_boundary, hist_unknowns, test_sig, C_return, f,
+              plasti_dir );
           lambda_previous = 0.; f_previous = f;
         }
         if ( corner==1 ) {
@@ -2984,15 +3491,16 @@ void set_stress( long int element, long int gr,
              ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL ||
              plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) )
           mohr_coul_edge_dir( element, gr, plasti_type, plasti_on_boundary,
-            hist_unknowns, test_sig, C, plasti_dir );
+            hist_unknowns, test_sig, C_return, membrane, plasti_dir );
           // C204: the apex of Drucker-Prager. Not with Lade elasticity,
           // whose C follows the stress: the direction would miss the apex.
           // Not with a membrane (plane stress, bar): the zero normal
           // stresses keep the solution away from the apex
-        if ( !viscoplasti && !lade_active && membrane!=-YES &&
+        if ( !viscoplasti && corner!=1 && !lade_active &&
+             membrane!=-YES &&
              plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG )
           druckprag_apex_dir( element, gr, plasti_on_boundary,
-            hist_unknowns, test_sig, C, compressibility, plasti_dir );
+            hist_unknowns, test_sig, C_return, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
         if ( swit ) pri( "plasti_dir", plasti_dir, MDIM*MDIM );
       }

@@ -4,7 +4,7 @@
 
 - Yield and flow value: `plasti_rule()` in `plasti.cc` (Rankine, or the norm
   with `group_materi_plasti_tension_norm -yes`, C116).
-- Corner return: `tension_corner_dir()` in `stress.cc`, called by
+- Corner return: `multi_surface_dir()` in `stress.cc`, called by
   `set_stress()` in the first plastic iteration (C200, 2026-12-17).
 - Shared helpers in `stress.cc`: `mohr_coul_law_data()` (phi, c, psi with the
   wall factor) and `mohr_coul_principal()` (sorted principal stresses, axes,
@@ -48,9 +48,15 @@ its f.
 When the next iteration is not on the surface, or another plane of the corner
 is violated, the return is dropped (`corner_off`) and the stress update starts
 again with one plane at a time. This happens when the stress change is not
-`C` times the plastic strain: hyperelasticity, compressibility, kinematic
-hardening, membranes. The result is then admissible as before C200, and in most
+`C` times the plastic strain: hyperelasticity, kinematic hardening. The result is then admissible as before C200, and in most
 cases the same; return value 2 can still select another first plane.
+
+`C` here is the stiffness of the return, `C_return` in `set_stress()`: the
+elastic stiffness plus `1/compressibility`, and condensed for zero normal
+stress with a membrane (C206, see
+[group_materi_membrane](group_materi_membrane.md)). Drucker-Prager in the same
+group joins as a nonlinear surface (C205, see
+[group_materi_plasti_druckprag](group_materi_plasti_druckprag.md)).
 
 The return is not tried with Lade elasticity (`C` follows the previous
 iterate, so a failed try would spoil the restart) and with viscosity by name
@@ -82,9 +88,8 @@ never act and the Mohr-Coulomb law governs.
 
 - Sets with only Mohr-Coulomb planes keep the return of C188 / C199, which is
   approximate in the outer half of the edge zone.
-- Nonlinear elasticity (Lade, compressibility): see BACKLOG C203.
-- Norm criterion, viscoplasticity and other laws (von Mises, Drucker-Prager)
-  are not in the plane set.
+- Lade elasticity: see BACKLOG C203.
+- Norm criterion, viscoplasticity and other laws (von Mises, cap) are not in the plane set.
 
 ## Verification
 

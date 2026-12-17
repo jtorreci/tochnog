@@ -4562,7 +4562,7 @@ Original report:
   principal stresses the round-off selected the sequence. Integration points
   with equal strain got different stresses; each was admissible, but the node
   stress extrapolated from them could leave the surface.
-- **Fix**: `tension_corner_dir()` (`stress.cc`) returns to all the active
+- **Fix**: `multi_surface_dir()` (`stress.cc`) returns to all the active
   planes at once. The analytic result is the target; the Professional
   02-08-2026 overshoots too (class D, TENSION-CORNER).
 - **Result** (400 random paths, both laws): node stress outside a surface 19
@@ -4623,41 +4623,45 @@ Original report:
 - **Left out**: Lade elasticity. Hyperelasticity is approximate at the apex
   (before: no result within 120 s in 5 of 6 probes).
 
-### C205. Corner between Drucker-Prager and Mohr-Coulomb overshoots (2026-12-17) — OPEN
+### C205. Corner between Drucker-Prager and Mohr-Coulomb overshoots (2026-12-17) — RESOLVED (2026-12-17)
 
-- **Symptom**: both laws in one group with different data, both active at the
-  solution: the stress is admissible but off the analytic corner and depends
-  on the steps, without a warning. 60 random paths: 12 off by more than 1e-3 c
-  (the Professional 19); part of them is the known Mohr-Coulomb near-edge
-  limit.
-- **Cause**: one law at a time, as C200 for the tension law.
-- **Next step**: return with the cone and the active Mohr-Coulomb planes
-  together (Newton in the principal space; the cone is not linear).
-- **Severity**: LOW (no existing model combines them). **Effort**: medium.
+- **Symptom**: the cone and a second law (Mohr-Coulomb, or the tension law)
+  active together: admissible stress off the analytic corner, dependent on the
+  steps, without a warning.
+- **Fix**: `multi_surface_dir()` (`stress.cc`, was `tension_corner_dir()`) has
+  the cone as a nonlinear surface, `cone_corner_return()` (Newton), with a
+  search along the intersection when Newton fails, `cone_corner_starts()`. The
+  Professional 02-08-2026 overshoots (class D, DRUCKPRAG-CORNER).
+- **Left out**: Lade elasticity; the options `_tensionlimit` and
+  `_tensioncutoff`.
+- **Cost**: usually none; 3 to 6 times slower when every point is at the apex
+  of the cone in a group with a second law (worst case 0.7 s to 4.1 s).
 
-### C206. Mohr-Coulomb apex return in plane stress (C204 verifier, 2026-12-17) — OPEN
+### C206. Plastic returns in plane stress (C204 verifier, 2026-12-17) — RESOLVED (2026-12-17)
 
-- **Symptom**: `group_materi_membrane -yes` with `group_materi_plasti_mohr_coul`
-  in biaxial extension: wrong plastic strain normal to the plane, without a
-  warning. Found with old and new binaries; not studied further.
-- **Cause (probable)**: the apex return of C188 uses the 3D stiffness, but the
-  apex cannot be reached with a zero normal stress. C204 had the same defect
-  for Drucker-Prager and excludes the membrane.
-- **Next step**: the same exclusion in `mohr_coul_edge_dir()`; check the edge
-  return and the tension corner (C200) in plane stress too.
-- **Severity**: MEDIUM (silent). **Effort**: small.
+- **Symptom**: `group_materi_membrane -yes` with Mohr-Coulomb or the tension
+  law: wrong stress and wrong plastic strain normal to the plane when two
+  planes are active, without a warning. 120 random paths per case: 80 to 87 off
+  with Mohr-Coulomb, 33 with the tension law, 86 with both.
+- **Cause**: the edge, apex and corner returns used the 3D stiffness.
+- **Fix**: `membrane_condensed_stiffness()` (`stress.cc`). All these paths are
+  now exact (1e-8). The Professional is off (class D, MEMBRANE-CORNER).
+- **Kept**: a group with only Drucker-Prager is first order in the step, = Professional,
+  as von Mises (C69).
 
-### C203. Tension corners with nonlinear elasticity still depend on round-off (C200 verifier, 2026-12-17) — OPEN
+### C203. Corners with Lade elasticity still depend on round-off (C200 verifier, 2026-12-17) — OPEN
 
-- **Symptom**: `group_materi_plasti_tension` with `group_materi_elasti_lade`
-  (or `_compressibility`): at a tension corner the nodes of an element with
-  uniform strain get different stresses, up to 2 above a limit of 5 in one
-  deck, without a warning. Present before C200.
-- **Cause**: the corner return of C200 needs a constant elastic stiffness and
-  is not used there; the update returns to one plane at a time.
-- **Next step**: for compressibility, add its term to the stiffness of the
-  corner return. For Lade, iterate the corner return with the stiffness of the
-  returned stress.
+- **Symptom**: `group_materi_plasti_tension` with `group_materi_elasti_lade`:
+  at a tension corner the nodes of an element with uniform strain get
+  different stresses, up to 2 above a limit of 5 in one deck, without a
+  warning. Present before C200. The apex return of Drucker-Prager (C204) is
+  not used with Lade either.
+- **Cause**: the corner return needs a constant elastic stiffness and is not
+  used there; the update returns to one plane at a time.
+- **Next step**: iterate the corner return with the stiffness of the returned
+  stress.
+- **Compressibility**: resolved with C205, its term is now in the stiffness of
+  the return (test `tension_corner_compress1`).
 - **Severity**: LOW (no existing model combines them). **Effort**: medium.
 
 ### C202. `dam_building` misses its own target (2026-12-16) — CLOSED, stale target (2026-12-17)
@@ -5957,10 +5961,10 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
-| C206 | C204 verifier (2026-12-17) | OPEN: apex return of Mohr-Coulomb in plane stress leaves a wrong plastic strain | MEDIUM | small |
-| C205 | C204 study (2026-12-17) | OPEN: corner between Drucker-Prager and Mohr-Coulomb in one group overshoots | LOW | medium |
+| C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
+| C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |
 | C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |
-| C203 | C200 verifier (2026-12-17) | OPEN: corners of `group_materi_plasti_tension` with Lade or compressibility still depend on round-off | LOW | medium |
+| C203 | C200 verifier (2026-12-17) | OPEN, narrowed: corners with Lade elasticity still depend on round-off (compressibility resolved with C205) | LOW | medium |
 | C202 | slow-model check of C199 (2026-12-16) | CLOSED 2026-12-17, no defect: `dam_building` misses its target (-101.018 against -177 +/- 30) in the Professional too, same value | closed | - |
 | C201 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17 with C200: false iteration-cap warning at equal principal stresses (precision of `matrix_eigenvalues`) | closed | - |
 | C200 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17: corners of `group_materi_plasti_tension`, alone and with Mohr-Coulomb, analytic (class D TENSION-CORNER) | closed | - |

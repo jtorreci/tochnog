@@ -1,0 +1,47 @@
+( C206, 2026-12-17: plane stress, Mohr-Coulomb at a corner of the plane stress
+  hexagon, unequal biaxial compression )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_plasti_kappa_shear
+materi_stress
+end_initia
+node 1 0.0 0.0
+node 2 1.0 0.0
+node 3 0.0 1.0
+node 4 1.0 1.0
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.0
+group_materi_elasti_poisson 0 0.2
+group_materi_membrane 0 -yes
+group_materi_plasti_mohr_coul 0 0.5 0.6 0.15
+bounda_dof 0 1 -velx
+bounda_time 0 0.0 0.0 0.1 0.0 0.2 0.0 0.30000000000000004 0.0 0.4 0.0 1000000.0 0.0
+bounda_dof 1 1 -vely
+bounda_time 1 0.0 0.0 0.1 0.0 0.2 0.0 0.30000000000000004 0.0 0.4 0.0 1000000.0 0.0
+bounda_dof 2 2 -velx
+bounda_time 2 0.0 -0.015 0.1 -0.015 0.2 -0.015 0.30000000000000004 -0.015 0.4 -0.015 1000000.0 -0.015
+bounda_dof 3 2 -vely
+bounda_time 3 0.0 0.0 0.1 0.0 0.2 0.0 0.30000000000000004 0.0 0.4 0.0 1000000.0 0.0
+bounda_dof 4 3 -velx
+bounda_time 4 0.0 0.0 0.1 0.0 0.2 0.0 0.30000000000000004 0.0 0.4 0.0 1000000.0 0.0
+bounda_dof 5 3 -vely
+bounda_time 5 0.0 -0.012499999999999999 0.1 -0.012499999999999999 0.2 -0.012499999999999999 0.30000000000000004 -0.012499999999999999 0.4 -0.012499999999999999 1000000.0 -0.012499999999999999
+bounda_dof 6 4 -velx
+bounda_time 6 0.0 -0.015 0.1 -0.015 0.2 -0.015 0.30000000000000004 -0.015 0.4 -0.015 1000000.0 -0.015
+bounda_dof 7 4 -vely
+bounda_time 7 0.0 -0.012499999999999999 0.1 -0.012499999999999999 0.2 -0.012499999999999999 0.30000000000000004 -0.012499999999999999 0.4 -0.012499999999999999 1000000.0 -0.012499999999999999
+control_timestep 20 0.1 0.4
+control_timestep_iterations 20 20
+target_item 1 -node_dof 1 -sigxx
+target_value 1 -2.0229557 1e-05
+target_item 2 -node_dof 1 -sigyy
+target_value 2 -2.0229557 1e-05
+target_item 3 -node_dof 1 -eppzz
+target_value 3 0.010491182 1e-07
+end_data

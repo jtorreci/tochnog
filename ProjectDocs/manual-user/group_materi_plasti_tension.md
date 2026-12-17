@@ -77,12 +77,17 @@ One element, E 1000, nu 0.2, `sig_t` 0.4, lateral face free, strains 2e-3 and
 Models in which only one principal stress reaches the limit do not change.
 Expect a different answer from the Professional when two or more do.
 
+Since C205 and C206 (2026-12-17) this also holds with
+`group_materi_plasti_druckprag` in the same group, in plane stress and bars
+(`group_materi_membrane -yes`), and with
+`group_materi_elasti_compressibility`.
+
 Not covered; these keep the one-surface-at-a-time update described under
 "Several surfaces in one group":
 
 - the norm criterion and the viscoplastic records, also by name;
-- elasticity that is not linear in the step (Lade, hyperelasticity) or has
-  `group_materi_elasti_compressibility`, kinematic hardening and membranes;
+- elasticity that is not linear in the step (Lade, hyperelasticity) and
+  kinematic hardening;
 - a group with both the classic and a hardening-softening Mohr-Coulomb record.
 
 In these cases two or three principal stresses near the limit can still give
