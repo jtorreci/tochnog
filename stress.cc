@@ -588,6 +588,76 @@ static long int tension_corner_dir( long int element, long int gr,
   return 1;
 }
 
+// druckprag_apex_dir - return to the apex of group_materi_plasti_druckprag
+// (C204, 2026-12-17). The cone 3 alpha sigm + sig_eq = K ends at the mean
+// stress c cot(phi). The return along the flow direction of the trial stress
+// takes the deviator to zero before f = 0 when the trial lies beyond the
+// apex. The driver then went on with a direction that has no defined value
+// there: the stress of the elastic trial at the iteration cap, or f = 0 on
+// the continuation of the cone (compression after a uniform extension).
+// The flow direction alpha_flow I + s/(2 sig_eq) is tried first, in the
+// principal space; when the deviator changes sign the direction is
+// D^-1 (sig - apex), as for Mohr-Coulomb (C188). Without dilatancy every
+// trial with a mean stress above the apex goes to the apex. Returns 1 when
+// dir was replaced.
+static long int druckprag_apex_dir( long int element, long int gr,
+  long int plasti_on_boundary, double unknowns[], double sig[],
+  double C[MDIM][MDIM][MDIM][MDIM], double compressibility, double dir[] )
+
+{
+  long int i=0, j=0, k=0, l=0, tension_limit=-NO, ldum=0;
+  double phi=0., c=0., phi_flow=0., wall_factor=0., alpha=0., alpha_flow=0.,
+    K=0., sigm=0., sig_eq=0., f=0., den=0., g=0., dev_dir=0., ddum[1],
+    s[MDIM], vs[MDIM*MDIM], D[MDIM][MDIM], dev[MDIM], n_f[MDIM], Dn[MDIM],
+    n_p[MDIM], plasti_data[DATA_ITEM_SIZE];
+
+  if ( !get_group_data( GROUP_MATERI_PLASTI_DRUCKPRAG, gr, element, unknowns,
+      plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+    // sig_eq = K at a tensile mean stress: that surface has no apex
+  db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit, ddum,
+    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  if ( tension_limit==-YES ) return 0;
+  phi = plasti_data[0]; c = plasti_data[1]; phi_flow = plasti_data[2];
+  if ( plasti_on_boundary ) {
+    wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
+    phi *= wall_factor; c *= wall_factor; phi_flow *= wall_factor;
+  }
+  if ( sin(phi)<=EPS_MC_EDGE_ORDER ) return 0;
+  alpha = 2.*sin(phi)/((3.-sin(phi))*sqrt(3.));
+  alpha_flow = 2.*sin(phi_flow)/((3.-sin(phi_flow))*sqrt(3.));
+  K = 6.*c*cos(phi)/((3.-sin(phi))*sqrt(3.));
+
+  mohr_coul_principal( sig, C, s, vs, D );
+  if ( compressibility!=0. )
+    for ( i=0; i<MDIM; i++ )
+      for ( j=0; j<MDIM; j++ ) D[i][j] += 1./compressibility;
+  sigm = ( s[0] + s[1] + s[2] ) / 3.;
+  for ( i=0; i<MDIM; i++ ) dev[i] = s[i] - sigm;
+  sig_eq = sqrt( array_inproduct( dev, dev, MDIM )/2. );
+  f = 3.*alpha*sigm + sig_eq - K;
+  if ( f<=0. ) return 0;
+  if ( sig_eq>EPS_MC_EDGE_ORDER*( scalar_dabs(sigm) + K ) ) {
+    for ( i=0; i<MDIM; i++ ) n_f[i] = alpha_flow + dev[i]/(2.*sig_eq);
+    for ( i=0; i<MDIM; i++ ) {
+      Dn[i] = array_inproduct( D[i], n_f, MDIM );
+      den += ( alpha + dev[i]/(2.*sig_eq) ) * Dn[i];
+      dev_dir += dev[i] * Dn[i];
+    }
+    if ( den<=0. ) return 0;
+    g = f / den;
+      // the deviator keeps its sign: the return ends on the cone
+    if ( array_inproduct( dev, dev, MDIM )-g*dev_dir>=0. ) return 0;
+  }
+  if ( !mohr_coul_apex_dir( s, D, c*cos(phi)/sin(phi), n_p ) ) return 0;
+  for ( k=0; k<MDIM; k++ )
+    for ( l=0; l<MDIM; l++ ) {
+      dir[k*MDIM+l] = 0.;
+      for ( i=0; i<MDIM; i++ )
+        dir[k*MDIM+l] += n_p[i] * vs[k*MDIM+i] * vs[l*MDIM+i];
+    }
+  return 1;
+}
+
 // materi_compression_cutoff - group_materi_plasti_compression_direct
 // (+_visco) (manual Professional 6.694/6.695): principal stresses lower
 // than sigy are cut off (direct stress cut-off, no plastic strains).
@@ -2915,6 +2985,14 @@ void set_stress( long int element, long int gr,
              plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) )
           mohr_coul_edge_dir( element, gr, plasti_type, plasti_on_boundary,
             hist_unknowns, test_sig, C, plasti_dir );
+          // C204: the apex of Drucker-Prager. Not with Lade elasticity,
+          // whose C follows the stress: the direction would miss the apex.
+          // Not with a membrane (plane stress, bar): the zero normal
+          // stresses keep the solution away from the apex
+        if ( !viscoplasti && !lade_active && membrane!=-YES &&
+             plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG )
+          druckprag_apex_dir( element, gr, plasti_on_boundary,
+            hist_unknowns, test_sig, C, compressibility, plasti_dir );
         if ( !viscoplasti ) array_normalize( plasti_dir, MDIM*MDIM );
         if ( swit ) pri( "plasti_dir", plasti_dir, MDIM*MDIM );
       }

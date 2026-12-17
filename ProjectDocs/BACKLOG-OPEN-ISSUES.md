@@ -4598,7 +4598,7 @@ Original report:
 - **Fix**: `yield_principal_stresses()` (`plasti.cc`), Jacobi near equal values,
   for the Mohr-Coulomb and tension laws. The 5 Mohr-Coulomb cases of the C199
   verifier no longer warn. Cases with Drucker-Prager and Mohr-Coulomb in one
-  group still reach the cap: not this defect, not studied.
+  group still reached the cap: not this defect, see C204.
 
 Original report:
 
@@ -4608,6 +4608,44 @@ Original report:
 - **Next step**: stop criterion of the cutting-plane driver at the apex,
   where f is at the round-off level.
 - **Severity**: LOW (false warning, run time). **Effort**: small.
+
+### C204. Drucker-Prager has no return to its tensile apex (study of the C201 note, 2026-12-17) — RESOLVED (2026-12-17)
+
+- **Symptom**: `group_materi_plasti_druckprag`, alone or with Mohr-Coulomb, in
+  extension beyond the apex: iteration cap with a wrong stress, or a
+  compressive stress without a warning (uniform extension 2e-3, 10 steps:
+  -3.08 / -3.08 / -10.79 instead of 1.098). 52 of 83 random paths that reach
+  the apex were off by more than 1 % of c, 6 of them without a warning.
+- **Cause**: the fixed-direction return passes `sig_eq = 0` before `f = 0`.
+- **Fix**: `druckprag_apex_dir()` (`stress.cc`), direction `D^-1 (sig - apex)`.
+  The 83 paths are now exact (1e-10 c). The Professional 02-08-2026 is off
+  for unequal strains (class D, DRUCKPRAG-APEX).
+- **Left out**: Lade elasticity. Hyperelasticity is approximate at the apex
+  (before: no result within 120 s in 5 of 6 probes).
+
+### C205. Corner between Drucker-Prager and Mohr-Coulomb overshoots (2026-12-17) — OPEN
+
+- **Symptom**: both laws in one group with different data, both active at the
+  solution: the stress is admissible but off the analytic corner and depends
+  on the steps, without a warning. 60 random paths: 12 off by more than 1e-3 c
+  (the Professional 19); part of them is the known Mohr-Coulomb near-edge
+  limit.
+- **Cause**: one law at a time, as C200 for the tension law.
+- **Next step**: return with the cone and the active Mohr-Coulomb planes
+  together (Newton in the principal space; the cone is not linear).
+- **Severity**: LOW (no existing model combines them). **Effort**: medium.
+
+### C206. Mohr-Coulomb apex return in plane stress (C204 verifier, 2026-12-17) — OPEN
+
+- **Symptom**: `group_materi_membrane -yes` with `group_materi_plasti_mohr_coul`
+  in biaxial extension: wrong plastic strain normal to the plane, without a
+  warning. Found with old and new binaries; not studied further.
+- **Cause (probable)**: the apex return of C188 uses the 3D stiffness, but the
+  apex cannot be reached with a zero normal stress. C204 had the same defect
+  for Drucker-Prager and excludes the membrane.
+- **Next step**: the same exclusion in `mohr_coul_edge_dir()`; check the edge
+  return and the tension corner (C200) in plane stress too.
+- **Severity**: MEDIUM (silent). **Effort**: small.
 
 ### C203. Tension corners with nonlinear elasticity still depend on round-off (C200 verifier, 2026-12-17) — OPEN
 
@@ -5919,6 +5957,9 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C206 | C204 verifier (2026-12-17) | OPEN: apex return of Mohr-Coulomb in plane stress leaves a wrong plastic strain | MEDIUM | small |
+| C205 | C204 study (2026-12-17) | OPEN: corner between Drucker-Prager and Mohr-Coulomb in one group overshoots | LOW | medium |
+| C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |
 | C203 | C200 verifier (2026-12-17) | OPEN: corners of `group_materi_plasti_tension` with Lade or compressibility still depend on round-off | LOW | medium |
 | C202 | slow-model check of C199 (2026-12-16) | CLOSED 2026-12-17, no defect: `dam_building` misses its target (-101.018 against -177 +/- 30) in the Professional too, same value | closed | - |
 | C201 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17 with C200: false iteration-cap warning at equal principal stresses (precision of `matrix_eigenvalues`) | closed | - |
