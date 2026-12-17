@@ -2698,6 +2698,25 @@ if grep -q "plastic iterations reached" /tmp/druckprag_apex2_safe.out; then
 else
   check_ok "druckprag_apex2 (no iteration-cap warning)"
 fi
+# C206 (2026-12-17): returns of Mohr-Coulomb, tension and Drucker-Prager in
+#   plane stress with the condensed stiffness, analytic.
+run_ok "$T2026" membrane_mohr_coul1
+run_ok "$T2026" membrane_mohr_coul2
+run_ok "$T2026" membrane_tension1
+run_ok "$T2026" membrane_tension_mohr_coul1
+run_ok "$T2026" membrane_druckprag_tension1
+run_ok "$T2026" membrane_druckprag_mohr_coul1
+run_ok "$T2026" membrane_druckprag1         # cone alone: first order, = Pro (as C69)
+# C205 (2026-12-17): corners of Drucker-Prager with Mohr-Coulomb or the
+#   tension law, implicit Koiter return; the last one is compressibility.
+run_ok "$T2026" druckprag_corner_mohr_coul1
+run_ok "$T2026" druckprag_corner_mohr_coul2
+run_ok "$T2026" druckprag_corner_tension1
+run_ok "$T2026" druckprag_corner_tension2
+run_ok "$T2026" druckprag_corner_near_tangent1   # start points of the corner return
+run_ok "$T2026" druckprag_tension_apex1          # tension limit a round-off below the apex
+run_ok "$T2026" druckprag_tension_apex2          # the same, checked on the tension law
+run_ok "$T2026" tension_corner_compress1
 # C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
 #   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
 #   default iterations; the Professional 02-08-2026 converges slowly

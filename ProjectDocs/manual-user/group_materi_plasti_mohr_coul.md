@@ -61,6 +61,11 @@ stresses (`validation-suite/test-2026/mohr_coul_apex1.dat` to
 even compressive stresses. Add `group_materi_plasti_tension` when the real
 tensile strength is lower than the apex.
 
+In plane stress and in bars (`group_materi_membrane -yes`) the apex cannot be
+reached and the return goes to the corner of the plane stress surface. Since
+C206 (2026-12-17) this is exact for linear elasticity; see
+[group_materi_membrane](group_materi_membrane.md).
+
 The uniaxial tensile strength (no tension cut-off) is
 `2 c cos(phi) / (1 + sin(phi))`. Hardening/softening of `c` and `phi` with
 kappa: see `group_materi_plasti_mohr_coul_hardening_softening` (same edge and

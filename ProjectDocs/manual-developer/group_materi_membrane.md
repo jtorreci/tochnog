@@ -36,6 +36,17 @@
 - Identity check (both dt): eptzz = -nu sigxx/E + eppzz holds to 1e-7
   (dt 0.01: -0.0007834 - 0.0078466 = -0.0086300).
 
+## Stiffness of the plastic returns (C206)
+
+The membrane iterations repeat after every change of the plastic strain, so
+the stress change by a plastic strain is that of the condensed stiffness
+`C_ijkl - C_ijzz C_zzkl / C_zzzz` (2D; for a bar yy is eliminated too).
+`membrane_condensed_stiffness()` in `stress.cc` gives it to
+`mohr_coul_edge_dir()` and `multi_surface_dir()`. It is singular, so the apex,
+which cannot be reached, is never selected. With a membrane the edge return is
+used for every trial of the edge region; the outer-half exception of C185 is
+for the lagged normal stress of plane strain and 3D.
+
 ## Pending refactorings
 
 - BACKLOG C69: the correction is elastic and is applied to the trial

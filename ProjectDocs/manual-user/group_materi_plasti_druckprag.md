@@ -53,6 +53,26 @@ Tests: `validation-suite/test-2026/druckprag_apex1.dat`,
 `druckprag_apex2.dat`, `druckprag_apex_mohr_coul1.dat`,
 `druckprag_apex_compress1.dat`, `druckprag_membrane1.dat`.
 
+## With other laws, and in plane stress
+
+Since C205 and C206 (2026-12-17) the stress is also exact for linear
+elasticity at a corner with one of these laws in the same group, also in plane
+stress and in bars (`group_materi_membrane -yes`), where the apex cannot be
+reached:
+
+- `group_materi_plasti_mohr_coul`;
+- `group_materi_plasti_mohr_coul_hardening_softening`;
+- `group_materi_plasti_tension`.
+
+Before, the stress at such a corner depended on the number of steps. Tests:
+`druckprag_corner_*.dat`, `membrane_druckprag_tension1.dat`,
+`membrane_druckprag_mohr_coul1.dat`.
+
+In plane stress, when Drucker-Prager is the only law of the group, the result
+converges with the time step, as in the Professional and as for von Mises. Use small steps
+(test `membrane_druckprag1.dat`: one step 0.906 / 0.275, 100 steps
+0.913 / 0.078, limit 0.913 / 0.073).
+
 ## Options
 
 Both are GNU records without a Professional counterpart. They are read at
@@ -76,11 +96,6 @@ index 0 and hold for every group.
   few percent of `c`, without a warning.
 - A free face and one very large step can need more global iterations than
   before (12 instead of 8 in one test). Use several steps.
-- In plane stress (`group_materi_membrane -yes`) the apex cannot be reached
-  and the usual return applies.
-- With `group_materi_plasti_mohr_coul` in the same group, a stress at a corner
-  between the two surfaces is admissible but depends on the number of steps
-  (BACKLOG C205).
 
 ## Differences with the Professional version
 

@@ -66,6 +66,9 @@
   phi_flow 0 no plane gives a plastic volume and the apex is the only admissible
   point; the same direction is used. For phi 0 there is no apex (`sa` at most
   `EPS_MC_EDGE_ORDER`) and the edge rule stays.
+- The stiffness of the return includes `1/compressibility` and is condensed
+  with `group_materi_membrane` (C206, see
+  [group_materi_membrane](group_materi_membrane.md)).
 - Why the generic gradient fails at an edge: `f = max` over the planes is
   not differentiable there. Inside the step `EPS_SIG * |sig|` the central
   difference blends the two planes by the round-off difference of the two
