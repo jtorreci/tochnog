@@ -572,7 +572,7 @@ void post( long int task )
         db_error( POST_NODE, ipost );
       }
       npost_node = 0;
-      array_set( post_node_result, 0., DATA_ITEM_SIZE );
+      array_set( post_node_result, 0., MCALCUL );
       // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
       if ( post_node[2]==-RA ) {
         long int max_node_range=-1, range_len=0, range_length=0,
@@ -679,7 +679,7 @@ void parallel_post_node( void )
 {
   long int inod=0, max_node=0, iloop=0, nloop=0, found=0,
     ithread=0, length=0, idum[1], *next_of_loop=NULL;
-  double rdum=0., ddum[MDIM], work[DATA_ITEM_SIZE], *coord=NULL;
+  double rdum=0., ddum[MDIM], work[MCALCUL], *coord=NULL;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   next_of_loop = get_new_int(1+max_node);
@@ -1313,7 +1313,7 @@ void post_integrate( void )
   long int ipost=0, max_post=0, data_item_name=0, data_item_index=0, 
     data_item_number=0, length=0, number=0, ldum=0, idum[1], 
     post_integrate[3], dof_label[MUKNWN];
-  double dtime=0., post_integrate_result=0., ddum[1], dval[DATA_ITEM_SIZE];
+  double dtime=0., post_integrate_result=0., ddum[1], dval[MCALCUL];
 
   db( DTIME, 0, idum, &dtime, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );

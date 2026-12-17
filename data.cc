@@ -36,7 +36,7 @@ static void data_copy_apply( long int idat_from, long int index_from,
   long int *ival_copy=NULL;
 
   ival_copy = get_new_int(DATA_ITEM_SIZE);
-  dval_copy = get_new_dbl(DATA_ITEM_SIZE);
+  dval_copy = get_new_dbl(MCALCUL);
 
   length_from = db_len( idat_from, index_from, VERSION_NORMAL );
   if ( db_type(idat_from)==INTEGER && db_type(idat_to)==INTEGER ) {
@@ -222,7 +222,7 @@ void data( long int task, double dtime, double time_current )
   dof_label = get_new_int(MUKNWN);
   integer_range = get_new_int(MRANGE);
   change_dataitem_time = get_new_dbl(DATA_ITEM_SIZE);
-  dval = get_new_dbl(DATA_ITEM_SIZE);
+  dval = get_new_dbl(MCALCUL);
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 

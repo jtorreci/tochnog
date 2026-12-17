@@ -1,0 +1,95 @@
+(
+C138 (2026-12-17): 810 post_calcul values (90 -materi_stress -privec
+blocks of 9). The GNU stopped above 95 values with "MCALCUL too small".
+Targets: first and last block, node and post point, = Professional
+02-08-2026. The prints read records longer than 190 values.
+)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0. 0. 0.
+node 2 1. 0. 0.
+node 3 0. 1. 0.
+node 4 1. 1. 0.
+node 5 0. 0. 1.
+node 6 1. 0. 1.
+node 7 0. 1. 1.
+node 8 1. 1. 1.
+element 1 -hex8 1 2 3 4 5 6 7 8
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.25
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0. 0.0 1. 0.0
+bounda_dof 1 1 -vely
+bounda_time 1 0. 0.0 1. 0.0
+bounda_dof 2 1 -velz
+bounda_time 2 0. 0.0 1. 0.0
+bounda_dof 3 2 -velx
+bounda_time 3 0. 0.001 1. 0.001
+bounda_dof 4 2 -vely
+bounda_time 4 0. 0.0 1. 0.0
+bounda_dof 5 2 -velz
+bounda_time 5 0. 0.0 1. 0.0
+bounda_dof 6 3 -velx
+bounda_time 6 0. 0.0 1. 0.0
+bounda_dof 7 3 -vely
+bounda_time 7 0. 0.0025 1. 0.0025
+bounda_dof 8 3 -velz
+bounda_time 8 0. 0.0 1. 0.0
+bounda_dof 9 4 -velx
+bounda_time 9 0. 0.001 1. 0.001
+bounda_dof 10 4 -vely
+bounda_time 10 0. 0.0025 1. 0.0025
+bounda_dof 11 4 -velz
+bounda_time 11 0. 0.0 1. 0.0
+bounda_dof 12 5 -velx
+bounda_time 12 0. 0.0 1. 0.0
+bounda_dof 13 5 -vely
+bounda_time 13 0. 0.0 1. 0.0
+bounda_dof 14 5 -velz
+bounda_time 14 0. -0.0017 1. -0.0017
+bounda_dof 15 6 -velx
+bounda_time 15 0. 0.001 1. 0.001
+bounda_dof 16 6 -vely
+bounda_time 16 0. 0.0 1. 0.0
+bounda_dof 17 6 -velz
+bounda_time 17 0. -0.0017 1. -0.0017
+bounda_dof 18 7 -velx
+bounda_time 18 0. 0.0 1. 0.0
+bounda_dof 19 7 -vely
+bounda_time 19 0. 0.0025 1. 0.0025
+bounda_dof 20 7 -velz
+bounda_time 20 0. -0.0017 1. -0.0017
+bounda_dof 21 8 -velx
+bounda_time 21 0. 0.001 1. 0.001
+bounda_dof 22 8 -vely
+bounda_time 22 0. 0.0025 1. 0.0025
+bounda_dof 23 8 -velz
+bounda_time 23 0. -0.0017 1. -0.0017
+post_calcul -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec -materi_stress -privec
+post_point 0 0.5 0.5 0.5
+post_node 0 -node_dof_calcul -average -all
+control_timestep 0 0.5 1.
+control_repeat_until_item 4 0 -value -node_dof_calcul 7 803
+control_repeat_until_tolerance 4 1.
+control_print_history 5 -node_dof_calcul 7 808
+control_print_data_versus_data 5 -node_dof_calcul 7 808
+control_print_node 5 -node_dof_calcul 808
+control_print_vtk 5 -yes
+control_print_dx 5 -yes
+target_item 0 -node_dof_calcul 7 2
+target_value 0 -0.64 1.e-8
+target_item 1 -node_dof_calcul 7 803
+target_value 1 -0.64 1.e-8
+target_item 2 -node_dof_calcul 7 808
+target_value 2 2.72 1.e-8
+target_item 3 -post_point_dof_calcul 0 808
+target_value 3 2.72 1.e-8
+target_item 4 -post_node_result 0 808
+target_value 4 2.72 1.e-8
+end_data

@@ -116,9 +116,9 @@ void calculate( void )
     icalcul=0, nmat=0, unknown=0, max_type_post=0, ipost=0, itype=0, 
     ncalcul=0, max_node=0, ldum=0, idum[1], dof_amount[MUKNWN],
     calcul[DATA_ITEM_SIZE], type_post_dof[NTYPE], 
-    type_post_dof_calcul[NTYPE], post_calcul_scal_vec_mat[DATA_ITEM_SIZE],
-    post_calcul_unknown_operat[DATA_ITEM_SIZE];
-  double ddum[1], unknown_values[MUKNWN], dof_calcul[DATA_ITEM_SIZE], 
+    type_post_dof_calcul[NTYPE], post_calcul_scal_vec_mat[MCALCUL],
+    post_calcul_unknown_operat[2*MCALCUL];
+  double ddum[1], unknown_values[MUKNWN], dof_calcul[MCALCUL], 
     result[DATA_ITEM_SIZE], *coord=NULL, *post_dof=NULL;
   char str[MCHAR], outname[MCHAR], outname_without_extension[MCHAR], unknown_name[MCHAR];
 
@@ -278,6 +278,17 @@ void calculate( void )
         }
       }
 
+        // C138: room for the values of this item. The record is as long in
+        // every node, so it only grows when the values do not fit
+      if ( ncalcul+MCALCUL_ITEM>db_data_length(NODE_DOF_CALCUL) )
+        db_data_length_increase( NODE_DOF_CALCUL, ncalcul+MCALCUL_ITEM+
+          db_data_length(NODE_DOF_CALCUL)/4 );
+      for ( itype=0; itype<NTYPE; itype++ )
+        if ( ncalcul+MCALCUL_ITEM>db_data_length(type_post_dof_calcul[itype]) )
+          db_data_length_increase( type_post_dof_calcul[itype],
+            ncalcul+MCALCUL_ITEM+
+            db_data_length(type_post_dof_calcul[itype])/4 );
+
         // to prevent memory problems in parallel comp.
       db_max_index( NODE, max_node, VERSION_NORMAL, GET );
       db_allocate( -NODE_DOF_CALCUL, max_node, VERSION_NORMAL, MINIMAL );
@@ -334,7 +345,7 @@ void calculate( void )
               // modified by calculate_modify per node)
               long int nitems = post_calcul_materi_stress_force_items(),
                 pnodes[MNOL], pnnol=0, inol=0, nlen=0, i=0;
-              double pweight[MNOL], ncalc[DATA_ITEM_SIZE];
+              double pweight[MNOL], ncalc[MCALCUL];
               array_set( result, 0., nitems );
               length_result = nitems;
               if ( !post_point_locate( ipost, pnodes, pweight, pnnol ) )
@@ -353,7 +364,7 @@ void calculate( void )
             }
             db( type_post_dof_calcul[itype], ipost, idum, dof_calcul, 
               length, VERSION_NORMAL, GET_IF_EXISTS );
-            if ( length+length_result>DATA_ITEM_SIZE ) 
+            if ( length+length_result>db_data_length(type_post_dof_calcul[itype]) )
               db_error( POST_CALCUL, 0 );
             array_move( result, &dof_calcul[length], length_result );
             length += length_result;
@@ -671,7 +682,7 @@ void calculate( void )
         // SCALARS section of print_vt.cc reads them one by one); the
         // -VECTOR marks group the item with its ndim component siblings
         // (print_vt.cc advances nval=MDIM for -VECTOR entries). Both
-        // layouts fit in MCALCUL (95 since C138; 9 and 16 values).
+        // layouts fit in MCALCUL_ITEM (9 and 16 values).
         if ( ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
         else           { nforce_stems = 4; nforce_comp = 4; }
         for ( iforce=0; iforce<nforce_stems; iforce++ ) {
@@ -702,7 +713,7 @@ void calculate( void )
       }
       else
         db_error( POST_CALCUL, 0 );
-      assert( ncalcul<db_data_length(POST_CALCUL_SCAL_VEC_MAT)-1 );
+      assert( ncalcul<=db_data_length(POST_CALCUL_SCAL_VEC_MAT) );
 
     }
     if ( ncalcul>0 ) {
@@ -762,8 +773,8 @@ void parallel_calcul_node( void )
         calculate_modify( result, length_result );
         db( NODE_DOF_CALCUL, inod, idum, dof_calcul, length, 
           VERSION_NORMAL, GET_IF_EXISTS );
-        if ( (length+length_result)>MCALCUL ) {
-          cout << "\nMCALCUL too small. Increase it in tochnog.h and recompile.\n";
+        if ( (length+length_result)>db_data_length(NODE_DOF_CALCUL) ) {
+          cout << "\nMCALCUL_ITEM too small. Increase it in tochnog.h and recompile.\n";
           exit(TN_EXIT_STATUS);
         }
         array_move( result, &dof_calcul[length], length_result );

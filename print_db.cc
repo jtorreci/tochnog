@@ -250,7 +250,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     // record only: the database cannot hold names, the input ignores it.
   if ( data_number==-YES || data_number==-EVERYTHING ||
        data_number==-PRINT_LASTDATABASE ) {
-    long int ncalcul_label=0, label_idum[DATA_ITEM_SIZE];
+    long int ncalcul_label=0, label_idum[MCALCUL];
     double label_ddum[1];
     if ( db( POST_CALCUL_SCAL_VEC_MAT, 0, label_idum, label_ddum,
          ncalcul_label, VERSION_NORMAL, GET_IF_EXISTS ) && ncalcul_label>0 ) {

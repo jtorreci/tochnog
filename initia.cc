@@ -79,8 +79,8 @@ long int
 char 
   data_file[MCHAR], 
   data_file_base[MCHAR], 
-  post_calcul_names[DATA_ITEM_SIZE][MCHAR],
-  post_calcul_names_without_extension[DATA_ITEM_SIZE][MCHAR],
+  post_calcul_names[MCALCUL][MCHAR],
+  post_calcul_names_without_extension[MCALCUL][MCHAR],
   initialization_names[DATA_ITEM_SIZE][MCHAR];
 long int 
   map_version_from=0, map_version_to=0, map_always=0;
@@ -88,7 +88,7 @@ long int
   post_found=0, post_node[DATA_ITEM_SIZE], post_node_length=0, npost_node=0,
   post_stale=0, post_element_force_stale=0;
 double 
-  post_point[MDIM], post_point_dof[MUKNWN], post_node_result[DATA_ITEM_SIZE];
+  post_point[MDIM], post_point_dof[MUKNWN], post_node_result[MCALCUL];
 long int 
   calcul_matrix=0, calcul_vector=0, calcul_ecomplex=0, calcul_scalar_indx=0,
   calcul_operat=0, calcul_mat_indx=0, calcul_vec_indx=0;
@@ -137,11 +137,12 @@ void initialize( void )
 
   strcpy( data_file, "" );
   strcpy( data_file_base, "" );
-  for ( i=0; i<DATA_ITEM_SIZE; i++ ) {
+  for ( i=0; i<MCALCUL; i++ ) {
     strcpy( post_calcul_names[i], "" );
     strcpy( post_calcul_names_without_extension[i], "" );
-    strcpy( initialization_names[i], "" );
   }
+  for ( i=0; i<DATA_ITEM_SIZE; i++ )
+    strcpy( initialization_names[i], "" );
   for ( i=0; i<MSTACK; i++ ) {
     strcpy( swit_routine_stack[i], "" );
   }

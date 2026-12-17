@@ -40,11 +40,12 @@ operators keep their names (`mises-sig`, `pm`...).
 
 Open differences of `post_calcul` (class B, not decided yet):
 
-- More than 95 `post_calcul` values stop the GNU with "MCALCUL too small.
-  Increase it in tochnog.h and recompile."; the Professional 02-08-2026
-  accepts at least 810 (DIVERGENCES `C138-MCALCUL`). Until 2026-12-08 the
-  GNU limit was 20 (BACKLOG C138; test
-  `validation-suite/test-2026/post_calcul_items_many1.dat`, 27 values).
+- `post_calcul` accepts at most 95 unknown / operator pairs, with any number
+  of values (855 for 95 `-materi_stress -privec`); the Professional 02-08-2026
+  also accepts 96 pairs (DIVERGENCES `C138-MCALCUL`). Until 2026-12-17 the GNU
+  stopped above 95 values with "MCALCUL too small", until 2026-12-08 above 20
+  (BACKLOG C138; tests `post_calcul_items_many1`, `post_calcul_items_many2`
+  with 810 values, `post_calcul_items_many3` with a long record in the input).
 - `-privec` with three equal principal values (hydrostatic stress): both
   programs write three orthogonal vectors, but their directions are
   arbitrary and differ. Until 2026-12-08 the GNU copied one eigenvector

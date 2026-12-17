@@ -158,7 +158,7 @@ long int repeat( long int &start_control )
     old_control_repeat_until_value=0., ddum[1], *val=NULL;
 
   dof_label = get_new_int(MUKNWN);
-  val = get_new_dbl(DATA_ITEM_SIZE);
+  val = get_new_dbl(MCALCUL);
   db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
   if      ( db_active_index( CONTROL_REPEAT, icontrol, VERSION_NORMAL ) ) {
     db( CONTROL_REPEAT, icontrol, control_repeat, ddum, ldum, VERSION_NORMAL, GET );

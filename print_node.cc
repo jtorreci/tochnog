@@ -68,8 +68,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
   double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL, *dval=NULL,
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
   char filename[MCHAR], str[MCHAR];
-  static char base[DATA_ITEM_SIZE][MCHAR]; // file base name per part
-  static long int vind[DATA_ITEM_SIZE];    // value index per part
+  static char base[MCALCUL][MCHAR]; // file base name per part
+  static long int vind[MCALCUL];    // value index per part
 
   swit = set_swit(-1,-1,"print_node");
   if ( swit ) pri( "In routine PRINT_NODE" );
@@ -167,8 +167,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
   if ( data_item==NODE_DOF_CALCUL ) {
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
     if ( ncalcul<=0 ) db_error( CONTROL_PRINT_NODE, icontrol );
-    post_calcul_scal_vec_mat = get_new_int(DATA_ITEM_SIZE);
-    post_calcul_unknown_operat = get_new_int(DATA_ITEM_SIZE);
+    post_calcul_scal_vec_mat = get_new_int(MCALCUL);
+    post_calcul_unknown_operat = get_new_int(2*MCALCUL);
     db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, ddum, ldum,
       VERSION_NORMAL, GET );
     db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, ddum,
@@ -187,14 +187,14 @@ void print_node( long int icontrol, long int ival[], long int nval )
     if      ( data_item==NODE_DOF ) np = nuknwn;
     else if ( data_item==NODE_DOF_CALCUL ) np = ncalcul;
     else np = db_data_length(data_item);
-    for ( p=0; p<np && nfiles<DATA_ITEM_SIZE; p++ ) {
+    for ( p=0; p<np && nfiles<MCALCUL; p++ ) {
       snprintf( base[nfiles], MCHAR, "%s_%ld", db_name(data_item), p );
       vind[nfiles] = p;
       nfiles++;
     }
   }
   else {
-    for ( ipart=1; ipart<nval && nfiles<DATA_ITEM_SIZE; ipart++ ) {
+    for ( ipart=1; ipart<nval && nfiles<MCALCUL; ipart++ ) {
       long int part = ival[ipart];
       if ( part<0 ) {
         if ( data_item==NODE_DOF ) {
@@ -224,7 +224,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
             }
           }
           long int exact = matched;
-          for ( icalcul=0; icalcul<ncalcul && nfiles<DATA_ITEM_SIZE &&
+          for ( icalcul=0; icalcul<ncalcul && nfiles<MCALCUL &&
                !exact; icalcul++ ) {
             is_match = 0;
             if ( post_calcul_unknown_operat[icalcul*2+0]==part )
@@ -299,7 +299,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
 
   // write one file per part
   ival2 = get_new_int(DATA_ITEM_SIZE);
-  dval = get_new_dbl(DATA_ITEM_SIZE);
+  dval = get_new_dbl(MCALCUL);
   for ( ifile=0; ifile<nfiles; ifile++ ) {
     // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
     // rewritten by every print (the last print stays), values in %.12e

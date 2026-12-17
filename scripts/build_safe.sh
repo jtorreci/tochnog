@@ -2347,6 +2347,7 @@ run_ok "$T2026" bounda_time_until_minimum_reached1
 # Professional input error (before: nan stresses).
 expected_error_ok "$T2026" elasti_poisson_illegal1
 expected_error_ok "$T2026" elasti_poisson_illegal2
+expected_error_ok "$T2026" elasti_poisson_illegal3   # -1 (class A)
 run_ok "$T2026" elasti_poisson_unused_group1   # unused group: runs as in the Professional
 
 # ---------------------------------------------------------------------
@@ -5516,6 +5517,10 @@ pv_case post_calcul_privec_equal1 'node 7: three mutually orthogonal privec vect
 # C138 (2026-12-08): more than 20 post_calcul values (MCALCUL 95; = Professional)
 pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
   '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 27 ]'
+# C138 (2026-12-17): 810 values, and a record of 99 values in the input
+pv_case post_calcul_items_many2 'node 7 holds 810 node_dof_calcul values, history and node file of value 808' \
+  '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 810 ] && grep -q "2\.72" tn.dvd'
+run_ok "$T2026" post_calcul_items_many3
 # C163 (2026-12-08): node_mesh per node / dimension
 pv_case node_mesh1 'node 4 at (2, 1), node 3 at (0, 1)' \
   'grep -Eq "^ *node +4 +2 +1 *$" ${t}.dbs && grep -Eq "^ *node +3 +0 +1 *$" ${t}.dbs'

@@ -7319,7 +7319,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[NODE_DOF_CALCUL],"node_dof_calcul");
   type[NODE_DOF_CALCUL] = DOUBLE_PRECISION;
-  data_length[NODE_DOF_CALCUL] = MCALCUL;
+  data_length[NODE_DOF_CALCUL] = MCALCUL_START;
   fixed_length[NODE_DOF_CALCUL] = 0;
   version_all[NODE_DOF_CALCUL] = 1;
   data_class[NODE_DOF_CALCUL] = NODE;
@@ -7904,7 +7904,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_CALCUL_SCAL_VEC_MAT],"post_calcul_scal_vec_mat");
   type[POST_CALCUL_SCAL_VEC_MAT] = INTEGER;
-  data_length[POST_CALCUL_SCAL_VEC_MAT] = DATA_ITEM_SIZE;
+  data_length[POST_CALCUL_SCAL_VEC_MAT] = MCALCUL;
   fixed_length[POST_CALCUL_SCAL_VEC_MAT] = 0;
   no_index[POST_CALCUL_SCAL_VEC_MAT] = 1;
   external[POST_CALCUL_SCAL_VEC_MAT] = 0;
@@ -7912,7 +7912,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_CALCUL_UNKNOWN_OPERAT],"post_calcul_unknown_operat");
   type[POST_CALCUL_UNKNOWN_OPERAT] = INTEGER;
-  data_length[POST_CALCUL_UNKNOWN_OPERAT] = DATA_ITEM_SIZE;
+  data_length[POST_CALCUL_UNKNOWN_OPERAT] = 2*MCALCUL;
   fixed_length[POST_CALCUL_UNKNOWN_OPERAT] = 0;
   no_index[POST_CALCUL_UNKNOWN_OPERAT] = 1;
   external[POST_CALCUL_UNKNOWN_OPERAT] = 0;
@@ -7975,7 +7975,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_LINE_DOF_CALCUL],"post_line_dof_calcul");
   type[POST_LINE_DOF_CALCUL] = DOUBLE_PRECISION;
-  data_length[POST_LINE_DOF_CALCUL] = MCALCUL;
+  data_length[POST_LINE_DOF_CALCUL] = MCALCUL_START;
   fixed_length[POST_LINE_DOF_CALCUL] = 0;
   data_class[POST_LINE_DOF_CALCUL] = POST;
 
@@ -8004,7 +8004,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_NODE_RESULT],"post_node_result");
   type[POST_NODE_RESULT] = DOUBLE_PRECISION;
-  data_length[POST_NODE_RESULT] = DATA_ITEM_SIZE;
+  data_length[POST_NODE_RESULT] = MCALCUL;
   fixed_length[POST_NODE_RESULT] = 0;
   data_class[POST_NODE_RESULT] = POST;
 
@@ -8045,7 +8045,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_POINT_DOF_CALCUL],"post_point_dof_calcul");
   type[POST_POINT_DOF_CALCUL] = DOUBLE_PRECISION;
-  data_length[POST_POINT_DOF_CALCUL] = MCALCUL;
+  data_length[POST_POINT_DOF_CALCUL] = MCALCUL_START;
   fixed_length[POST_POINT_DOF_CALCUL] = 0;
   data_class[POST_POINT_DOF_CALCUL] = POST;
 
@@ -8186,7 +8186,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[REPEAT_SAVE_RESULT],"repeat_save_result");
   type[REPEAT_SAVE_RESULT] = DOUBLE_PRECISION;
-  data_length[REPEAT_SAVE_RESULT] = MCALCUL;
+  data_length[REPEAT_SAVE_RESULT] = MCALCUL_START;
   fixed_length[REPEAT_SAVE_RESULT] = 0;
   data_class[REPEAT_SAVE_RESULT] = CALCUL;
 
@@ -10775,6 +10775,14 @@ long int db( long int idat, long int index, long int *ival,
       db_error( idat, index );
     if ( length<1 )
       db_error( idat, index );
+      // C138: post_calcul records of a database file read as input
+    if ( length>db_data_length(data_number) && length<=MCALCUL &&
+         !parallel_active &&
+         ( data_number==NODE_DOF_CALCUL ||
+           data_number==POST_POINT_DOF_CALCUL ||
+           data_number==POST_LINE_DOF_CALCUL ||
+           data_number==POST_QUADRILATERAL_DOF_CALCUL ) )
+      db_data_length_increase( data_number, length );
     if ( length>db_data_length(data_number) &&
          !variable_length[data_number] ) {
       pri( "Length too small of ", db_name(data_number) );
@@ -11072,6 +11080,49 @@ void db_data_length_put( long int idat, long int length )
 
   for ( version=0; version<MVERSION; version++ ) {
     if ( db_version( idat, version ) ) db_delete( idat, version );
+  }
+  data_length[data_number] = length;
+
+}
+
+// Make the records of a data item longer and keep their values, in all the
+// versions (db_data_length_put deletes them). Not in a parallel loop.
+void db_data_length_increase( long int idat, long int length )
+
+{
+
+  long int data_number=0, version=0, index=0, max=0, n_old=0, n_new=0,
+    old_length=0, *int_new=NULL;
+  double *dbl_new=NULL;
+
+  data_number = labs(idat);
+  old_length = data_length[data_number];
+  if ( length<=old_length ) return;
+
+  for ( version=0; version<MVERSION; version++ ) {
+    if ( !db_version( data_number, version ) ) continue;
+    db_max_index( data_number, max, version, GET );
+    if ( max<0 ) continue;
+    n_old = old_length; n_new = (1+max)*length;
+    if ( type[data_number]==INTEGER ) {
+      int_new = get_new_int(n_new);
+      array_set( int_new, LONG_MIN, n_new );
+      for ( index=0; index<=max; index++ )
+        array_move( &int_data[data_number][version][index*n_old],
+          &int_new[index*length], n_old );
+      delete[] int_data[data_number][version];
+      int_data[data_number][version] = int_new;
+    }
+    else {
+      assert( type[data_number]==DOUBLE_PRECISION );
+      dbl_new = get_new_dbl(n_new);
+      array_set( dbl_new, DBL_MAX, n_new );
+      for ( index=0; index<=max; index++ )
+        array_move( &dbl_data[data_number][version][index*n_old],
+          &dbl_new[index*length], n_old );
+      delete[] dbl_data[data_number][version];
+      dbl_data[data_number][version] = dbl_new;
+    }
   }
   data_length[data_number] = length;
 

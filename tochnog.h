@@ -69,9 +69,13 @@ enum {
 #define MSTRAIN 6 // maximum number of strain components
 #define MTENDON 10 // maximum number of tendons in an element
 #define MTYPE 10 // maximum number of types
-#define MCALCUL (DATA_ITEM_SIZE/2) // maximum length of calcul records:
-  // 95 values; POST_CALCUL_UNKNOWN_OPERAT keeps 2 entries per item in a
-  // DATA_ITEM_SIZE record (C138, 2026-12-08; was 20)
+#define MCALCUL_ITEM 16 // maximum number of values of one post_calcul item
+  // (-materi_stress -force in 3D)
+#define MCALCUL ((DATA_ITEM_SIZE/2)*MCALCUL_ITEM) // maximum number of
+  // post_calcul values: a full post_calcul record (C138). Only for buffers:
+  // the nodal records start at MCALCUL_START values and calculate() makes
+  // them longer when needed (db_data_length_increase)
+#define MCALCUL_START (DATA_ITEM_SIZE/2) // initial length of calcul records
 #define MRANGE 500000 // maximum range length
 #define MMAXWELL 50 // maximum number of maxwell chains
 #define MTHREAD 64 // maximum number of threads
@@ -2202,8 +2206,8 @@ extern long int
 extern char
   data_file[MCHAR], // data file name
   data_file_base[MCHAR], // data file name base
-  post_calcul_names[DATA_ITEM_SIZE][MCHAR], // names for calcul
-  post_calcul_names_without_extension[DATA_ITEM_SIZE][MCHAR], // names for calcul
+  post_calcul_names[MCALCUL][MCHAR], // names for calcul
+  post_calcul_names_without_extension[MCALCUL][MCHAR], // names for calcul
   initialization_names[DATA_ITEM_SIZE][MCHAR]; // unknown initialization records
 
   // for map routine
@@ -2217,7 +2221,7 @@ extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_n
   // post_apply, control_post_apply or control_post_element_force -no
 extern long int post_stale, post_element_force_stale;
 extern double post_point[MDIM], post_point_dof[MUKNWN], 
-  post_node_result[DATA_ITEM_SIZE];
+  post_node_result[MCALCUL];
 
   // for calcul routine
 extern long int calcul_operat, calcul_matrix, calcul_ecomplex, 
@@ -2440,6 +2444,7 @@ void      db_close( );
 void      db_copy( long int idat, long int jdat, long int version );
 long int  db_data_length( long int idat );
 void      db_data_length_put( long int idat, long int length );
+void db_data_length_increase( long int idat, long int length );
 long int  db_data_class( long int idat );
 long int  db_data_required( long int idat );
 double   *db_dbl( long int idat, long int version );

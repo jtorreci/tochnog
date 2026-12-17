@@ -435,7 +435,7 @@ void print_frd( long int icontrol, long int task )
 
   // 4: post_calcul values
   {
-    long int ncalcul=0, scal_vec_mat[DATA_ITEM_SIZE];
+    long int ncalcul=0, scal_vec_mat[MCALCUL];
     if ( db_active_index( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL ) )
       db( POST_CALCUL_SCAL_VEC_MAT, 0, scal_vec_mat, ddum, ncalcul,
         VERSION_NORMAL, GET );

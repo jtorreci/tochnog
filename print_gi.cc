@@ -269,7 +269,7 @@ long int print_gid_post_selected( long int icalcul )
 
   if ( ngid_dof_calcul==0 ) return 1;
   if ( gid_dof_calcul[0]==-NONE ) return 0;
-  unknown_operat = get_new_int( DATA_ITEM_SIZE );
+  unknown_operat = get_new_int( 2*MCALCUL );
   if ( db( POST_CALCUL_UNKNOWN_OPERAT, 0, unknown_operat, ddum, ldum,
        VERSION_NORMAL, GET_IF_EXISTS ) ) {
     for ( i=0; i<ngid_dof_calcul && !selected; i++ ) {

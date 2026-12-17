@@ -1441,7 +1441,8 @@ void check_bounda_time_until_value( void )
 // the input with "Error, illegal poisson ratio detected." (C194, 2026-12-15;
 // before, the GNU ran on and gave nan stresses). Other values, also outside
 // (-1, 0.5), are accepted as in the Professional, and so is a group that no
-// element uses (C194 verifier).
+// element uses (C194 verifier). -1 stops too (2026-12-17): the shear modulus
+// E/(2(1+nu)) divides by zero; the Professional runs on with zero stresses.
 void check_elasti_poisson( void )
 
 {
@@ -1456,7 +1457,7 @@ void check_elasti_poisson( void )
         VERSION_NORMAL ) ) continue;
     db( GROUP_MATERI_ELASTI_POISSON, igroup, idum, &poisson, length,
       VERSION_NORMAL, GET );
-    if ( !( poisson==0.5 || poisson==1. ) ) continue;
+    if ( !( poisson==0.5 || poisson==1. || poisson==-1. ) ) continue;
     used = 0;
     for ( element=0; element<=max_element && !used; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;

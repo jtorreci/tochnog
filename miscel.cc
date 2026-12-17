@@ -1626,7 +1626,7 @@ void exit_tn( long int print_database_type )
               // db_error below.
               long int icalc=0;
               const char *item_name = db_name(labs(target_item[2]));
-              for ( icalc=0; icalc<DATA_ITEM_SIZE; icalc++ ) {
+              for ( icalc=0; icalc<MCALCUL; icalc++ ) {
                 if ( post_calcul_names[icalc][0] &&
                      !strcmp( post_calcul_names[icalc], item_name ) ) {
                   number = icalc;

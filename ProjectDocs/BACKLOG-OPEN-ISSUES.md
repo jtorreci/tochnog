@@ -3863,7 +3863,11 @@ Original report:
 
 ### C138. `MCALCUL` 20: more than 20 `post_calcul` items abort (K12 verifier, 2026-11-25) — RESOLVED 2026-12-08
 
-- **Resolution**: `MCALCUL` = `DATA_ITEM_SIZE/2` = 95 values (the most
+- **Update 2026-12-17**: the limit of 95 values is gone: the nodal records
+  grow when needed (`db_data_length_increase()`). Left: 95 input pairs, the
+  Professional accepts 96 (DIVERGENCES C138-MCALCUL narrowed). Tests
+  `post_calcul_items_many2` / `_many3`.
+- **Resolution (2026-12-08)**: `MCALCUL` = `DATA_ITEM_SIZE/2` = 95 values (the most
   without resizing `POST_CALCUL_UNKNOWN_OPERAT`); 24 items now run. The
   Professional accepts at least 810: DIVERGENCES C138-MCALCUL stays open for
   more than 95. Test `post_calcul_items_many1`.
@@ -4789,7 +4793,8 @@ Original report:
 - **Professional limits**: it stops on exactly 0.5 and 1 and runs on 0.4999, 0.6,
   1.5, 0, -0.99, -1 and -1.5 (one hex8, E 1000). The GNU stresses equal the
   Professional ones for every accepted value except -1 (GNU `nan`, Professional
-  0; divergence ELASTI-POISSON-MINUS-ONE, class B).
+  0; divergence ELASTI-POISSON-MINUS-ONE). Since 2026-12-17 -1 stops too (class A,
+  owner; test `elasti_poisson_illegal3`).
 - **Corrected**: `check_elasti_poisson()` (`check.cc`, called from `input.cc`)
   stops on 0.5 and 1 with the Professional message. Tests
   `elasti_poisson_illegal1` / `elasti_poisson_illegal2`.
@@ -5955,7 +5960,7 @@ Original report:
 | C197 | C195 verifier (2026-12-15) | RESOLVED 2026-12-15: the GiD print of an error stop waits for the start geometry; no spurious "Error detected for data item" | LOW | small |
 | C196 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: incremental laws: a step from the yield surface across it searches the crossing (before: elastic, outside the surface) | MEDIUM | small |
 | C195 | C191 verifier (2026-12-15) | RESOLVED 2026-12-15: numerical flow direction is the symmetric gradient; Cam clay frame-independent (= Professional) | HIGH | medium |
-| C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 is divergence ELASTI-POISSON-MINUS-ONE | MEDIUM | small |
+| C194 | C193 check (2026-12-15) | RESOLVED 2026-12-15: `group_materi_elasti_poisson` 0.5 and 1 stop with the Professional input error (before: `nan`); -1 too since 2026-12-17 (class A ELASTI-POISSON-MINUS-ONE) | MEDIUM | small |
 | C193 | C192 test (2026-12-15) | A `nan` result satisfied `target_value` (exit code 0) — RESOLVED 2026-12-15 | closed | - |
 | C192 | C190 verifier (2026-12-15) | Incremental laws: `nan` or wrong stress without a message when a large step reaches the yield surface — RESOLVED 2026-12-15 | closed | - |
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |

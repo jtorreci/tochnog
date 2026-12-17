@@ -20,7 +20,7 @@
 #include "tochnog.h"
 
 #define MAX_ELEMENT_TYPE 100
-#define MAX_FIELD 1000
+#define MAX_FIELD (DATA_ITEM_SIZE+MCALCUL+2)
 #define EPS_SMALL 1.e-12
 
 void print_dx( long int final_call )
@@ -37,13 +37,13 @@ void print_dx( long int final_call )
     type_max[MAX_ELEMENT_TYPE], el[1+MAXIMUM_NODE], nodes[MAXIMUM_NODE], 
     dof_label[MUKNWN], dof_amount[MUKNWN], 
     dof_type[MUKNWN], dof_scal_vec_mat[MUKNWN],
-    post_calcul_scal_vec_mat[DATA_ITEM_SIZE],
+    post_calcul_scal_vec_mat[MCALCUL],
     *old_node_numbers=NULL, *old_element_numbers=NULL;
  double tmp=0., time_current=0., ddum[MDIM], average_coord[MDIM],
     coord[MDIM], *node_dof=NULL, 
     *node_dof_calcul=NULL, *control_print_dx_time=NULL;
-  char dof_type_name[MCHAR], outname[MCHAR], filename[MCHAR],
-    field_names[MCHAR][MAX_FIELD];
+  char dof_type_name[MCHAR], outname[MCHAR], filename[MCHAR];
+  static char field_names[MAX_FIELD][MCHAR];
 
     // initialize
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
