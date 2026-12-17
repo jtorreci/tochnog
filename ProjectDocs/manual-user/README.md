@@ -732,6 +732,7 @@ page lists its own in "Differences with the Professional version".
 - [derivatives](derivatives.md) — `derivatives` adds the spatial derivatives (`-xtemp`, `-xvelx`, ...) and the time derivative of every unknown as extra nodal output dofs.
 - [element_interface_intpnt_strain_average](element_interface_intpnt_strain_average.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
 - [element_interface_intpnt_stress_average](element_interface_intpnt_stress_average.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
+- [group_materi_plasti_druckprag](group_materi_plasti_druckprag.md) — Drucker-Prager plasticity `index phi c phi_flow`, options `_tensionlimit` and `_tensioncutoff`. Since C204 (2026-12-17) the tensile apex `c / tan(phi)` is exact.
 - [group_materi_plasti_tension](group_materi_plasti_tension.md) — tension cut-off plasticity `index sig_t`; since C116 (2026-11-27) a Rankine cut-off on every principal stress, as the Professional. Since C200 (2026-12-17) corners, also with Mohr-Coulomb, are exact for linear elasticity.
 - [materi_history_variable](materi_history_variable.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).
 - [materi_strain_energy](materi_strain_energy.md) — 2026 manual alias name; see [names_2026_aliases](names_2026_aliases.md).

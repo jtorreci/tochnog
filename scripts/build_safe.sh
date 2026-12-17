@@ -2685,6 +2685,19 @@ if grep -q "plastic iterations reached" /tmp/tension_corner_scale1_safe.out; the
 else
   check_ok "tension_corner_scale1 (no iteration-cap warning)"
 fi
+# C204 (2026-12-17): apex of group_materi_plasti_druckprag, analytic; before:
+#   iteration cap, or compression after an extension without a warning.
+run_ok "$T2026" druckprag_apex1             # psi > 0, uniform extension
+run_ok "$T2026" druckprag_apex2             # psi 0, unequal extension
+run_ok "$T2026" druckprag_apex_mohr_coul1   # with Mohr-Coulomb, common apex
+run_ok "$T2026" druckprag_apex_compress1    # compressibility in the stiffness
+run_ok "$T2026" druckprag_tensionlimit1     # this option has no apex
+run_ok "$T2026" druckprag_membrane1         # plane stress: the cone, not the apex
+if grep -q "plastic iterations reached" /tmp/druckprag_apex2_safe.out; then
+  check_fail "druckprag_apex2" "plastic iterations reached the cap"
+else
+  check_ok "druckprag_apex2 (no iteration-cap warning)"
+fi
 # C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
 #   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
 #   default iterations; the Professional 02-08-2026 converges slowly
