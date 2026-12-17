@@ -2670,6 +2670,21 @@ run_ok "$T2026" mohr_coul_hs_apex1   # C199 (2026-12-16): hardening-softening la
 run_ok "$T2026" mohr_coul_hs_apex2   # C199: apex with softening, analytic
 run_ok "$T2026" mohr_coul_hs_edge1   # C199: edge with softening, analytic = Pro
 run_ok "$T2026" mohr_coul_hs_near_edge_direct1   # C199: near edge, _direct record, hardening, analytic
+# C200 (2026-12-17): corners of group_materi_plasti_tension, alone and with
+#   Mohr-Coulomb, analytic (Koiter); the Professional 02-08-2026 overshoots.
+run_ok "$T2026" tension_corner_biaxial1
+run_ok "$T2026" tension_corner_mohr_coul1
+run_ok "$T2026" tension_corner_mohr_coul2
+run_ok "$T2026" tension_corner_mohr_coul3
+run_ok "$T2026" tension_corner_mohr_coul_hs1
+run_ok "$T2026" tension_corner_visco_name1   # a law viscoplastic by name stays viscoplastic
+run_ok "$T2026" tension_corner_lade1         # nonlinear elasticity: one-plane update
+run_ok "$T2026" tension_corner_scale1        # stresses times 1e3: no iteration cap
+if grep -q "plastic iterations reached" /tmp/tension_corner_scale1_safe.out; then
+  check_fail "tension_corner_scale1" "plastic iterations reached the cap"
+else
+  check_ok "tension_corner_scale1 (no iteration-cap warning)"
+fi
 # C61 (2026-11-28), class D guard (owner decision 2026-11-28): sliding
 #   Mohr-Coulomb interface with inertia, node 6 vely 0.451220 with the
 #   default iterations; the Professional 02-08-2026 converges slowly
@@ -3070,7 +3085,7 @@ run_ok "$T2026" materi_plasti_visco_apply1
 run_ok "$T2026" control_materi_plasti_visco_apply1
 run_ok "$T2026" group_materi_plasti_tension_rankine1
 run_ok "$T2026" group_materi_plasti_tension_rankine2
-run_ok "$T2026" group_materi_plasti_tension_small_stress1   # C186: principal stresses of a small tensor, Pro
+run_ok "$T2026" group_materi_plasti_tension_small_stress1   # C186: principal stresses of a small tensor; C200: analytic
 run_ok "$T2026" group_materi_plasti_tension_vonmises1
 run_ok "$T2026" group_materi_plasti_tension_norm1
 run_ok "$T2026" group_materi_plasti_tension_norm2

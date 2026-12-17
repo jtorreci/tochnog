@@ -275,19 +275,16 @@ static long int mohr_coul_apex_dir( double s[], double D[MDIM][MDIM],
   return 1;
 }
 
-static long int mohr_coul_edge_dir( long int element, long int gr,
-  long int plasti_type, long int plasti_on_boundary, double unknowns[], double sig[],
-  double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
+// mohr_coul_law_data - phi, c and psi of the classic or of the hardening-
+// softening Mohr-Coulomb law (plasti_type) with the wall reduction of
+// plasti_rule() (manual 6.687, C114). Returns 0 without the record.
+static long int mohr_coul_law_data( long int element, long int gr,
+  long int plasti_type, long int plasti_on_boundary, double unknowns[],
+  double &phi, double &c, double &psi )
 
 {
-  long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, ldum=0, edge=0,
-    on_edge=0, edge_found=0, apex=0;
-  double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
-    d[MDIM], v[MDIM*MDIM], s[MDIM], vs[MDIM*MDIM], sig_work[MDIM*MDIM],
-    D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], Dn_a[MDIM], s_new[MDIM],
-    s_edge[MDIM], n_p[MDIM], f_a=0., den=0., g=0., tol=0., band=0.,
-    overshoot=0., gap=0., plasti_data[DATA_ITEM_SIZE];
-  long int order[MDIM];
+  long int ldum=0;
+  double wall_factor=0., plasti_data[DATA_ITEM_SIZE];
 
   if ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) {
     if ( !mohr_coul_hs_data( element, gr, unknowns, phi, c, psi ) ) return 0;
@@ -298,15 +295,23 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
     phi = plasti_data[0]; c = plasti_data[1]; psi = plasti_data[2];
   }
   if ( plasti_on_boundary ) {
-    // the wall reduction of plasti_rule() (manual 6.687, C114)
-    double wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
+    wall_factor = plasti_wall_factor( gr, plasti_on_boundary );
     phi *= wall_factor; c *= wall_factor; psi *= wall_factor;
   }
-  sa = sin(phi); sp = sin(psi);
-  ka = 0.5*(1.+sa); ma = 0.5*(1.-sa);
-  kf = 0.5*(1.+sp); mf = 0.5*(1.-sp);
+  return 1;
+}
 
-    // principal stresses (tension positive) sorted s[0] >= s[1] >= s[2]
+// mohr_coul_principal - principal stresses of sig (tension positive) sorted
+// s[0] >= s[1] >= s[2], their axes vs (columns) and the elastic stiffness
+// D_ij = C_iijj in these axes.
+static void mohr_coul_principal( double sig[],
+  double C[MDIM][MDIM][MDIM][MDIM], double s[], double vs[],
+  double D[MDIM][MDIM] )
+
+{
+  long int i=0, j=0, k=0, l=0, m=0, n=0, nrot=0, order[MDIM];
+  double d[MDIM], v[MDIM*MDIM], sig_work[MDIM*MDIM];
+
   for ( i=0; i<MDIM; i++ )
     for ( j=0; j<MDIM; j++ )
       sig_work[i*MDIM+j] = 0.5*( sig[i*MDIM+j] + sig[j*MDIM+i] );
@@ -321,14 +326,6 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
     s[i] = d[order[i]];
     for ( k=0; k<MDIM; k++ ) vs[k*MDIM+i] = v[k*MDIM+order[i]];
   }
-  tol = EPS_MC_EDGE_ORDER * ( scalar_dabs(s[0]) + scalar_dabs(s[1]) +
-    scalar_dabs(s[2]) + c );
-    // a trial ON an edge: two principal stresses equal within the
-    // central-difference step of the generic gradient
-  band = EPS_MC_EDGE_BAND * array_size( sig, MDIM*MDIM );
-  on_edge = !( s[0]-s[1]>band && s[1]-s[2]>band );
-
-    // elastic stiffness in the principal axes
   for ( i=0; i<MDIM; i++ )
     for ( j=0; j<MDIM; j++ ) {
       D[i][j] = 0.;
@@ -339,6 +336,35 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
               D[i][j] += C[k][l][m][n] * vs[k*MDIM+i] * vs[l*MDIM+i] *
                 vs[m*MDIM+j] * vs[n*MDIM+j];
     }
+}
+
+static long int mohr_coul_edge_dir( long int element, long int gr,
+  long int plasti_type, long int plasti_on_boundary, double unknowns[], double sig[],
+  double C[MDIM][MDIM][MDIM][MDIM], double dir[] )
+
+{
+  long int i=0, j=0, k=0, l=0, edge=0,
+    on_edge=0, edge_found=0, apex=0;
+  double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
+    s[MDIM], vs[MDIM*MDIM],
+    D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], Dn_a[MDIM], s_new[MDIM],
+    s_edge[MDIM], n_p[MDIM], f_a=0., den=0., g=0., tol=0., band=0.,
+    overshoot=0., gap=0.;
+
+  if ( !mohr_coul_law_data( element, gr, plasti_type, plasti_on_boundary,
+      unknowns, phi, c, psi ) ) return 0;
+  sa = sin(phi); sp = sin(psi);
+  ka = 0.5*(1.+sa); ma = 0.5*(1.-sa);
+  kf = 0.5*(1.+sp); mf = 0.5*(1.-sp);
+
+    // sorted principal stresses and the elastic stiffness in their axes
+  mohr_coul_principal( sig, C, s, vs, D );
+  tol = EPS_MC_EDGE_ORDER * ( scalar_dabs(s[0]) + scalar_dabs(s[1]) +
+    scalar_dabs(s[2]) + c );
+    // a trial ON an edge: two principal stresses equal within the
+    // central-difference step of the generic gradient
+  band = EPS_MC_EDGE_BAND * array_size( sig, MDIM*MDIM );
+  on_edge = !( s[0]-s[1]>band && s[1]-s[2]>band );
 
     // plane of the trial order: sigma_max = s[0], sigma_min = s[2]
   a_a[0] = ka; a_a[1] = 0.; a_a[2] = -ma;
@@ -384,6 +410,174 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
       else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
       if ( overshoot<=gap ) return 0;
     }
+  }
+  for ( k=0; k<MDIM; k++ )
+    for ( l=0; l<MDIM; l++ ) {
+      dir[k*MDIM+l] = 0.;
+      for ( i=0; i<MDIM; i++ )
+        dir[k*MDIM+l] += n_p[i] * vs[k*MDIM+i] * vs[l*MDIM+i];
+    }
+  return 1;
+}
+
+// tension_corner_dir - return of a trial stress that violates
+// group_materi_plasti_tension (Rankine) to all the planes that are active at
+// the solution (C200, 2026-12-17). The driver returns to one plane at a time
+// and restarts on the next one. At a corner of the tension law (two or three
+// principal stresses at the limit, or the limit plus a Mohr-Coulomb plane)
+// every one-plane return also lowers the other principal stresses through
+// Poisson's ratio, so the sequence overshot the corner, and for nearly equal
+// principal stresses the round-off chose the sequence: integration points
+// with the same strain got different stresses, and the node stress
+// extrapolated from them could leave the surface without a warning.
+// Planes, in the sorted principal space: 6 of Mohr-Coulomb (classic or
+// hardening-softening, when the group has one), 3 of the tension law. The
+// smallest set of at most 3 planes with f = 0 on the set, non-negative
+// multipliers (Koiter) and f <= 0 on the other planes is the solution.
+// Returns
+//   0: nothing changed (no tension law, norm criterion, both Mohr-Coulomb
+//      laws in one group, no solution, or the one-plane return of
+//      plasti_type is the solution),
+//   1: dir is the plastic strain increment of the solution; plasti_type is
+//      a law with an active plane and f its value at the trial stress,
+//   2: only Mohr-Coulomb planes, or one plane, are active: plasti_type and f
+//      are those of that law and the usual return of the law applies.
+#define N_CORNER_PLANES 9
+#define EPS_CORNER_DET 1.e-10
+#define EPS_CORNER_F 1.e-10
+static long int tension_corner_dir( long int element, long int gr,
+  long int &plasti_type, long int plasti_on_boundary, double unknowns[],
+  double sig[], double C[MDIM][MDIM][MDIM][MDIM], double &f, double dir[] )
+
+{
+  long int i=0, j=0, k=0, l=0, m=0, n=0, ldum=0, mc_type=-NONE,
+    first=2*MDIM, found=0, ok=0, n_mc=0, new_type=0, tension_norm=-NO,
+    set[MDIM], plane_set[MDIM];
+  double phi=0., c=0., psi=0., sig_t=0., size=0., det=0., diag=0., f_new=0.,
+    f_mc=0., f_t=0., s[MDIM], vs[MDIM*MDIM], D[MDIM][MDIM],
+    a[N_CORNER_PLANES][MDIM], b[N_CORNER_PLANES][MDIM],
+    Db[N_CORNER_PLANES][MDIM], lim[N_CORNER_PLANES], f_p[N_CORNER_PLANES],
+    A[MDIM][MDIM], g[MDIM], g_sol[MDIM], s_new[MDIM], n_p[MDIM],
+    plasti_data[DATA_ITEM_SIZE];
+
+  if ( plasti_type!=GROUP_MATERI_PLASTI_TENSION &&
+       plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL &&
+       plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING )
+    return 0;
+  if ( materi_apply_gate_off( MATERI_PLASTI_TENSION_APPLY,
+       CONTROL_MATERI_PLASTI_TENSION_APPLY ) ) return 0;
+  if ( !get_group_data( GROUP_MATERI_PLASTI_TENSION, gr, element, unknowns,
+      plasti_data, ldum, GET_IF_EXISTS ) ) return 0;
+  sig_t = plasti_data[0];
+  if ( plasti_on_boundary )
+    sig_t *= plasti_wall_factor( gr, plasti_on_boundary );
+  db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, plasti_data, ldum,
+    VERSION_NORMAL, GET_IF_EXISTS );
+  if ( tension_norm==-YES ) return 0;
+
+  mohr_coul_principal( sig, C, s, vs, D );
+  if ( mohr_coul_law_data( element, gr, GROUP_MATERI_PLASTI_MOHR_COUL,
+      plasti_on_boundary, unknowns, phi, c, psi ) )
+    mc_type = GROUP_MATERI_PLASTI_MOHR_COUL;
+  if ( mohr_coul_law_data( element, gr,
+      GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING,
+      plasti_on_boundary, unknowns, phi, c, psi ) ) {
+    if ( mc_type!=-NONE ) return 0;
+    mc_type = GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING;
+  }
+
+  f_t = s[0] - sig_t;
+  if ( mc_type!=-NONE ) {
+    first = 0;
+    f_mc = 0.5*(1.+sin(phi))*s[0] - 0.5*(1.-sin(phi))*s[2] - c*cos(phi);
+      // the tensile apex is below the limit: the tension law never acts
+    if ( c*cos(phi)<=sig_t*sin(phi) ) {
+      if ( plasti_type==mc_type ) return 0;
+      plasti_type = mc_type; f = f_mc;
+      return 2;
+    }
+    for ( i=0; i<MDIM; i++ )
+      for ( j=0; j<MDIM; j++ ) {
+        if ( i==j ) continue;
+          // sigma_max = s[i], sigma_min = s[j]
+        for ( k=0; k<MDIM; k++ ) a[n][k] = b[n][k] = 0.;
+        a[n][i] = 0.5*(1.+sin(phi)); a[n][j] = -0.5*(1.-sin(phi));
+        b[n][i] = 0.5*(1.+sin(psi)); b[n][j] = -0.5*(1.-sin(psi));
+        lim[n] = c*cos(phi);
+        n++;
+      }
+  }
+  for ( i=0; i<MDIM; i++ ) {
+    n = 2*MDIM + i;
+    for ( k=0; k<MDIM; k++ ) a[n][k] = b[n][k] = ( k==i ) ? 1. : 0.;
+    lim[n] = sig_t;
+  }
+  size = scalar_dabs(s[0]) + scalar_dabs(s[1]) + scalar_dabs(s[2]) +
+    scalar_dabs(sig_t);
+  for ( n=first; n<N_CORNER_PLANES; n++ ) {
+    f_p[n] = array_inproduct( a[n], s, MDIM ) - lim[n];
+    for ( i=0; i<MDIM; i++ ) Db[n][i] = array_inproduct( D[i], b[n], MDIM );
+  }
+
+    // sets of m = 1, 2, 3 planes in increasing order
+  for ( m=1; m<=MDIM && !found; m++ ) {
+    for ( i=0; i<m; i++ ) set[i] = first + i;
+    while ( !found ) {
+        // A_ij = a_i D b_j, A g = f, Cramer's rule
+      for ( i=0; i<MDIM; i++ )
+        for ( j=0; j<MDIM; j++ )
+          A[i][j] = ( i<m && j<m ) ?
+            array_inproduct( a[set[i]], Db[set[j]], MDIM ) :
+            ( ( i==j ) ? 1. : 0. );
+      det = matrix_determinant( &A[0][0], MDIM );
+      diag = scalar_dabs( A[0][0]*A[1][1]*A[2][2] );
+      ok = ( scalar_dabs(det)>EPS_CORNER_DET*diag );
+      for ( j=0; j<m && ok; j++ ) {
+        double B[MDIM][MDIM];
+        array_move( &A[0][0], &B[0][0], MDIM*MDIM );
+        for ( i=0; i<MDIM; i++ ) B[i][j] = ( i<m ) ? f_p[set[i]] : 0.;
+        g[j] = matrix_determinant( &B[0][0], MDIM ) / det;
+        if ( g[j]<0. ) ok = 0;
+      }
+      if ( ok ) {
+        for ( i=0; i<MDIM; i++ ) {
+          s_new[i] = s[i];
+          for ( j=0; j<m; j++ ) s_new[i] -= g[j]*Db[set[j]][i];
+        }
+        for ( n=first; n<N_CORNER_PLANES && ok; n++ )
+          if ( array_inproduct( a[n], s_new, MDIM )-lim[n]>
+               EPS_CORNER_F*size ) ok = 0;
+      }
+      if ( ok ) {
+        found = m;
+        for ( j=0; j<m; j++ ) { plane_set[j] = set[j]; g_sol[j] = g[j]; }
+        break;
+      }
+        // next set
+      for ( i=m-1; i>=0 && set[i]==N_CORNER_PLANES-m+i; i-- ) ;
+      if ( i<0 ) break;
+      set[i]++;
+      for ( j=i+1; j<m; j++ ) set[j] = set[j-1] + 1;
+    }
+  }
+  if ( !found ) return 0;
+
+  for ( j=0; j<found; j++ ) if ( plane_set[j]<2*MDIM ) n_mc++;
+    // keep the governing law when one of its planes is active
+  if ( plasti_type==GROUP_MATERI_PLASTI_TENSION )
+    new_type = ( n_mc<found ) ? GROUP_MATERI_PLASTI_TENSION : mc_type;
+  else
+    new_type = n_mc ? plasti_type : GROUP_MATERI_PLASTI_TENSION;
+  f_new = ( new_type==GROUP_MATERI_PLASTI_TENSION ) ? f_t : f_mc;
+  if ( found==1 || n_mc==found ) {
+    if ( new_type==plasti_type ) return 0;
+    plasti_type = new_type; f = f_new;
+    return 2;
+  }
+  plasti_type = new_type; f = f_new;
+  for ( i=0; i<MDIM; i++ ) {
+    n_p[i] = 0.;
+    for ( j=0; j<found; j++ ) n_p[i] += g_sol[j]*b[plane_set[j]][i];
   }
   for ( k=0; k<MDIM; k++ )
     for ( l=0; l<MDIM; l++ ) {
@@ -2223,6 +2417,10 @@ void set_stress( long int element, long int gr,
     // step from its own state: the direction equals the gradient at
     // sig_old + C(sig_end) : inc_ept to 5e-9.
   long int lade_dir_pass = 0, surface_restart = 0;
+    // C200: corner 1: plasti_dir is a tension corner return; corner_off 1:
+    // that return failed in this stress update {nonlinear
+    // elasticity}, one plane at a time is used
+  long int corner = 0, corner_off = 0;
   double lade_prev_dir[MDIM*MDIM];
   array_set( lade_prev_dir, 0., MDIM*MDIM );
   double eps_f = EPS_F;
@@ -2639,6 +2837,7 @@ void set_stress( long int element, long int gr,
     }
       // new lambda
     if ( plasti_iter==1 ) {
+      corner = 0;
       plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data, 
         hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
         old_epp, inc_epp, inc_ept, GET_YIELD_RULE, 
@@ -2688,17 +2887,31 @@ void set_stress( long int element, long int gr,
           vis_hi = vis_ghi = 0.; vis_hi_set = 0; vis_side = 0;
         }
         else {
-          lambda_previous = 0.; f_previous = f;
           lambda = EPS_LAMBDA;
+            // C200: all the active planes of a tension corner at once
+            // Not with viscosity by name: a law of the corner can then be
+            // viscoplastic. Not with Lade elasticity: C follows the stress
+            // of the previous iteration, and a jump to the corner with the
+            // trial stiffness can end far outside
+          if ( !visco_named && !lade_active && !corner_off )
+            corner = tension_corner_dir( element, gr, plasti_type,
+              plasti_on_boundary, hist_unknowns, test_sig, C, f, plasti_dir );
+          lambda_previous = 0.; f_previous = f;
         }
-        plasti_rule( element, gr, plasti_on_boundary, user_data,
+        if ( corner==1 ) {
+            // plasti_dir is the plastic strain increment itself: the first
+            // lambda is the solution for a constant elastic stiffness
+          lambda = array_size( plasti_dir, MDIM*MDIM ) / deps_size;
+        }
+        else plasti_rule( element, gr, plasti_on_boundary, user_data,
           hist_unknowns, new_grad_new_unknowns,
           old_hisv, new_hisv, old_epp, inc_epp, inc_ept,
           GET_FLOW_RULE_GRAD, plasti_type, test_sig, rdum, rdum, plasti_dir );
           // MC-EDGE-RETURN: two-plane direction at a Mohr-Coulomb edge;
           // C188: direction to the tensile apex; C199: also for the
           // hardening-softening law, at the frozen kappa of hist_unknowns
-        if ( !viscoplasti && ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL ||
+        if ( !viscoplasti && corner!=1 &&
+             ( plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL ||
              plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) )
           mohr_coul_edge_dir( element, gr, plasti_type, plasti_on_boundary,
             hist_unknowns, test_sig, C, plasti_dir );
@@ -2751,7 +2964,11 @@ void set_stress( long int element, long int gr,
       else
         vis_converged = scalar_dabs(f)<eps_f ||
           scalar_dabs(f-f_previous)<EPS_EPS_F*eps_f;
-      if ( vis_converged ) {
+      if ( corner==1 && !vis_converged ) {
+        corner = 0; corner_off = 1;
+        plasti_iter = 0; lambda = 0.;
+      }
+      else if ( vis_converged ) {
         array_add( work_inc_epp, total_inc_epp, total_inc_epp, MDIM*MDIM );
         plasti_type = -NONE; plasti_rule( element, gr, plasti_on_boundary, user_data,
           hist_unknowns, new_grad_new_unknowns, old_hisv, new_hisv,
@@ -2785,6 +3002,15 @@ void set_stress( long int element, long int gr,
           }
         }
         else {
+          if ( corner==1 && ( plasti_type==GROUP_MATERI_PLASTI_TENSION ||
+               plasti_type==GROUP_MATERI_PLASTI_MOHR_COUL ||
+               plasti_type==
+                 GROUP_MATERI_PLASTI_MOHR_COUL_HARDENING_SOFTENING ) ) {
+              // another plane of the corner is violated: drop the return
+            array_subtract( total_inc_epp, work_inc_epp, total_inc_epp,
+              MDIM*MDIM );
+            corner_off = 1;
+          }
           surface_restart = 1;
           plasti_iter = 0; lambda = 0.;
         }

@@ -178,6 +178,33 @@ static double gencam_potential( double mu, double alpha, double M,
   return q*q/(2.*C*p_c) - C*p_star;
 }
 
+// yield_principal_stresses - principal stresses, unsorted, for the yield
+// values of the Mohr-Coulomb and tension laws (C200, 2026-12-17).
+// matrix_eigenvalues() loses digits near equal eigenvalues (acos: ~1e-7 of
+// the stress at a double root, more near a hydrostatic state). That is where
+// the edge, apex and corner returns end, and it is above the yield tolerance
+// (1e-9 of the stress): a correct state was iterated up to the cap. Near
+// equal values the Jacobi rotation is used, which keeps all digits.
+#define EPS_EQUAL_PRINCIPAL 1.e-3
+static void yield_principal_stresses( double sig[], double sig_princ[] )
+
+{
+  long int i=0, j=0, nrot=0, equal=0;
+  double size=0., sig_work[MDIM*MDIM], v[MDIM*MDIM];
+
+  matrix_eigenvalues( sig, sig_princ );
+  for ( i=0; i<MDIM; i++ )
+    size = scalar_dmax( size, scalar_dabs(sig_princ[i]) );
+  for ( i=0; i<MDIM; i++ )
+    if ( scalar_dabs(sig_princ[i]-sig_princ[(i+1)%MDIM])<
+         EPS_EQUAL_PRINCIPAL*size ) equal = 1;
+  if ( !equal ) return;
+  for ( i=0; i<MDIM; i++ )
+    for ( j=0; j<MDIM; j++ )
+      sig_work[i*MDIM+j] = 0.5*( sig[i*MDIM+j] + sig[j*MDIM+i] );
+  matrix_jacobi( sig_work, MDIM, sig_princ, v, &nrot );
+}
+
 // mohr_coul_hs_data - friction angle phi, cohesion c and dilatancy angle
 // phi_flow (radians) of group_materi_plasti_mohr_coul_hardening_softening
 // or its _direct variant (angles in degrees, like every
@@ -1130,7 +1157,7 @@ void plasti_rule( long int element, long int gr,
         phi_flow *= plasti_on_boundary_factor;
         c *= plasti_on_boundary_factor;
       }
-      matrix_eigenvalues( sig, sig_princ );
+      yield_principal_stresses( sig, sig_princ );
       {
         double sig_max = sig_princ[0], sig_min = sig_princ[0];
         long int ipr;
@@ -1177,7 +1204,7 @@ void plasti_rule( long int element, long int gr,
       // 0.5(sig1+sig3) sin(phi) - c cos(phi) = 0, sig1 the LARGEST and
       // sig3 the SMALLEST principal stress, tension-positive). The flow
       // rule uses phi_flow (non-associative when different).
-      matrix_eigenvalues( sig, sig_princ );
+      yield_principal_stresses( sig, sig_princ );
       {
         double sig_max = sig_princ[0], sig_min = sig_princ[0];
         long int ipr;
@@ -1634,7 +1661,7 @@ void plasti_rule( long int element, long int gr,
       // The manual 6.686 list does not name the tension.
       if ( plasti_on_boundary ) sig_yield *= plasti_on_boundary_factor;
       if ( swit ) pri( "sig_yield", sig_yield );
-      matrix_eigenvalues( sig, sig_princ );
+      yield_principal_stresses( sig, sig_princ );
       if ( swit ) pri( "sig_princ", sig_princ, MDIM );
         // C116 (Professional 02-08-2026): Rankine cut-off, every principal
         // stress at most sig_yield. The yield and flow value is the

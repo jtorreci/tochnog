@@ -4554,7 +4554,32 @@ Original report:
   classic law: C200 and C201.
 - **Severity**: HIGH. **Effort**: small.
 
-### C200. Mohr-Coulomb with `group_materi_plasti_tension` can end off the surface (C199 verifier, 2026-12-16) — OPEN
+### C200. Mohr-Coulomb with `group_materi_plasti_tension` can end off the surface (C199 verifier, 2026-12-16) — RESOLVED (2026-12-17)
+
+- **Cause**: the tension law, also without Mohr-Coulomb. At its corners (two
+  or three principal stresses at the limit, or the limit plus a Mohr-Coulomb
+  plane) the return to one plane at a time overshoots, and for nearly equal
+  principal stresses the round-off selected the sequence. Integration points
+  with equal strain got different stresses; each was admissible, but the node
+  stress extrapolated from them could leave the surface.
+- **Fix**: `tension_corner_dir()` (`stress.cc`) returns to all the active
+  planes at once. The analytic result is the target; the Professional
+  02-08-2026 overshoots too (class D, TENSION-CORNER).
+- **Result** (400 random paths, both laws): node stress outside a surface 19
+  before, 0 now; error above 1e-3 c 258 before, 30 now. The 30 pass through a
+  stage with two Mohr-Coulomb planes (outer half of the edge zone, the known
+  limit of C188 / C199).
+- **Tests**: `tension_corner_biaxial1`, `tension_corner_mohr_coul1/2/3`,
+  `tension_corner_mohr_coul_hs1` (fail before); `tension_corner_scale1`,
+  `tension_corner_visco_name1`, `tension_corner_lade1` (verifier findings on
+  the first version of the fix).
+- **Limits**: linear elasticity only; with Lade, hyperelasticity,
+  compressibility, kinematic hardening, membranes or viscosity by name the
+  update from before C200 is kept.
+- **Changed target**: `group_materi_plasti_tension_small_stress1` (C186) had
+  the Professional value sigxx 3.33e-5; now the analytic 5e-5.
+
+Original report:
 
 - **Symptom**: random one-element 2D paths that combine the tension law with
   Mohr-Coulomb near the compression edge: 2 of 36 end outside the
@@ -4566,7 +4591,16 @@ Original report:
   between the two laws at the edge. Compare with the Professional.
 - **Severity**: MEDIUM (silent). **Effort**: unknown.
 
-### C201. Apex return can reach the iteration cap with a correct stress (C199 verifier, 2026-12-16) — OPEN
+### C201. Apex return can reach the iteration cap with a correct stress (C199 verifier, 2026-12-16) — RESOLVED (2026-12-17, with C200)
+
+- **Cause**: `matrix_eigenvalues()` is off by about 1e-7 of the stress when two
+  principal stresses are equal, above the yield tolerance of 1e-9.
+- **Fix**: `yield_principal_stresses()` (`plasti.cc`), Jacobi near equal values,
+  for the Mohr-Coulomb and tension laws. The 5 Mohr-Coulomb cases of the C199
+  verifier no longer warn. Cases with Drucker-Prager and Mohr-Coulomb in one
+  group still reach the cap: not this defect, not studied.
+
+Original report:
 
 - **Symptom**: some apex returns run to the 20000-iteration cap and print the
   "can be off the yield surface" warning, although the stress is right to
@@ -4574,6 +4608,19 @@ Original report:
 - **Next step**: stop criterion of the cutting-plane driver at the apex,
   where f is at the round-off level.
 - **Severity**: LOW (false warning, run time). **Effort**: small.
+
+### C203. Tension corners with nonlinear elasticity still depend on round-off (C200 verifier, 2026-12-17) — OPEN
+
+- **Symptom**: `group_materi_plasti_tension` with `group_materi_elasti_lade`
+  (or `_compressibility`): at a tension corner the nodes of an element with
+  uniform strain get different stresses, up to 2 above a limit of 5 in one
+  deck, without a warning. Present before C200.
+- **Cause**: the corner return of C200 needs a constant elastic stiffness and
+  is not used there; the update returns to one plane at a time.
+- **Next step**: for compressibility, add its term to the stiffness of the
+  corner return. For Lade, iterate the corner return with the stiffness of the
+  returned stress.
+- **Severity**: LOW (no existing model combines them). **Effort**: medium.
 
 ### C202. `dam_building` misses its own target (2026-12-16) — CLOSED, stale target (2026-12-17)
 
@@ -5872,9 +5919,10 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C203 | C200 verifier (2026-12-17) | OPEN: corners of `group_materi_plasti_tension` with Lade or compressibility still depend on round-off | LOW | medium |
 | C202 | slow-model check of C199 (2026-12-16) | CLOSED 2026-12-17, no defect: `dam_building` misses its target (-101.018 against -177 +/- 30) in the Professional too, same value | closed | - |
-| C201 | C199 verifier (2026-12-16) | OPEN: an apex return can reach the iteration cap and warn with a correct stress | LOW | small |
-| C200 | C199 verifier (2026-12-16) | OPEN: Mohr-Coulomb + `group_materi_plasti_tension` near the compression edge can end off the surface without a warning | MEDIUM | unknown |
+| C201 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17 with C200: false iteration-cap warning at equal principal stresses (precision of `matrix_eigenvalues`) | closed | - |
+| C200 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17: corners of `group_materi_plasti_tension`, alone and with Mohr-Coulomb, analytic (class D TENSION-CORNER) | closed | - |
 | C199 | owner request (2026-12-16) | RESOLVED 2026-12-16: edge and apex return of the hardening-softening Mohr-Coulomb law, analytic (class D MC-HS-EDGE-APEX) | closed | - |
 | C188 | C186 scale probe (2026-12-14) | RESOLVED 2026-12-16: apex return of the classic Mohr-Coulomb law, analytic apex for every step count and scale (class D MC-APEX-RETURN) | closed | - |
 | C185 | owner probe (2026-12-14) | RESOLVED 2026-12-14 (`7f0c957`) for linear elasticity: classic Mohr-Coulomb edge (sigma2 = sigma3) return with two planes (Koiter), triaxial = analytic = Professional for any step count when the trial is exactly on the edge; near-edge trials whose one-plane return overshoots the edge resolved the same day (= analytic, class D MC-NEAR-EDGE-PRO), the outer near-edge zone open; not inherited (the law was added in `b315ade`); Lade coarse-step residual class B MC-EDGE-RETURN | HIGH | medium |
