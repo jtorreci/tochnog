@@ -2829,7 +2829,7 @@ de clase CONTROL aparte, PENDIENTE).
 - hypo12/13: corren (fix del gate OCR + layout hyhis) pero el kernel masin visco desborda la razón de vacíos (1.19e17) — calibración pendiente.
 - hypo6/11: PENDIENTE (modelos Niemunis visco no implementados en el kernel GNU).
 - hypo10/triaxial/direct_shear: PENDIENTE (extensión ISA + incremental_driver no implementados). 2026-11-30: ISA implementada en cálculos FE (hypo10, K14); el incremental_driver sigue sin hipoplasticidad.
-- dam_building: corre pero necesita ~10 min (corpus 45 s) — los features (kapsh, direct_hardening_softening, sequence sin selectores, timestep 3 valores, reset 17 dofs) se ejercitan.
+- dam_building: corre pero necesita ~10 min (corpus 45 s) — los features (kapsh, direct_hardening_softening, sequence sin selectores, timestep 3 valores, reset 17 dofs) se ejercitan. 2026-12-17 (C202): termina; `sigyy` del nodo 1971 = -101.018, igual que el Professional 02-08-2026; ambos fallan el target -177 +/- 30 del ejemplo (target obsoleto).
 - slope_classical_numerical: corre hasta t=2; el target de colapso 1.275 no se cumple (física de la reducción phi-c pendiente).
 - slope_nonlocal_refine: parsea (nonlocal/nonlocal_name/visco_exponential_value/refine_locally_dof); el run choca con el bug legacy del buffer NONLOCAL_ITEM_SIZE de nonloc.cc (PENDIENTE).
 - mohr_coul_direct1-8: RUNFAIL pre-existente (ley directa, eptxx 1/5 del target — no relacionado con el batch).

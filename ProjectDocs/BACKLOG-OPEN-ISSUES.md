@@ -4575,6 +4575,22 @@ Original report:
   where f is at the round-off level.
 - **Severity**: LOW (false warning, run time). **Effort**: small.
 
+### C202. `dam_building` misses its own target (2026-12-16) — CLOSED, stale target (2026-12-17)
+
+- **Seen**: the Professional example `test/other/dam_building.dat` asks for
+  `sigyy` = -177 +/- 30 at node 1971. The GNU run ends with rc 1 and
+  -101.01764. Earlier runs hit a time limit, so nobody had seen the final value.
+- **Not a GNU defect**: the Professional 02-08-2026 misses the same target, with
+  -101.018 (it prints `Error in calculation` and returns rc 0). The two codes
+  agree to the six digits it prints.
+- **Scope of the comparison**: only that value. The model uses
+  `print_apply -no`, so the Professional writes no `.dbs` and no histories.
+- **Not caused by C199**: the binaries before and after it give byte-identical
+  `.dbs` files.
+- **Cost**: GNU 12 min of CPU; Professional 10 min elapsed, 115 min of CPU.
+- **Decision**: no code change. Treat -101.018 as the reference value of this
+  model; the origin of -177 is unknown.
+
 ### C188. Classic Mohr-Coulomb is erratic at the tensile apex (2026-12-14) — RESOLVED (2026-12-16)
 
 - **Found**: scale probe of C186. One quad4, plane strain, E 1000, nu 0.2,
@@ -5856,6 +5872,7 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C202 | slow-model check of C199 (2026-12-16) | CLOSED 2026-12-17, no defect: `dam_building` misses its target (-101.018 against -177 +/- 30) in the Professional too, same value | closed | - |
 | C201 | C199 verifier (2026-12-16) | OPEN: an apex return can reach the iteration cap and warn with a correct stress | LOW | small |
 | C200 | C199 verifier (2026-12-16) | OPEN: Mohr-Coulomb + `group_materi_plasti_tension` near the compression edge can end off the surface without a warning | MEDIUM | unknown |
 | C199 | owner request (2026-12-16) | RESOLVED 2026-12-16: edge and apex return of the hardening-softening Mohr-Coulomb law, analytic (class D MC-HS-EDGE-APEX) | closed | - |
