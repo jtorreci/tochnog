@@ -39,8 +39,10 @@ Yield function, with sigma_1 >= sigma_2 >= sigma_3 the principal stresses:
   the limit. A principal stress below the limit gets no plastic strain. In a
   uniaxial strain bar with Poisson 0.25, the lateral tension 0.333 stays
   elastic.
-- At a corner, the return is along each principal stress above the limit.
-  With equal biaxial tension both principal stresses are cut to `sig_t`.
+- At a corner, all the planes that are active at the solution are returned
+  to at the same time (C200, 2026-12-17). With biaxial tension above the
+  limit both principal stresses end at `sig_t`, equal or not; with triaxial
+  tension all three do. See "Corners" below.
 - The plastic strain is stored in `materi_strain_plasti` and, with
   `materi_strain_plasti_tension`, in its own tension record.
 
@@ -50,6 +52,45 @@ biaxial interaction and no compression limit, and it does not soften. For
 those materials, combine it with another surface (for example
 `group_materi_plasti_vonmises` or a Mohr-Coulomb record) or use a damage
 model.
+
+## Corners (C200, 2026-12-17)
+
+Two or three principal stresses can be at the limit together, and with
+`group_materi_plasti_mohr_coul` (or its `_hardening_softening` variants) the
+limit can be active together with the Mohr-Coulomb surface. The stress update
+finds the planes that are active at the end of the step and returns to all of
+them at once. The result is the analytic one for associated tension flow and
+does not depend on the number of steps for a proportional path inside one
+corner.
+
+Before, and in the Professional 02-08-2026, the update returned to one plane
+at a time. Each return also lowers the other principal stresses (Poisson's
+ratio), so the result was admissible but could be far from the right stress.
+One element, E 1000, nu 0.2, `sig_t` 0.4, lateral face free, strains 2e-3 and
+1.5e-3 in one step:
+
+| | in-plane stresses |
+|---|---|
+| now (analytic) | 0.4 / 0.4 |
+| before, and Professional | up to 5.9 off |
+
+Models in which only one principal stress reaches the limit do not change.
+Expect a different answer from the Professional when two or more do.
+
+Not covered; these keep the one-surface-at-a-time update described under
+"Several surfaces in one group":
+
+- the norm criterion and the viscoplastic records, also by name;
+- elasticity that is not linear in the step (Lade, hyperelasticity) or has
+  `group_materi_elasti_compressibility`, kinematic hardening and membranes;
+- a group with both the classic and a hardening-softening Mohr-Coulomb record.
+
+In these cases two or three principal stresses near the limit can still give
+stresses that depend on round-off and on the number of steps.
+
+When only Mohr-Coulomb is active at the end of the step, its own return
+applies, with the limits described in
+[group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md).
 
 ## Norm criterion (`group_materi_plasti_tension_norm -yes`)
 
@@ -82,7 +123,7 @@ Check either one against the data of the material.
 ## Several surfaces in one group
 
 When a group has several plasticity records (for example `_tension` and
-`_vonmises`), the stress update first returns to the surface with the
+`_vonmises`; for `_tension` with Mohr-Coulomb see "Corners"), the stress update first returns to the surface with the
 largest yield value. It then evaluates all surfaces again and restarts from
 the new state while any of them is still violated. The final state is
 admissible for every surface. It is not always the closest-point
@@ -111,6 +152,9 @@ equal to the Professional 02-08-2026):
   0.25. The lateral sigyy is 0.333 and eppyy is 0.
 - `group_materi_plasti_tension_vonmises1.dat`: tension 1 + von Mises 0.8 in
   the 1D bar, sigxx 1, sigyy 0.7333, eppxx 1, eppyy -0.3667.
+- `tension_corner_biaxial1.dat`, `tension_corner_mohr_coul1/2/3.dat`,
+  `tension_corner_mohr_coul_hs1.dat`, `tension_corner_scale1.dat`: the corners, analytic; the Professional
+  differs (C200).
 - `group_materi_plasti_tension_norm1.dat`: the equal biaxial case with
   `_norm -yes`, sigxx = sigyy = 0.7071, eppxx = eppyy = 0.6464.
 - `group_materi_plasti_tension_norm2.dat`: the Poisson bar with `_norm
@@ -123,9 +167,10 @@ cut at about 73 % of the strength; test
 `group_materi_plasti_tension_small_stress1`.
 
 The yield tolerance is at least 1e-6 in the units of the calculation, as in the
-Professional. Choose units in which the strength is well above 1e-6: with a
-strength of 5e-6 the same test ends at sigyy 5.42e-6 and sigxx 50 % too high,
-and with 5e-7 nothing is cut (Professional 02-08-2026: the same values).
+Professional. Choose units in which the strength is well above 1e-6: in the
+same test with a strength of 5e-7 nothing is cut, in both programs. (With 5e-6
+the result is exact since C200; the Professional 02-08-2026 gives sigyy
+5.42e-6.)
 
 ## See also
 

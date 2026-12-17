@@ -28,7 +28,8 @@ because removing it moves round-off.
 
 ## Verification
 
-`test-2026/group_materi_plasti_tension_small_stress1` (Professional).
+`test-2026/group_materi_plasti_tension_small_stress1` (Professional; analytic
+since C200, 2026-12-17).
 
 ## Pending
 
@@ -36,5 +37,7 @@ because removing it moves round-off.
 size at a double root and ~1e-5 close to a hydrostatic state. The yield
 tolerance (1e-9 of the stress, see
 [materi_plasti_maximum_iterations](materi_plasti_maximum_iterations.md)) covers
-the usual error, not these extremes; a point that cannot converge is reported
-at the end of the run.
+the usual error, not these extremes. The Mohr-Coulomb and tension laws use
+`yield_principal_stresses()` instead since C200 (2026-12-17), see
+[group_materi_plasti_tension](group_materi_plasti_tension.md). For the
+other laws a point that cannot converge is reported at the end of the run.

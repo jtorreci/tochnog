@@ -1,10 +1,12 @@
 (C186, 2026-12-14: principal stresses of a small stress tensor. Biaxial
  plane strain, E 0.1, tensile strength 5e-5: a stress of order 1e-4, as a
- calculation in GPa gives. Professional 02-08-2026: sigyy 5e-5 {the
- strength} and sigxx 1e-4/3 (the same problem with E and the strength times
- 1e4 gives these values times 1e4). Before C186 matrix_eigenvalues
- compared a cubic invariant with an absolute 1e-10 and gave sigyy
- 3.6339e-5, sigxx 5.0719e-5.)
+ calculation in GPa gives. Before C186 matrix_eigenvalues compared a cubic
+ invariant with an absolute 1e-10 and gave sigyy 3.6339e-5, sigxx 5.0719e-5.
+ C200, 2026-12-17: both elastic stresses are above the strength {1.22e-4 and
+ 7.2e-5}, so both end at 5e-5 and sigzz at 0.2 1e-4 = 2e-5; eppxx = 1e-3 -
+ 3.6e-4, eppyy = 4e-4 - 3.6e-4. The former target sigxx 1e-4/3 was the value
+ of the Professional 02-08-2026, which returns to one plane at a time: below
+ the strength although eppxx grows.)
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -42,5 +44,9 @@ control_timestep 10 0.1 1.
 target_item 0 -node_dof 4 -sigyy
 target_value 0 5.e-5 1.e-10
 target_item 1 -node_dof 4 -sigxx
-target_value 1 3.33333333333e-5 1.e-10
+target_value 1 5.e-5 1.e-10
+target_item 2 -node_dof 4 -eppxx
+target_value 2 6.4e-4 1.e-9
+target_item 3 -node_dof 4 -eppyy
+target_value 3 4.e-5 1.e-9
 end_data
