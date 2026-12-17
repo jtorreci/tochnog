@@ -183,7 +183,7 @@ page lists its own in "Differences with the Professional version".
 - [control_materi_plasti_hardsoil_gammap_initial](control_materi_plasti_hardsoil_gammap_initial.md) — -yes creates the extra initial gamma_p so f = 0 at the initial deviatoric stress (element_intpnt_materi_plasti_hardsoil_gammap_initial).
 - [group_materi_failure_crunching](group_materi_failure_crunching.md) — element failure on the compression strain (Professional spelling; GNU typo kept as alias).
 - [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md) — element failure on the void fraction (Professional spelling; GNU name kept as alias).
-- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — constant Poisson ratio; 0.5 and 1 stop with the Professional input error (C194, 2026-12-15; before: nan stresses).
+- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — constant Poisson ratio; 0.5, 1 and -1 stop with an input error (C194; -1 since 2026-12-17; before: nan stresses).
 - [group_materi_elasti_poisson_power](group_materi_elasti_poisson_power.md) — pressure-dependent power-law Poisson ratio nu = nu0 + nu1*(p/p1)^alpha (nu <= nu2); replaces the constant poisson (K06 fix 2026-10-06: before, both stiffnesses were added).
 - [group_materi_elasti_shear_factor](group_materi_elasti_shear_factor.md) — multiply the shear stiffness from young+poisson by a factor.
 - [group_materi_elasti_k0](group_materi_elasti_k0.md) — K0 data; with control_materi_elasti_k0 -yes (same control index as the timestep) the poisson becomes K0/(1+K0) for young, young_power and hardsoil.
@@ -504,7 +504,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value of the safety factors with a zero pressure (6.917) (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — absolute value of all post_calcul results (6.902) (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — apparent Young / Poisson from the totals (6.903) (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8). -privec of equal values gives three distinct vectors (C137); up to 95 post_calcul values (C138). Labels accepted as `target_item` / `control_print_node` items (C139).
+- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8). -privec of equal values gives three distinct vectors (C137); up to 95 post_calcul pairs with any number of values (C138). Labels accepted as `target_item` / `control_print_node` items (C139).
 - [post_calcul_limit](post_calcul_limit.md) — lower / upper value per post_calcul item (6.905) (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — factor per post_calcul item (6.916) (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — static pressure of the whole domain in postprocessing (6.920) (F5 T2 V8).

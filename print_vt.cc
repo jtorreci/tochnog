@@ -114,8 +114,8 @@ void print_vtk( long int icontrol, long int task )
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  post_calcul_scal_vec_mat = get_new_int(DATA_ITEM_SIZE);
-  post_calcul_unknown_operat = get_new_int(DATA_ITEM_SIZE);
+  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
+  post_calcul_unknown_operat = get_new_int(2*MCALCUL);
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
 

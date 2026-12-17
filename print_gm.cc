@@ -1050,8 +1050,8 @@ void print_gmsh( long int icontrol, long int task )
   // eigenvector, node_materi_stress_privec_<x name>_<y name>_<z name>, the
   // z value written as a literal 0.0 in 2D. The groundflow pressure
   // operators -total/-static/-dynamic are named <operator>_pressure.
-  long int *unknown_operat = get_new_int( DATA_ITEM_SIZE );
-  long int *calcul_svm = get_new_int( DATA_ITEM_SIZE );
+  long int *unknown_operat = get_new_int( 2*MCALCUL );
+  long int *calcul_svm = get_new_int( MCALCUL );
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET )>=0 )
     db( POST_CALCUL_SCAL_VEC_MAT, 0, calcul_svm, ddum, ncalcul,
       VERSION_NORMAL, GET );

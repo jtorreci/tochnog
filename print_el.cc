@@ -26,7 +26,7 @@ void print_element( long int data_item_name )
     icontrol=0, test=0, idim=0, inod=0, ok=0, length_print_filter_index=0, 
     length=0, ldum=0, idum[1], nodes[MNOL], el[1+MNOL], 
     print_filter_index[DATA_ITEM_SIZE], method=-MIDDLE;
-  double ddum[1], dval[DATA_ITEM_SIZE], *coord=NULL;
+  double ddum[1], dval[MCALCUL], *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_element");

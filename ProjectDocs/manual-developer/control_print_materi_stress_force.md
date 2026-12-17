@@ -35,7 +35,7 @@
   item index (ONE slot per item, the flat layout that print_vt.cc
   reads). The print reads `nitems = 9 (2D) / 16 (3D)` consecutive
   slots (`post_calcul_materi_stress_force_items()` in calcul_force.cc).
-  No -force block (or an incomplete one, e.g. cut by MCALCUL=20) -> NO
+  No -force block (or an incomplete one) -> NO
   file is written (documented decision, pattern of
   print_beam_force_moment).
 - **File structure**: `materi_stress_force.<icontrol>`, append mode,
@@ -51,11 +51,8 @@
   exists, the hook returns 0 for every node, so both methods write the
   same lines (documented; the distinction becomes effective with the
   quad9/hex27 averaging of lots 2/3).
-- **MCALCUL=20 limitation**: the 3D -force block uses 16 of the 20
-  per-node slots of NODE_DOF_CALCUL; combining it with other multi-item
-  post_calcul records (e.g. a 6-value -total) aborts with the
-  pre-existing "MCALCUL too small" message of
-  `parallel_calcul_node` (calcul.cc). 2D (9 items) leaves 11 slots.
+- **Number of values**: the 3D -force block uses 16 values per node; it can be
+  combined with other post_calcul records (C138, no limit on the values).
 
 ## Detalles / gotchas
 

@@ -188,7 +188,7 @@ page lists its own in "Differences with the Professional version".
 - [control_materi_plasti_hardsoil_gammap_initial](control_materi_plasti_hardsoil_gammap_initial.md) — first-timestep gamma_p_extra (sentinel -1 pre-allocation in top.cc, parallel-loop safe) stored in element_intpnt_materi_plasti_hardsoil_gammap_initial and added to the yield.
 - [group_materi_failure_crunching](group_materi_failure_crunching.md) — name[] fixed to the Professional spelling + db_number alias for the GNU typo (failure.cc; negative-threshold semantics).
 - [group_materi_failure_void_fraction](group_materi_failure_void_fraction.md) — name[] fixed to the Professional spelling + db_number alias for the GNU name (failure.cc; node_dof -from/-to gotcha).
-- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — check_elasti_poisson() (check.cc, called from input.cc): exact 0.5 and 1 stop as in the Professional (C194, 2026-12-15).
+- [group_materi_elasti_poisson](group_materi_elasti_poisson.md) — check_elasti_poisson() (check.cc, called from input.cc): exact 0.5 and 1 stop as in the Professional (C194, 2026-12-15), -1 too (class A).
 - [group_materi_elasti_poisson_power](group_materi_elasti_poisson_power.md) — power-law nu block in set_stress() (stress.cc), young_power pattern. K06 (2026-10-06): the block clears C/Cmem before the rebuild (C_matrix accumulates; before, the stiffness was C(young,poisson) + C(young,nu(p))), mpower = Pro within 0.6 %.
 - [group_materi_elasti_shear_factor](group_materi_elasti_shear_factor.md) — scales the shear entries of C/Cmem only (stress.cc); nonlinear post_point response (coupled stress formulation).
 - [group_materi_elasti_k0](group_materi_elasti_k0.md) — K0 record + control_materi_elasti_k0 hook read at the ICONTROL index: nu = K0/(1+K0) in the young/young_power blocks (poisson record optional) and for hardsoil nu50/nuur.
@@ -483,7 +483,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value replacing TINY / 0 in the safety branch of calculate_operat (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — calculate_modify() in calcul.cc, fabs last (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — zero previous state in the apparent branch of calculate_operat (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8). sort() equal-value order (C137); MCALCUL = DATA_ITEM_SIZE/2 (C138). Item names as input: `db_calcul_name_code()` (C139).
+- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8). sort() equal-value order (C137); records grow with the number of values, `db_data_length_increase()` (C138). Item names as input: `db_calcul_name_code()` (C139).
 - [post_calcul_limit](post_calcul_limit.md) — per-item clamp in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — per-item factor in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — calcul_phreatic_coord() override in calcul.cc, postprocessing only (F5 T2 V8).

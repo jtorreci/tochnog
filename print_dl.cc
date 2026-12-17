@@ -76,7 +76,7 @@ static long int dof_line_interpolate( double point[], long int method,
       array_set( point_dof, 0., nuknwn );
       if ( point_dof_calcul ) {
         ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
-        array_set( point_dof_calcul, 0., MCALCUL );
+        array_set( point_dof_calcul, 0., ncalcul );
       }
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
@@ -276,15 +276,14 @@ static void print_dof_line_point( long int icontrol, long int task,
   point_coords = get_new_dbl(npoints*MDIM);
   point_dof = get_new_dbl(npoints*MUKNWN);
   point_found = get_new_int(npoints);
-  if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) )
-    point_dof_calcul = get_new_dbl(npoints*MCALCUL);
+  ncalcul = 0;
+  if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
+    ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
+    point_dof_calcul = get_new_dbl(npoints*ncalcul);
+  }
 
   dof_label = get_new_int(MUKNWN);
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-
-  ncalcul = 0;
-  if ( point_dof_calcul )
-    ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
 
   for ( ipoint=0; ipoint<npoints; ipoint++ ) {
     if ( is_line )
@@ -294,7 +293,7 @@ static void print_dof_line_point( long int icontrol, long int task,
       array_move( &coordinates[0], &point_coords[ipoint*MDIM], ndim );
     if ( dof_line_interpolate( &point_coords[ipoint*MDIM], method,
          group_list, ngroups, eps_iso, &point_dof[ipoint*MUKNWN],
-         point_dof_calcul ? &point_dof_calcul[ipoint*MCALCUL] : NULL ) ) {
+         point_dof_calcul ? &point_dof_calcul[ipoint*ncalcul] : NULL ) ) {
       point_found[ipoint] = 1;
       nfound++;
     }
@@ -341,7 +340,7 @@ static void print_dof_line_point( long int icontrol, long int task,
       if ( !point_found[ipoint] ) continue;
       for ( idim=0; idim<ndim; idim++ )
         out << point_coords[ipoint*MDIM+idim] << " ";
-      out << point_dof_calcul[ipoint*MCALCUL+icalcul] << "\n";
+      out << point_dof_calcul[ipoint*ncalcul+icalcul] << "\n";
     }
     out.close();
   }

@@ -74,7 +74,7 @@ void print_history( long int ival[], long int nval )
 
   idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(DATA_ITEM_SIZE);
+  ddat = get_new_dbl(MCALCUL);
 
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
@@ -169,7 +169,7 @@ void print_history_smooth( long int ival[], long int nval )
 
   idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(DATA_ITEM_SIZE);
+  ddat = get_new_dbl(MCALCUL);
 
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );

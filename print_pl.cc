@@ -52,7 +52,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
   el = get_new_int(MNOL+1);
   nodes = get_new_int(MNOL);
   curve_nodes = get_new_int(MCURVE*MNOL);
-  post_calcul_scal_vec_mat = get_new_int(MUKNWN);
+  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
   control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
 

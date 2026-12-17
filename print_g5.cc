@@ -60,7 +60,7 @@ long int print_gid_5( long int task )
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  post_calcul_scal_vec_mat = get_new_int(DATA_ITEM_SIZE);
+  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
   element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);

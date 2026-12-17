@@ -39,7 +39,7 @@ void error( long int task )
     ddum[1], *ddat=NULL;
 
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(DATA_ITEM_SIZE);
+  ddat = get_new_dbl(MCALCUL);
   db_max_index( POST_ERROR_ITEM, max_post_error_item, VERSION_NORMAL, GET );
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
 

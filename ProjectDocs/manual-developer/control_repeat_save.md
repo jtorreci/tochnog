@@ -39,7 +39,7 @@
 ## Layout de REPEAT_SAVE_RESULT
 
 - `repeat_save_result` (DOUBLE, `fixed_length = 0`,
-  `data_length = MCALCUL` — cap de 20 data items, ver PENDIENTE).
+  `data_length = MCALCUL_START` — cap de 95 data items, ver PENDIENTE).
 - Un índice por repeat: `repeat_save_result[irepeat]` = valores de
   todos los items en orden de tripletas en el momento del salto
   (repeat 0 → índice 0, repeat 1 → índice 1, ...). Los repeats
@@ -51,7 +51,7 @@
 
 ## PENDIENTE
 
-- `data_length = MCALCUL (20)`: si el usuario pide más de 20 data
+- `data_length = MCALCUL_START (95)`: si el usuario pide más de 95 data
   items el PUT aborta con "Length too small of repeat_save_result".
 - No se soporta con `control_repeat_until_*` (el manual la liga solo a
   `control_repeat`).

@@ -22,14 +22,27 @@
   and a different one in another (degenerate case). Test
   `post_calcul_privec_equal1` (build_safe checks orthogonality and length
   2 with `LC_ALL=C awk`: a Spanish locale reads `3.3e-02` as 3).
-- `tochnog.h` `MCALCUL` = `DATA_ITEM_SIZE/2` = 95 (was 20): the limit of
-  the `NODE_DOF_CALCUL`, `POST_POINT_DOF_CALCUL`, `POST_LINE_DOF_CALCUL`,
-  `REPEAT_SAVE_RESULT` lengths and of the `dof_calcul` buffers.
-  `POST_CALCUL_UNKNOWN_OPERAT` stores 2 entries per item in a
-  `DATA_ITEM_SIZE` record (and `calculate()` / `print_node.cc` /
-  `print_materi_stress_force.cc` buffers of that size), so 95 is the
-  largest value without resizing those. The Professional accepts at least
-  810 values (90 `-privec` blocks). Test `post_calcul_items_many1`.
+- Since 2026-12-17 the number of values is limited only by the 95 pairs of
+  the `post_calcul` input record (`DATA_ITEM_SIZE` words). `tochnog.h`:
+  `MCALCUL_ITEM` 16, the most values of one pair (3D `-force`); `MCALCUL` =
+  95 x 16, only for buffers and the one-index records
+  `POST_CALCUL_SCAL_VEC_MAT` and `POST_CALCUL_UNKNOWN_OPERAT` (2 entries per
+  value); `MCALCUL_START` 95, the initial `data_length` of `NODE_DOF_CALCUL`
+  and the `POST_*_DOF_CALCUL` records.
+- A record takes `data_length` values in every node, so a fixed `MCALCUL`
+  would cost 12 KB per node in every model. `calculate()` (`calcul.cc`)
+  instead makes the records longer, before the node loop, when the next pair
+  may not fit: `db_data_length_increase()` (`database.cc`) keeps the stored
+  values in all versions. It must not run in a parallel loop. `db()` PUT does
+  the same for a longer record in the input (a `.dbs` read back).
+- Routines that read any record into a fixed buffer use `MCALCUL`:
+  `print_node.cc`, `print_hi.cc`, `print_da.cc`, `print_el.cc`, `error.cc`,
+  `post.cc` (`post_node`, and the record `POST_NODE_RESULT`), `repeat.cc`,
+  `data.cc`. New ones must do so too; `DATA_ITEM_SIZE` is not enough.
+- `print_dx.cc` `field_names` had its two dimensions exchanged (100 names of
+  1000 characters, checked against 1000 names): corrected.
+- Tests `post_calcul_items_many1` (27 values), `_many2` (810), `_many3` (99
+  values in the input).
 
 ## Pending
 

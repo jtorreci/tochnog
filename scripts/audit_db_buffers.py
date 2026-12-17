@@ -87,7 +87,7 @@ class Const:
     def __init__(self, repo):
         self.defs = {}
         for f in ('tochnog.h',):
-            for m in re.finditer(r'^\s*#define\s+(\w+)\s+([^/\n]+)', open(os.path.join(repo, f), errors='replace').read(), re.M):
+            for m in re.finditer(r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)', open(os.path.join(repo, f), errors='replace').read(), re.M):
                 self.defs[m.group(1)] = m.group(2).strip()
         for k, v in RUNTIME_BOUNDS.items():
             self.defs.setdefault(k, v)
@@ -98,7 +98,7 @@ class Const:
     def file_defines(self, text):
         """Add the #define constants of one source file (reset per file)."""
         self.defs = dict(self.base)
-        for m in re.finditer(r'^\s*#define\s+(\w+)\s+([^/\n]+)', text, re.M):
+        for m in re.finditer(r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)', text, re.M):
             self.defs[m.group(1)] = m.group(2).strip()
 
     def eval(self, expr, depth=0):

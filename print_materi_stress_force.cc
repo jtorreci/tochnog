@@ -104,7 +104,7 @@ void print_materi_stress_force( long int icontrol, long int method )
     if ( swit ) pri( "Out function PRINT_MATERI_STRESS_FORCE (no post_calcul)" );
     return;
   }
-  post_calcul_unknown_operat = get_new_int(DATA_ITEM_SIZE);
+  post_calcul_unknown_operat = get_new_int(2*MCALCUL);
   db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, ddum,
     ncalcul, VERSION_NORMAL, GET );
   for ( i=0; i+1<ncalcul; i+=2 ) {
