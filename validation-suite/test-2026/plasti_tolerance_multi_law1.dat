@@ -3,7 +3,12 @@
  1e-9 |sig|; hardsoil {f is a strain} keeps 1e-6 and must still be checked
  when the compression law has the largest f. Reference: the same problem in
  kPa, sigxx -1944.94818, sigyy -549.525104. With the tolerance of the
- largest f only, sigxx was -1975529.)
+ largest f only, sigxx was -1975529.
+ Target changed on 2026-12-18 by HSHIS-NON-HARDSOIL {hshis is an
+ integration-point state}: sigxx -1944948.17, sigyy -549525.10 before.
+ The kPa reference gives -1917.27358 / -513.173273 with the new code, and
+ with Eur = E50 the old and the new code give the same stresses, so the
+ change comes from the E50/Eur decision only.)
 echo -no
 number_of_space_dimensions 3
 materi_velocity
@@ -51,7 +56,7 @@ control_reset_value_constant 1 -1000000
 control_timestep 20 0.02 1.
 control_timestep_iterations 20 5
 target_item 1 -node_dof 1 -sigxx
-target_value 1 -1944948.17 5.
+target_value 1 -1917273.57 5.
 target_item 2 -node_dof 1 -sigyy
-target_value 2 -549525.10 5.
+target_value 2 -513173.28 5.
 end_data

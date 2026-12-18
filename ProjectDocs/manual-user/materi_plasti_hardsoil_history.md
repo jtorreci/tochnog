@@ -19,12 +19,23 @@ record. Declaring both records keeps both dofs (2026-12-08, BACKLOG
 C171; before, the first-declared dof was never updated). Test:
 `validation-suite/test-2026/hardsoil_stress_pressure_history_both1.dat`.
 
+`hshis` is a state of the integration points (since 2026-12-18, as in the
+Professional 02-08-2026): it grows only in a hardsoil material, a group
+with `group_materi_elasti_hardsoil`. In other elements it keeps its value,
+so a node shared by a hardsoil and an elastic element gets about the mean
+of the two (test `hardsoil_history_non_hardsoil1`). Before, the GNU wrote the
+maximum |p| at every node with a stress.
+
 ## Differences with the Professional version
 
-- The GNU updates `hshis` at every node with a stress; the Professional
-  02-08-2026 only inside a hardsoil material (an elastic model with both
-  records: GNU hshis 1.0167, Professional 0). Class B row
-  HSHIS-NON-HARDSOIL.
+- None known for `hshis` itself since 2026-12-18 (before: class B row
+  HSHIS-NON-HARDSOIL), except at a node shared with a non-hardsoil
+  element: the GNU recovers the integration-point values (1 % from the
+  mean in the axisymmetric test, up to 17 % in 3D), the Professional
+  gives the exact mean of constant element values in 2D (class B row
+  HSHIS-SHARED-NODE). In a model where a hardsoil element has non-uniform
+  stresses (a linear elastic neighbour), the hardsoil stresses themselves
+  differ from the Professional (BACKLOG C207, open).
 
 ## Uso
 

@@ -10,14 +10,26 @@
   Professional name; before `sph`). Its own index `hshis_indx` (C171,
   2026-12-08); before it shared `sph_indx` with
   `materi_stress_pressure_history`, whose basename stays `sph`.
-- **Update**: `dof.cc` (`parallel_new_dof_diagonal`): the running
-  maximum of |p| over the stress dofs is written into the `sph` dof and
-  the `hshis` dof (each only when its record is declared; the same in
-  the post-solve stress refresh of `top.cc`), gated on `(materi_stress_pressure_history ||
-  materi_plasti_hardsoil_history) && materi_stress` (the same block as
-  the lot 6 sph update, condition extended). No equation in
-  `general.cc` (the dof is driven only by this update, pattern of
-  `materi_stress_pressure_history`).
+- **Update** (since 2026-12-18, HSHIS-NON-HARDSOIL): an integration-point
+  state, as `materi_plasti_cap1_history`. `set_stress()` (`stress.cc`),
+  in a group with `group_materi_elasti_hardsoil`, raises it to the
+  estimated `|p_est|` of the E50/Eur decision when larger; it starts from
+  the value of the previous iteration of the step (`elem.cc`, from
+  `element_intpnt_dof`, the step-start value at the first iteration).
+  Elsewhere it keeps its value. `materi()` (`materi.cc`) adds the lumped
+  increment `volume * w_rec * (new - old) / dtime` to the element
+  right-hand side.
+  `general.cc` treats the dof like the other states (inertia 1, recovery
+  weight, convection), `elem.cc` restores it from `element_intpnt_dof`,
+  `input.cc` marks it in `dof_element_dof`. A node shared with a
+  non-hardsoil element gets the lumped recovery of the integration-point
+  values, near but not equal to the element mean (verifier 2026-12-18:
+  1 % in the axisymmetric test, 16 % after `control_restart`, 17 % in a
+  3D hex8 model; the Professional gives the exact mean in 2D, not in 3D;
+  class B row HSHIS-SHARED-NODE). With `options_element_dof -no` the
+  shared node takes the hardsoil value (non-default option, same design
+  as cap1 and damage). The nodal max of `dof.cc` and
+  of the post-solve refresh in `top.cc` now updates only `sph`.
 - **Basename**: `hshis` (Professional example `other/hardsoil1` resets
   `-hshis`; the manual gives no basename). Dof names are registered from
   the basename only, so every lookup and output label follows it.
@@ -45,10 +57,30 @@ E50/Eur (first loading vs unloading/reloading) switch.
   with both: stres_pres_his 1.0167, hshis 0 outside a hardsoil material).
   Now `hshis_indx` is separate; test
   `hardsoil_stress_pressure_history_both1` (RED: hshis -100).
-- The GNU updates `hshis` at every node with a stress, also outside a
-  hardsoil material (other/stress_pressure_factor with both records:
-  hshis 1.0167, Professional 0; DIVERGENCES HSHIS-NON-HARDSOIL, class B).
+- Until 2026-12-18 the GNU updated `hshis` at every node with a stress,
+  also outside a hardsoil material (other/stress_pressure_factor: hshis
+  1.0167, Professional 0). Probe of 2026-12-18 (one hardsoil and one
+  elastic quad4): the Professional keeps the reset value at the elastic
+  nodes and gives the mean (hshis(1) - 100) / 2 at the shared nodes, the
+  lumped recovery of an integration-point state. With Eur = E50 (hshis
+  cannot change the stresses) the GNU gives the same stresses before and
+  after the change, hshis -100 / 160.40 against Professional -100 /
+  223.98, both = (hshis(1) - 100) / 2 of their own stresses. The
+  hardsoil stresses of that model differ (node 1 sigyy -802.7 against
+  -1054.1, BACKLOG C207); two linear elastic groups agree exactly.
 - The value read by the elastic block is `old_unknowns[hshis_indx]` (the
-  interpolated maximum at the START of the step); the dof is raised
-  during the step by `dof.cc`, so the decision compares against the
-  history EXCLUDING the current step (same reasoning as lot 6).
+  maximum at the START of the step, restored from the integration
+  point); the new value is set after the decision, so the decision
+  compares against the history EXCLUDING the current step (same
+  reasoning as lot 6).
+- E50/Eur study (2026-12-18, triaxial loading of
+  `hardsoil_stress_pressure_history_both1`, 6000 decisions): with the old
+  nodal history the switch took Eur 128 times although the loading is
+  monotonic (from step 13: `|p_est|` 100.127 below the extrapolated nodal
+  maximum 102.994); with the integration-point history 0 times. The old
+  results were closer to the Professional by chance. Node 1 sigyy: old
+  -368.8087, new -368.4642, Professional -369.0125;
+  `group_materi_plasti_bounda_hardsoil1`: old -223.566, new -221.198,
+  Professional -224.439. The remaining difference is in the hardsoil law:
+  the stiffness base (class D HARDSOIL-STIFF-BASE) and the hardening with
+  Eur != E50 (BACKLOG C208).

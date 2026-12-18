@@ -346,6 +346,10 @@ void general( long int element, long int name, long int nnol, long int element_g
         unknown_belongs_to_type = 1;
         inertia = 1.;
       }
+      else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY ) {
+        unknown_belongs_to_type = 1;
+        inertia = 1.;
+      }
       else if ( dof_type[iuknwn]==-MATERI_PLASTI_RHO ) {
         unknown_belongs_to_type = 1;
         inertia = 1.;
@@ -539,6 +543,7 @@ void general( long int element, long int name, long int nnol, long int element_g
                // C68 (F4 T6f): the other integration-point states
                dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR ||
                dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY ||
+               dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY ||
                dof_type[iuknwn]==-MATERI_DAMAGE ||
                // DOF-ELEMENT-DOF-SET (2026-11-25): f and work
                dof_type[iuknwn]==-MATERI_PLASTI_F ||
@@ -689,6 +694,8 @@ void general( long int element, long int name, long int nnol, long int element_g
           else if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY && type==-MATERI )
+            conv_part = 1.;
+          else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY && type==-MATERI )
             conv_part = 1.;
           else if ( dof_type[iuknwn]==-MATERI_PLASTI_RHO && type==-MATERI )
             conv_part = 1.;
