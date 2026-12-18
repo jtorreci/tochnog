@@ -277,8 +277,7 @@ void parallel_new_dof_diagonal( void )
           // C68b: c1his is stored <= 0 (Professional 02-08-2026).
           node_dof_new[iuknwn] = -scalar_dabs( node_dof_new[iuknwn] );
         }
-        if ( ( materi_stress_pressure_history || materi_plasti_hardsoil_history ) &&
-             materi_stress ) {
+        if ( materi_stress_pressure_history && materi_stress ) {
           // materi_stress_pressure_history (manual Professional 4.50)
           // and materi_plasti_hardsoil_history (manual 4.22, hardsoil
           // model): the maximum of the absolute value of the pressure
@@ -292,14 +291,14 @@ void parallel_new_dof_diagonal( void )
           // consumers are group_materi_elasti_stress_pressure_history_factor
           // and the hardsoil E50/Eur switch in set_stress() (stress.cc),
           // which read the interpolated dof.
-          // C171: each record has its own dof (sph_indx, hshis_indx)
+          // C171: each record has its own dof (sph_indx, hshis_indx).
+          // HSHIS-NON-HARDSOIL (2026-12-18): hshis is an integration-point
+          // state, updated in materi() (materi.cc) in hardsoil groups only.
           tmp = scalar_dabs( -( node_dof_new[stres_indx] +
             node_dof_new[stres_indx+3*nder] +
             node_dof_new[stres_indx+5*nder] ) / 3. );
           if ( materi_stress_pressure_history &&
                node_dof_new[sph_indx] < tmp ) node_dof_new[sph_indx] = tmp;
-          if ( materi_plasti_hardsoil_history &&
-               node_dof_new[hshis_indx] < tmp ) node_dof_new[hshis_indx] = tmp;
         }
         if ( materi_acceleration ) {
           // acceleration records (manual Professional 4.11): the GNU

@@ -6,6 +6,14 @@ records, 02-08-2026: hshis = stres_pres_his = 189.7098 at node 1 (GNU
 189.6276, the hardsoil1 value of both programs differs by 0.04 %).
 GNU before: both records wrote sph_indx, so the first-declared dof
 (here hshis) kept its reset value -100.
+Target changed on 2026-12-18 by HSHIS-NON-HARDSOIL {hshis is an
+integration-point state, raised by the estimated |p| of the E50/Eur
+switch}: 189.65 before. The old nodal hshis (the extrapolated maximum)
+was above the pressure of the integration point, so the loading took Eur
+in 128 of 6000 decisions although it is monotonic; now never. hshis
+189.4881, sph 189.4882, Professional 189.7098 (sigyy -368.4642, before
+-368.8087, Professional -369.0125; difference HARDSOIL-STIFF-BASE and
+BACKLOG C208).
 )
 ( Test from Plaxis, material models manual, section 7.1
   Triaxial test on hard soil model.
@@ -114,7 +122,7 @@ control_print_history                       10 -post_point_dof 1 -sigyy -post_po
 )
 
 target_item 10 -node_dof 1 -hshis
-target_value 10 189.65 0.1
+target_value 10 189.49 0.1
 target_item 11 -node_dof 1 -sph
-target_value 11 189.65 0.1
+target_value 11 189.49 0.1
 end_data

@@ -705,6 +705,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     }
     if ( materi_strain_isa_eacc ) new_unknowns[isaeacc_indx] =
       old_unknowns[isaeacc_indx];
+    // hshis: set_stress() raises it in a hardsoil group only
     set_stress( element, gr, plasti_on_boundary, coord_ip,
       old_unknowns, new_unknowns,
       old_grad_old_unknowns, new_grad_new_unknowns, 
@@ -1752,7 +1753,21 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // (output) value is the lumped recovery with the strain recovery
     // weight, whose denominator general.cc builds with the same weight.
     // The ELEMENT_INTPNT_DOF slot of component k is <indx> + k*nder.
+    // HSHIS-NON-HARDSOIL (2026-12-18): materi_plasti_hardsoil_history is
+    // an integration-point state, as in the Professional 02-08-2026.
+    // set_stress() raises it to the largest estimated |p| of the
+    // E50/Eur decision, only in a group with group_materi_elasti_hardsoil;
+    // elem.cc restores it from ELEMENT_INTPNT_DOF (previous iteration of
+    // the step). Elsewhere its increment is 0, so a node of elastic
+    // elements only keeps its initial value and a shared node gets the
+    // recovered mean of the adjacent elements.
+    double old_hshis=0., new_hshis=0.;
+    if ( materi_plasti_hardsoil_history ) {
+      old_hshis = old_unknowns[hshis_indx];
+      new_hshis = new_unknowns[hshis_indx];
+    }
     if ( materi_plasti_kappa_shear || materi_plasti_cap1_history ||
+         materi_plasti_hardsoil_history ||
          materi_damage || materi_plasti_rho || materi_maxwell_stress ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
@@ -1769,6 +1784,11 @@ void materi( long int element, long int gr, long int name, long int nnol,
           // stored old value, so a positive initial value flips sign.
           element_rhside[indx] += volume * w_rec * ( -new_cap1pc - old_cap1_stored ) / dtime;
           if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = -new_cap1pc;
+        }
+        if ( materi_plasti_hardsoil_history ) {
+          indx = inol*npuknwn + hshis_indx/nder;
+          element_rhside[indx] += volume * w_rec * ( new_hshis - old_hshis ) / dtime;
+          if ( options_element_dof==-YES ) new_unknowns[hshis_indx] = new_hshis;
         }
         if ( materi_damage ) {
           indx = inol*npuknwn + dam_indx/nder;

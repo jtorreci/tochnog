@@ -49,6 +49,12 @@ stress) and would make the stiffness depend on the axial load, NOT the
 HS model; the tests verify the correct (largest-eigenvalue) mapping
 analytically. The brief's first sentence ("sig3 is the least compressive
 = largest algebraic") is the correct one and was followed.
+The Professional 02-08-2026 does not follow its manual here: in triaxial
+compression (m 0.5, Eur = E50, nu 0.2, the analytic hyperbola) its q is
+32.49 / 69.51 at two strains, the model with the AXIAL stress (sig1) as
+base gives 32.25 / 69.00 and the manual's sig3 gives 30.00 / 60.00 (= the
+GNU). With m = 0 both programs give the analytic answer. The owner kept
+sig3 (2026-12-18): class D row HARDSOIL-STIFF-BASE.
 
 **Cohesion term**: `c*cot(phi)` is read from the plastic group
 `GROUP_MATERI_PLASTI_HARDSOIL`; without it `c = 0` and the term is
@@ -56,14 +62,16 @@ skipped (never evaluate `cot(phi)` for `c = 0`). `phi` must be in
 `(0, pi/2)` (db_error otherwise, same as cap1).
 
 **Loading/unloading switch**: the maximum |p| history dof
-(`materi_plasti_hardsoil_history` = the `hshis` dof at `sph_indx`, updated in
-`dof.cc` as the running max of |p| over the stress dofs). The decision
+(`materi_plasti_hardsoil_history` = the `hshis` dof at `hshis_indx`, an
+integration-point state since 2026-12-18: `set_stress()` raises it to
+`|p_est|` after the decision, `materi.cc` stores it; see
+[materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md)). The decision
 uses the step pressure ESTIMATE `p_est = p_old + dp` with
 `dp = -mean(C:inc_ept)` evaluated with a TRIAL C built with the
 first-loading modulus (same pattern as
 `group_materi_elasti_stress_pressure_history_factor`, lot 6): this
-catches the FIRST unloading step. If `|p_est| < old_unknowns[sph_indx]`
-the material is unloading/reloading -> Eur/nuur, otherwise first loading
+catches the FIRST unloading step. If
+`|p_est| < old_unknowns[hshis_indx] * (1 - 1e-10)` (C157) the material is unloading/reloading -> Eur/nuur, otherwise first loading
 -> E50/nu50. `matrix_a4b` is NOT in-place safe (scratch `work`).
 IEEE `-0.0` normalized (`p == 0. -> p = 0.`).
 

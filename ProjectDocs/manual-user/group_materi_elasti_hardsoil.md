@@ -50,6 +50,17 @@ current control index, both `nu50` and `nuur` are replaced by the K0
 Poisson ratio `K0/(1+K0)` (manual 6.650, measured on the Professional;
 see [group_materi_elasti_k0](group_materi_elasti_k0.md)).
 
+## Differences with the Professional version
+
+- The stiffness follows the confining stress `sig3`, as the manual says.
+  The Professional 02-08-2026 behaves as if it followed the axial stress
+  `sig1` (triaxial compression with `m = 0.5`: q 32.49 against 30.00 for
+  `sig3` and 32.25 for `sig1`). With `m = 0` both agree. Class D row
+  HARDSOIL-STIFF-BASE.
+- With `Eur` different from `E50` the Professional is stiffer at small
+  strain (8 % at an axial strain of 0.001, 0.5 % at 0.04); cause not
+  found (BACKLOG C208).
+
 ## Uso
 
 ```

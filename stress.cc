@@ -2112,7 +2112,8 @@ void set_stress( long int element, long int gr,
   // First loading uses E50/nu50, unloading/reloading Eur/nuur. The
   // switch reads the maximum |p| history dof (initia
   // materi_plasti_hardsoil_history, manual 4.22 -- its own hshis dof (C171),
-  // updated in dof.cc): if the CURRENT estimated pressure of the step
+  // an integration-point state raised below and stored by materi.cc,
+  // HSHIS-NON-HARDSOIL): if the CURRENT estimated pressure of the step
   // (p_old + dp, dp the elastic pressure increment evaluated with the
   // first-loading tangent) is SMALLER than the maximum at step start,
   // the material is unloading/reloading -> Eur; otherwise first loading
@@ -2267,6 +2268,11 @@ void set_stress( long int element, long int gr,
       young = hs_E50;
       poisson = nu50;
     }
+    // HSHIS-NON-HARDSOIL (2026-12-18): the integration-point history
+    // keeps the largest estimated |p| of the decision above
+    if ( materi_plasti_hardsoil_history &&
+         scalar_dabs(p)>new_unknowns[hshis_indx] )
+      new_unknowns[hshis_indx] = scalar_dabs(p);
     array_set( &C[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     array_set( &Cmem[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     task[1] = -NO;

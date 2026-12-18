@@ -3749,8 +3749,10 @@ Original report:
   records: hshis = stres_pres_his = 189.7098). `hshis_indx` is now separate
   from `sph_indx` (input.cc, dof.cc, top.cc, stress.cc). Test
   `hardsoil_stress_pressure_history_both1` (before: hshis kept -100).
-  Residual: the GNU updates hshis outside a hardsoil material
-  (DIVERGENCES HSHIS-NON-HARDSOIL, class B).
+  Residual: the GNU updated hshis outside a hardsoil material
+  (DIVERGENCES HSHIS-NON-HARDSOIL), resolved 2026-12-18: hshis is an
+  integration-point state of the hardsoil groups (materi.cc), test
+  `hardsoil_history_non_hardsoil1`.
 
 
 - **Found**: both records set the same `sph_indx` (`input.cc:530` and
@@ -4640,6 +4642,34 @@ Original report:
   `_tensioncutoff`.
 - **Cost**: usually none; 3 to 6 times slower when every point is at the apex
   of the cone in a group with a second law (worst case 0.7 s to 4.1 s).
+
+### C208. Hardsoil hardening with Eur != E50 stiffer in the Professional (E50/Eur study, 2026-12-18) — OPEN
+
+- **Found**: one axisymmetric hardsoil element in triaxial compression,
+  m 0, Eur = 3 E50 (stiffness independent of the stress, the E50/Eur
+  switch never takes Eur). q at axial strain 0.001: GNU 24.16,
+  Professional 02-08-2026 26.83; at 0.04: 260.81 against 262.03. The GNU
+  follows its analytic form q/E50 + q/(2 E50 (1 - q/qa)) - q/Eur within
+  2 %. With Eur = E50 both programs give the analytic hyperbola.
+- **Open**: the cause (dilatancy psi, the mapping of the hardening
+  parameter gammap to the axial plastic strain, or the elastic part used
+  in the yield function f = q/E50 - (1 - q/qa)(2q/Eur + gammap),
+  plasti.cc).
+- **Severity**: LOW (8 % at small strain, 0.5 % near failure).
+  **Effort**: medium (probe first).
+
+### C207. Hardsoil stresses differ with non-uniform stress (HSHIS-NON-HARDSOIL probe, 2026-12-18) — OPEN
+
+- **Found**: two quad4 in axisymmetric triaxial compression (the
+  `hardsoil_stress_pressure_history_both1` loading, outer edge at x 2),
+  element 1 medium hardsoil, element 2 linear elastic (E 40000, nu 0.3).
+  With Eur = E50 and nuur = nu50 (hshis cannot act) node 1 sigyy: GNU
+  -802.69, Professional 02-08-2026 -1054.07 (p 419.43 / 547.95). The same
+  model with two linear elastic groups agrees exactly, and one hardsoil
+  element alone agrees to 0.1 % (C171).
+- **Open**: which part of the hardsoil law (E50 of sig3, the cap or the
+  cone, the stress recovery) gives the difference.
+- **Severity**: MEDIUM. **Effort**: medium (probe first).
 
 ### C206. Plastic returns in plane stress (C204 verifier, 2026-12-17) — RESOLVED (2026-12-17)
 
@@ -5966,6 +5996,8 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C208 | E50/Eur study (2026-12-18) | OPEN: with Eur != E50 the Professional hardsoil hardening is stiffer (q 26.83 against 24.16 at axial strain 0.001, m 0) | LOW | medium |
+| C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | OPEN: hardsoil stresses differ from the Professional when a hardsoil element has non-uniform stress (elastic neighbour, node 1 sigyy -802.7 against -1054.1) | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
 | C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |
 | C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |
