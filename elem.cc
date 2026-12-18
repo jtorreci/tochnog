@@ -1037,7 +1037,7 @@ void elem( long int element, long int ithread )
 	    (materi_strain_total_shear_kappa && i==eptks_indx) ||
 	    (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	    (materi_plasti_cap1_history && i==cap1_indx) ||
-	      (materi_plasti_hardsoil_history && i==hshis_indx) ||
+	    (materi_plasti_hardsoil_history && i==hshis_indx) ||
 	    (materi_damage && i==dam_indx) ||
 	    // DOF-ELEMENT-DOF-SET: f and work (materi.cc)
 	    (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||

@@ -21,7 +21,14 @@
   right-hand side.
   `general.cc` treats the dof like the other states (inertia 1, recovery
   weight, convection), `elem.cc` restores it from `element_intpnt_dof`,
-  `input.cc` marks it in `dof_element_dof`. The nodal max of `dof.cc` and
+  `input.cc` marks it in `dof_element_dof`. A node shared with a
+  non-hardsoil element gets the lumped recovery of the integration-point
+  values, near but not equal to the element mean (verifier 2026-12-18:
+  1 % in the axisymmetric test, 16 % after `control_restart`, 17 % in a
+  3D hex8 model; the Professional gives the exact mean in 2D, not in 3D;
+  class B row HSHIS-SHARED-NODE). With `options_element_dof -no` the
+  shared node takes the hardsoil value (non-default option, same design
+  as cap1 and damage). The nodal max of `dof.cc` and
   of the post-solve refresh in `top.cc` now updates only `sph`.
 - **Basename**: `hshis` (Professional example `other/hardsoil1` resets
   `-hshis`; the manual gives no basename). Dof names are registered from
