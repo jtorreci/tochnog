@@ -4727,6 +4727,13 @@ Original report:
   triaxial hex8 state (three distinct principal stresses) differs from the
   Professional by about 10 % in the intermediate stress (sigzz -409.8 /
   -456.9; master -776 for sigyy against -1117).
+- **Residual closed** (2026-12-19): that hex8 probe had free lateral
+  faces, so its cohesionless hardsoil element went into lateral tension
+  (sigxx +136 at node 1), where the law does not yield (base <= 0). A
+  confined true triaxial hex8 (three distinct principal stresses, m 0,
+  psi 0 / 0.3, 200 and 2000 steps) equals the Professional to 1e-5:
+  test `hardsoil_true_triaxial1`. In tension the Professional is erratic
+  (one probe diverges to sigzz +2690): class D HARDSOIL-TENSION.
 - **Result** (node 1 sigyy, GNU / Professional): this model with m 0
   -782.38 / -789.89 (was -742.22, 6 % -> 1.0 %); m 0 with Eur 90000
   -730.37 / -743.58 (C208); m 0.5 -881.07 / -1054.07 (was -802.69; the
@@ -6058,7 +6065,7 @@ Original report:
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
-| C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D) | MEDIUM | medium |
+| C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D); hex8 residual was lateral tension (class D HARDSOIL-TENSION), true triaxial = Professional | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
 | C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |
 | C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |

@@ -144,6 +144,11 @@ relative).
   `hardsoil_failure_psi_large1` (psi 0.8 > phi): the lateral stresses stay
   at the cell pressure; `sigyy -368.464` / `-369.0125` (Professional
   `-368.464` / `-369.0125`).
+- `test-2026/hardsoil_true_triaxial1`: one hex8 with three distinct
+  principal stresses (strain rates xx +0.4, yy -0.2, zz -1 from an
+  isotropic -100, `psi` 0.3): `sigxx -335.794`, `sigyy -559.331`,
+  `sigzz -883.217`, `epphayy 0` (Professional `-335.793`, `-559.331`,
+  `-883.218`, `0`).
 
 ## Differences with the Professional version
 
@@ -156,6 +161,10 @@ relative).
 - The Professional switches E50 / Eur on round-off when `|p|` stays at
   its maximum (isochoric loading with small steps); the GNU uses a
   tolerance (DIVERGENCES class D HARDSOIL-SWITCH-ROUNDOFF).
+- With a principal stress at or beyond the tensile apex `c*cot(phi)`
+  (any tensile principal stress if `c` is 0) the hardsoil law does not
+  yield: the GNU stays elastic, the Professional is erratic (class D
+  HARDSOIL-TENSION). Add a tension cut-off for such states.
 - The Professional refuses `group_materi_elasti_hardsoil` without
   `group_materi_plasti_hardsoil`; the GNU accepts the elastic law alone
   (class C HARDSOIL-ELASTIC-ALONE).
