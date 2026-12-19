@@ -1590,6 +1590,10 @@ void exit_tn( long int print_database_type )
   if ( print_option( PRINT_VTK_CALCULATION, -1, -1, -NO )==-YES )
     print_vtk( -1 );
 
+  // the calculation ended normally: a failed target check below exits
+  // with status 1 but is no error stop, so no GiD error files
+  // (ERROR-EXIT-PRINT)
+  print_gid_error_db_ready = 0;
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db_max_index( TARGET_ITEM, ntarget, VERSION_NORMAL, GET );
   // control_mesh_rotate (2D to 3D): the targets are checked by the 3D run
@@ -1742,10 +1746,68 @@ void exit_tn( long int print_database_type )
 // C197: true when every active node has the records the GiD print needs
 // (node_start_refined, and node_dof plus node_dof_start_refined when
 // there are unknowns); false before the initialisation creates them.
+long int print_gid_error_file = 0;
+// set by input() once db_initialize() has run: before it the database
+// administration is not set up and no GiD error print is possible
+long int print_gid_error_db_ready = 0;
+
+// any node in the database
+static bool max_node_exists( void )
+
+{
+  long int max_node=-1;
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  return max_node>=0;
+}
+
+// ERROR-EXIT-PRINT: an error stop before the initialisation (an input
+// check) has no start geometry yet; the GiD print reads it, so it is
+// filled as the Professional prints it: the input coordinates and dofs
+// 0 (probe: <name>_error_flavia.res of elasti_poisson_illegal1, every
+// dof 0). Only missing records are created; the run stops right after.
+static void exit_gid_geometry_fill( void )
+
+{
+  long int inod=0, max_node=-1, length=0, ldum=0, idum[1];
+  double coord[MDIM], ddum[1], *zero=NULL;
+
+  if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) ) return;
+  db_max_index( NODE, max_node, VERSION_NORMAL, GET );
+  if ( nuknwn>0 ) {
+    zero = get_new_dbl( nuknwn );
+    array_set( zero, 0., nuknwn );
+  }
+  for ( inod=0; inod<=max_node; inod++ ) {
+    if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
+    if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
+      array_set( coord, 0., MDIM );
+      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      length = ndim;
+      db( NODE_START_REFINED, inod, idum, coord, length, VERSION_NORMAL,
+        PUT );
+    }
+    if ( nuknwn>0 ) {
+      length = nuknwn;
+      if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
+        db( NODE_DOF, inod, idum, zero, length, VERSION_NORMAL, PUT );
+      if ( !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) )
+        db( NODE_DOF_START_REFINED, inod, idum, zero, length, VERSION_NORMAL,
+          PUT );
+    }
+  }
+  if ( zero!=NULL ) delete[] zero;
+  (void) ddum;
+}
+
 static bool exit_gid_geometry_ready( void )
 
 {
   long int inod=0, max_node=-1;
+
+  // the dof records are stored at the end of the input reading: a stop
+  // while reading the data part has no GiD print
+  if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) )
+    return false;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -1758,6 +1820,35 @@ static bool exit_gid_geometry_ready( void )
       return false;
   }
   return true;
+}
+
+// ERROR-EXIT-PRINT (2026-12-19): the GiD files of an error stop are
+// <name>_error_flavia.msh / .res, written fresh (mesh and the current
+// state), as the Professional 02-08-2026; the regular <name>.flavia.*
+// files keep the prints of the calculation. Called by exit_tn_on_error()
+// and, for the direct exit(TN_EXIT_STATUS) stops, by the exit handler
+// registered in main() (exit_gid_error_handler). Skipped: a second error
+// inside this print (print_gid_error_file already set), no node yet, or
+// a stop from inside a parallel loop (other threads may still change the
+// database).
+void exit_gid_error_print( void )
+
+{
+  if ( print_gid_error_file || !print_gid_error_db_ready || parallel_active ||
+       !max_node_exists() )
+    return;
+  print_gid_error_file = 1;
+  if ( !exit_gid_geometry_ready() ) exit_gid_geometry_fill();
+  if ( exit_gid_geometry_ready() ) print_gid( -YES, -1 );
+  cout << flush;
+}
+
+// exit handler (on_exit, glibc): an exit with a non-zero status is an
+// error stop
+void exit_gid_error_handler( int status, void * )
+
+{
+  if ( status!=0 ) exit_gid_error_print();
 }
 
 void exit_tn_on_error( void )
@@ -1799,7 +1890,7 @@ void exit_tn_on_error( void )
   // start geometry; the GiD print renumbers the nodes and reads
   // node_start_refined (and node_dof) of every node, so it would stop
   // with "Error detected for data item : node_start_refined".
-  if ( exit_gid_geometry_ready() ) print_gid( -YES, -1 );
+  exit_gid_error_print();
   cout << flush;
   exit(TN_EXIT_STATUS);
   parallel_sys_unlock();

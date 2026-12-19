@@ -38,14 +38,19 @@ BACKLOG C109). The pressure, safety and apparent names were already the
 same (`-to_pres`, `-safety_piping`, `-young_apparent`). The GNU-only
 operators keep their names (`mises-sig`, `pm`...).
 
-Open differences of `post_calcul` (class B, not decided yet):
+Differences of `post_calcul`:
 
-- `post_calcul` accepts at most 95 unknown / operator pairs, with any number
-  of values (855 for 95 `-materi_stress -privec`); the Professional 02-08-2026
-  also accepts 96 pairs (DIVERGENCES `C138-MCALCUL`). Until 2026-12-17 the GNU
-  stopped above 95 values with "MCALCUL too small", until 2026-12-08 above 20
-  (BACKLOG C138; tests `post_calcul_items_many1`, `post_calcul_items_many2`
-  with 810 values, `post_calcul_items_many3` with a long record in the input).
+- `post_calcul` accepts at most 300 unknown / operator pairs, as the
+  Professional 02-08-2026 (C138, 2026-12-19: 301 pairs stop with "Error
+  detected for data item : post_calcul" in both programs). The GNU accepts
+  any number of values for these pairs (up to 4800); the Professional stops
+  with "Program error, assertion failed" above about 1000 values (112
+  `-materi_stress -privec` pairs, 1008 values; 111 pairs, 999 values, run):
+  DIVERGENCES `C138-MCALCUL`, class D. Until 2026-12-19 the GNU stopped
+  above 95 pairs, until 2026-12-17 above 95 values, until 2026-12-08 above
+  20 (BACKLOG C138; tests `post_calcul_items_many1`, `post_calcul_items_many2`
+  with 810 values, `post_calcul_items_many3` with a long record in the
+  input, `post_calcul_items_pairs300`, `post_calcul_items_pairs301_error`).
 - `-privec` with three equal principal values (hydrostatic stress): both
   programs write three orthogonal vectors, but their directions are
   arbitrary and differ. Until 2026-12-08 the GNU copied one eigenvector

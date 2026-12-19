@@ -1,7 +1,10 @@
 ( F5 T4 U5a: control_mesh_extrude_element_group_new with a wrong
   number of values [two old groups need two new groups each for one
   interval]. The Professional 02-08-2026 stops with an error too.
-  EXPECTED_ERROR: Error: control_mesh_extrude_element_group_new needs the old groups )
+  ERROR-EXIT-PRINT {2026-12-19}: the error GiD files are extrude_error1_error_flavia.msh / .res {Professional}; no extrude_error1.flavia.* any more.
+ EXPECTED_FILE: extrude_error1_error_flavia.res
+ NOT_EXPECTED_FILE: extrude_error1.flavia.msh
+ EXPECTED_ERROR: Error: control_mesh_extrude_element_group_new needs the old groups )
 echo -no
 number_of_space_dimensions 3
 materi_velocity

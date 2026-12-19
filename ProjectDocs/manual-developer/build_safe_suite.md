@@ -25,6 +25,11 @@ T4, 2026-10-05). Developer tooling only: no user-visible feature.
   `NOT_EXPECTED: <text>` marker fails the check when the output holds
   that text (C197, 2026-12-15: `elasti_poisson_illegal1` checks that no
   "Error detected for data item" follows the input error).
+  Optional `EXPECTED_FILE: <file>` / `NOT_EXPECTED_FILE: <file>` markers
+  (removed before the run) fail the check when the stop did not write /
+  did write that file in the test directory (ERROR-EXIT-PRINT,
+  2026-12-19: `<name>_error_flavia.*` in `elasti_poisson_illegal1`,
+  `extrude_error1`).
 - Gate at the end: the build fails when any check failed OR any run of
   the loop returned non-zero (`runs fallidos: N/M: <names>`). Summary
   line: `==> Checks: <ok> OK / <fail> FALLO; runs: <ok>/<total> OK`.

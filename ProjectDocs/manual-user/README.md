@@ -22,7 +22,7 @@ page lists its own in "Differences with the Professional version".
 
 - [check_target](check_target.md) — neglect target records (run without target errors). A `nan` result never meets a target (C193).
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
-- [error_exit_output](error_exit_output.md) — what an error stop writes: the database always, the GiD files once the mesh is initialised; no spurious "Error detected for data item" after an input check (C197, 2026-12-15).
+- [error_exit_output](error_exit_output.md) — what an error stop writes: exit status 1, `<name>_error_flavia.msh` / `.res` as the Professional (ERROR-EXIT-PRINT, 2026-12-19) and the database; no spurious "Error detected for data item" after an input check (C197, 2026-12-15).
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
 - [linear_solver_interface](linear_solver_interface.md) — the solvers behind one interface (2026-12-07): same records, identical results; test `matrix_lapack1` (band LU).
@@ -505,7 +505,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value of the safety factors with a zero pressure (6.917) (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — absolute value of all post_calcul results (6.902) (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — apparent Young / Poisson from the totals (6.903) (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8). -privec of equal values gives three distinct vectors (C137); up to 95 post_calcul pairs with any number of values (C138). Labels accepted as `target_item` / `control_print_node` items (C139).
+- [post_calcul_label](post_calcul_label.md) — output record with the post_calcul item names in the .dbs (6.904) (F5 T2 V8). -privec of equal values gives three distinct vectors (C137); up to 300 post_calcul pairs, as the Professional (C138). Labels accepted as `target_item` / `control_print_node` items (C139).
 - [post_calcul_limit](post_calcul_limit.md) — lower / upper value per post_calcul item (6.905) (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — factor per post_calcul item (6.916) (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — static pressure of the whole domain in postprocessing (6.920) (F5 T2 V8).

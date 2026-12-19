@@ -48,6 +48,11 @@ int main( int argc, char* argv[] )
     // initialise static variables
   initialize();
 
+    // ERROR-EXIT-PRINT: the GiD files of an error stop (exit status not 0)
+#ifdef __GLIBC__
+  on_exit( exit_gid_error_handler, NULL );
+#endif
+
     // test arguments
 #if MPI_USE
   strcpy( data_file, "tn.dat" );

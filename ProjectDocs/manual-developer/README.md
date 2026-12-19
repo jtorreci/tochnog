@@ -22,7 +22,7 @@ page lists its own in "Differences with the Professional version".
 
 - [check_target](check_target.md) — neglect target records.
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
-- [error_exit_output](error_exit_output.md) — exit_tn_on_error() (miscel.cc): GiD print only when exit_gid_geometry_ready() (start geometry of every node present) (C197, 2026-12-15).
+- [error_exit_output](error_exit_output.md) — exit_tn_on_error() / exit_gid_error_print() (miscel.cc), on_exit handler (tn.cc), `_error_flavia` naming (print_g6.cc); start geometry filled for an input check (C197, 2026-12-15; ERROR-EXIT-PRINT, 2026-12-19).
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
 - [linear_solver_interface](linear_solver_interface.md) — `so_linear.h/.cc`: `LinearSolver` (setup / add / add_node_diagonal / solve) with band LU, SuperLU, PETSc and Bi-CG backends; fallback chain in `solve()`; bit-identical A/B; how to add a backend.
@@ -484,7 +484,7 @@ page lists its own in "Differences with the Professional version".
 - [post_calcul_safety_default](post_calcul_safety_default.md) — eps / value replacing TINY / 0 in the safety branch of calculate_operat (F5 T2 V8).
 - [post_calcul_absolute](post_calcul_absolute.md) — calculate_modify() in calcul.cc, fabs last (F5 T2 V8).
 - [post_calcul_apparent_total](post_calcul_apparent_total.md) — zero previous state in the apparent branch of calculate_operat (F5 T2 V8).
-- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8). sort() equal-value order (C137); records grow with the number of values, `db_data_length_increase()` (C138). Item names as input: `db_calcul_name_code()` (C139).
+- [post_calcul_label](post_calcul_label.md) — not stored; input.cc ignores it, print_db.cc writes post_calcul_names (F5 T2 V8). sort() equal-value order (C137); records grow with the number of values, `db_data_length_increase()`; `MCALCUL_PAIRS` 300 (C138). Item names as input: `db_calcul_name_code()` (C139).
 - [post_calcul_limit](post_calcul_limit.md) — per-item clamp in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_multiply](post_calcul_multiply.md) — per-item factor in calculate_modify(), length check in calculate() (F5 T2 V8).
 - [post_calcul_static_pressure](post_calcul_static_pressure.md) — calcul_phreatic_coord() override in calcul.cc, postprocessing only (F5 T2 V8).

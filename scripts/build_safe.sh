@@ -1426,10 +1426,28 @@ expected_error_ok() {
     check_fail "$t" "no EXPECTED_ERROR marker in $t.dat"
     return
   fi
+  # optional EXPECTED_FILE / NOT_EXPECTED_FILE markers: a file the error
+  # stop must (not) leave in the test directory (ERROR-EXIT-PRINT: the
+  # <name>_error_flavia.* GiD files); removed before the run
+  local want_file no_file
+  want_file=$(sed -n 's/^[[:space:]]*EXPECTED_FILE:[[:space:]]*\([^ )]*\).*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  no_file=$(sed -n 's/^[[:space:]]*NOT_EXPECTED_FILE:[[:space:]]*\([^ )]*\).*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  [ -n "$want_file" ] && rm -f "$dir/$want_file"
+  [ -n "$no_file" ] && rm -f "$dir/$no_file"
   ( cd "$dir" &&
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
+  if [ -n "$want_file" ] && [ ! -f "$dir/$want_file" ]; then
+    check_fail "$t" "rc=$rc, expected file '$want_file' not written"
+    return
+  fi
+  if [ -n "$no_file" ] && [ -f "$dir/$no_file" ]; then
+    check_fail "$t" "rc=$rc, unexpected file '$no_file' written"
+    return
+  fi
   # optional NOT_EXPECTED marker: a line the error output must not hold
   # (C197: the spurious "Error detected for data item" after an input error)
   local bad
@@ -5543,6 +5561,8 @@ pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
 pv_case post_calcul_items_many2 'node 7 holds 810 node_dof_calcul values, history and node file of value 808' \
   '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 810 ] && grep -q "2\.72" tn.dvd'
 run_ok "$T2026" post_calcul_items_many3
+run_ok "$T2026" post_calcul_items_pairs300
+expected_error_ok "$T2026" post_calcul_items_pairs301_error
 # HSHIS-NON-HARDSOIL (2026-12-18): hshis only in hardsoil elements; shared
 # nodes take the mean of the adjacent elements (= Professional 02-08-2026)
 pv_case hardsoil_history_non_hardsoil1 'hshis -100 at nodes 5, 6; node 2 = (hshis(1) - 100) / 2 within 5 % (HSHIS-SHARED-NODE)' \

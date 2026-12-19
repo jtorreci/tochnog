@@ -120,7 +120,11 @@ long int print_gid_6( long int task, long int icontrol )
   control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
 
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( db( CONTROL_PRINT_GID_TIME, 0, idum, &control_print_gid_time,
+  if ( print_gid_error_file ) {
+    // ERROR-EXIT-PRINT: a fresh <name>_error_flavia.* with the mesh
+    first_time_gid = 1;
+  }
+  else if ( db( CONTROL_PRINT_GID_TIME, 0, idum, &control_print_gid_time,
        ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
     if ( time_current<=control_print_gid_time && task!=-SEPARATE ) return 1;
   }
@@ -168,6 +172,7 @@ long int print_gid_6( long int task, long int icontrol )
   }
 
   strcpy( filename_with_number, data_file_base );
+  if ( print_gid_error_file ) strcat( filename_with_number, "_error" );
   if ( task==-SEPARATE ) {
     db( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, ddum,
       length, VERSION_NORMAL, GET_IF_EXISTS );
@@ -186,7 +191,7 @@ long int print_gid_6( long int task, long int icontrol )
     is stored in  .flavia.msh file. The stream for this file is outmesh.
     Next, create, or open the files for postprocessing.*/
   strcpy( filename, filename_with_number );
-  strcat( filename, ".flavia.msh" );
+  strcat( filename, print_gid_error_file ? "_flavia.msh" : ".flavia.msh" );
   if ( first_time_gid || task==-SEPARATE ) {
     ofstream outmesh( filename );
     outmesh.close();
@@ -195,7 +200,7 @@ long int print_gid_6( long int task, long int icontrol )
   outmesh.precision(TN_PRECISION);
 
   strcpy( filename, filename_with_number );
-  strcat( filename, ".flavia.res" );
+  strcat( filename, print_gid_error_file ? "_flavia.res" : ".flavia.res" );
   if ( first_time_gid || task==-SEPARATE ) {
     ofstream outres( filename );
     outres << "GiD Post Results File 1.0" <<endl;

@@ -7780,7 +7780,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_CALCUL],"post_calcul");
   type[POST_CALCUL] = INTEGER;
-  data_length[POST_CALCUL] = DATA_ITEM_SIZE;
+  data_length[POST_CALCUL] = 2*MCALCUL_PAIRS; // C138
   no_index[POST_CALCUL] = 1;
   fixed_length[POST_CALCUL] = 0;
   data_class[POST_CALCUL] = POST;
@@ -10437,14 +10437,14 @@ void db_initialize( long int dof_type[], long int dof_label[] )
 
   strcpy(name[POST_CALCUL_LIMIT],"post_calcul_limit");
   type[POST_CALCUL_LIMIT] = DOUBLE_PRECISION;
-  data_length[POST_CALCUL_LIMIT] = DATA_ITEM_SIZE;
+  data_length[POST_CALCUL_LIMIT] = 2*MCALCUL_PAIRS; // C138: two per pair
   fixed_length[POST_CALCUL_LIMIT] = 0;
   no_index[POST_CALCUL_LIMIT] = 1;
   data_class[POST_CALCUL_LIMIT] = POST;
 
   strcpy(name[POST_CALCUL_MULTIPLY],"post_calcul_multiply");
   type[POST_CALCUL_MULTIPLY] = DOUBLE_PRECISION;
-  data_length[POST_CALCUL_MULTIPLY] = DATA_ITEM_SIZE;
+  data_length[POST_CALCUL_MULTIPLY] = MCALCUL_PAIRS; // C138: one per pair
   fixed_length[POST_CALCUL_MULTIPLY] = 0;
   no_index[POST_CALCUL_MULTIPLY] = 1;
   data_class[POST_CALCUL_MULTIPLY] = POST;
@@ -10792,6 +10792,13 @@ long int db( long int idat, long int index, long int *ival,
            data_number==POST_LINE_DOF_CALCUL ||
            data_number==POST_QUADRILATERAL_DOF_CALCUL ) )
       db_data_length_increase( data_number, length );
+    if ( length>db_data_length(data_number) &&
+         !variable_length[data_number] && data_number==POST_CALCUL ) {
+      // C138: an input limit, as the Professional 02-08-2026 (300 pairs)
+      pri( "Error: too many unknown / operator pairs in post_calcul; the "
+        "maximum (MCALCUL_PAIRS in tochnog.h) is ", MCALCUL_PAIRS );
+      db_error( idat, index );
+    }
     if ( length>db_data_length(data_number) &&
          !variable_length[data_number] ) {
       pri( "Length too small of ", db_name(data_number) );

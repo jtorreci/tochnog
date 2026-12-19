@@ -804,7 +804,7 @@ void top( void )
                             VERSION_NORMAL ) ) {
                           long int pc_len = 0, pc_i = 0;
                           double pc_ddum[1];
-                          long int pc_ival[DATA_ITEM_SIZE];
+                          long int pc_ival[2*MCALCUL_PAIRS];
                           db( POST_CALCUL, 0, pc_ival, pc_ddum, pc_len,
                             VERSION_NORMAL, GET );
                           for ( pc_i=1; pc_i<pc_len; pc_i += 2 ) {
