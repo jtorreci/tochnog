@@ -2919,7 +2919,11 @@ run_ok "$T2026" convection_intpnt_apply_step1   # C73: CFL 0.4, face bridge, reg
 run_ok "$T2026" convection_intpnt_apply_rest1   # C73: v = 0, identity
 run_ok "$T2026" convection_intpnt_apply_2d1     # C73: distorted quad4 mesh, diagonal flow, regression
 run_ok "$T2026" convection_intpnt_apply_hex1    # C73: hex8, CFL 1 exact
-expected_error_ok "$T2026" convection_intpnt_apply_tria1   # C73: tria3 refused
+run_ok "$T2026" convection_intpnt_apply_tria1    # C73 general path: tria3 1 point, CFL 1 exact
+run_ok "$T2026" convection_intpnt_apply_tet1     # C73 general path: tet4 1 point, CFL 1 exact
+run_ok "$T2026" convection_intpnt_apply_prism1   # C73 general path: prism6 6 points, CFL 1 exact
+run_ok "$T2026" convection_intpnt_apply_mixed1   # C73 general path: quad4 + tria3 mesh, quads exact
+run_ok "$T2026" convection_intpnt_apply_tria_2d1 # C73 general path: distorted tria3, diagonal flow, regression
 run_ok "$T2026" validation1_steady1
 # F4 T6f C74 (2026-10-13): a breakdown that a direct retry (so.cc) solves
 #   is reported with ONE warning line per solve; the full "Error ...

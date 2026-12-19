@@ -38,8 +38,15 @@ follow the material (`mesh -follow_material`, `node_mesh`) and nodes with
 - Inside the region covered by the integration points of an element, the
   state is interpolated linearly between those points.
 - Between that region and a face, the state is blended with the integration
-  points of the neighbouring element across the face (and with the diagonal
-  neighbours at a corner).
+  points of the neighbouring elements:
+  - meshes of bar, quad and hex elements only (tensor path): direction by
+    direction with the neighbour across each face (and the diagonal
+    neighbour at a corner);
+  - meshes with any triangle, tetrahedron or prism (general path, every
+    element of the mesh): linear interpolation on a triangle (2D) or
+    tetrahedron (3D) of nearby integration points of the element and its
+    neighbours that contains the upstream point (the Delaunay one among the
+    nearest points).
 - All weights are non-negative, so the new state is a weighted average of old
   states: no new maximum or minimum appears. With a convex yield surface and
   the same hardening, a stress on or inside the surface stays admissible.
@@ -62,12 +69,15 @@ In effect the state at the inflow points is the inflow boundary condition.
 
 ## Limits
 
-- Elements: bar (1D), quad (2D) and hex (3D) Lagrange elements (`-bar2/3/4`,
-  `-quad4/6/9/16`, `-hex8/27/64`) with a tensor integration rule. A model
-  with another continuum element (triangles, tetrahedra, prisms) and the
-  record stops with
-  `Error: convection_intpnt_apply supports bar, quad and hex elements only`.
-  Interface elements are not convected.
+- Elements: bar, quad and hex Lagrange elements (`-bar2/3/4`,
+  `-quad4/6/9/16`, `-hex8/27/64`), triangles (`-tria3/6`), tetrahedra
+  (`-tet4/10`) and prisms (`-prism6/12/15/18`), with every integration rule
+  of these elements. Interface elements are not convected.
+- With one integration point per element (default `-tria3` and `-tet4`)
+  the step behaves like a first-order upwind scheme on the element
+  centroids: at 0.1 element per step a Gaussian pulse (sigma 1.6
+  elements) keeps 0.29 of its peak after 60 steps, against 0.44 with 2 x 2
+  points on quad4. Use long steps, or `-maximal` points.
 - Not convected: the damage effective stress, the undrained pressure and
   the initial hardsoil gammap records.
 - The nodal history dofs other than stress and kappa (plastic strains,
@@ -92,7 +102,9 @@ control_timestep 10 0.25 2.0
 Full examples: `validation-suite/test-2026/convection_intpnt_apply1.dat`
 (1D strip, exact at one element per step), `..._step1` (0.4 element per
 step), `..._rest1` (zero velocity), `..._2d1` (distorted quad4 mesh,
-diagonal flow), `..._hex1` (hex8), `..._tria1` (the error for triangles).
+diagonal flow), `..._hex1` (hex8), `..._tria1` (tria3), `..._tet1` (tet4),
+`..._prism1` (prism6), `..._mixed1` (quad4 and tria3 in one mesh),
+`..._tria_2d1` (distorted tria3 mesh, diagonal flow).
 
 ## Differences with the Professional version
 
