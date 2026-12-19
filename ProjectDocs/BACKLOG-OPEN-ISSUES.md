@@ -4674,6 +4674,31 @@ Original report:
 - **Cost**: usually none; 3 to 6 times slower when every point is at the apex
   of the cone in a group with a second law (worst case 0.7 s to 4.1 s).
 
+### C209. `db()` GET into caller buffers without a capacity: fixed record lengths and buffer constants (C138 discussion, 2026-12-19) — OPEN (maintainability)
+
+- **Found**: C138 raised the `post_calcul` pair limit by resizing records and
+  buffers (`MCALCUL_PAIRS`). The limit lives in three layers: the dense
+  record slots (`data_length` per record and index, `db_allocate()`); the
+  `db()` GET interface, which copies into a caller pointer without a
+  capacity (contract: the buffer holds `data_length` values,
+  `db_buffer_contract.md`, `scripts/audit_db_buffers.py`); and the fixed
+  caller buffers (`calcul[2*MCALCUL_PAIRS]`, `ncalc[MCALCUL]`,
+  `DATA_ITEM_SIZE` arrays). A short buffer is a latent overflow (the `-O2`
+  class of bugs).
+- **Proposal (owner, 2026-12-19)**: a vector accessor, for example
+  `std::vector<long> db_get_int( record, index, version )` /
+  `db_get_dbl(...)`, that also returns the `db_long` overflow (C129). Migrate
+  incrementally, module by module, first the visible limits (`post_calcul`,
+  `post_node`, the prints). Buffer constants (`MCALCUL`, `MCALCUL_START`,
+  `DATA_ITEM_SIZE` as a buffer size) then become input validation only
+  (a limit equal to the Professional, or none: class C extension).
+- **Keep**: the dense storage of nodal records (`NODE_DOF_CALCUL` per node);
+  growth stays with `db_data_length_increase()`. A vector per node would cost
+  one allocation per node.
+- **Size**: about 2600 `db()` and 1600 `array_*` calls; no single refactor.
+- **Severity**: LOW (no wrong result known; audit at 0). **Effort**: large,
+  incremental.
+
 ### C208. Hardsoil hardening with Eur != E50 stiffer in the Professional (E50/Eur study, 2026-12-18) — RESOLVED (2026-12-19)
 
 - **Found**: one axisymmetric hardsoil element in triaxial compression,
@@ -6131,6 +6156,7 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
+| C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
 | C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D); hex8 residual was lateral tension (class D HARDSOIL-TENSION), true triaxial = Professional | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
