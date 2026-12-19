@@ -7,8 +7,9 @@ history variable **abs(p)** (the maximum pressure history) of the
 Hardening-Soil model to the `node_dof` records. It is the switch of the
 elastic law between first loading (`E50`) and unloading/reloading
 (`Eur`): while the current |p| is the new maximum the material is on
-first loading, when |p| drops below the maximum (by more than 1e-10
-relative, since 2026-12-08) it is unloading.
+first loading, when |p| drops below the maximum (by more than 0.1 %
+in the step, since 2026-12-19, BACKLOG C208; 1e-10 relative before) it
+is unloading. The value is the largest |p| of the computed stress.
 
 This is the same concept as `materi_stress_pressure_history` (manual
 4.50), but each record has its own dof: `hshis` (Professional name,

@@ -63,16 +63,36 @@ skipped (never evaluate `cot(phi)` for `c = 0`). `phi` must be in
 
 **Loading/unloading switch**: the maximum |p| history dof
 (`materi_plasti_hardsoil_history` = the `hshis` dof at `hshis_indx`, an
-integration-point state since 2026-12-18: `set_stress()` raises it to
-`|p_est|` after the decision, `materi.cc` stores it; see
+integration-point state since 2026-12-18: since C208 (2026-12-19)
+`set_stress()` sets it at its end to `max(hshis_old, |p|)` of the
+returned stress, `materi.cc` stores it; see
 [materi_plasti_hardsoil_history](materi_plasti_hardsoil_history.md)). The decision
 uses the step pressure ESTIMATE `p_est = p_old + dp` with
 `dp = -mean(C:inc_ept)` evaluated with a TRIAL C built with the
 first-loading modulus (same pattern as
 `group_materi_elasti_stress_pressure_history_factor`, lot 6): this
-catches the FIRST unloading step. If
-`|p_est| < old_unknowns[hshis_indx] * (1 - 1e-10)` (C157) the material is unloading/reloading -> Eur/nuur, otherwise first loading
--> E50/nu50. `matrix_a4b` is NOT in-place safe (scratch `work`).
+catches the FIRST unloading step. With `h = old_unknowns[hshis_indx]`
+and the band `EPS_HS_INSIDE = 1e-3` (C208, 2026-12-19) the material is
+unloading/reloading -> Eur/nuur when `|p_est| < h (1 - 1e-3)` and the
+pressure of the stress of the previous global iteration
+(`new_unknowns`, stres_indx) is also below `h (1 - 1e-3)`, or when
+the step-start `|p_start| < h (1 - 1e-3)` and `|p_est| < h (1 - 1e-10)`
+(C157 tolerance); otherwise first loading -> E50/nu50. Before C208 any
+`|p_est| < h (1 - 1e-10)` took Eur: the estimate of a non-converged
+Newton iterate and the converged pressure of a plastic loading step
+scatter below the history by the equilibrium tolerance (up to 5e-4
+relative), so Eur was taken in loading steps and the result varied
+irregularly with the step size (`hardsoil_eur_switch_loading1`: q 24.97
+with 1000 steps against 24.756 analytic; now 24.749). The history was
+also raised to the iterate estimate, which could overshoot the converged
+pressure. The previous-iteration pressure is needed because `p_est`
+uses the total strain increment: plastic dilatancy (psi > 0) lowers it
+while the pressure rises (C208 verifier: psi 0.3, 200 steps, Eur taken
+1324 times in loading, q 237.52 against about 231.86;
+`hardsoil_eur_switch_dilatancy1`). Limitation: with small steps the
+first unloading steps keep E50 until |p| has dropped 1e-3 below the
+history (unload-reload probe, Eur unloading dq 45.00: 45.00 with dt
+2e-5, 44.34 with dt 1e-6; Professional 43.80 / 44.94). `matrix_a4b` is NOT in-place safe (scratch `work`).
 IEEE `-0.0` normalized (`p == 0. -> p = 0.`).
 
 **Clamps (documented decision)**: (1) base `<= 0` (very tensile sig3

@@ -4643,7 +4643,7 @@ Original report:
 - **Cost**: usually none; 3 to 6 times slower when every point is at the apex
   of the cone in a group with a second law (worst case 0.7 s to 4.1 s).
 
-### C208. Hardsoil hardening with Eur != E50 stiffer in the Professional (E50/Eur study, 2026-12-18) — OPEN
+### C208. Hardsoil hardening with Eur != E50 stiffer in the Professional (E50/Eur study, 2026-12-18) — RESOLVED (2026-12-19)
 
 - **Found**: one axisymmetric hardsoil element in triaxial compression,
   m 0, Eur = 3 E50 (stiffness independent of the stress, the E50/Eur
@@ -4660,6 +4660,39 @@ Original report:
   Professional by 0.66 % before failure (sigyy -245.27 / -246.90) and by
   1.3 % with psi 0.8 at 2 % strain (-364.87 / -369.79), while Eur = E50
   agrees to 1e-5. The dilatancy is therefore not the cause.
+- **Cause** (probes 2026-12-19): not the law. One element, m 0, E50
+  30000, Eur 90000, axial strain 0.001 with 5 / 20 / 50 / 200 / 1000
+  steps: GNU q 24.04 / 24.00 / 24.68 / 24.27 / 24.97, Professional
+  29.98 / 26.35 / 25.48 / 25.42 / 28.06; neither converges with the step
+  size. The effective elastic modulus (q over the elastic axial strain)
+  is 30000 to 30330 in the GNU and 31000 to 39800 in the Professional:
+  both take Eur in loading steps. In the GNU (instrumented scratch
+  build) the E50/Eur decision compared the pressure estimated from each
+  Newton iterate with the history; on the virgin path a non-converged
+  iterate dipped below it (632 of 12000 evaluations took Eur with 1000
+  steps, some in the last iteration). The history itself was raised to
+  the iterate estimate and could overshoot the converged pressure, and
+  the converged pressure of a plastic loading step scatters below the
+  history by the equilibrium tolerance (up to 5e-4 relative).
+- **Fix** (owner: "hagas determinista el criterio GNU"): `stress.cc`
+  Eur when `|p_est| < hshis (1 - 1e-3)`, or when the step-start
+  `|p_start| < hshis (1 - 1e-3)` and `|p_est| < hshis (1 - 1e-10)`
+  (band `EPS_HS_INSIDE`); `hshis` = `max(old, |p|)` of the returned
+  stress at the end of `set_stress()`. A band on the step-start pressure
+  alone delayed the first unloading step (`mhardsoil_unload` failed).
+  Verifier blocker (dilatancy): the estimate uses the total strain
+  increment, so with psi 0.2 - 0.3 it fell in loading and Eur was taken
+  (psi 0.3, 200 steps: q 237.52 against 231.86 converged); Eur on the
+  virgin path now also needs the pressure of the previous global
+  iteration below the band (psi 0.3: 230.29 / 231.48 / 231.86 for 50 /
+  200 / 2000 steps; test `hardsoil_eur_switch_dilatancy1`). Limitation:
+  with small steps an unloading keeps E50 until |p| has dropped 1e-3
+  below the history (dq 44.34 instead of 45.00 with dt 1e-6).
+  New test `hardsoil_eur_switch_loading1` (1000 steps, sigyy -124.756
+  analytic), RED on master (-124.97). Result: q 24.04 / 23.89 / 24.67 /
+  24.749 for 5 / 20 / 200 / 1000 steps (the coarse-step error is the
+  step-start hardening of C157). The Professional stays step-size
+  dependent: class D row HARDSOIL-EUR-SWITCH-NOISE.
 - **Severity**: LOW (8 % at small strain, 0.5 % near failure).
   **Effort**: medium (probe first).
 
@@ -6024,7 +6057,7 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
-| C208 | E50/Eur study (2026-12-18) | OPEN: with Eur != E50 the Professional hardsoil hardening is stiffer (q 26.83 against 24.16 at axial strain 0.001, m 0) | LOW | medium |
+| C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
 | C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D) | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
 | C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |

@@ -12,10 +12,11 @@
   `materi_stress_pressure_history`, whose basename stays `sph`.
 - **Update** (since 2026-12-18, HSHIS-NON-HARDSOIL): an integration-point
   state, as `materi_plasti_cap1_history`. `set_stress()` (`stress.cc`),
-  in a group with `group_materi_elasti_hardsoil`, raises it to the
-  estimated `|p_est|` of the E50/Eur decision when larger; it starts from
-  the value of the previous iteration of the step (`elem.cc`, from
-  `element_intpnt_dof`, the step-start value at the first iteration).
+  in a group with `group_materi_elasti_hardsoil`, sets it at its end to
+  `max(hshis_old, |p|)` of the returned stress (C208, 2026-12-19; before,
+  the largest estimate `|p_est|` of the E50/Eur decision over the
+  iterations of the step, which could overshoot the converged pressure
+  and put the next loading step inside the history).
   Elsewhere it keeps its value. `materi()` (`materi.cc`) adds the lumped
   increment `volume * w_rec * (new - old) / dtime` to the element
   right-hand side.
