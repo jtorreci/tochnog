@@ -7638,6 +7638,15 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_length[GLOBAL_ELEMENT_DOF_FROM_NODE_DOF] = 1;
   no_index[GLOBAL_ELEMENT_DOF_FROM_NODE_DOF] = 1;
 
+  // convection_intpnt_apply (C73, GNU extension): -yes convects the
+  // integration-point state with the material velocity on a mesh fixed in
+  // space (map.cc convect_intpnt_state), -no (default) keeps it at the
+  // points, as the Professional 02-08-2026.
+  strcpy(name[CONVECTION_INTPNT_APPLY],"convection_intpnt_apply");
+  type[CONVECTION_INTPNT_APPLY] = INTEGER;
+  data_length[CONVECTION_INTPNT_APPLY] = 1;
+  no_index[CONVECTION_INTPNT_APPLY] = 1;
+
   // global_node_dof_empty (manual Professional 6.552): -yes (default) sets
   // the dofs of a node that is only connected to empty elements to zero
   // (bounda.cc node_dof_empty_apply).

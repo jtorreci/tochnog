@@ -2092,6 +2092,9 @@ enum {
   MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER,
   FIRST,
   SECOND,
+  // convection_intpnt_apply -yes / -no (C73, 2026-12-19, GNU extension);
+  // appended.
+  CONVECTION_INTPNT_APPLY,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
@@ -2973,6 +2976,7 @@ long int  data_item_value( long int name, long int index, long int number,
 long int  control_timestep_until_reached( long int icontrol );
 long int  materi_memory_default( void );
 long int  convection_apply_switch( void );
+void      convect_intpnt_state( double dtime );
 void      node_options_mesh( long int inod, long int options_mesh[],
             long int node_mesh[] );
 long int  materi_apply_gate_off( long int global_item, long int control_item );

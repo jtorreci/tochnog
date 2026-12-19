@@ -745,6 +745,10 @@ void top( void )
                       step_start( YES, &options_solver, dtime, time_current );
                       db_delete( CONTROL_EIGEN_VALUES, VERSION_NORMAL );
                       db_delete( NODE_EIGEN, VERSION_NORMAL );
+                      // C73: convection_intpnt_apply -yes carries the
+                      // integration-point state along the characteristics
+                      // of this step (convection, then the material update)
+                      convect_intpnt_state( dtime );
                       db_version_copy( VERSION_NORMAL, VERSION_NEW );
                       // C178 (2026-12-10): the first time step of a
                       // control_timestep index starts its iterations from

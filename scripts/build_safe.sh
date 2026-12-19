@@ -1913,6 +1913,7 @@ run_ok "$T2026" hardsoil_failure_plane_strain1
 run_ok "$T2026" hardsoil_failure_eur1
 run_ok "$T2026" hardsoil_eur_switch_loading1
 run_ok "$T2026" hardsoil_eur_switch_dilatancy1
+run_ok "$T2026" hardsoil_true_triaxial1
 run_ok "$T2026" hardsoil_failure_psi_large1
 run_ok "$T2026" hardsoil_asymptote1
 run_ok "$T2026" hardsoil_isochoric_switch1
@@ -2913,6 +2914,12 @@ run_ok "$T2026" stokes_default1
 run_ok "$T2026" stokes_group1
 run_ok "$T2026" stokes_group2
 run_ok "$T2026" convected_stress_recovery1
+run_ok "$T2026" convection_intpnt_apply1        # C73 (2026-12-19): IP state convected, CFL 1 exact (GNU extension)
+run_ok "$T2026" convection_intpnt_apply_step1   # C73: CFL 0.4, face bridge, regression
+run_ok "$T2026" convection_intpnt_apply_rest1   # C73: v = 0, identity
+run_ok "$T2026" convection_intpnt_apply_2d1     # C73: distorted quad4 mesh, diagonal flow, regression
+run_ok "$T2026" convection_intpnt_apply_hex1    # C73: hex8, CFL 1 exact
+expected_error_ok "$T2026" convection_intpnt_apply_tria1   # C73: tria3 refused
 run_ok "$T2026" validation1_steady1
 # F4 T6f C74 (2026-10-13): a breakdown that a direct retry (so.cc) solves
 #   is reported with ONE warning line per solve; the full "Error ...

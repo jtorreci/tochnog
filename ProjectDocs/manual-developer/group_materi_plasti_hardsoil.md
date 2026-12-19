@@ -49,6 +49,12 @@ g = q + sin(psi_m)*(sig_max + sig_min)                 (plastic potential, C207)
   for `q < qa`, continuous and positive beyond the asymptote, so a trial
   with `q >= qa` is returned (before: `f = DBL_MAX/1.e6`, the point
   stayed elastic). `qa <= 0` -> db_error; base `<= 0` -> `NO_YIELD_F`.
+  Base `<= 0` (sig3 at or beyond the tensile apex `c*cot(phi)`, every
+  state of a cohesionless soil with a tensile principal stress) is
+  outside the law: the point stays elastic and may carry tension (use a
+  tension cut-off). The Professional 02-08-2026 is erratic there (class D
+  HARDSOIL-TENSION): it yields some tensile states of a cohesionless soil
+  and not others, and one probe diverges to sigzz +2690.
 - **gamma_p (C157, = Professional 02-08-2026)**: `|eps1 - eps2 - eps3|`
   of the principal values of the hardsoil plastic strain dof
   (`hsepp_indx`, components `hsepp_indx + k*nder`, k = xx xy xz yy yz
