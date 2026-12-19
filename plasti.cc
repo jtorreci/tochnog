@@ -250,6 +250,137 @@ long int mohr_coul_hs_data( long int element, long int gr,
   return 1;
 }
 
+// hardsoil_q - shear stress q = sig1 - sig3 of group_materi_plasti_hardsoil,
+// the difference of the extreme principal stresses (C207, 2026-12-19).
+// Professional 02-08-2026, plane strain biaxial: sigyy stops at -100 - qf
+// with the intermediate stress -189.6 and no plastic strain in its
+// direction, so the law works on the principal stresses (Mohr-Coulomb),
+// not on the von Mises invariant (used before; both are sig1 - sig3 in a
+// triaxial state). s_sum returns sig_max + sig_min, the volumetric part of
+// the plastic potential.
+static double hardsoil_q( double sig[], double &s_sum )
+
+{
+  long int i=0;
+  double sig_princ[MDIM], s_max=0., s_min=0.;
+
+  yield_principal_stresses( sig, sig_princ );
+  s_max = s_min = sig_princ[0];
+  for ( i=1; i<MDIM; i++ ) {
+    s_max = scalar_dmax( s_max, sig_princ[i] );
+    s_min = scalar_dmin( s_min, sig_princ[i] );
+  }
+  s_sum = s_max + s_min;
+  return s_max - s_min;
+}
+
+// hardsoil_failure - failure shear stress qf of group_materi_plasti_hardsoil
+// and the sine of the friction angle used in it. sig3 is the largest
+// algebraic principal stress (the manual's minor principal stress).
+// group_materi_plasti_bounda (manual 6.686, C115): on a wall phi and c are
+// reduced by the wall factor in qf only; the moduli E50 / Eur keep the input
+// phi and c (Professional 02-08-2026, other/hardsoil1 with the inner edge as
+// wall: = phi times 2/3 for c 0; with c 10 the explicit reduction also
+// changes E50 / Eur).
+static double hardsoil_failure( double phi, double c,
+  long int plasti_on_boundary, double sig3, double &sin_phi_f )
+
+{
+  double phi_f = phi, c_f = c, base_f = 0.;
+
+  if ( plasti_on_boundary ) {
+    phi_f = phi * BOUNDARY_REDUCTION_FACTOR;
+    c_f = c * BOUNDARY_REDUCTION_FACTOR;
+  }
+  base_f = -sig3;
+  if ( c_f!=0. ) base_f += c_f * cos(phi_f) / sin(phi_f);
+  sin_phi_f = sin(phi_f);
+  return 2. * sin_phi_f * base_f / ( 1. - sin_phi_f );
+}
+
+// hardsoil_sin_psi_mobilized - sine of the mobilized dilatancy angle of
+// group_materi_plasti_hardsoil (C207, 2026-12-19), the stress-dilatancy
+// relation of Rowe as used by Schanz et al. (1999):
+//   sin psi_m = ( sin phi_m - sin phi_cv ) / ( 1 - sin phi_m sin phi_cv ),
+//   sin phi_cv = ( sin phi - sin psi ) / ( 1 - sin phi sin psi ),
+// zero below phi_cv (no plastic contraction) and psi at failure. The
+// mobilized friction follows from q = 2 sin phi_m (sig3 + c cot phi) /
+// (1 - sin phi_m), so sin phi_m = q s / ( q s + qf (1 - s) ) with s =
+// sin phi; it is capped at s (sin psi_m at most sin psi). Professional
+// 02-08-2026, axisymmetric triaxial with psi 0 / 5 / 17.2 degrees: the
+// plastic strain increments follow this relation within 1 %.
+static double hardsoil_sin_psi_mobilized( double q, double qf,
+  double sin_phi, double psi )
+
+{
+  double sin_psi = sin(psi), sin_m = 0., sin_cv = 0., result = 0.;
+
+  if ( q<=0. || qf<=0. || sin_phi>=1. ) return 0.;
+  sin_m = q*sin_phi / ( q*sin_phi + qf*(1.-sin_phi) );
+  if ( sin_m>sin_phi ) sin_m = sin_phi;
+  sin_cv = ( sin_phi - sin_psi ) / ( 1. - sin_phi*sin_psi );
+  result = ( sin_m - sin_cv ) / ( 1. - sin_m*sin_cv );
+  if ( result<0. ) result = 0.;
+  return result;
+}
+
+// hardsoil_flow_dir - gradient of the plastic potential g = q + sin_psi
+// (sig_max + sig_min) of group_materi_plasti_hardsoil, q = sig_max -
+// sig_min, from the eigenvectors: d sig_k / d sig = v_k v_k. Near an edge
+// of the Mohr-Coulomb pyramid (two principal stresses closer than
+// EPS_HS_EDGE of q) are an edge and share the flow equally; the weights
+// are symmetric in the three values (a middle value picked by index got
+// weight from both sides near an isotropic state). A one-sided gradient (central
+// difference, or an exact-tie test with a 1e-5 band) put all the flow on
+// the larger of two values that differ by round-off or by the E50/Eur
+// switch, and the axisymmetric triaxial field grew lopsided (Eur = 3 E50:
+// sigxx -94.7, sigzz -116.1 instead of -100; C207 verifier). Fixed 1e-2.
+#define EPS_HS_EDGE 1.e-2
+static void hardsoil_flow_dir( double sig[], double sin_psi, double dir[] )
+
+{
+  long int i=0, j=0, k=0, nrot=0;
+  double a[MDIM*MDIM], d[MDIM], v[MDIM*MDIM], band=0., d_max=0.,
+    d_min=0., sum_max=0., sum_min=0., w_max[MDIM], w_min[MDIM];
+
+  for ( i=0; i<MDIM; i++ )
+    for ( j=0; j<MDIM; j++ )
+      a[i*MDIM+j] = 0.5*( sig[i*MDIM+j] + sig[j*MDIM+i] );
+  matrix_jacobi( a, MDIM, d, v, &nrot );
+  d_max = d_min = d[0];
+  for ( i=0; i<MDIM; i++ ) {
+    d_max = scalar_dmax( d_max, d[i] );
+    d_min = scalar_dmin( d_min, d[i] );
+  }
+  band = EPS_HS_EDGE*( d_max - d_min );
+    // weight of each principal direction in d sig_max / d sig and
+    // d sig_min / d sig: equal shares for the values within band of the
+    // extreme one. A tie, not a linear blend: a blend gave the slightly
+    // larger of two lateral stresses slightly more flow, and with psi >
+    // phi the difference grew (verifier probe, sigxx -229 against the cell
+    // pressure -100). Symmetric in the three values. The band is a fraction
+    // of q = sig_max - sig_min, so the two extremes never share and the
+    // shear part of the flow does not vanish near an isotropic state (a
+    // band of the stress size gave 1/3 each there and, with psi > phi,
+    // pure dilation that could not reduce q: tension, verifier probe)
+  for ( k=0; k<MDIM; k++ ) {
+    w_max[k] = w_min[k] = 0.;
+    if ( d_max-d[k]<=band ) w_max[k] = 1.;
+    if ( d[k]-d_min<=band ) w_min[k] = 1.;
+    sum_max += w_max[k]; sum_min += w_min[k];
+  }
+  for ( k=0; k<MDIM; k++ ) {
+    w_max[k] /= sum_max; w_min[k] /= sum_min;
+  }
+  for ( i=0; i<MDIM; i++ )
+    for ( j=0; j<MDIM; j++ ) {
+      dir[i*MDIM+j] = 0.;
+      for ( k=0; k<MDIM; k++ )
+        dir[i*MDIM+j] += ( (1.+sin_psi)*w_max[k] - (1.-sin_psi)*w_min[k] ) *
+          v[i*MDIM+k]*v[j*MDIM+k];
+    }
+}
+
 void plasti_rule( long int element, long int gr, 
   long int plasti_on_boundary, double user_data[],
   double new_unknowns[], double new_grad_new_unknowns[],
@@ -654,11 +785,9 @@ void plasti_rule( long int element, long int gr,
         // minor principal stress in the manual (compression-positive)
         // convention: sig3_manual = -sig3_code + c*cot(phi),
         // sig3_code = largest algebraic eigenvalue (least compressive).
-        // Flow: associative (the flow direction is the numerical
-        // gradient of f, computed by the driver with central
-        // differences: the law only defines f; psi is accepted for
-        // input compatibility and documented as pending for the
-        // non-associative flow potential).
+        // q is capped at qf (Mohr-Coulomb failure). Flow: the gradient
+        // of q plus the volumetric part of the mobilized dilatancy angle
+        // (Rowe, from psi; C207), added in GET_FLOW_RULE_GRAD.
       phi = plasti_data[0];
       c = plasti_data[1];
       hs_Rf = plasti_data[3];
@@ -750,37 +879,24 @@ void plasti_rule( long int element, long int gr,
         db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
           &hs_gp_extra, ldum, VERSION_NORMAL, GET_IF_EXISTS );
         gammap += hs_gp_extra;
-          // equivalent shear stress (same invariant as cap1)
-        q = sqrt(
-          0.5*( scalar_square(sig[0]-sig[4])+
-                scalar_square(sig[4]-sig[8])+
-                scalar_square(sig[0]-sig[8]) ) +
-          3.*( scalar_square(sig[1]) +
-               scalar_square(sig[2]) +
-               scalar_square(sig[5]) ) );
-        // group_materi_plasti_bounda (manual 6.686, C115): on a wall
-        // phi and c are reduced by the wall factor in the failure stress
-        // qf only; the moduli E50 / Eur keep the input phi and c, and psi
-        // is not used (Professional 02-08-2026, other/hardsoil1 with the
-        // inner edge as wall: = phi times 2/3 with psi unchanged for
-        // c 0; with c 10 the explicit reduction also changes E50 / Eur)
-        double hs_phi_f = phi, hs_base_f = hs_base;
-        if ( plasti_on_boundary ) {
-          hs_phi_f = phi * plasti_on_boundary_factor;
-          double hs_c_f = c * plasti_on_boundary_factor;
-          hs_base_f = -hs_sig3;
-          if ( hs_c_f!=0. )
-            hs_base_f += hs_c_f * cos(hs_phi_f) / sin(hs_phi_f);
-        }
-        hs_qf = 2. * sin(hs_phi_f) * hs_base_f / ( 1. - sin(hs_phi_f) );
+        q = hardsoil_q( sig, rdum );
+        hs_qf = hardsoil_failure( phi, c, plasti_on_boundary, hs_sig3, rdum );
         hs_qa = hs_qf / hs_Rf;
           // yield function multiplied by (1 - q/qa) > 0 (C157): the same
           // surface for q < qa, continuous and positive beyond the
           // asymptote, so a trial with q >= qa is returned (the
           // Professional does; before, f = DBL_MAX/1e6 there and the
-          // point stayed elastic). Flow: purely deviatoric, the gradient
-          // of q (Professional: no plastic volume change, psi ignored).
+          // point stayed elastic).
         f_yield = q/hs_E50 - ( 1. - q/hs_qa ) * ( 2.*q/hs_Eur + gammap );
+          // failure surface (C207, 2026-12-19): q is capped at qf, the
+          // Mohr-Coulomb failure stress in a triaxial state (Professional
+          // 02-08-2026: sigyy -369.0125 = -100 - qf in an axisymmetric
+          // triaxial test, the hyperbola alone passed it). Scaled by E50
+          // to the strain units of the hyperbola; f is their maximum.
+        f_yield = scalar_dmax( f_yield, ( q - hs_qf ) / hs_E50 );
+          // flow: the gradient of q = sig1 - sig3; the dilatancy part of
+          // the mobilized dilatancy angle is added in GET_FLOW_RULE_GRAD
+          // (hardsoil_sin_psi_mobilized, at the step-start stress)
         f_flow = q;
       }
       if ( task==GET_YIELD_RULE ) {
@@ -1811,6 +1927,40 @@ void plasti_rule( long int element, long int gr,
         double sym = 0.5*(dir[i*MDIM+j]+dir[j*MDIM+i]);
         dir[i*MDIM+j] = dir[j*MDIM+i] = sym;
       }
+    }
+      // group_materi_plasti_hardsoil (C207, 2026-12-19): the Mohr-Coulomb
+      // plastic potential with the mobilized dilatancy angle, g = q +
+      // sin(psi_m) (sig_max + sig_min), q = sig_max - sig_min; in a
+      // triaxial state -eps_lateral/eps_axial = (1 + sin psi_m)/(2 (1 -
+      // sin psi_m)), and no plastic strain along the intermediate stress
+      // (Professional 02-08-2026). The gradient is analytic, with psi_m
+      // held fixed (hardsoil_flow_dir); it replaces the numerical one.
+      // psi_m follows the step-start stress (materi_stress of
+      // new_unknowns, set to the step-start value by set_stress), not the
+      // elastic trial, which is beyond the surface and gave psi_m = psi
+      // long before failure.
+    if ( plasti_type==GROUP_MATERI_PLASTI_HARDSOIL &&
+         get_group_data( GROUP_MATERI_PLASTI_HARDSOIL, gr, element,
+           new_unknowns, plasti_data, length, GET_IF_EXISTS ) ) {
+      double hs_sin_phi = 0., hs_sin_psi = 0., hs_q = 0., hs_qf_dir = 0.,
+        hs_sig3_dir = 0., hs_sig[MDIM*MDIM], hs_sum = 0.;
+      long int hs_k = 0;
+      array_move( sig, hs_sig, MDIM*MDIM );
+      if ( materi_stress ) {
+        for ( idim=0; idim<MDIM; idim++ )
+          for ( jdim=idim; jdim<MDIM; jdim++ ) {
+            hs_sig[idim*MDIM+jdim] = hs_sig[jdim*MDIM+idim] =
+              new_unknowns[stres_indx+hs_k*nder];
+            hs_k++;
+          }
+      }
+      hs_q = hardsoil_q( hs_sig, hs_sum );
+      hs_sig3_dir = 0.5*( hs_sum + hs_q );
+      hs_qf_dir = hardsoil_failure( plasti_data[0], plasti_data[1],
+        plasti_on_boundary, hs_sig3_dir, hs_sin_phi );
+      hs_sin_psi = hardsoil_sin_psi_mobilized( hs_q, hs_qf_dir, hs_sin_phi,
+        plasti_data[2] );
+      hardsoil_flow_dir( sig, hs_sin_psi, dir );
     }
   }
 

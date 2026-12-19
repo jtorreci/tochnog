@@ -55,8 +55,15 @@ control_reset_dof 1 -sigxx -sigyy -sigzz
 control_reset_value_constant 1 -1000000
 control_timestep 20 0.02 1.
 control_timestep_iterations 20 5
+(
+C207 (2026-12-19): the hardsoil law got the Mohr-Coulomb failure surface,
+q = sig1 - sig3 and Rowe dilatancy from psi. sigxx -1917273.57 ->
+-1781156.74, sigyy -513173.28 -> -522724.04. Not a Professional
+reference: the Professional 02-08-2026 gives sigyy +1.047e6 (tension)
+for this model.
+)
 target_item 1 -node_dof 1 -sigxx
-target_value 1 -1917273.57 5.
+target_value 1 -1781156.74 5.
 target_item 2 -node_dof 1 -sigyy
-target_value 2 -513173.28 5.
+target_value 2 -522724.04 5.
 end_data

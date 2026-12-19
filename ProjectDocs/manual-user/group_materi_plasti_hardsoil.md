@@ -11,13 +11,14 @@ f = q/(E50*(1 - q/qa)) - 2*q/Eur - gamma_p
 ```
 
 (computed as `q/E50 - (1 - q/qa)*(2*q/Eur + gamma_p)`, the same surface,
-so that a stress beyond the asymptote `q >= qa` is also returned)
+so that a stress beyond the asymptote `q >= qa` is also returned),
+together with the Mohr-Coulomb failure surface `q = qf` (see below),
 
 with
 
-- `q` the equivalent shear stress
-  `q = sqrt(0.5*[(s11-s22)^2 + (s22-s33)^2 + (s33-s11)^2] +
-  3*(s12^2 + s23^2 + s31^2))`;
+- `q = sig1 - sig3` the difference of the largest and the smallest
+  principal stress (before 2026-12-19 the von Mises invariant, which is
+  the same in a triaxial state);
 - `E50`, `Eur` the power-law moduli of
   [`group_materi_elasti_hardsoil`](group_materi_elasti_hardsoil.md)
   evaluated at the CURRENT minor principal stress (coupled
@@ -39,10 +40,25 @@ with `sig3` the minor principal stress in the manual (compression
 positive) convention (`sig3_manual = -(largest algebraic eigenvalue) +
 c*cot(phi)` in this tension-positive code, see the elastic page).
 
-The flow is **purely deviatoric**: the plastic strain increment follows
-the gradient of `q`, so plastic flow does not change the volume. The
-parameter `psi` (dilatancy angle) is accepted but has no effect, as in
-the Professional 02-08-2026.
+**Failure.** `q` never exceeds `qf`: once the hyperbola reaches `qf`
+the stress stays on the Mohr-Coulomb surface (in a drained triaxial test
+`sig1 - sig3` stops at `qf`).
+
+**Flow and dilatancy.** The plastic strain follows the Mohr-Coulomb
+potential `g = q + sin(psi_m)*(sig1 + sig3)` with the mobilized
+dilatancy angle of Rowe (Schanz et al. 1999):
+
+```
+sin(psi_m)  = (sin(phi_m) - sin(phi_cv)) / (1 - sin(phi_m)*sin(phi_cv))
+sin(phi_cv) = (sin(phi) - sin(psi)) / (1 - sin(phi)*sin(psi))
+sin(phi_m)  = (sig1 - sig3) / (sig1 + sig3 + 2*c*cot(phi))   (compression positive)
+```
+
+`psi_m` is 0 below `phi_cv` (no plastic contraction) and reaches `psi` at
+failure. The plastic strain lies in the plane of the largest and the
+smallest principal stress: nothing along the intermediate one. With
+`psi = 0` the flow is isochoric. `psi_m` uses the stress at the start of
+the step.
 
 The hardening variable is `gamma_p = |eps1 - eps2 - eps3|`, from the
 principal values of the hardsoil plastic strain
@@ -91,7 +107,7 @@ was the hardening variable and was required). The history dof is named
 |---|-----------|---------|
 | 1 | `phi` | Maximum friction angle (radians, `0 < phi < pi/2`) |
 | 2 | `c` | Cohesion |
-| 3 | `psi` | Maximum dilatancy angle (radians, accepted, no effect: the flow is deviatoric) |
+| 3 | `psi` | Dilatancy angle at failure (radians); gives `phi_cv` of the mobilized dilatancy |
 | 4 | `Rf` | Failure ratio, `0 < Rf` (typically 0.9) |
 
 ## Validation
@@ -116,13 +132,27 @@ relative).
 - `test-2026/hardsoil_isochoric_switch1`: isochoric loading keeps `E50`
   in every step (the loading/unloading switch has a 1e-10 relative
   tolerance).
-- Professional example `hardsoil1` (axisymmetric, medium hardsoil): node
-  1 `sigyy -368.81` (Professional `-369.01`).
+- `test-2026/hardsoil_failure_dilatancy1`: axisymmetric drained
+  triaxial test, `psi` 0.3: `sigyy` stops at `-100 - qf = -369.0125` and
+  the lateral plastic strain is `0.0358123` (Professional the same to
+  all printed digits; before 2026-12-19 the GNU passed `qf` and gave the
+  isochoric `0.0205165`).
+- `test-2026/hardsoil_failure_plane_strain1`: the same in plane strain:
+  `sigzz -189.581`, `eppxx 0.0734510`, `eppzz 0` (Professional `-189.581`,
+  `0.0734509`, `0`).
+- `test-2026/hardsoil_failure_eur1` (Eur = 3 E50) and
+  `hardsoil_failure_psi_large1` (psi 0.8 > phi): the lateral stresses stay
+  at the cell pressure; `sigyy -368.464` / `-369.0125` (Professional
+  `-368.464` / `-369.0125`).
 
 ## Differences with the Professional version
 
-- None known for the plastic law since 2026-12-08 (C157: gamma_p, flow,
-  asymptote and history name aligned with the Professional).
+- Failure surface, `q = sig1 - sig3` and dilatancy aligned with the
+  Professional on 2026-12-19 (C207); before, the GNU passed `qf`, used
+  the von Mises `q` and ignored `psi`. The Professional manual describes
+  only the hyperbola; the binary behaves as the standard HS model.
+- The stiffness follows the minor principal stress as in the manual; the
+  Professional follows the major one (class D HARDSOIL-STIFF-BASE).
 - The Professional switches E50 / Eur on round-off when `|p|` stays at
   its maximum (isochoric loading with small steps); the GNU uses a
   tolerance (DIVERGENCES class D HARDSOIL-SWITCH-ROUNDOFF).

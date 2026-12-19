@@ -115,6 +115,12 @@ control_print                               10 -time_current -post_point_dof -po
 control_print_history                       10 -post_point_dof 1 -sigyy -post_point_dof_calcul 1 0
 )
 
+(
+C207 (2026-12-19): the hardsoil law got the Mohr-Coulomb failure surface,
+q = sig1 - sig3 and Rowe dilatancy from psi (= Professional in triaxial and
+plane strain tests). Target -221.19846149 -> -221.31368935, closer to the
+Professional -224.439 (the wall case keeps its own difference, C115).
+)
 target_item 0 -node_dof 1 -sigyy
-target_value 0 -221.19846149 1.e-5
+target_value 0 -221.31368935 1.e-5
 end_data

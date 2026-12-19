@@ -2982,6 +2982,13 @@ void set_stress( long int element, long int gr,
   if ( hs_plasti_present && materi_strain_plasti_hardsoil )
     for ( long int hs_k=0; hs_k<6; hs_k++ )
       hist_unknowns[hsepp_indx+hs_k*nder] = old_unknowns[hsepp_indx+hs_k*nder];
+  // C207 (2026-12-19): the mobilized dilatancy angle of the hardening-soil
+  // flow reads the step-start stress (Professional 02-08-2026: triaxial
+  // plastic strains equal to all printed digits; the current iterate gave
+  // up to 0.1 %, the elastic trial psi_m = psi long before failure)
+  if ( hs_plasti_present && materi_stress )
+    for ( long int hs_k=0; hs_k<6; hs_k++ )
+      hist_unknowns[stres_indx+hs_k*nder] = old_unknowns[stres_indx+hs_k*nder];
     // C119 (2026-12-13): with Lade elasticity the elastic trial that gives
     // the flow direction uses the Lade stiffness of the END-of-step stress
     // (the returned stress), not of the trial stress. A converged

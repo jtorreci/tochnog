@@ -6,9 +6,15 @@
   `GROUP_MATERI_PLASTI_CAP1` block. It reads the group record
   `GROUP_MATERI_PLASTI_HARDSOIL` (DOUBLE, fixed length 4) and
   implements both `GET_YIELD_RULE` and `GET_FLOW_RULE` for
-  `plasti_type == -NONE` and for the explicit type. Flow `f_flow = q`
-  (deviatoric, C157); the driver takes the gradients by central finite
-  differences.
+  `plasti_type == -NONE` and for the explicit type. `f_flow = q`; the
+  flow direction is replaced in the `GET_FLOW_RULE_GRAD` branch by the
+  analytic `hardsoil_flow_dir()` (C207, see below).
+- **Helpers (C207, 2026-12-19)**, static in `plasti.cc` before
+  `plasti_rule()`: `hardsoil_q()` (`sig_max - sig_min` from
+  `yield_principal_stresses()`, plus `sig_max + sig_min`),
+  `hardsoil_failure()` (qf with the wall reduction of
+  `group_materi_plasti_bounda`), `hardsoil_sin_psi_mobilized()` (Rowe),
+  `hardsoil_flow_dir()` (eigenvector gradient, `matrix_jacobi`).
 - **Keywords** registered in `database.cc`:
   - `group_materi_plasti_hardsoil` (DOUBLE, length 4, required
     GROUP_TYPE): `phi c psi Rf`.
@@ -24,9 +30,11 @@
 
 ```
 f = q/(E50*(1 - q/qa)) - 2*q/Eur - gamma_p
-q = sqrt(0.5*[(s11-s22)^2 + (s22-s33)^2 + (s33-s11)^2] + 3*(s12^2+s23^2+s31^2))
+f_cap = (q - qf)/E50                                   (C207, f = max of both)
+q = sig_max - sig_min                                  (C207; von Mises before)
 qa = qf/Rf
 qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulomb at failure)
+g = q + sin(psi_m)*(sig_max + sig_min)                 (plastic potential, C207)
 ```
 
 - **sig3**: same mapping as the elastic block (largest algebraic
@@ -57,9 +65,36 @@ qf = 2*sin(phi)*(sig3 + c*cot(phi))/(1 - sin(phi))     (derived from Mohr-Coulom
   initial kap or epp has no effect). Before C157: the
   `materi_plasti_kappa` dof (`int sqrt(0.5 deps_p:deps_p)`) plus the
   return's own increment.
-- **Flow (C157)**: `f_flow = q`, purely deviatoric; `psi` is read and
-  ignored (Professional: psi 0 and 0.2 give identical results). Before:
-  associative, which added a volumetric part for `m > 0`.
+- **Failure cap (C207, 2026-12-19)**: `f = max(f_hyperbola, (q - qf)/E50)`
+  (scaled to the strain units of the hyperbola). Professional 02-08-2026:
+  `sigyy = -100 - qf` exactly in an axisymmetric triaxial test; in plane
+  strain also, with `sigzz` intermediate, so the cap is Mohr-Coulomb on
+  the principal stresses and `q = sig_max - sig_min` everywhere in the law.
+- **Flow (C207)**: gradient of `g = q + sin(psi_m)(sig_max + sig_min)`,
+  analytic: `d sig_k / d sig = v_k v_k` (Jacobi eigenvectors). Two
+  principal stresses closer than `EPS_HS_EDGE` (1e-2) of `q` to the
+  largest (or the smallest) one are an edge and share its flow equally;
+  the weights are symmetric in the three values. History of the choice
+  (C207 verifier probes, all axisymmetric triaxial): the central difference
+  gave sigyy -366.5 instead of -369.0; a tie band of 1e-5 of the stress
+  size gave a lopsided field with Eur = 3 E50 (sigxx -94.7, sigzz -116.1);
+  a band of the stress size shared the shear between all three directions
+  near an isotropic state, and a linear blend amplified small lateral
+  differences; both diverged with psi > phi (sigxx -229 against the cell
+  pressure -100). Tests `hardsoil_failure_eur1`,
+  `hardsoil_failure_psi_large1`.
+  `sin(psi_m)` (Rowe, `hardsoil_sin_psi_mobilized()`): `sin(phi_m) = q s /
+  (q s + qf (1 - s))` with `s = sin(phi)` (the triaxial definition written
+  with qf, capped at s), `sin(phi_cv) = (s - sin psi)/(1 - s sin psi)`,
+  clipped at 0. It reads the STEP-START stress: `set_stress()` copies
+  `old_unknowns` into the stress components of `hist_unknowns` when a
+  hardsoil law is present (no other law reads them there). Measured on
+  the Professional (scratch probes, 2026-12-19): the trial stress gave
+  `psi_m = psi` long before failure (lateral strain +1.7 %), the current
+  iterate +0.1 %, the step start equal to all printed digits.
+  Before C207: `f_flow = q` (von Mises, deviatoric) and `psi` ignored; the
+  earlier note "Professional: psi 0 and 0.2 identical" holds only below
+  `phi_cv`, where `psi_m` is 0.
 - **E50/Eur switch (stress.cc)**: unloading when `|p| <
   hshis*(1 - 1e-10)`; the strict comparison took Eur on round-off at
   constant |p| (isochoric loading, `hardsoil_isochoric_switch1`). The

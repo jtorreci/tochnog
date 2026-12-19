@@ -4655,10 +4655,15 @@ Original report:
   parameter gammap to the axial plastic strain, or the elastic part used
   in the yield function f = q/E50 - (1 - q/qa)(2q/Eur + gammap),
   plasti.cc).
+- **2026-12-19 (after C207)**: still open with the Mohr-Coulomb cap and
+  Rowe dilatancy; C207 verifier probes with Eur = 3 E50 differ from the
+  Professional by 0.66 % before failure (sigyy -245.27 / -246.90) and by
+  1.3 % with psi 0.8 at 2 % strain (-364.87 / -369.79), while Eur = E50
+  agrees to 1e-5. The dilatancy is therefore not the cause.
 - **Severity**: LOW (8 % at small strain, 0.5 % near failure).
   **Effort**: medium (probe first).
 
-### C207. Hardsoil stresses differ with non-uniform stress (HSHIS-NON-HARDSOIL probe, 2026-12-18) — OPEN
+### C207. Hardsoil stresses differ with non-uniform stress (HSHIS-NON-HARDSOIL probe, 2026-12-18) — RESOLVED (2026-12-19)
 
 - **Found**: two quad4 in axisymmetric triaxial compression (the
   `hardsoil_stress_pressure_history_both1` loading, outer edge at x 2),
@@ -4667,9 +4672,32 @@ Original report:
   -802.69, Professional 02-08-2026 -1054.07 (p 419.43 / 547.95). The same
   model with two linear elastic groups agrees exactly, and one hardsoil
   element alone agrees to 0.1 % (C171).
-- **Open**: which part of the hardsoil law (E50 of sig3, the cap or the
-  cone, the stress recovery) gives the difference.
-- **Severity**: MEDIUM. **Effort**: medium (probe first).
+- **Cause** (probes 2026-12-19): (1) most of it is the stiffness base,
+  sig1 in the Professional against sig3 in the manual and the GNU (class D
+  HARDSOIL-STIFF-BASE, owner kept sig3): with m 0 the gap drops from 31 %
+  to 6 %. (2) The rest: the Professional hardsoil law has a Mohr-Coulomb
+  failure surface at qf (sigyy -369.0125 = -100 - qf in a triaxial test;
+  the GNU hyperbola passed it), works on q = sig1 - sig3 (plane strain:
+  sigzz intermediate, no plastic strain along it; the GNU used von Mises
+  q), and dilates with the mobilized dilatancy angle of Rowe from psi,
+  evaluated at the step-start stress (the GNU ignored psi; the manual
+  describes only the hyperbola).
+- **Fix** (owner: "venga, implementemos"): `plasti.cc` cap `(q - qf)/E50`,
+  `hardsoil_q()` = sig_max - sig_min, analytic Mohr-Coulomb flow with
+  `sin(psi_m)` (`hardsoil_flow_dir()`, `hardsoil_sin_psi_mobilized()`);
+  `stress.cc` gives the rule the step-start stress. New tests
+  `hardsoil_failure_dilatancy1` (triaxial, Professional to all printed
+  digits) and `hardsoil_failure_plane_strain1` (plane strain, 1e-6),
+  RED on master (sigyy -371.77 / -414.00); after the verifier
+  `hardsoil_failure_eur1` (Eur = 3 E50) and `hardsoil_failure_psi_large1`
+  (psi > phi) for the Mohr-Coulomb edge of the flow. Residual: a true
+  triaxial hex8 state (three distinct principal stresses) differs from the
+  Professional by about 10 % in the intermediate stress (sigzz -409.8 /
+  -456.9; master -776 for sigyy against -1117).
+- **Result** (node 1 sigyy, GNU / Professional): this model with m 0
+  -782.38 / -789.89 (was -742.22, 6 % -> 1.0 %); m 0 with Eur 90000
+  -730.37 / -743.58 (C208); m 0.5 -881.07 / -1054.07 (was -802.69; the
+  rest is HARDSOIL-STIFF-BASE).
 
 ### C206. Plastic returns in plane stress (C204 verifier, 2026-12-17) — RESOLVED (2026-12-17)
 
@@ -5997,7 +6025,7 @@ Original report:
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C208 | E50/Eur study (2026-12-18) | OPEN: with Eur != E50 the Professional hardsoil hardening is stiffer (q 26.83 against 24.16 at axial strain 0.001, m 0) | LOW | medium |
-| C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | OPEN: hardsoil stresses differ from the Professional when a hardsoil element has non-uniform stress (elastic neighbour, node 1 sigyy -802.7 against -1054.1) | MEDIUM | medium |
+| C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D) | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
 | C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |
 | C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |
