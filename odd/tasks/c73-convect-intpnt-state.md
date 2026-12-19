@@ -49,7 +49,7 @@ plus focused probes; no Professional reference (the Professional does not convec
 | T4 | S6 | inline | done | feature + docs(tracking) commits |
 | T5 | S8 | inline | done | f9bd10c |
 | T6 | S8, S6 | inline | done | feature + docs(tracking) commits |
-| T7 | S9, S6 | inline | done | feature commit |
+| T7 | S9, S6 | inline | done | c049148 |
 
 - T1: the record (enum at the end of `tochnog.h` before LAST_DUMMY, `database.cc` definition), read once per step.
 - T2: the convection pass in `top.cc` after `db_version_copy(VERSION_NEW, VERSION_NORMAL)`: snapshot of the old
