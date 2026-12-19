@@ -3890,6 +3890,12 @@ Original report:
 
 ### C138. `MCALCUL` 20: more than 20 `post_calcul` items abort (K12 verifier, 2026-11-25) — RESOLVED 2026-12-08
 
+- **Update 2026-12-19**: `MCALCUL_PAIRS` 300 = the Professional pair limit
+  (probes: 300 pairs run, 301 stop with "Error detected for data item :
+  post_calcul" in both programs; values = Professional to 1e-13 at 96, 111
+  and 300 pairs). The Professional asserts above about 1000 values, the GNU
+  runs them: DIVERGENCES C138-MCALCUL moved to class D. Tests
+  `post_calcul_items_pairs300` / `_pairs301_error`.
 - **Update 2026-12-17**: the limit of 95 values is gone: the nodal records
   grow when needed (`db_data_length_increase()`). Left: 95 input pairs, the
   Professional accepts 96 (DIVERGENCES C138-MCALCUL narrowed). Tests

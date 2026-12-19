@@ -115,7 +115,7 @@ void calculate( void )
   long int idim=0, jdim=0, indx=0, length=0, length_result=0,
     icalcul=0, nmat=0, unknown=0, max_type_post=0, ipost=0, itype=0, 
     ncalcul=0, max_node=0, ldum=0, idum[1], dof_amount[MUKNWN],
-    calcul[DATA_ITEM_SIZE], type_post_dof[NTYPE], 
+    calcul[2*MCALCUL_PAIRS], type_post_dof[NTYPE], 
     type_post_dof_calcul[NTYPE], post_calcul_scal_vec_mat[MCALCUL],
     post_calcul_unknown_operat[2*MCALCUL];
   double ddum[1], unknown_values[MUKNWN], dof_calcul[MCALCUL], 
@@ -149,7 +149,7 @@ void calculate( void )
       // post_calcul_multiply / post_calcul_limit: one factor / one
       // lower-upper pair per dof/operat item (the Professional rejects a
       // shorter record and ignores extra values)
-    double multiply_factor[DATA_ITEM_SIZE], limit_value[DATA_ITEM_SIZE];
+    double multiply_factor[MCALCUL_PAIRS], limit_value[2*MCALCUL_PAIRS];
     long int multiply_length=0, limit_length=0, absolute_switch=-NO;
     long int has_multiply = db( POST_CALCUL_MULTIPLY, 0, idum,
       multiply_factor, multiply_length, VERSION_NORMAL, GET_IF_EXISTS );

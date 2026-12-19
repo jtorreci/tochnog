@@ -44,6 +44,29 @@
 - Tests `post_calcul_items_many1` (27 values), `_many2` (810), `_many3` (99
   values in the input).
 
+## C138 pairs (2026-12-19)
+
+- `tochnog.h` `MCALCUL_PAIRS` 300, the Professional 02-08-2026 limit
+  (probes: 300 `-materi_stress -prival` pairs run, 301 stop with "Error
+  detected for data item : post_calcul"); `MCALCUL` = `MCALCUL_PAIRS` x
+  `MCALCUL_ITEM` = 4800 values.
+- `database.cc`: `data_length` of `POST_CALCUL` 2 x `MCALCUL_PAIRS`,
+  `POST_CALCUL_LIMIT` 2 x `MCALCUL_PAIRS`, `POST_CALCUL_MULTIPLY`
+  `MCALCUL_PAIRS` (they were `DATA_ITEM_SIZE`, 95 pairs). A longer
+  `post_calcul` stops in `db()` PUT with "Error: too many unknown / operator
+  pairs in post_calcul" and `db_error()` ("Error detected for data item :
+  post_calcul", the Professional message).
+- Fixed buffers of these records: `calculate()` (`calcul`,
+  `multiply_factor`, `limit_value`) and `top.cc` (`pc_ival`, the apparent
+  Young / Poisson capture).
+- Not changed: the `-force` partner records
+  (`post_calcul_materi_stress_force_*`), still `DATA_ITEM_SIZE`.
+- The Professional stops with "Program error, assertion failed" above
+  about 1000 values (112 `-privec` pairs, 1008 values); the GNU runs them
+  (DIVERGENCES `C138-MCALCUL`, class D).
+- Tests `post_calcul_items_pairs300` (node_dof_calcul = Professional to
+  1e-13) and `post_calcul_items_pairs301_error`.
+
 ## Pending
 
 - The generic names are built in `calcul.cc` (`calculate()`) as

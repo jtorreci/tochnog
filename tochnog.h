@@ -71,7 +71,10 @@ enum {
 #define MTYPE 10 // maximum number of types
 #define MCALCUL_ITEM 16 // maximum number of values of one post_calcul item
   // (-materi_stress -force in 3D)
-#define MCALCUL ((DATA_ITEM_SIZE/2)*MCALCUL_ITEM) // maximum number of
+#define MCALCUL_PAIRS 300 // maximum number of unknown / operator pairs in
+  // post_calcul: the Professional 02-08-2026 limit (300 accepted, 301
+  // "Error detected for data item : post_calcul"; C138, 2026-12-19)
+#define MCALCUL (MCALCUL_PAIRS*MCALCUL_ITEM) // maximum number of
   // post_calcul values: a full post_calcul record (C138). Only for buffers:
   // the nodal records start at MCALCUL_START values and calculate() makes
   // them longer when needed (db_data_length_increase)

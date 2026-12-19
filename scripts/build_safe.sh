@@ -5561,6 +5561,8 @@ pv_case post_calcul_items_many1 'node 7 holds 27 node_dof_calcul values' \
 pv_case post_calcul_items_many2 'node 7 holds 810 node_dof_calcul values, history and node file of value 808' \
   '[ "$(awk '"'"'/^node_dof_calcul +7 /{print NF-2}'"'"' ${t}.dbs)" = 810 ] && grep -q "2\.72" tn.dvd'
 run_ok "$T2026" post_calcul_items_many3
+run_ok "$T2026" post_calcul_items_pairs300
+expected_error_ok "$T2026" post_calcul_items_pairs301_error
 # HSHIS-NON-HARDSOIL (2026-12-18): hshis only in hardsoil elements; shared
 # nodes take the mean of the adjacent elements (= Professional 02-08-2026)
 pv_case hardsoil_history_non_hardsoil1 'hshis -100 at nodes 5, 6; node 2 = (hshis(1) - 100) / 2 within 5 % (HSHIS-SHARED-NODE)' \
