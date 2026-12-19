@@ -36,6 +36,9 @@ plus focused probes; no Professional reference (the Professional does not convec
     node neighbours that contains the foot; successive face bridges when no simplex contains it (mesh boundary);
   - a mesh with any non-tensor element uses this general path for every element (assumption).
 
+- S9 (L12) "pues vamos" (the side records): the undrained pressure, the damage effective stress and the hardsoil
+  initial gammap are carried with the same weights as the point state, on branch `feat/c73-side-records`.
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -46,6 +49,7 @@ plus focused probes; no Professional reference (the Professional does not convec
 | T4 | S6 | inline | done | feature + docs(tracking) commits |
 | T5 | S8 | inline | done | f9bd10c |
 | T6 | S8, S6 | inline | done | feature + docs(tracking) commits |
+| T7 | S9, S6 | inline | done | c049148 |
 
 - T1: the record (enum at the end of `tochnog.h` before LAST_DUMMY, `database.cc` definition), read once per step.
 - T2: the convection pass in `top.cc` after `db_version_copy(VERSION_NEW, VERSION_NORMAL)`: snapshot of the old
@@ -128,3 +132,8 @@ plus focused probes; no Professional reference (the Professional does not convec
   path passes 1e-3 (its default). CFL-1 strip rigs: tria3 / tet4 shift exactly (= record-off values 2 units
   upstream), prism6 within 1e-5, mixed quad4 + tria3 exact on the quads. Tests `_tria1` (was the error),
   `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1`; all 10 C73 tests pass; audit 0.
+- L12 (2026-12-19) Owner after merge 92e1763: "pues vamos" (side records). `conv_ip_side_records` in map.cc. Probe
+  pitfall: an undrained pressure pulse makes forces, the velocity stops being uniform unless prescribed at every node.
+  CFL-1 strip: undrained pressure and gammap move exactly 8 elements; damage (d 0.5, Mazars without growth) stress
+  pulse 0.25 / 0.5 / 0.25 at 3.5 / 4 / 4.5; master 92e1763 leaves it near 2.25 (stale effective stress). Tests
+  `_undrained1`, `_gammap1`, `_damage1`: RED on master, GREEN here; a wrong target value fails (rc 1). Audit 0.

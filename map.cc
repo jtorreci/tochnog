@@ -1071,6 +1071,72 @@ static void conv_ip_hull_weights( const ConvIpElem &e, const double iso[],
   }
 }
 
+// C73 side records at one point, with the weights of the point state:
+// - undrained pressure: weighted sum (0 from an element without the
+//   record: no excess pressure);
+// - damage effective stress: weighted sum; a contributor whose flag is 0
+//   (effective stress not stored yet) contributes its stress dofs, which
+//   materi() takes as the effective stress then; the flag becomes 1 when
+//   any contributor has it;
+// - hardsoil initial gamma_p (per element): weighted sum over the
+//   initialised contributors (>= 0), added to the element sum (the mean
+//   over the points of the element is stored); not initialised anywhere:
+//   the own value.
+static void conv_ip_side_records( long int iel, long int ipoint,
+  long int nuknwn, const std::vector<long int> &w_el,
+  const std::vector<long int> &w_ip, const std::vector<double> &w,
+  const std::vector< std::vector<double> > &old_ip,
+  const std::vector< std::vector<double> > &old_und,
+  const std::vector< std::vector<double> > &old_eff,
+  const std::vector<double> &old_gp, const std::vector<char> &has_und,
+  const std::vector<char> &has_eff, const std::vector<char> &has_gp,
+  std::vector< std::vector<double> > &new_und,
+  std::vector< std::vector<double> > &new_eff, std::vector<double> &gp_sum )
+
+{
+  long int m=0, c=0, nw=(long int) w.size();
+  if ( has_und[iel] && ipoint<(long int) new_und[iel].size() ) {
+    double value = 0.;
+    for ( m=0; m<nw; m++ ) {
+      long int e = w_el[m], p = w_ip[m];
+      if ( has_und[e] && p<(long int) old_und[e].size() )
+        value += w[m]*old_und[e][p];
+    }
+    new_und[iel][ipoint] = value;
+  }
+  if ( has_eff[iel] &&
+       (ipoint+1)*MSTRESS_EFF_SLOTS<=(long int) new_eff[iel].size() ) {
+    double value[MSTRESS_EFF_SLOTS-1], flag = 0.;
+    for ( c=0; c<MSTRESS_EFF_SLOTS-1; c++ ) value[c] = 0.;
+    for ( m=0; m<nw; m++ ) {
+      long int e = w_el[m], p = w_ip[m];
+      long int stored = has_eff[e] &&
+        (p+1)*MSTRESS_EFF_SLOTS<=(long int) old_eff[e].size() &&
+        old_eff[e][p*MSTRESS_EFF_SLOTS]>0.5;
+      if ( stored ) flag = 1.;
+      for ( c=0; c<MSTRESS_EFF_SLOTS-1; c++ )
+        value[c] += w[m]*( stored ? old_eff[e][p*MSTRESS_EFF_SLOTS+1+c] :
+          old_ip[e][p*nuknwn+stres_indx+c*nder] );
+    }
+    if ( flag>0.5 ) {
+      new_eff[iel][ipoint*MSTRESS_EFF_SLOTS] = 1.;
+      for ( c=0; c<MSTRESS_EFF_SLOTS-1; c++ )
+        new_eff[iel][ipoint*MSTRESS_EFF_SLOTS+1+c] = value[c];
+    }
+  }
+  if ( has_gp[iel] ) {
+    double value = 0., wsum = 0.;
+    for ( m=0; m<nw; m++ ) {
+      long int e = w_el[m];
+      if ( has_gp[e] && old_gp[e]>=0. ) {
+        value += w[m]*old_gp[e];
+        wsum += w[m];
+      }
+    }
+    gp_sum[iel] += ( wsum>0. ) ? value/wsum : old_gp[iel];
+  }
+}
+
 void convect_intpnt_state( double dtime )
 
 {
@@ -1120,6 +1186,14 @@ void convect_intpnt_state( double dtime )
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return;
   std::vector<ConvIpElem> el( max_element+1 );
+  // side records of the point state (C73 side records): undrained
+  // pressure (one value per point), damage effective stress (flag + 6
+  // stresses per point), hardsoil initial gamma_p (one value per element)
+  std::vector< std::vector<double> > old_und( max_element+1 ),
+    old_eff( max_element+1 );
+  std::vector<double> old_gp( max_element+1, -1. );
+  std::vector<char> has_und( max_element+1, 0 ), has_eff( max_element+1, 0 ),
+    has_gp( max_element+1, 0 );
   std::vector< std::vector<double> > old_ip( max_element+1 ),
     x_ip( max_element+1 ), v_ip( max_element+1 );
   std::vector< std::vector<long int> > node_elems( max_node+1 );
@@ -1228,6 +1302,30 @@ void convect_intpnt_state( double dtime )
 
     double *ip = db_dbl( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
     old_ip[iel].assign( ip, ip + e.npoint*nuknwn );
+    if ( db_active_index( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
+         VERSION_NORMAL ) ) {
+      long int n = db_len( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
+        VERSION_NORMAL );
+      double *v = db_dbl( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
+        VERSION_NORMAL );
+      old_und[iel].assign( v, v + n );
+      has_und[iel] = 1;
+    }
+    if ( db_active_index( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, iel,
+         VERSION_NORMAL ) ) {
+      long int n = db_len( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, iel,
+        VERSION_NORMAL );
+      double *v = db_dbl( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, iel,
+        VERSION_NORMAL );
+      old_eff[iel].assign( v, v + n );
+      has_eff[iel] = 1;
+    }
+    if ( db_active_index( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL,
+         iel, VERSION_NORMAL ) ) {
+      old_gp[iel] = db_dbl( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL,
+        iel, VERSION_NORMAL )[0];
+      has_gp[iel] = 1;
+    }
     // a point state not yet initialised is the interpolation of node_dof
     // (the elem.cc start of global_element_dof_from_node_dof -yes); it is
     // built here so that the first step is convected too
@@ -1279,7 +1377,9 @@ void convect_intpnt_state( double dtime )
   std::vector<long int> stamp( max_element+1, 0 ), w_el, w_ip;
   std::vector<double> w;
   long int istamp = 0;
-  std::vector< std::vector<double> > new_ip( old_ip );
+  std::vector< std::vector<double> > new_ip( old_ip ), new_und( old_und ),
+    new_eff( old_eff );
+  std::vector<double> gp_sum( max_element+1, 0. );
   for ( iel=0; iel<=max_element; iel++ ) {
     const ConvIpElem &e = el[iel];
     if ( !e.ok ) continue;
@@ -1290,9 +1390,10 @@ void convect_intpnt_state( double dtime )
         xs[d] = x_ip[iel][ipoint*MDIM+d] - v_ip[iel][ipoint*MDIM+d]*dtime;
         speed += scalar_dabs( v_ip[iel][ipoint*MDIM+d] );
       }
-      if ( speed==0. ) continue;
+      if ( speed==0. ) { gp_sum[iel] += old_gp[iel]; continue; }
       long int f = conv_ip_locate( el, node_elems, stamp, istamp, iel, xs,
         -1 );
+      if ( f<0 ) gp_sum[iel] += old_gp[iel];
       if ( f<0 ) continue; // inflow: the foot is outside the mesh
       w_el.clear(); w_ip.clear(); w.clear();
       if ( !all_tensor )
@@ -1374,6 +1475,9 @@ void convect_intpnt_state( double dtime )
           value += w[m]*old_ip[w_el[m]][w_ip[m]*nuknwn+k];
         out[k] = value;
       }
+      conv_ip_side_records( iel, ipoint, nuknwn, w_el, w_ip, w, old_ip,
+        old_und, old_eff, old_gp, has_und, has_eff, has_gp, new_und, new_eff,
+        gp_sum );
     }
   }
 
@@ -1381,6 +1485,19 @@ void convect_intpnt_state( double dtime )
     if ( !el[iel].ok ) continue;
     double *ip = db_dbl( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
     for ( k=0; k<el[iel].npoint*nuknwn; k++ ) ip[k] = new_ip[iel][k];
+    if ( has_und[iel] ) {
+      double *v = db_dbl( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
+        VERSION_NORMAL );
+      for ( k=0; k<(long int) new_und[iel].size(); k++ ) v[k] = new_und[iel][k];
+    }
+    if ( has_eff[iel] ) {
+      double *v = db_dbl( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, iel,
+        VERSION_NORMAL );
+      for ( k=0; k<(long int) new_eff[iel].size(); k++ ) v[k] = new_eff[iel][k];
+    }
+    if ( has_gp[iel] && old_gp[iel]>=0. && el[iel].npoint>0 )
+      db_dbl( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, iel,
+        VERSION_NORMAL )[0] = gp_sum[iel]/el[iel].npoint;
     if ( el[iel].from_nodes ) {
       long int one = 1;
       db( ELEMENT_DOF_INITIALISED, iel, &one, ddum, one, VERSION_NORMAL, PUT );

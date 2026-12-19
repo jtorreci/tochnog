@@ -78,8 +78,13 @@ In effect the state at the inflow points is the inflow boundary condition.
   centroids: at 0.1 element per step a Gaussian pulse (sigma 1.6
   elements) keeps 0.29 of its peak after 60 steps, against 0.44 with 2 x 2
   points on quad4. Use long steps, or `-maximal` points.
-- Not convected: the damage effective stress, the undrained pressure and
-  the initial hardsoil gammap records.
+- Also convected, with the same weights: the undrained pressure
+  (`element_intpnt_materi_undrained_pressure`; 0 from an element without
+  it), the damage effective stress (internal record; a point that has not
+  stored one yet contributes its stress) and the initial hardsoil gammap
+  (`element_intpnt_materi_plasti_hardsoil_gammap_initial`, one value per
+  element: the mean over its points; values not initialised yet, -1, are
+  left out).
 - The nodal history dofs other than stress and kappa (plastic strains,
   history variables, ...) keep their own nodal convection, which the GNU
   applies whatever this record says.
@@ -104,7 +109,8 @@ Full examples: `validation-suite/test-2026/convection_intpnt_apply1.dat`
 step), `..._rest1` (zero velocity), `..._2d1` (distorted quad4 mesh,
 diagonal flow), `..._hex1` (hex8), `..._tria1` (tria3), `..._tet1` (tet4),
 `..._prism1` (prism6), `..._mixed1` (quad4 and tria3 in one mesh),
-`..._tria_2d1` (distorted tria3 mesh, diagonal flow).
+`..._tria_2d1` (distorted tria3 mesh, diagonal flow), `..._undrained1`,
+`..._gammap1`, `..._damage1` (side records).
 
 ## Differences with the Professional version
 
