@@ -2567,7 +2567,7 @@ Original report:
 - **Severity**: LOW (performance). **Effort**: medium/large.
 - **Resolution (2026-12-08, `4bfed10`)**: build-time solver selection; `-matrix_amgcl` solves with AMGCL 1.5.1 (MIT, header-only) BiCGStab preconditioned by smoothed aggregation AMG on the assembled matrix, with the Bi-CG as fallback when it does not converge (`scripts/fetch_amgcl.sh`; DIVERGENCES SOLVER-AMGCL, class C). The default solver stays the Jacobi-scaled Bi-CG (Professional default, odd/tasks/f6-multithread.md L13); an ILU option for the default Bi-CG was not added.
 
-### C73. Convection of the integration-point state of history materials (F4 T6f C72, 2026-10-13) — OPEN (optional improvement)
+### C73. Convection of the integration-point state of history materials (F4 T6f C72, 2026-10-13) — RESOLVED (2026-12-19, opt-in GNU extension)
 
 - **Context**: on a mesh fixed in space with `convection_apply -yes`
   neither the GNU nor the Professional 02-08-2026 convects the
@@ -2583,6 +2583,23 @@ Original report:
   Professional) and needs a project-owner decision.
 - **Severity**: LOW (no corpus model relies on Eulerian solid history).
   **Effort**: large.
+- **Resolved (2026-12-19)**: record `convection_intpnt_apply -yes` (default
+  `-no` = Professional; owner: "el opcional apagado por defecto, claramente
+  sí"). Semi-Lagrangian step at the start of every time step
+  (`map.cc` `convect_intpnt_state`): each point takes the state at
+  x - v dt, interpolated over the points of the element that contains it
+  and bridged, direction by direction, to the face neighbours (owner: "sí,
+  híbrido dirección por dirección con bar, quad y hex"). The plain
+  in-element interpolation stalled below 0.42 element per step, a nodal
+  projection (B) diffused even at rest, an explicit upwind correction (C)
+  is unstable above one point spacing per step (prototypes,
+  odd/tasks/c73-convect-intpnt-state.md L6-L8). Exact at one element per
+  step; diffusive with small steps. Tests
+  `convection_intpnt_apply1` / `_step1` / `_rest1` / `_2d1` / `_hex1` /
+  `_tria1`. Class C row CONVECTION-INTPNT-APPLY.
+- **Pending**: triangles, tetrahedra and prisms (refused with an error);
+  the side records (damage effective stress, undrained pressure, hardsoil
+  gammap initial) are not convected.
 
 ### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — CLOSED 2026-11-25 (Professional-side residuals class D)
 
@@ -6134,7 +6151,7 @@ Original report:
 | C80 | — | `group_integration_method -reduced` refused by the GNU — resolved 2026-10-16 (F4 T6f C80: Pro rule, linear-fit recovery; default factor 10 = manual, class A) | — | — |
 | C80.1 | — | selective / B-bar integration, explicit opt-in GNU extension — resolved 2026-10-16 (F4 T6f C80.1: `-volumetric` of `group_element_selective_reduced_integration`; C80.2 added `-lambda` and removed `-both`) | — | — |
 | C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) — CLOSED 2026-11-25 (residuals class D) | LOW | medium |
-| C73 | — | optional: convect the integration-point state of history materials on an Eulerian mesh (neither code does; class A improvement, owner decision) | LOW | large |
+| C73 | — | RESOLVED 2026-12-19: `convection_intpnt_apply -yes` (opt-in GNU extension, class C) convects the integration-point state on a mesh fixed in space; bar / quad / hex; triangles, tets, prisms and side records pending | LOW | large |
 | C74 | — | `validation_1` prints "Bi-CG iteration broke down" about 600 times — resolved 2026-10-13 (F4 T6f C74: one warning per LU-rescued solve; solver part -> C77) | closed | - |
 | C77 | — | Bi-CG absolute breakdown test and convergence floor — resolved 2026-10-15 (F4 T6f C77: relative stop, relative breakdown, guarded SuperLU / band LU retry; BiCGStab choice pending) | closed | - |
 | C81 | — | ILU / AMG preconditioning of the iterative solver (F6 profiling, owner 2026-10-15) — RESOLVED 2026-12-08 (`4bfed10`: opt-in `-matrix_amgcl`, AMGCL BiCGStab with smoothed aggregation AMG, Bi-CG fallback) | closed | - |
