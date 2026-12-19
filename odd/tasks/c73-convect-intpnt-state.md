@@ -44,7 +44,7 @@ plus focused probes; no Professional reference (the Professional does not convec
 | T2 | S2-S5, S7 | inline | done | feature commit |
 | T3 | S1-S5, S7 | inline | done | feature commit |
 | T4 | S6 | inline | done | feature + docs(tracking) commits |
-| T5 | S8 | inline | done | feature commit |
+| T5 | S8 | inline | done | f9bd10c |
 | T6 | S8, S6 | inline | done | feature + docs(tracking) commits |
 
 - T1: the record (enum at the end of `tochnog.h` before LAST_DUMMY, `database.cc` definition), read once per step.
