@@ -438,18 +438,209 @@ void map_node( long int inod )
 // undrained pressure, hardsoil gammap initial) are not convected.
 
 #include <vector>
+#include <algorithm>
 
 #define CONV_IP_EPS_INSIDE 1.e-9
 #define CONV_IP_EPS_CROSS 1.e-6
+#define CONV_IP_EPS_POINT_EL 1.e-3 // point_el() tolerance (general path)
 #define CONV_IP_EPS_NEWTON 1.e-12
+#define CONV_IP_PATCH ( ndim==3 ? 16 : 12 ) // general path: local candidates
+#define CONV_IP_AXIS 0.1 // general path: off-axis limit of a bridge
+#define CONV_IP_MARCH 16 // march steps per element size (general path)
 #define CONV_IP_MAX_NEWTON 50
 
 struct ConvIpElem {
-  long int ok, from_nodes, name, nnol, npoint, npol[MDIM], ngrid[MDIM],
-    ipmap[MPOINT];
+  long int ok, from_nodes, tensor, rule, name, nnol, npoint, npol[MDIM],
+    ngrid[MDIM], ipmap[MPOINT];
   long int nodes[MNOL];
-  double coord[MNOL*MDIM], grid[MDIM][MPOINT], bmin[MDIM], bmax[MDIM];
+  double coord[MNOL*MDIM], grid[MDIM][MPOINT], bmin[MDIM], bmax[MDIM],
+    xip[MPOINT*MDIM], centroid[MDIM];
 };
+
+// General path (triangles, tetrahedra, prisms, and every element of a mesh
+// that holds one of them): a Delaunay triangulation of the points of each
+// point rule, in the pol() iso coordinates (affine to the reference cell),
+// built once per rule by testing every (ndim+1)-subset for an empty
+// circumsphere. Cospherical points (a 2 x 2 Gauss square) give overlapping
+// simplices; any simplex that contains a point gives a valid linear
+// interpolation.
+struct ConvIpRule {
+  long int name, npoint;
+  double iso[MPOINT*MDIM];
+  std::vector<long int> simp;
+};
+static std::vector<ConvIpRule> conv_ip_rules;
+
+// n x n system, n <= 3, Gauss elimination with partial pivoting
+static long int conv_ip_solve( long int n, double A[MDIM][MDIM], double b[],
+  double x[] )
+
+{
+  long int i=0, j=0, k=0, p=0;
+  double M[MDIM][MDIM+1], scale=0.;
+  for ( i=0; i<n; i++ ) {
+    for ( j=0; j<n; j++ ) {
+      M[i][j] = A[i][j];
+      scale = scalar_dmax( scale, scalar_dabs(A[i][j]) );
+    }
+    M[i][n] = b[i];
+  }
+  if ( scale==0. ) return 0;
+  for ( k=0; k<n; k++ ) {
+    p = k;
+    for ( i=k+1; i<n; i++ )
+      if ( scalar_dabs(M[i][k])>scalar_dabs(M[p][k]) ) p = i;
+    if ( scalar_dabs(M[p][k])<1.e-12*scale ) return 0;
+    if ( p!=k )
+      for ( j=0; j<=n; j++ ) {
+        double t = M[k][j]; M[k][j] = M[p][j]; M[p][j] = t;
+      }
+    for ( i=k+1; i<n; i++ ) {
+      double f = M[i][k]/M[k][k];
+      for ( j=k; j<=n; j++ ) M[i][j] -= f*M[k][j];
+    }
+  }
+  for ( i=n-1; i>=0; i-- ) {
+    x[i] = M[i][n];
+    for ( j=i+1; j<n; j++ ) x[i] -= M[i][j]*x[j];
+    x[i] /= M[i][i];
+  }
+  return 1;
+}
+
+static long int conv_ip_rule_index( long int name, long int npoint,
+  const double iso[] )
+
+{
+  long int r=0, k=0, d=0, i=0, nv=ndim+1, c[MDIM+1];
+  for ( r=0; r<(long int) conv_ip_rules.size(); r++ ) {
+    const ConvIpRule &R = conv_ip_rules[r];
+    if ( R.name!=name || R.npoint!=npoint ) continue;
+    long int same = 1;
+    for ( k=0; same && k<npoint*ndim; k++ )
+      if ( scalar_dabs( R.iso[k]-iso[k] )>1.e-12 ) same = 0;
+    if ( same ) return r;
+  }
+  ConvIpRule R;
+  R.name = name; R.npoint = npoint;
+  for ( k=0; k<npoint*ndim; k++ ) R.iso[k] = iso[k];
+  if ( npoint>=nv ) {
+    for ( k=0; k<nv; k++ ) c[k] = k;
+    while ( 1 ) {
+      // circumsphere: 2 (p_i - p_0) . x = |p_i|^2 - |p_0|^2
+      double A[MDIM][MDIM], b[MDIM], x[MDIM], r2=0.;
+      const double *p0 = &iso[c[0]*ndim];
+      for ( i=1; i<nv; i++ ) {
+        const double *pi = &iso[c[i]*ndim];
+        b[i-1] = 0.;
+        for ( d=0; d<ndim; d++ ) {
+          A[i-1][d] = 2.*( pi[d]-p0[d] );
+          b[i-1] += pi[d]*pi[d] - p0[d]*p0[d];
+        }
+      }
+      if ( conv_ip_solve( ndim, A, b, x ) ) {
+        for ( d=0; d<ndim; d++ ) r2 += ( x[d]-p0[d] )*( x[d]-p0[d] );
+        long int empty = 1;
+        for ( long int q=0; empty && q<npoint; q++ ) {
+          long int member = 0;
+          for ( i=0; i<nv; i++ ) if ( c[i]==q ) member = 1;
+          if ( member ) continue;
+          double dq = 0.;
+          for ( d=0; d<ndim; d++ )
+            dq += ( iso[q*ndim+d]-x[d] )*( iso[q*ndim+d]-x[d] );
+          if ( dq<r2*( 1.-1.e-9 ) ) empty = 0;
+        }
+        if ( empty ) for ( i=0; i<nv; i++ ) R.simp.push_back( c[i] );
+      }
+      // next combination
+      k = nv-1;
+      while ( k>=0 && c[k]==npoint-nv+k ) k--;
+      if ( k<0 ) break;
+      c[k]++;
+      for ( i=k+1; i<nv; i++ ) c[i] = c[i-1]+1;
+    }
+  }
+  conv_ip_rules.push_back( R );
+  return (long int) conv_ip_rules.size() - 1;
+}
+
+// barycentric coordinates of x on the simplex of the points idx[0..k] of e
+// (least squares when k < ndim)
+static long int conv_ip_bary( const ConvIpElem &e, const long int idx[],
+  long int k, const double x[], double lam[] )
+
+{
+  long int i=0, j=0, d=0;
+  double G[MDIM][MDIM], r[MDIM], mu[MDIM];
+  const double *v0 = &e.xip[idx[0]*MDIM];
+  if ( k==0 ) { lam[0] = 1.; return 1; }
+  for ( i=0; i<k; i++ ) {
+    const double *vi = &e.xip[idx[i+1]*MDIM];
+    r[i] = 0.;
+    for ( d=0; d<ndim; d++ ) r[i] += ( vi[d]-v0[d] )*( x[d]-v0[d] );
+    for ( j=0; j<k; j++ ) {
+      const double *vj = &e.xip[idx[j+1]*MDIM];
+      G[i][j] = 0.;
+      for ( d=0; d<ndim; d++ ) G[i][j] += ( vi[d]-v0[d] )*( vj[d]-v0[d] );
+    }
+  }
+  if ( !conv_ip_solve( k, G, r, mu ) ) return 0;
+  lam[0] = 1.;
+  for ( i=0; i<k; i++ ) { lam[i+1] = mu[i]; lam[0] -= mu[i]; }
+  return 1;
+}
+
+// non-negative weights of the points of e at x: linear inside the point
+// hull (distance 0); outside it the weights of the nearest point of the hull
+// (the orthogonal projection on the nearest face, edge or vertex of its
+// simplices), and the distance from x to that point
+static double conv_ip_hull_eval( const ConvIpElem &e, const double x[],
+  long int idx_out[], double lam_out[], long int &n_out, double P[] )
+
+{
+  const ConvIpRule &R = conv_ip_rules[e.rule];
+  long int nsimp = (long int) R.simp.size()/(ndim+1), s=0, i=0, d=0, k=0,
+    nv=0, vert[MDIM+1], idx[MDIM+1];
+  double best = -1., lam[MDIM+1], work[MDIM], Q[MDIM];
+  n_out = 0;
+  for ( s=0; s<( nsimp>0 ? nsimp : 1 ); s++ ) {
+    if ( nsimp>0 ) {
+      nv = ndim+1;
+      for ( i=0; i<nv; i++ ) vert[i] = R.simp[s*(ndim+1)+i];
+    }
+    else {
+      // fewer points than a simplex (1 point, the 2-point prism rule):
+      // their own lower-dimensional simplex
+      nv = ( e.npoint<ndim+1 ? e.npoint : ndim+1 );
+      for ( i=0; i<nv; i++ ) vert[i] = i;
+    }
+    // every face of the simplex (vertex subsets), the full one first
+    for ( long int mask=(1<<nv)-1; mask>=1; mask-- ) {
+      k = 0;
+      for ( i=0; i<nv; i++ ) if ( mask & (1<<i) ) idx[k++] = vert[i];
+      if ( !conv_ip_bary( e, idx, k-1, x, lam ) ) continue;
+      long int inside = 1;
+      for ( i=0; i<k; i++ ) if ( lam[i]<-1.e-12 ) inside = 0;
+      if ( !inside ) continue;
+      for ( d=0; d<ndim; d++ ) Q[d] = 0.;
+      for ( i=0; i<k; i++ ) {
+        if ( lam[i]<0. ) lam[i] = 0.;
+        for ( d=0; d<ndim; d++ ) Q[d] += lam[i]*e.xip[idx[i]*MDIM+d];
+      }
+      double dist = array_distance( Q, (double *) x, work, ndim );
+      if ( k==ndim+1 ) dist = 0.;
+      if ( best<0. || dist<best ) {
+        best = dist;
+        n_out = k;
+        for ( i=0; i<k; i++ ) { idx_out[i] = idx[i]; lam_out[i] = lam[i]; }
+        for ( d=0; d<ndim; d++ ) P[d] = Q[d];
+      }
+      if ( k==ndim+1 ) break; // inside this simplex
+    }
+    if ( best==0. ) break;
+  }
+  return best;
+}
 
 // nodes per iso direction of the supported tensor elements, 0 if not
 static long int conv_ip_layout( long int name, long int npol[] )
@@ -578,10 +769,223 @@ static long int conv_ip_contains( const ConvIpElem &e, const double x[],
     tol = 1.e-6*( e.bmax[d]-e.bmin[d] ) + 1.e-12;
     if ( x[d]<e.bmin[d]-tol || x[d]>e.bmax[d]+tol ) return 0;
   }
+  if ( !e.tensor ) {
+    double pt[MDIM], co[MNOL*MDIM], wn[MNOL];
+    for ( d=0; d<ndim; d++ ) pt[d] = x[d];
+    for ( long int k=0; k<e.nnol*ndim; k++ ) co[k] = e.coord[k];
+    // point_el() also bounds the distance of its (finite-difference, for
+    // prisms) Newton by eps_iso times the element size: its default 1e-3
+    return point_el( pt, co, wn, e.name, e.nnol, CONV_IP_EPS_POINT_EL );
+  }
   if ( !conv_ip_inverse( e, x, iso ) ) return 0;
   for ( d=0; d<ndim; d++ )
     if ( scalar_dabs(iso[d])>1.+CONV_IP_EPS_INSIDE ) return 0;
   return 1;
+}
+
+// General path, gap of the point hull: the points of f and of its node
+// neighbours are the candidates; among the simplices of the CONV_IP_PATCH
+// candidates nearest to x that contain x, take one whose circumsphere holds
+// no other of these candidates (a local Delaunay simplex), else the one with
+// the smallest circumradius. Linear, non-negative weights; 0 when no simplex
+// contains x (mesh boundary).
+static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
+  const std::vector< std::vector<long int> > &node_elems,
+  std::vector<long int> &stamp, long int &istamp, long int f,
+  const double x[], std::vector<long int> &w_el, std::vector<long int> &w_ip,
+  std::vector<double> &w )
+
+{
+  long int i=0, d=0, inol=0, nv=ndim+1, nc=0, c[MDIM+1];
+  std::vector<long int> ce, cp;
+  std::vector<double> cd;
+  const ConvIpElem &ef = el[f];
+  istamp++;
+  for ( inol=-1; inol<ef.nnol; inol++ ) {
+    long int nlist = ( inol<0 ) ? 1 : (long int) node_elems[ef.nodes[inol]].size();
+    for ( long int m=0; m<nlist; m++ ) {
+      long int e = ( inol<0 ) ? f : node_elems[ef.nodes[inol]][m];
+      if ( stamp[e]==istamp ) continue;
+      stamp[e] = istamp;
+      for ( long int ip=0; ip<el[e].npoint; ip++ ) {
+        double dist = 0.;
+        for ( d=0; d<ndim; d++ ) {
+          double t = el[e].xip[ip*MDIM+d]-x[d];
+          dist += t*t;
+        }
+        ce.push_back( e ); cp.push_back( ip ); cd.push_back( dist );
+      }
+    }
+  }
+  // the CONV_IP_PATCH nearest candidates
+  std::vector<long int> order( ce.size() );
+  for ( i=0; i<(long int) order.size(); i++ ) order[i] = i;
+  nc = (long int) order.size();
+  if ( nc>CONV_IP_PATCH ) {
+    std::partial_sort( order.begin(), order.begin()+CONV_IP_PATCH,
+      order.end(), [&cd]( long int a, long int b ){ return cd[a]<cd[b]; } );
+    nc = CONV_IP_PATCH;
+  }
+  if ( nc<nv ) return 0;
+  double size = 0.;
+  for ( d=0; d<ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
+  double vtol = 1.e-10*pow( size, (double) ndim );
+  long int best_empty = 0, found = 0, best_c[MDIM+1];
+  double best_r2 = 0., best_lam[MDIM+1];
+  for ( i=0; i<nv; i++ ) c[i] = i;
+  while ( 1 ) {
+    const double *p[MDIM+1];
+    for ( i=0; i<nv; i++ ) {
+      long int k = order[c[i]];
+      p[i] = &el[ce[k]].xip[cp[k]*MDIM];
+    }
+    // barycentric coordinates of x
+    double A[MDIM][MDIM], b[MDIM], mu[MDIM], lam[MDIM+1];
+    for ( d=0; d<ndim; d++ ) {
+      for ( i=0; i<ndim; i++ ) A[d][i] = p[i+1][d]-p[0][d];
+      b[d] = x[d]-p[0][d];
+    }
+    double vol = 0.;
+    if ( ndim==1 ) vol = scalar_dabs( A[0][0] );
+    else if ( ndim==2 ) vol = scalar_dabs( A[0][0]*A[1][1]-A[0][1]*A[1][0] );
+    else vol = scalar_dabs(
+      A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1]) -
+      A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0]) +
+      A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0]) );
+    if ( vol>vtol && conv_ip_solve( ndim, A, b, mu ) ) {
+      long int inside = 1;
+      lam[0] = 1.;
+      for ( i=0; i<ndim; i++ ) { lam[i+1] = mu[i]; lam[0] -= mu[i]; }
+      for ( i=0; i<nv; i++ ) if ( lam[i]<-1.e-12 ) inside = 0;
+      if ( inside ) {
+        // circumsphere
+        double M[MDIM][MDIM], r[MDIM], cc[MDIM], r2 = 0.;
+        for ( i=0; i<ndim; i++ ) {
+          r[i] = 0.;
+          for ( d=0; d<ndim; d++ ) {
+            M[i][d] = 2.*( p[i+1][d]-p[0][d] );
+            r[i] += p[i+1][d]*p[i+1][d] - p[0][d]*p[0][d];
+          }
+        }
+        if ( conv_ip_solve( ndim, M, r, cc ) ) {
+          for ( d=0; d<ndim; d++ ) r2 += ( cc[d]-p[0][d] )*( cc[d]-p[0][d] );
+          long int empty = 1;
+          for ( long int q=0; empty && q<nc; q++ ) {
+            long int member = 0;
+            for ( i=0; i<nv; i++ ) if ( c[i]==q ) member = 1;
+            if ( member ) continue;
+            const double *pq = &el[ce[order[q]]].xip[cp[order[q]]*MDIM];
+            double dq = 0.;
+            for ( d=0; d<ndim; d++ ) dq += ( pq[d]-cc[d] )*( pq[d]-cc[d] );
+            if ( dq<r2*( 1.-1.e-9 ) ) empty = 0;
+          }
+          if ( !found || ( empty && !best_empty ) ||
+               ( empty==best_empty && r2<best_r2 ) ) {
+            found = 1; best_empty = empty; best_r2 = r2;
+            for ( i=0; i<nv; i++ ) {
+              best_c[i] = order[c[i]];
+              best_lam[i] = scalar_dmax( lam[i], 0. );
+            }
+          }
+        }
+      }
+    }
+    // next combination
+    long int k = nv-1;
+    while ( k>=0 && c[k]==nc-nv+k ) k--;
+    if ( k<0 ) break;
+    c[k]++;
+    for ( i=k+1; i<nv; i++ ) c[i] = c[i-1]+1;
+  }
+  if ( !found ) return 0;
+  double sum = 0.;
+  for ( i=0; i<nv; i++ ) sum += best_lam[i];
+  for ( i=0; i<nv; i++ ) {
+    w_el.push_back( ce[best_c[i]] ); w_ip.push_back( cp[best_c[i]] );
+    w.push_back( best_lam[i]/sum );
+  }
+  return 1;
+}
+
+// General path: the weights at the foot x in element f. Inside the point
+// hull of f: the linear weights of its triangulation. Outside it (the gap
+// between the hull and the element boundary): successive face bridges, at
+// most ndim. The represented point X starts at the nearest hull point of f
+// (distance a from x); each bridge marches from x along x - X until a node
+// neighbour of f not yet used contains the march point, takes the nearest
+// hull point of that neighbour (distance b) and blends the current weights
+// with b/(a+b) and the neighbour weights with a/(a+b), moving X to the
+// matching point between them (b measured along x - X when the neighbour
+// point lies ahead, so a neighbour point off the bridge axis does not
+// slow the transport). In 1D, and in each direction of a tensor
+// mesh, one bridge equals the face bridge of the tensor path. Without a
+// neighbour (mesh boundary) the bridge is skipped (the clamped hull).
+static void conv_ip_general_weights( const std::vector<ConvIpElem> &el,
+  const std::vector< std::vector<long int> > &node_elems,
+  std::vector<long int> &stamp, long int &istamp, long int f,
+  const double x[], std::vector<long int> &w_el, std::vector<long int> &w_ip,
+  std::vector<double> &w )
+
+{
+  long int idx[MPOINT], n=0, i=0, d=0, inol=0, k=0, stage=0, nused=1,
+    used[MDIM+1];
+  double lam[MPOINT], X[MDIM], Pn[MDIM], size=0., u[MDIM], y[MDIM], iso[MDIM],
+    work[MDIM];
+  const ConvIpElem &ef = el[f];
+  for ( d=0; d<ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
+  double tiny = 1.e-9*size + 1.e-300;
+  long int start = (long int) w.size();
+  double a = conv_ip_hull_eval( ef, x, idx, lam, n, X );
+  if ( a>tiny && conv_ip_patch_weights( el, node_elems, stamp, istamp, f, x,
+         w_el, w_ip, w ) ) return;
+  for ( i=0; i<n; i++ ) {
+    w_el.push_back( f ); w_ip.push_back( idx[i] ); w.push_back( lam[i] );
+  }
+  used[0] = f;
+  for ( stage=0; stage<ndim && a>tiny; stage++ ) {
+    long int nb = -1;
+    for ( d=0; d<ndim; d++ ) u[d] = ( x[d]-X[d] )/a;
+    for ( k=1; nb<0 && k<=CONV_IP_MARCH; k++ ) {
+      for ( d=0; d<ndim; d++ ) y[d] = x[d] + u[d]*size*k/CONV_IP_MARCH;
+      if ( conv_ip_contains( ef, y, iso ) ) continue;
+      istamp++;
+      for ( i=0; i<nused; i++ ) stamp[used[i]] = istamp;
+      long int found_any = 0;
+      for ( inol=0; nb<0 && inol<ef.nnol; inol++ ) {
+        const std::vector<long int> &ne = node_elems[ef.nodes[inol]];
+        for ( long int m=0; nb<0 && m<(long int) ne.size(); m++ ) {
+          long int e = ne[m];
+          if ( stamp[e]==istamp ) {
+            // a used neighbour holds the march point: keep marching
+            if ( e!=f && conv_ip_contains( el[e], y, iso ) ) found_any = 1;
+            continue;
+          }
+          stamp[e] = istamp;
+          if ( conv_ip_contains( el[e], y, iso ) ) nb = e;
+        }
+      }
+      if ( nb<0 && !found_any ) break; // left the mesh: boundary
+    }
+    if ( nb<0 ) break;
+    long int idx_n[MPOINT], nn=0;
+    double lam_n[MPOINT];
+    double b = conv_ip_hull_eval( el[nb], x, idx_n, lam_n, nn, Pn );
+    if ( b<0. ) break;
+    // the distance along the bridge (the off-axis part of the neighbour
+    // point is left to the next bridge)
+    double bu = 0.;
+    for ( d=0; d<ndim; d++ ) bu += ( Pn[d]-x[d] )*u[d];
+    if ( bu>CONV_IP_AXIS*b ) b = bu;
+    double wc = b/(a+b), wn = a/(a+b);
+    for ( i=start; i<(long int) w.size(); i++ ) w[i] *= wc;
+    for ( i=0; i<nn; i++ ) {
+      w_el.push_back( nb ); w_ip.push_back( idx_n[i] );
+      w.push_back( wn*lam_n[i] );
+    }
+    for ( d=0; d<ndim; d++ ) X[d] = wc*X[d] + wn*Pn[d];
+    a = array_distance( X, (double *) x, work, ndim );
+    used[nused++] = nb;
+  }
 }
 
 // element that contains x: start, its node neighbours (two layers), then all
@@ -741,14 +1145,8 @@ void convect_intpnt_state( double dtime )
     db( ELEMENT, iel, el_rec, ddum, length, VERSION_NORMAL, GET );
     e.name = el_rec[0];
     e.nnol = length - 1;
-    if ( !conv_ip_layout( e.name, e.npol ) ) {
-      if ( element_intpnt_supported( e.name, e.nnol ) ) {
-        pri( "Error: convection_intpnt_apply supports bar, quad and hex "
-          "elements only; element", iel );
-        exit(TN_EXIT_STATUS);
-      }
-      continue;
-    }
+    e.tensor = conv_ip_layout( e.name, e.npol );
+    if ( !e.tensor && !element_intpnt_supported( e.name, e.nnol ) ) continue;
     for ( inol=0; inol<e.nnol; inol++ ) {
       e.nodes[inol] = el_rec[1+inol];
       db( NODE, e.nodes[inol], idum, &e.coord[inol*ndim], ldum,
@@ -766,9 +1164,15 @@ void convect_intpnt_state( double dtime )
     long int len_ip = db_len( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
     if ( e.npoint<1 || e.npoint*nuknwn>len_ip ) continue;
 
+    // the point rule of the general path (pol() iso coordinates)
+    double rule_iso[MPOINT*MDIM];
+    pol_iso_points( rule_iso, e.npoint );
+    e.rule = conv_ip_rule_index( e.name, e.npoint, rule_iso );
+
     // node iso coordinates and the iso coordinates of the points (the
     // Lagrange shape functions reproduce the linear iso fields)
     double node_iso[MDIM][MPOINT], ip_iso[MPOINT][MDIM], wdum[MPOINT];
+    if ( e.tensor ) {
     for ( d=0; d<ndim; d++ ) {
       if ( e.npol[d]==2 ) { node_iso[d][0] = -1.; node_iso[d][1] = 1.; }
       else integration_lobatto( e.npol[d], node_iso[d], wdum );
@@ -819,10 +1223,7 @@ void convect_intpnt_state( double dtime )
       if ( lin>=total || e.ipmap[lin]>=0 ) tensor = 0;
       else e.ipmap[lin] = ipoint;
     }
-    if ( !tensor ) {
-      pri( "Error: convection_intpnt_apply needs a tensor point rule; "
-        "element", iel );
-      exit(TN_EXIT_STATUS);
+    if ( !tensor ) e.tensor = 0;
     }
 
     double *ip = db_dbl( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
@@ -854,6 +1255,13 @@ void convect_intpnt_state( double dtime )
           v_ip[iel][ipoint*MDIM+d] +=
             h[ipoint*e.nnol+inol]*vnode[e.nodes[inol]*MDIM+d];
         }
+    for ( ipoint=0; ipoint<e.npoint; ipoint++ )
+      for ( d=0; d<MDIM; d++ ) e.xip[ipoint*MDIM+d] = x_ip[iel][ipoint*MDIM+d];
+    for ( d=0; d<MDIM; d++ ) {
+      e.centroid[d] = 0.;
+      if ( d<ndim ) for ( inol=0; inol<e.nnol; inol++ )
+        e.centroid[d] += e.coord[inol*ndim+d]/e.nnol;
+    }
     for ( inol=0; inol<e.nnol; inol++ )
       node_elems[e.nodes[inol]].push_back( iel );
     e.ok = 1;
@@ -861,6 +1269,11 @@ void convect_intpnt_state( double dtime )
   check_element_shape_factor = save_shape_factor;
   delete[] h; delete[] old_d; delete[] new_d; delete[] new_b;
   delete[] volume;
+
+  // the tensor path needs a tensor grid in every element
+  long int all_tensor = 1;
+  for ( iel=0; iel<=max_element; iel++ )
+    if ( el[iel].ok && !el[iel].tensor ) all_tensor = 0;
 
   // the new point values
   std::vector<long int> stamp( max_element+1, 0 ), w_el, w_ip;
@@ -881,9 +1294,13 @@ void convect_intpnt_state( double dtime )
       long int f = conv_ip_locate( el, node_elems, stamp, istamp, iel, xs,
         -1 );
       if ( f<0 ) continue; // inflow: the foot is outside the mesh
+      w_el.clear(); w_ip.clear(); w.clear();
+      if ( !all_tensor )
+        conv_ip_general_weights( el, node_elems, stamp, istamp, f, xs,
+          w_el, w_ip, w );
+      else {
       const ConvIpElem &ef = el[f];
       conv_ip_inverse( ef, xs, iso );
-      w_el.clear(); w_ip.clear(); w.clear();
 
       // directions in which the foot lies between the point hull and a face
       long int nviol = 0, vdim[MDIM], side[MDIM];
@@ -946,6 +1363,7 @@ void convect_intpnt_state( double dtime )
           if ( es==f ) for ( d=0; d<MDIM; d++ ) iso_e[d] = iso[d];
           conv_ip_hull_weights( el[es], iso_e, ws, es, w_el, w_ip, w );
         }
+      }
       }
 
       double *out = &new_ip[iel][ipoint*nuknwn];

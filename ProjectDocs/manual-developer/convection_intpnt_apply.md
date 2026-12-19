@@ -8,7 +8,11 @@
 - Pass: `convect_intpnt_state( double dtime )` at the end of `map.cc`, with
   the helpers `conv_ip_layout`, `conv_ip_shape`, `conv_ip_map`,
   `conv_ip_inverse`, `conv_ip_contains`, `conv_ip_locate` and
-  `conv_ip_hull_weights`. The file already holds the point-location code
+  `conv_ip_hull_weights` (tensor path), `conv_ip_solve`,
+  `conv_ip_rule_index`, `conv_ip_bary`, `conv_ip_hull_eval`,
+  `conv_ip_patch_weights` and `conv_ip_general_weights` (general path).
+  `pol_iso_points()` (`polynom.cc`) returns the iso coordinates of the
+  points of the last `pol()` call (`pol_iso_used`). The file already holds the point-location code
   of the mesh mapping, so no makefile changed.
 - Hook: `top.cc`, at the start of every time step, after `step_start()` and
   before `db_version_copy( VERSION_NORMAL, VERSION_NEW )`. The step solves
@@ -34,7 +38,12 @@
      nodes sit at the Lobatto points for npol > 2, as in
      `interpolation_polynomial`);
    - the tensor grid of the points (unique iso values per direction, point
-     index per grid cell). A non-tensor rule stops the calculation.
+     index per grid cell), for bar / quad / hex with a tensor rule;
+   - every element (general path): the point rule from `pol_iso_points()`,
+     its Delaunay triangulation in iso coordinates (`conv_ip_rule_index`,
+     cached per rule: every (ndim+1)-subset with an empty circumsphere), the
+     physical point coordinates and the centroid. Elements that are neither
+     tensor nor `element_intpnt_supported()` are skipped.
    - point coordinates and velocities (`h` times nodes);
    - a copy of the old values. An element with `element_dof_initialised`
      0 (start from `node_dof`, `global_element_dof_from_node_dof -yes`)
@@ -44,7 +53,8 @@
    element, then three layers of node neighbours, then every element;
    `conv_ip_contains`: bounding box, Newton inverse map, |iso| <= 1 +
    1e-9). Not found: the point keeps its value (inflow).
-5. Weights at x* in the element f that contains it:
+5. Weights at x* in the element f that contains it. Tensor path (every
+   element of the mesh tensor):
    - inside the point hull of f in every direction: tensor-linear weights
      over the grid of f (`conv_ip_hull_weights`);
    - otherwise, for the set D of directions where x* lies between the hull
@@ -59,6 +69,26 @@
      neighbour (boundary) or a failed inverse falls back to f.
    - On a structured mesh this is the tensor-linear interpolation over the
      lattice of all points (2D prototype, odd/tasks L7).
+
+   General path (any triangle, tetrahedron or prism in the mesh; every
+   element, quads and hexes included), `conv_ip_general_weights`:
+   - the nearest point of the point hull of f (`conv_ip_hull_eval`: the
+     orthogonal projection on the faces, edges and vertices of the simplices
+     of the rule, physical coordinates); at distance 0 the linear weights of
+     the simplex that holds x*;
+   - otherwise (gap between the hull and the element boundary)
+     `conv_ip_patch_weights`: candidates are the points of f and of its node
+     neighbours; among the `CONV_IP_PATCH` nearest to x* (12 in 2D, 16 in
+     3D), every simplex that contains x* (non-degenerate) is a candidate;
+     one with no other candidate inside its circumsphere wins (local
+     Delaunay), else the smallest circumradius;
+   - no such simplex (mesh boundary): successive face bridges, at most
+     ndim: march from x* along x* - X (X the represented point, first the
+     nearest hull point of f) until a node neighbour not used yet holds the
+     march point; blend with b/(a+b), a/(a+b), a = |x* - X|, b the distance
+     along the bridge to the nearest hull point of the neighbour (the plain
+     distance when that point is off the bridge axis); no neighbour: the
+     clamped hull of f.
 6. New value = sum of weights times old values, for every non-principal
    dof (`dof_principal < 0`); the principal dofs come from the nodes
    anyway. Written into `element_intpnt_dof` (VERSION_NORMAL) after all
@@ -71,6 +101,12 @@
 - `CONV_IP_EPS_NEWTON` 1e-12, `CONV_IP_MAX_NEWTON` 50: inverse map.
 - Bounding-box tolerance 1e-6 of the element size; grid tolerance 1e-9.
 - Three layers of node neighbours before the full search.
+- General path: `CONV_IP_PATCH` 12 (2D) / 16 (3D) candidate points;
+  `CONV_IP_MARCH` 16 march steps per element size; `CONV_IP_AXIS` 0.1
+  (off-axis limit of a bridge); `CONV_IP_EPS_POINT_EL` 1e-3, the
+  `point_el()` tolerance for non-tensor elements (its prism Newton uses
+  finite differences: 1e-9 is out of reach); simplex volume tolerance
+  1e-10 size^ndim; circumsphere tolerance 1e-9.
 
 ## Verification
 
@@ -88,16 +124,22 @@ Prototypes and probes (odd/tasks/c73-convect-intpnt-state.md L6-L8):
 - A first version left the elements of the last neighbour layer untested in
   the point search (marked as visited): on the distorted 2D mesh at CFL 2
   some points kept their value (L1 error 0.41, now 0.11).
+- General path (L10-L11): on the 24 x 24 quad4 meshes it equals the tensor
+  path within 1 % (L1 0.56 / 0.11 / 0.05 at CFL 0.1 / 0.5 / 1). tria3 with
+  1 point equals a global Delaunay interpolation of the centroids (scipy):
+  L1 0.79 / 0.63 / 0.40 against 0.76 / 0.62 / 0.40; tet4 with 1 point
+  0.90 / 0.72 / 0.53 against 0.87 / 0.73 / 0.55. prism6 and tet4 -maximal
+  as good as hex8 (L1 0.34 to 0.65); tria6 and tet10 0.03 to 0.22.
 - Tests: `convection_intpnt_apply1`, `_step1`, `_rest1`, `_2d1`, `_hex1`,
-  `_tria1` (test-2026).
+  `_tria1`, `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1` (test-2026).
 
 ## Pending
 
-- Triangles, tetrahedra and prisms (needs a different bridge: no tensor
-  point grid).
 - The side records (`element_intpnt_materi_stress_effective`, undrained
   pressure, `element_intpnt_materi_plasti_hardsoil_gammap_initial`) and the
   in-memory `materi_ip_stress` (C93) are not convected.
+- The general path tests up to C(16, 4) = 1820 simplices for a foot in
+  the gap in 3D (tet4 with 5 points: 23 000 points, 40 steps, 2 min).
 - The search is serial; large meshes could use the map cache (`map.cc`)
   and a thread pool.
 - Higher-order foot (a second-order characteristic) and a less diffusive

@@ -2977,6 +2977,7 @@ long int  control_timestep_until_reached( long int icontrol );
 long int  materi_memory_default( void );
 long int  convection_apply_switch( void );
 void      convect_intpnt_state( double dtime );
+void      pol_iso_points( double iso[], long int npoint );
 void      node_options_mesh( long int inod, long int options_mesh[],
             long int node_mesh[] );
 long int  materi_apply_gate_off( long int global_item, long int control_item );

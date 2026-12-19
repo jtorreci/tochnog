@@ -2597,9 +2597,15 @@ Original report:
   step; diffusive with small steps. Tests
   `convection_intpnt_apply1` / `_step1` / `_rest1` / `_2d1` / `_hex1` /
   `_tria1`. Class C row CONVECTION-INTPNT-APPLY.
-- **Pending**: triangles, tetrahedra and prisms (refused with an error);
-  the side records (damage effective stress, undrained pressure, hardsoil
-  gammap initial) are not convected.
+- **Triangles, tetrahedra and prisms (2026-12-19)**: owner "vamos con
+  triángulos, tetraedros y prismas en C73". General path (any non-tensor
+  element in the mesh): linear interpolation on a local Delaunay simplex of
+  the points of the element and its neighbours; equals a global Delaunay
+  interpolation of the centroids for one-point tria3 / tet4 and the tensor
+  path within 1 % on quad4. Tests `_tria1` (now a run, no longer the
+  error), `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1`.
+- **Pending**: the side records (damage effective stress, undrained
+  pressure, hardsoil gammap initial) are not convected.
 
 ### C72. Convected (Eulerian) stress path (F4 T6f K21 WU1b, 2026-10-12; nodal output resolved F4 T6f C72, 2026-10-13) — CLOSED 2026-11-25 (Professional-side residuals class D)
 
@@ -6151,7 +6157,7 @@ Original report:
 | C80 | — | `group_integration_method -reduced` refused by the GNU — resolved 2026-10-16 (F4 T6f C80: Pro rule, linear-fit recovery; default factor 10 = manual, class A) | — | — |
 | C80.1 | — | selective / B-bar integration, explicit opt-in GNU extension — resolved 2026-10-16 (F4 T6f C80.1: `-volumetric` of `group_element_selective_reduced_integration`; C80.2 added `-lambda` and removed `-both`) | — | — |
 | C72 | — | convected (Eulerian) stress: nodal output resolved 2026-10-13 (`c1a1ae9`, absolute recovery = Pro); neither code convects the IP state; remaining Pro-side residuals: Stokes gap, `cd_method` rotation sweep (the `validation_1` drift C72-V1 is class D, decided 2026-10-18) — CLOSED 2026-11-25 (residuals class D) | LOW | medium |
-| C73 | — | RESOLVED 2026-12-19: `convection_intpnt_apply -yes` (opt-in GNU extension, class C) convects the integration-point state on a mesh fixed in space; bar / quad / hex; triangles, tets, prisms and side records pending | LOW | large |
+| C73 | — | RESOLVED 2026-12-19: `convection_intpnt_apply -yes` (opt-in GNU extension, class C) convects the integration-point state on a mesh fixed in space; every continuum element (tria / tet / prism added 2026-12-19); side records pending | LOW | large |
 | C74 | — | `validation_1` prints "Bi-CG iteration broke down" about 600 times — resolved 2026-10-13 (F4 T6f C74: one warning per LU-rescued solve; solver part -> C77) | closed | - |
 | C77 | — | Bi-CG absolute breakdown test and convergence floor — resolved 2026-10-15 (F4 T6f C77: relative stop, relative breakdown, guarded SuperLU / band LU retry; BiCGStab choice pending) | closed | - |
 | C81 | — | ILU / AMG preconditioning of the iterative solver (F6 profiling, owner 2026-10-15) — RESOLVED 2026-12-08 (`4bfed10`: opt-in `-matrix_amgcl`, AMGCL BiCGStab with smoothed aggregation AMG, Bi-CG fallback) | closed | - |

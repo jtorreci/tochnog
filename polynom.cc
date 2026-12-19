@@ -186,6 +186,14 @@ void prism12_shape( double L1, double L2, double zeta, double h[],
   }
 }
 
+// C73: the iso coordinates of the points of the last pol() call of this
+// thread (pol_iso_used; ndim values per point, affine to the reference cell)
+void pol_iso_points( double iso[], long int npoint )
+
+{
+  array_move( pol_iso_used, iso, npoint*ndim );
+}
+
 void pol( long int element, long int element_group,
   long int name, long int nnol, double old_coord[], 
   double new_coord[], long int &npoint, double h[], 

@@ -28,6 +28,14 @@ plus focused probes; no Professional reference (the Professional does not convec
 - S6 (standing rule) Docs (user + developer pages, README indexes), DIVERGENCES (class C: GNU extension, the
   Professional does not convect the state), BACKLOG C73, SEGUIMIENTO row in a separate docs(tracking) commit.
 
+- S8 (L10) "vamos con triángulos, tetraedros y prismas en C73". The record also works with triangles, tetrahedra
+  and prisms (every point rule of pol()), on branch `feat/c73-simplex-prism`:
+  - inside the point hull of an element: linear interpolation over a Delaunay triangulation of its points
+    (computed once per point rule, in the pol() iso coordinates);
+  - outside it (L11): linear interpolation on a local Delaunay simplex of the nearest points of the element and its
+    node neighbours that contains the foot; successive face bridges when no simplex contains it (mesh boundary);
+  - a mesh with any non-tensor element uses this general path for every element (assumption).
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -36,6 +44,8 @@ plus focused probes; no Professional reference (the Professional does not convec
 | T2 | S2-S5, S7 | inline | done | feature commit |
 | T3 | S1-S5, S7 | inline | done | feature commit |
 | T4 | S6 | inline | done | feature + docs(tracking) commits |
+| T5 | S8 | inline | done | f9bd10c |
+| T6 | S8, S6 | inline | done | feature + docs(tracking) commits |
 
 - T1: the record (enum at the end of `tochnog.h` before LAST_DUMMY, `database.cc` definition), read once per step.
 - T2: the convection pass in `top.cc` after `db_version_copy(VERSION_NEW, VERSION_NORMAL)`: snapshot of the old
@@ -102,3 +112,19 @@ plus focused probes; no Professional reference (the Professional does not convec
   GREEN on the branch. Suite 1966 OK / 0 FALLO (226/226 runs), audit 0. Differential: 6 convection models without
   the record byte-identical to master e9f2fa1. Unit of about 470 authored lines (one behaviour with its tests and
   docs; not split).
+
+- L10 (2026-12-19) Owner after the merge (620348e): "vamos con triángulos, tetraedros y prismas en C73". Rules in
+  pol(): tria3 1 / 3 (nodal), tria6 7 / 4, tet4 1 / 5, tet10 5, prism6 6 / 2, prism12 / 15 / 18 (iso coordinates
+  affine to the reference cell, `pol_iso_used`). T5: general path in map.cc; T6: tests and docs.
+- L11 (2026-12-19) General path measured (probes in scratch c73/r2, r4, t5): a 1/distance blend of the neighbour hulls
+  overshot (quad CFL 0.1 centre +0.33); a single bridge along the ray lagged the transverse direction (y 30 %);
+  clamped barycentrics are not the nearest hull point (fixed: projection on faces / edges / vertices); successive
+  bridges reached the tensor path on quads but 1-point triangles lagged at CFL 0.1 (L1 1.0 vs 0.78 for a global
+  Delaunay of the centroids, scipy). Final: local Delaunay simplex among the 12 / 16 nearest points of the element and
+  its node neighbours, bridges only as the boundary fallback: quad4 = tensor path within 1 %; tria3 1 point
+  0.79 / 0.63 / 0.40 vs global Delaunay 0.76 / 0.62 / 0.40 (CFL 0.2 / 0.5 / 1); tet4 1 point 0.90 / 0.72 / 0.53 vs
+  0.87 / 0.73 / 0.55; prism6, tet4 -maximal, hex8 0.34 to 0.65; tria6 / tet10 0.03 to 0.22. Prisms first did not move:
+  `point_el()` bounds its finite-difference prism Newton by eps_iso times the size, 1e-9 unreachable; the general
+  path passes 1e-3 (its default). CFL-1 strip rigs: tria3 / tet4 shift exactly (= record-off values 2 units
+  upstream), prism6 within 1e-5, mixed quad4 + tria3 exact on the quads. Tests `_tria1` (was the error),
+  `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1`; all 10 C73 tests pass; audit 0.
