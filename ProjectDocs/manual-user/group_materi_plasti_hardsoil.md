@@ -140,6 +140,10 @@ relative).
 - `test-2026/hardsoil_failure_plane_strain1`: the same in plane strain:
   `sigzz -189.581`, `eppxx 0.0734510`, `eppzz 0` (Professional `-189.581`,
   `0.0734509`, `0`).
+- `test-2026/hardsoil_failure_eur1` (Eur = 3 E50) and
+  `hardsoil_failure_psi_large1` (psi 0.8 > phi): the lateral stresses stay
+  at the cell pressure; `sigyy -368.464` / `-369.0125` (Professional
+  `-368.464` / `-369.0125`).
 
 ## Differences with the Professional version
 

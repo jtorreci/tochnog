@@ -1910,6 +1910,8 @@ run_ok "$T2026" hardsoil_gammap_epph_small1
 # principal stresses (= Professional 02-08-2026)
 run_ok "$T2026" hardsoil_failure_dilatancy1
 run_ok "$T2026" hardsoil_failure_plane_strain1
+run_ok "$T2026" hardsoil_failure_eur1
+run_ok "$T2026" hardsoil_failure_psi_large1
 run_ok "$T2026" hardsoil_asymptote1
 run_ok "$T2026" hardsoil_isochoric_switch1
 # F4 T5 / C35 (2026-10-10): post-solve material state pass (top.cc): the

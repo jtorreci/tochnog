@@ -72,10 +72,17 @@ g = q + sin(psi_m)*(sig_max + sig_min)                 (plastic potential, C207)
   the principal stresses and `q = sig_max - sig_min` everywhere in the law.
 - **Flow (C207)**: gradient of `g = q + sin(psi_m)(sig_max + sig_min)`,
   analytic: `d sig_k / d sig = v_k v_k` (Jacobi eigenvectors). Two
-  principal stresses within `EPS_HS_EDGE` (1e-5) of the stress size share
-  the flow (MC edge): the central difference put it all on the larger of
-  two values that differ by round-off, and in an axisymmetric triaxial
-  test the asymmetry grew (sigyy -366.5 instead of -369.0).
+  principal stresses closer than `EPS_HS_EDGE` (1e-2) of `q` to the
+  largest (or the smallest) one are an edge and share its flow equally;
+  the weights are symmetric in the three values. History of the choice
+  (C207 verifier probes, all axisymmetric triaxial): the central difference
+  gave sigyy -366.5 instead of -369.0; a tie band of 1e-5 of the stress
+  size gave a lopsided field with Eur = 3 E50 (sigxx -94.7, sigzz -116.1);
+  a band of the stress size shared the shear between all three directions
+  near an isotropic state, and a linear blend amplified small lateral
+  differences; both diverged with psi > phi (sigxx -229 against the cell
+  pressure -100). Tests `hardsoil_failure_eur1`,
+  `hardsoil_failure_psi_large1`.
   `sin(psi_m)` (Rowe, `hardsoil_sin_psi_mobilized()`): `sin(phi_m) = q s /
   (q s + qf (1 - s))` with `s = sin(phi)` (the triaxial definition written
   with qf, capped at s), `sin(phi_cv) = (s - sin psi)/(1 - s sin psi)`,

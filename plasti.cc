@@ -326,40 +326,51 @@ static double hardsoil_sin_psi_mobilized( double q, double qf,
 
 // hardsoil_flow_dir - gradient of the plastic potential g = q + sin_psi
 // (sig_max + sig_min) of group_materi_plasti_hardsoil, q = sig_max -
-// sig_min, from the eigenvectors: d sig_k / d sig = v_k v_k. Two principal
-// stresses within EPS_HS_EDGE of the stress size are an edge of the
-// Mohr-Coulomb pyramid and share the flow equally (the triaxial state of an
-// axisymmetric test; a central difference put it all on the larger of two
-// values that differ by round-off, and the asymmetry grew).
-#define EPS_HS_EDGE 1.e-5
+// sig_min, from the eigenvectors: d sig_k / d sig = v_k v_k. Near an edge
+// of the Mohr-Coulomb pyramid (two principal stresses closer than
+// EPS_HS_EDGE of q) are an edge and share the flow equally; the weights
+// are symmetric in the three values (a middle value picked by index got
+// weight from both sides near an isotropic state). A one-sided gradient (central
+// difference, or an exact-tie test with a 1e-5 band) put all the flow on
+// the larger of two values that differ by round-off or by the E50/Eur
+// switch, and the axisymmetric triaxial field grew lopsided (Eur = 3 E50:
+// sigxx -94.7, sigzz -116.1 instead of -100; C207 verifier). Fixed 1e-2.
+#define EPS_HS_EDGE 1.e-2
 static void hardsoil_flow_dir( double sig[], double sin_psi, double dir[] )
 
 {
-  long int i=0, j=0, k=0, nrot=0, i_max=0, i_min=0, i_mid=0;
-  double a[MDIM*MDIM], d[MDIM], v[MDIM*MDIM], size=0., w_max[MDIM],
-    w_min[MDIM];
+  long int i=0, j=0, k=0, nrot=0;
+  double a[MDIM*MDIM], d[MDIM], v[MDIM*MDIM], band=0., d_max=0.,
+    d_min=0., sum_max=0., sum_min=0., w_max[MDIM], w_min[MDIM];
 
   for ( i=0; i<MDIM; i++ )
     for ( j=0; j<MDIM; j++ )
       a[i*MDIM+j] = 0.5*( sig[i*MDIM+j] + sig[j*MDIM+i] );
   matrix_jacobi( a, MDIM, d, v, &nrot );
+  d_max = d_min = d[0];
   for ( i=0; i<MDIM; i++ ) {
-    size = scalar_dmax( size, scalar_dabs(d[i]) );
-    if ( d[i]>d[i_max] ) i_max = i;
-    if ( d[i]<d[i_min] ) i_min = i;
+    d_max = scalar_dmax( d_max, d[i] );
+    d_min = scalar_dmin( d_min, d[i] );
   }
-  if ( i_max==i_min ) i_min = (i_max+1)%MDIM;
-  i_mid = 3 - i_max - i_min;
-  array_set( w_max, 0., MDIM ); array_set( w_min, 0., MDIM );
-  w_max[i_max] = w_min[i_min] = 1.;
-  if ( d[i_max]-d[i_mid]<=EPS_HS_EDGE*size ) {
-    w_max[i_max] = w_max[i_mid] = 0.5;
+  band = EPS_HS_EDGE*( d_max - d_min );
+    // weight of each principal direction in d sig_max / d sig and
+    // d sig_min / d sig: equal shares for the values within band of the
+    // extreme one. A tie, not a linear blend: a blend gave the slightly
+    // larger of two lateral stresses slightly more flow, and with psi >
+    // phi the difference grew (verifier probe, sigxx -229 against the cell
+    // pressure -100). Symmetric in the three values. The band is a fraction
+    // of q = sig_max - sig_min, so the two extremes never share and the
+    // shear part of the flow does not vanish near an isotropic state (a
+    // band of the stress size gave 1/3 each there and, with psi > phi,
+    // pure dilation that could not reduce q: tension, verifier probe)
+  for ( k=0; k<MDIM; k++ ) {
+    w_max[k] = w_min[k] = 0.;
+    if ( d_max-d[k]<=band ) w_max[k] = 1.;
+    if ( d[k]-d_min<=band ) w_min[k] = 1.;
+    sum_max += w_max[k]; sum_min += w_min[k];
   }
-  if ( d[i_mid]-d[i_min]<=EPS_HS_EDGE*size ) {
-    w_min[i_min] = w_min[i_mid] = 0.5;
-  }
-  if ( d[i_max]-d[i_min]<=EPS_HS_EDGE*size ) {
-    for ( k=0; k<MDIM; k++ ) w_max[k] = w_min[k] = 1./3.;
+  for ( k=0; k<MDIM; k++ ) {
+    w_max[k] /= sum_max; w_min[k] /= sum_min;
   }
   for ( i=0; i<MDIM; i++ )
     for ( j=0; j<MDIM; j++ ) {

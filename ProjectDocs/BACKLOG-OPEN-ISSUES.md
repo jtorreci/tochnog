@@ -4655,6 +4655,11 @@ Original report:
   parameter gammap to the axial plastic strain, or the elastic part used
   in the yield function f = q/E50 - (1 - q/qa)(2q/Eur + gammap),
   plasti.cc).
+- **2026-12-19 (after C207)**: still open with the Mohr-Coulomb cap and
+  Rowe dilatancy; C207 verifier probes with Eur = 3 E50 differ from the
+  Professional by 0.66 % before failure (sigyy -245.27 / -246.90) and by
+  1.3 % with psi 0.8 at 2 % strain (-364.87 / -369.79), while Eur = E50
+  agrees to 1e-5. The dilatancy is therefore not the cause.
 - **Severity**: LOW (8 % at small strain, 0.5 % near failure).
   **Effort**: medium (probe first).
 
@@ -4683,7 +4688,12 @@ Original report:
   `stress.cc` gives the rule the step-start stress. New tests
   `hardsoil_failure_dilatancy1` (triaxial, Professional to all printed
   digits) and `hardsoil_failure_plane_strain1` (plane strain, 1e-6),
-  RED on master (sigyy -371.77 / -414.00).
+  RED on master (sigyy -371.77 / -414.00); after the verifier
+  `hardsoil_failure_eur1` (Eur = 3 E50) and `hardsoil_failure_psi_large1`
+  (psi > phi) for the Mohr-Coulomb edge of the flow. Residual: a true
+  triaxial hex8 state (three distinct principal stresses) differs from the
+  Professional by about 10 % in the intermediate stress (sigzz -409.8 /
+  -456.9; master -776 for sigyy against -1117).
 - **Result** (node 1 sigyy, GNU / Professional): this model with m 0
   -782.38 / -789.89 (was -742.22, 6 % -> 1.0 %); m 0 with Eur 90000
   -730.37 / -743.58 (C208); m 0.5 -881.07 / -1054.07 (was -802.69; the
