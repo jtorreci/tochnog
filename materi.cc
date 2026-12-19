@@ -1638,13 +1638,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
                 indx = inol*npuknwn + ipuknwn;
-                // whole point value for the absolute form: a per-model
-                // plastic strain has no integration-point state of its
-                // own (its old_unknowns is the nodal interpolation), so a
-                // born element takes 0 and a surviving one the
+                // whole point value for the absolute form: a born
+                // element takes 0 and a surviving one the
                 // integration-point materi_strain_plasti (= the per-model
                 // strain in a group with that model); without
-                // materi_strain_plasti the nodal interpolation is kept
+                // materi_strain_plasti the per-model old_unknowns is kept:
+                // the nodal interpolation, except the hardsoil one, which
+                // elem.cc restores as an integration-point state under
+                // options_element_dof -yes (HSHIS-SHARED-NODE)
                 double pm_old = strain_recovery_birth ? 0. :
                   ( materi_strain_plasti ? old_epp[idim*MDIM+jdim] :
                     old_unknowns[ipuknwn*nder] );
