@@ -1,0 +1,68 @@
+(
+C208 (2026-12-19): E50/Eur switch of the hardening-soil law in monotonic
+loading. One axisymmetric quad4 in a strain-controlled triaxial test, cell
+pressure 100, phi 0.61086, Rf 0.9, m 0, E50 30000, Eur 90000 (3 E50), psi 0,
+axial strain 0.001 in 1000 steps. The point is on its virgin loading path
+in every step, so the elasticity is E50 throughout and q follows
+eps_axial = q/E50 + q/(2 E50 (1 - q/qa)) - q/Eur: q = 24.756192
+(sigyy -124.756192). The GNU used to compare the pressure estimated from
+each non-converged Newton iterate with the history pressure and took Eur in
+some loading steps (632 of 12000 evaluations, sigyy -124.97, varying
+irregularly with the step size). The Professional 02-08-2026 does the same,
+more strongly: sigyy between -125.42 and -129.98 for 5 to 1000 steps,
+irregular in the step size (divergence
+HARDSOIL-EUR-SWITCH-NOISE).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_strain_plasti_hardsoil
+materi_plasti_hardsoil_history
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_memory 0 -total_linear
+group_materi_plasti_hardsoil 0 0.61086 0. 0. 0.9
+group_materi_elasti_hardsoil 0 30000 100. 0.333 0. 90000 100. 0.333
+start_define
+  lo geometry_line counter_a
+end_define
+lo 0. 0. 1. 0. 1.e-4
+start_define
+  inn geometry_line counter_a
+end_define
+inn 0. 0. 0. 1. 1.e-4
+start_define
+  up geometry_line counter_a
+end_define
+up 0. 1. 1. 1. 1.e-4
+start_define
+  out geometry_line counter_a
+end_define
+out 1. 0. 1. 1. 1.e-4
+bounda_dof 1 -lo -vely
+bounda_dof 2 -inn -velx
+bounda_dof 3 -up -vely
+bounda_time 3 -1.
+force_edge_normal 1 -100.
+force_edge_normal_geometry 1 -out
+control_reset_dof 1 -hshis
+control_reset_value_constant 1 -100.
+control_reset_dof 2 -sigxx -sigyy -sigzz
+control_reset_value_constant 2 -100.
+control_timestep 10 1e-06 0.001
+
+target_item 1 -node_dof 4 -sigxx
+target_value 1 -100. 1.e-3
+target_item 2 -node_dof 4 -sigyy
+target_value 2 -124.756192 2.e-2
+end_data

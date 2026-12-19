@@ -61,9 +61,13 @@ q = sig1 - sig3 and Rowe dilatancy from psi. sigxx -1917273.57 ->
 -1781156.74, sigyy -513173.28 -> -522724.04. Not a Professional
 reference: the Professional 02-08-2026 gives sigyy +1.047e6 (tension)
 for this model.
+C208 (2026-12-19): the hardsoil E50/Eur switch has a 1e-3 band and the
+history is the |p| of the returned stress: sigxx -1781156.74 ->
+-1823759.88, sigyy -522724.04 -> -556365.63. The kPa twin gives
+-1823.75987696 / -556.36563408, the same to 1e-10.
 )
 target_item 1 -node_dof 1 -sigxx
-target_value 1 -1781156.74 5.
+target_value 1 -1823759.88 5.
 target_item 2 -node_dof 1 -sigyy
-target_value 2 -522724.04 5.
+target_value 2 -556365.63 5.
 end_data

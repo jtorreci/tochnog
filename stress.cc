@@ -1839,6 +1839,7 @@ void set_stress( long int element, long int gr,
     k0_control_swit=0,
     formulation=INCREMENTAL, ldum=0, idum[1], task[2],
     hs_gp_swit=-NO, icontrol_hs=0, hs_plasti_present=0, hs_len=1,
+    hs_hist_update=0,
     damage_done=0, direct_on=0, plastic_ip=0, visco_named=0,
     n_visco_names=0, visco_names[DATA_ITEM_SIZE], max_iter_visco=0,
     max_iter_ep=0, visco_idum[DATA_ITEM_SIZE];
@@ -2243,7 +2244,8 @@ void set_stress( long int element, long int gr,
     // work is a separate scratch, see lot 6)
     task[1] = -NO;
     C_matrix( hs_E50, nu50, elasti_transverse_isotropy, C, task );
-    p = - ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
+    double hs_p_start = - ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
+    p = hs_p_start;
     {
       double dp_hs = 0.;
       matrix_a4b( C, inc_ept, work );
@@ -2254,11 +2256,28 @@ void set_stress( long int element, long int gr,
     // -0.0 < sph is TRUE, which would take the Eur branch from the
     // very first load step, see lot 6)
     if ( p==0. ) p = 0.;
+    if ( hs_p_start==0. ) hs_p_start = 0.;
     // C157: relative tolerance as the materi_stress_pressure_history
     // switch below; a strict comparison took Eur on round-off when |p|
     // stays at its maximum (isochoric loading)
+    // C208 (2026-12-19): a point on its virgin loading path takes Eur
+    // only when the estimate drops below the history by more than the
+    // band EPS_HS_INSIDE; a point already inside its history at the step
+    // start (by more than the band) takes Eur while the estimate stays
+    // below the history. Before, any dip of the estimate took Eur: the
+    // estimate of a non-converged Newton iterate and the converged
+    // pressure of a plastic loading step scatter below the history by
+    // the equilibrium tolerance (up to 5e-4 relative), so Eur was taken
+    // in loading steps and the result varied irregularly with the step
+    // size (sigyy -124.97 instead of -124.756 in
+    // hardsoil_eur_switch_loading1).
+#define EPS_HS_INSIDE 1.e-3
+    const double hs_hist_old = old_unknowns[hshis_indx];
+    const double hs_band = hs_hist_old * ( 1. - EPS_HS_INSIDE );
     if ( materi_plasti_hardsoil_history &&
-         scalar_dabs(p) < old_unknowns[hshis_indx] * ( 1. - 1.e-10 ) ) {
+         ( scalar_dabs(p) < hs_band ||
+           ( scalar_dabs(hs_p_start) < hs_band &&
+             scalar_dabs(p) < hs_hist_old * ( 1. - 1.e-10 ) ) ) ) {
       // unloading/reloading
       young = hs_Eur;
       poisson = nuur;
@@ -2268,11 +2287,11 @@ void set_stress( long int element, long int gr,
       young = hs_E50;
       poisson = nu50;
     }
-    // HSHIS-NON-HARDSOIL (2026-12-18): the integration-point history
-    // keeps the largest estimated |p| of the decision above
-    if ( materi_plasti_hardsoil_history &&
-         scalar_dabs(p)>new_unknowns[hshis_indx] )
-      new_unknowns[hshis_indx] = scalar_dabs(p);
+    // HSHIS-NON-HARDSOIL (2026-12-18) / C208: the integration-point
+    // history is raised at the end of set_stress() to the |p| of the
+    // returned stress (not to the estimate of an iterate, which could
+    // overshoot the converged pressure and put the next step inside)
+    if ( materi_plasti_hardsoil_history ) hs_hist_update = 1;
     array_set( &C[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     array_set( &Cmem[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     task[1] = -NO;
@@ -3796,6 +3815,13 @@ void set_stress( long int element, long int gr,
         array_multiply( ddsdde, ddsdde, materi_factor, MSTRAIN*MSTRAIN );
       }
     }
+  }
+  // C208 (2026-12-19): hardening-soil pressure history = largest |p| of
+  // the returned stress, from the step-start history in every iteration
+  if ( hs_hist_update ) {
+    double hs_p_end = - ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
+    new_unknowns[hshis_indx] = scalar_dmax( old_unknowns[hshis_indx],
+      scalar_dabs(hs_p_end) );
   }
   if ( swit ) {
     pri( "plasti_found", plasti_found );

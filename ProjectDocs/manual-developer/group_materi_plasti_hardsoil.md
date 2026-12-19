@@ -99,12 +99,17 @@ g = q + sin(psi_m)*(sig_max + sig_min)                 (plastic potential, C207)
   hshis*(1 - 1e-10)`; the strict comparison took Eur on round-off at
   constant |p| (isochoric loading, `hardsoil_isochoric_switch1`). The
   Professional keeps the strict comparison (class D
-  HARDSOIL-SWITCH-ROUNDOFF).
+  HARDSOIL-SWITCH-ROUNDOFF). C208 (2026-12-19): band `EPS_HS_INSIDE`
+  1e-3 against the scatter of plastic loading steps, history from the
+  returned stress (see
+  [group_materi_elasti_hardsoil](group_materi_elasti_hardsoil.md));
+  class D HARDSOIL-EUR-SWITCH-NOISE.
 - **History dof name**: `hshis` (database.cc `dof_label` basename for
   `-MATERI_PLASTI_HARDSOIL_HISTORY`, Professional name; the Professional
   example `hardsoil1` resets `-hshis`). Still the shared `sph_indx`;
   `materi_stress_pressure_history` keeps `sph`.
-- **Hardcoded**: switch tolerance 1e-10; the six hsepp components.
+- **Hardcoded**: switch tolerance 1e-10, band `EPS_HS_INSIDE` 1e-3;
+  the six hsepp components.
 
 ## Gotchas (numeric, IMPORTANT)
 

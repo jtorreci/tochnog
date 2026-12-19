@@ -127,9 +127,13 @@ law sigyy stops at -369.0130 (= Professional 02-08-2026, -369.0125). sph,
 the maximum |p| at the node, 189.49 -> 189.71 (= Professional hshis
 189.71); hshis, the maximum |p| of the elastic estimate at the
 integration point, 189.49 -> 189.12.
+C208 (2026-12-19): hshis is the maximum |p| of the returned stress at the
+integration point (before: of the elastic estimate of each iterate) and
+the E50/Eur switch has a 1e-3 band: hshis 189.12 -> 189.68, sph 189.71 ->
+189.70 (Professional hshis 189.71), sigyy -369.0137.
 )
 target_item 10 -node_dof 1 -hshis
-target_value 10 189.12 0.1
+target_value 10 189.68 0.1
 target_item 11 -node_dof 1 -sph
-target_value 11 189.71 0.1
+target_value 11 189.70 0.1
 end_data

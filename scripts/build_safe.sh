@@ -1911,6 +1911,7 @@ run_ok "$T2026" hardsoil_gammap_epph_small1
 run_ok "$T2026" hardsoil_failure_dilatancy1
 run_ok "$T2026" hardsoil_failure_plane_strain1
 run_ok "$T2026" hardsoil_failure_eur1
+run_ok "$T2026" hardsoil_eur_switch_loading1
 run_ok "$T2026" hardsoil_failure_psi_large1
 run_ok "$T2026" hardsoil_asymptote1
 run_ok "$T2026" hardsoil_isochoric_switch1
