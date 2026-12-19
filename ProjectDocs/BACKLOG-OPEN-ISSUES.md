@@ -4751,7 +4751,7 @@ Original report:
 - **Kept**: a group with only Drucker-Prager is first order in the step, = Professional,
   as von Mises (C69).
 
-### C203. Corners with Lade elasticity still depend on round-off (C200 verifier, 2026-12-17) — OPEN
+### C203. Corners with Lade elasticity still depend on round-off (C200 verifier, 2026-12-17) — CLOSED, known limitation (2026-12-19)
 
 - **Symptom**: `group_materi_plasti_tension` with `group_materi_elasti_lade`:
   at a tension corner the nodes of an element with uniform strain get
@@ -4765,6 +4765,33 @@ Original report:
 - **Compressibility**: resolved with C205, its term is now in the stiffness of
   the return (test `tension_corner_compress1`).
 - **Severity**: LOW (no existing model combines them). **Effort**: medium.
+- **Measured (2026-12-19)**: 40 random strain paths, one hex8, Lade
+  1028 / 0.25 / 0.28, tension limit 5, Mohr-Coulomb 0.5 / 10 / 0.1 in half of
+  them. 15 end with a nodal principal stress above the limit (up to 8898) or a
+  large spread between the nodes of the element (up to 1.3e4). 14 of them
+  print the C187 iteration-cap warning ("the stress of these points can be
+  off the yield surface"). The 15th (largest nodal value 9.01, spread 18.5)
+  is not off the surface: its 8 integration points have a largest principal
+  stress of at most 4.55; the nodal value is the extrapolation of very
+  different point states. The symptom of the first report (2 above the limit
+  at the nodes, no warning) is the same extrapolation. Every integration
+  point left off the surface is therefore already reported.
+- **Professional 02-08-2026**: also off the limit on the same paths (for
+  example 71.7, 1836, 293 for a limit of 5); not a reference (class D
+  LADE-TENSION-CORNER).
+- **Fix attempted and dropped**: enabling the corner return with Lade and
+  restarting it with the stiffness of the returned stress (as C119) diverged:
+  46 bad paths, stresses around 1e5. The rank-one term of the Lade compliance
+  makes C strongly stress dependent. A correct fix needs an implicit corner
+  return solving stress, multipliers and C(sigma) together (Newton) in the
+  plastic driver shared by every law.
+- **Decision (owner, 2026-12-19)**: not implemented. The risk to the shared
+  plastic driver, which matches the Professional for every other law, is not
+  worth a combination no existing model uses (Lade appears in 18 of the 1767
+  suite inputs and 1 of the 394 Professional examples; Lade with tension or
+  Mohr-Coulomb only in the two regression tests `tension_corner_lade1` and
+  `group_materi_elasti_lade_mohr_coul1`). Documented as a known limitation in
+  the user manual of `group_materi_plasti_tension`.
 
 ### C202. `dam_building` misses its own target (2026-12-16) — CLOSED, stale target (2026-12-17)
 
@@ -6069,7 +6096,7 @@ Original report:
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |
 | C205 | C204 study (2026-12-17) | RESOLVED 2026-12-17: corner of Drucker-Prager with Mohr-Coulomb or the tension law, implicit (class D DRUCKPRAG-CORNER) | closed | - |
 | C204 | C201 note (2026-12-17) | RESOLVED 2026-12-17: return of Drucker-Prager to its tensile apex, analytic (class D DRUCKPRAG-APEX) | closed | - |
-| C203 | C200 verifier (2026-12-17) | OPEN, narrowed: corners with Lade elasticity still depend on round-off (compressibility resolved with C205) | LOW | medium |
+| C203 | C200 verifier (2026-12-17) | CLOSED 2026-12-19, known limitation: corners with Lade elasticity depend on round-off; every point off the surface gets the C187 warning, the silent nodal overshoot is extrapolation; implicit corner return not implemented (owner) (compressibility resolved with C205) | LOW | medium |
 | C202 | slow-model check of C199 (2026-12-16) | CLOSED 2026-12-17, no defect: `dam_building` misses its target (-101.018 against -177 +/- 30) in the Professional too, same value | closed | - |
 | C201 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17 with C200: false iteration-cap warning at equal principal stresses (precision of `matrix_eigenvalues`) | closed | - |
 | C200 | C199 verifier (2026-12-16) | RESOLVED 2026-12-17: corners of `group_materi_plasti_tension`, alone and with Mohr-Coulomb, analytic (class D TENSION-CORNER) | closed | - |

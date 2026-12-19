@@ -93,6 +93,16 @@ Not covered; these keep the one-surface-at-a-time update described under
 In these cases two or three principal stresses near the limit can still give
 stresses that depend on round-off and on the number of steps.
 
+With Lade elasticity (`group_materi_elasti_lade`) this is a known limitation
+(BACKLOG C203): in a test of 40 random strain paths at a corner, 15 ended with
+nodal stresses above the limit, some far above it. An integration point whose
+stress stays off the yield surface makes the calculation print, at its end,
+"the plastic iterations reached the maximum" and "the stress of these points
+can be off the yield surface". Treat the results of such a run as unreliable.
+Without that warning the points are on or inside the limit, but the nodal
+values, extrapolated from points with very different states, can still exceed
+it. The Professional is also off the limit in these cases.
+
 When only Mohr-Coulomb is active at the end of the step, its own return
 applies, with the limits described in
 [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md).

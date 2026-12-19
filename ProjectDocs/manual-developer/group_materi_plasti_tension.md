@@ -88,7 +88,15 @@ never act and the Mohr-Coulomb law governs.
 
 - Sets with only Mohr-Coulomb planes keep the return of C188 / C199, which is
   approximate in the outer half of the edge zone.
-- Lade elasticity: see BACKLOG C203.
+- Lade elasticity (BACKLOG C203, closed 2026-12-19 as a known limitation):
+  `multi_surface_dir()` is skipped when `lade_active` (`set_stress`,
+  `stress.cc`), because C follows the stress. Restarting the corner return
+  with the stiffness of the returned stress, as the C119 loop does for di
+  Prisco, diverged (46 of 63 probe paths, stresses around 1e5). A fix needs an
+  implicit return that solves the stress, the multipliers and C(sigma)
+  together. Not done (owner): the shared driver matches the Professional for
+  every other law. Points left off the surface are reported by the C187
+  iteration-cap warning.
 - Norm criterion, viscoplasticity and other laws (von Mises, cap) are not in the plane set.
 
 ## Verification

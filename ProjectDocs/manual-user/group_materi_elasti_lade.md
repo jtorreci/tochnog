@@ -58,3 +58,8 @@ evaluated the stiffness at the start of the step (15.76053 / -603.45130).
 With di Prisco plasticity on the same rig (t 0.004) the GNU equals the
 Professional to about 1e-5 (the tolerance of the plastic return) since
 2026-12-13 (C119).
+
+With a tension cut-off at a corner (two or three principal stresses at the
+limit) both programs can leave the admissible region; see the known
+limitation in [group_materi_plasti_tension](group_materi_plasti_tension.md)
+(DIVERGENCES LADE-TENSION-CORNER).
