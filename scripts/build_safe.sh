@@ -2924,6 +2924,9 @@ run_ok "$T2026" convection_intpnt_apply_tet1     # C73 general path: tet4 1 poin
 run_ok "$T2026" convection_intpnt_apply_prism1   # C73 general path: prism6 6 points, CFL 1 exact
 run_ok "$T2026" convection_intpnt_apply_mixed1   # C73 general path: quad4 + tria3 mesh, quads exact
 run_ok "$T2026" convection_intpnt_apply_tria_2d1 # C73 general path: distorted tria3, diagonal flow, regression
+run_ok "$T2026" convection_intpnt_apply_undrained1 # C73 side records: undrained pressure moves 8 elements
+run_ok "$T2026" convection_intpnt_apply_gammap1    # C73 side records: hardsoil gammap initial moves 8 elements
+run_ok "$T2026" convection_intpnt_apply_damage1    # C73 side records: damage effective stress moves with the stress
 run_ok "$T2026" validation1_steady1
 # F4 T6f C74 (2026-10-13): a breakdown that a direct retry (so.cc) solves
 #   is reported with ONE warning line per solve; the full "Error ...

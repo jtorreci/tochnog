@@ -93,6 +93,16 @@
    dof (`dof_principal < 0`); the principal dofs come from the nodes
    anyway. Written into `element_intpnt_dof` (VERSION_NORMAL) after all
    points are computed (the pass reads only the copy).
+7. Side records (`conv_ip_side_records`, same weights, VERSION_NORMAL
+   before the step-start version copy): `element_intpnt_materi_undrained_pressure`
+   (weighted sum, 0 from elements without the record);
+   `element_intpnt_materi_stress_effective` (weighted sum of the 6
+   stresses; a contributor with flag 0 gives its stress dofs
+   `stres_indx + c*nder`, as `materi()` would take them; flag 1 when any
+   contributor has it); `element_intpnt_materi_plasti_hardsoil_gammap_initial`
+   (per element: weighted sum over contributors >= 0 normalised by their
+   weight, mean over the points of the element; points without a foot keep
+   the own value; an element still at the sentinel -1 is not written).
 
 ## Hardcoded parameters
 
@@ -131,13 +141,16 @@ Prototypes and probes (odd/tasks/c73-convect-intpnt-state.md L6-L8):
   0.90 / 0.72 / 0.53 against 0.87 / 0.73 / 0.55. prism6 and tet4 -maximal
   as good as hex8 (L1 0.34 to 0.65); tria6 and tet10 0.03 to 0.22.
 - Tests: `convection_intpnt_apply1`, `_step1`, `_rest1`, `_2d1`, `_hex1`,
-  `_tria1`, `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1` (test-2026).
+  `_tria1`, `_tet1`, `_prism1`, `_mixed1`, `_tria_2d1`, `_undrained1`,
+  `_gammap1`, `_damage1` (test-2026). Side records: the three records move
+  exactly 8 elements on the CFL-1 strip; on master 92e1763 the damage
+  stress stays near x = 2.25 (stale effective stress).
 
 ## Pending
 
-- The side records (`element_intpnt_materi_stress_effective`, undrained
-  pressure, `element_intpnt_materi_plasti_hardsoil_gammap_initial`) and the
-  in-memory `materi_ip_stress` (C93) are not convected.
+- The in-memory `materi_ip_stress` (C93) is not convected.
+- The hardsoil gammap 1e10 clamp ("beyond the asymptote") blends like any
+  value.
 - The general path tests up to C(16, 4) = 1820 simplices for a foot in
   the gap in 3D (tet4 with 5 points: 23 000 points, 40 steps, 2 min).
 - The search is serial; large meshes could use the map cache (`map.cc`)
