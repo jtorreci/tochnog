@@ -4,7 +4,7 @@
 
 `miscel.cc` `exit_tn_on_error()`: prints the routine / node / element
 stacks, then `print_database( -1, VERSION_NORMAL, -EVERYTHING )` and
-`print_gid( -YES, -1 )`, then `exit(TN_EXIT_STATUS)`.
+`exit_gid_error_print()`, then `exit(TN_EXIT_STATUS)`.
 
 ## C197 (2026-12-15)
 
@@ -31,9 +31,52 @@ the 111 expected-error inputs of the suite: only these two changed (the
 other differences are the thread order of error lines, which also
 differs between two runs of the same binary).
 
+## ERROR-EXIT-PRINT (2026-12-19)
+
+The GiD print of an error stop follows the Professional 02-08-2026:
+`<name>_error_flavia.msh` / `.res`, written fresh.
+
+- `exit_gid_error_print()` (`miscel.cc`): skipped when it already ran
+  (`print_gid_error_file`, also the guard against a second error inside
+  the print), before `db_initialize()` (`print_gid_error_db_ready`, set in
+  `input()`; an error in the initialisation part, for example
+  `mrange_error3`, would read an unset database), inside a parallel loop
+  (`parallel_active`) or without nodes. It sets `print_gid_error_file`, completes the start geometry
+  when missing (`exit_gid_geometry_fill()`: `NODE_START_REFINED` from
+  `NODE`, `NODE_DOF` / `NODE_DOF_START_REFINED` 0, only missing records;
+  as the Professional prints an input check: input coordinates, dofs 0)
+  and calls `print_gid( -YES, -1 )`.
+- `print_gid_6()` (`print_g6.cc`): with `print_gid_error_file` the file
+  base is `<name>_error` with `_flavia.msh` / `_flavia.res`, the mesh is
+  written (`first_time_gid`) and the `control_print_gid_time` skip does
+  not apply.
+- Callers: `exit_tn_on_error()`, and `exit_gid_error_handler()`,
+  registered with `on_exit()` (glibc, `#ifdef __GLIBC__`) in `main()`
+  (`tn.cc`): an exit with a non-zero status is an error stop, which
+  covers the about 276 direct `exit(TN_EXIT_STATUS)` stops. `exit_tn()` clears
+  `print_gid_error_db_ready` before the `target_item` checks: a failed
+  target after a normal end exits with 1 but writes no error files.
+- `input.cc`: `DOF_AMOUNT`, `DOF_LABEL`, `DOF_TYPE` and
+  `DOF_SCAL_VEC_MAT` are stored right after `db_initialize()` (end of the
+  initialisation part) and again at the end of the input; the GiD print
+  reads them. `exit_gid_geometry_ready()` also requires `DOF_LABEL`.
+
+Measured on the 115 expected-error inputs of the suite: every exit status
+stays 1; the Professional writes `_error_flavia` files for 68 of them, the
+GNU now for 41 of these (before: 0 with that name, 12 as
+`<name>.flavia.*`); the 27 others are 19 1D models (`print_gid_6()` returns
+at once for `ndim==1`) and 8 stops in the data part or in the parallel
+element loop. The GNU also writes them for 25 stops where the
+Professional does not stop. Tests: `elasti_poisson_illegal1` (input
+check) and `extrude_error1` (after the initialisation; no
+`<name>.flavia.*`), markers `EXPECTED_FILE` / `NOT_EXPECTED_FILE` of
+`expected_error_ok`.
+
 ## Pending
 
-The Professional names the error print `<name>_error_flavia.*` and
-writes it also before the initialisation (from the input coordinates);
-the GNU writes `<name>.flavia.*` after it and nothing before. Not a
-convergence target so far (no test reads the error print).
+- 1D models (no GiD print at all in the GNU) and the stops in the data part or the parallel
+  element loop write no error GiD files.
+- The file content follows the GNU GiD writer, not the Professional
+  layout (`Nodes not included`, `Natural Coordinates: Given`, results
+  per `time`).
+- The exit status stays 1 (class D ERROR-EXIT-STATUS).

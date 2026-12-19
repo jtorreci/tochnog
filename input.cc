@@ -868,8 +868,20 @@ void input( )
   }
 
   db_initialize( dof_type, dof_label );
+  print_gid_error_db_ready = 1;
   db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
     ninitia, VERSION_NORMAL, PUT );
+  // ERROR-EXIT-PRINT (2026-12-19): the dof records the GiD print reads,
+  // stored as soon as the initialisation part is known, so that a stop in
+  // the data part writes the GiD error files; stored again (same values)
+  // at the end of the input with the other dof records
+  if ( nuknwn>0 ) {
+    db( DOF_AMOUNT, 0, dof_amount, ddum, nuknwn, VERSION_NORMAL, PUT );
+    db( DOF_LABEL, 0, dof_label, ddum, nuknwn, VERSION_NORMAL, PUT );
+    db( DOF_TYPE, 0, dof_type, ddum, nuknwn, VERSION_NORMAL, PUT );
+    db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, nuknwn, VERSION_NORMAL,
+      PUT );
+  }
 
     /* check initialization part */
   if ( residue ) 

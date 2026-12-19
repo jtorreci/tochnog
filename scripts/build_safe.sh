@@ -1426,10 +1426,28 @@ expected_error_ok() {
     check_fail "$t" "no EXPECTED_ERROR marker in $t.dat"
     return
   fi
+  # optional EXPECTED_FILE / NOT_EXPECTED_FILE markers: a file the error
+  # stop must (not) leave in the test directory (ERROR-EXIT-PRINT: the
+  # <name>_error_flavia.* GiD files); removed before the run
+  local want_file no_file
+  want_file=$(sed -n 's/^[[:space:]]*EXPECTED_FILE:[[:space:]]*\([^ )]*\).*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  no_file=$(sed -n 's/^[[:space:]]*NOT_EXPECTED_FILE:[[:space:]]*\([^ )]*\).*$/\1/p' \
+    "$dir/$t.dat" | head -1)
+  [ -n "$want_file" ] && rm -f "$dir/$want_file"
+  [ -n "$no_file" ] && rm -f "$dir/$no_file"
   ( cd "$dir" &&
     ulimit -v "$TN_MEMLIMIT_KB" &&
     timeout 60 "$REPO_DIR/build/$TN_BIN" "$t.dat" > "/tmp/${t}_safe.out" 2>&1 )
   local rc=$?
+  if [ -n "$want_file" ] && [ ! -f "$dir/$want_file" ]; then
+    check_fail "$t" "rc=$rc, expected file '$want_file' not written"
+    return
+  fi
+  if [ -n "$no_file" ] && [ -f "$dir/$no_file" ]; then
+    check_fail "$t" "rc=$rc, unexpected file '$no_file' written"
+    return
+  fi
   # optional NOT_EXPECTED marker: a line the error output must not hold
   # (C197: the spurious "Error detected for data item" after an input error)
   local bad

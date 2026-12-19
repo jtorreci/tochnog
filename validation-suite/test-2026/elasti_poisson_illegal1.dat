@@ -3,6 +3,8 @@
  "Error, illegal poisson ratio detected." The GNU gave nan stresses.
  C197: the stop is not followed by "Error detected for data item :
  node_start_refined" (the end-of-run GiD print before the start geometry).
+ ERROR-EXIT-PRINT {2026-12-19}: the input check writes elasti_poisson_illegal1_error_flavia.msh / .res {input coordinates, dofs 0}, as the Professional.
+ EXPECTED_FILE: elasti_poisson_illegal1_error_flavia.msh
  EXPECTED_ERROR: Error, illegal poisson ratio detected.
  NOT_EXPECTED: Error detected for data item)
 echo -no

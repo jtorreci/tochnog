@@ -86,6 +86,11 @@ enum {
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), global in initia.cc)
 extern long int tn_print_precision;
+// ERROR-EXIT-PRINT (2026-12-19): 1 while exit_tn_on_error() prints the GiD
+// files of an error stop (<name>_error_flavia.msh / .res, as the
+// Professional)
+extern long int print_gid_error_file;
+extern long int print_gid_error_db_ready;
 #define TN_PRECISION tn_print_precision
 #define MPOINT MNOL // maximum number of integration points in an element, always MNOL
 #define MSTRESS_EFF_SLOTS 7 // slots per integration point in element_intpnt_materi_stress_effective (flag + 6 stresses)
@@ -2502,6 +2507,8 @@ void      error( long int task );
 void      exit_tn( long int print_database_type );
 void      incremental_driver_run( void );
 void      exit_tn_on_error( void );
+void      exit_gid_error_print( void );
+void      exit_gid_error_handler( int status, void *arg );
 void      extrude( void );
 void      mesh_map( long int first_of_control );
 void      failure( double time_current );

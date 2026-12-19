@@ -4895,7 +4895,16 @@ Original report:
   change (other differences are the thread order of error lines, also between two
   runs of one binary).
 - **Professional**: writes `<name>_error_flavia.*` (also for an input check) and
-  exits with status 0: class B row ERROR-EXIT-PRINT.
+  exits with status 0.
+- **ERROR-EXIT-PRINT (2026-12-19)**: the GNU writes `<name>_error_flavia.msh` /
+  `.res` too (`exit_gid_error_print()`, also through an `on_exit` handler for the
+  direct `exit(TN_EXIT_STATUS)` stops; an input check fills the start geometry
+  with the input coordinates and dofs 0), keeps the `.dbs` (class C row
+  ERROR-EXIT-PRINT) and exit status 1 (owner: "El código de salida debe reflejar
+  la realidad, no ser siempre 0"; class D row ERROR-EXIT-STATUS). 115
+  expected-error inputs: exit status unchanged; error files for 41 of the 68
+  stops where the Professional writes them (the rest: 1D, data part, parallel
+  loop). Tests `elasti_poisson_illegal1`, `extrude_error1`.
 - **Severity**: LOW. **Effort**: small.
 
 ### C196. Incremental laws: a step that starts on the yield surface and crosses it stays elastic (C191 verifier, 2026-12-15) — RESOLVED (2026-12-15)
