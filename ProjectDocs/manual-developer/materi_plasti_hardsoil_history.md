@@ -23,11 +23,18 @@
   `general.cc` treats the dof like the other states (inertia 1, recovery
   weight, convection), `elem.cc` restores it from `element_intpnt_dof`,
   `input.cc` marks it in `dof_element_dof`. A node shared with a
-  non-hardsoil element gets the lumped recovery of the integration-point
-  values, near but not equal to the element mean (verifier 2026-12-18:
-  1 % in the axisymmetric test, 16 % after `control_restart`, 17 % in a
-  3D hex8 model; the Professional gives the exact mean in 2D, not in 3D;
-  class B row HSHIS-SHARED-NODE). With `options_element_dof -no` the
+  non-hardsoil element gets the recovery of the integration-point values.
+  Until 2026-12-19 this was not the element mean (verifier 2026-12-18: 1 %
+  in the axisymmetric test, 16 % after `control_restart`, 17 % in a 3D
+  hex8 model; class B row HSHIS-SHARED-NODE): the hardening gamma_p (C157)
+  reads the step-start `materi_strain_plasti_hardsoil`, which `elem.cc`
+  did not restore from `element_intpnt_dof`, so the integration points of
+  the hardsoil element took the plastic strain interpolated from the
+  nodes, including the zero of the elastic neighbour at shared nodes, and
+  the hardsoil state became non-uniform. `elem.cc` now restores the 6*nder
+  components of `hsepp_indx` with the other integration-point states (both
+  restore lists); the shared node is then the exact mean, as the
+  Professional, in 2D and 3D (`hardsoil_epp_shared_node1`). With `options_element_dof -no` the
   shared node takes the hardsoil value (non-default option, same design
   as cap1 and damage). The nodal max of `dof.cc` and
   of the post-solve refresh in `top.cc` now updates only `sph`.

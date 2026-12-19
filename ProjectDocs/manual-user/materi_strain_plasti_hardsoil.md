@@ -36,6 +36,16 @@ stress/strain ordering: xx xy xz yy yz zz).
   elastic tests (`mhardsoil_elast`, `mhardsoil_unload`,
   `mhardsoil_gp0` with the gammap_initial control).
 
+## Integration-point state (HSHIS-SHARED-NODE, 2026-12-19)
+
+The hardening of the hardsoil model reads this plastic strain at the start
+of each step, so it is kept per integration point (like the stresses), not
+interpolated from the nodes. A hardsoil element next to an element of
+another material (for example a linear elastic one) keeps its own plastic
+strain at the shared nodes; the nodal output there is the mean of the
+adjacent elements, as in the Professional (test
+`hardsoil_epp_shared_node1`).
+
 ## Groups without the model (C107, 2026-11-04)
 
 The dof is filled only in element groups with `group_materi_plasti_hardsoil`. In every other
