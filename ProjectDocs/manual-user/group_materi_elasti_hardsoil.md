@@ -40,7 +40,9 @@ The loading/unloading switch uses the maximum |p| history dof
 if the current pressure of the step (estimated as `p_old + dp`, with
 `dp` the elastic pressure increment of the step evaluated with the
 first-loading tangent) is SMALLER than the maximum at the start of the
-step by more than 0.1 %, the material is unloading/reloading and
+step by more than 0.1 % (and so does the pressure of the last
+iteration, so that the plastic dilatancy of a loading step is not taken
+for an unloading), the material is unloading/reloading and
 `Eur`/`nuur` apply; a material already more than 0.1 % below its maximum
 at the start of the step stays on `Eur`/`nuur` while the estimate stays
 below the maximum; otherwise it is first loading and `E50`/`nu50` apply.
@@ -50,7 +52,8 @@ pressure in a plastic loading step from switching to `Eur`: with
 `Eur` > `E50` the result no longer depends on the step size. The
 Professional 02-08-2026 takes `Eur` in such loading steps and its result
 varies irregularly with the step size (divergence
-HARDSOIL-EUR-SWITCH-NOISE).
+HARDSOIL-EUR-SWITCH-NOISE). With very small steps an unloading keeps
+`E50` until the pressure has dropped 0.1 % below its maximum.
 
 With `group_materi_elasti_k0` and `control_materi_elasti_k0 -yes` for the
 current control index, both `nu50` and `nuur` are replaced by the K0
@@ -114,6 +117,9 @@ The reference bases `sigmaref_50 + c*cot(phi)` and
   steps): first loading throughout, `q = 24.756` from
   `eps = q/E50 + q/(2 E50 (1 - q/qa)) - q/Eur` (GNU 24.749; before
   2026-12-19 24.97, Eur taken in loading steps).
+- `test-2026/hardsoil_eur_switch_dilatancy1` (same with `psi = 0.3`,
+  axial strain 0.02 in 200 steps): first loading throughout, q 231.49
+  (converged about 231.86 with 2000 steps).
 
 **Clamp**: if the base `sig3 + c*cot(phi)` is not positive (a very
 tensile `sig3` beyond the cohesion) the power law is not evaluated and

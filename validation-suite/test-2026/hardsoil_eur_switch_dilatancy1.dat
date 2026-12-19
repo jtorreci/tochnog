@@ -1,0 +1,65 @@
+(
+C208 verifier (2026-12-19): E50/Eur switch in monotonic dilatant loading.
+The triaxial test of hardsoil_eur_switch_loading1 (m 0, E50 30000, Eur
+90000) with psi 0.3 to axial strain 0.02 in 200 steps. The pressure
+estimate of the switch uses the total strain increment, so the plastic
+dilatancy lowers it while the pressure rises; a 1e-3 band on that estimate
+alone still took Eur in loading (1324 decisions) and q overshot: sigyy
+-337.52 (q 237.52, converged value about 231.86 with 2000 steps). With the
+pressure of the previous global iteration required below the band too:
+q 230.29 / 231.08 / 231.48 / 231.73 / 231.86 for 50 / 100 / 200 / 500 /
+2000 steps (master 231.51 with 200 steps).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_strain_plasti_hardsoil
+materi_plasti_hardsoil_history
+materi_stress
+end_initia
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_axisymmetric 0 -yes
+group_materi_memory 0 -total_linear
+group_materi_plasti_hardsoil 0 0.61086 0. 0.3 0.9
+group_materi_elasti_hardsoil 0 30000 100. 0.333 0. 90000 100. 0.333
+start_define
+  lo geometry_line counter_a
+end_define
+lo 0. 0. 1. 0. 1.e-4
+start_define
+  inn geometry_line counter_a
+end_define
+inn 0. 0. 0. 1. 1.e-4
+start_define
+  up geometry_line counter_a
+end_define
+up 0. 1. 1. 1. 1.e-4
+start_define
+  out geometry_line counter_a
+end_define
+out 1. 0. 1. 1. 1.e-4
+bounda_dof 1 -lo -vely
+bounda_dof 2 -inn -velx
+bounda_dof 3 -up -vely
+bounda_time 3 -1.
+force_edge_normal 1 -100.
+force_edge_normal_geometry 1 -out
+control_reset_dof 1 -hshis
+control_reset_value_constant 1 -100.
+control_reset_dof 2 -sigxx -sigyy -sigzz
+control_reset_value_constant 2 -100.
+control_timestep 10 0.0001 0.02
+
+target_item 1 -node_dof 4 -sigxx
+target_value 1 -100. 1.e-2
+target_item 2 -node_dof 4 -sigyy
+target_value 2 -331.4853 5.e-2
+end_data

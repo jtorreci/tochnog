@@ -2271,11 +2271,18 @@ void set_stress( long int element, long int gr,
     // in loading steps and the result varied irregularly with the step
     // size (sigyy -124.97 instead of -124.756 in
     // hardsoil_eur_switch_loading1).
-#define EPS_HS_INSIDE 1.e-3
+    // The estimate uses the total strain increment, so plastic
+    // dilatancy (psi > 0) lowers it while the pressure rises: on the
+    // virgin path Eur also needs the pressure of the stress of the
+    // previous global iteration (new_unknowns) below the band.
+    const double EPS_HS_INSIDE = 1.e-3;
     const double hs_hist_old = old_unknowns[hshis_indx];
     const double hs_band = hs_hist_old * ( 1. - EPS_HS_INSIDE );
+    double hs_p_iter = p;
+    if ( materi_stress ) hs_p_iter = - ( new_unknowns[stres_indx] +
+      new_unknowns[stres_indx+3*nder] + new_unknowns[stres_indx+5*nder] ) / 3.;
     if ( materi_plasti_hardsoil_history &&
-         ( scalar_dabs(p) < hs_band ||
+         ( ( scalar_dabs(p) < hs_band && scalar_dabs(hs_p_iter) < hs_band ) ||
            ( scalar_dabs(hs_p_start) < hs_band &&
              scalar_dabs(p) < hs_hist_old * ( 1. - 1.e-10 ) ) ) ) {
       // unloading/reloading

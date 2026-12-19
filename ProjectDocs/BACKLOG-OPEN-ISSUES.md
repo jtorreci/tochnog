@@ -4680,6 +4680,14 @@ Original report:
   (band `EPS_HS_INSIDE`); `hshis` = `max(old, |p|)` of the returned
   stress at the end of `set_stress()`. A band on the step-start pressure
   alone delayed the first unloading step (`mhardsoil_unload` failed).
+  Verifier blocker (dilatancy): the estimate uses the total strain
+  increment, so with psi 0.2 - 0.3 it fell in loading and Eur was taken
+  (psi 0.3, 200 steps: q 237.52 against 231.86 converged); Eur on the
+  virgin path now also needs the pressure of the previous global
+  iteration below the band (psi 0.3: 230.29 / 231.48 / 231.86 for 50 /
+  200 / 2000 steps; test `hardsoil_eur_switch_dilatancy1`). Limitation:
+  with small steps an unloading keeps E50 until |p| has dropped 1e-3
+  below the history (dq 44.34 instead of 45.00 with dt 1e-6).
   New test `hardsoil_eur_switch_loading1` (1000 steps, sigyy -124.756
   analytic), RED on master (-124.97). Result: q 24.04 / 23.89 / 24.67 /
   24.749 for 5 / 20 / 200 / 1000 steps (the coarse-step error is the
