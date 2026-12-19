@@ -121,8 +121,15 @@ control_print                               10 -time_current -post_point_dof -po
 control_print_history                       10 -post_point_dof 1 -sigyy -post_point_dof_calcul 1 0
 )
 
+(
+C207 (2026-12-19): with the Mohr-Coulomb failure surface of the hardsoil
+law sigyy stops at -369.0130 (= Professional 02-08-2026, -369.0125). sph,
+the maximum |p| at the node, 189.49 -> 189.71 (= Professional hshis
+189.71); hshis, the maximum |p| of the elastic estimate at the
+integration point, 189.49 -> 189.12.
+)
 target_item 10 -node_dof 1 -hshis
-target_value 10 189.49 0.1
+target_value 10 189.12 0.1
 target_item 11 -node_dof 1 -sph
-target_value 11 189.49 0.1
+target_value 11 189.71 0.1
 end_data

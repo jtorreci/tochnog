@@ -1,0 +1,108 @@
+(
+C207 (2026-12-19): group_materi_plasti_hardsoil works on the principal
+stresses. Plane strain biaxial test (the axisymmetric triaxial test of
+hardsoil_failure_dilatancy1 without group_axisymmetric): sigyy stops at
+-100 - qf with the intermediate stress sigzz between, and the plastic
+strain lies in the sig1 - sig3 plane only (eppzz 0), dilating with
+psi_m. Professional 02-08-2026: sigyy -369.0125137743, sigzz
+-189.5811670869, eppxx 0.07345091652794, eppzz 0 (the GNU before C207,
+von Mises q: sigyy -410.63, eppzz 0.00170 with psi 0).
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_strain_plasti_hardsoil
+materi_plasti_hardsoil_history
+materi_stress
+end_initia
+
+start_arithmetic
+  eps_geometry 1.e-4
+end_arithmetic
+start_arithmetic
+  radius 1.
+end_arithmetic
+start_arithmetic
+  half_radius radius MULTIPLY 0.5
+end_arithmetic
+start_arithmetic
+  height 1.
+end_arithmetic
+start_arithmetic
+  half_height height MULTIPLY 0.5
+end_arithmetic
+start_define
+  inner_edge  geometry_line counter_a
+end_define
+inner_edge  0. 0. 0. height eps_geometry
+start_define
+  outer_edge  geometry_line counter_a
+end_define
+outer_edge  2. 0. 2. height eps_geometry
+start_define
+  lower_edge  geometry_line counter_a
+end_define
+lower_edge  0. 0. 2. 0. eps_geometry
+start_define
+  upper_edge  geometry_line counter_a
+end_define
+upper_edge  0. height 2. height eps_geometry
+
+node 1  0.  0.
+node 2  radius 0.
+node 3  0. height
+node 4  radius height
+node 5 2. 0.
+node 6 2. 1.
+element 1  -quad4 1 2 3 4
+element 2  -quad4 2 5 4 6
+element_group 2 0
+
+group_type 0  -materi
+group_axisymmetric 0  -no
+group_materi_memory 0  -total_linear
+
+
+
+
+group_materi_plasti_hardsoil 0  0.61086 0. 0.3 0.9
+group_materi_elasti_hardsoil 0  30000. 100. 0.333 0. 30000. 100. 0.333
+
+
+
+group_type 1 -materi
+group_axisymmetric 1 -no
+group_materi_memory 1 -total_linear
+group_materi_elasti_young 1 40000.
+group_materi_elasti_poisson 1 0.3
+bounda_dof 1  -lower_edge -vely 
+bounda_dof 2  -inner_edge -velx 
+bounda_dof 3  -upper_edge -vely
+bounda_time    3  -1.
+
+force_edge_normal          1  -100.
+force_edge_normal_geometry 1  -outer_edge
+
+post_calcul -materi_strain_total -average
+post_point 1 half_radius half_height
+print_filter 1 -post_point_dof -all -sigxx -sigyy -sigzz
+
+control_reset_dof                            1 -hshis
+control_reset_value_constant                 1 -100.
+control_reset_dof                            2 -sigxx -sigyy -sigzz
+control_reset_value_constant                 2 -100.
+
+control_timestep                            10  1.e-4 5.e-2
+
+target_item 1 -node_dof 1 -sigyy
+target_value 1 -369.0125137743 1.e-3
+target_item 2 -node_dof 1 -sigzz
+target_value 2 -189.5811670869 1.e-3
+target_item 3 -node_dof 1 -eppxx
+target_value 3 0.07345091652794 1.e-6
+target_item 4 -node_dof 1 -eppzz
+target_value 4 0. 1.e-8
+end_data
