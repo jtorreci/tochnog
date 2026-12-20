@@ -43,7 +43,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | ID | S# | Phase | Route | Status | Commit / evidence |
 |---|---|---|---|---|---|
 | T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
-| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | RED/GREEN L6, commit below |
+| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `next commit` (L6, L7) |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
 | T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
@@ -101,4 +101,13 @@ asked before the first commit that crosses the budget.
   Baseline gate: one thread, snapshot `snap1`: identical on 2181 inputs (after adding `tochnog_version`, the
   build date, to the normalized `.dbs` records, and normalizing already unzipped `.gz` content).
   `audit_db_buffers.py` exit 0.
+- L7 (2026-12-21) Independent verifier of `1925c3d` (risk item 5: CI calls `build_safe.sh`): claims 1, 2
+  confirmed; blocker: `scripts/unit_tests.sh` committed as mode 100644 (the NAS has `core.fileMode=false`), so a
+  fresh clone (CI) stops with "Permission denied" at the new step. Fixed: mode 100755 for `unit_tests.sh` and
+  `output_baseline.sh`, `build_safe.sh` calls `bash scripts/unit_tests.sh`, the work dir is removed by a trap.
+  Recheck with the runner at mode 644: 16 / 16, build exit 0. With the bit set the verifier passed default,
+  ASan + UBSan (`TN_MEMLIMIT_KB=unlimited`, non-default `TN_BIN`), `TN_SOLVERS=minimal`, `TN_CHECK_ONLY=1`
+  (step not run), `TN_SKIP_UNIT=1`, failing and non-compiling tests. Advisories kept: a sanitizer build without
+  `TN_MEMLIMIT_KB=unlimited` now fails at the unit step (documented misuse); the runner links every `*.o` of the
+  root (today only `sysposix.o` beyond the binary's list).
 - Next: T3.

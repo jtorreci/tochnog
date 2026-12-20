@@ -20,6 +20,7 @@ objs=()
 for o in *.o; do [ "$o" = tn.o ] || objs+=( "$o" ); done
 
 work=$(mktemp -d)
+trap 'rm -rf -- "${work:?}"' EXIT
 fail=0
 for t in "${tests[@]}"; do
   name=$(basename "$t" .cc)
@@ -42,5 +43,4 @@ for t in "${tests[@]}"; do
     fail=1
   fi
 done
-rm -rf -- "${work:?}"
 exit $fail

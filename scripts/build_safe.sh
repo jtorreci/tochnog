@@ -253,7 +253,7 @@ else
     echo "==> Unit tests (tests/unit)..."
     UT_FLAGS="-Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS" \
     UT_LIBS="${LINK_FLAGS_AFTER% -o build/$TN_BIN}" \
-      scripts/unit_tests.sh || { echo "!! unit tests failed"; exit 1; }
+      bash scripts/unit_tests.sh || { echo "!! unit tests failed"; exit 1; }
   fi
 
   echo "==> Verificando ausencia de f2c en el binario..."
