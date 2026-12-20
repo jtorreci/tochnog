@@ -4737,7 +4737,7 @@ Original report:
   not be identified; the GNU keeps the symmetric `EPS_HS_EDGE` tie
   (DIVERGENCES class A C210-HARDSOIL-INTERMEDIATE).
 
-### C212. No material convection in the first step of a run (C163-NODE-MESH-MIXED triage, 2026-12-20) — OPEN
+### C212. No material convection in the first step of a run (C163-NODE-MESH-MIXED triage, 2026-12-20) — CLOSED (2026-12-20, class D)
 
 - **Found** while closing C163-NODE-MESH-MIXED: 1D condif bar
   (`node_convection_apply1` without the records, velx 0.1, fixed mesh).
@@ -4747,8 +4747,13 @@ Original report:
   0.288685. A first tiny step (1e-6) that loads the velocity does not
   change it: the Professional still has no convection in the next step.
 - **Impact**: transient only; quasi-steady cases agree after a step.
-- **Next**: probe a longer transient (small capacity steps) to find which
-  state the Professional convects with, then decide.
+- **Closed** (2026-12-20, owner: "si, clase D"): the Professional skips
+  convection in the first step of a run and in a step that follows a
+  step below about 1e-2 to 1e-3 of it (1e-3 then 1: none; 1e-2 then 1
+  and 1e-3 then 1e-2: convects); otherwise it convects with exactly v.
+  Without inertia each step is the steady problem, whose analytic
+  solution 0.78617 at x = 1 the GNU gives from the first step. No code
+  change; DIVERGENCES class D row C212-FIRST-STEP-CONVECTION.
 
 ### C211. Nodal `hshis` at a shared node after `control_restart` (HSHIS-SHARED-NODE verifier, 2026-12-19) — RESOLVED (2026-12-20)
 
@@ -6232,7 +6237,7 @@ Original report:
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
-| C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | OPEN: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
+| C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
 | C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D); hex8 residual was lateral tension (class D HARDSOIL-TENSION), true triaxial = Professional | MEDIUM | medium |

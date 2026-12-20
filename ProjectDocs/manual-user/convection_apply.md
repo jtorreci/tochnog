@@ -129,6 +129,14 @@ Professional differences below.
 
 ## Differences with the Professional version
 
+- **material convection in the first step** (class D, DIVERGENCES
+  C212-FIRST-STEP-CONVECTION, owner 2026-12-20). The GNU convects from
+  the first step: a 1D convection-diffusion bar without inertia (velx
+  0.1, one step of dt 1) gives temp 0.786191 at x = 1, the analytic
+  steady solution. The Professional 02-08-2026 skips convection in the
+  first step of a run (pure diffusion, 0.75) and in a step that follows
+  a step below about 1e-2 to 1e-3 of it; from then on both agree. Only
+  transients that start with convection differ.
 - **explicit `convection_apply -no` next to `materi_displacement`** (GNU
   extension / input dialect; AUDIT 1.1). GNU: Accepted (convection ignored
   with `materi_displacement`). Professional 02-08-2026: Refuses the explicit
