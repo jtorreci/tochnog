@@ -36,7 +36,18 @@
   restore lists); the shared node is then the exact mean, as the
   Professional, in 2D and 3D (`hardsoil_epp_shared_node1`). With `options_element_dof -no` the
   shared node takes the hardsoil value (non-default option, same design
-  as cap1 and damage). The nodal max of `dof.cc` and
+  as cap1 and damage). C211 (2026-12-20): an element whose
+  `ELEMENT_DOF_INITIALISED` is 0 (after `control_restart`, which clears it,
+  or a mesh change) is rebuilt from the node dofs; `elem.cc` interpolated
+  the NEW hshis from the nodes too, and the shared node already held the
+  increment the hardsoil element assembled in the same step, so an elastic
+  neighbour (whose law never updates hshis) assembled it again as its own
+  increment: shared node 22.02 above the mean after a restart. `elem.cc`
+  now starts hshis at the step-start value in that branch as well
+  (`else if ( materi_plasti_hardsoil_history )`); the restarted run equals
+  the same run from the start (`hardsoil_restart_shared_node1`). A fresh
+  run is not affected: `top.cc` creates a zero integration-point record
+  and sets the flag to 1. The nodal max of `dof.cc` and
   of the post-solve refresh in `top.cc` now updates only `sph`.
 - **Basename**: `hshis` (Professional example `other/hardsoil1` resets
   `-hshis`; the manual gives no basename). Dof names are registered from

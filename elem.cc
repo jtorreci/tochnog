@@ -842,6 +842,15 @@ void elem( long int element, long int ithread )
 	  if ( materi_plasti_hardsoil_history ) new_unknowns[hshis_indx] = iter_state_found ?
 	    element_dof_npoint_new[hshis_indx+startindx] : old_unknowns[hshis_indx];
 	}
+	else if ( materi_plasti_hardsoil_history )
+	  // C211 (2026-12-20): an element rebuilt from the node dofs (after
+	  // control_restart or a mesh change) starts hshis at its step-start
+	  // value, as an initialised element does. The interpolated new node
+	  // value already holds the increment that a neighbouring hardsoil
+	  // element assembled in this step; an element whose law does not
+	  // update hshis kept it as its own increment (shared node 22 above
+	  // the mean after a restart).
+	  new_unknowns[hshis_indx] = old_unknowns[hshis_indx];
 	if( materi_plasti_softvar_nonlocal && materi_plasti_softvar_local &&
 			!find_local_softvar ) {  
 		new_unknowns[svnonloc_indx]=element_dof_npoint_new[svnonloc_indx+startindx];

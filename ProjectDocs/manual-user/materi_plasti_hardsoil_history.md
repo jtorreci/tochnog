@@ -37,7 +37,10 @@ maximum |p| at every node with a stress.
   element took the zero plastic strain of its elastic neighbour). With
   `m` > 0 the hardsoil values still differ by the stiffness base (class D
   HARDSOIL-STIFF-BASE), and in 3D with an intermediate principal stress
-  by the flow of the hardening (BACKLOG C210, open).
+  near an isotropic start by the flow of the hardening (class A
+  C210-HARDSOIL-INTERMEDIATE). After `control_restart` the shared node is
+  the mean as well since 2026-12-20 (BACKLOG C211; before it ended 22
+  above the mean, the Professional gave the mean).
 
 ## Uso
 
