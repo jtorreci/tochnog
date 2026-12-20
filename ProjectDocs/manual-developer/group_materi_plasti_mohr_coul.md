@@ -148,9 +148,11 @@
   1.8305) it needs about 40 steps: 10 steps give 1.790 / 1.782 / 1.814, 2 steps
   0.46 / -1.05 / -2.05, and 1 step of isotropic tension ends at the iteration cap.
   The code before C188 was worse in each case that finished.
-- A coarse path that crosses the outer half of the edge region (generic return)
-  can miss the apex: phi 0.718, psi 0.9, 3 steps give 0.006 / 0.122 / 0.144
-  for an apex of 0.179; 100 steps are exact.
+- (Resolved 2026-12-19) A coarse path that crossed the outer half of the
+  edge region (generic return then) could miss the apex or the edge:
+  phi 0.718, psi 0.9, 3 steps gave 0.006 / 0.122 / 0.144 for an apex of
+  0.179. With the edge return for the whole region the verifier's
+  apex-near probes are step-independent (apex 0.17904 reached in 3 steps).
 - `_hardening_softening` (and its `_direct` variant) uses the same edge and
   apex directions since C199.
 - `D` takes only the `C_iijj` terms in the principal axes (exact for
