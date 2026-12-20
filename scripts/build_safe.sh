@@ -200,8 +200,12 @@ fi
 # gives byte-identical .dbs, 29-47 % less time on large1/force11 and 8-16 %
 # on the corpora (BACKLOG C49). TN_EXTRA_FLAGS is
 # appended, so a later -O1 / -O0 in it still wins (sanitizer targets).
+# C++ standard pinned (C209 T1, 2026-12-20): gnu++17 is the g++ 14 default,
+# so pinning it changes no object code; it keeps the C++17 features the
+# C209 refactor uses available on other compilers. On COMPILER_CPP only:
+# the C sources (hypo.c, masin*.c) are compiled by gcc with COMPILER_FLAGS.
 MAKE_FLAGS=( "SYS_FILE=sysposix" "OBJ=o" "BCPP=" "VCPP="
-  "COMPILER_C=gcc" "COMPILER_CPP=g++"
+  "COMPILER_C=gcc" "COMPILER_CPP=g++ -std=gnu++17"
   "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS"
   "LINK_FLAGS_BEFORE=" )
 

@@ -1,0 +1,94 @@
+# C209: containers, typed database access and small templates (maintainability)
+
+Objective: replace fixed caller buffers and twin int/double code with typed, dynamically sized access where it brings
+readability, scalability or efficiency, without changing any result (BACKLOG C209). Branch `feat/c209-modernization`.
+Delivery: ask-on-risk, one work-unit commit per module. Runner: `scripts/build_safe.sh` (suite) plus a byte-identical
+baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` must exit 0.
+
+## Specs
+
+- S1 (L1) "habría que ver si hay otros sitios en el código donde std::vector, std::map, ... pueden aportar ventajas en
+  legibilidad, escalabilidad, eficiencia..." Map done 2026-12-20 (Log L4); the plan F0-F5 below was accepted by the
+  owner (L3: "¿Montamos el documento?").
+- S2 (L1) "También me interesaría saber si podríamos tener ventaja en el uso de plantillas (por ejemplo, db, pri, ...)".
+  Templates or plain overloads only where the same code runs on two types: typed `db` access, `get_new`, `array_set` /
+  `array_move`, the vector and matrix bodies of `pri`. Not for shape functions, material laws or the `database.cc`
+  tables (functions, switches or data tables there).
+- S3 (L3) "los 300 pares de post_calcul, si pueden tener asignación dinámica y no cambian el comportamiento, podemos
+  adaptarlos sin problema". The `post_calcul` buffers (`MCALCUL`, `MCALCUL_PAIRS`) become dynamically sized; the
+  behaviour does not change. Assumption: the 300-pair limit stays as an input check with its current error message
+  (C138, = Professional); removing it would change behaviour and needs a separate owner decision.
+- S4 (invariant of every phase, from S3 "no cambian el comportamiento" and the C209 backlog entry "keep dense nodal
+  storage"): output byte-identical to the T1 baseline for the suite and the corpus; dense `dbl_data` / `int_data`
+  storage, record enums and the `.dbs` format unchanged; `[MDIM]` / `[MSTRAIN]` / `[MNOL]` stack arrays in hot
+  kernels stay.
+- S5 (plan, accepted L3) Phases:
+  - F0: pin the C++ standard (`-std=gnu++17`, today only the g++ 14 default) and record the byte-identical baseline.
+  - F1: typed layer over `db()`: `db_get` / `db_put` overloads for `long int` and `double` that check `db_type` at run
+    time, and `db_get_vec` returning `std::vector` (including C129 long records); migrate callers module by module;
+    `db()` stays for generic code.
+  - F2: dynamic buffers behind the compile-time limits users hit (`MCALCUL`, `DATA_ITEM_SIZE` buffers, `MCALCUL_ITEM`,
+    `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`). Raising or removing a limit itself (accepting larger input)
+    is a behaviour change: one owner decision per limit.
+  - F3: hot paths, measured before / after: a dependency index built once for `get_group_data`; per-element
+    `new` / `delete` in `interface_element` and `materi.cc` replaced by stack arrays or per-thread reused vectors.
+  - F4: RAII (`std::vector`) for long-lived work arrays (`elem.cc`, `nonloc.cc`, `so*.cc`); `get_new<T>`; one
+    `array_set` / `array_move` template; `pri` vector / matrix bodies merged with byte-identical output (integer
+    variants print `db_name` for negative values; only `pri(const char*)` filters Error / Warning).
+  - F5: hash lookup for `db_number` / `db_calcul_name_code`; optionally a static table or X-macro for the
+    `db_initialize` name / type / length tables (owner decision).
+
+## Tasks
+
+| ID | S# | Phase | Route | Status | Commit / evidence |
+|---|---|---|---|---|---|
+| T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | see L5 (commit below) |
+| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | pending | |
+| T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
+| T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
+| T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
+| T6 | S5 | F3: `get_group_data` dependency index, timing before / after | inline | pending | |
+| T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
+| T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
+| T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
+| T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
+| T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
+
+Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
+whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
+Forecast: well above 400 authored changed lines in total (T4 alone touches ~2580 `db()` calls); the chain strategy is
+asked before the first commit that crosses the budget.
+
+## Log
+
+- L1 (2026-12-20, owner) "vamos a planificar tranquilamente C209, pero para hacerlo bien, habría que ver si hay otros
+  sitios en el código donde std::vector, std::map, ... pueden aportar ventajas en legibilidad, escalabilidad,
+  eficiencia... También me interesaría saber si podríamos tener ventaja en el uso de plantillas (por ejemplo, db,
+  pri, ...)"
+- L2 (2026-12-20, owner) "utiliza graphiphy si aún no está hecho el grafo". The September graph was stale; rebuilt
+  with `graphify update . --force` (code only, AST, no LLM): 9849 nodes, 19405 edges, 890 communities. Most
+  connected: `db()` 444, `db_active_index()` 352, `db_max_index()` 243, `pri()` 242, `array_set()` 206.
+- L3 (2026-12-20, owner) "los 300 pares de post_calcul, si pueden tener asignación dinámica y no cambian el
+  comportamiento, podemos adaptarlos sin problema. ¿Montamos el documento?"
+- L4 (2026-12-20) Map (two read-only explorers, spot-checked):
+  - `db()` (`database.cc:10749`) selects the int or double buffer from `db_type` at run time; callers pass `idum` /
+    `ddum` dummies; ~2580 calls (GET ~1036, GET_IF_EXISTS ~923, PUT ~598, GET_AND_CHECK ~22); GET copies `db_len`
+    values with no capacity check and refuses C129 long records (`db_dbl` returns them).
+  - The C129 long-record store copies from `dval` whatever the type; both `variable_length` items (`BOUNDA_TIME`,
+    `ELEMENT_INTPNT_H`) are double (checked, `database.cc:335/340/342/7228`), so it is a hazard, not a live bug.
+  - `get_group_data` (`group.cc:629`) scans every `DEPENDENCY_ITEM` record and does three `db()` GETs per call, called
+    per integration point from `plasti.cc`; `interface_element` does ~20 `new` / `delete` pairs per element inside
+    the thread-pool loop; `db_number` is a linear `strcmp` over ~2000 names (parse time).
+  - The build sets no `-std` flag (`scripts/build_safe.sh:205`, g++ 14 default C++17). `raii_resources.h`,
+    `templates_modernization.h`, `concurrency_modernization.h` are not included by any production file.
+- L5 (2026-12-21) T1 done. `scripts/build_safe.sh` builds C++ with `g++ -std=gnu++17` (COMPILER_CPP only, the C
+  sources stay with gcc). Clean build: binary byte-identical to the master binary (`cmp`, 3270328 bytes, sha256
+  f374e418...), as expected (gnu++17 is the g++ 14 default). New `scripts/output_baseline.sh` (run / compare /
+  snapshot / normalize), developer page `output_baseline.md`. Measured run-dependence on 2181 inputs (suite +
+  sfnet): clock records in `.dbs` (`time_at_start`, `time_calculation`), `.frd` date / time, gzip headers
+  (normalized); untracked leftovers in the suite dirs that the NAS copy once missed (frozen snapshot with hash);
+  with all processors, interleaved thread messages in 10 stdouts and a round-off parallel sum in
+  `post_materi_inertia_summed1` (pre-existing). Gate for C209: `TN_BASELINE_PROCESSORS=1` with a frozen snapshot:
+  old vs new binary identical on 2181 inputs, except the always-skipped stdout of `pool_nested_exit_error1`
+  (its own `options_processors 4`, exit race in a pool worker). About 12 min per run with one thread.
+- Next: T2.
