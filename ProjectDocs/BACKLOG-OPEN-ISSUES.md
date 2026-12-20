@@ -591,7 +591,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   (CORPUS-STALE-TARGETS §8); GNU exit 0.
 - **Severity**: LOW. **Effort**: cheap.
 
-### C1. `pruebavel` — dead/malformed test (the 1 PARSE)
+### C1. `pruebavel` — dead/malformed test (the 1 PARSE) — CLOSED (won't fix, 2026-12-20)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: unknown-record error (`group_condif_flow 0 -velx -vely` uses
@@ -604,6 +604,9 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Proposed fix**: none; keep it classified as `PARSE` (it is not a
   regression). Optionally remove it from the regression set.
 - **Effort**: **cheap**.
+- **Closed 2026-12-20** (owner agreed): won't fix. The test is broken in
+  every program (GNU, GNU 2014, Professional reject the record), so there
+  is nothing to converge; it stays classified `PARSE` in the corpus.
 
 ### C2. `groundflow_interface` — `gvelx` sign convention residual — RESOLVED 2026-11-28 (= Professional, owner decision 2026-11-28)
 
@@ -6082,7 +6085,7 @@ Original report:
 | B13 | sfnet | `axisym3/4`, `contac1/2`, `examp12`, `temp4/5`, `visc_pl2` targets calibrated on the old GNU `-follow_material` default (F3) | LOW | cheap |
 | B14 | sfnet | `calcul1/2`, `ctvmis2`, `examp18` targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a) | LOW | cheap |
 | B15 | sfnet | `truss2`/`truss3` targets calibrated on the legacy `-updated` truss memory default (F4 T6d) — resolved 2026-10-11 (inputs adapted as the Pro copies) | closed | - |
-| C1 | sfnet | `pruebavel` dead/malformed | LOW | cheap |
+| C1 | sfnet | CLOSED 2026-12-20 (won't fix): `pruebavel` dead/malformed, rejected by every program | LOW | cheap |
 | C2 | validation-suite | `groundflow_interface` `gvelx` sign — RESOLVED 2026-11-28 (= Professional 02-08-2026, no difference) | LOW | medium |
 | C3 | sfnet | `gforce10` 3D section sign — sign resolved 2026-10-11 (F4 T6a: plot_switch convention, test-2014 input restored, -5000 = Pro); square-face tie kept as deliberate divergence (owner 2026-10-11) | closed | - |
 | C5 | — | `contact_target_geometry` index-0 alias — resolved 2026-10-07 (F2 T3a) | MEDIUM | medium |
