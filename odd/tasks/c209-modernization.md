@@ -2,7 +2,7 @@
 
 Objective: replace fixed caller buffers and twin int/double code with typed, dynamically sized access where it brings
 readability, scalability or efficiency, without changing any result (BACKLOG C209). Branch `feat/c209-modernization`.
-Delivery: ask-on-risk, one work-unit commit per module. Runner: `scripts/build_safe.sh` (suite) plus a byte-identical
+Delivery: ask-on-risk, chain strategy stacked-to-main (owner L8): each slice is merged into master on its own. Runner: `scripts/build_safe.sh` (suite) plus a byte-identical
 baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` must exit 0.
 
 ## Specs
@@ -43,7 +43,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | ID | S# | Phase | Route | Status | Commit / evidence |
 |---|---|---|---|---|---|
 | T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
-| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `next commit` (L6, L7) |
+| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `d3417b4` (L6, L7) |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
 | T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
@@ -58,6 +58,13 @@ Route evidence: no writer trigger (units are sequential, each depends on T2); an
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
 Forecast: well above 400 authored changed lines in total (T4 alone touches ~2580 `db()` calls); the chain strategy is
 asked before the first commit that crosses the budget.
+
+## Slices (stacked-to-main)
+
+| Slice | Tasks | Commits | Changed lines | Status |
+|---|---|---|---|---|
+| 1 | T1 | `d9f4dbe` | 453 | ready, awaiting push / merge approval |
+| 2 | T2 | `1925c3d`, `d3417b4` | 414 | ready after slice 1, awaiting approval |
 
 ## Log
 
@@ -110,4 +117,10 @@ asked before the first commit that crosses the budget.
   (step not run), `TN_SKIP_UNIT=1`, failing and non-compiling tests. Advisories kept: a sanitizer build without
   `TN_MEMLIMIT_KB=unlimited` now fails at the unit step (documented misuse); the runner links every `*.o` of the
   root (today only `sysposix.o` beyond the binary's list).
-- Next: T3.
+- L8 (2026-12-21, owner) "encadenados hacia master". Slices: slice 1 = T1 (453 changed lines: the baseline
+  script is one cohesive tool, 266 of them, plus its page and this document; no cohesive split under 400),
+  slice 2 = T2 (414, API + unit-test harness + their docs, also not splittable without separating tests from
+  the code they test). Both slightly over the 400 budget: size exception noted, not split further. This repo
+  merges branches locally (no GitHub pull requests): each slice is a `--no-ff` merge into master after owner
+  approval; later tasks start from master after the previous slice is merged.
+- Next: push / merge slices 1 and 2 (owner approval), then T3 from master.
