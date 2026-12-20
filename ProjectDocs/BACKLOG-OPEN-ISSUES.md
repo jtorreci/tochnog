@@ -4747,7 +4747,7 @@ Original report:
 - **Next**: probe a longer transient (small capacity steps) to find which
   state the Professional convects with, then decide.
 
-### C211. Nodal `hshis` at a shared node after `control_restart` (HSHIS-SHARED-NODE verifier, 2026-12-19) — OPEN
+### C211. Nodal `hshis` at a shared node after `control_restart` (HSHIS-SHARED-NODE verifier, 2026-12-19) — RESOLVED (2026-12-20)
 
 - **Found** by the independent verifier of HSHIS-SHARED-NODE (`db64da6`):
   `hardsoil_epp_shared_node1` with `control_timestep 10`, `control_restart
@@ -4758,8 +4758,18 @@ Original report:
 - **Pre-existing**: the baseline 75f0460 has the same offset (210.49
   against 188.47). Restart clears `ELEMENT_DOF_INITIALISED` and rebuilds
   from the nodes; the nodal recovery of `hshis` after that is the suspect.
-- **Next**: reproduce, find where the restart rebuild mixes the reset
-  value -100 of the elastic element into the shared node.
+- **Resolved 2026-12-20**: any `control_restart` (even before the first
+  step) clears `ELEMENT_DOF_INITIALISED`; in the rebuilt branch `elem.cc`
+  interpolated the NEW hshis from the nodes, where the shared node already
+  held the hardsoil element's increment of the same step, and the elastic
+  element (whose law never updates hshis) assembled it as its own
+  increment. `elem.cc` now starts hshis at the step-start value there too.
+  The restarted run equals the run from the start (node 1 388.7475, shared
+  node 194.3738 = mean); test `hardsoil_restart_shared_node1` (RED on
+  master: 216.39). Not the reset value -100 (a reset of -200 or a shorter
+  first stage gave the same offset). Both programs restart exactly as a
+  run from the start; the remaining 10 % between them from a zero stress
+  start is class D HARDSOIL-TENSION.
 ### C208. Hardsoil hardening with Eur != E50 stiffer in the Professional (E50/Eur study, 2026-12-18) — RESOLVED (2026-12-19)
 
 - **Found**: one axisymmetric hardsoil element in triaxial compression,
@@ -6220,7 +6230,7 @@ Original report:
 | C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | OPEN: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
-| C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | OPEN: after `control_restart` the nodal `hshis` at a node shared with an elastic element is 22 above the element mean (Professional: the mean); pre-existing | LOW | small |
+| C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
 | C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D); hex8 residual was lateral tension (class D HARDSOIL-TENSION), true triaxial = Professional | MEDIUM | medium |
 | C206 | C204 verifier (2026-12-17) | RESOLVED 2026-12-17: Mohr-Coulomb and tension returns in plane stress with the condensed stiffness (class D MEMBRANE-CORNER) | closed | - |

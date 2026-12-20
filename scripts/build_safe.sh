@@ -5575,6 +5575,8 @@ pv_case hardsoil_history_non_hardsoil1 'hshis -100 at nodes 5, 6; node 2 = (hshi
 # HSHIS-SHARED-NODE (2026-12-19): the hardsoil plastic strain is an
 # integration-point state; m = 0 model equal to the Professional 02-08-2026
 run_ok "$T2026" hardsoil_epp_shared_node1
+# C211 (2026-12-20): nodal hshis at a shared node after control_restart
+run_ok "$T2026" hardsoil_restart_shared_node1
 # C163 (2026-12-08): node_mesh per node / dimension
 pv_case node_mesh1 'node 4 at (2, 1), node 3 at (0, 1)' \
   'grep -Eq "^ *node +4 +2 +1 *$" ${t}.dbs && grep -Eq "^ *node +3 +0 +1 *$" ${t}.dbs'
