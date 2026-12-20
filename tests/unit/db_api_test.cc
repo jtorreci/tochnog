@@ -1,0 +1,123 @@
+// Unit test of the typed database access (C209 T2, tochnog.h db_get / db_put
+// / db_get_vec). Linked with every object of the build except tn.o by
+// scripts/unit_tests.sh. Fatal paths (db_error -> exit) run in a child
+// process whose exit status and output are checked.
+
+#include "tochnog.h"
+#include <sys/wait.h>
+#include <unistd.h>
+#include <functional>
+#include <string>
+
+static long int n_fail = 0, n_pass = 0;
+
+static void check( bool ok, const std::string &what )
+{
+  if ( ok ) n_pass++;
+  else {
+    n_fail++;
+    std::cout << "FAIL: " << what << std::endl;
+  }
+}
+
+// Runs f in a child; returns its exit status (-1 if it did not exit) and its
+// stdout in out.
+static int run_child( const std::function<void()> &f, std::string &out )
+{
+  int fd[2];
+  if ( pipe( fd )!=0 ) return -1;
+  std::cout.flush();
+  pid_t pid = fork();
+  if ( pid==0 ) {
+    close( fd[0] );
+    dup2( fd[1], STDOUT_FILENO );
+    f();
+    std::cout.flush();
+    _exit( 0 );
+  }
+  close( fd[1] );
+  char buf[512];
+  ssize_t n;
+  out.clear();
+  while ( (n=read( fd[0], buf, sizeof(buf) ))>0 ) out.append( buf, n );
+  close( fd[0] );
+  int status = 0;
+  waitpid( pid, &status, 0 );
+  return WIFEXITED( status ) ? WEXITSTATUS( status ) : -1;
+}
+
+int main()
+{
+  static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
+  ndim = 3;
+  db_initialize( dof_type, dof_label );
+
+  // integer record: put / get / vector, same values as db()
+  const long int el[4] = { -HEX8, 1, 2, 3 };
+  db_put( ELEMENT, 7, el, 4 );
+  long int got[1+MNOL], len = 0;
+  check( db_get( ELEMENT, 7, got, len )==1, "db_get integer returns 1" );
+  check( len==4 && got[0]==-HEX8 && got[3]==3, "db_get integer values" );
+  long int raw[1+MNOL], rlen = 0;
+  db( ELEMENT, 7, raw, NULL, rlen, VERSION_NORMAL, GET );
+  std::vector<long int> v = db_get_vec<long int>( ELEMENT, 7 );
+  check( v.size()==4 && (long int) v.size()==rlen &&
+         std::equal( v.begin(), v.end(), raw ), "db_get_vec integer = db()" );
+
+  // absent records
+  len = 99;
+  check( db_get_if_exists( ELEMENT, 8, got, len )==0 && len==0,
+    "db_get_if_exists absent: returns 0, length 0" );
+  check( db_get_vec_if_exists<long int>( ELEMENT, 8 ).empty(),
+    "db_get_vec_if_exists absent: empty" );
+  check( db_get_vec_if_exists<long int>( ELEMENT, 7 ).size()==4,
+    "db_get_vec_if_exists present" );
+
+  // double record, also longer than its data length (C129 long record)
+  const long int nlong = DATA_ITEM_SIZE + 10;
+  std::vector<double> times( nlong );
+  for ( long int i=0; i<nlong; i++ ) times[i] = 0.5*i;
+  db_put( BOUNDA_TIME, 3, times.data(), nlong );
+  std::vector<double> t = db_get_vec<double>( BOUNDA_TIME, 3 );
+  check( t==times, "db_get_vec double returns the whole long record" );
+  const double shortrec[3] = { 1., 2., 3. };
+  db_put( BOUNDA_TIME, 4, shortrec, 3 );
+  double dgot[DATA_ITEM_SIZE];
+  check( db_get( BOUNDA_TIME, 4, dgot, len )==1 && len==3 && dgot[2]==3.,
+    "db_get double values" );
+  check( db_get_check( BOUNDA_TIME, 4, dgot, 3 )==1, "db_get_check length ok" );
+
+  // fatal paths: exit status TN_EXIT_STATUS and a clear message
+  std::string out;
+  int rc = run_child( [&]{ double d[1+MNOL]; long int l=0;
+    db_get( ELEMENT, 7, d, l ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "wrong value type in a database access of" )!=
+           std::string::npos && out.find( "element" )!=std::string::npos,
+    "db_get with a double buffer on an integer item stops" );
+  rc = run_child( [&]{ db_get_vec<double>( ELEMENT, 7 ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "wrong value type" )!=std::string::npos,
+    "db_get_vec<double> on an integer item stops" );
+  rc = run_child( [&]{ const double d[1] = { 1. };
+    db_put( ELEMENT, 9, d, 1 ); }, out );
+  check( rc==TN_EXIT_STATUS && out.find( "wrong value type" )!=std::string::npos &&
+         !db_active_index( ELEMENT, 9, VERSION_NORMAL ),
+    "db_put with a double buffer on an integer item stops" );
+  rc = run_child( [&]{ long int l[1]; long int ll=0;
+    db_get( ELEMENT, 8, l, ll ); }, out );
+  check( rc==TN_EXIT_STATUS, "db_get of an absent record stops (as db() GET)" );
+  rc = run_child( [&]{ db_get_check( BOUNDA_TIME, 4, dgot, 2 ); }, out );
+  check( rc==TN_EXIT_STATUS, "db_get_check with a wrong length stops" );
+  rc = run_child( [&]{ db_get( BOUNDA_TIME, 3, dgot, len ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "reads at most DATA_ITEM_SIZE" )!=std::string::npos,
+    "db_get of a long record stops (use db_get_vec)" );
+  rc = run_child( [&]{ db_get_vec<long int>( ELEMENT, 7, MVERSION ); }, out );
+  check( rc==TN_EXIT_STATUS && out.find( "Version failure" )!=std::string::npos,
+    "db_get_vec with a version out of range stops" );
+
+  std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
+            << " failed" << std::endl;
+  return n_fail==0 ? 0 : 1;
+}

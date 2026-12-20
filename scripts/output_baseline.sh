@@ -55,7 +55,7 @@ filter_stdout() {
 
 # Run-dependent content of written files, replaced by a fixed marker:
 #  - .dbs: time_at_start / time_calculation (wall clock and CPU seconds,
-#    top.cc); every other record is kept;
+#    top.cc) and tochnog_version (build date); every other record is kept;
 #  - .frd: the 1UDATE / 1UTIME header lines (print_fr.cc);
 #  - .gz: the gzip header holds a time stamp; the file is replaced by its
 #    decompressed content <name>.gz.unzipped, then normalized as above.
@@ -67,6 +67,7 @@ normalize_file() {
       gzip -dc -- "$f" > "$inner" 2>/dev/null || cp -p -- "$f" "$inner"
       rm -f -- "$f"
       normalize_text "$inner" "${f%.gz}" ;;
+    *.gz.unzipped) normalize_text "$f" "${f%.gz.unzipped}" ;;
     *) normalize_text "$f" "$f" ;;
   esac
 }
@@ -76,7 +77,7 @@ normalize_text() {
   case "$2" in
     *.dbs)
       grep -Iq . "$1" 2>/dev/null &&
-        sed -i -E 's/^(time_at_start|time_calculation)([[:space:]].*)?$/\1 <run-dependent>/' "$1" ;;
+        sed -i -E 's/^(time_at_start|time_calculation|tochnog_version)([[:space:]].*)?$/\1 <run-dependent>/' "$1" ;;
     *.frd)
       sed -i -E 's/^( +1U(DATE|TIME)) .*$/\1 <run-dependent>/' "$1" ;;
   esac
@@ -84,7 +85,7 @@ normalize_text() {
 
 normalize_tree() {
   local f
-  find "$1" -type f -path '*/files/*' \( -name '*.dbs' -o -name '*.frd' -o -name '*.gz' \) -print0 |
+  find "$1" -type f -path '*/files/*' \( -name '*.dbs' -o -name '*.frd' -o -name '*.gz' -o -name '*.gz.unzipped' \) -print0 |
     while IFS= read -r -d '' f; do normalize_file "$f"; done
 }
 

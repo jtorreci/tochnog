@@ -708,7 +708,7 @@ page lists its own in "Differences with the Professional version".
 
 ## F4 T13 — scratch buffers and build flags (2026-10-10)
 
-- [db_buffer_contract](db_buffer_contract.md) — how to size the buffers given to `db()` / `get_group_data()` / `array_*()` / `geometry()`, the `scripts/audit_db_buffers.py` audit and the 34 call sites it fixed (prerequisite of the `-O2` build, BACKLOG C49).
+- [db_buffer_contract](db_buffer_contract.md) — how to size the buffers given to `db()` / `get_group_data()` / `array_*()` / `geometry()`, the `scripts/audit_db_buffers.py` audit and the 34 call sites it fixed (prerequisite of the `-O2` build, BACKLOG C49); C209 T2: typed access `db_get` / `db_put` / `db_get_check` / `db_get_vec<T>` with a run-time type check, C++ unit tests `tests/unit` run by `scripts/unit_tests.sh` after each `build_safe.sh` build.
 - [output_baseline](output_baseline.md) — `scripts/output_baseline.sh run|compare`: byte-identical comparison of the exit status, stdout and written files of two binaries over the suite and the sfnet corpus (C209 T1); C++ standard pinned to `-std=gnu++17` in `scripts/build_safe.sh`.
 
 ## F4 T6a — cheap batch (2026-10-11)

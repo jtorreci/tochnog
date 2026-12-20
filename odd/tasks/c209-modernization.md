@@ -2,7 +2,7 @@
 
 Objective: replace fixed caller buffers and twin int/double code with typed, dynamically sized access where it brings
 readability, scalability or efficiency, without changing any result (BACKLOG C209). Branch `feat/c209-modernization`.
-Delivery: ask-on-risk, one work-unit commit per module. Runner: `scripts/build_safe.sh` (suite) plus a byte-identical
+Delivery: ask-on-risk, chain strategy stacked-to-main (owner L8): each slice is merged into master on its own. Runner: `scripts/build_safe.sh` (suite) plus a byte-identical
 baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` must exit 0.
 
 ## Specs
@@ -42,8 +42,8 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 
 | ID | S# | Phase | Route | Status | Commit / evidence |
 |---|---|---|---|---|---|
-| T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | see L5 (commit below) |
-| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | pending | |
+| T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
+| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `d3417b4` (L6, L7) |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
 | T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
@@ -58,6 +58,13 @@ Route evidence: no writer trigger (units are sequential, each depends on T2); an
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
 Forecast: well above 400 authored changed lines in total (T4 alone touches ~2580 `db()` calls); the chain strategy is
 asked before the first commit that crosses the budget.
+
+## Slices (stacked-to-main)
+
+| Slice | Tasks | Commits | Changed lines | Status |
+|---|---|---|---|---|
+| 1 | T1 | `d9f4dbe` | 453 | ready, awaiting push / merge approval |
+| 2 | T2 | `1925c3d`, `d3417b4` | 414 | ready after slice 1, awaiting approval |
 
 ## Log
 
@@ -91,4 +98,29 @@ asked before the first commit that crosses the budget.
   `post_materi_inertia_summed1` (pre-existing). Gate for C209: `TN_BASELINE_PROCESSORS=1` with a frozen snapshot:
   old vs new binary identical on 2181 inputs, except the always-skipped stdout of `pool_nested_exit_error1`
   (its own `options_processors 4`, exit race in a pool worker). About 12 min per run with one thread.
-- Next: T2.
+- L6 (2026-12-21) T2 done. `tochnog.h` / `database.cc`: `db_get`, `db_get_if_exists`, `db_get_check`, `db_put`
+  (overloads `long int` / `double`) and `db_get_vec<T>`, `db_get_vec_if_exists<T>` (explicit specializations),
+  run-time value-type check (`Program error: wrong value type in a database access of <item>`). `db()` PUT of a
+  long record (C129) stops for an integer item (unreachable today). New C++ unit-test harness: `tests/unit/*.cc`
+  linked with the build objects except `tn.o` (`scripts/unit_tests.sh`), run by `build_safe.sh` after the build
+  (`TN_SKIP_UNIT=1` skips). RED: `db_api_test` against the T1 objects fails to link (9 undefined API functions).
+  GREEN: 16 / 16 (values = `db()`, long record whole, absent records, every stop in a child: exit 1 and message).
+  Baseline gate: one thread, snapshot `snap1`: identical on 2181 inputs (after adding `tochnog_version`, the
+  build date, to the normalized `.dbs` records, and normalizing already unzipped `.gz` content).
+  `audit_db_buffers.py` exit 0.
+- L7 (2026-12-21) Independent verifier of `1925c3d` (risk item 5: CI calls `build_safe.sh`): claims 1, 2
+  confirmed; blocker: `scripts/unit_tests.sh` committed as mode 100644 (the NAS has `core.fileMode=false`), so a
+  fresh clone (CI) stops with "Permission denied" at the new step. Fixed: mode 100755 for `unit_tests.sh` and
+  `output_baseline.sh`, `build_safe.sh` calls `bash scripts/unit_tests.sh`, the work dir is removed by a trap.
+  Recheck with the runner at mode 644: 16 / 16, build exit 0. With the bit set the verifier passed default,
+  ASan + UBSan (`TN_MEMLIMIT_KB=unlimited`, non-default `TN_BIN`), `TN_SOLVERS=minimal`, `TN_CHECK_ONLY=1`
+  (step not run), `TN_SKIP_UNIT=1`, failing and non-compiling tests. Advisories kept: a sanitizer build without
+  `TN_MEMLIMIT_KB=unlimited` now fails at the unit step (documented misuse); the runner links every `*.o` of the
+  root (today only `sysposix.o` beyond the binary's list).
+- L8 (2026-12-21, owner) "encadenados hacia master". Slices: slice 1 = T1 (453 changed lines: the baseline
+  script is one cohesive tool, 266 of them, plus its page and this document; no cohesive split under 400),
+  slice 2 = T2 (414, API + unit-test harness + their docs, also not splittable without separating tests from
+  the code they test). Both slightly over the 400 budget: size exception noted, not split further. This repo
+  merges branches locally (no GitHub pull requests): each slice is a `--no-ff` merge into master after owner
+  approval; later tasks start from master after the previous slice is merged.
+- Next: push / merge slices 1 and 2 (owner approval), then T3 from master.

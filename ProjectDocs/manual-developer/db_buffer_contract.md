@@ -53,6 +53,48 @@ to put a dead variable after the buffer) and break at `-O2`
 (`print_beam_force_moment` cut distance 0, `creset_iface` / Pro
 `interface7` / `interface10` / `mesh_cut_2` database errors, F4 T11).
 
+## Typed access (C209 T2, 2026-12-21)
+
+`db()` copies into `ival` for INTEGER records and into `dval` for DOUBLE
+records and ignores the other pointer, so callers pass a dummy (`idum`,
+`ddum`) and a pointer of the wrong type compiles silently. The typed layer
+(`tochnog.h`, `database.cc` after `db()`) checks the value type against the
+record type at run time and stops with `Program error: wrong value type in
+a database access of <item>` (then `db_error`):
+
+| function | db() task | buffer |
+|----------|-----------|--------|
+| `db_get( idat, index, long int* / double*, length, version )` | `GET` | caller, this contract |
+| `db_get_if_exists( ... )` | `GET_IF_EXISTS` | caller, this contract |
+| `db_get_check( idat, index, buf, length, version )` | `GET_AND_CHECK` | caller, `length` input |
+| `db_put( idat, index, const long int* / const double*, length, version )` | `PUT` | read only |
+| `db_get_vec<long int / double>( idat, index, version )` | `GET` | returned `std::vector`, whole record |
+| `db_get_vec_if_exists<T>( ... )` | `GET_IF_EXISTS` | returned vector, empty when absent |
+
+- `version` defaults to `VERSION_NORMAL`. Overloads, not templates, for the
+  pointer functions (two types); `db_get_vec` is a template only because
+  the return type selects it (explicit specializations declared in
+  `tochnog.h`, defined in `database.cc`).
+- `db_get_vec` needs no caller buffer and returns a long record (C129,
+  longer than `data_length`) whole, as `db_dbl` + `db_len`; `db_get` of a
+  long record stops as `db()` GET does.
+- Absent record: `db_get` / `db_get_vec` stop (`db_error`), the
+  `_if_exists` forms return 0 / length 0 / an empty vector (a stored record
+  has at least one value, so an empty vector is unambiguous).
+- `db()` stays for generic code that handles both types (`print_db.cc`,
+  `data.cc`, `get_group_data`). Callers move to the typed layer module by
+  module (C209 T3 / T4); the audit script still checks `db()` calls.
+- `db()` PUT of a record longer than `data_length` now stops for an integer
+  item (`Program error: a record longer than its data length is only
+  supported for double data`): the long-record store copied from `dval`
+  whatever the type. Unreachable today: both `variable_length` items
+  (`BOUNDA_TIME`, `ELEMENT_INTPNT_H`) are double.
+- Unit test: `tests/unit/db_api_test.cc` (built and run by
+  `scripts/unit_tests.sh`, called by `scripts/build_safe.sh` after the
+  build; `TN_SKIP_UNIT=1` skips it). It checks the values against `db()`,
+  the long record, the absent records and, in a child process, every stop
+  (exit status `TN_EXIT_STATUS` and message).
+
 ## The audit script
 
 ```bash
