@@ -4482,6 +4482,16 @@ Original report:
 - **Residual**: Lade elasticity at coarse steps (1 step -194.89 against
   -185.55, 4 steps -148.50 against -147.90; equal from 40 steps). Class B
   row MC-EDGE-RETURN.
+- **Near-edge outer half (2026-12-19, owner decision)**: the edge return
+  now applies to every trial whose one-plane return crosses an edge (was:
+  only when it overshoots by more than the trial's distance). Sweep of
+  the 3D hex8 near-edge test (lateral rates 0 to 0.45, 1 to 16 steps)
+  against an independent exact multi-surface integrator: 9 of 49 off
+  before (rate 0.25, 1 step, sigzz -348.71 against -152.18), 49 of 49
+  exact now; tests `mohr_coul_near_edge_outer1/2`. The class A guards
+  `mmc_tension_vertex1/2` need the converged equilibrium: they now set
+  `control_timestep_iterations 0 20` (default 2: sigzz 6.81; 20:
+  2.7e-4). The Lade coarse-step residual is unchanged.
 - **Severity**: HIGH for triaxial-type states (gross, step-dependent
   error). **Effort**: medium.
 

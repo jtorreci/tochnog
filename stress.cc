@@ -176,24 +176,22 @@ static double visco_power_rate( double eta, double f, double f_ref,
 // the fixed-direction return of the driver moves straight to the apex, where
 // f = 0. The generic gradient has no defined value there: isotropic tension
 // ended at -5.2 instead of 0.549.
-// Which trials take the edge (C185 near-edge residual, 2026-12-14): a
-// trial ON an edge (two principal stresses equal within EPS_MC_EDGE_BAND),
-// and a trial off it whose one-plane return overshoots the edge by more
-// than the trial's own distance to it (the inner half of Koiter's edge
-// region: sigxx 0.4999 / 0.5 triaxial, 4 steps, -220.68 before, analytic
-// -138.85 now). In the outer half (overshoot <= distance) the generic
-// return stays: with the lagged equilibrium of mmc_tension_vertex1/2
-// (two iterations per step, elastic global stiffness) the first plastic
-// step's last pass has a trial 2.57 below the edge that the one-plane
-// return overshoots by 0.93; an edge return there leaves a plastic eppzz
-// that never goes back (sigzz 6.81 instead of 0, MC-VERTEX-ZZ), while the
-// generic return lets the equilibrium iterations correct the free sigyy.
+// Which trials take the edge (C185 near-edge residual, 2026-12-14;
+// MC-EDGE-RETURN, 2026-12-19): every trial whose one-plane return crosses
+// an edge (Koiter's edge region), on the edge or off it. Until 2026-12-19 only
+// the inner half of that region took the edge (overshoot larger than the
+// trial's distance to the edge); the outer half kept the generic return,
+// which left the edge: lateral rate 0.25 triaxial, 1 step, sigzz -348.7
+// against the exact -152.2 (9 of 49 rate / step-count probes off, all
+// exact now). The outer half had been kept for mmc_tension_vertex1/2,
+// whose default two equilibrium iterations per step give a lagged trial:
+// the edge return of that trial leaves a plastic eppzz (sigzz 6.81 instead
+// of 0, MC-VERTEX-ZZ) that the converged equilibrium removes (20
+// iterations: 2.7e-4); the owner chose the exact local return
+// (2026-12-19).
 // Hardening-softening law (C199, 2026-12-16): the same return with phi, c
 // and psi at the kappa of the yield rule, which is frozen during the return.
 #define EPS_MC_EDGE_ORDER 1.e-10
-// relative band of an edge trial: the step EPS_SIG of the generic central
-// difference (plasti.cc), inside which that gradient blends the planes
-#define EPS_MC_EDGE_BAND 1.e-5
 
 // mohr_coul_edge_return - Koiter's return of the sorted principal trial
 // stress s on the two planes of an edge. edge 1: sigma1 = sigma2
@@ -381,12 +379,11 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
 
 {
   long int i=0, j=0, k=0, l=0, edge=0,
-    on_edge=0, edge_found=0, apex=0;
+    edge_found=0, apex=0;
   double phi=0., c=0., psi=0., sa=0., sp=0., ka=0., ma=0., kf=0., mf=0.,
     s[MDIM], vs[MDIM*MDIM],
     D[MDIM][MDIM], a_a[MDIM], n_a[MDIM], Dn_a[MDIM], s_new[MDIM],
-    s_edge[MDIM], n_p[MDIM], f_a=0., den=0., g=0., tol=0., band=0.,
-    overshoot=0., gap=0.;
+    s_edge[MDIM], n_p[MDIM], f_a=0., den=0., g=0., tol=0.;
 
   if ( !mohr_coul_law_data( element, gr, plasti_type, plasti_on_boundary,
       unknowns, phi, c, psi ) ) return 0;
@@ -398,10 +395,9 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   mohr_coul_principal( sig, C, s, vs, D );
   tol = EPS_MC_EDGE_ORDER * ( scalar_dabs(s[0]) + scalar_dabs(s[1]) +
     scalar_dabs(s[2]) + c );
-    // a trial ON an edge: two principal stresses equal within the
-    // central-difference step of the generic gradient
-  band = EPS_MC_EDGE_BAND * array_size( sig, MDIM*MDIM );
-  on_edge = !( s[0]-s[1]>band && s[1]-s[2]>band );
+    // membrane (C206): no longer a special case, every trial whose
+    // one-plane return crosses an edge takes the edge
+  (void) membrane;
 
     // plane of the trial order: sigma_max = s[0], sigma_min = s[2]
   a_a[0] = ka; a_a[1] = 0.; a_a[2] = -ma;
@@ -438,16 +434,8 @@ static long int mohr_coul_edge_dir( long int element, long int gr,
   }
   else {
     if ( !edge_found ) return 0;
-      // a trial off the edge: only when the one-plane return overshoots the
-      // edge by more than the trial's distance to it (inner half of the
-      // edge region); the outer half keeps the generic return (MC-VERTEX-ZZ,
-      // see above)
-      // a membrane has no lagged normal stress: always the edge
-    if ( !on_edge && membrane!=-YES ) {
-      if ( edge==1 ) { overshoot = s_new[1] - s_new[0]; gap = s[0] - s[1]; }
-      else { overshoot = s_new[2] - s_new[1]; gap = s[1] - s[2]; }
-      if ( overshoot<=gap ) return 0;
-    }
+      // a trial off the edge: whenever the one-plane return crosses it
+      // (the order flip above, within tol), see above
   }
   for ( k=0; k<MDIM; k++ )
     for ( l=0; l<MDIM; l++ ) {

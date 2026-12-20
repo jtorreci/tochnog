@@ -1501,6 +1501,9 @@ run_ok "$T2026" group_materi_elasti_lade_mohr_coul1   # C119 verifier: Lade + Mo
 run_ok "$T2026" mohr_coul_edge_triaxial1   # MC-EDGE-RETURN (2026-12-14): triaxial-compression edge, associated, analytic = Pro
 run_ok "$T2026" mohr_coul_edge_triaxial2   # MC-EDGE-RETURN: psi 0, Pro
 run_ok "$T2026" mohr_coul_near_edge1   # C185 (2026-12-14): 3D trial near the edge (lateral rate 0.4999), 4 steps, analytic
+# MC-EDGE-RETURN (2026-12-19): outer half of Koiter's edge region, exact
+run_ok "$T2026" mohr_coul_near_edge_outer1
+run_ok "$T2026" mohr_coul_near_edge_outer2
 run_ok "$T2026" mohr_coul_near_edge2   # C185: lateral rate 0.49, 40 steps, analytic
 run_ok "$T2026" mohr_coul_apex1   # C188 (2026-12-16): tensile apex, isotropic tension, analytic = Pro
 run_ok "$T2026" mohr_coul_apex2   # C188: apex, three different strains, analytic
@@ -2818,6 +2821,8 @@ run_ok "$T2026" updated_rigid_rotation_stress1
 #   46.19 (2c cos phi/(1+sin phi)), sigzz 0 +- 0.05, eppzz 0 +- 1e-4 (MC
 #   vertex). The Professional gives a dt-dependent artefact (sigzz 0.974 /
 #   eppzz -9.7e-4 at dt 0.05, 0.367 at 0.047).
+#   MC-EDGE-RETURN (2026-12-19): 20 equilibrium iterations per step (the
+#   exact edge return needs the converged sigyy; 2 iterations: sigzz 6.81).
 #   membrane_eptzz_total1/2 (MEMBRANE-EPTZZ): plane-stress von Mises
 #   uniaxial, dt 0.01 / 0.1: eptzz = accumulated elastic + plastic zz
 #   strain, analytic -0.0088249 (+- 3e-4 / 2e-3: GNU eppyy/eppzz split is
