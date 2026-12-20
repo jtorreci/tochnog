@@ -168,4 +168,12 @@ relative).
 - The Professional refuses `group_materi_elasti_hardsoil` without
   `group_materi_plasti_hardsoil`; the GNU accepts the elastic law alone
   (class C HARDSOIL-ELASTIC-ALONE).
+- Starting from an isotropic (or nearly tied) stress in 3D with the
+  intermediate principal stress free, the first plastic steps flow in a
+  slightly different direction in the two programs: the flow of the
+  hardening surface is undefined at q = 0 and each program regularises it
+  differently. The intermediate stress then differs by about 1 % (sigzz
+  -189.7 GNU, -191.8 Professional; hshis 0.3 %); the other stresses agree
+  within 1e-4. Axisymmetric tests and the failure state agree (class A
+  C210-HARDSOIL-INTERMEDIATE, 2026-12-20).
 - Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
