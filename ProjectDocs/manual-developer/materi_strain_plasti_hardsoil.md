@@ -12,8 +12,16 @@
 - **Integration**: `materi.cc` RHS block (after the `materi_strain_plasti`
   block): `element_rhside += volume*h*(inc_epp)/dtime` per component
   (the dof accumulates the plastic strain increment; also filled for
-  `options_element_dof`). No old-value read is needed (the increment
-  drives the dof, same as `materi_strain_plasti`).
+  `options_element_dof`). The hardening gamma_p (C157, `plasti.cc`) reads
+  the step-start value `old_unknowns[hsepp_indx+k*nder]`.
+- **Integration-point state** (HSHIS-SHARED-NODE, 2026-12-19): `elem.cc`
+  restores the 6*nder components from `hsepp_indx` out of
+  `element_intpnt_dof` in both restore lists (with `hshis`, damage, ...).
+  Before, the integration points took the value interpolated from the
+  nodes, so a hardsoil element sharing nodes with a linear elastic element
+  mixed in the zero plastic strain of the neighbour (non-uniform hardsoil
+  state; shared-node `hshis` 4 % from the mean in 2D, 17 % in 3D). Test
+  `hardsoil_epp_shared_node1` (m = 0, equal to the Professional 02-08-2026).
 - **general.cc**: inertia and convection entries for
   `-MATERI_STRAIN_PLASTI_HARDSOIL` (copies of the
   `-MATERI_STRAIN_PLASTI` entries).

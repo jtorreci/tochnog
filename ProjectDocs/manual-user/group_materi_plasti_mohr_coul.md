@@ -90,7 +90,11 @@ group_materi_plasti_mohr_coul  0  0.5236 40 0
   0, no tension cut-off) the stress reaches the Mohr-Coulomb vertex with
   sigyy = sigzz = 0. Any plastic eppzz > 0 would move the stress off that
   vertex, so the continuum solution has sigzz = 0 and eppzz = 0. The GNU
-  gives exactly that for every time step (sigzz ~1e-9). The Professional
+  gives exactly that for every time step (sigzz ~1e-9) once the
+  equilibrium iterations converge: since 2026-12-19 (MC-EDGE-RETURN) the
+  edge return of a lagged trial leaves a plastic eppzz, so the guard tests
+  use 20 iterations per step (`control_timestep_iterations`; the default 2
+  give sigzz 6.81, 20 give 2.7e-4). The Professional
   02-08-2026 leaves a time-step dependent artefact: sigzz 0.974 and eppzz
   -9.7e-4 at dt 0.05, 0.367 at dt 0.047, 1.44 at dt 0.0047, and 0 at dt 0.1.
   Both programs give the same sigxx 46.19. Guard tests:
@@ -123,17 +127,17 @@ and `mc_return_exact2` (phiflow = phi). See
   result is off the apex and depends on the number of steps (strains 1e-3 / 4e-4 /
   0, apex 0.5491: 0.471 / 0.589 / 0.473 in 1 step, 0.557 / 0.571 / 0.571 in 10).
 
-- **Stress state near, but not on, an edge (MC-EDGE-RETURN, class B,
-  narrowed 2026-12-14).** A trial stress near an edge takes the edge
-  return when its one-plane return would cross the edge by more than the
-  trial's distance to it; then the GNU gives the analytic answer for any
-  step count. Farther away (the one-plane return crosses the edge by
-  less than that distance) the GNU keeps the one-plane return of each
-  step and can still depend on the step size: lateral rates 0.35 / 0.5,
-  2 steps, sigxx -240.70 against the analytic -146.85 (40 steps: exact).
-  This limit keeps the vertex guard of MC-VERTEX-ZZ, where an edge return
-  of an unconverged equilibrium iteration leaves a plastic eppzz that
-  never goes back. The Professional 02-08-2026 is not exact near an edge
+- **Stress state near, but not on, an edge (resolved 2026-12-19).** A
+  trial stress takes the edge return whenever its one-plane return would
+  cross the edge; the GNU then gives the exact closest-point answer for
+  any step count (lateral rates 0 to 0.45, 1 to 16 steps, checked against
+  an independent multi-surface integrator; before, lateral rates 0.35 /
+  0.5 in 2 steps gave sigxx -240.70 against -146.85). Tests
+  `mohr_coul_near_edge_outer1/2`. The edge return assumes the converged
+  equilibrium of the step: with too few equilibrium iterations (for
+  example a free normal stress that lags) a plastic strain can remain;
+  raise `control_timestep_iterations` (see MC-VERTEX-ZZ above). The
+  Professional 02-08-2026 is not exact near an edge
   either: lateral rate 0.4999, sigzz -138.9969 (1 step) / -138.8843 (4)
   against -138.8506; lateral rate 0.49, sigxx -139.7258 (40 steps) /
   -139.7940 (400) against -139.3786 (MC-NEAR-EDGE-PRO, class D).

@@ -30,13 +30,14 @@ maximum |p| at every node with a stress.
 ## Differences with the Professional version
 
 - None known for `hshis` itself since 2026-12-18 (before: class B row
-  HSHIS-NON-HARDSOIL), except at a node shared with a non-hardsoil
-  element: the GNU recovers the integration-point values (1 % from the
-  mean in the axisymmetric test, up to 17 % in 3D), the Professional
-  gives the exact mean of constant element values in 2D (class B row
-  HSHIS-SHARED-NODE). In a model where a hardsoil element has non-uniform
-  stresses (a linear elastic neighbour), the hardsoil stresses themselves
-  differ from the Professional (BACKLOG C207, open).
+  HSHIS-NON-HARDSOIL). At a node shared with a non-hardsoil element both
+  programs give the mean of the adjacent elements, in 2D and 3D, since
+  2026-12-19 (before: class B row HSHIS-SHARED-NODE; the GNU read the
+  hardsoil plastic strain interpolated from the nodes, so the hardsoil
+  element took the zero plastic strain of its elastic neighbour). With
+  `m` > 0 the hardsoil values still differ by the stiffness base (class D
+  HARDSOIL-STIFF-BASE), and in 3D with an intermediate principal stress
+  by the flow of the hardening (BACKLOG C210, open).
 
 ## Uso
 

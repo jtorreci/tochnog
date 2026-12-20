@@ -820,6 +820,10 @@ void elem( long int element, long int ithread )
 	      (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	      (materi_plasti_cap1_history && i==cap1_indx) ||
 	      (materi_plasti_hardsoil_history && i==hshis_indx) ||
+	      // HSHIS-SHARED-NODE (2026-12-19): the hardsoil plastic strain
+	      // (gamma_p of the hardening, C157) is an integration-point state
+	      (materi_strain_plasti_hardsoil && i>=hsepp_indx &&
+	       i<(hsepp_indx+6*nder)) ||
 	      (materi_damage && i==dam_indx) ||
 	      // DOF-ELEMENT-DOF-SET (2026-11-25): f and work are
 	      // integration-point states too (materi.cc writes them)
@@ -1038,6 +1042,8 @@ void elem( long int element, long int ithread )
 	    (materi_strain_total_tension_kappa && i==eptkt_indx) ||
 	    (materi_plasti_cap1_history && i==cap1_indx) ||
 	    (materi_plasti_hardsoil_history && i==hshis_indx) ||
+	    (materi_strain_plasti_hardsoil && i>=hsepp_indx &&
+	     i<(hsepp_indx+6*nder)) ||
 	    (materi_damage && i==dam_indx) ||
 	    // DOF-ELEMENT-DOF-SET: f and work (materi.cc)
 	    (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
