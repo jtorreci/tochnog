@@ -89,6 +89,12 @@ g = q + sin(psi_m)*(sig_max + sig_min)                 (plastic potential, C207)
   differences; both diverged with psi > phi (sigxx -229 against the cell
   pressure -100). Tests `hardsoil_failure_eur1`,
   `hardsoil_failure_psi_large1`.
+  Vertex q = 0 (C210, class A, 2026-12-20): at an isotropic or nearly
+  tied stress the flow is undefined; the Professional puts some flow on
+  the intermediate direction while the gaps are a few kPa (3D isotropic
+  start: sigzz 1.1 % off), the GNU keeps the symmetric `EPS_HS_EDGE` tie.
+  Not matched: the Professional rule could not be identified and a wider
+  band failed the C207 probes.
   `sin(psi_m)` (Rowe, `hardsoil_sin_psi_mobilized()`): `sin(phi_m) = q s /
   (q s + qf (1 - s))` with `s = sin(phi)` (the triaxial definition written
   with qf, capped at s), `sin(phi_cv) = (s - sin psi)/(1 - s sin psi)`,

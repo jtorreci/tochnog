@@ -4710,7 +4710,7 @@ Original report:
   incremental.
 
 
-### C210. Hardsoil hardening flow with an intermediate principal stress in 3D (HSHIS-SHARED-NODE close, 2026-12-19) — OPEN
+### C210. Hardsoil hardening flow with an intermediate principal stress in 3D (HSHIS-SHARED-NODE close, 2026-12-19) — CLOSED (class A, 2026-12-20)
 
 - **Found** while closing HSHIS-SHARED-NODE (the hardsoil plastic strain
   `materi_strain_plasti_hardsoil` is now restored as an integration-point
@@ -4726,8 +4726,13 @@ Original report:
   component along the intermediate stress. Pre-existing (master 92e1763
   gives the same GNU values). In the axisymmetric tests sigxx = sigzz and
   both programs agree; `hardsoil_true_triaxial1` (failure, Rowe) agrees.
-- **Next**: find the Professional hardening potential (manual 4.x
-  hardsoil, cap / shear hardening direction) and decide A/C/D or fix.
+- **Closed 2026-12-20** (owner: class A): the difference is made only
+  near the q = 0 vertex (isotropic or nearly tied start), where the flow
+  is undefined; after the stresses separate both programs give equal
+  increments. A strictly ordered start off the surface differs the other
+  way (Professional epphazz 0, GNU -2.9e-4). The Professional rule could
+  not be identified; the GNU keeps the symmetric `EPS_HS_EDGE` tie
+  (DIVERGENCES class A C210-HARDSOIL-INTERMEDIATE).
 
 ### C211. Nodal `hshis` at a shared node after `control_restart` (HSHIS-SHARED-NODE verifier, 2026-12-19) — OPEN
 
@@ -6200,7 +6205,7 @@ Original report:
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
-| C210 | HSHIS-SHARED-NODE close (2026-12-19) | OPEN: 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
+| C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | OPEN: after `control_restart` the nodal `hshis` at a node shared with an elastic element is 22 above the element mean (Professional: the mean); pre-existing | LOW | small |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
 | C207 | HSHIS-NON-HARDSOIL probe (2026-12-18) | RESOLVED 2026-12-19: Mohr-Coulomb failure at qf, q = sig1 - sig3 and Rowe dilatancy from psi in the hardsoil law (= Professional); the rest of the gap is HARDSOIL-STIFF-BASE (class D); hex8 residual was lateral tension (class D HARDSOIL-TENSION), true triaxial = Professional | MEDIUM | medium |
