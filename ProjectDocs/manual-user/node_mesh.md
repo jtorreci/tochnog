@@ -39,6 +39,9 @@ the other nodes stay.
   `-fixed_in_space`: the GNU is close to but not equal to the Professional
   (1D condif bar, 3 steps: 0.950 / 0.681 / 0.536 against 0.945 / 0.705 /
   0.545; before C163 the GNU ignored the record: 0.975 / 0.9 / 0.675).
-  DIVERGENCES `C163-NODE-MESH-MIXED`.
+  Deliberate (class A `C163-NODE-MESH-MIXED`, 2026-12-20): the GNU
+  switches the material convection off in the rows of a following node;
+  no simple scheme reproduces the Professional and there is no analytic
+  reference, so the GNU rule is kept.
 - `beam`, `truss`, `spring`, `conspr` and contact still read only the
   global `mesh`.

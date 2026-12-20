@@ -25,13 +25,18 @@ Professional 02-08-2026 probes (scratch c163):
   differ by about 3 % (see the user manual).
 - Note: on a one-step run the Professional applies no convection at all
   (it seems to convect with the velocity of the previous step); the GNU
-  convects with the new velocity. Pre-existing, not part of C163.
+  convects with the new velocity. Pre-existing, not part of C163
+  (BACKLOG C212; a preloaded velocity does not change it).
+- Mixed-element convection (class A C163-NODE-MESH-MIXED, 2026-12-20):
+  `general.cc` sets `lagrange` per row (`row_mesh[jdim]`). Scratch
+  variants of the convective velocity (standard ALE `v - sum h_k
+  v_mesh,k`, element Lagrangian if any node follows, full Eulerian,
+  per-row mixes) all differ from the Professional; the rule is kept.
 
 Tests: `node_convection_apply1`, `node_mesh1`, `node_mesh_error1`,
 `bounda_time_until_value_error1`.
 
 ## Pending
 
-- The mixed-element convection difference (C163-NODE-MESH-MIXED).
 - `beam.cc`, `truss.cc`, `spring.cc`, `conspr.cc`, `contact.cc` read only
   `OPTIONS_MESH`.
