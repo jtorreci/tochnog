@@ -10824,6 +10824,14 @@ long int db( long int idat, long int index, long int *ival,
       pri( "The record has ", length );
       db_error( idat, index );
     }
+      // C209: the long-record store holds doubles; an integer item marked
+      // variable_length would have been read from dval (both variable_length
+      // items, BOUNDA_TIME and ELEMENT_INTPNT_H, are double)
+    if ( type[data_number]!=DOUBLE_PRECISION ) {
+      pri( "Program error: a record longer than its data length is only "
+        "supported for double data, item ", db_name(data_number) );
+      db_error( idat, index );
+    }
     db_long[ std::make_pair( data_number*MVERSION+version, index ) ] =
       std::vector<double>( dval, dval+length );
     ncopy = db_data_length(data_number);
@@ -10871,6 +10879,119 @@ long int db( long int idat, long int index, long int *ival,
 
 }
 
+
+// C209 (2026-12-21): typed access over db(), see tochnog.h.
+static void db_check_value_type( long int idat, long int index,
+  long int wanted )
+{
+  if ( type[labs(idat)]!=wanted ) {
+    pri( "Program error: wrong value type in a database access of ",
+      db_name(idat) );
+    db_error( idat, index );
+  }
+}
+
+static void db_check_version( long int idat, long int index,
+  long int version )
+{
+  if ( version<0 || version>=MVERSION ||
+       (!version_all[labs(idat)]&&version!=VERSION_NORMAL) ) {
+    pri( "Version failure for version ", version );
+    db_error( idat, index );
+  }
+}
+
+long int db_get( long int idat, long int index, long int *val,
+  long int &length, long int version )
+{
+  db_check_value_type( idat, index, INTEGER );
+  return db( idat, index, val, NULL, length, version, GET );
+}
+
+long int db_get( long int idat, long int index, double *val,
+  long int &length, long int version )
+{
+  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  return db( idat, index, NULL, val, length, version, GET );
+}
+
+long int db_get_if_exists( long int idat, long int index, long int *val,
+  long int &length, long int version )
+{
+  db_check_value_type( idat, index, INTEGER );
+  return db( idat, index, val, NULL, length, version, GET_IF_EXISTS );
+}
+
+long int db_get_if_exists( long int idat, long int index, double *val,
+  long int &length, long int version )
+{
+  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  return db( idat, index, NULL, val, length, version, GET_IF_EXISTS );
+}
+
+long int db_get_check( long int idat, long int index, long int *val,
+  long int length, long int version )
+{
+  db_check_value_type( idat, index, INTEGER );
+  return db( idat, index, val, NULL, length, version, GET_AND_CHECK );
+}
+
+long int db_get_check( long int idat, long int index, double *val,
+  long int length, long int version )
+{
+  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  return db( idat, index, NULL, val, length, version, GET_AND_CHECK );
+}
+
+void db_put( long int idat, long int index, const long int *val,
+  long int length, long int version )
+{
+  db_check_value_type( idat, index, INTEGER );
+  db( idat, index, const_cast<long int*>(val), NULL, length, version, PUT );
+}
+
+void db_put( long int idat, long int index, const double *val,
+  long int length, long int version )
+{
+  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  db( idat, index, NULL, const_cast<double*>(val), length, version, PUT );
+}
+
+template <> std::vector<long int> db_get_vec<long int>( long int idat,
+  long int index, long int version )
+{
+  db_check_version( idat, index, version );
+  db_check_value_type( idat, index, INTEGER );
+  const long int *ptr = db_int( idat, index, version );
+  return std::vector<long int>( ptr, ptr+db_len( idat, index, version ) );
+}
+
+template <> std::vector<double> db_get_vec<double>( long int idat,
+  long int index, long int version )
+{
+  db_check_version( idat, index, version );
+  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  const double *ptr = db_dbl( idat, index, version );
+  return std::vector<double>( ptr, ptr+db_len( idat, index, version ) );
+}
+
+template <> std::vector<long int> db_get_vec_if_exists<long int>(
+  long int idat, long int index, long int version )
+{
+  db_check_version( idat, index, version );
+  if ( !db_active_index( idat, index, version ) )
+    return std::vector<long int>();
+  return db_get_vec<long int>( idat, index, version );
+}
+
+template <> std::vector<double> db_get_vec_if_exists<double>( long int idat,
+  long int index, long int version )
+{
+  db_check_version( idat, index, version );
+  if ( !db_active_index( idat, index, version ) )
+    return std::vector<double>();
+  return db_get_vec<double>( idat, index, version );
+}
 
 long int db_active_index( long int idat, long int index, long int version )
 

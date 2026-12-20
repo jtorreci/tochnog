@@ -32,6 +32,7 @@ export LC_ALL=C
 # Quality/CI hooks (ADITIVOS: con los defaults este script es byte-identico
 # al build canonico). Los usan los targets `make audit/asan/ubsan` y el
 # workflow de GitHub Actions (.github/workflows/ci.yml):
+#   TN_SKIP_UNIT    1 = skip the C++ unit tests (tests/unit) after the build
 #   TN_EXTRA_FLAGS  flags EXTRA anadidos a cada compilacion gcc/g++ Y al
 #                   link final (los sanitizers necesitan sus flags al link).
 #   TN_BIN          nombre del binario de salida bajo build/ (default tochnog).
@@ -244,6 +245,15 @@ else
     echo "==> Flags extra aplicados: $TN_EXTRA_FLAGS"
     NWARN=$(grep -ciE "warning:" /tmp/tn_build_safe.log || true)
     echo "==> Warnings en el log de compilacion: $NWARN (log: /tmp/tn_build_safe.log)"
+  fi
+
+  # C++ unit tests (C209 T2, tests/unit/*.cc, scripts/unit_tests.sh):
+  # linked with the objects just built, same compiler flags.
+  if [ "${TN_SKIP_UNIT:-0}" != "1" ]; then
+    echo "==> Unit tests (tests/unit)..."
+    UT_FLAGS="-Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS" \
+    UT_LIBS="${LINK_FLAGS_AFTER% -o build/$TN_BIN}" \
+      scripts/unit_tests.sh || { echo "!! unit tests failed"; exit 1; }
   fi
 
   echo "==> Verificando ausencia de f2c en el binario..."

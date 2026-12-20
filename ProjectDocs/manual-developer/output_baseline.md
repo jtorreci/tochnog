@@ -48,7 +48,7 @@ reduction below.
   `CPU time: ...` (`time.cc`).
 - Run-dependent file content is replaced by `<run-dependent>` (`normalize_tree`, also available as the
   `normalize` command): the `time_at_start` and `time_calculation` records of a `.dbs` (wall clock and CPU seconds,
-  `top.cc`), the `1UDATE` / `1UTIME` header lines of a `.frd` (`print_fr.cc`); a `.gz` (time stamp in the gzip
+  `top.cc`) and its `tochnog_version` record (build date), the `1UDATE` / `1UTIME` header lines of a `.frd` (`print_fr.cc`); a `.gz` (time stamp in the gzip
   header) is replaced by its decompressed content `<name>.gz.unzipped`, normalized by the rule of `<name>`.
 - `TN_BASELINE_PROCESSORS=n` exports `TOCHNOG_OPTIONS_PROCESSORS` (`miscel.cc`, used only when the input has no
   `options_processors` record). Measured 2026-12-20 on 2181 inputs, two runs of the same binary with all
@@ -78,7 +78,7 @@ reduction below.
 
 - Filtered stdout prefixes: `Tochnog GNU executable: `, `CPU time: `.
 - Always skipped by `compare`: `test-2026/pool_nested_exit_error1/stdout`.
-- Normalized records: `time_at_start`, `time_calculation` (`.dbs`); `1UDATE`, `1UTIME` (`.frd`).
+- Normalized records: `time_at_start`, `time_calculation`, `tochnog_version` (`.dbs`); `1UDATE`, `1UTIME` (`.frd`).
 - Shard limit 4, default timeout 300 s, default memory limit 4000000 kB.
 
 ## Pending

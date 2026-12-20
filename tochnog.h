@@ -2470,6 +2470,40 @@ void      db_initialize( long int dof_type[], long int dof_label[] );
 long int *db_int( long int idat, long int version );
 long int *db_int( long int idat, long int index, long int version );
 long int  db_len( long int idat, long int index, long int version );
+  // C209 (2026-12-21): typed access over db(). db() takes the buffer of the
+  // record type and ignores the other pointer, so a wrong pointer compiled
+  // silently; these check the value type against the record type at run
+  // time and stop with a clear error. Same tasks and buffer contract as
+  // db() (db_buffer_contract.md); db_get_vec returns the whole record,
+  // long records (C129) included, so it needs no caller buffer.
+long int  db_get( long int idat, long int index, long int *val,
+            long int &length, long int version=VERSION_NORMAL );
+long int  db_get( long int idat, long int index, double *val,
+            long int &length, long int version=VERSION_NORMAL );
+long int  db_get_if_exists( long int idat, long int index, long int *val,
+            long int &length, long int version=VERSION_NORMAL );
+long int  db_get_if_exists( long int idat, long int index, double *val,
+            long int &length, long int version=VERSION_NORMAL );
+long int  db_get_check( long int idat, long int index, long int *val,
+            long int length, long int version=VERSION_NORMAL );
+long int  db_get_check( long int idat, long int index, double *val,
+            long int length, long int version=VERSION_NORMAL );
+void      db_put( long int idat, long int index, const long int *val,
+            long int length, long int version=VERSION_NORMAL );
+void      db_put( long int idat, long int index, const double *val,
+            long int length, long int version=VERSION_NORMAL );
+template <class T> std::vector<T> db_get_vec( long int idat, long int index,
+            long int version=VERSION_NORMAL );
+template <class T> std::vector<T> db_get_vec_if_exists( long int idat,
+            long int index, long int version=VERSION_NORMAL );
+template <> std::vector<long int> db_get_vec<long int>( long int idat,
+            long int index, long int version );
+template <> std::vector<double> db_get_vec<double>( long int idat,
+            long int index, long int version );
+template <> std::vector<long int> db_get_vec_if_exists<long int>(
+            long int idat, long int index, long int version );
+template <> std::vector<double> db_get_vec_if_exists<double>( long int idat,
+            long int index, long int version );
 long int  db_max_index( long int idat, long int &max, long int version,
             long int task );
 char     *db_name( long int idat );

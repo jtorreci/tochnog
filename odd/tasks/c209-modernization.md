@@ -42,8 +42,8 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 
 | ID | S# | Phase | Route | Status | Commit / evidence |
 |---|---|---|---|---|---|
-| T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | see L5 (commit below) |
-| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | pending | |
+| T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
+| T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | RED/GREEN L6, commit below |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
 | T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
@@ -91,4 +91,14 @@ asked before the first commit that crosses the budget.
   `post_materi_inertia_summed1` (pre-existing). Gate for C209: `TN_BASELINE_PROCESSORS=1` with a frozen snapshot:
   old vs new binary identical on 2181 inputs, except the always-skipped stdout of `pool_nested_exit_error1`
   (its own `options_processors 4`, exit race in a pool worker). About 12 min per run with one thread.
-- Next: T2.
+- L6 (2026-12-21) T2 done. `tochnog.h` / `database.cc`: `db_get`, `db_get_if_exists`, `db_get_check`, `db_put`
+  (overloads `long int` / `double`) and `db_get_vec<T>`, `db_get_vec_if_exists<T>` (explicit specializations),
+  run-time value-type check (`Program error: wrong value type in a database access of <item>`). `db()` PUT of a
+  long record (C129) stops for an integer item (unreachable today). New C++ unit-test harness: `tests/unit/*.cc`
+  linked with the build objects except `tn.o` (`scripts/unit_tests.sh`), run by `build_safe.sh` after the build
+  (`TN_SKIP_UNIT=1` skips). RED: `db_api_test` against the T1 objects fails to link (9 undefined API functions).
+  GREEN: 16 / 16 (values = `db()`, long record whole, absent records, every stop in a child: exit 1 and message).
+  Baseline gate: one thread, snapshot `snap1`: identical on 2181 inputs (after adding `tochnog_version`, the
+  build date, to the normalized `.dbs` records, and normalizing already unzipped `.gz` content).
+  `audit_db_buffers.py` exit 0.
+- Next: T3.
