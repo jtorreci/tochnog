@@ -160,7 +160,10 @@
   are ignored here).
 - The edge direction is fixed at the trial stress. With a stress-dependent
   stiffness (Lade) the two planes do not reach f = 0 at exactly the same
-  lambda; the driver stops on the max of both.
+  lambda; the driver stops on the max of both. This makes the coarse-step
+  edge state with Lade depend on the step size (MC-EDGE-RETURN residual
+  (2)): decided class A on 2026-12-20, not to be matched to the
+  Professional's coarse-step value; both converge with refined steps.
 
 ## Differences with the Professional version
 

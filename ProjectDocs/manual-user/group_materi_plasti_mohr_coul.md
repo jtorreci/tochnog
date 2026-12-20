@@ -114,11 +114,14 @@ and `mc_return_exact2` (phiflow = phi). See
 `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-RETURN-PRO).
 
 - **Triaxial edge with Lade elasticity at coarse steps (MC-EDGE-RETURN,
-  class B, open).** With linear elasticity the edge state equals the
+  class A, deliberate, 2026-12-20).** With linear elasticity the edge state equals the
   Professional 02-08-2026 for every step count. With
   `group_materi_elasti_lade` the two programs agree from about 40 steps
   (400 steps: -131.0479 both) but differ at coarse steps (1 step: GNU
-  -194.89, Professional -185.55). See
+  -194.89, Professional -185.55; converged -131.05). Both are
+  time-discretisation errors of the Lade stiffness over the step; the GNU
+  does not copy the Professional's coarse-step value. Use small steps
+  (about 40 or more for this load) with Lade elasticity. See
   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` (MC-EDGE-RETURN).
 
 - **Tensile apex (MC-APEX-RETURN, class D, 2026-12-16).** The Professional
