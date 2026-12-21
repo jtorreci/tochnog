@@ -574,3 +574,9 @@ switch. Hardcoded: `EPS_COORD`.
   target -5000. The default (`-no`) is the same in the manual, the
   Professional and the GNU. Index:
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+- C215 (2026-12-21): `post_calcul_materi_stress_force_validate()`
+  (`calcul_force.cc`) keeps the target-group list in its own
+  `std::vector<long int>` and reads each `ELEMENT` into `el[1+MNOL]`;
+  before, the element read overwrote the list, so only the first target
+  element was type-checked. Test `msf_element_type_second_error1`.

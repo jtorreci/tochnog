@@ -144,6 +144,30 @@ int main()
   check( rc==TN_EXIT_STATUS && out.find( "Version failure" )!=std::string::npos,
     "db_get_vec with a version out of range stops" );
 
+  // C216: integer long records (element_distribute, variable_length)
+  long int pairs[6] = { -GROUP_MATERI_ELASTI_YOUNG, 0,
+    -GROUP_MATERI_ELASTI_POISSON, 0, -GROUP_MATERI_DENSITY, 0 };
+  long int npairs = 6, onepair = 2;
+  db_put( ELEMENT_DISTRIBUTE, 5, pairs, npairs );
+  check( db_len( ELEMENT_DISTRIBUTE, 5, VERSION_NORMAL )==6 &&
+         db_int( ELEMENT_DISTRIBUTE, 5, VERSION_NORMAL )[4]==
+           -GROUP_MATERI_DENSITY,
+    "db_int / db_len return the whole integer long record" );
+  check( db_get_vec<long int>( ELEMENT_DISTRIBUTE, 5 )==
+           std::vector<long int>( pairs, pairs+6 ),
+    "db_get_vec integer returns the whole long record" );
+  db_version_copy_data( ELEMENT_DISTRIBUTE, VERSION_NORMAL, VERSION_NEW );
+  check( db_len( ELEMENT_DISTRIBUTE, 5, VERSION_NEW )==6,
+    "version copy keeps the integer long record" );
+  db_put( ELEMENT_DISTRIBUTE, 5, pairs, onepair );
+  check( db_len( ELEMENT_DISTRIBUTE, 5, VERSION_NORMAL )==2,
+    "a short put replaces the integer long record" );
+  rc = run_child( [&]{ db_put( ELEMENT_DISTRIBUTE, 5, pairs, npairs );
+    db_get( ELEMENT_DISTRIBUTE, 5, got, len ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "reads at most DATA_ITEM_SIZE" )!=std::string::npos,
+    "db_get of an integer long record stops (use db_get_vec)" );
+
   std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail==0 ? 0 : 1;

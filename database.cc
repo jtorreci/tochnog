@@ -42,22 +42,39 @@ long int print_only[MDAT];     // 0: for reading and printing; 1: for printing o
 long int version_all[MDAT];    // 1: with versions, 0: without versions
 long int db_read[MDAT];        // set to 1 when item is read (GET/GET_IF_EXISTS)
 
-// C129: a DOUBLE_PRECISION item with variable_length set (bounda_time)
-// may hold records longer than its data_length. The dense slot keeps the
-// first data_length values, so db_active_index() and the dense layout of
-// every item are unchanged; the whole record lives in db_long, keyed by
-// (item*MVERSION+version, index). db_dbl() and db_len() return the whole
-// record; db() GET refuses it (its callers have fixed buffers).
+// C129: an item with variable_length set (bounda_time, element_intpnt_h,
+// element_distribute(_values)) may hold records longer than its
+// data_length. The dense slot keeps the first data_length values, so
+// db_active_index() and the dense layout of every item are unchanged; the
+// whole record lives in db_long (double items) or db_long_int (integer
+// items, C216), keyed by (item*MVERSION+version, index). db_dbl() /
+// db_int() and db_len() return the whole record; db() GET refuses it (its
+// callers have fixed buffers).
 static long int variable_length[MDAT];
-static std::map< std::pair<long int,long int>, std::vector<double> > db_long;
+typedef std::pair<long int,long int> db_long_key;
+static std::map< db_long_key, std::vector<double> > db_long;
+static std::map< db_long_key, std::vector<long int> > db_long_int;
+
+template <class T> static std::vector<T> *db_long_find_in(
+  std::map< db_long_key, std::vector<T> > &store, long int data_number,
+  long int index, long int version )
+{
+  if ( !variable_length[data_number] || store.empty() ) return NULL;
+  typename std::map< db_long_key, std::vector<T> >::iterator it =
+    store.find( std::make_pair( data_number*MVERSION+version, index ) );
+  return ( it==store.end() ) ? NULL : &it->second;
+}
 
 static std::vector<double> *db_long_find( long int data_number,
   long int index, long int version )
 {
-  if ( !variable_length[data_number] || db_long.empty() ) return NULL;
-  std::map< std::pair<long int,long int>, std::vector<double> >::iterator it =
-    db_long.find( std::make_pair( data_number*MVERSION+version, index ) );
-  return ( it==db_long.end() ) ? NULL : &it->second;
+  return db_long_find_in( db_long, data_number, index, version );
+}
+
+static std::vector<long int> *db_long_int_find( long int data_number,
+  long int index, long int version )
+{
+  return db_long_find_in( db_long_int, data_number, index, version );
 }
 
 static void db_long_erase( long int data_number, long int index,
@@ -65,14 +82,57 @@ static void db_long_erase( long int data_number, long int index,
 {
   if ( !variable_length[data_number] ) return;
   db_long.erase( std::make_pair( data_number*MVERSION+version, index ) );
+  db_long_int.erase( std::make_pair( data_number*MVERSION+version, index ) );
+}
+
+template <class T> static void db_long_erase_item_in(
+  std::map< db_long_key, std::vector<T> > &store, long int key )
+{
+  store.erase( store.lower_bound( std::make_pair( key, LONG_MIN ) ),
+    store.lower_bound( std::make_pair( key+1, LONG_MIN ) ) );
 }
 
 static void db_long_erase_item( long int data_number, long int version )
 {
   if ( !variable_length[data_number] ) return;
   long int key = data_number*MVERSION+version;
-  db_long.erase( db_long.lower_bound( std::make_pair( key, LONG_MIN ) ),
-    db_long.lower_bound( std::make_pair( key+1, LONG_MIN ) ) );
+  db_long_erase_item_in( db_long, key );
+  db_long_erase_item_in( db_long_int, key );
+}
+
+// Copy the long records of item data_from (version_from) to item data_to
+// (version_to), replacing those of the target (C216: db_copy and
+// db_version_copy_data copied the dense slots only, so a long record of a
+// version_all item was lost on a version copy).
+template <class T> static void db_long_copy_item_in(
+  std::map< db_long_key, std::vector<T> > &store, long int key_from,
+  long int key_to )
+{
+  db_long_erase_item_in( store, key_to );
+  std::vector< std::pair<db_long_key, std::vector<T> > > copies;
+  typename std::map< db_long_key, std::vector<T> >::iterator it =
+    store.lower_bound( std::make_pair( key_from, LONG_MIN ) );
+  for ( ; it!=store.end() && it->first.first==key_from; ++it )
+    copies.push_back( std::make_pair(
+      std::make_pair( key_to, it->first.second ), it->second ) );
+  for ( size_t i=0; i<copies.size(); i++ )
+    store[ copies[i].first ] = copies[i].second;
+}
+
+static void db_long_copy_item( long int data_from, long int version_from,
+  long int data_to, long int version_to )
+{
+  if ( !variable_length[data_from] && !variable_length[data_to] ) return;
+  long int key_from = data_from*MVERSION+version_from,
+    key_to = data_to*MVERSION+version_to;
+  if ( key_from==key_to ) return;
+  if ( !variable_length[data_from] || !variable_length[data_to] ) {
+    pri( "Program error: a copy between a variable_length item and a fixed "
+      "item, ", db_name(data_from) );
+    db_error( data_to, -1 );
+  }
+  db_long_copy_item_in( db_long, key_from, key_to );
+  db_long_copy_item_in( db_long_int, key_from, key_to );
 }
 
 void db_initialize( long int dof_type[], long int dof_label[] )
@@ -3073,6 +3133,11 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   version_all[ELEMENT_DISTRIBUTE] = 1;
   data_class[ELEMENT_DISTRIBUTE] = ELEMENT;
   data_required[ELEMENT_DISTRIBUTE] = ELEMENT;
+    // C216: one (item, number) pair per distribution, any number of
+    // distributions per element (several control_distribute records);
+    // the dense slot keeps one pair, more go to the long-record store
+  fixed_length[ELEMENT_DISTRIBUTE] = 0;
+  variable_length[ELEMENT_DISTRIBUTE] = 1;
 
   strcpy(name[ELEMENT_DISTRIBUTE_VALUES],"element_distribute_values");
   type[ELEMENT_DISTRIBUTE_VALUES] = DOUBLE_PRECISION;
@@ -3081,6 +3146,8 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   version_all[ELEMENT_DISTRIBUTE_VALUES] = 1;
   data_class[ELEMENT_DISTRIBUTE_VALUES] = ELEMENT;
   data_required[ELEMENT_DISTRIBUTE_VALUES] = ELEMENT;
+  fixed_length[ELEMENT_DISTRIBUTE_VALUES] = 0;
+  variable_length[ELEMENT_DISTRIBUTE_VALUES] = 1;
 
   // element_dof (manual Professional 6.421, F5 T2 V5): the unknowns per
   // element in the element NODES (first the dofs of the first node, then
@@ -10824,16 +10891,13 @@ long int db( long int idat, long int index, long int *ival,
       pri( "The record has ", length );
       db_error( idat, index );
     }
-      // C209: the long-record store holds doubles; an integer item marked
-      // variable_length would have been read from dval (both variable_length
-      // items, BOUNDA_TIME and ELEMENT_INTPNT_H, are double)
-    if ( type[data_number]!=DOUBLE_PRECISION ) {
-      pri( "Program error: a record longer than its data length is only "
-        "supported for double data, item ", db_name(data_number) );
-      db_error( idat, index );
-    }
-    db_long[ std::make_pair( data_number*MVERSION+version, index ) ] =
-      std::vector<double>( dval, dval+length );
+      // C216: integer items (element_distribute) have a store of their own
+    if ( type[data_number]==INTEGER )
+      db_long_int[ std::make_pair( data_number*MVERSION+version, index ) ] =
+        std::vector<long int>( ival, ival+length );
+    else
+      db_long[ std::make_pair( data_number*MVERSION+version, index ) ] =
+        std::vector<double>( dval, dval+length );
     ncopy = db_data_length(data_number);
   }
   else if ( task==PUT )
@@ -11211,6 +11275,7 @@ void db_copy( long int idat, long int jdat, long int version )
       array_move( int_data[data_numberi][version], int_data[data_numberj][version], n );
     else
       array_move( dbl_data[data_numberi][version], dbl_data[data_numberj][version], n );
+    db_long_copy_item( data_numberi, version, data_numberj, version );
   }
 
 }
@@ -11476,6 +11541,10 @@ long int *db_int( long int idat, long int index, long int version )
   if ( db_type(data_number)!=INTEGER ) db_error( idat, index );
   db_read[data_number] = 1;
 
+  std::vector<long int> *long_record = db_long_int_find( data_number, index,
+    version );
+  if ( long_record!=NULL ) return &(*long_record)[0];
+
   data_ptr = data_length[data_number] * index;
   ptr = &int_data[data_number][version][data_ptr];
 
@@ -11496,10 +11565,16 @@ long int db_len( long int idat, long int index, long int version )
   }
 
   l = data_length[data_number];
-  std::vector<double> *long_record = db_long_find( data_number, index,
-    version );
+  std::vector<double> *long_record = NULL;
+  std::vector<long int> *long_int_record = NULL;
+  if ( type[data_number]==INTEGER )
+    long_int_record = db_long_int_find( data_number, index, version );
+  else
+    long_record = db_long_find( data_number, index, version );
   if ( long_record!=NULL )
     length = (long int) long_record->size();
+  else if ( long_int_record!=NULL )
+    length = (long int) long_int_record->size();
   else if ( fixed_length[data_number] )
     length = l;
   else if ( db_active_index( idat, index, version ) ) {
@@ -12053,6 +12128,7 @@ void db_version_copy_data( long int idat, long int version_from, long int versio
       array_move( dbl_ptr_from, dbl_ptr_to, n );
     }
     db_max_index( idat, max, version_to, PUT );
+    db_long_copy_item( idat, version_from, idat, version_to );
   }
 
 }
