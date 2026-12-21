@@ -111,13 +111,12 @@ template <class F> static void solve_retry_visit( long int max_element,
 {
   long int element=0, element_group=0, length=0, imat=0, iglobal=0,
     jglobal=0, ilocal=0, jlocal=0, ldum=0;
-  double ddum[1], *element_matrix_values=NULL;
+  double *element_matrix_values=NULL;
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( !db_active_index( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL ) &&
          !db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL ) )
       continue;
@@ -196,7 +195,7 @@ static long int solve_band_retry( long int max_node, long int max_element,
     *perm=NULL, *identity=NULL, *global_ordered=NULL, *ordered_global=NULL,
     *done=NULL, *node_node=NULL, length=0;
   integer n=0, kl=0, ku=0, ldmat=0, nrhs=1, info=0, *ipiv=NULL;
-  double ddum[1], *mat=NULL, *rhs=NULL, *node_lhside=NULL;
+  double *mat=NULL, *rhs=NULL, *node_lhside=NULL;
 
   if ( solve_nlocal<=0 ) return 0;
 
@@ -231,8 +230,7 @@ static long int solve_band_retry( long int max_node, long int max_element,
         done[inod] = 1;
         anything = 1;
         nnod = 0;
-        db( NODE_NODE, inod, node_node, ddum, nnod, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( NODE_NODE, inod, node_node, nnod );
         for ( jj=0; jj<nnod; jj++ ) {
           jnod = labs(node_node[jj]);
           if ( jnod<=max_node && global_ordered[jnod]==-NO &&
@@ -350,8 +348,8 @@ static long int solve_band_retry( long int max_node, long int max_element,
 // materi_dynamic < 1 (see manual-developer/dynamic_displacement_primary.md).
 static long int disp_primary_gate( long int task )
 {
-  long int ldum_gate = 0, idum_gate[1], maxg = -1;
-  double f_gate = 0., ddum_gate[1];
+  long int ldum_gate = 0, maxg = -1;
+  double f_gate = 0.;
   // the solvers that can solve the same assembled system twice: the
   // Bi-CG and the assembled backends (not the band LU, dgbsv overwrites
   // its matrix; not PETSc)
@@ -367,8 +365,7 @@ static long int disp_primary_gate( long int task )
   if ( !materi_velocity || !materi_displacement ) return 0;
   {
     long int options_inertia_gate = -NO;
-    db( OPTIONS_INERTIA, 0, &options_inertia_gate, ddum_gate, ldum_gate,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( OPTIONS_INERTIA, 0, &options_inertia_gate, ldum_gate );
     if ( options_inertia_gate!=-YES ) return 0;
   }
   // multi-physics / nonlinear exclusions
@@ -478,10 +475,9 @@ static long int solve_superlu_retry( long int max_node, long int max_element,
 {
 #if ( SUPERLU_USE || SUPERLU_MT_USE || SUPERLU_DIST_USE )
   long int n = solve_nlocal, j=0, k=0, inod=0, ipuknwn=0, nthread=1, ldum=0;
-  double ddum[1];
 
   if ( n<=0 || solve_superlu_retry_failed ) return 0;
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
   // column counts (duplicates included, one diagonal slot per column)
   long int *cnt = new (std::nothrow) long int[n+1];
@@ -579,11 +575,11 @@ void solve( long int task )
     nthread=1, band_solver=0, bicg_solver=0,
     petsc_solver=0, superlu_solver=0, pardiso_superlu=0, use_node_lhside=0, 
     assembled_kind=0, 
-    idum[1], control_eigen[2], *node_bounded=NULL, *dof_principal=NULL, 
+    control_eigen[2], *node_bounded=NULL, *dof_principal=NULL, 
     *node_node=NULL, *dof_label=NULL, *dof_type=NULL,
     *element_matrix_unknowns=NULL,
     *ordered_global=NULL, *global_ordered=NULL, *ordering_has_been_done=NULL;
-  double max=0., tmp=0., control_eigen_scale=0., ddum[1],
+  double max=0., tmp=0., control_eigen_scale=0., 
     *node_eigen=NULL, *options_relaxation=NULL,
     *matlin=NULL, *matss=NULL, *w=NULL, *z=NULL, *work=NULL, 
     *node_lhside=NULL, *node_rhside=NULL, *element_matrix_values=NULL,  
@@ -599,14 +595,13 @@ void solve( long int task )
 
   {
     double dtime_zero = 0.;
-    db( DTIME, 0, idum, &dtime_zero, ldum, VERSION_NEW, GET_IF_EXISTS );
+    db_get_if_exists( DTIME, 0, &dtime_zero, ldum, VERSION_NEW );
     solve_zero_diagonal = dtime_zero>EPS_MAT ? dtime_zero : EPS_MAT;
     solve_zero_diagonal_flag.clear();
   }
   long int solve_iteration = 0;
   if ( task!=-CONTROL_EIGEN ) {
-    db( NUMBER_ITERATIONS, 0, &solve_iteration, ddum, ldum, VERSION_NEW,
-      GET_IF_EXISTS );
+    db_get_if_exists( NUMBER_ITERATIONS, 0, &solve_iteration, ldum, VERSION_NEW );
     if ( solve_iteration==1 ) {
       solve_zero_diagonal_capture_step = delete_capture_iteration;
       delete_capture_iteration = 0;
@@ -632,16 +627,14 @@ void solve( long int task )
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
   options_relaxation = get_new_dbl(MPRINC);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   array_set( options_relaxation, 1., nprinc );
-  db( OPTIONS_RELAXATION, 0, idum, options_relaxation, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_RELAXATION, icontrol, idum, options_relaxation, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_RELAXATION, 0, options_relaxation, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_RELAXATION, icontrol, options_relaxation, ldum );
 
   if ( SUPERLU_USE && PETSC_USE ) {
     pri( "Error: do not set both of SUPERLU_USE and PETSC_USE to 1" );
@@ -820,7 +813,7 @@ void solve( long int task )
     }
     disp_primary_pass = 1;
     disp_primary_f = materi_dynamic_effective( NULL );
-    db( DTIME, 0, idum, &dtime_disp, ldum, VERSION_NEW, GET );
+    db_get( DTIME, 0, &dtime_disp, ldum, VERSION_NEW );
     // save the assembled A0 diagonal (= M/dt) and the momentum rhside
     disp_mass_dt = get_new_dbl( (1+max_node)*npuknwn );
     disp_rhside = get_new_dbl( (1+max_node)*npuknwn );
@@ -848,20 +841,19 @@ void solve( long int task )
           long int element_group_dp = 0, matrix_len_dp = 0;
           if ( db_active_index( ELEMENT_MATRIX_VALUES, elem_dp,
             VERSION_NORMAL ) ) continue;
-          db( ELEMENT_GROUP, elem_dp, &element_group_dp, ddum_dp, len_dp,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, elem_dp, &element_group_dp, len_dp );
           if ( !db_active_index( GROUP_MATRIX_VALUES, element_group_dp,
             VERSION_NORMAL ) ) continue;
           matrix_len_dp = db_len( GROUP_MATRIX_VALUES, element_group_dp,
             VERSION_NORMAL );
           long int *unknowns_dp = get_new_int( 2*matrix_len_dp );
           get_element_matrix_unknowns( elem_dp, unknowns_dp );
-          db( ELEMENT_MATRIX_VALUES, elem_dp, idum,
+          db_put( ELEMENT_MATRIX_VALUES, elem_dp,
             db_dbl( GROUP_MATRIX_VALUES, element_group_dp, VERSION_NORMAL ),
-            matrix_len_dp, VERSION_NORMAL, PUT );
+            matrix_len_dp );
           matrix_len_dp *= 2;
-              db( ELEMENT_MATRIX_UNKNOWNS, elem_dp, unknowns_dp, ddum_dp,
-            matrix_len_dp, VERSION_NORMAL, PUT );
+              db_put( ELEMENT_MATRIX_UNKNOWNS, elem_dp, unknowns_dp,
+            matrix_len_dp );
           delete[] unknowns_dp;
         }
         for ( long int elem_dp=0; elem_dp<=max_element; elem_dp++ ) {
@@ -897,10 +889,8 @@ void solve( long int task )
       array_set( zeros_dp, 0., npuknwn );
       for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
         if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
-        db( NODE_LHSIDE, inod_dp, idum, zeros_dp, npuknwn,
-          VERSION_NORMAL, PUT );
-        db( NODE_RHSIDE, inod_dp, idum, zeros_dp, npuknwn,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_LHSIDE, inod_dp, zeros_dp, npuknwn );
+        db_put( NODE_RHSIDE, inod_dp, zeros_dp, npuknwn );
       }
       delete[] zeros_dp;
     }
@@ -928,10 +918,10 @@ void solve( long int task )
   if ( task==-CONTROL_EIGEN )
   {
     band_solver = 1;
-    db( CONTROL_EIGEN, icontrol, control_eigen, ddum, length, VERSION_NORMAL, GET );
+    db_get( CONTROL_EIGEN, icontrol, control_eigen, length );
     if ( swit ) pri( "control_eigen", control_eigen, 2 );
-    if ( !db( CONTROL_EIGEN_SCALE, icontrol, idum, &control_eigen_scale,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) control_eigen_scale = 1;
+    if ( !db_get_if_exists( CONTROL_EIGEN_SCALE, icontrol, &control_eigen_scale,
+      ldum ) ) control_eigen_scale = 1;
     db_highest_index( NODE_LHSIDE, max_node, VERSION_NORMAL );
     if ( max_node<0 )
     {
@@ -941,8 +931,7 @@ void solve( long int task )
   }
 
   solve_options_matrix_group = -NO;
-  db( OPTIONS_MATRIX_GROUP, 0, &solve_options_matrix_group, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &solve_options_matrix_group, ldum );
 
   // the linear solver of this call (so_linear.h); NULL when the task
   // selects none (nothing is solved). linear_fallback: the Bi-CG that
@@ -1015,8 +1004,7 @@ void solve( long int task )
           // "Error detected for data item : node_node" under every
           // assembled solver; solve_band_retry already reads it this way)
           nnod = 0;
-          db( NODE_NODE, inod, node_node, ddum, nnod, VERSION_NORMAL,
-            GET_IF_EXISTS );
+          db_get_if_exists( NODE_NODE, inod, node_node, nnod );
           for ( jj=0; jj<nnod; jj++ )
           {
             jnod = labs(node_node[jj]);
@@ -1065,8 +1053,7 @@ void solve( long int task )
     inod = ordered_global[ii];
     if ( inod>=0 ) {
       array_set( node_bounded, 0, npuknwn );
-      db( NODE_BOUNDED, inod, node_bounded, ddum, ldum, 
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( NODE_BOUNDED, inod, node_bounded, ldum );
       node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
       for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ )
       {
@@ -1195,8 +1182,7 @@ void solve( long int task )
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
           element_group = 0;
-          db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
           test1 = db_active_index( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL );
           test2 = db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
           if ( test1 || test2 ) {
@@ -1509,8 +1495,8 @@ void solve( long int task )
           neigen_positive++;
         }
       }
-      if ( neigen_positive>0 ) db( CONTROL_EIGEN_VALUES, 0, idum, work, 
-        neigen_positive, VERSION_NORMAL, PUT );
+      if ( neigen_positive>0 ) db_put( CONTROL_EIGEN_VALUES, 0, work, 
+        neigen_positive );
     }
 
 // fill dofs
@@ -1569,7 +1555,7 @@ void solve( long int task )
         }
         if ( neigen_positive>0 ) {
           length = neigen_positive*nuknwn;
-          db( NODE_EIGEN, inod, idum, node_eigen, length, VERSION_NORMAL, PUT );
+          db_put( NODE_EIGEN, inod, node_eigen, length );
         }
       }
     }

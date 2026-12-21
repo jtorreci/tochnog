@@ -26,19 +26,19 @@ void element_middle_radius_set( )
 
 {
   long int element=0, max_element=0, idim=0, inol=0, inod=0, 
-    nnol=0, length=0, ldum=0, idum[1], el[1+MNOL], nodes[MNOL];
+    nnol=0, length=0, ldum=0, el[1+MNOL], nodes[MNOL];
   double distance=0., radius=0., middle[MDIM], coord[MDIM], 
-    work[MDIM], ddum[1], *node_dof=NULL;
+    work[MDIM], *node_dof=NULL;
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       array_set( middle, 0., MDIM );
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
-        db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coord, ldum );
         if ( materi_displacement ) {
           node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
           for ( idim=0; idim<ndim; idim++ ) {
@@ -48,16 +48,16 @@ void element_middle_radius_set( )
         array_add( coord, middle, middle, ndim );
       }
       array_multiply( middle, middle, (double) 1/nnol, ndim );
-      db( ELEMENT_MIDDLE, element, idum, middle, ndim, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_MIDDLE, element, middle, ndim );
       radius = 0.;
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
-        db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coord, ldum );
         distance = array_distance( coord, middle, work, ndim );
         if ( distance>radius ) radius = distance;
       }
       length = 1;
-      db( ELEMENT_RADIUS, element, idum, &radius, length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_RADIUS, element, &radius, length );
     }
   }
 }
@@ -67,14 +67,14 @@ void element_volume_set( long int name, long int nodes[], long int version,
 
 {
 
-  long int inod=0, jnod=0, knod=0, lnod=0, ldum=0, idum[1];
+  long int inod=0, jnod=0, knod=0, lnod=0, ldum=0;
   double coord0[MDIM], coord1[MDIM], coord2[MDIM], coord3[MDIM], work[MDIM];
 
   if      ( ndim==1 ) {
     inod = nodes[0];
     jnod = nodes[1];
-    db( NODE, inod, idum, coord0, ldum, version, GET );
-    db( NODE, jnod, idum, coord1, ldum, version, GET );
+    db_get( NODE, inod, coord0, ldum, version );
+    db_get( NODE, jnod, coord1, ldum, version );
     element_volume = array_distance( coord0, coord1, work, ndim );
   }
   else if ( ndim==2 ) {
@@ -89,9 +89,9 @@ void element_volume_set( long int name, long int nodes[], long int version,
       jnod = nodes[2];
       knod = nodes[5];
     }
-    db( NODE, inod, idum, coord0, ldum, version, GET );
-    db( NODE, jnod, idum, coord1, ldum, version, GET );
-    db( NODE, knod, idum, coord2, ldum, version, GET );
+    db_get( NODE, inod, coord0, ldum, version );
+    db_get( NODE, jnod, coord1, ldum, version );
+    db_get( NODE, knod, coord2, ldum, version );
     element_volume = triangle_area( coord0, coord1, coord2 );
   }
   else {
@@ -109,10 +109,10 @@ void element_volume_set( long int name, long int nodes[], long int version,
       knod = nodes[5];
       lnod = nodes[9];
     }
-    db( NODE, inod, idum, coord0, ldum, version, GET );
-    db( NODE, jnod, idum, coord1, ldum, version, GET );
-    db( NODE, knod, idum, coord2, ldum, version, GET );
-    db( NODE, lnod, idum, coord3, ldum, version, GET );
+    db_get( NODE, inod, coord0, ldum, version );
+    db_get( NODE, jnod, coord1, ldum, version );
+    db_get( NODE, knod, coord2, ldum, version );
+    db_get( NODE, lnod, coord3, ldum, version );
     element_volume = tetrahedron_volume( coord0, coord1, coord2, coord3 );
   }
 
@@ -125,16 +125,13 @@ void get_element_matrix_unknowns( long int element,
   long int i=0, n=0, inol=0, jnol=0, inod=0, jnod=0,
     ipuknwn=0, jpuknwn=0, length=0, nnol=0, element_group=0, ldum=0,
     el[1+MNOL], nodes[MNOL], *group_matrix_unknowns=NULL;
-  double ddum[1];
 
   if ( db_active_index( ELEMENT_MATRIX_UNKNOWNS, element, VERSION_NORMAL ) ) 
-    db( ELEMENT_MATRIX_UNKNOWNS, element, element_matrix_unknowns, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( ELEMENT_MATRIX_UNKNOWNS, element, element_matrix_unknowns, ldum );
   else {
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1; array_move( &el[1], nodes, nnol );
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     group_matrix_unknowns = 
       db_int( GROUP_MATRIX_UNKNOWNS, element_group, VERSION_NORMAL ); 
     length = db_len( GROUP_MATRIX_UNKNOWNS, element_group, VERSION_NORMAL );
@@ -221,7 +218,6 @@ void set_environment( void )
 {
   long int length=0, options_processors=1,
     options_solver=-MATRIX_ITERATIVE_BICG;
-  double ddum[1];
   char *str=NULL;
 
   if ( !db_active_index( OPTIONS_PROCESSORS, 0, VERSION_NORMAL ) ) {
@@ -229,8 +225,8 @@ void set_environment( void )
     if ( str!=NULL ) {
       options_processors = atoi( str );
       length = 1;
-      db( OPTIONS_PROCESSORS, 0, &options_processors, ddum, 
-        length, VERSION_NORMAL, PUT );
+      db_put( OPTIONS_PROCESSORS, 0, &options_processors, 
+        length );
     }
   }
   if ( !db_active_index( OPTIONS_SOLVER, 0, VERSION_NORMAL ) ) {
@@ -238,8 +234,8 @@ void set_environment( void )
     if ( str!=NULL ) {
       options_solver = -db_number( str );
       length = 1;
-      db( OPTIONS_SOLVER, 0, &options_solver, ddum, 
-        length, VERSION_NORMAL, PUT );
+      db_put( OPTIONS_SOLVER, 0, &options_solver, 
+        length );
     }
   }
 
@@ -249,7 +245,6 @@ long int set_swit( long int element, long int inod, const char* routine )
 
 {
   long int i=0, result=0, iteration=0, icontrol=0, ldum=0;
-  double ddum[1];
   char *str=NULL;
 
   if ( strcmp(routine,swit_routine_stack[0]) ) {
@@ -286,7 +281,7 @@ long int set_swit( long int element, long int inod, const char* routine )
 
   if ( db_active_index( ICONTROL, 0, VERSION_NORMAL ) ) {
     if ( getenv("TOCHNOG_ICONTROL")!=NULL ) {
-      db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( ICONTROL, 0, &icontrol, ldum );
       str = getenv("TOCHNOG_ICONTROL");
       if ( icontrol!=atol(str) ) result=0;
     }
@@ -294,7 +289,7 @@ long int set_swit( long int element, long int inod, const char* routine )
 
   if ( db_active_index( NUMBER_ITERATIONS, 0, VERSION_NORMAL ) ) {
     if ( getenv("TOCHNOG_ITERATION")!=NULL ) {
-      db( NUMBER_ITERATIONS, 0, &iteration, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( NUMBER_ITERATIONS, 0, &iteration, ldum );
       str = getenv("TOCHNOG_ITERATION");
       if ( iteration!=atol(str) ) result=0;
     }
@@ -379,18 +374,15 @@ long int sri_active( long int /*element*/, long int element_group,
 {
   long int sri=-NO, axisymmetric=-NO;
   long int ldum=0;
-  double ddum[1];
 
   if ( !( ( name==-QUAD4 && nnol==4 && ndim==2 ) ||
           ( name==-HEX8 && nnol==8 && ndim==3 ) ) ) return 0;
-  db( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, element_group, &sri,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, element_group, &sri, ldum );
   if ( sri!=-NO && sri!=-YES && sri!=-VOLUMETRIC && sri!=-LAMBDA )
     db_error( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, element_group );
   if ( sri==-NO ) return 0;
   if ( !materi_stress ) return 0;
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   if ( axisymmetric==-YES ) return 0;
   if ( materi_displacement ) return 0;
   if ( materi_plasti_kappa || materi_strain_plasti || materi_plasti_f ||
@@ -410,8 +402,7 @@ long int sri_active( long int /*element*/, long int element_group,
   long int mask = 0, membrane=-NO;
   if ( sri==-YES ) mask |= SRI_SHEAR;
   if ( sri==-VOLUMETRIC || sri==-LAMBDA ) {
-    db( GROUP_MATERI_MEMBRANE, element_group, &membrane, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_MEMBRANE, element_group, &membrane, ldum );
     if ( membrane!=-YES )
       mask |= ( sri==-LAMBDA ? SRI_LAMBDA : SRI_VOLUMETRIC );
   }
@@ -894,9 +885,9 @@ static long int recovery_fit_factor( long int name, long int nnol,
 {
   static thread_local RecoveryFitCache cache = { 0, 0, 0, 0, 0, 0, 0, 0., {0}, {0.}, {{0.}}, 0 };
   long int kind=0, axis=0, axisymmetric=-NO, same=0, k=0, d=0, ldum=0,
-    idum[1], lobatto=stress_recovery_lobatto;
+    lobatto=stress_recovery_lobatto;
   double riso=stress_recovery_reduced_iso;
-  double xn[MDIM], coord[MNOL*MDIM], ddum[1];
+  double xn[MDIM], coord[MNOL*MDIM];
 
   // Applies to every stress dof, convected ones included (K21 WU1b,
   // 2026-10-12: the convection gate was removed; the old test-2014
@@ -923,14 +914,13 @@ static long int recovery_fit_factor( long int name, long int nnol,
   }
 
   for ( k=0; k<nnol; k++ ) {
-    db( NODE, nodes[k], idum, xn, ldum, VERSION_NORMAL, GET );
+    db_get( NODE, nodes[k], xn, ldum );
     for ( d=0; d<ndim; d++ ) coord[k*ndim+d] = xn[d];
   }
   // C66 phase 2: the on-axis tria6 keeps the linear fit (Professional
   // 02-08-2026, measured: its points are interior, no h-average)
   if ( kind==1 && ndim==2 && name!=-TRIA6 ) {
-    db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
     if ( axisymmetric==-YES )
       for ( k=0; k<nnol; k++ ) if ( coord[k*ndim+0]==0. ) axis = 1;
   }
@@ -1122,13 +1112,12 @@ static void element_dof_interface_set( long int element, long int nnol,
 // the point of its pair.
 
 {
-  long int npoint=0, ldum=0, idum[1], ip=0, inol=0, iuknwn=0, i=0, j=0,
+  long int npoint=0, ldum=0, ip=0, inol=0, iuknwn=0, i=0, j=0,
     k=0, nval=ndim, nstate=0;
-  double ddum[1], node_dof[MUKNWN];
+  double node_dof[MUKNWN];
   const long int vi[6] = { 0, 0, 0, 1, 1, 2 }, vj[6] = { 0, 1, 2, 1, 2, 2 };
 
-  db( ELEMENT_INTPNT_NPOINT, element, &npoint, ddum, ldum, VERSION_NORMAL,
-    GET );
+  db_get( ELEMENT_INTPNT_NPOINT, element, &npoint, ldum );
   if ( npoint<1 || npoint>MPOINT ||
        !db_active_index( ELEMENT_INTPNT_H, element, VERSION_NORMAL ) ||
        db_len( ELEMENT_INTPNT_H, element, VERSION_NORMAL )<npoint*nnol )
@@ -1140,7 +1129,7 @@ static void element_dof_interface_set( long int element, long int nnol,
   array_set( nodal, 0., nnol*nuknwn );
 
   for ( inol=0; inol<nnol; inol++ ) {
-    db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+    db_get( NODE_DOF, el[1+inol], node_dof, ldum );
     for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
       if ( dof_principal[iuknwn]<0 ) continue;
       nodal[inol*nuknwn+iuknwn] = node_dof[iuknwn];
@@ -1267,13 +1256,12 @@ static void element_dof_interface_set( long int element, long int nnol,
       if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
            db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
         db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
-      db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL,
-        PUT );
+      db_put( ELEMENT_INTPNT_DOF, element, ipdof, length );
       length = nnol*nuknwn;
       if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
            db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
         db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
-      db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_DOF, element, nodal, length );
       delete[] ipdof;
       delete[] nodal;
       return;
@@ -1298,12 +1286,12 @@ static void element_dof_interface_set( long int element, long int nnol,
   if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
        db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
     db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
-  db( ELEMENT_INTPNT_DOF, element, idum, ipdof, length, VERSION_NORMAL, PUT );
+  db_put( ELEMENT_INTPNT_DOF, element, ipdof, length );
   length = nnol*nuknwn;
   if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
        db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
     db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
-  db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+  db_put( ELEMENT_DOF, element, nodal, length );
 
   delete[] ipdof;
   delete[] nodal;
@@ -1314,13 +1302,13 @@ void element_dof_nodal_set( void )
 {
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
     length=0, npoint=0, inol=0, ipoint=0, iuknwn=0, ldum=0, ok=0,
-    idum[1], el[1+MNOL], dof_principal[MUKNWN];
-  double F=0., sum=0., ddum[1], coord[MNOL*MDIM],
+    el[1+MNOL], dof_principal[MUKNWN];
+  double F=0., sum=0., coord[MNOL*MDIM],
     save_shape_factor=check_element_shape_factor;
 
   if ( options_element_dof!=-YES || nuknwn<=0 ) return;
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
   double *h = get_new_dbl( MPOINT*MNOL );
   double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
   double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
@@ -1335,7 +1323,7 @@ void element_dof_nodal_set( void )
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) )
       continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     name = el[0];
     nnol = length - 1;
     // structural elements (elem() dispatches them before the integration
@@ -1349,8 +1337,7 @@ void element_dof_nodal_set( void )
       continue;
     }
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     // ELEMENT-INTPNT-DOF-ZERO-RECORD (2026-12-06, Professional 02-08-2026):
     // an element of a -empty group gets no record
     if ( group_type_only_empty( element_group ) ) {
@@ -1365,8 +1352,7 @@ void element_dof_nodal_set( void )
       continue;
     }
     for ( inol=0; inol<nnol; inol++ )
-      db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE, el[1+inol], &coord[inol*ndim], ldum );
     pol( element, element_group, name, nnol, coord, coord, npoint, h,
       old_d, new_d, new_b, volume );
     if ( npoint<1 ||
@@ -1418,7 +1404,7 @@ void element_dof_nodal_set( void )
     if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
          db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
       db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
-    db( ELEMENT_DOF, element, idum, nodal, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_DOF, element, nodal, length );
 
     // element_intpnt_dof holds the npoint points of the element (manual
     // 6.437, as the Professional writes it). elem() PUTs npoint*nuknwn
@@ -1431,8 +1417,7 @@ void element_dof_nodal_set( void )
     if ( db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length ) {
       array_move( ipdof, trim, length );
       db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
-      db( ELEMENT_INTPNT_DOF, element, idum, trim, length, VERSION_NORMAL,
-        PUT );
+      db_put( ELEMENT_INTPNT_DOF, element, trim, length );
     }
   }
   check_element_shape_factor = save_shape_factor;
@@ -1490,12 +1475,10 @@ long int print_option( long int global_name, long int control_name,
 
 {
   long int value=default_value, ldum=0;
-  double ddum[1];
 
-  db( global_name, 0, &value, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( global_name, 0, &value, ldum );
   if ( control_name>=0 && icontrol>=0 )
-    db( control_name, icontrol, &value, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( control_name, icontrol, &value, ldum );
   return value;
 }
 
@@ -1510,14 +1493,13 @@ void print_option_list( long int global_name, long int control_name,
   long int icontrol, long int list[], long int &n )
 
 {
-  double ddum[1];
 
   n = 0;
   if ( global_name>=0 )
-    db( global_name, 0, list, ddum, n, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( global_name, 0, list, n );
   if ( control_name>=0 && icontrol>=0 &&
        db_active_index( control_name, icontrol, VERSION_NORMAL ) )
-    db( control_name, icontrol, list, ddum, n, VERSION_NORMAL, GET );
+    db_get( control_name, icontrol, list, n );
 }
 
 void exit_tn( long int print_database_type )
@@ -1527,7 +1509,7 @@ void exit_tn( long int print_database_type )
   long int itarget=0, ntarget=0, data_item_name=0, 
     data_item_index=0, number=0, correct=0, length=0, ldum=0,
     dof_label[MUKNWN], *target_item=NULL, *int_data=NULL;
-  double value=0., tolerance=0., ddum[1], *dbl_data=NULL, *target_value=NULL;
+  double value=0., tolerance=0., *dbl_data=NULL, *target_value=NULL;
 
   if ( any_runtime ) {
     pri( "*** Runtime file used in calculation. ***" );
@@ -1545,8 +1527,7 @@ void exit_tn( long int print_database_type )
     // (not with a global post_apply -no). Only stale records are redone,
     // so a run without these switches is unchanged.
     long int post_apply_global = -YES;
-    db( POST_APPLY, 0, &post_apply_global, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( POST_APPLY, 0, &post_apply_global, ldum );
     if ( post_apply_global!=-NO ) {
       if ( post_stale ) { post( NO ); calculate(); post_stale = 0; }
       if ( post_element_force_stale ) {
@@ -1557,16 +1538,15 @@ void exit_tn( long int print_database_type )
     // the final .dbs output at the end of the run; -no skips it (the
     // large1 performance test keeps the huge 3D dump away). Default -yes.
     long int print_database_calculation = -YES;
-    db( PRINT_DATABASE_CALCULATION, 0, &print_database_calculation, ddum,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( PRINT_DATABASE_CALCULATION, 0, &print_database_calculation,
+      ldum );
     if ( print_database_calculation!=-NO )
       print_database( -1, VERSION_NORMAL, -YES );
   }
 
   // print_gid_calculation: switch of the final GiD (.flavia) output.
   long int print_gid_calculation = -YES;
-  db( PRINT_GID_CALCULATION, 0, &print_gid_calculation, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_GID_CALCULATION, 0, &print_gid_calculation, ldum );
   if ( print_gid_calculation!=-NO )
     print_gid( -YES, -1 );
   if ( db_partialname_any("control_print_dx") ) print_dx( -YES );
@@ -1594,7 +1574,7 @@ void exit_tn( long int print_database_type )
   // with status 1 but is no error stop, so no GiD error files
   // (ERROR-EXIT-PRINT)
   print_gid_error_db_ready = 0;
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_max_index( TARGET_ITEM, ntarget, VERSION_NORMAL, GET );
   // control_mesh_rotate (2D to 3D): the targets are checked by the 3D run
   if ( rotate3d_pending() ) ntarget = -1;
@@ -1701,14 +1681,13 @@ void exit_tn( long int print_database_type )
   // check_memory / check_memory_usage: report peak memory usage (GB)
   if ( check_memory==-YES || check_memory_usage==-YES ) {
     struct rusage ru;
-    long int idum_m[1];
     if ( getrusage( RUSAGE_SELF, &ru )==0 ) {
       check_memory_usage_result = (double) ru.ru_maxrss / 1048576.;
       cout << "Peak memory usage: " << check_memory_usage_result << " GB.\n";
       cout << flush;
       long int mem_len=1;
-      db( CHECK_MEMORY_USAGE_RESULT, 0, idum_m, &check_memory_usage_result,
-        mem_len, VERSION_NORMAL, PUT );
+      db_put( CHECK_MEMORY_USAGE_RESULT, 0, &check_memory_usage_result,
+        mem_len );
     }
   }
 
@@ -1718,7 +1697,7 @@ void exit_tn( long int print_database_type )
   // db_close (the record lives in the database).
   {
     long int zip = -NO;
-    db( ZIP, 0, &zip, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ZIP, 0, &zip, ldum );
     if ( zip==-YES ) {
       // only existing files are gzipped (a glob without matches must
       // not count as a failure)
@@ -1768,7 +1747,7 @@ static bool max_node_exists( void )
 static void exit_gid_geometry_fill( void )
 
 {
-  long int inod=0, max_node=-1, length=0, ldum=0, idum[1];
+  long int inod=0, max_node=-1, length=0, ldum=0;
   double coord[MDIM], ddum[1], *zero=NULL;
 
   if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) ) return;
@@ -1781,18 +1760,16 @@ static void exit_gid_geometry_fill( void )
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
       array_set( coord, 0., MDIM );
-      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coord, ldum );
       length = ndim;
-      db( NODE_START_REFINED, inod, idum, coord, length, VERSION_NORMAL,
-        PUT );
+      db_put( NODE_START_REFINED, inod, coord, length );
     }
     if ( nuknwn>0 ) {
       length = nuknwn;
       if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
-        db( NODE_DOF, inod, idum, zero, length, VERSION_NORMAL, PUT );
+        db_put( NODE_DOF, inod, zero, length );
       if ( !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) )
-        db( NODE_DOF_START_REFINED, inod, idum, zero, length, VERSION_NORMAL,
-          PUT );
+        db_put( NODE_DOF_START_REFINED, inod, zero, length );
     }
   }
   if ( zero!=NULL ) delete[] zero;
@@ -1855,7 +1832,6 @@ void exit_tn_on_error( void )
 
 {
   long int i=0, element_group=0, iarea=0, ldum=0;
-  double ddum[1];
 
   if ( strcmp(swit_routine_stack[0],"") ) {
     pri( "\n\nLast routines:" );
@@ -1867,18 +1843,15 @@ void exit_tn_on_error( void )
   if ( swit_element_stack>=0 ) {
     pri( "\n\nLast element:" , swit_element_stack );
     element_group = 0;
-    db( ELEMENT_GROUP, swit_element_stack, &element_group, 
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, swit_element_stack, &element_group, ldum );
     pri( "Last element has ELEMENT_GROUP", element_group );
     if ( db_active_index( ELEMENT_GROUP_AREA_ELEMENT_GROUP, swit_element_stack, VERSION_NORMAL ) ) {
-      db( ELEMENT_GROUP_AREA_ELEMENT_GROUP, swit_element_stack, &iarea, 
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP_AREA_ELEMENT_GROUP, swit_element_stack, &iarea, ldum );
       pri( "Last element got ELEMENT_GROUP from AREA_ELEMENT_GROUP with index", iarea );
     }
     if ( db_active_index( ELEMENT_GROUP_AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, 
         swit_element_stack, VERSION_NORMAL ) ) {
-      db( ELEMENT_GROUP_AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, swit_element_stack, &iarea, 
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP_AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, swit_element_stack, &iarea, ldum );
       pri( "Last element got ELEMENT_GROUP from AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP with index", iarea );
     }
   }

@@ -45,10 +45,10 @@ static void dof_limit_clamp( double node_dof_new[], double limit[] )
 // and the end of the time step).
 void dof_limit_apply( void )
 {
-  long int inod=0, max_node=-1, ldum=0, idum[1];
+  long int inod=0, max_node=-1, ldum=0;
   double limit[2*MPUKNWN];
 
-  if ( !db( DOF_LIMIT, 0, idum, limit, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( !db_get_if_exists( DOF_LIMIT, 0, limit, ldum ) )
     return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -61,8 +61,8 @@ void parallel_new_dof_before( void )
 
 {
   long int max_node=0, ipuknwn=0, iuknwn=0, idim=0, iloop=0, nloop=0, 
-    inod=0, ldum=0, ithread=0, idum[1], *next_of_loop=NULL;
-  double ddum[1], dtime=0., tmp=0., force_gravity[MDIM], node_damping[MDIM], 
+    inod=0, ldum=0, ithread=0, *next_of_loop=NULL;
+  double dtime=0., tmp=0., force_gravity[MDIM], node_damping[MDIM], 
     node_stiffness[MDIM], node_mass[MDIM], *node_dof=NULL, *node_dof_new=NULL, 
     *node_rhside=NULL, *node_lhside=NULL;
 
@@ -72,13 +72,12 @@ void parallel_new_dof_before( void )
     // the equations only when the inertia is applied; its gravity load
     // m*g always acts (C179, Professional 02-08-2026, probes c179 s1-s3)
     long int options_inertia=-NO, icontrol=0;
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-    db( OPTIONS_INERTIA, 0, &options_inertia, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( OPTIONS_INERTIA, 0, &options_inertia, ldum );
     {
       long int inertia_switches[DATA_ITEM_SIZE];
-      if ( db( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+      if ( db_get_if_exists( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches,
+          ldum ) )
         options_inertia = inertia_switches[0];
     }
     const double mass_factor = ( options_inertia==-YES ) ? 1. : 0.;
@@ -86,7 +85,7 @@ void parallel_new_dof_before( void )
     array_set( node_stiffness, 0., ndim );
     array_set( node_mass, 0., ndim );
     array_set( force_gravity, 0., ndim );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+    db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
     force_gravity_calculate( force_gravity );
     // force_point is applied by top(), serially, before the threads
     // start: called here, inside parallel_sys_routine, it ran once per
@@ -111,12 +110,9 @@ void parallel_new_dof_before( void )
           array_set( node_damping, 0., ndim );
           array_set( node_stiffness, 0., ndim );
           array_set( node_mass, 0., ndim );
-          db( NODE_DAMPING, inod, idum, node_damping, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          db( NODE_STIFFNESS, inod, idum, node_stiffness, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          db( NODE_MASS, inod, idum, node_mass, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( NODE_DAMPING, inod, node_damping, ldum );
+          db_get_if_exists( NODE_STIFFNESS, inod, node_stiffness, ldum );
+          db_get_if_exists( NODE_MASS, inod, node_mass, ldum );
           // node_force: discrete nodal force (manual Professional 6.887),
           // an EXTERNAL load, +force along +x: node_rhside holds
           // external - internal, so the force is ADDED (same convention
@@ -127,8 +123,7 @@ void parallel_new_dof_before( void )
           {
             double node_force[MDIM];
             array_set( node_force, 0., MDIM );
-            if ( db( NODE_FORCE, inod, idum, node_force, ldum,
-                VERSION_NORMAL, GET_IF_EXISTS ) ) {
+            if ( db_get_if_exists( NODE_FORCE, inod, node_force, ldum ) ) {
               for ( idim=0; idim<ndim; idim++ ) {
                 ipuknwn = vel_indx/nder + idim;
                 node_rhside[ipuknwn] += node_force[idim];
@@ -170,31 +165,27 @@ void parallel_new_dof_diagonal( void )
 {
   long int inod=0, max_node=0, ipuknwn=0, iuknwn=0, iprinc=0, iloop=0, nloop=0, 
     ithread=0, icontrol=0, idim=0, ind=0, options_solver=-MATRIX_ITERATIVE_BICG, 
-    ldum=0, idum[1], dof_principal[MUKNWN], *next_of_loop=NULL, *node_bounded=NULL,
+    ldum=0, dof_principal[MUKNWN], *next_of_loop=NULL, *node_bounded=NULL,
     use_dof_limit=0;
-  double tmp=0., dtime=0., ddum[1], options_relaxation[MPRINC], *node_dof=NULL, 
+  double tmp=0., dtime=0., options_relaxation[MPRINC], *node_dof=NULL, 
     *node_dof_new=NULL, *node_rhside=NULL, *node_lhside=NULL,
     dof_limit[2*MPUKNWN];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( OPTIONS_SOLVER, 0, &options_solver, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( OPTIONS_SOLVER, 0, &options_solver, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver, ldum );
   // solver (manual Professional 6.1047): the global record overwrites
   // every control_solver (see top.cc)
-  db( SOLVER, 0, &options_solver, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( SOLVER, 0, &options_solver, ldum );
+  db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   array_set( options_relaxation, 1., nprinc );
-  db( OPTIONS_RELAXATION, 0, idum, options_relaxation, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_RELAXATION, icontrol, idum, options_relaxation, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  use_dof_limit = db( DOF_LIMIT, 0, idum, dof_limit, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_RELAXATION, 0, options_relaxation, 
+    ldum );
+  db_get_if_exists( CONTROL_OPTIONS_RELAXATION, icontrol, options_relaxation, 
+    ldum );
+  use_dof_limit = db_get_if_exists( DOF_LIMIT, 0, dof_limit, ldum );
 
   if ( max_node>=0 ) {
     next_of_loop = get_new_int(1+max_node);

@@ -25,15 +25,13 @@ void unknown_freeze( void )
   long int i=0, iuknwn=0, icontrol=0, length=0, swit=0, ldum=0,
     inod=0, max_node=0, control_unknown_freeze[MUKNWN], 
     dof_label[MUKNWN], *node_bounded=NULL;
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_UNKNOWN_FREEZE, icontrol, VERSION_NORMAL ) ) {
     swit = set_swit(-1,-1,"unknown_freeze");
     if ( swit ) pri( "In routine UNKNOWN_FREEZE" );
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_UNKNOWN_FREEZE, icontrol, control_unknown_freeze, 
-      ddum, length, VERSION_NORMAL, GET );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+    db_get( CONTROL_UNKNOWN_FREEZE, icontrol, control_unknown_freeze, length );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE_BOUNDED, inod, VERSION_NORMAL ) ) {         
@@ -57,23 +55,22 @@ void unknown_reset( void )
 {
   long int i=0, iuknwn=0, icontrol=0, 
     length_control_unknown_reset_unknown=0, swit=0, ldum=0,
-    inod=0, max_node=0, use_geometry=0, in_geometry=0, idum[1],
+    inod=0, max_node=0, use_geometry=0, in_geometry=0, 
     control_unknown_reset_unknown[MUKNWN], control_unknown_reset_geometry[2], 
     dof_label[MUKNWN];
   double rdum=0., control_unknown_reset_value=0.,
     ddum[MDIM], normal[MDIM], *node_dof=NULL;
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_UNKNOWN_RESET_UNKNOWN, icontrol, VERSION_NORMAL ) ) {
     swit = set_swit(-1,-1,"unknown_reset");
     if ( swit ) pri( "In routine UNKNOWN_RESET" );
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_UNKNOWN_RESET_UNKNOWN, icontrol, control_unknown_reset_unknown, 
-      ddum, length_control_unknown_reset_unknown, VERSION_NORMAL, GET );
-    db( CONTROL_UNKNOWN_RESET_VALUE, icontrol, idum, &control_unknown_reset_value, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    use_geometry = db( CONTROL_UNKNOWN_RESET_GEOMETRY, icontrol, 
-      control_unknown_reset_geometry, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+    db_get( CONTROL_UNKNOWN_RESET_UNKNOWN, icontrol, control_unknown_reset_unknown, length_control_unknown_reset_unknown );
+    db_get_if_exists( CONTROL_UNKNOWN_RESET_VALUE, icontrol, &control_unknown_reset_value, 
+      ldum );
+    use_geometry = db_get_if_exists( CONTROL_UNKNOWN_RESET_GEOMETRY, icontrol, 
+      control_unknown_reset_geometry, ldum );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {         

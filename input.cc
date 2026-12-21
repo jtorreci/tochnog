@@ -127,7 +127,7 @@ void input( )
     *ival=NULL, *dof_label=NULL, *dof_type=NULL, 
     *dof_principal=NULL, *dof_scal_vec_mat=NULL, 
     *dof_amount=NULL, *initialization_values=NULL;
-  double d=0., ddum[1], *dval=NULL;
+  double d=0., *dval=NULL;
   char str_total[MCHAR], str[MCHAR], str_tmp[MCHAR];
   long int mlength = MLENGTH;
 
@@ -869,18 +869,17 @@ void input( )
 
   db_initialize( dof_type, dof_label );
   print_gid_error_db_ready = 1;
-  db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
-    ninitia, VERSION_NORMAL, PUT );
+  db_put( INITIALIZATION_VALUES, 0, initialization_values, 
+    ninitia );
   // ERROR-EXIT-PRINT (2026-12-19): the dof records the GiD print reads,
   // stored as soon as the initialisation part is known, so that a stop in
   // the data part writes the GiD error files; stored again (same values)
   // at the end of the input with the other dof records
   if ( nuknwn>0 ) {
-    db( DOF_AMOUNT, 0, dof_amount, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_LABEL, 0, dof_label, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_TYPE, 0, dof_type, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, nuknwn, VERSION_NORMAL,
-      PUT );
+    db_put( DOF_AMOUNT, 0, dof_amount, nuknwn );
+    db_put( DOF_LABEL, 0, dof_label, nuknwn );
+    db_put( DOF_TYPE, 0, dof_type, nuknwn );
+    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, nuknwn );
   }
 
     /* check initialization part */
@@ -955,13 +954,11 @@ void input( )
     // keyword and "end_data" exits the loop naturally.
     if ( db_active_index( DATA_IGNORE, 0, VERSION_NORMAL ) ) {
       long int iign=0, max_ign=0, ign_item=0, skipping=0, ldum2=0;
-      double ddum2[1];
       db_max_index( DATA_IGNORE, max_ign, VERSION_NORMAL, GET );
       for ( iign=0; iign<=max_ign; iign++ ) {
         if ( db_active_index( DATA_IGNORE, iign, VERSION_NORMAL ) ) {
           ign_item = -1;
-          db( DATA_IGNORE, iign, &ign_item, ddum2, ldum2,
-            VERSION_NORMAL, GET );
+          db_get( DATA_IGNORE, iign, &ign_item, ldum2 );
           if ( ign_item==-idat || ign_item==idat ) skipping = 1;
         }
       }
@@ -1324,8 +1321,7 @@ void input( )
   // check that elements do not have duplicate nodes (check_element_node)
   {
     long int check_element_node_switch=-YES;
-    db( CHECK_ELEMENT_NODE, 0, &check_element_node_switch, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CHECK_ELEMENT_NODE, 0, &check_element_node_switch, ldum );
     check_element_node( check_element_node_switch );
   }
 
@@ -1352,11 +1348,11 @@ void input( )
   rotate3d_mark_input();
 
   if ( nuknwn>0 ) {
-    db( DOF_AMOUNT, 0, dof_amount, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_LABEL, 0, dof_label, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_TYPE, 0, dof_type, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, nuknwn, VERSION_NORMAL, PUT );
-    db( DOF_PRINCIPAL, 0, dof_principal, ddum, nuknwn, VERSION_NORMAL, PUT );
+    db_put( DOF_AMOUNT, 0, dof_amount, nuknwn );
+    db_put( DOF_LABEL, 0, dof_label, nuknwn );
+    db_put( DOF_TYPE, 0, dof_type, nuknwn );
+    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, nuknwn );
+    db_put( DOF_PRINCIPAL, 0, dof_principal, nuknwn );
     // dof_element_dof (manual Professional 6.409, print only): -yes for the
     // dofs an element remembers in its integration points by default
     // (non-continuous field: the element_intpnt_dof restore set of elem.cc,
@@ -1384,12 +1380,11 @@ void input( )
         t==MATERI_PLASTI_F || t==MATERI_WORK ) ?
         -YES : -NO;
     }
-    db( DOF_ELEMENT_DOF, 0, dof_element_dof, ddum, nuknwn, VERSION_NORMAL, PUT );
+    db_put( DOF_ELEMENT_DOF, 0, dof_element_dof, nuknwn );
     delete[] dof_element_dof;
   }
 
-  db( PRINT_ARITHMETIC, 0, &print_arithmetic, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_ARITHMETIC, 0, &print_arithmetic, ldum );
   if ( print_arithmetic==-YES && narithmetic>0 ) {
     cout << "\nArithmetic:\n";
     for ( iarithmetic=0; iarithmetic<narithmetic; iarithmetic++ ) {
@@ -1399,8 +1394,7 @@ void input( )
     cout << "\n";
   }
 
-  db( PRINT_DEFINE, 0, &print_define, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_DEFINE, 0, &print_define, ldum );
   if ( print_define==-YES && ndefine>0 ) {
     cout << "\nDefine:\n";
     for ( idefine=0; idefine<ndefine; idefine++ ) {
@@ -2120,13 +2114,11 @@ void input_control_input( long int icontrol )
 
 {
   long int control_input=-NO, ldum=0, mesh_read=0, inod=0, max_node=-1,
-    length=0, idum[1];
-  double ddum[1];
+    length=0;
   char filename[MCHAR];
   ifstream in;
 
-  db( CONTROL_INPUT, icontrol, &control_input, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_INPUT, icontrol, &control_input, ldum );
   if ( control_input!=-YES ) return;
   long_to_a( icontrol, filename );
   strcat( filename, ".dat" );
@@ -2143,18 +2135,17 @@ void input_control_input( long int icontrol )
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
         if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
-          db( NODE_DOF, inod, idum, dwork, nuknwn, VERSION_NORMAL, PUT );
+          db_put( NODE_DOF, inod, dwork, nuknwn );
           // the start records top() copies before the control loop
         if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
           length = db_len( NODE, inod, VERSION_NORMAL );
-          db( NODE_START_REFINED, inod, idum,
-            db_dbl( NODE, inod, VERSION_NORMAL ), length, VERSION_NORMAL, PUT );
+          db_put( NODE_START_REFINED, inod,
+            db_dbl( NODE, inod, VERSION_NORMAL ), length );
         }
         if ( !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) ) {
           length = db_len( NODE_DOF, inod, VERSION_NORMAL );
-          db( NODE_DOF_START_REFINED, inod, idum,
-            db_dbl( NODE_DOF, inod, VERSION_NORMAL ), length, VERSION_NORMAL,
-            PUT );
+          db_put( NODE_DOF_START_REFINED, inod,
+            db_dbl( NODE_DOF, inod, VERSION_NORMAL ), length );
         }
       }
       delete[] dwork;
@@ -2167,14 +2158,12 @@ void input_control_input( long int icontrol )
       array_set( dworknei, 0., length_nei );
       dworknei[length_nei-1] = 1;
       double time_current=0.;
-      db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
       db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
       for ( ielem=0; ielem<=max_elem; ielem++ ) {
         if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
         if ( !db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) )
-          db( ELEMENT_INTPNT_DOF, ielem, idum, dworkmnol, mnolnuknwn,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_INTPNT_DOF, ielem, dworkmnol, mnolnuknwn );
           // C96 (2026-12-08): a new element is new material and starts
           // with zero integration-point state (stress, strains, history),
           // as the Professional 02-08-2026, instead of interpolating the
@@ -2182,9 +2171,8 @@ void input_control_input( long int icontrol )
           // operations, which refine existing material)
         if ( !db_active_index( ELEMENT_DOF_INITIALISED, ielem,
             VERSION_NORMAL ) ) {
-          db( ELEMENT_DOF_INITIALISED, ielem,
-            options_element_dof==-YES ? &one : &zero, ddum, one,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_DOF_INITIALISED, ielem,
+            options_element_dof==-YES ? &one : &zero, one );
             // and the incremental nodal recovery treats it as a birth
             // in its first step (absolute form, STRAIN-RECOVERY-BIRTH)
           if ( options_element_dof==-YES )
@@ -2192,8 +2180,7 @@ void input_control_input( long int icontrol )
         }
         if ( !db_active_index( NONLOCAL_ELEMENT_INFO, ielem,
             VERSION_NORMAL ) )
-          db( NONLOCAL_ELEMENT_INFO, ielem, idum, dworknei, length_nei,
-            VERSION_NORMAL, PUT );
+          db_put( NONLOCAL_ELEMENT_INFO, ielem, dworknei, length_nei );
       }
       delete[] dworkmnol;
       delete[] dworknei;
@@ -2206,8 +2193,8 @@ void input_control_input( long int icontrol )
         if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
         if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
           length = db_len( NODE, inod, VERSION_NORMAL );
-          db( NODE_START_REFINED, inod, idum,
-            db_dbl( NODE, inod, VERSION_NORMAL ), length, VERSION_NORMAL, PUT );
+          db_put( NODE_START_REFINED, inod,
+            db_dbl( NODE, inod, VERSION_NORMAL ), length );
         }
       }
     }
@@ -2219,9 +2206,8 @@ void input_check_required( void )
 
 {
   long int idat=0, jdat=0, index=0, max_index=0, check_combination=-YES, ldum=0;
-  double ddum[1];
 
-  db( CHECK_COMBINATION, 0, &check_combination, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CHECK_COMBINATION, 0, &check_combination, ldum );
 
   if (  check_combination==-YES ) {
     for ( idat=0; idat<MDAT; idat++ ) {
@@ -2264,7 +2250,7 @@ void input_gmsh_read( void )
   long int i=0, inode=0, ielem=0, nnode=0, nelem=0, ieltype=0, ntag=0,
     igeom=0, node_tag=0, nnol=0, inol=0, idum[1], 
     elem_data[1+MNOL];
-  double ddum[1], xyz[MDIM];
+  double xyz[MDIM];
   char str[MCHAR], filename[MCHAR];
   ifstream in;
 
@@ -2282,7 +2268,7 @@ void input_gmsh_read( void )
   in >> nnode;
   for ( inode=1; inode<=nnode; inode++ ) {
     in >> node_tag >> xyz[0] >> xyz[1] >> xyz[2];
-    db( NODE, node_tag, idum, xyz, ndim, VERSION_NORMAL, PUT );
+    db_put( NODE, node_tag, xyz, ndim );
   }
 
   // read Elements section
@@ -2306,7 +2292,7 @@ void input_gmsh_read( void )
     }
     for ( inol=0; inol<nnol; inol++ ) in >> elem_data[1+inol];
     ntag = 1+nnol;
-    db( ELEMENT, igeom, elem_data, ddum, ntag, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, igeom, elem_data, ntag );
     // element group from gmsh physical group (first tag)
   }
 
@@ -2326,7 +2312,7 @@ void input_abaqus_read( void )
     n6=0, n7=0, n8=0, n9=0, elem_id=0, nn=0, *input_abaqus_name=NULL,
     *input_abaqus_set=NULL, nset_=0, in_set=0, j=0,
     input_abaqus_group=-YES, ldum=0;
-  double ddum[1], xyz[MDIM];
+  double xyz[MDIM];
   char line[MCHAR], *tok=NULL, str2[MCHAR], filename[MCHAR], eltype[MCHAR];
   ifstream in;
   ofstream out;
@@ -2338,7 +2324,7 @@ void input_abaqus_read( void )
     nn = db_len( INPUT_ABAQUS_NAME, 0, VERSION_NORMAL );
     if ( nn>0 ) {
       input_abaqus_name = get_new_int(nn);
-      db( INPUT_ABAQUS_NAME, 0, input_abaqus_name, ddum, nn, VERSION_NORMAL, GET );
+      db_get( INPUT_ABAQUS_NAME, 0, input_abaqus_name, nn );
     }
   }
 
@@ -2347,13 +2333,12 @@ void input_abaqus_read( void )
     nset_ = db_len( INPUT_ABAQUS_SET, 0, VERSION_NORMAL );
     if ( nset_>0 ) {
       input_abaqus_set = get_new_int(nset_);
-      db( INPUT_ABAQUS_SET, 0, input_abaqus_set, ddum, nset_, VERSION_NORMAL, GET );
+      db_get( INPUT_ABAQUS_SET, 0, input_abaqus_set, nset_ );
     }
   }
 
   // whether group_* records are written
-  db( INPUT_ABAQUS_GROUP, 0, &input_abaqus_group, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INPUT_ABAQUS_GROUP, 0, &input_abaqus_group, ldum );
 
   strcpy( filename, "abaqus.inp" );
   in.open( filename );
@@ -2514,15 +2499,14 @@ void input_feflow_read( void )
   // read the feflow mesh file feflow.fem (ASCII) and fill node and element.
   // If input_feflow_fem is set to -no, the mesh is read from feflow.dac.
   long int inode=0, ielem=0, nnol=0, n1=0, n2=0, n3=0, n4=0, n5=0,
-    n6=0, n7=0, n8=0, n9=0, idum[1], nn=0, i=0, input_feflow_fem=-YES,
+    n6=0, n7=0, n8=0, n9=0, nn=0, i=0, input_feflow_fem=-YES,
     ldum=0;
-  double ddum[1], xyz[MDIM];
+  double xyz[MDIM];
   char line[MCHAR], *tok=NULL, str2[MCHAR], filename[MCHAR];
   ifstream in;
   long int in_nodes=0, in_elements=0;
 
-  db( INPUT_FEFLOW_FEM, 0, &input_feflow_fem, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INPUT_FEFLOW_FEM, 0, &input_feflow_fem, ldum );
   if ( input_feflow_fem==-NO )
     strcpy( filename, "feflow.dac" );
   else
@@ -2583,7 +2567,7 @@ void input_feflow_read( void )
       edata[0] = -db_number(&str2[1]);
       edata[1]=n1; edata[2]=n2; edata[3]=n3; edata[4]=n4; edata[5]=n5;
       edata[6]=n6; edata[7]=n7; edata[8]=n8; edata[9]=n9;
-      db( ELEMENT, ielem, edata, ddum, nn, VERSION_NORMAL, PUT );
+      db_put( ELEMENT, ielem, edata, nn );
     }
     else if ( in_nodes ) {
       // node: first token is node number, then coordinates
@@ -2594,7 +2578,7 @@ void input_feflow_read( void )
       i=0;
       tok = strtok(NULL," ,\t");
       while ( tok && i<3 ) { xyz[i]=atof(tok); tok=strtok(NULL," ,\t"); i++; }
-      db( NODE, inode, idum, xyz, ndim, VERSION_NORMAL, PUT );
+      db_put( NODE, inode, xyz, ndim );
     }
   }
 
