@@ -31,7 +31,7 @@ void print_data_versus_data( long int ival[], long int length )
   swit = set_swit(-1,-1,"print_data_versus_data");
   if ( swit ) pri( "In routine PRINT_DATA_VERSUS_DATA" );
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( ICONTROL, 0, &icontrol, ldum );

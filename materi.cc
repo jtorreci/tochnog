@@ -232,7 +232,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     MSTRAIN*MSTRAIN + MSTRAIN*MSTRAIN +
     nnol*MDIM*nnol*MDIM + nnol*ndim*nnol*ndim + nnol*ndim + MDIM*MDIM +
     nnol*ndim*nnol*ndim + nnol*ndim;
-  dbl_array = get_new_dbl(n);
+  dbl_array = get_new<double>(n);
   assert( indx<=n );
  
   indx = 0;
@@ -2028,8 +2028,8 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
     db_get_if_exists( STRAIN_SETTLEMENT_DIAGRAM_DOF, 0, &idof, ldum );
     db_get_if_exists( STRAIN_SETTLEMENT_DIAGRAM_NUMBER, 0, &number, ldum );
     if ( idof!=0 && number>0 ) {
-      el = get_new_int(MAXIMUM_NODE+1);
-      nodes = get_new_int(MAXIMUM_NODE);
+      el = get_new<long int>(MAXIMUM_NODE+1);
+      nodes = get_new<long int>(MAXIMUM_NODE);
       db_get( ELEMENT, element, el, length );
       long int nnol2 = length - 1;
       array_move( &el[1], nodes, nnol2 );
@@ -2038,7 +2038,7 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
       long int ndof_len = db_len( NODE_DOF, inod0, VERSION_NORMAL );
       long int idx = idof;
       if ( idx<0 ) {
-        long int *dof_label = get_new_int(MUKNWN);
+        long int *dof_label = get_new<long int>(MUKNWN);
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
         array_member( dof_label, idx, nuknwn, idx );
         if ( ndof_len==npuknwn ) idx /= nder;
@@ -2071,8 +2071,8 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
   if ( db_active_index( MESH_ACTIVATE_GRAVITY_TIME, 0, VERSION_NORMAL ) ) {
     // element lowest-coordinate interpolation (reuse the activation factor
     // machinery: recompute the element start time here)
-    el = get_new_int(MAXIMUM_NODE+1);
-    nodes = get_new_int(MAXIMUM_NODE);
+    el = get_new<long int>(MAXIMUM_NODE+1);
+    nodes = get_new<long int>(MAXIMUM_NODE);
     db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     array_move( &el[1], nodes, nnol );

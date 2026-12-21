@@ -47,12 +47,12 @@ void print_plotmtv( long int icontrol, long iarg[] )
   swit = set_swit(-1,-1,"print_plotmtv");
   if ( swit ) pri( "In routine PRINT_PLOTMTV" );
 
-  dof_principal = get_new_int(MUKNWN);
-  dof_label = get_new_int(MUKNWN);
-  el = get_new_int(MNOL+1);
-  nodes = get_new_int(MNOL);
-  curve_nodes = get_new_int(MCURVE*MNOL);
-  node_eigen = get_new_dbl(DATA_ITEM_SIZE);
+  dof_principal = get_new<long int>(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  el = get_new<long int>(MNOL+1);
+  nodes = get_new<long int>(MNOL);
+  curve_nodes = get_new<long int>(MCURVE*MNOL);
+  node_eigen = get_new<double>(DATA_ITEM_SIZE);
 
   std::vector<long int> post_calcul_scal_vec_mat =
     db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );

@@ -45,19 +45,19 @@ void element_loop( void )
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
   length = (1+max_node)*nthread;
-  node_nel = get_new_int( length );
+  node_nel = get_new<long int>( length );
   array_set( node_nel, 0, length );
 
   length = (1+max_node)*npuknwn*nthread;
-  node_lhside = get_new_dbl( length );
+  node_lhside = get_new<double>( length );
   array_set( node_lhside, 0., length );
 
   length = (1+max_node)*npuknwn*nthread;
-  node_rhside = get_new_dbl( length );
+  node_rhside = get_new<double>( length );
   array_set( node_rhside, 0., length );
 
   length = (1+max_node)*nuknwn*nthread;
-  node_dof_tmp = get_new_dbl( length );
+  node_dof_tmp = get_new<double>( length );
   array_set( node_dof_tmp, 0., length );
 
   // C93: the integration-point stress store of global_element_dof_apply
@@ -70,8 +70,8 @@ void element_loop( void )
     if ( options_element_dof!=-YES && stres_indx>=0 && max_pef_ips>=0 &&
          max_el_ips+1>materi_ip_stress_nelem ) {
       long int nel_ips = max_el_ips+1;
-      double *ips = get_new_dbl( nel_ips*MPOINT*6 );
-      long int *ipn = get_new_int( nel_ips );
+      double *ips = get_new<double>( nel_ips*MPOINT*6 );
+      long int *ipn = get_new<long int>( nel_ips );
       array_set( ips, 0., nel_ips*MPOINT*6 );
       array_set( ipn, 0, nel_ips );
       if ( materi_ip_stress!=NULL ) {
@@ -116,7 +116,7 @@ void element_loop( void )
   // this assembly; the last assembly of the step holds the final iterate
   node_inertia_materi_filled = 0;
   if ( materi_velocity && max_node>=0 ) {
-    node_inertia_materi = get_new_dbl( (max_node+1)*MDIM );
+    node_inertia_materi = get_new<double>( (max_node+1)*MDIM );
     array_set( node_inertia_materi, 0., (max_node+1)*MDIM );
   }
 
@@ -209,7 +209,7 @@ void parallel_element_loop( void )
     // loop over elements
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element>=0 ) {
-    next_of_loop = get_new_int(1+max_element);
+    next_of_loop = get_new<long int>(1+max_element);
     parallel_sys_next_of_loop( next_of_loop, max_element, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
@@ -323,7 +323,7 @@ void elem( long int element, long int ithread )
 
   n = MTYPE + nnol+1 + nnol + nuknwn + nuknwn +
     2*nnol*nprinc*nnol*nprinc + 4*nnol*nprinc*nnol*nprinc;
-  int_array = get_new_int(n);
+  int_array = get_new<long int>(n);
                                            
   indx = 0;
   types = &int_array[indx]; indx += MTYPE;
@@ -356,7 +356,7 @@ void elem( long int element, long int ithread )
     nnol*ndim + ndim*ndim +
     nnol*nprinc*nnol*nprinc + nnol*npuknwn*nnol*npuknwn  + nnol +
     mnolnuknwn + mnolnuknwn + length_nei;
-  dbl_array = get_new_dbl(n);
+  dbl_array = get_new<double>(n);
 
   indx = 0;
   coord = &dbl_array[indx]; indx += nnol*ndim;

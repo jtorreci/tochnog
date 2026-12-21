@@ -348,7 +348,7 @@ void top( void )
   if ( nuknwn>0 ) {
     array_set( dworkmnol, 0., mnolnuknwn );
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
-    dworknei = get_new_dbl(length_nei);
+    dworknei = get_new<double>(length_nei);
     array_set( dworknei, 0, length_nei );
     dworknei[length_nei-1]=1;
 
@@ -976,8 +976,8 @@ void top( void )
                         db_max_index( NODE, max_node_ps, VERSION_NORMAL, GET );
                         long int ip0_ps = stres_indx/nder;
                         long int len_ps = (1+max_node_ps)*npuknwn;
-                        double *save_lh_ps = get_new_dbl( len_ps );
-                        double *save_rh_ps = get_new_dbl( len_ps );
+                        double *save_lh_ps = get_new<double>( len_ps );
+                        double *save_rh_ps = get_new<double>( len_ps );
                         array_set( save_lh_ps, 0., len_ps );
                         array_set( save_rh_ps, 0., len_ps );
                         for ( inod=0; inod<=max_node_ps; inod++ ) {
@@ -1871,7 +1871,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     print_lastdatabase=-NO, control_refine_globally[4], control_refine_globally_geometry[2], 
     idum[1], renumber[2], *ival=NULL, frequency_allowed=1, post_off=0;
 
-  ival = get_new_int(DATA_ITEM_SIZE);
+  ival = get_new<long int>(DATA_ITEM_SIZE);
 
   db_get( ICONTROL, 0, &icontrol, ldum );
 

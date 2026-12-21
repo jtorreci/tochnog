@@ -171,7 +171,7 @@ static void mpc_applied_add( long int iglobal )
   if ( mpc_applied_n>=mpc_applied_cap ) {
     long int new_cap = ( mpc_applied_cap>0 ) ?
       2*mpc_applied_cap : 32;
-    long int *tmp = get_new_int( new_cap );
+    long int *tmp = get_new<long int>( new_cap );
     for ( i=0; i<mpc_applied_n; i++ ) tmp[i] = mpc_applied[i];
     delete[] mpc_applied;
     mpc_applied = tmp;
@@ -677,10 +677,10 @@ static void mpc_linear_quadratic_generate( void )
   }
 
   // marker: nodes that belong to at least one LINEAR element
-  long int *in_linear = get_new_int( 1 + max_node );
+  long int *in_linear = get_new<long int>( 1 + max_node );
   array_set( in_linear, 0, 1 + max_node );
   // list of linear elements (master candidates)
-  long int *linear_elems = get_new_int( 1 + max_element );
+  long int *linear_elems = get_new<long int>( 1 + max_element );
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
@@ -1363,7 +1363,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   long int *in_master = NULL;
   double lowest = DBL_MAX;
   if ( ( always==-NO || coord_geometry==-YES ) && max_node>=0 ) {
-    in_master = get_new_int( 1+max_node );
+    in_master = get_new<long int>( 1+max_node );
     array_set( in_master, 0, 1+max_node );
     for ( jelem=0; jelem<=max_element; jelem++ ) {
       if ( !db_active_index( ELEMENT, jelem, VERSION_NORMAL ) ) continue;
@@ -1393,7 +1393,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   // visited marker: each node is tied at most once per record
   long int *visited = NULL;
   if ( max_node>=0 ) {
-    visited = get_new_int( 1+max_node );
+    visited = get_new<long int>( 1+max_node );
     array_set( visited, 0, 1+max_node );
   }
 
@@ -1907,8 +1907,8 @@ void mpc_node_apply( void )
       // axis-aligned walls, where the normal-velocity constraint
       // reduces to a single dof being zero).
       long int nterms = ( length_mpc - 2 ) / 2 + 1;
-      long int *master_nodes = get_new_int( nterms );
-      long int *master_dofs  = get_new_int( nterms );
+      long int *master_nodes = get_new<long int>( nterms );
+      long int *master_dofs  = get_new<long int>( nterms );
       long int nmaster = 0, i = 2;
       while ( i<length_mpc ) {
         long int mnode = mpc[i++];
@@ -1931,7 +1931,7 @@ void mpc_node_apply( void )
       if ( db_active_index( MPC_NODE_FACTOR, impc, VERSION_NORMAL ) &&
            db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL )>nfac_buf )
         nfac_buf = db_len( MPC_NODE_FACTOR, impc, VERSION_NORMAL );
-      double *master_factors = get_new_dbl( nfac_buf );
+      double *master_factors = get_new<double>( nfac_buf );
       for ( i=0; i<nfac_buf; i++ ) master_factors[i] = 1.;
       long int length_fac = 0;
       db_get_if_exists( MPC_NODE_FACTOR, impc, master_factors, length_fac );
@@ -2026,9 +2026,9 @@ void mpc_node_apply( void )
         long int n0 = mpc_tie_count;
         if ( n0>=mpc_tie_cap ) {
           long int new_cap = ( mpc_tie_cap>0 ) ? 2*mpc_tie_cap : 16;
-          long int *slave_ig = get_new_int( new_cap );
-          long int *off = get_new_int( new_cap );
-          long int *nm = get_new_int( new_cap );
+          long int *slave_ig = get_new<long int>( new_cap );
+          long int *off = get_new<long int>( new_cap );
+          long int *nm = get_new<long int>( new_cap );
           for ( long int ic=0; ic<n0; ic++ ) {
             slave_ig[ic] = mpc_tie_slave_ig[ic];
             off[ic] = mpc_tie_off[ic];
@@ -2047,8 +2047,8 @@ void mpc_node_apply( void )
           long int new_cap = ( mpc_tie_master_cap>0 ) ?
             2*mpc_tie_master_cap : 16;
           while ( new_cap<total+nmaster ) new_cap *= 2;
-          long int *master_ig = get_new_int( new_cap );
-          double *master_fac = get_new_dbl( new_cap );
+          long int *master_ig = get_new<long int>( new_cap );
+          double *master_fac = get_new<double>( new_cap );
           for ( long int ic=0; ic<total; ic++ ) {
             master_ig[ic] = mpc_tie_master_ig[ic];
             master_fac[ic] = mpc_tie_master_fac[ic];
@@ -2152,7 +2152,7 @@ void mpc_node_apply( void )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   mpc_tie_mark_size = ( 1 + max_node ) * npuknwn;
   delete[] mpc_tie_mark;
-  mpc_tie_mark = get_new_int( mpc_tie_mark_size );
+  mpc_tie_mark = get_new<long int>( mpc_tie_mark_size );
   array_set( mpc_tie_mark, 0, mpc_tie_mark_size );
   for ( long int it=0; it<mpc_tie_count; it++ ) {
     if ( mpc_tie_slave_ig[it]>=0 && mpc_tie_slave_ig[it]<mpc_tie_mark_size )

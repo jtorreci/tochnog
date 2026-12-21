@@ -177,6 +177,23 @@ int main()
   check( db_name_known( -100009 )==0,
     "a node number past the name table has no name" );
 
+  // C209 T8 helpers: get_new<T> gives at least one element; array_set and
+  // array_move take the value type from the array
+  long int *one = get_new<long int>( 0 );
+  one[0] = 5;
+  check( one[0]==5, "get_new of 0 elements gives one usable element" );
+  delete[] one;
+  double dset[3] = { 1., 2., 3. };
+  array_set( dset, 0, 3 );
+  check( dset[0]==0. && dset[2]==0., "array_set of an int value fills a double array" );
+  long int iset[2] = { 1, 2 };
+  array_set( iset, -ALL, 2 );
+  check( iset[0]==-ALL && iset[1]==-ALL, "array_set of a long int array" );
+  double dmov[3] = { 0., 0., 0. };
+  const double dsrc[3] = { 1.5, 2.5, 3.5 };
+  array_move( dsrc, dmov, 2 );
+  check( dmov[0]==1.5 && dmov[1]==2.5 && dmov[2]==0., "array_move copies n values" );
+
   std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail==0 ? 0 : 1;

@@ -60,14 +60,14 @@ static void safety_slip_surface_allocate( safety_slip_surface_type &s,
 {
   s.npoint = 0; s.npair = 0; s.ntriangle = 0; s.valid = 0; s.factor = 0.;
   s.dof_indx = -1; s.mpoint = mpoint;
-  s.point = get_new_dbl( 3*mpoint );
-  s.normal = get_new_dbl( 3*mpoint );
-  s.direction = get_new_dbl( 3*mpoint );
-  s.area = get_new_dbl( mpoint );
-  s.stress = get_new_dbl( 2*mpoint );
-  s.limit = get_new_dbl( mpoint );
-  s.pair = get_new_int( 2*mpoint );
-  s.triangle = get_new_int( 6*mpoint );
+  s.point = get_new<double>( 3*mpoint );
+  s.normal = get_new<double>( 3*mpoint );
+  s.direction = get_new<double>( 3*mpoint );
+  s.area = get_new<double>( mpoint );
+  s.stress = get_new<double>( 2*mpoint );
+  s.limit = get_new<double>( mpoint );
+  s.pair = get_new<long int>( 2*mpoint );
+  s.triangle = get_new<long int>( 6*mpoint );
 }
 
 static void safety_slip_surface_free( safety_slip_surface_type &s )
@@ -437,7 +437,7 @@ static void safety_slip_put( long int isurface, safety_slip_surface_type &s )
 
 {
   long int k=0, length=0, 
-    *elements=get_new_int(3*(s.npair+s.ntriangle)+1);
+    *elements=get_new<long int>(3*(s.npair+s.ntriangle)+1);
   double *nodes=s.point;
 
   length = s.npoint;
@@ -685,7 +685,7 @@ static void safety_slip_grd_read( safety_slip_zone_type &z )
     db_error( SAFETY_SLIP_GRD, z.index );
   }
   n = z.grd_nx*z.grd_ny;
-  z.grd = get_new_dbl( n );
+  z.grd = get_new<double>( n );
   for ( i=0; i<n; i++ ) {
     if ( !(in>>z.grd[i]) ) {
       pri( "Error: the Surfer grid file has less z values than nx*ny",
@@ -900,8 +900,8 @@ void safety_slip( void )
     if ( nelement>melement ) melement = nelement;
   }
   nsurface *= npass;
-  surface_index = get_new_int( nsurface+1 );
-  surface_factor = get_new_dbl( nsurface+1 );
+  surface_index = get_new<long int>( nsurface+1 );
+  surface_factor = get_new<double>( nsurface+1 );
 
     // the surface records get the length of the largest surface (they
     // are allocated with that length for every surface)
@@ -1036,8 +1036,8 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
   long int isurface=0, max_surface=-1, length=0, nelement=0, k=0, inod=0,
     element=max_element, critical_only=0, itype=0, nline=0, ntriangle=0,
     triangles=0, npoint=0, 
-    *elements=get_new_int(db_data_length(SAFETY_SLIP_SURFACE_ELEMENTS)+1);
-  double *nodes=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_NODES)+1);
+    *elements=get_new<long int>(db_data_length(SAFETY_SLIP_SURFACE_ELEMENTS)+1);
+  double *nodes=get_new<double>(db_data_length(SAFETY_SLIP_SURFACE_NODES)+1);
 
   db_max_index( SAFETY_SLIP_SURFACE_NODES, max_surface, VERSION_NORMAL, GET );
   critical_only = safety_slip_print_critical_only();
@@ -1110,8 +1110,8 @@ void safety_slip_print_gid_results( ofstream &outres, double step_val,
   long int isurface=0, max_surface=-1, length=0, k=0, inod=0, iresult=0,
     critical_only=0;
   double factor=0., value=0.,
-    *stresses=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_STRESSES)+1),
-    *limit=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_STRESS_LIMIT)+1);
+    *stresses=get_new<double>(db_data_length(SAFETY_SLIP_SURFACE_STRESSES)+1),
+    *limit=get_new<double>(db_data_length(SAFETY_SLIP_SURFACE_STRESS_LIMIT)+1);
   const char *result_name[4] = { "safety_factor", "safety_factor_local",
     "safety_sign", "safety_sigt" };
 

@@ -39,6 +39,24 @@
 #include "tnlapack.h"
 #include "tnhypo.h"
 #include "tn_sqlite.h"
+
+// Work arrays and array helpers (C209 T8). get_new<T> allocates n elements
+// (at least one) with new[]; release with delete[]. A failed allocation
+// throws std::bad_alloc. array_set / array_move take the value type from
+// the array, so array_set( ddum, 0, n ) still fills a double array.
+template <class T> struct tn_identity { typedef T type; };
+template <class T> inline T *get_new( long int n )
+{
+  return new T[ n<=0 ? 1 : n ];
+}
+template <class T> inline void array_set( T ptr[], typename tn_identity<T>::type value, long int n )
+{
+  for ( long int i=0; i<n; i++ ) ptr[i] = value;
+}
+template <class T> inline void array_move( const T from[], T to[], long int n )
+{
+  for ( long int i=0; i<n; i++ ) to[i] = from[i];
+}
 #include "matrix.h"
 #include "time.h"
 
@@ -2357,15 +2375,11 @@ void      array_add( double a[], double b[], double c[], long int n );
 double    array_distance( double a[], double b[], double work[], long int n );
 double    array_inproduct( double a[], double b[], long int n );
 long int  array_member( long int i_list[], long int i, long int n, long int &indx );
-void      array_move( long int from[], long int to[], long int n );
-void      array_move( double from[], double to[], long int n );
 void      array_multiply( double a[], double b[], double c, long int n );
 long int  array_normalize( double a[], long int n );
 long int  array_null( double dval[], long int n );
 void      array_outproduct_2D( double a[], double b[] );
 void      array_outproduct_3D( double a[], double b[], double c[] );
-void      array_set( long int i[], long int ival, long int n );
-void      array_set( double d[], double dval, long int n );
 double    array_size( double a[], long int n );
 void      array_subtract( double a[], double b[], double c[], long int n );
 void      beam_2d( long int element, long int element_group, 
@@ -2608,10 +2622,6 @@ long int  node_attached_element_groups( long int inod, long int groups[],
             long int &n );
 double    get_materi_density( long int element, long int element_group, 
             long int nnol, long int nodes[], double new_unknowns[] );
-char     *get_new_char( long int n );
-double   *get_new_dbl( long int n );
-long int *get_new_int( long int n );
-int      *get_new_int_short( long int n );
 void      groundflow_data( long int element, long int gr, long int nodes[],
             double old_unknowns[], double new_unknowns[], 
             double coord_ip[], double pe[], double &C,

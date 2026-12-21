@@ -148,71 +148,6 @@ void get_element_matrix_unknowns( long int element,
 
 }
 
-char *get_new_char( long int n )
-
-{
-  char *ptr=NULL;
-
-  if ( n<=0 ) n = 1;
-  if ( !(ptr = new char[n] ) ) {
-    pri( "Error: cannot allocate enough memory." );
-#ifdef USE_EXCEPTIONS
-    throw OutOfMemoryException();
-#else
-    exit(TN_EXIT_STATUS);
-#endif
-  }
-  return ptr;
-}
-
-double *get_new_dbl( long int n )
-
-{
-  double *ptr=NULL;
-
-  if ( n<=0 ) n = 1;
-  if ( !(ptr = new double[n] ) ) {
-    pri( "Error: cannot allocate enough memory." );
-#ifdef USE_EXCEPTIONS
-    throw OutOfMemoryException();
-#else
-    exit(TN_EXIT_STATUS);
-#endif
-  }
-  return ptr;
-}
-
-long int *get_new_int( long int n )
-
-{
-  long int *ptr=NULL;
-
-  if ( n<=0 ) n = 1;
-  if ( !(ptr = new long int[n] ) ) {
-    pri( "Error: cannot allocate enough memory." );
-#ifdef USE_EXCEPTIONS
-    throw OutOfMemoryException();
-#else
-    exit(TN_EXIT_STATUS);
-#endif
-  }
-  return ptr;
-}
-
-int *get_new_int_short( long int n )
- 
-{
-  int *ptr=NULL;
- 
-  if ( n<=0 ) n = 1;
-  if ( !(ptr = new int[n] ) ) {
-    pri( "Error: cannot allocate enough memory." );
-    exit(TN_EXIT_STATUS);
-  }
-  return ptr;
-}
-                   
-
 void set_environment( void )
 
 {
@@ -1123,8 +1058,8 @@ static void element_dof_interface_set( long int element, long int nnol,
        db_len( ELEMENT_INTPNT_H, element, VERSION_NORMAL )<npoint*nnol )
     return;
   double *h = db_dbl( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
-  double *ipdof = get_new_dbl( npoint*nuknwn );
-  double *nodal = get_new_dbl( nnol*nuknwn );
+  double *ipdof = get_new<double>( npoint*nuknwn );
+  double *nodal = get_new<double>( nnol*nuknwn );
   array_set( ipdof, 0., npoint*nuknwn );
   array_set( nodal, 0., nnol*nuknwn );
 
@@ -1189,8 +1124,8 @@ static void element_dof_interface_set( long int element, long int nnol,
   // / 2.375 / 4.625 / 6.5, DIVERGENCES class D PRISM12-INTERFACE-NODAL).
   long int npair = nnol/2;
   if ( nnol%2==0 && npoint!=npair && npair>0 && npoint>=npair ) {
-    double *ata = get_new_dbl( npair*npair );
-    double *atb = get_new_dbl( npair );
+    double *ata = get_new<double>( npair*npair );
+    double *atb = get_new<double>( npair );
     long int a=0, b=0, c=0, ok=1;
     for ( a=0; a<npair; a++ )
       for ( b=0; b<npair; b++ ) {
@@ -1200,8 +1135,8 @@ static void element_dof_interface_set( long int element, long int nnol,
         ata[a*npair+b] = sum;
       }
     // Gauss elimination with partial pivoting, one right-hand side per dof
-    double *lu = get_new_dbl( npair*npair );
-    long int *perm = get_new_int( npair );
+    double *lu = get_new<double>( npair*npair );
+    long int *perm = get_new<long int>( npair );
     array_move( ata, lu, npair*npair );
     for ( a=0; a<npair; a++ ) perm[a] = a;
     for ( c=0; c<npair && ok; c++ ) {
@@ -1309,14 +1244,14 @@ void element_dof_nodal_set( void )
   if ( options_element_dof!=-YES || nuknwn<=0 ) return;
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
   db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
-  double *h = get_new_dbl( MPOINT*MNOL );
-  double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-  double *volume = get_new_dbl( MPOINT );
-  double *fac = get_new_dbl( MNOL*MPOINT );
-  double *nodal = get_new_dbl( MNOL*nuknwn );
-  double *trim = get_new_dbl( npointmax*nuknwn );
+  double *h = get_new<double>( MPOINT*MNOL );
+  double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+  double *volume = get_new<double>( MPOINT );
+  double *fac = get_new<double>( MNOL*MPOINT );
+  double *nodal = get_new<double>( MNOL*nuknwn );
+  double *trim = get_new<double>( npointmax*nuknwn );
 
   check_element_shape_factor = 0.;
   for ( element=0; element<=max_element; element++ ) {
@@ -1753,7 +1688,7 @@ static void exit_gid_geometry_fill( void )
   if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( nuknwn>0 ) {
-    zero = get_new_dbl( nuknwn );
+    zero = get_new<double>( nuknwn );
     array_set( zero, 0., nuknwn );
   }
   for ( inod=0; inod<=max_node; inod++ ) {

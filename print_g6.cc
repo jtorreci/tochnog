@@ -110,13 +110,13 @@ long int print_gid_6( long int task, long int icontrol )
     exit_tn_on_error();
   }
 
-  dof_amount = get_new_int(MUKNWN);
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
+  dof_amount = get_new<long int>(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
   std::vector<long int> post_calcul_scal_vec_mat;
-  nodes = get_new_int(MAXIMUM_NODE);
-  el = get_new_int(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
 
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   if ( print_gid_error_file ) {
@@ -140,8 +140,8 @@ long int print_gid_6( long int task, long int icontrol )
   // are kept only in the normal version (node_bounded, mpc_node_number)
   db_max_index( NODE, max_node_old, VERSION_PRINT, GET );
   db_max_index( ELEMENT, max_element_old, VERSION_PRINT, GET );
-  old_node_numbers = get_new_int( max_node_old+2 );
-  old_element_numbers = get_new_int( max_element_old+2 );
+  old_node_numbers = get_new<long int>( max_node_old+2 );
+  old_element_numbers = get_new<long int>( max_element_old+2 );
   array_set( old_node_numbers, -1, max_node_old+2 );
   array_set( old_element_numbers, -1, max_element_old+2 );
   renumbering( VERSION_PRINT, YES, 1, 1, old_node_numbers, old_element_numbers );

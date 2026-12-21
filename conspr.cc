@@ -39,7 +39,7 @@ static void contactspring_side_direction( long int nodes[], double coord[],
     long int l = db_len( NODE_ELEMENT, nodes[inol], VERSION_NORMAL );
     if ( l<=0 ) continue;
     long int el = -1;
-    long int *buf = get_new_int(MAXIMUM_NODE+1);
+    long int *buf = get_new<long int>(MAXIMUM_NODE+1);
     for ( long int kk=0; kk<l && el<0; kk++ ) {
       long int lcand = 0;
       db_get( ELEMENT, nel[kk], buf, lcand );

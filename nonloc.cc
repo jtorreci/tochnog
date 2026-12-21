@@ -50,7 +50,7 @@ void nonlocal_set( void )
     // node.cc). Before, a fixed NONLOCAL_ITEM_SIZE (160) buffer stopped
     // dense meshes with "NONLOCAL_ITEM_SIZE in tochnog.h too small".
     length = db_data_length(NODE_NODE);
-    node_node = get_new_int(length);
+    node_node = get_new<long int>(length);
     db_delete( NODE_NONLOCAL, VERSION_NORMAL );
     db_delete( NODE_NONLOCAL_WEIGHT, VERSION_NORMAL );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -127,8 +127,8 @@ void nonlocal_set( void )
     }
 
     long int length_nei=1+npointmax*ndim+npointmax+2;
-    nonlocal_ielem_info = get_new_dbl(length_nei);
-    nonlocal_kelem_info = get_new_dbl(length_nei);
+    nonlocal_ielem_info = get_new<double>(length_nei);
+    nonlocal_kelem_info = get_new<double>(length_nei);
     db_delete( ELEMENT_NONLOCAL, VERSION_NORMAL );
     db_delete( ELEMENT_NONLOCAL_IPOINT, VERSION_NORMAL );
     db_delete( ELEMENT_NONLOCAL_WEIGHT, VERSION_NORMAL );
@@ -199,9 +199,9 @@ void nonlocal_set( void )
     db_data_length_put( ELEMENT_NONLOCAL_IPOINT, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_WEIGHT, length_nonloc );
     nonlocal_softvar_stride = nl_stride;
-    element_nonlocal = get_new_int(length_nonloc);
-    element_nonlocal_ipoint = get_new_int(length_nonloc);
-    element_nonlocal_weight = get_new_dbl(length_nonloc);
+    element_nonlocal = get_new<long int>(length_nonloc);
+    element_nonlocal_ipoint = get_new<long int>(length_nonloc);
+    element_nonlocal_weight = get_new<double>(length_nonloc);
 
       // write the records, the weights normalized to 1 per point
     for ( ielem=0; ielem<=max_element; ielem++ ) {
@@ -263,13 +263,13 @@ void calc_nonlocal_softvar() {
     swit = set_swit(-1,-1,"calc_nonlocal_softvar");
     if ( swit ) pri( "In routine CALC_NONLOCAL_SOFTVAR" );
 
-    element_nonlocal = get_new_int(length_nonloc);
-    element_nonlocal_ipoint = get_new_int(length_nonloc);
-    element_nonlocal_weight = get_new_dbl(length_nonloc);
-    ielem_dof = get_new_dbl(npointmax*nuknwn);
-    jelem_dof = get_new_dbl(npointmax*nuknwn);
-    nonlocal_ielem_info = get_new_dbl(length_nei);
-    nonlocal_jelem_info = get_new_dbl(length_nei);
+    element_nonlocal = get_new<long int>(length_nonloc);
+    element_nonlocal_ipoint = get_new<long int>(length_nonloc);
+    element_nonlocal_weight = get_new<double>(length_nonloc);
+    ielem_dof = get_new<double>(npointmax*nuknwn);
+    jelem_dof = get_new<double>(npointmax*nuknwn);
+    nonlocal_ielem_info = get_new<double>(length_nei);
+    nonlocal_jelem_info = get_new<double>(length_nei);
 
     array_set( element_nonlocal, -10, length_nonloc );
     array_set( element_nonlocal_ipoint, -10, length_nonloc );
@@ -347,8 +347,8 @@ void nonlocal_apply( void )
     swit = set_swit(-1,-1,"nonlocal_apply");
     if ( swit ) pri( "In routine NONLOCAL_APPLY" );
 
-    node_nonlocal = get_new_int(db_data_length(NODE_NONLOCAL));
-    node_nonlocal_weight = get_new_dbl(db_data_length(NODE_NONLOCAL_WEIGHT));
+    node_nonlocal = get_new<long int>(db_data_length(NODE_NONLOCAL));
+    node_nonlocal_weight = get_new<double>(db_data_length(NODE_NONLOCAL_WEIGHT));
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {

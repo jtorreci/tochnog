@@ -67,9 +67,9 @@ void mesh_add( long int version_from, long int version_to )
 
   db_max_index( NODE, max_node, version_from, GET );
   db_max_index( ELEMENT, max_element, version_from, GET );
-  nodes = get_new_int( MNOL );
-  el = get_new_int( 1+MNOL );
-  new_nodes = get_new_int( 1+max_node );
+  nodes = get_new<long int>( MNOL );
+  el = get_new<long int>( 1+MNOL );
+  new_nodes = get_new<long int>( 1+max_node );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, version_from ) ) {
       indx = inod;
@@ -263,13 +263,13 @@ static void mesh_copy_node_item( long int idat, long int from, long int to,
 
   if ( len<1 ) return;
   if ( db_type(idat)==DOUBLE_PRECISION ) {
-    double *buf = get_new_dbl( len );
+    double *buf = get_new<double>( len );
     array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
     db_put( idat, to, buf, len );
     delete[] buf;
   }
   else {
-    long int *buf = get_new_int( len );
+    long int *buf = get_new<long int>( len );
     array_move( db_int( idat, from, VERSION_NORMAL ), buf, len );
     db_put( idat, to, buf, len );
     delete[] buf;
@@ -311,7 +311,7 @@ static void mesh_duplicate_element_state( long int ielem, long int new_elem )
     if ( !db_version( ELEMENT_INTPNT_DOF, version ) ) continue;
     if ( db_active_index( ELEMENT_INTPNT_DOF, ielem, version ) ) {
       long int len = db_len( ELEMENT_INTPNT_DOF, ielem, version );
-      double *buf = get_new_dbl( len );
+      double *buf = get_new<double>( len );
       array_move( db_dbl( ELEMENT_INTPNT_DOF, ielem, version ), buf, len );
       db_put( ELEMENT_INTPNT_DOF, new_elem, buf, len, version );
       delete[] buf;
@@ -484,7 +484,7 @@ void mesh_rotate_3d( long int nrot )
   if ( max_node<0 || max_elem<0 ) return;
 
   // duplicate nodes rotated around y-axis
-  node_rot = get_new_int(1+max_node);
+  node_rot = get_new<long int>(1+max_node);
   for ( inod=0; inod<=max_node; inod++ ) node_rot[inod] = -1;
   new_node = max_node;
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -951,7 +951,7 @@ static void mesh_delete_unused_nodes( long int max_element, long int max_node )
 {
   long int element=0, inod=0, length=0, el[1+MNOL], *used=NULL;
 
-  used = get_new_int( max_node+1 );
+  used = get_new<long int>( max_node+1 );
   array_set( used, 0, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -1235,12 +1235,12 @@ void mesh_extrude( long int icontrol )
 
   // the element layers and the interval of each one
   for ( i=0; i<n_int; i++ ) nl += n_sub[i];
-  lay_int = get_new_int( nl );
+  lay_int = get_new<long int>( nl );
   long int l = 0;
   for ( i=0; i<n_int; i++ ) {
     for ( long int k=0; k<n_sub[i]; k++ ) lay_int[l++] = i;
   }
-  attached = get_new_int( max_node+1 );
+  attached = get_new<long int>( max_node+1 );
   array_set( attached, 0, max_node+1 );
   long int has_quad9 = 0, has_tria6 = 0;
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
@@ -1268,7 +1268,7 @@ void mesh_extrude( long int icontrol )
   // used (db_max_index gives the allocated range, which can be larger)
   nnod = max_node + ( db_active_index( NODE, 0, VERSION_NORMAL ) ? 1 : 0 );
   np = nl*ppl + 1;
-  zp = get_new_dbl( np );
+  zp = get_new<double>( np );
   l = 0;
   for ( i=0; i<n_int; i++ ) {
     for ( long int k=0; k<n_sub[i]*ppl; k++ )
@@ -1315,7 +1315,7 @@ void mesh_extrude( long int icontrol )
   // first listed old group attached to the node, computed before the
   // elements change (one new group: every node of the extruded elements)
   if ( !s_new.empty() ) {
-    sgroup = get_new_int( max_node+1 );
+    sgroup = get_new<long int>( max_node+1 );
     for ( inod=0; inod<=max_node; inod++ )
       sgroup[inod] = ( attached[inod] && ns_new==1 ) ? 0 : -1;
     if ( ns_new>1 ) {
@@ -1471,7 +1471,7 @@ void mesh_extrude( long int icontrol )
 
   // delete the nodes that no element uses any more (a negative new group)
   long int top_node = (np-1)*nnod + max_node;
-  used = get_new_int( top_node+1 );
+  used = get_new<long int>( top_node+1 );
   array_set( used, 0, top_node+1 );
   db_max_index( ELEMENT, max_new, VERSION_NORMAL, GET );
   for ( ielem=0; ielem<=max_new; ielem++ ) {

@@ -174,12 +174,12 @@ void print_gid_options_get( long int icontrol, long int max_node,
   // The print version is renumbered: old_node_numbers maps back.
   gid_max_node = max_node;
   if ( gid_element_mpc==-NO && max_node>=0 ) {
-    gid_mpc_node = get_new_int( max_node+1 );
+    gid_mpc_node = get_new<long int>( max_node+1 );
     array_set( gid_mpc_node, 0, max_node+1 );
     db_max_index( NODE, max_old, VERSION_NORMAL, GET );
     db_max_index( MPC_NODE_NUMBER, max_mpc, VERSION_NORMAL, GET );
     if ( max_old>=0 && max_mpc>=0 ) {
-      mpc_old = get_new_int( max_old+1 );
+      mpc_old = get_new<long int>( max_old+1 );
       array_set( mpc_old, 0, max_old+1 );
       for ( impc=0; impc<=max_mpc; impc++ ) {
         std::vector<long int> mpc =
@@ -336,11 +336,11 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
   if ( ngid_smooth_dof==0 || gid_smooth_n==0 || max_node<0 ||
        npuknwn==0 ) return;
 
-  dof_label = get_new_int( MUKNWN );
-  dof_type = get_new_int( MUKNWN );
+  dof_label = get_new<long int>( MUKNWN );
+  dof_type = get_new<long int>( MUKNWN );
   db_get( DOF_LABEL, 0, dof_label, length );
   db_get( DOF_TYPE, 0, dof_type, length );
-  smooth = get_new_int( npuknwn );
+  smooth = get_new<long int>( npuknwn );
   for ( i=0; i<ngid_smooth_dof; i++ )
     if ( gid_smooth_dof[i]==-ALL ) all = 1;
   for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
@@ -354,10 +354,10 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
 
   if ( nsel>0 ) {
     // neighbour nodes: the other nodes of the elements around each node
-    neighbours = get_new_int( (max_node+1)*mneighbour );
-    nneighbour = get_new_int( max_node+1 );
+    neighbours = get_new<long int>( (max_node+1)*mneighbour );
+    nneighbour = get_new<long int>( max_node+1 );
     array_set( nneighbour, 0, max_node+1 );
-    el = get_new_int( MAXIMUM_NODE+1 );
+    el = get_new<long int>( MAXIMUM_NODE+1 );
     db_max_index( ELEMENT, max_element, VERSION_PRINT, GET );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
@@ -382,7 +382,7 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
     // bounded dofs (node_bounded is kept in the normal version, old
     // node numbers). materi_displacement and materi_velocity_integrated
     // are fixed where materi_velocity is bounded (= Professional).
-    fixed = get_new_int( (max_node+1)*npuknwn );
+    fixed = get_new<long int>( (max_node+1)*npuknwn );
     array_set( fixed, 0, (max_node+1)*npuknwn );
     db_max_index( NODE_BOUNDED, max_bounded, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -404,8 +404,8 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
       }
     }
 
-    value = get_new_dbl( max_node+1 );
-    value_new = get_new_dbl( max_node+1 );
+    value = get_new<double>( max_node+1 );
+    value_new = get_new<double>( max_node+1 );
     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
       if ( !smooth[ipuknwn] ) continue;
       iuknwn = ipuknwn*nder;
@@ -501,7 +501,7 @@ static void print_gid_types_present( long int max_element, long int present[] )
     *el=NULL;
 
   array_set( present, 0, gid_ntype );
-  el = get_new_int( MAXIMUM_NODE+1 );
+  el = get_new<long int>( MAXIMUM_NODE+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
     db_get( ELEMENT, element, el, length, VERSION_PRINT );
@@ -605,7 +605,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
   else if ( kind==1 ) strcpy( result_name, "truss_vector" );
   else snprintf( result_name, MCHAR, "beam_vectors_%ld", kind-2 );
   npoint = print_gid_type_linear(name) ? 2 : 1;
-  el = get_new_int( MAXIMUM_NODE+1 );
+  el = get_new<long int>( MAXIMUM_NODE+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
     db_get( ELEMENT, element, el, length, VERSION_PRINT );

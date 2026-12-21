@@ -201,13 +201,13 @@ static long int solve_band_retry( long int max_node, long int max_element,
 
   // Cuthill-McKee front ordering of the active nodes
   length = 1+max_node;
-  global_ordered = get_new_int( length );
-  ordered_global = get_new_int( length );
-  done = get_new_int( length );
+  global_ordered = get_new<long int>( length );
+  ordered_global = get_new<long int>( length );
+  done = get_new<long int>( length );
   array_set( global_ordered, -NO, length );
   array_set( ordered_global, -NO, length );
   array_set( done, 0, length );
-  node_node = get_new_int( db_data_length( NODE_NODE ) );
+  node_node = get_new<long int>( db_data_length( NODE_NODE ) );
   new_node = -1;
   while ( !ready ) {
     // start a new front at the first unordered active node
@@ -245,8 +245,8 @@ static long int solve_band_retry( long int max_node, long int max_element,
   }
 
   // local dof -> band row in the Cuthill-McKee ordering
-  perm = get_new_int( solve_nlocal );
-  identity = get_new_int( solve_nlocal );
+  perm = get_new<long int>( solve_nlocal );
+  identity = get_new<long int>( solve_nlocal );
   array_set( perm, -NO, solve_nlocal );
   k = 0;
   for ( jj=0; jj<=new_node; jj++ ) {
@@ -294,10 +294,10 @@ static long int solve_band_retry( long int max_node, long int max_element,
       return SOLVE_BAND_RETRY_NO_MEMORY;
     }
   }
-  mat = get_new_dbl( ldmat*n );
+  mat = get_new<double>( ldmat*n );
   array_set( mat, 0., ldmat*n );
   ipiv = new integer[n];
-  rhs = get_new_dbl( n );
+  rhs = get_new<double>( n );
 
   solve_retry_visit( max_element, element_matrix_unknowns,
     [&]( long int il, long int jl, double v ) {
@@ -618,14 +618,14 @@ void solve( long int task )
   if ( swit ) pri( "In routine SOLVE" );
   if ( swit ) pri( "task", task );
 
-  node_bounded = get_new_int(MPUKNWN);
-  dof_principal = get_new_int(MUKNWN);
+  node_bounded = get_new<long int>(MPUKNWN);
+  dof_principal = get_new<long int>(MUKNWN);
   length = db_data_length( NODE_NODE );
-  node_node = get_new_int(length);     
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
-  node_eigen = get_new_dbl(DATA_ITEM_SIZE);
-  options_relaxation = get_new_dbl(MPRINC);
+  node_node = get_new<long int>(length);     
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
+  node_eigen = get_new<double>(DATA_ITEM_SIZE);
+  options_relaxation = get_new<double>(MPRINC);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
@@ -815,8 +815,8 @@ void solve( long int task )
     disp_primary_f = materi_dynamic_effective( NULL );
     db_get( DTIME, 0, &dtime_disp, ldum, VERSION_NEW );
     // save the assembled A0 diagonal (= M/dt) and the momentum rhside
-    disp_mass_dt = get_new_dbl( (1+max_node)*npuknwn );
-    disp_rhside = get_new_dbl( (1+max_node)*npuknwn );
+    disp_mass_dt = get_new<double>( (1+max_node)*npuknwn );
+    disp_rhside = get_new<double>( (1+max_node)*npuknwn );
     array_set( disp_mass_dt, 0., (1+max_node)*npuknwn );
     array_set( disp_rhside, 0., (1+max_node)*npuknwn );
     for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
@@ -846,7 +846,7 @@ void solve( long int task )
             VERSION_NORMAL ) ) continue;
           matrix_len_dp = db_len( GROUP_MATRIX_VALUES, element_group_dp,
             VERSION_NORMAL );
-          long int *unknowns_dp = get_new_int( 2*matrix_len_dp );
+          long int *unknowns_dp = get_new<long int>( 2*matrix_len_dp );
           get_element_matrix_unknowns( elem_dp, unknowns_dp );
           db_put( ELEMENT_MATRIX_VALUES, elem_dp,
             db_dbl( GROUP_MATRIX_VALUES, element_group_dp, VERSION_NORMAL ),
@@ -885,7 +885,7 @@ void solve( long int task )
     // element_loop() ACCUMULATES into the db records, so a clean
     // re-assembly needs zeroed records first
     {
-      double *zeros_dp = get_new_dbl( npuknwn );
+      double *zeros_dp = get_new<double>( npuknwn );
       array_set( zeros_dp, 0., npuknwn );
       for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
         if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
@@ -946,26 +946,26 @@ void solve( long int task )
     pardiso_superlu, nthread, icontrol ), *linear_fallback = NULL;
 
   length = 2*MNOL*nprinc*MNOL*nprinc;
-  element_matrix_unknowns = get_new_int( length );
+  element_matrix_unknowns = get_new<long int>( length );
 
   length = (1+max_node)*nprinc;
-  solve_b = get_new_dbl( length );
-  solve_b_temp = get_new_dbl( length );
+  solve_b = get_new<double>( length );
+  solve_b_temp = get_new<double>( length );
   array_set( solve_b, 0., length );
   array_set( solve_b_temp, 0., length );
 
   length = (1+max_node)*nprinc;
-  solve_x = get_new_dbl( length );
+  solve_x = get_new<double>( length );
   array_set( solve_x, 0., length );
 
   lglobal_local = (1+max_node)*npuknwn*2;
-  solve_global_local = get_new_int( lglobal_local );
+  solve_global_local = get_new<long int>( lglobal_local );
   array_set( solve_global_local, -NO, lglobal_local );
 
   length = 1+max_node;
-  global_ordered = get_new_int( length );
-  ordered_global = get_new_int( length );
-  ordering_has_been_done = get_new_int( length );
+  global_ordered = get_new<long int>( length );
+  ordered_global = get_new<long int>( length );
+  ordering_has_been_done = get_new<long int>( length );
   array_set( global_ordered, -NO, length );
   array_set( ordered_global, -NO, length );
   array_set( ordering_has_been_done, 0, length );
@@ -1154,24 +1154,24 @@ void solve( long int task )
 
     if ( neigen>0 ) {
       lw = solve_nlocal;
-      w = get_new_dbl( lw );
+      w = get_new<double>( lw );
       array_set( w, 0., lw );
       ldz = solve_nlocal;
       lz = ldz*solve_nlocal;
-      z = get_new_dbl( lz );
+      z = get_new<double>( lz );
       array_set( z, 0., lz );
       lwork = 3*solve_nlocal;
-      work = get_new_dbl( lwork );
+      work = get_new<double>( lwork );
       array_set( work, 0., lwork );
       ldmatlin = ku+1;
       lmatlin = ldmatlin*solve_nlocal;
-      matlin = get_new_dbl( lmatlin );
+      matlin = get_new<double>( lmatlin );
       array_set( matlin, 0., lmatlin );
       if ( swit ) pri( "ldmatlin", ldmatlin );
       if ( control_eigen[0]==-GENERALIZED ) {
         ldmatss = ku+1;
         lmatss = ldmatss*solve_nlocal;
-        matss = get_new_dbl( lmatss );
+        matss = get_new<double>( lmatss );
         array_set( matss, 0., lmatss );
         if ( swit ) pri( "ldmatss", ldmatss );
       }
@@ -1400,8 +1400,8 @@ void solve( long int task )
     // target on materi_dynamic < 1).
     if ( disp_primary_pass && succesful ) {
       LinearSolver *dp_solver = bicg!=NULL ? bicg : linear_solver;
-      disp_x1 = get_new_dbl( solve_nlocal );
-      disp_x2 = get_new_dbl( solve_nlocal );
+      disp_x1 = get_new<double>( solve_nlocal );
+      disp_x2 = get_new<double>( solve_nlocal );
       array_move( solve_b, disp_x1, solve_nlocal );
       for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
         if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;

@@ -108,7 +108,7 @@ void refine_locally( void )
 
     db_max_index( NODE, max_node, version, GET ); 
     max_node_refined = 10 * max_node; // heuristic
-    ordered_nodes = get_new_int(1+max_node_refined);
+    ordered_nodes = get_new<long int>(1+max_node_refined);
 
     while ( do_the_refining || do_the_correcting ) {
       nel = 0; 
@@ -119,7 +119,7 @@ void refine_locally( void )
         ipas++;
         nel = 0;
         average_element_residue_norm = 0.;
-        all_element_residue_norm = get_new_dbl( 1+max_element );
+        all_element_residue_norm = get_new<double>( 1+max_element );
         for ( element=0; element<=max_element; element++ ) {
           if ( db_active_index( ELEMENT, element, version ) ) {
             element_residue_norm_set( icontrol, control_refine_locally_unknown,

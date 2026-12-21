@@ -87,12 +87,12 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   swit = set_swit(-1,-1,"print_tecplot");
   if ( swit ) pri( "In routine PRINT_TECPLOT" );
 
-  dof_label = get_new_int(MUKNWN);
-  dof_principal = get_new_int(MUKNWN);
-  el = get_new_int(MAXIMUM_NODE+1);
-  nodes = get_new_int(MAXIMUM_NODE);
-  plot_nodes = get_new_int(MAXIMUM_NODE);
-  node_eigen = get_new_dbl(DATA_ITEM_SIZE);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_principal = get_new<long int>(MUKNWN);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  plot_nodes = get_new<long int>(MAXIMUM_NODE);
+  node_eigen = get_new<double>(DATA_ITEM_SIZE);
 
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );

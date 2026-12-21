@@ -183,12 +183,12 @@ static long int bicg_csr_build( void )
   bicg_csr_nblock = ( nthread>1 ) ? nthread : 1;
 
   long int nnode = 1 + max_node;
-  long int *unk_buf = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
-  long int *mark = get_new_int( nnode );
+  long int *unk_buf = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
+  long int *mark = get_new<long int>( nnode );
   for ( inod=0; inod<nnode; inod++ ) mark[inod] = -1;
 
   // 1. node set of every element (nodes of entries that are solver dofs)
-  long int *el_ptr = get_new_int( max_element+2 );
+  long int *el_ptr = get_new<long int>( max_element+2 );
   std::vector<long int> el_nodes;
   el_ptr[0] = 0;
   for ( element=0; element<=max_element; element++ ) {
@@ -202,13 +202,13 @@ static long int bicg_csr_build( void )
   }
 
   // 2. node -> element incidence
-  long int *nd_ptr = get_new_int( nnode+1 );
+  long int *nd_ptr = get_new<long int>( nnode+1 );
   for ( inod=0; inod<=nnode; inod++ ) nd_ptr[inod] = 0;
   for ( k=0; k<(long int)el_nodes.size(); k++ ) nd_ptr[el_nodes[k]+1]++;
   for ( inod=0; inod<nnode; inod++ ) nd_ptr[inod+1] += nd_ptr[inod];
-  long int *nd_el = get_new_int( nd_ptr[nnode]>0 ? nd_ptr[nnode] : 1 );
+  long int *nd_el = get_new<long int>( nd_ptr[nnode]>0 ? nd_ptr[nnode] : 1 );
   {
-    long int *fill = get_new_int( nnode );
+    long int *fill = get_new<long int>( nnode );
     for ( inod=0; inod<nnode; inod++ ) fill[inod] = nd_ptr[inod];
     for ( element=0; element<=max_element; element++ )
       for ( k=el_ptr[element]; k<el_ptr[element+1]; k++ )
@@ -218,7 +218,7 @@ static long int bicg_csr_build( void )
 
   // 3. row lengths: a dof row of node a holds the solver dofs of every node
   //    sharing an element with a
-  long int *ndof_node = get_new_int( nnode );
+  long int *ndof_node = get_new<long int>( nnode );
   for ( inod=0; inod<nnode; inod++ ) {
     ndof_node[inod] = 0;
     mark[inod] = -1;
@@ -361,7 +361,7 @@ static void parallel_solve_iterative_bicg_csr( void )
 {
   long int iloop=0, nloop=0, ithread=0, *next_of_loop=NULL;
 
-  next_of_loop = get_new_int( bicg_csr_nblock );
+  next_of_loop = get_new<long int>( bicg_csr_nblock );
   parallel_sys_next_of_loop( next_of_loop, bicg_csr_nblock-1, nloop, ithread );
   for ( iloop=0; iloop<nloop; iloop++ ) {
     if ( next_of_loop[iloop]>bicg_csr_nblock-1 ) break;
@@ -423,30 +423,30 @@ long int solve_iterative_bicg( void )
   db_get_if_exists( PRINT_SOLVER, 0, &print_solver, ldum );
 
     // r1, r2 vectors
-  r1 = get_new_dbl( solve_nlocal );
-  r2 = get_new_dbl( solve_nlocal );
+  r1 = get_new<double>( solve_nlocal );
+  r2 = get_new<double>( solve_nlocal );
     // residue vector
-  residue = get_new_dbl ( solve_nlocal );
+  residue = get_new<double>( solve_nlocal );
     // search directions
-  d1 = get_new_dbl( solve_nlocal );
-  d2 = get_new_dbl( solve_nlocal );
+  d1 = get_new<double>( solve_nlocal );
+  d2 = get_new<double>( solve_nlocal );
   array_set( d1, 0., solve_nlocal );
   array_set( d2, 0., solve_nlocal );
     // preconditioner
-  p = get_new_dbl( solve_nlocal );
+  p = get_new<double>( solve_nlocal );
   array_set( p, 1., solve_nlocal );
     // work array for inverse of preconditioner
-  p_tmp = get_new_dbl( solve_nlocal );
+  p_tmp = get_new<double>( solve_nlocal );
     // A*d
-  Ad1 = get_new_dbl( solve_nlocal );
-  Ad2 = get_new_dbl( solve_nlocal );
+  Ad1 = get_new<double>( solve_nlocal );
+  Ad2 = get_new<double>( solve_nlocal );
     // A*d vectors for all threads
-  Ad1_thread = get_new_dbl( nthread*solve_nlocal );
-  Ad2_thread = get_new_dbl( nthread*solve_nlocal );
+  Ad1_thread = get_new<double>( nthread*solve_nlocal );
+  Ad2_thread = get_new<double>( nthread*solve_nlocal );
     // preconditioner for all threads
-  p_thread = get_new_dbl( nthread*solve_nlocal );
+  p_thread = get_new<double>( nthread*solve_nlocal );
     // residue vector for all threads
-  residue_thread = get_new_dbl ( nthread*solve_nlocal );
+  residue_thread = get_new<double>( nthread*solve_nlocal );
 
     // norm of the REAL right-hand side. solve_b holds the real RHS on
     // entry; it is overwritten with the solution at the end of this
@@ -876,9 +876,9 @@ long int solve_iterative_bicg_symmetric( void )
   if ( max_element<0 || max_node<0 ) return 1;
   if ( npuknwn>MAX_PUKNWN_SYMMETRY ) return 0;
 
-  dense = get_new_dbl( MNOL*npuknwn*MNOL*npuknwn );
-  node_pos = get_new_int( 1+max_node );
-  el = get_new_int( 1+MNOL );
+  dense = get_new<double>( MNOL*npuknwn*MNOL*npuknwn );
+  node_pos = get_new<long int>( 1+max_node );
+  el = get_new<long int>( 1+MNOL );
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -908,7 +908,7 @@ long int solve_iterative_bicg_symmetric( void )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
@@ -1041,7 +1041,7 @@ void parallel_solve_iterative_bicg_element( void )
     // loop over elements
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_element>=0 ) {
-    next_of_loop = get_new_int(1+max_element);
+    next_of_loop = get_new<long int>(1+max_element);
     parallel_sys_next_of_loop( next_of_loop, max_element, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
@@ -1084,7 +1084,7 @@ void solve_iterative_bicg_element( long int element, long int ithread )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );

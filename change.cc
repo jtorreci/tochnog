@@ -33,8 +33,8 @@ void change_geometry( long int task, double dtime, double time_current )
   db_max_index( CHANGE_GEOMETRY, max_change, VERSION_NORMAL, GET );
   if ( max_change>=0 ) {
     set_swit(-1,-1,"change_geometry");
-    indices = get_new_int(DATA_ITEM_SIZE);
-    dval = get_new_dbl(DATA_ITEM_SIZE);
+    indices = get_new<long int>(DATA_ITEM_SIZE);
+    dval = get_new<double>(DATA_ITEM_SIZE);
     for ( ichange=0; ichange<=max_change; ichange++ ) {
       if ( db_active_index( CHANGE_GEOMETRY, ichange, VERSION_NORMAL ) ) {
         db_get( CHANGE_GEOMETRY, ichange, change_geometry, ldum );

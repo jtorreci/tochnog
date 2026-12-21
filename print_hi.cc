@@ -72,7 +72,7 @@ void print_history( long int ival[], long int nval )
   swit = set_swit(-1,-1,"print_history");
   if ( swit ) pri( "In routine PRINT_HISTORY" );
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
@@ -162,7 +162,7 @@ void print_history_smooth( long int ival[], long int nval )
   swit = set_swit(-1,-1,"print_history_smooth");
   if ( swit ) pri( "In routine PRINT_HISTORY_SMOOTH" );
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
@@ -228,7 +228,7 @@ void print_history_smooth( long int ival[], long int nval )
     // buffer for this set (allocate/reallocate on window change)
     if ( smooth_buf[iset]==NULL || smooth_n[iset]!=smooth ) {
       if ( smooth_buf[iset] ) delete[] smooth_buf[iset];
-      smooth_buf[iset] = get_new_dbl(smooth);
+      smooth_buf[iset] = get_new<double>(smooth);
       smooth_n[iset] = smooth;
       smooth_count[iset] = 0;
     }
@@ -304,9 +304,9 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   if ( nsmooth<1 ) db_error( CONTROL_PRINT_DOF_SMOOTH_N, icontrol );
 
   // selected components: -all or the listed dof labels
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-  long int *comp = get_new_int(nuknwn_);
+  long int *comp = get_new<long int>(nuknwn_);
   for ( iv=0; iv<nval; iv++ ) {
     if ( smooth_dof[iv]==-ALL ) {
       for ( ic=0; ic<nuknwn_; ic++ ) comp[ncomp++] = ic;
@@ -326,8 +326,8 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   // position mapping: position p <-> p-th active node (ascending), the
   // same order that renumbering() produced for VERSION_PRINT
   db_max_index( NODE, max_node_raw, VERSION_NORMAL, GET );
-  pos2orig = get_new_int(max_node_raw+1);
-  orig2pos = get_new_int(max_node_raw+1);
+  pos2orig = get_new<long int>(max_node_raw+1);
+  orig2pos = get_new<long int>(max_node_raw+1);
   array_set( orig2pos, -1, max_node_raw+1 );
   for ( inod=0; inod<=max_node_raw; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -344,8 +344,8 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   // element connectivity (VERSION_NORMAL; elements do not change within
   // a step): count the undirected node pairs, then fill the adjacency
   // lists (head/to/next_edge, indexed by position)
-  el = get_new_int(MAXIMUM_NODE+1);
-  nodes = get_new_int(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -357,10 +357,10 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
       for ( j=i+1; j<nnol; j++ )
         if ( nodes[i]!=nodes[j] ) nedge += 2;
   }
-  head = get_new_int(npos);
+  head = get_new<long int>(npos);
   array_set( head, -1, npos );
-  to = get_new_int(nedge);
-  next_edge = get_new_int(nedge);
+  to = get_new<long int>(nedge);
+  next_edge = get_new<long int>(nedge);
   edge = 0;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -390,8 +390,8 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
       for ( ic=0; ic<nuknwn_; ic++ ) smooth_field[pos*nuknwn_+ic] = nd[ic];
     }
   }
-  tmp = get_new_dbl(npos*nuknwn_);
-  double *sum_comp = get_new_dbl(ncomp);
+  tmp = get_new<double>(npos*nuknwn_);
+  double *sum_comp = get_new<double>(ncomp);
   for ( pass=0; pass<nsmooth; pass++ ) {
     array_move( smooth_field, tmp, npos*nuknwn_ );
     for ( pos=0; pos<npos; pos++ ) {
@@ -451,7 +451,7 @@ void print_dof( long int icontrol, long int task )
   if ( dof_id==-YES ) {
     long int max_node_raw=0, pos=0;
     db_max_index( NODE, max_node_raw, VERSION_NORMAL, GET );
-    node_number_of_position = get_new_int( max_node_raw+1 );
+    node_number_of_position = get_new<long int>( max_node_raw+1 );
     for ( inod=0; inod<=max_node_raw; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) )
         node_number_of_position[pos++] = inod;
@@ -466,8 +466,8 @@ void print_dof( long int icontrol, long int task )
   nder_ = nder;
   nuknwn_ = nuknwn;
 
-  dof_label = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
@@ -476,7 +476,7 @@ void print_dof( long int icontrol, long int task )
   // The smoothed field substitutes the raw values in the write loop; the
   // node id column (control_print_dof_id) is NOT smoothed.
   if ( nuknwn_>0 && max_node>=0 ) {
-    smooth_field = get_new_dbl((max_node+1)*nuknwn_);
+    smooth_field = get_new<double>((max_node+1)*nuknwn_);
     smooth_active = print_dof_smooth_apply( icontrol, max_node, nuknwn_,
       smooth_field );
     if ( !smooth_active ) {

@@ -260,9 +260,9 @@ void generate_spring( long int icontrol )
   long int zero=0, mnolnuknwn=npointmax*nuknwn, 
   	length_nei=1+npointmax*ndim+npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
-  tmp_element_dof = get_new_dbl(mnolnuknwn);
+  tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
-  dworknei = get_new_dbl(length_nei);
+  dworknei = get_new<double>(length_nei);
 
   array_set( control_mesh_generate_contactspring_element, -ALL, 2 );
   array_set( dworknei, 0, length_nei );
@@ -305,7 +305,7 @@ void generate_spring( long int icontrol )
     swit = set_swit(-1,-1,"generate_spring");
     if ( swit ) pri( "In routine GENERATE_SPRING." );
     db_get( CONTROL_MESH_GENERATE_SPRING2, icontrol, control_mesh_generate_spring, ldum );
-    in_geometry_list = get_new_int(1+max_node);
+    in_geometry_list = get_new<long int>(1+max_node);
     element_group = control_mesh_generate_spring[0];
     array_move( &control_mesh_generate_spring[1], geometry_entity, 2 );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -356,8 +356,8 @@ void generate_spring( long int icontrol )
       element_name0 = control_mesh_generate_contactspring_element[0];
       element_name1 = control_mesh_generate_contactspring_element[1];
       length = 1+max_element;
-      node_element_inod = get_new_int(1+max_element);
-      node_element_jnod = get_new_int(1+max_element);
+      node_element_inod = get_new<long int>(1+max_element);
+      node_element_jnod = get_new<long int>(1+max_element);
     }
     // _element_group: generate springs between elements of two groups
     // (manual Professional 6.189): a node pair is correct when one node
@@ -369,10 +369,10 @@ void generate_spring( long int icontrol )
       contact_group_0 = control_mesh_generate_contactspring_element_group[0];
       contact_group_1 = control_mesh_generate_contactspring_element_group[1];
       length = 1+max_element;
-      node_element_inod = get_new_int(1+max_element);
-      node_element_jnod = get_new_int(1+max_element);
+      node_element_inod = get_new<long int>(1+max_element);
+      node_element_jnod = get_new<long int>(1+max_element);
     }
-    in_geometry_list = get_new_int(1+max_node);
+    in_geometry_list = get_new<long int>(1+max_node);
     element_group = control_mesh_generate_spring[0];
     array_move( &control_mesh_generate_spring[1], geometry_entity, 2 );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -491,9 +491,9 @@ void generate_beam_truss( long int icontrol, long int task )
   double rdum=0., ddum[MDIM], coord[MDIM], node_dof[MUKNWN];
   long int zero=0, mnolnuknwn=npointmax*nuknwn, length_nei=1+npointmax*ndim+npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
-  tmp_element_dof = get_new_dbl(mnolnuknwn);
+  tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
-  dworknei = get_new_dbl(length_nei);
+  dworknei = get_new<double>(length_nei);
   array_set(dworknei, 0, length_nei);
 
   if     ( task==TRUSS ) {
@@ -540,19 +540,19 @@ void generate_beam_truss( long int icontrol, long int task )
 
   length = db_data_length(NODE_NODE);
   if ( separate==-YES && length<1+max_node_old ) length = 1 + max_node_old;
-  node_node = get_new_int(length);
+  node_node = get_new<long int>(length);
 
     // list for nodes in geometry
-  in_geometry_list = get_new_int(1+max_node_old);
+  in_geometry_list = get_new<long int>(1+max_node_old);
   array_set( in_geometry_list, 0, (1+max_node_old) );
 
     // list for generated beams/trusses, 
   mgenerated = 5*ndim*(1+max_node_old);
-  generated_list = get_new_int(mgenerated*2);
+  generated_list = get_new<long int>(mgenerated*2);
   array_set( generated_list, -1, (mgenerated*2) );
 
     // list for new node numbers (for generate with contact spring)
-  new_node_list = get_new_int(1+max_node_old);
+  new_node_list = get_new<long int>(1+max_node_old);
   array_set( new_node_list, -1, (1+max_node_old) );
 
   for ( inod=0; inod<=max_node_old; inod++ ) {
@@ -567,7 +567,7 @@ void generate_beam_truss( long int icontrol, long int task )
     if ( ngeom*(ngeom-1)/2>mgenerated ) {
       mgenerated = ngeom*(ngeom-1)/2;
       delete[] generated_list;
-      generated_list = get_new_int(mgenerated*2);
+      generated_list = get_new<long int>(mgenerated*2);
       array_set( generated_list, -1, (mgenerated*2) );
     }
   }
@@ -815,7 +815,7 @@ static void generate_interface_copy_node( long int idat, long int from,
   if ( !db_active_index( idat, from, VERSION_NORMAL ) ) return;
   long int len = db_len( idat, from, VERSION_NORMAL );
   if ( len<1 ) return;
-  double *buf = get_new_dbl( len );
+  double *buf = get_new<double>( len );
   array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
   db_put( idat, to, buf, len );
   delete[] buf;
@@ -868,9 +868,9 @@ void generate_interface( long int icontrol )
     exit_tn_on_error();
   }
 
-  tmp_element_dof = get_new_dbl(mnolnuknwn);
+  tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
-  dworknei = get_new_dbl(length_nei);
+  dworknei = get_new<double>(length_nei);
   array_set( dworknei, 0, length_nei );
 
   std::vector<long int> gen =
@@ -894,10 +894,10 @@ void generate_interface( long int icontrol )
     db_get( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol, geometry_entity, length_geometry );
   }
 
-  elA = get_new_int(MAXIMUM_NODE+1);
-  elB = get_new_int(MAXIMUM_NODE+1);
-  nodesA = get_new_int(MAXIMUM_NODE);
-  nodesB = get_new_int(MAXIMUM_NODE);
+  elA = get_new<long int>(MAXIMUM_NODE+1);
+  elB = get_new<long int>(MAXIMUM_NODE+1);
+  nodesA = get_new<long int>(MAXIMUM_NODE);
+  nodesB = get_new<long int>(MAXIMUM_NODE);
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_max_index( NODE_START_REFINED, max_node, VERSION_NORMAL, GET );
@@ -1193,7 +1193,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
     double *da = db_dbl( NODE_DOF, inod_a, VERSION_NORMAL );
     double *db2 = db_dbl( NODE_DOF, inod_b, VERSION_NORMAL );
     long int nlen = db_len( NODE_DOF, inod_a, VERSION_NORMAL );
-    double *dnew = get_new_dbl( nlen );
+    double *dnew = get_new<double>( nlen );
     for ( d=0; d<nlen; d++ ) dnew[d] = da[d] + tpar*(db2[d]-da[d]);
     db_put( NODE_DOF, new_node, dnew, nlen );
     delete[] dnew;
@@ -1203,7 +1203,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
     double *da = db_dbl( NODE_DOF_START_REFINED, inod_a, VERSION_NORMAL );
     double *db2 = db_dbl( NODE_DOF_START_REFINED, inod_b, VERSION_NORMAL );
     long int nlen = db_len( NODE_DOF_START_REFINED, inod_a, VERSION_NORMAL );
-    double *dnew = get_new_dbl( nlen );
+    double *dnew = get_new<double>( nlen );
     for ( d=0; d<nlen; d++ ) dnew[d] = da[d] + tpar*(db2[d]-da[d]);
     db_put( NODE_DOF_START_REFINED, new_node, dnew, nlen );
     delete[] dnew;
@@ -1340,9 +1340,9 @@ void generate_interface_triangle( long int icontrol )
     exit(TN_EXIT_STATUS);
   }
 
-  tmp_element_dof = get_new_dbl(mnolnuknwn);
+  tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
-  dworknei = get_new_dbl(length_nei);
+  dworknei = get_new<double>(length_nei);
   array_set( dworknei, 0, length_nei );
 
   // element_group attributed to the generated interfaces (default 0)
@@ -1371,20 +1371,20 @@ void generate_interface_triangle( long int icontrol )
   nel = max_element_old + 1;
   long int max_gp = 6*nel + 8;
 
-  cut_iel   = get_new_int( nel );
-  cut_ncut  = get_new_int( nel );
-  cut_nplus = get_new_int( nel );
-  cut_iso   = get_new_int( nel );
-  cut_gid   = get_new_int( nel*4 );
-  cut_tri   = get_new_int( nel );
-  cut_nrm   = get_new_dbl( nel*3 );
+  cut_iel   = get_new<long int>( nel );
+  cut_ncut  = get_new<long int>( nel );
+  cut_nplus = get_new<long int>( nel );
+  cut_iso   = get_new<long int>( nel );
+  cut_gid   = get_new<long int>( nel*4 );
+  cut_tri   = get_new<long int>( nel );
+  cut_nrm   = get_new<double>( nel*3 );
   for ( i=0; i<nel; i++ ) cut_iel[i] = -1;
-  gp_base = get_new_int( max_gp );
-  gp_dup  = get_new_int( max_gp );
-  double *gp_x = get_new_dbl( max_gp*3 );
-  double *gp_t = get_new_dbl( max_gp );
-  long int *gp_ea = get_new_int( max_gp );
-  long int *gp_eb = get_new_int( max_gp );
+  gp_base = get_new<long int>( max_gp );
+  gp_dup  = get_new<long int>( max_gp );
+  double *gp_x = get_new<double>( max_gp*3 );
+  double *gp_t = get_new<double>( max_gp );
+  long int *gp_ea = get_new<long int>( max_gp );
+  long int *gp_eb = get_new<long int>( max_gp );
   for ( i=0; i<max_gp; i++ ) { gp_base[i] = -1; gp_dup[i] = -1; }
 
   // classify the tets against every triangle; a tet is cut at most once

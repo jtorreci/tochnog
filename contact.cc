@@ -118,24 +118,24 @@ void parallel_contact( void )
     max_total += max_contact_geometry;
     if ( max_node_boundary>=0 ) max_total += max_element;
 
-    el = get_new_int(MNOL+1);
-    nodes = get_new_int(MNOL);
-    side_nodes = get_new_int(MNOL);
-    tar_coord = get_new_dbl( MNOL*MDIM );
-    node_force = get_new_dbl( MDIM );
-    normal_dir = get_new_dbl( MDIM );
-    vec1 = get_new_dbl( MDIM );
-    vec2 = get_new_dbl( MDIM );
-    average_tar_coord = get_new_dbl( MDIM );
-    average_tar_side_coord = get_new_dbl( MDIM );
-    cont_coord = get_new_dbl( MDIM );
-    tar_side_coord = get_new_dbl( MDIM*MNOL );
-    cont_vel = get_new_dbl( MDIM );
-    average_tar_vel = get_new_dbl( MDIM );
-    tar_side_vel = get_new_dbl( MDIM );
-    slip_dir = get_new_dbl( MDIM );
-    penetration_coord = get_new_dbl( MDIM );
-    weight = get_new_dbl( MNOL ); // one weight per side node (4 on a hex8 side)
+    el = get_new<long int>(MNOL+1);
+    nodes = get_new<long int>(MNOL);
+    side_nodes = get_new<long int>(MNOL);
+    tar_coord = get_new<double>( MNOL*MDIM );
+    node_force = get_new<double>( MDIM );
+    normal_dir = get_new<double>( MDIM );
+    vec1 = get_new<double>( MDIM );
+    vec2 = get_new<double>( MDIM );
+    average_tar_coord = get_new<double>( MDIM );
+    average_tar_side_coord = get_new<double>( MDIM );
+    cont_coord = get_new<double>( MDIM );
+    tar_side_coord = get_new<double>( MDIM*MNOL );
+    cont_vel = get_new<double>( MDIM );
+    average_tar_vel = get_new<double>( MDIM );
+    tar_side_vel = get_new<double>( MDIM );
+    slip_dir = get_new<double>( MDIM );
+    penetration_coord = get_new<double>( MDIM );
+    weight = get_new<double>( MNOL ); // one weight per side node (4 on a hex8 side)
 
     area_node_dataitem();
 
@@ -208,8 +208,8 @@ void parallel_contact( void )
     double *contact_cache_centroid = NULL, *contact_cache_radius = NULL;
     if ( max_node_boundary>=0 && max_element>=0 ) {
       contact_cache_n = max_element + 1;
-      contact_cache_centroid = get_new_dbl( contact_cache_n*MDIM );
-      contact_cache_radius = get_new_dbl( contact_cache_n );
+      contact_cache_centroid = get_new<double>( contact_cache_n*MDIM );
+      contact_cache_radius = get_new<double>( contact_cache_n );
       for ( itar=0; itar<contact_cache_n; itar++ ) {
         contact_cache_radius[itar] = -1.;   // -1: never skip
         if ( !db_active_index( ELEMENT, itar, VERSION_NORMAL ) ) continue;
@@ -241,7 +241,7 @@ void parallel_contact( void )
     }
 
     if ( max_node>=0 ) {
-      next_of_loop = get_new_int(1+max_node);
+      next_of_loop = get_new<long int>(1+max_node);
       parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
       for ( iloop=0; iloop<nloop; iloop++ ) {
         icont = next_of_loop[iloop];

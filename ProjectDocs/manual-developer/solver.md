@@ -143,8 +143,8 @@ Additional changes:
    and the report/destroy runs only when both were created.
 3. **`new[]`/`free()` mismatch.** `Destroy_CompCol_Matrix(&A)` freed the
    value, row index and column pointer arrays of `A` with `free()`, but
-   `so.cc` allocates them with `new[]` (`get_new_dbl`,
-   `get_new_int_short`). Only the SuperMatrix store of `A` is SuperLU's
+   `so.cc` allocates them with `new[]` (`get_new<double>`,
+   `get_new<int>`). Only the SuperMatrix store of `A` is SuperLU's
    now (`Destroy_SuperMatrix_Store`); `so.cc` releases the three arrays
    with `delete[]` after the solve.
 

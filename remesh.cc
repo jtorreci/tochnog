@@ -35,8 +35,8 @@ void remesh( long int version )
   if ( swit ) pri( "In routine PARALLEL_REMESH" );
 
   length = db_data_length(NODE_NODE);
-  node_node = get_new_int(length);
-  node_dof = get_new_dbl(MUKNWN);
+  node_node = get_new<long int>(length);
+  node_dof = get_new<double>(MUKNWN);
 
   if ( db_max_index( NODE_BOUNDARY, max_node_boundary, VERSION_NORMAL, GET ) < 0 ) {
     pri( "Error: node_boundary should be specified if you use control_mesh_remesh." );

@@ -557,7 +557,7 @@ ASan after the fix: the three inputs pass `interface_convert()` cleanly;
 the first ASan report is now a separate defect in `interface_element()`
 (~line 1031): `element_interface_intpnt_materi_tension_status` is an
 INTEGER record, but it is written from a `double` buffer allocated with
-`get_new_int()` (released with `free()`) and the PUT passes `idum[1]` as
+`get_new<long int>()` (released with `free()`) and the PUT passes `idum[1]` as
 the integer array with length `n_intpnt` (stack-buffer-overflow read).
 The tension status values written to the database are therefore
 garbage. Not fixed in F4 T9 (it changes that output): BACKLOG C48.
@@ -565,12 +565,12 @@ garbage. Not fixed in F4 T9 (it changes that output): BACKLOG C48.
 ## 2026-10-10: tension status written as integers (F4 T10, C48)
 
 `interface.cc` `interface_element()`, output-records block: the status
-array is now a `long int` buffer (`get_new_int(n_intpnt)`), filled with
+array is now a `long int` buffer (`get_new<long int>(n_intpnt)`), filled with
 `-CLOSED` / `-OPENED` (negative enum, so the printer writes `-closed` /
 `-opened` like the Professional) and PUT as the integer array
 (`db(..., rec_status, ddum, n_intpnt, ..., PUT)`) for VERSION_NORMAL and
-VERSION_NEW. The five output buffers come from `get_new_dbl` /
-`get_new_int` (`new[]`) and are now released with `delete[]` instead of
+VERSION_NEW. The five output buffers come from `get_new<double>` /
+`get_new<long int>` (`new[]`) and are now released with `delete[]` instead of
 `free()`.
 
 Nothing reads the record back: `database.cc` marks it `print_only`, the

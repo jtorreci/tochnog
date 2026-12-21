@@ -10,7 +10,7 @@ or node inside `parallel_sys_routine` loops.
 | Idiom | Count |
 |---|---|
 | `x[DATA_ITEM_SIZE]` stack buffer | 210 (about 81 hot, 129 cold) |
-| `get_new_int/dbl(DATA_ITEM_SIZE)` + `delete[]` | about 80 (cold) |
+| `get_new<long int / double>(DATA_ITEM_SIZE)` + `delete[]` | about 80 (cold) |
 | `db_get` / `db_get_if_exists` / `db_get_check` (caller buffer) | 1921 |
 | `db_get_vec<T>` / `db_get_vec_if_exists<T>` | 37 |
 | `db_int` / `db_dbl` pointers into the storage | 567 |
@@ -72,3 +72,16 @@ values whatever the stored length, `mesh_remove.cc` `list` (reads
 `list[1]` with a one-value record) and the static per-set state of
 `print_hi.cc` / `print_gi.cc`. The list with reasons is in the C209 log
 (L17).
+
+## Allocation and array helpers (T8, 2026-12-21)
+
+- `get_new<T>( n )` (`tochnog.h`) replaces `get_new_int`, `get_new_dbl`,
+  `get_new_char` and `get_new_int_short`: `new T[n]`, at least one
+  element, released with `delete[]`. A failed allocation throws
+  `std::bad_alloc` as before (the old `NULL` check and the
+  `USE_EXCEPTIONS` branch could never run).
+- `array_set( ptr, value, n )` and `array_move( from, to, n )` are one
+  inline template each instead of the `long int` / `double` overloads.
+  The value type comes from the array, so `array_set( ddum, 0, n )`
+  still fills a `double` array with `0.`; mixing array types in
+  `array_move` does not compile.

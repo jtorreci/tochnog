@@ -10,7 +10,7 @@
 ## Root cause (A): unused dense matrix
 
 Commit `5b7bb8b` (2026-08-30) added a dense `n x n` matrix `mat_dense`
-(plus `ipiv_dense`) to every solve, allocated with `get_new_dbl` and
+(plus `ipiv_dense`) to every solve, allocated with `get_new<double>` and
 zero-filled with `array_set`, and filled it in the element and node loops
 "for the Bi-CG retry". Its only reader was the `else` branch of the retry
 (`dgesv_` when `mat` is NULL), but the band matrix `mat` was always

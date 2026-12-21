@@ -256,8 +256,8 @@ long int groundflow_phreatic_level_multiple_find_element( long int elnum )
   db_max_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, max_multiple, VERSION_NORMAL, GET );
   if ( max_multiple<0 ) return -1;
 
-  nodes = get_new_int(MNOL);
-  el = get_new_int(MNOL+1);
+  nodes = get_new<long int>(MNOL);
+  el = get_new<long int>(MNOL+1);
   for ( imult=0; imult<=max_multiple && found<0; imult++ ) {
     if ( !db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult, VERSION_NORMAL ) )
       continue;

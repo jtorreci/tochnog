@@ -654,7 +654,7 @@ page lists its own in "Differences with the Professional version".
 
 ## GENERATED ELEMENT_INTPNT_DOF INIT (2026-10-05)
 
-- [generated_element_dof_init](generated_element_dof_init.md) — `generate.cc` `generate_spring()`, `generate_beam_truss()`, `generate_interface()`, `generate_interface_triangle()`: the `tmp_element_dof` template written as the `ELEMENT_INTPNT_DOF` record of every generated element came from the uninitialized `get_new_dbl()`; now zeroed with `array_set()` as `create.cc` `create_element()` does. Removes the run-to-run `e-3xx` garbage in the printed `element_dof` (gen1, genbeam1, iface_gen*, conspr3, genera1/2, ho_othr1, spring2/3/5); results unchanged (A/B: only `element_dof` lines differ).
+- [generated_element_dof_init](generated_element_dof_init.md) — `generate.cc` `generate_spring()`, `generate_beam_truss()`, `generate_interface()`, `generate_interface_triangle()`: the `tmp_element_dof` template written as the `ELEMENT_INTPNT_DOF` record of every generated element came from the uninitialized `get_new<double>()`; now zeroed with `array_set()` as `create.cc` `create_element()` does. Removes the run-to-run `e-3xx` garbage in the printed `element_dof` (gen1, genbeam1, iface_gen*, conspr3, genera1/2, ho_othr1, spring2/3/5); results unchanged (A/B: only `element_dof` lines differ).
 
 ## BUILD_SAFE SUITE (2026-10-05)
 

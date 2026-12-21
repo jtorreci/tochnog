@@ -206,7 +206,7 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   // --- read the records of this icontrol ---------------------------
   if ( is_line ) {
-    coordinates = get_new_dbl(DATA_ITEM_SIZE);
+    coordinates = get_new<double>(DATA_ITEM_SIZE);
     db_get( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, coordinates,
       ncoord );
     if ( ncoord%ndim!=0 || ncoord<2*ndim )
@@ -250,7 +250,7 @@ static void print_dof_line_point( long int icontrol, long int task,
     npoints = n;
   }
   else {
-    coordinates = get_new_dbl(DATA_ITEM_SIZE);
+    coordinates = get_new<double>(DATA_ITEM_SIZE);
     db_get( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol, coordinates,
       ncoord );
     if ( ncoord<ndim ) db_error( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol );
@@ -266,17 +266,17 @@ static void print_dof_line_point( long int icontrol, long int task,
   db_get( TIME_CURRENT, 0, &time_current, ldum );
 
   // --- interpolate the dofs at every point -------------------------
-  point = get_new_dbl(MDIM);
-  point_coords = get_new_dbl(npoints*MDIM);
-  point_dof = get_new_dbl(npoints*MUKNWN);
-  point_found = get_new_int(npoints);
+  point = get_new<double>(MDIM);
+  point_coords = get_new<double>(npoints*MDIM);
+  point_dof = get_new<double>(npoints*MUKNWN);
+  point_found = get_new<long int>(npoints);
   ncalcul = 0;
   if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
-    point_dof_calcul = get_new_dbl(npoints*ncalcul);
+    point_dof_calcul = get_new<double>(npoints*ncalcul);
   }
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_get( DOF_LABEL, 0, dof_label, ldum );
 
   for ( ipoint=0; ipoint<npoints; ipoint++ ) {

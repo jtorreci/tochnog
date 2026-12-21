@@ -29,12 +29,12 @@
 - The switch is a LOCAL variable in `input.cc` defaulting to `-YES`, NOT a
   global: the default active state comes from the `-YES` initializer, not from
   `initia.cc`. If the keyword is absent, `GET_IF_EXISTS` leaves it at `-YES`.
-- Allocation `get_new_int(1+MNOL)` is per call; freed with `delete[] el`.
+- Allocation `get_new<long int>(1+MNOL)` is per call; freed with `delete[] el`.
 
 ## Dependencias externas
 
 Uses the database layer (`db()`, `db_active_index()`, `db_max_index()`) and
-the memory allocator `get_new_int()`. No external libraries.
+the memory allocator `get_new<long int>()`. No external libraries.
 
 ## Parámetros hardcodeados / refactorizaciones pendientes
 

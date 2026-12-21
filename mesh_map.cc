@@ -146,7 +146,7 @@ static void mesh_map_element_put( long int element, long int el[],
   db_delete_index( ELEMENT, element, VERSION_NORMAL );
   db_put( ELEMENT, element, el, length );
   if ( mnolnuknwn>0 ) {
-    double *zeros = get_new_dbl( mnolnuknwn );
+    double *zeros = get_new<double>( mnolnuknwn );
     array_set( zeros, 0., mnolnuknwn );
     db( ELEMENT_INTPNT_DOF, element, &zero, zeros, mnolnuknwn,
       VERSION_NORMAL, PUT );
@@ -194,7 +194,7 @@ void mesh_map( long int first_of_control )
   }
 
   // the nodes the current elements use: they keep their dofs on a map back
-  used = get_new_int( 1+max_used );
+  used = get_new<long int>( 1+max_used );
   array_set( used, 0, 1+max_used );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -203,10 +203,10 @@ void mesh_map( long int first_of_control )
   }
 
   if ( nuknwn>0 ) {
-    dof = get_new_dbl( nuknwn );
-    dof_start_refined = get_new_dbl( nuknwn );
-    corner_dof = get_new_dbl( 8*nuknwn );
-    corner_dof_start_refined = get_new_dbl( 8*nuknwn );
+    dof = get_new<double>( nuknwn );
+    dof_start_refined = get_new<double>( nuknwn );
+    corner_dof = get_new<double>( 8*nuknwn );
+    corner_dof_start_refined = get_new<double>( 8*nuknwn );
   }
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;

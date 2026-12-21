@@ -59,9 +59,9 @@ class BandLuSolver : public LinearSolver {
     ldmat_ = 2*kl_ + ku_ + 1;
     long int lmat = ldmat_*n_;
     if ( n_>0 ) {
-      mat_ = get_new_dbl( lmat );
+      mat_ = get_new<double>( lmat );
       array_set( mat_, 0., lmat );
-      ipiv_ = get_new_int( n_ );
+      ipiv_ = get_new<long int>( n_ );
       array_set( ipiv_, 0, n_ );
     }
   }
@@ -138,15 +138,15 @@ class SparseListSolver : public LinearSolver {
   void setup( long int n, long int band ) {
     (void) band;
     n_ = n;
-    nnz_ = get_new_int_short( n_ );
-    length_ = get_new_int_short( n_ );
+    nnz_ = get_new<int>( n_ );
+    length_ = get_new<int>( n_ );
     value_ = new double * [n_];
     member_ = new int * [n_];
     for ( long int i=0; i<n_; i++ ) {
       nnz_[i] = 0;
       length_[i] = INITIAL_SIZE_LIST;
-      member_[i] = get_new_int_short( INITIAL_SIZE_LIST );
-      value_[i] = get_new_dbl( INITIAL_SIZE_LIST );
+      member_[i] = get_new<int>( INITIAL_SIZE_LIST );
+      value_[i] = get_new<double>( INITIAL_SIZE_LIST );
       array_set( value_[i], 0., INITIAL_SIZE_LIST );
     }
   }
@@ -180,8 +180,8 @@ class SparseListSolver : public LinearSolver {
     }
     if ( index<0 ) {
       if ( nnz_[list]+1>length_[list] ) {
-        int *int_ptr = get_new_int_short( 2*length_[list] );
-        double *dbl_ptr = get_new_dbl( 2*length_[list] );
+        int *int_ptr = get_new<int>( 2*length_[list] );
+        double *dbl_ptr = get_new<double>( 2*length_[list] );
         for ( i=0; i<length_[list]; i++ ) {
           int_ptr[i] = member_[list][i];
           dbl_ptr[i] = value_[list][i];
@@ -218,9 +218,9 @@ class SuperLuSolver : public SparseListSolver {
     int superlu_nnz = 0, *superlu_asub=NULL, *superlu_xa=NULL;
     double *superlu_A=NULL;
     for ( jl=0; jl<n_; jl++ ) superlu_nnz += nnz_[jl];
-    superlu_A = get_new_dbl(superlu_nnz);
-    superlu_asub = get_new_int_short(superlu_nnz);
-    superlu_xa = get_new_int_short(n_+1);
+    superlu_A = get_new<double>(superlu_nnz);
+    superlu_asub = get_new<int>(superlu_nnz);
+    superlu_xa = get_new<int>(n_+1);
     for ( i=0; i<superlu_nnz; i++ ) superlu_A[i] = 0.;
     for ( i=0; i<superlu_nnz; i++ ) superlu_asub[i] = 0;
     for ( i=0; i<n_+1; i++ ) superlu_xa[i] = 0;
@@ -268,7 +268,7 @@ class PetscSolver : public SparseListSolver {
   long int kind() const { return LINEAR_SOLVER_PETSC; }
   const char *name() const { return "PETSc"; }
   void setup( long int n, long int band ) {
-    solve_solution = get_new_dbl( n );
+    solve_solution = get_new<double>( n );
     array_set( solve_solution, 0., n );
     SparseListSolver::setup( n, band );
   }

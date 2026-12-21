@@ -33,7 +33,7 @@ fix, F0 T6, 2026-10-05).
   per component (`iuknwn + k*nder_`, `iuknwn + stress_indx(kk,ll)*nder_`).
   This is the layout documented in the user manual
   (`control_print_dof.md`: one line per node per dof component).
-- Not a `get_new_dbl()` initialization defect (the expected pattern of
+- Not a `get_new<double>()` initialization defect (the expected pattern of
   `a32ea74`): the garbage came from an out-of-bounds read of the
   database array, so zero-initializing a buffer would not have fixed it.
 

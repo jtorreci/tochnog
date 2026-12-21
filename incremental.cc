@@ -268,7 +268,7 @@ void incremental_driver_run( void )
     db_max_index( INCREMENTAL_DRIVER, nexp_max, VERSION_NORMAL, GET );
     if ( nexp_max < 0 )
       incdrv_error( "no incremental_driver experiment record." );
-    combined = get_new_int( 1 );
+    combined = get_new<long int>( 1 );
     for ( iexp=0; iexp<=nexp_max; iexp++ ) {
       if ( !db_active_index( INCREMENTAL_DRIVER, iexp, VERSION_NORMAL ) )
         continue;
@@ -292,7 +292,7 @@ void incremental_driver_run( void )
     if ( !db_active_index( INCREMENTAL_DRIVER_COMBINED, icomb,
         VERSION_NORMAL ) ) continue;
     length = db_len( INCREMENTAL_DRIVER_COMBINED, icomb, VERSION_NORMAL );
-    combined = get_new_int( length );
+    combined = get_new<long int>( length );
     db_get( INCREMENTAL_DRIVER_COMBINED, icomb, combined, length );
     nexp = length;
     if ( nexp < 1 ) {
@@ -388,7 +388,7 @@ void incremental_driver_run( void )
           "check incremental_driver_experiment_time for experiment", iexp );
       ntab = db_len( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp,
         VERSION_NORMAL );
-      ttab = get_new_dbl( ntab );
+      ttab = get_new<double>( ntab );
       db_get( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp, ttab, ntab );
       if ( ntab<2 || ntab%2!=0 )
         incdrv_error_long(

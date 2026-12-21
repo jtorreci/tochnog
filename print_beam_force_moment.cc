@@ -202,8 +202,8 @@ void print_beam_force_moment( long int icontrol, long int task )
       db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH, icontrol );
   }
 
-  el = get_new_int(MAXIMUM_NODE+1);
-  nodes = get_new_int(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
 
   // pass 1: count the crossed elements (no file is written if none)
@@ -245,9 +245,9 @@ void print_beam_force_moment( long int icontrol, long int task )
     strcat( filename, str );
   }
 
-  key = get_new_dbl(n);
-  val = get_new_dbl(13*n);
-  idx = get_new_int(n);
+  key = get_new<double>(n);
+  val = get_new<double>(13*n);
+  idx = get_new<long int>(n);
 
   // pass 2: collect the lines, key = distance from the cut start point
   n = 0;

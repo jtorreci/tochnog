@@ -58,8 +58,8 @@ void print_interface_stress( long int icontrol, long int task )
     len = sqrt( dx*dx + dy*dy );
   }
 
-  el = get_new_int(MAXIMUM_NODE+1);
-  nodes = get_new_int(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
 
   // 3D filter: only interface elements whose middle lies in the geometry

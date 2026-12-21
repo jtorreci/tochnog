@@ -40,11 +40,11 @@ void nod_nod( long int version )
   db_max_index( ELEMENT, max_element, version, GET );
 
   length = 1+max_node;
-  active_node = get_new_int( length );
-  nelement = get_new_int( length );
-  nnode = get_new_int( length );
-  length_node_element = get_new_int( length );
-  length_node_node = get_new_int( length );
+  active_node = get_new<long int>( length );
+  nelement = get_new<long int>( length );
+  nnode = get_new<long int>( length );
+  length_node_element = get_new<long int>( length );
+  length_node_node = get_new<long int>( length );
   node_element = new long int * [length];
   node_node = new long int * [length];
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -53,8 +53,8 @@ void nod_nod( long int version )
     nnode[inod] = 0;
     length_node_element[inod] = INITIAL_SIZE;
     length_node_node[inod] = INITIAL_SIZE;
-    node_element[inod] = get_new_int(INITIAL_SIZE);
-    node_node[inod] = get_new_int(INITIAL_SIZE);
+    node_element[inod] = get_new<long int>(INITIAL_SIZE);
+    node_node[inod] = get_new<long int>(INITIAL_SIZE);
     array_set( node_element[inod], 0, INITIAL_SIZE );
     array_set( node_node[inod], 0, INITIAL_SIZE );
   }                            
@@ -166,14 +166,14 @@ void nod_nod( long int version )
         active_node[inod] = 1;
         if ( !array_member(node_element[inod],element,nelement[inod],ldum) ) {
           if ( nelement[inod]>length_node_element[inod]-1 ) {
-            int_ptr = get_new_int( length_node_element[inod] );
+            int_ptr = get_new<long int>( length_node_element[inod] );
             for ( i=0; i<length_node_element[inod]; i++ ) {
               int_ptr[i] = node_element[inod][i];
             }
             delete[] node_element[inod];
             old_length = length_node_element[inod];
             length_node_element[inod] += INITIAL_SIZE;
-            node_element[inod] = get_new_int( length_node_element[inod] );
+            node_element[inod] = get_new<long int>( length_node_element[inod] );
             array_set( node_element[inod], 0, length_node_element[inod] );
             for ( i=0; i<old_length; i++ ) {
               node_element[inod][i] = int_ptr[i];
@@ -194,14 +194,14 @@ void nod_nod( long int version )
           }
           if ( jnod!=inod && !allready_present ) {
             if ( nnode[inod]>length_node_node[inod]-1 ) {
-              int_ptr = get_new_int( length_node_node[inod] );
+              int_ptr = get_new<long int>( length_node_node[inod] );
               for ( i=0; i<length_node_node[inod]; i++ ) {
                 int_ptr[i] = node_node[inod][i];
               }
               delete[] node_node[inod];
               old_length = length_node_node[inod];
               length_node_node[inod] += INITIAL_SIZE;
-              node_node[inod] = get_new_int( length_node_node[inod] );
+              node_node[inod] = get_new<long int>( length_node_node[inod] );
               array_set( node_node[inod], 0, length_node_node[inod] );
               for ( i=0; i<old_length; i++ ) {
                 node_node[inod][i] = int_ptr[i];

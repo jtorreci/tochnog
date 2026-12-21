@@ -1027,7 +1027,7 @@ static void msf_element_contribution_2d( long int element, long int name,
 
   // element nodes: coordinates + the recovered nodal stresses (the
   // fallback source, see below)
-  el = get_new_int(DATA_ITEM_SIZE);
+  el = get_new<long int>(DATA_ITEM_SIZE);
   db_get( ELEMENT, element, el, length_el );
   nnol = length_el - 1;
   for ( inol=0; inol<nnol; inol++ ) {
@@ -1364,7 +1364,7 @@ static void msf_calculate_node_2d( long int inod, double result[] )
   array_set( sum, 0., 9 );
   ncontrib = has_avg = has_prim = 0;
 
-  groups = get_new_int(DATA_ITEM_SIZE);
+  groups = get_new<long int>(DATA_ITEM_SIZE);
   db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups,
     ngroups );
   array_set( reference, 0., DATA_ITEM_SIZE );
@@ -1381,7 +1381,7 @@ static void msf_calculate_node_2d( long int inod, double result[] )
     nvalues );
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
-  el = get_new_int(DATA_ITEM_SIZE);
+  el = get_new<long int>(DATA_ITEM_SIZE);
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
@@ -1649,7 +1649,7 @@ static void msf_element_contribution_3d( long int element, long int name,
 
   // element nodes: coordinates + the recovered nodal stresses (the
   // fallback source, see below)
-  el = get_new_int(DATA_ITEM_SIZE);
+  el = get_new<long int>(DATA_ITEM_SIZE);
   db_get( ELEMENT, element, el, length_el );
   nnol = length_el - 1;
   for ( inol=0; inol<nnol; inol++ ) {
@@ -2198,7 +2198,7 @@ static void msf_calculate_node_3d( long int inod, double result[] )
   array_set( sum, 0., 16 );
   ncontrib = has_avg = has_prim = 0;
 
-  groups = get_new_int(DATA_ITEM_SIZE);
+  groups = get_new<long int>(DATA_ITEM_SIZE);
   db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups,
     ngroups );
   array_set( reference, 0., DATA_ITEM_SIZE );
@@ -2217,13 +2217,13 @@ static void msf_calculate_node_3d( long int inod, double result[] )
   if ( db_active_index(
        POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0,
        VERSION_NORMAL ) ) {
-    thick_switch = get_new_int( ngroups<1 ? 1 : ngroups );
+    thick_switch = get_new<long int>( ngroups<1 ? 1 : ngroups );
     db_get( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0,
       thick_switch, nvalues );
   }
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
-  el = get_new_int(DATA_ITEM_SIZE);
+  el = get_new<long int>(DATA_ITEM_SIZE);
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
@@ -2322,11 +2322,11 @@ static void pef_element_internal_forces_pol( long int element,
     axisymmetric=-NO;
   double xyz[MDIM*MNOL], radius=0., vol=0., sig=0.,
     save_shape_factor=check_element_shape_factor;
-  double *h = get_new_dbl( MPOINT*MNOL );
-  double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-  double *volume = get_new_dbl( MPOINT );
+  double *h = get_new<double>( MPOINT*MNOL );
+  double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+  double *volume = get_new<double>( MPOINT );
 
   db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   for ( inol=0; inol<nnol; inol++ )
@@ -2441,8 +2441,8 @@ void post_element_force_calculate( void )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
 
-  node_force = get_new_dbl( (max_node+1)*MDIM );
-  pef_scratch = get_new_dbl( MPOINT*nuknwn );
+  node_force = get_new<double>( (max_node+1)*MDIM );
+  pef_scratch = get_new<double>( MPOINT*nuknwn );
 
   for ( ipef=0; ipef<=max_pef; ipef++ ) {
 
@@ -2625,7 +2625,7 @@ void post_element_force_calculate( void )
 
           // the density of the element (the same getter as the momentum
           // assembly; dof array from the copied post-close state)
-          double *unkn = get_new_dbl( nnol*nuknwn );
+          double *unkn = get_new<double>( nnol*nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             node = el[1+inol];
             double *ndof = db_dbl( NODE_DOF, node, VERSION_NORMAL );
@@ -2806,7 +2806,7 @@ void post_element_force_calculate( void )
 
     // the geometry-restricted section nodes (manual 6.929: the INITIAL
     // node location on the geometry), computed once per record
-    long int *pef_node_ok = get_new_int( max_node+1 );
+    long int *pef_node_ok = get_new<long int>( max_node+1 );
     for ( inod=0; inod<=max_node; inod++ ) {
       pef_node_ok[inod] = db_active_index( NODE, inod, VERSION_NORMAL );
       if ( pef_node_ok[inod] && db_active_index(
@@ -2834,12 +2834,12 @@ void post_element_force_calculate( void )
     // the plain sum of both sides cancels to that nodal load, 33.3).
     // One side only (a boundary section): that side's resultant, as
     // before.
-    double *node_force_minus = get_new_dbl( (max_node+1)*MDIM );
+    double *node_force_minus = get_new<double>( (max_node+1)*MDIM );
     array_set( node_force_minus, 0., (max_node+1)*MDIM );
     // C84-REFUSE (2026-12-01): the nodal moments the beams exert on the
     // section nodes, per side (global axes; 2D: about z)
-    double *node_moment = get_new_dbl( (max_node+1)*MDIM );
-    double *node_moment_minus = get_new_dbl( (max_node+1)*MDIM );
+    double *node_moment = get_new<double>( (max_node+1)*MDIM );
+    double *node_moment_minus = get_new<double>( (max_node+1)*MDIM );
     array_set( node_moment, 0., (max_node+1)*MDIM );
     array_set( node_moment_minus, 0., (max_node+1)*MDIM );
     long int pef_has_plus = 0, pef_has_minus = 0;
@@ -3184,7 +3184,7 @@ void post_element_force_calculate( void )
     long int need = ( max_node+1 )*nuknwn;
     if ( need>pef_vel_prev_len ) {
       delete[] pef_vel_prev;
-      pef_vel_prev = get_new_dbl( need );
+      pef_vel_prev = get_new<double>( need );
       pef_vel_prev_len = need;
       // C25 (F4 T6f LOW queue): a node inactive now and active later
       // must read a zero previous velocity, not uninitialized memory

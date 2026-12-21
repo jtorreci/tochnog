@@ -241,3 +241,8 @@ asked before the first commit that crosses the budget.
   ~0.015 s of 15 s. filter() (filter.cc, 4 buffers per call, from print_database): 19 M allocations in the foundation
   model = ~0.2 s of ~24 s. interface_element (interface.cc): 200 calls. T7 discarded as performance work; any later
   change to these buffers is a style-consistency item (T12 rule), not performance.
+- T8a (get_new<T>, array_set / array_move templates): tochnog.h holds get_new<T> and one inline template each for
+  array_set / array_move; get_new_int / get_new_dbl / get_new_char / get_new_int_short and the math.cc overloads
+  removed, 600 call sites renamed mechanically. Checks: clean build, unit tests 33 + 8 passed (4 new helper checks),
+  suite 1988 OK / 226 runs, audit exit 0, baseline: 61 differing paths, all .flavia.msh, the C219 meshes (serA
+  predates C219); nothing else differs.

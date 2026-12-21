@@ -198,7 +198,7 @@ static void mesh_gid_check( void )
   }
 
     // one number of elements for each line of a structured surface (6.850)
-  ival = get_new_int( DATA_ITEM_SIZE );
+  ival = get_new<long int>( DATA_ITEM_SIZE );
   max = mesh_gid_max( MESH_GID_SURFACE_STRUCTURED_NEL );
   for ( index=0; index<=max; index++ ) {
     n = mesh_gid_ints( MESH_GID_SURFACE_STRUCTURED_NEL, index, ival );
@@ -276,8 +276,8 @@ static void mesh_gid_write( FILE *fp )
     *conditions_type[3] = { "POINT", "LINE", "SURFACES" },
     *conditions_label[3] = { "point", "line", "surface" };
 
-  ival = get_new_int( DATA_ITEM_SIZE );
-  nval = get_new_int( DATA_ITEM_SIZE );
+  ival = get_new<long int>( DATA_ITEM_SIZE );
+  nval = get_new<long int>( DATA_ITEM_SIZE );
 
   fprintf( fp, "Mescape Files SaveAs -geoversion:current -- mesh_gid.gid\n" );
   fprintf( fp, "Mescape Data Defaults ProblemType yes tochnog\n" );
