@@ -80,6 +80,32 @@ bound of what removing them could save):
 Below 1 % in every model, so these buffers stay as they are. A later change
 would be for style consistency (`buffer_style.md`), not performance.
 
+## db_number name index (T10)
+
+`db_number()` (`database.cc`) turns an input word into a data number. The
+input reader calls it for every word, also for every data value, to see
+whether the word starts the next record (`input.cc`
+`last_data_value = ( db_number(str)>=0 )`). It compared the word with every
+name of the `name[MDAT]` table, so a value word cost a full scan.
+
+- Since T10 `db_initialize()` ends with `db_name_index_build()`: a
+  file-static `std::unordered_map<std::string,long int>` from name to
+  data number, built once (the names do not change after
+  `db_initialize()`, which runs once per run). `emplace` keeps the first
+  data number of a repeated name, the one the linear search returned.
+- Before `db_initialize()` (`db_name_index_ready` 0) the linear search is
+  kept. The aliases before and the translations after the table lookup
+  (`mesh`, `nonlocal`, `force_edge_*`, ...) are unchanged.
+- `db_calcul_name_code()` (post_calcul names, one caller) was not changed:
+  it runs only for `-calcul` words and scans a short table.
+
+Measured (2026-12-21) on a 2D input of 40401 `node` and 40000 `element`
+records and no time step: 4.00 / 4.06 s before, 2.75 / 2.72 s after (about
+16 us saved per record; same output). The corpus inputs (at most 43 KB) do not show it.
+The test `tests/unit/db_api_test.cc` checks that `db_number` of every name
+gives the first data number of that name, plus the aliases and unknown
+words.
+
 ## Pending
 
 - The remaining per-call cost of `get_group_data` is the final `db()`

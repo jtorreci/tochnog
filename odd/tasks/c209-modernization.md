@@ -60,7 +60,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | discarded (measured < 1 %, L19) | |
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline (T8a), delegated writer (T8b, context backstop) | done, verified | `775b8d7`, `b2620ad` |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | done | see L20 |
-| T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
+| T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | done (`db_number` only) | see L21 |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
 | T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
 | T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | delegated writer | done | `9e7293e`, `bfcc9f1`, see L17 |
@@ -267,3 +267,12 @@ asked before the first commit that crosses the budget.
   base build (characterization) and after the change. Clean build: suite 1990 OK / 0 FALLO, runs 226/226, unit tests
   33 + 8 + 15, audit 0, baseline identical to T8a on 2181 inputs. Risk: none (output pinned by the unit test and the
   corpus baseline).
+- L21 2026-12-21 owner: "si, arrancá con T10", then after the measurement "si, implementalo". Measured on a synthetic 2D
+  input (40401 `node` + 40000 `element` records, no step): `db_number` scans `name[MDAT]` for every input word (value
+  words included, to detect the next record); a hash prototype took 4.2 s to 2.8 s. Implemented: `database.cc`
+  `db_name_index_build()` at the end of `db_initialize()`, file-static `std::unordered_map` name -> first data number,
+  linear search kept before `db_initialize()`; aliases and translations unchanged. `db_calcul_name_code` not changed
+  (one caller, short table). Test: `tests/unit/db_api_test.cc` +6 checks (every name = first data number, record
+  names, `mesh` alias, `force_edge` translation, unknown words). Clean build: suite 1990 OK / 0 FALLO, runs 226/226,
+  unit 39 + 8 + 15, audit 0, baseline identical to T8a on 2181 inputs; big input 4.00 / 4.06 s -> 2.75 / 2.72 s, same
+  output. Risk: none (the index is checked against the linear search for every name; corpus output identical).
