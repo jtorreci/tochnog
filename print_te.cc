@@ -137,7 +137,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
         }
       }
       for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-        strcpy( outname, post_calcul_names[icalcul] );
+        strcpy( outname, post_calcul_name(icalcul) );
         out << ", \"" << outname << "\" ";
       }
     }

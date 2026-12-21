@@ -35,7 +35,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
     ieigen=0, neigen=0, eigen_mode=0,
     control_print_plotmtv_mesh=0, swit=0, ldum=0, idum[1], 
     *dof_principal=NULL, *dof_label=NULL, *el=NULL, 
-    *nodes=NULL, *curve_nodes=NULL, *post_calcul_scal_vec_mat=NULL;
+    *nodes=NULL, *curve_nodes=NULL;
   double time_current=0., ddum[1], work[MDIM], node[MDIM], 
     *control_eigen_values=NULL, *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
@@ -52,12 +52,12 @@ void print_plotmtv( long int icontrol, long iarg[] )
   el = get_new_int(MNOL+1);
   nodes = get_new_int(MNOL);
   curve_nodes = get_new_int(MCURVE*MNOL);
-  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
   control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
 
-  db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, ddum, ncalcul, 
-     VERSION_NORMAL, GET_IF_EXISTS );
+  std::vector<long int> post_calcul_scal_vec_mat =
+    db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+  ncalcul = post_calcul_scal_vec_mat.size();
   db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
@@ -185,12 +185,12 @@ void print_plotmtv( long int icontrol, long iarg[] )
       if      ( print_unknown )
         out << db_name(dof_label[iuknwn]);
       else if ( print_calcul_unknown )
-        out << "calcul " << post_calcul_names[icalcul];
+        out << "calcul " << post_calcul_name(icalcul);
       else if ( print_eigen_unknown )
         out << "eigen mode " << control_eigen_values[eigen_mode] << 
           " for " << db_name(dof_label[iuknwn]);
       else if ( print_calcul_vector ) {
-        strcpy( str, post_calcul_names[icalcul] );
+        strcpy( str, post_calcul_name(icalcul) );
         length = strlen( str );
         str[length-1] = '\0';
         out << str;
@@ -515,7 +515,6 @@ void print_plotmtv( long int icontrol, long iarg[] )
   delete[] el;
   delete[] nodes;
   delete[] curve_nodes;
-  delete[] post_calcul_scal_vec_mat;
   delete[] control_eigen_values;
   delete[] node_eigen;
 

@@ -435,15 +435,14 @@ void print_frd( long int icontrol, long int task )
 
   // 4: post_calcul values
   {
-    long int ncalcul=0, scal_vec_mat[MCALCUL];
-    if ( db_active_index( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL ) )
-      db( POST_CALCUL_SCAL_VEC_MAT, 0, scal_vec_mat, ddum, ncalcul,
-        VERSION_NORMAL, GET );
+    std::vector<long int> scal_vec_mat =
+      db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+    long int ncalcul = scal_vec_mat.size();
     for ( long int icalcul=0; icalcul<ncalcul; icalcul++ ) {
       char dname[9], comp[1][9];
       long int k=0;
-      for ( ; k<8 && post_calcul_names[icalcul][k]!='\0'; k++ )
-        dname[k] = toupper( post_calcul_names[icalcul][k] );
+      for ( ; k<8 && post_calcul_name(icalcul)[k]!='\0'; k++ )
+        dname[k] = toupper( post_calcul_name(icalcul)[k] );
       dname[k] = '\0';
       strncpy( comp[0], dname, 2 ); comp[0][2] = '\0';
       block( dname, 1, comp, one, zero, [&]( long int n, long int ) {

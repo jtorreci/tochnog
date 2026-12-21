@@ -44,7 +44,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 |---|---|---|---|---|---|
 | T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
 | T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `d3417b4` (L6, L7) |
-| T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | pending | |
+| T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | done | RED/GREEN L9, commit below |
 | T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
 | T6 | S5 | F3: `get_group_data` dependency index, timing before / after | inline | pending | |
@@ -63,8 +63,9 @@ asked before the first commit that crosses the budget.
 
 | Slice | Tasks | Commits | Changed lines | Status |
 |---|---|---|---|---|
-| 1 | T1 | `d9f4dbe` | 453 | ready, awaiting push / merge approval |
-| 2 | T2 | `1925c3d`, `d3417b4` | 414 | ready after slice 1, awaiting approval |
+| 1 | T1 | `d9f4dbe` | 453 | merged `3c10ad4` |
+| 2 | T2 | `1925c3d`, `d3417b4` | 414 | merged `a9a14ab` |
+| 3 | T3 | below | see stat | ready after verifier |
 
 ## Log
 
@@ -123,4 +124,17 @@ asked before the first commit that crosses the budget.
   the code they test). Both slightly over the 400 budget: size exception noted, not split further. This repo
   merges branches locally (no GitHub pull requests): each slice is a `--no-ff` merge into master after owner
   approval; later tasks start from master after the previous slice is merged.
-- Next: push / merge slices 1 and 2 (owner approval), then T3 from master.
+- L9 (2026-12-21) T3 done on `feat/c209-t3-post-calcul` (from master `a9a14ab`). Names: `post_calcul_names`
+  arrays -> `initia.cc` vectors behind `post_calcul_name()`, `post_calcul_name_without_extension()`,
+  `post_calcul_name_set()`, `post_calcul_names_clear()` (never named / out of range reads "", never shrink, as the
+  arrays). `calculate()`: 20 registration blocks -> one helper `calcul_add_item`; `POST_CALCUL*` and
+  `*_DOF_CALCUL` records through `db_get_vec*` / `db_put`, no `MCALCUL` stack buffer left (also in the thread
+  loop `parallel_calcul_node`). Readers in 13 print files, `top.cc`, `post.cc` (`post_node_result` vector sized
+  by the summed record, filled under the existing lock). Kept: 300-pair input check and message, record
+  `data_length`s, `MCALCUL` caps of `print_node` / `print_dx` / `miscel` slot search. Generic any-record buffers
+  (`data.cc`, `error.cc`, `print_da`, `print_hi`, `print_el`, `repeat.cc`, `print_node` `dval`, `post_integrate`)
+  left for T5. RED: `tests/unit/post_calcul_names_test.cc` does not build against the T2 objects
+  (`post_calcul_names_clear` not declared). GREEN: 8 / 8, `db_api_test` 16 / 16. Clean build exit 0, audit exit 0.
+  Baseline gate: one thread, snapshot `snap1`: identical on 2181 inputs. Risk item 4 (thread loops
+  `parallel_calcul_node`, `parallel_post_node` changed): independent verifier.
+- Next: verifier of T3, then slice 3 (T3) push / merge with owner approval.

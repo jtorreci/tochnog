@@ -39,6 +39,7 @@
   `print_node.cc`, `print_hi.cc`, `print_da.cc`, `print_el.cc`, `error.cc`,
   `post.cc` (`post_node`, and the record `POST_NODE_RESULT`), `repeat.cc`,
   `data.cc`. New ones must do so too; `DATA_ITEM_SIZE` is not enough.
+  (Since C209 T3 new code reads with `db_get_vec()` instead, see below.)
 - `print_dx.cc` `field_names` had its two dimensions exchanged (100 names of
   1000 characters, checked against 1000 names): corrected.
 - Tests `post_calcul_items_many1` (27 values), `_many2` (810), `_many3` (99
@@ -66,6 +67,46 @@
   (DIVERGENCES `C138-MCALCUL`, class D).
 - Tests `post_calcul_items_pairs300` (node_dof_calcul = Professional to
   1e-13) and `post_calcul_items_pairs301_error`.
+
+## C209 T3: dynamic post_calcul buffers (2026-12-21)
+
+- The item names are no longer the fixed arrays
+  `post_calcul_names[MCALCUL][MCHAR]` (960 KB): `initia.cc` keeps two
+  `std::vector<std::string>` behind `post_calcul_name(i)`,
+  `post_calcul_name_without_extension(i)`, `post_calcul_name_set(i, name,
+  name_without_extension)` and `post_calcul_names_clear()` (`tochnog.h`).
+  The reading rules of the arrays are kept: an item never named reads as
+  `""` (also out of range, e.g. a `.dbs` read back before `calculate()`),
+  and the vectors grow but never shrink, so names of a former
+  `calculate()` with more items stay readable. Every reader (`print_*`,
+  `miscel.cc` target_item slots) calls the accessors.
+- `calculate()` (`calcul.cc`) registers each value with one local helper
+  `calcul_add_item(name, name_without_extension, scal_vec_mat)` (it was
+  20 copies of six lines); `POST_CALCUL_SCAL_VEC_MAT` and
+  `POST_CALCUL_UNKNOWN_OPERAT` are built in `std::vector`s and written
+  with `db_put()`. `POST_CALCUL`, `POST_CALCUL_MULTIPLY`, `POST_CALCUL_LIMIT`
+  and the nodal / post-point `*_DOF_CALCUL` records are read with
+  `db_get_vec*()`: no buffer of `MCALCUL` values remains on the stack
+  (`dof_calcul`, `ncalc`, `calcul`, `multiply_factor`, `limit_value`, the
+  per-thread buffer of `parallel_calcul_node()`).
+- The readers of these records use `db_get_vec*()` too: `print_g5.cc`,
+  `print_g6.cc`, `print_vt.cc`, `print_pl.cc`, `print_node.cc`,
+  `print_materi_stress_force.cc`, `print_gi.cc`, `print_gm.cc`,
+  `print_fr.cc`, `print_dx.cc`, `print_db.cc`, `print_dl.cc`, `top.cc`
+  (`pc_ival`). `post.cc` `post_node`: the summed values `post_node_result`
+  are a `std::vector<double>` as long as the summed record, the per-thread
+  `work` buffer a `db_get_vec()` result.
+- Unchanged: the 300-pair input limit and its message (`db()` PUT), the
+  `data_length` of the post_calcul records (`.dbs` and storage), the
+  `MCALCUL` caps of `print_node.cc` (files per print) and `print_dx.cc`
+  (`MAX_FIELD`), the `miscel.cc` slot search bound. The generic buffers
+  that read any record (`data.cc`, `error.cc`, `print_da.cc`,
+  `print_hi.cc`, `print_el.cc`, `repeat.cc`, `print_node.cc` `dval`,
+  `post.cc` `post_integrate`) still take `MCALCUL` values: C209 T5.
+- Verification: the outputs of the 2181 inputs of the suite and the sfnet
+  corpus are byte-identical to the previous build
+  (`scripts/output_baseline.sh`, one thread); unit test
+  `tests/unit/post_calcul_names_test.cc`.
 
 ## Pending
 

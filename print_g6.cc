@@ -87,7 +87,7 @@ long int print_gid_6( long int task, long int icontrol )
     max_element_old=-1, *old_node_numbers=NULL, *old_element_numbers=NULL,
     control_print_gid_mesh=0, idum[1],
     *dof_amount=NULL, *dof_label=NULL, *dof_type=NULL,
-    *post_calcul_scal_vec_mat=NULL, *dof_scal_vec_mat=NULL,
+    *dof_scal_vec_mat=NULL,
     *nodes=NULL, *el=NULL;
   double time_current=0., control_print_gid_time=0.,
      step_val=0., tmp=0., ddum[1], coord[MDIM],
@@ -113,7 +113,7 @@ long int print_gid_6( long int task, long int icontrol )
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
+  std::vector<long int> post_calcul_scal_vec_mat;
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
   element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);
@@ -581,13 +581,14 @@ for (int igroup=0; igroup<=max_group; igroup++)
 
       if ( !eigen_analysis && db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
 
-        db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat,
-          ddum, length_post_calcul_scal_vec_mat, VERSION_NORMAL, GET );
+        post_calcul_scal_vec_mat =
+          db_get_vec<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+        length_post_calcul_scal_vec_mat = post_calcul_scal_vec_mat.size();
 
     // write scalars, vectors and tensors for calculated data
         icalcul = idim = ready = 0;
         while ( !ready ) {
-          strcpy( outname, post_calcul_names_without_extension[icalcul] );
+          strcpy( outname, post_calcul_name_without_extension(icalcul) );
           // control_print_gid_dof_calcul: skip a post field not selected
           if ( !print_gid_post_selected( icalcul ) )
             outres.setstate( ios::failbit );
@@ -608,7 +609,7 @@ for (int igroup=0; igroup<=max_group; igroup++)
             outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\"\t"<<step_val<<" Vector OnNodes"<<endl;
             outres <<"ComponentNames " ;
             for ( idim=0; idim<MDIM; idim++ ) {
-              outres << "\""<<post_calcul_names[icalcul+idim]<<"\", \t";
+              outres << "\""<<post_calcul_name(icalcul+idim)<<"\", \t";
             }
           }
           else {
@@ -624,7 +625,7 @@ for (int igroup=0; igroup<=max_group; igroup++)
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
                 indx = icalcul + stress_indx(jdim,jdim-idim)*nder;
-                outres << "\""<<post_calcul_names[icalcul+idim]<<"\", \t";
+                outres << "\""<<post_calcul_name(icalcul+idim)<<"\", \t";
               }
             }
           }
@@ -677,7 +678,6 @@ for (int igroup=0; igroup<=max_group; igroup++)
   delete[] dof_amount;
   delete[] dof_label;
   delete[] dof_type;
-  delete[] post_calcul_scal_vec_mat;
   delete[] dof_scal_vec_mat;
   delete[] nodes;
   delete[] el;

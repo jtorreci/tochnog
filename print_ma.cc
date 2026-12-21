@@ -78,7 +78,7 @@ void print_matlab( void )
     strcat( unknown_name, str );
     ofstream unknown_out( unknown_name );
     unknown_out.precision(TN_PRECISION);
-    strcpy( unknown_name, post_calcul_names[icalcul] );
+    strcpy( unknown_name, post_calcul_name(icalcul) );
     strcat( unknown_name, "." );
     strcat( unknown_name, str );
     ofstream calcul_out( unknown_name );
@@ -126,7 +126,7 @@ void print_matlab( void )
     strcat( unknown_name, str );
     ofstream unknown_out( unknown_name, ios::app );
     unknown_out.precision(TN_PRECISION);
-    strcpy( unknown_name, post_calcul_names[icalcul] );
+    strcpy( unknown_name, post_calcul_name(icalcul) );
     strcat( unknown_name, "." );
     strcat( unknown_name, str );
     ofstream calcul_out( unknown_name, ios::app );
