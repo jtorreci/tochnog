@@ -62,7 +62,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
 | T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
-| T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | inline | pending | |
+| T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | delegated writer | done | `9e7293e`, `bfcc9f1`, see L17 |
 | T14 | S6, S7 | `MSTRING` define strings: per-define growing storage instead of 200 x 800 start-up allocations; `mstring` limit and messages kept | inline | done | see L16 |
 
 Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
@@ -191,4 +191,25 @@ asked before the first commit that crosses the budget.
   `std::vector<std::string>` per define, filled with `push_back`; start-up no longer allocates 200 x 800 `new char[60]`.
   `mstring_limit` / `MSTRING` check and messages unchanged (tests `mstring1`, `mstring_error1/2` pass). Clean build,
   suite 1983 OK / 226 runs, audit exit 0, baseline identical on 2181 inputs. Risk: none.
-- Next: T13 (cold code buffers).
+- L17 (2026-12-21) T13 on `feat/c209-t13-cold-buffers` (`9e7293e`, `bfcc9f1`). Rule 1 (exact size): 30 buffers
+  (`ELEMENT` `[1+MNOL]` in `post_element_force_calculate` and `renumbering`, the 11 `tendon_distribute` buffers
+  `[MTENDON]` / `[MTENDON*2*MDIM]` / `[MTENDON*MDIM]` / `[2]` / `[2*MDIM+1]`, `GROUP_TYPE` `[MTYPE]`, records of 2, 3, 6
+  and 24 values, `DOF_LABEL` `[MUKNWN]`). Rule 2 (`db_get_vec` / `db_get_vec_if_exists`): 78 buffers in 30 files; the
+  defaults the old code left in the buffer are explicit (`bounda_factor` padded with zeros, `-all` filter, factor 1,
+  `n_sub` 1, the one-value `control_mesh_extrude` GNU extension). 4 dead `get_new_*(DATA_ITEM_SIZE)` removed
+  (`create_element`, `data()` `reset_value_dof`, `print_gid_6` intersections). Left on purpose: hot code (`msf_*` per
+  node in `parallel_calcul_node`, `general()`, the `groundfl.cc` group-type helpers called from `interface.cc` /
+  `polynom.cc`); put / scratch buffers indexed by group or loop bound (`post.cc` summed items, `bounda.cc` `bf_sum`,
+  `mpc.cc` `vals`, `so.cc` `node_eigen`); truncation to `DATA_ITEM_SIZE` (`post.cc` force edge `values`); buffers
+  shared by run-time records (`data.cc` copy / clone / spatial, `mesh_gid.cc`, `top.cc` print `ival`, `filter.cc`,
+  `print_interface_stress.cc` `values`, `change.cc` `dval`); writes past the stored length before the put
+  (`tendon_split_element`, `element_distribute_values`, `print_dl.cc` `coordinates`); default-filled eigen buffers
+  indexed by computed offsets (`print_te`, `print_pl`, `print_gm`); the `print.cc` / `print_db.cc` filter (absent record:
+  length 0 with `-all` in `[0]`); geometry pairs handed to `geometry()` (reads two values whatever the stored length);
+  `mesh_remove.cc` `list` (`list[1]` read with a one-value record); `calcul_force.cc` validate `ival` (the `ELEMENT`
+  read overwrites the group list inside the element loop and the first buffer leaks: a latent bug, kept as is, to be
+  fixed in its own task); static per-set state (`print_hi.cc`, `print_gi.cc`). Checks: syntax and warning counts per
+  file equal to the base; clean build and suite 1983 OK / 226 runs; audit exit 0; baseline one thread `snap1`:
+  unit 1 and HEAD identical on 2181 inputs (a first HEAD run filled `/tmp`; rerun after freeing it). Risk: item 6 (no test pins a buffer size; covered by
+  the byte-identical baseline).
+- Next: owner push/merge of slice 6 (T12, T14, T13).

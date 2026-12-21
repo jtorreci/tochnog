@@ -42,3 +42,33 @@ or node inside `parallel_sys_routine` loops.
 | `SAFETY_SLIP_MPOINT` (10000) | input cap only: storage is resized to the real count (`db_data_length_put`, `safety_slip.cc:909`), buffers already heap | stays as the input cap; removing it accepts larger input (owner decision) |
 | `MSTRING` (800, `input.cc`) | define strings: 200 x 800 `new char[60]` at start-up (160000 allocations, about 9.6 MB) | done (T14): per-define growing `std::vector<std::string>`, `mstring` input limit and messages kept |
 | `MCALCUL_ITEM` (16) | not a buffer: values of one post_calcul item, growth step of the stored calcul records | stays |
+
+## Applied (T13, 2026-12-21)
+
+The rule was applied to the cold code (setup, mesh, control, print and
+once-per-step post code; `stress.cc`, `materi.cc`, the other hot kernels,
+`tendons()` and every function reached from a `parallel_*` routine were
+not touched):
+
+- rule 1, exact size: 30 buffers (`[1+MNOL]` for `ELEMENT`, `[MTENDON]`
+  and `[MTENDON*2*MDIM]` / `[MTENDON*MDIM]` in `tendon_distribute`,
+  `[MTYPE]` for `GROUP_TYPE`, `[2]` / `[3]` / `[6]` / `[24]` records,
+  `[MUKNWN]` for `DOF_LABEL`); a runtime length (`2*ndim+1`,
+  `MTENDON*2*ndim`) uses its `MDIM` bound;
+- rule 2, `db_get_vec` / `db_get_vec_if_exists`: 78 buffers in 30 files;
+  a default the old code left in the buffer is now explicit (`resize( 4,
+  0. )`, `push_back( -ALL )`, `1.` for a missing factor);
+- 4 dead `get_new_*(DATA_ITEM_SIZE)` allocations removed.
+
+Left on purpose (rule 3, or because a vector would change behaviour):
+scratch and put buffers indexed by group or loop bound, buffers shared by
+records chosen at run time (`data.cc`, `mesh_gid.cc`, `top.cc` print
+`ival`, `print_interface_stress.cc` `values`), buffers written past the
+stored length before the put (`tendon_split_element`,
+`element_distribute_values`, `print_dl.cc` `coordinates`), the
+`print.cc` / `print_db.cc` filter whose absent record leaves length 0
+with `-all` in `[0]`, geometry pairs passed to `geometry()` that reads two
+values whatever the stored length, `mesh_remove.cc` `list` (reads
+`list[1]` with a one-value record) and the static per-set state of
+`print_hi.cc` / `print_gi.cc`. The list with reasons is in the C209 log
+(L17).
