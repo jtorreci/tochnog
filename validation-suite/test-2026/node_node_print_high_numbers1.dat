@@ -1,0 +1,28 @@
+(C218 (2026-12-21): control_print_database -all prints node_node, where a node that is not a direct neighbour is stored as a negative number. The printer wrote every negative integer as "-<data item name>", and a node number above the name table read past it (garbage text; with numbers above 100000 a segmentation fault). It now prints the number. quad9 with nodes 100001..100009: node 100001 has indirect neighbours.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 100001 0.0 0.0
+node 100002 0.5 0.0
+node 100003 1.0 0.0
+node 100004 0.0 0.5
+node 100005 0.5 0.5
+node 100006 1.0 0.5
+node 100007 0.0 1.0
+node 100008 0.5 1.0
+node 100009 1.0 1.0
+element 0 -quad9 100001 100002 100003 100004 100005 100006 100007 100008 100009
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.2
+geometry_line 0 0. 0. 1. 0. 1.e-3
+bounda_dof 0 -geometry_line 0 -velx -vely
+target_item 0 -node_dof 100001 -disy
+target_value 0 0. 1.e-9
+control_timestep 10 1. 1.
+control_print_database 10 -yes
+control_print_database_method 10 -all
+end_data

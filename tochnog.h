@@ -2515,6 +2515,7 @@ template <> std::vector<double> db_get_vec_if_exists<double>( long int idat,
 long int  db_max_index( long int idat, long int &max, long int version,
             long int task );
 char     *db_name( long int idat );
+long int db_name_known( long int idat );
 long int  db_no_index( long int idat );
 long int  db_number( const char name[] );
 long int  db_partialname( long int idat, char *str );
