@@ -42,6 +42,9 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
   código, salvo que sea mejor". T5 makes the `MCALCUL` generic buffers and the `MRANGE` range buffers dynamic (limits
   and messages unchanged). `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING` and
   `MCALCUL_ITEM` are deferred, not discarded: T12 analyses them for one consistent style.
+- S7 (L15) owner adopts the T12 rule ("si, adelante"): one buffer rule per case (`ProjectDocs/manual-developer/
+  buffer_style.md`); `DATA_ITEM_SIZE` stays as storage stride, `MTENDON` / `MCALCUL_ITEM` stay, `SAFETY_SLIP_MPOINT`
+  cap unchanged; tasks T13 (cold code) and T14 (`MSTRING`), output byte-identical.
 
 ## Tasks
 
@@ -58,7 +61,9 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
-| T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, awaiting owner decision | `buffer_style.md` |
+| T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
+| T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | inline | pending | |
+| T14 | S6, S7 | `MSTRING` define strings: per-define growing storage instead of 200 x 800 start-up allocations; `mstring` limit and messages kept | inline | pending | |
 
 Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
@@ -181,4 +186,5 @@ asked before the first commit that crosses the budget.
   (about 81 hot), about 80 heap. Proposed rule: exact size for short fixed records, `db_get_vec` for variable records in
   cold code, `[DATA_ITEM_SIZE]` stack only in hot code. `MTENDON`, `MCALCUL_ITEM` stay (storage); `SAFETY_SLIP_MPOINT`
   already dynamic storage (cap only); `MSTRING` candidate (160000 start-up allocations).
-- Next: owner decision on the T12 rule.
+- L15 (2026-12-21) owner on the T12 rule and the two new tasks: "si, adelante". T13 and T14 added.
+- Next: T14 (`MSTRING`), then T13.
