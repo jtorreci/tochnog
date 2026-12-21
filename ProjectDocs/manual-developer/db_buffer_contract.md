@@ -103,6 +103,12 @@ scripts/audit_db_buffers.py --all      # also REVIEW and unresolved calls
 scripts/audit_db_buffers.py --tsv out.tsv   # every scanned call with its verdict
 ```
 
+Since C209 T4 (2026-12-21) the script also reads the typed calls `db_get`,
+`db_get_if_exists`, `db_get_check` and `db_put` as the `db()` call they
+forward to (the value pointer stands for the buffer the record type
+selects). Without it the migration of the callers would have dropped the
+scanned `db` calls from 2566 to 67.
+
 What it does (pure text analysis, no compiler):
 
 1. Constants: `#define` of `tochnog.h` plus the `#define` of each source
