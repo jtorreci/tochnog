@@ -39,7 +39,7 @@ void print_database( long int icontrol, long int version, long int data_number )
   long int i=0, l=0, idat=0, total_size=0, printed_any_index=0, 
     length_print_filter_index=0, max=0, index=0, end_of_data=0, ready=0, 
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
-    initialization_values[DATA_ITEM_SIZE], *ival=NULL;
+    *ival=NULL;
   double *dval=NULL;
   char str[MCHAR], filename[MCHAR];
 
@@ -69,8 +69,9 @@ void print_database( long int icontrol, long int version, long int data_number )
     intpnt_set_active = 0;
   }
 
-  db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, 
-    ninitia );
+  std::vector<long int> initialization_values =
+    db_get_vec_if_exists<long int>( INITIALIZATION_VALUES, 0 );
+  ninitia = initialization_values.size();
 
   if ( separate_task==-SEPARATE_INDEX )
     snprintf( filename, MCHAR, "%s_%ld.dbs", data_file_base, icontrol );

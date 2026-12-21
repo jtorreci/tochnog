@@ -24,26 +24,24 @@ void print_unknowns( void )
 {
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, 
     idim=0, ready=0, icalcul=0, ncalcul=0, test=0, length_print_filter_index=0,
-    print_filter_index[DATA_ITEM_SIZE], *dof_label=NULL;
+    dof_label[MUKNWN];
   double *node_dof=NULL, *node_dof_calcul=NULL, *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_unknowns");
 
-  dof_label = get_new_int(DATA_ITEM_SIZE);
-
   db_get( DOF_LABEL, 0, dof_label, ldum );
   db_get( ICONTROL, 0, &icontrol, ldum );
 
-  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
-      length_print_filter_index ) ) {
-    print_filter_index[0] = -ALL; length_print_filter_index = 1;
-  }
+  std::vector<long int> print_filter_index =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_FILTER, icontrol );
+  if ( print_filter_index.empty() ) print_filter_index.push_back( -ALL );
+  length_print_filter_index = print_filter_index.size();
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
     iuknwn = ipuknwn*nder;
-    test = filter( print_filter_index, length_print_filter_index,
+    test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_DOF, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
       strcpy( filename, db_name(dof_label[iuknwn]) );
@@ -54,7 +52,7 @@ void print_unknowns( void )
       out.precision(TN_PRECISION);
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-          test = filter( print_filter_index, length_print_filter_index,
+          test = filter( print_filter_index.data(), length_print_filter_index,
             -NODE_DOF, inod, iuknwn, CHECK_INDEX );
           if ( test ) {
             coord = db_dbl( NODE, inod, VERSION_NORMAL );     
@@ -72,7 +70,7 @@ void print_unknowns( void )
     icalcul = ready = 0;
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
     while ( !ready ) {
-      test = filter( print_filter_index, length_print_filter_index,
+      test = filter( print_filter_index.data(), length_print_filter_index,
         -NODE_DOF_CALCUL, inod, icalcul, CHECK_NUMBER );
       if ( test ) {
         strcpy( filename, post_calcul_name_without_extension(icalcul) );
@@ -83,7 +81,7 @@ void print_unknowns( void )
         out.precision(TN_PRECISION);
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_NORMAL ) ) {
-            test = filter( print_filter_index, length_print_filter_index,
+            test = filter( print_filter_index.data(), length_print_filter_index,
               -NODE_DOF_CALCUL, inod, icalcul, CHECK_INDEX );
             if ( test ) {
               node_dof_calcul = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL );
@@ -100,35 +98,30 @@ void print_unknowns( void )
     }
   }
 
-  delete[] dof_label;
-
 }
 
 void print_unknownsrhside( void )
 
 {
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, idim=0, 
-    test=0, length_print_filter_index=0, print_filter_index[DATA_ITEM_SIZE], 
-    *dof_label=NULL;
+    test=0, length_print_filter_index=0, dof_label[MUKNWN];
   double *node_rhside=NULL, *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_unknownsrhside");
 
-  dof_label = get_new_int(DATA_ITEM_SIZE);
-
   db_get( DOF_LABEL, 0, dof_label, ldum );
   db_get( ICONTROL, 0, &icontrol, ldum );
 
-  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
-      length_print_filter_index ) ) {
-    print_filter_index[0] = -ALL; length_print_filter_index = 1;
-  }
+  std::vector<long int> print_filter_index =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_FILTER, icontrol );
+  if ( print_filter_index.empty() ) print_filter_index.push_back( -ALL );
+  length_print_filter_index = print_filter_index.size();
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
     iuknwn = ipuknwn*nder;
-    test = filter( print_filter_index, length_print_filter_index,
+    test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_RHSIDE, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
       strcpy( filename, db_name(dof_label[iuknwn]) );
@@ -140,7 +133,7 @@ void print_unknownsrhside( void )
       out.precision(TN_PRECISION);
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-          test = filter( print_filter_index, length_print_filter_index,
+          test = filter( print_filter_index.data(), length_print_filter_index,
             -NODE_RHSIDE, inod, iuknwn, CHECK_INDEX );
           if ( test ) {
             coord = db_dbl( NODE, inod, VERSION_NORMAL );     
@@ -155,7 +148,5 @@ void print_unknownsrhside( void )
       out.close();
     }
   }
-
-  delete[] dof_label;
 
 }

@@ -23,7 +23,12 @@
     the original one (byte-identical).
 - Hardcoded: `MRANGE` 500000 (`tochnog.h`, checked in `range.cc`
   `range_test_scan()` / `range_test_expand()`), `MSTRING` 800 (`input.cc`,
-  static `define_strings[MDEFINE][MSTRING]`).
+  limit of the strings per define block).
+- Define strings (C209 T14, 2026-12-21): `define_strings[MDEFINE]` is an
+  array of `std::vector<std::string>` filled with `push_back` as the define
+  block is read; before, start-up allocated 200 x 800 `new char[60]`
+  (160000 allocations, about 9.6 MB) whether the input used a define or
+  not. The `mstring_limit` / `MSTRING` check and its messages are unchanged.
 - Range buffers (C209 T5, 2026-12-21): `range_scan()` and `range_expand()`
   fill a `std::vector<long int>` that grows with the range (callers
   `input.cc`, `bounda.cc`, `data.cc`, `filter.cc`, `post.cc`,

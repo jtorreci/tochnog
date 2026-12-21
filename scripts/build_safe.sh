@@ -6068,6 +6068,7 @@ expected_error_ok "$T2026" control_repeat_until_integer_item_error1
 expected_error_ok "$T2026" post_integrate_number_beyond_error1
 expected_error_ok "$T2026" post_error_number_beyond_error1
 expected_error_ok "$T2026" change_dataitem_number_beyond_error1
+expected_error_ok "$T2026" change_dataitem_short_record_error1
 expected_error_ok "$T2026" control_repeat_until_number_beyond_error1
 expected_error_ok "$T2026" quad6_ndim3_error1
 expected_error_ok "$T2026" control_mesh_convert_quad9_quad6_error1

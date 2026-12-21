@@ -60,8 +60,7 @@ void print_vtk( long int icontrol, long int task )
     vtk_coord=-YES, vtk_empty=-YES, vtk_node_method=-NODE_START_REFINED,
     vtk_other=-YES, vtk_group=-YES, ncell=0, element_group=0,
     idum[1], *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL, 
-    
-    *nodes=NULL, *el=NULL, *vtk_dof=NULL, *vtk_dof_calcul=NULL,
+    *nodes=NULL, *el=NULL, 
     *node_bounded=NULL, *print_post_field=NULL;
   double ddum[1], coord[MDIM], *node_dof=NULL, *node_dof_calcul=NULL;
   char str[MCHAR], outputname[MCHAR], filename[MCHAR];
@@ -71,8 +70,9 @@ void print_vtk( long int icontrol, long int task )
 
   // control_print_vtk_dof: only the listed solution fields are written
   // (e.g. -condif_temperature, -materi_velocity, ...); -none -> nothing.
-  vtk_dof = get_new_int(DATA_ITEM_SIZE);
-  db_get_if_exists( CONTROL_PRINT_VTK_DOF, icontrol, vtk_dof, nvtk_dof );
+  std::vector<long int> vtk_dof =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_VTK_DOF, icontrol );
+  nvtk_dof = vtk_dof.size();
 
   // control_print_vtk_coord (6.340): -yes (default) adds the point field
   // VECTORS coord (the stored node coordinates); -no drops only that field,
@@ -101,9 +101,9 @@ void print_vtk( long int icontrol, long int task )
   db_get_if_exists( CONTROL_PRINT_VTK_OTHER, icontrol, &vtk_other, ldum );
   // control_print_vtk_dof_calcul (6.342): only the listed post fields are
   // written; -none -> no post field; without the record all post fields.
-  vtk_dof_calcul = get_new_int(DATA_ITEM_SIZE);
-  db_get_if_exists( CONTROL_PRINT_VTK_DOF_CALCUL, icontrol, vtk_dof_calcul,
-    nvtk_dof_calcul );
+  std::vector<long int> vtk_dof_calcul =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_VTK_DOF_CALCUL, icontrol );
+  nvtk_dof_calcul = vtk_dof_calcul.size();
 
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
@@ -375,7 +375,7 @@ void print_vtk( long int icontrol, long int task )
       iuknwn = ipuknwn*nder;
       // filter by control_print_vtk_dof (dof_type names, or -none)
       print_field = 1;
-      if ( nvtk_dof>0 && vtk_dof ) {
+      if ( nvtk_dof>0 ) {
         if ( vtk_dof[0]==-NONE ) print_field = 0;
         else {
           print_field = 0;
@@ -449,7 +449,7 @@ void print_vtk( long int icontrol, long int task )
     while ( !ready ) {
       iuknwn = ipuknwn*nder;
       print_field = 1;
-      if ( nvtk_dof>0 && vtk_dof ) {
+      if ( nvtk_dof>0 ) {
         if ( vtk_dof[0]==-NONE ) print_field = 0;
         else {
           print_field = 0;
@@ -482,8 +482,8 @@ void print_vtk( long int icontrol, long int task )
         if ( dof_scal_vec_mat[i]==-MATRIX ) { sig_indx = i; break; }
       // respect control_print_vtk_dof: only write derived magnitudes when
       // the filter (if any) includes a stress field
-      long int print_derived = ( nvtk_dof<=0 || !vtk_dof );
-      if ( !print_derived && vtk_dof ) {
+      long int print_derived = ( nvtk_dof<=0 );
+      if ( !print_derived ) {
         for ( ifilter=0; ifilter<nvtk_dof; ifilter++ )
           if ( vtk_dof[ifilter]==-MATERI_STRESS ) { print_derived = 1; break; }
       }
@@ -528,7 +528,7 @@ void print_vtk( long int icontrol, long int task )
       print_post_field = get_new_int( length_post_calcul_scal_vec_mat );
       for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ )
         print_post_field[icalcul] = 1;
-      if ( nvtk_dof_calcul>0 && vtk_dof_calcul ) {
+      if ( nvtk_dof_calcul>0 ) {
         if ( vtk_dof_calcul[0]==-NONE ) {
           for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ )
             print_post_field[icalcul] = 0;
@@ -710,8 +710,6 @@ void print_vtk( long int icontrol, long int task )
   delete[] dof_scal_vec_mat;
   delete[] nodes;
   delete[] el;
-  delete[] vtk_dof;
-  delete[] vtk_dof_calcul;
   if ( print_post_field ) delete[] print_post_field;
 
   if ( swit ) pri( "Out routine PRINT_VTK" );

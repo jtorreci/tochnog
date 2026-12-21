@@ -39,7 +39,7 @@ long int print_gid_5( long int task )
   double time_current=0., control_print_gid_time=0.,
      step_val=0., tmp=0., coord[MDIM],
      coord_start_refined[MDIM], 
-     *element_tendon_intersections=NULL, *control_eigen_values=NULL, 
+     element_tendon_intersections[MTENDON*2*MDIM], 
      *node_eigen=NULL, *node_dof=NULL, 
      *node_dof_calcul=NULL;
   char str[MCHAR], descr_menu[MCHAR], filename[MCHAR], 
@@ -63,8 +63,6 @@ long int print_gid_5( long int task )
   std::vector<long int> post_calcul_scal_vec_mat;
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
-  element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);
-  control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
 
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
@@ -87,8 +85,12 @@ long int print_gid_5( long int task )
   db_highest_index( ELEMENT, max_element, VERSION_PRINT );
   if ( max_element<0 ) return 1;
 
-  if ( db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
-    neigen ) ) eigen_analysis = 1;
+  std::vector<double> control_eigen_values =
+    db_get_vec_if_exists<double>( CONTROL_EIGEN_VALUES, 0 );
+  if ( !control_eigen_values.empty() ) {
+    eigen_analysis = 1;
+    neigen = control_eigen_values.size();
+  }
   else {
     eigen_analysis = 0;
     neigen = 1;
@@ -576,8 +578,6 @@ long int print_gid_5( long int task )
   delete[] dof_scal_vec_mat;
   delete[] nodes;
   delete[] el;
-  delete[] element_tendon_intersections;
-  delete[] control_eigen_values;
 
   outmesh.close();
   outbound.close();

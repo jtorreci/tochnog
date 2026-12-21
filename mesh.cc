@@ -1173,25 +1173,25 @@ void mesh_extrude( long int icontrol )
     length=0, ldum=0, len3=3, axis=2, nz=0, nn=0, n_int=0, nl=0, ppl=1,
     np=0, nnod=0, nelem=0, has_mid=0, ng=0, nold=0, ns_old=0, ns_new=0,
     dir=0, el[1+MNOL], nodes[MNOL], new_nodes[1+MNOL],
-    *n_sub=NULL, *lay_int=NULL, *attached=NULL, *used=NULL, *gtab=NULL,
-    *s_old=NULL, *s_new=NULL, *sgroup=NULL;
-  double coords[MDIM], *zv=NULL, *zp=NULL;
+    *lay_int=NULL, *attached=NULL, *used=NULL, *sgroup=NULL;
+  double coords[MDIM], *zp=NULL;
+  std::vector<long int> gtab, s_old, s_new;
 
   if ( !db_active_index( CONTROL_MESH_EXTRUDE, icontrol, VERSION_NORMAL ) )
     return;
-  zv = get_new_dbl( DATA_ITEM_SIZE );
-  db_get( CONTROL_MESH_EXTRUDE, icontrol, zv, nz );
-  if ( nz==1 ) {
+  std::vector<double> zv = db_get_vec<double>( CONTROL_MESH_EXTRUDE, icontrol );
+  if ( zv.size()==1 ) {
     // GNU extension (documented GNU usage before F5 T4 U5a): one value
     // extrudes from the 2D plane z 0 to it; the Professional 02-08-2026
     // ignores the record (DIVERGENCES EXTRUDE-INPUT-CHECKS)
-    zv[1] = zv[0]; zv[0] = 0.; nz = 2;
+    zv.insert( zv.begin(), 0. );
   }
+  nz = zv.size();
   n_int = nz - 1;
-  n_sub = get_new_int( DATA_ITEM_SIZE );
-  for ( i=0; i<n_int; i++ ) n_sub[i] = 1;
+  std::vector<long int> n_sub( n_int, 1 );
   if ( db_active_index( CONTROL_MESH_EXTRUDE_N, icontrol, VERSION_NORMAL ) ) {
-    db_get( CONTROL_MESH_EXTRUDE_N, icontrol, n_sub, nn );
+    n_sub = db_get_vec<long int>( CONTROL_MESH_EXTRUDE_N, icontrol );
+    nn = n_sub.size();
     if ( nn<n_int ) {
       pri( "Error: control_mesh_extrude_n needs a value for each interval "
            "of control_mesh_extrude." );
@@ -1229,7 +1229,6 @@ void mesh_extrude( long int icontrol )
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   db_highest_index( ELEMENT, max_elem, VERSION_NORMAL );
   if ( max_node<0 || max_elem<0 ) {
-    delete[] zv; delete[] n_sub;
     return;
   }
   nelem = max_elem + ( db_active_index( ELEMENT, 0, VERSION_NORMAL ) ? 1 : 0 );
@@ -1280,8 +1279,9 @@ void mesh_extrude( long int icontrol )
   // control_mesh_extrude_element_group_new
   if ( db_active_index( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW, icontrol,
        VERSION_NORMAL ) ) {
-    gtab = get_new_int( DATA_ITEM_SIZE );
-    db_get( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW, icontrol, gtab, ng );
+    gtab = db_get_vec<long int>( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW,
+      icontrol );
+    ng = gtab.size();
     if ( ng%(1+n_int)!=0 ) {
       pri( "Error: control_mesh_extrude_element_group_new needs the old "
            "groups and one new group per old group and interval of "
@@ -1293,14 +1293,14 @@ void mesh_extrude( long int icontrol )
   // control_mesh_extrude_contact_spring_element_group(_new)
   if ( db_active_index( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW,
        icontrol, VERSION_NORMAL ) ) {
-    s_new = get_new_int( DATA_ITEM_SIZE );
-    db_get( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW, icontrol,
-      s_new, ns_new );
+    s_new = db_get_vec<long int>(
+      CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW, icontrol );
+    ns_new = s_new.size();
     if ( db_active_index( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP,
          icontrol, VERSION_NORMAL ) ) {
-      s_old = get_new_int( DATA_ITEM_SIZE );
-      db_get( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP, icontrol,
-        s_old, ns_old );
+      s_old = db_get_vec<long int>(
+        CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP, icontrol );
+      ns_old = s_old.size();
     }
     if ( ns_new>1 && ns_old!=ns_new ) {
       pri( "Error: control_mesh_extrude_contact_spring_element_group_new "
@@ -1314,7 +1314,7 @@ void mesh_extrude( long int icontrol )
   // the group of the contact spring of each node: the new group of the
   // first listed old group attached to the node, computed before the
   // elements change (one new group: every node of the extruded elements)
-  if ( s_new!=NULL ) {
+  if ( !s_new.empty() ) {
     sgroup = get_new_int( max_node+1 );
     for ( inod=0; inod<=max_node; inod++ )
       sgroup[inod] = ( attached[inod] && ns_new==1 ) ? 0 : -1;
@@ -1326,7 +1326,7 @@ void mesh_extrude( long int icontrol )
         if ( !mesh_extrude_source( el[0], nnol ) ) continue;
         long int eg = 0, k = -1;
         db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
-        if ( !array_member( s_old, eg, ns_old, k ) ) continue;
+        if ( !array_member( s_old.data(), eg, ns_old, k ) ) continue;
         for ( inol=0; inol<nnol; inol++ ) {
           inod = el[1+inol];
           if ( sgroup[inod]<0 || k<sgroup[inod] ) sgroup[inod] = k;
@@ -1378,9 +1378,9 @@ void mesh_extrude( long int icontrol )
     if ( !mesh_extrude_source( name, nnol ) ) continue;
     for ( inol=0; inol<nnol; inol++ ) nodes[inol] = el[1+inol];
     long int eg = 0, iold = -1;
-    if ( gtab!=NULL ) {
+    if ( !gtab.empty() ) {
       db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
-      if ( !array_member( gtab, eg, nold, iold ) ) iold = -1;
+      if ( !array_member( gtab.data(), eg, nold, iold ) ) iold = -1;
     }
     long int drop_first = 0;
     for ( l=nl-1; l>=0; l-- ) {
@@ -1453,7 +1453,7 @@ void mesh_extrude( long int icontrol )
   }
 
   // the contact springs between the plane z0 and the last plane
-  if ( s_new!=NULL ) {
+  if ( !s_new.empty() ) {
     db_highest_index( ELEMENT, max_new, VERSION_NORMAL );
     if ( max_new<nl*nelem-1 ) max_new = nl*nelem - 1;
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -1490,11 +1490,8 @@ void mesh_extrude( long int icontrol )
     }
   }
 
-  delete[] zv; delete[] zp; delete[] n_sub; delete[] lay_int;
+  delete[] zp; delete[] lay_int;
   delete[] attached; delete[] used;
-  if ( gtab!=NULL ) delete[] gtab;
-  if ( s_old!=NULL ) delete[] s_old;
-  if ( s_new!=NULL ) delete[] s_new;
   if ( sgroup!=NULL ) delete[] sgroup;
   mesh_has_changed( VERSION_NORMAL );
 }

@@ -177,7 +177,8 @@ static void print_dof_line_point( long int icontrol, long int task,
     npuknwn_=0, npoints=0, n=DOF_LINE_DEFAULT_N, ipoint=0,
     idim=0, ncalcul=0, icalcul=0, method=-NODE_START_REFINED,
     move=-NO, time=-NO, ncoord=0, ngroups=0, seq=0,
-    nfound=0, *dof_label=NULL, *group_list=NULL, *point_found=NULL;
+    nfound=0, *dof_label=NULL, *point_found=NULL;
+  std::vector<long int> group_list;
   double eps_iso=DOF_LINE_DEFAULT_EPS_ISO, time_current=0.,
     dtime=0., *coordinates=NULL, *point=NULL, *point_dof=NULL,
     *point_dof_calcul=NULL, *point_coords=NULL;
@@ -230,8 +231,9 @@ static void print_dof_line_point( long int icontrol, long int task,
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP, icontrol,
          VERSION_NORMAL ) ) {
-      group_list = get_new_int(DATA_ITEM_SIZE);
-      db_get( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP, icontrol, group_list, ngroups );
+      group_list = db_get_vec<long int>( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP,
+        icontrol );
+      ngroups = group_list.size();
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_MOVE, icontrol,
          VERSION_NORMAL ) ) {
@@ -284,7 +286,7 @@ static void print_dof_line_point( long int icontrol, long int task,
     else
       array_move( &coordinates[0], &point_coords[ipoint*MDIM], ndim );
     if ( dof_line_interpolate( &point_coords[ipoint*MDIM], method,
-         group_list, ngroups, eps_iso, &point_dof[ipoint*MUKNWN],
+         group_list.data(), ngroups, eps_iso, &point_dof[ipoint*MUKNWN],
          point_dof_calcul ? &point_dof_calcul[ipoint*ncalcul] : NULL ) ) {
       point_found[ipoint] = 1;
       nfound++;
@@ -360,7 +362,6 @@ static void print_dof_line_point( long int icontrol, long int task,
   delete[] point_found;
   if ( point_dof_calcul ) delete[] point_dof_calcul;
   delete[] dof_label;
-  if ( group_list ) delete[] group_list;
 
   if ( swit ) {
     if ( is_line ) pri( "Out routine PRINT_DOF_LINE" );

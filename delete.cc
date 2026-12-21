@@ -73,10 +73,11 @@ void delete_geom( double time_current )
     delete_direct=-NO, delete_method=-ALL,
     delete_projection=CONTROL_MESH_DELETE_GEOMETRY, projection_record=0,
     name=0, ldum=0, control_mesh_delete_geometry[2], 
-    control_mesh_delete_geometry_elementgroup[DATA_ITEM_SIZE],
-    control_mesh_delete_geometry_element[DATA_ITEM_SIZE], 
     stop_geometry[2], nodes[MNOL], el[MNOL+1], *node_in_geometry=NULL,
     *node_in_geometry_stop=NULL;
+    // element names / groups selected (default -all)
+  std::vector<long int> control_mesh_delete_geometry_element,
+    control_mesh_delete_geometry_elementgroup;
   double element_volume=0., old_element_volume=0., 
     element_delete_factor=0., time_old=0., 
     time_new=0., rdum=0., f0=0., f1=0., 
@@ -160,11 +161,12 @@ void delete_geom( double time_current )
 
     db_get( CONTROL_MESH_DELETE_GEOMETRY, icontrol, control_mesh_delete_geometry, ldum );
 
-    control_mesh_delete_geometry_element[0] = -ALL;
-    length_control_mesh_delete_geometry_element = 1;
-    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_ELEMENT, icontrol, 
-      control_mesh_delete_geometry_element, 
-      length_control_mesh_delete_geometry_element );
+    control_mesh_delete_geometry_element = db_get_vec_if_exists<long int>(
+      CONTROL_MESH_DELETE_GEOMETRY_ELEMENT, icontrol );
+    if ( control_mesh_delete_geometry_element.empty() )
+      control_mesh_delete_geometry_element.push_back( -ALL );
+    length_control_mesh_delete_geometry_element =
+      control_mesh_delete_geometry_element.size();
 
     control_mesh_delete_geometry_factor[0] = 0.;
     control_mesh_delete_geometry_factor[1] = 1.;
@@ -177,11 +179,12 @@ void delete_geom( double time_current )
       pri( "f1", f1 );
     }
 
-    control_mesh_delete_geometry_elementgroup[0] = -ALL;
-    length_control_mesh_delete_geometry_elementgroup = 1;
-    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_ELEMENTGROUP, icontrol, 
-      control_mesh_delete_geometry_elementgroup, 
-      length_control_mesh_delete_geometry_elementgroup );
+    control_mesh_delete_geometry_elementgroup = db_get_vec_if_exists<long int>(
+      CONTROL_MESH_DELETE_GEOMETRY_ELEMENTGROUP, icontrol );
+    if ( control_mesh_delete_geometry_elementgroup.empty() )
+      control_mesh_delete_geometry_elementgroup.push_back( -ALL );
+    length_control_mesh_delete_geometry_elementgroup =
+      control_mesh_delete_geometry_elementgroup.size();
 
     db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_MOVENODES, icontrol, 
       &control_mesh_delete_geometry_movenodes, ldum );
@@ -251,10 +254,10 @@ void delete_geom( double time_current )
         db_get_if_exists( ELEMENT_GROUP, element, &element_group, 
           ldum );
         if ( control_mesh_delete_geometry_element[0]==-ALL || 
-             array_member(control_mesh_delete_geometry_element,name,
+             array_member(control_mesh_delete_geometry_element.data(),name,
              length_control_mesh_delete_geometry_element,ldum) ) {
           if ( control_mesh_delete_geometry_elementgroup[0]==-ALL || 
-               array_member(control_mesh_delete_geometry_elementgroup,element_group,
+               array_member(control_mesh_delete_geometry_elementgroup.data(),element_group,
                length_control_mesh_delete_geometry_elementgroup,ldum) ) {   
             all_in_geometry = element_in_geometry( element,
               control_mesh_delete_geometry, delete_method,
@@ -808,7 +811,7 @@ void mesh_delete_keep( long int icontrol )
   // handle control_mesh_delete_element, control_mesh_keep_element,
   // control_mesh_keep_element_group and control_mesh_change_element_group.
   long int ielem=0, max_elem=0, inod=0, max_node=0, length=0, ldum=0, i=0,
-    inlist=0, eg_from=0, eg_to=0, eg=0, list[DATA_ITEM_SIZE], nlist=0;
+    inlist=0, eg_from=0, eg_to=0, eg=0, nlist=0;
 
   // control_mesh_change_element_group: change group from eg_from to eg_to
   if ( db_active_index( CONTROL_MESH_CHANGE_ELEMENT_GROUP, icontrol,
@@ -830,8 +833,8 @@ void mesh_delete_keep( long int icontrol )
   // control_mesh_delete_element: delete the given element numbers
   if ( db_active_index( CONTROL_MESH_DELETE_ELEMENT, icontrol,
       VERSION_NORMAL ) ) {
-    nlist = 0;
-    db_get( CONTROL_MESH_DELETE_ELEMENT, icontrol, list, nlist );
+    std::vector<long int> list = db_get_vec<long int>( CONTROL_MESH_DELETE_ELEMENT, icontrol );
+    nlist = list.size();
     for ( i=0; i<nlist; i++ ) {
       if ( db_active_index( ELEMENT, list[i], VERSION_NORMAL ) )
         delete_element( list[i], VERSION_NORMAL );
@@ -841,12 +844,12 @@ void mesh_delete_keep( long int icontrol )
   // control_mesh_keep_element: delete all elements except the listed ones
   if ( db_active_index( CONTROL_MESH_KEEP_ELEMENT, icontrol,
       VERSION_NORMAL ) ) {
-    nlist = 0;
-    db_get( CONTROL_MESH_KEEP_ELEMENT, icontrol, list, nlist );
+    std::vector<long int> list = db_get_vec<long int>( CONTROL_MESH_KEEP_ELEMENT, icontrol );
+    nlist = list.size();
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
-        inlist = array_member( list, ielem, nlist, ldum );
+        inlist = array_member( list.data(), ielem, nlist, ldum );
         if ( !inlist ) delete_element( ielem, VERSION_NORMAL );
       }
     }
@@ -855,14 +858,14 @@ void mesh_delete_keep( long int icontrol )
   // control_mesh_keep_element_group: delete all elements not in the groups
   if ( db_active_index( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol,
       VERSION_NORMAL ) ) {
-    nlist = 0;
-    db_get( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol, list, nlist );
+    std::vector<long int> list = db_get_vec<long int>( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol );
+    nlist = list.size();
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
         eg = 0;
         db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
-        inlist = array_member( list, eg, nlist, ldum );
+        inlist = array_member( list.data(), eg, nlist, ldum );
         if ( !inlist ) delete_element( ielem, VERSION_NORMAL );
       }
     }
@@ -871,12 +874,12 @@ void mesh_delete_keep( long int icontrol )
   // control_mesh_keep_node: delete all nodes except the listed ones
   if ( db_active_index( CONTROL_MESH_KEEP_NODE, icontrol,
       VERSION_NORMAL ) ) {
-    nlist = 0;
-    db_get( CONTROL_MESH_KEEP_NODE, icontrol, list, nlist );
+    std::vector<long int> list = db_get_vec<long int>( CONTROL_MESH_KEEP_NODE, icontrol );
+    nlist = list.size();
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        inlist = array_member( list, inod, nlist, ldum );
+        inlist = array_member( list.data(), inod, nlist, ldum );
         if ( !inlist ) delete_node( inod, VERSION_NORMAL );
       }
     }

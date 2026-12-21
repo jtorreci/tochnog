@@ -64,16 +64,14 @@ void print_history( long int ival[], long int nval )
 
 {
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
-    number=0, len=0, icontrol=0, swit=0, ldum=0, 
-    *idat=NULL, *dof_label=NULL;
-  double time_current=0., factor=1., *factor_d=NULL;
+    number=0, len=0, icontrol=0, swit=0, ldum=0, *dof_label=NULL;
+  double time_current=0., factor=1.;
   std::vector<double> ddat;
   char str[MCHAR], filename[MCHAR];
 
   swit = set_swit(-1,-1,"print_history");
   if ( swit ) pri( "In routine PRINT_HISTORY" );
 
-  idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
@@ -91,14 +89,10 @@ void print_history( long int ival[], long int nval )
     time_current -= time_relative;
   }
 
-  // multiplication factors for the printed data values
-  if ( db_active_index( CONTROL_PRINT_HISTORY_FACTOR, icontrol,
-      VERSION_NORMAL ) ) {
-    factor_d = get_new_dbl(DATA_ITEM_SIZE);
-    array_set( factor_d, 1., DATA_ITEM_SIZE );
-    db_get( CONTROL_PRINT_HISTORY_FACTOR, icontrol, factor_d,
-      ldum );
-  }
+  // multiplication factors for the printed data values (1 for a set
+  // without a factor)
+  std::vector<double> factor_d =
+    db_get_vec_if_exists<double>( CONTROL_PRINT_HISTORY_FACTOR, icontrol );
 
   for ( iset=0; iset<nset; iset++ ) {
 
@@ -117,9 +111,11 @@ void print_history( long int ival[], long int nval )
       ival[iset*3+2] );
 
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
-      factor = ( factor_d ? factor_d[iset] : 1. );
+      factor = ( iset<(long int) factor_d.size() ? factor_d[iset] : 1. );
       if ( db_type(data_item_name)==INTEGER ) {
-        db_get( data_item_name, data_item_index, idat, len );
+        std::vector<long int> idat =
+          db_get_vec<long int>( data_item_name, data_item_index );
+        len = (long int) idat.size();
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
         print_history_line( filename, time_current,
@@ -136,9 +132,7 @@ void print_history( long int ival[], long int nval )
 
   }
 
-  delete[] idat;
   delete[] dof_label;
-  if ( factor_d ) delete[] factor_d;
 
   if ( swit ) pri( "Out routine PRINT_HISTORY" );
 }
@@ -154,7 +148,7 @@ void print_history_smooth( long int ival[], long int nval )
 {
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, smooth=1, nsmooth=0,
-    *idat=NULL, *dof_label=NULL, *smooth_d=NULL;
+    *dof_label=NULL;
   double time_current=0.;
   std::vector<double> ddat;
   char str[MCHAR], filename[MCHAR];
@@ -168,7 +162,6 @@ void print_history_smooth( long int ival[], long int nval )
   swit = set_swit(-1,-1,"print_history_smooth");
   if ( swit ) pri( "In routine PRINT_HISTORY_SMOOTH" );
 
-  idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
@@ -187,17 +180,12 @@ void print_history_smooth( long int ival[], long int nval )
   }
 
   // smooth window sizes: one per data value, or a single value for all
-  if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol,
-      VERSION_NORMAL ) ) {
-    smooth_d = get_new_int(DATA_ITEM_SIZE);
-    db_get( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, smooth_d,
-      ldum );
-    nsmooth = ( ldum>0 ) ? ldum : 0;
-  }
+  std::vector<long int> smooth_d =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_HISTORY_SMOOTH, icontrol );
+  nsmooth = smooth_d.size();
   if ( nsmooth<=0 ) {
     if ( swit ) pri( "control_print_history_smooth: no data" );
-    delete[] idat; delete[] dof_label;
-    if ( smooth_d ) delete[] smooth_d;
+    delete[] dof_label;
     return;
   }
 
@@ -247,7 +235,9 @@ void print_history_smooth( long int ival[], long int nval )
 
     double value = 0.;
     if ( db_type(data_item_name)==INTEGER ) {
-      db_get( data_item_name, data_item_index, idat, len );
+      std::vector<long int> idat =
+        db_get_vec<long int>( data_item_name, data_item_index );
+      len = (long int) idat.size();
       if ( number<0 || number>len-1 )
         db_error( CONTROL_PRINT_HISTORY_SMOOTH, icontrol );
       value = (double)idat[number];
@@ -272,9 +262,7 @@ void print_history_smooth( long int ival[], long int nval )
     print_history_line( filename, time_current, avg );
   }
 
-  delete[] idat;
   delete[] dof_label;
-  if ( smooth_d ) delete[] smooth_d;
 
   if ( swit ) pri( "Out routine PRINT_HISTORY_SMOOTH" );
 }
@@ -300,7 +288,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   long int ldum=0, nsmooth=10, nval=0, iv=0, ncomp=0, ic=0, inod=0,
     pos=0, npos=0, max_node_raw=0, element=0, max_element=0, length=0,
     nnol=0, i=0, j=0, u=0, v=0, upos=0, vpos=0, nedge=0, edge=0,
-    pass=0, *smooth_dof=NULL, *dof_label=NULL, *pos2orig=NULL,
+    pass=0, *dof_label=NULL, *pos2orig=NULL,
     *orig2pos=NULL, *el=NULL, *nodes=NULL, *head=NULL, *to=NULL,
     *next_edge=NULL;
   double *tmp=NULL;
@@ -308,9 +296,10 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   // not an error: without the record no smoothing
   if ( !db_active_index( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol,
        VERSION_NORMAL ) ) return 0;
-  smooth_dof = get_new_int(DATA_ITEM_SIZE);
-  db_get( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol, smooth_dof, nval );
-  if ( nval<=0 ) { delete[] smooth_dof; return 0; }
+  std::vector<long int> smooth_dof =
+    db_get_vec<long int>( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol );
+  nval = smooth_dof.size();
+  if ( nval<=0 ) return 0;
   db_get_if_exists( CONTROL_PRINT_DOF_SMOOTH_N, icontrol, &nsmooth, ldum );
   if ( nsmooth<1 ) db_error( CONTROL_PRINT_DOF_SMOOTH_N, icontrol );
 
@@ -330,7 +319,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
     }
   }
   if ( ncomp==0 ) {
-    delete[] smooth_dof; delete[] dof_label; delete[] comp;
+    delete[] dof_label; delete[] comp;
     return 0;
   }
 
@@ -347,7 +336,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
     }
   }
   if ( npos==0 ) {
-    delete[] smooth_dof; delete[] dof_label; delete[] comp;
+    delete[] dof_label; delete[] comp;
     delete[] pos2orig; delete[] orig2pos;
     return 0;
   }
@@ -421,7 +410,6 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
 
   delete[] sum_comp;
 
-  delete[] smooth_dof;
   delete[] dof_label;
   delete[] comp;
   delete[] pos2orig;

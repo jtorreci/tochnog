@@ -216,9 +216,9 @@ void incremental_driver_run( void )
   long int icomb=0, ncomb=-1, nexp_max=-1, iexp=0, jexp=0, nexp=0, gr=0,
     ntab=0, ntime=1000, axisymmetric=-NO, undrained=0, step=0, iter=0,
     force_controlled=-NO, volume_constant=-NO, ldum=0, length=0, 
-    isa_max=-1, isa_syntax_only=0, *combined=NULL, types[DATA_ITEM_SIZE],
+    isa_max=-1, isa_syntax_only=0, *combined=NULL, types[MTYPE],
     len_type=0, itype=0, exp_type=0;
-  double *ttab=NULL, data[DATA_ITEM_SIZE],
+  double *ttab=NULL, data[6],
     phi=0., c=0., psi=0., young=0., poisson=0., sigma[9], eps[9],
     sigma_new[9], sigma_tmp[9], deps[3], length_x=0., length_y=0.,
     length_z=0., capacity=0., pressure=0., pressure0=0., void_ratio=0.,

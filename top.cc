@@ -1329,10 +1329,9 @@ void step_start( long int task, long int options_solver[], double dtime, double 
 
   if ( first_of_control &&
        db_active_index( CONTROL_MESH_SWITCH, icontrol, VERSION_NORMAL ) ) {
-    long int control_switch[DATA_ITEM_SIZE], switch_length=0;
-    db_get( CONTROL_MESH_SWITCH, icontrol, control_switch, 
-      switch_length );
-    mesh_switch( control_switch, switch_length );
+    std::vector<long int> control_switch =
+      db_get_vec<long int>( CONTROL_MESH_SWITCH, icontrol );
+    mesh_switch( control_switch.data(), control_switch.size() );
   }
 
   if ( first_of_control &&

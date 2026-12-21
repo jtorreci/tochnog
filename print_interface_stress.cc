@@ -64,8 +64,7 @@ void print_interface_stress( long int icontrol, long int task )
 
   // 3D filter: only interface elements whose middle lies in the geometry
   // (control_print_interface_stress_3d_geometry name index) are printed.
-  long int geometry_entity[DATA_ITEM_SIZE], geometry_length=0;
-  array_set( geometry_entity, 0., DATA_ITEM_SIZE );
+  long int geometry_entity[2] = { 0, 0 }, geometry_length=0;
   if ( ndim==3 && db_active_index( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY,
       icontrol, VERSION_NORMAL ) ) {
     db_get( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY, icontrol, geometry_entity, geometry_length );

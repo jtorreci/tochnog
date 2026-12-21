@@ -24,13 +24,11 @@ void create_element( long int old_element, long int new_element,
   long int el[], long int length_el, long int version_from, long int version_to )
 
 {
-  long int idat=0, data_class=0, length=0, *ival=NULL,
+  long int idat=0, data_class=0, length=0,
   	mnolnuknwn=npointmax*nuknwn, zero=0, one=1,
         length_nei=1+npointmax*ndim+npointmax+2;
-  double *dval=NULL, *tmp_element_dof=NULL, *dworknei=NULL;
+  double *tmp_element_dof=NULL, *dworknei=NULL;
 
-  ival = get_new_int(DATA_ITEM_SIZE);
-  dval = get_new_dbl(DATA_ITEM_SIZE);
   // added for options_element_dof
   tmp_element_dof = get_new_dbl(mnolnuknwn);
   dworknei = get_new_dbl(length_nei);
@@ -89,8 +87,6 @@ void create_element( long int old_element, long int new_element,
 	 }
      }
   }
-  delete[] ival;
-  delete[] dval;
   delete[] tmp_element_dof;
   delete[] dworknei;
 }
