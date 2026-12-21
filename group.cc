@@ -601,6 +601,44 @@ static long int dependency_geometry_contains( long int idep, long int element )
     PROJECT_EXACT, NULL, VERSION_NORMAL );
 }
 
+// C209 T6 (2026-12-21): get_group_data() runs per integration point and
+// re-read three values that are constant during one assembly: the switch
+// dependency_apply / control_dependency_apply of the current control
+// index and the highest dependency_item index (gprof, single thread:
+// about 75 % of its time, up to 12 % of a whole run). elem() freezes them
+// before the parallel element loop and releases them after the join; no
+// thread writes these records inside the loop. Outside a frozen window
+// every call reads the database as before.
+static long int group_data_frozen = 0, group_data_frozen_apply = -YES,
+  group_data_frozen_max_dep = -1;
+
+static void get_group_data_step_values( long int &dependency_apply,
+  long int &max_dep )
+
+{
+  long int icontrol=0, ldum=0;
+
+  dependency_apply = -YES;
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( DEPENDENCY_APPLY, 0, &dependency_apply, ldum );
+  db_get_if_exists( CONTROL_DEPENDENCY_APPLY, icontrol, &dependency_apply,
+    ldum );
+  max_dep = -1;
+  db_max_index( DEPENDENCY_ITEM, max_dep, VERSION_NORMAL, GET );
+}
+
+void get_group_data_freeze( long int freeze )
+
+{
+  if ( freeze ) {
+    get_group_data_step_values( group_data_frozen_apply,
+      group_data_frozen_max_dep );
+    group_data_frozen = 1;
+  }
+  else
+    group_data_frozen = 0;
+}
+
 long int get_group_data( long int idat, long int gr, long int element,
   double new_unknowns[], double values[], long int &nvalue, long int task )
 
@@ -619,16 +657,18 @@ long int get_group_data( long int idat, long int gr, long int element,
   // machinery is disabled. Precedence: control_* (same index as the
   // current timestep) overrides the global record; default -yes.
   {
-    long int icontrol=0, dependency_apply=-YES;
-    db_get( ICONTROL, 0, &icontrol, ldum );
-    db_get_if_exists( DEPENDENCY_APPLY, 0, &dependency_apply, ldum );
-    db_get_if_exists( CONTROL_DEPENDENCY_APPLY, icontrol, &dependency_apply, ldum );
+    long int dependency_apply=-YES;
+    if ( group_data_frozen ) {
+      dependency_apply = group_data_frozen_apply;
+      max_dep = group_data_frozen_max_dep;
+    }
+    else
+      get_group_data_step_values( dependency_apply, max_dep );
     if ( dependency_apply==-NO ) {
       return db( idat, gr, idum, values, nvalue, VERSION_NORMAL, task );
     }
   }
 
-  db_max_index( DEPENDENCY_ITEM, max_dep, VERSION_NORMAL, GET );
   if ( max_dep>=0 ) {
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     for ( idep=0; idep<=max_dep && !found; idep++ ) {

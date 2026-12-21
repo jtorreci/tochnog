@@ -2601,6 +2601,7 @@ void      generate_interface_triangle( long int icontrol );
  long int  element_intpnt_supported( long int name, long int nnol );
 void      get_element_matrix_unknowns( long int element,
             long int element_matrix_unknowns[] );
+void      get_group_data_freeze( long int freeze );
 long int  get_group_data( long int idat, long int group, long int element,
             double new_unknowns[], double values[], long int &nvalue, long int task );
 long int  node_attached_element_groups( long int inod, long int groups[],
