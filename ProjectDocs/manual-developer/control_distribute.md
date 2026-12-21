@@ -84,8 +84,24 @@
   targets on both pairs of `element_distribute_values` and on sigyy
   (analytic plane strain, lateral contraction free). RED on the C215
   binary (element 1 pair 0 = 0.21342, the poisson delta; sigyy 2.08314
-  with E = 1000 in the second step), GREEN after. Not verified against
-  the Professional binary (omen unreachable).
+  with E = 1000 in the second step), GREEN after. The targets pin both
+  pairs in record order (value 0 young, value 1 poisson) with the GNU
+  values.
+- Verified against the Professional 02-08-2026 (coordinator run on omen,
+  2026-12-21; `cdist_normal` with `bounda_dof`, `-updated`, no options or
+  targets, plus `control_distribute 11 -normal
+  -group_materi_elasti_poisson 0 0`, `_parameters 11 0.2 0.01`, `_seed 11
+  9`): both distributions kept, in record order:
+  `element_distribute 1 -group_materi_elasti_young 0 0
+  -group_materi_elasti_poisson 0 0`, `element_distribute_values 1
+  1.012669004500e+03 1.994145641848e-01` (element 2: 9.701678752899e+02
+  1.873066115379e-01); young only: `element_distribute 1
+  -group_materi_elasti_young 0 0`, values `1 1.012669004500e+03`.
+- Existing layout difference, kept (DIVERGENCES DISTRI-RECORDS): the
+  Professional stores (name, index, number) triplets and the absolute
+  drawn values; the GNU stores (name, number) pairs and the deviations
+  from the record value (added in `get_group_data`), from its own random
+  stream (DIVERGENCES DISTRI).
 
 ## Verification (suite 70/70)
 
@@ -110,6 +126,12 @@
   single draw).
 
 ## Differences with the Professional version
+
+- **Per-element records `element_distribute(_values)`** (DIVERGENCES
+  DISTRI-RECORDS): Professional (name, index, number) triplets with the
+  absolute drawn values, GNU (name, number) pairs with the deviations.
+  Internal records (not read from input); both keep every distribution in
+  record order (C216).
 
 - **`control_distribute -normal` random sequence (`distri2`)** (GNU
   extension / input dialect; BACKLOG C32). GNU: Valid N(1, 2e-3) from the

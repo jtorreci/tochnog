@@ -92,10 +92,13 @@ See also the tests `cdist_normal`, `cdist_corr`, `cdist_clamp`
 
 ## Differences with the Professional version
 
-- Several `control_distribute` records on the same elements (C216): the
-  combination follows the Professional manual text; it was not compared
-  with the Professional binary (the Professional machine was not
-  reachable on 2026-12-21).
+- Several `control_distribute` records on the same elements (C216):
+  verified against the Professional 02-08-2026, both distributions are
+  kept, in record order. The internal per-element records differ in
+  layout (the Professional prints `element_distribute` triplets and the
+  absolute drawn values; the GNU keeps pairs and deviations) and in the
+  random values (DISTRI below); index: DISTRI-RECORDS in
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 - **`control_distribute -normal` random sequence (`distri2`)** (GNU
   extension / input dialect; BACKLOG C32). GNU: Valid N(1, 2e-3) from the
