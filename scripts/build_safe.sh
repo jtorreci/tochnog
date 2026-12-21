@@ -1506,6 +1506,7 @@ run_ok "$T2026" contact_spring_cohesion_orientation1   # C143: user direction or
 run_ok "$T2026" spring2_truss_beam1   # C160 (2026-12-09): spring2 + truss_beam, Pro
 run_ok "$T2026" msf_post_point1   # C97 (2026-12-09): -force interpolated at post points, Pro
 run_ok "$T2026" control_repeat_first_step_velocity1   # C180 (2026-12-10): repeat re-entry starts from zero velocities, Pro
+run_ok "$T2026" post_node_moment_derivatives1   # C213 (2026-12-21): moment of node_rhside with derivatives
 run_ok "$T2026" vonmises_flow_step_confined1   # C181 (2026-12-11): von Mises flow step 1e-2, Pro
 run_ok "$T2026" nonlocal_visco_order1   # C164 (2026-12-11): fn averaged before the element loop, Pro
 run_ok "$T2026" nonlocal_fn_step1   # C164 (2026-12-12): fn fixed through a step (averaged at the first iteration), Pro
@@ -6081,6 +6082,7 @@ expected_error_ok "$T2026" control_repeat_until_number_beyond_error1
 expected_error_ok "$T2026" quad6_ndim3_error1
 expected_error_ok "$T2026" control_mesh_convert_quad9_quad6_error1
 expected_error_ok "$T2026" quad6_interface_vtk_error1
+expected_error_ok "$T2026" post_node_moment_no_velocity_error1
 # F4 T6f LOW queue Q6 / C58 (2026-10-17): control_restart keeps the
 #   interface and spring history, as the Professional 02-08-2026
 #   (interface -1.5 / 1.5 after the restart, fresh run -0.5 / 0.5;

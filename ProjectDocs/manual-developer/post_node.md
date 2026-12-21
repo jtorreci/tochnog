@@ -14,6 +14,13 @@
 - Globals `post_node[DATA_ITEM_SIZE]`, `post_node_length`, `npost_node`
   (`tochnog.h`, `initia.cc`).
 
+- `-node_rhside -moment` (C213, 2026-12-21): `node_rhside` holds one
+  value per principal unknown (`npuknwn`), so the force components are
+  read at `vel_indx/nder + k` (as in `area.cc`), not at the node_dof
+  offset `vel_indx + k*nder` (wrong slots with `derivatives`). `post()`
+  refuses `-moment` without `materi_velocity` before the parallel loop
+  (`vel_indx` is -1 then).
+
 ## Verification
 
 Professional 02-08-2026 (scratch "c175", 1D bar): 12 forms (range
@@ -21,7 +28,14 @@ Professional 02-08-2026 (scratch "c175", 1D bar): 12 forms (range
 `-geometry_point 0`, each with `-sum` and `-average`) equal. Test
 `post_node_range1`.
 
+C213 tests: `post_node_moment_derivatives1` (moment of the right edge
+equal with and without derivatives, 2.29166666667),
+`post_node_moment_no_velocity_error1` (condif model, input error).
+
 ## Pending
+
+- C220: the Professional's `-moment` (circle / point only, other value)
+  is not decided.
 
 - A node number 0 (`post_node[2]>0` test) falls through to the geometry
   branch; not probed.
