@@ -121,7 +121,9 @@ void element_loop( void )
   }
 
   plasti_unconverged_pass_start();
+  get_group_data_freeze( 1 );
   parallel_sys_routine( &parallel_element_loop );
+  get_group_data_freeze( 0 );
 
   // The Professional (02-08-2026, probes c162) fills node_inertia at every
   // node when the material inertia is applied: minus the lumped material

@@ -55,7 +55,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | done | RED/GREEN L9, commit below |
 | T4 | S5 | F1: migrate the remaining modules to the typed layer | inline | done, verified | `563001f` `3e5b689` `ab246e7` `a9cbd40` `6801f86` `20246bd` `a7c44de` `4667c27` |
 | T5 | S5, S6 | F2: dynamic `MCALCUL` generic buffers and `MRANGE` range buffers; limits and messages unchanged | inline | done | see L13 |
-| T6 | S5 | F3: `get_group_data` dependency index, timing before / after | inline | pending | |
+| T6 | S5 | F3: `get_group_data` step values frozen per assembly (measured: an index would not pay off), timing before / after | inline | checking | branch feat/c209-t6-group-data |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
@@ -218,3 +218,12 @@ asked before the first commit that crosses the budget.
   reader ("Number of data values expected : 6"); no change. Clean build, suite 1984 OK / 226 runs, audit exit 0,
   baseline identical on 2181 inputs.
 - Next: owner push/merge of slice 6 (T12, T14, T13, C217).
+- 2026-12-21: slice 6 merged (b6d46f1, "ahora si"); C215/C216 merged (cd5a86a); Professional-corpus A/B on omen
+  (330 inputs): status vs the Professional unchanged by C209; it found C218 (dbs printer read past name[] for
+  negative node numbers), fixed and merged (f147bb0, "si, adelante").
+- 2026-12-21 T6 ("si, arrancá con T6"): gprof (one thread, 5 models): get_group_data 0.3-16.4 % inclusive, ~75 % of
+  it re-reading ICONTROL, the dependency_apply switch and the highest dependency_item index; the dependency loop is
+  cheap, so the planned dependency index would not pay off. Done instead: get_group_data_freeze() around the
+  parallel element loop (group.cc, elem.cc). Wall time (median of 3): mohr_coul_direct5 -7.3 %, large2 -2.8 %,
+  others within noise. New finding: print_gid_6 is 92 % of safety1 and 20 % of the foundation step (candidate task).
+  Docs: manual-developer/hot_paths.md.
