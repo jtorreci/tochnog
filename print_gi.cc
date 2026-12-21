@@ -264,23 +264,21 @@ long int print_gid_dof_selected( long int dof_type )
 long int print_gid_post_selected( long int icalcul )
 
 {
-  long int i=0, ldum=0, idum[1], *unknown_operat=NULL, selected=0;
-  double ddum[1];
+  long int i=0, selected=0;
 
   if ( ngid_dof_calcul==0 ) return 1;
   if ( gid_dof_calcul[0]==-NONE ) return 0;
-  unknown_operat = get_new_int( 2*MCALCUL );
-  if ( db( POST_CALCUL_UNKNOWN_OPERAT, 0, unknown_operat, ddum, ldum,
-       VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  std::vector<long int> unknown_operat =
+    db_get_vec_if_exists<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
+  if ( !unknown_operat.empty() ) {
+    long int have_pair = icalcul*2+1<(long int) unknown_operat.size();
     for ( i=0; i<ngid_dof_calcul && !selected; i++ ) {
-      if ( unknown_operat[icalcul*2+0]==gid_dof_calcul[i] ||
-           unknown_operat[icalcul*2+1]==gid_dof_calcul[i] ||
-           strstr( post_calcul_names[icalcul],
+      if ( ( have_pair && unknown_operat[icalcul*2+0]==gid_dof_calcul[i] ) ||
+           ( have_pair && unknown_operat[icalcul*2+1]==gid_dof_calcul[i] ) ||
+           strstr( post_calcul_name(icalcul),
              db_name(-gid_dof_calcul[i]) ) ) selected = 1;
     }
   }
-  (void) idum;
-  delete[] unknown_operat;
   return selected;
 }
 

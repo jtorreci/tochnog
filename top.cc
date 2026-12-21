@@ -802,11 +802,9 @@ void top( void )
                         long int capture_apparent = 0;
                         if ( db_active_index( POST_CALCUL, 0,
                             VERSION_NORMAL ) ) {
-                          long int pc_len = 0, pc_i = 0;
-                          double pc_ddum[1];
-                          long int pc_ival[2*MCALCUL_PAIRS];
-                          db( POST_CALCUL, 0, pc_ival, pc_ddum, pc_len,
-                            VERSION_NORMAL, GET );
+                          std::vector<long int> pc_ival =
+                            db_get_vec<long int>( POST_CALCUL, 0 );
+                          long int pc_len = pc_ival.size(), pc_i = 0;
                           for ( pc_i=1; pc_i<pc_len; pc_i += 2 ) {
                             if ( labs(pc_ival[pc_i])==YOUNG_APPARENT ||
                                  labs(pc_ival[pc_i])==POISSON_APPARENT )

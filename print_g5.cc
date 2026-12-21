@@ -34,7 +34,7 @@ long int print_gid_5( long int task )
     print_deformation=0, element_empty=-NO, icontrol=0, 
     control_print_gid_mesh=0, idum[1], 
     *dof_amount=NULL, *dof_label=NULL, *dof_type=NULL,
-    *post_calcul_scal_vec_mat=NULL, *dof_scal_vec_mat=NULL, 
+    *dof_scal_vec_mat=NULL, 
     *nodes=NULL, *el=NULL;
   double time_current=0., control_print_gid_time=0.,
      step_val=0., tmp=0., ddum[1], coord[MDIM],
@@ -60,7 +60,7 @@ long int print_gid_5( long int task )
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
+  std::vector<long int> post_calcul_scal_vec_mat;
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
   element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);
@@ -489,13 +489,14 @@ long int print_gid_5( long int task )
 
       if ( !eigen_analysis && db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
 
-        db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, 
-          ddum, length_post_calcul_scal_vec_mat, VERSION_NORMAL, GET );
+        post_calcul_scal_vec_mat =
+          db_get_vec<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+        length_post_calcul_scal_vec_mat = post_calcul_scal_vec_mat.size();
 
           // write scalars, vectors and tensors for calculated data
         icalcul = idim = ready = 0;
         while ( !ready ) {
-          strcpy( outname, post_calcul_names_without_extension[icalcul] );
+          strcpy( outname, post_calcul_name_without_extension(icalcul) );
           if      ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
             nval = 1;
             data_type = 1;
@@ -514,7 +515,7 @@ long int print_gid_5( long int task )
             outres << descr_menu << "                    " << load_type << " " << step_val;
             outres << " " << data_type << " " << data_loc << " " << desc_comp << "\n";
             for ( idim=0; idim<MDIM; idim++ ) {
-              outres << post_calcul_names[icalcul+idim] << "\n";
+              outres << post_calcul_name(icalcul+idim) << "\n";
             }
           }
           else {
@@ -529,7 +530,7 @@ long int print_gid_5( long int task )
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
                 indx = icalcul + stress_indx(idim,jdim)*nder;
-                outres << post_calcul_names[icalcul+indx] << "\n";
+                outres << post_calcul_name(icalcul+indx) << "\n";
               }
             }
           }
@@ -572,7 +573,6 @@ long int print_gid_5( long int task )
   delete[] dof_amount;
   delete[] dof_label;
   delete[] dof_type;
-  delete[] post_calcul_scal_vec_mat;
   delete[] dof_scal_vec_mat;
   delete[] nodes;
   delete[] el;

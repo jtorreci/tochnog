@@ -37,7 +37,6 @@ void print_dx( long int final_call )
     type_max[MAX_ELEMENT_TYPE], el[1+MAXIMUM_NODE], nodes[MAXIMUM_NODE], 
     dof_label[MUKNWN], dof_amount[MUKNWN], 
     dof_type[MUKNWN], dof_scal_vec_mat[MUKNWN],
-    post_calcul_scal_vec_mat[MCALCUL],
     *old_node_numbers=NULL, *old_element_numbers=NULL;
  double tmp=0., time_current=0., ddum[MDIM], average_coord[MDIM],
     coord[MDIM], *node_dof=NULL, 
@@ -51,8 +50,9 @@ void print_dx( long int final_call )
   db( DOF_AMOUNT, 0, dof_amount, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, 
-    ddum, length_post_calcul_scal_vec_mat, VERSION_NORMAL, GET_IF_EXISTS );
+  std::vector<long int> post_calcul_scal_vec_mat =
+    db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+  length_post_calcul_scal_vec_mat = post_calcul_scal_vec_mat.size();
 
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -191,7 +191,7 @@ void print_dx( long int final_call )
       // field names for post_calcul scalars
     for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ ) {
       if ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
-        strcpy( outname, post_calcul_names_without_extension[icalcul] );
+        strcpy( outname, post_calcul_name_without_extension(icalcul) );
         assert( nfield<MAX_FIELD-1 );
         strcpy( field_names[nfield], outname ); nfield++;
       }
@@ -217,7 +217,7 @@ void print_dx( long int final_call )
         nval = 6;
       }
       if ( rank>0 ) {
-        strcpy( outname, post_calcul_names_without_extension[icalcul] );
+        strcpy( outname, post_calcul_name_without_extension(icalcul) );
         assert( nfield<MAX_FIELD-1 );
         strcpy( field_names[nfield], outname ); nfield++;
       }
@@ -557,7 +557,7 @@ void print_dx( long int final_call )
     for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ ) {
       if ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
         rank = 0;
-        strcpy( outname, post_calcul_names_without_extension[icalcul] );
+        strcpy( outname, post_calcul_name_without_extension(icalcul) );
         outdx << "#\n";
         for ( itype=0; itype<ntype; itype++ ) {
           outdx << "object \"" << outname << 
@@ -594,7 +594,7 @@ void print_dx( long int final_call )
     else
       ready = 0;
     while ( !ready ) {
-      strcpy( outname, post_calcul_names_without_extension[icalcul] );
+      strcpy( outname, post_calcul_name_without_extension(icalcul) );
       if      ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
         rank = 0;
         nval = 1;

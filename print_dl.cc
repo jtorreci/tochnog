@@ -46,7 +46,7 @@ static long int dof_line_interpolate( double point[], long int method,
     inod=0, idum[1], el[1+MNOL], nodes[MNOL], element_group=0, igroup=0,
     in_group=0, ncalcul=0, icalcul=0, ldum=0;
   double ddum[1], coords[MNOL*MDIM], tmp_node_dof[MUKNWN],
-    tmp_node_dof_calcul[MCALCUL], weight[MNOL];
+    weight[MNOL];
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
@@ -88,9 +88,10 @@ static long int dof_line_interpolate( double point[], long int method,
         array_add( tmp_node_dof, point_dof, point_dof, nuknwn );
         if ( point_dof_calcul && db_active_index( NODE_DOF_CALCUL, inod,
              VERSION_NORMAL ) ) {
-          db( NODE_DOF_CALCUL, inod, idum, tmp_node_dof_calcul, ldum,
-            VERSION_NORMAL, GET );
-          for ( icalcul=0; icalcul<ncalcul; icalcul++ )
+          std::vector<double> tmp_node_dof_calcul =
+            db_get_vec<double>( NODE_DOF_CALCUL, inod );
+          for ( icalcul=0; icalcul<ncalcul &&
+                icalcul<(long int) tmp_node_dof_calcul.size(); icalcul++ )
             point_dof_calcul[icalcul] += weight[inol]*
               tmp_node_dof_calcul[icalcul];
         }
@@ -330,7 +331,7 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   // --- one file per node_dof_calcul item ---------------------------
   for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-    strcpy( filename, post_calcul_names_without_extension[icalcul] );
+    strcpy( filename, post_calcul_name_without_extension(icalcul) );
     dof_line_extension( filename, icontrol, task, seq );
     ofstream out( filename, ios::app );
     out.precision(TN_PRECISION);

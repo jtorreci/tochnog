@@ -250,13 +250,12 @@ void print_database( long int icontrol, long int version, long int data_number )
     // record only: the database cannot hold names, the input ignores it.
   if ( data_number==-YES || data_number==-EVERYTHING ||
        data_number==-PRINT_LASTDATABASE ) {
-    long int ncalcul_label=0, label_idum[MCALCUL];
-    double label_ddum[1];
-    if ( db( POST_CALCUL_SCAL_VEC_MAT, 0, label_idum, label_ddum,
-         ncalcul_label, VERSION_NORMAL, GET_IF_EXISTS ) && ncalcul_label>0 ) {
+    long int ncalcul_label =
+      db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 ).size();
+    if ( ncalcul_label>0 ) {
       out << db_name(POST_CALCUL_LABEL) << " ";
       for ( i=0; i<ncalcul_label; i++ )
-        out << " -" << post_calcul_names[i];
+        out << " -" << post_calcul_name(i);
       out << " \n\n";
     }
   }

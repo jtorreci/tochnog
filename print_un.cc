@@ -75,7 +75,7 @@ void print_unknowns( void )
       test = filter( print_filter_index, length_print_filter_index,
         -NODE_DOF_CALCUL, inod, icalcul, CHECK_NUMBER );
       if ( test ) {
-        strcpy( filename, post_calcul_names_without_extension[icalcul] );
+        strcpy( filename, post_calcul_name_without_extension(icalcul) );
         long_to_a( icontrol, str );
         strcat( filename, "." );
         strcat( filename, str );

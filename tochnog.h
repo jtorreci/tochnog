@@ -2217,9 +2217,16 @@ extern long int
 extern char
   data_file[MCHAR], // data file name
   data_file_base[MCHAR], // data file name base
-  post_calcul_names[MCALCUL][MCHAR], // names for calcul
-  post_calcul_names_without_extension[MCALCUL][MCHAR], // names for calcul
   initialization_names[DATA_ITEM_SIZE][MCHAR]; // unknown initialization records
+  // names of the items calculated by post_calcul, one per value in the
+  // node_dof_calcul order (calcul.cc calculate()); C209 T3: sized by the
+  // items actually defined instead of MCALCUL. An item that was never
+  // named reads as "" (as the former zeroed arrays).
+const char *post_calcul_name( long int icalcul );
+const char *post_calcul_name_without_extension( long int icalcul );
+void post_calcul_name_set( long int icalcul, const char *name,
+  const char *name_without_extension );
+void post_calcul_names_clear( void );
 
   // for map routine
 extern long int map_version_from, map_version_to, map_always;
@@ -2231,8 +2238,9 @@ extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_n
   // 1 when the last post / post_element_force evaluation was skipped by
   // post_apply, control_post_apply or control_post_element_force -no
 extern long int post_stale, post_element_force_stale;
-extern double post_point[MDIM], post_point_dof[MUKNWN], 
-  post_node_result[MCALCUL];
+extern double post_point[MDIM], post_point_dof[MUKNWN];
+  // sum of the post_node values (C209 T3: as long as the summed record)
+extern std::vector<double> post_node_result;
 
   // for calcul routine
 extern long int calcul_operat, calcul_matrix, calcul_ecomplex, 

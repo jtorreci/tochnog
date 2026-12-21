@@ -114,12 +114,12 @@ void calculate( void )
 {
   long int idim=0, jdim=0, indx=0, length=0, length_result=0,
     icalcul=0, nmat=0, unknown=0, max_type_post=0, ipost=0, itype=0, 
-    ncalcul=0, max_node=0, ldum=0, idum[1], dof_amount[MUKNWN],
-    calcul[2*MCALCUL_PAIRS], type_post_dof[NTYPE], 
-    type_post_dof_calcul[NTYPE], post_calcul_scal_vec_mat[MCALCUL],
-    post_calcul_unknown_operat[2*MCALCUL];
-  double ddum[1], unknown_values[MUKNWN], dof_calcul[MCALCUL], 
+    ncalcul=0, max_node=0, ldum=0, dof_amount[MUKNWN],
+    type_post_dof[NTYPE], type_post_dof_calcul[NTYPE];
+  double ddum[1], unknown_values[MUKNWN],
     result[DATA_ITEM_SIZE], *coord=NULL, *post_dof=NULL;
+    // C209 T3: one entry per calculated value, sized by the items defined
+  std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
   char str[MCHAR], outname[MCHAR], outname_without_extension[MCHAR], unknown_name[MCHAR];
 
   if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
@@ -142,19 +142,32 @@ void calculate( void )
     type_post_dof[2] = POST_QUADRILATERAL_DOF;
     type_post_dof_calcul[2] = POST_QUADRILATERAL_DOF_CALCUL;
 
-    db( POST_CALCUL, 0, calcul, ddum, length, VERSION_NORMAL, GET );
+    std::vector<long int> calcul = db_get_vec<long int>( POST_CALCUL, 0 );
+    length = calcul.size();
     if ( (length%2)!=0 ) db_error( POST_CALCUL, 0 );
     nmat = length / 2; 
+
+      // register one calculated value: its name (post_calcul_name), its
+      // kind (-SCALAR, -VECTOR, -MATRIX) and its unknown / operator pair
+    auto calcul_add_item = [&]( const char *name,
+        const char *name_without_extension, long int scal_vec_mat ) {
+      ncalcul++;
+      post_calcul_name_set( ncalcul-1, name, name_without_extension );
+      post_calcul_scal_vec_mat.push_back( scal_vec_mat );
+      post_calcul_unknown_operat.push_back( unknown );
+      post_calcul_unknown_operat.push_back( calcul_operat );
+    };
 
       // post_calcul_multiply / post_calcul_limit: one factor / one
       // lower-upper pair per dof/operat item (the Professional rejects a
       // shorter record and ignores extra values)
-    double multiply_factor[MCALCUL_PAIRS], limit_value[2*MCALCUL_PAIRS];
-    long int multiply_length=0, limit_length=0, absolute_switch=-NO;
-    long int has_multiply = db( POST_CALCUL_MULTIPLY, 0, idum,
-      multiply_factor, multiply_length, VERSION_NORMAL, GET_IF_EXISTS );
-    long int has_limit = db( POST_CALCUL_LIMIT, 0, idum,
-      limit_value, limit_length, VERSION_NORMAL, GET_IF_EXISTS );
+    std::vector<double> multiply_factor =
+      db_get_vec_if_exists<double>( POST_CALCUL_MULTIPLY, 0 );
+    std::vector<double> limit_value =
+      db_get_vec_if_exists<double>( POST_CALCUL_LIMIT, 0 );
+    long int multiply_length = multiply_factor.size(),
+      limit_length = limit_value.size(), absolute_switch=-NO;
+    long int has_multiply = multiply_length>0, has_limit = limit_length>0;
     db( POST_CALCUL_ABSOLUTE, 0, &absolute_switch, ddum, ldum,
       VERSION_NORMAL, GET_IF_EXISTS );
     if ( has_multiply && multiply_length<nmat ) {
@@ -345,15 +358,16 @@ void calculate( void )
               // modified by calculate_modify per node)
               long int nitems = post_calcul_materi_stress_force_items(),
                 pnodes[MNOL], pnnol=0, inol=0, nlen=0, i=0;
-              double pweight[MNOL], ncalc[MCALCUL];
+              double pweight[MNOL];
               array_set( result, 0., nitems );
               length_result = nitems;
               if ( !post_point_locate( ipost, pnodes, pweight, pnnol ) )
                 continue;
               for ( inol=0; inol<pnnol; inol++ ) {
-                nlen = 0;
-                if ( !db( NODE_DOF_CALCUL, pnodes[inol], idum, ncalc, nlen,
-                    VERSION_NORMAL, GET_IF_EXISTS ) || nlen<nitems ) continue;
+                std::vector<double> ncalc = db_get_vec_if_exists<double>(
+                  NODE_DOF_CALCUL, pnodes[inol] );
+                nlen = ncalc.size();
+                if ( nlen<nitems ) continue;
                 for ( i=0; i<nitems; i++ )
                   result[i] += pweight[inol]*ncalc[nlen-nitems+i];
               }
@@ -362,14 +376,15 @@ void calculate( void )
               calculate_operat( unknown_values, -1, coord, post_dof, result, length_result );
               calculate_modify( result, length_result );
             }
-            db( type_post_dof_calcul[itype], ipost, idum, dof_calcul, 
-              length, VERSION_NORMAL, GET_IF_EXISTS );
+            std::vector<double> dof_calcul = db_get_vec_if_exists<double>(
+              type_post_dof_calcul[itype], ipost );
+            length = dof_calcul.size();
             if ( length+length_result>db_data_length(type_post_dof_calcul[itype]) )
               db_error( POST_CALCUL, 0 );
-            array_move( result, &dof_calcul[length], length_result );
+            dof_calcul.insert( dof_calcul.end(), result, result+length_result );
             length += length_result;
-            db( type_post_dof_calcul[itype], ipost, idum, dof_calcul, 
-              length, VERSION_NORMAL, PUT );
+            db_put( type_post_dof_calcul[itype], ipost, dof_calcul.data(),
+              length );
           }
         }
       }
@@ -381,42 +396,22 @@ void calculate( void )
       if      ( labs(calcul_operat)==ABSOL ) {
         strcpy( outname, "abs_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }            
       else if ( labs(calcul_operat)==AVERAGE ) {
         strcpy( outname, "a_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==NEGATIVE ) {
         strcpy( outname, "n_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==POSITIVE ) {
         strcpy( outname, "p_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==PRIVAL ) {
         strcpy( outname, "va" );
@@ -426,12 +421,7 @@ void calculate( void )
           strcat( outname, str );
           strcat( outname, "_" );
           strcat( outname, unknown_name );
-          ncalcul++;
-          strcpy( post_calcul_names[ncalcul-1], outname );
-          strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-          post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-          post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-          post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+          calcul_add_item( outname, outname, -SCALAR );
         }
       }
       else if ( labs(calcul_operat)==PRIVEC ) {
@@ -454,55 +444,29 @@ void calculate( void )
             strcat( outname, unknown_name );
             strcat( outname_without_extension, "_" );
             strcat( outname_without_extension, unknown_name );
-            ncalcul++;
-            strcpy( post_calcul_names[ncalcul-1], outname );
-            strcpy( post_calcul_names_without_extension[ncalcul-1], 
-              outname_without_extension );
-            post_calcul_scal_vec_mat[ncalcul-1] = -VECTOR;
-            post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-            post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+            calcul_add_item( outname, outname_without_extension, -VECTOR );
           }
         }
       }
       else if ( labs(calcul_operat)==SIZETOT ) {
         strcpy( outname, "s_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==SIZEDEV ) {
         strcpy( outname, "sd_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
 	  }
       else if ( labs(calcul_operat)==MISES ) {
 		  strcpy( outname, "mises-" );
 		  strcat( outname, unknown_name );
-		  ncalcul++;
-		  strcpy( post_calcul_names[ncalcul-1], outname );
-		  strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-		  post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-		  post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-		  post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+		  calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==PHIMOB ) {
         strcpy( outname, "pm" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==TOTAL &&
                 groundflow_pressure ) {
@@ -525,13 +489,7 @@ void calculate( void )
               strcat( outname, "yz" );
             else if ( idim==2 && jdim==2 )
               strcat( outname, "zz" );
-            ncalcul++;
-            strcpy( post_calcul_names[ncalcul-1], outname );
-            strcpy( post_calcul_names_without_extension[ncalcul-1], 
-              outname_without_extension );
-            post_calcul_scal_vec_mat[ncalcul-1] = -MATRIX;
-            post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-            post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+            calcul_add_item( outname, outname_without_extension, -MATRIX );
           }
         }
       }
@@ -541,36 +499,21 @@ void calculate( void )
         // (post_calcul_label -to_pres in the .dbs of the Professional)
         strcpy( outname, "to_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }             
       else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==STATIC &&
                 ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -st_pres (Professional post_calcul_label naming)
         strcpy( outname, "st_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( outname, outname, -SCALAR );
       }                
       else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==DYNAMIC &&
                 ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -dy_pres (Professional post_calcul_label naming)
         strcpy( outname, "dy_" );
         strcat( outname, unknown_name );
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], outname );
-        strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;           
+        calcul_add_item( outname, outname, -SCALAR );           
       }
       else if ( unknown==-MATERI_STRESS && groundflow_pressure &&
                 ( labs(calcul_operat)==SAFETY_PIPING ||
@@ -598,12 +541,7 @@ void calculate( void )
             strcat( outname, "_prival_" );
             long_to_a( idim, str );
             strcat( outname, str );
-            ncalcul++;
-            strcpy( post_calcul_names[ncalcul-1], outname );
-            strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-            post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-            post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-            post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+            calcul_add_item( outname, outname, -SCALAR );
           }
         }
         else if ( safety_method==-GLOBAL ) {
@@ -613,23 +551,12 @@ void calculate( void )
             if      ( idim==0 ) strcat( outname, "x" );
             else if ( idim==1 ) strcat( outname, "y" );
             else                strcat( outname, "z" );
-            ncalcul++;
-            strcpy( post_calcul_names[ncalcul-1], outname );
-            strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-            post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-            post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-            post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+            calcul_add_item( outname, outname, -SCALAR );
           }
         }
         else {
           assert( safety_method==-VERTICAL );
-          ncalcul++;
-          strcpy( post_calcul_names[ncalcul-1], safety_stem );
-          strcpy( post_calcul_names_without_extension[ncalcul-1],
-            safety_stem );
-          post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-          post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-          post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+          calcul_add_item( safety_stem, safety_stem, -SCALAR );
         }
       }
       else if ( unknown==-MATERI_STRESS &&
@@ -644,15 +571,10 @@ void calculate( void )
         // on ground17). The value itself is computed in
         // calculate_operat() from the node dofs and the internal
         // node_dof_previous_step snapshot.
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1],
+        calcul_add_item( ( labs(calcul_operat)==YOUNG_APPARENT ) ?
+          "young_apparent" : "poisson_apparent",
           ( labs(calcul_operat)==YOUNG_APPARENT ) ?
-          "young_apparent" : "poisson_apparent" );
-        strcpy( post_calcul_names_without_extension[ncalcul-1],
-          post_calcul_names[ncalcul-1] );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+          "young_apparent" : "poisson_apparent", -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==K0 ) {
         // post_calcul -materi_stress -k0 (manual Professional 6.901):
@@ -660,13 +582,7 @@ void calculate( void )
         // one (the earth-pressure coefficient at rest of the resolved
         // state). One scalar per node/point; the .dbs post_calcul_label
         // of the Professional is "-k0_sig" (measured on k0.dat).
-        ncalcul++;
-        strcpy( post_calcul_names[ncalcul-1], "k0_sig" );
-        strcpy( post_calcul_names_without_extension[ncalcul-1],
-          post_calcul_names[ncalcul-1] );
-        post_calcul_scal_vec_mat[ncalcul-1] = -SCALAR;
-        post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-        post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+        calcul_add_item( "k0_sig", "k0_sig", -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==FORCE ) {
         long int iforce=0, icomp=0, nforce_stems=0, nforce_comp=0;
@@ -701,13 +617,8 @@ void calculate( void )
             strcat( outname, force_comp );
             strcat( outname, "_" );
             strcat( outname, unknown_name );
-            ncalcul++;
-            strcpy( post_calcul_names[ncalcul-1], outname );
-            strcpy( post_calcul_names_without_extension[ncalcul-1], outname );
-            post_calcul_scal_vec_mat[ncalcul-1] =
-              ( icomp==nforce_comp-1 ) ? -SCALAR : -VECTOR;
-            post_calcul_unknown_operat[(ncalcul-1)*2+0] = unknown;
-            post_calcul_unknown_operat[(ncalcul-1)*2+1] = calcul_operat;
+            calcul_add_item( outname,
+              outname, ( icomp==nforce_comp-1 ) ? -SCALAR : -VECTOR );
           }
         }
       }
@@ -717,12 +628,10 @@ void calculate( void )
 
     }
     if ( ncalcul>0 ) {
-      length = ncalcul;
-      db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, 
-        ddum, length, VERSION_NORMAL, PUT );
-      length = 2*ncalcul;
-      db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, 
-        ddum, length, VERSION_NORMAL, PUT );
+      db_put( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat.data(),
+        ncalcul );
+      db_put( POST_CALCUL_UNKNOWN_OPERAT, 0,
+        post_calcul_unknown_operat.data(), 2*ncalcul );
     }
 
   }
@@ -733,10 +642,10 @@ void parallel_calcul_node( void )
 
 {
   long int length=0, idim=0, jdim=0, inod=0, max_node=0,
-    length_result=0, indx=0, iloop=0, nloop=0, ithread=0, idum[1], 
+    length_result=0, indx=0, iloop=0, nloop=0, ithread=0,
     *next_of_loop=NULL;
   double unknown_values[MUKNWN], result[DATA_ITEM_SIZE],
-    dof_calcul[MCALCUL], *coord=NULL, *node_dof=NULL;
+    *coord=NULL, *node_dof=NULL;
 
   db_max_index( NODE_DOF, max_node, VERSION_NORMAL, GET );
   if ( max_node>=0 ) {
@@ -771,16 +680,16 @@ void parallel_calcul_node( void )
              node_dof[calcul_scalar_indx] : 0. );
         calculate_operat( unknown_values, inod, coord, node_dof, result, length_result );
         calculate_modify( result, length_result );
-        db( NODE_DOF_CALCUL, inod, idum, dof_calcul, length, 
-          VERSION_NORMAL, GET_IF_EXISTS );
+        std::vector<double> dof_calcul =
+          db_get_vec_if_exists<double>( NODE_DOF_CALCUL, inod );
+        length = dof_calcul.size();
         if ( (length+length_result)>db_data_length(NODE_DOF_CALCUL) ) {
           cout << "\nMCALCUL_ITEM too small. Increase it in tochnog.h and recompile.\n";
           exit(TN_EXIT_STATUS);
         }
-        array_move( result, &dof_calcul[length], length_result );
+        dof_calcul.insert( dof_calcul.end(), result, result+length_result );
         length += length_result;
-        db( NODE_DOF_CALCUL, inod, idum, dof_calcul, length, 
-          VERSION_NORMAL, PUT );
+        db_put( NODE_DOF_CALCUL, inod, dof_calcul.data(), length );
       }
     }
     delete[] next_of_loop;

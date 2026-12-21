@@ -62,12 +62,12 @@ void print_node( long int icontrol, long int ival[], long int nval )
     angular=0, ang_axis=0, zero=-YES, ngeom=0, in_geometry=0,
     geom_node_type=NODE, ncalcul=0, icalcul=0, len=0, have=0,
     matched=0, is_match=0, idum[1], *dof_label=NULL,
-    *geom_entity=NULL, *post_calcul_scal_vec_mat=NULL,
-    *post_calcul_unknown_operat=NULL, *node_list=NULL, *order=NULL,
+    *geom_entity=NULL, *node_list=NULL, *order=NULL,
     *ival2=NULL;
   double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL, *dval=NULL,
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
   char filename[MCHAR], str[MCHAR];
+  std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
   static char base[MCALCUL][MCHAR]; // file base name per part
   static long int vind[MCALCUL];    // value index per part
 
@@ -167,12 +167,10 @@ void print_node( long int icontrol, long int ival[], long int nval )
   if ( data_item==NODE_DOF_CALCUL ) {
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
     if ( ncalcul<=0 ) db_error( CONTROL_PRINT_NODE, icontrol );
-    post_calcul_scal_vec_mat = get_new_int(MCALCUL);
-    post_calcul_unknown_operat = get_new_int(2*MCALCUL);
-    db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, ddum, ldum,
-      VERSION_NORMAL, GET );
-    db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, ddum,
-      ldum, VERSION_NORMAL, GET );
+    post_calcul_scal_vec_mat =
+      db_get_vec<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+    post_calcul_unknown_operat =
+      db_get_vec<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
   }
 
   dof_label = get_new_int(MUKNWN);
@@ -216,8 +214,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
           // Professional post_calcul_label) selects that item only,
           // printed in a file of that name
           for ( icalcul=0; icalcul<ncalcul && !matched; icalcul++ ) {
-            if ( !strcmp( post_calcul_names[icalcul], db_name(part) ) ) {
-              strcpy( base[nfiles], post_calcul_names[icalcul] );
+            if ( !strcmp( post_calcul_name(icalcul), db_name(part) ) ) {
+              strcpy( base[nfiles], post_calcul_name(icalcul) );
               vind[nfiles] = icalcul;
               nfiles++;
               matched = 1;
@@ -229,12 +227,12 @@ void print_node( long int icontrol, long int ival[], long int nval )
             is_match = 0;
             if ( post_calcul_unknown_operat[icalcul*2+0]==part )
               is_match = 1;
-            else if ( strstr( post_calcul_names[icalcul],
+            else if ( strstr( post_calcul_name(icalcul),
                               db_name(part) ) )
               is_match = 1;
             if ( is_match ) {
               strcpy( base[nfiles],
-                post_calcul_names_without_extension[icalcul] );
+                post_calcul_name_without_extension(icalcul) );
               vind[nfiles] = icalcul;
               nfiles++;
               matched = 1;
@@ -254,8 +252,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
   }
   if ( nfiles==0 ) {
     delete[] geom_entity; delete[] dof_label;
-    if ( post_calcul_scal_vec_mat ) delete[] post_calcul_scal_vec_mat;
-    if ( post_calcul_unknown_operat ) delete[] post_calcul_unknown_operat;
     if ( swit ) pri( "Out routine PRINT_NODE" );
     return;
   }
@@ -335,8 +331,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
 
   delete[] geom_entity;
   delete[] dof_label;
-  if ( post_calcul_scal_vec_mat ) delete[] post_calcul_scal_vec_mat;
-  if ( post_calcul_unknown_operat ) delete[] post_calcul_unknown_operat;
   delete[] node_list;
   delete[] key;
   delete[] order;

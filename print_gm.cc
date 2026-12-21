@@ -184,7 +184,7 @@ void print_gmv( long int icontrol, long int ival[] )
       out << "\n";
     }
     for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-      out << post_calcul_names[icalcul] << " 1\n";
+      out << post_calcul_name(icalcul) << " 1\n";
       for ( inod=1; inod<=max_node; inod++ ) {
         node_dof_calcul = db_dbl( NODE_DOF_CALCUL, inod, VERSION_PRINT );
         out << node_dof_calcul[icalcul] << " ";
@@ -1050,21 +1050,20 @@ void print_gmsh( long int icontrol, long int task )
   // eigenvector, node_materi_stress_privec_<x name>_<y name>_<z name>, the
   // z value written as a literal 0.0 in 2D. The groundflow pressure
   // operators -total/-static/-dynamic are named <operator>_pressure.
-  long int *unknown_operat = get_new_int( 2*MCALCUL );
-  long int *calcul_svm = get_new_int( MCALCUL );
-  if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET )>=0 )
-    db( POST_CALCUL_SCAL_VEC_MAT, 0, calcul_svm, ddum, ncalcul,
-      VERSION_NORMAL, GET );
-  long int have_operat = ncalcul>0 && db( POST_CALCUL_UNKNOWN_OPERAT, 0,
-    unknown_operat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
-    ldum>=2*ncalcul;
+  std::vector<long int> calcul_svm =
+    db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+  ncalcul = calcul_svm.size();
+  std::vector<long int> unknown_operat =
+    db_get_vec_if_exists<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
+  long int have_operat = ncalcul>0 &&
+    (long int) unknown_operat.size()>=2*ncalcul;
   long int nc=1;
   for ( icalcul=0; icalcul<ncalcul; icalcul+=nc ) {
     nc = ( calcul_svm[icalcul]==-VECTOR && icalcul+3<=ncalcul ) ? 3 : 1;
     char names[3*MCHAR] = "";
     for ( k=0; k<nc; k++ ) {
       if ( k>0 ) strcat( names, "_" );
-      strcat( names, post_calcul_names[icalcul+k] );
+      strcat( names, post_calcul_name(icalcul+k) );
     }
     if ( have_operat ) {
       long int unknown = unknown_operat[icalcul*2+0],
@@ -1101,8 +1100,6 @@ void print_gmsh( long int icontrol, long int task )
 
   fclose( fp );
 
-  delete[] unknown_operat;
-  delete[] calcul_svm;
   delete[] dof_type;
   delete[] dof_scal_vec_mat;
   delete[] dof_principal;

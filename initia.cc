@@ -79,16 +79,51 @@ long int
 char 
   data_file[MCHAR], 
   data_file_base[MCHAR], 
-  post_calcul_names[MCALCUL][MCHAR],
-  post_calcul_names_without_extension[MCALCUL][MCHAR],
   initialization_names[DATA_ITEM_SIZE][MCHAR];
+
+// post_calcul item names (C209 T3): grown on demand, never shrunk, so a
+// name of a former calculate() call stays readable as before
+static std::vector<std::string> post_calcul_names,
+  post_calcul_names_without_extension;
+
+const char *post_calcul_name( long int icalcul )
+{
+  if ( icalcul<0 || icalcul>=(long int) post_calcul_names.size() ) return "";
+  return post_calcul_names[icalcul].c_str();
+}
+
+const char *post_calcul_name_without_extension( long int icalcul )
+{
+  if ( icalcul<0 ||
+       icalcul>=(long int) post_calcul_names_without_extension.size() )
+    return "";
+  return post_calcul_names_without_extension[icalcul].c_str();
+}
+
+void post_calcul_name_set( long int icalcul, const char *name,
+  const char *name_without_extension )
+{
+  if ( icalcul>=(long int) post_calcul_names.size() ) {
+    post_calcul_names.resize( icalcul+1 );
+    post_calcul_names_without_extension.resize( icalcul+1 );
+  }
+  post_calcul_names[icalcul] = name;
+  post_calcul_names_without_extension[icalcul] = name_without_extension;
+}
+
+void post_calcul_names_clear( void )
+{
+  post_calcul_names.clear();
+  post_calcul_names_without_extension.clear();
+}
 long int 
   map_version_from=0, map_version_to=0, map_always=0;
 long int 
   post_found=0, post_node[DATA_ITEM_SIZE], post_node_length=0, npost_node=0,
   post_stale=0, post_element_force_stale=0;
 double 
-  post_point[MDIM], post_point_dof[MUKNWN], post_node_result[MCALCUL];
+  post_point[MDIM], post_point_dof[MUKNWN];
+std::vector<double> post_node_result;
 long int 
   calcul_matrix=0, calcul_vector=0, calcul_ecomplex=0, calcul_scalar_indx=0,
   calcul_operat=0, calcul_mat_indx=0, calcul_vec_indx=0;
@@ -137,10 +172,7 @@ void initialize( void )
 
   strcpy( data_file, "" );
   strcpy( data_file_base, "" );
-  for ( i=0; i<MCALCUL; i++ ) {
-    strcpy( post_calcul_names[i], "" );
-    strcpy( post_calcul_names_without_extension[i], "" );
-  }
+  post_calcul_names_clear();
   for ( i=0; i<DATA_ITEM_SIZE; i++ )
     strcpy( initialization_names[i], "" );
   for ( i=0; i<MSTACK; i++ ) {

@@ -63,7 +63,7 @@ void print_vtk( long int icontrol, long int task )
     vtk_coord=-YES, vtk_empty=-YES, vtk_node_method=-NODE_START_REFINED,
     vtk_other=-YES, vtk_group=-YES, ncell=0, element_group=0,
     idum[1], *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL, 
-    *post_calcul_scal_vec_mat=NULL, *post_calcul_unknown_operat=NULL, 
+    
     *nodes=NULL, *el=NULL, *vtk_dof=NULL, *vtk_dof_calcul=NULL,
     *node_bounded=NULL, *print_post_field=NULL;
   double ddum[1], coord[MDIM], *node_dof=NULL, *node_dof_calcul=NULL;
@@ -114,8 +114,7 @@ void print_vtk( long int icontrol, long int task )
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  post_calcul_scal_vec_mat = get_new_int(MCALCUL);
-  post_calcul_unknown_operat = get_new_int(2*MCALCUL);
+  std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(MAXIMUM_NODE+1);
 
@@ -518,10 +517,11 @@ void print_vtk( long int icontrol, long int task )
     }
 
     if ( db_active_index( POST_CALCUL, 0,  VERSION_NORMAL ) ) {
-      db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, 
-        ddum, ldum, VERSION_NORMAL, GET );
-      db( POST_CALCUL_SCAL_VEC_MAT, 0, post_calcul_scal_vec_mat, 
-        ddum, length_post_calcul_scal_vec_mat, VERSION_NORMAL, GET );
+      post_calcul_unknown_operat =
+        db_get_vec<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
+      post_calcul_scal_vec_mat =
+        db_get_vec<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
+      length_post_calcul_scal_vec_mat = post_calcul_scal_vec_mat.size();
 
       // control_print_vtk_dof_calcul: one flag per post field. Without the
       // record every field is written (default). -none -> no post field.
@@ -548,7 +548,7 @@ void print_vtk( long int icontrol, long int task )
                 print_post_field[icalcul] = 1;
                 break;
               }
-              if ( strstr( post_calcul_names[icalcul],
+              if ( strstr( post_calcul_name(icalcul),
                            db_name(vtk_dof_calcul[ifilter]) ) ) {
                 print_post_field[icalcul] = 1;
                 break;
@@ -619,7 +619,7 @@ void print_vtk( long int icontrol, long int task )
       while ( !ready ) {
         if ( post_calcul_scal_vec_mat[icalcul]!=-SCALAR &&
              print_post_field[icalcul] ) {
-          outvtk << "SCALARS " << post_calcul_names[icalcul] << " double\n";
+          outvtk << "SCALARS " << post_calcul_name(icalcul) << " double\n";
           outvtk << "LOOKUP_TABLE default\n";
           for ( inod=0; inod<=max_node; inod++ ) {
             node_dof_calcul = db_dbl( NODE_DOF_CALCUL, inod, VERSION_PRINT );
@@ -714,8 +714,6 @@ void print_vtk( long int icontrol, long int task )
   delete[] dof_label;
   delete[] dof_type;
   delete[] dof_scal_vec_mat;
-  delete[] post_calcul_scal_vec_mat;
-  delete[] post_calcul_unknown_operat;
   delete[] nodes;
   delete[] el;
   delete[] vtk_dof;

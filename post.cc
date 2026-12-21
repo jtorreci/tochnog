@@ -572,7 +572,7 @@ void post( long int task )
         db_error( POST_NODE, ipost );
       }
       npost_node = 0;
-      array_set( post_node_result, 0., MCALCUL );
+      post_node_result.clear();
       // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
       if ( post_node[2]==-RA ) {
         long int max_node_range=-1, range_len=0, range_length=0,
@@ -593,16 +593,18 @@ void post( long int task )
       }
       if ( npost_node>0 ) {
         if      ( post_node[1]==-AVERAGE )
-          array_multiply( post_node_result, post_node_result, 1./npost_node, post_node_length );
+          array_multiply( post_node_result.data(), post_node_result.data(),
+            1./npost_node, post_node_length );
         else if ( post_node[1]!=-SUM && post_node[1]!=-MOMENT )
           db_error( POST_NODE, ipost );
           // post_node_factor (6.946), default 1
         double post_node_factor = 1.;
         db( POST_NODE_FACTOR, ipost, idum, &post_node_factor, ldum,
           VERSION_NORMAL, GET_IF_EXISTS );
-        array_multiply( post_node_result, post_node_result, post_node_factor,
+        array_multiply( post_node_result.data(), post_node_result.data(),
+          post_node_factor, post_node_length );
+        db_put( POST_NODE_RESULT, ipost, post_node_result.data(),
           post_node_length );
-        db( POST_NODE_RESULT, ipost, idum, post_node_result, post_node_length, VERSION_NORMAL, PUT );
       }
     }
   }
@@ -678,8 +680,8 @@ void parallel_post_node( void )
 
 {
   long int inod=0, max_node=0, iloop=0, nloop=0, found=0,
-    ithread=0, length=0, idum[1], *next_of_loop=NULL;
-  double rdum=0., ddum[MDIM], work[MCALCUL], *coord=NULL;
+    ithread=0, length=0, *next_of_loop=NULL;
+  double rdum=0., ddum[MDIM], *coord=NULL;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   next_of_loop = get_new_int(1+max_node);
@@ -701,11 +703,14 @@ void parallel_post_node( void )
             geometry( inod, ddum, &post_node[2], found, rdum, ddum, rdum,
               ddum, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
           if ( found ) {
-            db( post_node[0], inod, idum, work, length, VERSION_NORMAL, GET );
+            std::vector<double> work = db_get_vec<double>( post_node[0], inod );
+            length = work.size();
             parallel_sys_lock();
             npost_node++;
             if ( post_node[0]==-NODE_RHSIDE && post_node[1]==-MOMENT ) {
               post_node_length = MDIM;
+              if ( (long int) post_node_result.size()<post_node_length )
+                post_node_result.resize( post_node_length, 0. );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
               if ( ndim>=3 ) {
                 post_node_result[1] -= work[vel_indx+2*nder] * coord[0];
@@ -720,7 +725,10 @@ void parallel_post_node( void )
             }
             else {
               post_node_length = length;
-              array_add( work, post_node_result, post_node_result, post_node_length );
+              if ( (long int) post_node_result.size()<post_node_length )
+                post_node_result.resize( post_node_length, 0. );
+              array_add( work.data(), post_node_result.data(),
+                post_node_result.data(), post_node_length );
             }
             parallel_sys_unlock();
           }

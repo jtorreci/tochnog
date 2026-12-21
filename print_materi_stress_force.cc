@@ -84,9 +84,8 @@ void print_materi_stress_force( long int icontrol, long int method )
 
 {
   long int swit=0, idum[1], max_node=0,
-    inod=0, i=0, nitems=0, offset=0, ncalcul=0, j=0, nforce=0,
-    *post_calcul_unknown_operat=NULL;
-  double ddum[1], *node_dof_calcul=NULL;
+    inod=0, i=0, nitems=0, offset=0, ncalcul=0, j=0, nforce=0;
+  double *node_dof_calcul=NULL;
   char filename[MCHAR], str[MCHAR];
 
   swit = set_swit(-1,-1,"print_materi_stress_force");
@@ -104,14 +103,13 @@ void print_materi_stress_force( long int icontrol, long int method )
     if ( swit ) pri( "Out function PRINT_MATERI_STRESS_FORCE (no post_calcul)" );
     return;
   }
-  post_calcul_unknown_operat = get_new_int(2*MCALCUL);
-  db( POST_CALCUL_UNKNOWN_OPERAT, 0, post_calcul_unknown_operat, ddum,
-    ncalcul, VERSION_NORMAL, GET );
+  std::vector<long int> post_calcul_unknown_operat =
+    db_get_vec<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
+  ncalcul = post_calcul_unknown_operat.size();
   for ( i=0; i+1<ncalcul; i+=2 ) {
     if ( labs(post_calcul_unknown_operat[i+1])==FORCE ) break;
   }
   if ( i+1>=ncalcul ) {
-    delete[] post_calcul_unknown_operat;
     if ( swit )
       pri( "Out function PRINT_MATERI_STRESS_FORCE (no -force post_calcul)" );
     return;
@@ -120,7 +118,6 @@ void print_materi_stress_force( long int icontrol, long int method )
   nitems = post_calcul_materi_stress_force_items();
   for ( j=i; j+1<ncalcul; j+=2 )
     if ( labs(post_calcul_unknown_operat[j+1])==FORCE ) nforce++;
-  delete[] post_calcul_unknown_operat;
   if ( nforce<nitems ) {
     // incomplete -force block (e.g. cut by the MCALCUL limit):
     // nothing reliable to print
@@ -150,7 +147,7 @@ void print_materi_stress_force( long int icontrol, long int method )
   out << "# (post_calcul -materi_stress -force; manual Professional "
          "6.328/6.913)\n";
   out << "# One line per node. Columns: node";
-  for ( i=0; i<nitems; i++ ) out << " " << post_calcul_names[offset+i];
+  for ( i=0; i<nitems; i++ ) out << " " << post_calcul_name(offset+i);
   out << "\n";
   out << "# x/y/z components: global plot vector (drawn in the structure "
          "thickness direction);\n";
