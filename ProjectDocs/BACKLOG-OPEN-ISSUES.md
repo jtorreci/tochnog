@@ -4737,6 +4737,23 @@ Original report:
   not be identified; the GNU keeps the symmetric `EPS_HS_EDGE` tie
   (DIVERGENCES class A C210-HARDSOIL-INTERMEDIATE).
 
+### C214. 2D geometry tests read a stale third coordinate (C209 T5, 2026-12-21) — RESOLVED (2026-12-21)
+
+- **Found** by the C209 T5 baseline: `creset_geom` (test-2014) failed its
+  target after `data()` lost its `MCALCUL` buffer, with identical inputs.
+  `geometry()` (`geometry.cc`) reads `ndim` coordinates of the node into
+  `coord[MDIM]` but the `geometry_brick` test (and the projection loop)
+  run over `MDIM`: in 2D `coord[2]` was whatever the stack held, so a node
+  was in or out of a brick depending on earlier calls (the brick of
+  `creset_geom` has z centre 0, size 3: inside only while the stale value
+  was small).
+- **Fixed**: `coord` is set to 0 before it is filled; in 2D the unused
+  z coordinate is 0. `creset_geom` passes again; baseline identical on
+  every other input.
+- **Lesson**: a change that only moves stack usage can expose an
+  uninitialised read elsewhere; ASan does not report it (no invalid
+  address) and it vanished at `-O1`.
+
 ### C213. `post_node -node_rhside -moment` reads before the record (C209 T3 verifier, 2026-12-21) — OPEN
 
 - **Found** by the independent verifier of C209 T3: in the `-moment`
@@ -6252,6 +6269,7 @@ Original report:
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
+| C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
 | C213 | C209 T3 verifier (2026-12-21) | OPEN: `post_node -node_rhside -moment` indexes `node_rhside` with node-dof offsets, reads `work[-1]` without `materi_velocity` (pre-existing; ASan heap overflow); no test covers `-moment` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |

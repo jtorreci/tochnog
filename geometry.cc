@@ -133,6 +133,12 @@ void geometry( long int inod, double co[], long int geometry_entity[],
   array_set( normal, 0., MDIM );
   array_set( vec01, 0., MDIM );
   array_set( vec02, 0., MDIM );
+    // C209 T5: the tests below (geometry_brick, ...) loop over MDIM while
+    // only ndim coordinates are read; in 2D coord[2] was a stale stack
+    // value, so a node fell in or out of a brick depending on the earlier
+    // calls (creset_geom flipped when data() lost its MCALCUL buffer).
+    // The unused coordinates are 0.
+  array_set( coord, 0., MDIM );
   entity = geometry_entity[0];
   index  = geometry_entity[1];
 
