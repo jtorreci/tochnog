@@ -215,10 +215,10 @@ void incremental_driver_run( void )
 {
   long int icomb=0, ncomb=-1, nexp_max=-1, iexp=0, jexp=0, nexp=0, gr=0,
     ntab=0, ntime=1000, axisymmetric=-NO, undrained=0, step=0, iter=0,
-    force_controlled=-NO, volume_constant=-NO, ldum=0, length=0, idum[1],
+    force_controlled=-NO, volume_constant=-NO, ldum=0, length=0, 
     isa_max=-1, isa_syntax_only=0, *combined=NULL, types[DATA_ITEM_SIZE],
     len_type=0, itype=0, exp_type=0;
-  double ddum[1], *ttab=NULL, data[DATA_ITEM_SIZE],
+  double *ttab=NULL, data[DATA_ITEM_SIZE],
     phi=0., c=0., psi=0., young=0., poisson=0., sigma[9], eps[9],
     sigma_new[9], sigma_tmp[9], deps[3], length_x=0., length_y=0.,
     length_z=0., capacity=0., pressure=0., pressure0=0., void_ratio=0.,
@@ -233,9 +233,9 @@ void incremental_driver_run( void )
   {
     long int gid = -NO, icontrol = 0;
     length = 1;
-    db( ICONTROL, 0, &icontrol, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ICONTROL, 0, &icontrol, length );
     length = 1;
-    db( PRINT_GID_CALCULATION, 0, &gid, ddum, length, VERSION_NORMAL, PUT );
+    db_put( PRINT_GID_CALCULATION, 0, &gid, length );
   }
 
     // An active ISA metadata record is the explicit opt-in for this narrow
@@ -274,8 +274,7 @@ void incremental_driver_run( void )
         continue;
       combined[0] = iexp;
       length = 1;
-      db( INCREMENTAL_DRIVER_COMBINED, iexp, combined, ddum, length,
-        VERSION_NORMAL, PUT );
+      db_put( INCREMENTAL_DRIVER_COMBINED, iexp, combined, length );
       if ( iexp > ncomb ) ncomb = iexp;
     }
     delete [] combined;
@@ -287,16 +286,14 @@ void incremental_driver_run( void )
     // number of timesteps per experiment (default 1000, measured Pro)
   ntime = 1000;
   length = 1;
-  db( INCREMENTAL_NTIME, 0, &ntime, ddum, length, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( INCREMENTAL_NTIME, 0, &ntime, length );
 
   for ( icomb=0; icomb<=ncomb; icomb++ ) {
     if ( !db_active_index( INCREMENTAL_DRIVER_COMBINED, icomb,
         VERSION_NORMAL ) ) continue;
     length = db_len( INCREMENTAL_DRIVER_COMBINED, icomb, VERSION_NORMAL );
     combined = get_new_int( length );
-    db( INCREMENTAL_DRIVER_COMBINED, icomb, combined, ddum, length,
-      VERSION_NORMAL, GET );
+    db_get( INCREMENTAL_DRIVER_COMBINED, icomb, combined, length );
     nexp = length;
     if ( nexp < 1 ) {
       delete [] combined;
@@ -334,8 +331,7 @@ void incremental_driver_run( void )
     iexp = combined[0];
     if ( db_active_index( INCREMENTAL_DRIVER_STRESS, iexp, VERSION_NORMAL ) ) {
       length = 6;
-      db( INCREMENTAL_DRIVER_STRESS, iexp, idum, data, length,
-        VERSION_NORMAL, GET );
+      db_get( INCREMENTAL_DRIVER_STRESS, iexp, data, length );
       sigma[0] = data[0]; sigma[1] = data[1]; sigma[2] = data[2];
       sigma[3] = data[1]; sigma[4] = data[3]; sigma[5] = data[4];
       sigma[6] = data[2]; sigma[7] = data[4]; sigma[8] = data[5];
@@ -343,15 +339,13 @@ void incremental_driver_run( void )
     if ( db_active_index( INCREMENTAL_DRIVER_VOID_RATIO, iexp,
         VERSION_NORMAL ) ) {
       length = 1;
-      db( INCREMENTAL_DRIVER_VOID_RATIO, iexp, idum, data, length,
-        VERSION_NORMAL, GET );
+      db_get( INCREMENTAL_DRIVER_VOID_RATIO, iexp, data, length );
       void_ratio = data[0];
     }
     if ( db_active_index( INCREMENTAL_DRIVER_PRESSURE, iexp,
         VERSION_NORMAL ) ) {
       length = 1;
-      db( INCREMENTAL_DRIVER_PRESSURE, iexp, idum, data, length,
-        VERSION_NORMAL, GET );
+      db_get( INCREMENTAL_DRIVER_PRESSURE, iexp, data, length );
       pressure0 = data[0];
     }
     pressure = pressure0;
@@ -373,23 +367,21 @@ void incremental_driver_run( void )
       iexp = combined[jexp];
 
       length = 1;
-      db( INCREMENTAL_DRIVER, iexp, &exp_type, ddum, length, VERSION_NORMAL,
-        GET );
+      db_get( INCREMENTAL_DRIVER, iexp, &exp_type, length );
       length = 1;
-      db( INCREMENTAL_DRIVER_ELEMENT_GROUP, iexp, &gr, ddum, length,
-        VERSION_NORMAL, GET );
+      db_get( INCREMENTAL_DRIVER_ELEMENT_GROUP, iexp, &gr, length );
       force_controlled = -NO;
       length = 1;
-      db( INCREMENTAL_DRIVER_EXPERIMENT_FORCE_CONTROLLED, iexp,
-        &force_controlled, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( INCREMENTAL_DRIVER_EXPERIMENT_FORCE_CONTROLLED, iexp,
+        &force_controlled, length );
       if ( force_controlled == -YES )
         incdrv_error_long( "force-controlled experiments are pending "
           "(documented in ProjectDocs/manual-developer/"
           "incremental_driver.md), experiment", iexp );
       volume_constant = -NO;
       length = 1;
-      db( INCREMENTAL_DRIVER_VOLUME_CONSTANT, iexp, &volume_constant, ddum,
-        length, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( INCREMENTAL_DRIVER_VOLUME_CONSTANT, iexp, &volume_constant,
+        length );
       if ( !db_active_index( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp,
           VERSION_NORMAL ) )
         incdrv_error_long(
@@ -397,8 +389,7 @@ void incremental_driver_run( void )
       ntab = db_len( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp,
         VERSION_NORMAL );
       ttab = get_new_dbl( ntab );
-      db( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp, idum, ttab, ntab,
-        VERSION_NORMAL, GET );
+      db_get( INCREMENTAL_DRIVER_EXPERIMENT_TIME, iexp, ttab, ntab );
       if ( ntab<2 || ntab%2!=0 )
         incdrv_error_long(
           "incremental_driver_experiment_time must hold (time,value) pairs, experiment",
@@ -411,15 +402,11 @@ void incremental_driver_run( void )
 
       axisymmetric = -NO;
       length = 1;
-      db( GROUP_AXISYMMETRIC, gr, &axisymmetric, ddum, length,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisymmetric, length );
       length_x = 0.; length_y = 0.; length_z = 0.;
-      db( INCREMENTAL_DRIVER_LENGTH_X, iexp, idum, &length_x, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( INCREMENTAL_DRIVER_LENGTH_Y, iexp, idum, &length_y, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( INCREMENTAL_DRIVER_LENGTH_Z, iexp, idum, &length_z, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( INCREMENTAL_DRIVER_LENGTH_X, iexp, &length_x, ldum );
+      db_get_if_exists( INCREMENTAL_DRIVER_LENGTH_Y, iexp, &length_y, ldum );
+      db_get_if_exists( INCREMENTAL_DRIVER_LENGTH_Z, iexp, &length_z, ldum );
       if ( length_x<=0. || length_z<=0. )
         incdrv_error_long(
           "incremental_driver_length_x/length_z required for experiment",
@@ -447,16 +434,14 @@ void incremental_driver_run( void )
         // undrained? (group_type contains -groundflow)
       undrained = 0;
       len_type = 0;
-      db( GROUP_TYPE, gr, types, ddum, len_type, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( GROUP_TYPE, gr, types, len_type );
       for ( itype=0; itype<len_type; itype++ ) {
         if ( types[itype] == -GROUNDFLOW ) undrained = 1;
       }
       capacity = 0.;
       if ( undrained ) {
         length = 1;
-        db( GROUP_GROUNDFLOW_CAPACITY, gr, idum, &capacity, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GROUP_GROUNDFLOW_CAPACITY, gr, &capacity, ldum );
         if ( capacity <= 0. )
           incdrv_error_long(
             "group_groundflow_capacity must be positive for undrained experiments, group",

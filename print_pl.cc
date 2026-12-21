@@ -33,10 +33,10 @@ void print_plotmtv( long int icontrol, long iarg[] )
     name=0, max_element=0, ipuknwn=0, iuknwn=0, icalcul=0, 
     icurve=0, ncurve=0, ncurve_nodes=0, ncalcul=0,
     ieigen=0, neigen=0, eigen_mode=0,
-    control_print_plotmtv_mesh=0, swit=0, ldum=0, idum[1], 
+    control_print_plotmtv_mesh=0, swit=0, ldum=0, 
     *dof_principal=NULL, *dof_label=NULL, *el=NULL, 
     *nodes=NULL, *curve_nodes=NULL;
-  double time_current=0., ddum[1], work[MDIM], node[MDIM], 
+  double time_current=0., work[MDIM], node[MDIM], 
     *control_eigen_values=NULL, *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   char filename[MCHAR], str[MCHAR];
@@ -58,17 +58,17 @@ void print_plotmtv( long int icontrol, long iarg[] )
   std::vector<long int> post_calcul_scal_vec_mat =
     db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
   ncalcul = post_calcul_scal_vec_mat.size();
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
-  db( CONTROL_PRINT_PLOTMTV_MESH, 0, &control_print_plotmtv_mesh, ddum, 
-    length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_PLOTMTV_MESH, 0, &control_print_plotmtv_mesh, 
+    length );
   control_print_plotmtv_mesh++; length=1;
-  db( CONTROL_PRINT_PLOTMTV_MESH, 0, &control_print_plotmtv_mesh, ddum, 
-    length, VERSION_NORMAL, PUT );
-  db( CONTROL_EIGEN_VALUES, 0, idum, control_eigen_values,
-    neigen, VERSION_NORMAL, GET_IF_EXISTS );
+  db_put( CONTROL_PRINT_PLOTMTV_MESH, 0, &control_print_plotmtv_mesh, 
+    length );
+  db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
+    neigen );
 
   ieigen = iarg[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_PLOTMTV, icontrol );
@@ -212,7 +212,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
 
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index(ELEMENT,element,VERSION_NORMAL) ) {
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           name = el[0];
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           ncurve = 0;
@@ -415,9 +415,9 @@ void print_plotmtv( long int icontrol, long iarg[] )
                 array_set( node, 0., ndim );
                 for ( inol=0; inol<nnol; inol++ ) {
                   inod = nodes[inol];
-                  db( NODE, inod, idum, work, ldum, VERSION_NORMAL, GET );
+                  db_get( NODE, inod, work, ldum );
                   if ( ieigen>=0 ) {
-                    db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_NORMAL, GET );
+                    db_get( NODE_EIGEN, inod, node_eigen, ldum );
                     for ( idim=0; idim<ndim; idim++ )
                       node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
                   }
@@ -426,9 +426,9 @@ void print_plotmtv( long int icontrol, long iarg[] )
                 array_multiply( node, node, 1./nnol, ndim );
               }
               else {
-                db( NODE, inod, idum, node, ldum, VERSION_NORMAL, GET );
+                db_get( NODE, inod, node, ldum );
                 if ( ieigen>=0 ) {
-                  db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_NORMAL, GET );
+                  db_get( NODE_EIGEN, inod, node_eigen, ldum );
                   for ( idim=0; idim<ndim; idim++ )
                     node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
                 }
@@ -436,7 +436,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
               // C25: a node without the record prints zeros, not the
               // previous node's eigen values
               array_set( node_eigen, 0., DATA_ITEM_SIZE );
-              db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+              db_get_if_exists( NODE_EIGEN, inod, node_eigen, ldum );
               if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
                 node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
               if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_NORMAL ) )

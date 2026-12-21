@@ -48,10 +48,8 @@
 static long int bounda_group_type_empty( long int element_group )
 {
   long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
-  double ddum[1];
 
-  if ( !db( GROUP_TYPE, element_group, types, ddum, len_type,
-      VERSION_NORMAL, GET_IF_EXISTS ) || len_type<=0 ) return 0;
+  if ( !db_get_if_exists( GROUP_TYPE, element_group, types, len_type ) || len_type<=0 ) return 0;
   for ( itype=0; itype<len_type; itype++ )
     if ( types[itype]!=-EMPTY && types[itype]!=-NONE ) return 0;
   return 1;
@@ -63,7 +61,6 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
   long int max_group_time=-1, max_element=-1, element=0, element_group=0,
     length=0, inol=0, inod=0, alive=0, ldum=0, *el=NULL, *has_element=NULL,
     *dormant=NULL;
-  double ddum[1];
 
   db_max_index( GROUP_TIME, max_group_time, VERSION_NORMAL, GET );
   {
@@ -81,9 +78,7 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
   long int inactive_driven = 0;
   if ( !empty_type ) {
     long int node_dof_empty = -YES, ldum_e = 0;
-    double ddum_e[1];
-    db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum_e, ldum_e,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ldum_e );
     inactive_driven = ( node_dof_empty==-NO );
   }
   if ( !empty_type && ( ( max_group_time<0 && !method1 ) || inactive_driven ) &&
@@ -99,8 +94,7 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( empty_type )
       // a group excluded by (control_)mesh_element_group_apply keeps its
       // state (F5 W1 U5, control_mesh_element_group_apply1): not empty
@@ -167,7 +161,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
   long int bounda_geometry_method, double bounda_normal_vec[] )
 
 {
-  long int ldum=0, idum[1], stored_len=0, length_put=0, max_node=0,
+  long int ldum=0, stored_len=0, length_put=0, max_node=0,
     inod=0, found=0, in=0, ready=0, i=0, count=0, start_index=0,
     islave=-1, im=0, nmaster=0, node_type=0;
   double ddum[MDIM], rdum=0., nvec[MDIM];
@@ -177,8 +171,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
   // mpc_element_group generators use)
   long int fingerprint = mpc_mesh_fingerprint_get();
   long int stored[3] = { -1, -1, 0 };
-  db( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, ddum, stored_len,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, stored_len );
   if ( stored_len>=3 && stored[0]==fingerprint ) return;
 
   // remove the records generated for the previous mesh state
@@ -196,13 +189,12 @@ static void bounda_veln_mpc( long int iboun, long int val[],
     // state is not regenerated on every iteration
     stored[0] = fingerprint; stored[1] = -1; stored[2] = 0;
     stored_len = 3;
-    db( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, ddum, stored_len,
-      VERSION_NORMAL, PUT );
+    db_put( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, stored_len );
     return;
   }
 
   long int dof_label[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   // generated records start after the highest ACTIVE mpc record (the
   // mpc_linear_quadratic/mpc_element_group convention)
@@ -279,26 +271,22 @@ static void bounda_veln_mpc( long int iboun, long int val[],
       }
     }
     length_put = iv;
-    db( MPC_NODE_NUMBER, start_index+count, vals, ddum, length_put,
-      VERSION_NORMAL, PUT );
+    db_put( MPC_NODE_NUMBER, start_index+count, vals, length_put );
     if ( nmaster>0 ) {
       length_put = nmaster;
-      db( MPC_NODE_FACTOR, start_index+count, idum, weights, length_put,
-        VERSION_NORMAL, PUT );
+      db_put( MPC_NODE_FACTOR, start_index+count, weights, length_put );
     }
     {
       long int yes_value = -YES;
       length_put = 1;
-      db( MPC_FROM_BOUNDA, start_index+count, &yes_value, ddum, length_put,
-        VERSION_NORMAL, PUT );
+      db_put( MPC_FROM_BOUNDA, start_index+count, &yes_value, length_put );
     }
     count++;
   }
 
   stored[0] = fingerprint; stored[1] = start_index; stored[2] = count;
   stored_len = 3;
-  db( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, ddum, stored_len,
-    VERSION_NORMAL, PUT );
+  db_put( BOUNDA_VELN_MESH_FINGERPRINT, iboun, stored, stored_len );
 
 }
 
@@ -321,12 +309,11 @@ static void bounda_veln_mpc( long int iboun, long int val[],
 void node_dof_empty_apply( void )
 {
   long int node_dof_empty=-YES, max_node=-1, inod=0, iuknwn=0, ldum=0,
-    idum[1], *dormant=NULL;
-  double dtime=0., time_current=0., ddum[1], *node_dof_new=NULL,
+    *dormant=NULL;
+  double dtime=0., time_current=0., *node_dof_new=NULL,
     *node_dof_old=NULL;
 
-  db( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ldum );
   if ( nuknwn<=0 ) return;
   // NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026
   // probes nnsv p1-p3, p8, p9): with -no the other dofs keep their values,
@@ -336,9 +323,8 @@ void node_dof_empty_apply( void )
   if ( node_dof_empty!=-YES && !materi_velocity ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   dormant = bounda_node_dormant( max_node, time_current+dtime, 1 );
   if ( dormant==NULL ) return;
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -419,19 +405,17 @@ static double bounda_baseline_load( long int iboun, long int table,
   double time_total, double dtime )
 
 {
-  long int ldum=0, idum[1], n=0, k=0, i=0, j=0, ipiv=0;
+  long int ldum=0, n=0, k=0, i=0, j=0, ipiv=0;
   double range[2], c[3], m[3][4], basis[3], vel=0., h=0., t=0., tau=0.,
     ts=0., te=0., tmp=0.;
 
-  if ( !db( BOUNDA_BASELINE_CORRECTION, 0, idum, range, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) return 0.;
+  if ( !db_get_if_exists( BOUNDA_BASELINE_CORRECTION, 0, range, ldum ) ) return 0.;
   ts = range[0];
   te = range[1];
   if ( te<=ts ) db_error( BOUNDA_BASELINE_CORRECTION, 0 );
   if ( time_total<ts-1.e-10 || time_total>te+1.e-10 ) return 0.;
 
-  if ( !db( BOUNDA_BASELINE_CORRECTION_PARAMETERS, iboun, idum, c, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( !db_get_if_exists( BOUNDA_BASELINE_CORRECTION_PARAMETERS, iboun, c, ldum ) ) {
     if ( !table ) {
       pri( "Error: bounda_baseline_correction needs a bounda_time table "
         "of time-value pairs for bounda index ", iboun );
@@ -479,8 +463,7 @@ static double bounda_baseline_load( long int iboun, long int table,
     }
     for ( i=0; i<3; i++ ) c[i] = m[i][3] / m[i][i];
     ldum = 3;
-    db( BOUNDA_BASELINE_CORRECTION_PARAMETERS, iboun, idum, c, ldum,
-      VERSION_NORMAL, PUT );
+    db_put( BOUNDA_BASELINE_CORRECTION_PARAMETERS, iboun, c, ldum );
   }
 
   tau = ( time_total - ts ) / ( te - ts );
@@ -507,7 +490,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   long int &length_table )
 
 {
-  long int i=0, n=0, itype=-1, ncomment=0, ldum=0, idum[1],
+  long int i=0, n=0, itype=-1, ncomment=0, ldum=0, 
     iheader[48];
   double offset=0., rate=0., scale=0., units[2], rheader[50];
   char str[MCHAR], filename[MCHAR], *p=NULL, *end=NULL;
@@ -516,11 +499,10 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
 
   if ( !db_active_index( BOUNDA_TIME_SMC_UNITS, iboun, VERSION_NORMAL ) )
     db_error( BOUNDA_TIME_SMC_UNITS, iboun );
-  db( BOUNDA_TIME_SMC_UNITS, iboun, idum, units, ldum, VERSION_NORMAL, GET );
+  db_get( BOUNDA_TIME_SMC_UNITS, iboun, units, ldum );
   if ( units[0]<=0. || units[1]<=0. )
     db_error( BOUNDA_TIME_SMC_UNITS, iboun );
-  db( BOUNDA_TIME_SMC_OFFSET, iboun, idum, &offset, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( BOUNDA_TIME_SMC_OFFSET, iboun, &offset, ldum );
 
   strcpy( filename, long_to_a(iboun,str) );
   strcat( filename, ".smc" );
@@ -612,7 +594,7 @@ void bounda( )
     idim=0, time=0, sine=0, user=0, rotate=0, rotate_axis=0,
     use_geom=0, swit=0, swit_node=0, bounda_length=0,
     use_range=0, use_all=0, use_node_set=0, ifreq=0, nfreq=0, indx=0, max_node=0,
-    bounda_time_file=0, length_bounda_time=0, ldum=0, idum[1], 
+    bounda_time_file=0, length_bounda_time=0, ldum=0, 
     *val=NULL, *integer_range=NULL, 
     *dof_label=NULL, *dof_type=NULL, *node_bounded=NULL, *node_dormant=NULL;
   double load=0., time0=0., time1=0., load0=0., load1=0., factor=0.,
@@ -690,15 +672,14 @@ void bounda( )
 
   nodes_in_geometry = get_new_int( 1+max_node );
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
   if ( swit ) pri( "time_total", time_total );
   node_dormant = bounda_node_dormant( max_node, time_total );
-  db( NUMBER_ITERATIONS, 0, &iteration, ddum, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( NUMBER_ITERATIONS, 0, &iteration, ldum, VERSION_NEW );
 
   if ( max_bounda_unknown>max_bounda ) max_bounda = max_bounda_unknown;
   if ( max_bounda_dof>max_bounda ) max_bounda = max_bounda_dof;
@@ -707,16 +688,16 @@ void bounda( )
     unknown = db_active_index( BOUNDA_UNKNOWN, iboun, VERSION_NORMAL ) ||
               db_active_index( BOUNDA_DOF, iboun, VERSION_NORMAL );
     force   = db_active_index( BOUNDA_FORCE, iboun, VERSION_NORMAL );
-    bounda_time_user = -NO; db( BOUNDA_TIME_USER, iboun, &bounda_time_user, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    bounda_time_user = -NO; db_get_if_exists( BOUNDA_TIME_USER, iboun, &bounda_time_user, 
+      ldum );
     bounda_on_off = 0;
     if ( unknown || force ) {
       if ( swit ) pri( "iboun", iboun );
       // bounda_alternate: in successive iterations, omit one of the
       // listed bounda_dof indices (rotating). Useful for very large runs.
       bounda_alternate_n = 0;
-      db( BOUNDA_ALTERNATE, 0, bounda_alternate_list, ddum,
-        bounda_alternate_n, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_ALTERNATE, 0, bounda_alternate_list,
+        bounda_alternate_n );
       if ( bounda_alternate_n>0 ) {
         long int jalt=0, skip_bounda=0;
         for ( jalt=0; jalt<bounda_alternate_n; jalt++ ) {
@@ -735,8 +716,7 @@ void bounda( )
         smc_table = NULL;
       }
       smc_switch = -NO;
-      db( BOUNDA_TIME_SMC, iboun, &smc_switch, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_TIME_SMC, iboun, &smc_switch, ldum );
       if      ( db_active_index( BOUNDA_SINE, iboun, VERSION_NORMAL ) ) {
         bounda_sine = db_dbl( BOUNDA_SINE, iboun, VERSION_NORMAL );
         // Professional manual 6.34: bounda_sine index start_time end_time
@@ -772,8 +752,7 @@ void bounda( )
         }
       }
       else if ( db_active_index( BOUNDA_TIME_FILE, iboun, VERSION_NORMAL ) ) {
-        db( BOUNDA_TIME_FILE, iboun, &bounda_time_file, ddum, ldum, 
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( BOUNDA_TIME_FILE, iboun, &bounda_time_file, ldum );
         if ( bounda_time_file==-YES ) {
           bounda_time_file_apply( iboun, time_total, bounda_time, ninc );
           time = 1;
@@ -796,8 +775,7 @@ void bounda( )
         time = 1;
         // bounda_time_units: convert time and length units in bounda_time
         bounda_time_units[0] = 1.; bounda_time_units[1] = 1.;
-        db( BOUNDA_TIME_UNITS, iboun, idum, bounda_time_units, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( BOUNDA_TIME_UNITS, iboun, bounda_time_units, ldum );
         if ( bounda_time_units[0]!=1. || bounda_time_units[1]!=1. ) {
           long int iu=0;
           for ( iu=0; iu<length_bounda_time; iu++ ) {
@@ -811,9 +789,8 @@ void bounda( )
         // whose load definition differs (e.g. fractions of g).
         {
           double bounda_time_factor_value = 1.;
-          if ( db( BOUNDA_TIME_FACTOR, iboun, idum,
-              &bounda_time_factor_value, ldum, VERSION_NORMAL,
-              GET_IF_EXISTS ) ) {
+          if ( db_get_if_exists( BOUNDA_TIME_FACTOR, iboun,
+              &bounda_time_factor_value, ldum ) ) {
             if ( length_bounda_time==1 )
               bounda_time[0] *= bounda_time_factor_value;
             else {
@@ -823,8 +800,7 @@ void bounda( )
             }
           }
         }
-        db( BOUNDA_TIME_INCREMENT, iboun, idum, &bounda_time_increment, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( BOUNDA_TIME_INCREMENT, iboun, &bounda_time_increment, ldum );
         if ( bounda_time_increment>0. )
           ninc = length_bounda_time;
         else if ( length_bounda_time==1 )
@@ -856,15 +832,13 @@ void bounda( )
       bounda_until_factor = 1.;
       bounda_until_monitor = 0.;
       if ( db_active_index( BOUNDA_TIME_UNTIL_DATA, iboun, VERSION_NORMAL ) ) {
-        db( BOUNDA_TIME_UNTIL_DATA, iboun, until_data, ddum, ldum,
-          VERSION_NORMAL, GET );
+        db_get( BOUNDA_TIME_UNTIL_DATA, iboun, until_data, ldum );
         until_data_item_name   = labs( until_data[0] );
         until_data_item_index  = until_data[1];
         until_data_item_number = until_data[2];
         {
           double until_min[2];
-          db( BOUNDA_TIME_UNTIL_VALUE_MINIMUM, iboun, idum, until_min, ldum,
-            VERSION_NORMAL, GET );
+          db_get( BOUNDA_TIME_UNTIL_VALUE_MINIMUM, iboun, until_min, ldum );
           bounda_until_wanted = until_min[0];
           bounda_until_start  = until_min[1];
         }
@@ -875,8 +849,7 @@ void bounda( )
       // only periodically use the bounda_time values
       if ( db_active_index( BOUNDA_TIME_ON_OFF, iboun, VERSION_NORMAL ) ) {
         double on_off_tmp[2];
-        db( BOUNDA_TIME_ON_OFF, iboun, idum, on_off_tmp, ldum, 
-          VERSION_NORMAL, GET );
+        db_get( BOUNDA_TIME_ON_OFF, iboun, on_off_tmp, ldum );
         on_time = on_off_tmp[0];
         off_time = on_off_tmp[1];
         if ( on_time<=0. || off_time<0. ) db_error( BOUNDA_TIME_ON_OFF, iboun );
@@ -885,8 +858,7 @@ void bounda( )
       // limit the force response by reducing the prescribed velocity
       if ( db_active_index( BOUNDA_TIME_UNTIL_FORCE, iboun, VERSION_NORMAL ) ) {
         double until_tmp[2];
-        db( BOUNDA_TIME_UNTIL_FORCE, iboun, idum, until_tmp, ldum, 
-          VERSION_NORMAL, GET );
+        db_get( BOUNDA_TIME_UNTIL_FORCE, iboun, until_tmp, ldum );
         until_force = until_tmp[0];
         until_factor = until_tmp[1];
         if ( until_factor<=0. || until_factor>1. )
@@ -894,38 +866,27 @@ void bounda( )
         bounda_until_force = 1;
       }
       // keep the prescribed dofs constant (bounda_constant)
-      db( BOUNDA_CONSTANT, iboun, &bounda_constant, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( BOUNDA_TIME_OFFSET, iboun, idum, &bounda_time_offset, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_CONSTANT, iboun, &bounda_constant, ldum );
+      db_get_if_exists( BOUNDA_TIME_OFFSET, iboun, &bounda_time_offset, ldum );
       array_set( bounda_factor, 0., 4 );
-      db( BOUNDA_FACTOR, iboun, idum, bounda_factor, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_FACTOR, iboun, bounda_factor, ldum );
       array_set( bounda_factor_px, 0., 3 );
-      db( BOUNDA_FACTOR_PARABOLIC_X, iboun, idum, bounda_factor_px, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( BOUNDA_GEOMETRY_METHOD, iboun, &bounda_geometry_method, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_FACTOR_PARABOLIC_X, iboun, bounda_factor_px, ldum );
+      db_get_if_exists( BOUNDA_GEOMETRY_METHOD, iboun, &bounda_geometry_method, ldum );
       array_set( bounda_normal_vec, 0., 3 );
-      db( BOUNDA_NORMAL, iboun, idum, bounda_normal_vec, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_NORMAL, iboun, bounda_normal_vec, ldum );
       array_set( bounda_dof_radial, 0., 3 );
-      db( BOUNDA_DOF_RADIAL, iboun, idum, bounda_dof_radial, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_DOF_RADIAL, iboun, bounda_dof_radial, ldum );
       array_set( bounda_dof_cylindrical, 0., 6 );
-      db( BOUNDA_DOF_CYLINDRICAL, iboun, idum, bounda_dof_cylindrical, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_DOF_CYLINDRICAL, iboun, bounda_dof_cylindrical, ldum );
       bounda_water = 0;
-      db( BOUNDA_WATER, iboun, &bounda_water, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( BOUNDA_WATER, iboun, &bounda_water, ldum );
 
       if ( unknown ) {
         if ( db_active_index( BOUNDA_DOF, iboun, VERSION_NORMAL ) )
-          db( BOUNDA_DOF, iboun, val, ddum, bounda_length, 
-            VERSION_NORMAL, GET );
+          db_get( BOUNDA_DOF, iboun, val, bounda_length );
         else
-          db( BOUNDA_UNKNOWN, iboun, val, ddum, bounda_length, 
-            VERSION_NORMAL, GET );
+          db_get( BOUNDA_UNKNOWN, iboun, val, bounda_length );
         if ( bounda_length<2 ) db_error( BOUNDA_UNKNOWN, iboun );
         rotate = 0; topres_bounda = 0;
         rotate_axis = val[bounda_length-1];
@@ -977,8 +938,7 @@ void bounda( )
       }
       else {
         assert( force );
-        db( BOUNDA_FORCE, iboun, val, ddum, bounda_length, 
-          VERSION_NORMAL, GET );
+        db_get( BOUNDA_FORCE, iboun, val, bounda_length );
         if ( bounda_length<2 ) db_error( BOUNDA_FORCE, iboun );
       }
       if ( val[0]<0 && db_data_class(val[0])==GEOMETRY ) {
@@ -1061,12 +1021,12 @@ void bounda( )
         // the until starts reducing).
         if ( found && bounda_until_data ) {
           // first: initial value of the monitor (written once)
-          if ( !db( BOUNDA_TIME_UNTIL_FIRST, iboun, idum, &bounda_until_first,
-              ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+          if ( !db_get_if_exists( BOUNDA_TIME_UNTIL_FIRST, iboun, &bounda_until_first,
+              ldum ) ) {
             bounda_until_first = bounda_until_monitor;
             ldum = 1;
-            db( BOUNDA_TIME_UNTIL_FIRST, iboun, idum, &bounda_until_first,
-              ldum, VERSION_NORMAL, PUT );
+            db_put( BOUNDA_TIME_UNTIL_FIRST, iboun, &bounda_until_first,
+              ldum );
           }
           // Professional 02-08-2026 (probes "until", 2026-12-08): the
           // monitor m is compared with the raw values W = wanted*first
@@ -1090,8 +1050,8 @@ void bounda( )
           }
           if ( until_put ) {
             ldum = 1;
-            db( BOUNDA_TIME_UNTIL_USED, iboun, idum, &bounda_until_factor,
-              ldum, VERSION_NORMAL, PUT );
+            db_put( BOUNDA_TIME_UNTIL_USED, iboun, &bounda_until_factor,
+              ldum );
           }
           load *= bounda_until_factor;
         }
@@ -1275,14 +1235,12 @@ void bounda( )
                       long int in_seep=0, inod_tmp=0;
                       double coords_tmp[MDIM], seep_normal[MDIM], flow_dot=0.;
                       double seep_eps=0.1;
-                      db( GROUNDFLOW_SEEPAGE_EPS, 0, idum, &seep_eps, ldum,
-                        VERSION_NORMAL, GET_IF_EXISTS );
+                      db_get_if_exists( GROUNDFLOW_SEEPAGE_EPS, 0, &seep_eps, ldum );
                       // node-based seepage list
                       if ( db_active_index( GROUNDFLOW_SEEPAGE_NODE, 0,
                           VERSION_NORMAL ) ) {
                         long int snode[DATA_ITEM_SIZE], lsn=0;
-                        db( GROUNDFLOW_SEEPAGE_NODE, 0, snode, ddum, lsn,
-                          VERSION_NORMAL, GET );
+                        db_get( GROUNDFLOW_SEEPAGE_NODE, 0, snode, lsn );
                         if ( array_member( snode, inod, lsn, ldum ) ) in_seep = 1;
                       }
                       // geometry-based seepage list
@@ -1293,10 +1251,9 @@ void bounda( )
                         if ( db_active_index( GROUNDFLOW_SEEPAGE_GEOMETRY,
                             iseep, VERSION_NORMAL ) ) {
                           long int gent[2];
-                          db( GROUNDFLOW_SEEPAGE_GEOMETRY, iseep, gent, ddum,
-                            ldum, VERSION_NORMAL, GET );
-                          db( NODE, inod, idum, coords_tmp, ldum,
-                            VERSION_NORMAL, GET );
+                          db_get( GROUNDFLOW_SEEPAGE_GEOMETRY, iseep, gent,
+                            ldum );
+                          db_get( NODE, inod, coords_tmp, ldum );
                           long int gfound=0;
                           double gfac=0., gnor[MDIM], gpen=0., gproj[MDIM];
                           geometry( inod, coords_tmp, gent, gfound, gfac,
@@ -1340,8 +1297,7 @@ void bounda( )
                       }
                     }
                     else if ( rotate ) {
-                      db( NODE, inod, idum, coord_start, ldum, 
-                        VERSION_NORMAL, GET );
+                      db_get( NODE, inod, coord_start, ldum );
                       if ( materi_displacement ) {
                         for ( idim=0; idim<ndim; idim++ ) 
                           coord_start[idim] += node_dof[dis_indx+idim*nder];
@@ -1438,8 +1394,7 @@ void bounda( )
                         double load_factor = 1.;
                         if ( bounda_factor[0]!=0. || bounda_factor[1]!=0. ||
                              bounda_factor[2]!=0. || bounda_factor[3]!=0. ) {
-                          db( NODE, inod, idum, coord_start, ldum,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coord_start, ldum );
                           load_factor = bounda_factor[0];
                           if ( ndim>=1 ) load_factor += bounda_factor[1]*coord_start[0];
                           if ( ndim>=2 ) load_factor += bounda_factor[2]*coord_start[1];
@@ -1447,8 +1402,7 @@ void bounda( )
                         }
                         if ( bounda_factor_px[0]!=0. || bounda_factor_px[1]!=0. ||
                              bounda_factor_px[2]!=0. ) {
-                          db( NODE, inod, idum, coord_start, ldum,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coord_start, ldum );
                           load_factor = bounda_factor_px[0]
                             + bounda_factor_px[1]*coord_start[0]
                             + bounda_factor_px[2]*coord_start[0]*coord_start[0];
@@ -1458,8 +1412,7 @@ void bounda( )
                           // density_water * g * (water_level - y)
                           double coords_w[MDIM], sp=0., wl=0., dens=0.,
                             fg[MDIM];
-                          db( NODE, inod, idum, coords_w, ndim,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coords_w, ndim );
                           force_gravity_calculate( fg );
                           if ( db_active_index( GROUNDFLOW_DENSITY, 0,
                               VERSION_NORMAL ) )
@@ -1467,10 +1420,10 @@ void bounda( )
                               VERSION_NORMAL )[0];
                           if ( db_active_index( GROUNDFLOW_PHREATICLEVEL, 0,
                               VERSION_NORMAL ) ) {
-                            long int plen=0, idum2[1];
+                            long int plen=0;
                             double phreatic[DATA_ITEM_SIZE];
-                            db( GROUNDFLOW_PHREATICLEVEL, 0, idum2, phreatic,
-                              plen, VERSION_NORMAL, GET );
+                            db_get( GROUNDFLOW_PHREATICLEVEL, 0, phreatic,
+                              plen );
                             if ( plen>=1 ) wl = phreatic[0];
                           }
                           sp = fg[ndim-1] * dens * ( wl - coords_w[ndim-1] );
@@ -1508,17 +1461,15 @@ void bounda( )
                           double coords_tp[MDIM], total_tp=0., static_tp=0.,
                             location_tp=0., dens_tp=0., addtop=0., fg_tp[MDIM];
                           long int found_tp=0, level_source_tp=0;
-                          db( NODE, inod, idum, coords_tp, ndim,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coords_tp, ndim );
                           if ( materi_displacement ) {
                             for ( idim=0; idim<ndim; idim++ )
                               coords_tp[idim] +=
                                 node_dof[dis_indx+idim*nder];
                           }
-                          db( GROUNDFLOW_DENSITY, 0, idum, &dens_tp, ldum,
-                            VERSION_NORMAL, GET_IF_EXISTS );
-                          db( GROUNDFLOW_ADDTOPRESSURE, 0, idum, &addtop,
-                            ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                          db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens_tp, ldum );
+                          db_get_if_exists( GROUNDFLOW_ADDTOPRESSURE, 0, &addtop,
+                            ldum );
                           force_gravity_calculate( fg_tp );
                           found_tp = groundflow_phreatic_coord( inod,
                             coords_tp, node_dof, total_tp, static_tp,
@@ -1559,8 +1510,7 @@ void bounda( )
                              iuknwn>=vel_indx && iuknwn<vel_indx+ndim*nder ) {
                           long int idim_r = ( iuknwn - vel_indx ) / nder;
                           double coords_r[MDIM], r=0.;
-                          db( NODE, inod, idum, coords_r, ndim,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coords_r, ndim );
                           for ( long int k=0; k<ndim; k++ ) {
                             double dk = coords_r[k] - bounda_dof_radial[k];
                             r += dk*dk;
@@ -1586,8 +1536,7 @@ void bounda( )
                             p2[k] = bounda_dof_cylindrical[k+3];
                             axis[k] = p2[k] - p1[k];
                           }
-                          db( NODE, inod, idum, coords_c, ndim,
-                            VERSION_NORMAL, GET );
+                          db_get( NODE, inod, coords_c, ndim );
                           // project the node onto the line: rc = coord - p1
                           for ( long int k=0; k<ndim; k++ )
                             rc[k] = coords_c[k] - p1[k];
@@ -1738,8 +1687,7 @@ void bounda( )
     // them (velx vely for a mechanical model)
     long int bf_principal[MUKNWN], bf_n=0;
     array_set( bf_principal, -NO, MUKNWN );
-    db( DOF_PRINCIPAL, 0, bf_principal, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( DOF_PRINCIPAL, 0, bf_principal, ldum );
     array_set( bf_sum, 0., DATA_ITEM_SIZE );
     for ( bf_i=0; bf_i<bf_len; bf_i++ ) {
       if ( bf_principal[bf_i*nder]==-NO ) continue;
@@ -1750,8 +1698,7 @@ void bounda( )
     }
     if ( bf_node!=NULL ) delete[] bf_node;
     if ( bf_n>0 )
-      db( POST_BOUNDA_FORCE_SUMMED, 0, idum, bf_sum, bf_n, VERSION_NORMAL,
-        PUT );
+      db_put( POST_BOUNDA_FORCE_SUMMED, 0, bf_sum, bf_n );
   }
 
   // multi point constraints (manual Professional 6.856-6.875): consume
@@ -1815,13 +1762,12 @@ long int data_item_value( long int name, long int index, long int number,
   double &value )
 {
   long int entry = 0, item_len = 0, ldum = 0, dof_label[MUKNWN];
-  double ddum[1];
 
   name = labs( name );
   if ( !db_active_index( name, index, VERSION_NORMAL ) ) return 0;
   if ( number<0 ) {
     array_set( dof_label, 0, MUKNWN );
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     array_member( dof_label, number, nuknwn, entry );
     if ( entry>=0 && db_len( name, index, VERSION_NORMAL )==npuknwn )
       entry /= nder;

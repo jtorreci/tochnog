@@ -10881,10 +10881,14 @@ long int db( long int idat, long int index, long int *ival,
 
 
 // C209 (2026-12-21): typed access over db(), see tochnog.h.
+// The value type of a typed call against the record. As db() picks the
+// buffer, a record is integer when its type is INTEGER and double
+// otherwise (an item never defined has no type and reads as double).
 static void db_check_value_type( long int idat, long int index,
   long int wanted )
 {
-  if ( type[labs(idat)]!=wanted ) {
+  long int is_integer = ( type[labs(idat)]==INTEGER );
+  if ( is_integer!=( wanted==INTEGER ) ) {
     pri( "Program error: wrong value type in a database access of ",
       db_name(idat) );
     db_error( idat, index );
@@ -10901,45 +10905,59 @@ static void db_check_version( long int idat, long int index,
   }
 }
 
+// A read checks the type only of a record that exists: for an absent
+// record (or a wrong version) db() decides as before, returning 0 for
+// GET_IF_EXISTS or stopping with its own message (C209 T4: a reference to
+// an item that is never defined reads as absent, as with db()).
+static void db_check_read_type( long int idat, long int index,
+  long int version, long int wanted )
+{
+  long int data_number = labs(idat);
+  if ( version<0 || version>=MVERSION ||
+       (!version_all[data_number]&&version!=VERSION_NORMAL) ) return;
+  if ( db_active_index( data_number, index, version ) )
+    db_check_value_type( idat, index, wanted );
+}
+
 long int db_get( long int idat, long int index, long int *val,
   long int &length, long int version )
 {
-  db_check_value_type( idat, index, INTEGER );
+  db_check_read_type( idat, index, version, INTEGER );
   return db( idat, index, val, NULL, length, version, GET );
 }
 
 long int db_get( long int idat, long int index, double *val,
   long int &length, long int version )
 {
-  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  db_check_read_type( idat, index, version, DOUBLE_PRECISION );
   return db( idat, index, NULL, val, length, version, GET );
 }
 
 long int db_get_if_exists( long int idat, long int index, long int *val,
   long int &length, long int version )
 {
-  db_check_value_type( idat, index, INTEGER );
+  db_check_read_type( idat, index, version, INTEGER );
   return db( idat, index, val, NULL, length, version, GET_IF_EXISTS );
 }
 
 long int db_get_if_exists( long int idat, long int index, double *val,
   long int &length, long int version )
 {
-  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  db_check_read_type( idat, index, version, DOUBLE_PRECISION );
   return db( idat, index, NULL, val, length, version, GET_IF_EXISTS );
 }
 
 long int db_get_check( long int idat, long int index, long int *val,
   long int length, long int version )
 {
-  db_check_value_type( idat, index, INTEGER );
+  db_check_read_type( idat, index, version, INTEGER );
   return db( idat, index, val, NULL, length, version, GET_AND_CHECK );
 }
 
 long int db_get_check( long int idat, long int index, double *val,
   long int length, long int version )
 {
-  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  db_check_read_type( idat, index, version, DOUBLE_PRECISION );
   return db( idat, index, NULL, val, length, version, GET_AND_CHECK );
 }
 
@@ -10961,7 +10979,8 @@ template <> std::vector<long int> db_get_vec<long int>( long int idat,
   long int index, long int version )
 {
   db_check_version( idat, index, version );
-  db_check_value_type( idat, index, INTEGER );
+  if ( db_active_index( idat, index, version ) )
+    db_check_value_type( idat, index, INTEGER );
   const long int *ptr = db_int( idat, index, version );
   return std::vector<long int>( ptr, ptr+db_len( idat, index, version ) );
 }
@@ -10970,7 +10989,8 @@ template <> std::vector<double> db_get_vec<double>( long int idat,
   long int index, long int version )
 {
   db_check_version( idat, index, version );
-  db_check_value_type( idat, index, DOUBLE_PRECISION );
+  if ( db_active_index( idat, index, version ) )
+    db_check_value_type( idat, index, DOUBLE_PRECISION );
   const double *ptr = db_dbl( idat, index, version );
   return std::vector<double>( ptr, ptr+db_len( idat, index, version ) );
 }

@@ -25,21 +25,21 @@ void force_element_volume_set( long int element, long int nnol,
 {
   long int length=0, iforce=0, max_force=0, use_geom=0, nel=0,
     inol=0, inod=0, ok=0, ifreq=0, nfreq=0,
-    ldum=0, idum[1], *force_element_volume_geometry=NULL;
+    ldum=0, *force_element_volume_geometry=NULL;
   double factor=1., forcefac=0., frequency=0., amplitude=0., rdum=0., 
     dtime=0., time_current=0., time_total=0., time_start=0., ddum[MDIM], 
     force_work[DATA_ITEM_SIZE], *force_element_volume_time=NULL,
      *force_element_volume_sine=NULL;
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
 
   array_set( force_element_volume, 0., nprinc );
   db_max_index( FORCE_ELEMENT_VOLUME, max_force, VERSION_NORMAL, GET );
   for ( iforce=0; iforce<=max_force; iforce++ ) {
     if ( db_active_index( FORCE_ELEMENT_VOLUME, iforce, VERSION_NORMAL ) ) {
-      db( FORCE_ELEMENT_VOLUME, iforce, idum, force_work, ldum, VERSION_NORMAL, GET );
+      db_get( FORCE_ELEMENT_VOLUME, iforce, force_work, ldum );
       ok = 1;
       // force_element_volume_element / _element_group (Professional
       // force_volume_element / _element_group, manual 6.503/6.504):
@@ -59,8 +59,7 @@ void force_element_volume_set( long int element, long int nnol,
         long int lfgr = db_len( FORCE_ELEMENT_VOLUME_ELEMENT_GROUP,
           iforce, VERSION_NORMAL );
         long int element_group = -1;
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
         if ( !array_member( fgr, element_group, lfgr, ldum ) ) ok = 0;
       }
       if ( db_active_index( FORCE_ELEMENT_VOLUME_GEOMETRY, iforce, VERSION_NORMAL ) ) {
@@ -118,11 +117,11 @@ long int force_time( double time_table[], const char* table_name,
   long int length, double &load )
 
 {
-  long int found=0, ldum=0, idum[1];
+  long int found=0, ldum=0;
   double dtime=0., time_current=0., time_total=0.;
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
 
   found = table_xy( time_table, table_name, length, time_total, load );
@@ -134,14 +133,14 @@ long int force_time( double time_table[], const char* table_name,
 void force_time_file_apply( long int iforce, long int table_name, double &load )
 
 {
-  long int n=0, found=0, ninc=0, ldum=0, idum[1];
+  long int n=0, found=0, ninc=0, ldum=0;
   char str[MCHAR], filename[MCHAR];
   double old_load=0., old_time=0., new_load=0., new_time=0.;
   double force_time_file_table[4];
 
   double dtime=0., time_current=0., time_total=0.;
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
 
   strcpy( filename, long_to_a(iforce,str) );
@@ -256,18 +255,16 @@ void force_gravity_calculate( double force_gravity[] )
 
 {
   long int idim=0, length=0, icontrol=0, options_skip_gravity=-NO, 
-    ldum=0, idum[1];
-  double factor=0., *force_gravity_time=NULL, ddum[1];
+    ldum=0;
+  double factor=0., *force_gravity_time=NULL;
 
   array_set( force_gravity, 0., ndim );                    
   if ( db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) {
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-    db( OPTIONS_SKIP_GRAVITY, 0, &options_skip_gravity, 
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_OPTIONS_SKIP_GRAVITY, icontrol, &options_skip_gravity, 
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( OPTIONS_SKIP_GRAVITY, 0, &options_skip_gravity, ldum );
+    db_get_if_exists( CONTROL_OPTIONS_SKIP_GRAVITY, icontrol, &options_skip_gravity, ldum );
     if ( options_skip_gravity==-NO ) {
-      db( FORCE_GRAVITY, 0, idum, force_gravity, ldum, VERSION_NORMAL, GET );
+      db_get( FORCE_GRAVITY, 0, force_gravity, ldum );
       if ( db_active_index( FORCE_GRAVITY_TIME, 0, VERSION_NORMAL ) ) {
         length = db_len( FORCE_GRAVITY_TIME, 0, VERSION_NORMAL );
         force_gravity_time = db_dbl( FORCE_GRAVITY_TIME, 0, VERSION_NORMAL );
@@ -294,9 +291,8 @@ long int force_gravity_element_inside( long int element )
 
   if ( !db_active_index( FORCE_GRAVITY_GEOMETRY, 0, VERSION_NORMAL ) )
     return 1;
-  db( FORCE_GRAVITY_GEOMETRY, 0, geometry_entity, ddum, ldum,
-    VERSION_NORMAL, GET );
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  db_get( FORCE_GRAVITY_GEOMETRY, 0, geometry_entity, ldum );
+  db_get( ELEMENT, element, el, length );
   nnol = length - 1;
   for ( inol=0; inol<nnol; inol++ ) {
     geometry( el[1+inol], ddum, geometry_entity, in_geometry, rdum, ddum,
@@ -313,9 +309,9 @@ void force_point_calculate( void )
   // that contains the specified coordinate. A point force can be anywhere
   // in space, also not on a node.
   long int iforce=0, max_force=0, length=0, inol=0, nnol=0, inod=0, 
-    element=0, max_element=0, ldum=0, idum[1], el[1+MNOL], nodes[MNOL], 
+    element=0, max_element=0, ldum=0, el[1+MNOL], nodes[MNOL], 
     ipuknwn=0, idim=0;
-  double ddum[1], coords[MNOL*MDIM], weight[MNOL], *force_point=NULL, 
+  double coords[MNOL*MDIM], weight[MNOL], *force_point=NULL, 
     *node_rhside=NULL;
 
   db_max_index( FORCE_POINT, max_force, VERSION_NORMAL, GET );
@@ -331,12 +327,11 @@ void force_point_calculate( void )
       element = -1;
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
-            db( NODE_START_REFINED, inod, idum, &coords[inol*ndim], ldum, 
-              VERSION_NORMAL, GET );
+            db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
           }
           if ( point_el( force_point, coords, weight, el[0], nnol ) ) break;
         }

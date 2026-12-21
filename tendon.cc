@@ -39,7 +39,7 @@ void tendon_distribute( )
    nintersect=0, swit=0, swit_element=0, already_used=0,
    itendon_split=0, max_tendon_split=0, test_if_new_intersection=1, 
    tmp_length_element_tendon_number=0,
-   yes_it_is_a_new_intersection=0, idum[1], 
+   yes_it_is_a_new_intersection=0, 
    sides[MAX_SIDE*MNOL], el[MNOL+1], nodes[MNOL], 
    element_tendon_number[DATA_ITEM_SIZE], 
    tmp_element_tendon_number[DATA_ITEM_SIZE], 
@@ -47,7 +47,7 @@ void tendon_distribute( )
  double length=0., volume=0., tendon_area=0., tendon_length=0., 
    iso_tendon=0., tendon_elasti=0.,
    tendon_stress=0., iso_2d=0.,
-   ddum[1], iso_3d[2], work[MDIM], tendon_coord[MDIM], 
+   iso_3d[2], work[MDIM], tendon_coord[MDIM], 
    nodei[MDIM], nodej[MDIM], nodek[MDIM], 
    tendon_vector[MDIM], tmp_vector[MDIM], tendon_split[DATA_ITEM_SIZE],
    intersect_coord[2*MDIM], intersect_iso_tendon[2], 
@@ -79,7 +79,7 @@ void tendon_distribute( )
    
    for ( itendon=0; itendon<=max_tendon; itendon++ ) {
      if ( db_active_index( TENDON, itendon, VERSION_NORMAL ) ) {
-       db( TENDON, itendon, idum, tendon, ldum, VERSION_NORMAL, GET );
+       db_get( TENDON, itendon, tendon, ldum );
        tendon_area = tendon[2*ndim];
        array_move( tendon, tendon_coord, ndim );
        array_move( &tendon[ndim], tmp_vector, ndim ); 
@@ -87,10 +87,10 @@ void tendon_distribute( )
        tendon_length = array_size( tendon_vector, ndim );
        tendon_elasti = 0.; 
        tendon_stress = 0.; 
-       db( TENDON_ELASTI, itendon, idum, 
-         &tendon_elasti, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-       db( TENDON_STRESS, itendon, idum, 
-         &tendon_stress, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+       db_get_if_exists( TENDON_ELASTI, itendon, 
+         &tendon_elasti, ldum );
+       db_get_if_exists( TENDON_STRESS, itendon, 
+         &tendon_stress, ldum );
        if ( tendon_length==0. ) db_error( TENDON, itendon );
        if ( swit ) {
          pri( "tendon_coord", tendon_coord, ndim );
@@ -102,7 +102,7 @@ void tendon_distribute( )
            swit_element = swit;
            swit = swit && set_swit(element,-1,"tendon_distribute");
            if ( swit ) pri( "element", element );
-           db( ELEMENT, element, el, ddum, len, VERSION_NORMAL, GET );
+           db_get( ELEMENT, element, el, len );
            name = el[0]; nnol = len - 1; array_move( &el[1], nodes, nnol );
            if      ( name==-BAR2 ) {
              nside = 2; nnol_side = 1;
@@ -210,7 +210,7 @@ void tendon_distribute( )
                test_if_new_intersection = 0;
                if ( ndim==1 ) {
                  inod = nodes[sides[iside*nnol_side+0]];
-                 db( NODE, inod, idum, nodei, ldum, VERSION_NORMAL, GET );
+                 db_get( NODE, inod, nodei, ldum );
                  array_subtract( nodei, tendon_coord, tmp_vector, ndim );
                  iso_tendon = array_inproduct( tmp_vector, tendon_vector, 
                    ndim ) / ( tendon_length*tendon_length );
@@ -222,8 +222,8 @@ void tendon_distribute( )
                else if ( ndim==2 ) {
                  inol = sides[iside*nnol_side+0]; inod = nodes[inol];
                  jnol = sides[iside*nnol_side+1]; jnod = nodes[jnol];
-                 db( NODE, inod, idum, nodei, ldum, VERSION_NORMAL, GET );
-                 db( NODE, jnod, idum, nodej, ldum, VERSION_NORMAL, GET );
+                 db_get( NODE, inod, nodei, ldum );
+                 db_get( NODE, jnod, nodej, ldum );
                  if ( intersect_line_with_line( &tendon[0], &tendon[ndim], 
                    nodei, nodej, iso_tendon, iso_2d ) ) {
                    if ( iso_tendon>=-EPS_ISO && iso_tendon<=1.+EPS_ISO &&
@@ -240,9 +240,9 @@ void tendon_distribute( )
                  inol = sides[iside*nnol_side+0]; inod = nodes[inol];
                  jnol = sides[iside*nnol_side+1]; jnod = nodes[jnol];
                  knol = sides[iside*nnol_side+2]; knod = nodes[knol];
-                 db( NODE, inod, idum, nodei, ldum, VERSION_NORMAL, GET );
-                 db( NODE, jnod, idum, nodej, ldum, VERSION_NORMAL, GET );
-                 db( NODE, knod, idum, nodek, ldum, VERSION_NORMAL, GET );
+                 db_get( NODE, inod, nodei, ldum );
+                 db_get( NODE, jnod, nodej, ldum );
+                 db_get( NODE, knod, nodek, ldum );
                  if ( intersect_line_with_triangle( &tendon[0], &tendon[ndim], 
                    nodei, nodej, nodek, iso_tendon, iso_3d ) ) {
                    if ( iso_tendon>=-EPS_ISO && iso_tendon<=1.+EPS_ISO &&
@@ -292,8 +292,8 @@ void tendon_distribute( )
                already_used = itendon_split = 0;
                while ( itendon_split<=max_tendon_split && !already_used ) {
                  if ( db_active_index( TENDON_SPLIT, itendon_split, VERSION_NORMAL ) ) {
-                   db( TENDON_SPLIT, itendon_split, idum, tendon_split, 
-                     len, VERSION_NORMAL, GET );
+                   db_get( TENDON_SPLIT, itendon_split, tendon_split, 
+                     len );
                    if ( iso_tendon>tendon_split[0] && 
                      iso_tendon<tendon_split[1] ) already_used = 1;
                    else
@@ -304,8 +304,7 @@ void tendon_distribute( )
                }
                if ( swit ) pri( "already_used", already_used );
                if ( already_used )
-                 db( TENDON_SPLIT_ELEMENT, itendon_split, tendon_split_element, 
-                   ddum, length_tendon_split_element, VERSION_NORMAL, GET );
+                 db_get( TENDON_SPLIT_ELEMENT, itendon_split, tendon_split_element, length_tendon_split_element );
                else {
                  if ( intersect_iso_tendon[0]<intersect_iso_tendon[1] ) {
                    tendon_split[0] = intersect_iso_tendon[0];
@@ -316,8 +315,7 @@ void tendon_distribute( )
                    tendon_split[1] = intersect_iso_tendon[0];
                  }
                  itendon_split = max_tendon_split + 1; len = 2; 
-                 db( TENDON_SPLIT, itendon_split, idum, tendon_split, len, 
-                   VERSION_NORMAL, PUT );
+                 db_put( TENDON_SPLIT, itendon_split, tendon_split, len );
                  length_tendon_split_element = 0;
                }
                tendon_split_element[length_tendon_split_element] = element; 
@@ -327,31 +325,25 @@ void tendon_distribute( )
                  pri( "tendon_split_element", tendon_split_element,
                    length_tendon_split_element );
                }
-               db( TENDON_SPLIT_ELEMENT, itendon_split, tendon_split_element,
-                 ddum, length_tendon_split_element, VERSION_NORMAL, PUT );
+               db_put( TENDON_SPLIT_ELEMENT, itendon_split, tendon_split_element, length_tendon_split_element );
                  // (re)distribute tendon over elements
                for ( it=0; it<length_tendon_split_element; it++ ) {
                  iel = tendon_split_element[it];
                  if ( swit ) pri( "iel", iel );
                  if ( db_active_index( ELEMENT_TENDON_NUMBER, iel, VERSION_NORMAL ) ) {
-                   db( ELEMENT_TENDON_NUMBER, iel, element_tendon_number, 
-                     ddum, length_element_tendon_number, VERSION_NORMAL, GET );
-                   db( ELEMENT_TENDON_STRAIN, iel, idum, 
-                     element_tendon_strain, length_element_tendon_strain, 
-                     VERSION_NORMAL, GET );
-                   db( ELEMENT_TENDON_STRESS, iel, idum, 
-                     element_tendon_stress, length_element_tendon_stress, 
-                     VERSION_NORMAL, GET );
-                   db( ELEMENT_TENDON_VOLUME, iel, idum, 
-                     element_tendon_volume, length_element_tendon_volume, 
-                     VERSION_NORMAL, GET );
-                   db( ELEMENT_TENDON_INTERSECTIONS, iel, idum, 
+                   db_get( ELEMENT_TENDON_NUMBER, iel, element_tendon_number, length_element_tendon_number );
+                   db_get( ELEMENT_TENDON_STRAIN, iel, 
+                     element_tendon_strain, length_element_tendon_strain );
+                   db_get( ELEMENT_TENDON_STRESS, iel, 
+                     element_tendon_stress, length_element_tendon_stress );
+                   db_get( ELEMENT_TENDON_VOLUME, iel, 
+                     element_tendon_volume, length_element_tendon_volume );
+                   db_get( ELEMENT_TENDON_INTERSECTIONS, iel, 
                      element_tendon_intersections, 
-                     length_element_tendon_intersections, 
-                     VERSION_NORMAL, GET );
-                   db( ELEMENT_TENDON_DIRECTION, iel, idum, 
+                     length_element_tendon_intersections );
+                   db_get( ELEMENT_TENDON_DIRECTION, iel, 
                      element_tendon_direction, 
-                     length_element_tendon_direction, VERSION_NORMAL, GET );
+                     length_element_tendon_direction );
                    array_member(element_tendon_number,itendon,
                      length_element_tendon_number,indx);
                  }
@@ -386,16 +378,15 @@ void tendon_distribute( )
                  element_tendon_number[indx] = itendon;
                  if ( db_active_index( ELEMENT_TENDON_NUMBER, iel, VERSION_TMP ) ) {
                      // use old element tendon stress if present for this tendon number
-                   db( ELEMENT_TENDON_NUMBER, iel, tmp_element_tendon_number, 
-                     ddum, tmp_length_element_tendon_number, VERSION_TMP, GET );
+                   db_get( ELEMENT_TENDON_NUMBER, iel, tmp_element_tendon_number, tmp_length_element_tendon_number, VERSION_TMP );
                    array_member(tmp_element_tendon_number,itendon,
                      tmp_length_element_tendon_number,tmp_indx);
                    if ( tmp_indx>=0 ) {
-                     db( ELEMENT_TENDON_STRAIN, iel, idum, tmp_element_tendon_strain, 
-                       tmp_length_element_tendon_strain, VERSION_TMP, GET );
+                     db_get( ELEMENT_TENDON_STRAIN, iel, tmp_element_tendon_strain, 
+                       tmp_length_element_tendon_strain, VERSION_TMP );
                      element_tendon_strain[indx] = tmp_element_tendon_strain[tmp_indx];
-                     db( ELEMENT_TENDON_STRESS, iel, idum, tmp_element_tendon_stress, 
-                       tmp_length_element_tendon_stress, VERSION_TMP, GET );
+                     db_get( ELEMENT_TENDON_STRESS, iel, tmp_element_tendon_stress, 
+                       tmp_length_element_tendon_stress, VERSION_TMP );
                      element_tendon_stress[indx] = tmp_element_tendon_stress[tmp_indx];
                    }
                    else {
@@ -422,20 +413,19 @@ void tendon_distribute( )
                    &element_tendon_direction[indx*MDIM], ndim );
                  array_normalize( &element_tendon_direction[indx*MDIM], 
                    MDIM );
-                 db( ELEMENT_TENDON_NUMBER, iel, element_tendon_number, 
-                   ddum, length_element_tendon_number, VERSION_NORMAL, PUT );
-                 db( ELEMENT_TENDON_STRAIN, iel, idum, element_tendon_strain, 
-                   length_element_tendon_strain, VERSION_NORMAL, PUT );
-                 db( ELEMENT_TENDON_STRESS, iel, idum, element_tendon_stress, 
-                   length_element_tendon_stress, VERSION_NORMAL, PUT );
-                 db( ELEMENT_TENDON_VOLUME, iel, idum, element_tendon_volume, 
-                   length_element_tendon_volume, VERSION_NORMAL, PUT );
-                 db( ELEMENT_TENDON_INTERSECTIONS, iel, idum,
+                 db_put( ELEMENT_TENDON_NUMBER, iel, element_tendon_number, length_element_tendon_number );
+                 db_put( ELEMENT_TENDON_STRAIN, iel, element_tendon_strain, 
+                   length_element_tendon_strain );
+                 db_put( ELEMENT_TENDON_STRESS, iel, element_tendon_stress, 
+                   length_element_tendon_stress );
+                 db_put( ELEMENT_TENDON_VOLUME, iel, element_tendon_volume, 
+                   length_element_tendon_volume );
+                 db_put( ELEMENT_TENDON_INTERSECTIONS, iel,
                    element_tendon_intersections,
-                   length_element_tendon_intersections, VERSION_NORMAL, PUT );
-                 db( ELEMENT_TENDON_DIRECTION, iel, idum, 
+                   length_element_tendon_intersections );
+                 db_put( ELEMENT_TENDON_DIRECTION, iel, 
                    element_tendon_direction, 
-                   length_element_tendon_direction, VERSION_NORMAL, PUT );
+                   length_element_tendon_direction );
                  if ( swit ) {
                    pri( "element_tendon_number", element_tendon_number, 
                      length_element_tendon_number );
@@ -477,9 +467,9 @@ void tendons( long int element, long int gr, long int nnol,
   long int i=0, j=0, swit=0, idim=0, jdim=0, kdim=0, ldim=0,
     inol=0, iten=0, itendon=0, ntendon=0, ind_ddsdde=0, ipuknwn=0, 
     indx=0, plastic=0, fixed_stress=0, length=0, ldum=0, memory=-UPDATED, 
-    idum[1], *element_tendon_number=NULL;
+    *element_tendon_number=NULL;
   double inc_tendon_ept=0., tendon_expansion=0., young=0., factor=0., 
-    tendon_stress=0., ddum[1], new_element_tendon_strain[MTENDON], 
+    tendon_stress=0., new_element_tendon_strain[MTENDON], 
     new_element_tendon_stress[MTENDON], 
     direction[MDIM], tmp_vec[MDIM], tendon_force[MDIM*MDIM], 
     *tendon_elasti=NULL, *tendon_plasti=NULL, 
@@ -501,12 +491,12 @@ void tendons( long int element, long int gr, long int nnol,
     element_tendon_direction = 
       db_dbl( ELEMENT_TENDON_DIRECTION, element, VERSION_NORMAL );
 
-    db( ELEMENT_TENDON_STRAIN, element, idum, new_element_tendon_strain, 
-      ntendon, VERSION_NORMAL, GET_AND_CHECK );
-    db( ELEMENT_TENDON_STRESS, element, idum, new_element_tendon_stress, 
-      ntendon, VERSION_NORMAL, GET_AND_CHECK );
+    db_get_check( ELEMENT_TENDON_STRAIN, element, new_element_tendon_strain, 
+      ntendon );
+    db_get_check( ELEMENT_TENDON_STRESS, element, new_element_tendon_stress, 
+      ntendon );
     memory = materi_memory_default();
-    db( GROUP_MATERI_MEMORY, gr, &memory, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_MEMORY, gr, &memory, ldum );
 
     array_set( tendon_force, 0., ndim*ndim );
     for ( iten=0; iten<ntendon; iten++ ) {
@@ -520,8 +510,7 @@ void tendons( long int element, long int gr, long int nnol,
         young = tendon_elasti[0];
         new_element_tendon_stress[iten] += young * inc_tendon_ept;
         if ( condif_temperature ) {
-          db( TENDON_EXPANSION, itendon, idum, &tendon_expansion, ldum, 
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( TENDON_EXPANSION, itendon, &tendon_expansion, ldum );
           new_element_tendon_stress[iten] += -tendon_expansion * young * 
             ( new_unknowns[temp_indx] - old_unknowns[temp_indx] );
         }
@@ -540,8 +529,7 @@ void tendons( long int element, long int gr, long int nnol,
       }
       if ( db_active_index( TENDON_STRESS, itendon, VERSION_NORMAL ) &&
            db_active_index( TENDON_STRESS_TIME, itendon, VERSION_NORMAL ) ) {
-        db( TENDON_STRESS, itendon, idum, &tendon_stress, ldum, 
-          VERSION_NORMAL, GET );
+        db_get( TENDON_STRESS, itendon, &tendon_stress, ldum );
         tendon_stress_time = db_dbl( TENDON_STRESS_TIME, itendon, VERSION_NORMAL );
         length = db_len( TENDON_STRESS_TIME, itendon, VERSION_NORMAL ); 
         fixed_stress = force_time( tendon_stress_time, "TENDON_STRESS_TIME", length, factor );
@@ -588,10 +576,10 @@ void tendons( long int element, long int gr, long int nnol,
       }
     }
     parallel_sys_lock();
-    db( ELEMENT_TENDON_STRAIN, element, idum, new_element_tendon_strain, 
-      ntendon, VERSION_NEW, PUT );
-    db( ELEMENT_TENDON_STRESS, element, idum, new_element_tendon_stress, 
-      ntendon, VERSION_NEW, PUT );
+    db_put( ELEMENT_TENDON_STRAIN, element, new_element_tendon_strain, 
+      ntendon, VERSION_NEW );
+    db_put( ELEMENT_TENDON_STRESS, element, new_element_tendon_stress, 
+      ntendon, VERSION_NEW );
     parallel_sys_unlock();
     for ( inol=0; inol<nnol; inol++ ) {
       for ( idim=0; idim<ndim; idim++ ) {

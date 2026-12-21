@@ -27,8 +27,8 @@ void change_geometry( long int task, double dtime, double time_current )
   long int i=0, ichange=0, max_change=0, geometry_name=0, 
     geometry_index=0, igeom=0, ngeom=0, operat=0, 
     index=0, nindex=0, length=0, ldum=0, change_geometry_time_user=0,
-    idum[1], change_geometry[3], *indices=NULL, *geometry_entities=NULL;
-  double val=0., ddum[1], *dval=NULL;
+    change_geometry[3], *indices=NULL, *geometry_entities=NULL;
+  double val=0., *dval=NULL;
 
   db_max_index( CHANGE_GEOMETRY, max_change, VERSION_NORMAL, GET );
   if ( max_change>=0 ) {
@@ -38,11 +38,9 @@ void change_geometry( long int task, double dtime, double time_current )
     dval = get_new_dbl(DATA_ITEM_SIZE);
     for ( ichange=0; ichange<=max_change; ichange++ ) {
       if ( db_active_index( CHANGE_GEOMETRY, ichange, VERSION_NORMAL ) ) {
-        db( CHANGE_GEOMETRY, ichange, change_geometry, 
-          ddum, ldum, VERSION_NORMAL, GET );
+        db_get( CHANGE_GEOMETRY, ichange, change_geometry, ldum );
         if ( change_geometry[0]==-GEOMETRY_SET ) {
-          db( GEOMETRY_SET, change_geometry[1], geometry_entities, 
-            ddum, ngeom, VERSION_NORMAL, GET );
+          db_get( GEOMETRY_SET, change_geometry[1], geometry_entities, ngeom );
           ngeom /= 2;
         }
         else {
@@ -51,8 +49,7 @@ void change_geometry( long int task, double dtime, double time_current )
           ngeom = 1;
         }
         operat = change_geometry[2];
-        db( CHANGE_GEOMETRY_TIME_USER, ichange, &change_geometry_time_user, 
-          ddum, ldum, VERSION_NORMAL, GET );
+        db_get( CHANGE_GEOMETRY_TIME_USER, ichange, &change_geometry_time_user, ldum );
         if ( change_geometry_time_user==-YES )
           user_change_geometry_time( ichange, time_current, val );
         else {
@@ -69,7 +66,7 @@ void change_geometry( long int task, double dtime, double time_current )
             pri( "Sorry: CHANGE_GEOMETRY not available for GEOMETRY_LIST." );
             exit(TN_EXIT_STATUS);
           }
-          db( geometry_name, geometry_index, idum, dval, length, VERSION_NORMAL, GET );
+          db_get( geometry_name, geometry_index, dval, length );
           if      ( geometry_name==-GEOMETRY_BRICK ) {
             nindex = 1;
             indices[0] = 1*ndim-1;
@@ -141,7 +138,7 @@ void change_geometry( long int task, double dtime, double time_current )
               }
             }
           }
-          db( geometry_name, geometry_index, idum, dval, length, VERSION_NORMAL, PUT );
+          db_put( geometry_name, geometry_index, dval, length );
         }
       }
     }

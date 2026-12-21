@@ -4737,6 +4737,21 @@ Original report:
   not be identified; the GNU keeps the symmetric `EPS_HS_EDGE` tie
   (DIVERGENCES class A C210-HARDSOIL-INTERMEDIATE).
 
+### C213. `post_node -node_rhside -moment` reads before the record (C209 T3 verifier, 2026-12-21) — OPEN
+
+- **Found** by the independent verifier of C209 T3: in the `-moment`
+  branch of `post.cc` `parallel_post_node()` the `node_rhside` record (one
+  value per unknown, `npuknwn`) is indexed with node-dof offsets
+  `vel_indx+k*nder`. Without `materi_velocity`, `vel_indx` is -1 and the
+  branch reads `work[-1]`: ASan reports a heap-buffer-overflow on a 2D
+  condif input (before C209 T3 the same read went to a stack array).
+- **Present at** `a9a14ab` (before C209 T3); output `0 0 -0.5` in both
+  builds; no suite test covers `post_node ... -moment`.
+- **To do**: find the manual meaning of the moment (Professional manual
+  6.946, probe the Professional), index the record with the unknown
+  offsets (`npuknwn` layout) and add a test; stop with an input error when
+  the model has no velocity unknowns.
+
 ### C212. No material convection in the first step of a run (C163-NODE-MESH-MIXED triage, 2026-12-20) — CLOSED (2026-12-20, class D)
 
 - **Found** while closing C163-NODE-MESH-MIXED: 1D condif bar
@@ -6237,6 +6252,7 @@ Original report:
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
 | C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
+| C213 | C209 T3 verifier (2026-12-21) | OPEN: `post_node -node_rhside -moment` indexes `node_rhside` with node-dof offsets, reads `work[-1]` without `materi_velocity` (pre-existing; ASan heap overflow); no test covers `-moment` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |

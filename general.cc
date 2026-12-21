@@ -53,7 +53,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     // Professional within the same 1 s window.
     options_inertia=-NO, options_convection=-NO, options_axisymmetric=0,
     lagrange=0, stokes=-YES, principal_unknown=0, ldum=0, 
-    idum[1], options_mesh[MDIM], dof_type[MUKNWN], dof_principal[MUKNWN];
+    options_mesh[MDIM], dof_type[MUKNWN], dof_principal[MUKNWN];
   double condif_conductivity[MDIM], dens=0.,
     condif_capacity=0., visc=0., vel=0.,
     C=0., dtime=0., inertia=0., radius=0.,
@@ -61,7 +61,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     val=0., val_max=0., val_min=0., val_new=0.,
     artificial_diffusion=0., tmp=0., D=0., diffusion=1.,
     element_lhside_add = 0., element_rhside_add=0.,
-    ddum[1], pe[MDIM], node_remesh_velocity[MDIM], condif_flow[MDIM];
+    pe[MDIM], node_remesh_velocity[MDIM], condif_flow[MDIM];
   long int element_dof_initial_active=0, edi_idum[1], edi_n=0,
     recovery_birth=-1;
   double edi_vals[DATA_ITEM_SIZE], element_dof_initial_values[MUKNWN];
@@ -74,12 +74,12 @@ void general( long int element, long int name, long int nnol, long int element_g
   swit = set_swit(element,-1,"general");
   if ( swit ) pri( "In GENERAL" );
 
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
-  db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_MESH, 0, options_mesh, ldum );
   options_convection = convection_apply_switch();
   // node_convection_apply (manual Professional 6.880, C163 2026-12-08):
   // -no switches the material convection off in the equations (rows) of
@@ -125,18 +125,17 @@ void general( long int element, long int name, long int nnol, long int element_g
   // most 1e-5 relative and its post_node sum 0.46 (the Professional stops
   // on the input, no reference).
   stress_recovery_absolute = 1;
-  db( OPTIONS_INERTIA, 0, &options_inertia, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_INERTIA, 0, &options_inertia, ldum );
   {
     // multi-valued record (Professional: one switch per principal dof);
     // GNU applies the first value to every principal dof
     long int inertia_switches[DATA_ITEM_SIZE];
-    if ( db( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS ) )
+    if ( db_get_if_exists( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches, ldum ) )
       options_inertia = inertia_switches[0];
   }
-  db( OPTIONS_STABILIZATION, 0, &options_stabilization, ddum, ldum, VERSION_NORMAL, GET );
-  db( GROUP_AXISYMMETRIC, element_group, 
-    &options_axisymmetric, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( OPTIONS_STABILIZATION, 0, &options_stabilization, ldum );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, 
+    &options_axisymmetric, ldum );
   if ( options_axisymmetric==-YES ) radius = coord_ip[0];
 
   array_set( pe, 0., ndim );
@@ -183,8 +182,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     // 2026-10-12, DIVERGENCES STOKES-IDX, class A): the
     // Professional reads index 0 for every group and ignores the other
     // indices; GNU follows the manual.
-    db( GROUP_MATERI_STOKES, element_group, &stokes, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_STOKES, element_group, &stokes, ldum );
   }
 
   // element_dof_initial (manual Professional 6.422): when an element
@@ -244,8 +242,8 @@ void general( long int element, long int name, long int nnol, long int element_g
           index_src );
         db_error( idat_num, index_src );
       }
-      db( idat_num, index_src, &edis_label, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( idat_num, index_src, &edis_label, ldum );
+      db_get( DOF_LABEL, 0, dof_label, ldum );
       if ( !array_member( dof_label, edis_label, nuknwn, edis_iuknwn ) )
         db_error( idat_num, index_src );
       db( idat_val, index_src, edis_idum, edis_vals, edis_n,
@@ -483,8 +481,7 @@ void general( long int element, long int name, long int nnol, long int element_g
         element_lhside_add = element_rhside_add = 0.;
 
         if ( db_active_index( NODE_REMESH_VELOCITY, inod, VERSION_NORMAL ) )
-          db( NODE_REMESH_VELOCITY, inod, idum, node_remesh_velocity, ldum, 
-            VERSION_NORMAL, GET );
+          db_get( NODE_REMESH_VELOCITY, inod, node_remesh_velocity, ldum );
         else
           array_set( node_remesh_velocity, 0., ndim );
 
@@ -876,12 +873,10 @@ void general( long int element, long int name, long int nnol, long int element_g
 long int control_materi_gate_off( long int control_item )
 {
   long int icontrol=0, swit=-YES, ldum=0, max_index=-1;
-  double ddum[1];
   db_max_index( control_item, max_index, VERSION_NORMAL, GET );
   if ( max_index>=0 ) {
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( control_item, icontrol, &swit, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( control_item, icontrol, &swit, ldum );
     if ( swit==-NO ) return 1;
   }
   return 0;
@@ -897,11 +892,9 @@ long int control_materi_gate_off( long int control_item )
 long int materi_apply_gate_off( long int global_item, long int control_item )
 {
   long int icontrol=0, swit=-YES, ldum=0;
-  double ddum[1];
-  db( global_item, 0, &swit, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( control_item, icontrol, &swit, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( global_item, 0, &swit, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( control_item, icontrol, &swit, ldum );
   return swit==-NO;
 }
 
@@ -914,13 +907,11 @@ long int materi_apply_gate_off( long int global_item, long int control_item )
 // NULL it returns 1 when one of the two records applies, else 0.
 double materi_dynamic_effective( long int *specified )
 {
-  long int icontrol=0, ldum=0, idum[1], spec=0;
-  double f=1., ddum[1];
-  if ( db( MATERI_DYNAMIC, 0, idum, &f, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS ) ) spec = 1;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( db( CONTROL_MATERI_DYNAMIC, icontrol, idum, &f, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) spec = 1;
+  long int icontrol=0, ldum=0, spec=0;
+  double f=1.;
+  if ( db_get_if_exists( MATERI_DYNAMIC, 0, &f, ldum ) ) spec = 1;
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  if ( db_get_if_exists( CONTROL_MATERI_DYNAMIC, icontrol, &f, ldum ) ) spec = 1;
   if ( specified!=NULL ) *specified = spec;
   if ( disp_primary_reference==-YES ) return 1.;
   return f;
@@ -935,11 +926,9 @@ void node_options_mesh( long int inod, long int options_mesh[],
   long int node_mesh[] )
 {
   long int idim=0, length=0, values[MDIM];
-  double ddum[1];
 
   array_move( options_mesh, node_mesh, ndim );
-  if ( inod>=0 && db( NODE_MESH, inod, values, ddum, length, VERSION_NORMAL,
-       GET_IF_EXISTS ) ) {
+  if ( inod>=0 && db_get_if_exists( NODE_MESH, inod, values, length ) ) {
     for ( idim=0; idim<ndim; idim++ ) {
       if ( values[idim]!=-FOLLOW_MATERIAL && values[idim]!=-FIXED_IN_SPACE )
         db_error( NODE_MESH, inod );
@@ -960,12 +949,9 @@ void node_options_mesh( long int inod, long int options_mesh[],
 long int convection_apply_switch( void )
 {
   long int icontrol=0, swit=-NO, ldum=0;
-  double ddum[1];
-  db( OPTIONS_CONVECTION, 0, &swit, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_CONVECTION, icontrol, &swit, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_CONVECTION, 0, &swit, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_CONVECTION, icontrol, &swit, ldum );
   return swit;
 }
 
@@ -981,12 +967,10 @@ long int convection_apply_switch( void )
 long int materi_memory_default( void )
 {
   long int icontrol=0, swit=0, ldum=0, max_index=-1;
-  double ddum[1];
   db_max_index( CONTROL_MATERI_UPDATED_APPLY, max_index, VERSION_NORMAL, GET );
   if ( max_index>=0 ) {
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_MATERI_UPDATED_APPLY, icontrol, &swit, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( CONTROL_MATERI_UPDATED_APPLY, icontrol, &swit, ldum );
     if ( swit==-YES ) return -UPDATED;
   }
   if ( materi_displacement ) return -TOTAL_LINEAR;
@@ -1035,7 +1019,6 @@ static void general_remove_groundflow_labels( long int idat,
 {
   long int index=0, max=-1, i=0, n=0, k=0, len=0, ndof=0, ndof_kept=0,
     iuknwn=0, *val=NULL, *kept=NULL;
-  double ddum[1];
   db_max_index( idat, max, VERSION_NORMAL, GET );
   if ( max<0 ) return;
   kept = get_new_int( db_data_length(idat) );
@@ -1060,7 +1043,7 @@ static void general_remove_groundflow_labels( long int idat,
     }
     else {
       k = n;
-      db( idat, index, kept, ddum, k, VERSION_NORMAL, PUT );
+      db_put( idat, index, kept, k );
     }
   }
   delete[] kept;
@@ -1080,14 +1063,14 @@ void groundflow_apply_transform( void )
 {
   long int swit=-YES, ldum=0, inod=0, max=-1, i=0, length=0, iuknwn=0,
     dof_label[MUKNWN], dof_type[MUKNWN];
-  double ddum[1], *node_dof=NULL;
+  double *node_dof=NULL;
 
-  db( GROUNDFLOW_APPLY, 0, &swit, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUNDFLOW_APPLY, 0, &swit, ldum );
   if ( swit!=-NO ) return;
   groundflow_apply_skip = 1;
   if ( nuknwn>0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-    db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, dof_label, ldum );
+    db_get( DOF_TYPE, 0, dof_type, ldum );
     db_max_index( NODE_DOF, max, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max; inod++ ) {
       if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) continue;
@@ -1123,13 +1106,12 @@ void groundflow_apply_transform( void )
 void linear_calculation_apply_transform( void )
 {
   long int swit=-NO, ldum=0, index=0, max=-1, idat=0, n=0, len=0,
-    found=0, iuknwn=0, memory=0, one=1, no=-NO, idum[1],
+    found=0, iuknwn=0, memory=0, one=1, no=-NO, 
     options_mesh[MDIM], dof_label[MUKNWN], *val=NULL;
-  double ddum[1], young=0., poisson=0.2, k=0., *dval=NULL, *table=NULL;
+  double young=0., poisson=0.2, k=0., *dval=NULL, *table=NULL;
   const char *item_name=NULL;
 
-  db( LINEAR_CALCULATION_APPLY, 0, &swit, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( LINEAR_CALCULATION_APPLY, 0, &swit, ldum );
   if ( swit!=-YES ) return;
 
     // substitutions by linear elasticity, per element group
@@ -1138,8 +1120,7 @@ void linear_calculation_apply_transform( void )
     if ( !db_active_index( GROUP_MATERI_ELASTI_HARDSOIL, index,
       VERSION_NORMAL ) ) continue;
     young = db_dbl( GROUP_MATERI_ELASTI_HARDSOIL, index, VERSION_NORMAL )[0];
-    db( GROUP_MATERI_ELASTI_YOUNG, index, idum, &young, one,
-      VERSION_NORMAL, PUT );
+    db_put( GROUP_MATERI_ELASTI_YOUNG, index, &young, one );
   }
   db_delete( GROUP_MATERI_ELASTI_HARDSOIL, VERSION_NORMAL );
   db_max_index( GROUP_MATERI_ELASTI_YOUNG_POWER, max, VERSION_NORMAL, GET );
@@ -1148,8 +1129,7 @@ void linear_calculation_apply_transform( void )
       VERSION_NORMAL ) ) continue;
     young = db_dbl( GROUP_MATERI_ELASTI_YOUNG_POWER, index,
       VERSION_NORMAL )[0];
-    db( GROUP_MATERI_ELASTI_YOUNG, index, idum, &young, one,
-      VERSION_NORMAL, PUT );
+    db_put( GROUP_MATERI_ELASTI_YOUNG, index, &young, one );
   }
   db_delete( GROUP_MATERI_ELASTI_YOUNG_POWER, VERSION_NORMAL );
   db_max_index( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, max, VERSION_NORMAL,
@@ -1162,10 +1142,8 @@ void linear_calculation_apply_transform( void )
     young = db_dbl( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, index,
       VERSION_NORMAL )[1];
     poisson = 0.2;
-    db( GROUP_MATERI_ELASTI_YOUNG, index, idum, &young, one,
-      VERSION_NORMAL, PUT );
-    db( GROUP_MATERI_ELASTI_POISSON, index, idum, &poisson, one,
-      VERSION_NORMAL, PUT );
+    db_put( GROUP_MATERI_ELASTI_YOUNG, index, &young, one );
+    db_put( GROUP_MATERI_ELASTI_POISSON, index, &poisson, one );
   }
   db_delete( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, VERSION_NORMAL );
   db_max_index( GROUP_SPRING_STIFFNESS_NONLINEAR, max, VERSION_NORMAL, GET );
@@ -1181,19 +1159,19 @@ void linear_calculation_apply_transform( void )
     found = table_xy( table, "group_spring_stiffness_nonlinear", len, 0., k );
     if ( !found && len>=2 ) k = ( table[0]>0. ) ? table[1] : table[len-1];
     delete[] table;
-    db( GROUP_SPRING_STIFFNESS, index, idum, &k, one, VERSION_NORMAL, PUT );
+    db_put( GROUP_SPRING_STIFFNESS, index, &k, one );
   }
   db_delete( GROUP_SPRING_STIFFNESS_NONLINEAR, VERSION_NORMAL );
 
     // plasticity
   db_delete( CONTROL_PLASTI_APPLY, VERSION_NORMAL );
-  db( PLASTI_APPLY, 0, &no, ddum, one, VERSION_NORMAL, PUT );
+  db_put( PLASTI_APPLY, 0, &no, one );
   general_delete_prefix( "group_materi_plasti_", -1 );
   general_delete_prefix( "group_interface_materi_plasti_", -1 );
 
     // mesh -fixed_in_space
   array_set( options_mesh, -FIXED_IN_SPACE, ndim );
-  db( OPTIONS_MESH, 0, options_mesh, ddum, ndim, VERSION_NORMAL, PUT );
+  db_put( OPTIONS_MESH, 0, options_mesh, ndim );
 
     // every group_*_memory record: -total_linear with materi_displacement,
     // else -updated_linear
@@ -1214,7 +1192,7 @@ void linear_calculation_apply_transform( void )
     // dependencies of group_* data on a dof
   db_max_index( DEPENDENCY_ITEM, max, VERSION_NORMAL, GET );
   if ( max>=0 && nuknwn>0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, dof_label, ldum );
     for ( index=0; index<=max; index++ ) {
       if ( !db_active_index( DEPENDENCY_ITEM, index, VERSION_NORMAL ) )
         continue;
@@ -1235,5 +1213,5 @@ void linear_calculation_apply_transform( void )
   general_delete_prefix( "group_materi_failure", -1 );
   general_delete_prefix( "groundflow_seepage_", -1 );
   general_delete_prefix( "contact_", -1 );
-  db( CONTACT_APPLY, 0, &no, ddum, one, VERSION_NORMAL, PUT );
+  db_put( CONTACT_APPLY, 0, &no, one );
 }

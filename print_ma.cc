@@ -27,7 +27,7 @@ void print_matlab( void )
     itask=0, ntask=0, length=0, name=0, iplot=0, nplot=0,
     print_coord=0, print_unknown=0, print_calcul=0, ready=0, ldum=0, 
     *plot_nodes=NULL, *dof_label=NULL, *nodes=NULL, *el=NULL;
-  double ddum[1], *coord=NULL, *node_dof=NULL, *node_dof_calcul=NULL;
+  double *coord=NULL, *node_dof=NULL, *node_dof_calcul=NULL;
   char str[MCHAR], x_name[MCHAR], y_name[MCHAR], z_name[MCHAR], unknown_name[MCHAR];
 
   swit = set_swit(-1,-1,"print_matlab");
@@ -38,8 +38,8 @@ void print_matlab( void )
   nodes = get_new_int(MAXIMUM_NODE);
   el = get_new_int(1+MNOL);
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
@@ -137,7 +137,7 @@ void print_matlab( void )
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
           if ( swit ) pri( "element", element );
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
           if      ( name==-BAR2 ) {
             nplot = 2;

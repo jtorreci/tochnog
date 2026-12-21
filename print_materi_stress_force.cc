@@ -73,10 +73,9 @@ static long int msf_node_is_averaged( long int inod )
 
 {
   long int ldum=0, value=-NO;
-  double ddum[1];
 
-  db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value, ddum,
-    ldum, VERSION_PRINT, GET_IF_EXISTS );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value,
+    ldum, VERSION_PRINT );
   return ( value==-YES );
 }
 

@@ -31,7 +31,7 @@ void truss( long int element, long int element_group,
     // inertia_apply default -no (Professional semantics, see general.cc)
     options_inertia=-NO, group_truss_rope=-NO, 
     memory=-UPDATED_LINEAR, truss_reference=-NO, options_convection=-NO,
-    icontrol=0, ldum=0, idum[1], options_mesh[MDIM],
+    icontrol=0, ldum=0, options_mesh[MDIM],
     geometric_nonlinear=0;
   double mass=0., dtime=0., 
     group_truss_young=0., group_truss_area=0., 
@@ -41,7 +41,7 @@ void truss( long int element, long int element_group,
     truss_strain_temperature=0.,
     truss_stiffness=0., incremental_length=0., 
     old_truss_force=0., new_truss_force=0., new_truss_force_mix=0., fac=0., tmp=0., 
-    old_length=0., new_length=0., initial_length=0., ddum[1],
+    old_length=0., new_length=0., initial_length=0., 
     work[MDIM], truss_direction[MDIM], initial_coord[MNOL*MDIM], 
     old_coord[MNOL*MDIM], new_coord[MNOL*MDIM], diff_coord[MDIM],
     force_gravity[MDIM];
@@ -51,11 +51,11 @@ void truss( long int element, long int element_group,
 
   if ( db_active_index( GROUP_TRUSS_AREA, element_group, VERSION_NORMAL ) ) {
 
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
     if ( materi_velocity_integrated ) {
       options_convection = convection_apply_switch();
-      db( OPTIONS_MESH, 0, options_mesh, ddum,
-        ldum, VERSION_NORMAL, GET );
+      db_get( OPTIONS_MESH, 0, options_mesh,
+        ldum );
       for ( idim=0; idim<ndim; idim++ ) {
         if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
           if ( options_convection==-YES ) {
@@ -66,26 +66,26 @@ void truss( long int element, long int element_group,
       }
     }
 
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-    db( GROUP_TRUSS_AREA, element_group, idum, &group_truss_area, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_TRUSS_DENSITY, element_group, idum, &group_truss_density, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_TRUSS_YOUNG, element_group, idum, &group_truss_young, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+    db_get_if_exists( GROUP_TRUSS_AREA, element_group, &group_truss_area, 
+      ldum );
+    db_get_if_exists( GROUP_TRUSS_DENSITY, element_group, &group_truss_density, 
+      ldum );
+    db_get_if_exists( GROUP_TRUSS_YOUNG, element_group, &group_truss_young, 
+      ldum );
       // group_truss_plasti <compression> <tension> (Professional, both
       // positive stress limits); a single value is the GNU symmetric limit
     long int truss_plasti_length = 0;
-    if ( db( GROUP_TRUSS_PLASTI, element_group, idum, group_truss_plasti,
-        truss_plasti_length, VERSION_NORMAL, GET_IF_EXISTS ) &&
+    if ( db_get_if_exists( GROUP_TRUSS_PLASTI, element_group, group_truss_plasti,
+        truss_plasti_length ) &&
         truss_plasti_length==1 )
       group_truss_plasti[1] = group_truss_plasti[0];
-    db( GROUP_TRUSS_ROPE, element_group, &group_truss_rope, ddum,
-       ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_TRUSS_EXPANSION, element_group, idum, &group_truss_expansion,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_TRUSS_INITIAL_FORCE, element_group, idum,
-      &group_truss_initial_force, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_TRUSS_ROPE, element_group, &group_truss_rope,
+       ldum );
+    db_get_if_exists( GROUP_TRUSS_EXPANSION, element_group, &group_truss_expansion,
+      ldum );
+    db_get_if_exists( GROUP_TRUSS_INITIAL_FORCE, element_group,
+      &group_truss_initial_force, ldum );
     // Default memory (manual 6.777 is silent; manual 4.12: a total
     // Lagrange formulation is used when materi_displacement is
     // initialised). Measured on the Professional 02-08-2026: -total_linear
@@ -93,8 +93,8 @@ void truss( long int element, long int element_group,
     // without it (rotating/stretching truss force -50 = -updated_linear;
     // -updated gives 10.4587). The GNU legacy default was -updated.
     memory = materi_displacement ? -TOTAL_LINEAR : -UPDATED_LINEAR;
-    if ( db( GROUP_TRUSS_MEMORY, element_group, &memory, ddum,
-        ldum, VERSION_NORMAL, GET_IF_EXISTS ) && check_error!=-NO ) {
+    if ( db_get_if_exists( GROUP_TRUSS_MEMORY, element_group, &memory,
+        ldum ) && check_error!=-NO ) {
       // Input checks of the Professional 02-08-2026 (BACKLOG C59, owner
       // decision 2026-10-11): the updated types need the velocity
       // formulation, the total types need materi_displacement.
@@ -112,13 +112,13 @@ void truss( long int element, long int element_group,
         exit_tn_on_error();
       }
     }
-    db( OPTIONS_INERTIA, 0, &options_inertia, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( OPTIONS_INERTIA, 0, &options_inertia, 
+      ldum );
     {
       // multi-valued record: GNU uses the first value (see general.cc)
       long int inertia_switches[DATA_ITEM_SIZE];
-      if ( db( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+      if ( db_get_if_exists( CONTROL_OPTIONS_INERTIA, icontrol, inertia_switches,
+          ldum ) )
         options_inertia = inertia_switches[0];
     }
     force_gravity_calculate( force_gravity );
@@ -235,8 +235,8 @@ void truss( long int element, long int element_group,
 
       // forces
     if ( db_active_index( ELEMENT_TRUSS_FORCE, element, VERSION_NORMAL ) )
-      db( ELEMENT_TRUSS_FORCE, element, idum, &old_truss_force,
-        length, VERSION_NORMAL, GET );
+      db_get( ELEMENT_TRUSS_FORCE, element, &old_truss_force,
+        length );
     else
       // element born now: it carries group_truss_initial_force (manual
       // Professional 6.776) from the start of its life
@@ -254,8 +254,8 @@ void truss( long int element, long int element_group,
     {
       long int length_dg=0;
       double table_dg[DATA_ITEM_SIZE];
-      if ( db( GROUP_TRUSS_ELASTI_ELONGATION_FORCE_DIAGRAM, element_group, idum,
-          table_dg, length_dg, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+      if ( db_get_if_exists( GROUP_TRUSS_ELASTI_ELONGATION_FORCE_DIAGRAM, element_group,
+          table_dg, length_dg ) ) {
         if ( length_dg<4 || length_dg%2!=0 ) {
           pri( "Error: group_truss_elasti_elongation_force_diagram needs pairs l_0 F_0 l_1 F_1 ..." );
           db_error( GROUP_TRUSS_ELASTI_ELONGATION_FORCE_DIAGRAM, element_group );
@@ -269,8 +269,8 @@ void truss( long int element, long int element_group,
         // that is only heated gets a force)
         if ( db_active_index( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
             VERSION_NORMAL ) )
-          db( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element, idum,
-            &strain_th, ldum, VERSION_NORMAL, GET );
+          db_get( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
+            &strain_th, ldum );
         strain_th += group_truss_expansion * inc_temperature;
         strain_dg -= strain_th;
         new_truss_force = 0.;
@@ -374,11 +374,11 @@ void truss( long int element, long int element_group,
     }
 
     length = ndim;
-    db( ELEMENT_TRUSS_DIRECTION, element, idum, truss_direction, 
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_TRUSS_DIRECTION, element, truss_direction, 
+      length, VERSION_NEW );
     length = 1;
-    db( ELEMENT_TRUSS_FORCE, element, idum, &new_truss_force, 
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_TRUSS_FORCE, element, &new_truss_force, 
+      length, VERSION_NEW );
       // element_truss_strain (manual Professional 6.451): total length
       // increase divided by the initial length; element_truss_strain_
       // temperature (6.452): the accumulated thermal strain alpha*dT
@@ -386,15 +386,15 @@ void truss( long int element, long int element_group,
       // alpha 1e-3, dT 10 and a prescribed elongation 0.01)
     truss_strain = ( array_distance( &new_coord[0], &new_coord[ndim], work,
       ndim ) - initial_length ) / initial_length;
-    db( ELEMENT_TRUSS_STRAIN, element, idum, &truss_strain, length,
-      VERSION_NEW, PUT );
+    db_put( ELEMENT_TRUSS_STRAIN, element, &truss_strain, length,
+      VERSION_NEW );
     if ( db_active_index( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
         VERSION_NORMAL ) )
-      db( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element, idum,
-        &truss_strain_temperature, ldum, VERSION_NORMAL, GET );
+      db_get( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
+        &truss_strain_temperature, ldum );
     truss_strain_temperature += group_truss_expansion * inc_temperature;
-    db( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element, idum,
-      &truss_strain_temperature, length, VERSION_NEW, PUT );
+    db_put( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
+      &truss_strain_temperature, length, VERSION_NEW );
     if ( swit ) {
       pri( "coord", coord, nnol, ndim );
       pri( "initial_coord", initial_coord, nnol, ndim );

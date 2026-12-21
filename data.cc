@@ -31,8 +31,8 @@ static void data_copy_apply( long int idat_from, long int index_from,
   long int idat_to, long int index_to, double factor,
   long int idat_control, long int icontrol )
 {
-  long int idum[1], length_from=0, i=0;
-  double ddum[1], *dval_copy=NULL;
+  long int length_from=0, i=0;
+  double *dval_copy=NULL;
   long int *ival_copy=NULL;
 
   ival_copy = get_new_int(DATA_ITEM_SIZE);
@@ -41,19 +41,15 @@ static void data_copy_apply( long int idat_from, long int index_from,
   length_from = db_len( idat_from, index_from, VERSION_NORMAL );
   if ( db_type(idat_from)==INTEGER && db_type(idat_to)==INTEGER ) {
     if ( scalar_dabs(factor-1.)>TINY ) db_error( idat_control, icontrol );
-    db( idat_from, index_from, ival_copy, ddum, length_from,
-      VERSION_NORMAL, GET );
-    db( idat_to, index_to, ival_copy, ddum, length_from,
-      VERSION_NORMAL, PUT );
+    db_get( idat_from, index_from, ival_copy, length_from );
+    db_put( idat_to, index_to, ival_copy, length_from );
   }
   else if ( db_type(idat_from)==DOUBLE_PRECISION &&
             db_type(idat_to)==DOUBLE_PRECISION ) {
-    db( idat_from, index_from, idum, dval_copy, length_from,
-      VERSION_NORMAL, GET );
+    db_get( idat_from, index_from, dval_copy, length_from );
     if ( scalar_dabs(factor-1.)>TINY )
       for ( i=0; i<length_from; i++ ) dval_copy[i] *= factor;
-    db( idat_to, index_to, idum, dval_copy, length_from,
-      VERSION_NORMAL, PUT );
+    db_put( idat_to, index_to, dval_copy, length_from );
   }
   else
     db_error( idat_control, icontrol );
@@ -81,7 +77,7 @@ static void data_copy_apply( long int idat_from, long int index_from,
 void control_reset_interface( long int icontrol )
 
 {
-  long int idum[1], ldum = 0;
+  long int ldum = 0;
   double ddum[MDIM]; // geometry() writes normal/projection[MDIM]
     long int ireset_i = 0, iel_i = 0, max_element_i = 0,
       inol_i = 0, length_el_i = 0, all_in_i = 0, in_geom_i = 0,
@@ -99,11 +95,11 @@ void control_reset_interface( long int icontrol )
       {
         long int geometry_src[2];
         if ( full_reset )
-          db( CONTROL_RESET_INTERFACE, ireset_i, geometry_src, ddum,
-            ldum, VERSION_NORMAL, GET );
+          db_get( CONTROL_RESET_INTERFACE, ireset_i, geometry_src,
+            ldum );
         else
-          db( CONTROL_RESET_INTERFACE_STRAIN, ireset_i, geometry_src, ddum,
-            ldum, VERSION_NORMAL, GET );
+          db_get( CONTROL_RESET_INTERFACE_STRAIN, ireset_i, geometry_src,
+            ldum );
         geometry_i[0] = geometry_src[0];
         geometry_i[1] = geometry_src[1];
       }
@@ -111,7 +107,7 @@ void control_reset_interface( long int icontrol )
         long int el_i[MNOL+1];
         if ( !db_active_index( ELEMENT, iel_i, VERSION_NORMAL ) )
           continue;
-        db( ELEMENT, iel_i, el_i, ddum, length_el_i, VERSION_NORMAL, GET );
+        db_get( ELEMENT, iel_i, el_i, length_el_i );
         all_in_i = 1;
         for ( inol_i=1; inol_i<length_el_i; inol_i++ ) {
           geometry( el_i[inol_i], ddum, geometry_i, in_geom_i, rdum_i,
@@ -151,10 +147,10 @@ void control_reset_interface( long int icontrol )
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
-            db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NORMAL, PUT );
-            db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NEW, PUT );
+            db_put( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, zero_arr,
+              ns1_r );
+            db_put( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_i, zero_arr,
+              ns1_r, VERSION_NEW );
             // The accumulated output records restart with the history
             // (RESET-INTERFACE-TIMING, 2026-12-06): the reset runs before
             // the element loop of the reset step, so the step accumulates
@@ -170,10 +166,9 @@ void control_reset_interface( long int icontrol )
               if ( len_r<1 || len_r>DATA_ITEM_SIZE ) continue;
               double *zero_rec = get_new_dbl( len_r );
               array_set( zero_rec, 0., len_r );
-              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
-                VERSION_NORMAL, PUT );
-              db( recs_r[irec_r], iel_i, idum, zero_rec, len_r,
-                VERSION_NEW, PUT );
+              db_put( recs_r[irec_r], iel_i, zero_rec, len_r );
+              db_put( recs_r[irec_r], iel_i, zero_rec, len_r,
+                VERSION_NEW );
               delete[] zero_rec;
             }
           }
@@ -182,18 +177,18 @@ void control_reset_interface( long int icontrol )
             double zero_arr[9];
             for ( inol_i=0; inol_i<ns1_r && inol_i<9; inol_i++ )
               zero_arr[inol_i] = 0.;
-            db( ELEMENT_INTERFACE_FORCE_NORM, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NORMAL, PUT );
-            db( ELEMENT_INTERFACE_FORCE_NORM, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NEW, PUT );
-            db( ELEMENT_INTERFACE_FORCE_TANG, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NORMAL, PUT );
-            db( ELEMENT_INTERFACE_FORCE_TANG, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NEW, PUT );
-            db( ELEMENT_INTERFACE_FORCE_TANG2, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NORMAL, PUT );
-            db( ELEMENT_INTERFACE_FORCE_TANG2, iel_i, idum, zero_arr,
-              ns1_r, VERSION_NEW, PUT );
+            db_put( ELEMENT_INTERFACE_FORCE_NORM, iel_i, zero_arr,
+              ns1_r );
+            db_put( ELEMENT_INTERFACE_FORCE_NORM, iel_i, zero_arr,
+              ns1_r, VERSION_NEW );
+            db_put( ELEMENT_INTERFACE_FORCE_TANG, iel_i, zero_arr,
+              ns1_r );
+            db_put( ELEMENT_INTERFACE_FORCE_TANG, iel_i, zero_arr,
+              ns1_r, VERSION_NEW );
+            db_put( ELEMENT_INTERFACE_FORCE_TANG2, iel_i, zero_arr,
+              ns1_r );
+            db_put( ELEMENT_INTERFACE_FORCE_TANG2, iel_i, zero_arr,
+              ns1_r, VERSION_NEW );
           }
         }
       }
@@ -223,7 +218,7 @@ void data( long int task, double dtime, double time_current )
   integer_range = get_new_int(MRANGE);
   change_dataitem_time = get_new_dbl(DATA_ITEM_SIZE);
   dval = get_new_dbl(MCALCUL);
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 
   if ( db_active_index( CONTROL_DATA_DELETE, icontrol, VERSION_NORMAL )  ) {
@@ -298,15 +293,15 @@ void data( long int task, double dtime, double time_current )
       index = data_put[1];
       if ( db_type(idat)==INTEGER ) {
         length = db_len( CONTROL_DATA_PUT_INTEGER, icontrol, VERSION_NORMAL );
-        db( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
-          VERSION_NORMAL), ddum, length, VERSION_NORMAL, PUT );
+        db_put( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
+          VERSION_NORMAL), length );
       }
       else if ( db_data_class(idat)==NODE && 
           db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
         length = db_len( idat, index, VERSION_NORMAL );
         ldum = (1+ndim)*length;
-        db( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, idum, dval, 
-          ldum, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+          ldum );
         coord = db_dbl( NODE, index, VERSION_NORMAL );
         for ( idim=0; idim<ndim; idim++ ) {
           for ( iv=0; iv<length; iv++ ) {
@@ -316,20 +311,20 @@ void data( long int task, double dtime, double time_current )
         if ( length > db_data_length(idat) ) {
           db_error( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol );
         }
-        db( idat, index, idum, dval, length, VERSION_NORMAL, PUT );
+        db_put( idat, index, dval, length );
         if ( labs(idat)==NODE_DOF && time_current==0. )
-          db( NODE_DOF_START_REFINED, index, idum, dval, length, VERSION_NORMAL, PUT );
+          db_put( NODE_DOF_START_REFINED, index, dval, length );
       }
       else {
         length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
         if ( length > db_data_length(idat) ) {
           db_error( CONTROL_DATA_PUT_DOUBLE, icontrol );
         }
-        db( idat, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
-          VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+        db_put( idat, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
+          VERSION_NORMAL), length );
         if ( labs(idat)==NODE_DOF && time_current==0. )
-          db( NODE_DOF_START_REFINED, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
-            VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+          db_put( NODE_DOF_START_REFINED, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
+            VERSION_NORMAL), length );
       }
     }
     else if ( data_put[1]==-RA ) {
@@ -338,32 +333,32 @@ void data( long int task, double dtime, double time_current )
         index = integer_range[in];
         if ( db_type(idat)==INTEGER ) {
           length = db_len( CONTROL_DATA_PUT_INTEGER, icontrol, VERSION_NORMAL );
-          db( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
-            VERSION_NORMAL), ddum, length, VERSION_NORMAL, PUT );
+          db_put( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
+            VERSION_NORMAL), length );
         }
         else if ( db_data_class(idat)==NODE && 
             db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
           length = db_len( idat, index, VERSION_NORMAL );
           ldum = (1+ndim)*length;
-          db( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, idum, dval, 
-            ldum, VERSION_NORMAL, GET_AND_CHECK );
+          db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+            ldum );
           coord = db_dbl( NODE, index, VERSION_NORMAL );
           for ( idim=0; idim<ndim; idim++ ) {
             for ( iv=0; iv<length; iv++ ) {
               dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
             }
           }
-          db( idat, index, idum, dval, length, VERSION_NORMAL, PUT );
+          db_put( idat, index, dval, length );
           if ( labs(idat)==NODE_DOF && time_current==0. )
-            db( NODE_DOF_START_REFINED, index, idum, dval, length, VERSION_NORMAL, PUT );
+            db_put( NODE_DOF_START_REFINED, index, dval, length );
         }
         else {
           length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
-          db( idat, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
-            VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+          db_put( idat, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
+            VERSION_NORMAL), length );
           if ( labs(idat)==NODE_DOF && time_current==0. )
-            db( NODE_DOF_START_REFINED, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
-              VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+            db_put( NODE_DOF_START_REFINED, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
+              VERSION_NORMAL), length );
         }
       }
     }
@@ -373,16 +368,16 @@ void data( long int task, double dtime, double time_current )
         if ( db_active_index( NODE, index, VERSION_NORMAL ) ) {
           if ( db_type(idat)==INTEGER ) {
             length = db_len( CONTROL_DATA_PUT_INTEGER, icontrol, VERSION_NORMAL );
-            db( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
-              VERSION_NORMAL), ddum, length, VERSION_NORMAL, PUT );
+            db_put( idat, index, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
+              VERSION_NORMAL), length );
           }
           else if ( db_data_class(idat)==NODE && 
               db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, 
                 icontrol, VERSION_NORMAL ) ) {
             length = db_len( idat, index, VERSION_NORMAL );
             ldum = (1+ndim)*length;
-            db( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, idum, dval, 
-              ldum, VERSION_NORMAL, GET_AND_CHECK );
+            db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+              ldum );
             coord = db_dbl( NODE, index, VERSION_NORMAL );
             for ( idim=0; idim<ndim; idim++ ) {
               for ( iv=0; iv<length; iv++ ) {
@@ -392,9 +387,9 @@ void data( long int task, double dtime, double time_current )
             if ( length > db_data_length(idat) ) {
               db_error( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol );
             }
-            db( idat, index, idum, dval, length, VERSION_NORMAL, PUT );
+            db_put( idat, index, dval, length );
             if ( labs(idat)==NODE_DOF && time_current==0. ) {
-              db( NODE_DOF_START_REFINED, index, idum, dval, length, VERSION_NORMAL, PUT );
+              db_put( NODE_DOF_START_REFINED, index, dval, length );
             }
           }
           else {
@@ -402,11 +397,11 @@ void data( long int task, double dtime, double time_current )
             if ( length > db_data_length(idat) ) {
               db_error( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol );
             }
-            db( idat, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
-              VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+            db_put( idat, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
+              VERSION_NORMAL), length );
             if ( labs(idat)==NODE_DOF && time_current==0. )
-              db( NODE_DOF_START_REFINED, index, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
-                VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+              db_put( NODE_DOF_START_REFINED, index, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol,
+                VERSION_NORMAL), length );
           }
         }
       }
@@ -420,30 +415,30 @@ void data( long int task, double dtime, double time_current )
           if ( found ) {
             if ( db_type(idat)==INTEGER ) {
               length = db_len( CONTROL_DATA_PUT_INTEGER, icontrol, VERSION_NORMAL );
-              db( idat, inod, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
-                VERSION_NORMAL), ddum, length, VERSION_NORMAL, PUT );
+              db_put( idat, inod, db_int(CONTROL_DATA_PUT_INTEGER, icontrol, 
+                VERSION_NORMAL), length );
             }
             else if ( db_data_class(idat)==NODE && 
                 db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, 
                   icontrol, VERSION_NORMAL ) ) {
               length = db_len( idat, inod, VERSION_NORMAL );
               ldum = (1+ndim)*length;
-              db( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, idum, dval, 
-                ldum, VERSION_NORMAL, GET_AND_CHECK );
+              db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+                ldum );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
               for ( idim=0; idim<ndim; idim++ ) {
                 for ( iv=0; iv<length; iv++ ) {
                   dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
                 }
               }
-              db( idat, inod, idum, dval, length, VERSION_NORMAL, PUT );
+              db_put( idat, inod, dval, length );
               if ( labs(idat)==NODE_DOF && time_current==0. )
-                db( NODE_DOF_START_REFINED, inod, idum, dval, length, VERSION_NORMAL, PUT );
+                db_put( NODE_DOF_START_REFINED, inod, dval, length );
             }
             else {
               length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
-              db( idat, inod, idum, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
-                VERSION_NORMAL), length, VERSION_NORMAL, PUT );
+              db_put( idat, inod, db_dbl(CONTROL_DATA_PUT_DOUBLE, icontrol, 
+                VERSION_NORMAL), length );
             }
           }
         }
@@ -476,8 +471,7 @@ void data( long int task, double dtime, double time_current )
       if ( !db_active_index( DATA_ACTIVATE, idata_recs, VERSION_NORMAL ) )
         continue;
       time_gate = 0.;
-      db( DATA_ACTIVATE_TIME, idata_recs, idum, &time_gate, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( DATA_ACTIVATE_TIME, idata_recs, &time_gate, ldum );
       if ( time_current<(time_gate-EPS_TIME) ) continue;
       data_list = db_int( DATA_ACTIVATE, idata_recs, VERSION_NORMAL );
       length_list = db_len( DATA_ACTIVATE, idata_recs, VERSION_NORMAL );
@@ -498,8 +492,7 @@ void data( long int task, double dtime, double time_current )
       if ( !db_active_index( DATA_DELETE, idata_recs, VERSION_NORMAL ) )
         continue;
       time_gate = 0.;
-      db( DATA_DELETE_TIME, idata_recs, idum, &time_gate, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( DATA_DELETE_TIME, idata_recs, &time_gate, ldum );
       if ( time_current<(time_gate-EPS_TIME) ) continue;
       data_list = db_int( DATA_DELETE, idata_recs, VERSION_NORMAL );
       length_list = db_len( DATA_DELETE, idata_recs, VERSION_NORMAL );
@@ -549,8 +542,7 @@ void data( long int task, double dtime, double time_current )
       pmd_dofs = db_int( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       length_pmd = db_len( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       if ( db_active_index( PRINT_MESH_DOF_GEOMETRY, 0, VERSION_NORMAL ) )
-        db( PRINT_MESH_DOF_GEOMETRY, 0, pmd_geometry, ddum, ldum,
-          VERSION_NORMAL, GET );
+        db_get( PRINT_MESH_DOF_GEOMETRY, 0, pmd_geometry, ldum );
       ofstream pmd_out( "print_mesh_dof.dat" );
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
@@ -616,8 +608,7 @@ void data( long int task, double dtime, double time_current )
     long int *data_arith=NULL, arith_operat=0, arith_number=0, idat_arith=0,
       iindx=0, length_record=0, number_indx=0, *arith_doflabel=NULL;
     double arith_val=0.;
-    db( CONTROL_DATA_ARITHMETIC_DOUBLE, icontrol, idum, &arith_val, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_DATA_ARITHMETIC_DOUBLE, icontrol, &arith_val, ldum );
     data_arith = db_int( CONTROL_DATA_ARITHMETIC, icontrol, VERSION_NORMAL );
     length = db_len( CONTROL_DATA_ARITHMETIC, icontrol, VERSION_NORMAL );
     idat_arith = data_arith[0];
@@ -638,7 +629,7 @@ void data( long int task, double dtime, double time_current )
       index = integer_range[iindx];
       if ( db_active_index( idat_arith, index, VERSION_NORMAL ) ) {
         length_record = db_len( idat_arith, index, VERSION_NORMAL );
-        db( idat_arith, index, idum, dval, ldum, VERSION_NORMAL, GET );
+        db_get( idat_arith, index, dval, ldum );
         if ( arith_number==-ALL ) {
           for ( in=0; in<length_record; in++ ) {
             if      ( arith_operat==-PLUS )    dval[in] += arith_val;
@@ -650,8 +641,7 @@ void data( long int task, double dtime, double time_current )
         else {
           number_indx = arith_number;
           if ( number_indx<0 ) {
-            db( DOF_LABEL, 0, arith_doflabel, ddum, ldum,
-              VERSION_NORMAL, GET );
+            db_get( DOF_LABEL, 0, arith_doflabel, ldum );
             array_member( arith_doflabel, number_indx, nuknwn, number_indx );
             if ( length_record==npuknwn ) number_indx /= nder;
           }
@@ -664,8 +654,7 @@ void data( long int task, double dtime, double time_current )
           else
             db_error( CONTROL_DATA_ARITHMETIC, icontrol );
         }
-        db( idat_arith, index, idum, dval, length_record,
-          VERSION_NORMAL, PUT );
+        db_put( idat_arith, index, dval, length_record );
       }
     }
   }
@@ -676,8 +665,7 @@ void data( long int task, double dtime, double time_current )
   if ( db_active_index( CONTROL_DATA_COPY, icontrol, VERSION_NORMAL ) ) {
     long int *data_copy=NULL, idat_from=0, idat_to=0, max_copy=0;
     double copy_factor=1.;
-    db( CONTROL_DATA_COPY_FACTOR, icontrol, idum, &copy_factor, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_DATA_COPY_FACTOR, icontrol, &copy_factor, ldum );
     data_copy = db_int( CONTROL_DATA_COPY, icontrol, VERSION_NORMAL );
     idat_from = data_copy[0];
     idat_to = data_copy[1];
@@ -695,8 +683,7 @@ void data( long int task, double dtime, double time_current )
   if ( db_active_index( CONTROL_DATA_COPY_INDEX, icontrol, VERSION_NORMAL ) ) {
     long int *data_copy=NULL, idat_from=0, idat_to=0;
     double copy_factor=1.;
-    db( CONTROL_DATA_COPY_INDEX_FACTOR, icontrol, idum, &copy_factor, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_DATA_COPY_INDEX_FACTOR, icontrol, &copy_factor, ldum );
     data_copy = db_int( CONTROL_DATA_COPY_INDEX, icontrol, VERSION_NORMAL );
     idat_from = data_copy[0];
     idat_to = data_copy[2];
@@ -717,8 +704,7 @@ void data( long int task, double dtime, double time_current )
     array_set( nodes, 0, MNOL );
     array_set( control_data_initeldof_geometry, 0, 2 );
 
-    db( CONTROL_DATA_INITELDOF_GEOMETRY, icontrol, control_data_initeldof_geometry, 
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_DATA_INITELDOF_GEOMETRY, icontrol, control_data_initeldof_geometry, ldum );
 
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
 
@@ -735,7 +721,7 @@ void data( long int task, double dtime, double time_current )
       // set element_dof_initialised = 0 for elements which are totally in geometry
     for ( long int element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-        db( ELEMENT, element, el, ddum, length_nodes, VERSION_NORMAL, GET );
+        db_get( ELEMENT, element, el, length_nodes );
         long int nnol = length_nodes - 1; 
 	array_move( &el[1], nodes, nnol );
         long int all_in_geometry = 1;
@@ -744,7 +730,7 @@ void data( long int task, double dtime, double time_current )
           if ( !node_in_geometry[inod] ) all_in_geometry = 0;
         }
         if ( all_in_geometry ) 
-	  db( ELEMENT_DOF_INITIALISED, element, &zero, ddum, one, VERSION_NORMAL, PUT );        
+	  db_put( ELEMENT_DOF_INITIALISED, element, &zero, one );        
       }
     }
     delete[] node_in_geometry;
@@ -755,12 +741,11 @@ void data( long int task, double dtime, double time_current )
   db_max_index( CHANGE_DATAITEM, max_change, VERSION_NORMAL, GET );
   if ( max_change>=0 ) {
     swit = set_swit(-1,-1,"data");
-    db( CONTROL_CHANGE_DATAITEM_APPLY, icontrol, &change_dataitem_apply,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_CHANGE_DATAITEM_APPLY, icontrol, &change_dataitem_apply, ldum );
     if ( change_dataitem_apply!=-NO ) {
     for ( ichange=0; ichange<=max_change; ichange++ ) {
       if ( db_active_index( CHANGE_DATAITEM, ichange, VERSION_NORMAL ) ) {
-        db( CHANGE_DATAITEM, ichange, change_dataitem, ddum, ldum, VERSION_NORMAL, GET );
+        db_get( CHANGE_DATAITEM, ichange, change_dataitem, ldum );
         change_dataitem_length = ldum;
         data_item_name = change_dataitem[0];
         data_item_index = change_dataitem[1];
@@ -774,18 +759,15 @@ void data( long int task, double dtime, double time_current )
         operat = change_dataitem[change_dataitem_length-1];
         change_dataitem_time_user = -NO;
         found = 0;
-        db( CHANGE_DATAITEM_TIME_USER, ichange, &change_dataitem_time_user, ddum, ldum, 
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( CHANGE_DATAITEM_TIME_USER, ichange, &change_dataitem_time_user, ldum );
         if ( change_dataitem_time_user==-YES ) {
           user_change_dataitem_time( ichange, time_current, val );
           found = 1;
         }
         else {
-          db( CHANGE_DATAITEM_TIME, ichange, idum, change_dataitem_time, length, 
-            VERSION_NORMAL, GET );
+          db_get( CHANGE_DATAITEM_TIME, ichange, change_dataitem_time, length );
           change_dataitem_time_discrete = -NO;
-          db( CHANGE_DATAITEM_TIME_DISCRETE, ichange, &change_dataitem_time_discrete, 
-            ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( CHANGE_DATAITEM_TIME_DISCRETE, ichange, &change_dataitem_time_discrete, ldum );
           if ( change_dataitem_time_discrete==-YES ) {
             for ( iv=0; iv<length/2; iv++ ) {
               if ( time_current>(change_dataitem_time[iv*2+0]+EPS_TIME) ) {
@@ -806,8 +788,7 @@ void data( long int task, double dtime, double time_current )
         // the stored parameter is phi = atan(val), so cohesion and tangent
         // of the friction angle can be decreased at the same ratio.
         change_dataitem_time_method = 0;
-        db( CHANGE_DATAITEM_TIME_METHOD, ichange, &change_dataitem_time_method,
-          ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( CHANGE_DATAITEM_TIME_METHOD, ichange, &change_dataitem_time_method, ldum );
         if ( found ) {
           if      ( change_dataitem_time_method==-COSINUS ) val = acos(val);
           else if ( change_dataitem_time_method==-SINUS )   val = asin(val);
@@ -822,8 +803,7 @@ void data( long int task, double dtime, double time_current )
         // the value change is then applied to the clone only, so elements
         // outside the geometry (and the original group record) keep the old
         // value. Element internal state (NODE_DOF history) is untouched.
-        if ( db( CHANGE_DATAITEM_GEOMETRY, ichange, change_dataitem_geometry,
-              ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+        if ( db_get_if_exists( CHANGE_DATAITEM_GEOMETRY, ichange, change_dataitem_geometry, ldum ) ) {
           if ( strncmp( db_name(data_item_name), "group_", 6 ) )
             db_error( CHANGE_DATAITEM_GEOMETRY, ichange );
           {
@@ -862,16 +842,16 @@ void data( long int task, double dtime, double time_current )
                     length_clone = db_len( idat2, data_item_index,
                       VERSION_NORMAL );
                     if ( db_type(idat2)==INTEGER ) {
-                      db( idat2, data_item_index, ival_clone, ddum,
-                        length_clone, VERSION_NORMAL, GET );
-                      db( idat2, new_group, ival_clone, ddum,
-                        length_clone, VERSION_NORMAL, PUT );
+                      db_get( idat2, data_item_index, ival_clone,
+                        length_clone );
+                      db_put( idat2, new_group, ival_clone,
+                        length_clone );
                     }
                     else {
-                      db( idat2, data_item_index, idum, dval,
-                        length_clone, VERSION_NORMAL, GET );
-                      db( idat2, new_group, idum, dval,
-                        length_clone, VERSION_NORMAL, PUT );
+                      db_get( idat2, data_item_index, dval,
+                        length_clone );
+                      db_put( idat2, new_group, dval,
+                        length_clone );
                     }
                   }
                 }
@@ -891,17 +871,14 @@ void data( long int task, double dtime, double time_current )
                 for ( ielem2=0; ielem2<=max_element2; ielem2++ ) {
                   if ( db_active_index( ELEMENT, ielem2, VERSION_NORMAL ) ) {
                     el_group2 = -1;
-                    db( ELEMENT_GROUP, ielem2, &el_group2, ddum, ldum,
-                      VERSION_NORMAL, GET_IF_EXISTS );
+                    db_get_if_exists( ELEMENT_GROUP, ielem2, &el_group2, ldum );
                     if ( el_group2==data_item_index ) {
-                      db( ELEMENT, ielem2, el2, ddum, length_nodes2,
-                        VERSION_NORMAL, GET );
+                      db_get( ELEMENT, ielem2, el2, length_nodes2 );
                       all_in = 1;
                       for ( long int k=1; k<length_nodes2; k++ )
                         if ( !node_in_geometry2[el2[k]] ) all_in = 0;
                       if ( all_in )
-                        db( ELEMENT_GROUP, ielem2, &new_group, ddum, ldum,
-                          VERSION_NORMAL, PUT );
+                        db_put( ELEMENT_GROUP, ielem2, &new_group, ldum );
                     }
                   }
                 }
@@ -915,13 +892,13 @@ void data( long int task, double dtime, double time_current )
         if ( found && db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
           length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
           if ( db_type(data_item_name)==INTEGER ) db_error( CHANGE_DATAITEM, ichange );
-          db( data_item_name, data_item_index, idum, dval, ldum, VERSION_NORMAL, GET );
+          db_get( data_item_name, data_item_index, dval, ldum );
           // apply the time-table value to every number position of the
           // record (positions 2 .. length-2, the last value is operat)
           for ( ipos=2; ipos<change_dataitem_length-1; ipos++ ) {
             data_item_number = change_dataitem[ipos];
             if ( data_item_number<0 ) {
-              db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+              db_get( DOF_LABEL, 0, dof_label, ldum );
               array_member( dof_label, data_item_number, nuknwn, data_item_number );
               if ( length==npuknwn ) data_item_number /= nder;
             }
@@ -934,7 +911,7 @@ void data( long int task, double dtime, double time_current )
             else
               db_error( CHANGE_DATAITEM, ichange );
           }
-          db( data_item_name, data_item_index, idum, dval, ldum, VERSION_NORMAL, PUT );
+          db_put( data_item_name, data_item_index, dval, ldum );
         }
       }
     }
@@ -961,7 +938,7 @@ void data( long int task, double dtime, double time_current )
   if ( max_reset>=0 ) {
     swit = set_swit(-1,-1,"data");
     if ( swit ) pri( "In routine DATA (control_reset)" );
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, dof_label, ldum );
   }
 
   // control_reset_interface / control_reset_interface_strain: reset the
@@ -1003,7 +980,7 @@ void data( long int task, double dtime, double time_current )
         if ( ireset!=icontrol &&
              !db_active_index( CONTROL_TIMESTEP, ireset, VERSION_NORMAL ) )
           continue;
-        db( CONTROL_RESET_DOF, ireset, reset_dof, ddum, ldum, VERSION_NORMAL, GET );
+        db_get( CONTROL_RESET_DOF, ireset, reset_dof, ldum );
         // the record may list SEVERAL dofs (-sigxx -sigyy -sigzz ...);
         // every listed dof gets the reset value.
         reset_dof_length = ldum;
@@ -1030,8 +1007,7 @@ void data( long int task, double dtime, double time_current )
           }
         }
         reset_method = -USE;
-        db( CONTROL_RESET_VALUE_METHOD, ireset, &reset_method, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( CONTROL_RESET_VALUE_METHOD, ireset, &reset_method, ldum );
 
         // node selection filters (manual Professional 6.352/6.353/6.356):
         // control_reset_geometry (nodes of elements completely inside the
@@ -1058,12 +1034,12 @@ void data( long int task, double dtime, double time_current )
             use_filter = 1;
             if ( db_active_index( CONTROL_RESET_GEOMETRY, ireset,
                 VERSION_NORMAL ) )
-              db( CONTROL_RESET_GEOMETRY, ireset, reset_geometry, ddum,
-                ldum, VERSION_NORMAL, GET );
+              db_get( CONTROL_RESET_GEOMETRY, ireset, reset_geometry,
+                ldum );
             if ( db_active_index( CONTROL_RESET_NODE, ireset,
                 VERSION_NORMAL ) ) {
-              db( CONTROL_RESET_NODE, ireset, reset_nodes_list, ddum,
-                length_rn, VERSION_NORMAL, GET );
+              db_get( CONTROL_RESET_NODE, ireset, reset_nodes_list,
+                length_rn );
               // convert the listed nodes to a marker set (avoid clashing
               // with the output array usage below)
               for ( long int k=0; k<length_rn; k++ )
@@ -1082,13 +1058,12 @@ void data( long int task, double dtime, double time_current )
                 length_reg = db_len( CONTROL_RESET_ELEMENT_GROUP, ireset,
                   VERSION_NORMAL );
                 el_group2 = -1;
-                db( ELEMENT_GROUP, iel2, &el_group2, ddum, ldum,
-                  VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_GROUP, iel2, &el_group2, ldum );
                 if ( array_member( reg, el_group2, length_reg, ldum ) )
                   go = 1;
                 if ( !go ) continue;
               }
-              db( ELEMENT, iel2, el2, ddum, length_el2, VERSION_NORMAL, GET );
+              db_get( ELEMENT, iel2, el2, length_el2 );
               all_in = 1;
               all_nodes_listed = 1;
               for ( inol2=1; inol2<length_el2; inol2++ ) {
@@ -1175,16 +1150,15 @@ void data( long int task, double dtime, double time_current )
             }
           }
           if ( reset_value_constant_found ) {
-            db( CONTROL_RESET_VALUE_CONSTANT, ireset, idum,
-              &reset_value_constant, ldum, VERSION_NORMAL, GET );
+            db_get( CONTROL_RESET_VALUE_CONSTANT, ireset,
+              &reset_value_constant, ldum );
           }
           else
             reset_value_constant = 0.;
           if ( reset_value_dof_found ) {
-            db( CONTROL_RESET_VALUE_DOF, ireset, &idof_value, ddum, ldum,
-              VERSION_NORMAL, GET );
-            db( CONTROL_RESET_VALUE_DOF_DIAGRAM, ireset, idum,
-              reset_value_diagram, length_diagram, VERSION_NORMAL, GET );
+            db_get( CONTROL_RESET_VALUE_DOF, ireset, &idof_value, ldum );
+            db_get( CONTROL_RESET_VALUE_DOF_DIAGRAM, ireset,
+              reset_value_diagram, length_diagram );
           }
           // reset value at a point (node or integration point): constant
           // + dof diagram + spatial distributions, before the -add /
@@ -1210,8 +1184,8 @@ void data( long int task, double dtime, double time_current )
                   for ( idim=0; idim<ndim; idim++ )
                     coords[idim] = xyz[idim];
                     // C106: own buffer, the dof diagram stays intact
-                  db( spatial_data[sdat], ireset, idum, reset_value_spatial,
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( spatial_data[sdat], ireset, reset_value_spatial,
+                    ldum );
                   if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LINEAR ) {
                     // ax x + ay y + az z
                     for ( idim=0; idim<ndim; idim++ )
@@ -1350,8 +1324,8 @@ void data( long int task, double dtime, double time_current )
             // first-step node copy carries the reset.
             if ( options_element_dof==-YES && nuknwn>0 ) {
               long int from_node_dof = -NO;
-              db( GLOBAL_ELEMENT_DOF_FROM_NODE_DOF, 0, &from_node_dof, ddum,
-                ldum, VERSION_NORMAL, GET_IF_EXISTS );
+              db_get_if_exists( GLOBAL_ELEMENT_DOF_FROM_NODE_DOF, 0, &from_node_dof,
+                ldum );
               long int indx_ip = idof_reset;
               if ( indx_ip<0 )
                 array_member( dof_label, indx_ip, nuknwn, indx_ip );
@@ -1374,16 +1348,13 @@ void data( long int task, double dtime, double time_current )
                          VERSION_NORMAL ) ||
                        !db_active_index( ELEMENT_DOF_INITIALISED, iel_i,
                          VERSION_NORMAL ) ) continue;
-                  db( ELEMENT_DOF_INITIALISED, iel_i, &init_i, ddum, ldum,
-                    VERSION_NORMAL, GET );
+                  db_get( ELEMENT_DOF_INITIALISED, iel_i, &init_i, ldum );
                   if ( init_i!=1 ) continue;
                   group_i = 0;
-                  db( ELEMENT_GROUP, iel_i, &group_i, ddum, ldum,
-                    VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( ELEMENT_GROUP, iel_i, &group_i, ldum );
                   if ( db_active_index( GROUP_INTERFACE, group_i,
                       VERSION_NORMAL ) ) continue;
-                  db( ELEMENT, iel_i, el_i, ddum, length_el_i,
-                    VERSION_NORMAL, GET );
+                  db_get( ELEMENT, iel_i, el_i, length_el_i );
                   long int nnol_i = length_el_i - 1;
                   if ( !element_intpnt_supported( el_i[0], nnol_i ) ) continue;
                   long int all_in_i = 1;
@@ -1393,8 +1364,8 @@ void data( long int task, double dtime, double time_current )
                   }
                   if ( !all_in_i ) continue;
                   for ( inol_i=0; inol_i<nnol_i; inol_i++ )
-                    db( NODE, el_i[1+inol_i], idum, &coord_i[inol_i*ndim],
-                      ldum, VERSION_NORMAL, GET );
+                    db_get( NODE, el_i[1+inol_i], &coord_i[inol_i*ndim],
+                      ldum );
                   pol( iel_i, group_i, el_i[0], nnol_i, coord_i, coord_i,
                     npoint_i, h_i, old_d_i, new_d_i, new_b_i, volume_i );
                   double *ip_i = db_dbl( ELEMENT_INTPNT_DOF, iel_i,
@@ -1446,17 +1417,16 @@ void data( long int task, double dtime, double time_current )
             if ( reset_axis>=0 && reset_axis<ndim ) {
               long int max_element_r = 0, iel_r = 0, length_el_r = 0,
                 element_group_r = 0, inol_r = 0;
-              double ddum_r[1], kn_r = 0., normal_r[MDIM];
+              double kn_r = 0., normal_r[MDIM];
               db_max_index( ELEMENT, max_element_r, VERSION_NORMAL, GET );
               for ( iel_r=0; iel_r<=max_element_r; iel_r++ ) {
                 if ( !db_active_index( ELEMENT, iel_r, VERSION_NORMAL ) ) continue;
                 element_group_r = 0;
-                db( ELEMENT_GROUP, iel_r, &element_group_r, ddum_r, ldum,
-                  VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_GROUP, iel_r, &element_group_r, ldum );
                 if ( !db_active_index( GROUP_INTERFACE, element_group_r,
                     VERSION_NORMAL ) ) continue;
                 long int el_r[MNOL+1];
-                db( ELEMENT, iel_r, el_r, ddum_r, length_el_r, VERSION_NORMAL, GET );
+                db_get( ELEMENT, iel_r, el_r, length_el_r );
                 if ( length_el_r<3 ) continue;
                 // normal of the interface plane from the reference
                 // geometry (NODE_START_REFINED, total_linear frame of
@@ -1519,14 +1489,14 @@ void data( long int task, double dtime, double time_current )
                     force_norm_r[inol_r] = reset_value_constant;
                   }
                   ldum = ns1_r;
-                  db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_r, idum, strain_r,
-                    ldum, VERSION_NORMAL, PUT );
-                  db( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_r, idum, strain_r,
-                    ldum, VERSION_NEW, PUT );
-                  db( ELEMENT_INTERFACE_FORCE_NORM, iel_r, idum, force_norm_r,
-                    ldum, VERSION_NORMAL, PUT );
-                  db( ELEMENT_INTERFACE_FORCE_NORM, iel_r, idum, force_norm_r,
-                    ldum, VERSION_NEW, PUT );
+                  db_put( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_r, strain_r,
+                    ldum );
+                  db_put( ELEMENT_INTERFACE_STRAIN_NORMAL, iel_r, strain_r,
+                    ldum, VERSION_NEW );
+                  db_put( ELEMENT_INTERFACE_FORCE_NORM, iel_r, force_norm_r,
+                    ldum );
+                  db_put( ELEMENT_INTERFACE_FORCE_NORM, iel_r, force_norm_r,
+                    ldum, VERSION_NEW );
                 }
               }
             }

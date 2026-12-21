@@ -28,7 +28,7 @@ void print_gmv( long int icontrol, long int ival[] )
     igroup=0, control_print_gmv_mesh=0, itrace=0, ntrace=0, 
     swit=0, ldum=0, idum[1], *groups=NULL, *dof_label=NULL, 
     *nodes=NULL, *el=NULL, *dof_principal=NULL;
-  double tmp=0., time_current=0., ddum[1], post_point[MDIM], coord[MDIM], 
+  double tmp=0., time_current=0., post_point[MDIM], coord[MDIM], 
     *post_point_dof=NULL, *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   char filename[MCHAR], str[MCHAR];
@@ -51,12 +51,12 @@ void print_gmv( long int icontrol, long int ival[] )
   post_point_dof = get_new_dbl(MUKNWN);
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
 
-  db( CONTROL_PRINT_GMV_MESH, 0, &control_print_gmv_mesh, ddum, 
-    length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_GMV_MESH, 0, &control_print_gmv_mesh, 
+    length );
   control_print_gmv_mesh++; length=1;
-  db( CONTROL_PRINT_GMV_MESH, 0, &control_print_gmv_mesh, ddum, 
-    length, VERSION_NORMAL, PUT );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_put( CONTROL_PRINT_GMV_MESH, 0, &control_print_gmv_mesh, 
+    length );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
@@ -84,9 +84,9 @@ void print_gmv( long int icontrol, long int ival[] )
   out << "nodes " << max_node << "\n";
   for ( idim=0; idim<MDIM; idim++ ) {
     for ( inod=1; inod<=max_node; inod++ ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       if ( ieigen>=0 ) {
-        db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_PRINT, GET );
+        db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
         for ( jdim=0; jdim<ndim; jdim++ )
           coord[jdim] += node_eigen[ieigen*nuknwn+vel_indx+jdim*nder];
       }
@@ -105,7 +105,7 @@ void print_gmv( long int icontrol, long int ival[] )
 
   out << "cells " << max_element << "\n";
   for ( element=1; element<=max_element; element++ ) {
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     name = el[0];
     nnol = length - 1; array_move( &el[1], nodes, nnol );
     if      ( name==-TRIA3 ) {
@@ -160,7 +160,7 @@ void print_gmv( long int icontrol, long int ival[] )
   }
 
   if ( npuknwn>0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, dof_label, ldum );
     out << "variable\n";
     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
       iuknwn = ipuknwn*nder;
@@ -175,7 +175,7 @@ void print_gmv( long int icontrol, long int ival[] )
             long_to_a( ieigen, str );
             out << "E" << str << "_" << db_name(dof_label[iuknwn]) << " 1\n";
             for ( inod=1; inod<=max_node; inod++ ) {
-              db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_PRINT, GET );
+              db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
               out << node_eigen[ieigen*nuknwn+iuknwn] << " ";
             }
           }
@@ -199,8 +199,7 @@ void print_gmv( long int icontrol, long int ival[] )
     array_set( groups, 0, DATA_ITEM_SIZE );
     for ( element=1; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, 
-          ddum, ldum, VERSION_PRINT, GET );
+        db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
       else element_group = 0;
       groups[element_group] = 1;
     }
@@ -217,8 +216,7 @@ void print_gmv( long int icontrol, long int ival[] )
     out << "\n";
     for ( element=1; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, 
-          ddum, ldum, VERSION_PRINT, GET );
+        db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
       else element_group = 0;
       out << groups[element_group] << " ";
     }
@@ -236,8 +234,8 @@ void print_gmv( long int icontrol, long int ival[] )
           if ( idim>ndim-1 )
             tmp = 0.;
           else {
-            db( POST_POINT, itrace, idum, post_point, 
-              ldum, VERSION_NORMAL, GET );
+            db_get( POST_POINT, itrace, post_point, 
+              ldum );
             tmp = post_point[idim];
           }
           out << tmp << " ";
@@ -251,8 +249,8 @@ void print_gmv( long int icontrol, long int ival[] )
       out << db_name(dof_label[iuknwn]) << "\n";
       for ( itrace=0; itrace<=max; itrace++ ) {
         if ( db_active_index( POST_POINT_DOF, itrace, VERSION_NORMAL ) ) {
-          db( POST_POINT_DOF, itrace, idum, post_point_dof, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( POST_POINT_DOF, itrace, post_point_dof, 
+            ldum );
           out << post_point_dof[iuknwn] << " ";
         }
       }
@@ -261,7 +259,7 @@ void print_gmv( long int icontrol, long int ival[] )
     out << "endtrace\n\n";
   }
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
   out << "probtime " << time_current << "\n";
   out << "\n";
 
@@ -405,10 +403,8 @@ static long int gmsh_element_type_of( long int element, long int name,
   static const long int o_quad4[] = { 0, 1, 3, 2 };
   static const long int o_quad9[] = { 0, 2, 8, 6, 1, 5, 7, 3, 4 };
   long int gr=0, ldum=0;
-  double ddum[1];
 
-  db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_GROUP, element, &gr, ldum );
   if ( db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) &&
        db_int( GROUP_INTERFACE, gr, VERSION_NORMAL )[0]==-YES ) {
     if      ( name==-QUAD4 ) { *order = o_bar2; return 1; }
@@ -499,10 +495,10 @@ void print_gmsh( long int icontrol, long int task )
     idim=0, ipuknwn=0, iuknwn=0, n=0, ncomp=0, i=0, k=0, swit=0, ldum=0,
     step=0, gtype=0, nwritten=0, nnode=0, icalcul=0, ncalcul=0, offset=0,
     dummy=-YES, element_data=-YES, node_method=-NODE, element_group=0;
-  long int idum[1], *dof_type=NULL, *dof_scal_vec_mat=NULL,
+  long int *dof_type=NULL, *dof_scal_vec_mat=NULL,
     *dof_principal=NULL, *dof_element_dof=NULL, *el=NULL;
   const long int *order=NULL;
-  double ddum[1], time_current=0., coord[MDIM], val[MDIM*MDIM],
+  double time_current=0., coord[MDIM], val[MDIM*MDIM],
     sum[MDIM*MDIM], *node_dof=NULL;
   char filename[MCHAR], label[MCHAR], kind[MCHAR];
   static long int gmsh_yes_prints=0, gmsh_sequential=0;
@@ -519,15 +515,14 @@ void print_gmsh( long int icontrol, long int task )
   dummy = print_option( PRINT_GMSH_DUMMY, CONTROL_PRINT_GMSH_DUMMY,
     icontrol, -YES );
   if ( icontrol>=0 )
-    db( CONTROL_PRINT_GMSH_ELEMENT_DATA, icontrol, &element_data, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_GMSH_ELEMENT_DATA, icontrol, &element_data, ldum );
   node_method = print_option( PRINT_GMSH_NODE_TYPE,
     CONTROL_PRINT_GMSH_NODE_METHOD, icontrol, -NODE );
 
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_node<0 || max_element<0 ) return;
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
 
   // file name and step tag
   long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL )
@@ -567,13 +562,10 @@ void print_gmsh( long int icontrol, long int task )
   el = get_new_int(MAXIMUM_NODE+1);
   array_set( dof_principal, -1, MUKNWN );
   array_set( dof_element_dof, -NO, MUKNWN );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DOF_ELEMENT_DOF, 0, dof_element_dof, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get_if_exists( DOF_ELEMENT_DOF, 0, dof_element_dof, ldum );
 
   // written elements: the supported types, in element number order
   for ( inod=0; inod<=max_node; inod++ )
@@ -581,7 +573,7 @@ void print_gmsh( long int icontrol, long int task )
   long int any_beam=0, any_truss=0;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     gtype = gmsh_element_type_of( element, el[0], &order );
     if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
     nwritten++;
@@ -598,7 +590,7 @@ void print_gmsh( long int icontrol, long int task )
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       array_set( coord, 0., MDIM );
-      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coord, ldum );
       if ( node_method==-NODE_DEFORMED_MESH && materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
         for ( idim=0; idim<ndim; idim++ )
@@ -606,7 +598,7 @@ void print_gmsh( long int icontrol, long int task )
       }
       else if ( node_method==-NODE_START_REFINED &&
                 db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
-        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, inod, coord, ldum );
       fprintf( fp, "%ld", inod );
       for ( idim=0; idim<MDIM; idim++ ) {
         if ( idim<ndim ) fprintf( fp, " %.12e", coord[idim] );
@@ -619,12 +611,11 @@ void print_gmsh( long int icontrol, long int task )
     fprintf( fp, "$Elements\n%ld\n", nwritten + ( dummy!=-NO ? nnode : 0 ) );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       fprintf( fp, "%ld %ld 2 %ld %ld", element, gtype, element_group,
         element_group );
       for ( i=0; i<gmsh_element_nnod(gtype); i++ )
@@ -717,8 +708,7 @@ void print_gmsh( long int icontrol, long int task )
       for ( inod=0; inod<=max_node; inod++ ) {
         long int node_boundary = -NO;
         if ( inod<=max_boundary )
-          db( NODE_BOUNDARY, inod, &node_boundary, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( NODE_BOUNDARY, inod, &node_boundary, ldum );
         on_boundary[inod] = node_boundary==-YES;
       }
     }
@@ -819,7 +809,7 @@ void print_gmsh( long int icontrol, long int task )
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ||
          !db_active_index( ELEMENT_INTERFACE_STRAIN_AVERAGE, element,
            VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     gtype = gmsh_element_type_of( element, el[0], &order );
     if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
     any_interface++;
@@ -865,7 +855,7 @@ void print_gmsh( long int icontrol, long int task )
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       if ( wk>=100 && !db_active_index( ELEMENT_INTERFACE_STRAIN_AVERAGE,
            element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       array_set( val, 0., MDIM*MDIM );
@@ -919,8 +909,7 @@ void print_gmsh( long int icontrol, long int task )
       }
       else if ( wk==6 ) {
         element_group = 0;
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
         val[0] = (double) element_group;
       }
       else {
@@ -928,8 +917,7 @@ void print_gmsh( long int icontrol, long int task )
              db_active_index( ELEMENT_TRUSS_DIRECTION, element,
                VERSION_NORMAL ) ) {
           double scalar = 0.;
-          db( wk==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element,
-            idum, &scalar, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( wk==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element, &scalar, ldum );
           double *dir = db_dbl( ELEMENT_TRUSS_DIRECTION, element,
             VERSION_NORMAL );
           for ( idim=0; idim<ndim; idim++ ) val[idim] = scalar * dir[idim];
@@ -993,7 +981,7 @@ void print_gmsh( long int icontrol, long int task )
     gmsh_block_begin( fp, kind, label, time_current, step, ncomp, nwritten );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       gtype = gmsh_element_type_of( element, el[0], &order );
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       long int nnol = length - 1, npoint = 0, nmean = 0;
@@ -1004,8 +992,7 @@ void print_gmsh( long int icontrol, long int task )
         if ( db_active_index( ELEMENT_INTPNT_NPOINT, element,
              VERSION_NORMAL ) ) {
           long int np = 0;
-          db( ELEMENT_INTPNT_NPOINT, element, &np, ddum, ldum,
-            VERSION_NORMAL, GET );
+          db_get( ELEMENT_INTPNT_NPOINT, element, &np, ldum );
           if ( np>0 && np<npoint ) npoint = np;
         }
       }

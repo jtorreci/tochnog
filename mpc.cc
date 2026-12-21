@@ -601,7 +601,6 @@ static long int mpc_mesh_fingerprint( void )
 {
   long int element=0, max_element=0, length=0, nnol=0, inol=0, inod=0,
     max_node=0, hash=0;
-  double ddum[1];
   long int el[MNOL+1];
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -609,7 +608,7 @@ static long int mpc_mesh_fingerprint( void )
   hash = 100003 * ( 1 + max_node ) + 1009 * ( 1 + max_element );
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       nnol = length - 1;
       hash ^= element * ( nnol + 7 );
       for ( inol=1; inol<=nnol; inol++ ) {
@@ -639,18 +638,15 @@ long int mpc_mesh_fingerprint_get( void )
 static void mpc_linear_quadratic_generate( void )
 
 {
-  long int lq=-NO, ldum=0, idum[1], length=0;
-  double ddum[1];
+  long int lq=-NO, ldum=0, length=0;
 
-  db( MPC_LINEAR_QUADRATIC, 0, &lq, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( MPC_LINEAR_QUADRATIC, 0, &lq, ldum );
   if ( lq != -YES ) return;
 
   long int fingerprint = mpc_mesh_fingerprint();
   long int stored[3] = { -1, -1, 0 };
   long int stored_len = 0;
-  db( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, ddum, stored_len,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, stored_len );
   if ( stored_len>=3 && stored[0]==fingerprint ) return;
 
   // delete the previously generated records
@@ -676,8 +672,7 @@ static void mpc_linear_quadratic_generate( void )
     // not regenerated on every iteration
     stored[0] = fingerprint; stored[1] = -1; stored[2] = 0;
     length_put = 3;
-    db( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, ddum, length_put,
-      VERSION_NORMAL, PUT );
+    db_put( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, length_put );
     return;
   }
 
@@ -689,7 +684,7 @@ static void mpc_linear_quadratic_generate( void )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0];
       if ( mpc_element_is_linear( name ) ) {
         linear_elems[nlinear++] = element;
@@ -700,9 +695,8 @@ static void mpc_linear_quadratic_generate( void )
   }
 
   long int dof_label[MUKNWN], dof_principal[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
   // start index of the generated records: after the highest ACTIVE user
   // mpc_node_number record
@@ -713,7 +707,7 @@ static void mpc_linear_quadratic_generate( void )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0];
       if ( !mpc_element_is_quadratic( name ) ) continue;
       nnol = length - 1;
@@ -721,17 +715,15 @@ static void mpc_linear_quadratic_generate( void )
         inod = el[inol];
         // only dangling nodes: not attached to any linear element
         if ( in_linear[inod] ) continue;
-        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL,
-          GET );
+        db_get( NODE_START_REFINED, inod, coord, ldum );
         // find the linear element that contains the node
         for ( ile=0; ile<nlinear; ile++ ) {
-          db( ELEMENT, linear_elems[ile], el_lin, ddum, length_lin,
-            VERSION_NORMAL, GET );
+          db_get( ELEMENT, linear_elems[ile], el_lin, length_lin );
           name_lin = el_lin[0];
           nnol_lin = length_lin - 1;
           for ( jnol=0; jnol<nnol_lin; jnol++ ) {
-            db( NODE_START_REFINED, el_lin[1+jnol], idum,
-              &coords_el[jnol*ndim], ldum, VERSION_NORMAL, GET );
+            db_get( NODE_START_REFINED, el_lin[1+jnol],
+              &coords_el[jnol*ndim], ldum );
           }
           if ( point_el( coord, coords_el, weight, name_lin, nnol_lin,
               MPC_EPS_ISO ) ) {
@@ -763,11 +755,11 @@ static void mpc_linear_quadratic_generate( void )
                   vals[i++] = dof_label[iuknwn];
                 }
                 length_put = i;
-                db( MPC_NODE_NUMBER, start_index+count, vals, ddum,
-                  length_put, VERSION_NORMAL, PUT );
+                db_put( MPC_NODE_NUMBER, start_index+count, vals,
+                  length_put );
                 length_put = nmaster;
-                db( MPC_NODE_FACTOR, start_index+count, idum, weight,
-                  length_put, VERSION_NORMAL, PUT );
+                db_put( MPC_NODE_FACTOR, start_index+count, weight,
+                  length_put );
                 count++;
               }
             }
@@ -783,8 +775,7 @@ static void mpc_linear_quadratic_generate( void )
 
   stored[0] = fingerprint; stored[1] = start_index; stored[2] = count;
   length_put = 3;
-  db( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, ddum, length_put,
-    VERSION_NORMAL, PUT );
+  db_put( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored, length_put );
 
 }
 
@@ -1274,9 +1265,9 @@ static long int mpc_tie_put( long int inod, long int masters[],
   long int marker )
 
 {
-  long int nmaster=0, length_put=0, idum[1], yes=-YES,
+  long int nmaster=0, length_put=0, yes=-YES,
     master_nodes[MNOL], vals[DATA_ITEM_SIZE];
-  double master_weight[MNOL], ddum[1];
+  double master_weight[MNOL];
 
   for ( long int jnol=0; jnol<nnol; jnol++ ) {
     if ( weight==NULL || scalar_dabs( weight[jnol] ) > MPC_WEIGHT_ZERO ) {
@@ -1297,17 +1288,15 @@ static long int mpc_tie_put( long int inod, long int masters[],
       vals[iv++] = dof_label[iuknwn];
     }
     length_put = iv;
-    db( MPC_NODE_NUMBER, start_index+count, vals, ddum, length_put,
-      VERSION_NORMAL, PUT );
+    db_put( MPC_NODE_NUMBER, start_index+count, vals, length_put );
     if ( weight!=NULL ) {
       length_put = nmaster;
-      db( MPC_NODE_FACTOR, start_index+count, idum, master_weight,
-        length_put, VERSION_NORMAL, PUT );
+      db_put( MPC_NODE_FACTOR, start_index+count, master_weight,
+        length_put );
     }
     if ( marker>=0 ) {
       length_put = 1;
-      db( marker, start_index+count, &yes, ddum, length_put, VERSION_NORMAL,
-        PUT );
+      db_put( marker, start_index+count, &yes, length_put );
     }
     count++;
   }
@@ -1321,7 +1310,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   long int dof_label[], long int dof_principal[] )
 
 {
-  long int ldum=0, idum[1], length=0, i=0;
+  long int ldum=0, length=0, i=0;
   double ddum[MDIM]; // geometry() writes normal/projection[MDIM]
 
   long int *eg_vals = db_int( MPC_ELEMENT_GROUP, ieg, VERSION_NORMAL );
@@ -1362,15 +1351,11 @@ static void mpc_element_group_index( long int ieg, long int start_index,
 
   // options (manual 6.859-6.863)
   long int always = -YES, closest = -NO, coord_geometry = -NO;
-  db( MPC_ELEMENT_GROUP_ALWAYS, ieg, &always, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( MPC_ELEMENT_GROUP_CLOSEST, ieg, &closest, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( MPC_ELEMENT_GROUP_COORD_GEOMETRY, ieg, &coord_geometry, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MPC_ELEMENT_GROUP_ALWAYS, ieg, &always, ldum );
+  db_get_if_exists( MPC_ELEMENT_GROUP_CLOSEST, ieg, &closest, ldum );
+  db_get_if_exists( MPC_ELEMENT_GROUP_COORD_GEOMETRY, ieg, &coord_geometry, ldum );
   double eps_iso = MPC_EPS_ISO;
-  db( MPC_ELEMENT_GROUP_EPS_ISO, ieg, idum, &eps_iso, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( MPC_ELEMENT_GROUP_EPS_ISO, ieg, &eps_iso, ldum );
   if ( eps_iso<0. ) db_error( MPC_ELEMENT_GROUP_EPS_ISO, ieg );
 
   long int element=0, inod=0, inol=0, nnol=0, jelem=0, jnol=0,
@@ -1390,8 +1375,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
     for ( jelem=0; jelem<=max_element; jelem++ ) {
       if ( !db_active_index( ELEMENT, jelem, VERSION_NORMAL ) ) continue;
       el_grp = 0;
-      db( ELEMENT_GROUP, jelem, &el_grp, ddum, length, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, jelem, &el_grp, length );
       iuse = 0;
       if ( all_groups ) { if ( el_grp!=gr0 ) iuse = 1; }
       else {
@@ -1399,12 +1383,11 @@ static void mpc_element_group_index( long int ieg, long int start_index,
           if ( master_groups[k]==el_grp ) iuse = 1;
       }
       if ( !iuse ) continue;
-      db( ELEMENT, jelem, el_m, ddum, length_m, VERSION_NORMAL, GET );
+      db_get( ELEMENT, jelem, el_m, length_m );
       for ( jnol=1; jnol<length_m; jnol++ ) {
         if ( in_master[el_m[jnol]] ) continue;
         in_master[el_m[jnol]] = 1;
-        db( NODE_START_REFINED, el_m[jnol], idum, coord, ldum,
-          VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, el_m[jnol], coord, ldum );
         if ( coord[ndim-1]<lowest ) lowest = coord[ndim-1];
       }
     }
@@ -1424,10 +1407,9 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     el_grp = 0;
-    db( ELEMENT_GROUP, element, &el_grp, ddum, length, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &el_grp, length );
     if ( el_grp!=gr0 ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     for ( inol=1; inol<=nnol; inol++ ) {
       inod = el[inol];
@@ -1448,8 +1430,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
         }
         if ( !in_geom ) continue;
       }
-      db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL,
-        GET );
+      db_get( NODE_START_REFINED, inod, coord, ldum );
       // mpc_element_group_coord_geometry -yes: not below the lowest
       // element_group_1 node
       if ( coord_geometry==-YES && coord[ndim-1]<lowest ) continue;
@@ -1465,8 +1446,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
           if ( !db_active_index( ELEMENT, jelem, VERSION_NORMAL ) )
             continue;
           el_grp = 0;
-          db( ELEMENT_GROUP, jelem, &el_grp, ddum, length, VERSION_NORMAL,
-            GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, jelem, &el_grp, length );
           iuse = 0;
           if ( all_groups ) { if ( el_grp!=gr0 ) iuse = 1; }
           else {
@@ -1474,7 +1454,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
               if ( master_groups[k]==el_grp ) iuse = 1;
           }
           if ( !iuse ) continue;
-          db( ELEMENT, jelem, el_m, ddum, length_m, VERSION_NORMAL, GET );
+          db_get( ELEMENT, jelem, el_m, length_m );
           name_m = el_m[0]; nnol_m = length_m - 1;
           // skip master elements that already contain the node as a
           // member (the meshes are connected there; a tie would reduce
@@ -1483,8 +1463,8 @@ static void mpc_element_group_index( long int ieg, long int start_index,
             if ( el_m[jnol]==inod ) iuse = 0;
           if ( !iuse ) continue;
           for ( jnol=0; jnol<nnol_m; jnol++ ) {
-            db( NODE_START_REFINED, el_m[1+jnol], idum,
-              &coords_m[jnol*ndim], ldum, VERSION_NORMAL, GET );
+            db_get( NODE_START_REFINED, el_m[1+jnol],
+              &coords_m[jnol*ndim], ldum );
           }
           if ( pass==0 ) {
             // machine-precision factors (DIAG §21); a containing element wins; otherwise the closest element
@@ -1550,8 +1530,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
 static void mpc_element_group_generate( void )
 
 {
-  long int ldum=0, idum[1], length=0, max_meg=0, ieg=0, i=0;
-  double ddum[1];
+  long int ldum=0, length=0, max_meg=0, ieg=0, i=0;
 
   db_max_index( MPC_ELEMENT_GROUP, max_meg, VERSION_NORMAL, GET );
   if ( max_meg<0 ) return;
@@ -1561,21 +1540,18 @@ static void mpc_element_group_generate( void )
   // timestep of the current control index; the fingerprint then also
   // carries the current time (constant within the timestep)
   long int icontrol = 0, control_eg = -NO;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MPC_ELEMENT_GROUP, icontrol, &control_eg, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_MPC_ELEMENT_GROUP, icontrol, &control_eg, ldum );
   if ( control_eg==-YES ) {
     double time_current = 0.;
-    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
     unsigned long long bits = 0;
     memcpy( &bits, &time_current, sizeof(bits) );
     fingerprint ^= (long int) ( ( bits ^ ( bits>>29 ) ) | 1ULL );
   }
   long int stored[3] = { -1, -1, 0 };
   long int stored_len = 0;
-  db( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored, ddum, stored_len,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored, stored_len );
   if ( stored_len>=3 && stored[0]==fingerprint ) return;
 
   // delete the previously generated records
@@ -1592,8 +1568,7 @@ static void mpc_element_group_generate( void )
     if ( !db_active_index( MPC_ELEMENT_GROUP_KEPT, ieg, VERSION_NORMAL ) )
       continue;
     long int kept[2] = { 0, 0 };
-    db( MPC_ELEMENT_GROUP_KEPT, ieg, kept, ddum, ldum, VERSION_NORMAL,
-      GET );
+    db_get( MPC_ELEMENT_GROUP_KEPT, ieg, kept, ldum );
     for ( i=kept[0]; i<kept[0]+kept[1]; i++ ) {
       if ( !db_active_index( MPC_NODE_NUMBER, i, VERSION_NORMAL ) )
         continue;
@@ -1610,9 +1585,8 @@ static void mpc_element_group_generate( void )
   }
 
   long int dof_label[MUKNWN], dof_principal[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
   // start index of the generated records: after the highest ACTIVE
   // mpc_node_number record (user records, any mpc_linear_quadratic
@@ -1634,8 +1608,7 @@ static void mpc_element_group_generate( void )
       if ( !db_active_index( MPC_ELEMENT_GROUP, ieg, VERSION_NORMAL ) )
         continue;
       long int keep = -NO;
-      db( MPC_ELEMENT_GROUP_KEEP, ieg, &keep, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( MPC_ELEMENT_GROUP_KEEP, ieg, &keep, ldum );
       if ( keep==-YES ) {
         if ( pass==1 ||
              db_active_index( MPC_ELEMENT_GROUP_KEPT, ieg, VERSION_NORMAL ) )
@@ -1646,8 +1619,7 @@ static void mpc_element_group_generate( void )
         if ( count>count_before ) {
           long int kept[2] = { start_index+count_before, count-count_before };
           length = 2;
-          db( MPC_ELEMENT_GROUP_KEPT, ieg, kept, ddum, length,
-            VERSION_NORMAL, PUT );
+          db_put( MPC_ELEMENT_GROUP_KEPT, ieg, kept, length );
         }
       }
       else if ( pass==1 )
@@ -1663,8 +1635,7 @@ static void mpc_element_group_generate( void )
 
   stored[0] = fingerprint; stored[1] = start_index; stored[2] = count;
   length = 3;
-  db( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored, ddum, length,
-    VERSION_NORMAL, PUT );
+  db_put( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored, length );
 
 }
 
@@ -1702,8 +1673,7 @@ static std::vector<long int> mpc_geometry_nodes( long int geometry_entity[] )
 static void mpc_geometry_generate( void )
 
 {
-  long int ldum=0, length=0, max_geom=0, i=0, idum[1];
-  double ddum[1];
+  long int ldum=0, length=0, max_geom=0, i=0;
 
   db_max_index( MPC_GEOMETRY, max_geom, VERSION_NORMAL, GET );
   if ( max_geom<0 ) return;
@@ -1711,8 +1681,7 @@ static void mpc_geometry_generate( void )
   long int fingerprint = mpc_mesh_fingerprint();
   long int stored[3] = { -1, -1, 0 };
   long int stored_len = 0;
-  db( MPC_GEOMETRY_MESH_FINGERPRINT, 0, stored, ddum, stored_len,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MPC_GEOMETRY_MESH_FINGERPRINT, 0, stored, stored_len );
   if ( stored_len>=3 && stored[0]==fingerprint ) return;
   if ( stored_len>=3 && stored[2]>0 ) {
     for ( i=0; i<stored[2]; i++ ) {
@@ -1723,7 +1692,7 @@ static void mpc_geometry_generate( void )
   }
 
   long int dof_label[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   long int start_index = 0, count = 0;
   db_highest_index( MPC_NODE_NUMBER, start_index, VERSION_NORMAL );
@@ -1732,22 +1701,20 @@ static void mpc_geometry_generate( void )
   for ( long int ig=0; ig<=max_geom; ig++ ) {
     if ( !db_active_index( MPC_GEOMETRY, ig, VERSION_NORMAL ) ) continue;
     long int geom_vals[DATA_ITEM_SIZE], geom_len=0;
-    db( MPC_GEOMETRY, ig, geom_vals, ddum, geom_len, VERSION_NORMAL, GET );
+    db_get( MPC_GEOMETRY, ig, geom_vals, geom_len );
     long int method = -METHOD0;
-    db( MPC_GEOMETRY_METHOD, ig, &method, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( MPC_GEOMETRY_METHOD, ig, &method, ldum );
     if ( method!=-METHOD0 && method!=-METHOD1 && method!=-METHOD2 )
       db_error( MPC_GEOMETRY_METHOD, ig );
     if ( geom_len<2 || geom_len%2!=0 ||
          ( method==-METHOD0 && geom_len<4 ) )
       db_error( MPC_GEOMETRY, ig );
     double tolerance = 1.e-4;
-    db( MPC_GEOMETRY_TOLERANCE, ig, idum, &tolerance, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( MPC_GEOMETRY_TOLERANCE, ig, &tolerance, ldum );
     if ( tolerance<0. ) db_error( MPC_GEOMETRY_TOLERANCE, ig );
     // the dofs, in the order of the record
     long int dof_vals[DATA_ITEM_SIZE], dof_len=0, dof_list[MUKNWN], ndof=0;
-    db( MPC_GEOMETRY_DOF, ig, dof_vals, ddum, dof_len, VERSION_NORMAL, GET );
+    db_get( MPC_GEOMETRY_DOF, ig, dof_vals, dof_len );
     for ( i=0; i<dof_len; i++ ) {
       long int iuknwn = -1;
       if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||
@@ -1760,7 +1727,7 @@ static void mpc_geometry_generate( void )
     for ( i=0; i<MDIM; i++ ) check[i] = 1;
     if ( method==-METHOD0 ) {
       long int sw[DATA_ITEM_SIZE], sw_len=0;
-      db( MPC_GEOMETRY_SWITCH, ig, sw, ddum, sw_len, VERSION_NORMAL, GET );
+      db_get( MPC_GEOMETRY_SWITCH, ig, sw, sw_len );
       if ( sw_len<ndim ) db_error( MPC_GEOMETRY_SWITCH, ig );
       for ( i=0; i<ndim; i++ ) {
         if ( sw[i]!=-YES && sw[i]!=-NO ) db_error( MPC_GEOMETRY_SWITCH, ig );
@@ -1773,8 +1740,7 @@ static void mpc_geometry_generate( void )
     if ( method==-METHOD0 ) second = mpc_geometry_nodes( &geom_vals[2] );
     std::vector<double> xyz( MDIM*first.size() );
     for ( size_t k=0; k<first.size(); k++ )
-      db( NODE_START_REFINED, first[k], idum, &xyz[MDIM*k], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE_START_REFINED, first[k], &xyz[MDIM*k], ldum );
 
     // same position within the tolerance on the checked coordinates
     auto same = [&]( double a[], double b[] ) {
@@ -1790,8 +1756,7 @@ static void mpc_geometry_generate( void )
       if ( method==-METHOD0 ) {
         double coord[MDIM];
         slave = second[k];
-        db( NODE_START_REFINED, slave, idum, coord, ldum, VERSION_NORMAL,
-          GET );
+        db_get( NODE_START_REFINED, slave, coord, ldum );
         for ( size_t j=0; j<first.size() && master<0; j++ )
           if ( first[j]!=slave && same( coord, &xyz[MDIM*j] ) )
             master = first[j];
@@ -1813,8 +1778,7 @@ static void mpc_geometry_generate( void )
 
   stored[0] = fingerprint; stored[1] = start_index; stored[2] = count;
   length = 3;
-  db( MPC_GEOMETRY_MESH_FINGERPRINT, 0, stored, ddum, length,
-    VERSION_NORMAL, PUT );
+  db_put( MPC_GEOMETRY_MESH_FINGERPRINT, 0, stored, length );
 }
 
 // consume the mpc_node_number / mpc_node_factor records. Called from
@@ -1824,17 +1788,14 @@ static void mpc_geometry_generate( void )
 void mpc_node_apply( void )
 
 {
-  long int ldum=0, idum[1], max_mpc=0, impc=0, max_node=0;
-  double ddum[1];
+  long int ldum=0, max_mpc=0, impc=0, max_node=0;
 
   // mpc_apply (manual 6.859, no index) / control_mpc_apply (6.255,
   // current control index): switch the whole mpc machinery off
   long int mpc_apply = -YES, icontrol = 0;
-  db( MPC_APPLY, 0, &mpc_apply, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( MPC_APPLY, 0, &mpc_apply, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ldum );
   if ( mpc_apply==-NO ) {
     mpc_tie_map_clear();
     return;
@@ -1858,8 +1819,8 @@ void mpc_node_apply( void )
   {
     long int elim_lo = -1, elim_hi = -1;
     long int stored_mpc[3] = { -1, -1, 0 }, stored_mpc_len = 0;
-    db( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored_mpc, ddum,
-      stored_mpc_len, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT, 0, stored_mpc,
+      stored_mpc_len );
     if ( stored_mpc_len>=3 && stored_mpc[1]>=0 && stored_mpc[2]>0 ) {
       elim_lo = stored_mpc[1];
       elim_hi = stored_mpc[1] + stored_mpc[2] - 1;
@@ -1886,8 +1847,8 @@ void mpc_node_apply( void )
   long int mpc_eg_lo = -1, mpc_eg_hi = -1;
   {
     long int stored_eg[3] = { -1, -1, 0 }, stored_eg_len = 0;
-    db( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored_eg, ddum,
-      stored_eg_len, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MPC_ELEMENT_GROUP_MESH_FINGERPRINT, 0, stored_eg,
+      stored_eg_len );
     if ( stored_eg_len>=3 && stored_eg[1]>=0 && stored_eg[2]>0 ) {
       mpc_eg_lo = stored_eg[1];
       mpc_eg_hi = stored_eg[1] + stored_eg[2] - 1;
@@ -1895,7 +1856,7 @@ void mpc_node_apply( void )
   }
 
   long int dof_label[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   // post-solve re-sync of the same iteration (top.cc calls
   // mpc_node_apply again after the solve): the bounded flags of the
@@ -1980,8 +1941,7 @@ void mpc_node_apply( void )
       double *master_factors = get_new_dbl( nfac_buf );
       for ( i=0; i<nfac_buf; i++ ) master_factors[i] = 1.;
       long int length_fac = 0;
-      db( MPC_NODE_FACTOR, impc, idum, master_factors, length_fac,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( MPC_NODE_FACTOR, impc, master_factors, length_fac );
       if ( length_fac>nmaster ) length_fac = nmaster;
 
       // records generated by a bounda_dof ... -veln record carry the
@@ -1998,8 +1958,7 @@ void mpc_node_apply( void )
       // same solve that produces the masters instead of lagging one
       // iteration behind.
       long int from_bounda = -NO;
-      db( MPC_FROM_BOUNDA, impc, &from_bounda, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( MPC_FROM_BOUNDA, impc, &from_bounda, ldum );
 
       // the eligibility inputs, evaluated per pass: the slave dof is free
       // unless a DIRECT bounda record of the current pass owns it (the
@@ -2176,12 +2135,10 @@ void mpc_node_apply( void )
           if ( ( materi_displacement || materi_displacement_relative ) &&
                iuknwn_0>=vel_indx && iuknwn_0<vel_indx+ndim*nder &&
                ( iuknwn_0-vel_indx )%nder==0 ) {
-            long int idim_v = ( iuknwn_0-vel_indx ) / nder, ldum_v=0,
-              idum_v[1];
+            long int idim_v = ( iuknwn_0-vel_indx ) / nder, ldum_v=0;
             double dtime_v = 0.;
             double *old_node_dof = db_dbl( NODE_DOF, node_0, VERSION_NORMAL );
-            db( DTIME, 0, idum_v, &dtime_v, ldum_v, VERSION_NEW,
-              GET_IF_EXISTS );
+            db_get_if_exists( DTIME, 0, &dtime_v, ldum_v, VERSION_NEW );
             if ( materi_displacement )
               new_node_dof[dis_indx+idim_v*nder] =
                 old_node_dof[dis_indx+idim_v*nder] + value * dtime_v;
@@ -2395,15 +2352,14 @@ static long int td_selection( long int icontrol, long int iso, long int sel[],
 
 {
   long int length=0, has_group=0, has_geometry=0;
-  double ddum[1];
 
   is_geometry = 0;
   if ( !iso ) {
-    has_group = db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_TRUSS,
-      icontrol, sel, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+    has_group = db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_TRUSS,
+      icontrol, sel, length );
     if ( !has_group )
-      has_geometry = db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_TRUSS,
-        icontrol, sel, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+      has_geometry = db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_TRUSS,
+        icontrol, sel, length );
     else if ( db_active_index( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_TRUSS,
          icontrol, VERSION_NORMAL ) ) {
       pri( "Error, only one of CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_TRUSS "
@@ -2412,11 +2368,11 @@ static long int td_selection( long int icontrol, long int iso, long int sel[],
     }
   }
   else {
-    has_group = db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_ISOPARAMETRIC,
-      icontrol, sel, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+    has_group = db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_ELEMENT_GROUP_ISOPARAMETRIC,
+      icontrol, sel, length );
     if ( !has_group )
-      has_geometry = db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_ISOPARAMETRIC,
-        icontrol, sel, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+      has_geometry = db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_ISOPARAMETRIC,
+        icontrol, sel, length );
     else if ( db_active_index(
          CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_GEOMETRY_ISOPARAMETRIC, icontrol,
          VERSION_NORMAL ) ) {
@@ -2451,12 +2407,12 @@ static long int td_tie_node( td_tie &t, long int use_clamp,
   long int ndof, long int dof_label[], long int start_index, long int &count )
 
 {
-  long int idum[1], ldum=0;
+  long int ldum=0;
   double coord[MDIM], weight[MNOL];
   char *m = &mask[t.pass*niso];
 
   if ( t.node<stride && iso_node[t.pass*stride+t.node] ) return 1;
-  db( NODE_START_REFINED, t.node, idum, coord, ldum, VERSION_NORMAL, GET );
+  db_get( NODE_START_REFINED, t.node, coord, ldum );
   for ( long int i=0; i<niso; i++ ) {
     if ( !m[i] ) continue;
     td_iso &e = iso[i];
@@ -2499,12 +2455,11 @@ void mesh_truss_distribute_mpc( void )
 
 {
   static long int done = 0;
-  long int icontrol=0, ldum=0, length=0, idum[1], i=0, k=0, idim=0,
+  long int icontrol=0, ldum=0, length=0, i=0, k=0, idim=0,
     max_index=0, nindex=0;
-  double ddum[1];
 
   if ( done ) return;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC, icontrol,
        VERSION_NORMAL ) )
     return;
@@ -2520,18 +2475,14 @@ void mesh_truss_distribute_mpc( void )
     exit_tn_on_error();
   }
   long int swit_td = -NO, exact = -NO, air = -YES, connect = -YES;
-  db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC, icontrol, &swit_td, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC, icontrol, &swit_td, ldum );
   if ( swit_td!=-YES ) return;
-  db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT, icontrol, &exact, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_AIR, icontrol, &air, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT_MINIMAL_LENGTH_CONNECT,
-    icontrol, &connect, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT, icontrol, &exact, ldum );
+  db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_AIR, icontrol, &air, ldum );
+  db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT_MINIMAL_LENGTH_CONNECT,
+    icontrol, &connect, ldum );
   double minimal_length = -1.;
-  if ( db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT_MINIMAL_LENGTH, icontrol,
-       idum, &minimal_length, ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
+  if ( db_get_if_exists( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT_MINIMAL_LENGTH, icontrol, &minimal_length, ldum ) &&
        minimal_length<0. )
     db_error( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_EXACT_MINIMAL_LENGTH,
       icontrol );
@@ -2539,14 +2490,13 @@ void mesh_truss_distribute_mpc( void )
   // the dofs (default: the principal dofs)
   long int dof_label[MUKNWN], dof_principal[MUKNWN], dof_sel[MUKNWN],
     ndof_sel=0, dof_list[MUKNWN];
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
   if ( db_active_index( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol,
        VERSION_NORMAL ) ) {
     long int dof_vals[DATA_ITEM_SIZE];
-    db( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol, dof_vals, ddum,
-      length, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol, dof_vals,
+      length );
     for ( i=0; i<length; i++ ) {
       long int iuknwn = -1;
       if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||
@@ -2581,22 +2531,19 @@ void mesh_truss_distribute_mpc( void )
   std::vector<td_iso> iso;
   for ( long int element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     long int corner[8], face[6][4];
     if ( td_corners( el[0], corner, face )==0 ) continue;
     td_iso e;
     e.element = element; e.name = el[0]; e.nnol = length-1; e.group = 0;
-    db( ELEMENT_GROUP, element, &e.group, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &e.group, ldum );
     long int interface = -NO;
-    db( GROUP_INTERFACE, e.group, &interface, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTERFACE, e.group, &interface, ldum );
     if ( interface==-YES ) continue;
     for ( idim=0; idim<ndim; idim++ ) { e.lo[idim] = DBL_MAX; e.hi[idim] = -DBL_MAX; }
     for ( i=0; i<e.nnol; i++ ) {
       e.nodes[i] = el[1+i];
-      db( NODE_START_REFINED, e.nodes[i], idum, &e.coords[i*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE_START_REFINED, e.nodes[i], &e.coords[i*ndim], ldum );
       for ( idim=0; idim<ndim; idim++ ) {
         e.lo[idim] = scalar_dmin( e.lo[idim], e.coords[i*ndim+idim] );
         e.hi[idim] = scalar_dmax( e.hi[idim], e.coords[i*ndim+idim] );
@@ -2637,15 +2584,14 @@ void mesh_truss_distribute_mpc( void )
     for ( long int truss=0; truss<=max_truss; truss++ ) {
       if ( processed[truss] ) continue;
       if ( !db_active_index( ELEMENT, truss, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, truss, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, truss, el, length );
       // trusses and, the manual "special option" (6.245), truss_beams:
       // a truss_beam is split into truss_beams (Professional 02-08-2026,
       // C170)
       if ( ( el[0]!=-TRUSS && el[0]!=-TRUSSBEAM ) || length!=3 ) continue;
       long int truss_name = el[0];
       long int group = 0;
-      db( ELEMENT_GROUP, truss, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, truss, &group, ldum );
       if ( ntruss_sel>0 && !td_element_selected( truss, group,
            &sel_truss[geom_truss ? 2*ipass : ipass], 1, geom_truss ) )
         continue;
@@ -2653,8 +2599,8 @@ void mesh_truss_distribute_mpc( void )
       changed = 1;
       long int na = el[1], nb = el[2];
       double A[MDIM], B[MDIM], D[MDIM];
-      db( NODE_START_REFINED, na, idum, A, ldum, VERSION_NORMAL, GET );
-      db( NODE_START_REFINED, nb, idum, B, ldum, VERSION_NORMAL, GET );
+      db_get( NODE_START_REFINED, na, A, ldum );
+      db_get( NODE_START_REFINED, nb, B, ldum );
       array_subtract( B, A, D, ndim );
       double truss_length = array_size( D, ndim );
       old_nodes.push_back( na ); old_nodes.push_back( nb );
@@ -2787,7 +2733,7 @@ void mesh_truss_distribute_mpc( void )
   std::vector<char> used( 1+max_node, 0 );
   for ( long int element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     for ( i=1; i<length; i++ ) used[el[i]] = 1;
   }
   for ( size_t j=0; j<old_nodes.size(); j++ )

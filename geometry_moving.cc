@@ -94,12 +94,11 @@ static long int gm_entity_vertices( long int entity )
 // read and check the records of geometry_moving index
 static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
 {
-  long int length=0, ldum=0, idim=0, ivertex=0, operat=0, n[2],
-    idum[1];
-  double ddum[1], time[2], velocity[MDIM], radius=0., margin=0.;
+  long int length=0, ldum=0, idim=0, ivertex=0, operat=0, n[2];
+  double time[2], velocity[MDIM], radius=0., margin=0.;
 
   gm.index = index;
-  db( GEOMETRY_MOVING, index, &gm.entity, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( GEOMETRY_MOVING, index, &gm.entity, ldum );
   gm.nvertex = gm_entity_vertices( gm.entity );
   if ( gm.nvertex==0 ||
        ( ( gm.entity==-GEOMETRY_TRIANGLE ||
@@ -116,8 +115,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     pri( "Error: geometry_moving_parameter is missing." );
     db_error( GEOMETRY_MOVING_PARAMETER, index );
   }
-  db( GEOMETRY_MOVING_PARAMETER, index, idum, parameter, length,
-    VERSION_NORMAL, GET );
+  db_get( GEOMETRY_MOVING_PARAMETER, index, parameter, length );
   if ( length!=gm.nvertex*ndim+( gm.entity==-GEOMETRY_POINT ? 1 : 0 ) ) {
     pri( "Error: geometry_moving_parameter needs the coordinates of every "
          "vertex (plus the radius for -geometry_point)." );
@@ -128,8 +126,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     pri( "Error: geometry_moving_operat is missing." );
     db_error( GEOMETRY_MOVING_OPERAT, index );
   }
-  db( GEOMETRY_MOVING_OPERAT, index, &operat, ddum, ldum, VERSION_NORMAL,
-    GET );
+  db_get( GEOMETRY_MOVING_OPERAT, index, &operat, ldum );
   if ( operat!=-TRANSLATE ) {
     pri( "Error: geometry_moving_operat only allows -translate." );
     db_error( GEOMETRY_MOVING_OPERAT, index );
@@ -140,8 +137,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     pri( "Error: geometry_moving_operat_parameter is missing." );
     db_error( GEOMETRY_MOVING_OPERAT_PARAMETER, index );
   }
-  db( GEOMETRY_MOVING_OPERAT_PARAMETER, index, idum, velocity, length,
-    VERSION_NORMAL, GET );
+  db_get( GEOMETRY_MOVING_OPERAT_PARAMETER, index, velocity, length );
   if ( length!=ndim ) {
     pri( "Error: geometry_moving_operat_parameter of -translate needs one "
          "velocity per space direction." );
@@ -155,8 +151,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     pri( "Error: geometry_moving_operat_time is missing." );
     db_error( GEOMETRY_MOVING_OPERAT_TIME, index );
   }
-  db( GEOMETRY_MOVING_OPERAT_TIME, index, idum, time, ldum, VERSION_NORMAL,
-    GET );
+  db_get( GEOMETRY_MOVING_OPERAT_TIME, index, time, ldum );
   if ( time[1]<time[0] ) {
     pri( "Error: geometry_moving_operat_time needs end_time >= start_time." );
     db_error( GEOMETRY_MOVING_OPERAT_TIME, index );
@@ -166,8 +161,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
 
   n[0] = GM_NTIME_DEFAULT;
   n[1] = GM_NSPACE_DEFAULT;
-  db( GEOMETRY_MOVING_N, index, n, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( GEOMETRY_MOVING_N, index, n, ldum );
   if ( n[0]<1 || n[1]<1 ) {
     pri( "Error: geometry_moving_n needs ntime >= 1 and nspace >= 1." );
     db_error( GEOMETRY_MOVING_N, index );
@@ -201,7 +195,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
 static void gm_put_scratch( gm_entity_data &gm, double parameter[],
   long int scratch )
 {
-  long int length=0, idum[1];
+  long int length=0;
   double record[8*MDIM+1];
 
   length = gm.nvertex*ndim;
@@ -209,27 +203,23 @@ static void gm_put_scratch( gm_entity_data &gm, double parameter[],
   if ( gm.entity==-GEOMETRY_POINT ) {
     record[ndim] = parameter[ndim];
     length = ndim+1;
-    db( GEOMETRY_POINT, scratch, idum, record, length, VERSION_NORMAL, PUT );
+    db_put( GEOMETRY_POINT, scratch, record, length );
   }
   else if ( gm.entity==-GEOMETRY_TRIANGLE ) {
       // a filled triangle: the in-plane distance must vanish
     record[length] = EPS_COORD;
     length++;
-    db( GEOMETRY_TRIANGLE, scratch, idum, record, length, VERSION_NORMAL,
-      PUT );
+    db_put( GEOMETRY_TRIANGLE, scratch, record, length );
   }
   else if ( gm.entity==-GEOMETRY_QUADRILATERAL ) {
     record[length] = EPS_COORD;
     length++;
-    db( GEOMETRY_QUADRILATERAL, scratch, idum, record, length,
-      VERSION_NORMAL, PUT );
+    db_put( GEOMETRY_QUADRILATERAL, scratch, record, length );
   }
   else if ( gm.entity==-GEOMETRY_TETRAHEDRAL )
-    db( GEOMETRY_TETRAHEDRAL, scratch, idum, record, length, VERSION_NORMAL,
-      PUT );
+    db_put( GEOMETRY_TETRAHEDRAL, scratch, record, length );
   else
-    db( GEOMETRY_HEXAHEDRAL, scratch, idum, record, length, VERSION_NORMAL,
-      PUT );
+    db_put( GEOMETRY_HEXAHEDRAL, scratch, record, length );
 }
 
 static void gm_delete_scratch( gm_entity_data &gm, long int scratch )
@@ -263,13 +253,13 @@ static long int gm_scratch_index( void )
 
 static void gm_node_coord( long int inod, double coord[] )
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
 
   array_set( coord, 0., MDIM );
   if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
-    db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+    db_get( NODE_START_REFINED, inod, coord, ldum );
   else
-    db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+    db_get( NODE, inod, coord, ldum );
 }
 
 // Jacobian measure sqrt(det(J^T J)) of the ndim x pdim matrix jac
@@ -502,16 +492,15 @@ void geometry_moving_initialise( long int first_of_control )
   long int icontrol=0, control_value=0, index=0, max_index=0, ngm=0,
     igm=0, element=0, max_element=0, nnol=0, npoint=0, length=0,
     scratch=0, any_out=0, best_out=0, best_index=0, swit=0,
-    ldum=0, idum[1], el[1+MNOL];
-  double part=0., best_part=0., ddum[1], in_time[2], out_time[2],
+    ldum=0, el[1+MNOL];
+  double part=0., best_part=0., in_time[2], out_time[2],
     best_in[2], best_out_time[2], parameter[8*MDIM+1];
 
   if ( !first_of_control ) return;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_GEOMETRY_MOVING, icontrol, VERSION_NORMAL ) )
     return;
-  db( CONTROL_GEOMETRY_MOVING, icontrol, &control_value, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_GEOMETRY_MOVING, icontrol, &control_value, ldum );
   if ( control_value!=-INITIALISE ) {
     pri( "Error: control_geometry_moving only allows -initialise." );
     db_error( CONTROL_GEOMETRY_MOVING, icontrol );
@@ -559,7 +548,7 @@ void geometry_moving_initialise( long int first_of_control )
     gm_put_scratch( gm[igm], &gm_parameter[igm*(8*MDIM+1)], scratch );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       nnol = length - 1;
       npoint = gm_element_samples( el[0], nnol, &el[1], gm[igm].nspace,
         coord, weight );
@@ -568,24 +557,20 @@ void geometry_moving_initialise( long int first_of_control )
         // several entities: the one with the largest part (the first
         // index on a tie)
       best_part = 0.;
-      db( ELEMENT_GEOMETRY_MOVING_PART, element, idum, &best_part, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GEOMETRY_MOVING_PART, element, &best_part, ldum );
       if ( part<=best_part ) continue;
       best_index = gm[igm].index;
       best_in[0] = in_time[0]; best_in[1] = in_time[1];
       best_out = any_out;
       best_out_time[0] = out_time[0]; best_out_time[1] = out_time[1];
       length = 1;
-      db( ELEMENT_GEOMETRY_MOVING, element, &best_index, ddum, length,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_GEOMETRY_MOVING_PART, element, idum, &part, length,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_GEOMETRY_MOVING, element, &best_index, length );
+      db_put( ELEMENT_GEOMETRY_MOVING_PART, element, &part, length );
       length = 2;
-      db( ELEMENT_GEOMETRY_MOVING_IN_TIME, element, idum, best_in, length,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_GEOMETRY_MOVING_IN_TIME, element, best_in, length );
       if ( best_out )
-        db( ELEMENT_GEOMETRY_MOVING_OUT_TIME, element, idum, best_out_time,
-          length, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_GEOMETRY_MOVING_OUT_TIME, element, best_out_time,
+          length );
       else
         db_delete_index( ELEMENT_GEOMETRY_MOVING_OUT_TIME, element,
           VERSION_NORMAL );
@@ -604,7 +589,7 @@ void geometry_moving_initialise( long int first_of_control )
 void geometry_moving_apply( double time_current )
 {
   long int element=0, max_element=0, max_element_all=0,
-    any_element_deleted=0, length=0, idum[1];
+    any_element_deleted=0, length=0;
   double part=0., factor=0., ramp=0., in_time[2];
   long int ldum=0;
 
@@ -614,10 +599,8 @@ void geometry_moving_apply( double time_current )
     if ( !db_active_index( ELEMENT_GEOMETRY_MOVING_PART, element,
         VERSION_NORMAL ) ) continue;
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT_GEOMETRY_MOVING_PART, element, idum, &part, ldum,
-      VERSION_NORMAL, GET );
-    db( ELEMENT_GEOMETRY_MOVING_IN_TIME, element, idum, in_time, ldum,
-      VERSION_NORMAL, GET );
+    db_get( ELEMENT_GEOMETRY_MOVING_PART, element, &part, ldum );
+    db_get( ELEMENT_GEOMETRY_MOVING_IN_TIME, element, in_time, ldum );
     if ( time_current<=in_time[0]+GM_EPS_TIME ) continue;
     if ( in_time[1]-in_time[0]>GM_EPS_TIME )
       ramp = scalar_dmin( 1., ( time_current - in_time[0] ) /
@@ -635,8 +618,7 @@ void geometry_moving_apply( double time_current )
       db_allocate( ELEMENT_RHSIDE_DELETE, max_element_all, VERSION_NORMAL,
         -MINIMAL );
       length = 1;
-      db( ELEMENT_DELETE_FACTOR, element, idum, &factor, length,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_DELETE_FACTOR, element, &factor, length );
     }
     else {
       delete_element( element, VERSION_NORMAL );

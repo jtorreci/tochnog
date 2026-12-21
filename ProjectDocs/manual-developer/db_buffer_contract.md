@@ -81,9 +81,18 @@ a database access of <item>` (then `db_error`):
 - Absent record: `db_get` / `db_get_vec` stop (`db_error`), the
   `_if_exists` forms return 0 / length 0 / an empty vector (a stored record
   has at least one value, so an empty vector is unambiguous).
+- A read checks the value type only of a record that exists (C209 T4): for
+  an absent record or a wrong version `db()` decides exactly as before, so
+  a reference to an item that is never defined (no type, e.g.
+  `OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE` in `groundfl.cc`) still reads as
+  absent. As `db()` picks the buffer, a record is integer when its type is
+  `INTEGER` and double otherwise. A write always checks the type.
 - `db()` stays for generic code that handles both types (`print_db.cc`,
-  `data.cc`, `get_group_data`). Callers move to the typed layer module by
-  module (C209 T3 / T4); the audit script still checks `db()` calls.
+  `data.cc`, `get_group_data`) and for the calls whose value pointer is
+  chosen at run time. C209 T4 moved every other caller (about 2300 calls,
+  every module but `database.cc` and the platform files `sysother.cc` /
+  `syssgi.cc`, which are not built here); the audit script checks both
+  forms.
 - `db()` PUT of a record longer than `data_length` now stops for an integer
   item (`Program error: a record longer than its data length is only
   supported for double data`): the long-record store copied from `dval`
@@ -102,6 +111,12 @@ scripts/audit_db_buffers.py            # hits + summary; exit 1 when a hit exist
 scripts/audit_db_buffers.py --all      # also REVIEW and unresolved calls
 scripts/audit_db_buffers.py --tsv out.tsv   # every scanned call with its verdict
 ```
+
+Since C209 T4 (2026-12-21) the script also reads the typed calls `db_get`,
+`db_get_if_exists`, `db_get_check` and `db_put` as the `db()` call they
+forward to (the value pointer stands for the buffer the record type
+selects). Without it the migration of the callers would have dropped the
+scanned `db` calls from 2566 to 67.
 
 What it does (pure text analysis, no compiler):
 

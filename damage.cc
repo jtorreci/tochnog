@@ -25,7 +25,7 @@ void damage( long int gr, double new_epe[], double new_sig[],
   double old_damage, double &new_damage )
 
 {
-  long int swit=0, ldum=0, idum[1];
+  long int swit=0, ldum=0;
   double damage_data[DATA_ITEM_SIZE];
 
   swit = set_swit(-1,-1,"damage");
@@ -43,8 +43,8 @@ void damage( long int gr, double new_epe[], double new_sig[],
   }
   if ( swit ) pri( "In routine DAMAGE" );
 
-  if ( db( GROUP_MATERI_DAMAGE_MAZARS, gr, idum, damage_data, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( GROUP_MATERI_DAMAGE_MAZARS, gr, damage_data, 
+    ldum ) ) {
     damage_mazars( damage_data, new_epe, new_sig, old_damage, new_damage );
   }
   else

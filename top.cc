@@ -97,10 +97,8 @@ extern long int solve_control_start;  // so.cc (C145)
 static long int mpc_records_active( long int icontrol )
 {
   long int ldum=0, max_index=-1, mpc_apply=-YES, any=0;
-  double ddum[1];
-  db( MPC_APPLY, 0, &mpc_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( MPC_APPLY, 0, &mpc_apply, ldum );
+  db_get_if_exists( CONTROL_MPC_APPLY, icontrol, &mpc_apply, ldum );
   if ( mpc_apply==-NO ) return 0;
   const long int records[] = { MPC_NODE_NUMBER, MPC_ELEMENT_GROUP,
     MPC_GEOMETRY };
@@ -139,7 +137,7 @@ void top( void )
     dtime=0., time_old=0., time_new=0., ratio_criterium=0., 
     ratio_max=0., decrease_factor=0., min_timestep=0.,
     maximum_timestep=0., post_node_rhside_ratio=0.,
-    multiplier=1., ddum[1], dzero=0., control_timestep_iterations_automatic[3], 
+    multiplier=1., dzero=0., control_timestep_iterations_automatic[3], 
     control_timestep_size_automatic_decrease[3], 
     dwork[MUKNWN], *timestep=NULL, dworkmnol[MPOINT*MUKNWN], *dworknei=NULL;
 
@@ -155,7 +153,7 @@ void top( void )
   }
 
   time_at_start = (long int) time(NULL);
-  length=1; db( TIME_AT_START, 0, &time_at_start, ddum, length, VERSION_NORMAL, PUT );
+  length=1; db_put( TIME_AT_START, 0, &time_at_start, length );
 
   // tochnog_version (manual Professional 6.1091): the build date as a
   // queryable record (day, month, year) - parsed from the compiler's
@@ -178,7 +176,7 @@ void top( void )
       }
     }
     length = 3;
-    db( TOCHNOG_VERSION, 0, version, ddum, length, VERSION_NORMAL, PUT );
+    db_put( TOCHNOG_VERSION, 0, version, length );
   }
 
   // message (manual Professional 6.856, default -yes): the introduction
@@ -189,7 +187,7 @@ void top( void )
     long int message = -YES;
     const char *env = getenv( "MESSAGE" );
     if ( env==NULL ) env = getenv( "message" );
-    db( MESSAGE, 0, &message, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MESSAGE, 0, &message, ldum );
     if ( env!=NULL && ( !strcmp( env, "-no" ) || !strcmp( env, "-NO" ) ) )
       message = -NO;
     if ( message==-YES ) {
@@ -198,7 +196,7 @@ void top( void )
       if ( nexe>0 ) exe[nexe] = '\0';
       long int build_date[3] = { 0, 0, 0 };
       length = 3;
-      db( TOCHNOG_VERSION, 0, build_date, ddum, length, VERSION_NORMAL, GET );
+      db_get( TOCHNOG_VERSION, 0, build_date, length );
       cout << "You can suppress messages by 'message -no' in the input file "
         "or as environment symbol (MESSAGE=-no).\n";
       cout << "Tochnog GNU executable: " << exe << ". Build date "
@@ -217,8 +215,7 @@ void top( void )
   // each thread one static block.
   {
     long int print_precision = 12;
-    db( PRINT_PRECISION, 0, &print_precision, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( PRINT_PRECISION, 0, &print_precision, ldum );
     if ( print_precision<1 ) db_error( PRINT_PRECISION, 0 );
     tn_print_precision = print_precision;
   }
@@ -228,8 +225,7 @@ void top( void )
   // empty line, "Names:", one name per line).
   {
     long int print_data_name = -NO;
-    db( PRINT_DATA_NAME, 0, &print_data_name, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( PRINT_DATA_NAME, 0, &print_data_name, ldum );
     if ( print_data_name==-YES ) {
       ofstream out_names( "tochnog_data_name.txt" );
       out_names << "\nNames:\n";
@@ -260,19 +256,19 @@ void top( void )
     // always forces -fixed_in_space.
   if ( materi_velocity ) {
     array_set( options_mesh, -FIXED_IN_SPACE, ndim );
-    db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( OPTIONS_MESH, 0, options_mesh, ldum );
     if ( materi_displacement ) array_set( options_mesh, -FIXED_IN_SPACE, ndim );
-    db( OPTIONS_MESH, 0, options_mesh, ddum, ndim, VERSION_NORMAL, PUT );
+    db_put( OPTIONS_MESH, 0, options_mesh, ndim );
   }
 
-  db( PRINT_CONTROL, 0, &print_control, ddum, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_CONTROL, 0, &print_control, 
+    ldum );
 
-  db( PRINT_WHERE, 0, &print_where, ddum, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_WHERE, 0, &print_where, 
+    ldum );
 
-  db( OPTIONS_ELEMENTLOOP, 0, &options_elementloop, ddum, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_ELEMENTLOOP, 0, &options_elementloop, 
+    ldum );
 
   // processors_maximum (manual Professional 6.1005): -yes without a
   // processors / options_processors record (or the
@@ -283,33 +279,31 @@ void top( void )
   // kept the GNU default at -no since 2026-11-02).
   if ( !db_active_index( OPTIONS_PROCESSORS, 0, VERSION_NORMAL ) ) {
     long int processors_maximum = -YES;
-    db( PROCESSORS_MAXIMUM, 0, &processors_maximum, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( PROCESSORS_MAXIMUM, 0, &processors_maximum, ldum );
     if ( processors_maximum==-YES ) number_processors = available_processors();
   }
-  db( OPTIONS_PROCESSORS, 0, &number_processors, ddum, 
-    length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_PROCESSORS, 0, &number_processors, 
+    length );
   if ( number_processors<1 ) db_error( OPTIONS_PROCESSORS, 0 );
   if ( number_processors>MTHREAD ) number_processors = MTHREAD;
   if ( db_max_index( GROUP_USER_UMAT, max, VERSION_NORMAL, GET ) >=0 )
     number_processors = 1;
-  length=1; db( OPTIONS_PROCESSORS, 0, &number_processors, ddum, 
-    length, VERSION_NORMAL, PUT );
+  length=1; db_put( OPTIONS_PROCESSORS, 0, &number_processors, 
+    length );
 
   if ( db_active_index( OPTIONS_STABILIZATION, 0, VERSION_NORMAL ) ) {
-    db( OPTIONS_STABILIZATION, 0, &options_stabilization, ddum, 
-      length, VERSION_NORMAL, GET );
+    db_get( OPTIONS_STABILIZATION, 0, &options_stabilization, 
+      length );
     if ( options_stabilization==-DYNAMIC ) {
       pri( "Error: sorry -DYNAMIC not implemented yet for OPTIONS_STABILIZATION." );
       exit(TN_EXIT_STATUS);
     }
   }
   else {
-    db( OPTIONS_STABILIZATION, 0, &options_stabilization, ddum, 
-      length, VERSION_NORMAL, PUT );
+    db_put( OPTIONS_STABILIZATION, 0, &options_stabilization, 
+      length );
   }
-  db( OPTIONS_NONLOCAL_SOFTVAR, 0, idum, &options_nonlocal_softvar, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_NONLOCAL_SOFTVAR, 0, &options_nonlocal_softvar, ldum );
 
   parallel_sys_initialize();
 
@@ -320,14 +314,13 @@ void top( void )
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) && 
            !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
-        db( NODE_DOF, inod, idum, dwork, nuknwn, VERSION_NORMAL, PUT );
+        db_put( NODE_DOF, inod, dwork, nuknwn );
     }
   }
 
     // added for options_element_dof
     // initialize element_dof, if not specified
-  db( OPTIONS_ELEMENT_DOF, 0, &options_element_dof, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &options_element_dof, ldum );
   // global_element_dof_apply -only (manual Professional 6.553): the
   // elements keep their integration-point dofs as with -yes, but the
   // non-principal dofs (strains, stresses, history variables) are not
@@ -338,16 +331,16 @@ void top( void )
     options_element_dof = -YES;
   }
 
-  db( CHECK_USED, 0, &check_used, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_TARGET, 0, &check_target, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_ERROR, 0, &check_error, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_WARNING, 0, &check_warning, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_NAN, 0, &check_nan, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_DATA, 0, &check_data, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_SOLVER, 0, idum, &check_solver_eps, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_ELEMENT_SHAPE, 0, idum, &check_element_shape_factor, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_MEMORY, 0, &check_memory, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CHECK_MEMORY_USAGE, 0, &check_memory_usage, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CHECK_USED, 0, &check_used, ldum );
+  db_get_if_exists( CHECK_TARGET, 0, &check_target, ldum );
+  db_get_if_exists( CHECK_ERROR, 0, &check_error, ldum );
+  db_get_if_exists( CHECK_WARNING, 0, &check_warning, ldum );
+  db_get_if_exists( CHECK_NAN, 0, &check_nan, ldum );
+  db_get_if_exists( CHECK_DATA, 0, &check_data, ldum );
+  db_get_if_exists( CHECK_SOLVER, 0, &check_solver_eps, ldum );
+  db_get_if_exists( CHECK_ELEMENT_SHAPE, 0, &check_element_shape_factor, ldum );
+  db_get_if_exists( CHECK_MEMORY, 0, &check_memory, ldum );
+  db_get_if_exists( CHECK_MEMORY_USAGE, 0, &check_memory_usage, ldum );
 
   // check_data -yes: verify data base integrity (required items present)
   if ( check_data==-YES ) check_data_integrity();
@@ -376,26 +369,25 @@ void top( void )
     // 02-08-2026 (probes f5/v5b d_*; owner decision C100, 2026-11-03);
     // the GNU behaved as -yes before.
     long int element_dof_from_node_dof = -NO, intpnt_absent = 0;
-    db( GLOBAL_ELEMENT_DOF_FROM_NODE_DOF, 0, &element_dof_from_node_dof,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GLOBAL_ELEMENT_DOF_FROM_NODE_DOF, 0, &element_dof_from_node_dof, ldum );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       intpnt_absent = 0;
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) && 
            !db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) {
-        db( ELEMENT_INTPNT_DOF, ielem, idum, dworkmnol, mnolnuknwn, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_INTPNT_DOF, ielem, dworkmnol, mnolnuknwn );
         intpnt_absent = 1;
       }
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) && 
            !db_active_index( ELEMENT_DOF_INITIALISED, ielem, VERSION_NORMAL ) ) {
         if ( intpnt_absent && options_element_dof==-YES &&
              element_dof_from_node_dof==-NO )
-          db( ELEMENT_DOF_INITIALISED, ielem, &one, ddum, one, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one );
         else
-          db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_DOF_INITIALISED, ielem, &zero, one );
       }
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) && 
            !db_active_index( NONLOCAL_ELEMENT_INFO, ielem, VERSION_NORMAL ) ) 
-        db( NONLOCAL_ELEMENT_INFO, ielem, idum, dworknei, length_nei, VERSION_NORMAL, PUT );
+        db_put( NONLOCAL_ELEMENT_INFO, ielem, dworknei, length_nei );
       // element_intpnt_materi_plasti_hardsoil_gammap_initial (manual
       // Professional 6.440): pre-allocate the per-element record before
       // the time loop (the first-timestep PUT in set_stress runs inside
@@ -406,8 +398,8 @@ void top( void )
            !db_active_index( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL,
              ielem, VERSION_NORMAL ) ) {
         dzero = -1.;
-        db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, ielem, idum,
-          &dzero, one, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, ielem,
+          &dzero, one );
         dzero = 0.;
       }
       // element_intpnt_materi_undrained_pressure (manual Professional
@@ -422,9 +414,7 @@ void top( void )
            db_max_index( GROUP_MATERI_UNDRAINED_CAPACITY, max,
              VERSION_NORMAL, GET )>=0 ) {
         long int gr_undr = 0;
-        double ddum_undr[1];
-        db( ELEMENT_GROUP, ielem, &gr_undr, ddum_undr, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &gr_undr, ldum );
         if ( db_active_index( GROUP_MATERI_UNDRAINED_CAPACITY, gr_undr,
              VERSION_NORMAL ) &&
              !db_active_index( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE,
@@ -432,8 +422,8 @@ void top( void )
           double undr_zero[MPOINT];
           for ( long int kz=0; kz<MPOINT; kz++ ) undr_zero[kz] = 0.;
           long int undr_zero_len = MPOINT;
-          db( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, ielem, idum,
-            undr_zero, undr_zero_len, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, ielem,
+            undr_zero, undr_zero_len );
         }
       }
       // element_intpnt_materi_stress_effective (internal, damage
@@ -448,8 +438,8 @@ void top( void )
         double eff_zero[MPOINT*MSTRESS_EFF_SLOTS];
         long int eff_zero_len = MPOINT*MSTRESS_EFF_SLOTS;
         array_set( eff_zero, 0., eff_zero_len );
-        db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem, idum,
-          eff_zero, eff_zero_len, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, ielem,
+          eff_zero, eff_zero_len );
       }
     }
   }
@@ -457,7 +447,7 @@ void top( void )
     // initialize time, if not specified
   if ( !db_active_index( TIME_CURRENT, 0, VERSION_NORMAL ) ) {
     length = 1;
-    db( TIME_CURRENT, 0, idum, &time_current, length, VERSION_NORMAL, PUT );
+    db_put( TIME_CURRENT, 0, &time_current, length );
   }
 
     // groundflow_apply -no (manual Professional 6.555) and
@@ -475,8 +465,7 @@ void top( void )
   }
 
     // number of inverse parameters
-  db( INVERSE_ITERATIONS, 0, &inverse_iterations, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INVERSE_ITERATIONS, 0, &inverse_iterations, ldum );
   db_max_index( INVERSE_PARAMETER, max, VERSION_NORMAL, GET ); 
   if ( max>=0 ) {
     ipar_n = 3;
@@ -503,8 +492,7 @@ void top( void )
     if ( swit ) pri( "inverse_iter", inverse_iter );
     if ( npar>0 ) {
       length = 1;
-      db( INVERSE_ITERATION_NUMBER, 0, &inverse_iter, ddum, length, 
-        VERSION_NORMAL, PUT );
+      db_put( INVERSE_ITERATION_NUMBER, 0, &inverse_iter, length );
     }
       // inverse parameters loop
     for ( ipar=0; ipar<max_ipar; ipar++ ) {
@@ -523,10 +511,9 @@ void top( void )
                    icontrol==max_control ) {
 		   
                 if ( print_control==-YES ) pri( "control index", icontrol );
-                db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+                db_get( TIME_CURRENT, 0, &time_current, ldum );
                 swit_timestep = swit; swit = swit && set_swit(-1,-1,"");
-                length=1; db( ICONTROL, 0, &icontrol, ddum, length, 
-                  VERSION_NORMAL, PUT );
+                length=1; db_put( ICONTROL, 0, &icontrol, length );
                 step_start_control_entry = 1;
                 timestep_control_entry = 1;
                 // control_mesh_gid_batch (manual Professional 6.200): write
@@ -541,8 +528,8 @@ void top( void )
                 // database at the start of this control index
                 {
                   long int control_check_data = -NO;
-                  db( CONTROL_CHECK_DATA, icontrol, &control_check_data, ddum,
-                    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( CONTROL_CHECK_DATA, icontrol, &control_check_data,
+                    ldum );
                   if ( control_check_data==-YES ) check_data_integrity();
                 }
                 // control_element_group_apply / control_element_group
@@ -557,15 +544,12 @@ void top( void )
                   // Professional 6.1090): neglect every
                   // control_timestep_iterations_automatic record
                   timestep_iterations_automatic_apply = -YES;
-                  db( TIMESTEP_ITERATIONS_AUTOMATIC_APPLY, 0,
-                    &timestep_iterations_automatic_apply, ddum, ldum,
-                    VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( TIMESTEP_ITERATIONS_AUTOMATIC_APPLY, 0,
+                    &timestep_iterations_automatic_apply, ldum );
                   if ( timestep_iterations_automatic_apply!=-NO &&
                        db_active_index(  CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC, 
                       icontrol, VERSION_NORMAL ) ) {
-                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC, icontrol, 
-                      idum, control_timestep_iterations_automatic, ldum, 
-                      VERSION_NORMAL, GET );
+                    db_get( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC, icontrol, control_timestep_iterations_automatic, ldum );
                     // manual Professional 6.386: [1]=minimal_timestep,
                     // [2]=maximum_timestep. The record is variable-length
                     // (the Professional parser accepts 2 values); the
@@ -582,9 +566,8 @@ void top( void )
                     // per index, default -yes (an earlier index's -no
                     // does not carry over)
                     control_timestep_iterations_automatic_stop = -YES;
-                    db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol,
-                      &control_timestep_iterations_automatic_stop, ddum, ldum, 
-                      VERSION_NORMAL, GET_IF_EXISTS );
+                    db_get_if_exists( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_STOP, icontrol,
+                      &control_timestep_iterations_automatic_stop, ldum );
                     // control_timestep_iterations_automatic_minimum_
                     // maximum_wished (manual Professional 6.387): default
                     // 2 8 4 (= Professional 02-08-2026, which stops a step
@@ -599,8 +582,8 @@ void top( void )
                          CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
                          icontrol, VERSION_NORMAL ) ) {
                       long int min_max_wished[3];
-                      db( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
-                        icontrol, min_max_wished, ddum, ldum, VERSION_NORMAL, GET );
+                      db_get( CONTROL_TIMESTEP_ITERATIONS_AUTOMATIC_MINIMUM_MAXIMUM_WISHED,
+                        icontrol, min_max_wished, ldum );
                       // Professional 02-08-2026: 1 <= minimum < wished <
                       // maximum (2 8 2, 2 8 8, 1 2 1, 0 8 4 rejected)
                       if ( min_max_wished[0]<1 ||
@@ -616,8 +599,7 @@ void top( void )
                   }
                   else if ( db_active_index( CONTROL_TIMESTEP_ITERATIONS, 
                       icontrol, VERSION_NORMAL ) ) {
-                    db( CONTROL_TIMESTEP_ITERATIONS, icontrol, &timestep_iterations, 
-                      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                    db_get_if_exists( CONTROL_TIMESTEP_ITERATIONS, icontrol, &timestep_iterations, ldum );
                     iteration_min = timestep_iterations;
                     iteration_max = timestep_iterations;
                     if ( iteration_max<2 && residue ) {
@@ -651,17 +633,15 @@ void top( void )
                   }
                   if ( db_active_index(  CONTROL_TIMESTEP_SIZE_AUTOMATIC_DECREASE, 
                       icontrol, VERSION_NORMAL ) ) {
-                    db( CONTROL_TIMESTEP_SIZE_AUTOMATIC_DECREASE, icontrol, 
-                      idum, control_timestep_size_automatic_decrease, ldum, 
-                      VERSION_NORMAL, GET );
+                    db_get( CONTROL_TIMESTEP_SIZE_AUTOMATIC_DECREASE, icontrol, control_timestep_size_automatic_decrease, ldum );
                     use_control_timestep_size_automatic_decrease = 1;
                     ratio_max = control_timestep_size_automatic_decrease[0];
                     decrease_factor = control_timestep_size_automatic_decrease[1];
                     min_timestep = control_timestep_size_automatic_decrease[2];
                   }
                   multiplier = 1.;
-                  db( CONTROL_TIMESTEP_MULTIPLIER, icontrol, idum, &multiplier, 
-                    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( CONTROL_TIMESTEP_MULTIPLIER, icontrol, &multiplier, 
+                    ldum );
                   timestep = db_dbl( CONTROL_TIMESTEP, icontrol, VERSION_NORMAL );
                   ninc = db_len( CONTROL_TIMESTEP, icontrol, VERSION_NORMAL )/2;
                   if ( ninc==0 ) db_error( CONTROL_TIMESTEP, icontrol );
@@ -680,15 +660,15 @@ void top( void )
                     time_increment = timestep[iinc*2+1];
                     time_new = time_old + time_increment;
                     length = 1;
-                    db( TIME_OLD, 0, idum, &time_old, length, VERSION_NORMAL, PUT );
-                    db( TIME_NEW, 0, idum, &time_new, length, VERSION_NORMAL, PUT );
+                    db_put( TIME_OLD, 0, &time_old, length );
+                    db_put( TIME_NEW, 0, &time_new, length );
                     // materi_displacement_relative: the reference point is
                     // re-synchronized (dis_rel reset to 0) when the timestep
                     // changes (manual 4.13).
                     if ( materi_displacement_relative ) {
                       double dtime_ref = -1.;
-                      db( MATERI_DISPLACEMENT_RELATIVE_REF, 0, idum, &dtime_ref,
-                        ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                      db_get_if_exists( MATERI_DISPLACEMENT_RELATIVE_REF, 0, &dtime_ref,
+                        ldum );
                       if ( dtime_ref<0. || dtime_ref!=dtime_initial ) {
                         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
                         for ( inod=0; inod<=max_node; inod++ ) {
@@ -698,8 +678,8 @@ void top( void )
                               ndof[dis_rel_indx+idim*nder] = 0.;
                           }
                         }
-                        db( MATERI_DISPLACEMENT_RELATIVE_REF, 0, idum,
-                          &dtime_initial, length, VERSION_NORMAL, PUT );
+                        db_put( MATERI_DISPLACEMENT_RELATIVE_REF, 0,
+                          &dtime_initial, length );
                       }
                     }
                     if ( swit ) {
@@ -711,8 +691,7 @@ void top( void )
                     }
 		      
                     while ( time_current<time_new && (dtime>dtime_floor) ) {
-                      db( TIME_CURRENT, 0, idum, &time_current, length,
-                        VERSION_NORMAL, GET );
+                      db_get( TIME_CURRENT, 0, &time_current, length );
                       dtime *= multiplier;
                       time_current += dtime;
                       tmp = time_new - time_current;
@@ -731,16 +710,13 @@ void top( void )
                       }
                       options_solver = -MATRIX_ITERATIVE_BICG;
 		         //options_solver = -MATRIX_SUPERLU;
-                      db( OPTIONS_SOLVER, 0, &options_solver, ddum, length,
-                        VERSION_NORMAL, GET_IF_EXISTS );
-                      db( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver, ddum, length,
-                        VERSION_NORMAL, GET_IF_EXISTS );
+                      db_get_if_exists( OPTIONS_SOLVER, 0, &options_solver, length );
+                      db_get_if_exists( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver, length );
                       // solver (manual Professional 6.1047): the GLOBAL
                       // solver type - overwrites every control_solver
                       // (the opposite precedence of options_solver,
                       // which the per-control record overwrites)
-                      db( SOLVER, 0, &options_solver, ddum, length,
-                        VERSION_NORMAL, GET_IF_EXISTS );
+                      db_get_if_exists( SOLVER, 0, &options_solver, length );
 						
                       step_start( YES, &options_solver, dtime, time_current );
                       db_delete( CONTROL_EIGEN_VALUES, VERSION_NORMAL );
@@ -785,9 +761,9 @@ void top( void )
                         timestep_control_entry = 0;
                       }
                       length=1;
-                      db( DTIME, 0, idum, &dtime, length, VERSION_NEW, PUT );
-                      db( TIME_CURRENT, 0, idum, &time_current, length,
-                        VERSION_NEW, PUT );
+                      db_put( DTIME, 0, &dtime, length, VERSION_NEW );
+                      db_put( TIME_CURRENT, 0, &time_current, length,
+                        VERSION_NEW );
                       // node_dof_previous_step: snapshot of the node dofs
                       // at the START of this step (the converged state the
                       // element loop of the step will advance from, after
@@ -820,8 +796,8 @@ void top( void )
                                 VERSION_NORMAL ) ) {
                               double *prev_dof = db_dbl( NODE_DOF, prev_inod,
                                 VERSION_NORMAL );
-                              db( NODE_DOF_PREVIOUS_STEP, prev_inod, idum,
-                                prev_dof, nuknwn, VERSION_NORMAL, PUT );
+                              db_put( NODE_DOF_PREVIOUS_STEP, prev_inod,
+                                prev_dof, nuknwn );
                             }
                           }
                         }
@@ -837,9 +813,8 @@ void top( void )
                         // -inverse_iteration_number (iterations of the
                         // finished step).
                         long int print_number_iterations=-NO;
-                        db( CONTROL_PRINT_NUMBER_ITERATIONS, icontrol,
-                          &print_number_iterations, ddum, ldum,
-                          VERSION_NORMAL, GET_IF_EXISTS );
+                        db_get_if_exists( CONTROL_PRINT_NUMBER_ITERATIONS, icontrol,
+                          &print_number_iterations, ldum );
                         for ( iteration=1; ( iteration<=iteration_min ||
                             post_node_rhside_ratio>=ratio_criterium ) &&
                             iteration<=iteration_max; iteration++ ) {
@@ -849,8 +824,7 @@ void top( void )
                                  << "\n";
                           if ( swit ) pri( "iteration", iteration );
                         number_iterations = iteration;
-                        db( NUMBER_ITERATIONS, 0, &number_iterations, 
-                          ddum, length, VERSION_NEW, PUT );
+                        db_put( NUMBER_ITERATIONS, 0, &number_iterations, length, VERSION_NEW );
                         if ( nuknwn>0 ) {
                           iteration_start( );
                           if ( print_where==-YES ) pri( "Where: before boundary conditions." ); 
@@ -919,8 +893,8 @@ void top( void )
                           mpc_node_apply();
                           locate();
                           post_node_rhside_fixed_free();
-                          db( POST_NODE_RHSIDE_RATIO, 0, idum, &post_node_rhside_ratio, 
-                            ldum, VERSION_NORMAL, GET );
+                          db_get( POST_NODE_RHSIDE_RATIO, 0, &post_node_rhside_ratio, 
+                            ldum );
                         }
                       }
                       // Post-solve material state pass (F4 T5, BACKLOG C35,
@@ -1046,7 +1020,7 @@ void top( void )
                         // materi_stress_pressure_history and derivatives
                         // blocks).
                         double dtime_ps = 0.;
-                        db( DTIME, 0, idum, &dtime_ps, ldum, VERSION_NEW, GET );
+                        db_get( DTIME, 0, &dtime_ps, ldum, VERSION_NEW );
                         for ( inod=0; inod<=max_node_ps; inod++ ) {
                           if ( !db_active_index( NODE, inod, VERSION_NORMAL ) )
                             continue;
@@ -1148,15 +1122,14 @@ void top( void )
 			  if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL )) {
 			    if(options_element_dof==-YES) {	
      	                      if ( nuknwn>0 ) {
-			    	  db( ELEMENT_DOF_INITIALISED, ielem, &one, ddum, one, VERSION_NORMAL, PUT );
-				  db( ELEMENT_DOF_INITIALISED, ielem, &one, ddum, one, VERSION_NEW, PUT );
+			    	  db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one );
+				  db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one, VERSION_NEW );
 			      }
 			    }	
   		            if (scalar_dabs(options_nonlocal_softvar)>TINY) {
 			      array_set(dworknei, 0., length_nei);
 
-			      db( NONLOCAL_ELEMENT_INFO, ielem, idum, dworknei, length_nei, 
-			  	  VERSION_NORMAL, GET );
+			      db_get( NONLOCAL_ELEMENT_INFO, ielem, dworknei, length_nei );
 			      if(dworknei[length_nei-2] != dworknei[length_nei-1]) {
 				  nonlocal_first_set=0;
 				  dworknei[length_nei-1] = dworknei[length_nei-2];
@@ -1235,8 +1208,7 @@ void top( void )
                 // files at the end of this control index
                 {
                   long int control_zip = -NO;
-                  db( CONTROL_ZIP, icontrol, &control_zip, ddum, ldum,
-                    VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( CONTROL_ZIP, icontrol, &control_zip, ldum );
                   if ( control_zip==-YES && zip_output_files()!=0 )
                     pri( "Warning: control_zip -yes but gzipping the output "
                       "files failed (is the gzip program installed?)" );
@@ -1278,11 +1250,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     name=0, any_beam=0, any_truss=0, any_spring=0, any_contactspring=0,
     any_interface=0,
     ldum=0, options_matrix_group=-NO, options_matrix_length=0, 
-    element_group=0, max_group=0, exit_tochnog=0, max=0, idum[1],
+    element_group=0, max_group=0, exit_tochnog=0, max=0, 
     el[1+MNOL], control_adjust_geometry[4];
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
   // first step of this control index (see step_start_control_entry)
   long int first_of_control = step_start_control_entry;
@@ -1292,13 +1263,11 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   // an index without control_timestep), as the Professional 02-08-2026
   if ( first_of_control ) {
     long int zero = 0, ldum_c = 1;
-    double ddum_c[1];
-    db( NUMBER_TIMESTEPS, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL, PUT );
+    db_put( NUMBER_TIMESTEPS, 0, &zero, ldum_c );
       // number_timesteps_total 0 also without any time step; number_steps
       // only from the first time step (Professional, truss_distribute_mpc_air3)
     if ( !db_active_index( NUMBER_TIMESTEPS_TOTAL, 0, VERSION_NORMAL ) )
-      db( NUMBER_TIMESTEPS_TOTAL, 0, &zero, ddum_c, ldum_c, VERSION_NORMAL,
-        PUT );
+      db_put( NUMBER_TIMESTEPS_TOTAL, 0, &zero, ldum_c );
   }
 
   // node_geometry_present (manual Professional 6.886): fill the
@@ -1318,7 +1287,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   input_runtime();
 
   if ( db_active_index( EXIT_TOCHNOG, 0, VERSION_NORMAL )  ) {
-    db( EXIT_TOCHNOG, 0, &exit_tochnog, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( EXIT_TOCHNOG, 0, &exit_tochnog, ldum );
     if      ( exit_tochnog==-YES ) 
       exit_tn( -YES );
     else if ( exit_tochnog==-RESTART ) {
@@ -1329,8 +1298,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   if ( first_of_control ) macro();
 
   if ( db_active_index( CONTROL_MESH_ADJUST_GEOMETRY, icontrol, VERSION_NORMAL )  ) {
-    db( CONTROL_MESH_ADJUST_GEOMETRY, icontrol, control_adjust_geometry, 
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_ADJUST_GEOMETRY, icontrol, control_adjust_geometry, ldum );
     adjust_geom( &control_adjust_geometry[0], &control_adjust_geometry[2] ); 
   }
 
@@ -1362,16 +1330,15 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   if ( first_of_control &&
        db_active_index( CONTROL_MESH_SWITCH, icontrol, VERSION_NORMAL ) ) {
     long int control_switch[DATA_ITEM_SIZE], switch_length=0;
-    db( CONTROL_MESH_SWITCH, icontrol, control_switch, ddum, 
-      switch_length, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_SWITCH, icontrol, control_switch, 
+      switch_length );
     mesh_switch( control_switch, switch_length );
   }
 
   if ( first_of_control &&
        db_active_index( CONTROL_MESH_MIRROR, icontrol, VERSION_NORMAL ) ) {
     long int mirror_axis=0;
-    db( CONTROL_MESH_MIRROR, icontrol, &mirror_axis, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_MIRROR, icontrol, &mirror_axis, ldum );
     mesh_mirror( mirror_axis );
   }
 
@@ -1397,8 +1364,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   // control_mesh_rotate: rotate 2D mesh to 3D (tria3->prism6, quad4->hex8)
   if ( db_active_index( CONTROL_MESH_ROTATE, icontrol, VERSION_NORMAL ) ) {
     long int nrot=1;
-    db( CONTROL_MESH_ROTATE, icontrol, &nrot, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_ROTATE, icontrol, &nrot, ldum );
     mesh_rotate_3d( nrot );
   }
 
@@ -1474,10 +1440,10 @@ void step_start( long int task, long int options_solver[], double dtime, double 
 
   merge(); 
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_REMESH, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_REMESH, icontrol, &control_mesh_remesh, ddum, 
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_REMESH, icontrol, &control_mesh_remesh, 
+      ldum );
     if ( control_mesh_remesh==-YES  ) {
       area_node_dataitem();
       remesh( VERSION_NORMAL );
@@ -1509,8 +1475,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
 
   crack();
 
-  db( CONTROL_MATERI_DIFFUSION, icontrol, &control_materi_diffusion, ddum, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MATERI_DIFFUSION, icontrol, &control_materi_diffusion, 
+    ldum );
   if ( control_materi_diffusion==-INITIALIZE ) materi_diffusion_calculate( INITIALIZE );
 
   // generate interface elements BEFORE scanning any_interface so the
@@ -1529,7 +1495,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, element, el, length );
         name = el[0]; nnol = length - 1;
         if ( nnol>mnol ) mnol = nnol;
         if ( name==-BEAM || name==-TRUSSBEAM ) any_beam = 1;
@@ -1537,8 +1503,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         if ( name==-SPRING1 || name==-SPRING2 ) any_spring = 1;
         if ( name==-CONTACTSPRING ) any_contactspring = 1;
         element_group = 0;
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
         if ( element_group>max_group ) max_group = element_group;
         if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
           any_interface = 1;
@@ -1556,10 +1521,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         }
       }
       length = mnol*nprinc*mnol*nprinc;
-      if ( db( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS ) ) length = options_matrix_length;
-      db( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      if ( db_get_if_exists( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ldum ) ) length = options_matrix_length;
+      db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ldum );
       eigen_active = 0;
       if ( options_matrix_group==-YES ) {
         db_data_length_put( GROUP_MATRIX_VALUES, length );
@@ -1645,10 +1608,9 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       for ( element=0; element<=max_element; element++ ) {
         if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, element, el, length );
         element_group = 0;
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
         if ( db_active_index( GROUP_INTERFACE, element_group,
             VERSION_NORMAL ) ) {
           if ( length-1>iface_nnol_max ) iface_nnol_max = length - 1;
@@ -1744,8 +1706,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       for ( element=0; element<=max_element; element++ ) {
         if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
         element_group = 0;
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
         if ( db_active_index( GROUP_MATERI_UNDRAINED_CAPACITY,
             element_group, VERSION_NORMAL ) &&
              !db_active_index( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE,
@@ -1753,8 +1714,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
           double undr_zero[MPOINT];
           for ( long int kz=0; kz<MPOINT; kz++ ) undr_zero[kz] = 0.;
           long int undr_zero_len = MPOINT;
-          db( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element, idum,
-            undr_zero, undr_zero_len, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element,
+            undr_zero, undr_zero_len );
         }
       }
     }
@@ -1773,8 +1734,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         double eff_zero[MPOINT*MSTRESS_EFF_SLOTS];
         long int eff_zero_len = MPOINT*MSTRESS_EFF_SLOTS;
         array_set( eff_zero, 0., eff_zero_len );
-        db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element, idum,
-          eff_zero, eff_zero_len, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element,
+          eff_zero, eff_zero_len );
       }
     }
 
@@ -1833,7 +1794,7 @@ long int control_print_frequency_allowed( long int icontrol )
 {
   long int ldum=0, idum[1], frequency_timestep=0, frequency_count=0,
     zero=0, one=1;
-  double ddum[1], frequency_interval=0., last_print_time=0.,
+  double frequency_interval=0., last_print_time=0.,
     time_current=0., time_new=0., time_old=0.;
   long int end_of_increment=0;
 
@@ -1844,26 +1805,24 @@ long int control_print_frequency_allowed( long int icontrol )
        VERSION_NORMAL ) )
     return 1;
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
 
   if ( db_active_index( CONTROL_TIMESTEP, icontrol, VERSION_NORMAL ) &&
-       db( TIME_NEW, 0, idum, &time_new, ldum, VERSION_NORMAL,
-       GET_IF_EXISTS ) && time_current>=time_new-1.e-9*scalar_dabs(time_new) )
+       db_get_if_exists( TIME_NEW, 0, &time_new, ldum ) && time_current>=time_new-1.e-9*scalar_dabs(time_new) )
     end_of_increment = 1;
 
   if ( db_active_index( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL, icontrol, idum,
-      &frequency_interval, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL, icontrol,
+      &frequency_interval, ldum );
     if ( frequency_interval<=0. )
       db_error( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL, icontrol );
-    if ( db( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL_TIME, icontrol, idum,
-         &last_print_time, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_PRINT_FREQUENCY_TIMEINTERVAL_TIME, icontrol,
+         &last_print_time, ldum ) ) {
       // restart: the calculation was rewound, re-anchor the interval at
       // the start of the current increment
       if ( last_print_time>time_current ) {
-        if ( db( TIME_OLD, 0, idum, &time_old, ldum, VERSION_NORMAL,
-             GET_IF_EXISTS ) && time_old<=time_current )
+        if ( db_get_if_exists( TIME_OLD, 0, &time_old, ldum ) && time_old<=time_current )
           last_print_time = time_old;
         else
           last_print_time = time_current;
@@ -1874,8 +1833,7 @@ long int control_print_frequency_allowed( long int icontrol )
       // increment (TIME_OLD). The manual example (interval 0.15, dt 0.04,
       // increment 0.41) prints at 0.16, 0.32, 0.41 - anchoring at the
       // first step (0.04) would print at 0.20 instead of 0.16.
-      if ( db( TIME_OLD, 0, idum, &time_old, ldum, VERSION_NORMAL,
-           GET_IF_EXISTS ) && time_old<=time_current )
+      if ( db_get_if_exists( TIME_OLD, 0, &time_old, ldum ) && time_old<=time_current )
         last_print_time = time_old;
       else
         last_print_time = time_current;
@@ -1891,20 +1849,16 @@ long int control_print_frequency_allowed( long int icontrol )
   else {
     // control_print_frequency_timestep: print after N time steps
     // (and always at the end of the time increment)
-    db( CONTROL_PRINT_FREQUENCY_TIMESTEP, icontrol, &frequency_timestep,
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_FREQUENCY_TIMESTEP, icontrol, &frequency_timestep, ldum );
     if ( frequency_timestep<=0 )
       db_error( CONTROL_PRINT_FREQUENCY_TIMESTEP, icontrol );
-    db( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &frequency_count,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &frequency_count, ldum );
     frequency_count++;
     if ( end_of_increment || frequency_count>=frequency_timestep ) {
-      db( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &zero,
-        ddum, one, VERSION_NORMAL, PUT );
+      db_put( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &zero, one );
       return 1;
     }
-    db( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &frequency_count,
-      ddum, one, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_FREQUENCY_TIMESTEP_COUNT, icontrol, &frequency_count, one );
     return 0;
   }
 }
@@ -1917,26 +1871,22 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     length=0,     time_of_calculation=0, time_at_start=0, time_at_end=0,
     print_lastdatabase=-NO, control_refine_globally[4], control_refine_globally_geometry[2], 
     idum[1], renumber[2], *ival=NULL, frequency_allowed=1, post_off=0;
-  double ddum[MDIM];
 
   ival = get_new_int(DATA_ITEM_SIZE);
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
   // C156: step counters of the Professional 02-08-2026, counted for every
   // time step before the prints of the step
   if ( task==YES ) {
     long int n_steps = 0, n_timesteps = 0, n_total = 0, l1 = 1;
-    db( NUMBER_STEPS, 0, &n_steps, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
-    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
-    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( NUMBER_STEPS, 0, &n_steps, ldum );
+    db_get_if_exists( NUMBER_TIMESTEPS, 0, &n_timesteps, ldum );
+    db_get_if_exists( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ldum );
     n_steps++; n_timesteps++; n_total++;
-    db( NUMBER_STEPS, 0, &n_steps, ddum, l1, VERSION_NORMAL, PUT );
-    db( NUMBER_TIMESTEPS, 0, &n_timesteps, ddum, l1, VERSION_NORMAL, PUT );
-    db( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, ddum, l1, VERSION_NORMAL, PUT );
+    db_put( NUMBER_STEPS, 0, &n_steps, l1 );
+    db_put( NUMBER_TIMESTEPS, 0, &n_timesteps, l1 );
+    db_put( NUMBER_TIMESTEPS_TOTAL, 0, &n_total, l1 );
   }
 
   // element_dof_initial (manual Professional 6.422): an element that
@@ -1950,8 +1900,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       if ( db_active_index( ELEMENT_DOF_INITIAL, ielem, VERSION_NORMAL ) &&
            !db_active_index( ELEMENT_DOF_INITIAL_APPLIED, ielem,
              VERSION_NORMAL ) )
-        db( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, ddum, len_one,
-          VERSION_NORMAL, PUT );
+        db_put( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, len_one );
     }
     // group_dof_initial / _specific_number (6.609 / 6.610, F5 T5 U4): the
     // same marker for the active elements of a group with the record
@@ -1963,13 +1912,11 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
              db_active_index( ELEMENT_DOF_INITIAL_APPLIED, ielem,
                VERSION_NORMAL ) ) continue;
         gr_g = 0;
-        db( ELEMENT_GROUP, ielem, &gr_g, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &gr_g, ldum );
         if ( db_active_index( GROUP_DOF_INITIAL, gr_g, VERSION_NORMAL ) ||
              db_active_index( GROUP_DOF_INITIAL_SPECIFIC_NUMBER, gr_g,
                VERSION_NORMAL ) )
-          db( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, ddum, len_one,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, len_one );
       }
     }
     // element_dof_initial_specific_number (6.423): same birth-step marker
@@ -1980,13 +1927,12 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
              VERSION_NORMAL ) &&
            !db_active_index( ELEMENT_DOF_INITIAL_APPLIED, ielem,
              VERSION_NORMAL ) )
-        db( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, ddum, len_one,
-          VERSION_NORMAL, PUT );
+        db_put( ELEMENT_DOF_INITIAL_APPLIED, ielem, &one, len_one );
     }
   }
 
   if ( db_active_index( CONTROL_MESH_RENUMBER, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_RENUMBER, icontrol, renumber, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_RENUMBER, icontrol, renumber, ldum );
     if ( renumber[0]<0 || renumber[1]<0 ) db_error( CONTROL_MESH_RENUMBER, icontrol );
     renumbering( VERSION_NORMAL, NO, renumber[0], renumber[1], idum, idum );
     // control_mesh_renumber_element_group_offset / _element_geometry_offset
@@ -1996,12 +1942,12 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     long int offset_group = 0, offset_geometry = 0, max_el = 0, one = 1;
     if ( db_active_index( CONTROL_MESH_RENUMBER_ELEMENT_GROUP_OFFSET,
          icontrol, VERSION_NORMAL ) )
-      db( CONTROL_MESH_RENUMBER_ELEMENT_GROUP_OFFSET, icontrol,
-        &offset_group, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_RENUMBER_ELEMENT_GROUP_OFFSET, icontrol,
+        &offset_group, ldum );
     if ( db_active_index( CONTROL_MESH_RENUMBER_ELEMENT_GEOMETRY_OFFSET,
          icontrol, VERSION_NORMAL ) )
-      db( CONTROL_MESH_RENUMBER_ELEMENT_GEOMETRY_OFFSET, icontrol,
-        &offset_geometry, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_RENUMBER_ELEMENT_GEOMETRY_OFFSET, icontrol,
+        &offset_geometry, ldum );
     db_highest_index( ELEMENT, max_el, VERSION_NORMAL );
     for ( long int iel=0; iel<=max_el; iel++ ) {
       if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
@@ -2009,18 +1955,16 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       if ( db_active_index( CONTROL_MESH_RENUMBER_ELEMENT_GROUP_OFFSET,
            icontrol, VERSION_NORMAL ) ) {
         value = 0;
-        db( ELEMENT_GROUP, iel, &value, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, iel, &value, ldum );
         value += offset_group;
-        db( ELEMENT_GROUP, iel, &value, ddum, one, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_GROUP, iel, &value, one );
       }
       if ( db_active_index( CONTROL_MESH_RENUMBER_ELEMENT_GEOMETRY_OFFSET,
            icontrol, VERSION_NORMAL ) ) {
         value = 0;
-        db( ELEMENT_GEOMETRY, iel, &value, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GEOMETRY, iel, &value, ldum );
         value += offset_geometry;
-        db( ELEMENT_GEOMETRY, iel, &value, ddum, one, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_GEOMETRY, iel, &value, one );
       }
     }
   }
@@ -2029,11 +1973,9 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
 
   if ( db_active_index( CONTROL_MESH_REFINE_GLOBALLY, icontrol, VERSION_NORMAL ) ) {
     error( PUT );
-    db( CONTROL_MESH_REFINE_GLOBALLY, icontrol, control_refine_globally, 
-      ddum, length_control_refine_globally, VERSION_NORMAL, GET );
-    use_control_refine_globally_geometry = db( CONTROL_MESH_REFINE_GLOBALLY_GEOMETRY, 
-      icontrol, control_refine_globally_geometry, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( CONTROL_MESH_REFINE_GLOBALLY, icontrol, control_refine_globally, length_control_refine_globally );
+    use_control_refine_globally_geometry = db_get_if_exists( CONTROL_MESH_REFINE_GLOBALLY_GEOMETRY, 
+      icontrol, control_refine_globally_geometry, ldum );
     refine_globally( control_refine_globally, 
       length_control_refine_globally, 
       use_control_refine_globally_geometry, 
@@ -2042,7 +1984,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
   }
 
   if ( db_active_index( CONTROL_MESH_SPLIT, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_SPLIT, icontrol, &control_split, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_SPLIT, icontrol, &control_split, ldum );
     if ( control_split!=-NO ) {
       mesh_split( VERSION_NORMAL ); 
       renumbering( VERSION_NORMAL, NO, 1, 1, idum, idum );
@@ -2086,8 +2028,8 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
   if ( task==YES ) error( GET );
 
   if ( task==YES ) {
-    db( PRINT_LASTDATABASE, 0, &print_lastdatabase, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( PRINT_LASTDATABASE, 0, &print_lastdatabase, 
+      ldum );
     if ( print_lastdatabase==-YES ) {
       print_database( -1, VERSION_NORMAL, -PRINT_LASTDATABASE );
     }
@@ -2095,11 +2037,10 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
 
   if ( !post_off ) calculate();
 
-  db( TIME_AT_START, 0, &time_at_start, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_AT_START, 0, &time_at_start, ldum );
   time_at_end = (long int) time(NULL);
   time_of_calculation = time_at_end - time_at_start;
-  length=1; db( TIME_CALCULATION, 0, &time_of_calculation, 
-    ddum, length, VERSION_NORMAL, PUT );
+  length=1; db_put( TIME_CALCULATION, 0, &time_of_calculation, length );
 
   if ( npar==0 || ( ipar==npar-1 && ipar_i==ipar_n-1 ) ) {
     // control_print_frequency_timeinterval / control_print_frequency_timestep
@@ -2112,12 +2053,11 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     // records are neglected (a global gate for the whole run)
     {
       long int print_apply = -YES;
-      db( PRINT_APPLY, 0, &print_apply, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( PRINT_APPLY, 0, &print_apply, ldum );
       if ( print_apply==-NO ) frequency_allowed = 0;
     }
     if ( db_active_index( CONTROL_PRINT, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT, icontrol, ival, ddum, nval, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT, icontrol, ival, nval );
       for ( i=0; i<nval; i++ ) {
         data_item = ival[i];
         if ( data_item>=0 ) db_error( CONTROL_PRINT, icontrol );
@@ -2126,7 +2066,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       cout << "\n\n";
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DATABASE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DATABASE, icontrol, ival, ldum );
         // C167: -no prints nothing (Professional); -separate_index,
         // -separate_sequential (manual 6.265), -yes and -restart (GNU
         // extensions) print; any other word is the Professional input
@@ -2143,32 +2083,31 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       // -all (default) prints all base records, -size_tot prints the size
       // of all base records (plus the system matrix), -size_tot_large only
       // the records larger than 1 Mb (plus the system matrix).
-      db( CONTROL_PRINT_DATABASE_METHOD, icontrol, ival, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DATABASE_METHOD, icontrol, ival, ldum );
       if      ( ival[0]==-ALL ) print_database( icontrol, VERSION_NORMAL, -EVERYTHING );
       else if ( ival[0]==-SIZETOT ) print_database( icontrol, VERSION_NORMAL, -SIZETOT );
       else if ( ival[0]==-SIZE_TOT_LARGE ) print_database( icontrol, VERSION_NORMAL, -SIZE_TOT_LARGE );
       else db_error( CONTROL_PRINT_DATABASE_METHOD, icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_PARTIALNAME, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_PARTIALNAME, icontrol, ival, ddum, nval, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_PARTIALNAME, icontrol, ival, nval );
       print_partialname( icontrol, VERSION_NORMAL, ival, nval );
     }
     if ( db_active_index( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol, ival, ddum, length, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol, ival, length );
       print_data_versus_data( ival, length );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DX, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DX, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DX, icontrol, ival, ldum );
       if ( ival[0]==-YES ) print_dx( -NO );
       else if ( ival[0]!=-NO ) db_error( CONTROL_PRINT_DX, icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_ELEMENT, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_ELEMENT, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_ELEMENT, icontrol, ival, ldum );
       print_element( ival[0] );
     }
     if ( db_active_index( CONTROL_PRINT_HISTORY, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_HISTORY, icontrol, ival, ddum, nval, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_HISTORY, icontrol, ival, nval );
       if ( !step_history_skip ) {
         print_history( ival, nval );
         if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
@@ -2176,73 +2115,71 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       }
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_PLOTMTV, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_PLOTMTV, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_PLOTMTV, icontrol, ival, ldum );
       if ( ival[0]==-YES || ival[0]>=0 ) print_plotmtv( icontrol, ival );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_GID, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_GID, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_GID, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_gid( ival[0], icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_GMV, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_GMV, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_GMV, icontrol, ival, ldum );
       if ( ival[0]==-YES || ival[0]>=0 ) print_gmv( icontrol, ival );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_MATLAB, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_MATLAB, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_MATLAB, icontrol, ival, ldum );
       if ( ival[0]==-YES || ival[0]>=0 ) print_matlab( );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_TECPLOT, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_TECPLOT, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_TECPLOT, icontrol, ival, ldum );
       if ( ival[0]!=-NO  ) print_tecplot( ival );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_UNKNOWNS, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_UNKNOWNS, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_UNKNOWNS, icontrol, ival, ldum );
       if ( ival[0]==-YES ) print_unknowns( );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_UNKNOWNSRHSIDE, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_UNKNOWNSRHSIDE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_UNKNOWNSRHSIDE, icontrol, ival, ldum );
       if ( ival[0]==-YES ) print_unknownsrhside( );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_VTK, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_VTK, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_VTK, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_vtk( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_TABULAR, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_TABULAR, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_TABULAR, icontrol, ival, ldum );
       if ( ival[0]==-YES ) print_tabular( icontrol );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_GMSH, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_GMSH, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_GMSH, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_gmsh( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_FRD, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_FRD, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_FRD, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_frd( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_INTERFACE_STRESS, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_INTERFACE_STRESS, icontrol, ival, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_INTERFACE_STRESS, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_interface_stress( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DOF, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_dof( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DOF_LINE, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_dof_line( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DOF_POINT, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_POINT, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_POINT, icontrol, ival, ldum );
       if ( ival[0]!=-NO ) print_dof_point( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_NODE, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_NODE, icontrol, ival, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_NODE, icontrol, ival, ldum );
       print_node( icontrol, ival, ldum );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_BEAM_FORCE_MOMENT, icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_BEAM_FORCE_MOMENT, icontrol, ival, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_BEAM_FORCE_MOMENT, icontrol, ival, ldum );
       print_beam_force_moment( icontrol, ival[0] );
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_MATERI_STRESS_FORCE, icontrol, VERSION_NORMAL ) ) {
@@ -2251,8 +2188,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       // materi_stress_force.<icontrol> (the manual "index" is the
       // record index, like control_print_beam_force_moment); the record
       // value is the method (-all / -primary).
-      db( CONTROL_PRINT_MATERI_STRESS_FORCE, icontrol, ival, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_MATERI_STRESS_FORCE, icontrol, ival, ldum );
       print_materi_stress_force( icontrol, ival[0] );
     }
   }
@@ -2261,14 +2197,13 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
   // remember the reaction forces of this step for bounda_time_until_force
   if ( db_active_index( NODE_RHSIDE, 0, VERSION_NORMAL ) ||
        db_max_index( NODE_RHSIDE, ldum, VERSION_NORMAL, GET )>=0 ) {
-    long int max_node_prev=0, inod_prev=0, idum_p[1];
+    long int max_node_prev=0, inod_prev=0;
     double *rhs_p=NULL;
     db_max_index( NODE, max_node_prev, VERSION_NORMAL, GET );
     for ( inod_prev=0; inod_prev<=max_node_prev; inod_prev++ ) {
       if ( db_active_index( NODE_RHSIDE, inod_prev, VERSION_NORMAL ) ) {
         rhs_p = db_dbl( NODE_RHSIDE, inod_prev, VERSION_NORMAL );
-        db( NODE_RHSIDE_PREVIOUS, inod_prev, idum_p, rhs_p, npuknwn,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_RHSIDE_PREVIOUS, inod_prev, rhs_p, npuknwn );
       }
     }
   }
@@ -2293,12 +2228,11 @@ void control_system_call( long int icontrol )
 {
   static long int warned = 0;
   long int value=0, length=1;
-  double ddum[1];
   char arg[32];
   const char *script = "./tochnog_system_call.sh";
 
   if ( !db_active_index( CONTROL_SYSTEM_CALL, icontrol, VERSION_NORMAL ) ) return;
-  db( CONTROL_SYSTEM_CALL, icontrol, &value, ddum, length, VERSION_NORMAL, GET );
+  db_get( CONTROL_SYSTEM_CALL, icontrol, &value, length );
   if ( access( script, X_OK )!=0 ) {
     if ( !warned ) {
       pri( "\nWarning: control_system_call: tochnog_system_call.sh is missing "
@@ -2351,7 +2285,7 @@ long int available_processors( void )
 long int control_timestep_until_reached( long int icontrol )
 {
   long int until_data[30], length_data=0, length_min=0, length_max=0,
-    ntriple=0, itriple=0, idum[1];
+    ntriple=0, itriple=0;
   double until_minimum[10], until_maximum[10], value=0.;
 
   if ( !db_active_index( CONTROL_TIMESTEP_UNTIL_DATA, icontrol, VERSION_NORMAL ) )
@@ -2364,10 +2298,10 @@ long int control_timestep_until_reached( long int icontrol )
     db_error( CONTROL_TIMESTEP_UNTIL_MINIMUM, icontrol );
   if ( !db_active_index( CONTROL_TIMESTEP_UNTIL_MAXIMUM, icontrol, VERSION_NORMAL ) )
     db_error( CONTROL_TIMESTEP_UNTIL_MAXIMUM, icontrol );
-  db( CONTROL_TIMESTEP_UNTIL_MINIMUM, icontrol, idum, until_minimum,
-    length_min, VERSION_NORMAL, GET );
-  db( CONTROL_TIMESTEP_UNTIL_MAXIMUM, icontrol, idum, until_maximum,
-    length_max, VERSION_NORMAL, GET );
+  db_get( CONTROL_TIMESTEP_UNTIL_MINIMUM, icontrol, until_minimum,
+    length_min );
+  db_get( CONTROL_TIMESTEP_UNTIL_MAXIMUM, icontrol, until_maximum,
+    length_max );
   if ( length_min!=ntriple ) db_error( CONTROL_TIMESTEP_UNTIL_MINIMUM, icontrol );
   if ( length_max!=ntriple ) db_error( CONTROL_TIMESTEP_UNTIL_MAXIMUM, icontrol );
   for ( itriple=0; itriple<ntriple; itriple++ ) {

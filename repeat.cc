@@ -34,15 +34,14 @@ static void control_repeat_save_data( long int icontrol )
 {
   long int ldum=0, length=0, ndata=0, isave=0, max_save=0, idata=0,
     data_item_name=0, data_item_index=0, data_item_number=0, number=0,
-    idum[1], *dof_label=NULL, *control_repeat_save=NULL;
-  double ddum[1], *val=NULL, *repeat_save_values=NULL;
+    *dof_label=NULL, *control_repeat_save=NULL;
+  double *val=NULL, *repeat_save_values=NULL;
 
   length = db_len( CONTROL_REPEAT_SAVE, icontrol, VERSION_NORMAL );
   ndata = length/3;
   if ( ndata<1 ) db_error( CONTROL_REPEAT_SAVE, icontrol );
   control_repeat_save = get_new_int(length);
-  db( CONTROL_REPEAT_SAVE, icontrol, control_repeat_save, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_REPEAT_SAVE, icontrol, control_repeat_save, ldum );
   repeat_save_values = get_new_dbl(ndata);
   dof_label = get_new_int(MUKNWN);
   // next free index of REPEAT_SAVE_RESULT: the number of ACTIVE indices
@@ -66,10 +65,9 @@ static void control_repeat_save_data( long int icontrol )
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
       length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
       val = get_new_dbl(length);
-      db( data_item_name, data_item_index, idum, val, length,
-        VERSION_NORMAL, GET );
+      db_get( data_item_name, data_item_index, val, length );
       if ( data_item_number<0 ) {
-        db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
         array_member(dof_label,data_item_number,nuknwn,number);
         if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
           number /= nder;
@@ -86,8 +84,7 @@ static void control_repeat_save_data( long int icontrol )
       else
         db_error( CONTROL_REPEAT_SAVE, icontrol );
   }
-  db( REPEAT_SAVE_RESULT, isave, idum, repeat_save_values, ndata,
-    VERSION_NORMAL, PUT );
+  db_put( REPEAT_SAVE_RESULT, isave, repeat_save_values, ndata );
   delete[] control_repeat_save;
   delete[] repeat_save_values;
   delete[] dof_label;
@@ -102,8 +99,7 @@ static void control_repeat_save_data( long int icontrol )
 static void control_repeat_save_calculate( long int icontrol )
 
 {
-  long int length=0, ndata=0, nsave=0, isave=0, idata=0,
-    idum[1];
+  long int length=0, ndata=0, nsave=0, isave=0, idata=0;
   double *saved=NULL, *repeat_calculate_values=NULL;
 
   length = db_len( CONTROL_REPEAT_SAVE, icontrol, VERSION_NORMAL );
@@ -123,8 +119,7 @@ static void control_repeat_save_calculate( long int icontrol )
   saved = get_new_dbl(nsave*ndata);
   for ( isave=0; isave<nsave; isave++ ) {
     length = 1;
-    db( REPEAT_SAVE_RESULT, isave, idum, &saved[isave*ndata], length,
-      VERSION_NORMAL, GET );
+    db_get( REPEAT_SAVE_RESULT, isave, &saved[isave*ndata], length );
   }
   repeat_calculate_values = get_new_dbl(2);
   for ( idata=0; idata<ndata; idata++ ) {
@@ -140,8 +135,8 @@ static void control_repeat_save_calculate( long int icontrol )
     repeat_calculate_values[0] = average;
     repeat_calculate_values[1] = variance;
     length = 2;
-    db( REPEAT_CALCULATE_RESULT, idata, idum, repeat_calculate_values,
-      length, VERSION_NORMAL, PUT );
+    db_put( REPEAT_CALCULATE_RESULT, idata, repeat_calculate_values,
+      length );
   }
   delete[] saved;
   delete[] repeat_calculate_values;
@@ -152,16 +147,16 @@ long int repeat( long int &start_control )
 {
   long int icontrol=0, length=1, repeat_return=0, repeat_criterium=0,
     ldum=0, data_item_name=0, data_item_index=0, data_item_number=0, number=0, 
-    idum[1], control_repeat[2], control_repeat_until_item[5],
+    control_repeat[2], control_repeat_until_item[5],
     *dof_label=NULL;
   double control_repeat_until_tolerance=0., control_repeat_until_value=0.,
-    old_control_repeat_until_value=0., ddum[1], *val=NULL;
+    old_control_repeat_until_value=0., *val=NULL;
 
   dof_label = get_new_int(MUKNWN);
   val = get_new_dbl(MCALCUL);
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if      ( db_active_index( CONTROL_REPEAT, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_REPEAT, icontrol, control_repeat, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_REPEAT, icontrol, control_repeat, ldum );
     start_control = control_repeat[1];
     if ( icontrol<start_control ) db_error( CONTROL_REPEAT, icontrol );
     if ( control_repeat[0]>0 ) {
@@ -173,7 +168,7 @@ long int repeat( long int &start_control )
       // REPEAT_SAVE_RESULT).
       if ( db_active_index( CONTROL_REPEAT_SAVE, icontrol, VERSION_NORMAL ) )
         control_repeat_save_data( icontrol );
-      length=2; db( CONTROL_REPEAT, icontrol, control_repeat, ddum, length, VERSION_NORMAL, PUT );
+      length=2; db_put( CONTROL_REPEAT, icontrol, control_repeat, length );
     }
     // the repeat completed (counter reached 0): control_repeat_save_calculate
     // (manual Professional 6.349) performs the statistical analysis of the
@@ -183,10 +178,10 @@ long int repeat( long int &start_control )
       control_repeat_save_calculate( icontrol );
   }
   else if ( db_active_index( CONTROL_REPEAT_UNTIL_ITEM, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_REPEAT_UNTIL_ITEM, icontrol, control_repeat_until_item, ddum,
-      ldum, VERSION_NORMAL, GET );
-    db( CONTROL_REPEAT_UNTIL_TOLERANCE, icontrol, idum, &control_repeat_until_tolerance, 
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_REPEAT_UNTIL_ITEM, icontrol, control_repeat_until_item,
+      ldum );
+    db_get( CONTROL_REPEAT_UNTIL_TOLERANCE, icontrol, &control_repeat_until_tolerance, 
+      ldum );
     start_control = control_repeat_until_item[0];
     repeat_criterium = control_repeat_until_item[1];
     data_item_name = control_repeat_until_item[2];
@@ -200,9 +195,9 @@ long int repeat( long int &start_control )
       db_error( CONTROL_REPEAT_UNTIL_ITEM, icontrol );
     }
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
-      db( data_item_name, data_item_index, idum, val, length, VERSION_NORMAL, GET );
+      db_get( data_item_name, data_item_index, val, length );
       if ( data_item_number<0 ) {
-        db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
         array_member(dof_label,data_item_number,nuknwn,number);
         if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
           number /= nder;
@@ -216,8 +211,8 @@ long int repeat( long int &start_control )
         db_error( CONTROL_REPEAT_UNTIL_ITEM, icontrol );
       if ( repeat_criterium==-CHANGE ) {
         if ( db_active_index( CONTROL_REPEAT_UNTIL_VALUE, icontrol, VERSION_NORMAL ) ) {
-           db( CONTROL_REPEAT_UNTIL_VALUE, icontrol, idum, &old_control_repeat_until_value, 
-             ldum, VERSION_NORMAL, GET );
+           db_get( CONTROL_REPEAT_UNTIL_VALUE, icontrol, &old_control_repeat_until_value, 
+             ldum );
           if ( old_control_repeat_until_value>EPS &&
                ( (control_repeat_until_value-old_control_repeat_until_value)/
                  old_control_repeat_until_value < control_repeat_until_tolerance/100. ) ) {
@@ -226,14 +221,14 @@ long int repeat( long int &start_control )
           }
           else {
             repeat_return = 1;
-            db( CONTROL_REPEAT_UNTIL_VALUE, icontrol, idum, &control_repeat_until_value, 
-              ldum, VERSION_NORMAL, PUT );
+            db_put( CONTROL_REPEAT_UNTIL_VALUE, icontrol, &control_repeat_until_value, 
+              ldum );
           }
         }
         else {
           repeat_return = 1;
-          db( CONTROL_REPEAT_UNTIL_VALUE, icontrol, idum, &control_repeat_until_value, 
-            ldum, VERSION_NORMAL, PUT );
+          db_put( CONTROL_REPEAT_UNTIL_VALUE, icontrol, &control_repeat_until_value, 
+            ldum );
         }
       }
       else if ( repeat_criterium==-VALUE ) {

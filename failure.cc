@@ -30,7 +30,7 @@ void failure( double time_current )
     element_group=0, max_dependency_item=0, any_failure=0, idep=0, 
     print_failure=-NO, failure_off=0, ldum=0, idum[1], el[MNOL+1], nodes[MNOL], *dependency_item=NULL;
   double tmp=0., threshold=0., delete_time=0., element_delete_factor=0., 
-    ddum[1], element_delete_times[2], dval[2], 
+    element_delete_times[2], dval[2], 
     strain[MDIM*MDIM], workval[MDIM], workvec[MDIM*MDIM],
     average_node_dof[MUKNWN], *node_dof=NULL;
 
@@ -64,14 +64,14 @@ void failure( double time_current )
       failure_off = materi_apply_gate_off( MATERI_FAILURE_APPLY,
         CONTROL_MATERI_FAILURE_APPLY );
 
-      db( PRINT_FAILURE, 0, &print_failure, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( PRINT_FAILURE, 0, &print_failure, ldum );
 
         // loop over elements
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
           swit_element = swit; swit = swit && set_swit(element,-1,"");
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           array_set( average_node_dof, 0., nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
@@ -81,7 +81,7 @@ void failure( double time_current )
           }
           array_multiply( average_node_dof, average_node_dof, 1./((double)nnol), nuknwn );
           if ( db_active_index( ELEMENT_GROUP, element, VERSION_NORMAL ) )
-            db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_NORMAL, GET );
+            db_get( ELEMENT_GROUP, element, &element_group, ldum );
           else
             element_group = 0;
           if ( get_group_data( GROUP_MATERI_FAILURE_PLASTI_KAPPA, 
@@ -130,12 +130,12 @@ void failure( double time_current )
             if ( print_failure==-YES ) pri( "Failure for element ", element );
             element_delete_times[0] = time_current;
             element_delete_times[1] = time_current + delete_time;
-            length = 2; db( ELEMENT_DELETE_TIMES, element, idum, element_delete_times, 
-              length, VERSION_NORMAL, PUT );
+            length = 2; db_put( ELEMENT_DELETE_TIMES, element, element_delete_times, 
+              length );
           }
           if ( db_active_index( ELEMENT_DELETE_TIMES, element, VERSION_NORMAL ) ) {
-            db( ELEMENT_DELETE_TIMES, element, idum, element_delete_times, 
-              ldum, VERSION_NORMAL, GET );
+            db_get( ELEMENT_DELETE_TIMES, element, element_delete_times, 
+              ldum );
             if ( time_current>element_delete_times[1] ) {
               delete_element( element, VERSION_NORMAL );
               any_element_deleted = 1;
@@ -145,8 +145,8 @@ void failure( double time_current )
                 ( element_delete_times[1] - element_delete_times[0] );
               if ( element_delete_factor<EPS_DELETE_FACTOR ) 
                 element_delete_factor = EPS_DELETE_FACTOR;
-              length = 1; db( ELEMENT_DELETE_FACTOR, element, idum, &element_delete_factor, 
-                length, VERSION_NORMAL, PUT );
+              length = 1; db_put( ELEMENT_DELETE_FACTOR, element, &element_delete_factor, 
+                length );
             }
           }
           swit = swit_element;

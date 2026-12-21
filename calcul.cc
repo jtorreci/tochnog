@@ -37,11 +37,9 @@ long int groundflow_static_pressure_active( void )
 
 {
   long int ldum=0, switch_value=-NO, imult=0, max_multiple=0;
-  double ddum[1];
 
   if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, VERSION_NORMAL ) ) {
-    db( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, &switch_value, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, &switch_value, ldum );
     if ( switch_value==-YES ) return 1;
   }
   db_max_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, max_multiple, VERSION_NORMAL,
@@ -49,8 +47,7 @@ long int groundflow_static_pressure_active( void )
   for ( imult=0; imult<=max_multiple; imult++ ) {
     if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult,
          VERSION_NORMAL ) ) {
-      db( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult, &switch_value,
-        ddum, ldum, VERSION_NORMAL, GET );
+      db_get( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult, &switch_value, ldum );
       if ( switch_value==-YES ) return 1;
     }
   }
@@ -96,13 +93,12 @@ static long int calcul_phreatic_coord( long int inod, double coord[],
   double dof[], double &total_pres, double &static_pres, double &location )
 
 {
-  long int found=0, ldum=0, idum[1];
+  long int found=0, ldum=0;
   double static_value=0.;
 
   found = groundflow_phreatic_coord( inod, coord, dof, total_pres,
     static_pres, location, NULL );
-  if ( db( POST_CALCUL_STATIC_PRESSURE, 0, idum, &static_value, ldum,
-       VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( POST_CALCUL_STATIC_PRESSURE, 0, &static_value, ldum ) ) {
     static_pres = static_value;
     found = 1;
   }
@@ -124,7 +120,7 @@ void calculate( void )
 
   if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
 
-    db( DOF_AMOUNT, 0, dof_amount, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_AMOUNT, 0, dof_amount, ldum );
 
     db_delete( NODE_DOF_CALCUL, VERSION_NORMAL );
     db_delete( POST_POINT_DOF_CALCUL, VERSION_NORMAL );
@@ -168,8 +164,7 @@ void calculate( void )
     long int multiply_length = multiply_factor.size(),
       limit_length = limit_value.size(), absolute_switch=-NO;
     long int has_multiply = multiply_length>0, has_limit = limit_length>0;
-    db( POST_CALCUL_ABSOLUTE, 0, &absolute_switch, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( POST_CALCUL_ABSOLUTE, 0, &absolute_switch, ldum );
     if ( has_multiply && multiply_length<nmat ) {
       pri( "Error: post_calcul_multiply needs a factor for each item "
         "of post_calcul." );
@@ -869,8 +864,7 @@ void calculate_operat( double unknown_values[], long int inod,
     pres = total_pres;
     // node_total_pressure: user override of the calculated total pressure
     // (manual Professional 6.898)
-    db( NODE_TOTAL_PRESSURE, inod, idum, &pres, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( NODE_TOTAL_PRESSURE, inod, &pres, ldum );
     if ( calcul_matrix ) {
       result[0] = unknown_values[0] + pres;
       result[1] = unknown_values[1];
@@ -891,8 +885,7 @@ void calculate_operat( double unknown_values[], long int inod,
         static_pres, location ) )
       pres = static_pres;
     // node_static_pressure: user override (manual Professional 6.894)
-    db( NODE_STATIC_PRESSURE, inod, idum, &pres, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( NODE_STATIC_PRESSURE, inod, &pres, ldum );
     result[0] = pres;
     length_result = 1;
   }
@@ -908,8 +901,7 @@ void calculate_operat( double unknown_values[], long int inod,
     else
       pres = ( groundflow_pressure ? total_pres : 0. );
     // node_dynamic_pressure: user override (manual Professional 6.886)
-    db( NODE_DYNAMIC_PRESSURE, inod, idum, &pres, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( NODE_DYNAMIC_PRESSURE, inod, &pres, ldum );
     result[0] = pres;
     length_result = 1;
   }

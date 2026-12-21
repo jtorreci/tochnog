@@ -23,7 +23,7 @@ void volume_factor( long int element_group, double coord[], double &volfac )
 
 {
   int i=0, level=0;
-  long int j=0, length=0, ldum=0, idum[1];
+  long int j=0, length=0, ldum=0;
   double x=0., y=0., group_volume_factor=1.,
     factor=1., *ptr=NULL;
 
@@ -86,8 +86,8 @@ void volume_factor( long int element_group, double coord[], double &volfac )
     }
   }
 
-  db( GROUP_VOLUME_FACTOR, element_group, idum, &group_volume_factor, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_VOLUME_FACTOR, element_group, &group_volume_factor, 
+    ldum );
   volfac *= group_volume_factor;
 
 }

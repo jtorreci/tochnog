@@ -15,10 +15,9 @@ void extrude( void )
   // the first record of any index was applied at the first timestep.
   static long int extruded = 0;
   long int icontrol=0, ldum=0;
-  double ddum[1];
 
   if ( extruded ) return;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_EXTRUDE, icontrol, VERSION_NORMAL ) )
     return;
   extruded = 1;

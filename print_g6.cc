@@ -85,12 +85,12 @@ long int print_gid_6( long int task, long int icontrol )
     nmesh=0,first_time_gid=0,
     print_deformation=0, element_empty=-NO, max_node_old=-1,
     max_element_old=-1, *old_node_numbers=NULL, *old_element_numbers=NULL,
-    control_print_gid_mesh=0, idum[1],
+    control_print_gid_mesh=0, 
     *dof_amount=NULL, *dof_label=NULL, *dof_type=NULL,
     *dof_scal_vec_mat=NULL,
     *nodes=NULL, *el=NULL;
   double time_current=0., control_print_gid_time=0.,
-     step_val=0., tmp=0., ddum[1], coord[MDIM],
+     step_val=0., tmp=0., coord[MDIM],
      coord_start_refined[MDIM],
      *element_tendon_intersections=NULL, *control_eigen_values=NULL,
      *node_eigen=NULL, *node_dof=NULL,
@@ -119,20 +119,20 @@ long int print_gid_6( long int task, long int icontrol )
   element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);
   control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   if ( print_gid_error_file ) {
     // ERROR-EXIT-PRINT: a fresh <name>_error_flavia.* with the mesh
     first_time_gid = 1;
   }
-  else if ( db( CONTROL_PRINT_GID_TIME, 0, idum, &control_print_gid_time,
-       ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  else if ( db_get_if_exists( CONTROL_PRINT_GID_TIME, 0, &control_print_gid_time,
+       ldum ) ) {
     if ( time_current<=control_print_gid_time && task!=-SEPARATE ) return 1;
   }
   else {
     first_time_gid = 1;
   }
   length = 1;
-  db( CONTROL_PRINT_GID_TIME, 0, idum, &time_current, length, VERSION_NORMAL, PUT );
+  db_put( CONTROL_PRINT_GID_TIME, 0, &time_current, length );
 
   db_copy( NODE_RHSIDE, NODE_RHSIDE_PRINT, VERSION_NORMAL );
   db_version_copy( VERSION_NORMAL, VERSION_PRINT );
@@ -164,8 +164,8 @@ long int print_gid_6( long int task, long int icontrol )
   //if (max_group<0) return 1;
   if (max_group<0) max_group=0;
 
-  if ( db( CONTROL_EIGEN_VALUES, 0, idum, control_eigen_values,
-    neigen, VERSION_NORMAL, GET_IF_EXISTS ) ) eigen_analysis = 1;
+  if ( db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
+    neigen ) ) eigen_analysis = 1;
   else {
     eigen_analysis = 0;
     neigen = 1;
@@ -174,8 +174,8 @@ long int print_gid_6( long int task, long int icontrol )
   strcpy( filename_with_number, data_file_base );
   if ( print_gid_error_file ) strcat( filename_with_number, "_error" );
   if ( task==-SEPARATE ) {
-    db( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, ddum,
-      length, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
+      length );
     if      ( control_print_gid_mesh<10 )
       strcat( filename_with_number, "00" );
     else if ( control_print_gid_mesh<100 )
@@ -183,8 +183,8 @@ long int print_gid_6( long int task, long int icontrol )
     long_to_a( control_print_gid_mesh, str );
     strcat( filename_with_number, str );
     control_print_gid_mesh++; length=1;
-    db( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, ddum,
-      length, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
+      length );
   }
 
   /*If number of dimensions == 2 or number of dimensions == 3, anyway, the mesh
@@ -240,10 +240,10 @@ for (int igroup=0; igroup<=max_group; igroup++)
       //Does the element have to be printed?
      if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) )
      {
-      	db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      	db_get( ELEMENT, element, el, length, VERSION_PRINT );
       name = el[0];
       if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_PRINT, GET );
+        db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
       else
         element_group = 0;
       // control_print_gid_element_group, _element_mpc and _spring2
@@ -252,8 +252,8 @@ for (int igroup=0; igroup<=max_group; igroup++)
             length-1, &el[1] ))
       {
 	    element_empty=-NO;
-  	    db( ELEMENT_EMPTY, element, &element_empty, ddum,
-    	    ldum, VERSION_PRINT, GET_IF_EXISTS );
+  	    db_get_if_exists( ELEMENT_EMPTY, element, &element_empty,
+    	    ldum, VERSION_PRINT );
       	if ( element_empty==-NO || element_empty==-FRONT )
       	{
          	nnol = length - 1; array_move( &el[1], nodes, nnol );         	    	
@@ -429,10 +429,10 @@ for (int igroup=0; igroup<=max_group; igroup++)
 
     if ( npuknwn>0 ) {
 
-      db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_AMOUNT, 0, dof_amount, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( DOF_LABEL, 0, dof_label, ldum );
+      db_get( DOF_TYPE, 0, dof_type, ldum );
+      db_get( DOF_AMOUNT, 0, dof_amount, ldum );
+      db_get( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
     // write scalars, vectors and tensors for primary unknowns
       ipuknwn = 0; ready = 0;
@@ -521,10 +521,10 @@ for (int igroup=0; igroup<=max_group; igroup++)
           else
             node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
           if      ( print_deformation ) {
-            db( NODE, inod, idum,
-              coord, ldum, VERSION_PRINT, GET );
-            db( NODE_START_REFINED, inod, idum,
-              coord_start_refined, ldum, VERSION_PRINT, GET );
+            db_get( NODE, inod,
+              coord, ldum, VERSION_PRINT );
+            db_get( NODE_START_REFINED, inod,
+              coord_start_refined, ldum, VERSION_PRINT );
             for ( idim=0; idim<ndim; idim++ ) {
               if ( materi_displacement )
                 tmp = coord[idim] + node_dof[dis_indx+idim*nder];

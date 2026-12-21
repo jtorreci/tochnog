@@ -118,10 +118,10 @@ long int post_calcul_materi_stress_force_items( void )
 void post_calcul_materi_stress_force_validate( void )
 
 {
-  long int idum[1], ldum=0, ngroups=0, nvalues=0, i=0, value=0,
+  long int ldum=0, ngroups=0, nvalues=0, i=0, value=0,
     has_exclude=0, has_include=0, nforce_items=0, *ival=NULL,
     element=0, max_element=0, element_group=0, length_el=0, name=0;
-  double ddum[1], direction[DATA_ITEM_SIZE];
+  double direction[DATA_ITEM_SIZE];
   if ( ndim!=2 && ndim!=3 ) {
     pri( "Error: post_calcul -materi_stress -force requires a 2D or 3D "
          "calculation" );
@@ -155,8 +155,8 @@ void post_calcul_materi_stress_force_validate( void )
     exit(TN_EXIT_STATUS);
   }
   ival = get_new_int(DATA_ITEM_SIZE);
-  db( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, ival, ddum,
-    ngroups, VERSION_NORMAL, GET );
+  db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, ival,
+    ngroups );
   if ( ngroups<1 ) {
     pri( "Error: post_calcul_materi_stress_force_element_group needs at "
          "least one element group" );
@@ -174,8 +174,7 @@ void post_calcul_materi_stress_force_validate( void )
    // check; the timestep steps validate the final mesh.
    {
      long int icontrol_now=0;
-     db( ICONTROL, 0, &icontrol_now, ddum, ldum, VERSION_NORMAL,
-       GET_IF_EXISTS );
+     db_get_if_exists( ICONTROL, 0, &icontrol_now, ldum );
      if ( db_active_index( CONTROL_TIMESTEP, icontrol_now, VERSION_NORMAL ) )
      {
        db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -185,11 +184,10 @@ void post_calcul_materi_stress_force_validate( void )
          // user also writes 'element_group'; the default is group 0 (the
          // same convention as top.cc)
          element_group = 0;
-         db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-           VERSION_NORMAL, GET_IF_EXISTS );
+         db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
          for ( i=0; i<ngroups; i++ ) if ( ival[i]==element_group ) break;
          if ( i>=ngroups ) continue;
-         db( ELEMENT, element, ival, ddum, length_el, VERSION_NORMAL, GET );
+         db_get( ELEMENT, element, ival, length_el );
          name = ival[0];
          if ( ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
            char str[256], str2[32];
@@ -239,14 +237,14 @@ void post_calcul_materi_stress_force_validate( void )
          "concept, ignored in this 2D calculation" );
   }
   if ( has_exclude ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_EXCLUDE, 0, idum,
-      direction, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_EXCLUDE, 0,
+      direction, nvalues );
     if ( nvalues!=ndim )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_EXCLUDE, 0 );
   }
   if ( has_include ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE, 0, idum,
-      direction, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE, 0,
+      direction, nvalues );
     if ( nvalues!=ndim )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE, 0 );
   }
@@ -256,8 +254,8 @@ void post_calcul_materi_stress_force_validate( void )
   // reference_point: one point (ndim values) per element group
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT,
        0, VERSION_NORMAL ) ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0, idum,
-      direction, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0,
+      direction, nvalues );
     if ( nvalues!=ngroups*ndim ) {
       char str[256], str2[32];
       strcpy( str, "Error: post_calcul_materi_stress_force_reference_point needs one point (" );
@@ -292,8 +290,8 @@ void post_calcul_materi_stress_force_validate( void )
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH,
        0, VERSION_NORMAL ) ) {
     ival = get_new_int(DATA_ITEM_SIZE);
-    db( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0, ival, ddum,
-      nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0, ival,
+      nvalues );
     if ( nvalues!=ngroups ) {
       char str[256], str2[32];
       strcpy( str, "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (" );
@@ -325,8 +323,8 @@ void post_calcul_materi_stress_force_validate( void )
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0,
        VERSION_NORMAL ) ) {
     ival = get_new_int(DATA_ITEM_SIZE);
-    db( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, ival, ddum,
-      nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, ival,
+      nvalues );
     nforce_items = ( ndim==2 ? 3 : 4 );
     if ( nvalues!=nforce_items ) {
       char str[256], str2[32];
@@ -358,15 +356,13 @@ void post_calcul_materi_stress_force_validate( void )
   // single switches consumed by the L2/L3 integration
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0,
        VERSION_NORMAL ) ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &value, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &value, ldum );
     if ( value!=-YES && value!=-NO )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0 );
   }
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0,
        VERSION_NORMAL ) ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &value, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &value, ldum );
     if ( value!=-YES && value!=-NO )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0 );
   }
@@ -538,7 +534,7 @@ static void msf_element_rule( long int element, long int element_group,
   long int integration_method=-GAUSS, integration_points=-MAXIMAL,
     axisymmetric=-NO, ldum=0, idim=0, rule_lobatto=0, rule_reduced=0,
     ldum_node[1];
-  double ddum[1], reduced_iso=0.;
+  double reduced_iso=0.;
 
   // the per-direction point counts: pol() integrates the directions
   // idim>=ndim with ONE point (no extent), so the untouched directions
@@ -549,8 +545,7 @@ static void msf_element_rule( long int element, long int element_group,
   nper[1] = 1;
   nper[2] = 1;
 
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   // pol() integrates the -bar2 with the MINIMAL 1-point rule (the other
   // tensor-product elements with the MAXIMAL one); replicating the rule
   // the element really used is what makes the ELEMENT_INTPNT_DOF section
@@ -564,10 +559,10 @@ static void msf_element_rule( long int element, long int element_group,
     integration_points = -MAXIMAL;
   // K20 (F4 T4, 2026-10-09): no forced 1-point axisymmetric rule (pol()
   // dropped it; this replica must follow the element's real rule)
-  db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_INTEGRATION_METHOD, element_group, &integration_method, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points,
+    ldum );
+  db_get_if_exists( GROUP_INTEGRATION_METHOD, element_group, &integration_method,
+    ldum );
   if ( integration_points==-NORMAL ) integration_points = -MAXIMAL;
   if ( sri_active( element, element_group, name, nnol ) )
     integration_method = -GAUSS;
@@ -613,7 +608,7 @@ static void msf_element_rule( long int element, long int element_group,
     long int el[1+MNOL], length_el=0, inol=0, ixi=0, ieta=0;
     double xn[MDIM], radius_n[MNOL], hx[MNOL], px[MNOL], hy[MNOL],
       py[MNOL], radius=0.;
-    db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length_el );
     for ( inol=0; inol<nnol && inol<length_el-1; inol++ ) {
       db( NODE, el[1+inol], ldum_node, xn, ldum, VERSION_NORMAL, GET );
       radius_n[inol] = xn[0];
@@ -637,7 +632,7 @@ static void msf_element_rule( long int element, long int element_group,
   if ( axisymmetric==-YES && ndim==2 && rule_reduced ) {
     long int el[1+MNOL], length_el=0, inol=0;
     double xn[MDIM];
-    db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length_el );
     for ( inol=0; inol<nnol && inol<length_el-1; inol++ ) {
       db( NODE, el[1+inol], ldum_node, xn, ldum, VERSION_NORMAL, GET );
       if ( scalar_dabs(xn[0])<EPS_COORD ) {
@@ -1008,7 +1003,7 @@ static void msf_element_contribution_2d( long int element, long int name,
     is_face_node=0, order[4], corners[4], itmp=0,
     icorner=0, ncorner=0, inod_pos=-1, *el=NULL, npoint_ip=0,
     nper[3], ip=0, sri=0;
-  double ddum[1], *coord=NULL, *node_dof=NULL, *edof=NULL,
+  double *coord=NULL, *node_dof=NULL, *edof=NULL,
     coords[MDIM*MNOL], sig_ip[3*MPOINT],
     sig_n[3*MNOL], iso[2][MPOINT], wrule[2][MPOINT],
     f_elem[2*MNOL], nrm[MDIM], tng[MDIM],
@@ -1038,7 +1033,7 @@ static void msf_element_contribution_2d( long int element, long int name,
   // element nodes: coordinates + the recovered nodal stresses (the
   // fallback source, see below)
   el = get_new_int(DATA_ITEM_SIZE);
-  db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length_el );
   nnol = length_el - 1;
   for ( inol=0; inol<nnol; inol++ ) {
     node = el[1+inol];
@@ -1215,8 +1210,7 @@ static void msf_element_contribution_2d( long int element, long int name,
   // l = 2*PI*radius (the radial coordinate x of the element centroid,
   // area.cc convention; "values cannot be calculated at the symmetry
   // axis with zero radius")
-  db( GROUP_AXISYMMETRIC, element_group, &axisym, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisym, ldum );
   if ( axisym==-YES ) {
     l = 2.*PIRAD*centroid[0];
     if ( l<1.e-12 ) {
@@ -1365,44 +1359,41 @@ static void msf_element_contribution_2d( long int element, long int name,
 static void msf_calculate_node_2d( long int inod, double result[] )
 
 {
-  long int idum[1], ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
+  long int ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
     element=0, max_element=0, length_el=0, element_group=0, name=0,
     average=-YES, outer=-NO, plot_switch[DATA_ITEM_SIZE], ncontrib=0, has_avg=0,
     has_prim=0, got=0, is_avg=0, value=-NO, length=0, *groups=NULL,
     *el=NULL;
-  double ddum[1], reference[DATA_ITEM_SIZE], node_values[9], sum[9];
+  double reference[DATA_ITEM_SIZE], node_values[9], sum[9];
 
   array_set( sum, 0., 9 );
   ncontrib = has_avg = has_prim = 0;
 
   groups = get_new_int(DATA_ITEM_SIZE);
-  db( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups, ddum,
-    ngroups, VERSION_NORMAL, GET );
+  db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups,
+    ngroups );
   array_set( reference, 0., DATA_ITEM_SIZE );
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT,
        0, VERSION_NORMAL ) ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0, idum,
-      reference, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0,
+      reference, nvalues );
   }
   // no reference_point: the (0,0) default of the validate() warning
-  db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &average, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &outer, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &average, ldum );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &outer, ldum );
   plot_switch[0] = plot_switch[1] = plot_switch[2] = -NO;
-  db( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, plot_switch, ddum,
-    nvalues, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, plot_switch,
+    nvalues );
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   el = get_new_int(DATA_ITEM_SIZE);
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     for ( ig=0; ig<ngroups; ig++ ) if ( groups[ig]==element_group ) break;
     if ( ig>=ngroups ) continue;
-    db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length_el );
     name = el[0];
     if ( name!=-QUAD4 && name!=-QUAD9 ) continue; // validated earlier
     for ( i=1; i<length_el; i++ ) if ( el[i]==inod ) break;
@@ -1431,8 +1422,8 @@ static void msf_calculate_node_2d( long int inod, double result[] )
     value = -NO;
   }
   length = 1;
-  db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value, ddum,
-    length, VERSION_NORMAL, PUT );
+  db_put( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value,
+    length );
 }
 
 // ---------------------------------------------------------------------
@@ -1638,7 +1629,7 @@ static void msf_element_contribution_3d( long int element, long int name,
     ncorner=0, icorner=0, inod_pos=-1, *el=NULL, ncand=0, nper=0,
     iend=0, jend=0, cand[6], dir_has=0, exclude=0, nface=0,
     npoint_ip=0, ip=0, c=0, nper3[3], sri=0;
-  double ddum[1], *coord=NULL, *node_dof=NULL, *edof=NULL,
+  double *coord=NULL, *node_dof=NULL, *edof=NULL,
     coords[MDIM*MNOL], sig_ip[6*MPOINT],
     sig_n[6*MNOL], iso3[3][MPOINT], wrule3[3][MPOINT],
     f_elem[3*MNOL], nrm[MDIM], tng[MDIM],
@@ -1664,7 +1655,7 @@ static void msf_element_contribution_3d( long int element, long int name,
   // element nodes: coordinates + the recovered nodal stresses (the
   // fallback source, see below)
   el = get_new_int(DATA_ITEM_SIZE);
-  db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length_el );
   nnol = length_el - 1;
   for ( inol=0; inol<nnol; inol++ ) {
     node = el[1+inol];
@@ -2202,40 +2193,38 @@ static void msf_element_contribution_3d( long int element, long int name,
 static void msf_calculate_node_3d( long int inod, double result[] )
 
 {
-  long int idum[1], ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
+  long int ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
     element=0, max_element=0, length_el=0, element_group=0, name=0,
     average=-YES, outer=-NO, plot_switch[DATA_ITEM_SIZE], *thick_switch=NULL,
     ncontrib=0, has_avg=0, has_prim=0, got=0, is_avg=0, value=-NO,
     length=0, *groups=NULL, *el=NULL;
-  double ddum[1], reference[DATA_ITEM_SIZE], node_values[16], sum[16];
+  double reference[DATA_ITEM_SIZE], node_values[16], sum[16];
 
   array_set( sum, 0., 16 );
   ncontrib = has_avg = has_prim = 0;
 
   groups = get_new_int(DATA_ITEM_SIZE);
-  db( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups, ddum,
-    ngroups, VERSION_NORMAL, GET );
+  db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, groups,
+    ngroups );
   array_set( reference, 0., DATA_ITEM_SIZE );
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT,
        0, VERSION_NORMAL ) ) {
-    db( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0, idum,
-      reference, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0,
+      reference, nvalues );
   }
-  db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &average, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &outer, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGE, 0, &average, ldum );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_OUTER, 0, &outer, ldum );
   plot_switch[0] = plot_switch[1] = plot_switch[2] = plot_switch[3] = -NO;
-  db( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, plot_switch, ddum,
-    nvalues, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, plot_switch,
+    nvalues );
   // thickness_switch: one switch per element group (manual 6.917)
   thick_switch = NULL;
   if ( db_active_index(
        POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0,
        VERSION_NORMAL ) ) {
     thick_switch = get_new_int( ngroups<1 ? 1 : ngroups );
-    db( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0,
-      thick_switch, ddum, nvalues, VERSION_NORMAL, GET );
+    db_get( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0,
+      thick_switch, nvalues );
   }
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -2243,11 +2232,10 @@ static void msf_calculate_node_3d( long int inod, double result[] )
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     for ( ig=0; ig<ngroups; ig++ ) if ( groups[ig]==element_group ) break;
     if ( ig>=ngroups ) continue;
-    db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length_el );
     name = el[0];
     if ( name!=-HEX8 && name!=-HEX27 ) continue; // validated earlier
     for ( i=1; i<length_el; i++ ) if ( el[i]==inod ) break;
@@ -2278,8 +2266,8 @@ static void msf_calculate_node_3d( long int inod, double result[] )
     value = -NO;
   }
   length = 1;
-  db( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value, ddum,
-    length, VERSION_NORMAL, PUT );
+  db_put( POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE, inod, &value,
+    length );
 }
 
 // Per-node calculation of the -force family (called from
@@ -2337,7 +2325,7 @@ static void pef_element_internal_forces_pol( long int element,
 {
   long int npoint=0, ip=0, inol=0, idim=0, jdim=0, ldum=0,
     axisymmetric=-NO;
-  double ddum[1], xyz[MDIM*MNOL], radius=0., vol=0., sig=0.,
+  double xyz[MDIM*MNOL], radius=0., vol=0., sig=0.,
     save_shape_factor=check_element_shape_factor;
   double *h = get_new_dbl( MPOINT*MNOL );
   double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
@@ -2345,8 +2333,7 @@ static void pef_element_internal_forces_pol( long int element,
   double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
   double *volume = get_new_dbl( MPOINT );
 
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   for ( inol=0; inol<nnol; inol++ )
     for ( idim=0; idim<ndim; idim++ )
       xyz[inol*ndim+idim] = coords[inol*MDIM+idim];
@@ -2434,9 +2421,8 @@ void post_element_force_calculate( void )
     max_elem=-1, inol=0, nnol=0, i=0, idim=0, *el=NULL, node=0,
     length_el=0, name=0, element_group=0, igroup=0, ngrp=0,
     length_grp=0, npol=0, npoint_ip=0, ip=0, c=0, nper[3],
-    ok_node=0, max_node=-1, inod=0, grp_list[DATA_ITEM_SIZE],
-    idum[1];
-  double ddum[1], *coord=NULL, *edof=NULL, *values=NULL,
+    ok_node=0, max_node=-1, inod=0, grp_list[DATA_ITEM_SIZE];
+  double *coord=NULL, *edof=NULL, *values=NULL,
     rdum=0., fac=1., *pef_scratch=NULL,
     coords[MDIM*MNOL], sig_ip[6*MPOINT], iso[3][MPOINT],
     wrule[3][MPOINT], f_elem[3*MNOL], res[5],
@@ -2505,16 +2491,15 @@ void post_element_force_calculate( void )
 
     // the multiply factor (manual 6.934)
     fac = 1.;
-    db( POST_ELEMENT_FORCE_MULTIPLY_FACTOR, ipef, idum,
-      &fac, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( POST_ELEMENT_FORCE_MULTIPLY_FACTOR, ipef,
+      &fac, ldum );
 
     // the positive-normal-direction restriction (manual 6.935): with
     // -yes only the elements on the positive side of the section plane
     // contribute (without it, elements on both sides are used if
     // present - their internal forces cancel at the shared face)
     pef_normal = 0;
-    db( POST_ELEMENT_FORCE_NORMAL, ipef, &pef_normal, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( POST_ELEMENT_FORCE_NORMAL, ipef, &pef_normal, ldum );
 
     // zero the accumulated nodal forces
     for ( inod=0; inod<=max_node; inod++ )
@@ -2525,8 +2510,8 @@ void post_element_force_calculate( void )
     ngrp = 0;
     if ( db_active_index( POST_ELEMENT_FORCE_GROUP, ipef,
          VERSION_NORMAL ) ) {
-      db( POST_ELEMENT_FORCE_GROUP, ipef, grp_list, ddum,
-        length_grp, VERSION_NORMAL, GET );
+      db_get( POST_ELEMENT_FORCE_GROUP, ipef, grp_list,
+        length_grp );
       ngrp = length_grp;
     }
 
@@ -2572,10 +2557,8 @@ void post_element_force_calculate( void )
       // branch comment): the lumped body-force shares of the group's
       // elements replace the elastic section device
       long int pef_force = 0, pef_inertia = 0;
-      db( POST_ELEMENT_FORCE_FORCE, ipef, &pef_force, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( POST_ELEMENT_FORCE_INERTIA, ipef, &pef_inertia, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( POST_ELEMENT_FORCE_FORCE, ipef, &pef_force, ldum );
+      db_get_if_exists( POST_ELEMENT_FORCE_INERTIA, ipef, &pef_inertia, ldum );
       if ( pef_force==-YES || pef_inertia==-YES ) {
 
         double dtime=1., fg[MDIM], g_n=0., share[MNOL];
@@ -2583,8 +2566,7 @@ void post_element_force_calculate( void )
 
         force_gravity_calculate( fg );
         g_n = fg[0]*dir_n[0];
-        db( DTIME, 0, idum, &dtime, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( DTIME, 0, &dtime, ldum );
         if ( dtime<=0. ) dtime = 1.;
         geometry_given = db_active_index( POST_ELEMENT_FORCE_GEOMETRY,
           ipef, VERSION_NORMAL );
@@ -2599,16 +2581,15 @@ void post_element_force_calculate( void )
           if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
                VERSION_NORMAL ) ) {
             long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-            db( POST_ELEMENT_FORCE_NUMBER, ipef, nums, ddum,
-              length_nums, VERSION_NORMAL, GET );
+            db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
+              length_nums );
             for ( i=0; i<length_nums; i++ )
               if ( nums[i]==ielem ) ok_num = 1;
             if ( !ok_num ) continue;
           }
 
           // the element group restriction (manual 6.931)
-          db( ELEMENT_GROUP, ielem, &element_group, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, ielem, &element_group, ldum );
           if ( ngrp>0 ) {
             long int ok_grp = 0;
             for ( igroup=0; igroup<ngrp; igroup++ )
@@ -2617,8 +2598,7 @@ void post_element_force_calculate( void )
           }
 
           el = get_new_int(DATA_ITEM_SIZE);
-          db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL,
-            GET );
+          db_get( ELEMENT, ielem, el, length_el );
           nnol = length_el - 1;
           name = el[0];
           center = 0.;
@@ -2674,8 +2654,8 @@ void post_element_force_calculate( void )
             if ( geometry_given ) {
               long int ge[DATA_ITEM_SIZE], ldum2=0, ok_g=0;
               double factor_d=0.;
-              db( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge, ddum,
-                ldum2, VERSION_NORMAL, GET );
+              db_get( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge,
+                ldum2 );
               geometry( node, ddum3, ge, ok_g, factor_d, ddum3, rdum,
                 ddum3, NODE_START_REFINED, PROJECT_EXACT,
                 VERSION_NORMAL );
@@ -2705,8 +2685,7 @@ void post_element_force_calculate( void )
         // Professional 02-08-2026 force16/force17 record)
         res[0] *= fac;
         length = 1;
-        db( POST_ELEMENT_FORCE_RESULT, ipef, idum, res, length,
-          VERSION_NORMAL, PUT );
+        db_put( POST_ELEMENT_FORCE_RESULT, ipef, res, length );
         continue;
       }
 
@@ -2723,8 +2702,8 @@ void post_element_force_calculate( void )
              VERSION_NORMAL ) ) {
           long int ge[DATA_ITEM_SIZE], ldum2=0, ok_g=0;
           double factor_d=0.;
-          db( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge, ddum,
-            ldum2, VERSION_NORMAL, GET );
+          db_get( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge,
+            ldum2 );
           geometry( inod, ddum3, ge, ok_g, factor_d, ddum3, rdum,
             ddum3, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
           if ( !ok_g ) ok_node = 0;
@@ -2749,16 +2728,15 @@ void post_element_force_calculate( void )
           if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
                VERSION_NORMAL ) ) {
             long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-            db( POST_ELEMENT_FORCE_NUMBER, ipef, nums, ddum,
-              length_nums, VERSION_NORMAL, GET );
+            db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
+              length_nums );
             for ( i=0; i<length_nums; i++ )
               if ( nums[i]==ielem ) ok_num = 1;
             if ( !ok_num ) continue;
           }
 
           // the element group restriction (manual 6.931)
-          db( ELEMENT_GROUP, ielem, &element_group, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, ielem, &element_group, ldum );
           if ( ngrp>0 ) {
             long int ok_grp = 0;
             for ( igroup=0; igroup<ngrp; igroup++ )
@@ -2767,8 +2745,7 @@ void post_element_force_calculate( void )
           }
 
           el = get_new_int(DATA_ITEM_SIZE);
-          db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL,
-            GET );
+          db_get( ELEMENT, ielem, el, length_el );
           nnol = length_el - 1;
           name = el[0];
           node_in = -1;
@@ -2837,8 +2814,7 @@ void post_element_force_calculate( void )
       // Professional 02-08-2026 force16/post7 record)
       res[0] *= fac;
       length = 1;
-      db( POST_ELEMENT_FORCE_RESULT, ipef, idum, res, length,
-        VERSION_NORMAL, PUT );
+      db_put( POST_ELEMENT_FORCE_RESULT, ipef, res, length );
       continue;
     }
 
@@ -2851,8 +2827,8 @@ void post_element_force_calculate( void )
            POST_ELEMENT_FORCE_GEOMETRY, ipef, VERSION_NORMAL ) ) {
         long int ge[DATA_ITEM_SIZE], ldum2=0, ok_g=0;
         double factor_d=0.;
-        db( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge, ddum,
-          ldum2, VERSION_NORMAL, GET );
+        db_get( POST_ELEMENT_FORCE_GEOMETRY, ipef, ge,
+          ldum2 );
         geometry( inod, ddum3, ge, ok_g, factor_d, ddum3, rdum,
           ddum3, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
         if ( !ok_g ) pef_node_ok[inod] = 0;
@@ -2893,15 +2869,14 @@ void post_element_force_calculate( void )
       if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
            VERSION_NORMAL ) ) {
         long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-        db( POST_ELEMENT_FORCE_NUMBER, ipef, nums, ddum,
-          length_nums, VERSION_NORMAL, GET );
+        db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
+          length_nums );
         for ( i=0; i<length_nums; i++ )
           if ( nums[i]==ielem ) ok_num = 1;
         if ( !ok_num ) continue;
       }
 
-      db( ELEMENT_GROUP, ielem, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, ielem, &element_group, ldum );
       if ( ngrp>0 ) {
         long int ok_grp = 0;
         for ( igroup=0; igroup<ngrp; igroup++ )
@@ -2910,7 +2885,7 @@ void post_element_force_calculate( void )
       }
 
       el = get_new_int(DATA_ITEM_SIZE);
-      db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length_el );
       nnol = length_el - 1;
       name = el[0];
       for ( inol=0; inol<nnol; inol++ ) {
@@ -2957,8 +2932,7 @@ void post_element_force_calculate( void )
       // An axisymmetric 2D group takes the pol() path for every element
       // (the ring forces with the hoop term; the quad helper has none).
       long int pef_axisym = -NO;
-      db( GROUP_AXISYMMETRIC, element_group, &pef_axisym, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &pef_axisym, ldum );
       long int pef_tensor = ( ndim==2 ?
         ( ( name==-QUAD4 || name==-QUAD9 ) && pef_axisym!=-YES ) :
         ( name==-HEX8 || name==-HEX27 ) );
@@ -2992,7 +2966,7 @@ void post_element_force_calculate( void )
         name==-SPRING2 || pef_beam || pef_contact );
       if ( pef_iface ) {
         el = get_new_int(DATA_ITEM_SIZE);
-        db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL, GET );
+        db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           if ( pef_node_ok[el[1+inol]] ) {
             if ( pef_minus ) pef_has_minus = 1;
@@ -3024,8 +2998,7 @@ void post_element_force_calculate( void )
         double pef_f = 0., pef_dir[MDIM];
         array_set( pef_dir, 0., MDIM );
         if ( name==-TRUSS || name==-TRUSSBEAM ) {
-          db( ELEMENT_TRUSS_FORCE, ielem, idum, &pef_f, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_TRUSS_FORCE, ielem, &pef_f, ldum );
           for ( i=0; i<ndim; i++ )
             pef_dir[i] = coords[1*MDIM+i] - coords[0*MDIM+i];
           if ( !array_normalize( pef_dir, ndim ) ) pef_f = 0.;
@@ -3036,20 +3009,16 @@ void post_element_force_calculate( void )
           double csf[MDIM], csd[MDIM*MDIM];
           array_set( csf, 0., MDIM );
           array_set( csd, 0., MDIM*MDIM );
-          db( ELEMENT_CONTACTSPRING_FORCE, ielem, idum, csf, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          db( ELEMENT_CONTACTSPRING_DIRECTION, ielem, idum, csd, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_CONTACTSPRING_FORCE, ielem, csf, ldum );
+          db_get_if_exists( ELEMENT_CONTACTSPRING_DIRECTION, ielem, csd, ldum );
           for ( idim=0; idim<ndim; idim++ )
             for ( long int kdim=0; kdim<MDIM; kdim++ )
               pef_dir[idim] += csf[kdim]*csd[kdim*MDIM+idim];
           pef_f = 1.;
         }
         else if ( !pef_beam ) {
-          db( ELEMENT_SPRING_FORCE, ielem, idum, &pef_f, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          db( ELEMENT_SPRING_DIRECTION, ielem, idum, pef_dir, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_SPRING_FORCE, ielem, &pef_f, ldum );
+          db_get_if_exists( ELEMENT_SPRING_DIRECTION, ielem, pef_dir, ldum );
         }
         double *nf = ( pef_minus ? node_force_minus : node_force );
         // beam part: the local end forces and moments
@@ -3063,10 +3032,8 @@ void post_element_force_calculate( void )
           array_set( pef_fm, 0., 12 );
           array_set( pef_axes, 0., 9 );
           pef_axes[0] = pef_axes[4] = pef_axes[8] = 1.;
-          db( ELEMENT_BEAM_FORCE_MOMENT, ielem, idum, pef_fm, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
-          db( ELEMENT_BEAM_DIRECTION, ielem, idum, pef_axes, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_BEAM_FORCE_MOMENT, ielem, pef_fm, ldum );
+          db_get_if_exists( ELEMENT_BEAM_DIRECTION, ielem, pef_axes, ldum );
           for ( long int iblk=0; iblk<4; iblk++ ) {
             for ( idim=0; idim<3; idim++ ) {
               for ( long int jdim=0; jdim<3; jdim++ )
@@ -3077,7 +3044,7 @@ void post_element_force_calculate( void )
         }
         double *nm = ( pef_minus ? node_moment_minus : node_moment );
         el = get_new_int(DATA_ITEM_SIZE);
-        db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL, GET );
+        db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
           double sgn = ( name==-SPRING1 ? -1. : ( inol==0 ? 1. : -1. ) );
@@ -3154,8 +3121,7 @@ void post_element_force_calculate( void )
         // moment1=-100000 exact with this sign convention)
         double *nf = ( pef_minus ? node_force_minus : node_force );
         el = get_new_int(DATA_ITEM_SIZE);
-        db( ELEMENT, ielem, el, ddum, length_el, VERSION_NORMAL,
-          GET );
+        db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
           for ( idim=0; idim<ndim; idim++ )
@@ -3230,8 +3196,7 @@ void post_element_force_calculate( void )
       res[2] = res[3];
       length = 3;
     }
-    db( POST_ELEMENT_FORCE_RESULT, ipef, idum, res, length,
-      VERSION_NORMAL, PUT );
+    db_put( POST_ELEMENT_FORCE_RESULT, ipef, res, length );
   }
 
   // refresh the previous-step velocity snapshot for the _inertia shares of

@@ -14,7 +14,9 @@ What the script does, mechanically:
      `type[X] = ...;` / `data_length[X] = expr;` / `fixed_length[X] = ...;`
      from database.cc. Run-time lengths (ndim, nuknwn, ...) are evaluated at
      their upper bound (ndim = MDIM, nuknwn = MUKNWN, ...).
-  2. For every db(...) call with a literal record name and a reading task
+  2. For every db(...) call (and every C209 typed call db_get /
+     db_get_if_exists / db_get_check / db_put, read as the db() call it
+     forwards to) with a literal record name and a reading task
      (GET, GET_IF_EXISTS, GET_AND_CHECK), it takes the buffer argument the
      record type selects (ival or dval), resolves its size from the nearest
      preceding local declaration in the same function (`name[N]` -> N,
@@ -304,6 +306,11 @@ def decl_size(name, text, fstart, pos, const, sig):
     return None, 'not found (global/macro)'
 
 
+# C209: the typed functions over db() (tochnog.h) and the task they run
+TYPED_DB = {'db_get': 'GET', 'db_get_if_exists': 'GET_IF_EXISTS',
+            'db_get_check': 'GET_AND_CHECK', 'db_put': 'PUT'}
+
+
 def scan(repo):
     const = Const(repo)
     dtype, dlen, fixed = read_database(repo, const)
@@ -322,12 +329,21 @@ def scan(repo):
         for fname, fs, fe in functions(text):
             sig = text[max(0, fs - 1500):fs]
             sig = sig[sig.rfind(fname + '('):] if fname + '(' in sig else ''
-            for m in re.finditer(r'\b(db|get_group_data|array_\w+|' + '|'.join(CALLEE_CONTRACT) + r')\s*\(', text[fs:fe]):
+            for m in re.finditer(r'\b(db_get_if_exists|db_get_check|db_get|db_put|db|get_group_data|array_\w+|' + '|'.join(CALLEE_CONTRACT) + r')\s*\(', text[fs:fe]):
                 call = m.group(1)
                 p = fs + m.start()
                 args, _ = split_args(text, fs + m.end() - 1)
                 if args is None:
                     continue
+                if call in TYPED_DB:
+                    # C209 typed access: (item, index, value, length[,
+                    # version]) has the contract of db() with the value
+                    # pointer in the slot the record type selects
+                    if len(args) not in (4, 5):
+                        continue
+                    args = [args[0], args[1], args[2], args[2], args[3],
+                            'VERSION_NORMAL', TYPED_DB[call]]
+                    call = 'db'
                 if call == 'db':
                     if len(args) != 7:
                         continue

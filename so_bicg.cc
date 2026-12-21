@@ -123,13 +123,12 @@ template <class F> static void bicg_csr_visit_element( long int element,
   long int i=0, element_group=0, ldum=0, length=0, use_element_matrix=0,
     use_group_matrix=0;
   long int *unk=NULL;
-  double ddum[1], *val=NULL;
+  double *val=NULL;
 
   if ( db_active_index( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL ) )
     use_element_matrix = 1;
   else if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL ) )
       use_group_matrix = 1;
   }
@@ -172,7 +171,6 @@ static long int bicg_csr_build( void )
 {
   long int n = solve_nlocal, max_element=-1, max_node=-1, element=0,
     inod=0, ipuknwn=0, k=0, nthread=1, ldum=0, ok=1;
-  double ddum[1];
 
   bicg_csr_on = 0;
   if ( n<=0 ) return 0;
@@ -181,7 +179,7 @@ static long int bicg_csr_build( void )
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   if ( max_element<0 || max_node<0 ) return 0;
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   bicg_csr_nblock = ( nthread>1 ) ? nthread : 1;
 
   long int nnode = 1 + max_node;
@@ -377,9 +375,8 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
 
 {
   long int n = solve_nlocal, i=0, ithread=0, nthread=1, ldum=0;
-  double ddum[1];
 
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   if ( !solve_iterative_bicg_use_cg )
     array_set( Ad2_thread, 0., nthread*n );
   bicg_csr_Ad1 = Ad1; bicg_csr_Ad2 = Ad2;
@@ -410,10 +407,10 @@ long int solve_iterative_bicg( void )
 {
   long int icontrol=0, iter=0, max_iter=0, ilocal=0, nthread=0, ready=0, 
     max_node=0, succesful=1, print_solver=-NO, length=0, ldum=0, 
-    swit=0, idum[1], bicg_stop=-YES, ldum_bs=0;
+    swit=0, bicg_stop=-YES, ldum_bs=0;
   double error=0., alpha=0., beta=0., dAd=0., check_error=0.,
    bicg_error_minimum=1.e-16, size_r1r2=0., initial_error=0., 
-   bicg_error=1.e-14, ddum[1], ddum_bs[1], norm_b=0., real_residual=0.,
+   bicg_error=1.e-14, norm_b=0., real_residual=0.,
    *r1=NULL, *r2=NULL, *Ad1=NULL, *Ad2=NULL, *p_tmp=NULL, *residue=NULL;
 
   swit = set_swit(-1,-1,"solve_iterative_bicg");
@@ -421,10 +418,9 @@ long int solve_iterative_bicg( void )
   if ( swit ) pri( "In routine SOLVE_ITERATIVE_BICG" );
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
-  db( PRINT_SOLVER, 0, &print_solver, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
+  db_get_if_exists( PRINT_SOLVER, 0, &print_solver, ldum );
 
     // r1, r2 vectors
   r1 = get_new_dbl( solve_nlocal );
@@ -490,12 +486,12 @@ long int solve_iterative_bicg( void )
        !db_active_index( OPTIONS_SOLVER_BICG_ERROR_MINIMUM, 0,
          VERSION_NORMAL ) )
     mpc_elim_tighten = 1;
-  db( CONTROL_OPTIONS_SOLVER_BICG_ERROR, icontrol, idum, &bicg_error,
-	  ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_OPTIONS_SOLVER_BICG_ERROR, icontrol, &bicg_error,
+	  ldum );
   // solver_bicg_error (manual Professional 6.1048): the global record
   // overwrites the per-control one
-  db( SOLVER_BICG_ERROR, 0, idum, &bicg_error,
-	  ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( SOLVER_BICG_ERROR, 0, &bicg_error,
+	  ldum );
 
   // DIAG-SOLVE-MIXTO §21 (dev/solve-map): the §16 energy-consistent tie
   // elimination turns the staggered momentum iteration into a map whose
@@ -549,10 +545,10 @@ long int solve_iterative_bicg( void )
     // the round-off floor eps*|A|*|x| below.
   if ( !mpc_elim_tighten ) {
     long int has_min = 0;
-    if ( db( OPTIONS_SOLVER_BICG_ERROR_MINIMUM, 0, idum, &bicg_error_minimum,
-           ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) has_min = 1;
-    if ( db( CONTROL_OPTIONS_SOLVER_BICG_ERROR_MINIMUM, icontrol, idum,
-           &bicg_error_minimum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+    if ( db_get_if_exists( OPTIONS_SOLVER_BICG_ERROR_MINIMUM, 0, &bicg_error_minimum,
+           ldum ) ) has_min = 1;
+    if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_BICG_ERROR_MINIMUM, icontrol,
+           &bicg_error_minimum, ldum ) )
       has_min = 1;
     if ( !has_min ) bicg_error_minimum = 0.;
     eps_stop = 0.;
@@ -573,13 +569,10 @@ long int solve_iterative_bicg( void )
     // index, so a record with the timestep's own index is honoured here
     // (deliberate divergence); the index-0 fallback keeps Professional
     // inputs that rely on `control_solver_bicg_stop 0 ...` unchanged.
-  db( SOLVER_BICG_STOP, 0, &bicg_stop,
-    ddum_bs, ldum_bs, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_SOLVER_BICG_STOP, 0, &bicg_stop,
-    ddum_bs, ldum_bs, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( SOLVER_BICG_STOP, 0, &bicg_stop, ldum_bs );
+  db_get_if_exists( CONTROL_SOLVER_BICG_STOP, 0, &bicg_stop, ldum_bs );
   if ( icontrol!=0 )
-    db( CONTROL_SOLVER_BICG_STOP, icontrol, &bicg_stop,
-      ddum_bs, ldum_bs, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_SOLVER_BICG_STOP, icontrol, &bicg_stop, ldum_bs );
 
     // the velocity/temperature/pressure system assembled by the GNU is
     // symmetric when every element matrix is symmetric (the diagonal
@@ -588,8 +581,7 @@ long int solve_iterative_bicg( void )
   {
     long int matrix_symmetric = -NO;
     long int measured_symmetric = solve_iterative_bicg_symmetric( );
-    db( SOLVER_MATRIX_SYMMETRIC, 0, &matrix_symmetric, ddum_bs, ldum_bs,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( SOLVER_MATRIX_SYMMETRIC, 0, &matrix_symmetric, ldum_bs );
     if ( matrix_symmetric==-YES ) {
       // solver_matrix_symmetric -yes (manual Professional 6.1052): the
       // matrices are symmetrized IF NEEDED so that a symmetric equation
@@ -806,8 +798,8 @@ long int solve_iterative_bicg( void )
     }
   }
   length = 1;
-  db( GLOBAL_SOLVER_ITERATIONS, 0, &iter, ddum, length, VERSION_NORMAL, PUT );
-  db( GLOBAL_SOLVER_ERROR, 0, idum, &error, length, VERSION_NORMAL, PUT );
+  db_put( GLOBAL_SOLVER_ITERATIONS, 0, &iter, length );
+  db_put( GLOBAL_SOLVER_ERROR, 0, &error, length );
   if ( print_solver==-YES ) {
     pri( "initial error", initial_error );
     pri( "check error", check_error );
@@ -876,7 +868,7 @@ long int solve_iterative_bicg_symmetric( void )
     ipuknwn=0, jpuknwn=0, m=0, indx=0, length_el=0, nnol=0, ii=0, jj=0,
     symmetric=1, pos_i=0, pos_j=0;
   long int *element_matrix_unknowns=NULL, *el=NULL, *node_pos=NULL;
-  double ddum[1], *element_matrix_values=NULL, *dense=NULL,
+  double *element_matrix_values=NULL, *dense=NULL,
     maxabs=0., asym=0., rel=0., scale=0., val_i=0., val_j=0.;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -891,8 +883,7 @@ long int solve_iterative_bicg_symmetric( void )
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     use_element_matrix = 0; use_group_matrix = 0;
     if ( db_active_index( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL ) )
       use_element_matrix = 1;
@@ -900,7 +891,7 @@ long int solve_iterative_bicg_symmetric( void )
       use_group_matrix = 1;
     if ( !use_element_matrix && !use_group_matrix ) continue;
 
-    db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length_el );
     nnol = length_el - 1;
     for ( inol=0; inol<nnol; inol++ )
       node_pos[el[1+inol]] = inol;
@@ -971,7 +962,7 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
 {
   long int inod=0, max_node=0, ilocal=0, iglobal=0, ipuknwn=0,
     ithread=0, nthread=0, swit=0, ldum=0;
-  double ddum[1], *node_lhside=NULL;
+  double *node_lhside=NULL;
 
   swit = set_swit(-1,-1,"solve_iterative_bicg_sys");
   if ( swit ) pri( "In routine SOLVE_ITERATIVE_BICG" );
@@ -982,7 +973,7 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
     return;
   }
 
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   array_set( Ad1_thread, 0., nthread*solve_nlocal );
   array_set( Ad2_thread, 0., nthread*solve_nlocal );
   array_set( p_thread, 0., nthread*solve_nlocal );
@@ -1071,14 +1062,13 @@ void solve_iterative_bicg_element( long int element, long int ithread )
      indx1=0, indx2=0, element_group=0, ldum=0, element_matrix_values_length=0, 
      use_element_matrix=0, use_group_matrix=0;
   long int *element_matrix_unknowns=NULL;
-  double ddum[1], *element_matrix_values=NULL;
+  double *element_matrix_values=NULL;
 
   if ( db_active_index( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL ) )
     use_element_matrix = 1;
   else {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       if ( db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL ) )
         use_group_matrix = 1;
     }

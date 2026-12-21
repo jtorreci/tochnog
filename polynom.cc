@@ -71,11 +71,11 @@ static thread_local double pol_iso_used[MPOINT*MDIM];
 double integration_reduced_factor( long int element_group )
 
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double factor=10.;
 
-  db( GROUP_INTEGRATION_METHOD_REDUCED_FACTOR, element_group, idum, &factor,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_INTEGRATION_METHOD_REDUCED_FACTOR, element_group, &factor,
+    ldum );
   if ( !( factor>0. ) )
     db_error( GROUP_INTEGRATION_METHOD_REDUCED_FACTOR, element_group );
   return factor;
@@ -209,7 +209,7 @@ void pol( long int element, long int element_group,
     integration_method=-GAUSS, integration_points=-MINIMAL;
   double detj=0., radius=0., fac=0., L1=0., L2=0., L3=0., L4=0.,
     reduced_iso=0.,
-    ddum[1], iso[MPOINT], xi[MPOINT], 
+    iso[MPOINT], xi[MPOINT], 
     eta[MPOINT], zeta[MPOINT], weight_iso[MPOINT], 
     weight_xi[MPOINT], weight_eta[MPOINT], weight_zeta[MPOINT], 
     xj[MDIM*MDIM], h_xi[MNOL], p_xi[MNOL], 
@@ -223,13 +223,12 @@ void pol( long int element, long int element_group,
   lumped_hrz_active = 0;
   pol_method_used = 0;
 
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
 
   if ( name==-TRIA3 ) {
     nnol = 3; 
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points, 
+      ldum );
     if ( integration_points==-NORMAL ) integration_points = -MINIMAL;
     // C83 (F4 T6f, 2026-10-16): an axisymmetric tria3 keeps the -maximal
     // rule (3 points at the nodes) unless a node lies on the symmetry
@@ -303,8 +302,8 @@ void pol( long int element, long int element_group,
     double tri4[4][3] = { {1./3.,1./3.,-27./48.}, {0.6,0.2,25./48.},
       {0.2,0.6,25./48.}, {0.2,0.2,25./48.} };
     integration_points = -MAXIMAL;
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points, 
+      ldum );
     if ( integration_points==-MINIMAL ) npoint = 4;
     else npoint = 7;
     stress_recovery_gauss = 1;
@@ -363,8 +362,8 @@ void pol( long int element, long int element_group,
     // bar2, tria3 and tet4), so only an explicit -minimal selects the
     // 2-point rule below.
     integration_points = -MAXIMAL;
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points,
+      ldum );
     nnol = 6;
     npoint = 6;   // 2 Gauss zeta-levels x 3 area points
     // C76 (F4 T6f, 2026-10-16): -minimal = 2 points, the triangle centroid
@@ -708,8 +707,8 @@ void pol( long int element, long int element_group,
     }
   }
   else if ( name==-TET4 ) {
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points, 
+      ldum );
     if ( axisymmetric==-YES ) integration_points = -MINIMAL;
     if ( integration_points==-NORMAL ) integration_points = -MINIMAL;
     nnol = 4; 
@@ -784,8 +783,8 @@ void pol( long int element, long int element_group,
       db_error( GROUP_INTEGRATION_POINTS, element_group );
   }
   else if ( name==-TET10 ) {
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points, 
+      ldum );
     // C31 (F4 T4, 2026-10-09): Keast 5-point rule (degree 3), the rule of
     // the Professional 02-08-2026: the centroid with weight -4/5 and the
     // four points (1/2,1/6,1/6,1/6) with weight 9/20 (normalised to a
@@ -887,10 +886,10 @@ void pol( long int element, long int element_group,
     // and the quad9 with 3x3 Gauss (the default rule below); the 1-point
     // rule made the hoop term element-constant (axisym2 ring 1.000e-3 vs
     // analytic/Pro 1.0498e-3) and left the quad4 hourglass modes free.
-    db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_INTEGRATION_METHOD, element_group, &integration_method, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points, 
+      ldum );
+    db_get_if_exists( GROUP_INTEGRATION_METHOD, element_group, &integration_method, 
+      ldum );
     // group_element_selective_reduced_integration (SRI, Hughes): for the
     // bilinear quad4 and the trilinear hex8 with the keyword active the
     // FULL rule becomes the classic Gauss rule (2x2 / 2x2x2; the
@@ -1397,9 +1396,9 @@ void element_intpnt_set( void )
 
 {
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
-    length=0, npoint=0, method=0, inol=0, ldum=0, idum[1],
+    length=0, npoint=0, method=0, inol=0, ldum=0, 
     el[1+MNOL], is_interface=0, axisymmetric=-NO, ip=0, idim=0;
-  double ddum[1], save_shape_factor=check_element_shape_factor,
+  double save_shape_factor=check_element_shape_factor,
     coord[MNOL*MDIM], iso[MPOINT*MDIM], xp[MPOINT*MDIM], detf[MPOINT],
     u[MNOL*MDIM], node_dof[MUKNWN], average[MUKNWN];
 
@@ -1413,12 +1412,11 @@ void element_intpnt_set( void )
   check_element_shape_factor = 0.;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     name = el[0];
     nnol = length - 1;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     is_interface = db_active_index( GROUP_INTERFACE, element_group,
       VERSION_NORMAL );
       // ELEMENT-INTPNT-DOF-ZERO-RECORD: no element_intpnt_* record for an
@@ -1430,8 +1428,7 @@ void element_intpnt_set( void )
     }
     else if ( !element_intpnt_supported( name, nnol ) ) continue;
     for ( inol=0; inol<nnol; inol++ )
-      db( NODE, el[1+inol], idum, &coord[inol*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE, el[1+inol], &coord[inol*ndim], ldum );
     if ( !is_interface ) {
       pol( element, element_group, name, nnol, coord, coord, npoint, h,
         old_d, new_d, new_b, volume );
@@ -1439,17 +1436,14 @@ void element_intpnt_set( void )
       array_move( pol_iso_used, iso, npoint*ndim );
     }
     length = 1;
-    db( ELEMENT_INTPNT_METHOD, element, &method, ddum, length,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_INTPNT_NPOINT, element, &npoint, ddum, length,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT_INTPNT_METHOD, element, &method, length );
+    db_put( ELEMENT_INTPNT_NPOINT, element, &npoint, length );
     length = npoint*ndim;
-    db( ELEMENT_INTPNT_ISO_COORD, element, idum, iso, length,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT_INTPNT_ISO_COORD, element, iso, length );
     length = npoint*nnol;
       // variable_length item: more than DATA_ITEM_SIZE values allowed
       // (hex27 3x3x3: 729), as the Professional (INTPNT-H-LENGTH)
-    db( ELEMENT_INTPNT_H, element, idum, h, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_INTPNT_H, element, h, length );
       // without unknowns the Professional writes no element_intpnt_*
       // record; the GNU keeps only the four rule records it wrote before
     if ( nuknwn==0 ) continue;
@@ -1463,17 +1457,16 @@ void element_intpnt_set( void )
       }
     }
     length = npoint*ndim;
-    db( ELEMENT_INTPNT_COORD, element, idum, xp, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_INTPNT_COORD, element, xp, length );
 
       // element_intpnt_detf (not for interfaces, as the Professional):
       // 1 + div u (+ u_r/r axisymmetric), the linear volume ratio the
       // Professional 02-08-2026 writes (measured on a distorted quad4)
     if ( !is_interface ) {
       axisymmetric = -NO;
-      db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
       for ( inol=0; inol<nnol && materi_displacement; inol++ ) {
-        db( NODE_DOF, el[1+inol], idum, node_dof, ldum, VERSION_NORMAL, GET );
+        db_get( NODE_DOF, el[1+inol], node_dof, ldum );
         for ( idim=0; idim<ndim; idim++ )
           u[inol*ndim+idim] = node_dof[dis_indx+idim*nder];
       }
@@ -1491,8 +1484,7 @@ void element_intpnt_set( void )
         }
       }
       length = npoint;
-      db( ELEMENT_INTPNT_DETF, element, idum, detf, length,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_INTPNT_DETF, element, detf, length );
     }
 
       // element_intpnt_dof_average: plain mean over the points of
@@ -1508,8 +1500,7 @@ void element_intpnt_set( void )
       }
     }
     length = nuknwn;
-    db( ELEMENT_INTPNT_DOF_AVERAGE, element, idum, average, length,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT_INTPNT_DOF_AVERAGE, element, average, length );
   }
   check_element_shape_factor = save_shape_factor;
 

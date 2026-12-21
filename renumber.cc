@@ -66,7 +66,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
   new_element_number = lowest_element;
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {
-      db( ELEMENT, element, ival, ddum, length, version, GET );
+      db_get( ELEMENT, element, ival, length, version );
       for ( inol=0; inol<length-1; inol++ ) {
         inod = ival[1+inol];
         tmp_node_number = new_node_numbers[inod];

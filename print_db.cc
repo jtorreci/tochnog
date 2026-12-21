@@ -40,7 +40,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     length_print_filter_index=0, max=0, index=0, end_of_data=0, ready=0, 
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
     initialization_values[DATA_ITEM_SIZE], *ival=NULL;
-  double ddum[1], *dval=NULL;
+  double *dval=NULL;
   char str[MCHAR], filename[MCHAR];
 
   set_swit(-1,-1,"print_database");
@@ -69,8 +69,8 @@ void print_database( long int icontrol, long int version, long int data_number )
     intpnt_set_active = 0;
   }
 
-  db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
-    ninitia, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, 
+    ninitia );
 
   if ( separate_task==-SEPARATE_INDEX )
     snprintf( filename, MCHAR, "%s_%ld.dbs", data_file_base, icontrol );
@@ -99,8 +99,8 @@ void print_database( long int icontrol, long int version, long int data_number )
 
   print_filter_index[0] = -ALL; length_print_filter_index = 1;
   if ( icontrol!=-1 ) {
-    if ( !db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-        length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+        length_print_filter_index ) ) {
     }
   }
 
@@ -283,18 +283,18 @@ void print_partialname( long int icontrol, long int version,
     length_print_filter_index=0, max=0, index=0, end_of_data=0, ready=0, 
     test=0, ninitia=0, print_filter_index[DATA_ITEM_SIZE],
     initialization_values[DATA_ITEM_SIZE], *int_data=NULL;
-  double ddum[1], *dval=NULL;
+  double *dval=NULL;
   char prefix[MCHAR];
 
   set_swit(-1,-1,"print_partialname");
 
-  db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
-    ninitia, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, 
+    ninitia );
 
   print_filter_index[0] = -ALL; length_print_filter_index = 1;
   if ( icontrol!=-1 ) {
-    db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-      length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+      length_print_filter_index );
   }
 
   while ( !ready ) {

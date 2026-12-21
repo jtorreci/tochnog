@@ -29,7 +29,7 @@ void hyperelasticity( long int gr, long int element,
 
 {
   long int hyper_stiffness=-YES, swit=0, ldum=0;
-  double ddum[1], new_stress[MDIM*MDIM];
+  double new_stress[MDIM*MDIM];
 
   swit = set_swit(element,-1,"hyperelasticity");
   (void)swit;
@@ -80,8 +80,8 @@ void hyperelasticity( long int gr, long int element,
 
   if ( hyper_stress( gr, element, memory, unknowns, epe, new_stress ) ) {
     array_move( new_stress, sig, MDIM*MDIM );
-    db( GROUP_MATERI_HYPER_STIFFNESS, gr, &hyper_stiffness, ddum, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_HYPER_STIFFNESS, gr, &hyper_stiffness, 
+      ldum );
     if ( hyper_stiffness==-YES ) 
       hyper_Cmat( gr, element, memory, unknowns, epe, Chyper );
   }

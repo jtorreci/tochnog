@@ -24,10 +24,10 @@ void create_element( long int old_element, long int new_element,
   long int el[], long int length_el, long int version_from, long int version_to )
 
 {
-  long int idat=0, data_class=0, length=0, idum[1], *ival=NULL,
+  long int idat=0, data_class=0, length=0, *ival=NULL,
   	mnolnuknwn=npointmax*nuknwn, zero=0, one=1,
         length_nei=1+npointmax*ndim+npointmax+2;
-  double ddum[1], *dval=NULL, *tmp_element_dof=NULL, *dworknei=NULL;
+  double *dval=NULL, *tmp_element_dof=NULL, *dworknei=NULL;
 
   ival = get_new_int(DATA_ITEM_SIZE);
   dval = get_new_dbl(DATA_ITEM_SIZE);
@@ -43,7 +43,7 @@ void create_element( long int old_element, long int new_element,
     if ( data_class==ELEMENT && db_version(idat,version_from) &&
          db_version(idat,version_to) ) {
       if ( idat==ELEMENT )
-        db( ELEMENT, new_element, el, ddum, length_el, version_to, PUT );
+        db_put( ELEMENT, new_element, el, length_el, version_to );
       else if ( db_active_index( idat, old_element, version_from ) 
       	&& idat!=ELEMENT_INTPNT_DOF && idat!=ELEMENT_DOF_INITIALISED
 	&& idat!=ELEMENT_DOF // F5 V5: nodal output of the old element only
@@ -59,13 +59,13 @@ void create_element( long int old_element, long int new_element,
             whole.assign( src, src+length );
           }
           else
-            db( idat, old_element, idum, whole.data(), length, version_from, GET );
-          db( idat, new_element, idum, whole.data(), length, version_to, PUT );
+            db_get( idat, old_element, whole.data(), length, version_from );
+          db_put( idat, new_element, whole.data(), length, version_to );
         }
         else {
           std::vector<long int> whole( length );
-          db( idat, old_element, whole.data(), ddum, length, version_from, GET );
-          db( idat, new_element, whole.data(), ddum, length, version_to, PUT );
+          db_get( idat, old_element, whole.data(), length, version_from );
+          db_put( idat, new_element, whole.data(), length, version_to );
         }
       }
     }
@@ -74,17 +74,17 @@ void create_element( long int old_element, long int new_element,
       // added for options_element_dof
       if ( idat==ELEMENT_INTPNT_DOF ) {
         if ( mnolnuknwn>0 )
-          db( idat, new_element, idum, tmp_element_dof, mnolnuknwn, version_to, PUT );
+          db_put( idat, new_element, tmp_element_dof, mnolnuknwn, version_to );
       }
       else if ( idat==ELEMENT_DOF_INITIALISED ) 
-        db( idat, new_element, &zero, ddum, one, version_to, PUT );
+        db_put( idat, new_element, &zero, one, version_to );
     }
 
     	//Problem with renumbering in print_gid. Updates NEI only if new mesh is generated
     if( version_from == VERSION_MACRO || version_from == VERSION_NORMAL || 
     	version_from == VERSION_NEW_MESH_TMP || version_from == VERSION_NEW_MESH_GENERATED ) {
          if ( data_class==ELEMENT && idat==NONLOCAL_ELEMENT_INFO ) {
-           db( idat, new_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+           db_put( idat, new_element, dworknei, length_nei );		
 	   nonlocal_first_set=0;
 	 }
      }
@@ -101,8 +101,8 @@ void create_node( long int old_nodes[], long int nnod, long int tmp_node_number,
 
 {
   long int inod=0, idat=0, data_class=0, length=0, 
-    present_in_all_old_nodes=0, idum[1], *ival=NULL;
-  double ddum[1], *dval=NULL;
+    present_in_all_old_nodes=0, *ival=NULL;
+  double *dval=NULL;
 
   for ( idat=0; idat<MDAT; idat++ ) {
     data_class = db_data_class( idat );
@@ -115,22 +115,22 @@ void create_node( long int old_nodes[], long int nnod, long int tmp_node_number,
       if ( present_in_all_old_nodes ) {
         length = db_len( idat, old_nodes[0], version_from );
         if      ( idat==NODE )
-          db( idat, tmp_node_number, idum, tmp_node, length, version_to, PUT );
+          db_put( idat, tmp_node_number, tmp_node, length, version_to );
         else if ( idat==NODE_DOF )
-          db( idat, tmp_node_number, idum, tmp_node_dof, length, version_to, PUT );
+          db_put( idat, tmp_node_number, tmp_node_dof, length, version_to );
         else if ( idat==NODE_START_REFINED )
-          db( idat, tmp_node_number, idum, tmp_node_start_refined, 
-            length, version_to, PUT );
+          db_put( idat, tmp_node_number, tmp_node_start_refined, 
+            length, version_to );
         else if ( idat==NODE_DOF_START_REFINED )
-          db( idat, tmp_node_number, idum, tmp_node_dof_start_refined, 
-            length, version_to, PUT );
+          db_put( idat, tmp_node_number, tmp_node_dof_start_refined, 
+            length, version_to );
         else if ( db_type(idat)==DOUBLE_PRECISION ) {
           dval = db_dbl( idat, old_nodes[0], version_from );
-          db( idat, tmp_node_number, idum, dval, length, version_to, PUT );
+          db_put( idat, tmp_node_number, dval, length, version_to );
         }
         else {
           ival = db_int( idat, old_nodes[0], version_from );
-          db( idat, tmp_node_number, ival, ddum, length, version_to, PUT );
+          db_put( idat, tmp_node_number, ival, length, version_to );
         }
       }
     }

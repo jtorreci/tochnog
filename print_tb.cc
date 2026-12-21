@@ -27,7 +27,7 @@ void print_tabular( long int icontrol )
   long int ldum=0, idum[1], nuknwn_=0, sig_indx=-1;
   long int *dof_label=NULL, *dof_scal_vec_mat=NULL;
   long int *old_node_numbers=NULL;
-  double ddum[1], coord[MDIM], *node_dof=NULL, time_current=0.;
+  double coord[MDIM], *node_dof=NULL, time_current=0.;
   char filename[MCHAR];
   std::string csv_file, sqlite_file;
 
@@ -39,14 +39,14 @@ void print_tabular( long int icontrol )
   old_node_numbers = get_new_int(max_node+1);
   renumbering( VERSION_PRINT, YES, 0, 0, old_node_numbers, idum );
   db_highest_index( NODE, max_node, VERSION_PRINT );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
   nder_ = nder;
   nuknwn_ = nuknwn;
 
   dof_label = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
   // stress tensor dof (if present) for derived magnitudes
   for ( i=0; i<nuknwn_; i++ )
@@ -100,7 +100,7 @@ void print_tabular( long int icontrol )
 
     for ( inod=0; inod<=max_node; inod++ ) {
       long int node_nr = old_node_numbers[inod];
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
       out << node_nr << "," << time_current;
       for ( i=0; i<nuknwn_; i++ ) {
@@ -155,7 +155,7 @@ void print_tabular( long int icontrol )
       sdb->exec(sql);
       for ( inod=0; inod<=max_node; inod++ ) {
         long int node_nr = old_node_numbers[inod];
-        db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+        db_get( NODE, inod, coord, ldum, VERSION_PRINT );
         double cz = ndim>2 ? coord[2] : 0.0;
         sprintf(sql,
           "INSERT OR REPLACE INTO coords (node,x,y,z) VALUES (%ld,%g,%g,%g);",

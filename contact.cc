@@ -36,19 +36,16 @@ static long int contact_geometry_get( long int itar, long int geom[],
 
 {
   long int ldum=0;
-  double ddum[1];
 
   swit = -NO;
   if ( db_active_index( CONTACT_GEOMETRY, itar, VERSION_NORMAL ) ) {
-    db( CONTACT_GEOMETRY, itar, geom, ddum, ldum, VERSION_NORMAL, GET );
-    db( CONTACT_GEOMETRY_SWITCH, itar, &swit, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get( CONTACT_GEOMETRY, itar, geom, ldum );
+    db_get_if_exists( CONTACT_GEOMETRY_SWITCH, itar, &swit, ldum );
     return 1;
   }
   if ( db_active_index( CONTACT_TARGET_GEOMETRY, itar, VERSION_NORMAL ) ) {
-    db( CONTACT_TARGET_GEOMETRY, itar, geom, ddum, ldum, VERSION_NORMAL, GET );
-    db( CONTACT_TARGET_GEOMETRY_SWITCH, itar, &swit, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( CONTACT_TARGET_GEOMETRY, itar, geom, ldum );
+    db_get_if_exists( CONTACT_TARGET_GEOMETRY_SWITCH, itar, &swit, ldum );
     return 1;
   }
   return 0;
@@ -94,10 +91,10 @@ void parallel_contact( void )
   // scoped to the control_timestep record with the same index.
   if ( any_contact_data ) {
     long int contact_apply = -YES, control_contact_apply = -YES, icontrol = 0;
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_APPLY, 0, &contact_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_CONTACT_APPLY, icontrol, &control_contact_apply, ddum,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( CONTACT_APPLY, 0, &contact_apply, ldum );
+    db_get_if_exists( CONTROL_CONTACT_APPLY, icontrol, &control_contact_apply,
+      ldum );
     if ( contact_apply==-NO || control_contact_apply==-NO ) return;
   }
 
@@ -145,12 +142,11 @@ void parallel_contact( void )
     swit = set_swit(-1,-1,"contact");
     if ( swit ) pri( "In routine CONTACT" );
 
-    db( NUMBER_ITERATIONS, 0, &iteration, ddum, ldum, VERSION_NEW, GET );
+    db_get( NUMBER_ITERATIONS, 0, &iteration, ldum, VERSION_NEW );
     // B1: per-direction fixed_in_space flag (options_mesh, set by top.cc)
     long int options_mesh_contact[MDIM]={0,0,0};
     array_set( options_mesh_contact, -FIXED_IN_SPACE, ndim );
-    db( OPTIONS_MESH, 0, options_mesh_contact, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( OPTIONS_MESH, 0, options_mesh_contact, ldum );
     // explicit prediction x + v*dtime: in the first iteration, and in
     // every iteration in a fixed_in_space direction without
     // displacements, where the stored node never moves (B1, C173)
@@ -165,18 +161,18 @@ void parallel_contact( void )
     // condif_temperature dof). Read both without allocating (this runs in a
     // parallel loop): if both records exist the Professional name wins.
     contact_heat_generation = 0.;
-    db( CONTACT_HEATGENERATION, 0, idum,
-      &contact_heat_generation, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_HEAT_GENERATION, 0, idum,
-      &contact_heat_generation, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_PENALTY_PRESSURE, 0, idum, 
-      &pressure_penalty, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_PENALTY_TEMPERATURE, 0, idum, 
-      &temperature_penalty, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_PENALTY_VELOCITY, 0, idum, 
-      &velocity_penalty, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_FRICTION, 0, idum, &contact_friction, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTACT_HEATGENERATION, 0,
+      &contact_heat_generation, ldum );
+    db_get_if_exists( CONTACT_HEAT_GENERATION, 0,
+      &contact_heat_generation, ldum );
+    db_get_if_exists( CONTACT_PENALTY_PRESSURE, 0, 
+      &pressure_penalty, ldum );
+    db_get_if_exists( CONTACT_PENALTY_TEMPERATURE, 0, 
+      &temperature_penalty, ldum );
+    db_get_if_exists( CONTACT_PENALTY_VELOCITY, 0, 
+      &velocity_penalty, ldum );
+    db_get_if_exists( CONTACT_FRICTION, 0, &contact_friction, 
+      ldum );
     // contact_plasti_friction phi c: Mohr-Coulomb friction on the contact
     // surface, max_fric = max(c + Fn*tan(phi), 0) (manual 6.104). Takes
     // precedence over the simple contact_friction mu*Fn.
@@ -185,11 +181,11 @@ void parallel_contact( void )
       contact_phi = ddum[0]; contact_c = ddum[1];
       plasti_friction_active = 1;
     }
-    db( CONTACT_STICK, 0, &contact_stick, ddum,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTACT_RELAXATION, 0, idum, &contact_relaxation, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+    db_get_if_exists( CONTACT_STICK, 0, &contact_stick,
+      ldum );
+    db_get_if_exists( CONTACT_RELAXATION, 0, &contact_relaxation, 
+      ldum );
+    db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
     if ( swit ) {
       pri( "pressure_penalty", pressure_penalty );
       pri( "temperature_penalty", temperature_penalty );
@@ -217,7 +213,7 @@ void parallel_contact( void )
       for ( itar=0; itar<contact_cache_n; itar++ ) {
         contact_cache_radius[itar] = -1.;   // -1: never skip
         if ( !db_active_index( ELEMENT, itar, VERSION_NORMAL ) ) continue;
-        db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, itar, el, length );
         name = el[0]; nnol = length - 1;
         if ( name!=-BAR2 && name!=-QUAD4 && name!=-TET4 && name!=-HEX8 &&
              !( name==-TRIA3 && ndim<3 ) ) continue;
@@ -226,7 +222,7 @@ void parallel_contact( void )
         for ( inol=0; inol<nnol; inol++ ) {
           inod = el[1+inol];
           new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-          db( NODE, inod, idum, &tar_coord[inol*ndim], ldum, VERSION_NEW, GET );
+          db_get( NODE, inod, &tar_coord[inol*ndim], ldum, VERSION_NEW );
           for ( idim=0; idim<ndim; idim++ ) {
             if ( materi_displacement ) tar_coord[inol*ndim+idim] +=
               new_node_dof[dis_indx+idim*nder];
@@ -253,7 +249,7 @@ void parallel_contact( void )
           break;
         else if ( db_active_index( NODE, icont, VERSION_NORMAL ) ) {
             // contacter coordinates
-          db( NODE, icont, idum, cont_coord, ldum, VERSION_NEW, GET );
+          db_get( NODE, icont, cont_coord, ldum, VERSION_NEW );
           new_node_dof = db_dbl( NODE_DOF, icont, VERSION_NEW );
           node_rhside = db_dbl( NODE_RHSIDE, icont, VERSION_NORMAL );
           for ( idim=0; idim<ndim; idim++ ) {
@@ -295,7 +291,7 @@ void parallel_contact( void )
                     continue;
                 }
                 if ( swit ) pri( "itar", itar );
-                db( ELEMENT, itar, el, ddum, length, VERSION_NORMAL, GET );
+                db_get( ELEMENT, itar, el, length );
                 name = el[0]; nnol = length - 1; 
                 if  ( name!=-BAR2 && name!=-TRIA3 && name!=-QUAD4 &&
                       name!=-TET4 && name!=-HEX8 ) {
@@ -308,8 +304,7 @@ void parallel_contact( void )
                 if ( db_active_index( CONTACT_TARGET_ELEMENT_GROUP, 0,
                     VERSION_NORMAL ) ) {
                   long int gr = 0, ngr = 0, found_gr = 0;
-                  db( ELEMENT_GROUP, itar, &gr, ddum, ldum,
-                    VERSION_NORMAL, GET_IF_EXISTS );
+                  db_get_if_exists( ELEMENT_GROUP, itar, &gr, ldum );
                   long int *tgr = db_int( CONTACT_TARGET_ELEMENT_GROUP, 0,
                     VERSION_NORMAL );
                   ngr = db_len( CONTACT_TARGET_ELEMENT_GROUP, 0,
@@ -325,8 +320,8 @@ void parallel_contact( void )
                 for ( inol=0; inol<nnol; inol++ ) {
                   inod = nodes[inol];
                   new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                  db( NODE, inod, idum, &tar_coord[inol*ndim], 
-                    ldum, VERSION_NEW, GET );
+                  db_get( NODE, inod, &tar_coord[inol*ndim], 
+                    ldum, VERSION_NEW );
                   for ( idim=0; idim<ndim; idim++ ) {
                     if ( materi_displacement ) tar_coord[inol*ndim+idim] += 
                       new_node_dof[dis_indx+idim*nder];
@@ -508,8 +503,8 @@ void parallel_contact( void )
                       for ( inol=0; inol<nnol_side; inol++ ) {
                         inod = nodes[side_nodes[inol]];
                         new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                        db( NODE, inod, idum, &tar_side_coord[inol*ndim], ldum, 
-                          VERSION_NEW, GET );
+                        db_get( NODE, inod, &tar_side_coord[inol*ndim], ldum, 
+                          VERSION_NEW );
                         for ( idim=0; idim<ndim; idim++ ) {
                           if ( materi_displacement ) 
                             tar_side_coord[inol*ndim+idim] +=

@@ -32,7 +32,6 @@ void nod_nod( long int version )
     el[1+MNOL], nodes[MNOL], *active_node=NULL, 
     **node_element=NULL, *length_node_element=NULL, *nelement=NULL, 
     **node_node=NULL, *length_node_node=NULL, *nnode=NULL, *int_ptr=NULL;
-  double ddum[1];
 
   swit = set_swit(-1,-1,"nod_nod");
   if ( swit ) pri( "In routine NOD_NOD" );
@@ -62,7 +61,7 @@ void nod_nod( long int version )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {
-      db( ELEMENT, element, el, ddum, length, version, GET );
+      db_get( ELEMENT, element, el, length, version );
       name = el[0];
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       array_set( &direct_neighbours[0][0], 0, MNOL*MNOL );
@@ -233,11 +232,11 @@ void nod_nod( long int version )
         delete_node( inod, version );
       else {
         length = nnode[inod];
-        if ( length>0 ) db( NODE_NODE, inod, node_node[inod], ddum, 
-          nnode[inod], version, PUT );
+        if ( length>0 ) db_put( NODE_NODE, inod, node_node[inod], 
+          nnode[inod], version );
         length = nelement[inod];
-        if ( length>0 ) db( NODE_ELEMENT, inod, node_element[inod], ddum, 
-          nelement[inod], version, PUT );
+        if ( length>0 ) db_put( NODE_ELEMENT, inod, node_element[inod], 
+          nelement[inod], version );
       }
     }
   }

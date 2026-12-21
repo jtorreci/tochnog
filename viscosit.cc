@@ -26,7 +26,7 @@ void viscous_stress( long int element, long int gr, double user_data[],
 {
   long int idim=0, jdim=0, ldum=0, group_materi_viscosity_user=-NO,
     group_materi_viscosity_heatgeneration=-NO;
-  double ddum[1], D[MDIM*MDIM];
+  double D[MDIM*MDIM];
 
   // control_materi_viscosity_apply -no (manual Professional 6.154):
   // ignore any viscosity in the input file for these timesteps
@@ -38,9 +38,8 @@ void viscous_stress( long int element, long int gr, double user_data[],
 
   get_group_data( GROUP_MATERI_VISCOSITY, gr, element,
     unknowns, &viscosity, ldum, GET_IF_EXISTS );
-  db( GROUP_MATERI_VISCOSITY_USER, gr, 
-    &group_materi_viscosity_user, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_VISCOSITY_USER, gr, 
+    &group_materi_viscosity_user, ldum );
   if ( group_materi_viscosity_user==-YES )
     user_viscosity( user_data, unknowns, viscosity );
 
@@ -55,9 +54,8 @@ void viscous_stress( long int element, long int gr, double user_data[],
 
   array_multiply( D, new_sig, 2.*viscosity, MDIM*MDIM );
 
-  if ( db( GROUP_MATERI_VISCOSITY_HEATGENERATION, gr, 
-      &group_materi_viscosity_heatgeneration, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( GROUP_MATERI_VISCOSITY_HEATGENERATION, gr, 
+      &group_materi_viscosity_heatgeneration, ldum ) ) {
     if ( group_materi_viscosity_heatgeneration==-YES )
       viscosity_heatgeneration = 2. * viscosity * array_inproduct( D, D, MDIM*MDIM );
   }

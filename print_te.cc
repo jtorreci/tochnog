@@ -36,16 +36,15 @@ void print_tecplot( long int ival[], long int end_of_calculation )
     ncalcul=0, ieigen=0, neigen=0, icontrol=0,
     swit=0, ldum=0, idum[1], *dof_label=NULL, *dof_principal=NULL,
     *el=NULL, *nodes=NULL, *plot_nodes=NULL;
-  double time_current=0., ddum[1], node[MDIM], 
+  double time_current=0., node[MDIM], 
     *control_eigen_values=NULL, *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   char outname[MCHAR], filename[MCHAR];
   static long int tecplot_printed=0, tecplot_started=0, tecplot_sequential=0;
   static double tecplot_time=0.;
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if      ( !end_of_calculation && ival[0]==-SEPARATE_INDEX ) {
     snprintf( filename, MCHAR, "%s_%04ld.plt", data_file_base, icontrol );
     new_file = 1;
@@ -66,8 +65,8 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   if ( new_file || ival[0]==-MESH ||
        !db_active_index( CONTROL_PRINT_TECPLOT_MESH, 0, VERSION_NORMAL ) ) {
     print_tecplot_new_mesh = -YES; length=1;
-    db( CONTROL_PRINT_TECPLOT_MESH, 0, &print_tecplot_new_mesh, ddum, 
-      length, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_TECPLOT_MESH, 0, &print_tecplot_new_mesh, 
+      length );
   }
 
     // tecplot wants sequential numbering starting from 1
@@ -99,10 +98,10 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_EIGEN_VALUES, 0, idum, control_eigen_values,
-    neigen, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
+    neigen );
 
   ieigen = ival[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_TECPLOT, icontrol );
@@ -126,7 +125,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
       }
     }
     if ( npuknwn>0 ) {
-      db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
       out << ", \"" << "mesh" << "\" ";
       for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
         iuknwn = ipuknwn*nder;
@@ -145,7 +144,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   }
 
     // zone header
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   out << "ZONE T=\"" << "t=" << time_current << "\"";
   if ( ndim==1 )
     out << ", F=POINT, I=" << number_of_nodes << "\n";
@@ -178,11 +177,11 @@ void print_tecplot( long int ival[], long int end_of_calculation )
       // C25: a node without the record prints zeros, not the previous
       // node's eigen values
       array_set( node_eigen, 0., DATA_ITEM_SIZE );
-      db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
       if ( print_tecplot_new_mesh==-YES ) {
-        db( NODE, inod, idum, node, ldum, VERSION_PRINT, GET );
+        db_get( NODE, inod, node, ldum, VERSION_PRINT );
         if ( ieigen>=0 ) {
-          db( NODE_EIGEN, inod, idum, node_eigen, ldum, VERSION_PRINT, GET );
+          db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
           for ( idim=0; idim<ndim; idim++ )
             node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
         }
@@ -216,7 +215,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   if ( ndim>1 && print_tecplot_new_mesh==-YES ) {
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_PRINT ) ) {
-        db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+        db_get( ELEMENT, element, el, length, VERSION_PRINT );
         name = el[0];
         nnol = length - 1; array_move( &el[1], nodes, nnol );
         if      ( name==-BAR2 ) {

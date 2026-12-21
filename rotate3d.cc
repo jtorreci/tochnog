@@ -497,11 +497,10 @@ static void r3_write_load( ofstream &out, long int idat )
 
 {
   long int index=0, max=0, l=0, j=0, ldum=0;
-  double ddum[1];
 
   std::vector<long int> princ( nuknwn>0 ? nuknwn : 1, -1 );
   if ( nuknwn>0 )
-    db( DOF_PRINCIPAL, 0, princ.data(), ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_PRINCIPAL, 0, princ.data(), ldum );
   db_max_index( idat, max, VERSION_NORMAL, GET );
   for ( index=0; index<=max; index++ ) {
     if ( !db_active_index( idat, index, VERSION_NORMAL ) ) continue;
@@ -742,11 +741,10 @@ static long int r3_intpnt_2d( long int ielem, long int name, long int group,
 
 {
   long int ldum=0, value=0;
-  double ddum[1];
 
   if ( nuknwn<1 ) return 0;
   value = -YES;
-  db( OPTIONS_ELEMENT_DOF, 0, &value, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &value, ldum );
   if ( value==-NO ) return 0;
   if ( db_active_index( GROUP_INTEGRATION_POINTS, group, VERSION_NORMAL ) ||
        db_active_index( GROUP_INTEGRATION_METHOD, group, VERSION_NORMAL ) )
@@ -876,9 +874,9 @@ void mesh_rotate_to_3d( long int icontrol )
 
 {
   long int i=0, k=0, inod=0, ielem=0, max_node=0, max_elem=0, nseg=1,
-    length=0, ldum=0, idum[1], el[1+MNOL], nnol=0, nel=0, ncopy=0,
+    length=0, ldum=0, el[1+MNOL], nnol=0, nel=0, ncopy=0,
     node_offset=0, elem_offset=0, idat=0, nfallback=0;
-  double angle=360., ddum[MDIM], co[MDIM], extent=0., tol=0.;
+  double angle=360., co[MDIM], extent=0., tol=0.;
   char main_file[MCHAR], mesh_file[MCHAR];
 
   if ( ndim!=2 )
@@ -889,10 +887,9 @@ void mesh_rotate_to_3d( long int icontrol )
   if ( beam_rotation )
     rotate3d_error( "beam_rotation cannot be swept", NULL );
 
-  db( CONTROL_MESH_ROTATE, icontrol, &nseg, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_ROTATE, icontrol, &nseg, ldum );
   if ( nseg<1 ) db_error( CONTROL_MESH_ROTATE, icontrol );
-  db( CONTROL_MESH_ROTATE_ANGLE, icontrol, idum, &angle, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_ROTATE_ANGLE, icontrol, &angle, ldum );
   if ( angle<=0. || angle>360. ) db_error( CONTROL_MESH_ROTATE_ANGLE, icontrol );
   // nseg segments over 360 degrees; the angle takes its share of them
   nel = (long int) floor( nseg*angle/360. + 0.5 );
@@ -918,13 +915,13 @@ void mesh_rotate_to_3d( long int icontrol )
   r3_geometry_next = 0;
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
-    db( NODE, inod, idum, co, length, VERSION_NORMAL, GET );
+    db_get( NODE, inod, co, length );
     for ( i=0; i<ndim; i++ ) extent = scalar_dmax( extent, fabs(co[i]) );
   }
   tol = ROTATE3D_EXTENT_TOL * scalar_dmax( extent, 1. );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
-    db( NODE, inod, idum, co, length, VERSION_NORMAL, GET );
+    db_get( NODE, inod, co, length );
     if ( co[0]<-tol )
       rotate3d_error( "a node lies at negative x (the sweep axis is y)", NULL );
     on_axis[inod] = ( fabs(co[0])<=tol );
@@ -946,8 +943,8 @@ void mesh_rotate_to_3d( long int icontrol )
   r3_label.assign( nuknwn>0 ? nuknwn : 1, 0 );
   r3_svm.assign( nuknwn>0 ? nuknwn : 1, 0 );
   if ( nuknwn>0 ) {
-    db( DOF_LABEL, 0, r3_label.data(), ddum, ldum, VERSION_NORMAL, GET );
-    db( DOF_SCAL_VEC_MAT, 0, r3_svm.data(), ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, r3_label.data(), ldum );
+    db_get( DOF_SCAL_VEC_MAT, 0, r3_svm.data(), ldum );
   }
   std::vector<Rotate3dDof> layout;
   rotate3d_layout( layout );
@@ -961,7 +958,7 @@ void mesh_rotate_to_3d( long int icontrol )
   auto write_node = [&]( long int item, long int n, long int kk ) {
     double c2[MDIM];
     long int len=0;
-    db( item, n, idum, c2, len, VERSION_NORMAL, GET );
+    db_get( item, n, c2, len );
     double t = kk*dt;
     mesh << db_name(item) << " " << node_k(n,kk) << " " << c2[0]*cos(t)
          << " " << c2[0]*sin(t) << " " << c2[1] << "\n";
@@ -969,7 +966,7 @@ void mesh_rotate_to_3d( long int icontrol )
   auto write_dof = [&]( long int item, long int n, long int kk ) {
     long int len=0;
     std::vector<double> v( nuknwn );
-    db( item, n, idum, v.data(), len, VERSION_NORMAL, GET );
+    db_get( item, n, v.data(), len );
     double t = kk*dt;
     mesh << db_name(item) << " " << node_k(n,kk);
     for ( size_t j=0; j<layout.size(); j++ )
@@ -994,7 +991,7 @@ void mesh_rotate_to_3d( long int icontrol )
   auto coord3 = [&]( long int n, long int kk, double x[3] ) {
     double c2[MDIM];
     long int len=0;
-    db( NODE, n, idum, c2, len, VERSION_NORMAL, GET );
+    db_get( NODE, n, c2, len );
     double t = kk*dt;
     x[0] = c2[0]*cos(t); x[1] = c2[0]*sin(t); x[2] = c2[1];
   };
@@ -1006,11 +1003,10 @@ void mesh_rotate_to_3d( long int icontrol )
   for ( k=0; k<nel; k++ ) {
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       nnol = length - 1;
       long int group = 0;
-      db( ELEMENT_GROUP, ielem, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, ielem, &group, ldum );
       long int *n2 = &el[1], naxis = 0, axis[MNOL];
       for ( i=0; i<nnol; i++ ) {
         axis[i] = on_axis[n2[i]];
@@ -1128,7 +1124,7 @@ void mesh_rotate_to_3d( long int icontrol )
       for ( i=0; i<nnol; i++ ) {
         double cc[MDIM];
         long int len=0;
-        db( NODE, n2[i], idum, cc, len, VERSION_NORMAL, GET );
+        db_get( NODE, n2[i], cc, len );
         c2[i*2+0] = cc[0]; c2[i*2+1] = cc[1];
       }
       if ( !r3_write_intpnt( mesh, inew, ielem, el[0], group, type, c2, X,
@@ -1138,14 +1134,14 @@ void mesh_rotate_to_3d( long int icontrol )
   }
   if ( nfallback>0 && nuknwn>0 ) {
     long int value = -YES;
-    db( OPTIONS_ELEMENT_DOF, 0, &value, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &value, ldum );
     if ( value!=-NO )
       pri( "Warning: control_mesh_rotate: integration points of swept elements "
         "initialised from node_dof (no default 2D rule):", nfallback );
   }
   {
     double time_current = 0.;
-    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
     mesh << "time_current " << time_current << "\n";
   }
   rotate3d_boundary( mesh );
@@ -1157,8 +1153,7 @@ void mesh_rotate_to_3d( long int icontrol )
   out.precision(TN_PRECISION);
   {
     long int ninitia=0, initialization_values[DATA_ITEM_SIZE];
-    db( INITIALIZATION_VALUES, 0, initialization_values, ddum, ninitia,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, ninitia );
     // the initialisation names end with end_initia
     for ( i=0; i<ninitia; i++ ) {
       out << initialization_names[i];

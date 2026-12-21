@@ -72,7 +72,7 @@ void delete_geom( double time_current )
     stop_switch=-NO, stop_geometry_active=0,
     delete_direct=-NO, delete_method=-ALL,
     delete_projection=CONTROL_MESH_DELETE_GEOMETRY, projection_record=0,
-    name=0, ldum=0, idum[1], control_mesh_delete_geometry[2], 
+    name=0, ldum=0, control_mesh_delete_geometry[2], 
     control_mesh_delete_geometry_elementgroup[DATA_ITEM_SIZE],
     control_mesh_delete_geometry_element[DATA_ITEM_SIZE], 
     stop_geometry[2], nodes[MNOL], el[MNOL+1], *node_in_geometry=NULL,
@@ -84,7 +84,7 @@ void delete_geom( double time_current )
     node_start_refined[MDIM], projection[MDIM],
     control_mesh_delete_geometry_factor[2]; 
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
     // control_mesh_delete_geometry_stop (manual Professional 6.174):
     // if the switch is -yes, destroy all remaining
@@ -98,15 +98,15 @@ void delete_geom( double time_current )
     // (the same membership test as control_mesh_delete_geometry).
   if ( db_active_index( CONTROL_MESH_DELETE_GEOMETRY_STOP, icontrol,
       VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_DELETE_GEOMETRY_STOP, icontrol, &stop_switch, ddum,
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_DELETE_GEOMETRY_STOP, icontrol, &stop_switch,
+      ldum );
     if ( stop_switch==-YES ) {
       stop_geometry_active = 0;
       stop_geometry[0] = -ALL; stop_geometry[1] = 0;
       if ( db_active_index( CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY,
           icontrol, VERSION_NORMAL ) ) {
-        db( CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY, icontrol,
-          stop_geometry, ddum, ldum, VERSION_NORMAL, GET );
+        db_get( CONTROL_MESH_DELETE_GEOMETRY_STOP_GEOMETRY, icontrol,
+          stop_geometry, ldum );
         stop_geometry_active = 1;
       }
       if ( stop_geometry_active ) {
@@ -128,7 +128,7 @@ void delete_geom( double time_current )
         if ( !db_active_index( ELEMENT_DELETE_FACTOR, element,
             VERSION_NORMAL ) ) continue;
         if ( stop_geometry_active ) {
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           all_in_geometry = 1;
           for ( inol=0; inol<nnol; inol++ )
@@ -158,21 +158,18 @@ void delete_geom( double time_current )
     node_in_geometry = get_new_int( length );
     array_set( node_in_geometry, 0, length );
 
-    db( CONTROL_MESH_DELETE_GEOMETRY, icontrol, control_mesh_delete_geometry, 
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_DELETE_GEOMETRY, icontrol, control_mesh_delete_geometry, ldum );
 
     control_mesh_delete_geometry_element[0] = -ALL;
     length_control_mesh_delete_geometry_element = 1;
-    db( CONTROL_MESH_DELETE_GEOMETRY_ELEMENT, icontrol, 
-      control_mesh_delete_geometry_element, ddum, 
-      length_control_mesh_delete_geometry_element, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_ELEMENT, icontrol, 
+      control_mesh_delete_geometry_element, 
+      length_control_mesh_delete_geometry_element );
 
     control_mesh_delete_geometry_factor[0] = 0.;
     control_mesh_delete_geometry_factor[1] = 1.;
-    db( CONTROL_MESH_DELETE_GEOMETRY_FACTOR, icontrol, idum,
-      control_mesh_delete_geometry_factor, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_FACTOR, icontrol,
+      control_mesh_delete_geometry_factor, ldum );
     f0 = 1. - control_mesh_delete_geometry_factor[0];
     f1 = 1. - control_mesh_delete_geometry_factor[1];
     if ( swit ) {
@@ -182,22 +179,19 @@ void delete_geom( double time_current )
 
     control_mesh_delete_geometry_elementgroup[0] = -ALL;
     length_control_mesh_delete_geometry_elementgroup = 1;
-    db( CONTROL_MESH_DELETE_GEOMETRY_ELEMENTGROUP, icontrol, 
-      control_mesh_delete_geometry_elementgroup, ddum, 
-      length_control_mesh_delete_geometry_elementgroup, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_ELEMENTGROUP, icontrol, 
+      control_mesh_delete_geometry_elementgroup, 
+      length_control_mesh_delete_geometry_elementgroup );
 
-    db( CONTROL_MESH_DELETE_GEOMETRY_MOVENODES, icontrol, 
-      &control_mesh_delete_geometry_movenodes, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_MOVENODES, icontrol, 
+      &control_mesh_delete_geometry_movenodes, ldum );
 
       // control_mesh_delete_geometry_direct (manual Professional 6.167):
       // -yes deletes the elements at once instead of slowly over the
       // timesteps. Measured on the Professional 02-08-2026: the elements
       // are removed completely in the first step, also when a
       // control_mesh_delete_geometry_factor record is present.
-    db( CONTROL_MESH_DELETE_GEOMETRY_DIRECT, icontrol, &delete_direct,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_DIRECT, icontrol, &delete_direct, ldum );
     if ( delete_direct!=-YES && delete_direct!=-NO )
       db_error( CONTROL_MESH_DELETE_GEOMETRY_DIRECT, icontrol );
 
@@ -205,8 +199,7 @@ void delete_geom( double time_current )
       // or -average element membership (element_in_geometry, geometry.cc).
       // geometry_method (6.532) does not apply here: the Professional
       // 02-08-2026 ignores it for this command.
-    db( CONTROL_MESH_DELETE_GEOMETRY_METHOD, icontrol, &delete_method,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_METHOD, icontrol, &delete_method, ldum );
     if ( delete_method!=-ALL && delete_method!=-ANY &&
          delete_method!=-AVERAGE )
       db_error( CONTROL_MESH_DELETE_GEOMETRY_METHOD, icontrol );
@@ -218,8 +211,8 @@ void delete_geom( double time_current )
       // -project_exact restricts the test to the geometry edge within its
       // tolerance. A per-geometry geometry_projection_type (6.543) still
       // overrides it inside geometry().
-    if ( db( CONTROL_MESH_DELETE_GEOMETRY_PROJECTION_TYPE, icontrol,
-        &projection_record, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_MESH_DELETE_GEOMETRY_PROJECTION_TYPE, icontrol,
+        &projection_record, ldum ) ) {
       if ( projection_record==-PROJECT_INSIDE )
         delete_projection = PROJECT_INSIDE;
       else if ( projection_record==-PROJECT_EXACT )
@@ -231,8 +224,8 @@ void delete_geom( double time_current )
     db_version_copy( VERSION_NORMAL, VERSION_TMP );
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
     if ( delete_direct!=-YES && db_active_index( TIME_OLD, 0, VERSION_NORMAL ) ) {
-      db( TIME_OLD, 0, idum, &time_old, ldum, VERSION_NORMAL, GET );
-      db( TIME_NEW, 0, idum, &time_new, ldum, VERSION_NORMAL, GET );
+      db_get( TIME_OLD, 0, &time_old, ldum );
+      db_get( TIME_NEW, 0, &time_new, ldum );
       if ( scalar_dabs(time_new-time_old)>EPS_DELETE ) {
         element_delete_factor = f0 - ( f0 - f1 ) *
           (time_current-time_old)/(time_new-time_old);
@@ -252,11 +245,11 @@ void delete_geom( double time_current )
       // delete elements which are in the geometry (delete_method)
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, element, el, length );
         name = el[0];
         element_group = 0;
-        db( ELEMENT_GROUP, element, &element_group, ddum, 
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &element_group, 
+          ldum );
         if ( control_mesh_delete_geometry_element[0]==-ALL || 
              array_member(control_mesh_delete_geometry_element,name,
              length_control_mesh_delete_geometry_element,ldum) ) {
@@ -270,8 +263,8 @@ void delete_geom( double time_current )
             if ( all_in_geometry ) {
               if ( element_delete_factor>EPS_ELEMENT_DELETE_FACTOR ) {
                 length = 1;
-                db( ELEMENT_DELETE_FACTOR, element, idum, &element_delete_factor, 
-                  length, VERSION_NORMAL, PUT );
+                db_put( ELEMENT_DELETE_FACTOR, element, &element_delete_factor, 
+                  length );
               }
               else {
                 delete_element( element, VERSION_NORMAL );
@@ -291,22 +284,22 @@ void delete_geom( double time_current )
             geometry( inod, ddum, control_mesh_delete_geometry, 
               in_geometry, rdum, ddum, rdum, projection, 
               NODE_START_REFINED, PROJECT_ON_EDGE, VERSION_NORMAL );
-            db( NODE_START_REFINED, inod, idum, node_start_refined, 
-              ldum, VERSION_NORMAL, GET );
-            db( NODE_START_REFINED, inod, idum, projection, 
-              ndim, VERSION_NORMAL, PUT );
-            db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+            db_get( NODE_START_REFINED, inod, node_start_refined, 
+              ldum );
+            db_put( NODE_START_REFINED, inod, projection, 
+              ndim );
+            db_get( NODE, inod, coord, ldum );
             array_subtract( projection, node_start_refined, diff_coord, ndim );
             array_add( coord, diff_coord, coord, ndim );
-            db( NODE, inod, idum, coord, ndim, VERSION_NORMAL, PUT );
-            length=1; db( NODE_BOUNDARY, inod, &node_boundary, ddum, 
-              length, VERSION_NORMAL, PUT );
+            db_put( NODE, inod, coord, ndim );
+            length=1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
+              length );
           }
         }
          // delete too small elements (collapsed because of moving nodes to edge)
         for ( element=0; element<=max_element; element++ ) {
           if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-            db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+            db_get( ELEMENT, element, el, length );
             name = el[0];
             if ( name==-BAR2 || name==-TRIA3 || name==-TET4 ) {
               nnol = length - 1; array_move( &el[1], nodes, nnol );
@@ -388,9 +381,7 @@ void delete_geom( double time_current )
 static long int mc_group_interface( long int element )
 {
   long int gr = 0, ldum = 0;
-  double ddum[1];
-  db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_GROUP, element, &gr, ldum );
   return db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL );
 }
 
@@ -401,10 +392,9 @@ static void mc_element_rule( long int element, long int element_group,
 {
   long int integration_method=-GAUSS, integration_points=-MAXIMAL,
     axisymmetric=-NO, ldum=0, idim=0;
-  double ddum[1], reduced_iso=0.;
+  double reduced_iso=0.;
 
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   if ( axisymmetric==-YES ) {
     pri( "Error: control_mesh_cut_geometry is not supported for "
          "axisymmetric groups (the cut force integration is 2D/3D "
@@ -415,10 +405,10 @@ static void mc_element_rule( long int element, long int element_group,
     integration_points = -MINIMAL;
   else
     integration_points = -MAXIMAL;
-  db( GROUP_INTEGRATION_POINTS, element_group, &integration_points, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_INTEGRATION_METHOD, element_group, &integration_method, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_INTEGRATION_POINTS, element_group, &integration_points,
+    ldum );
+  db_get_if_exists( GROUP_INTEGRATION_METHOD, element_group, &integration_method,
+    ldum );
   if ( integration_points==-NORMAL ) integration_points = -MAXIMAL;
   if ( sri_active( element, element_group, name, nnol ) )
     integration_method = -GAUSS;
@@ -481,8 +471,7 @@ static void mc_element_internal_forces( long int element, long int name,
   double iso[3][MPOINT], weight[3][MPOINT], hx[MPOINT], px[MPOINT],
     hy[MPOINT], py[MPOINT], hz[MPOINT], pz[MPOINT],
     coords[MDIM*MNOL], coord[MDIM], jac[9], invjac[9], detj=0.,
-    w=0., vol=0., sig[6], dn[3*MNOL], p3[3], ddum[1];
-  long int idum[1];
+    w=0., vol=0., sig[6], dn[3*MNOL], p3[3];
 
   if ( !( options_element_dof==-YES && stres_indx>=0 ) ) {
     pri( "Error: control_mesh_cut_geometry needs the element "
@@ -523,12 +512,11 @@ static void mc_element_internal_forces( long int element, long int name,
   }
 
   for ( inol=0; inol<nnol; inol++ ) {
-    db( NODE, nodes[inol], idum, coord, ldum, VERSION_NORMAL, GET );
+    db_get( NODE, nodes[inol], coord, ldum );
     for ( idim=0; idim<ndim; idim++ ) coords[inol*MDIM+idim] = coord[idim];
   }
 
-  db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
   mc_element_rule( element, element_group, name, npol, nnol, nper,
     iso, weight );
 
@@ -662,7 +650,7 @@ void mesh_cut( double /*time_current*/ )
 
 {
   long int element=0, max_element=0, max_node=0, inol=0, nnol=0, inod=0,
-    length=0, ldum=0, idum[1], icontrol=0, swit=0, in_geometry=0,
+    length=0, ldum=0, icontrol=0, swit=0, in_geometry=0,
     any_element_deleted=0, node_force_switches[MDIM],
     nodes[MNOL], el[MNOL+1], *node_in_geometry=NULL,
     control_mesh_cut_geometry[2];
@@ -670,7 +658,7 @@ void mesh_cut( double /*time_current*/ )
   long int node_force_length=0, imax=0, force_active=0;
   double *node_force_acc=NULL, node_force_exist[MDIM];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_CUT_GEOMETRY, icontrol,
       VERSION_NORMAL ) )
     return;
@@ -678,8 +666,7 @@ void mesh_cut( double /*time_current*/ )
   swit = set_swit(-1,-1,"mesh_cut");
   if ( swit ) pri( "In routine MESH_CUT" );
 
-  db( CONTROL_MESH_CUT_GEOMETRY, icontrol, control_mesh_cut_geometry,
-    ddum, ldum, VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_CUT_GEOMETRY, icontrol, control_mesh_cut_geometry, ldum );
 
   // direction switches of the nodal-force substitution: components
   // with a -yes switch (or all, when the record is not given) are
@@ -688,8 +675,8 @@ void mesh_cut( double /*time_current*/ )
   node_force_length = 0;
   {
     long int ival[MDIM];
-    if ( db( CONTROL_MESH_CUT_NODE_FORCE, icontrol, ival, ddum,
-        node_force_length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_MESH_CUT_NODE_FORCE, icontrol, ival,
+        node_force_length ) ) {
       for ( imax=0; imax<node_force_length && imax<MDIM; imax++ )
         node_force_switches[imax] = ival[imax];
     }
@@ -725,7 +712,7 @@ void mesh_cut( double /*time_current*/ )
   db_version_copy( VERSION_NORMAL, VERSION_TMP );
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       long int all_in_geometry = 1;
       for ( inol=0; inol<nnol; inol++ )
@@ -762,8 +749,7 @@ void mesh_cut( double /*time_current*/ )
       if ( !force_active ) continue;
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       array_set( node_force_exist, 0., MDIM );
-      db( NODE_FORCE, inod, idum, node_force_exist, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( NODE_FORCE, inod, node_force_exist, ldum );
       // node_force is an external load (+F along +x, dof.cc, as the
       // Professional): store the substitute as is (mesh_cut_1:
       // node_force 6 = +1 in both binaries, remaining bar sigxx = +1).
@@ -773,8 +759,7 @@ void mesh_cut( double /*time_current*/ )
         if ( node_force_switches[imax]==-YES )
           node_force_exist[imax] += node_force_acc[inod*MDIM+imax];
       length = ndim;
-      db( NODE_FORCE, inod, idum, node_force_exist, length,
-        VERSION_NORMAL, PUT );
+      db_put( NODE_FORCE, inod, node_force_exist, length );
     }
   }
   db_version_delete( VERSION_TMP );
@@ -790,19 +775,19 @@ void mesh_delete_small( long int version )
 {
 
   long int icontrol=0, element=0, max_element=0, swit=0, 
-    any_element_deleted=0, ldum=0, idum[1];
-  double small=0., element_volume=0., ddum[1];
+    any_element_deleted=0, ldum=0;
+  double small=0., element_volume=0.;
 
   swit = set_swit(-1,-1,"mesh_delete_small");
   if ( swit ) pri( "In routine MESH_DELETE_SMALL" );
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_DELETE_SMALL, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_DELETE_SMALL, icontrol, idum, &small, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_DELETE_SMALL, icontrol, &small, ldum );
     db_max_index( ELEMENT, max_element, version, GET );
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT_VOLUME, element, version ) ) {
-        db( ELEMENT_VOLUME, element, idum, &element_volume, ldum, version, GET );
+        db_get( ELEMENT_VOLUME, element, &element_volume, ldum, version );
         if ( element_volume<small ) {
           if ( swit ) pri( "Deleting element ", element );
           any_element_deleted = 1;
@@ -824,22 +809,20 @@ void mesh_delete_keep( long int icontrol )
   // control_mesh_keep_element_group and control_mesh_change_element_group.
   long int ielem=0, max_elem=0, inod=0, max_node=0, length=0, ldum=0, i=0,
     inlist=0, eg_from=0, eg_to=0, eg=0, list[DATA_ITEM_SIZE], nlist=0;
-  double ddum[1];
 
   // control_mesh_change_element_group: change group from eg_from to eg_to
   if ( db_active_index( CONTROL_MESH_CHANGE_ELEMENT_GROUP, icontrol,
       VERSION_NORMAL ) ) {
     long int ceg[2];
-    db( CONTROL_MESH_CHANGE_ELEMENT_GROUP, icontrol, ceg, ddum, length,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_CHANGE_ELEMENT_GROUP, icontrol, ceg, length );
     eg_from = ceg[0]; eg_to = ceg[1];
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
         eg = 0;
-        db( ELEMENT_GROUP, ielem, &eg, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
         if ( eg==eg_from )
-          db( ELEMENT_GROUP, ielem, &eg_to, ddum, ldum, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_GROUP, ielem, &eg_to, ldum );
       }
     }
   }
@@ -848,8 +831,7 @@ void mesh_delete_keep( long int icontrol )
   if ( db_active_index( CONTROL_MESH_DELETE_ELEMENT, icontrol,
       VERSION_NORMAL ) ) {
     nlist = 0;
-    db( CONTROL_MESH_DELETE_ELEMENT, icontrol, list, ddum, nlist,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_DELETE_ELEMENT, icontrol, list, nlist );
     for ( i=0; i<nlist; i++ ) {
       if ( db_active_index( ELEMENT, list[i], VERSION_NORMAL ) )
         delete_element( list[i], VERSION_NORMAL );
@@ -860,8 +842,7 @@ void mesh_delete_keep( long int icontrol )
   if ( db_active_index( CONTROL_MESH_KEEP_ELEMENT, icontrol,
       VERSION_NORMAL ) ) {
     nlist = 0;
-    db( CONTROL_MESH_KEEP_ELEMENT, icontrol, list, ddum, nlist,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_KEEP_ELEMENT, icontrol, list, nlist );
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
@@ -875,13 +856,12 @@ void mesh_delete_keep( long int icontrol )
   if ( db_active_index( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol,
       VERSION_NORMAL ) ) {
     nlist = 0;
-    db( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol, list, ddum, nlist,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_KEEP_ELEMENT_GROUP, icontrol, list, nlist );
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     for ( ielem=0; ielem<=max_elem; ielem++ ) {
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
         eg = 0;
-        db( ELEMENT_GROUP, ielem, &eg, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
         inlist = array_member( list, eg, nlist, ldum );
         if ( !inlist ) delete_element( ielem, VERSION_NORMAL );
       }
@@ -892,8 +872,7 @@ void mesh_delete_keep( long int icontrol )
   if ( db_active_index( CONTROL_MESH_KEEP_NODE, icontrol,
       VERSION_NORMAL ) ) {
     nlist = 0;
-    db( CONTROL_MESH_KEEP_NODE, icontrol, list, ddum, nlist,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_KEEP_NODE, icontrol, list, nlist );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -919,22 +898,20 @@ void mesh_duplicate_element_group( long int icontrol )
 {
   long int groups[2], ldum=0, one=1, max_elem=0, new_elem=0, ielem=0,
     length=0, el[1+MNOL];
-  double ddum[1];
 
-  db( CONTROL_MESH_DUPLICATE_ELEMENT_GROUP, icontrol, groups, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_DUPLICATE_ELEMENT_GROUP, icontrol, groups, ldum );
   db_highest_index( ELEMENT, max_elem, VERSION_NORMAL );
   new_elem = max_elem;
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
     long int eg = 0;
-    db( ELEMENT_GROUP, ielem, &eg, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
     if ( eg!=groups[0] ) continue;
-    db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, ielem, el, length );
     new_elem++;
     create_element( ielem, new_elem, el, length, VERSION_NORMAL,
       VERSION_NORMAL );
-    db( ELEMENT_GROUP, new_elem, &groups[1], ddum, one, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_GROUP, new_elem, &groups[1], one );
   }
   if ( new_elem>max_elem ) mesh_has_changed( VERSION_NORMAL );
 }

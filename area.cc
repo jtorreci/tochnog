@@ -168,9 +168,8 @@ static void support_edge_normal_freeze_capture( void )
 void support_edge_normal_freeze_update( void )
 {
   long int icontrol=0, ldum=0, from=0, to=0, j=0, sw=0;
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if ( icontrol==sen_freeze_last_icontrol ) return;
   if ( sen_freeze_last_icontrol<0 ) { from = 0; to = icontrol-1; }
   else if ( icontrol>sen_freeze_last_icontrol ) {
@@ -182,8 +181,7 @@ void support_edge_normal_freeze_update( void )
   for ( j=from; j<=to; j++ ) {
     if ( !db_active_index( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j,
          VERSION_NORMAL ) ) continue;
-    db( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j, &sw, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j, &sw, ldum );
     if ( sw==-YES ) {
       support_edge_normal_freeze_capture();
       sen_freeze_active = 1;
@@ -450,7 +448,6 @@ static long int side_node_restriction_ok( long int master, long int ind,
 {
   long int node_item=-1, element_node_item=-1, k=0, inol=0, ldum=0,
     list[DATA_ITEM_SIZE], length=0;
-  double ddum[MDIM];
 
   if      ( flux_edge_is_master(master) ) {
     node_item = flux_edge_companion( master, 6 );
@@ -470,7 +467,7 @@ static long int side_node_restriction_ok( long int master, long int ind,
   }
 
   if ( node_item>=0 && db_active_index( node_item, ind, VERSION_NORMAL ) ) {
-    db( node_item, ind, list, ddum, length, VERSION_NORMAL, GET );
+    db_get( node_item, ind, list, length );
     for ( k=0; k<nnol_side; k++ ) {
       inol = sides[iside*nnol_side+k];
       if ( !array_member( list, nodes[inol], length, ldum ) ) return 0;
@@ -479,7 +476,7 @@ static long int side_node_restriction_ok( long int master, long int ind,
   if ( element_node_item>=0 &&
        db_active_index( element_node_item, ind, VERSION_NORMAL ) ) {
     // list[0]=element, list[1..]=local node numbers
-    db( element_node_item, ind, list, ddum, length, VERSION_NORMAL, GET );
+    db_get( element_node_item, ind, list, length );
     if ( list[0]!=element ) return 0;
     for ( k=0; k<nnol_side; k++ ) {
       inol = sides[iside*nnol_side+k];
@@ -665,7 +662,7 @@ void area( long int element, long int name,
     iside=0, nside=0, ok=0, ok_tmp=0, itype=0, use_geom=0, swit=0, inod=0, idim=0,
     ind1=0, ind2=0, i=0, j=0, n=0, axisymmetric=-NO, any_area_integral=0,
     length=0, indx=0, nnol_side=0, iprinc=0, iuknwn=0, 
-    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, idum[1],
+    all_under_phreatic_level=0, ifreq=0, nfreq=0, ldum=0, 
     quad_side=0, *sides, type[MTYPES], type_area[MTYPES], 
     geometry_entity[DATA_ITEM_SIZE], dof_principal[MUKNWN], *area=NULL;
   double alpha=0., temp=0., env_temp=0., ar=0., 
@@ -707,12 +704,11 @@ void area( long int element, long int name,
   type_area[8] = CONDIF_RADIATION_EDGE_NORMAL_GEOMETRY;
   type_area[9] = FORCE_ELEMENT_EDGE_PROJECTED_GEOMETRY;
   type_area[10] = SUPPORT_EDGE_NORMAL_GEOMETRY;
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_AXISYMMETRIC, gr, &axisymmetric, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisymmetric, ldum );
   time_total = time_current + dtime;
 
   for ( itype=0; itype<MTYPES; itype++ ) {
@@ -835,8 +831,8 @@ void area( long int element, long int name,
             renumbering_check( type_area[itype] );
           }
           else {
-            db( type_area[itype], ind, geometry_entity, ddum, 
-              ldum, VERSION_NORMAL, GET );
+            db_get( type_area[itype], ind, geometry_entity, 
+              ldum );
             use_geom = ( geometry_entity[0]<0 && 
               db_data_class(geometry_entity[0])==GEOMETRY );
             if ( !use_geom ) db_error( type[itype], ind );
@@ -846,22 +842,22 @@ void area( long int element, long int name,
             if ( db_active_index( conv_rad_companion(type[itype],0),
                 ind, VERSION_NORMAL ) ) {
               long int elt[DATA_ITEM_SIZE], length_elt=0;
-              db( conv_rad_companion(type[itype],0), ind, elt, ddum,
-                length_elt, VERSION_NORMAL, GET );
+              db_get( conv_rad_companion(type[itype],0), ind, elt,
+                length_elt );
               if ( !array_member( elt, element, length_elt, ldum ) ) continue;
             }
             if ( db_active_index( conv_rad_companion(type[itype],1),
                 ind, VERSION_NORMAL ) ) {
               long int grp[DATA_ITEM_SIZE], length_grp=0;
-              db( conv_rad_companion(type[itype],1), ind, grp, ddum,
-                length_grp, VERSION_NORMAL, GET );
+              db_get( conv_rad_companion(type[itype],1), ind, grp,
+                length_grp );
               if ( !array_member( grp, gr, length_grp, ldum ) ) continue;
             }
             if ( db_active_index( conv_rad_companion(type[itype],2),
                 ind, VERSION_NORMAL ) ) {
               long int side_sel[DATA_ITEM_SIZE], length_side=0;
-              db( conv_rad_companion(type[itype],2), ind, side_sel, ddum,
-                length_side, VERSION_NORMAL, GET );
+              db_get( conv_rad_companion(type[itype],2), ind, side_sel,
+                length_side );
               long int ok_side = 0;
               for ( i=0; i+1<length_side; i+=2 )
                 if ( side_sel[i]==element ) ok_side = 1;
@@ -873,22 +869,22 @@ void area( long int element, long int name,
             if ( db_active_index( flux_edge_companion(type[itype],0),
                 ind, VERSION_NORMAL ) ) {
               long int elt[DATA_ITEM_SIZE], length_elt=0;
-              db( flux_edge_companion(type[itype],0), ind, elt, ddum,
-                length_elt, VERSION_NORMAL, GET );
+              db_get( flux_edge_companion(type[itype],0), ind, elt,
+                length_elt );
               if ( !array_member( elt, element, length_elt, ldum ) ) continue;
             }
             if ( db_active_index( flux_edge_companion(type[itype],1),
                 ind, VERSION_NORMAL ) ) {
               long int grp[DATA_ITEM_SIZE], length_grp=0;
-              db( flux_edge_companion(type[itype],1), ind, grp, ddum,
-                length_grp, VERSION_NORMAL, GET );
+              db_get( flux_edge_companion(type[itype],1), ind, grp,
+                length_grp );
               if ( !array_member( grp, gr, length_grp, ldum ) ) continue;
             }
             if ( db_active_index( flux_edge_companion(type[itype],2),
                 ind, VERSION_NORMAL ) ) {
               long int side_sel[DATA_ITEM_SIZE], length_side=0;
-              db( flux_edge_companion(type[itype],2), ind, side_sel, ddum,
-                length_side, VERSION_NORMAL, GET );
+              db_get( flux_edge_companion(type[itype],2), ind, side_sel,
+                length_side );
               // pairs (element, side); skip this element if not listed
               long int ok_side = 0;
               for ( i=0; i+1<length_side; i+=2 )
@@ -923,8 +919,7 @@ void area( long int element, long int name,
             }
             else if ( db_active_index( FORCE_ELEMENT_EDGE_TIME_FILE, ind, VERSION_NORMAL ) ) {
 	      long int force_time_file=0;
-              db( FORCE_ELEMENT_EDGE_TIME_FILE, ind, &force_time_file, ddum, ldum, 
-                 VERSION_NORMAL, GET_IF_EXISTS );
+              db_get_if_exists( FORCE_ELEMENT_EDGE_TIME_FILE, ind, &force_time_file, ldum );
               if ( force_time_file==-YES ) force_time_file_apply( ind, FORCE_ELEMENT_EDGE_TIME_FILE, load );
               else db_error( FORCE_ELEMENT_EDGE_TIME_FILE, ind );
             }
@@ -1086,8 +1081,8 @@ void area( long int element, long int name,
               if ( type[itype]==FORCE_ELEMENT_EDGE_WATER && ok_tmp ) {
                 if ( groundflow_phreatic_coord( inod, &new_coord[inol*ndim], 
                     ddum, ddum[0], ddum[0], water_level, NULL ) ) {
-                  db( FORCE_ELEMENT_EDGE_WATER, ind, idum, values, 
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( FORCE_ELEMENT_EDGE_WATER, ind, values, 
+                    ldum );
                   if ( new_coord[inol*ndim+ndim-1]>=water_level+EPS_COORD ) 
                     all_under_phreatic_level = 0;
                 }
@@ -1263,8 +1258,8 @@ void area( long int element, long int name,
                        db_active_index( force_edge_companion(type[itype],0),
                            ind, VERSION_NORMAL ) ) {
                     long int elt[DATA_ITEM_SIZE], length_elt=0;
-                    db( force_edge_companion(type[itype],0), ind, elt, ddum,
-                      length_elt, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],0), ind, elt,
+                      length_elt );
                     if ( !array_member( elt, element, length_elt, ldum ) )
                       continue;
                   }
@@ -1272,8 +1267,8 @@ void area( long int element, long int name,
                        db_active_index( force_edge_companion(type[itype],1),
                            ind, VERSION_NORMAL ) ) {
                     long int grp[DATA_ITEM_SIZE], length_grp=0;
-                    db( force_edge_companion(type[itype],1), ind, grp, ddum,
-                      length_grp, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],1), ind, grp,
+                      length_grp );
                     if ( !array_member( grp, gr, length_grp, ldum ) )
                       continue;
                   }
@@ -1281,8 +1276,7 @@ void area( long int element, long int name,
                        db_active_index( force_edge_companion(type[itype],2),
                            ind, VERSION_NORMAL ) ) {
                     long int side_sel[DATA_ITEM_SIZE], length_side=0;
-                    db( force_edge_companion(type[itype],2), ind, side_sel,
-                      ddum, length_side, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],2), ind, side_sel, length_side );
                     long int ok_side = 0;
                     // element_side i  side_0 element_1 side_1...:
                     // BOTH the element AND the (1-based local) side
@@ -1303,24 +1297,24 @@ void area( long int element, long int name,
                     if ( db_active_index( conv_rad_companion(type[itype],3),
                         ind, VERSION_NORMAL ) ) {
                       long int nds[DATA_ITEM_SIZE], length_nds=0;
-                      db( conv_rad_companion(type[itype],3), ind, nds, ddum,
-                        length_nds, VERSION_NORMAL, GET );
+                      db_get( conv_rad_companion(type[itype],3), ind, nds,
+                        length_nds );
                       if ( !array_member( nds, inod, length_nds, ldum ) )
                         use_it = 0;
                     }
                     if ( db_active_index( conv_rad_companion(type[itype],4),
                         ind, VERSION_NORMAL ) ) {
                       long int en[DATA_ITEM_SIZE], length_en=0;
-                      db( conv_rad_companion(type[itype],4), ind, en, ddum,
-                        length_en, VERSION_NORMAL, GET );
+                      db_get( conv_rad_companion(type[itype],4), ind, en,
+                        length_en );
                       // en[0]=element, en[1..]=local node numbers
                       if ( en[0]!=element || !array_member( &en[1], inol,
                           length_en-1, ldum ) ) use_it = 0;
                     }
                   }
                   if ( !use_it ) continue;
-                  db( type[itype], ind, idum, values,
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( type[itype], ind, values,
+                    ldum );
                   alpha = values[0]; env_temp = values[1];
                   if ( swit ) {
                     pri( "alpha", alpha );
@@ -1360,8 +1354,8 @@ void area( long int element, long int name,
                        db_active_index( force_edge_companion(type[itype],3),
                            ind, VERSION_NORMAL ) ) {
                     long int nds[DATA_ITEM_SIZE], length_nds=0;
-                    db( force_edge_companion(type[itype],3), ind, nds, ddum,
-                      length_nds, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],3), ind, nds,
+                      length_nds );
                     if ( !array_member( nds, inod, length_nds, ldum ) )
                       use_it = 0;
                   }
@@ -1369,8 +1363,8 @@ void area( long int element, long int name,
                        db_active_index( force_edge_companion(type[itype],4),
                            ind, VERSION_NORMAL ) ) {
                     long int en[DATA_ITEM_SIZE], length_en=0;
-                    db( force_edge_companion(type[itype],4), ind, en, ddum,
-                      length_en, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],4), ind, en,
+                      length_en );
                     if ( en[0]!=element || !array_member( &en[1], inol,
                         length_en-1, ldum ) ) use_it = 0;
                   }
@@ -1379,8 +1373,7 @@ void area( long int element, long int name,
                       ind, VERSION_NORMAL ) ) {
                     long int length_nf=0;
                     double values_nf[DATA_ITEM_SIZE];
-                    db( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind,
-                      idum, values_nf, length_nf, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind, values_nf, length_nf );
                     long int nf_el = (long int)values_nf[0], jnf;
                     if ( nf_el==element )
                       for ( jnf=0; jnf+1<length_nf; jnf++ )
@@ -1402,8 +1395,8 @@ void area( long int element, long int name,
                     }
                     long int length_dg=0;
                     double table_dg[DATA_ITEM_SIZE], fac_dg=0.;
-                    db( FORCE_ELEMENT_EDGE_DIAGRAM, ind, idum, table_dg,
-                      length_dg, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_DIAGRAM, ind, table_dg,
+                      length_dg );
                     if ( length_dg<4 || length_dg%2!=0 ) {
                       pri( "Error: force_edge_diagram needs pairs of "
                         "vertical displacement and factor, at least two "
@@ -1417,8 +1410,8 @@ void area( long int element, long int name,
                   force_factor( FORCE_ELEMENT_EDGE_FACTOR, ind,
                     edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
                     factor );
-                  db( FORCE_ELEMENT_EDGE, ind, idum, values, 
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( FORCE_ELEMENT_EDGE, ind, values, 
+                    ldum );
                   // one value per space direction (Professional
                   // force_edge, manual 6.454); the number of stored
                   // values (ldum) bounds the principal dof mapping
@@ -1441,16 +1434,16 @@ void area( long int element, long int name,
                   if ( db_active_index( force_edge_companion(type[itype],3),
                       ind, VERSION_NORMAL ) ) {
                     long int nds[DATA_ITEM_SIZE], length_nds=0;
-                    db( force_edge_companion(type[itype],3), ind, nds, ddum,
-                      length_nds, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],3), ind, nds,
+                      length_nds );
                     if ( !array_member( nds, inod, length_nds, ldum ) )
                       use_it = 0;
                   }
                   if ( db_active_index( force_edge_companion(type[itype],4),
                       ind, VERSION_NORMAL ) ) {
                     long int en[DATA_ITEM_SIZE], length_en=0;
-                    db( force_edge_companion(type[itype],4), ind, en, ddum,
-                      length_en, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],4), ind, en,
+                      length_en );
                     if ( en[0]!=element || !array_member( &en[1], inol,
                         length_en-1, ldum ) ) use_it = 0;
                   }
@@ -1458,8 +1451,7 @@ void area( long int element, long int name,
                       ind, VERSION_NORMAL ) ) {
                     long int length_nf=0;
                     double values_nf[DATA_ITEM_SIZE];
-                    db( FORCE_ELEMENT_EDGE_NORMAL_NODE_FACTOR, ind,
-                      idum, values_nf, length_nf, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_NORMAL_NODE_FACTOR, ind, values_nf, length_nf );
                     long int nf_el = (long int)values_nf[0], jnf;
                     if ( nf_el==element )
                       for ( jnf=0; jnf+1<length_nf; jnf++ )
@@ -1469,8 +1461,8 @@ void area( long int element, long int name,
                   force_factor( FORCE_ELEMENT_EDGE_NORMAL_FACTOR, ind,
                     edge_factor_coord( nodes[inol], &new_coord[inol*ndim] ),
                     factor );
-                  db( FORCE_ELEMENT_EDGE_NORMAL, ind, idum, values,
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( FORCE_ELEMENT_EDGE_NORMAL, ind, values,
+                    ldum );
                   for ( idim=0; idim<ndim; idim++ ) {
                     ipuknwn = vel_indx/nder + idim;
                     // quadratic side: the consistent vector load
@@ -1503,24 +1495,24 @@ void area( long int element, long int name,
                     if ( db_active_index( support_edge_companion(0),
                         ind, VERSION_NORMAL ) ) {
                       long int elt[DATA_ITEM_SIZE], length_elt=0;
-                      db( support_edge_companion(0), ind, elt, ddum,
-                        length_elt, VERSION_NORMAL, GET );
+                      db_get( support_edge_companion(0), ind, elt,
+                        length_elt );
                       if ( !array_member( elt, element, length_elt, ldum ) )
                         continue;
                     }
                     if ( db_active_index( support_edge_companion(1),
                         ind, VERSION_NORMAL ) ) {
                       long int grp[DATA_ITEM_SIZE], length_grp=0;
-                      db( support_edge_companion(1), ind, grp, ddum,
-                        length_grp, VERSION_NORMAL, GET );
+                      db_get( support_edge_companion(1), ind, grp,
+                        length_grp );
                       if ( !array_member( grp, gr, length_grp, ldum ) )
                         continue;
                     }
                     if ( db_active_index( support_edge_companion(2),
                         ind, VERSION_NORMAL ) ) {
                       long int side_sel[DATA_ITEM_SIZE], length_side=0;
-                      db( support_edge_companion(2), ind, side_sel, ddum,
-                        length_side, VERSION_NORMAL, GET );
+                      db_get( support_edge_companion(2), ind, side_sel,
+                        length_side );
                       long int ok_side = 0;
                       for ( i=0; i+1<length_side; i+=2 )
                         if ( side_sel[i]==element &&
@@ -1530,16 +1522,16 @@ void area( long int element, long int name,
                     if ( db_active_index( support_edge_companion(3),
                         ind, VERSION_NORMAL ) ) {
                       long int nds[DATA_ITEM_SIZE], length_nds=0;
-                      db( support_edge_companion(3), ind, nds, ddum,
-                        length_nds, VERSION_NORMAL, GET );
+                      db_get( support_edge_companion(3), ind, nds,
+                        length_nds );
                       if ( !array_member( nds, inod, length_nds, ldum ) )
                         use_it = 0;
                     }
                     if ( db_active_index( support_edge_companion(4),
                         ind, VERSION_NORMAL ) ) {
                       long int en[DATA_ITEM_SIZE], length_en=0;
-                      db( support_edge_companion(4), ind, en, ddum,
-                        length_en, VERSION_NORMAL, GET );
+                      db_get( support_edge_companion(4), ind, en,
+                        length_en );
                       // en[0]=element, en[1..]=local node numbers
                       if ( en[0]!=element || !array_member( &en[1], inol,
                           length_en-1, ldum ) ) use_it = 0;
@@ -1551,8 +1543,8 @@ void area( long int element, long int name,
                         "computed from total displacements)" );
                       exit(TN_EXIT_STATUS);
                     }
-                    db( SUPPORT_EDGE_NORMAL, ind, idum, values,
-                      ldum, VERSION_NORMAL, GET );
+                    db_get( SUPPORT_EDGE_NORMAL, ind, values,
+                      ldum );
                     {
                       double un = 0., vn = 0., an = 0., f0 = 0.,
                         sup_nodal[MDIM], old_dof_node[MDIM+MUKNWN];
@@ -1584,8 +1576,7 @@ void area( long int element, long int name,
                       if ( db_active_index( SUPPORT_EDGE_NORMAL_FORCE_INITIAL,
                            ind, VERSION_NORMAL ) ) {
                         double fi[2];
-                        db( SUPPORT_EDGE_NORMAL_FORCE_INITIAL, ind,
-                          idum, fi, ldum, VERSION_NORMAL, GET );
+                        db_get( SUPPORT_EDGE_NORMAL_FORCE_INITIAL, ind, fi, ldum );
                         f0 = fi[0] + fi[1]
                           *new_coord[inol*ndim+ndim-1];
                       }
@@ -1605,18 +1596,15 @@ void area( long int element, long int name,
                       {
                         long int damping_apply = -YES;
                         long int icontrol_d = 0;
-                        db( ICONTROL, 0, &icontrol_d, ddum, ldum,
-                          VERSION_NORMAL, GET_IF_EXISTS );
-                        db( CONTROL_SUPPORT_EDGE_NORMAL_DAMPING_APPLY,
-                          icontrol_d, &damping_apply, ddum, ldum,
-                          VERSION_NORMAL, GET_IF_EXISTS );
+                        db_get_if_exists( ICONTROL, 0, &icontrol_d, ldum );
+                        db_get_if_exists( CONTROL_SUPPORT_EDGE_NORMAL_DAMPING_APPLY,
+                          icontrol_d, &damping_apply, ldum );
                         if ( damping_apply!=-NO ) {
                           if ( db_active_index(
                                SUPPORT_EDGE_NORMAL_DAMPING, ind,
                                VERSION_NORMAL ) ) {
                             double cdamp[2];
-                            db( SUPPORT_EDGE_NORMAL_DAMPING, ind,
-                              idum, cdamp, ldum, VERSION_NORMAL, GET );
+                            db_get( SUPPORT_EDGE_NORMAL_DAMPING, ind, cdamp, ldum );
                             cn = cdamp[0];
                             ct = cdamp[1];
                           }
@@ -1627,14 +1615,12 @@ void area( long int element, long int name,
                                SUPPORT_EDGE_NORMAL_DAMPING_AUTOMATIC_APPARENT,
                                ind, VERSION_NORMAL ) ) {
                             double e_mod = 0., nu = 0., rho = 0.;
-                            db( GROUP_MATERI_ELASTI_YOUNG, gr, idum,
-                              &e_mod, ldum, VERSION_NORMAL,
-                              GET_IF_EXISTS );
-                            db( GROUP_MATERI_ELASTI_POISSON, gr, idum,
-                              &nu, ldum, VERSION_NORMAL,
-                              GET_IF_EXISTS );
-                            db( GROUP_MATERI_DENSITY, gr, idum, &rho,
-                              ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                            db_get_if_exists( GROUP_MATERI_ELASTI_YOUNG, gr,
+                              &e_mod, ldum );
+                            db_get_if_exists( GROUP_MATERI_ELASTI_POISSON, gr,
+                              &nu, ldum );
+                            db_get_if_exists( GROUP_MATERI_DENSITY, gr, &rho,
+                              ldum );
                             if ( rho<=0. ) {
                               pri( "Warning: support_edge_normal_"
                                 "damping_automatic needs "
@@ -1674,8 +1660,8 @@ void area( long int element, long int name,
                       if ( db_active_index( SUPPORT_EDGE_NORMAL_DENSITY,
                            ind, VERSION_NORMAL ) ) {
                         double densv[2];
-                        db( SUPPORT_EDGE_NORMAL_DENSITY, ind, idum,
-                          densv, ldum, VERSION_NORMAL, GET );
+                        db_get( SUPPORT_EDGE_NORMAL_DENSITY, ind,
+                          densv, ldum );
                         dn = densv[0];
                         dt_ = densv[1];
                       }
@@ -1763,9 +1749,8 @@ void area( long int element, long int name,
                           ptmax_v = *ptr2;
                         }
                         else {
-                          db( SUPPORT_EDGE_NORMAL_PLASTI_TENSION_DOUBLE,
-                            ind, idum, &ptmax_v, ldum,
-                            VERSION_NORMAL, GET );
+                          db_get( SUPPORT_EDGE_NORMAL_PLASTI_TENSION_DOUBLE,
+                            ind, &ptmax_v, ldum );
                         }
                         (void)need;
                         tension_max = ptmax_v;
@@ -1775,8 +1760,7 @@ void area( long int element, long int name,
                            SUPPORT_EDGE_NORMAL_PLASTI_COMPRESSION, ind,
                            VERSION_NORMAL ) ) {
                         double pc[2];
-                        db( SUPPORT_EDGE_NORMAL_PLASTI_COMPRESSION, ind,
-                          idum, pc, ldum, VERSION_NORMAL, GET );
+                        db_get( SUPPORT_EDGE_NORMAL_PLASTI_COMPRESSION, ind, pc, ldum );
                         comp_min_mag = scalar_dabs( pc[0] );
                         has_comp_min = 1;
                         tang_factor = pc[1];
@@ -1786,8 +1770,7 @@ void area( long int element, long int name,
                            SUPPORT_EDGE_NORMAL_PLASTI_FRICTION, ind,
                            VERSION_NORMAL ) ) {
                         double pf[2];
-                        db( SUPPORT_EDGE_NORMAL_PLASTI_FRICTION, ind,
-                          idum, pf, ldum, VERSION_NORMAL, GET );
+                        db_get( SUPPORT_EDGE_NORMAL_PLASTI_FRICTION, ind, pf, ldum );
                         cohesion = pf[0];
                         friction_mu = pf[1];
                         has_friction = 1;
@@ -1858,8 +1841,8 @@ void area( long int element, long int name,
                                  ind, VERSION_NORMAL ) ) {
                           long int side_sel[DATA_ITEM_SIZE],
                             length_side=0;
-                          db( support_edge_companion(2), ind, side_sel, ddum,
-                            length_side, VERSION_NORMAL, GET );
+                          db_get( support_edge_companion(2), ind, side_sel,
+                            length_side );
                           ok_side_l = 0;
                           for ( long int ii=0; ii+1<length_side; ii+=2 )
                             if ( side_sel[ii]==element &&
@@ -1870,8 +1853,8 @@ void area( long int element, long int name,
                                  support_edge_companion(4),
                                  ind, VERSION_NORMAL ) ) {
                           long int en[DATA_ITEM_SIZE], length_en=0;
-                          db( support_edge_companion(4), ind, en, ddum,
-                            length_en, VERSION_NORMAL, GET );
+                          db_get( support_edge_companion(4), ind, en,
+                            length_en );
                           ok_node_l = 0;
                           for ( long int ii=0; ii+1<length_en; ii+=2 )
                             if ( en[ii]==element &&
@@ -1947,9 +1930,8 @@ void area( long int element, long int name,
                              SUPPORT_EDGE_NORMAL_PLASTI_RESIDUAL_STIFFNESS,
                              ind, VERSION_NORMAL ) ) {
                           double res_v = 0.;
-                          db( SUPPORT_EDGE_NORMAL_PLASTI_RESIDUAL_STIFFNESS,
-                            ind, idum, &res_v, ldum,
-                            VERSION_NORMAL, GET );
+                          db_get( SUPPORT_EDGE_NORMAL_PLASTI_RESIDUAL_STIFFNESS,
+                            ind, &res_v, ldum );
                           fac_res = res_v;
                         }
                         {
@@ -2068,12 +2050,10 @@ void area( long int element, long int name,
                         parallel_sys_lock();
                         double acc[MDIM];
                         array_set( acc, 0., MDIM );
-                        db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
-                          idum, acc, ldum, VERSION_NEW, GET_IF_EXISTS );
+                        db_get_if_exists( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod, acc, ldum, VERSION_NEW );
                         for ( idim=0; idim<ndim; idim++ )
                           acc[idim] += sup_nodal[idim];
-                        db( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod,
-                          idum, acc, ndim, VERSION_NEW, PUT );
+                        db_put( NODE_SUPPORT_EDGE_NORMAL_FORCE, inod, acc, ndim, VERSION_NEW );
                         parallel_sys_unlock();
                       }
                       }
@@ -2086,16 +2066,16 @@ void area( long int element, long int name,
                   if ( db_active_index( force_edge_companion(type[itype],3),
                       ind, VERSION_NORMAL ) ) {
                     long int nds[DATA_ITEM_SIZE], length_nds=0;
-                    db( force_edge_companion(type[itype],3), ind, nds, ddum,
-                      length_nds, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],3), ind, nds,
+                      length_nds );
                     if ( !array_member( nds, inod, length_nds, ldum ) )
                       use_it = 0;
                   }
                   if ( db_active_index( force_edge_companion(type[itype],4),
                       ind, VERSION_NORMAL ) ) {
                     long int en[DATA_ITEM_SIZE], length_en=0;
-                    db( force_edge_companion(type[itype],4), ind, en, ddum,
-                      length_en, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],4), ind, en,
+                      length_en );
                     if ( en[0]!=element || !array_member( &en[1], inol,
                         length_en-1, ldum ) ) use_it = 0;
                   }
@@ -2106,8 +2086,8 @@ void area( long int element, long int name,
                       &new_coord[inol*ndim], water_factor );
                     groundflow_phreatic_coord( inod, &new_coord[inol*ndim],
                       ddum, ddum[0], ddum[0], water_level, NULL );
-                    db( FORCE_ELEMENT_EDGE_WATER, ind, idum, values,
-                      ldum, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_WATER, ind, values,
+                      ldum );
                     delta_z = water_level - new_coord[inol*ndim+ndim-1];
                     if ( ldum==1 && (long int)values[0]==-YES ) {
                       // Professional form (force_edge_water index -yes,
@@ -2123,8 +2103,7 @@ void area( long int element, long int name,
                       double dens = 1.;
                       double grav[MDIM];
                       force_gravity_calculate( grav );
-                      db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum,
-                        VERSION_NORMAL, GET_IF_EXISTS );
+                      db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
                       if ( delta_z>0. && ndim>1 ) {
                         pressure = dens * grav[ndim-1] * delta_z;
                         for ( idim=0; idim<ndim; idim++ ) {
@@ -2166,16 +2145,16 @@ void area( long int element, long int name,
                   if ( db_active_index( force_edge_companion(type[itype],3),
                       ind, VERSION_NORMAL ) ) {
                     long int nds[DATA_ITEM_SIZE], length_nds=0;
-                    db( force_edge_companion(type[itype],3), ind, nds, ddum,
-                      length_nds, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],3), ind, nds,
+                      length_nds );
                     if ( !array_member( nds, inod, length_nds, ldum ) )
                       use_it = 0;
                   }
                   if ( db_active_index( force_edge_companion(type[itype],4),
                       ind, VERSION_NORMAL ) ) {
                     long int en[DATA_ITEM_SIZE], length_en=0;
-                    db( force_edge_companion(type[itype],4), ind, en, ddum,
-                      length_en, VERSION_NORMAL, GET );
+                    db_get( force_edge_companion(type[itype],4), ind, en,
+                      length_en );
                     if ( en[0]!=element || !array_member( &en[1], inol,
                         length_en-1, ldum ) ) use_it = 0;
                   }
@@ -2183,8 +2162,7 @@ void area( long int element, long int name,
                       ind, VERSION_NORMAL ) ) {
                     long int length_nf=0;
                     double values_nf[DATA_ITEM_SIZE];
-                    db( FORCE_ELEMENT_EDGE_PROJECTED_NODE_FACTOR, ind,
-                      idum, values_nf, length_nf, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_PROJECTED_NODE_FACTOR, ind, values_nf, length_nf );
                     long int nf_el = (long int)values_nf[0], jnf;
                     if ( nf_el==element )
                       for ( jnf=0; jnf+1<length_nf; jnf++ )
@@ -2196,8 +2174,8 @@ void area( long int element, long int name,
                   {
                     double pdata[16], ph=0., pv=0., fn=1., ft=0.;
                     double vd[MDIM], hd[MDIM], tang[MDIM], n2=0., t2=0.;
-                    db( FORCE_ELEMENT_EDGE_PROJECTED, ind, idum, pdata,
-                      ldum, VERSION_NORMAL, GET );
+                    db_get( FORCE_ELEMENT_EDGE_PROJECTED, ind, pdata,
+                      ldum );
                     // stress field at the node
                     if ( ndim==2 ) {
                       ph = pdata[0] + pdata[1]*new_coord[inol*ndim+0]
@@ -2256,22 +2234,22 @@ void area( long int element, long int name,
                 else if ( flux_edge_is_master(type[itype]) ) {
                   force_factor( flux_edge_companion(type[itype],5), ind,
                     &new_coord[inol*ndim], factor );
-                  db( type[itype], ind, idum, values,
-                    ldum, VERSION_NORMAL, GET );
+                  db_get( type[itype], ind, values,
+                    ldum );
                   // restriction by node
                   long int use_it = 1;
                   if ( db_active_index( flux_edge_companion(type[itype],6),
                       ind, VERSION_NORMAL ) ) {
                     long int nds[DATA_ITEM_SIZE], length_nds=0;
-                    db( flux_edge_companion(type[itype],6), ind, nds, ddum,
-                      length_nds, VERSION_NORMAL, GET );
+                    db_get( flux_edge_companion(type[itype],6), ind, nds,
+                      length_nds );
                     if ( !array_member( nds, inod, length_nds, ldum ) ) use_it = 0;
                   }
                   if ( db_active_index( flux_edge_companion(type[itype],7),
                       ind, VERSION_NORMAL ) ) {
                     long int en[DATA_ITEM_SIZE], length_en=0;
-                    db( flux_edge_companion(type[itype],7), ind, en, ddum,
-                      length_en, VERSION_NORMAL, GET );
+                    db_get( flux_edge_companion(type[itype],7), ind, en,
+                      length_en );
                     // en[0]=element, en[1..]=local node numbers
                     if ( en[0]!=element || !array_member( &en[1], inol,
                         length_en-1, ldum ) ) use_it = 0;
@@ -2280,8 +2258,7 @@ void area( long int element, long int name,
                   if ( db_active_index( flux_edge_companion(type[itype],8),
                       ind, VERSION_NORMAL ) ) {
                     long int length_enf=0;
-                    db( flux_edge_companion(type[itype],8), ind,
-                      idum, values_fac, length_enf, VERSION_NORMAL, GET );
+                    db_get( flux_edge_companion(type[itype],8), ind, values_fac, length_enf );
                     // values_fac[0]=element, values_fac[1..]=factors for the
                     // local nodes of that element
                     long int enf_el = (long int)values_fac[0];
@@ -2344,7 +2321,7 @@ void area_node_dataitem( )
 
 {
   long int inod=0, max_node=0, found=0, iarea=0, max_area=0,
-    length=0, ldum=0, data_item_name=0, idum[1], 
+    length=0, ldum=0, data_item_name=0, 
     geometry_entity[2], area_node_dataitem[3],
     *area_node_dataitem_integer=NULL;
   double rdum=0., ddum[MDIM], *area_node_dataitem_double=NULL;
@@ -2354,16 +2331,15 @@ void area_node_dataitem( )
   db_max_index( AREA_NODE_DATAITEM, max_area, VERSION_NORMAL, GET );
   for ( iarea=0; iarea<=max_area; iarea++ ) {
     if ( db_active_index( AREA_NODE_DATAITEM, iarea, VERSION_NORMAL ) ) {
-      db( AREA_NODE_DATAITEM, iarea, area_node_dataitem, ddum, ldum, 
-        VERSION_NORMAL, GET );
+      db_get( AREA_NODE_DATAITEM, iarea, area_node_dataitem, ldum );
       array_move( area_node_dataitem, geometry_entity, 2 );
       data_item_name = area_node_dataitem[2];
       if ( db_type(data_item_name)==INTEGER )
-        db( AREA_NODE_DATAITEM_INTEGER, iarea, 
-          area_node_dataitem_integer, ddum, length, VERSION_NORMAL, GET );
+        db_get( AREA_NODE_DATAITEM_INTEGER, iarea, 
+          area_node_dataitem_integer, length );
       else
-        db( AREA_NODE_DATAITEM_DOUBLE, iarea, idum, 
-          area_node_dataitem_double, length, VERSION_NORMAL, GET );
+        db_get( AREA_NODE_DATAITEM_DOUBLE, iarea, 
+          area_node_dataitem_double, length );
       db_max_index( NODE, max_node, VERSION_NORMAL, GET );
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -2670,7 +2646,6 @@ long int element_normal_automatic( long int gr )
 
 {
   long int swit=-NO, ldum=0, i=0;
-  double ddum[1];
   long int automatic[3] = { GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL_AUTOMATIC,
     GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT_NORMAL_AUTOMATIC,
     GROUP_MATERI_STRESS_NULL_DIRECTION_AUTOMATIC };
@@ -2682,7 +2657,7 @@ long int element_normal_automatic( long int gr )
     if ( db_active_index( explicit_normal[i], gr, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( automatic[i], gr, VERSION_NORMAL ) ) continue;
     swit = -NO;
-    db( automatic[i], gr, &swit, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( automatic[i], gr, &swit, ldum );
     if ( swit==-YES ) return automatic[i];
   }
   return 0;
@@ -2697,11 +2672,11 @@ void element_normal_set( void )
   long int element=0, other=0, max_element=0, max_node=0, max=0, length=0,
     other_length=0, nnol=0, inol=0, jnol=0, inod=0, idim=0, iside=0,
     nside=0, nnol_side=0, kind=0, a=0, j=0, shared=0, ldum=0,
-    swit=0, total=0, gr=0, automatic=0, idum[1], el[1+MNOL], nodes[MNOL], *sides=NULL,
+    swit=0, total=0, gr=0, automatic=0, el[1+MNOL], nodes[MNOL], *sides=NULL,
     *other_el=NULL, *count=NULL, *list=NULL, *fill=NULL;
   double l=0., coord[MNOL*MDIM], side_coord[MNOL*MDIM], w[MNOL*MDIM],
     centre[MDIM], side_centre[MDIM], vec[MDIM], tot[MDIM], normal[MDIM],
-    ddum[1], *node_normal=NULL, *node_scale=NULL;
+    *node_normal=NULL, *node_scale=NULL;
   const char *explicit_normal=NULL;
 
   if ( !element_normal_needed() ) return;
@@ -2719,7 +2694,7 @@ void element_normal_set( void )
   array_set( count, 0, max_node+2 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
       continue;
     for ( inol=1; inol<length; inol++ ) count[el[inol]+1]++;
@@ -2731,7 +2706,7 @@ void element_normal_set( void )
   array_move( count, fill, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
       continue;
     for ( inol=1; inol<length; inol++ ) list[fill[el[inol]]++] = element;
@@ -2744,7 +2719,7 @@ void element_normal_set( void )
   array_set( node_scale, 0., max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( !element_normal_sides( el[0], nside, nnol_side, kind, sides ) )
       continue;
     nnol = length - 1;
@@ -2752,8 +2727,7 @@ void element_normal_set( void )
     array_set( centre, 0., MDIM );
     for ( inol=0; inol<nnol; inol++ ) {
       array_set( &coord[inol*MDIM], 0., MDIM );
-      db( NODE, nodes[inol], idum, &coord[inol*MDIM], ldum, VERSION_NORMAL,
-        GET );
+      db_get( NODE, nodes[inol], &coord[inol*MDIM], ldum );
       array_add( &coord[inol*MDIM], centre, centre, ndim );
     }
     array_multiply( centre, centre, 1./nnol, ndim );
@@ -2814,14 +2788,13 @@ void element_normal_set( void )
     for ( idim=0; idim<ndim; idim++ )
       if ( node_normal[inod*MDIM+idim]==0. ) node_normal[inod*MDIM+idim] = 0.;
     length = ndim;
-    db( NODE_NORMAL, inod, idum, &node_normal[inod*MDIM], length,
-      VERSION_NORMAL, PUT );
+    db_put( NODE_NORMAL, inod, &node_normal[inod*MDIM], length );
   }
 
     // element normals: normalized sum of the node normals (all elements)
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     array_set( normal, 0., MDIM );
     for ( jnol=0; jnol<nnol; jnol++ ) {
@@ -2836,8 +2809,7 @@ void element_normal_set( void )
         // automatic normal (the Professional aborts on an assertion)
       if ( element_normal_sides( el[0], nside, nnol_side, kind, sides ) ) {
         gr = 0;
-        db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, element, &gr, ldum );
         automatic = element_normal_automatic( gr );
         if ( automatic ) {
           pri( "Error: element_normal is zero for element ", element );
@@ -2864,7 +2836,7 @@ void element_normal_set( void )
     for ( idim=0; idim<ndim; idim++ )
       if ( normal[idim]==0. ) normal[idim] = 0.;
     length = ndim;
-    db( ELEMENT_NORMAL, element, idum, normal, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_NORMAL, element, normal, length );
   }
 
   delete[] count;
@@ -2901,10 +2873,8 @@ void mesh_boundary_set( void )
     inod=0, ldum=0, node_boundary=-YES,
     element_boundary=-YES, mesh_boundary=-NO, set_elements=0,
     *on_boundary=NULL, *element_on_boundary=NULL;
-  double ddum[1];
 
-  db( MESH_BOUNDARY, 0, &mesh_boundary, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( MESH_BOUNDARY, 0, &mesh_boundary, ldum );
   if ( mesh_boundary==-YES &&
        db_max_index( ELEMENT_BOUNDARY, max, VERSION_NORMAL, GET )<0 )
     set_elements = 1;
@@ -2928,16 +2898,14 @@ void mesh_boundary_set( void )
     for ( element=0; element<=max_element; element++ ) {
       if ( element_on_boundary[element] ) {
         length = 1;
-        db( ELEMENT_BOUNDARY, element, &element_boundary, ddum, length,
-          VERSION_NORMAL, PUT );
+        db_put( ELEMENT_BOUNDARY, element, &element_boundary, length );
       }
     }
   }
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( on_boundary[inod] && db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       length = 1;
-      db( NODE_BOUNDARY, inod, &node_boundary, ddum, length, VERSION_NORMAL,
-        PUT );
+      db_put( NODE_BOUNDARY, inod, &node_boundary, length );
     }
   }
 
@@ -3003,7 +2971,6 @@ long int mesh_boundary_nodes( long int on_boundary[],
     other_length=0, inol=0, inod=0, iside=0, nside=0, nnol_side=0, kind=0,
     a=0, j=0, shared=0, ldum=0, total=0, any=0, el[1+MNOL],
     *sides=NULL, *other_el=NULL, *count=NULL, *list=NULL, *fill=NULL;
-  double ddum[1];
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
@@ -3017,7 +2984,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
   array_set( count, 0, max_node+2 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, 0 ) )
       continue;
     any = 1;
@@ -3030,7 +2997,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
   array_move( count, fill, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, 0 ) )
       continue;
     for ( inol=1; inol<length; inol++ ) list[fill[el[inol]]++] = element;
@@ -3039,7 +3006,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
     // nodes of the sides that no other side-bearing element shares
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     for ( long int pass=0; pass<2; pass++ ) {
     if ( !mesh_boundary_sides( el[0], nside, nnol_side, kind, sides, pass ) )
       break;

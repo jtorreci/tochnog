@@ -25,7 +25,7 @@ void groundflow_data( long int element, long int gr, long int nodes[],
   double pe[], double &C, double /*h*/[], long int nnol, double *saturation )
 
 {
-  long int ldum=0, idum[1], idim=0,
+  long int ldum=0, idim=0,
     icontrol=0, nonsaturated_apply=-YES, permeability_length=0;
   double ddum[1], pvs[5], vg[5], sigv=0., tmp=0., pres=0.,
     por=0., head=0., S=0., Se=0., krel=0., dS=0., dens=0.,
@@ -94,11 +94,9 @@ void groundflow_data( long int element, long int gr, long int nodes[],
   // Group switch group_groundflow_nonsaturated_apply (global and per timestep)
   // gates the law: -no keeps the saturated behaviour only.
   if ( db_active_index( GROUP_GROUNDFLOW_NONSATURATED_VANGENUCHTEN, gr, VERSION_NORMAL ) ) {
-    db( GROUNDFLOW_NONSATURATED_APPLY, 0, &nonsaturated_apply, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_GROUNDFLOW_NONSATURATED_APPLY, icontrol, &nonsaturated_apply,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUNDFLOW_NONSATURATED_APPLY, 0, &nonsaturated_apply, ldum );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( CONTROL_GROUNDFLOW_NONSATURATED_APPLY, icontrol, &nonsaturated_apply, ldum );
     if ( nonsaturated_apply==-YES ) {
       ldum = 5;
       get_group_data( GROUP_GROUNDFLOW_NONSATURATED_VANGENUCHTEN, gr, element,
@@ -111,7 +109,7 @@ void groundflow_data( long int element, long int gr, long int nodes[],
           gr, VERSION_NORMAL ) )
         get_group_data( GROUP_GROUNDFLOW_NONSATURATED_EPS_PERMEABILITY, gr, element,
           new_unknowns, &eps_permeability, ldum, GET_AND_CHECK );
-      db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
       force_gravity_calculate( force_gravity );
       gravity = 0.;
       for ( idim=0; idim<ndim; idim++ )

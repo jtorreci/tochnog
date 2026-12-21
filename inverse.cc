@@ -35,23 +35,23 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
   long int itar=0, mtar=0, data_item_name=0, swit=0,
     data_item_index=0, data_item_number=0, length=0,
     inverse_target_timestep=0, length_inverse_target_data=0,
-    icontrol=0, ldum=0, idum[1], *inverse_parameter=NULL, 
+    icontrol=0, ldum=0, *inverse_parameter=NULL, 
     *inverse_target=NULL, dof_label[MUKNWN];
   double value=0., penalty=0., difference=0.,
     lower_value=0., higher_value=0., inverse_parameter_step=0.,
     inverse_parameter_variation=0., delta=0., tmp=0., dfdx=0., d2fdx2=0.,
     inverse_history_step=1., inverse_history_sum=0.,
-    ddum[1], inverse_history[2], inverse_parameter_limits[2], 
+    inverse_history[2], inverse_parameter_limits[2], 
     inverse_parameter_sensitivity[3], *actual_values=NULL, 
     *inverse_target_data=NULL, *parameter=NULL;
 
   if ( npar>0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     swit = set_swit(-1,-1,"inverse_calculation");
     if ( task==INVERSE_PARAMETER_SET ) {
       if ( db_active_index( INVERSE_PARAMETER_VARIATION, ipar, VERSION_NORMAL ) )
-        db( INVERSE_PARAMETER_VARIATION, ipar, idum, 
-          &inverse_parameter_variation, ldum, VERSION_NORMAL, GET );
+        db_get( INVERSE_PARAMETER_VARIATION, ipar, 
+          &inverse_parameter_variation, ldum );
       else
         inverse_parameter_variation = DEFAULT_VARIATION;
       inverse_parameter = db_int( INVERSE_PARAMETER, ipar, VERSION_NORMAL );
@@ -85,18 +85,17 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
       if ( db_data_class(data_item_name)==TENDON ) tendon_distribute();
     }
     if ( task==INVERSE_DETERMINE_SENSITIVITY ) {
-      db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( ICONTROL, 0, &icontrol, ldum );
       if ( db_active_index( INVERSE_PARAMETER_SENSITIVITY, ipar, VERSION_NORMAL ) )
-        db( INVERSE_PARAMETER_SENSITIVITY, ipar, idum, 
-          inverse_parameter_sensitivity, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( INVERSE_PARAMETER_SENSITIVITY, ipar, 
+          inverse_parameter_sensitivity, ldum );
       else
         array_set( inverse_parameter_sensitivity, 0., ipar_n );
       db_max_index( INVERSE_TARGET, mtar, VERSION_NORMAL, GET );
       for ( itar=0; itar<=mtar; itar++ ) {
         if ( db_active_index( INVERSE_TARGET, itar, VERSION_NORMAL ) ) {
           if ( db_active_index( INVERSE_TARGET_TIMESTEP, itar, VERSION_NORMAL ) )
-            db( INVERSE_TARGET_TIMESTEP, itar, &inverse_target_timestep, 
-              ddum, ldum, VERSION_NORMAL, GET );
+            db_get( INVERSE_TARGET_TIMESTEP, itar, &inverse_target_timestep, ldum );
           else
             inverse_target_timestep = max_time;
           if ( icontrol==inverse_target_timestep ) {
@@ -138,8 +137,8 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
           }
         }
       }
-      db( INVERSE_PARAMETER_SENSITIVITY, ipar, idum, 
-        inverse_parameter_sensitivity, ipar_n, VERSION_NORMAL, PUT );
+      db_put( INVERSE_PARAMETER_SENSITIVITY, ipar, 
+        inverse_parameter_sensitivity, ipar_n );
     }
     if ( task==INVERSE_DETERMINE_NEW_ESTIMATES ) {
       if ( swit ) {
@@ -158,20 +157,20 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
               data_item_number /= nder;
           }
           parameter = db_dbl( data_item_name, data_item_index, VERSION_NORMAL );
-          db( INVERSE_PARAMETER_SENSITIVITY, ipar, idum, 
-            inverse_parameter_sensitivity, ldum, VERSION_NORMAL, GET );
+          db_get( INVERSE_PARAMETER_SENSITIVITY, ipar, 
+            inverse_parameter_sensitivity, ldum );
           if ( db_active_index( INVERSE_PARAMETER_VARIATION, ipar, VERSION_NORMAL ) )
-            db( INVERSE_PARAMETER_VARIATION, ipar, idum, 
-              &inverse_parameter_variation, ldum, VERSION_NORMAL, GET );
+            db_get( INVERSE_PARAMETER_VARIATION, ipar, 
+              &inverse_parameter_variation, ldum );
           else
             inverse_parameter_variation = DEFAULT_VARIATION;
           if ( db_active_index( INVERSE_PARAMETER_STEP, ipar, VERSION_NORMAL ) )
-            db( INVERSE_PARAMETER_STEP, ipar, idum,
-              &inverse_parameter_step, ldum, VERSION_NORMAL, GET );
+            db_get( INVERSE_PARAMETER_STEP, ipar,
+              &inverse_parameter_step, ldum );
           else
             inverse_parameter_step = 1.e10;
           if ( db_active_index( INVERSE_HISTORY, 0, VERSION_NORMAL ) ) {
-            db( INVERSE_HISTORY, 0, idum, inverse_history, ldum, VERSION_NORMAL, GET );
+            db_get( INVERSE_HISTORY, 0, inverse_history, ldum );
             inverse_history_step = inverse_history[0];
           }
           if ( scalar_dabs( parameter[data_item_number] ) > EPS_PARAMETER ) {
@@ -202,8 +201,8 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
                 tmp = -inverse_parameter_step;
               parameter[data_item_number] += inverse_history_step * tmp;
               if ( db_active_index( INVERSE_PARAMETER_LIMITS, ipar, VERSION_NORMAL ) ) {
-                db( INVERSE_PARAMETER_LIMITS, ipar, idum, 
-                  inverse_parameter_limits, ldum, VERSION_NORMAL, GET );
+                db_get( INVERSE_PARAMETER_LIMITS, ipar, 
+                  inverse_parameter_limits, ldum );
                 if ( parameter[data_item_number]<inverse_parameter_limits[0] )
                   parameter[data_item_number] = inverse_parameter_limits[0];
                 else if ( parameter[data_item_number]>inverse_parameter_limits[1])
@@ -225,7 +224,7 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
 
         // store history for next inverse iteration 
       if ( db_active_index( INVERSE_HISTORY, 0, VERSION_NORMAL ) ) {
-        db( INVERSE_HISTORY, 0, idum, inverse_history, ldum, VERSION_NORMAL, GET );
+        db_get( INVERSE_HISTORY, 0, inverse_history, ldum );
         inverse_history_step = inverse_history[0];
         inverse_history_sum = inverse_history[1];
         if ( inverse_parameter_sensitivity[2] > inverse_history_sum )
@@ -234,8 +233,8 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
       inverse_history_sum = inverse_parameter_sensitivity[2];
       inverse_history[0] = inverse_history_step;
       inverse_history[1] = inverse_history_sum;
-      length = 2; db( INVERSE_HISTORY, 0, idum, inverse_history, 
-        length, VERSION_NORMAL, PUT );
+      length = 2; db_put( INVERSE_HISTORY, 0, inverse_history, 
+        length );
       if ( swit ) pri( "inverse_history", inverse_history, 2 );
 
       db_delete( INVERSE_PARAMETER_SENSITIVITY, VERSION_NORMAL );

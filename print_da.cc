@@ -23,9 +23,9 @@ void print_data_versus_data( long int ival[], long int length )
 
 {
   long int data_item_name=0, data_item_index=0, number=0,
-    len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, idum[1], 
+    len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, 
     *idat=NULL, *dof_label=NULL;
-  double ddum[1], *ddat=NULL, factor=1., *factor_d=NULL;
+  double *ddat=NULL, factor=1., *factor_d=NULL;
   char filename[MCHAR];
 
   swit = set_swit(-1,-1,"print_data_versus_data");
@@ -35,16 +35,16 @@ void print_data_versus_data( long int ival[], long int length )
   dof_label = get_new_int(MUKNWN);
   ddat = get_new_dbl(MCALCUL);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
   // multiplication factors for the printed data values
   if ( db_active_index( CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol,
       VERSION_NORMAL ) ) {
     factor_d = get_new_dbl(DATA_ITEM_SIZE);
     array_set( factor_d, 1., DATA_ITEM_SIZE );
-    db( CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol, idum, factor_d,
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol, factor_d,
+      ldum );
   }
 
   if ( length%3!=0 ) db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
@@ -69,13 +69,13 @@ void print_data_versus_data( long int ival[], long int length )
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
       factor = ( factor_d ? factor_d[idata] : 1. );
       if ( db_type(data_item_name)==INTEGER ) {
-        db( data_item_name, data_item_index, idat, ddum, len, VERSION_NORMAL, GET );
+        db_get( data_item_name, data_item_index, idat, len );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
         out << (long int)(factor*idat[number]) << "  ";
       }
       else {
-        db( data_item_name, data_item_index, idum, ddat, len, VERSION_NORMAL, GET );
+        db_get( data_item_name, data_item_index, ddat, len );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
         out << factor*ddat[number] << "  ";

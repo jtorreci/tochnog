@@ -66,12 +66,10 @@ static long int geometry_element_geometry_filter( long int inod, long int index 
   long int element=0, max_element=0, inol=0, length=0, nlist=0, ilist=0,
     method=-ANY, set=0, attached=0, any=0, all_listed=1, only=1, ldum=0,
     *el=NULL, *list=NULL, found_set[DATA_ITEM_SIZE];
-  double ddum[1];
 
   list = db_int( GEOMETRY_ELEMENT_GEOMETRY, index, VERSION_NORMAL );
   nlist = db_len( GEOMETRY_ELEMENT_GEOMETRY, index, VERSION_NORMAL );
-  db( GEOMETRY_ELEMENT_GEOMETRY_METHOD, index, &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GEOMETRY_ELEMENT_GEOMETRY_METHOD, index, &method, ldum );
   if ( method!=-ANY && method!=-ALL && method!=-ONLY )
     db_error( GEOMETRY_ELEMENT_GEOMETRY_METHOD, index );
   for ( ilist=0; ilist<nlist; ilist++ ) found_set[ilist] = 0;
@@ -84,8 +82,7 @@ static long int geometry_element_geometry_filter( long int inod, long int index 
     if ( inol==length ) continue;
     attached = 1;
     set = -1;
-    if ( db( ELEMENT_GEOMETRY, element, &set, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS ) && array_member( list, set, nlist, ilist ) ) {
+    if ( db_get_if_exists( ELEMENT_GEOMETRY, element, &set, ldum ) && array_member( list, set, nlist, ilist ) ) {
       any = 1;
       found_set[ilist] = 1;
     }
@@ -109,7 +106,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
   int i=0, level=0;
   long j=0, itest=0, idim=0, index=0, ind=0, length_geometry_bounda_factor=0,
     entity=0, itriangle=0, ntriangle=0, length=0, iset=0, nset=0,
-    ok=0, ldum=0, idum[1], geometry_set[DATA_ITEM_SIZE],
+    ok=0, ldum=0, geometry_set[DATA_ITEM_SIZE],
     project_inside=0;
   double xi=0., tolerance=0., tmp=0., tmp1=0., a=0., b=0.,
     xyint[MDIM]={0.,0.,0.}, ellilength=0.,
@@ -117,7 +114,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     radius=0., cylinder_length=0., x=0., y=0., z=0., eps_iso=EPS_ISO,
     side[MDIM], geometry_bounda_sine_x[2], geometry_bounda_sine_y[2],
     geometry_bounda_sine_z[2], coord[MDIM], dydx[MDIM], 
-    ddum[1], weight[MNOL], point_first[MDIM], point_second[MDIM],
+    weight[MNOL], point_first[MDIM], point_second[MDIM],
     tmp_vec0[MDIM], tmp_vec1[MDIM], tmp_vec2[MDIM], tmp_vec11[MDIM],
     tmp_vec3[MDIM], centre[MDIM], vec01[MDIM], vec02[MDIM], coord0[MDIM],
     coord1[MDIM], coord2[MDIM], geometry_point[1*MDIM+1], 
@@ -145,7 +142,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     array_move( (double*) coord_given, coord, ndim );
   else if ( inod>=0 ) {
     if      ( node_type==PLUS_DISPLACEMENT ) {
-      db( NODE, inod, idum, coord, ldum, version, GET );
+      db_get( NODE, inod, coord, ldum, version );
       if ( materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, version );
         for ( idim=0; idim<ndim; idim++ )
@@ -153,13 +150,13 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else
-      db( node_type, inod, idum, coord, ldum, version, GET );
+      db_get( node_type, inod, coord, ldum, version );
   }
   else
     array_move( co, coord, ndim );
 
   if ( entity==-GEOMETRY_SET ) {
-    db( GEOMETRY_SET, index, geometry_set, ddum, nset, VERSION_NORMAL, GET );
+    db_get( GEOMETRY_SET, index, geometry_set, nset );
     nset = nset / 2;
   }
   else {
@@ -184,14 +181,13 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       projection_type==PROJECT_INSIDE );
     if ( inod>=0 ) {
       long int geometry_override = 0;
-      if ( db( GEOMETRY_NODE_TYPE, index, &geometry_override, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS ) && geometry_override!=0 ) {
+      if ( db_get_if_exists( GEOMETRY_NODE_TYPE, index, &geometry_override, ldum ) && geometry_override!=0 ) {
         // the record stores the keyword values negated (-node etc.)
         geometry_override = -geometry_override;
         if ( geometry_override!=node_type ) {
           node_type = geometry_override;
           if ( node_type==PLUS_DISPLACEMENT ) {
-            db( NODE, inod, idum, coord, ldum, version, GET );
+            db_get( NODE, inod, coord, ldum, version );
             if ( materi_displacement ) {
               node_dof = db_dbl( NODE_DOF, inod, version );
               for ( idim=0; idim<ndim; idim++ )
@@ -199,11 +195,11 @@ void geometry( long int inod, double co[], long int geometry_entity[],
             }
           }
           else
-            db( node_type, inod, idum, coord, ldum, version, GET );
+            db_get( node_type, inod, coord, ldum, version );
         }
       }
-      if ( db( GEOMETRY_PROJECTION_TYPE, index, &geometry_override, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS ) && geometry_override!=0 ) {
+      if ( db_get_if_exists( GEOMETRY_PROJECTION_TYPE, index, &geometry_override,
+          ldum ) && geometry_override!=0 ) {
         projection_type = -geometry_override;
         project_inside = ( projection_type==CONTROL_MESH_DELETE_GEOMETRY ||
           projection_type==CONTROL_MESH_CUT_GEOMETRY ||
@@ -211,8 +207,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     if ( entity==-GEOMETRY_BRICK ) {
-      db( GEOMETRY_BRICK, index, idum, geometry_brick, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_BRICK, index, geometry_brick, 
+        ldum );
       tolerance = geometry_brick[2*MDIM];
       ok = 1;
       for ( idim=0; idim<MDIM; idim++ ) {
@@ -233,8 +229,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     if ( entity==-GEOMETRY_CIRCLE ) {
-      db( GEOMETRY_CIRCLE, index, idum, geometry_circle, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CIRCLE, index, geometry_circle, 
+        ldum );
       array_move( geometry_circle, centre, ndim );
       radius = geometry_circle[ndim];
       tolerance = geometry_circle[ndim+1];
@@ -259,8 +255,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_CIRCLE_SEGMENT ) {
-      db( GEOMETRY_CIRCLE_SEGMENT, index, idum, geometry_circle_segment, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CIRCLE_SEGMENT, index, geometry_circle_segment, 
+        ldum );
       array_move( geometry_circle_segment, centre, ndim );
       radius = geometry_circle_segment[ndim];
       side[0] = geometry_circle_segment[ndim+1];
@@ -295,8 +291,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_CIRCLE_SMALLSEGMENT ) {
-      db( GEOMETRY_CIRCLE_SMALLSEGMENT, index, idum, geometry_circle_smallsegment, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CIRCLE_SMALLSEGMENT, index, geometry_circle_smallsegment, 
+        ldum );
       array_move( geometry_circle_smallsegment, centre, ndim );
       radius = geometry_circle_smallsegment[ndim];
       array_move( &geometry_circle_smallsegment[ndim+1], point_first, ndim );
@@ -331,8 +327,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_CYLINDER ) {
-      db( GEOMETRY_CYLINDER, index, idum, geometry_cylinder, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CYLINDER, index, geometry_cylinder, 
+        ldum );
       array_subtract( &geometry_cylinder[3], 
         &geometry_cylinder[0], tmp_vec0, ndim);
       if ( array_null( tmp_vec0, ndim ) ) 
@@ -369,8 +365,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_CYLINDER_SEGMENT ) {
-      db( GEOMETRY_CYLINDER_SEGMENT, index, idum, geometry_cylinder_segment, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CYLINDER_SEGMENT, index, geometry_cylinder_segment, 
+        ldum );
       array_subtract( &geometry_cylinder_segment[3], 
         &geometry_cylinder_segment[0], tmp_vec0, ndim);
       if ( array_null( tmp_vec0, ndim ) ) 
@@ -419,8 +415,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
 // Ellipse contact analysis was modified and corrected by Fernando Lorenzo June 22, 2012
       
     else if ( entity==-GEOMETRY_ELLIPSE ) {
-      db( GEOMETRY_ELLIPSE, index, idum, geometry_ellipse, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_ELLIPSE, index, geometry_ellipse, 
+        ldum );
       array_move( geometry_ellipse, centre, ndim );
 // Parameters of the ellipse
       a = geometry_ellipse[ndim];
@@ -490,8 +486,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         }  
     }
     else if ( entity==-GEOMETRY_LINE ) {
-      db( GEOMETRY_LINE, index, idum, geometry_line, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_LINE, index, geometry_line, 
+        ldum );
       array_subtract( coord, &geometry_line[0], tmp_vec1, ndim );
       array_subtract( &geometry_line[ndim], &geometry_line[0], vec01, ndim );
       if ( array_null(vec01,ndim) ) db_error( GEOMETRY_LINE, index );
@@ -504,8 +500,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       tolerance = geometry_line[2*ndim];
       // geometry_line_eps_iso (6.530): points just beyond the ends
       eps_iso = EPS_ISO;
-      db( GEOMETRY_LINE_EPS_ISO, index, idum, &eps_iso, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GEOMETRY_LINE_EPS_ISO, index, &eps_iso, ldum );
       if ( xi>=-eps_iso && xi<=(1.+eps_iso) &&
           tmp<=tolerance+EPS_COORD ) in_geometry = 1;
       if ( ndim==2 ) {
@@ -514,9 +509,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         penetration = array_inproduct( normal, tmp_vec1, ndim );
       }
       if ( db_active_index( GEOMETRY_BOUNDA_FACTOR, index, VERSION_NORMAL ) ) {
-        db( GEOMETRY_BOUNDA_FACTOR, index, idum, 
-          geometry_bounda_factor, length_geometry_bounda_factor, 
-          VERSION_NORMAL, GET );
+        db_get( GEOMETRY_BOUNDA_FACTOR, index, 
+          geometry_bounda_factor, length_geometry_bounda_factor );
         if ( length_geometry_bounda_factor==2 ) 
           factor = geometry_bounda_factor[0] * (1.-xi) +
           geometry_bounda_factor[1] * xi;
@@ -537,8 +531,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_POINT ) {
-      db( GEOMETRY_POINT, index, idum, geometry_point, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_POINT, index, geometry_point, 
+        ldum );
       array_subtract( coord, geometry_point, tmp_vec1, ndim );
       tmp = array_size( tmp_vec1, ndim );
       tolerance = geometry_point[1*ndim];
@@ -630,8 +624,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_SPHERE ) {
-      db( GEOMETRY_SPHERE, index, idum, geometry_sphere, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_SPHERE, index, geometry_sphere, 
+        ldum );
       radius = geometry_sphere[3];
       tolerance = geometry_sphere[4];
       array_move( geometry_sphere, centre, ndim );
@@ -658,8 +652,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       }
     }
     else if ( entity==-GEOMETRY_SPHERE_SEGMENT ) {
-      db( GEOMETRY_SPHERE_SEGMENT, index, idum, geometry_sphere_segment, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_SPHERE_SEGMENT, index, geometry_sphere_segment, 
+        ldum );
       radius = geometry_sphere_segment[3];
       side[0] = geometry_sphere_segment[4];
       side[1] = geometry_sphere_segment[5];
@@ -697,21 +691,20 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_TRIANGLE || entity==-GEOMETRY_QUADRILATERAL ) {
       if ( entity==-GEOMETRY_TRIANGLE ) {
         ntriangle = 1;
-        db( GEOMETRY_TRIANGLE, index, idum, geometry_triangle, 
-          ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_TRIANGLE, index, geometry_triangle, 
+          ldum );
         eps_iso = EPS_ISO;
-        db( GEOMETRY_TRIANGLE_EPSISO, index, idum, &eps_iso, 
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GEOMETRY_TRIANGLE_EPSISO, index, &eps_iso, 
+          ldum );
       }
       else {
         ntriangle = 2;
-        db( GEOMETRY_QUADRILATERAL, index, idum, geometry_quadrilateral,
-          ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_QUADRILATERAL, index, geometry_quadrilateral,
+          ldum );
         // geometry_quadrilateral_eps_iso (6.545): the triangle tolerance
         // for the two triangles of the quadrilateral
         eps_iso = EPS_ISO;
-        db( GEOMETRY_QUADRILATERAL_EPS_ISO, index, idum, &eps_iso, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GEOMETRY_QUADRILATERAL_EPS_ISO, index, &eps_iso, ldum );
         for ( idim=0; idim<ndim; idim++ ) {
             // first triangle
           ind = 0*(3*ndim+1);
@@ -776,8 +769,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
             assert( entity==-GEOMETRY_QUADRILATERAL );
             length = 4;
           }
-          db( GEOMETRY_BOUNDA_FACTOR, index, idum, 
-            geometry_bounda_factor, length, VERSION_NORMAL, GET_AND_CHECK );
+          db_get_check( GEOMETRY_BOUNDA_FACTOR, index, 
+            geometry_bounda_factor, length );
           if ( itriangle==0 ) {
             factor = geometry_bounda_factor[0] * l0 +
               geometry_bounda_factor[1] * l1 +
@@ -804,8 +797,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       // geometry_circle_part (6.515): xc yc angle_start angle_end radius
       // tolerance; angles in radians from the positive x-axis
       double geometry_circle_part[MDIM+4], angle=0.;
-      db( GEOMETRY_CIRCLE_PART, index, idum, geometry_circle_part,
-        ldum, VERSION_NORMAL, GET );
+      db_get( GEOMETRY_CIRCLE_PART, index, geometry_circle_part,
+        ldum );
       array_move( geometry_circle_part, centre, ndim );
       radius = geometry_circle_part[ndim+2];
       tolerance = geometry_circle_part[ndim+3];
@@ -856,8 +849,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       if ( array_null( tmp_vec0, ndim ) ) db_error( GEOMETRY_CYLINDER_PART, index );
       cylinder_length = array_size( tmp_vec0, ndim );
       array_normalize( tmp_vec0, ndim );
-      use_start_vector = db( GEOMETRY_CYLINDER_PART_START_VECTOR, index, idum,
-        start_vector, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      use_start_vector = db_get_if_exists( GEOMETRY_CYLINDER_PART_START_VECTOR, index,
+        start_vector, ldum );
       if ( use_start_vector ) {
         if ( npart!=1 ) {
           // the message of the Professional 02-08-2026
@@ -928,9 +921,9 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       // on the boundary belongs to it
       double corners[8*MDIM];
       if ( entity==-GEOMETRY_TETRAHEDRAL )
-        db( GEOMETRY_TETRAHEDRAL, index, idum, corners, ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_TETRAHEDRAL, index, corners, ldum );
       else
-        db( GEOMETRY_HEXAHEDRAL, index, idum, corners, ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_HEXAHEDRAL, index, corners, ldum );
       if ( point_el( coord, corners, weight,
           ( entity==-GEOMETRY_TETRAHEDRAL ? -TET4 : -HEX8 ),
           ( entity==-GEOMETRY_TETRAHEDRAL ? 4 : 8 ) ) )
@@ -971,16 +964,14 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     if ( in_geometry && inod>=0 ) {
       long int option=0;
       // geometry_boundary (6.509): node_boundary from mesh_boundary_set
-      if ( db( GEOMETRY_BOUNDARY, index, &option, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS ) ) {
+      if ( db_get_if_exists( GEOMETRY_BOUNDARY, index, &option, ldum ) ) {
         if ( option!=-YES && option!=-NO ) db_error( GEOMETRY_BOUNDARY, index );
         if ( ( option==-YES ) !=
              ( db_active_index( NODE_BOUNDARY, inod, VERSION_NORMAL ) ? 1 : 0 ) )
           in_geometry = 0;
       }
       // geometry_mpc (6.539); -no does not restrict
-      if ( in_geometry && db( GEOMETRY_MPC, index, &option, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS ) ) {
+      if ( in_geometry && db_get_if_exists( GEOMETRY_MPC, index, &option, ldum ) ) {
         if ( option!=-YES && option!=-NO ) db_error( GEOMETRY_MPC, index );
         if ( option==-YES && !geometry_node_has_mpc( inod ) ) in_geometry = 0;
       }
@@ -1015,22 +1006,22 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     }
     if ( in_geometry ) {
       if ( db_active_index( GEOMETRY_BOUNDA_SINE_X, index, VERSION_NORMAL ) ) {
-        db( GEOMETRY_BOUNDA_SINE_X, index, idum, geometry_bounda_sine_x, 
-          ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_BOUNDA_SINE_X, index, geometry_bounda_sine_x, 
+          ldum );
         a = geometry_bounda_sine_x[0];
         b = geometry_bounda_sine_x[1];
         factor *= sin(a+b*coord[0]);
       }
       if ( db_active_index( GEOMETRY_BOUNDA_SINE_Y, index, VERSION_NORMAL ) ) {
-        db( GEOMETRY_BOUNDA_SINE_Y, index, idum, geometry_bounda_sine_y, 
-          ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_BOUNDA_SINE_Y, index, geometry_bounda_sine_y, 
+          ldum );
         a = geometry_bounda_sine_y[0];
         b = geometry_bounda_sine_y[1];
         factor *= sin(a+b*coord[1]);
       }
       if ( db_active_index( GEOMETRY_BOUNDA_SINE_Z, index, VERSION_NORMAL ) ) {
-        db( GEOMETRY_BOUNDA_SINE_Z, index, idum, geometry_bounda_sine_z, 
-          ldum, VERSION_NORMAL, GET );
+        db_get( GEOMETRY_BOUNDA_SINE_Z, index, geometry_bounda_sine_z, 
+          ldum );
         a = geometry_bounda_sine_z[0];
         b = geometry_bounda_sine_z[1];
         factor *= sin(a+b*coord[2]);
@@ -1065,8 +1056,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       nfilter = db_len( GEOMETRY_ELEMENT_GROUP, index, VERSION_NORMAL );
       if ( db_active_index( GEOMETRY_ELEMENT_GROUP_METHOD, index,
            VERSION_NORMAL ) ) {
-        db( GEOMETRY_ELEMENT_GROUP_METHOD, index, &method, ddum, ldum,
-          VERSION_NORMAL, GET );
+        db_get( GEOMETRY_ELEMENT_GROUP_METHOD, index, &method, ldum );
       }
       // attached groups of the node (scans the active elements; the
       // record is opt-in and the filter models are small)
@@ -1109,8 +1099,8 @@ void interpolate_geometry( long int geometry_entity[],
   double rdum=0., ddum[MDIM], test_co[MDIM], new_co[MDIM], diff_co[MDIM];
 
   if ( geometry_entity[0]==-GEOMETRY_SET ) {
-    db( GEOMETRY_SET, geometry_entity[1], geometry_entities, ddum, 
-      n_geometry_entity, VERSION_NORMAL, GET );
+    db_get( GEOMETRY_SET, geometry_entity[1], geometry_entities, 
+      n_geometry_entity );
     n_geometry_entity /= 2;
   }
   else {
@@ -1204,12 +1194,11 @@ void node_geometry_present_calculate( void )
   long int geometry_entity[2];
   long int *present_list=NULL;
 
-  db( PRINT_NODE_GEOMETRY_PRESENT, 0, &print_ngp, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_NODE_GEOMETRY_PRESENT, 0, &print_ngp, ldum );
   if ( print_ngp!=-YES ) return;
 
-  db( PRINT_NODE_GEOMETRY_PRESENT_NODE_TYPE, 0, &print_ngp_node_type, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_NODE_GEOMETRY_PRESENT_NODE_TYPE, 0, &print_ngp_node_type,
+    ldum );
   if ( print_ngp_node_type!=0 ) node_type = -print_ngp_node_type;
 
   nent = sizeof(geometry_entities)/sizeof(geometry_entities[0]);
@@ -1238,8 +1227,7 @@ void node_geometry_present_calculate( void )
       }
     }
     if ( nvalue>0 )
-      db( NODE_GEOMETRY_PRESENT, inod, present_list, ddum, nvalue,
-        VERSION_NORMAL, PUT );
+      db_put( NODE_GEOMETRY_PRESENT, inod, present_list, nvalue );
     else
       db_delete_index( NODE_GEOMETRY_PRESENT, inod, VERSION_NORMAL );
   }
@@ -1254,10 +1242,8 @@ long int geometry_method_get( long int geometry_entity[] )
 
 {
   long int method=-ALL, ldum=0;
-  double ddum[1];
 
-  db( GEOMETRY_METHOD, geometry_entity[1], &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GEOMETRY_METHOD, geometry_entity[1], &method, ldum );
   if ( method!=-ALL && method!=-ANY && method!=-AVERAGE )
     db_error( GEOMETRY_METHOD, geometry_entity[1] );
   return method;
@@ -1272,14 +1258,14 @@ static void element_geometry_coord( long int element, long int node_type,
   double coord[], long int version )
 
 {
-  long int inol=0, nnol=0, idim=0, ldum=0, idum[1], el[1+MNOL];
+  long int inol=0, nnol=0, idim=0, ldum=0, el[1+MNOL];
   double node_coord[MDIM], *node_dof=NULL;
 
   array_set( coord, 0., MDIM );
   db( ELEMENT, element, el, node_coord, nnol, version, GET );
   for ( inol=1; inol<nnol; inol++ ) {
     if ( node_type==PLUS_DISPLACEMENT ) {
-      db( NODE, el[inol], idum, node_coord, ldum, version, GET );
+      db_get( NODE, el[inol], node_coord, ldum, version );
       if ( materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, el[inol], version );
         for ( idim=0; idim<ndim; idim++ )
@@ -1320,7 +1306,7 @@ long int element_in_geometry( long int element, long int geometry_entity[],
       node_type, projection_type, version );
     return found;
   }
-  db( ELEMENT, element, el, ddum, nnol, version, GET );
+  db_get( ELEMENT, element, el, nnol, version );
   for ( inol=1; inol<nnol; inol++ ) {
     if ( node_in_geometry!=NULL )
       found = node_in_geometry[el[inol]];
@@ -1361,16 +1347,13 @@ void element_geometry_present_calculate( void )
     GEOMETRY_HEXAHEDRAL, GEOMETRY_LINE, GEOMETRY_LIST, GEOMETRY_POINT,
     GEOMETRY_POLYNOMIAL, GEOMETRY_QUADRILATERAL, GEOMETRY_SPHERE,
     GEOMETRY_SPHERE_SEGMENT, GEOMETRY_TETRAHEDRAL, GEOMETRY_TRIANGLE };
-  double ddum[MDIM];
   long int geometry_entity[2];
   long int *present_list=NULL;
 
-  db( PRINT_ELEMENT_GEOMETRY_PRESENT, 0, &print_egp, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_ELEMENT_GEOMETRY_PRESENT, 0, &print_egp, ldum );
   if ( print_egp!=-YES ) return;
 
-  db( PRINT_ELEMENT_GEOMETRY_PRESENT_NODE_TYPE, 0, &print_egp_node_type,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( PRINT_ELEMENT_GEOMETRY_PRESENT_NODE_TYPE, 0, &print_egp_node_type, ldum );
   if ( print_egp_node_type!=0 ) node_type = -print_egp_node_type;
 
   nent = sizeof(geometry_entities)/sizeof(geometry_entities[0]);
@@ -1379,7 +1362,7 @@ void element_geometry_present_calculate( void )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, nnol, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, nnol );
     nvalue = 0;
     for ( ient=0; ient<nent; ient++ ) {
       entity = geometry_entities[ient];
@@ -1401,8 +1384,7 @@ void element_geometry_present_calculate( void )
       }
     }
     if ( nvalue>0 )
-      db( ELEMENT_GEOMETRY_PRESENT, element, present_list, ddum, nvalue,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_GEOMETRY_PRESENT, element, present_list, nvalue );
     else
       db_delete_index( ELEMENT_GEOMETRY_PRESENT, element, VERSION_NORMAL );
   }

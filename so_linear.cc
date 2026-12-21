@@ -276,31 +276,27 @@ class PetscSolver : public SparseListSolver {
     long int succesful=0, iter=0, mg=0, length=0, ldum=0,
       control_options_solver_petsc_ksptype=-1,
       control_options_solver_petsc_pctype=-1;
-    double ddum[1];
     char cdum[MCHAR], *ksptype=NULL, *pctype=NULL;
     strcpy( cdum, "none" );
     ksptype = cdum;
     pctype = cdum;
-    if ( db( CONTROL_OPTIONS_SOLVER_PETSC_KSPTYPE, icontrol_,
-        &control_options_solver_petsc_ksptype,
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_PETSC_KSPTYPE, icontrol_,
+        &control_options_solver_petsc_ksptype, ldum ) ) {
       ksptype = db_name( control_options_solver_petsc_ksptype );
     }
-    if ( db( CONTROL_OPTIONS_SOLVER_PETSC_PCTYPE, icontrol_,
-        &control_options_solver_petsc_pctype,
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_PETSC_PCTYPE, icontrol_,
+        &control_options_solver_petsc_pctype, ldum ) ) {
       pctype = db_name( control_options_solver_petsc_pctype );
     }
     (void)ksptype; (void)pctype;
-    if ( db( CONTROL_OPTIONS_SOLVER_PETSC_MG, icontrol_, &mg,
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) { }
+    if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_PETSC_MG, icontrol_, &mg, ldum ) ) { }
 #if PETSC_USE
     succesful = solve_iterative_petsc( value_, b, n_,
       nnz_, member_, ksptype, pctype, mg, iter );
 #endif
     array_move( solve_solution, b, n_ );
     length = 1;
-    db( GLOBAL_SOLVER_ITERATIONS, 0, &iter, ddum, length, VERSION_NORMAL, PUT );
+    db_put( GLOBAL_SOLVER_ITERATIONS, 0, &iter, length );
     return succesful;
   }
  private:

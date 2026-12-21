@@ -26,7 +26,7 @@ void visco_elasticity( long int element, long int gr,
 
 {
 
-  long int m=0, n=0, swit=0, indx=0, ldum=0, idum[1], task[2];
+  long int m=0, n=0, swit=0, indx=0, ldum=0, task[2];
   double em=0., tm=0., pois=0., dtime=0., ddum[1],
     C[MDIM][MDIM][MDIM][MDIM], maxwell_chain[DATA_ITEM_SIZE], 
     inc_msig[MDIM*MDIM];
@@ -34,7 +34,7 @@ void visco_elasticity( long int element, long int gr,
   if ( db_active_index(GROUP_MATERI_MAXWELL_CHAIN,gr, VERSION_NORMAL) ) {
     swit = set_swit(element,-1,"visco_elasticity");
     if ( swit ) pri( "In routine VISCO_ELASTICITY" );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+    db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
     get_group_data( GROUP_MATERI_MAXWELL_CHAIN, gr, element,
       new_unknowns, maxwell_chain, ldum, GET );
     get_group_data( GROUP_MATERI_ELASTI_POISSON, gr, element,

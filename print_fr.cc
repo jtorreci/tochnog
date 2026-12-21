@@ -153,24 +153,22 @@ static void frd_dof_name( long int dof_type, char dname[] )
 double *print_force_gravity_nodal( long int max_node )
 {
   long int element=0, max_element=-1, length=0, element_group=0, ldum=0,
-    idum[1], el[1+MNOL];
-  double ddum[1], g[MDIM];
+    el[1+MNOL];
+  double g[MDIM];
   if ( !db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) return NULL;
   array_set( g, 0., MDIM );
-  db( FORCE_GRAVITY, 0, idum, g, ldum, VERSION_NORMAL, GET );
+  db_get( FORCE_GRAVITY, 0, g, ldum );
   double *fg = get_new_dbl( 3*(max_node+1) );
   array_set( fg, 0., 3*(max_node+1) );
   std::vector<long int> count( max_node+1, 0 );
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     double density = 0.;
-    db( GROUP_MATERI_DENSITY, element_group, idum, &density, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_DENSITY, element_group, &density, ldum );
     for ( long int k=1; k<length; k++ ) {
       long int n = el[k];
       if ( n<0 || n>max_node ) continue;
@@ -197,10 +195,10 @@ void print_frd( long int icontrol, long int task )
 
 {
   long int inod=0, element=0, max_node=0, max_element=0, nnol=0, name=0,
-    length=0, element_group=0, swit=0, ldum=0, idum[1];
+    length=0, element_group=0, swit=0, ldum=0;
   long int *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
     *el=NULL;
-  double ddum[1], time_current=0., coord[MDIM];
+  double time_current=0., coord[MDIM];
   char filename[MCHAR], str[MCHAR];
 
   swit = set_swit(-1,-1,"print_frd");
@@ -222,16 +220,15 @@ void print_frd( long int icontrol, long int task )
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_node<0 || max_element<0 ) return;
   long int node_shift = max_node+1;
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
 
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
   el = get_new_int(MAXIMUM_NODE+1);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
   // written elements and nodes
   std::vector<long int> nodes_out;
@@ -244,7 +241,7 @@ void print_frd( long int icontrol, long int task )
     long int order[MNOL+1], nwritten=0;
     for ( element=0; element<=max_element && nwritten==0; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       if ( frd_element( el[0], order )>0 ) nwritten++;
     }
     if ( nwritten==0 ) {
@@ -314,7 +311,7 @@ void print_frd( long int icontrol, long int task )
       for ( size_t i=0; i<nodes_out.size(); i++ ) {
         inod = nodes_out[i];
         array_set( coord, 0., MDIM );
-        db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coord, ldum );
         fprintf( fp, " -1%10ld", inod+layer*node_shift );
         frd_real( fp, coord[0] );
         frd_real( fp, ndim>1 ? coord[1] : 0. );
@@ -328,19 +325,18 @@ void print_frd( long int icontrol, long int task )
     long int order[MNOL+1], nelem=0;
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       if ( frd_element( el[0], order )>0 ) nelem++;
     }
     fprintf( fp, "    3C%18s%12ld%37s1\n", "", nelem, "" );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0];
       nnol = frd_element( name, order );
       if ( nnol==0 ) continue;
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       long int frd_type = order[MNOL];
       long int extruded = extrude && ( frd_type==7 || frd_type==9 );
       if ( extruded ) frd_type = ( frd_type==7 ) ? 2 : 1;
@@ -503,7 +499,7 @@ void print_frd( long int icontrol, long int task )
     block( "BOUNDARY", 1, bo, one, zero, [&]( long int n, long int ) {
       if ( on_boundary!=NULL ) return on_boundary[n] ? 1. : 0.;
       long int b = -NO;
-      db( NODE_BOUNDARY, n, &b, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( NODE_BOUNDARY, n, &b, ldum );
       return b==-YES ? 1. : 0.; } );
     delete[] on_boundary;
   }

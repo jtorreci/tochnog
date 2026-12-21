@@ -93,7 +93,6 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 
 {
   long int i=0, nthread=0, ldum=0;
-  double ddum[1];
 
   // called directly, outside parallel_sys_routine (a routine that must
   // run serially, e.g. parallel_contact, F6 2026-12-07): the whole range
@@ -104,7 +103,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
     return;
   }
 
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
   parallel_sys_lock();
 
@@ -126,7 +125,6 @@ void parallel_sys_routine( void (*routine)(void) )
 
 {
   long int ithread=0, nthread=0, icheck=0, ldum=0;
-  double ddum[1];
 
   if ( pool_in_worker ) {
     pool_serial_depth++;
@@ -138,7 +136,7 @@ void parallel_sys_routine( void (*routine)(void) )
   parallel_active = 1;
   inext = -1;
 
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   if ( nthread<1 ) nthread = 1;
   if ( nthread>MTHREAD ) nthread = MTHREAD;
 

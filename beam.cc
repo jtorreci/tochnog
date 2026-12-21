@@ -43,11 +43,11 @@ void beam_3d( long int element, long int element_group, double coord_3d[],
   long int record = beam_direction_z_record( element, element_group,
     record_vec );
 
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double plasti[12];
   if ( record || ndim==3 ||
-       db( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, idum, plasti,
-         ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+       db_get_if_exists( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, plasti,
+         ldum ) ) {
     beam_local( element, element_group, record, record_vec, coord_3d,
       old_dof_3d, new_dof_3d, element_lhside_3d, element_matrix_3d,
       element_rhside_3d );
@@ -69,7 +69,7 @@ void beam_2d( long int element, long int element_group, double coord[],
   long int idim=0, jdim=0, inol=0, jnol=0, nnol=2, iuknwn=0, juknwn=0,
     ipuknwn=0, jpuknwn=0, idof=0, jdof=0, indx=0, swit=0, ldum=0, 
     displacement_indx=0, memory=-TOTAL_LINEAR, options_convection=-NO,
-    length=0, icontrol=0, idum[1], options_mesh[MDIM];
+    length=0, icontrol=0, options_mesh[MDIM];
   double E=0., I=0., initial_L=0., dtime=0., ddum[NDIM],
     beam_inertia[3]={0.,0.,0.},
     old_beam_direction[NDIM], new_beam_direction[NDIM],
@@ -85,18 +85,18 @@ void beam_2d( long int element, long int element_group, double coord[],
   swit = set_swit(element,-1,"beam");
   if ( swit ) pri( "In routine BEAM." );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( GROUP_BEAM_YOUNG, element_group, idum, &E, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( GROUP_BEAM_YOUNG, element_group, &E, 
+    ldum );
   // group_beam_inertia (manual Professional 6.590): index Iyy Izz J.
   // The GNU beam is the 2D x-y beam bending about the LOCAL z axis, so
   // it consumes Izz = value 2. The legacy GNU single-value form (only
   // Izz given) is still read for backward compatibility.
   {
     long int inertia_length=0;
-    if ( db( GROUP_BEAM_INERTIA, element_group, idum, beam_inertia,
-        inertia_length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( GROUP_BEAM_INERTIA, element_group, beam_inertia,
+        inertia_length ) ) {
       if ( inertia_length==1 ) I = beam_inertia[0];
       else if ( inertia_length>=2 ) I = beam_inertia[1];
       else db_error( GROUP_BEAM_INERTIA, element_group );
@@ -108,8 +108,8 @@ void beam_2d( long int element, long int element_group, double coord[],
   // the GNU default was -updated). The GNU beam integrates a
   // geometrically linear law; -total_linear is mapped onto
   // -updated_without_rotation (initial coordinates fixed).
-  db( GROUP_BEAM_MEMORY, element_group, &memory, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_BEAM_MEMORY, element_group, &memory,
+    ldum );
   // -updated_linear: accepted by the Professional 02-08-2026 with the
   // linear result (probes bul), as -total_linear
   if ( memory==-TOTAL_LINEAR || memory==-UPDATED_LINEAR )
@@ -119,7 +119,7 @@ void beam_2d( long int element, long int element_group, double coord[],
 
   if ( materi_velocity_integrated ) {
     options_convection = convection_apply_switch();
-    db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( OPTIONS_MESH, 0, options_mesh, ldum );
     for ( idim=0; idim<ndim; idim++ ) {
       if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
         if ( options_convection==-YES ) {
@@ -285,8 +285,8 @@ void beam_2d( long int element, long int element_group, double coord[],
 
     // old beam forces in global axes
   array_set( old_beam_moment, 0., NNOL*NDOF );
-  db( ELEMENT_BEAM_MOMENT, element, idum, old_beam_moment,
-    length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_BEAM_MOMENT, element, old_beam_moment,
+    length );
   if ( swit ) pri( "old_beam_moment", old_beam_moment, NNOL, NDOF );
 
     // backrotated old beam forces in global axes
@@ -377,12 +377,12 @@ void beam_2d( long int element, long int element_group, double coord[],
     double axes[3*3] = { new_beam_direction[0], new_beam_direction[1], 0.,
       -new_beam_direction[1], new_beam_direction[0], 0., 0., 0., 1. };
     length = 3*3;
-    db( ELEMENT_BEAM_DIRECTION, element, idum, axes,
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_BEAM_DIRECTION, element, axes,
+      length, VERSION_NEW );
   }
   length = NNOL*NDOF;
-  db( ELEMENT_BEAM_MOMENT, element, idum, new_beam_moment,
-    length, VERSION_NEW, PUT );
+  db_put( ELEMENT_BEAM_MOMENT, element, new_beam_moment,
+    length, VERSION_NEW );
 
     // element_beam_force_moment (manual Professional 6.416, F5 T2 V4c):
     // the forces and moments in the local beam axes; local x = beam
@@ -402,8 +402,8 @@ void beam_2d( long int element, long int element_group, double coord[],
       force_moment[inol*6+5] = new_beam_moment[inol*NDOF+2];
     }
     length = 2*6;
-    db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, force_moment,
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_BEAM_FORCE_MOMENT, element, force_moment,
+      length, VERSION_NEW );
   }
 
   if ( swit ) pri( "Out function BEAM" );
@@ -420,17 +420,15 @@ long int beam_direction_z_record( long int element, long int element_group,
 // group_beam_direction_z_reference_point (6.594).
 
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
 
   array_set( vec, 0., 3 );
-  if ( db( ELEMENT_BEAM_DIRECTION_Z, element, idum, vec, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( db_get_if_exists( ELEMENT_BEAM_DIRECTION_Z, element, vec, ldum ) )
     return ELEMENT_BEAM_DIRECTION_Z;
-  if ( db( GROUP_BEAM_DIRECTION_Z, element_group, idum, vec, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( db_get_if_exists( GROUP_BEAM_DIRECTION_Z, element_group, vec, ldum ) )
     return GROUP_BEAM_DIRECTION_Z;
-  if ( db( GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT, element_group, idum,
-      vec, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( db_get_if_exists( GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT, element_group,
+      vec, ldum ) )
     return GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT;
   return 0;
 }
@@ -472,11 +470,11 @@ void beam_local( long int element, long int element_group, long int record,
 {
   long int i=0, j=0, k=0, inol=0, jnol=0, idim=0, s=0, t=0, swit=0, ldum=0,
     length=0, icontrol=0, memory=-TOTAL_LINEAR, options_convection=-NO,
-    displacement_indx=0, inertia_length=0, idum[1], options_mesh[MDIM],
+    displacement_indx=0, inertia_length=0, options_mesh[MDIM],
     present[BEAM_LOCAL_NLOC], puknwn[BEAM_LOCAL_NLOC],
     is_disp[BEAM_LOCAL_NLOC];
   double E=0., G=0., Iyy=0., Izz=0., J=0., dtime=0., L=0., Lnew=0., c=0.,
-    vlen=0., zlen=0., EI=0., ddum[MDIM], beam_inertia[3]={0.,0.,0.},
+    vlen=0., zlen=0., EI=0., beam_inertia[3]={0.,0.,0.},
     initial_coord[2*3], old_coord[2*3], new_coord[2*3], ex[3], ey[3],
     ez[3], ex0[3], v[3], R[3*3], T[BEAM_LOCAL_NLOC*BEAM_LOCAL_NLOC],
     K[BEAM_LOCAL_NLOC*BEAM_LOCAL_NLOC], KT[BEAM_LOCAL_NLOC*BEAM_LOCAL_NLOC],
@@ -488,16 +486,16 @@ void beam_local( long int element, long int element_group, long int record,
   swit = set_swit(element,-1,"beam_local");
   if ( swit ) pri( "In routine BEAM_LOCAL." );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( GROUP_BEAM_YOUNG, element_group, idum, &E,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_BEAM_SHEAR, element_group, idum, &G,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( GROUP_BEAM_YOUNG, element_group, &E,
+    ldum );
+  db_get_if_exists( GROUP_BEAM_SHEAR, element_group, &G,
+    ldum );
   // group_beam_inertia Iyy Izz J; the legacy GNU single-value form is
   // the bending inertia for both axes (no torsion stiffness)
-  if ( db( GROUP_BEAM_INERTIA, element_group, idum, beam_inertia,
-      inertia_length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( GROUP_BEAM_INERTIA, element_group, beam_inertia,
+      inertia_length ) ) {
     if      ( inertia_length==1 ) {
       Iyy = beam_inertia[0]; Izz = beam_inertia[0];
     }
@@ -509,8 +507,8 @@ void beam_local( long int element, long int element_group, long int record,
     }
     else db_error( GROUP_BEAM_INERTIA, element_group );
   }
-  db( GROUP_BEAM_MEMORY, element_group, &memory, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_BEAM_MEMORY, element_group, &memory,
+    ldum );
   // -updated_linear: accepted by the Professional 02-08-2026 with the
   // linear result (probes bul), as -total_linear
   if ( memory==-TOTAL_LINEAR || memory==-UPDATED_LINEAR )
@@ -520,7 +518,7 @@ void beam_local( long int element, long int element_group, long int record,
 
   if ( materi_velocity_integrated ) {
     options_convection = convection_apply_switch();
-    db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( OPTIONS_MESH, 0, options_mesh, ldum );
     for ( idim=0; idim<ndim; idim++ ) {
       if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
         if ( options_convection==-YES ) {
@@ -590,8 +588,8 @@ void beam_local( long int element, long int element_group, long int record,
       // Professional default, global z (global y for a beam along z)
     long int group_beam_plane[2], index_plane[2];
     array_set( v, 0., 3 );
-    if ( db( GROUP_BEAM_PLANE, element_group, group_beam_plane, ddum,
-        ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( GROUP_BEAM_PLANE, element_group, group_beam_plane,
+        ldum ) ) {
       double a[3], b[3];
       for ( idim=0; idim<2; idim++ ) {
         if      ( group_beam_plane[idim]==-X ) index_plane[idim] = 0;
@@ -718,10 +716,9 @@ void beam_local( long int element, long int element_group, long int record,
     // new local forces = old local forces + K * T * incremental dofs
   matrix_ab( T, du_g, du_l, n, n, 1 );
   array_set( f_l, 0., n );
-  db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, f_l, length,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  if ( db( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, idum, plasti,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS ) &&
+  db_get_if_exists( ELEMENT_BEAM_FORCE_MOMENT, element, f_l, length );
+  if ( db_get_if_exists( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, plasti,
+      ldum ) &&
       // plasti_apply / control_plasti_apply -no (and
       // linear_calculation_apply): elastic beam (Professional, LINCALC)
       !materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
@@ -770,10 +767,10 @@ void beam_local( long int element, long int element_group, long int record,
     element_lhside[i] += element_matrix[i*nnol*npuknwn+i];
 
   length = n;
-  db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, f_l, length,
-    VERSION_NEW, PUT );
+  db_put( ELEMENT_BEAM_FORCE_MOMENT, element, f_l, length,
+    VERSION_NEW );
   length = 3*3;
-  db( ELEMENT_BEAM_DIRECTION, element, idum, R, length, VERSION_NEW, PUT );
+  db_put( ELEMENT_BEAM_DIRECTION, element, R, length, VERSION_NEW );
 
   if ( swit ) pri( "Out routine BEAM_LOCAL." );
 }

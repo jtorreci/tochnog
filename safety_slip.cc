@@ -319,9 +319,9 @@ static void safety_slip_evaluate( safety_slip_surface_type &s )
 
 {
   long int k=0, element=0, max_element=-1, length=0, name=0, nnol=0,
-    inol=0, inod=0, iuknwn=0, nfound=0, group=0, ldum=0, idim=0, idum[1],
+    inol=0, inod=0, iuknwn=0, nfound=0, group=0, ldum=0, idim=0, 
     el[1+MNOL];
-  double sum_limit=0., sum_tau=0., ddum[1], coords[MNOL*MDIM],
+  double sum_limit=0., sum_tau=0., coords[MNOL*MDIM],
     weight[MNOL], unknowns[MUKNWN], data[DATA_ITEM_SIZE], sig[MDIM*MDIM],
     t[MDIM], sn=0., tau=0., limit=0., sn_sum=0., tau_sum=0., limit_sum=0.,
     t_sum[3], v_sum[3], *element_dof=NULL, *node_dof=NULL;
@@ -337,17 +337,16 @@ static void safety_slip_evaluate( safety_slip_surface_type &s )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       if ( !db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0]; nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) {
         inod = el[1+inol];
-        db( NODE, inod, idum, &coords[inol*ndim], ldum, VERSION_NORMAL, GET );
+        db_get( NODE, inod, &coords[inol*ndim], ldum );
       }
       if ( !point_el( point, coords, weight, name, nnol, SAFETY_SLIP_EPS_ISO ) )
         continue;
       group = 0;
-      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
       element_dof = db_dbl( ELEMENT_DOF, element, VERSION_NORMAL );
       array_set( unknowns, 0., nuknwn );
       for ( inol=0; inol<nnol; inol++ ) {
@@ -414,9 +413,8 @@ static long int safety_slip_n( long int idat, long int index, long int deflt )
 
 {
   long int n=deflt, ldum=0;
-  double ddum[1];
 
-  db( idat, index, &n, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( idat, index, &n, ldum );
   return n;
 }
 
@@ -438,13 +436,12 @@ static void safety_slip_put( long int isurface, safety_slip_surface_type &s )
 // elements: point pairs with -none (2D) or point triples (3D)
 
 {
-  long int k=0, length=0, idum[1],
+  long int k=0, length=0, 
     *elements=get_new_int(3*(s.npair+s.ntriangle)+1);
-  double ddum[1], *nodes=s.point;
+  double *nodes=s.point;
 
   length = s.npoint;
-  db( SAFETY_SLIP_SURFACE_AREAS, isurface, idum, s.area, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_AREAS, isurface, s.area, length );
   for ( k=0; k<s.npair; k++ ) {
     elements[3*k+0] = s.pair[2*k+0];
     elements[3*k+1] = s.pair[2*k+1];
@@ -452,25 +449,20 @@ static void safety_slip_put( long int isurface, safety_slip_surface_type &s )
   }
   array_move( s.triangle, &elements[3*s.npair], 3*s.ntriangle );
   length = 3*(s.npair+s.ntriangle);
-  db( SAFETY_SLIP_SURFACE_ELEMENTS, isurface, elements, ddum, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_ELEMENTS, isurface, elements, length );
   length = 3*s.npoint;
-  db( SAFETY_SLIP_SURFACE_NODES, isurface, idum, nodes, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_NODES, isurface, nodes, length );
   length = 1;
-  db( SAFETY_SLIP_SURFACE_FACTOR, isurface, idum, &s.factor, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_FACTOR, isurface, &s.factor, length );
   length = 2*s.npoint;
-  db( SAFETY_SLIP_SURFACE_STRESSES, isurface, idum, s.stress, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_STRESSES, isurface, s.stress, length );
   length = s.npoint;
-  db( SAFETY_SLIP_SURFACE_STRESS_LIMIT, isurface, idum, s.limit, length,
-    VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_STRESS_LIMIT, isurface, s.limit, length );
   length = 1;
-  db( SAFETY_SLIP_SURFACE_DATA_INDEX, isurface, &s.data_index, ddum,
-    length, VERSION_NORMAL, PUT );
-  db( SAFETY_SLIP_SURFACE_DATA_NAME, isurface, &s.data_name, ddum,
-    length, VERSION_NORMAL, PUT );
+  db_put( SAFETY_SLIP_SURFACE_DATA_INDEX, isurface, &s.data_index,
+    length );
+  db_put( SAFETY_SLIP_SURFACE_DATA_NAME, isurface, &s.data_name,
+    length );
   delete[] elements;
 }
 
@@ -518,7 +510,7 @@ static void safety_slip_zone_lines( long int kind, long int idat,
 // safety_slip_combined_linear (independent point pairs, 6.1021)
 
 {
-  long int index=0, max_index=-1, length=0, has_n=0, idum[1];
+  long int index=0, max_index=-1, length=0, has_n=0;
   double data[DATA_ITEM_SIZE];
 
   db_max_index( idat, max_index, VERSION_NORMAL, GET );
@@ -526,7 +518,7 @@ static void safety_slip_zone_lines( long int kind, long int idat,
     if ( !db_active_index( idat, index, VERSION_NORMAL ) ) continue;
     if ( safety_slip_nzone>=SAFETY_SLIP_MZONE ) db_error( idat, index );
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
-    db( idat, index, idum, data, length, VERSION_NORMAL, GET );
+    db_get( idat, index, data, length );
     has_n = db_active_index( idat_n, index, VERSION_NORMAL );
     z.kind = kind; z.index = index; z.idat_result = idat_result;
     z.dof_indx = -1; z.grd = NULL;
@@ -555,7 +547,7 @@ static void safety_slip_zone_circles( long int kind, long int idat_middle,
 // x y r of the first and the last middle and radius
 
 {
-  long int index=0, max_index=-1, length=0, idum[1];
+  long int index=0, max_index=-1, length=0;
   double middle[4], radius[2];
 
   db_max_index( idat_middle, max_index, VERSION_NORMAL, GET );
@@ -565,14 +557,14 @@ static void safety_slip_zone_circles( long int kind, long int idat_middle,
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
     z.kind = kind; z.index = index; z.idat_result = idat_result;
     z.dof_indx = -1; z.grd = NULL;
-    db( idat_middle, index, idum, middle, length, VERSION_NORMAL, GET );
+    db_get( idat_middle, index, middle, length );
     z.nm = safety_slip_n( idat_middle_n, index, 1 );
     if ( ( length!=2 && length!=4 ) || z.nm<1 || ( z.nm>1 && length!=4 ) )
       db_error( idat_middle, index );
     if ( length==2 ) { middle[2] = middle[0]; middle[3] = middle[1]; }
     if ( !db_active_index( idat_radius, index, VERSION_NORMAL ) )
       db_error( idat_radius, index );
-    db( idat_radius, index, idum, radius, length, VERSION_NORMAL, GET );
+    db_get( idat_radius, index, radius, length );
     z.nr = safety_slip_n( idat_radius_n, index, 1 );
     if ( ( length!=1 && length!=2 ) || z.nr<1 || ( z.nr>1 && length!=2 ) )
       db_error( idat_radius, index );
@@ -597,10 +589,8 @@ static long int safety_slip_dof_indx( long int idat_method, long int index,
 
 {
   long int method=geometric, ldum=0;
-  double ddum[1];
 
-  db( idat_method, index, &method, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( idat_method, index, &method, ldum );
   if ( method==geometric ) return -1;
   else if ( method==-MATERI_DISPLACEMENT && materi_displacement )
     return dis_indx;
@@ -620,7 +610,7 @@ static void safety_slip_zone_ellipsoide( void )
 // over m values, all combinations (m^k surfaces)
 
 {
-  long int index=0, max_index=-1, length=0, i=0, idum[1];
+  long int index=0, max_index=-1, length=0, i=0;
   double data[DATA_ITEM_SIZE], e[9];
 
   db_max_index( SAFETY_SLIP_ELLIPSOIDE, max_index, VERSION_NORMAL, GET );
@@ -630,8 +620,7 @@ static void safety_slip_zone_ellipsoide( void )
     if ( ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
       db_error( SAFETY_SLIP_ELLIPSOIDE, index );
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
-    db( SAFETY_SLIP_ELLIPSOIDE, index, idum, data, length, VERSION_NORMAL,
-      GET );
+    db_get( SAFETY_SLIP_ELLIPSOIDE, index, data, length );
     z.kind = SAFETY_SLIP_ELLIPSOIDE_KIND; z.index = index;
     z.idat_result = SAFETY_SLIP_ELLIPSOIDE_RESULT; z.grd = NULL;
     z.nm = safety_slip_n( SAFETY_SLIP_ELLIPSOIDE_N, index, 1 );
@@ -712,14 +701,13 @@ static void safety_slip_zone_grd( void )
 // zones of safety_slip_grd (6.1030-6.1033, 3D): one surface per index
 
 {
-  long int index=0, max_index=-1, length=0, swit=-NO, idum[1];
-  double ddum[1];
+  long int index=0, max_index=-1, length=0, swit=-NO;
 
   db_max_index( SAFETY_SLIP_GRD, max_index, VERSION_NORMAL, GET );
   for ( index=0; index<=max_index; index++ ) {
     if ( !db_active_index( SAFETY_SLIP_GRD, index, VERSION_NORMAL ) )
       continue;
-    db( SAFETY_SLIP_GRD, index, &swit, ddum, length, VERSION_NORMAL, GET );
+    db_get( SAFETY_SLIP_GRD, index, &swit, length );
     if ( swit==-NO ) continue;
     if ( swit!=-YES || ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
       db_error( SAFETY_SLIP_GRD, index );
@@ -733,8 +721,8 @@ static void safety_slip_zone_grd( void )
     z.dof_indx = safety_slip_dof_indx( SAFETY_SLIP_GRD_METHOD, index,
       -SAFETY_SLIP_GRD_DIRECTION );
     if ( z.dof_indx<0 ) {
-      if ( !db( SAFETY_SLIP_GRD_METHOD_DIRECTION, index, idum, z.direction,
-             length, VERSION_NORMAL, GET_IF_EXISTS ) ||
+      if ( !db_get_if_exists( SAFETY_SLIP_GRD_METHOD_DIRECTION, index, z.direction,
+             length ) ||
            array_size( z.direction, 3 )<=0. )
         db_error( SAFETY_SLIP_GRD_METHOD_DIRECTION, index );
     }
@@ -856,13 +844,12 @@ void safety_slip( void )
   long int icontrol=0, control=-NO, npass=1, ipass=0, izone=0, ivar=0,
     isurface=0, nsurface=0, nevaluated=0, length=0, iset=0, max_set=-1, nset=0, i=0,
     mpoint=1, melement=1, npoint=0, nelement=0,
-    ldum=0, idum[1], set[DATA_ITEM_SIZE], *surface_index=NULL;
-  double ddum[1], geometry[DATA_ITEM_SIZE+1], e[9], *surface_factor=NULL;
+    ldum=0, set[DATA_ITEM_SIZE], *surface_index=NULL;
+  double geometry[DATA_ITEM_SIZE+1], e[9], *surface_factor=NULL;
   safety_slip_surface_type s;
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  if ( !db( CONTROL_SAFETY_SLIP, icontrol, &control, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) return;
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  if ( !db_get_if_exists( CONTROL_SAFETY_SLIP, icontrol, &control, ldum ) ) return;
   if      ( control==-NO ) return;
   else if ( control==-YES ) npass = 1;
   else if ( control>=1 ) npass = control;
@@ -965,12 +952,12 @@ void safety_slip( void )
     }
     geometry[z.nvalue] = z.fs_best;
     length = z.nvalue+1;
-    db( z.idat_result, z.index, idum, geometry, length, VERSION_NORMAL, PUT );
+    db_put( z.idat_result, z.index, geometry, length );
     if ( max_set<0 ) safety_slip_put_critical( z.ibest );
   }
   for ( iset=0; iset<=max_set; iset++ ) {
     if ( !db_active_index( SAFETY_SLIP_SET, iset, VERSION_NORMAL ) ) continue;
-    db( SAFETY_SLIP_SET, iset, set, ddum, nset, VERSION_NORMAL, GET );
+    db_get( SAFETY_SLIP_SET, iset, set, nset );
     long int icritical = -1;
     for ( isurface=0; isurface<nevaluated; isurface++ ) {
       for ( i=0; i<nset; i++ ) {
@@ -982,8 +969,8 @@ void safety_slip( void )
     }
     if ( icritical>=0 ) {
       length = 1;
-      db( SAFETY_SLIP_SET_RESULT, iset, idum, &surface_factor[icritical],
-        length, VERSION_NORMAL, PUT );
+      db_put( SAFETY_SLIP_SET_RESULT, iset, &surface_factor[icritical],
+        length );
       safety_slip_put_critical( icritical );
     }
   }
@@ -1013,11 +1000,10 @@ static long int safety_slip_print_critical_only( void )
 
 {
   long int icontrol=0, critical=-NO, ldum=0;
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_PRINT_GID_SAFETY_SLIP_CRITICAL, icontrol, &critical, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_PRINT_GID_SAFETY_SLIP_CRITICAL, icontrol, &critical,
+    ldum );
   return critical==-YES;
 }
 
@@ -1028,10 +1014,8 @@ static long int safety_slip_print_triangles( long int isurface,
 // point pairs (2D surfaces, -none in every third value)
 
 {
-  double ddum[1];
 
-  db( SAFETY_SLIP_SURFACE_ELEMENTS, isurface, elements, ddum, length,
-    VERSION_NORMAL, GET );
+  db_get( SAFETY_SLIP_SURFACE_ELEMENTS, isurface, elements, length );
   return ( length>=3 && elements[2]!=-NONE );
 }
 
@@ -1050,7 +1034,7 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
 {
   long int isurface=0, max_surface=-1, length=0, nelement=0, k=0, inod=0,
     element=max_element, critical_only=0, itype=0, nline=0, ntriangle=0,
-    triangles=0, npoint=0, idum[1],
+    triangles=0, npoint=0, 
     *elements=get_new_int(db_data_length(SAFETY_SLIP_SURFACE_ELEMENTS)+1);
   double *nodes=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_NODES)+1);
 
@@ -1076,8 +1060,7 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
     for ( isurface=0; isurface<=max_surface; isurface++ ) {
       if ( !safety_slip_print_surface( isurface, critical_only ) ) continue;
       triangles = safety_slip_print_triangles( isurface, elements, nelement );
-      db( SAFETY_SLIP_SURFACE_NODES, isurface, idum, nodes, length,
-        VERSION_NORMAL, GET );
+      db_get( SAFETY_SLIP_SURFACE_NODES, isurface, nodes, length );
       npoint = length/3;
       if ( triangles==itype ) {
         for ( k=0; k<npoint; k++ ) {
@@ -1093,8 +1076,7 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
     for ( isurface=0; isurface<=max_surface; isurface++ ) {
       if ( !safety_slip_print_surface( isurface, critical_only ) ) continue;
       triangles = safety_slip_print_triangles( isurface, elements, nelement );
-      db( SAFETY_SLIP_SURFACE_NODES, isurface, idum, nodes, length,
-        VERSION_NORMAL, GET );
+      db_get( SAFETY_SLIP_SURFACE_NODES, isurface, nodes, length );
       npoint = length/3;
       if ( triangles==itype ) {
         for ( k=0; k+2<nelement; k+=3 ) {
@@ -1125,7 +1107,7 @@ void safety_slip_print_gid_results( ofstream &outres, double step_val,
 
 {
   long int isurface=0, max_surface=-1, length=0, k=0, inod=0, iresult=0,
-    critical_only=0, idum[1];
+    critical_only=0;
   double factor=0., value=0.,
     *stresses=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_STRESSES)+1),
     *limit=get_new_dbl(db_data_length(SAFETY_SLIP_SURFACE_STRESS_LIMIT)+1);
@@ -1141,12 +1123,9 @@ void safety_slip_print_gid_results( ofstream &outres, double step_val,
       inod = max_node;
       for ( isurface=0; isurface<=max_surface; isurface++ ) {
         if ( !safety_slip_print_surface( isurface, critical_only ) ) continue;
-        db( SAFETY_SLIP_SURFACE_FACTOR, isurface, idum, &factor, length,
-          VERSION_NORMAL, GET );
-        db( SAFETY_SLIP_SURFACE_STRESSES, isurface, idum, stresses, length,
-          VERSION_NORMAL, GET );
-        db( SAFETY_SLIP_SURFACE_STRESS_LIMIT, isurface, idum, limit, length,
-          VERSION_NORMAL, GET );
+        db_get( SAFETY_SLIP_SURFACE_FACTOR, isurface, &factor, length );
+        db_get( SAFETY_SLIP_SURFACE_STRESSES, isurface, stresses, length );
+        db_get( SAFETY_SLIP_SURFACE_STRESS_LIMIT, isurface, limit, length );
         for ( k=0; k<length; k++ ) {
           if      ( iresult==0 ) value = factor;
           else if ( iresult==1 ) value = ( stresses[2*k+1]>0. ) ?

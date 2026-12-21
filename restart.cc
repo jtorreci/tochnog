@@ -30,14 +30,13 @@ static void restart_reset_element_state( void )
 
 {
   long int ielem=0, max_element=0, zero=0, one=1;
-  double ddum[1];
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( ielem=0; ielem<=max_element; ielem++ ) {
     if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-    db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_DOF_INITIALISED, ielem, &zero, one );
     if ( db_version( ELEMENT_DOF_INITIALISED, VERSION_NEW ) )
-      db( ELEMENT_DOF_INITIALISED, ielem, &zero, ddum, one, VERSION_NEW, PUT );
+      db_put( ELEMENT_DOF_INITIALISED, ielem, &zero, one, VERSION_NEW );
       // damage effective stress (materi.cc): part of the integration-point
       // state, reset with it (C58, = Professional 02-08-2026); zeroed, not
       // deleted, because the record is pre-allocated outside the parallel
@@ -64,17 +63,17 @@ void restart( void )
 
 {
   long int icontrol=0, control_restart=0, length=0, swit=0,
-    ldum=0, idum[1];
-  double start_time_current=0., ddum[1];
+    ldum=0;
+  double start_time_current=0.;
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_RESTART, icontrol, VERSION_NORMAL ) ) {
     swit = set_swit(-1,-1,"restart");
     if ( swit ) pri( "In routine RESTART" );
-    db( CONTROL_RESTART, icontrol, &control_restart, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_RESTART, icontrol, &control_restart, ldum );
     if ( control_restart==-YES ) {
-      db( TIME_CURRENT, 0, idum, &start_time_current, length, VERSION_START, GET );
-      db( TIME_CURRENT, 0, idum, &start_time_current, length, VERSION_NORMAL, PUT );
+      db_get( TIME_CURRENT, 0, &start_time_current, length, VERSION_START );
+      db_put( TIME_CURRENT, 0, &start_time_current, length );
       db_copy( NODE_START_REFINED, NODE, VERSION_NORMAL );
       db_copy( NODE_DOF_START_REFINED, NODE_DOF, VERSION_NORMAL );
       restart_reset_element_state();

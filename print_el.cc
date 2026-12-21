@@ -24,14 +24,14 @@ void print_element( long int data_item_name )
 {
   long int element=0, max_element=0, ival=0, nval=0, inol=0, nnol=2,
     icontrol=0, test=0, idim=0, inod=0, ok=0, length_print_filter_index=0, 
-    length=0, ldum=0, idum[1], nodes[MNOL], el[1+MNOL], 
+    length=0, ldum=0, nodes[MNOL], el[1+MNOL], 
     print_filter_index[DATA_ITEM_SIZE], method=-MIDDLE;
-  double ddum[1], dval[MCALCUL], *coord=NULL;
+  double dval[MCALCUL], *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_element");
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 // C54 (F4 T6f LOW queue Q4): the run-time record name is read into a
   // DOUBLE buffer with a 1-value integer dummy; an INTEGER record would
   // overflow the dummy, so it is an input error.
@@ -39,8 +39,8 @@ void print_element( long int data_item_name )
     pri( "Error: a DOUBLE PRECISION data item is required here, not the INTEGER item", db_name(data_item_name) );
     db_error( CONTROL_PRINT_ELEMENT, icontrol );
   }
-  if ( !db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-      length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+      length_print_filter_index ) ) {
     print_filter_index[0] = -ALL; length_print_filter_index = 1;
   }
 
@@ -48,8 +48,7 @@ void print_element( long int data_item_name )
   // (default) prints the average value of the element data with the
   // coordinate of the middle of the element, one line per element;
   // -node prints the nodal values with the nodal coordinates per element.
-  db( CONTROL_PRINT_ELEMENT_METHOD, icontrol, &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_ELEMENT_METHOD, icontrol, &method, ldum );
   if ( method!=-MIDDLE && method!=-NODE )
     db_error( CONTROL_PRINT_ELEMENT_METHOD, icontrol );
 
@@ -74,8 +73,8 @@ void print_element( long int data_item_name )
             data_item_name, element, ival, CHECK_INDEX );
           if ( test ) {
             if ( db_active_index( data_item_name, element, VERSION_NORMAL ) ) {
-              db( data_item_name, element, idum, dval, ldum, VERSION_NORMAL, GET );
-              db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+              db_get( data_item_name, element, dval, ldum );
+              db_get( ELEMENT, element, el, length );
               nnol = length - 1;
               array_move( &el[1], nodes, nnol );
               if ( data_item_name!=-ELEMENT_TRUSS_FORCE &&

@@ -65,8 +65,8 @@ void print_history( long int ival[], long int nval )
 {
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, 
-    idum[1], *idat=NULL, *dof_label=NULL;
-  double time_current=0., ddum[1], *ddat=NULL, factor=1., *factor_d=NULL;
+    *idat=NULL, *dof_label=NULL;
+  double time_current=0., *ddat=NULL, factor=1., *factor_d=NULL;
   char str[MCHAR], filename[MCHAR];
 
   swit = set_swit(-1,-1,"print_history");
@@ -76,9 +76,9 @@ void print_history( long int ival[], long int nval )
   dof_label = get_new_int(MUKNWN);
   ddat = get_new_dbl(MCALCUL);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   nset = nval / 3;
 
   // control_print_history_relative_time (manual Professional 6.322): the
@@ -86,8 +86,8 @@ void print_history( long int ival[], long int nval )
   // axis). Applies to the same icontrol as control_print_history.
   {
     double time_relative=0.;
-    db( CONTROL_PRINT_HISTORY_RELATIVE_TIME, icontrol, idum, &time_relative,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_HISTORY_RELATIVE_TIME, icontrol, &time_relative,
+      ldum );
     time_current -= time_relative;
   }
 
@@ -96,8 +96,8 @@ void print_history( long int ival[], long int nval )
       VERSION_NORMAL ) ) {
     factor_d = get_new_dbl(DATA_ITEM_SIZE);
     array_set( factor_d, 1., DATA_ITEM_SIZE );
-    db( CONTROL_PRINT_HISTORY_FACTOR, icontrol, idum, factor_d,
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_HISTORY_FACTOR, icontrol, factor_d,
+      ldum );
   }
 
   for ( iset=0; iset<nset; iset++ ) {
@@ -119,14 +119,14 @@ void print_history( long int ival[], long int nval )
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
       factor = ( factor_d ? factor_d[iset] : 1. );
       if ( db_type(data_item_name)==INTEGER ) {
-        db( data_item_name, data_item_index, idat, ddum, len, VERSION_NORMAL, GET );
+        db_get( data_item_name, data_item_index, idat, len );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
         print_history_line( filename, time_current,
           (double)(long int)(factor*idat[number]) );
       }
       else {
-        db( data_item_name, data_item_index, idum, ddat, len, VERSION_NORMAL, GET );
+        db_get( data_item_name, data_item_index, ddat, len );
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
         print_history_line( filename, time_current, factor*ddat[number] );
@@ -154,8 +154,8 @@ void print_history_smooth( long int ival[], long int nval )
 {
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, smooth=1, nsmooth=0,
-    idum[1], *idat=NULL, *dof_label=NULL, *smooth_d=NULL;
-  double time_current=0., ddum[1], *ddat=NULL;
+    *idat=NULL, *dof_label=NULL, *smooth_d=NULL;
+  double time_current=0., *ddat=NULL;
   char str[MCHAR], filename[MCHAR];
 
   // persistent buffers of the last values per history set
@@ -171,9 +171,9 @@ void print_history_smooth( long int ival[], long int nval )
   dof_label = get_new_int(MUKNWN);
   ddat = get_new_dbl(MCALCUL);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   nset = nval / 3;
 
   // control_print_history_relative_time (manual Professional 6.322): the
@@ -181,8 +181,8 @@ void print_history_smooth( long int ival[], long int nval )
   // history file shares the same relative time axis.
   {
     double time_relative=0.;
-    db( CONTROL_PRINT_HISTORY_RELATIVE_TIME, icontrol, idum, &time_relative,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_HISTORY_RELATIVE_TIME, icontrol, &time_relative,
+      ldum );
     time_current -= time_relative;
   }
 
@@ -190,8 +190,8 @@ void print_history_smooth( long int ival[], long int nval )
   if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol,
       VERSION_NORMAL ) ) {
     smooth_d = get_new_int(DATA_ITEM_SIZE);
-    db( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, smooth_d, ddum,
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, smooth_d,
+      ldum );
     nsmooth = ( ldum>0 ) ? ldum : 0;
   }
   if ( nsmooth<=0 ) {
@@ -247,13 +247,13 @@ void print_history_smooth( long int ival[], long int nval )
 
     double value = 0.;
     if ( db_type(data_item_name)==INTEGER ) {
-      db( data_item_name, data_item_index, idat, ddum, len, VERSION_NORMAL, GET );
+      db_get( data_item_name, data_item_index, idat, len );
       if ( number<0 || number>len-1 )
         db_error( CONTROL_PRINT_HISTORY_SMOOTH, icontrol );
       value = (double)idat[number];
     }
     else {
-      db( data_item_name, data_item_index, idum, ddat, len, VERSION_NORMAL, GET );
+      db_get( data_item_name, data_item_index, ddat, len );
       if ( number<0 || number>len-1 )
         db_error( CONTROL_PRINT_HISTORY_SMOOTH, icontrol );
       value = ddat[number];
@@ -303,22 +303,20 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
     pass=0, *smooth_dof=NULL, *dof_label=NULL, *pos2orig=NULL,
     *orig2pos=NULL, *el=NULL, *nodes=NULL, *head=NULL, *to=NULL,
     *next_edge=NULL;
-  double ddum[1], *tmp=NULL;
+  double *tmp=NULL;
 
   // not an error: without the record no smoothing
   if ( !db_active_index( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol,
        VERSION_NORMAL ) ) return 0;
   smooth_dof = get_new_int(DATA_ITEM_SIZE);
-  db( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol, smooth_dof, ddum, nval,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_PRINT_DOF_SMOOTH_DOF, icontrol, smooth_dof, nval );
   if ( nval<=0 ) { delete[] smooth_dof; return 0; }
-  db( CONTROL_PRINT_DOF_SMOOTH_N, icontrol, &nsmooth, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_DOF_SMOOTH_N, icontrol, &nsmooth, ldum );
   if ( nsmooth<1 ) db_error( CONTROL_PRINT_DOF_SMOOTH_N, icontrol );
 
   // selected components: -all or the listed dof labels
   dof_label = get_new_int(MUKNWN);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   long int *comp = get_new_int(nuknwn_);
   for ( iv=0; iv<nval; iv++ ) {
     if ( smooth_dof[iv]==-ALL ) {
@@ -362,7 +360,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     if ( nnol>MAXIMUM_NODE ) nnol = MAXIMUM_NODE;
     array_move( &el[1], nodes, nnol );
@@ -377,7 +375,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
   edge = 0;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     if ( nnol>MAXIMUM_NODE ) nnol = MAXIMUM_NODE;
     array_move( &el[1], nodes, nnol );
@@ -449,7 +447,7 @@ void print_dof( long int icontrol, long int task )
     swit=0, ldum=0, nval=0, seq=0, dof_id=-YES, smooth_active=0;
   long int idum[1], *dof_label=NULL, *dof_scal_vec_mat=NULL,
     *node_number_of_position=NULL;
-  double ddum[1], coord[MDIM], *node_dof=NULL, *smooth_field=NULL;
+  double coord[MDIM], *node_dof=NULL, *smooth_field=NULL;
   char filename[MCHAR], str[MCHAR];
 
   swit = set_swit(-1,-1,"print_dof");
@@ -459,8 +457,7 @@ void print_dof( long int icontrol, long int task )
   // writes the node number ('identity') - lines with x y z <dof> <node>.
   // The node number is the ORIGINAL node number: renumbering() below
   // compacts the node indices, so the old number is captured here.
-  db( CONTROL_PRINT_DOF_ID, icontrol, &dof_id, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_DOF_ID, icontrol, &dof_id, ldum );
   if ( dof_id!=-YES && dof_id!=-NO )
     db_error( CONTROL_PRINT_DOF_ID, icontrol );
   if ( dof_id==-YES ) {
@@ -483,9 +480,8 @@ void print_dof( long int icontrol, long int task )
 
   dof_label = get_new_int(MUKNWN);
   dof_scal_vec_mat = get_new_int(MUKNWN);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
   // control_print_dof_smooth_dof / _n (manual Professional 6.271/6.272):
   // nodal smoothing of the printed values (see print_dof_smooth_apply).
@@ -523,7 +519,7 @@ void print_dof( long int icontrol, long int task )
     FILE *fp = fopen( filename, "w" );
     if ( fp==NULL ) return;
     for ( inod=0; inod<=max_node; inod++ ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       for ( idim=0; idim<ndim; idim++ )
         fprintf( fp, "%.12e ", coord[idim] );
       double value = 0.;
