@@ -61,7 +61,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
     ipart=0, ifile=0, nfiles=0, i=0, nlist=0, sort_axis=-1,
     angular=0, ang_axis=0, zero=-YES, ngeom=0, in_geometry=0,
     geom_node_type=NODE, ncalcul=0, icalcul=0, len=0, have=0,
-    matched=0, is_match=0, idum[1], *dof_label=NULL,
+    matched=0, is_match=0, *dof_label=NULL,
     *geom_entity=NULL, *node_list=NULL, *order=NULL,
     *ival2=NULL;
   double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL, *dval=NULL,
@@ -92,8 +92,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
        VERSION_NORMAL ) ) {
     long int ang[DATA_ITEM_SIZE], ang_len=0;
     if ( ndim==1 ) db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
-    db( CONTROL_PRINT_NODE_ANGULAR, icontrol, ang, ddum, ang_len,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_NODE_ANGULAR, icontrol, ang, ang_len );
     if ( ndim==2 ) {
       if ( ang_len!=2 || ang[0]!=-YES || ang[1]!=-YES )
         db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
@@ -115,8 +114,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
        VERSION_NORMAL ) ) {
     double md[MDIM];
     long int md_len=0;
-    db( CONTROL_PRINT_NODE_ANGULAR_MIDDLE, icontrol, idum, md, md_len,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_NODE_ANGULAR_MIDDLE, icontrol, md, md_len );
     if ( ( ndim==2 && md_len!=2 ) || ( ndim==3 && md_len!=3 ) )
       db_error( CONTROL_PRINT_NODE_ANGULAR_MIDDLE, icontrol );
     array_move( md, middle, md_len );
@@ -126,8 +124,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   geom_entity = get_new_int(DATA_ITEM_SIZE);
   if ( db_active_index( CONTROL_PRINT_NODE_GEOMETRY, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_PRINT_NODE_GEOMETRY, icontrol, geom_entity, ddum, ngeom,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_NODE_GEOMETRY, icontrol, geom_entity, ngeom );
     if ( ngeom!=2 || geom_entity[0]>=0 ||
          db_data_class(geom_entity[0])!=GEOMETRY )
       db_error( CONTROL_PRINT_NODE_GEOMETRY, icontrol );
@@ -142,8 +139,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   if ( db_active_index( CONTROL_PRINT_NODE_SORT, icontrol,
        VERSION_NORMAL ) ) {
     long int sm=0;
-    db( CONTROL_PRINT_NODE_SORT, icontrol, &sm, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_NODE_SORT, icontrol, &sm, ldum );
     if ( angular ) {
       if ( sm!=-ANGLE ) db_error( CONTROL_PRINT_NODE_SORT, icontrol );
       sort_axis = 3;
@@ -158,8 +154,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
 
   // control_print_node_zero (6.335): default -yes prints zero valued
   // results; -no suppresses them (exact zero comparison, decision)
-  db( CONTROL_PRINT_NODE_ZERO, icontrol, &zero, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_NODE_ZERO, icontrol, &zero, ldum );
   if ( zero!=-YES && zero!=-NO )
     db_error( CONTROL_PRINT_NODE_ZERO, icontrol );
 
@@ -174,7 +169,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   }
 
   dof_label = get_new_int(MUKNWN);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   // expand the requested parts into (file base name, value index) pairs.
   // No parts -> ALL parts (nuknwn for node_dof, ncalcul for
@@ -270,7 +265,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
     node_list[nlist] = inod;
     key[nlist] = 0.;
     if ( sort_axis>=0 ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coord, ldum );
       if ( angular ) key[nlist] = node_angle_degrees( coord, middle,
         ang_axis );
       else           key[nlist] = coord[sort_axis];
@@ -307,16 +302,16 @@ void print_node( long int icontrol, long int ival[], long int nval )
       if ( !db_active_index( data_item, inod, VERSION_NORMAL ) ) continue;
       have = 0;
       if ( db_type(data_item)==INTEGER ) {
-        db( data_item, inod, ival2, ddum, len, VERSION_NORMAL, GET );
+        db_get( data_item, inod, ival2, len );
         if ( vind[ifile]<len ) { value = ival2[vind[ifile]]; have = 1; }
       }
       else {
-        db( data_item, inod, idum, dval, len, VERSION_NORMAL, GET );
+        db_get( data_item, inod, dval, len );
         if ( vind[ifile]<len ) { value = dval[vind[ifile]]; have = 1; }
       }
       if ( !have ) continue; // part beyond the record length: omitted
       if ( zero==-NO && value==0. ) continue;
-      db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coord, ldum );
       if ( angular )
         fprintf( fp, "%.12e ", node_angle_degrees( coord, middle, ang_axis ) );
       else

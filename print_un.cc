@@ -25,18 +25,18 @@ void print_unknowns( void )
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, 
     idim=0, ready=0, icalcul=0, ncalcul=0, test=0, length_print_filter_index=0,
     print_filter_index[DATA_ITEM_SIZE], *dof_label=NULL;
-  double ddum[1], *node_dof=NULL, *node_dof_calcul=NULL, *coord=NULL;
+  double *node_dof=NULL, *node_dof_calcul=NULL, *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_unknowns");
 
   dof_label = get_new_int(DATA_ITEM_SIZE);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( DOF_LABEL, 0, dof_label, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
-  if ( !db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-      length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+      length_print_filter_index ) ) {
     print_filter_index[0] = -ALL; length_print_filter_index = 1;
   }
 
@@ -110,18 +110,18 @@ void print_unknownsrhside( void )
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, idim=0, 
     test=0, length_print_filter_index=0, print_filter_index[DATA_ITEM_SIZE], 
     *dof_label=NULL;
-  double ddum[1], *node_rhside=NULL, *coord=NULL;
+  double *node_rhside=NULL, *coord=NULL;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_unknownsrhside");
 
   dof_label = get_new_int(DATA_ITEM_SIZE);
 
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( DOF_LABEL, 0, dof_label, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
 
-  if ( !db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-      length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+      length_print_filter_index ) ) {
     print_filter_index[0] = -ALL; length_print_filter_index = 1;
   }
 

@@ -43,23 +43,22 @@ static long int dof_line_interpolate( double point[], long int method,
 
 {
   long int element=0, max_element=0, length=0, name=0, inol=0, nnol=0,
-    inod=0, idum[1], el[1+MNOL], nodes[MNOL], element_group=0, igroup=0,
+    inod=0, el[1+MNOL], nodes[MNOL], element_group=0, igroup=0,
     in_group=0, ncalcul=0, icalcul=0, ldum=0;
-  double ddum[1], coords[MNOL*MDIM], tmp_node_dof[MUKNWN],
+  double coords[MNOL*MDIM], tmp_node_dof[MUKNWN],
     weight[MNOL];
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     if ( ngroups>0 ) {
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       in_group = 0;
       for ( igroup=0; igroup<ngroups; igroup++ )
         if ( group_list[igroup]==element_group ) in_group = 1;
       if ( !in_group ) continue;
     }
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
     for ( inol=0; inol<nnol; inol++ ) {
       inod = nodes[inol];
@@ -67,10 +66,9 @@ static long int dof_line_interpolate( double point[], long int method,
       // when the record does not exist (geometrically linear analysis)
       if ( method==-NODE_START_REFINED && db_active_index(
            NODE_START_REFINED, inod, VERSION_NORMAL ) )
-        db( NODE_START_REFINED, inod, idum, &coords[inol*ndim], ldum,
-          VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
       else
-        db( NODE, inod, idum, &coords[inol*ndim], ldum, VERSION_NORMAL, GET );
+        db_get( NODE, inod, &coords[inol*ndim], ldum );
     }
     if ( point_el( point, coords, weight, name, nnol, eps_iso ) ) {
       array_set( point_dof, 0., nuknwn );
@@ -81,9 +79,9 @@ static long int dof_line_interpolate( double point[], long int method,
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         if ( db_active_index( NODE_DOF, inod, VERSION_NEW ) )
-          db( NODE_DOF, inod, idum, tmp_node_dof, ldum, VERSION_NEW, GET );
+          db_get( NODE_DOF, inod, tmp_node_dof, ldum, VERSION_NEW );
         else
-          db( NODE_DOF, inod, idum, tmp_node_dof, ldum, VERSION_NORMAL, GET );
+          db_get( NODE_DOF, inod, tmp_node_dof, ldum );
         array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], nuknwn );
         array_add( tmp_node_dof, point_dof, point_dof, nuknwn );
         if ( point_dof_calcul && db_active_index( NODE_DOF_CALCUL, inod,
@@ -175,12 +173,12 @@ static void print_dof_line_point( long int icontrol, long int task,
   long int is_line )
 
 {
-  long int swit=0, ldum=0, idum[1], ipuknwn=0, iuknwn=0, nder_=0,
+  long int swit=0, ldum=0, ipuknwn=0, iuknwn=0, nder_=0,
     npuknwn_=0, npoints=0, n=DOF_LINE_DEFAULT_N, ipoint=0,
     idim=0, ncalcul=0, icalcul=0, method=-NODE_START_REFINED,
     move=-NO, time=-NO, ncoord=0, ngroups=0, seq=0,
     nfound=0, *dof_label=NULL, *group_list=NULL, *point_found=NULL;
-  double ddum[1], eps_iso=DOF_LINE_DEFAULT_EPS_ISO, time_current=0.,
+  double eps_iso=DOF_LINE_DEFAULT_EPS_ISO, time_current=0.,
     dtime=0., *coordinates=NULL, *point=NULL, *point_dof=NULL,
     *point_dof_calcul=NULL, *point_coords=NULL;
   char filename[MCHAR];
@@ -208,48 +206,42 @@ static void print_dof_line_point( long int icontrol, long int task,
   // --- read the records of this icontrol ---------------------------
   if ( is_line ) {
     coordinates = get_new_dbl(DATA_ITEM_SIZE);
-    db( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, idum, coordinates,
-      ncoord, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, coordinates,
+      ncoord );
     if ( ncoord%ndim!=0 || ncoord<2*ndim )
       db_error( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol );
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_N, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE_N, icontrol, &n, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_N, icontrol, &n, ldum );
       if ( n<1 ) db_error( CONTROL_PRINT_DOF_LINE_N, icontrol );
     }
     else
       n = DOF_LINE_DEFAULT_N;
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_EPS_ISO, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE_EPS_ISO, icontrol, idum, &eps_iso, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_EPS_ISO, icontrol, &eps_iso, ldum );
       if ( eps_iso<0. ) db_error( CONTROL_PRINT_DOF_LINE_EPS_ISO, icontrol );
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_METHOD, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE_METHOD, icontrol, &method, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_METHOD, icontrol, &method, ldum );
       if ( method!=-NODE && method!=-NODE_START_REFINED )
         db_error( CONTROL_PRINT_DOF_LINE_METHOD, icontrol );
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP, icontrol,
          VERSION_NORMAL ) ) {
       group_list = get_new_int(DATA_ITEM_SIZE);
-      db( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP, icontrol, group_list,
-        ddum, ngroups, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_ELEMENT_GROUP, icontrol, group_list, ngroups );
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_MOVE, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE_MOVE, icontrol, &move, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_MOVE, icontrol, &move, ldum );
       if ( move!=-YES && move!=-NO )
         db_error( CONTROL_PRINT_DOF_LINE_MOVE, icontrol );
     }
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_TIME, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_LINE_TIME, icontrol, &time, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_LINE_TIME, icontrol, &time, ldum );
       if ( time!=-YES && time!=-NO )
         db_error( CONTROL_PRINT_DOF_LINE_TIME, icontrol );
     }
@@ -257,20 +249,19 @@ static void print_dof_line_point( long int icontrol, long int task,
   }
   else {
     coordinates = get_new_dbl(DATA_ITEM_SIZE);
-    db( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol, idum, coordinates,
-      ncoord, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol, coordinates,
+      ncoord );
     if ( ncoord<ndim ) db_error( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol );
     if ( db_active_index( CONTROL_PRINT_DOF_POINT_TIME, icontrol,
          VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_DOF_POINT_TIME, icontrol, &time, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_DOF_POINT_TIME, icontrol, &time, ldum );
       if ( time!=-YES && time!=-NO )
         db_error( CONTROL_PRINT_DOF_POINT_TIME, icontrol );
     }
     npoints = 1;
   }
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET );
+  db_get( TIME_CURRENT, 0, &time_current, ldum );
 
   // --- interpolate the dofs at every point -------------------------
   point = get_new_dbl(MDIM);
@@ -284,7 +275,7 @@ static void print_dof_line_point( long int icontrol, long int task,
   }
 
   dof_label = get_new_int(MUKNWN);
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( DOF_LABEL, 0, dof_label, ldum );
 
   for ( ipoint=0; ipoint<npoints; ipoint++ ) {
     if ( is_line )
@@ -349,16 +340,16 @@ static void print_dof_line_point( long int icontrol, long int task,
   // --- move: follow the material particles with the velocity field --
   // (manual 6.278; only meaningful when materi_velocity is initialized)
   if ( is_line && move==-YES && materi_velocity && nfound>0 ) {
-    if ( db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS ) ||
-         db( DTIME, 0, idum, &dtime, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW ) ||
+         db_get_if_exists( DTIME, 0, &dtime, ldum ) ) {
       for ( ipoint=0; ipoint<npoints; ipoint++ ) {
         if ( !point_found[ipoint] ) continue;
         for ( idim=0; idim<ndim; idim++ )
           coordinates[ipoint*ndim+idim] +=
             point_dof[ipoint*MUKNWN+vel_indx+idim*nder_]*dtime;
       }
-      db( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, idum, coordinates,
-        ncoord, VERSION_NORMAL, PUT );
+      db_put( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, coordinates,
+        ncoord );
     }
   }
 

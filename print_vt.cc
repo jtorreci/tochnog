@@ -26,10 +26,9 @@ static long int vtk_element_is_empty( long int element )
 
 {
   long int element_empty = -NO, ldum=0;
-  double ddum[1];
 
-  db( ELEMENT_EMPTY, element, &element_empty, ddum, ldum,
-    VERSION_PRINT, GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_EMPTY, element, &element_empty, ldum,
+    VERSION_PRINT );
   return ( element_empty==-YES );
 }
 
@@ -42,12 +41,10 @@ static long int vtk_quadratic_cell( long int element, long int name )
 
 {
   long int element_group=0, ldum=0;
-  double ddum[1];
 
   if ( name!=-QUAD6 && name!=-PRISM15 && name!=-PRISM18 &&
        name!=-PRISM12 ) return 0;
-  db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_PRINT,
-    GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
   return !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL );
 }
 
@@ -75,8 +72,7 @@ void print_vtk( long int icontrol, long int task )
   // control_print_vtk_dof: only the listed solution fields are written
   // (e.g. -condif_temperature, -materi_velocity, ...); -none -> nothing.
   vtk_dof = get_new_int(DATA_ITEM_SIZE);
-  db( CONTROL_PRINT_VTK_DOF, icontrol, vtk_dof, ddum, nvtk_dof,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_VTK_DOF, icontrol, vtk_dof, nvtk_dof );
 
   // control_print_vtk_coord (6.340): -yes (default) adds the point field
   // VECTORS coord (the stored node coordinates); -no drops only that field,
@@ -87,8 +83,7 @@ void print_vtk( long int icontrol, long int task )
   // control_print_vtk_empty (6.343): -yes (default) includes empty
   // elements; -no skips the elements whose ELEMENT_EMPTY record is -YES
   // (pattern print_g5.cc: element_empty==-NO || -FRONT -> not empty).
-  db( CONTROL_PRINT_VTK_EMPTY, icontrol, &vtk_empty, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_VTK_EMPTY, icontrol, &vtk_empty, ldum );
   // control_print_vtk_node_method (6.345): which node coordinates are
   // written - -node (stored coordinates), -node_start_refined (default:
   // NODE_START_REFINED when available, stored coordinates otherwise) or
@@ -103,13 +98,12 @@ void print_vtk( long int icontrol, long int task )
   // control_print_vtk_other (6.346): -yes (default) also writes the
   // "other" fields (boundary conditions, mesh deformation - see the
   // partial subset documented in manual-developer); -no omits them.
-  db( CONTROL_PRINT_VTK_OTHER, icontrol, &vtk_other, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_VTK_OTHER, icontrol, &vtk_other, ldum );
   // control_print_vtk_dof_calcul (6.342): only the listed post fields are
   // written; -none -> no post field; without the record all post fields.
   vtk_dof_calcul = get_new_int(DATA_ITEM_SIZE);
-  db( CONTROL_PRINT_VTK_DOF_CALCUL, icontrol, vtk_dof_calcul, ddum,
-    nvtk_dof_calcul, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_PRINT_VTK_DOF_CALCUL, icontrol, vtk_dof_calcul,
+    nvtk_dof_calcul );
 
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
@@ -151,7 +145,7 @@ void print_vtk( long int icontrol, long int task )
   {
     outvtk << "POINTS " << max_node+1 << " double\n";
     for ( inod=0; inod<=max_node; inod++ ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       if ( vtk_node_method==-NODE_DEFORMED_MESH && materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
         for ( idim=0; idim<MDIM; idim++ ) {
@@ -168,7 +162,7 @@ void print_vtk( long int icontrol, long int task )
       }
       else if ( vtk_node_method==-NODE_START_REFINED &&
                 db_active_index( NODE_START_REFINED, inod, VERSION_PRINT ) ) {
-        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_PRINT, GET );
+        db_get( NODE_START_REFINED, inod, coord, ldum, VERSION_PRINT );
         for ( idim=0; idim<MDIM; idim++ ) {
           // only ndim values are stored: the others are not read (they
           // printed stack garbage as z in 2D before F5 W2 V2)
@@ -199,7 +193,7 @@ void print_vtk( long int icontrol, long int task )
   for ( element=0; element<=max_element; element++ ) {
     if ( vtk_empty==-NO && vtk_element_is_empty( element ) ) continue;
     ncell++;
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     name = el[0];
     if      ( name==-BAR2 )  length_cells += 3;
     else if ( name==-BAR3 )  length_cells += 3;
@@ -226,7 +220,7 @@ void print_vtk( long int icontrol, long int task )
   outvtk << "CELLS " << ncell << " " << length_cells << " \n";
   for ( element=0; element<=max_element; element++ ) {
     if ( vtk_empty==-NO && vtk_element_is_empty( element ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     name = el[0];
     nnol = length - 1; array_move( &el[1], nodes, nnol );
     if      ( name==-BAR2 ) {
@@ -324,7 +318,7 @@ void print_vtk( long int icontrol, long int task )
   outvtk << "CELL_TYPES " << ncell << "\n";
   for ( element=0; element<=max_element; element++ ) {
     if ( vtk_empty==-NO && vtk_element_is_empty( element ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     name = el[0];
     if      ( name==-BAR2 )  outvtk << "3 ";
     else if ( name==-BAR3 )  outvtk << "3 ";
@@ -358,7 +352,7 @@ void print_vtk( long int icontrol, long int task )
     // the stored coordinates, also when POINTS holds the deformed mesh
     outvtk << "VECTORS coord double\n";
     for ( inod=0; inod<=max_node; inod++ ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+      db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       for ( idim=0; idim<MDIM; idim++ ) {
         if ( idim>ndim-1 || coord[idim]==0.0 )
           outvtk << "0.0" << " ";
@@ -371,9 +365,9 @@ void print_vtk( long int icontrol, long int task )
   }
 
   if ( npuknwn>0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-    db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET );
-    db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( DOF_LABEL, 0, dof_label, ldum );
+    db_get( DOF_TYPE, 0, dof_type, ldum );
+    db_get( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
       // write scalars, vectors and tensors for primary unknowns
     ipuknwn = 0; ready = 0;
@@ -700,8 +694,8 @@ void print_vtk( long int icontrol, long int task )
     for ( element=0; element<=max_element; element++ ) {
       if ( vtk_empty==-NO && vtk_element_is_empty( element ) ) continue;
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum,
+        VERSION_PRINT );
       outvtk << element_group << "\n";
     }
     outvtk << "\n";

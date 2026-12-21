@@ -32,24 +32,24 @@ void print_dx( long int final_call )
     element_name=0, ipuknwn=0, iuknwn=0,
     rank=0, ifield=0, nfield=0, length_post_calcul_scal_vec_mat=0, 
     itime=0, length_control_print_dx_time=0,
-    element_group=0, length_max=0, idum[1], type_nnol[MAX_ELEMENT_TYPE], 
+    element_group=0, length_max=0, type_nnol[MAX_ELEMENT_TYPE], 
     type_group[MAX_ELEMENT_TYPE], type_name[MAX_ELEMENT_TYPE], 
     type_max[MAX_ELEMENT_TYPE], el[1+MAXIMUM_NODE], nodes[MAXIMUM_NODE], 
     dof_label[MUKNWN], dof_amount[MUKNWN], 
     dof_type[MUKNWN], dof_scal_vec_mat[MUKNWN],
     *old_node_numbers=NULL, *old_element_numbers=NULL;
- double tmp=0., time_current=0., ddum[MDIM], average_coord[MDIM],
+ double tmp=0., time_current=0., average_coord[MDIM],
     coord[MDIM], *node_dof=NULL, 
     *node_dof_calcul=NULL, *control_print_dx_time=NULL;
   char dof_type_name[MCHAR], outname[MCHAR], filename[MCHAR];
   static char field_names[MAX_FIELD][MCHAR];
 
     // initialize
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_AMOUNT, 0, dof_amount, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
+  db_get_if_exists( DOF_AMOUNT, 0, dof_amount, ldum );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
   std::vector<long int> post_calcul_scal_vec_mat =
     db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
   length_post_calcul_scal_vec_mat = post_calcul_scal_vec_mat.size();
@@ -92,16 +92,16 @@ void print_dx( long int final_call )
 
     // get previous time points
   if ( db_active_index( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL ) )
-    db( CONTROL_PRINT_DX_TIME, 0, idum, control_print_dx_time, 
-      length_control_print_dx_time, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_DX_TIME, 0, control_print_dx_time, 
+      length_control_print_dx_time );
 
     // increase length of time points record if necessary
   length_max = db_data_length( CONTROL_PRINT_DX_TIME );
   if ( length_control_print_dx_time+1>length_max ) {
     length_max += 100;
     db_data_length_put( CONTROL_PRINT_DX_TIME, length_max );
-    db( CONTROL_PRINT_DX_TIME, 0, idum, control_print_dx_time, 
-      length_control_print_dx_time, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_DX_TIME, 0, control_print_dx_time, 
+      length_control_print_dx_time );
   }
 
     // determine the element types in the mesh
@@ -110,10 +110,10 @@ void print_dx( long int final_call )
   array_set( type_nnol, 0, MAX_ELEMENT_TYPE );
   array_set( type_max, -1, MAX_ELEMENT_TYPE );
   for ( element=0; element<=max_element; element++ ) {
-    db( ELEMENT, element, el, ddum, ldum, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, ldum, VERSION_PRINT );
     name = el[0];
-    element_group = 0; db( ELEMENT_GROUP, element, &element_group, ddum, 
-      ldum, VERSION_PRINT, GET_IF_EXISTS );
+    element_group = 0; db_get_if_exists( ELEMENT_GROUP, element, &element_group, 
+      ldum, VERSION_PRINT );
     if ( !array_member(type_group,element_group,ntype,itype) ) {
       assert(ntype<MAX_ELEMENT_TYPE-1);
       nnol = 0;
@@ -233,8 +233,8 @@ void print_dx( long int final_call )
   else {
     control_print_dx_time[length_control_print_dx_time] = time_current;
     length_control_print_dx_time++;
-    db( CONTROL_PRINT_DX_TIME, 0, idum, control_print_dx_time, 
-      length_control_print_dx_time, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_DX_TIME, 0, control_print_dx_time, 
+      length_control_print_dx_time );
   }
 
     // print nodes coordinates
@@ -243,7 +243,7 @@ void print_dx( long int final_call )
   outdx << "class array type double rank 1 shape "
     << ndim << " items " << 1+max_node << " data follows\n";
   for ( inod=0; inod<=max_node; inod++ ) {
-    db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+    db_get( NODE, inod, coord, ldum, VERSION_PRINT );
     if ( materi_displacement )
       node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
     for ( idim=0; idim<ndim; idim++ ) {
@@ -287,10 +287,10 @@ void print_dx( long int final_call )
       << nnol << " items " << 1+type_max[itype] << " data follows\n";
     for ( element=0; element<=max_element; element++ ) {
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-        VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum, 
+        VERSION_PRINT );
       if ( element_group==type_group[itype] ) {
-        db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+        db_get( ELEMENT, element, el, length, VERSION_PRINT );
         element_name = el[0];
         if ( element_name!=name ) {
           pri( "Warning: the elements should be all the same in an group for dx files.");
@@ -383,8 +383,8 @@ void print_dx( long int final_call )
   outdx << "class array type double rank 1 shape "
     << ndim << " items " << 1+max_element << " data follows\n";
   for ( element=0; element<=max_element; element++ ) {
-    db( ELEMENT_MIDDLE, element, idum, average_coord, 
-      ldum, VERSION_PRINT, GET );
+    db_get( ELEMENT_MIDDLE, element, average_coord, 
+      ldum, VERSION_PRINT );
     for ( idim=0; idim<ndim; idim++ ) {
       tmp = average_coord[idim];
       if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;

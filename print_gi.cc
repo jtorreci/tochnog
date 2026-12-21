@@ -74,11 +74,9 @@ static long int print_gid_control_value( long int control_name,
 
 {
   long int value=default_value, ldum=0;
-  double ddum[1];
 
   if ( icontrol>=0 )
-    db( control_name, icontrol, &value, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( control_name, icontrol, &value, ldum );
   return value;
 }
 
@@ -93,12 +91,11 @@ static void print_gid_normal_get( long int control_name, long int icontrol,
   double normal[] )
 
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
 
   normal[0] = 0.; normal[1] = 0.; normal[2] = 1.;
   if ( icontrol>=0 )
-    db( control_name, icontrol, idum, normal, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( control_name, icontrol, normal, ldum );
 }
 
 void print_gid_options_get( long int icontrol, long int max_node,
@@ -107,8 +104,7 @@ void print_gid_options_get( long int icontrol, long int max_node,
 
 {
   long int ldum=0, inod=0, max_mpc=-1, impc=0, max_old=-1, length=0,
-    idum[1], *mpc=NULL, *mpc_old=NULL;
-  double ddum[1];
+    *mpc=NULL, *mpc_old=NULL;
 
   // switches and numbers: global default, overruled by the control record
   // defaults of the Professional 02-08-2026 (owner decision, odd/tasks/gid.md
@@ -167,8 +163,7 @@ void print_gid_options_get( long int icontrol, long int max_node,
   print_gid_switch_check( gid_mesh_activate_gravity,
     "control_print_gid_mesh_activate_gravity/print_gid_mesh_activate_gravity" );
   gid_time_current = 0.;
-  db( TIME_CURRENT, 0, idum, &gid_time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &gid_time_current, ldum );
   gid_nold_element = nold_element;
   gid_old_element_numbers = old_element_numbers;
   print_gid_switch_check( print_option( PRINT_GID_DEFINE, -1, -1, -YES ),
@@ -188,8 +183,7 @@ void print_gid_options_get( long int icontrol, long int max_node,
       array_set( mpc_old, 0, max_old+1 );
       mpc = get_new_int( DATA_ITEM_SIZE );
       for ( impc=0; impc<=max_mpc; impc++ ) {
-        if ( db( MPC_NODE_NUMBER, impc, mpc, ddum, length, VERSION_NORMAL,
-             GET_IF_EXISTS ) && mpc[0]>=0 && mpc[0]<=max_old )
+        if ( db_get_if_exists( MPC_NODE_NUMBER, impc, mpc, length ) && mpc[0]>=0 && mpc[0]<=max_old )
           mpc_old[mpc[0]] = 1;
       }
       for ( inod=0; inod<=max_node; inod++ ) {
@@ -304,15 +298,15 @@ long int print_gid_spring2_nodes( void )
 void print_gid_node_coord( long int inod, double coord[] )
 
 {
-  long int idim=0, ldum=0, idum[1];
+  long int idim=0, ldum=0;
   double *node_dof=NULL;
 
   if ( gid_node_type==-NODE_START_REFINED &&
        db_active_index( NODE_START_REFINED, inod, VERSION_PRINT ) ) {
-    db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_PRINT, GET );
+    db_get( NODE_START_REFINED, inod, coord, ldum, VERSION_PRINT );
     return;
   }
-  db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+  db_get( NODE, inod, coord, ldum, VERSION_PRINT );
   if ( gid_node_type==-NODE_DEFORMED_MESH && materi_displacement ) {
     node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
     for ( idim=0; idim<ndim; idim++ )
@@ -337,15 +331,15 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
     *nneighbour=NULL, *dof_label=NULL, *dof_type=NULL, *node_bounded=NULL,
     *fixed=NULL;
   long int const mneighbour = 4*MAXIMUM_NODE;
-  double ddum[1], *value=NULL, *value_new=NULL, *node_dof=NULL, sum=0.;
+  double *value=NULL, *value_new=NULL, *node_dof=NULL, sum=0.;
 
   if ( ngid_smooth_dof==0 || gid_smooth_n==0 || max_node<0 ||
        npuknwn==0 ) return;
 
   dof_label = get_new_int( MUKNWN );
   dof_type = get_new_int( MUKNWN );
-  db( DOF_LABEL, 0, dof_label, ddum, length, VERSION_NORMAL, GET );
-  db( DOF_TYPE, 0, dof_type, ddum, length, VERSION_NORMAL, GET );
+  db_get( DOF_LABEL, 0, dof_label, length );
+  db_get( DOF_TYPE, 0, dof_type, length );
   smooth = get_new_int( npuknwn );
   for ( i=0; i<ngid_smooth_dof; i++ )
     if ( gid_smooth_dof[i]==-ALL ) all = 1;
@@ -367,7 +361,7 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
     db_max_index( ELEMENT, max_element, VERSION_PRINT, GET );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      db_get( ELEMENT, element, el, length, VERSION_PRINT );
       nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) {
         inod = el[1+inol];
@@ -483,7 +477,6 @@ static long int print_gid_gauss_needed( void )
 
 {
   long int i=0, icontrol=0, max_index=-1, value=0, ldum=0;
-  double ddum[1];
   const long int names[] = { CONTROL_PRINT_GID_GROUP,
     CONTROL_PRINT_GID_BEAM_VECTORS, CONTROL_PRINT_GID_TRUSS_VECTOR };
 
@@ -493,8 +486,7 @@ static long int print_gid_gauss_needed( void )
     db_max_index( names[i], max_index, VERSION_NORMAL, GET );
     for ( icontrol=0; icontrol<=max_index; icontrol++ ) {
       value = 0;
-      db( names[i], icontrol, &value, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( names[i], icontrol, &value, ldum );
       if ( value==-YES ) return 1;
     }
   }
@@ -507,16 +499,14 @@ static void print_gid_types_present( long int max_element, long int present[] )
 {
   long int itype=0, element=0, element_group=0, length=0, ldum=0,
     *el=NULL;
-  double ddum[1];
 
   array_set( present, 0, gid_ntype );
   el = get_new_int( MAXIMUM_NODE+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_PRINT,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
     if ( !print_gid_element_selected( element, el[0], element_group,
          length-1, &el[1] ) ) continue;
     for ( itype=0; itype<gid_ntype; itype++ )
@@ -559,7 +549,7 @@ void print_gid_coord_result( ofstream &outres, double step_val,
   long int max_node )
 
 {
-  long int inod=0, idim=0, ldum=0, idum[1];
+  long int inod=0, idim=0, ldum=0;
   double coord[MDIM];
 
   if ( gid_coord!=-YES ) return;
@@ -568,7 +558,7 @@ void print_gid_coord_result( ofstream &outres, double step_val,
   outres << "Values" << endl;
   for ( inod=1; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_PRINT ) ) continue;
-    db( NODE, inod, idum, coord, ldum, VERSION_PRINT, GET );
+    db_get( NODE, inod, coord, ldum, VERSION_PRINT );
     outres << inod << "\t";
     for ( idim=0; idim<ndim; idim++ ) outres << coord[idim] << "\t";
     outres << endl;
@@ -581,12 +571,12 @@ static void print_gid_axis_cross_normal( long int nodes[], double normal[],
   double result[] )
 
 {
-  long int idim=0, ldum=0, idum[1];
+  long int idim=0, ldum=0;
   double c0[MDIM], c1[MDIM], t[MDIM], n[MDIM], size=0.;
 
   array_set( c0, 0., MDIM ); array_set( c1, 0., MDIM );
-  db( NODE, nodes[0], idum, c0, ldum, VERSION_PRINT, GET );
-  db( NODE, nodes[1], idum, c1, ldum, VERSION_PRINT, GET );
+  db_get( NODE, nodes[0], c0, ldum, VERSION_PRINT );
+  db_get( NODE, nodes[1], c1, ldum, VERSION_PRINT );
   for ( idim=0; idim<MDIM; idim++ ) {
     t[idim] = idim<ndim ? c1[idim]-c0[idim] : 0.;
     n[idim] = normal[idim];
@@ -607,8 +597,8 @@ static void print_gid_element_result( ofstream &outres, double step_val,
 
 {
   long int element=0, element_group=0, length=0, ldum=0, idim=0, ipoint=0,
-    npoint=0, name=print_gid_type(itype), any=0, idum[1], *el=NULL;
-  double ddum[1], axis[MDIM], value[2], force=0., force_moment[12];
+    npoint=0, name=print_gid_type(itype), any=0, *el=NULL;
+  double axis[MDIM], value[2], force=0., force_moment[12];
   char result_name[MCHAR];
 
   if      ( kind==0 ) strcpy( result_name, "element_group" );
@@ -618,11 +608,10 @@ static void print_gid_element_result( ofstream &outres, double step_val,
   el = get_new_int( MAXIMUM_NODE+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
     if ( el[0]!=name ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_PRINT,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
     if ( !print_gid_element_selected( element, el[0], element_group,
          length-1, &el[1] ) ) continue;
     if ( !any ) {
@@ -641,15 +630,14 @@ static void print_gid_element_result( ofstream &outres, double step_val,
     }
     if ( kind==1 ) {
       force = 0.;
-      db( ELEMENT_TRUSS_FORCE, element, idum, &force, ldum, VERSION_PRINT,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_TRUSS_FORCE, element, &force, ldum, VERSION_PRINT );
       value[0] = value[1] = force;
       print_gid_axis_cross_normal( &el[1], gid_truss_normal, axis );
     }
     else {
       array_set( force_moment, 0., 12 );
-      db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, force_moment, ldum,
-        VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_BEAM_FORCE_MOMENT, element, force_moment, ldum,
+        VERSION_PRINT );
       value[0] = -force_moment[kind-2];
       value[1] = force_moment[6+kind-2];
       print_gid_axis_cross_normal( &el[1], gid_beam_normal, axis );
@@ -704,8 +692,7 @@ void print_gid_post_point_mesh( ofstream &outmesh, long int max_node,
   long int max_element )
 
 {
-  long int ipoint=0, max_point=-1, npoint=0, idim=0, inod=0, length=0,
-    idum[1];
+  long int ipoint=0, max_point=-1, npoint=0, idim=0, inod=0, length=0;
   double coord[MDIM];
 
   db_max_index( POST_POINT, max_point, VERSION_NORMAL, GET );
@@ -718,7 +705,7 @@ void print_gid_post_point_mesh( ofstream &outmesh, long int max_node,
   inod = max_node;
   for ( ipoint=0; ipoint<=max_point; ipoint++ ) {
     if ( !db_active_index( POST_POINT, ipoint, VERSION_NORMAL ) ) continue;
-    db( POST_POINT, ipoint, idum, coord, length, VERSION_NORMAL, GET );
+    db_get( POST_POINT, ipoint, coord, length );
     inod++;
     outmesh << inod;
     for ( idim=0; idim<ndim; idim++ ) outmesh << "\t" << coord[idim];

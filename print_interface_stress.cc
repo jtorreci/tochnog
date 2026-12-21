@@ -43,8 +43,8 @@ void print_interface_stress( long int icontrol, long int task )
   if ( ndim==2 ) {
     if ( db_active_index( CONTROL_PRINT_INTERFACE_STRESS_2D_COORDINATES,
         icontrol, VERSION_NORMAL ) ) {
-      db( CONTROL_PRINT_INTERFACE_STRESS_2D_COORDINATES, icontrol, idum,
-        coordinates, length, VERSION_NORMAL, GET );
+      db_get( CONTROL_PRINT_INTERFACE_STRESS_2D_COORDINATES, icontrol,
+        coordinates, length );
       xstart = coordinates[0]; ystart = coordinates[1];
       xend = coordinates[2]; yend = coordinates[3];
     }
@@ -68,13 +68,11 @@ void print_interface_stress( long int icontrol, long int task )
   array_set( geometry_entity, 0., DATA_ITEM_SIZE );
   if ( ndim==3 && db_active_index( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY,
       icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY, icontrol, geometry_entity,
-      ddum, geometry_length, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY, icontrol, geometry_entity, geometry_length );
   }
   long int order=0, order_axis=-1;
   if ( ndim==3 ) {
-    db( CONTROL_PRINT_INTERFACE_STRESS_3D_ORDER, icontrol, &order,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_INTERFACE_STRESS_3D_ORDER, icontrol, &order, ldum );
     if ( order==-X ) order_axis = 0;
     else if ( order==-Y ) order_axis = 1;
     else if ( order==-Z ) order_axis = 2;
@@ -92,10 +90,9 @@ void print_interface_stress( long int icontrol, long int task )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
 
@@ -115,13 +112,13 @@ void print_interface_stress( long int icontrol, long int task )
     sign = 0.;
     {
       // per-integration-point records (up to 4 values): the first one
-      long int has_fn = db( ELEMENT_INTERFACE_FORCE_NORM, element, idum,
-        values, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      long int has_fn = db_get_if_exists( ELEMENT_INTERFACE_FORCE_NORM, element,
+        values, ldum );
       if ( has_fn ) sign = values[0];
       if ( !has_fn ) {
         strain_normal = 0.;
-        if ( db( ELEMENT_INTERFACE_STRAIN_NORMAL, element, idum, values,
-            ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+        if ( db_get_if_exists( ELEMENT_INTERFACE_STRAIN_NORMAL, element, values,
+            ldum ) )
           strain_normal = values[0];
         sign = kn * strain_normal;
       }
@@ -133,12 +130,10 @@ void print_interface_stress( long int icontrol, long int task )
     // elastic trial kt*gamma_total, so a sliding interface printed a sigt
     // above the friction limit. 3D: two tangential components.
     f_t = 0.; f_t2 = 0.;
-    if ( db( ELEMENT_INTERFACE_FORCE_TANG, element, idum, values, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS ) )
+    if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG, element, values, ldum ) )
       f_t = values[0];
     if ( ndim==3 &&
-         db( ELEMENT_INTERFACE_FORCE_TANG2, element, idum, values, ldum,
-           VERSION_NORMAL, GET_IF_EXISTS ) )
+         db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG2, element, values, ldum ) )
       f_t2 = values[0];
     sigt = f_t;
 

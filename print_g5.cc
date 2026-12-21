@@ -37,7 +37,7 @@ long int print_gid_5( long int task )
     *dof_scal_vec_mat=NULL, 
     *nodes=NULL, *el=NULL;
   double time_current=0., control_print_gid_time=0.,
-     step_val=0., tmp=0., ddum[1], coord[MDIM],
+     step_val=0., tmp=0., coord[MDIM],
      coord_start_refined[MDIM], 
      *element_tendon_intersections=NULL, *control_eigen_values=NULL, 
      *node_eigen=NULL, *node_dof=NULL, 
@@ -66,17 +66,17 @@ long int print_gid_5( long int task )
   element_tendon_intersections = get_new_dbl(DATA_ITEM_SIZE);
   control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  if ( db( CONTROL_PRINT_GID_TIME, 0, idum, &control_print_gid_time, 
-       ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  if ( db_get_if_exists( CONTROL_PRINT_GID_TIME, 0, &control_print_gid_time, 
+       ldum ) ) {
     if ( time_current<=control_print_gid_time && task!=-SEPARATE ) return 1;
   }
   else {
     first_time_gid = 1;
   }
   length = 1;
-  db( CONTROL_PRINT_GID_TIME, 0, idum, &time_current, length, VERSION_NORMAL, PUT );
+  db_put( CONTROL_PRINT_GID_TIME, 0, &time_current, length );
 
   db_copy( NODE_RHSIDE, NODE_RHSIDE_PRINT, VERSION_NORMAL );
   db_version_copy( VERSION_NORMAL, VERSION_PRINT );
@@ -87,8 +87,8 @@ long int print_gid_5( long int task )
   db_highest_index( ELEMENT, max_element, VERSION_PRINT );
   if ( max_element<0 ) return 1;
 
-  if ( db( CONTROL_EIGEN_VALUES, 0, idum, control_eigen_values,
-    neigen, VERSION_NORMAL, GET_IF_EXISTS ) ) eigen_analysis = 1;
+  if ( db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
+    neigen ) ) eigen_analysis = 1;
   else {
     eigen_analysis = 0;
     neigen = 1;
@@ -96,8 +96,8 @@ long int print_gid_5( long int task )
 
   strcpy( filename_with_number, data_file_base );   
   if ( task==-SEPARATE ) {
-    db( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, ddum, 
-      length, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, 
+      length );
     if      ( control_print_gid_mesh<10 )
       strcat( filename_with_number, "00" );
     else if ( control_print_gid_mesh<100 )
@@ -105,8 +105,8 @@ long int print_gid_5( long int task )
     long_to_a( control_print_gid_mesh, str );
     strcat( filename_with_number, str );
     control_print_gid_mesh++; length=1;
-    db( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, ddum, 
-      length, VERSION_NORMAL, PUT );
+    db_put( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, 
+      length );
   }                    
 
   strcpy( filename, filename_with_number );
@@ -134,7 +134,7 @@ long int print_gid_5( long int task )
     // determine the type of the isoparametric elements in the mesh
   for ( element=1; element<=max_element; element++ ) {
     if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      db_get( ELEMENT, element, el, length, VERSION_PRINT );
       name = el[0];
       if      ( name==-TRIA3 ) itmp = 3;
       else if ( name==-TRIA6 ) itmp = 6;
@@ -157,11 +157,11 @@ long int print_gid_5( long int task )
   bound_nodes = max_node;
   for ( element=1; element<=max_element; element++ ) {
     if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      db_get( ELEMENT, element, el, length, VERSION_PRINT );
       name = el[0];
       element_empty=-NO;
-      db( ELEMENT_EMPTY, element, &element_empty, ddum,
-        ldum, VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_EMPTY, element, &element_empty,
+        ldum, VERSION_PRINT );
       if ( element_empty==-NO || element_empty==-FRONT ) {       
         if ( name==isoparametric_name ) mesh_elements++;
         if ( name==-TRUSS || name==-BEAM ) bound_elements++;
@@ -210,7 +210,7 @@ long int print_gid_5( long int task )
     if ( db_active_index( NODE_START_REFINED, inod, VERSION_PRINT ) ) {
       outmesh << inod << " ";
       if ( bound_elements ) outbound << inod << " ";
-      db( NODE_START_REFINED, inod, idum, coord_start_refined, ldum, VERSION_PRINT, GET );
+      db_get( NODE_START_REFINED, inod, coord_start_refined, ldum, VERSION_PRINT );
       for ( idim=0; idim<ndim; idim++ ) {
         outmesh << coord_start_refined[idim] << " ";
         if ( bound_elements ) outbound << coord_start_refined[idim] << " ";
@@ -222,12 +222,12 @@ long int print_gid_5( long int task )
     // tendon coordinates
   for ( element=1; element<=max_element; element++ ) {
     if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      db_get( ELEMENT, element, el, length, VERSION_PRINT );
       if ( db_active_index( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT ) ) {
         ntendon = db_len( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT );
         ldum =ntendon * 2 * ndim;
-        db( ELEMENT_TENDON_INTERSECTIONS, element, idum,
-          element_tendon_intersections, ldum, VERSION_PRINT, GET_AND_CHECK );
+        db_get_check( ELEMENT_TENDON_INTERSECTIONS, element,
+          element_tendon_intersections, ldum, VERSION_PRINT );
         for ( itendon=0; itendon<ntendon; itendon++ ) {
           for ( intersection=0; intersection<2; intersection++ ) {
             outbound << inod << " ";
@@ -250,14 +250,14 @@ long int print_gid_5( long int task )
   for ( element=1; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_PRINT ) ) {
       if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_PRINT, GET );
+        db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
       else
         element_group = 0;
       element_empty = -NO;
-      db( ELEMENT_EMPTY, element, &element_empty, ddum, 
-        ldum, VERSION_PRINT, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_EMPTY, element, &element_empty, 
+        ldum, VERSION_PRINT );
       if ( element_empty==-NO || element_empty==-FRONT ) {
-        db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+        db_get( ELEMENT, element, el, length, VERSION_PRINT );
         name = el[0];
         nnol = length - 1; array_move( &el[1], nodes, nnol );
         if      ( name==-TRIA3 ) {
@@ -332,7 +332,7 @@ long int print_gid_5( long int task )
   inod = max_node;
   for ( element=1; element<=max_element; element++ ) {
     if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_PRINT, GET );
+      db_get( ELEMENT, element, el, length, VERSION_PRINT );
       if ( db_active_index( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT ) ) {
         ntendon = db_len( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT );
         for ( itendon=0; itendon<ntendon; itendon++ ) {
@@ -357,10 +357,10 @@ long int print_gid_5( long int task )
 
     if ( npuknwn>0 ) {
 
-      db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_AMOUNT, 0, dof_amount, ddum, ldum, VERSION_NORMAL, GET );
-      db( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( DOF_LABEL, 0, dof_label, ldum );
+      db_get( DOF_TYPE, 0, dof_type, ldum );
+      db_get( DOF_AMOUNT, 0, dof_amount, ldum );
+      db_get( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 
         // write scalars, vectors and tensors for primary unknowns
       ipuknwn = 0; ready = 0;
@@ -432,10 +432,10 @@ long int print_gid_5( long int task )
           else
             node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
           if      ( print_deformation ) {
-            db( NODE, inod, idum, 
-              coord, ldum, VERSION_PRINT, GET );
-            db( NODE_START_REFINED, inod, idum, 
-              coord_start_refined, ldum, VERSION_PRINT, GET );
+            db_get( NODE, inod, 
+              coord, ldum, VERSION_PRINT );
+            db_get( NODE_START_REFINED, inod, 
+              coord_start_refined, ldum, VERSION_PRINT );
             for ( idim=0; idim<ndim; idim++ ) {
               if ( materi_displacement )
                 tmp = coord[idim] + node_dof[dis_indx+idim*nder];

@@ -80,7 +80,6 @@ static void beam_plane_index( long int element_group, long int index_plane[] )
 
 {
   long int idim=0, group_beam_plane[2], ldum=0;
-  double ddum[1];
 
   if ( ndim==2 ) {
     index_plane[0] = 0; index_plane[1] = 1; index_plane[2] = 2;
@@ -88,8 +87,7 @@ static void beam_plane_index( long int element_group, long int index_plane[] )
   }
   group_beam_plane[0] = -X;
   group_beam_plane[1] = -Y;
-  db( GROUP_BEAM_PLANE, element_group, group_beam_plane, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_BEAM_PLANE, element_group, group_beam_plane, ldum );
   for ( idim=0; idim<2; idim++ ) {
     if      ( group_beam_plane[idim] == -X ) index_plane[idim] = 0;
     else if ( group_beam_plane[idim] == -Y ) index_plane[idim] = 1;
@@ -159,11 +157,11 @@ static double segment_segment_distance( double p1[], double p2[],
 void print_beam_force_moment( long int icontrol, long int task )
 
 {
-  long int swit=0, ldum=0, idum[1], ncoord=0, element=0, max_element=0,
+  long int swit=0, ldum=0, ncoord=0, element=0, max_element=0,
     element_group=0, length=0, nnol=0, inol=0, idim=0, i=0, j=0,
     n=0, index_plane[3], ip0=0, ip1=0, seq=0, switch_record=-NO,
     *el=NULL, *nodes=NULL;
-  double ddum[1], bm[6], fm[12], truss_force=0., a=0., b=0., f0=0., f1=0.,
+  double bm[6], fm[12], truss_force=0., a=0., b=0., f0=0., f1=0.,
     m=0., dist=0., t=0., cut_len=0., tol=0., factor=1., p1[3], p2[3],
     q1[3], q2[3], work[3], len=0., *coordinates=NULL, *key=NULL, *val=NULL;
   long int *idx=NULL;
@@ -180,8 +178,8 @@ void print_beam_force_moment( long int icontrol, long int task )
   // 2D: xstart ystart xend yend; 3D: xstart ystart zstart xend yend
   // zend.
   coordinates = get_new_dbl(DATA_ITEM_SIZE);
-  db( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol, idum,
-    coordinates, ncoord, VERSION_NORMAL, GET );
+  db_get( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol,
+    coordinates, ncoord );
   if ( ncoord!=2*ndim )
     db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );
   array_set( p1, 0., 3 );
@@ -199,8 +197,7 @@ void print_beam_force_moment( long int icontrol, long int task )
   // switch (6.264): -yes inverts the sign of all 12 components
   if ( db_active_index( CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH, icontrol, &switch_record,
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH, icontrol, &switch_record, ldum );
     if ( switch_record==-YES ) factor = -1.;
     else if ( switch_record!=-NO )
       db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_SWITCH, icontrol );
@@ -213,7 +210,7 @@ void print_beam_force_moment( long int icontrol, long int task )
   // pass 1: count the crossed elements (no file is written if none)
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-BEAM && el[0]!=-TRUSS && el[0]!=-TRUSSBEAM ) continue;
     nnol = length - 1;
     if ( nnol!=2 ) continue;
@@ -257,7 +254,7 @@ void print_beam_force_moment( long int icontrol, long int task )
   n = 0;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-BEAM && el[0]!=-TRUSS && el[0]!=-TRUSSBEAM ) continue;
     nnol = length - 1;
     if ( nnol!=2 ) continue;
@@ -275,8 +272,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     if ( dist>=tol ) continue;
 
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
 
     // local axes: local x = element direction node 1 -> node 2;
     // (a,b) = the direction components in the beam-plane axes
@@ -300,8 +296,8 @@ void print_beam_force_moment( long int icontrol, long int task )
     // -b*axis0 + a*axis1). The out-of-plane components (force_z,
     // moment_x, moment_y) are identically zero for the 2D beam.
     if ( el[0]==-TRUSS ) {
-      if ( !db( ELEMENT_TRUSS_FORCE, element, idum, &truss_force,
-           ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) continue;
+      if ( !db_get_if_exists( ELEMENT_TRUSS_FORCE, element, &truss_force,
+           ldum ) ) continue;
       val[n*13+0] = +truss_force;   // force_x first node
       val[n*13+1] = 0.;             // force_y first node
       val[n*13+2] = 0.;             // force_z first node
@@ -322,12 +318,12 @@ void print_beam_force_moment( long int icontrol, long int task )
       // from ELEMENT_BEAM_FORCE_MOMENT (already in the local beam axes);
       // the axial columns stay the truss force (the beam has no axial
       // stiffness).
-      if ( !db( ELEMENT_BEAM_FORCE_MOMENT, element, idum, fm,
-           length, VERSION_NORMAL, GET_IF_EXISTS ) ) continue;
+      if ( !db_get_if_exists( ELEMENT_BEAM_FORCE_MOMENT, element, fm,
+           length ) ) continue;
       if ( length<12 ) continue;
       if ( el[0]==-TRUSSBEAM ) {
-        if ( !db( ELEMENT_TRUSS_FORCE, element, idum, &truss_force,
-             ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) continue;
+        if ( !db_get_if_exists( ELEMENT_TRUSS_FORCE, element, &truss_force,
+             ldum ) ) continue;
       }
       else
         truss_force = 0.;
@@ -336,12 +332,12 @@ void print_beam_force_moment( long int icontrol, long int task )
       val[n*13+6] = -truss_force;
     }
     else {
-      if ( !db( ELEMENT_BEAM_MOMENT, element, idum, bm,
-           length, VERSION_NORMAL, GET_IF_EXISTS ) ) continue;
+      if ( !db_get_if_exists( ELEMENT_BEAM_MOMENT, element, bm,
+           length ) ) continue;
       if ( length<6 ) continue;
       if ( el[0]==-TRUSSBEAM ) {
-        if ( !db( ELEMENT_TRUSS_FORCE, element, idum, &truss_force,
-             ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) continue;
+        if ( !db_get_if_exists( ELEMENT_TRUSS_FORCE, element, &truss_force,
+             ldum ) ) continue;
       }
       else
         truss_force = 0.;

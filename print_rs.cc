@@ -23,12 +23,11 @@ void print_restart( long int icontrol )
 
 {
   long int idat=0, swit=0, max=0, indx=0, icontrol_current=0, ldum=0;
-  double ddum[1];
 
   swit = set_swit(-1,-1,"print_restart");
   if ( swit ) pri( "In routine PRINT_RESTART" );
 
-  db( ICONTROL, 0, &icontrol_current, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol_current, ldum );
 
   for ( idat=0; idat<MDAT; idat++ ) {
     if ( db_data_class(idat)==CONTROL ) {

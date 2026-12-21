@@ -31,8 +31,8 @@ void print( long int icontrol, long int version, long int data_number )
 
   set_swit(-1,-1,"print");
 
-  db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
-    ninitia, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, 
+    ninitia );
 
   if ( data_number==-DATABASE || data_number==-EVERYTHING || 
       data_number==-SIZETOT ) {
@@ -53,8 +53,8 @@ void print( long int icontrol, long int version, long int data_number )
 
   print_filter_index[0] = -ALL; length_print_filter_index = 1;
   if ( icontrol!=-1 ) {
-    if ( !db( CONTROL_PRINT_FILTER, icontrol, print_filter_index, ddum, 
-        length_print_filter_index, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
+        length_print_filter_index ) ) {
     }
   }
 
