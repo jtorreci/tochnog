@@ -36,113 +36,61 @@ void pri( const char *s, const char *st )
   cout << flush;
 }
 
-void pri( const char *s, int i ) // print short integer
+// One value: a negative integer is a database name (-NODE, -HEX8, ...),
+// any other value prints as it is (C209 T9: shared by every overload below).
+template <class T> static void pri_value( T v )
 {
-  cout << s;
-  cout << ": ";
-  if ( i<0 )
-    cout << db_name(i) << "\n";
+  if ( v<0 )
+    cout << db_name(v);
   else
-    cout << i << "\n";
-  cout << flush;
+    cout << v;
 }
 
-void pri( const char *s, long int i ) // print integer
+static void pri_value( double d )
+{
+  cout << d;
+}
+
+template <class T> static void pri_scalar( const char *s, T v )
 {
   cout << s;
   cout << ": ";
-  if ( i<0 )
-    cout << db_name(i) << "\n";
-  else
-    cout << i << "\n";
-  cout << flush;
-}
-
-void pri( const char *s, double d )  // print double
-{
-  cout << s;
-  cout << ": ";
-  cout << d << "\n";
-  cout << flush;
-}
-
-void pri( const char *s, int *i, int n )  // print short integer vector
-{
-  long int j=0;
-
-  cout << s;
-  cout << ":\n";
-  for ( j=0; j<n; j++ )  {
-    if ( *(i+j)<0 )
-      cout << db_name(*(i+j)) << " ";
-    else
-      cout << *(i+j) << " ";
-  }
+  pri_value( v );
   cout << "\n";
   cout << flush;
 }
 
-
-void pri( const char *s, long int *i, long int n )  // print integer vector
+// n rows of m values, each value followed by a space, each row by a
+// newline; a vector is one row.
+template <class T> static void pri_matrix( const char *s, const T *v,
+  long int n, long int m )
 {
-  long int j=0;
-
   cout << s;
   cout << ":\n";
-  for ( j=0; j<n; j++ )  {
-    if ( *(i+j)<0 ) {
-      cout << db_name(*(i+j)) << " ";
+  for ( long int i=0; i<n; i++ ) {
+    for ( long int j=0; j<m; j++ ) {
+      pri_value( v[i*m+j] );
+      cout << " ";
     }
-    else
-      cout << *(i+j) << " ";
+    cout << "\n";
   }
-  cout << "\n";
   cout << flush;
 }
 
-void pri( const char *s, double *d, long int n ) // print double vector
-{
-  long int j=0;
+void pri( const char *s, int i ) { pri_scalar( s, i ); }  // short integer
+void pri( const char *s, long int i ) { pri_scalar( s, i ); }  // integer
+void pri( const char *s, double d ) { pri_scalar( s, d ); }
 
-  cout << s;
-  cout << ":\n";
-  for ( j=0; j<n; j++ ) {
-    cout << *(d+j) << " ";
-  }
-  cout << "\n";
-  cout << flush;
-}
+void pri( const char *s, int *i, int n ) { pri_matrix( s, i, 1, n ); }
+void pri( const char *s, long int *i, long int n ) { pri_matrix( s, i, 1, n ); }
+void pri( const char *s, double *d, long int n ) { pri_matrix( s, d, 1, n ); }
 
 void pri( const char *s, long int *iar, long int n, long int m )
 {
-  long int i=0, j=0;
-
-  cout << s;
-  cout << ":\n";
-  for ( i=0; i<n; i++ ) {
-    for ( j=0; j<m; j++ ) {
-      if ( *(iar+i*m+j)<0 )
-        cout << db_name(*(iar+i*m+j)) << " ";
-      else
-        cout << *(iar+i*m+j) << " ";
-    }
-    cout << "\n";
-  }
-  cout << flush;
+  pri_matrix( s, iar, n, m );
 }
-
 
 void pri( const char *s, double *d, long int n, long int m )
 {
-  long int i=0, j=0;
-
-  cout << s;
-  cout << ":\n";
-  for ( i=0; i<n; i++ ) {
-    for ( j=0; j<m; j++ ) {
-      cout << *(d+i*m+j) << " ";
-    }
-    cout << "\n";
-  }
-  cout << flush;
+  pri_matrix( s, d, n, m );
 }
