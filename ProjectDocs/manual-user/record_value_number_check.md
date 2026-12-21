@@ -31,6 +31,11 @@ and `control_repeat_until_item` used an undefined value, and
 `change_dataitem` changed nothing. It is now an input error like any other
 illegal number. Valid input gives the same results as before.
 
+A `change_dataitem` record must hold the data item name, its index, at
+least one value number and the operat (`-use` or `-add`), so at least 4
+values. A shorter record was accepted and read past its end (BACKLOG C217);
+it is now an input error.
+
 ## Example
 
 ```

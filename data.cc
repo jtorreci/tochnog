@@ -753,6 +753,9 @@ void data( long int task, double dtime, double time_current )
         std::vector<long int> change_dataitem =
           db_get_vec<long int>( CHANGE_DATAITEM, ichange );
         change_dataitem_length = change_dataitem.size();
+          // C217: name, index, at least one number and the operat; a
+          // shorter record read change_dataitem[1] past its end
+        if ( change_dataitem_length<4 ) db_error( CHANGE_DATAITEM, ichange );
         data_item_name = change_dataitem[0];
         data_item_index = change_dataitem[1];
         // The record is variable length (database.cc CHANGE_DATAITEM):

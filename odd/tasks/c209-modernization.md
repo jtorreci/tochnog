@@ -212,4 +212,9 @@ asked before the first commit that crosses the budget.
   file equal to the base; clean build and suite 1983 OK / 226 runs; audit exit 0; baseline one thread `snap1`:
   unit 1 and HEAD identical on 2181 inputs (a first HEAD run filled `/tmp`; rerun after freeing it). Risk: item 6 (no test pins a buffer size; covered by
   the byte-identical baseline).
-- Next: owner push/merge of slice 6 (T12, T14, T13).
+- L18 (2026-12-21) owner before merging slice 6: "antes, intentemos arreglar C217 e incremental.cc". C217 fixed
+  (`change_dataitem` with fewer than 4 values is an input error; RED: `change_dataitem_short_record_error1` rc 0 on the
+  T13 binary, GREEN on the fix). `incremental_driver_stress` with fewer than 6 values is already rejected by the input
+  reader ("Number of data values expected : 6"); no change. Clean build, suite 1984 OK / 226 runs, audit exit 0,
+  baseline identical on 2181 inputs.
+- Next: owner push/merge of slice 6 (T12, T14, T13, C217).

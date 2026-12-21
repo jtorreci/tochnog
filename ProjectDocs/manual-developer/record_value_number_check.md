@@ -22,4 +22,11 @@
 - Side fix found by the T5 baseline (BACKLOG C214): `geometry.cc`
   `geometry()` zeroes its `coord[MDIM]` before reading the `ndim` node
   coordinates; in 2D the brick test read a stale `coord[2]`.
+- C217 (2026-12-21): `data.cc` `data()` stops with `db_error(CHANGE_DATAITEM)`
+  when the record has fewer than 4 values (name, index, number, operat);
+  before, a one-value record read `change_dataitem[1]` past the record (a
+  stale stack slot before C209 T13, past the heap vector after it). Test
+  `change_dataitem_short_record_error1` (rc 0 without error before).
+  `incremental_driver_stress` needs no such check: the input reader already
+  demands its 6 values ("Number of data values expected : 6").
 - Pending: none.
