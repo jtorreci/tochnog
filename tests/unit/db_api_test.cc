@@ -73,6 +73,17 @@ int main()
   check( db_get_vec_if_exists<long int>( ELEMENT, 7 ).size()==4,
     "db_get_vec_if_exists present" );
 
+  // C209 T4: a read of an absent record is decided by db() whatever the
+  // value type (an item that is never defined, so it has no type, too)
+  long int never = 0;
+  len = 99;
+  check( db_get_if_exists( OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE, 0,
+           &never, len )==0 && len==0,
+    "db_get_if_exists of an item never defined returns 0" );
+  double dabsent[1];
+  check( db_get_if_exists( ELEMENT, 8, dabsent, len )==0,
+    "db_get_if_exists absent with the other value type returns 0" );
+
   // double record, also longer than its data length (C129 long record)
   const long int nlong = DATA_ITEM_SIZE + 10;
   std::vector<double> times( nlong );
@@ -107,6 +118,12 @@ int main()
   rc = run_child( [&]{ long int l[1]; long int ll=0;
     db_get( ELEMENT, 8, l, ll ); }, out );
   check( rc==TN_EXIT_STATUS, "db_get of an absent record stops (as db() GET)" );
+  rc = run_child( [&]{ double d[1]; long int ll=0;
+    db_get( ELEMENT, 8, d, ll ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "wrong value type" )==std::string::npos &&
+         out.find( "Error detected for data item" )!=std::string::npos,
+    "db_get of an absent record with the other value type stops as db()" );
   rc = run_child( [&]{ db_get_check( BOUNDA_TIME, 4, dgot, 2 ); }, out );
   check( rc==TN_EXIT_STATUS, "db_get_check with a wrong length stops" );
   rc = run_child( [&]{ db_get( BOUNDA_TIME, 3, dgot, len ); }, out );
