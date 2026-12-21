@@ -23,7 +23,7 @@
 
 #include "tochnog.h"
 #include "so_linear.h"
-
+#include <algorithm>
 extern "C"
   int dgbsv_(integer *n, integer *kl, integer *ku, integer *
 		   nrhs, double *mat, integer *ldmat, integer *ipiv, double *solve_b,
@@ -214,16 +214,18 @@ class SuperLuSolver : public SparseListSolver {
   long int kind() const { return LINEAR_SOLVER_SUPERLU; }
   const char *name() const { return "SuperLU"; }
   long int solve( double *b ) {
-    long int i=0, il=0, jl=0, index=0, succesful=0;
+    long int il=0, jl=0, index=0, succesful=0;
     int superlu_nnz = 0, *superlu_asub=NULL, *superlu_xa=NULL;
     double *superlu_A=NULL;
     for ( jl=0; jl<n_; jl++ ) superlu_nnz += nnz_[jl];
-    superlu_A = get_new<double>(superlu_nnz);
-    superlu_asub = get_new<int>(superlu_nnz);
-    superlu_xa = get_new<int>(n_+1);
-    for ( i=0; i<superlu_nnz; i++ ) superlu_A[i] = 0.;
-    for ( i=0; i<superlu_nnz; i++ ) superlu_asub[i] = 0;
-    for ( i=0; i<n_+1; i++ ) superlu_xa[i] = 0;
+    // C209 T8: the compressed-column arrays are owned by vectors
+    // (zero-initialised) for the duration of this solve
+    std::vector<double> superlu_A_own( std::max( superlu_nnz, 1 ) );
+    std::vector<int> superlu_asub_own( std::max( superlu_nnz, 1 ) ),
+      superlu_xa_own( n_+1 );
+    superlu_A = superlu_A_own.data();
+    superlu_asub = superlu_asub_own.data();
+    superlu_xa = superlu_xa_own.data();
     for ( jl=0; jl<n_; jl++ ) {
       for ( il=0; il<nnz_[jl]; il++ ) {
         assert(index<superlu_nnz);
@@ -245,11 +247,8 @@ class SuperLuSolver : public SparseListSolver {
       if ( guarded ) setrlimit( RLIMIT_AS, &saved_as );
     }
 #endif
-    // the compressed-column arrays are owned here (new[]); SuperLU only
-    // destroys its SuperMatrix store (so_suplu.c, F4 T9)
-    delete[] superlu_A;
-    delete[] superlu_asub;
-    delete[] superlu_xa;
+    // the compressed-column arrays are owned here (the vectors above);
+    // SuperLU only destroys its SuperMatrix store (so_suplu.c, F4 T9)
     return succesful;
   }
  private:

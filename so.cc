@@ -200,14 +200,15 @@ static long int solve_band_retry( long int max_node, long int max_element,
   if ( solve_nlocal<=0 ) return 0;
 
   // Cuthill-McKee front ordering of the active nodes
+  // C209 T8: work arrays owned by vectors, released on every return
   length = 1+max_node;
-  global_ordered = get_new<long int>( length );
-  ordered_global = get_new<long int>( length );
-  done = get_new<long int>( length );
-  array_set( global_ordered, -NO, length );
-  array_set( ordered_global, -NO, length );
-  array_set( done, 0, length );
-  node_node = get_new<long int>( db_data_length( NODE_NODE ) );
+  std::vector<long int> global_ordered_own( length, -NO ),
+    ordered_global_own( length, -NO ), done_own( length ),
+    node_node_own( std::max( db_data_length( NODE_NODE ), 1L ) );
+  global_ordered = global_ordered_own.data();
+  ordered_global = ordered_global_own.data();
+  done = done_own.data();
+  node_node = node_node_own.data();
   new_node = -1;
   while ( !ready ) {
     // start a new front at the first unordered active node
@@ -245,9 +246,10 @@ static long int solve_band_retry( long int max_node, long int max_element,
   }
 
   // local dof -> band row in the Cuthill-McKee ordering
-  perm = get_new<long int>( solve_nlocal );
-  identity = get_new<long int>( solve_nlocal );
-  array_set( perm, -NO, solve_nlocal );
+  std::vector<long int> perm_own( solve_nlocal, -NO ),
+    identity_own( solve_nlocal );
+  perm = perm_own.data();
+  identity = identity_own.data();
   k = 0;
   for ( jj=0; jj<=new_node; jj++ ) {
     inod = ordered_global[jj];
@@ -289,16 +291,14 @@ static long int solve_band_retry( long int max_node, long int max_element,
       pri( "Band width", (long int) kl );
       pri( "Memory needed (MB)", need/1048576. );
       pri( "Memory available (MB)", room/1048576. );
-      delete[] global_ordered; delete[] ordered_global; delete[] done;
-      delete[] node_node; delete[] perm; delete[] identity;
       return SOLVE_BAND_RETRY_NO_MEMORY;
     }
   }
-  mat = get_new<double>( ldmat*n );
-  array_set( mat, 0., ldmat*n );
-  ipiv = new integer[n];
-  rhs = get_new<double>( n );
-
+  std::vector<double> mat_own( ldmat*n ), rhs_own( n );
+  std::vector<integer> ipiv_own( n );
+  mat = mat_own.data();
+  ipiv = ipiv_own.data();
+  rhs = rhs_own.data();
   solve_retry_visit( max_element, element_matrix_unknowns,
     [&]( long int il, long int jl, double v ) {
       long int pi = perm[il], pj = perm[jl];
@@ -329,9 +329,6 @@ static long int solve_band_retry( long int max_node, long int max_element,
   for ( ilocal=0; ilocal<solve_nlocal; ilocal++ )
     solve_b[ilocal] = rhs[perm[ilocal]];
 
-  delete[] global_ordered; delete[] ordered_global; delete[] done;
-  delete[] node_node; delete[] perm; delete[] identity;
-  delete[] mat; delete[] ipiv; delete[] rhs;
   (void)ldum;
   return info;
 }
@@ -618,15 +615,23 @@ void solve( long int task )
   if ( swit ) pri( "In routine SOLVE" );
   if ( swit ) pri( "task", task );
 
-  node_bounded = get_new<long int>(MPUKNWN);
-  dof_principal = get_new<long int>(MUKNWN);
+  // C209 T8: the work arrays of solve() are owned by vectors and released
+  // on every return; the solver globals (solve_b, solve_x,
+  // solve_global_local) point at function-local owners and are reset to
+  // NULL at the end
   length = db_data_length( NODE_NODE );
-  node_node = get_new<long int>(length);     
-  dof_label = get_new<long int>(MUKNWN);
-  dof_type = get_new<long int>(MUKNWN);
-  node_eigen = get_new<double>(DATA_ITEM_SIZE);
-  options_relaxation = get_new<double>(MPRINC);
-
+  std::vector<long int> node_bounded_own( MPUKNWN ),
+    dof_principal_own( MUKNWN ), node_node_own( std::max( length, 1L ) ),
+    dof_label_own( MUKNWN ), dof_type_own( MUKNWN );
+  std::vector<double> node_eigen_own( DATA_ITEM_SIZE ),
+    options_relaxation_own( MPRINC );
+  node_bounded = node_bounded_own.data();
+  dof_principal = dof_principal_own.data();
+  node_node = node_node_own.data();
+  dof_label = dof_label_own.data();
+  dof_type = dof_type_own.data();
+  node_eigen = node_eigen_own.data();
+  options_relaxation = options_relaxation_own.data();
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
   db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
@@ -798,6 +803,8 @@ void solve( long int task )
   double dtime_disp = 0.;
   double *disp_mass_dt = NULL, *disp_rhside = NULL, *disp_x1 = NULL,
     *disp_x2 = NULL;
+  std::vector<double> disp_mass_dt_own, disp_rhside_own, disp_x1_own,
+    disp_x2_own;
   if ( disp_primary_gate( task ) ) {
     long int it_dp = 0, len_dp = 0, idum_dp[1];
     double ddum_dp[1];
@@ -815,10 +822,10 @@ void solve( long int task )
     disp_primary_f = materi_dynamic_effective( NULL );
     db_get( DTIME, 0, &dtime_disp, ldum, VERSION_NEW );
     // save the assembled A0 diagonal (= M/dt) and the momentum rhside
-    disp_mass_dt = get_new<double>( (1+max_node)*npuknwn );
-    disp_rhside = get_new<double>( (1+max_node)*npuknwn );
-    array_set( disp_mass_dt, 0., (1+max_node)*npuknwn );
-    array_set( disp_rhside, 0., (1+max_node)*npuknwn );
+    disp_mass_dt_own.assign( (1+max_node)*npuknwn, 0. );
+    disp_rhside_own.assign( (1+max_node)*npuknwn, 0. );
+    disp_mass_dt = disp_mass_dt_own.data();
+    disp_rhside = disp_rhside_own.data();
     for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
       if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
       if ( db_active_index( NODE_LHSIDE, inod_dp, VERSION_NORMAL ) ) {
@@ -846,7 +853,9 @@ void solve( long int task )
             VERSION_NORMAL ) ) continue;
           matrix_len_dp = db_len( GROUP_MATRIX_VALUES, element_group_dp,
             VERSION_NORMAL );
-          long int *unknowns_dp = get_new<long int>( 2*matrix_len_dp );
+          std::vector<long int> unknowns_dp_own(
+            std::max( 2*matrix_len_dp, 1L ) );
+          long int *unknowns_dp = unknowns_dp_own.data();
           get_element_matrix_unknowns( elem_dp, unknowns_dp );
           db_put( ELEMENT_MATRIX_VALUES, elem_dp,
             db_dbl( GROUP_MATRIX_VALUES, element_group_dp, VERSION_NORMAL ),
@@ -854,7 +863,6 @@ void solve( long int task )
           matrix_len_dp *= 2;
               db_put( ELEMENT_MATRIX_UNKNOWNS, elem_dp, unknowns_dp,
             matrix_len_dp );
-          delete[] unknowns_dp;
         }
         for ( long int elem_dp=0; elem_dp<=max_element; elem_dp++ ) {
       long int element_group_dp = 0;
@@ -885,14 +893,13 @@ void solve( long int task )
     // element_loop() ACCUMULATES into the db records, so a clean
     // re-assembly needs zeroed records first
     {
-      double *zeros_dp = get_new<double>( npuknwn );
-      array_set( zeros_dp, 0., npuknwn );
+      std::vector<double> zeros_dp_own( npuknwn );
+      double *zeros_dp = zeros_dp_own.data();
       for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
         if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
         db_put( NODE_LHSIDE, inod_dp, zeros_dp, npuknwn );
         db_put( NODE_RHSIDE, inod_dp, zeros_dp, npuknwn );
       }
-      delete[] zeros_dp;
     }
 
     // The Professional auxiliary system uses the same reference mass and
@@ -946,30 +953,30 @@ void solve( long int task )
     pardiso_superlu, nthread, icontrol ), *linear_fallback = NULL;
 
   length = 2*MNOL*nprinc*MNOL*nprinc;
-  element_matrix_unknowns = get_new<long int>( length );
+  std::vector<long int> element_matrix_unknowns_own( std::max( length, 1L ) );
+  element_matrix_unknowns = element_matrix_unknowns_own.data();
 
   length = (1+max_node)*nprinc;
-  solve_b = get_new<double>( length );
-  solve_b_temp = get_new<double>( length );
-  array_set( solve_b, 0., length );
-  array_set( solve_b_temp, 0., length );
+  std::vector<double> solve_b_own( std::max( length, 1L ) ),
+    solve_b_temp_own( std::max( length, 1L ) );
+  solve_b = solve_b_own.data();
+  solve_b_temp = solve_b_temp_own.data();
 
   length = (1+max_node)*nprinc;
-  solve_x = get_new<double>( length );
-  array_set( solve_x, 0., length );
+  std::vector<double> solve_x_own( std::max( length, 1L ) );
+  solve_x = solve_x_own.data();
 
   lglobal_local = (1+max_node)*npuknwn*2;
-  solve_global_local = get_new<long int>( lglobal_local );
-  array_set( solve_global_local, -NO, lglobal_local );
+  std::vector<long int> solve_global_local_own(
+    std::max( lglobal_local, 1L ), -NO );
+  solve_global_local = solve_global_local_own.data();
 
   length = 1+max_node;
-  global_ordered = get_new<long int>( length );
-  ordered_global = get_new<long int>( length );
-  ordering_has_been_done = get_new<long int>( length );
-  array_set( global_ordered, -NO, length );
-  array_set( ordered_global, -NO, length );
-  array_set( ordering_has_been_done, 0, length );
-
+  std::vector<long int> global_ordered_own( length, -NO ),
+    ordered_global_own( length, -NO ), ordering_has_been_done_own( length );
+  global_ordered = global_ordered_own.data();
+  ordered_global = ordered_global_own.data();
+  ordering_has_been_done = ordering_has_been_done_own.data();
     // order nodes numbers to minimize band width (the Bi-CG keeps the
     // node order: LinearSolver::cuthill_mckee())
   if ( linear_solver!=NULL && !linear_solver->cuthill_mckee() )
@@ -1120,6 +1127,7 @@ void solve( long int task )
 
   if ( solve_nlocal!=0 )
   {
+    std::vector<double> w_own, z_own, work_own, matlin_own, matss_own;
     if ( task==-CONTROL_EIGEN )
     {
       neigen = control_eigen[1];
@@ -1154,25 +1162,25 @@ void solve( long int task )
 
     if ( neigen>0 ) {
       lw = solve_nlocal;
-      w = get_new<double>( lw );
-      array_set( w, 0., lw );
+      w_own.assign( lw, 0. );
+      w = w_own.data();
       ldz = solve_nlocal;
       lz = ldz*solve_nlocal;
-      z = get_new<double>( lz );
-      array_set( z, 0., lz );
+      z_own.assign( lz, 0. );
+      z = z_own.data();
       lwork = 3*solve_nlocal;
-      work = get_new<double>( lwork );
-      array_set( work, 0., lwork );
+      work_own.assign( lwork, 0. );
+      work = work_own.data();
       ldmatlin = ku+1;
       lmatlin = ldmatlin*solve_nlocal;
-      matlin = get_new<double>( lmatlin );
-      array_set( matlin, 0., lmatlin );
+      matlin_own.assign( lmatlin, 0. );
+      matlin = matlin_own.data();
       if ( swit ) pri( "ldmatlin", ldmatlin );
       if ( control_eigen[0]==-GENERALIZED ) {
         ldmatss = ku+1;
         lmatss = ldmatss*solve_nlocal;
-        matss = get_new<double>( lmatss );
-        array_set( matss, 0., lmatss );
+        matss_own.assign( lmatss, 0. );
+        matss = matss_own.data();
         if ( swit ) pri( "ldmatss", ldmatss );
       }
     }
@@ -1400,8 +1408,10 @@ void solve( long int task )
     // target on materi_dynamic < 1).
     if ( disp_primary_pass && succesful ) {
       LinearSolver *dp_solver = bicg!=NULL ? bicg : linear_solver;
-      disp_x1 = get_new<double>( solve_nlocal );
-      disp_x2 = get_new<double>( solve_nlocal );
+      disp_x1_own.resize( solve_nlocal );
+      disp_x2_own.resize( solve_nlocal );
+      disp_x1 = disp_x1_own.data();
+      disp_x2 = disp_x2_own.data();
       array_move( solve_b, disp_x1, solve_nlocal );
       for ( long int inod_dp=0; inod_dp<=max_node; inod_dp++ ) {
         if ( !db_active_index( NODE, inod_dp, VERSION_NORMAL ) ) continue;
@@ -1561,39 +1571,15 @@ void solve( long int task )
     }
 
         // DEV-B displacement-primary scratch
-        if ( disp_mass_dt!=NULL ) { delete[] disp_mass_dt; disp_mass_dt = NULL; }
-        if ( disp_rhside!=NULL ) { delete[] disp_rhside; disp_rhside = NULL; }
-        if ( disp_x1!=NULL ) { delete[] disp_x1; disp_x1 = NULL; }
-        if ( disp_x2!=NULL ) { delete[] disp_x2; disp_x2 = NULL; }
-    if ( neigen>0 ) 
-	{
-      delete[] w;
-      delete[] z;
-      delete[] work;
-      delete[] matlin;
-      if ( control_eigen[0]==-GENERALIZED ) delete[] matss;
-    }
-
+        // (owned by vectors, released when solve() returns)
+        disp_mass_dt = disp_rhside = disp_x1 = disp_x2 = NULL;
   }
 
   delete linear_solver;
   delete linear_fallback;
-  delete[] element_matrix_unknowns;
-  delete[] solve_b;
-  delete[] solve_x;
-  delete[] ordered_global;
-  delete[] global_ordered;
-  delete[] solve_global_local;
-  delete[] ordering_has_been_done;
-
-  delete[] node_bounded;
-  delete[] dof_principal;
-  delete[] node_node;
-  delete[] dof_label;
-  delete[] dof_type;
-  delete[] node_eigen;
-  delete[] options_relaxation;
-
+  solve_b = NULL;
+  solve_x = NULL;
+  solve_global_local = NULL;
   if ( swit ) pri( "Out routine SOLVE" );
 
 }

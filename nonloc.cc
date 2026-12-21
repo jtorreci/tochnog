@@ -20,7 +20,7 @@
 
 #include "tochnog.h"
 #include <vector>
-
+#include <algorithm>
 // per-point stride of the ELEMENT_NONLOCAL* records (nonlocal_set)
 static long int nonlocal_softvar_stride = 1;
 
@@ -50,7 +50,8 @@ void nonlocal_set( void )
     // node.cc). Before, a fixed NONLOCAL_ITEM_SIZE (160) buffer stopped
     // dense meshes with "NONLOCAL_ITEM_SIZE in tochnog.h too small".
     length = db_data_length(NODE_NODE);
-    node_node = get_new<long int>(length);
+    std::vector<long int> node_node_own( std::max( length, 1L ) );
+    node_node = node_node_own.data();
     db_delete( NODE_NONLOCAL, VERSION_NORMAL );
     db_delete( NODE_NONLOCAL_WEIGHT, VERSION_NORMAL );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -110,7 +111,6 @@ void nonlocal_set( void )
           nnonlocal );
       }
     }
-    delete[] node_node;
     if ( swit ) pri( "Out routine NONLOCAL_SET" );
   }
 
@@ -127,8 +127,10 @@ void nonlocal_set( void )
     }
 
     long int length_nei=1+npointmax*ndim+npointmax+2;
-    nonlocal_ielem_info = get_new<double>(length_nei);
-    nonlocal_kelem_info = get_new<double>(length_nei);
+    std::vector<double> nonlocal_ielem_info_own( length_nei ),
+      nonlocal_kelem_info_own( length_nei );
+    nonlocal_ielem_info = nonlocal_ielem_info_own.data();
+    nonlocal_kelem_info = nonlocal_kelem_info_own.data();
     db_delete( ELEMENT_NONLOCAL, VERSION_NORMAL );
     db_delete( ELEMENT_NONLOCAL_IPOINT, VERSION_NORMAL );
     db_delete( ELEMENT_NONLOCAL_WEIGHT, VERSION_NORMAL );
@@ -199,10 +201,12 @@ void nonlocal_set( void )
     db_data_length_put( ELEMENT_NONLOCAL_IPOINT, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_WEIGHT, length_nonloc );
     nonlocal_softvar_stride = nl_stride;
-    element_nonlocal = get_new<long int>(length_nonloc);
-    element_nonlocal_ipoint = get_new<long int>(length_nonloc);
-    element_nonlocal_weight = get_new<double>(length_nonloc);
-
+    std::vector<long int> element_nonlocal_own( length_nonloc ),
+      element_nonlocal_ipoint_own( length_nonloc );
+    std::vector<double> element_nonlocal_weight_own( length_nonloc );
+    element_nonlocal = element_nonlocal_own.data();
+    element_nonlocal_ipoint = element_nonlocal_ipoint_own.data();
+    element_nonlocal_weight = element_nonlocal_weight_own.data();
       // write the records, the weights normalized to 1 per point
     for ( ielem=0; ielem<=max_element; ielem++ ) {
      if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL )) {
@@ -230,11 +234,6 @@ void nonlocal_set( void )
         length_nonloc );
      }
     }
-    delete[] element_nonlocal;
-    delete[] element_nonlocal_ipoint;
-    delete[] element_nonlocal_weight;
-    delete[] nonlocal_ielem_info;
-    delete[] nonlocal_kelem_info;
     if ( swit ) pri( "Out routine NONLOCAL_SET" );
 
     cout<<"Nonlocal weights ready"<<endl<<endl;
@@ -263,21 +262,22 @@ void calc_nonlocal_softvar() {
     swit = set_swit(-1,-1,"calc_nonlocal_softvar");
     if ( swit ) pri( "In routine CALC_NONLOCAL_SOFTVAR" );
 
-    element_nonlocal = get_new<long int>(length_nonloc);
-    element_nonlocal_ipoint = get_new<long int>(length_nonloc);
-    element_nonlocal_weight = get_new<double>(length_nonloc);
-    ielem_dof = get_new<double>(npointmax*nuknwn);
-    jelem_dof = get_new<double>(npointmax*nuknwn);
-    nonlocal_ielem_info = get_new<double>(length_nei);
-    nonlocal_jelem_info = get_new<double>(length_nei);
-
-    array_set( element_nonlocal, -10, length_nonloc );
-    array_set( element_nonlocal_ipoint, -10, length_nonloc );
-    array_set( element_nonlocal_weight, -10, length_nonloc );
-    array_set( nonlocal_ielem_info, 0, length_nei );
-    array_set( nonlocal_jelem_info, 0, length_nei );
-    array_set( ielem_dof, 0, npointmax*nuknwn );
-    array_set( jelem_dof, 0, npointmax*nuknwn );
+    // C209 T8: work arrays owned by vectors; the -10 fill marks "no
+    // record", the others start at zero
+    std::vector<long int> element_nonlocal_own( length_nonloc, -10 ),
+      element_nonlocal_ipoint_own( length_nonloc, -10 );
+    std::vector<double> element_nonlocal_weight_own( length_nonloc, -10. ),
+      ielem_dof_own( std::max( npointmax*nuknwn, 1L ) ),
+      jelem_dof_own( std::max( npointmax*nuknwn, 1L ) ),
+      nonlocal_ielem_info_own( length_nei ),
+      nonlocal_jelem_info_own( length_nei );
+    element_nonlocal = element_nonlocal_own.data();
+    element_nonlocal_ipoint = element_nonlocal_ipoint_own.data();
+    element_nonlocal_weight = element_nonlocal_weight_own.data();
+    ielem_dof = ielem_dof_own.data();
+    jelem_dof = jelem_dof_own.data();
+    nonlocal_ielem_info = nonlocal_ielem_info_own.data();
+    nonlocal_jelem_info = nonlocal_jelem_info_own.data();
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
 
     for ( ielem=0; ielem<=max_element; ielem++ ) {
@@ -324,13 +324,6 @@ void calc_nonlocal_softvar() {
 	}
       }
     }
-    delete[] element_nonlocal;
-    delete[] element_nonlocal_ipoint;
-    delete[] element_nonlocal_weight;
-    delete[] nonlocal_ielem_info;
-    delete[] ielem_dof;
-    delete[] jelem_dof;
-
     if ( swit ) pri( "Out routine NONLOCAL_APPLY" );
   }
 }
@@ -347,8 +340,12 @@ void nonlocal_apply( void )
     swit = set_swit(-1,-1,"nonlocal_apply");
     if ( swit ) pri( "In routine NONLOCAL_APPLY" );
 
-    node_nonlocal = get_new<long int>(db_data_length(NODE_NONLOCAL));
-    node_nonlocal_weight = get_new<double>(db_data_length(NODE_NONLOCAL_WEIGHT));
+    std::vector<long int> node_nonlocal_own(
+      std::max( db_data_length(NODE_NONLOCAL), 1L ) );
+    std::vector<double> node_nonlocal_weight_own(
+      std::max( db_data_length(NODE_NONLOCAL_WEIGHT), 1L ) );
+    node_nonlocal = node_nonlocal_own.data();
+    node_nonlocal_weight = node_nonlocal_weight_own.data();
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -365,9 +362,6 @@ void nonlocal_apply( void )
         }
       }
     }
-    delete[] node_nonlocal;
-    delete[] node_nonlocal_weight;
-
     if ( swit ) pri( "Out routine NONLOCAL_APPLY" );
   }
 }

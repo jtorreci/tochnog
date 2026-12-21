@@ -85,3 +85,28 @@ values whatever the stored length, `mesh_remove.cc` `list` (reads
   The value type comes from the array, so `array_set( ddum, 0, n )`
   still fills a `double` array with `0.`; mixing array types in
   `array_move` does not compile.
+- RAII work arrays (T8b): a work array that lives for one call of its
+  function (`elem.cc` `element_loop` / `parallel_element_loop`,
+  `nonloc.cc`, `so.cc` `solve` / `solve_band_retry`, `so_bicg.cc`,
+  `so_linear.cc` SuperLU `solve`) is a `std::vector<T>` (value-initialised,
+  so an `array_set( x, 0., n )` over the full length is dropped). Code
+  that takes a pointer keeps it, set to `owner.data()`. A global the
+  threads read (`node_nel`, `node_lhside`, `node_rhside`, `node_dof_tmp`,
+  `node_inertia_materi`, `solve_b`, `solve_x`, `solve_global_local`,
+  `d1`, `d2`, `p`, `*_thread` of the Bi-CG) keeps its pointer type and
+  points at a function-local owner set before the threads start; it is
+  reset to `NULL` where the old code deleted it. Sizes that can be zero
+  use `std::max( n, 1L )`, the `get_new` minimum. Early-return paths that
+  leaked before (`solve` iteration >= 2 of the displacement-primary map,
+  `solve_b_temp`, `nonlocal_jelem_info`) now release their arrays.
+- Left raw `new[]` / `get_new` (with reason): `elem()` `int_array` /
+  `dbl_array` and the per-element `element_matrix_unknowns` of
+  `solve_iterative_bicg_element` / `solve_iterative_bicg_symmetric`
+  (hot per-element buffers: a vector would zero 0.1-1 MB per element and
+  iteration, which `get_new` does not; F3 T7 kept them); `materi_ip_stress`
+  (grown and kept across calls); the `bicg_csr_*` arrays (file-static,
+  freed by `bicg_csr_free`); the `LinearSolver` members (`BandLuSolver`
+  `mat_` / `ipiv_`, the `SparseListSolver` row lists grown by doubling,
+  PETSc `solve_solution`), which live across calls of the object; the
+  `new (std::nothrow)` arrays of `solve_superlu_retry` in `so.cc`, whose
+  failure check returns a clean "no retry".

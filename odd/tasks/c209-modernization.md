@@ -246,3 +246,11 @@ asked before the first commit that crosses the budget.
   removed, 600 call sites renamed mechanically. Checks: clean build, unit tests 33 + 8 passed (4 new helper checks),
   suite 1988 OK / 226 runs, audit exit 0, baseline: 61 differing paths, all .flavia.msh, the C219 meshes (serA
   predates C219); nothing else differs.
+- T8b (RAII work arrays, delegated writer, context backstop): elem.cc 6, nonloc.cc 15, so.cc 32, so_bicg.cc 22,
+  so_linear.cc 3 arrays now owned by std::vector; thread-read globals point at function-local owners and are reset to
+  NULL where they were deleted. Left raw: per-element elem() int_array / dbl_array and Bi-CG element_matrix_unknowns
+  (a vector would zero 0.1-1 MB per element and iteration), materi_ip_stress, bicg_csr_*, LinearSolver members,
+  std::nothrow SuperLU retry arrays. Fixes leaks (solve_b_temp, nonlocal_jelem_info, early return in solve).
+  Checks: suite 1988 OK / 226 runs, unit tests OK, audit 0, baseline identical to T8a on 2181 inputs; p4 check on 3
+  inputs: 2 identical, nonlocal_softvar_dense1 already non-deterministic at T8a (3 hashes in 5 runs).
+  Risk item 4 (concurrency): independent verifier.
