@@ -58,7 +58,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T6 | S5 | F3: `get_group_data` step values frozen per assembly (measured: an index would not pay off), timing before / after | inline | done | 42f8d9a |
 | T15 | S5 | F3: `print_gid_6` mesh loop (types x groups x elements) sorted in one pass, measured | inline | done | 28781e4 |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | discarded (measured < 1 %, L19) | |
-| T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
+| T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline (T8a), delegated writer (T8b, context backstop) | done, verified | `775b8d7`, `b2620ad` |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
@@ -254,3 +254,9 @@ asked before the first commit that crosses the budget.
   Checks: suite 1988 OK / 226 runs, unit tests OK, audit 0, baseline identical to T8a on 2181 inputs; p4 check on 3
   inputs: 2 identical, nonlocal_softvar_dense1 already non-deterministic at T8a (3 hashes in 5 runs).
   Risk item 4 (concurrency): independent verifier.
+- T8b verifier (risk item 4): no blockers. Checks 1-5 pass (thread-read globals set before the threads and owned for
+  the whole call, parallel_sys_routine is synchronous; no pointer kept across a resize; dropped fills were 0; minimum
+  size 1 where needed; scope). Probes: 8 inputs x 2 binaries x 3 runs at options_processors 4 (nonlocal, SuperLU
+  disp-primary, Bi-CG band retry, iterative Bi-CG, LAPACK, eigen, node_inertia, restart): identical, or the same set of
+  hashes as T8a where the input already varies at p4. Advisories: zero-length nonlocal vectors only in a model with
+  no elements; solve_b / solve_x are NULL after the early return (safer than before).
