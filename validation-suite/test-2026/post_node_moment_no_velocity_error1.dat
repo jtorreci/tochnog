@@ -1,0 +1,29 @@
+(
+C213 (2026-12-21): post_node -node_rhside -moment needs the velocity
+unknowns; without materi_velocity the old code read node_rhside[-1]
+(printed garbage such as -1.8e-322). Now an input error.
+EXPECTED_ERROR: post_node -node_rhside -moment needs materi_velocity.
+)
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+start_define
+  left_edge geometry_line 1
+end_define
+left_edge  0 0 0 1 1.e-6
+group_type 0 -condif
+group_condif_density 0 1.
+group_condif_capacity 0 1.
+group_condif_conductivity 0 1.
+bounda_dof 0 -left_edge -temp
+bounda_time 0 0. 1. 1. 1.
+post_node 0 -node_rhside -moment -left_edge
+control_timestep 10 1. 1.
+control_print 10 -post_node_result
+end_data

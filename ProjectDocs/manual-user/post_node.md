@@ -16,7 +16,7 @@ post_node index data_item operat nodes
 | Parameter | Meaning |
 |-----------|---------|
 | `data_item` | A nodal DOUBLE PRECISION record (`-node_rhside`, `-node_dof`, ...). |
-| `operat` | `-sum`, `-average`, or `-moment` (with `-node_rhside`: the moment around the origin). |
+| `operat` | `-sum`, `-average`, or `-moment` (with `-node_rhside`: the moment around the origin of the nodal forces, components x, y, z; needs `materi_velocity`, otherwise an input error). |
 | `nodes` | A geometry entity (`-geometry_line 1`), `-all`, a node number, or a node range `-ra ... -ra` (`-ra 1 2 -ra`, `-ra -from 2 -to 9 -ra`). |
 
 ## Example
@@ -29,6 +29,13 @@ post_node 1 -node_rhside -average -ra 1 2 -ra
 ```
 
 ## Differences with the Professional version
+
+- `-node_rhside -moment` (C220, open): the GNU gives the moment around
+  the origin, as the Professional manual states, for any node set. The
+  Professional 02-08-2026 accepts `-moment` only with
+  `-geometry_circle` / `-geometry_point` and gives a different value
+  (apparently around the circle centre); see
+  `DIVERGENCES-PROFESSIONAL.md` C220-POST-NODE-MOMENT.
 
 - `-node_rhside -sum` on a model with `materi_strain_total`: equal to
   the Professional 02-08-2026 in every component since C182

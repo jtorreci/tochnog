@@ -546,6 +546,12 @@ void post( long int task )
         pri( "Error: a DOUBLE PRECISION data item is required here, not the INTEGER item", db_name(post_node[0]) );
         db_error( POST_NODE, ipost );
       }
+      // C213: the moment of node_rhside needs the velocity unknowns
+      if ( post_node[0]==-NODE_RHSIDE && post_node[1]==-MOMENT &&
+           !materi_velocity ) {
+        pri( "Error: post_node -node_rhside -moment needs materi_velocity." );
+        db_error( POST_NODE, ipost );
+      }
       npost_node = 0;
       post_node_result.clear();
       // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
@@ -683,15 +689,22 @@ void parallel_post_node( void )
               if ( (long int) post_node_result.size()<post_node_length )
                 post_node_result.resize( post_node_length, 0. );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
+              // C213: node_rhside holds one value per principal unknown
+              // (npuknwn), so the force components start at the principal
+              // index of velx, vel_indx/nder (as in area.cc); vel_indx+k*nder
+              // is the node_dof offset and read past the force with
+              // derivatives, and work[-1] without velocities (refused in
+              // post_node before the loop)
+              const long int fvel = vel_indx/nder;
               if ( ndim>=3 ) {
-                post_node_result[1] -= work[vel_indx+2*nder] * coord[0];
-                post_node_result[0] += work[vel_indx+2*nder] * coord[1];
-                post_node_result[1] += work[vel_indx+0*nder] * coord[2];
-                post_node_result[0] -= work[vel_indx+1*nder] * coord[2];
+                post_node_result[1] -= work[fvel+2] * coord[0];
+                post_node_result[0] += work[fvel+2] * coord[1];
+                post_node_result[1] += work[fvel+0] * coord[2];
+                post_node_result[0] -= work[fvel+1] * coord[2];
               }
               if ( ndim>=2 ) {
-                post_node_result[2] += work[vel_indx+1*nder] * coord[0];
-                post_node_result[2] -= work[vel_indx+0*nder] * coord[1];
+                post_node_result[2] += work[fvel+1] * coord[0];
+                post_node_result[2] -= work[fvel+0] * coord[1];
               }
             }
             else {

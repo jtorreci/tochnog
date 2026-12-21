@@ -4754,7 +4754,27 @@ Original report:
   uninitialised read elsewhere; ASan does not report it (no invalid
   address) and it vanished at `-O1`.
 
-### C213. `post_node -node_rhside -moment` reads before the record (C209 T3 verifier, 2026-12-21) — OPEN
+### C220. `post_node -moment` of the Professional is not the manual's moment around the origin (C213 probe, 2026-12-21) — OPEN
+
+- **Found** while fixing C213 (unit quad4, left edge fixed, right edge
+  vely -0.01, `bounda_dof`, no `materi_displacement`). The Professional
+  02-08-2026 stops on `-moment` with a line, `-all` or a range: "Error,
+  a -MOMENT in post_node can only be used i.c.w. -GEOMETRY_CIRCLE or
+  -GEOMETRY_POINT." With circles through the nodes (tolerance 1e-4) it
+  gives one value: four nodes, centre (0.5, 0.5): 2.291666666668; nodes
+  2 and 4, centre (1.5, 0.5): 1.145833333334. Nodal forces (GNU =
+  Professional): node 1 (-2.29167, -1.14583), node 2 (0, 1.14583),
+  node 3 (2.29167, -1.14583), node 4 (0, 1.14583).
+- **GNU**: moment around the origin as the manual says (sum of x Fy -
+  y Fx): 0 for the four nodes (equilibrium), 2.29167 for nodes 2 and 4.
+- **Reading of the Professional values** (not confirmed): moment around
+  the circle centre with the absolute value of each nodal moment (four
+  nodes: 4 x 0.5729; two nodes: 2 x 0.5729).
+- **To decide** (owner): keep the manual's moment (class A or D) or probe
+  further and follow the Professional (centre of the circle or point,
+  geometry restriction).
+
+### C213. `post_node -node_rhside -moment` reads before the record (C209 T3 verifier, 2026-12-21) — RESOLVED 2026-12-21
 
 - **Found** by the independent verifier of C209 T3: in the `-moment`
   branch of `post.cc` `parallel_post_node()` the `node_rhside` record (one
@@ -4764,10 +4784,15 @@ Original report:
   condif input (before C209 T3 the same read went to a stack array).
 - **Present at** `a9a14ab` (before C209 T3); output `0 0 -0.5` in both
   builds; no suite test covers `post_node ... -moment`.
-- **To do**: find the manual meaning of the moment (Professional manual
-  6.946, probe the Professional), index the record with the unknown
-  offsets (`npuknwn` layout) and add a test; stop with an input error when
-  the model has no velocity unknowns.
+- **Resolved** (2026-12-21): node_rhside holds one value per principal
+  unknown, so `parallel_post_node()` now reads the force components at
+  `vel_indx/nder` (as `area.cc`); before, with derivatives the right
+  edge moment of a unit quad4 was -1.8e-14 instead of 2.29167. Without
+  `materi_velocity` `post()` stops with "Error: post_node -node_rhside
+  -moment needs materi_velocity." (before: garbage such as -1.8e-322).
+  Tests `post_node_moment_derivatives1`,
+  `post_node_moment_no_velocity_error1`. The Professional differs on
+  the meaning of the moment itself: C220.
 
 ### C212. No material convection in the first step of a run (C163-NODE-MESH-MIXED triage, 2026-12-20) — CLOSED (2026-12-20, class D)
 
@@ -6275,7 +6300,8 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
-| C213 | C209 T3 verifier (2026-12-21) | OPEN: `post_node -node_rhside -moment` indexes `node_rhside` with node-dof offsets, reads `work[-1]` without `materi_velocity` (pre-existing; ASan heap overflow); no test covers `-moment` |
+| C220 | C213 Professional probe (2026-12-21) | OPEN: the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); owner decision |
+| C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |
 | C208 | E50/Eur study (2026-12-18) | RESOLVED 2026-12-19: the E50/Eur switch took Eur in loading steps (Newton-iterate scatter) in both programs; GNU band 1e-3, history from the returned stress; Professional step-size dependent (class D HARDSOIL-EUR-SWITCH-NOISE) | LOW | medium |
