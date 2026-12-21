@@ -59,7 +59,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T15 | S5 | F3: `print_gid_6` mesh loop (types x groups x elements) sorted in one pass, measured | inline | done | 28781e4 |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | discarded (measured < 1 %, L19) | |
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline (T8a), delegated writer (T8b, context backstop) | done, verified | `775b8d7`, `b2620ad` |
-| T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
+| T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | done | see L20 |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
 | T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
@@ -260,3 +260,10 @@ asked before the first commit that crosses the budget.
   disp-primary, Bi-CG band retry, iterative Bi-CG, LAPACK, eigen, node_inertia, restart): identical, or the same set of
   hashes as T8a where the input already varies at p4. Advisories: zero-length nonlocal vectors only in a model with
   no elements; solve_b / solve_x are NULL after the early return (safer than before).
+- L20 2026-12-21 owner: "si, arrancá con T9". `pri.cc`: the int / long / double scalar, the three vector and the two
+  matrix overloads share file-static templates `pri_value` (negative integer = `db_name`), `pri_scalar`, `pri_matrix`
+  (a vector is one row); public signatures unchanged. `pri( s )` and `pri( s, string )` keep their bodies. Test
+  `tests/unit/pri_test.cc` (15 checks: every overload, negative names, empty vector, matrix without rows) passes on the
+  base build (characterization) and after the change. Clean build: suite 1990 OK / 0 FALLO, runs 226/226, unit tests
+  33 + 8 + 15, audit 0, baseline identical to T8a on 2181 inputs. Risk: none (output pinned by the unit test and the
+  corpus baseline).

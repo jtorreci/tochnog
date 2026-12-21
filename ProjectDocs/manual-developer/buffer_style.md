@@ -110,3 +110,19 @@ values whatever the stored length, `mesh_remove.cc` `list` (reads
   PETSc `solve_solution`), which live across calls of the object; the
   `new (std::nothrow)` arrays of `solve_superlu_retry` in `so.cc`, whose
   failure check returns a clean "no retry".
+
+## Printing helpers (T9, 2026-12-21)
+
+- `pri.cc`: the `pri( label, value )` overloads for `int`, `long int`
+  and `double`, the three vector overloads and the two matrix overloads
+  share three file-static templates: `pri_value` (a negative integer is
+  printed as its database name with `db_name`, a `double` as it is),
+  `pri_scalar` (`label: value` and a newline) and `pri_matrix` (`label:`
+  and a newline, then `n` rows of `m` values, each value followed by a
+  space and each row by a newline; a vector is one row). The public
+  overload signatures are unchanged, so no caller changes; the output
+  is byte-identical (`tests/unit/pri_test.cc` pins every overload,
+  including an empty vector and a matrix without rows).
+- `pri( s )` (with the `check_error` / `check_warning` filters) and
+  `pri( s, string )` keep their own bodies: no other overload shares
+  their code.
