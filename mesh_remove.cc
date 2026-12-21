@@ -108,28 +108,23 @@ static void mesh_remove_deactivate( long int element )
 
 {
   long int length=0, nnol=0, inol=0, ldum=0, one=1, group=0,
-    idum[1], el[1+MNOL];
-  double ddum[1], node_coord[2*MNOL*MDIM];
+    el[1+MNOL];
+  double node_coord[2*MNOL*MDIM];
 
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length );
   nnol = length - 1;
-  long int has_group = db( ELEMENT_GROUP, element, &group, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  long int has_group = db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
   for ( inol=0; inol<nnol; inol++ ) {
-    db( NODE, el[1+inol], idum, &node_coord[inol*ndim], ldum,
-      VERSION_NORMAL, GET );
-    db( NODE_START_REFINED, el[1+inol], idum, &node_coord[(nnol+inol)*ndim],
-      ldum, VERSION_NORMAL, GET );
+    db_get( NODE, el[1+inol], &node_coord[inol*ndim], ldum );
+    db_get( NODE_START_REFINED, el[1+inol], &node_coord[(nnol+inol)*ndim],
+      ldum );
   }
   delete_element( element, VERSION_NORMAL );
-  db( ELEMENT_REMOVE_INACTIVE, element, el, ddum, length, VERSION_NORMAL,
-    PUT );
+  db_put( ELEMENT_REMOVE_INACTIVE, element, el, length );
   if ( has_group )
-    db( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group, ddum, one,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group, one );
   ldum = 2*nnol*ndim;
-  db( ELEMENT_REMOVE_INACTIVE_NODE, element, idum, node_coord, ldum,
-    VERSION_NORMAL, PUT );
+  db_put( ELEMENT_REMOVE_INACTIVE_NODE, element, node_coord, ldum );
 }
 
 static void mesh_remove_forget( long int element )
@@ -163,8 +158,8 @@ static void mesh_remove_activate( long int element, long int node_active[],
 
 {
   long int length=0, nnol=0, inol=0, iuknwn=0, nactive=0, ldum=0, one=1,
-    group=0, idum[1], el[1+MNOL];
-  double ddum[1], node_coord[2*MNOL*MDIM], *avg=NULL,
+    group=0, el[1+MNOL];
+  double node_coord[2*MNOL*MDIM], *avg=NULL,
     *avg_start_refined=NULL, *dof=NULL;
 
   if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
@@ -172,13 +167,10 @@ static void mesh_remove_activate( long int element, long int node_active[],
          << " again: another element has its number.\n";
     exit(TN_EXIT_STATUS);
   }
-  db( ELEMENT_REMOVE_INACTIVE, element, el, ddum, length, VERSION_NORMAL,
-    GET );
+  db_get( ELEMENT_REMOVE_INACTIVE, element, el, length );
   nnol = length - 1;
-  long int has_group = db( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( ELEMENT_REMOVE_INACTIVE_NODE, element, idum, node_coord, ldum,
-    VERSION_NORMAL, GET );
+  long int has_group = db_get_if_exists( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group, ldum );
+  db_get( ELEMENT_REMOVE_INACTIVE_NODE, element, node_coord, ldum );
 
   if ( nuknwn>0 ) {
     avg = get_new_dbl( nuknwn );
@@ -212,7 +204,7 @@ static void mesh_remove_activate( long int element, long int node_active[],
         for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
           if ( mesh_remove_dof_scaled( iuknwn ) )
             dof[iuknwn] = factor * avg[iuknwn];
-        db( NODE_DOF, inod, idum, dof, nuknwn, VERSION_NORMAL, PUT );
+        db_put( NODE_DOF, inod, dof, nuknwn );
       }
     }
     else {
@@ -226,16 +218,14 @@ static void mesh_remove_activate( long int element, long int node_active[],
         // the node again with the records a node keeps over a mesh change
         // (as mesh_map.cc; create_node copies through db_dbl pointers that
         // a PUT beyond the highest index reallocates)
-        db( NODE, inod, idum, &node_coord[inol*ndim], ndim, VERSION_NORMAL,
-          PUT );
-        db( NODE_START_REFINED, inod, idum, &node_coord[(nnol+inol)*ndim],
-          ndim, VERSION_NORMAL, PUT );
+        db_put( NODE, inod, &node_coord[inol*ndim], ndim );
+        db_put( NODE_START_REFINED, inod, &node_coord[(nnol+inol)*ndim],
+          ndim );
         if ( nuknwn>0 )
-          db( NODE_DOF_START_REFINED, inod, idum, avg_start_refined, nuknwn,
-            VERSION_NORMAL, PUT );
+          db_put( NODE_DOF_START_REFINED, inod, avg_start_refined, nuknwn );
       }
       if ( nuknwn>0 )
-        db( NODE_DOF, inod, idum, dof, nuknwn, VERSION_NORMAL, PUT );
+        db_put( NODE_DOF, inod, dof, nuknwn );
     }
     assigned[inod] = 1;
   }
@@ -246,7 +236,7 @@ static void mesh_remove_activate( long int element, long int node_active[],
   create_element( element, element, el, length, VERSION_NORMAL,
     VERSION_NORMAL );
   if ( has_group )
-    db( ELEMENT_GROUP, element, &group, ddum, one, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_GROUP, element, &group, one );
   // ELEMENT_DOF_INITIALISED 0 (create_element): the integration point dofs
   // (stresses included) start from the nodal values set above, interpolated
   // with the shape functions (owner decision 2026-11-11). The Professional
@@ -277,15 +267,13 @@ static void mesh_remove_reference_add( long int element,
   std::vector<MeshRemoveReference> &reference )
 
 {
-  long int length=0, inol=0, idim=0, ldum=0, idum[1], el[1+MNOL];
-  double ddum[1];
+  long int length=0, inol=0, idim=0, ldum=0, el[1+MNOL];
   MeshRemoveReference r;
 
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length );
   r.element = element; r.name = el[0]; r.nnol = length - 1;
   for ( inol=0; inol<r.nnol; inol++ )
-    db( NODE, el[1+inol], idum, &r.coords[inol*ndim], ldum, VERSION_NORMAL,
-      GET );
+    db_get( NODE, el[1+inol], &r.coords[inol*ndim], ldum );
   double size = 0.;
   for ( idim=0; idim<ndim; idim++ ) {
     r.low[idim] = r.high[idim] = r.coords[idim];
@@ -358,7 +346,7 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
 
 {
   long int npoint=0, ip=0, length=1+nnol;
-  double ddum[1], save_shape_factor=check_element_shape_factor;
+  double save_shape_factor=check_element_shape_factor;
 
   if ( !element_intpnt_supported( el[0], nnol ) ||
        db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
@@ -371,7 +359,7 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
   double *ip_coord = get_new_dbl( MPOINT*MDIM );
 
   if ( !active )
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, el, length );
   check_element_shape_factor = 0.;
   pol( element, element_group, el[0], nnol, point, point, npoint, h,
     old_d, new_d, new_b, volume );
@@ -395,38 +383,36 @@ void mesh_remove( long int icontrol )
     max_node=0, jelem=0, inol=0, nnol=0, ngrp=0, i=0, inlist=0,
     elem_group=0, really=-YES, activate_all=-NO, use_geometry=0,
     use_keep=0, nchanged=0, list[DATA_ITEM_SIZE], remove_geometry[2],
-    keep_geometry[2], idum[1], el[1+MNOL];
+    keep_geometry[2], el[1+MNOL];
   long int *active=NULL, *inactive=NULL, *removed=NULL, *node_active=NULL,
     *assigned=NULL;
-  double factor=1., ddum[1], node_coord[2*MNOL*MDIM];
+  double factor=1., node_coord[2*MNOL*MDIM];
 
-  db( CONTROL_MESH_REMOVE, icontrol, list, ddum, length, VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_REMOVE, icontrol, list, length );
   if ( length<1 ) return;
   method = list[0];
   ngrp = length - 1;
 
   if ( db_active_index( CONTROL_MESH_REMOVE_GEOMETRY, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_REMOVE_GEOMETRY, icontrol, remove_geometry, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_REMOVE_GEOMETRY, icontrol, remove_geometry, ldum );
     use_geometry = 1;
   }
   if ( db_active_index( CONTROL_MESH_REMOVE_KEEP_GEOMETRY, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_REMOVE_KEEP_GEOMETRY, icontrol, keep_geometry, ddum,
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_REMOVE_KEEP_GEOMETRY, icontrol, keep_geometry,
+      ldum );
     use_keep = 1;
   }
-  db( CONTROL_MESH_REMOVE_REALLY, icontrol, &really, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_REMOVE_REALLY, icontrol, &really, ldum );
   if ( really!=-YES && really!=-NO )
     db_error( CONTROL_MESH_REMOVE_REALLY, icontrol );
-  db( CONTROL_MESH_REMOVE_REALLY_ACTIVATE_ALL, icontrol, &activate_all, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_REMOVE_REALLY_ACTIVATE_ALL, icontrol, &activate_all,
+    ldum );
   if ( activate_all!=-YES && activate_all!=-NO )
     db_error( CONTROL_MESH_REMOVE_REALLY_ACTIVATE_ALL, icontrol );
-  db( CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR, icontrol, idum, &factor,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR, icontrol, &factor,
+    ldum );
   if ( factor<0. || factor>1. ) {
     // the Professional 02-08-2026 message
     cout << "Error, CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR factor should "
@@ -460,8 +446,7 @@ void mesh_remove( long int icontrol )
       db_active_index( ELEMENT_REMOVE_INACTIVE, ielem, VERSION_NORMAL );
     removed[ielem] = 0;
     if ( inactive[ielem] ) {
-      db( ELEMENT_REMOVE_INACTIVE, ielem, el, ddum, length, VERSION_NORMAL,
-        GET );
+      db_get( ELEMENT_REMOVE_INACTIVE, ielem, el, length );
       for ( inol=1; inol<length; inol++ )
         if ( el[inol]>max_node ) max_node = el[inol];
     }
@@ -474,7 +459,7 @@ void mesh_remove( long int icontrol )
   array_set( assigned, 0, 1+max_node );
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( !active[ielem] ) continue;
-    db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, ielem, el, length );
     for ( inol=1; inol<length; inol++ ) node_active[el[inol]] = 1;
   }
 
@@ -485,8 +470,7 @@ void mesh_remove( long int icontrol )
     for ( jelem=0; jelem<=max_elem; jelem++ ) {
       if ( !active[jelem] ) continue;
       long int jgrp = 0;
-      db( ELEMENT_GROUP, jelem, &jgrp, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, jelem, &jgrp, ldum );
       if ( jgrp==list[1] ) continue;
       inlist = 0;
       for ( i=1; i<ngrp; i++ ) if ( jgrp==list[1+i] ) inlist = 1;
@@ -516,17 +500,13 @@ void mesh_remove( long int icontrol )
     if ( !active[ielem] && !inactive[ielem] ) continue;
     elem_group = 0;
     if ( active[ielem] ) {
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
-      db( ELEMENT_GROUP, ielem, &elem_group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get( ELEMENT, ielem, el, length );
+      db_get_if_exists( ELEMENT_GROUP, ielem, &elem_group, ldum );
     }
     else {
-      db( ELEMENT_REMOVE_INACTIVE, ielem, el, ddum, length, VERSION_NORMAL,
-        GET );
-      db( ELEMENT_REMOVE_INACTIVE_GROUP, ielem, &elem_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( ELEMENT_REMOVE_INACTIVE_NODE, ielem, idum, node_coord, ldum,
-        VERSION_NORMAL, GET );
+      db_get( ELEMENT_REMOVE_INACTIVE, ielem, el, length );
+      db_get_if_exists( ELEMENT_REMOVE_INACTIVE_GROUP, ielem, &elem_group, ldum );
+      db_get( ELEMENT_REMOVE_INACTIVE_NODE, ielem, node_coord, ldum );
     }
     nnol = length - 1;
     long int in_geometry = 1;
@@ -546,8 +526,7 @@ void mesh_remove( long int icontrol )
       for ( inol=0; inol<nnol; inol++ ) {
         long int inod = el[1+inol];
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) )
-          db( NODE, inod, idum, &point[inol*ndim], ldum, VERSION_NORMAL,
-            GET );
+          db_get( NODE, inod, &point[inol*ndim], ldum );
         else
           array_move( &node_coord[inol*ndim], &point[inol*ndim], ndim );
       }

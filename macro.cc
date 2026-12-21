@@ -43,18 +43,17 @@ void macro( void )
   double radius=0., thickness=0., lenx=0., leny=0., lenz=0.,
     r=0., phi=0., dx=0., dy=0., dz=0., phi0=0., phi1=2.0*PIRAD,
     xuij=0., yuij=0., zuij=0., ij1=0., alpha=0., beta=0., ONE=0., TWO=0., THREE=0.,
-    ddum[1], work[MDIM], coord[MDIM], coordloc[MDIM], rot[MDIM*MDIM],
+    work[MDIM], coord[MDIM], coordloc[MDIM], rot[MDIM*MDIM],
     xc[MDIM], yc[MDIM], zc[MDIM], xc0[MDIM], yc0[MDIM], zc0[MDIM], 
     node_dof[MUKNWN], coord_macro[MDIM][MNOD_MACRO], 
     geometry_macro[MDIM+2], *control_mesh_macro_parameters=NULL;
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_MACRO, icontrol, VERSION_NORMAL ) ) {
     swit = set_swit(-1,-1,"macro");
     if ( swit ) pri( "In routine MACRO" );
-    db( CONTROL_MESH_MACRO_SET_NODE_BOUNDARY, icontrol, 
-      &control_mesh_macro_set_node_boundary, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_MACRO_SET_NODE_BOUNDARY, icontrol, 
+      &control_mesh_macro_set_node_boundary, ldum );
     control_mesh_macro = 
       db_int( CONTROL_MESH_MACRO, icontrol, VERSION_NORMAL );
     length_mesh_macro = db_len( CONTROL_MESH_MACRO, icontrol, VERSION_NORMAL );
@@ -172,19 +171,19 @@ void macro( void )
               matrix_atb( rot, coordloc, coord, ndim, ndim, 1 );
             }              
             array_add( coord, control_mesh_macro_parameters, coord, ndim );
-            db( NODE, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-            db( NODE_START_REFINED, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-            length = 1; db( NODE_MACRO_GENERATE, inod, &icontrol, ddum, length, VERSION_MACRO, PUT );
+            db_put( NODE, inod, coord, ndim, VERSION_MACRO );
+            db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+            length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
             if ( nuknwn>0 ) {
               array_set( node_dof, 0., nuknwn );
-              db( NODE_DOF, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
-              db( NODE_DOF_START_REFINED, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
+              db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
+              db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
             }
             if ( ithick==0 || ithick==nthick-1 || (isnot360==1 && (icirc==0 || icirc==ncirc)) ||
                 ( ndim==3 && (ix==0 || ix==nx-1) ) ) {
               if (  control_mesh_macro_set_node_boundary==-YES) {
-                length = 1; db( NODE_BOUNDARY, inod, &node_boundary, ddum, 
-                  length, VERSION_MACRO, PUT );
+                length = 1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
+                  length, VERSION_MACRO );
               }
             }
             inod++;
@@ -232,11 +231,11 @@ void macro( void )
             
             array_move( nodes, &el[1], nnol ); 
             length = 1 + nnol;
-            db( ELEMENT, element, el, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT, element, el, length, VERSION_MACRO );
             length = 1;
-            db( ELEMENT_GROUP, element, &element_group, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT_GROUP, element, &element_group, length, VERSION_MACRO );
             length = 1;
-            db( ELEMENT_MACRO_GENERATE, element, &icontrol, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT_MACRO_GENERATE, element, &icontrol, length, VERSION_MACRO );
             element++;
           }
         }
@@ -339,17 +338,17 @@ void macro( void )
         for ( idim=0; idim<ndim; idim++ ) coordloc[idim] = coord_macro[idim][inod];
         array_move( coordloc, coord, ndim );
         array_add( coord, control_mesh_macro_parameters, coord, ndim );
-        db( NODE, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-        db( NODE_START_REFINED, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-        length = 1; db( NODE_MACRO_GENERATE, inod, &icontrol, ddum, length, VERSION_MACRO, PUT );
+        db_put( NODE, inod, coord, ndim, VERSION_MACRO );
+        db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+        length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
         if ( nuknwn>0 ) {
           array_set( node_dof, 0., nuknwn );
-          db( NODE_DOF, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
-          db( NODE_DOF_START_REFINED, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
+          db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
+          db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
         }
         if ( control_mesh_macro_set_node_boundary==-YES && inod!=(nnod_macro-1)/2 ) {
-          length = 1; db( NODE_BOUNDARY, inod, &node_boundary, ddum, 
-            length, VERSION_MACRO, PUT );
+          length = 1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
+            length, VERSION_MACRO );
         }
       }
       for ( element=0; element<nel_macro; element++ ) {
@@ -364,18 +363,18 @@ void macro( void )
         }
         for ( inol=0; inol<nnol; inol++ ) el[1+inol] = nodes_macro[inol][element];
         length = 1 + nnol;
-        db( ELEMENT, element, el, ddum, length, VERSION_MACRO, PUT );
+        db_put( ELEMENT, element, el, length, VERSION_MACRO );
         length = 1;
-        db( ELEMENT_GROUP, element, &element_group, ddum, length, VERSION_MACRO, PUT );
+        db_put( ELEMENT_GROUP, element, &element_group, length, VERSION_MACRO );
         length = 1;
-        db( ELEMENT_MACRO_GENERATE, element, &icontrol, ddum, length, VERSION_MACRO, PUT );
+        db_put( ELEMENT_MACRO_GENERATE, element, &icontrol, length, VERSION_MACRO );
       }
 
       array_move( control_mesh_macro_parameters, geometry_macro, ndim+1 );
       geometry_macro[ndim+1] = EPS_COORD;
       db_max_index( geometry_macro_name, max_geometry, VERSION_NORMAL, GET );
       max_geometry++; length = ndim + 2;
-      db( geometry_macro_name, max_geometry, idum, geometry_macro, length, VERSION_NORMAL, PUT );
+      db_put( geometry_macro_name, max_geometry, geometry_macro, length );
       use_control_refine_globally_geometry = 1;
       control_refine_globally_geometry[0] = geometry_macro_name;
       control_refine_globally_geometry[1] = max_geometry;
@@ -450,18 +449,18 @@ void macro( void )
               coord[idim] = corner + ic[idim]*spacing;
               on_bnd[idim] = ( ic[idim]==0 || ic[idim]==ncount[idim]-1 );
             }
-            db( NODE, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-            db( NODE_START_REFINED, inod, idum, coord, ndim, VERSION_MACRO, PUT );
-            length = 1; db( NODE_MACRO_GENERATE, inod, &icontrol, ddum, length, VERSION_MACRO, PUT );
+            db_put( NODE, inod, coord, ndim, VERSION_MACRO );
+            db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+            length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
             if ( nuknwn>0 ) {
               array_set( node_dof, 0., nuknwn );
-              db( NODE_DOF, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
-              db( NODE_DOF_START_REFINED, inod, idum, node_dof, nuknwn, VERSION_MACRO, PUT );
+              db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
+              db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
             }
             if ( on_bnd[0] || on_bnd[1] || on_bnd[2] ) {
               if (  control_mesh_macro_set_node_boundary==-YES ) {
-                length = 1; db( NODE_BOUNDARY, inod, &node_boundary, ddum, 
-                  length, VERSION_MACRO, PUT );
+                length = 1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
+                  length, VERSION_MACRO );
               }
             }
             // node_remesh_allowed: the old loop-role mapping is kept as
@@ -476,8 +475,8 @@ void macro( void )
             else if ( ndim==2 ) {
               if ( on_bnd[0] ) node_remesh_allowed[1] = -NO;
             }
-            length = ndim; db( NODE_REMESH_ALLOWED, inod, node_remesh_allowed, ddum, 
-               length, VERSION_MACRO, PUT );
+            length = ndim; db_put( NODE_REMESH_ALLOWED, inod, node_remesh_allowed, 
+               length, VERSION_MACRO );
             inod++;
           }
         }
@@ -516,11 +515,11 @@ void macro( void )
             }
             array_move( nodes, &el[1], nnol ); 
             length = 1 + nnol;
-            db( ELEMENT, element, el, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT, element, el, length, VERSION_MACRO );
             length = 1;
-            db( ELEMENT_GROUP, element, &element_group, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT_GROUP, element, &element_group, length, VERSION_MACRO );
             length = 1;
-            db( ELEMENT_MACRO_GENERATE, element, &icontrol, ddum, length, VERSION_MACRO, PUT );
+            db_put( ELEMENT_MACRO_GENERATE, element, &icontrol, length, VERSION_MACRO );
             element++;
           }
         }
@@ -530,8 +529,7 @@ void macro( void )
       db_error( CONTROL_MESH_MACRO, icontrol );
 
       // split or p_refine mesh
-    if ( db( CONTROL_MESH_MACRO_ELEMENT, icontrol, &control_mesh_macro_element, 
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_MESH_MACRO_ELEMENT, icontrol, &control_mesh_macro_element, ldum ) ) {
       if      ( control_mesh_macro_element==-TRIA3 )
         mesh_split( VERSION_MACRO );
       else if ( control_mesh_macro_element==-TET4 )

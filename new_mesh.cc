@@ -29,28 +29,27 @@ void new_mesh( void )
   long int control_mesh_new_mesh_region=0, 
     element=0, inod=0, max_element=0, length=0, element_group=0, 
     inol=0, nnol=0, swit=0, icontrol=0, ldum=0, idum[1], el[MNOL+1], nodes[MNOL];
-  double control_new_mesh=0., delta=0., ddum[1], 
+  double control_new_mesh=0., delta=0., 
     *tmp_node=NULL, *tmp_node_dof=NULL, *tmp_node_start_refined=NULL, 
     *tmp_node_dof_start_refined=NULL;
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_NEW_MESH, icontrol, VERSION_NORMAL ) ) {
 
-    db( CONTROL_MESH_NEW_MESH, icontrol, idum, &control_new_mesh, 
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_NEW_MESH, icontrol, &control_new_mesh, 
+      ldum );
 
     swit = set_swit(-1,-1,"new_mesh");
     if ( swit ) pri( "In routine NEW_MESH" );
 
         /* Initialize */
     delta = control_new_mesh;
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( ICONTROL, 0, &icontrol, ldum );
     if ( db_active_index( CONTROL_MESH_NEW_MESH_REGION, 
         icontrol, VERSION_NORMAL ) )
     {
       long int region[6+MUKNWN];
-      db( CONTROL_MESH_NEW_MESH_REGION, icontrol, region,
-        ddum, ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_NEW_MESH_REGION, icontrol, region, ldum );
       control_mesh_new_mesh_region = region[0];
     }
     else
@@ -62,13 +61,12 @@ void new_mesh( void )
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
         if ( db_active_index( ELEMENT_GROUP, element, VERSION_NORMAL ) )
-          db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-            VERSION_NORMAL, GET );
+          db_get( ELEMENT_GROUP, element, &element_group, ldum );
         else
           element_group = 0;
         if ( control_mesh_new_mesh_region==-ALL ||
              element_group==control_mesh_new_mesh_region ) {
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           create_element( element, element, el, length,
             VERSION_NORMAL, VERSION_NEW_MESH_GENERATED );
@@ -119,11 +117,11 @@ void new_mesh_version( long int version, double delta )
     max_node_boundary=0, icontrol=0, control_new_mesh_element=0, 
     node_boundary_in=0, node_boundary_jn=0, node_boundary_kn=0,
     test1=0, test2=0, test3=0, 
-    ldum=0, idum[1], number_of_nodes[MDIM], number_of_elements[MDIM],
+    ldum=0, number_of_nodes[MDIM], number_of_elements[MDIM],
     nodes[MNOL], el[MNOL+1], *boundary_segments_node_numbers=NULL, 
     *map_node_inside=NULL;
   double distance=0., closest_distance=0.,
-    ddum[MDIM], min_coord[MDIM], max_coord[MDIM], coord[MDIM], 
+    min_coord[MDIM], max_coord[MDIM], coord[MDIM], 
     projection[MDIM], closest_projection[MDIM],
     work[MDIM], weight[MDIM], coord0[MDIM], coord1[MDIM], coord2[MDIM],
     node_dof[MUKNWN], delta_adjusted[MDIM], *boundary_segments_node=NULL;
@@ -139,10 +137,9 @@ void new_mesh_version( long int version, double delta )
     exit(TN_EXIT_STATUS);
   }
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_NEW_MESH_ELEMENT, icontrol, VERSION_NORMAL ) )
-    db( CONTROL_MESH_NEW_MESH_ELEMENT, icontrol, &control_new_mesh_element, 
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_NEW_MESH_ELEMENT, icontrol, &control_new_mesh_element, ldum );
   else {
     if      ( ndim==1 ) 
       control_new_mesh_element = -BAR2;
@@ -160,7 +157,7 @@ void new_mesh_version( long int version, double delta )
   db_max_index( NODE, max_node, version, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, version ) ) {
-      db( NODE, inod, idum, coord, ldum, version, GET );
+      db_get( NODE, inod, coord, ldum, version );
       for ( idim=0; idim<ndim; idim++ ) {
         if ( coord[idim]<min_coord[idim] ) min_coord[idim] = coord[idim];
         if ( coord[idim]>max_coord[idim] ) max_coord[idim] = coord[idim];
@@ -204,7 +201,7 @@ void new_mesh_version( long int version, double delta )
   db_max_index( ELEMENT, max_element, version, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {
-      db( ELEMENT, element, el, ddum, length, version, GET );
+      db_get( ELEMENT, element, el, length, version );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       if      ( ndim==1 ) {
         for ( inol=0; inol<nnol; inol++ ) {
@@ -214,7 +211,7 @@ void new_mesh_version( long int version, double delta )
           else
             found_in = 0;
           if ( found_in ) {
-            db( NODE, in, idum, coord, ldum, version, GET );
+            db_get( NODE, in, coord, ldum, version );
             array_move(coord, 
               &boundary_segments_node[number_of_boundary_segments*
               ndim*ndim+0*ndim],ndim);
@@ -239,13 +236,13 @@ void new_mesh_version( long int version, double delta )
               else
                 found_jn = 0;
               if ( found_jn ) {
-                db( NODE, in, idum, coord, ldum, version, GET );
+                db_get( NODE, in, coord, ldum, version );
                 array_move(coord, 
                   &boundary_segments_node[number_of_boundary_segments*
                   ndim*ndim+0*ndim],ndim);
                 boundary_segments_node_numbers[number_of_boundary_segments*
                   ndim+0] = in;
-                db( NODE, jn, idum, coord, ldum, version, GET );
+                db_get( NODE, jn, coord, ldum, version );
                 array_move(coord, 
                   &boundary_segments_node[number_of_boundary_segments*
                   ndim*ndim+1*ndim],ndim);
@@ -280,19 +277,19 @@ void new_mesh_version( long int version, double delta )
                   else
                     found_kn = 0;
                   if ( found_kn ) {
-                    db( NODE, in, idum, coord, ldum, version, GET );
+                    db_get( NODE, in, coord, ldum, version );
                     array_move(coord, 
                       &boundary_segments_node[number_of_boundary_segments*
                       ndim*ndim+0*ndim],ndim);
                     boundary_segments_node_numbers[number_of_boundary_segments*
                       ndim+0] = in;
-                    db( NODE, jn, idum, coord, ldum, version, GET );
+                    db_get( NODE, jn, coord, ldum, version );
                     array_move(coord,
                       &boundary_segments_node[number_of_boundary_segments*
                       ndim*ndim+1*ndim],ndim);
                     boundary_segments_node_numbers[number_of_boundary_segments*
                       ndim+1] = jn;
-                    db( NODE, kn, idum, coord, ldum, version, GET );
+                    db_get( NODE, kn, coord, ldum, version );
                     array_move(coord,
                       &boundary_segments_node[number_of_boundary_segments*
                       ndim*ndim+2*ndim],ndim);
@@ -319,9 +316,9 @@ void new_mesh_version( long int version, double delta )
         if ( ndim>0 ) coord[0] = min_coord[0]-FAC*delta + in*delta_adjusted[0]; 
         if ( ndim>1 ) coord[1] = min_coord[1]-FAC*delta + jn*delta_adjusted[1]; 
         if ( ndim>2 ) coord[2] = min_coord[2]-FAC*delta + kn*delta_adjusted[2];
-        db( NODE, inod, idum, coord, ndim, VERSION_NEW_MESH_TMP, PUT );
-        if ( nuknwn>0 ) db( NODE_DOF, inod, idum, node_dof, nuknwn, 
-          VERSION_NEW_MESH_TMP, PUT );
+        db_put( NODE, inod, coord, ndim, VERSION_NEW_MESH_TMP );
+        if ( nuknwn>0 ) db_put( NODE_DOF, inod, node_dof, nuknwn, 
+          VERSION_NEW_MESH_TMP );
         inod++;
       }
     }
@@ -367,8 +364,8 @@ void new_mesh_version( long int version, double delta )
           el[8] = (kn+1)*number_of_nodes[1]*number_of_nodes[0]+
                   (jn+1)*number_of_nodes[0]+in+1; 
         }
-        length=1+nnol; db( ELEMENT, element, el, ddum, length, 
-          VERSION_NEW_MESH_TMP, PUT );
+        length=1+nnol; db_put( ELEMENT, element, el, length, 
+          VERSION_NEW_MESH_TMP );
         element++; 
       }
     }
@@ -405,14 +402,14 @@ void new_mesh_version( long int version, double delta )
 
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NEW_MESH_TMP ) ) {
-      db( NODE, inod, idum, coord, ldum, VERSION_NEW_MESH_TMP, GET );
-      db( NODE_START_REFINED, inod, idum, coord, 
-        ldum, VERSION_NEW_MESH_TMP, PUT );
+      db_get( NODE, inod, coord, ldum, VERSION_NEW_MESH_TMP );
+      db_put( NODE_START_REFINED, inod, coord, 
+        ldum, VERSION_NEW_MESH_TMP );
       if ( nuknwn>0 ) {
-        db( NODE_DOF, inod, idum, node_dof, nuknwn, 
-          VERSION_NEW_MESH_TMP, GET );
-        db( NODE_DOF_START_REFINED, inod, idum, node_dof, nuknwn, 
-          VERSION_NEW_MESH_TMP, PUT );
+        db_get( NODE_DOF, inod, node_dof, nuknwn, 
+          VERSION_NEW_MESH_TMP );
+        db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, 
+          VERSION_NEW_MESH_TMP );
       }
     }
   }
@@ -421,7 +418,7 @@ void new_mesh_version( long int version, double delta )
   db_max_index( ELEMENT, max_element, VERSION_NEW_MESH_TMP, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NEW_MESH_TMP ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NEW_MESH_TMP, GET );
+      db_get( ELEMENT, element, el, length, VERSION_NEW_MESH_TMP );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       any_node_inside_old_mesh = 0;
       for ( inol=0; inol<nnol; inol++ ) {
@@ -439,7 +436,7 @@ void new_mesh_version( long int version, double delta )
     db_max_index( NODE, max_node, VERSION_NEW_MESH_TMP, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NEW_MESH_TMP ) ) {
-        db( NODE, inod, idum, coord, ldum, VERSION_NEW_MESH_TMP, GET );
+        db_get( NODE, inod, coord, ldum, VERSION_NEW_MESH_TMP );
         if ( !map_node_inside[inod] ) {
           closest_distance = 1.e10;
           for ( isegment=0; isegment<number_of_boundary_segments; isegment++ ) {
@@ -480,30 +477,26 @@ void new_mesh_version( long int version, double delta )
               array_move( projection, closest_projection, ndim );
             }
           }
-          db( NODE, inod, idum, closest_projection, ndim,
-             VERSION_NEW_MESH_TMP, PUT );
-          db( NODE_START_REFINED, inod, idum, closest_projection, ndim,
-             VERSION_NEW_MESH_TMP, PUT );
+          db_put( NODE, inod, closest_projection, ndim,
+             VERSION_NEW_MESH_TMP );
+          db_put( NODE_START_REFINED, inod, closest_projection, ndim,
+             VERSION_NEW_MESH_TMP );
           in = boundary_segments_node_numbers[closest_segment*ndim+0];
-          db( NODE_BOUNDARY, in, &node_boundary_in,
-             ddum, length, version, GET );
+          db_get( NODE_BOUNDARY, in, &node_boundary_in, length, version );
           if ( ndim>1 ) {
             jn = boundary_segments_node_numbers[closest_segment*ndim+1];
-            db( NODE_BOUNDARY, jn, &node_boundary_jn,
-              ddum, length, version, GET );
+            db_get( NODE_BOUNDARY, jn, &node_boundary_jn, length, version );
           }
           if ( ndim>2 ) {
             kn = boundary_segments_node_numbers[closest_segment*ndim+2];
-            db( NODE_BOUNDARY, kn, &node_boundary_kn,
-              ddum, length, version, GET );
+            db_get( NODE_BOUNDARY, kn, &node_boundary_kn, length, version );
           }
           test1 = ndim==1;
           test2 = ndim==2 && node_boundary_in==node_boundary_jn;
           test3 = ndim==3 && node_boundary_in==node_boundary_jn &&
             node_boundary_in==node_boundary_kn;
           if ( test1 || test2 || test3 ) {
-            db( NODE_BOUNDARY, inod, &node_boundary_in,
-              ddum, length, VERSION_NEW_MESH_TMP, PUT );
+            db_put( NODE_BOUNDARY, inod, &node_boundary_in, length, VERSION_NEW_MESH_TMP );
           }
         }
       }

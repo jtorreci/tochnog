@@ -57,9 +57,9 @@ void map_cache_free( void )
 void map_cache_build( void )
 
 {
-  long int iel=0, inol=0, idim=0, length=0, total=0, ldum=0, idum[1],
+  long int iel=0, inol=0, idim=0, length=0, total=0, ldum=0, 
     old_el[MNOL+1];
-  double ddum[1], tmp=0., work[MDIM];
+  double tmp=0., work[MDIM];
 
   map_cache_free();
   db_max_index( ELEMENT, map_cache_max, map_version_from, GET );
@@ -74,7 +74,7 @@ void map_cache_build( void )
     map_cache_nnol[iel] = -1;
     map_cache_offset[iel] = total;
     if ( db_active_index( ELEMENT, iel, map_version_from ) ) {
-      db( ELEMENT, iel, old_el, ddum, length, map_version_from, GET );
+      db_get( ELEMENT, iel, old_el, length, map_version_from );
       map_cache_name[iel] = old_el[0];
       map_cache_nnol[iel] = length - 1;
       total += length - 1;
@@ -87,11 +87,11 @@ void map_cache_build( void )
     if ( old_nnol<0 ) continue;
     long int *nodes = &map_cache_nodes[map_cache_offset[iel]];
     double *coords = &map_cache_coords[map_cache_offset[iel]*MDIM];
-    db( ELEMENT, iel, old_el, ddum, length, map_version_from, GET );
+    db_get( ELEMENT, iel, old_el, length, map_version_from );
     for ( inol=0; inol<old_nnol; inol++ ) {
       nodes[inol] = old_el[1+inol];
-      db( NODE, nodes[inol], idum, &coords[inol*ndim], ldum,
-        map_version_from, GET );
+      db_get( NODE, nodes[inol], &coords[inol*ndim], ldum,
+        map_version_from );
     }
     double *centroid = &map_cache_centroid[iel*MDIM];
     array_set( centroid, 0., ndim );
@@ -179,10 +179,10 @@ void map_element( long int element )
   long int max_old_element=0, found=0, length=0, name=0, in=0, 
     iel=0, inol=0, old_nnol=0, tmp_nnol=0, idim=0,
     element_smallest_distance=0, use_smallest_distance=0,
-    swit=0, ldum=0, idum[1], old_el[MNOL+1], old_nodes[MNOL], 
+    swit=0, ldum=0, old_el[MNOL+1], old_nodes[MNOL], 
     tmp_el[MNOL+1], tmp_nodes[MNOL];
   double distance=0., smallest_distance=DBL_MAX, 
-    ddum[1], coord[MDIM], coords[MDIM*MNOL],
+    coord[MDIM], coords[MDIM*MNOL],
     average_coord[MDIM], weight[MNOL], tmp_coord[MDIM],
     work[MDIM];
 
@@ -191,12 +191,12 @@ void map_element( long int element )
 
   start_of_map_element:
 
-  db( ELEMENT, element, tmp_el, ddum, length, map_version_to, GET );
+  db_get( ELEMENT, element, tmp_el, length, map_version_to );
   tmp_nnol = length - 1; array_move( &tmp_el[1], tmp_nodes, tmp_nnol );
   array_set( average_coord, 0., ndim );
   for ( inol=0; inol<tmp_nnol; inol++ ) {
     in = tmp_nodes[inol];
-    db( NODE, in, idum, coord, ldum, map_version_to, GET );
+    db_get( NODE, in, coord, ldum, map_version_to );
     for ( idim=0; idim<ndim; idim++ ) 
       average_coord[idim] += coord[idim]/tmp_nnol;
   }
@@ -233,12 +233,12 @@ void map_element( long int element )
       continue;
     }
     if ( db_active_index( ELEMENT, iel, map_version_from ) ) {
-      db( ELEMENT, iel, old_el, ddum, length, map_version_from, GET );
+      db_get( ELEMENT, iel, old_el, length, map_version_from );
       name = old_el[0];
       old_nnol = length - 1; array_move( &old_el[1], old_nodes, old_nnol );
       for ( inol=0; inol<old_nnol; inol++ ) {
         in = old_nodes[inol];
-        db( NODE, in, idum, &coords[inol*ndim], ldum, map_version_from, GET );
+        db_get( NODE, in, &coords[inol*ndim], ldum, map_version_from );
       }
       if ( (point_el(average_coord,coords,weight,name,old_nnol) && 
             !use_smallest_distance) ||
@@ -277,10 +277,10 @@ void map_node( long int inod )
   long int max_old_element=0, found=0, length=0, name=0, in=0, 
     iel=0, inol=0, old_nnol=0, idim=0, iuknwn=0, tmp_node_number=0,
     element_smallest_distance=0, use_smallest_distance=0,
-    ldum=0, weight_nnol=0, idum[1], old_el[MNOL+1],
+    ldum=0, weight_nnol=0, old_el[MNOL+1],
     old_nodes[MNOL], weight_nodes[MNOL];
   double total_weight=0., distance=0., smallest_distance=DBL_MAX,
-    ddum[1], weight[MNOL], we[MNOL], coord[MDIM], coords[MDIM*MNOL],
+    weight[MNOL], we[MNOL], coord[MDIM], coords[MDIM*MNOL],
     node[MDIM], node_dof[MUKNWN], 
     node_start_refined[MDIM], node_dof_start_refined[MUKNWN],
     tmp_node[MDIM], tmp_node_dof[MUKNWN], 
@@ -290,7 +290,7 @@ void map_node( long int inod )
   start_of_map_node:
 
   found = 0;
-  db( NODE, inod, idum, coord, ndim, map_version_to, GET );
+  db_get( NODE, inod, coord, ndim, map_version_to );
   db_max_index( ELEMENT, max_old_element, map_version_from, GET );
   for ( iel=0; iel<=max_old_element && !found; iel++ ) {
     long int cached_hit = -1;
@@ -329,12 +329,12 @@ void map_node( long int inod )
     }
     if ( cached_hit==1 || db_active_index( ELEMENT, iel, map_version_from ) ) {
       if ( cached_hit!=1 ) {
-      db( ELEMENT, iel, old_el, ddum, length, map_version_from, GET );
+      db_get( ELEMENT, iel, old_el, length, map_version_from );
       name = old_el[0];
       old_nnol = length - 1; array_move( &old_el[1], old_nodes, old_nnol );
       for ( inol=0; inol<old_nnol; inol++ ) {
         in = old_nodes[inol];
-        db( NODE, in, idum, &coords[inol*ndim], ldum, map_version_from, GET );
+        db_get( NODE, in, &coords[inol*ndim], ldum, map_version_from );
       }
       }
       if ( cached_hit==1 ||
@@ -362,18 +362,18 @@ void map_node( long int inod )
         array_set( tmp_node_dof_start_refined, 0., nuknwn );
         for ( inol=0; inol<weight_nnol; inol++ ) {
           in = weight_nodes[inol];
-          db( NODE, in, idum, node, ldum, map_version_from, GET );
-          db( NODE_START_REFINED, in, idum, node_start_refined, 
-            ldum, map_version_from, GET );
+          db_get( NODE, in, node, ldum, map_version_from );
+          db_get( NODE_START_REFINED, in, node_start_refined, 
+            ldum, map_version_from );
           for ( idim=0; idim<ndim; idim++ ) {
             tmp_node[idim] += weight[inol] * node[idim];
             tmp_node_start_refined[idim] += weight[inol] * 
               node_start_refined[idim];
           }
           if ( nuknwn>0 ) {
-            db( NODE_DOF, in, idum, node_dof, ldum, map_version_from, GET );
-            db( NODE_DOF_START_REFINED, in, idum, node_dof_start_refined, 
-              ldum, map_version_from, GET );
+            db_get( NODE_DOF, in, node_dof, ldum, map_version_from );
+            db_get( NODE_DOF_START_REFINED, in, node_dof_start_refined, 
+              ldum, map_version_from );
             for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
               tmp_node_dof[iuknwn] += weight[inol] * node_dof[iuknwn];
               tmp_node_dof_start_refined[iuknwn] += weight[inol] * 
@@ -1140,23 +1140,19 @@ static void conv_ip_side_records( long int iel, long int ipoint,
 void convect_intpnt_state( double dtime )
 
 {
-  long int swit=-NO, ldum=0, idum[1], max_element=-1, max_node=-1, iel=0,
+  long int swit=-NO, ldum=0, max_element=-1, max_node=-1, iel=0,
     inol=0, d=0, ipoint=0, k=0, length=0, el_rec[1+MNOL],
     options_mesh[MDIM], node_mesh[MDIM], dof_principal[MUKNWN];
-  double ddum[1];
 
-  db( CONVECTION_INTPNT_APPLY, 0, &swit, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( CONVECTION_INTPNT_APPLY, 0, &swit, ldum );
   if ( swit!=-YES ) return;
   if ( dtime<=0. || !materi_velocity || convection_apply_switch()==-NO )
     return;
 
   for ( d=0; d<MDIM; d++ ) options_mesh[d] = -FIXED_IN_SPACE;
-  db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_MESH, 0, options_mesh, ldum );
   for ( k=0; k<MUKNWN; k++ ) dof_principal[k] = -1;
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
 
   // nodal convective velocity (material velocity minus the remesh velocity,
   // 0 in the dimensions that follow the material and at nodes with
@@ -1169,11 +1165,9 @@ void convect_intpnt_state( double dtime )
     double *dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
     double remesh[MDIM] = { 0., 0., 0. };
     if ( db_active_index( NODE_REMESH_VELOCITY, inod, VERSION_NORMAL ) )
-      db( NODE_REMESH_VELOCITY, inod, idum, remesh, ldum, VERSION_NORMAL,
-        GET );
+      db_get( NODE_REMESH_VELOCITY, inod, remesh, ldum );
     long int nca = -YES;
-    db( NODE_CONVECTION_APPLY, inod, &nca, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( NODE_CONVECTION_APPLY, inod, &nca, ldum );
     node_options_mesh( inod, options_mesh, node_mesh );
     for ( d=0; d<ndim; d++ ) {
       if ( nca==-NO || node_mesh[d]==-FOLLOW_MATERIAL ) continue;
@@ -1212,19 +1206,17 @@ void convect_intpnt_state( double dtime )
          !db_active_index( ELEMENT_DOF_INITIALISED, iel, VERSION_NORMAL ) )
       continue;
     long int init = 0, group = 0;
-    db( ELEMENT_DOF_INITIALISED, iel, &init, ddum, ldum, VERSION_NORMAL, GET );
-    db( ELEMENT_GROUP, iel, &group, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get( ELEMENT_DOF_INITIALISED, iel, &init, ldum );
+    db_get_if_exists( ELEMENT_GROUP, iel, &group, ldum );
     if ( db_active_index( GROUP_INTERFACE, group, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, iel, el_rec, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, iel, el_rec, length );
     e.name = el_rec[0];
     e.nnol = length - 1;
     e.tensor = conv_ip_layout( e.name, e.npol );
     if ( !e.tensor && !element_intpnt_supported( e.name, e.nnol ) ) continue;
     for ( inol=0; inol<e.nnol; inol++ ) {
       e.nodes[inol] = el_rec[1+inol];
-      db( NODE, e.nodes[inol], idum, &e.coord[inol*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE, e.nodes[inol], &e.coord[inol*ndim], ldum );
     }
     for ( d=0; d<ndim; d++ ) {
       e.bmin[d] = e.bmax[d] = e.coord[d];
@@ -1500,7 +1492,7 @@ void convect_intpnt_state( double dtime )
         VERSION_NORMAL )[0] = gp_sum[iel]/el[iel].npoint;
     if ( el[iel].from_nodes ) {
       long int one = 1;
-      db( ELEMENT_DOF_INITIALISED, iel, &one, ddum, one, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_DOF_INITIALISED, iel, &one, one );
     }
   }
 }

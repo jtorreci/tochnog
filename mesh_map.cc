@@ -128,7 +128,6 @@ static void mesh_map_element_put( long int element, long int el[],
 
 {
   long int idat=0, zero=0, one=1, mnolnuknwn=npointmax*nuknwn;
-  double ddum[1];
 
   for ( idat=0; idat<MDAT; idat++ ) {
     if ( db_data_class(idat)!=ELEMENT || idat==ELEMENT ||
@@ -145,7 +144,7 @@ static void mesh_map_element_put( long int element, long int el[],
   // db_len finds a length by bisection on the LONG_MIN end mark: delete
   // first, so a shorter list does not leave the old nodes behind the mark
   db_delete_index( ELEMENT, element, VERSION_NORMAL );
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+  db_put( ELEMENT, element, el, length );
   if ( mnolnuknwn>0 ) {
     double *zeros = get_new_dbl( mnolnuknwn );
     array_set( zeros, 0., mnolnuknwn );
@@ -153,8 +152,7 @@ static void mesh_map_element_put( long int element, long int el[],
       VERSION_NORMAL, PUT );
     delete[] zeros;
   }
-  db( ELEMENT_DOF_INITIALISED, element, &zero, ddum, one, VERSION_NORMAL,
-    PUT );
+  db_put( ELEMENT_DOF_INITIALISED, element, &zero, one );
 }
 
 void mesh_map( long int first_of_control )
@@ -163,18 +161,17 @@ void mesh_map( long int first_of_control )
   long int icontrol=0, ldum=0, swit_yes=-NO, element=0, max_element=0,
     max_node=0, max_used=0, length=0, map_length=0, nnol=0, lin_name=0,
     lin_nnol=0, inol=0, jnol=0, iuknwn=0, nchanged=0, quadratic=0,
-    idum[1], el[1+MNOL], el_map[1+MNOL], lin[1+MNOL], corner[MNOL],
+    el[1+MNOL], el_map[1+MNOL], lin[1+MNOL], corner[MNOL],
     lin_nodes[MNOL], *used=NULL;
   double ddum[1], w[8], coord[MDIM], start_refined[MDIM],
     map_node[2*MNOL*MDIM], *dof=NULL, *dof_start_refined=NULL,
     *corner_dof=NULL, *corner_dof_start_refined=NULL;
 
   if ( !first_of_control ) return;
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_MAP, icontrol, VERSION_NORMAL ) )
     return;
-  db( CONTROL_MESH_MAP, icontrol, &swit_yes, ddum, ldum, VERSION_NORMAL,
-    GET );
+  db_get( CONTROL_MESH_MAP, icontrol, &swit_yes, ldum );
   if ( swit_yes!=-YES ) return;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -186,12 +183,11 @@ void mesh_map( long int first_of_control )
   max_used = max_node;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( mesh_map_linear( el[0], length-1, lin_name, lin_nnol, corner ) )
       quadratic = 1;
     if ( db_active_index( ELEMENT_MAP, element, VERSION_NORMAL ) ) {
-      db( ELEMENT_MAP, element, el_map, ddum, map_length, VERSION_NORMAL,
-        GET );
+      db_get( ELEMENT_MAP, element, el_map, map_length );
       for ( inol=1; inol<map_length; inol++ )
         if ( el_map[inol]>max_used ) max_used = el_map[inol];
     }
@@ -202,7 +198,7 @@ void mesh_map( long int first_of_control )
   array_set( used, 0, 1+max_used );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     for ( inol=1; inol<length; inol++ ) used[el[inol]] = 1;
   }
 
@@ -214,7 +210,7 @@ void mesh_map( long int first_of_control )
   }
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     if ( quadratic ) {
       if ( !mesh_map_linear( el[0], nnol, lin_name, lin_nnol, corner ) )
@@ -224,14 +220,12 @@ void mesh_map( long int first_of_control )
       // nodes no element uses) and created again on the map back
       db( ELEMENT_MAP, element, el, ddum, length, VERSION_NORMAL, PUT );
       for ( inol=0; inol<nnol; inol++ ) {
-        db( NODE, el[1+inol], idum, &map_node[inol*ndim], ldum,
-          VERSION_NORMAL, GET );
-        db( NODE_START_REFINED, el[1+inol], idum,
-          &map_node[(nnol+inol)*ndim], ldum, VERSION_NORMAL, GET );
+        db_get( NODE, el[1+inol], &map_node[inol*ndim], ldum );
+        db_get( NODE_START_REFINED, el[1+inol],
+          &map_node[(nnol+inol)*ndim], ldum );
       }
       ldum = 2*nnol*ndim;
-      db( ELEMENT_MAP_NODE, element, idum, map_node, ldum, VERSION_NORMAL,
-        PUT );
+      db_put( ELEMENT_MAP_NODE, element, map_node, ldum );
       lin[0] = lin_name;
       for ( inol=0; inol<lin_nnol; inol++ ) lin[1+inol] = el[1+corner[inol]];
       mesh_map_element_put( element, lin, 1+lin_nnol );
@@ -241,8 +235,7 @@ void mesh_map( long int first_of_control )
       if ( !db_active_index( ELEMENT_MAP, element, VERSION_NORMAL ) ||
            !db_active_index( ELEMENT_MAP_NODE, element, VERSION_NORMAL ) )
         continue;
-      db( ELEMENT_MAP, element, el_map, ddum, map_length, VERSION_NORMAL,
-        GET );
+      db_get( ELEMENT_MAP, element, el_map, map_length );
       if ( !mesh_map_linear( el_map[0], map_length-1, lin_name, lin_nnol,
            corner ) ) continue;
       // only an element that is still the linear element of its map
@@ -250,8 +243,7 @@ void mesh_map( long int first_of_control )
       for ( inol=0; same && inol<lin_nnol; inol++ )
         if ( el[1+inol]!=el_map[1+corner[inol]] ) same = 0;
       if ( !same ) continue;
-      db( ELEMENT_MAP_NODE, element, idum, map_node, ldum, VERSION_NORMAL,
-        GET );
+      db_get( ELEMENT_MAP_NODE, element, map_node, ldum );
       long int map_nnol = map_length - 1;
       for ( inol=0; inol<lin_nnol; inol++ ) {
         lin_nodes[inol] = el[1+inol];
@@ -278,8 +270,7 @@ void mesh_map( long int first_of_control )
           }
         }
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-          if ( nuknwn>0 ) db( NODE_DOF, inod, idum, dof, nuknwn,
-            VERSION_NORMAL, PUT );
+          if ( nuknwn>0 ) db_put( NODE_DOF, inod, dof, nuknwn );
         }
         else {
           // the node again with the records a node keeps over a mesh
@@ -289,13 +280,12 @@ void mesh_map( long int first_of_control )
           // the highest index of a record reallocates
           array_move( &map_node[inol*ndim], coord, ndim );
           array_move( &map_node[(map_nnol+inol)*ndim], start_refined, ndim );
-          db( NODE, inod, idum, coord, ndim, VERSION_NORMAL, PUT );
-          db( NODE_START_REFINED, inod, idum, start_refined, ndim,
-            VERSION_NORMAL, PUT );
+          db_put( NODE, inod, coord, ndim );
+          db_put( NODE_START_REFINED, inod, start_refined, ndim );
           if ( nuknwn>0 ) {
-            db( NODE_DOF, inod, idum, dof, nuknwn, VERSION_NORMAL, PUT );
-            db( NODE_DOF_START_REFINED, inod, idum, dof_start_refined,
-              nuknwn, VERSION_NORMAL, PUT );
+            db_put( NODE_DOF, inod, dof, nuknwn );
+            db_put( NODE_DOF_START_REFINED, inod, dof_start_refined,
+              nuknwn );
           }
         }
         used[inod] = 1; // a shared mid node is set once

@@ -26,18 +26,18 @@ void merge( void )
     tmp_node_number=0, swit=0, inol=0, inod=0, nnol=0, length=0, 
     icontrol=0, in_geometry=0, length_macro_generate=0, kpair=0,
     node_macro_generate=0, equal, ldum=0, 
-    idum[1], el[MNOL+1], nodes[MNOL], 
+    el[MNOL+1], nodes[MNOL], 
     geometry_entity[2], macro_generate[DATA_ITEM_SIZE],
     geometry_vals[DATA_ITEM_SIZE],
     *old_node_numbers=NULL, *ordered_nodes=NULL, 
     *new_node_numbers=NULL, *node_merge_not=NULL;
   double eps_coord=EPS_COORD, rdum=0., ddum[MDIM], node[MDIM];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_MERGE, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_MERGE, icontrol, &merge, ddum, ldum, VERSION_NORMAL, GET );
-    db( CONTROL_MESH_MERGE_EPSCOORD, icontrol, idum, &eps_coord, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( CONTROL_MESH_MERGE, icontrol, &merge, ldum );
+    db_get_if_exists( CONTROL_MESH_MERGE_EPSCOORD, icontrol, &eps_coord, 
+      ldum );
     if ( merge==-YES ) {
       swit = set_swit(-1,-1,"merge");
       if ( swit ) pri( "In routine MERGE" );
@@ -57,8 +57,8 @@ void merge( void )
       if ( db_active_index( CONTROL_MESH_MERGE_NOT, icontrol,
           VERSION_NORMAL ) ) {
         long int length_geom=0, inode=0;
-        db( CONTROL_MESH_MERGE_NOT, icontrol, geometry_vals, ddum,
-          length_geom, VERSION_NORMAL, GET );
+        db_get( CONTROL_MESH_MERGE_NOT, icontrol, geometry_vals,
+          length_geom );
         for ( inode=0; inode<=max_node; inode++ ) {
           if ( db_active_index( NODE, inode, VERSION_NORMAL ) ) {
             for ( kpair=0; kpair+1<length_geom; kpair+=2 ) {
@@ -79,8 +79,8 @@ void merge( void )
       if ( db_active_index( CONTROL_MESH_MERGE_GEOMETRY, icontrol,
           VERSION_NORMAL ) ) {
         long int length_geom=0, inode=0;
-        db( CONTROL_MESH_MERGE_GEOMETRY, icontrol, geometry_vals, ddum,
-          length_geom, VERSION_NORMAL, GET );
+        db_get( CONTROL_MESH_MERGE_GEOMETRY, icontrol, geometry_vals,
+          length_geom );
         for ( inode=0; inode<=max_node; inode++ ) {
           if ( db_active_index( NODE, inode, VERSION_NORMAL ) &&
                node_merge_not[inode]==0 ) {
@@ -98,13 +98,11 @@ void merge( void )
         }
       }
 
-      if ( db( CONTROL_MESH_MERGE_MACRO_GENERATE, icontrol, macro_generate, 
-          ddum, length_macro_generate, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+      if ( db_get_if_exists( CONTROL_MESH_MERGE_MACRO_GENERATE, icontrol, macro_generate, length_macro_generate ) ) {
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE, inod, VERSION_NORMAL ) && node_merge_not[inod]==0 ) {
             node_macro_generate = -1;
-            db( NODE_MACRO_GENERATE, inod, &node_macro_generate, 
-              ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+            db_get_if_exists( NODE_MACRO_GENERATE, inod, &node_macro_generate, ldum );
             if ( node_macro_generate==-1 ) 
               node_merge_not[inod] = 1;
             else if ( !array_member(macro_generate,node_macro_generate,length_macro_generate,ldum) ) 
@@ -122,13 +120,13 @@ void merge( void )
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
           if ( !node_merge_not[inod] ) {
-            db( NODE, inod, idum, node, ldum, VERSION_NORMAL, GET );
+            db_get( NODE, inod, node, ldum );
             ordered_list_apply( inod, ordered_nodes, tmp_max_node, 
               node, eps_coord, tmp_node_number, ADD );
             if ( tmp_node_number<0 ) {
               tmp_max_node++;
               old_node_numbers[tmp_max_node] = inod;
-              db( NODE, tmp_max_node, idum, node, ndim, VERSION_TMP, PUT );
+              db_put( NODE, tmp_max_node, node, ndim, VERSION_TMP );
             }
             else {
               new_node_numbers[inod] = old_node_numbers[tmp_node_number];
@@ -142,14 +140,14 @@ void merge( void )
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
           if ( node_merge_not[inod] ) {
-            db( NODE, inod, idum, node, ldum, VERSION_NORMAL, GET );
+            db_get( NODE, inod, node, ldum );
             tmp_node_number = -1;
             ordered_list_apply( inod, ordered_nodes, tmp_max_node, node, 
               eps_coord, equal, ADD_ALWAYS );
             if ( tmp_node_number<0 ) {
               tmp_max_node++;
               old_node_numbers[tmp_max_node] = inod;
-              db( NODE, tmp_max_node, idum, node, ndim, VERSION_TMP, PUT );
+              db_put( NODE, tmp_max_node, node, ndim, VERSION_TMP );
             }
             else {
               new_node_numbers[inod] = old_node_numbers[tmp_node_number];
@@ -161,7 +159,7 @@ void merge( void )
 
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
@@ -169,7 +167,7 @@ void merge( void )
              nodes[inol] = new_node_numbers[inod];
           }
           array_move( nodes, &el[1], nnol );
-          db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+          db_put( ELEMENT, element, el, length );
         }
       }
 

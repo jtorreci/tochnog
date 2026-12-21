@@ -257,7 +257,7 @@ void generate_spring( long int icontrol )
     geometry_entity[2], *in_geometry_list=NULL, 
     *node_element_inod=NULL, *node_element_jnod=NULL;
   double distance=0., rdum=0., ddum[MDIM], *coordi=NULL, *coordj=NULL;
-  long int zero=0, mnolnuknwn=npointmax*nuknwn, idum[1]={0}, 
+  long int zero=0, mnolnuknwn=npointmax*nuknwn, 
   	length_nei=1+npointmax*ndim+npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
   tmp_element_dof = get_new_dbl(mnolnuknwn);
@@ -272,8 +272,7 @@ void generate_spring( long int icontrol )
   if ( db_active_index(CONTROL_MESH_GENERATE_SPRING1,icontrol,VERSION_NORMAL) ) {
     swit = set_swit(-1,-1,"generate_spring");
     if ( swit ) pri( "In routine GENERATE_SPRING." );
-    db( CONTROL_MESH_GENERATE_SPRING1, icontrol, control_mesh_generate_spring, 
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_GENERATE_SPRING1, icontrol, control_mesh_generate_spring, ldum );
     element_group = control_mesh_generate_spring[0];
     array_move( &control_mesh_generate_spring[1], geometry_entity, 2 );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -285,17 +284,14 @@ void generate_spring( long int icontrol )
           el[0] = -SPRING1;
           el[1] = inod;
           length = 2;
-          db( ELEMENT, max_element, el, ddum, length, 
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT, max_element, el, length );
           length = 1;
-          db( ELEMENT_GROUP, max_element, &element_group, ddum, length, 
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_GROUP, max_element, &element_group, length );
           length = 1;
-          db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, 
-            ddum, length, VERSION_NORMAL, PUT );
-          db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn, VERSION_NORMAL, PUT );
-          db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length, VERSION_NORMAL, PUT );
-          db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+          db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+          db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+          db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+          db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );		
         }
       }
     }
@@ -308,8 +304,7 @@ void generate_spring( long int icontrol )
   if ( db_active_index(CONTROL_MESH_GENERATE_SPRING2,icontrol,VERSION_NORMAL) ) {
     swit = set_swit(-1,-1,"generate_spring");
     if ( swit ) pri( "In routine GENERATE_SPRING." );
-    db( CONTROL_MESH_GENERATE_SPRING2, icontrol, control_mesh_generate_spring, ddum, ldum, 
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_GENERATE_SPRING2, icontrol, control_mesh_generate_spring, ldum );
     in_geometry_list = get_new_int(1+max_node);
     element_group = control_mesh_generate_spring[0];
     array_move( &control_mesh_generate_spring[1], geometry_entity, 2 );
@@ -330,17 +325,14 @@ void generate_spring( long int icontrol )
               el[1] = inod;
               el[2] = jnod;
               length = 3;
-              db( ELEMENT, max_element, el, ddum, length, 
-                VERSION_NORMAL, PUT );
+              db_put( ELEMENT, max_element, el, length );
               length = 1;
-              db( ELEMENT_GROUP, max_element, &element_group, ddum, length, 
-                VERSION_NORMAL, PUT );
+              db_put( ELEMENT_GROUP, max_element, &element_group, length );
               length = 1;
-              db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, 
-                ddum, length, VERSION_NORMAL, PUT );
-              db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn, VERSION_NORMAL, PUT );
-              db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length, VERSION_NORMAL, PUT );
-              db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+              db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+              db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+              db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+              db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );		
             }
           }
           n++;
@@ -356,11 +348,10 @@ void generate_spring( long int icontrol )
   if ( db_active_index(CONTROL_MESH_GENERATE_CONTACTSPRING,icontrol,VERSION_NORMAL) ) {
     swit = set_swit(-1,-1,"generate_spring");
     if ( swit ) pri( "In routine GENERATE_SPRING." );
-    db( CONTROL_MESH_GENERATE_CONTACTSPRING, icontrol, 
-      control_mesh_generate_spring, ddum, ldum, VERSION_NORMAL, GET );
-    if ( db( CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT, icontrol, 
-        control_mesh_generate_contactspring_element, ddum, ldum, 
-        VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    db_get( CONTROL_MESH_GENERATE_CONTACTSPRING, icontrol, 
+      control_mesh_generate_spring, ldum );
+    if ( db_get_if_exists( CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT, icontrol, 
+        control_mesh_generate_contactspring_element, ldum ) ) {
       control_mesh_generate_contactspring_element_specified = 1;
       element_name0 = control_mesh_generate_contactspring_element[0];
       element_name1 = control_mesh_generate_contactspring_element[1];
@@ -372,9 +363,8 @@ void generate_spring( long int icontrol )
     // (manual Professional 6.189): a node pair is correct when one node
     // belongs to an element of group_0 and the other to group_1.
     control_mesh_generate_contactspring_element_group_specified = 0;
-    if ( db( CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT_GROUP, icontrol,
-        control_mesh_generate_contactspring_element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT_GROUP, icontrol,
+        control_mesh_generate_contactspring_element_group, ldum ) ) {
       control_mesh_generate_contactspring_element_group_specified = 1;
       contact_group_0 = control_mesh_generate_contactspring_element_group[0];
       contact_group_1 = control_mesh_generate_contactspring_element_group[1];
@@ -401,21 +391,21 @@ void generate_spring( long int icontrol )
               // correct when the two nodes belong to the two groups
               // (in any order)
               long int g_inod_0 = 0, g_inod_1 = 0, g_jnod_0 = 0, g_jnod_1 = 0;
-              db( NODE_ELEMENT, inod, node_element_inod, ddum,
-                length_node_element_inod, VERSION_NORMAL, GET );
+              db_get( NODE_ELEMENT, inod, node_element_inod,
+                length_node_element_inod );
               for ( iel=0; iel<length_node_element_inod; iel++ ) {
                 element = node_element_inod[iel];
                 long int eg = 0;
-                db( ELEMENT_GROUP, element, &eg, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_GROUP, element, &eg, ldum );
                 if ( eg==contact_group_0 ) g_inod_0 = 1;
                 if ( eg==contact_group_1 ) g_inod_1 = 1;
               }
-              db( NODE_ELEMENT, jnod, node_element_jnod, ddum,
-                length_node_element_jnod, VERSION_NORMAL, GET );
+              db_get( NODE_ELEMENT, jnod, node_element_jnod,
+                length_node_element_jnod );
               for ( iel=0; iel<length_node_element_jnod; iel++ ) {
                 element = node_element_jnod[iel];
                 long int eg = 0;
-                db( ELEMENT_GROUP, element, &eg, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_GROUP, element, &eg, ldum );
                 if ( eg==contact_group_0 ) g_jnod_0 = 1;
                 if ( eg==contact_group_1 ) g_jnod_1 = 1;
               }
@@ -424,15 +414,15 @@ void generate_spring( long int icontrol )
               else correct_elements = 0;
             }
             else if ( control_mesh_generate_contactspring_element_specified ) {
-              db( NODE_ELEMENT, inod, node_element_inod, ddum, 
-                length_node_element_inod, VERSION_NORMAL, GET );
-              db( NODE_ELEMENT, jnod, node_element_jnod, ddum, 
-                length_node_element_jnod, VERSION_NORMAL, GET );
+              db_get( NODE_ELEMENT, inod, node_element_inod, 
+                length_node_element_inod );
+              db_get( NODE_ELEMENT, jnod, node_element_jnod, 
+                length_node_element_jnod );
               element0_in_node_element_inod = 0;
               element1_in_node_element_inod = 0;
               for ( iel=0; iel<length_node_element_inod; iel++ ) {
                 element = node_element_inod[iel];
-                db( ELEMENT, element, el, ddum, ldum, VERSION_NORMAL, GET );
+                db_get( ELEMENT, element, el, ldum );
                 name = el[0];
                 if ( name==element_name0 ) element0_in_node_element_inod = 1;
                 if ( name==element_name1 ) element1_in_node_element_inod = 1;
@@ -441,7 +431,7 @@ void generate_spring( long int icontrol )
               element1_in_node_element_jnod = 0;
               for ( iel=0; iel<length_node_element_jnod; iel++ ) {
                 element = node_element_jnod[iel];
-                db( ELEMENT, element, el, ddum, ldum, VERSION_NORMAL, GET );
+                db_get( ELEMENT, element, el, ldum );
                 name = el[0];
                 if ( name==element_name0 ) element0_in_node_element_jnod = 1;
                 if ( name==element_name1 ) element1_in_node_element_jnod = 1;
@@ -459,17 +449,14 @@ void generate_spring( long int icontrol )
               el[1] = inod;
               el[2] = jnod;
               length = 3;
-              db( ELEMENT, max_element, el, ddum, length, 
-                VERSION_NORMAL, PUT );
+              db_put( ELEMENT, max_element, el, length );
               length = 1;
-              db( ELEMENT_GROUP, max_element, &element_group, ddum, length, 
-                VERSION_NORMAL, PUT );
+              db_put( ELEMENT_GROUP, max_element, &element_group, length );
               length = 1;
-              db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, 
-                ddum, length, VERSION_NORMAL, PUT );
-              db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn, VERSION_NORMAL, PUT );
-              db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length, VERSION_NORMAL, PUT );
-              db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+              db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+              db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+              db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+              db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );		
             }
           }
           n++;
@@ -497,7 +484,7 @@ void generate_beam_truss( long int icontrol, long int task )
     element_group=0, in_geometry=0, igenerated=0, ngenerated=0, mgenerated=0, 
     length_node_node=0, already_generated=0, swit=0, length=0, loose=-NO, ldum=0,
     separate=-NO, ngeom=0,
-    node_macro_generate=0, length_macro=0, idum[1], control_mesh_generate[3], 
+    node_macro_generate=0, length_macro=0, control_mesh_generate[3], 
     geometry_entity[2], el[1+MNOL], macro[DATA_ITEM_SIZE],
     *node_node=NULL, *in_geometry_list=0, 
     *generated_list=NULL, *new_node_list=NULL;
@@ -511,23 +498,23 @@ void generate_beam_truss( long int icontrol, long int task )
 
   if     ( task==TRUSS ) {
     if ( db_active_index(CONTROL_MESH_GENERATE_TRUSS,icontrol,VERSION_NORMAL) )
-      db( CONTROL_MESH_GENERATE_TRUSS, icontrol, control_mesh_generate, ddum, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_GENERATE_TRUSS, icontrol, control_mesh_generate, 
+        ldum );
     else
       return;
   }
   else if ( task==TRUSSBEAM ) {
     if ( db_active_index(CONTROL_MESH_GENERATE_TRUSSBEAM,icontrol,VERSION_NORMAL) )
-      db( CONTROL_MESH_GENERATE_TRUSSBEAM, icontrol, control_mesh_generate, ddum, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_GENERATE_TRUSSBEAM, icontrol, control_mesh_generate, 
+        ldum );
     else
       return;
   }
   else {
     assert( task==BEAM );
     if ( db_active_index(CONTROL_MESH_GENERATE_BEAM,icontrol,VERSION_NORMAL) )
-      db( CONTROL_MESH_GENERATE_BEAM, icontrol, control_mesh_generate, ddum, 
-        ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_GENERATE_BEAM, icontrol, control_mesh_generate, 
+        ldum );
     else
       return;
   }
@@ -535,16 +522,13 @@ void generate_beam_truss( long int icontrol, long int task )
   swit = set_swit(-1,-1,"generate_beam_truss");
   if ( swit ) pri( "In routine GENERATE_BEAM_TRUSS." );
 
-  db( CONTROL_MESH_GENERATE_TRUSS_BEAM_LOOSE, icontrol, &loose, 
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO, icontrol, macro, 
-    ddum, length_macro, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_GENERATE_TRUSS_BEAM_LOOSE, icontrol, &loose, ldum );
+  db_get_if_exists( CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO, icontrol, macro, length_macro );
   // control_mesh_generate_truss_beam_separate (manual Professional 6.199):
   // -yes connects every pair of geometry nodes (i < j, node order), also
   // nodes not connected by isoparametric elements (Professional
   // 02-08-2026: two end points -> one truss; four nodes on a line -> six)
-  db( CONTROL_MESH_GENERATE_TRUSS_BEAM_SEPARATE, icontrol, &separate,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_GENERATE_TRUSS_BEAM_SEPARATE, icontrol, &separate, ldum );
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_max_index( NODE_START_REFINED, max_node_old, VERSION_NORMAL, GET );
@@ -596,7 +580,7 @@ void generate_beam_truss( long int icontrol, long int task )
     if ( separate==-YES || db_active_index( NODE_NODE, inod, VERSION_NORMAL ) ) {
       if ( in_geometry_list[inod] ) {
         node_macro_generate = -ALL;
-        db( NODE_MACRO_GENERATE, inod, &node_macro_generate, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( NODE_MACRO_GENERATE, inod, &node_macro_generate, ldum );
         if ( length_macro==0 || array_member(macro,node_macro_generate,length_macro,ldum) ) {
           if ( separate==-YES ) {
             length_node_node = 0;
@@ -604,14 +588,13 @@ void generate_beam_truss( long int icontrol, long int task )
               if ( in_geometry_list[jnod] ) node_node[length_node_node++] = jnod;
           }
           else
-            db( NODE_NODE, inod, node_node, ddum, length_node_node, VERSION_NORMAL, GET );
+            db_get( NODE_NODE, inod, node_node, length_node_node );
           for ( jn=0; jn<length_node_node; jn++ ) {
             jnod = node_node[jn];
             if ( jnod>=0 ) {
               if ( in_geometry_list[jnod] ) {
                 node_macro_generate = -ALL;
-                db( NODE_MACRO_GENERATE, jnod, &node_macro_generate, ddum, ldum, 
-                  VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( NODE_MACRO_GENERATE, jnod, &node_macro_generate, ldum );
                 if ( length_macro==0 || array_member(macro,node_macro_generate,length_macro,ldum) ) {
                   already_generated = 0;
                   for ( igenerated=0; igenerated<ngenerated; igenerated++ ) {
@@ -646,15 +629,15 @@ void generate_beam_truss( long int icontrol, long int task )
                         max_node++;
                         el[1] = max_node;
                         new_node_list[inod] = max_node;
-                        db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
-                        db( NODE, max_node, idum, coord, ldum, VERSION_NORMAL, PUT );
-                        db( NODE_START_REFINED, inod, idum, coord, ldum, VERSION_NORMAL, GET );
-                        db( NODE_START_REFINED, max_node, idum, coord, ldum, VERSION_NORMAL, PUT );
-                        length = 1; db( NODE_MACRO_GENERATE, max_node, &icontrol, ddum, length, VERSION_NORMAL, PUT );
-                        db( NODE_DOF, inod, idum, node_dof, ldum, VERSION_NORMAL, GET );
-                        db( NODE_DOF, max_node, idum, node_dof, ldum, VERSION_NORMAL, PUT );
-                        db( NODE_DOF_START_REFINED, inod, idum, node_dof, ldum, VERSION_NORMAL, GET );
-                        db( NODE_DOF_START_REFINED, max_node, idum, node_dof, ldum, VERSION_NORMAL, PUT );
+                        db_get( NODE, inod, coord, ldum );
+                        db_put( NODE, max_node, coord, ldum );
+                        db_get( NODE_START_REFINED, inod, coord, ldum );
+                        db_put( NODE_START_REFINED, max_node, coord, ldum );
+                        length = 1; db_put( NODE_MACRO_GENERATE, max_node, &icontrol, length );
+                        db_get( NODE_DOF, inod, node_dof, ldum );
+                        db_put( NODE_DOF, max_node, node_dof, ldum );
+                        db_get( NODE_DOF_START_REFINED, inod, node_dof, ldum );
+                        db_put( NODE_DOF_START_REFINED, max_node, node_dof, ldum );
                       }
                       if ( new_node_list[jnod]>=0 ) {
                         el[2] = new_node_list[jnod];
@@ -663,28 +646,26 @@ void generate_beam_truss( long int icontrol, long int task )
                         max_node++;
                         el[2] = max_node;
                         new_node_list[jnod] = max_node;
-                        db( NODE, jnod, idum, coord, ldum, VERSION_NORMAL, GET );
-                        db( NODE, max_node, idum, coord, ldum, VERSION_NORMAL, PUT );
-                        db( NODE_START_REFINED, jnod, idum, coord, ldum, VERSION_NORMAL, GET );
-                        db( NODE_START_REFINED, max_node, idum, coord, ldum, VERSION_NORMAL, PUT );
-                        length = 1; db( NODE_MACRO_GENERATE, max_node, &icontrol, ddum, length, VERSION_NORMAL, PUT );
-                        db( NODE_DOF, jnod, idum, node_dof, ldum, VERSION_NORMAL, GET );
-                        db( NODE_DOF, max_node, idum, node_dof, ldum, VERSION_NORMAL, PUT );
-                        db( NODE_DOF_START_REFINED, jnod, idum, node_dof, ldum, VERSION_NORMAL, GET );
-                        db( NODE_DOF_START_REFINED, max_node, idum, node_dof, ldum, VERSION_NORMAL, PUT );
+                        db_get( NODE, jnod, coord, ldum );
+                        db_put( NODE, max_node, coord, ldum );
+                        db_get( NODE_START_REFINED, jnod, coord, ldum );
+                        db_put( NODE_START_REFINED, max_node, coord, ldum );
+                        length = 1; db_put( NODE_MACRO_GENERATE, max_node, &icontrol, length );
+                        db_get( NODE_DOF, jnod, node_dof, ldum );
+                        db_put( NODE_DOF, max_node, node_dof, ldum );
+                        db_get( NODE_DOF_START_REFINED, jnod, node_dof, ldum );
+                        db_put( NODE_DOF_START_REFINED, max_node, node_dof, ldum );
                       }
                       length = 3;
                       max_element++;
-                      db( ELEMENT, max_element, el, ddum, length, VERSION_NORMAL, PUT );
+                      db_put( ELEMENT, max_element, el, length );
                       length = 1;
-                      db( ELEMENT_GROUP, max_element, &element_group, ddum, length, 
-                        VERSION_NORMAL, PUT );
+                      db_put( ELEMENT_GROUP, max_element, &element_group, length );
                       length = 1;
-                      db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, ddum, length, 
-                        VERSION_NORMAL, PUT );
-    	              db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn, VERSION_NORMAL, PUT );
-                      db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length, VERSION_NORMAL, PUT );
-                      db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+                      db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+    	              db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+                      db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+                      db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );		
                     }
                     else {
                       if      ( task==TRUSS ) 
@@ -699,16 +680,14 @@ void generate_beam_truss( long int icontrol, long int task )
                       el[2] = jnod;
                       length = 3;
                       max_element++;
-                      db( ELEMENT, max_element, el, ddum, length, VERSION_NORMAL, PUT );
+                      db_put( ELEMENT, max_element, el, length );
                       length = 1;
-                      db( ELEMENT_GROUP, max_element, &element_group, ddum, length, 
-                        VERSION_NORMAL, PUT );
+                      db_put( ELEMENT_GROUP, max_element, &element_group, length );
                       length = 1;
-                      db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, ddum, length, 
-                        VERSION_NORMAL, PUT );
-    	              db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn, VERSION_NORMAL, PUT );
-                      db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length, VERSION_NORMAL, PUT );
-                      db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei, VERSION_NORMAL, PUT );		
+                      db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+    	              db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+                      db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+                      db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );		
                     }
                   }
                 }
@@ -831,13 +810,12 @@ static void generate_interface_copy_node( long int idat, long int from,
   long int to )
 
 {
-  long int idum[1];
   if ( !db_active_index( idat, from, VERSION_NORMAL ) ) return;
   long int len = db_len( idat, from, VERSION_NORMAL );
   if ( len<1 ) return;
   double *buf = get_new_dbl( len );
   array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
-  db( idat, to, idum, buf, len, VERSION_NORMAL, PUT );
+  db_put( idat, to, buf, len );
   delete[] buf;
 }
 
@@ -867,7 +845,7 @@ void generate_interface( long int icontrol )
     swit=0, length=0, nshared=0, sharedA[MNOL], sharedB[MNOL],
     length_geometry=0, length_gen=0,
     new_name=0, sub_faces[8][4], sub_nnodes[8],
-    idum[1], *elA=NULL, *elB=NULL, *nodesA=NULL, *nodesB=NULL,
+    *elA=NULL, *elB=NULL, *nodesA=NULL, *nodesB=NULL,
     *geometry_entity=NULL, *gen=NULL;
   double rdum=0., ddum[MDIM], *cA=NULL, *cB=NULL, node_xyz[MNOL][MDIM];
   long int zero=0, mnolnuknwn=npointmax*nuknwn,
@@ -894,8 +872,7 @@ void generate_interface( long int icontrol )
   array_set( dworknei, 0, length_nei );
 
   gen = get_new_int(DATA_ITEM_SIZE);
-  db( CONTROL_MESH_GENERATE_INTERFACE, icontrol, gen, ddum, length_gen,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_GENERATE_INTERFACE, icontrol, gen, length_gen );
 
   // method: method_select / method_generate. Default = element_group.
   // -element_geometry selects by element_geometry and/or generates an
@@ -903,8 +880,7 @@ void generate_interface( long int icontrol )
   long int method_select=0, method_generate=0;
   {
     long int method[2] = {0, 0};
-    if ( db( CONTROL_MESH_GENERATE_INTERFACE_METHOD, icontrol, method,
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( CONTROL_MESH_GENERATE_INTERFACE_METHOD, icontrol, method, ldum ) ) {
       method_select  = method[0];
       method_generate = method[1];
     }
@@ -913,8 +889,7 @@ void generate_interface( long int icontrol )
   geometry_entity = get_new_int(DATA_ITEM_SIZE);
   if ( db_active_index( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol,
       VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol, geometry_entity,
-      ddum, length_geometry, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol, geometry_entity, length_geometry );
   }
 
   elA = get_new_int(MAXIMUM_NODE+1);
@@ -940,16 +915,15 @@ void generate_interface( long int icontrol )
       // select by element_group (default) or by element_geometry (method)
       long int grA = 0;
       if ( method_select==-ELEMENT_GEOMETRY )
-        db( ELEMENT_GEOMETRY, iel, &grA, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GEOMETRY, iel, &grA, ldum );
       else
-        db( ELEMENT_GROUP, iel, &grA, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, iel, &grA, ldum );
       if ( grA!=eg_a ) continue;
       // already generated an interface for this element in a previous step
       long int iface_done = -1;
-      db( ELEMENT_MACRO_GENERATE, iel, &iface_done, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_MACRO_GENERATE, iel, &iface_done, ldum );
       if ( iface_done==icontrol ) continue;
-      db( ELEMENT, iel, elA, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, iel, elA, length );
       long int nnolA = length - 1;
       array_move( &elA[1], nodesA, nnolA );
 
@@ -958,11 +932,11 @@ void generate_interface( long int icontrol )
         if ( !db_active_index( ELEMENT, jel, VERSION_NORMAL ) ) continue;
         long int grB = 0;
         if ( method_select==-ELEMENT_GEOMETRY )
-          db( ELEMENT_GEOMETRY, jel, &grB, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GEOMETRY, jel, &grB, ldum );
         else
-          db( ELEMENT_GROUP, jel, &grB, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, jel, &grB, ldum );
         if ( grB!=eg_b ) continue;
-        db( ELEMENT, jel, elB, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, jel, elB, length );
         long int nnolB = length - 1;
         array_move( &elB[1], nodesB, nnolB );
 
@@ -1052,33 +1026,26 @@ void generate_interface( long int icontrol )
             elB[1+k]           = sharedA[ sub_faces[isub][k] ];
             elB[1+nnsub+k]     = sharedB[ sub_faces[isub][k] ];
           }
-          db( ELEMENT, max_element, elB, ddum, length, VERSION_NORMAL, PUT );
+          db_put( ELEMENT, max_element, elB, length );
           length = 1;
           if ( method_generate==-ELEMENT_GEOMETRY ) {
             // generate an element_geometry record instead of element_group
             element_group = eg_iface;
-            db( ELEMENT_GEOMETRY, max_element, &element_group, ddum, length,
-              VERSION_NORMAL, PUT );
+            db_put( ELEMENT_GEOMETRY, max_element, &element_group, length );
           }
           else {
             element_group = eg_iface;
-            db( ELEMENT_GROUP, max_element, &element_group, ddum, length,
-              VERSION_NORMAL, PUT );
+            db_put( ELEMENT_GROUP, max_element, &element_group, length );
           }
-          db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, ddum, length,
-            VERSION_NORMAL, PUT );
-          db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn,
-            VERSION_NORMAL, PUT );
-          db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length,
-            VERSION_NORMAL, PUT );
-          db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+          db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+          db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+          db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );
         }
         // mark the source elements so the interface is generated only once
         db( ELEMENT_MACRO_GENERATE, iel, &icontrol, ddum, length,
           VERSION_NORMAL, PUT );
-        db( ELEMENT_MACRO_GENERATE, jel, &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
+        db_put( ELEMENT_MACRO_GENERATE, jel, &icontrol, length );
       }
     }
 
@@ -1121,8 +1088,7 @@ void generate_interface( long int icontrol )
           generate_interface_copy_node( NODE_DOF, f[k], dst );
           generate_interface_copy_node( NODE_DOF_START_REFINED, f[k], dst );
           length = 1;
-          db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
-            VERSION_NORMAL, PUT );
+          db_put( NODE_MACRO_GENERATE, dst, &icontrol, length );
         }
         max_element++;
         elB[0] = sh_name[iface];
@@ -1131,47 +1097,37 @@ void generate_interface( long int icontrol )
           elB[1+nf+k] = f[k];
         }
         length = 1 + 2*nf;
-        db( ELEMENT, max_element, elB, ddum, length, VERSION_NORMAL, PUT );
+        db_put( ELEMENT, max_element, elB, length );
         length = 1;
         element_group = eg_iface;
         if ( method_generate==-ELEMENT_GEOMETRY )
-          db( ELEMENT_GEOMETRY, max_element, &element_group, ddum, length,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_GEOMETRY, max_element, &element_group, length );
         else
-          db( ELEMENT_GROUP, max_element, &element_group, ddum, length,
-            VERSION_NORMAL, PUT );
-        db( ELEMENT_MACRO_GENERATE, max_element, &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
-        db( ELEMENT_INTPNT_DOF, max_element, idum, tmp_element_dof, mnolnuknwn,
-          VERSION_NORMAL, PUT );
-        db( ELEMENT_DOF_INITIALISED, max_element, &zero, ddum, length,
-          VERSION_NORMAL, PUT );
-        db( NONLOCAL_ELEMENT_INFO, max_element, idum, dworknei, length_nei,
-          VERSION_NORMAL, PUT );
-        db( ELEMENT_MACRO_GENERATE, sh_iel[iface], &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
-        db( ELEMENT_MACRO_GENERATE, sh_jel[iface], &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
+          db_put( ELEMENT_GROUP, max_element, &element_group, length );
+        db_put( ELEMENT_MACRO_GENERATE, max_element, &icontrol, length );
+        db_put( ELEMENT_INTPNT_DOF, max_element, tmp_element_dof, mnolnuknwn );
+        db_put( ELEMENT_DOF_INITIALISED, max_element, &zero, length );
+        db_put( NONLOCAL_ELEMENT_INFO, max_element, dworknei, length_nei );
+        db_put( ELEMENT_MACRO_GENERATE, sh_iel[iface], &icontrol, length );
+        db_put( ELEMENT_MACRO_GENERATE, sh_jel[iface], &icontrol, length );
       }
       // reconnect every first-group element to the duplicates
       for ( iel=0; iel<=max_element_old; iel++ ) {
         if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
         long int grA = 0;
         if ( method_select==-ELEMENT_GEOMETRY )
-          db( ELEMENT_GEOMETRY, iel, &grA, ddum, ldum, VERSION_NORMAL,
-            GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GEOMETRY, iel, &grA, ldum );
         else
-          db( ELEMENT_GROUP, iel, &grA, ddum, ldum, VERSION_NORMAL,
-            GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, iel, &grA, ldum );
         if ( grA!=eg_a ) continue;
-        db( ELEMENT, iel, elA, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, iel, elA, length );
         long int changed = 0;
         for ( k=1; k<length; k++ ) {
           std::map<long int,long int>::iterator it = dup.find( elA[k] );
           if ( it!=dup.end() ) { elA[k] = it->second; changed = 1; }
         }
         if ( changed )
-          db( ELEMENT, iel, elA, ddum, length, VERSION_NORMAL, PUT );
+          db_put( ELEMENT, iel, elA, length );
       }
     }
   }
@@ -1206,8 +1162,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
   double x[MDIM], long int new_node )
 
 {
-  long int idat=0, d=0, length=0, idum[1];
-  double ddum[1];
+  long int idat=0, d=0, length=0;
 
   for ( idat=0; idat<MDAT; idat++ ) {
     if ( idat==NODE || idat==NODE_START_REFINED || idat==NODE_DOF ||
@@ -1219,18 +1174,18 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
       length = db_len( idat, inod_a, VERSION_NORMAL );
       if ( db_type(idat)==DOUBLE_PRECISION ) {
         double *dold = db_dbl( idat, inod_a, VERSION_NORMAL );
-        db( idat, new_node, idum, dold, length, VERSION_NORMAL, PUT );
+        db_put( idat, new_node, dold, length );
       }
       else {
         long int *iold = db_int( idat, inod_a, VERSION_NORMAL );
-        db( idat, new_node, iold, ddum, length, VERSION_NORMAL, PUT );
+        db_put( idat, new_node, iold, length );
       }
     }
   }
 
   length = ndim;
-  db( NODE, new_node, idum, x, length, VERSION_NORMAL, PUT );
-  db( NODE_START_REFINED, new_node, idum, x, length, VERSION_NORMAL, PUT );
+  db_put( NODE, new_node, x, length );
+  db_put( NODE_START_REFINED, new_node, x, length );
 
   // interpolated dof state along the edge
   if ( db_active_index( NODE_DOF, inod_a, VERSION_NORMAL ) &&
@@ -1240,7 +1195,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
     long int nlen = db_len( NODE_DOF, inod_a, VERSION_NORMAL );
     double *dnew = get_new_dbl( nlen );
     for ( d=0; d<nlen; d++ ) dnew[d] = da[d] + tpar*(db2[d]-da[d]);
-    db( NODE_DOF, new_node, idum, dnew, nlen, VERSION_NORMAL, PUT );
+    db_put( NODE_DOF, new_node, dnew, nlen );
     delete[] dnew;
   }
   if ( db_active_index( NODE_DOF_START_REFINED, inod_a, VERSION_NORMAL ) &&
@@ -1250,8 +1205,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
     long int nlen = db_len( NODE_DOF_START_REFINED, inod_a, VERSION_NORMAL );
     double *dnew = get_new_dbl( nlen );
     for ( d=0; d<nlen; d++ ) dnew[d] = da[d] + tpar*(db2[d]-da[d]);
-    db( NODE_DOF_START_REFINED, new_node, idum, dnew, nlen,
-      VERSION_NORMAL, PUT );
+    db_put( NODE_DOF_START_REFINED, new_node, dnew, nlen );
     delete[] dnew;
   }
 }
@@ -1267,8 +1221,7 @@ static void cut_fix_prism_orientation( long int element )
 
 {
   long int d=0, length=0, eln[1+MNOL];
-  double ddum[1];
-  db( ELEMENT, element, eln, ddum, length, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, eln, length );
   if ( eln[0]!=-PRISM6 || length!=1+6 ) return;
   double *ca = db_dbl( NODE_START_REFINED, eln[1], VERSION_NORMAL );
   double *cb = db_dbl( NODE_START_REFINED, eln[2], VERSION_NORMAL );
@@ -1288,7 +1241,7 @@ static void cut_fix_prism_orientation( long int element )
     tmpn = eln[2]; eln[2] = eln[3]; eln[3] = tmpn;
     tmpn = eln[5]; eln[5] = eln[6]; eln[6] = tmpn;
     length = 1+6;
-    db( ELEMENT, element, eln, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, eln, length );
   }
 }
 
@@ -1365,8 +1318,8 @@ void generate_interface_triangle( long int icontrol )
     max_element_old=0, max_node=0, length=0, ldum=0, swit=0,
     iface_group=0, switch_value=0, ntri=0, ngp=0, ncut=0, n_tet_cuts=0,
     nplus=0, nminus=0, iso=0, nel=0, new_element=0, zero=0,
-    idum[1], el[1+MNOL], eln[1+MNOL];
-  double ddum[1], nrm[3], pol_nrm[3];
+    el[1+MNOL], eln[1+MNOL];
+  double nrm[3], pol_nrm[3];
   long int mnolnuknwn=npointmax*nuknwn,
     length_nei=1+npointmax*ndim+npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
@@ -1380,8 +1333,7 @@ void generate_interface_triangle( long int icontrol )
   if ( !db_active_index( CONTROL_MESH_INTERFACE_TRIANGLE, icontrol,
       VERSION_NORMAL ) )
     return;
-  db( CONTROL_MESH_INTERFACE_TRIANGLE, icontrol, &switch_value,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_INTERFACE_TRIANGLE, icontrol, &switch_value, ldum );
   if ( switch_value!=-YES ) return;
   if ( ndim!=3 ) {
     pri( "Error: mesh_interface_triangle only works with 3 space dimensions." );
@@ -1397,14 +1349,12 @@ void generate_interface_triangle( long int icontrol )
   iface_group = 0;
   if ( db_active_index( MESH_INTERFACE_TRIANGLE_ELEMENT_GROUP, icontrol,
       VERSION_NORMAL ) )
-    db( MESH_INTERFACE_TRIANGLE_ELEMENT_GROUP, icontrol, &iface_group,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MESH_INTERFACE_TRIANGLE_ELEMENT_GROUP, icontrol, &iface_group, ldum );
 
   // plane coordinates: 9 doubles (one triangle) per block
   length = 0;
   double *plane = get_new_dbl( DATA_ITEM_SIZE );
-  db( MESH_INTERFACE_TRIANGLE_COORDINATE, icontrol, idum, plane, length,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_INTERFACE_TRIANGLE_COORDINATE, icontrol, plane, length );
   ntri = length / 9;
   if ( ntri<1 ) {
     delete[] plane; delete[] tmp_element_dof; delete[] dworknei;
@@ -1464,7 +1414,7 @@ void generate_interface_triangle( long int icontrol )
     for ( iel=0; iel<=max_element_old; iel++ ) {
       if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
       if ( cut_iel[iel]>=0 ) continue;              // already cut
-      db( ELEMENT, iel, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, iel, el, length );
       if ( el[0]!=-TET4 || length!=1+4 ) continue;
 
       // signed distance of each vertex to the plane (+1/-1)
@@ -1643,17 +1593,12 @@ void generate_interface_triangle( long int icontrol )
       eln[1+ii]         = gp_dup[ gids[order[ii]] ];   // side 1 (-normal)
       eln[1+ncut_i+ii]  = gp_base[ gids[order[ii]] ];  // side 2 (+normal)
     }
-    db( ELEMENT, new_element, eln, ddum, length, VERSION_NORMAL, PUT );
-    db( ELEMENT_GROUP, new_element, &iface_group, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_MACRO_GENERATE, new_element, &icontrol, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_INTPNT_DOF, new_element, idum, tmp_element_dof, mnolnuknwn,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_DOF_INITIALISED, new_element, &zero, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( NONLOCAL_ELEMENT_INFO, new_element, idum, dworknei, length_nei,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT, new_element, eln, length );
+    db_put( ELEMENT_GROUP, new_element, &iface_group, len1 );
+    db_put( ELEMENT_MACRO_GENERATE, new_element, &icontrol, len1 );
+    db_put( ELEMENT_INTPNT_DOF, new_element, tmp_element_dof, mnolnuknwn );
+    db_put( ELEMENT_DOF_INITIALISED, new_element, &zero, len1 );
+    db_put( NONLOCAL_ELEMENT_INFO, new_element, dworknei, length_nei );
   }
 
   // PASS 2: the tet4 halves (1+3 cuts; the piece at the isolated vertex)
@@ -1662,7 +1607,7 @@ void generate_interface_triangle( long int icontrol )
     if ( nplus_i!=1 && nplus_i!=3 ) continue;
     long int iso_i = cut_iso[i];
     long int iel2 = cut_iel[i];
-    db( ELEMENT, iel2, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, iel2, el, length );
     long int nn[4];
     for ( ivert=0; ivert<4; ivert++ ) nn[ivert] = el[1+ivert];
     // CCW+ ordering of the 3 cut points around the polygon centroid
@@ -1698,8 +1643,7 @@ void generate_interface_triangle( long int icontrol )
       }
     }
     long int element_group_old = 0;
-    db( ELEMENT_GROUP, iel2, &element_group_old, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, iel2, &element_group_old, ldum );
 
     // piece at the isolated vertex = tet4 { cut face, apex }. The face is
     // ordered so its e1xe2 points TOWARDS the apex: CCW+ (base copies)
@@ -1719,24 +1663,19 @@ void generate_interface_triangle( long int icontrol )
     }
     eln[4] = nn[iso_i];
     length = 1+4;
-    db( ELEMENT, new_element, eln, ddum, length, VERSION_NORMAL, PUT );
-    db( ELEMENT_GROUP, new_element, &element_group_old, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_MACRO_GENERATE, new_element, &icontrol, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_INTPNT_DOF, new_element, idum, tmp_element_dof, mnolnuknwn,
-      VERSION_NORMAL, PUT );
-    db( ELEMENT_DOF_INITIALISED, new_element, &zero, ddum, len1,
-      VERSION_NORMAL, PUT );
-    db( NONLOCAL_ELEMENT_INFO, new_element, idum, dworknei, length_nei,
-      VERSION_NORMAL, PUT );
+    db_put( ELEMENT, new_element, eln, length );
+    db_put( ELEMENT_GROUP, new_element, &element_group_old, len1 );
+    db_put( ELEMENT_MACRO_GENERATE, new_element, &icontrol, len1 );
+    db_put( ELEMENT_INTPNT_DOF, new_element, tmp_element_dof, mnolnuknwn );
+    db_put( ELEMENT_DOF_INITIALISED, new_element, &zero, len1 );
+    db_put( NONLOCAL_ELEMENT_INFO, new_element, dworknei, length_nei );
   }
 
   // PASS 3: the prism6 halves (per tet: -side piece first, then +side)
   for ( i=0; i<n_tet_cuts; i++ ) {
     long int nplus_i = cut_nplus[i];
     long int iel2 = cut_iel[i];
-    db( ELEMENT, iel2, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, iel2, el, length );
     long int nn[4], side4[4];
     // signed sides of the tet vertices; any cut point of the tet lies ON
     // the plane and serves as the plane origin
@@ -1749,8 +1688,7 @@ void generate_interface_triangle( long int icontrol )
       side4[ivert] = ( sd>0. ) ? +1 : -1;
     }
     long int element_group_old = 0;
-    db( ELEMENT_GROUP, iel2, &element_group_old, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, iel2, &element_group_old, ldum );
 
     // gid of the cut point per crossing edge (canonical edge scan order)
     long int gid_e[4][4];
@@ -1797,17 +1735,12 @@ void generate_interface_triangle( long int icontrol )
         eln[6] = nn[oth[2]];
       }
       length = 1+6;
-      db( ELEMENT, new_element, eln, ddum, length, VERSION_NORMAL, PUT );
-      db( ELEMENT_GROUP, new_element, &element_group_old, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_MACRO_GENERATE, new_element, &icontrol, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_INTPNT_DOF, new_element, idum, tmp_element_dof, mnolnuknwn,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_DOF_INITIALISED, new_element, &zero, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( NONLOCAL_ELEMENT_INFO, new_element, idum, dworknei, length_nei,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT, new_element, eln, length );
+      db_put( ELEMENT_GROUP, new_element, &element_group_old, len1 );
+      db_put( ELEMENT_MACRO_GENERATE, new_element, &icontrol, len1 );
+      db_put( ELEMENT_INTPNT_DOF, new_element, tmp_element_dof, mnolnuknwn );
+      db_put( ELEMENT_DOF_INITIALISED, new_element, &zero, len1 );
+      db_put( NONLOCAL_ELEMENT_INFO, new_element, dworknei, length_nei );
       cut_fix_prism_orientation( new_element );
     }
     else {
@@ -1827,17 +1760,12 @@ void generate_interface_triangle( long int icontrol )
       eln[5] = gp_dup[ gid_e[neg[1]][pos[0]] ];
       eln[6] = gp_dup[ gid_e[neg[1]][pos[1]] ];
       length = 1+6;
-      db( ELEMENT, new_element, eln, ddum, length, VERSION_NORMAL, PUT );
-      db( ELEMENT_GROUP, new_element, &element_group_old, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_MACRO_GENERATE, new_element, &icontrol, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_INTPNT_DOF, new_element, idum, tmp_element_dof, mnolnuknwn,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_DOF_INITIALISED, new_element, &zero, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( NONLOCAL_ELEMENT_INFO, new_element, idum, dworknei, length_nei,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT, new_element, eln, length );
+      db_put( ELEMENT_GROUP, new_element, &element_group_old, len1 );
+      db_put( ELEMENT_MACRO_GENERATE, new_element, &icontrol, len1 );
+      db_put( ELEMENT_INTPNT_DOF, new_element, tmp_element_dof, mnolnuknwn );
+      db_put( ELEMENT_DOF_INITIALISED, new_element, &zero, len1 );
+      db_put( NONLOCAL_ELEMENT_INFO, new_element, dworknei, length_nei );
       cut_fix_prism_orientation( new_element );
       // +side piece: end triangles at the + vertices, base cut points
       new_element++;
@@ -1849,17 +1777,12 @@ void generate_interface_triangle( long int icontrol )
       eln[5] = gp_base[ gid_e[pos[1]][neg[0]] ];
       eln[6] = gp_base[ gid_e[pos[1]][neg[1]] ];
       length = 1+6;
-      db( ELEMENT, new_element, eln, ddum, length, VERSION_NORMAL, PUT );
-      db( ELEMENT_GROUP, new_element, &element_group_old, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_MACRO_GENERATE, new_element, &icontrol, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_INTPNT_DOF, new_element, idum, tmp_element_dof, mnolnuknwn,
-        VERSION_NORMAL, PUT );
-      db( ELEMENT_DOF_INITIALISED, new_element, &zero, ddum, len1,
-        VERSION_NORMAL, PUT );
-      db( NONLOCAL_ELEMENT_INFO, new_element, idum, dworknei, length_nei,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT, new_element, eln, length );
+      db_put( ELEMENT_GROUP, new_element, &element_group_old, len1 );
+      db_put( ELEMENT_MACRO_GENERATE, new_element, &icontrol, len1 );
+      db_put( ELEMENT_INTPNT_DOF, new_element, tmp_element_dof, mnolnuknwn );
+      db_put( ELEMENT_DOF_INITIALISED, new_element, &zero, len1 );
+      db_put( NONLOCAL_ELEMENT_INFO, new_element, dworknei, length_nei );
       cut_fix_prism_orientation( new_element );
     }
   }

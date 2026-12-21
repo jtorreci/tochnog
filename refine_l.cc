@@ -61,50 +61,47 @@ void refine_locally( void )
     edge_nodes[2], *ordered_nodes=NULL;
   double tmp=0., h=0., element_residue_norm=0., average_element_residue_norm=0.,
     total=0., larger=0., eps_coord=EPS_COORD, control_refine_locally=0.,
-    ddum[MDIM], work[MUKNWN], tmp_node_dof[MUKNWN], tmp_node[MDIM],
+    work[MUKNWN], tmp_node_dof[MUKNWN], tmp_node[MDIM],
     test_coord[MDIM], coord0[MDIM], coord1[MDIM],  
     tmp_node_start_refined[MDIM], tmp_node_dof_start_refined[MUKNWN], 
     test_coord_start_refined[MDIM], *all_element_residue_norm=NULL,
     refine_minimal_size=0., element_size=0., coord_i[MDIM], coord_j[MDIM];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_REFINE_LOCALLY, icontrol, VERSION_NORMAL ) ) {
 
     error( PUT );
-    db( CONTROL_MESH_REFINE_LOCALLY, icontrol, idum, &control_refine_locally, 
-      ldum, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_REFINE_LOCALLY, icontrol, &control_refine_locally, 
+      ldum );
     if ( residue )
       control_refine_locally_unknown = -RESIDUE;
     else
       control_refine_locally_unknown = -NOTHING;
-    db( CONTROL_MESH_REFINE_LOCALLY_UNKNOWN, icontrol, 
-      &control_refine_locally_unknown, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    use_control_refine_locally_not = db( CONTROL_MESH_REFINE_LOCALLY_NOT, icontrol, 
-      control_refine_locally_not, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    use_control_refine_locally_only = db( CONTROL_MESH_REFINE_LOCALLY_ONLY, icontrol, 
-      control_refine_locally_only, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    use_control_refine_locally_geometry =  db( CONTROL_MESH_REFINE_LOCALLY_GEOMETRY, 
-      icontrol, control_refine_locally_geometry, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_UNKNOWN, icontrol, 
+      &control_refine_locally_unknown, ldum );
+    use_control_refine_locally_not = db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_NOT, icontrol, 
+      control_refine_locally_not, ldum );
+    use_control_refine_locally_only = db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_ONLY, icontrol, 
+      control_refine_locally_only, ldum );
+    use_control_refine_locally_geometry =  db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_GEOMETRY, 
+      icontrol, control_refine_locally_geometry, ldum );
       // control_mesh_refine_locally_not_method / _only_method (manual
       // Professional 6.226 / 6.228): -all (default, all element nodes in
       // the geometry) or -any (any node in the geometry). The default of
       // _only is -all as in the manual and the Professional 02-08-2026
       // (the GNU used -any before F5 T4 U4). geometry_method (6.532) does
       // not apply: the Professional ignores it here.
-    db( CONTROL_MESH_REFINE_LOCALLY_NOT_METHOD, icontrol, &refine_not_method,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_NOT_METHOD, icontrol, &refine_not_method, ldum );
     if ( refine_not_method!=-ALL && refine_not_method!=-ANY )
       db_error( CONTROL_MESH_REFINE_LOCALLY_NOT_METHOD, icontrol );
-    db( CONTROL_MESH_REFINE_LOCALLY_ONLY_METHOD, icontrol, &refine_only_method,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_ONLY_METHOD, icontrol, &refine_only_method, ldum );
     if ( refine_only_method!=-ALL && refine_only_method!=-ANY )
       db_error( CONTROL_MESH_REFINE_LOCALLY_ONLY_METHOD, icontrol );
       // control_mesh_refine_locally_minimal_size (6.224): an element whose
       // size (the largest distance between two of its nodes) is below
       // minimal_size is not refined; default 0.
-    db( CONTROL_MESH_REFINE_LOCALLY_MINIMAL_SIZE, icontrol, idum,
-      &refine_minimal_size, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( CONTROL_MESH_REFINE_LOCALLY_MINIMAL_SIZE, icontrol,
+      &refine_minimal_size, ldum );
 
     swit = set_swit(-1,-1,"refine_locally");
     if ( swit ) pri( "In routine REFINE_LOCALLY" );
@@ -136,7 +133,7 @@ void refine_locally( void )
       }
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, version ) ) {
-          db( ELEMENT, element, el, ddum, length, version, GET );
+          db_get( ELEMENT, element, el, length, version );
           name = el[0];
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           if ( swit ) {
@@ -163,9 +160,9 @@ void refine_locally( void )
             if ( refine_minimal_size>0. && !all_not && any_only ) {
               element_size = 0.;
               for ( inol=0; inol<nnol; inol++ ) {
-                db( NODE, nodes[inol], idum, coord_i, ldum, version, GET );
+                db_get( NODE, nodes[inol], coord_i, ldum, version );
                 for ( jnol=inol+1; jnol<nnol; jnol++ ) {
-                  db( NODE, nodes[jnol], idum, coord_j, ldum, version, GET );
+                  db_get( NODE, nodes[jnol], coord_j, ldum, version );
                   tmp = 0.;
                   for ( idim=0; idim<ndim; idim++ )
                     tmp += ( coord_i[idim] - coord_j[idim] ) *
@@ -177,13 +174,13 @@ void refine_locally( void )
             }
             for ( inol=0; inol<nnol; inol++ ) {
               inod = nodes[inol];
-              db( NODE, inod, idum, tmp_node, ldum, version, GET );
-              db( NODE_START_REFINED, inod, idum, 
-                tmp_node_start_refined, ldum, version, GET );
+              db_get( NODE, inod, tmp_node, ldum, version );
+              db_get( NODE_START_REFINED, inod, 
+                tmp_node_start_refined, ldum, version );
               if ( nuknwn>0 ) {
-                db( NODE_DOF_START_REFINED, inod, idum, 
-                  tmp_node_dof_start_refined, ldum, version, GET );
-                db( NODE_DOF, inod, idum, tmp_node_dof, ldum, version, GET );
+                db_get( NODE_DOF_START_REFINED, inod, 
+                  tmp_node_dof_start_refined, ldum, version );
+                db_get( NODE_DOF, inod, tmp_node_dof, ldum, version );
               }
               ordered_list_apply( inod, ordered_nodes, tmp_max_node, tmp_node, eps_coord, 
                 tmp_node_number_1, ADD );
@@ -545,8 +542,8 @@ void refine_locally( void )
                 side_nodes[iside][inol] = nodes[ilist[inol]];
                 tmp_side_nodes[iside][inol] = tmp_nodes[ilist[inol]];
               }
-              db( NODE, side_nodes[iside][0], idum, coord0, ldum, version, GET );
-              db( NODE, side_nodes[iside][1], idum, coord1, ldum, version, GET );
+              db_get( NODE, side_nodes[iside][0], coord0, ldum, version );
+              db_get( NODE, side_nodes[iside][1], coord1, ldum, version );
               tmp = array_distance( coord0, coord1, work, ndim );
             }
             for ( iside=0; iside<nside && correct_this_one<0; iside++ ) {
@@ -559,19 +556,19 @@ void refine_locally( void )
               for ( inol_side=0; inol_side<2; inol_side++ ) {
                 inod = side_nodes[iside][inol_side];
                 h = 1./2.;
-                db( NODE, inod, idum, work, ldum, version, GET );
+                db_get( NODE, inod, work, ldum, version );
                 array_multiply( work, work, h, ndim );
                 array_add( test_coord, work, test_coord, ndim );
-                db( NODE_START_REFINED, inod, idum, work, ldum, version, GET );
+                db_get( NODE_START_REFINED, inod, work, ldum, version );
                 array_multiply( work, work, h, ndim );
                 array_add( test_coord_start_refined, work, 
                   test_coord_start_refined, ndim );
                 if ( nuknwn>0 ) {
-                  db( NODE_DOF_START_REFINED, inod, idum, work, ldum, version, GET );
+                  db_get( NODE_DOF_START_REFINED, inod, work, ldum, version );
                   array_multiply( work, work, h, nuknwn );
                   array_add( tmp_node_dof_start_refined, work, 
                     tmp_node_dof_start_refined, nuknwn );
-                  db( NODE_DOF, inod, idum, work, ldum, version, GET );
+                  db_get( NODE_DOF, inod, work, ldum, version );
                   array_multiply( work, work, h, nuknwn );
                   array_add( tmp_node_dof, work, tmp_node_dof, nuknwn );
                 }
@@ -988,7 +985,7 @@ long int element_residue_norm_set( long int icontrol,
 
 {
   long int inol=0, nnol=0, inod=0, idim=0, jdim=0, indx=0, length=0, 
-    name=0, ldum=0, idum[1], el[MNOL+1], nodes[MNOL];
+    name=0, ldum=0, el[MNOL+1], nodes[MNOL];
   double res=0., element_volume=0., ddum[1], result[1], node_dof[MUKNWN], 
     unknown_values[MDIM*MDIM];
 
@@ -1037,12 +1034,12 @@ long int element_residue_norm_set( long int icontrol,
     db_error( CONTROL_MESH_REFINE_LOCALLY_UNKNOWN, icontrol );
   calcul_operat = -SIZETOT;
 
-  db( ELEMENT, element, el, ddum, length, version, GET );
+  db_get( ELEMENT, element, el, length, version );
   name = el[0];
   nnol = length - 1; array_move( &el[1], nodes, nnol );
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
-    db( NODE_DOF, inod, idum, node_dof, ldum, version, GET );
+    db_get( NODE_DOF, inod, node_dof, ldum, version );
     if ( calcul_matrix ) {
       for ( idim=0; idim<MDIM; idim++ ) {
         for ( jdim=0; jdim<MDIM; jdim++ ) {
@@ -1077,7 +1074,7 @@ long int refine_get_node_number( long int max_node_refined, long int &tmp_max_no
 
 {
   long int inol=0, inod=0, nnol_edge=2, tmp_node_number=0, 
-    ldum=0, idum[1];
+    ldum=0;
   double h=0., eps_coord=EPS_COORD, work[MUKNWN], 
     tmp_node[MDIM], tmp_node_start_refined[MDIM], 
     tmp_node_dof[MUKNWN], tmp_node_dof_start_refined[MUKNWN];
@@ -1091,18 +1088,18 @@ long int refine_get_node_number( long int max_node_refined, long int &tmp_max_no
   for ( inol=0; inol<nnol_edge; inol++ ) {
     inod = edge_nodes[inol];
     h = 1./2.;
-    db( NODE, inod, idum, work, ldum, version, GET );
+    db_get( NODE, inod, work, ldum, version );
     array_multiply( work, work, h, ndim );
     array_add( tmp_node, work, tmp_node, ndim );
-    db( NODE_START_REFINED, inod, idum, work, ldum, version, GET );
+    db_get( NODE_START_REFINED, inod, work, ldum, version );
     array_multiply( work, work, h, ndim );
     array_add( tmp_node_start_refined, work, tmp_node_start_refined, ndim );
     if ( nuknwn>0 ) {
-      db( NODE_DOF_START_REFINED, inod, idum, work, ldum, version, GET );
+      db_get( NODE_DOF_START_REFINED, inod, work, ldum, version );
       array_multiply( work, work, h, nuknwn );
       array_add( tmp_node_dof_start_refined, work,
         tmp_node_dof_start_refined, nuknwn );
-      db( NODE_DOF, inod, idum, work, ldum, version, GET );
+      db_get( NODE_DOF, inod, work, ldum, version );
       array_multiply( work, work, h, nuknwn );
       array_add( tmp_node_dof, work, tmp_node_dof, nuknwn );
     }                                       

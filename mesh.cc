@@ -58,9 +58,9 @@ void mesh_add( long int version_from, long int version_to )
 {
 
   long int inol=0, inod=0, indx=0, idat=0, element=0, max_node=0, max_element=0, 
-    length=0, nnol=0, data_class=0, swit=0, idum[1], *nodes=NULL, *el=NULL, 
+    length=0, nnol=0, data_class=0, swit=0, *nodes=NULL, *el=NULL, 
     *ival=NULL, *new_nodes=NULL;
-  double ddum[1], *dval=NULL;
+  double *dval=NULL;
 
   swit = set_swit(-1,-1,"mesh_add");
   if ( swit ) pri( "In routine MESH_ADD" );
@@ -84,11 +84,11 @@ void mesh_add( long int version_from, long int version_to )
             length = db_len( idat, inod, version_from );
             if ( db_type(idat)==DOUBLE_PRECISION ) {
               dval = db_dbl( idat, inod, version_from );
-              db( idat, indx, idum, dval, length, version_to, PUT );
+              db_put( idat, indx, dval, length, version_to );
             }
             else {
               ival = db_int( idat, inod, version_from );
-              db( idat, indx, ival, ddum, length, version_to, PUT );
+              db_put( idat, indx, ival, length, version_to );
             }
           }
         }
@@ -108,22 +108,22 @@ void mesh_add( long int version_from, long int version_to )
             length = db_len( idat, element, version_from );
             if ( db_type(idat)==DOUBLE_PRECISION ) {
               dval = db_dbl( idat, element, version_from );
-              db( idat, indx, idum, dval, length, version_to, PUT );
+              db_put( idat, indx, dval, length, version_to );
             }
             else {
               ival = db_int( idat, element, version_from );
-              db( idat, indx, ival, ddum, length, version_to, PUT );
+              db_put( idat, indx, ival, length, version_to );
             }
           }
         }
       }
-      db( ELEMENT, element, el, ddum, length, version_from, GET );
+      db_get( ELEMENT, element, el, length, version_from );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         el[1+inol] = new_nodes[inod];
       }
-      db( ELEMENT, indx, el, ddum, length, version_to, PUT );
+      db_put( ELEMENT, indx, el, length, version_to );
     }
   }
   delete[] nodes;
@@ -146,7 +146,7 @@ void mesh_switch( long int control_mesh_switch[], long int length )
   // GNU extension: ndim entries (3 in 3D) give the new order of the axes:
   //   control_mesh_switch 0  -y -x -z   (interchange x and y)
   long int inod=0, max_node=0, idim=0, order[MDIM],
-    has[MDIM], idum[1];
+    has[MDIM];
   double coords[MDIM], new_coords[MDIM];
 
   array_set( order, -1, MDIM );
@@ -192,13 +192,13 @@ void mesh_switch( long int control_mesh_switch[], long int length )
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coords, ndim );
         for ( idim=0; idim<ndim; idim++ ) new_coords[idim] = coords[order[idim]];
-        db( NODE, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+        db_put( NODE, inod, new_coords, ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+          db_get( NODE_START_REFINED, inod, coords, ndim );
           for ( idim=0; idim<ndim; idim++ ) new_coords[idim] = coords[order[idim]];
-          db( NODE_START_REFINED, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+          db_put( NODE_START_REFINED, inod, new_coords, ndim );
         }
       }
     }
@@ -212,7 +212,7 @@ void mesh_move( double control_mesh_move[], long int length )
   // move all nodes: in x-direction moved over
   //   move_x_constant + move_x_linear_x*x + move_x_linear_y*y + move_x_linear_z*z
   // coefficients are given for the number of space dimensions (ndim).
-  long int inod=0, max_node=0, idim=0, jdim=0, idum[1];
+  long int inod=0, max_node=0, idim=0, jdim=0;
   double coords[MDIM], new_coords[MDIM];
   double coeff[MDIM][MDIM+1];
 
@@ -230,21 +230,21 @@ void mesh_move( double control_mesh_move[], long int length )
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coords, ndim );
         for ( idim=0; idim<ndim; idim++ ) {
           new_coords[idim] = coords[idim] + coeff[idim][0];
           for ( jdim=0; jdim<ndim; jdim++ )
             new_coords[idim] += coeff[idim][1+jdim]*coords[jdim];
         }
-        db( NODE, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+        db_put( NODE, inod, new_coords, ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+          db_get( NODE_START_REFINED, inod, coords, ndim );
           for ( idim=0; idim<ndim; idim++ ) {
             new_coords[idim] = coords[idim] + coeff[idim][0];
             for ( jdim=0; jdim<ndim; jdim++ )
               new_coords[idim] += coeff[idim][1+jdim]*coords[jdim];
           }
-          db( NODE_START_REFINED, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+          db_put( NODE_START_REFINED, inod, new_coords, ndim );
         }
       }
     }
@@ -260,20 +260,18 @@ static void mesh_copy_node_item( long int idat, long int from, long int to,
   long int len )
 
 {
-  long int idum[1];
-  double ddum[1];
 
   if ( len<1 ) return;
   if ( db_type(idat)==DOUBLE_PRECISION ) {
     double *buf = get_new_dbl( len );
     array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
-    db( idat, to, idum, buf, len, VERSION_NORMAL, PUT );
+    db_put( idat, to, buf, len );
     delete[] buf;
   }
   else {
     long int *buf = get_new_int( len );
     array_move( db_int( idat, from, VERSION_NORMAL ), buf, len );
-    db( idat, to, buf, ddum, len, VERSION_NORMAL, PUT );
+    db_put( idat, to, buf, len );
     delete[] buf;
   }
 }
@@ -306,8 +304,6 @@ static void mesh_duplicate_node_data( long int inod, long int new_node )
 static void mesh_duplicate_element_state( long int ielem, long int new_elem )
 
 {
-  long int idum[1];
-  double ddum[1];
   long int vers[2] = { VERSION_NORMAL, VERSION_NEW };
 
   for ( int iv=0; iv<2; iv++ ) {
@@ -317,14 +313,14 @@ static void mesh_duplicate_element_state( long int ielem, long int new_elem )
       long int len = db_len( ELEMENT_INTPNT_DOF, ielem, version );
       double *buf = get_new_dbl( len );
       array_move( db_dbl( ELEMENT_INTPNT_DOF, ielem, version ), buf, len );
-      db( ELEMENT_INTPNT_DOF, new_elem, idum, buf, len, version, PUT );
+      db_put( ELEMENT_INTPNT_DOF, new_elem, buf, len, version );
       delete[] buf;
     }
     if ( db_version( ELEMENT_DOF_INITIALISED, version ) &&
          db_active_index( ELEMENT_DOF_INITIALISED, ielem, version ) ) {
       long int init = 0, len = 1;
-      db( ELEMENT_DOF_INITIALISED, ielem, &init, ddum, len, version, GET );
-      db( ELEMENT_DOF_INITIALISED, new_elem, &init, ddum, len, version, PUT );
+      db_get( ELEMENT_DOF_INITIALISED, ielem, &init, len, version );
+      db_put( ELEMENT_DOF_INITIALISED, new_elem, &init, len, version );
     }
   }
 }
@@ -334,9 +330,9 @@ void mesh_mirror( long int axis )
 {
   // mirror the mesh about a plane x=0, y=0 or z=0: duplicate nodes and elements
   long int inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
-    length=0, new_node=0, new_elem=0, idum[1], axis_i=0, el[1+MNOL],
+    length=0, new_node=0, new_elem=0, axis_i=0, el[1+MNOL],
     new_nodes[1+MNOL];
-  double ddum[1], coords[MDIM], new_coords[MDIM];
+  double coords[MDIM], new_coords[MDIM];
 
   if ( axis==-X ) axis_i = 0;
   else if ( axis==-Y ) axis_i = 1;
@@ -354,15 +350,15 @@ void mesh_mirror( long int axis )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node = inod + max_node_old + 1;
-      db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coords, ndim );
       for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i];
       new_coords[axis_i] = -coords[axis_i];
-      db( NODE, new_node, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+      db_put( NODE, new_node, new_coords, ndim );
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, inod, coords, ndim );
         for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i];
         new_coords[axis_i] = -coords[axis_i];
-        db( NODE_START_REFINED, new_node, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+        db_put( NODE_START_REFINED, new_node, new_coords, ndim );
       }
       mesh_duplicate_node_data( inod, new_node );
     }
@@ -376,7 +372,7 @@ void mesh_mirror( long int axis )
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
       // Professional numbering (F4 T8 probes): old element + max + 1
       new_elem = ielem + max_elem + 1;
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       nnol = length - 1;
       new_nodes[0] = el[0];
       for ( inol=0; inol<nnol; inol++ ) new_nodes[1+inol] = el[1+inol]+max_node_old+1;
@@ -394,9 +390,9 @@ void mesh_copy( double move_coords[] )
   // copy the mesh: duplicate nodes and elements; each new node is the
   // corresponding old node moved over move_coords[ndim].
   long int inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
-    length=0, new_node=0, new_elem=0, idum[1], el[1+MNOL],
+    length=0, new_node=0, new_elem=0, el[1+MNOL],
     new_nodes[1+MNOL];
-  double ddum[1], coords[MDIM], new_coords[MDIM];
+  double coords[MDIM], new_coords[MDIM];
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
@@ -406,13 +402,13 @@ void mesh_copy( double move_coords[] )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node = inod + max_node_old + 1;
-      db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coords, ndim );
       for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
-      db( NODE, new_node, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+      db_put( NODE, new_node, new_coords, ndim );
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, inod, coords, ndim );
         for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
-        db( NODE_START_REFINED, new_node, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+        db_put( NODE_START_REFINED, new_node, new_coords, ndim );
       }
       mesh_duplicate_node_data( inod, new_node );
     }
@@ -425,7 +421,7 @@ void mesh_copy( double move_coords[] )
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
       // Professional numbering (F4 T8 probes): old element + max + 1
       new_elem = ielem + max_elem + 1;
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       nnol = length - 1;
       new_nodes[0] = el[0];
       for ( inol=0; inol<nnol; inol++ ) new_nodes[1+inol] = el[1+inol]+max_node_old+1;
@@ -442,7 +438,7 @@ void mesh_rotate_2d( double angle_deg )
 {
   // rotate the 2D mesh around the z-axis by angle_deg (degrees).
   // Only the nodes are moved; element connectivity is unchanged.
-  long int inod=0, max_node=0, idum[1];
+  long int inod=0, max_node=0;
   double coords[MDIM], new_coords[MDIM];
   double a = angle_deg * PIRAD / 180.;
   double ca = cos(a), sa = sin(a);
@@ -451,17 +447,17 @@ void mesh_rotate_2d( double angle_deg )
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, inod, coords, ndim );
         new_coords[0] = ca*coords[0] - sa*coords[1];
         new_coords[1] = sa*coords[0] + ca*coords[1];
         if ( ndim==3 ) new_coords[2] = coords[2];
-        db( NODE, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+        db_put( NODE, inod, new_coords, ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+          db_get( NODE_START_REFINED, inod, coords, ndim );
           new_coords[0] = ca*coords[0] - sa*coords[1];
           new_coords[1] = sa*coords[0] + ca*coords[1];
           if ( ndim==3 ) new_coords[2] = coords[2];
-          db( NODE_START_REFINED, inod, idum, new_coords, ndim, VERSION_NORMAL, PUT );
+          db_put( NODE_START_REFINED, inod, new_coords, ndim );
         }
       }
     }
@@ -476,9 +472,9 @@ void mesh_rotate_3d( long int nrot )
   // becomes a -hex8, by rotating around the y-axis. nrot is the number of
   // elements in the rotational direction over 360 degrees.
   long int inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
-    length=0, new_node=0, new_elem=0, idum[1], len3=3, el[1+MNOL],
+    length=0, new_node=0, new_elem=0, len3=3, el[1+MNOL],
     nodes[MNOL], new_nodes[1+MNOL];
-  double ddum[1], coords[MDIM], new_coords[MDIM];
+  double coords[MDIM], new_coords[MDIM];
   long int *node_rot=NULL;
 
   if ( nrot<1 ) nrot = 1;
@@ -495,20 +491,20 @@ void mesh_rotate_3d( long int nrot )
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node++;
       node_rot[inod] = new_node;
-      db( NODE, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+      db_get( NODE, inod, coords, ndim );
       new_coords[0] = coords[2];
       new_coords[1] = coords[1];
       new_coords[2] = -coords[0];
-      db( NODE, new_node, idum, new_coords, len3, VERSION_NORMAL, PUT );
+      db_put( NODE, new_node, new_coords, len3 );
       // copy all other node-class data items from the source node
       mesh_duplicate_node_data( inod, new_node );
       // the rotated coordinate also applies to node_start_refined
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db( NODE_START_REFINED, inod, idum, coords, ndim, VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, inod, coords, ndim );
         new_coords[0] = coords[2];
         new_coords[1] = coords[1];
         new_coords[2] = -coords[0];
-        db( NODE_START_REFINED, new_node, idum, new_coords, len3, VERSION_NORMAL, PUT );
+        db_put( NODE_START_REFINED, new_node, new_coords, len3 );
       }
     }
   }
@@ -517,7 +513,7 @@ void mesh_rotate_3d( long int nrot )
   new_elem = max_elem;
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) nodes[inol] = el[1+inol];
       if ( el[0]==-TRIA3 && nnol==3 ) {
@@ -545,7 +541,7 @@ void mesh_rotate_3d( long int nrot )
   // delete the 2D source elements (not valid in 3D)
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       if ( el[0]==-TRIA3 || el[0]==-QUAD4 || el[0]==-BAR2 )
         delete_element( ielem, VERSION_NORMAL );
     }
@@ -592,8 +588,8 @@ void mesh_convert_quad8( void )
 
 {
   long int element=0, max_element=0, max_node=0, length=0, ldum=0,
-    swit=0, element_group=0, inol=0, i=0, nconv=0, idum[1];
-  double ddum[1], coord[MDIM], centre[MDIM];
+    swit=0, element_group=0, inol=0, i=0, nconv=0;
+  double coord[MDIM], centre[MDIM];
   long int el[1+MNOL], q9[1+9];
 
   swit = set_swit(-1,-1,"mesh_convert_quad8");
@@ -605,28 +601,26 @@ void mesh_convert_quad8( void )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-QUAD8 ) continue;
     if ( length!=1+8 ) db_error( ELEMENT, element );
     // interface-group quad8: a facial interface element (the 3D
     // quad8-interface family), NOT a volume - leave it to the
     // interface conversion lot.
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
     // centre node: average of the 4 corners (quad8 slots 1..4)
     array_set( centre, 0., MDIM );
     for ( inol=0; inol<4; inol++ ) {
-      db( NODE, el[1+inol], idum, coord, ndim, VERSION_NORMAL, GET );
+      db_get( NODE, el[1+inol], coord, ndim );
       for ( i=0; i<ndim; i++ ) centre[i] += coord[i];
     }
     for ( i=0; i<ndim; i++ ) centre[i] /= 4.;
     max_node++;
-    db( NODE, max_node, idum, centre, ndim, VERSION_NORMAL, PUT );
-    db( NODE_START_REFINED, max_node, idum, centre, ndim,
-      VERSION_NORMAL, PUT );
+    db_put( NODE, max_node, centre, ndim );
+    db_put( NODE_START_REFINED, max_node, centre, ndim );
     // the new node carries the full dof state of the corners (zeros at
     // first step; same pattern as interface_convert/extrude)
     for ( int idat=0; idat<MDAT; idat++ ) {
@@ -649,7 +643,7 @@ void mesh_convert_quad8( void )
     q9[8] = el[8];
     q9[9] = el[4];
     length = 1+9;
-    db( ELEMENT, element, q9, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, q9, length );
     nconv++;
   }
   if ( nconv>0 ) mesh_has_changed( VERSION_NORMAL );
@@ -710,8 +704,8 @@ void mesh_convert_hex20( void )
 
 {
   long int element=0, max_element=0, max_node=0, length=0,
-    swit=0, i=0, nconv=0, jnod=0, d=0, idum[1];
-  double ddum[1], coord[MDIM], centre[MDIM];
+    swit=0, i=0, nconv=0, jnod=0, d=0;
+  double coord[MDIM], centre[MDIM];
   long int el[1+MNOL], h27[1+27];
 
   swit = set_swit(-1,-1,"mesh_convert_hex20");
@@ -724,7 +718,7 @@ void mesh_convert_hex20( void )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-HEX20 ) continue;
     if ( length!=1+20 ) db_error( ELEMENT, element );
 
@@ -798,7 +792,7 @@ void mesh_convert_hex20( void )
         for ( int c=0; c<4; c++ ) slot_c[c] = corner_of[k][c];
       }
       for ( int c=0; c<ncorner; c++ ) {
-        db( NODE, el[slot_c[c]], idum, coord, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, el[slot_c[c]], coord, ndim );
         for ( i=0; i<ndim; i++ ) centre[i] += coord[i];
       }
       for ( i=0; i<ndim; i++ ) centre[i] /= (double)ncorner;
@@ -811,7 +805,7 @@ void mesh_convert_hex20( void )
       long int found = -1;
       for ( jnod=0; jnod<=max_node; jnod++ ) {
         if ( !db_active_index( NODE, jnod, VERSION_NORMAL ) ) continue;
-        db( NODE, jnod, idum, coord, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, jnod, coord, ndim );
         long int ok = 1;
         for ( d=0; d<ndim && ok; d++ )
           if ( fabs( coord[d]-centre[d] )>1.e-10 ) ok = 0;
@@ -820,9 +814,8 @@ void mesh_convert_hex20( void )
       if ( found<0 ) {
         max_node++;
         found = max_node;
-        db( NODE, found, idum, centre, ndim, VERSION_NORMAL, PUT );
-        db( NODE_START_REFINED, found, idum, centre, ndim,
-          VERSION_NORMAL, PUT );
+        db_put( NODE, found, centre, ndim );
+        db_put( NODE_START_REFINED, found, centre, ndim );
         // the new node carries the full dof state of the corners (zeros
         // at the first step; same pattern as mesh_convert_quad8 /
         // interface_convert / extrude)
@@ -841,7 +834,7 @@ void mesh_convert_hex20( void )
     // rewrite the element: -hex20 -> -hex27 in the GNU tensor ordering
     h27[0] = -HEX27;
     length = 1+27;
-    db( ELEMENT, element, h27, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, h27, length );
     nconv++;
   }
   if ( nconv>0 ) mesh_has_changed( VERSION_NORMAL );
@@ -870,8 +863,8 @@ void mesh_convert_prism15( void )
 
 {
   long int element=0, max_element=0, max_node=0, length=0, i=0, nconv=0,
-    jnod=0, d=0, gr=0, ldum=0, ndropped=0, idum[1];
-  double ddum[1], coord[MDIM], centre[MDIM];
+    jnod=0, d=0, gr=0, ldum=0, ndropped=0;
+  double coord[MDIM], centre[MDIM];
   long int el[1+MNOL], p18[1+18];
 
   if ( ndim!=3 ) return;
@@ -879,12 +872,11 @@ void mesh_convert_prism15( void )
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-PRISM15 ) continue;
     if ( length!=1+15 ) db_error( ELEMENT, element );
     gr = 0;
-    db( ELEMENT_GROUP, element, &gr, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &gr, ldum );
     const long int *q = &el[1];
     if ( db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) &&
          db_int( GROUP_INTERFACE, gr, VERSION_NORMAL )[0]==-YES ) {
@@ -894,7 +886,7 @@ void mesh_convert_prism15( void )
       long int p12[1+12] = { -PRISM12, q[0], q[9], q[1], q[11], q[10], q[2],
         q[3], q[12], q[4], q[14], q[13], q[5] };
       length = 1+12;
-      db( ELEMENT, element, p12, ddum, length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT, element, p12, length );
       nconv++;
       ndropped++;
       continue;
@@ -912,13 +904,13 @@ void mesh_convert_prism15( void )
     for ( int k=0; k<3; k++ ) {
       array_set( centre, 0., MDIM );
       for ( int c=0; c<4; c++ ) {
-        db( NODE, face[k][c], idum, coord, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, face[k][c], coord, ndim );
         for ( i=0; i<ndim; i++ ) centre[i] += 0.25*coord[i];
       }
       long int found = -1;
       for ( jnod=0; jnod<=max_node && found<0; jnod++ ) {
         if ( !db_active_index( NODE, jnod, VERSION_NORMAL ) ) continue;
-        db( NODE, jnod, idum, coord, ndim, VERSION_NORMAL, GET );
+        db_get( NODE, jnod, coord, ndim );
         long int ok = 1;
         for ( d=0; d<ndim && ok; d++ )
           if ( fabs( coord[d]-centre[d] )>1.e-10 ) ok = 0;
@@ -926,9 +918,8 @@ void mesh_convert_prism15( void )
       }
       if ( found<0 ) {
         found = ++max_node;
-        db( NODE, found, idum, centre, ndim, VERSION_NORMAL, PUT );
-        db( NODE_START_REFINED, found, idum, centre, ndim,
-          VERSION_NORMAL, PUT );
+        db_put( NODE, found, centre, ndim );
+        db_put( NODE_START_REFINED, found, centre, ndim );
         for ( int idat=0; idat<MDAT; idat++ ) {
           if ( idat!=NODE && idat!=NODE_START_REFINED &&
                db_data_class(idat)==NODE &&
@@ -947,7 +938,7 @@ void mesh_convert_prism15( void )
       p18[13+t] = top[t];
     }
     length = 1+18;
-    db( ELEMENT, element, p18, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, p18, length );
     nconv++;
   }
   if ( ndropped>0 ) mesh_delete_unused_nodes( max_element, max_node );
@@ -959,13 +950,12 @@ static void mesh_delete_unused_nodes( long int max_element, long int max_node )
 
 {
   long int element=0, inod=0, length=0, el[1+MNOL], *used=NULL;
-  double ddum[1];
 
   used = get_new_int( max_node+1 );
   array_set( used, 0, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     for ( long int inol=1; inol<length; inol++ ) {
       if ( el[inol]>=0 && el[inol]<=max_node ) used[el[inol]] = 1;
     }
@@ -991,13 +981,11 @@ static void mesh_convert_quad9_quad6( void )
 {
   long int icontrol=0, ldum=0, dir=0, element=0, max_element=0, max_node=0,
     length=0, nconv=0, el[1+MNOL];
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol,
        VERSION_NORMAL ) ) return;
-  db( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol, &dir, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol, &dir, ldum );
   if ( dir!=-X && dir!=-Y )
     db_error( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol );
   if ( ndim!=2 ) return;
@@ -1007,7 +995,7 @@ static void mesh_convert_quad9_quad6( void )
   if ( max_element<0 || max_node<0 ) return;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-QUAD9 || length!=10 ) continue;
     long int q6[7], len7 = 7;
     q6[0] = -QUAD6;
@@ -1022,7 +1010,7 @@ static void mesh_convert_quad9_quad6( void )
     // clear the shorter record first: db_len finds its end by bisection
     // and a stale tail of the quad9 record would look like valid data
     db_delete_index( ELEMENT, element, VERSION_NORMAL );
-    db( ELEMENT, element, q6, ddum, len7, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, q6, len7 );
     nconv++;
   }
   if ( nconv==0 ) return;
@@ -1041,15 +1029,13 @@ void mesh_convert_tria6_tria3( void )
 {
   long int icontrol=0, ldum=0, swit_yes=-NO, element=0, max_element=0,
     max_node=0, length=0, nconv=0, el[1+MNOL];
-  double ddum[1];
 
   mesh_convert_quad9_quad6(); // same lifecycle, its own control index (6.160)
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_active_index( CONTROL_MESH_CONVERT_TRIA6_TRIA3, icontrol,
        VERSION_NORMAL ) ) return;
-  db( CONTROL_MESH_CONVERT_TRIA6_TRIA3, icontrol, &swit_yes, ddum, ldum,
-    VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_CONVERT_TRIA6_TRIA3, icontrol, &swit_yes, ldum );
   if ( swit_yes!=-YES ) return;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -1057,10 +1043,10 @@ void mesh_convert_tria6_tria3( void )
   if ( max_element<0 || max_node<0 ) return;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     if ( el[0]!=-TRIA6 || length!=7 ) continue;
     long int t3[4] = { -TRIA3, el[1], el[3], el[6] }, len4 = 4;
-    db( ELEMENT, element, t3, ddum, len4, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, t3, len4 );
     nconv++;
   }
   if ( nconv==0 ) return;
@@ -1084,21 +1070,20 @@ void mesh_correct_interfaces( void )
 
 {
   long int swit_yes=-NO, ldum=0, element=0, max_element=0, length=0,
-    element_group=0, nfix=0, idum[1], el[1+MNOL], nw[1+MNOL];
-  double ddum[1], c0[MDIM], c1[MDIM], work[MDIM];
+    element_group=0, nfix=0, el[1+MNOL], nw[1+MNOL];
+  double c0[MDIM], c1[MDIM], work[MDIM];
 
-  db( MESH_CORRECT, 0, &swit_yes, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_CORRECT, 0, &swit_yes, ldum );
   if ( swit_yes!=-YES ) return;
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     long int quad = ( el[0]==-QUAD4 && length==5 ),
       hex = ( el[0]==-HEX8 && length==9 );
     if ( !quad && !hex ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
     // distance from node 1 along xi (node 2), eta (node 3), zeta (node 5)
@@ -1106,9 +1091,9 @@ void mesh_correct_interfaces( void )
     // the order is kept unless another direction is strictly shorter than
     // the interface one (Professional: ties are left as they are)
     double dist[3] = { 0., 0., 0. };
-    db( NODE, el[1], idum, c0, ldum, VERSION_NORMAL, GET );
+    db_get( NODE, el[1], c0, ldum );
     for ( long int k=0; k<ndir; k++ ) {
-      db( NODE, el[other[k]], idum, c1, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, el[other[k]], c1, ldum );
       dist[k] = array_distance( c0, c1, work, ndim );
     }
     open = ndir - 1;
@@ -1126,7 +1111,7 @@ void mesh_correct_interfaces( void )
       nw[1] = el[1]; nw[2] = el[2]; nw[3] = el[5]; nw[4] = el[6];
       nw[5] = el[3]; nw[6] = el[4]; nw[7] = el[7]; nw[8] = el[8];
     }
-    db( ELEMENT, element, nw, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, nw, length );
     nfix++;
   }
   if ( nfix>0 ) mesh_has_changed( VERSION_NORMAL );
@@ -1187,15 +1172,15 @@ void mesh_extrude( long int icontrol )
   long int i=0, inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
     length=0, ldum=0, len3=3, axis=2, nz=0, nn=0, n_int=0, nl=0, ppl=1,
     np=0, nnod=0, nelem=0, has_mid=0, ng=0, nold=0, ns_old=0, ns_new=0,
-    dir=0, idum[1], el[1+MNOL], nodes[MNOL], new_nodes[1+MNOL],
+    dir=0, el[1+MNOL], nodes[MNOL], new_nodes[1+MNOL],
     *n_sub=NULL, *lay_int=NULL, *attached=NULL, *used=NULL, *gtab=NULL,
     *s_old=NULL, *s_new=NULL, *sgroup=NULL;
-  double ddum[1], coords[MDIM], *zv=NULL, *zp=NULL;
+  double coords[MDIM], *zv=NULL, *zp=NULL;
 
   if ( !db_active_index( CONTROL_MESH_EXTRUDE, icontrol, VERSION_NORMAL ) )
     return;
   zv = get_new_dbl( DATA_ITEM_SIZE );
-  db( CONTROL_MESH_EXTRUDE, icontrol, idum, zv, nz, VERSION_NORMAL, GET );
+  db_get( CONTROL_MESH_EXTRUDE, icontrol, zv, nz );
   if ( nz==1 ) {
     // GNU extension (documented GNU usage before F5 T4 U5a): one value
     // extrudes from the 2D plane z 0 to it; the Professional 02-08-2026
@@ -1206,8 +1191,7 @@ void mesh_extrude( long int icontrol )
   n_sub = get_new_int( DATA_ITEM_SIZE );
   for ( i=0; i<n_int; i++ ) n_sub[i] = 1;
   if ( db_active_index( CONTROL_MESH_EXTRUDE_N, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_EXTRUDE_N, icontrol, n_sub, ddum, nn, VERSION_NORMAL,
-      GET );
+    db_get( CONTROL_MESH_EXTRUDE_N, icontrol, n_sub, nn );
     if ( nn<n_int ) {
       pri( "Error: control_mesh_extrude_n needs a value for each interval "
            "of control_mesh_extrude." );
@@ -1222,8 +1206,7 @@ void mesh_extrude( long int icontrol )
   }
   if ( db_active_index( CONTROL_MESH_EXTRUDE_DIRECTION, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_EXTRUDE_DIRECTION, icontrol, &dir, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_EXTRUDE_DIRECTION, icontrol, &dir, ldum );
     if ( dir==-Y ) axis = 1;
     else if ( dir==-Z ) axis = 2;
     else {
@@ -1235,8 +1218,7 @@ void mesh_extrude( long int icontrol )
   long int tria6_to = -PRISM18;
   if ( db_active_index( CONTROL_MESH_EXTRUDE_ELEMENT, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_EXTRUDE_ELEMENT, icontrol, &tria6_to, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_EXTRUDE_ELEMENT, icontrol, &tria6_to, ldum );
     if ( tria6_to!=-PRISM18 && tria6_to!=-PRISM12 ) {
       pri( "Error: control_mesh_extrude_element must be -prism18 or "
            "-prism12." );
@@ -1264,7 +1246,7 @@ void mesh_extrude( long int icontrol )
   long int has_quad9 = 0, has_tria6 = 0;
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, ielem, el, length );
     nnol = length - 1;
     if ( mesh_extrude_source( el[0], nnol ) ) {
       if ( el[0]==-QUAD9 ) has_quad9 = 1;
@@ -1299,8 +1281,7 @@ void mesh_extrude( long int icontrol )
   if ( db_active_index( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW, icontrol,
        VERSION_NORMAL ) ) {
     gtab = get_new_int( DATA_ITEM_SIZE );
-    db( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW, icontrol, gtab, ddum, ng,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_EXTRUDE_ELEMENT_GROUP_NEW, icontrol, gtab, ng );
     if ( ng%(1+n_int)!=0 ) {
       pri( "Error: control_mesh_extrude_element_group_new needs the old "
            "groups and one new group per old group and interval of "
@@ -1313,13 +1294,13 @@ void mesh_extrude( long int icontrol )
   if ( db_active_index( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW,
        icontrol, VERSION_NORMAL ) ) {
     s_new = get_new_int( DATA_ITEM_SIZE );
-    db( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW, icontrol,
-      s_new, ddum, ns_new, VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP_NEW, icontrol,
+      s_new, ns_new );
     if ( db_active_index( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP,
          icontrol, VERSION_NORMAL ) ) {
       s_old = get_new_int( DATA_ITEM_SIZE );
-      db( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP, icontrol,
-        s_old, ddum, ns_old, VERSION_NORMAL, GET );
+      db_get( CONTROL_MESH_EXTRUDE_CONTACTSPRING_ELEMENT_GROUP, icontrol,
+        s_old, ns_old );
     }
     if ( ns_new>1 && ns_old!=ns_new ) {
       pri( "Error: control_mesh_extrude_contact_spring_element_group_new "
@@ -1340,12 +1321,11 @@ void mesh_extrude( long int icontrol )
     if ( ns_new>1 ) {
       for ( ielem=0; ielem<=max_elem; ielem++ ) {
         if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-        db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, ielem, el, length );
         nnol = length - 1;
         if ( !mesh_extrude_source( el[0], nnol ) ) continue;
         long int eg = 0, k = -1;
-        db( ELEMENT_GROUP, ielem, &eg, ddum, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
         if ( !array_member( s_old, eg, ns_old, k ) ) continue;
         for ( inol=0; inol<nnol; inol++ ) {
           inod = el[1+inol];
@@ -1370,21 +1350,19 @@ void mesh_extrude( long int icontrol )
           }
         }
       }
-      db( NODE, new_node, idum, coords, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, new_node, coords, ldum );
       for ( i=ldum; i<3; i++ ) coords[i] = 0.;
       if ( axis==1 ) coords[2] = coords[1];
       coords[axis] = zp[p];
-      db( NODE, new_node, idum, coords, len3, VERSION_NORMAL, PUT );
+      db_put( NODE, new_node, coords, len3 );
       // the plane coordinate also applies to node_start_refined
       // (point_el and the geometry selections read it, BACKLOG C57)
       if ( db_active_index( NODE_START_REFINED, new_node, VERSION_NORMAL ) ) {
-        db( NODE_START_REFINED, new_node, idum, coords, ldum,
-          VERSION_NORMAL, GET );
+        db_get( NODE_START_REFINED, new_node, coords, ldum );
         for ( i=ldum; i<3; i++ ) coords[i] = 0.;
         if ( axis==1 ) coords[2] = coords[1];
         coords[axis] = zp[p];
-        db( NODE_START_REFINED, new_node, idum, coords, len3,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_START_REFINED, new_node, coords, len3 );
       }
     }
   }
@@ -1394,15 +1372,14 @@ void mesh_extrude( long int icontrol )
   long int nspring = 0, max_new = 0;
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, ielem, el, length );
     nnol = length - 1;
     long int name = el[0];
     if ( !mesh_extrude_source( name, nnol ) ) continue;
     for ( inol=0; inol<nnol; inol++ ) nodes[inol] = el[1+inol];
     long int eg = 0, iold = -1;
     if ( gtab!=NULL ) {
-      db( ELEMENT_GROUP, ielem, &eg, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, ielem, &eg, ldum );
       if ( !array_member( gtab, eg, nold, iold ) ) iold = -1;
     }
     long int drop_first = 0;
@@ -1468,8 +1445,7 @@ void mesh_extrude( long int icontrol )
         VERSION_NORMAL );
       if ( iold>=0 ) {
         ldum = 1;
-        db( ELEMENT_GROUP, new_elem, &group_new, ddum, ldum,
-          VERSION_NORMAL, PUT );
+        db_put( ELEMENT_GROUP, new_elem, &group_new, ldum );
       }
       if ( new_elem>max_new ) max_new = new_elem;
     }
@@ -1487,10 +1463,9 @@ void mesh_extrude( long int icontrol )
       long int new_elem = max_new + nspring;
       el[0] = -CONTACTSPRING; el[1] = inod; el[2] = (np-1)*nnod + inod;
       length = 3;
-      db( ELEMENT, new_elem, el, ddum, length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT, new_elem, el, length );
       ldum = 1;
-      db( ELEMENT_GROUP, new_elem, &group_spring, ddum, ldum,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_GROUP, new_elem, &group_spring, ldum );
     }
   }
 
@@ -1501,7 +1476,7 @@ void mesh_extrude( long int icontrol )
   db_max_index( ELEMENT, max_new, VERSION_NORMAL, GET );
   for ( ielem=0; ielem<=max_new; ielem++ ) {
     if ( !db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, ielem, el, length );
     for ( inol=1; inol<length; inol++ ) {
       if ( el[inol]>=0 && el[inol]<=top_node ) used[el[inol]] = 1;
     }
@@ -1573,7 +1548,7 @@ static long int mesh_activate_gravity_selected( long int index,
   if ( db_active_index( MESH_ACTIVATE_GRAVITY_GEOMETRY, index, VERSION_NORMAL ) ) {
     any = 1;
     long int geom[2];
-    db( MESH_ACTIVATE_GRAVITY_GEOMETRY, index, geom, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( MESH_ACTIVATE_GRAVITY_GEOMETRY, index, geom, ldum );
     for ( inod=0; inod<nnol; inod++ ) {
       in_geometry = 0;
       geometry( nodes[inod], ddum, geom, in_geometry, rdum, ddum, rdum,
@@ -1608,11 +1583,11 @@ static void mesh_activate_gravity_range( long int index, double &zmin,
   static thread_local std::vector<double> c_min, c_max, c_time, c_dtime;
   static thread_local std::vector<long int> c_nel;
   long int element=0, max_element=-1, length=0, ldum=0, inol=0, nnol=0,
-    element_group=0, el[1+MNOL], idum[1];
-  double time_current=0., dtime=0., ddum[1];
+    element_group=0, el[1+MNOL];
+  double time_current=0., dtime=0.;
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( (long int) c_min.size()<=index ) {
     c_min.resize( index+1 ); c_max.resize( index+1 );
@@ -1627,11 +1602,10 @@ static void mesh_activate_gravity_range( long int index, double &zmin,
   zmin = DBL_MAX; zmax = -DBL_MAX;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( !mesh_activate_gravity_selected( index, element, element_group,
          nnol, &el[1] ) ) continue;
     for ( inol=0; inol<nnol; inol++ ) {
@@ -1690,20 +1664,19 @@ double mesh_activate_gravity_factor( long int element, long int element_group,
   long int nnol, long int nodes[], double *stiff_factor )
 
 {
-  long int index=0, ldum=0, method=-METHOD2, idum[1];
-  double factor=1., stiff=1., time_current=0., dtime=0., ddum[MDIM];
+  long int index=0, ldum=0, method=-METHOD2;
+  double factor=1., stiff=1., time_current=0., dtime=0.;
 
   if ( stiff_factor ) *stiff_factor = 1.;
   index = mesh_activate_gravity_index( element, element_group, nnol, nodes );
   if ( index<0 ) return 1.;
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ldum );
   double stiff_factor_val = 1.e-6;
-  db( MESH_ACTIVATE_GRAVITY_STIFFNESS_FACTOR, index, idum, &stiff_factor_val,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_STIFFNESS_FACTOR, index, &stiff_factor_val,
+    ldum );
 
   double t_start_el = 0., t_end_el = 0.;
   mesh_activate_gravity_window( index, nnol, nodes, t_start_el, t_end_el );
@@ -1711,8 +1684,7 @@ double mesh_activate_gravity_factor( long int element, long int element_group,
 
   // time_initial: before time_of_birth the element has no gravity
   double time_birth = -DBL_MAX;
-  db( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, idum, &time_birth, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, &time_birth, ldum );
   if ( t_total<time_birth || t_total<t_start_el ) {
     factor = 0.;
     if ( method==-METHOD2 ) stiff = stiff_factor_val;
@@ -1735,25 +1707,21 @@ long int mesh_activate_gravity_active( long int element, double time )
 
 {
   long int index=0, max_index=-1, length=0, ldum=0, element_group=0,
-    method=-METHOD2, idum[1], el[1+MNOL];
-  double ddum[MDIM];
+    method=-METHOD2, el[1+MNOL];
 
   db_max_index( MESH_ACTIVATE_GRAVITY_TIME, max_index, VERSION_NORMAL, GET );
   if ( max_index<0 ) return 1;
   if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) return 1;
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
-  db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get( ELEMENT, element, el, length );
+  db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
   index = mesh_activate_gravity_index( element, element_group, length-1,
     &el[1] );
   if ( index<0 ) return 1;
 
   double time_birth = -DBL_MAX;
-  db( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, idum, &time_birth, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, &time_birth, ldum );
   if ( time<=time_birth ) return 0;
-  db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ldum );
   double t_start_el = 0., t_end_el = 0.;
   mesh_activate_gravity_window( index, length-1, &el[1], t_start_el,
     t_end_el );
@@ -1775,7 +1743,6 @@ long int mesh_activate_gravity_active( long int element, double time )
 long int mesh_activate_gravity_method1_any( void )
 {
   long int index=0, max_index=-1, method=-METHOD2, ldum=0;
-  double ddum[1];
 
   db_max_index( MESH_ACTIVATE_GRAVITY_METHOD, max_index, VERSION_NORMAL, GET );
   for ( index=0; index<=max_index; index++ ) {
@@ -1783,8 +1750,7 @@ long int mesh_activate_gravity_method1_any( void )
          VERSION_NORMAL ) ) continue;
     if ( !db_active_index( MESH_ACTIVATE_GRAVITY_TIME, index,
          VERSION_NORMAL ) ) continue;
-    db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ldum );
     if ( method==-METHOD1 ) return 1;
   }
   return 0;
@@ -1793,22 +1759,19 @@ long int mesh_activate_gravity_method1_any( void )
 long int mesh_activate_gravity_in_calculation( long int element,
   long int element_group, double time )
 {
-  long int index=0, length=0, ldum=0, method=-METHOD2, idum[1],
+  long int index=0, length=0, ldum=0, method=-METHOD2, 
     el[1+MNOL];
-  double ddum[MDIM];
 
   if ( !mesh_activate_gravity_method1_any() ) return 1;
   if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) return 1;
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length );
   index = mesh_activate_gravity_index( element, element_group, length-1,
     &el[1] );
   if ( index<0 ) return 1;
-  db( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_METHOD, index, &method, ldum );
   if ( method!=-METHOD1 ) return 1;
   double time_birth = -DBL_MAX;
-  db( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, idum, &time_birth, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( MESH_ACTIVATE_GRAVITY_TIME_INITIAL, index, &time_birth, ldum );
   if ( time<=time_birth ) return 0;
   double t_start_el = 0., t_end_el = 0.;
   mesh_activate_gravity_window( index, length-1, &el[1], t_start_el,
