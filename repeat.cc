@@ -150,10 +150,10 @@ long int repeat( long int &start_control )
     control_repeat[2], control_repeat_until_item[5],
     *dof_label=NULL;
   double control_repeat_until_tolerance=0., control_repeat_until_value=0.,
-    old_control_repeat_until_value=0., *val=NULL;
+    old_control_repeat_until_value=0.;
+  std::vector<double> val;
 
   dof_label = get_new_int(MUKNWN);
-  val = get_new_dbl(MCALCUL);
   db_get( ICONTROL, 0, &icontrol, ldum );
   if      ( db_active_index( CONTROL_REPEAT, icontrol, VERSION_NORMAL ) ) {
     db_get( CONTROL_REPEAT, icontrol, control_repeat, ldum );
@@ -195,7 +195,8 @@ long int repeat( long int &start_control )
       db_error( CONTROL_REPEAT_UNTIL_ITEM, icontrol );
     }
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
-      db_get( data_item_name, data_item_index, val, length );
+      val = db_get_vec<double>( data_item_name, data_item_index );
+      length = (long int) val.size();
       if ( data_item_number<0 ) {
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
         array_member(dof_label,data_item_number,nuknwn,number);
@@ -204,7 +205,9 @@ long int repeat( long int &start_control )
       }
       else
         number = data_item_number;
-      if ( number>=0 && number<=length ) {
+        // C209 T5: number==length read past the record (an uninitialised
+        // buffer value before); it is an illegal number like the others
+      if ( number>=0 && number<length ) {
         control_repeat_until_value = val[number];
       }
       else
@@ -245,6 +248,5 @@ long int repeat( long int &start_control )
   }
 
   delete[] dof_label;
-  delete[] val;
   return repeat_return;
 }

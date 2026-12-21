@@ -35,11 +35,10 @@ void error( long int task )
     max_post_error_item=0, length=0, ldum=0, 
     post_error_item[3], *dof_label=NULL;
   double post_error_result=0., value=0., post_error_mesh1=0., 
-    post_error_mesh2=0., a=0., b=0., estimated_value=0., 
-    *ddat=NULL;
+    post_error_mesh2=0., a=0., b=0., estimated_value=0.;
+  std::vector<double> ddat;
 
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(MCALCUL);
   db_max_index( POST_ERROR_ITEM, max_post_error_item, VERSION_NORMAL, GET );
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
@@ -50,14 +49,18 @@ void error( long int task )
       data_item_index = post_error_item[1];
       if ( db_type(data_item_name)!=DOUBLE_PRECISION ) 
         db_error( POST_ERROR_ITEM, ipost );
-      if ( db_get_if_exists( data_item_name, data_item_index, ddat, length ) ) {
+      ddat = db_get_vec_if_exists<double>( data_item_name, data_item_index );
+      length = (long int) ddat.size();
+      if ( length>0 ) {
         if ( post_error_item[2]<0 ) {
           array_member(dof_label,post_error_item[2],nuknwn,number);
           if ( length==npuknwn ) number /= nder;
         }
         else
           number = post_error_item[2];
-        if ( number<0 || number>length ) 
+          // C209 T5: number==length read past the record (an uninitialised
+          // buffer value before); it is an illegal number like the others
+        if ( number<0 || number>=length ) 
           db_error( POST_ERROR_ITEM, ipost );
         else
           value = ddat[number];
@@ -95,5 +98,4 @@ void error( long int task )
     }
   }
   delete[] dof_label;
-  delete[] ddat;
 }

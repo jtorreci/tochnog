@@ -1,0 +1,30 @@
+( C209 T5 {2026-12-21}: expected-error test. post_integrate reads value
+  number 2 of node 2, a record with 2 values {0, 1}. Before C209 T5 the
+  number equal to the record length passed the check and read an
+  uninitialised buffer value; now every number outside the record stops.
+  EXPECTED_ERROR: Error detected for data item : post_integrate )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+element_group 1 0
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 10 -ra 1 3 -ra -velx
+bounda_time 10 0.
+bounda_dof 11 1 -vely
+bounda_time 11 0.
+bounda_force 12 -ra 2 4 -ra -velx
+bounda_time 12 5.
+post_integrate 0 -node 2 2
+control_timestep 10 1. 1.
+end_data

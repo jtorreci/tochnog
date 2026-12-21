@@ -64,7 +64,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
     matched=0, is_match=0, *dof_label=NULL,
     *geom_entity=NULL, *node_list=NULL, *order=NULL,
     *ival2=NULL;
-  double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL, *dval=NULL,
+  std::vector<double> dval;
+  double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL,
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
   char filename[MCHAR], str[MCHAR];
   std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
@@ -290,7 +291,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
 
   // write one file per part
   ival2 = get_new_int(DATA_ITEM_SIZE);
-  dval = get_new_dbl(MCALCUL);
   for ( ifile=0; ifile<nfiles; ifile++ ) {
     // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
     // rewritten by every print (the last print stays), values in %.12e
@@ -306,7 +306,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
         if ( vind[ifile]<len ) { value = ival2[vind[ifile]]; have = 1; }
       }
       else {
-        db_get( data_item, inod, dval, len );
+        dval = db_get_vec<double>( data_item, inod );
+        len = (long int) dval.size();
         if ( vind[ifile]<len ) { value = dval[vind[ifile]]; have = 1; }
       }
       if ( !have ) continue; // part beyond the record length: omitted
@@ -330,7 +331,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
   delete[] key;
   delete[] order;
   delete[] ival2;
-  delete[] dval;
 
   if ( swit ) pri( "Out routine PRINT_NODE" );
 }

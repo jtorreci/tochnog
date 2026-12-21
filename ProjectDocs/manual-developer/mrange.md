@@ -21,9 +21,16 @@
   - The define reader (`input_read_string()`) stops at `mstring_limit`
     strings; without `mstring` the limit is `MSTRING-1` and the message is
     the original one (byte-identical).
-- Hardcoded: `MRANGE` 500000 (`tochnog.h`, range buffers in `input.cc`,
-  `bounda.cc`, `data.cc`, `filter.cc`, check in `range.cc`), `MSTRING` 800
-  (`input.cc`, static `define_strings[MDEFINE][MSTRING]`).
+- Hardcoded: `MRANGE` 500000 (`tochnog.h`, checked in `range.cc`
+  `range_test_scan()` / `range_test_expand()`), `MSTRING` 800 (`input.cc`,
+  static `define_strings[MDEFINE][MSTRING]`).
+- Range buffers (C209 T5, 2026-12-21): `range_scan()` and `range_expand()`
+  fill a `std::vector<long int>` that grows with the range (callers
+  `input.cc`, `bounda.cc`, `data.cc`, `filter.cc`, `post.cc`,
+  `rotate3d.cc`); before, every caller allocated `MRANGE` integers (4 MB)
+  per call. The `MRANGE` checks and their messages are unchanged, so raising
+  or removing the limit is now a change of the constant or of the two check
+  functions only.
 - Pending: the run-time expansion of value ranges (`bounda.cc`,
   `data.cc`, `filter.cc`) is checked against `MRANGE` only (BACKLOG C95).
 

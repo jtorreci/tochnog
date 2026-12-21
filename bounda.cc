@@ -157,7 +157,7 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
 // ---------------------------------------------------------------------------
 static void bounda_veln_mpc( long int iboun, long int val[],
   long int use_geom, long int use_range, long int use_all,
-  long int use_node_set, long int integer_range[], long int range_length,
+  long int use_node_set, const long int integer_range[], long int range_length,
   long int bounda_geometry_method, double bounda_normal_vec[] )
 
 {
@@ -595,8 +595,9 @@ void bounda( )
     use_geom=0, swit=0, swit_node=0, bounda_length=0,
     use_range=0, use_all=0, use_node_set=0, ifreq=0, nfreq=0, indx=0, max_node=0,
     bounda_time_file=0, length_bounda_time=0, ldum=0, 
-    *val=NULL, *integer_range=NULL, 
+    *val=NULL, 
     *dof_label=NULL, *dof_type=NULL, *node_bounded=NULL, *node_dormant=NULL;
+  std::vector<long int> integer_range;
   double load=0., time0=0., time1=0., load0=0., load1=0., factor=0.,
     time_current=0., time_total=0., dtime=0., amplitude=0., frequency=0.,
     time_start=0., time_end=0., radius=0., angle_start=0., on_time=0., off_time=0.,
@@ -634,7 +635,6 @@ void bounda( )
   if ( swit ) pri( "In routine BOUNDA" );
 
   val = get_new_int(MBOUNDA);
-  integer_range = get_new_int(MRANGE);
   dof_label = get_new_int(MUKNWN);
   dof_type = get_new_int(MUKNWN);
   long int bounda_time_cap = DATA_ITEM_SIZE;
@@ -1110,9 +1110,10 @@ void bounda( )
             while ( nlist<bounda_length && val[nlist]>=0 ) nlist++;
             if ( nlist>1 ) {
               use_range = 1;
+              integer_range.clear();
               for ( range_length=0; range_length<nlist; range_length++ ) {
                 range_test_expand( range_length );
-                integer_range[range_length] = val[range_length];
+                integer_range.push_back( val[range_length] );
               }
             }
             iu_start = nlist;
@@ -1129,7 +1130,7 @@ void bounda( )
               if ( val[iu_scan]==-VELN ) veln_bounda = 1;
             if ( veln_bounda ) {
               bounda_veln_mpc( iboun, val, use_geom, use_range, use_all,
-                use_node_set, integer_range, range_length,
+                use_node_set, integer_range.data(), range_length,
                 bounda_geometry_method, bounda_normal_vec );
             }
           }
@@ -1708,7 +1709,6 @@ void bounda( )
   mpc_node_apply();
 
   delete[] val;
-  delete[] integer_range;
   delete[] dof_label;
   delete[] dof_type;
   delete[] bounda_time;

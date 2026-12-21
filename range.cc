@@ -55,13 +55,16 @@ static long int range_read_integer( long int echo, char str[], double &d,
   return atoi( str );
 }
 
-void range_scan( long int echo, double d, long int d_is_set, long int ival[], long int &length )
+void range_scan( long int echo, double d, long int d_is_set,
+  std::vector<long int> &ival, long int &length )
 
 {
   long int i=0, from=0, to=0, step=0, ready=0;
   char str[MCHAR];
 
-  ival[0] = -RA;
+  // C209 T5: the scanned words grow the vector; the MRANGE check and its
+  // message are kept (range_test_scan)
+  ival.assign( 1, -RA );
   range_read_word( echo, str, d, d_is_set );
   while ( !ready ) {
     if      ( !strcmp(str,"-from") ) {
@@ -72,24 +75,24 @@ void range_scan( long int echo, double d, long int d_is_set, long int ival[], lo
       to = range_read_integer( echo, str, d, d_is_set );
       if ( from>to )
         range_scan_error( "Error in range, a -from is larger than a -to", NULL );
-      i++; range_test_scan( i ); ival[i] = -FROM;
-      i++; range_test_scan( i ); ival[i] = from;
-      i++; range_test_scan( i ); ival[i] = -TO;
-      i++; range_test_scan( i ); ival[i] = to;
+      i++; range_test_scan( i ); ival.push_back( -FROM );
+      i++; range_test_scan( i ); ival.push_back( from );
+      i++; range_test_scan( i ); ival.push_back( -TO );
+      i++; range_test_scan( i ); ival.push_back( to );
       range_read_word( echo, str, d, d_is_set );
       if ( !strcmp(str,"-step") ) {
         step = range_read_integer( echo, str, d, d_is_set );
         if ( step<=0 )
           range_scan_error( "Error in range, a -step should be larger than 0", str );
-        i++; range_test_scan( i ); ival[i] = -STEP;
-        i++; range_test_scan( i ); ival[i] = step;
+        i++; range_test_scan( i ); ival.push_back( -STEP );
+        i++; range_test_scan( i ); ival.push_back( step );
         range_read_word( echo, str, d, d_is_set );
       }
     }
     else if ( !strcmp(str,"-ra") ) {
       if ( i==0 ) range_scan_error( "Error in range, the range is empty.", NULL );
       i++; range_test_scan( i );
-      ival[i] = -RA;
+      ival.push_back( -RA );
       length = i+1;
       ready = 1;
     }
@@ -97,20 +100,23 @@ void range_scan( long int echo, double d, long int d_is_set, long int ival[], lo
       if ( !string_isinteger( str ) )
         range_scan_error( "Error in range reading", str );
       i++; range_test_scan( i );
-      ival[i] = atoi(str);
+      ival.push_back( atoi(str) );
       range_read_word( echo, str, d, d_is_set );
     }
   }
 
 }
 
-void range_expand( long int ival[], long int integer_range[],
+void range_expand( long int ival[], std::vector<long int> &integer_range,
   long int &length, long int &range_length )
 
 {
 
   long int j=1, i=-1, k=0, from=0, to=0, step=0;
 
+  // C209 T5: the expanded indices grow the vector (no MRANGE buffer); the
+  // MRANGE check and its message are kept (range_test_expand)
+  integer_range.clear();
   while ( ival[j]!=-RA ) {
     if      ( ival[j]==-FROM ) {
         // index ranges are checked by range_scan; value ranges come
@@ -137,12 +143,12 @@ void range_expand( long int ival[], long int integer_range[],
       }
       for ( k=from; k<=to; k+=step ) {
         i++; range_test_expand( i );
-        integer_range[i] = k;
+        integer_range.push_back( k );
       }
     }
     else {
       i++; range_test_expand( i );
-      integer_range[i] = ival[j];
+      integer_range.push_back( ival[j] );
       j++;
     }
   }

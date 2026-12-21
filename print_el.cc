@@ -26,7 +26,8 @@ void print_element( long int data_item_name )
     icontrol=0, test=0, idim=0, inod=0, ok=0, length_print_filter_index=0, 
     length=0, ldum=0, nodes[MNOL], el[1+MNOL], 
     print_filter_index[DATA_ITEM_SIZE], method=-MIDDLE;
-  double dval[MCALCUL], *coord=NULL;
+  double *coord=NULL;
+  std::vector<double> dval;
   char filename[MCHAR], str[MCHAR];
 
   set_swit(-1,-1,"print_element");
@@ -73,7 +74,7 @@ void print_element( long int data_item_name )
             data_item_name, element, ival, CHECK_INDEX );
           if ( test ) {
             if ( db_active_index( data_item_name, element, VERSION_NORMAL ) ) {
-              db_get( data_item_name, element, dval, ldum );
+              dval = db_get_vec<double>( data_item_name, element );
               db_get( ELEMENT, element, el, length );
               nnol = length - 1;
               array_move( &el[1], nodes, nnol );
