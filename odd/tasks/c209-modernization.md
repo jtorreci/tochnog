@@ -63,7 +63,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
 | T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
 | T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | inline | pending | |
-| T14 | S6, S7 | `MSTRING` define strings: per-define growing storage instead of 200 x 800 start-up allocations; `mstring` limit and messages kept | inline | pending | |
+| T14 | S6, S7 | `MSTRING` define strings: per-define growing storage instead of 200 x 800 start-up allocations; `mstring` limit and messages kept | inline | done | see L16 |
 
 Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
@@ -187,4 +187,8 @@ asked before the first commit that crosses the budget.
   cold code, `[DATA_ITEM_SIZE]` stack only in hot code. `MTENDON`, `MCALCUL_ITEM` stay (storage); `SAFETY_SLIP_MPOINT`
   already dynamic storage (cap only); `MSTRING` candidate (160000 start-up allocations).
 - L15 (2026-12-21) owner on the T12 rule and the two new tasks: "si, adelante". T13 and T14 added.
-- Next: T14 (`MSTRING`), then T13.
+- L16 (2026-12-21) T14 on `feat/c209-t14-mstring` (stacked on the T12 docs branch): `define_strings[MDEFINE]` is a
+  `std::vector<std::string>` per define, filled with `push_back`; start-up no longer allocates 200 x 800 `new char[60]`.
+  `mstring_limit` / `MSTRING` check and messages unchanged (tests `mstring1`, `mstring_error1/2` pass). Clean build,
+  suite 1983 OK / 226 runs, audit exit 0, baseline identical on 2181 inputs. Risk: none.
+- Next: T13 (cold code buffers).

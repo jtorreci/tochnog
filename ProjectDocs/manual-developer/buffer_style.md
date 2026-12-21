@@ -40,5 +40,5 @@ or node inside `parallel_sys_routine` loops.
 | `DATA_ITEM_SIZE` (190) | storage stride of 305 records (`data_ptr = data_length*index`), caller-buffer contract, user messages (`database.cc` "reads at most DATA_ITEM_SIZE values", `input.cc:201`, `so.cc:1131`, `rotate3d.cc:395`) | storage stride stays (dense storage, `.dbs`); buffers follow the rule above |
 | `MTENDON` (10) | stored per-element stride of `ELEMENT_TENDON_*`, two hot `[MTENDON]` arrays in `tendons()` | stays (storage, hot) |
 | `SAFETY_SLIP_MPOINT` (10000) | input cap only: storage is resized to the real count (`db_data_length_put`, `safety_slip.cc:909`), buffers already heap | stays as the input cap; removing it accepts larger input (owner decision) |
-| `MSTRING` (800, `input.cc`) | define strings: 200 x 800 `new char[60]` at start-up (160000 allocations, about 9.6 MB) | candidate: per-define growing vectors, `mstring` input limit and messages kept |
+| `MSTRING` (800, `input.cc`) | define strings: 200 x 800 `new char[60]` at start-up (160000 allocations, about 9.6 MB) | done (T14): per-define growing `std::vector<std::string>`, `mstring` input limit and messages kept |
 | `MCALCUL_ITEM` (16) | not a buffer: values of one post_calcul item, growth step of the stored calcul records | stays |

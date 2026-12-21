@@ -32,7 +32,10 @@ long int reading_define=0, using_define=0, idefine=0, ndefine=0, istring=0, defi
 std::ifstream include_file_stream;
 long int include_reading=0;
 long int input_abaqus_switch_global=0;
-char *define_words[MDEFINE], *define_strings[MDEFINE][MSTRING];
+char *define_words[MDEFINE];
+  // strings of each define block, filled as they are read (C209 T14); the
+  // number per block stays limited by mstring_limit / MSTRING
+std::vector<std::string> define_strings[MDEFINE];
 long int reading_arithmetic=0, using_arithmetic=0, iarithmetic=0, narithmetic=0, using_if=0, using_if_not=0;
 double arithmetic_values[MARITHMETIC];
 char *arithmetic_words[MARITHMETIC];
@@ -144,9 +147,7 @@ void input( )
 
   for ( idefine=0; idefine<MDEFINE; idefine++ ) {
     define_words[idefine] = new char[MCHAR_WORDS];
-    for ( istring=0; istring<MSTRING; istring++ ) {
-      define_strings[idefine][istring] = new char[MCHAR_WORDS];
-    }
+    define_strings[idefine].clear();
   }
   for ( iarithmetic=0; iarithmetic<MARITHMETIC; iarithmetic++ ) {
     arithmetic_words[iarithmetic] = new char[MCHAR_WORDS];
@@ -1413,9 +1414,7 @@ void input( )
 
   for ( idefine=0; idefine<MDEFINE; idefine++ ) {
     delete[] define_words[idefine];
-    for ( istring=0; istring<MSTRING; istring++ ) {
-      delete[] define_strings[idefine][istring];
-    }
+    define_strings[idefine].clear();
   }
 
   if ( echo ) date();
@@ -1583,7 +1582,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
             pri( "Else, increase MSTRING in input.cc and recompile." );
           exit(TN_EXIT_STATUS);
         }
-        strcpy( define_strings[ndefine][istring], str );
+        define_strings[ndefine].push_back( str );
         istring++;
         define_nstring[ndefine] = istring;
       }
@@ -1773,11 +1772,11 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     found = apply_if = 0;
     for ( idefine=0; idefine<ndefine; idefine++ ) {
       if ( !strcmp( define_words[idefine], str ) ) {
-        if      ( !strcmp(define_strings[idefine][0],"true" ) ) {
+        if      ( define_strings[idefine][0]=="true" ) {
           found = 1;
           apply_if = 1;
         }
-        else if ( !strcmp(define_strings[idefine][0],"false" ) ) {
+        else if ( define_strings[idefine][0]=="false" ) {
           found = 1;
           apply_if = 0;
         }
@@ -1850,7 +1849,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         strcpy( str, "-" );
       else
         strcpy( str, "" );
-      strcat( str, define_strings[idefine][istring] );           
+      strcat( str, define_strings[idefine][istring].c_str() );           
       istring++;
       if ( istring==define_nstring[idefine] ) {
         using_define = 0;
