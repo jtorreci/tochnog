@@ -209,17 +209,15 @@ void data( long int task, double dtime, double time_current )
     change_dataitem_length=0,
     change_dataitem_time_discrete=-NO, change_dataitem_time_user=0,
     change_dataitem_time_method=0, change_dataitem_geometry[2]={0,0},
-    idum[1], change_dataitem[DATA_ITEM_SIZE], *dof_label=NULL, 
-    *data_delete=NULL, *data_put=NULL, *reset_dof=NULL, *reset_value_dof=NULL;
+    idum[1], *dof_label=NULL, *data_delete=NULL, *data_put=NULL;
   std::vector<long int> integer_range;
   // C209 T5: work record, sized before every read (no MCALCUL buffer)
   std::vector<double> dval;
-  double rdum=0., val=0., ddum[MDIM], *change_dataitem_time=NULL, 
-    *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL, *reset_value_spatial=NULL,
+  double rdum=0., val=0., ddum[MDIM],
+    *coord=NULL, *node_dof=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
 
   dof_label = get_new_int(MUKNWN);
-  change_dataitem_time = get_new_dbl(DATA_ITEM_SIZE);
   db_get( ICONTROL, 0, &icontrol, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 
@@ -752,8 +750,9 @@ void data( long int task, double dtime, double time_current )
     if ( change_dataitem_apply!=-NO ) {
     for ( ichange=0; ichange<=max_change; ichange++ ) {
       if ( db_active_index( CHANGE_DATAITEM, ichange, VERSION_NORMAL ) ) {
-        db_get( CHANGE_DATAITEM, ichange, change_dataitem, ldum );
-        change_dataitem_length = ldum;
+        std::vector<long int> change_dataitem =
+          db_get_vec<long int>( CHANGE_DATAITEM, ichange );
+        change_dataitem_length = change_dataitem.size();
         data_item_name = change_dataitem[0];
         data_item_index = change_dataitem[1];
         // The record is variable length (database.cc CHANGE_DATAITEM):
@@ -772,7 +771,9 @@ void data( long int task, double dtime, double time_current )
           found = 1;
         }
         else {
-          db_get( CHANGE_DATAITEM_TIME, ichange, change_dataitem_time, length );
+          std::vector<double> change_dataitem_time =
+            db_get_vec<double>( CHANGE_DATAITEM_TIME, ichange );
+          length = change_dataitem_time.size();
           change_dataitem_time_discrete = -NO;
           db_get_if_exists( CHANGE_DATAITEM_TIME_DISCRETE, ichange, &change_dataitem_time_discrete, ldum );
           if ( change_dataitem_time_discrete==-YES ) {
@@ -784,7 +785,7 @@ void data( long int task, double dtime, double time_current )
             }
           }
           else {
-            found = table_xy( change_dataitem_time, "CHANGE_DATAITEM_TIME",
+            found = table_xy( change_dataitem_time.data(), "CHANGE_DATAITEM_TIME",
               length, time_current, val );
           }
         }
@@ -934,9 +935,7 @@ void data( long int task, double dtime, double time_current )
   // constant, or depends on another dof (via control_reset_value_dof +
   // control_reset_value_dof_diagram). Method -add or -multiply relative
   // to the current value, or -use to set the value.
-  reset_dof = get_new_int(DATA_ITEM_SIZE);
-  reset_value_dof = get_new_int(DATA_ITEM_SIZE);
-  reset_value_diagram = get_new_dbl(DATA_ITEM_SIZE);
+  std::vector<double> reset_value_diagram;
   reset_value_spatial = get_new_dbl(DATA_ITEM_SIZE);
   db_max_index( CONTROL_RESET_DOF, max_reset, VERSION_NORMAL, GET );
   // control_reset_interface / control_reset_interface_strain (manual
@@ -992,10 +991,11 @@ void data( long int task, double dtime, double time_current )
         if ( ireset!=icontrol &&
              !db_active_index( CONTROL_TIMESTEP, ireset, VERSION_NORMAL ) )
           continue;
-        db_get( CONTROL_RESET_DOF, ireset, reset_dof, ldum );
+        std::vector<long int> reset_dof =
+          db_get_vec<long int>( CONTROL_RESET_DOF, ireset );
         // the record may list SEVERAL dofs (-sigxx -sigyy -sigzz ...);
         // every listed dof gets the reset value.
-        reset_dof_length = ldum;
+        reset_dof_length = reset_dof.size();
         if ( reset_dof_length<1 ) db_error( CONTROL_RESET_DOF, ireset );
         for ( idof_list=0; idof_list<reset_dof_length; idof_list++ ) {
         idof_reset = reset_dof[idof_list];
@@ -1169,8 +1169,9 @@ void data( long int task, double dtime, double time_current )
             reset_value_constant = 0.;
           if ( reset_value_dof_found ) {
             db_get( CONTROL_RESET_VALUE_DOF, ireset, &idof_value, ldum );
-            db_get( CONTROL_RESET_VALUE_DOF_DIAGRAM, ireset,
-              reset_value_diagram, length_diagram );
+            reset_value_diagram =
+              db_get_vec<double>( CONTROL_RESET_VALUE_DOF_DIAGRAM, ireset );
+            length_diagram = reset_value_diagram.size();
           }
           // reset value at a point (node or integration point): constant
           // + dof diagram + spatial distributions, before the -add /
@@ -1187,7 +1188,7 @@ void data( long int task, double dtime, double time_current )
                   }
                   if ( indx_val<0 || indx_val>dofs_length-1 )
                     db_error( CONTROL_RESET_DOF, ireset );
-                  table_xy( reset_value_diagram,
+                  table_xy( reset_value_diagram.data(),
                     "CONTROL_RESET_VALUE_DOF_DIAGRAM", length_diagram,
                     dofs[indx_val], val );
                 }
@@ -1517,12 +1518,8 @@ void data( long int task, double dtime, double time_current )
         }
         }   // end dof list loop
       }
-      delete[] reset_dof;
-      delete[] reset_value_dof;
-      delete[] reset_value_diagram;
       delete[] reset_value_spatial;
 
   delete[] dof_label;
-  delete[] change_dataitem_time;
 
 }

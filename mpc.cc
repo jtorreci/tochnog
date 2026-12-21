@@ -1338,16 +1338,9 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   }
 
   // restricting geometry pairs (geometry entity + index per pair)
-  long int geom_vals[DATA_ITEM_SIZE];
-  long int geom_length = 0;
-  if ( db_active_index( MPC_ELEMENT_GROUP_GEOMETRY, ieg,
-      VERSION_NORMAL ) ) {
-    long int *gvals = db_int( MPC_ELEMENT_GROUP_GEOMETRY, ieg,
-      VERSION_NORMAL );
-    geom_length = db_len( MPC_ELEMENT_GROUP_GEOMETRY, ieg,
-      VERSION_NORMAL );
-    for ( i=0; i<geom_length; i++ ) geom_vals[i] = gvals[i];
-  }
+  std::vector<long int> geom_vals =
+    db_get_vec_if_exists<long int>( MPC_ELEMENT_GROUP_GEOMETRY, ieg );
+  long int geom_length = geom_vals.size();
 
   // options (manual 6.859-6.863)
   long int always = -YES, closest = -NO, coord_geometry = -NO;
@@ -1700,8 +1693,8 @@ static void mpc_geometry_generate( void )
 
   for ( long int ig=0; ig<=max_geom; ig++ ) {
     if ( !db_active_index( MPC_GEOMETRY, ig, VERSION_NORMAL ) ) continue;
-    long int geom_vals[DATA_ITEM_SIZE], geom_len=0;
-    db_get( MPC_GEOMETRY, ig, geom_vals, geom_len );
+    std::vector<long int> geom_vals = db_get_vec<long int>( MPC_GEOMETRY, ig );
+    long int geom_len = geom_vals.size();
     long int method = -METHOD0;
     db_get_if_exists( MPC_GEOMETRY_METHOD, ig, &method, ldum );
     if ( method!=-METHOD0 && method!=-METHOD1 && method!=-METHOD2 )
@@ -1713,8 +1706,8 @@ static void mpc_geometry_generate( void )
     db_get_if_exists( MPC_GEOMETRY_TOLERANCE, ig, &tolerance, ldum );
     if ( tolerance<0. ) db_error( MPC_GEOMETRY_TOLERANCE, ig );
     // the dofs, in the order of the record
-    long int dof_vals[DATA_ITEM_SIZE], dof_len=0, dof_list[MUKNWN], ndof=0;
-    db_get( MPC_GEOMETRY_DOF, ig, dof_vals, dof_len );
+    std::vector<long int> dof_vals = db_get_vec<long int>( MPC_GEOMETRY_DOF, ig );
+    long int dof_len = dof_vals.size(), dof_list[MUKNWN], ndof=0;
     for ( i=0; i<dof_len; i++ ) {
       long int iuknwn = -1;
       if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||
@@ -1726,8 +1719,8 @@ static void mpc_geometry_generate( void )
     long int check[MDIM];
     for ( i=0; i<MDIM; i++ ) check[i] = 1;
     if ( method==-METHOD0 ) {
-      long int sw[DATA_ITEM_SIZE], sw_len=0;
-      db_get( MPC_GEOMETRY_SWITCH, ig, sw, sw_len );
+      std::vector<long int> sw = db_get_vec<long int>( MPC_GEOMETRY_SWITCH, ig );
+      long int sw_len = sw.size();
       if ( sw_len<ndim ) db_error( MPC_GEOMETRY_SWITCH, ig );
       for ( i=0; i<ndim; i++ ) {
         if ( sw[i]!=-YES && sw[i]!=-NO ) db_error( MPC_GEOMETRY_SWITCH, ig );
@@ -1735,9 +1728,9 @@ static void mpc_geometry_generate( void )
       }
     }
 
-    std::vector<long int> first = mpc_geometry_nodes( &geom_vals[0] );
+    std::vector<long int> first = mpc_geometry_nodes( geom_vals.data() );
     std::vector<long int> second;
-    if ( method==-METHOD0 ) second = mpc_geometry_nodes( &geom_vals[2] );
+    if ( method==-METHOD0 ) second = mpc_geometry_nodes( geom_vals.data()+2 );
     std::vector<double> xyz( MDIM*first.size() );
     for ( size_t k=0; k<first.size(); k++ )
       db_get( NODE_START_REFINED, first[k], &xyz[MDIM*k], ldum );
@@ -2494,9 +2487,9 @@ void mesh_truss_distribute_mpc( void )
   db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
   if ( db_active_index( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol,
        VERSION_NORMAL ) ) {
-    long int dof_vals[DATA_ITEM_SIZE];
-    db_get( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol, dof_vals,
-      length );
+    std::vector<long int> dof_vals =
+      db_get_vec<long int>( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol );
+    length = dof_vals.size();
     for ( i=0; i<length; i++ ) {
       long int iuknwn = -1;
       if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||

@@ -47,7 +47,7 @@
 // ---------------------------------------------------------------------------
 static long int bounda_group_type_empty( long int element_group )
 {
-  long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
+  long int itype=0, len_type=0, types[MTYPE];
 
   if ( !db_get_if_exists( GROUP_TYPE, element_group, types, len_type ) || len_type<=0 ) return 0;
   for ( itype=0; itype<len_type; itype++ )
@@ -606,15 +606,14 @@ void bounda( )
     *bounda_time=NULL, *new_node_dof=NULL, 
     *node_dof=NULL, *bounda_sine=NULL, *node_rhside=NULL;
   long int bounda_on_off=0, bounda_until_force=0, bounda_constant=0,
-    bounda_geometry_method=0, bounda_alternate_list[DATA_ITEM_SIZE],
-    bounda_alternate_n=0, iteration=0, bounda_water=0, topres_bounda=0;
+    bounda_geometry_method=0, bounda_alternate_n=0, iteration=0, bounda_water=0, topres_bounda=0;
   double bounda_normal_vec[3], bounda_dof_radial[3],
     bounda_dof_cylindrical[6];
   double bounda_time_increment=0., bounda_time_offset=0., bounda_baseline=0.;
-  // bounda_factor / _parabolic_x: db() writes the stored length (up to
-  // DATA_ITEM_SIZE), only the first 4 / 3 values are used
-  double bounda_factor[DATA_ITEM_SIZE], bounda_factor_px[DATA_ITEM_SIZE],
-    bounda_time_units[2];
+  // bounda_factor / _parabolic_x: the whole record, padded with zeros to
+  // the first 4 / 3 values, which are the ones used
+  std::vector<double> bounda_factor, bounda_factor_px;
+  double bounda_time_units[2];
   // bounda_time_until_data + bounda_time_until_value_minimum (manual
   // Professional 6.40/6.41): reduce the load of the bounda_time record
   // when the monitored data item falls from start to wanted.
@@ -695,9 +694,9 @@ void bounda( )
       if ( swit ) pri( "iboun", iboun );
       // bounda_alternate: in successive iterations, omit one of the
       // listed bounda_dof indices (rotating). Useful for very large runs.
-      bounda_alternate_n = 0;
-      db_get_if_exists( BOUNDA_ALTERNATE, 0, bounda_alternate_list,
-        bounda_alternate_n );
+      std::vector<long int> bounda_alternate_list =
+        db_get_vec_if_exists<long int>( BOUNDA_ALTERNATE, 0 );
+      bounda_alternate_n = bounda_alternate_list.size();
       if ( bounda_alternate_n>0 ) {
         long int jalt=0, skip_bounda=0;
         for ( jalt=0; jalt<bounda_alternate_n; jalt++ ) {
@@ -868,10 +867,11 @@ void bounda( )
       // keep the prescribed dofs constant (bounda_constant)
       db_get_if_exists( BOUNDA_CONSTANT, iboun, &bounda_constant, ldum );
       db_get_if_exists( BOUNDA_TIME_OFFSET, iboun, &bounda_time_offset, ldum );
-      array_set( bounda_factor, 0., 4 );
-      db_get_if_exists( BOUNDA_FACTOR, iboun, bounda_factor, ldum );
-      array_set( bounda_factor_px, 0., 3 );
-      db_get_if_exists( BOUNDA_FACTOR_PARABOLIC_X, iboun, bounda_factor_px, ldum );
+      bounda_factor = db_get_vec_if_exists<double>( BOUNDA_FACTOR, iboun );
+      if ( bounda_factor.size()<4 ) bounda_factor.resize( 4, 0. );
+      bounda_factor_px =
+        db_get_vec_if_exists<double>( BOUNDA_FACTOR_PARABOLIC_X, iboun );
+      if ( bounda_factor_px.size()<3 ) bounda_factor_px.resize( 3, 0. );
       db_get_if_exists( BOUNDA_GEOMETRY_METHOD, iboun, &bounda_geometry_method, ldum );
       array_set( bounda_normal_vec, 0., 3 );
       db_get_if_exists( BOUNDA_NORMAL, iboun, bounda_normal_vec, ldum );
@@ -1240,9 +1240,10 @@ void bounda( )
                       // node-based seepage list
                       if ( db_active_index( GROUNDFLOW_SEEPAGE_NODE, 0,
                           VERSION_NORMAL ) ) {
-                        long int snode[DATA_ITEM_SIZE], lsn=0;
-                        db_get( GROUNDFLOW_SEEPAGE_NODE, 0, snode, lsn );
-                        if ( array_member( snode, inod, lsn, ldum ) ) in_seep = 1;
+                        std::vector<long int> snode =
+                          db_get_vec<long int>( GROUNDFLOW_SEEPAGE_NODE, 0 );
+                        if ( array_member( snode.data(), inod, snode.size(),
+                             ldum ) ) in_seep = 1;
                       }
                       // geometry-based seepage list
                       long int max_seep=0, iseep=0;
@@ -1421,11 +1422,9 @@ void bounda( )
                               VERSION_NORMAL )[0];
                           if ( db_active_index( GROUNDFLOW_PHREATICLEVEL, 0,
                               VERSION_NORMAL ) ) {
-                            long int plen=0;
-                            double phreatic[DATA_ITEM_SIZE];
-                            db_get( GROUNDFLOW_PHREATICLEVEL, 0, phreatic,
-                              plen );
-                            if ( plen>=1 ) wl = phreatic[0];
+                            std::vector<double> phreatic =
+                              db_get_vec<double>( GROUNDFLOW_PHREATICLEVEL, 0 );
+                            if ( !phreatic.empty() ) wl = phreatic[0];
                           }
                           sp = fg[ndim-1] * dens * ( wl - coords_w[ndim-1] );
                           // total pressure factor*sp: the dof is the head

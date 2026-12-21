@@ -511,14 +511,14 @@ static void safety_slip_zone_lines( long int kind, long int idat,
 
 {
   long int index=0, max_index=-1, length=0, has_n=0;
-  double data[DATA_ITEM_SIZE];
 
   db_max_index( idat, max_index, VERSION_NORMAL, GET );
   for ( index=0; index<=max_index; index++ ) {
     if ( !db_active_index( idat, index, VERSION_NORMAL ) ) continue;
     if ( safety_slip_nzone>=SAFETY_SLIP_MZONE ) db_error( idat, index );
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
-    db_get( idat, index, data, length );
+    std::vector<double> data = db_get_vec<double>( idat, index );
+    length = data.size();
     has_n = db_active_index( idat_n, index, VERSION_NORMAL );
     z.kind = kind; z.index = index; z.idat_result = idat_result;
     z.dof_indx = -1; z.grd = NULL;
@@ -531,8 +531,8 @@ static void safety_slip_zone_lines( long int kind, long int idat,
          ( kind==SAFETY_SLIP_COMBINED && z.nvalue%4!=0 ) ||
          ( has_n && 2*z.nvalue!=length ) )
       db_error( idat, index );
-    array_move( data, z.first, z.nvalue );
-    array_move( has_n ? &data[z.nvalue] : data, z.last, z.nvalue );
+    array_move( data.data(), z.first, z.nvalue );
+    array_move( has_n ? &data[z.nvalue] : data.data(), z.last, z.nvalue );
     z.nm = z.nvar; z.nr = 1;
     safety_slip_nzone++;
   }
@@ -611,7 +611,7 @@ static void safety_slip_zone_ellipsoide( void )
 
 {
   long int index=0, max_index=-1, length=0, i=0;
-  double data[DATA_ITEM_SIZE], e[9];
+  double data[24], e[9];
 
   db_max_index( SAFETY_SLIP_ELLIPSOIDE, max_index, VERSION_NORMAL, GET );
   for ( index=0; index<=max_index; index++ ) {
@@ -844,7 +844,7 @@ void safety_slip( void )
   long int icontrol=0, control=-NO, npass=1, ipass=0, izone=0, ivar=0,
     isurface=0, nsurface=0, nevaluated=0, length=0, iset=0, max_set=-1, nset=0, i=0,
     mpoint=1, melement=1, npoint=0, nelement=0,
-    ldum=0, set[DATA_ITEM_SIZE], *surface_index=NULL;
+    ldum=0, *surface_index=NULL;
   double geometry[DATA_ITEM_SIZE+1], e[9], *surface_factor=NULL;
   safety_slip_surface_type s;
 
@@ -957,7 +957,8 @@ void safety_slip( void )
   }
   for ( iset=0; iset<=max_set; iset++ ) {
     if ( !db_active_index( SAFETY_SLIP_SET, iset, VERSION_NORMAL ) ) continue;
-    db_get( SAFETY_SLIP_SET, iset, set, nset );
+    std::vector<long int> set = db_get_vec<long int>( SAFETY_SLIP_SET, iset );
+    nset = set.size();
     long int icritical = -1;
     for ( isurface=0; isurface<nevaluated; isurface++ ) {
       for ( i=0; i<nset; i++ ) {

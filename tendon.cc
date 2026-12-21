@@ -41,24 +41,24 @@ void tendon_distribute( )
    tmp_length_element_tendon_number=0,
    yes_it_is_a_new_intersection=0, 
    sides[MAX_SIDE*MNOL], el[MNOL+1], nodes[MNOL], 
-   element_tendon_number[DATA_ITEM_SIZE], 
-   tmp_element_tendon_number[DATA_ITEM_SIZE], 
+   element_tendon_number[MTENDON], 
+   tmp_element_tendon_number[MTENDON], 
    tendon_split_element[DATA_ITEM_SIZE];
  double length=0., volume=0., tendon_area=0., tendon_length=0., 
    iso_tendon=0., tendon_elasti=0.,
    tendon_stress=0., iso_2d=0.,
    iso_3d[2], work[MDIM], tendon_coord[MDIM], 
    nodei[MDIM], nodej[MDIM], nodek[MDIM], 
-   tendon_vector[MDIM], tmp_vector[MDIM], tendon_split[DATA_ITEM_SIZE],
+   tendon_vector[MDIM], tmp_vector[MDIM], tendon_split[2],
    intersect_coord[2*MDIM], intersect_iso_tendon[2], 
-   tendon[DATA_ITEM_SIZE], 
-   element_tendon_volume[DATA_ITEM_SIZE], 
-   element_tendon_intersections[DATA_ITEM_SIZE], 
-   element_tendon_strain[DATA_ITEM_SIZE],
-   element_tendon_stress[DATA_ITEM_SIZE],
-   tmp_element_tendon_strain[DATA_ITEM_SIZE],
-   tmp_element_tendon_stress[DATA_ITEM_SIZE],
-   element_tendon_direction[DATA_ITEM_SIZE];
+   tendon[2*MDIM+1], 
+   element_tendon_volume[MTENDON], 
+   element_tendon_intersections[MTENDON*2*MDIM], 
+   element_tendon_strain[MTENDON],
+   element_tendon_stress[MTENDON],
+   tmp_element_tendon_strain[MTENDON],
+   tmp_element_tendon_stress[MTENDON],
+   element_tendon_direction[MTENDON*MDIM];
 
  db_max_index( TENDON, max_tendon, VERSION_NORMAL, GET );
  if ( max_tendon>=0 ) {

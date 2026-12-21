@@ -233,29 +233,33 @@ static void post_count_data_volume( void )
 {
   long int i=0, ind=0, imax=0, length=0, ncount=0, idat=0, index=0,
     entry=0, element=0, max_element=0, group=0, ngroup=0,
-    element_empty=-NO, ldum=0, count[DATA_ITEM_SIZE],
-    items[DATA_ITEM_SIZE];
-  double value=0., result=0., volume=0., 
-    factor[DATA_ITEM_SIZE], group_volume[DATA_ITEM_SIZE];
+    element_empty=-NO, ldum=0;
+  double value=0., result=0., volume=0., group_volume[DATA_ITEM_SIZE];
 
-  if ( db_get_if_exists( POST_COUNT, 0, items, ncount ) ) {
+  std::vector<long int> post_count =
+    db_get_vec_if_exists<long int>( POST_COUNT, 0 );
+  ncount = post_count.size();
+  if ( ncount>0 ) {
+    std::vector<long int> count( ncount, 0 );
     for ( i=0; i<ncount; i++ ) {
-      idat = labs( items[i] );
-      count[i] = 0;
+      idat = labs( post_count[i] );
       db_max_index( idat, imax, VERSION_NORMAL, GET );
       for ( index=0; index<=imax; index++ )
         if ( db_active_index( idat, index, VERSION_NORMAL ) ) count[i]++;
     }
-    db_put( POST_COUNT_RESULT, 0, count, ncount );
+    db_put( POST_COUNT_RESULT, 0, count.data(), ncount );
   }
 
   db_max_index( POST_DATA, imax, VERSION_NORMAL, GET );
   for ( ind=0; ind<=imax; ind++ ) {
     if ( !db_active_index( POST_DATA, ind, VERSION_NORMAL ) ) continue;
-    db_get( POST_DATA, ind, items, length );
+    std::vector<long int> items = db_get_vec<long int>( POST_DATA, ind );
+    length = items.size();
     if ( length%3!=0 ) db_error( POST_DATA, ind );
-    long int nfactor = 0;
-    if ( db_get_if_exists( POST_DATA_FACTOR, ind, factor, nfactor ) && nfactor<length/3 ) {
+    std::vector<double> factor =
+      db_get_vec_if_exists<double>( POST_DATA_FACTOR, ind );
+    long int nfactor = factor.size();
+    if ( nfactor>0 && nfactor<length/3 ) {
       pri( "Error: post_data_factor needs a factor for each data item "
         "of post_data." );
       db_error( POST_DATA_FACTOR, ind );
@@ -780,7 +784,7 @@ void post_node_rhside_fixed_free( void )
   long int ipuknwn=0, iuknwn=0, inod=0, max_node=0, length=0, 
     length_unknowntypes=0, number=0, ldum=0, 
     node_bounded[MPUKNWN], dof_principal[MUKNWN], dof_type[MUKNWN],
-    unknowntypes[DATA_ITEM_SIZE], nfixed[MPUKNWN], nfree[MPUKNWN];
+    nfixed[MPUKNWN], nfree[MPUKNWN];
   double tmp=0., mean_fixed=0., mean_free=0., ratio=0.,
     post_node_rhside_ratio=0., post_node_rhside_free[MPUKNWN],
     post_node_rhside_fixed[MPUKNWN], abs_fixed[MPUKNWN], abs_free[MPUKNWN],
@@ -796,14 +800,14 @@ void post_node_rhside_fixed_free( void )
     db_highest_index( NODE_RHSIDE, max_node, VERSION_NORMAL );
     db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
     db_get( DOF_TYPE, 0, dof_type, ldum );
-    db_get_if_exists( POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES, 0, unknowntypes, 
-      length_unknowntypes );
-    if ( length_unknowntypes==0 && materi_velocity ) {
+    std::vector<long int> unknowntypes =
+      db_get_vec_if_exists<long int>( POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES, 0 );
+    if ( unknowntypes.empty() && materi_velocity ) {
       // manual 6.951 (= Professional 02-08-2026): without the record and
       // with materi_velocity initialised only the velocity dofs count
-      unknowntypes[0] = -MATERI_VELOCITY;
-      length_unknowntypes = 1;
+      unknowntypes.push_back( -MATERI_VELOCITY );
     }
+    length_unknowntypes = unknowntypes.size();
     long int ratio_method = 0;
     db_get_if_exists( POST_NODE_RHSIDE_RATIO_METHOD, 0, &ratio_method, ldum );
     if ( ratio_method!=0 && ratio_method!=-POST_NODE_RHSIDE_FREE )
@@ -839,7 +843,7 @@ void post_node_rhside_fixed_free( void )
       iuknwn = ipuknwn*nder;
       if ( dof_principal[iuknwn]<0 ) continue;
       if ( length_unknowntypes>0 &&
-           !array_member(unknowntypes,dof_type[iuknwn],
+           !array_member(unknowntypes.data(),dof_type[iuknwn],
              length_unknowntypes,number) ) continue;
       mean_free = nfree[ipuknwn]>0 ? abs_free[ipuknwn]/nfree[ipuknwn] : 0.;
       mean_fixed = nfixed[ipuknwn]>0 ? abs_fixed[ipuknwn]/nfixed[ipuknwn] : 0.;
@@ -862,8 +866,7 @@ void post_global( void )
     long int ipost=0, npost=0, post_type=0, element=0, max_element=0,
     max_node=0, length=0, global_elements=0, global_nodes=0,
     global_unknown_number=0, element_empty=0, inod=0, ipuknwn=0, iuknwn=0,
-    ldum=0, post_global[DATA_ITEM_SIZE],
-    node_bounded[MUKNWN], dof_principal[MUKNWN];
+    ldum=0, node_bounded[MUKNWN], dof_principal[MUKNWN];
     double element_mass=0., element_strainenergy=0.,
     global_mass=0., global_strainenergy=0.,
     element_volume=0., global_volume=0., 
@@ -871,7 +874,9 @@ void post_global( void )
     global_unknown_average[MUKNWN], global_unknown_min[MUKNWN], node_dof[MUKNWN];
     
     if ( db_active_index( POST_GLOBAL, 0, VERSION_NORMAL ) ) {
-        db_get( POST_GLOBAL, 0, post_global, npost );
+        std::vector<long int> post_global =
+          db_get_vec<long int>( POST_GLOBAL, 0 );
+        npost = post_global.size();
         db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
         if ( max_element>=0 ) {
@@ -1124,15 +1129,15 @@ void post_force_edge_summed_calculate( void )
       if ( name==-QUAD6 && db_active_index( GROUP_INTERFACE, grp,
           VERSION_NORMAL ) ) continue;
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT, ind, VERSION_NORMAL ) ) {
-        long int elt[DATA_ITEM_SIZE], length_elt = 0;
-        db_get( FORCE_ELEMENT_EDGE_ELEMENT, ind, elt, length_elt );
-        if ( !array_member( elt, element, length_elt, ldum ) ) continue;
+        std::vector<long int> elt =
+          db_get_vec<long int>( FORCE_ELEMENT_EDGE_ELEMENT, ind );
+        if ( !array_member( elt.data(), element, elt.size(), ldum ) ) continue;
       }
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind,
           VERSION_NORMAL ) ) {
-        long int gl[DATA_ITEM_SIZE], length_gl = 0;
-        db_get( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind, gl, length_gl );
-        if ( !array_member( gl, grp, length_gl, ldum ) ) continue;
+        std::vector<long int> gl =
+          db_get_vec<long int>( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind );
+        if ( !array_member( gl.data(), grp, gl.size(), ldum ) ) continue;
       }
 
       long int npass = ( name==-QUAD6 ) ? 2 : 1;
@@ -1158,8 +1163,9 @@ void post_force_edge_summed_calculate( void )
         if ( !found ) continue;
         if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind,
             VERSION_NORMAL ) ) {
-          long int ss[DATA_ITEM_SIZE], length_ss = 0, ok_side = 0;
-          db_get( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind, ss, length_ss );
+          std::vector<long int> ss =
+            db_get_vec<long int>( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind );
+          long int length_ss = ss.size(), ok_side = 0;
           for ( i=0; i+1<length_ss; i+=2 )
             if ( ss[i]==element && ss[i+1]==iside+1 ) ok_side = 1;
           if ( !ok_side ) continue;
@@ -1214,14 +1220,15 @@ void post_force_edge_summed_calculate( void )
           // node-level restriction + factor + per-node factor
           if ( db_active_index( FORCE_ELEMENT_EDGE_NODE, ind,
               VERSION_NORMAL ) ) {
-            long int nds[DATA_ITEM_SIZE], length_nds = 0;
-            db_get( FORCE_ELEMENT_EDGE_NODE, ind, nds, length_nds );
-            if ( !array_member( nds, inod, length_nds, ldum ) ) continue;
+            std::vector<long int> nds =
+              db_get_vec<long int>( FORCE_ELEMENT_EDGE_NODE, ind );
+            if ( !array_member( nds.data(), inod, nds.size(), ldum ) ) continue;
           }
           if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind,
               VERSION_NORMAL ) ) {
-            long int en[DATA_ITEM_SIZE], length_en = 0, ok_en = 0;
-            db_get( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind, en, length_en );
+            std::vector<long int> en =
+              db_get_vec<long int>( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind );
+            long int length_en = en.size(), ok_en = 0;
             if ( en[0]==element )
               for ( i=1; i<length_en; i++ )
                 if ( en[i]==inol ) ok_en = 1;
@@ -1231,10 +1238,9 @@ void post_force_edge_summed_calculate( void )
           node_factor = 1.;
           if ( db_active_index( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind,
               VERSION_NORMAL ) ) {
-            long int length_nf = 0;
-            double nf_vals[DATA_ITEM_SIZE];
-            db_get( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind, nf_vals,
-              length_nf );
+            std::vector<double> nf_vals =
+              db_get_vec<double>( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind );
+            long int length_nf = nf_vals.size();
             if ( (long int)nf_vals[0]==element )
               for ( j=0; j+1<length_nf; j++ )
                 if ( j==inol ) node_factor = nf_vals[j+1];

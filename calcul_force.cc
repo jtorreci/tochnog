@@ -289,9 +289,9 @@ void post_calcul_materi_stress_force_validate( void )
   // thickness_switch: one switch per element group (manual 6.917)
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH,
        0, VERSION_NORMAL ) ) {
-    ival = get_new_int(DATA_ITEM_SIZE);
-    db_get( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0, ival,
-      nvalues );
+    std::vector<long int> thickness_switch = db_get_vec<long int>(
+      POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0 );
+    nvalues = thickness_switch.size();
     if ( nvalues!=ngroups ) {
       char str[256], str2[32];
       strcpy( str, "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (" );
@@ -302,17 +302,13 @@ void post_calcul_materi_stress_force_validate( void )
       strcat( str, str2 );
       strcat( str, " given)" );
       pri( str );
-      delete[] ival;
       exit(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
-      value = ival[i];
-      if ( value!=-YES && value!=-NO ) {
-        delete[] ival;
+      value = thickness_switch[i];
+      if ( value!=-YES && value!=-NO )
         db_error( POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0 );
-      }
     }
-    delete[] ival;
   }
 
   // plot_switch: one switch per VECTOR item - 3 in 2D (normal force,
@@ -322,9 +318,9 @@ void post_calcul_materi_stress_force_validate( void )
   // force, shear force and two moments")
   if ( db_active_index( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0,
        VERSION_NORMAL ) ) {
-    ival = get_new_int(DATA_ITEM_SIZE);
-    db_get( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0, ival,
-      nvalues );
+    std::vector<long int> plot_switch = db_get_vec<long int>(
+      POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0 );
+    nvalues = plot_switch.size();
     nforce_items = ( ndim==2 ? 3 : 4 );
     if ( nvalues!=nforce_items ) {
       char str[256], str2[32];
@@ -339,17 +335,13 @@ void post_calcul_materi_stress_force_validate( void )
       strcat( str, str2 );
       strcat( str, " given)" );
       pri( str );
-      delete[] ival;
       exit(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
-      value = ival[i];
-      if ( value!=-YES && value!=-NO ) {
-        delete[] ival;
+      value = plot_switch[i];
+      if ( value!=-YES && value!=-NO )
         db_error( POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0 );
-      }
     }
-    delete[] ival;
   }
 
   // average (default -yes, quad9/hex27 only) and outer (default -no):
@@ -2418,10 +2410,10 @@ void post_element_force_calculate( void )
 
 {
   long int ldum=0, length=0, max_pef=-1, ipef=0, ielem=0,
-    max_elem=-1, inol=0, nnol=0, i=0, idim=0, *el=NULL, node=0,
+    max_elem=-1, inol=0, nnol=0, i=0, idim=0, el[1+MNOL], node=0,
     length_el=0, name=0, element_group=0, igroup=0, ngrp=0,
-    length_grp=0, npol=0, npoint_ip=0, ip=0, c=0, nper[3],
-    ok_node=0, max_node=-1, inod=0, grp_list[DATA_ITEM_SIZE];
+    npol=0, npoint_ip=0, ip=0, c=0, nper[3],
+    ok_node=0, max_node=-1, inod=0;
   double *coord=NULL, *edof=NULL, *values=NULL,
     rdum=0., fac=1., *pef_scratch=NULL,
     coords[MDIM*MNOL], sig_ip[6*MPOINT], iso[3][MPOINT],
@@ -2507,13 +2499,9 @@ void post_element_force_calculate( void )
         node_force[inod*MDIM+idim] = 0.;
 
     // the element group restriction (manual 6.931)
-    ngrp = 0;
-    if ( db_active_index( POST_ELEMENT_FORCE_GROUP, ipef,
-         VERSION_NORMAL ) ) {
-      db_get( POST_ELEMENT_FORCE_GROUP, ipef, grp_list,
-        length_grp );
-      ngrp = length_grp;
-    }
+    std::vector<long int> grp_list =
+      db_get_vec_if_exists<long int>( POST_ELEMENT_FORCE_GROUP, ipef );
+    ngrp = grp_list.size();
 
     // -----------------------------------------------------------------
     // 1D sections (manual Professional 6.929: the partial record
@@ -2580,9 +2568,9 @@ void post_element_force_calculate( void )
           // the element number restriction (manual 6.932)
           if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
                VERSION_NORMAL ) ) {
-            long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-            db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
-              length_nums );
+            std::vector<long int> nums =
+              db_get_vec<long int>( POST_ELEMENT_FORCE_NUMBER, ipef );
+            long int length_nums = nums.size(), ok_num = 0;
             for ( i=0; i<length_nums; i++ )
               if ( nums[i]==ielem ) ok_num = 1;
             if ( !ok_num ) continue;
@@ -2597,7 +2585,6 @@ void post_element_force_calculate( void )
             if ( !ok_grp ) continue;
           }
 
-          el = get_new_int(DATA_ITEM_SIZE);
           db_get( ELEMENT, ielem, el, length_el );
           nnol = length_el - 1;
           name = el[0];
@@ -2612,7 +2599,6 @@ void post_element_force_calculate( void )
 
           // post_element_force_normal -yes (manual 6.935)
           if ( pef_normal==-YES && ( center-mid[0] )*dir_n[0]<0. ) {
-            delete[] el;
             continue;
           }
 
@@ -2678,7 +2664,6 @@ void post_element_force_calculate( void )
             }
             res[0] += share[inol]*contrib;
           }
-          delete[] el;
         }
 
         // 1D result: the normal force only (one value, = the
@@ -2727,9 +2712,9 @@ void post_element_force_calculate( void )
           // the element number restriction (manual 6.932)
           if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
                VERSION_NORMAL ) ) {
-            long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-            db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
-              length_nums );
+            std::vector<long int> nums =
+              db_get_vec<long int>( POST_ELEMENT_FORCE_NUMBER, ipef );
+            long int length_nums = nums.size(), ok_num = 0;
             for ( i=0; i<length_nums; i++ )
               if ( nums[i]==ielem ) ok_num = 1;
             if ( !ok_num ) continue;
@@ -2744,7 +2729,6 @@ void post_element_force_calculate( void )
             if ( !ok_grp ) continue;
           }
 
-          el = get_new_int(DATA_ITEM_SIZE);
           db_get( ELEMENT, ielem, el, length_el );
           nnol = length_el - 1;
           name = el[0];
@@ -2758,7 +2742,6 @@ void post_element_force_calculate( void )
             coords[inol*MDIM+0] = coord[0];
           }
           center /= nnol;
-          delete[] el;
           if ( node_in<0 ) continue;
 
           // post_element_force_normal -yes (manual 6.935): only the
@@ -2868,9 +2851,9 @@ void post_element_force_calculate( void )
       // the element number restriction (manual 6.932)
       if ( db_active_index( POST_ELEMENT_FORCE_NUMBER, ipef,
            VERSION_NORMAL ) ) {
-        long int nums[DATA_ITEM_SIZE], length_nums=0, ok_num=0;
-        db_get( POST_ELEMENT_FORCE_NUMBER, ipef, nums,
-          length_nums );
+        std::vector<long int> nums =
+          db_get_vec<long int>( POST_ELEMENT_FORCE_NUMBER, ipef );
+        long int length_nums = nums.size(), ok_num = 0;
         for ( i=0; i<length_nums; i++ )
           if ( nums[i]==ielem ) ok_num = 1;
         if ( !ok_num ) continue;
@@ -2884,7 +2867,6 @@ void post_element_force_calculate( void )
         if ( !ok_grp ) continue;
       }
 
-      el = get_new_int(DATA_ITEM_SIZE);
       db_get( ELEMENT, ielem, el, length_el );
       nnol = length_el - 1;
       name = el[0];
@@ -2893,7 +2875,6 @@ void post_element_force_calculate( void )
         coord = db_dbl( NODE, node, VERSION_NORMAL );
         for ( i=0; i<ndim; i++ ) coords[inol*MDIM+i] = coord[i];
       }
-      delete[] el;
 
       // post_element_force_normal -yes (manual 6.935): only the
       // elements on the positive side of the section plane (plane
@@ -2965,7 +2946,6 @@ void post_element_force_calculate( void )
       long int pef_struct = ( name==-TRUSS || name==-SPRING1 ||
         name==-SPRING2 || pef_beam || pef_contact );
       if ( pef_iface ) {
-        el = get_new_int(DATA_ITEM_SIZE);
         db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           if ( pef_node_ok[el[1+inol]] ) {
@@ -2973,7 +2953,6 @@ void post_element_force_calculate( void )
             else pef_has_plus = 1;
           }
         }
-        delete[] el;
         continue;
       }
       if ( !pef_tensor && !pef_pol && !pef_struct ) {
@@ -3043,7 +3022,6 @@ void post_element_force_calculate( void )
           }
         }
         double *nm = ( pef_minus ? node_moment_minus : node_moment );
-        el = get_new_int(DATA_ITEM_SIZE);
         db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
@@ -3061,7 +3039,6 @@ void post_element_force_calculate( void )
             else pef_has_plus = 1;
           }
         }
-        delete[] el;
         continue;
       }
 
@@ -3120,7 +3097,6 @@ void post_element_force_calculate( void )
         // Professional's force10: normal=-123.4, shear1=+1000,
         // moment1=-100000 exact with this sign convention)
         double *nf = ( pef_minus ? node_force_minus : node_force );
-        el = get_new_int(DATA_ITEM_SIZE);
         db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
@@ -3131,7 +3107,6 @@ void post_element_force_calculate( void )
             else pef_has_plus = 1;
           }
         }
-        delete[] el;
       }
     }
 
