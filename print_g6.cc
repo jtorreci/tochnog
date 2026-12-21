@@ -76,7 +76,7 @@ long int print_gid_6( long int task, long int icontrol )
 
 {
   long int gid_node=0, gid_element=0,
-    inod=0, element=0, max_node=0, max_element=0, max_group=0, name=0, itype,
+    inod=0, element=0, max_node=0, max_element=0, name=0, itype,
     eltype[MTYPES],
     element_group=0, length=0, idim=0, jdim=0, ipuknwn=0, iuknwn=0,
     icalcul=0, nval=0, ready=0, indx=0, eigen_analysis=0, neigen=0,
@@ -159,9 +159,6 @@ long int print_gid_6( long int task, long int icontrol )
   print_gid_options_get( icontrol, max_node, old_node_numbers,
     max_element_old+2, old_element_numbers );
   print_gid_smooth( max_node, old_node_numbers );
-  db_highest_index( ELEMENT_GROUP, max_group, VERSION_PRINT );
-  //if (max_group<0) return 1;
-  if (max_group<0) max_group=0;
 
   std::vector<double> control_eigen_values =
     db_get_vec_if_exists<double>( CONTROL_EIGEN_VALUES, 0 );
@@ -237,9 +234,12 @@ if(first_time_gid || task==-SEPARATE) {//prints mesh only once
   // group) pair, in type order, then group order, then element number.
   // The elements are sorted into these pairs in one pass; before, every
   // element was read again for each of the MTYPES * (max_group+1) pairs
-  // (max_group is the highest element index with an element_group
+  // (max_group was the highest element index with an element_group
   // record): about 7 * 10^8 database reads for 5389 elements (safety1).
-  // Only the pairs with elements are visited; the output is unchanged.
+  // Only the pairs with elements are visited.
+  // C219 (2026-12-21): every group number is written; before, a group
+  // number above that max_group was left out of the mesh without a
+  // message, while its results were still written to the .flavia.res.
   std::map< std::pair<long int,long int>, std::vector<long int> >
     gid_mesh_elements;
   for ( element=1; element<=max_element; element++ ) {
@@ -249,7 +249,7 @@ if(first_time_gid || task==-SEPARATE) {//prints mesh only once
       db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
     else
       element_group = 0;
-    if ( element_group<0 || element_group>max_group ) continue;
+    if ( element_group<0 ) continue;
     for ( itype=0; itype<MTYPES; itype++ ) {
       if ( el[0]==eltype[itype] ) {
         gid_mesh_elements[ std::make_pair( itype, element_group ) ].

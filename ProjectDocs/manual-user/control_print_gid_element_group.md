@@ -34,6 +34,11 @@ control_print_gid_element_group   10  1
 
 None: same selection as the Professional 02-08-2026.
 
+Every element group is written to the GiD mesh, whatever its number
+(C219, 2026-12-21: before, an element whose group number was larger than
+the highest element number with an `element_group` record was left out of
+the mesh without a message).
+
 ## Tests
 
 `validation-suite/test-2026/`: `control_print_gid_element_group1` (checked by `scripts/build_safe.sh` in a scratch copy).

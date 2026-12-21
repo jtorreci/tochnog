@@ -32,6 +32,13 @@ GiD output options: `control_print_gid_*` (manual Professional 6.295-6.315) and 
 4. Mesh: `MTYPES` 12 (spring2 added); `print_gid_element_selected()` applies
    `_element_group`, `_element_mpc`, `_mesh_activate_gravity -no` and the spring2 switch; `print_coordinates()` takes its
    coordinates from `print_gid_node_coord()` (`_node_type`).
+   One block per (element type, element group) pair, in type order, group order and element
+   order. C209 T15 sorts the elements into these pairs in one pass (`std::map`, one database
+   read per element). C219 (2026-12-21): every group number is written; before, the groups ran
+   from 0 to the highest ELEMENT index with an `element_group` record, so an element of a higher
+   group number was missing from the `.flavia.msh` (its `element_group` result was still in the
+   `.flavia.res`). The Professional 02-08-2026 writes it (one block per type). Test
+   `print_gid_element_group_high1`.
 4b. After the element meshes: `safety_slip_print_gid_mesh()` (slip surfaces) and
    `print_gid_post_point_mesh()` (post points as a Point mesh `PostPoint`, material 1000 +
    index), both numbered after the highest node and element, the post points after the slip

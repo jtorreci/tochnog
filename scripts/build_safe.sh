@@ -5042,6 +5042,11 @@ gid_opt_run print_gid_mesh_activate_gravity1
 [ "$(gid_msh_ids)" = "1 2 3 4 " ] &&
   [ "$(gid_eg_ids)" = "| 1 2 3 4 | 1 2 3 4 | 1 2 3 4 | 1 2 3 4 " ]
 gid_opt_done "global -yes: every element" $?
+# C219 (2026-12-21): a group number above the highest element index with
+# an element_group record is written (element 5, group 7; Professional too)
+gid_opt_run print_gid_element_group_high1
+[ "$(gid_msh_ids)" = "2 3 1 5 4 6 " ]
+gid_opt_done "element 5 of group 7 in the mesh (quad4 group 7 block)" $?
 # F5 T5 U9: bounda_baseline_correction (6.19), _parameters (6.20)
 run_ok "$T2026" bounda_baseline_correction1
 run_ok "$T2026" bounda_baseline_correction2
