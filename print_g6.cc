@@ -39,6 +39,8 @@
 						for Gid 6
 */
 #include "tochnog.h"
+#include <map>
+#include <utility>
 #define MTYPES 12 //In print_g5.cc this is set to 10, so, no trussbeam are printed
                   //spring2 (the 12th): 1 node by default, 2 with control_print_gid_spring2 2
 
@@ -231,25 +233,47 @@ eltype[10]= -TRUSSBEAM;
 eltype[11]= -SPRING2;
 
 if(first_time_gid || task==-SEPARATE) {//prints mesh only once 
-for (itype=0; itype<MTYPES; itype++)
-for (int igroup=0; igroup<=max_group; igroup++)
+  // C209 T15 (2026-12-21): the mesh is written per (element type, element
+  // group) pair, in type order, then group order, then element number.
+  // The elements are sorted into these pairs in one pass; before, every
+  // element was read again for each of the MTYPES * (max_group+1) pairs
+  // (max_group is the highest element index with an element_group
+  // record): about 7 * 10^8 database reads for 5389 elements (safety1).
+  // Only the pairs with elements are visited; the output is unchanged.
+  std::map< std::pair<long int,long int>, std::vector<long int> >
+    gid_mesh_elements;
+  for ( element=1; element<=max_element; element++ ) {
+    if ( !db_active_index( ELEMENT, element, VERSION_PRINT ) ) continue;
+    db_get( ELEMENT, element, el, length, VERSION_PRINT );
+    if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
+      db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
+    else
+      element_group = 0;
+    if ( element_group<0 || element_group>max_group ) continue;
+    for ( itype=0; itype<MTYPES; itype++ ) {
+      if ( el[0]==eltype[itype] ) {
+        gid_mesh_elements[ std::make_pair( itype, element_group ) ].
+          push_back( element );
+        break;
+      }
+    }
+  }
+for ( const auto &gid_mesh : gid_mesh_elements )
 {
+  itype = gid_mesh.first.first;
+  long int igroup = gid_mesh.first.second;
 {
   nmesh=0;
-  for (element=1; element <=max_element; element ++)
+  for ( long int ielement=0; ielement<(long int)gid_mesh.second.size();
+        ielement++ )
   {
-      //Does the element have to be printed?
-     if ( db_active_index(  ELEMENT, element, VERSION_PRINT ) )
+     element = gid_mesh.second[ielement];
      {
       	db_get( ELEMENT, element, el, length, VERSION_PRINT );
       name = el[0];
-      if ( db_active_index( ELEMENT_GROUP, element, VERSION_PRINT ) )
-        db_get( ELEMENT_GROUP, element, &element_group, ldum, VERSION_PRINT );
-      else
-        element_group = 0;
+      element_group = igroup;
       // control_print_gid_element_group, _element_mpc and _spring2
-      if ((name==eltype[itype])&&(element_group==igroup)&&
-          print_gid_element_selected( element, name, element_group,
+      if ( print_gid_element_selected( element, name, element_group,
             length-1, &el[1] ))
       {
 	    element_empty=-NO;

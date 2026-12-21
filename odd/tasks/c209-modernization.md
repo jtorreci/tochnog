@@ -56,6 +56,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T4 | S5 | F1: migrate the remaining modules to the typed layer | inline | done, verified | `563001f` `3e5b689` `ab246e7` `a9cbd40` `6801f86` `20246bd` `a7c44de` `4667c27` |
 | T5 | S5, S6 | F2: dynamic `MCALCUL` generic buffers and `MRANGE` range buffers; limits and messages unchanged | inline | done | see L13 |
 | T6 | S5 | F3: `get_group_data` step values frozen per assembly (measured: an index would not pay off), timing before / after | inline | done | 42f8d9a |
+| T15 | S5 | F3: `print_gid_6` mesh loop (types x groups x elements) sorted in one pass, measured | inline | checking | branch feat/c209-t15-gid-print |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
@@ -228,3 +229,9 @@ asked before the first commit that crosses the budget.
   others within noise. New finding: print_gid_6 is 92 % of safety1 and 20 % of the foundation step (candidate task).
   Docs: manual-developer/hot_paths.md.
 - T6 verifier (risk item 4): no blockers; 47 .dbs byte-identical vs master incl. options_processors 4 and control_dependency_apply switching; pool handoff under pool_mutex gives the happens-before edge.
+- 2026-12-21 T15 ("si, arrancá con print_gid_6"): the GiD mesh loop read every element for each of 12 types x
+  (max_group+1) pairs, max_group being the highest element index with an element_group record; one pass into a
+  (type, group) map, same order. safety1 9.3 -> 0.76 s, GiD files identical; mixed-type probe (tria3, quad4, truss,
+  unsorted groups, -separate) identical. Found C219 (pre-existing): elements with a group number above max_group are
+  not written to the GiD mesh.
+- T15 checks: clean build, suite 1987 OK / 226 runs, baseline identical on 2181 inputs (1518 GiD meshes), foundation first step 24.4 -> 20.1 s with identical GiD files.
