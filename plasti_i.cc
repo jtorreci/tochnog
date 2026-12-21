@@ -308,7 +308,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	double elasti_dt[DATA_ITEM_SIZE], ddum[1]={0};
 	for(int i=0; i<DATA_ITEM_SIZE; i++) elasti_dt[i]=0;
 	long lenght_el=0;
-	long int ldum=0, idum[1]={0};
+	long int ldum=0;
 
 	if(plasti_type==GROUP_MATERI_PLASTI_TSKH) {
 		num_plasti=tskh_std_plasti;
@@ -365,8 +365,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	get_group_data( GROUP_MATERI_PLASTI_INCREMENTAL_MINSUBSTEPS, gr, element, ddum, 
 		      &errorc.min_substeps, ldum, GET_IF_EXISTS );
 	if (db_active_index( GROUP_MATERI_PLASTI_INCREMENTAL_USEMATRIX, gr, VERSION_NORMAL) ) 
-	      db( GROUP_MATERI_PLASTI_INCREMENTAL_USEMATRIX, gr, &vari.usematrix, ddum, ldum, 
-	        VERSION_NORMAL, GET );
+	      db_get( GROUP_MATERI_PLASTI_INCREMENTAL_USEMATRIX, gr, &vari.usematrix, ldum );
 	if (scalar_dabs(options_nonlocal_softvar)>TINY) {
 		//vari.usematrix=-NO;
 		if(!find_local_softvar) vari.nonloc=true;
@@ -391,9 +390,9 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
              gr, VERSION_NORMAL ) ) {
 	     	long int eraserecenthistory=-NO;
 		double time[1]={1};
-		db( GROUP_MATERI_PLASTI_INCREMENTAL_ERASERECENTHISTORY, gr,
-        		&eraserecenthistory, ddum, ldum, VERSION_NORMAL, GET );
-	        db( TIME_CURRENT, 0, idum, time, ldum, VERSION_NORMAL, GET );
+		db_get( GROUP_MATERI_PLASTI_INCREMENTAL_ERASERECENTHISTORY, gr,
+        		&eraserecenthistory, ldum );
+	        db_get( TIME_CURRENT, 0, time, ldum );
 		if(time[0]==0 && eraserecenthistory==-YES) countv[ischem]->plasti->erase_rec_hist();
         }
 
@@ -403,8 +402,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	
 	long int printf;
 	if (db_active_index( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, VERSION_NORMAL) ) {
-	      db( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, &printf, ddum, ldum, 
-	        VERSION_NORMAL, GET );
+	      db_get( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, &printf, ldum );
 	      if ( printf==element && !find_local_softvar) 
 	      {
 		cout<<vari.f;

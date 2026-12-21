@@ -74,7 +74,7 @@ void refine_globally( long int control_refine_globally[4],
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {
       swit_element = swit; swit = swit && set_swit( element, -1, "" );
-      db( ELEMENT, element, el, ddum, length, version, GET );
+      db_get( ELEMENT, element, el, length, version );
       name = el[0];
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       if ( swit ) {
@@ -238,21 +238,21 @@ void refine_globally( long int control_refine_globally[4],
                           for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
                             inod = nodes[inol];
                             h = h_xi[inol_xi] * h_eta[inol_eta] * h_zeta[inol_zeta];
-                            db( NODE, inod, idum, work, ldum, version, GET );
+                            db_get( NODE, inod, work, ldum, version );
                             array_multiply( work, work, h, ndim );
                             array_add( test_coord, work, test_coord, ndim );
-                            db( NODE_START_REFINED, inod, idum, work, 
-                              ldum, version, GET );
+                            db_get( NODE_START_REFINED, inod, work, 
+                              ldum, version );
                             array_multiply( work, work, h, ndim );
                             array_add( test_coord_start_refined, work, 
                               test_coord_start_refined, ndim );
                             if ( nuknwn>0 ) {
-                              db( NODE_DOF_START_REFINED, inod, idum, work, 
-                                ldum, version, GET );
+                              db_get( NODE_DOF_START_REFINED, inod, work, 
+                                ldum, version );
                               array_multiply( work, work, h, nuknwn );
                               array_add( tmp_node_dof_start_refined, work, 
                                 tmp_node_dof_start_refined, nuknwn);
-                              db( NODE_DOF, inod, idum, work, ldum, version, GET );
+                              db_get( NODE_DOF, inod, work, ldum, version );
                               array_multiply( work, work, h, nuknwn );
                               array_add( tmp_node_dof, work, 
                                 tmp_node_dof, nuknwn);

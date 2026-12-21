@@ -70,18 +70,17 @@ static long int mesh_gid_ints( long int idat, long int index, long int ival[] )
 
 {
   long int length=0;
-  double ddum[1];
 
-  db( idat, index, ival, ddum, length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( idat, index, ival, length );
   return length;
 }
 
 static long int mesh_gid_dbls( long int idat, long int index, double dval[] )
 
 {
-  long int length=0, idum[1];
+  long int length=0;
 
-  db( idat, index, idum, dval, length, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( idat, index, dval, length );
   return length;
 }
 
@@ -615,12 +614,10 @@ void mesh_gid_batch( long int icontrol )
 
 {
   long int control_mesh_gid_batch=-NO, ldum=0;
-  double ddum[1];
   char filename[MCHAR], command[MCHAR];
   FILE *fp=NULL;
 
-  db( CONTROL_MESH_GID_BATCH, icontrol, &control_mesh_gid_batch, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_GID_BATCH, icontrol, &control_mesh_gid_batch, ldum );
   if ( control_mesh_gid_batch!=-YES ) return;
 
   mesh_gid_check();

@@ -38,13 +38,13 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
     filter = get_new_int(DATA_ITEM_SIZE);
     integer_range = get_new_int(MRANGE);
     dof_label = get_new_int(MUKNWN);
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     for ( ifil=0; ifil<=max; ifil++ ) {
       if ( db_active_index( PRINT_FILTER, ifil, VERSION_NORMAL ) ) {
         if ( print_filter_index[0]!=-NONE ) {
           if ( print_filter_index[0]==-ALL || 
               array_member(print_filter_index,ifil,length_print_filter_index,ldum) ) {
-            db( PRINT_FILTER, ifil, filter, ddum, filter_length, VERSION_NORMAL, GET );
+            db_get( PRINT_FILTER, ifil, filter, filter_length );
             if ( data_number==filter[0] ) {
               if      ( filter[1]==-ALL ) 
                 length = 1;
@@ -57,13 +57,11 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
                 if ( task==CHECK_INDEX ) {
                   data_class = db_data_class( data_number );
                   if      ( data_class==NODE ) {
-                    node_macro = -NONE; db( NODE_MACRO_GENERATE, index, &node_macro, ddum, ldum, 
-                      VERSION_NORMAL, GET_IF_EXISTS );
+                    node_macro = -NONE; db_get_if_exists( NODE_MACRO_GENERATE, index, &node_macro, ldum );
                     if ( node_macro!=filter[2] ) found = 0;
                   }
                   else if ( data_class==ELEMENT ) {
-                    element_macro = -NONE; db( ELEMENT_MACRO_GENERATE, index, &element_macro, ddum, ldum, 
-                      VERSION_NORMAL, GET_IF_EXISTS );
+                    element_macro = -NONE; db_get_if_exists( ELEMENT_MACRO_GENERATE, index, &element_macro, ldum );
                     if ( element_macro!=filter[2] ) found = 0;
                   }
                   else 
@@ -83,7 +81,7 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
                   }
                   else if ( data_class==ELEMENT ) {
                     if ( db_active_index( ELEMENT, index, VERSION_NORMAL ) ) {
-                      db( ELEMENT, index, el, ddum, length, VERSION_NORMAL, GET );
+                      db_get( ELEMENT, index, el, length );
                       nnol = length - 1; array_move( &el[1], nodes, nnol );
                       all = 1;
                       for ( inol=0; inol<nnol; inol++ ) {

@@ -26,7 +26,7 @@ void adjust_geom( long int geometry_entity[],
   long int element=0, max_element=0, inol=0, nnol=0, inod=0, length=0,
     all_in_geometry=0, some_in_geometry=0, in_geometry=0,
     node_boundary=-YES, swit=0, ldum=0, 
-    idum[1], *nodes=NULL, *el=NULL, *node_in_geometry=NULL;
+    *nodes=NULL, *el=NULL, *node_in_geometry=NULL;
   double rdum=0., ddum[MDIM], coord[MDIM], 
     diff_coord[MDIM], node_start_refined[MDIM], projection[MDIM], 
     normal_dum[MDIM];
@@ -49,7 +49,7 @@ void adjust_geom( long int geometry_entity[],
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) &&
          !db_active_index( ELEMENT_ADJUST, element, VERSION_NORMAL ) ) {
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       some_in_geometry = 0; all_in_geometry = 1; 
       array_set( node_in_geometry, 0., nnol );
@@ -73,17 +73,16 @@ void adjust_geom( long int geometry_entity[],
             geometry( inod, ddum, geometry_entity_edge, in_geometry, rdum, 
               normal_dum, rdum, projection, NODE_START_REFINED, PROJECT_EXACT,
               VERSION_NORMAL );
-            db( NODE_START_REFINED, inod, idum, node_start_refined, 
-              ldum, VERSION_NORMAL, GET );
-            db( NODE, inod, idum, coord, ldum, VERSION_NORMAL, GET );
+            db_get( NODE_START_REFINED, inod, node_start_refined, 
+              ldum );
+            db_get( NODE, inod, coord, ldum );
             array_subtract( projection, node_start_refined, diff_coord, ndim );
             array_add( coord, diff_coord, coord, ndim );
             length = 1; 
-            db( NODE, inod, idum, coord, ndim, VERSION_NORMAL, PUT );
-            db( NODE_START_REFINED, inod, idum, projection, 
-              ndim, VERSION_NORMAL, PUT );
-            db( NODE_BOUNDARY, inod, &node_boundary, ddum, length,
-               VERSION_NORMAL, PUT );
+            db_put( NODE, inod, coord, ndim );
+            db_put( NODE_START_REFINED, inod, projection, 
+              ndim );
+            db_put( NODE_BOUNDARY, inod, &node_boundary, length );
           }
         }
       }

@@ -29,15 +29,15 @@ long int membrane_apply( long int element, long int gr,
 
 {
   long int swit=0, membrane_found=1, membrane=-NO, axisymmetric=-NO, ldum=0;
-  double rdum=0., ddum[1], strain_correction[MDIM*MDIM], rh[2], mat[2*2], inv_mat[2*2], 
+  double rdum=0., strain_correction[MDIM*MDIM], rh[2], mat[2*2], inv_mat[2*2], 
     work[MDIM];
 
       // elastic correction for zero perpendicular stress(es)
-  db( GROUP_MATERI_MEMBRANE, gr, &membrane, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMBRANE, gr, &membrane, ldum );
   if ( membrane==-YES ) {
     swit = set_swit(element,-1, "membrane");
     if ( swit ) pri( "In routine MEMBRANE" );
-    db( GROUP_AXISYMMETRIC, gr, &axisymmetric, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisymmetric, ldum );
     if ( axisymmetric==-YES ) {
       pri( "Error: either use GROUP_MATERI_MEMBRANE or GROUP_AXISYMMETRIC." );
       exit(TN_EXIT_STATUS);

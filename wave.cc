@@ -27,13 +27,13 @@ void wave( long int element, long int gr, long int nnol,
 {
 
   long int swit=0, jdim=0, inol=0, jnol=0, ipuknwn=0, indx=0, 
-    indxi=0, indxj=0, ldum=0, idum[1];
+    indxi=0, indxj=0, ldum=0;
   double tmp=0., c=0., dtime=0.;
 
   swit = set_swit(element,-1,"wave");
   if ( swit ) pri( "In routine WAVE." );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
   get_group_data( GROUP_WAVE_SPEED_OF_SOUND, gr, element,
     new_unknowns, &c, ldum, GET_IF_EXISTS );
 

@@ -60,10 +60,10 @@ void mesh_split( long int version )
   in_geometry_list = get_new_int(1+max_node);
   array_set( in_geometry_list, 1, 1+max_node );
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_SPLIT_ONLY, icontrol, VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_SPLIT_ONLY, icontrol, control_mesh_split_only, ddum, 
-      ldum, version, GET );
+    db_get( CONTROL_MESH_SPLIT_ONLY, icontrol, control_mesh_split_only, 
+      ldum, version );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
         geometry( inod, ddum, control_mesh_split_only, in_geometry, rdum, ddum, rdum,
@@ -82,12 +82,10 @@ void mesh_split( long int version )
   // a -hex27 (the GNU has no -prism18 element: the word is unknown)
   if ( db_active_index( CONTROL_MESH_SPLIT_ELEMENT_FROM, icontrol,
        VERSION_NORMAL ) )
-    db( CONTROL_MESH_SPLIT_ELEMENT_FROM, icontrol, &split_from, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_SPLIT_ELEMENT_FROM, icontrol, &split_from, ldum );
   if ( db_active_index( CONTROL_MESH_SPLIT_ELEMENT_TO, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_SPLIT_ELEMENT_TO, icontrol, &split_to, ddum, ldum,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_SPLIT_ELEMENT_TO, icontrol, &split_to, ldum );
     if ( split_to!=-TET4 && split_to!=-PRISM6 && split_to!=-TET10 ) {
       pri( "Error: control_mesh_split_element_to must be -tet4 or -prism6 "
            "(hex8) or -tet10 (hex27)." );
@@ -97,7 +95,7 @@ void mesh_split( long int version )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {
-      db( ELEMENT, element, el, ddum, length, version, GET );
+      db_get( ELEMENT, element, el, length, version );
       name = el[0];
       nnol = length - 1; array_move( &el[1], nodes, nnol );
       all_in_geometry = 1;

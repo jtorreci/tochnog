@@ -24,16 +24,16 @@ void locate( void )
 
 {
   long int inod=0, max_node=0, idim=0, ldum=0, length=0, swit=0, 
-    idum[1], options_mesh[MDIM], node_mesh[MDIM];
-  double dtime=0., ddum[1], flow[MDIM],
+    options_mesh[MDIM], node_mesh[MDIM];
+  double dtime=0., flow[MDIM],
     *new_node_dof=NULL, *tmp_node=NULL;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( materi_velocity && !materi_displacement && max_node>=0 ) {
     swit = set_swit(-1,-1,"locate");
     if ( swit ) pri( "In routine LOCATE" );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-    db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET);
+    db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+    db_get( OPTIONS_MESH, 0, options_mesh, ldum );
     length = ( max_node + 1 ) * ndim;
     tmp_node = get_new_dbl( length );
     array_set( tmp_node, DBL_MAX, length );

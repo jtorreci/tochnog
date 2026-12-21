@@ -1345,10 +1345,9 @@ long int check_unknown_minimum( char str[], long int min, long int task )
 {
   long int ok=1, iinitia=0, ninitia=0, initialization_value=0,
     initialization_values[DATA_ITEM_SIZE];
-  double ddum[1];
 
-  db( INITIALIZATION_VALUES, 0, initialization_values, ddum, 
-    ninitia, VERSION_NORMAL, GET );
+  db_get( INITIALIZATION_VALUES, 0, initialization_values, 
+    ninitia );
 
   for ( iinitia=0; iinitia<ninitia; iinitia++ ) {
     if ( !strcmp(str,initialization_names[iinitia]) )
@@ -1399,15 +1398,13 @@ void check_updated_linear_displacement( void )
 
 {
   long int igroup=0, max_group=-1, memory=0, ldum=0;
-  double ddum[1];
 
   if ( !materi_displacement ) return;
   db_max_index( GROUP_MATERI_MEMORY, max_group, VERSION_NORMAL, GET );
   for ( igroup=0; igroup<=max_group; igroup++ ) {
     if ( !db_active_index( GROUP_MATERI_MEMORY, igroup, VERSION_NORMAL ) )
       continue;
-    db( GROUP_MATERI_MEMORY, igroup, &memory, ddum, ldum, VERSION_NORMAL,
-      GET );
+    db_get( GROUP_MATERI_MEMORY, igroup, &memory, ldum );
     if ( memory==-UPDATED_LINEAR ) {
       pri( "Warning: group_materi_memory -updated_linear with "
         "materi_displacement is accepted by Tochnog GNU (the Professional "
@@ -1446,24 +1443,22 @@ void check_bounda_time_until_value( void )
 void check_elasti_poisson( void )
 
 {
-  long int igroup=0, max_group=-1, length=1, idum[1], element=0,
+  long int igroup=0, max_group=-1, length=1, element=0,
     max_element=-1, element_group=0, used=0, ldum=0;
-  double poisson=0., ddum[1];
+  double poisson=0.;
 
   db_max_index( GROUP_MATERI_ELASTI_POISSON, max_group, VERSION_NORMAL, GET );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( igroup=0; igroup<=max_group; igroup++ ) {
     if ( !db_active_index( GROUP_MATERI_ELASTI_POISSON, igroup,
         VERSION_NORMAL ) ) continue;
-    db( GROUP_MATERI_ELASTI_POISSON, igroup, idum, &poisson, length,
-      VERSION_NORMAL, GET );
+    db_get( GROUP_MATERI_ELASTI_POISSON, igroup, &poisson, length );
     if ( !( poisson==0.5 || poisson==1. || poisson==-1. ) ) continue;
     used = 0;
     for ( element=0; element<=max_element && !used; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       if ( element_group==igroup ) used = 1;
     }
     if ( used ) {
@@ -1480,7 +1475,6 @@ void check_element_node( long int check_element_node_switch )
   // check that elements do not have duplicate nodes
   long int ielem=0, max_elem=0, inol=0, jnol=0, nnol=0, length=0,
     *el=NULL;
-  double ddum[1];
 
   if ( check_element_node_switch==-NO ) return;
 
@@ -1490,7 +1484,7 @@ void check_element_node( long int check_element_node_switch )
   el = get_new_int(1+MNOL);
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
-      db( ELEMENT, ielem, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, ielem, el, length );
       nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) {
         for ( jnol=inol+1; jnol<nnol; jnol++ ) {
