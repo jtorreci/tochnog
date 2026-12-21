@@ -30,12 +30,15 @@ post_node 1 -node_rhside -average -ra 1 2 -ra
 
 ## Differences with the Professional version
 
-- `-node_rhside -moment` (C220, open): the GNU gives the moment around
-  the origin, as the Professional manual states, for any node set. The
-  Professional 02-08-2026 accepts `-moment` only with
+- `-node_rhside -moment` (C220, class D): the GNU gives the moment
+  around the origin, as the Professional manual states, for any node
+  set. The Professional 02-08-2026 accepts `-moment` only with
   `-geometry_circle` / `-geometry_point` and gives a different value
   (apparently around the circle centre); see
-  `DIVERGENCES-PROFESSIONAL.md` C220-POST-NODE-MOMENT.
+  `DIVERGENCES-PROFESSIONAL.md` C220-POST-NODE-MOMENT. For the moment
+  around another point P, take the resultant R of the same nodes with
+  `-node_rhside -sum` and use M_P = M_O - (x_P R_y - y_P R_x)
+  (3D: M_P = M_O - r_P x R).
 
 - `-node_rhside -sum` on a model with `materi_strain_total`: equal to
   the Professional 02-08-2026 in every component since C182

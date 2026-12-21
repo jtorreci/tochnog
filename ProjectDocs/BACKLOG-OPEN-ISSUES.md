@@ -4770,9 +4770,14 @@ Original report:
 - **Reading of the Professional values** (not confirmed): moment around
   the circle centre with the absolute value of each nodal moment (four
   nodes: 4 x 0.5729; two nodes: 2 x 0.5729).
-- **To decide** (owner): keep the manual's moment (class A or D) or probe
-  further and follow the Professional (centre of the circle or point,
-  geometry restriction).
+- **Decision** (owner, 2026-12-21): "en principio sí. Creo que lo ideal sería calcular el momento respecto a un punto o nodo dado, pero eso cambiaría la sintaxis. En todo caso, si calculamos el momento respecto al origen y tenemos la resultante, podemos calcular el momento en cualquier otro punto".
+  The GNU keeps the manual's moment around the origin for any node set;
+  class D row C220-POST-NODE-MOMENT (the Professional contradicts its
+  manual). The moment around a point P follows from the origin moment
+  and the resultant R of the same nodes (`-node_rhside -sum`):
+  M_P = M_O - (x_P R_y - y_P R_x) (3D: M_P = M_O - r_P x R).
+- **Not done**: a moment around a given point or node (new syntax);
+  revisit only if a model needs it.
 
 ### C213. `post_node -node_rhside -moment` reads before the record (C209 T3 verifier, 2026-12-21) â€” RESOLVED 2026-12-21
 
@@ -6300,7 +6305,7 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
-| C220 | C213 Professional probe (2026-12-21) | OPEN: the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); owner decision |
+| C220 | C213 Professional probe (2026-12-21) | DECIDED 2026-12-21 (class D, GNU keeps the manual): the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); moment around another point = M_O - r_P x R |
 | C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
 | C211 | HSHIS-SHARED-NODE verifier (2026-12-19) | RESOLVED 2026-12-20: after `control_restart` the rebuilt elastic element took the shared node's hshis increment as its own; `elem.cc` starts hshis at the step-start value; shared node = mean (test `hardsoil_restart_shared_node1`) | LOW | small |

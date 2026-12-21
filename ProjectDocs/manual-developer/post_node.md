@@ -34,8 +34,9 @@ equal with and without derivatives, 2.29166666667),
 
 ## Pending
 
-- C220: the Professional's `-moment` (circle / point only, other value)
-  is not decided.
+- C220 (decided 2026-12-21, class D): the GNU keeps the manual moment
+  around the origin; a moment around a given point or node would need
+  new syntax and is not planned (M_P = M_O - r_P x R covers it).
 
 - A node number 0 (`post_node[2]>0` test) falls through to the geometry
   branch; not probed.
