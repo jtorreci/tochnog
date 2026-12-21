@@ -106,7 +106,7 @@ static void interface_orient_normal( long int element, long int nodes[],
 {
   long int ns1 = ( nnol==2 ) ? 1 : nnol/2, inol=0, idim=0, iside=0,
     iel=0, jnol=0, ldum=0, idum[1];
-  double d[MDIM], xs[2][MDIM], ddum[1];
+  double d[MDIM], xs[2][MDIM];
 
   array_set( d, 0., MDIM );
   for ( iside=0; iside<2; iside++ ) {
@@ -127,9 +127,9 @@ static void interface_orient_normal( long int element, long int nodes[],
       long int e = node_element[iel], gr = 0, length_el = 0, found = 1;
       if ( e==element || !db_active_index( ELEMENT, e, VERSION_NORMAL ) )
         continue;
-      db( ELEMENT_GROUP, e, &gr, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, e, &gr, ldum );
       if ( db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, e, el, ddum, length_el, VERSION_NORMAL, GET );
+      db_get( ELEMENT, e, el, length_el );
       for ( inol=0; inol<ns1 && found; inol++ ) {
         found = 0;
         for ( jnol=1; jnol<length_el; jnol++ )
@@ -222,7 +222,7 @@ void interface_element( long int element, long int name,
     nnol=4, ns1=2, mc_active=0, memory=-UPDATED_LINEAR, idum[1],
     axisymmetric=-NO;
   double damping_iface=0.;
-  double dtime=0., kn=0., kt1=0., kt2=0., tmp=0., ddum[1],
+  double dtime=0., kn=0., kt1=0., kt2=0., tmp=0., 
     normal[MDIM], tangent[MDIM], tangent2[MDIM], du[MDIM],
     du_norm=0., du_tang=0., du_tang2=0., stress_normal=0., stress_shear=0.,
     stress_shear2=0., strain_normal=0.,
@@ -242,10 +242,9 @@ void interface_element( long int element, long int name,
   // interface9): the interface is a ring of radius r; the nodal force and
   // stiffness carry the physical weight 2*pi*r (the same pattern as
   // area.cc / elem.cc). The radius is the radial coordinate of the pair.
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
 
   // group parameters
   // ddum3 MUST be zeroed: with GET_IF_EXISTS on a missing record db() does
@@ -286,20 +285,19 @@ void interface_element( long int element, long int name,
   // interface12: kn=1, kt=0.5, d=1, loads -1/6,-2/3,-1/6 -> all three
   // top nodes reach disy=-0.5 exactly (the damping equalizes the nodal
   // response of the quadratic interface).
-  db( GROUP_INTERFACE_DAMPING, element_group, idum, &damping_iface, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_INTERFACE_MATERI_PLASTI_TENSION_DIRECT, element_group, idum,
-    &tension_limit, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_INTERFACE_MATERI_RESIDUAL_STIFFNESS, element_group, idum,
-    &residual_factor, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_INTERFACE_DAMPING, element_group, &damping_iface, ldum );
+  db_get_if_exists( GROUP_INTERFACE_MATERI_PLASTI_TENSION_DIRECT, element_group,
+    &tension_limit, ldum );
+  db_get_if_exists( GROUP_INTERFACE_MATERI_RESIDUAL_STIFFNESS, element_group,
+    &residual_factor, ldum );
 
   // memory model (Fase 3, group_interface_materi_memory): -updated_linear
   // (default) recomputes the interface normal/tangent from the current
   // (deformed) configuration each step; -total_linear uses the time-0
   // reference geometry (NODE_START_REFINED), so the interface keeps its
   // original orientation (elem.cc pattern: TOTAL_LINEAR -> fixed reference).
-  db( GROUP_INTERFACE_MATERI_MEMORY, element_group, &memory, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_INTERFACE_MATERI_MEMORY, element_group, &memory,
+    ldum );
   if ( memory!=-UPDATED_LINEAR && memory!=-TOTAL_LINEAR )
     db_error( GROUP_INTERFACE_MATERI_MEMORY, element_group );
 
@@ -307,7 +305,7 @@ void interface_element( long int element, long int name,
   long int length_el=0, *el=NULL;
   el = get_new_int(MAXIMUM_NODE+1);
   nodes = get_new_int(MAXIMUM_NODE);
-  db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length_el );
   array_move( &el[1], nodes, length_el-1 );
 
   // element type: 2D interface is a quadrilateral (converted bar2);
@@ -709,8 +707,8 @@ void interface_element( long int element, long int name,
     long int ln = ns1;
     double *hist = get_new_dbl( ns1 );
     array_set( hist, 0., ns1 );
-    if ( db( ELEMENT_INTERFACE_STRAIN_NORMAL, element, idum, hist,
-        ln, VERSION_NORMAL, GET_IF_EXISTS ) && ln>0 ) {
+    if ( db_get_if_exists( ELEMENT_INTERFACE_STRAIN_NORMAL, element, hist,
+        ln ) && ln>0 ) {
       for ( inol=0; inol<ns1; inol++ ) {
         strain_normal_ip[inol] = hist[inol];
         strain_normal_old_ip[inol] = hist[inol];
@@ -738,8 +736,8 @@ void interface_element( long int element, long int name,
     long int ln = ns1;
     double *hist = get_new_dbl( ns1 );
     array_set( hist, 0., ns1 );
-    if ( db( ELEMENT_INTERFACE_FORCE_NORM, element, idum, hist,
-        ln, VERSION_NORMAL, GET_IF_EXISTS ) && ln>0 ) {
+    if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_NORM, element, hist,
+        ln ) && ln>0 ) {
       for ( inol=0; inol<ns1; inol++ ) force_norm_ip[inol] = hist[inol];
     }
     delete[] hist;
@@ -760,8 +758,8 @@ void interface_element( long int element, long int name,
   for ( inol=0; inol<ns1; inol++ ) strain_eff_ip[inol] = strain_normal_ip[inol];
   if ( condif_temperature ) {
     double alpha_n = 0., t_side1 = 0., t_side2 = 0.;
-    if ( db( GROUP_INTERFACE_MATERI_EXPANSION_NORMAL, element_group, idum,
-        &alpha_n, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( GROUP_INTERFACE_MATERI_EXPANSION_NORMAL, element_group,
+        &alpha_n, ldum ) ) {
       double t1_old = 0., t2_old = 0.;
       for ( inol=0; inol<ns1; inol++ ) {
         t_side1 += new_dof[inol*nuknwn+temp_indx];
@@ -806,16 +804,16 @@ void interface_element( long int element, long int name,
     long int ln = ns1;
     double *hist = get_new_dbl( ns1 );
     array_set( hist, 0., ns1 );
-    if ( db( ELEMENT_INTERFACE_FORCE_TANG, element, idum, hist,
-        ln, VERSION_NORMAL, GET_IF_EXISTS ) && ln>0 ) {
+    if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG, element, hist,
+        ln ) && ln>0 ) {
       for ( inol=0; inol<ns1; inol++ ) f_t_old_ip[inol] = hist[inol];
     }
     delete[] hist;
     if ( ndim==3 ) {
       hist = get_new_dbl( ns1 );
       array_set( hist, 0., ns1 );
-      if ( db( ELEMENT_INTERFACE_FORCE_TANG2, element, idum, hist,
-          ln, VERSION_NORMAL, GET_IF_EXISTS ) && ln>0 ) {
+      if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG2, element, hist,
+          ln ) && ln>0 ) {
         for ( inol=0; inol<ns1; inol++ ) f_t2_old_ip[inol] = hist[inol];
       }
       delete[] hist;
@@ -845,10 +843,8 @@ void interface_element( long int element, long int name,
   // interface_gap_apply -no (manual Professional 6.796): any
   // group_interface_gap is ignored (the default gap 0 applies)
   long int interface_gap_apply=-YES;
-  db( INTERFACE_GAP_APPLY, 0, &interface_gap_apply, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  if ( interface_gap_apply==-NO || !db( GROUP_INTERFACE_GAP, element_group,
-      idum, &gap, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+  db_get_if_exists( INTERFACE_GAP_APPLY, 0, &interface_gap_apply, ldum );
+  if ( interface_gap_apply==-NO || !db_get_if_exists( GROUP_INTERFACE_GAP, element_group, &gap, ldum ) )
     gap = 0.;
   // C140 (2026-12-03): the interface opens only when the normal strain
   // exceeds the gap by more than 1.e-12, as the Professional 02-08-2026
@@ -1132,10 +1128,8 @@ void interface_element( long int element, long int name,
       VERSION_NORMAL );
     double gitpt[2] = { 0., 0. }, dens_w=0., grav[MDIM];
     if ( has_crack ) {
-      db( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group,
-        idum, gitpt, ldum, VERSION_NORMAL, GET );
-      db( GROUNDFLOW_DENSITY, 0, idum, &dens_w, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get( GROUP_INTERFACE_GROUNDFLOW_TOTAL_PRESSURE_TENSION, element_group, gitpt, ldum );
+      db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens_w, ldum );
       force_gravity_calculate( grav );
     }
     // pore pressure and height of the facing pairs, then of the points
@@ -1249,20 +1243,20 @@ void interface_element( long int element, long int name,
   // Mohr-Coulomb and the next step's cumulative trial)
   {
     long int ln = ns1;
-    db( ELEMENT_INTERFACE_STRAIN_NORMAL, element, idum, strain_normal_ip,
-      ln, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_STRAIN_NORMAL, element, strain_normal_ip,
+      ln, VERSION_NEW );
     // the accumulated contact normal stress of the closed phase (see the
     // per-IP block); zeroed while open, remembered by
     // control_reset_interface_strain (data.cc)
-    db( ELEMENT_INTERFACE_FORCE_NORM, element, idum, force_norm_ip,
-      ln, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_FORCE_NORM, element, force_norm_ip,
+      ln, VERSION_NEW );
     // the history holds the CLAMPED tangential force (F4 T6d C52): the
     // next step's trial starts from it, so a reversal unloads elastically
     db( ELEMENT_INTERFACE_FORCE_TANG, element, idum, f_t_ip,
       ln, VERSION_NEW, PUT );
     if ( ndim==3 )
-      db( ELEMENT_INTERFACE_FORCE_TANG2, element, idum, f_t2_ip,
-        ln, VERSION_NEW, PUT );
+      db_put( ELEMENT_INTERFACE_FORCE_TANG2, element, f_t2_ip,
+        ln, VERSION_NEW );
   }
 
   // output records (Professional compatibility, verified against .dbs of
@@ -1320,8 +1314,8 @@ void interface_element( long int element, long int name,
            db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
              VERSION_NORMAL )==n_intpnt*nval ) {
         ln_old = n_intpnt * nval;
-        db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain_old,
-          ln_old, VERSION_NORMAL, GET );
+        db_get( ELEMENT_INTERFACE_INTPNT_STRAIN, element, rec_strain_old,
+          ln_old );
       }
     }
     array_set( avg_stress, 0., nval );
@@ -1377,40 +1371,36 @@ void interface_element( long int element, long int name,
     // VERSION_NEW (t+dt) keeps the record current for the next step's loop.
     db( ELEMENT_INTERFACE_INTPNT_STRESS, element, idum, rec_stress,
       ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_STRESS, element, idum, rec_stress,
-      ldum, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_INTPNT_STRESS, element, rec_stress,
+      ldum, VERSION_NEW );
     // C152: the accumulated strain only in VERSION_NEW (VERSION_NORMAL
     // holds the step start, read above; step close promotes NEW), so
     // every iteration of the step adds its increment to the same base
     db( ELEMENT_INTERFACE_INTPNT_STRAIN, element, idum, rec_strain,
       ldum, VERSION_NEW, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, element, idum,
-      rec_strain_inc, ldum, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_INTPNT_STRAIN_INCREMENT, element,
+      rec_strain_inc, ldum, VERSION_NEW );
     // tension_status: one INTEGER value per integration point. It is PUT
     // from the long int array (C48, F4 T10: the old code filled a double
     // buffer and PUT idum[1] with length n_intpnt, so the stored statuses
     // were read from the stack and changed from run to run).
     ldum = n_intpnt;
-    db( ELEMENT_INTERFACE_INTPNT_MATERI_TENSION_STATUS, element, rec_status,
-      ddum, ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_MATERI_TENSION_STATUS, element, rec_status,
-      ddum, ldum, VERSION_NEW, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_GAP_STATUS, element, rec_gap_status,
-      ddum, ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_GAP_STATUS, element, rec_gap_status,
-      ddum, ldum, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_INTPNT_MATERI_TENSION_STATUS, element, rec_status, ldum );
+    db_put( ELEMENT_INTERFACE_INTPNT_MATERI_TENSION_STATUS, element, rec_status, ldum, VERSION_NEW );
+    db_put( ELEMENT_INTERFACE_INTPNT_GAP_STATUS, element, rec_gap_status, ldum );
+    db_put( ELEMENT_INTERFACE_INTPNT_GAP_STATUS, element, rec_gap_status, ldum, VERSION_NEW );
     ldum = n_intpnt * 9;
-    db( ELEMENT_INTERFACE_INTPNT_DIRECTION, element, idum, rec_direction,
-      ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_INTPNT_DIRECTION, element, idum, rec_direction,
-      ldum, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_INTPNT_DIRECTION, element, rec_direction,
+      ldum );
+    db_put( ELEMENT_INTERFACE_INTPNT_DIRECTION, element, rec_direction,
+      ldum, VERSION_NEW );
     ldum = nval;
-    db( ELEMENT_INTERFACE_STRESS_AVERAGE, element, idum, avg_stress,
-      ldum, VERSION_NORMAL, PUT );
-    db( ELEMENT_INTERFACE_STRESS_AVERAGE, element, idum, avg_stress,
-      ldum, VERSION_NEW, PUT );
-    db( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, idum, avg_strain,
-      ldum, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTERFACE_STRESS_AVERAGE, element, avg_stress,
+      ldum );
+    db_put( ELEMENT_INTERFACE_STRESS_AVERAGE, element, avg_stress,
+      ldum, VERSION_NEW );
+    db_put( ELEMENT_INTERFACE_STRAIN_AVERAGE, element, avg_strain,
+      ldum, VERSION_NEW );
     delete[] rec_strain_inc; delete[] rec_strain_old;
     delete[] rec_stress; delete[] rec_strain; delete[] rec_status;
     delete[] avg_stress; delete[] avg_strain;
@@ -1441,10 +1431,10 @@ void interface_element( long int element, long int name,
   if ( groundflow_pressure ) {
     double pe_iface = 0., C_iface = 0.;
     long int has_pe = 0, has_C = 0;
-    has_pe = db( GROUP_INTERFACE_GROUNDFLOW_PERMEABILITY, element_group, idum,
-      &pe_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    has_C  = db( GROUP_INTERFACE_GROUNDFLOW_CAPACITY, element_group, idum,
-      &C_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    has_pe = db_get_if_exists( GROUP_INTERFACE_GROUNDFLOW_PERMEABILITY, element_group,
+      &pe_iface, ldum );
+    has_C  = db_get_if_exists( GROUP_INTERFACE_GROUNDFLOW_CAPACITY, element_group,
+      &C_iface, ldum );
     if ( has_pe || has_C ) {
       // storage term on the pressure dofs of the interface nodes (lumped)
       // (K04 ground9, 2026-10-06): per unit length/area like the
@@ -1517,14 +1507,14 @@ void interface_element( long int element, long int name,
   // material conductivity.
   if ( condif_temperature ) {
     double k_iface = 0.;
-    if ( db( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group, idum,
-        &k_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS ) && name==-PRISM12 ) {
+    if ( db_get_if_exists( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group,
+        &k_iface, ldum ) && name==-PRISM12 ) {
       interface_pair_coupling( n_ip, w_ip, nip, npair, iface_measure,
         k_iface, temp_indx, new_dof, old_dof, 0, element_rhside,
         element_lhside, element_matrix );
     }
-    else if ( db( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group, idum,
-        &k_iface, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    else if ( db_get_if_exists( GROUP_INTERFACE_CONDIF_CONDUCTIVITY, element_group,
+        &k_iface, ldum ) ) {
       long int ns1 = nnol/2;
       for ( inol=0; inol<ns1; inol++ ) {
         long int jn1 = inol*npuknwn + temp_indx/nder;
@@ -1579,13 +1569,12 @@ static void interface_copy_node_dbl( long int idat, long int from,
   long int to )
 
 {
-  long int idum[1];
 
   long int len = db_len( idat, from, VERSION_NORMAL );
   if ( len<1 ) return;
   double *buf = get_new_dbl( len );
   array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
-  db( idat, to, idum, buf, len, VERSION_NORMAL, PUT );
+  db_put( idat, to, buf, len );
   delete[] buf;
 }
 
@@ -1661,8 +1650,8 @@ void interface_convert( long int icontrol )
   long int element=0, max_element=0, max_element_c=0, i=0, j=0, jnod=0,
     name=0, length=0, ldum=0, swit=0, element_group=0,
     max_node=0, length_convert_groups=0, found=0, nconv=0,
-    idum[1], *el=NULL, *convert_groups=NULL;
-  double ddum[1], coord[MDIM], normal[MDIM], tangent[MDIM], shift=0.,
+    *el=NULL, *convert_groups=NULL;
+  double coord[MDIM], normal[MDIM], tangent[MDIM], shift=0.,
     *ca=NULL, *cb=NULL;
 
   swit = set_swit(-1,-1,"interface_convert");
@@ -1679,8 +1668,7 @@ void interface_convert( long int icontrol )
     db_max_index( CONTROL_MESH_CONVERT, ic_max, VERSION_NORMAL, GET );
     for ( long int ic2=0; ic2<=ic_max; ic2++ ) {
       if ( db_active_index( CONTROL_MESH_CONVERT, ic2, VERSION_NORMAL ) ) {
-        db( CONTROL_MESH_CONVERT, ic2, &conv_sw, ddum, ldum,
-          VERSION_NORMAL, GET );
+        db_get( CONTROL_MESH_CONVERT, ic2, &conv_sw, ldum );
         if ( conv_sw==-YES ) { ic_found = ic2; break; }
       }
     }
@@ -1705,8 +1693,7 @@ void interface_convert( long int icontrol )
   // and listed groups on both sides or on neither side of an interface
   // element stop the run with the Professional error.
   convert_groups = get_new_int(DATA_ITEM_SIZE);
-  db( CONTROL_MESH_CONVERT_ELEMENT_GROUP, icontrol, convert_groups,
-    ddum, length_convert_groups, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MESH_CONVERT_ELEMENT_GROUP, icontrol, convert_groups, length_convert_groups );
   nconv = 0;
 
   // PRE-PASS: per interface element to convert, from the volumes that
@@ -1732,10 +1719,10 @@ void interface_convert( long int icontrol )
     dup_sign[e2] = 1;
     side1_dup[e2] = 0;
     if ( !db_active_index( ELEMENT, e2, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, e2, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, e2, el, length );
     name = el[0];
     long int gr2 = 0;
-    db( ELEMENT_GROUP, e2, &gr2, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, e2, &gr2, ldum );
     if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, gr2, VERSION_NORMAL ) ) continue;
     nconv_total++;
@@ -1754,10 +1741,9 @@ void interface_convert( long int icontrol )
       if ( iel2==e2 ) continue;
       if ( !db_active_index( ELEMENT, iel2, VERSION_NORMAL ) ) continue;
       long int lnp = 0, grp = 0;
-      db( ELEMENT_GROUP, iel2, &grp, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, iel2, &grp, ldum );
       if ( db_active_index( GROUP_INTERFACE, grp, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, iel2, nel_pre, ddum, lnp, VERSION_NORMAL, GET );
+      db_get( ELEMENT, iel2, nel_pre, lnp );
       long int shared = 0;
       for ( long int jj=0; jj<ns1p; jj++ ) {
         long int s2p = el[1+jj];
@@ -1835,11 +1821,10 @@ void interface_convert( long int icontrol )
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     name = el[0];
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     if ( !interface_convert_candidate( name ) ) continue;
     if ( !db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
       continue;
@@ -1878,14 +1863,12 @@ void interface_convert( long int icontrol )
       }
       if ( cn<0 ) {
         cn = ++max_node;
-        db( NODE, cn, idum, centre, ndim, VERSION_NORMAL, PUT );
-        db( NODE_START_REFINED, cn, idum, centre, ndim,
-          VERSION_NORMAL, PUT );
+        db_put( NODE, cn, centre, ndim );
+        db_put( NODE_START_REFINED, cn, centre, ndim );
         interface_copy_node_dbl( NODE_DOF, q8[1], cn );
         interface_copy_node_dbl( NODE_DOF_START_REFINED, q8[1], cn );
         length = 1;
-        db( NODE_MACRO_GENERATE, cn, &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_MACRO_GENERATE, cn, &icontrol, length );
       }
       // side-1 nodes in the hex18 (quad9 tensor) order
       long int s1[9];
@@ -1920,26 +1903,23 @@ void interface_convert( long int icontrol )
       for ( j=0; j<ns1q; j++ ) {
         long int src = s1[j];
         long int dst = ++max_node;
-        db( NODE, src, idum, coord, ldum, VERSION_NORMAL, GET );
+        db_get( NODE, src, coord, ldum );
         for ( i=0; i<3; i++ ) coord[i] += shift*normal[i];
-        db( NODE, dst, idum, coord, ldum, VERSION_NORMAL, PUT );
-        db( NODE_START_REFINED, src, idum, coord, ldum,
-          VERSION_NORMAL, GET );
+        db_put( NODE, dst, coord, ldum );
+        db_get( NODE_START_REFINED, src, coord, ldum );
         for ( i=0; i<3; i++ ) coord[i] += shift*normal[i];
-        db( NODE_START_REFINED, dst, idum, coord, ldum,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_START_REFINED, dst, coord, ldum );
         interface_copy_node_dbl( NODE_DOF, src, dst );
         interface_copy_node_dbl( NODE_DOF_START_REFINED, src, dst );
         length = 1;
-        db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_MACRO_GENERATE, dst, &icontrol, length );
         el[1+ns1q+j] = dst;
       }
       // rewrite: -hex18, side 1 = tensor order, side 2 = the dups
       el[0] = -HEX18;
       for ( j=0; j<ns1q; j++ ) el[1+j] = s1[j];
       length = 1 + 2*ns1q;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT, element, el, length );
       // reconnect the neighbours on the duplicate side (same logic as the
       // linear conversions below: all 9 side-1 nodes shared + centroid
       // on the dup_sign side of the normal; with a group list that is the
@@ -1950,7 +1930,7 @@ void interface_convert( long int icontrol )
           if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
           if ( iel==element ) continue;
           long int ln_n = 0;
-          db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
+          db_get( ELEMENT, iel, nel_neigh, ln_n );
           long int shared = 0;
           for ( long int jj2=0; jj2<ns1q; jj2++ ) {
             long int s2 = el[1+jj2];
@@ -1989,7 +1969,7 @@ void interface_convert( long int icontrol )
             for ( long int k2=1; k2<ln_n; k2++ )
               if ( nel_neigh[k2]==src2 ) nel_neigh[k2] = dst2;
           }
-          db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
+          db_put( ELEMENT, iel, nel_neigh, ln_n );
         }
         delete[] nel_neigh;
       }
@@ -2000,7 +1980,7 @@ void interface_convert( long int icontrol )
         for ( j=0; j<ns1q; j++ ) {
           long int t = el[1+j]; el[1+j] = el[1+ns1q+j]; el[1+ns1q+j] = t;
         }
-        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+        db_put( ELEMENT, element, el, length );
       }
       nconv++;
       continue;
@@ -2058,15 +2038,14 @@ void interface_convert( long int icontrol )
         node_done[c] = 1;
         long int dst = ++max_node;
         node_dup[c] = dst;
-        db( NODE, c, idum, coord, ldum, VERSION_NORMAL, GET );
-        db( NODE, dst, idum, coord, ldum, VERSION_NORMAL, PUT );
-        db( NODE_START_REFINED, c, idum, coord, ldum, VERSION_NORMAL, GET );
-        db( NODE_START_REFINED, dst, idum, coord, ldum, VERSION_NORMAL, PUT );
+        db_get( NODE, c, coord, ldum );
+        db_put( NODE, dst, coord, ldum );
+        db_get( NODE_START_REFINED, c, coord, ldum );
+        db_put( NODE_START_REFINED, dst, coord, ldum );
         interface_copy_node_dbl( NODE_DOF, c, dst );
         interface_copy_node_dbl( NODE_DOF_START_REFINED, c, dst );
         length = 1;
-        db( NODE_MACRO_GENERATE, dst, &icontrol, ddum, length,
-          VERSION_NORMAL, PUT );
+        db_put( NODE_MACRO_GENERATE, dst, &icontrol, length );
         // record sides of the pair (side 1 = the listed side, or the
         // lowest-numbered volume side without a list: pre-pass)
         if ( side1_dup[element] ) { node_s1[c] = dst; node_s2[c] = c;  }
@@ -2078,8 +2057,7 @@ void interface_convert( long int icontrol )
         for ( long int iel=0; iel<=max_element_c; iel++ ) {
           if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
           long int gr = 0;
-          db( ELEMENT_GROUP, iel, &gr, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, iel, &gr, ldum );
           if ( db_active_index( GROUP_INTERFACE, gr, VERSION_NORMAL ) )
             continue;
           found = 0;
@@ -2089,7 +2067,7 @@ void interface_convert( long int icontrol )
           // duplicate (C50, Professional 02-08-2026)
           if ( length_convert_groups>0 && !found ) continue;
           long int ln_n = 0;
-          db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, GET );
+          db_get( ELEMENT, iel, nel_neigh, ln_n );
           long int has_c = 0;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) { has_c = 1; break; }
@@ -2100,7 +2078,7 @@ void interface_convert( long int icontrol )
           if ( length_convert_groups>0 ) {
             for ( long int k2=1; k2<ln_n; k2++ )
               if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
-            db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
+            db_put( ELEMENT, iel, nel_neigh, ln_n );
             continue;
           }
           // (ndim components only: a 2D node record holds 2 coordinates)
@@ -2116,7 +2094,7 @@ void interface_convert( long int icontrol )
           if ( dot<=0. ) continue;
           for ( long int k2=1; k2<ln_n; k2++ )
             if ( nel_neigh[k2]==c ) nel_neigh[k2] = dst;
-          db( ELEMENT, iel, nel_neigh, ddum, ln_n, VERSION_NORMAL, PUT );
+          db_put( ELEMENT, iel, nel_neigh, ln_n );
         }
       }
       // record slot of the corner: (side-1 node, side-2 node) of the pair
@@ -2137,7 +2115,7 @@ void interface_convert( long int icontrol )
     // el[ns1+1..2*ns1]=side2.
     el[0] = new_name;
     length = 1 + 2*ns1;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT, element, el, length );
     nconv++;
   }
   delete[] el;

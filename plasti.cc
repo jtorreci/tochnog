@@ -396,7 +396,7 @@ void plasti_rule( long int element, long int gr,
     test6=0, test7=0, test8=0, test9=0, ldum=0, icontrol=0,
     tension_cutoff=-NO, tension_limit=-NO, tension_norm=-NO,
     prisco_record=GROUP_MATERI_PLASTI_DIPRISCO,
-    options_skip_plasticity=-NO, idum[1];
+    options_skip_plasticity=-NO;
   double sig_yield=0., sigm=0., signorm=0., K=0., K_flow=0., alpha=0.,
     dev=0., devp=0., q=0., p=0., C=0., kappa_0=0., n=0., options_nonlocal=0.,
     f_flow_right=0., f_flow_left=0., phi=0., c=0., sig0=0.,
@@ -432,11 +432,9 @@ void plasti_rule( long int element, long int gr,
     geo_sig[MDIM*MDIM], geo_inc_epp[MDIM*MDIM], 
     geo_old_epp[MDIM*MDIM], geo_inc_ept[MDIM*MDIM];
 
-  db( OPTIONS_SKIP_PLASTICITY, 0, &options_skip_plasticity, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_SKIP_PLASTICITY, 0, &options_skip_plasticity, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity, ldum );
   if ( options_skip_plasticity==-YES ) return;
   // group_time_fill (manual 6.770): no plasticity while the element is
   // being filled (Professional 02-08-2026: elastic until birth_filled,
@@ -461,10 +459,8 @@ void plasti_rule( long int element, long int gr,
     pri( "sig", sig, MDIM, MDIM );
   }
 
-  db( OPTIONS_NONLOCAL, 0, idum, &options_nonlocal, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_MATERI_PLASTI_USER, 0, &group_materi_plasti_user, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_NONLOCAL, 0, &options_nonlocal, ldum );
+  db_get_if_exists( GROUP_MATERI_PLASTI_USER, 0, &group_materi_plasti_user, ldum );
   // wall through group_materi_plasti_bounda (per listed index, C115) or
   // group_materi_plasti_mpc (manual 6.734), group.cc
   if ( plasti_on_boundary )
@@ -876,8 +872,8 @@ void plasti_rule( long int element, long int gr,
         }
         hs_gp_extra = 0.;
         ldum = 0;
-        db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
-          &hs_gp_extra, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element,
+          &hs_gp_extra, ldum );
         gammap += hs_gp_extra;
         q = hardsoil_q( sig, rdum );
         hs_qf = hardsoil_failure( phi, c, plasti_on_boundary, hs_sig3, rdum );
@@ -1350,11 +1346,9 @@ void plasti_rule( long int element, long int gr,
   if ( get_group_data( GROUP_MATERI_PLASTI_DRUCKPRAG, gr, element, new_unknowns,
       plasti_data, ldum, GET_IF_EXISTS ) ) {
     tension_cutoff = -NO;
-    db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONCUTOFF, 0, &tension_cutoff, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONCUTOFF, 0, &tension_cutoff, ldum );
     tension_limit = -NO;
-    db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit, ldum );
     test1 = task==GET_YIELD_RULE&&plasti_type==-NONE;
     test2 = task==GET_YIELD_RULE&&plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG;
     test3 = task==GET_YIELD_RULE&&plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG_APEX;
@@ -1583,8 +1577,7 @@ void plasti_rule( long int element, long int gr,
       plasti_data, ldum, GET_IF_EXISTS ) ||
        get_group_data( GROUP_MATERI_PLASTI_MOHRCOUL_SOFTENING, gr, element, new_unknowns,
       plasti_data, ldum, GET_IF_EXISTS ) ) {
-    db( GROUP_MATERI_PLASTI_MOHRCOUL_TENSIONCUTOFF, 0, &tension_cutoff, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_MOHRCOUL_TENSIONCUTOFF, 0, &tension_cutoff, ldum );
     test1 = task==GET_YIELD_RULE&&plasti_type==-NONE;
     test2 = task==GET_YIELD_RULE&&plasti_type==GROUP_MATERI_PLASTI_MOHRCOUL_01;
     test3 = task==GET_YIELD_RULE&&plasti_type==GROUP_MATERI_PLASTI_MOHRCOUL_12;
@@ -1793,8 +1786,7 @@ void plasti_rule( long int element, long int gr,
         // -yes (GNU extension) restores that norm criterion, with
         // biaxial interaction (metals / ductile materials).
       tension_norm = -NO;
-      db( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_MATERI_PLASTI_TENSION_NORM, gr, &tension_norm, ldum );
       if ( tension_norm==-YES ) {
         tmp_sig_eq = 0.;
         for ( idim=0; idim<MDIM; idim++ ) {

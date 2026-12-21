@@ -67,15 +67,15 @@ void slide( void )
 
 {
   long int inod=0, max_node=0, swit=0, islide=0, max_slide=0,
-    in_geometry=0, ldum=0, icontrol=0, idum[1], slide_geometry[2];
+    in_geometry=0, ldum=0, icontrol=0, slide_geometry[2];
   double dtime=0., rdum=0., ddum[MDIM], 
     *new_node_dof=NULL, *node_lhside=NULL, *node_rhside=NULL;
 
   if ( db_max_index( SLIDE_GEOMETRY, max_slide, VERSION_NORMAL, GET ) >= 0 ) {
     swit = set_swit(-1,-1,"slide");
     if ( swit ) pri( "In routine SLIDE" );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
+    db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
     for ( islide=0; islide<=max_slide; islide++ ) {
       if ( db_active_index( SLIDE_GEOMETRY, islide, VERSION_NORMAL ) ) {
         // slide_stiffness and/or slide_damping (F5 T5 U2): the
@@ -83,8 +83,8 @@ void slide( void )
         long int has_spring = db_active_index( SLIDE_STIFFNESS, islide,
           VERSION_NORMAL ) || db_active_index( SLIDE_DAMPING, islide,
           VERSION_NORMAL );
-        db( SLIDE_GEOMETRY, islide, slide_geometry, ddum, 
-          ldum, VERSION_NORMAL, GET );
+        db_get( SLIDE_GEOMETRY, islide, slide_geometry, 
+          ldum );
         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -96,8 +96,7 @@ void slide( void )
             // slide_geometry (for all members).
             long int node_slide_member = 0, node_slide_number = -1;
             double normal[MDIM];
-            if ( db( NODE_SLIDE, inod, &node_slide_number, ddum, ldum,
-                 VERSION_NORMAL, GET_IF_EXISTS ) )
+            if ( db_get_if_exists( NODE_SLIDE, inod, &node_slide_number, ldum ) )
               if ( node_slide_number==islide ) node_slide_member = 1;
             // The membership test uses the START (undeformed) node
             // coordinates: the nodes belong to the plane where they were
@@ -131,8 +130,8 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   double dtime, long int icontrol, long int swit )
 
 {
-  long int idim=0, ldum=0, idum[1];
-  double ddum[MDIM], values[DATA_ITEM_SIZE];
+  long int idim=0, ldum=0;
+  double values[DATA_ITEM_SIZE];
   double kn=0., kt=0., cn=0., ct=0., vn=0., un=0., ut_mag=0., S=0., cap_t=0., c=0., mu=0.,
     sig_t=1.e300, res_t=1.e-2, ax=1., radius=0.,
     tangent[MDIM], fn_node[MDIM], ft_node[MDIM], *coord=NULL;
@@ -146,62 +145,52 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   // control_plasti_apply switches (6.899/6.257) are used (manual 6.371).
   if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
     plasti_apply = -NO;
-  db( CONTROL_SLIDE_PLASTI_APPLY, icontrol, &plasti_apply, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_SLIDE_STIFFNESS_APPLY, icontrol, &stiffness_apply, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_SLIDE_PLASTI_APPLY, icontrol, &plasti_apply, ldum );
+  db_get_if_exists( CONTROL_SLIDE_STIFFNESS_APPLY, icontrol, &stiffness_apply, ldum );
   // slide_damping cn ct (manual 6.1045, F5 T5 U2): VISCOUS damping, the
   // force on the node is -cn*vn*n - ct*vt with v the node velocity.
   // DELIBERATE DIVERGENCE SLIDE-DAMPING-VISCOUS (owner decision
   // 2026-11-17): the Professional 02-08-2026 applies c*u/dt with u the
   // total slide displacement, i.e. an extra spring of stiffness c/dt.
   // control_slide_damping_apply -no (6.370, default -yes) switches it off.
-  db( CONTROL_SLIDE_DAMPING_APPLY, icontrol, &damping_apply, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  if ( damping_apply!=-NO && db( SLIDE_DAMPING, islide, idum, values, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  db_get_if_exists( CONTROL_SLIDE_DAMPING_APPLY, icontrol, &damping_apply, ldum );
+  if ( damping_apply!=-NO && db_get_if_exists( SLIDE_DAMPING, islide, values, ldum ) ) {
     cn = values[0];
     ct = values[1];
     has_damping = 1;
   }
   if ( stiffness_apply==-NO && !has_damping ) return;
 
-  if ( stiffness_apply!=-NO && db( SLIDE_STIFFNESS, islide, idum, values,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( stiffness_apply!=-NO && db_get_if_exists( SLIDE_STIFFNESS, islide, values,
+      ldum ) ) {
     kn = values[0];
     kt = values[1];
   }
-  db( SLIDE_USER, islide, &slide_user, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get_if_exists( SLIDE_USER, islide, &slide_user, ldum );
   // plastic friction phi c (manual 6.1042) and tension cut-off sig_t
   // (manual 6.1043): the records of the slide with the same index.
-  if ( db( SLIDE_PLASTI_FRICTION, islide, idum, values, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( SLIDE_PLASTI_FRICTION, islide, values, ldum ) ) {
     c = values[1];
     mu = tan( values[0] );
     has_friction = 1;
   }
-  if ( db( SLIDE_PLASTI_TENSION, islide, idum, values, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( db_get_if_exists( SLIDE_PLASTI_TENSION, islide, values, ldum ) )
     sig_t = values[0];
   // slide_plasti_residual_stiffness (tangential fraction of the elastic
   // stiffness, matrix only, active while the node slips); the
   // Professional defaults to 1e-2 when the record is absent.
-  if ( db( SLIDE_PLASTI_RESIDUAL_STIFFNESS, islide, idum, values, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) )
+  if ( db_get_if_exists( SLIDE_PLASTI_RESIDUAL_STIFFNESS, islide, values, ldum ) )
     res_t = values[1];
   // axisymmetric: the slide acts on the ring of circumference 2*pi*r.
   // Triggered by the slide_axisymmetric record (legacy, index 0) or by a
   // problem group with group_axisymmetric -yes (the corpus slide2/slide3).
-  db( SLIDE_AXISYMMETRIC, 0, &axisym, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( SLIDE_AXISYMMETRIC, 0, &axisym, ldum );
   if ( axisym!=-YES ) {
     long int max_grp=0, gr=0;
     db_max_index( GROUP_TYPE, max_grp, VERSION_NORMAL, GET );
     for ( gr=0; gr<=max_grp && axisym!=-YES; gr++ )
       if ( db_active_index( GROUP_TYPE, gr, VERSION_NORMAL ) )
-        db( GROUP_AXISYMMETRIC, gr, &axisym, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisym, ldum );
   }
   if ( axisym==-YES ) {
     coord = db_dbl( NODE, inod, VERSION_NORMAL );
@@ -335,9 +324,9 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
       dirs[idim] = normal[idim];
       dirs[3+idim] = tangent[idim];
     }
-    db( NODE_SLIDE_DIRECTION, inod, idum, dirs, ldirs, VERSION_NEW, PUT );
-    db( NODE_SLIDE_F, inod, idum, &fval, lfval, VERSION_NEW, PUT );
-    db( NODE_SLIDE_FORCE, inod, idum, fout, lfout, VERSION_NEW, PUT );
+    db_put( NODE_SLIDE_DIRECTION, inod, dirs, ldirs, VERSION_NEW );
+    db_put( NODE_SLIDE_F, inod, &fval, lfval, VERSION_NEW );
+    db_put( NODE_SLIDE_FORCE, inod, fout, lfout, VERSION_NEW );
     if ( swit ) pri( "node_slide_force", fout, ndim );
   }
 }
@@ -349,18 +338,16 @@ void slide_penalty_law( long int inod, long int islide, double *new_node_dof,
   double dtime, long int /*swit*/ )
 
 {
-  long int idim=0, ldum=0, idum[1], slide_axisymmetric=-NO;
-  double ddum[MDIM], velocity[MDIM], slide_velocity[MDIM];
+  long int idim=0, ldum=0, slide_axisymmetric=-NO;
+  double velocity[MDIM], slide_velocity[MDIM];
   double normal_velocity=0., slide_force=0., normal_force=0.,
     slide_friction=0., slide_penalty=1.e15, tmp=0., radius=0.,
     *coord=NULL;
 
-  db( SLIDE_FRICTION, inod, idum, &slide_friction,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( SLIDE_PENALTY, islide, idum, &slide_penalty, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( SLIDE_AXISYMMETRIC, 0, &slide_axisymmetric, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( SLIDE_FRICTION, inod, &slide_friction,
+    ldum );
+  db_get_if_exists( SLIDE_PENALTY, islide, &slide_penalty, ldum );
+  db_get_if_exists( SLIDE_AXISYMMETRIC, 0, &slide_axisymmetric, ldum );
   for ( idim=0; idim<ndim; idim++ ) velocity[idim] =
     new_node_dof[vel_indx+idim*nder];
   normal_velocity = array_inproduct( normal, velocity, ndim );

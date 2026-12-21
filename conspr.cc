@@ -30,7 +30,7 @@ static void contactspring_side_direction( long int nodes[], double coord[],
 
 {
   long int idim=0;
-  double cen[2][MDIM], ddum[1];
+  double cen[2][MDIM];
 
   for ( long int inol=0; inol<2; inol++ ) {
     array_set( cen[inol], 0., MDIM );
@@ -42,12 +42,12 @@ static void contactspring_side_direction( long int nodes[], double coord[],
     long int *buf = get_new_int(MAXIMUM_NODE+1);
     for ( long int kk=0; kk<l && el<0; kk++ ) {
       long int lcand = 0;
-      db( ELEMENT, nel[kk], buf, ddum, lcand, VERSION_NORMAL, GET );
+      db_get( ELEMENT, nel[kk], buf, lcand );
       if ( buf[0]!=-CONTACTSPRING ) el = nel[kk];
     }
     if ( el<0 ) el = nel[0];
     long int le = 0, n = 0;
-    db( ELEMENT, el, buf, ddum, le, VERSION_NORMAL, GET );
+    db_get( ELEMENT, el, buf, le );
     array_set( cen[inol], 0., MDIM );
     for ( long int k=1; k<le; k++ ) {
       double *cn = db_dbl( NODE, buf[k], VERSION_NORMAL );
@@ -71,7 +71,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     inol=0, jnol=0, indx=0, inod=0, swit=0, length=0, memory=-UPDATED,
     group_contactspring_friction_automatic=-NO, iel=0, elnum=0, nel=0, gr=0,
     found=0, friction_unlimited=0, icontrol=0, ldum=0, options_convection=-NO, 
-    options_skip_plasticity=-NO, idum[1], options_mesh[MDIM], *node_element=NULL;
+    options_skip_plasticity=-NO, options_mesh[MDIM], *node_element=NULL;
   double k_n=0., k_t=0., f=0., cohesion=1.e20, dtime=0., 
     fac=0., gamma=0., phi_approximate=0.,
     tmp=0., total_tangential_force=0., group_contactspring_friction=0., 
@@ -80,16 +80,16 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     element_contactspring_force[MDIM], element_contactspring_direction[MDIM*MDIM],
     initial_coord[MNOL*MDIM], old_coord[MNOL*MDIM], new_coord[MNOL*MDIM], 
     old_coord_diff[MDIM], new_coord_diff[MDIM], work[MDIM],
-    group_materi_plasti_model[DATA_ITEM_SIZE], ddum[1];
+    group_materi_plasti_model[DATA_ITEM_SIZE];
 
   swit = set_swit(element,-1,"contactspring");
   if ( swit ) pri( "In routine CONTACTSPRING." );
 
-  db( OPTIONS_SKIP_PLASTICITY, 0, &options_skip_plasticity, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_SKIP_PLASTICITY, 0, &options_skip_plasticity,
+    ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_SKIP_PLASTICITY, icontrol, &options_skip_plasticity,
+    ldum );
     // plasti_apply / control_plasti_apply -no (and linear_calculation_apply)
     // also switch off the contact spring cohesion and friction slip
     // (Professional 02-08-2026, LINCALC).
@@ -97,10 +97,10 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     options_skip_plasticity = -YES;
 
   array_set( options_mesh, -FOLLOW_MATERIAL, ndim );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   options_convection = convection_apply_switch();
-  db( OPTIONS_MESH, 0, options_mesh, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_MESH, 0, options_mesh,
+    ldum );
   // The OPTIONS_CONVECTION -no restriction applies ONLY to the
   // single-node surface contact (nnol==1), where the spring node sits on
   // a solid element and the mesh must stay fixed. The 2-node
@@ -118,23 +118,23 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   }
 
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( GROUP_CONTACTSPRING_COHESION, element_group, idum, &cohesion, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_CONTACTSPRING_STIFFNESS, element_group, idum, group_contactspring_stiffness, 
-    ldum, VERSION_NORMAL, GET );
-  db( GROUP_CONTACTSPRING_FRICTION, element_group, idum, &group_contactspring_friction, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_CONTACTSPRING_FRICTION_AUTOMATIC, element_group,
-    &group_contactspring_friction_automatic, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( GROUP_CONTACTSPRING_COHESION, element_group, &cohesion, 
+    ldum );
+  db_get( GROUP_CONTACTSPRING_STIFFNESS, element_group, group_contactspring_stiffness, 
+    ldum );
+  db_get_if_exists( GROUP_CONTACTSPRING_FRICTION, element_group, &group_contactspring_friction, 
+    ldum );
+  db_get_if_exists( GROUP_CONTACTSPRING_FRICTION_AUTOMATIC, element_group,
+    &group_contactspring_friction_automatic, ldum );
   k_n = group_contactspring_stiffness[0];
   k_t = group_contactspring_stiffness[1];
   stiffness[0] = k_n;
   stiffness[1] = k_t;
   stiffness[2] = k_t;
 
-  if ( db( GROUP_CONTACTSPRING_MEMORY, element_group, &memory, ddum,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( GROUP_CONTACTSPRING_MEMORY, element_group, &memory,
+      ldum ) ) {
     if ( memory!=-UPDATED && memory!=-UPDATED_WITHOUT_ROTATION
          && memory!=-TOTAL_LINEAR )
       db_error( GROUP_CONTACTSPRING_MEMORY, element_group );
@@ -148,23 +148,23 @@ void contactspring( long int element, long int /*name*/, long int element_group,
       for ( iel=0; iel<nel; iel++ ) {
         elnum = node_element[iel];
         gr = 0;
-        db( ELEMENT_GROUP, elnum, &gr, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, elnum, &gr, ldum );
         if      ( db_active_index( GROUP_MATERI_PLASTI_MOHRCOUL, gr, VERSION_NORMAL ) ) {
           found = 1;
-          db( GROUP_MATERI_PLASTI_MOHRCOUL, gr, idum, group_materi_plasti_model, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( GROUP_MATERI_PLASTI_MOHRCOUL, gr, group_materi_plasti_model, 
+            ldum );
           f = BOUNDARY_REDUCTION_FACTOR * tan( group_materi_plasti_model[0] );
         }
         else if ( db_active_index( GROUP_MATERI_PLASTI_MATSUOKANAKAI, gr, VERSION_NORMAL ) ) {
           found = 1;
-          db( GROUP_MATERI_PLASTI_MATSUOKANAKAI, gr, idum, group_materi_plasti_model, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( GROUP_MATERI_PLASTI_MATSUOKANAKAI, gr, group_materi_plasti_model, 
+            ldum );
           f = BOUNDARY_REDUCTION_FACTOR * tan( group_materi_plasti_model[0] );
         }
         else if ( db_active_index( GROUP_MATERI_PLASTI_DIPRISCO, gr, VERSION_NORMAL ) ) {
           found = 1;
-          db( GROUP_MATERI_PLASTI_DIPRISCO, gr, idum, group_materi_plasti_model, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( GROUP_MATERI_PLASTI_DIPRISCO, gr, group_materi_plasti_model, 
+            ldum );
           gamma = group_materi_plasti_model[0];
           if      ( gamma>0. )
             phi_approximate = 1. * PIRAD / 180.;
@@ -232,13 +232,12 @@ void contactspring( long int element, long int /*name*/, long int element_group,
 
     // normal direction
   long int direction_automatic = -NO;
-  db( GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC, element_group, &direction_automatic,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC, element_group, &direction_automatic, ldum );
   array_set( element_contactspring_direction, 0., MDIM*MDIM );
   long int user_direction = 1;
   if ( direction_automatic==-YES ||
-       !db( GROUP_CONTACTSPRING_DIRECTION, element_group, idum,
-         group_contactspring_direction, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+       !db_get_if_exists( GROUP_CONTACTSPRING_DIRECTION, element_group,
+         group_contactspring_direction, ldum ) ) {
     // automatic: the normal points FROM the first node's side TOWARDS the
     // second node's side, computed from the centroids of the elements the
     // two spring nodes belong to. This is stable through the solver
@@ -261,8 +260,8 @@ void contactspring( long int element, long int /*name*/, long int element_group,
        // (-0.447,-0.894) gives (0,-1) with switch_x -no and (-1,0) with
        // switch_y -no; nothing left is an input error.
        long int planes[MDIM];
-       if ( db( GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC_PLANES, element_group,
-           planes, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+       if ( db_get_if_exists( GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC_PLANES, element_group,
+           planes, ldum ) ) {
          for ( idim=0; idim<ndim; idim++ )
            if ( planes[idim]==-NO ) group_contactspring_direction[idim] = 0.;
          if ( !array_normalize( group_contactspring_direction, MDIM ) ) {
@@ -305,8 +304,8 @@ void contactspring( long int element, long int /*name*/, long int element_group,
       double old_dir[MDIM*MDIM];
       long int lold = 0;
       array_set( old_dir, 0., MDIM*MDIM );
-      if ( db( ELEMENT_CONTACTSPRING_DIRECTION, element, idum, old_dir,
-             lold, VERSION_NORMAL, GET_IF_EXISTS ) && lold>=MDIM &&
+      if ( db_get_if_exists( ELEMENT_CONTACTSPRING_DIRECTION, element, old_dir,
+             lold ) && lold>=MDIM &&
            array_size( old_dir, MDIM )>0.5 )
         array_move( old_dir, side, MDIM );
       if ( array_inproduct( group_contactspring_direction, side, MDIM )<0. )
@@ -368,8 +367,8 @@ void contactspring( long int element, long int /*name*/, long int element_group,
 
     // elastic contactspring forces
   array_set( element_contactspring_force, 0., MDIM );
-  db( ELEMENT_CONTACTSPRING_FORCE, element, idum, 
-    element_contactspring_force, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_CONTACTSPRING_FORCE, element, 
+    element_contactspring_force, ldum );
   for ( kdim=0; kdim<MDIM; kdim++ ) {
     element_contactspring_force[kdim] += stiffness[kdim] * incremental_length[kdim];
   }
@@ -439,11 +438,11 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   }
 
   length = MDIM*MDIM;
-  db( ELEMENT_CONTACTSPRING_DIRECTION, element, idum, 
-    element_contactspring_direction, length, VERSION_NEW, PUT );
+  db_put( ELEMENT_CONTACTSPRING_DIRECTION, element, 
+    element_contactspring_direction, length, VERSION_NEW );
   length = MDIM;
-  db( ELEMENT_CONTACTSPRING_FORCE, element, idum, 
-    element_contactspring_force, length, VERSION_NEW, PUT );
+  db_put( ELEMENT_CONTACTSPRING_FORCE, element, 
+    element_contactspring_force, length, VERSION_NEW );
 
   if ( swit ) {
     pri( "initial_coord", initial_coord, nnol, ndim );

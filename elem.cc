@@ -35,14 +35,14 @@ void element_loop( void )
   long int swit=0, nthread=0, length=0, inod=0, max_node=0, 
     ithread=0, indx=0, idim=0, ipuknwn=0, iuknwn=0, ldum=0, 
     *node_nel_ptr=NULL;
-  double ddum[1], *node_lhside_ptr=NULL, *node_rhside_ptr=NULL, 
+  double *node_lhside_ptr=NULL, *node_rhside_ptr=NULL, 
     *node_dof_tmp_ptr=NULL, *node_dof_new_ptr=NULL;
 
   swit = set_swit(-1,-1,"element_loop");
   if ( swit ) pri( "In routine ELEMENT_LOOP" );
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  db( OPTIONS_PROCESSORS, 0, &nthread, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
   length = (1+max_node)*nthread;
   node_nel = get_new_int( length );
@@ -92,7 +92,7 @@ void element_loop( void )
   // the threads start (F6, 2026-12-07: the per-element static sweep
   // detection in area() broke with more than one thread)
   {
-    long int max_sen = -1, max_nsf = -1, isen = 0, idum_sen[1];
+    long int max_sen = -1, max_nsf = -1, isen = 0;
     db_max_index( SUPPORT_EDGE_NORMAL, max_sen, VERSION_NORMAL, GET );
     db_max_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, max_nsf, VERSION_NORMAL,
       GET );
@@ -102,8 +102,8 @@ void element_loop( void )
       for ( isen=0; isen<=max_nsf; isen++ )
         if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen,
              VERSION_NORMAL ) )
-          db( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, idum_sen, zero_sen, ndim,
-            VERSION_NEW, PUT );
+          db_put( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, zero_sen, ndim,
+            VERSION_NEW );
     }
   }
 
@@ -129,11 +129,11 @@ void element_loop( void )
   // share and without node_mass (that GNU fill in dof.cc is then skipped).
   if ( node_inertia_materi!=NULL ) {
     if ( node_inertia_materi_filled ) {
-      long int idum_ni[1], inod_ni=0;
+      long int inod_ni=0;
       for ( inod_ni=0; inod_ni<=max_node; inod_ni++ ) {
         if ( !db_active_index( NODE, inod_ni, VERSION_NORMAL ) ) continue;
-        db( NODE_INERTIA, inod_ni, idum_ni, &node_inertia_materi[inod_ni*MDIM],
-          ndim, VERSION_NEW, PUT );
+        db_put( NODE_INERTIA, inod_ni, &node_inertia_materi[inod_ni*MDIM],
+          ndim, VERSION_NEW );
       }
     }
     delete[] node_inertia_materi;
@@ -141,9 +141,7 @@ void element_loop( void )
   }
 
   if ( inertia_summed_on ) {
-    long int idum_is[1];
-    db( POST_MATERI_INERTIA_SUMMED, 0, idum_is, inertia_summed_acc, ndim,
-      VERSION_NORMAL, PUT );
+    db_put( POST_MATERI_INERTIA_SUMMED, 0, inertia_summed_acc, ndim );
   }
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );
@@ -245,7 +243,7 @@ void elem( long int element, long int ithread )
     indx=0, max_node=0, memory=-UPDATED, disp_primary_ref=-NO, options_solver=-MATRIX_ITERATIVE_BICG,
     options_matrix_group=-NO, options_matrix_length=0, mnolnuknwn=npointmax*nuknwn,
     length_element_matrix_values=0, filled=0, membrane=-NO, test1=0, test2=0,
-    ldum=0, n=0, axisymmetric=0, plasti_on_boundary=0, idum[1], *types=NULL, 
+    ldum=0, n=0, axisymmetric=0, plasti_on_boundary=0, *types=NULL, 
     *el=NULL, *nodes=NULL, *dof_type=NULL, element_dof_initialised=0,
     *dof_principal=NULL, *element_matrix_unknowns=NULL, 
     *group_matrix_unknowns=NULL, *int_array=NULL, one=1,
@@ -258,7 +256,7 @@ void elem( long int element, long int ithread )
     control_relaxation_groundflow_pressure=0., control_relaxation_wave_fscalar=0.,
     control_relaxation_maxwell_e=0., element_strainenergy=0.,
     element_volume=0., time_current=0., time_total=0., disp_primary_factor=1.,
-    ddum[1], *coord=NULL, *new_coord=NULL,
+    *coord=NULL, *new_coord=NULL,
     *h=NULL, *coord_ip=NULL, *old_dof=NULL, *new_dof=NULL, 
     *old_unknowns=NULL, *new_unknowns=NULL, 
     *old_grad_old_unknowns=NULL, *old_grad_new_unknowns=NULL, 
@@ -282,11 +280,9 @@ void elem( long int element, long int ithread )
   long int iter_state_found=0;
   double flux_temperature[MPOINT*MDIM];
 
-  db( ELEMENT_GROUP, element, &element_group, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
   memory = materi_memory_default();
-  db( GROUP_MATERI_MEMORY, element_group, &memory, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMORY, element_group, &memory, ldum );
 
   // The measured f=0 displacement-primary map has a fixed reference mass
   // and elastic operator. The normal f<1 pass identifies it directly; the
@@ -299,11 +295,11 @@ void elem( long int element, long int ithread )
     memory = -TOTAL_LINEAR;
   }
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
 
   if ( db_active_index( GROUP_TIME, element_group, VERSION_NORMAL ) ||
        db_active_index( GROUP_TIME_FILL, element_group, VERSION_NORMAL ) ) {
-    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
     time_total = time_current + dtime;
     if ( !group_time_alive( element_group, time_total ) ) return;
   }
@@ -312,8 +308,7 @@ void elem( long int element, long int ithread )
   // mesh_activate_gravity_method -method1: out of the calculation before
   // the element start time of activation (C46d)
   if ( mesh_activate_gravity_method1_any() ) {
-    db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
     if ( !mesh_activate_gravity_in_calculation( element, element_group,
          time_current+dtime ) ) return;
   }
@@ -338,7 +333,7 @@ void elem( long int element, long int ithread )
   group_matrix_unknowns = &int_array[indx]; indx += 4*nnol*nprinc*nnol*nprinc;
   assert( indx<=n );
 
-  db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+  db_get( ELEMENT, element, el, length );
   name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
   if ( swit ) {
     pri( "element", element );
@@ -420,24 +415,21 @@ void elem( long int element, long int ithread )
   array_set( element_dof_npoint_new, 0., mnolnuknwn );
   array_set( nonlocal_element_info, 0., length_nei );
 
-  db( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( OPTIONS_SOLVER, 0, &options_solver, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
+  db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( OPTIONS_SOLVER, 0, &options_solver,
+    ldum );
+  db_get_if_exists( CONTROL_OPTIONS_SOLVER, icontrol, &options_solver,
+    ldum );
   // solver (manual Professional 6.1047): the global record overwrites
   // every control_solver (see top.cc)
-  db( SOLVER, 0, &options_solver, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_MATERI_MEMBRANE, element_group, &membrane, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_TYPE, element_group, types, ddum, len_type, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( SOLVER, 0, &options_solver,
+    ldum );
+  db_get_if_exists( GROUP_MATERI_MEMBRANE, element_group, &membrane, ldum );
+  db_get_if_exists( GROUP_TYPE, element_group, types, len_type );
   if ( len_type<=0 ) goto skip_element;
   // VG-SUCTION-DOF (2026-12-05): a -groundflow listed before -materi is
   // assembled after it, so that group_groundflow_permeability_vertical_stress
@@ -458,8 +450,7 @@ void elem( long int element, long int ithread )
   }
 
   options_matrix_length = nnol*nprinc*nnol*nprinc;
-  db( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ldum );
 
     // Deleted elements (ELEMENT_DELETE_FACTOR active): the Professional
     // stores only the delete factor and the frozen released-stress RHS
@@ -507,16 +498,15 @@ void elem( long int element, long int ithread )
     // F5 T2 V5: GET_IF_EXISTS, the step end drops the (zero) record of the
     // elements without an integration rule (springs, trusses, beams); the
     // buffers are zero then, as the record was
-    db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint, mnolnuknwn, VERSION_NORMAL, GET_IF_EXISTS );		
+    db_get_if_exists( ELEMENT_INTPNT_DOF, element, element_dof_npoint, mnolnuknwn );		
     // C151 (2026-12-06): the kappa / kappa_shear of the previous global
     // iteration at the integration point (VERSION_NEW, written by the
     // previous material evaluation) feed the plasticity rules, as the
     // Professional 02-08-2026
     if( (materi_plasti_softvar_nonlocal && !find_local_softvar) ||
         materi_plasti_kappa || materi_plasti_kappa_shear )
-    	iter_state_found = db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint_new, mnolnuknwn, VERSION_NEW, GET_IF_EXISTS );		
-    db( ELEMENT_DOF_INITIALISED, element, &element_dof_initialised, 
-    		ddum, one, VERSION_NORMAL, GET );
+    	iter_state_found = db_get_if_exists( ELEMENT_INTPNT_DOF, element, element_dof_npoint_new, mnolnuknwn, VERSION_NEW );		
+    db_get( ELEMENT_DOF_INITIALISED, element, &element_dof_initialised, one );
   }
   if ( swit ) {
     pri( "old_dof", old_dof, nnol, nuknwn );
@@ -525,8 +515,8 @@ void elem( long int element, long int ithread )
 
   if ( materi_diffusion ) {
     materi_diffusion_minimum = EPS_MATERI_DIFFUSION_MINIMUM;
-    db( MATERI_DIFFUSION_MINIMUM, 0, idum,
-      &materi_diffusion_minimum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MATERI_DIFFUSION_MINIMUM, 0,
+      &materi_diffusion_minimum, ldum );
     for ( inol=0; inol<nnol; inol++ ) {
       if ( new_dof[inol*nuknwn+diff_indx] >= materi_diffusion_minimum )
         filled++;
@@ -539,15 +529,15 @@ void elem( long int element, long int ithread )
       element_empty = -FRONT;
     }                                          
     length = 1;
-    db( ELEMENT_EMPTY, element, &element_empty, ddum,
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_EMPTY, element, &element_empty,
+      length, VERSION_NEW );
     if ( element_empty==-YES ) goto skip_element;
   }
 
   if ( materi_density ) {
     materi_density_minimum = EPS_MATERI_DENSITY_MINIMUM;
-    db( MATERI_DENSITY_MINIMUM, 0, idum,
-      &materi_density_minimum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MATERI_DENSITY_MINIMUM, 0,
+      &materi_density_minimum, ldum );
     for ( inol=0; inol<nnol; inol++ ) {
       if ( new_dof[inol*nuknwn+dens_indx] >= materi_density_minimum )
         filled++;
@@ -560,8 +550,8 @@ void elem( long int element, long int ithread )
       element_empty = -FRONT;
     }                                          
     length = 1;
-    db( ELEMENT_EMPTY, element, &element_empty, ddum,
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_EMPTY, element, &element_empty,
+      length, VERSION_NEW );
     if ( element_empty==-YES ) goto skip_element;
   }
 
@@ -575,27 +565,27 @@ void elem( long int element, long int ithread )
     // get element node coordinates
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
-    db( NODE, inod, idum, &coord[inol*ndim], ldum, VERSION_NORMAL, GET );
-    db( NODE, inod, idum, &new_coord[inol*ndim], ldum, VERSION_NEW, GET );
+    db_get( NODE, inod, &coord[inol*ndim], ldum );
+    db_get( NODE, inod, &new_coord[inol*ndim], ldum, VERSION_NEW );
   }
   if ( disp_primary_ref==-YES )
     array_move( coord, new_coord, nnol*ndim );
 
   if ( db_active_index( OPTIONS_RESIDUEFACTOR, 0, VERSION_NORMAL ) )
-    db( OPTIONS_RESIDUEFACTOR, 0, idum, residue_factor, ldum, VERSION_NORMAL, GET );
+    db_get( OPTIONS_RESIDUEFACTOR, 0, residue_factor, ldum );
   else array_set( residue_factor, 1., nprinc );
 
     // lumped relaxation
-  db( CONTROL_RELAXATION_MATERI_VELOCITY, icontrol, idum, 
-    &control_relaxation_materi_velocity, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_RELAXATION_CONDIF_TEMPERATURE, icontrol, idum, 
-    &control_relaxation_condif_temperature, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_RELAXATION_GROUNDFLOW_PRESSURE, icontrol, idum, 
-    &control_relaxation_groundflow_pressure, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_RELAXATION_WAVE_FSCALAR, icontrol, idum, 
-    &control_relaxation_wave_fscalar, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_RELAXATION_MAXWELL_E, icontrol, idum, 
-    &control_relaxation_maxwell_e, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_RELAXATION_MATERI_VELOCITY, icontrol, 
+    &control_relaxation_materi_velocity, ldum );
+  db_get_if_exists( CONTROL_RELAXATION_CONDIF_TEMPERATURE, icontrol, 
+    &control_relaxation_condif_temperature, ldum );
+  db_get_if_exists( CONTROL_RELAXATION_GROUNDFLOW_PRESSURE, icontrol, 
+    &control_relaxation_groundflow_pressure, ldum );
+  db_get_if_exists( CONTROL_RELAXATION_WAVE_FSCALAR, icontrol, 
+    &control_relaxation_wave_fscalar, ldum );
+  db_get_if_exists( CONTROL_RELAXATION_MAXWELL_E, icontrol, 
+    &control_relaxation_maxwell_e, ldum );
   for ( inol=0; inol<nnol; inol++ ) {
     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
       iuknwn = ipuknwn*nder;
@@ -723,8 +713,8 @@ void elem( long int element, long int ithread )
   //added for nonlocal_element_info
   if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) {
     array_set(nonlocal_element_info, 0, length_nei);
-    db( NONLOCAL_ELEMENT_INFO, element, idum, nonlocal_element_info, 
-  	  length_nei, VERSION_NORMAL, GET );		
+    db_get( NONLOCAL_ELEMENT_INFO, element, nonlocal_element_info, 
+  	  length_nei );		
     nonlocal_element_info[0]=npoint;
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
         // coordinate of integration point
@@ -737,8 +727,8 @@ void elem( long int element, long int ithread )
 	      nonlocal_element_info[1+ipoint*ndim+idim]=coord_ip[idim];
       nonlocal_element_info[1+npoint*ndim+ipoint]=volumeip;
     }
-    db( NONLOCAL_ELEMENT_INFO, element, idum, nonlocal_element_info, 
-  	  length_nei, VERSION_NORMAL, PUT );		
+    db_put( NONLOCAL_ELEMENT_INFO, element, nonlocal_element_info, 
+  	  length_nei );		
 
     delete[] int_array;
     delete[] dbl_array;
@@ -1074,7 +1064,7 @@ void elem( long int element, long int ithread )
     	long int startindx=nuknwn*ipoint;
 	element_dof_npoint[svloc_indx+startindx]=new_unknowns[svloc_indx];
 	long int npoint_nuknwn = npoint*nuknwn;
-	db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint, npoint_nuknwn, VERSION_NEW, PUT );		
+	db_put( ELEMENT_INTPNT_DOF, element, element_dof_npoint, npoint_nuknwn, VERSION_NEW );		
     }
   }
   //end loop over integration points
@@ -1103,7 +1093,7 @@ void elem( long int element, long int ithread )
     // the Professional 02-08-2026 writes element_intpnt_dof), not the
     // npointmax-point buffer; the record keeps that length from now on.
     long int npoint_nuknwn = npoint*nuknwn;
-    db( ELEMENT_INTPNT_DOF, element, idum, element_dof_npoint, npoint_nuknwn, VERSION_NEW, PUT );
+    db_put( ELEMENT_INTPNT_DOF, element, element_dof_npoint, npoint_nuknwn, VERSION_NEW );
   }		
   
   array_multiply( tendon_element_rhside, tendon_element_rhside,
@@ -1160,19 +1150,19 @@ void elem( long int element, long int ithread )
 
     // store elements results
   length = 1;
-  db( ELEMENT_VOLUME, element, idum, &element_volume, length, VERSION_NORMAL, PUT );
+  db_put( ELEMENT_VOLUME, element, &element_volume, length );
   if ( materi_velocity ) {
     element_mass = materi_dens * element_volume;
-    db( ELEMENT_MASS, element, idum, &element_mass, length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_MASS, element, &element_mass, length );
   }
   if ( materi_strainenergy ) {
-    db( ELEMENT_STRAINENERGY, element, idum, &element_strainenergy, 
-      length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_STRAINENERGY, element, &element_strainenergy, 
+      length );
   }
   if ( flux_temperature_set ) {
     length = npoint*ndim;
-    db( ELEMENT_FLUX_TEMPERATURE, element, idum, flux_temperature,
-      length, VERSION_NORMAL, PUT );
+    db_put( ELEMENT_FLUX_TEMPERATURE, element, flux_temperature,
+      length );
   }
   }//Not used when searching for local values of softening variable - end
   
@@ -1207,16 +1197,15 @@ void elem( long int element, long int ithread )
     // NOT be re-applied (it would double the momentum RHS); only the stress
     // exclusion below is needed.
     if ( !stress_recovery_post_pass ) {
-    db( ELEMENT_DELETE_FACTOR, element, idum, &element_delete_factor, ldum,
-      VERSION_NORMAL, GET );
+    db_get( ELEMENT_DELETE_FACTOR, element, &element_delete_factor, ldum );
     if ( !db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) {
       length = nnol*npuknwn;
-      db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside,
-        length, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_RHSIDE_DELETE, element, element_rhside,
+        length );
       delete_capture_iteration = 1;  // read by solve() (C145)
     }
-    db( ELEMENT_RHSIDE_DELETE, element, idum, element_rhside_delete,
-      ldum, VERSION_NORMAL, GET );
+    db_get( ELEMENT_RHSIDE_DELETE, element, element_rhside_delete,
+      ldum );
     for ( inol=0; inol<nnol*npuknwn; inol++ ) {
       element_rhside[inol] = element_delete_factor * element_rhside_delete[inol];
       element_lhside[inol] = 0.;
@@ -1300,8 +1289,7 @@ void elem( long int element, long int ithread )
         pri( "Set OPTIONS_MATRIX_LENGTH at least to", length_element_matrix_values );
         exit(TN_EXIT_STATUS);
       }
-      db( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ddum, ldum, 
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ldum );
       length = length_element_matrix_values;
       if ( options_matrix_group==-YES ) {
         if ( axisymmetric==-YES ) {
@@ -1310,28 +1298,27 @@ void elem( long int element, long int ithread )
         }
         parallel_sys_lock();
         if ( !db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL) ) {
-          db( GROUP_MATRIX_VALUES, element_group, idum, element_matrix_values, 
-            length, VERSION_NORMAL, PUT );
+          db_put( GROUP_MATRIX_VALUES, element_group, element_matrix_values, 
+            length );
           if ( eigen_active ) {
-            db( GROUP_MATRIX_SECOND_VALUES, element_group, idum, 
-              element_matrix_second_values, length, VERSION_NORMAL, PUT );
+            db_put( GROUP_MATRIX_SECOND_VALUES, element_group, 
+              element_matrix_second_values, length );
           }
           length = 4*length_element_matrix_values;
-          db( GROUP_MATRIX_UNKNOWNS, element_group, group_matrix_unknowns, ddum,
-          length, VERSION_NORMAL, PUT );
+          db_put( GROUP_MATRIX_UNKNOWNS, element_group, group_matrix_unknowns,
+          length );
         }
         parallel_sys_unlock();
       }
       else {
-        db( ELEMENT_MATRIX_VALUES, element, idum, element_matrix_values, 
-          length, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_MATRIX_VALUES, element, element_matrix_values, 
+          length );
         if ( eigen_active ) {
-          db( ELEMENT_MATRIX_SECOND_VALUES, element, 
-            idum, element_matrix_second_values, length, VERSION_NORMAL, PUT );
+          db_put( ELEMENT_MATRIX_SECOND_VALUES, element, element_matrix_second_values, length );
         }
         length = 2*length_element_matrix_values;
-        db( ELEMENT_MATRIX_UNKNOWNS, element, element_matrix_unknowns, ddum,
-          length, VERSION_NORMAL, PUT );
+        db_put( ELEMENT_MATRIX_UNKNOWNS, element, element_matrix_unknowns,
+          length );
       }
     }
   }

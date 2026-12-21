@@ -58,8 +58,8 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
     materidivergence=-NO, group_materidivergence=-NO,
     dry=0, group_consolidation_found=0,
     global_consolidation_found=0, control_consolidation_found=0,
-    group_materidivergence_found=0, ldum=0, idum[1];
-  double tmp=0., C=0., dtime=0., divergence=0., dens=0., limit=0., ddum[1], pe[MDIM];
+    group_materidivergence_found=0, ldum=0;
+  double tmp=0., C=0., dtime=0., divergence=0., dens=0., limit=0., pe[MDIM];
 
   swit = set_swit(element,-1,"groundflow");
   if ( swit ) pri( "In routine GROUNDFLOW." );
@@ -70,24 +70,21 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
        !db_active_index( GROUP_GROUNDFLOW_CAPACITY_NONLINEAR_METHOD, gr, VERSION_NORMAL ) )
     return;
          
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-  db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  group_materidivergence_found = db( GROUP_GROUNDFLOW_MATERIDIVERGENCE, gr,
-    &group_materidivergence, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  group_consolidation_found = db( GROUP_GROUNDFLOW_CONSOLIDATION_APPLY, gr,
-    &group_groundflow_consolidation_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  global_consolidation_found = db( GROUNDFLOW_CONSOLIDATION_APPLY, 0,
-    &groundflow_consolidation_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE, 0,
-    &options_skip_groundflow_materidivergence, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  control_consolidation_found = db( CONTROL_GROUNDFLOW_CONSOLIDATION_APPLY,
-    icontrol, &control_groundflow_consolidation_apply, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE, icontrol, 
-    &options_skip_groundflow_materidivergence, ddum, ldum, 
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+  db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
+  group_materidivergence_found = db_get_if_exists( GROUP_GROUNDFLOW_MATERIDIVERGENCE, gr,
+    &group_materidivergence, ldum );
+  group_consolidation_found = db_get_if_exists( GROUP_GROUNDFLOW_CONSOLIDATION_APPLY, gr,
+    &group_groundflow_consolidation_apply, ldum );
+  global_consolidation_found = db_get_if_exists( GROUNDFLOW_CONSOLIDATION_APPLY, 0,
+    &groundflow_consolidation_apply, ldum );
+  db_get_if_exists( OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE, 0,
+    &options_skip_groundflow_materidivergence, ldum );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+  control_consolidation_found = db_get_if_exists( CONTROL_GROUNDFLOW_CONSOLIDATION_APPLY,
+    icontrol, &control_groundflow_consolidation_apply, ldum );
+  db_get_if_exists( CONTROL_OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE, icontrol, 
+    &options_skip_groundflow_materidivergence, ldum );
   // Activation: the per-timestep CONTROL record (if present) wins, then the
   // global record; otherwise the coupling stays off (-no default).
   if ( control_consolidation_found )
@@ -299,11 +296,11 @@ long int groundflow_phreatic_level_multiple_find_element( long int elnum )
     }
     else if ( use_group ) {
       gr = 0;
-      db( ELEMENT_GROUP, elnum, &gr, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, elnum, &gr, ldum );
       if ( array_member( sel, gr, length_list, ldum ) ) found = imult;
     }
     else if ( use_geometry ) {
-      db( ELEMENT, elnum, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, elnum, el, length );
       long int nnol_el = length - 1;
       for ( j=1; j<=nnol_el; j++ ) nodes[j-1] = el[j];
       all = 1; any = 0;
@@ -379,18 +376,17 @@ long int groundflow_phreatic_level_multiple_find_coord( double coord[] )
 
 {
   long int element=0, max_element=0, length=0, inol=0, nnol=0, inod=0,
-    ldum=0, idum[1], el[1+MNOL], found_el=-1;
-  double ddum[1], coords[MNOL*MDIM], weight[MNOL];
+    ldum=0, el[1+MNOL], found_el=-1;
+  double coords[MNOL*MDIM], weight[MNOL];
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element && found_el<0; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     for ( inol=0; inol<nnol; inol++ ) {
       inod = el[inol+1];
-      db( NODE_START_REFINED, inod, idum, &coords[inol*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
     }
     if ( point_el( coord, coords, weight, el[0], nnol ) )
       found_el = element;
@@ -419,23 +415,23 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
 // 2 = post_calcul_static_pressure_height region.
 
 {
-  long int length=0, found=0, ldum=0, idum[1], number[2], imult=0,
+  long int length=0, found=0, ldum=0, number[2], imult=0,
     static_switch=-NO;
   double water_level=0., dens=0., pressure_atmospheric=0., addtopressure=0.,
     total_pressure_limit=0.,
-    ddum[1], force_gravity[MDIM], *groundflow_phreatic=NULL;
+    force_gravity[MDIM], *groundflow_phreatic=NULL;
 
   if ( level_source ) *level_source = 0;
   force_gravity_calculate( force_gravity );
-  db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUNDFLOW_PRESSURE_ATMOSPHERIC, 0, idum, &pressure_atmospheric, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
+  db_get_if_exists( GROUNDFLOW_PRESSURE_ATMOSPHERIC, 0, &pressure_atmospheric, 
+    ldum );
   // The calculated total pressure is capped by groundflow_total_pressure_limit
   // (manual Professional 6.587, default 0) at every node, prescribed ones
   // included; the GNU-only groundflow_pressure_atmospheric caps the static
   // pressure only.
   total_pressure_limit = groundflow_total_pressure_limit();
-  db( GROUNDFLOW_ADDTOPRESSURE, 0, idum, &addtopressure, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUNDFLOW_ADDTOPRESSURE, 0, &addtopressure, ldum );
 
   if ( groundflow_pressure ) {
     total_pressure = dof[pres_indx] - dens * force_gravity[ndim-1] * coord[ndim-1];
@@ -456,8 +452,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       static_switch = -NO;
       if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult,
           VERSION_NORMAL ) ) {
-        db( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult, &static_switch,
-          ddum, ldum, VERSION_NORMAL, GET );
+        db_get( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult, &static_switch, ldum );
       }
       length = db_len( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult, VERSION_NORMAL );
       groundflow_phreatic = db_dbl( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult, VERSION_NORMAL );
@@ -483,8 +478,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
           water_level = groundflow_phreatic[0];
         }
         else {
-          db( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_N, imult, number, ddum, ldum,
-            VERSION_NORMAL, GET );
+          db_get( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_N, imult, number, ldum );
           if ( number[0]*number[1]*3 != length )
             db_error( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult );
           found = table_xyz( groundflow_phreatic, number, coord, water_level );
@@ -519,8 +513,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
     groundflow_phreatic = db_dbl( GROUNDFLOW_PHREATICLEVEL, 0, VERSION_NORMAL ); 
     static_switch = -NO;
     if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, VERSION_NORMAL ) ) {
-      db( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, &static_switch, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, &static_switch, ldum );
     }
 
     if      ( ndim==1 ) {
@@ -545,7 +538,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         water_level = groundflow_phreatic[0];
       }
       else {
-        db( GROUNDFLOW_PHREATICLEVEL_N, 0, number, ddum, ldum, VERSION_NORMAL, GET );
+        db_get( GROUNDFLOW_PHREATICLEVEL_N, 0, number, ldum );
         if ( number[0]*number[1]*3 != length ) db_error( GROUNDFLOW_PHREATICLEVEL, 0 );
         found = table_xyz( groundflow_phreatic, number, coord, water_level );
       }
@@ -691,10 +684,8 @@ long int group_type_has( long int element_group, long int type )
 
 {
   long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
-  double ddum[1];
 
-  db( GROUP_TYPE, element_group, types, ddum, len_type,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_TYPE, element_group, types, len_type );
   for ( itype=0; itype<len_type; itype++ ) {
     if ( types[itype]==type ) return 1;
   }
@@ -709,12 +700,10 @@ long int group_type_only_empty( long int element_group )
 
 {
   long int itype=0, len_type=0, types[DATA_ITEM_SIZE];
-  double ddum[1];
 
   if ( !db_active_index( GROUP_TYPE, element_group, VERSION_NORMAL ) )
     return 0;
-  db( GROUP_TYPE, element_group, types, ddum, len_type,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_TYPE, element_group, types, len_type );
   if ( len_type<1 ) return 0;
   for ( itype=0; itype<len_type; itype++ ) {
     if ( types[itype]!=-EMPTY ) return 0;
@@ -760,21 +749,20 @@ void groundflow_phreatic_apply( void )
 {
   long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, 
     groundflow_phreaticlevel_bounda=-YES, length=0, 
-    node_phreaticlevel=0, ldum=0, idum[1], *node_bounded=NULL,
+    node_phreaticlevel=0, ldum=0, *node_bounded=NULL,
     imult2=0, static_switch=-NO;
   double total_pressure=0, static_pressure=0., dens=0., location=0.,
-    ddum[1], force_gravity[MDIM], *coord=NULL, *node_dof=NULL;
+    force_gravity[MDIM], *coord=NULL, *node_dof=NULL;
  
   // groundflow_phreatic_bounda (manual 6.570) is a switch: -yes (the
   // Professional default, also when the record is absent) is the
   // free-surface condition of the single level below; -no switches it
   // off. -method1 / -method2 are the older GNU variants (F5 T5 U1b).
   if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_BOUNDA, 0, VERSION_NORMAL ) )
-    db( GROUNDFLOW_PHREATICLEVEL_BOUNDA, 0, &groundflow_phreaticlevel_bounda,
-      ddum, ldum, VERSION_NORMAL, GET );
+    db_get( GROUNDFLOW_PHREATICLEVEL_BOUNDA, 0, &groundflow_phreaticlevel_bounda, ldum );
   if ( groundflow_phreaticlevel_bounda==-METHOD1 ||
        groundflow_phreaticlevel_bounda==-METHOD2 ) {
-    db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
     force_gravity_calculate( force_gravity );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -809,8 +797,8 @@ void groundflow_phreatic_apply( void )
             node_phreaticlevel = -BELOW;
           }
           length = 1;
-          db( NODE_PHREATICLEVEL, inod, &node_phreaticlevel, ddum, 
-            length, VERSION_NORMAL, PUT );
+          db_put( NODE_PHREATICLEVEL, inod, &node_phreaticlevel, 
+            length );
         }
       }
     }
@@ -837,11 +825,10 @@ void groundflow_phreatic_apply( void )
     level_len = db_len( GROUNDFLOW_PHREATICLEVEL, 0, VERSION_NORMAL );
     groundflow_phreatic2 = db_dbl( GROUNDFLOW_PHREATICLEVEL, 0,
       VERSION_NORMAL );
-    db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
     force_gravity_calculate( force_gravity );
     if ( db_active_index( GROUNDFLOW_PHREATIC_PROJECT, 0, VERSION_NORMAL ) ) {
-      db( GROUNDFLOW_PHREATIC_PROJECT, 0, &project, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( GROUNDFLOW_PHREATIC_PROJECT, 0, &project, ldum );
       if ( project!=-YES && project!=-NO )
         db_error( GROUNDFLOW_PHREATIC_PROJECT, 0 );
       if ( project==-YES && ndim==3 && level_len>1 ) {
@@ -876,8 +863,7 @@ void groundflow_phreatic_apply( void )
             gfound = 1;
           }
           else {
-            db( GROUNDFLOW_PHREATICLEVEL_N, 0, number2, ddum, ldum,
-              VERSION_NORMAL, GET );
+            db_get( GROUNDFLOW_PHREATICLEVEL_N, 0, number2, ldum );
             if ( number2[0]*number2[1]*3 != level_len )
               db_error( GROUNDFLOW_PHREATICLEVEL, 0 );
             gfound = table_xyz( groundflow_phreatic2, number2, coord,
@@ -919,7 +905,7 @@ void groundflow_phreatic_apply( void )
   // head rho*g*z_L(x), which is the pres dof itself (K09).
   if ( groundflow_pressure && groundflow_phreatic_level_multiple_active() ) {
     long int static_switch3=-NO;
-    db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
     force_gravity_calculate( force_gravity );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
@@ -930,8 +916,7 @@ void groundflow_phreatic_apply( void )
       static_switch3 = -NO;
       if ( db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2,
           VERSION_NORMAL ) ) {
-        db( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2, &static_switch3,
-          ddum, ldum, VERSION_NORMAL, GET );
+        db_get( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2, &static_switch3, ldum );
       }
       if ( static_switch3==-YES ) continue;
       coord = db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL );
@@ -957,7 +942,7 @@ void groundflow_phreatic_apply( void )
   if ( groundflow_phreatic_level_multiple_active() ) {
     long int max_multiple=0, iuknwn=0, ipuknwn=0;
     db_max_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, max_multiple, VERSION_NORMAL, GET );
-    db( GROUNDFLOW_DENSITY, 0, idum, &dens, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
     force_gravity_calculate( force_gravity );
     for ( imult2=0; imult2<=max_multiple; imult2++ ) {
       if ( !db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult2, VERSION_NORMAL ) )
@@ -965,8 +950,7 @@ void groundflow_phreatic_apply( void )
       if ( !db_active_index( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2,
           VERSION_NORMAL ) )
         continue;
-      db( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2, &static_switch,
-        ddum, ldum, VERSION_NORMAL, GET );
+      db_get( GROUNDFLOW_PHREATICLEVEL_MULTIPLE_STATIC, imult2, &static_switch, ldum );
       if ( static_switch==-YES ) {
         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
         for ( inod=0; inod<=max_node; inod++ ) {
@@ -1004,11 +988,10 @@ double groundflow_total_pressure_limit( void )
 // (measured on the Professional 02-08-2026, F4 T1).
 
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double limit=GROUNDFLOW_TOTAL_PRESSURE_LIMIT_DEFAULT;
 
-  db( GROUNDFLOW_TOTAL_PRESSURE_LIMIT, 0, idum, &limit, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUNDFLOW_TOTAL_PRESSURE_LIMIT, 0, &limit, ldum );
   return limit;
 }
 
@@ -1025,10 +1008,9 @@ void groundflow_phreatic_only_apply( void )
   long int only=-NO, ldum=0, igroup=0, max_group=0, imult=0, max_mult=0,
     i=0, n=0, nnew=0, listed=0, has_groundflow=0, idat=0,
     types[DATA_ITEM_SIZE], *groups=NULL;
-  double ddum[1];
 
   if ( !db_active_index( GROUNDFLOW_PHREATIC_ONLY, 0, VERSION_NORMAL ) ) return;
-  db( GROUNDFLOW_PHREATIC_ONLY, 0, &only, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( GROUNDFLOW_PHREATIC_ONLY, 0, &only, ldum );
   if ( only==-NO ) return;
   if ( only!=-YES ) db_error( GROUNDFLOW_PHREATIC_ONLY, 0 );
 
@@ -1048,7 +1030,7 @@ void groundflow_phreatic_only_apply( void )
       for ( i=0; i<n; i++ ) if ( groups[i]==igroup ) listed = 1;
     }
     if ( listed ) continue;
-    db( GROUP_TYPE, igroup, types, ddum, n, VERSION_NORMAL, GET );
+    db_get( GROUP_TYPE, igroup, types, n );
     has_groundflow = 0;
     for ( i=0, nnew=0; i<n; i++ ) {
       if ( types[i]==-GROUNDFLOW ) has_groundflow = 1;
@@ -1063,7 +1045,7 @@ void groundflow_phreatic_only_apply( void )
       exit(TN_EXIT_STATUS);
     }
     db_delete_index( GROUP_TYPE, igroup, VERSION_NORMAL );
-    db( GROUP_TYPE, igroup, types, ddum, nnew, VERSION_NORMAL, PUT );
+    db_put( GROUP_TYPE, igroup, types, nnew );
     for ( idat=0; idat<LAST_DUMMY; idat++ ) {
       if ( strncmp( db_name(idat), "group_groundflow_", 17 ) ) continue;
       if ( db_active_index( idat, igroup, VERSION_NORMAL ) )

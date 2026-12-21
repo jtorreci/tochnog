@@ -48,15 +48,14 @@ void crack( void )
 {
   long int k=0, idim=0, symm_crack=0, end_node=MAX_END_NODE,
     icontrol=0, length=0, ldum=0, membrane=-NO, crack_elementgroup=0, 
-    swit=0, inode=0, control_crack=0, idum[1], crack_nodes[MAX_END_NODE];
+    swit=0, inode=0, control_crack=0, crack_nodes[MAX_END_NODE];
   double vfactor=1., dummy=0., young=0.,g=0., poisson=0., kappa=0., factor=1., 
-    coeff1=0.,coeff2=0., crack_length=0., ddum[1], crack_stressintensityfactor[2], 
+    coeff1=0.,coeff2=0., crack_length=0., crack_stressintensityfactor[2], 
     node_dof[MUKNWN], coords1[MDIM], coords2[MDIM], crack_direction[MDIM], 
     crack_disp[MAX_END_NODE][MUKNWN];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( CONTROL_CRACK, icontrol, &control_crack, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS);
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( CONTROL_CRACK, icontrol, &control_crack, ldum );
 
   if ( control_crack==-CALCULATE_STRESSINTENSITYFACTOR ) {
 
@@ -82,14 +81,14 @@ void crack( void )
       // 
       //
       // get displacements (velocities ) at the crack nodes
-    db( CRACK_NODES, 0, crack_nodes, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( CRACK_NODES, 0, crack_nodes, ldum );
     length = MUKNWN; end_node = MAX_END_NODE; symm_crack=0;
     if ( crack_nodes[3]==0 ) { 
       symm_crack = 1; 
       end_node = 3; 
     }
     for ( inode=0; inode<end_node; inode++) {
-      db( NODE_DOF, crack_nodes[inode], idum, node_dof, length, VERSION_NORMAL, GET );
+      db_get( NODE_DOF, crack_nodes[inode], node_dof, length );
       for( idim=0; idim<ndim; idim++ ) crack_disp[inode][idim] = node_dof[vel_indx+idim];
     }
 
@@ -99,17 +98,17 @@ void crack( void )
         // get the nodal coords of CT and  2 CORNER nodes
         // define a vector from CT to avg of 2 CORNER NODES
         // normalize it. this is the direction vector
-      db( NODE, crack_nodes[2], idum, coords1, ldum, VERSION_NORMAL, GET );
-      db( NODE, crack_nodes[4], idum, coords2, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, crack_nodes[2], coords1, ldum );
+      db_get( NODE, crack_nodes[4], coords2, ldum );
       array_add( coords1 , coords2, coords1 , ndim );
       array_multiply(coords1, coords1 , 0.5, ndim );
-      db( NODE, crack_nodes[0], idum, coords2, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, crack_nodes[0], coords2, ldum );
     }
     else {   
         // symmetric crack model. nodes 4,5 are 0.
         // direction is simply line from CT to CORNER node
-      db( NODE, crack_nodes[2], idum, coords1, ldum, VERSION_NORMAL, GET );
-      db( NODE, crack_nodes[0], idum, coords2, ldum, VERSION_NORMAL, GET );
+      db_get( NODE, crack_nodes[2], coords1, ldum );
+      db_get( NODE, crack_nodes[0], coords2, ldum );
     }
 
     array_subtract(coords2, coords1, crack_direction, ndim);
@@ -130,16 +129,13 @@ void crack( void )
     }
 
      // get properties for the crack region
-    db( CRACK_ELEMENTGROUP,0,&crack_elementgroup,ddum,ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_VOLUME_FACTOR, crack_elementgroup, idum, &vfactor,
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_MATERI_ELASTI_YOUNG, crack_elementgroup,
-      idum, &young, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_MATERI_ELASTI_POISSON, crack_elementgroup,
-      idum, &poisson, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_MATERI_MEMBRANE, crack_elementgroup, 
-      &membrane, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );   
+    db_get_if_exists( CRACK_ELEMENTGROUP,0,&crack_elementgroup,ldum );
+    db_get_if_exists( GROUP_VOLUME_FACTOR, crack_elementgroup, &vfactor,
+      ldum );
+    db_get_if_exists( GROUP_MATERI_ELASTI_YOUNG, crack_elementgroup, &young, ldum );
+    db_get_if_exists( GROUP_MATERI_ELASTI_POISSON, crack_elementgroup, &poisson, ldum );
+    db_get_if_exists( GROUP_MATERI_MEMBRANE, crack_elementgroup, 
+      &membrane, ldum );   
     if ( membrane==-YES ) {
       kappa=(3.0-poisson)/(1.0+poisson);
     }
@@ -181,8 +177,8 @@ void crack( void )
       crack_stressintensityfactor[1]=-crack_stressintensityfactor[1];
 */
     length = 2;
-    db( CRACK_STRESSINTENSITYFACTOR, 0, idum, crack_stressintensityfactor, 
-        length, VERSION_NORMAL, PUT );
+    db_put( CRACK_STRESSINTENSITYFACTOR, 0, crack_stressintensityfactor, 
+        length );
 
     if ( swit ) {
       pri( "crack length", crack_length );

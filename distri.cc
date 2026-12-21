@@ -31,27 +31,27 @@ void distribute( void )
     length_element_distribute=0,
     length_element_distribute_values=0,
     ldum=0, idistribute=0, ndistribute=0,
-    idum[1], element_distribute[2],
+    element_distribute[2],
     *control_distribute=NULL, *dof_label=NULL;
-  double range=0., variance=0., ran=0., tmp=0., ddum[1],
+  double range=0., variance=0., ran=0., tmp=0., 
     *element_distribute_values=NULL, *control_distribute_values=NULL,
     *dval=NULL;
   char str[MCHAR];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
+  db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_DISTRIBUTE, icontrol, VERSION_NORMAL ) ) {
     control_distribute = get_new_int(DATA_ITEM_SIZE);
     dof_label = get_new_int(MUKNWN);
     element_distribute_values = get_new_dbl(DATA_ITEM_SIZE);
     control_distribute_values = get_new_dbl(DATA_ITEM_SIZE);
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     if ( db_active_index( CONTROL_DISTRIBUTE_VALUES, icontrol, VERSION_NORMAL ) )
-      db( CONTROL_DISTRIBUTE_VALUES, icontrol, idum, control_distribute_values,
-        length_control_distribute_values, VERSION_NORMAL, GET );
+      db_get( CONTROL_DISTRIBUTE_VALUES, icontrol, control_distribute_values,
+        length_control_distribute_values );
     else
       length_control_distribute_values = 0;
-    db( CONTROL_DISTRIBUTE, icontrol, control_distribute, ddum,
-      length_control_distribute, VERSION_NORMAL, GET );
+    db_get( CONTROL_DISTRIBUTE, icontrol, control_distribute,
+      length_control_distribute );
 
     // Professional layout (manual 6.127): one distribution per record
     //   [ distribution_type, data_item_name, data_item_index(-all|n),
@@ -81,14 +81,14 @@ void distribute( void )
       // control_distribute_seed: negative idum reinitializes the random
       // sequence deterministically (numerical recipes ran1), so equal
       // seeds give reproducible identical fields.
-      if ( db( CONTROL_DISTRIBUTE_SEED, icontrol, idum, &seed_value,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+      if ( db_get_if_exists( CONTROL_DISTRIBUTE_SEED, icontrol, &seed_value,
+          ldum ) )
         distribute_ran = (int)( -(labs((long int)seed_value)) - 1 );
 
       // control_distribute_parameters: mean value and standard deviation
       // of the distributed value itself.
-      db( CONTROL_DISTRIBUTE_PARAMETERS, icontrol, idum, minmax,
-        ldum, VERSION_NORMAL, GET );
+      db_get( CONTROL_DISTRIBUTE_PARAMETERS, icontrol, minmax,
+        ldum );
       mean = minmax[0];
       std  = minmax[1];
       if ( std<0. ) db_error( CONTROL_DISTRIBUTE_PARAMETERS, icontrol );
@@ -106,8 +106,7 @@ void distribute( void )
       // (default 4 times the correlation length).
       array_set( corr_length, 0., MDIM );
       length_corr = 0;
-      use_corr = db( CONTROL_DISTRIBUTE_CORRELATION_LENGTH, icontrol,
-        idum, corr_length, length_corr, VERSION_NORMAL, GET_IF_EXISTS );
+      use_corr = db_get_if_exists( CONTROL_DISTRIBUTE_CORRELATION_LENGTH, icontrol, corr_length, length_corr );
       if ( use_corr ) {
         long int idim=0;
         double lmax=0.;
@@ -118,15 +117,14 @@ void distribute( void )
         for ( idim=0; idim<ndim; idim++ )
           if ( corr_length[idim]>lmax ) lmax = corr_length[idim];
         corr_distance = 4. * lmax;
-        db( CONTROL_DISTRIBUTE_CORRELATION_DISTANCE, icontrol, idum,
-          &corr_distance, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( CONTROL_DISTRIBUTE_CORRELATION_DISTANCE, icontrol,
+          &corr_distance, ldum );
         if ( corr_length[0]>1.e12 ) constant_field = 1;
       }
 
       // minimum/maximum clamp on the drawn value
       minmax[0] = -DBL_MAX; minmax[1] = DBL_MAX;
-      use_minmax = db( CONTROL_DISTRIBUTE_MINIMUM_MAXIMUM, icontrol,
-        idum, minmax, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      use_minmax = db_get_if_exists( CONTROL_DISTRIBUTE_MINIMUM_MAXIMUM, icontrol, minmax, ldum );
 
       strcpy( str, db_name( data_item_name ) );
       group_data = ( str[0]=='g' && str[1]=='r' && str[2]=='o' && str[3]=='u' &&
@@ -144,8 +142,7 @@ void distribute( void )
         for ( index=0; index<=max_element; index++ ) {
           if ( !db_active_index( ELEMENT, index, VERSION_NORMAL ) ) continue;
           element_group = -1;
-          db( ELEMENT_GROUP, index, &element_group, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, index, &element_group, ldum );
           if ( data_item_index==-ALL ) {
             if ( !db_active_index( data_item_name, element_group,
                 VERSION_NORMAL ) ) continue;
@@ -171,8 +168,7 @@ void distribute( void )
       if ( group_data ) {
         // element centroids
         for ( ient=0; ient<nent; ient++ ) {
-          db( ELEMENT, entities[ient], el, ddum, length_nodes,
-            VERSION_NORMAL, GET );
+          db_get( ELEMENT, entities[ient], el, length_nodes );
           nnol = length_nodes - 1;
           array_set( coord, 0., MDIM );
           for ( index=1; index<length_nodes; index++ ) {
@@ -256,8 +252,7 @@ void distribute( void )
         double record_value = 0.;
         for ( ient=0; ient<nent; ient++ ) {
           element_group = -1;
-          db( ELEMENT_GROUP, entities[ient], &element_group, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, entities[ient], &element_group, ldum );
           length = db_len( data_item_name, element_group, VERSION_NORMAL );
           if ( data_item_number<0 || data_item_number>length-1 )
             db_error( CONTROL_DISTRIBUTE, icontrol );
@@ -266,11 +261,10 @@ void distribute( void )
           tmp = val[ient] - record_value;
           if ( db_active_index( ELEMENT_DISTRIBUTE, entities[ient],
               VERSION_NORMAL ) ) {
-            db( ELEMENT_DISTRIBUTE, entities[ient], element_distribute, ddum,
-              length_element_distribute, VERSION_NORMAL, GET );
-            db( ELEMENT_DISTRIBUTE_VALUES, entities[ient], idum,
-              element_distribute_values, length_element_distribute_values,
-              VERSION_NORMAL, GET );
+            db_get( ELEMENT_DISTRIBUTE, entities[ient], element_distribute,
+              length_element_distribute );
+            db_get( ELEMENT_DISTRIBUTE_VALUES, entities[ient],
+              element_distribute_values, length_element_distribute_values );
           }
           else {
             length_element_distribute = 0;
@@ -281,11 +275,10 @@ void distribute( void )
           element_distribute_values[length_element_distribute_values] = tmp;
           length_element_distribute += 2;
           length_element_distribute_values += 1;
-          db( ELEMENT_DISTRIBUTE, entities[ient], element_distribute, ddum,
-            length_element_distribute, VERSION_NORMAL, PUT );
-          db( ELEMENT_DISTRIBUTE_VALUES, entities[ient], idum,
-            element_distribute_values, length_element_distribute_values,
-            VERSION_NORMAL, PUT );
+          db_put( ELEMENT_DISTRIBUTE, entities[ient], element_distribute,
+            length_element_distribute );
+          db_put( ELEMENT_DISTRIBUTE_VALUES, entities[ient],
+            element_distribute_values, length_element_distribute_values );
         }
       }
       else {
@@ -352,10 +345,10 @@ void distribute( void )
               db_error(  CONTROL_DISTRIBUTE, icontrol );
             if ( name==-ELEMENT ) {
               if ( db_active_index( ELEMENT_DISTRIBUTE, index, VERSION_NORMAL ) ) {
-                db( ELEMENT_DISTRIBUTE, index, element_distribute, ddum,
-                  length_element_distribute, VERSION_NORMAL, GET );
-                db( ELEMENT_DISTRIBUTE_VALUES, index, idum, element_distribute_values,
-                  length_element_distribute_values, VERSION_NORMAL, GET );
+                db_get( ELEMENT_DISTRIBUTE, index, element_distribute,
+                  length_element_distribute );
+                db_get( ELEMENT_DISTRIBUTE_VALUES, index, element_distribute_values,
+                  length_element_distribute_values );
               }
               else {
                 length_element_distribute = 0;
@@ -366,10 +359,10 @@ void distribute( void )
               element_distribute_values[length_element_distribute_values] = tmp;
               length_element_distribute += 2;
               length_element_distribute_values += 1;
-              db( ELEMENT_DISTRIBUTE, index, element_distribute, ddum,
-                length_element_distribute, VERSION_NORMAL, PUT );
-              db( ELEMENT_DISTRIBUTE_VALUES, index, idum, element_distribute_values,
-                length_element_distribute_values, VERSION_NORMAL, PUT );
+              db_put( ELEMENT_DISTRIBUTE, index, element_distribute,
+                length_element_distribute );
+              db_put( ELEMENT_DISTRIBUTE_VALUES, index, element_distribute_values,
+                length_element_distribute_values );
             }
             else {
               if ( data_item_name==-NODE ) {

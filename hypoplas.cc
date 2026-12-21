@@ -112,10 +112,10 @@ void hypoplasticity( long int element, long int gr,
   long int i=0, j=0, k=0, l=0, ldum=0, hypo_wolfersdorff=0, hypo_lowangles=0,
     hypo_niemunis_visco=0,
     length_lowangles=0, length_wolfersdorff=0, length_intergranularstrain=0, 
-    pressure_dependent_void_ratio=0, idum[1],
+    pressure_dependent_void_ratio=0, 
     ndata[1], nhis[1], use_epi[1], use_pres[1], hypo_type[1];
   long int find_local_sv[1], options_nonlocal[1];
-  double ddum[1], cohesion[1], epi_R[1], epi_mr[1], 
+  double cohesion[1], epi_R[1], epi_mr[1], 
     epi_mt[1], epi_betar[1], epi_chi[1], time[1], dtime[1],
     softvar_nonloc[1], softvar_loc[1],
     stress[MDIM*MDIM], data[MAX_DATA_LENGTH], 
@@ -131,8 +131,7 @@ void hypoplasticity( long int element, long int gr,
   // hypo-step-doubling T6): -first (default) or -second
   {
     long int order=-FIRST;
-    db( MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER, 0, &order, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( MATERI_PLASTI_HYPO_SUBSTEPPING_ORDER, 0, &order, ldum );
     if ( order!=-FIRST && order!=-SECOND ) {
       pri( "\nError in data part." );
       pri( "materi_plasti_hypo_substepping_order must be -first or -second." );
@@ -140,20 +139,19 @@ void hypoplasticity( long int element, long int gr,
     }
     hypo_substepping_second = ( order==-SECOND );
   }
-  hypo_minimum_void_ratio_on = db( GROUP_MATERI_PLASTI_HYPO_MINIMUM_VOID_RATIO,
-    gr, idum, &hypo_minimum_void_ratio, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  hypo_minimum_void_ratio_on = db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_MINIMUM_VOID_RATIO,
+    gr, &hypo_minimum_void_ratio, ldum );
   // group_materi_plasti_hypo_void_ratio_linear (manual 6.722, default -yes)
   {
     long int void_ratio_linear=-YES;
-    db( GROUP_MATERI_PLASTI_HYPO_VOID_RATIO_LINEAR, gr, &void_ratio_linear,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_VOID_RATIO_LINEAR, gr, &void_ratio_linear, ldum );
     hypo_void_ratio_exact = ( void_ratio_linear==-NO );
   }
   // group_materi_plasti_hypo_wolffersdorff_niemunis nu z (manual 6.719)
   {
     double niemunis[2];
-    hypo_niemunis_on = db( GROUP_MATERI_PLASTI_HYPO_WOLFFERSDORFF_NIEMUNIS,
-      gr, idum, niemunis, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    hypo_niemunis_on = db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_WOLFFERSDORFF_NIEMUNIS,
+      gr, niemunis, ldum );
     if ( hypo_niemunis_on ) {
       hypo_niemunis_nu = niemunis[0];
       hypo_niemunis_z = niemunis[1];
@@ -198,22 +196,19 @@ void hypoplasticity( long int element, long int gr,
     length_intergranularstrain = LENGTH_INTERGRANULARSTRAIN;
 
     if( hypo_wolfersdorff) {
-      db( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, gr, idum, data, length_wolfersdorff, 
-        VERSION_NORMAL, GET_AND_CHECK );
+      db_get_check( GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF, gr, data, length_wolfersdorff );
       ndata[0] = length_wolfersdorff;
       hypo_type[0] = 0;
     }
     else if( hypo_lowangles) {
-      db( GROUP_MATERI_PLASTI_HYPO_LOWANGLES, gr, idum, data, length_lowangles, 
-        VERSION_NORMAL, GET_AND_CHECK );
+      db_get_check( GROUP_MATERI_PLASTI_HYPO_LOWANGLES, gr, data, length_lowangles );
       ndata[0] = length_lowangles;
       hypo_type[0] = 1;
     }
     else if ( hypo_niemunis_visco ) {
         // phi nu Dr Iv ee0 pe0 lambda betaR kappa (manual 6.720)
       long int length_visco = 9;
-      db( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO, gr, idum, data, length_visco,
-        VERSION_NORMAL, GET_AND_CHECK );
+      db_get_check( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO, gr, data, length_visco );
       ndata[0] = length_visco;
       hypo_type[0] = 2;
       if ( data[0]<=0. || data[0]>=90. || data[1]<=-1. || data[2]<0. || data[3]<=0. || 
@@ -244,9 +239,8 @@ void hypoplasticity( long int element, long int gr,
       // length_intergranularstrain; theta has no dedicated kernel slot
       // (the kernel evaluates the rho^theta term with chi), so the first
       // five values are all the consumer needs.
-      db( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, idum,
-        hypo_intergranularstrain, length_intergranularstrain, 
-        VERSION_NORMAL, GET );
+      db_get( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr,
+        hypo_intergranularstrain, length_intergranularstrain );
       use_epi[0] = 1;
       epi_R[0] = hypo_intergranularstrain[0];
       epi_mr[0] = hypo_intergranularstrain[1];
@@ -275,8 +269,7 @@ void hypoplasticity( long int element, long int gr,
           "materi_strain_isa_eacc." );
         exit(TN_EXIT_STATUS);
       }
-      db( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, idum, isa, isa_length,
-        VERSION_NORMAL, GET );
+      db_get( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, isa, isa_length );
       hypo_isa_on = 1;
       hypo_isa_chimax = isa[0];
       hypo_isa_ca = isa[1];
@@ -292,22 +285,20 @@ void hypoplasticity( long int element, long int gr,
     use_pres[0] = 0;
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO, 
          gr, VERSION_NORMAL ) ) {
-      db( GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO, gr,
-        &pressure_dependent_void_ratio, ddum, ldum, 
-        VERSION_NORMAL, GET );
+      db_get( GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO, gr,
+        &pressure_dependent_void_ratio, ldum );
       if ( pressure_dependent_void_ratio==-YES ) use_pres[0] = 1;
     }
       // the pressure dependent correction uses the von Wolffersdorff data
     if ( hypo_niemunis_visco ) use_pres[0] = 0;
 
     cohesion[0] = 0.;
-    db( GROUP_MATERI_PLASTI_HYPO_COHESION, gr, idum, cohesion, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_COHESION, gr, cohesion, ldum );
 
       // data
 
-    db( DTIME, 0, idum, dtime, ldum, VERSION_NEW, GET );
-    db( TIME_CURRENT, 0, idum, time, ldum, VERSION_NORMAL, GET );
+    db_get( DTIME, 0, dtime, ldum, VERSION_NEW );
+    db_get( TIME_CURRENT, 0, time, ldum );
 
     nhis[0] = materi_history_variables;
     array_move( old_hisv, new_hisv, nhis[0] );
@@ -321,11 +312,11 @@ void hypoplasticity( long int element, long int gr,
     if ( hypo_niemunis_visco && step_first_of_control ) {
       long int icontrol=0, ocr_apply=-NO;
       double ocr=0., peplus=0., pe=0.;
-      db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-      db( CONTROL_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO_OCR_APPLY, icontrol,
-        &ocr_apply, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-      if ( ocr_apply==-YES && db( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO_OCR, 
-          gr, idum, &ocr, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+      db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
+      db_get_if_exists( CONTROL_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO_OCR_APPLY, icontrol,
+        &ocr_apply, ldum );
+      if ( ocr_apply==-YES && db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO_OCR, 
+          gr, &ocr, ldum ) ) {
         if ( ocr<=0. ) db_error( GROUP_MATERI_PLASTI_HYPO_NIEMUNIS_VISCO_OCR, gr );
         if ( !niemunis_visco_peplus( stress, data, &peplus ) ) {
           pe = ocr * peplus;
@@ -348,9 +339,9 @@ void hypoplasticity( long int element, long int gr,
         // other NONLOCAL_ELEMENT_INFO users).
         double *nonloc_info = get_new_dbl(length_nei);
         array_set(nonloc_info, 0., length_nei);
-        db( NONLOCAL_ELEMENT_INFO, element, idum, nonloc_info, length_nei, VERSION_NORMAL, GET );		
+        db_get( NONLOCAL_ELEMENT_INFO, element, nonloc_info, length_nei );		
 	nonloc_info[1+npointmax*ndim+npointmax]=1.;
-        db( NONLOCAL_ELEMENT_INFO, element, idum, nonloc_info, length_nei, VERSION_NORMAL, PUT );		
+        db_put( NONLOCAL_ELEMENT_INFO, element, nonloc_info, length_nei );		
         delete[] nonloc_info;
     }
     options_nonlocal[0]=0;	
@@ -481,9 +472,9 @@ void hypoplasticity( long int element, long int gr,
     {
       double mpar[5];
       if ( hypo_masin_clay )
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY, gr, idum, mpar, length_wolfersdorff, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY, gr, mpar, length_wolfersdorff );
       else
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN, gr, idum, mpar, length_wolfersdorff, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN, gr, mpar, length_wolfersdorff );
       mprops[0] = mpar[0];   // phi_c [deg]
       mprops[2] = mpar[1];   // lambda*
       mprops[3] = mpar[2];   // kappa*
@@ -502,18 +493,18 @@ void hypoplasticity( long int element, long int gr,
         // advanced parameters: alpha_G alpha_f ay oc
       if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_ADVANCED_PARAMETERS, gr, VERSION_NORMAL ) ) {
         length_intergranularstrain = 4;
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_ADVANCED_PARAMETERS, gr, idum, &mprops[6], length_intergranularstrain, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_ADVANCED_PARAMETERS, gr, &mprops[6], length_intergranularstrain );
           // mprops[6]=alpha_G, [20]=alpha_f, [22]=ay, [23]=oc
       }
         // direction diri: 0=1D(x), 1=2D(y), 2=3D(z) -> props[17]=diri+1
       if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_AVANCED_DIRECTION, gr, VERSION_NORMAL ) ) {
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_AVANCED_DIRECTION, gr, &diri, ddum, ldum, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_AVANCED_DIRECTION, gr, &diri, ldum );
         if ( diri>=0 && diri<=2 ) mprops[17] = diri + 1.;
       }
         // structure: k A s_f
       if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_STRUCTURE, gr, VERSION_NORMAL ) ) {
         length_intergranularstrain = 3;
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_STRUCTURE, gr, idum, &mprops[7], length_intergranularstrain, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_STRUCTURE, gr, &mprops[7], length_intergranularstrain );
         }
         if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_STRUCTURE, gr, VERSION_NORMAL ) )
           struct_active = 1;
@@ -522,7 +513,7 @@ void hypoplasticity( long int element, long int gr,
         // basic model: optional structure
       if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_STRUCTURE, gr, VERSION_NORMAL ) ) {
         length_intergranularstrain = 3;
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_STRUCTURE, gr, idum, &mprops[7], length_intergranularstrain, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_STRUCTURE, gr, &mprops[7], length_intergranularstrain );
           // mprops[7,8,9] = k, A, s_f
         }
         if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_STRUCTURE, gr, VERSION_NORMAL ) )
@@ -534,7 +525,7 @@ void hypoplasticity( long int element, long int gr,
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_STRAIN_INTERGRANULAR_MASIN_CLAY, gr, VERSION_NORMAL ) ) {
       double mgr[7];
       length_wolfersdorff = 7;
-      db( GROUP_MATERI_PLASTI_HYPO_STRAIN_INTERGRANULAR_MASIN_CLAY, gr, idum, mgr, length_wolfersdorff, VERSION_NORMAL, GET_AND_CHECK );
+      db_get_check( GROUP_MATERI_PLASTI_HYPO_STRAIN_INTERGRANULAR_MASIN_CLAY, gr, mgr, length_wolfersdorff );
       mprops[10] = mgr[0];   // R
       mprops[13] = mgr[1];   // A_g
       mprops[14] = mgr[2];   // n_g
@@ -551,8 +542,8 @@ void hypoplasticity( long int element, long int gr,
          db_active_index( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, VERSION_NORMAL ) ) {
       double migs[LENGTH_INTERGRANULARSTRAIN];
       long int migs_length = LENGTH_INTERGRANULARSTRAIN;
-      db( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, idum, migs,
-        migs_length, VERSION_NORMAL, GET );
+      db_get( GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN, gr, migs,
+        migs_length );
       if ( migs[0]<=0. ) {
         pri( "Error: R in GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN should be positive." );
         exit(TN_EXIT_STATUS);
@@ -574,7 +565,7 @@ void hypoplasticity( long int element, long int gr,
       e0 = new_hisv[e_slot];
       if ( e0>0.001 ) mprops[21] = e0;
       if ( hypo_masin_clay ) {
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_OCR, gr, idum, &ocr, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_OCR, gr, &ocr, ldum );
         // control_materi_plasti_hypo_masin_clay_ocr_apply (manual
         // 6.147): per-timestep switch indexed by ICONTROL; the OCR
         // record is APPLIED by default and -no at the current control
@@ -584,7 +575,7 @@ void hypoplasticity( long int element, long int gr,
           ocr_apply = -NO;
       }
       else {
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_OCR, gr, idum, &ocr, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GROUP_MATERI_PLASTI_HYPO_MASIN_OCR, gr, &ocr, ldum );
         ocr_apply = -YES;
         if ( control_materi_gate_off( CONTROL_MATERI_PLASTI_HYPO_MASIN_OCR_APPLY ) )
           ocr_apply = -NO;
@@ -599,8 +590,8 @@ void hypoplasticity( long int element, long int gr,
       if ( hypo_masin_visco ) {
         double mvisco[2];
         length_wolfersdorff = 2;
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_VISCO, gr, idum, mvisco,
-          length_wolfersdorff, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_VISCO, gr, mvisco,
+          length_wolfersdorff );
         mprops[25] = mvisco[0];   // Dr
         mprops[26] = mvisco[1];   // Iv
         mprops[27] = e0;
@@ -609,8 +600,8 @@ void hypoplasticity( long int element, long int gr,
       if ( hypo_masin_visco_jm ) {
         double mvisco[5];
         length_wolfersdorff = 5;
-        db( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_VISCO_JM, gr, idum, mvisco,
-          length_wolfersdorff, VERSION_NORMAL, GET_AND_CHECK );
+        db_get_check( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_VISCO_JM, gr, mvisco,
+          length_wolfersdorff );
         mprops[21] = mvisco[0];   // ocparam
         mprops[22] = mvisco[1];   // beta_deg
         mprops[23] = mvisco[2];   // ksi
@@ -672,7 +663,7 @@ void hypoplasticity( long int element, long int gr,
           mstatev[13] = struct_active ? old_hisv[s_slot] : 0.;   // sensitivity / structure
           mstatev[15] = 0.;
 
-      db( DTIME, 0, idum, &mdt, ldum, VERSION_NEW, GET );
+      db_get( DTIME, 0, &mdt, ldum, VERSION_NEW );
       // The basic law with the hyhis layout is integrated by hypo_ as the
       // Professional 02-08-2026 does (hypo_law step doubling around the
       // rate law, per-step void ratio, intergranular strain once per step,
@@ -725,7 +716,7 @@ void hypoplasticity( long int element, long int gr,
           hmr[0] = hmt[0] = 0.;
         }
         hdtime[0] = mdt;
-        db( TIME_CURRENT, 0, idum, htime, ldum, VERSION_NORMAL, GET );
+        db_get( TIME_CURRENT, 0, htime, ldum );
         array_move( old_hisv, new_hisv, materi_history_variables );
         array_move( rotated_old_sig, hs, MDIM*MDIM );
         array_set( masin_M, 0., MDIM*MDIM*MDIM*MDIM );
@@ -1025,8 +1016,7 @@ void hypoplasticity( long int element, long int gr,
       // material parameters (19)
     for ( i=0; i<19; i++ ) sprops[i] = 0.;
     length_wolfersdorff = 19;
-    db( GROUP_MATERI_PLASTI_SANISAND, gr, idum, sprops, length_wolfersdorff,
-      VERSION_NORMAL, GET_AND_CHECK );
+    db_get_check( GROUP_MATERI_PLASTI_SANISAND, gr, sprops, length_wolfersdorff );
 
       // state: hisv -> statev (36)
     for ( i=0; i<36; i++ ) sstatev[i] = new_hisv[i];
@@ -1045,7 +1035,7 @@ void hypoplasticity( long int element, long int gr,
     sdstran[4] = inc_ept[0*MDIM+2];
     sdstran[5] = inc_ept[1*MDIM+2];
 
-    db( DTIME, 0, idum, &mdt2, ldum, VERSION_NEW, GET );
+    db_get( DTIME, 0, &mdt2, ldum, VERSION_NEW );
 
     sanisand_umat( sstress, sstatev, sddsdde, sdstran, mdt2, sprops, 19,
       stesting, &serror );

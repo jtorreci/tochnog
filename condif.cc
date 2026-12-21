@@ -68,7 +68,7 @@ void condif( long int element, long int gr, long int nnol, double h[],
   // _factor at the integration point, and restrictions by _element,
   // _element_group and _geometry (all element nodes in the geometry).
   {
-    long int max_heat=0, iheat=0, length=0, idum[1], length_el=0,
+    long int max_heat=0, iheat=0, length=0, length_el=0,
       heat_volume_user=0, nfreq=0, ifreq=0, all_in=0, in_geometry=0,
       inod=0, i=0, el[MNOL+1], geometry_entity[2];
     double ddum[MDIM], heat=0., load=1., factor=1., time_current=0., dtime=0.,
@@ -81,9 +81,8 @@ void condif( long int element, long int gr, long int nnol, double h[],
     if ( max_heat>=0 ) {
       swit = set_swit(element,-1,"condif");
       if ( swit ) pri( "In routine CONDIF (heat_volume)" );
-      db( TIME_CURRENT, 0, idum, &time_current, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
-      db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+      db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+      db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
       time_total = time_current + dtime;
       for ( iheat=0; iheat<=max_heat; iheat++ ) {
         if ( !db_active_index( CONDIF_HEAT_VOLUME, iheat, VERSION_NORMAL ) )
@@ -109,9 +108,9 @@ void condif( long int element, long int gr, long int nnol, double h[],
         }
         if ( db_active_index( CONDIF_HEAT_VOLUME_GEOMETRY, iheat,
             VERSION_NORMAL ) ) {
-          db( CONDIF_HEAT_VOLUME_GEOMETRY, iheat, geometry_entity, ddum,
-            ldum, VERSION_NORMAL, GET );
-          db( ELEMENT, element, el, ddum, length_el, VERSION_NORMAL, GET );
+          db_get( CONDIF_HEAT_VOLUME_GEOMETRY, iheat, geometry_entity,
+            ldum );
+          db_get( ELEMENT, element, el, length_el );
           all_in = 1;
           for ( i=1; i<length_el; i++ ) {
             inod = el[i];
@@ -124,12 +123,10 @@ void condif( long int element, long int gr, long int nnol, double h[],
         }
 
         // heat value: the record, or the user function when _user -yes
-        db( CONDIF_HEAT_VOLUME, iheat, idum, values, ldum,
-          VERSION_NORMAL, GET );
+        db_get( CONDIF_HEAT_VOLUME, iheat, values, ldum );
         heat = values[0];
         heat_volume_user = -NO;
-        db( CONDIF_HEAT_VOLUME_USER, iheat, &heat_volume_user, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( CONDIF_HEAT_VOLUME_USER, iheat, &heat_volume_user, ldum );
         if ( heat_volume_user==-YES )
           user_condif_heat_volume( iheat, time_total, coord_ip, heat );
 

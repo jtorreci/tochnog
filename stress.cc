@@ -838,7 +838,7 @@ static long int multi_surface_dir( long int element, long int gr,
     starts[MAX_CORNER_STARTS][MDIM], size_cone=0.,
     alpha=0., alpha_flow=0., K=0., s_apex=0., mc_apex=DBL_MAX, f_dp=0.,
     apex=0., sigm=0., q=0., a_set[MDIM][MDIM], b_set[MDIM][MDIM], lim_set[MDIM],
-    ddum[1], plasti_data[DATA_ITEM_SIZE];
+    plasti_data[DATA_ITEM_SIZE];
 
   if ( plasti_type!=GROUP_MATERI_PLASTI_TENSION &&
        plasti_type!=GROUP_MATERI_PLASTI_MOHR_COUL &&
@@ -862,11 +862,9 @@ static long int multi_surface_dir( long int element, long int gr,
   cone = druckprag_law_data( element, gr, plasti_on_boundary, unknowns,
     alpha, alpha_flow, K, s_apex );
   if ( cone ) {
-    db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &option, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &option, ldum );
     if ( option!=-YES )
-      db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONCUTOFF, 0, &option, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONCUTOFF, 0, &option, ldum );
     if ( option==-YES ) cone = 0;
   }
   if ( !cone && ( !tension || plasti_type==GROUP_MATERI_PLASTI_DRUCKPRAG ) )
@@ -1105,14 +1103,14 @@ static long int druckprag_apex_dir( long int element, long int gr,
 {
   long int i=0, k=0, l=0, tension_limit=-NO, ldum=0;
   double alpha=0., alpha_flow=0., K=0., s_apex=0., sigm=0., sig_eq=0., f=0.,
-    den=0., g=0., dev_dir=0., ddum[1], s[MDIM], vs[MDIM*MDIM],
+    den=0., g=0., dev_dir=0., s[MDIM], vs[MDIM*MDIM],
     D[MDIM][MDIM], dev[MDIM], n_f[MDIM], Dn[MDIM], n_p[MDIM];
 
   if ( !druckprag_law_data( element, gr, plasti_on_boundary, unknowns, alpha,
       alpha_flow, K, s_apex ) ) return 0;
     // sig_eq = K at a tensile mean stress: that surface has no apex
-  db( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit, ddum,
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_PLASTI_DRUCKPRAG_TENSIONLIMIT, 0, &tension_limit,
+    ldum );
   if ( tension_limit==-YES || s_apex==DBL_MAX ) return 0;
 
   mohr_coul_principal( sig, C, s, vs, D );
@@ -1763,10 +1761,8 @@ static long int nonlocal_law_applies( long int plasti_type )
 
 {
   long int name=0, ldum=0;
-  double ddum[1];
 
-  if ( !db( NONLOCAL_NAME, 0, &name, ddum, ldum, VERSION_NORMAL,
-       GET_IF_EXISTS ) ) return 1;
+  if ( !db_get_if_exists( NONLOCAL_NAME, 0, &name, ldum ) ) return 1;
   return labs(name)==labs(plasti_type);
 }
 
@@ -1947,7 +1943,7 @@ void set_stress( long int element, long int gr,
   // integrate lambda*dt over the same step. VERSION_NORMAL held the
   // previous step's dt (0 in the first step: no visco relaxation at all;
   // C33, verified against the Professional 02-08-2026).
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   // materi_plasti_visco_apply / control_materi_plasti_visco_apply -no
   // (manual Professional 6.805 / 6.151): ignore any visco-plasticity data
   if ( materi_apply_gate_off( MATERI_PLASTI_VISCO_APPLY,
@@ -1955,10 +1951,9 @@ void set_stress( long int element, long int gr,
     viscoplasti = 0;
     visco_named = 0;
   }
-  db( GROUP_MATERI_PLASTI_VISCO_ALWAYS, gr, &viscoplasti_always,
-    ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_PLASTI_VISCO_ALWAYS, gr, &viscoplasti_always, ldum );
   memory = materi_memory_default();
-  db( GROUP_MATERI_MEMORY, gr, &memory, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMORY, gr, &memory, ldum );
   // control_materi_updated_apply (manual Professional 6.152): the -yes
   // direction (unspecified memory becomes -updated) lives in
   // materi_memory_default(); the -no direction below sets any -updated
@@ -1971,7 +1966,7 @@ void set_stress( long int element, long int gr,
   array_set( &Cmem[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
   get_group_data( GROUP_MATERI_ELASTI_COMPRESSIBILITY, gr, element, new_unknowns, 
     &compressibility, ldum, GET_IF_EXISTS );
-  db( GROUP_MATERI_MEMBRANE, gr, &membrane, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMBRANE, gr, &membrane, ldum );
   task[1] = membrane;
   if ( get_group_data( GROUP_MATERI_ELASTI_TRANSVERSE_ISOTROPY, gr, 
       element, new_unknowns, elasti_transverse_isotropy, ldum, GET_IF_EXISTS ) ) {
@@ -2003,8 +1998,7 @@ void set_stress( long int element, long int gr,
   k0_control_swit = 0;
   idum[0] = 0;
   db( ICONTROL, 0, idum, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( CONTROL_MATERI_ELASTI_K0, idum[0], &k0_control_swit, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_MATERI_ELASTI_K0, idum[0], &k0_control_swit, ldum );
   if ( k0_control_swit==-YES &&
        get_group_data( GROUP_MATERI_ELASTI_K0, gr, element, new_unknowns,
          &k0_elasti, ldum, GET_IF_EXISTS ) ) {
@@ -2015,8 +2009,7 @@ void set_stress( long int element, long int gr,
   // group_materi_elasti_young_user -yes (manual Professional 6.662):
   // user_young gives the young modulus {input: the young record or 0}
   long int young_user = -NO;
-  db( GROUP_MATERI_ELASTI_YOUNG_USER, gr, &young_user, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_ELASTI_YOUNG_USER, gr, &young_user, ldum );
   if ( get_group_data( GROUP_MATERI_ELASTI_YOUNG, gr, element, new_unknowns, 
       &young, ldum, GET_IF_EXISTS ) || young_user==-YES ) {
     if ( young_user==-YES )
@@ -2159,16 +2152,15 @@ void set_stress( long int element, long int gr,
     // extra value is gamma_p = f(initial stress, gamma_p = 0) =
     // q/(E50*(1-q/qa)) - 2*q/Eur evaluated at the initial state.
     hs_gp_swit = -NO;
-    db( ICONTROL, 0, &icontrol_hs, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, icontrol_hs, &hs_gp_swit,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ICONTROL, 0, &icontrol_hs, ldum );
+    db_get_if_exists( CONTROL_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, icontrol_hs, &hs_gp_swit, ldum );
     if ( hs_gp_swit==-YES && hs_plasti_present ) {
       // first timestep detection: the record was pre-allocated (top.cc)
       // with the sentinel -1; the initialization overwrites it with
       // gamma_p_extra >= 0 (values < 0 mean "not initialized yet")
       hs_gp_extra = -1.;
-      db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
-        &hs_gp_extra, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element,
+        &hs_gp_extra, ldum );
       if ( hs_gp_extra<0. ) {
       double hs_q0 = 0.;
       double sig0[MDIM*MDIM];
@@ -2205,8 +2197,8 @@ void set_stress( long int element, long int gr,
           - 2. * hs_q0 / hs_Eur;
         if ( hs_gp_extra<0. ) hs_gp_extra = 0.;
       }
-      db( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element, idum,
-        &hs_gp_extra, hs_len, VERSION_NORMAL, PUT );
+      db_put( ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL, element,
+        &hs_gp_extra, hs_len );
       }
     }
     // minor principal stress (sig3_manual = least compressive =
@@ -2459,10 +2451,10 @@ void set_stress( long int element, long int gr,
     C_matrix( young, poisson, elasti_transverse_isotropy, Cmem, task );
   }
   if (
-      db( GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_ORDER, gr,
-        &volumetric_young_order, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ||
-      db( GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_VALUES, gr, idum,
-        volumetric_young_values, ldum, VERSION_NORMAL, GET_IF_EXISTS )) {
+      db_get_if_exists( GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_ORDER, gr,
+        &volumetric_young_order, ldum ) ||
+      db_get_if_exists( GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_VALUES, gr,
+        volumetric_young_values, ldum )) {
     get_group_data( GROUP_MATERI_ELASTI_VOLUMETRIC_POISSON, gr, element,
       new_unknowns, &poisson, ldum, GET_IF_EXISTS );
     get_group_data( GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_VALUES, gr, element,
@@ -2777,8 +2769,8 @@ void set_stress( long int element, long int gr,
   }
 
 
-  db( GROUP_MATERI_PLASTI_KINEMATIC_HARDENING, gr, idum, &plasti_kinematic_hardening, 
-    ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_PLASTI_KINEMATIC_HARDENING, gr, &plasti_kinematic_hardening, 
+    ldum );
   get_group_data( GROUP_USER_DATA, gr, element, new_unknowns, user_data, 
     nuser_data, GET_IF_EXISTS );
 
@@ -2821,10 +2813,8 @@ void set_stress( long int element, long int gr,
   // else the global materi_plasti_maximum_iterations (manual 6.804)
   {
     long int max_plasti_iter_user=0, length_it=0;
-    if ( db( GROUP_MATERI_PLASTI_MAXIMUM_ITERATIONS, gr, &max_plasti_iter_user,
-        ddum, length_it, VERSION_NORMAL, GET_IF_EXISTS ) ||
-         db( MATERI_PLASTI_MAXIMUM_ITERATIONS, 0, &max_plasti_iter_user,
-        ddum, length_it, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( db_get_if_exists( GROUP_MATERI_PLASTI_MAXIMUM_ITERATIONS, gr, &max_plasti_iter_user, length_it ) ||
+         db_get_if_exists( MATERI_PLASTI_MAXIMUM_ITERATIONS, 0, &max_plasti_iter_user, length_it ) ) {
       if ( max_plasti_iter_user<1 ) {
         pri( "Error: group_materi_plasti_maximum_iterations / "
           "materi_plasti_maximum_iterations must be at least 1." );
@@ -2851,8 +2841,7 @@ void set_stress( long int element, long int gr,
   // global -no (Professional 02-08-2026)
   {
     long int group_plasti_apply=-YES;
-    db( GROUP_PLASTI_APPLY, gr, &group_plasti_apply, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_PLASTI_APPLY, gr, &group_plasti_apply, ldum );
     if ( group_plasti_apply==-NO ) plasti_off = 1;
   }
 
@@ -3365,12 +3354,12 @@ void set_stress( long int element, long int gr,
         new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
       double limit_gate = 0.;
       long int gate_off = plasti_off;
-      if ( db( GROUP_MATERI_PLASTI_PRESSURE_LIMIT, gr, idum,
-          &limit_gate, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+      if ( db_get_if_exists( GROUP_MATERI_PLASTI_PRESSURE_LIMIT, gr,
+          &limit_gate, ldum ) )
         if ( pressure_now>limit_gate ) gate_off = 1;
       if ( !gate_off &&
-           db( GROUP_MATERI_PLASTI_COORD_LIMIT, gr, idum,
-          &limit_gate, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+           db_get_if_exists( GROUP_MATERI_PLASTI_COORD_LIMIT, gr,
+          &limit_gate, ldum ) )
         if ( coord_ip[ndim-1]>limit_gate ) gate_off = 1;
       // K13: keep the stress before the direct cut-offs (their plastic
       // strain is C^-1 (sig_before - sig_after), stored after the loop)
@@ -3852,14 +3841,14 @@ void stress_umat( long int element, long int gr, long int formulation,
   long int noel[1], npt[1], layer[1], kspt[1], kstep[1], kinc[1];
   short cmname_len;
 
-  long int icontrol=0, number_of_iterations=0, ldum=0, user_umat=-NO, idum[1];
+  long int icontrol=0, number_of_iterations=0, ldum=0, user_umat=-NO;
   long int istrain=0, jstrain=0, idim=0, jdim=0, kdim=0, ldim=0, i=0, j=0, 
     ind_ddsdde=0, abaqus_indx[MSTRAIN][2];
-  double ddum[1], ddsdde_tmp[MSTRAIN*MSTRAIN];
+  double ddsdde_tmp[MSTRAIN*MSTRAIN];
 
-  db( NUMBER_ITERATIONS, 0, &number_of_iterations, ddum, ldum, VERSION_NEW, GET );
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-  db( GROUP_USER_UMAT, gr, &user_umat, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get( NUMBER_ITERATIONS, 0, &number_of_iterations, ldum, VERSION_NEW );
+  db_get( ICONTROL, 0, &icontrol, ldum );
+  db_get_if_exists( GROUP_USER_UMAT, gr, &user_umat, ldum );
   if ( user_umat==-YES ) {
 
       // dummies
@@ -3888,8 +3877,8 @@ void stress_umat( long int element, long int gr, long int formulation,
 
     noel[0] = element;
 
-    db( DTIME, 0, idum, dtime, ldum, VERSION_NEW, GET );
-    db( TIME_CURRENT, 0, idum, time, ldum, VERSION_NORMAL, GET );
+    db_get( DTIME, 0, dtime, ldum, VERSION_NEW );
+    db_get( TIME_CURRENT, 0, time, ldum );
 
     if ( condif_temperature ) {
       temp[0] = old_unknowns[temp_indx];

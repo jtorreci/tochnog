@@ -28,12 +28,12 @@ void spring( long int element, long int name, long int element_group,
 {
   long int idim=0, jdim=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0, inol=0, jnol=0,
     indx=0, nnol=0, swit=0, length=0, ldum=0, 
-    icontrol=0, options_convection=-NO, idum[1], options_mesh[MDIM];
+    icontrol=0, options_convection=-NO, options_mesh[MDIM];
   double dtime=0., group_spring_stiffness=0., 
     group_spring_plasti=1.e20, spring_force=0.,
     fac=0., tmp=0., old_length=0., new_length=0., incremental_length=0.,
     initial_length=0., spring_strain_old=0., spring_strain_total=0.,
-    ddum[1], group_spring_direction[MDIM], initial_coord[MNOL*MDIM], 
+    group_spring_direction[MDIM], initial_coord[MNOL*MDIM], 
     old_coord[MNOL*MDIM], new_coord[MNOL*MDIM], work[MDIM];
 
   swit = set_swit(element,-1,"spring");
@@ -42,12 +42,12 @@ void spring( long int element, long int name, long int element_group,
   if ( db_active_index( GROUP_SPRING_STIFFNESS, element_group, VERSION_NORMAL ) ||
        db_active_index( GROUP_SPRING_STIFFNESS_NONLINEAR, element_group,
          VERSION_NORMAL ) ) {
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-    db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-    db( GROUP_SPRING_STIFFNESS, element_group, idum, &group_spring_stiffness, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( GROUP_SPRING_PLASTI, element_group, idum, &group_spring_plasti, 
-      ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( ICONTROL, 0, &icontrol, ldum );
+    db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+    db_get_if_exists( GROUP_SPRING_STIFFNESS, element_group, &group_spring_stiffness, 
+      ldum );
+    db_get_if_exists( GROUP_SPRING_PLASTI, element_group, &group_spring_plasti, 
+      ldum );
 
     // group_spring_stiffness_nonlinear (manual Professional 6.768):
     // diagram epsilon0 k0 epsilon1 k1 ... of the spring stiffness vs
@@ -72,7 +72,7 @@ void spring( long int element, long int name, long int element_group,
 
     if ( materi_velocity_integrated ) {
       options_convection = convection_apply_switch();
-      db( OPTIONS_MESH, 0, options_mesh, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( OPTIONS_MESH, 0, options_mesh, ldum );
       for ( idim=0; idim<ndim; idim++ ) {
         if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
           if ( options_convection==-YES ) {
@@ -134,8 +134,8 @@ void spring( long int element, long int name, long int element_group,
       // 10 steps, a spring2 rotated by 90 degrees gives 0, a spring1
       // moved (-0.2,0.5) along (1,0) gives -0.2*k). Before, the length
       // was the node distance (the full motion, unsigned for spring1).
-    if ( !db( GROUP_SPRING_DIRECTION, element_group, idum,
-         group_spring_direction, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+    if ( !db_get_if_exists( GROUP_SPRING_DIRECTION, element_group,
+         group_spring_direction, ldum ) ) {
       if ( name==-SPRING1 )
         db_error( GROUP_SPRING_DIRECTION, element_group );
       else {
@@ -165,8 +165,8 @@ void spring( long int element, long int name, long int element_group,
     incremental_length = new_length - old_length;
 
       // spring force
-    db( ELEMENT_SPRING_FORCE, element, idum, &spring_force, 
-      length, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_SPRING_FORCE, element, &spring_force, 
+      length );
     if ( nl_diagram ) {
       // total spring strain (= total elongation, manual Professional
       // 6.768) at the start and the end of the increment; the stiffness
@@ -197,8 +197,8 @@ void spring( long int element, long int name, long int element_group,
         }
       }
       length = 1;
-      db( ELEMENT_SPRING_STRAIN, element, idum, &spring_strain_total,
-        length, VERSION_NEW, PUT );
+      db_put( ELEMENT_SPRING_STRAIN, element, &spring_strain_total,
+        length, VERSION_NEW );
     }
     spring_force += group_spring_stiffness * incremental_length;
     if      (  spring_force>group_spring_plasti ) {
@@ -251,11 +251,11 @@ void spring( long int element, long int name, long int element_group,
     }
 
     length = ndim;
-    db( ELEMENT_SPRING_DIRECTION, element, idum, group_spring_direction, 
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_SPRING_DIRECTION, element, group_spring_direction, 
+      length, VERSION_NEW );
     length = 1;
-    db( ELEMENT_SPRING_FORCE, element, idum, &spring_force, 
-      length, VERSION_NEW, PUT );
+    db_put( ELEMENT_SPRING_FORCE, element, &spring_force, 
+      length, VERSION_NEW );
 
     if ( swit ) {
       pri( "initial_coord", initial_coord, nnol, ndim );

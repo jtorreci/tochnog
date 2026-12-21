@@ -168,7 +168,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     strain_recovery_birth=-1,
     inol=0, jnol=0, m=0, n=0, indx=0, ipuknwn=0, iuknwn=0, jpuknwn=0, 
     swit=0, indxi=0, indxj=0, indx1=0, indx2=0, memory=-UPDATED, 
-    ind_ddsdde=0, ldum=0, idum[1],
+    ind_ddsdde=0, ldum=0, 
     sri=-NO, sri_on=0, sri_req=0,
     undr_active=0, undr_apply=-YES, undr_icontrol=0, undr_len=0, undr_len2=0, undr_k=0,
     dam_eff=0, dam_eff_len=0;
@@ -182,7 +182,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     softvar_nonl=0, softvar_l=0, 
     md_factor=1., disp_primary_factor=1., // materi_dynamic/control_materi_dynamic momentum factor
     total_pressure=0.,
-    J=0., ddum[1], mc_normal[MDIM], ten_normal[MDIM], *force_gravity=NULL, 
+    J=0., mc_normal[MDIM], ten_normal[MDIM], *force_gravity=NULL, 
     undr_p=0., undr_C=0., undr_buf[MPOINT],
     activation_factor=1., activation_stiff=1.,
     sri_g=0., sri_g2=0., sri_g3=0., sri_volfac=1., sri_detj_weight=0.,
@@ -301,7 +301,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   array_set( new_hisv, 0., nuknwn );
   array_set( old_msig, 0., materi_maxwell_stress*MDIM*MDIM );
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
   get_group_data( GROUP_MATERI_DAMPING, gr, element, new_unknowns, 
     &damping, ldum, GET_IF_EXISTS );
   get_group_data( GROUP_MATERI_PLASTI_HEATGENERATION, gr, element,
@@ -314,8 +314,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   get_group_data( GROUP_MATERI_PLASTI_HEAT_GENERATION, gr, element,
     new_unknowns, &plasti_heatgeneration, ldum, GET_IF_EXISTS );
   memory = materi_memory_default();
-  db( GROUP_MATERI_MEMORY, gr, &memory, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMORY, gr, &memory, ldum );
   // Keep the elastic stress and tangent in the reference configuration for
   // the f=0 displacement-primary map. solve() marks the temporary f=1
   // auxiliary pass explicitly, so it uses this same operator.
@@ -349,8 +348,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // singular momentum matrix - see sri_active() and the developer
   // manual. The patch tests (constant states) and the rigid modes
   // stay exact.
-  db( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, gr, &sri, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, gr, &sri, ldum );
   sri_on = sri_active( element, gr, name, nnol );
   // C80.1/C80.2: requested mode mask (-yes shear, -volumetric,
   // -lambda); the volumetric / lambda bit is dropped by sri_active()
@@ -476,8 +474,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     dam_eff_len = 0;
     if ( !materi_apply_gate_off( MATERI_DAMAGE_APPLY,
          CONTROL_MATERI_DAMAGE_APPLY ) &&
-         db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element, idum,
-        dam_eff_buf, dam_eff_len, VERSION_NORMAL, GET_IF_EXISTS ) &&
+         db_get_if_exists( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element,
+        dam_eff_buf, dam_eff_len ) &&
         (ipoint+1)*MSTRESS_EFF_SLOTS<=dam_eff_len &&
         dam_eff_buf[ipoint*MSTRESS_EFF_SLOTS]>0.5 ) {
       for ( idim=0; idim<MDIM; idim++ ) {
@@ -533,13 +531,11 @@ void materi( long int element, long int gr, long int name, long int nnol,
       if ( ipoint>0 && db_active_index( ELEMENT_STRAIN_VOLUME, element,
            VERSION_NORMAL ) ) {
         double sv_prev = 0.;
-        db( ELEMENT_STRAIN_VOLUME, element, idum, &sv_prev, ldum,
-          VERSION_NORMAL, GET );
+        db_get( ELEMENT_STRAIN_VOLUME, element, &sv_prev, ldum );
         sv_vol += sv_prev;
       }
       ldum = 1;
-      db( ELEMENT_STRAIN_VOLUME, element, idum, &sv_vol, ldum, VERSION_NORMAL,
-        PUT );
+      db_put( ELEMENT_STRAIN_VOLUME, element, &sv_vol, ldum );
     }
   }
 
@@ -573,9 +569,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     undr_C = db_dbl( GROUP_MATERI_UNDRAINED_CAPACITY, gr,
       VERSION_NORMAL )[0];
     if ( undr_C>0. && materi_stress ) {
-      db( ICONTROL, 0, &undr_icontrol, ddum, ldum, VERSION_NORMAL, GET );
-      db( CONTROL_MATERI_UNDRAINED_APPLY, undr_icontrol, &undr_apply,
-        ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get( ICONTROL, 0, &undr_icontrol, ldum );
+      db_get_if_exists( CONTROL_MATERI_UNDRAINED_APPLY, undr_icontrol, &undr_apply, ldum );
       if ( undr_apply!=-NO ) {
         undr_active = 1;
         undr_p = 0.;
@@ -583,8 +578,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
         // p_old basis of THIS integration point: the value at the step
         // start (VERSION_NORMAL; VERSION_NEW already holds the current
         // iterate of the other integration points of this element pass)
-        if ( db( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element, idum,
-            undr_buf, undr_len, VERSION_NORMAL, GET_IF_EXISTS ) &&
+        if ( db_get_if_exists( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element,
+            undr_buf, undr_len ) &&
             ipoint<undr_len )
           undr_p = undr_buf[ipoint];
         undr_p += ( inc_ept[0*MDIM+0] + inc_ept[1*MDIM+1] +
@@ -596,14 +591,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
         // step-end version copy promotes the converged values of the
         // last iteration to VERSION_NORMAL).
         undr_len2 = 0;
-        if ( db( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element, idum,
-            undr_buf, undr_len2, VERSION_NEW, GET_IF_EXISTS ) ) {
+        if ( db_get_if_exists( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element,
+            undr_buf, undr_len2, VERSION_NEW ) ) {
           for ( undr_k=0; undr_k<npoint && undr_k<MPOINT; undr_k++ ) {
             if ( undr_k==ipoint ) undr_buf[undr_k] = undr_p;
             else if ( undr_k>=(long int)undr_len2 ) undr_buf[undr_k] = 0.;
           }
-          db( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element, idum,
-            undr_buf, npoint, VERSION_NEW, PUT );
+          db_put( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, element,
+            undr_buf, npoint, VERSION_NEW );
         }
       }
     }
@@ -724,12 +719,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
     {
       long int history_user=-NO, nparameters=0;
       double parameters[DATA_ITEM_SIZE];
-      db( GROUP_MATERI_HISTORY_VARIABLE_USER, gr, &history_user, ddum,
-        ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_MATERI_HISTORY_VARIABLE_USER, gr, &history_user,
+        ldum );
       if ( history_user==-YES ) {
         array_set( parameters, 0., DATA_ITEM_SIZE );
-        db( GROUP_MATERI_HISTORY_VARIABLE_USER_PARAMETERS, gr, idum,
-          parameters, nparameters, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( GROUP_MATERI_HISTORY_VARIABLE_USER_PARAMETERS, gr,
+          parameters, nparameters );
         user_materi_history_variable( parameters, nparameters, new_unknowns,
           old_hisv, new_hisv, new_sig );
       }
@@ -834,8 +829,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // record is pre-allocated in top(), no allocation here)
   if ( dam_eff ) {
     dam_eff_len = 0;
-    if ( db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element, idum,
-        dam_eff_buf, dam_eff_len, VERSION_NEW, GET_IF_EXISTS ) &&
+    if ( db_get_if_exists( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element,
+        dam_eff_buf, dam_eff_len, VERSION_NEW ) &&
         (ipoint+1)*MSTRESS_EFF_SLOTS<=dam_eff_len ) {
       dam_eff_buf[ipoint*MSTRESS_EFF_SLOTS] = 1.;
       for ( idim=0; idim<MDIM; idim++ ) {
@@ -844,8 +839,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
             new_sig_eff[idim*MDIM+jdim];
         }
       }
-      db( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element, idum,
-        dam_eff_buf, dam_eff_len, VERSION_NEW, PUT );
+      db_put( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE, element,
+        dam_eff_buf, dam_eff_len, VERSION_NEW );
     }
   }
 
@@ -857,8 +852,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // 02-08-2026: a -materi group next to groundflow groups gets none)
     if ( groundflow_pressure && group_type_has_groundflow( gr ) ) {
       double gpf = 1.;
-      db( GROUNDFLOW_PRESSURE_FACTOR, 0, idum, &gpf, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUNDFLOW_PRESSURE_FACTOR, 0, &gpf, ldum );
       // group_time_fill (manual 6.770): the total pressure is scaled
       // with the filling factor like the density (Professional 02-08-2026)
       gpf *= group_time_fill_factor( gr );
@@ -884,10 +878,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
       if ( db_active_index( GROUP_GROUNDFLOW_TOTAL_PRESSURE_TENSION, gr,
           VERSION_NORMAL ) ) {
         double gptt[2], epp_princ[3], epp_t[MDIM*MDIM], dens_water=0.;
-        db( GROUP_GROUNDFLOW_TOTAL_PRESSURE_TENSION, gr, idum, gptt, ldum,
-          VERSION_NORMAL, GET );
-        db( GROUNDFLOW_DENSITY, 0, idum, &dens_water, ldum, VERSION_NORMAL,
-          GET_IF_EXISTS );
+        db_get( GROUP_GROUNDFLOW_TOTAL_PRESSURE_TENSION, gr, gptt, ldum );
+        db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens_water, ldum );
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=0; jdim<MDIM; jdim++ ) {
             if ( materi_strain_plasti )
@@ -924,8 +916,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // pressure-dof twin ground4); without it the column carried no
       // buoyancy (-1995).
       double gpf = 1.;
-      db( GROUNDFLOW_PRESSURE_FACTOR, 0, idum, &gpf, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUNDFLOW_PRESSURE_FACTOR, 0, &gpf, ldum );
       // group_time_fill (manual 6.770): the total pressure is scaled
       // with the filling factor like the density (Professional 02-08-2026)
       gpf *= group_time_fill_factor( gr );
@@ -1998,10 +1989,10 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
 
 {
   long int i=0, length=0, ldum=0, apply=0,
-    idum[1], *el=NULL, *nodes=NULL, *gr_list=NULL;
+    *el=NULL, *nodes=NULL, *gr_list=NULL;
   double time_global_start=0., time_plus=0., ar=0., t_ref=0., n=0.,
     lateral=0., t_total=0., t_active=0., t_creep=0., t_creep_old=0.,
-    eps=0., eps_old=0., deps=0., ddum[1], *par=NULL, time_current=0.;
+    eps=0., eps_old=0., deps=0., *par=NULL, time_current=0.;
 
   if ( !db_active_index( STRAIN_SETTLEMENT_PARAMETERS, 0, VERSION_NORMAL ) )
     return;
@@ -2034,12 +2025,12 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
   // node of the element.
   if ( db_active_index( STRAIN_SETTLEMENT_DIAGRAM, 0, VERSION_NORMAL ) ) {
     long int idof = 0, number = 0;
-    db( STRAIN_SETTLEMENT_DIAGRAM_DOF, 0, &idof, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-    db( STRAIN_SETTLEMENT_DIAGRAM_NUMBER, 0, &number, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( STRAIN_SETTLEMENT_DIAGRAM_DOF, 0, &idof, ldum );
+    db_get_if_exists( STRAIN_SETTLEMENT_DIAGRAM_NUMBER, 0, &number, ldum );
     if ( idof!=0 && number>0 ) {
       el = get_new_int(MAXIMUM_NODE+1);
       nodes = get_new_int(MAXIMUM_NODE);
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       long int nnol2 = length - 1;
       array_move( &el[1], nodes, nnol2 );
       long int inod0 = nodes[0];
@@ -2048,7 +2039,7 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
       long int idx = idof;
       if ( idx<0 ) {
         long int *dof_label = get_new_int(MUKNWN);
-        db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
         array_member( dof_label, idx, nuknwn, idx );
         if ( ndof_len==npuknwn ) idx /= nder;
         delete[] dof_label;
@@ -2070,7 +2061,7 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
     }
   }
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   t_total = time_current + dtime;
   if ( t_total < time_global_start ) return;
 
@@ -2082,12 +2073,11 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
     // machinery: recompute the element start time here)
     el = get_new_int(MAXIMUM_NODE+1);
     nodes = get_new_int(MAXIMUM_NODE);
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     nnol = length - 1;
     array_move( &el[1], nodes, nnol );
     double ts=0., gravity_time[2];
-    db( MESH_ACTIVATE_GRAVITY_TIME, 0, idum, gravity_time, ldum,
-      VERSION_NORMAL, GET );
+    db_get( MESH_ACTIVATE_GRAVITY_TIME, 0, gravity_time, ldum );
     ts = gravity_time[0];
     // activation starts at ts for the lowest element; here we use ts as the
     // element activation time (single-element simplification)
@@ -2155,14 +2145,12 @@ static long int strain_volume_candidate( long int element, long int name,
 
 {
   long int i=0, length=0, materi_type=0, types[DATA_ITEM_SIZE];
-  double ddum[1];
 
   if ( name==-BEAM || name==-CONTACTSPRING || name==-SPRING1 ||
        name==-SPRING2 || name==-TRUSS || name==-TRUSSBEAM ) return 0;
   if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
     return 0;
-  if ( !db( GROUP_TYPE, element_group, types, ddum, length, VERSION_NORMAL,
-       GET_IF_EXISTS ) ) return 0;
+  if ( !db_get_if_exists( GROUP_TYPE, element_group, types, length ) ) return 0;
   for ( i=0; i<length; i++ ) if ( types[i]==-MATERI ) materi_type = 1;
   return materi_type && element>=0;
 }
@@ -2234,12 +2222,11 @@ void strain_volume_setup( void )
     result = 0.;
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0];
       nnol = length - 1;
       element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       if ( !strain_volume_candidate( element, name, element_group ) ||
            !strain_volume_in_set( ind, element, element_group ) ) continue;
       // manual 6.1063: "presently available only for small deformation
@@ -2247,8 +2234,7 @@ void strain_volume_setup( void )
       // 2026-11-23, STRAIN-VOLUME-LARGE-DEFORMATION; the Professional
       // 02-08-2026 runs: -total gives initial 12.61, -updated absolute 0)
       long int memory = materi_memory_default();
-      db( GROUP_MATERI_MEMORY, element_group, &memory, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( GROUP_MATERI_MEMORY, element_group, &memory, ldum );
       if ( memory==-UPDATED || memory==-UPDATED_WITHOUT_ROTATION ||
            memory==-TOTAL || memory==-TOTAL_PIOLA ) {
         pri( "Error: strain_volume needs a small deformation memory "
@@ -2264,8 +2250,7 @@ void strain_volume_setup( void )
       for ( ipoint=0; ipoint<npoint; ipoint++ ) result += volume[ipoint];
     }
     ldum = 1;
-    db( POST_STRAIN_VOLUME_INITIAL, ind, idum, &result, ldum, VERSION_NORMAL,
-      PUT );
+    db_put( POST_STRAIN_VOLUME_INITIAL, ind, &result, ldum );
   }
 }
 
@@ -2275,16 +2260,15 @@ long int strain_volume_eigen( long int element, long int element_group,
   double &eigen_old, double &eigen_new )
 
 {
-  long int ind=0, imax=0, length=0, selected=0, ldum=0, idum[1];
+  long int ind=0, imax=0, length=0, selected=0, ldum=0;
   double time_current=0., dtime=0., initial=0., value_old=0., value_new=0.,
     factor=0., *table=NULL;
 
   eigen_old = eigen_new = 0.;
   imax = strain_volume_index_max();
   if ( imax<0 ) return 0;
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   for ( ind=0; ind<=imax; ind++ ) {
     long int idat = 0;
     if ( db_active_index( STRAIN_VOLUME_RELATIVE_TIME, ind, VERSION_NORMAL ) )
@@ -2297,8 +2281,7 @@ long int strain_volume_eigen( long int element, long int element_group,
     if ( idat==STRAIN_VOLUME_RELATIVE_TIME ) factor = 0.01;
     else {
       initial = 0.;
-      db( POST_STRAIN_VOLUME_INITIAL, ind, idum, &initial, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( POST_STRAIN_VOLUME_INITIAL, ind, &initial, ldum );
       if ( initial<=0. ) continue;
       factor = 1. / initial;
     }
@@ -2322,8 +2305,8 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
 
 {
   long int idim=0, jdim=0, indx=0, swit=0, memory=-UPDATED, 
-    axisymmetric=-NO, ind=0, ldum=0, idum[1];
-  double dtime=0., radius=0., ddum[1], 
+    axisymmetric=-NO, ind=0, ldum=0;
+  double dtime=0., radius=0., 
     uTu[MDIM*MDIM], old_u[MDIM*MDIM], new_u[MDIM*MDIM], 
     inc_u[MDIM*MDIM], inc_deften[MDIM*MDIM], coord_ip[MDIM];
 
@@ -2331,10 +2314,10 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
   if ( swit ) pri( "In routine SET_DEFTEN_ETC." );
 
     // initialize
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
+  db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
   memory = materi_memory_default();
-  db( GROUP_MATERI_MEMORY, gr, &memory, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( GROUP_AXISYMMETRIC, gr, &axisymmetric, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( GROUP_MATERI_MEMORY, gr, &memory, ldum );
+  db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisymmetric, ldum );
   array_set( old_deften, 0., MDIM*MDIM ); 
   array_set( new_deften, 0., MDIM*MDIM ); 
   array_set( inc_deften, 0., MDIM*MDIM ); 
@@ -2548,17 +2531,16 @@ double get_materi_density( long int element, long int element_group, long int nn
 
 {
 
-  long int ldum=0, all_below=0, node_phreaticlevel=0, inol=0, inod=0,
-    idum[1];
-  double materi_dens = 0., ddum[1], group_materi_density_groundflow[2];
+  long int ldum=0, all_below=0, node_phreaticlevel=0, inol=0, inod=0;
+  double materi_dens = 0., group_materi_density_groundflow[2];
 
   if      ( materi_density ) {
     materi_dens = new_unknowns[dens_indx];
     if ( materi_dens<0. ) materi_dens = 0.;
   }             
   else if ( db_active_index( GROUP_MATERI_DENSITY_GROUNDFLOW, element_group, VERSION_NORMAL ) ) {
-    db( GROUP_MATERI_DENSITY_GROUNDFLOW, element_group, idum, 
-      group_materi_density_groundflow, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_DENSITY_GROUNDFLOW, element_group, 
+      group_materi_density_groundflow, ldum );
     // Wet/dry selection of the groundflow density pair (manual
     // Professional 6.641: "If the element is filled with groundwater the
     // density_wet will be used and otherwise the density_dry"). When total
@@ -2610,8 +2592,8 @@ double get_materi_density( long int element, long int element_group, long int nn
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         node_phreaticlevel = -BELOW;
-        db( NODE_PHREATICLEVEL, inod, &node_phreaticlevel, ddum, 
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( NODE_PHREATICLEVEL, inod, &node_phreaticlevel, 
+          ldum );
         if ( node_phreaticlevel==-ABOVE ) all_below = 0;
       }
       if ( all_below ) 
@@ -2642,12 +2624,11 @@ static void materi_stress_null( long int element, long int gr,
 
 {
   long int i=0, j=0, k=0, n=0, idim=0, jdim=0, ldum=0, swit=-NO,
-    comp[DATA_ITEM_SIZE], pair[MDIM*MDIM][2], npair=0, idum[1];
-  double ddum[1], frame[MDIM*MDIM], normal[MDIM], tmp=0., a[MDIM],
+    comp[DATA_ITEM_SIZE], pair[MDIM*MDIM][2], npair=0;
+  double frame[MDIM*MDIM], normal[MDIM], tmp=0., a[MDIM],
     work[MDIM*MDIM], col[MSTRAIN];
 
-  if ( !db( GROUP_MATERI_STRESS_NULL, gr, comp, ddum, n, VERSION_NORMAL,
-      GET_IF_EXISTS ) ) return;
+  if ( !db_get_if_exists( GROUP_MATERI_STRESS_NULL, gr, comp, n ) ) return;
   for ( k=0; k<n; k++ ) {
     long int c = labs( comp[k] );
     if      ( c==X ) { pair[npair][0] = 0; pair[npair][1] = 0; }
@@ -2666,8 +2647,7 @@ static void materi_stress_null( long int element, long int gr,
     // local frame: row i is the local direction i
   array_set( frame, 0., MDIM*MDIM );
   for ( i=0; i<MDIM; i++ ) frame[i*MDIM+i] = 1.;
-  if ( db( GROUP_MATERI_STRESS_NULL_DIRECTION, gr, idum, work, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( GROUP_MATERI_STRESS_NULL_DIRECTION, gr, work, ldum ) ) {
       // each axis is normalized, as the Professional 02-08-2026
     array_move( work, frame, MDIM*MDIM );
     for ( i=0; i<MDIM; i++ ) {
@@ -2677,11 +2657,9 @@ static void materi_stress_null( long int element, long int gr,
       }
     }
   }
-  else if ( db( GROUP_MATERI_STRESS_NULL_DIRECTION_AUTOMATIC, gr, &swit,
-      ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) && swit==-YES ) {
+  else if ( db_get_if_exists( GROUP_MATERI_STRESS_NULL_DIRECTION_AUTOMATIC, gr, &swit, ldum ) && swit==-YES ) {
     array_set( normal, 0., MDIM );
-    db( ELEMENT_NORMAL, element, idum, normal, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_NORMAL, element, normal, ldum );
     if ( array_normalize( normal, MDIM ) ) {
         // local x = normal; local y = the global axis least aligned with
         // the normal, made perpendicular; local z = x cross y
@@ -2749,17 +2727,15 @@ void direct_normal_get( long int element, long int gr, long int explicit_key,
   // otherwise zero (no plane: principal-stress cut-off).
 
 {
-  long int swit=-NO, ldum=0, idum[1];
-  double ddum[1];
+  long int swit=-NO, ldum=0;
 
   array_set( normal, 0., MDIM );
   if ( db_active_index( explicit_key, gr, VERSION_NORMAL ) ) {
-    db( explicit_key, gr, idum, normal, ldum, VERSION_NORMAL, GET );
+    db_get( explicit_key, gr, normal, ldum );
   }
   else if ( db_active_index( automatic_key, gr, VERSION_NORMAL ) ) {
-    db( automatic_key, gr, &swit, ddum, ldum, VERSION_NORMAL, GET );
+    db_get( automatic_key, gr, &swit, ldum );
     if ( swit==-YES )
-      db( ELEMENT_NORMAL, element, idum, normal, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_NORMAL, element, normal, ldum );
   }
 }

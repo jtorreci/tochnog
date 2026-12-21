@@ -39,24 +39,24 @@ void area_element_group( long int version )
     db_max_index( ELEMENT, max_element, version, GET );
     for ( iarea=0; iarea<=max_area_element_group; iarea++ ) {
       if ( db_active_index( AREA_ELEMENT_GROUP, iarea, VERSION_NORMAL ) ) {
-        db( AREA_ELEMENT_GROUP, iarea, area_element_group, ddum,
-          ldum, VERSION_NORMAL, GET );
+        db_get( AREA_ELEMENT_GROUP, iarea, area_element_group,
+          ldum );
         method = -ALL;
-        db( AREA_ELEMENT_GROUP_METHOD, iarea, &method, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( AREA_ELEMENT_GROUP_METHOD, iarea, &method,
+          ldum );
         // area_element_group_element: only elements with this element
         // name (manual 6.2); default all elements
         el_name = -ALL;
-        db( AREA_ELEMENT_GROUP_ELEMENT, iarea, &el_name, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( AREA_ELEMENT_GROUP_ELEMENT, iarea, &el_name,
+          ldum );
         // area_element_group_node: direct global node numbers instead of
         // a geometry (manual 6.5); the last value of the master record is
         // the element group
         use_node_list = 0;
         if ( db_active_index( AREA_ELEMENT_GROUP_NODE, iarea,
             VERSION_NORMAL ) ) {
-          db( AREA_ELEMENT_GROUP_NODE, iarea, nodes_list, ddum,
-            length_nodes_list, VERSION_NORMAL, GET );
+          db_get( AREA_ELEMENT_GROUP_NODE, iarea, nodes_list,
+            length_nodes_list );
           use_node_list = 1;
         }
         // area_element_group_time -yes: evaluate at all times, not only
@@ -64,7 +64,7 @@ void area_element_group( long int version )
         // step when any record asks for it (top.cc step_start).
         for ( element=0; element<=max_element; element++ ) {
           if ( db_active_index( ELEMENT, element, version ) ) {
-            db( ELEMENT, element, el, ddum, length, version, GET );
+            db_get( ELEMENT, element, el, length, version );
             nnol = length - 1; array_move( &el[1], nodes, nnol );
             if ( el_name!=-ALL && el[0]!=el_name ) continue;
             // area_element_group_interface -no (the only legal value,
@@ -72,12 +72,10 @@ void area_element_group( long int version )
             // re-grouping (their group keeps GROUP_INTERFACE parameters)
             {
               long int grp_now = -1, interface_switch = -NO;
-              db( ELEMENT_GROUP, element, &grp_now, ddum, ldum, version,
-                GET_IF_EXISTS );
+              db_get_if_exists( ELEMENT_GROUP, element, &grp_now, ldum, version );
               if ( grp_now>=0 &&
                    db_active_index( GROUP_INTERFACE, grp_now, VERSION_NORMAL ) ) {
-                db( AREA_ELEMENT_GROUP_INTERFACE, iarea, &interface_switch,
-                  ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( AREA_ELEMENT_GROUP_INTERFACE, iarea, &interface_switch, ldum );
                 if ( interface_switch!=-YES ) continue;
               }
             }
@@ -102,10 +100,10 @@ void area_element_group( long int version )
                  ( method==-ANY_BUT_NOT_ALL && any && !all ) ||
                  ( method>=0 && count_in>=method ) ) {
               element_group = area_element_group[2];
-              length = 1; db( ELEMENT_GROUP, element, &element_group, ddum,
-                length, version, PUT );
-              length = 1; db( ELEMENT_GROUP_AREA_ELEMENT_GROUP,
-                element, &iarea, ddum, length, VERSION_NORMAL, PUT );
+              length = 1; db_put( ELEMENT_GROUP, element, &element_group,
+                length, version );
+              length = 1; db_put( ELEMENT_GROUP_AREA_ELEMENT_GROUP,
+                element, &iarea, length );
             }
           }
         }
@@ -123,12 +121,10 @@ void area_element_group( long int version )
 long int area_element_group_time_active( void )
 {
   long int iarea=0, max_area=0, swit=0, ldum=0;
-  double ddum[1];
   db_max_index( AREA_ELEMENT_GROUP_TIME, max_area, VERSION_NORMAL, GET );
   for ( iarea=0; iarea<=max_area; iarea++ ) {
     if ( db_active_index( AREA_ELEMENT_GROUP_TIME, iarea, VERSION_NORMAL ) ) {
-      db( AREA_ELEMENT_GROUP_TIME, iarea, &swit, ddum, ldum,
-        VERSION_NORMAL, GET );
+      db_get( AREA_ELEMENT_GROUP_TIME, iarea, &swit, ldum );
       if ( swit==-YES ) return 1;
     }
   }
@@ -141,15 +137,13 @@ long int area_element_group_time_active( void )
 // at 0 is active. Shared by elem() and bounda().
 long int group_time_alive( long int element_group, double time_total )
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double group_time[2];
 
-  if ( !db( GROUP_TIME, element_group, idum, group_time, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( !db_get_if_exists( GROUP_TIME, element_group, group_time, ldum ) ) {
     // group_time_fill (manual 6.770): alive from birth_empty to death
     double group_time_fill[3];
-    if ( !db( GROUP_TIME_FILL, element_group, idum, group_time_fill, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS ) ) return 1;
+    if ( !db_get_if_exists( GROUP_TIME_FILL, element_group, group_time_fill, ldum ) ) return 1;
     group_time[0] = group_time_fill[0];
     group_time[1] = group_time_fill[2];
   }
@@ -190,12 +184,11 @@ void element_recovery_birth_control_input( long int element,
 
 long int element_recovery_birth( long int element, long int element_group )
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double time_current=0., dtime=0.;
 
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   double time_new = time_current + dtime;
   if ( element>=0 && element<control_input_birth_length &&
        control_input_birth_time[element]==time_current ) return 1;
@@ -223,24 +216,22 @@ long int element_recovery_birth( long int element, long int element_group )
 // stresses, as the Professional 02-08-2026.
 long int node_recovery_death( long int inod )
 {
-  long int ldum=0, max_time=-1, max_fill=-1, iel=0, nel=0, gr=0, idum[1],
+  long int ldum=0, max_time=-1, max_fill=-1, iel=0, nel=0, gr=0, 
     *node_element=NULL;
-  double time_current=0., dtime=0., ddum[1];
+  double time_current=0., dtime=0.;
 
   db_max_index( GROUP_TIME, max_time, VERSION_NORMAL, GET );
   db_max_index( GROUP_TIME_FILL, max_fill, VERSION_NORMAL, GET );
   if ( max_time<0 && max_fill<0 ) return 0;
   if ( !db_active_index( NODE_ELEMENT, inod, VERSION_NORMAL ) ) return 0;
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   double time_new = time_current + dtime;
   node_element = db_int( NODE_ELEMENT, inod, VERSION_NORMAL );
   nel = db_len( NODE_ELEMENT, inod, VERSION_NORMAL );
   for ( iel=0; iel<nel; iel++ ) {
     gr = 0;
-    db( ELEMENT_GROUP, node_element[iel], &gr, ddum, ldum, VERSION_NORMAL,
-      GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, node_element[iel], &gr, ldum );
     if ( !db_active_index( GROUP_TIME, gr, VERSION_NORMAL ) &&
          !db_active_index( GROUP_TIME_FILL, gr, VERSION_NORMAL ) ) continue;
     if ( group_time_alive( gr, time_current ) &&
@@ -257,13 +248,12 @@ long int node_recovery_death( long int inod )
 // evaluated at time_current + dtime.
 double group_time_fill_factor( long int element_group )
 {
-  long int ldum=0, idum[1];
+  long int ldum=0;
   double group_time_fill[3], time_current=0., dtime=0., time_total=0.;
 
-  if ( !db( GROUP_TIME_FILL, element_group, idum, group_time_fill, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) return 1.;
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  if ( !db_get_if_exists( GROUP_TIME_FILL, element_group, group_time_fill, ldum ) ) return 1.;
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   time_total = time_current + dtime;
   if ( time_total>=group_time_fill[1] ) return 1.;
   if ( time_total<=group_time_fill[0] ) return 0.;
@@ -283,13 +273,11 @@ long int element_group_applied( long int element_group )
 {
   long int icontrol=0, length=0, irec=0, max_rec=-1, ldum=0,
     groups[DATA_ITEM_SIZE];
-  double ddum[1];
 
-  db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_MESH_ELEMENT_GROUP_APPLY, icontrol,
        VERSION_NORMAL ) ) {
-    db( CONTROL_MESH_ELEMENT_GROUP_APPLY, icontrol, groups, ddum, length,
-      VERSION_NORMAL, GET );
+    db_get( CONTROL_MESH_ELEMENT_GROUP_APPLY, icontrol, groups, length );
     return array_member( groups, element_group, length, ldum );
   }
   db_max_index( MESH_ELEMENT_GROUP_APPLY, max_rec, VERSION_NORMAL, GET );
@@ -297,8 +285,7 @@ long int element_group_applied( long int element_group )
   for ( irec=0; irec<=max_rec; irec++ ) {
     if ( !db_active_index( MESH_ELEMENT_GROUP_APPLY, irec, VERSION_NORMAL ) )
       continue;
-    db( MESH_ELEMENT_GROUP_APPLY, irec, groups, ddum, length,
-      VERSION_NORMAL, GET );
+    db_get( MESH_ELEMENT_GROUP_APPLY, irec, groups, length );
     if ( array_member( groups, element_group, length, ldum ) ) return 1;
   }
   return 0;
@@ -327,26 +314,21 @@ void control_element_group_apply( long int icontrol )
 {
   long int number=-1, element=0, max_element=-1, length=0, ldum=0,
     control_element_group=-NO, groups[DATA_ITEM_SIZE];
-  double ddum[1];
 
-  if ( db( CONTROL_ELEMENT_GROUP_APPLY, icontrol, &number, ddum, ldum,
-       VERSION_NORMAL, GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( CONTROL_ELEMENT_GROUP_APPLY, icontrol, &number, ldum ) ) {
     if ( number<0 ) db_error( CONTROL_ELEMENT_GROUP_APPLY, icontrol );
     db_max_index( ELEMENT_GROUP_APPLY, max_element, VERSION_NORMAL, GET );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT_GROUP_APPLY, element, VERSION_NORMAL ) ||
            !db_active_index( ELEMENT, element, VERSION_NORMAL ) )
         continue;
-      db( ELEMENT_GROUP_APPLY, element, groups, ddum, length,
-        VERSION_NORMAL, GET );
+      db_get( ELEMENT_GROUP_APPLY, element, groups, length );
       if ( number>=length ) db_error( ELEMENT_GROUP_APPLY, element );
       length = 1;
-      db( ELEMENT_GROUP, element, &groups[number], ddum, length,
-        VERSION_NORMAL, PUT );
+      db_put( ELEMENT_GROUP, element, &groups[number], length );
     }
   }
-  db( CONTROL_ELEMENT_GROUP, icontrol, &control_element_group, ddum, ldum,
-    VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( CONTROL_ELEMENT_GROUP, icontrol, &control_element_group, ldum );
   if ( control_element_group==-YES ) area_element_group( VERSION_NORMAL );
 }
 
@@ -361,7 +343,7 @@ void area_element_group_sequence( void )
     area_element_group_sequence_elementgroup[DATA_ITEM_SIZE], 
     area_element_group_sequence_geometry[2], 
     element_group=0, use_geometry=0, use_element=0,
-    ldum=0, idum[1], *el=NULL, *nodes=NULL, 
+    ldum=0, *el=NULL, *nodes=NULL, 
     *area_element_group_sequence=NULL;
   double time=0., time_total=0., rdum=0., 
     ddum[MDIM], area_element_group_sequence_time[DATA_ITEM_SIZE];
@@ -382,10 +364,10 @@ void area_element_group_sequence( void )
            ialias, VERSION_NORMAL ) &&
            !db_active_index( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP,
            ialias, VERSION_NORMAL ) ) {
-        db( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENT_GROUP, ialias,
-          alias_groups, ddum, length_alias, VERSION_NORMAL, GET );
-        db( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, ialias,
-          alias_groups, ddum, length_alias, VERSION_NORMAL, PUT );
+        db_get( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENT_GROUP, ialias,
+          alias_groups, length_alias );
+        db_put( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, ialias,
+          alias_groups, length_alias );
       }
     }
   }
@@ -395,8 +377,7 @@ void area_element_group_sequence( void )
     el = get_new_int(MNOL+1);
     nodes = get_new_int(MNOL);
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
-    db( TIME_CURRENT, 0, idum, &time_total, ldum, 
-      VERSION_NORMAL, GET );
+    db_get( TIME_CURRENT, 0, &time_total, ldum );
     for ( iarea=0; iarea<=max_area_element_group; iarea++ ) {
       if ( db_active_index( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, 
           iarea, VERSION_NORMAL ) ) {
@@ -404,9 +385,9 @@ void area_element_group_sequence( void )
         if ( db_active_index( AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY, 
             iarea, VERSION_NORMAL ) ) {
           use_geometry = 1;
-          db( AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY, iarea, 
-            area_element_group_sequence_geometry, ddum, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY, iarea, 
+            area_element_group_sequence_geometry, 
+            ldum );
         }
         use_element = 0;
         if ( db_active_index( AREA_ELEMENT_GROUP_SEQUENCE, 
@@ -424,33 +405,32 @@ void area_element_group_sequence( void )
         // The old GNU code required one of the selectors and errored out
         // (dam_building only uses _element_group + _time).
         area_element_group_sequence_element[0] = -ALL;
-        db( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENT, iarea, 
-          area_element_group_sequence_element, ddum, 
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENT, iarea, 
+          area_element_group_sequence_element, 
+          ldum );
         method = -ALL;
-        db( AREA_ELEMENT_GROUP_SEQUENCE_METHOD, iarea,
-          &method, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( AREA_ELEMENT_GROUP_SEQUENCE_METHOD, iarea,
+          &method, ldum );
         // area_element_group_sequence_geometry_method (manual 6.11): the
         // -all/-any selection of the geometry, kept separate from
         // AREA_ELEMENT_GROUP_SEQUENCE_METHOD for Professional parity;
         // it wins for the geometry test when both are given
         {
           long int geometry_method = 0;
-          if ( db( AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY_METHOD, iarea,
-              &geometry_method, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS ) )
+          if ( db_get_if_exists( AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY_METHOD, iarea,
+              &geometry_method, ldum ) )
             method = geometry_method;
         }
-        db( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, iarea,
-          area_element_group_sequence_elementgroup, ddum, 
-          length_elementgroup, VERSION_NORMAL, GET );
-        db( AREA_ELEMENT_GROUP_SEQUENCE_TIME, iarea, 
-          idum, area_element_group_sequence_time,
-          length_elementgroup, VERSION_NORMAL, GET_AND_CHECK );
+        db_get( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, iarea,
+          area_element_group_sequence_elementgroup, 
+          length_elementgroup );
+        db_get_check( AREA_ELEMENT_GROUP_SEQUENCE_TIME, iarea, area_element_group_sequence_time,
+          length_elementgroup );
         for ( element=0; element<=max_element; element++ ) {
           if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
             ok = 0;
             if ( use_geometry ) {
-              db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+              db_get( ELEMENT, element, el, length );
               nnol = length - 1; array_move( &el[1], nodes, nnol );
               name = el[0];
               all = 1;
@@ -482,13 +462,11 @@ void area_element_group_sequence( void )
             // value, manual 6.12): interface elements are excluded
             if ( ok ) {
               long int grp_now = -1, interface_switch = -NO;
-              db( ELEMENT_GROUP, element, &grp_now, ddum, ldum,
-                VERSION_NORMAL, GET_IF_EXISTS );
+              db_get_if_exists( ELEMENT_GROUP, element, &grp_now, ldum );
               if ( grp_now>=0 &&
                    db_active_index( GROUP_INTERFACE, grp_now, VERSION_NORMAL ) ) {
-                db( AREA_ELEMENT_GROUP_SEQUENCE_INTERFACE, iarea,
-                  &interface_switch, ddum, ldum, VERSION_NORMAL,
-                  GET_IF_EXISTS );
+                db_get_if_exists( AREA_ELEMENT_GROUP_SEQUENCE_INTERFACE, iarea,
+                  &interface_switch, ldum );
                 if ( interface_switch!=-YES ) ok = 0;
               }
             }
@@ -498,8 +476,7 @@ void area_element_group_sequence( void )
               // i-th time point maps group_(i-1) -> group_i)
               if ( !use_geometry && !use_element ) {
                 long int grp_now2 = -1;
-                db( ELEMENT_GROUP, element, &grp_now2, ddum, ldum,
-                  VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_GROUP, element, &grp_now2, ldum );
                 if ( grp_now2>=0 ) {
                   long int prev_grp = -1;
                   for ( long int it2=0; it2<length_elementgroup; it2++ ) {
@@ -529,10 +506,10 @@ void area_element_group_sequence( void )
                 }
               }
               if ( found ) {
-                length = 1; db( ELEMENT_GROUP, element, &element_group, ddum, 
-                  length, VERSION_NORMAL, PUT );
-                length = 1; db( ELEMENT_GROUP_AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, 
-                  element, &iarea, ddum, length, VERSION_NORMAL, PUT );
+                length = 1; db_put( ELEMENT_GROUP, element, &element_group, 
+                  length );
+                length = 1; db_put( ELEMENT_GROUP_AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP, 
+                  element, &iarea, length );
               }
             }
           }
@@ -615,10 +592,8 @@ static long int dependency_geometry_contains( long int idep, long int element )
 
 {
   long int ldum=0, dependency_geometry[2];
-  double ddum[MDIM];
 
-  if ( !db( DEPENDENCY_GEOMETRY, idep, dependency_geometry, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS ) ) return 1;
+  if ( !db_get_if_exists( DEPENDENCY_GEOMETRY, idep, dependency_geometry, ldum ) ) return 1;
   if ( element<0 || !db_active_index( ELEMENT, element, VERSION_NORMAL ) )
     return 0;
   return element_in_geometry( element, dependency_geometry,
@@ -636,7 +611,7 @@ long int get_group_data( long int idat, long int gr, long int element,
     idistribute=0, ndistribute=0, ldum=0, 
     idum[1], element_distribute[DATA_ITEM_SIZE], dof_label[MUKNWN], *dependency_item=NULL;
   double tmp=0., time_current=0., dtime=0.,
-    ddum[1], element_distribute_values[DATA_ITEM_SIZE], 
+    element_distribute_values[DATA_ITEM_SIZE], 
     *dependency_diagram=NULL, *node_dof=NULL, *coord=NULL;
 
   // dependency_apply (manual Professional 6.125, global) and
@@ -646,11 +621,9 @@ long int get_group_data( long int idat, long int gr, long int element,
   // current timestep) overrides the global record; default -yes.
   {
     long int icontrol=0, dependency_apply=-YES;
-    db( ICONTROL, 0, &icontrol, ddum, ldum, VERSION_NORMAL, GET );
-    db( DEPENDENCY_APPLY, 0, &dependency_apply, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
-    db( CONTROL_DEPENDENCY_APPLY, icontrol, &dependency_apply, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( ICONTROL, 0, &icontrol, ldum );
+    db_get_if_exists( DEPENDENCY_APPLY, 0, &dependency_apply, ldum );
+    db_get_if_exists( CONTROL_DEPENDENCY_APPLY, icontrol, &dependency_apply, ldum );
     if ( dependency_apply==-NO ) {
       return db( idat, gr, idum, values, nvalue, VERSION_NORMAL, task );
     }
@@ -658,7 +631,7 @@ long int get_group_data( long int idat, long int gr, long int element,
 
   db_max_index( DEPENDENCY_ITEM, max_dep, VERSION_NORMAL, GET );
   if ( max_dep>=0 ) {
-    db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     for ( idep=0; idep<=max_dep && !found; idep++ ) {
       if ( db_active_index( DEPENDENCY_ITEM, idep, VERSION_NORMAL ) ) {
         dependency_item = db_int( DEPENDENCY_ITEM, idep, VERSION_NORMAL );
@@ -675,9 +648,9 @@ long int get_group_data( long int idat, long int gr, long int element,
             if ( dependency_time_set )
               tmp = dependency_time;
             else {
-              db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET );
-              db( TIME_CURRENT, 0, idum, &time_current,
-                ldum, VERSION_NORMAL, GET_IF_EXISTS );
+              db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
+              db_get_if_exists( TIME_CURRENT, 0, &time_current,
+                ldum );
               tmp = time_current + dtime;
             }
             go_ahead = 1;
@@ -703,8 +676,7 @@ long int get_group_data( long int idat, long int gr, long int element,
               el_dep[MNOL+1], nnol_dep = 0;
             double total_dep = 0., static_dep = 0., location_dep = 0.,
               coord_dep[MDIM], sum_dep = 0.;
-            db( ELEMENT, element, el_dep, ddum, length_el_dep,
-              VERSION_NORMAL, GET_IF_EXISTS );
+            db_get_if_exists( ELEMENT, element, el_dep, length_el_dep );
             nnol_dep = length_el_dep - 1;
             if ( nnol_dep<1 ) db_error( DEPENDENCY_ITEM, idep );
             for ( inol_dep=0; inol_dep<nnol_dep; inol_dep++ ) {
@@ -745,12 +717,9 @@ long int get_group_data( long int idat, long int gr, long int element,
             if ( length%n!=0 ) db_error( DEPENDENCY_DIAGRAM, idep );
             nrow = ( length - n ) / n;
             if ( nrow<1 ) db_error( DEPENDENCY_DIAGRAM, idep );
-            db( DEPENDENCY_METHOD, idep, &method, ddum, ldum,
-              VERSION_NORMAL, GET_IF_EXISTS );
-            db( DEPENDENCY_TYPE, idep, &dependency_type, ddum, ldum,
-              VERSION_NORMAL, GET_IF_EXISTS );
-            db( DEPENDENCY_NUMBER, idep, &number, ddum, ldum,
-              VERSION_NORMAL, GET_IF_EXISTS );
+            db_get_if_exists( DEPENDENCY_METHOD, idep, &method, ldum );
+            db_get_if_exists( DEPENDENCY_TYPE, idep, &dependency_type, ldum );
+            db_get_if_exists( DEPENDENCY_NUMBER, idep, &number, ldum );
             if ( method!=-USE && method!=-MULTIPLY )
               db_error( DEPENDENCY_METHOD, idep );
             if ( dependency_type!=0 && dependency_type!=-COSINUS &&
@@ -809,10 +778,10 @@ long int get_group_data( long int idat, long int gr, long int element,
 
   if ( found ) {
     if ( db_active_index( ELEMENT_DISTRIBUTE, element, VERSION_NORMAL ) ) {
-      db( ELEMENT_DISTRIBUTE, element, element_distribute, ddum, 
-        ldum, VERSION_NORMAL, GET );
-      db( ELEMENT_DISTRIBUTE_VALUES, element, idum, element_distribute_values,
-        ndistribute, VERSION_NORMAL, GET );
+      db_get( ELEMENT_DISTRIBUTE, element, element_distribute, 
+        ldum );
+      db_get( ELEMENT_DISTRIBUTE_VALUES, element, element_distribute_values,
+        ndistribute );
       for ( idistribute=0; idistribute<ndistribute; idistribute++ ) {
         data_item_name = element_distribute[idistribute*2+0];
         data_item_number = element_distribute[idistribute*2+1];
@@ -839,15 +808,13 @@ long int get_group_data( long int idat, long int gr, long int element,
 // BOUNDARY_REDUCTION_FACTOR (2/3).
 double plasti_wall_factor( long int gr, long int plasti_on_boundary )
 {
-  long int ldum=0, idum[1], length=0;
+  long int ldum=0, length=0;
   double factor=BOUNDARY_REDUCTION_FACTOR, values[DATA_ITEM_SIZE];
 
   if ( plasti_on_boundary==2 )
-    db( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, idum, &factor, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( GROUP_MATERI_PLASTI_MPC_FACTOR, gr, &factor, ldum );
   else if ( plasti_on_boundary>=PLASTI_WALL_BOUNDA &&
-      db( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, idum, values, length,
-        VERSION_NORMAL, GET_IF_EXISTS ) && length>0 ) {
+      db_get_if_exists( GROUP_MATERI_PLASTI_BOUNDARY_FACTOR, gr, values, length ) && length>0 ) {
     long int k = plasti_on_boundary - PLASTI_WALL_BOUNDA;
     factor = values[ k<length ? k : length-1 ];
   }
@@ -860,12 +827,10 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
 {
    long int inol=0, inod=0, length=0, ldum=0,
      group_materi_plasti_boundary[DATA_ITEM_SIZE];
-   double ddum[1];
 
    plasti_on_boundary = 0;
 
-   if ( db( GROUP_MATERI_PLASTI_BOUNDARY, element_group, group_materi_plasti_boundary, 
-       ddum, length, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+   if ( db_get_if_exists( GROUP_MATERI_PLASTI_BOUNDARY, element_group, group_materi_plasti_boundary, length ) ) {
      // group_materi_plasti_bounda (manual Professional 6.231): the listed
      // values are the indices of the bounda_dof records that put the
      // element on a wall ("an element is on a wall when at least one of
@@ -907,8 +872,7 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
    // the bounda factor wins).
    if ( !plasti_on_boundary ) {
      long int mpc_switch=-NO, max_mpc=-1, impc=0, i=0;
-     db( GROUP_MATERI_PLASTI_MPC, element_group, &mpc_switch, ddum, ldum,
-       VERSION_NORMAL, GET_IF_EXISTS );
+     db_get_if_exists( GROUP_MATERI_PLASTI_MPC, element_group, &mpc_switch, ldum );
      if ( mpc_switch==-YES ) {
        db_max_index( MPC_NODE_NUMBER, max_mpc, VERSION_NORMAL, GET );
        for ( impc=0; impc<=max_mpc && !plasti_on_boundary; impc++ ) {
@@ -938,7 +902,6 @@ long int node_attached_element_groups( long int inod, long int groups[],
 {
   long int ielem=0, max_element=0, inol=0, length=0, igroup=0, k=0,
     ldum=0;
-  double ddum[1];
   long int *el=NULL;
 
   n = 0;
@@ -950,8 +913,7 @@ long int node_attached_element_groups( long int inod, long int groups[],
     for ( inol=0; inol+1<length; inol++ ) {
       if ( el[inol+1]==inod ) {
         igroup = 0;
-        db( ELEMENT_GROUP, ielem, &igroup, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( ELEMENT_GROUP, ielem, &igroup, ldum );
         for ( k=0; k<n; k++ )
           if ( groups[k]==igroup ) break;
         if ( k==n ) groups[n++] = igroup;
@@ -983,31 +945,28 @@ void element_print_group_data_values_calculate( double time_current )
   long int element=0, max_element=0, element_group=0, nitem=0, iitem=0,
     idat=0, nvalue=0, length=0, ldum=0, i=0,
     items[DATA_ITEM_SIZE], ivalues[DATA_ITEM_SIZE];
-  double ddum[1], dvalues[DATA_ITEM_SIZE], values[DATA_ITEM_SIZE];
+  double dvalues[DATA_ITEM_SIZE], values[DATA_ITEM_SIZE];
 
-  if ( !db( PRINT_GROUP_DATA, 0, items, ddum, nitem, VERSION_NORMAL,
-      GET_IF_EXISTS ) ) return;
+  if ( !db_get_if_exists( PRINT_GROUP_DATA, 0, items, nitem ) ) return;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     element_group = 0;
-    db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
     nvalue = 0;
     for ( iitem=0; iitem<nitem; iitem++ ) {
       idat = labs( items[iitem] );
       length = 0;
       if ( idat>0 && idat<MDAT && !strncmp( db_name(idat), "group_", 6 ) ) {
         if ( db_type(idat)==INTEGER ) {
-          db( idat, element_group, ivalues, ddum, length, VERSION_NORMAL,
-            GET_IF_EXISTS );
+          db_get_if_exists( idat, element_group, ivalues, length );
           for ( i=0; i<length; i++ ) dvalues[i] = (double) ivalues[i];
         }
         else {
           long int el[1+MNOL], nnol=0, inol=0, iuknwn=0;
           double *node_dof=NULL, unknowns[MUKNWN];
           array_set( unknowns, 0., MUKNWN );
-          db( ELEMENT, element, el, ddum, nnol, VERSION_NORMAL, GET );
+          db_get( ELEMENT, element, el, nnol );
           for ( inol=1; inol<nnol; inol++ ) {
             node_dof = db_dbl( NODE_DOF, el[inol], VERSION_NORMAL );
             for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
