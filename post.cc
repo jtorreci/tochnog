@@ -66,35 +66,30 @@ long int post_point_locate( long int ipost, long int nodes[], double weight[],
 {
   long int element=0, max_element=0, length=0, ldum=0, inol=0,
     group=-1, coord_key=NODE_START_REFINED, node_type=-NODE_START_REFINED,
-    el[1+MNOL], idum[1];
-  double eps=1.e-3, point[MDIM], coords[MNOL*MDIM], ddum[1];
+    el[1+MNOL];
+  double eps=1.e-3, point[MDIM], coords[MNOL*MDIM];
 
   nnol = 0;
   if ( !db_active_index( POST_POINT, ipost, VERSION_NORMAL ) ) return 0;
   array_set( point, 0., MDIM );
-  db( POST_POINT, ipost, idum, point, ldum, VERSION_NORMAL, GET );
-  db( POST_POINT_ELEMENT_GROUP, ipost, &group, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( POST_POINT_EPS_ISO, ipost, idum, &eps, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( POST_POINT_NODE_TYPE, ipost, &node_type, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
+  db_get( POST_POINT, ipost, point, ldum );
+  db_get_if_exists( POST_POINT_ELEMENT_GROUP, ipost, &group, ldum );
+  db_get_if_exists( POST_POINT_EPS_ISO, ipost, &eps, ldum );
+  db_get_if_exists( POST_POINT_NODE_TYPE, ipost, &node_type, ldum );
   if ( node_type==-NODE ) coord_key = NODE;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     if ( group>=0 ) {
       long int element_group = 0;
-      db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
       if ( element_group!=group ) continue;
     }
-    db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+    db_get( ELEMENT, element, el, length );
     long int n = length - 1;
     for ( inol=0; inol<n; inol++ ) {
       nodes[inol] = el[1+inol];
-      db( coord_key, nodes[inol], idum, &coords[inol*ndim], ldum,
-        VERSION_NORMAL, GET );
+      db_get( coord_key, nodes[inol], &coords[inol*ndim], ldum );
     }
     if ( point_el( point, coords, weight, el[0], n, eps ) ) {
       nnol = n;
@@ -117,10 +112,10 @@ static void post_global_summed( void )
 
 {
   long int i=0, element=0, max_element=0, max_node=0, inod=0, group=0,
-    ngroup=0, nelement=0, nnode=0, ldum=0, element_empty=-NO, idum[1],
+    ngroup=0, nelement=0, nnode=0, ldum=0, element_empty=-NO, 
     group_count[DATA_ITEM_SIZE];
   double volume=0., density=0., total_volume=0., total_mass=0.,
-    gravity[MDIM], ddum[1], *node_dof=NULL, dof_sum[DATA_ITEM_SIZE];
+    gravity[MDIM], *node_dof=NULL, dof_sum[DATA_ITEM_SIZE];
   long int want_node = post_item_requested( POST_NODE_SUMMED ),
     want_element = post_item_requested( POST_ELEMENT_SUMMED ),
     want_group = post_item_requested( POST_GROUP_SUMMED ),
@@ -136,20 +131,16 @@ static void post_global_summed( void )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       element_empty = -NO;
-      db( ELEMENT_EMPTY, element, &element_empty, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_EMPTY, element, &element_empty, ldum );
       if ( element_empty!=-NO && element_empty!=-FRONT ) continue;
       nelement++;
       group = 0;
-      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
       volume = 0.;
-      db( ELEMENT_VOLUME, element, idum, &volume, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_VOLUME, element, &volume, ldum );
       total_volume += volume;
       density = 0.;
-      db( GROUP_MATERI_DENSITY, group, idum, &density, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( GROUP_MATERI_DENSITY, group, &density, ldum );
       total_mass += density * volume;
       if ( group>=0 && group<DATA_ITEM_SIZE ) {
         group_count[group]++;
@@ -158,24 +149,19 @@ static void post_global_summed( void )
     }
     ldum = 1;
     if ( want_element )
-      db( POST_ELEMENT_SUMMED, 0, &nelement, ddum, ldum, VERSION_NORMAL,
-        PUT );
+      db_put( POST_ELEMENT_SUMMED, 0, &nelement, ldum );
     if ( want_group && ngroup>0 )
-      db( POST_GROUP_SUMMED, 0, group_count, ddum, ngroup, VERSION_NORMAL,
-        PUT );
+      db_put( POST_GROUP_SUMMED, 0, group_count, ngroup );
     ldum = 1;
     if ( want_volume )
-      db( POST_ELEMENT_VOLUME_SUMMED, 0, idum, &total_volume, ldum,
-        VERSION_NORMAL, PUT );
+      db_put( POST_ELEMENT_VOLUME_SUMMED, 0, &total_volume, ldum );
     if ( want_mass )
-      db( POST_ELEMENT_MASS_SUMMED, 0, idum, &total_mass, ldum,
-        VERSION_NORMAL, PUT );
+      db_put( POST_ELEMENT_MASS_SUMMED, 0, &total_mass, ldum );
     if ( want_gravity ) {
       force_gravity_calculate( gravity );
       for ( i=0; i<ndim; i++ ) gravity[i] *= total_mass;
       ldum = ndim;
-      db( POST_FORCE_GRAVITY_SUMMED, 0, idum, gravity, ldum, VERSION_NORMAL,
-        PUT );
+      db_put( POST_FORCE_GRAVITY_SUMMED, 0, gravity, ldum );
     }
   }
 
@@ -193,11 +179,10 @@ static void post_global_summed( void )
     }
     ldum = 1;
     if ( want_node )
-      db( POST_NODE_SUMMED, 0, &nnode, ddum, ldum, VERSION_NORMAL, PUT );
+      db_put( POST_NODE_SUMMED, 0, &nnode, ldum );
     if ( want_dof && nuknwn>0 ) {
       ldum = nuknwn<DATA_ITEM_SIZE ? nuknwn : DATA_ITEM_SIZE;
-      db( POST_NODE_DOF_SUMMED, 0, idum, dof_sum, ldum, VERSION_NORMAL,
-        PUT );
+      db_put( POST_NODE_DOF_SUMMED, 0, dof_sum, ldum );
     }
   }
 }
@@ -248,13 +233,12 @@ static void post_count_data_volume( void )
 {
   long int i=0, ind=0, imax=0, length=0, ncount=0, idat=0, index=0,
     entry=0, element=0, max_element=0, group=0, ngroup=0,
-    element_empty=-NO, ldum=0, idum[1], count[DATA_ITEM_SIZE],
+    element_empty=-NO, ldum=0, count[DATA_ITEM_SIZE],
     items[DATA_ITEM_SIZE];
-  double value=0., result=0., volume=0., ddum[1],
+  double value=0., result=0., volume=0., 
     factor[DATA_ITEM_SIZE], group_volume[DATA_ITEM_SIZE];
 
-  if ( db( POST_COUNT, 0, items, ddum, ncount, VERSION_NORMAL,
-       GET_IF_EXISTS ) ) {
+  if ( db_get_if_exists( POST_COUNT, 0, items, ncount ) ) {
     for ( i=0; i<ncount; i++ ) {
       idat = labs( items[i] );
       count[i] = 0;
@@ -262,17 +246,16 @@ static void post_count_data_volume( void )
       for ( index=0; index<=imax; index++ )
         if ( db_active_index( idat, index, VERSION_NORMAL ) ) count[i]++;
     }
-    db( POST_COUNT_RESULT, 0, count, ddum, ncount, VERSION_NORMAL, PUT );
+    db_put( POST_COUNT_RESULT, 0, count, ncount );
   }
 
   db_max_index( POST_DATA, imax, VERSION_NORMAL, GET );
   for ( ind=0; ind<=imax; ind++ ) {
     if ( !db_active_index( POST_DATA, ind, VERSION_NORMAL ) ) continue;
-    db( POST_DATA, ind, items, ddum, length, VERSION_NORMAL, GET );
+    db_get( POST_DATA, ind, items, length );
     if ( length%3!=0 ) db_error( POST_DATA, ind );
     long int nfactor = 0;
-    if ( db( POST_DATA_FACTOR, ind, idum, factor, nfactor, VERSION_NORMAL,
-         GET_IF_EXISTS ) && nfactor<length/3 ) {
+    if ( db_get_if_exists( POST_DATA_FACTOR, ind, factor, nfactor ) && nfactor<length/3 ) {
       pri( "Error: post_data_factor needs a factor for each data item "
         "of post_data." );
       db_error( POST_DATA_FACTOR, ind );
@@ -293,7 +276,7 @@ static void post_count_data_volume( void )
       result += ( nfactor>0 ? factor[i] : 1. ) * value;
     }
     ldum = 1;
-    db( POST_DATA_RESULT, ind, idum, &result, ldum, VERSION_NORMAL, PUT );
+    db_put( POST_DATA_RESULT, ind, &result, ldum );
   }
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
@@ -302,22 +285,19 @@ static void post_count_data_volume( void )
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       element_empty = -NO;
-      db( ELEMENT_EMPTY, element, &element_empty, ddum, ldum,
-        VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_EMPTY, element, &element_empty, ldum );
       if ( element_empty!=-NO && element_empty!=-FRONT ) continue;
       group = 0;
-      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
       volume = 0.;
-      db( ELEMENT_VOLUME, element, idum, &volume, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_VOLUME, element, &volume, ldum );
       if ( group>=0 && group<DATA_ITEM_SIZE ) {
         group_volume[group] += volume;
         if ( group+1>ngroup ) ngroup = group+1;
       }
     }
-    if ( ngroup>0 ) db( POST_GROUP_VOLUME_SUMMED, 0, idum, group_volume,
-      ngroup, VERSION_NORMAL, PUT );
+    if ( ngroup>0 ) db_put( POST_GROUP_VOLUME_SUMMED, 0, group_volume,
+      ngroup );
   }
   post_global_summed();
 
@@ -331,26 +311,21 @@ static void post_count_data_volume( void )
       continue;
     double initial = 0.;
     ldum = 1;
-    db( POST_STRAIN_VOLUME_INITIAL, ind, idum, &initial, ldum,
-      VERSION_NORMAL, GET );
+    db_get( POST_STRAIN_VOLUME_INITIAL, ind, &initial, ldum );
     result = 0.;
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT_STRAIN_VOLUME, element,
            VERSION_NORMAL ) ) continue;
       group = 0;
-      db( ELEMENT_GROUP, element, &group, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
       if ( !strain_volume_in_set( ind, element, group ) ) continue;
-      db( ELEMENT_STRAIN_VOLUME, element, idum, &volume, ldum,
-        VERSION_NORMAL, GET );
+      db_get( ELEMENT_STRAIN_VOLUME, element, &volume, ldum );
       result += volume;
     }
     ldum = 1;
-    db( POST_STRAIN_VOLUME_ABSOLUTE, ind, idum, &result, ldum,
-      VERSION_NORMAL, PUT );
+    db_put( POST_STRAIN_VOLUME_ABSOLUTE, ind, &result, ldum );
     value = initial>0. ? 100. * result / initial : 0.;
-    db( POST_STRAIN_VOLUME_RELATIVE, ind, idum, &value, ldum,
-      VERSION_NORMAL, PUT );
+    db_put( POST_STRAIN_VOLUME_RELATIVE, ind, &value, ldum );
   }
 }
 
@@ -358,11 +333,11 @@ void post( long int task )
 
 {
   long int i=0, j=0, n=0, ipost=0, max_post=0,
-    post_line_moment=0, post_line_operat=0, ldum=0, idum[1],
+    post_line_moment=0, post_line_operat=0, ldum=0, 
     post_point_move=0;
   double h0=0., h1=0., h2=0., h3=0., total_weight=0.,
     segment_size=0., line_size=0., tmp=0., dtime=0.,
-    ddum[1], *xi=NULL, *eta=NULL, *weight_xi=NULL, *weight_eta=NULL, 
+    *xi=NULL, *eta=NULL, *weight_xi=NULL, *weight_eta=NULL, 
     vec0[MDIM], vec1[MDIM], vec2[MDIM], vec3[MDIM], 
     post_line[2*MDIM], post_quadrilateral[4*MDIM],
     post_line_dof[MUKNWN], post_quadrilateral_dof[MUKNWN], 
@@ -376,22 +351,19 @@ void post( long int task )
     // step_close, BEFORE the control_print section prints the record.
     post_force_edge_summed_calculate();
 
-    db( POST_POINT_MOVE, 0, &post_point_move, ddum, ldum, 
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( POST_POINT_MOVE, 0, &post_point_move, ldum );
 
     db_max_index( POST_POINT, max_post, VERSION_NORMAL, GET );
     for( ipost=0; ipost<=max_post; ipost++ ) {
       if ( db_active_index( POST_POINT, ipost, VERSION_NORMAL ) ) {
-        db( POST_POINT, ipost, idum, post_point, ldum, VERSION_NORMAL, GET );
+        db_get( POST_POINT, ipost, post_point, ldum );
         array_set( post_point_dof, 0., nuknwn );
         post_point_search_default();
-        db( POST_POINT_ELEMENT_GROUP, ipost, &post_point_search_group, ddum,
-          ldum, VERSION_NORMAL, GET_IF_EXISTS );
-        db( POST_POINT_EPS_ISO, ipost, idum, &post_point_search_eps, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( POST_POINT_ELEMENT_GROUP, ipost, &post_point_search_group,
+          ldum );
+        db_get_if_exists( POST_POINT_EPS_ISO, ipost, &post_point_search_eps, ldum );
         long int point_node_type = -NODE_START_REFINED;
-        db( POST_POINT_NODE_TYPE, ipost, &point_node_type, ddum, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( POST_POINT_NODE_TYPE, ipost, &point_node_type, ldum );
         if      ( point_node_type==-NODE ) post_point_search_coord = NODE;
         else if ( point_node_type==-NODE_START_REFINED )
           post_point_search_coord = NODE_START_REFINED;
@@ -400,16 +372,16 @@ void post( long int task )
         post_found = 0; post_found_element = LONG_MAX;
         parallel_sys_routine( &parallel_post_point );
         if ( post_found ) {
-          db( POST_POINT_DOF, ipost, idum, post_point_dof, 
-            nuknwn, VERSION_NORMAL, PUT );
+          db_put( POST_POINT_DOF, ipost, post_point_dof, 
+            nuknwn );
           // let the post point follow the material particle,
           // using the interpolated velocity field
           if ( post_point_move==-YES && materi_velocity ) {
-            if ( db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS ) ||
-                 db( DTIME, 0, idum, &dtime, ldum, VERSION_NORMAL, GET_IF_EXISTS ) ) {
+            if ( db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW ) ||
+                 db_get_if_exists( DTIME, 0, &dtime, ldum ) ) {
               for ( i=0; i<ndim; i++ )
                 post_point[i] += post_point_dof[vel_indx+i*nder]*dtime;
-              db( POST_POINT, ipost, idum, post_point, ndim, VERSION_NORMAL, PUT );
+              db_put( POST_POINT, ipost, post_point, ndim );
             }
           }
         }
@@ -420,9 +392,9 @@ void post( long int task )
     db_max_index( POST_LINE, max_post, VERSION_NORMAL, GET );
     for( ipost=0; ipost<=max_post; ipost++ ) {
       if ( db_active_index( POST_LINE, ipost, VERSION_NORMAL ) ) {
-        db( POST_LINE, ipost, idum, post_line, ldum, VERSION_NORMAL, GET );
+        db_get( POST_LINE, ipost, post_line, ldum );
         if ( db_active_index( POST_LINE_MOMENT, ipost, VERSION_NORMAL ) )
-          db( POST_LINE_MOMENT, ipost, &post_line_moment, ddum, ldum, VERSION_NORMAL, GET );
+          db_get( POST_LINE_MOMENT, ipost, &post_line_moment, ldum );
         else
           post_line_moment = -NO;
         array_add( &post_line[0], &post_line[ndim], line_middle, ndim );
@@ -430,12 +402,12 @@ void post( long int task )
         array_subtract( &post_line[0], &post_line[ndim], vec0, ndim );
         line_size = array_size( vec0, ndim );
         if ( db_active_index( POST_LINE_N, ipost, VERSION_NORMAL ) )
-          db( POST_LINE_N, ipost, &n, ddum, ldum, VERSION_NORMAL, GET );
+          db_get( POST_LINE_N, ipost, &n, ldum );
         else
           n = 5;
         if ( db_active_index( POST_LINE_OPERAT, ipost, VERSION_NORMAL ) )
-          db( POST_LINE_OPERAT, ipost, &post_line_operat, ddum, 
-            ldum, VERSION_NORMAL, GET );
+          db_get( POST_LINE_OPERAT, ipost, &post_line_operat, 
+            ldum );
         else
           post_line_operat = -AVERAGE;
         if      ( post_line_operat==-AVERAGE ) 
@@ -483,8 +455,8 @@ void post( long int task )
               array_add( post_point_dof, post_line_dof, post_line_dof, nuknwn);
             }
           }
-          db( POST_LINE_DOF, ipost, idum, post_line_dof, 
-            nuknwn, VERSION_NORMAL, PUT );
+          db_put( POST_LINE_DOF, ipost, post_line_dof, 
+            nuknwn );
           delete[] xi;
           delete[] weight_xi;
         }
@@ -494,12 +466,11 @@ void post( long int task )
     db_max_index( POST_QUADRILATERAL, max_post, VERSION_NORMAL, GET );
     for( ipost=0; ipost<=max_post; ipost++ ) {
       if ( db_active_index( POST_QUADRILATERAL, ipost, VERSION_NORMAL ) ) {
-        db( POST_QUADRILATERAL, ipost, idum, post_quadrilateral, ldum, VERSION_NORMAL, GET );
+        db_get( POST_QUADRILATERAL, ipost, post_quadrilateral, ldum );
         post_point_search_default();
-        db( POST_QUADRILATERAL_ELEMENT_GROUP, ipost, &post_point_search_group,
-          ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( POST_QUADRILATERAL_ELEMENT_GROUP, ipost, &post_point_search_group, ldum );
         if ( db_active_index( POST_QUADRILATERAL_N, ipost, VERSION_NORMAL ) )
-          db( POST_QUADRILATERAL_N, ipost, &n, ddum, ldum, VERSION_NORMAL, GET );
+          db_get( POST_QUADRILATERAL_N, ipost, &n, ldum );
         else
           n = 5;
         if ( n>0 ) {
@@ -552,8 +523,8 @@ void post( long int task )
           delete[] weight_eta;
           if ( total_weight ) array_multiply( post_quadrilateral_dof, 
             post_quadrilateral_dof, 1./total_weight, nuknwn );
-          db( POST_QUADRILATERAL_DOF, ipost, idum, post_quadrilateral_dof, 
-            nuknwn, VERSION_NORMAL, PUT );
+          db_put( POST_QUADRILATERAL_DOF, ipost, post_quadrilateral_dof, 
+            nuknwn );
         }
       }
     }
@@ -563,7 +534,7 @@ void post( long int task )
   db_max_index( POST_NODE, max_post, VERSION_NORMAL, GET );
   for( ipost=0; ipost<=max_post; ipost++ ) {
     if ( db_active_index( POST_NODE, ipost, VERSION_NORMAL ) ) {
-      db( POST_NODE, ipost, post_node, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( POST_NODE, ipost, post_node, ldum );
 // C54 (F4 T6f LOW queue Q4): the run-time record name is read into a
       // DOUBLE buffer with a 1-value integer dummy; an INTEGER record would
       // overflow the dummy, so it is an input error.
@@ -599,8 +570,7 @@ void post( long int task )
           db_error( POST_NODE, ipost );
           // post_node_factor (6.946), default 1
         double post_node_factor = 1.;
-        db( POST_NODE_FACTOR, ipost, idum, &post_node_factor, ldum,
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( POST_NODE_FACTOR, ipost, &post_node_factor, ldum );
         array_multiply( post_node_result.data(), post_node_result.data(),
           post_node_factor, post_node_length );
         db_put( POST_NODE_RESULT, ipost, post_node_result.data(),
@@ -621,9 +591,9 @@ void parallel_post_point( void )
 
 {
   long int element=0, length=0, max_element=0, name=0, inol=0, nnol=0, 
-    inod=0, iloop=0, nloop=0, ithread=0, ldum=0, idum[1], el[1+MNOL], nodes[MNOL],
+    inod=0, iloop=0, nloop=0, ithread=0, ldum=0, el[1+MNOL], nodes[MNOL],
     *next_of_loop=NULL;
-  double ddum[1], coords[MNOL*MDIM], tmp_node_dof[MUKNWN], weight[MNOL];
+  double coords[MNOL*MDIM], tmp_node_dof[MUKNWN], weight[MNOL];
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element>=0 ) {
@@ -637,16 +607,14 @@ void parallel_post_point( void )
           element, VERSION_NORMAL ) ) {
         if ( post_point_search_group>=0 ) {
           long int element_group = 0;
-          db( ELEMENT_GROUP, element, &element_group, ddum, ldum,
-            VERSION_NORMAL, GET_IF_EXISTS );
+          db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
           if ( element_group!=post_point_search_group ) continue;
         }
-        db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+        db_get( ELEMENT, element, el, length );
         name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
         for ( inol=0; inol<nnol; inol++ ) {
           inod = nodes[inol];
-          db( post_point_search_coord, inod, idum, &coords[inol*ndim], ldum,
-            VERSION_NORMAL, GET );
+          db_get( post_point_search_coord, inod, &coords[inol*ndim], ldum );
         }
         if ( point_el( post_point, coords, weight, name, nnol,
              post_point_search_eps ) ) {
@@ -661,9 +629,9 @@ void parallel_post_point( void )
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
             if ( db_active_index( NODE_DOF, inod, VERSION_NEW ) )
-              db( NODE_DOF, inod, idum, tmp_node_dof, ldum, VERSION_NEW, GET );
+              db_get( NODE_DOF, inod, tmp_node_dof, ldum, VERSION_NEW );
             else
-              db( NODE_DOF, inod, idum, tmp_node_dof, ldum, VERSION_NORMAL, GET );
+              db_get( NODE_DOF, inod, tmp_node_dof, ldum );
             array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], nuknwn );
             array_add( tmp_node_dof, post_point_dof, post_point_dof, nuknwn );
           }
@@ -765,11 +733,9 @@ void node_rhside_recovered_absolute( void )
 {
   long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, ldum=0,
     dof_type[MUKNWN];
-  double ddum[1];
 
   if ( !materi_stress || stres_indx<0 || !stress_recovery_absolute ) return;
-  if ( !db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL,
-       GET_IF_EXISTS ) ) return;
+  if ( !db_get_if_exists( DOF_TYPE, 0, dof_type, ldum ) ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ||
@@ -813,13 +779,13 @@ void post_node_rhside_fixed_free( void )
 
 {
   long int ipuknwn=0, iuknwn=0, inod=0, max_node=0, length=0, 
-    length_unknowntypes=0, number=0, ldum=0, idum[1],
+    length_unknowntypes=0, number=0, ldum=0, 
     node_bounded[MPUKNWN], dof_principal[MUKNWN], dof_type[MUKNWN],
     unknowntypes[DATA_ITEM_SIZE], nfixed[MPUKNWN], nfree[MPUKNWN];
   double tmp=0., mean_fixed=0., mean_free=0., ratio=0.,
     post_node_rhside_ratio=0., post_node_rhside_free[MPUKNWN],
     post_node_rhside_fixed[MPUKNWN], abs_fixed[MPUKNWN], abs_free[MPUKNWN],
-    ddum[1], *node_rhside=NULL;
+    *node_rhside=NULL;
 
   if ( npuknwn>0 ) {
     array_set( post_node_rhside_fixed, 0., npuknwn );
@@ -829,10 +795,10 @@ void post_node_rhside_fixed_free( void )
     array_set( nfixed, 0, npuknwn );
     array_set( nfree, 0, npuknwn );
     db_highest_index( NODE_RHSIDE, max_node, VERSION_NORMAL );
-    db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL, GET );
-    db( DOF_TYPE, 0, dof_type, ddum, ldum, VERSION_NORMAL, GET );
-    db( POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES, 0, unknowntypes, ddum, 
-      length_unknowntypes, VERSION_NORMAL, GET_IF_EXISTS );
+    db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
+    db_get( DOF_TYPE, 0, dof_type, ldum );
+    db_get_if_exists( POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES, 0, unknowntypes, 
+      length_unknowntypes );
     if ( length_unknowntypes==0 && materi_velocity ) {
       // manual 6.951 (= Professional 02-08-2026): without the record and
       // with materi_velocity initialised only the velocity dofs count
@@ -840,16 +806,14 @@ void post_node_rhside_fixed_free( void )
       length_unknowntypes = 1;
     }
     long int ratio_method = 0;
-    db( POST_NODE_RHSIDE_RATIO_METHOD, 0, &ratio_method, ddum, ldum,
-      VERSION_NORMAL, GET_IF_EXISTS );
+    db_get_if_exists( POST_NODE_RHSIDE_RATIO_METHOD, 0, &ratio_method, ldum );
     if ( ratio_method!=0 && ratio_method!=-POST_NODE_RHSIDE_FREE )
       db_error( POST_NODE_RHSIDE_RATIO_METHOD, 0 );
     for ( inod=0; inod<=max_node; inod++ ) {
 	    if ( db_active_index( NODE_RHSIDE, inod, VERSION_NORMAL ) ) {
         node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
         array_set( node_bounded, 0, npuknwn );
-        db( NODE_BOUNDED, inod, node_bounded, ddum, ldum, 
-          VERSION_NORMAL, GET_IF_EXISTS );
+        db_get_if_exists( NODE_BOUNDED, inod, node_bounded, ldum );
         for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
           iuknwn = ipuknwn*nder;
           if ( dof_principal[iuknwn]>=0 ) {
@@ -868,10 +832,10 @@ void post_node_rhside_fixed_free( void )
         }
       }
     }
-    db( POST_NODE_RHSIDE_FIXED, 0, idum, post_node_rhside_fixed, 
-      npuknwn, VERSION_NORMAL, PUT );
-    db( POST_NODE_RHSIDE_FREE, 0, idum, post_node_rhside_free, 
-      npuknwn, VERSION_NORMAL, PUT );
+    db_put( POST_NODE_RHSIDE_FIXED, 0, post_node_rhside_fixed, 
+      npuknwn );
+    db_put( POST_NODE_RHSIDE_FREE, 0, post_node_rhside_free, 
+      npuknwn );
     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
       iuknwn = ipuknwn*nder;
       if ( dof_principal[iuknwn]<0 ) continue;
@@ -887,8 +851,8 @@ void post_node_rhside_fixed_free( void )
       if ( ratio>post_node_rhside_ratio ) post_node_rhside_ratio = ratio;
     }
     length = 1;
-    db( POST_NODE_RHSIDE_RATIO, 0, idum, &post_node_rhside_ratio, 
-      length, VERSION_NORMAL, PUT );
+    db_put( POST_NODE_RHSIDE_RATIO, 0, &post_node_rhside_ratio, 
+      length );
   }
 
 }
@@ -899,37 +863,37 @@ void post_global( void )
     long int ipost=0, npost=0, post_type=0, element=0, max_element=0,
     max_node=0, length=0, global_elements=0, global_nodes=0,
     global_unknown_number=0, element_empty=0, inod=0, ipuknwn=0, iuknwn=0,
-    ldum=0, idum[1], post_global[DATA_ITEM_SIZE],
+    ldum=0, post_global[DATA_ITEM_SIZE],
     node_bounded[MUKNWN], dof_principal[MUKNWN];
     double element_mass=0., element_strainenergy=0.,
     global_mass=0., global_strainenergy=0.,
-    element_volume=0., global_volume=0., ddum[1],
+    element_volume=0., global_volume=0., 
     global_unknown_sum[MUKNWN], global_unknown_max[MUKNWN],
     global_unknown_average[MUKNWN], global_unknown_min[MUKNWN], node_dof[MUKNWN];
     
     if ( db_active_index( POST_GLOBAL, 0, VERSION_NORMAL ) ) {
-        db( POST_GLOBAL, 0, post_global, ddum, npost, VERSION_NORMAL, GET );
+        db_get( POST_GLOBAL, 0, post_global, npost );
         db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
         if ( max_element>=0 ) {
             for ( element=0; element<=max_element; element++ ) {
                 element_empty = -NO;
-                db( ELEMENT_EMPTY, element, &element_empty, ddum,
-                   ldum, VERSION_NORMAL, GET_IF_EXISTS );
+                db_get_if_exists( ELEMENT_EMPTY, element, &element_empty,
+                   ldum );
                 if ( element_empty==-NO || element_empty==-FRONT ) {
                     if ( db_active_index( ELEMENT_MASS, element, VERSION_NORMAL ) ) {
-                        db( ELEMENT_MASS, element, idum, &element_mass,
-                           ldum, VERSION_NORMAL, GET );
+                        db_get( ELEMENT_MASS, element, &element_mass,
+                           ldum );
                         global_mass += element_mass;
                     }
                     if ( db_active_index( ELEMENT_STRAINENERGY, element, VERSION_NORMAL ) ) {
-                        db( ELEMENT_STRAINENERGY, element, idum, &element_strainenergy,
-                           ldum, VERSION_NORMAL, GET );
+                        db_get( ELEMENT_STRAINENERGY, element, &element_strainenergy,
+                           ldum );
                         global_strainenergy += element_strainenergy;
                     }
                     if ( db_active_index( ELEMENT_VOLUME, element, VERSION_NORMAL ) ) {
-                        db( ELEMENT_VOLUME, element, idum, &element_volume,
-                           ldum, VERSION_NORMAL, GET );
+                        db_get( ELEMENT_VOLUME, element, &element_volume,
+                           ldum );
                         global_volume += element_volume;
                     }
                     if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
@@ -939,8 +903,7 @@ void post_global( void )
             }
         }
         if ( max_node>=0 ) {
-            db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum,
-               VERSION_NORMAL, GET_IF_EXISTS );
+            db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
             array_set( global_unknown_sum, 0., nuknwn );
             array_set( global_unknown_max, -EPS_LARGE, nuknwn );
             array_set( global_unknown_min, +EPS_LARGE, nuknwn );
@@ -948,10 +911,8 @@ void post_global( void )
                 if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
                     global_nodes++;
                     array_set( node_bounded, 0, npuknwn );
-                    db( NODE_BOUNDED, inod, node_bounded, ddum, ldum,
-                       VERSION_NORMAL, GET_IF_EXISTS );
-                    db( NODE_DOF, inod, idum, node_dof, ldum,
-                       VERSION_NORMAL, GET );
+                    db_get_if_exists( NODE_BOUNDED, inod, node_bounded, ldum );
+                    db_get( NODE_DOF, inod, node_dof, ldum );
                     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
                         iuknwn = ipuknwn*nder;
                         if ( dof_principal[iuknwn]>=0 ) {
@@ -982,28 +943,24 @@ void post_global( void )
             if ( post_type==-GLOBAL_UNKNOWN_AVERAGE && global_nodes>0 ) {
                 array_multiply( global_unknown_sum, global_unknown_average,
                                1./global_nodes, length );
-                db( -GLOBAL_UNKNOWN_AVERAGE, 0, idum, global_unknown_average,
-                   length, VERSION_NORMAL, PUT );
+                db_put( -GLOBAL_UNKNOWN_AVERAGE, 0, global_unknown_average,
+                   length );
             }
-            if ( post_type==-GLOBAL_UNKNOWN_SUM ) db( -GLOBAL_UNKNOWN_SUM, 0,
-                                                     idum, global_unknown_sum, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_UNKNOWN_MAX ) db( -GLOBAL_UNKNOWN_MAX, 0,
-                                                     idum, global_unknown_max, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_UNKNOWN_MIN ) db( -GLOBAL_UNKNOWN_MIN, 0,
-                                                     idum, global_unknown_min, length, VERSION_NORMAL, PUT );
+            if ( post_type==-GLOBAL_UNKNOWN_SUM ) db_put( -GLOBAL_UNKNOWN_SUM, 0, global_unknown_sum, length );
+            if ( post_type==-GLOBAL_UNKNOWN_MAX ) db_put( -GLOBAL_UNKNOWN_MAX, 0, global_unknown_max, length );
+            if ( post_type==-GLOBAL_UNKNOWN_MIN ) db_put( -GLOBAL_UNKNOWN_MIN, 0, global_unknown_min, length );
             length = 1;
-            if ( post_type==-GLOBAL_MASS ) db( -GLOBAL_MASS, 0, idum,
-                                              &global_mass, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_VOLUME ) db( -GLOBAL_VOLUME, 0, idum,
-                                                &global_volume, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_ELEMENTS ) db( -GLOBAL_ELEMENTS, 0,
-                                                  &global_elements, ddum, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_NODES ) db( -GLOBAL_NODES, 0, &global_nodes,
-                                               ddum, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_UNKNOWN_NUMBER ) db( -GLOBAL_UNKNOWN_NUMBER, 0,
-                                                        &global_unknown_number, ddum, length, VERSION_NORMAL, PUT );
-            if ( post_type==-GLOBAL_STRAINENERGY ) db( -GLOBAL_STRAINENERGY, 0, idum,
-                                                      &global_strainenergy, length, VERSION_NORMAL, PUT );
+            if ( post_type==-GLOBAL_MASS ) db_put( -GLOBAL_MASS, 0,
+                                              &global_mass, length );
+            if ( post_type==-GLOBAL_VOLUME ) db_put( -GLOBAL_VOLUME, 0,
+                                                &global_volume, length );
+            if ( post_type==-GLOBAL_ELEMENTS ) db_put( -GLOBAL_ELEMENTS, 0,
+                                                  &global_elements, length );
+            if ( post_type==-GLOBAL_NODES ) db_put( -GLOBAL_NODES, 0, &global_nodes, length );
+            if ( post_type==-GLOBAL_UNKNOWN_NUMBER ) db_put( -GLOBAL_UNKNOWN_NUMBER, 0,
+                                                        &global_unknown_number, length );
+            if ( post_type==-GLOBAL_STRAINENERGY ) db_put( -GLOBAL_STRAINENERGY, 0,
+                                                      &global_strainenergy, length );
         }
     }
 }
@@ -1057,10 +1014,10 @@ void post_force_edge_summed_calculate( void )
   long int i=0, j=0, inod=0, inol=0, iside=0, nside=0, nnol_side=0,
     inol_side=0, ind=0, imax=0, element=0, max_element=0, length=0,
     ldum=0, nnod=0, nnol=0, name=0, requested=0, found=0, swit=0,
-    nfreq=0, ifreq=0, idum[1], el[1+MNOL], nodes[MNOL],
+    nfreq=0, ifreq=0, el[1+MNOL], nodes[MNOL],
     *area_int=NULL, *sides=NULL,
     dof_principal[MUKNWN];
-  double ddum[1], values[DATA_ITEM_SIZE], total[MDIM], coord[MDIM],
+  double values[DATA_ITEM_SIZE], total[MDIM], coord[MDIM],
     load=0., factor=0., node_factor=0., ar=0., time_start=0., time_end=0.,
     time_current=0., dtime=0., time_total=0., frequency=0., amplitude=0.,
     w[MNOL], normal_tmp[MDIM], rdum=0., geom_work[MDIM],
@@ -1077,11 +1034,9 @@ void post_force_edge_summed_calculate( void )
   if ( !requested ) return;
 
   array_set( total, 0., MDIM );
-  db( DOF_PRINCIPAL, 0, dof_principal, ddum, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( TIME_CURRENT, 0, idum, &time_current, ldum, VERSION_NORMAL,
-    GET_IF_EXISTS );
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NEW, GET_IF_EXISTS );
+  db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
+  db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
+  db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
   time_total = time_current + dtime;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -1138,8 +1093,8 @@ void post_force_edge_summed_calculate( void )
     else if ( db_active_index( FORCE_ELEMENT_EDGE_TIME_FILE, ind,
         VERSION_NORMAL ) ) {
       long int force_time_file = 0;
-      db( FORCE_ELEMENT_EDGE_TIME_FILE, ind, &force_time_file, ddum,
-        ldum, VERSION_NORMAL, GET_IF_EXISTS );
+      db_get_if_exists( FORCE_ELEMENT_EDGE_TIME_FILE, ind, &force_time_file,
+        ldum );
       if ( force_time_file==-YES ) {
         load = 0.;
         force_time_file_apply( ind, FORCE_ELEMENT_EDGE_TIME_FILE, load );
@@ -1148,7 +1103,7 @@ void post_force_edge_summed_calculate( void )
 
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
-      db( ELEMENT, element, el, ddum, length, VERSION_NORMAL, GET );
+      db_get( ELEMENT, element, el, length );
       name = el[0]; nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) nodes[inol] = el[1+inol];
       nside = 0; sides = NULL;
@@ -1165,22 +1120,19 @@ void post_force_edge_summed_calculate( void )
 
       // element-level restrictions (same companion order as area.cc)
       long int grp = 0;
-      db( ELEMENT_GROUP, element, &grp, ddum, ldum, VERSION_NORMAL,
-        GET_IF_EXISTS );
+      db_get_if_exists( ELEMENT_GROUP, element, &grp, ldum );
       // an interface quad6 carries no edge load
       if ( name==-QUAD6 && db_active_index( GROUP_INTERFACE, grp,
           VERSION_NORMAL ) ) continue;
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT, ind, VERSION_NORMAL ) ) {
         long int elt[DATA_ITEM_SIZE], length_elt = 0;
-        db( FORCE_ELEMENT_EDGE_ELEMENT, ind, elt, ddum, length_elt,
-          VERSION_NORMAL, GET );
+        db_get( FORCE_ELEMENT_EDGE_ELEMENT, ind, elt, length_elt );
         if ( !array_member( elt, element, length_elt, ldum ) ) continue;
       }
       if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind,
           VERSION_NORMAL ) ) {
         long int gl[DATA_ITEM_SIZE], length_gl = 0;
-        db( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind, gl, ddum, length_gl,
-          VERSION_NORMAL, GET );
+        db_get( FORCE_ELEMENT_EDGE_ELEMENT_GROUP, ind, gl, length_gl );
         if ( !array_member( gl, grp, length_gl, ldum ) ) continue;
       }
 
@@ -1208,8 +1160,7 @@ void post_force_edge_summed_calculate( void )
         if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind,
             VERSION_NORMAL ) ) {
           long int ss[DATA_ITEM_SIZE], length_ss = 0, ok_side = 0;
-          db( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind, ss, ddum, length_ss,
-            VERSION_NORMAL, GET );
+          db_get( FORCE_ELEMENT_EDGE_ELEMENT_SIDE, ind, ss, length_ss );
           for ( i=0; i+1<length_ss; i+=2 )
             if ( ss[i]==element && ss[i+1]==iside+1 ) ok_side = 1;
           if ( !ok_side ) continue;
@@ -1265,28 +1216,26 @@ void post_force_edge_summed_calculate( void )
           if ( db_active_index( FORCE_ELEMENT_EDGE_NODE, ind,
               VERSION_NORMAL ) ) {
             long int nds[DATA_ITEM_SIZE], length_nds = 0;
-            db( FORCE_ELEMENT_EDGE_NODE, ind, nds, ddum, length_nds,
-              VERSION_NORMAL, GET );
+            db_get( FORCE_ELEMENT_EDGE_NODE, ind, nds, length_nds );
             if ( !array_member( nds, inod, length_nds, ldum ) ) continue;
           }
           if ( db_active_index( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind,
               VERSION_NORMAL ) ) {
             long int en[DATA_ITEM_SIZE], length_en = 0, ok_en = 0;
-            db( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind, en, ddum, length_en,
-              VERSION_NORMAL, GET );
+            db_get( FORCE_ELEMENT_EDGE_ELEMENT_NODE, ind, en, length_en );
             if ( en[0]==element )
               for ( i=1; i<length_en; i++ )
                 if ( en[i]==inol ) ok_en = 1;
             if ( !ok_en ) continue;
           }
-          db( NODE, inod, idum, coord, ndim, VERSION_NORMAL, GET );
+          db_get( NODE, inod, coord, ndim );
           node_factor = 1.;
           if ( db_active_index( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind,
               VERSION_NORMAL ) ) {
             long int length_nf = 0;
             double nf_vals[DATA_ITEM_SIZE];
-            db( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind, idum, nf_vals,
-              length_nf, VERSION_NORMAL, GET );
+            db_get( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind, nf_vals,
+              length_nf );
             if ( (long int)nf_vals[0]==element )
               for ( j=0; j+1<length_nf; j++ )
                 if ( j==inol ) node_factor = nf_vals[j+1];
@@ -1310,7 +1259,7 @@ void post_force_edge_summed_calculate( void )
     }
   }
   length = ndim;
-  db( POST_FORCE_EDGE_SUMMED, 0, idum, total, length, VERSION_NORMAL, PUT );
+  db_put( POST_FORCE_EDGE_SUMMED, 0, total, length );
 
   if ( swit ) pri( "Out function POST_FORCE_EDGE_SUMMED_CALCULATE" );
 }
@@ -1319,16 +1268,16 @@ void post_integrate( void )
  
 {
   long int ipost=0, max_post=0, data_item_name=0, data_item_index=0, 
-    data_item_number=0, length=0, number=0, ldum=0, idum[1], 
+    data_item_number=0, length=0, number=0, ldum=0, 
     post_integrate[3], dof_label[MUKNWN];
-  double dtime=0., post_integrate_result=0., ddum[1], dval[MCALCUL];
+  double dtime=0., post_integrate_result=0., dval[MCALCUL];
 
-  db( DTIME, 0, idum, &dtime, ldum, VERSION_NORMAL, GET_IF_EXISTS );
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DTIME, 0, &dtime, ldum );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_max_index( POST_INTEGRATE, max_post, VERSION_NORMAL, GET );
   for ( ipost=0; ipost<=max_post; ipost++ ) {
     if ( db_active_index( POST_INTEGRATE, ipost, VERSION_NORMAL ) ) {
-      db( POST_INTEGRATE, ipost, post_integrate, ddum, ldum, VERSION_NORMAL, GET );
+      db_get( POST_INTEGRATE, ipost, post_integrate, ldum );
       data_item_name = post_integrate[0];
       data_item_index = post_integrate[1];
       data_item_number = post_integrate[2];
@@ -1346,14 +1295,11 @@ void post_integrate( void )
             data_item_number = number / nder;
         }
         post_integrate_result = 0.;
-        db( POST_INTEGRATE_RESULT, ipost, idum, &post_integrate_result, ldum, 
-          VERSION_NORMAL, GET_IF_EXISTS );
-        db( data_item_name, data_item_index, idum, dval, length, 
-          VERSION_NORMAL, GET );
+        db_get_if_exists( POST_INTEGRATE_RESULT, ipost, &post_integrate_result, ldum );
+        db_get( data_item_name, data_item_index, dval, length );
         post_integrate_result += dval[data_item_number] * dtime;
         length = 1;
-        db( POST_INTEGRATE_RESULT, ipost, idum, &post_integrate_result, length, 
-          VERSION_NORMAL, PUT );
+        db_put( POST_INTEGRATE_RESULT, ipost, &post_integrate_result, length );
       }
     }
   }

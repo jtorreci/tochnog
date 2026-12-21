@@ -33,26 +33,24 @@ void error( long int task )
 {
   long int data_item_name=0, data_item_index=0, number=0, ipost=0,
     max_post_error_item=0, length=0, ldum=0, 
-    idum[1], post_error_item[3], *dof_label=NULL;
+    post_error_item[3], *dof_label=NULL;
   double post_error_result=0., value=0., post_error_mesh1=0., 
     post_error_mesh2=0., a=0., b=0., estimated_value=0., 
-    ddum[1], *ddat=NULL;
+    *ddat=NULL;
 
   dof_label = get_new_int(MUKNWN);
   ddat = get_new_dbl(MCALCUL);
   db_max_index( POST_ERROR_ITEM, max_post_error_item, VERSION_NORMAL, GET );
-  db( DOF_LABEL, 0, dof_label, ddum, ldum, VERSION_NORMAL, GET_IF_EXISTS );
+  db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   for ( ipost=0; ipost<=max_post_error_item; ipost++ ) {
     if ( db_active_index( POST_ERROR_ITEM, ipost, VERSION_NORMAL ) ) {
-      db( POST_ERROR_ITEM, ipost, post_error_item, ddum, ldum, 
-        VERSION_NORMAL, GET );
+      db_get( POST_ERROR_ITEM, ipost, post_error_item, ldum );
       data_item_name = post_error_item[0];
       data_item_index = post_error_item[1];
       if ( db_type(data_item_name)!=DOUBLE_PRECISION ) 
         db_error( POST_ERROR_ITEM, ipost );
-      if ( db( data_item_name, data_item_index, idum, ddat, length, 
-          VERSION_NORMAL, GET_IF_EXISTS ) ) {
+      if ( db_get_if_exists( data_item_name, data_item_index, ddat, length ) ) {
         if ( post_error_item[2]<0 ) {
           array_member(dof_label,post_error_item[2],nuknwn,number);
           if ( length==npuknwn ) number /= nder;
@@ -66,10 +64,8 @@ void error( long int task )
         if ( task==GET && 
              db_active_index( POST_ERROR_MESH1, ipost, VERSION_NORMAL ) &&
              db_active_index( POST_ERROR_MESH2, ipost, VERSION_NORMAL ) ) {
-          db( POST_ERROR_MESH1, ipost, idum, &post_error_mesh1, length, 
-            VERSION_NORMAL, GET );
-          db( POST_ERROR_MESH2, ipost, idum, &post_error_mesh2, length, 
-            VERSION_NORMAL, GET );
+          db_get( POST_ERROR_MESH1, ipost, &post_error_mesh1, length );
+          db_get( POST_ERROR_MESH2, ipost, &post_error_mesh2, length );
           if ( scalar_dabs(post_error_mesh2)>EPS_ERROR ) {
             a = scalar_dabs( post_error_mesh2 - post_error_mesh1 );
             b = scalar_dabs( post_error_mesh1 - value );
@@ -80,23 +76,19 @@ void error( long int task )
             if ( scalar_dabs(estimated_value)>EPS_ERROR ) {
               post_error_result = 
                 100. * scalar_dabs(estimated_value-value)/estimated_value;
-              db( POST_ERROR_RESULT, ipost, idum, &post_error_result, length, 
-                VERSION_NORMAL, PUT );
+              db_put( POST_ERROR_RESULT, ipost, &post_error_result, length );
             }
           }
         }
         else if ( task==PUT ) {
           if ( db_active_index( POST_ERROR_MESH1, ipost, VERSION_NORMAL ) ) {
-            db( POST_ERROR_MESH1, ipost, idum, &post_error_mesh1, length, 
-              VERSION_NORMAL, GET );
-            db( POST_ERROR_MESH2, ipost, idum, &post_error_mesh1, length, 
-              VERSION_NORMAL, PUT );
-            db( POST_ERROR_MESH1, ipost, idum, &value, length, 
-              VERSION_NORMAL, PUT );
+            db_get( POST_ERROR_MESH1, ipost, &post_error_mesh1, length );
+            db_put( POST_ERROR_MESH2, ipost, &post_error_mesh1, length );
+            db_put( POST_ERROR_MESH1, ipost, &value, length );
           }
           else {
             length = 1;
-            db( POST_ERROR_MESH1, ipost, idum, &value, length, VERSION_NORMAL, PUT );
+            db_put( POST_ERROR_MESH1, ipost, &value, length );
           }
         }
       }
