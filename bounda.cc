@@ -87,8 +87,8 @@ static long int *bounda_node_dormant( long int max_node, double time_total,
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return NULL;
 
-  has_element = get_new_int( 1+max_node );
-  dormant = get_new_int( 1+max_node );
+  has_element = get_new<long int>( 1+max_node );
+  dormant = get_new<long int>( 1+max_node );
   array_set( has_element, 0, 1+max_node );
   array_set( dormant, 1, 1+max_node );
   for ( element=0; element<=max_element; element++ ) {
@@ -576,7 +576,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   else if ( itype==1 ) scale = units[0]/units[1];
   else                 scale = 1./units[1];
   length_table = 2*n;
-  table = get_new_dbl( length_table );
+  table = get_new<double>( length_table );
   for ( i=0; i<n; i++ ) {
     table[2*i+0] = offset + i/(rate*units[0]);
     table[2*i+1] = sample[i]*scale;
@@ -633,11 +633,11 @@ void bounda( )
   swit = set_swit(-1,-1,"bounda");
   if ( swit ) pri( "In routine BOUNDA" );
 
-  val = get_new_int(MBOUNDA);
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
+  val = get_new<long int>(MBOUNDA);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
   long int bounda_time_cap = DATA_ITEM_SIZE;
-  bounda_time = get_new_dbl(bounda_time_cap);
+  bounda_time = get_new<double>(bounda_time_cap);
 
   db_set_int( NODE_BOUNDED, VERSION_NORMAL );
     // node_bounded_index (manual Professional 6.879): per principal dof
@@ -656,7 +656,7 @@ void bounda( )
   want_bounda_force_summed = post_item_requested( POST_BOUNDA_FORCE_SUMMED );
   if ( want_bounda_force_summed && max_node>=0 && npuknwn>0 ) {
     bf_max_node = max_node;
-    bf_node = get_new_dbl( (1+max_node)*npuknwn );
+    bf_node = get_new<double>( (1+max_node)*npuknwn );
     array_set( bf_node, 0., (1+max_node)*npuknwn );
   }
 
@@ -669,7 +669,7 @@ void bounda( )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) goto end_of_bounda;
 
-  nodes_in_geometry = get_new_int( 1+max_node );
+  nodes_in_geometry = get_new<long int>( 1+max_node );
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
@@ -767,7 +767,7 @@ void bounda( )
         if ( length_bounda_time>bounda_time_cap ) {
           delete[] bounda_time;
           bounda_time_cap = length_bounda_time;
-          bounda_time = get_new_dbl( bounda_time_cap );
+          bounda_time = get_new<double>( bounda_time_cap );
         }
         array_move( db_dbl( BOUNDA_TIME, iboun, VERSION_NORMAL ),
           bounda_time, length_bounda_time );

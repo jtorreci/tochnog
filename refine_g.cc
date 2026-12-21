@@ -69,7 +69,7 @@ void refine_globally( long int control_refine_globally[4],
   db_max_index( ELEMENT, max_element, version, GET ); 
   db_max_index( NODE, max_node, version, GET ); 
 
-  ordered_nodes = get_new_int(MUL*(1+max_node));
+  ordered_nodes = get_new<long int>(MUL*(1+max_node));
 
   for ( element=0; element<=max_element; element++ ) {
     if ( db_active_index( ELEMENT, element, version ) ) {

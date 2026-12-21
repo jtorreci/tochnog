@@ -34,7 +34,7 @@ static void data_copy_apply( long int idat_from, long int index_from,
   long int length_from=0, i=0;
   long int *ival_copy=NULL;
 
-  ival_copy = get_new_int(DATA_ITEM_SIZE);
+  ival_copy = get_new<long int>(DATA_ITEM_SIZE);
 
   length_from = db_len( idat_from, index_from, VERSION_NORMAL );
     // C209 T5: as long as the record (no MCALCUL buffer); db_get still
@@ -165,7 +165,7 @@ void control_reset_interface( long int icontrol )
                 continue;
               long int len_r = db_len( recs_r[irec_r], iel_i, VERSION_NORMAL );
               if ( len_r<1 || len_r>DATA_ITEM_SIZE ) continue;
-              double *zero_rec = get_new_dbl( len_r );
+              double *zero_rec = get_new<double>( len_r );
               array_set( zero_rec, 0., len_r );
               db_put( recs_r[irec_r], iel_i, zero_rec, len_r );
               db_put( recs_r[irec_r], iel_i, zero_rec, len_r,
@@ -217,7 +217,7 @@ void data( long int task, double dtime, double time_current )
     *coord=NULL, *node_dof=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_get( ICONTROL, 0, &icontrol, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 
@@ -628,7 +628,7 @@ void data( long int task, double dtime, double time_current )
       integer_range.assign( 1, data_arith[1] );
       range_length = 1;
     }
-    arith_doflabel = get_new_int(MUKNWN);
+    arith_doflabel = get_new<long int>(MUKNWN);
     for ( iindx=0; iindx<range_length; iindx++ ) {
       index = integer_range[iindx];
       if ( db_active_index( idat_arith, index, VERSION_NORMAL ) ) {
@@ -703,7 +703,7 @@ void data( long int task, double dtime, double time_current )
     long int in_geometry=0, max_element=0, *node_in_geometry=NULL,
     	control_data_initeldof_geometry[2], nodes[MNOL], el[MNOL+1], zero=0, one=1,
 	length_nodes = 1+max_node;
-    node_in_geometry = get_new_int( length_nodes );
+    node_in_geometry = get_new<long int>( length_nodes );
     array_set(el, 0, MNOL+1);	
     array_set( node_in_geometry, 0, length_nodes );
     array_set( nodes, 0, MNOL );
@@ -845,7 +845,7 @@ void data( long int task, double dtime, double time_current )
                 new_group = max_group + 1;
                 clone_map[data_item_index] = new_group;
                 // clone all per-group records ("group_*") of the original
-                ival_clone = get_new_int(DATA_ITEM_SIZE);
+                ival_clone = get_new<long int>(DATA_ITEM_SIZE);
                 for ( idat2=0; idat2<MDAT; idat2++ ) {
                   if ( !strncmp(db_name(idat2),"group_",6) &&
                        db_active_index(idat2, data_item_index,
@@ -869,7 +869,7 @@ void data( long int task, double dtime, double time_current )
                   }
                 }
                 // move the elements fully inside the geometry to the clone
-                node_in_geometry2 = get_new_int( 1+max_node );
+                node_in_geometry2 = get_new<long int>( 1+max_node );
                 array_set( node_in_geometry2, 0, 1+max_node );
                 for ( inod=0; inod<=max_node; inod++ ) {
                   if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -939,7 +939,7 @@ void data( long int task, double dtime, double time_current )
   // control_reset_value_dof_diagram). Method -add or -multiply relative
   // to the current value, or -use to set the value.
   std::vector<double> reset_value_diagram;
-  reset_value_spatial = get_new_dbl(DATA_ITEM_SIZE);
+  reset_value_spatial = get_new<double>(DATA_ITEM_SIZE);
   db_max_index( CONTROL_RESET_DOF, max_reset, VERSION_NORMAL, GET );
   // control_reset_interface / control_reset_interface_strain (manual
   // Professional 6.354/6.355) may exist WITHOUT any control_reset_dof
@@ -1037,7 +1037,7 @@ void data( long int task, double dtime, double time_current )
             el_group2 = 0, el2[MNOL+1];
           long int *reset_nodes_list = NULL;
           double rdum2 = 0.;
-          reset_nodes_list = get_new_int(1+max_node);
+          reset_nodes_list = get_new<long int>(1+max_node);
           array_set( reset_nodes_list, 0, 1+max_node );
           if ( db_active_index( CONTROL_RESET_GEOMETRY, ireset,
               VERSION_NORMAL ) ||
@@ -1351,11 +1351,11 @@ void data( long int task, double dtime, double time_current )
                   group_i = 0, el_i[MNOL+1];
                 double coord_i[MNOL*MDIM], xyz_i[MDIM],
                   save_shape_factor_i = check_element_shape_factor;
-                double *h_i = get_new_dbl( MPOINT*MNOL );
-                double *old_d_i = get_new_dbl( MPOINT*MDIM*MNOL );
-                double *new_d_i = get_new_dbl( MPOINT*MDIM*MNOL );
-                double *new_b_i = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-                double *volume_i = get_new_dbl( MPOINT );
+                double *h_i = get_new<double>( MPOINT*MNOL );
+                double *old_d_i = get_new<double>( MPOINT*MDIM*MNOL );
+                double *new_d_i = get_new<double>( MPOINT*MDIM*MNOL );
+                double *new_b_i = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+                double *volume_i = get_new<double>( MPOINT );
                 check_element_shape_factor = 0.;
                 db_max_index( ELEMENT, max_element_i, VERSION_NORMAL, GET );
                 for ( iel_i=0; iel_i<=max_element_i; iel_i++ ) {

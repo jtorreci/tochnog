@@ -337,7 +337,7 @@ void hypoplasticity( long int element, long int gr,
         // step end; nonloc.cc reads it as jelem_nonloc). The local buffer
         // must therefore hold the full record (heap, same pattern as the
         // other NONLOCAL_ELEMENT_INFO users).
-        double *nonloc_info = get_new_dbl(length_nei);
+        double *nonloc_info = get_new<double>(length_nei);
         array_set(nonloc_info, 0., length_nei);
         db_get( NONLOCAL_ELEMENT_INFO, element, nonloc_info, length_nei );		
 	nonloc_info[1+npointmax*ndim+npointmax]=1.;

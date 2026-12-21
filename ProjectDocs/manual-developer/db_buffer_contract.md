@@ -156,7 +156,7 @@ What it does (pure text analysis, no compiler):
    `unresolved:*` (pointer, parameter, variable offset), `skip:*`
    (write tasks; run-time record with large buffers).
 
-Limits: a pointer buffer (`get_new_dbl()`, `db_dbl()`) or an array
+Limits: a pointer buffer (`get_new<double>()`, `db_dbl()`) or an array
 parameter is not sized (the caller owns the size); a variable offset
 (`&coord[inol*ndim]`) is not evaluated; records chosen at run time are only
 flagged for review.

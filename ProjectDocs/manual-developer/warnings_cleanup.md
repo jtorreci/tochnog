@@ -24,7 +24,7 @@ byte-idénticos contra el binario del árbol principal.
 | `-Wstringop-truncation` | 2 | 0 | `strncpy`→`memcpy` sobre buffer pre-rellenado |
 | `-Wextra` (address of register var) | 2 | 0 | resuelto con la eliminación de `register` |
 | `-Wparentheses` | 1 | 0 | paréntesis explícitos |
-| `-Wvla` | 1 | 0 | VLA de `hypoplas.cc` → heap `get_new_dbl` (hallazgo 3) |
+| `-Wvla` | 1 | 0 | VLA de `hypoplas.cc` → heap `get_new<double>` (hallazgo 3) |
 | `-Wint-in-bool-context` | 1 | 0 | `task==` añadido a test9 (hallazgo 4) |
 | `-Wempty-body` | 1 | 0 | `if (db(...));` → `if (db(...)) { }` |
 | **Total** | **300** | **0** | |
@@ -193,7 +193,7 @@ del buffer local. El slot `length_nei-2` (índice
 no-local" que top.cc resetea al cerrar el paso y nonloc.cc lee como
 `jelem_nonloc` — el buffer local DEBE cubrir el record completo.
 
-**Fix**: buffer en heap `get_new_dbl(length_nei)` + `delete[]` (mismo patrón
+**Fix**: buffer en heap `get_new<double>(length_nei)` + `delete[]` (mismo patrón
 que elem.cc/generate.cc/top.cc para este record), eliminando el VLA
 (-Wvla/-Wpedantic) y el overflow. Semántica intacta: GET → flag=1 → PUT.
 

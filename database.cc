@@ -11134,7 +11134,7 @@ void db_allocate( long int idat, long int index, long int version, long int task
   n_old = (1+max_old) * length;
   if ( db_type(data_number)==INTEGER ) {
     if ( max_old>=0 ) int_old = int_data[data_number][version];
-    int_data[data_number][version] = get_new_int(n);
+    int_data[data_number][version] = get_new<long int>(n);
     array_set( int_data[data_number][version], LONG_MIN, n );
     if ( max_old>=0 ) {
       array_move( int_old, int_data[data_number][version], n_old );
@@ -11143,7 +11143,7 @@ void db_allocate( long int idat, long int index, long int version, long int task
   }
   else if ( db_type(data_number)==DOUBLE_PRECISION ) {
     if ( max_old>=0 ) dbl_old = dbl_data[data_number][version];
-    dbl_data[data_number][version] = get_new_dbl(n);
+    dbl_data[data_number][version] = get_new<double>(n);
     array_set( dbl_data[data_number][version], DBL_MAX, n );
     if ( max_old>=0 ) {
       array_move( dbl_old, dbl_data[data_number][version], n_old );
@@ -11327,7 +11327,7 @@ void db_data_length_increase( long int idat, long int length )
     if ( max<0 ) continue;
     n_old = old_length; n_new = (1+max)*length;
     if ( type[data_number]==INTEGER ) {
-      int_new = get_new_int(n_new);
+      int_new = get_new<long int>(n_new);
       array_set( int_new, LONG_MIN, n_new );
       for ( index=0; index<=max; index++ )
         array_move( &int_data[data_number][version][index*n_old],
@@ -11337,7 +11337,7 @@ void db_data_length_increase( long int idat, long int length )
     }
     else {
       assert( type[data_number]==DOUBLE_PRECISION );
-      dbl_new = get_new_dbl(n_new);
+      dbl_new = get_new<double>(n_new);
       array_set( dbl_new, DBL_MAX, n_new );
       for ( index=0; index<=max; index++ )
         array_move( &dbl_data[data_number][version][index*n_old],

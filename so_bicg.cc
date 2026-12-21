@@ -182,13 +182,18 @@ static long int bicg_csr_build( void )
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   bicg_csr_nblock = ( nthread>1 ) ? nthread : 1;
 
+  // C209 T8: the build work arrays are owned by vectors (the CSR arrays
+  // themselves outlive this routine: bicg_csr_free)
   long int nnode = 1 + max_node;
-  long int *unk_buf = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
-  long int *mark = get_new_int( nnode );
+  std::vector<long int> unk_buf_own( 2*MNOL*nprinc*MNOL*nprinc ),
+    mark_own( nnode );
+  long int *unk_buf = unk_buf_own.data();
+  long int *mark = mark_own.data();
   for ( inod=0; inod<nnode; inod++ ) mark[inod] = -1;
 
   // 1. node set of every element (nodes of entries that are solver dofs)
-  long int *el_ptr = get_new_int( max_element+2 );
+  std::vector<long int> el_ptr_own( max_element+2 );
+  long int *el_ptr = el_ptr_own.data();
   std::vector<long int> el_nodes;
   el_ptr[0] = 0;
   for ( element=0; element<=max_element; element++ ) {
@@ -202,23 +207,25 @@ static long int bicg_csr_build( void )
   }
 
   // 2. node -> element incidence
-  long int *nd_ptr = get_new_int( nnode+1 );
+  std::vector<long int> nd_ptr_own( nnode+1 );
+  long int *nd_ptr = nd_ptr_own.data();
   for ( inod=0; inod<=nnode; inod++ ) nd_ptr[inod] = 0;
   for ( k=0; k<(long int)el_nodes.size(); k++ ) nd_ptr[el_nodes[k]+1]++;
   for ( inod=0; inod<nnode; inod++ ) nd_ptr[inod+1] += nd_ptr[inod];
-  long int *nd_el = get_new_int( nd_ptr[nnode]>0 ? nd_ptr[nnode] : 1 );
+  std::vector<long int> nd_el_own( nd_ptr[nnode]>0 ? nd_ptr[nnode] : 1 );
+  long int *nd_el = nd_el_own.data();
   {
-    long int *fill = get_new_int( nnode );
+    std::vector<long int> fill( nnode );
     for ( inod=0; inod<nnode; inod++ ) fill[inod] = nd_ptr[inod];
     for ( element=0; element<=max_element; element++ )
       for ( k=el_ptr[element]; k<el_ptr[element+1]; k++ )
         nd_el[fill[el_nodes[k]]++] = element;
-    delete[] fill;
   }
 
   // 3. row lengths: a dof row of node a holds the solver dofs of every node
   //    sharing an element with a
-  long int *ndof_node = get_new_int( nnode );
+  std::vector<long int> ndof_node_own( nnode );
+  long int *ndof_node = ndof_node_own.data();
   for ( inod=0; inod<nnode; inod++ ) {
     ndof_node[inod] = 0;
     mark[inod] = -1;
@@ -278,9 +285,9 @@ static long int bicg_csr_build( void )
           bicg_csr_col[bicg_csr_rowptr[il]+k] = cols[k];
     }
   }
-  delete[] nd_el;
-  delete[] nd_ptr;
-  delete[] el_ptr;
+  std::vector<long int>().swap( nd_el_own );
+  std::vector<long int>().swap( nd_ptr_own );
+  std::vector<long int>().swap( el_ptr_own );
   std::vector<long int>().swap( el_nodes );
 
   // 5. values (element entries summed in element order)
@@ -314,9 +321,6 @@ static long int bicg_csr_build( void )
     }
   }
 
-  delete[] ndof_node;
-  delete[] mark;
-  delete[] unk_buf;
   if ( !ok ) {
     bicg_csr_free();
     return 0;
@@ -359,15 +363,15 @@ static void bicg_csr_rows( long int iblock, long int ithread )
 static void parallel_solve_iterative_bicg_csr( void )
 
 {
-  long int iloop=0, nloop=0, ithread=0, *next_of_loop=NULL;
+  long int iloop=0, nloop=0, ithread=0;
 
-  next_of_loop = get_new_int( bicg_csr_nblock );
-  parallel_sys_next_of_loop( next_of_loop, bicg_csr_nblock-1, nloop, ithread );
+  std::vector<long int> next_of_loop( bicg_csr_nblock );
+  parallel_sys_next_of_loop( next_of_loop.data(), bicg_csr_nblock-1, nloop,
+    ithread );
   for ( iloop=0; iloop<nloop; iloop++ ) {
     if ( next_of_loop[iloop]>bicg_csr_nblock-1 ) break;
     bicg_csr_rows( next_of_loop[iloop], ithread );
   }
-  delete[] next_of_loop;
 }
 
 static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
@@ -422,32 +426,43 @@ long int solve_iterative_bicg( void )
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   db_get_if_exists( PRINT_SOLVER, 0, &print_solver, ldum );
 
+    // C209 T8: every work vector is owned by a std::vector; the globals
+    // the threads read (d1, d2, p, *_thread) point at their data and are
+    // reset to NULL at the end of this routine
+  long int nvec = std::max( solve_nlocal, 1L ),
+    nvec_thread = std::max( nthread*solve_nlocal, 1L );
     // r1, r2 vectors
-  r1 = get_new_dbl( solve_nlocal );
-  r2 = get_new_dbl( solve_nlocal );
+  std::vector<double> r1_own( nvec ), r2_own( nvec );
+  r1 = r1_own.data();
+  r2 = r2_own.data();
     // residue vector
-  residue = get_new_dbl ( solve_nlocal );
+  std::vector<double> residue_own( nvec );
+  residue = residue_own.data();
     // search directions
-  d1 = get_new_dbl( solve_nlocal );
-  d2 = get_new_dbl( solve_nlocal );
-  array_set( d1, 0., solve_nlocal );
-  array_set( d2, 0., solve_nlocal );
+  std::vector<double> d1_own( nvec ), d2_own( nvec );
+  d1 = d1_own.data();
+  d2 = d2_own.data();
     // preconditioner
-  p = get_new_dbl( solve_nlocal );
-  array_set( p, 1., solve_nlocal );
+  std::vector<double> p_own( nvec, 1. );
+  p = p_own.data();
     // work array for inverse of preconditioner
-  p_tmp = get_new_dbl( solve_nlocal );
+  std::vector<double> p_tmp_own( nvec );
+  p_tmp = p_tmp_own.data();
     // A*d
-  Ad1 = get_new_dbl( solve_nlocal );
-  Ad2 = get_new_dbl( solve_nlocal );
+  std::vector<double> Ad1_own( nvec ), Ad2_own( nvec );
+  Ad1 = Ad1_own.data();
+  Ad2 = Ad2_own.data();
     // A*d vectors for all threads
-  Ad1_thread = get_new_dbl( nthread*solve_nlocal );
-  Ad2_thread = get_new_dbl( nthread*solve_nlocal );
+  std::vector<double> Ad1_thread_own( nvec_thread ),
+    Ad2_thread_own( nvec_thread );
+  Ad1_thread = Ad1_thread_own.data();
+  Ad2_thread = Ad2_thread_own.data();
     // preconditioner for all threads
-  p_thread = get_new_dbl( nthread*solve_nlocal );
+  std::vector<double> p_thread_own( nvec_thread );
+  p_thread = p_thread_own.data();
     // residue vector for all threads
-  residue_thread = get_new_dbl ( nthread*solve_nlocal );
-
+  std::vector<double> residue_thread_own( nvec_thread );
+  residue_thread = residue_thread_own.data();
     // norm of the REAL right-hand side. solve_b holds the real RHS on
     // entry; it is overwritten with the solution at the end of this
     // routine, so the norm is saved here for the honest relative-residual
@@ -812,19 +827,8 @@ long int solve_iterative_bicg( void )
   for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) solve_b[ilocal] = solve_x[ilocal] * p[ilocal];
   if ( swit ) pri( "solution vector", solve_b, solve_nlocal );
 
-  delete[] r1;
-  delete[] r2;
-  delete[] d1;
-  delete[] d2;
-  delete[] p;
-  delete[] p_tmp;
-  delete[] Ad1;
-  delete[] Ad2;
-  delete[] Ad1_thread;
-  delete[] Ad2_thread;
-  delete[] p_thread;
-  delete[] residue;
-  delete[] residue_thread;
+  d1 = d2 = p = NULL;
+  Ad1_thread = Ad2_thread = p_thread = residue_thread = NULL;
   bicg_csr_free();
 
   if ( swit ) pri( "Out routine SOLVE_ITERATIVE_BICG" );
@@ -876,9 +880,11 @@ long int solve_iterative_bicg_symmetric( void )
   if ( max_element<0 || max_node<0 ) return 1;
   if ( npuknwn>MAX_PUKNWN_SYMMETRY ) return 0;
 
-  dense = get_new_dbl( MNOL*npuknwn*MNOL*npuknwn );
-  node_pos = get_new_int( 1+max_node );
-  el = get_new_int( 1+MNOL );
+  std::vector<double> dense_own( MNOL*npuknwn*MNOL*npuknwn );
+  std::vector<long int> node_pos_own( 1+max_node ), el_own( 1+MNOL );
+  dense = dense_own.data();
+  node_pos = node_pos_own.data();
+  el = el_own.data();
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -908,7 +914,7 @@ long int solve_iterative_bicg_symmetric( void )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
@@ -949,10 +955,6 @@ long int solve_iterative_bicg_symmetric( void )
       }
     }
   }
-
-  delete[] dense;
-  delete[] node_pos;
-  delete[] el;
 
   return symmetric;
 }
@@ -1035,14 +1037,14 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
 void parallel_solve_iterative_bicg_element( void )
 
 {
-  long int element=0, iloop=0, nloop=0, ithread=0, max_element=0,
-    *next_of_loop=NULL;
+  long int element=0, iloop=0, nloop=0, ithread=0, max_element=0;
 
     // loop over elements
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_element>=0 ) {
-    next_of_loop = get_new_int(1+max_element);
-    parallel_sys_next_of_loop( next_of_loop, max_element, nloop, ithread );
+    std::vector<long int> next_of_loop( 1+max_element );
+    parallel_sys_next_of_loop( next_of_loop.data(), max_element, nloop,
+      ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
       if ( element>max_element )
@@ -1050,7 +1052,6 @@ void parallel_solve_iterative_bicg_element( void )
       else
         solve_iterative_bicg_element( element, ithread );
     }
-    delete[] next_of_loop;
   }
 
 }
@@ -1084,7 +1085,7 @@ void solve_iterative_bicg_element( long int element, long int ithread )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new_int( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );

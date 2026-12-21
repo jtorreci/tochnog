@@ -44,10 +44,10 @@ void merge( void )
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET ); 
       db_max_index( NODE, max_node, VERSION_NORMAL, GET ); 
 
-      ordered_nodes = get_new_int(1+max_node);
-      old_node_numbers = get_new_int(1+max_node);
-      new_node_numbers = get_new_int(1+max_node);
-      node_merge_not = get_new_int(1+max_node);
+      ordered_nodes = get_new<long int>(1+max_node);
+      old_node_numbers = get_new<long int>(1+max_node);
+      new_node_numbers = get_new<long int>(1+max_node);
+      node_merge_not = get_new<long int>(1+max_node);
       array_set( node_merge_not, 0, 1+max_node );
 
       // control_mesh_merge_geometry_not (manual Professional 6.215):

@@ -158,7 +158,7 @@ double *print_force_gravity_nodal( long int max_node )
   if ( !db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) return NULL;
   array_set( g, 0., MDIM );
   db_get( FORCE_GRAVITY, 0, g, ldum );
-  double *fg = get_new_dbl( 3*(max_node+1) );
+  double *fg = get_new<double>( 3*(max_node+1) );
   array_set( fg, 0., 3*(max_node+1) );
   std::vector<long int> count( max_node+1, 0 );
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -222,10 +222,10 @@ void print_frd( long int icontrol, long int task )
   long int node_shift = max_node+1;
   db_get( TIME_CURRENT, 0, &time_current, ldum );
 
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
-  el = get_new_int(MAXIMUM_NODE+1);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
+  el = get_new<long int>(MAXIMUM_NODE+1);
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
   db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
@@ -493,7 +493,7 @@ void print_frd( long int icontrol, long int task )
       // exceed the highest active node
       long int max_node_alloc=-1;
       db_max_index( NODE, max_node_alloc, VERSION_NORMAL, GET );
-      on_boundary = get_new_int( scalar_imax( max_node, max_node_alloc )+1 );
+      on_boundary = get_new<long int>( scalar_imax( max_node, max_node_alloc )+1 );
       mesh_boundary_nodes( on_boundary, NULL );
     }
     block( "BOUNDARY", 1, bo, one, zero, [&]( long int n, long int ) {

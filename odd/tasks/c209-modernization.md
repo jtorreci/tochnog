@@ -56,9 +56,9 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T4 | S5 | F1: migrate the remaining modules to the typed layer | inline | done, verified | `563001f` `3e5b689` `ab246e7` `a9cbd40` `6801f86` `20246bd` `a7c44de` `4667c27` |
 | T5 | S5, S6 | F2: dynamic `MCALCUL` generic buffers and `MRANGE` range buffers; limits and messages unchanged | inline | done | see L13 |
 | T6 | S5 | F3: `get_group_data` step values frozen per assembly (measured: an index would not pay off), timing before / after | inline | done | 42f8d9a |
-| T15 | S5 | F3: `print_gid_6` mesh loop (types x groups x elements) sorted in one pass, measured | inline | checking | branch feat/c209-t15-gid-print |
-| T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
-| T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
+| T15 | S5 | F3: `print_gid_6` mesh loop (types x groups x elements) sorted in one pass, measured | inline | done | 28781e4 |
+| T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | discarded (measured < 1 %, L19) | |
+| T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline (T8a), delegated writer (T8b, context backstop) | done, verified | `775b8d7`, `b2620ad` |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
@@ -235,3 +235,28 @@ asked before the first commit that crosses the budget.
   unsorted groups, -separate) identical. Found C219 (pre-existing): elements with a group number above max_group are
   not written to the GiD mesh.
 - T15 checks: clean build, suite 1987 OK / 226 runs, baseline identical on 2181 inputs (1518 GiD meshes), foundation first step 24.4 -> 20.1 s with identical GiD files.
+- L19 2026-12-21 owner on T7: "si, descartalo y seguí con T8. Si volvemos sobre esto será por un tema de coherencia en
+  el estilo de codificación, pero no por rendimiento". Measurement: gprof (T6 runs) plus an allocation microbenchmark
+  (gprof does not count libc malloc). materi() / elem(): one buffer per element call, 1.04 M in mohr_coul_direct5 =
+  ~0.015 s of 15 s. filter() (filter.cc, 4 buffers per call, from print_database): 19 M allocations in the foundation
+  model = ~0.2 s of ~24 s. interface_element (interface.cc): 200 calls. T7 discarded as performance work; any later
+  change to these buffers is a style-consistency item (T12 rule), not performance.
+- T8a (get_new<T>, array_set / array_move templates): tochnog.h holds get_new<T> and one inline template each for
+  array_set / array_move; get_new_int / get_new_dbl / get_new_char / get_new_int_short and the math.cc overloads
+  removed, 600 call sites renamed mechanically. Checks: clean build, unit tests 33 + 8 passed (4 new helper checks),
+  suite 1988 OK / 226 runs, audit exit 0, baseline: 61 differing paths, all .flavia.msh, the C219 meshes (serA
+  predates C219); nothing else differs.
+- T8b (RAII work arrays, delegated writer, context backstop): elem.cc 6, nonloc.cc 15, so.cc 32, so_bicg.cc 22,
+  so_linear.cc 3 arrays now owned by std::vector; thread-read globals point at function-local owners and are reset to
+  NULL where they were deleted. Left raw: per-element elem() int_array / dbl_array and Bi-CG element_matrix_unknowns
+  (a vector would zero 0.1-1 MB per element and iteration), materi_ip_stress, bicg_csr_*, LinearSolver members,
+  std::nothrow SuperLU retry arrays. Fixes leaks (solve_b_temp, nonlocal_jelem_info, early return in solve).
+  Checks: suite 1988 OK / 226 runs, unit tests OK, audit 0, baseline identical to T8a on 2181 inputs; p4 check on 3
+  inputs: 2 identical, nonlocal_softvar_dense1 already non-deterministic at T8a (3 hashes in 5 runs).
+  Risk item 4 (concurrency): independent verifier.
+- T8b verifier (risk item 4): no blockers. Checks 1-5 pass (thread-read globals set before the threads and owned for
+  the whole call, parallel_sys_routine is synchronous; no pointer kept across a resize; dropped fills were 0; minimum
+  size 1 where needed; scope). Probes: 8 inputs x 2 binaries x 3 runs at options_processors 4 (nonlocal, SuperLU
+  disp-primary, Bi-CG band retry, iterative Bi-CG, LAPACK, eigen, node_inertia, restart): identical, or the same set of
+  hashes as T8a where the input already varies at p4. Advisories: zero-length nonlocal vectors only in a model with
+  no elements; solve_b / solve_x are NULL after the early return (safer than before).

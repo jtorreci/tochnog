@@ -33,9 +33,9 @@ void area_element_group( long int version )
 
   db_max_index( AREA_ELEMENT_GROUP, max_area_element_group, VERSION_NORMAL, GET );
   if ( max_area_element_group>=0 ) {
-    el = get_new_int(MNOL+1);
-    nodes = get_new_int(MNOL);
-    nodes_list = get_new_int(DATA_ITEM_SIZE);
+    el = get_new<long int>(MNOL+1);
+    nodes = get_new<long int>(MNOL);
+    nodes_list = get_new<long int>(DATA_ITEM_SIZE);
     db_max_index( ELEMENT, max_element, version, GET );
     for ( iarea=0; iarea<=max_area_element_group; iarea++ ) {
       if ( db_active_index( AREA_ELEMENT_GROUP, iarea, VERSION_NORMAL ) ) {
@@ -171,7 +171,7 @@ void element_recovery_birth_control_input( long int element,
   if ( element<0 ) return;
   if ( element>=control_input_birth_length ) {
     long int new_length = element + 1 + 64, i=0;
-    double *tmp = get_new_dbl( new_length );
+    double *tmp = get_new<double>( new_length );
     for ( i=0; i<new_length; i++ )
       tmp[i] = i<control_input_birth_length ?
         control_input_birth_time[i] : -DBL_MAX;
@@ -374,8 +374,8 @@ void area_element_group_sequence( void )
   db_max_index( AREA_ELEMENT_GROUP_SEQUENCE_ELEMENTGROUP,
     max_area_element_group, VERSION_NORMAL, GET );
   if ( max_area_element_group>=0 ) {
-    el = get_new_int(MNOL+1);
-    nodes = get_new_int(MNOL);
+    el = get_new<long int>(MNOL+1);
+    nodes = get_new<long int>(MNOL);
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
     db_get( TIME_CURRENT, 0, &time_total, ldum );
     for ( iarea=0; iarea<=max_area_element_group; iarea++ ) {

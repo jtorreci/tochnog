@@ -92,7 +92,7 @@ void parallel_new_dof_before( void )
     // thread and the load was added nthread times.
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     if ( max_node>=0 ) {
-      next_of_loop = get_new_int(1+max_node);
+      next_of_loop = get_new<long int>(1+max_node);
       parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
       for ( iloop=0; iloop<nloop; iloop++ ) {
         inod = next_of_loop[iloop];
@@ -188,7 +188,7 @@ void parallel_new_dof_diagonal( void )
   use_dof_limit = db_get_if_exists( DOF_LIMIT, 0, dof_limit, ldum );
 
   if ( max_node>=0 ) {
-    next_of_loop = get_new_int(1+max_node);
+    next_of_loop = get_new<long int>(1+max_node);
     parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       inod = next_of_loop[iloop];

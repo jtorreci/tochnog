@@ -49,15 +49,15 @@ void mesh_split( long int version )
   db_max_index( NODE, max_node, version, GET );
   db_max_index( ELEMENT, max_element, version, GET );
 
-  el = get_new_int(MNOL+1);
-  nodes = get_new_int(MNOL);
-  split_nodes = get_new_int(MSPLIT_ELEMENT*MSPLIT_NODE);
-  new_node_numbers = get_new_int(MNEW_NODE);
-  ddum = get_new_dbl(MDIM+MUKNWN);
+  el = get_new<long int>(MNOL+1);
+  nodes = get_new<long int>(MNOL);
+  split_nodes = get_new<long int>(MSPLIT_ELEMENT*MSPLIT_NODE);
+  new_node_numbers = get_new<long int>(MNEW_NODE);
+  ddum = get_new<double>(MDIM+MUKNWN);
   array_set( ddum, 0., MUKNWN );
-  tmp_node_dof = get_new_dbl(MUKNWN);
-  tmp_node_dof_start_refined = get_new_dbl(MUKNWN);
-  in_geometry_list = get_new_int(1+max_node);
+  tmp_node_dof = get_new<double>(MUKNWN);
+  tmp_node_dof_start_refined = get_new<double>(MUKNWN);
+  in_geometry_list = get_new<long int>(1+max_node);
   array_set( in_geometry_list, 1, 1+max_node );
 
   db_get( ICONTROL, 0, &icontrol, ldum );

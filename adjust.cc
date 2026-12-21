@@ -36,9 +36,9 @@ void adjust_geom( long int geometry_entity[],
   swit = set_swit(-1,-1,"adjust_geom");
   if ( swit ) pri( "In routine ADJUST_GEOM" );
 
-  nodes = get_new_int(MNOL);
-  el = get_new_int(MNOL+1);
-  node_in_geometry = get_new_int(MNOL);
+  nodes = get_new<long int>(MNOL);
+  el = get_new<long int>(MNOL+1);
+  node_in_geometry = get_new<long int>(MNOL);
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( geometry_entity[0]==-GEOMETRY_SET ) {

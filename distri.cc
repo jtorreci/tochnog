@@ -69,7 +69,7 @@ void distribute( void )
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_DISTRIBUTE, icontrol, VERSION_NORMAL ) ) {
-    dof_label = get_new_int(MUKNWN);
+    dof_label = get_new<long int>(MUKNWN);
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     std::vector<double> control_distribute_values =
       db_get_vec_if_exists<double>( CONTROL_DISTRIBUTE_VALUES, icontrol );
@@ -158,7 +158,7 @@ void distribute( void )
       // collect the target entities
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       if ( max_element>max_index ) max_index = max_element;
-      entities = get_new_int(max_index+2);
+      entities = get_new<long int>(max_index+2);
       if ( group_data ) {
         // elements which use the group record: with a specific index the
         // elements of that element group, with -all the elements whose
@@ -186,9 +186,9 @@ void distribute( void )
       }
 
       // draw standard normals per entity (correlated in space when asked)
-      zval    = get_new_dbl(nent+1);
-      val     = get_new_dbl(nent+1);
-      ecoord  = get_new_dbl((nent+1)*ndim);
+      zval    = get_new<double>(nent+1);
+      val     = get_new<double>(nent+1);
+      ecoord  = get_new<double>((nent+1)*ndim);
       have_coords = 0;
       if ( group_data ) {
         // element centroids
@@ -226,7 +226,7 @@ void distribute( void )
         // by the correlation lengths; pairs beyond the correlation
         // distance (physical) get zero weight. The normalization keeps
         // unit variance.
-        wgt = get_new_dbl(nent+1);
+        wgt = get_new<double>(nent+1);
         for ( ient=0; ient<nent; ient++ ) {
           double wsum=0., w2=0.;
           array_set( wgt, 0., nent+1 );

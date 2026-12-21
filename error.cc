@@ -38,7 +38,7 @@ void error( long int task )
     post_error_mesh2=0., a=0., b=0., estimated_value=0.;
   std::vector<double> ddat;
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_max_index( POST_ERROR_ITEM, max_post_error_item, VERSION_NORMAL, GET );
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 

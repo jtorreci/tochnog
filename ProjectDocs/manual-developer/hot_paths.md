@@ -64,6 +64,22 @@ visited. Output byte-identical. `safety1` 9.3 -> 0.76 s.
 Pre-existing (BACKLOG C219): an element whose group number is larger
 than `max_group` is not written to the GiD mesh (before and after T15).
 
+## Per-element allocations (T7, discarded)
+
+Measured on the T6 profiles plus an allocation microbenchmark (gprof does
+not count the time spent in libc `malloc`; the microbenchmark repeats the
+same number and size of `new[]` / `delete[]` pairs and gives the upper
+bound of what removing them could save):
+
+| Allocator | Calls (model) | Upper bound saved |
+|---|---|---|
+| `materi()` / `elem()`, one work buffer per element call | 1.04 M (mohr_coul_direct5) | ~0.015 s of 15 s |
+| `filter()` (`filter.cc`), 4 buffers per call from `print_database` | 4.7 M calls, 19 M allocations (foundation) | ~0.2 s of ~24 s |
+| `interface_element` (`interface.cc`) | 200 (foundation) | negligible |
+
+Below 1 % in every model, so these buffers stay as they are. A later change
+would be for style consistency (`buffer_style.md`), not performance.
+
 ## Pending
 
 - The remaining per-call cost of `get_group_data` is the final `db()`

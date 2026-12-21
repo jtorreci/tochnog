@@ -422,9 +422,9 @@ static long int gm_element_entity( gm_entity_data &gm, long int scratch,
     }
   }
 
-  long int *first = get_new_int( npoint );
-  long int *now = get_new_int( npoint );
-  long int *leave_index = get_new_int( npoint );
+  long int *first = get_new<long int>( npoint );
+  long int *now = get_new<long int>( npoint );
+  long int *leave_index = get_new<long int>( npoint );
   array_set( first, -1, npoint );
   array_set( now, 0, npoint );
   array_set( leave_index, -1, npoint );
@@ -514,7 +514,7 @@ void geometry_moving_initialise( long int first_of_control )
     if ( db_active_index( GEOMETRY_MOVING, index, VERSION_NORMAL ) ) ngm++;
 
   gm_entity_data *gm = new gm_entity_data[ngm>0 ? ngm : 1];
-  double *gm_parameter = get_new_dbl( (ngm>0 ? ngm : 1)*(8*MDIM+1) );
+  double *gm_parameter = get_new<double>( (ngm>0 ? ngm : 1)*(8*MDIM+1) );
   igm = 0;
   for ( index=0; index<=max_index; index++ ) {
     if ( db_active_index( GEOMETRY_MOVING, index, VERSION_NORMAL ) ) {
@@ -540,8 +540,8 @@ void geometry_moving_initialise( long int first_of_control )
     long int np = gm[igm].nspace*gm[igm].nspace*gm[igm].nspace;
     if ( np>max_points ) max_points = np;
   }
-  double *coord = get_new_dbl( max_points*MDIM );
-  double *weight = get_new_dbl( max_points );
+  double *coord = get_new<double>( max_points*MDIM );
+  double *weight = get_new<double>( max_points );
 
   scratch = gm_scratch_index();
   for ( igm=0; igm<ngm; igm++ ) {

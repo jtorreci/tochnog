@@ -59,8 +59,8 @@ void print_dx( long int final_call )
   if ( max_node<0 || max_element<0 ) return;
 
     // allocate
-  old_node_numbers = get_new_int(1+max_node);
-  old_element_numbers = get_new_int(1+max_element);
+  old_node_numbers = get_new<long int>(1+max_node);
+  old_element_numbers = get_new<long int>(1+max_element);
 
     // create print version
   element_middle_radius_set();
@@ -88,7 +88,7 @@ void print_dx( long int final_call )
     // allocate space
   if ( db_active_index( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL ) )
     length_control_print_dx_time = db_len( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL );
-  control_print_dx_time = get_new_dbl(length_control_print_dx_time+1);
+  control_print_dx_time = get_new<double>(length_control_print_dx_time+1);
 
     // get previous time points
   if ( db_active_index( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL ) )

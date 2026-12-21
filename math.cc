@@ -66,43 +66,6 @@ long int array_member( long int list[], long int i, long int n, long int &indx )
 
 }
 
-void array_move( long int from[], long int to[], long int n )
-
-{
-  long int i=0;
-
-  for ( i=0; i<n; i++ ) to[i] = from[i];
-
-}
-
-
-void array_move( double from[], double to[], long int n )
-
-{
-  long int i=0;
-
-  for ( i=0; i<n; i++ ) to[i] = from[i];
-
-}
-
-void array_set( double *ptr, double value, long int n )
-
-{
- long int i=0;
-
- for ( i=0; i<n; i++ ) *(ptr+i) = value;
-}
-
-void array_set( long int *ptr, long int value, long int n )
-
-{
- long int i=0;
-
- for ( i=0; i<n; i++ ) *(ptr+i) = value;
-
-}
-
-
 void array_multiply( double a[], double b[], double c, long int n )
 
 {
@@ -332,14 +295,14 @@ long int fit_polynomial( double points[], long int npoint,
     length = ncoefficient;
     a = new double * [length];
     for ( icoeff=0; icoeff<ncoefficient; icoeff++ ) {
-      a[icoeff] = get_new_dbl(length);
+      a[icoeff] = get_new<double>(length);
       array_set( a[icoeff], 0., length );
     }
-    b = get_new_dbl(length);
+    b = get_new<double>(length);
     array_set( b, 0., length );
-    f = get_new_int(length);
+    f = get_new<long int>(length);
     array_set( f, 0, length );
-    p = get_new_int(length);
+    p = get_new<long int>(length);
     array_set( p, 0, length );
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
       x = points[ipoint*2+0];

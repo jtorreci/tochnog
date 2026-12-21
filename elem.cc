@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include <algorithm>
 
 #define EPS_MATRIX 1.e-10
 
@@ -44,21 +45,24 @@ void element_loop( void )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
+  // C209 T8: the per-thread node arrays are owned by these vectors
+  // (zero-initialised); the globals point at their data while the
+  // threads run and are reset to NULL at the end of this routine
   length = (1+max_node)*nthread;
-  node_nel = get_new_int( length );
-  array_set( node_nel, 0, length );
+  std::vector<long int> node_nel_own( std::max( length, 1L ) );
+  node_nel = node_nel_own.data();
 
   length = (1+max_node)*npuknwn*nthread;
-  node_lhside = get_new_dbl( length );
-  array_set( node_lhside, 0., length );
+  std::vector<double> node_lhside_own( std::max( length, 1L ) );
+  node_lhside = node_lhside_own.data();
 
   length = (1+max_node)*npuknwn*nthread;
-  node_rhside = get_new_dbl( length );
-  array_set( node_rhside, 0., length );
+  std::vector<double> node_rhside_own( std::max( length, 1L ) );
+  node_rhside = node_rhside_own.data();
 
   length = (1+max_node)*nuknwn*nthread;
-  node_dof_tmp = get_new_dbl( length );
-  array_set( node_dof_tmp, 0., length );
+  std::vector<double> node_dof_tmp_own( std::max( length, 1L ) );
+  node_dof_tmp = node_dof_tmp_own.data();
 
   // C93: the integration-point stress store of global_element_dof_apply
   // -no for post_element_force (polynom.cc); allocated here, before the
@@ -70,8 +74,8 @@ void element_loop( void )
     if ( options_element_dof!=-YES && stres_indx>=0 && max_pef_ips>=0 &&
          max_el_ips+1>materi_ip_stress_nelem ) {
       long int nel_ips = max_el_ips+1;
-      double *ips = get_new_dbl( nel_ips*MPOINT*6 );
-      long int *ipn = get_new_int( nel_ips );
+      double *ips = get_new<double>( nel_ips*MPOINT*6 );
+      long int *ipn = get_new<long int>( nel_ips );
       array_set( ips, 0., nel_ips*MPOINT*6 );
       array_set( ipn, 0, nel_ips );
       if ( materi_ip_stress!=NULL ) {
@@ -115,9 +119,10 @@ void element_loop( void )
   // node_inertia (manual 6.889, C162): per-node material inertia force of
   // this assembly; the last assembly of the step holds the final iterate
   node_inertia_materi_filled = 0;
+  std::vector<double> node_inertia_materi_own;
   if ( materi_velocity && max_node>=0 ) {
-    node_inertia_materi = get_new_dbl( (max_node+1)*MDIM );
-    array_set( node_inertia_materi, 0., (max_node+1)*MDIM );
+    node_inertia_materi_own.assign( (max_node+1)*MDIM, 0. );
+    node_inertia_materi = node_inertia_materi_own.data();
   }
 
   plasti_unconverged_pass_start();
@@ -138,7 +143,6 @@ void element_loop( void )
           ndim, VERSION_NEW );
       }
     }
-    delete[] node_inertia_materi;
     node_inertia_materi = NULL;
   }
 
@@ -184,10 +188,10 @@ void element_loop( void )
   db_delete( NODE_DOF_TMP, VERSION_NORMAL );
   db_delete( NODE_NEL, VERSION_NORMAL );
 
-  delete[] node_nel;
-  delete[] node_lhside;
-  delete[] node_rhside;
-  delete[] node_dof_tmp;
+  node_nel = NULL;
+  node_lhside = NULL;
+  node_rhside = NULL;
+  node_dof_tmp = NULL;
 
   if ( swit ) pri( "Out routine ELEMENT_LOOP" );
 }
@@ -201,7 +205,7 @@ void parallel_element_loop( void )
 
 {
   long int element=0, max_element=0, iloop=0, nloop=0, swit=0,
-    ithread=0, *next_of_loop=NULL;
+    ithread=0;
 
   swit = set_swit(-1,-1,"parallel_element_loop");
   if ( swit ) pri( "In routine PARALLEL_ELEMENT_LOOP" );
@@ -209,8 +213,9 @@ void parallel_element_loop( void )
     // loop over elements
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element>=0 ) {
-    next_of_loop = get_new_int(1+max_element);
-    parallel_sys_next_of_loop( next_of_loop, max_element, nloop, ithread );
+    std::vector<long int> next_of_loop( 1+max_element );
+    parallel_sys_next_of_loop( next_of_loop.data(), max_element, nloop,
+      ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
       if ( element>max_element )
@@ -218,7 +223,6 @@ void parallel_element_loop( void )
       if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) )
         elem( element, ithread );
     }
-    delete[] next_of_loop;
   }
 
   if ( swit ) pri( "Out routine PARALLEL_ELEMENT_LOOP" );
@@ -323,7 +327,7 @@ void elem( long int element, long int ithread )
 
   n = MTYPE + nnol+1 + nnol + nuknwn + nuknwn +
     2*nnol*nprinc*nnol*nprinc + 4*nnol*nprinc*nnol*nprinc;
-  int_array = get_new_int(n);
+  int_array = get_new<long int>(n);
                                            
   indx = 0;
   types = &int_array[indx]; indx += MTYPE;
@@ -356,7 +360,7 @@ void elem( long int element, long int ithread )
     nnol*ndim + ndim*ndim +
     nnol*nprinc*nnol*nprinc + nnol*npuknwn*nnol*npuknwn  + nnol +
     mnolnuknwn + mnolnuknwn + length_nei;
-  dbl_array = get_new_dbl(n);
+  dbl_array = get_new<double>(n);
 
   indx = 0;
   coord = &dbl_array[indx]; indx += nnol*ndim;

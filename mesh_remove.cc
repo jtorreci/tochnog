@@ -173,9 +173,9 @@ static void mesh_remove_activate( long int element, long int node_active[],
   db_get( ELEMENT_REMOVE_INACTIVE_NODE, element, node_coord, ldum );
 
   if ( nuknwn>0 ) {
-    avg = get_new_dbl( nuknwn );
-    avg_start_refined = get_new_dbl( nuknwn );
-    dof = get_new_dbl( nuknwn );
+    avg = get_new<double>( nuknwn );
+    avg_start_refined = get_new<double>( nuknwn );
+    dof = get_new<double>( nuknwn );
     array_set( avg, 0., nuknwn );
     array_set( avg_start_refined, 0., nuknwn );
     for ( inol=0; inol<nnol; inol++ ) {
@@ -351,12 +351,12 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
   if ( !element_intpnt_supported( el[0], nnol ) ||
        db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
     return 1;
-  double *h = get_new_dbl( MPOINT*MNOL );
-  double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-  double *volume = get_new_dbl( MPOINT );
-  double *ip_coord = get_new_dbl( MPOINT*MDIM );
+  double *h = get_new<double>( MPOINT*MNOL );
+  double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+  double *volume = get_new<double>( MPOINT );
+  double *ip_coord = get_new<double>( MPOINT*MDIM );
 
   if ( !active )
     db_put( ELEMENT, element, el, length );
@@ -436,9 +436,9 @@ void mesh_remove( long int icontrol )
 
   // the elements: active (in the mesh) or inactive (kept in the
   // element_remove_inactive records)
-  active = get_new_int( 1+max_elem );
-  inactive = get_new_int( 1+max_elem );
-  removed = get_new_int( 1+max_elem );
+  active = get_new<long int>( 1+max_elem );
+  inactive = get_new<long int>( 1+max_elem );
+  removed = get_new<long int>( 1+max_elem );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     active[ielem] = db_active_index( ELEMENT, ielem, VERSION_NORMAL );
@@ -453,8 +453,8 @@ void mesh_remove( long int icontrol )
   }
 
   // the active nodes before the pass (Professional node_active_last)
-  node_active = get_new_int( 1+max_node );
-  assigned = get_new_int( 1+max_node );
+  node_active = get_new<long int>( 1+max_node );
+  assigned = get_new<long int>( 1+max_node );
   array_set( node_active, 0, 1+max_node );
   array_set( assigned, 0, 1+max_node );
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
@@ -484,7 +484,7 @@ void mesh_remove( long int icontrol )
   long int *node_mpc = NULL;
   if ( method==-METHOD3 ) {
     long int impc=0, max_mpc=0;
-    node_mpc = get_new_int( 1+max_node );
+    node_mpc = get_new<long int>( 1+max_node );
     array_set( node_mpc, 0, 1+max_node );
     db_max_index( MPC_NODE_NUMBER, max_mpc, VERSION_NORMAL, GET );
     for ( impc=0; impc<=max_mpc; impc++ ) {

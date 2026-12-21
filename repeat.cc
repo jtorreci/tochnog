@@ -40,10 +40,10 @@ static void control_repeat_save_data( long int icontrol )
   length = db_len( CONTROL_REPEAT_SAVE, icontrol, VERSION_NORMAL );
   ndata = length/3;
   if ( ndata<1 ) db_error( CONTROL_REPEAT_SAVE, icontrol );
-  control_repeat_save = get_new_int(length);
+  control_repeat_save = get_new<long int>(length);
   db_get( CONTROL_REPEAT_SAVE, icontrol, control_repeat_save, ldum );
-  repeat_save_values = get_new_dbl(ndata);
-  dof_label = get_new_int(MUKNWN);
+  repeat_save_values = get_new<double>(ndata);
+  dof_label = get_new<long int>(MUKNWN);
   // next free index of REPEAT_SAVE_RESULT: the number of ACTIVE indices
   // (db_max_index returns the allocated maximum, which includes the
   // heuristic extra of db_allocate).
@@ -64,7 +64,7 @@ static void control_repeat_save_data( long int icontrol )
     }
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
       length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
-      val = get_new_dbl(length);
+      val = get_new<double>(length);
       db_get( data_item_name, data_item_index, val, length );
       if ( data_item_number<0 ) {
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
@@ -116,12 +116,12 @@ static void control_repeat_save_calculate( long int icontrol )
       if ( db_active_index( REPEAT_SAVE_RESULT, isave, VERSION_NORMAL ) ) nsave++;
   }
   if ( nsave<1 ) return;
-  saved = get_new_dbl(nsave*ndata);
+  saved = get_new<double>(nsave*ndata);
   for ( isave=0; isave<nsave; isave++ ) {
     length = 1;
     db_get( REPEAT_SAVE_RESULT, isave, &saved[isave*ndata], length );
   }
-  repeat_calculate_values = get_new_dbl(2);
+  repeat_calculate_values = get_new<double>(2);
   for ( idata=0; idata<ndata; idata++ ) {
     double average=0., variance=0., diff=0.;
     for ( isave=0; isave<nsave; isave++ )
@@ -153,7 +153,7 @@ long int repeat( long int &start_control )
     old_control_repeat_until_value=0.;
   std::vector<double> val;
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_get( ICONTROL, 0, &icontrol, ldum );
   if      ( db_active_index( CONTROL_REPEAT, icontrol, VERSION_NORMAL ) ) {
     db_get( CONTROL_REPEAT, icontrol, control_repeat, ldum );

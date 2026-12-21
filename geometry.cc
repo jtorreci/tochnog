@@ -1148,7 +1148,7 @@ void parallel_geometry( void )
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node>=0 ) {
-    next_of_loop = get_new_int(100+max_node);
+    next_of_loop = get_new<long int>(100+max_node);
     parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       inod = next_of_loop[iloop];
@@ -1208,7 +1208,7 @@ void node_geometry_present_calculate( void )
   if ( print_ngp_node_type!=0 ) node_type = -print_ngp_node_type;
 
   nent = sizeof(geometry_entities)/sizeof(geometry_entities[0]);
-  present_list = get_new_int( DATA_ITEM_SIZE );
+  present_list = get_new<long int>( DATA_ITEM_SIZE );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -1363,7 +1363,7 @@ void element_geometry_present_calculate( void )
   if ( print_egp_node_type!=0 ) node_type = -print_egp_node_type;
 
   nent = sizeof(geometry_entities)/sizeof(geometry_entities[0]);
-  present_list = get_new_int( DATA_ITEM_SIZE );
+  present_list = get_new<long int>( DATA_ITEM_SIZE );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
 
   for ( element=0; element<=max_element; element++ ) {

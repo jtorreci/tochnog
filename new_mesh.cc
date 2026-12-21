@@ -191,10 +191,10 @@ void new_mesh_version( long int version, double delta )
   nallocate = MNOL_ELEMENT*(1+number_of_nodes[0])*
     (1+number_of_nodes[1])*(1+number_of_nodes[2]);
   length = nallocate*MNOL_SEGMENT*ndim*ndim;
-  boundary_segments_node = get_new_dbl( length );
+  boundary_segments_node = get_new<double>( length );
   array_set( boundary_segments_node, 0., length );
   length = nallocate*MNOL_SEGMENT*ndim;
-  boundary_segments_node_numbers = get_new_int( length );
+  boundary_segments_node_numbers = get_new<long int>( length );
   array_set( boundary_segments_node_numbers, -1, length );
 
   if ( swit ) pri( "Determine old boundary segments." );
@@ -392,7 +392,7 @@ void new_mesh_version( long int version, double delta )
   map_cache_free();
 
   if ( swit ) pri( "Which new nodes are inside the old mesh?" );
-  map_node_inside = get_new_int( 1+max_node );
+  map_node_inside = get_new<long int>( 1+max_node );
   array_set( map_node_inside, 0, 1+max_node );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE_START_REFINED, inod, VERSION_NEW_MESH_TMP ) )

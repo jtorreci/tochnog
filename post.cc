@@ -421,8 +421,8 @@ void post( long int task )
         else
           db_error( POST_LINE_OPERAT, ipost );
         if ( n>0 ) {
-          xi = get_new_dbl(n);
-          weight_xi = get_new_dbl(n);
+          xi = get_new<double>(n);
+          weight_xi = get_new<double>(n);
           if ( !integration_gauss(n,xi,weight_xi) ) {
             for ( i=0; i<n; i++ ) {
               xi[i] = -1. + i*2./(n-1);
@@ -478,10 +478,10 @@ void post( long int task )
         else
           n = 5;
         if ( n>0 ) {
-          xi = get_new_dbl(n);
-          weight_xi = get_new_dbl(n);
-          eta = get_new_dbl(n);
-          weight_eta = get_new_dbl(n);
+          xi = get_new<double>(n);
+          weight_xi = get_new<double>(n);
+          eta = get_new<double>(n);
+          weight_eta = get_new<double>(n);
           if ( !integration_gauss(n,xi,weight_xi) ) {
             for ( i=0; i<n; i++ ) {
               xi[i] = -1. + i*2./(n-1);
@@ -553,7 +553,7 @@ void post( long int task )
         long int max_node_range=-1, range_len=0, range_length=0;
         std::vector<long int> range_list;
         db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
-        post_node_in_range = get_new_int( max_node_range+2 );
+        post_node_in_range = get_new<long int>( max_node_range+2 );
         array_set( post_node_in_range, 0, max_node_range+2 );
         range_expand( &post_node[2], range_list, range_len, range_length );
         for ( long int ir=0; ir<range_length; ir++ )
@@ -600,7 +600,7 @@ void parallel_post_point( void )
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element>=0 ) {
-    next_of_loop = get_new_int(1+max_element);
+    next_of_loop = get_new<long int>(1+max_element);
     parallel_sys_next_of_loop( next_of_loop, max_element, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
@@ -655,7 +655,7 @@ void parallel_post_node( void )
   double rdum=0., ddum[MDIM], *coord=NULL;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  next_of_loop = get_new_int(1+max_node);
+  next_of_loop = get_new<long int>(1+max_node);
   if ( max_node>=0 ) {
     for ( ;; ) {
       parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );

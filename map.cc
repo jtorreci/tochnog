@@ -131,7 +131,7 @@ void parallel_map_element( void )
     // loop over elements
   db_max_index( ELEMENT, max_map_element, map_version_to, GET );
   if ( max_map_element>=0 ) {
-    next_of_loop = get_new_int(1+max_map_element);
+    next_of_loop = get_new<long int>(1+max_map_element);
     parallel_sys_next_of_loop( next_of_loop, max_map_element, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       element = next_of_loop[iloop];
@@ -158,7 +158,7 @@ void parallel_map_node( void )
     // loop over elements
   db_max_index( NODE, max_map_node, map_version_to, GET );
   if ( max_map_node>=0 ) {
-    next_of_loop = get_new_int(1+max_map_node);
+    next_of_loop = get_new<long int>(1+max_map_node);
     parallel_sys_next_of_loop( next_of_loop, max_map_node, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       inod = next_of_loop[iloop];
@@ -1191,11 +1191,11 @@ void convect_intpnt_state( double dtime )
   std::vector< std::vector<double> > old_ip( max_element+1 ),
     x_ip( max_element+1 ), v_ip( max_element+1 );
   std::vector< std::vector<long int> > node_elems( max_node+1 );
-  double *h = get_new_dbl( MPOINT*MNOL );
-  double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-  double *volume = get_new_dbl( MPOINT );
+  double *h = get_new<double>( MPOINT*MNOL );
+  double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+  double *volume = get_new<double>( MPOINT );
   double save_shape_factor = check_element_shape_factor;
   check_element_shape_factor = 0.;
   for ( iel=0; iel<=max_element; iel++ ) {

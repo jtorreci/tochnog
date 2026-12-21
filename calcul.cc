@@ -644,7 +644,7 @@ void parallel_calcul_node( void )
 
   db_max_index( NODE_DOF, max_node, VERSION_NORMAL, GET );
   if ( max_node>=0 ) {
-    next_of_loop = get_new_int(1+max_node);
+    next_of_loop = get_new<long int>(1+max_node);
     parallel_sys_next_of_loop( next_of_loop, max_node, nloop, ithread );
     for ( iloop=0; iloop<nloop; iloop++ ) {
       inod = next_of_loop[iloop];

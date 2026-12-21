@@ -150,7 +150,7 @@ static void support_edge_normal_freeze_capture( void )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
   if ( sen_freeze_dis ) delete[] sen_freeze_dis;
-  sen_freeze_dis = get_new_dbl( (1+max_node)*MDIM );
+  sen_freeze_dis = get_new<double>( (1+max_node)*MDIM );
   array_set( sen_freeze_dis, 0., (1+max_node)*MDIM );
   sen_freeze_max_node = max_node;
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -2326,8 +2326,8 @@ void area_node_dataitem( )
     *area_node_dataitem_integer=NULL;
   double rdum=0., ddum[MDIM], *area_node_dataitem_double=NULL;
 
-  area_node_dataitem_integer = get_new_int(DATA_ITEM_SIZE);
-  area_node_dataitem_double = get_new_dbl(DATA_ITEM_SIZE);
+  area_node_dataitem_integer = get_new<long int>(DATA_ITEM_SIZE);
+  area_node_dataitem_double = get_new<double>(DATA_ITEM_SIZE);
   db_max_index( AREA_NODE_DATAITEM, max_area, VERSION_NORMAL, GET );
   for ( iarea=0; iarea<=max_area; iarea++ ) {
     if ( db_active_index( AREA_NODE_DATAITEM, iarea, VERSION_NORMAL ) ) {
@@ -2690,7 +2690,7 @@ void element_normal_set( void )
   if ( max_node<0 || max_element<0 ) return;
 
     // node -> side-bearing elements (compressed lists)
-  count = get_new_int( max_node+2 );
+  count = get_new<long int>( max_node+2 );
   array_set( count, 0, max_node+2 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -2701,8 +2701,8 @@ void element_normal_set( void )
   }
   for ( inod=0; inod<=max_node; inod++ ) count[inod+1] += count[inod];
   total = count[max_node+1];
-  list = get_new_int( scalar_imax( 1, total ) );
-  fill = get_new_int( max_node+1 );
+  list = get_new<long int>( scalar_imax( 1, total ) );
+  fill = get_new<long int>( max_node+1 );
   array_move( count, fill, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -2713,8 +2713,8 @@ void element_normal_set( void )
   }
 
     // node normals: consistent side normals of the boundary sides
-  node_normal = get_new_dbl( (max_node+1)*MDIM );
-  node_scale = get_new_dbl( max_node+1 );
+  node_normal = get_new<double>( (max_node+1)*MDIM );
+  node_scale = get_new<double>( max_node+1 );
   array_set( node_normal, 0., (max_node+1)*MDIM );
   array_set( node_scale, 0., max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
@@ -2891,8 +2891,8 @@ void mesh_boundary_set( void )
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_node<0 || max_element<0 ) return;
 
-  on_boundary = get_new_int( max_node+1 );
-  element_on_boundary = get_new_int( max_element+1 );
+  on_boundary = get_new<long int>( max_node+1 );
+  element_on_boundary = get_new<long int>( max_element+1 );
   mesh_boundary_nodes( on_boundary, element_on_boundary );
   if ( set_elements ) {
     for ( element=0; element<=max_element; element++ ) {
@@ -2980,7 +2980,7 @@ long int mesh_boundary_nodes( long int on_boundary[],
   if ( max_node<0 || max_element<0 ) return 0;
 
     // node -> side-bearing elements (compressed lists)
-  count = get_new_int( max_node+2 );
+  count = get_new<long int>( max_node+2 );
   array_set( count, 0, max_node+2 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -2992,8 +2992,8 @@ long int mesh_boundary_nodes( long int on_boundary[],
   }
   for ( inod=0; inod<=max_node; inod++ ) count[inod+1] += count[inod];
   total = count[max_node+1];
-  list = get_new_int( scalar_imax( 1, total ) );
-  fill = get_new_int( max_node+1 );
+  list = get_new<long int>( scalar_imax( 1, total ) );
+  fill = get_new<long int>( max_node+1 );
   array_move( count, fill, max_node+1 );
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;

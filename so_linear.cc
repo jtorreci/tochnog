@@ -23,7 +23,7 @@
 
 #include "tochnog.h"
 #include "so_linear.h"
-
+#include <algorithm>
 extern "C"
   int dgbsv_(integer *n, integer *kl, integer *ku, integer *
 		   nrhs, double *mat, integer *ldmat, integer *ipiv, double *solve_b,
@@ -59,9 +59,9 @@ class BandLuSolver : public LinearSolver {
     ldmat_ = 2*kl_ + ku_ + 1;
     long int lmat = ldmat_*n_;
     if ( n_>0 ) {
-      mat_ = get_new_dbl( lmat );
+      mat_ = get_new<double>( lmat );
       array_set( mat_, 0., lmat );
-      ipiv_ = get_new_int( n_ );
+      ipiv_ = get_new<long int>( n_ );
       array_set( ipiv_, 0, n_ );
     }
   }
@@ -138,15 +138,15 @@ class SparseListSolver : public LinearSolver {
   void setup( long int n, long int band ) {
     (void) band;
     n_ = n;
-    nnz_ = get_new_int_short( n_ );
-    length_ = get_new_int_short( n_ );
+    nnz_ = get_new<int>( n_ );
+    length_ = get_new<int>( n_ );
     value_ = new double * [n_];
     member_ = new int * [n_];
     for ( long int i=0; i<n_; i++ ) {
       nnz_[i] = 0;
       length_[i] = INITIAL_SIZE_LIST;
-      member_[i] = get_new_int_short( INITIAL_SIZE_LIST );
-      value_[i] = get_new_dbl( INITIAL_SIZE_LIST );
+      member_[i] = get_new<int>( INITIAL_SIZE_LIST );
+      value_[i] = get_new<double>( INITIAL_SIZE_LIST );
       array_set( value_[i], 0., INITIAL_SIZE_LIST );
     }
   }
@@ -180,8 +180,8 @@ class SparseListSolver : public LinearSolver {
     }
     if ( index<0 ) {
       if ( nnz_[list]+1>length_[list] ) {
-        int *int_ptr = get_new_int_short( 2*length_[list] );
-        double *dbl_ptr = get_new_dbl( 2*length_[list] );
+        int *int_ptr = get_new<int>( 2*length_[list] );
+        double *dbl_ptr = get_new<double>( 2*length_[list] );
         for ( i=0; i<length_[list]; i++ ) {
           int_ptr[i] = member_[list][i];
           dbl_ptr[i] = value_[list][i];
@@ -214,16 +214,18 @@ class SuperLuSolver : public SparseListSolver {
   long int kind() const { return LINEAR_SOLVER_SUPERLU; }
   const char *name() const { return "SuperLU"; }
   long int solve( double *b ) {
-    long int i=0, il=0, jl=0, index=0, succesful=0;
+    long int il=0, jl=0, index=0, succesful=0;
     int superlu_nnz = 0, *superlu_asub=NULL, *superlu_xa=NULL;
     double *superlu_A=NULL;
     for ( jl=0; jl<n_; jl++ ) superlu_nnz += nnz_[jl];
-    superlu_A = get_new_dbl(superlu_nnz);
-    superlu_asub = get_new_int_short(superlu_nnz);
-    superlu_xa = get_new_int_short(n_+1);
-    for ( i=0; i<superlu_nnz; i++ ) superlu_A[i] = 0.;
-    for ( i=0; i<superlu_nnz; i++ ) superlu_asub[i] = 0;
-    for ( i=0; i<n_+1; i++ ) superlu_xa[i] = 0;
+    // C209 T8: the compressed-column arrays are owned by vectors
+    // (zero-initialised) for the duration of this solve
+    std::vector<double> superlu_A_own( std::max( superlu_nnz, 1 ) );
+    std::vector<int> superlu_asub_own( std::max( superlu_nnz, 1 ) ),
+      superlu_xa_own( n_+1 );
+    superlu_A = superlu_A_own.data();
+    superlu_asub = superlu_asub_own.data();
+    superlu_xa = superlu_xa_own.data();
     for ( jl=0; jl<n_; jl++ ) {
       for ( il=0; il<nnz_[jl]; il++ ) {
         assert(index<superlu_nnz);
@@ -245,11 +247,8 @@ class SuperLuSolver : public SparseListSolver {
       if ( guarded ) setrlimit( RLIMIT_AS, &saved_as );
     }
 #endif
-    // the compressed-column arrays are owned here (new[]); SuperLU only
-    // destroys its SuperMatrix store (so_suplu.c, F4 T9)
-    delete[] superlu_A;
-    delete[] superlu_asub;
-    delete[] superlu_xa;
+    // the compressed-column arrays are owned here (the vectors above);
+    // SuperLU only destroys its SuperMatrix store (so_suplu.c, F4 T9)
     return succesful;
   }
  private:
@@ -268,7 +267,7 @@ class PetscSolver : public SparseListSolver {
   long int kind() const { return LINEAR_SOLVER_PETSC; }
   const char *name() const { return "PETSc"; }
   void setup( long int n, long int band ) {
-    solve_solution = get_new_dbl( n );
+    solve_solution = get_new<double>( n );
     array_set( solve_solution, 0., n );
     SparseListSolver::setup( n, band );
   }

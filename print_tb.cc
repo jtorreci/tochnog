@@ -36,15 +36,15 @@ void print_tabular( long int icontrol )
 
   db_version_copy( VERSION_NORMAL, VERSION_PRINT );
   db_highest_index( NODE, max_node, VERSION_PRINT );
-  old_node_numbers = get_new_int(max_node+1);
+  old_node_numbers = get_new<long int>(max_node+1);
   renumbering( VERSION_PRINT, YES, 0, 0, old_node_numbers, idum );
   db_highest_index( NODE, max_node, VERSION_PRINT );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
   nder_ = nder;
   nuknwn_ = nuknwn;
 
-  dof_label = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ldum );
 

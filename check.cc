@@ -1481,7 +1481,7 @@ void check_element_node( long int check_element_node_switch )
   db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
   if ( max_elem<0 ) return;
 
-  el = get_new_int(1+MNOL);
+  el = get_new<long int>(1+MNOL);
   for ( ielem=0; ielem<=max_elem; ielem++ ) {
     if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) ) {
       db_get( ELEMENT, ielem, el, length );

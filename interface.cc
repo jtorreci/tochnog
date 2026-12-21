@@ -117,7 +117,7 @@ static void interface_orient_normal( long int element, long int nodes[],
   }
   for ( idim=0; idim<ndim; idim++ ) d[idim] = xs[1][idim] - xs[0][idim];
 
-  long int *el = get_new_int( MAXIMUM_NODE+1 );
+  long int *el = get_new<long int>( MAXIMUM_NODE+1 );
   for ( iside=0; iside<2; iside++ ) {
     long int inod = nodes[iside*ns1];
     if ( !db_active_index( NODE_ELEMENT, inod, VERSION_NORMAL ) ) continue;
@@ -303,8 +303,8 @@ void interface_element( long int element, long int name,
 
   // node numbers (needed to read the time-0 reference geometry)
   long int length_el=0, *el=NULL;
-  el = get_new_int(MAXIMUM_NODE+1);
-  nodes = get_new_int(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
   db_get( ELEMENT, element, el, length_el );
   array_move( &el[1], nodes, length_el-1 );
 
@@ -494,11 +494,11 @@ void interface_element( long int element, long int name,
   // forces, probe p12).
   long int npair = ns1, nip = ns1;
   nip = interface_npoint( name, nnol );
-  double *n_ip = get_new_dbl( nip * npair );
+  double *n_ip = get_new<double>( nip * npair );
   array_set( n_ip, 0., nip * npair );
   if ( name!=-PRISM12 )
     for ( inol=0; inol<npair; inol++ ) n_ip[inol*npair+inol] = 1.;
-  double *w_ip = get_new_dbl( nip );
+  double *w_ip = get_new<double>( nip );
   // Integration weights of the interface side:
   //  2D: Lobatto along the side (quad6: 1/6,4/6,1/6; quad4: 1/2,1/2) -
   //  verified against the Professional nodal loads of interface1
@@ -650,9 +650,9 @@ void interface_element( long int element, long int name,
       }
     }
   }
-  double *du_ip = get_new_dbl( nip * MDIM );
+  double *du_ip = get_new<double>( nip * MDIM );
   array_set( du_ip, 0., nip * MDIM );
-  double *du_pair = get_new_dbl( npair * MDIM );
+  double *du_pair = get_new<double>( npair * MDIM );
   array_set( du_pair, 0., npair * MDIM );
   if ( name==-BAR2 ) {
     for ( idim=0; idim<ndim; idim++ ) {
@@ -697,15 +697,15 @@ void interface_element( long int element, long int name,
   // (2026-08-30: the Professional stores one value per integration point
   //  - the .dbs of interface1 shows intpnt_strain with 3 entries for the
   //  quad6 - so the histories are arrays of ns1 now.)
-  double *strain_normal_ip = get_new_dbl( ns1 );
-  double *strain_eff_ip    = get_new_dbl( ns1 );
-  double *strain_normal_old_ip = get_new_dbl( ns1 ); // pre-step value
+  double *strain_normal_ip = get_new<double>( ns1 );
+  double *strain_eff_ip    = get_new<double>( ns1 );
+  double *strain_normal_old_ip = get_new<double>( ns1 ); // pre-step value
   array_set( strain_normal_ip, 0., ns1 );
   array_set( strain_eff_ip, 0., ns1 );
   array_set( strain_normal_old_ip, 0., ns1 );
   {
     long int ln = ns1;
-    double *hist = get_new_dbl( ns1 );
+    double *hist = get_new<double>( ns1 );
     array_set( hist, 0., ns1 );
     if ( db_get_if_exists( ELEMENT_INTERFACE_STRAIN_NORMAL, element, hist,
         ln ) && ln>0 ) {
@@ -730,11 +730,11 @@ void interface_element( long int element, long int name,
   // this moment of resetting will be remembered... the new interface
   // stresses are calculated from the interface stresses at this moment of
   // resetting plus stress due to additional deformation").
-  double *force_norm_ip = get_new_dbl( ns1 );
+  double *force_norm_ip = get_new<double>( ns1 );
   array_set( force_norm_ip, 0., ns1 );
   {
     long int ln = ns1;
-    double *hist = get_new_dbl( ns1 );
+    double *hist = get_new<double>( ns1 );
     array_set( hist, 0., ns1 );
     if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_NORM, element, hist,
         ln ) && ln>0 ) {
@@ -790,19 +790,19 @@ void interface_element( long int element, long int name,
   // accumulated total tangential force per IP (history arrays).
   // Default 0: without the Mohr-Coulomb record the interface stays purely
   // elastic (Fase 1 behavior). 3D: two tangential components.
-  double *f_t_old_ip = get_new_dbl( ns1 );
-  double *f_t_ip     = get_new_dbl( ns1 );
-  double *f_t2_old_ip = get_new_dbl( ns1 );
-  double *f_t2_ip     = get_new_dbl( ns1 );
-  double *rhs_shear_ip  = get_new_dbl( ns1 );
-  double *rhs_shear2_ip = get_new_dbl( ns1 );
+  double *f_t_old_ip = get_new<double>( ns1 );
+  double *f_t_ip     = get_new<double>( ns1 );
+  double *f_t2_old_ip = get_new<double>( ns1 );
+  double *f_t2_ip     = get_new<double>( ns1 );
+  double *rhs_shear_ip  = get_new<double>( ns1 );
+  double *rhs_shear2_ip = get_new<double>( ns1 );
   array_set( f_t_old_ip, 0., ns1 );
   array_set( f_t_ip, 0., ns1 );
   array_set( f_t2_old_ip, 0., ns1 );
   array_set( f_t2_ip, 0., ns1 );
   {
     long int ln = ns1;
-    double *hist = get_new_dbl( ns1 );
+    double *hist = get_new<double>( ns1 );
     array_set( hist, 0., ns1 );
     if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG, element, hist,
         ln ) && ln>0 ) {
@@ -810,7 +810,7 @@ void interface_element( long int element, long int name,
     }
     delete[] hist;
     if ( ndim==3 ) {
-      hist = get_new_dbl( ns1 );
+      hist = get_new<double>( ns1 );
       array_set( hist, 0., ns1 );
       if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG2, element, hist,
           ln ) && ln>0 ) {
@@ -868,15 +868,15 @@ void interface_element( long int element, long int name,
   if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
     mc_active = 0;
   phi = ddum3[0]; c = ddum3[1]; phi_flow = ddum3[2];
-  double *stiff_normal_ip = get_new_dbl( ns1 );
-  double *stress_normal_ip = get_new_dbl( ns1 );
-  double *stress_shear_ip  = get_new_dbl( ns1 );
-  double *stress_shear2_ip = get_new_dbl( ns1 );
+  double *stiff_normal_ip = get_new<double>( ns1 );
+  double *stress_normal_ip = get_new<double>( ns1 );
+  double *stress_shear_ip  = get_new<double>( ns1 );
+  double *stress_shear2_ip = get_new<double>( ns1 );
   array_set( rhs_shear_ip, 0., ns1 );
   array_set( rhs_shear2_ip, 0., ns1 );
-  double *stiff_tang_ip    = get_new_dbl( ns1 );
-  double *stiff_tang2_ip   = get_new_dbl( ns1 );
-  long int *plastified_ip  = get_new_int( ns1 );
+  double *stiff_tang_ip    = get_new<double>( ns1 );
+  double *stiff_tang2_ip   = get_new<double>( ns1 );
+  long int *plastified_ip  = get_new<long int>( ns1 );
   for ( inol=0; inol<ns1; inol++ ) {
     double du_tang_i  = array_inproduct( &du_ip[inol*MDIM], tangent, ndim );
     double du_tang2_i = ( ndim==3 ) ?
@@ -1115,7 +1115,7 @@ void interface_element( long int element, long int name,
   // the water height) replaces P when it is larger in absolute value.
   // GNU only: the Professional ignores this record (class D
   // VG-SUCTION-DOF-CRACK).
-  double *crack_pres_ip = get_new_dbl( ns1 );
+  double *crack_pres_ip = get_new<double>( ns1 );
   array_set( crack_pres_ip, 0., ns1 );
   // Only a mechanical interface group (-materi in group_type) is loaded: a
   // groundflow-only interface gets no face pressure (Professional
@@ -1134,7 +1134,7 @@ void interface_element( long int element, long int name,
     }
     // pore pressure and height of the facing pairs, then of the points
     // (n_ip: identity, or the tria6 interpolation of the prism12, C133)
-    double *p_pair = get_new_dbl( npair ), *z_pairs = get_new_dbl( npair );
+    double *p_pair = get_new<double>( npair ), *z_pairs = get_new<double>( npair );
     for ( long int ipair=0; ipair<npair && ( has_gf || has_crack ); ipair++ ) {
       p_pair[ipair] = z_pairs[ipair] = 0.;
       for ( jnol=0; jnol<2; jnol++ ) {
@@ -1293,18 +1293,18 @@ void interface_element( long int element, long int name,
     long int n_intpnt = nip;
     long int nval = ( ndim==3 ) ? 3 : 2;
     long int i_intpnt = 0, iv = 0;
-    double *rec_stress = get_new_dbl( n_intpnt * nval );
-    double *rec_strain = get_new_dbl( n_intpnt * nval );
-    long int *rec_status = get_new_int( n_intpnt );
-    long int *rec_gap_status = get_new_int( n_intpnt );
-    double *rec_direction = get_new_dbl( n_intpnt * 9 );
-    double *avg_stress = get_new_dbl( nval );
-    double *avg_strain = get_new_dbl( nval );
+    double *rec_stress = get_new<double>( n_intpnt * nval );
+    double *rec_strain = get_new<double>( n_intpnt * nval );
+    long int *rec_status = get_new<long int>( n_intpnt );
+    long int *rec_gap_status = get_new<long int>( n_intpnt );
+    double *rec_direction = get_new<double>( n_intpnt * 9 );
+    double *avg_stress = get_new<double>( nval );
+    double *avg_strain = get_new<double>( nval );
     array_set( rec_stress, 0., n_intpnt * nval );
     array_set( rec_strain, 0., n_intpnt * nval );
     // C152: the accumulated value at the start of the step
-    double *rec_strain_inc = get_new_dbl( n_intpnt * nval );
-    double *rec_strain_old = get_new_dbl( n_intpnt * nval );
+    double *rec_strain_inc = get_new<double>( n_intpnt * nval );
+    double *rec_strain_old = get_new<double>( n_intpnt * nval );
     array_set( rec_strain_inc, 0., n_intpnt * nval );
     array_set( rec_strain_old, 0., n_intpnt * nval );
     {
@@ -1572,7 +1572,7 @@ static void interface_copy_node_dbl( long int idat, long int from,
 
   long int len = db_len( idat, from, VERSION_NORMAL );
   if ( len<1 ) return;
-  double *buf = get_new_dbl( len );
+  double *buf = get_new<double>( len );
   array_move( db_dbl( idat, from, VERSION_NORMAL ), buf, len );
   db_put( idat, to, buf, len );
   delete[] buf;
@@ -1680,7 +1680,7 @@ void interface_convert( long int icontrol )
   // interface faces then see the prism18 bulk
   mesh_convert_prism15();
 
-  el = get_new_int(MAXIMUM_NODE+1);
+  el = get_new<long int>(MAXIMUM_NODE+1);
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   max_element_c = max_element;
   db_highest_index( NODE, max_node, VERSION_NORMAL );
@@ -1692,7 +1692,7 @@ void interface_convert( long int icontrol )
   // +normal block reconnected nothing and left the interface inactive),
   // and listed groups on both sides or on neither side of an interface
   // element stop the run with the Professional error.
-  convert_groups = get_new_int(DATA_ITEM_SIZE);
+  convert_groups = get_new<long int>(DATA_ITEM_SIZE);
   db_get_if_exists( CONTROL_MESH_CONVERT_ELEMENT_GROUP, icontrol, convert_groups, length_convert_groups );
   nconv = 0;
 
@@ -1711,10 +1711,10 @@ void interface_convert( long int icontrol )
   //                  block of the LOWEST-numbered volume element that
   //                  shares the face; the side-1 nodes keep the record
   //                  order and side 2 holds their copies in the same order.
-  long int *dup_sign  = get_new_int( max_element+1 );
-  long int *side1_dup = get_new_int( max_element+1 );
+  long int *dup_sign  = get_new<long int>( max_element+1 );
+  long int *side1_dup = get_new<long int>( max_element+1 );
   long int nconv_total = 0;
-  long int *nel_pre = get_new_int( MAXIMUM_NODE+1 );
+  long int *nel_pre = get_new<long int>( MAXIMUM_NODE+1 );
   for ( long int e2=0; e2<=max_element; e2++ ) {
     dup_sign[e2] = 1;
     side1_dup[e2] = 0;
@@ -1808,11 +1808,11 @@ void interface_convert( long int icontrol )
   // duplicated at most once. node_s1/s2 hold the record side-1/side-2
   // node of the pair (original or duplicate) once the node is classified.
   long int node_buf = max_node + 10*nconv_total + 8;
-  long int *node_done = get_new_int( node_buf+1 );
-  long int *node_dup  = get_new_int( node_buf+1 );
-  long int *node_s1   = get_new_int( node_buf+1 );
-  long int *node_s2   = get_new_int( node_buf+1 );
-  // get_new_int does NOT zero the memory (plain new[]): the pair state
+  long int *node_done = get_new<long int>( node_buf+1 );
+  long int *node_dup  = get_new<long int>( node_buf+1 );
+  long int *node_s1   = get_new<long int>( node_buf+1 );
+  long int *node_s2   = get_new<long int>( node_buf+1 );
+  // get_new<long int> does NOT zero the memory (plain new[]): the pair state
   // must start all-zero (node 0 is never a valid duplicate target).
   for ( long int kz=0; kz<=node_buf; kz++ ) {
     node_done[kz] = 0; node_dup[kz] = 0;
@@ -1925,7 +1925,7 @@ void interface_convert( long int icontrol )
       // on the dup_sign side of the normal; with a group list that is the
       // side of the listed volumes, C50)
       {
-        long int *nel_neigh = get_new_int(MAXIMUM_NODE+1);
+        long int *nel_neigh = get_new<long int>(MAXIMUM_NODE+1);
         for ( long int iel=0; iel<=max_element_c; iel++ ) {
           if ( !db_active_index( ELEMENT, iel, VERSION_NORMAL ) ) continue;
           if ( iel==element ) continue;
@@ -2031,7 +2031,7 @@ void interface_convert( long int icontrol )
     long int new_name = ( name==-BAR2 ) ? -QUAD4 :
       ( name==-BAR3 ) ? -QUAD6 : ( name==-TRIA3 ) ? -PRISM6 :
       ( name==-TRIA6 ) ? -PRISM12 : -HEX8;
-    long int *nel_neigh = get_new_int(MAXIMUM_NODE+1);
+    long int *nel_neigh = get_new<long int>(MAXIMUM_NODE+1);
     for ( j=0; j<ns1; j++ ) {
       long int c = el[1+j];
       if ( !node_done[c] ) {

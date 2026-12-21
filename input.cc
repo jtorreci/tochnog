@@ -136,14 +136,14 @@ void input( )
 
   // C209 T5: index range buffers grow with the range (no MRANGE buffers)
   std::vector<long int> integer_range, range( 1, 0 );
-  ival = get_new_int(MLENGTH);
-  dof_label = get_new_int(DATA_ITEM_SIZE);
-  dof_type = get_new_int(MUKNWN);
-  dof_principal = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
-  dof_amount = get_new_int(MUKNWN);
-  initialization_values = get_new_int(MUKNWN);
-  dval = get_new_dbl(MLENGTH);
+  ival = get_new<long int>(MLENGTH);
+  dof_label = get_new<long int>(DATA_ITEM_SIZE);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_principal = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
+  dof_amount = get_new<long int>(MUKNWN);
+  initialization_values = get_new<long int>(MUKNWN);
+  dval = get_new<double>(MLENGTH);
 
   for ( idefine=0; idefine<MDEFINE; idefine++ ) {
     define_words[idefine] = new char[MCHAR_WORDS];
@@ -1260,8 +1260,8 @@ void input( )
           // C129: grow the record buffers (a bounda_time table may hold
           // any number of values, as in the Professional)
           long int new_mlength = 2*mlength;
-          long int *new_ival = get_new_int( new_mlength );
-          double *new_dval = get_new_dbl( new_mlength );
+          long int *new_ival = get_new<long int>( new_mlength );
+          double *new_dval = get_new<double>( new_mlength );
           array_move( ival, new_ival, mlength );
           array_move( dval, new_dval, mlength );
           delete[] ival; delete[] dval;
@@ -1362,7 +1362,7 @@ void input( )
     // elem.cc interpolates from the nodes). The record shows the default
     // classification; global_element_dof_apply -no does not change it (as
     // the Professional 02-08-2026, probes f5/v5b a_no).
-    long int *dof_element_dof = get_new_int( nuknwn );
+    long int *dof_element_dof = get_new<long int>( nuknwn );
     for ( long int iu=0; iu<nuknwn; iu++ ) {
       long int t = -dof_type[iu];
       dof_element_dof[iu] = ( t==MATERI_STRESS || t==MATERI_STRAIN_ELASTI ||
@@ -2126,7 +2126,7 @@ void input_control_input( long int icontrol )
   if ( mesh_read ) {
       // new nodes get zero dofs, as at the start of the calculation (top)
     if ( nuknwn>0 ) {
-      double *dwork = get_new_dbl( nuknwn );
+      double *dwork = get_new<double>( nuknwn );
       array_set( dwork, 0., nuknwn );
       db_max_index( NODE, max_node, VERSION_NORMAL, GET );
       for ( inod=0; inod<=max_node; inod++ ) {
@@ -2149,8 +2149,8 @@ void input_control_input( long int icontrol )
         // new elements get the element records top() initializes
       long int ielem=0, max_elem=-1, zero=0, one=1,
         mnolnuknwn=npointmax*nuknwn, length_nei=1+npointmax*ndim+npointmax+2;
-      double *dworkmnol = get_new_dbl( mnolnuknwn );
-      double *dworknei = get_new_dbl( length_nei );
+      double *dworkmnol = get_new<double>( mnolnuknwn );
+      double *dworknei = get_new<double>( length_nei );
       array_set( dworkmnol, 0., mnolnuknwn );
       array_set( dworknei, 0., length_nei );
       dworknei[length_nei-1] = 1;
@@ -2320,7 +2320,7 @@ void input_abaqus_read( void )
   if ( db_active_index( INPUT_ABAQUS_NAME, 0, VERSION_NORMAL ) ) {
     nn = db_len( INPUT_ABAQUS_NAME, 0, VERSION_NORMAL );
     if ( nn>0 ) {
-      input_abaqus_name = get_new_int(nn);
+      input_abaqus_name = get_new<long int>(nn);
       db_get( INPUT_ABAQUS_NAME, 0, input_abaqus_name, nn );
     }
   }
@@ -2329,7 +2329,7 @@ void input_abaqus_read( void )
   if ( db_active_index( INPUT_ABAQUS_SET, 0, VERSION_NORMAL ) ) {
     nset_ = db_len( INPUT_ABAQUS_SET, 0, VERSION_NORMAL );
     if ( nset_>0 ) {
-      input_abaqus_set = get_new_int(nset_);
+      input_abaqus_set = get_new<long int>(nset_);
       db_get( INPUT_ABAQUS_SET, 0, input_abaqus_set, nset_ );
     }
   }

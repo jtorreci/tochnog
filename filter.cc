@@ -34,10 +34,10 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
 
   db_max_index( PRINT_FILTER, max, VERSION_NORMAL, GET );
   if ( max>=0 ) {
-    el = get_new_int(MNOL+1);
-    nodes = get_new_int(MNOL);
-    filter = get_new_int(DATA_ITEM_SIZE);
-    dof_label = get_new_int(MUKNWN);
+    el = get_new<long int>(MNOL+1);
+    nodes = get_new<long int>(MNOL);
+    filter = get_new<long int>(DATA_ITEM_SIZE);
+    dof_label = get_new<long int>(MUKNWN);
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     for ( ifil=0; ifil<=max; ifil++ ) {
       if ( db_active_index( PRINT_FILTER, ifil, VERSION_NORMAL ) ) {

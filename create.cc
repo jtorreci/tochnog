@@ -30,8 +30,8 @@ void create_element( long int old_element, long int new_element,
   double *tmp_element_dof=NULL, *dworknei=NULL;
 
   // added for options_element_dof
-  tmp_element_dof = get_new_dbl(mnolnuknwn);
-  dworknei = get_new_dbl(length_nei);
+  tmp_element_dof = get_new<double>(mnolnuknwn);
+  dworknei = get_new<double>(length_nei);
   array_set(tmp_element_dof, 0, mnolnuknwn);
   array_set(dworknei, 0, length_nei);
   dworknei[length_nei-1]=1;

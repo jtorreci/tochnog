@@ -56,13 +56,13 @@ long int print_gid_5( long int task )
     exit_tn_on_error();
   }
 
-  dof_amount = get_new_int(MUKNWN);
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
+  dof_amount = get_new<long int>(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
   std::vector<long int> post_calcul_scal_vec_mat;
-  nodes = get_new_int(MAXIMUM_NODE);
-  el = get_new_int(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
 
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );

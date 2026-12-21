@@ -1403,11 +1403,11 @@ void element_intpnt_set( void )
     u[MNOL*MDIM], node_dof[MUKNWN], average[MUKNWN];
 
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
-  double *h = get_new_dbl( MPOINT*MNOL );
-  double *old_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_d = get_new_dbl( MPOINT*MDIM*MNOL );
-  double *new_b = get_new_dbl( MPOINT*MSTRAIN*MNOL*MDIM );
-  double *volume = get_new_dbl( MPOINT );
+  double *h = get_new<double>( MPOINT*MNOL );
+  double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
+  double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
+  double *volume = get_new<double>( MPOINT );
 
   check_element_shape_factor = 0.;
   for ( element=0; element<=max_element; element++ ) {

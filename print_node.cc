@@ -167,7 +167,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
       db_get_vec<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
   }
 
-  dof_label = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
 
   // expand the requested parts into (file base name, value index) pairs.
@@ -251,8 +251,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
   }
 
   // collect the printable nodes (geometry filter) with their sort key
-  node_list = get_new_int(max_node+1);
-  key = get_new_dbl(max_node+1);
+  node_list = get_new<long int>(max_node+1);
+  key = get_new<double>(max_node+1);
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
     if ( ngeom==2 ) {
@@ -274,7 +274,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
 
   // sort ascending (collect+sort pattern of
   // print_interface_stress.cc:72-89)
-  order = get_new_int(nlist);
+  order = get_new<long int>(nlist);
   for ( i=0; i<nlist; i++ ) order[i] = i;
   if ( sort_axis>=0 ) {
     for ( i=1; i<nlist; i++ ) {

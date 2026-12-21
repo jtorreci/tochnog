@@ -43,13 +43,13 @@ void print_gmv( long int icontrol, long int ival[] )
   swit = set_swit(-1,-1,"print_gmv");
   if ( swit ) pri( "In routine PRINT_GMV" );
 
-  groups = get_new_int(DATA_ITEM_SIZE);
-  dof_label = get_new_int(MUKNWN);
-  nodes = get_new_int(MAXIMUM_NODE);
-  el = get_new_int(MAXIMUM_NODE+1);
-  dof_principal = get_new_int(MUKNWN);
-  post_point_dof = get_new_dbl(MUKNWN);
-  node_eigen = get_new_dbl(DATA_ITEM_SIZE);
+  groups = get_new<long int>(DATA_ITEM_SIZE);
+  dof_label = get_new<long int>(MUKNWN);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
+  dof_principal = get_new<long int>(MUKNWN);
+  post_point_dof = get_new<double>(MUKNWN);
+  node_eigen = get_new<double>(DATA_ITEM_SIZE);
 
   db_get_if_exists( CONTROL_PRINT_GMV_MESH, 0, &control_print_gmv_mesh, 
     length );
@@ -555,11 +555,11 @@ void print_gmsh( long int icontrol, long int task )
   }
 
   long int npuknwn_ = nder>0 ? nuknwn/nder : 0;
-  dof_type = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
-  dof_principal = get_new_int(MUKNWN);
-  dof_element_dof = get_new_int(MUKNWN);
-  el = get_new_int(MAXIMUM_NODE+1);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
+  dof_principal = get_new<long int>(MUKNWN);
+  dof_element_dof = get_new<long int>(MUKNWN);
+  el = get_new<long int>(MAXIMUM_NODE+1);
   array_set( dof_principal, -1, MUKNWN );
   array_set( dof_element_dof, -NO, MUKNWN );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
@@ -700,7 +700,7 @@ void print_gmsh( long int icontrol, long int task )
   {
     long int max_boundary = -1, max_node_alloc = -1, have_boundary = 0;
     db_max_index( NODE, max_node_alloc, VERSION_NORMAL, GET );
-    long int *on_boundary = get_new_int( scalar_imax( max_node,
+    long int *on_boundary = get_new<long int>( scalar_imax( max_node,
       max_node_alloc ) + 1 );
     db_max_index( NODE_BOUNDARY, max_boundary, VERSION_NORMAL, GET );
     if ( max_boundary>=0 ) {

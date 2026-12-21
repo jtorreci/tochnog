@@ -36,7 +36,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
   db_max_index( ELEMENT, max_element, version, GET );
   db_max_index( NODE, max_node, version, GET );
 
-  new_node_numbers = get_new_int( max_node+1 );
+  new_node_numbers = get_new<long int>( max_node+1 );
   array_set( new_node_numbers, -1, max_node+1 );
 
   tmp_node_number = lowest_node;

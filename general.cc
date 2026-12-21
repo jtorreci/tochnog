@@ -1021,7 +1021,7 @@ static void general_remove_groundflow_labels( long int idat,
     iuknwn=0, *val=NULL, *kept=NULL;
   db_max_index( idat, max, VERSION_NORMAL, GET );
   if ( max<0 ) return;
-  kept = get_new_int( db_data_length(idat) );
+  kept = get_new<long int>( db_data_length(idat) );
   for ( index=0; index<=max; index++ ) {
     if ( !db_active_index( idat, index, VERSION_NORMAL ) ) continue;
     val = db_int( idat, index, VERSION_NORMAL );
@@ -1154,7 +1154,7 @@ void linear_calculation_apply_transform( void )
       // the table the nearest end value
     dval = db_dbl( GROUP_SPRING_STIFFNESS_NONLINEAR, index, VERSION_NORMAL );
     len = db_len( GROUP_SPRING_STIFFNESS_NONLINEAR, index, VERSION_NORMAL );
-    table = get_new_dbl( len );
+    table = get_new<double>( len );
     array_move( dval, table, len );
     found = table_xy( table, "group_spring_stiffness_nonlinear", len, 0., k );
     if ( !found && len>=2 ) k = ( table[0]>0. ) ? table[1] : table[len-1];

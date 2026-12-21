@@ -113,7 +113,7 @@ void delete_geom( double time_current )
       if ( stop_geometry_active ) {
         db_max_index( NODE, max_node, VERSION_NORMAL, GET );
         length = 1+max_node;
-        node_in_geometry_stop = get_new_int( length );
+        node_in_geometry_stop = get_new<long int>( length );
         array_set( node_in_geometry_stop, 0, length );
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -156,7 +156,7 @@ void delete_geom( double time_current )
 
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     length = 1+max_node;
-    node_in_geometry = get_new_int( length );
+    node_in_geometry = get_new<long int>( length );
     array_set( node_in_geometry, 0, length );
 
     db_get( CONTROL_MESH_DELETE_GEOMETRY, icontrol, control_mesh_delete_geometry, ldum );
@@ -687,7 +687,7 @@ void mesh_cut( double /*time_current*/ )
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   length = 1+max_node;
-  node_in_geometry = get_new_int( length );
+  node_in_geometry = get_new<long int>( length );
   array_set( node_in_geometry, 0, length );
 
   // nodes inside the geometry (the delete_geometry membership test:
@@ -706,7 +706,7 @@ void mesh_cut( double /*time_current*/ )
   // exert on the surviving boundary nodes = -f_elem accumulated over
   // the elements to delete (the interior contributions cancel)
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
-  node_force_acc = get_new_dbl( (max_node+1)*MDIM );
+  node_force_acc = get_new<double>( (max_node+1)*MDIM );
   for ( inod=0; inod<=max_node; inod++ )
     for ( imax=0; imax<MDIM; imax++ )
       node_force_acc[inod*MDIM+imax] = 0.;

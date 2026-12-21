@@ -33,10 +33,10 @@ void print_matlab( void )
   swit = set_swit(-1,-1,"print_matlab");
   if ( swit ) pri( "In routine PRINT_MATLAB" );
 
-  plot_nodes = get_new_int(MAXIMUM_NODE);
-  dof_label = get_new_int(MUKNWN);
-  nodes = get_new_int(MAXIMUM_NODE);
-  el = get_new_int(1+MNOL);
+  plot_nodes = get_new<long int>(MAXIMUM_NODE);
+  dof_label = get_new<long int>(MUKNWN);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  el = get_new<long int>(1+MNOL);
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );

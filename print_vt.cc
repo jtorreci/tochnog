@@ -105,12 +105,12 @@ void print_vtk( long int icontrol, long int task )
     db_get_vec_if_exists<long int>( CONTROL_PRINT_VTK_DOF_CALCUL, icontrol );
   nvtk_dof_calcul = vtk_dof_calcul.size();
 
-  dof_label = get_new_int(MUKNWN);
-  dof_type = get_new_int(MUKNWN);
-  dof_scal_vec_mat = get_new_int(MUKNWN);
+  dof_label = get_new<long int>(MUKNWN);
+  dof_type = get_new<long int>(MUKNWN);
+  dof_scal_vec_mat = get_new<long int>(MUKNWN);
   std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
-  nodes = get_new_int(MAXIMUM_NODE);
-  el = get_new_int(MAXIMUM_NODE+1);
+  nodes = get_new<long int>(MAXIMUM_NODE);
+  el = get_new<long int>(MAXIMUM_NODE+1);
 
   db_version_copy( VERSION_NORMAL, VERSION_PRINT );
   renumbering( VERSION_PRINT, NO, 0, 0, idum, idum );
@@ -525,7 +525,7 @@ void print_vtk( long int icontrol, long int task )
       // a substring of its label (post_calcul_names[icalcul], e.g. -sigyy
       // matches sigyy and tosigyy). GNU adaptation: post_calcul_label does
       // not exist in the GNU, the labels are post_calcul_names.
-      print_post_field = get_new_int( length_post_calcul_scal_vec_mat );
+      print_post_field = get_new<long int>( length_post_calcul_scal_vec_mat );
       for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ )
         print_post_field[icalcul] = 1;
       if ( nvtk_dof_calcul>0 ) {

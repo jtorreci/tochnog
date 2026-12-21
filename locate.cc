@@ -35,7 +35,7 @@ void locate( void )
     db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
     db_get( OPTIONS_MESH, 0, options_mesh, ldum );
     length = ( max_node + 1 ) * ndim;
-    tmp_node = get_new_dbl( length );
+    tmp_node = get_new<double>( length );
     array_set( tmp_node, DBL_MAX, length );
     array_move( db_dbl(NODE,VERSION_NORMAL), tmp_node, length );
     for ( inod=0; inod<=max_node; inod++ ) {
