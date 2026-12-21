@@ -27,7 +27,7 @@ step of `foundation_consolidation_settlement`. Inclusive share of the run:
 | foundation (1 step) | 29.2 % | 30.2 % | 7.4 % | 20.4 % |
 | large2 | 47.4 % | 35.8 % | 4.8 % | 0.6 % |
 | mohr_coul_direct5 | 48.8 % | 19.9 % | 16.4 % | 0 % |
-| safety1 | 2.4 % | 0.2 % | 0.3 % | 91.9 % |
+| safety1 | 2.4 % | 0.2 % | 0.3 % | 91.9 % (T15: removed) |
 
 The database access itself (`db_active_index`, `db`, `db_len`,
 `db_get`) is called 10^8 to 10^9 times per run.
@@ -49,11 +49,22 @@ Wall time, master vs T6 (median of 3, one thread): mohr_coul_direct5
 16.22 -> 15.03 s (-7.3 %), large2 26.61 -> 25.85 s (-2.8 %), foundation
 first step, safety1, hypo11 within noise. Output byte-identical.
 
+## print_gid_6 (T15)
+
+`print_g6.cc` `print_gid_6()` writes the GiD mesh per (element type,
+element group) pair. It looped over the 12 types times every group number
+up to `max_group`, which is the highest ELEMENT index with an
+`element_group` record (not the highest group number), and read every
+element again for each pair: about 7 * 10^8 `db_get` / `db_active_index`
+calls for 5389 elements (`safety1`, 92 % of the run). The elements are now
+sorted into the pairs in one pass (`std::map` keyed by (type, group), in
+the same type / group / element order) and only pairs with elements are
+visited. Output byte-identical. `safety1` 9.3 -> 0.76 s.
+
+Pre-existing (BACKLOG C219): an element whose group number is larger
+than `max_group` is not written to the GiD mesh (before and after T15).
+
 ## Pending
 
-- `print_gid_6` (GiD output, `print_g6.cc`): 92 % of `safety1` and 20 %
-  of the foundation step from two calls, with 7 * 10^8 `db_get` /
-  `db_active_index` calls; looks quadratic in the mesh size. Not part of
-  T6; candidate task.
 - The remaining per-call cost of `get_group_data` is the final `db()`
   read and the `ELEMENT_DISTRIBUTE` check.
