@@ -182,7 +182,7 @@ void print_database( long int icontrol, long int version, long int data_number )
                 test = test || ( data_number==-EVERYTHING );
                 if ( test ) {
                   if ( db_type(idat)==INTEGER ) {
-                    if ( ival[i]<0 ) {
+                    if ( ival[i]<0 && db_name_known(ival[i]) ) {
                       if ( data_number==-YES || data_number==-EVERYTHING ||
                           data_number==-PRINT_LASTDATABASE )
                         out  << " " << "-" << db_name(ival[i]);
@@ -327,7 +327,7 @@ void print_partialname( long int icontrol, long int version,
                 idat, index, i, CHECK_NUMBER ) );
               if ( test ) {
                 if ( db_type(idat)==INTEGER ) {
-                  if ( int_data[i]<0 )
+                  if ( int_data[i]<0 && db_name_known(int_data[i]) )
                     cout << " " << "-" << db_name(int_data[i]);
                   else
                     cout << " " << int_data[i];

@@ -22,6 +22,18 @@
   prints, not at input time as in the Professional.
 - `database.cc`: `CONTROL_PRINT_DATABASE` INTEGER, length 1 (any word
   is accepted).
+- Integer values (C218, 2026-12-21): `print_database()` writes a negative
+  integer as `-<db_name(value)>` only when `db_name_known(value)` (a data
+  item or dof name, or an input calcul name, `database.cc`); any other
+  value is written as a number. `node_node` (printed with
+  `control_print_database_method -all`) stores an indirect neighbour as
+  `-node`; before, a node number past the name table (`MDAT`) read past
+  `name[]` (garbage text that changed between runs, or a segmentation
+  fault for nodes above 100000). `db_name()` returns an empty name past
+  the table. A negative node number that is below `MDAT` still prints as
+  the name with that code (for example node 3 as `-plus`): the printer
+  cannot tell a code from a node number. The Professional does not print
+  `node_node`. Tests `node_node_print_high_numbers1`, `db_api_test`.
 
 ## Verification
 
@@ -38,6 +50,9 @@ file names, `time_current`, `node_dof` present, no `tn.tmp`).
 
 ## Pending refactorings
 
+- Records whose integers are never codes (`node_node`, `node_element`)
+  could be flagged in `database.cc` so their negative values always print
+  as numbers (C218 left the in-range names as they were).
 - `print_database()` decides the file name and the contents from one
   `data_number` argument (`-yes`, `-everything`, `-size_tot`, a record
   number, ...); a separate file-name argument would be clearer.

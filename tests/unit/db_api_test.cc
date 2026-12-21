@@ -168,6 +168,15 @@ int main()
          out.find( "reads at most DATA_ITEM_SIZE" )!=std::string::npos,
     "db_get of an integer long record stops (use db_get_vec)" );
 
+  // C218: codes with a name, and values that are not codes (node numbers
+  // above the name table, as in node_node) that must print as numbers
+  check( db_name_known( -YES )==1 && std::string(db_name(-YES))=="yes",
+    "db_name_known of a data item name" );
+  check( db_name_known( -(MDAT+5) )==0 && std::string(db_name(MDAT+5))=="",
+    "db_name of a value past the name table is empty, not out of bounds" );
+  check( db_name_known( -100009 )==0,
+    "a node number past the name table has no name" );
+
   std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail==0 ? 0 : 1;

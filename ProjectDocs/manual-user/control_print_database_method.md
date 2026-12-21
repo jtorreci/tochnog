@@ -39,6 +39,15 @@ For `-all` the file `<inputfile><index>.dbs` contains all base records
 a `Size of the system matrix is <n>` line and a `Total size is <n>`
 footer.
 
+With `-all` the GNU version also prints internal records such as
+`node_node` (the neighbours of each node; a node that is not a direct
+neighbour has a minus sign). A negative value that is not the code of a
+data item name is printed as a number, for example `-100003` (C218,
+2026-12-21: before, large node numbers printed garbage or stopped the
+run). A small negative node number can still be printed as the data
+item name with that code, for example node 3 as `-plus`. The
+Professional does not print `node_node`.
+
 ## Example
 
 ```

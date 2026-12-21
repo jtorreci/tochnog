@@ -11675,7 +11675,26 @@ char *db_name( long int idat )
   if ( data_number>=CALCUL_NAME_CODE_BASE &&
        data_number<CALCUL_NAME_CODE_BASE+ncalcul_name_input )
     return calcul_name_input[data_number-CALCUL_NAME_CODE_BASE];
+    // C218: a code outside the name table has no name (it was read past
+    // name[MDAT], e.g. a negative node number of node_node)
+  if ( data_number>=MDAT ) {
+    static char no_name[] = "";
+    return no_name;
+  }
   return name[data_number];
+}
+
+// db_name_known - 1 if idat (sign ignored) is a code with a name: a data
+// item or dof name, or an input calcul name. Integer values that are not
+// codes (node numbers, counts) must be printed as numbers (C218).
+long int db_name_known( long int idat )
+
+{
+  long int data_number = labs(idat);
+
+  if ( data_number>=CALCUL_NAME_CODE_BASE &&
+       data_number<CALCUL_NAME_CODE_BASE+ncalcul_name_input ) return 1;
+  return data_number<MDAT && name[data_number][0]!='\0';
 }
 
 long int db_no_index( long int idat )
