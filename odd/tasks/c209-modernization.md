@@ -58,7 +58,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
-| T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | inline | pending | |
+| T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, awaiting owner decision | `buffer_style.md` |
 
 Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
@@ -175,4 +175,10 @@ asked before the first commit that crosses the budget.
   `coord[2]` in 2D `geometry()` brick test (C214), fixed in its own commit. Clean build and suite 226 / 226, audit
   exit 0, baseline one thread `snap1`: identical on 2181 inputs. Risk item 6 for C214-type latent reads; no thread
   loop touched by T5 (`parallel_*` unchanged).
-- Next: T5 slice push / merge with owner approval; then T12 analysis or T6.
+- Slice 5 merged (`0a233b1`, owner "si").
+- L14 (2026-12-21) T12 analysis (read-only explorer, spot check `input.cc:145-150`): `ProjectDocs/manual-developer/
+  buffer_style.md`. `DATA_ITEM_SIZE` is the storage stride of 305 records and a caller-buffer size; 210 stack buffers
+  (about 81 hot), about 80 heap. Proposed rule: exact size for short fixed records, `db_get_vec` for variable records in
+  cold code, `[DATA_ITEM_SIZE]` stack only in hot code. `MTENDON`, `MCALCUL_ITEM` stay (storage); `SAFETY_SLIP_MPOINT`
+  already dynamic storage (cap only); `MSTRING` candidate (160000 start-up allocations).
+- Next: owner decision on the T12 rule.
