@@ -45,7 +45,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T1 | S4, S5 | F0: `-std=gnu++17` in the build scripts; baseline script that stores the suite and corpus outputs and compares byte by byte | inline | done | `d9f4dbe` (L5) |
 | T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `d3417b4` (L6, L7) |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | done | RED/GREEN L9, commit below |
-| T4 | S5 | F1: migrate the remaining modules, one commit each (order: `print*`, `post*`, `group.cc`, `mesh.cc`, `generate.cc`, `top.cc`, ...) | inline | pending | |
+| T4 | S5 | F1: migrate the remaining modules to the typed layer | inline | done, verifier pending | `563001f` `3e5b689` `ab246e7` `a9cbd40` `6801f86` `20246bd` `a7c44de` `4667c27` |
 | T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
 | T6 | S5 | F3: `get_group_data` dependency index, timing before / after | inline | pending | |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
@@ -65,7 +65,8 @@ asked before the first commit that crosses the budget.
 |---|---|---|---|---|
 | 1 | T1 | `d9f4dbe` | 453 | merged `3c10ad4` |
 | 2 | T2 | `1925c3d`, `d3417b4` | 414 | merged `a9a14ab` |
-| 3 | T3 | below | see stat | ready after verifier |
+| 3 | T3 | `613ca53` | about 650 (size exception: names and records change together in `calculate()`) | verified, no blockers; awaiting approval |
+| 4 | T4 | `563001f`..`4667c27` | mechanical, about 8200 (size exception: one mechanical rewrite per module group, reviewed by group commit) | awaiting verifier |
 
 ## Log
 
@@ -137,4 +138,15 @@ asked before the first commit that crosses the budget.
   (`post_calcul_names_clear` not declared). GREEN: 8 / 8, `db_api_test` 16 / 16. Clean build exit 0, audit exit 0.
   Baseline gate: one thread, snapshot `snap1`: identical on 2181 inputs. Risk item 4 (thread loops
   `parallel_calcul_node`, `parallel_post_node` changed): independent verifier.
-- Next: verifier of T3, then slice 3 (T3) push / merge with owner approval.
+- L10 (2026-12-21) T3 verifier: no blockers (thread safety, read semantics, 4-thread old / new equal up
+  to run-to-run noise, ASan clean). Pre-existing `post_node -moment` read before the record filed as C213.
+  T4 on `feat/c209-t4-migrate` (stacked on T3): about 2300 `db()` calls moved to `db_get` /
+  `db_get_if_exists` / `db_get_check` / `db_put` in six module groups (scratch converter, unused dummies
+  removed). Kept on `db()`: `database.cc`, `sysother.cc` / `syssgi.cc` (not built here), generic calls with
+  both buffers live, PUTs inside expressions. First baseline: 475 differing paths; cause: an item never
+  defined (`OPTIONS_SKIP_GROUNDFLOW_MATERIDIVERGENCE`, no type) read through the typed check. Fix
+  `4667c27`: reads check the type only of an existing record (RED: new `db_api_test` cases fail on the
+  committed API; GREEN 19 / 19). Audit extended to the typed calls (`a7c44de`). Clean build exit 0, audit
+  exit 0, baseline one thread `snap1`: identical on 2181 inputs. Risk item 4 (element and solver loops
+  run in threads): independent verifier.
+- Next: verifier of T4, then slices 3 and 4 push / merge with owner approval.
