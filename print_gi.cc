@@ -103,8 +103,8 @@ void print_gid_options_get( long int icontrol, long int max_node,
   long int old_element_numbers[] )
 
 {
-  long int ldum=0, inod=0, max_mpc=-1, impc=0, max_old=-1, length=0,
-    *mpc=NULL, *mpc_old=NULL;
+  long int ldum=0, inod=0, max_mpc=-1, impc=0, max_old=-1,
+    *mpc_old=NULL;
 
   // switches and numbers: global default, overruled by the control record
   // defaults of the Professional 02-08-2026 (owner decision, odd/tasks/gid.md
@@ -181,9 +181,10 @@ void print_gid_options_get( long int icontrol, long int max_node,
     if ( max_old>=0 && max_mpc>=0 ) {
       mpc_old = get_new_int( max_old+1 );
       array_set( mpc_old, 0, max_old+1 );
-      mpc = get_new_int( DATA_ITEM_SIZE );
       for ( impc=0; impc<=max_mpc; impc++ ) {
-        if ( db_get_if_exists( MPC_NODE_NUMBER, impc, mpc, length ) && mpc[0]>=0 && mpc[0]<=max_old )
+        std::vector<long int> mpc =
+          db_get_vec_if_exists<long int>( MPC_NODE_NUMBER, impc );
+        if ( !mpc.empty() && mpc[0]>=0 && mpc[0]<=max_old )
           mpc_old[mpc[0]] = 1;
       }
       for ( inod=0; inod<=max_node; inod++ ) {
@@ -191,7 +192,6 @@ void print_gid_options_get( long int icontrol, long int max_node,
         if ( ldum>=0 && ldum<=max_old ) gid_mpc_node[inod] = mpc_old[ldum];
       }
       delete[] mpc_old;
-      delete[] mpc;
     }
   }
 }

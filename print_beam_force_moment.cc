@@ -163,7 +163,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     *el=NULL, *nodes=NULL;
   double bm[6], fm[12], truss_force=0., a=0., b=0., f0=0., f1=0.,
     m=0., dist=0., t=0., cut_len=0., tol=0., factor=1., p1[3], p2[3],
-    q1[3], q2[3], work[3], len=0., *coordinates=NULL, *key=NULL, *val=NULL;
+    q1[3], q2[3], work[3], len=0., *key=NULL, *val=NULL;
   long int *idx=NULL;
   char filename[MCHAR], str[MCHAR];
   static long int beam_force_moment_seq=0;
@@ -177,9 +177,9 @@ void print_beam_force_moment( long int icontrol, long int task )
   // cut segment: control_print_beam_force_moment_coordinates (6.263):
   // 2D: xstart ystart xend yend; 3D: xstart ystart zstart xend yend
   // zend.
-  coordinates = get_new_dbl(DATA_ITEM_SIZE);
-  db_get( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol,
-    coordinates, ncoord );
+  std::vector<double> coordinates = db_get_vec<double>(
+    CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );
+  ncoord = coordinates.size();
   if ( ncoord!=2*ndim )
     db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );
   array_set( p1, 0., 3 );
@@ -188,7 +188,6 @@ void print_beam_force_moment( long int icontrol, long int task )
     p1[idim] = coordinates[idim];
     p2[idim] = coordinates[ndim+idim];
   }
-  delete[] coordinates;
   cut_len = array_distance( p1, p2, work, 3 );
   if ( cut_len<=0. )
     db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );

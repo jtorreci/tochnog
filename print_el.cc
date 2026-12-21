@@ -24,8 +24,7 @@ void print_element( long int data_item_name )
 {
   long int element=0, max_element=0, ival=0, nval=0, inol=0, nnol=2,
     icontrol=0, test=0, idim=0, inod=0, ok=0, length_print_filter_index=0, 
-    length=0, ldum=0, nodes[MNOL], el[1+MNOL], 
-    print_filter_index[DATA_ITEM_SIZE], method=-MIDDLE;
+    length=0, ldum=0, nodes[MNOL], el[1+MNOL], method=-MIDDLE;
   double *coord=NULL;
   std::vector<double> dval;
   char filename[MCHAR], str[MCHAR];
@@ -40,10 +39,10 @@ void print_element( long int data_item_name )
     pri( "Error: a DOUBLE PRECISION data item is required here, not the INTEGER item", db_name(data_item_name) );
     db_error( CONTROL_PRINT_ELEMENT, icontrol );
   }
-  if ( !db_get_if_exists( CONTROL_PRINT_FILTER, icontrol, print_filter_index, 
-      length_print_filter_index ) ) {
-    print_filter_index[0] = -ALL; length_print_filter_index = 1;
-  }
+  std::vector<long int> print_filter_index =
+    db_get_vec_if_exists<long int>( CONTROL_PRINT_FILTER, icontrol );
+  if ( print_filter_index.empty() ) print_filter_index.push_back( -ALL );
+  length_print_filter_index = print_filter_index.size();
 
   // control_print_element_method (manual Professional 6.286): -middle
   // (default) prints the average value of the element data with the
@@ -56,7 +55,7 @@ void print_element( long int data_item_name )
   nval = db_data_length( data_item_name );
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   for ( ival=0; ival<nval; ival++ ) {
-    test = filter( print_filter_index, length_print_filter_index,
+    test = filter( print_filter_index.data(), length_print_filter_index,
       data_item_name, element, ival, CHECK_NUMBER );
     if ( test ) {
       strcpy( filename, db_name(data_item_name) );
@@ -70,7 +69,7 @@ void print_element( long int data_item_name )
       out.precision(TN_PRECISION);
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-          test = filter( print_filter_index, length_print_filter_index,
+          test = filter( print_filter_index.data(), length_print_filter_index,
             data_item_name, element, ival, CHECK_INDEX );
           if ( test ) {
             if ( db_active_index( data_item_name, element, VERSION_NORMAL ) ) {

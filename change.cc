@@ -27,25 +27,25 @@ void change_geometry( long int task, double dtime, double time_current )
   long int i=0, ichange=0, max_change=0, geometry_name=0, 
     geometry_index=0, igeom=0, ngeom=0, operat=0, 
     index=0, nindex=0, length=0, ldum=0, change_geometry_time_user=0,
-    change_geometry[3], *indices=NULL, *geometry_entities=NULL;
+    change_geometry[3], *indices=NULL;
   double val=0., *dval=NULL;
 
   db_max_index( CHANGE_GEOMETRY, max_change, VERSION_NORMAL, GET );
   if ( max_change>=0 ) {
     set_swit(-1,-1,"change_geometry");
     indices = get_new_int(DATA_ITEM_SIZE);
-    geometry_entities = get_new_int(DATA_ITEM_SIZE);
     dval = get_new_dbl(DATA_ITEM_SIZE);
     for ( ichange=0; ichange<=max_change; ichange++ ) {
       if ( db_active_index( CHANGE_GEOMETRY, ichange, VERSION_NORMAL ) ) {
         db_get( CHANGE_GEOMETRY, ichange, change_geometry, ldum );
+        std::vector<long int> geometry_entities;
         if ( change_geometry[0]==-GEOMETRY_SET ) {
-          db_get( GEOMETRY_SET, change_geometry[1], geometry_entities, ngeom );
-          ngeom /= 2;
+          geometry_entities =
+            db_get_vec<long int>( GEOMETRY_SET, change_geometry[1] );
+          ngeom = geometry_entities.size() / 2;
         }
         else {
-          geometry_entities[0] = change_geometry[0];
-          geometry_entities[1] = change_geometry[1];
+          geometry_entities = { change_geometry[0], change_geometry[1] };
           ngeom = 1;
         }
         operat = change_geometry[2];
@@ -143,7 +143,6 @@ void change_geometry( long int task, double dtime, double time_current )
       }
     }
     delete[] indices;
-    delete[] geometry_entities;
     delete[] dval;
   }
 

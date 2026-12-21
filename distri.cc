@@ -32,26 +32,22 @@ void distribute( void )
     length_element_distribute_values=0,
     ldum=0, idistribute=0, ndistribute=0,
     element_distribute[2],
-    *control_distribute=NULL, *dof_label=NULL;
+    *dof_label=NULL;
   double range=0., variance=0., ran=0., tmp=0., 
-    *element_distribute_values=NULL, *control_distribute_values=NULL,
-    *dval=NULL;
+    *element_distribute_values=NULL, *dval=NULL;
   char str[MCHAR];
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_DISTRIBUTE, icontrol, VERSION_NORMAL ) ) {
-    control_distribute = get_new_int(DATA_ITEM_SIZE);
     dof_label = get_new_int(MUKNWN);
     element_distribute_values = get_new_dbl(DATA_ITEM_SIZE);
-    control_distribute_values = get_new_dbl(DATA_ITEM_SIZE);
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-    if ( db_active_index( CONTROL_DISTRIBUTE_VALUES, icontrol, VERSION_NORMAL ) )
-      db_get( CONTROL_DISTRIBUTE_VALUES, icontrol, control_distribute_values,
-        length_control_distribute_values );
-    else
-      length_control_distribute_values = 0;
-    db_get( CONTROL_DISTRIBUTE, icontrol, control_distribute,
-      length_control_distribute );
+    std::vector<double> control_distribute_values =
+      db_get_vec_if_exists<double>( CONTROL_DISTRIBUTE_VALUES, icontrol );
+    length_control_distribute_values = control_distribute_values.size();
+    std::vector<long int> control_distribute =
+      db_get_vec<long int>( CONTROL_DISTRIBUTE, icontrol );
+    length_control_distribute = control_distribute.size();
 
     // Professional layout (manual 6.127): one distribution per record
     //   [ distribution_type, data_item_name, data_item_index(-all|n),
@@ -384,9 +380,7 @@ void distribute( void )
         }
       }
     }
-    delete[] control_distribute;
     delete[] dof_label;
     delete[] element_distribute_values;
-    delete[] control_distribute_values;
   }
 }

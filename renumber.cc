@@ -26,7 +26,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
 {
   long int element=0, max_element=0, new_element_number=0,
     inol=0, inod=0, max_node=0, tmp_node_number=0, 
-    swit=0, length=0, *ival=NULL, *new_node_numbers=NULL;
+    swit=0, length=0, ival[1+MNOL], *new_node_numbers=NULL;
   double ddum[1], *tmp_node=NULL, *tmp_node_dof=NULL, 
     *tmp_node_start_refined=NULL, *tmp_node_dof_start_refined=NULL;
 
@@ -36,7 +36,6 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
   db_max_index( ELEMENT, max_element, version, GET );
   db_max_index( NODE, max_node, version, GET );
 
-  ival = get_new_int( DATA_ITEM_SIZE );
   new_node_numbers = get_new_int( max_node+1 );
   array_set( new_node_numbers, -1, max_node+1 );
 
@@ -88,7 +87,6 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
 
   if ( version==VERSION_NORMAL ) mesh_has_changed( version );
 
-  delete[] ival;
   delete[] new_node_numbers;
 
   if ( swit ) pri( "Out routine RENUMBERING" );

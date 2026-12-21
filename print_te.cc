@@ -37,7 +37,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
     swit=0, ldum=0, idum[1], *dof_label=NULL, *dof_principal=NULL,
     *el=NULL, *nodes=NULL, *plot_nodes=NULL;
   double time_current=0., node[MDIM], 
-    *control_eigen_values=NULL, *node_eigen=NULL, 
+    *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   char outname[MCHAR], filename[MCHAR];
   static long int tecplot_printed=0, tecplot_started=0, tecplot_sequential=0;
@@ -92,7 +92,6 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   el = get_new_int(MAXIMUM_NODE+1);
   nodes = get_new_int(MAXIMUM_NODE);
   plot_nodes = get_new_int(MAXIMUM_NODE);
-  control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
 
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
@@ -100,8 +99,9 @@ void print_tecplot( long int ival[], long int end_of_calculation )
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
-  db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
-    neigen );
+  std::vector<double> control_eigen_values =
+    db_get_vec_if_exists<double>( CONTROL_EIGEN_VALUES, 0 );
+  neigen = control_eigen_values.size();
 
   ieigen = ival[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_TECPLOT, icontrol );
@@ -325,7 +325,6 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   delete[] el;
   delete[] nodes;
   delete[] plot_nodes;
-  delete[] control_eigen_values;
   delete[] node_eigen;
 
   if ( swit ) pri( "Out routine PRINT_TECPLOT" );

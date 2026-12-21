@@ -485,7 +485,7 @@ void generate_beam_truss( long int icontrol, long int task )
     length_node_node=0, already_generated=0, swit=0, length=0, loose=-NO, ldum=0,
     separate=-NO, ngeom=0,
     node_macro_generate=0, length_macro=0, control_mesh_generate[3], 
-    geometry_entity[2], el[1+MNOL], macro[DATA_ITEM_SIZE],
+    geometry_entity[2], el[1+MNOL],
     *node_node=NULL, *in_geometry_list=0, 
     *generated_list=NULL, *new_node_list=NULL;
   double rdum=0., ddum[MDIM], coord[MDIM], node_dof[MUKNWN];
@@ -523,7 +523,9 @@ void generate_beam_truss( long int icontrol, long int task )
   if ( swit ) pri( "In routine GENERATE_BEAM_TRUSS." );
 
   db_get_if_exists( CONTROL_MESH_GENERATE_TRUSS_BEAM_LOOSE, icontrol, &loose, ldum );
-  db_get_if_exists( CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO, icontrol, macro, length_macro );
+  std::vector<long int> macro = db_get_vec_if_exists<long int>(
+    CONTROL_MESH_GENERATE_TRUSS_BEAM_MACRO, icontrol );
+  length_macro = macro.size();
   // control_mesh_generate_truss_beam_separate (manual Professional 6.199):
   // -yes connects every pair of geometry nodes (i < j, node order), also
   // nodes not connected by isoparametric elements (Professional
@@ -581,7 +583,7 @@ void generate_beam_truss( long int icontrol, long int task )
       if ( in_geometry_list[inod] ) {
         node_macro_generate = -ALL;
         db_get_if_exists( NODE_MACRO_GENERATE, inod, &node_macro_generate, ldum );
-        if ( length_macro==0 || array_member(macro,node_macro_generate,length_macro,ldum) ) {
+        if ( length_macro==0 || array_member(macro.data(),node_macro_generate,length_macro,ldum) ) {
           if ( separate==-YES ) {
             length_node_node = 0;
             for ( jnod=inod+1; jnod<=max_node_old; jnod++ )
@@ -595,7 +597,7 @@ void generate_beam_truss( long int icontrol, long int task )
               if ( in_geometry_list[jnod] ) {
                 node_macro_generate = -ALL;
                 db_get_if_exists( NODE_MACRO_GENERATE, jnod, &node_macro_generate, ldum );
-                if ( length_macro==0 || array_member(macro,node_macro_generate,length_macro,ldum) ) {
+                if ( length_macro==0 || array_member(macro.data(),node_macro_generate,length_macro,ldum) ) {
                   already_generated = 0;
                   for ( igenerated=0; igenerated<ngenerated; igenerated++ ) {
                     if ( ( generated_list[igenerated*2+0]==inod && 
@@ -846,7 +848,7 @@ void generate_interface( long int icontrol )
     length_geometry=0, length_gen=0,
     new_name=0, sub_faces[8][4], sub_nnodes[8],
     *elA=NULL, *elB=NULL, *nodesA=NULL, *nodesB=NULL,
-    *geometry_entity=NULL, *gen=NULL;
+    geometry_entity[2];
   double rdum=0., ddum[MDIM], *cA=NULL, *cB=NULL, node_xyz[MNOL][MDIM];
   long int zero=0, mnolnuknwn=npointmax*nuknwn,
     length_nei=1+npointmax*ndim+npointmax+2;
@@ -871,8 +873,9 @@ void generate_interface( long int icontrol )
   dworknei = get_new_dbl(length_nei);
   array_set( dworknei, 0, length_nei );
 
-  gen = get_new_int(DATA_ITEM_SIZE);
-  db_get( CONTROL_MESH_GENERATE_INTERFACE, icontrol, gen, length_gen );
+  std::vector<long int> gen =
+    db_get_vec<long int>( CONTROL_MESH_GENERATE_INTERFACE, icontrol );
+  length_gen = gen.size();
 
   // method: method_select / method_generate. Default = element_group.
   // -element_geometry selects by element_geometry and/or generates an
@@ -886,7 +889,6 @@ void generate_interface( long int icontrol )
     }
   }
 
-  geometry_entity = get_new_int(DATA_ITEM_SIZE);
   if ( db_active_index( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol,
       VERSION_NORMAL ) ) {
     db_get( CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY, icontrol, geometry_entity, length_geometry );
@@ -1136,8 +1138,6 @@ void generate_interface( long int icontrol )
   // become -prism18 (probe c133i, no control_mesh_convert record; C176)
   mesh_convert_prism15();
 
-  delete[] gen;
-  delete[] geometry_entity;
   delete[] elA;
   delete[] elB;
   delete[] nodesA;
@@ -1353,11 +1353,12 @@ void generate_interface_triangle( long int icontrol )
 
   // plane coordinates: 9 doubles (one triangle) per block
   length = 0;
-  double *plane = get_new_dbl( DATA_ITEM_SIZE );
-  db_get_if_exists( MESH_INTERFACE_TRIANGLE_COORDINATE, icontrol, plane, length );
+  std::vector<double> plane =
+    db_get_vec_if_exists<double>( MESH_INTERFACE_TRIANGLE_COORDINATE, icontrol );
+  length = plane.size();
   ntri = length / 9;
   if ( ntri<1 ) {
-    delete[] plane; delete[] tmp_element_dof; delete[] dworknei;
+    delete[] tmp_element_dof; delete[] dworknei;
     return;
   }
 
@@ -1513,7 +1514,6 @@ void generate_interface_triangle( long int icontrol )
       n_tet_cuts++;
     }
   }
-  delete[] plane;
 
   if ( n_tet_cuts==0 ) {
     delete[] cut_iel; delete[] cut_ncut; delete[] cut_nplus; delete[] cut_iso;

@@ -23,29 +23,23 @@ void print_data_versus_data( long int ival[], long int length )
 
 {
   long int data_item_name=0, data_item_index=0, number=0,
-    len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, 
-    *idat=NULL, *dof_label=NULL;
-  double factor=1., *factor_d=NULL;
+    len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, *dof_label=NULL;
+  double factor=1.;
   std::vector<double> ddat;
   char filename[MCHAR];
 
   swit = set_swit(-1,-1,"print_data_versus_data");
   if ( swit ) pri( "In routine PRINT_DATA_VERSUS_DATA" );
 
-  idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( ICONTROL, 0, &icontrol, ldum );
 
-  // multiplication factors for the printed data values
-  if ( db_active_index( CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol,
-      VERSION_NORMAL ) ) {
-    factor_d = get_new_dbl(DATA_ITEM_SIZE);
-    array_set( factor_d, 1., DATA_ITEM_SIZE );
-    db_get( CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol, factor_d,
-      ldum );
-  }
+  // multiplication factors for the printed data values (1 for a data
+  // item without a factor)
+  std::vector<double> factor_d = db_get_vec_if_exists<double>(
+    CONTROL_PRINT_DATA_VERSUS_DATA_FACTOR, icontrol );
 
   if ( length%3!=0 ) db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
   ndata = length / 3;
@@ -67,9 +61,11 @@ void print_data_versus_data( long int ival[], long int length )
       number = ival[idata*3+2];
 
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
-      factor = ( factor_d ? factor_d[idata] : 1. );
+      factor = ( idata<(long int) factor_d.size() ? factor_d[idata] : 1. );
       if ( db_type(data_item_name)==INTEGER ) {
-        db_get( data_item_name, data_item_index, idat, len );
+        std::vector<long int> idat =
+          db_get_vec<long int>( data_item_name, data_item_index );
+        len = (long int) idat.size();
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
         out << (long int)(factor*idat[number]) << "  ";
@@ -89,9 +85,6 @@ void print_data_versus_data( long int ival[], long int length )
 
   out.close();
 
-  if ( factor_d ) delete[] factor_d;
-
-  delete[] idat;
   delete[] dof_label;
 
   if ( swit ) pri( "Out routine PRINT_DATA_VERSUS_DATA" );

@@ -62,8 +62,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
     angular=0, ang_axis=0, zero=-YES, ngeom=0, in_geometry=0,
     geom_node_type=NODE, ncalcul=0, icalcul=0, len=0, have=0,
     matched=0, is_match=0, *dof_label=NULL,
-    *geom_entity=NULL, *node_list=NULL, *order=NULL,
-    *ival2=NULL;
+    geom_entity[2], *node_list=NULL, *order=NULL;
   std::vector<double> dval;
   double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL,
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
@@ -91,7 +90,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   // three combinations -yes -yes -no / -no -yes -yes / -yes -no -yes.
   if ( db_active_index( CONTROL_PRINT_NODE_ANGULAR, icontrol,
        VERSION_NORMAL ) ) {
-    long int ang[DATA_ITEM_SIZE], ang_len=0;
+    long int ang[3], ang_len=0;
     if ( ndim==1 ) db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
     db_get( CONTROL_PRINT_NODE_ANGULAR, icontrol, ang, ang_len );
     if ( ndim==2 ) {
@@ -122,7 +121,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
   }
 
   // control_print_node_geometry (6.333): only nodes in the geometry
-  geom_entity = get_new_int(DATA_ITEM_SIZE);
   if ( db_active_index( CONTROL_PRINT_NODE_GEOMETRY, icontrol,
        VERSION_NORMAL ) ) {
     db_get( CONTROL_PRINT_NODE_GEOMETRY, icontrol, geom_entity, ngeom );
@@ -247,7 +245,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
     }
   }
   if ( nfiles==0 ) {
-    delete[] geom_entity; delete[] dof_label;
+    delete[] dof_label;
     if ( swit ) pri( "Out routine PRINT_NODE" );
     return;
   }
@@ -290,7 +288,6 @@ void print_node( long int icontrol, long int ival[], long int nval )
   }
 
   // write one file per part
-  ival2 = get_new_int(DATA_ITEM_SIZE);
   for ( ifile=0; ifile<nfiles; ifile++ ) {
     // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
     // rewritten by every print (the last print stays), values in %.12e
@@ -302,7 +299,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
       if ( !db_active_index( data_item, inod, VERSION_NORMAL ) ) continue;
       have = 0;
       if ( db_type(data_item)==INTEGER ) {
-        db_get( data_item, inod, ival2, len );
+        std::vector<long int> ival2 = db_get_vec<long int>( data_item, inod );
+        len = (long int) ival2.size();
         if ( vind[ifile]<len ) { value = ival2[vind[ifile]]; have = 1; }
       }
       else {
@@ -325,12 +323,10 @@ void print_node( long int icontrol, long int ival[], long int nval )
     fclose( fp );
   }
 
-  delete[] geom_entity;
   delete[] dof_label;
   delete[] node_list;
   delete[] key;
   delete[] order;
-  delete[] ival2;
 
   if ( swit ) pri( "Out routine PRINT_NODE" );
 }

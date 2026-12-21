@@ -37,7 +37,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
     *dof_principal=NULL, *dof_label=NULL, *el=NULL, 
     *nodes=NULL, *curve_nodes=NULL;
   double time_current=0., work[MDIM], node[MDIM], 
-    *control_eigen_values=NULL, *node_eigen=NULL, 
+    *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   char filename[MCHAR], str[MCHAR];
 
@@ -52,7 +52,6 @@ void print_plotmtv( long int icontrol, long iarg[] )
   el = get_new_int(MNOL+1);
   nodes = get_new_int(MNOL);
   curve_nodes = get_new_int(MCURVE*MNOL);
-  control_eigen_values = get_new_dbl(DATA_ITEM_SIZE);
   node_eigen = get_new_dbl(DATA_ITEM_SIZE);
 
   std::vector<long int> post_calcul_scal_vec_mat =
@@ -67,8 +66,9 @@ void print_plotmtv( long int icontrol, long iarg[] )
   control_print_plotmtv_mesh++; length=1;
   db_put( CONTROL_PRINT_PLOTMTV_MESH, 0, &control_print_plotmtv_mesh, 
     length );
-  db_get_if_exists( CONTROL_EIGEN_VALUES, 0, control_eigen_values,
-    neigen );
+  std::vector<double> control_eigen_values =
+    db_get_vec_if_exists<double>( CONTROL_EIGEN_VALUES, 0 );
+  neigen = control_eigen_values.size();
 
   ieigen = iarg[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_PLOTMTV, icontrol );
@@ -515,7 +515,6 @@ void print_plotmtv( long int icontrol, long iarg[] )
   delete[] el;
   delete[] nodes;
   delete[] curve_nodes;
-  delete[] control_eigen_values;
   delete[] node_eigen;
 
   if ( swit ) pri( "Out routine PRINT_PLOTMTV" );

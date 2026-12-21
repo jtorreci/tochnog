@@ -27,8 +27,7 @@ void merge( void )
     icontrol=0, in_geometry=0, length_macro_generate=0, kpair=0,
     node_macro_generate=0, equal, ldum=0, 
     el[MNOL+1], nodes[MNOL], 
-    geometry_entity[2], macro_generate[DATA_ITEM_SIZE],
-    geometry_vals[DATA_ITEM_SIZE],
+    geometry_entity[2],
     *old_node_numbers=NULL, *ordered_nodes=NULL, 
     *new_node_numbers=NULL, *node_merge_not=NULL;
   double eps_coord=EPS_COORD, rdum=0., ddum[MDIM], node[MDIM];
@@ -56,9 +55,10 @@ void merge( void )
       // marks them; pairs are geometry_entity + geometry_index).
       if ( db_active_index( CONTROL_MESH_MERGE_NOT, icontrol,
           VERSION_NORMAL ) ) {
-        long int length_geom=0, inode=0;
-        db_get( CONTROL_MESH_MERGE_NOT, icontrol, geometry_vals,
-          length_geom );
+        long int inode=0;
+        std::vector<long int> geometry_vals =
+          db_get_vec<long int>( CONTROL_MESH_MERGE_NOT, icontrol );
+        long int length_geom = geometry_vals.size();
         for ( inode=0; inode<=max_node; inode++ ) {
           if ( db_active_index( NODE, inode, VERSION_NORMAL ) ) {
             for ( kpair=0; kpair+1<length_geom; kpair+=2 ) {
@@ -78,9 +78,10 @@ void merge( void )
       // off the geometries are marked no-merge).
       if ( db_active_index( CONTROL_MESH_MERGE_GEOMETRY, icontrol,
           VERSION_NORMAL ) ) {
-        long int length_geom=0, inode=0;
-        db_get( CONTROL_MESH_MERGE_GEOMETRY, icontrol, geometry_vals,
-          length_geom );
+        long int inode=0;
+        std::vector<long int> geometry_vals =
+          db_get_vec<long int>( CONTROL_MESH_MERGE_GEOMETRY, icontrol );
+        long int length_geom = geometry_vals.size();
         for ( inode=0; inode<=max_node; inode++ ) {
           if ( db_active_index( NODE, inode, VERSION_NORMAL ) &&
                node_merge_not[inode]==0 ) {
@@ -98,14 +99,17 @@ void merge( void )
         }
       }
 
-      if ( db_get_if_exists( CONTROL_MESH_MERGE_MACRO_GENERATE, icontrol, macro_generate, length_macro_generate ) ) {
+      std::vector<long int> macro_generate = db_get_vec_if_exists<long int>(
+        CONTROL_MESH_MERGE_MACRO_GENERATE, icontrol );
+      length_macro_generate = macro_generate.size();
+      if ( length_macro_generate>0 ) {
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE, inod, VERSION_NORMAL ) && node_merge_not[inod]==0 ) {
             node_macro_generate = -1;
             db_get_if_exists( NODE_MACRO_GENERATE, inod, &node_macro_generate, ldum );
             if ( node_macro_generate==-1 ) 
               node_merge_not[inod] = 1;
-            else if ( !array_member(macro_generate,node_macro_generate,length_macro_generate,ldum) ) 
+            else if ( !array_member(macro_generate.data(),node_macro_generate,length_macro_generate,ldum) ) 
               node_merge_not[inod] = 1;
             else
               node_merge_not[inod] = 0;

@@ -1343,11 +1343,11 @@ long int check_unknown_atleastone( const char* str1, const char* str2, long int 
 long int check_unknown_minimum( char str[], long int min, long int task ) 
 
 {
-  long int ok=1, iinitia=0, ninitia=0, initialization_value=0,
-    initialization_values[DATA_ITEM_SIZE];
+  long int ok=1, iinitia=0, ninitia=0, initialization_value=0;
 
-  db_get( INITIALIZATION_VALUES, 0, initialization_values, 
-    ninitia );
+  std::vector<long int> initialization_values =
+    db_get_vec<long int>( INITIALIZATION_VALUES, 0 );
+  ninitia = initialization_values.size();
 
   for ( iinitia=0; iinitia<ninitia; iinitia++ ) {
     if ( !strcmp(str,initialization_names[iinitia]) )

@@ -1007,7 +1007,7 @@ void groundflow_phreatic_only_apply( void )
 {
   long int only=-NO, ldum=0, igroup=0, max_group=0, imult=0, max_mult=0,
     i=0, n=0, nnew=0, listed=0, has_groundflow=0, idat=0,
-    types[DATA_ITEM_SIZE], *groups=NULL;
+    types[MTYPE], *groups=NULL;
 
   if ( !db_active_index( GROUNDFLOW_PHREATIC_ONLY, 0, VERSION_NORMAL ) ) return;
   db_get( GROUNDFLOW_PHREATIC_ONLY, 0, &only, ldum );

@@ -1151,8 +1151,9 @@ void mesh_rotate_to_3d( long int icontrol )
   ofstream out( main_file );
   out.precision(TN_PRECISION);
   {
-    long int ninitia=0, initialization_values[DATA_ITEM_SIZE];
-    db_get_if_exists( INITIALIZATION_VALUES, 0, initialization_values, ninitia );
+    std::vector<long int> initialization_values =
+      db_get_vec_if_exists<long int>( INITIALIZATION_VALUES, 0 );
+    long int ninitia = initialization_values.size();
     // the initialisation names end with end_initia
     for ( i=0; i<ninitia; i++ ) {
       out << initialization_names[i];
