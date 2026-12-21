@@ -102,7 +102,7 @@
   (`MAX_FIELD`), the `miscel.cc` slot search bound. The generic buffers
   that read any record (`data.cc`, `error.cc`, `print_da.cc`,
   `print_hi.cc`, `print_el.cc`, `repeat.cc`, `print_node.cc` `dval`,
-  `post.cc` `post_integrate`) still take `MCALCUL` values: C209 T5.
+  `post.cc` `post_integrate`) took `MCALCUL` values until C209 T5 (2026-12-21), now record-sized vectors (`record_value_number_check.md`).
 - Verification: the outputs of the 2181 inputs of the suite and the sfnet
   corpus are byte-identical to the previous build
   (`scripts/output_baseline.sh`, one thread); unit test

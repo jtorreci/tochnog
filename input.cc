@@ -123,7 +123,7 @@ void input( )
     ready=0, d_is_set=0, index=0, range_length=0, last_data_value=0,
     unknown_indx=0, ninitia=0, istr=0, nstr=0,
     print_define=-NO, print_arithmetic=-NO,
-    ldum=0, *integer_range=NULL, *range=NULL, 
+    ldum=0, 
     *ival=NULL, *dof_label=NULL, *dof_type=NULL, 
     *dof_principal=NULL, *dof_scal_vec_mat=NULL, 
     *dof_amount=NULL, *initialization_values=NULL;
@@ -131,8 +131,8 @@ void input( )
   char str_total[MCHAR], str[MCHAR], str_tmp[MCHAR];
   long int mlength = MLENGTH;
 
-  integer_range = get_new_int(MRANGE);
-  range = get_new_int(MRANGE);
+  // C209 T5: index range buffers grow with the range (no MRANGE buffers)
+  std::vector<long int> integer_range, range( 1, 0 );
   ival = get_new_int(MLENGTH);
   dof_label = get_new_int(DATA_ITEM_SIZE);
   dof_type = get_new_int(MUKNWN);
@@ -1065,7 +1065,7 @@ void input( )
 
       // index
     if ( db_no_index(idat ) )
-      range[0] = 0;
+      range.assign( 1, 0 );
     else {
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment(str);
@@ -1087,7 +1087,7 @@ void input( )
           if ( idat==GROUP_AXISYMMETRIC && str[0]=='-' ) {
             strcpy( saved_first_value, str );
             has_saved_first_value = 1;
-            range[0] = 0;
+            range.assign( 1, 0 );
           }
           else {
             pri( "\nError in data part." );
@@ -1096,7 +1096,7 @@ void input( )
           }
         }
         else
-          range[0] = atoi(str);
+          range.assign( 1, atoi(str) );
       }
     }
 
@@ -1289,7 +1289,7 @@ void input( )
 
       // store
     if ( range[0]==-RA ) {
-      range_expand( range, integer_range, ldum, range_length );
+      range_expand( range.data(), integer_range, ldum, range_length );
       input_mrange_check( range_length );
     }
     db_max_index( idat, max, VERSION_NORMAL, GET );
@@ -1420,8 +1420,6 @@ void input( )
 
   if ( echo ) date();
 
-  delete[] integer_range;
-  delete[] range;
   delete[] ival;
   delete[] dof_label;
   delete[] dof_type;

@@ -32,13 +32,14 @@ static void data_copy_apply( long int idat_from, long int index_from,
   long int idat_control, long int icontrol )
 {
   long int length_from=0, i=0;
-  double *dval_copy=NULL;
   long int *ival_copy=NULL;
 
   ival_copy = get_new_int(DATA_ITEM_SIZE);
-  dval_copy = get_new_dbl(MCALCUL);
 
   length_from = db_len( idat_from, index_from, VERSION_NORMAL );
+    // C209 T5: as long as the record (no MCALCUL buffer); db_get still
+    // stops on a long (C129) record as before
+  std::vector<double> dval_copy( length_from );
   if ( db_type(idat_from)==INTEGER && db_type(idat_to)==INTEGER ) {
     if ( scalar_dabs(factor-1.)>TINY ) db_error( idat_control, icontrol );
     db_get( idat_from, index_from, ival_copy, length_from );
@@ -46,10 +47,10 @@ static void data_copy_apply( long int idat_from, long int index_from,
   }
   else if ( db_type(idat_from)==DOUBLE_PRECISION &&
             db_type(idat_to)==DOUBLE_PRECISION ) {
-    db_get( idat_from, index_from, dval_copy, length_from );
+    db_get( idat_from, index_from, dval_copy.data(), length_from );
     if ( scalar_dabs(factor-1.)>TINY )
       for ( i=0; i<length_from; i++ ) dval_copy[i] *= factor;
-    db_put( idat_to, index_to, dval_copy, length_from );
+    db_put( idat_to, index_to, dval_copy.data(), length_from );
   }
   else
     db_error( idat_control, icontrol );
@@ -208,16 +209,17 @@ void data( long int task, double dtime, double time_current )
     change_dataitem_length=0,
     change_dataitem_time_discrete=-NO, change_dataitem_time_user=0,
     change_dataitem_time_method=0, change_dataitem_geometry[2]={0,0},
-    idum[1], change_dataitem[DATA_ITEM_SIZE], *dof_label=NULL, *integer_range=NULL, 
+    idum[1], change_dataitem[DATA_ITEM_SIZE], *dof_label=NULL, 
     *data_delete=NULL, *data_put=NULL, *reset_dof=NULL, *reset_value_dof=NULL;
+  std::vector<long int> integer_range;
+  // C209 T5: work record, sized before every read (no MCALCUL buffer)
+  std::vector<double> dval;
   double rdum=0., val=0., ddum[MDIM], *change_dataitem_time=NULL, 
-    *dval=NULL, *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL, *reset_value_spatial=NULL,
+    *coord=NULL, *node_dof=NULL, *reset_value_diagram=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
 
   dof_label = get_new_int(MUKNWN);
-  integer_range = get_new_int(MRANGE);
   change_dataitem_time = get_new_dbl(DATA_ITEM_SIZE);
-  dval = get_new_dbl(MCALCUL);
   db_get( ICONTROL, 0, &icontrol, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
 
@@ -300,7 +302,8 @@ void data( long int task, double dtime, double time_current )
           db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
         length = db_len( idat, index, VERSION_NORMAL );
         ldum = (1+ndim)*length;
-        db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+        dval.resize( ldum );
+        db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
           ldum );
         coord = db_dbl( NODE, index, VERSION_NORMAL );
         for ( idim=0; idim<ndim; idim++ ) {
@@ -311,9 +314,9 @@ void data( long int task, double dtime, double time_current )
         if ( length > db_data_length(idat) ) {
           db_error( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol );
         }
-        db_put( idat, index, dval, length );
+        db_put( idat, index, dval.data(), length );
         if ( labs(idat)==NODE_DOF && time_current==0. )
-          db_put( NODE_DOF_START_REFINED, index, dval, length );
+          db_put( NODE_DOF_START_REFINED, index, dval.data(), length );
       }
       else {
         length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
@@ -340,7 +343,8 @@ void data( long int task, double dtime, double time_current )
             db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
           length = db_len( idat, index, VERSION_NORMAL );
           ldum = (1+ndim)*length;
-          db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+          dval.resize( ldum );
+          db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
             ldum );
           coord = db_dbl( NODE, index, VERSION_NORMAL );
           for ( idim=0; idim<ndim; idim++ ) {
@@ -348,9 +352,9 @@ void data( long int task, double dtime, double time_current )
               dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
             }
           }
-          db_put( idat, index, dval, length );
+          db_put( idat, index, dval.data(), length );
           if ( labs(idat)==NODE_DOF && time_current==0. )
-            db_put( NODE_DOF_START_REFINED, index, dval, length );
+            db_put( NODE_DOF_START_REFINED, index, dval.data(), length );
         }
         else {
           length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
@@ -376,7 +380,8 @@ void data( long int task, double dtime, double time_current )
                 icontrol, VERSION_NORMAL ) ) {
             length = db_len( idat, index, VERSION_NORMAL );
             ldum = (1+ndim)*length;
-            db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+            dval.resize( ldum );
+            db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
               ldum );
             coord = db_dbl( NODE, index, VERSION_NORMAL );
             for ( idim=0; idim<ndim; idim++ ) {
@@ -387,9 +392,9 @@ void data( long int task, double dtime, double time_current )
             if ( length > db_data_length(idat) ) {
               db_error( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol );
             }
-            db_put( idat, index, dval, length );
+            db_put( idat, index, dval.data(), length );
             if ( labs(idat)==NODE_DOF && time_current==0. ) {
-              db_put( NODE_DOF_START_REFINED, index, dval, length );
+              db_put( NODE_DOF_START_REFINED, index, dval.data(), length );
             }
           }
           else {
@@ -423,7 +428,8 @@ void data( long int task, double dtime, double time_current )
                   icontrol, VERSION_NORMAL ) ) {
               length = db_len( idat, inod, VERSION_NORMAL );
               ldum = (1+ndim)*length;
-              db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval, 
+              dval.resize( ldum );
+              db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
                 ldum );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
               for ( idim=0; idim<ndim; idim++ ) {
@@ -431,9 +437,9 @@ void data( long int task, double dtime, double time_current )
                   dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
                 }
               }
-              db_put( idat, inod, dval, length );
+              db_put( idat, inod, dval.data(), length );
               if ( labs(idat)==NODE_DOF && time_current==0. )
-                db_put( NODE_DOF_START_REFINED, inod, dval, length );
+                db_put( NODE_DOF_START_REFINED, inod, dval.data(), length );
             }
             else {
               length = db_len( CONTROL_DATA_PUT_DOUBLE, icontrol, VERSION_NORMAL );
@@ -621,7 +627,7 @@ void data( long int task, double dtime, double time_current )
     if ( data_arith[1]==-RA )
       range_expand( &data_arith[1], integer_range, length, range_length );
     else {
-      integer_range[0] = data_arith[1];
+      integer_range.assign( 1, data_arith[1] );
       range_length = 1;
     }
     arith_doflabel = get_new_int(MUKNWN);
@@ -629,7 +635,8 @@ void data( long int task, double dtime, double time_current )
       index = integer_range[iindx];
       if ( db_active_index( idat_arith, index, VERSION_NORMAL ) ) {
         length_record = db_len( idat_arith, index, VERSION_NORMAL );
-        db_get( idat_arith, index, dval, ldum );
+        dval.resize( length_record );
+        db_get( idat_arith, index, dval.data(), ldum );
         if ( arith_number==-ALL ) {
           for ( in=0; in<length_record; in++ ) {
             if      ( arith_operat==-PLUS )    dval[in] += arith_val;
@@ -654,7 +661,7 @@ void data( long int task, double dtime, double time_current )
           else
             db_error( CONTROL_DATA_ARITHMETIC, icontrol );
         }
-        db_put( idat_arith, index, dval, length_record );
+        db_put( idat_arith, index, dval.data(), length_record );
       }
     }
   }
@@ -848,9 +855,11 @@ void data( long int task, double dtime, double time_current )
                         length_clone );
                     }
                     else {
-                      db_get( idat2, data_item_index, dval,
+                      dval.resize( db_len( idat2, data_item_index,
+                        VERSION_NORMAL ) );
+                      db_get( idat2, data_item_index, dval.data(),
                         length_clone );
-                      db_put( idat2, new_group, dval,
+                      db_put( idat2, new_group, dval.data(),
                         length_clone );
                     }
                   }
@@ -892,7 +901,8 @@ void data( long int task, double dtime, double time_current )
         if ( found && db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
           length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
           if ( db_type(data_item_name)==INTEGER ) db_error( CHANGE_DATAITEM, ichange );
-          db_get( data_item_name, data_item_index, dval, ldum );
+          dval.resize( length );
+          db_get( data_item_name, data_item_index, dval.data(), ldum );
           // apply the time-table value to every number position of the
           // record (positions 2 .. length-2, the last value is operat)
           for ( ipos=2; ipos<change_dataitem_length-1; ipos++ ) {
@@ -902,7 +912,9 @@ void data( long int task, double dtime, double time_current )
               array_member( dof_label, data_item_number, nuknwn, data_item_number );
               if ( length==npuknwn ) data_item_number /= nder;
             }
-            if ( data_item_number<0 || data_item_number>length )
+              // C209 T5: number==length wrote past the record (a value the
+              // put below dropped); it is an illegal number like the others
+            if ( data_item_number<0 || data_item_number>=length )
               db_error( CHANGE_DATAITEM, ichange );
             if      ( operat==-USE )
               dval[data_item_number] = val;
@@ -911,7 +923,7 @@ void data( long int task, double dtime, double time_current )
             else
               db_error( CHANGE_DATAITEM, ichange );
           }
-          db_put( data_item_name, data_item_index, dval, ldum );
+          db_put( data_item_name, data_item_index, dval.data(), ldum );
         }
       }
     }
@@ -1511,8 +1523,6 @@ void data( long int task, double dtime, double time_current )
       delete[] reset_value_spatial;
 
   delete[] dof_label;
-  delete[] integer_range;
   delete[] change_dataitem_time;
-  delete[] dval;
 
 }

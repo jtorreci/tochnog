@@ -2958,10 +2958,10 @@ long int  project_point_on_line( double coord[], double coord0[],
             double coord1[], double weight[] );
 long int  project_point_on_triangle( double coord[], double coord0[], 
             double coord1[], double coord2[], double weight[] );
-void      range_expand( long int ival[], long int integer_range[],
+void      range_expand( long int ival[], std::vector<long int> &integer_range,
             long int &length, long int &range_length );
 void      range_scan( long int echo, double d, long int d_is_set,
-            long int ival[], long int &length );
+            std::vector<long int> &ival, long int &length );
 void      range_test_expand( long int i );
 extern long int mrange_run_limit;
 long int  db_calcul_name_code( const char *word );

@@ -37,6 +37,11 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
     variants print `db_name` for negative values; only `pri(const char*)` filters Error / Warning).
   - F5: hash lookup for `db_number` / `db_calcul_name_code`; optionally a static table or X-macro for the
     `db_initialize` name / type / length tables (owner decision).
+- S6 (L12) T5 scope: "si, MCALCUL y MRANGE, documentá los descartes, pero no los descartamos del todo. Me gustaría
+  hacer un análisis más profundo de porqué no cambiamos estos límites, para intentar no tener mezcla de estilos en el
+  código, salvo que sea mejor". T5 makes the `MCALCUL` generic buffers and the `MRANGE` range buffers dynamic (limits
+  and messages unchanged). `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING` and
+  `MCALCUL_ITEM` are deferred, not discarded: T12 analyses them for one consistent style.
 
 ## Tasks
 
@@ -46,13 +51,14 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T2 | S2, S5 | F1: `db_get` / `db_put` / `db_get_check` overloads and `db_get_vec`; typed C129 long-record store; developer manual `db_buffer_contract.md` | inline | done | `1925c3d`, fix `d3417b4` (L6, L7) |
 | T3 | S3, S5 | F1+F2: migrate `post_calcul` (`calcul.cc`, `post.cc`, `print_*`, `initia.cc` `post_calcul_names`) to the typed layer and dynamic buffers; 300-pair check kept | inline | done | RED/GREEN L9, commit below |
 | T4 | S5 | F1: migrate the remaining modules to the typed layer | inline | done, verified | `563001f` `3e5b689` `ab246e7` `a9cbd40` `6801f86` `20246bd` `a7c44de` `4667c27` |
-| T5 | S5 | F2: dynamic buffers behind `DATA_ITEM_SIZE`, `MCALCUL_ITEM`, `MTENDON`, `MRANGE`, `MSTRING`, `SAFETY_SLIP_MPOINT`; limits unchanged unless the owner decides | inline | pending | |
+| T5 | S5, S6 | F2: dynamic `MCALCUL` generic buffers and `MRANGE` range buffers; limits and messages unchanged | inline | done | see L13 |
 | T6 | S5 | F3: `get_group_data` dependency index, timing before / after | inline | pending | |
 | T7 | S5 | F3: per-element allocations in `interface_element`, `materi.cc`, `group.cc` | inline | pending | |
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline | pending | |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | pending | |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | pending | |
 | T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
+| T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | inline | pending | |
 
 Route evidence: no writer trigger (units are sequential, each depends on T2); an independent verifier for any task
 whose Risk line names item 6 (no test would catch a regression) or item 4 (thread-pool loops in T6 / T7).
@@ -154,4 +160,19 @@ asked before the first commit that crosses the budget.
   4 threads, 495 inputs, two runs per binary: differences only in stdout warnings that also differ
   between two baseline runs, output files and exit codes identical. Advisory applied: tests for
   `db_get_if_exists` / `db_get_check` with the wrong type on an existing record (21 / 21).
-- Next: slices 3 and 4 push / merge with owner approval, then T5.
+- Slices 3 and 4 merged (`06956eb`, `4071dd5`, owner "si, adelante").
+- L12 (2026-12-21) owner on T5 scope: "si, MCALCUL y MRANGE, documentá los descartes, pero no los descartamos del
+  todo. Me gustaría hacer un análisis más profundo de porqué no cambiamos estos límites, para intentar no tener mezcla
+  de estilos en el código, salvo que sea mejor". Map: `DATA_ITEM_SIZE` 637 uses in 67 files (stack buffers already
+  sized to the record cap, many in hot loops), `MTENDON` / `SAFETY_SLIP_MPOINT` are stored record lengths (dense
+  storage, `.dbs`), `MSTRING` input defines, `MCALCUL_ITEM` a growth step. Deferred to T12.
+- L13 (2026-12-21) T5 on `feat/c209-t5-generic-buffers`. `range_scan()` / `range_expand()` fill a growing
+  `std::vector<long int>` (callers input, bounda, data, filter, post, rotate3d; `MRANGE` checks and messages kept).
+  Generic `MCALCUL` buffers (data.cc, error.cc, print_da, print_hi, print_el, print_node, repeat.cc, post_integrate)
+  became record-sized vectors. Four off-by-one checks (`number>length`) let `number==length` read an uninitialised
+  value (write a dropped one in `change_dataitem`); now an input error (RED: the four `*_number_beyond_error1` tests
+  ran rc 0 without error on T4; GREEN on T5). Baseline found `creset_geom` flipping: pre-existing uninitialised
+  `coord[2]` in 2D `geometry()` brick test (C214), fixed in its own commit. Clean build and suite 226 / 226, audit
+  exit 0, baseline one thread `snap1`: identical on 2181 inputs. Risk item 6 for C214-type latent reads; no thread
+  loop touched by T5 (`parallel_*` unchanged).
+- Next: T5 slice push / merge with owner approval; then T12 analysis or T6.

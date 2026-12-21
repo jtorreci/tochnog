@@ -551,13 +551,12 @@ static void r3_selection( long int val[], long int length,
   nodes.clear();
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   if ( val[0]==-RA ) {
-    long int *integer_range = get_new_int( MRANGE );
+    std::vector<long int> integer_range;
     range_expand( val, integer_range, len, range_length );
     iu_start = len;
     for ( long int j=0; j<range_length; j++ )
       if ( db_active_index( NODE, integer_range[j], VERSION_NORMAL ) )
         nodes.push_back( integer_range[j] );
-    delete[] integer_range;
   }
   else if ( val[0]==-ALL || val[0]==-NODE_SET ) {
     iu_start = 1;

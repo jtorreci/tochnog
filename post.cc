@@ -546,8 +546,8 @@ void post( long int task )
       post_node_result.clear();
       // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
       if ( post_node[2]==-RA ) {
-        long int max_node_range=-1, range_len=0, range_length=0,
-          *range_list=get_new_int(MRANGE);
+        long int max_node_range=-1, range_len=0, range_length=0;
+        std::vector<long int> range_list;
         db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
         post_node_in_range = get_new_int( max_node_range+2 );
         array_set( post_node_in_range, 0, max_node_range+2 );
@@ -555,7 +555,6 @@ void post( long int task )
         for ( long int ir=0; ir<range_length; ir++ )
           if ( range_list[ir]>=0 && range_list[ir]<=max_node_range )
             post_node_in_range[range_list[ir]] = 1;
-        delete[] range_list;
       }
       parallel_sys_routine( &parallel_post_node );
       if ( post_node_in_range ) {
@@ -1270,7 +1269,8 @@ void post_integrate( void )
   long int ipost=0, max_post=0, data_item_name=0, data_item_index=0, 
     data_item_number=0, length=0, number=0, ldum=0, 
     post_integrate[3], dof_label[MUKNWN];
-  double dtime=0., post_integrate_result=0., dval[MCALCUL];
+  double dtime=0., post_integrate_result=0.;
+  std::vector<double> dval;
 
   db_get_if_exists( DTIME, 0, &dtime, ldum );
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
@@ -1296,7 +1296,10 @@ void post_integrate( void )
         }
         post_integrate_result = 0.;
         db_get_if_exists( POST_INTEGRATE_RESULT, ipost, &post_integrate_result, ldum );
-        db_get( data_item_name, data_item_index, dval, length );
+        dval = db_get_vec<double>( data_item_name, data_item_index );
+          // C209 T5: a number beyond the record read past it before
+        if ( data_item_number<0 || data_item_number>=(long int) dval.size() )
+          db_error( POST_INTEGRATE, ipost );
         post_integrate_result += dval[data_item_number] * dtime;
         length = 1;
         db_put( POST_INTEGRATE_RESULT, ipost, &post_integrate_result, length );

@@ -28,7 +28,8 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
     any=0, all=0, range_length=0, data_class=0, inol=0, nnol=0,
     inod=0, itmp=0, length=0, node_macro=0, element_macro=0,
     ldum=0, *el=NULL, *nodes=NULL, 
-    *filter=NULL, *integer_range=NULL, *dof_label=NULL;
+    *filter=NULL, *dof_label=NULL;
+  std::vector<long int> integer_range;
   double rdum=0., ddum[MDIM];
 
   db_max_index( PRINT_FILTER, max, VERSION_NORMAL, GET );
@@ -36,7 +37,6 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
     el = get_new_int(MNOL+1);
     nodes = get_new_int(MNOL);
     filter = get_new_int(DATA_ITEM_SIZE);
-    integer_range = get_new_int(MRANGE);
     dof_label = get_new_int(MUKNWN);
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     for ( ifil=0; ifil<=max; ifil++ ) {
@@ -51,7 +51,7 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
               else if ( filter[1]==-RA ) {
                 range_expand( &filter[1], integer_range, length, range_length );
                 if ( task==CHECK_INDEX &&
-                  !array_member( integer_range, index, range_length, ldum ) ) found=0;
+                  !array_member( integer_range.data(), index, range_length, ldum ) ) found=0;
               }
               else if ( filter[1]==-MACRO ) {
                 if ( task==CHECK_INDEX ) {
@@ -129,7 +129,6 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
     delete[] el;
     delete[] nodes;
     delete[] filter;
-    delete[] integer_range;
     delete[] dof_label;
   }
 

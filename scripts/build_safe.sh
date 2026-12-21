@@ -6062,6 +6062,13 @@ expected_error_ok "$T2026" post_node_integer_item_error1
 expected_error_ok "$T2026" post_integrate_integer_item_error1
 expected_error_ok "$T2026" control_repeat_save_integer_item_error1
 expected_error_ok "$T2026" control_repeat_until_integer_item_error1
+# C209 T5 (2026-12-21): a value number equal to the record length read (or
+#   wrote) past the record behind an off-by-one check (number>length); with
+#   record-sized buffers it is an illegal number like the others.
+expected_error_ok "$T2026" post_integrate_number_beyond_error1
+expected_error_ok "$T2026" post_error_number_beyond_error1
+expected_error_ok "$T2026" change_dataitem_number_beyond_error1
+expected_error_ok "$T2026" control_repeat_until_number_beyond_error1
 expected_error_ok "$T2026" quad6_ndim3_error1
 expected_error_ok "$T2026" control_mesh_convert_quad9_quad6_error1
 expected_error_ok "$T2026" quad6_interface_vtk_error1

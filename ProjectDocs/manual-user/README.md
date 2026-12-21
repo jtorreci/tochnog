@@ -748,3 +748,4 @@ page lists its own in "Differences with the Professional version".
 - [point_search_prefilter](point_search_prefilter.md) — faster remesh mapping and element-target contact, identical results (B4).
 - [node_rhside](node_rhside.md) — reported node_rhside: residual for solved dofs, sum of the element nodal values for recovered strain, stress, f and work (C182).
 - [node_lhside](node_lhside.md) — printed node_lhside: 0 for solved dofs, the number of adjacent elements for recovered materi dofs (C184).
+- [record_value_number_check](record_value_number_check.md) — a value number equal to the record length is an input error in post_integrate, post_error_item, change_dataitem and control_repeat_until_item (C209 T5).

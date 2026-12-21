@@ -66,7 +66,8 @@ void print_history( long int ival[], long int nval )
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, 
     *idat=NULL, *dof_label=NULL;
-  double time_current=0., *ddat=NULL, factor=1., *factor_d=NULL;
+  double time_current=0., factor=1., *factor_d=NULL;
+  std::vector<double> ddat;
   char str[MCHAR], filename[MCHAR];
 
   swit = set_swit(-1,-1,"print_history");
@@ -74,7 +75,6 @@ void print_history( long int ival[], long int nval )
 
   idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(MCALCUL);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
@@ -126,7 +126,8 @@ void print_history( long int ival[], long int nval )
           (double)(long int)(factor*idat[number]) );
       }
       else {
-        db_get( data_item_name, data_item_index, ddat, len );
+        ddat = db_get_vec<double>( data_item_name, data_item_index );
+        len = (long int) ddat.size();
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
         print_history_line( filename, time_current, factor*ddat[number] );
@@ -137,7 +138,6 @@ void print_history( long int ival[], long int nval )
 
   delete[] idat;
   delete[] dof_label;
-  delete[] ddat;
   if ( factor_d ) delete[] factor_d;
 
   if ( swit ) pri( "Out routine PRINT_HISTORY" );
@@ -155,7 +155,8 @@ void print_history_smooth( long int ival[], long int nval )
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, smooth=1, nsmooth=0,
     *idat=NULL, *dof_label=NULL, *smooth_d=NULL;
-  double time_current=0., *ddat=NULL;
+  double time_current=0.;
+  std::vector<double> ddat;
   char str[MCHAR], filename[MCHAR];
 
   // persistent buffers of the last values per history set
@@ -169,7 +170,6 @@ void print_history_smooth( long int ival[], long int nval )
 
   idat = get_new_int(DATA_ITEM_SIZE);
   dof_label = get_new_int(MUKNWN);
-  ddat = get_new_dbl(MCALCUL);
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
@@ -196,7 +196,7 @@ void print_history_smooth( long int ival[], long int nval )
   }
   if ( nsmooth<=0 ) {
     if ( swit ) pri( "control_print_history_smooth: no data" );
-    delete[] idat; delete[] dof_label; delete[] ddat;
+    delete[] idat; delete[] dof_label;
     if ( smooth_d ) delete[] smooth_d;
     return;
   }
@@ -253,7 +253,8 @@ void print_history_smooth( long int ival[], long int nval )
       value = (double)idat[number];
     }
     else {
-      db_get( data_item_name, data_item_index, ddat, len );
+      ddat = db_get_vec<double>( data_item_name, data_item_index );
+      len = (long int) ddat.size();
       if ( number<0 || number>len-1 )
         db_error( CONTROL_PRINT_HISTORY_SMOOTH, icontrol );
       value = ddat[number];
@@ -273,7 +274,6 @@ void print_history_smooth( long int ival[], long int nval )
 
   delete[] idat;
   delete[] dof_label;
-  delete[] ddat;
   if ( smooth_d ) delete[] smooth_d;
 
   if ( swit ) pri( "Out routine PRINT_HISTORY_SMOOTH" );
