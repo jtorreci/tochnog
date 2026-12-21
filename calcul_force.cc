@@ -119,7 +119,7 @@ void post_calcul_materi_stress_force_validate( void )
 
 {
   long int ldum=0, ngroups=0, nvalues=0, i=0, value=0,
-    has_exclude=0, has_include=0, nforce_items=0, *ival=NULL,
+    has_exclude=0, has_include=0, nforce_items=0, el[1+MNOL],
     element=0, max_element=0, element_group=0, length_el=0, name=0;
   double direction[DATA_ITEM_SIZE];
   if ( ndim!=2 && ndim!=3 ) {
@@ -154,9 +154,12 @@ void post_calcul_materi_stress_force_validate( void )
          "groups for which the forces and moments are determined)" );
     exit(TN_EXIT_STATUS);
   }
-  ival = get_new_int(DATA_ITEM_SIZE);
-  db_get( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0, ival,
-    ngroups );
+    // C215: the group list keeps its own buffer; the element check below
+    // read ELEMENT into it, so after the first target element the list held
+    // node numbers and later elements of the groups went unchecked
+  std::vector<long int> groups =
+    db_get_vec<long int>( POST_CALCUL_MATERI_STRESS_FORCE_ELEMENT_GROUP, 0 );
+  ngroups = groups.size();
   if ( ngroups<1 ) {
     pri( "Error: post_calcul_materi_stress_force_element_group needs at "
          "least one element group" );
@@ -185,10 +188,10 @@ void post_calcul_materi_stress_force_validate( void )
          // same convention as top.cc)
          element_group = 0;
          db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
-         for ( i=0; i<ngroups; i++ ) if ( ival[i]==element_group ) break;
+         for ( i=0; i<ngroups; i++ ) if ( groups[i]==element_group ) break;
          if ( i>=ngroups ) continue;
-         db_get( ELEMENT, element, ival, length_el );
-         name = ival[0];
+         db_get( ELEMENT, element, el, length_el );
+         name = el[0];
          if ( ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
            char str[256], str2[32];
            strcpy( str, "Error: post_calcul -materi_stress -force (2D) "
