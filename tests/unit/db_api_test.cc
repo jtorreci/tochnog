@@ -106,6 +106,16 @@ int main()
          out.find( "wrong value type in a database access of" )!=
            std::string::npos && out.find( "element" )!=std::string::npos,
     "db_get with a double buffer on an integer item stops" );
+  rc = run_child( [&]{ double d[1+MNOL]; long int l=0;
+    db_get_if_exists( ELEMENT, 7, d, l ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "wrong value type" )!=std::string::npos,
+    "db_get_if_exists with a double buffer on an existing integer record stops" );
+  rc = run_child( [&]{ long int l[DATA_ITEM_SIZE];
+    db_get_check( BOUNDA_TIME, 4, l, 3 ); }, out );
+  check( rc==TN_EXIT_STATUS &&
+         out.find( "wrong value type" )!=std::string::npos,
+    "db_get_check with an integer buffer on an existing double record stops" );
   rc = run_child( [&]{ db_get_vec<double>( ELEMENT, 7 ); }, out );
   check( rc==TN_EXIT_STATUS &&
          out.find( "wrong value type" )!=std::string::npos,
