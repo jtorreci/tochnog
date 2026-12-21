@@ -40,6 +40,33 @@ The distribution fires at every timestep of the `control_timestep` block
 with the same index (the field is redrawn per step); it should be placed
 BEFORE any `control_reset_dof` records (lower index).
 
+### Several distributions on the same elements
+
+The Professional manual shows several blocks in one input
+("control_distribute 10 ... distribute something / control_distribute 20
+... distribute something else"). Several `control_distribute` records on
+`group_*` items are combined: each element keeps one drawn value per
+(data item, value number), so a Young modulus drawn at index 10 and a
+Poisson ratio drawn at index 11 both stay active. A later record on the
+same data item and value number (or the same record redrawn at the next
+step) replaces the earlier value of that element; it does not add to it.
+Before 2026-12-21 (BACKLOG C216) every record silently removed the
+values of the earlier records.
+
+```
+control_distribute             10  -normal -group_materi_elasti_young 0 0
+control_distribute_parameters  10  1000. 50.
+control_distribute_seed        10  7.
+control_timestep               10  0.1 0.1
+control_distribute             11  -normal -group_materi_elasti_poisson 0 0
+control_distribute_parameters  11  0.2 0.01
+control_distribute_seed        11  9.
+control_timestep               11  0.1 0.1
+```
+
+During index 11 each element uses its own drawn Young modulus (from
+index 10) and its own drawn Poisson ratio (test `cdist_two_records1`).
+
 ### Differences with the GNU legacy layout
 
 The GNU keyword of the same name uses a different record layout
@@ -60,9 +87,15 @@ Every element of group 0 gets Young = a draw from N(1000, 50), identical
 across reruns (seed 7).
 
 See also the tests `cdist_normal`, `cdist_corr`, `cdist_clamp`
-(validation-suite).
+(validation-suite/test-2014) and `cdist_two_records1`
+(validation-suite/test-2026, several distributions).
 
 ## Differences with the Professional version
+
+- Several `control_distribute` records on the same elements (C216): the
+  combination follows the Professional manual text; it was not compared
+  with the Professional binary (the Professional machine was not
+  reachable on 2026-12-21).
 
 - **`control_distribute -normal` random sequence (`distri2`)** (GNU
   extension / input dialect; BACKLOG C32). GNU: Valid N(1, 2e-3) from the

@@ -1492,6 +1492,7 @@ expected_error_ok "$T2014" materi_direct_auto
 expected_error_ok "$T2026" element_normal2d_row_error1
 run_ok "$T2026" element_normal2d_row_explicit1
 run_ok "$T2026" element_normal2d_row_layer1
+run_ok "$T2026" cdist_two_records1   # C216 (2026-12-21): two control_distribute records on the same elements combined (cdist_normal/corr/clamp run from build_safe_tests.txt)
 run_ok "$T2026" extrude2_prism6_force_edge1   # C125 (2026-12-09): prism6 force_edge, Pro other/extrude2
 run_ok "$T2026" nonlocal_name_law1   # C164 (2026-12-09): nonlocal_name gate, Pro validation_12
 run_ok "$T2026" force_edge_prism18_side1   # C133 (2026-12-09): prism18 lateral face load, Pro

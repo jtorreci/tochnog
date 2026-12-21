@@ -20,6 +20,40 @@
 
 #include "tochnog.h"
 
+// C216 (2026-12-21): set the per-element deviation of one distributed
+// value, the pair (data_item_name, data_item_number), of element: the
+// value of the pair already in the element records is replaced (the same
+// control_distribute redrawn at a later step, or a later record on the
+// same value), another pair is appended (several control_distribute
+// records on the same elements are combined; get_group_data adds every
+// pair of the item it reads). Before C216 each control_distribute record
+// deleted the records of every element, so only the last distribution
+// survived, and the pair was written at index 2*length (length counted in
+// longs, not pairs) of a two-long buffer.
+static void distribute_element_set( long int element, long int data_item_name,
+  long int data_item_number, double delta )
+{
+  std::vector<long int> pairs =
+    db_get_vec_if_exists<long int>( ELEMENT_DISTRIBUTE, element );
+  std::vector<double> values =
+    db_get_vec_if_exists<double>( ELEMENT_DISTRIBUTE_VALUES, element );
+  if ( pairs.size()!=2*values.size() ) db_error( ELEMENT_DISTRIBUTE, element );
+  size_t ipair = 0;
+  while ( ipair<values.size() && !( pairs[2*ipair]==data_item_name &&
+          pairs[2*ipair+1]==data_item_number ) )
+    ipair++;
+  if ( ipair==values.size() ) {
+    pairs.push_back( data_item_name );
+    pairs.push_back( data_item_number );
+    values.push_back( delta );
+  }
+  else
+    values[ipair] = delta;
+  db_put( ELEMENT_DISTRIBUTE, element, pairs.data(), (long int) pairs.size() );
+  db_put( ELEMENT_DISTRIBUTE_VALUES, element, values.data(),
+    (long int) values.size() );
+}
+
 void distribute( void )
 
 {
@@ -28,19 +62,14 @@ void distribute( void )
     icontrol=0, index=0, max_index=0, group_data=0, name=0,
     length_control_distribute=0,
     length_control_distribute_values=0,
-    length_element_distribute=0,
-    length_element_distribute_values=0,
     ldum=0, idistribute=0, ndistribute=0,
-    element_distribute[2],
     *dof_label=NULL;
-  double range=0., variance=0., ran=0., tmp=0., 
-    *element_distribute_values=NULL, *dval=NULL;
+  double range=0., variance=0., ran=0., tmp=0., *dval=NULL;
   char str[MCHAR];
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_DISTRIBUTE, icontrol, VERSION_NORMAL ) ) {
     dof_label = get_new_int(MUKNWN);
-    element_distribute_values = get_new_dbl(DATA_ITEM_SIZE);
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
     std::vector<double> control_distribute_values =
       db_get_vec_if_exists<double>( CONTROL_DISTRIBUTE_VALUES, icontrol );
@@ -241,10 +270,10 @@ void distribute( void )
         // per-element delta so that the += in get_group_data yields
         // exactly the drawn value (manual: the record itself is not
         // changed, the item is changed for the elements using it).
-        // distribute() runs at every step start: refresh the per-element
-        // records (redraw per step, like the GNU legacy path).
-        db_delete( ELEMENT_DISTRIBUTE, VERSION_NORMAL );
-        db_delete( ELEMENT_DISTRIBUTE_VALUES, VERSION_NORMAL );
+        // distribute() runs at every step start: the drawn value replaces
+        // the pair of this record in the per-element records (redraw per
+        // step, like the GNU legacy path); the pairs of other records stay
+        // (C216).
         double record_value = 0.;
         for ( ient=0; ient<nent; ient++ ) {
           element_group = -1;
@@ -255,26 +284,8 @@ void distribute( void )
           dval = db_dbl( data_item_name, element_group, VERSION_NORMAL );
           record_value = dval[data_item_number];
           tmp = val[ient] - record_value;
-          if ( db_active_index( ELEMENT_DISTRIBUTE, entities[ient],
-              VERSION_NORMAL ) ) {
-            db_get( ELEMENT_DISTRIBUTE, entities[ient], element_distribute,
-              length_element_distribute );
-            db_get( ELEMENT_DISTRIBUTE_VALUES, entities[ient],
-              element_distribute_values, length_element_distribute_values );
-          }
-          else {
-            length_element_distribute = 0;
-            length_element_distribute_values = 0;
-          }
-          element_distribute[length_element_distribute*2+0] = data_item_name;
-          element_distribute[length_element_distribute*2+1] = data_item_number;
-          element_distribute_values[length_element_distribute_values] = tmp;
-          length_element_distribute += 2;
-          length_element_distribute_values += 1;
-          db_put( ELEMENT_DISTRIBUTE, entities[ient], element_distribute,
-            length_element_distribute );
-          db_put( ELEMENT_DISTRIBUTE_VALUES, entities[ient],
-            element_distribute_values, length_element_distribute_values );
+          distribute_element_set( entities[ient], data_item_name,
+            data_item_number, tmp );
         }
       }
       else {
@@ -305,8 +316,8 @@ void distribute( void )
         pri( "Error: lengths of CONTROL_DISTRIBUTE and CONTROL_DISTRIBUTE_VALUES do not match." );
         exit(TN_EXIT_STATUS);
       }
-      db_delete( ELEMENT_DISTRIBUTE, VERSION_NORMAL );
-      db_delete( ELEMENT_DISTRIBUTE_VALUES, VERSION_NORMAL );
+      // C216: no global delete of the per-element records; each pair is
+      // replaced per element (see distribute_element_set)
       ndistribute = length_control_distribute_values;
       for ( idistribute=0; idistribute<ndistribute; idistribute++ ) {
         distribution_type = control_distribute[idistribute*3+0];
@@ -339,27 +350,9 @@ void distribute( void )
             }
             else
               db_error(  CONTROL_DISTRIBUTE, icontrol );
-            if ( name==-ELEMENT ) {
-              if ( db_active_index( ELEMENT_DISTRIBUTE, index, VERSION_NORMAL ) ) {
-                db_get( ELEMENT_DISTRIBUTE, index, element_distribute,
-                  length_element_distribute );
-                db_get( ELEMENT_DISTRIBUTE_VALUES, index, element_distribute_values,
-                  length_element_distribute_values );
-              }
-              else {
-                length_element_distribute = 0;
-                length_element_distribute_values = 0;
-              }
-              element_distribute[length_element_distribute*2+0] = data_item_name;
-              element_distribute[length_element_distribute*2+1] = data_item_number;
-              element_distribute_values[length_element_distribute_values] = tmp;
-              length_element_distribute += 2;
-              length_element_distribute_values += 1;
-              db_put( ELEMENT_DISTRIBUTE, index, element_distribute,
-                length_element_distribute );
-              db_put( ELEMENT_DISTRIBUTE_VALUES, index, element_distribute_values,
-                length_element_distribute_values );
-            }
+            if ( name==-ELEMENT )
+              distribute_element_set( index, data_item_name,
+                data_item_number, tmp );
             else {
               if ( data_item_name==-NODE ) {
                 if ( db_active_index( NODE_BOUNDARY, index, VERSION_NORMAL ) ) tmp = 0.;
@@ -381,6 +374,5 @@ void distribute( void )
       }
     }
     delete[] dof_label;
-    delete[] element_distribute_values;
   }
 }

@@ -1,0 +1,65 @@
+(C216 2026-12-21: two control_distribute records on the same elements are combined. The Professional manual shows several blocks in one input: "control_distribute 10 ... distribute something / control_distribute 20 ... distribute something else". Base: test-2014 cdist_normal. Control 10 draws group_materi_elasti_young (mean 1000, std 50, seed 7), control 11 draws group_materi_elasti_poisson (mean 0.2, std 0.01, seed 9) on the same two elements. Expected element_distribute_values: pair 0 = the young deltas of cdist_normal (+35.4136, -21.3726), pair 1 = the poisson deltas of a poisson-only run with seed 9 (0.21342 and 0.212767, record value 0). Before C216 the second record deleted the first: only the poisson pair survived. Effect: vely 0.01 on the top nodes, one step of 0.1 per control, lateral contraction free (plane strain, sigxx 0): step 1 sigyy = E*0.001 (nu 0), step 2 adds E/(1-nu^2)*0.001, so sigyy = 0.001*E*(1+1/(1-nu^2)): element 1 E 1035.4136 nu 0.21342 -> 2.12024, element 2 E 978.6274 nu 0.212767 -> 2.00366. Not verified against the Professional binary.)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
+
+bounda_time  0  0 0 100 0
+bounda_time  1  0 0 100 0
+bounda_time  2  0 0.01 100 0.01
+bounda_unknown  0  -ra 1 2 5 6 -ra -vely
+bounda_unknown  1  -ra 1 5 -ra -velx
+bounda_unknown  2  -ra 3 4 7 8 -ra -vely
+control_distribute  10  -normal -group_materi_elasti_young 0 0
+control_distribute_parameters  10  1000 50
+control_distribute_seed  10  7
+control_timestep  10  0.1 0.1
+control_distribute  11  -normal -group_materi_elasti_poisson 0 0
+control_distribute_parameters  11  0.2 0.01
+control_distribute_seed  11  9
+control_timestep  11  0.1 0.1
+element  1  -quad4 1 2 3 4
+element  2  -quad4 5 6 7 8
+element_group  1  0
+element_group  2  0
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -updated_without_rotation
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  1 1
+node  4  0 1
+node  5  25 0
+node  6  26 0
+node  7  26 1
+node  8  25 1
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+target_item  1  -element_distribute_values 1 0
+target_item  2  -element_distribute_values 2 0
+target_item  3  -element_distribute_values 1 1
+target_item  4  -element_distribute_values 2 1
+target_item  5  -node_dof 3 -sigyy
+target_item  6  -node_dof 7 -sigyy
+target_value  1  35.4136 0.01
+target_value  2  -21.3726 0.01
+target_value  3  0.21342 1.e-4
+target_value  4  0.212767 1.e-4
+target_value  5  2.12024 1.e-3
+target_value  6  2.00366 1.e-3
+node_dof  1  0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0
+node_dof  5  0 0 0 0 0 0 0 0 0 0
+node_dof  6  0 0 0 0 0 0 0 0 0 0
+node_dof  7  0 0 0 0 0 0 0 0 0 0
+node_dof  8  0 0 0 0 0 0 0 0 0 0
+end_data

@@ -93,11 +93,25 @@ a database access of <item>` (then `db_error`):
   every module but `database.cc` and the platform files `sysother.cc` /
   `syssgi.cc`, which are not built here); the audit script checks both
   forms.
-- `db()` PUT of a record longer than `data_length` now stops for an integer
-  item (`Program error: a record longer than its data length is only
-  supported for double data`): the long-record store copied from `dval`
-  whatever the type. Unreachable today: both `variable_length` items
-  (`BOUNDA_TIME`, `ELEMENT_INTPNT_H`) are double.
+- Long records (C129, integer since C216, 2026-12-21): a
+  `variable_length` item (`BOUNDA_TIME`, `ELEMENT_INTPNT_H`,
+  `ELEMENT_DISTRIBUTE`, `ELEMENT_DISTRIBUTE_VALUES`) may hold records
+  longer than its `data_length`. The dense slot keeps the first
+  `data_length` values; the whole record lives in `db_long` (double) or
+  `db_long_int` (integer), keyed by (item*MVERSION+version, index).
+  `db_dbl` / `db_int( idat, index, version )`, `db_len` and
+  `db_get_vec` return the whole record; `db()` GET (so `db_get`,
+  `db_get_if_exists`, `db_get_check`) stops on it ("reads at most
+  DATA_ITEM_SIZE values"). `db_delete`, `db_delete_index` drop the long
+  records; `db_copy` and `db_version_copy_data` copy them (before C216
+  they copied the dense slots only, so a long record of a `version_all`
+  item was lost on a version copy). A `db_copy` between a
+  `variable_length` item and a fixed one stops (`Program error`).
+  Generic copiers of element records must read by pointer
+  (`db_int`/`db_dbl` + `db_len`) or `db_get_vec`, never through a
+  `data_length` buffer (`create.cc` `create_element`, C216). The
+  C209 stop for an integer long record (`Program error: a record longer
+  than its data length is only supported for double data`) is gone.
 - Unit test: `tests/unit/db_api_test.cc` (built and run by
   `scripts/unit_tests.sh`, called by `scripts/build_safe.sh` after the
   build; `TN_SKIP_UNIT=1` skips it). It checks the values against `db()`,

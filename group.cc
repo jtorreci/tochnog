@@ -611,7 +611,6 @@ long int get_group_data( long int idat, long int gr, long int element,
     idistribute=0, ndistribute=0, ldum=0, 
     idum[1], element_distribute[DATA_ITEM_SIZE], dof_label[MUKNWN], *dependency_item=NULL;
   double tmp=0., time_current=0., dtime=0.,
-    element_distribute_values[DATA_ITEM_SIZE], 
     *dependency_diagram=NULL, *node_dof=NULL, *coord=NULL;
 
   // dependency_apply (manual Professional 6.125, global) and
@@ -778,19 +777,24 @@ long int get_group_data( long int idat, long int gr, long int element,
 
   if ( found ) {
     if ( db_active_index( ELEMENT_DISTRIBUTE, element, VERSION_NORMAL ) ) {
-      db_get( ELEMENT_DISTRIBUTE, element, element_distribute, 
-        ldum );
-      db_get( ELEMENT_DISTRIBUTE_VALUES, element, element_distribute_values,
-        ndistribute );
+        // C216: one (item, number) pair per distribution, any number of
+        // pairs (a long record past the dense slot): read by pointer, no
+        // copy or heap allocation per integration point
+      const long int *distribute_pairs =
+        db_int( ELEMENT_DISTRIBUTE, element, VERSION_NORMAL );
+      const double *distribute_values =
+        db_dbl( ELEMENT_DISTRIBUTE_VALUES, element, VERSION_NORMAL );
+      ndistribute = db_len( ELEMENT_DISTRIBUTE_VALUES, element,
+        VERSION_NORMAL );
       for ( idistribute=0; idistribute<ndistribute; idistribute++ ) {
-        data_item_name = element_distribute[idistribute*2+0];
-        data_item_number = element_distribute[idistribute*2+1];
+        data_item_name = distribute_pairs[idistribute*2+0];
+        data_item_number = distribute_pairs[idistribute*2+1];
         if ( labs(idat)==labs(data_item_name) ) {
           if ( data_item_number<0 || data_item_number>nvalue-1 ) {
             pri( "Error detected in CONTROL_DISTRIBUTE." );
             exit(1);
           }
-          values[data_item_number] += element_distribute_values[idistribute];
+          values[data_item_number] += distribute_values[idistribute];
         }
       }
     }

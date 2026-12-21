@@ -24,7 +24,7 @@ void create_element( long int old_element, long int new_element,
   long int el[], long int length_el, long int version_from, long int version_to )
 
 {
-  long int idat=0, data_class=0, length=0,
+  long int idat=0, data_class=0,
   	mnolnuknwn=npointmax*nuknwn, zero=0, one=1,
         length_nei=1+npointmax*ndim+npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
@@ -46,24 +46,21 @@ void create_element( long int old_element, long int new_element,
       	&& idat!=ELEMENT_INTPNT_DOF && idat!=ELEMENT_DOF_INITIALISED
 	&& idat!=ELEMENT_DOF // F5 V5: nodal output of the old element only
 	&& idat!=NONLOCAL_ELEMENT_INFO) {
-          // each record through a buffer of its own length (records of a
-          // hex27 exceed DATA_ITEM_SIZE; a variable_length record longer
-          // than its data_length, element_intpnt_h, is read by pointer)
-        length = db_len( idat, old_element, version_from );
+          // each record whole, through a vector of its own length (records
+          // of a hex27 exceed DATA_ITEM_SIZE; a variable_length record
+          // longer than its data_length, element_intpnt_h or, C216,
+          // element_distribute(_values), comes from the long-record store)
         if ( db_type(idat)==DOUBLE_PRECISION ) {
-          std::vector<double> whole( length );
-          if ( length>db_data_length(idat) ) {
-            double *src = db_dbl( idat, old_element, version_from );
-            whole.assign( src, src+length );
-          }
-          else
-            db_get( idat, old_element, whole.data(), length, version_from );
-          db_put( idat, new_element, whole.data(), length, version_to );
+          std::vector<double> whole =
+            db_get_vec<double>( idat, old_element, version_from );
+          db_put( idat, new_element, whole.data(),
+            (long int) whole.size(), version_to );
         }
         else {
-          std::vector<long int> whole( length );
-          db_get( idat, old_element, whole.data(), length, version_from );
-          db_put( idat, new_element, whole.data(), length, version_to );
+          std::vector<long int> whole =
+            db_get_vec<long int>( idat, old_element, version_from );
+          db_put( idat, new_element, whole.data(),
+            (long int) whole.size(), version_to );
         }
       }
     }
