@@ -41,7 +41,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T4 | S4, S7 | Team B: P2 (single error path instead of `exit()`) + P4 (`std::thread`) | team | done | merge `67d14d7f`; full gates `team-b-f1` and `integration-w1` PASS |
 | T5 | S4 | Team C: M14 Python API design on paper | team | done | merge `0f43086b`; tester C1-C4 PASS |
 | T6 | S4 | Team D: M16 documentation translation + ElmerStudio feasibility study (M20 input) | team | done | merge `96758581`; tester D1-D3 PASS (D1 after an orchestrator heading fix); docs only |
-| T7 | S4, S7 | Wave 2: P3 (`Database` + run context), P5, P6, P7, ordered after T3-T5 | team | pending | |
+| T7a | S4, S7 | Wave 2 team A: P5 + P6 record table out of `database.cc` as static data (`odd/factory/w2-team-a.md`) | team | in progress | |
+| T7b | S4, S7 | Wave 2 team B: P6 output sink (`odd/factory/w2-team-b.md`) | team | in progress | |
+| T7c | S4, S7 | Wave 2 team C: P7 small enums (`odd/factory/w2-team-c.md`) | team | in progress | |
+| T7d | S4 | Wave 2 team D: P3 plan on paper (`odd/factory/w2-team-d.md`) | team | in progress | |
+| T7e | S4, S7 | Wave 3: P3 `Database` + run context in the stages T7d plans, plus P5 `std::string` buffers | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -117,3 +121,8 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   listing both design pages under one section); D changed no code or scripts, so `integration-w1` still covers the
   outputs. Costs are nominal list prices computed by pi; Kimi and Codex run on paid quota plans, DeepSeek per token.
   The long Kimi documentation rounds (USD 1.8-4.8 nominal each, mostly cache reads) dominate the spend.
+- L12 (2026-12-22) owner: "arranca y ve informándome" (start wave 2). Wave 2 split by edit surface: P3 touches
+  almost every file and P5/P6 both rewrite `database.cc`, so wave 2 runs four disjoint-enough units in parallel (A:
+  record table out of `database.cc` as static data, P5 names + P6 split; B: P6 console output sink; C: P7 small
+  enums; D: P3 plan on paper) and wave 3 implements P3 in the stages D plans, then P5 `std::string` buffers.
+  `run_role.sh` takes `TN_FACTORY_WAVE=<n>` (worktrees/branches/team files `w<n>-team-<t>`).

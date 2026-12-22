@@ -1,0 +1,54 @@
+# Wave 2, team A: P5 + P6 (record table), the record name table as static data out of `database.cc`
+
+Branch `port/w2-team-a`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7 (S4, S7); plan: `ProjectDocs/MILESTONES_MIO.md` Part 2, M15 P5 and P6.
+
+## Unit
+
+`db_initialize()` in `database.cc` (lines 158-10846 at `96758581`) fills the record administration (`name[X]`,
+`type[X]`, `data_length[X]`, `fixed_length[X]`, `data_class[X]`, ...) with about 10 700 lines of statements, 1782 of
+them `strcpy( name[X], "..." )`.
+
+1. Move the record table out of the storage engine into its own translation unit (for example `db_records.cc` with
+   a small header), so `database.cc` keeps only storage and access. This is the "split `database.cc`" part of P6.
+2. Make the record names static data: a constant table (for example an array of `{ record, "name" }` entries, or
+   `constexpr` data) that `db_initialize()` copies from, instead of 1782 `strcpy` calls. Keep `name[]`'s type and
+   contents identical at run time (other code reads it), unless changing its type is trivial and safe; record the
+   choice in the developer page. Values that depend on run-time data (`ndim`, `nuknwn`, dof arguments) stay
+   computed at run time.
+3. Run-time state after `db_initialize()` must be identical: every field of every record, in the same order of
+   assignment where order matters (later assignments overriding earlier ones). Record enum values do not change.
+4. `scripts/audit_db_buffers.py` parses `type[X] = ...;`, `data_length[X] = expr;`, `fixed_length[X] = ...;` from
+   `database.cc`: teach it the new location/format so it still exits 0 with the same counts
+   ("verdicts: REVIEW 20, ok 3501, skip 662, unresolved 277").
+5. Developer page `ProjectDocs/manual-developer/record_table.md` (new, plus README index): where records are
+   declared now, how to add a record (replacing the old instructions, including the `tochnog.h` enum rule in
+   `AGENTS.md`), what stays computed at run time.
+
+Work in bounded chunks and commit after each; a long run is expected. Report progress in the Log.
+
+## Allowed edit surfaces
+
+database.cc
+db_records.cc
+db_records.h
+tochnog.h (declarations needed by the split only; never the record enum order or values)
+scripts/build_safe.sh (file lists only)
+makefile*
+Makefile*
+scripts/audit_db_buffers.py
+ProjectDocs/manual-developer/record_table.md
+ProjectDocs/manual-developer/README.md
+AGENTS.md (the "New record enums" build note only, if the procedure changes)
+odd/factory/w2-team-a.md
+
+## Acceptance criteria
+
+- WA1: `db_initialize()`'s record definitions live outside `database.cc`; `database.cc` is the storage engine.
+- WA2: no `strcpy` fills record names; names come from static data.
+- WA3: audit exits 0 with the same counts.
+- WA4: full gate PASS (suite, unit tests, audit, byte-identical outputs on 2181 inputs).
+- WA5: developer page and README index present.
+
+## Log
+
