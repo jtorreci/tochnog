@@ -57,3 +57,6 @@ odd/factory/team-c.md
   four stages tied to P2/P3/P6, with P5/P6 marked as non-substitutes). C4 PASS (DOLFINx, OpenSeesPy, pygccx, links
   live). Round 2 fix: correct the `cout` citation to `miscel.cc:1748` and `miscel.cc:1795`. Report: none (no gate).
   STATUS: fail: C2
+
+- coder 2026-12-22 12:25 commit de692826 (reviewed base; correction committed with this entry): Corrected the P6 `cout` citations to `miscel.cc:1748,1795` and narrowed the P2 error-handler range to `miscel.cc:1759-1798`. Verified each line against the source, UTF-8 documentation encoding, and `git diff --check`; no gate run because this is the explicitly exempt paper-only unit. Tester: recheck C2 citations and issue a new verdict; builder: check completeness and consistency.
+  STATUS: done
