@@ -117,3 +117,6 @@ AGENTS.md (references to SEGUIMIENTO headings only)
   their respective chunks. Remaining: finish chunk 22 without the external model's observed row omissions, apply
   chunk 23, and run final UTF-8/link/inventory/diff checks. No gate report is named in this Log; no gate was run.
   STATUS: done (round 6 progress; final chunks and checks remain)
+- orchestrator 2026-12-22 commit (this entry): round 6 ended (exit 0) at `b5869260` with chunks 22-23 and the final
+  checks pending. Round 7: finish them, then write the final coder entry with the full document inventory.
+  STATUS: handed to coder (round 7)
