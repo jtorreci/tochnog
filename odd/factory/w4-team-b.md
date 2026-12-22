@@ -148,3 +148,8 @@ odd/factory/w4-team-b.md
   `run_context.h`, resolved by keeping the database and input members first and this unit's member after them.
   Full gate `w4-team-b-f1` queued on this merge.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f1` FAIL at build: unit test `solver_state_test` aborted with "no
+  active run context" because `db_initialize` now needs a context (team A moved the database into it). Seam fix by the
+  orchestrator: one `tn::RunScope` on context `a` before `db_initialize` (test only). Full gate `w4-team-b-f2` queued.
+  STATUS: handed to orchestrator (full gate)
