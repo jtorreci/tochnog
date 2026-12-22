@@ -27,7 +27,8 @@ The current process-lifetime worker pool and all other global state remain;
 context ownership, pool teardown and a supported repeated-run API are future P3
 work. The scope must outlive all work dispatched from it.
 
-`tests/unit/run_context_test.cc` covers nesting, missing context, guard
-rejection and dispatch with one and four workers. The factory orchestrator runs
-the clean build and byte-identical gates; these tests alone do not prove output
-identity or reentrancy.
+`tests/unit/run_context_test.cc` covers nesting, missing-context and guard
+rejection diagnostics and statuses, guard release, dispatch with one and four
+workers, context replacement, pool shrinking/reuse, and nested worker dispatch.
+The factory orchestrator runs the clean build and byte-identical gates; these
+tests alone do not prove output identity or reentrancy.
