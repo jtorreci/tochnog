@@ -19,7 +19,7 @@ All three recompile EVERYTHING from scratch (clean build) and leave the tree WIT
 run `./scripts/build_safe.sh --clean` (only clean builds are
 reliable in this tree, see AGENTS.md). The default binary
 `build/tochnog` is never overwritten: the quality targets write to
-`build/tochnog-<mode>`.
+`build/tochnog-<modo>`.
 
 The code is legacy (C-style C++, `.cc`): `-Wextra -Wpedantic` produce
 MANY expected warnings. They are not fixed in the target: the objective is
