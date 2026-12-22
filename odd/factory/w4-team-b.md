@@ -161,3 +161,8 @@ odd/factory/w4-team-b.md
   the orchestrator: an array reference (`auto &`) keeps the size. A scan of every wave 4 diff for `sizeof` on a pointer
   alias of run state found no other case. Full gate `w4-team-b-f3` queued.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f3` PASS on 37bbec32 (1996 suite checks OK, unit tests pass; output
+  identical on 2181 inputs). Report: ~/dev/tochnog-factory/reports/w4-team-b-f3.txt. WB4 PASS. Merged into
+  `port/integration`.
+  STATUS: merged
