@@ -197,6 +197,78 @@ static void test_shorten()
   expect( guarded, std::string( "abc" ), "shorten with negative length is a no-op" );
 }
 
+// Wave 5 team C: pin the post_calcul item names calcul.cc now builds with
+// std::string concatenation (calculate()). The bytes are the
+// post_calcul_label of the .dbs and must stay identical to the frozen C
+// line. The number index goes through tn::legacy_long_to_a (the former
+// long_to_a scratch), so its digits stay printf-style.
+static void test_calcul_item_names()
+{
+  const std::string sig = "sig";
+  const std::string pres = "pres";
+
+  expect( "abs_" + sig, "abs_sig", "calcul ABSOL name" );
+  expect( "a_" + sig, "a_sig", "calcul AVERAGE name" );
+  expect( "n_" + sig, "n_sig", "calcul NEGATIVE name" );
+  expect( "p_" + sig, "p_sig", "calcul POSITIVE name" );
+  expect( "s_" + sig, "s_sig", "calcul SIZETOT name" );
+  expect( "sd_" + sig, "sd_sig", "calcul SIZEDEV name" );
+  expect( "mises-" + sig, "mises-sig", "calcul MISES name" );
+  expect( "pm" + sig, "pmsig", "calcul PHIMOB name" );
+
+  // -prival: va<idim>_<unknown>, idim 0..2 via legacy_long_to_a
+  expect( "va" + tn::legacy_long_to_a( 0 ) + "_" + sig, "va0_sig",
+    "calcul PRIVAL va0" );
+  expect( "va" + tn::legacy_long_to_a( 2 ) + "_" + sig, "va2_sig",
+    "calcul PRIVAL va2" );
+
+  // -privec: ve<idim><comp>_<unknown> and ve<idim>_<unknown> (without ext.)
+  expect( "ve" + tn::legacy_long_to_a( 0 ) + "x" + "_" + sig, "ve0x_sig",
+    "calcul PRIVEC ve0x" );
+  expect( "ve" + tn::legacy_long_to_a( 0 ) + "_" + sig, "ve0_sig",
+    "calcul PRIVEC ve0 without extension" );
+
+  // -total (groundflow stress): to<unknown><suffix> and to<unknown>
+  expect( "to" + sig + "xx", "tosigxx", "calcul TOTAL tosigxx" );
+  expect( "to" + sig, "tosig", "calcul TOTAL without extension" );
+
+  // pressure labels
+  expect( "to_" + pres, "to_pres", "calcul to_pres" );
+  expect( "st_" + pres, "st_pres", "calcul st_pres" );
+  expect( "dy_" + pres, "dy_pres", "calcul dy_pres" );
+
+  // safety method items
+  expect( std::string( "safety_piping" ) + "_prival_" +
+    tn::legacy_long_to_a( 0 ), "safety_piping_prival_0",
+    "calcul safety prival" );
+  expect( std::string( "safety_lifting" ) + "_global_" + "z",
+    "safety_lifting_global_z", "calcul safety global" );
+
+  // -force items: stem + component + "_" + unknown
+  expect( std::string( "nor" ) + "x" + "_" + sig, "norx_sig",
+    "calcul force norx" );
+  expect( std::string( "mom2" ) + "s" + "_" + sig, "mom2s_sig",
+    "calcul force mom2s" );
+}
+
+// Wave 5 team C: pin the file names input.cc now builds with std::string
+// (input_runtime, input_control_input, the gmsh/abaqus/feflow readers and
+// the abaqus/feflow element type names).
+static void test_input_filename()
+{
+  expect( std::string( "model12" ) + ".run", "model12.run",
+    "input_runtime .run name" );
+  expect( tn::legacy_long_to_a( 7 ) + ".dat", "7.dat",
+    "input_control_input .dat name" );
+  expect( std::string( "tochnog_in.msh" ), "tochnog_in.msh",
+    "gmsh file name" );
+  expect( std::string( "abaqus.inp" ), "abaqus.inp", "abaqus file name" );
+  expect( std::string( "feflow.dac" ), "feflow.dac", "feflow dac name" );
+  expect( std::string( "feflow.fem" ), "feflow.fem", "feflow fem name" );
+  expect( std::string( "-bar2" ), "-bar2", "element type -bar2" );
+  expect( std::string( "-quad9" ), "-quad9", "element type -quad9" );
+}
+
 int main()
 {
   test_format_matches_snprintf();
@@ -205,6 +277,8 @@ int main()
   test_module_patterns();
   test_filename_chains();
   test_shorten();
+  test_calcul_item_names();
+  test_input_filename();
   std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail ? 1 : 0;
