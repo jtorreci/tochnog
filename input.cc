@@ -22,6 +22,7 @@
 #include "tn_error.h"
 #include "run_context.h"
 #include <fstream>
+#include "tn_format.h"
 
 #define MCHAR_WORDS 60
 #define MSTRING 800
@@ -2124,13 +2125,12 @@ void input_runtime( void )
 
 {
   long int mesh_read=0;
-  char filename[MCHAR];
+  std::string filename;
   ifstream in;
 
   set_swit(-1,-1,"input_runtime");
-  strcpy( filename, data_file_base );
-  strcat( filename, ".run" );
-  in.open( filename );
+  filename = std::string( data_file_base ) + ".run";
+  in.open( filename.c_str() );
   if ( !in ) return;
 
   input_simple_records( in, 0, mesh_read );
@@ -2149,14 +2149,13 @@ void input_control_input( long int icontrol )
 {
   long int control_input=-NO, ldum=0, mesh_read=0, inod=0, max_node=-1,
     length=0;
-  char filename[MCHAR];
+  std::string filename;
   ifstream in;
 
   db_get_if_exists( CONTROL_INPUT, icontrol, &control_input, ldum );
   if ( control_input!=-YES ) return;
-  long_to_a( icontrol, filename );
-  strcat( filename, ".dat" );
-  in.open( filename );
+  filename = tn::legacy_long_to_a( icontrol ) + ".dat";
+  in.open( filename.c_str() );
   if ( !in ) return;
   input_simple_records( in, 1, mesh_read );
   in.close();
@@ -2285,13 +2284,13 @@ void input_gmsh_read( void )
     igeom=0, node_tag=0, nnol=0, inol=0, idum[1], 
     elem_data[1+MNOL];
   double xyz[MDIM];
-  char str[MCHAR], filename[MCHAR];
+  char str[MCHAR];
+  std::string filename = "tochnog_in.msh";
   ifstream in;
 
-  strcpy( filename, "tochnog_in.msh" );
-  in.open( filename );
+  in.open( filename.c_str() );
   if ( !in ) {
-    pri( "Error: cannot open gmsh file ", filename );
+    pri( "Error: cannot open gmsh file ", filename.c_str() );
     tn::fatal(TN_EXIT_STATUS);
   }
 
@@ -2347,7 +2346,8 @@ void input_abaqus_read( void )
     *input_abaqus_set=NULL, nset_=0, in_set=0, j=0,
     input_abaqus_group=-YES, ldum=0;
   double xyz[MDIM];
-  char line[MCHAR], *tok=NULL, str2[MCHAR], filename[MCHAR], eltype[MCHAR];
+  char line[MCHAR], *tok=NULL, eltype[MCHAR];
+  std::string str2, filename = "abaqus.inp";
   ifstream in;
   ofstream out;
   long int in_nodes=0, in_elements=0, convert_ok=0, in_elastic=0;
@@ -2374,10 +2374,9 @@ void input_abaqus_read( void )
   // whether group_* records are written
   db_get_if_exists( INPUT_ABAQUS_GROUP, 0, &input_abaqus_group, ldum );
 
-  strcpy( filename, "abaqus.inp" );
-  in.open( filename );
+  in.open( filename.c_str() );
   if ( !in ) {
-    pri( "Error: cannot open abaqus file ", filename );
+    pri( "Error: cannot open abaqus file ", filename.c_str() );
     tn::fatal(TN_EXIT_STATUS);
   }
   out.open( "tochnog_abaqus.dat" );
@@ -2431,25 +2430,25 @@ void input_abaqus_read( void )
       elem_id = atoi(tok);
       n1=n2=n3=n4=n5=n6=n7=n8=n9=0;
       if      ( !strncmp(eltype,"t2d2",4) || !strncmp(eltype,"t3d2",4) ) {
-        strcpy(str2,"-bar2"); nnol=2;
+        str2 = "-bar2"; nnol=2;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
       }
       else if ( !strncmp(eltype,"t2d3",4) || !strncmp(eltype,"t3d3",4) ) {
-        strcpy(str2,"-bar3"); nnol=3;
+        str2 = "-bar3"; nnol=3;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
         tok=strtok(NULL,","); n3=atoi(tok?tok:"");
       }
       else if ( !strncmp(eltype,"cps3",4) || !strncmp(eltype,"cpe3",4) ||
                 !strncmp(eltype,"cax3",4) || !strncmp(eltype,"s3",2) ) {
-        strcpy(str2,"-tria3"); nnol=3;
+        str2 = "-tria3"; nnol=3;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
         tok=strtok(NULL,","); n3=atoi(tok?tok:"");
       }
       else if ( !strncmp(eltype,"cps6",4) || !strncmp(eltype,"cpe6",4) ) {
-        strcpy(str2,"-tria6"); nnol=6;
+        str2 = "-tria6"; nnol=6;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
         tok=strtok(NULL,","); n3=atoi(tok?tok:"");
@@ -2459,7 +2458,7 @@ void input_abaqus_read( void )
       }
       else if ( !strncmp(eltype,"cps4",4) || !strncmp(eltype,"cpe4",4) ||
                 !strncmp(eltype,"cax4",4) || !strncmp(eltype,"m3d4",4) ) {
-        strcpy(str2,"-quad4"); nnol=4;
+        str2 = "-quad4"; nnol=4;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
         tok=strtok(NULL,","); n3=atoi(tok?tok:"");
@@ -2467,7 +2466,7 @@ void input_abaqus_read( void )
       }
       else if ( !strncmp(eltype,"cps8",4) || !strncmp(eltype,"cpe8",4) ||
                 !strncmp(eltype,"cax8",4) || !strncmp(eltype,"m3d8",4) ) {
-        strcpy(str2,"-quad9"); nnol=8;
+        str2 = "-quad9"; nnol=8;
         tok=strtok(NULL,","); n1=atoi(tok?tok:"");
         tok=strtok(NULL,","); n2=atoi(tok?tok:"");
         tok=strtok(NULL,","); n3=atoi(tok?tok:"");
@@ -2487,7 +2486,7 @@ void input_abaqus_read( void )
       if ( input_abaqus_name ) {
         convert_ok = 0;
         for ( i=0; i<nn; i++ ) {
-          if ( str2[0]=='-' && -input_abaqus_name[i]==db_number(&str2[1]) )
+          if ( str2[0]=='-' && -input_abaqus_name[i]==db_number(str2.c_str()+1) )
             convert_ok = 1;
         }
       }
@@ -2536,18 +2535,19 @@ void input_feflow_read( void )
     n6=0, n7=0, n8=0, n9=0, nn=0, i=0, input_feflow_fem=-YES,
     ldum=0;
   double xyz[MDIM];
-  char line[MCHAR], *tok=NULL, str2[MCHAR], filename[MCHAR];
+  char line[MCHAR], *tok=NULL;
+  std::string str2, filename;
   ifstream in;
   long int in_nodes=0, in_elements=0;
 
   db_get_if_exists( INPUT_FEFLOW_FEM, 0, &input_feflow_fem, ldum );
   if ( input_feflow_fem==-NO )
-    strcpy( filename, "feflow.dac" );
+    filename = "feflow.dac";
   else
-    strcpy( filename, "feflow.fem" );
-  in.open( filename );
+    filename = "feflow.fem";
+  in.open( filename.c_str() );
   if ( !in ) {
-    pri( "Error: cannot open feflow file ", filename );
+    pri( "Error: cannot open feflow file ", filename.c_str() );
     tn::fatal(TN_EXIT_STATUS);
   }
 
@@ -2571,7 +2571,7 @@ void input_feflow_read( void )
 
     if ( in_elements ) {
       // element: first token is element number, then node numbers
-      strcpy( str2, "" );
+      str2.clear();
       tok = strtok(p," ,\t");
       if ( !tok ) continue;
       ielem = atoi(tok);
@@ -2590,15 +2590,15 @@ void input_feflow_read( void )
         else if ( nnol==9 ) n9=atoi(tok);
         tok = strtok(NULL," ,\t");
       }
-      if      ( nnol==2 ) strcpy(str2,"-bar2");
-      else if ( nnol==3 ) strcpy(str2,"-tria3");
-      else if ( nnol==4 ) strcpy(str2,"-quad4");
-      else if ( nnol==6 ) strcpy(str2,"-tria6");
-      else if ( nnol==8 ) strcpy(str2,"-quad9");
+      if      ( nnol==2 ) str2 = "-bar2";
+      else if ( nnol==3 ) str2 = "-tria3";
+      else if ( nnol==4 ) str2 = "-quad4";
+      else if ( nnol==6 ) str2 = "-tria6";
+      else if ( nnol==8 ) str2 = "-quad9";
       else continue;
       nn = 1+nnol;
       long int edata[1+9];
-      edata[0] = -db_number(&str2[1]);
+      edata[0] = -db_number( str2.c_str()+1 );
       edata[1]=n1; edata[2]=n2; edata[3]=n3; edata[4]=n4; edata[5]=n5;
       edata[6]=n6; edata[7]=n7; edata[8]=n8; edata[9]=n9;
       db_put( ELEMENT, ielem, edata, nn );

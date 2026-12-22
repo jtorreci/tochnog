@@ -143,6 +143,16 @@ file scope into a state struct hid its calls from the audit (two `array_set`
 calls disappeared from the counts in wave 4). Checked by shrinking both
 members in a scratch copy: the audit reported both as HIT and exited 1.
 
+Since wave 5 (P3.3b, 2026-12-22) the run-time lengths are members of
+`tn::InitState` and appear as `ini.nuknwn`, `ini.ndim` (or through
+`tn::current_run().init`). The length evaluator strips that member access
+before bounding the name, so `ini.ndim` is evaluated as `MDIM` like the
+former global. Without it the codemod dropped about half of the `array_*`
+calls from the audit (1639 -> 798) and left 383 `db()` calls with an
+unresolved length. Checked on the team A tree: the counts return exactly to
+the wave 4 baseline, and shrinking `average_element_coord[MDIM]` in
+`area.cc` in a scratch copy made the audit report HITs and exit 1.
+
 What it does (pure text analysis, no compiler):
 
 1. Constants: `#define` of `tochnog.h` plus the `#define` of each source

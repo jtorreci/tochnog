@@ -60,3 +60,39 @@ odd/factory/w5-team-c.md
 - WC4: page updated.
 
 ## Log
+
+- coder 2026-12-22 22:25 commit 6a6c2646: P5 std::string pass over `calcul.cc` (85 `strcpy`/`strcat` sites -> std::string post_calcul item labels: `unknown_name`, `outname`, `outname_without_extension`, `str`, `safety_stem`, `force_stem`, `force_comp`) and `input.cc` (37 sites: the reader file names `data_file_base+".run"`, `tn::legacy_long_to_a(icontrol)+".dat"`, gmsh/abaqus/feflow literals, and the abaqus/feflow element type names `str2` become std::string; parser token buffers `str`, `str_tmp`, `str_total`, `tmp_str`, `saved_first_value`, `define_words`, `arithmetic_words`, `initialization_names`, `line`, `eltype` stay `char[]`). `calcul_add_item` now takes `const std::string&`; every `long_to_a` index -> `tn::legacy_long_to_a`. Added `test_calcul_item_names` / `test_input_filename` to `tests/unit/p5_strings_test.cc`; updated `ProjectDocs/manual-developer/string_building.md` (both files, what stays `char[]` and why). Evidence: `g++ -std=gnu++17 -fsyntax-only -iquote .` exit 0 on `calcul.cc`, `input.cc` and the test file; `file` shows ASCII sources / UTF-8 doc (no re-encoding). No gate report is named in this Log yet, so I did not run unit tests or a build (the orchestrator runs the gates).
+  STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w5-team-c-q1` PASS on ef18d1d4 (clean build; audit rc 0, counts unchanged:
+  array_* 1639, db 2478, ok 3507, REVIEW 20, skip 662, unresolved 274). Report:
+  ~/dev/tochnog-factory/reports/w5-team-c-q1.txt. Quick skips suite and unit tests; the full gate runs them. Tester
+  round 1: review WC1-WC4 on `port/integration..HEAD`, with particular care for byte identity of every changed
+  format and every truncation point (item 3); you may compile and run `p5_strings_test` against the gate objects in
+  ~/dev/tochnog-factory/work/w5-team-c-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
+  ~/dev/tochnog-factory/scratch/w5-team-c).
+  STATUS: handed to tester
+
+- tester 2026-12-22 22:35 commit (this entry): round 1 reviewed `port/integration..HEAD` and every production hunk in
+  `6a6c2646^..6a6c2646`; the coder stayed inside the allowed surfaces. Latest gate report named in this Log:
+  `~/dev/tochnog-factory/reports/w5-team-c-q1.txt`, quick GATE PASS at `ef18d1d4` (clean build rc 0, audit rc 0;
+  suite and unit tests skipped). Audit counts are unchanged: array_* 1639, db 2478, geometry 60, get_group_data 161,
+  msf_element_rule 5; REVIEW 20, ok 3507, skip 662, unresolved 274. Independent `g++ -fsyntax-only` checks passed on
+  `calcul.cc`, `input.cc` and `tests/unit/p5_strings_test.cc`; `git diff --check` passed and `file` confirms ASCII
+  sources/tests and UTF-8 documentation. Added complete PRIVEC, TOTAL, PRIVAL/GLOBAL safety and 2D/3D FORCE sequence
+  pins, largest-defined-input runtime filename boundary checks, and a live `db_number` comparison of
+  `str2.c_str()+1` against the former `&str2[1]` for all six converted element names. Corrected the page's stale audit
+  counts to the named quick report. Built the test against `~/dev/tochnog-factory/work/w5-team-c-q1/src` objects in the
+  permitted scratch directory and ran it with the required limits: 207/207 checks passed, 0 failed.
+  Verdicts — WC1 PASS (all converted text building uses `std::string`; every remaining parser/callee-written buffer
+  and `str*` call is covered by the page's reasons); WC2 PASS (legacy integer formatting and every generated suffix
+  stay byte-identical, no converted statement adds truncation, defined-limit filenames are pinned, 207/207); WC3
+  PENDING only for the full gate: focused unit tests and quick audit PASS, but no full gate report is named in this
+  Log, so the complete suite and 2181-input byte comparison remain for the orchestrator; WC4 PASS (the developer page
+  now describes both modules, all retained buffers, tester coverage and the actual quick-audit counts).
+  Risk: none (this tester diff changes only tests and documentation; production byte identity still requires WC3's full gate).
+  STATUS: done
+
+- orchestrator 2026-12-22: full gate `w5-team-c-f1` PASS on 5b19d445 (suite and unit tests pass; output identical on
+  2181 inputs). Report: ~/dev/tochnog-factory/reports/w5-team-c-f1.txt. Merged into `port/integration`.
+  STATUS: merged
