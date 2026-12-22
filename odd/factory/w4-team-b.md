@@ -119,3 +119,21 @@ odd/factory/w4-team-b.md
   in ~/dev/tochnog-factory/work/w4-team-b-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch
   under ~/dev/tochnog-factory/scratch/w4-team-b).
   STATUS: handed to tester
+
+- tester 2026-12-22 19:40 commit adb023d2: reviewed 0ae3a382 on `port/integration..HEAD` and ran the unit tests
+  against the quick-gate objects (~/dev/tochnog-factory/work/w4-team-b-q1/src) the way scripts/unit_tests.sh does.
+  The coder's solver_state_test.cc asserted `map_cache_max==0` after one `db_put(ELEMENT,0)`, but db_put allocates
+  with the MAXIMAL heuristic (index 0 -> max 1, extra slot inactive); fixed to `==1` with an inactive-slot check
+  (`nnol[1]==-1`). Re-ran: solver_state_test passes 62 checks. On this branch alone p3_input_define_test and
+  p3_solver_fallback_test fail with "no active run context": both drive an in-process run without a RunScope, and
+  installing one (team A's surface `tests/unit/*.cc`) makes both pass (verified 17 and 9 checks) — a cross-team
+  dependency, not a team-B defect. Audit rc 0 with unchanged counts (REVIEW 20, ok 3501, skip 662, unresolved 277,
+  same as the quick gate); encoding byte-identical to base on every changed source; `git diff --check` clean.
+  Verdict: WB1 PASS (all listed state moved or deferred with reason; MKL handle/pointers stay process-level,
+  solve_control_start stays a global for its top.cc consumer), WB2 PASS (the SolverState destructors never run at
+  CLI exit, which ends via exit(0); PetscSolver still frees solve_solution at its existing point), WB3 PASS (BiCG
+  partition/summation order and get_group_data freeze/unfreeze pairing byte-identical), WB4 PASS for the team-B test
+  and audit — full gate still to be run by the orchestrator (the only Log gate report is the quick gate
+  w4-team-b-q1: build+audit only, no unit tests/suite/byte gate; the two P3.0 failures belong to team A),
+  WB5 PASS (solver_state.md and the README index entry present).
+  STATUS: done
