@@ -61,3 +61,15 @@ odd/factory/team-b.md
   The canonical build selects `sysposix`; `sysother` and `syssgi` are still selectable in the legacy
   makefile. No code candidate or gate report this round.
   STATUS: blocked: needs print_vt.cc outside the error-exit sites because exception unwinding would flush VTK bytes that the frozen C line leaves buffered
+- orchestrator 2026-12-22 commit (this entry): decision on the blocker above. Keep the command-line behaviour
+  byte-identical by NOT unwinding in command-line mode. Add one fatal-error entry point (for example
+  `[[noreturn]] void tn::fatal(int status)` in `tn_error.h`) and route every error exit through it (`exit_tn_on_error`,
+  `db_error`, the direct `exit(...)` error sites, the worker threads). In command-line mode it calls `exit(status)`
+  exactly as today, so streams and files behave as in the frozen C line. A process-wide switch (for example
+  `tn::set_error_mode(tn::error_mode::throw_exception)`, default `exit_process`) makes it throw `tn::fatal_error`
+  instead; only a future embedding (M19) turns it on, and then partial files may differ, which is acceptable for
+  that new mode. Worker threads: in throw mode a worker stores the exception (`std::exception_ptr`) and the main
+  thread rethrows after the workers join; in exit mode they keep calling `exit()`. Do not edit `print_vt.cc`.
+  Add a C++ unit test in `tests/unit/` that sets throw mode and checks that `tn::fatal` throws with the status,
+  and one that checks the default mode. The P4 `std::thread` part of the unit stays as written.
+  STATUS: decision for round 2
