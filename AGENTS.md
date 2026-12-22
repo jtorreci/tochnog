@@ -32,8 +32,7 @@ feature in `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`:
 
 - When implementing a feature: update its line to `[x]` with the commit
   hash and date, and add a row to the "verification log" table.
-- When deciding NOT to implement a feature: add it to the "Descarte de
-  features" table with the reason, and mention it in the "Differences with
+- When deciding NOT to implement a feature: add it to the "Discarded features" table with the reason, and mention it in the "Differences with
   the Professional version" section of the relevant manual.
 - Every divergence with the Professional (deliberate, known or pending)
   must also be listed in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`.
