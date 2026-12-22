@@ -1,0 +1,104 @@
+# Wave 4, team C: P3.4 serial control and assembly state
+
+Branch `port/w4-team-c`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7f (S4, S7); plan: `ProjectDocs/manual-developer/p3_database_plan.md` (read
+sections 1, 2, 3, 4, 6 and the row of your stage). Line numbers in the plan predate waves 2-3: locate code by name.
+Background from wave 3: `ProjectDocs/manual-developer/run_context.md` (P3.1) and `database_storage.md` (P3.2).
+
+Hard constraint: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate), the CLI keeps its
+stdout, stderr and exit status, `scripts/audit_db_buffers.py` exits 0 with unchanged counts. Tests never read Git
+history or a fixed commit. Work in bounded chunks, commit after each, report progress in the Log.
+
+## Unit
+
+Stage P3.4 (plan 2.2 and 2.3 rows of the files below): serial control flags, snapshots, the RNG sequence and
+serial assembly scratch move into `tn::SerialState` in the new header `serial_state.h`, context member `serial`
+(sub-structs per source file are welcome inside it).
+
+1. Sources: `top.cc` (`step_*`, `timestep_control_entry`, `bounda_rhside_snapshot*`, `first_step_last_icontrol`,
+   `material_state_post_pass`, `warned`), `calcul.cc` (`calcul_modify_*`), `area.cc` (`sen_freeze_*`), `elem.cc`
+   (`node_nel`, `delete_capture_iteration`, `node_lhside`, `node_rhside`, `node_dof_tmp`, `inertia_summed_*`,
+   `node_inertia_materi*`), `general.cc` (`disp_primary_reference`, `groundflow_apply_skip`), `calcul_force.cc`
+   (`pef_vel_prev*` and both `warned_*` sets), `data.cc` (`clone_map`, `clone_map_len` ONLY; `print_mesh_dof_done`
+   belongs to team D), `extrude.cc` (`extruded`), `nonloc.cc` (`nonlocal_softvar_stride`), `math.cc` (`iset`,
+   `gset`, `ix1`, `ix2`, `ix3`, `r`, `iff`), `materi.cc` (`sri_warning_done`), `stress.cc` (`plasti_uncon_*`),
+   `post.cc` (`post_node_in_range`, `post_found_element`, `post_point_search_*`).
+2. RNG: one run-owned sequence, same call order, negative-seed reinitialization unchanged; do not split streams.
+   The characterization test `tests/unit/p3_math_rng_test.cc` must keep passing unchanged (it may need only a
+   `RunScope`).
+3. Pointer workspaces (`node_lhside`, ...) become vectors with identical indexing and identical growth points.
+4. Values read inside parallel loops (`calcul_modify_*`, assembly arrays) are reached through the run installed
+   on each worker; hoist the reference once per function.
+5. Tests: new `tests/unit/serial_state_test.cc` (shared pattern item 8), plus: the RNG sequence of a fresh context
+   equals the known first values, and a second fresh context restarts it.
+6. Page `ProjectDocs/manual-developer/serial_state.md` (inventory: moved, deferred with reason) and README index.
+
+## Shared pattern (all four wave 4 teams)
+
+You cannot see the other three teams, which work in parallel on disjoint files with this same pattern. The
+orchestrator merges the four units.
+
+1. Run state moves into one struct declared in a new header of your unit (named below), inside `namespace tn`.
+   Copy every initializer verbatim from the current definition: a static zero becomes an explicit `= 0` / `{}`,
+   non-zero defaults such as `-YES` or precision 12 stay as written. Member initializers only: no constructor
+   logic, no `reset()`.
+2. `run_context.h`: add exactly one `#include` of your header and one member line to `struct RunContext`, nothing
+   else there (team A also adds the database member). The other teams add their own line at the same place; the
+   orchestrator resolves that merge conflict.
+3. Code reaches the state through `tn::current_run().<member>`. In functions with loops, take
+   `auto &st = tn::current_run().<member>;` once at function entry. Never bind a file-scope or `static` reference or
+   pointer to context state at static-initialization time: it would outlive the run (team A removes exactly this
+   pattern from `database.cc`).
+4. Function-local `static` run flags (`warned`, `announced`, `done`, counters, first-call switches) move too.
+   Immutable tables (`const` / `constexpr`, never written after initialization) stay where they are.
+   `thread_local` per-worker scratch is NOT in this wave (stage P3.5 goes to wave 5): leave it untouched.
+5. A moved global that is declared `extern` in `tochnog.h` and used by a file outside your allowed surfaces stays
+   where it is: list it in your page as "deferred: consumers outside the unit". Never edit files outside your
+   surfaces to chase consumers.
+6. Workers: since P3.1 the pool installs the run context on every worker for the duration of a dispatch, so
+   `tn::current_run()` works inside parallel loops. `tn::current_run()` is fatal when no context is active; unit
+   tests that exercise moved state create a local `tn::RunContext` and install a `tn::RunScope`.
+7. Byte identity: keep evaluation order, the order of calls that consume shared state, and every message schedule
+   (a once-per-run warning still prints exactly once per run).
+8. Unit test (new file named below, auto-discovered by `scripts/unit_tests.sh`): a fresh `RunContext` holds the
+   documented defaults, and two fresh contexts are independent (changing one leaves the other at its defaults).
+9. Checks you may run yourself, one job, AGENTS.md limits: `g++ -std=gnu++17 -fsyntax-only -iquote . <file>.cc`
+   on each file you change (it does not see `#ifdef TN_*` branches; the gate is authoritative). After the
+   orchestrator names a gate report in this Log, you may compile and run your unit tests against the objects in
+   `~/dev/tochnog-factory/work/<label>/src` the way `scripts/unit_tests.sh` does. Never report a test as passing
+   unless you ran it.
+
+## Allowed edit surfaces
+
+top.cc
+calcul.cc
+area.cc
+elem.cc
+general.cc
+calcul_force.cc
+data.cc (clone_map only)
+extrude.cc
+nonloc.cc
+math.cc
+materi.cc
+stress.cc
+post.cc
+serial_state.h
+run_context.h (one include and one member line)
+tochnog.h (declarations of the state you move only; never the record enum)
+tests/unit/serial_state_test.cc
+tests/unit/p3_math_rng_test.cc (only to install a RunScope)
+ProjectDocs/manual-developer/serial_state.md
+ProjectDocs/manual-developer/README.md
+odd/factory/w4-team-c.md
+
+## Acceptance criteria
+
+- WC1: the listed state lives in `tn::SerialState`, or each remaining item is listed as deferred with its reason.
+- WC2: RNG sequence and call order unchanged; the P3.0 RNG test passes unchanged apart from a `RunScope`.
+- WC3: workspaces keep indexing and growth; parallel readers reach the worker's installed run.
+- WC4: unit tests pass; audit exits 0 with unchanged counts; full gate PASS.
+- WC5: page and README index present.
+
+## Log
+

@@ -1,0 +1,96 @@
+# Wave 4, team D: P3.7 print and error-snapshot state
+
+Branch `port/w4-team-d`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7f (S4, S7); plan: `ProjectDocs/manual-developer/p3_database_plan.md` (read
+sections 1, 2, 3, 4, 6 and the row of your stage). Line numbers in the plan predate waves 2-3: locate code by name.
+Background from wave 3: `ProjectDocs/manual-developer/run_context.md` (P3.1) and `database_storage.md` (P3.2).
+
+Hard constraint: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate), the CLI keeps its
+stdout, stderr and exit status, `scripts/audit_db_buffers.py` exits 0 with unchanged counts. Tests never read Git
+history or a fixed commit. Work in bounded chunks, commit after each, report progress in the Log.
+
+## Unit
+
+Stage P3.7 (plan 2.4): print counters, windows and options move into `tn::PrintState` in the new header
+`print_state.h`, context member `print` (sub-structs per print module are welcome inside it).
+
+1. Sources: sequence counters and time/print flags of `print_beam_force_moment.cc`, `print_db.cc`, `print_dl.cc`,
+   `print_fr.cc` (also `frd_yes_*`), `print_gm.cc`, `print_hi.cc` (also `smooth_buf`, `smooth_count`, `smooth_n`,
+   `smooth_buf_init`, ring-buffer order unchanged), `print_interface_stress.cc`, `print_te.cc`, `print_vt.cc`;
+   the `gid_*` option block of `print_gi.cc` (values that never survive one print become a per-print RAII object
+   instead); `data.cc` `print_mesh_dof_done` ONLY (`clone_map` belongs to team C); `miscel.cc`
+   `print_gid_error_file`, `print_gid_error_db_ready`.
+2. `print_db.cc` `intpnt_set_active` becomes an RAII guard that restores the flag on every exit path.
+3. `print_dx.cc` `field_names` and `print_node.cc` `base`, `vind`: automatic locals when no value is observed after
+   the call returns (prove it in the page), otherwise state members.
+4. **Exit handler.** `exit_gid_error_handler` / `exit_gid_error_print` in `miscel.cc` run from glibc `on_exit`,
+   after `main`. On the CLI `std::exit` path the context is still alive; on `main`'s `return error.status` path
+   it is already destroyed. The handler must reach print and database state only through `tn::active_run()` and
+   do nothing when it is null. Check that the CLI error-stop GiD files stay byte-identical (the suite has error-stop
+   cases; the full gate compares them).
+5. The 8 remaining `strcpy` calls listed in `ProjectDocs/manual-developer/string_building.md` (print state, left by
+   wave 3 P5) become `std::string` or `tn::capped` / `tn::format` where the state moves; update that page.
+6. Tests: new `tests/unit/print_state_test.cc` (shared pattern item 8), plus: the `intpnt_set_active` guard
+   restores the flag after an early return.
+7. Page `ProjectDocs/manual-developer/print_state.md` (inventory: moved, deferred with reason) and README index.
+
+## Shared pattern (all four wave 4 teams)
+
+You cannot see the other three teams, which work in parallel on disjoint files with this same pattern. The
+orchestrator merges the four units.
+
+1. Run state moves into one struct declared in a new header of your unit (named below), inside `namespace tn`.
+   Copy every initializer verbatim from the current definition: a static zero becomes an explicit `= 0` / `{}`,
+   non-zero defaults such as `-YES` or precision 12 stay as written. Member initializers only: no constructor
+   logic, no `reset()`.
+2. `run_context.h`: add exactly one `#include` of your header and one member line to `struct RunContext`, nothing
+   else there (team A also adds the database member). The other teams add their own line at the same place; the
+   orchestrator resolves that merge conflict.
+3. Code reaches the state through `tn::current_run().<member>`. In functions with loops, take
+   `auto &st = tn::current_run().<member>;` once at function entry. Never bind a file-scope or `static` reference or
+   pointer to context state at static-initialization time: it would outlive the run (team A removes exactly this
+   pattern from `database.cc`).
+4. Function-local `static` run flags (`warned`, `announced`, `done`, counters, first-call switches) move too.
+   Immutable tables (`const` / `constexpr`, never written after initialization) stay where they are.
+   `thread_local` per-worker scratch is NOT in this wave (stage P3.5 goes to wave 5): leave it untouched.
+5. A moved global that is declared `extern` in `tochnog.h` and used by a file outside your allowed surfaces stays
+   where it is: list it in your page as "deferred: consumers outside the unit". Never edit files outside your
+   surfaces to chase consumers.
+6. Workers: since P3.1 the pool installs the run context on every worker for the duration of a dispatch, so
+   `tn::current_run()` works inside parallel loops. `tn::current_run()` is fatal when no context is active; unit
+   tests that exercise moved state create a local `tn::RunContext` and install a `tn::RunScope`.
+7. Byte identity: keep evaluation order, the order of calls that consume shared state, and every message schedule
+   (a once-per-run warning still prints exactly once per run).
+8. Unit test (new file named below, auto-discovered by `scripts/unit_tests.sh`): a fresh `RunContext` holds the
+   documented defaults, and two fresh contexts are independent (changing one leaves the other at its defaults).
+9. Checks you may run yourself, one job, AGENTS.md limits: `g++ -std=gnu++17 -fsyntax-only -iquote . <file>.cc`
+   on each file you change (it does not see `#ifdef TN_*` branches; the gate is authoritative). After the
+   orchestrator names a gate report in this Log, you may compile and run your unit tests against the objects in
+   `~/dev/tochnog-factory/work/<label>/src` the way `scripts/unit_tests.sh` does. Never report a test as passing
+   unless you ran it.
+
+## Allowed edit surfaces
+
+print_*.cc
+print_state.h
+data.cc (print_mesh_dof_done only)
+miscel.cc (print_gid_error_* and the GiD exit handler only)
+run_context.h (one include and one member line)
+tochnog.h (declarations of the state you move only; never the record enum)
+tests/unit/print_state_test.cc
+ProjectDocs/manual-developer/print_state.md
+ProjectDocs/manual-developer/string_building.md
+ProjectDocs/manual-developer/README.md
+odd/factory/w4-team-d.md
+
+## Acceptance criteria
+
+- WD1: the listed state lives in `tn::PrintState`, or each remaining item is listed as deferred with its reason.
+- WD2: `intpnt_set_active` restored on every exit path; the exit handler reaches state only through
+  `tn::active_run()`.
+- WD3: the 8 wave 3 `strcpy` calls resolved or each justified in `string_building.md`.
+- WD4: unit tests pass; audit exits 0 with unchanged counts; full gate PASS (includes error-stop GiD files).
+- WD5: pages and README index present.
+
+## Log
+

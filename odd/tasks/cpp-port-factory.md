@@ -50,7 +50,12 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7e-b | S4, S7 | Wave 3 team B: P3.1 run context shell (`odd/factory/w3-team-b.md`) | team | done | `196c6d82` |
 | T7e-c | S4, S7 | Wave 3 team C: P3.2 database ownership (`odd/factory/w3-team-c.md`) | team | done | `40953b0f` |
 | T7e-d | S4, S7 | Wave 3 team D: P5 strings in `print*.cc` (`odd/factory/w3-team-d.md`) | team | done | `4ffaab0c` |
-| T7f | S4, S7 | Wave 4: wire `Database` into `RunContext`, P3.3+ stages, P5 in `calcul.cc`/`input.cc` | team | pending | |
+| T7f | S4, S7 | Wave 4: database in `RunContext`, P3.3a, P3.4, P3.6, P3.7; split in T7f-a..d | team | in progress | |
+| T7f-a | S4, S7 | Wave 4 team A: database in the context, P3.3a input state (`odd/factory/w4-team-a.md`) | team | in progress | |
+| T7f-b | S4, S7 | Wave 4 team B: P3.6 solver and derived-cache state (`odd/factory/w4-team-b.md`) | team | in progress | |
+| T7f-c | S4, S7 | Wave 4 team C: P3.4 serial control and assembly state (`odd/factory/w4-team-c.md`) | team | in progress | |
+| T7f-d | S4, S7 | Wave 4 team D: P3.7 print and error-snapshot state (`odd/factory/w4-team-d.md`) | team | in progress | |
+| T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -158,3 +163,13 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   `integration-w3` on `4ffaab0c`: PASS, identical on 2181 inputs. Incident: a hung test of the failed A gate inherited
   the gate's lock fd and blocked the next gates until killed; `gate.sh` now closes fd 9 for every step (`b9aa2adb`).
   Wave 3 spend USD 5.31 nominal (9 runs); total pi-metered USD 21.75. Next: wave 4 (T7f), waiting for the owner.
+- L18 (2026-12-22) Owner: "sí, arrancá la ola 4". Also: the Kimi plan (Allegretto) is a quota plan with no marginal
+  cost (19.17% of the 7-day and 7.67% of the monthly quota used; monthly reset 2027-01-13), so Kimi USD in the budget
+  are nominal; rebalance to DeepSeek if the quota tightens. Wave 4 runs four units on disjoint files with one shared
+  pattern (one state struct per unit in its own header, one member line in `RunContext`, access through
+  `tn::current_run()`, no static-init bindings, `thread_local` scratch untouched): A database in the context plus
+  P3.3a `input.cc`/`range.cc` state, B P3.6 solver and caches, C P3.4 serial control, D P3.7 print state and the GiD
+  exit handler guarded by `tn::active_run()`. The `initia.cc` switch/dof globals (consumers in every file), P3.5
+  worker scratch, P3.8 and P5 in `calcul.cc`/`input.cc` go to wave 5 (T7g). Coders may now syntax-check their files
+  and must not report unrun tests as passing (lesson of wave 3 team A). All six models pinged OK. Models: A Codex /
+  kimi, B kimi / glm-5.4, C qwen4-max / kimi, D glm-5.4 / kimi k3; builders DeepSeek flash.

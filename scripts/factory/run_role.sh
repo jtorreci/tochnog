@@ -42,6 +42,12 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # Model per agent (models tested 2026-12-22, L6, L9 and L13): coder and tester of a
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
+  # Wave 4 (all pinged OK 2026-12-22, L18).
+  4-A-CODER)                     model=openai-codex/gpt-6.1-terra ;;
+  4-B-CODER|4-A-TESTER|4-C-TESTER) model=kimi-coding/k3.1-pro ;;
+  4-C-CODER)                     model=alibaba-openai/qwen4-max ;;
+  4-D-CODER|4-B-TESTER)          model=alibaba-openai/glm-5.4 ;;
+  4-D-TESTER)                    model=kimi-coding/k3 ;;
   # Wave 3 (pinged 2026-12-22, L16; Codex answers again).
   3-B-CODER)                     model=openai-codex/gpt-6.1-terra ;;
   3-C-CODER|3-A-TESTER|3-B-TESTER) model=kimi-coding/k3.1-pro ;;
@@ -65,6 +71,7 @@ PROTOCOL OVERRIDE (newer than RULES.md): never run scripts/factory/gate.sh yours
 gates outside the agents and writes each report path into the team Log; read the latest report named there. \
 Coder: implement, commit, log. Tester: review and add tests, base your verdict on the latest gate report in the Log \
 (if the Log names none, say so). Builder: diagnose the failed gate report named in the Log down to file and line. \
+Never report a test as passing unless you ran it; the unit file says which compile checks you may run yourself. \
 There is no time limit on your run, but do not go silent: when the work is long, add a progress entry to the team \
 Log (what is done, what remains, your estimate). If much remains, commit what is finished and keep going; if little \
 remains, finish it before committing. Always end with your work and your log entry committed on port/$unit \

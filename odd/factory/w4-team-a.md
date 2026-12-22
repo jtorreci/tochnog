@@ -1,0 +1,100 @@
+# Wave 4, team A: wire the database into the run context, and P3.3a input state
+
+Branch `port/w4-team-a`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7f (S4, S7); plan: `ProjectDocs/manual-developer/p3_database_plan.md` (read
+sections 1, 2, 3, 4, 6 and the row of your stage). Line numbers in the plan predate waves 2-3: locate code by name.
+Background from wave 3: `ProjectDocs/manual-developer/run_context.md` (P3.1) and `database_storage.md` (P3.2).
+
+Hard constraint: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate), the CLI keeps its
+stdout, stderr and exit status, `scripts/audit_db_buffers.py` exits 0 with unchanged counts. Tests never read Git
+history or a fixed commit. Work in bounded chunks, commit after each, report progress in the Log.
+
+## Unit
+
+1. **Database in the context.** `struct RunContext` gets a member `Database database;` (include `db_storage.h`).
+   `tn::current_database()` returns `tn::current_run().database`. Remove the file-scope reference bindings at the
+   top of `database.cc` (`auto &dbl_data = tn::current_database().dbl_data;` and the four like it): they bind once at
+   static initialization, which is incompatible with a per-run owner. Replace them with access through the current
+   run, hoisted once per function in loops (shared pattern item 3). The free `db_*` API and every call site keep
+   their signatures.
+2. **Lifetime.** Find every path that reads the database before `main` installs its `RunScope` (static
+   initializers) or after `main` leaves it. Known one: `main` in `tn.cc` returns `error.status` from its `catch`,
+   which destroys the context before the glibc `on_exit` handler `exit_gid_error_handler` (in `miscel.cc`, owned
+   by team D this wave, do NOT edit it) runs. Establish whether the CLI can reach that `catch` (CLI `tn::fatal` uses
+   `std::exit`); write the answer, with evidence, in your page. Do not change CLI exit behaviour.
+3. **InputState (P3.3, first part).** The file-scope parser state of `input.cc` (plan 2.2: `counter_a..d`, define
+   state, `define_words` / `define_strings` / `define_nstring`, include stream and flags,
+   `input_abaqus_switch_global`, arithmetic/conditional state and buffers, `saved_first_value`,
+   `has_saved_first_value`, `mrange_limit/given`, `mstring_limit/given`) and `mrange_run_limit` of `range.cc` move
+   into `tn::InputState` in the new header `input_state.h`, context member `input`. Owned streams and token buffers
+   become RAII members. Parser call order and recursion stay as they are. The `initia.cc` switch and dof-layout
+   globals are NOT in this unit (they have consumers in every file; stage P3.3b in wave 5).
+4. **Tests.** Fix every existing unit test in `tests/unit/` that now needs an active context (install a
+   `RunScope`; change nothing else in it). New `tests/unit/input_state_test.cc` (shared pattern item 8) plus an
+   experimental check: two fresh contexts each get an empty database and fresh input state.
+5. **Pages.** New `ProjectDocs/manual-developer/input_state.md`; update `database_storage.md` and `run_context.md`
+   (database now a context member, the lifetime findings of item 2); README index entry for the new page.
+
+## Shared pattern (all four wave 4 teams)
+
+You cannot see the other three teams, which work in parallel on disjoint files with this same pattern. The
+orchestrator merges the four units.
+
+1. Run state moves into one struct declared in a new header of your unit (named below), inside `namespace tn`.
+   Copy every initializer verbatim from the current definition: a static zero becomes an explicit `= 0` / `{}`,
+   non-zero defaults such as `-YES` or precision 12 stay as written. Member initializers only: no constructor
+   logic, no `reset()`.
+2. `run_context.h`: add exactly one `#include` of your header and one member line to `struct RunContext`, nothing
+   else there (team A also adds the database member). The other teams add their own line at the same place; the
+   orchestrator resolves that merge conflict.
+3. Code reaches the state through `tn::current_run().<member>`. In functions with loops, take
+   `auto &st = tn::current_run().<member>;` once at function entry. Never bind a file-scope or `static` reference or
+   pointer to context state at static-initialization time: it would outlive the run (team A removes exactly this
+   pattern from `database.cc`).
+4. Function-local `static` run flags (`warned`, `announced`, `done`, counters, first-call switches) move too.
+   Immutable tables (`const` / `constexpr`, never written after initialization) stay where they are.
+   `thread_local` per-worker scratch is NOT in this wave (stage P3.5 goes to wave 5): leave it untouched.
+5. A moved global that is declared `extern` in `tochnog.h` and used by a file outside your allowed surfaces stays
+   where it is: list it in your page as "deferred: consumers outside the unit". Never edit files outside your
+   surfaces to chase consumers.
+6. Workers: since P3.1 the pool installs the run context on every worker for the duration of a dispatch, so
+   `tn::current_run()` works inside parallel loops. `tn::current_run()` is fatal when no context is active; unit
+   tests that exercise moved state create a local `tn::RunContext` and install a `tn::RunScope`.
+7. Byte identity: keep evaluation order, the order of calls that consume shared state, and every message schedule
+   (a once-per-run warning still prints exactly once per run).
+8. Unit test (new file named below, auto-discovered by `scripts/unit_tests.sh`): a fresh `RunContext` holds the
+   documented defaults, and two fresh contexts are independent (changing one leaves the other at its defaults).
+9. Checks you may run yourself, one job, AGENTS.md limits: `g++ -std=gnu++17 -fsyntax-only -iquote . <file>.cc`
+   on each file you change (it does not see `#ifdef TN_*` branches; the gate is authoritative). After the
+   orchestrator names a gate report in this Log, you may compile and run your unit tests against the objects in
+   `~/dev/tochnog-factory/work/<label>/src` the way `scripts/unit_tests.sh` does. Never report a test as passing
+   unless you ran it.
+
+## Allowed edit surfaces
+
+database.cc
+db_storage.h
+run_context.h
+run_context.cc
+input.cc
+range.cc
+input_state.h
+tochnog.h (declarations of the state you move only; never the record enum)
+tests/unit/*.cc (new input_state_test.cc; existing tests only to install a RunScope)
+ProjectDocs/manual-developer/input_state.md
+ProjectDocs/manual-developer/database_storage.md
+ProjectDocs/manual-developer/run_context.md
+ProjectDocs/manual-developer/README.md
+odd/factory/w4-team-a.md
+
+## Acceptance criteria
+
+- WA1: `Database` is a `RunContext` member; no file-scope binding to database state remains; free API unchanged.
+- WA2: lifetime question of item 2 answered with evidence in the page; CLI exit behaviour unchanged.
+- WA3: `input.cc` / `range.cc` run state lives in `tn::InputState`, or each remaining item is listed as deferred
+  with its reason.
+- WA4: unit tests (new and fixed) pass; audit exits 0 with unchanged counts; full gate PASS.
+- WA5: pages and README index present.
+
+## Log
+
