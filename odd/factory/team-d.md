@@ -41,3 +41,16 @@ odd/factory/team-d.md
   the pending ones and complete the feasibility study if needed. Commit after EACH document, because a run is cut
   after 15 minutes; write the coder log entry early and update it at the end.
   STATUS: handed to coder (round 4)
+- coder 2026-12-22 12:52 commit (this entry): round 4 inventory. Already translated in a7afd5e6:
+  AUDIT-2025-11-02.md, Audit_mio.md, CORPUS-BASELINE.md, DECISIONES.md, DESIGN-INTERFACES.md,
+  PLAN-LIBRERIAS-FEATURES-2026-08-02.md, PLAN.md, QUALITY-CI.md and VALIDACION-2026-08-02.md. Already English,
+  therefore skipped: AUDIT-ALL-VARIABLES-2026.md, BACKLOG-OPEN-ISSUES.md, CONVERGENCE-CYCLE-REPORT.md,
+  CORPUS-PARSE-INIT-EXAMP2.md, CORPUS-RECONSTRUCTION.md, CORPUS-SOLVER-TIMEOUT.md, CORPUS-STALE-ALIGNMENT.md,
+  CORPUS-STALE-TARGETS.md, DIAG-CONTACT-REFINEMENT.md, DIAG-PHYSICS-MATERIAL-STATE.md, DIAG-SOLVE-MIXTO.md,
+  DIVERGENCES-PROFESSIONAL.md, EMAIL-TO-DEVELOPERS.md, IMPROVEMENT-ANALYSIS.md, KEYWORD-GAP-REPORT.md and
+  VALIDATION-PROFESSIONAL-2-8.md; their verbatim Spanish owner/source quotations must remain unchanged.
+  MILESTONES_MIO.md is explicitly excluded by the unit. Pending translation: SEGUIMIENTO-CONVERGENCIA.md and
+  VALIDACION-PROFESIONAL.md. frontend_feasibility.md already compares five options and will be source-checked.
+  No gate report is named in this Log; no gate was run because this is a documentation-only unit and the protocol
+  override reserves gates for the orchestrator.
+  STATUS: done (round 4 inventory; translations and source check continue in later entries)
