@@ -102,3 +102,8 @@ odd/factory/w4-team-c.md
 
 ## Log
 
+
+- orchestrator 2026-12-22: coder round 1 stopped at 19:05 because the Alibaba token plan quota ran out (provider
+  error, not a code problem). Its uncommitted edits are still in this worktree: review them (`git status`, `git diff`),
+  keep what is right and finish the whole unit. New coder model for round 2.
+  STATUS: handed to coder
