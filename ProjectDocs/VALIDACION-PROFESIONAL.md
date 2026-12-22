@@ -37,10 +37,10 @@ a Markdown table (see §8 for reproduction).
 The two binaries use the SAME layout (verified record by record
 in the `.dbs`):
 
-**2D (9 valores)**:
+**2D (9 values)**:
 `norx_sig nory_sig nors_sig shex_sig shey_sig shes_sig momx_sig momy_sig moms_sig`
 
-**3D (16 valores)**:
+**3D (16 values)**:
 `norx_sig nory_sig norz_sig nors_sig shex_sig shey_sig shez_sig shes_sig
 mom1x_sig mom1y_sig mom1z_sig mom1s_sig mom2x_sig mom2y_sig mom2z_sig mom2s_sig`
 

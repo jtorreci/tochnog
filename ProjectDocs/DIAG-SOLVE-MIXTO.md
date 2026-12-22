@@ -946,11 +946,11 @@ written later — already used the correct formula).
 
 | model | BEFORE | AFTER | Professional |
 |---|---|---|---|
-| gforce7 (2 quad9) | N/V/M 5.0000× | **N 1.0000×, V 1.0000×, M 0.9984×** | EXACTO |
-| gforce7_ref (8 quad9) | N/M/V 1.2500× | **N 1.0000×, V 1.0000×, M 0.9987×** | EXACTO |
-| gforce7q4 (2 quad4) | N/V 1.0000×, M 0.9984× | byte-idéntico | EXACTO |
-| gffq4 (10 quad4) | identidad pL²/8 0.9996 | byte-idéntico | EXACTO |
-| gforce10/13 (hex8 3D) | N 1.0000× (fallback) | **N 1.0000× (ELEMENT_DOF real, sin fallback)** | EXACTO |
+| gforce7 (2 quad9) | N/V/M 5.0000× | **N 1.0000×, V 1.0000×, M 0.9984×** | EXACT |
+| gforce7_ref (8 quad9) | N/M/V 1.2500× | **N 1.0000×, V 1.0000×, M 0.9987×** | EXACT |
+| gforce7q4 (2 quad4) | N/V 1.0000×, M 0.9984× | byte-identical | EXACT |
+| gffq4 (10 quad4) | identity pL²/8 0.9996 | byte-identical | EXACT |
+| gforce10/13 (hex8 3D) | N 1.0000× (fallback) | **N 1.0000× (real ELEMENT_DOF, without fallback)** | EXACT |
 
 The equilibrium check (assembled internal forces from the ELEMENT_DOF
 σ with the corrected kinematics, gforce7): Σ f_elem = -P at the free

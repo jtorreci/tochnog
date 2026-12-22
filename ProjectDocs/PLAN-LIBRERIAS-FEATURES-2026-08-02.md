@@ -496,10 +496,10 @@ warns and continues with CSV). `libsqlite3-dev` is installed on this machine
 
 SQLite schema (normalized by tables, composite key `(node,t)`):
 ```
-primary(node, t, ux.., sigxx.., exx..)     -- variables fijas
-derived(node, t, vmises, tresca, sig1..3)  -- magnitudes C++
-user(node, t, energia, ...)                -- variables Python
-meta(key, value)                           -- malla, unidades, convencion
+primary(node, t, ux.., sigxx.., exx..)     -- fixed variables
+derived(node, t, vmises, tresca, sig1..3)  -- C++ quantities
+user(node, t, energia, ...)                -- Python variables
+meta(key, value)                           -- mesh, units, convention
 ```
 Adding quantities does NOT alter `primary` (separate tables by family; JOIN by
 (node,t) in SQL/pandas).

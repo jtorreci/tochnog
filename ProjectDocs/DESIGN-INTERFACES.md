@@ -143,7 +143,7 @@ element 1 -bar2 101 102
 element_group 1 10
 group_interface 10 -yes
 control_mesh_convert 110 -yes
-control_mesh_convert_element_group 110 0 1   (grupos a un lado de la interfaz)
+control_mesh_convert_element_group 110 0 1   (groups on one side of the interface)
 ```
 
 The user generates a mesh with `-bar2` elements at the interface

@@ -75,3 +75,10 @@ odd/factory/team-d.md
   read-only exploration subagent failed before producing a report, so the source check was completed inline.
   No gate report is named in this Log; no gate was run under the protocol override.
   STATUS: done (front-end feasibility study source check)
+- coder 2026-12-22 13:25 commit (this entry): the all-document inventory found residual Spanish outside quotations
+  in four files previously classified as English. Completed the translations in DESIGN-INTERFACES.md (one input
+  comment), DIAG-SOLVE-MIXTO.md (five result-table rows), PLAN-LIBRERIAS-FEATURES-2026-08-02.md (four schema
+  comments) and VALIDACION-PROFESIONAL.md (two labels). Spanish owner/source quotations were kept verbatim.
+  All four files pass UTF-8 conversion, git diff --check and the mechanical number/path/hash/inline-code/quote
+  comparison against HEAD. No gate report is named in this Log; no gate was run under the protocol override.
+  STATUS: done (residual translations in four top-level documents)
