@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define EPS_DELETE 1.e-12
 #define EPS_ELEMENT_DELETE_FACTOR 1.e-6
@@ -402,7 +403,7 @@ static void mc_element_rule( long int element, long int element_group,
     pri( "Error: control_mesh_cut_geometry is not supported for "
          "axisymmetric groups (the cut force integration is 2D/3D "
          "plane only)." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( name==-BAR2 )
     integration_points = -MINIMAL;
@@ -481,13 +482,13 @@ static void mc_element_internal_forces( long int element, long int name,
          "integration-point stresses for the cut force substitution: "
          "materi_stress in the initia section (and the default "
          "options_element_dof -yes) are required." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   if ( name==-BAR2 || name==-BAR3 ) {
     if ( ndim!=1 ) {
       pri( "Error: bar element in a non-1D mesh_cut." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     npol = ( name==-BAR2 ? 2 : 3 );
   }
@@ -495,7 +496,7 @@ static void mc_element_internal_forces( long int element, long int name,
       !mc_group_interface( element ) ) ) {
     if ( ndim!=2 ) {
       pri( "Error: quad element in a non-2D mesh_cut." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     // quad6 (C131): npol 3 along xi, 2 along eta (npol_eta below)
     npol = ( name==-QUAD4 ? 2 : 3 );
@@ -503,7 +504,7 @@ static void mc_element_internal_forces( long int element, long int name,
   else if ( name==-HEX8 || name==-HEX27 ) {
     if ( ndim!=3 ) {
       pri( "Error: hex element in a non-3D mesh_cut." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     npol = ( name==-HEX8 ? 2 : 3 );
   }
@@ -511,7 +512,7 @@ static void mc_element_internal_forces( long int element, long int name,
     pri( "Error: control_mesh_cut_geometry does not support this "
          "element type in the cut geometry (supported: bar2/bar3, "
          "quad4/quad6/quad9, hex8/hex27)." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   for ( inol=0; inol<nnol; inol++ ) {
@@ -526,7 +527,7 @@ static void mc_element_internal_forces( long int element, long int name,
   if ( !db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
     pri( "Error: control_mesh_cut_geometry found an element without "
          "integration-point records (ELEMENT_INTPNT_DOF)." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   double *edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
 

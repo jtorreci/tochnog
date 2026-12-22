@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <fstream>
 
 #define MCHAR_WORDS 60
@@ -73,7 +74,7 @@ static long int input_word( std::istream &in, char str[], long int in_comment )
     pri( "\nError in input file." );
     pri( "Word too long, it starts with ", str );
     length = MCHAR-1; pri( "maximum allowed length is ", length );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   return 1;
 }
@@ -89,19 +90,19 @@ static long int input_initia_limit( const char *name, long int compiled_max,
   if ( !input_word( cin, str, 0 ) || !string_isinteger( str ) ) {
     pri( "\nError in initialization part." );
     pri( "An integer value is expected after ", name );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   value = atoi( str );
   if ( value<1 ) {
     pri( "\nError in initialization part." );
     pri( "The value should be larger than 0 for ", name );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( value>compiled_max ) {
     cout << "\nError in initialization part: " << name << " " << value
          << " exceeds the compiled maximum " << compiled_max << ".\n";
     cout << "Else, increase " << constant << " and recompile.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   return value;
 }
@@ -114,7 +115,7 @@ static void input_mrange_check( long int length )
   if ( mrange_given && length>mrange_limit ) {
     pri( "\nError: mrange exceeded." );
     pri( "Increase it in the initialisation part." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 }
 
@@ -164,7 +165,7 @@ void input( )
 
   if ( freopen( data_file, "r", stdin ) == NULL ) {
     pri( "\nError: cannot open ", data_file );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
     /* read initialization part */
@@ -174,20 +175,20 @@ void input( )
     nuknwn = npuknwn*nder;
     if ( npuknwn>MPUKNWN ) {
       pri( "\nError: MPUKNWN too small. Increase it in tochnog.h and recompile.\n" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( nuknwn>MUKNWN ) {
       pri( "\nError: MUKNWN too small. Increase it in tochnog.h and recompile.\n" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( nprinc>MPRINC ) {
       pri( "\nError: MPRINC too small. Increase it in tochnog.h and recompile.\n" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     unknown_indx += n * nder;
     if ( !input_word( cin, str, 0 ) ) {
       pri( "\nError in initialization part." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     input_skip_comment( str ); if ( echo ) cout << str << " ";
     // Professional 2026 manual names of initialization records (4.14,
@@ -200,18 +201,18 @@ void input( )
     ninitia++; 
     if ( ninitia>DATA_ITEM_SIZE ) {
       pri( "\nError in initialization part. DATA_ITEM_SIZE too small." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     strcpy(initialization_names[ninitia-1],str);
     n = 0;
     if      ( !strcmp(str,"echo") ) {
       if ( ninitia!=1 ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( !input_word( cin, str_tmp, 0 ) ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       input_skip_comment( str_tmp );
       if ( !strcmp(str_tmp,"-yes") ) {
@@ -222,7 +223,7 @@ void input( )
       else {
         if ( strcmp(str_tmp,"-no") ) {
           pri( "\nError in initialization part." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         initialization_values[ninitia-1] = -NO;
       }
@@ -230,23 +231,23 @@ void input( )
     else if ( !strcmp(str,"number_of_space_dimensions") || !strcmp(str,"ndim")) {
       if ( ninitia!=2 ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( !(cin >> ndim) ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( echo ) cout << ndim;
       initialization_values[ninitia-1] = ndim;
       if ( ndim<=0 || ndim>MDIM ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     else if ( !strcmp(str,"derivatives") ) {
       if ( ninitia!=3 ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       derivatives = 1;
       nder = 1 + ndim + 1;
@@ -361,7 +362,7 @@ void input( )
         pri( "\nError: materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history"
              " cannot be combined with another history initialisation"
              " (materi_history_variables or materi_plasti_*_history)." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       // materi_plasti_diprisco_history (manual Professional 4.18) is
       // the per-model name of materi_history_variables: same mechanism,
@@ -426,7 +427,7 @@ void input( )
       else {
         if ( !(cin >> materi_history_variables) ) {
           pri( "\nError in initialization part." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         assert( materi_history_variables>0 );
         if ( echo ) cout << materi_history_variables;
@@ -450,7 +451,7 @@ void input( )
     else if ( !strcmp(str,"materi_maxwell_stress") ) {
       if ( !(cin >> materi_maxwell_stress) ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       assert( materi_maxwell_stress>0 );
       assert( materi_maxwell_stress<MMAXWELL );
@@ -851,13 +852,13 @@ void input( )
     else if ( !strcmp(str,"number_of_integration_points") ) {
       if ( !(cin >> npointmax) ) {
         pri( "\nError in initialization part." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( echo ) cout << ndim;
     }
     else if ( strcmp(str,"end_initia") ) {
       pri( "\nError in initialization part." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     array_set( &dof_amount[unknown_indx], n, n*nder );
     if ( echo ) cout << "\n";
@@ -865,7 +866,7 @@ void input( )
   nuknwn = npuknwn * nder;
   if ( ndim<0 || ndim>MDIM ) {
     pri( "\nError: number_of_space_dimensions is not correct." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   db_initialize( dof_type, dof_label );
@@ -946,7 +947,7 @@ void input( )
     if ( idat<0 ) {
       pri( "\nError in data part." );
       pri( "I do not know ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
     // data_ignore (manual Professional 6.401): skip every record with
@@ -986,7 +987,7 @@ void input( )
         if ( itmp<0 ) {
           pri( "\nError in data part." );
           pri( "I do not know ", str );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         input_abaqus_switch = -itmp;
       }
@@ -1007,7 +1008,7 @@ void input( )
         if ( itmp<0 ) {
           pri( "\nError in data part." );
           pri( "I do not know ", str );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         input_abaqus_continue = -itmp;
       }
@@ -1029,7 +1030,7 @@ void input( )
         if ( itmp<0 ) {
           pri( "\nError in data part." );
           pri( "I do not know ", str );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         input_feflow_switch = -itmp;
       }
@@ -1050,7 +1051,7 @@ void input( )
         if ( itmp<0 ) {
           pri( "\nError in data part." );
           pri( "I do not know ", str );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         input_gmsh_switch = -itmp;
       }
@@ -1093,7 +1094,7 @@ void input( )
           else {
             pri( "\nError in data part." );
             pri( "Illegal index ", str );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
         }
         else
@@ -1173,7 +1174,7 @@ void input( )
               pri( "group_element_selective_reduced_integration -both was "
                 "removed; use -lambda (elastic, bending-dominated) or "
                 "-volumetric (general) instead." );
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
             // a post_calcul item name (-va0_sig) as the item of a
             // target_item / control_print_node (C139, = Professional)
@@ -1187,7 +1188,7 @@ void input( )
               if ( itmp<0 ) {
                 pri( "\nError in data part." );
                 pri( "I do not know ", str );
-                exit(TN_EXIT_STATUS);
+                tn::fatal(TN_EXIT_STATUS);
               }
               check( itmp, CHECK_USAGE_AND_ERROR );
               ival[iv] = -itmp;
@@ -1213,7 +1214,7 @@ void input( )
                 pri( "I don't know what to do with ", str );
                 if ( db_fixed_length(idat) )
                   pri( "Number of data values expected ", db_data_length(idat) );
-                exit(TN_EXIT_STATUS);
+                tn::fatal(TN_EXIT_STATUS);
               }
               ival[iv] = atoi(str);
             }
@@ -1239,7 +1240,7 @@ void input( )
                   pri( "\n\nError in data part." );
                   pri( "Problem reading ", db_name(idat) );
                   pri( "I don't know what to do with ", str );
-                  exit(TN_EXIT_STATUS);
+                  tn::fatal(TN_EXIT_STATUS);
                 }
               }
               else {
@@ -1248,7 +1249,7 @@ void input( )
                 pri( "I don't know what to do with ", str );
                 if ( db_fixed_length(idat) )
                   pri( "Number of data values expected ", db_data_length(idat) );
-                exit(TN_EXIT_STATUS);
+                tn::fatal(TN_EXIT_STATUS);
               }
             }
             else
@@ -1284,7 +1285,7 @@ void input( )
         pri( "Problem reading ", db_name(idat) );
         pri( "Number of data values expected ", pef_expected );
         pri( "Number of data values found ", length );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
 
@@ -1333,15 +1334,15 @@ void input( )
 
   if ( using_define ) {
     pri( "\n\nError: start_define not closed." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( using_arithmetic ) {
     pri( "\n\nError: start_arithmetic not closed." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( using_if ) {
     pri( "\n\nError: start_if not closed." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   // the records given in the input: candidates for the 3D input of a
@@ -1447,14 +1448,14 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       if ( !input_word( include_file_stream, str, 0 ) ) {
         pri( "\nError in data part." );
         pri( "Unexpected end of include file detected." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     else if ( !input_word( cin, str, 0 ) ) {
       pri( "\nError in data part." );
       pri( "Unexpected end of input detected (internal location a)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
 
@@ -1473,19 +1474,19 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       if ( include_reading ) {
         pri( "\nError in data part." );
         pri( "include files cannot contain an include." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( !input_word( cin, str, 0 ) ) {
         pri( "\nError in data part." );
         pri( "Unexpected end of input detected after include." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( echo ) cout << "\ninclude " << str << "\n";
       include_file_stream.open( str );
       if ( !include_file_stream ) {
         pri( "\nError in data part." );
         pri( "Cannot open include file ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       include_reading = 1;
       goto start_of_input_read_string;
@@ -1497,19 +1498,19 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     if( ndefine==MDEFINE ) {
       cout << "\nError: maximal number of defines is " << MDEFINE << "\n";
       pri( "Increase MDEFINE in input.cc" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( reading_define ) {
       pri( "\nError in data part." );
       pri( "Error detected for define: ", define_words[ndefine] );
       pri( "You cannot start a define inside a define block." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( reading_arithmetic ) {
       pri( "\nError in data part." );
       pri( "Error detected for define: ", define_words[ndefine] );
       pri( "You cannot start a define inside an arithmetic block." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     reading_define = 1;
       // read word
@@ -1517,7 +1518,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       pri( "\nError in data part." );
       pri( "Unexpected end of input (internal location b)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
     input_skip_comment( str );
@@ -1525,12 +1526,12 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     if ( strlen(str)>MCHAR_WORDS-1 ) {
       pri( "Word to long ", str );
       length = MCHAR_WORDS-1; pri( "maximum allowed length is ", length );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( idefine=0; idefine<ndefine; idefine++ ) {
       if ( !strcmp(str,define_words[idefine]) ) {
         pri( "\nDefined word already exists ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     strcpy( define_words[ndefine], str );
@@ -1541,7 +1542,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Unexpected end of input (internal location c)." );
         pri( "Last word read ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       string_convert_to_lower_case( str );
       input_skip_comment( str );
@@ -1549,26 +1550,26 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Error detected for define: ", define_words[ndefine] );
         pri( "You cannot close a start_define with an end_arithmetic." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("start_define",str) ) {
         pri( "\nError in data part." );
         pri( "Error detected for define: ", define_words[ndefine] );
         pri( "You cannot start a define inside a define block." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("start_arithmetic",str) ) {
         pri( "\nError in data part." );
         pri( "Error detected for define: ", define_words[ndefine] );
         pri( "You cannot start an arithmetic inside a define block." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( strcmp("end_define",str) ) {
         if ( echo ) cout << " " << str << " ";
         if ( !strcmp(str,"plus") || !strcmp(str,"minus") ||
            !strcmp(str,"multiply") || !strcmp(str,"divide") ) {
           pri( "\nError in data part. Do you want start_arithmetic ..  end_arithmetic?" );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         istring = define_nstring[ndefine];
         if ( istring==mstring_limit ) {
@@ -1580,7 +1581,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
             pri( "Else, increase mstring in the initialisation part." );
           else
             pri( "Else, increase MSTRING in input.cc and recompile." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         define_strings[ndefine].push_back( str );
         istring++;
@@ -1589,7 +1590,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       else {
         if ( define_nstring[ndefine]==0 ) {
           pri( "\n\nError: no strings defined for define block.\n\n" );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         if ( echo ) cout << "\nend_define\n";
         reading_define = 0;
@@ -1606,20 +1607,20 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       pri( "\nError in data part." );
       pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
       pri( "You cannot start an arithmetic inside a define block." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( reading_arithmetic ) {
       pri( "\nError in data part." );
       pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
       pri( "You cannot start an arithmetic inside an arithmetic block." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     reading_arithmetic = 1;
     if ( !input_word( cin, str, 0 ) ) {
       pri( "\nError in data part." );
       pri( "Unexpected end of input (internal location d)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
     input_skip_comment( str );         
@@ -1627,12 +1628,12 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     if ( strlen(str)>MCHAR_WORDS-1 ) {
       pri( "Word to long ", str );
       length = MCHAR_WORDS-1; pri( "maximum allowed length is ", length );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( iarithmetic=0; iarithmetic<narithmetic; iarithmetic++ ) {
       if ( !strcmp(str,arithmetic_words[iarithmetic]) ) {
         pri( "\nArithmetic word already exists ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     strcpy( arithmetic_words[narithmetic], str );
@@ -1640,7 +1641,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       pri( "\nError in data part." );
       pri( "Unexpected end of input (internal location e)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }            
     string_convert_to_lower_case( str );
     input_skip_comment( str );         
@@ -1657,7 +1658,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Unexpected end of input (internal location f)." );
         pri( "Last word read ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       d = atof(str);
     }
@@ -1667,7 +1668,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Unexpected end of input (internal location g)." );
         pri( "Last word read ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       string_convert_to_lower_case( str );
       input_skip_comment( str );         
@@ -1675,19 +1676,19 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
         pri( "You cannot close a start_arithmetic with an end_define." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("start_define",str) ) {
         pri( "\nError in data part." );
         pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
         pri( "You cannot start a define inside a arithmetic block." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("start_arithmetic",str) ) {
         pri( "\nError in data part." );
         pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
         pri( "You cannot start a arithmetic inside a define block." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("end_arithmetic",str) ) {
         if ( echo ) cout << "\n" << str << "\n";
@@ -1717,7 +1718,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
             if ( !string_isdouble(str) ) {
               pri( "\nError in data part." );
               pri( "I don't know what to do with ", str );
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
             d_new = atof(str);
           }                   
@@ -1730,7 +1731,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
           else {
             if ( !divide ) {
               pri( "Error in arithmetic." );
-              exit(TN_EXIT_STATUS );
+              tn::fatal(TN_EXIT_STATUS);
             }
             d /= d_new;
           }
@@ -1742,7 +1743,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     narithmetic++;                                  
     if ( narithmetic>MARITHMETIC-1 ) {
       pri( "Error: MARITHMETIC in input.cc too small. Increase it." );
-      exit(TN_EXIT_STATUS );
+      tn::fatal(TN_EXIT_STATUS);
     }
     goto start_of_input_read_string;
   }
@@ -1753,7 +1754,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     // word is set to true (start_if) or false (start_if_not).
     if ( using_if ) {
       pri( "Error, start_if cannot be nested." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     using_if = 1;
     using_if_not = ( str[9]=='n' );
@@ -1761,13 +1762,13 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
       pri( "\nError in data part." );
       pri( "Unexpected end of input (internal location g)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     string_convert_to_lower_case( str );
     s = str;
     if ( *s=='(' ) {
       pri( "Error, comment not allowed inside start_if ... end_if" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     found = apply_if = 0;
     for ( idefine=0; idefine<ndefine; idefine++ ) {
@@ -1783,13 +1784,13 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         else {
           pri( "\n\nError, illegal value for ", str );
           pri( "Use either true or false." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
       }
     }
     if ( !found ) {
       pri( "\n\nError, start_if cannot find", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( using_if_not ) apply_if = !apply_if;
     if ( apply_if ) {
@@ -1802,13 +1803,13 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "\nError in data part." );
         pri( "Unexpected end of input (internal location g)." );
         pri( "Last word read ", str );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       string_convert_to_lower_case( str );
       s = str;
       if ( *s=='(' ) {
         pri( "Error, comment not allowed inside start_if ... end_if" );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( strcmp(str,"end_if") && strcmp(str,"end_if_not") ) {
         goto loop_if;
@@ -1911,7 +1912,7 @@ void input_skip_comment( char str[] )
     l = strlen(str);
     if ( cin.eof() ) {
       pri( "\nError in data file. Comment not closed." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<=l-1; i++ ) {
       if ( *(s+i)=='(' ) nleft++;
@@ -1920,7 +1921,7 @@ void input_skip_comment( char str[] )
         if ( i==l-1 ) {
           if ( cin.eof() ) {
             pri( "\nError in data file. Comment not closed." );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
           else {
             input_read_string( 0, str, d, d_is_set );
@@ -1944,7 +1945,7 @@ void input_skip_comment( char str[] )
       pri( "\nError in data part." );
       pri( "Unexpected end of input (internal location h)." );
       pri( "Last word read ", str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     s = str;
     goto loop_comment;
@@ -2072,7 +2073,7 @@ static void input_simple_records( std::istream &in, long int strict,
   if ( strict ) {
     pri( "\nError for control_input detected." );
     cout << "Error detected near: " << str << "\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 }
 
@@ -2218,7 +2219,7 @@ void input_check_required( void )
               pri( "Data item ", -idat );
               pri( "can only be used in combination with ", -jdat );
               pri( "To suppress this checking use CHECK_COMBINATION -NO in the data part" );
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
           }
         }
@@ -2234,7 +2235,7 @@ void input_check_required( void )
     if ( db_active_index( CONTROL_BOUNDA_RELAX, index, VERSION_NORMAL ) &&
          db_active_index( CONTROL_TIMESTEP, index, VERSION_NORMAL ) ) {
       pri( "Error, CONTROL_BOUNDA_RELAX cannot be combined with CONTROL_TIMESTEP. Use another index." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
   }
 }
@@ -2255,7 +2256,7 @@ void input_gmsh_read( void )
   in.open( filename );
   if ( !in ) {
     pri( "Error: cannot open gmsh file ", filename );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   // read MeshFormat section
@@ -2285,7 +2286,7 @@ void input_gmsh_read( void )
     else if ( ieltype==10 ){ elem_data[0] = -QUAD9; nnol = 9; }
     else {
       cout << "Error: gmsh element type " << ieltype << " not supported by tochnog.\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( inol=0; inol<nnol; inol++ ) in >> elem_data[1+inol];
     ntag = 1+nnol;
@@ -2341,7 +2342,7 @@ void input_abaqus_read( void )
   in.open( filename );
   if ( !in ) {
     pri( "Error: cannot open abaqus file ", filename );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   out.open( "tochnog_abaqus.dat" );
 
@@ -2511,7 +2512,7 @@ void input_feflow_read( void )
   in.open( filename );
   if ( !in ) {
     pri( "Error: cannot open feflow file ", filename );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   in_nodes = in_elements = 0;

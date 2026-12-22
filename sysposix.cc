@@ -18,74 +18,103 @@
 */
 
 #include "tochnog.h"
-#include "pthread.h"
+#include "tn_error.h"
 
-pthread_mutex_t mutex;
-long int inext=0;
-pthread_t threads[MTHREAD];
+#include <array>
+#include <condition_variable>
+#include <exception>
+#include <functional>
+#include <mutex>
+#include <thread>
 
-// Persistent thread pool (F6, 2026-12-07). parallel_sys_routine() used to
-// create and join nthread pthreads per call (once per BiCG iteration, per
-// post point, per element sweep): most of the run time of a small model
-// with many threads was spent in the kernel. The workers are now created
-// once and woken per call. Each call still runs the routine once on each
-// of nthread worker threads (never on the main thread), so the work split
-// (parallel_sys_next_of_loop) and the results are those of the old code.
-// The thread_local state of a worker now lives across calls: pol() resets
-// its recovery flags on entry and elem() resets the material point state
-// per element, so no routine depends on a fresh thread.
-static pthread_mutex_t pool_mutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t pool_work = PTHREAD_COND_INITIALIZER;
-static pthread_cond_t pool_done = PTHREAD_COND_INITIALIZER;
-static void (*pool_routine)(void) = NULL;
-static long int pool_size = 0, pool_nrun = 0, pool_remaining = 0,
-  pool_generation = 0, pool_start_generation[MTHREAD];
-// C165 (2026-12-08): set in the worker threads; a parallel_sys_routine()
-// call from inside a worker (exit_tn() -> post() on an input error inside
-// the element loop) runs the routine serially in that worker instead of
-// waiting for itself. pool_serial_depth > 0: its loops get the whole range.
-static thread_local long int pool_in_worker = 0, pool_serial_depth = 0;
+namespace {
 
-static void *pool_worker( void *arg )
+std::mutex data_mutex;
+long int inext = 0;
+thread_local bool data_locked = false;
+thread_local bool in_worker = false;
+thread_local int serial_depth = 0;
 
+// Keep workers across dispatches. A late-starting worker receives the
+// generation before it was created so it cannot miss its first job.
+struct pool_state {
+  std::mutex mutex;
+  std::condition_variable work;
+  std::condition_variable done;
+  std::array<std::thread, MTHREAD> threads;
+  void (*routine)() = nullptr;
+  long int size = 0;
+  long int nrun = 0;
+  long int remaining = 0;
+  unsigned long generation = 0;
+  bool stopping = false;
+  std::exception_ptr failure;
+};
+
+pool_state &pool()
 {
-  long int id = (long int) arg, seen = 0, run = 0;
-  void (*routine)(void) = NULL;
-
-  // the generation before the call that created the worker (written
-  // before pthread_create): the worker runs that call however late it
-  // starts
-  seen = pool_start_generation[id];
-  pool_in_worker = 1;
-  for ( ;; ) {
-    pthread_mutex_lock( &pool_mutex );
-    while ( pool_generation==seen )
-      pthread_cond_wait( &pool_work, &pool_mutex );
-    seen = pool_generation;
-    run = ( id<pool_nrun );
-    routine = pool_routine;
-    pthread_mutex_unlock( &pool_mutex );
-    if ( run ) {
-      routine();
-      pthread_mutex_lock( &pool_mutex );
-      pool_remaining--;
-      if ( pool_remaining==0 ) pthread_cond_signal( &pool_done );
-      pthread_mutex_unlock( &pool_mutex );
-    }
-  }
-  return NULL;
+  // Deliberately process-lifetime, as before: std::exit can run on a
+  // worker and must not destroy live threads or their condition variables.
+  static auto *const state = new pool_state;
+  return *state;
 }
 
-void parallel_sys_initialize( void )
-
+void pool_worker(pool_state &state, long int id, unsigned long seen)
 {
-  pthread_mutex_init( &mutex, NULL );
+  in_worker = true;
+  std::unique_lock<std::mutex> lock(state.mutex);
+  for (;;) {
+    state.work.wait(lock, [&] { return state.stopping || seen != state.generation; });
+    if (state.stopping) return;
+    seen = state.generation;
+    if (id >= state.nrun) continue;
+    const auto routine = state.routine;
+    lock.unlock();
+
+    std::exception_ptr failure;
+    try {
+      routine();
+    }
+    catch (...) {
+      if (tn::get_error_mode() == tn::error_mode::exit_process) std::terminate();
+      // Legacy callers may have thrown between lock and unlock. Release
+      // only this worker's lock so the rest of the dispatch can finish.
+      if (data_locked) parallel_sys_unlock();
+      failure = std::current_exception();
+    }
+
+    lock.lock();
+    if (failure && !state.failure) state.failure = failure;
+    if (--state.remaining == 0) state.done.notify_one();
+  }
+}
+
+void stop_pool(pool_state &state)
+{
+  {
+    std::lock_guard<std::mutex> lock(state.mutex);
+    state.stopping = true;
+  }
+  state.work.notify_all();
+  for (auto &worker : state.threads) {
+    if (worker.joinable()) worker.join();
+  }
+  state.size = 0;
+  state.stopping = false;
+  state.failure = nullptr;
+}
+
+} // namespace
+
+void parallel_sys_initialize( void )
+{
+  // std::mutex is already initialized.
 }
 
 void parallel_sys_lock( void )
-
 {
-  pthread_mutex_lock( &mutex );
+  data_mutex.lock();
+  data_locked = true;
 }
 
 void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
@@ -96,7 +125,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 
   // called directly, outside parallel_sys_routine (a routine that must
   // run serially, e.g. parallel_contact, F6 2026-12-07): the whole range
-  if ( !parallel_active || pool_serial_depth>0 ) {
+  if ( !parallel_active || serial_depth>0 ) {
     nloop = max_loop + 1;
     for ( i=0; i<nloop; i++ ) next_of_loop[i] = i;
     ithread = 0;
@@ -107,7 +136,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 
   parallel_sys_lock();
 
-  inext++; 
+  inext++;
 
   nloop = 1 + max_loop/nthread;
   for ( i=0; i<nloop; i++ ) {
@@ -122,52 +151,61 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 }
 
 void parallel_sys_routine( void (*routine)(void) )
-
 {
-  long int ithread=0, nthread=0, icheck=0, ldum=0;
-
-  if ( pool_in_worker ) {
-    pool_serial_depth++;
-    routine();
-    pool_serial_depth--;
+  if (in_worker) {
+    // During legacy error reporting a nested dispatch must not wait for
+    // itself. Give its loops the entire range in this worker instead.
+    ++serial_depth;
+    try {
+      routine();
+    }
+    catch (...) {
+      --serial_depth;
+      throw;
+    }
+    --serial_depth;
     return;
   }
 
+  auto &state = pool();
   parallel_active = 1;
   inext = -1;
+  try {
+    long int nthread = 0, ldum = 0;
+    db_get(OPTIONS_PROCESSORS, 0, &nthread, ldum);
+    if (nthread < 1) nthread = 1;
+    if (nthread > MTHREAD) nthread = MTHREAD;
 
-  db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
-  if ( nthread<1 ) nthread = 1;
-  if ( nthread>MTHREAD ) nthread = MTHREAD;
-
-  // workers are created on demand and kept (thread ids 0 .. pool_size-1)
-  for ( ithread=pool_size; ithread<nthread; ithread++ ) {
-    pool_start_generation[ithread] = pool_generation;
-    icheck = pthread_create( &threads[ithread], NULL, pool_worker,
-      (void *) ithread );
-    if ( icheck!=0 ) {
-      cout << "Error in creating threads.\n";
-      exit(TN_EXIT_STATUS);
+    std::unique_lock<std::mutex> lock(state.mutex);
+    for (; state.size < nthread; ++state.size) {
+      try {
+        state.threads[state.size] = std::thread(pool_worker, std::ref(state),
+          state.size, state.generation);
+      }
+      catch (...) {
+        cout << "Error in creating threads.\n";
+        tn::fatal(TN_EXIT_STATUS);
+      }
     }
-    pool_size = ithread + 1;
+
+    state.routine = routine;
+    state.nrun = nthread;
+    state.remaining = nthread;
+    ++state.generation;
+    state.work.notify_all();
+    state.done.wait(lock, [&] { return state.remaining == 0; });
+    if (state.failure) std::rethrow_exception(state.failure);
   }
-
-  pthread_mutex_lock( &pool_mutex );
-  pool_routine = routine;
-  pool_nrun = nthread;
-  pool_remaining = nthread;
-  pool_generation++;
-  pthread_cond_broadcast( &pool_work );
-  while ( pool_remaining>0 )
-    pthread_cond_wait( &pool_done, &pool_mutex );
-  pthread_mutex_unlock( &pool_mutex );
-
+  catch (...) {
+    stop_pool(state);
+    parallel_active = 0;
+    throw;
+  }
   parallel_active = 0;
-
 }
 
 void parallel_sys_unlock( void )
-
 {
-  pthread_mutex_unlock( &mutex );
+  data_locked = false;
+  data_mutex.unlock();
 }

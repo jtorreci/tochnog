@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void print_gmv( long int icontrol, long int ival[] )
 
@@ -136,7 +137,7 @@ void print_gmv( long int icontrol, long int ival[] )
     }
     else {
       pri( "Error: illegal element type detected for CONTROL_PRINT_GMV.\n");
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     out << "\n";
   }

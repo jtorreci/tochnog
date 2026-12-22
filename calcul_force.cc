@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // post_calcul -materi_stress -force (manual Professional 6.913): normal
 // force, shear force and moment(s) of isoparametric elements (-quad4,
@@ -125,7 +126,7 @@ void post_calcul_materi_stress_force_validate( void )
   if ( ndim!=2 && ndim!=3 ) {
     pri( "Error: post_calcul -materi_stress -force requires a 2D or 3D "
          "calculation" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   // the integration reads the solved stresses: since LOT 4 the source
@@ -136,14 +137,14 @@ void post_calcul_materi_stress_force_validate( void )
     pri( "Error: post_calcul -materi_stress -force requires materi_stress "
          "in the initia section (the stresses are read from the element "
          "integration points)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( options_element_dof!=-YES ) {
     pri( "Error: post_calcul -materi_stress -force requires "
          "options_element_dof -yes (the default) in the initia section: "
          "the section forces are integrated from the element "
          "integration-point stresses (ELEMENT_INTPNT_DOF)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   // element_group (mandatory)
@@ -152,7 +153,7 @@ void post_calcul_materi_stress_force_validate( void )
     pri( "Error: post_calcul -materi_stress -force requires "
          "post_calcul_materi_stress_force_element_group (the element "
          "groups for which the forces and moments are determined)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
     // C215: the group list keeps its own buffer; the element check below
     // read ELEMENT into it, so after the first target element the list held
@@ -163,7 +164,7 @@ void post_calcul_materi_stress_force_validate( void )
   if ( ngroups<1 ) {
     pri( "Error: post_calcul_materi_stress_force_element_group needs at "
          "least one element group" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
    // the target groups may only contain the isoparametric section
@@ -200,7 +201,7 @@ void post_calcul_materi_stress_force_validate( void )
            strcat( str, str2 );
            strcat( str, " of the target groups is another type" );
            pri( str );
-           exit(TN_EXIT_STATUS);
+           tn::fatal(TN_EXIT_STATUS);
          }
          if ( ndim==3 && name!=-HEX8 && name!=-HEX27 ) {
            char str[256], str2[32];
@@ -210,7 +211,7 @@ void post_calcul_materi_stress_force_validate( void )
            strcat( str, str2 );
            strcat( str, " of the target groups is another type" );
            pri( str );
-           exit(TN_EXIT_STATUS);
+           tn::fatal(TN_EXIT_STATUS);
          }
        }
      }
@@ -226,14 +227,14 @@ void post_calcul_materi_stress_force_validate( void )
     pri( "Error: post_calcul_materi_stress_force_direction_exclude and "
          "post_calcul_materi_stress_force_direction_include are mutually "
          "exclusive (manual Professional 6.913)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( ndim==3 && !has_exclude && !has_include ) {
     pri( "Error: in 3D, post_calcul -materi_stress -force requires either "
          "post_calcul_materi_stress_force_direction_exclude or "
          "post_calcul_materi_stress_force_direction_include (to select the "
          "element sides, manual Professional 6.909/6.911)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   if ( ndim==2 && ( has_exclude || has_include ) ) {
     pri( "Warning: post_calcul_materi_stress_force_direction_* is a 3D "
@@ -272,7 +273,7 @@ void post_calcul_materi_stress_force_validate( void )
       strcat( str, str2 );
       strcat( str, " given" );
       pri( str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
   }
   else {
@@ -280,7 +281,7 @@ void post_calcul_materi_stress_force_validate( void )
       pri( "Error: in 3D, post_calcul -materi_stress -force requires "
            "post_calcul_materi_stress_force_reference_point (one point per "
            "element group, manual Professional 6.914)" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       pri( "Warning: post_calcul -materi_stress -force without "
@@ -305,7 +306,7 @@ void post_calcul_materi_stress_force_validate( void )
       strcat( str, str2 );
       strcat( str, " given)" );
       pri( str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
       value = thickness_switch[i];
@@ -338,7 +339,7 @@ void post_calcul_materi_stress_force_validate( void )
       strcat( str, str2 );
       strcat( str, " given)" );
       pri( str );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
       value = plot_switch[i];
@@ -2283,7 +2284,7 @@ void post_calcul_materi_stress_force( double /*unknown_values*/[],
     pri( "Error: post_calcul -materi_stress -force is a NODAL calculation; "
          "POST_LINE_DOF/POST_POINT_DOF/POST_QUADRILATERAL_DOF records are "
          "not supported (there is no element behind them)" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   nitems = post_calcul_materi_stress_force_items();
@@ -2481,7 +2482,7 @@ void post_element_force_calculate( void )
     else {
       pri( "Error: post_element_force record has an invalid length "
            "for the number of space dimensions, index ", ipef );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
     // the multiply factor (manual 6.934)
@@ -2966,7 +2967,7 @@ void post_element_force_calculate( void )
              "spring2, beam, truss_beam, contact_spring; interface groups "
              "count with no force. Restrict the section "
              "with post_element_force_group or post_element_force_number." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
 
       // C86: the structural element's nodal force (the force it exerts

@@ -22,6 +22,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include "so_linear.h"
 #include <sys/resource.h>
 #include <algorithm>
@@ -643,7 +644,7 @@ void solve( long int task )
 
   if ( SUPERLU_USE && PETSC_USE ) {
     pri( "Error: do not set both of SUPERLU_USE and PETSC_USE to 1" );
-    exit(1);
+    tn::fatal(1);
   }
 
   if ( task==-MATRIX_ITERATIVE_BICG ) {
@@ -653,7 +654,7 @@ void solve( long int task )
   if ( task==-MATRIX_ITERATIVE_PETSC ) {
     if ( !PETSC_USE ) {
       pri( "Error: set PETSC_USE to 1 in tnpetsc.h" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     petsc_solver = 1;
   }
@@ -663,14 +664,14 @@ void solve( long int task )
       pri( "Error: -matrix_superlu is not compiled in this binary: "
         "build with TN_SOLVERS=auto or a list with superlu "
         "(scripts/build_safe.sh), or use build/tochnog-full." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     superlu_solver = 1;
   }
   if ( task==-MATRIX_SUPERLU_DIST ) {
     if ( !SUPERLU_DIST_USE ) {
       pri( "Error: set SUPERLU_DIST_USE to 1 in tnsuplu.h and recompile." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     superlu_solver = 1;
   }
@@ -679,7 +680,7 @@ void solve( long int task )
     if ( !SUPERLU_MT_USE ) 
 	{
       pri( "Error: set SUPERLU_MT_USE to 1 in tnsuplu.h and recompile." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     superlu_solver = 1;
   }
@@ -743,7 +744,7 @@ void solve( long int task )
         "in this binary: run scripts/build_suitesparse.sh and build with "
         "TN_SOLVERS=auto or a list with suitesparse (scripts/build_safe.sh), "
         "or use build/tochnog-full." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( solve_suitesparse_failed ) bicg_solver = 1;
     else assembled_kind = ( task==-MATRIX_CHOLMOD ) ?
@@ -757,7 +758,7 @@ void solve( long int task )
       pri( "Error: -matrix_amgcl is not compiled in this binary: run "
         "scripts/fetch_amgcl.sh and build with TN_SOLVERS=auto or a list "
         "with amgcl (scripts/build_safe.sh), or use build/tochnog-full." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( solve_amgcl_failed ) bicg_solver = 1;
     else assembled_kind = LINEAR_SOLVER_AMGCL;
@@ -1139,7 +1140,7 @@ void solve( long int task )
         pri( "Error: DATA_ITEM_SIZE is too small for NODE_EIGEN." );
         pri( "It should become at least", neigen*nuknwn );
         pri( "Change it in tochnog.h and recompile." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     // storage of the solver (band LU workspace only for the band routes,
@@ -1385,7 +1386,7 @@ void solve( long int task )
             pri( "Error with Lapack direct solver." );
             pri( "Try one of the other solver option:" );
           }
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         succesful = 1;
       }
@@ -1483,7 +1484,7 @@ void solve( long int task )
           pri( "  Linear elements." );
           pri( "  Less elements." );
           pri( "  -matrix_direct for CONTROL_OPTIONS_SOLVER." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         for ( jlocal=0; jlocal<solve_nlocal; jlocal++ ) {
           max = 0.;

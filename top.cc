@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <cerrno>
 #include <fcntl.h>
 #include <sched.h>
@@ -296,7 +297,7 @@ void top( void )
       length );
     if ( options_stabilization==-DYNAMIC ) {
       pri( "Error: sorry -DYNAMIC not implemented yet for OPTIONS_STABILIZATION." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
   }
   else {
@@ -604,7 +605,7 @@ void top( void )
                     iteration_max = timestep_iterations;
                     if ( iteration_max<2 && residue ) {
                       pri( "Error: use  at least 2 iterations with residue." );
-                      exit(TN_EXIT_STATUS);
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                   }
                   else {

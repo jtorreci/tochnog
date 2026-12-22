@@ -1,0 +1,9 @@
+(
+An unknown record in the data section must stop with the parser diagnostic.
+EXPECTED_ERROR: I do not know : no_such_tochnog_keyword
+)
+echo -no
+number_of_space_dimensions 1
+end_initia
+no_such_tochnog_keyword
+end_data

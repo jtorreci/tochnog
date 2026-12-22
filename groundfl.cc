@@ -23,6 +23,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // relative tolerance of the "total pressure reached the limit" test of
 // groundflow_total_pressure_limit (interpolated capped values)
@@ -833,7 +834,7 @@ void groundflow_phreatic_apply( void )
         db_error( GROUNDFLOW_PHREATIC_PROJECT, 0 );
       if ( project==-YES && ndim==3 && level_len>1 ) {
         pri( "Error: groundflow_phreatic_project -yes needs a 2D level line." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -1042,7 +1043,7 @@ void groundflow_phreatic_only_apply( void )
       pri( "has only -groundflow and is not in "
         "groundflow_phreatic_level_multiple_element_group "
         "(groundflow_phreatic_only -yes)." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     db_delete_index( GROUP_TYPE, igroup, VERSION_NORMAL );
     db_put( GROUP_TYPE, igroup, types, nnew );

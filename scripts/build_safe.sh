@@ -2543,6 +2543,7 @@ fi
 #   (the data-word case crashed, rc 139).
 run_ok "$T2026" input_long_comment_word1
 expected_error_ok "$T2026" input_long_word_error1
+expected_error_ok "$T2026" fatal_unknown_keyword_error1
 # F4 T6f ranges (range.cc, Professional user manual "Ranges"): index
 #   -step (old GNU: wrong keyword sign, junk indices), -from a -to a,
 #   two -from/-to blocks, defines inside a range (old raw cin reads);

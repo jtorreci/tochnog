@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define EPS_DET 1.e-10
 
@@ -590,7 +591,7 @@ void matrix_jacobi(double *a, long int n, double d[], double *v, long int *nrot)
 
 	if ( n>10 ) {
 	  pri( "Program error: maximum of n exceeded in jacobi." );
-	  exit(TN_EXIT_STATUS);
+	  tn::fatal(TN_EXIT_STATUS);
 	}
 
 	for (ip=0;ip<n;ip++) {
@@ -664,7 +665,7 @@ void matrix_jacobi(double *a, long int n, double d[], double *v, long int *nrot)
 /*
 	pri( "Error: max. number of iterations in JACOBI exceeded." );
 	pri( "Use smaller time steps." );
-	exit(TN_EXIT_STATUS);
+	tn::fatal(TN_EXIT_STATUS);
 */
 }
 
@@ -814,7 +815,7 @@ double scalar_ran_uniform( int &idum )
   j = (int) 1 + ((97*ix3)/M3);
   if ( j>97 || j<1 ) {
     pri( "Error in random generator." );
-    exit(1);
+    tn::fatal(1);
   }
   temp = r[j];
   r[j] = (ix1+ix2*RM2)*RM1;
@@ -1336,7 +1337,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 		            ImagA(index[i],k)*ImagA(index[i],k);
       if(scale(index[i])==0) {
 	cout<<endl<<" Error in matrix inversion ";
-	exit(0);
+	tn::fatal(0);
       }
       double ratio = MagA/scale(index[i]);
       if( ratio > ratiomax ) {
@@ -1357,7 +1358,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 		           + ImagA(indexJ,k)*ImagA(indexJ,k);
 	  if(denom==0) {
 		cout<<endl<<" Error in matrix inversion ";
-		exit(0);
+		tn::fatal(0);
 	  }
       double RealCoeff = (RealA(index[i],k)*RealA(indexJ,k)
 		               + ImagA(index[i],k)*ImagA(indexJ,k))/denom;
@@ -1385,7 +1386,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 		         + ImagA(index[N],N)*ImagA(index[N],N);
 	if(denom==0) {
 		cout<<endl<<" Error in matrix inversion ";
-		exit(0);
+		tn::fatal(0);
 	}
     RealAinv(N,k) = (RealB(index[N],k)*RealA(index[N],N) 
 		          + ImagB(index[N],k)*ImagA(index[N],N))/denom;
@@ -1404,7 +1405,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 		           + ImagA(index[i],i)*ImagA(index[i],i);
           if(denom==0) {
 		cout<<endl<<" Error in matrix inversion ";
-		exit(0);
+		tn::fatal(0);
 	  }
       RealAinv(i,k) = (RealSum*RealA(index[i],i) 
 		            + ImagSum*ImagA(index[i],i))/denom;

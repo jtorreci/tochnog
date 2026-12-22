@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 
 void change_geometry( long int task, double dtime, double time_current )
@@ -54,7 +55,7 @@ void change_geometry( long int task, double dtime, double time_current )
           user_change_geometry_time( ichange, time_current, val );
         else {
           pri( "Error: CHANGE_GEOMETRY_TIME_USER should be set to -YES" );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         for ( igeom=0; igeom<ngeom; igeom++ ) {
           geometry_name = geometry_entities[igeom*2+0];
@@ -64,7 +65,7 @@ void change_geometry( long int task, double dtime, double time_current )
           // overflow idum)
           if ( geometry_name==-GEOMETRY_LIST ) {
             pri( "Sorry: CHANGE_GEOMETRY not available for GEOMETRY_LIST." );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
           db_get( geometry_name, geometry_index, dval, length );
           if      ( geometry_name==-GEOMETRY_BRICK ) {
@@ -125,7 +126,7 @@ void change_geometry( long int task, double dtime, double time_current )
           }
           else {
             pri( "Sorry: CHANGE_GEOMETRY not available for ", geometry_name );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
           for ( i=0; i<nindex; i++ ) {
             index = indices[i];

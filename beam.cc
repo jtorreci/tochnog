@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define NDOF 3  // number of dof's 2d-beam per node
 #define NNOL 2  // number of nodes 2d-beam
@@ -217,13 +218,13 @@ void beam_2d( long int element, long int element_group, double coord[],
     old_beam_direction, NDIM );
   if ( !array_normalize( old_beam_direction, NDIM ) ) {
      pri( "Error: zero length detected in beam ", element );
-     exit(TN_EXIT_STATUS);
+     tn::fatal(TN_EXIT_STATUS);
   }
   array_subtract( &new_coord[NDIM], &new_coord[0], 
     new_beam_direction, NDIM );
   if ( !array_normalize( new_beam_direction, NDIM ) ) {
      pri( "Error: zero length detected in beam ", element );
-     exit(TN_EXIT_STATUS);
+     tn::fatal(TN_EXIT_STATUS);
   }
   if ( swit ) {
     pri( "old_beam_direction", old_beam_direction, NDIM );

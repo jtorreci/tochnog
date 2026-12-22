@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // C216 (2026-12-21): set the per-element deviation of one distributed
 // value, the pair (data_item_name, data_item_number), of element: the
@@ -314,7 +315,7 @@ void distribute( void )
       // GNU legacy layout: triplets (type, name, number) x N with deltas
       if ( length_control_distribute!=3*length_control_distribute_values ) {
         pri( "Error: lengths of CONTROL_DISTRIBUTE and CONTROL_DISTRIBUTE_VALUES do not match." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       // C216: no global delete of the per-element records; each pair is
       // replaced per element (see distribute_element_set)

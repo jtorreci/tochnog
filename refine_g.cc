@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MSIDE 6
 #define MUL 20
@@ -83,7 +84,7 @@ void refine_globally( long int control_refine_globally[4],
       }
       if ( name==-TRIA3 || name==-TET4 ) {
         pri( "Error: -TRIA3 and -TET4 not available for CONTROL_MESH_REFINE_GLOBALLY.");
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else {
         if      ( name==-BAR2 || name==-QUAD4  || name==-HEX8   ) npol = 2;

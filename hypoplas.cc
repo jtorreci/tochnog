@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define LENGTH_LOWANGLES 10
 #define LENGTH_WOLFERSDORFF 8
@@ -135,7 +136,7 @@ void hypoplasticity( long int element, long int gr,
     if ( order!=-FIRST && order!=-SECOND ) {
       pri( "\nError in data part." );
       pri( "materi_plasti_hypo_substepping_order must be -first or -second." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     hypo_substepping_second = ( order==-SECOND );
   }
@@ -158,7 +159,7 @@ void hypoplasticity( long int element, long int gr,
       if ( hypo_niemunis_nu<=-1. || hypo_niemunis_nu>=0.5 ) {
         pri( "Error: nu in group_materi_plasti_hypo_wolffersdorff_niemunis "
           "should be larger than -1 and smaller than 0.5." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
   }
@@ -172,7 +173,7 @@ void hypoplasticity( long int element, long int gr,
        !hypo_wolfersdorff ) {
     pri( "Error: group_materi_plasti_hypo_strain_isa is only available "
       "with group_materi_plasti_hypo_wolffersdorff." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   if ( hypo_wolfersdorff || hypo_lowangles || hypo_niemunis_visco || 
@@ -181,12 +182,12 @@ void hypoplasticity( long int element, long int gr,
 #if !HYPO_USE
     pri( "Error: HYPO_USE is not set to 1 in tnhypo.h" );
     pri( "Look in tochnog/src/makefile how to compile." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
 #endif
 
     if ( formulation==TOTAL ) {
       pri( "Error: hypoplasticity not available for this group_materi_memory.");
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
     if ( hypo_wolfersdorff || hypo_lowangles || hypo_niemunis_visco ) {
@@ -222,12 +223,12 @@ void hypoplasticity( long int element, long int gr,
       if ( b2<0. ) {
         pri( "Error: phi and nu in group_materi_plasti_hypo_niemunis_visco "
           "give a negative b2 = (1+a^2/3)(1-2nu)/(1+nu)-1." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     if ( materi_history_variables<4 ) {
       pri( "Error: materi_history_variables should be 4 for GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
     use_epi[0] = 0;
@@ -249,7 +250,7 @@ void hypoplasticity( long int element, long int gr,
       epi_chi[0] = hypo_intergranularstrain[4];
       if ( epi_R[0]<=0. ) {
         pri( "Error: R in GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN should be positive." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
 
@@ -267,7 +268,7 @@ void hypoplasticity( long int element, long int gr,
         pri( "Error: group_materi_plasti_hypo_strain_isa needs "
           "materi_strain_intergranular, materi_strain_isa_c and "
           "materi_strain_isa_eacc." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       db_get( GROUP_MATERI_PLASTI_HYPO_STRAIN_ISA, gr, isa, isa_length );
       hypo_isa_on = 1;
@@ -452,12 +453,12 @@ void hypoplasticity( long int element, long int gr,
     if ( materi_history_variables<8 ) {
       pri( "Error: materi_history_variables should be at least 8 for GROUP_MATERI_PLASTI_HYPO_MASIN(_CLAY)." );
       pri( "   hisv[0..5] = intergranular strain, hisv[6] = void ratio e, hisv[7] = sensitivity." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
     if ( formulation==TOTAL ) {
       pri( "Error: hypoplasticity not available for this group_materi_memory.");
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
       // material parameters.  The basic route receives r in props[5]; the
@@ -546,7 +547,7 @@ void hypoplasticity( long int element, long int gr,
         migs_length );
       if ( migs[0]<=0. ) {
         pri( "Error: R in GROUP_MATERI_PLASTI_HYPO_INTERGRANULARSTRAIN should be positive." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       for ( i=0; i<5; i++ ) mprops[10+i] = migs[i];
       mprops[15] = 1.;
@@ -754,7 +755,7 @@ void hypoplasticity( long int element, long int gr,
           mtesting, &merror );
       if ( merror==10 ) {
         pri( "Error: severe error in Masin hypoplasticity." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
 
       // statev -> hisv (only e and s; the delta stays in the epi dof)
@@ -1006,11 +1007,11 @@ void hypoplasticity( long int element, long int gr,
     if ( materi_history_variables<36 ) {
       pri( "Error: materi_history_variables should be at least 36 for GROUP_MATERI_PLASTI_SANISAND." );
       pri( "   hisv[0..5]=alpha, hisv[6]=e, hisv[7..12]=z, hisv[14..19]=alpha_sr." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( formulation==TOTAL ) {
       pri( "Error: hypoplasticity not available for this group_materi_memory.");
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
       // material parameters (19)
@@ -1041,7 +1042,7 @@ void hypoplasticity( long int element, long int gr,
       stesting, &serror );
     if ( serror==10 ) {
       pri( "Error: severe error in SANISAND." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
 
       // statev -> hisv

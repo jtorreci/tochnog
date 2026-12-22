@@ -22,6 +22,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define NTYPE 3
 #define EPS_PRI 1.e-12
@@ -272,7 +273,7 @@ void calculate( void )
               pri( "Error: post_calcul -materi_stress -force is a NODAL "
                    "calculation; POST_LINE_DOF/POST_QUADRILATERAL_DOF "
                    "records are not supported" );
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
           }
         }
@@ -282,7 +283,7 @@ void calculate( void )
       if ( calcul_matrix ) {
         if ( dof_amount[calcul_mat_indx]==MDIM*MDIM ) {
           pri( "Error: POST_CALCUL is not available for non-symmetric matrices" );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
       }
 
@@ -314,7 +315,7 @@ void calculate( void )
                 coord = db_dbl( POST_POINT, ipost, VERSION_NORMAL );
               else {
                 pri( "Not available for groundflow analysis: ", -type_post_dof[itype] );
-                exit(TN_EXIT_STATUS);
+                tn::fatal(TN_EXIT_STATUS);
               }
             }
             else if ( groundflow_static_pressure_active() &&
@@ -680,7 +681,7 @@ void parallel_calcul_node( void )
         length = dof_calcul.size();
         if ( (length+length_result)>db_data_length(NODE_DOF_CALCUL) ) {
           cout << "\nMCALCUL_ITEM too small. Increase it in tochnog.h and recompile.\n";
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         dof_calcul.insert( dof_calcul.end(), result, result+length_result );
         length += length_result;

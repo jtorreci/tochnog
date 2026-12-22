@@ -23,6 +23,7 @@
 */
 
 #include "tochnog.h" 
+#include "tn_error.h"
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -10903,7 +10904,7 @@ long int db( long int idat, long int index, long int *ival,
       pri( "The length is ", db_data_length(data_number) );
       pri( "It should become at least", length );
       pri( "Increase it and recompile." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( db_fixed_length( idat ) && length!=db_data_length(data_number) )
       db_error( idat, index );
@@ -11484,7 +11485,7 @@ void db_error( long int idat, long int index )
   if ( index>=0 && !db_no_index(idat) )
     pri( "Error detected for record ", index );
 
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void area_element_group( long int version )
 
@@ -832,7 +833,7 @@ long int get_group_data( long int idat, long int gr, long int element,
         if ( labs(idat)==labs(data_item_name) ) {
           if ( data_item_number<0 || data_item_number>nvalue-1 ) {
             pri( "Error detected in CONTROL_DISTRIBUTE." );
-            exit(1);
+            tn::fatal(1);
           }
           values[data_item_number] += distribute_values[idistribute];
         }

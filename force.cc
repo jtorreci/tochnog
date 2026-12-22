@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void force_element_volume_set( long int element, long int nnol, 
   long int nodes[], double coord[], double force_element_volume[] )
@@ -338,7 +339,7 @@ void force_point_calculate( void )
       }
       if ( element>max_element ) {
         pri( "Error: force_point not in any element." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       // distribute the force to the nodes of the found element. The
       // record is coord_0..coord_ndim-1 force_0..force_ndim-1 (manual

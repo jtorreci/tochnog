@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 extern "C" 
   int umat_(double *stress, double *statev, double *ddsdde, 
@@ -1906,7 +1907,7 @@ void set_stress( long int element, long int gr,
          n_values!=2*n_visco_names ) {
       pri( "Error: group_materi_plasti_visco_power_value needs two values "
         "{eta p} for each name of group_materi_plasti_visco_power_name." );
-      exit(1);
+      tn::fatal(1);
     }
   }
   // group_materi_plasti_visco_exponential_name / _values (manual
@@ -1924,7 +1925,7 @@ void set_stress( long int element, long int gr,
       pri( "Error: group_materi_plasti_visco_exponential_values needs two "
         "values {gamma alpha} for each name of "
         "group_materi_plasti_visco_exponential_name." );
-      exit(1);
+      tn::fatal(1);
     }
     for ( k=0; k<n_values; k++ ) {
       if ( visco_values[k]<=0. )
@@ -2464,7 +2465,7 @@ void set_stress( long int element, long int gr,
         volumetric_young_order ) ) {
       pri( "Error detected for GROUP_MATERI_ELASTI_VOLUMETRIC_YOUNG_*" );
       pri( "Cannot determine polynomial" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     strain_size = array_size( new_ept, MDIM*MDIM );
     if ( strain_size>volumetric_young_values[length-2] )
@@ -2515,7 +2516,7 @@ void set_stress( long int element, long int gr,
       pri( "\nError detected for camclay plasticity." );
       pri( "Be sure to  specify initial stresses in the NODE_DOF records." );
       pri( "Specify legal camclay data. (Or maybe your calculations diverged)." );
-      exit(1);
+      tn::fatal(1);
     }
     young = 2.*g*(1.+poisson);
     task[1] = -NO;
@@ -2569,12 +2570,12 @@ void set_stress( long int element, long int gr,
     array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
     if ( membrane==-YES ) {
       cout << "\nError: GROUP_MATERI_ELASTI_LADE not available for membrane stress state.\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( get_group_data( GROUP_MATERI_ELASTI_POISSON, gr, element,
         new_unknowns, &poisson, ldum, GET_IF_EXISTS ) ) {
       pri( "GROUP_MATERI_ELASTI_POISSON cannot be used with GROUP_MATERI_ELASTI_LADE." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
   }
 
@@ -2597,7 +2598,7 @@ void set_stress( long int element, long int gr,
     double p0 = old_hisv[1];
     if(p0<=0) {
     	cout<<"error in tskh_elsti"<<endl;
-	exit(1);
+	tn::fatal(1);
     }
     
     double geo_sigm= - ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
@@ -2680,7 +2681,7 @@ void set_stress( long int element, long int gr,
     
     if ( materi_history_variables<2 ) {
       pri( "Error: materi_history_variables should be 2 for GROUP_MATERI_ELASTI_SMALLSTRAIN (G and K for postprocessing)" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     new_hisv[0]=g;	//store for post-processing
     new_hisv[1]=k;
@@ -2703,7 +2704,7 @@ void set_stress( long int element, long int gr,
       if ( membrane==-YES ) {
         pri( "Error: group_materi_elasti_c is not available with "
           "group_materi_membrane -yes." );
-        exit(1);
+        tn::fatal(1);
       }
       array_set( c_dir, 0., MDIM*MDIM );
       c_dir[0] = c_dir[4] = c_dir[8] = 1.;
@@ -2714,7 +2715,7 @@ void set_stress( long int element, long int gr,
           if ( array_null( &c_dir[idim*MDIM], MDIM ) ) {
             pri( "Error: group_materi_elasti_c_direction has a zero "
               "direction." );
-            exit(1);
+            tn::fatal(1);
           }
           array_normalize( &c_dir[idim*MDIM], MDIM );
         }
@@ -2818,7 +2819,7 @@ void set_stress( long int element, long int gr,
       if ( max_plasti_iter_user<1 ) {
         pri( "Error: group_materi_plasti_maximum_iterations / "
           "materi_plasti_maximum_iterations must be at least 1." );
-        exit(1);
+        tn::fatal(1);
       }
       max_iter_visco = max_iter_ep = max_plasti_iter_user;
     }
@@ -2878,7 +2879,7 @@ void set_stress( long int element, long int gr,
 	if((i_points!=-MAXIMAL) && (options_element_dof != -YES)) {
 	    cout<<"You must set 'options_element_dof -yes'"<<endl; 
 	    cout<<"for explicit time integration"<<endl<<endl;
-	    exit(1);
+	    tn::fatal(1);
  	}
 
   	//interface routine to single element program triax (D.Masin@city.ac.uk)
@@ -3530,7 +3531,7 @@ void set_stress( long int element, long int gr,
       if ( f>DBL_MAX/1.e6 ) {
         pri( "Error detected in plasticity." );
         pri( "Maybe too large time steps. Try smaller time steps." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( swit ) {
         pri( "plasti_iter", plasti_iter );
@@ -3740,7 +3741,7 @@ void set_stress( long int element, long int gr,
     if ( residual_factor<=0. ) {
       pri( "Error: group_materi_plasti_residual_stiffness must be "
         "larger than 0." );
-      exit(1);
+      tn::fatal(1);
     }
   }
   if ( !plastic_ip ) residual_factor = 1.;

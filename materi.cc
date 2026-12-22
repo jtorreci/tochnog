@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 static void materi_stress_null( long int element, long int gr,
   double sig[], double ddsdde[] );
@@ -1047,7 +1048,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
               "block of the constitutive matrix must have equal diagonal "
               "and equal off-diagonal entries); use -volumetric for "
               "this group. Element ", element );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
         }
         else {
@@ -2639,7 +2640,7 @@ static void materi_stress_null( long int element, long int gr,
     else if ( c==YZ ) { pair[npair][0] = 1; pair[npair][1] = 2; }
     else {
       pri( "Error: group_materi_stress_null accepts -x -y -z -xy -xz -yz." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     npair++;
   }
@@ -2653,7 +2654,7 @@ static void materi_stress_null( long int element, long int gr,
     for ( i=0; i<MDIM; i++ ) {
       if ( !array_normalize( &frame[i*MDIM], MDIM ) ) {
         pri( "Error: group_materi_stress_null_direction has a zero direction." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
   }

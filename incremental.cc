@@ -35,13 +35,14 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 static void incdrv_error( const char msg[] )
 
 {
   pri( "\nError in incremental_driver." );
   pri( msg );
-  exit( TN_EXIT_STATUS );
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 static void incdrv_error_long( const char msg[], long int val )
@@ -49,7 +50,7 @@ static void incdrv_error_long( const char msg[], long int val )
 {
   pri( "\nError in incremental_driver." );
   pri( msg, val );
-  exit( TN_EXIT_STATUS );
+  tn::fatal(TN_EXIT_STATUS);
 }
 
   // Mohr-Coulomb "direct" yield function on the principal values

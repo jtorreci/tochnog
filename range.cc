@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // Ranges "-ra ... -ra" (Professional user manual "Ranges"): a list of
 // integers, -from a -to b blocks (a<=b) and an optional -step s (s>0) after
@@ -30,7 +31,7 @@ static void range_scan_error( const char *msg, const char *word )
   pri( "\nError in data part." );
   if ( word==NULL ) pri( msg );
   else pri( msg, word );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
   // Next word of an index range through the normal reader (bounded word
@@ -124,12 +125,12 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
       from = ival[j+1];
       if ( ival[j+1]<0 || ival[j+2]!=-TO || ival[j+3]<0 ) {
         pri( "\nError in range, a -from should be followed by a number, -to and a number." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       to = ival[j+3];
       if ( from>to ) {
         pri( "\nError in range, a -from is larger than a -to" );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       j += 4;
       step = 1;
@@ -137,7 +138,7 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
         step = ival[j+1];
         if ( step<=0 ) {
           pri( "\nError in range, a -step should be a number larger than 0." );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         j += 2;
       }
@@ -161,7 +162,7 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
   if ( mrange_run_limit>0 && range_length>mrange_run_limit ) {
     pri( "\nError: mrange exceeded." );
     pri( "Increase it in the initialisation part." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
 }
@@ -174,7 +175,7 @@ void range_test_scan( long int i )
   if ( i>MRANGE-1 ) {
     cout << "\nError: maximum MRANGE in tochnog.h exceeded.\n";
     cout << "\nIncrease it.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
    }
 }            
 
@@ -184,6 +185,6 @@ void range_test_expand( long int i )
   if ( i>MRANGE-1 ) {
     cout << "\nError: maximum range length MRANGE in tochnog.h exceeded.\n";
     cout << "\nIncrease it.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
    }
 }
