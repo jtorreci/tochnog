@@ -433,16 +433,70 @@ def ensure_include(text: str, path: Path) -> str:
     raise CodemodError(f"{path.relative_to(ROOT)}: cannot place run_context.h include")
 
 
-def alias_insertion(text: str, body: FunctionBody) -> tuple[int, int, str]:
-    line_start = text.rfind("\n", 0, body.open) + 1
-    leading = re.match(r"[ \t]*", text[line_start:body.open]).group(0)
+def alias_insertion(
+    text: str,
+    body: FunctionBody,
+    binding_open: int | None = None,
+) -> tuple[int, int, str]:
+    opening = body.open if binding_open is None else binding_open
+    line_start = text.rfind("\n", 0, opening) + 1
+    leading = re.match(r"[ \t]*", text[line_start:opening]).group(0)
     indent = leading + "  "
-    end = body.open
+    end = opening
     if end < len(text) and text[end] not in "\r\n":
         while end < len(text) and text[end] in " \t":
             end += 1
-        return body.open, end, f"\n{indent}{ALIAS}\n{indent}"
-    return body.open, body.open, f"\n{indent}{ALIAS}"
+        return opening, end, f"\n{indent}{ALIAS}\n{indent}"
+    return opening, opening, f"\n{indent}{ALIAS}"
+
+
+def innermost_brace_scope(
+    lexical: list[Token],
+    offset: int,
+) -> tuple[int, int] | None:
+    braces = delimiter_pairs(lexical, "{", "}")
+    candidates = [
+        (lexical[opening].end, lexical[closing].start)
+        for opening, closing in braces.items()
+        if opening < closing and lexical[opening].end <= offset < lexical[closing].start
+    ]
+    return max(candidates, key=lambda scope: scope[0]) if candidates else None
+
+
+def alias_binding_open(
+    masked: str,
+    lexical: list[Token],
+    body: FunctionBody,
+    first_use: int,
+) -> int:
+    """Find the innermost context-guard block that contains this use."""
+    patterns = [
+        r"\btn::RunScope\s+[A-Za-z_]\w*\s*\([^;]*\)\s*;",
+        r"\b(?:tn::)?RunContext\s*\*\s*(?P<run>[A-Za-z_]\w*)\s*=\s*"
+        r"tn::active_run\(\)\s*;\s*if\s*\(\s*(?P=run)\s*==\s*nullptr\s*\)\s*"
+        r"return\s*;",
+    ]
+    candidates: list[tuple[int, int]] = []
+    for pattern in patterns:
+        for match in re.finditer(pattern, masked[body.open:first_use]):
+            scope = innermost_brace_scope(lexical, body.open + match.start())
+            if scope and scope[0] <= first_use < scope[1]:
+                candidates.append((match.end(), scope[0]))
+    return max(candidates)[1] if candidates else body.open
+
+
+def visible_init_alias(
+    masked: str,
+    lexical: list[Token],
+    body: FunctionBody,
+    first_use: int,
+) -> bool:
+    """A valid alias in an enclosing scope is visible; a sibling's is not."""
+    for match in ALIAS_RE.finditer(masked[body.header_start:first_use]):
+        scope = innermost_brace_scope(lexical, body.header_start + match.start())
+        if scope and scope[0] <= first_use < scope[1]:
+            return True
+    return False
 
 
 def scoped_alias_insertion(
@@ -450,6 +504,7 @@ def scoped_alias_insertion(
     masked: str,
     body: FunctionBody,
     first_use: int,
+    binding_open: int,
 ) -> tuple[int, int, str] | None:
     """Place an alias after an existing same-block context guard.
 
@@ -460,7 +515,7 @@ def scoped_alias_insertion(
     applicable guard in the same brace block.
     """
     use_depth = masked.count("{", 0, first_use) - masked.count("}", 0, first_use)
-    prefix = masked[body.open:first_use]
+    prefix = masked[binding_open:first_use]
     candidates: list[re.Match[str]] = []
     patterns = [
         r"\btn::RunScope\s+[A-Za-z_]\w*\s*\([^;]*\)\s*;",
@@ -470,13 +525,13 @@ def scoped_alias_insertion(
     ]
     for pattern in patterns:
         for match in re.finditer(pattern, prefix):
-            end = body.open + match.end()
+            end = binding_open + match.end()
             depth = masked.count("{", 0, end) - masked.count("}", 0, end)
             if depth == use_depth:
                 candidates.append(match)
     if not candidates:
         return None
-    position = body.open + max(candidates, key=lambda match: match.end()).end()
+    position = binding_open + max(candidates, key=lambda match: match.end()).end()
     line_start = text.rfind("\n", 0, position) + 1
     indent = re.match(r"[ \t]*", text[line_start:position]).group(0)
     end = position
@@ -500,8 +555,8 @@ def apply_missing(missing: list[Missing], names: set[str]) -> int:
         bodies = function_bodies(masked, lexical)
         macro_ranges = macro_definition_ranges(text)
         edits: list[tuple[int, int, str]] = []
-        aliases: dict[int, FunctionBody] = {}
-        rewritten_by_body: dict[int, list[int]] = defaultdict(list)
+        aliases: dict[tuple[int, int], FunctionBody] = {}
+        rewritten_by_body: dict[tuple[int, int], list[int]] = defaultdict(list)
 
         for item in items:
             offset = offset_at(text, path, item.line, item.column)
@@ -539,11 +594,12 @@ def apply_missing(missing: list[Missing], names: set[str]) -> int:
                     "be migrated by hand"
                 )
             edits.append((offset, offset + len(item.name), "ini." + item.name))
-            aliases[body.open] = body
-            rewritten_by_body[body.open].append(offset)
+            binding_open = alias_binding_open(masked, lexical, body, offset)
+            key = (body.open, binding_open)
+            aliases[key] = body
+            rewritten_by_body[key].append(offset)
 
-        for open_offset, body in aliases.items():
-            region = text[body.header_start:body.close]
+        for (open_offset, binding_open), body in aliases.items():
             masked_region = masked[body.header_start:body.close]
             # A valid InitState alias and its generated member accesses are
             # rerunnable output.  Any other ini token is still a collision,
@@ -561,7 +617,7 @@ def apply_missing(missing: list[Missing], names: set[str]) -> int:
             ):
                 copied_use = any(
                     lambda_open <= offset < lambda_close
-                    for offset in rewritten_by_body[open_offset]
+                    for offset in rewritten_by_body[(open_offset, binding_open)]
                 )
                 copied_use = copied_use or re.search(
                     r"\bini\s*\.\s*(?:" + "|".join(sorted(map(re.escape, names))) + r")\b",
@@ -573,11 +629,12 @@ def apply_missing(missing: list[Missing], names: set[str]) -> int:
                         f"{path.relative_to(ROOT)}:{line}:{column}: [=] lambda would "
                         "copy InitState through the ini reference; use [&]"
                     )
-            if not ALIAS_RE.search(region):
+            first_use = min(rewritten_by_body[(open_offset, binding_open)])
+            if not visible_init_alias(masked, lexical, body, first_use):
                 insertion = scoped_alias_insertion(
-                    text, masked, body, min(rewritten_by_body[open_offset])
+                    text, masked, body, first_use, binding_open
                 )
-                edits.append(insertion or alias_insertion(text, body))
+                edits.append(insertion or alias_insertion(text, body, binding_open))
 
         # Multiple diagnostics can name one token through different template
         # instantiations.  Deduplicate identical edits before applying them.
