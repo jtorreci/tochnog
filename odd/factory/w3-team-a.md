@@ -55,3 +55,16 @@ odd/factory/w3-team-a.md
   failure, status 23 and 0, diagnostics through the sink, lock released, CLI exit status, nested range).
   They compile (syntax check only: no build objects in this worktree, the gate runs them). Remaining: suite
   cases `p3_dbs_*`/`p3_output_sequence*` with registration, developer page, README index, commits. Estimate: 1-2 h.
+- coder 2026-12-22 16:12 commit a6bb25b8: P3.0 unit complete on the coder side. Commits: 6cf20740 (four unit tests
+  `tests/unit/p3_*.cc`: RNG sequence, in-process `input()` define/arithmetic/conditional/include, in-process first run with
+  the -matrix_pardiso announcements and the forced SuperLU fallback, nested worker failure), 1766dde4 (suite cases
+  `p3_output_sequence1.dat`, `p3_dbs_first_run1.dat` registered with `pv_case` in `scripts/build_safe.sh`), a6bb25b8
+  (developer page `ProjectDocs/manual-developer/p3_characterization.md`, README index, cleanup of the temporary
+  directories). No production file changed (`git diff --stat port/integration` lists only allowed surfaces). No gate
+  report is named in this Log yet; the unit tests were syntax-checked only (no build objects in this worktree), so
+  the quick gate is the first execution of the new unit tests. Tester: look at the exact echo strings of
+  `p3_input_define_test.cc` (define_echo / arithmetic_echo), the in-process driver of
+  `p3_solver_fallback_test.cc` (fork + chdir + initialize/input/top/exit_tn, forced fallback with
+  TN_PARDISO_SUPERLU_MB=16), the sink-write order in `p3_worker_failure_test.cc`, and the `ls`/awk conditions of
+  the two pv_case registrations (file counts assumed from the C99/C146 cases: two steps -> _0000 and _0001).
+  STATUS: done
