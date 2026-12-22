@@ -56,3 +56,6 @@ odd/factory/w3-team-b.md
 
 - coder 2026-12-22 15:56 commit 4744adbc: Inspected the P3 plan and dispatch paths. Implementation and unit coverage remain; estimate 45 minutes. Existing error-path unit tests dispatch without a context, so worker propagation must preserve that legacy case. No gate report is named.
   STATUS: in progress
+
+- coder 2026-12-22 15:59 commit 88016d9c: Added the run context shell, serialized entry guard, CLI scope, worker propagation in the three assigned backends, makefile wiring, unit tests and developer documentation. The test runner discovers the new test automatically. `git diff --cached --check` passed and edited sources remain ASCII. No gate report is named in this Log; no build, unit test or factory gate was run by this agent. The buffer audit timed out at 30 seconds; its result is unknown. Independent verifier admission was unavailable. Tester: inspect guard lifetime, nullable compatibility for existing context-free worker tests, nested dispatch, pool reuse and SGI callback; verify WB1-WB5 against the orchestrator gate reports. Risk: item 4 (concurrency).
+  STATUS: blocked: awaiting orchestrator gate and buffer audit results
