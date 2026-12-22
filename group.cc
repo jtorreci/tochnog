@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void area_element_group( long int version )
@@ -163,12 +164,13 @@ long int group_time_alive( long int element_group, double time_total )
 // 02-08-2026, instead of keeping the old value of the older elements.
 // C96 (2026-12-08): the elements control_input adds enter as a birth in
 // their first step (the step that starts at the time they were added).
-static double *control_input_birth_time = NULL;
-static long int control_input_birth_length = 0;
 
 void element_recovery_birth_control_input( long int element,
   double time_current )
 {
+  auto &st = tn::current_run().solver.group;
+  double *&control_input_birth_time = st.control_input_birth_time;
+  long int &control_input_birth_length = st.control_input_birth_length;
   if ( element<0 ) return;
   if ( element>=control_input_birth_length ) {
     long int new_length = element + 1 + 64, i=0;
@@ -185,6 +187,9 @@ void element_recovery_birth_control_input( long int element,
 
 long int element_recovery_birth( long int element, long int element_group )
 {
+  auto &st = tn::current_run().solver.group;
+  double *&control_input_birth_time = st.control_input_birth_time;
+  long int &control_input_birth_length = st.control_input_birth_length;
   long int ldum=0;
   double time_current=0., dtime=0.;
 
@@ -527,8 +532,6 @@ void area_element_group_sequence( void )
 // element loop (element_print_group_data_values_calculate sets it to the
 // end of the step that starts, the time the element loop of that step
 // uses); unset inside the element loop.
-static int dependency_time_set = 0;
-static double dependency_time = 0.;
 
 // value of row irow of a dependency_diagram (n dof values first) at the
 // dof value tmp: multi linear, constant outside the dof range.
@@ -610,8 +613,6 @@ static long int dependency_geometry_contains( long int idep, long int element )
 // before the parallel element loop and releases them after the join; no
 // thread writes these records inside the loop. Outside a frozen window
 // every call reads the database as before.
-static long int group_data_frozen = 0, group_data_frozen_apply = -YES,
-  group_data_frozen_max_dep = -1;
 
 static void get_group_data_step_values( long int &dependency_apply,
   long int &max_dep )
@@ -631,6 +632,10 @@ static void get_group_data_step_values( long int &dependency_apply,
 void get_group_data_freeze( long int freeze )
 
 {
+  auto &st = tn::current_run().solver.group;
+  long int &group_data_frozen = st.group_data_frozen;
+  long int &group_data_frozen_apply = st.group_data_frozen_apply;
+  long int &group_data_frozen_max_dep = st.group_data_frozen_max_dep;
   if ( freeze ) {
     get_group_data_step_values( group_data_frozen_apply,
       group_data_frozen_max_dep );
@@ -651,6 +656,13 @@ long int get_group_data( long int idat, long int gr, long int element,
     idum[1], element_distribute[DATA_ITEM_SIZE], dof_label[MUKNWN], *dependency_item=NULL;
   double tmp=0., time_current=0., dtime=0.,
     *dependency_diagram=NULL, *node_dof=NULL, *coord=NULL;
+
+  auto &st = tn::current_run().solver.group;
+  int &dependency_time_set = st.dependency_time_set;
+  double &dependency_time = st.dependency_time;
+  long int &group_data_frozen = st.group_data_frozen;
+  long int &group_data_frozen_apply = st.group_data_frozen_apply;
+  long int &group_data_frozen_max_dep = st.group_data_frozen_max_dep;
 
   // dependency_apply (manual Professional 6.125, global) and
   // control_dependency_apply (manual Professional 6.126, per timestep
@@ -991,6 +1003,8 @@ void element_print_group_data_values_calculate( double time_current )
     idat=0, nvalue=0, length=0, ldum=0, i=0,
     items[DATA_ITEM_SIZE], ivalues[DATA_ITEM_SIZE];
   double dvalues[DATA_ITEM_SIZE], values[DATA_ITEM_SIZE];
+  int &dependency_time_set = tn::current_run().solver.group.dependency_time_set;
+  double &dependency_time = tn::current_run().solver.group.dependency_time;
 
   if ( !db_get_if_exists( PRINT_GROUP_DATA, 0, items, nitem ) ) return;
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );

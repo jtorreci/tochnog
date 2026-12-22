@@ -22,6 +22,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "so_linear.h"
 #include <sys/resource.h>
@@ -53,12 +54,9 @@ extern "C"
   long int solve_superlu( double *superlu_A, int *superlu_asub, int *superlu_xa, 
     int superlu_nnz, double solve_b[], long int solve_nlocal, long int nthread );
 
-double *solve_solution;
-
 // The sparse-list assembly of SuperLU / PETSc moved to so_linear.cc
 // (SparseListSolver, 2026-12-07).
 
-#define EPS_MAT 1.e-8
 // C145 (2026-12-03): a direct-solver diagonal below EPS_MAT (a dof without
 // stiffness, e.g. a node shared only by partially deleted elements, whose
 // element matrix is zeroed) is replaced by the time increment, as the
@@ -66,7 +64,6 @@ double *solve_solution;
 // dt 0.05 / 0.1 / 0.2, independent of the Young modulus). EPS_MAT itself
 // gave a 1e8 amplification (vely -8.8e9 against -740). Set at each solve()
 // entry; EPS_MAT when no positive time increment exists.
-static double solve_zero_diagonal = EPS_MAT;
 // C145: the solver equations whose diagonal was regularized in this solve
 // (indexed by the local equation number), and the Professional's update of
 // such a stiffless dof (measured 2026-12-04 on Professional 02-08-2026):
@@ -79,24 +76,23 @@ static double solve_zero_diagonal = EPS_MAT;
 // - in a step in which slow deletion freezes the released load of an element
 //   (delete_capture_iteration, set by elem()) the second iteration does not
 //   change it either.
-static std::vector<char> solve_zero_diagonal_flag;
-static long int solve_zero_diagonal_capture_step = 0;
 extern long int delete_capture_iteration;
+// Deferred to the stage that can edit its consumer in top.cc.
 long int solve_control_start = 0;
-static long int solve_any_previous = 0;
 // C130: the replacement diagonal of a stiffless equation, for the
 // iterative Bi-CG (so_bicg.cc), the same value as the direct solvers
 double solve_zero_diagonal_value( void )
 {
-  return solve_zero_diagonal;
+  return tn::current_run().solver.so.solve_zero_diagonal;
 }
 
 void solve_zero_diagonal_mark( long int ilocal )
 {
+  auto &st = tn::current_run().solver.so;
   if ( ilocal<0 ) return;
-  if ( (long int) solve_zero_diagonal_flag.size()<=ilocal )
-    solve_zero_diagonal_flag.resize( ilocal+1, 0 );
-  solve_zero_diagonal_flag[ilocal] = 1;
+  if ( (long int) st.solve_zero_diagonal_flag.size()<=ilocal )
+    st.solve_zero_diagonal_flag.resize( ilocal+1, 0 );
+  st.solve_zero_diagonal_flag[ilocal] = 1;
 }
 #define EPS_EIGEN 1.e-10
 #define EPS_SOL 1.e15
@@ -197,6 +193,8 @@ static long int solve_band_retry( long int max_node, long int max_element,
     *done=NULL, *node_node=NULL, length=0;
   integer n=0, kl=0, ku=0, ldmat=0, nrhs=1, info=0, *ipiv=NULL;
   double *mat=NULL, *rhs=NULL, *node_lhside=NULL;
+  double &solve_zero_diagonal =
+    tn::current_run().solver.so.solve_zero_diagonal;
 
   if ( solve_nlocal<=0 ) return 0;
 
@@ -408,14 +406,10 @@ static long int disp_primary_gate( long int task )
 // Set after the first failed SuperLU factorization of -matrix_pardiso: the
 // rest of the run uses the Bi-CG directly (a failed dgssv leaks its
 // workspace, so repeated attempts would eat the room left for the Bi-CG).
-static long int solve_pardiso_superlu_failed = 0;
 // -matrix_cholmod / -matrix_umfpack failed once (singular to working
 // precision, out of memory): the Bi-CG solves for the rest of the run
-static long int solve_suitesparse_failed = 0;
 // -matrix_amgcl failed once (no convergence, setup failure): the same
-static long int solve_amgcl_failed = 0;
 // -matrix_pardiso with Intel oneMKL PARDISO (private builds) failed once
-static long int solve_mkl_pardiso_failed = 0;
 static long int solve_proc_kb( const char *file, const char *key )
 
 {
@@ -467,10 +461,12 @@ long int solve_pardiso_memory_guard( struct rlimit &saved )
 // The right-hand side is the original one (solve_b_orig, 1-based); the
 // solution is returned in solve_b. Returns 1 on success, 0 when SuperLU is
 // not compiled in, the matrix does not fit, or the factorization fails.
-static long int solve_superlu_retry_failed = 0;
 static long int solve_superlu_retry( long int max_node, long int max_element,
   long int *element_matrix_unknowns, double *solve_b_orig )
 {
+  auto &st = tn::current_run().solver.so;
+  double &solve_zero_diagonal = st.solve_zero_diagonal;
+  long int &solve_superlu_retry_failed = st.solve_superlu_retry_failed;
 #if ( SUPERLU_USE || SUPERLU_MT_USE || SUPERLU_DIST_USE )
   long int n = solve_nlocal, j=0, k=0, inod=0, ipuknwn=0, nthread=1, ldum=0;
 
@@ -584,6 +580,22 @@ void solve( long int task )
     *element_matrix_second_values=NULL, *node_dof_new=NULL,
     *solve_b_temp=NULL;
   char jobz[10], uplo[10];
+
+  auto &st = tn::current_run().solver.so;
+  double &solve_zero_diagonal = st.solve_zero_diagonal;
+  std::vector<char> &solve_zero_diagonal_flag = st.solve_zero_diagonal_flag;
+  long int &solve_zero_diagonal_capture_step =
+    st.solve_zero_diagonal_capture_step;
+  long int &solve_any_previous = st.solve_any_previous;
+  long int &solve_pardiso_superlu_failed = st.solve_pardiso_superlu_failed;
+  long int &solve_suitesparse_failed = st.solve_suitesparse_failed;
+  long int &solve_amgcl_failed = st.solve_amgcl_failed;
+  long int &solve_mkl_pardiso_failed = st.solve_mkl_pardiso_failed;
+  long int &warned_pardiso = st.warned_pardiso;
+  long int &warned_pardiso_bicg = st.warned_pardiso_bicg;
+  long int &warned_dense = st.warned_dense;
+  long int &solve_iterative_bicg_breakdown =
+    tn::current_run().solver.bicg.solve_iterative_bicg_breakdown;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   if ( max_element<0 ) return;
@@ -713,7 +725,6 @@ void solve( long int task )
 	}
 	else if ( task==-MATRIX_PARDISO )
 	{
-          static long int warned_pardiso = 0;
           if ( SUPERLU_USE && !solve_pardiso_superlu_failed ) {
             if ( !warned_pardiso ) {
               pri( "Warning: -matrix_pardiso is not compiled in the GNU "
@@ -1308,7 +1319,6 @@ void solve( long int task )
     if ( linear_solver!=NULL && linear_solver->kind()!=LINEAR_SOLVER_BICG ) {
       succesful = linear_solver->solve( solve_b );
       if ( !succesful && ( pardiso_superlu || assembled_kind ) ) {
-        static long int warned_pardiso_bicg = 0;
         if ( assembled_kind ) {
           // CHOLMOD / UMFPACK / AMGCL printed why; the Bi-CG from now on
           pri( "  solving with the iterative Bi-CG solver "
@@ -1354,7 +1364,6 @@ void solve( long int task )
       // breakdown diagnostic is printed only when the retries fail.
       if ( !succesful ) {
         long int bicg_breakdown = solve_iterative_bicg_breakdown;
-        static long int warned_dense = 0;
         if ( !warned_dense && !bicg_breakdown ) {
           pri( "Warning: the iterative solver did not converge - "
             "retrying with a direct solver" );

@@ -18,15 +18,12 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include <algorithm>
 
-double *d1, *d2, *p, *Ad1_thread, *Ad2_thread, *p_thread, *residue_thread;
-long int solve_iterative_bicg_use_cg = 0;
 // F4 T6f C74: set by solve_iterative_bicg() when the Bi-CG recurrence broke
 // down (returned 0 from the breakdown exit, solver_bicg_stop -yes); the
 // diagnostics are kept for solve_iterative_bicg_breakdown_report().
-long int solve_iterative_bicg_breakdown = 0;
-static double bicg_breakdown_initial_error = 0., bicg_breakdown_real_residual = 0.;
 #define EPS_dAd 1.e-16
 // FIX A (2026-09-13): scale-relative breakdown test. |d^T A d| is compared
 // against the CURRENT residual energy error = ||residue||^2 instead of the
@@ -58,6 +55,9 @@ double solve_zero_diagonal_value( void );
 static void bicg_zero_diagonal_row( long int i, double *Ad1, double *Ad2,
   double *p_tmp, double *residue )
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
   double zd = solve_zero_diagonal_value(), pp = p[i]*p[i]*zd;
   p_tmp[i] = zd;
   solve_zero_diagonal_mark( i );
@@ -91,17 +91,10 @@ double solve_iterative_bicg_real_residual( double *residue, double norm_b );
 // elimination active (DIAG-SOLVE-MIXTO §16: small systems only), when an
 // entry is not found in the pattern, and with the diagnostic environment
 // variable TN_BICG_EBE set.
-static long int bicg_csr_on = 0;
-static long int *bicg_csr_rowptr = NULL;
-static int *bicg_csr_col = NULL;
-static double *bicg_csr_val = NULL;
-static double *bicg_csr_lhside = NULL;
+
 // 1 for the dofs of a node with NODE_LHSIDE: the element-by-element product
 // adds the right-hand side to the residue in that node loop only
-static double *bicg_csr_bfac = NULL;
-static double *bicg_csr_Ad1 = NULL, *bicg_csr_Ad2 = NULL,
-  *bicg_csr_p_tmp = NULL, *bicg_csr_residue = NULL;
-static long int bicg_csr_nblock = 1;
+
 // F6 (2026-12-07): the CSR products run on the thread pool only when the
 // matrix holds at least BICG_CSR_PARALLEL_NNZ entries. One product is a
 // single pass over the matrix (a few microseconds for a small model) while
@@ -111,7 +104,6 @@ static long int bicg_csr_nblock = 1;
 // block b is run by worker b), so the result is bit-identical to the
 // threaded run with the same number of processors.
 #define BICG_CSR_PARALLEL_NNZ 200000
-static long int bicg_csr_parallel = 0;
 
 // Visit the matrix entries of one element that map to solver dofs, with the
 // same element/group matrix selection as solve_iterative_bicg_element():
@@ -156,6 +148,13 @@ template <class F> static void bicg_csr_visit_element( long int element,
 static void bicg_csr_free( void )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  long int &bicg_csr_on = st.bicg_csr_on;
+  long int *&bicg_csr_rowptr = st.bicg_csr_rowptr;
+  int *&bicg_csr_col = st.bicg_csr_col;
+  double *&bicg_csr_val = st.bicg_csr_val;
+  double *&bicg_csr_lhside = st.bicg_csr_lhside;
+  double *&bicg_csr_bfac = st.bicg_csr_bfac;
   delete[] bicg_csr_rowptr; bicg_csr_rowptr = NULL;
   delete[] bicg_csr_col; bicg_csr_col = NULL;
   delete[] bicg_csr_val; bicg_csr_val = NULL;
@@ -169,6 +168,15 @@ static void bicg_csr_free( void )
 static long int bicg_csr_build( void )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  long int &bicg_csr_on = st.bicg_csr_on;
+  long int *&bicg_csr_rowptr = st.bicg_csr_rowptr;
+  int *&bicg_csr_col = st.bicg_csr_col;
+  double *&bicg_csr_val = st.bicg_csr_val;
+  double *&bicg_csr_lhside = st.bicg_csr_lhside;
+  double *&bicg_csr_bfac = st.bicg_csr_bfac;
+  long int &bicg_csr_nblock = st.bicg_csr_nblock;
+  long int &bicg_csr_parallel = st.bicg_csr_parallel;
   long int n = solve_nlocal, max_element=-1, max_node=-1, element=0,
     inod=0, ipuknwn=0, k=0, nthread=1, ldum=0, ok=1;
 
@@ -335,6 +343,19 @@ static long int bicg_csr_build( void )
 static void bicg_csr_rows( long int iblock, long int ithread )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
+  double *&Ad2_thread = st.Ad2_thread;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
+  long int &bicg_csr_nblock = st.bicg_csr_nblock;
+  long int *&bicg_csr_rowptr = st.bicg_csr_rowptr;
+  int *&bicg_csr_col = st.bicg_csr_col;
+  double *&bicg_csr_val = st.bicg_csr_val;
+  double *&bicg_csr_lhside = st.bicg_csr_lhside;
+  double *&bicg_csr_bfac = st.bicg_csr_bfac;
+  double *&bicg_csr_Ad1 = st.bicg_csr_Ad1;
+  double *&bicg_csr_p_tmp = st.bicg_csr_p_tmp;
+  double *&bicg_csr_residue = st.bicg_csr_residue;
   long int n = solve_nlocal, i=0, k=0;
   long int chunk = ( n + bicg_csr_nblock - 1 ) / bicg_csr_nblock;
   long int i0 = iblock*chunk, i1 = i0 + chunk;
@@ -363,6 +384,8 @@ static void bicg_csr_rows( long int iblock, long int ithread )
 static void parallel_solve_iterative_bicg_csr( void )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  long int &bicg_csr_nblock = st.bicg_csr_nblock;
   long int iloop=0, nloop=0, ithread=0;
 
   std::vector<long int> next_of_loop( bicg_csr_nblock );
@@ -378,6 +401,16 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
   double *residue )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&d2 = st.d2, *&p = st.p;
+  double *&Ad2_thread = st.Ad2_thread;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
+  long int &bicg_csr_nblock = st.bicg_csr_nblock;
+  long int &bicg_csr_parallel = st.bicg_csr_parallel;
+  double *&bicg_csr_lhside = st.bicg_csr_lhside;
+  double *&bicg_csr_Ad1 = st.bicg_csr_Ad1, *&bicg_csr_Ad2 = st.bicg_csr_Ad2;
+  double *&bicg_csr_p_tmp = st.bicg_csr_p_tmp;
+  double *&bicg_csr_residue = st.bicg_csr_residue;
   long int n = solve_nlocal, i=0, ithread=0, nthread=1, ldum=0;
 
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
@@ -416,6 +449,18 @@ long int solve_iterative_bicg( void )
    bicg_error_minimum=1.e-16, size_r1r2=0., initial_error=0., 
    bicg_error=1.e-14, norm_b=0., real_residual=0.,
    *r1=NULL, *r2=NULL, *Ad1=NULL, *Ad2=NULL, *p_tmp=NULL, *residue=NULL;
+
+  auto &st = tn::current_run().solver.bicg;
+  double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
+  double *&Ad1_thread = st.Ad1_thread, *&Ad2_thread = st.Ad2_thread;
+  double *&p_thread = st.p_thread, *&residue_thread = st.residue_thread;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
+  long int &solve_iterative_bicg_breakdown =
+    st.solve_iterative_bicg_breakdown;
+  double &bicg_breakdown_initial_error = st.bicg_breakdown_initial_error;
+  double &bicg_breakdown_real_residual = st.bicg_breakdown_real_residual;
+  long int &bicg_csr_on = st.bicg_csr_on;
+  long int *&bicg_csr_rowptr = st.bicg_csr_rowptr;
 
   swit = set_swit(-1,-1,"solve_iterative_bicg");
   solve_iterative_bicg_breakdown = 0;
@@ -843,6 +888,8 @@ long int solve_iterative_bicg( void )
 double solve_iterative_bicg_real_residual( double *residue, double norm_b )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&p = st.p;
   long int ilocal=0;
   double sum=0., tmp=0.;
 
@@ -962,6 +1009,12 @@ long int solve_iterative_bicg_symmetric( void )
 void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *residue )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
+  double *&Ad1_thread = st.Ad1_thread, *&Ad2_thread = st.Ad2_thread;
+  double *&p_thread = st.p_thread, *&residue_thread = st.residue_thread;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
+  long int &bicg_csr_on = st.bicg_csr_on;
   long int inod=0, max_node=0, ilocal=0, iglobal=0, ipuknwn=0,
     ithread=0, nthread=0, swit=0, ldum=0;
   double *node_lhside=NULL;
@@ -1059,6 +1112,11 @@ void parallel_solve_iterative_bicg_element( void )
 void solve_iterative_bicg_element( long int element, long int ithread )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
+  double *&Ad1_thread = st.Ad1_thread, *&Ad2_thread = st.Ad2_thread;
+  double *&p_thread = st.p_thread, *&residue_thread = st.residue_thread;
+  long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
   long int i=0, iglobal=0, ilocal=0, jglobal=0, jlocal=0,
      indx1=0, indx2=0, element_group=0, ldum=0, element_matrix_values_length=0, 
      use_element_matrix=0, use_group_matrix=0;
@@ -1159,6 +1217,9 @@ void solve_iterative_bicg_element( long int element, long int ithread )
 void solve_iterative_bicg_breakdown_report( void )
 
 {
+  auto &st = tn::current_run().solver.bicg;
+  double &bicg_breakdown_initial_error = st.bicg_breakdown_initial_error;
+  double &bicg_breakdown_real_residual = st.bicg_breakdown_real_residual;
   pri( "" );
   pri( "Error: the iterative solver broke down." );
   pri( "The recurrence collapsed (a scalar product ~ 0 relative to its" );

@@ -97,3 +97,72 @@ odd/factory/w4-team-b.md
 
 ## Log
 
+- coder 2026-12-22 19:23 commit 0ae3a382: moved the P3.6 solver, BiCG/CSR, optional-backend announcements,
+  MPC, map/convection, group, rotate3d and safety-slip state into `tn::SolverState` under `RunContext::solver`;
+  kept `solve_control_start` global for its `top.cc` consumer and kept the MKL handle/function pointers process-local.
+  Added ownership release at context end, preserved existing invalidation/freeze points and BiCG worker partition and
+  summation expressions, and added `solver_state_test.cc` for defaults, context independence, repeated MPC clearing
+  and map free/refill. Added `solver_state.md` and the developer README entry. `g++ -std=gnu++17 -fsyntax-only -iquote .`
+  passed for all eight production sources, the new test and `run_context.cc`; `git diff --check` and encoding checks
+  passed. No unit test, buffer audit, suite or gate was run, and this Log names no gate report yet. The independent
+  explore/writer/verify subagents were unavailable; the tester must independently review the diff, execute the unit
+  tests and use the orchestrator's report for WB4. Focus on optional SuiteSparse/MKL branches, non-owning BiCG views,
+  destructor double-release guards, and WB1-WB5.
+  STATUS: done
+
+
+- orchestrator 2026-12-22: quick gate `w4-team-b-q1` PASS on 5fb549cc (clean build; audit rc 0 with unchanged counts
+  "REVIEW 20, ok 3501, skip 662, unresolved 277"). Report: ~/dev/tochnog-factory/reports/w4-team-b-q1.txt. The quick
+  build has the SuiteSparse/AMGCL/MKL branches the build script enables on this machine; check the report for which.
+  Tester round 1: review WB1-WB5 on `port/integration..HEAD` (release at context end without double release, BiCG
+  partition/summation order, freeze/unfreeze pairing); you may compile and run the unit tests against the gate objects
+  in ~/dev/tochnog-factory/work/w4-team-b-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch
+  under ~/dev/tochnog-factory/scratch/w4-team-b).
+  STATUS: handed to tester
+
+- tester 2026-12-22 19:40 commit adb023d2: reviewed 0ae3a382 on `port/integration..HEAD` and ran the unit tests
+  against the quick-gate objects (~/dev/tochnog-factory/work/w4-team-b-q1/src) the way scripts/unit_tests.sh does.
+  The coder's solver_state_test.cc asserted `map_cache_max==0` after one `db_put(ELEMENT,0)`, but db_put allocates
+  with the MAXIMAL heuristic (index 0 -> max 1, extra slot inactive); fixed to `==1` with an inactive-slot check
+  (`nnol[1]==-1`). Re-ran: solver_state_test passes 62 checks. On this branch alone p3_input_define_test and
+  p3_solver_fallback_test fail with "no active run context": both drive an in-process run without a RunScope, and
+  installing one (team A's surface `tests/unit/*.cc`) makes both pass (verified 17 and 9 checks) — a cross-team
+  dependency, not a team-B defect. Audit rc 0 with unchanged counts (REVIEW 20, ok 3501, skip 662, unresolved 277,
+  same as the quick gate); encoding byte-identical to base on every changed source; `git diff --check` clean.
+  Verdict: WB1 PASS (all listed state moved or deferred with reason; MKL handle/pointers stay process-level,
+  solve_control_start stays a global for its top.cc consumer), WB2 PASS (the SolverState destructors never run at
+  CLI exit, which ends via exit(0); PetscSolver still frees solve_solution at its existing point), WB3 PASS (BiCG
+  partition/summation order and get_group_data freeze/unfreeze pairing byte-identical), WB4 PASS for the team-B test
+  and audit — full gate still to be run by the orchestrator (the only Log gate report is the quick gate
+  w4-team-b-q1: build+audit only, no unit tests/suite/byte gate; the two P3.0 failures belong to team A),
+  WB5 PASS (solver_state.md and the README index entry present).
+  STATUS: done
+
+- orchestrator 2026-12-22: full gate deferred. Team B tester found that the P3.0 in-process tests
+  (`p3_input_define_test`, `p3_solver_fallback_test`) fail on a single wave 4 branch with "no active run context";
+  team A installs the RunScope in those tests. Order: A full gate and merge first, then `port/integration` is merged
+  into this branch and its full gate runs on that merge.
+  STATUS: waiting for team A merge
+
+- orchestrator 2026-12-22: merged `port/integration` (team A, aa70dc0e) into this branch; the only conflict was
+  `run_context.h`, resolved by keeping the database and input members first and this unit's member after them.
+  Full gate `w4-team-b-f1` queued on this merge.
+  STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f1` FAIL at build: unit test `solver_state_test` aborted with "no
+  active run context" because `db_initialize` now needs a context (team A moved the database into it). Seam fix by the
+  orchestrator: one `tn::RunScope` on context `a` before `db_initialize` (test only). Full gate `w4-team-b-f2` queued.
+  STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f2` FAIL at build: unit tests pass (solver_state_test 62 checks), but 6
+  suite checks fail, all `mesh_rotate_*` with rc 1 ("control_mesh_rotate could not start the 3D calculation").
+  Cause: `rotate3d_program_put` aliased the moved `char[PATH_MAX]` member through a `char *`, so
+  `sizeof(rotate3d_program)` became the pointer size and `readlink` truncated the executable path to 7 bytes. Fix by
+  the orchestrator: an array reference (`auto &`) keeps the size. A scan of every wave 4 diff for `sizeof` on a pointer
+  alias of run state found no other case. Full gate `w4-team-b-f3` queued.
+  STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f3` PASS on 37bbec32 (1996 suite checks OK, unit tests pass; output
+  identical on 2181 inputs). Report: ~/dev/tochnog-factory/reports/w4-team-b-f3.txt. WB4 PASS. Merged into
+  `port/integration`.
+  STATUS: merged

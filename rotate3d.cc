@@ -35,6 +35,7 @@
 // an error naming it; nothing is dropped silently.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #ifdef _WIN32
 #include <process.h>
@@ -51,15 +52,12 @@
 
 #define ROTATE3D_EXTENT_TOL 1.e-8
 
-static std::vector<char> rotate3d_given;
 // 2D dof layout (DOF_LABEL / DOF_SCAL_VEC_MAT), loaded by mesh_rotate_to_3d
-static std::vector<long int> r3_label, r3_svm;
-static char rotate3d_file[MCHAR] = "";
-static char rotate3d_program[PATH_MAX] = "";
 
 void rotate3d_program_put( const char *argv0 )
 
 {
+  auto &rotate3d_program = tn::current_run().solver.rotate.rotate3d_program;
   long int n = -1;
 #ifndef _WIN32
   n = (long int) readlink( "/proc/self/exe", rotate3d_program,
@@ -79,6 +77,7 @@ void rotate3d_program_put( const char *argv0 )
 void rotate3d_mark_input( void )
 
 {
+  auto &rotate3d_given = tn::current_run().solver.rotate.rotate3d_given;
   long int idat=0, max=0;
 
   rotate3d_given.assign( MDAT, 0 );
@@ -92,12 +91,15 @@ void rotate3d_mark_input( void )
 long int rotate3d_pending( void )
 
 {
-  return rotate3d_file[0]!='\0';
+  return tn::current_run().solver.rotate.rotate3d_file[0]!='\0';
 }
 
 void rotate3d_exec( void )
 
 {
+  auto &st = tn::current_run().solver.rotate;
+  char *rotate3d_file = st.rotate3d_file;
+  char *rotate3d_program = st.rotate3d_program;
   if ( !rotate3d_pending() ) return;
   ofstream log( "tn.log", ios::app );
   log << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
@@ -146,6 +148,9 @@ static long int name_starts( long int idat, const char *prefix )
 static std::string rotate3d_label( long int label )
 
 {
+  auto &st = tn::current_run().solver.rotate;
+  std::vector<long int> &r3_label = st.r3_label;
+  std::vector<long int> &r3_svm = st.r3_svm;
   long int i=0, found=-1;
   std::string s = db_name( label );
   long int n = s.size();
@@ -192,6 +197,9 @@ static long int tensor_slot( char a, char b )
 static void rotate3d_layout( std::vector<Rotate3dDof> &layout )
 
 {
+  auto &st = tn::current_run().solver.rotate;
+  std::vector<long int> &r3_label = st.r3_label;
+  std::vector<long int> &r3_svm = st.r3_svm;
   long int i=0, j=0, c=0;
 
   layout.clear();
@@ -273,13 +281,6 @@ static double rotate3d_value( const Rotate3dDof &d, const double v[],
 }
 
 // the sweep: copy k of a 2D node at angle k*dt; the axis nodes are shared
-struct Rotate3dSweep {
-  long int nel, ncopy, full, node_offset;
-  double dt, angle;
-  std::vector<char> on_axis;
-};
-static Rotate3dSweep r3s;
-static long int r3_geometry_next = 0;
 
 // geometry entities (they select nodes; resolved on the 2D mesh) and the
 // geometry records that only change which nodes an entity selects (they are
@@ -332,6 +333,7 @@ static long int r3_is_force( long int idat )
 static long int r3_node_k( long int n, long int kk )
 
 {
+  auto &r3s = tn::current_run().solver.rotate.r3s;
   if ( r3s.on_axis[n] ) return n;
   if ( r3s.full && kk==r3s.nel ) kk = 0;
   return n + kk*r3s.node_offset;
@@ -342,6 +344,7 @@ static void r3_swept( const std::vector<long int> &nodes2d,
   std::vector<long int> &nodes3d )
 
 {
+  auto &r3s = tn::current_run().solver.rotate.r3s;
   nodes3d.clear();
   for ( long int kk=0; kk<=r3s.ncopy; kk++ )
     for ( size_t j=0; j<nodes2d.size(); j++ )
@@ -373,6 +376,8 @@ static void r3_geometry_lists( ofstream &out, const std::vector<long int> &nodes
   std::vector<long int> &lists )
 
 {
+  long int &r3_geometry_next =
+    tn::current_run().solver.rotate.r3_geometry_next;
   lists.clear();
   for ( size_t j=0; j<nodes3d.size(); j+=DATA_ITEM_SIZE ) {
     long int index = r3_geometry_next++;
@@ -390,6 +395,8 @@ static long int r3_geometry_reference( ofstream &out, long int idat,
   long int entity[] )
 
 {
+  long int &r3_geometry_next =
+    tn::current_run().solver.rotate.r3_geometry_next;
   std::vector<long int> nodes2d, nodes3d, lists;
   r3_geometry_nodes( entity, nodes2d );
   r3_swept( nodes2d, nodes3d );
@@ -499,6 +506,7 @@ static long int rotate3d_untranslated( long int idat )
 static void r3_write_load( ofstream &out, long int idat )
 
 {
+  auto &r3_svm = tn::current_run().solver.rotate.r3_svm;
   long int index=0, max=0, l=0, j=0, ldum=0;
 
   std::vector<long int> princ( nuknwn>0 ? nuknwn : 1, -1 );
@@ -618,6 +626,10 @@ static void r3_write_bounda( ofstream &out, long int &next,
 static void rotate3d_boundary( ofstream &out )
 
 {
+  auto &st = tn::current_run().solver.rotate;
+  auto &r3s = st.r3s;
+  std::vector<long int> &r3_label = st.r3_label;
+  std::vector<long int> &r3_svm = st.r3_svm;
   long int item=0, iboun=0, max=0, length=0, iu_start=0, j=0, next=0,
     nmpc=0, max_node=0;
   std::vector<char> inplane;   // 3D node with both in-plane velocities set
@@ -880,6 +892,13 @@ void mesh_rotate_to_3d( long int icontrol )
     node_offset=0, elem_offset=0, idat=0, nfallback=0;
   double angle=360., co[MDIM], extent=0., tol=0.;
   char main_file[MCHAR], mesh_file[MCHAR];
+  auto &st = tn::current_run().solver.rotate;
+  auto &r3s = st.r3s;
+  long int &r3_geometry_next = st.r3_geometry_next;
+  std::vector<char> &rotate3d_given = st.rotate3d_given;
+  std::vector<long int> &r3_label = st.r3_label;
+  std::vector<long int> &r3_svm = st.r3_svm;
+  char *rotate3d_file = st.rotate3d_file;
 
   if ( ndim!=2 )
     rotate3d_error( "the 2D to 3D sweep needs number_of_space_dimensions 2",

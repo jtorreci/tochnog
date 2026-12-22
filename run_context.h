@@ -5,6 +5,7 @@
 #include "input_state.h"
 #include "serial_state.h"
 #include "print_state.h"
+#include "solver_state.h"
 
 namespace tn {
 
@@ -14,6 +15,7 @@ struct RunContext {
   InputState input;
   SerialState serial;
   PrintState print;
+  SolverState solver;
 };
 
 // Installs a context only on this thread; nested scopes restore their caller.

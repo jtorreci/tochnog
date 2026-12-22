@@ -22,6 +22,7 @@
 // with the same storage, entry order, messages and exits.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "so_linear.h"
 #include <algorithm>
@@ -36,8 +37,6 @@ extern "C"
 extern "C"
   long int solve_superlu( double *superlu_A, int *superlu_asub, int *superlu_xa,
     int superlu_nnz, double solve_b[], long int solve_nlocal, long int nthread );
-
-extern double *solve_solution;
 
 #define INITIAL_SIZE_LIST 100
 
@@ -262,12 +261,14 @@ class PetscSolver : public SparseListSolver {
   explicit PetscSolver( long int icontrol )
     : SparseListSolver( 0 ), icontrol_(icontrol) {}
   ~PetscSolver() {
+    double *&solve_solution = tn::current_run().solver.so.solve_solution;
     if ( solve_solution!=NULL ) delete[] solve_solution;
     solve_solution = NULL;
   }
   long int kind() const { return LINEAR_SOLVER_PETSC; }
   const char *name() const { return "PETSc"; }
   void setup( long int n, long int band ) {
+    double *&solve_solution = tn::current_run().solver.so.solve_solution;
     solve_solution = get_new<double>( n );
     array_set( solve_solution, 0., n );
     SparseListSolver::setup( n, band );
@@ -294,7 +295,7 @@ class PetscSolver : public SparseListSolver {
     succesful = solve_iterative_petsc( value_, b, n_,
       nnz_, member_, ksptype, pctype, mg, iter );
 #endif
-    array_move( solve_solution, b, n_ );
+    array_move( tn::current_run().solver.so.solve_solution, b, n_ );
     length = 1;
     db_put( GLOBAL_SOLVER_ITERATIONS, 0, &iter, length );
     return succesful;
@@ -340,28 +341,7 @@ class PetscSolver : public SparseListSolver {
 #define SS_EPS_SYMMETRY 1.e-8
 #define SS_RCOND_MIN DBL_EPSILON
 
-namespace {
-
-struct SuiteSparseState {
-  int64_t n;
-  std::vector<int64_t> Ap, Ai;      // pattern of the last analysis
-  cholmod_common c;
-  int c_started;
-  cholmod_factor *L;                // CHOLMOD symbolic (+ numeric) factor
-  void *symbolic;                   // UMFPACK symbolic analysis
-  int cholmod_rejected;             // sticky: use UMFPACK for the run
-  SuiteSparseState() : n(-1), c_started(0), L(NULL), symbolic(NULL),
-    cholmod_rejected(0) {}
-  void forget_analysis() {
-    if ( L ) cholmod_l_free_factor( &L, &c );
-    if ( symbolic ) umfpack_dl_free_symbolic( &symbolic );
-    n = -1; Ap.clear(); Ai.clear();
-  }
-};
-
-SuiteSparseState ss_state;
-
-}
+using SuiteSparseState = tn::SolverState::SoLinearState::SuiteSparseState;
 
 class SuiteSparseSolver : public SparseListSolver {
  public:
@@ -371,7 +351,7 @@ class SuiteSparseSolver : public SparseListSolver {
   const char *name() const {
     return kind_==LINEAR_SOLVER_CHOLMOD ? "CHOLMOD" : "UMFPACK"; }
   long int solve( double *b ) {
-    SuiteSparseState &st = ss_state;
+    SuiteSparseState &st = tn::current_run().solver.linear.ss_state;
     std::vector<int64_t> Ap, Ai;
     std::vector<double> Ax;
     pack( Ap, Ai, Ax );
@@ -384,7 +364,8 @@ class SuiteSparseSolver : public SparseListSolver {
       st.forget_analysis();
       st.n = n_; st.Ap = Ap; st.Ai = Ai;
     }
-    static long int announced[2] = { 0, 0 };
+    long int (&announced)[2] =
+      tn::current_run().solver.linear.suitesparse_announced;
     long int ia = ( kind_==LINEAR_SOLVER_CHOLMOD ) ? 0 : 1;
     if ( !announced[ia] ) {
       pri( kind_==LINEAR_SOLVER_CHOLMOD ?
@@ -468,7 +449,7 @@ class SuiteSparseSolver : public SparseListSolver {
   }
 
   void reject_cholmod( const char *why ) {
-    SuiteSparseState &st = ss_state;
+    SuiteSparseState &st = tn::current_run().solver.linear.ss_state;
     st.cholmod_rejected = 1;
     if ( st.L ) cholmod_l_free_factor( &st.L, &st.c );
     pri( "Warning: -matrix_cholmod", why );
@@ -478,7 +459,7 @@ class SuiteSparseSolver : public SparseListSolver {
   // 1 solved, 0 failed (singular to working precision, out of memory), -1 not positive definite
   long int solve_cholmod( std::vector<int64_t> &Ap, std::vector<int64_t> &Ai,
       std::vector<double> &Ax, double *b ) {
-    SuiteSparseState &st = ss_state;
+    SuiteSparseState &st = tn::current_run().solver.linear.ss_state;
     cholmod_sparse A;
     memset( &A, 0, sizeof(A) );
     A.nrow = n_; A.ncol = n_; A.nzmax = Ax.size();
@@ -510,7 +491,7 @@ class SuiteSparseSolver : public SparseListSolver {
   // 1 solved, 0 failed (singular matrix, out of memory)
   long int solve_umfpack( std::vector<int64_t> &Ap, std::vector<int64_t> &Ai,
       std::vector<double> &Ax, double *b ) {
-    SuiteSparseState &st = ss_state;
+    SuiteSparseState &st = tn::current_run().solver.linear.ss_state;
     double control[UMFPACK_CONTROL], info[UMFPACK_INFO];
     void *numeric = NULL;
     umfpack_dl_defaults( control );
@@ -613,7 +594,7 @@ class AmgclSolver : public SparseListSolver {
       amgcl::amg< Backend, amgcl::coarsening::smoothed_aggregation,
         amgcl::relaxation::spai0 >,
       amgcl::solver::bicgstab<Backend> > Solver;
-    static long int announced = 0;
+    long int &announced = tn::current_run().solver.linear.amgcl_announced;
     if ( !announced ) {
       pri( "Solving with AMGCL (BiCGStab, smoothed aggregation algebraic "
         "multigrid)" );
@@ -725,7 +706,8 @@ class MklPardisoSolver : public SparseListSolver {
     static void *handle = NULL;
     static mkl_pardisoinit_t pardisoinit = NULL;
     static mkl_pardiso_t pardiso = NULL;
-    static long int announced = 0;
+    long int &announced =
+      tn::current_run().solver.linear.mkl_pardiso_announced;
     if ( handle==NULL ) {
       // the environment variable TN_MKL_LIB_DIR overrides the directory
       // given by the build (a binary moved to another machine)
