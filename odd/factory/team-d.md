@@ -82,3 +82,8 @@ odd/factory/team-d.md
   All four files pass UTF-8 conversion, git diff --check and the mechanical number/path/hash/inline-code/quote
   comparison against HEAD. No gate report is named in this Log; no gate was run under the protocol override.
   STATUS: done (residual translations in four top-level documents)
+- orchestrator 2026-12-22 commit (this entry): coder round 5 finished (exit 0) at `94556e7a`. Documentation-only
+  unit: no code gate runs on the team branch; the integration full gate after the merge checks that outputs are
+  unchanged. Tester round 1: review D1-D3 on `d5bf055a..HEAD` (translation fidelity: numbers, paths, hashes, code
+  and verbatim Spanish quotations unchanged; UTF-8; links; the feasibility study sources and recommendation).
+  STATUS: handed to tester
