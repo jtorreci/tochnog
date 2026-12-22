@@ -71,8 +71,10 @@ void pool_worker(Pool &state, long int id, unsigned long seen)
     lock.unlock();
 
     std::exception_ptr failure;
+    // Keep the context installed through failure cleanup: unlocking the
+    // legacy data mutex accesses this run's WorkerState.
+    tn::RunScope scope(context);
     try {
-      tn::RunScope scope(context);
       routine();
     }
     catch (...) {

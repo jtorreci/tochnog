@@ -59,7 +59,10 @@ std::atomic<int> other_finished{0};
 
 void failing_worker()
 {
-  if ( failure_calls.fetch_add(1)==0 ) tn::fatal( 31 );
+  if ( failure_calls.fetch_add(1)==0 ) {
+    parallel_sys_lock();
+    tn::fatal( 31 );
+  }
   ++other_finished;
 }
 
@@ -174,6 +177,9 @@ void failure_then_success()
     check( caught && other_finished==1 && parallel_active==0 &&
       context.worker.pool==NULL,
       "context one finishes workers and stops its failed pool" );
+    parallel_sys_lock();
+    parallel_sys_unlock();
+    check( true, "worker failure cleanup releases the shared data lock" );
   }
 
   {
