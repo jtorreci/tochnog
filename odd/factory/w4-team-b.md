@@ -97,3 +97,16 @@ odd/factory/w4-team-b.md
 
 ## Log
 
+- coder 2026-12-22 19:23 commit 0ae3a382: moved the P3.6 solver, BiCG/CSR, optional-backend announcements,
+  MPC, map/convection, group, rotate3d and safety-slip state into `tn::SolverState` under `RunContext::solver`;
+  kept `solve_control_start` global for its `top.cc` consumer and kept the MKL handle/function pointers process-local.
+  Added ownership release at context end, preserved existing invalidation/freeze points and BiCG worker partition and
+  summation expressions, and added `solver_state_test.cc` for defaults, context independence, repeated MPC clearing
+  and map free/refill. Added `solver_state.md` and the developer README entry. `g++ -std=gnu++17 -fsyntax-only -iquote .`
+  passed for all eight production sources, the new test and `run_context.cc`; `git diff --check` and encoding checks
+  passed. No unit test, buffer audit, suite or gate was run, and this Log names no gate report yet. The independent
+  explore/writer/verify subagents were unavailable; the tester must independently review the diff, execute the unit
+  tests and use the orchestrator's report for WB4. Focus on optional SuiteSparse/MKL branches, non-owning BiCG views,
+  destructor double-release guards, and WB1-WB5.
+  STATUS: done
+
