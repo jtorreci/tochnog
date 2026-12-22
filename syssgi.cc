@@ -19,6 +19,17 @@
 
 #include "tochnog.h"
 #include "task.h"
+#include "run_context.h"
+
+namespace {
+tn::RunContext *dispatch_context = nullptr;
+void (*dispatch_routine)() = nullptr;
+void scoped_dispatch()
+{
+  tn::RunScope scope(dispatch_context);
+  dispatch_routine();
+}
+}
 
 void parallel_sys_initialize( void )
 
@@ -69,8 +80,10 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 void parallel_sys_routine( void (*routine)(void) )
 
 {
+  dispatch_context = tn::active_run();
+  dispatch_routine = routine;
   parallel_active = 1;
-  m_fork( routine );
+  m_fork( scoped_dispatch );
   parallel_active = 0;
 }
 

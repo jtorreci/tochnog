@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #if MPI_USE
 #include <mpi.h>
@@ -37,6 +38,9 @@
 int main( int argc, char* argv[] )
 
 try {
+  tn::RunGuard run_guard;
+  tn::RunContext run_context;
+  tn::RunScope run_scope(run_context);
     //added for CPU time
   Time CPU;
   CPU.firsttime=CPU.taketime();

@@ -53,3 +53,40 @@ odd/factory/w3-team-b.md
 - WB5: developer page and README index present.
 
 ## Log
+
+- coder 2026-12-22 15:56 commit 4744adbc: Inspected the P3 plan and dispatch paths. Implementation and unit coverage remain; estimate 45 minutes. Existing error-path unit tests dispatch without a context, so worker propagation must preserve that legacy case. No gate report is named.
+  STATUS: in progress
+
+- coder 2026-12-22 15:59 commit 88016d9c: Added the run context shell, serialized entry guard, CLI scope, worker propagation in the three assigned backends, makefile wiring, unit tests and developer documentation. The test runner discovers the new test automatically. `git diff --cached --check` passed and edited sources remain ASCII. No gate report is named in this Log; no build, unit test or factory gate was run by this agent. The buffer audit timed out at 30 seconds; its result is unknown. Independent verifier admission was unavailable. Tester: inspect guard lifetime, nullable compatibility for existing context-free worker tests, nested dispatch, pool reuse and SGI callback; verify WB1-WB5 against the orchestrator gate reports. Risk: item 4 (concurrency).
+  STATUS: blocked: awaiting orchestrator gate and buffer audit results
+
+- orchestrator 2026-12-22 commit 0e413e5f: quick gate `w3-team-b-q1` PASS (clean build, audit 0; quick skips the
+  suite and unit tests, the full gate runs them). Report: ~/dev/tochnog-factory/reports/w3-team-b-q1.txt.
+  Orchestrator review: design matches plan 3.2; WB5 is missing the README index entry. Tester round 1: review
+  WB1-WB5 on `port/integration..HEAD`; you may build and run `tests/unit/run_context_test.cc` yourself (one job,
+  AGENTS.md limits); the full gate runs after your verdict.
+  STATUS: handed to tester
+
+- tester 2026-12-22 16:08 commit (this entry): independently reviewed `port/integration..0e413e5f`, including all
+  context, dispatch, build wiring and documentation hunks. WB1 PASS: the shell, nesting/restoration, missing-context
+  fatal status and exact diagnostic, concurrent and nested guard rejection with exact diagnostic, and guard release
+  are implemented and unit-tested. WB2 PASS: the CLI wraps the whole run; focused dispatch tests pass at 1 and 4
+  workers and now also pin context replacement, pool shrink/reuse and nested worker dispatch. WB3 PASS by diff:
+  no existing global moved, no output call or exit path changed, and worker scopes restore the prior pointer;
+  byte identity remains subject to WB4. WB5 PASS: `run_context.md` and its README index entry are present in
+  `88016d9c` (the earlier orchestrator note about a missing index is superseded by the committed diff). Added only
+  test and developer-documentation assertions; no production source changed. Focused `run_context_test` built against
+  the quick-gate objects and ran once with `LC_ALL=C`, one job, `ulimit -v 4000000` and `timeout 120`: PASS,
+  `run_context_test: passed`. `git diff --check` PASS and touched sources remain ASCII. WB4 has no PASS verdict yet:
+  the latest report named in this Log is `~/dev/tochnog-factory/reports/w3-team-b-q1.txt`, quick-only GATE PASS at
+  `0e413e5f` (clean build and audit 0; suite and unit tests explicitly skipped). No full gate report is named;
+  the orchestrator's full gate must verify the added tests and byte identity on 2181 inputs. Risk: item 4
+  (concurrency), covered by the focused tests above and still requiring the full gate.
+  STATUS: done
+
+- orchestrator 2026-12-22 commit 7a51d792: confirmed the README index entry is present (my earlier note came from a
+  truncated diff stat). Full gate `w3-team-b-f1` queued on this commit.
+  STATUS: queued for full gate
+
+- orchestrator 2026-12-22 commit 38f73c8a: full gate `w3-team-b-f1` PASS (build with suite and unit tests, audit 0, byte-identical on 2181 inputs). Merging into port/integration.
+  STATUS: done
