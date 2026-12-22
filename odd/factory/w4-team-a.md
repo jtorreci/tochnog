@@ -130,3 +130,11 @@ odd/factory/w4-team-a.md
   WA4 FAIL: latest named report `~/dev/tochnog-factory/reports/w4-team-a-q1.txt` is quick-only GATE PASS at `1cee9c67`, with audit rc 0 but `array_* 1635` / `ok 3500`, not the required 1636 / 3501. No `array_*` call was removed: `input.cc:166` still executes `array_set(define_nstring, 0, MDEFINE)`. The new `auto &define_nstring = st.define_nstring` alias hides the former 200-element array declaration from `scripts/audit_db_buffers.py:425-428`, so that one call is no longer emitted as an `ok` row. Execution is behaviour-neutral, but the unchanged-count acceptance criterion is not met; the production alias/use needs a coder correction, not an expectation change. No full gate report is named in this Log.
   Initially 13/14 manually built unit binaries passed against the q1 objects; `p3_solver_fallback_test` failed 7 checks because both in-process children lacked an active context. Installed only `RunContext` + `RunScope` in that existing fixture. Focused rerun: 8 passed, 0 failed. Complete rerun: all 14 test binaries rc 0, including `input_state_test`, `db_api_test` (69/69), `p3_input_define_test` (17/17), `p3_solver_fallback_test` (8/8), `p3_worker_failure_test` (15/15), and `run_context_test`. `git diff --check` PASS; changed test remains ASCII. Risk: item 4 (run lifetime across worker dispatch), covered by the focused worker/error/in-process tests above and still requiring the full byte gate.
   STATUS: fail: WA4 (audit counts changed at input.cc:166; full gate report also pending)
+
+- orchestrator 2026-12-22: WA4 audit-count finding accepted as an audit visibility gap, not a code defect: the
+  tester showed `array_set(define_nstring, 0, MDEFINE)` still runs on the same 200-element storage, and
+  `scripts/audit_db_buffers.py` cannot see array sizes declared as struct members in the new `*_state.h` headers. Every
+  wave 4 unit hits the same gap, so the orchestrator teaches the audit to read the state headers after the merge and
+  requires the integration counts to return to baseline (or each difference explained). No coder correction needed.
+  Full gate `w4-team-a-f1` queued on a540fb37.
+  STATUS: handed to orchestrator (full gate)
