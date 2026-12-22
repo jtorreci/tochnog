@@ -104,3 +104,6 @@ odd/factory/w3-team-c.md
 
 - orchestrator 2026-12-22 commit d96dbd38: tester PASS on WC1, WC2, WC5; ASan/UBSan focused run clean (69 passed). Full gate `w3-team-c-f1` queued.
   STATUS: queued for full gate
+
+- orchestrator 2026-12-22 commit 74831503: full gate `w3-team-c-f1` PASS (suite and unit tests, audit 0, byte-identical on 2181 inputs). Merging into port/integration.
+  STATUS: done
