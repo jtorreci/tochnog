@@ -301,3 +301,46 @@ odd/factory/w5-team-a.md
   `641c30d6..HEAD`), WA4 (unit tests; cite the full gate report once it is written, or say it is pending). A finding
   outside those blockers goes in the Log as an advisory, not as a fail.
   STATUS: handed to tester
+
+- tester 2026-12-23 00:18 commit 44b6924d (code tip c24e6298, full gate on 7e589e08): bounded round-2 review of
+  `641c30d6..44b6924d` (all 131 changed paths inside allowed edit surfaces; non-ASCII bytes and `tochnog.h` enums
+  preserved) and full gate report `~/dev/tochnog-factory/reports/w5-team-a-f1.txt`.
+  Verdicts:
+  - WA1 PASS (carried forward, verified intact on `c24e6298`): all 182 non-`thread_local` globals of `initia.cc`
+    live in `tn::InitState` with verbatim defaults; `run_context.h` adds only `#include "init_state.h"` and
+    `InitState init;`; no macro facade; no file-scope or static binding to context state (`c24e6298` also removed
+    the static `InitState*` array from `init_state_test.cc`).
+  - WA2 PASS: (1) `miscel.cc:1758-1760` (`exit_gid_error_print`) checks `tn::RunContext *run = tn::active_run();
+    if ( run==nullptr ) return;` before `auto &ini = run->init;`, all `active_run()` sites across the tree have no
+    premature `current_run()` access, and `init_state_test`'s `no_context_safe` check passes (`rc=0`);
+    (2) `scripts/codemod_init_state.py --check` exits 0 on the integrated tree;
+    (3) scratch replay (`~/dev/tochnog-factory/scratch/w5-team-a/tester_r2`): running `scripts/codemod_init_state.py`
+    on `a1b60e4b` exited 0 with 0 diff lines against `e12ffaf6`, and cherry-picking all 8 hand-written commits onto
+    `641c30d6` (`f8bd48cf`, `0a7c6139`, `c17e5618`, `a1b60e4b`, `f35bc3b5`, `6e7c5aa0`, `d0e80080`, `c24e6298`)
+    without `e12ffaf6` followed by running `scripts/codemod_init_state.py` exited 0 with 0 diff lines against
+    `c24e6298`, while a second run exited 0 with 0 dirty paths (idempotent);
+    (4) all 8 scratch probes passed: loud non-zero exit naming `file:line` on unrelated `ini`, unrelated `ini`
+    alongside a valid `auto &ini` alias (`c17e5618`), `#define` macro body, header macro expansion, file-scope
+    initializer, `[=]` default-copy lambda, and `#if 0` bare use, plus positive placement after `active_run()` null
+    guards, reuse of `auto &ini = run->init;` without a duplicate alias, and independent aliases in sibling
+    `RunScope` blocks (`a1b60e4b`).
+  - WA3 PASS: across `641c30d6..44b6924d`, hand-written commits (`f8bd48cf`, `0a7c6139`, `c17e5618`, `a1b60e4b`,
+    `f35bc3b5`, `6e7c5aa0`, `d0e80080`, `c24e6298`) contain zero Log edits and self-contained aliases (`tn.cc`,
+    `miscel.cc`, `sysother.cc`, `syssgi.cc`); Log commits (`95ad9feb`, `7e589e08`, `44b6924d`) touch only
+    `odd/factory/w5-team-a.md`; and generated commit `e12ffaf6` (`refactor(port): apply codemod_init_state to the
+    init-state consumers`) touches only the 118 generated `.cc` files and matches a fresh codemod run byte-for-byte.
+  - WA4 PASS: compiled and ran all 19 unit tests (`tests/unit/*.cc`) directly against
+    `~/dev/tochnog-factory/work/w5-team-a-f1/src/*.o` (one job, `LC_ALL=C`, `ulimit -v 4000000`, `timeout 120`,
+    scratch `~/dev/tochnog-factory/scratch/w5-team-a/tester_r2/ut`): `19/19` passed (`rc=0`), including
+    `init_state_test` (with `no_context_safe`), `output_sink_test` (18/18), `run_context_test`, `worker_state_test`
+    (18/18), `p5_strings_test` (207/207), `print_state_test` (4148/4148), `db_api_test` (69/69), `solver_state_test`
+    (62 checks) and `serial_state_test` (60/60). Full gate report `~/dev/tochnog-factory/reports/w5-team-a-f1.txt`
+    on `7e589e08`: `GATE PASS` (`build rc=0`, 0 f2c symbols, 19/19 unit tests, suite `1996 OK / 0 FALLO / 0 SKIP`,
+    `226/226 OK`; `audit rc=0` with `array_* 1639, db 2478, geometry 60, get_group_data 161, msf_element_rule 5 |
+    verdicts: REVIEW 20, ok 3507, skip 662, unresolved 274` matching baseline with 0 count change; `baseline run rc=0`
+    and `compare rc=0`, `output_baseline: identical (2181 inputs)`).
+  - WA5 PASS (carried forward, updated in `f35bc3b5` / `d0e80080`): `ProjectDocs/manual-developer/init_state.md`
+    (including `miscel.cc:exit_gid_error_print`, `tn.cc`, `map.cc`, `tochnog.h`, `sysother.cc`, `syssgi.cc`,
+    scoped/sibling alias rules and deferred raw pointers), `ProjectDocs/manual-developer/run_context.md`, and the
+    `ProjectDocs/manual-developer/README.md` index entry are present and accurate.
+  STATUS: done
