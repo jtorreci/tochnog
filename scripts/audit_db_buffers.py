@@ -136,6 +136,11 @@ class Const:
         expr = expr.strip()
         if not expr or depth > 10:
             return None
+        # P3.3b (wave 5): run-time lengths are members of the run state now
+        # (`ini.nuknwn`, `tn::current_run().init.ndim`); bound them like the
+        # former globals.
+        expr = re.sub(r'(?:[\w:]+(?:\(\))?\s*(?:\.|->)\s*)+(' + '|'.join(RUNTIME_BOUNDS) + r')\b',
+                      r'\1', expr)
         def rep(m):
             w = m.group(0)
             if w in self.defs:
