@@ -164,7 +164,7 @@ static void mesh_remove_activate( long int element, long int node_active[],
     *avg_start_refined=NULL, *dof=NULL;
 
   if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
-    cout << "Error: control_mesh_remove cannot activate element " << element
+    tn::out() << "Error: control_mesh_remove cannot activate element " << element
          << " again: another element has its number.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
@@ -416,7 +416,7 @@ void mesh_remove( long int icontrol )
     ldum );
   if ( factor<0. || factor>1. ) {
     // the Professional 02-08-2026 message
-    cout << "Error, CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR factor should "
+    tn::out() << "Error, CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR factor should "
             "be between 0 and 1.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
@@ -427,7 +427,7 @@ void mesh_remove( long int icontrol )
   if ( max_elem<0 ) return;
 
   if ( method!=-METHOD1 && method!=-METHOD3 ) {
-    cout << "Error: control_mesh_remove method must be -method1 or -method3.\n";
+    tn::out() << "Error: control_mesh_remove method must be -method1 or -method3.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
   // -method3 takes no element groups (manual 6.229; the Professional

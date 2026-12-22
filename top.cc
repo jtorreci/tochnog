@@ -198,12 +198,12 @@ void top( void )
       long int build_date[3] = { 0, 0, 0 };
       length = 3;
       db_get( TOCHNOG_VERSION, 0, build_date, length );
-      cout << "You can suppress messages by 'message -no' in the input file "
+      tn::out() << "You can suppress messages by 'message -no' in the input file "
         "or as environment symbol (MESSAGE=-no).\n";
-      cout << "Tochnog GNU executable: " << exe << ". Build date "
+      tn::out() << "Tochnog GNU executable: " << exe << ". Build date "
         "(day-month-year): " << build_date[0] << "-" << build_date[1] << "-"
         << build_date[2] << ".\n";
-      cout << "This program is free software under the GNU General Public "
+      tn::out() << "This program is free software under the GNU General Public "
         "License; it is distributed WITHOUT ANY WARRANTY, without even the "
         "implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR "
         "PURPOSE.\n";
@@ -820,7 +820,7 @@ void top( void )
                             post_node_rhside_ratio>=ratio_criterium ) &&
                             iteration<=iteration_max; iteration++ ) {
                           if ( print_number_iterations==-YES )
-                            cout << "control_print_number_iterations: time "
+                            tn::out() << "control_print_number_iterations: time "
                                  << time_current << " iteration " << iteration
                                  << "\n";
                           if ( swit ) pri( "iteration", iteration );
@@ -2063,7 +2063,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
         if ( data_item>=0 ) db_error( CONTROL_PRINT, icontrol );
         print_database( icontrol, VERSION_NORMAL, data_item );
       }
-      cout << "\n\n";
+      tn::out() << "\n\n";
     }
     if ( frequency_allowed && db_active_index( CONTROL_PRINT_DATABASE, icontrol, VERSION_NORMAL ) ) {
       db_get( CONTROL_PRINT_DATABASE, icontrol, ival, ldum );
@@ -2192,7 +2192,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
       print_materi_stress_force( icontrol, ival[0] );
     }
   }
-  cout << flush;
+  tn::out() << flush;
 
   // remember the reaction forces of this step for bounda_time_until_force
   if ( db_active_index( NODE_RHSIDE, 0, VERSION_NORMAL ) ||
@@ -2242,7 +2242,7 @@ void control_system_call( long int icontrol )
     return;
   }
   snprintf( arg, sizeof(arg), "%ld", value );
-  cout.flush();
+  tn::out().flush();
   fflush( stdout );
 
   posix_spawn_file_actions_t actions;

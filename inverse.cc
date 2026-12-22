@@ -239,7 +239,7 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
 
       db_delete( INVERSE_PARAMETER_SENSITIVITY, VERSION_NORMAL );
 
-      if ( swit ) cout << "Out routine INVERSE_CALCULATION\n";
+      if ( swit ) tn::out() << "Out routine INVERSE_CALCULATION\n";
     }
   }
 

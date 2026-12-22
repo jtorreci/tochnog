@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include "tn_output.h"
 /* hypo.f -- translated by f2c (version 19980831), then ported to pure C.
    The original required linking with -lf2c; the f2c runtime I/O (s_wsle,
    do_lio, e_wsle, s_stop) and pow_dd have been replaced with C equivalents.
@@ -758,8 +759,8 @@ long int *iusepres, *iuseepi, *ihypotype;
 
     /* Function Body */
     if (his[1] <= 0.) {
-	printf("Illegal porosity detected in hypoplasticity.\n");
-	printf("Remember to initialise node_dof records.\n");
+	tn_out_printf("Illegal porosity detected in hypoplasticity.\n");
+	tn_out_printf("Remember to initialise node_dof records.\n");
 	exit(1);
     }
 
@@ -1967,7 +1968,7 @@ long int label_len;
 /* ------------------------------------------------------------------------------ */
 
 
-    printf(" %.*s %.12g\n", (int)label_len, label, *a);
+    tn_out_printf(" %.*s %.12g\n", (int)label_len, label, *a);
 
     return 0;
 } /* pridbl_ */
@@ -1983,7 +1984,7 @@ long int label_len;
 /* ------------------------------------------------------------------------------ */
 
 
-    printf(" %.*s %ld\n", (int)label_len, label, (long)*a);
+    tn_out_printf(" %.*s %ld\n", (int)label_len, label, (long)*a);
 
     return 0;
 } /* priint_ */
@@ -1999,7 +2000,7 @@ long int label_len;
 /* ------------------------------------------------------------------------------ */
 
 
-    printf(" %.*s\n", (int)label_len, label);
+    tn_out_printf(" %.*s\n", (int)label_len, label);
 
     return 0;
 } /* pritxt_ */
@@ -2026,12 +2027,12 @@ long int label_len;
     --a;
 
     /* Function Body */
-    printf(" %.*s:", (int)label_len, label);
+    tn_out_printf(" %.*s:", (int)label_len, label);
     i__1 = *n;
     for (i__ = 1; i__ <= i__1; ++i__) {
-	printf(" %.12g", a[i__]);
+	tn_out_printf(" %.12g", a[i__]);
     }
-    printf("\n");
+    tn_out_printf("\n");
 
     return 0;
 } /* privec_ */

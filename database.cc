@@ -1549,15 +1549,15 @@ void check_used_report( void )
     if ( external[idat] && max_index[idat][VERSION_NORMAL]>=0 &&
          !db_read[idat] ) {
       if ( nused==0 )
-        cout << "\nCheck_used: data items defined in data file but not used:\n";
-      cout << "  " << db_name(idat) << "\n";
+        tn::out() << "\nCheck_used: data items defined in data file but not used:\n";
+      tn::out() << "  " << db_name(idat) << "\n";
       nused++;
     }
   }
   if ( nused==0 )
-    cout << "\nCheck_used: all data items from data file were used.\n";
+    tn::out() << "\nCheck_used: all data items from data file were used.\n";
   else
-    cout << "Check_used: " << nused << " data items not used.\n";
+    tn::out() << "Check_used: " << nused << " data items not used.\n";
 }
 
 
@@ -1576,7 +1576,7 @@ void check_data_integrity( void )
       for ( index=0; index<=max; index++ ) {
         if ( db_active_index( idat, index, VERSION_NORMAL ) &&
              !db_active_index( ireq, index, VERSION_NORMAL ) ) {
-          cout << "Warning: data item " << db_name(idat) << " (index "
+          tn::out() << "Warning: data item " << db_name(idat) << " (index "
                << index << ") requires " << db_name(ireq)
                << " which is not specified.\n";
           nmissing++;
@@ -1585,8 +1585,8 @@ void check_data_integrity( void )
     }
   }
   if ( nmissing>0 )
-    cout << "check_data: " << nmissing
+    tn::out() << "check_data: " << nmissing
          << " data item(s) have a missing required item.\n";
   else
-    cout << "check_data: no missing required data items.\n";
+    tn::out() << "check_data: no missing required data items.\n";
 }

@@ -120,7 +120,7 @@ OFILES= adjust.o area.o \
 	renumber.o repeat.o restart.o \
 	slide.o so.o so_bicg.o split.o \
 	spring.o stress.o \
-	$(SYS_FILE).o tendon.o time.o tn.o \
+	$(SYS_FILE).o tendon.o time.o tn.o tn_output.o \
 	top.o truss.o umat.o unknown.o user.o \
 	viscoela.o viscosit.o visconon.o \
 	volume.o wave.o\
@@ -163,7 +163,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	so.$(OBJ) so_bicg.$(OBJ) \
 	 split.$(OBJ) \
 	spring.$(OBJ) stress.$(OBJ) \
-	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) \
+	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) tn_output.$(OBJ) \
 	top.$(OBJ) truss.$(OBJ) \
 	umat.$(OBJ) unknown.$(OBJ) user.$(OBJ) \
 	viscoela.$(OBJ) viscosit.$(OBJ) visconon.$(OBJ) \
@@ -463,6 +463,9 @@ time.$(OBJ): time.$(SRC_CPP) tochnog.h
 
 tn.$(OBJ): tn.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn.$(SRC_CPP)
+
+tn_output.$(OBJ): tn_output.$(SRC_CPP) tn_output.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn_output.$(SRC_CPP)
 
 top.$(OBJ): top.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)top.$(SRC_CPP)

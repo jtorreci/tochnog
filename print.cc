@@ -113,8 +113,8 @@ void print( long int icontrol, long int version, long int data_number )
                 if ( !db_no_index(idat) ) out << index << " ";
               }
               else {
-                cout << db_name(idat) << "  ";
-                if ( !db_no_index(idat) ) cout << index << " ";
+                tn::out() << db_name(idat) << "  ";
+                if ( !db_no_index(idat) ) tn::out() << index << " ";
               }
               printed_any_index = 1;
               if ( db_type(idat)==INTEGER )
@@ -135,14 +135,14 @@ void print( long int icontrol, long int version, long int data_number )
                           data_number==-PRINT_LASTDATABASE )
                         out  << " " << "-" << db_name(ival[i]);
                       else
-                        cout << " " << "-" << db_name(ival[i]);
+                        tn::out() << " " << "-" << db_name(ival[i]);
                     }
                     else {
                       if ( data_number==-DATABASE || data_number==-EVERYTHING ||
                           data_number==-PRINT_LASTDATABASE )
                         out  << " " << ival[i];
                       else
-                        cout << " " << ival[i];
+                        tn::out() << " " << ival[i];
                     }
                   }
                   else if ( db_type(idat)==DOUBLE_PRECISION ) {
@@ -150,7 +150,7 @@ void print( long int icontrol, long int version, long int data_number )
                         data_number==-PRINT_LASTDATABASE )
                       out  << " " << dval[i];
                     else
-                      cout << " " << dval[i];
+                      tn::out() << " " << dval[i];
                   }
                 }
                 l = db_len( idat, index, version );
@@ -160,7 +160,7 @@ void print( long int icontrol, long int version, long int data_number )
                   data_number==-PRINT_LASTDATABASE )
                 out  << " \n";
               else
-                cout << " \n";
+                tn::out() << " \n";
             }
             index++;
           }
@@ -170,7 +170,7 @@ void print( long int icontrol, long int version, long int data_number )
                 data_number==-PRINT_LASTDATABASE )
               out  << " \n";
             else
-              cout << " \n";
+              tn::out() << " \n";
           }
         }
       }
@@ -187,6 +187,6 @@ void print( long int icontrol, long int version, long int data_number )
     out << "end_data\n";
     out.close();
   }
-  else cout << flush;
+  else tn::out() << flush;
 
 }

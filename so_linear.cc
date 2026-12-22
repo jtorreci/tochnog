@@ -82,16 +82,16 @@ class BandLuSolver : public LinearSolver {
   }
   long int solve( double *b ) {
     integer n = n_, kl = kl_, ku = ku_, ldmat = ldmat_, nrhs = 1, info = 0;
-    cout << "number of equations/size of matrix= " << n << endl;
+    tn::out() << "number of equations/size of matrix= " << n << endl;
     // check_solver: warn if diagonal terms are smaller than eps
     if ( check_solver_eps>0. ) {
       long int idiag=0;
       for ( idiag=0; idiag<n; idiag++ ) {
         if ( scalar_dabs( mat_[kl+ku + idiag*ldmat] )<check_solver_eps ) {
-          cout << "Warning: small diagonal term in equation " << idiag+1
+          tn::out() << "Warning: small diagonal term in equation " << idiag+1
                << " (" << mat_[kl+ku+idiag*ldmat] << " < eps="
                << check_solver_eps << ").\n";
-          cout << "This normally indicates a problem in the input file.\n";
+          tn::out() << "This normally indicates a problem in the input file.\n";
         }
       }
     }

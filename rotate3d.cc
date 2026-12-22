@@ -103,7 +103,7 @@ void rotate3d_exec( void )
   log << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
       << rotate3d_file << ".\n";
   log.close();
-  cout << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
+  tn::out() << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
        << rotate3d_file << ".\n" << flush;
   char *args[3];
   args[0] = rotate3d_program;

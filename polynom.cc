@@ -992,7 +992,7 @@ void pol( long int element, long int element_group,
     stress_recovery_reduced_iso = rule_reduced ? reduced_iso : 0.;
     pol_method_used = integration_method;
     if ( npoint>MPOINT ) {
-      cout << "\nError: too many int. points in element " << element << ".\n";
+      tn::out() << "\nError: too many int. points in element " << element << ".\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( izeta=0; izeta<nzeta; izeta++ ) {

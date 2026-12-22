@@ -118,11 +118,11 @@ void nonlocal_set( void )
 /*                    Programmed by D.Masin@city.ac.uk                                */
 	
   if ( materi_plasti_softvar_nonlocal && scalar_dabs(options_nonlocal_softvar)>TINY) {
-    cout<<"Set nonlocal weights"<<endl;
+    tn::out()<<"Set nonlocal weights"<<endl;
     swit = set_swit(-1,-1,"nonlocal_set");
     if ( swit ) pri( "In routine NONLOCAL_SET" );
     if(options_element_dof != -YES) {
-    	cout<<"Please set 'options_element_dof -yes' for nonlocal calculation"<<endl;
+    	tn::out()<<"Please set 'options_element_dof -yes' for nonlocal calculation"<<endl;
 	exit_tn( -YES ); 
     }
 
@@ -236,7 +236,7 @@ void nonlocal_set( void )
     }
     if ( swit ) pri( "Out routine NONLOCAL_SET" );
 
-    cout<<"Nonlocal weights ready"<<endl<<endl;
+    tn::out()<<"Nonlocal weights ready"<<endl<<endl;
   }
 }
 

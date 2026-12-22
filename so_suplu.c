@@ -21,6 +21,7 @@
 */
 
 #include "tnsuplu.h"
+#include "tn_output.h"
 
 #if ( SUPERLU_USE || SUPERLU_MT_USE || SUPERLU_DIST_USE )
 
@@ -196,18 +197,18 @@ long int solve_superlu( double *superlu_A, int *superlu_asub,
   if ( L.Store!=NULL && U.Store!=NULL ) {
     dQuerySpace(&L, &U, &mem_usage);
     if ( info == 0 )
-      printf(" Solution Found - L\\U MB %.3f\ttotal MB needed %.3f\n",
+      tn_out_printf(" Solution Found - L\\U MB %.3f\ttotal MB needed %.3f\n",
         mem_usage.for_lu/1e6, mem_usage.total_needed/1e6);
     else {
-      printf("dgssv() error returns INFO= %d\n", info);
-      printf("L\\U MB %.3f\ttotal MB needed %.3f\n",
+      tn_out_printf("dgssv() error returns INFO= %d\n", info);
+      tn_out_printf("L\\U MB %.3f\ttotal MB needed %.3f\n",
         mem_usage.for_lu/1e6, mem_usage.total_needed/1e6);
     }
     Destroy_SuperNode_Matrix(&L);
     Destroy_CompCol_Matrix(&U);
   }
   else if ( info != 0 )
-    printf("dgssv() error returns INFO= %d\n", info);
+    tn_out_printf("dgssv() error returns INFO= %d\n", info);
     
 #endif
 

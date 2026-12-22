@@ -550,7 +550,7 @@ void print_gmsh( long int icontrol, long int task )
   }
   FILE *fp = fopen( filename, write_mesh ? "w" : "a" );
   if ( fp==NULL ) {
-    cout << "\nError: cannot open the control_print_gmsh file " << filename
+    tn::out() << "\nError: cannot open the control_print_gmsh file " << filename
       << "\n";
     exit_tn_on_error();
   }

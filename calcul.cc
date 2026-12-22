@@ -680,7 +680,7 @@ void parallel_calcul_node( void )
           db_get_vec_if_exists<double>( NODE_DOF_CALCUL, inod );
         length = dof_calcul.size();
         if ( (length+length_result)>db_data_length(NODE_DOF_CALCUL) ) {
-          cout << "\nMCALCUL_ITEM too small. Increase it in tochnog.h and recompile.\n";
+          tn::out() << "\nMCALCUL_ITEM too small. Increase it in tochnog.h and recompile.\n";
           tn::fatal(TN_EXIT_STATUS);
         }
         dof_calcul.insert( dof_calcul.end(), result, result+length_result );

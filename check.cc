@@ -1289,7 +1289,7 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
 
   if ( initialization_needs_to_exist==YES && !initialization_exists ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
-      cout << "\n\nError: " << str << " should be initialized.\n";
+      tn::out() << "\n\nError: " << str << " should be initialized.\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     else {
@@ -1299,7 +1299,7 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
   }
   else if ( initialization_needs_to_exist==NO && initialization_exists ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
-      cout << "\n\nError: " << str << " should not be initialized.\n";
+      tn::out() << "\n\nError: " << str << " should not be initialized.\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     else {
@@ -1328,7 +1328,7 @@ long int check_unknown_atleastone( const char* str1, const char* str2, long int 
 
   if ( !initialization1_exists && !initialization2_exists ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
-      cout << "\n\nError:  at least one of " << str1 <<  " or " << 
+      tn::out() << "\n\nError:  at least one of " << str1 <<  " or " << 
         str2 << " should be initialized.\n";
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -1357,7 +1357,7 @@ long int check_unknown_minimum( char str[], long int min, long int task )
 
   if ( initialization_value<min ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
-      cout << "\n\nError: " << str << " should be " << min << ".\n";
+      tn::out() << "\n\nError: " << str << " should be " << min << ".\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     else {
@@ -1490,7 +1490,7 @@ void check_element_node( long int check_element_node_switch )
       for ( inol=0; inol<nnol; inol++ ) {
         for ( jnol=inol+1; jnol<nnol; jnol++ ) {
           if ( el[1+inol]==el[1+jnol] ) {
-            cout << "Error: element " << ielem << " has duplicate nodes.\n";
+            tn::out() << "Error: element " << ielem << " has duplicate nodes.\n";
             tn::fatal(TN_EXIT_STATUS);
           }
         }
@@ -1517,9 +1517,9 @@ void check_nan_results( long int check_nan_switch )
       node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
       for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
         if ( node_dof[iuknwn]!=node_dof[iuknwn] ) {
-          cout << "Error: NAN detected in node_dof of node " << inod
+          tn::out() << "Error: NAN detected in node_dof of node " << inod
                << " dof " << iuknwn << ".\n";
-          cout << "The solution may have diverged.\n";
+          tn::out() << "The solution may have diverged.\n";
           tn::fatal(TN_EXIT_STATUS);
         }
       }

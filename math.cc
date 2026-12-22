@@ -1336,7 +1336,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 	  double MagA = RealA(index[i],k)*RealA(index[i],k) + 
 		            ImagA(index[i],k)*ImagA(index[i],k);
       if(scale(index[i])==0) {
-	cout<<endl<<" Error in matrix inversion ";
+	tn::out()<<endl<<" Error in matrix inversion ";
 	tn::fatal(0);
       }
       double ratio = MagA/scale(index[i]);
@@ -1357,7 +1357,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 	  double denom = RealA(indexJ,k)*RealA(indexJ,k) 
 		           + ImagA(indexJ,k)*ImagA(indexJ,k);
 	  if(denom==0) {
-		cout<<endl<<" Error in matrix inversion ";
+		tn::out()<<endl<<" Error in matrix inversion ";
 		tn::fatal(0);
 	  }
       double RealCoeff = (RealA(index[i],k)*RealA(indexJ,k)
@@ -1385,7 +1385,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 	double denom = RealA(index[N],N)*RealA(index[N],N) 
 		         + ImagA(index[N],N)*ImagA(index[N],N);
 	if(denom==0) {
-		cout<<endl<<" Error in matrix inversion ";
+		tn::out()<<endl<<" Error in matrix inversion ";
 		tn::fatal(0);
 	}
     RealAinv(N,k) = (RealB(index[N],k)*RealA(index[N],N) 
@@ -1404,7 +1404,7 @@ void cinv( Matrix RealA, Matrix ImagA,
 	  double denom = RealA(index[i],i)*RealA(index[i],i) 
 		           + ImagA(index[i],i)*ImagA(index[i],i);
           if(denom==0) {
-		cout<<endl<<" Error in matrix inversion ";
+		tn::out()<<endl<<" Error in matrix inversion ";
 		tn::fatal(0);
 	  }
       RealAinv(i,k) = (RealSum*RealA(index[i],i) 

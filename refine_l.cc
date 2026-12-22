@@ -188,7 +188,7 @@ void refine_locally( void )
               if ( tmp_node_number_1<0 ) {
                 tmp_max_node++; 
                 if ( tmp_max_node>max_node_refined ) {
-                  cout << "max_node_refined should become " << 
+                  tn::out() << "max_node_refined should become " << 
                     max_node << " in refine_l.cc\n";
                   tn::fatal(TN_EXIT_STATUS);
                 }
@@ -627,7 +627,7 @@ void refine_locally( void )
                   if ( tmp_node_number_1<0 ) {
                     tmp_max_node++;
                     if ( tmp_max_node>max_node_refined ) {
-                      cout << "max_node_refined should become " << 
+                      tn::out() << "max_node_refined should become " << 
                         max_node << " in refine_l.cc\n";
                       tn::fatal(TN_EXIT_STATUS);
                     }

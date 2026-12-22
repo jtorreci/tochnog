@@ -99,9 +99,9 @@ static long int input_initia_limit( const char *name, long int compiled_max,
     tn::fatal(TN_EXIT_STATUS);
   }
   if ( value>compiled_max ) {
-    cout << "\nError in initialization part: " << name << " " << value
+    tn::out() << "\nError in initialization part: " << name << " " << value
          << " exceeds the compiled maximum " << compiled_max << ".\n";
-    cout << "Else, increase " << constant << " and recompile.\n";
+    tn::out() << "Else, increase " << constant << " and recompile.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
   return value;
@@ -190,7 +190,7 @@ void input( )
       pri( "\nError in initialization part." );
       tn::fatal(TN_EXIT_STATUS);
     }
-    input_skip_comment( str ); if ( echo ) cout << str << " ";
+    input_skip_comment( str ); if ( echo ) tn::out() << str << " ";
     // Professional 2026 manual names of initialization records (4.14,
     // 4.28): normalised to the GNU name before it is stored, so every
     // check on the GNU name keeps working
@@ -218,7 +218,7 @@ void input( )
       if ( !strcmp(str_tmp,"-yes") ) {
         echo = 1;
         initialization_values[ninitia-1] = -YES;
-        cout << "echo -yes";
+        tn::out() << "echo -yes";
       }
       else {
         if ( strcmp(str_tmp,"-no") ) {
@@ -237,7 +237,7 @@ void input( )
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( echo ) cout << ndim;
+      if ( echo ) tn::out() << ndim;
       initialization_values[ninitia-1] = ndim;
       if ( ndim<=0 || ndim>MDIM ) {
         pri( "\nError in initialization part." );
@@ -387,7 +387,7 @@ void input( )
         // bonded-soil Cam clay, gencamhis0 = p_s and gencamhis1 = p_m
         materi_plasti_gencam_bonded_history = 1;
         materi_history_variables = 2;
-        if ( echo ) cout << materi_history_variables;
+        if ( echo ) tn::out() << materi_history_variables;
         initialization_values[ninitia-1] = materi_history_variables;
         hisv_indx = unknown_indx;
         n = materi_history_variables;
@@ -405,7 +405,7 @@ void input( )
         // mechanism (hisv_indx = this dof, like the hypo hyhis dofs).
         materi_plasti_camclay_history = 1;
         materi_history_variables = 2;
-        if ( echo ) cout << materi_history_variables;
+        if ( echo ) tn::out() << materi_history_variables;
         initialization_values[ninitia-1] = materi_history_variables;
         hisv_indx = unknown_indx;
         n = materi_history_variables;
@@ -416,7 +416,7 @@ void input( )
       else if ( materi_plasti_hypo_history ) {
         // fixed 8 history variables, no number follows the keyword
         materi_history_variables = 8;
-        if ( echo ) cout << materi_history_variables;
+        if ( echo ) tn::out() << materi_history_variables;
         initialization_values[ninitia-1] = materi_history_variables;
         hisv_indx = unknown_indx;
         n = materi_history_variables;
@@ -430,7 +430,7 @@ void input( )
           tn::fatal(TN_EXIT_STATUS);
         }
         assert( materi_history_variables>0 );
-        if ( echo ) cout << materi_history_variables;
+        if ( echo ) tn::out() << materi_history_variables;
         initialization_values[ninitia-1] = materi_history_variables;
         hisv_indx = unknown_indx;
         n = materi_history_variables;
@@ -455,7 +455,7 @@ void input( )
       }
       assert( materi_maxwell_stress>0 );
       assert( materi_maxwell_stress<MMAXWELL );
-      if ( echo ) cout << materi_maxwell_stress;
+      if ( echo ) tn::out() << materi_maxwell_stress;
       initialization_values[ninitia-1] = materi_maxwell_stress;
       mstres_indx = unknown_indx;
       n = 6 * materi_maxwell_stress;
@@ -839,14 +839,14 @@ void input( )
         "MRANGE in tochnog.h" );
       mrange_given = 1;
       mrange_run_limit = mrange_limit;
-      if ( echo ) cout << mrange_limit;
+      if ( echo ) tn::out() << mrange_limit;
       initialization_values[ninitia-1] = mrange_limit;
     }
     else if ( !strcmp(str,"mstring") ) {
       mstring_limit = input_initia_limit( "mstring", MSTRING-1,
         "MSTRING in input.cc" );
       mstring_given = 1;
-      if ( echo ) cout << mstring_limit;
+      if ( echo ) tn::out() << mstring_limit;
       initialization_values[ninitia-1] = mstring_limit;
     }
     else if ( !strcmp(str,"number_of_integration_points") ) {
@@ -854,14 +854,14 @@ void input( )
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( echo ) cout << ndim;
+      if ( echo ) tn::out() << ndim;
     }
     else if ( strcmp(str,"end_initia") ) {
       pri( "\nError in initialization part." );
       tn::fatal(TN_EXIT_STATUS);
     }
     array_set( &dof_amount[unknown_indx], n, n*nder );
-    if ( echo ) cout << "\n";
+    if ( echo ) tn::out() << "\n";
   }
   nuknwn = npuknwn * nder;
   if ( ndim<0 || ndim>MDIM ) {
@@ -942,7 +942,7 @@ void input( )
 
       // data item name
     input_skip_comment( str );
-    if ( echo ) cout << str << " ";
+    if ( echo ) tn::out() << str << " ";
     idat = db_number( str );
     if ( idat<0 ) {
       pri( "\nError in data part." );
@@ -965,7 +965,7 @@ void input( )
         }
       }
       if ( skipping ) {
-        if ( echo ) cout << "\n";
+        if ( echo ) tn::out() << "\n";
         while ( strcmp(str,"end_data") ) {
           input_read_string( echo, str, d, d_is_set );
           input_skip_comment( str );
@@ -981,7 +981,7 @@ void input( )
       long int input_abaqus_switch=0;
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
+      if ( echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1002,7 +1002,7 @@ void input( )
       long int input_abaqus_continue=0;
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
+      if ( echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1024,7 +1024,7 @@ void input( )
       long int input_feflow_switch=0;
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
+      if ( echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1045,7 +1045,7 @@ void input( )
       long int input_gmsh_switch=0;
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) cout << " " << str << " ";
+      if ( echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1071,7 +1071,7 @@ void input( )
     else {
       input_read_string( echo, str, d, d_is_set );
       input_skip_comment(str);
-      if ( echo ) cout << " " << str << " ";
+      if ( echo ) tn::out() << " " << str << " ";
       if ( !strcmp(str,"-ra") ) {
          range_scan( echo, d, d_is_set, range, range_length );
          // the words of the range with its two -ra markers (Professional
@@ -1144,8 +1144,8 @@ void input( )
        last_data_value = ( db_number(str)>=0 );
       if ( !last_data_value ) {
         if ( echo ) {
-          if ( d_is_set ) cout << " " << d << " ";
-          else cout << " " << str << " ";
+          if ( d_is_set ) tn::out() << " " << d << " ";
+          else tn::out() << " " << str << " ";
         }
         if ( idat==POST_CALCUL_LABEL ) {
             // post_calcul_label (manual Professional 6.904) is an output
@@ -1271,7 +1271,7 @@ void input( )
         }
       }
     }
-    if ( echo ) cout << "\n";
+    if ( echo ) tn::out() << "\n";
 
       // post_element_force (manual Professional 6.927, C84): the record
       // length depends on the space dimensions, 3D 12 values, 2D 6
@@ -1311,7 +1311,7 @@ void input( )
         ready = 1;
     }
   }
-  if ( echo ) cout << "end_data" << "\n\n";
+  if ( echo ) tn::out() << "end_data" << "\n\n";
 
   // groundflow_phreatic_only -yes: drop the groundflow data of the groups
   // without a multiple phreatic level, before the calculation starts.
@@ -1388,25 +1388,25 @@ void input( )
 
   db_get_if_exists( PRINT_ARITHMETIC, 0, &print_arithmetic, ldum );
   if ( print_arithmetic==-YES && narithmetic>0 ) {
-    cout << "\nArithmetic:\n";
+    tn::out() << "\nArithmetic:\n";
     for ( iarithmetic=0; iarithmetic<narithmetic; iarithmetic++ ) {
-      cout << arithmetic_words[iarithmetic] << " ";
-      cout << arithmetic_values[iarithmetic] << "\n";
+      tn::out() << arithmetic_words[iarithmetic] << " ";
+      tn::out() << arithmetic_values[iarithmetic] << "\n";
     }
-    cout << "\n";
+    tn::out() << "\n";
   }
 
   db_get_if_exists( PRINT_DEFINE, 0, &print_define, ldum );
   if ( print_define==-YES && ndefine>0 ) {
-    cout << "\nDefine:\n";
+    tn::out() << "\nDefine:\n";
     for ( idefine=0; idefine<ndefine; idefine++ ) {
-      cout << define_words[idefine] << " ";
+      tn::out() << define_words[idefine] << " ";
       for ( istring=0; istring<define_nstring[idefine]; istring++ ) {
-        cout << define_strings[idefine][istring] << " ";
+        tn::out() << define_strings[idefine][istring] << " ";
       }
-      cout << "\n";
+      tn::out() << "\n";
     }
-    cout << "\n";
+    tn::out() << "\n";
   }
 
   input_check_required();
@@ -1481,7 +1481,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         pri( "Unexpected end of input detected after include." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( echo ) cout << "\ninclude " << str << "\n";
+      if ( echo ) tn::out() << "\ninclude " << str << "\n";
       include_file_stream.open( str );
       if ( !include_file_stream ) {
         pri( "\nError in data part." );
@@ -1494,9 +1494,9 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
   }
 
   if ( !strcmp(str,"start_define") ) {
-    if ( echo ) cout << "\nstart_define\n";
+    if ( echo ) tn::out() << "\nstart_define\n";
     if( ndefine==MDEFINE ) {
-      cout << "\nError: maximal number of defines is " << MDEFINE << "\n";
+      tn::out() << "\nError: maximal number of defines is " << MDEFINE << "\n";
       pri( "Increase MDEFINE in input.cc" );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -1522,7 +1522,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     }
     string_convert_to_lower_case( str );
     input_skip_comment( str );
-    if ( echo ) cout << str << " ";
+    if ( echo ) tn::out() << str << " ";
     if ( strlen(str)>MCHAR_WORDS-1 ) {
       pri( "Word to long ", str );
       length = MCHAR_WORDS-1; pri( "maximum allowed length is ", length );
@@ -1565,7 +1565,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         tn::fatal(TN_EXIT_STATUS);
       }
       else if ( strcmp("end_define",str) ) {
-        if ( echo ) cout << " " << str << " ";
+        if ( echo ) tn::out() << " " << str << " ";
         if ( !strcmp(str,"plus") || !strcmp(str,"minus") ||
            !strcmp(str,"multiply") || !strcmp(str,"divide") ) {
           pri( "\nError in data part. Do you want start_arithmetic ..  end_arithmetic?" );
@@ -1573,7 +1573,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         }
         istring = define_nstring[ndefine];
         if ( istring==mstring_limit ) {
-          cout << "\nError: maximal number of strings is "
+          tn::out() << "\nError: maximal number of strings is "
                << ( mstring_given ? mstring_limit : MSTRING ) << "\n";
           pri( "Error detected for define: ", define_words[ndefine] );
           pri( "Maybe the define is not correct." );
@@ -1592,7 +1592,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
           pri( "\n\nError: no strings defined for define block.\n\n" );
           tn::fatal(TN_EXIT_STATUS);
         }
-        if ( echo ) cout << "\nend_define\n";
+        if ( echo ) tn::out() << "\nend_define\n";
         reading_define = 0;
         ready = 1;
       }
@@ -1602,7 +1602,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     goto start_of_input_read_string;
   }
   else if ( !strcmp(str,"start_arithmetic") ) {
-    if ( echo ) cout << str << "\n";
+    if ( echo ) tn::out() << str << "\n";
     if ( reading_define ) {
       pri( "\nError in data part." );
       pri( "Error detected for arithmetic: ", arithmetic_words[narithmetic] );
@@ -1624,7 +1624,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     }
     string_convert_to_lower_case( str );
     input_skip_comment( str );         
-    if ( echo ) cout << " " << str << " ";
+    if ( echo ) tn::out() << " " << str << " ";
     if ( strlen(str)>MCHAR_WORDS-1 ) {
       pri( "Word to long ", str );
       length = MCHAR_WORDS-1; pri( "maximum allowed length is ", length );
@@ -1645,7 +1645,7 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
     }            
     string_convert_to_lower_case( str );
     input_skip_comment( str );         
-    if ( echo ) cout << " " << str << " ";
+    if ( echo ) tn::out() << " " << str << " ";
     found = 0;
     for ( i=0; i<narithmetic; i++ ) {
       if ( !strcmp( arithmetic_words[i], str ) ) {
@@ -1691,13 +1691,13 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
         tn::fatal(TN_EXIT_STATUS);
       }
       else if ( !strcmp("end_arithmetic",str) ) {
-        if ( echo ) cout << "\n" << str << "\n";
+        if ( echo ) tn::out() << "\n" << str << "\n";
         arithmetic_values[narithmetic] = d;
         reading_arithmetic = 0;
         ready = 1;
       }     
       else {                               
-        if ( echo ) cout << " " << str << " ";
+        if ( echo ) tn::out() << " " << str << " ";
         if      ( !strcmp(str,"plus") ) 
           plus = 1;
         else if ( !strcmp(str,"minus") ) 
@@ -2072,7 +2072,7 @@ static void input_simple_records( std::istream &in, long int strict,
   simple_records_error:
   if ( strict ) {
     pri( "\nError for control_input detected." );
-    cout << "Error detected near: " << str << "\n";
+    tn::out() << "Error detected near: " << str << "\n";
     tn::fatal(TN_EXIT_STATUS);
   }
 }
@@ -2285,7 +2285,7 @@ void input_gmsh_read( void )
     else if ( ieltype==3 ) { elem_data[0] = -QUAD4; nnol = 4; }
     else if ( ieltype==10 ){ elem_data[0] = -QUAD9; nnol = 9; }
     else {
-      cout << "Error: gmsh element type " << ieltype << " not supported by tochnog.\n";
+      tn::out() << "Error: gmsh element type " << ieltype << " not supported by tochnog.\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( inol=0; inol<nnol; inol++ ) in >> elem_data[1+inol];
@@ -2295,7 +2295,7 @@ void input_gmsh_read( void )
   }
 
   in.close();
-  cout << "Input from gmsh file " << filename << " read.\n";
+  tn::out() << "Input from gmsh file " << filename << " read.\n";
 
 }
 
@@ -2442,7 +2442,7 @@ void input_abaqus_read( void )
         tok=strtok(NULL,","); n8=atoi(tok?tok:"");
       }
       else {
-        cout << "Warning: abaqus element type " << eltype
+        tn::out() << "Warning: abaqus element type " << eltype
              << " not converted to tochnog." << "\n";
         continue;
       }
@@ -2487,7 +2487,7 @@ void input_abaqus_read( void )
   out << "end_data\n";
   in.close();
   out.close();
-  cout << "Generated tochnog_abaqus.dat from abaqus.inp." << "\n";
+  tn::out() << "Generated tochnog_abaqus.dat from abaqus.inp." << "\n";
 
 }
 
@@ -2581,6 +2581,6 @@ void input_feflow_read( void )
   }
 
   in.close();
-  cout << "Input from feflow file " << filename << " read." << "\n";
+  tn::out() << "Input from feflow file " << filename << " read." << "\n";
 
 }

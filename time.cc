@@ -1,4 +1,5 @@
 #include "tn_time.h"
+#include "tn_output.h"
 #include <iostream>
 using namespace std;
 
@@ -20,12 +21,12 @@ double Time::delta(time_t t1a, time_t t2a) {
 
 void Time::CPUtime() {
 	double a=delta(firsttime, secondtime);
-	if(a<60) cout<<"CPU time: "<<a<<" s"<<endl<<endl; 
+	if(a<60) tn::out()<<"CPU time: "<<a<<" s"<<endl<<endl; 
 	else if(a>60 && a<3600) 
-		cout<<"CPU time: "<<int(a/60)<<" min "
+		tn::out()<<"CPU time: "<<int(a/60)<<" min "
 			<<a-60*int(a/60)<<" s"<<endl<<endl; 
 	else if(a>3600) 
-		cout<<"CPU time: "<<int(a/3600)<<" h "
+		tn::out()<<"CPU time: "<<int(a/3600)<<" h "
 			<<int(a/60)-60*int(a/3600)<<" min "
 			<<a-60*int(a/60)<<" s"<<endl<<endl; 
 }	

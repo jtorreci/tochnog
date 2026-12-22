@@ -183,7 +183,7 @@ void parallel_sys_routine( void (*routine)(void) )
           state.size, state.generation);
       }
       catch (...) {
-        cout << "Error in creating threads.\n";
+        tn::out() << "Error in creating threads.\n";
         tn::fatal(TN_EXIT_STATUS);
       }
     }
