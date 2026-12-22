@@ -4859,7 +4859,7 @@ Original report:
   uninitialised read elsewhere; ASan does not report it (no invalid
   address) and it vanished at `-O1`.
 
-### C222. `mesh -follow_material`: GNU and Professional differ from the first step (Professional `cylinder_buckle`, B7 probe, 2026-12-22) — OPEN
+### C222. `mesh -follow_material`: GNU and Professional differ from the first step (Professional `cylinder_buckle`, B7 probe, 2026-12-22) — CLOSED 2026-12-22 (= deliberate divergence F3-INSTEP, class A)
 
 - **Found by**: B7 (Professional `test/other/cylinder_buckle.dat`: 3D hollow
   cylinder, von Mises, `-updated`, thermal expansion, temperature ramp on the
@@ -4884,6 +4884,17 @@ Original report:
 - **Probes**: `.ai/b7` (`cylinder_buckle.dat`, `cbfix.dat`, `cb1.dat`,
   `h4fm.dat`; not committed).
 - **Severity**: **LOW**. **Effort**: medium (investigate).
+- **Cause**: the known class A divergence F3-INSTEP (owner 2026-10-08,
+  re-measured 2026-11-28 in C39-UPD2): with `mesh -follow_material` the GNU
+  builds the step on the end-of-step geometry (`locate()` in every
+  equilibrium iteration, `top.cc`), the Professional on the start-of-step
+  geometry. Timestep study at t = 1, node 1010 velx GNU / Professional:
+  dt 0.1 0.011690 / 0.011792 (0.87 %), dt 0.05 0.012241 / 0.012259
+  (0.15 %), dt 0.025 0.013434 / 0.013444 (0.08 %); temperature
+  1865.21 / 1867.01, 1862.87 / 1863.94, 1862.65 / 1863.10: both converge to
+  the same limit. Probes `.ai/c222` (not committed).
+- **Decision** (owner, 2026-12-22): "si" (close as covered by F3-INSTEP; the
+  measurement added to that DIVERGENCES row). No code change.
 
 ### C221. sfnet `examp14`: `slide_geometry` without `slide_stiffness` is a rigid wall in the GNU and inert in the Professional (B2 probe, 2026-12-22) — RESOLVED 2026-12-22
 
@@ -6492,7 +6503,7 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
-| C222 | B7 probe (2026-12-22) | OPEN: `mesh -follow_material` differs from the Professional from the first step (`cylinder_buckle` velx 0.9 %, temperature 0.06 % in step 1); identical on a fixed mesh | LOW | medium |
+| C222 | B7 probe (2026-12-22) | CLOSED 2026-12-22: `mesh -follow_material` gap in `cylinder_buckle` (velx 0.87 % at dt 0.1, 0.08 % at dt 0.025) = deliberate divergence F3-INSTEP (class A, end-of-step vs start-of-step geometry) | LOW | medium |
 | C221 | B2 probe (2026-12-22) | RESOLVED 2026-12-22: rigid wall without `slide_stiffness` kept (class C); slide springs on a mesh without displacement dofs act on `node_slide_displacement` (= Professional); Professional step-1 yield class D | LOW | cheap |
 | C220 | C213 Professional probe (2026-12-21) | DECIDED 2026-12-21 (class D, GNU keeps the manual): the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); moment around another point = M_O - r_P x R |
 | C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
