@@ -143,3 +143,6 @@ odd/factory/w3-team-d.md
   + README index entry present and accurate). WD4 PENDING: the full gate (suite, unit tests, byte comparison
   on 2181 inputs) runs after this verdict.
   STATUS: done
+
+- orchestrator 2026-12-22 commit ab73588d: tester PASS on WD1, WD2, WD3, WD5. Full gate `w3-team-d-f1` queued on this commit.
+  STATUS: queued for full gate
