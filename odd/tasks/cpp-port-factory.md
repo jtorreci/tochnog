@@ -103,3 +103,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   k3.1-pro, all on pi through PROFILE-TOCHNOG-FACTORY-PI2. Team B round 1 blocker (exception unwinding flushes
   `ofstream` bytes that `exit()` leaves buffered, e.g. `quad6_interface_vtk_error1` VTK) resolved by the
   orchestrator: `tn::fatal()` keeps calling `exit()` in command-line mode and throws only in an opt-in mode for M19.
+- L10 (2026-12-22) Wave 1 integration. Teams C (`0f43086b`), B (`67d14d7f`) and A (`452e4dc1`) merged into
+  `port/integration` after their full gates; the combined tree passed the full gate `integration-w1` on `452e4dc1`
+  (clean build, suite, unit tests, audit 0, outputs identical to the frozen C oracle on 2181 inputs). Team D (docs)
+  is in coder round 6 after a tester FAIL on D1. The PCC 900 s runtime limit cut long roles; roles now run `pi -p
+  --mode json` directly with no time limit (`ff2adc68`) and report progress in the team Log; cost per run is summed
+  from pi's usage into `~/dev/tochnog-factory/budget.tsv`. A `--timeout` option and an imported-receipt `record`
+  command were added to PCC on its branch `feat/execution-timeout-and-record` (owner's decision).
