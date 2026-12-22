@@ -166,3 +166,9 @@ odd/factory/w4-team-c.md
   contract; the orchestrator restores audit visibility of the state headers after the merge). Full gate
   `w4-team-c-f1` queued on this commit.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate deferred. Team B tester found that the P3.0 in-process tests
+  (`p3_input_define_test`, `p3_solver_fallback_test`) fail on a single wave 4 branch with "no active run context";
+  team A installs the RunScope in those tests. Order: A full gate and merge first, then `port/integration` is merged
+  into this branch and its full gate runs on that merge.
+  STATUS: waiting for team A merge
