@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Factory gate for the C++ port (odd/tasks/cpp-port-factory.md S7).
+#
+#   scripts/factory/gate.sh <label> [quick|full]
+#
+# Run it from the root of a team worktree. It builds the COMMITTED state
+# (git archive HEAD), never the working tree, so every report names the exact
+# commit it checked. Builds and suites are serialised machine-wide through one
+# flock: only one clean build and at most 4 tochnog jobs run at a time.
+#
+#   quick: clean build without the suite or unit tests, plus the buffer audit.
+#   full:  clean build with the suite and unit tests, the buffer audit, and the
+#          byte-identical comparison of the suite and corpus outputs against the
+#          frozen C line (the oracle in $TN_FACTORY_DIR/oracle).
+#
+# Exit status: 0 when every step passed, 1 otherwise. The report is written to
+# $TN_FACTORY_DIR/reports/<label>.txt; its last line is "GATE PASS" or
+# "GATE FAIL: <step>".
+set -uo pipefail
+
+FACTORY=${TN_FACTORY_DIR:-$HOME/dev/tochnog-factory}
+label=${1:-}
+mode=${2:-full}
+if [[ ! $label =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "usage: scripts/factory/gate.sh <label> [quick|full]  (label: letters, digits, . _ -)" >&2
+  exit 2
+fi
+if [[ $mode != quick && $mode != full ]]; then
+  echo "mode must be quick or full" >&2
+  exit 2
+fi
+repo=$(git rev-parse --show-toplevel) || exit 2
+main_repo=$(cd "$(git -C "$repo" rev-parse --git-common-dir)/.." && pwd)
+deps="$main_repo/external-downloads"
+oracle="$FACTORY/oracle"
+work="$FACTORY/work/$label"
+report="$FACTORY/reports/$label.txt"
+mkdir -p "$FACTORY/work" "$FACTORY/reports" "$FACTORY/logs"
+
+commit=$(git -C "$repo" rev-parse HEAD)
+dirty=$(git -C "$repo" status --porcelain --untracked-files=no | wc -l)
+
+exec 9>"$FACTORY/build.lock"
+echo "gate $label: waiting for the build lock ($FACTORY/build.lock)"
+flock 9
+echo "gate $label: lock taken, checking commit $commit ($mode)"
+
+export LC_ALL=C
+fail() {
+  echo "GATE FAIL: $1" >> "$report"
+  echo "gate $label: FAIL at $1 (report $report)"
+  exit 1
+}
+
+{
+  echo "label   $label"
+  echo "mode    $mode"
+  echo "commit  $commit"
+  echo "branch  $(git -C "$repo" rev-parse --abbrev-ref HEAD)"
+  echo "dirty   $dirty tracked files modified but not committed (not checked)"
+  echo "started $(date -Is)"
+} > "$report"
+
+rm -rf "${work:?}"
+mkdir -p "$work/src"
+git -C "$repo" archive "$commit" | tar -x -C "$work/src" || fail "export of $commit"
+ln -s "$deps" "$work/src/external-downloads" || fail "external-downloads link"
+
+cd "$work/src" || fail "work dir"
+if [[ $mode == quick ]]; then
+  TN_SKIP_SUITE=1 TN_SKIP_UNIT=1 scripts/build_safe.sh --clean > "$work/build.log" 2>&1
+else
+  scripts/build_safe.sh --clean > "$work/build.log" 2>&1
+fi
+rc=$?
+echo "build   rc=$rc (log $work/build.log)" >> "$report"
+tail -15 "$work/build.log" | sed 's/^/  | /' >> "$report"
+[[ $rc -eq 0 && -x build/tochnog ]] || fail "build"
+
+python3 scripts/audit_db_buffers.py > "$work/audit.log" 2>&1
+rc=$?
+echo "audit   rc=$rc (log $work/audit.log)" >> "$report"
+[[ $rc -eq 0 ]] || fail "audit"
+
+if [[ $mode == full ]]; then
+  [[ -d $oracle/inputs && -d $oracle/out ]] || fail "oracle missing in $oracle"
+  rm -rf "${work:?}/out"
+  TN_BASELINE_INPUTS="$oracle/inputs" TN_BASELINE_PROCESSORS=1 TN_BASELINE_JOBS=4 \
+    scripts/output_baseline.sh run build/tochnog "$work/out" > "$work/baseline.log" 2>&1
+  rc=$?
+  echo "baseline run rc=$rc (log $work/baseline.log)" >> "$report"
+  [[ $rc -eq 0 ]] || fail "baseline run"
+  scripts/output_baseline.sh compare "$oracle/out" "$work/out" > "$work/compare.log" 2>&1
+  rc=$?
+  echo "compare rc=$rc (log $work/compare.log)" >> "$report"
+  head -40 "$work/compare.log" | sed 's/^/  | /' >> "$report"
+  [[ $rc -eq 0 ]] || fail "byte-identical compare"
+fi
+
+echo "ended   $(date -Is)" >> "$report"
+echo "GATE PASS" >> "$report"
+echo "gate $label: PASS (report $report)"
+exit 0

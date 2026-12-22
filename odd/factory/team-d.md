@@ -1,0 +1,35 @@
+# Team D: M16 documentation translation + ElmerStudio feasibility study
+
+Branch `port/team-d`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec: `odd/tasks/cpp-port-factory.md`
+T6 (S4); plan: `ProjectDocs/MILESTONES_MIO.md` Part 2, M16 and M20. No code changes; no gate run is needed. The
+builder checks the documents instead (UTF-8 valid, links resolve, nothing lost).
+
+## Unit
+
+1. **Translation.** Translate to English the top-level documents in `ProjectDocs/` that are written in Spanish,
+   in place (same file names: other files and AGENTS.md reference them). Keep every table row, number, commit
+   hash, path, keyword and quotation exactly; verbatim owner quotes stay in Spanish inside quotation marks.
+   Do not touch `MILESTONES_MIO.md`, the `manual-*` folders, `papers/`, `report/` or `shared/`. List in the log
+   each file translated and each file skipped with the reason. Keep the files UTF-8 (`iconv -f utf-8 -t utf-8`).
+2. **ElmerStudio study.** Study https://altelmer.github.io/ElmerStudio/ (and its source repository): its
+   architecture, licence, what it reuses (meshing, post-processing, solver driving), and how a Tochnog front end
+   could either plug into it or reuse its parts. Compare with at least two other open front ends (for example
+   FreeCAD FEM workbench, Salome-Meca, PrePoMax) on licence, stack and effort. Owner notes: `odd/tasks/user-manual.md`
+   L40, L42, L43 (the owner leans to an own front end that reuses parts). Output:
+   `ProjectDocs/manual-developer/frontend_feasibility.md` (plus README index), with links for every claim.
+
+## Allowed edit surfaces
+
+ProjectDocs/*.md (top level only, except MILESTONES_MIO.md)
+ProjectDocs/manual-developer/frontend_feasibility.md
+ProjectDocs/manual-developer/README.md
+odd/factory/team-d.md
+
+## Acceptance criteria
+
+- D1: every top-level Spanish document is translated or listed as skipped with a reason; no row, number, path or
+  hash lost (the tester checks with a diff of numbers and paths before and after).
+- D2: all touched files are valid UTF-8.
+- D3: the feasibility study compares at least three options with links and ends with a recommendation.
+
+## Log

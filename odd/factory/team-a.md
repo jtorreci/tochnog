@@ -1,0 +1,53 @@
+# Team A: P1, layout and constants
+
+Branch `port/team-a`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec: `odd/tasks/cpp-port-factory.md`
+T3 (S4, S7); plan: `ProjectDocs/MILESTONES_MIO.md` Part 2, M15 P1.
+
+## Unit
+
+1. Move the vendored third-party headers out of the repository root into `third_party/superlu/`: `slu_Cnames.h`,
+   `slu_ddefs.h`, `slu_util.h`, `supermatrix.h`, `superlu_enum_consts.h`. Update every include and the include
+   path in `scripts/build_safe.sh` (and the makefile it drives) so the build finds them. Do not touch `pthread.h`
+   (Team B removes it).
+2. Rename the project's own `time.h` (it shadows the system `<time.h>`) to `tn_time.h`, with `time.cc` and its
+   users updated. Check which translation units really used the local header and which meant the system one.
+3. Turn Tochnog's own numeric `#define` constants in `tochnog.h` (lines with `MCHAR`, `MDIM`, `MNOL`, ...,
+   `TN_EXIT_STATUS`, `MDAT`, `MPC_TIE_*`, `SRI_*`) into `constexpr long int` (or `constexpr double`) in the global
+   namespace, keeping the same names and values so callers do not change. Keep `#define TOCHNOG_H` (include
+   guard). `TN_PRECISION` aliases a variable: leave it as it is and note it in the developer page. Any constant
+   used in `#if` or by the preprocessor must stay a macro: list those in the developer page.
+4. Developer manual page `ProjectDocs/manual-developer/source_layout.md` (new, plus README index): where the
+   vendored headers live, the `tn_time.h` rename, which constants became `constexpr` and which stayed macros, and why.
+
+## Allowed edit surfaces
+
+tochnog.h
+time.h
+tn_time.h
+time.cc
+slu_Cnames.h
+slu_ddefs.h
+slu_util.h
+supermatrix.h
+superlu_enum_consts.h
+third_party/superlu/
+tnsuplu.h
+so_superlu*.cc
+*.cc (include lines only, for items 1 and 2)
+scripts/build_safe.sh (include paths and file lists only)
+makefile*
+Makefile*
+ProjectDocs/manual-developer/source_layout.md
+ProjectDocs/manual-developer/README.md
+odd/factory/team-a.md
+
+## Acceptance criteria
+
+- A1: no vendored SuperLU header remains in the repository root; the clean build finds them in `third_party/superlu/`.
+- A2: no file named `time.h` remains in the repository root.
+- A3: the listed numeric constants are `constexpr` with unchanged names and values; the ones that must stay macros
+  are listed with the reason.
+- A4: full gate PASS (suite, unit tests, audit, byte-identical outputs).
+- A5: developer page and README index present.
+
+## Log

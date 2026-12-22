@@ -1,0 +1,90 @@
+# C++ port through a software factory (milestones M12-M20)
+
+Objective: freeze the C line and port Tochnog to modern procedural C++ (`ProjectDocs/MILESTONES_MIO.md` Part 2),
+with parallel agent teams orchestrated from this session. Branches: frozen `c-line` (tag at the freeze),
+integration `port/integration`, one branch per team unit. Delivery: team branches merge into `port/integration`
+after their checks without owner approval; the final merge into master needs the owner and an exhaustive report.
+Runner: `scripts/build_safe.sh --clean` (suite + unit tests), `scripts/audit_db_buffers.py`, and the byte-identical
+gate against the frozen C outputs (`scripts/output_baseline.sh`).
+
+## Specs
+
+- S1 (L1) "Quiero que aproveches pcc y que despleguemos una software factory con varios pi abiertos. Tú los
+  orquestas, y todos pueden ir giteando."
+- S2 (L1) "Nos hace falta descomponer el trabajo en unidades lo más independientes posibles, asignar cada unidad a
+  un equipo que puedan trabajar en paralelo. Cada equipo debe tener un codificador, un testeador y un builder, al
+  menos." Assumption, proposed in L2 and not objected to: builds and suites are serialized machine-wide (one clean
+  build at a time, at most 4 tochnog jobs of 4 GB locally, omen through `scripts/remote_run.sh` for corpus runs);
+  each team keeps its own builder agent, but every build goes through one lock.
+- S3 (L3) "cada equipo va en su rama y mergeamos tras probarlas. Eso va sin autorización hasta el merge final, para
+  el que espero un informe exhaustivo de reproducibilidad, calidad de código y deuda técnica."
+- S4 (L4, 2026-12-22) "efectivamente C se congela. La publicaremos como opción. A partir de ahí derivamos C++. En
+  principio vamos a C++ moderno procedural. Esta no es una estrategia de diseño que bloquee. Cuando avancemos
+  podremos ir viendo qué partes podemos encapsular estratégicamente en clases y avanzar en el paradigma POO".
+- S5 (L3) "Puedes ir eligiendo en cada caso [los modelos]. [...] Con que me vayas actualizando presupuesto es más
+  que suficiente." Every model is on a paid quota except DeepSeek, which bills per token. The orchestrator reports
+  the budget used at each checkpoint.
+- S6 (L3) "Tienes un forgejo corriendo por si quieres hacer contra él los git (lee su nodo)". Forgejo:
+  `https://git.nas.jtorrecillapinero.es` (PCC `toolkit/forgejo/README.md`), HTTPS with a personal access token.
+- S7 (invariant, MILESTONES Part 1 rule): every port step keeps the suite and unit tests passing, the buffer audit
+  at exit 0, and the suite and corpus outputs byte-identical to the frozen C line. Dense `int_data` / `dbl_data`
+  storage, record enum values and the `.dbs` format do not change.
+
+## Tasks
+
+| ID | Specs | Unit | Route | Status | Evidence |
+|---|---|---|---|---|---|
+| T0 | S4, S7 | M12: remove the unused scaffolding headers on `c-line` | inline | done | `1ec62f2f`; suite 1993 OK / 0 FALLO, 226/226; audit 0; identical on 2181 inputs vs `serC221` |
+| T1 | S4, S7 | M13: freeze `c-line` (tag), store the frozen C outputs durably as the port oracle | inline | done | tag `c-freeze-2026-12-22` = `1ec62f2f`; oracle `~/dev/tochnog-factory/oracle/{inputs,out,COMMIT}` |
+| T2 | S1, S2, S5 | Factory setup: playbook and rules for agents, worktrees, build lock, launch scripts, Forgejo remote | inline | in progress (Forgejo pending a token) | `odd/factory/`, `scripts/factory/` |
+| T3 | S4, S7 | Team A: P1 (vendored headers out of the root, `constexpr` constants) + P4 (`std::thread`) | team | pending | |
+| T4 | S4, S7 | Team B: P2 (single error path instead of `exit()`) | team | pending | |
+| T5 | S4 | Team C: M14 Python API design on paper | team | pending | |
+| T6 | S4 | Team D: M16 documentation translation + ElmerStudio feasibility study (M20 input) | team | pending | |
+| T7 | S4, S7 | Wave 2: P3 (`Database` + run context), P5, P6, P7, ordered after T3-T5 | team | pending | |
+| T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
+
+## Budget
+
+| Checkpoint | Runs | Models | Cost |
+|---|---|---|---|
+
+## Log
+
+- L1 (2026-12-22) owner: "Este es un trabajo amplio. Quiero que aproveches pcc y que despleguemos una software
+  factory con varios pi abiertos. Tú los orquestas, y todos pueden ir giteando. Nos hace falta descomponer el
+  trabajo en unidades lo más independientes posibles, asignar cada unidad a un equipo que puedan trabajar en
+  paralelo. Cada equipo debe tener un codificador, un testeador y un builder, al menos. ¿ves posible esta
+  organización?¿quieres que especifiquemos modelos o agentes a emplear, skills que conviene que instalemos, o algún
+  otro punto?"
+- L2 (2026-12-22) orchestrator proposal: a shared build service (one clean build at a time), first wave of four
+  independent units (A: P1+P4, B: P2, C: M14, D: M16 + ElmerStudio study), wave 2 after integration; coder and
+  tester from different model families; a project rule set for agents before any launch.
+- L3 (2026-12-22) owner: "tienes configurado tanto GLM como Qwen, además de deepseek 4.1, kimi, minimax y
+  nemotron. Puedes ir eligiendo en cada caso. También cuentas con los modelos de openai y gemini. Todos los modelos
+  tienen cuota pagada salvo deepseek que va por token pero tiene saldo amplio. Con que me vayas actualizando
+  presupuesto es más que suficiente. Efectivamente, cada equipo va en su rama y mergeamos tras probarlas. Eso va sin
+  autorización hasta el merge final, para el que espero un informe exhaustivo de reproducibilidad, calidad de código
+  y deuda técnica. Los agentes están configurados tanto en opencode como en pi. Abre una pestaña u otra sesión tmux
+  si es necesario. Tienes un forgejo corriendo por si quieres hacer contra él los git (lee su nodo)"
+- L4 (2026-12-22) owner decision recorded in S4. The C line freezes on branch `c-line` so that master stays
+  untouched until the final merge.
+- L5 (2026-12-22) Forgejo reachable (`/api/healthz` 200); no token stored on this machine, no repository yet.
+  Untracked suite leftovers with mode 000 (428 files in `validation-suite/`, 21 in `.ai/`) break rsync (rc 23);
+  scratch copies exclude them by list.
+- L6 (2026-12-22) owner: "prueba los modelos antes de lanzarlos, para comprobar que responden y que están bien
+  configurados" and "en alibaba debes tener los modelos de deepseek, kimi y openai incluidos". One-line prompt per
+  model, no tools. Answer OK: pi `kimi-coding/k3.1-pro`, pi `openai-codex/gpt-5.6-sol`, `gpt-6-astra`,
+  `gpt-6.1-terra`, `gpt-6.2-sol`, pi `deepseek/deepseek-flash` (per token), opencode
+  `minimax-coding-plan/MiniMax-M4`, opencode `opencode/nemotron-3.5-super-vl-free`. Fail: Alibaba token plan
+  (pi `qwen-token-plan`, pi `alibaba-openai`, opencode `alibaba-token-plan`: "Invalid API-key provided", including
+  its DeepSeek, Kimi, GLM and Qwen models); Google (402 prepay credits exhausted); Z.ai / Zhipu coding plan
+  (insufficient balance); MiniMax API in pi (insufficient balance); OpenAI API (no credits); `openai-codex/gpt-5.5`
+  (not supported with a ChatGPT account). New profiles PROFILE-TOCHNOG-FACTORY-PI (pi) and
+  PROFILE-TOCHNOG-FACTORY-OC (opencode); PROFILE-TOCHNOG-FACTORY (r1) is unused. Assignment: A coder Kimi k3.1-pro,
+  tester GPT-6.2-sol; B coder GPT-6.2-sol, tester Kimi k3.1-pro; C coder GPT-6.1-terra, tester MiniMax-M4;
+  D coder MiniMax-M4, tester GPT-6.1-terra; every builder DeepSeek flash.
+- L7 (2026-12-22) owner: "cuando termine el oráculo, continúa con el plan. Saca un .md con la auditoría de los
+  modelos que no funcionan y voy corrigiéndolos". Model audit in `~/dev/tochnog-factory/MODELS-AUDIT.md` (outside the
+  repository: it names local credential files), re-test script `scripts/factory/ping_models.sh`. M12 committed
+  (`1ec62f2f`) and frozen as tag `c-freeze-2026-12-22`; the oracle outputs were produced with that binary.

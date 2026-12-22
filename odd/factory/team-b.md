@@ -1,0 +1,52 @@
+# Team B: P2 + P4, single error path and std::thread
+
+Branch `port/team-b`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec: `odd/tasks/cpp-port-factory.md`
+T4 (S4, S7); plan: `ProjectDocs/MILESTONES_MIO.md` Part 2, M15 P2 and P4. P2 and P4 are one unit because worker
+threads call `exit()` today (`sysposix.cc` around line 150): an exception must never escape a thread.
+
+## Unit
+
+1. **Error type.** Add `tn_error.h` with a namespace `tn` holding one exception type that carries the exit status
+   (for example `struct exit_request { int status; };` or a class derived from `std::exception`). Document the
+   choice.
+2. **Single error path.** Every place that ends the program on an error (`exit_tn_on_error`, `db_error`, and the
+   other `exit(...)` calls in the `.cc` files) throws that type instead of calling `exit()`. `main()` (`tn.cc`)
+   catches it, runs what `exit()` used to run (stdio flush, the `exit_tn` path where it applied) and returns the
+   same status. Messages, their order, files written before the error, and exit codes must stay byte-identical.
+   Keep the `exit()` calls that are not errors only if converting them would change behaviour; list them.
+3. **Threads.** Replace the pthread pool in `sysposix.cc` with `std::thread`, `std::mutex` and
+   `std::condition_variable` (same number of workers, same work distribution, same `parallel_sys_*` interface).
+   A worker that hits an error stores it (`std::exception_ptr`), and the main thread rethrows it after the
+   workers stop, so the error path of item 2 also works inside parallel loops. Remove the `pthread.h` shim and
+   the pthread link flag if nothing else needs them. Check whether `sysother.cc` / `syssgi.cc` are still built;
+   if they are dead, report it in the log (do not delete them in this unit).
+4. Developer manual page `ProjectDocs/manual-developer/error_path.md` (new, plus README index): the exception
+   type, where it is thrown and caught, the thread rule, and the remaining `exit()` calls with the reason.
+5. Tests: inputs that end in an error (wrong keyword, failing `db_error`, an error inside a parallel loop with
+   `control_parallel` or the equivalent option) whose stdout and exit status must not change.
+
+## Allowed edit surfaces
+
+tn_error.h
+tn.cc
+*.cc (only the error-exit sites, for item 2)
+sysposix.cc
+pthread.h
+tochnog.h (declarations only)
+scripts/build_safe.sh (link flags and new test registrations only)
+validation-suite/test-2026/
+tests/unit/
+ProjectDocs/manual-developer/error_path.md
+ProjectDocs/manual-developer/README.md
+odd/factory/team-b.md
+
+## Acceptance criteria
+
+- B1: no `exit()` call remains on an error path, except the listed ones with their reason.
+- B2: an error inside a parallel loop ends the program with the same message and status as before, and no
+  exception escapes a thread.
+- B3: the pthread shim is gone, or the log says why it stays.
+- B4: full gate PASS (suite, unit tests, audit, byte-identical outputs).
+- B5: developer page, README index and the new tests present.
+
+## Log
