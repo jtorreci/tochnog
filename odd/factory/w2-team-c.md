@@ -39,3 +39,6 @@ odd/factory/w2-team-c.md
 - coder 2026-12-22 14:13 commit pending: Inventoried project and vendored enum declarations; identified face kinds and Tskh mode as scoped-enum candidates, while indexed and integer-facing enums remain plain. Remaining: convert candidates, document every block, and run non-build checks; estimate 15 minutes. Gate execution remains with the orchestrator.
   STATUS: in progress
 
+- coder 2026-12-22 14:15 commit 250609de: Converted local prism-face and Tskh mode labels to scoped enums; inventoried all project and vendored enum blocks and indexed the developer page. Static checks: `git diff --check` passed; `tochnog.h` byte-identical to base; label counts and active scoped references checked; source bytes preserved with before/after `file` reports. The first static-check script failed because it assumed ASCII; the corrected Latin-1 inspection passed. Independent verifier admission was unavailable; tester should independently review face call sites, Tskh comparisons, the complete inventory, source encoding and frozen output. No gate report is named in this Log; clean build, suite, audit and byte-identical output remain for the orchestrator's gate.
+  STATUS: done
+
