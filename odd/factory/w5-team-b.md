@@ -145,3 +145,12 @@ odd/factory/w5-team-b.md
   error_path_test and p3_worker_failure_test.
   STATUS: fail: WB1, WB4 (error_path_test and p3_worker_failure_test abort on a null run context in
   parallel_sys_unlock after the worker RunScope is unwound)
+
+- orchestrator 2026-12-22: tester findings accepted (WB1, WB4): on a worker failure, `parallel_sys_unlock` runs after
+  the worker's `RunScope` is unwound and aborts on a null run context; `error_path_test` and
+  `p3_worker_failure_test` fail. Coder round 2: fix the ordering so failure propagation and lock release work
+  without an active context on that path (or keep the scope alive until the unlock), keep the CLI path unchanged,
+  make both tests pass, and add a regression check for the failing order to `worker_state_test`. You may build and
+  run the unit tests against ~/dev/tochnog-factory/work/w5-team-b-q1/src objects plus your changed files, as the
+  tester did (one job, AGENTS.md limits).
+  STATUS: handed to coder
