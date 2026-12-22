@@ -196,6 +196,8 @@ int main()
   a.solver.safety_slip.safety_slip_nzone = 2;
   check_fresh( b.solver, "independent b" );
 
+  // Since wave 4 team A the database lives in the run context: install one.
+  tn::RunScope scope(a);
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   ndim = 2;
   db_initialize( dof_type, dof_label );
