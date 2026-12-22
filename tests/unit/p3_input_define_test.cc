@@ -26,6 +26,7 @@
 // to stdout (through the console sink) and exits with 1 on a failure;
 // the parent adds the checks on the echoed text and the exit status.
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #include <dirent.h>
@@ -178,6 +179,9 @@ run_result run_input( const char *dat_text, const char *include_text )
       std::fputs( include_text, f );
       std::fclose( f );
     }
+
+    tn::RunContext context;
+    tn::RunScope scope(context);
 
     // as tn.cc: initialize(), data_file / data_file_base, empty tn.dvd
     std::remove( "tn.dvd" );

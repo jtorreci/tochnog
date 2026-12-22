@@ -5,6 +5,7 @@
 // calculate() with fewer items leaves the former names readable.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include <cstring>
 #include <string>
 
@@ -21,6 +22,8 @@ static void check( bool ok, const std::string &what )
 
 int main( void )
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   post_calcul_names_clear();
   check( !strcmp( post_calcul_name( 0 ), "" ) &&
     !strcmp( post_calcul_name_without_extension( 0 ), "" ),

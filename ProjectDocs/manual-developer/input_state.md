@@ -1,0 +1,7 @@
+# Input state ownership (P3.3a)
+
+`tn::InputState`, declared in `input_state.h` and owned by `tn::RunContext`, holds parser state for one run. `input.cc` accesses it through `tn::current_run().input` at function entry; `range_expand()` in `range.cc` reads its effective range limit. The parser's call order, recursion, diagnostics and input syntax are unchanged.
+
+The state contains the four counters; define counters, names and expansion strings; the include stream and flag; the Abaqus switch; arithmetic values, names and conditional flags; the saved first value; and `mrange` / `mstring` limits and flags. Members preserve the former static zero defaults; `mrange_limit` starts at `MRANGE`, `mrange_run_limit` at zero and `mstring_limit` at 799. The stream and token allocations have standard-library RAII ownership. Token buffers remain 60 bytes, with capacities of 200 defines and 500 arithmetic definitions; define expansions retain the 800-string compiled limit. The raw token pointers are non-owning views of the corresponding `unique_ptr` buffers.
+
+No P3.3a parser state was deferred for external consumers. The initialization switches and degree-of-freedom layout in `initia.cc` remain global for P3.3b because their consumers extend beyond this unit. Schema, other run state and worker lifetime also remain outside this change. Two independent fresh contexts are an experimental component check, not a supported sequential-run API; the P3.8 lifecycle matrix remains necessary. The orchestrator owns the factory gates.

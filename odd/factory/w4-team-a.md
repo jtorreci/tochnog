@@ -109,3 +109,10 @@ odd/factory/w4-team-a.md
   team edits `initia.cc` in wave 4, and its switch and dof-layout globals stay out of this unit (wave 5). Coder round
   2: implement the whole unit.
   STATUS: handed to coder
+
+- coder 2026-12-22 19:04 commit pending: Mapped database bindings, parser ownership, and the known CLI lifetime path; no gate report is named. Implementation, context-aware unit updates, documentation, and permitted syntax checks remain; estimate 2 hours.
+
+- coder 2026-12-22 19:08 commit pending: Context-owned database and parser state are implemented; permitted syntax checks succeeded for the changed production files and seven adapted test sources, but no unit test or gate has run. Documentation, additional checks, review, and commit remain; estimate 45 minutes. The documentation worker was unavailable, so documentation is being completed inline.
+
+- coder 2026-12-22 19:10 commit pending: Moved database and parser state into RunContext, removed static database bindings, installed RunScope in affected existing unit sources, added the fresh-context unit source, and documented the CLI/throw-mode lifetime boundary. Permitted g++ -std=gnu++17 -fsyntax-only checks succeeded for database.cc, initia.cc, run_context.cc, input.cc, range.cc and all eight changed/new unit sources; git diff --check succeeded and changed sources remain ASCII. No gate report is named; no unit tests, audit, builds, or gates were run. Independent verification worker was unavailable. Tester: inspect context lifetime, parser ownership, nested scopes and defaults, then base verdict on the orchestrator gate report.
+  STATUS: done
