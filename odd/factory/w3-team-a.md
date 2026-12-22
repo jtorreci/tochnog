@@ -89,3 +89,21 @@ odd/factory/w3-team-a.md
   scratch copy). One job, `ulimit -v 4000000`, `timeout 120`, `LC_ALL=C`, scratch under ~/dev/tochnog-factory/scratch/w3-team-a.
   Report the observed pass lines in the Log.
   STATUS: fail: WA1, WA4
+- coder 2026-12-22 16:36 commit (this entry): coder round 2, fixed the three unit tests named in the `w3-team-a-f1`
+  report (FAIL was in the tests, not in the program). Commit b37feb05: `p3_input_define_test` pins the real echo of
+  `print_arithmetic` (one word per line, written before the define block) and the real error text
+  `Error detected for define: : nproc` (two-string `pri()` adds its own `: `); `p3_solver_fallback_test` resolves the
+  CLI binary with `realpath` before the child changes directory (it was `build/tochnog` relative to a temp dir, so
+  `execl` failed with status 122) and purges the CLI directory only after the comparison; `p3_worker_failure_test`
+  counts the nested routine runs instead of the outer ones (the outer dispatch runs in both workers by design) and
+  forks the command-line child before the first dispatch (the worker pool is process-lifetime and not inherited by a
+  forked child, which was the hang). Developer page updated with the exact texts and the two limits of the test
+  process. Evidence: compiled and run against the gate objects of `~/dev/tochnog-factory/work/w3-team-a-f1/src` as
+  `scripts/unit_tests.sh` does (g++ -std=gnu++17 -iquote src, all *.o except tn.o, same libs; one job, `ulimit -v
+  4000000`, `timeout 120`, `LC_ALL=C`): `p3_math_rng_test: 18 passed, 0 failed`, `p3_input_define_test: 15 passed, 0
+  failed`, `p3_solver_fallback_test: 9 passed, 0 failed` (CLI comparison executed, not SKIP), `p3_worker_failure_test:
+  15 passed, 0 failed` (three runs each, no temp directory left), `error_path_test: passed`. No production file
+  changed. Tester: the latest gate report named in this Log is `~/dev/tochnog-factory/reports/w3-team-a-f1.txt`
+  (FAIL on the pre-fix tests); the next full gate is the one that counts for WA1/WA4. Builder: not needed unless
+  that gate fails.
+  STATUS: done
