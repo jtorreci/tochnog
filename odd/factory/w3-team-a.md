@@ -72,3 +72,20 @@ odd/factory/w3-team-a.md
 - orchestrator 2026-12-22 commit f97f4bad: tests-only unit, so the quick gate (which skips suite and unit tests)
   proves nothing here; full gate `w3-team-a-f1` queued directly. The tester starts after its report.
   STATUS: queued for full gate
+
+- orchestrator 2026-12-22 commit (this entry): full gate `w3-team-a-f1` FAIL at build: the production build and
+  link are OK, but three of the new unit tests fail on the unmodified code (report
+  ~/dev/tochnog-factory/reports/w3-team-a-f1.txt, full log ~/dev/tochnog-factory/work/w3-team-a-f1/build.log, lines
+  12-31): `p3_input_define_test` 2 failed ("print_arithmetic echoed dt 6, dt2 2, dt3 2 (got: " and "the nested define
+  error names the define (got: " - empty captured output); `p3_solver_fallback_test` 1 failed ("the in-process run
+  and the CLI run write byte-identical .dbs files"); `p3_worker_failure_test` hung and was killed by the 120 s alarm
+  (rc 142) after "the nested dispatch was not handed to other workers" twice. A characterization test must pass on
+  the unmodified code: the expectation or the capture method is wrong, not the program. Coder round 2: fix these
+  three tests (capture where the program really writes; no hang, bounded waits only). You MUST now compile and run
+  them yourself before committing: the gate objects of this exact build are in
+  ~/dev/tochnog-factory/work/w3-team-a-f1/src (*.o, built from your commit); compile each test as
+  scripts/unit_tests.sh does (g++ -std=gnu++17 -iquote <src> test.cc + all *.o except tn.o + the same libs; see
+  build.log for UT_FLAGS/UT_LIBS or reuse scripts/unit_tests.sh with REPO_DIR pointing there by copying your test in a
+  scratch copy). One job, `ulimit -v 4000000`, `timeout 120`, `LC_ALL=C`, scratch under ~/dev/tochnog-factory/scratch/w3-team-a.
+  Report the observed pass lines in the Log.
+  STATUS: fail: WA1, WA4
