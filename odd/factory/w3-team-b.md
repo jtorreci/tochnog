@@ -83,3 +83,7 @@ odd/factory/w3-team-b.md
   the orchestrator's full gate must verify the added tests and byte identity on 2181 inputs. Risk: item 4
   (concurrency), covered by the focused tests above and still requiring the full gate.
   STATUS: done
+
+- orchestrator 2026-12-22 commit 7a51d792: confirmed the README index entry is present (my earlier note came from a
+  truncated diff stat). Full gate `w3-team-b-f1` queued on this commit.
+  STATUS: queued for full gate
