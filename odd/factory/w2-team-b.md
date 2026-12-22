@@ -47,3 +47,6 @@ odd/factory/w2-team-b.md
 
 ## Log
 
+- coder 2026-12-22 14:14 commit d550ddda: Audited the base for P6 console writers. The default build enables SuperLU and hypoplasticity (`tnsuplu.h:5`, `tnhypo.h:1`); first-party C sources still write directly to stdout (`so_suplu.c:199-210`, solver success and error messages; `hypo.c:761-762,1970-2034`, invalid-porosity and diagnostic messages). Neither `.c` file is an allowed edit surface. A C++-only migration would leave these messages outside host redirection; they are not file output or diagnostics emitted by an external library. No implementation was started and no gate report is named in this Log. For the next round, authorize console-only changes in both C files or explicitly exempt their output from WB1.
+  STATUS: blocked: needs so_suplu.c and hypo.c because both write first-party console output in the default build and would bypass the sink
+
