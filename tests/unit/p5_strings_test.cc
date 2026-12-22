@@ -1,0 +1,151 @@
+// Unit test of the P5 string-building helper (tn_format.h, wave 3 team D).
+// It pins the contract the print modules rely on:
+//   1. tn::format produces exactly the bytes snprintf produces for the
+//      same format and arguments (widths, zero padding, signs, %g/%e
+//      doubles, negative and large numbers, empty and long results);
+//   2. tn::legacy_long_to_a is byte-identical to long_to_a (miscel.cc),
+//      including its int narrowing of the long argument;
+//   3. tn::capped reproduces the truncation of snprintf(buf, cap, ...).
+// The expected bytes are unchanged from the former char[] building.
+
+#include "tochnog.h"
+#include "tn_format.h"
+#include <climits>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+static long int n_fail = 0, n_pass = 0;
+
+static void check( bool ok, const std::string &what )
+{
+  if ( ok ) n_pass++;
+  else {
+    n_fail++;
+    std::cout << "FAIL: " << what << std::endl;
+  }
+}
+
+static void expect( const std::string &got, const std::string &want,
+  const std::string &what )
+{
+  check( got==want, what + " (got [" + got + "], want [" + want + "])" );
+}
+
+// Compare tn::format with snprintf for the same format and arguments.
+#define EXPECT_SAME( what, ... ) do { \
+    char buf[4096]; \
+    std::snprintf( buf, sizeof(buf), __VA_ARGS__ ); \
+    expect( tn::format( __VA_ARGS__ ), std::string( buf ), what ); \
+  } while ( 0 )
+
+static void test_format_matches_snprintf()
+{
+  const long int longs[] = { 0, 1, -1, 9, 10, 99, 100, 123456789,
+    -123456789, LONG_MAX, LONG_MIN };
+  for ( long int v : longs ) {
+    EXPECT_SAME( "%ld of a long value", "%ld", v );
+    EXPECT_SAME( "%03ld of a long value", "%03ld", v );
+    EXPECT_SAME( "%04ld of a long value", "%04ld", v );
+    EXPECT_SAME( "%5ld of a long value", "%5ld", v );
+    EXPECT_SAME( "%-5ld of a long value", "%-5ld", v );
+    EXPECT_SAME( "%+ld of a long value", "%+ld", v );
+  }
+  EXPECT_SAME( "sequence suffix _%03ld", "_%03ld", 7L );
+  EXPECT_SAME( "sequence suffix _%04ld", "_%04ld", 42L );
+  EXPECT_SAME( "component %c%ld", "%c%ld", 'X', 3L );
+  EXPECT_SAME( "component %c%s", "%c%s", 'S', "12" );
+  EXPECT_SAME( "name with index %s_%ld", "%s_%ld", "disp", 12L );
+  EXPECT_SAME( "interface label %s%s_%s", "%s%s_%s", "a", "b", "c" );
+  EXPECT_SAME( "plain %s", "%s", "element_group" );
+  EXPECT_SAME( "empty format", "%s", "" );
+
+  const double doubles[] = { 0.0, -0.0, 1.5, -1.5, 1e-12, 1e15,
+    3.14159265358979, -2.5e-8 };
+  for ( double v : doubles ) {
+    EXPECT_SAME( "%g of a double", "%g", v );
+    EXPECT_SAME( "%e of a double", "%e", v );
+    EXPECT_SAME( "%.12g of a double", "%.12g", v );
+    EXPECT_SAME( "%.6f of a double", "%.6f", v );
+  }
+  EXPECT_SAME( "six %g values", "%g %g %g %g %g %g",
+    1.0, -2.5, 0.0, 1e20, 1e-20, 123456.789 );
+
+  // No fixed-buffer limit: a result longer than MCHAR stays complete.
+  const std::string payload( 500, 'x' );
+  expect( tn::format( "%s", payload.c_str() ), payload,
+    "format does not truncate at MCHAR" );
+  const char *empty_fmt = "";  // runtime pointer: no -Wformat-zero-length
+  expect( tn::format( empty_fmt ), std::string(), "empty format string" );
+}
+
+static void test_legacy_long_to_a()
+{
+  // long_to_a narrows its argument to int; cover small indices, negative
+  // values and values whose narrowing changes the printed digits.
+  const long int values[] = { 0, 1, -1, 9, 10, 99, 100, -100, 123456,
+    -123456, 2147483647L, -2147483647L, 3000000000L, -3000000000L,
+    4294967296L, -4294967296L, 1234567890123L };
+  for ( long int v : values ) {
+    char buf[MCHAR];
+    long_to_a( v, buf );
+    expect( tn::legacy_long_to_a( v ), std::string( buf ),
+      "legacy_long_to_a matches long_to_a for " + std::to_string( v ) );
+  }
+}
+
+static void test_capped_matches_snprintf()
+{
+  const std::string shorts[] = { "", "a", "model12.dbs" };
+  for ( const std::string &s : shorts ) {
+    char buf[MCHAR];
+    std::snprintf( buf, MCHAR, "%s", s.c_str() );
+    expect( tn::capped( tn::format( "%s", s.c_str() ), MCHAR ),
+      std::string( buf ), "capped keeps a short result [" + s + "]" );
+  }
+  // Exactly at, one below and far above the capacity.
+  const std::string longs[] = { std::string( MCHAR-2, 'x' ),
+    std::string( MCHAR-1, 'x' ), std::string( MCHAR, 'x' ),
+    std::string( 500, 'x' ) };
+  for ( const std::string &s : longs ) {
+    char buf[MCHAR];
+    std::snprintf( buf, MCHAR, "%s", s.c_str() );
+    expect( tn::capped( tn::format( "%s", s.c_str() ), MCHAR ),
+      std::string( buf ),
+      "capped truncates like snprintf at MCHAR (length " +
+        std::to_string( s.size() ) + ")" );
+  }
+  expect( tn::capped( "abc", 1 ), std::string(), "capacity 1 keeps nothing" );
+}
+
+// The file-name chains the print modules used to build with strcpy /
+// strcat / long_to_a must come out byte-identical.
+static void test_filename_chains()
+{
+  const std::string base = "model";
+  std::string old( base );
+  old += "12";
+  old += ".dbs";
+  expect( base + tn::legacy_long_to_a( 12 ) + ".dbs", old,
+    "print.cc chain base + icontrol + .dbs" );
+
+  char buf[MCHAR];
+  std::snprintf( buf, MCHAR, "%s_%03ld.msh", base.c_str(), 7L );
+  expect( tn::capped( tn::format( "%s_%03ld.msh", base.c_str(), 7L ), MCHAR ),
+    std::string( buf ), "gmsh sequential name" );
+
+  expect( std::string( "beam_force_moment." ) + tn::legacy_long_to_a( 3 ) +
+      "." + tn::legacy_long_to_a( 5 ),
+    "beam_force_moment.3.5", "beam force chain with two indices" );
+}
+
+int main()
+{
+  test_format_matches_snprintf();
+  test_legacy_long_to_a();
+  test_capped_matches_snprintf();
+  test_filename_chains();
+  std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail
+            << " failed" << std::endl;
+  return n_fail ? 1 : 0;
+}
