@@ -94,3 +94,8 @@ odd/factory/w2-team-a.md
   `database.cc` line numbers for record registrations; `record_table.md` replaces the procedure, those pages
   were not in the allowed surfaces.
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): full gate PASS (report `~/dev/tochnog-factory/reports/w2-team-a-f1.txt`):
+  clean build, suite and unit tests (including the record-table pins), audit 0 with the frozen counts, identical
+  outputs on 2181 inputs. WA4 PASS. Unit complete; merged into `port/integration`. Advisory kept: older pages cite
+  `database.cc` line numbers for record registrations (now in `db_records.cc`).
+  STATUS: done
