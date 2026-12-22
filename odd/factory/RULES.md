@@ -31,6 +31,9 @@ Write every artifact in English: code, comments, tests, docs, commit messages an
   Never delete files outside your allowed surfaces or your scratch directory.
 - **Documentation.** Every behaviour-visible or structural change gets its page in
   `ProjectDocs/manual-developer/` (and `manual-user/` when users see it), plus the README index, as AGENTS.md says.
+- **Moving arrays into structs.** When a fixed array moves into a run-state struct, alias it with a reference
+  (`auto &name = st.name;`), never with a pointer (`char *name = st.name;`): `sizeof(name)` on a pointer is 8 and
+  silently truncates every bounded copy (wave 4: `readlink` cut the executable path and `control_mesh_rotate` failed).
 - **Style target.** Modern procedural C++17 (`-std=gnu++17`): namespaces, standard containers and strings,
   `constexpr`, RAII. Classes only where the team file says so. Do not sweep code outside your unit for style.
 
