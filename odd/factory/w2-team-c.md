@@ -36,3 +36,6 @@ odd/factory/w2-team-c.md
 
 ## Log
 
+- coder 2026-12-22 14:13 commit pending: Inventoried project and vendored enum declarations; identified face kinds and Tskh mode as scoped-enum candidates, while indexed and integer-facing enums remain plain. Remaining: convert candidates, document every block, and run non-build checks; estimate 15 minutes. Gate execution remains with the orchestrator.
+  STATUS: in progress
+
