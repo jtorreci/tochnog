@@ -1,0 +1,55 @@
+# Wave 3, team B: P3.1 run context shell
+
+Branch `port/w3-team-b`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7e (S4, S7); plan: `ProjectDocs/manual-developer/p3_database_plan.md` (read sections 1, 3, 4, 6 and the row of your stage).
+Line numbers in the plan were taken before wave 2 moved the record table out of `database.cc` (now
+`db_records.cc`); locate code by name, not by line.
+
+Hard constraint for every stage: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate),
+the CLI keeps its stdout, stderr and exit status, `scripts/audit_db_buffers.py` exits 0. Tests never read Git
+history or a fixed commit. Work in bounded chunks, commit after each, report progress in the Log.
+
+## Unit
+
+Stage P3.1 (plan section 3.2 and 3.3): add the context types and the access path, leaving every global in place.
+
+1. New `run_context.h` / `run_context.cc`: `tn::RunContext` (empty or near-empty shell for now: later stages move
+   members in), `tn::RunScope` (RAII: installs a `thread_local` active-context pointer on the calling thread and
+   restores the previous one), `tn::current_run()` (fails through `tn::fatal` with a clear message when no context
+   is active: absence is a programming error), and a serialized-API guard (a process-wide mutex or flag that refuses
+   a second concurrent in-process run with an unsupported-concurrency error).
+2. `tn.cc` main: create one `RunContext` and a `RunScope` around the whole run, without changing stdout, stderr or
+   exit status (including `std::exit` paths of `tn::fatal`).
+3. Worker propagation: each pool dispatch in `sysposix.cc` (and the equivalents in `sysother.cc` / `syssgi.cc`)
+   installs the dispatching thread's context in each worker for the duration of the dispatch.
+4. Unit tests `tests/unit/run_context_test.cc`: scope install/restore and nesting, current_run without context,
+   worker propagation at 1 and 4 workers, the concurrency guard.
+5. Add the new translation unit to both makefiles and to `scripts/build_safe.sh` file lists if it has one.
+6. Developer page `ProjectDocs/manual-developer/run_context.md` plus the README index entry.
+
+## Allowed edit surfaces
+
+run_context.h
+run_context.cc
+tn.cc
+tn_error.h
+sysposix.cc
+sysother.cc
+syssgi.cc
+makefile
+makefile - Windows-Mingw64
+scripts/build_safe.sh (file lists only)
+tests/unit/run_context_test.cc
+ProjectDocs/manual-developer/run_context.md
+ProjectDocs/manual-developer/README.md
+odd/factory/w3-team-b.md
+
+## Acceptance criteria
+
+- WB1: RunContext, RunScope, current_run and the guard exist with the semantics of item 1, unit-tested.
+- WB2: the CLI runs inside one context; workers see the dispatching context (test at 1 and 4 workers).
+- WB3: no global moved yet; CLI stdout, stderr and exit status unchanged.
+- WB4: full gate PASS.
+- WB5: developer page and README index present.
+
+## Log

@@ -45,7 +45,12 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7b | S4, S7 | Wave 2 team B: P6 output sink (`odd/factory/w2-team-b.md`) | team | done | `49170a4a` |
 | T7c | S4, S7 | Wave 2 team C: P7 small enums (`odd/factory/w2-team-c.md`) | team | done | `34238a60` |
 | T7d | S4 | Wave 2 team D: P3 plan on paper (`odd/factory/w2-team-d.md`) | team | done | `037348d8` |
-| T7e | S4, S7 | Wave 3: P3 `Database` + run context in the stages T7d plans, plus P5 `std::string` buffers | team | pending | |
+| T7e | S4, S7 | Wave 3 (P3 stages 3.0-3.2 + P5 strings in print modules), split in T7e-a..d | team | in progress | |
+| T7e-a | S4, S7 | Wave 3 team A: P3.0 characterization harness (`odd/factory/w3-team-a.md`) | team | in progress | |
+| T7e-b | S4, S7 | Wave 3 team B: P3.1 run context shell (`odd/factory/w3-team-b.md`) | team | in progress | |
+| T7e-c | S4, S7 | Wave 3 team C: P3.2 database ownership (`odd/factory/w3-team-c.md`) | team | in progress | |
+| T7e-d | S4, S7 | Wave 3 team D: P5 strings in `print*.cc` (`odd/factory/w3-team-d.md`) | team | in progress | |
+| T7f | S4, S7 | Wave 4: wire `Database` into `RunContext`, P3.3+ stages, P5 in `calcul.cc`/`input.cc` | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -139,3 +144,9 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   (C `34238a60`, D `037348d8`, A `da4c9fb4`, B `49170a4a`; README index conflicts resolved by keeping both entries).
   Integration full gate `integration-w2` on `49170a4a`: PASS, identical on 2181 inputs. Wave 2 spend USD 5.97
   nominal (10 runs); total pi-metered USD 16.44. Next: wave 3 (T7e), waiting for the owner.
+- L16 (2026-12-22) Owner: "arranquemos la ola 3". Wave 3 runs four units with disjoint surfaces: A P3.0
+  characterization (tests only), B P3.1 run context shell (`run_context.*`, `tn.cc`, `sys*.cc`), C P3.2
+  `tn::Database` storage in `database.cc` reached through `tn::current_database()` (wired into the context in wave 4,
+  after B and C merge), D P5 strings in `print*.cc`. Later P3 stages are sequential on shared files and go to wave 4.
+  Pings: kimi k3.1-pro and k3, qwen4-max, glm-5.4, deepseek flash and Codex gpt-6.1-terra all answer (Codex is back).
+  Models: A glm-5.4 / kimi, B Codex / kimi, C kimi / glm-5.4, D qwen4-max / kimi k3; builders DeepSeek flash.
