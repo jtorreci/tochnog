@@ -99,3 +99,8 @@ odd/factory/team-a.md
   the full gate (suite, unit tests, audit, byte-identical outputs against the frozen C line). A4 is decided by the
   full gate `team-a-f1`, queued now on `273b0910`.
   STATUS: queued for full gate
+- orchestrator 2026-12-22 commit (this entry): full gate PASS on `2b1b11c7` (report
+  `~/dev/tochnog-factory/reports/team-a-f1.txt`): clean build, suite and unit tests, audit 0 with the frozen counts,
+  outputs identical to the frozen C oracle on all 2181 inputs. A4 PASS. Unit complete; merged into
+  `port/integration`.
+  STATUS: done
