@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 #include "tn_error.h"
 
 void print_gmv( long int icontrol, long int ival[] )
@@ -32,7 +33,7 @@ void print_gmv( long int icontrol, long int ival[] )
   double tmp=0., time_current=0., post_point[MDIM], coord[MDIM], 
     *post_point_dof=NULL, *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   db_version_copy( VERSION_NORMAL, VERSION_PRINT );
   renumbering( VERSION_PRINT, NO, 1, 1, idum, idum );
@@ -67,17 +68,16 @@ void print_gmv( long int icontrol, long int ival[] )
   ieigen = ival[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_PLOTMTV, icontrol );
 
-  strcpy( filename, "gmv" );
+  filename = "gmv";
   if ( icontrol>=0 ) {
     if      ( control_print_gmv_mesh<10 )
-      strcat( filename, "00" );
+      filename += "00";
     else if ( control_print_gmv_mesh<100 )
-      strcat( filename, "0" );
-    long_to_a( control_print_gmv_mesh, str );
-    strcat( filename, str );
+      filename += "0";
+    filename += tn::legacy_long_to_a( control_print_gmv_mesh );
   }
-  strcat( filename, ".inp" );
-  ofstream out( filename );
+  filename += ".inp";
+  ofstream out( filename.c_str() );
   out.precision(TN_PRECISION);
 
   out << "gmvinput ascii\n\n";
@@ -173,8 +173,7 @@ void print_gmv( long int icontrol, long int ival[] )
       if ( neigen>0 ) {
         if ( dof_principal[iuknwn]>=0 ) {
           for ( ieigen=0; ieigen<neigen; ieigen++ ) {
-            long_to_a( ieigen, str );
-            out << "E" << str << "_" << db_name(dof_label[iuknwn]) << " 1\n";
+            out << "E" << tn::legacy_long_to_a( ieigen ) << "_" << db_name(dof_label[iuknwn]) << " 1\n";
             for ( inod=1; inod<=max_node; inod++ ) {
               db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
               out << node_eigen[ieigen*nuknwn+iuknwn] << " ";
@@ -501,7 +500,7 @@ void print_gmsh( long int icontrol, long int task )
   const long int *order=NULL;
   double time_current=0., coord[MDIM], val[MDIM*MDIM],
     sum[MDIM*MDIM], *node_dof=NULL;
-  char filename[MCHAR], label[MCHAR], kind[MCHAR];
+  std::string filename, label, kind;
   static long int gmsh_yes_prints=0, gmsh_sequential=0;
   static double gmsh_yes_time=0.;
 
@@ -529,10 +528,11 @@ void print_gmsh( long int icontrol, long int task )
   long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL )
     && icontrol>=0;
   if      ( separate && task==-SEPARATE_INDEX )
-    snprintf( filename, MCHAR, "%s_%03ld.msh", data_file_base, icontrol );
+    filename = tn::capped( tn::format( "%s_%03ld.msh", data_file_base,
+      icontrol ), MCHAR );
   else if ( separate )
-    snprintf( filename, MCHAR, "%s_%04ld.msh", data_file_base,
-      gmsh_sequential++ );
+    filename = tn::capped( tn::format( "%s_%04ld.msh", data_file_base,
+      gmsh_sequential++ ), MCHAR );
   else {
     // print_gmsh_calculation (end of the run, icontrol -1): skip when the
     // <base>.msh file already holds the state at this time (a
@@ -541,14 +541,14 @@ void print_gmsh( long int icontrol, long int task )
       if ( swit ) pri( "Out routine PRINT_GMSH" );
       return;
     }
-    snprintf( filename, MCHAR, "%s.msh", data_file_base );
+    filename = tn::capped( tn::format( "%s.msh", data_file_base ), MCHAR );
   }
   long int write_mesh = separate || gmsh_yes_prints==0;
   if ( !separate ) {
     step = gmsh_yes_prints++;
     gmsh_yes_time = time_current;
   }
-  FILE *fp = fopen( filename, write_mesh ? "w" : "a" );
+  FILE *fp = fopen( filename.c_str(), write_mesh ? "w" : "a" );
   if ( fp==NULL ) {
     tn::out() << "\nError: cannot open the control_print_gmsh file " << filename
       << "\n";
@@ -666,12 +666,12 @@ void print_gmsh( long int icontrol, long int task )
         if ( ncomp!=1 && ncomp!=3 ) continue;
         for ( long int icomp=0; icomp<(ncomp==1 ? 1 : offset+n); icomp++ ) {
           if ( ncomp==1 )
-            snprintf( label, MCHAR, "node_bounda_dof_%s",
-              db_name(dof_type[iuknwn]) );
+            label = tn::capped( tn::format( "node_bounda_dof_%s",
+              db_name(dof_type[iuknwn]) ), MCHAR );
           else
-            snprintf( label, MCHAR, "node_bounda_dof_%s_%c",
-              db_name(dof_type[iuknwn]), (char)('x'+icomp) );
-          gmsh_block_begin( fp, "NodeData", label, time_current, step,
+            label = tn::capped( tn::format( "node_bounda_dof_%s_%c",
+              db_name(dof_type[iuknwn]), (char)('x'+icomp) ), MCHAR );
+          gmsh_block_begin( fp, "NodeData", label.c_str(), time_current, step,
             ncomp, nnode );
           for ( inod=0; inod<=max_node; inod++ ) {
             if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
@@ -796,7 +796,7 @@ void print_gmsh( long int icontrol, long int task )
   // element blocks: ElementData (one line per written element) or, with
   // control_print_gmsh_element_data -no, ElementNodeData (the element
   // value repeated for every element node, written in gmsh node order)
-  strcpy( kind, element_data==-NO ? "ElementNodeData" : "ElementData" );
+  kind = element_data==-NO ? "ElementNodeData" : "ElementData";
   // (b) element record blocks. wk: 0..4 element_beam_force_y,
   // _force_z, _moment_x, _moment_y, _moment_z; 5 element_flux_temperature;
   // 6 element_group; 7 element_truss_force; 8 element_truss_strain
@@ -823,7 +823,7 @@ void print_gmsh( long int icontrol, long int task )
       long int iv = wk-100, ikind = iv/(2*ndim), iavg = (iv/ndim)%2,
         idir = iv%ndim;
       const char *dn[3] = { "n", "t1", "t2" };
-      sprintf( label, "element_interface_%s%s_%s",
+      label = tn::format( "element_interface_%s%s_%s",
         ikind==0 ? "strain" : "stress", iavg ? "_average" : "", dn[idir] );
       ncomp = 3;
     }
@@ -832,25 +832,24 @@ void print_gmsh( long int icontrol, long int task )
       const char *bn[5] = { "element_beam_force_y", "element_beam_force_z",
         "element_beam_moment_x", "element_beam_moment_y",
         "element_beam_moment_z" };
-      strcpy( label, bn[wk] );
+      label = bn[wk];
       ncomp = 3;
     }
     else if ( wk==5 ) {
       if ( !condif_temperature ) continue;
-      strcpy( label, "element_flux_temperature" );
+      label = "element_flux_temperature";
       ncomp = 3;
     }
     else if ( wk==6 ) {
-      strcpy( label, "element_group" );
+      label = "element_group";
       ncomp = 1;
     }
     else {
       if ( !any_truss ) continue;
-      strcpy( label, wk==7 ? "element_truss_force" :
-        "element_truss_strain" );
+      label = wk==7 ? "element_truss_force" : "element_truss_strain";
       ncomp = 3;
     }
-    gmsh_block_begin( fp, kind, label, time_current, step, ncomp,
+    gmsh_block_begin( fp, kind.c_str(), label.c_str(), time_current, step, ncomp,
       wk>=100 ? any_interface : nwritten );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -934,7 +933,7 @@ void print_gmsh( long int icontrol, long int task )
       else
         gmsh_line( fp, element, val, ncomp );
     }
-    gmsh_block_end( fp, kind );
+    gmsh_block_end( fp, kind.c_str() );
   }
 
   // (c) node_<dof>: every dof, value entries of node_dof
@@ -947,9 +946,9 @@ void print_gmsh( long int icontrol, long int task )
       ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
         &offset );
       if ( ncomp==0 ) continue;
-      snprintf( label, MCHAR, rhside ? "node_%s_rhside" : "node_%s",
-        db_name(dof_type[iuknwn]) );
-      gmsh_block_begin( fp, "NodeData", label, time_current, step, ncomp,
+      label = tn::capped( tn::format( rhside ? "node_%s_rhside" : "node_%s",
+        db_name(dof_type[iuknwn]) ), MCHAR );
+      gmsh_block_begin( fp, "NodeData", label.c_str(), time_current, step, ncomp,
         nnode );
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
@@ -978,8 +977,8 @@ void print_gmsh( long int icontrol, long int task )
     ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
       &offset );
     if ( ncomp==0 ) continue;
-    snprintf( label, MCHAR, "element_%s", db_name(dof_type[iuknwn]) );
-    gmsh_block_begin( fp, kind, label, time_current, step, ncomp, nwritten );
+    label = tn::capped( tn::format( "element_%s", db_name(dof_type[iuknwn]) ), MCHAR );
+    gmsh_block_begin( fp, kind.c_str(), label.c_str(), time_current, step, ncomp, nwritten );
     for ( element=0; element<=max_element; element++ ) {
       if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
       db_get( ELEMENT, element, el, length );
@@ -1027,7 +1026,7 @@ void print_gmsh( long int icontrol, long int task )
       else
         gmsh_line( fp, element, val, ncomp );
     }
-    gmsh_block_end( fp, kind );
+    gmsh_block_end( fp, kind.c_str() );
   }
 
   // (f) post_calcul: node_dof_calcul, named
@@ -1048,25 +1047,24 @@ void print_gmsh( long int icontrol, long int task )
   long int nc=1;
   for ( icalcul=0; icalcul<ncalcul; icalcul+=nc ) {
     nc = ( calcul_svm[icalcul]==-VECTOR && icalcul+3<=ncalcul ) ? 3 : 1;
-    char names[3*MCHAR] = "";
+    std::string names;
     for ( k=0; k<nc; k++ ) {
-      if ( k>0 ) strcat( names, "_" );
-      strcat( names, post_calcul_name(icalcul+k) );
+      if ( k>0 ) names += "_";
+      names += post_calcul_name(icalcul+k);
     }
     if ( have_operat ) {
       long int unknown = unknown_operat[icalcul*2+0],
         operat = labs( unknown_operat[icalcul*2+1] );
-      char opname[MCHAR];
-      strcpy( opname, db_name(operat) );
+      std::string opname = db_name(operat);
       if ( labs(unknown)==GROUNDFLOW_PRESSURE &&
            ( operat==TOTAL || operat==STATIC || operat==DYNAMIC ) )
-        strcat( opname, "_pressure" );
-      snprintf( label, MCHAR, "node_%s_%s_%s", db_name(unknown), opname,
-        names );
+        opname += "_pressure";
+      label = tn::capped( tn::format( "node_%s_%s_%s", db_name(unknown),
+        opname.c_str(), names.c_str() ), MCHAR );
     }
     else
-      snprintf( label, MCHAR, "node_%s", names );
-    gmsh_block_begin( fp, "NodeData", label, time_current, step, nc, nnode );
+      label = tn::capped( tn::format( "node_%s", names.c_str() ), MCHAR );
+    gmsh_block_begin( fp, "NodeData", label.c_str(), time_current, step, nc, nnode );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       array_set( val, 0., 3 );

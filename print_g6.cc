@@ -39,6 +39,7 @@
 						for Gid 6
 */
 #include "tochnog.h"
+#include "tn_format.h"
 #include <map>
 #include <utility>
 #define MTYPES 12 //In print_g5.cc this is set to 10, so, no trussbeam are printed
@@ -96,8 +97,7 @@ long int print_gid_6( long int task, long int icontrol )
      coord_start_refined[MDIM],
      *node_eigen=NULL, *node_dof=NULL,
      *node_dof_calcul=NULL;
-  char str[MCHAR], descr_menu[MCHAR], filename[MCHAR],
-     filename_with_number[MCHAR], outname[MCHAR];
+  std::string descr_menu, filename, filename_with_number, outname;
 
   if ( ndim==1 ) return 1;
 
@@ -171,17 +171,16 @@ long int print_gid_6( long int task, long int icontrol )
     neigen = 1;
   }
 
-  strcpy( filename_with_number, data_file_base );
-  if ( print_gid_error_file ) strcat( filename_with_number, "_error" );
+  filename_with_number = data_file_base;
+  if ( print_gid_error_file ) filename_with_number += "_error";
   if ( task==-SEPARATE ) {
     db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
       length );
     if      ( control_print_gid_mesh<10 )
-      strcat( filename_with_number, "00" );
+      filename_with_number += "00";
     else if ( control_print_gid_mesh<100 )
-      strcat( filename_with_number, "0" );
-    long_to_a( control_print_gid_mesh, str );
-    strcat( filename_with_number, str );
+      filename_with_number += "0";
+    filename_with_number += tn::legacy_long_to_a( control_print_gid_mesh );
     control_print_gid_mesh++; length=1;
     db_put( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
       length );
@@ -190,23 +189,23 @@ long int print_gid_6( long int task, long int icontrol )
   /*If number of dimensions == 2 or number of dimensions == 3, anyway, the mesh
     is stored in  .flavia.msh file. The stream for this file is outmesh.
     Next, create, or open the files for postprocessing.*/
-  strcpy( filename, filename_with_number );
-  strcat( filename, print_gid_error_file ? "_flavia.msh" : ".flavia.msh" );
+  filename = filename_with_number;
+  filename += print_gid_error_file ? "_flavia.msh" : ".flavia.msh";
   if ( first_time_gid || task==-SEPARATE ) {
-    ofstream outmesh( filename );
+    ofstream outmesh( filename.c_str() );
     outmesh.close();
   }
-  ofstream outmesh( filename, ios::app );
+  ofstream outmesh( filename.c_str(), ios::app );
   outmesh.precision(TN_PRECISION);
 
-  strcpy( filename, filename_with_number );
-  strcat( filename, print_gid_error_file ? "_flavia.res" : ".flavia.res" );
+  filename = filename_with_number;
+  filename += print_gid_error_file ? "_flavia.res" : ".flavia.res";
   if ( first_time_gid || task==-SEPARATE ) {
-    ofstream outres( filename );
+    ofstream outres( filename.c_str() );
     outres << "GiD Post Results File 1.0" <<endl;
     outres.close();
   }
-  ofstream outres( filename, ios::app );
+  ofstream outres( filename.c_str(), ios::app );
   outres.precision(TN_PRECISION);
   outres.setf(ios::showpoint);
 
@@ -432,14 +431,14 @@ for ( const auto &gid_mesh : gid_mesh_elements )
 }//end first time gid
 
   if ( bound_elements )
-    strcpy( filename, "lines.bon" );
+    filename = "lines.bon";
   else
-    strcpy( filename, "tn.tmp" );
+    filename = "tn.tmp";
   if ( first_time_gid ) {
-    ofstream outbound( filename );
+    ofstream outbound( filename.c_str() );
     outbound.close();
   }
-  ofstream outbound( filename, ios::app );
+  ofstream outbound( filename.c_str(), ios::app );
 
 
     // tendon connectivity. We have to rewrite this.
@@ -495,8 +494,8 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           nval = 1;
           data_type = 1;
           desc_comp = 1;
-          strcpy( descr_menu, db_name(dof_label[iuknwn]) );
-          string_shorten( descr_menu, 15 );
+          descr_menu = db_name(dof_label[iuknwn]);
+          tn::shorten( descr_menu, 15 );
           outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\" \t"<<step_val<<" Scalar OnNodes"<<endl;
         }
         else if ( dof_scal_vec_mat[iuknwn]==-VECTOR )
@@ -505,10 +504,10 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           data_type = 2;
           desc_comp = 1;
           if ( dof_type[iuknwn]==-MATERI_VELOCITY_INTEGRATED )
-            strcpy( descr_menu, "materi_velint" );
+            descr_menu = "materi_velint";
           else
-            strcpy( descr_menu, db_name(dof_type[iuknwn]) );
-          string_shorten( descr_menu, 15 );
+            descr_menu = db_name(dof_type[iuknwn]);
+          tn::shorten( descr_menu, 15 );
           outres <<"Result  \""<<descr_menu<<"\" \t  \""<<"Load Analysis"<< "\" \t"<<step_val<<" Vector OnNodes"<<endl;
           outres <<"ComponentNames ";
           for ( idim=0; idim<nval; idim++ )
@@ -524,8 +523,8 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           nval = 6;
           data_type = 3;
           desc_comp = 1;
-          strcpy( descr_menu, db_name(dof_type[iuknwn]) );
-          string_shorten( descr_menu, 15 );
+          descr_menu = db_name(dof_type[iuknwn]);
+          tn::shorten( descr_menu, 15 );
           outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\" \t"<<step_val<<" Matrix OnNodes"<<endl;
           outres <<"ComponentNames " ;
           //First, main diagonal, and then the rest of diagonals going down
@@ -613,7 +612,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
     // write scalars, vectors and tensors for calculated data
         icalcul = idim = ready = 0;
         while ( !ready ) {
-          strcpy( outname, post_calcul_name_without_extension(icalcul) );
+          outname = post_calcul_name_without_extension(icalcul);
           // control_print_gid_dof_calcul: skip a post field not selected
           if ( !print_gid_post_selected( icalcul ) )
             outres.setstate( ios::failbit );
@@ -621,16 +620,16 @@ for ( const auto &gid_mesh : gid_mesh_elements )
             nval = 1;
             data_type = 1;
             desc_comp = 0;
-            strcpy( descr_menu, outname );
-            string_shorten( descr_menu, 15 );
+            descr_menu = outname;
+            tn::shorten( descr_menu, 15 );
             outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\" \t"<<step_val<<" Scalar OnNodes"<<endl;
           }
           else if ( post_calcul_scal_vec_mat[icalcul]==-VECTOR ) {
             nval = MDIM;
             data_type = 2;
             desc_comp = 1;
-            strcpy( descr_menu, outname );
-            string_shorten( descr_menu, 15 );
+            descr_menu = outname;
+            tn::shorten( descr_menu, 15 );
             outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\"\t"<<step_val<<" Vector OnNodes"<<endl;
             outres <<"ComponentNames " ;
             for ( idim=0; idim<MDIM; idim++ ) {
@@ -643,8 +642,8 @@ for ( const auto &gid_mesh : gid_mesh_elements )
             data_type = 3;
             desc_comp = 1;
             (void)load_type; (void)data_type; (void)data_loc; (void)desc_comp;
-            strcpy( descr_menu, outname );
-            string_shorten( descr_menu, 15 );
+            descr_menu = outname;
+            tn::shorten( descr_menu, 15 );
             outres <<"Result  \""<<descr_menu<<"\"     \""<<"Load Analysis"<< "\"\t"<<step_val<<" Matrix OnNodes"<<endl;
             outres <<"ComponentNames " ;
             for ( idim=0; idim<MDIM; idim++ ) {

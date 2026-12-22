@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 void print_data_versus_data( long int ival[], long int length )
 
@@ -26,7 +27,7 @@ void print_data_versus_data( long int ival[], long int length )
     len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, *dof_label=NULL;
   double factor=1.;
   std::vector<double> ddat;
-  char filename[MCHAR];
+  std::string filename = "tn.dvd";
 
   swit = set_swit(-1,-1,"print_data_versus_data");
   if ( swit ) pri( "In routine PRINT_DATA_VERSUS_DATA" );
@@ -44,8 +45,7 @@ void print_data_versus_data( long int ival[], long int length )
   if ( length%3!=0 ) db_error( CONTROL_PRINT_DATA_VERSUS_DATA, icontrol );
   ndata = length / 3;
 
-  strcpy( filename, "tn.dvd" );
-  ofstream out( filename, ios::app );
+  ofstream out( filename.c_str(), ios::app );
   out.precision(TN_PRECISION);
 
   for ( idata=0; idata<ndata; idata++ ) {

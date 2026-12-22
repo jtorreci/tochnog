@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 void print_matlab( void )
 
@@ -29,7 +30,7 @@ void print_matlab( void )
     print_coord=0, print_unknown=0, print_calcul=0, ready=0, ldum=0, 
     *plot_nodes=NULL, *dof_label=NULL, *nodes=NULL, *el=NULL;
   double *coord=NULL, *node_dof=NULL, *node_dof_calcul=NULL;
-  char str[MCHAR], x_name[MCHAR], y_name[MCHAR], z_name[MCHAR], unknown_name[MCHAR];
+  std::string x_name, y_name, z_name, unknown_name;
 
   swit = set_swit(-1,-1,"print_matlab");
   if ( swit ) pri( "In routine PRINT_MATLAB" );
@@ -44,7 +45,7 @@ void print_matlab( void )
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( db_max_index( POST_CALCUL_SCAL_VEC_MAT, ldum, VERSION_NORMAL, GET ) >=0 )
     ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
-  long_to_a( icontrol, str );
+  const std::string suffix = tn::legacy_long_to_a( icontrol );
 
   ntask = 1; // coordinates
   ntask += npuknwn; // primary unknowns
@@ -62,27 +63,22 @@ void print_matlab( void )
     else {
       icalcul = itask - (1+npuknwn);
     }
-    strcpy( x_name, "x." );
-    strcat( x_name, str );
-    ofstream x_out( x_name );
+    x_name = "x." + suffix;
+    ofstream x_out( x_name.c_str() );
     x_out.precision(TN_PRECISION);
-    strcpy( y_name, "y." );
-    strcat( y_name, str );
-    ofstream y_out( y_name );
+    y_name = "y." + suffix;
+    ofstream y_out( y_name.c_str() );
     y_out.precision(TN_PRECISION);
-    strcpy( z_name, "z." );
-    strcat( z_name, str );
-    ofstream z_out( z_name );
+    z_name = "z." + suffix;
+    ofstream z_out( z_name.c_str() );
     z_out.precision(TN_PRECISION);
-    strcpy( unknown_name, db_name(dof_label[iuknwn]) );
-    strcat( unknown_name, "." );
-    strcat( unknown_name, str );
-    ofstream unknown_out( unknown_name );
+    unknown_name = db_name(dof_label[iuknwn]);
+    unknown_name += "." + suffix;
+    ofstream unknown_out( unknown_name.c_str() );
     unknown_out.precision(TN_PRECISION);
-    strcpy( unknown_name, post_calcul_name(icalcul) );
-    strcat( unknown_name, "." );
-    strcat( unknown_name, str );
-    ofstream calcul_out( unknown_name );
+    unknown_name = post_calcul_name(icalcul);
+    unknown_name += "." + suffix;
+    ofstream calcul_out( unknown_name.c_str() );
     calcul_out.precision(TN_PRECISION);
     x_out.close();
     y_out.close();
@@ -110,27 +106,22 @@ void print_matlab( void )
       print_calcul = 1;
       if ( swit ) pri( "print_calcul" );
     }
-    strcpy( x_name, "x." );
-    strcat( x_name, str );
-    ofstream x_out( x_name, ios::app );
+    x_name = "x." + suffix;
+    ofstream x_out( x_name.c_str(), ios::app );
     x_out.precision(TN_PRECISION);
-    strcpy( y_name, "y." );
-    strcat( y_name, str );
-    ofstream y_out( y_name, ios::app );
+    y_name = "y." + suffix;
+    ofstream y_out( y_name.c_str(), ios::app );
     y_out.precision(TN_PRECISION);
-    strcpy( z_name, "z." );
-    strcat( z_name, str );
-    ofstream z_out( z_name, ios::app );
+    z_name = "z." + suffix;
+    ofstream z_out( z_name.c_str(), ios::app );
     z_out.precision(TN_PRECISION);
-    strcpy( unknown_name, db_name(dof_label[iuknwn]) );
-    strcat( unknown_name, "." );
-    strcat( unknown_name, str );
-    ofstream unknown_out( unknown_name, ios::app );
+    unknown_name = db_name(dof_label[iuknwn]);
+    unknown_name += "." + suffix;
+    ofstream unknown_out( unknown_name.c_str(), ios::app );
     unknown_out.precision(TN_PRECISION);
-    strcpy( unknown_name, post_calcul_name(icalcul) );
-    strcat( unknown_name, "." );
-    strcat( unknown_name, str );
-    ofstream calcul_out( unknown_name, ios::app );
+    unknown_name = post_calcul_name(icalcul);
+    unknown_name += "." + suffix;
+    ofstream calcul_out( unknown_name.c_str(), ios::app );
     calcul_out.precision(TN_PRECISION);
     ready = 0;
     for ( iplot=0; !ready; iplot++ ) {

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 #define MAX_ELEMENT_TYPE 100
 #define MAX_FIELD (DATA_ITEM_SIZE+MCALCUL+2)
@@ -41,7 +42,7 @@ void print_dx( long int final_call )
  double tmp=0., time_current=0., average_coord[MDIM],
     coord[MDIM], *node_dof=NULL, 
     *node_dof_calcul=NULL, *control_print_dx_time=NULL;
-  char dof_type_name[MCHAR], outname[MCHAR], filename[MCHAR];
+  std::string dof_type_name, outname, filename;
   static char field_names[MAX_FIELD][MCHAR];
 
     // initialize
@@ -70,10 +71,10 @@ void print_dx( long int final_call )
   db_highest_index( ELEMENT, max_element, VERSION_PRINT );
 
     // empty the dx file at the start of calculation
-  strcpy( filename, data_file_base );
-  strcat( filename, ".dx" );           
+  filename = data_file_base;
+  filename += ".dx";           
   if ( !db_active_index( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL ) ) {
-    ofstream outdx( filename );
+    ofstream outdx( filename.c_str() );
     outdx.close();
   }
 
@@ -81,7 +82,7 @@ void print_dx( long int final_call )
   if ( swit ) pri( "In routine PRINT_DX" );
 
     // open dx file
-  ofstream outdx( filename, ios::app );
+  ofstream outdx( filename.c_str(), ios::app );
   outdx.precision(TN_PRECISION);
   outdx.setf(ios::showpoint);
 
@@ -153,9 +154,9 @@ void print_dx( long int final_call )
     // field names for scalar unknowns
   for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
     iuknwn = ipuknwn*nder;
-    strcpy( dof_type_name, db_name(dof_label[iuknwn]) );
+    dof_type_name = db_name(dof_label[iuknwn]);
     assert( nfield<MAX_FIELD-1 );
-    strcpy( field_names[nfield], dof_type_name ); nfield++;
+    strcpy( field_names[nfield], dof_type_name.c_str() ); nfield++;
   }
     // field names for vector and matrix unknowns
   ipuknwn = 0;
@@ -179,9 +180,9 @@ void print_dx( long int final_call )
       nval = dof_amount[iuknwn];
     }                                  
     if ( rank>0 ) {
-      strcpy( dof_type_name, db_name(dof_type[iuknwn]) );
+      dof_type_name = db_name(dof_type[iuknwn]);
       assert( nfield<MAX_FIELD-1 );
-      strcpy( field_names[nfield], dof_type_name ); nfield++;
+      strcpy( field_names[nfield], dof_type_name.c_str() ); nfield++;
     }
     ipuknwn += nval;
     if ( ipuknwn>=npuknwn ) ready = 1;
@@ -191,9 +192,9 @@ void print_dx( long int final_call )
       // field names for post_calcul scalars
     for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ ) {
       if ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
-        strcpy( outname, post_calcul_name_without_extension(icalcul) );
+        outname = post_calcul_name_without_extension(icalcul);
         assert( nfield<MAX_FIELD-1 );
-        strcpy( field_names[nfield], outname ); nfield++;
+        strcpy( field_names[nfield], outname.c_str() ); nfield++;
       }
     }
       // field names for post_calcul vectors and matrices
@@ -217,9 +218,9 @@ void print_dx( long int final_call )
         nval = 6;
       }
       if ( rank>0 ) {
-        strcpy( outname, post_calcul_name_without_extension(icalcul) );
+        outname = post_calcul_name_without_extension(icalcul);
         assert( nfield<MAX_FIELD-1 );
-        strcpy( field_names[nfield], outname ); nfield++;
+        strcpy( field_names[nfield], outname.c_str() ); nfield++;
       }
       icalcul += nval;
       ready = (icalcul>=length_post_calcul_scal_vec_mat);
@@ -418,7 +419,7 @@ void print_dx( long int final_call )
     for ( itype=0; itype<ntype; itype++ ) {
       rank = 0;
       iuknwn = ipuknwn*nder;
-      strcpy( dof_type_name, db_name(dof_label[iuknwn]) );
+      dof_type_name = db_name(dof_label[iuknwn]);
       outdx << "#\n";
       outdx << "object \"" << dof_type_name << 
         " group " << type_group[itype] << " time=" << time_current << "\" ";
@@ -449,7 +450,7 @@ void print_dx( long int final_call )
     // write "mesh" field (just for viewing the shape of the numerical domain)
   for ( itype=0; itype<ntype; itype++ ) {
     rank = 0;
-    strcpy( dof_type_name, "mesh" );
+    dof_type_name = "mesh";
     outdx << "#\n";
     outdx << "object \"" << dof_type_name << 
       " group " << type_group[itype] << " time=" << time_current << "\" ";
@@ -496,7 +497,7 @@ void print_dx( long int final_call )
       nval = dof_amount[iuknwn];
     }
     if ( rank>0 ) {
-      strcpy( dof_type_name, db_name(dof_type[iuknwn]) );
+      dof_type_name = db_name(dof_type[iuknwn]);
       outdx << "#\n";
       for ( itype=0; itype<ntype; itype++ ) {
         outdx << "object \"" << dof_type_name << 
@@ -557,7 +558,7 @@ void print_dx( long int final_call )
     for ( icalcul=0; icalcul<length_post_calcul_scal_vec_mat; icalcul++ ) {
       if ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
         rank = 0;
-        strcpy( outname, post_calcul_name_without_extension(icalcul) );
+        outname = post_calcul_name_without_extension(icalcul);
         outdx << "#\n";
         for ( itype=0; itype<ntype; itype++ ) {
           outdx << "object \"" << outname << 
@@ -594,7 +595,7 @@ void print_dx( long int final_call )
     else
       ready = 0;
     while ( !ready ) {
-      strcpy( outname, post_calcul_name_without_extension(icalcul) );
+      outname = post_calcul_name_without_extension(icalcul);
       if      ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
         rank = 0;
         nval = 1;

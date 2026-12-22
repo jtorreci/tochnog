@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 #define MCURVE 8
 #define SOLID 1
@@ -40,7 +41,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
   double time_current=0., work[MDIM], node[MDIM], 
     *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( max_element<0 ) return;
@@ -74,13 +75,11 @@ void print_plotmtv( long int icontrol, long iarg[] )
   ieigen = iarg[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_PLOTMTV, icontrol );
 
-  strcpy( filename, "plotmtv" );
-  if ( icontrol>=0 ) {
-    long_to_a( control_print_plotmtv_mesh, str );
-    strcat( filename, str );
-  }
-  strcat( filename, ".dat" );
-  ofstream out( filename );
+  filename = "plotmtv";
+  if ( icontrol>=0 )
+    filename += tn::legacy_long_to_a( control_print_plotmtv_mesh );
+  filename += ".dat";
+  ofstream out( filename.c_str() );
   out.precision(TN_PRECISION);
 
   nval += 1; // mesh
@@ -191,10 +190,10 @@ void print_plotmtv( long int icontrol, long iarg[] )
         out << "eigen mode " << control_eigen_values[eigen_mode] << 
           " for " << db_name(dof_label[iuknwn]);
       else if ( print_calcul_vector ) {
-        strcpy( str, post_calcul_name(icalcul) );
-        length = strlen( str );
-        str[length-1] = '\0';
-        out << str;
+        std::string label = post_calcul_name(icalcul);
+        length = label.size();
+        label.pop_back(); // drop the trailing character, as before
+        out << label;
       }
       else if ( print_displacement )
         out << "displacement vectors";

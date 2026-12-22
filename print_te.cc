@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 #include "tn_error.h"
 
 // end_of_calculation: 1 for print_tecplot_calculation (6.998) at the end
@@ -40,26 +41,26 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   double time_current=0., node[MDIM], 
     *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
-  char outname[MCHAR], filename[MCHAR];
+  std::string outname, filename;
   static long int tecplot_printed=0, tecplot_started=0, tecplot_sequential=0;
   static double tecplot_time=0.;
 
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if      ( !end_of_calculation && ival[0]==-SEPARATE_INDEX ) {
-    snprintf( filename, MCHAR, "%s_%04ld.plt", data_file_base, icontrol );
+    filename = tn::capped( tn::format( "%s_%04ld.plt", data_file_base, icontrol ), MCHAR );
     new_file = 1;
   }
   else if ( !end_of_calculation && ival[0]==-SEPARATE_SEQUENTIAL ) {
-    snprintf( filename, MCHAR, "%s_%04ld.plt", data_file_base,
-      tecplot_sequential++ );
+    filename = tn::capped( tn::format( "%s_%04ld.plt", data_file_base,
+      tecplot_sequential++ ), MCHAR );
     new_file = 1;
   }
   else {
     if ( end_of_calculation && tecplot_printed && tecplot_time==time_current )
       return;
     tecplot_printed = 1; tecplot_time = time_current;
-    snprintf( filename, MCHAR, "%s.plt", data_file_base );
+    filename = tn::capped( tn::format( "%s.plt", data_file_base ), MCHAR );
     new_file = !tecplot_started; base_file = 1;
   }
 
@@ -107,7 +108,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   ieigen = ival[0];
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_TECPLOT, icontrol );
 
-  ofstream out( filename, new_file ? ios::out|ios::trunc : ios::app );
+  ofstream out( filename.c_str(), new_file ? ios::out|ios::trunc : ios::app );
   if ( base_file ) tecplot_started = 1;
   out.precision(TN_PRECISION);
 
@@ -137,7 +138,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
         }
       }
       for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-        strcpy( outname, post_calcul_name(icalcul) );
+        outname = post_calcul_name(icalcul);
         out << ", \"" << outname << "\" ";
       }
     }

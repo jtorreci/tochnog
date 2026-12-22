@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // print_beam_force_moment - control_print_beam_force_moment (manual
 // Professional 6.262) with the companion records
@@ -165,7 +166,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     m=0., dist=0., t=0., cut_len=0., tol=0., factor=1., p1[3], p2[3],
     q1[3], q2[3], work[3], len=0., *key=NULL, *val=NULL;
   long int *idx=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
   static long int beam_force_moment_seq=0;
 
   swit = set_swit(-1,-1,"print_beam_force_moment");
@@ -234,15 +235,13 @@ void print_beam_force_moment( long int icontrol, long int task )
   }
 
   // file name: beam_force_moment.<index> / beam_force_moment.<seq>
-  strcpy( filename, "beam_force_moment." );
+  filename = "beam_force_moment.";
   if ( task==-SEPARATE_SEQUENTIAL ) {
     seq = beam_force_moment_seq++;
-    long_to_a( seq, str );
-    strcat( filename, str );
+    filename += tn::legacy_long_to_a( seq );
   }
   else {
-    long_to_a( icontrol, str );
-    strcat( filename, str );
+    filename += tn::legacy_long_to_a( icontrol );
   }
 
   key = get_new<double>(n);
@@ -371,7 +370,7 @@ void print_beam_force_moment( long int icontrol, long int task )
   }
 
   // write the file (append: one line per element per call)
-  ofstream out( filename, ios::app );
+  ofstream out( filename.c_str(), ios::app );
   out.precision(TN_PRECISION);
   for ( i=0; i<n; i++ ) {
     long int k = idx[i];

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 void print( long int icontrol, long int version, long int data_number )
 
@@ -27,7 +28,7 @@ void print( long int icontrol, long int version, long int data_number )
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
     *ival=NULL;
   double ddum[1], *dval=NULL;
-  char str[MCHAR], filename[MCHAR];
+  std::string filename;
 
   set_swit(-1,-1,"print");
 
@@ -37,19 +38,16 @@ void print( long int icontrol, long int version, long int data_number )
 
   if ( data_number==-DATABASE || data_number==-EVERYTHING || 
       data_number==-SIZETOT ) {
-    strcpy( filename, data_file_base );
-    if ( icontrol!=-1 ) {
-      long_to_a( icontrol, str );
-      strcat( filename, str );
-    }
-    strcat( filename, ".dbs" );
+    filename = data_file_base;
+    if ( icontrol!=-1 ) filename += tn::legacy_long_to_a( icontrol );
+    filename += ".dbs";
   }
   else if ( data_number==-PRINT_LASTDATABASE ) {
-    strcpy( filename, "last.dbs" );
+    filename = "last.dbs";
   }
   else 
-    strcpy( filename, "tn.tmp" );
-  ofstream out( filename );
+    filename = "tn.tmp";
+  ofstream out( filename.c_str() );
   out.precision(TN_PRECISION);
 
   print_filter_index[0] = -ALL; length_print_filter_index = 1;

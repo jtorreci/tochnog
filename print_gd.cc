@@ -18,12 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 void print_giddata( long int task )
 
 {
   long int imat=0, idat=0, ndat=0, igen=0, intv=0;
-  char defaul[MCHAR];
+  std::string defaul;
 
   ofstream outprb( "tochnog.prb" );
   ofstream outind( "tochnog.ind" );
@@ -66,9 +67,9 @@ void print_giddata( long int task )
   }
   if ( condif_temperature ) {
     if ( task==THERMAL )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "condif_temperature#CB#(Off,On) ";
     outprb << defaul << "\n";
     igen++;
@@ -79,9 +80,9 @@ void print_giddata( long int task )
   }
   if ( groundflow_pressure ) {
     if ( task==GROUND )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "groundflow_velocity#CB#(Off,On) ";
     outprb << defaul << "\n";
     igen++;
@@ -99,9 +100,9 @@ void print_giddata( long int task )
   }
   if ( materi_velocity ) {
     if ( task==STRESS )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "materi_damage#CB#(Off,On) Off\n";
     igen++;
     outfirstbas << "*if(strcmp(GenData(" << igen << ")," 
@@ -192,9 +193,9 @@ void print_giddata( long int task )
   }
   if ( maxwell_er ) {
     if ( task==MAXFRE )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "maxwell_er#CB#(Off,On) ";
     outprb << defaul << "\n";
     igen++;
@@ -212,9 +213,9 @@ void print_giddata( long int task )
   }
   if ( maxwell_e ) {
     if ( task==MAXTIM )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "maxwell_e#CB#(Off,On) ";
     outprb << defaul << "\n";
     igen++;
@@ -232,9 +233,9 @@ void print_giddata( long int task )
   }
   if ( wave_scalar ) {
     if ( task==WAVE )
-      strcpy( defaul, "On" );
+      defaul = "On";
     else
-      strcpy( defaul, "Off" );
+      defaul = "Off";
     outprb << "wave_scalar#CB#(Off,On) ";
     outprb << defaul << "\n";
     igen++;

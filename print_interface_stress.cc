@@ -6,6 +6,7 @@
 // are written to the file interface_stress.<index>. The first column is
 
 #include "tochnog.h"
+#include "tn_format.h"
 // the distance from the start point; the following columns are
 // interface_sign and interface_sigt. A line is written for each node of
 // each interface element.
@@ -19,24 +20,22 @@ void print_interface_stress( long int icontrol, long int task )
     dx=0., dy=0., len=0., strain_normal=0., sign=0., sigt=0., kn=0.,
     f_t=0., f_t2=0., ddum3[DATA_ITEM_SIZE], centroid[MDIM],
     coordinates[4], values[DATA_ITEM_SIZE];
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   swit = set_swit(-1,-1,"print_interface_stress");
   if ( swit ) pri( "In routine PRINT_INTERFACE_STRESS." );
 
   // file name: interface_stress.<index> (task -separate_index /
   // -separate_sequential)
-  strcpy( filename, "interface_stress." );
+  filename = "interface_stress.";
   if ( task==-SEPARATE_SEQUENTIAL ) {
     static long int iseq=0;
-    long_to_a( iseq++, str );
-    strcat( filename, str );
+    filename += tn::legacy_long_to_a( iseq++ );
   }
   else {
-    long_to_a( icontrol, str );
-    strcat( filename, str );
+    filename += tn::legacy_long_to_a( icontrol );
   }
-  ofstream out( filename, ios::app );
+  ofstream out( filename.c_str(), ios::app );
   out.precision(TN_PRECISION);
 
   // 2D cut line
@@ -84,8 +83,8 @@ void print_interface_stress( long int icontrol, long int task )
   long int n3d=0;
   double *key3d = ( order_axis>=0 ) ? new double[MAX_3D_LINES] : NULL;
   long int *elem3d = ( order_axis<0 ) ? new long int[MAX_3D_LINES] : NULL;
-  char **line3d = new char*[MAX_3D_LINES];
-  for ( long int i=0; i<MAX_3D_LINES; i++ ) line3d[i] = NULL;
+  std::vector<std::string> line3d;
+  line3d.reserve( MAX_3D_LINES );
 
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -166,12 +165,10 @@ void print_interface_stress( long int icontrol, long int task )
         if ( !in_geometry ) continue;
       }
       if ( n3d>=MAX_3D_LINES ) continue;
-      char *line = new char[MCHAR];
-      snprintf( line, MCHAR, "%g %g %g %g %g %g",
-        centroid[0], centroid[1], centroid[2], sign, sigt, f_t2 );
+      line3d.push_back( tn::capped( tn::format( "%g %g %g %g %g %g",
+        centroid[0], centroid[1], centroid[2], sign, sigt, f_t2 ), MCHAR ) );
       if ( order_axis>=0 ) key3d[n3d] = centroid[order_axis];
       else                 elem3d[n3d] = element;
-      line3d[n3d] = line;
       n3d++;
     }
   }
@@ -198,8 +195,6 @@ void print_interface_stress( long int icontrol, long int task )
     }
     for ( long int i=0; i<n3d; i++ ) out << line3d[idx[i]] << "\n";
   }
-  for ( long int i=0; i<MAX_3D_LINES; i++ ) delete[] line3d[i];
-  delete[] line3d;
   delete[] key3d;
   delete[] elem3d;
 
