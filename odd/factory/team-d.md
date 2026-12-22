@@ -33,3 +33,11 @@ odd/factory/team-d.md
 - D3: the feasibility study compares at least three options with links and ends with a recommendation.
 
 ## Log
+- orchestrator 2026-12-22 commit (this entry): the round 3 coder (Kimi) was cut by the PCC runtime timeout (900 s)
+  before committing. Its work was valid UTF-8 and is committed as is: translations of AUDIT-2025-11-02.md,
+  Audit_mio.md, CORPUS-BASELINE.md, DECISIONES.md, DESIGN-INTERFACES.md, PLAN-LIBRERIAS-FEATURES-2026-08-02.md,
+  PLAN.md, QUALITY-CI.md, VALIDACION-2026-08-02.md, plus frontend_feasibility.md and its README entry. Not yet
+  checked for completeness. Round 4: list which top-level documents remain (translated, skipped, pending), finish
+  the pending ones and complete the feasibility study if needed. Commit after EACH document, because a run is cut
+  after 15 minutes; write the coder log entry early and update it at the end.
+  STATUS: handed to coder (round 4)
