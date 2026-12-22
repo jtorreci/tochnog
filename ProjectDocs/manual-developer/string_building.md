@@ -1,4 +1,4 @@
-# String building in the print modules (P5)
+# String building (P5)
 
 Status: wave 3 team D (`port/w3-team-d`), the wave 4 P3.7 closeout, and
 wave 5 team C (`port/w5-team-c`), milestone M15/P5 of
@@ -145,17 +145,22 @@ buffers as `char[]` (their size is part of the parser's limits and messages):
   chains the modules used to build.
 - Wave 5 adds `test_calcul_item_names` (the post_calcul item labels of
   `calcul.cc`) and `test_input_filename` (the reader file names and element
-  type names of `input.cc`), pinning the exact bytes. Neither `calcul.cc` nor
-  `input.cc` used `strncpy`/`snprintf`, so there is no new truncation point;
-  the only fixed-capacity boundaries are `input_word`'s `setw(MCHAR)` and
-  `in.getline(line, MCHAR)`, both unchanged parser behaviour.
+  type names of `input.cc`), pinning the exact bytes. Tester round 1 adds the
+  complete PRIVEC, TOTAL, safety and 2D/3D FORCE name sequences, the largest
+  defined runtime-filename inputs at the old `MCHAR` boundary, and a live
+  `db_number` comparison of `str2.c_str()+1` with the former `&str2[1]` for
+  every converted element name. Neither `calcul.cc` nor `input.cc` used
+  `strncpy`/`snprintf`, so the converted statements add no truncation point.
+  The existing fixed-capacity parser boundaries (`input_word`'s
+  `setw(MCHAR)`, `in.getline(line, MCHAR)` and the guarded word stores) stay
+  unchanged.
 - The factory quick/full gates compare suite and corpus output byte-for-byte
   with the frozen C oracle (2181 inputs); the full gate follows the tester.
-- `scripts/audit_db_buffers.py` exits 0 after the conversion, with counts
-  identical to the wave-2 integration baseline (`integration-w2`): scanned
-  array_* 1636, db 2478, geometry 60, get_group_data 161, msf_element_rule 5;
-  verdicts REVIEW 20, ok 3501, skip 662, unresolved 277. This unit changes no
-  database-read buffer, so the counts are unchanged.
+- Quick gate `w5-team-c-q1` confirms that `scripts/audit_db_buffers.py`
+  exits 0 after the conversion, with counts unchanged from the pre-unit wave 5
+  baseline: scanned array_* 1639, db 2478, geometry 60, get_group_data 161,
+  msf_element_rule 5; verdicts REVIEW 20, ok 3507, skip 662, unresolved 274.
+  This unit changes no database-read buffer, so the counts are unchanged.
 - Encodings verified with `file` before/after: `print_g6.cc` stays
   ISO-8859 (byte-level edits only), every other `print*.cc` stays ASCII.
 

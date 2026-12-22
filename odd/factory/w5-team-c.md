@@ -72,3 +72,23 @@ odd/factory/w5-team-c.md
   ~/dev/tochnog-factory/work/w5-team-c-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
   ~/dev/tochnog-factory/scratch/w5-team-c).
   STATUS: handed to tester
+
+- tester 2026-12-22 22:35 commit (this entry): round 1 reviewed `port/integration..HEAD` and every production hunk in
+  `6a6c2646^..6a6c2646`; the coder stayed inside the allowed surfaces. Latest gate report named in this Log:
+  `~/dev/tochnog-factory/reports/w5-team-c-q1.txt`, quick GATE PASS at `ef18d1d4` (clean build rc 0, audit rc 0;
+  suite and unit tests skipped). Audit counts are unchanged: array_* 1639, db 2478, geometry 60, get_group_data 161,
+  msf_element_rule 5; REVIEW 20, ok 3507, skip 662, unresolved 274. Independent `g++ -fsyntax-only` checks passed on
+  `calcul.cc`, `input.cc` and `tests/unit/p5_strings_test.cc`; `git diff --check` passed and `file` confirms ASCII
+  sources/tests and UTF-8 documentation. Added complete PRIVEC, TOTAL, PRIVAL/GLOBAL safety and 2D/3D FORCE sequence
+  pins, largest-defined-input runtime filename boundary checks, and a live `db_number` comparison of
+  `str2.c_str()+1` against the former `&str2[1]` for all six converted element names. Corrected the page's stale audit
+  counts to the named quick report. Built the test against `~/dev/tochnog-factory/work/w5-team-c-q1/src` objects in the
+  permitted scratch directory and ran it with the required limits: 207/207 checks passed, 0 failed.
+  Verdicts — WC1 PASS (all converted text building uses `std::string`; every remaining parser/callee-written buffer
+  and `str*` call is covered by the page's reasons); WC2 PASS (legacy integer formatting and every generated suffix
+  stay byte-identical, no converted statement adds truncation, defined-limit filenames are pinned, 207/207); WC3
+  PENDING only for the full gate: focused unit tests and quick audit PASS, but no full gate report is named in this
+  Log, so the complete suite and 2181-input byte comparison remain for the orchestrator; WC4 PASS (the developer page
+  now describes both modules, all retained buffers, tester coverage and the actual quick-audit counts).
+  Risk: none (this tester diff changes only tests and documentation; production byte identity still requires WC3's full gate).
+  STATUS: done
