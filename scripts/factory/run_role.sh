@@ -43,9 +43,9 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
   # Wave 5 (L22): A codemod on Codex; Kimi (quota plan) and DeepSeek v4 pro elsewhere.
-  5-A-CODER)                     model=openai-codex/gpt-6.1-terra ;;
-  5-B-CODER|5-A-TESTER|5-C-TESTER) model=kimi-coding/k3.1-pro ;;
-  5-C-CODER|5-B-TESTER)          model=deepseek/deepseek-v4-pro ;;
+  # Codex stopped A after 4 minutes in rounds 2 and 3 with the codemod unwritten: A moved to Kimi / DeepSeek.
+  5-A-CODER|5-B-CODER|5-C-TESTER) model=kimi-coding/k3.1-pro ;;
+  5-C-CODER|5-A-TESTER|5-B-TESTER) model=deepseek/deepseek-v4-pro ;;
   # Wave 4 (all pinged OK 2026-12-22, L18).
   # The Alibaba token plan ran out of its monthly quota at 19:05 (resets 2026-12-29, L19):
   # its roles moved to DeepSeek v4 pro (pay per token) and Kimi (quota plan).
