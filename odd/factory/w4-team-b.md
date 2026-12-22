@@ -153,3 +153,11 @@ odd/factory/w4-team-b.md
   active run context" because `db_initialize` now needs a context (team A moved the database into it). Seam fix by the
   orchestrator: one `tn::RunScope` on context `a` before `db_initialize` (test only). Full gate `w4-team-b-f2` queued.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-b-f2` FAIL at build: unit tests pass (solver_state_test 62 checks), but 6
+  suite checks fail, all `mesh_rotate_*` with rc 1 ("control_mesh_rotate could not start the 3D calculation").
+  Cause: `rotate3d_program_put` aliased the moved `char[PATH_MAX]` member through a `char *`, so
+  `sizeof(rotate3d_program)` became the pointer size and `readlink` truncated the executable path to 7 bytes. Fix by
+  the orchestrator: an array reference (`auto &`) keeps the size. A scan of every wave 4 diff for `sizeof` on a pointer
+  alias of run state found no other case. Full gate `w4-team-b-f3` queued.
+  STATUS: handed to orchestrator (full gate)
