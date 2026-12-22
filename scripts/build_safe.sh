@@ -5585,10 +5585,10 @@ pv_case control_print_database_separate_sequential1 'four files <base>_0000.dbs 
 # odd/factory/w3-team-a.md, ProjectDocs/manual-developer/p3_characterization.md):
 #   first-run output sequence names and first-run .dbs content that the port
 #   must keep byte for byte. Isolated directories, as the pv_case runs.
-pv_case p3_output_sequence1 'two steps write <base>_0000 and _0001 of dbs, vtk, msh and plt, nothing else' \
-  '[ "$(ls ${t}_* | tr "\n" " ")" = "${t}_0000.dbs ${t}_0000.msh ${t}_0000.plt ${t}_0000.vtk ${t}_0001.dbs ${t}_0001.msh ${t}_0001.plt ${t}_0001.vtk " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0001.dbs)" = 0.2 ] && grep -q "^Calculation ${t}" ${t}_0001.vtk && ! ls tn.tmp >/dev/null 2>&1'
+pv_case p3_output_sequence1 'two steps write <base>_0000 and _0001 of dbs, vtk, msh and plt; empty tn.tmp' \
+  '[ "$(ls ${t}_* | LC_ALL=C sort | tr "\n" " ")" = "${t}_0000.dbs ${t}_0000.msh ${t}_0000.plt ${t}_0000.vtk ${t}_0001.dbs ${t}_0001.msh ${t}_0001.plt ${t}_0001.vtk " ] && [ "$(awk '"'"'/^time_current/{print $2}'"'"' ${t}_0001.dbs)" = 0.2 ] && grep -q "^Calculation ${t}" ${t}_0001.vtk && [ -f tn.tmp ] && [ ! -s tn.tmp ]'
 pv_case p3_dbs_first_run1 'rigid bar: disx = t at both nodes in _0000.dbs (0.5) and _0001.dbs (1), records kept' \
-  '[ "$(ls ${t}_*.dbs ${t}.dbs tn.tmp 2>/dev/null | tr "\n" " ")" = "${t}_0000.dbs ${t}_0001.dbs ${t}.dbs " ] && grep -q "^element 1  -bar2 1 2" ${t}.dbs && grep -q "^node 1  0" ${t}.dbs && grep -q "^dof_label .*-disx" ${t}.dbs && for f in ${t}_0000.dbs ${t}_0001.dbs; do LC_ALL=C awk '"'"'/^dof_label/{for(i=2;i<=NF;i++) if($i=="-disx") c=i+1} /^node_dof +[12] /{v[$2]=$c} /^time_current/{t=$2} END{ok=c && v[1]-t<1e-12 && t-v[1]<1e-12 && v[2]-t<1e-12 && t-v[2]<1e-12; exit !ok}'"'"' $f || exit 1; done' 
+  '[ "$(ls ${t}_*.dbs ${t}.dbs tn.tmp 2>/dev/null | LC_ALL=C sort | tr "\n" " ")" = "${t}.dbs ${t}_0000.dbs ${t}_0001.dbs " ] && grep -Eq "^element +1 +-bar2 1 2" ${t}.dbs && grep -Eq "^node +1 +0" ${t}.dbs && grep -q "^dof_label .*-disx" ${t}.dbs && for f in ${t}_0000.dbs ${t}_0001.dbs; do LC_ALL=C awk '"'"'/^dof_label/{for(i=2;i<=NF;i++) if($i=="-disx") c=i+1} /^node_dof +[12] /{v[$2]=$c} /^time_current/{t=$2} END{ok=c && v[1]-t<1e-12 && t-v[1]<1e-12 && v[2]-t<1e-12 && t-v[2]<1e-12; exit !ok}'"'"' $f || exit 1; done'
 # C137 (2026-12-08): three equal principal values give three orthogonal
 # -privec vectors (= Professional), not one eigenvector twice
 pv_case post_calcul_privec_equal1 'node 7: three mutually orthogonal privec vectors of length 2' \

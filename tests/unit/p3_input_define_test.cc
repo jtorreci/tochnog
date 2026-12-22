@@ -11,9 +11,9 @@
 //   2. arithmetic blocks: an earlier arithmetic word can be used in a
 //      later one (nested arithmetic), with plus / minus / multiply /
 //      divide left to right; print_arithmetic echoes the values;
-//   3. start_if ... end_if applies its records when the define is true,
-//      start_if_not ... end_if_not when it is false, and the other block
-//      is skipped without touching the database;
+//   3. start_if ... end_if applies its records when the define is true
+//      and skips them when it is false; start_if_not ... end_if_not does
+//      the converse, without touching the database of a skipped block;
 //   4. include reads the words of another file in place, and the main
 //      input continues after its end_data;
 //   5. print_define echoes the define blocks;
@@ -67,6 +67,9 @@ const char main_dat[] =
   "  extra\n"
   "end_define\n"
   "start_define\n"
+  "  off false\n"
+  "end_define\n"
+  "start_define\n"
   "  nproc 2\n"
   "end_define\n"
   "start_arithmetic\n"
@@ -92,6 +95,12 @@ const char main_dat[] =
   "start_if_not flag\n"
   "control_print 6 -dof -yes\n"
   "end_if_not\n"
+  "start_if off\n"
+  "control_print 7 -node -yes\n"
+  "end_if\n"
+  "start_if_not off\n"
+  "control_print 8 -dof -yes\n"
+  "end_if_not\n"
   "include p3_input_case.inc\n"
   "end_data\n";
 
@@ -104,7 +113,7 @@ const char include_dat[] =
 // block whatever the order of the print_arithmetic / print_define records;
 // every word is one line, the values of the arithmetic words as the parser
 // computed them.
-const char define_echo[] = "\nDefine:\nflag true extra \nnproc 2 \n\n";
+const char define_echo[] = "\nDefine:\nflag true extra \noff false \nnproc 2 \n\n";
 const char arithmetic_echo[] = "\nArithmetic:\ndt 6\ndt2 2\ndt3 2\n\n";
 
 // The error stop of a define started inside a define block, as pri() writes
@@ -202,6 +211,10 @@ run_result run_input( const char *dat_text, const char *include_text )
       "start_if flag applied its record (index 5)" );
     child_check( !db_active_index( CONTROL_PRINT, 6, VERSION_NORMAL ),
       "start_if_not flag skipped its record (index 6)" );
+    child_check( !db_active_index( CONTROL_PRINT, 7, VERSION_NORMAL ),
+      "start_if off skipped its record (index 7)" );
+    child_check( db_active_index( CONTROL_PRINT, 8, VERSION_NORMAL ),
+      "start_if_not off applied its record (index 8)" );
 
     // 4. include: the record of the included file, then the main end_data
     std::vector<double> included =
@@ -245,7 +258,11 @@ int main()
   check( good.output.find( "PASS: start_if flag applied" )!=std::string::npos,
     "start_if applied its block" );
   check( good.output.find( "PASS: start_if_not flag skipped" )!=std::string::npos,
-    "start_if_not skipped its block" );
+    "start_if_not skipped its true block" );
+  check( good.output.find( "PASS: start_if off skipped" )!=std::string::npos,
+    "start_if skipped its false block" );
+  check( good.output.find( "PASS: start_if_not off applied" )!=std::string::npos,
+    "start_if_not applied its false block" );
   check( good.output.find( "PASS: the include file stored" )!=std::string::npos,
     "the include file stored its record" );
   const size_t define_at = good.output.find( define_echo );

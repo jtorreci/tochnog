@@ -3,8 +3,9 @@
   control_print_database / _vtk / _gmsh / _tecplot -separate_sequential
   write one file per print, numbered from 0000 with a counter of four
   digits: two steps at t=0.1 and t=0.2 give <base>_0000.* and
-  <base>_0001.* for every format, and nothing else. The port must keep
-  these names (plan section 6, "Output sequence and formatting drift"). )
+  <base>_0001.* for every format, and the run leaves an empty tn.tmp.
+  The port must keep these names (plan section 6, "Output sequence and
+  formatting drift"). )
 echo -no
 number_of_space_dimensions 2
 materi_velocity

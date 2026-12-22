@@ -19,6 +19,7 @@ group_type 0  -materi
 group_materi_elasti_young 0  1.
 bounda_dof 10  1 -velx
 bounda_dof 20  2 -velx
+bounda_time 10  1.
 bounda_time 20  1.
 control_timestep 0  0.5 1.
 control_print_database 0  -separate_sequential
