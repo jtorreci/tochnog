@@ -79,6 +79,7 @@ run_context.cc
 input.cc
 range.cc
 input_state.h
+initia.cc (only the post-calculation name bindings to the database and the functions that use them)
 tochnog.h (declarations of the state you move only; never the record enum)
 tests/unit/*.cc (new input_state_test.cc; existing tests only to install a RunScope)
 ProjectDocs/manual-developer/input_state.md
@@ -103,3 +104,8 @@ odd/factory/w4-team-a.md
 - coder 2026-12-22 19:00 commit pending: Blocked before implementation. `initia.cc:88-90` binds both post-calculation name vectors to `tn::current_database()` at static initialization; `tn.cc:43` installs the first `RunScope` only in `main`, and `run_context.cc` makes `current_run()` fatal without a scope. Wiring `current_database()` to the active context therefore requires removing those bindings and accessing the current database in the four functions at `initia.cc:93-118`. `initia.cc` is outside the allowed edit surfaces. No tests or gates were run; no gate report is named in this log. Tester: verify the lifetime fix and both post-calculation name vectors once the orchestrator resolves the edit boundary.
   STATUS: blocked: needs initia.cc because its file-scope database bindings execute before the first RunScope and cannot follow the active context
 
+- orchestrator 2026-12-22: blocker accepted. `initia.cc` is added to the allowed surfaces, limited to the file-scope
+  bindings of the post-calculation name vectors to `tn::current_database()` and the functions that use them; no other
+  team edits `initia.cc` in wave 4, and its switch and dof-layout globals stay out of this unit (wave 5). Coder round
+  2: implement the whole unit.
+  STATUS: handed to coder
