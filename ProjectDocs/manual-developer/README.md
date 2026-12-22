@@ -15,6 +15,7 @@ page lists its own in "Differences with the Professional version".
 
 - [python_interface_design](python_interface_design.md) — proposed Python subprocess and in-process interfaces, use cases, port prerequisites and prior art (M14; design only).
 - [frontend_feasibility](frontend_feasibility.md) — comparison of ElmerStudio, FreeCAD FEM, PrePoMax, SALOME and an own Tochnog front end; recommended reuse boundaries and delivery stages.
+- [p3_database_plan](p3_database_plan.md) — audited global-state inventory and staged `Database`/`RunContext` ownership plan, worker/error/output lifecycle, second-run acceptance matrix, and byte-identity risks (M15/P3; design only).
 
 ## Input of meshes and files (P0)
 
