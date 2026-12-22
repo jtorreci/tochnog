@@ -94,3 +94,8 @@ odd/factory/team-b.md
   Direct `quad6_interface_vtk_error1` comparison against the frozen oracle passed for normalized stdout, status and
   every generated file, including the zero-byte VTK file. `fatal_unknown_keyword_error1` returned 1 with its marker.
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): full gate PASS on `97c4b094` (report
+  `~/dev/tochnog-factory/reports/team-b-f1.txt`): clean build, suite and unit tests (including the tester's new
+  worker regression tests), audit 0, outputs identical to the frozen C oracle on all 2181 inputs. B4 PASS. Unit
+  complete; merged into `port/integration`.
+  STATUS: done
