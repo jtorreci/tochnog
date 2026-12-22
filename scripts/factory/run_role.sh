@@ -43,7 +43,7 @@ case "$TEAM-$ROLE" in
     cd "$wt"
     out="$FACTORY/artifacts/$id.opencode.jsonl"
     rc=0
-    opencode run --format json --model minimax-coding-plan/MiniMax-M4 "$objective" > "$out" || rc=$?
+    opencode run --auto --format json --model minimax-coding-plan/MiniMax-M4 "$objective" > "$out" || rc=$?
     echo "{\"execution_id\": \"EXEC-$id\", \"runtime\": \"opencode\", \"pcc_receipt\": null, \"exit_code\": $rc, \"artifact\": \"$out\"}"
     exit $rc ;;
   *) profile=PROFILE-TOCHNOG-FACTORY-PI; runtime=pi ;;
