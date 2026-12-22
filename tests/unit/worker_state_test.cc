@@ -22,8 +22,9 @@ void check( bool ok, const char *what )
 
 void initialize_current_run( long int processors )
 {
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 3;
+  ini.ndim = 3;
   db_initialize( dof_type, dof_label );
   db_put( OPTIONS_PROCESSORS, 0, &processors, 1 );
 }
@@ -167,6 +168,7 @@ void failure_then_success()
   {
     tn::RunContext context;
     tn::RunScope scope(context);
+    auto &ini = tn::current_run().init;
     initialize_current_run( 2 );
     try {
       parallel_sys_routine( failing_worker );
@@ -174,7 +176,7 @@ void failure_then_success()
     catch ( const tn::fatal_error &error ) {
       caught = error.status==31;
     }
-    check( caught && other_finished==1 && parallel_active==0 &&
+    check( caught && other_finished==1 && ini.parallel_active==0 &&
       context.worker.pool==NULL,
       "context one finishes workers and stops its failed pool" );
     parallel_sys_lock();
@@ -185,9 +187,10 @@ void failure_then_success()
   {
     tn::RunContext context;
     tn::RunScope scope(context);
+    auto &ini = tn::current_run().init;
     initialize_current_run( 4 );
     parallel_sys_routine( pool_probe );
-    check( probe_calls==4 && contamination==0 && parallel_active==0,
+    check( probe_calls==4 && contamination==0 && ini.parallel_active==0,
       "context two dispatches successfully after context one failed" );
   }
   check( worker_exits==4, "the successful context is joined after the failure" );

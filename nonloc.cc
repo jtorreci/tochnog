@@ -30,6 +30,7 @@
 void nonlocal_set( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.nonloc;
   long int i=0, jn=0, inod=0, jnod=0, kn=0, knod=0, ldum=0, 
     length=0, length_node_node=0, max_node=0, nnonlocal=0, 
@@ -43,7 +44,7 @@ void nonlocal_set( void )
     *element_nonlocal_weight=NULL, 
     *nonlocal_ielem_info=NULL, *nonlocal_kelem_info=NULL, kelem_ipoint_volume=0;
 
-  if ( materi_plasti_f_nonlocal ) {
+  if ( ini.materi_plasti_f_nonlocal ) {
     swit = set_swit(-1,-1,"nonlocal_set");
     if ( swit ) pri( "In routine NONLOCAL_SET" );
 
@@ -59,7 +60,7 @@ void nonlocal_set( void )
     db_delete( NODE_NONLOCAL_WEIGHT, VERSION_NORMAL );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     db_get_if_exists( OPTIONS_NONLOCAL, 0, &options_nonlocal, ldum );
-    if(scalar_dabs(options_nonlocal_softvar)>0) options_nonlocal=options_nonlocal_softvar;
+    if(scalar_dabs(ini.options_nonlocal_softvar)>0) options_nonlocal=ini.options_nonlocal_softvar;
 
     std::vector< std::vector<long int> > nl_nodes( max_node+1 );
     std::vector< std::vector<double> > nl_weights( max_node+1 );
@@ -84,7 +85,7 @@ void nonlocal_set( void )
             if ( nl_member[knod] ) continue;
               // add this node knod to inod list if its distance is small enough
             db_get( NODE, knod, kcoord, ldum );
-            distance = array_distance( icoord, kcoord, work, ndim );
+            distance = array_distance( icoord, kcoord, work, ini.ndim );
             if ( distance<=options_nonlocal ) {
               nl.push_back( knod );
               nl_member[knod] = 1;
@@ -120,16 +121,16 @@ void nonlocal_set( void )
 /****************Averages values directly in integration points************************/
 /*                    Programmed by D.Masin@city.ac.uk                                */
 	
-  if ( materi_plasti_softvar_nonlocal && scalar_dabs(options_nonlocal_softvar)>TINY) {
+  if ( ini.materi_plasti_softvar_nonlocal && scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
     tn::out()<<"Set nonlocal weights"<<endl;
     swit = set_swit(-1,-1,"nonlocal_set");
     if ( swit ) pri( "In routine NONLOCAL_SET" );
-    if(options_element_dof != -YES) {
+    if(ini.options_element_dof != -YES) {
     	tn::out()<<"Please set 'options_element_dof -yes' for nonlocal calculation"<<endl;
 	exit_tn( -YES ); 
     }
 
-    long int length_nei=1+npointmax*ndim+npointmax+2;
+    long int length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
     std::vector<double> nonlocal_ielem_info_own( length_nei ),
       nonlocal_kelem_info_own( length_nei );
     nonlocal_ielem_info = nonlocal_ielem_info_own.data();
@@ -139,9 +140,9 @@ void nonlocal_set( void )
     db_delete( ELEMENT_NONLOCAL_WEIGHT, VERSION_NORMAL );
     db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
 
-    find_nonlocal_weights=1;
+    ini.find_nonlocal_weights=1;
     element_loop();	//fills nonlocal_element_info
-    find_nonlocal_weights=0;
+    ini.find_nonlocal_weights=0;
 
     // C164 (2026-12-09): the neighbours of every integration point are
     // collected in growing vectors and the per-point stride of the
@@ -160,8 +161,8 @@ void nonlocal_set( void )
        nl_list[ielem].resize( npoint_ielem );
        for ( ipoint_ielem=0; ipoint_ielem<npoint_ielem; ipoint_ielem++ ) {
         // search for neighbours of integration point ipoint
-        for(int idim=0; idim<ndim; idim++) 
-	    icoord[idim]=nonlocal_ielem_info[1+ipoint_ielem*ndim+idim];
+        for(int idim=0; idim<ini.ndim; idim++) 
+	    icoord[idim]=nonlocal_ielem_info[1+ipoint_ielem*ini.ndim+idim];
         std::vector<nl_entry> &nl = nl_list[ielem][ipoint_ielem];
            // loop over all elements
         for ( kelem=0; kelem<=max_element; kelem++ ) {
@@ -172,15 +173,15 @@ void nonlocal_set( void )
             kelem_nonloc=(long int)nonlocal_kelem_info[length_nei-1];
 	    if(kelem_nonloc) {
               for ( ipoint_kelem=0; ipoint_kelem<npoint_kelem; ipoint_kelem++ ) {
-	        for(int idim=0; idim<ndim; idim++) 
-		    kcoord[idim]=nonlocal_kelem_info[1+ipoint_kelem*ndim+idim];
-	        kelem_ipoint_volume=nonlocal_kelem_info[1+npoint_kelem*ndim+ipoint_kelem];
-                distance = array_distance( icoord, kcoord, work, ndim );
-                if ( distance<=options_nonlocal_softvar ) {
+	        for(int idim=0; idim<ini.ndim; idim++) 
+		    kcoord[idim]=nonlocal_kelem_info[1+ipoint_kelem*ini.ndim+idim];
+	        kelem_ipoint_volume=nonlocal_kelem_info[1+npoint_kelem*ini.ndim+ipoint_kelem];
+                distance = array_distance( icoord, kcoord, work, ini.ndim );
+                if ( distance<=ini.options_nonlocal_softvar ) {
 		    // I use bell-shaped function with bounded support
-       	          if(distance>=0 && distance<=options_nonlocal_softvar)
+       	          if(distance>=0 && distance<=ini.options_nonlocal_softvar)
 		    bell_function=scalar_power((1-((distance*distance)/
-		    	(options_nonlocal_softvar*options_nonlocal_softvar))) ,2);
+		    	(ini.options_nonlocal_softvar*ini.options_nonlocal_softvar))) ,2);
  		  else bell_function=0;
 		  if(distance==0) {	// If integration points same coordinate, take only the actual one
 			if (ielem==kelem && ipoint_ielem==ipoint_kelem) bell_function=1;
@@ -199,7 +200,7 @@ void nonlocal_set( void )
       }
      }
     }
-    long int length_nonloc=nl_stride*npointmax;
+    long int length_nonloc=nl_stride*ini.npointmax;
     db_data_length_put( ELEMENT_NONLOCAL, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_IPOINT, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_WEIGHT, length_nonloc );
@@ -244,6 +245,7 @@ void nonlocal_set( void )
 }
 
 void calc_nonlocal_softvar() {
+  auto &ini = tn::current_run().init;
 
   auto &st = tn::current_run().serial.nonloc;
 /****************Averages values directly in integration points************************/
@@ -257,11 +259,11 @@ void calc_nonlocal_softvar() {
     *element_nonlocal_weight=NULL, *nonlocal_jelem_info=NULL,
     *nonlocal_ielem_info=NULL;
 
-  if ( materi_plasti_softvar_nonlocal && scalar_dabs(options_nonlocal_softvar)>TINY) {
-    long int length_nei=1+npointmax*ndim+npointmax+2;
+  if ( ini.materi_plasti_softvar_nonlocal && scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
+    long int length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
     long int nl_stride = st.nonlocal_softvar_stride;
-    long int length_nonloc=nl_stride*npointmax;
-    long int mnolnuknwn=npointmax*nuknwn, len_ielem_dof=mnolnuknwn,
+    long int length_nonloc=nl_stride*ini.npointmax;
+    long int mnolnuknwn=ini.npointmax*ini.nuknwn, len_ielem_dof=mnolnuknwn,
       len_jelem_dof=mnolnuknwn;
     swit = set_swit(-1,-1,"calc_nonlocal_softvar");
     if ( swit ) pri( "In routine CALC_NONLOCAL_SOFTVAR" );
@@ -271,8 +273,8 @@ void calc_nonlocal_softvar() {
     std::vector<long int> element_nonlocal_own( length_nonloc, -10 ),
       element_nonlocal_ipoint_own( length_nonloc, -10 );
     std::vector<double> element_nonlocal_weight_own( length_nonloc, -10. ),
-      ielem_dof_own( std::max( npointmax*nuknwn, 1L ) ),
-      jelem_dof_own( std::max( npointmax*nuknwn, 1L ) ),
+      ielem_dof_own( std::max( ini.npointmax*ini.nuknwn, 1L ) ),
+      jelem_dof_own( std::max( ini.npointmax*ini.nuknwn, 1L ) ),
       nonlocal_ielem_info_own( length_nei ),
       nonlocal_jelem_info_own( length_nei );
     element_nonlocal = element_nonlocal_own.data();
@@ -303,21 +305,21 @@ void calc_nonlocal_softvar() {
           db_get( ELEMENT_INTPNT_DOF, ielem, ielem_dof, len_ielem_dof, VERSION_NEW );		
           npoint_ielem=(long int)nonlocal_ielem_info[0];	
           for ( ipoint_ielem=0; ipoint_ielem<npoint_ielem; ipoint_ielem++ ) {
-            ielem_dof[nuknwn*ipoint_ielem+svnonloc_indx] = 0.;
+            ielem_dof[ini.nuknwn*ipoint_ielem+ini.svnonloc_indx] = 0.;
             for ( jn=ipoint_ielem*nl_stride; jn<(ipoint_ielem+1)*nl_stride; jn++ ) {
                jelem = element_nonlocal[jn];
 	       if(jelem>-5) { //jelem==-10 -- no record
                  db_get( NONLOCAL_ELEMENT_INFO, jelem, nonlocal_jelem_info, 
                    length_nei );	
 
-   	         jelem_nonloc=(long int)nonlocal_jelem_info[1+npointmax*ndim+npointmax];
+   	         jelem_nonloc=(long int)nonlocal_jelem_info[1+ini.npointmax*ini.ndim+ini.npointmax];
 
 	         if(jelem_nonloc) {// not used if sv_loc not filled->elem. delete, non-nonlocal groups...
    	            jelem_ipoint = element_nonlocal_ipoint[jn];
         	    len_jelem_dof = mnolnuknwn;
         	    db_get( ELEMENT_INTPNT_DOF, jelem, jelem_dof, len_jelem_dof, VERSION_NEW );		
-	            ielem_dof[nuknwn*ipoint_ielem+svnonloc_indx] += 
-		        element_nonlocal_weight[jn] * jelem_dof[nuknwn*jelem_ipoint+svloc_indx];  
+	            ielem_dof[ini.nuknwn*ipoint_ielem+ini.svnonloc_indx] += 
+		        element_nonlocal_weight[jn] * jelem_dof[ini.nuknwn*jelem_ipoint+ini.svloc_indx];  
 		 }
 	       }
 	    }	 
@@ -335,12 +337,13 @@ void calc_nonlocal_softvar() {
 void nonlocal_apply( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int jn=0, inod=0, jnod=0, nnonlocal=0, max_node=0,
     swit=0, *node_nonlocal=NULL;
   double *node_nonlocal_weight=NULL, 
     *inode_dof=NULL, *jnode_dof=NULL;
 
-  if ( materi_plasti_f_nonlocal ) {
+  if ( ini.materi_plasti_f_nonlocal ) {
     swit = set_swit(-1,-1,"nonlocal_apply");
     if ( swit ) pri( "In routine NONLOCAL_APPLY" );
 
@@ -358,11 +361,11 @@ void nonlocal_apply( void )
         db_get( NODE_NONLOCAL_WEIGHT, inod, node_nonlocal_weight, 
           nnonlocal );
         inode_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-        inode_dof[fn_indx] = 0.;
+        inode_dof[ini.fn_indx] = 0.;
         for ( jn=0; jn<nnonlocal; jn++ ) {
           jnod = node_nonlocal[jn];
           jnode_dof = db_dbl( NODE_DOF, jnod, VERSION_NEW );
-          inode_dof[fn_indx] += node_nonlocal_weight[jn] * jnode_dof[f_indx];  
+          inode_dof[ini.fn_indx] += node_nonlocal_weight[jn] * jnode_dof[ini.f_indx];  
         }
       }
     }

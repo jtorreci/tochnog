@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define NDOF 3  // number of dof's 2d-beam per node
@@ -40,13 +41,14 @@ void beam_3d( long int element, long int element_group, double coord_3d[],
 // same local axes as the classic 2D beam).
 
 {
+  auto &ini = tn::current_run().init;
   double record_vec[3];
   long int record = beam_direction_z_record( element, element_group,
     record_vec );
 
   long int ldum=0;
   double plasti[12];
-  if ( record || ndim==3 ||
+  if ( record || ini.ndim==3 ||
        db_get_if_exists( GROUP_BEAM_FORCE_MOMENT_PLASTI, element_group, plasti,
          ldum ) ) {
     beam_local( element, element_group, record, record_vec, coord_3d,
@@ -67,6 +69,7 @@ void beam_2d( long int element, long int element_group, double coord[],
 // 2d beam in x-y plane
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, inol=0, jnol=0, nnol=2, iuknwn=0, juknwn=0,
     ipuknwn=0, jpuknwn=0, idof=0, jdof=0, indx=0, swit=0, ldum=0, 
     displacement_indx=0, memory=-TOTAL_LINEAR, options_convection=-NO,
@@ -118,10 +121,10 @@ void beam_2d( long int element, long int element_group, double coord[],
   if ( memory!=-UPDATED && memory!=-UPDATED_WITHOUT_ROTATION )
     db_error( GROUP_BEAM_MEMORY, element_group );
 
-  if ( materi_velocity_integrated ) {
+  if ( ini.materi_velocity_integrated ) {
     options_convection = convection_apply_switch();
     db_get( OPTIONS_MESH, 0, options_mesh, ldum );
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
         if ( options_convection==-YES ) {
           pri( "Error: set OPTIONS_CONVECTION to -NO in analysis with beams." );
@@ -131,41 +134,41 @@ void beam_2d( long int element, long int element_group, double coord[],
     }
   }
 
-  if ( materi_velocity_integrated )
-    displacement_indx = veli_indx;
+  if ( ini.materi_velocity_integrated )
+    displacement_indx = ini.veli_indx;
   else {
-    assert( materi_displacement );
-    displacement_indx = dis_indx;
+    assert( ini.materi_displacement );
+    displacement_indx = ini.dis_indx;
   }
 
     // geometry
   for ( idim=0; idim<NDIM; idim++ ) {
-    if      ( materi_velocity_integrated ) {
+    if      ( ini.materi_velocity_integrated ) {
       for ( inol=0;inol<nnol; inol++ ) {
         initial_coord[inol*NDIM+idim] = 
           coord[inol*NDIM+idim];
         if ( options_mesh[idim]==-FOLLOW_MATERIAL )
           initial_coord[inol*NDIM+idim] -= 
-          old_dof[inol*nuknwn+veli_indx+idim*nder];
+          old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
         old_coord[inol*NDIM+idim] = 
           initial_coord[inol*NDIM+idim] + 
           coord[inol*NDIM+idim];
         new_coord[inol*NDIM+idim] = 
           old_coord[inol*NDIM+idim] +
-          new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       }
     }
     else {
-      assert( materi_displacement );
+      assert( ini.materi_displacement );
       for ( inol=0;inol<nnol; inol++ ) {
         initial_coord[inol*NDIM+idim] = 
           coord[inol*NDIM+idim];
         old_coord[inol*NDIM+idim] = 
           initial_coord[inol*NDIM+idim] + 
-          old_dof[inol*nuknwn+dis_indx+idim*nder];
+          old_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder];
         new_coord[inol*NDIM+idim] = 
           old_coord[inol*NDIM+idim] + 
-          new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       }
     }
   }
@@ -189,21 +192,21 @@ void beam_2d( long int element, long int element_group, double coord[],
     for ( idim=0; idim<NDIM; idim++ ) {
       idof = idim;
       indx = inol*NDOF+idof;
-      iuknwn = displacement_indx + idim*nder;
-      old_beam_dof[indx] = old_dof[inol*nuknwn+iuknwn];
-      new_beam_dof[indx] = old_dof[inol*nuknwn+iuknwn] +
-        new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+      iuknwn = displacement_indx + idim*ini.nder;
+      old_beam_dof[indx] = old_dof[inol*ini.nuknwn+iuknwn];
+      new_beam_dof[indx] = old_dof[inol*ini.nuknwn+iuknwn] +
+        new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       incremental_beam_dof[indx] = 
         new_beam_dof[indx] - old_beam_dof[indx];
     }
     idof = 2;
     indx = inol*NDOF+idof;
-    if ( ndim==2 )
-      iuknwn = rot_indx;
+    if ( ini.ndim==2 )
+      iuknwn = ini.rot_indx;
     else
-      iuknwn = rot_indx + 2*nder;
-    old_beam_dof[indx] = old_dof[inol*nuknwn+iuknwn];
-    new_beam_dof[indx] = new_dof[inol*nuknwn+iuknwn];
+      iuknwn = ini.rot_indx + 2*ini.nder;
+    old_beam_dof[indx] = old_dof[inol*ini.nuknwn+iuknwn];
+    new_beam_dof[indx] = new_dof[inol*ini.nuknwn+iuknwn];
     incremental_beam_dof[indx] = 
       new_beam_dof[indx] - old_beam_dof[indx];
   }
@@ -313,63 +316,63 @@ void beam_2d( long int element, long int element_group, double coord[],
   for ( inol=0; inol<NNOL; inol++ ) {
     for ( idim=0; idim<NDIM; idim++ ) {
       idof = idim;
-      iuknwn = vel_indx + idim*nder;
-      ipuknwn = iuknwn/nder;
-      element_rhside[inol*npuknwn+ipuknwn] -= new_beam_moment[inol*NDOF+idof];
+      iuknwn = ini.vel_indx + idim*ini.nder;
+      ipuknwn = iuknwn/ini.nder;
+      element_rhside[inol*ini.npuknwn+ipuknwn] -= new_beam_moment[inol*NDOF+idof];
       for ( jnol=0; jnol<NNOL; jnol++ ) {
         for ( jdim=0; jdim<NDIM; jdim++ ) {
           jdof = jdim;
-          juknwn = vel_indx + jdim*nder;
-          jpuknwn = juknwn/nder;
-          indx = inol*npuknwn*NNOL*npuknwn+ipuknwn*NNOL*npuknwn+jnol*npuknwn+jpuknwn;
+          juknwn = ini.vel_indx + jdim*ini.nder;
+          jpuknwn = juknwn/ini.nder;
+          indx = inol*ini.npuknwn*NNOL*ini.npuknwn+ipuknwn*NNOL*ini.npuknwn+jnol*ini.npuknwn+jpuknwn;
           element_matrix[indx] +=
             new_beam_matrix[(inol*NDOF+idof)*NNOL*NDOF+jnol*NDOF+jdof]*dtime;
         }
         jdof = 2;
-        if ( ndim==2 )
-          juknwn = rot_indx;
+        if ( ini.ndim==2 )
+          juknwn = ini.rot_indx;
         else
-          juknwn = rot_indx + 2*nder;
-        jpuknwn = juknwn/nder;
-        indx = inol*npuknwn*NNOL*npuknwn+ipuknwn*NNOL*npuknwn+jnol*npuknwn+jpuknwn;
+          juknwn = ini.rot_indx + 2*ini.nder;
+        jpuknwn = juknwn/ini.nder;
+        indx = inol*ini.npuknwn*NNOL*ini.npuknwn+ipuknwn*NNOL*ini.npuknwn+jnol*ini.npuknwn+jpuknwn;
         element_matrix[indx] +=
           new_beam_matrix[(inol*NDOF+idof)*NNOL*NDOF+jnol*NDOF+jdof];
       }
     }
     idof = 2;
-    if ( ndim==2 )
-      iuknwn = rot_indx;
+    if ( ini.ndim==2 )
+      iuknwn = ini.rot_indx;
     else
-      iuknwn = rot_indx + 2*nder;
-    ipuknwn = iuknwn/nder;
-    element_rhside[inol*npuknwn+ipuknwn] -= new_beam_moment[inol*NDOF+idof];
+      iuknwn = ini.rot_indx + 2*ini.nder;
+    ipuknwn = iuknwn/ini.nder;
+    element_rhside[inol*ini.npuknwn+ipuknwn] -= new_beam_moment[inol*NDOF+idof];
     for ( jnol=0; jnol<NNOL; jnol++ ) {
       for ( jdim=0; jdim<NDIM; jdim++ ) {
         jdof = jdim;
-        juknwn = vel_indx + jdim*nder;
-        jpuknwn = juknwn/nder;
-        indx = inol*npuknwn*NNOL*npuknwn+ipuknwn*NNOL*npuknwn+jnol*npuknwn+jpuknwn;
+        juknwn = ini.vel_indx + jdim*ini.nder;
+        jpuknwn = juknwn/ini.nder;
+        indx = inol*ini.npuknwn*NNOL*ini.npuknwn+ipuknwn*NNOL*ini.npuknwn+jnol*ini.npuknwn+jpuknwn;
         element_matrix[indx] +=
           new_beam_matrix[(inol*NDOF+idof)*NNOL*NDOF+jnol*NDOF+jdof]*dtime;
       }
       jdof = 2;
-      if ( ndim==2 )
-        juknwn = rot_indx;
+      if ( ini.ndim==2 )
+        juknwn = ini.rot_indx;
       else
-        juknwn = rot_indx + 2*nder;
-      jpuknwn = juknwn/nder;
-      indx = inol*npuknwn*NNOL*npuknwn+ipuknwn*NNOL*npuknwn+jnol*npuknwn+jpuknwn;
+        juknwn = ini.rot_indx + 2*ini.nder;
+      jpuknwn = juknwn/ini.nder;
+      indx = inol*ini.npuknwn*NNOL*ini.npuknwn+ipuknwn*NNOL*ini.npuknwn+jnol*ini.npuknwn+jpuknwn;
       element_matrix[indx] +=
         new_beam_matrix[(inol*NDOF+idof)*NNOL*NDOF+jnol*NDOF+jdof];
     }
   }
-  for ( indx=0; indx<NNOL*npuknwn; indx++ )
-    element_lhside[indx] += element_matrix[indx*NNOL*npuknwn+indx];
+  for ( indx=0; indx<NNOL*ini.npuknwn; indx++ )
+    element_lhside[indx] += element_matrix[indx*NNOL*ini.npuknwn+indx];
 
   if ( swit ) {
-    pri( "element_rhside", element_rhside, NNOL, npuknwn );
-    pri( "element_lhside", element_lhside, NNOL, npuknwn );
-    pri( "element_matrix", element_matrix, NNOL*npuknwn, NNOL*npuknwn );
+    pri( "element_rhside", element_rhside, NNOL, ini.npuknwn );
+    pri( "element_lhside", element_lhside, NNOL, ini.npuknwn );
+    pri( "element_matrix", element_matrix, NNOL*ini.npuknwn, NNOL*ini.npuknwn );
   }
  
     // element_beam_direction (manual Professional 6.414, F5 T2 V4d):
@@ -469,6 +472,7 @@ void beam_local( long int element, long int element_group, long int record,
 // single rotation (about global z) are assembled.
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, k=0, inol=0, jnol=0, idim=0, s=0, t=0, swit=0, ldum=0,
     length=0, icontrol=0, memory=-TOTAL_LINEAR, options_convection=-NO,
     displacement_indx=0, inertia_length=0, options_mesh[MDIM],
@@ -517,10 +521,10 @@ void beam_local( long int element, long int element_group, long int record,
   if ( memory!=-UPDATED && memory!=-UPDATED_WITHOUT_ROTATION )
     db_error( GROUP_BEAM_MEMORY, element_group );
 
-  if ( materi_velocity_integrated ) {
+  if ( ini.materi_velocity_integrated ) {
     options_convection = convection_apply_switch();
     db_get( OPTIONS_MESH, 0, options_mesh, ldum );
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
         if ( options_convection==-YES ) {
           pri( "Error: set OPTIONS_CONVECTION to -NO in analysis with beams." );
@@ -528,34 +532,34 @@ void beam_local( long int element, long int element_group, long int record,
         }
       }
     }
-    displacement_indx = veli_indx;
+    displacement_indx = ini.veli_indx;
   }
   else {
-    assert( materi_displacement );
-    displacement_indx = dis_indx;
+    assert( ini.materi_displacement );
+    displacement_indx = ini.dis_indx;
   }
 
     // geometry (3 components; z = 0 in 2D): initial, old and new
     // coordinates of the two nodes
   array_set( initial_coord, 0., 2*3 );
   for ( inol=0; inol<nnol; inol++ ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      initial_coord[inol*3+idim] = coord[inol*ndim+idim];
-      if ( materi_velocity_integrated &&
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      initial_coord[inol*3+idim] = coord[inol*ini.ndim+idim];
+      if ( ini.materi_velocity_integrated &&
            options_mesh[idim]==-FOLLOW_MATERIAL )
         initial_coord[inol*3+idim] -=
-          old_dof[inol*nuknwn+veli_indx+idim*nder];
+          old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
     }
   }
   array_move( initial_coord, old_coord, 2*3 );
   array_move( initial_coord, new_coord, 2*3 );
   if ( memory==-UPDATED ) {
     for ( inol=0; inol<nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         old_coord[inol*3+idim] +=
-          old_dof[inol*nuknwn+displacement_indx+idim*nder];
+          old_dof[inol*ini.nuknwn+displacement_indx+idim*ini.nder];
         new_coord[inol*3+idim] = old_coord[inol*3+idim] +
-          new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       }
     }
   }
@@ -699,17 +703,17 @@ void beam_local( long int element, long int element_group, long int record,
       i = inol*6 + s;
       present[i] = 0; puknwn[i] = 0; is_disp[i] = 0; du_g[i] = 0.;
       if ( s<3 ) {
-        if ( s<ndim ) {
+        if ( s<ini.ndim ) {
           present[i] = 1; is_disp[i] = 1;
-          puknwn[i] = ( vel_indx + s*nder )/nder;
-          du_g[i] = new_dof[inol*nuknwn+vel_indx+s*nder]*dtime;
+          puknwn[i] = ( ini.vel_indx + s*ini.nder )/ini.nder;
+          du_g[i] = new_dof[inol*ini.nuknwn+ini.vel_indx+s*ini.nder]*dtime;
         }
       }
-      else if ( ndim==3 || s==5 ) {
-        t = ( ndim==3 ) ? rot_indx + (s-3)*nder : rot_indx;
+      else if ( ini.ndim==3 || s==5 ) {
+        t = ( ini.ndim==3 ) ? ini.rot_indx + (s-3)*ini.nder : ini.rot_indx;
         present[i] = 1;
-        puknwn[i] = t/nder;
-        du_g[i] = new_dof[inol*nuknwn+t] - old_dof[inol*nuknwn+t];
+        puknwn[i] = t/ini.nder;
+        du_g[i] = new_dof[inol*ini.nuknwn+t] - old_dof[inol*ini.nuknwn+t];
       }
     }
   }
@@ -756,16 +760,16 @@ void beam_local( long int element, long int element_group, long int record,
   for ( i=0; i<n; i++ ) {
     if ( !present[i] ) continue;
     inol = i/6;
-    element_rhside[inol*npuknwn+puknwn[i]] -= f_g[i];
+    element_rhside[inol*ini.npuknwn+puknwn[i]] -= f_g[i];
     for ( j=0; j<n; j++ ) {
       if ( !present[j] ) continue;
       jnol = j/6;
-      element_matrix[(inol*npuknwn+puknwn[i])*nnol*npuknwn+
-        jnol*npuknwn+puknwn[j]] += Kg[i*n+j]*( is_disp[j] ? dtime : 1. );
+      element_matrix[(inol*ini.npuknwn+puknwn[i])*nnol*ini.npuknwn+
+        jnol*ini.npuknwn+puknwn[j]] += Kg[i*n+j]*( is_disp[j] ? dtime : 1. );
     }
   }
-  for ( i=0; i<nnol*npuknwn; i++ )
-    element_lhside[i] += element_matrix[i*nnol*npuknwn+i];
+  for ( i=0; i<nnol*ini.npuknwn; i++ )
+    element_lhside[i] += element_matrix[i*nnol*ini.npuknwn+i];
 
   length = n;
   db_put( ELEMENT_BEAM_FORCE_MOMENT, element, f_l, length,

@@ -18,12 +18,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void pri( const char *s )
 {
+  auto &ini = tn::current_run().init;
   // suppress error/warning messages if requested (check_error / check_warning)
-  if ( check_error==-NO && strstr( s, "Error" ) ) return;
-  if ( check_warning==-NO && strstr( s, "Warning" ) ) return;
+  if ( ini.check_error==-NO && strstr( s, "Error" ) ) return;
+  if ( ini.check_warning==-NO && strstr( s, "Warning" ) ) return;
   tn::out() << s;
   tn::out() << "\n";
   tn::out() << flush;

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define EPS_DELETE 1.e-12
@@ -63,6 +64,7 @@ void delete_node( long int inod, long int version )
 void delete_geom( double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, inol=0, nnol=0, inod=0, length=0,
     all_in_geometry=0, in_geometry=0, element_group=0,
     max_node=0, any_element_deleted=0,
@@ -291,11 +293,11 @@ void delete_geom( double time_current )
             db_get( NODE_START_REFINED, inod, node_start_refined, 
               ldum );
             db_put( NODE_START_REFINED, inod, projection, 
-              ndim );
+              ini.ndim );
             db_get( NODE, inod, coord, ldum );
-            array_subtract( projection, node_start_refined, diff_coord, ndim );
-            array_add( coord, diff_coord, coord, ndim );
-            db_put( NODE, inod, coord, ndim );
+            array_subtract( projection, node_start_refined, diff_coord, ini.ndim );
+            array_add( coord, diff_coord, coord, ini.ndim );
+            db_put( NODE, inod, coord, ini.ndim );
             length=1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
               length );
           }
@@ -394,6 +396,7 @@ static void mc_element_rule( long int element, long int element_group,
   double iso[][MPOINT], double weight[][MPOINT] )
 
 {
+  auto &ini = tn::current_run().init;
   long int integration_method=-GAUSS, integration_points=-MAXIMAL,
     axisymmetric=-NO, ldum=0, idim=0;
   double reduced_iso=0.;
@@ -418,7 +421,7 @@ static void mc_element_rule( long int element, long int element_group,
     integration_method = -GAUSS;
   if ( integration_method==-REDUCED )
     reduced_iso = 1. / integration_reduced_factor( element_group );
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     // continuum quad6: quadratic in xi, linear in eta (as pol())
     long int npol_dir = ( name==-QUAD6 && idim==1 ) ? 2 : npol;
     nper[idim] = ( integration_points==-MINIMAL ? npol_dir-1 : npol_dir );
@@ -470,6 +473,7 @@ static void mc_element_internal_forces( long int element, long int name,
   long int nnol, long int nodes[], double f_elem[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, element_group=0, nper[3], npol=0, ixi=0, ieta=0,
     izeta=0, ip=0, inol=0, idim=0, jdim=0, c=0;
   double iso[3][MPOINT], weight[3][MPOINT], hx[MPOINT], px[MPOINT],
@@ -477,7 +481,7 @@ static void mc_element_internal_forces( long int element, long int name,
     coords[MDIM*MNOL], coord[MDIM], jac[9], invjac[9], detj=0.,
     w=0., vol=0., sig[6], dn[3*MNOL], p3[3];
 
-  if ( !( options_element_dof==-YES && stres_indx>=0 ) ) {
+  if ( !( ini.options_element_dof==-YES && ini.stres_indx>=0 ) ) {
     pri( "Error: control_mesh_cut_geometry needs the element "
          "integration-point stresses for the cut force substitution: "
          "materi_stress in the initia section (and the default "
@@ -486,7 +490,7 @@ static void mc_element_internal_forces( long int element, long int name,
   }
 
   if ( name==-BAR2 || name==-BAR3 ) {
-    if ( ndim!=1 ) {
+    if ( ini.ndim!=1 ) {
       pri( "Error: bar element in a non-1D mesh_cut." );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -494,7 +498,7 @@ static void mc_element_internal_forces( long int element, long int name,
   }
   else if ( name==-QUAD4 || name==-QUAD9 || ( name==-QUAD6 &&
       !mc_group_interface( element ) ) ) {
-    if ( ndim!=2 ) {
+    if ( ini.ndim!=2 ) {
       pri( "Error: quad element in a non-2D mesh_cut." );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -502,7 +506,7 @@ static void mc_element_internal_forces( long int element, long int name,
     npol = ( name==-QUAD4 ? 2 : 3 );
   }
   else if ( name==-HEX8 || name==-HEX27 ) {
-    if ( ndim!=3 ) {
+    if ( ini.ndim!=3 ) {
       pri( "Error: hex element in a non-3D mesh_cut." );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -517,7 +521,7 @@ static void mc_element_internal_forces( long int element, long int name,
 
   for ( inol=0; inol<nnol; inol++ ) {
     db_get( NODE, nodes[inol], coord, ldum );
-    for ( idim=0; idim<ndim; idim++ ) coords[inol*MDIM+idim] = coord[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) coords[inol*MDIM+idim] = coord[idim];
   }
 
   db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
@@ -531,9 +535,9 @@ static void mc_element_internal_forces( long int element, long int name,
   }
   double *edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
 
-  for ( inol=0; inol<nnol*ndim; inol++ ) f_elem[inol] = 0.;
+  for ( inol=0; inol<nnol*ini.ndim; inol++ ) f_elem[inol] = 0.;
 
-  if ( ndim==1 ) {
+  if ( ini.ndim==1 ) {
     for ( ixi=0; ixi<nper[0]; ixi++ ) {
       interpolation_polynomial( iso[0][ixi], npol, hx, px );
       ip = ixi;
@@ -545,7 +549,7 @@ static void mc_element_internal_forces( long int element, long int name,
       if ( detj<1.e-20 ) continue;
       w = weight[0][ixi];
       vol = w*2.*detj;
-      sig[0] = edof[ip*nuknwn + stres_indx + 0*nder];
+      sig[0] = edof[ip*ini.nuknwn + ini.stres_indx + 0*ini.nder];
       for ( inol=0; inol<nnol; inol++ ) {
         // dN/dx = (dN/dxi)/J (the signed J: the 1D element may be
         // oriented either way)
@@ -554,7 +558,7 @@ static void mc_element_internal_forces( long int element, long int name,
       }
     }
   }
-  else if ( ndim==2 ) {
+  else if ( ini.ndim==2 ) {
     long int npol_eta = ( name==-QUAD6 ) ? 2 : npol;
     for ( ieta=0; ieta<nper[1]; ieta++ ) {
       interpolation_polynomial( iso[1][ieta], npol_eta, hy, py );
@@ -583,9 +587,9 @@ static void mc_element_internal_forces( long int element, long int name,
         }
         w = weight[0][ixi]*weight[1][ieta];
         vol = w*4.*detj;
-        sig[0] = edof[ip*nuknwn + stres_indx + 0*nder]; // sxx
-        sig[1] = edof[ip*nuknwn + stres_indx + 1*nder]; // sxy
-        sig[3] = edof[ip*nuknwn + stres_indx + 3*nder]; // syy
+        sig[0] = edof[ip*ini.nuknwn + ini.stres_indx + 0*ini.nder]; // sxx
+        sig[1] = edof[ip*ini.nuknwn + ini.stres_indx + 1*ini.nder]; // sxy
+        sig[3] = edof[ip*ini.nuknwn + ini.stres_indx + 3*ini.nder]; // syy
         for ( inol=0; inol<nnol; inol++ ) {
           f_elem[inol*2+0] += vol*( sig[0]*dn[inol*2+0]
                                   + sig[1]*dn[inol*2+1] );
@@ -596,7 +600,7 @@ static void mc_element_internal_forces( long int element, long int name,
     }
   }
   else {
-    assert( ndim==3 );
+    assert( ini.ndim==3 );
     for ( izeta=0; izeta<nper[2]; izeta++ ) {
       interpolation_polynomial( iso[2][izeta], npol, hz, pz );
       for ( ieta=0; ieta<nper[1]; ieta++ ) {
@@ -632,7 +636,7 @@ static void mc_element_internal_forces( long int element, long int name,
           w = weight[0][ixi]*weight[1][ieta]*weight[2][izeta];
           vol = w*8.*detj;
           for ( c=0; c<6; c++ )
-            sig[c] = edof[ip*nuknwn + stres_indx + c*nder];
+            sig[c] = edof[ip*ini.nuknwn + ini.stres_indx + c*ini.nder];
           for ( inol=0; inol<nnol; inol++ ) {
             f_elem[inol*3+0] += vol*( sig[0]*dn[inol*3+0]
                                     + sig[1]*dn[inol*3+1]
@@ -653,6 +657,7 @@ static void mc_element_internal_forces( long int element, long int name,
 void mesh_cut( double /*time_current*/ )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, max_node=0, inol=0, nnol=0, inod=0,
     length=0, ldum=0, icontrol=0, swit=0, in_geometry=0,
     any_element_deleted=0, node_force_switches[MDIM],
@@ -728,8 +733,8 @@ void mesh_cut( double /*time_current*/ )
           f_elem );
         for ( inol=0; inol<nnol; inol++ ) {
           inod = nodes[inol];
-          for ( imax=0; imax<ndim; imax++ )
-            node_force_acc[inod*MDIM+imax] -= f_elem[inol*ndim+imax];
+          for ( imax=0; imax<ini.ndim; imax++ )
+            node_force_acc[inod*MDIM+imax] -= f_elem[inol*ini.ndim+imax];
         }
         delete_element( element, VERSION_NORMAL );
         any_element_deleted = 1;
@@ -746,7 +751,7 @@ void mesh_cut( double /*time_current*/ )
     // the remaining mesh, per direction switch
     for ( inod=0; inod<=max_node; inod++ ) {
       force_active = 0;
-      for ( imax=0; imax<ndim; imax++ )
+      for ( imax=0; imax<ini.ndim; imax++ )
         if ( node_force_switches[imax]==-YES &&
              scalar_dabs(node_force_acc[inod*MDIM+imax])>0. )
           force_active = 1;
@@ -759,10 +764,10 @@ void mesh_cut( double /*time_current*/ )
       // node_force 6 = +1 in both binaries, remaining bar sigxx = +1).
       // C28 (2026-10-06) dropped the old negation that compensated the
       // reversed node_force sign of parallel_new_dof_before.
-      for ( imax=0; imax<ndim; imax++ )
+      for ( imax=0; imax<ini.ndim; imax++ )
         if ( node_force_switches[imax]==-YES )
           node_force_exist[imax] += node_force_acc[inod*MDIM+imax];
-      length = ndim;
+      length = ini.ndim;
       db_put( NODE_FORCE, inod, node_force_exist, length );
     }
   }

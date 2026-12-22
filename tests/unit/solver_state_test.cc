@@ -134,8 +134,9 @@ void check_tie_map_clear( tn::RunContext &context )
 void check_map_cache( tn::RunContext &context )
 {
   tn::RunScope scope(context);
-  ndim = 2;
-  map_version_from = VERSION_NORMAL;
+  auto &ini = tn::current_run().init;
+  ini.ndim = 2;
+  ini.map_version_from = VERSION_NORMAL;
   const long int element[3] = { -BAR2, 0, 1 };
   const double node0[2] = { 0., 0. }, node1[2] = { 1., 0. };
   db_put( ELEMENT, 0, element, 3 );
@@ -198,8 +199,9 @@ int main()
 
   // Since wave 4 team A the database lives in the run context: install one.
   tn::RunScope scope(a);
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 2;
+  ini.ndim = 2;
   db_initialize( dof_type, dof_label );
   check_tie_map_clear( a );
   check_map_cache( a );

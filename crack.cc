@@ -40,12 +40,14 @@
 // (needs a lot more elements  to get the same accuracy)
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define MAX_END_NODE 5
 
 void crack( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int k=0, idim=0, symm_crack=0, end_node=MAX_END_NODE,
     icontrol=0, length=0, ldum=0, membrane=-NO, crack_elementgroup=0, 
     swit=0, inode=0, control_crack=0, crack_nodes[MAX_END_NODE];
@@ -62,7 +64,7 @@ void crack( void )
     swit = set_swit(-1,-1,"crack");
     if ( swit ) pri( "In routine CRACK" );
 
-    array_set(crack_direction, 0., ndim );
+    array_set(crack_direction, 0., ini.ndim );
     for( k=0; k<MAX_END_NODE; k++ ){ 
       crack_disp[k][0]=0.0;
       crack_disp[k][1]=0.0;
@@ -89,7 +91,7 @@ void crack( void )
     }
     for ( inode=0; inode<end_node; inode++) {
       db_get( NODE_DOF, crack_nodes[inode], node_dof, length );
-      for( idim=0; idim<ndim; idim++ ) crack_disp[inode][idim] = node_dof[vel_indx+idim];
+      for( idim=0; idim<ini.ndim; idim++ ) crack_disp[inode][idim] = node_dof[ini.vel_indx+idim];
     }
 
 
@@ -100,8 +102,8 @@ void crack( void )
         // normalize it. this is the direction vector
       db_get( NODE, crack_nodes[2], coords1, ldum );
       db_get( NODE, crack_nodes[4], coords2, ldum );
-      array_add( coords1 , coords2, coords1 , ndim );
-      array_multiply(coords1, coords1 , 0.5, ndim );
+      array_add( coords1 , coords2, coords1 , ini.ndim );
+      array_multiply(coords1, coords1 , 0.5, ini.ndim );
       db_get( NODE, crack_nodes[0], coords2, ldum );
     }
     else {   
@@ -111,12 +113,12 @@ void crack( void )
       db_get( NODE, crack_nodes[0], coords2, ldum );
     }
 
-    array_subtract(coords2, coords1, crack_direction, ndim);
+    array_subtract(coords2, coords1, crack_direction, ini.ndim);
     dummy = 0.;
-    for( idim=0; idim<ndim; idim++ ) dummy += crack_direction[idim]*crack_direction[idim];
+    for( idim=0; idim<ini.ndim; idim++ ) dummy += crack_direction[idim]*crack_direction[idim];
     crack_length=sqrt(dummy);
     dummy = 1.0/crack_length;
-    array_multiply( crack_direction, crack_direction, dummy, ndim );
+    array_multiply( crack_direction, crack_direction, dummy, ini.ndim );
 
       // now rotate the displacements into the crack coord system
       // using crack_direction vector.

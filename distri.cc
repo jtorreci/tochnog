@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 // C216 (2026-12-21): set the per-element deviation of one distributed
@@ -58,6 +59,7 @@ static void distribute_element_set( long int element, long int data_item_name,
 void distribute( void )
 
 {
+  auto &ini = tn::current_run().init;
   int distribute_ran=-1;
   long int distribution_type=0, data_item_name=0, data_item_number=0, length=0,
     icontrol=0, index=0, max_index=0, group_data=0, name=0,
@@ -136,11 +138,11 @@ void distribute( void )
       if ( use_corr ) {
         long int idim=0;
         double lmax=0.;
-        if ( length_corr<1 || length_corr>ndim )
+        if ( length_corr<1 || length_corr>ini.ndim )
           db_error( CONTROL_DISTRIBUTE_CORRELATION_LENGTH, icontrol );
-        for ( idim=length_corr; idim<ndim; idim++ )
+        for ( idim=length_corr; idim<ini.ndim; idim++ )
           corr_length[idim] = corr_length[0];
-        for ( idim=0; idim<ndim; idim++ )
+        for ( idim=0; idim<ini.ndim; idim++ )
           if ( corr_length[idim]>lmax ) lmax = corr_length[idim];
         corr_distance = 4. * lmax;
         db_get_if_exists( CONTROL_DISTRIBUTE_CORRELATION_DISTANCE, icontrol,
@@ -189,7 +191,7 @@ void distribute( void )
       // draw standard normals per entity (correlated in space when asked)
       zval    = get_new<double>(nent+1);
       val     = get_new<double>(nent+1);
-      ecoord  = get_new<double>((nent+1)*ndim);
+      ecoord  = get_new<double>((nent+1)*ini.ndim);
       have_coords = 0;
       if ( group_data ) {
         // element centroids
@@ -199,19 +201,19 @@ void distribute( void )
           array_set( coord, 0., MDIM );
           for ( index=1; index<length_nodes; index++ ) {
             dval = db_dbl( NODE, el[index], VERSION_NORMAL );
-            for ( long int idim=0; idim<ndim; idim++ )
+            for ( long int idim=0; idim<ini.ndim; idim++ )
               coord[idim] += dval[idim]/nnol;
           }
-          for ( long int idim=0; idim<ndim; idim++ )
-            ecoord[ient*ndim+idim] = coord[idim];
+          for ( long int idim=0; idim<ini.ndim; idim++ )
+            ecoord[ient*ini.ndim+idim] = coord[idim];
         }
         have_coords = 1;
       }
       else if ( db_data_class(data_item_name)==NODE ) {
         for ( ient=0; ient<nent; ient++ ) {
           dval = db_dbl( NODE, entities[ient], VERSION_NORMAL );
-          for ( long int idim=0; idim<ndim; idim++ )
-            ecoord[ient*ndim+idim] = dval[idim];
+          for ( long int idim=0; idim<ini.ndim; idim++ )
+            ecoord[ient*ini.ndim+idim] = dval[idim];
         }
         have_coords = 1;
       }
@@ -233,8 +235,8 @@ void distribute( void )
           array_set( wgt, 0., nent+1 );
           for ( jent=0; jent<nent; jent++ ) {
             double d2=0., dphys=0., deff=0.;
-            for ( long int idim=0; idim<ndim; idim++ ) {
-              double d = ecoord[ient*ndim+idim]-ecoord[jent*ndim+idim];
+            for ( long int idim=0; idim<ini.ndim; idim++ ) {
+              double d = ecoord[ient*ini.ndim+idim]-ecoord[jent*ini.ndim+idim];
               dphys += d*d;
               if ( corr_length[idim]>TINY )
                 d2 += (d/corr_length[idim])*(d/corr_length[idim]);
@@ -297,9 +299,9 @@ void distribute( void )
           dval = db_dbl( data_item_name, entities[ient], VERSION_NORMAL );
           length = db_len( data_item_name, entities[ient], VERSION_NORMAL );
           if ( data_item_number<0 ) {
-            array_member( dof_label, data_item_number, nuknwn,
+            array_member( dof_label, data_item_number, ini.nuknwn,
               data_item_number );
-            if ( length==npuknwn ) data_item_number /= nder;
+            if ( length==ini.npuknwn ) data_item_number /= ini.nder;
           }
           if ( data_item_number<0 || data_item_number>length-1 )
             db_error( CONTROL_DISTRIBUTE, icontrol );
@@ -362,9 +364,9 @@ void distribute( void )
               length = db_len( data_item_name, index, VERSION_NORMAL );
               data_item_number = control_distribute[idistribute*3+2];
               if ( data_item_number<0 ) {
-                array_member(dof_label,data_item_number,nuknwn,data_item_number);
-                if ( db_len(data_item_name,index,VERSION_NORMAL)==npuknwn )
-                  data_item_number /= nder;
+                array_member(dof_label,data_item_number,ini.nuknwn,data_item_number);
+                if ( db_len(data_item_name,index,VERSION_NORMAL)==ini.npuknwn )
+                  data_item_number /= ini.nder;
               }
               if ( data_item_number<0 || data_item_number>length-1 )
                 db_error(  CONTROL_DISTRIBUTE, icontrol );

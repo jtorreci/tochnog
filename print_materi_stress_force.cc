@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // print_materi_stress_force - control_print_materi_stress_force

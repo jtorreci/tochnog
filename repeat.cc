@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS 1.e-10
 
@@ -32,6 +33,7 @@
 static void control_repeat_save_data( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, length=0, ndata=0, isave=0, max_save=0, idata=0,
     data_item_name=0, data_item_index=0, data_item_number=0, number=0,
     *dof_label=NULL, *control_repeat_save=NULL;
@@ -68,9 +70,9 @@ static void control_repeat_save_data( long int icontrol )
       db_get( data_item_name, data_item_index, val, length );
       if ( data_item_number<0 ) {
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-        array_member(dof_label,data_item_number,nuknwn,number);
-        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-          number /= nder;
+        array_member(dof_label,data_item_number,ini.nuknwn,number);
+        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+          number /= ini.nder;
       }
       else
         number = data_item_number;
@@ -145,6 +147,7 @@ static void control_repeat_save_calculate( long int icontrol )
 long int repeat( long int &start_control )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, length=1, repeat_return=0, repeat_criterium=0,
     ldum=0, data_item_name=0, data_item_index=0, data_item_number=0, number=0, 
     control_repeat[2], control_repeat_until_item[5],
@@ -199,9 +202,9 @@ long int repeat( long int &start_control )
       length = (long int) val.size();
       if ( data_item_number<0 ) {
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-        array_member(dof_label,data_item_number,nuknwn,number);
-        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-          number /= nder;
+        array_member(dof_label,data_item_number,ini.nuknwn,number);
+        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+          number /= ini.nder;
       }
       else
         number = data_item_number;

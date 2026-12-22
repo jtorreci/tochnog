@@ -338,6 +338,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	    double softvar_nonl, double &softvar_l,
             double new_sigv[], double inc_epp[], double new_hisv[], double &new_f, double &new_substeps,
 	    double Cep_cons[3][3][3][3]) {
+	      auto &ini = tn::current_run().init;
 
 	/*******************************************************
 	This function is an iterface between single element program
@@ -394,7 +395,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		      &errorc.sigerror, ldum, GET_IF_EXISTS )) {
 		ischem=f_euler_errorcont;
 	}
-	if(find_local_softvar) {
+	if(ini.find_local_softvar) {
 		ischem=forw_eul_subst;		      
 		errorc.num_substeps=1;
 	}
@@ -405,9 +406,9 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		      &errorc.min_substeps, ldum, GET_IF_EXISTS );
 	if (db_active_index( GROUP_MATERI_PLASTI_INCREMENTAL_USEMATRIX, gr, VERSION_NORMAL) ) 
 	      db_get( GROUP_MATERI_PLASTI_INCREMENTAL_USEMATRIX, gr, &vari.usematrix, ldum );
-	if (scalar_dabs(options_nonlocal_softvar)>TINY) {
+	if (scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
 		//vari.usematrix=-NO;
-		if(!find_local_softvar) vari.nonloc=true;
+		if(!ini.find_local_softvar) vari.nonloc=true;
 		else vari.nonloc=false;
 	}
 
@@ -442,7 +443,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	long int printf;
 	if (db_active_index( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, VERSION_NORMAL) ) {
 	      db_get( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, &printf, ldum );
-	      if ( printf==element && !find_local_softvar) 
+	      if ( printf==element && !ini.find_local_softvar) 
 	      {
 		tn::out()<<vari.f;
 			// empty for camclay_incremental (C189)
@@ -1003,6 +1004,7 @@ void Tskh_general_plasti::inic_hisv(double hisv[], bool only_substep) {
 
 void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], double d_epp[9],
 		 double &f, double &g, bool recount_hisv) {
+		   auto &ini = tn::current_run().init;
 		 
 	double geo_sig[9], d_geo_epp[9];
 	array_set(geo_sig, 0, 9);
@@ -1063,13 +1065,13 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 		r_mfl=m_cmp/m_flow_K0;
 		// In 2D y axis is vertical
 		// in 3D z axis is vertical
-		if(ndim==2) {
+		if(ini.ndim==2) {
 			if(!((sig_sigb[4]>sig_sigb[8])&&(sig_sigb[4]>sig_sigb[0]))) {
 				r_mfl=1;
 				m_flow_K0=m_cmp;
 			}
 		}
-		else if(ndim==3) {
+		else if(ini.ndim==3) {
 			if(!((sig_sigb[8]>sig_sigb[4])&&(sig_sigb[8]>sig_sigb[0]))) {
 				r_mfl=1;
 				m_flow_K0=m_cmp;

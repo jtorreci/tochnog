@@ -202,6 +202,7 @@ void control_reset_interface( long int icontrol )
 void data( long int task, double dtime, double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.data;
   long int idat=0, in=0, iv=0, index=0, range_length=0, icontrol=0, length=0, 
     swit=0, max_index=0, inod=0, max_node=0, found=0, 
@@ -304,12 +305,12 @@ void data( long int task, double dtime, double time_current )
       else if ( db_data_class(idat)==NODE && 
           db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
         length = db_len( idat, index, VERSION_NORMAL );
-        ldum = (1+ndim)*length;
+        ldum = (1+ini.ndim)*length;
         dval.resize( ldum );
         db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
           ldum );
         coord = db_dbl( NODE, index, VERSION_NORMAL );
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           for ( iv=0; iv<length; iv++ ) {
             dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
           }
@@ -345,12 +346,12 @@ void data( long int task, double dtime, double time_current )
         else if ( db_data_class(idat)==NODE && 
             db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, VERSION_NORMAL ) ) {
           length = db_len( idat, index, VERSION_NORMAL );
-          ldum = (1+ndim)*length;
+          ldum = (1+ini.ndim)*length;
           dval.resize( ldum );
           db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
             ldum );
           coord = db_dbl( NODE, index, VERSION_NORMAL );
-          for ( idim=0; idim<ndim; idim++ ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             for ( iv=0; iv<length; iv++ ) {
               dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
             }
@@ -382,12 +383,12 @@ void data( long int task, double dtime, double time_current )
               db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, 
                 icontrol, VERSION_NORMAL ) ) {
             length = db_len( idat, index, VERSION_NORMAL );
-            ldum = (1+ndim)*length;
+            ldum = (1+ini.ndim)*length;
             dval.resize( ldum );
             db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
               ldum );
             coord = db_dbl( NODE, index, VERSION_NORMAL );
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               for ( iv=0; iv<length; iv++ ) {
                 dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
               }
@@ -430,12 +431,12 @@ void data( long int task, double dtime, double time_current )
                 db_active_index( CONTROL_DATA_PUT_DOUBLE_NODE, 
                   icontrol, VERSION_NORMAL ) ) {
               length = db_len( idat, inod, VERSION_NORMAL );
-              ldum = (1+ndim)*length;
+              ldum = (1+ini.ndim)*length;
               dval.resize( ldum );
               db_get_check( CONTROL_DATA_PUT_DOUBLE_NODE, icontrol, dval.data(), 
                 ldum );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
-              for ( idim=0; idim<ndim; idim++ ) {
+              for ( idim=0; idim<ini.ndim; idim++ ) {
                 for ( iv=0; iv<length; iv++ ) {
                   dval[iv] += coord[idim] * dval[(1+idim)*length+iv];
                 }
@@ -564,13 +565,13 @@ void data( long int task, double dtime, double time_current )
         node_dof_pmd = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
         length = db_len( NODE_DOF, inod, VERSION_NORMAL );
         pmd_out << inod;
-        for ( idim=0; idim<ndim; idim++ )
+        for ( idim=0; idim<ini.ndim; idim++ )
           pmd_out << " " << coord_pmd[idim];
         for ( iv=0; iv<length_pmd; iv++ ) {
           indx_pmd = pmd_dofs[iv];
           if ( indx_pmd<0 ) {
-            array_member( dof_label, indx_pmd, nuknwn, indx_pmd );
-            if ( length==npuknwn ) indx_pmd /= nder;
+            array_member( dof_label, indx_pmd, ini.nuknwn, indx_pmd );
+            if ( length==ini.npuknwn ) indx_pmd /= ini.nder;
           }
           if ( indx_pmd>=0 && indx_pmd<length )
             pmd_out << " " << node_dof_pmd[indx_pmd];
@@ -651,8 +652,8 @@ void data( long int task, double dtime, double time_current )
           number_indx = arith_number;
           if ( number_indx<0 ) {
             db_get( DOF_LABEL, 0, arith_doflabel, ldum );
-            array_member( arith_doflabel, number_indx, nuknwn, number_indx );
-            if ( length_record==npuknwn ) number_indx /= nder;
+            array_member( arith_doflabel, number_indx, ini.nuknwn, number_indx );
+            if ( length_record==ini.npuknwn ) number_indx /= ini.nder;
           }
           if ( number_indx<0 || number_indx>length_record-1 )
             db_error( CONTROL_DATA_ARITHMETIC, icontrol );
@@ -910,8 +911,8 @@ void data( long int task, double dtime, double time_current )
             data_item_number = change_dataitem[ipos];
             if ( data_item_number<0 ) {
               db_get( DOF_LABEL, 0, dof_label, ldum );
-              array_member( dof_label, data_item_number, nuknwn, data_item_number );
-              if ( length==npuknwn ) data_item_number /= nder;
+              array_member( dof_label, data_item_number, ini.nuknwn, data_item_number );
+              if ( length==ini.npuknwn ) data_item_number /= ini.nder;
             }
               // C209 T5: number==length wrote past the record (a value the
               // put below dropped); it is an illegal number like the others
@@ -1001,19 +1002,19 @@ void data( long int task, double dtime, double time_current )
         idof_reset = reset_dof[idof_list];
         // materi_displacement_relative: a displacement reset re-synchronizes
         // the relative displacement reference (manual 4.13).
-        if ( materi_displacement_relative ) {
+        if ( ini.materi_displacement_relative ) {
           long int idof_reset_idx = idof_reset;
           if ( idof_reset_idx<0 ) {
-            array_member( dof_label, idof_reset_idx, nuknwn, idof_reset_idx );
-            if ( db_len( NODE_DOF, 1, VERSION_NORMAL )==npuknwn )
-              idof_reset_idx /= nder;
+            array_member( dof_label, idof_reset_idx, ini.nuknwn, idof_reset_idx );
+            if ( db_len( NODE_DOF, 1, VERSION_NORMAL )==ini.npuknwn )
+              idof_reset_idx /= ini.nder;
           }
-          if ( idof_reset_idx==dis_indx ) {
+          if ( idof_reset_idx==ini.dis_indx ) {
             for ( inod=0; inod<=max_node; inod++ ) {
               if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
                 node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-                for ( long int idim=0; idim<ndim; idim++ )
-                  node_dof[dis_rel_indx+idim*nder] = 0.;
+                for ( long int idim=0; idim<ini.ndim; idim++ )
+                  node_dof[ini.dis_rel_indx+idim*ini.nder] = 0.;
               }
             }
           }
@@ -1145,17 +1146,17 @@ void data( long int task, double dtime, double time_current )
             spatial_nl[sdat] = 0;
             if ( spatial_active[sdat] ) {
               if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LINEAR )
-                spatial_nl[sdat] = ndim;
+                spatial_nl[sdat] = ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_POWER )
-                spatial_nl[sdat] = 2*ndim;
+                spatial_nl[sdat] = 2*ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_SQUARE_ROOT )
-                spatial_nl[sdat] = 3*ndim;
+                spatial_nl[sdat] = 3*ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_EXPONENT )
-                spatial_nl[sdat] = 5*ndim;
+                spatial_nl[sdat] = 5*ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LOGARITHMIC )
-                spatial_nl[sdat] = 5*ndim;
+                spatial_nl[sdat] = 5*ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LOGARITHMIC_SECOND )
-                spatial_nl[sdat] = 7*ndim;
+                spatial_nl[sdat] = 7*ini.ndim;
               else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_MULTI_LINEAR )
                 spatial_nl[sdat] = 0;
               nspatial++;
@@ -1183,8 +1184,8 @@ void data( long int task, double dtime, double time_current )
                 if ( reset_value_dof_found ) {
                   long int indx_val = idof_value;
                   if ( indx_val<0 ) {
-                    array_member( dof_label, indx_val, nuknwn, indx_val );
-                    if ( dofs_length==npuknwn ) indx_val /= nder;
+                    array_member( dof_label, indx_val, ini.nuknwn, indx_val );
+                    if ( dofs_length==ini.npuknwn ) indx_val /= ini.nder;
                   }
                   if ( indx_val<0 || indx_val>dofs_length-1 )
                     db_error( CONTROL_RESET_DOF, ireset );
@@ -1194,26 +1195,26 @@ void data( long int task, double dtime, double time_current )
                 }
                 for ( sdat=0; sdat<7; sdat++ ) {
                   if ( !spatial_active[sdat] ) continue;
-                  for ( idim=0; idim<ndim; idim++ )
+                  for ( idim=0; idim<ini.ndim; idim++ )
                     coords[idim] = xyz[idim];
                     // C106: own buffer, the dof diagram stays intact
                   db_get( spatial_data[sdat], ireset, reset_value_spatial,
                     ldum );
                   if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LINEAR ) {
                     // ax x + ay y + az z
-                    for ( idim=0; idim<ndim; idim++ )
+                    for ( idim=0; idim<ini.ndim; idim++ )
                       val += reset_value_spatial[idim] * coords[idim];
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_POWER ) {
                     // ax x^bx + ay y^by + az z^bz
-                    for ( idim=0; idim<ndim; idim++ )
+                    for ( idim=0; idim<ini.ndim; idim++ )
                       val += reset_value_spatial[2*idim] *
                         scalar_power( coords[idim],
                           reset_value_spatial[2*idim+1] );
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_SQUARE_ROOT ) {
                     // ax sqrt( bx x + cx x^2 ) ... (3 coefs per dim)
-                    for ( idim=0; idim<ndim; idim++ ) {
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
                       double b = reset_value_spatial[3*idim+1];
                       double c = reset_value_spatial[3*idim+2];
                       val += reset_value_spatial[3*idim] *
@@ -1227,7 +1228,7 @@ void data( long int task, double dtime, double time_current )
                     // (5 coefs per dim); a zero denominator is an error, as
                     // in the Professional 02-08-2026 (the GNU evaluated
                     // e^(b + c x d + e x) before F5 W1 U2)
-                    for ( idim=0; idim<ndim; idim++ ) {
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
                       double a = reset_value_spatial[5*idim+0];
                       double b = reset_value_spatial[5*idim+1];
                       double c = reset_value_spatial[5*idim+2];
@@ -1248,7 +1249,7 @@ void data( long int task, double dtime, double time_current )
                     // per dim (5 coefs per dim); a non-positive argument is
                     // an error, as in the Professional 02-08-2026 (the GNU
                     // evaluated ln|b + c x d + e x| before F5 W1 U2)
-                    for ( idim=0; idim<ndim; idim++ ) {
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
                       double a = reset_value_spatial[5*idim+0];
                       double b = reset_value_spatial[5*idim+1];
                       double c = reset_value_spatial[5*idim+2];
@@ -1266,7 +1267,7 @@ void data( long int task, double dtime, double time_current )
                   }
                   else if ( spatial_data[sdat]==CONTROL_RESET_VALUE_LOGARITHMIC_SECOND ) {
                     // (ax + bx) e^(cx ln(dx (x+ex)/fx)) + gx (7 per dim)
-                    for ( idim=0; idim<ndim; idim++ ) {
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
                       double a = reset_value_spatial[7*idim+0];
                       double b = reset_value_spatial[7*idim+1];
                       double c = reset_value_spatial[7*idim+2];
@@ -1286,7 +1287,7 @@ void data( long int task, double dtime, double time_current )
                     // it was called with length 0, which set the value to
                     // 0 (tutorial_3 / tutorial_4 lost their initial
                     // stresses; = Professional 02-08-2026, probe c97b m1)
-                    long int vdim = ( ndim==1 ) ? 0 : ( ndim==2 ) ? 1 : 2;
+                    long int vdim = ( ini.ndim==1 ) ? 0 : ( ini.ndim==2 ) ? 1 : 2;
                     double tv = 0.;
                     table_xy( reset_value_spatial,
                       "CONTROL_RESET_VALUE_MULTI_LINEAR",
@@ -1309,8 +1310,8 @@ void data( long int task, double dtime, double time_current )
                 length = db_len( NODE_DOF, inod, VERSION_NORMAL );
                 long int indx_reset = idof_reset;
                 if ( indx_reset<0 ) {
-                  array_member( dof_label, indx_reset, nuknwn, indx_reset );
-                  if ( length==npuknwn ) indx_reset /= nder;
+                  array_member( dof_label, indx_reset, ini.nuknwn, indx_reset );
+                  if ( length==ini.npuknwn ) indx_reset /= ini.nder;
                 }
                 if ( indx_reset<0 || indx_reset>length-1 )
                   db_error( CONTROL_RESET_DOF, ireset );
@@ -1335,25 +1336,25 @@ void data( long int task, double dtime, double time_current )
             // node_dof input). Only initialised continuum elements whose
             // nodes are all selected. With -yes nothing changes here: the
             // first-step node copy carries the reset.
-            if ( options_element_dof==-YES && nuknwn>0 ) {
+            if ( ini.options_element_dof==-YES && ini.nuknwn>0 ) {
               long int from_node_dof = -NO;
               db_get_if_exists( GLOBAL_ELEMENT_DOF_FROM_NODE_DOF, 0, &from_node_dof,
                 ldum );
               long int indx_ip = idof_reset;
               if ( indx_ip<0 )
-                array_member( dof_label, indx_ip, nuknwn, indx_ip );
-              if ( from_node_dof==-NO && indx_ip>=0 && indx_ip<nuknwn ) {
+                array_member( dof_label, indx_ip, ini.nuknwn, indx_ip );
+              if ( from_node_dof==-NO && indx_ip>=0 && indx_ip<ini.nuknwn ) {
                 long int max_element_i = 0, iel_i = 0, length_el_i = 0,
                   inol_i = 0, init_i = 0, len_ip = 0, npoint_i = 0,
                   group_i = 0, el_i[MNOL+1];
                 double coord_i[MNOL*MDIM], xyz_i[MDIM],
-                  save_shape_factor_i = check_element_shape_factor;
+                  save_shape_factor_i = ini.check_element_shape_factor;
                 double *h_i = get_new<double>( MPOINT*MNOL );
                 double *old_d_i = get_new<double>( MPOINT*MDIM*MNOL );
                 double *new_d_i = get_new<double>( MPOINT*MDIM*MNOL );
                 double *new_b_i = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
                 double *volume_i = get_new<double>( MPOINT );
-                check_element_shape_factor = 0.;
+                ini.check_element_shape_factor = 0.;
                 db_max_index( ELEMENT, max_element_i, VERSION_NORMAL, GET );
                 for ( iel_i=0; iel_i<=max_element_i; iel_i++ ) {
                   if ( !db_active_index( ELEMENT, iel_i, VERSION_NORMAL ) ||
@@ -1377,7 +1378,7 @@ void data( long int task, double dtime, double time_current )
                   }
                   if ( !all_in_i ) continue;
                   for ( inol_i=0; inol_i<nnol_i; inol_i++ )
-                    db_get( NODE, el_i[1+inol_i], &coord_i[inol_i*ndim],
+                    db_get( NODE, el_i[1+inol_i], &coord_i[inol_i*ini.ndim],
                       ldum );
                   pol( iel_i, group_i, el_i[0], nnol_i, coord_i, coord_i,
                     npoint_i, h_i, old_d_i, new_d_i, new_b_i, volume_i );
@@ -1385,21 +1386,21 @@ void data( long int task, double dtime, double time_current )
                     VERSION_NORMAL );
                   len_ip = db_len( ELEMENT_INTPNT_DOF, iel_i, VERSION_NORMAL );
                   for ( long int ipnt=0; ipnt<npoint_i &&
-                        (ipnt+1)*nuknwn<=len_ip; ipnt++ ) {
-                    for ( idim=0; idim<ndim; idim++ ) {
+                        (ipnt+1)*ini.nuknwn<=len_ip; ipnt++ ) {
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
                       xyz_i[idim] = 0.;
                       for ( inol_i=0; inol_i<nnol_i; inol_i++ )
                         xyz_i[idim] += h_i[ipnt*nnol_i+inol_i] *
-                          coord_i[inol_i*ndim+idim];
+                          coord_i[inol_i*ini.ndim+idim];
                     }
-                    double *dof_ip = &ip_i[ipnt*nuknwn];
-                    double val_ip = reset_value_at( xyz_i, dof_ip, nuknwn );
+                    double *dof_ip = &ip_i[ipnt*ini.nuknwn];
+                    double val_ip = reset_value_at( xyz_i, dof_ip, ini.nuknwn );
                     if      ( reset_method==-ADD ) dof_ip[indx_ip] += val_ip;
                     else if ( reset_method==-MULTIPLY ) dof_ip[indx_ip] *= val_ip;
                     else                             dof_ip[indx_ip] = val_ip;
                   }
                 }
-                check_element_shape_factor = save_shape_factor_i;
+                ini.check_element_shape_factor = save_shape_factor_i;
                 delete[] h_i;
                 delete[] old_d_i;
                 delete[] new_d_i;
@@ -1427,7 +1428,7 @@ void data( long int task, double dtime, double time_current )
             if ( reset_name && !strcmp( reset_name, "sigxx" ) ) reset_axis = 0;
             else if ( reset_name && !strcmp( reset_name, "sigyy" ) ) reset_axis = 1;
             else if ( reset_name && !strcmp( reset_name, "sigzz" ) ) reset_axis = 2;
-            if ( reset_axis>=0 && reset_axis<ndim ) {
+            if ( reset_axis>=0 && reset_axis<ini.ndim ) {
               long int max_element_r = 0, iel_r = 0, length_el_r = 0,
                 element_group_r = 0, inol_r = 0;
               double kn_r = 0., normal_r[MDIM];
@@ -1449,7 +1450,7 @@ void data( long int task, double dtime, double time_current )
                 {
                   double *ca = db_dbl( NODE_START_REFINED, el_r[1], VERSION_NORMAL );
                   double *cb = db_dbl( NODE_START_REFINED, el_r[2], VERSION_NORMAL );
-                  if ( ndim==2 ) {
+                  if ( ini.ndim==2 ) {
                     normal_r[0] = -( cb[1] - ca[1] );
                     normal_r[1] =    cb[0] - ca[0];
                   }
@@ -1468,7 +1469,7 @@ void data( long int task, double dtime, double time_current )
                 }
                 {
                   double dot = 0.;
-                  for ( long int d=0; d<ndim; d++ ) dot += normal_r[d]*normal_r[d];
+                  for ( long int d=0; d<ini.ndim; d++ ) dot += normal_r[d]*normal_r[d];
                   if ( dot<1.e-24 ) continue;
                   dot = normal_r[reset_axis]*normal_r[reset_axis]/dot;
                   if ( dot<0.99 ) continue;

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 // Direction from the side of the first spring node to the side of the
@@ -30,12 +31,13 @@ static void contactspring_side_direction( long int nodes[], double coord[],
   double direction[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0;
   double cen[2][MDIM];
 
   for ( long int inol=0; inol<2; inol++ ) {
     array_set( cen[inol], 0., MDIM );
-    for ( idim=0; idim<ndim; idim++ ) cen[inol][idim] = coord[inol*ndim+idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) cen[inol][idim] = coord[inol*ini.ndim+idim];
     long int *nel = db_int( NODE_ELEMENT, nodes[inol], VERSION_NORMAL );
     long int l = db_len( NODE_ELEMENT, nodes[inol], VERSION_NORMAL );
     if ( l<=0 ) continue;
@@ -52,14 +54,14 @@ static void contactspring_side_direction( long int nodes[], double coord[],
     array_set( cen[inol], 0., MDIM );
     for ( long int k=1; k<le; k++ ) {
       double *cn = db_dbl( NODE, buf[k], VERSION_NORMAL );
-      for ( idim=0; idim<ndim; idim++ ) cen[inol][idim] += cn[idim];
+      for ( idim=0; idim<ini.ndim; idim++ ) cen[inol][idim] += cn[idim];
       n++;
     }
-    if ( n>0 ) for ( idim=0; idim<ndim; idim++ ) cen[inol][idim] /= n;
+    if ( n>0 ) for ( idim=0; idim<ini.ndim; idim++ ) cen[inol][idim] /= n;
     delete[] buf;
   }
   array_set( direction, 0., MDIM );
-  for ( idim=0; idim<ndim; idim++ ) direction[idim] = cen[1][idim] - cen[0][idim];
+  for ( idim=0; idim<ini.ndim; idim++ ) direction[idim] = cen[1][idim] - cen[0][idim];
 }
 
 void contactspring( long int element, long int /*name*/, long int element_group, 
@@ -68,6 +70,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   double element_rhside[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, kdim=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0,
     inol=0, jnol=0, indx=0, inod=0, swit=0, length=0, memory=-UPDATED,
     group_contactspring_friction_automatic=-NO, iel=0, elnum=0, nel=0, gr=0,
@@ -97,7 +100,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   if ( materi_apply_gate_off( PLASTI_APPLY, CONTROL_PLASTI_APPLY ) )
     options_skip_plasticity = -YES;
 
-  array_set( options_mesh, -FOLLOW_MATERIAL, ndim );
+  array_set( options_mesh, -FOLLOW_MATERIAL, ini.ndim );
   db_get( ICONTROL, 0, &icontrol, ldum );
   options_convection = convection_apply_switch();
   db_get_if_exists( OPTIONS_MESH, 0, options_mesh,
@@ -108,7 +111,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   // contact_spring2 (a spring BETWEEN two nodes, nnol==2) does not need
   // it - it transmits force between the two nodes like a spring2.
   if ( nnol==1 ) {
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
         if ( options_convection==-YES ) {
           pri( "Error: set OPTIONS_CONVECTION to -NO in analysis with contact springs." );
@@ -200,33 +203,33 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   if ( swit ) pri( "friction f", f );
 
     // geometry
-  for ( idim=0; idim<ndim; idim++ ) {
-    if      ( materi_velocity_integrated ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
+    if      ( ini.materi_velocity_integrated ) {
       for ( inol=0;inol<nnol; inol++ ) {
-        initial_coord[inol*ndim+idim] = 
-          coord[inol*ndim+idim];
+        initial_coord[inol*ini.ndim+idim] = 
+          coord[inol*ini.ndim+idim];
         if ( options_mesh[idim]==-FOLLOW_MATERIAL )
-          initial_coord[inol*ndim+idim] -= 
-          old_dof[inol*nuknwn+veli_indx+idim*nder];
-        old_coord[inol*ndim+idim] = 
-          initial_coord[inol*ndim+idim] + 
-          old_dof[inol*nuknwn+veli_indx+idim*nder];
-        new_coord[inol*ndim+idim] = 
-          old_coord[inol*ndim+idim] + 
-          new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          initial_coord[inol*ini.ndim+idim] -= 
+          old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+        old_coord[inol*ini.ndim+idim] = 
+          initial_coord[inol*ini.ndim+idim] + 
+          old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+        new_coord[inol*ini.ndim+idim] = 
+          old_coord[inol*ini.ndim+idim] + 
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       }
     }
     else {
-      assert( materi_displacement );
+      assert( ini.materi_displacement );
       for ( inol=0;inol<nnol; inol++ ) {
-        initial_coord[inol*ndim+idim] = 
-          coord[inol*ndim+idim];
-        old_coord[inol*ndim+idim] = 
-          initial_coord[inol*ndim+idim] + 
-          old_dof[inol*nuknwn+dis_indx+idim*nder];
-        new_coord[inol*ndim+idim] = 
-          old_coord[inol*ndim+idim] + 
-          new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+        initial_coord[inol*ini.ndim+idim] = 
+          coord[inol*ini.ndim+idim];
+        old_coord[inol*ini.ndim+idim] = 
+          initial_coord[inol*ini.ndim+idim] + 
+          old_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder];
+        new_coord[inol*ini.ndim+idim] = 
+          old_coord[inol*ini.ndim+idim] + 
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
       }
     }
   }
@@ -250,7 +253,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     // y=0.5); centroid(node1) - centroid(node0) = (0,-1) -> force = +1.0.
     user_direction = 0;
     array_set( group_contactspring_direction, 0., MDIM );
-    if ( ndim>=2 ) {
+    if ( ini.ndim>=2 ) {
        // direction = centroid(node1 element) - centroid(node0 element)
        // (the Professional convention: the normal points FROM the first
        // node's side TOWARDS the second node's side; conspr7 force = +1.0)
@@ -263,7 +266,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
        long int planes[MDIM];
        if ( db_get_if_exists( GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC_PLANES, element_group,
            planes, ldum ) ) {
-         for ( idim=0; idim<ndim; idim++ )
+         for ( idim=0; idim<ini.ndim; idim++ )
            if ( planes[idim]==-NO ) group_contactspring_direction[idim] = 0.;
          if ( !array_normalize( group_contactspring_direction, MDIM ) ) {
            pri( "Error: please specify a valid contact spring direction for element ", element );
@@ -277,7 +280,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
      else
        group_contactspring_direction[0] = 1.;
   }
-  for ( idim=ndim; idim<MDIM; idim++ ) {
+  for ( idim=ini.ndim; idim<MDIM; idim++ ) {
     if ( group_contactspring_direction[idim]!=0. ) {
        pri( "Error: please specify a valid direction in GROUP_CONTACTSPRING_DIRECTION." );
        tn::fatal(TN_EXIT_STATUS);
@@ -289,7 +292,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     // extension (manual 6.603). Professional 02-08-2026: conspr6 with
     // 1 1 1 gives -0.57735 (x3), 0 0 1 and 0 0 -1 give the same normal;
     // conspr7 with 0 2 0 gives 0 -1 and force 1.
-    if ( ndim>=2 ) {
+    if ( ini.ndim>=2 ) {
       if ( !array_normalize( group_contactspring_direction, MDIM ) ) {
         pri( "Error: please specify a valid direction in GROUP_CONTACTSPRING_DIRECTION." );
         tn::fatal(TN_EXIT_STATUS);
@@ -317,7 +320,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     &element_contactspring_direction[0*MDIM], MDIM );
 
     // first tangential direction
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     // 2D: the first tangential direction lies in the plane, the normal
     // turned a quarter: t1 = (-n_y, n_x) (Professional 02-08-2026,
     // element_contact_spring_direction: n (0,-1) gives t1 (1,0), n (-1,0)
@@ -354,15 +357,15 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     // deformation
   array_set( old_coord_diff, 0., MDIM );
   array_set( new_coord_diff, 0., MDIM );
-  array_subtract( &old_coord[1*ndim], &old_coord[0*ndim], 
-    old_coord_diff, ndim );
-  array_subtract( &new_coord[1*ndim], &new_coord[0*ndim], 
-    new_coord_diff, ndim );
+  array_subtract( &old_coord[1*ini.ndim], &old_coord[0*ini.ndim], 
+    old_coord_diff, ini.ndim );
+  array_subtract( &new_coord[1*ini.ndim], &new_coord[0*ini.ndim], 
+    new_coord_diff, ini.ndim );
   for ( kdim=0; kdim<MDIM; kdim++ ) {
     old_length[kdim] = array_inproduct( old_coord_diff, 
-      &element_contactspring_direction[kdim*MDIM], ndim );
+      &element_contactspring_direction[kdim*MDIM], ini.ndim );
     new_length[kdim] = array_inproduct( new_coord_diff, 
-      &element_contactspring_direction[kdim*MDIM], ndim );
+      &element_contactspring_direction[kdim*MDIM], ini.ndim );
     incremental_length[kdim] = new_length[kdim] - old_length[kdim];
   }
 
@@ -402,34 +405,34 @@ void contactspring( long int element, long int /*name*/, long int element_group,
 
       // nodal force
     for ( kdim=0; kdim<MDIM; kdim++ ) {
-      for ( idim=0; idim<ndim; idim++ ) {
-        iuknwn = vel_indx + idim*nder;
-        ipuknwn = iuknwn/nder;
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        iuknwn = ini.vel_indx + idim*ini.nder;
+        ipuknwn = iuknwn/ini.nder;
         for ( inol=0; inol<nnol; inol++ ) {
           if ( inol==0 )
             fac = +1.;
           else
             fac = -1.;
-          indx = inol*npuknwn+ipuknwn;
+          indx = inol*ini.npuknwn+ipuknwn;
           tmp = fac*element_contactspring_force[kdim]*
             element_contactspring_direction[kdim*MDIM+idim];
           element_rhside[indx] += tmp;
-          for ( jdim=0; jdim<ndim; jdim++ ) {
-            juknwn = vel_indx + jdim*nder;
-            jpuknwn = juknwn/nder;
+          for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+            juknwn = ini.vel_indx + jdim*ini.nder;
+            jpuknwn = juknwn/ini.nder;
             for ( jnol=0; jnol<nnol; jnol++ ) {
               if ( jnol==inol )
                 fac = +1.;
               else
                 fac = -1.;
-              indx = inol*npuknwn*nnol*npuknwn+ipuknwn*nnol*npuknwn+
-                jnol*npuknwn+jpuknwn;
+              indx = inol*ini.npuknwn*nnol*ini.npuknwn+ipuknwn*nnol*ini.npuknwn+
+                jnol*ini.npuknwn+jpuknwn;
               tmp = fac*stiffness[kdim]*dtime*
                 element_contactspring_direction[kdim*MDIM+idim]*
                 element_contactspring_direction[kdim*MDIM+jdim];
               element_matrix[indx] += tmp;
               if ( jnol==inol && jdim==idim ) 
-                element_lhside[inol*npuknwn+ipuknwn] += tmp;
+                element_lhside[inol*ini.npuknwn+ipuknwn] += tmp;
             }
           }
         }
@@ -446,17 +449,17 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     element_contactspring_force, length, VERSION_NEW );
 
   if ( swit ) {
-    pri( "initial_coord", initial_coord, nnol, ndim );
-    pri( "new_coord", new_coord, nnol, ndim );
-    pri( "group_contactspring_direction", group_contactspring_direction, ndim );
+    pri( "initial_coord", initial_coord, nnol, ini.ndim );
+    pri( "new_coord", new_coord, nnol, ini.ndim );
+    pri( "group_contactspring_direction", group_contactspring_direction, ini.ndim );
     pri( "element_contactspring_direction", element_contactspring_direction, MDIM, MDIM );
     pri( "stiffness", stiffness, MDIM );
     pri( "old_length", old_length, MDIM );
     pri( "new_length", new_length, MDIM );
     pri( "incremental_length", incremental_length, MDIM );
     pri( "element_contactspring_force", element_contactspring_force, MDIM );
-    pri( "element_lhside", element_lhside, nnol, npuknwn );
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
+    pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
   }
 
 

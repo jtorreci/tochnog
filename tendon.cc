@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define MAX_SIDE 12
@@ -25,6 +26,7 @@
 void tendon_distribute( )
 
 {
+  auto &ini = tn::current_run().init;
  long int it=0, element=0, max_element=0, itendon=0, max_tendon=0,
    ldum=0, len=0, nnol=0, iel=0, inol=0, jnol=0, knol=0, 
    length_tendon_split_element=0, indx=0, tmp_indx=0,
@@ -81,11 +83,11 @@ void tendon_distribute( )
    for ( itendon=0; itendon<=max_tendon; itendon++ ) {
      if ( db_active_index( TENDON, itendon, VERSION_NORMAL ) ) {
        db_get( TENDON, itendon, tendon, ldum );
-       tendon_area = tendon[2*ndim];
-       array_move( tendon, tendon_coord, ndim );
-       array_move( &tendon[ndim], tmp_vector, ndim ); 
-       array_subtract( tmp_vector, tendon_coord, tendon_vector, ndim );
-       tendon_length = array_size( tendon_vector, ndim );
+       tendon_area = tendon[2*ini.ndim];
+       array_move( tendon, tendon_coord, ini.ndim );
+       array_move( &tendon[ini.ndim], tmp_vector, ini.ndim ); 
+       array_subtract( tmp_vector, tendon_coord, tendon_vector, ini.ndim );
+       tendon_length = array_size( tendon_vector, ini.ndim );
        tendon_elasti = 0.; 
        tendon_stress = 0.; 
        db_get_if_exists( TENDON_ELASTI, itendon, 
@@ -94,8 +96,8 @@ void tendon_distribute( )
          &tendon_stress, ldum );
        if ( tendon_length==0. ) db_error( TENDON, itendon );
        if ( swit ) {
-         pri( "tendon_coord", tendon_coord, ndim );
-         pri( "tendon_vector", tendon_vector, ndim );
+         pri( "tendon_coord", tendon_coord, ini.ndim );
+         pri( "tendon_vector", tendon_vector, ini.ndim );
          pri( "tendon_area", tendon_area );
        }
        for ( element=0; element<=max_element; element++ ) {
@@ -209,49 +211,49 @@ void tendon_distribute( )
              for ( iside=0; iside<nside && nintersect<2; iside++ ) {
                if ( swit ) pri( "iside", iside );
                test_if_new_intersection = 0;
-               if ( ndim==1 ) {
+               if ( ini.ndim==1 ) {
                  inod = nodes[sides[iside*nnol_side+0]];
                  db_get( NODE, inod, nodei, ldum );
-                 array_subtract( nodei, tendon_coord, tmp_vector, ndim );
+                 array_subtract( nodei, tendon_coord, tmp_vector, ini.ndim );
                  iso_tendon = array_inproduct( tmp_vector, tendon_vector, 
-                   ndim ) / ( tendon_length*tendon_length );
+                   ini.ndim ) / ( tendon_length*tendon_length );
                  if ( iso_tendon>=0. && iso_tendon<=1. ) {
-                   array_move( nodei, tmp_vector, ndim );
+                   array_move( nodei, tmp_vector, ini.ndim );
                    test_if_new_intersection = 1;
                  }
                }
-               else if ( ndim==2 ) {
+               else if ( ini.ndim==2 ) {
                  inol = sides[iside*nnol_side+0]; inod = nodes[inol];
                  jnol = sides[iside*nnol_side+1]; jnod = nodes[jnol];
                  db_get( NODE, inod, nodei, ldum );
                  db_get( NODE, jnod, nodej, ldum );
-                 if ( intersect_line_with_line( &tendon[0], &tendon[ndim], 
+                 if ( intersect_line_with_line( &tendon[0], &tendon[ini.ndim], 
                    nodei, nodej, iso_tendon, iso_2d ) ) {
                    if ( iso_tendon>=-EPS_ISO && iso_tendon<=1.+EPS_ISO &&
                         iso_2d>=-EPS_ISO && iso_2d<=1.+EPS_ISO ) {
                      array_multiply( tendon_vector, tmp_vector, 
-                       iso_tendon, ndim );
-                     array_add( tendon_coord, tmp_vector, tmp_vector, ndim );
+                       iso_tendon, ini.ndim );
+                     array_add( tendon_coord, tmp_vector, tmp_vector, ini.ndim );
                      test_if_new_intersection = 1;
                    }
                  }
                }
                else {
-                 assert( ndim==3 );
+                 assert( ini.ndim==3 );
                  inol = sides[iside*nnol_side+0]; inod = nodes[inol];
                  jnol = sides[iside*nnol_side+1]; jnod = nodes[jnol];
                  knol = sides[iside*nnol_side+2]; knod = nodes[knol];
                  db_get( NODE, inod, nodei, ldum );
                  db_get( NODE, jnod, nodej, ldum );
                  db_get( NODE, knod, nodek, ldum );
-                 if ( intersect_line_with_triangle( &tendon[0], &tendon[ndim], 
+                 if ( intersect_line_with_triangle( &tendon[0], &tendon[ini.ndim], 
                    nodei, nodej, nodek, iso_tendon, iso_3d ) ) {
                    if ( iso_tendon>=-EPS_ISO && iso_tendon<=1.+EPS_ISO &&
                         iso_3d[0]>=-EPS_ISO && iso_3d[0]<=1.+EPS_ISO &&
                         iso_3d[1]>=-EPS_ISO && iso_3d[1]<=1.+EPS_ISO ) {
                      array_multiply( tendon_vector, tmp_vector, 
-                       iso_tendon, ndim );
-                     array_add( tendon_coord, tmp_vector, tmp_vector, ndim );
+                       iso_tendon, ini.ndim );
+                     array_add( tendon_coord, tmp_vector, tmp_vector, ini.ndim );
                      test_if_new_intersection = 1;
                    }
                  }
@@ -260,7 +262,7 @@ void tendon_distribute( )
                  if ( nintersect==0 ) yes_it_is_a_new_intersection = 1;
                  else {
                    if ( array_distance(tmp_vector,
-                        intersect_coord,work,ndim)>1.e-8 )
+                        intersect_coord,work,ini.ndim)>1.e-8 )
                      yes_it_is_a_new_intersection = 1;
                    else
                      yes_it_is_a_new_intersection = 0;
@@ -268,13 +270,13 @@ void tendon_distribute( )
                }
                else yes_it_is_a_new_intersection = 0;
                if ( yes_it_is_a_new_intersection ) {
-                 array_move( tmp_vector, &intersect_coord[nintersect*ndim], 
-                   ndim );
+                 array_move( tmp_vector, &intersect_coord[nintersect*ini.ndim], 
+                   ini.ndim );
                  intersect_iso_tendon[nintersect] = iso_tendon;
                  nintersect++;
                  if ( swit ) {
                    pri( "intersect_coord", intersect_coord, nintersect, 
-                     ndim );
+                     ini.ndim );
                    pri( "intersect_iso_tendon", intersect_iso_tendon, 
                      nintersect );
                  }
@@ -282,9 +284,9 @@ void tendon_distribute( )
              }
              if ( nintersect==2 ) {
                  // volume
-               array_subtract( &intersect_coord[1*ndim], 
-                 &intersect_coord[0*ndim], tmp_vector, ndim );
-               length = array_size( tmp_vector, ndim );
+               array_subtract( &intersect_coord[1*ini.ndim], 
+                 &intersect_coord[0*ini.ndim], tmp_vector, ini.ndim );
+               length = array_size( tmp_vector, ini.ndim );
                volume = length * tendon_area;
                  // test if this tendon part is not already used
                db_max_index( TENDON_SPLIT, max_tendon_split, VERSION_NORMAL, GET );
@@ -363,7 +365,7 @@ void tendon_distribute( )
                    length_element_tendon_strain++; 
                    length_element_tendon_stress++; 
                    length_element_tendon_volume++; 
-                   length_element_tendon_intersections += 2*ndim; 
+                   length_element_tendon_intersections += 2*ini.ndim; 
                    length_element_tendon_direction += MDIM; 
                    if ( length_element_tendon_number>
                      db_data_length(ELEMENT_TENDON_NUMBER) ) {
@@ -408,10 +410,10 @@ void tendon_distribute( )
                  element_tendon_volume[indx] = 
                    volume/length_tendon_split_element;
                  array_move( intersect_coord, 
-                   &element_tendon_intersections[indx*2*ndim], 2*ndim );
+                   &element_tendon_intersections[indx*2*ini.ndim], 2*ini.ndim );
                  array_set( &element_tendon_direction[indx*MDIM], 0., MDIM );
                  array_move( tendon_vector, 
-                   &element_tendon_direction[indx*MDIM], ndim );
+                   &element_tendon_direction[indx*MDIM], ini.ndim );
                  array_normalize( &element_tendon_direction[indx*MDIM], 
                    MDIM );
                  db_put( ELEMENT_TENDON_NUMBER, iel, element_tendon_number, length_element_tendon_number );
@@ -465,6 +467,7 @@ void tendons( long int element, long int gr, long int nnol,
   double tendon_element_rhside[], double ddsdde_tendon[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, swit=0, idim=0, jdim=0, kdim=0, ldim=0,
     inol=0, iten=0, itendon=0, ntendon=0, ind_ddsdde=0, ipuknwn=0, 
     indx=0, plastic=0, fixed_stress=0, length=0, ldum=0, memory=-UPDATED, 
@@ -499,7 +502,7 @@ void tendons( long int element, long int gr, long int nnol,
     memory = materi_memory_default();
     db_get_if_exists( GROUP_MATERI_MEMORY, gr, &memory, ldum );
 
-    array_set( tendon_force, 0., ndim*ndim );
+    array_set( tendon_force, 0., ini.ndim*ini.ndim );
     for ( iten=0; iten<ntendon; iten++ ) {
       array_move( &element_tendon_direction[iten*MDIM], direction, MDIM ); 
       matrix_ab( inc_ept, direction, tmp_vec, MDIM, MDIM, 1 );
@@ -510,10 +513,10 @@ void tendons( long int element, long int gr, long int nnol,
         tendon_elasti = db_dbl( TENDON_ELASTI, itendon, VERSION_NORMAL );
         young = tendon_elasti[0];
         new_element_tendon_stress[iten] += young * inc_tendon_ept;
-        if ( condif_temperature ) {
+        if ( ini.condif_temperature ) {
           db_get_if_exists( TENDON_EXPANSION, itendon, &tendon_expansion, ldum );
           new_element_tendon_stress[iten] += -tendon_expansion * young * 
-            ( new_unknowns[temp_indx] - old_unknowns[temp_indx] );
+            ( new_unknowns[ini.temp_indx] - old_unknowns[ini.temp_indx] );
         }
       }
       plastic = 0;
@@ -557,13 +560,13 @@ void tendons( long int element, long int gr, long int nnol,
           memory==-TOTAL_LINEAR || memory==-UPDATED_JAUMANN );
         array_move( direction, tmp_vec, MDIM );
       }
-      for ( idim=0; idim<ndim; idim++ ) {
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          tendon_force[idim*ndim+jdim] +=  new_element_tendon_stress[iten] * 
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+          tendon_force[idim*ini.ndim+jdim] +=  new_element_tendon_stress[iten] * 
             element_tendon_volume[iten] * tmp_vec[idim] * tmp_vec[jdim];
           if ( !plastic && !fixed_stress ) {
-            for ( kdim=0; kdim<ndim; kdim++ ) {
-              for ( ldim=0; ldim<ndim; ldim++ ) {
+            for ( kdim=0; kdim<ini.ndim; kdim++ ) {
+              for ( ldim=0; ldim<ini.ndim; ldim++ ) {
                 i = stress_indx(idim,jdim);
                 j = stress_indx(kdim,ldim);
                 ind_ddsdde = i*MSTRAIN+j;
@@ -583,19 +586,19 @@ void tendons( long int element, long int gr, long int nnol,
       ntendon, VERSION_NEW );
     parallel_sys_unlock();
     for ( inol=0; inol<nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ ) {
-        ipuknwn = vel_indx/nder+idim;
-        indx = inol*npuknwn + ipuknwn;
-        for ( jdim=0; jdim<ndim; jdim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        ipuknwn = ini.vel_indx/ini.nder+idim;
+        indx = inol*ini.npuknwn + ipuknwn;
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
           tendon_element_rhside[indx] -= new_d[jdim*nnol+inol] * 
-            tendon_force[idim*ndim+jdim];
+            tendon_force[idim*ini.ndim+jdim];
         }
       }
     }
     if ( swit ) {
       pri( "new_element_tendon_stress", new_element_tendon_stress, ntendon );
-      pri( "tendon_force", tendon_force, ndim, ndim );
-      pri( "tendon_element_rhside", tendon_element_rhside, nnol, npuknwn );
+      pri( "tendon_force", tendon_force, ini.ndim, ini.ndim );
+      pri( "tendon_element_rhside", tendon_element_rhside, nnol, ini.npuknwn );
       pri( "ddsdde_tendon", ddsdde_tendon, MSTRAIN, MSTRAIN );
     }
 

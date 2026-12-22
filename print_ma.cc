@@ -18,12 +18,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "tn_format.h"
 
 void print_matlab( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int nnol=0, inod=0, ipuknwn=0, iuknwn=0, icontrol=0, 
     icalcul=0, ncalcul=0, swit=0, element=0, max_element=0, 
     itask=0, ntask=0, length=0, name=0, iplot=0, nplot=0,
@@ -48,7 +50,7 @@ void print_matlab( void )
   const std::string suffix = tn::legacy_long_to_a( icontrol );
 
   ntask = 1; // coordinates
-  ntask += npuknwn; // primary unknowns
+  ntask += ini.npuknwn; // primary unknowns
   ntask += ncalcul; // calcul results
 
     // empty the files
@@ -56,12 +58,12 @@ void print_matlab( void )
     if      ( itask>=0 && itask<1 ) {
       ;
     }
-    else if ( itask>=1 && itask<1+npuknwn ) {
+    else if ( itask>=1 && itask<1+ini.npuknwn ) {
       ipuknwn = itask - 1;
-      iuknwn = ipuknwn*nder;
+      iuknwn = ipuknwn*ini.nder;
     }
     else {
-      icalcul = itask - (1+npuknwn);
+      icalcul = itask - (1+ini.npuknwn);
     }
     x_name = "x." + suffix;
     ofstream x_out( x_name.c_str() );
@@ -95,14 +97,14 @@ void print_matlab( void )
       print_coord = 1;
       if ( swit ) pri( "print_coord" );
     }
-    else if ( itask>=1 && itask<1+npuknwn ) {
+    else if ( itask>=1 && itask<1+ini.npuknwn ) {
       ipuknwn = itask - 1;
-      iuknwn = ipuknwn*nder;
+      iuknwn = ipuknwn*ini.nder;
       print_unknown = 1;
       if ( swit ) pri( "print_unknown" );
     }
     else {
-      icalcul = itask - (1+npuknwn);
+      icalcul = itask - (1+ini.npuknwn);
       print_calcul = 1;
       if ( swit ) pri( "print_calcul" );
     }
@@ -229,21 +231,21 @@ void print_matlab( void )
             coord = db_dbl( NODE, inod, VERSION_NORMAL );
             if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
               node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-            if ( ndim>0 ) {
-              if ( materi_displacement )
-                x_out << coord[0]+node_dof[dis_indx+0*nder] << " ";
+            if ( ini.ndim>0 ) {
+              if ( ini.materi_displacement )
+                x_out << coord[0]+node_dof[ini.dis_indx+0*ini.nder] << " ";
               else
                 x_out << coord[0] << " ";
             }
-            if ( ndim>1 ) {
-              if ( materi_displacement )
-                y_out << coord[1]+node_dof[dis_indx+1*nder] << " ";
+            if ( ini.ndim>1 ) {
+              if ( ini.materi_displacement )
+                y_out << coord[1]+node_dof[ini.dis_indx+1*ini.nder] << " ";
               else
                 y_out << coord[1] << " ";
             }
-            if ( ndim>2 ) {
-              if ( materi_displacement )
-                z_out << coord[2]+node_dof[dis_indx+2*nder] << " ";
+            if ( ini.ndim>2 ) {
+              if ( ini.materi_displacement )
+                z_out << coord[2]+node_dof[ini.dis_indx+2*ini.nder] << " ";
               else
                 z_out << coord[2] << " ";
             }

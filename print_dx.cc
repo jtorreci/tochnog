@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 #define MAX_ELEMENT_TYPE 100
@@ -27,6 +28,7 @@
 void print_dx( long int final_call )
 
 {
+  auto &ini = tn::current_run().init;
   long int n=0, indx=0, nnol=0, inod=0, max_node=0, idim=0, jdim=0, 
     nval=0, ready=0, icalcul=0, element=0, max_element=0, 
     swit=0, itype=0, ntype=0, ldum=0, length=0, name=0, 
@@ -71,7 +73,7 @@ void print_dx( long int final_call )
   db_highest_index( ELEMENT, max_element, VERSION_PRINT );
 
     // empty the dx file at the start of calculation
-  filename = data_file_base;
+  filename = ini.data_file_base;
   filename += ".dx";           
   if ( !db_active_index( CONTROL_PRINT_DX_TIME, 0, VERSION_NORMAL ) ) {
     ofstream outdx( filename.c_str() );
@@ -152,20 +154,20 @@ void print_dx( long int final_call )
   }
 
     // field names for scalar unknowns
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     dof_type_name = db_name(dof_label[iuknwn]);
     assert( nfield<MAX_FIELD-1 );
     field_names[nfield] = dof_type_name; nfield++;
   }
     // field names for vector and matrix unknowns
   ipuknwn = 0;
-  if ( nuknwn==0 )
+  if ( ini.nuknwn==0 )
     ready = 1;
   else
     ready = 0;
   while ( !ready ) {
-    iuknwn = ipuknwn*nder;
+    iuknwn = ipuknwn*ini.nder;
     if      ( dof_scal_vec_mat[iuknwn]==-SCALAR ) {
       rank = 0;
       nval = dof_amount[iuknwn];
@@ -185,7 +187,7 @@ void print_dx( long int final_call )
       field_names[nfield] = dof_type_name; nfield++;
     }
     ipuknwn += nval;
-    if ( ipuknwn>=npuknwn ) ready = 1;
+    if ( ipuknwn>=ini.npuknwn ) ready = 1;
   }
     // field names for post_calcul scalars
   if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
@@ -242,14 +244,14 @@ void print_dx( long int final_call )
   outdx << "#\n";
   outdx << "object \"nodes time=" << time_current << "\" ";
   outdx << "class array type double rank 1 shape "
-    << ndim << " items " << 1+max_node << " data follows\n";
+    << ini.ndim << " items " << 1+max_node << " data follows\n";
   for ( inod=0; inod<=max_node; inod++ ) {
     db_get( NODE, inod, coord, ldum, VERSION_PRINT );
-    if ( materi_displacement )
+    if ( ini.materi_displacement )
       node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-    for ( idim=0; idim<ndim; idim++ ) {
-      if ( materi_displacement )
-        tmp = coord[idim] + node_dof[dis_indx+idim*nder];
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      if ( ini.materi_displacement )
+        tmp = coord[idim] + node_dof[ini.dis_indx+idim*ini.nder];
       else
         tmp = coord[idim];
       if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;
@@ -382,11 +384,11 @@ void print_dx( long int final_call )
   outdx << "object \"element_middle"
     << " time=" << time_current << "\" ";
   outdx << "class array type double rank 1 shape "
-    << ndim << " items " << 1+max_element << " data follows\n";
+    << ini.ndim << " items " << 1+max_element << " data follows\n";
   for ( element=0; element<=max_element; element++ ) {
     db_get( ELEMENT_MIDDLE, element, average_coord, 
       ldum, VERSION_PRINT );
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       tmp = average_coord[idim];
       if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;
       outdx << tmp << " ";
@@ -415,10 +417,10 @@ void print_dx( long int final_call )
     << " time=" << time_current << "\"\n";
 
     // write scalars fields
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
     for ( itype=0; itype<ntype; itype++ ) {
       rank = 0;
-      iuknwn = ipuknwn*nder;
+      iuknwn = ipuknwn*ini.nder;
       dof_type_name = db_name(dof_label[iuknwn]);
       outdx << "#\n";
       outdx << "object \"" << dof_type_name << 
@@ -477,12 +479,12 @@ void print_dx( long int final_call )
 
     // write vectors and tensors for primary unknowns
   ipuknwn = 0;
-  if ( nuknwn==0 ) 
+  if ( ini.nuknwn==0 ) 
     ready = 1;
   else
     ready = 0;
   while ( !ready ) {
-    iuknwn = ipuknwn*nder;
+    iuknwn = ipuknwn*ini.nder;
     if      ( dof_scal_vec_mat[iuknwn]==-SCALAR ) {
       rank = 0;
       nval = dof_amount[iuknwn];
@@ -513,7 +515,7 @@ void print_dx( long int final_call )
           if ( dof_scal_vec_mat[iuknwn]==-VECTOR ) {
             n = dof_amount[iuknwn];
             for ( idim=0; idim<n; idim++ ) {
-              indx = iuknwn+idim*nder;
+              indx = iuknwn+idim*ini.nder;
               tmp = node_dof[indx];
               if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;
               outdx << tmp << " ";
@@ -523,7 +525,7 @@ void print_dx( long int final_call )
             assert( dof_scal_vec_mat[iuknwn]==-MATRIX );
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=0; jdim<MDIM; jdim++ ) {
-                indx = iuknwn + stress_indx(idim,jdim)*nder;
+                indx = iuknwn + stress_indx(idim,jdim)*ini.nder;
                 tmp = node_dof[indx];
                 if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;
                 outdx << tmp << " ";
@@ -547,7 +549,7 @@ void print_dx( long int final_call )
       }
     }
     ipuknwn += nval;
-    if ( ipuknwn>=npuknwn ) ready = 1;
+    if ( ipuknwn>=ini.npuknwn ) ready = 1;
   }
 
 
@@ -639,7 +641,7 @@ void print_dx( long int final_call )
               assert( post_calcul_scal_vec_mat[icalcul]==-MATRIX );
               for ( idim=0; idim<MDIM; idim++ ) {
                 for ( jdim=0; jdim<MDIM; jdim++ ) {
-                  indx = icalcul + stress_indx(idim,jdim)*nder;
+                  indx = icalcul + stress_indx(idim,jdim)*ini.nder;
                   tmp = node_dof_calcul[indx];
                   if ( scalar_dabs(tmp)<EPS_SMALL ) tmp = 0.;
                   outdx << tmp << " ";

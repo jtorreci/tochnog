@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 void print_unknowns( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, 
     idim=0, ready=0, icalcul=0, ncalcul=0, test=0, length_print_filter_index=0,
     dof_label[MUKNWN];
@@ -40,8 +42,8 @@ void print_unknowns( void )
   length_print_filter_index = print_filter_index.size();
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_DOF, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
@@ -56,7 +58,7 @@ void print_unknowns( void )
           if ( test ) {
             coord = db_dbl( NODE, inod, VERSION_NORMAL );     
             node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );     
-            for ( idim=0; idim<ndim; idim++ ) out << coord[idim] << " ";
+            for ( idim=0; idim<ini.ndim; idim++ ) out << coord[idim] << " ";
             out << node_dof[iuknwn] << "\n";
           }
         }
@@ -83,7 +85,7 @@ void print_unknowns( void )
             if ( test ) {
               node_dof_calcul = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );     
-              for ( idim=0; idim<ndim; idim++ ) out << coord[idim] << " ";
+              for ( idim=0; idim<ini.ndim; idim++ ) out << coord[idim] << " ";
               out << node_dof_calcul[icalcul] << "\n";
             }
           }
@@ -100,6 +102,7 @@ void print_unknowns( void )
 void print_unknownsrhside( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, idim=0, 
     test=0, length_print_filter_index=0, dof_label[MUKNWN];
   double *node_rhside=NULL, *coord=NULL;
@@ -116,8 +119,8 @@ void print_unknownsrhside( void )
   length_print_filter_index = print_filter_index.size();
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_RHSIDE, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
@@ -132,7 +135,7 @@ void print_unknownsrhside( void )
           if ( test ) {
             coord = db_dbl( NODE, inod, VERSION_NORMAL );     
             node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );     
-            for ( idim=0; idim<ndim; idim++ ) out << coord[idim] << " ";
+            for ( idim=0; idim<ini.ndim; idim++ ) out << coord[idim] << " ";
             // NODE_RHSIDE holds one value per principal unknown
             // (data_length npuknwn): index with ipuknwn, not iuknwn.
             out << node_rhside[ipuknwn] << "\n";

@@ -17,6 +17,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include "sqlite.h"
 #include <fstream>
@@ -24,6 +25,7 @@
 
 void print_tabular( long int icontrol )
 {
+  auto &ini = tn::current_run().init;
   long int i=0, inod=0, idim=0, swit=0, max_node=0, nder_=0;
   long int ldum=0, idum[1], nuknwn_=0, sig_indx=-1;
   long int *dof_label=NULL, *dof_scal_vec_mat=NULL;
@@ -41,8 +43,8 @@ void print_tabular( long int icontrol )
   renumbering( VERSION_PRINT, YES, 0, 0, old_node_numbers, idum );
   db_highest_index( NODE, max_node, VERSION_PRINT );
   db_get( TIME_CURRENT, 0, &time_current, ldum );
-  nder_ = nder;
-  nuknwn_ = nuknwn;
+  nder_ = ini.nder;
+  nuknwn_ = ini.nuknwn;
 
   dof_label = get_new<long int>(MUKNWN);
   dof_scal_vec_mat = get_new<long int>(MUKNWN);
@@ -53,7 +55,7 @@ void print_tabular( long int icontrol )
   for ( i=0; i<nuknwn_; i++ )
     if ( dof_scal_vec_mat[i]==-MATRIX ) { sig_indx = i; break; }
 
-  filename = data_file_base;
+  filename = ini.data_file_base;
   if ( icontrol!=-1 ) filename += tn::legacy_long_to_a( icontrol );
   filename += ".csv";
   csv_file = filename;
@@ -74,7 +76,7 @@ void print_tabular( long int icontrol )
           if      ( dof_scal_vec_mat[i]==-SCALAR )
             out << "," << db_name(dof_label[i]);
           else if ( dof_scal_vec_mat[i]==-VECTOR ) {
-            for ( idim=0; idim<ndim; idim++ )
+            for ( idim=0; idim<ini.ndim; idim++ )
               out << "," << tn::format( "%s_%ld", db_name(dof_label[i]), idim );
           }
           else if ( dof_scal_vec_mat[i]==-MATRIX ) {
@@ -100,7 +102,7 @@ void print_tabular( long int icontrol )
           out << "," << node_dof[i];
         }
         else if ( dof_scal_vec_mat[i]==-VECTOR ) {
-          for ( idim=0; idim<ndim; idim++ )
+          for ( idim=0; idim<ini.ndim; idim++ )
             out << "," << node_dof[i+idim*nder_];
         }
         else if ( dof_scal_vec_mat[i]==-MATRIX ) {
@@ -137,16 +139,16 @@ void print_tabular( long int icontrol )
       // metadata (idempotent): mesh, convention, units
       sdb->exec( tn::format(
         "INSERT OR REPLACE INTO meta (key,value) VALUES ('ndim','%ld');",
-        ndim).c_str() );
+        ini.ndim).c_str() );
       sdb->exec( tn::format(
         "INSERT OR REPLACE INTO meta (key,value) VALUES ('convention','compression-negative');").c_str() );
       sdb->exec( tn::format(
         "INSERT OR REPLACE INTO meta (key,value) VALUES ('file_base','%s');",
-        data_file_base).c_str() );
+        ini.data_file_base).c_str() );
       for ( inod=0; inod<=max_node; inod++ ) {
         long int node_nr = old_node_numbers[inod];
         db_get( NODE, inod, coord, ldum, VERSION_PRINT );
-        double cz = ndim>2 ? coord[2] : 0.0;
+        double cz = ini.ndim>2 ? coord[2] : 0.0;
         sdb->exec( tn::format(
           "INSERT OR REPLACE INTO coords (node,x,y,z) VALUES (%ld,%g,%g,%g);",
           node_nr, coord[0], coord[1], cz).c_str() );
@@ -158,7 +160,7 @@ void print_tabular( long int icontrol )
               node_nr, db_name(dof_label[i]), time_current, node_dof[i]).c_str() );
           }
           else if ( dof_scal_vec_mat[i]==-VECTOR ) {
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               sdb->exec( tn::format(
                 "INSERT OR REPLACE INTO primary_data (node,dof,t,value) VALUES (%ld,'%s_%ld',%g,%g);",
                 node_nr, db_name(dof_label[i]), idim, time_current,

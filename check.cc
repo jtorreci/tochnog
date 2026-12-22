@@ -19,11 +19,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 long int check( long int idat, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int data_number=0, ok=1;
 
   data_number = labs( idat );
@@ -173,9 +175,9 @@ long int check( long int idat, long int task )
   if ( data_number==CONTACT_RELAXATION )
     ok = check_unknown( "materi_velocity", YES, task );
   if ( data_number==CONTACTSPRING ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==CONTROL_CRACK ) {
@@ -481,39 +483,39 @@ long int check( long int idat, long int task )
   if ( data_number==GROUP_CONDIF_FLOW )
     ok = check_unknown( "condif_temperature", YES, task );
   if ( data_number==GROUP_CONTACTSPRING_COHESION ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_CONTACTSPRING_DIRECTION ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_CONTACTSPRING_FRICTION ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_CONTACTSPRING_FRICTION_AUTOMATIC ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_CONTACTSPRING_MEMORY ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_CONTACTSPRING_STIFFNESS ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_GROUNDFLOW_CAPACITY )
@@ -951,21 +953,21 @@ long int check( long int idat, long int task )
     ok = ok && check_unknown( "maxwell_e", YES, task );
   }
   if ( data_number==GROUP_SPRING_DIRECTION ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_SPRING_PLASTI ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }           
   if ( data_number==GROUP_SPRING_STIFFNESS ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==NODE_RHSIDE )
@@ -1138,9 +1140,9 @@ long int check( long int idat, long int task )
   if ( data_number==NODE_MASS )
     ok = check_unknown( "materi_velocity", YES, task );
   if ( data_number==NODE_STIFFNESS ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==GROUP_AXISYMMETRIC ) 
@@ -1213,9 +1215,9 @@ long int check( long int idat, long int task )
   if ( data_number==SLIDE_FRICTION )
     ok = check_unknown( "materi_velocity", YES, task );
   if ( data_number==SPRING1 ||  data_number==SPRING2 ) {
-    if      ( !materi_displacement )
+    if      ( !ini.materi_displacement )
       ok = check_unknown( "materi_velocity_integrated", YES, task );
-    else if ( !materi_velocity_integrated )
+    else if ( !ini.materi_velocity_integrated )
       ok = check_unknown( "materi_displacement", YES, task );
   }
   if ( data_number==TENDON ) {
@@ -1258,9 +1260,10 @@ long int check( long int idat, long int task )
 long int check_ndim( long int lower, long int higher, long int task ) 
 
 {
+  auto &ini = tn::current_run().init;
   long int ok=1;
 
-  if ( ndim<lower || ndim>higher ) {
+  if ( ini.ndim<lower || ini.ndim>higher ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       pri( "\n\n Error: inconsistent with number_of_space_dimensions." );
       tn::fatal(TN_EXIT_STATUS);
@@ -1278,12 +1281,13 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
   long int task ) 
 
 {
+  auto &ini = tn::current_run().init;
   long int iinitia=0, initialization_exists=0, ok=1, ninitia=0;
 
   ninitia = db_len( INITIALIZATION_VALUES, 0, VERSION_NORMAL );
 
   for ( iinitia=0; iinitia<ninitia; iinitia++ ) {
-    if ( !strcmp(str,initialization_names[iinitia]) ) 
+    if ( !strcmp(str,ini.initialization_names[iinitia]) ) 
       initialization_exists = 1;
   }
 
@@ -1314,15 +1318,16 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
 long int check_unknown_atleastone( const char* str1, const char* str2, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int iinitia=0, initialization1_exists=0, 
     initialization2_exists=0, ok=1, ninitia=0;
 
   ninitia = db_len( INITIALIZATION_VALUES, 0, VERSION_NORMAL );
 
   for ( iinitia=0; iinitia<ninitia; iinitia++ ) {
-    if ( !strcmp(str1,initialization_names[iinitia]) ) 
+    if ( !strcmp(str1,ini.initialization_names[iinitia]) ) 
       initialization1_exists = 1;
-    if ( !strcmp(str2,initialization_names[iinitia]) ) 
+    if ( !strcmp(str2,ini.initialization_names[iinitia]) ) 
       initialization2_exists = 1;
   }
 
@@ -1344,6 +1349,7 @@ long int check_unknown_atleastone( const char* str1, const char* str2, long int 
 long int check_unknown_minimum( char str[], long int min, long int task ) 
 
 {
+  auto &ini = tn::current_run().init;
   long int ok=1, iinitia=0, ninitia=0, initialization_value=0;
 
   std::vector<long int> initialization_values =
@@ -1351,7 +1357,7 @@ long int check_unknown_minimum( char str[], long int min, long int task )
   ninitia = initialization_values.size();
 
   for ( iinitia=0; iinitia<ninitia; iinitia++ ) {
-    if ( !strcmp(str,initialization_names[iinitia]) )
+    if ( !strcmp(str,ini.initialization_names[iinitia]) )
       initialization_value = initialization_values[iinitia];
   }
 
@@ -1373,9 +1379,10 @@ long int check_unknown_minimum( char str[], long int min, long int task )
 long int check_unknowns_are_specified( long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int ok=1;
 
-  if ( nuknwn==0 ) {
+  if ( ini.nuknwn==0 ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       pri( "\n\nError: no unknowns (e.g. condif_temperature, ..) initialized");
       tn::fatal(TN_EXIT_STATUS);
@@ -1398,9 +1405,10 @@ long int check_unknowns_are_specified( long int task )
 void check_updated_linear_displacement( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int igroup=0, max_group=-1, memory=0, ldum=0;
 
-  if ( !materi_displacement ) return;
+  if ( !ini.materi_displacement ) return;
   db_max_index( GROUP_MATERI_MEMORY, max_group, VERSION_NORMAL, GET );
   for ( igroup=0; igroup<=max_group; igroup++ ) {
     if ( !db_active_index( GROUP_MATERI_MEMORY, igroup, VERSION_NORMAL ) )
@@ -1503,6 +1511,7 @@ void check_element_node( long int check_element_node_switch )
 void check_nan_results( long int check_nan_switch )
 
 {
+  auto &ini = tn::current_run().init;
   // check node_dof for NAN values
   long int inod=0, max_node=0, iuknwn=0;
   double *node_dof=NULL;
@@ -1515,7 +1524,7 @@ void check_nan_results( long int check_nan_switch )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {
       node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-      for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
         if ( node_dof[iuknwn]!=node_dof[iuknwn] ) {
           tn::out() << "Error: NAN detected in node_dof of node " << inod
                << " dof " << iuknwn << ".\n";

@@ -105,6 +105,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
   const double *coord_given )
 
 {
+  auto &ini = tn::current_run().init;
   auto &exclude_depth = geometry_exclude_depth.current(
     tn::current_run().worker.generation);
   int i=0, level=0;
@@ -149,21 +150,21 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     // coord_given: node test (inod>=0, node filters kept) evaluated at
     // caller-supplied coordinates, e.g. the predicted contacter position
   if ( inod>=0 && coord_given!=NULL )
-    array_move( (double*) coord_given, coord, ndim );
+    array_move( (double*) coord_given, coord, ini.ndim );
   else if ( inod>=0 ) {
     if      ( node_type==PLUS_DISPLACEMENT ) {
       db_get( NODE, inod, coord, ldum, version );
-      if ( materi_displacement ) {
+      if ( ini.materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, version );
-        for ( idim=0; idim<ndim; idim++ )
-          coord[idim] += node_dof[dis_indx+idim*nder];
+        for ( idim=0; idim<ini.ndim; idim++ )
+          coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
       }
     }
     else
       db_get( node_type, inod, coord, ldum, version );
   }
   else
-    array_move( co, coord, ndim );
+    array_move( co, coord, ini.ndim );
 
   if ( entity==-GEOMETRY_SET ) {
     db_get( GEOMETRY_SET, index, geometry_set, nset );
@@ -198,10 +199,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
           node_type = geometry_override;
           if ( node_type==PLUS_DISPLACEMENT ) {
             db_get( NODE, inod, coord, ldum, version );
-            if ( materi_displacement ) {
+            if ( ini.materi_displacement ) {
               node_dof = db_dbl( NODE_DOF, inod, version );
-              for ( idim=0; idim<ndim; idim++ )
-                coord[idim] += node_dof[dis_indx+idim*nder];
+              for ( idim=0; idim<ini.ndim; idim++ )
+                coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
             }
           }
           else
@@ -241,11 +242,11 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     if ( entity==-GEOMETRY_CIRCLE ) {
       db_get( GEOMETRY_CIRCLE, index, geometry_circle, 
         ldum );
-      array_move( geometry_circle, centre, ndim );
-      radius = geometry_circle[ndim];
-      tolerance = geometry_circle[ndim+1];
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_circle, centre, ini.ndim );
+      radius = geometry_circle[ini.ndim];
+      tolerance = geometry_circle[ini.ndim+1];
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       if ( project_inside ) {
         if ( tmp<=(radius+tolerance+EPS_COORD) ) in_geometry = 1;
       }
@@ -253,10 +254,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         if ( tmp>=(radius-tolerance-EPS_COORD) && 
             tmp<=(radius+tolerance+EPS_COORD) ) in_geometry = 1;
       }
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
            projection[idim] = centre[idim];
         else
@@ -267,13 +268,13 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_CIRCLE_SEGMENT ) {
       db_get( GEOMETRY_CIRCLE_SEGMENT, index, geometry_circle_segment, 
         ldum );
-      array_move( geometry_circle_segment, centre, ndim );
-      radius = geometry_circle_segment[ndim];
-      side[0] = geometry_circle_segment[ndim+1];
-      side[1] = geometry_circle_segment[ndim+2];
-      tolerance = geometry_circle_segment[ndim+3];
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_circle_segment, centre, ini.ndim );
+      radius = geometry_circle_segment[ini.ndim];
+      side[0] = geometry_circle_segment[ini.ndim+1];
+      side[1] = geometry_circle_segment[ini.ndim+2];
+      tolerance = geometry_circle_segment[ini.ndim+3];
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       ok = 0;
       if ( project_inside ) {
         if ( tmp<=(radius+tolerance+EPS_COORD) )
@@ -284,15 +285,15 @@ void geometry( long int inod, double co[], long int geometry_entity[],
              tmp<=(radius+tolerance+EPS_COORD) )
           ok = 1;
       }
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( side[idim]>0. && tmp_vec1[idim]<0. ) ok = 0;
         if ( side[idim]<0. && tmp_vec1[idim]>0. ) ok = 0;
       }         
       if ( ok ) in_geometry = 1;
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
            projection[idim] = centre[idim];
         else
@@ -303,13 +304,13 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_CIRCLE_SMALLSEGMENT ) {
       db_get( GEOMETRY_CIRCLE_SMALLSEGMENT, index, geometry_circle_smallsegment, 
         ldum );
-      array_move( geometry_circle_smallsegment, centre, ndim );
-      radius = geometry_circle_smallsegment[ndim];
-      array_move( &geometry_circle_smallsegment[ndim+1], point_first, ndim );
-      array_move( &geometry_circle_smallsegment[ndim+1+ndim], point_second, ndim );
-      tolerance = geometry_circle_smallsegment[ndim+1+2*ndim];
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_circle_smallsegment, centre, ini.ndim );
+      radius = geometry_circle_smallsegment[ini.ndim];
+      array_move( &geometry_circle_smallsegment[ini.ndim+1], point_first, ini.ndim );
+      array_move( &geometry_circle_smallsegment[ini.ndim+1+ini.ndim], point_second, ini.ndim );
+      tolerance = geometry_circle_smallsegment[ini.ndim+1+2*ini.ndim];
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       ok = 0;
       if ( project_inside ) {
         if ( tmp<=(radius+tolerance+EPS_COORD) )
@@ -320,15 +321,15 @@ void geometry( long int inod, double co[], long int geometry_entity[],
              tmp<=(radius+tolerance+EPS_COORD) )
           ok = 1;
       }
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( coord[idim]>point_first[idim] && coord[idim]>point_second[idim] ) ok = 0;
         if ( coord[idim]<point_first[idim] && coord[idim]<point_second[idim] ) ok = 0;
       }         
       if ( ok ) in_geometry = 1;
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
            projection[idim] = centre[idim];
         else
@@ -340,18 +341,18 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       db_get( GEOMETRY_CYLINDER, index, geometry_cylinder, 
         ldum );
       array_subtract( &geometry_cylinder[3], 
-        &geometry_cylinder[0], tmp_vec0, ndim);
-      if ( array_null( tmp_vec0, ndim ) ) 
+        &geometry_cylinder[0], tmp_vec0, ini.ndim);
+      if ( array_null( tmp_vec0, ini.ndim ) ) 
         db_error( GEOMETRY_CYLINDER, index );
-      cylinder_length = array_size( tmp_vec0, ndim );
-      array_normalize( tmp_vec0, ndim );
-      array_subtract( coord, &geometry_cylinder[0], tmp_vec1, ndim );
-      l = array_inproduct( tmp_vec1, tmp_vec0, ndim );
+      cylinder_length = array_size( tmp_vec0, ini.ndim );
+      array_normalize( tmp_vec0, ini.ndim );
+      array_subtract( coord, &geometry_cylinder[0], tmp_vec1, ini.ndim );
+      l = array_inproduct( tmp_vec1, tmp_vec0, ini.ndim );
       radius = geometry_cylinder[6];
       tolerance = geometry_cylinder[7];
-      array_multiply( tmp_vec0, tmp_vec0, l, ndim );
-      array_subtract( tmp_vec1, tmp_vec0, tmp_vec2, ndim );
-      tmp = array_size( tmp_vec2, ndim );
+      array_multiply( tmp_vec0, tmp_vec0, l, ini.ndim );
+      array_subtract( tmp_vec1, tmp_vec0, tmp_vec2, ini.ndim );
+      tmp = array_size( tmp_vec2, ini.ndim );
       if ( l>=-EPS_COORD && l<=cylinder_length+EPS_COORD ) {
         if ( project_inside ) {
           if ( tmp<=(radius+tolerance+EPS_COORD) )
@@ -363,10 +364,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
             in_geometry = 1;
         }
       }
-      array_move( tmp_vec2, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec2, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = tmp_vec0[idim]+geometry_cylinder[idim];
         else
@@ -378,21 +379,21 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       db_get( GEOMETRY_CYLINDER_SEGMENT, index, geometry_cylinder_segment, 
         ldum );
       array_subtract( &geometry_cylinder_segment[3], 
-        &geometry_cylinder_segment[0], tmp_vec0, ndim);
-      if ( array_null( tmp_vec0, ndim ) ) 
+        &geometry_cylinder_segment[0], tmp_vec0, ini.ndim);
+      if ( array_null( tmp_vec0, ini.ndim ) ) 
         db_error( GEOMETRY_CYLINDER_SEGMENT, index );
-      cylinder_length = array_size( tmp_vec0, ndim );
-      array_normalize( tmp_vec0, ndim );
-      array_subtract( coord, &geometry_cylinder_segment[0], tmp_vec1, ndim );
-      l = array_inproduct( tmp_vec1, tmp_vec0, ndim );
+      cylinder_length = array_size( tmp_vec0, ini.ndim );
+      array_normalize( tmp_vec0, ini.ndim );
+      array_subtract( coord, &geometry_cylinder_segment[0], tmp_vec1, ini.ndim );
+      l = array_inproduct( tmp_vec1, tmp_vec0, ini.ndim );
       radius = geometry_cylinder_segment[6];
       side[0] = geometry_cylinder_segment[7];
       side[1] = geometry_cylinder_segment[8];
       side[2] = geometry_cylinder_segment[9];
       tolerance = geometry_cylinder_segment[10];
-      array_multiply( tmp_vec0, tmp_vec0, l, ndim );
-      array_subtract( tmp_vec1, tmp_vec0, tmp_vec2, ndim );
-      tmp = array_size( tmp_vec2, ndim );
+      array_multiply( tmp_vec0, tmp_vec0, l, ini.ndim );
+      array_subtract( tmp_vec1, tmp_vec0, tmp_vec2, ini.ndim );
+      tmp = array_size( tmp_vec2, ini.ndim );
       if ( l>=-EPS_COORD && l<=cylinder_length+EPS_COORD ) {
         ok = 0;
         if ( project_inside ) {
@@ -404,16 +405,16 @@ void geometry( long int inod, double co[], long int geometry_entity[],
                tmp<=(radius+tolerance+EPS_COORD) )
             ok = 1;
         }                  
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           if ( side[idim]>0. && tmp_vec1[idim]<0. ) ok = 0;
           if ( side[idim]<0. && tmp_vec1[idim]>0. ) ok = 0;
         }         
         if ( ok ) in_geometry = 1;
       }
-      array_move( tmp_vec2, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec2, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = tmp_vec0[idim]+geometry_cylinder_segment[idim];
         else
@@ -427,12 +428,12 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_ELLIPSE ) {
       db_get( GEOMETRY_ELLIPSE, index, geometry_ellipse, 
         ldum );
-      array_move( geometry_ellipse, centre, ndim );
+      array_move( geometry_ellipse, centre, ini.ndim );
 // Parameters of the ellipse
-      a = geometry_ellipse[ndim];
-      b = geometry_ellipse[ndim+1];
+      a = geometry_ellipse[ini.ndim];
+      b = geometry_ellipse[ini.ndim+1];
       if ( a<=0. || b<=0. ) db_error( GEOMETRY_ELLIPSE, index );
-      tolerance = geometry_ellipse[ndim+2]; 
+      tolerance = geometry_ellipse[ini.ndim+2]; 
 // Coordinates of the nodal point with respect to the center of the ellipse
 // Equivalent to displacing the origin of the ellipse to ease the calculations
       x = coord[0] - centre[0];
@@ -445,11 +446,11 @@ void geometry( long int inod, double co[], long int geometry_entity[],
 // ellilength is the distance equivalent to the radius of a circle
         ellilength=sqrt(xyint[0]*xyint[0]+xyint[1]*xyint[1]);
 // tmp contains the distance from the center of the ellipse to the node
-        array_subtract( coord, centre, tmp_vec1, ndim );
-        tmp = array_size( tmp_vec1, ndim );
+        array_subtract( coord, centre, tmp_vec1, ini.ndim );
+        tmp = array_size( tmp_vec1, ini.ndim );
 // tmp11 contains the distance from the center of the ellipse to point on the ellipse
-        array_subtract( xyint, centre, tmp_vec11, ndim );
-        tmp1 = array_size( tmp_vec1, ndim );
+        array_subtract( xyint, centre, tmp_vec11, ini.ndim );
+        tmp1 = array_size( tmp_vec1, ini.ndim );
         
       if ( project_inside ) {
         if ( tmp<=(tmp1+tolerance +EPS_COORD) ) in_geometry = 1;
@@ -481,13 +482,13 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       else {
         normal[0] = (b*xyint[0])/a;
         normal[1] = (a*xyint[1])/b;
-        array_normalize( normal, ndim );
+        array_normalize( normal, ini.ndim );
       }
 
-        array_move( tmp_vec1, normal, ndim );
-        array_normalize( normal, ndim );
+        array_move( tmp_vec1, normal, ini.ndim );
+        array_normalize( normal, ini.ndim );
         penetration = tmp - ellilength;
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
             if      ( tmp<EPS_COORD )
                 projection[idim] = centre[idim];
             else
@@ -498,25 +499,25 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_LINE ) {
       db_get( GEOMETRY_LINE, index, geometry_line, 
         ldum );
-      array_subtract( coord, &geometry_line[0], tmp_vec1, ndim );
-      array_subtract( &geometry_line[ndim], &geometry_line[0], vec01, ndim );
-      if ( array_null(vec01,ndim) ) db_error( GEOMETRY_LINE, index );
-      xi = array_inproduct( tmp_vec1, vec01, ndim ) /
-        array_inproduct( vec01, vec01, ndim );
-      array_multiply( vec01, tmp_vec1, xi, ndim );
-      array_add( &geometry_line[0], tmp_vec1, tmp_vec2, ndim );
-      array_subtract( coord, tmp_vec2, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
-      tolerance = geometry_line[2*ndim];
+      array_subtract( coord, &geometry_line[0], tmp_vec1, ini.ndim );
+      array_subtract( &geometry_line[ini.ndim], &geometry_line[0], vec01, ini.ndim );
+      if ( array_null(vec01,ini.ndim) ) db_error( GEOMETRY_LINE, index );
+      xi = array_inproduct( tmp_vec1, vec01, ini.ndim ) /
+        array_inproduct( vec01, vec01, ini.ndim );
+      array_multiply( vec01, tmp_vec1, xi, ini.ndim );
+      array_add( &geometry_line[0], tmp_vec1, tmp_vec2, ini.ndim );
+      array_subtract( coord, tmp_vec2, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
+      tolerance = geometry_line[2*ini.ndim];
       // geometry_line_eps_iso (6.530): points just beyond the ends
       eps_iso = EPS_ISO;
       db_get_if_exists( GEOMETRY_LINE_EPS_ISO, index, &eps_iso, ldum );
       if ( xi>=-eps_iso && xi<=(1.+eps_iso) &&
           tmp<=tolerance+EPS_COORD ) in_geometry = 1;
-      if ( ndim==2 ) {
+      if ( ini.ndim==2 ) {
         array_outproduct_2D( vec01, normal );
-        array_normalize( normal, ndim );
-        penetration = array_inproduct( normal, tmp_vec1, ndim );
+        array_normalize( normal, ini.ndim );
+        penetration = array_inproduct( normal, tmp_vec1, ini.ndim );
       }
       if ( db_active_index( GEOMETRY_BOUNDA_FACTOR, index, VERSION_NORMAL ) ) {
         db_get( GEOMETRY_BOUNDA_FACTOR, index, 
@@ -532,7 +533,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
             geometry_bounda_factor[2] * 0.5 * ( xi*xi + xi );
         }
       }
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( projection_type==PROJECT_EXACT || tmp<EPS_COORD)
           projection[idim] = tmp_vec2[idim];
         else {
@@ -543,14 +544,14 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     else if ( entity==-GEOMETRY_POINT ) {
       db_get( GEOMETRY_POINT, index, geometry_point, 
         ldum );
-      array_subtract( coord, geometry_point, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
-      tolerance = geometry_point[1*ndim];
+      array_subtract( coord, geometry_point, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
+      tolerance = geometry_point[1*ini.ndim];
       if ( tmp<=tolerance+EPS_COORD ) in_geometry = 1;
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - tolerance;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( projection_type==PROJECT_EXACT || tmp<EPS_COORD )
           projection[idim] = geometry_point[idim];
         else
@@ -560,10 +561,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
     }
     else if ( entity==-GEOMETRY_POLYNOMIAL ) {
       length = db_len( GEOMETRY_POLYNOMIAL, index, VERSION_NORMAL );
-      if ( length<((ndim-1)*2+2) ) db_error( GEOMETRY_POLYNOMIAL, index );
+      if ( length<((ini.ndim-1)*2+2) ) db_error( GEOMETRY_POLYNOMIAL, index );
       geometry_polynomial = 
         db_dbl( GEOMETRY_POLYNOMIAL, index, VERSION_NORMAL );
-      if ( ndim==2 ) {
+      if ( ini.ndim==2 ) {
         x  = coord[0];
         x0 = geometry_polynomial[length-3];
         x1 = geometry_polynomial[length-2];
@@ -594,7 +595,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         }
       }
       else {
-        assert( ndim==3 );
+        assert( ini.ndim==3 );
         x  = coord[0];
         y  = coord[1];
         x0 = geometry_polynomial[length-5];
@@ -638,9 +639,9 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         ldum );
       radius = geometry_sphere[3];
       tolerance = geometry_sphere[4];
-      array_move( geometry_sphere, centre, ndim );
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_sphere, centre, ini.ndim );
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       if ( project_inside ) {
         if ( tmp<=(radius+tolerance+EPS_COORD) )
           in_geometry = 1;
@@ -650,10 +651,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
              tmp<=(radius+tolerance+EPS_COORD) )
           in_geometry = 1;
       }
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = centre[idim];
         else
@@ -669,9 +670,9 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       side[1] = geometry_sphere_segment[5];
       side[2] = geometry_sphere_segment[6];
       tolerance = geometry_sphere_segment[7];
-      array_move( geometry_sphere_segment, centre, ndim );
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_sphere_segment, centre, ini.ndim );
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       ok = 0;
       if ( project_inside ) {
         if ( tmp<=(radius+tolerance+EPS_COORD) )
@@ -682,15 +683,15 @@ void geometry( long int inod, double co[], long int geometry_entity[],
              tmp<=(radius+tolerance+EPS_COORD) )
           ok = 1;
       }
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( side[idim]>0. && tmp_vec1[idim]<0. ) ok = 0;
         if ( side[idim]<0. && tmp_vec1[idim]>0. ) ok = 0;
       }
       if ( ok ) in_geometry = 1;
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = centre[idim];
         else
@@ -715,62 +716,62 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         // for the two triangles of the quadrilateral
         eps_iso = EPS_ISO;
         db_get_if_exists( GEOMETRY_QUADRILATERAL_EPS_ISO, index, &eps_iso, ldum );
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
             // first triangle
-          ind = 0*(3*ndim+1);
-          geometry_triangle[ind+0*ndim+idim] =
-            geometry_quadrilateral[0*ndim+idim];
-          geometry_triangle[ind+1*ndim+idim] =
-            geometry_quadrilateral[1*ndim+idim];
-          geometry_triangle[ind+2*ndim+idim] =
-            geometry_quadrilateral[2*ndim+idim];
+          ind = 0*(3*ini.ndim+1);
+          geometry_triangle[ind+0*ini.ndim+idim] =
+            geometry_quadrilateral[0*ini.ndim+idim];
+          geometry_triangle[ind+1*ini.ndim+idim] =
+            geometry_quadrilateral[1*ini.ndim+idim];
+          geometry_triangle[ind+2*ini.ndim+idim] =
+            geometry_quadrilateral[2*ini.ndim+idim];
             // second triangle
-          ind = 1*(3*ndim+1);
-          geometry_triangle[ind+0*ndim+idim] =
-            geometry_quadrilateral[1*ndim+idim];
-          geometry_triangle[ind+1*ndim+idim] =
-            geometry_quadrilateral[2*ndim+idim];
-          geometry_triangle[ind+2*ndim+idim] =
-            geometry_quadrilateral[3*ndim+idim];
+          ind = 1*(3*ini.ndim+1);
+          geometry_triangle[ind+0*ini.ndim+idim] =
+            geometry_quadrilateral[1*ini.ndim+idim];
+          geometry_triangle[ind+1*ini.ndim+idim] =
+            geometry_quadrilateral[2*ini.ndim+idim];
+          geometry_triangle[ind+2*ini.ndim+idim] =
+            geometry_quadrilateral[3*ini.ndim+idim];
         }
-        ind = 0*(3*ndim+1);
-        geometry_triangle[ind+3*ndim] = geometry_quadrilateral[4*ndim];
-        ind = 1*(3*ndim+1);
-        geometry_triangle[ind+3*ndim] = geometry_quadrilateral[4*ndim];
+        ind = 0*(3*ini.ndim+1);
+        geometry_triangle[ind+3*ini.ndim] = geometry_quadrilateral[4*ini.ndim];
+        ind = 1*(3*ini.ndim+1);
+        geometry_triangle[ind+3*ini.ndim] = geometry_quadrilateral[4*ini.ndim];
       }
       for ( itriangle=0; itriangle<ntriangle && !in_geometry; itriangle++ ) {
-        ind = itriangle*(3*ndim+1);
-        itest = project_point_on_triangle( coord, &geometry_triangle[ind+0*ndim],
-          &geometry_triangle[ind+1*ndim], &geometry_triangle[ind+2*ndim],
+        ind = itriangle*(3*ini.ndim+1);
+        itest = project_point_on_triangle( coord, &geometry_triangle[ind+0*ini.ndim],
+          &geometry_triangle[ind+1*ini.ndim], &geometry_triangle[ind+2*ini.ndim],
           weight );
         l0 = weight[0];
         l1 = weight[1];
         l2 = weight[2];
-        array_multiply( &geometry_triangle[ind+0*ndim], tmp_vec1,
-          l0, ndim );
-        array_multiply( &geometry_triangle[ind+1*ndim], tmp_vec2,
-          l1, ndim );
-        array_add( tmp_vec1, tmp_vec2, tmp_vec1, ndim );
-        array_multiply( &geometry_triangle[ind+2*ndim], tmp_vec2,
-          l2, ndim );
-        array_add( tmp_vec1, tmp_vec2, tmp_vec3, ndim );
-        array_subtract( coord, tmp_vec3, tmp_vec2, ndim );
-        tmp = array_size( tmp_vec2, ndim );
-        tolerance = geometry_triangle[ind+3*ndim];
+        array_multiply( &geometry_triangle[ind+0*ini.ndim], tmp_vec1,
+          l0, ini.ndim );
+        array_multiply( &geometry_triangle[ind+1*ini.ndim], tmp_vec2,
+          l1, ini.ndim );
+        array_add( tmp_vec1, tmp_vec2, tmp_vec1, ini.ndim );
+        array_multiply( &geometry_triangle[ind+2*ini.ndim], tmp_vec2,
+          l2, ini.ndim );
+        array_add( tmp_vec1, tmp_vec2, tmp_vec3, ini.ndim );
+        array_subtract( coord, tmp_vec3, tmp_vec2, ini.ndim );
+        tmp = array_size( tmp_vec2, ini.ndim );
+        tolerance = geometry_triangle[ind+3*ini.ndim];
         if ( itest &&
              l0>=-eps_iso && l0<(1.+eps_iso) &&
              l1>=-eps_iso && l1<(1.+eps_iso) &&
              l2>=-eps_iso && l2<(1.+eps_iso) ) {
           if ( tmp<=tolerance ) in_geometry = 1;
         }
-        array_move( &geometry_triangle[ind+0*ndim], coord0, ndim );
-        array_move( &geometry_triangle[ind+1*ndim], coord1, ndim );
-        array_move( &geometry_triangle[ind+2*ndim], coord2, ndim );
-        array_subtract( coord0, coord1, vec01, ndim );
-        array_subtract( coord0, coord2, vec02, ndim );
+        array_move( &geometry_triangle[ind+0*ini.ndim], coord0, ini.ndim );
+        array_move( &geometry_triangle[ind+1*ini.ndim], coord1, ini.ndim );
+        array_move( &geometry_triangle[ind+2*ini.ndim], coord2, ini.ndim );
+        array_subtract( coord0, coord1, vec01, ini.ndim );
+        array_subtract( coord0, coord2, vec02, ini.ndim );
         array_outproduct_3D( vec01, vec02, normal );
-        array_normalize( normal, ndim );
-        penetration = array_inproduct( tmp_vec2, normal, ndim );
+        array_normalize( normal, ini.ndim );
+        penetration = array_inproduct( tmp_vec2, normal, ini.ndim );
         if ( db_active_index( GEOMETRY_BOUNDA_FACTOR, index, 
             VERSION_NORMAL ) ) {
           if ( entity==-GEOMETRY_TRIANGLE ) 
@@ -793,7 +794,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
               geometry_bounda_factor[3] * l2;
           }
         }
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           if ( projection_type==PROJECT_EXACT || tmp<EPS_COORD )
             projection[idim] = tmp_vec3[idim];
           else {
@@ -809,24 +810,24 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       double geometry_circle_part[MDIM+4], angle=0.;
       db_get( GEOMETRY_CIRCLE_PART, index, geometry_circle_part,
         ldum );
-      array_move( geometry_circle_part, centre, ndim );
-      radius = geometry_circle_part[ndim+2];
-      tolerance = geometry_circle_part[ndim+3];
-      array_subtract( coord, centre, tmp_vec1, ndim );
-      tmp = array_size( tmp_vec1, ndim );
+      array_move( geometry_circle_part, centre, ini.ndim );
+      radius = geometry_circle_part[ini.ndim+2];
+      tolerance = geometry_circle_part[ini.ndim+3];
+      array_subtract( coord, centre, tmp_vec1, ini.ndim );
+      tmp = array_size( tmp_vec1, ini.ndim );
       if ( project_inside )
         ok = ( tmp<=(radius+tolerance+EPS_COORD) );
       else
         ok = ( tmp>=(radius-tolerance-EPS_COORD) &&
                tmp<=(radius+tolerance+EPS_COORD) );
       angle = ( tmp<EPS_COORD ? 0. : geometry_angle( tmp_vec1[0], tmp_vec1[1] ) );
-      if ( angle<geometry_circle_part[ndim]-EPS_ISO ||
-           angle>geometry_circle_part[ndim+1]+EPS_ISO ) ok = 0;
+      if ( angle<geometry_circle_part[ini.ndim]-EPS_ISO ||
+           angle>geometry_circle_part[ini.ndim+1]+EPS_ISO ) ok = 0;
       if ( ok ) in_geometry = 1;
-      array_move( tmp_vec1, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec1, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = centre[idim];
         else
@@ -855,10 +856,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         if ( cp[7+2*ipart]<0. || cp[8+2*ipart]<=cp[7+2*ipart] )
           db_error( GEOMETRY_CYLINDER_PART, index );
       }
-      array_subtract( &cp[3], &cp[0], tmp_vec0, ndim );
-      if ( array_null( tmp_vec0, ndim ) ) db_error( GEOMETRY_CYLINDER_PART, index );
-      cylinder_length = array_size( tmp_vec0, ndim );
-      array_normalize( tmp_vec0, ndim );
+      array_subtract( &cp[3], &cp[0], tmp_vec0, ini.ndim );
+      if ( array_null( tmp_vec0, ini.ndim ) ) db_error( GEOMETRY_CYLINDER_PART, index );
+      cylinder_length = array_size( tmp_vec0, ini.ndim );
+      array_normalize( tmp_vec0, ini.ndim );
       use_start_vector = db_get_if_exists( GEOMETRY_CYLINDER_PART_START_VECTOR, index,
         start_vector, ldum );
       if ( use_start_vector ) {
@@ -870,24 +871,24 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         if ( cp[7]!=0. ) db_error( GEOMETRY_CYLINDER_PART_START_VECTOR, index );
           // remove an axial component, as the manual asks a perpendicular
           // vector
-        tmp1 = array_inproduct( start_vector, tmp_vec0, ndim );
-        array_multiply( tmp_vec0, tmp_vec11, tmp1, ndim );
-        array_subtract( start_vector, tmp_vec11, start_vector, ndim );
-        if ( array_null( start_vector, ndim ) )
+        tmp1 = array_inproduct( start_vector, tmp_vec0, ini.ndim );
+        array_multiply( tmp_vec0, tmp_vec11, tmp1, ini.ndim );
+        array_subtract( start_vector, tmp_vec11, start_vector, ini.ndim );
+        if ( array_null( start_vector, ini.ndim ) )
           db_error( GEOMETRY_CYLINDER_PART_START_VECTOR, index );
-        array_normalize( start_vector, ndim );
+        array_normalize( start_vector, ini.ndim );
       }
       else {
-        for ( idim=0; idim<ndim; idim++ ) axis_abs[idim] = scalar_dabs( tmp_vec0[idim] );
-        for ( idim=0; idim<ndim; idim++ )
+        for ( idim=0; idim<ini.ndim; idim++ ) axis_abs[idim] = scalar_dabs( tmp_vec0[idim] );
+        for ( idim=0; idim<ini.ndim; idim++ )
           if ( scalar_dabs( axis_abs[idim]-1. )<EPS_ISO ) iaxis = idim;
         if ( iaxis<0 ) db_error( GEOMETRY_CYLINDER_PART, index );
       }
-      array_subtract( coord, &cp[0], tmp_vec1, ndim );
-      l = array_inproduct( tmp_vec1, tmp_vec0, ndim );
-      array_multiply( tmp_vec0, tmp_vec11, l, ndim );
-      array_subtract( tmp_vec1, tmp_vec11, tmp_vec2, ndim );
-      tmp = array_size( tmp_vec2, ndim );
+      array_subtract( coord, &cp[0], tmp_vec1, ini.ndim );
+      l = array_inproduct( tmp_vec1, tmp_vec0, ini.ndim );
+      array_multiply( tmp_vec0, tmp_vec11, l, ini.ndim );
+      array_subtract( tmp_vec1, tmp_vec11, tmp_vec2, ini.ndim );
+      tmp = array_size( tmp_vec2, ini.ndim );
       if ( l>=-EPS_COORD && l<=cylinder_length+EPS_COORD ) {
         if ( project_inside )
           ok = ( tmp<=(radius+tolerance+EPS_COORD) );
@@ -897,7 +898,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         if ( tmp<EPS_COORD )
           angle = 0.;
         else if ( use_start_vector ) {
-          tmp1 = array_inproduct( tmp_vec2, start_vector, ndim ) / tmp;
+          tmp1 = array_inproduct( tmp_vec2, start_vector, ini.ndim ) / tmp;
           angle = acos( scalar_dmax( -1., scalar_dmin( 1., tmp1 ) ) );
         }
         else if ( iaxis==2 )
@@ -915,10 +916,10 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         }
         if ( ok ) in_geometry = 1;
       }
-      array_move( tmp_vec2, normal, ndim );
-      array_normalize( normal, ndim );
+      array_move( tmp_vec2, normal, ini.ndim );
+      array_normalize( normal, ini.ndim );
       penetration = tmp - radius;
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if      ( tmp<EPS_COORD )
           projection[idim] = tmp_vec11[idim]+cp[idim];
         else
@@ -938,9 +939,9 @@ void geometry( long int inod, double co[], long int geometry_entity[],
           ( entity==-GEOMETRY_TETRAHEDRAL ? -TET4 : -HEX8 ),
           ( entity==-GEOMETRY_TETRAHEDRAL ? 4 : 8 ) ) )
         in_geometry = 1;
-      array_set( normal, 0., ndim );
+      array_set( normal, 0., ini.ndim );
       penetration = 0.;
-      array_move( coord, projection, ndim );
+      array_move( coord, projection, ini.ndim );
     }
     else if ( entity==-GEOMETRY_LIST ) {
       // geometry_list (manual Professional 6.531 / 9.5): the list holds
@@ -960,7 +961,7 @@ void geometry( long int inod, double co[], long int geometry_entity[],
         }
       }
       penetration = 0.;
-      array_move( coord, projection, ndim );
+      array_move( coord, projection, ini.ndim );
     }
     else if ( entity==-NODE_BOUNDARY ) {
       area_node_dataitem();
@@ -1103,6 +1104,7 @@ void interpolate_geometry( long int geometry_entity[],
   long int project_type, long int version )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int i=0, inod=0, part_of_same_geometry=0, in_geometry=0, 
     i_geometry_entity=0, n_geometry_entity=0, geometry_entities[DATA_ITEM_SIZE];
@@ -1120,7 +1122,7 @@ void interpolate_geometry( long int geometry_entity[],
 
   for ( i_geometry_entity=0; i_geometry_entity<n_geometry_entity; i_geometry_entity++ ) {
     if ( n>0 ) {
-      array_move( test_coord_start_refined, test_co, ndim );
+      array_move( test_coord_start_refined, test_co, ini.ndim );
       part_of_same_geometry = 1;
       for ( i=0; i<n && part_of_same_geometry; i++ ) {
         inod = node_numbers[i];
@@ -1132,9 +1134,9 @@ void interpolate_geometry( long int geometry_entity[],
     if ( part_of_same_geometry ) {
       geometry( -1, test_co, &geometry_entities[i_geometry_entity*2], 
         in_geometry, rdum, ddum, rdum, new_co, NODE_START_REFINED, project_type, version );
-      array_subtract( new_co, test_co, diff_co, ndim );
-      array_move( new_co, new_coord_start_refined, ndim );
-      array_add( test_coord, diff_co, new_coord, ndim );
+      array_subtract( new_co, test_co, diff_co, ini.ndim );
+      array_move( new_co, new_coord_start_refined, ini.ndim );
+      array_add( test_coord, diff_co, new_coord, ini.ndim );
     }
   }
 
@@ -1143,6 +1145,7 @@ void interpolate_geometry( long int geometry_entity[],
 void parallel_geometry( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=0, found=0, iloop=0, nloop=0, swit=0,
     ithread=0, *next_of_loop=NULL;
   double factor=0., rdum=0., ddum[MDIM];
@@ -1161,9 +1164,9 @@ void parallel_geometry( void )
       }
       else {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-          geometry( inod, ddum, geometry_ent, found, factor, ddum, rdum,
+          geometry( inod, ddum, ini.geometry_ent, found, factor, ddum, rdum,
             ddum, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
-          if ( found ) nodes_in_geometry[inod] = 1;
+          if ( found ) ini.nodes_in_geometry[inod] = 1;
         }
       }
     }
@@ -1268,6 +1271,7 @@ static void element_geometry_coord( long int element, long int node_type,
   double coord[], long int version )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, nnol=0, idim=0, ldum=0, el[1+MNOL];
   double node_coord[MDIM], *node_dof=NULL;
 
@@ -1276,18 +1280,18 @@ static void element_geometry_coord( long int element, long int node_type,
   for ( inol=1; inol<nnol; inol++ ) {
     if ( node_type==PLUS_DISPLACEMENT ) {
       db_get( NODE, el[inol], node_coord, ldum, version );
-      if ( materi_displacement ) {
+      if ( ini.materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, el[inol], version );
-        for ( idim=0; idim<ndim; idim++ )
-          node_coord[idim] += node_dof[dis_indx+idim*nder];
+        for ( idim=0; idim<ini.ndim; idim++ )
+          node_coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
       }
     }
     else
-      array_move( db_dbl( node_type, el[inol], version ), node_coord, ndim );
-    for ( idim=0; idim<ndim; idim++ ) coord[idim] += node_coord[idim];
+      array_move( db_dbl( node_type, el[inol], version ), node_coord, ini.ndim );
+    for ( idim=0; idim<ini.ndim; idim++ ) coord[idim] += node_coord[idim];
   }
   if ( nnol>1 )
-    for ( idim=0; idim<ndim; idim++ ) coord[idim] /= ( nnol - 1 );
+    for ( idim=0; idim<ini.ndim; idim++ ) coord[idim] /= ( nnol - 1 );
 }
 
 // Shared element selection by a geometry entity (geometry_method 6.532,

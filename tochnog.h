@@ -106,12 +106,11 @@ constexpr long int MAXIMUM_NODE = 64;  // always 64
 constexpr long int SAFETY_SLIP_MPOINT = 10000;  // maximum sample points of one slip surface
 constexpr long int NONLOCAL_ITEM_SIZE = 160;  // initial length of the nonlocal records; both paths size them dynamically to the largest neighbour list (nonloc.cc, C164)
 // precision in writing output files: 12, or print_precision (manual
-// Professional 6.997; set in top(), global in initia.cc)
-extern long int tn_print_precision;
+// Professional 6.997; set in top(), per-run state in tn::InitState)
 // ERROR-EXIT-PRINT (2026-12-19): set once db_initialize() has run; the
 // per-run print flag lives in tn::PrintState.
 extern long int print_gid_error_db_ready;
-#define TN_PRECISION tn_print_precision
+#define TN_PRECISION (tn::current_run().init.tn_print_precision)
 constexpr long int MPOINT = MNOL;  // maximum number of integration points in an element, always MNOL
 constexpr long int MSTRESS_EFF_SLOTS = 7;  // slots per integration point in element_intpnt_materi_stress_effective (flag + 6 stresses)
 constexpr long int MUKNWN = DATA_ITEM_SIZE;  // maximum number of unknowns, always DATA_ITEM_SIZE
@@ -2128,117 +2127,10 @@ enum {
 
 constexpr long int MDAT = LAST_DUMMY+DATA_ITEM_SIZE;  // reserve space for unknowns
 
-  // see initialization part in manual
-extern long int echo, ndim, derivatives, 
-  beam_rotation, condif_temperature, 
-  groundflow_velocity, groundflow_pressure, groundflow_saturation,
-  groundflow_pressure_gradient, materi_history_variables,
-  materi_damage, materi_density, 
-  materi_diffusion, materi_displacement, materi_displacement_relative, 
-  materi_maxwell_stress, materi_plasti_kappa, 
-  materi_plasti_cap1_history,
-  materi_plasti_camclay_history,
-  materi_plasti_gencam_bonded_history,
-  materi_plasti_diprisco_history,
-  materi_plasti_hypo_history, materi_plasti_kappa_shear,
-  materi_plasti_hardsoil_history,
-  materi_strain_plasti_hardsoil, materi_strain_plasti_cap,
-  materi_strain_plasti_compression, materi_strain_plasti_diprisco,
-  materi_strain_plasti_druckprag,
-  // F5 T2 V7 (manual Professional 4.34, 4.41-4.43, 4.45-4.48)
-  materi_strain_plasti_camclay, materi_strain_plasti_mohr_coul,
-  materi_strain_plasti_tension, materi_strain_plasti_vonmises,
-  materi_strain_plasti_gencam_bonded,
-  materi_strain_total_kappa, materi_strain_total_compression_kappa,
-  materi_strain_total_shear_kappa, materi_strain_total_tension_kappa,
-  materi_plasti_f, materi_plasti_f_nonlocal, materi_plasti_incremental_substeps,
-  materi_plasti_softvar_local,
-  materi_plasti_softvar_nonlocal,
-  materi_strain_intergranular, materi_plasti_rho, materi_strainenergy,
-  materi_strain_isa_c, materi_strain_isa_eacc,
-  materi_plasti_phimob, // F5 T3 C3 (manual 4.26)
-  materi_strain_elasti, materi_strain_plasti, materi_strain_total, 
-  materi_stress, materi_stress_pressure_history,
-  materi_acceleration,
-  materi_velocity, materi_velocity_integrated,
-  materi_void_fraction, materi_work, 
-  maxwell_e, maxwell_fe,
-  maxwell_er, maxwell_ei,
-  residue, wave_scalar, wave_fscalar,
-  find_local_softvar, find_nonlocal_weights, nonlocal_first_set; 
+  // Initialization switches and dof layout live in tn::InitState.
 
-  // for internal use
-extern long int
-  any_runtime, // 1 if runtime file found
-  nder, // number of derivatives (incl. primary unknown itself)
-  npuknwn, // number of primary unknowns
-  nuknwn, // number of unknowns (= npuknwn*nder)
-  nprinc, // number of principal unknowns
-  npoint, // number of integration points in element
-  npointmax, // number of integration points in element with maximal number of i. p.
-  dam_indx, // index stating start of materi_damage in node_dof
-  dens_indx, // index stating start of materi_density in node_dof
-  diff_indx, // index stating start of materi_diffusion in node_dof
-  dis_indx, // index stating start of materi_displacement in node_dof
-  dis_rel_indx, // index stating start of materi_displacement_relative in node_dof
-  ener_indx, // index stating start of materi_strainenergy in node_dof
-  phimob_indx, // index of materi_plasti_phimob in node_dof
-  epe_indx, // index stating start of materi_strain_elasti in node_dof
-  epi_indx, // index stating start of strain_intergranular in node_dof
-  isac_indx, isaeacc_indx, // ISA back strain c and accumulated strain
-  epp_indx, // index stating start of materi_strain_plasti in node_dof
-  ept_indx, // index stating start of materi_strain_total in node_dof
-  maxe_indx, // index stating start of maxwell_e in node_dof
-  maxfe_indx, // index stating start of maxwell_fe in node_dof
-  maxer_indx, // index stating start of maxwell_e in node_dof
-  maxei_indx, // index stating start of maxwell_fe in node_dof
-  ei_indx, // index stating start of ei in node_dof
-  f_indx, // index stating start of materi_plasti_f in node_dof
-  fn_indx, // index stating start of materi_plasti_f_nonlocal in node_dof
-  fscal_indx, // index stating start of wave_fscalar in node_dof
-  gvel_indx, // index stating start of groundflow_velocity in node_dof
-  gsat_indx, // index stating start of groundflow_saturation in node_dof
-  pres_grad_indx, // index stating start of groundflow_pressure_gradient in node_dof
-  hisv_indx, // index stating start of materi_history_variables in node_dof
-  mstres_indx, // index stating start of materi_maxwell stress in node_dof
-  pres_indx, // index stating start of groundflow_pressure in node_dof
-  res_indx, // index stating start of residue in node_dof
-  kap_indx, // index stating start of materi_plasti_kappa in node_dof
-  kapsh_indx, // index stating start of materi_plasti_kappa_shear in node_dof
-  cap1_indx, // index stating start of materi_plasti_cap1_history in node_dof
-  hsepp_indx, // index stating start of materi_strain_plasti_hardsoil in node_dof
-  capepp_indx, // index stating start of materi_strain_plasti_cap in node_dof
-  cepp_indx, // index stating start of materi_strain_plasti_compression in node_dof
-  depp_indx, // index stating start of materi_strain_plasti_diprisco in node_dof
-  dpepp_indx, // index stating start of materi_strain_plasti_druckprag in node_dof
-  camepp_indx, // index stating start of materi_strain_plasti_camclay in node_dof
-  gencamepp_indx, // index stating start of materi_strain_plasti_generalised_..._bonded_soils in node_dof
-  mcepp_indx, // index stating start of materi_strain_plasti_mohr_coul in node_dof
-  tnepp_indx, // index stating start of materi_strain_plasti_tension in node_dof
-  vmepp_indx, // index stating start of materi_strain_plasti_vonmises in node_dof
-  eptk_indx, // index of materi_strain_total_kappa in node_dof
-  eptkc_indx, // index of materi_strain_total_compression_kappa in node_dof
-  eptks_indx, // index of materi_strain_total_shear_kappa in node_dof
-  eptkt_indx, // index of materi_strain_total_tension_kappa in node_dof
-  rho_indx, // index stating start of materi_plasti_rho in node_dof
-  rot_indx, // index stating start of beam_rotation in node_dof
-  scal_indx, // index stating start of wave_scalar in node_dof
-  stres_indx, // index stating start of materi_stress in node_dof
-  sph_indx, // index stating start of materi_stress_pressure_history in node_dof
-  hshis_indx, // index of materi_plasti_hardsoil_history in node_dof (C171)
-  substeps_indx, // index stating start of materi_plasti_incremental_substeps in node_dof
-  svloc_indx, // index stating start of materi_plasti_softvar_local in node_dof
-  svnonloc_indx, // index stating start of materi_plasti_softvar_nonlocal in node_dof
-  temp_indx, // index stating start of condif_temperature in node_dof
-  vel_indx, // index stating start of materi_velocity in node_dof
-  acc_indx, // index stating start of materi_acceleration in node_dof
-  veli_indx, // index stating start of materi_velocity in node_dof
-  void_indx, // index stating start of materi_void_fraction in node_dof
-  work_indx; // index stating start of materi_work in node_dof
-extern char
-  data_file[MCHAR], // data file name
-  data_file_base[MCHAR], // data file name base
-  initialization_names[DATA_ITEM_SIZE][MCHAR]; // unknown initialization records
+  // npoint and ei_indx remain separate globals outside this unit.
+extern long int npoint, ei_indx;
   // names of the items calculated by post_calcul, one per value in the
   // node_dof_calcul order (calcul.cc calculate()); C209 T3: sized by the
   // items actually defined instead of MCALCUL. An item that was never
@@ -2250,35 +2142,11 @@ void post_calcul_name_set( long int icalcul, const char *name,
 void post_calcul_names_clear( void );
 
   // for map routine
-extern long int map_version_from, map_version_to, map_always;
 void map_cache_build( void );
 void map_cache_free( void );
 
-  // for post routines
-extern long int post_found, post_node[DATA_ITEM_SIZE], post_node_length, npost_node;
-  // 1 when the last post / post_element_force evaluation was skipped by
-  // post_apply, control_post_apply or control_post_element_force -no
-extern long int post_stale, post_element_force_stale;
-extern double post_point[MDIM], post_point_dof[MUKNWN];
-  // sum of the post_node values (C209 T3: as long as the summed record)
-extern std::vector<double> post_node_result;
-
-  // for calcul routine
-extern long int calcul_operat, calcul_matrix, calcul_ecomplex, 
-  calcul_vector, calcul_scalar_indx, calcul_mat_indx, calcul_vec_indx;
-
-  // for geometry routine
-extern long int geometry_ent[2], *nodes_in_geometry;
-
-  // for parallel computations
-extern long int parallel_active;
-
-  // for eigenvalue computations
-extern long int eigen_active;
-
-  // for solver
-extern long int *solve_global_local, solve_nlocal, solve_options_matrix_group;
-extern double *solve_b, *solve_x;
+  // Map, post, calcul, geometry, parallel, eigen and solver workspaces
+  // live in tn::InitState.
 
 // true only during the displacement-primary auxiliary reassembly (so.cc)
 extern long int disp_primary_reference;
@@ -2333,21 +2201,8 @@ extern thread_local long int materi_ip_stress_current_valid;
 extern thread_local long int swit_element_stack, swit_node_stack;
 extern thread_local char swit_routine_stack[MSTACK][MCHAR]; // routines called
 
-  // added for options_element_dof
-extern long int options_element_dof; 	   //in initia.cc
-extern long int element_dof_only; 	   //in initia.cc
-extern double options_nonlocal_softvar;  //in initia.cc
- extern long int check_used;              //in initia.cc
- extern long int check_target;            //in initia.cc
- extern long int check_error;             //in initia.cc
- extern long int check_warning;           //in initia.cc
- extern long int check_nan;               //in initia.cc
- extern long int check_data;              //in initia.cc
- extern long int check_memory;            //in initia.cc
- extern long int check_memory_usage;      //in initia.cc
- extern double check_memory_usage_result; //in initia.cc
- extern double check_solver_eps;          //in initia.cc
- extern double check_element_shape_factor;//in initia.cc
+  // Element-dof, nonlocal-softvar, precision and check options live in
+  // tn::InitState.
 
   // routines
 void      adjust_geom( long int geometry_entity[], long int geometry_entity_edge[] );

@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void remesh( long int version )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, ino=0, idim=0, max_node=0, length=0,
     swit=0, swit_node=0, in=0, icontrol=0, nnod=0, max_node_boundary=0,
     ldum=0, node_remesh_allowed[MDIM],
@@ -51,7 +53,7 @@ void remesh( long int version )
       control_remesh_factor, ldum );
     if ( control_remesh_factor[0]<0. || control_remesh_factor[1]<0. ) 
       db_error( CONTROL_MESH_REMESH_FACTOR, icontrol );
-    if ( control_remesh_factor[1]>0. && !residue ) 
+    if ( control_remesh_factor[1]>0. && !ini.residue ) 
       db_error( CONTROL_MESH_REMESH_FACTOR, icontrol );
   }
   else {
@@ -62,64 +64,64 @@ void remesh( long int version )
   db_max_index( NODE, max_node, version, GET );
   db_version_copy( version, VERSION_TMP );
 
-  array_set( dx_geometry, 0., ndim );
-  array_set( dx_residue, 0., ndim );
+  array_set( dx_geometry, 0., ini.ndim );
+  array_set( dx_residue, 0., ini.ndim );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_TMP ) ) {
       swit_node = swit; swit = swit && set_swit(-1,inod,"");
       db_get( NODE, inod, coord, ldum, VERSION_TMP );
       db_get( NODE_NODE, inod, node_node, nnod, VERSION_TMP );
-      if ( materi_displacement ) {
-        db_get( NODE_DOF, inod, node_dof, nuknwn, VERSION_TMP );
-        for ( idim=0; idim<ndim; idim++ )
-          coord[idim] += node_dof[dis_indx+idim*nder];
+      if ( ini.materi_displacement ) {
+        db_get( NODE_DOF, inod, node_dof, ini.nuknwn, VERSION_TMP );
+        for ( idim=0; idim<ini.ndim; idim++ )
+          coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
       }
       if ( swit ) {
         pri( "inod", inod );
-        pri( "old coord", coord, ndim );
+        pri( "old coord", coord, ini.ndim );
       }
          // relocate
       if ( nnod>0 ) {
           // geometric remeshing displacement
         if      ( control_remesh_factor[0]>0. ) {
-          array_set( average_coord, 0., ndim );
+          array_set( average_coord, 0., ini.ndim );
           for ( in=0; in<nnod; in++ ) {
             ino = labs(node_node[in]);
             db_get( NODE, ino, neighbour_coord, ldum, VERSION_TMP );
-            if ( materi_displacement ) {
-              db_get( NODE_DOF, ino, node_dof, nuknwn, VERSION_TMP );
-              for ( idim=0; idim<ndim; idim++ )
-                neighbour_coord[idim] += node_dof[dis_indx+idim*nder];
+            if ( ini.materi_displacement ) {
+              db_get( NODE_DOF, ino, node_dof, ini.nuknwn, VERSION_TMP );
+              for ( idim=0; idim<ini.ndim; idim++ )
+                neighbour_coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
             }
-            if ( swit ) pri( "neighbour_coord-b", neighbour_coord, ndim );
+            if ( swit ) pri( "neighbour_coord-b", neighbour_coord, ini.ndim );
             array_add( average_coord, neighbour_coord, average_coord, 
-              ndim );
+              ini.ndim );
           }
-          array_multiply( average_coord, average_coord, 1./nnod, ndim );
-          if ( swit ) pri( "average_coord", average_coord, ndim );
-          array_subtract( average_coord, coord, dx_geometry, ndim );
-          array_multiply( dx_geometry, dx_geometry, control_remesh_factor[0], ndim );
-          if ( swit ) pri( "dx_geometry 1", dx_geometry, ndim );
+          array_multiply( average_coord, average_coord, 1./nnod, ini.ndim );
+          if ( swit ) pri( "average_coord", average_coord, ini.ndim );
+          array_subtract( average_coord, coord, dx_geometry, ini.ndim );
+          array_multiply( dx_geometry, dx_geometry, control_remesh_factor[0], ini.ndim );
+          if ( swit ) pri( "dx_geometry 1", dx_geometry, ini.ndim );
         }
           // residue remeshing displacement
         if ( control_remesh_factor[1]>0. ) {
-          db_get( NODE_DOF, inod, node_dof, nuknwn, VERSION_TMP );
-          array_move( &node_dof[res_indx+1], residue_gradient, ndim );
-          array_normalize( residue_gradient, ndim );
+          db_get( NODE_DOF, inod, node_dof, ini.nuknwn, VERSION_TMP );
+          array_move( &node_dof[ini.res_indx+1], residue_gradient, ini.ndim );
+          array_normalize( residue_gradient, ini.ndim );
           smallest_distance = DBL_MAX;
           for ( in=0; in<nnod; in++ ) {
             ino = labs(node_node[in]);
             db_get( NODE, ino, neighbour_coord, ldum, VERSION_TMP );
-            tmp = array_distance( coord, neighbour_coord, work, ndim );
+            tmp = array_distance( coord, neighbour_coord, work, ini.ndim );
             if ( tmp<smallest_distance ) smallest_distance = tmp;
           }
           array_multiply( residue_gradient, dx_residue, 0.01*smallest_distance, 
-            ndim );
-          array_multiply( dx_residue, dx_residue, control_remesh_factor[1], ndim );
+            ini.ndim );
+          array_multiply( dx_residue, dx_residue, control_remesh_factor[1], ini.ndim );
         }
         if      ( db_active_index( NODE_REMESH_ALLOWED, inod, VERSION_TMP ) ) {
           db_get( NODE_REMESH_ALLOWED, inod, node_remesh_allowed, ldum, VERSION_TMP );
-          for ( idim=0; idim<ndim; idim++ ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             if ( node_remesh_allowed[idim]==-NO ) {
               dx_geometry[idim] = 0.;
               dx_residue[idim] = 0.;
@@ -127,22 +129,22 @@ void remesh( long int version )
           }
         }
         else if ( db_active_index( NODE_BOUNDARY, inod, VERSION_TMP ) ) {
-          array_set( dx_geometry, 0., ndim );
-          array_set( dx_residue, 0., ndim );
+          array_set( dx_geometry, 0., ini.ndim );
+          array_set( dx_residue, 0., ini.ndim );
         }
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           dx = dx_geometry[idim] + dx_residue[idim];
           if ( dtime!=0. ) 
             node_remesh_velocity[idim] = dx/dtime;
           else 
             node_remesh_velocity[idim] = 0.;
           coord[idim] += dx;
-          if ( swit ) pri( "new coord becoming", coord, ndim );
+          if ( swit ) pri( "new coord becoming", coord, ini.ndim );
         }
-        db_put( NODE, inod, coord, ndim, VERSION_TMP );
-        db_put( NODE_REMESH_VELOCITY, inod, node_remesh_velocity, ndim, 
+        db_put( NODE, inod, coord, ini.ndim, VERSION_TMP );
+        db_put( NODE_REMESH_VELOCITY, inod, node_remesh_velocity, ini.ndim, 
           VERSION_TMP );
-        if ( swit ) pri( "new coord", coord, ndim );
+        if ( swit ) pri( "new coord", coord, ini.ndim );
       }
       swit = swit_node;
     }

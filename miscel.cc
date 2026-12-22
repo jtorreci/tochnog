@@ -25,6 +25,7 @@
 void element_middle_radius_set( )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, idim=0, inol=0, inod=0, 
     nnol=0, length=0, ldum=0, el[1+MNOL], nodes[MNOL];
   double distance=0., radius=0., middle[MDIM], coord[MDIM], 
@@ -39,21 +40,21 @@ void element_middle_radius_set( )
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         db_get( NODE, inod, coord, ldum );
-        if ( materi_displacement ) {
+        if ( ini.materi_displacement ) {
           node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-          for ( idim=0; idim<ndim; idim++ ) {
-            coord[idim] += node_dof[dis_indx+idim*nder];
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
           }
         }
-        array_add( coord, middle, middle, ndim );
+        array_add( coord, middle, middle, ini.ndim );
       }
-      array_multiply( middle, middle, (double) 1/nnol, ndim );
-      db_put( ELEMENT_MIDDLE, element, middle, ndim );
+      array_multiply( middle, middle, (double) 1/nnol, ini.ndim );
+      db_put( ELEMENT_MIDDLE, element, middle, ini.ndim );
       radius = 0.;
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         db_get( NODE, inod, coord, ldum );
-        distance = array_distance( coord, middle, work, ndim );
+        distance = array_distance( coord, middle, work, ini.ndim );
         if ( distance>radius ) radius = distance;
       }
       length = 1;
@@ -66,18 +67,19 @@ void element_volume_set( long int name, long int nodes[], long int version,
   double &element_volume )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int inod=0, jnod=0, knod=0, lnod=0, ldum=0;
   double coord0[MDIM], coord1[MDIM], coord2[MDIM], coord3[MDIM], work[MDIM];
 
-  if      ( ndim==1 ) {
+  if      ( ini.ndim==1 ) {
     inod = nodes[0];
     jnod = nodes[1];
     db_get( NODE, inod, coord0, ldum, version );
     db_get( NODE, jnod, coord1, ldum, version );
-    element_volume = array_distance( coord0, coord1, work, ndim );
+    element_volume = array_distance( coord0, coord1, work, ini.ndim );
   }
-  else if ( ndim==2 ) {
+  else if ( ini.ndim==2 ) {
     if ( name==-TRIA3 ) {
       inod = nodes[0];
       jnod = nodes[1];
@@ -95,7 +97,7 @@ void element_volume_set( long int name, long int nodes[], long int version,
     element_volume = triangle_area( coord0, coord1, coord2 );
   }
   else {
-    assert( ndim==3 );
+    assert( ini.ndim==3 );
     if ( name==-TET4 ) {
       inod = nodes[0];
       jnod = nodes[1];
@@ -122,6 +124,7 @@ void get_element_matrix_unknowns( long int element,
   long int element_matrix_unknowns[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, n=0, inol=0, jnol=0, inod=0, jnod=0,
     ipuknwn=0, jpuknwn=0, length=0, nnol=0, element_group=0, ldum=0,
     el[1+MNOL], nodes[MNOL], *group_matrix_unknowns=NULL;
@@ -141,8 +144,8 @@ void get_element_matrix_unknowns( long int element,
       ipuknwn = group_matrix_unknowns[4*i+1];
       jnol = group_matrix_unknowns[4*i+2]; jnod = nodes[jnol];
       jpuknwn = group_matrix_unknowns[4*i+3];
-      element_matrix_unknowns[2*i+0] = inod*npuknwn + ipuknwn;
-      element_matrix_unknowns[2*i+1] = jnod*npuknwn + jpuknwn;
+      element_matrix_unknowns[2*i+0] = inod*ini.npuknwn + ipuknwn;
+      element_matrix_unknowns[2*i+1] = jnod*ini.npuknwn + jpuknwn;
     }
   }
 
@@ -307,22 +310,23 @@ long int sri_active( long int /*element*/, long int element_group,
   // B-bar/assumed-strain formulations for this reason).
 
 {
+  auto &ini = tn::current_run().init;
   long int sri=-NO, axisymmetric=-NO;
   long int ldum=0;
 
-  if ( !( ( name==-QUAD4 && nnol==4 && ndim==2 ) ||
-          ( name==-HEX8 && nnol==8 && ndim==3 ) ) ) return 0;
+  if ( !( ( name==-QUAD4 && nnol==4 && ini.ndim==2 ) ||
+          ( name==-HEX8 && nnol==8 && ini.ndim==3 ) ) ) return 0;
   db_get_if_exists( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, element_group, &sri, ldum );
   if ( sri!=-NO && sri!=-YES && sri!=-VOLUMETRIC && sri!=-LAMBDA )
     db_error( GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION, element_group );
   if ( sri==-NO ) return 0;
-  if ( !materi_stress ) return 0;
+  if ( !ini.materi_stress ) return 0;
   db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   if ( axisymmetric==-YES ) return 0;
-  if ( materi_displacement ) return 0;
-  if ( materi_plasti_kappa || materi_strain_plasti || materi_plasti_f ||
-    materi_plasti_softvar_local || materi_plasti_softvar_nonlocal ||
-    materi_damage || materi_maxwell_stress ) return 0;
+  if ( ini.materi_displacement ) return 0;
+  if ( ini.materi_plasti_kappa || ini.materi_strain_plasti || ini.materi_plasti_f ||
+    ini.materi_plasti_softvar_local || ini.materi_plasti_softvar_nonlocal ||
+    ini.materi_damage || ini.materi_maxwell_stress ) return 0;
   // C80.1 (2026-10-16): mode mask. -yes = the shear terms only
   // (SRI_SHEAR, unchanged); -volumetric = the volumetric part kappa*m*m^T
   // only (SRI_VOLUMETRIC, B-bar / selective volumetric integration).
@@ -411,18 +415,19 @@ struct RecoveryFitCache {
 static long int recovery_tensor_npol( long int name )
 
 {
-  if ( ndim==1 ) {
+  auto &ini = tn::current_run().init;
+  if ( ini.ndim==1 ) {
     if ( name==-BAR2 ) return 2;
     if ( name==-BAR3 ) return 3;
     if ( name==-BAR4 ) return 4;
   }
-  else if ( ndim==2 ) {
+  else if ( ini.ndim==2 ) {
     if ( name==-QUAD4 ) return 2;
     if ( name==-QUAD9 ) return 3;
     if ( name==-QUAD16 ) return 4;
     if ( name==-QUAD6 ) return 3; // 3 x 2 (recovery_tensor_nodes_dir)
   }
-  else if ( ndim==3 ) {
+  else if ( ini.ndim==3 ) {
     if ( name==-HEX8 ) return 2;
     if ( name==-HEX27 ) return 3;
   }
@@ -442,36 +447,37 @@ static long int recovery_fit_kind( long int name, long int nnol,
   long int npoint )
 
 {
+  auto &ini = tn::current_run().init;
   long int npol=0, nfull=1, nminimal=1, d=0;
 
-  if ( npoint==1 && ( ( ndim==2 && name==-QUAD4 && nnol==4 ) ||
-                      ( ndim==3 && name==-HEX8  && nnol==8 ) ) ) return 2;
-  if ( ndim==3 && name==-TET10  && nnol==10 && npoint==5 ) return 1;
-  if ( ndim==3 && name==-PRISM6 && nnol==6  && npoint==6 ) return 1;
+  if ( npoint==1 && ( ( ini.ndim==2 && name==-QUAD4 && nnol==4 ) ||
+                      ( ini.ndim==3 && name==-HEX8  && nnol==8 ) ) ) return 2;
+  if ( ini.ndim==3 && name==-TET10  && nnol==10 && npoint==5 ) return 1;
+  if ( ini.ndim==3 && name==-PRISM6 && nnol==6  && npoint==6 ) return 1;
   // C67 remainder + C76 (F4 T6f, 2026-10-16): tet4 -maximal (Keast 5
   // points) and prism15 (21 points): the physical linear fit; prism6
   // -minimal (2 points on the element axis): kind 4.
-  if ( ndim==3 && name==-TET4    && nnol==4  && npoint==5  ) return 1;
-  if ( ndim==3 && name==-PRISM15 && nnol==15 && npoint==21 ) return 1;
+  if ( ini.ndim==3 && name==-TET4    && nnol==4  && npoint==5  ) return 1;
+  if ( ini.ndim==3 && name==-PRISM15 && nnol==15 && npoint==21 ) return 1;
   // prism18 (F5 T4 U9b) 21 points: the same physical linear fit
   // (Professional 02-08-2026 nodal stresses, test prism18_gauss1)
-  if ( ndim==3 && name==-PRISM18 && nnol==18 && npoint==21 ) return 1;
+  if ( ini.ndim==3 && name==-PRISM18 && nnol==18 && npoint==21 ) return 1;
   // prism12 (F5 T4 U9c) 14 points: the same physical linear fit
-  if ( ndim==3 && name==-PRISM12 && nnol==12 && npoint==14 ) return 1;
-  if ( ndim==3 && name==-PRISM6  && nnol==6  && npoint==2  ) return 4;
+  if ( ini.ndim==3 && name==-PRISM12 && nnol==12 && npoint==14 ) return 1;
+  if ( ini.ndim==3 && name==-PRISM6  && nnol==6  && npoint==2  ) return 4;
   // continuum quad6 -minimal (2 x 1 Gauss, on the mid eta line, the
   // -reduced -minimal too): kind 4 (Professional 02-08-2026 h/sum h);
   // its Lobatto -minimal rule keeps the h-weighted fallback (= Professional).
-  if ( ndim==2 && name==-QUAD6 && nnol==6 && npoint==2 &&
+  if ( ini.ndim==2 && name==-QUAD6 && nnol==6 && npoint==2 &&
        !stress_recovery_lobatto ) return 4;
   // C66 phase 2 (F4 T6f, 2026-10-16): tria6 7-point (default, -maximal)
   // and 4-point (-minimal) rules: the physical linear fit (Professional
   // 02-08-2026, residual 5e-13; also axisymmetric, on-axis elements too).
-  if ( ndim==2 && name==-TRIA6 && nnol==6 && ( npoint==7 || npoint==4 ) )
+  if ( ini.ndim==2 && name==-TRIA6 && nnol==6 && ( npoint==7 || npoint==4 ) )
     return 1;
   npol = recovery_tensor_npol( name );
   if ( !npol ) return 0;
-  for ( d=0; d<ndim; d++ ) {
+  for ( d=0; d<ini.ndim; d++ ) {
     nfull *= recovery_tensor_nodes_dir( name, d, npol );
     nminimal *= recovery_tensor_nodes_dir( name, d, npol ) - 1;
   }
@@ -501,6 +507,7 @@ static void recovery_fit_shape( long int name, long int nnol, long int npoint,
   long int lobatto, double riso, double hp[MPOINT][MNOL] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ipoint=0, inol=0, k=0, l=0, d=0, npol=0, m=1, mpow=1, stride=1;
   double niso[MPOINT], wn[MPOINT], xg[MPOINT], wg[MPOINT], lag[MDIM][MPOINT],
     iso[MDIM];
@@ -674,7 +681,7 @@ static void recovery_fit_shape( long int name, long int nnol, long int npoint,
   while ( mpow<npoint ) {
     m++;
     mpow = 1;
-    for ( d=0; d<ndim; d++ ) mpow *= m;
+    for ( d=0; d<ini.ndim; d++ ) mpow *= m;
   }
   if ( lobatto ) integration_lobatto( m, xg, wg );
   else integration_gauss( m, xg, wg );
@@ -685,11 +692,11 @@ static void recovery_fit_shape( long int name, long int nnol, long int npoint,
   }
   for ( ipoint=0; ipoint<npoint; ipoint++ ) {
     stride = 1;
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       iso[d] = xg[(ipoint/stride)%m];
       stride *= m;
     }
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       for ( k=0; k<npol; k++ ) {
         lag[d][k] = 1.;
         for ( l=0; l<npol; l++ ) {
@@ -701,7 +708,7 @@ static void recovery_fit_shape( long int name, long int nnol, long int npoint,
     for ( inol=0; inol<nnol; inol++ ) {
       hp[ipoint][inol] = 1.;
       stride = 1;
-      for ( d=0; d<ndim; d++ ) {
+      for ( d=0; d<ini.ndim; d++ ) {
         hp[ipoint][inol] *= lag[d][(inol/stride)%npol];
         stride *= npol;
       }
@@ -712,7 +719,8 @@ static void recovery_fit_shape( long int name, long int nnol, long int npoint,
 static void recovery_fit_build( RecoveryFitCache &c, long int kind )
 
 {
-  long int nt=ndim+1, inol=0, ipoint=0, k=0, l=0, r=0, d=0, pmax=0;
+  auto &ini = tn::current_run().init;
+  long int nt=ini.ndim+1, inol=0, ipoint=0, k=0, l=0, r=0, d=0, pmax=0;
   double hp[MPOINT][MNOL], xp[MPOINT][MDIM], xc[MDIM], scale=0.,
     aug[MDIM+1][2*(MDIM+1)], piv=0., fac=0., phn[MDIM+1], php[MDIM+1];
 
@@ -734,10 +742,10 @@ static void recovery_fit_build( RecoveryFitCache &c, long int kind )
   // physical coordinates of the integration points
   recovery_fit_shape( c.name, c.nnol, c.npoint, c.lobatto, c.riso, hp );
   for ( ipoint=0; ipoint<c.npoint; ipoint++ ) {
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       xp[ipoint][d] = 0.;
       for ( inol=0; inol<c.nnol; inol++ )
-        xp[ipoint][d] += hp[ipoint][inol] * c.coord[inol*ndim+d];
+        xp[ipoint][d] += hp[ipoint][inol] * c.coord[inol*ini.ndim+d];
     }
   }
 
@@ -758,20 +766,20 @@ static void recovery_fit_build( RecoveryFitCache &c, long int kind )
 
   // linear least squares 1,x(,y,z) on centred and scaled coordinates (the
   // fit is affine invariant; this only keeps the normal matrix well scaled)
-  for ( d=0; d<ndim; d++ ) {
+  for ( d=0; d<ini.ndim; d++ ) {
     xc[d] = 0.;
     for ( ipoint=0; ipoint<c.npoint; ipoint++ )
       xc[d] += xp[ipoint][d] / c.npoint;
   }
   for ( ipoint=0; ipoint<c.npoint; ipoint++ )
-    for ( d=0; d<ndim; d++ )
+    for ( d=0; d<ini.ndim; d++ )
       scale = scalar_dmax( scale, scalar_dabs(xp[ipoint][d]-xc[d]) );
   if ( scale<TINY ) return;
   for ( k=0; k<nt; k++ )
     for ( l=0; l<2*nt; l++ ) aug[k][l] = ( l==nt+k ) ? 1. : 0.;
   for ( ipoint=0; ipoint<c.npoint; ipoint++ ) {
     php[0] = 1.;
-    for ( d=0; d<ndim; d++ ) php[1+d] = ( xp[ipoint][d]-xc[d] ) / scale;
+    for ( d=0; d<ini.ndim; d++ ) php[1+d] = ( xp[ipoint][d]-xc[d] ) / scale;
     for ( k=0; k<nt; k++ )
       for ( l=0; l<nt; l++ ) aug[k][l] += php[k]*php[l];
   }
@@ -797,11 +805,11 @@ static void recovery_fit_build( RecoveryFitCache &c, long int kind )
   }
   for ( inol=0; inol<c.nnol; inol++ ) {
     phn[0] = 1.;
-    for ( d=0; d<ndim; d++ )
-      phn[1+d] = ( c.coord[inol*ndim+d]-xc[d] ) / scale;
+    for ( d=0; d<ini.ndim; d++ )
+      phn[1+d] = ( c.coord[inol*ini.ndim+d]-xc[d] ) / scale;
     for ( ipoint=0; ipoint<c.npoint; ipoint++ ) {
       php[0] = 1.;
-      for ( d=0; d<ndim; d++ ) php[1+d] = ( xp[ipoint][d]-xc[d] ) / scale;
+      for ( d=0; d<ini.ndim; d++ ) php[1+d] = ( xp[ipoint][d]-xc[d] ) / scale;
       double F = 0.;
       for ( k=0; k<nt; k++ )
         for ( l=0; l<nt; l++ ) F += phn[k]*aug[k][nt+l]*php[l];
@@ -818,6 +826,7 @@ static long int recovery_fit_factor( long int name, long int nnol,
   const long int nodes[], double &F )
 
 {
+  auto &ini = tn::current_run().init;
   static thread_local tn::RunCache<RecoveryFitCache> cache_holder;
   auto &cache = cache_holder.current(tn::current_run().worker.generation);
   long int kind=0, axis=0, axisymmetric=-NO, same=0, k=0, d=0, ldum=0,
@@ -851,25 +860,25 @@ static long int recovery_fit_factor( long int name, long int nnol,
 
   for ( k=0; k<nnol; k++ ) {
     db_get( NODE, nodes[k], xn, ldum );
-    for ( d=0; d<ndim; d++ ) coord[k*ndim+d] = xn[d];
+    for ( d=0; d<ini.ndim; d++ ) coord[k*ini.ndim+d] = xn[d];
   }
   // C66 phase 2: the on-axis tria6 keeps the linear fit (Professional
   // 02-08-2026, measured: its points are interior, no h-average)
-  if ( kind==1 && ndim==2 && name!=-TRIA6 ) {
+  if ( kind==1 && ini.ndim==2 && name!=-TRIA6 ) {
     db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
     if ( axisymmetric==-YES )
-      for ( k=0; k<nnol; k++ ) if ( coord[k*ndim+0]==0. ) axis = 1;
+      for ( k=0; k<nnol; k++ ) if ( coord[k*ini.ndim+0]==0. ) axis = 1;
   }
 
   same = same && cache.axis==axis;
-  for ( k=0; same && k<nnol*ndim; k++ )
+  for ( k=0; same && k<nnol*ini.ndim; k++ )
     if ( cache.coord[k]!=coord[k] ) same = 0;
   if ( !same ) {
     cache.name = name; cache.nnol = nnol; cache.npoint = npoint;
     cache.group = element_group; cache.axis = axis; cache.lobatto = lobatto;
     cache.riso = riso;
     for ( k=0; k<nnol; k++ ) cache.nodes[k] = nodes[k];
-    for ( k=0; k<nnol*ndim; k++ ) cache.coord[k] = coord[k];
+    for ( k=0; k<nnol*ini.ndim; k++ ) cache.coord[k] = coord[k];
     recovery_fit_build( cache, kind );
     cache.valid = 1;
   }
@@ -1048,8 +1057,9 @@ static void element_dof_interface_set( long int element, long int nnol,
 // the point of its pair.
 
 {
+  auto &ini = tn::current_run().init;
   long int npoint=0, ldum=0, ip=0, inol=0, iuknwn=0, i=0, j=0,
-    k=0, nval=ndim, nstate=0;
+    k=0, nval=ini.ndim, nstate=0;
   double node_dof[MUKNWN];
   const long int vi[6] = { 0, 0, 0, 1, 1, 2 }, vj[6] = { 0, 1, 2, 1, 2, 2 };
 
@@ -1059,18 +1069,18 @@ static void element_dof_interface_set( long int element, long int nnol,
        db_len( ELEMENT_INTPNT_H, element, VERSION_NORMAL )<npoint*nnol )
     return;
   double *h = db_dbl( ELEMENT_INTPNT_H, element, VERSION_NORMAL );
-  double *ipdof = get_new<double>( npoint*nuknwn );
-  double *nodal = get_new<double>( nnol*nuknwn );
-  array_set( ipdof, 0., npoint*nuknwn );
-  array_set( nodal, 0., nnol*nuknwn );
+  double *ipdof = get_new<double>( npoint*ini.nuknwn );
+  double *nodal = get_new<double>( nnol*ini.nuknwn );
+  array_set( ipdof, 0., npoint*ini.nuknwn );
+  array_set( nodal, 0., nnol*ini.nuknwn );
 
   for ( inol=0; inol<nnol; inol++ ) {
     db_get( NODE_DOF, el[1+inol], node_dof, ldum );
-    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+    for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
       if ( dof_principal[iuknwn]<0 ) continue;
-      nodal[inol*nuknwn+iuknwn] = node_dof[iuknwn];
+      nodal[inol*ini.nuknwn+iuknwn] = node_dof[iuknwn];
       for ( ip=0; ip<npoint; ip++ )
-        ipdof[ip*nuknwn+iuknwn] += h[ip*nnol+inol] * node_dof[iuknwn];
+        ipdof[ip*ini.nuknwn+iuknwn] += h[ip*nnol+inol] * node_dof[iuknwn];
     }
   }
 
@@ -1083,13 +1093,13 @@ static void element_dof_interface_set( long int element, long int nnol,
     dir = db_dbl( ELEMENT_INTERFACE_INTPNT_DIRECTION, element,
       VERSION_NORMAL );
     nstate = npoint*nval;
-    if ( materi_stress && db_active_index( ELEMENT_INTERFACE_INTPNT_STRESS,
+    if ( ini.materi_stress && db_active_index( ELEMENT_INTERFACE_INTPNT_STRESS,
            element, VERSION_NORMAL ) &&
          db_len( ELEMENT_INTERFACE_INTPNT_STRESS, element,
            VERSION_NORMAL )>=nstate )
       sig = db_dbl( ELEMENT_INTERFACE_INTPNT_STRESS, element,
         VERSION_NORMAL );
-    if ( materi_strain_total && db_active_index(
+    if ( ini.materi_strain_total && db_active_index(
            ELEMENT_INTERFACE_INTPNT_STRAIN, element, VERSION_NORMAL ) &&
          db_len( ELEMENT_INTERFACE_INTPNT_STRAIN, element,
            VERSION_NORMAL )>=nstate )
@@ -1105,12 +1115,12 @@ static void element_dof_interface_set( long int element, long int nnol,
       if ( sig!=NULL ) {
         double *s = &sig[ip*nval];
         double v = s[0]*nn + s[1]*nt1 + ( nval==3 ? s[2]*nt2 : 0. );
-        ipdof[ip*nuknwn+stres_indx+k*nder] = v;
+        ipdof[ip*ini.nuknwn+ini.stres_indx+k*ini.nder] = v;
       }
       if ( eps!=NULL ) {
         double *e = &eps[ip*nval];
         double v = e[0]*nn + e[1]*nt1 + ( nval==3 ? e[2]*nt2 : 0. );
-        ipdof[ip*nuknwn+ept_indx+k*nder] = v;
+        ipdof[ip*ini.nuknwn+ini.ept_indx+k*ini.nder] = v;
       }
     }
   }
@@ -1159,12 +1169,12 @@ static void element_dof_interface_set( long int element, long int nnol,
           lu[a*npair+b] -= lu[a*npair+c]*lu[c*npair+b];
       }
     }
-    for ( iuknwn=0; iuknwn<nuknwn && ok; iuknwn++ ) {
+    for ( iuknwn=0; iuknwn<ini.nuknwn && ok; iuknwn++ ) {
       if ( dof_principal[iuknwn]>=0 ) continue;
       for ( a=0; a<npair; a++ ) {
         double sum = 0.;
         for ( ip=0; ip<npoint; ip++ )
-          sum += 2.*h[ip*nnol+a]*ipdof[ip*nuknwn+iuknwn];
+          sum += 2.*h[ip*nnol+a]*ipdof[ip*ini.nuknwn+iuknwn];
         atb[a] = sum;
       }
       double x[MNOL];
@@ -1179,8 +1189,8 @@ static void element_dof_interface_set( long int element, long int nnol,
         x[a] = sum / lu[a*npair+a];
       }
       for ( a=0; a<npair; a++ ) {
-        nodal[a*nuknwn+iuknwn] = x[a];
-        nodal[(a+npair)*nuknwn+iuknwn] = x[a];
+        nodal[a*ini.nuknwn+iuknwn] = x[a];
+        nodal[(a+npair)*ini.nuknwn+iuknwn] = x[a];
       }
     }
     delete[] ata;
@@ -1188,12 +1198,12 @@ static void element_dof_interface_set( long int element, long int nnol,
     delete[] lu;
     delete[] perm;
     if ( ok ) {
-      long int length = npoint*nuknwn;
+      long int length = npoint*ini.nuknwn;
       if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
            db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
         db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
       db_put( ELEMENT_INTPNT_DOF, element, ipdof, length );
-      length = nnol*nuknwn;
+      length = nnol*ini.nuknwn;
       if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
            db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
         db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
@@ -1212,18 +1222,18 @@ static void element_dof_interface_set( long int element, long int nnol,
       if ( h[ip*nnol+inol]>hmax ) { hmax = h[ip*nnol+inol]; ipair = ip; }
     }
     if ( ipair<0 ) continue;
-    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+    for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
       if ( dof_principal[iuknwn]>=0 ) continue;
-      nodal[inol*nuknwn+iuknwn] = ipdof[ipair*nuknwn+iuknwn];
+      nodal[inol*ini.nuknwn+iuknwn] = ipdof[ipair*ini.nuknwn+iuknwn];
     }
   }
 
-  long int length = npoint*nuknwn;
+  long int length = npoint*ini.nuknwn;
   if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) &&
        db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length )
     db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
   db_put( ELEMENT_INTPNT_DOF, element, ipdof, length );
-  length = nnol*nuknwn;
+  length = nnol*ini.nuknwn;
   if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
        db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
     db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
@@ -1236,13 +1246,14 @@ static void element_dof_interface_set( long int element, long int nnol,
 void element_dof_nodal_set( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
     length=0, npoint=0, inol=0, ipoint=0, iuknwn=0, ldum=0, ok=0,
     el[1+MNOL], dof_principal[MUKNWN];
   double F=0., sum=0., coord[MNOL*MDIM],
-    save_shape_factor=check_element_shape_factor;
+    save_shape_factor=ini.check_element_shape_factor;
 
-  if ( options_element_dof!=-YES || nuknwn<=0 ) return;
+  if ( ini.options_element_dof!=-YES || ini.nuknwn<=0 ) return;
   if ( db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET )<0 ) return;
   db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
   double *h = get_new<double>( MPOINT*MNOL );
@@ -1251,10 +1262,10 @@ void element_dof_nodal_set( void )
   double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
   double *volume = get_new<double>( MPOINT );
   double *fac = get_new<double>( MNOL*MPOINT );
-  double *nodal = get_new<double>( MNOL*nuknwn );
-  double *trim = get_new<double>( npointmax*nuknwn );
+  double *nodal = get_new<double>( MNOL*ini.nuknwn );
+  double *trim = get_new<double>( ini.npointmax*ini.nuknwn );
 
-  check_element_shape_factor = 0.;
+  ini.check_element_shape_factor = 0.;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) )
@@ -1288,11 +1299,11 @@ void element_dof_nodal_set( void )
       continue;
     }
     for ( inol=0; inol<nnol; inol++ )
-      db_get( NODE, el[1+inol], &coord[inol*ndim], ldum );
+      db_get( NODE, el[1+inol], &coord[inol*ini.ndim], ldum );
     pol( element, element_group, name, nnol, coord, coord, npoint, h,
       old_d, new_d, new_b, volume );
     if ( npoint<1 ||
-         db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )<npoint*nuknwn )
+         db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )<npoint*ini.nuknwn )
       continue;
     double *ipdof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
 
@@ -1325,18 +1336,18 @@ void element_dof_nodal_set( void )
 
     for ( inol=0; inol<nnol; inol++ ) {
       double *node_dof = db_dbl( NODE_DOF, el[1+inol], VERSION_NORMAL );
-      for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
         if ( dof_principal[iuknwn]>=0 )
-          nodal[inol*nuknwn+iuknwn] = node_dof[iuknwn];
+          nodal[inol*ini.nuknwn+iuknwn] = node_dof[iuknwn];
         else {
           sum = 0.;
           for ( ipoint=0; ipoint<npoint; ipoint++ )
-            sum += fac[inol*npoint+ipoint] * ipdof[ipoint*nuknwn+iuknwn];
-          nodal[inol*nuknwn+iuknwn] = sum;
+            sum += fac[inol*npoint+ipoint] * ipdof[ipoint*ini.nuknwn+iuknwn];
+          nodal[inol*ini.nuknwn+iuknwn] = sum;
         }
       }
     }
-    length = nnol*nuknwn;
+    length = nnol*ini.nuknwn;
     if ( db_active_index( ELEMENT_DOF, element, VERSION_NORMAL ) &&
          db_len( ELEMENT_DOF, element, VERSION_NORMAL )!=length )
       db_delete_index( ELEMENT_DOF, element, VERSION_NORMAL );
@@ -1349,14 +1360,14 @@ void element_dof_nodal_set( void )
     // keeps that length (db_len() finds the first trailing DBL_MAX by
     // bisection, so shortening needs a fresh index): trim it here,
     // serially, before the prints.
-    length = npoint*nuknwn;
+    length = npoint*ini.nuknwn;
     if ( db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL )!=length ) {
       array_move( ipdof, trim, length );
       db_delete_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
       db_put( ELEMENT_INTPNT_DOF, element, trim, length );
     }
   }
-  check_element_shape_factor = save_shape_factor;
+  ini.check_element_shape_factor = save_shape_factor;
 
   delete[] h;
   delete[] old_d;
@@ -1436,13 +1447,14 @@ void print_option_list( long int global_name, long int control_name,
 void exit_tn( long int print_database_type )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int itarget=0, ntarget=0, data_item_name=0, 
     data_item_index=0, number=0, correct=0, length=0, ldum=0,
     dof_label[MUKNWN], *target_item=NULL, *int_data=NULL;
   double value=0., tolerance=0., *dbl_data=NULL, *target_value=NULL;
 
-  if ( any_runtime ) {
+  if ( ini.any_runtime ) {
     pri( "*** Runtime file used in calculation. ***" );
   }
   plasti_unconverged_report();
@@ -1460,9 +1472,9 @@ void exit_tn( long int print_database_type )
     long int post_apply_global = -YES;
     db_get_if_exists( POST_APPLY, 0, &post_apply_global, ldum );
     if ( post_apply_global!=-NO ) {
-      if ( post_stale ) { post( NO ); calculate(); post_stale = 0; }
-      if ( post_element_force_stale ) {
-        post_element_force_calculate(); post_element_force_stale = 0;
+      if ( ini.post_stale ) { post( NO ); calculate(); ini.post_stale = 0; }
+      if ( ini.post_element_force_stale ) {
+        post_element_force_calculate(); ini.post_element_force_stale = 0;
       }
     }
     // print_database_calculation (manual Professional 6.972): switch of
@@ -1518,14 +1530,14 @@ void exit_tn( long int print_database_type )
         data_item_index = target_item[1];
         if ( !db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
           ofstream out( "tn.log", ios::app );
-          out << "\nError in calculation with data file " << data_file << ".";
+          out << "\nError in calculation with data file " << ini.data_file << ".";
           out.close();
           tn::fatal(TN_EXIT_STATUS);
         }
         else {
           length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
           if ( target_item[2]<0 ) {
-            array_member(dof_label,target_item[2],nuknwn,number);
+            array_member(dof_label,target_item[2],ini.nuknwn,number);
             if ( number<0 &&
                  ( data_item_name==NODE_DOF_CALCUL ||
                    data_item_name==POST_POINT_DOF_CALCUL ||
@@ -1550,8 +1562,8 @@ void exit_tn( long int print_database_type )
               }
             }
             if ( number>=0 &&
-                 db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-              number /= nder;
+                 db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+              number /= ini.nder;
           }
           else
             number = target_item[2];
@@ -1572,9 +1584,9 @@ void exit_tn( long int print_database_type )
                     dbl_data[number]<=(value+tolerance) ) ) correct = 0;
           }
           if ( !correct ) {
-            if ( check_target==-YES ) {
+            if ( ini.check_target==-YES ) {
               ofstream out( "tn.log", ios::app );
-              out << "\nError in calculation with data file " << data_file << ".";
+              out << "\nError in calculation with data file " << ini.data_file << ".";
               out << "\nTarget value for: ";
               out << "data item " << db_name(data_item_name) << " ";
               out << "with index " << data_item_index << " ";
@@ -1594,7 +1606,7 @@ void exit_tn( long int print_database_type )
             }
             else {
               ofstream out( "tn.log", ios::app );
-              out << "\nNote in calculation with data file " << data_file << ".";
+              out << "\nNote in calculation with data file " << ini.data_file << ".";
               out << "\nTarget value (check_target -no) not met for: ";
               out << db_name(data_item_name) << " index " << data_item_index;
               out << " (wanted " << value << ").";
@@ -1607,17 +1619,17 @@ void exit_tn( long int print_database_type )
     }
   }
 
-  if ( check_used==-YES ) check_used_report();
+  if ( ini.check_used==-YES ) check_used_report();
 
   // check_memory / check_memory_usage: report peak memory usage (GB)
-  if ( check_memory==-YES || check_memory_usage==-YES ) {
+  if ( ini.check_memory==-YES || ini.check_memory_usage==-YES ) {
     struct rusage ru;
     if ( getrusage( RUSAGE_SELF, &ru )==0 ) {
-      check_memory_usage_result = (double) ru.ru_maxrss / 1048576.;
-      tn::out() << "Peak memory usage: " << check_memory_usage_result << " GB.\n";
+      ini.check_memory_usage_result = (double) ru.ru_maxrss / 1048576.;
+      tn::out() << "Peak memory usage: " << ini.check_memory_usage_result << " GB.\n";
       tn::out() << flush;
       long int mem_len=1;
-      db_put( CHECK_MEMORY_USAGE_RESULT, 0, &check_memory_usage_result,
+      db_put( CHECK_MEMORY_USAGE_RESULT, 0, &ini.check_memory_usage_result,
         mem_len );
     }
   }
@@ -1644,7 +1656,7 @@ void exit_tn( long int print_database_type )
   db_close();
 
   ofstream out( "tn.log", ios::app );
-  out << "\nCalculation with data file " << data_file << " ready.\n";
+  out << "\nCalculation with data file " << ini.data_file << " ready.\n";
   out.close();
   // control_mesh_rotate (2D to 3D): continue with the generated 3D input
   rotate3d_exec();
@@ -1674,25 +1686,26 @@ static bool max_node_exists( void )
 static void exit_gid_geometry_fill( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=-1, length=0, ldum=0;
   double coord[MDIM], ddum[1], *zero=NULL;
 
-  if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) ) return;
+  if ( ini.nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  if ( nuknwn>0 ) {
-    zero = get_new<double>( nuknwn );
-    array_set( zero, 0., nuknwn );
+  if ( ini.nuknwn>0 ) {
+    zero = get_new<double>( ini.nuknwn );
+    array_set( zero, 0., ini.nuknwn );
   }
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
       array_set( coord, 0., MDIM );
       db_get( NODE, inod, coord, ldum );
-      length = ndim;
+      length = ini.ndim;
       db_put( NODE_START_REFINED, inod, coord, length );
     }
-    if ( nuknwn>0 ) {
-      length = nuknwn;
+    if ( ini.nuknwn>0 ) {
+      length = ini.nuknwn;
       if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
         db_put( NODE_DOF, inod, zero, length );
       if ( !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) )
@@ -1709,11 +1722,12 @@ static void exit_gid_geometry_fill( void )
 static bool exit_gid_geometry_ready( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=-1;
 
   // the dof records are stored at the end of the input reading: a stop
   // while reading the data part has no GiD print
-  if ( nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) )
+  if ( ini.nuknwn>0 && !db_active_index( DOF_LABEL, 0, VERSION_NORMAL ) )
     return false;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
@@ -1721,7 +1735,7 @@ static bool exit_gid_geometry_ready( void )
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
     if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
       return false;
-    if ( nuknwn>0 &&
+    if ( ini.nuknwn>0 &&
          ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ||
            !db_active_index( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ) ) )
       return false;
@@ -1743,8 +1757,9 @@ void exit_gid_error_print( void )
 {
   tn::RunContext *run = tn::active_run();
   if ( run==nullptr ) return;
+  auto &ini = run->init;
   auto &st = run->print;
-  if ( st.print_gid_error_file || !print_gid_error_db_ready || parallel_active ||
+  if ( st.print_gid_error_file || !print_gid_error_db_ready || ini.parallel_active ||
        !max_node_exists() )
     return;
   st.print_gid_error_file = 1;
@@ -1764,6 +1779,7 @@ void exit_gid_error_handler( int status, void * )
 void exit_tn_on_error( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, element_group=0, iarea=0, ldum=0;
 
   if ( strcmp(swit_routine_stack[0],"") ) {
@@ -1795,7 +1811,7 @@ void exit_tn_on_error( void )
     tn::fatal(TN_EXIT_STATUS);
 
   parallel_sys_lock();
-  parallel_active = 0;
+  ini.parallel_active = 0;
   print_database( -1, VERSION_NORMAL, -EVERYTHING );
   // C197: an input check stops before the initialisation creates the
   // start geometry; the GiD print renumbers the nodes and reads

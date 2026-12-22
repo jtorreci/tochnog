@@ -1,8 +1,9 @@
 # Run context shell (P3.1)
 
 `run_context.h` and `run_context.cc` provide `tn::RunContext`. It owns the database, [input state](input_state.md),
-serial/solver/print state and [worker state](worker_state.md); other global state still remains, so this does **not**
-make a second calculation safe.
+[initialization state](init_state.md), serial/solver/print state and [worker state](worker_state.md). P3.3b connects
+all 182 former `initia.cc` file-scope non-`thread_local` variables to `RunContext::init` through function-local
+aliases; other global state still remains, so this does **not** make a second calculation safe.
 
 `tn::RunScope` installs a context in thread-local storage, restoring the previous
 pointer on destruction, including exception unwinding. `tn::current_run()`

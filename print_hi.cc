@@ -64,6 +64,7 @@ static void print_history_line( const char filename[], double time,
 void print_history( long int ival[], long int nval )
 
 {
+  auto &ini = tn::current_run().init;
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, *dof_label=NULL;
   double time_current=0., factor=1.;
@@ -100,10 +101,10 @@ void print_history( long int ival[], long int nval )
     data_item_name = ival[iset*3+0];
     data_item_index = labs(ival[iset*3+1]);
     if ( ival[iset*3+2]<0 ) {
-      array_member(dof_label,ival[iset*3+2],nuknwn,number);
+      array_member(dof_label,ival[iset*3+2],ini.nuknwn,number);
       if ( db_active_index(data_item_name,data_item_index,VERSION_NORMAL) &&
-           db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-        number /= nder;
+           db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+        number /= ini.nder;
     }
     else
       number = ival[iset*3+2];
@@ -147,6 +148,7 @@ void print_history( long int ival[], long int nval )
 void print_history_smooth( long int ival[], long int nval )
 
 {
+  auto &ini = tn::current_run().init;
   long int data_item_name=0, data_item_index=0, iset=0, nset=0,
     number=0, len=0, icontrol=0, swit=0, ldum=0, smooth=1, nsmooth=0,
     *dof_label=NULL;
@@ -205,10 +207,10 @@ void print_history_smooth( long int ival[], long int nval )
     data_item_name = ival[iset*3+0];
     data_item_index = labs(ival[iset*3+1]);
     if ( ival[iset*3+2]<0 ) {
-      array_member(dof_label,ival[iset*3+2],nuknwn,number);
+      array_member(dof_label,ival[iset*3+2],ini.nuknwn,number);
       if ( db_active_index(data_item_name,data_item_index,VERSION_NORMAL) &&
-           db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-        number /= nder;
+           db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+        number /= ini.nder;
     }
     else
       number = ival[iset*3+2];
@@ -427,6 +429,7 @@ static long int print_dof_smooth_apply( long int icontrol, long int /*max_node*/
 void print_dof( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, idim=0, ipuknwn=0, iuknwn=0, nder_=0, nuknwn_=0,
     swit=0, ldum=0, nval=0, seq=0, dof_id=-YES, smooth_active=0;
   long int idum[1], *dof_label=NULL, *dof_scal_vec_mat=NULL,
@@ -459,8 +462,8 @@ void print_dof( long int icontrol, long int task )
   db_highest_index( NODE, inod, VERSION_PRINT );
   long int max_node = inod;
   if ( max_node<0 ) return;
-  nder_ = nder;
-  nuknwn_ = nuknwn;
+  nder_ = ini.nder;
+  nuknwn_ = ini.nuknwn;
 
   dof_label = get_new<long int>(MUKNWN);
   dof_scal_vec_mat = get_new<long int>(MUKNWN);
@@ -501,7 +504,7 @@ void print_dof( long int icontrol, long int task )
     if ( fp==NULL ) return;
     for ( inod=0; inod<=max_node; inod++ ) {
       db_get( NODE, inod, coord, ldum, VERSION_PRINT );
-      for ( idim=0; idim<ndim; idim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
         fprintf( fp, "%.12e ", coord[idim] );
       double value = 0.;
       if      ( icoord>=0 )
@@ -521,7 +524,7 @@ void print_dof( long int icontrol, long int task )
   };
 
   // (jdim, not idim: write_file loops over idim)
-  for ( long int jdim=0; jdim<ndim; jdim++ ) {
+  for ( long int jdim=0; jdim<ini.ndim; jdim++ ) {
     const std::string cname = "coord_" + tn::legacy_long_to_a(jdim);
     write_file( cname.c_str(), jdim, -1 );
   }
@@ -540,7 +543,7 @@ void print_dof( long int icontrol, long int task )
     if ( dof_scal_vec_mat[iuknwn]!=-SCALAR &&
          dof_scal_vec_mat[iuknwn]!=-VECTOR &&
          dof_scal_vec_mat[iuknwn]!=-MATRIX ) continue;
-    if      ( dof_scal_vec_mat[iuknwn]==-VECTOR ) nval = ndim;
+    if      ( dof_scal_vec_mat[iuknwn]==-VECTOR ) nval = ini.ndim;
     else if ( dof_scal_vec_mat[iuknwn]==-MATRIX ) nval = 6;
     for ( long int k=0; k<nval; k++ ) {
       long int indx = iuknwn;

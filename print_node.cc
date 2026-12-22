@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // print_node - control_print_node (manual Professional 6.330) with the
@@ -58,6 +59,7 @@ static double node_angle_degrees( double coord[], double middle[],
 void print_node( long int icontrol, long int ival[], long int nval )
 
 {
+  auto &ini = tn::current_run().init;
   long int data_item=0, inod=0, idim=0, max_node=0, swit=0, ldum=0,
     ipart=0, ifile=0, nfiles=0, i=0, nlist=0, sort_axis=-1,
     angular=0, ang_axis=0, zero=-YES, ngeom=0, in_geometry=0,
@@ -92,9 +94,9 @@ void print_node( long int icontrol, long int ival[], long int nval )
   if ( db_active_index( CONTROL_PRINT_NODE_ANGULAR, icontrol,
        VERSION_NORMAL ) ) {
     long int ang[3], ang_len=0;
-    if ( ndim==1 ) db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
+    if ( ini.ndim==1 ) db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
     db_get( CONTROL_PRINT_NODE_ANGULAR, icontrol, ang, ang_len );
-    if ( ndim==2 ) {
+    if ( ini.ndim==2 ) {
       if ( ang_len!=2 || ang[0]!=-YES || ang[1]!=-YES )
         db_error( CONTROL_PRINT_NODE_ANGULAR, icontrol );
       angular = 1; ang_axis = 0;
@@ -116,7 +118,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
     double md[MDIM];
     long int md_len=0;
     db_get( CONTROL_PRINT_NODE_ANGULAR_MIDDLE, icontrol, md, md_len );
-    if ( ( ndim==2 && md_len!=2 ) || ( ndim==3 && md_len!=3 ) )
+    if ( ( ini.ndim==2 && md_len!=2 ) || ( ini.ndim==3 && md_len!=3 ) )
       db_error( CONTROL_PRINT_NODE_ANGULAR_MIDDLE, icontrol );
     array_move( md, middle, md_len );
   }
@@ -146,8 +148,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
     }
     else {
       if      ( sm==-X ) sort_axis = 0;
-      else if ( sm==-Y && ndim>=2 ) sort_axis = 1;
-      else if ( sm==-Z && ndim==3 ) sort_axis = 2;
+      else if ( sm==-Y && ini.ndim>=2 ) sort_axis = 1;
+      else if ( sm==-Z && ini.ndim==3 ) sort_axis = 2;
       else db_error( CONTROL_PRINT_NODE_SORT, icontrol );
     }
   }
@@ -177,7 +179,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   nfiles = 0;
   if ( nval<2 ) {
     long int np=0, p=0;
-    if      ( data_item==NODE_DOF ) np = nuknwn;
+    if      ( data_item==NODE_DOF ) np = ini.nuknwn;
     else if ( data_item==NODE_DOF_CALCUL ) np = ncalcul;
     else np = db_data_length(data_item);
     for ( p=0; p<np && nfiles<MCALCUL; p++ ) {
@@ -193,7 +195,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
       if ( part<0 ) {
         if ( data_item==NODE_DOF ) {
           long int idx=0;
-          if ( !array_member( dof_label, part, nuknwn, idx ) )
+          if ( !array_member( dof_label, part, ini.nuknwn, idx ) )
             db_error( CONTROL_PRINT_NODE, icontrol );
           base[nfiles] = db_name(labs(part));
           vind[nfiles] = idx;
@@ -316,7 +318,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
       if ( angular )
         fprintf( fp, "%.12e ", node_angle_degrees( coord, middle, ang_axis ) );
       else
-        for ( idim=0; idim<ndim; idim++ ) fprintf( fp, "%.12e ", coord[idim] );
+        for ( idim=0; idim<ini.ndim; idim++ ) fprintf( fp, "%.12e ", coord[idim] );
       if ( db_type(data_item)==INTEGER )
         fprintf( fp, "%ld\n", (long int) value );
       else

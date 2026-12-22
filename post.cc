@@ -60,6 +60,7 @@ long int post_point_locate( long int ipost, long int nodes[], double weight[],
   long int &nnol )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, length=0, ldum=0, inol=0,
     group=-1, coord_key=NODE_START_REFINED, node_type=-NODE_START_REFINED,
     el[1+MNOL];
@@ -85,7 +86,7 @@ long int post_point_locate( long int ipost, long int nodes[], double weight[],
     long int n = length - 1;
     for ( inol=0; inol<n; inol++ ) {
       nodes[inol] = el[1+inol];
-      db_get( coord_key, nodes[inol], &coords[inol*ndim], ldum );
+      db_get( coord_key, nodes[inol], &coords[inol*ini.ndim], ldum );
     }
     if ( point_el( point, coords, weight, el[0], n, eps ) ) {
       nnol = n;
@@ -107,6 +108,7 @@ long int post_point_locate( long int ipost, long int nodes[], double weight[],
 static void post_global_summed( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, element=0, max_element=0, max_node=0, inod=0, group=0,
     ngroup=0, nelement=0, nnode=0, ldum=0, element_empty=-NO, 
     group_count[DATA_ITEM_SIZE];
@@ -155,8 +157,8 @@ static void post_global_summed( void )
       db_put( POST_ELEMENT_MASS_SUMMED, 0, &total_mass, ldum );
     if ( want_gravity ) {
       force_gravity_calculate( gravity );
-      for ( i=0; i<ndim; i++ ) gravity[i] *= total_mass;
-      ldum = ndim;
+      for ( i=0; i<ini.ndim; i++ ) gravity[i] *= total_mass;
+      ldum = ini.ndim;
       db_put( POST_FORCE_GRAVITY_SUMMED, 0, gravity, ldum );
     }
   }
@@ -169,15 +171,15 @@ static void post_global_summed( void )
       nnode++;
       if ( want_dof && db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-        for ( i=0; i<nuknwn && i<DATA_ITEM_SIZE; i++ )
+        for ( i=0; i<ini.nuknwn && i<DATA_ITEM_SIZE; i++ )
           dof_sum[i] += node_dof[i];
       }
     }
     ldum = 1;
     if ( want_node )
       db_put( POST_NODE_SUMMED, 0, &nnode, ldum );
-    if ( want_dof && nuknwn>0 ) {
-      ldum = nuknwn<DATA_ITEM_SIZE ? nuknwn : DATA_ITEM_SIZE;
+    if ( want_dof && ini.nuknwn>0 ) {
+      ldum = ini.nuknwn<DATA_ITEM_SIZE ? ini.nuknwn : DATA_ITEM_SIZE;
       db_put( POST_NODE_DOF_SUMMED, 0, dof_sum, ldum );
     }
   }
@@ -332,6 +334,7 @@ static void post_count_data_volume( void )
 void post( long int task )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.post;
   long int i=0, j=0, n=0, ipost=0, max_post=0,
     post_line_moment=0, post_line_operat=0, ldum=0, 
@@ -344,7 +347,7 @@ void post( long int task )
     post_line_dof[MUKNWN], post_quadrilateral_dof[MUKNWN], 
     line_middle[MDIM];
 
-  if ( nuknwn>0 ) {
+  if ( ini.nuknwn>0 ) {
 
     // -post_force_edge_summed (manual Professional 6.936): total force
     // following from the -force_edge records, integrated over the edges.
@@ -357,8 +360,8 @@ void post( long int task )
     db_max_index( POST_POINT, max_post, VERSION_NORMAL, GET );
     for( ipost=0; ipost<=max_post; ipost++ ) {
       if ( db_active_index( POST_POINT, ipost, VERSION_NORMAL ) ) {
-        db_get( POST_POINT, ipost, post_point, ldum );
-        array_set( post_point_dof, 0., nuknwn );
+        db_get( POST_POINT, ipost, ini.post_point, ldum );
+        array_set( ini.post_point_dof, 0., ini.nuknwn );
         post_point_search_default();
         db_get_if_exists( POST_POINT_ELEMENT_GROUP, ipost, &st.post_point_search_group,
           ldum );
@@ -370,19 +373,19 @@ void post( long int task )
           st.post_point_search_coord = NODE_START_REFINED;
         else
           db_error( POST_POINT_NODE_TYPE, ipost );
-        post_found = 0; st.post_found_element = LONG_MAX;
+        ini.post_found = 0; st.post_found_element = LONG_MAX;
         parallel_sys_routine( &parallel_post_point );
-        if ( post_found ) {
-          db_put( POST_POINT_DOF, ipost, post_point_dof, 
-            nuknwn );
+        if ( ini.post_found ) {
+          db_put( POST_POINT_DOF, ipost, ini.post_point_dof, 
+            ini.nuknwn );
           // let the post point follow the material particle,
           // using the interpolated velocity field
-          if ( post_point_move==-YES && materi_velocity ) {
+          if ( post_point_move==-YES && ini.materi_velocity ) {
             if ( db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW ) ||
                  db_get_if_exists( DTIME, 0, &dtime, ldum ) ) {
-              for ( i=0; i<ndim; i++ )
-                post_point[i] += post_point_dof[vel_indx+i*nder]*dtime;
-              db_put( POST_POINT, ipost, post_point, ndim );
+              for ( i=0; i<ini.ndim; i++ )
+                ini.post_point[i] += ini.post_point_dof[ini.vel_indx+i*ini.nder]*dtime;
+              db_put( POST_POINT, ipost, ini.post_point, ini.ndim );
             }
           }
         }
@@ -398,10 +401,10 @@ void post( long int task )
           db_get( POST_LINE_MOMENT, ipost, &post_line_moment, ldum );
         else
           post_line_moment = -NO;
-        array_add( &post_line[0], &post_line[ndim], line_middle, ndim );
-        array_multiply( line_middle, line_middle, 0.5, ndim );
-        array_subtract( &post_line[0], &post_line[ndim], vec0, ndim );
-        line_size = array_size( vec0, ndim );
+        array_add( &post_line[0], &post_line[ini.ndim], line_middle, ini.ndim );
+        array_multiply( line_middle, line_middle, 0.5, ini.ndim );
+        array_subtract( &post_line[0], &post_line[ini.ndim], vec0, ini.ndim );
+        line_size = array_size( vec0, ini.ndim );
         if ( db_active_index( POST_LINE_N, ipost, VERSION_NORMAL ) )
           db_get( POST_LINE_N, ipost, &n, ldum );
         else
@@ -426,21 +429,21 @@ void post( long int task )
               weight_xi[i] = 1./n;
             }
           }
-          array_set( post_line_dof, 0., nuknwn );
+          array_set( post_line_dof, 0., ini.nuknwn );
           total_weight = 0.;
           for ( i=0; i<n; i++ ) {
             h0 = (1.-xi[i])/2.; h1 = (1.+xi[i])/2.;
-            array_set( post_point, 0., ndim );
-            array_multiply( &post_line[0*ndim], vec0, h0, ndim );
-            array_multiply( &post_line[1*ndim], vec1, h1, ndim );
-            array_add( vec0, vec1, post_point, ndim );
-            post_found = 0; st.post_found_element = LONG_MAX;
+            array_set( ini.post_point, 0., ini.ndim );
+            array_multiply( &post_line[0*ini.ndim], vec0, h0, ini.ndim );
+            array_multiply( &post_line[1*ini.ndim], vec1, h1, ini.ndim );
+            array_add( vec0, vec1, ini.post_point, ini.ndim );
+            ini.post_found = 0; st.post_found_element = LONG_MAX;
             parallel_sys_routine( &parallel_post_point );
-            if ( post_found ) {
+            if ( ini.post_found ) {
               if ( post_line_moment==-YES )
-                array_multiply( post_point_dof, post_point_dof,
+                array_multiply( ini.post_point_dof, ini.post_point_dof,
                   (weight_xi[i]*line_size)*(xi[i]*line_size/2.), 
-                  nuknwn );
+                  ini.nuknwn );
               else {
                 if      ( post_line_operat==-AVERAGE )
                   tmp = segment_size;
@@ -451,13 +454,13 @@ void post( long int task )
                   else
                     tmp = segment_size;
                 }
-                array_multiply( post_point_dof, post_point_dof, tmp, nuknwn );
+                array_multiply( ini.post_point_dof, ini.post_point_dof, tmp, ini.nuknwn );
               }
-              array_add( post_point_dof, post_line_dof, post_line_dof, nuknwn);
+              array_add( ini.post_point_dof, post_line_dof, post_line_dof, ini.nuknwn);
             }
           }
           db_put( POST_LINE_DOF, ipost, post_line_dof, 
-            nuknwn );
+            ini.nuknwn );
           delete[] xi;
           delete[] weight_xi;
         }
@@ -491,30 +494,30 @@ void post( long int task )
               weight_eta[i] = 1./n;
             }
           }
-          array_set( post_quadrilateral_dof, 0., nuknwn ); total_weight = 0.;
+          array_set( post_quadrilateral_dof, 0., ini.nuknwn ); total_weight = 0.;
           for ( i=0; i<n; i++ ) {
             for ( j=0; j<n; j++ ) {
               h0 = (1.-xi[i])*(1.-eta[j])/4.; 
               h1 = (1.+xi[i])*(1.-eta[j])/4.;
               h2 = (1.-xi[i])*(1.+eta[j])/4.;
               h3 = (1.+xi[i])*(1.+eta[j])/4.;
-              array_set( post_point, 0., ndim );
-              array_multiply( &post_quadrilateral[0*ndim], vec0, h0, ndim );
-              array_multiply( &post_quadrilateral[1*ndim], vec1, h1, ndim );
-              array_multiply( &post_quadrilateral[2*ndim], vec2, h2, ndim );
-              array_multiply( &post_quadrilateral[3*ndim], vec3, h3, ndim );
-              array_add( vec0, post_point, post_point, ndim );
-              array_add( vec1, post_point, post_point, ndim );
-              array_add( vec2, post_point, post_point, ndim );
-              array_add( vec3, post_point, post_point, ndim );
-              post_found = 0; st.post_found_element = LONG_MAX;
+              array_set( ini.post_point, 0., ini.ndim );
+              array_multiply( &post_quadrilateral[0*ini.ndim], vec0, h0, ini.ndim );
+              array_multiply( &post_quadrilateral[1*ini.ndim], vec1, h1, ini.ndim );
+              array_multiply( &post_quadrilateral[2*ini.ndim], vec2, h2, ini.ndim );
+              array_multiply( &post_quadrilateral[3*ini.ndim], vec3, h3, ini.ndim );
+              array_add( vec0, ini.post_point, ini.post_point, ini.ndim );
+              array_add( vec1, ini.post_point, ini.post_point, ini.ndim );
+              array_add( vec2, ini.post_point, ini.post_point, ini.ndim );
+              array_add( vec3, ini.post_point, ini.post_point, ini.ndim );
+              ini.post_found = 0; st.post_found_element = LONG_MAX;
               parallel_sys_routine( &parallel_post_point );
-              if ( post_found ) {
+              if ( ini.post_found ) {
                 total_weight += weight_xi[i] * weight_eta[j];
-                array_multiply( post_point_dof, post_point_dof, 
-                  weight_xi[i]*weight_eta[j], nuknwn );
-                array_add( post_point_dof, post_quadrilateral_dof,
-                  post_quadrilateral_dof, nuknwn );
+                array_multiply( ini.post_point_dof, ini.post_point_dof, 
+                  weight_xi[i]*weight_eta[j], ini.nuknwn );
+                array_add( ini.post_point_dof, post_quadrilateral_dof,
+                  post_quadrilateral_dof, ini.nuknwn );
               }
             }
           }
@@ -523,9 +526,9 @@ void post( long int task )
           delete[] eta;
           delete[] weight_eta;
           if ( total_weight ) array_multiply( post_quadrilateral_dof, 
-            post_quadrilateral_dof, 1./total_weight, nuknwn );
+            post_quadrilateral_dof, 1./total_weight, ini.nuknwn );
           db_put( POST_QUADRILATERAL_DOF, ipost, post_quadrilateral_dof, 
-            nuknwn );
+            ini.nuknwn );
         }
       }
     }
@@ -535,48 +538,48 @@ void post( long int task )
   db_max_index( POST_NODE, max_post, VERSION_NORMAL, GET );
   for( ipost=0; ipost<=max_post; ipost++ ) {
     if ( db_active_index( POST_NODE, ipost, VERSION_NORMAL ) ) {
-      db_get( POST_NODE, ipost, post_node, ldum );
+      db_get( POST_NODE, ipost, ini.post_node, ldum );
 // C54 (F4 T6f LOW queue Q4): the run-time record name is read into a
       // DOUBLE buffer with a 1-value integer dummy; an INTEGER record would
       // overflow the dummy, so it is an input error.
-      if ( db_type(post_node[0])!=DOUBLE_PRECISION ) {
-        pri( "Error: a DOUBLE PRECISION data item is required here, not the INTEGER item", db_name(post_node[0]) );
+      if ( db_type(ini.post_node[0])!=DOUBLE_PRECISION ) {
+        pri( "Error: a DOUBLE PRECISION data item is required here, not the INTEGER item", db_name(ini.post_node[0]) );
         db_error( POST_NODE, ipost );
       }
       // C213: the moment of node_rhside needs the velocity unknowns
-      if ( post_node[0]==-NODE_RHSIDE && post_node[1]==-MOMENT &&
-           !materi_velocity ) {
+      if ( ini.post_node[0]==-NODE_RHSIDE && ini.post_node[1]==-MOMENT &&
+           !ini.materi_velocity ) {
         pri( "Error: post_node -node_rhside -moment needs materi_velocity." );
         db_error( POST_NODE, ipost );
       }
-      npost_node = 0;
-      post_node_result.clear();
+      ini.npost_node = 0;
+      ini.post_node_result.clear();
       // a node range -ra .. -ra (manual 6.947, C175): mark its nodes
-      if ( post_node[2]==-RA ) {
+      if ( ini.post_node[2]==-RA ) {
         long int max_node_range=-1, range_len=0, range_length=0;
         std::vector<long int> range_list;
         db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
         st.post_node_in_range.assign( max_node_range+2, 0L );
-        range_expand( &post_node[2], range_list, range_len, range_length );
+        range_expand( &ini.post_node[2], range_list, range_len, range_length );
         for ( long int ir=0; ir<range_length; ir++ )
           if ( range_list[ir]>=0 && range_list[ir]<=max_node_range )
             st.post_node_in_range[range_list[ir]] = 1;
       }
       parallel_sys_routine( &parallel_post_node );
       st.post_node_in_range.clear();
-      if ( npost_node>0 ) {
-        if      ( post_node[1]==-AVERAGE )
-          array_multiply( post_node_result.data(), post_node_result.data(),
-            1./npost_node, post_node_length );
-        else if ( post_node[1]!=-SUM && post_node[1]!=-MOMENT )
+      if ( ini.npost_node>0 ) {
+        if      ( ini.post_node[1]==-AVERAGE )
+          array_multiply( ini.post_node_result.data(), ini.post_node_result.data(),
+            1./ini.npost_node, ini.post_node_length );
+        else if ( ini.post_node[1]!=-SUM && ini.post_node[1]!=-MOMENT )
           db_error( POST_NODE, ipost );
           // post_node_factor (6.946), default 1
         double post_node_factor = 1.;
         db_get_if_exists( POST_NODE_FACTOR, ipost, &post_node_factor, ldum );
-        array_multiply( post_node_result.data(), post_node_result.data(),
-          post_node_factor, post_node_length );
-        db_put( POST_NODE_RESULT, ipost, post_node_result.data(),
-          post_node_length );
+        array_multiply( ini.post_node_result.data(), ini.post_node_result.data(),
+          post_node_factor, ini.post_node_length );
+        db_put( POST_NODE_RESULT, ipost, ini.post_node_result.data(),
+          ini.post_node_length );
       }
     }
   }
@@ -592,6 +595,7 @@ void post( long int task )
 void parallel_post_point( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.post;
   long int element=0, length=0, max_element=0, name=0, inol=0, nnol=0, 
     inod=0, iloop=0, nloop=0, ithread=0, ldum=0, el[1+MNOL], nodes[MNOL],
@@ -617,26 +621,26 @@ void parallel_post_point( void )
         name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
         for ( inol=0; inol<nnol; inol++ ) {
           inod = nodes[inol];
-          db_get( st.post_point_search_coord, inod, &coords[inol*ndim], ldum );
+          db_get( st.post_point_search_coord, inod, &coords[inol*ini.ndim], ldum );
         }
-        if ( point_el( post_point, coords, weight, name, nnol,
+        if ( point_el( ini.post_point, coords, weight, name, nnol,
              st.post_point_search_eps ) ) {
           parallel_sys_lock();
           if ( element>st.post_found_element ) {
             parallel_sys_unlock();
             continue;
           }
-          post_found = 1;
+          ini.post_found = 1;
           st.post_found_element = element;
-          array_set( post_point_dof, 0., nuknwn );
+          array_set( ini.post_point_dof, 0., ini.nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
             if ( db_active_index( NODE_DOF, inod, VERSION_NEW ) )
               db_get( NODE_DOF, inod, tmp_node_dof, ldum, VERSION_NEW );
             else
               db_get( NODE_DOF, inod, tmp_node_dof, ldum );
-            array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], nuknwn );
-            array_add( tmp_node_dof, post_point_dof, post_point_dof, nuknwn );
+            array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], ini.nuknwn );
+            array_add( tmp_node_dof, ini.post_point_dof, ini.post_point_dof, ini.nuknwn );
           }
           parallel_sys_unlock();
         }
@@ -650,6 +654,7 @@ void parallel_post_point( void )
 void parallel_post_node( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.post;
   long int inod=0, max_node=0, iloop=0, nloop=0, found=0,
     ithread=0, length=0, *next_of_loop=NULL;
@@ -664,25 +669,25 @@ void parallel_post_node( void )
         inod = next_of_loop[iloop];
         if ( inod>max_node )
           goto after_loop;
-        else if ( db_active_index( post_node[0], inod, VERSION_NORMAL ) ) {
-          if      ( post_node[2]>0 )
-            found = inod==post_node[2];
-          else if ( post_node[2]==-RA )
+        else if ( db_active_index( ini.post_node[0], inod, VERSION_NORMAL ) ) {
+          if      ( ini.post_node[2]>0 )
+            found = inod==ini.post_node[2];
+          else if ( ini.post_node[2]==-RA )
             found = !st.post_node_in_range.empty() && st.post_node_in_range[inod];
-          else if ( post_node[2]==-ALL )
+          else if ( ini.post_node[2]==-ALL )
             found = 1;
           else
-            geometry( inod, ddum, &post_node[2], found, rdum, ddum, rdum,
+            geometry( inod, ddum, &ini.post_node[2], found, rdum, ddum, rdum,
               ddum, NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
           if ( found ) {
-            std::vector<double> work = db_get_vec<double>( post_node[0], inod );
+            std::vector<double> work = db_get_vec<double>( ini.post_node[0], inod );
             length = work.size();
             parallel_sys_lock();
-            npost_node++;
-            if ( post_node[0]==-NODE_RHSIDE && post_node[1]==-MOMENT ) {
-              post_node_length = MDIM;
-              if ( (long int) post_node_result.size()<post_node_length )
-                post_node_result.resize( post_node_length, 0. );
+            ini.npost_node++;
+            if ( ini.post_node[0]==-NODE_RHSIDE && ini.post_node[1]==-MOMENT ) {
+              ini.post_node_length = MDIM;
+              if ( (long int) ini.post_node_result.size()<ini.post_node_length )
+                ini.post_node_result.resize( ini.post_node_length, 0. );
               coord = db_dbl( NODE, inod, VERSION_NORMAL );
               // C213: node_rhside holds one value per principal unknown
               // (npuknwn), so the force components start at the principal
@@ -690,24 +695,24 @@ void parallel_post_node( void )
               // is the node_dof offset and read past the force with
               // derivatives, and work[-1] without velocities (refused in
               // post_node before the loop)
-              const long int fvel = vel_indx/nder;
-              if ( ndim>=3 ) {
-                post_node_result[1] -= work[fvel+2] * coord[0];
-                post_node_result[0] += work[fvel+2] * coord[1];
-                post_node_result[1] += work[fvel+0] * coord[2];
-                post_node_result[0] -= work[fvel+1] * coord[2];
+              const long int fvel = ini.vel_indx/ini.nder;
+              if ( ini.ndim>=3 ) {
+                ini.post_node_result[1] -= work[fvel+2] * coord[0];
+                ini.post_node_result[0] += work[fvel+2] * coord[1];
+                ini.post_node_result[1] += work[fvel+0] * coord[2];
+                ini.post_node_result[0] -= work[fvel+1] * coord[2];
               }
-              if ( ndim>=2 ) {
-                post_node_result[2] += work[fvel+1] * coord[0];
-                post_node_result[2] -= work[fvel+0] * coord[1];
+              if ( ini.ndim>=2 ) {
+                ini.post_node_result[2] += work[fvel+1] * coord[0];
+                ini.post_node_result[2] -= work[fvel+0] * coord[1];
               }
             }
             else {
-              post_node_length = length;
-              if ( (long int) post_node_result.size()<post_node_length )
-                post_node_result.resize( post_node_length, 0. );
-              array_add( work.data(), post_node_result.data(),
-                post_node_result.data(), post_node_length );
+              ini.post_node_length = length;
+              if ( (long int) ini.post_node_result.size()<ini.post_node_length )
+                ini.post_node_result.resize( ini.post_node_length, 0. );
+              array_add( work.data(), ini.post_node_result.data(),
+                ini.post_node_result.data(), ini.post_node_length );
             }
             parallel_sys_unlock();
           }
@@ -742,10 +747,11 @@ void parallel_post_node( void )
 void node_rhside_recovered_absolute( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, ldum=0,
     dof_type[MUKNWN];
 
-  if ( !materi_stress || stres_indx<0 || !stress_recovery_absolute ) return;
+  if ( !ini.materi_stress || ini.stres_indx<0 || !stress_recovery_absolute ) return;
   if ( !db_get_if_exists( DOF_TYPE, 0, dof_type, ldum ) ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -755,10 +761,10 @@ void node_rhside_recovered_absolute( void )
     double *node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
     double *node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
     double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-    double denominator = node_lhside[stres_indx/nder];
+    double denominator = node_lhside[ini.stres_indx/ini.nder];
     if ( denominator==0. ) continue;
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
       long int t = dof_type[iuknwn];
       if ( t==-MATERI_STRAIN_TOTAL || t==-MATERI_STRAIN_ELASTI ||
            t==-MATERI_STRAIN_PLASTI || t==-MATERI_PLASTI_F ||
@@ -789,6 +795,7 @@ void node_rhside_recovered_absolute( void )
 void post_node_rhside_fixed_free( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int ipuknwn=0, iuknwn=0, inod=0, max_node=0, length=0, 
     length_unknowntypes=0, number=0, ldum=0, 
     node_bounded[MPUKNWN], dof_principal[MUKNWN], dof_type[MUKNWN],
@@ -798,19 +805,19 @@ void post_node_rhside_fixed_free( void )
     post_node_rhside_fixed[MPUKNWN], abs_fixed[MPUKNWN], abs_free[MPUKNWN],
     *node_rhside=NULL;
 
-  if ( npuknwn>0 ) {
-    array_set( post_node_rhside_fixed, 0., npuknwn );
-    array_set( post_node_rhside_free, 0., npuknwn );
-    array_set( abs_fixed, 0., npuknwn );
-    array_set( abs_free, 0., npuknwn );
-    array_set( nfixed, 0, npuknwn );
-    array_set( nfree, 0, npuknwn );
+  if ( ini.npuknwn>0 ) {
+    array_set( post_node_rhside_fixed, 0., ini.npuknwn );
+    array_set( post_node_rhside_free, 0., ini.npuknwn );
+    array_set( abs_fixed, 0., ini.npuknwn );
+    array_set( abs_free, 0., ini.npuknwn );
+    array_set( nfixed, 0, ini.npuknwn );
+    array_set( nfree, 0, ini.npuknwn );
     db_highest_index( NODE_RHSIDE, max_node, VERSION_NORMAL );
     db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
     db_get( DOF_TYPE, 0, dof_type, ldum );
     std::vector<long int> unknowntypes =
       db_get_vec_if_exists<long int>( POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES, 0 );
-    if ( unknowntypes.empty() && materi_velocity ) {
+    if ( unknowntypes.empty() && ini.materi_velocity ) {
       // manual 6.951 (= Professional 02-08-2026): without the record and
       // with materi_velocity initialised only the velocity dofs count
       unknowntypes.push_back( -MATERI_VELOCITY );
@@ -823,10 +830,10 @@ void post_node_rhside_fixed_free( void )
     for ( inod=0; inod<=max_node; inod++ ) {
 	    if ( db_active_index( NODE_RHSIDE, inod, VERSION_NORMAL ) ) {
         node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
-        array_set( node_bounded, 0, npuknwn );
+        array_set( node_bounded, 0, ini.npuknwn );
         db_get_if_exists( NODE_BOUNDED, inod, node_bounded, ldum );
-        for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-          iuknwn = ipuknwn*nder;
+        for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+          iuknwn = ipuknwn*ini.nder;
           if ( dof_principal[iuknwn]>=0 ) {
             tmp = node_rhside[ipuknwn];
             if ( node_bounded[ipuknwn] ) {
@@ -844,11 +851,11 @@ void post_node_rhside_fixed_free( void )
       }
     }
     db_put( POST_NODE_RHSIDE_FIXED, 0, post_node_rhside_fixed, 
-      npuknwn );
+      ini.npuknwn );
     db_put( POST_NODE_RHSIDE_FREE, 0, post_node_rhside_free, 
-      npuknwn );
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
+      ini.npuknwn );
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
       if ( dof_principal[iuknwn]<0 ) continue;
       if ( length_unknowntypes>0 &&
            !array_member(unknowntypes.data(),dof_type[iuknwn],
@@ -871,6 +878,7 @@ void post_node_rhside_fixed_free( void )
 void post_global( void )
 
 {
+  auto &ini = tn::current_run().init;
     long int ipost=0, npost=0, post_type=0, element=0, max_element=0,
     max_node=0, length=0, global_elements=0, global_nodes=0,
     global_unknown_number=0, element_empty=0, inod=0, ipuknwn=0, iuknwn=0,
@@ -916,17 +924,17 @@ void post_global( void )
         }
         if ( max_node>=0 ) {
             db_get_if_exists( DOF_PRINCIPAL, 0, dof_principal, ldum );
-            array_set( global_unknown_sum, 0., nuknwn );
-            array_set( global_unknown_max, -EPS_LARGE, nuknwn );
-            array_set( global_unknown_min, +EPS_LARGE, nuknwn );
+            array_set( global_unknown_sum, 0., ini.nuknwn );
+            array_set( global_unknown_max, -EPS_LARGE, ini.nuknwn );
+            array_set( global_unknown_min, +EPS_LARGE, ini.nuknwn );
             for ( inod=0; inod<=max_node; inod++ ) {
                 if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
                     global_nodes++;
-                    array_set( node_bounded, 0, npuknwn );
+                    array_set( node_bounded, 0, ini.npuknwn );
                     db_get_if_exists( NODE_BOUNDED, inod, node_bounded, ldum );
                     db_get( NODE_DOF, inod, node_dof, ldum );
-                    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-                        iuknwn = ipuknwn*nder;
+                    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+                        iuknwn = ipuknwn*ini.nder;
                         if ( dof_principal[iuknwn]>=0 ) {
                             if ( !node_bounded[ipuknwn] ) global_unknown_number++;
                         }
@@ -938,7 +946,7 @@ void post_global( void )
                         /* calculate extreme values for derivatives */
                         { /* LOCAL_BLOCK */
                             int j;
-                            for(j=0; j<nder; j++) {
+                            for(j=0; j<ini.nder; j++) {
                                 if ( node_dof[iuknwn+j]>global_unknown_max[iuknwn+j] )
                                     global_unknown_max[iuknwn+j] = node_dof[iuknwn+j];
                                 if ( node_dof[iuknwn+j]<global_unknown_min[iuknwn+j] )
@@ -951,7 +959,7 @@ void post_global( void )
         }
         for ( ipost=0; ipost<npost; ipost++ ) {
             post_type = post_global[ipost];
-            length = nuknwn;
+            length = ini.nuknwn;
             if ( post_type==-GLOBAL_UNKNOWN_AVERAGE && global_nodes>0 ) {
                 array_multiply( global_unknown_sum, global_unknown_average,
                                1./global_nodes, length );
@@ -1023,6 +1031,7 @@ static long int post_fee_border_hex27[] =
 void post_force_edge_summed_calculate( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, inod=0, inol=0, iside=0, nside=0, nnol_side=0,
     inol_side=0, ind=0, imax=0, element=0, max_element=0, length=0,
     ldum=0, nnod=0, nnol=0, name=0, requested=0, found=0, swit=0,
@@ -1182,17 +1191,17 @@ void post_force_edge_summed_calculate( void )
         // edge/face measure of the side (same quadrature as area())
         ar = 0.;
         array_set( w, 0., MNOL );
-        if ( ndim==2 ) {
+        if ( ini.ndim==2 ) {
           double *c0 = db_dbl( NODE, nodes[sides[iside*nnol_side+0]],
             VERSION_NORMAL );
           double *c1 = db_dbl( NODE, nodes[sides[iside*nnol_side+nnol_side-1]],
             VERSION_NORMAL );
-          for ( i=0; i<ndim; i++ ) vec[i] = c1[i] - c0[i];
-          ar = array_size( vec, ndim );
+          for ( i=0; i<ini.ndim; i++ ) vec[i] = c1[i] - c0[i];
+          ar = array_size( vec, ini.ndim );
           integration_lobatto( nnol_side, iso_l, w );
         }
         else {
-          assert( ndim==3 );
+          assert( ini.ndim==3 );
           if ( name==-TET4 ) {
             double *c0 = db_dbl( NODE, nodes[sides[iside*3+0]], VERSION_NORMAL );
             double *c1 = db_dbl( NODE, nodes[sides[iside*3+1]], VERSION_NORMAL );
@@ -1242,7 +1251,7 @@ void post_force_edge_summed_calculate( void )
                 if ( en[i]==inol ) ok_en = 1;
             if ( !ok_en ) continue;
           }
-          db_get( NODE, inod, coord, ndim );
+          db_get( NODE, inod, coord, ini.ndim );
           node_factor = 1.;
           if ( db_active_index( FORCE_ELEMENT_EDGE_NODE_FACTOR, ind,
               VERSION_NORMAL ) ) {
@@ -1258,11 +1267,11 @@ void post_force_edge_summed_calculate( void )
           // principal unknowns (the same loop as the area() assembly)
           long int iprinc = 0;
           double nf = w[inol_side] * ar * load * factor * node_factor;
-          for ( long int ipuknwn=0; ipuknwn<npuknwn && iprinc<length;
+          for ( long int ipuknwn=0; ipuknwn<ini.npuknwn && iprinc<length;
               ipuknwn++ ) {
-            long int iuknwn = ipuknwn*nder;
+            long int iuknwn = ipuknwn*ini.nder;
             if ( dof_principal[iuknwn]>=0 ) {
-              if ( iprinc<ndim ) total[iprinc] += nf * values[iprinc];
+              if ( iprinc<ini.ndim ) total[iprinc] += nf * values[iprinc];
               iprinc++;
             }
           }
@@ -1271,7 +1280,7 @@ void post_force_edge_summed_calculate( void )
       }
     }
   }
-  length = ndim;
+  length = ini.ndim;
   db_put( POST_FORCE_EDGE_SUMMED, 0, total, length );
 
   if ( swit ) pri( "Out function POST_FORCE_EDGE_SUMMED_CALCULATE" );
@@ -1280,6 +1289,7 @@ void post_force_edge_summed_calculate( void )
 void post_integrate( void )
  
 {
+  auto &ini = tn::current_run().init;
   long int ipost=0, max_post=0, data_item_name=0, data_item_index=0, 
     data_item_number=0, length=0, number=0, ldum=0, 
     post_integrate[3], dof_label[MUKNWN];
@@ -1304,9 +1314,9 @@ void post_integrate( void )
       }
       if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
         if ( data_item_number<0 ) {
-          array_member(dof_label,data_item_number,nuknwn,number);
-          if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn )
-            data_item_number = number / nder;
+          array_member(dof_label,data_item_number,ini.nuknwn,number);
+          if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn )
+            data_item_number = number / ini.nder;
         }
         post_integrate_result = 0.;
         db_get_if_exists( POST_INTEGRATE_RESULT, ipost, &post_integrate_result, ldum );

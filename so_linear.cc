@@ -80,16 +80,17 @@ class BandLuSolver : public LinearSolver {
     return 0;
   }
   long int solve( double *b ) {
+    auto &ini = tn::current_run().init;
     integer n = n_, kl = kl_, ku = ku_, ldmat = ldmat_, nrhs = 1, info = 0;
     tn::out() << "number of equations/size of matrix= " << n << endl;
     // check_solver: warn if diagonal terms are smaller than eps
-    if ( check_solver_eps>0. ) {
+    if ( ini.check_solver_eps>0. ) {
       long int idiag=0;
       for ( idiag=0; idiag<n; idiag++ ) {
-        if ( scalar_dabs( mat_[kl+ku + idiag*ldmat] )<check_solver_eps ) {
+        if ( scalar_dabs( mat_[kl+ku + idiag*ldmat] )<ini.check_solver_eps ) {
           tn::out() << "Warning: small diagonal term in equation " << idiag+1
                << " (" << mat_[kl+ku+idiag*ldmat] << " < eps="
-               << check_solver_eps << ").\n";
+               << ini.check_solver_eps << ").\n";
           tn::out() << "This normally indicates a problem in the input file.\n";
         }
       }
@@ -807,7 +808,8 @@ class BicgSolver : public LinearSolver {
   long int assembled() const { return 0; }
   long int cuthill_mckee() const { return 0; }
   long int solve( double *b ) {
-    assert( b==solve_b );
+    auto &ini = tn::current_run().init;
+    assert( b==ini.solve_b );
     (void) b;
     return solve_iterative_bicg( );
   }

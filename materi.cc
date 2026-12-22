@@ -38,25 +38,26 @@ static long int sri_centroid_derivatives( long int name, long int nnol,
   double coord_c[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, idim=0, jdim=0;
   double p[MNOL*MDIM], jac[MDIM*MDIM], invjac[MDIM*MDIM];
 
   for ( inol=0; inol<nnol; inol++ ) {
     // quad4: dN/dxi = xi_i/4 ; hex8: dN/dxi = xi_i/8 (i.e. xi_i/nnol)
-    p[inol*ndim+0] = ( (inol%2) ? 1. : -1. ) / (double) nnol;
-    p[inol*ndim+1] = ( ((inol/2)%2) ? 1. : -1. ) / (double) nnol;
-    if ( ndim==3 ) p[inol*ndim+2] = ( (inol/4) ? 1. : -1. ) / (double) nnol;
+    p[inol*ini.ndim+0] = ( (inol%2) ? 1. : -1. ) / (double) nnol;
+    p[inol*ini.ndim+1] = ( ((inol/2)%2) ? 1. : -1. ) / (double) nnol;
+    if ( ini.ndim==3 ) p[inol*ini.ndim+2] = ( (inol/4) ? 1. : -1. ) / (double) nnol;
   }
   array_set( jac, 0., MDIM*MDIM );
-  for ( idim=0; idim<ndim; idim++ ) coord_c[idim] = 0.;
+  for ( idim=0; idim<ini.ndim; idim++ ) coord_c[idim] = 0.;
   for ( inol=0; inol<nnol; inol++ ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      for ( jdim=0; jdim<ndim; jdim++ )
-        jac[idim*ndim+jdim] += p[inol*ndim+idim] * old_coord[inol*ndim+jdim];
-      coord_c[idim] += old_coord[inol*ndim+idim] / (double) nnol;
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      for ( jdim=0; jdim<ini.ndim; jdim++ )
+        jac[idim*ini.ndim+jdim] += p[inol*ini.ndim+idim] * old_coord[inol*ini.ndim+jdim];
+      coord_c[idim] += old_coord[inol*ini.ndim+idim] / (double) nnol;
     }
   }
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     detj_c = jac[0]*jac[3] - jac[1]*jac[2];
     if ( scalar_dabs(detj_c)<TINY ) return 0;
     invjac[0] =  jac[3]/detj_c; invjac[1] = -jac[1]/detj_c;
@@ -70,10 +71,10 @@ static long int sri_centroid_derivatives( long int name, long int nnol,
          !matrix_inverse( jac, invjac, detj_c, 3 ) ) return 0;
   }
   for ( inol=0; inol<nnol; inol++ ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      dndx[inol*ndim+idim] = 0.;
-      for ( jdim=0; jdim<ndim; jdim++ )
-        dndx[inol*ndim+idim] += invjac[idim*ndim+jdim] * p[inol*ndim+jdim];
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      dndx[inol*ini.ndim+idim] = 0.;
+      for ( jdim=0; jdim<ini.ndim; jdim++ )
+        dndx[inol*ini.ndim+idim] += invjac[idim*ini.ndim+jdim] * p[inol*ini.ndim+jdim];
     }
   }
   return 1;
@@ -139,6 +140,7 @@ static double materi_pore_pressure_nodal( long int nnol, long int nodes[],
   double new_coord[], double new_dof[], double h[], long int &any_level )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, level_source=0;
   double pres=0., total=0., stat=0., loc=0.;
 
@@ -146,8 +148,8 @@ static double materi_pore_pressure_nodal( long int nnol, long int nodes[],
   for ( inol=0; inol<nnol; inol++ ) {
     total = stat = loc = 0.;
     level_source = 0;
-    groundflow_phreatic_coord( nodes[inol], &new_coord[inol*ndim],
-      &new_dof[inol*nuknwn], total, stat, loc, &level_source );
+    groundflow_phreatic_coord( nodes[inol], &new_coord[inol*ini.ndim],
+      &new_dof[inol*ini.nuknwn], total, stat, loc, &level_source );
     if ( level_source==1 ) any_level = 1;
     pres += h[inol] * total;
   }
@@ -166,6 +168,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   double tendon_element_rhside[])
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.materi;
   long int i=0, j=0, idim=0, jdim=0, kdim=0, recovery_birth=-1,
     strain_recovery_birth=-1,
@@ -219,7 +222,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   if ( swit ) pri( "In routine MATERI." );
 
   n = nnol*MDIM*nnol*MDIM +
-    nnol*ndim*nnol*ndim + nnol*ndim +
+    nnol*ini.ndim*nnol*ini.ndim + nnol*ini.ndim +
     MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
     MDIM*MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
     MDIM*MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
@@ -227,20 +230,20 @@ void materi( long int element, long int gr, long int name, long int nnol,
     MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
     MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
     MDIM*MDIM + MDIM*MDIM +
-    materi_maxwell_stress*MDIM*MDIM + materi_maxwell_stress*MDIM*MDIM +
-    materi_maxwell_stress*MDIM*MDIM + materi_maxwell_stress*MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
-    nuknwn + nuknwn + MSTRAIN*MSTRAIN + MSTRAIN*MSTRAIN +
+    ini.materi_maxwell_stress*MDIM*MDIM + ini.materi_maxwell_stress*MDIM*MDIM +
+    ini.materi_maxwell_stress*MDIM*MDIM + ini.materi_maxwell_stress*MDIM*MDIM + MDIM*MDIM + MDIM*MDIM +
+    ini.nuknwn + ini.nuknwn + MSTRAIN*MSTRAIN + MSTRAIN*MSTRAIN +
     MSTRAIN*MSTRAIN + MSTRAIN*MSTRAIN +
-    nnol*MDIM*nnol*MDIM + nnol*ndim*nnol*ndim + nnol*ndim + MDIM*MDIM +
-    nnol*ndim*nnol*ndim + nnol*ndim;
+    nnol*MDIM*nnol*MDIM + nnol*ini.ndim*nnol*ini.ndim + nnol*ini.ndim + MDIM*MDIM +
+    nnol*ini.ndim*nnol*ini.ndim + nnol*ini.ndim;
   dbl_array = get_new<double>(n);
   assert( indx<=n );
  
   indx = 0;
   work = &dbl_array[indx]; indx += nnol*MDIM*nnol*MDIM;
-  stiffness_shear = &dbl_array[indx]; indx += nnol*ndim*nnol*ndim;
-  b_shear = &dbl_array[indx]; indx += nnol*ndim;
-  force = &dbl_array[indx]; indx += nnol*ndim;
+  stiffness_shear = &dbl_array[indx]; indx += nnol*ini.ndim*nnol*ini.ndim;
+  b_shear = &dbl_array[indx]; indx += nnol*ini.ndim;
+  force = &dbl_array[indx]; indx += nnol*ini.ndim;
   force_gravity = &dbl_array[indx]; indx += MDIM;
   old_deften = &dbl_array[indx]; indx += MDIM*MDIM;
   new_deften = &dbl_array[indx]; indx += MDIM*MDIM;
@@ -267,23 +270,23 @@ void materi( long int element, long int gr, long int name, long int nnol,
   rotated_new_epi = &dbl_array[indx]; indx += MDIM*MDIM;
   rotated_old_rho = &dbl_array[indx]; indx += MDIM*MDIM;
   rotated_new_rho = &dbl_array[indx]; indx += MDIM*MDIM;
-  rotated_old_msig = &dbl_array[indx]; indx += materi_maxwell_stress*MDIM*MDIM;
-  rotated_new_msig = &dbl_array[indx]; indx += materi_maxwell_stress*MDIM*MDIM;
-  old_msig = &dbl_array[indx]; indx += materi_maxwell_stress*MDIM*MDIM;
-  new_msig = &dbl_array[indx]; indx += materi_maxwell_stress*MDIM*MDIM;
+  rotated_old_msig = &dbl_array[indx]; indx += ini.materi_maxwell_stress*MDIM*MDIM;
+  rotated_new_msig = &dbl_array[indx]; indx += ini.materi_maxwell_stress*MDIM*MDIM;
+  old_msig = &dbl_array[indx]; indx += ini.materi_maxwell_stress*MDIM*MDIM;
+  new_msig = &dbl_array[indx]; indx += ini.materi_maxwell_stress*MDIM*MDIM;
   old_rho = &dbl_array[indx]; indx += MDIM*MDIM;
   new_rho = &dbl_array[indx]; indx += MDIM*MDIM;
   old_epi = &dbl_array[indx]; indx += MDIM*MDIM;
   new_epi = &dbl_array[indx]; indx += MDIM*MDIM;
-  old_hisv = &dbl_array[indx]; indx += nuknwn;
-  new_hisv = &dbl_array[indx]; indx += nuknwn;
+  old_hisv = &dbl_array[indx]; indx += ini.nuknwn;
+  new_hisv = &dbl_array[indx]; indx += ini.nuknwn;
   ddsdde = &dbl_array[indx]; indx += MSTRAIN*MSTRAIN;
   ddsdde_tendon = &dbl_array[indx]; indx += MSTRAIN*MSTRAIN;
   ddsdde_total = &dbl_array[indx]; indx += MSTRAIN*MSTRAIN;
   sigvec = &dbl_array[indx]; indx += MSTRAIN*MSTRAIN;
   work = &dbl_array[indx]; indx += nnol*MDIM*nnol*MDIM;
-  stiffness = &dbl_array[indx]; indx += nnol*ndim*nnol*ndim;
-  force = &dbl_array[indx]; indx += nnol*ndim;
+  stiffness = &dbl_array[indx]; indx += nnol*ini.ndim*nnol*ini.ndim;
+  force = &dbl_array[indx]; indx += nnol*ini.ndim;
   new_sig_nonrot = &dbl_array[indx]; indx += MDIM*MDIM;
   assert( indx<=n );
 
@@ -298,9 +301,9 @@ void materi( long int element, long int gr, long int name, long int nnol,
   array_set( new_sig_nonrot, 0., MDIM*MDIM );
   array_set( old_rho, 0., MDIM*MDIM );
   array_set( old_deften, 0., MDIM*MDIM );
-  array_set( old_hisv, 0., nuknwn );
-  array_set( new_hisv, 0., nuknwn );
-  array_set( old_msig, 0., materi_maxwell_stress*MDIM*MDIM );
+  array_set( old_hisv, 0., ini.nuknwn );
+  array_set( new_hisv, 0., ini.nuknwn );
+  array_set( old_msig, 0., ini.materi_maxwell_stress*MDIM*MDIM );
 
   db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
   get_group_data( GROUP_MATERI_DAMPING, gr, element, new_unknowns, 
@@ -321,7 +324,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // auxiliary pass explicitly, so it uses this same operator.
   disp_primary_factor = materi_dynamic_effective( NULL );
   if ( disp_primary_reference==-YES ||
-       ( materi_velocity && materi_displacement &&
+       ( ini.materi_velocity && ini.materi_displacement &&
          disp_primary_factor>=0. && disp_primary_factor<1. ) ) {
     memory = -TOTAL_LINEAR;
   }
@@ -358,7 +361,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   if ( sri==-YES ) sri_req |= SRI_SHEAR;
   if ( sri==-VOLUMETRIC ) sri_req |= SRI_VOLUMETRIC;
   if ( sri==-LAMBDA ) sri_req |= SRI_LAMBDA;
-  if ( sri_req && materi_stress && sri_on!=sri_req && !st.sri_warning_done ) {
+  if ( sri_req && ini.materi_stress && sri_on!=sri_req && !st.sri_warning_done ) {
     if ( sri==-YES )
       pri( "Warning: group_element_selective_reduced_integration ignored: "
         "only linear elastic 2D quad4 / 3D hex8 groups are supported (no "
@@ -377,18 +380,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // active (reduced stiffness) but without gravity until activation.
   activation_factor = mesh_activate_gravity_factor( element, gr, nnol, nodes,
     &activation_stiff );
-  for ( idim=0; idim<ndim; idim++ )
+  for ( idim=0; idim<ini.ndim; idim++ )
     force_gravity[idim] *= activation_factor;
   // force_gravity_geometry (manual 6.499): elements outside get none
   if ( !force_gravity_element_inside( element ) )
-    array_set( force_gravity, 0., ndim );
+    array_set( force_gravity, 0., ini.ndim );
 
-  if ( condif_temperature ) {
+  if ( ini.condif_temperature ) {
     get_group_data( GROUP_MATERI_EXPANSION_VOLUME, gr, element, new_unknowns, 
       &materi_expansion_volume, ldum, GET_IF_EXISTS );
     get_group_data( GROUP_MATERI_EXPANSION_LINEAR, gr, element, new_unknowns, 
       &materi_expansion_linear, ldum, GET_IF_EXISTS );
-    temp = new_unknowns[temp_indx];
+    temp = new_unknowns[ini.temp_indx];
     dens = (1.-materi_expansion_volume*temp) * dens;
   }
 
@@ -396,50 +399,50 @@ void materi( long int element, long int gr, long int name, long int nnol,
   for ( idim=0; idim<MDIM; idim++ ) {
     for ( jdim=0; jdim<MDIM; jdim++ ) {
       indx = idim*MDIM + jdim;
-      if ( materi_stress ) {
-       tmp = old_unknowns[stres_indx+stress_indx(idim,jdim)*nder];
+      if ( ini.materi_stress ) {
+       tmp = old_unknowns[ini.stres_indx+stress_indx(idim,jdim)*ini.nder];
        old_sig[indx] = tmp;
        new_sig[indx] = tmp;
       }
-      if ( materi_strain_elasti ) old_epe[indx] =
-        old_unknowns[epe_indx+stress_indx(idim,jdim)*nder];
-      if ( materi_strain_total ) old_ept[indx] = 
-        old_unknowns[ept_indx+stress_indx(idim,jdim)*nder];
+      if ( ini.materi_strain_elasti ) old_epe[indx] =
+        old_unknowns[ini.epe_indx+stress_indx(idim,jdim)*ini.nder];
+      if ( ini.materi_strain_total ) old_ept[indx] = 
+        old_unknowns[ini.ept_indx+stress_indx(idim,jdim)*ini.nder];
       // C68d: the chain loop must not overwrite indx, which the
       // rho / epi / epp reads below still use (two or more chains read
       // the wrong slots and overran these 9-entry arrays).
-      for ( m=0; m<materi_maxwell_stress; m++ ) {
-        old_msig[m*MDIM*MDIM+indx] = old_unknowns[mstres_indx+
-          (m*6+stress_indx(idim,jdim))*nder];
+      for ( m=0; m<ini.materi_maxwell_stress; m++ ) {
+        old_msig[m*MDIM*MDIM+indx] = old_unknowns[ini.mstres_indx+
+          (m*6+stress_indx(idim,jdim))*ini.nder];
       }
-      if ( materi_plasti_rho ) old_rho[indx] =
-        old_unknowns[rho_indx+stress_indx(idim,jdim)*nder];
-      if ( materi_strain_intergranular ) old_epi[indx] =
-        old_unknowns[epi_indx+stress_indx(idim,jdim)*nder];
-      if ( materi_strain_plasti ) old_epp[indx] =
-        old_unknowns[epp_indx+stress_indx(idim,jdim)*nder];
+      if ( ini.materi_plasti_rho ) old_rho[indx] =
+        old_unknowns[ini.rho_indx+stress_indx(idim,jdim)*ini.nder];
+      if ( ini.materi_strain_intergranular ) old_epi[indx] =
+        old_unknowns[ini.epi_indx+stress_indx(idim,jdim)*ini.nder];
+      if ( ini.materi_strain_plasti ) old_epp[indx] =
+        old_unknowns[ini.epp_indx+stress_indx(idim,jdim)*ini.nder];
     }
   }
 
-  if ( materi_history_variables ) {
-    for ( i=0; i<materi_history_variables; i++ ) {
-      iuknwn = hisv_indx + i;
+  if ( ini.materi_history_variables ) {
+    for ( i=0; i<ini.materi_history_variables; i++ ) {
+      iuknwn = ini.hisv_indx + i;
       old_hisv[i] = old_unknowns[iuknwn];
       new_hisv[i] = new_unknowns[iuknwn];
     }
   }
-  if ( materi_plasti_kappa ) {
-    iuknwn = kap_indx;
+  if ( ini.materi_plasti_kappa ) {
+    iuknwn = ini.kap_indx;
     old_kappa = old_unknowns[iuknwn];
     new_kappa = new_unknowns[iuknwn];
   }
-  if ( materi_plasti_kappa_shear ) {
-    iuknwn = kapsh_indx;
+  if ( ini.materi_plasti_kappa_shear ) {
+    iuknwn = ini.kapsh_indx;
     old_kapsh = old_unknowns[iuknwn];
     new_kapsh = new_unknowns[iuknwn];
   }
-  if ( materi_plasti_cap1_history ) {
-    iuknwn = cap1_indx;
+  if ( ini.materi_plasti_cap1_history ) {
+    iuknwn = ini.cap1_indx;
     // C68b: the stored c1his is <= 0 (Professional 02-08-2026), the
     // initial value is read sign-insensitive; the update works on the
     // positive pc = |c1his|.
@@ -447,8 +450,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     old_cap1pc = scalar_dabs( old_unknowns[iuknwn] );
     new_cap1pc = scalar_dabs( new_unknowns[iuknwn] );
   }
-  if ( materi_damage ) {
-    iuknwn = dam_indx;
+  if ( ini.materi_damage ) {
+    iuknwn = ini.dam_indx;
     old_damage = old_unknowns[iuknwn];
     new_damage = new_unknowns[iuknwn];
   }
@@ -469,7 +472,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // damage data, and that stress is stored as the effective one.
   array_set( old_sig_eff, 0., MDIM*MDIM );
   array_set( new_sig_eff, 0., MDIM*MDIM );
-  if ( materi_damage && materi_stress && ipoint<MPOINT ) {
+  if ( ini.materi_damage && ini.materi_stress && ipoint<MPOINT ) {
     dam_eff = 1;
     array_move( old_sig, old_sig_eff, MDIM*MDIM );
     dam_eff_len = 0;
@@ -490,20 +493,20 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // stress too
     array_move( old_sig_eff, new_sig, MDIM*MDIM );
   }
-  if ( materi_plasti_f ) {
-    iuknwn = f_indx;
+  if ( ini.materi_plasti_f ) {
+    iuknwn = ini.f_indx;
     old_f = old_unknowns[iuknwn];
   }
-  if ( materi_plasti_incremental_substeps ) {
-    iuknwn = substeps_indx;
+  if ( ini.materi_plasti_incremental_substeps ) {
+    iuknwn = ini.substeps_indx;
     old_substeps = old_unknowns[iuknwn];
   }
-  if ( materi_plasti_softvar_nonlocal ) {
-    iuknwn = svnonloc_indx;
+  if ( ini.materi_plasti_softvar_nonlocal ) {
+    iuknwn = ini.svnonloc_indx;
     softvar_nonl = new_unknowns[iuknwn];
   }
-  if ( materi_plasti_softvar_local ) {
-    iuknwn = svloc_indx;
+  if ( ini.materi_plasti_softvar_local ) {
+    iuknwn = ini.svloc_indx;
     softvar_l = new_unknowns[iuknwn];
   }
   
@@ -564,12 +567,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // stiffness (drained + 1/C, measured on undrained2 of the corpus:
   // sigma = E*eps + eps/C balances the applied force).
   undr_active = 0;
-  if ( !find_local_softvar &&
+  if ( !ini.find_local_softvar &&
        db_active_index( GROUP_MATERI_UNDRAINED_CAPACITY, gr,
          VERSION_NORMAL ) ) {
     undr_C = db_dbl( GROUP_MATERI_UNDRAINED_CAPACITY, gr,
       VERSION_NORMAL )[0];
-    if ( undr_C>0. && materi_stress ) {
+    if ( undr_C>0. && ini.materi_stress ) {
       db_get( ICONTROL, 0, &undr_icontrol, ldum );
       db_get_if_exists( CONTROL_MATERI_UNDRAINED_APPLY, undr_icontrol, &undr_apply, ldum );
       if ( undr_apply!=-NO ) {
@@ -612,7 +615,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
       pri ("Probably too large distortions." );
       exit_tn_on_error();
     }                     
-    if ( materi_stress ) {
+    if ( ini.materi_stress ) {
       if ( memory==-TOTAL_PIOLA ) {
         if ( !matrix_inverse( old_deften, inv_deften, rdum, MDIM ) ) {
           pri ("Error detected for element ", element );
@@ -626,16 +629,16 @@ void materi( long int element, long int gr, long int name, long int nnol,
       else
         matrix_abat( inv_rot, old_sig, rotated_old_sig, work, MDIM );
     }
-    if ( materi_plasti_rho ) {
+    if ( ini.materi_plasti_rho ) {
       matrix_abat( inv_rot, old_rho, rotated_old_rho, work, MDIM );
       if ( swit ) pri( "rotated_old_rho", rotated_old_rho, MDIM, MDIM );
     }
-    if ( materi_strain_intergranular ) {
+    if ( ini.materi_strain_intergranular ) {
       matrix_abat( inv_rot, old_epi, rotated_old_epi, work, MDIM );
       if ( swit ) pri( "rotated_old_epi", rotated_old_epi, MDIM, MDIM );
     }
-    if ( materi_maxwell_stress ) {
-      for ( m=0; m<materi_maxwell_stress; m++ ) {
+    if ( ini.materi_maxwell_stress ) {
+      for ( m=0; m<ini.materi_maxwell_stress; m++ ) {
         indx = m*MDIM*MDIM;
         matrix_abat( inv_rot, &old_msig[indx], &rotated_old_msig[indx], work, MDIM );
       }
@@ -644,14 +647,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
   else if ( memory==-UPDATED || memory==-TOTAL_LINEAR ||
       memory==-UPDATED_WITHOUT_ROTATION || memory==-UPDATED_LINEAR ||
       memory==-UPDATED_AREA || memory==-UPDATED_JAUMANN ) {
-    if ( materi_stress )
+    if ( ini.materi_stress )
       array_move( old_sig, rotated_old_sig, MDIM*MDIM );
-    if ( materi_plasti_rho ) 
+    if ( ini.materi_plasti_rho ) 
       array_move( old_rho, rotated_old_rho, MDIM*MDIM );
-    if ( materi_strain_intergranular ) 
+    if ( ini.materi_strain_intergranular ) 
       array_move( old_epi, rotated_old_epi, MDIM*MDIM );
-    if ( materi_maxwell_stress )
-      array_move( old_msig, rotated_old_msig, materi_maxwell_stress*MDIM*MDIM );
+    if ( ini.materi_maxwell_stress )
+      array_move( old_msig, rotated_old_msig, ini.materi_maxwell_stress*MDIM*MDIM );
   }
   else {
     array_set( rotated_old_sig, 0., MDIM*MDIM );
@@ -671,11 +674,11 @@ void materi( long int element, long int gr, long int name, long int nnol,
       array_move( old_sig_eff, rotated_old_sig, MDIM*MDIM );
   }
   if ( swit ) {
-    if ( materi_stress ) pri( "rotated_old_sig", rotated_old_sig, MDIM, MDIM );
+    if ( ini.materi_stress ) pri( "rotated_old_sig", rotated_old_sig, MDIM, MDIM );
   }
 
     // set stress, strain
-  if ( materi_stress ) {
+  if ( ini.materi_stress ) {
     // direct-normal planes (group_materi_plasti_*_direct_normal[_automatic]),
     // one per law (manual Professional 6.727/6.739; verified against the
     // Professional 02-08-2026: the tension and the Mohr-Coulomb laws cut
@@ -695,12 +698,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
       GROUP_MATERI_PLASTI_TENSION_DIRECT_NORMAL_AUTOMATIC, ten_normal );
       // ISA state (hypoplas.cc): the new values start from the old ones, a
       // group without the ISA extension keeps them unchanged
-    if ( materi_strain_isa_c ) {
-      for ( i=0; i<6; i++ ) new_unknowns[isac_indx+i*nder] =
-        old_unknowns[isac_indx+i*nder];
+    if ( ini.materi_strain_isa_c ) {
+      for ( i=0; i<6; i++ ) new_unknowns[ini.isac_indx+i*ini.nder] =
+        old_unknowns[ini.isac_indx+i*ini.nder];
     }
-    if ( materi_strain_isa_eacc ) new_unknowns[isaeacc_indx] =
-      old_unknowns[isaeacc_indx];
+    if ( ini.materi_strain_isa_eacc ) new_unknowns[ini.isaeacc_indx] =
+      old_unknowns[ini.isaeacc_indx];
     // hshis: set_stress() raises it in a hardsoil group only
     set_stress( element, gr, plasti_on_boundary, coord_ip,
       old_unknowns, new_unknowns,
@@ -751,19 +754,19 @@ void materi( long int element, long int gr, long int name, long int nnol,
     if ( swit ) pri( "ddsdde_total", ddsdde_total, MSTRAIN, MSTRAIN );
   }
 
-  if(find_local_softvar) {
+  if(ini.find_local_softvar) {
   for ( inol=0; inol<nnol; inol++ ) {
     if ( scalar_dabs(h[inol])>EPS_H ) {
-     if ( materi_plasti_softvar_nonlocal && materi_plasti_softvar_local ) {
+     if ( ini.materi_plasti_softvar_nonlocal && ini.materi_plasti_softvar_local ) {
        		//added for options_element_dof
-       if(options_element_dof==-YES) new_unknowns[svloc_indx/nder] = softvar_l;
+       if(ini.options_element_dof==-YES) new_unknowns[ini.svloc_indx/ini.nder] = softvar_l;
      }
     }
    }
   }
 
   //Not used when searching for local values of softening variable 
-  if(!find_local_softvar) {
+  if(!ini.find_local_softvar) {
 
   array_move( new_sig, new_sig_nonrot, MDIM*MDIM );
     // rotate to new configuration
@@ -781,7 +784,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
       assert( memory==-TOTAL || memory==-TOTAL_PIOLA );
       array_move( new_rot, rot, MDIM*MDIM );
     }
-    if ( materi_stress ) {
+    if ( ini.materi_stress ) {
       if (  memory==-TOTAL_PIOLA ) {
         matrix_abat( new_deften, new_sig, rotated_new_sig, work, MDIM );
         J = matrix_determinant( new_deften, MDIM );
@@ -798,20 +801,20 @@ void materi( long int element, long int gr, long int name, long int nnol,
       array_move( rotated_new_sig, new_sig, MDIM*MDIM );
       if ( swit ) pri( "new_sig", new_sig, MDIM, MDIM );
     }
-    if ( materi_plasti_rho ) {
+    if ( ini.materi_plasti_rho ) {
       matrix_abat( rot, new_rho, rotated_new_rho, work, MDIM );
       array_move( rotated_new_rho, new_rho, MDIM*MDIM );
     }
-    if ( materi_strain_intergranular ) {
+    if ( ini.materi_strain_intergranular ) {
       matrix_abat( rot, new_epi, rotated_new_epi, work, MDIM );
       array_move( rotated_new_epi, new_epi, MDIM*MDIM );
     }
-    if ( materi_maxwell_stress ) {
-      for ( m=0; m<materi_maxwell_stress; m++ ) {
+    if ( ini.materi_maxwell_stress ) {
+      for ( m=0; m<ini.materi_maxwell_stress; m++ ) {
         indx = m*MDIM*MDIM;
         matrix_abat( rot, &new_msig[indx], &rotated_new_msig[indx], work, MDIM );
       }
-      array_move( rotated_new_msig, new_msig, materi_maxwell_stress*MDIM*MDIM );
+      array_move( rotated_new_msig, new_msig, ini.materi_maxwell_stress*MDIM*MDIM );
     }
     if ( dam_eff ) {
       if ( memory==-TOTAL_PIOLA ) {
@@ -846,18 +849,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
   }
 
     // forces on nodes
-  if ( materi_stress ) {
+  if ( ini.materi_stress ) {
     array_move( new_sig, total_new_sig, MDIM*MDIM );
     // only groups with -groundflow in group_type carry the pore pressure
     // (GF-PORE-PRESSURE-GROUPS, manual Professional 2.4, Professional
     // 02-08-2026: a -materi group next to groundflow groups gets none)
-    if ( groundflow_pressure && group_type_has_groundflow( gr ) ) {
+    if ( ini.groundflow_pressure && group_type_has_groundflow( gr ) ) {
       double gpf = 1.;
       db_get_if_exists( GROUNDFLOW_PRESSURE_FACTOR, 0, &gpf, ldum );
       // group_time_fill (manual 6.770): the total pressure is scaled
       // with the filling factor like the density (Professional 02-08-2026)
       gpf *= group_time_fill_factor( gr );
-      new_pres = new_unknowns[pres_indx];
+      new_pres = new_unknowns[ini.pres_indx];
       // The pore pressure acting on the skeleton is the TOTAL pressure
       // p_total = h - rho*g*z of groundflow_phreatic_coord (capped to
       // groundflow_total_pressure_limit): the pres dof is the head h
@@ -883,9 +886,9 @@ void materi( long int element, long int gr, long int name, long int nnol,
         db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens_water, ldum );
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=0; jdim<MDIM; jdim++ ) {
-            if ( materi_strain_plasti )
+            if ( ini.materi_strain_plasti )
               epp_t[idim*MDIM+jdim] =
-                new_unknowns[epp_indx+stress_indx(idim,jdim)*nder];
+                new_unknowns[ini.epp_indx+stress_indx(idim,jdim)*ini.nder];
             else
               epp_t[idim*MDIM+jdim] = 0.;
           }
@@ -896,7 +899,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
         if ( epp_princ[2] > tmp ) tmp = epp_princ[2];
         if ( tmp > gptt[0] ) {
           double static_pres =
-            force_gravity[ndim-1] * dens_water * ( gptt[1] - coord_ip[ndim-1] );
+            force_gravity[ini.ndim-1] * dens_water * ( gptt[1] - coord_ip[ini.ndim-1] );
           if ( scalar_dabs(static_pres) > scalar_dabs(new_pres) ) new_pres = static_pres;
         }
       }
@@ -1060,15 +1063,15 @@ void materi( long int element, long int gr, long int name, long int nnol,
         if ( sri_centroid_derivatives( name, nnol, old_coord, sri_bdiv,
              sri_detj_vol, sri_coord_center ) ) {
           for ( jnol=0; jnol<nnol; jnol++ )
-            for ( jdim=0; jdim<ndim; jdim++ )
-              theta_c += sri_bdiv[jnol*ndim+jdim] *
-                new_dof[jnol*nuknwn + vel_indx + jdim*nder];
+            for ( jdim=0; jdim<ini.ndim; jdim++ )
+              theta_c += sri_bdiv[jnol*ini.ndim+jdim] *
+                new_dof[jnol*ini.nuknwn + ini.vel_indx + jdim*ini.nder];
           theta_c *= dtime;
           sri_volfac_vol = 1.;
           volume_factor( gr, sri_coord_center, sri_volfac_vol );
         }
         else {
-          array_set( sri_bdiv, 0., nnol*ndim );
+          array_set( sri_bdiv, 0., nnol*ini.ndim );
           sri_detj_vol = 0.;
         }
         for ( a=0; a<3; a++ ) {
@@ -1105,11 +1108,11 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
       }
     }
-    matrix_atb( new_b, sigvec, force, MSTRAIN, nnol*ndim, 1 );
-    matrix_atba( new_b, ddsdde_total, stiffness, work, MSTRAIN, nnol*ndim );
+    matrix_atb( new_b, sigvec, force, MSTRAIN, nnol*ini.ndim, 1 );
+    matrix_atba( new_b, ddsdde_total, stiffness, work, MSTRAIN, nnol*ini.ndim );
     if ( swit ) {
-      pri( "force", force, nnol*ndim );
-      pri( "stiffness", stiffness, nnol*ndim, nnol*ndim );
+      pri( "force", force, nnol*ini.ndim );
+      pri( "stiffness", stiffness, nnol*ini.ndim, nnol*ini.ndim );
       pri( "sigvec", sigvec, MSTRAIN );
     }
     if ( sri_on ) {
@@ -1130,7 +1133,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // The 1x1 / 1x1x1 Gauss weight on [-1,1]^2 / [-1,1]^3 is 4 / 8.
       if ( !( sri_on & SRI_SHEAR ) ) {
         // C80.1 -volumetric: no reduced shear stiffness
-        array_set( stiffness_shear, 0., nnol*ndim*nnol*ndim );
+        array_set( stiffness_shear, 0., nnol*ini.ndim*nnol*ini.ndim );
       }
       else if ( name==-QUAD4 ) {
         double jac[4], invjac[4], dnxi[4], dnet[4], detj_center=0.;
@@ -1138,37 +1141,37 @@ void materi( long int element, long int gr, long int name, long int nnol,
           dnxi[inol] = 0.25 * ( (inol%2) ? 1. : -1. );
           dnet[inol] = 0.25 * ( (inol/2) ? 1. : -1. );
         }
-        for ( idim=0; idim<ndim; idim++ ) sri_coord_center[idim] = 0.;
+        for ( idim=0; idim<ini.ndim; idim++ ) sri_coord_center[idim] = 0.;
         array_set( jac, 0., 4 );
         for ( inol=0; inol<nnol; inol++ ) {
-          jac[0] += dnxi[inol] * old_coord[inol*ndim+0];
-          jac[1] += dnxi[inol] * old_coord[inol*ndim+1];
-          jac[2] += dnet[inol] * old_coord[inol*ndim+0];
-          jac[3] += dnet[inol] * old_coord[inol*ndim+1];
-          for ( idim=0; idim<ndim; idim++ )
-            sri_coord_center[idim] += 0.25 * old_coord[inol*ndim+idim];
+          jac[0] += dnxi[inol] * old_coord[inol*ini.ndim+0];
+          jac[1] += dnxi[inol] * old_coord[inol*ini.ndim+1];
+          jac[2] += dnet[inol] * old_coord[inol*ini.ndim+0];
+          jac[3] += dnet[inol] * old_coord[inol*ini.ndim+1];
+          for ( idim=0; idim<ini.ndim; idim++ )
+            sri_coord_center[idim] += 0.25 * old_coord[inol*ini.ndim+idim];
         }
         detj_center = jac[0]*jac[3] - jac[1]*jac[2];
         if ( scalar_dabs(detj_center)<TINY ) {
-          array_set( stiffness_shear, 0., nnol*ndim*nnol*ndim );
+          array_set( stiffness_shear, 0., nnol*ini.ndim*nnol*ini.ndim );
         }
         else {
           invjac[0] =  jac[3]/detj_center; invjac[1] = -jac[1]/detj_center;
           invjac[2] = -jac[2]/detj_center; invjac[3] =  jac[0]/detj_center;
           for ( inol=0; inol<nnol; inol++ ) {
             // dN/dy and dN/dx at the centroid
-            b_shear[inol*ndim+0] = invjac[2]*dnxi[inol] + invjac[3]*dnet[inol];
-            b_shear[inol*ndim+1] = invjac[0]*dnxi[inol] + invjac[1]*dnet[inol];
+            b_shear[inol*ini.ndim+0] = invjac[2]*dnxi[inol] + invjac[3]*dnet[inol];
+            b_shear[inol*ini.ndim+1] = invjac[0]*dnxi[inol] + invjac[1]*dnet[inol];
           }
           sri_volfac = 1.;
           volume_factor( gr, sri_coord_center, sri_volfac );
           sri_detj_weight = 4. * detj_center;
-          for ( i=0; i<nnol*ndim; i++ )
-            for ( j=0; j<nnol*ndim; j++ )
-              stiffness_shear[i*nnol*ndim+j] = sri_g * sri_volfac *
+          for ( i=0; i<nnol*ini.ndim; i++ )
+            for ( j=0; j<nnol*ini.ndim; j++ )
+              stiffness_shear[i*nnol*ini.ndim+j] = sri_g * sri_volfac *
                 sri_detj_weight * b_shear[i] * b_shear[j];
         }
-        if ( swit ) pri( "stiffness_shear", stiffness_shear, nnol*ndim, nnol*ndim );
+        if ( swit ) pri( "stiffness_shear", stiffness_shear, nnol*ini.ndim, nnol*ini.ndim );
       }
       else {
         assert( name==-HEX8 );
@@ -1187,27 +1190,27 @@ void materi( long int element, long int gr, long int name, long int nnol,
           dnet[inol] = 0.125 * ( 2.*((inol/2)%2) - 1. );
           dnzt[inol] = 0.125 * ( 2.*(inol/4) - 1. );
         }
-        for ( idim=0; idim<ndim; idim++ ) sri_coord_center[idim] = 0.;
+        for ( idim=0; idim<ini.ndim; idim++ ) sri_coord_center[idim] = 0.;
         array_set( jac3, 0., 9 );
         for ( inol=0; inol<nnol; inol++ ) {
-          jac3[0] += dnxi[inol]*old_coord[inol*ndim+0];
-          jac3[1] += dnxi[inol]*old_coord[inol*ndim+1];
-          jac3[2] += dnxi[inol]*old_coord[inol*ndim+2];
-          jac3[3] += dnet[inol]*old_coord[inol*ndim+0];
-          jac3[4] += dnet[inol]*old_coord[inol*ndim+1];
-          jac3[5] += dnet[inol]*old_coord[inol*ndim+2];
-          jac3[6] += dnzt[inol]*old_coord[inol*ndim+0];
-          jac3[7] += dnzt[inol]*old_coord[inol*ndim+1];
-          jac3[8] += dnzt[inol]*old_coord[inol*ndim+2];
-          for ( idim=0; idim<ndim; idim++ )
-            sri_coord_center[idim] += 0.125 * old_coord[inol*ndim+idim];
+          jac3[0] += dnxi[inol]*old_coord[inol*ini.ndim+0];
+          jac3[1] += dnxi[inol]*old_coord[inol*ini.ndim+1];
+          jac3[2] += dnxi[inol]*old_coord[inol*ini.ndim+2];
+          jac3[3] += dnet[inol]*old_coord[inol*ini.ndim+0];
+          jac3[4] += dnet[inol]*old_coord[inol*ini.ndim+1];
+          jac3[5] += dnet[inol]*old_coord[inol*ini.ndim+2];
+          jac3[6] += dnzt[inol]*old_coord[inol*ini.ndim+0];
+          jac3[7] += dnzt[inol]*old_coord[inol*ini.ndim+1];
+          jac3[8] += dnzt[inol]*old_coord[inol*ini.ndim+2];
+          for ( idim=0; idim<ini.ndim; idim++ )
+            sri_coord_center[idim] += 0.125 * old_coord[inol*ini.ndim+idim];
         }
         detj_center = jac3[0]*( jac3[4]*jac3[8] - jac3[5]*jac3[7] )
                     - jac3[1]*( jac3[3]*jac3[8] - jac3[5]*jac3[6] )
                     + jac3[2]*( jac3[3]*jac3[7] - jac3[4]*jac3[6] );
         if ( scalar_dabs(detj_center)<TINY ||
              !matrix_inverse( jac3, invjac3, detj_center, 3 ) ) {
-          array_set( stiffness_shear, 0., nnol*ndim*nnol*ndim );
+          array_set( stiffness_shear, 0., nnol*ini.ndim*nnol*ini.ndim );
         }
         else {
           for ( inol=0; inol<nnol; inol++ ) {
@@ -1227,27 +1230,27 @@ void materi( long int element, long int gr, long int name, long int nnol,
           sri_volfac = 1.;
           volume_factor( gr, sri_coord_center, sri_volfac );
           sri_detj_weight = 8. * detj_center;
-          for ( i=0; i<nnol*ndim; i++ )
-            for ( j=0; j<nnol*ndim; j++ )
-              stiffness_shear[i*nnol*ndim+j] = sri_volfac *
+          for ( i=0; i<nnol*ini.ndim; i++ )
+            for ( j=0; j<nnol*ini.ndim; j++ )
+              stiffness_shear[i*nnol*ini.ndim+j] = sri_volfac *
                 sri_detj_weight * ( sri_g *b_xy[i]*b_xy[j] +
                   sri_g2*b_xz[i]*b_xz[j] + sri_g3*b_yz[i]*b_yz[j] );
         }
-        if ( swit ) pri( "stiffness_shear", stiffness_shear, nnol*ndim, nnol*ndim );
+        if ( swit ) pri( "stiffness_shear", stiffness_shear, nnol*ini.ndim, nnol*ini.ndim );
       }
       if ( sri_on & ( SRI_VOLUMETRIC | SRI_LAMBDA ) ) {
         // C80.1: the reduced volumetric stiffness (C80.2 -lambda: the
         // lambda*m*m^T part, sri_kappa = lambda), 1 point at the
         // centroid, joins the reduced shear stiffness; the momentum
         // matrix and the D-c feedback below use their sum.
-        double w_c = ( ndim==2 ? 4. : 8. ) * sri_detj_vol *
+        double w_c = ( ini.ndim==2 ? 4. : 8. ) * sri_detj_vol *
           sri_volfac_vol * sri_kappa;
-        for ( i=0; i<nnol*ndim; i++ )
-          for ( j=0; j<nnol*ndim; j++ )
-            stiffness_shear[i*nnol*ndim+j] += w_c * sri_bdiv[i] *
+        for ( i=0; i<nnol*ini.ndim; i++ )
+          for ( j=0; j<nnol*ini.ndim; j++ )
+            stiffness_shear[i*nnol*ini.ndim+j] += w_c * sri_bdiv[i] *
               sri_bdiv[j];
-        if ( swit ) pri( "stiffness_reduced", stiffness_shear, nnol*ndim,
-          nnol*ndim );
+        if ( swit ) pri( "stiffness_reduced", stiffness_shear, nnol*ini.ndim,
+          nnol*ini.ndim );
       }
     }
   }
@@ -1264,28 +1267,28 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // gravity/stiffness assembly is skipped so the pass contributes ONLY the
     // stress recovery entries below.
     if ( !stress_recovery_post_pass ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      ipuknwn = vel_indx/nder+idim;
-      indx = inol*npuknwn + ipuknwn;
-      indxi = inol*npuknwn + ipuknwn;
-      iuknwn = vel_indx + idim*nder;
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      ipuknwn = ini.vel_indx/ini.nder+idim;
+      indx = inol*ini.npuknwn + ipuknwn;
+      indxi = inol*ini.npuknwn + ipuknwn;
+      iuknwn = ini.vel_indx + idim*ini.nder;
         // damping
-      tmp = - h[inol] * damping * new_grad_new_unknowns[idim*nuknwn+iuknwn];
+      tmp = - h[inol] * damping * new_grad_new_unknowns[idim*ini.nuknwn+iuknwn];
       element_rhside[indx] += volume * tmp;
-      if ( residue ) element_residue[indx] -= tmp;
+      if ( ini.residue ) element_residue[indx] -= tmp;
       for ( jnol=0; jnol<nnol; jnol++ ) {
-        indxj = jnol*npuknwn + ipuknwn;
+        indxj = jnol*ini.npuknwn + ipuknwn;
         tmp = volume * h[inol] * damping * new_d[idim*nnol+jnol];
-        element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+        element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
         if ( jnol==inol ) element_lhside[indx] += tmp;
       }
         // force_gravity
       tmp = h[inol] * dens * force_gravity[idim];
       element_rhside[indx] += volume * tmp;
-      if ( residue ) element_residue[indx] -= tmp;
-      if ( materi_stress ) {
+      if ( ini.residue ) element_residue[indx] -= tmp;
+      if ( ini.materi_stress ) {
           // stress gradient (rhside with green partial integration)
-        tmp = force[inol*ndim+idim];
+        tmp = force[inol*ini.ndim+idim];
         element_rhside[indx] -= volume * tmp;
         if ( sri_on ) {
           // Element-consistent momentum feedback (DIAG lot C/D, fix D-c,
@@ -1299,48 +1302,48 @@ void materi( long int element, long int gr, long int name, long int nnol,
           // iteration converges in one pass for linear elasticity.
           double v_shear = 0.;
           for ( jnol=0; jnol<nnol; jnol++ ) {
-            for ( jdim=0; jdim<ndim; jdim++ ) {
-              v_shear += stiffness_shear[(inol*ndim+idim)*nnol*ndim +
-                jnol*ndim+jdim] *
-                new_dof[jnol*nuknwn + vel_indx + jdim*nder];
+            for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+              v_shear += stiffness_shear[(inol*ini.ndim+idim)*nnol*ini.ndim +
+                jnol*ini.ndim+jdim] *
+                new_dof[jnol*ini.nuknwn + ini.vel_indx + jdim*ini.nder];
             }
           }
           element_rhside[indx] -= dtime * v_shear / npoint * md_factor;
         }
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          iuknwn = stres_indx+stress_indx(idim,jdim)*nder;
-          if ( residue ) element_residue[indx] += h[inol] *
-            new_grad_new_unknowns[jdim*nuknwn+iuknwn];
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+          iuknwn = ini.stres_indx+stress_indx(idim,jdim)*ini.nder;
+          if ( ini.residue ) element_residue[indx] += h[inol] *
+            new_grad_new_unknowns[jdim*ini.nuknwn+iuknwn];
         }
         for ( jnol=0; jnol<nnol; jnol++ ) {
             // groundflow
-          if ( groundflow_pressure ) {
-            jpuknwn = pres_indx/nder;
-            indxj = jnol*npuknwn + jpuknwn;
+          if ( ini.groundflow_pressure ) {
+            jpuknwn = ini.pres_indx/ini.nder;
+            indxj = jnol*ini.npuknwn + jpuknwn;
             tmp = volume * new_d[idim*nnol+inol] * h[jnol];
-            element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+            element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
           }
               // temperature stiffness
-          if ( condif_temperature ) {
-            for ( kdim=0; kdim<ndim; kdim++ ) {
-              jpuknwn = temp_indx/nder;
-              indxj = jnol*npuknwn + jpuknwn;
+          if ( ini.condif_temperature ) {
+            for ( kdim=0; kdim<ini.ndim; kdim++ ) {
+              jpuknwn = ini.temp_indx/ini.nder;
+              indxj = jnol*ini.npuknwn + jpuknwn;
               i = stress_indx(idim,idim);
               j = stress_indx(kdim,kdim);
               ind_ddsdde = i*MSTRAIN+j;
               tmp = volume * materi_expansion_linear * new_d[idim*nnol+inol] *
                  -h[jnol] * ddsdde[ind_ddsdde];
-              element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+              element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
             }
           }
-          for ( jdim=0; jdim<ndim; jdim++ ) {
+          for ( jdim=0; jdim<ini.ndim; jdim++ ) {
               // stiffness
-            indx1 = inol*ndim + idim;
-            indx2 = jnol*ndim + jdim;
-            jpuknwn = vel_indx/nder + jdim;
-            indxj = jnol*npuknwn + jpuknwn;
-            tmp = volume * dtime * stiffness[indx1*nnol*ndim+indx2] * md_factor;
-            element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+            indx1 = inol*ini.ndim + idim;
+            indx2 = jnol*ini.ndim + jdim;
+            jpuknwn = ini.vel_indx/ini.nder + jdim;
+            indxj = jnol*ini.npuknwn + jpuknwn;
+            tmp = volume * dtime * stiffness[indx1*nnol*ini.ndim+indx2] * md_factor;
+            element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
             if ( indxi==indxj ) element_lhside[indx] += fac * tmp;
             // undrained capacity volumetric stiffness: the excessive
             // pressure p = p_old + (div u)/C depends on the displacement
@@ -1351,7 +1354,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
             if ( undr_active ) {
               tmp = volume * dtime * (1./undr_C) *
                 new_d[idim*nnol+inol] * new_d[jdim*nnol+jnol] * md_factor;
-              element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+              element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
               if ( indxi==indxj ) element_lhside[indx] += fac * tmp;
             }
             if ( sri_on ) {
@@ -1359,21 +1362,21 @@ void materi( long int element, long int gr, long int name, long int nnol,
               // centroid) is added scaled by 1/npoint because materi()
               // is called once per integration point; the npoint calls
               // sum exactly to the full reduced integral.
-              tmp = dtime * stiffness_shear[indx1*nnol*ndim+indx2] / npoint
+              tmp = dtime * stiffness_shear[indx1*nnol*ini.ndim+indx2] / npoint
                 * md_factor;
-              element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+              element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
               if ( indxi==indxj ) element_lhside[indx] += fac * tmp;
             }
               // viscosity
-            jpuknwn = vel_indx/nder + jdim;
-            indxj = jnol*npuknwn + jpuknwn;
+            jpuknwn = ini.vel_indx/ini.nder + jdim;
+            indxj = jnol*ini.npuknwn + jpuknwn;
             tmp = volume * new_d[jdim*nnol+inol] * viscosity * new_d[idim*nnol+jnol];
-            element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+            element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
             if ( idim==jdim && inol==jnol ) element_lhside[indx] += fac * tmp;
-            jpuknwn = vel_indx/nder + idim;
-            indxj = jnol*npuknwn + jpuknwn;
+            jpuknwn = ini.vel_indx/ini.nder + idim;
+            indxj = jnol*ini.npuknwn + jpuknwn;
             tmp = volume * new_d[jdim*nnol+inol] * viscosity * new_d[jdim*nnol+jnol];
-            element_matrix[indxi*nnol*npuknwn+indxj] += tmp;
+            element_matrix[indxi*nnol*ini.npuknwn+indxj] += tmp;
             if ( idim==jdim && inol==jnol ) element_lhside[indx] += fac * tmp;
           }
         }
@@ -1386,14 +1389,14 @@ void materi( long int element, long int gr, long int name, long int nnol,
     double h_lump = lumped_hrz_active ? lumped_hrz_weight[inol] : h[inol];
     if ( !stress_recovery_post_pass && scalar_dabs(h[inol])>EPS_H ) {
 
-      if ( materi_history_variables ) {
-        for ( i=0; i<materi_history_variables; i++ ) {
-          ipuknwn = hisv_indx/nder + i;
-          indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_history_variables ) {
+        for ( i=0; i<ini.materi_history_variables; i++ ) {
+          ipuknwn = ini.hisv_indx/ini.nder + i;
+          indx = inol*ini.npuknwn + ipuknwn;
           tmp = volume * h_lump * ( new_hisv[i] - old_hisv[i] ) / dtime;
           element_rhside[indx] += tmp;
 		//added for options_element_dof
-          if(options_element_dof==-YES) new_unknowns[hisv_indx + i*nder] = new_hisv[i];
+          if(ini.options_element_dof==-YES) new_unknowns[ini.hisv_indx + i*ini.nder] = new_hisv[i];
           ipuknwn++;
         }
       }
@@ -1406,9 +1409,9 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // stress block must run for those pairs too. Every other block under
     // the h>EPS_H guard multiplies by h[inol] and therefore contributes
     // zero for such pairs, so only the stress block is taken out.
-    if ( materi_stress &&
+    if ( ini.materi_stress &&
          ( scalar_dabs(h[inol])>EPS_H || stress_recovery_gauss ) ) {
-        ipuknwn = stres_indx/nder;
+        ipuknwn = ini.stres_indx/ini.nder;
         if ( recovery_birth<0 ) recovery_birth = stress_recovery_absolute ?
           0 : element_recovery_birth( element, gr );
         // Nodal stress recovery weight (2026-09-13, Professional
@@ -1434,7 +1437,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=idim; jdim<MDIM; jdim++ ) {
-            indx = inol*npuknwn + ipuknwn;
+            indx = inol*ini.npuknwn + ipuknwn;
             // Absolute weighted average (2026-09-15, Professional
             // alignment): the numerator is volume*weight*new_sig and the
             // denominator is volume*weight, both assembled per
@@ -1483,18 +1486,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
             // (which reads the stres slots) never saw it and the
             // element integration-point stresses stayed zero. Same
             // fix for the materi_history_variables write above.
-            if(options_element_dof==-YES) new_unknowns[stres_indx + (ipuknwn - stres_indx/nder)*nder] = new_sig[idim*MDIM+jdim];// new_sig_nonrot[idim*MDIM+jdim];
+            if(ini.options_element_dof==-YES) new_unknowns[ini.stres_indx + (ipuknwn - ini.stres_indx/ini.nder)*ini.nder] = new_sig[idim*MDIM+jdim];// new_sig_nonrot[idim*MDIM+jdim];
             // C93: the -no integration-point stress store (polynom.cc)
             else if ( materi_ip_stress!=NULL &&
                       element<materi_ip_stress_nelem && ipoint<MPOINT &&
-                      !find_local_softvar && !stress_recovery_post_pass )
+                      !ini.find_local_softvar && !stress_recovery_post_pass )
               materi_ip_stress[(element*MPOINT+ipoint)*6 +
-                ( ipuknwn - stres_indx/nder )] = new_sig[idim*MDIM+jdim];
+                ( ipuknwn - ini.stres_indx/ini.nder )] = new_sig[idim*MDIM+jdim];
             // VG-SUCTION-DOF: the constitutive stress of this point for
             // the other equations of the same point (groundda.cc,
             // group_groundflow_permeability_vertical_stress)
-            if ( !find_local_softvar && !stress_recovery_post_pass ) {
-              materi_ip_stress_current[ ipuknwn - stres_indx/nder ] =
+            if ( !ini.find_local_softvar && !stress_recovery_post_pass ) {
+              materi_ip_stress_current[ ipuknwn - ini.stres_indx/ini.nder ] =
                 new_sig[idim*MDIM+jdim];
               materi_ip_stress_current_valid = 1;
             }
@@ -1513,12 +1516,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // and inertia term general.cc builds with the same weight
     // (strain_recovery_weight). Before, the strain kept the h weight:
     // Professional tslv_part clamped edge eptyy 0, GNU -2.35e-6.
-    if ( materi_strain_total || materi_strain_elasti || materi_strain_plasti ||
-         materi_strain_plasti_camclay || materi_strain_plasti_mohr_coul ||
-         materi_strain_plasti_tension || materi_strain_plasti_vonmises ||
-         materi_strain_plasti_hardsoil || materi_strain_plasti_cap ||
-         materi_strain_plasti_compression || materi_strain_plasti_diprisco ||
-         materi_strain_plasti_druckprag || materi_strain_plasti_gencam_bonded ) {
+    if ( ini.materi_strain_total || ini.materi_strain_elasti || ini.materi_strain_plasti ||
+         ini.materi_strain_plasti_camclay || ini.materi_strain_plasti_mohr_coul ||
+         ini.materi_strain_plasti_tension || ini.materi_strain_plasti_vonmises ||
+         ini.materi_strain_plasti_hardsoil || ini.materi_strain_plasti_cap ||
+         ini.materi_strain_plasti_compression || ini.materi_strain_plasti_diprisco ||
+         ini.materi_strain_plasti_druckprag || ini.materi_strain_plasti_gencam_bonded ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
@@ -1535,25 +1538,25 @@ void materi( long int element, long int gr, long int name, long int nnol,
         long int iblk=0, blk_indx=0;
         double *blk_old=NULL, *blk_inc=NULL;
         for ( iblk=0; iblk<3; iblk++ ) {
-          if      ( iblk==0 && materi_strain_elasti ) {
-            blk_indx = epe_indx; blk_old = old_epe; blk_inc = inc_epe;
+          if      ( iblk==0 && ini.materi_strain_elasti ) {
+            blk_indx = ini.epe_indx; blk_old = old_epe; blk_inc = inc_epe;
           }
-          else if ( iblk==1 && materi_strain_plasti ) {
-            blk_indx = epp_indx; blk_old = old_epp; blk_inc = inc_epp;
+          else if ( iblk==1 && ini.materi_strain_plasti ) {
+            blk_indx = ini.epp_indx; blk_old = old_epp; blk_inc = inc_epp;
           }
-          else if ( iblk==2 && materi_strain_total ) {
-            blk_indx = ept_indx; blk_old = old_ept; blk_inc = inc_ept;
+          else if ( iblk==2 && ini.materi_strain_total ) {
+            blk_indx = ini.ept_indx; blk_old = old_ept; blk_inc = inc_ept;
           }
           else continue;
-          ipuknwn = blk_indx/nder;
+          ipuknwn = blk_indx/ini.nder;
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
-              indx = inol*npuknwn + ipuknwn;
+              indx = inol*ini.npuknwn + ipuknwn;
               tmp = volume * w_rec * ( blk_inc[idim*MDIM+jdim] +
                 ( strain_abs ? blk_old[idim*MDIM+jdim] : 0. ) ) / dtime;
               element_rhside[indx] += tmp;
               // added for options_element_dof
-              if ( options_element_dof==-YES )
+              if ( ini.options_element_dof==-YES )
                 new_unknowns[ipuknwn] = blk_old[idim*MDIM+jdim] +
                   blk_inc[idim*MDIM+jdim];
               ipuknwn++;
@@ -1567,69 +1570,69 @@ void materi( long int element, long int gr, long int name, long int nnol,
         // e.g. druckprag under von Mises) with the plastic strain
         // increment and the recovery of materi_strain_plasti, so with a
         // single model it equals epp. The other groups keep 0.
-        if ( materi_strain_plasti_camclay || materi_strain_plasti_mohr_coul ||
-             materi_strain_plasti_tension || materi_strain_plasti_vonmises ||
-             materi_strain_plasti_hardsoil || materi_strain_plasti_cap ||
-             materi_strain_plasti_compression ||
-             materi_strain_plasti_diprisco || materi_strain_plasti_druckprag ||
-             materi_strain_plasti_gencam_bonded ) {
+        if ( ini.materi_strain_plasti_camclay || ini.materi_strain_plasti_mohr_coul ||
+             ini.materi_strain_plasti_tension || ini.materi_strain_plasti_vonmises ||
+             ini.materi_strain_plasti_hardsoil || ini.materi_strain_plasti_cap ||
+             ini.materi_strain_plasti_compression ||
+             ini.materi_strain_plasti_diprisco || ini.materi_strain_plasti_druckprag ||
+             ini.materi_strain_plasti_gencam_bonded ) {
           const long int pm_count = 10;
           long int pm_on[pm_count], pm_indx[pm_count], pm=0, pm_n=0;
           double pm_ddum[DATA_ITEM_SIZE];
-          pm_on[0] = materi_strain_plasti_camclay && (
+          pm_on[0] = ini.materi_strain_plasti_camclay && (
             get_group_data( GROUP_MATERI_PLASTI_CAMCLAY, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_CAMCLAY_INCREMENTAL, gr,
               element, new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[1] = materi_strain_plasti_mohr_coul && (
+          pm_on[1] = ini.materi_strain_plasti_mohr_coul && (
             get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[2] = materi_strain_plasti_tension && (
+          pm_on[2] = ini.materi_strain_plasti_tension && (
             get_group_data( GROUP_MATERI_PLASTI_TENSION, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_TENSION_DIRECT, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[3] = materi_strain_plasti_vonmises &&
+          pm_on[3] = ini.materi_strain_plasti_vonmises &&
             get_group_data( GROUP_MATERI_PLASTI_VONMISES, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS );
-          pm_on[4] = materi_strain_plasti_hardsoil &&
+          pm_on[4] = ini.materi_strain_plasti_hardsoil &&
             get_group_data( GROUP_MATERI_PLASTI_HARDSOIL, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS );
-          pm_on[5] = materi_strain_plasti_cap && (
+          pm_on[5] = ini.materi_strain_plasti_cap && (
             get_group_data( GROUP_MATERI_PLASTI_CAP, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_CAP1, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[6] = materi_strain_plasti_compression && (
+          pm_on[6] = ini.materi_strain_plasti_compression && (
             get_group_data( GROUP_MATERI_PLASTI_COMPRESSION, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_COMPRESSION_DIRECT, gr,
               element, new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[7] = materi_strain_plasti_diprisco && (
+          pm_on[7] = ini.materi_strain_plasti_diprisco && (
             get_group_data( GROUP_MATERI_PLASTI_DIPRISCO, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) ||
             get_group_data( GROUP_MATERI_PLASTI_DIPRISCO_DENSITY, gr,
               element, new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS ) );
-          pm_on[8] = materi_strain_plasti_druckprag &&
+          pm_on[8] = ini.materi_strain_plasti_druckprag &&
             get_group_data( GROUP_MATERI_PLASTI_DRUCKPRAG, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS );
-          pm_indx[0] = camepp_indx; pm_indx[1] = mcepp_indx;
-          pm_indx[2] = tnepp_indx; pm_indx[3] = vmepp_indx;
-          pm_indx[4] = hsepp_indx; pm_indx[5] = capepp_indx;
-          pm_indx[6] = cepp_indx; pm_indx[7] = depp_indx;
-          pm_indx[8] = dpepp_indx;
-          pm_on[9] = materi_strain_plasti_gencam_bonded &&
+          pm_indx[0] = ini.camepp_indx; pm_indx[1] = ini.mcepp_indx;
+          pm_indx[2] = ini.tnepp_indx; pm_indx[3] = ini.vmepp_indx;
+          pm_indx[4] = ini.hsepp_indx; pm_indx[5] = ini.capepp_indx;
+          pm_indx[6] = ini.cepp_indx; pm_indx[7] = ini.depp_indx;
+          pm_indx[8] = ini.dpepp_indx;
+          pm_on[9] = ini.materi_strain_plasti_gencam_bonded &&
             get_group_data( GROUP_MATERI_PLASTI_GENCAM_BONDED, gr, element,
               new_unknowns, pm_ddum, pm_n, GET_IF_EXISTS );
-          pm_indx[9] = gencamepp_indx;
+          pm_indx[9] = ini.gencamepp_indx;
           for ( pm=0; pm<pm_count; pm++ ) {
             if ( !pm_on[pm] ) continue;
-            ipuknwn = pm_indx[pm]/nder;
+            ipuknwn = pm_indx[pm]/ini.nder;
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                indx = inol*npuknwn + ipuknwn;
+                indx = inol*ini.npuknwn + ipuknwn;
                 // whole point value for the absolute form: a born
                 // element takes 0 and a surviving one the
                 // integration-point materi_strain_plasti (= the per-model
@@ -1639,13 +1642,13 @@ void materi( long int element, long int gr, long int name, long int nnol,
                 // elem.cc restores as an integration-point state under
                 // options_element_dof -yes (HSHIS-SHARED-NODE)
                 double pm_old = strain_recovery_birth ? 0. :
-                  ( materi_strain_plasti ? old_epp[idim*MDIM+jdim] :
-                    old_unknowns[ipuknwn*nder] );
+                  ( ini.materi_strain_plasti ? old_epp[idim*MDIM+jdim] :
+                    old_unknowns[ipuknwn*ini.nder] );
                 element_rhside[indx] += volume * w_rec *
                   ( inc_epp[idim*MDIM+jdim] +
                     ( strain_abs ? pm_old : 0. ) ) / dtime;
-                if ( options_element_dof==-YES )
-                  new_unknowns[ipuknwn*nder] = old_unknowns[ipuknwn*nder] +
+                if ( ini.options_element_dof==-YES )
+                  new_unknowns[ipuknwn*ini.nder] = old_unknowns[ipuknwn*ini.nder] +
                     inc_epp[idim*MDIM+jdim];
                 ipuknwn++;
               }
@@ -1662,12 +1665,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // lumped denominator general.cc builds with the same weight. Outside
     // the h guard because that weight is non-zero where h vanishes
     // (quad9/hex27/tet10 least squares), as for the strain tensors.
-    if ( materi_plasti_kappa ) {
+    if ( ini.materi_plasti_kappa ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
-        ipuknwn = kap_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+        ipuknwn = ini.kap_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         // K15 (2026-11-28): ABSOLUTE weighted average of the IP kappa,
         // as the stress (stress_recovery_absolute): numerator
         // volume*w_rec*new_kappa, denominator volume*w_rec; general.cc
@@ -1681,7 +1684,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
         tmp = volume * w_rec * new_kappa;
         element_rhside[indx] += tmp;
         element_lhside[indx] += volume * w_rec;
-        if ( options_element_dof==-YES ) new_unknowns[kap_indx] = new_kappa;
+        if ( ini.options_element_dof==-YES ) new_unknowns[ini.kap_indx] = new_kappa;
       }
     }
     // Total strain kappas (manual Professional 4.45-4.48, F5 T2 V7): the
@@ -1696,8 +1699,8 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // negative compression sign, but current (not history) compression and
     // shear values and a tension value of 0; GNU follows the manual
     // ("as occurred in history", DIVERGENCES STRAIN-KAPPA-HISTORY).
-    if ( materi_strain_total_kappa || materi_strain_total_compression_kappa ||
-         materi_strain_total_shear_kappa || materi_strain_total_tension_kappa ) {
+    if ( ini.materi_strain_total_kappa || ini.materi_strain_total_compression_kappa ||
+         ini.materi_strain_total_shear_kappa || ini.materi_strain_total_tension_kappa ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
@@ -1723,18 +1726,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
         ept_meas[1] = scalar_dmin( eig_min, 0. );
         ept_meas[2] = sqrt( 0.5 * array_inproduct( ept_dev, ept_dev, MDIM*MDIM ) );
         ept_meas[3] = scalar_dmax( eig_max, 0. );
-        ept_kon[0] = materi_strain_total_kappa; ept_kidx[0] = eptk_indx;
-        ept_kon[1] = materi_strain_total_compression_kappa; ept_kidx[1] = eptkc_indx;
-        ept_kon[2] = materi_strain_total_shear_kappa; ept_kidx[2] = eptks_indx;
-        ept_kon[3] = materi_strain_total_tension_kappa; ept_kidx[3] = eptkt_indx;
+        ept_kon[0] = ini.materi_strain_total_kappa; ept_kidx[0] = ini.eptk_indx;
+        ept_kon[1] = ini.materi_strain_total_compression_kappa; ept_kidx[1] = ini.eptkc_indx;
+        ept_kon[2] = ini.materi_strain_total_shear_kappa; ept_kidx[2] = ini.eptks_indx;
+        ept_kon[3] = ini.materi_strain_total_tension_kappa; ept_kidx[3] = ini.eptkt_indx;
         for ( ik=0; ik<4; ik++ ) {
           if ( !ept_kon[ik] ) continue;
           double old_k = old_unknowns[ept_kidx[ik]];
           double new_k = ik==1 ? scalar_dmin( old_k, ept_meas[ik] ) :
             scalar_dmax( old_k, ept_meas[ik] );
-          indx = inol*npuknwn + ept_kidx[ik]/nder;
+          indx = inol*ini.npuknwn + ept_kidx[ik]/ini.nder;
           element_rhside[indx] += volume * w_rec * ( new_k - old_k ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[ept_kidx[ik]] = new_k;
+          if ( ini.options_element_dof==-YES ) new_unknowns[ept_kidx[ik]] = new_k;
         }
       }
     }
@@ -1755,61 +1758,61 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // elements only keeps its initial value and a shared node gets the
     // recovered mean of the adjacent elements.
     double old_hshis=0., new_hshis=0.;
-    if ( materi_plasti_hardsoil_history ) {
-      old_hshis = old_unknowns[hshis_indx];
-      new_hshis = new_unknowns[hshis_indx];
+    if ( ini.materi_plasti_hardsoil_history ) {
+      old_hshis = old_unknowns[ini.hshis_indx];
+      new_hshis = new_unknowns[ini.hshis_indx];
     }
-    if ( materi_plasti_kappa_shear || materi_plasti_cap1_history ||
-         materi_plasti_hardsoil_history ||
-         materi_damage || materi_plasti_rho || materi_maxwell_stress ) {
+    if ( ini.materi_plasti_kappa_shear || ini.materi_plasti_cap1_history ||
+         ini.materi_plasti_hardsoil_history ||
+         ini.materi_damage || ini.materi_plasti_rho || ini.materi_maxwell_stress ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
         long int kcomp=0;
-        if ( materi_plasti_kappa_shear ) {
-          indx = inol*npuknwn + kapsh_indx/nder;
+        if ( ini.materi_plasti_kappa_shear ) {
+          indx = inol*ini.npuknwn + ini.kapsh_indx/ini.nder;
           element_rhside[indx] += volume * w_rec * ( new_kapsh - old_kapsh ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[kapsh_indx] = new_kapsh;
+          if ( ini.options_element_dof==-YES ) new_unknowns[ini.kapsh_indx] = new_kapsh;
         }
-        if ( materi_plasti_cap1_history ) {
-          indx = inol*npuknwn + cap1_indx/nder;
+        if ( ini.materi_plasti_cap1_history ) {
+          indx = inol*ini.npuknwn + ini.cap1_indx/ini.nder;
           // C68b: stored value -pc; the increment is taken from the
           // stored old value, so a positive initial value flips sign.
           element_rhside[indx] += volume * w_rec * ( -new_cap1pc - old_cap1_stored ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[cap1_indx] = -new_cap1pc;
+          if ( ini.options_element_dof==-YES ) new_unknowns[ini.cap1_indx] = -new_cap1pc;
         }
-        if ( materi_plasti_hardsoil_history ) {
-          indx = inol*npuknwn + hshis_indx/nder;
+        if ( ini.materi_plasti_hardsoil_history ) {
+          indx = inol*ini.npuknwn + ini.hshis_indx/ini.nder;
           element_rhside[indx] += volume * w_rec * ( new_hshis - old_hshis ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[hshis_indx] = new_hshis;
+          if ( ini.options_element_dof==-YES ) new_unknowns[ini.hshis_indx] = new_hshis;
         }
-        if ( materi_damage ) {
-          indx = inol*npuknwn + dam_indx/nder;
+        if ( ini.materi_damage ) {
+          indx = inol*ini.npuknwn + ini.dam_indx/ini.nder;
           element_rhside[indx] += volume * w_rec * ( new_damage - old_damage ) / dtime;
-          if ( options_element_dof==-YES ) new_unknowns[dam_indx] = new_damage;
+          if ( ini.options_element_dof==-YES ) new_unknowns[ini.dam_indx] = new_damage;
         }
-        if ( materi_plasti_rho ) {
+        if ( ini.materi_plasti_rho ) {
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               kcomp = stress_indx(idim,jdim);
-              indx = inol*npuknwn + rho_indx/nder + kcomp;
+              indx = inol*ini.npuknwn + ini.rho_indx/ini.nder + kcomp;
               element_rhside[indx] += volume * w_rec * ( new_rho[idim*MDIM+jdim] -
                 old_rho[idim*MDIM+jdim] ) / dtime;
-              if ( options_element_dof==-YES )
-                new_unknowns[rho_indx+kcomp*nder] = new_rho[idim*MDIM+jdim];
+              if ( ini.options_element_dof==-YES )
+                new_unknowns[ini.rho_indx+kcomp*ini.nder] = new_rho[idim*MDIM+jdim];
             }
           }
         }
-        for ( m=0; m<materi_maxwell_stress; m++ ) {
+        for ( m=0; m<ini.materi_maxwell_stress; m++ ) {
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               kcomp = m*6 + stress_indx(idim,jdim);
-              indx = inol*npuknwn + mstres_indx/nder + kcomp;
+              indx = inol*ini.npuknwn + ini.mstres_indx/ini.nder + kcomp;
               element_rhside[indx] += volume * w_rec *
                 ( new_msig[m*MDIM*MDIM+idim*MDIM+jdim] -
                   old_msig[m*MDIM*MDIM+idim*MDIM+jdim] ) / dtime;
-              if ( options_element_dof==-YES )
-                new_unknowns[mstres_indx+kcomp*nder] =
+              if ( ini.options_element_dof==-YES )
+                new_unknowns[ini.mstres_indx+kcomp*ini.nder] =
                   new_msig[m*MDIM*MDIM+idim*MDIM+jdim];
             }
           }
@@ -1820,12 +1823,12 @@ void materi( long int element, long int gr, long int name, long int nnol,
     // 2026-11-25), recovered to the nodes with the recovery weight of the
     // other states (kappa, damage), as the Professional 02-08-2026 (probes
     // des w1-w3); general.cc uses the same weight in the denominator.
-    if ( materi_plasti_f || materi_work ) {
+    if ( ini.materi_plasti_f || ini.materi_work ) {
       double w_rec = strain_recovery_weight( sri_on, name, nnol, inol,
         npoint, ipoint, h[inol], volume, gr, nodes );
       if ( scalar_dabs(w_rec)>EPS_H || scalar_dabs(h[inol])>EPS_H ) {
-        if ( materi_plasti_f ) {
-          indx = inol*npuknwn + f_indx/nder;
+        if ( ini.materi_plasti_f ) {
+          indx = inol*ini.npuknwn + ini.f_indx/ini.nder;
           // an element without a yield law reports f = 0, not the internal
           // NO_YIELD_F = -1e10 (K13 follow-up, measured on the Professional
           // 02-08-2026: tension_direct1 with materi_plasti_f gives f 0 at
@@ -1833,62 +1836,62 @@ void materi( long int element, long int gr, long int name, long int nnol,
           element_rhside[indx] += volume * w_rec *
             ( ( new_f==NO_YIELD_F ? 0. : new_f ) - old_f ) / dtime;
         }
-        if ( materi_work ) {
+        if ( ini.materi_work ) {
           // material second order work of the step (manual GNU 3.0 6.25)
-          indx = inol*npuknwn + work_indx/nder;
+          indx = inol*ini.npuknwn + ini.work_indx/ini.nder;
           array_subtract( new_sig, old_sig, work, MDIM*MDIM );
           tmp = array_inproduct( work, inc_ept, MDIM*MDIM );
           element_rhside[indx] += volume * w_rec *
-            ( tmp - old_unknowns[work_indx] ) / dtime;
+            ( tmp - old_unknowns[ini.work_indx] ) / dtime;
         }
       }
     }
     if ( scalar_dabs(h[inol])>EPS_H ) {
 
-      if ( materi_plasti_incremental_substeps ) {
-        ipuknwn = substeps_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_plasti_incremental_substeps ) {
+        ipuknwn = ini.substeps_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = volume * h_lump * ( new_substeps - old_substeps ) / dtime;
         element_rhside[indx] += tmp;
       }
 
-      if ( materi_plasti_softvar_local ) {
-        ipuknwn = svloc_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_plasti_softvar_local ) {
+        ipuknwn = ini.svloc_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = volume * h_lump * ( new_unknowns[ipuknwn] - old_unknowns[ipuknwn] ) / dtime;
         element_rhside[indx] += tmp;
       }
-      if ( materi_plasti_softvar_nonlocal ) {
-        ipuknwn = svnonloc_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_plasti_softvar_nonlocal ) {
+        ipuknwn = ini.svnonloc_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = volume * h_lump * ( new_unknowns[ipuknwn] - old_unknowns[ipuknwn] ) / dtime;
         element_rhside[indx] += tmp;
       }
-      if ( materi_plasti_phimob ) {
-        ipuknwn = phimob_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_plasti_phimob ) {
+        ipuknwn = ini.phimob_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = materi_plasti_phimob_value( element, gr, new_unknowns, new_sig );
-        tmp = volume * h_lump * ( tmp - old_unknowns[phimob_indx] ) / dtime;
+        tmp = volume * h_lump * ( tmp - old_unknowns[ini.phimob_indx] ) / dtime;
         element_rhside[indx] += tmp;
       }
-      if ( materi_strainenergy ) {
-        ipuknwn = ener_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_strainenergy ) {
+        ipuknwn = ini.ener_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = 0.5 * array_inproduct( new_sig, new_epe, MDIM*MDIM );
-        tmp = volume * h_lump * ( tmp - old_unknowns[ener_indx] ) / dtime;
+        tmp = volume * h_lump * ( tmp - old_unknowns[ini.ener_indx] ) / dtime;
         element_rhside[indx] += tmp;
       }
 
-      if ( materi_strain_intergranular ) {
-        ipuknwn = epi_indx/nder;
+      if ( ini.materi_strain_intergranular ) {
+        ipuknwn = ini.epi_indx/ini.nder;
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=idim; jdim<MDIM; jdim++ ) {
-            indx = inol*npuknwn + ipuknwn;
+            indx = inol*ini.npuknwn + ipuknwn;
             tmp = volume * h_lump * ( new_epi[idim*MDIM+jdim] - 
               old_epi[idim*MDIM+jdim] ) / dtime;
             element_rhside[indx] += tmp;
 		//added for options_element_dof
-            if(options_element_dof==-YES) 
+            if(ini.options_element_dof==-YES) 
 	      new_unknowns[ipuknwn] = new_epi[idim*MDIM+jdim];
             ipuknwn++;
           }
@@ -1896,24 +1899,24 @@ void materi( long int element, long int gr, long int name, long int nnol,
       }
         // ISA back strain c and accumulated strain (new values set by
         // hypoplasticity in new_unknowns)
-      if ( materi_strain_isa_c ) {
+      if ( ini.materi_strain_isa_c ) {
         for ( i=0; i<6; i++ ) {
-          iuknwn = isac_indx + i*nder;
-          indx = inol*npuknwn + iuknwn/nder;
+          iuknwn = ini.isac_indx + i*ini.nder;
+          indx = inol*ini.npuknwn + iuknwn/ini.nder;
           element_rhside[indx] += volume * h_lump *
             ( new_unknowns[iuknwn] - old_unknowns[iuknwn] ) / dtime;
         }
       }
-      if ( materi_strain_isa_eacc ) {
-        indx = inol*npuknwn + isaeacc_indx/nder;
+      if ( ini.materi_strain_isa_eacc ) {
+        indx = inol*ini.npuknwn + ini.isaeacc_indx/ini.nder;
         element_rhside[indx] += volume * h_lump *
-          ( new_unknowns[isaeacc_indx] - old_unknowns[isaeacc_indx] ) / dtime;
+          ( new_unknowns[ini.isaeacc_indx] - old_unknowns[ini.isaeacc_indx] ) / dtime;
       }
 
-      if ( materi_strain_plasti ) {
-        if ( condif_temperature ) {
-          ipuknwn = temp_indx/nder;
-          indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_strain_plasti ) {
+        if ( ini.condif_temperature ) {
+          ipuknwn = ini.temp_indx/ini.nder;
+          indx = inol*ini.npuknwn + ipuknwn;
           tmp = plasti_heatgeneration * h[inol] *
             array_inproduct( new_sig, inc_epp, MDIM*MDIM ) / dtime;
           element_rhside[indx] += tmp;
@@ -1921,18 +1924,18 @@ void materi( long int element, long int gr, long int name, long int nnol,
         }
       }
 
-      if ( condif_temperature ) {
-        ipuknwn = temp_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.condif_temperature ) {
+        ipuknwn = ini.temp_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = viscosity_heatgeneration * h[inol];
         element_rhside[indx] += tmp;
         element_residue[indx] -= tmp;
       }                    
 
-      if ( materi_void_fraction && materi_strain_plasti ) {
-        ipuknwn = void_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
-        void_fraction = new_unknowns[void_indx];
+      if ( ini.materi_void_fraction && ini.materi_strain_plasti ) {
+        ipuknwn = ini.void_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
+        void_fraction = new_unknowns[ini.void_indx];
         tmp = volume * h_lump * ( 1 - void_fraction ) * void_fraction * 
           ( inc_epp[0*MDIM+0] + inc_epp[1*MDIM+1] + inc_epp[2*MDIM+2] );
         element_rhside[indx] += tmp;
@@ -1947,22 +1950,22 @@ void materi( long int element, long int gr, long int name, long int nnol,
       // (probes des w1-w3: f = law value on the stress, work = the step
       // increment (new_sig-old_sig):inc_ept; dof_element_dof -yes),
       // DIVERGENCES DOF-ELEMENT-DOF-SET, owner 2026-11-25.
-    if ( options_element_dof==-YES ) {
-      if ( materi_plasti_f )
-        new_unknowns[f_indx] = ( new_f==NO_YIELD_F ? 0. : new_f );
-      if ( materi_work ) {
+    if ( ini.options_element_dof==-YES ) {
+      if ( ini.materi_plasti_f )
+        new_unknowns[ini.f_indx] = ( new_f==NO_YIELD_F ? 0. : new_f );
+      if ( ini.materi_work ) {
         array_subtract( new_sig, old_sig, work, MDIM*MDIM );
-        new_unknowns[work_indx] = array_inproduct( work, inc_ept, MDIM*MDIM );
+        new_unknowns[ini.work_indx] = array_inproduct( work, inc_ept, MDIM*MDIM );
       }
     }
     }//Not used when searching for local values of softening variable -- end
   }
 
   if ( swit ) {
-    pri( "tendon_element_rhside", tendon_element_rhside, nnol, npuknwn );
-    pri( "element_lhside", element_lhside, nnol, npuknwn );
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
-    if ( residue ) pri( "element_residue", element_residue, nnol, npuknwn );
+    pri( "tendon_element_rhside", tendon_element_rhside, nnol, ini.npuknwn );
+    pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
+    if ( ini.residue ) pri( "element_residue", element_residue, nnol, ini.npuknwn );
   }
 
   delete[] dbl_array;
@@ -1989,6 +1992,7 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
   double inc_ept[], double dtime )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, length=0, ldum=0, apply=0,
     *el=NULL, *nodes=NULL, *gr_list=NULL;
   double time_global_start=0., time_plus=0., ar=0., t_ref=0., n=0.,
@@ -2041,8 +2045,8 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
       if ( idx<0 ) {
         long int *dof_label = get_new<long int>(MUKNWN);
         db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-        array_member( dof_label, idx, nuknwn, idx );
-        if ( ndof_len==npuknwn ) idx /= nder;
+        array_member( dof_label, idx, ini.nuknwn, idx );
+        if ( ndof_len==ini.npuknwn ) idx /= ini.nder;
         delete[] dof_label;
       }
       if ( idx>=0 && idx<ndof_len ) {
@@ -2101,11 +2105,11 @@ void strain_settlement_creep( long int element, long int gr, long int nnol,
 
   // add the creep increment to the vertical component (y in 2D, z in 3D)
   // and the lateral components
-  long int vc = ( ndim==3 ) ? 8 : 4;   // vertical index in 3x3 row-major
+  long int vc = ( ini.ndim==3 ) ? 8 : 4;   // vertical index in 3x3 row-major
   inc_ept[vc] += deps;
-  if ( ndim>=1 ) inc_ept[0] += lateral * deps;          // xx
-  if ( ndim>=2 ) inc_ept[4] += lateral * deps;          // yy (2D: both lateral)
-  if ( ndim==3 ) inc_ept[8] += deps;                    // zz (already vertical)
+  if ( ini.ndim>=1 ) inc_ept[0] += lateral * deps;          // xx
+  if ( ini.ndim>=2 ) inc_ept[4] += lateral * deps;          // yy (2D: both lateral)
+  if ( ini.ndim==3 ) inc_ept[8] += deps;                    // zz (already vertical)
 }
 
 // strain_volume_* (manual Professional 6.1062-6.1066, F5 T5 U8).
@@ -2197,6 +2201,7 @@ long int strain_volume_in_set( long int ind, long int element,
 void strain_volume_setup( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int ind=0, imax=0, element=0, max_element=0, element_group=0,
     name=0, nnol=0, npoint=0, inol=0, idim=0, ipoint=0, length=0, ldum=1,
     idum[1], el[1+MNOL];
@@ -2244,7 +2249,7 @@ void strain_volume_setup( void )
       }
       for ( inol=0; inol<nnol; inol++ ) {
         db( NODE, el[1+inol], idum, ddum, ldum, VERSION_NORMAL, GET );
-        for ( idim=0; idim<ndim; idim++ ) coord[inol*ndim+idim] = ddum[idim];
+        for ( idim=0; idim<ini.ndim; idim++ ) coord[inol*ini.ndim+idim] = ddum[idim];
       }
       pol( element, element_group, name, nnol, coord, coord, npoint, h,
         old_d, new_d, new_b, volume );
@@ -2305,6 +2310,7 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
   double old_rot[], double inc_rot[], double new_rot[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, indx=0, swit=0, memory=-UPDATED, 
     axisymmetric=-NO, ind=0, ldum=0;
   double dtime=0., radius=0., 
@@ -2329,16 +2335,16 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
   array_set( new_ept, 0., MDIM*MDIM ); 
 
     // deformation tensors
-  if ( materi_displacement || materi_velocity_integrated ) {
+  if ( ini.materi_displacement || ini.materi_velocity_integrated ) {
     old_deften[0] = old_deften[4] = old_deften[8] = 1.;
     new_deften[0] = new_deften[4] = new_deften[8] = 1.;
-    for ( idim=0; idim<ndim; idim++ ) {
-      for ( jdim=0; jdim<ndim; jdim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      for ( jdim=0; jdim<ini.ndim; jdim++ ) {
         indx = idim*MDIM+jdim;
         old_deften[indx] +=
-          old_grad_old_unknowns[jdim*nuknwn+dis_indx+idim*nder];
+          old_grad_old_unknowns[jdim*ini.nuknwn+ini.dis_indx+idim*ini.nder];
         new_deften[indx] += 
-          old_grad_new_unknowns[jdim*nuknwn+dis_indx+idim*nder];
+          old_grad_new_unknowns[jdim*ini.nuknwn+ini.dis_indx+idim*ini.nder];
       }
     }
   }
@@ -2346,28 +2352,28 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
   // Velocity gradient on the current geometry for every memory option,
   // -UPDATED_LINEAR included (manual Professional 2.2.1: the updated
   // memories integrate on the current configuration).
-  for ( idim=0; idim<ndim; idim++ ) {
-    for ( jdim=0; jdim<ndim; jdim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
+    for ( jdim=0; jdim<ini.ndim; jdim++ ) {
       indx = idim*MDIM+jdim;
-      ind = jdim*nuknwn+vel_indx+idim*nder;
+      ind = jdim*ini.nuknwn+ini.vel_indx+idim*ini.nder;
       inc_deften[indx] += old_grad_new_unknowns[ind]*dtime;
     }
   }
   if ( axisymmetric==-YES ) {
-    matrix_ab( h, old_coord, coord_ip, 1, nnol, ndim );
+    matrix_ab( h, old_coord, coord_ip, 1, nnol, ini.ndim );
     radius = scalar_dabs(coord_ip[0]);
     if ( radius!=0. ) {
-      if      ( materi_displacement ) {
-        ind = dis_indx;
+      if      ( ini.materi_displacement ) {
+        ind = ini.dis_indx;
         old_deften[8] += old_unknowns[ind]/radius;
         new_deften[8] += new_unknowns[ind]/radius;
       }
-      else if ( materi_velocity_integrated ) {
-        ind = veli_indx;
+      else if ( ini.materi_velocity_integrated ) {
+        ind = ini.veli_indx;
         old_deften[8] += old_unknowns[ind]/radius;
         new_deften[8] += new_unknowns[ind]/radius;
       }
-      ind = vel_indx;
+      ind = ini.vel_indx;
       inc_deften[8] += new_unknowns[ind]*dtime/radius;              
     }
   }
@@ -2382,7 +2388,7 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
       inc_rot[idim*MDIM+idim] = 1.;
     }
   }
-  else if ( materi_displacement || materi_velocity_integrated ) {
+  else if ( ini.materi_displacement || ini.materi_velocity_integrated ) {
     set_deften_u_rot( old_deften, old_u, old_rot );
     set_deften_u_rot( new_deften, new_u, new_rot );
   }
@@ -2445,7 +2451,7 @@ void set_deften_etc( long int element, long int gr, long int nnol, double h[],
     // the reset displacement; tutorial_3 disx equal to 1e-11 afterwards).
     // Exception: strain_settlement_parameters adds a creep strain that
     // is kept in the ept dof only, so its old strain stays the dof value.
-    if ( !materi_strain_total ||
+    if ( !ini.materi_strain_total ||
          !db_active_index( STRAIN_SETTLEMENT_PARAMETERS, 0, VERSION_NORMAL ) ) {
       for ( idim=0; idim<MDIM; idim++ ) {
         for ( jdim=0; jdim<MDIM; jdim++ ) old_ept[idim*MDIM+jdim] =
@@ -2531,12 +2537,13 @@ double get_materi_density( long int element, long int element_group, long int nn
   double new_unknowns[] )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int ldum=0, all_below=0, node_phreaticlevel=0, inol=0, inod=0;
   double materi_dens = 0., group_materi_density_groundflow[2];
 
-  if      ( materi_density ) {
-    materi_dens = new_unknowns[dens_indx];
+  if      ( ini.materi_density ) {
+    materi_dens = new_unknowns[ini.dens_indx];
     if ( materi_dens<0. ) materi_dens = 0.;
   }             
   else if ( db_active_index( GROUP_MATERI_DENSITY_GROUNDFLOW, element_group, VERSION_NORMAL ) ) {
@@ -2570,7 +2577,7 @@ double get_materi_density( long int element, long int element_group, long int nn
     // record needs the pressure unknown), so it chose the wet density
     // over the whole column (ground18 of the corpus: bottom sigyy -1995
     // vs -1247.5 in the Professional 02-08-2026).
-    if ( groundflow_pressure || groundflow_static_pressure_group( element_group ) ) {
+    if ( ini.groundflow_pressure || groundflow_static_pressure_group( element_group ) ) {
       double total_dens = 0., static_dens = 0., location_dens = 0.,
         coord_dens[MDIM], sum_dens = 0.;
       double *node_dof_dens = NULL, *coord_db_dens = NULL;
@@ -2578,7 +2585,7 @@ double get_materi_density( long int element, long int element_group, long int nn
         inod = nodes[inol];
         node_dof_dens = db_dbl( NODE_DOF, inod, VERSION_NEW );
         coord_db_dens = db_dbl( NODE, inod, VERSION_NORMAL );
-        for ( long int idim_dens=0; idim_dens<ndim; idim_dens++ )
+        for ( long int idim_dens=0; idim_dens<ini.ndim; idim_dens++ )
           coord_dens[idim_dens] = coord_db_dens[idim_dens];
         total_dens = static_dens = location_dens = 0.;
         groundflow_phreatic_coord( inod, coord_dens, node_dof_dens,

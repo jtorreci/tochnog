@@ -40,6 +40,7 @@ void general( long int element, long int name, long int nnol, long int element_g
   double element_matrix[] )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.elem;
   long int inol=0, inod=0, jnol=0, jdim=0, ipuknwn=0, iuknwn=0,
     swit=0, icontrol=0, unknown_belongs_to_type=0,
@@ -140,12 +141,12 @@ void general( long int element, long int name, long int nnol, long int element_g
     &options_axisymmetric, ldum );
   if ( options_axisymmetric==-YES ) radius = coord_ip[0];
 
-  array_set( pe, 0., ndim );
-  array_set( condif_flow, 0., ndim );
+  array_set( pe, 0., ini.ndim );
+  array_set( condif_flow, 0., ini.ndim );
 
   if      ( type==-CONDIF ) {
-    if ( materi_density ) {
-      dens = new_unknowns[dens_indx];
+    if ( ini.materi_density ) {
+      dens = new_unknowns[ini.dens_indx];
       if ( dens<0. ) dens = 0.;
     }
     get_group_data( GROUP_CONDIF_DENSITY, element_group, element, new_unknowns, 
@@ -168,11 +169,11 @@ void general( long int element, long int name, long int nnol, long int element_g
     // incnav3, 2026-10-06: tvely -2.4976 with the mass of rho0, the
     // Professional 02-08-2026 and the test's analytic value -5 with
     // rho = 0.5)
-    if ( condif_temperature ) {
+    if ( ini.condif_temperature ) {
       double expansion_volume = 0.;
       get_group_data( GROUP_MATERI_EXPANSION_VOLUME, element_group, element,
         new_unknowns, &expansion_volume, ldum, GET_IF_EXISTS );
-      dens *= 1. - expansion_volume * new_unknowns[temp_indx];
+      dens *= 1. - expansion_volume * new_unknowns[ini.temp_indx];
     }
     get_group_data( GROUP_MATERI_VISCOSITY, element_group, element, new_unknowns, 
       &visc, ldum, GET_IF_EXISTS );
@@ -226,7 +227,7 @@ void general( long int element, long int name, long int nnol, long int element_g
     }
     if ( edi_src==1 ) {
       element_dof_initial_active = 1;
-      for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
+      for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ )
         element_dof_initial_values[iuknwn] =
           edi_vals[ ( iuknwn<edi_n ) ? iuknwn : edi_n-1 ];
     }
@@ -246,17 +247,17 @@ void general( long int element, long int name, long int nnol, long int element_g
       }
       db_get( idat_num, index_src, &edis_label, ldum );
       db_get( DOF_LABEL, 0, dof_label, ldum );
-      if ( !array_member( dof_label, edis_label, nuknwn, edis_iuknwn ) )
+      if ( !array_member( dof_label, edis_label, ini.nuknwn, edis_iuknwn ) )
         db_error( idat_num, index_src );
       db( idat_val, index_src, edis_idum, edis_vals, edis_n,
         VERSION_NORMAL, GET );
-      if ( edis_n!=1 && edis_n<1+ndim )
+      if ( edis_n!=1 && edis_n<1+ini.ndim )
         db_error( idat_val, index_src );
       for ( inol=0; inol<nnol; inol++ ) {
         double *node_coord = db_dbl( NODE, nodes[inol], VERSION_NORMAL );
         edis_node_values[inol] = edis_vals[0];
         if ( edis_n>1 ) {
-          for ( jdim=0; jdim<ndim; jdim++ )
+          for ( jdim=0; jdim<ini.ndim; jdim++ )
             edis_node_values[inol] += edis_vals[1+jdim] * node_coord[jdim];
         }
       }
@@ -264,8 +265,8 @@ void general( long int element, long int name, long int nnol, long int element_g
     }
   }
 
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn * nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn * ini.nder;
 
     inertia = 0.;
     unknown_belongs_to_type = 0;
@@ -478,14 +479,14 @@ void general( long int element, long int name, long int nnol, long int element_g
 
       for ( inol=0; inol<nnol; inol++ ) {
 
-        indx = inol*npuknwn + ipuknwn;
+        indx = inol*ini.npuknwn + ipuknwn;
         inod = nodes[inol];
         element_lhside_add = element_rhside_add = 0.;
 
         if ( db_active_index( NODE_REMESH_VELOCITY, inod, VERSION_NORMAL ) )
           db_get( NODE_REMESH_VELOCITY, inod, node_remesh_velocity, ldum );
         else
-          array_set( node_remesh_velocity, 0., ndim );
+          array_set( node_remesh_velocity, 0., ini.ndim );
 
           // inertia (lumped)
           //
@@ -575,9 +576,9 @@ void general( long int element, long int name, long int nnol, long int element_g
             // independent strain unknown exists): keep the 2026-09-13
             // least-squares recovery weight for the incremental lumped
             // update.
-            long int kcomp = iuknwn - stres_indx;
+            long int kcomp = iuknwn - ini.stres_indx;
             if ( sri_active( element, element_group, name, nnol ) ) {
-              if ( kcomp==0 || kcomp==3*nder || kcomp==5*nder )
+              if ( kcomp==0 || kcomp==3*ini.nder || kcomp==5*ini.nder )
                 weight = sri_stress_recovery_weight( 1, name, nnol, inol,
                   npoint, ipoint, h[inol], volume, element_group,
                   nodes );
@@ -587,7 +588,7 @@ void general( long int element, long int name, long int nnol, long int element_g
                 npoint, ipoint, h[inol], volume, element_group,
                 nodes );
           }
-          double past_dof = old_dof[inol*nuknwn+ipuknwn*nder];
+          double past_dof = old_dof[inol*ini.nuknwn+ipuknwn*ini.nder];
           // STRESS-RECOVERY-BIRTH (2026-12-06): an element entering the
           // calculation in this step has no past nodal stress (materi.cc
           // assembles its whole stress), see element_recovery_birth()
@@ -616,18 +617,18 @@ void general( long int element, long int name, long int nnol, long int element_g
             if ( recovery_birth || node_recovery_death( nodes[inol] ) )
               past_dof = 0.;
           }
-          if ( element_dof_initial_active && ipuknwn<nuknwn )
+          if ( element_dof_initial_active && ipuknwn<ini.nuknwn )
             past_dof = element_dof_initial_values[ipuknwn];
           else if ( edis_active && iuknwn==edis_iuknwn )
             past_dof = edis_node_values[inol];
           tmp = weight * inertia *
-            ( new_dof[inol*nuknwn+ipuknwn*nder] - past_dof ) / dtime;
+            ( new_dof[inol*ini.nuknwn+ipuknwn*ini.nder] - past_dof ) / dtime;
           element_rhside_add -= volume * tmp;
           // post_materi_inertia_summed (C162): every node's share of the
           // velocity inertia force, prescribed nodes included
           if ( st.inertia_summed_on && dof_type[iuknwn]==-MATERI_VELOCITY ) {
-            long int idir = ipuknwn - vel_indx/nder;
-            if ( idir>=0 && idir<ndim ) {
+            long int idir = ipuknwn - ini.vel_indx/ini.nder;
+            if ( idir>=0 && idir<ini.ndim ) {
               parallel_sys_lock();
               st.inertia_summed_acc[idir] -= volume * tmp;   // = Professional sign
               parallel_sys_unlock();
@@ -636,8 +637,8 @@ void general( long int element, long int name, long int nnol, long int element_g
           // node_inertia (C162): the same share per node
           if ( !st.node_inertia_materi.empty() &&
                dof_type[iuknwn]==-MATERI_VELOCITY ) {
-            long int idir = ipuknwn - vel_indx/nder;
-            if ( idir>=0 && idir<ndim ) {
+            long int idir = ipuknwn - ini.vel_indx/ini.nder;
+            if ( idir>=0 && idir<ini.ndim ) {
               parallel_sys_lock();
               st.node_inertia_materi[nodes[inol]*MDIM+idir] -= volume * tmp;
               st.node_inertia_materi_filled = 1;
@@ -645,11 +646,11 @@ void general( long int element, long int name, long int nnol, long int element_g
             }
           }
           element_lhside_add += volume * weight * inertia / dtime;
-          if ( residue && dof_principal[iuknwn]>=0 ) element_residue[indx] -= tmp;
-          element_matrix[indx*nnol*npuknwn+indx] += volume * weight * inertia / dtime;
+          if ( ini.residue && dof_principal[iuknwn]>=0 ) element_residue[indx] -= tmp;
+          element_matrix[indx*nnol*ini.npuknwn+indx] += volume * weight * inertia / dtime;
         }
           
-        for ( jdim=0; jdim<ndim; jdim++ ) {
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
 
             // C72: an absolutely recovered stress dof is a pure recovery
             // of the integration-point stress (materi.cc assembles the
@@ -750,8 +751,8 @@ void general( long int element, long int name, long int nnol, long int element_g
 
           const long int *row_mesh = &node_mesh_all[inol*MDIM];
           if ( options_convection==-NO || node_convection_off[inol] ||
-               materi_displacement ||
-               ( materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) )
+               ini.materi_displacement ||
+               ( ini.materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) )
              lagrange = 1;
           else
              lagrange = 0;
@@ -763,16 +764,16 @@ void general( long int element, long int name, long int nnol, long int element_g
           // is applied whatever convection_apply is (measured on the
           // Professional 02-08-2026: sfnet condif1 / condif5 give the
           // convected temp = 1 with convection_apply -no, -yes or absent).
-          long int lagrange_flow = ( materi_displacement ||
-            ( materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) );
+          long int lagrange_flow = ( ini.materi_displacement ||
+            ( ini.materi_velocity && row_mesh[jdim]==-FOLLOW_MATERIAL ) );
           vel = 0.;
-          if ( !lagrange && materi_velocity )
-            vel += new_dof[inol*nuknwn+vel_indx+jdim*nder];
+          if ( !lagrange && ini.materi_velocity )
+            vel += new_dof[inol*ini.nuknwn+ini.vel_indx+jdim*ini.nder];
           if ( !lagrange_flow ) {
             if ( dof_type[iuknwn]==-CONDIF_TEMPERATURE ) {
               		vel += condif_flow[jdim];
-              		if ( groundflow_velocity )
-                	vel += new_dof[inol*nuknwn+gvel_indx+jdim*nder];
+              		if ( ini.groundflow_velocity )
+                	vel += new_dof[inol*ini.nuknwn+ini.gvel_indx+jdim*ini.nder];
             											 }
           					 }
 // Need to check lines above and logic- Need to consider option  condif_temperature && groundflow
@@ -780,20 +781,20 @@ void general( long int element, long int name, long int nnol, long int element_g
           vel -= node_remesh_velocity[jdim];
 
           if      ( dof_type[iuknwn]==-MATERI_DENSITY ) {
-            tmp = h[inol] * grad_massflow[jdim*ndim+jdim];
+            tmp = h[inol] * grad_massflow[jdim*ini.ndim+jdim];
             element_rhside_add -= volume * tmp;
           }
           else if ( (name!=-TRIA3 && name!=-TET4) ||
               scalar_dabs(new_d[jdim*nnol+inol])>EPS_D ) {
               // convective terms
             tmp = h[inol] * conv_part * vel *
-               new_grad_new_unknowns[jdim*nuknwn+iuknwn];
+               new_grad_new_unknowns[jdim*ini.nuknwn+iuknwn];
             element_rhside_add -= volume * tmp;
-            if ( residue && dof_principal[iuknwn]>=0 ) element_residue[indx] -= tmp;
-            indxi = inol*npuknwn+ipuknwn;
+            if ( ini.residue && dof_principal[iuknwn]>=0 ) element_residue[indx] -= tmp;
+            indxi = inol*ini.npuknwn+ipuknwn;
             for ( jnol=0; jnol<nnol; jnol++ ) {
-              indxj = jnol*npuknwn+ipuknwn;
-              element_matrix[indxi*nnol*npuknwn+indxj] += 
+              indxj = jnol*ini.npuknwn+ipuknwn;
+              element_matrix[indxi*nnol*ini.npuknwn+indxj] += 
                 volume * h[inol] * vel * conv_part * new_d[jdim*nnol+jnol];
             }
           }
@@ -821,16 +822,16 @@ void general( long int element, long int name, long int nnol, long int element_g
               // diffusive terms (with green partial integration)
             D = diffusion + artificial_diffusion;
             tmp = new_d[jdim*nnol+inol] * D *
-              new_grad_new_unknowns[jdim*nuknwn+iuknwn];
+              new_grad_new_unknowns[jdim*ini.nuknwn+iuknwn];
             element_rhside_add -= volume * tmp;
             element_lhside_add += volume * new_d[jdim*nnol+inol] * 
               D * new_d[jdim*nnol+inol];
-            if ( residue && dof_principal[iuknwn]>=0 ) element_residue[indx] += h[inol] *
-              diffusion * new_grad_new_unknowns[jdim*nuknwn+iuknwn+jdim+1];
-            indxi = inol*npuknwn+ipuknwn;
+            if ( ini.residue && dof_principal[iuknwn]>=0 ) element_residue[indx] += h[inol] *
+              diffusion * new_grad_new_unknowns[jdim*ini.nuknwn+iuknwn+jdim+1];
+            indxi = inol*ini.npuknwn+ipuknwn;
             for ( jnol=0; jnol<nnol; jnol++ ) {
-              indxj = jnol*npuknwn+ipuknwn;
-              element_matrix[indxi*nnol*npuknwn+indxj] += 
+              indxj = jnol*ini.npuknwn+ipuknwn;
+              element_matrix[indxi*nnol*ini.npuknwn+indxj] += 
                 volume * new_d[jdim*nnol+inol] * D * new_d[jdim*nnol+jnol];
             }           
           }
@@ -841,11 +842,11 @@ void general( long int element, long int name, long int nnol, long int element_g
           val_max = -1.e10;
           val_min = +1.e10;
           for ( jnol=0; jnol<nnol; jnol++ ) {
-            val = new_dof[jnol*nuknwn+iuknwn];
+            val = new_dof[jnol*ini.nuknwn+iuknwn];
             if ( val>val_max ) val_max = val;
             if ( val<val_min ) val_min = val;
           } 
-          val = new_dof[inol*nuknwn+iuknwn];
+          val = new_dof[inol*ini.nuknwn+iuknwn];
           val_new = val + element_rhside_add/element_lhside_add;
           if ( val_new>val_max ) val_new = val_max;
           if ( val_new<val_min ) val_new = val_min;
@@ -858,9 +859,9 @@ void general( long int element, long int name, long int nnol, long int element_g
   }
 
   if ( swit ) {
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
-    pri( "element_residue", element_residue, nnol, npuknwn );
-    pri( "element_lhside", element_lhside, nnol, npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
+    pri( "element_residue", element_residue, nnol, ini.npuknwn );
+    pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
   }
 
   if ( swit ) pri( "Out function GENERAL" );
@@ -927,11 +928,12 @@ double materi_dynamic_effective( long int *specified )
 void node_options_mesh( long int inod, long int options_mesh[],
   long int node_mesh[] )
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, length=0, values[MDIM];
 
-  array_move( options_mesh, node_mesh, ndim );
+  array_move( options_mesh, node_mesh, ini.ndim );
   if ( inod>=0 && db_get_if_exists( NODE_MESH, inod, values, length ) ) {
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if ( values[idim]!=-FOLLOW_MATERIAL && values[idim]!=-FIXED_IN_SPACE )
         db_error( NODE_MESH, inod );
       node_mesh[idim] = values[idim];
@@ -968,6 +970,7 @@ long int convection_apply_switch( void )
 // overrides this default.
 long int materi_memory_default( void )
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, swit=0, ldum=0, max_index=-1;
   db_max_index( CONTROL_MATERI_UPDATED_APPLY, max_index, VERSION_NORMAL, GET );
   if ( max_index>=0 ) {
@@ -975,7 +978,7 @@ long int materi_memory_default( void )
     db_get_if_exists( CONTROL_MATERI_UPDATED_APPLY, icontrol, &swit, ldum );
     if ( swit==-YES ) return -UPDATED;
   }
-  if ( materi_displacement ) return -TOTAL_LINEAR;
+  if ( ini.materi_displacement ) return -TOTAL_LINEAR;
   return -UPDATED_LINEAR;
 }
 
@@ -1020,6 +1023,7 @@ static void general_delete_prefix( const char *prefix, long int keep )
 static void general_remove_groundflow_labels( long int idat,
   long int companion, long int dof_label[], long int dof_type[] )
 {
+  auto &ini = tn::current_run().init;
   long int index=0, max=-1, i=0, n=0, k=0, len=0, ndof=0, ndof_kept=0,
     iuknwn=0, *val=NULL, *kept=NULL;
   db_max_index( idat, max, VERSION_NORMAL, GET );
@@ -1032,7 +1036,7 @@ static void general_remove_groundflow_labels( long int idat,
     ndof = ndof_kept = n = 0;
     for ( i=0; i<len; i++ ) {
       iuknwn = -1;
-      if ( val[i]<0 && array_member( dof_label, val[i], nuknwn, iuknwn ) ) {
+      if ( val[i]<0 && array_member( dof_label, val[i], ini.nuknwn, iuknwn ) ) {
         ndof++;
         if ( general_is_groundflow_dof( dof_type[iuknwn] ) ) continue;
         ndof_kept++;
@@ -1064,6 +1068,7 @@ static void general_remove_groundflow_labels( long int idat,
 // groundflow element equation.
 void groundflow_apply_transform( void )
 {
+  auto &ini = tn::current_run().init;
   long int swit=-YES, ldum=0, inod=0, max=-1, i=0, length=0, iuknwn=0,
     dof_label[MUKNWN], dof_type[MUKNWN];
   double *node_dof=NULL;
@@ -1071,7 +1076,7 @@ void groundflow_apply_transform( void )
   db_get_if_exists( GROUNDFLOW_APPLY, 0, &swit, ldum );
   if ( swit!=-NO ) return;
   tn::current_run().serial.general.groundflow_apply_skip = 1;
-  if ( nuknwn>0 ) {
+  if ( ini.nuknwn>0 ) {
     db_get( DOF_LABEL, 0, dof_label, ldum );
     db_get( DOF_TYPE, 0, dof_type, ldum );
     db_max_index( NODE_DOF, max, VERSION_NORMAL, GET );
@@ -1080,8 +1085,8 @@ void groundflow_apply_transform( void )
       node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
       length = db_len( NODE_DOF, inod, VERSION_NORMAL );
       for ( i=0; i<length; i++ ) {
-        iuknwn = ( length==npuknwn ) ? i*nder : i;
-        if ( iuknwn<nuknwn && general_is_groundflow_dof( dof_type[iuknwn] ) )
+        iuknwn = ( length==ini.npuknwn ) ? i*ini.nder : i;
+        if ( iuknwn<ini.nuknwn && general_is_groundflow_dof( dof_type[iuknwn] ) )
           node_dof[i] = 0.;
       }
     }
@@ -1108,6 +1113,7 @@ void groundflow_apply_transform( void )
 // group_interface_materi_plasti_* records and adds contact_apply -no.
 void linear_calculation_apply_transform( void )
 {
+  auto &ini = tn::current_run().init;
   long int swit=-NO, ldum=0, index=0, max=-1, idat=0, n=0, len=0,
     found=0, iuknwn=0, memory=0, one=1, no=-NO, 
     options_mesh[MDIM], dof_label[MUKNWN], *val=NULL;
@@ -1173,12 +1179,12 @@ void linear_calculation_apply_transform( void )
   general_delete_prefix( "group_interface_materi_plasti_", -1 );
 
     // mesh -fixed_in_space
-  array_set( options_mesh, -FIXED_IN_SPACE, ndim );
-  db_put( OPTIONS_MESH, 0, options_mesh, ndim );
+  array_set( options_mesh, -FIXED_IN_SPACE, ini.ndim );
+  db_put( OPTIONS_MESH, 0, options_mesh, ini.ndim );
 
     // every group_*_memory record: -total_linear with materi_displacement,
     // else -updated_linear
-  memory = materi_displacement ? -TOTAL_LINEAR : -UPDATED_LINEAR;
+  memory = ini.materi_displacement ? -TOTAL_LINEAR : -UPDATED_LINEAR;
   for ( idat=0; idat<MDAT; idat++ ) {
     item_name = db_name( idat );
     n = strlen( item_name );
@@ -1194,7 +1200,7 @@ void linear_calculation_apply_transform( void )
 
     // dependencies of group_* data on a dof
   db_max_index( DEPENDENCY_ITEM, max, VERSION_NORMAL, GET );
-  if ( max>=0 && nuknwn>0 ) {
+  if ( max>=0 && ini.nuknwn>0 ) {
     db_get( DOF_LABEL, 0, dof_label, ldum );
     for ( index=0; index<=max; index++ ) {
       if ( !db_active_index( DEPENDENCY_ITEM, index, VERSION_NORMAL ) )
@@ -1202,7 +1208,7 @@ void linear_calculation_apply_transform( void )
       val = db_int( DEPENDENCY_ITEM, index, VERSION_NORMAL );
       iuknwn = -1;
       if ( !strncmp( db_name(labs(val[0])), "group_", 6 ) && val[2]<0 &&
-           array_member( dof_label, val[2], nuknwn, iuknwn ) ) {
+           array_member( dof_label, val[2], ini.nuknwn, iuknwn ) ) {
         db_delete_index( DEPENDENCY_ITEM, index, VERSION_NORMAL );
         db_delete_index( DEPENDENCY_DIAGRAM, index, VERSION_NORMAL );
       }

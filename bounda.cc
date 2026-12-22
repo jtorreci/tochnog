@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define EPS_ATAN 1.e-10
@@ -162,6 +163,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
   long int bounda_geometry_method, double bounda_normal_vec[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, stored_len=0, length_put=0, max_node=0,
     inod=0, found=0, in=0, ready=0, i=0, count=0, start_index=0,
     islave=-1, im=0, nmaster=0, node_type=0;
@@ -221,7 +223,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
     }
     else if ( use_geom ) {
       if ( in>max_node ) ready = 1;
-      else if ( nodes_in_geometry[in] ) {
+      else if ( ini.nodes_in_geometry[in] ) {
         node_type = NODE_START_REFINED;
         if ( bounda_geometry_method!=0 ) node_type = bounda_geometry_method;
         geometry( in, ddum, val, found, rdum, nvec, rdum, ddum,
@@ -243,7 +245,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
     if ( !use_geom ) {
       // node ranges: the normal is the bounda_normal of the record
       // (required; a zero vector cannot define the plane)
-      array_move( bounda_normal_vec, nvec, ndim );
+      array_move( bounda_normal_vec, nvec, ini.ndim );
       if ( scalar_dabs(nvec[0])<=EPS_VELN_ZERO &&
            scalar_dabs(nvec[1])<=EPS_VELN_ZERO &&
            scalar_dabs(nvec[2])<=EPS_VELN_ZERO ) {
@@ -254,19 +256,19 @@ static void bounda_veln_mpc( long int iboun, long int val[],
     }
     // slave axis: the FIRST axis with a non-zero normal component
     islave = -1;
-    for ( im=0; im<ndim; im++ ) {
+    for ( im=0; im<ini.ndim; im++ ) {
       if ( scalar_dabs( nvec[im] )>EPS_VELN_ZERO ) { islave = im; break; }
     }
     if ( islave<0 ) continue;
     nmaster = 0;
     long int iv = 0;
     vals[iv++] = inod;
-    vals[iv++] = dof_label[vel_indx + islave*nder];
-    for ( im=0; im<ndim; im++ ) {
+    vals[iv++] = dof_label[ini.vel_indx + islave*ini.nder];
+    for ( im=0; im<ini.ndim; im++ ) {
       if ( im==islave ) continue;
       if ( scalar_dabs( nvec[im] )>EPS_VELN_ZERO ) {
         vals[iv++] = inod;
-        vals[iv++] = dof_label[vel_indx + im*nder];
+        vals[iv++] = dof_label[ini.vel_indx + im*ini.nder];
         weights[nmaster] = -nvec[im]/nvec[islave];
         nmaster++;
       }
@@ -309,19 +311,20 @@ static void bounda_veln_mpc( long int iboun, long int val[],
 // ---------------------------------------------------------------------------
 void node_dof_empty_apply( void )
 {
+  auto &ini = tn::current_run().init;
   long int node_dof_empty=-YES, max_node=-1, inod=0, iuknwn=0, ldum=0,
     *dormant=NULL;
   double dtime=0., time_current=0., *node_dof_new=NULL,
     *node_dof_old=NULL;
 
   db_get_if_exists( GLOBAL_NODE_DOF_EMPTY, 0, &node_dof_empty, ldum );
-  if ( nuknwn<=0 ) return;
+  if ( ini.nuknwn<=0 ) return;
   // NODE-NO-STIFFNESS-VELOCITY (2026-11-27, Professional 02-08-2026
   // probes nnsv p1-p3, p8, p9): with -no the other dofs keep their values,
   // but each velocity component that no bounda_dof prescribes is 0 and its
   // displacement gets no increment (before, the GNU kept the velocity of a
   // node without stiffness and the displacement grew by v*dt every step)
-  if ( node_dof_empty!=-YES && !materi_velocity ) return;
+  if ( node_dof_empty!=-YES && !ini.materi_velocity ) return;
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
   db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
@@ -335,33 +338,33 @@ void node_dof_empty_apply( void )
     node_dof_old = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
     if ( node_dof_empty!=-YES ) {
       long int *node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
-      for ( long int idim=0; idim<ndim; idim++ ) {
-        long int ivel = vel_indx + idim*nder;
-        if ( node_bounded[ivel/nder] ) continue;
-        for ( long int ider=0; ider<nder; ider++ )
+      for ( long int idim=0; idim<ini.ndim; idim++ ) {
+        long int ivel = ini.vel_indx + idim*ini.nder;
+        if ( node_bounded[ivel/ini.nder] ) continue;
+        for ( long int ider=0; ider<ini.nder; ider++ )
           node_dof_new[ivel+ider] = 0.;
-        if ( materi_displacement ) {
-          long int idis = dis_indx + idim*nder;
-          for ( long int ider=0; ider<nder; ider++ )
+        if ( ini.materi_displacement ) {
+          long int idis = ini.dis_indx + idim*ini.nder;
+          for ( long int ider=0; ider<ini.nder; ider++ )
             node_dof_new[idis+ider] = node_dof_old[idis+ider];
         }
       }
       continue;
     }
-    for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+    for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
       // the displacement keeps the value of the start of the step: the
       // zero velocity adds no increment (the GNU leaves the velocity of a
       // node without stiffness unchanged during the step, so the
       // old + v*dt update of dof.cc would otherwise drift; Professional
       // c2_def: disx/disy = input values)
-      if ( materi_displacement && iuknwn>=dis_indx &&
-           iuknwn<dis_indx+ndim*nder )
+      if ( ini.materi_displacement && iuknwn>=ini.dis_indx &&
+           iuknwn<ini.dis_indx+ini.ndim*ini.nder )
         node_dof_new[iuknwn] = node_dof_old[iuknwn];
       // EMPTY-NODE-VELI (2026-12-06, Professional 02-08-2026 probes: a
       // group_time death pair keeps veliy -2e-3 on the dead nodes): the
       // integrated velocity is kept like the displacement
-      else if ( materi_velocity_integrated && iuknwn>=veli_indx &&
-                iuknwn<veli_indx+ndim*nder )
+      else if ( ini.materi_velocity_integrated && iuknwn>=ini.veli_indx &&
+                iuknwn<ini.veli_indx+ini.ndim*ini.nder )
         node_dof_new[iuknwn] = node_dof_old[iuknwn];
       else
         node_dof_new[iuknwn] = 0.;
@@ -588,6 +591,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
 void bounda( )
 
 {
+  auto &ini = tn::current_run().init;
   long int in=0, ready=0, iuknwn=0, inod=0, iboun=0, found=0,
     max_bounda=0, max_bounda_unknown=0, max_bounda_dof=0, max_bounda_force=0,
     bounda_time_user=0, ind1=0, ipuknwn=0, iu=0, iu_start=0, iu_end=0,
@@ -649,16 +653,16 @@ void bounda( )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE_BOUNDED_INDEX, inod, VERSION_NORMAL ) )
       array_set( db_int( NODE_BOUNDED_INDEX, inod, VERSION_NORMAL ),
-        -NOTHING, npuknwn );
+        -NOTHING, ini.npuknwn );
   }
 
   groundflow_phreatic_apply();
 
   want_bounda_force_summed = post_item_requested( POST_BOUNDA_FORCE_SUMMED );
-  if ( want_bounda_force_summed && max_node>=0 && npuknwn>0 ) {
+  if ( want_bounda_force_summed && max_node>=0 && ini.npuknwn>0 ) {
     bf_max_node = max_node;
-    bf_node = get_new<double>( (1+max_node)*npuknwn );
-    array_set( bf_node, 0., (1+max_node)*npuknwn );
+    bf_node = get_new<double>( (1+max_node)*ini.npuknwn );
+    array_set( bf_node, 0., (1+max_node)*ini.npuknwn );
   }
 
   db_max_index( BOUNDA_UNKNOWN, max_bounda_unknown, VERSION_NORMAL, GET );
@@ -670,7 +674,7 @@ void bounda( )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) goto end_of_bounda;
 
-  nodes_in_geometry = get_new<long int>( 1+max_node );
+  ini.nodes_in_geometry = get_new<long int>( 1+max_node );
 
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_get_if_exists( DOF_TYPE, 0, dof_type, ldum );
@@ -893,20 +897,20 @@ void bounda( )
         rotate_axis = val[bounda_length-1];
         if      ( rotate_axis==-ROTATION_X_AXIS ) {
           rotate = 1;
-          val[bounda_length-1] = dof_label[vel_indx+1*nder];
-          val[bounda_length-0] = dof_label[vel_indx+2*nder];
+          val[bounda_length-1] = dof_label[ini.vel_indx+1*ini.nder];
+          val[bounda_length-0] = dof_label[ini.vel_indx+2*ini.nder];
           bounda_length++;
         }
         else if ( rotate_axis==-ROTATION_Y_AXIS ) {
           rotate = 1;
-          val[bounda_length-1] = dof_label[vel_indx+0*nder];
-          val[bounda_length-0] = dof_label[vel_indx+2*nder];
+          val[bounda_length-1] = dof_label[ini.vel_indx+0*ini.nder];
+          val[bounda_length-0] = dof_label[ini.vel_indx+2*ini.nder];
           bounda_length++;
         }
         else if ( rotate_axis==-ROTATION_Z_AXIS ) {
           rotate = 1;
-          val[bounda_length-1] = dof_label[vel_indx+0*nder];
-          val[bounda_length-0] = dof_label[vel_indx+1*nder];
+          val[bounda_length-1] = dof_label[ini.vel_indx+0*ini.nder];
+          val[bounda_length-0] = dof_label[ini.vel_indx+1*ini.nder];
           bounda_length++;
         }
         // bounda_time_smc: the dofs must be of the data type of the file
@@ -915,14 +919,14 @@ void bounda( )
           const char *smc_name[3] = { "materi_acceleration",
             "materi_velocity", "materi_displacement" };
           for ( iu_smc=1; iu_smc<bounda_length; iu_smc++ ) {
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               kind = -1;
-              if ( materi_acceleration &&
-                   val[iu_smc]==dof_label[acc_indx+idim*nder] ) kind = 0;
-              else if ( materi_velocity &&
-                   val[iu_smc]==dof_label[vel_indx+idim*nder] ) kind = 1;
-              else if ( materi_displacement &&
-                   val[iu_smc]==dof_label[dis_indx+idim*nder] ) kind = 2;
+              if ( ini.materi_acceleration &&
+                   val[iu_smc]==dof_label[ini.acc_indx+idim*ini.nder] ) kind = 0;
+              else if ( ini.materi_velocity &&
+                   val[iu_smc]==dof_label[ini.vel_indx+idim*ini.nder] ) kind = 1;
+              else if ( ini.materi_displacement &&
+                   val[iu_smc]==dof_label[ini.dis_indx+idim*ini.nder] ) kind = 2;
               if ( kind>=0 && kind!=smc_type ) {
                 string smc_message = "Error, the SMC file is for type: ";
                 smc_message += smc_name[smc_type];
@@ -943,8 +947,8 @@ void bounda( )
         if ( bounda_length<2 ) db_error( BOUNDA_FORCE, iboun );
       }
       if ( val[0]<0 && db_data_class(val[0])==GEOMETRY ) {
-        array_move( val, geometry_ent, 2 );
-        array_set( nodes_in_geometry, 0, 1+max_node );
+        array_move( val, ini.geometry_ent, 2 );
+        array_set( ini.nodes_in_geometry, 0, 1+max_node );
         parallel_sys_routine( &parallel_geometry );
       }
 
@@ -1064,9 +1068,9 @@ void bounda( )
              db_active_index( BOUNDA_BASELINE_CORRECTION, 0, VERSION_NORMAL ) ) {
           long int iu_acc=0, has_acc=0;
           for ( iu_acc=1; iu_acc<bounda_length; iu_acc++ )
-            for ( idim=0; idim<ndim; idim++ )
-              if ( materi_acceleration &&
-                   val[iu_acc]==dof_label[acc_indx+idim*nder] ) has_acc = 1;
+            for ( idim=0; idim<ini.ndim; idim++ )
+              if ( ini.materi_acceleration &&
+                   val[iu_acc]==dof_label[ini.acc_indx+idim*ini.nder] ) has_acc = 1;
           if ( has_acc && smc )
               // the fit integrates the whole SMC table, not only the two
               // samples around time_total
@@ -1151,7 +1155,7 @@ void bounda( )
               }
             }
             else if ( use_geom  ) {
-              if ( nodes_in_geometry[in] ) {
+              if ( ini.nodes_in_geometry[in] ) {
                 found = 1;
                 inod = in;
                 long int node_type = NODE_START_REFINED;
@@ -1189,7 +1193,7 @@ void bounda( )
                   // 2D -rotx / -roty (Professional inputs fixing its
                   // out-of-plane rotation dofs): words without a dof in
                   // the GNU 2D beam model (database.cc), no condition.
-                  if ( unknown && ndim==2 && val[iu]<0 &&
+                  if ( unknown && ini.ndim==2 && val[iu]<0 &&
                        ( !strcmp( db_name(val[iu]), "rotx" ) ||
                          !strcmp( db_name(val[iu]), "roty" ) ) ) continue;
                   // bounda_dof ... -topres (manual Professional 2.4.1
@@ -1202,13 +1206,13 @@ void bounda( )
                   // load is converted to the dof value in the load
                   // application below (topres_bounda). Only valid when
                   // the groundflow pressure dof is active.
-                  if ( unknown && groundflow_pressure &&
+                  if ( unknown && ini.groundflow_pressure &&
                        val[iu]==-GROUNDFLOW_PRESSURE ) {
-                    iuknwn = pres_indx;
+                    iuknwn = ini.pres_indx;
                     topres_bounda = 1;
                   }
                   else {
-                    array_member( dof_label, val[iu], nuknwn, iuknwn );
+                    array_member( dof_label, val[iu], ini.nuknwn, iuknwn );
                     if ( iuknwn<0 ) {
                       if ( unknown ) 
                         db_error( BOUNDA_UNKNOWN, iboun );
@@ -1216,13 +1220,13 @@ void bounda( )
                         db_error( BOUNDA_FORCE, iboun );
                     }
                   }
-                  ipuknwn = iuknwn / nder;
+                  ipuknwn = iuknwn / ini.nder;
                   if ( unknown ) {
                     node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
                     new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
                     node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-                    if ( swit ) pri( "node_dof", node_dof, nuknwn );
-                    ind1 = ipuknwn*nder + nder - 1;
+                    if ( swit ) pri( "node_dof", node_dof, ini.nuknwn );
+                    ind1 = ipuknwn*ini.nder + ini.nder - 1;
                     node_bounded[ipuknwn] = 1;
                     db_int( NODE_BOUNDED_INDEX, inod,
                       VERSION_NORMAL )[ipuknwn] = iboun;
@@ -1231,7 +1235,7 @@ void bounda( )
                     // flows OUT of the domain. When water would flow IN, the
                     // edge is closed (no boundary condition). The normal of the
                     // seepage geometry must point outwards the material.
-                    if ( iuknwn==pres_indx && groundflow_pressure &&
+                    if ( iuknwn==ini.pres_indx && ini.groundflow_pressure &&
                          db_active_index( GROUNDFLOW_SEEPAGE_EPS, 0,
                            VERSION_NORMAL ) ) {
                       long int in_seep=0, inod_tmp=0;
@@ -1264,16 +1268,16 @@ void bounda( )
                             PROJECT_EXACT, VERSION_NORMAL );
                           if ( gfound ) {
                             in_seep = 1;
-                            array_move( gnor, seep_normal, ndim );
-                            array_normalize( seep_normal, ndim );
+                            array_move( gnor, seep_normal, ini.ndim );
+                            array_normalize( seep_normal, ini.ndim );
                             // flow = -k*grad(pres) ~ -gvel (Darcy velocity);
                             // check the component along the outward normal.
                             flow_dot = 0.;
-                            if ( groundflow_velocity ) {
+                            if ( ini.groundflow_velocity ) {
                               double *gvel = db_dbl( NODE_DOF, inod,
                                 VERSION_NORMAL );
-                              for ( inod_tmp=0; inod_tmp<ndim; inod_tmp++ )
-                                flow_dot += gvel[gvel_indx+inod_tmp*nder] *
+                              for ( inod_tmp=0; inod_tmp<ini.ndim; inod_tmp++ )
+                                flow_dot += gvel[ini.gvel_indx+inod_tmp*ini.nder] *
                                   seep_normal[inod_tmp];
                             }
                           }
@@ -1294,16 +1298,16 @@ void bounda( )
                         amplitude = bounda_sine[2+ifreq*2+1];
                         new_node_dof[iuknwn] += factor *
                           sine_term( frequency, amplitude, time_total );
-                        if ( derivatives ) new_node_dof[ind1] += 
+                        if ( ini.derivatives ) new_node_dof[ind1] += 
                           factor * amplitude * 2. * PIRAD * frequency *
                           cos( 2. * PIRAD * frequency * time_total );
                       }
                     }
                     else if ( rotate ) {
                       db_get( NODE, inod, coord_start, ldum );
-                      if ( materi_displacement ) {
-                        for ( idim=0; idim<ndim; idim++ ) 
-                          coord_start[idim] += node_dof[dis_indx+idim*nder];
+                      if ( ini.materi_displacement ) {
+                        for ( idim=0; idim<ini.ndim; idim++ ) 
+                          coord_start[idim] += node_dof[ini.dis_indx+idim*ini.nder];
                       }
                       if      ( rotate_axis==-ROTATION_X_AXIS ) {
                         radius = sqrt( coord_start[1]*coord_start[1] +
@@ -1381,14 +1385,14 @@ void bounda( )
                         coord_total[0] = radius * cos(angle_total);                        
                         coord_total[1] = radius * sin(angle_total);                        
                       }
-                      idim = ( iuknwn - vel_indx ) / nder;
+                      idim = ( iuknwn - ini.vel_indx ) / ini.nder;
                       new_node_dof[iuknwn] = 
                         ( coord_total[idim] - coord_start[idim] ) / dtime;
-                      if ( derivatives ) new_node_dof[ind1] = 
+                      if ( ini.derivatives ) new_node_dof[ind1] = 
                         ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
                     }
                     else {
-                      if ( bounda_constant==-YES && iuknwn>=vel_indx &&
+                      if ( bounda_constant==-YES && iuknwn>=ini.vel_indx &&
                            node_dof!=NULL && !force &&
                            node_dof[iuknwn]!=0. )
                         new_node_dof[iuknwn] = node_dof[iuknwn];
@@ -1399,9 +1403,9 @@ void bounda( )
                              bounda_factor[2]!=0. || bounda_factor[3]!=0. ) {
                           db_get( NODE, inod, coord_start, ldum );
                           load_factor = bounda_factor[0];
-                          if ( ndim>=1 ) load_factor += bounda_factor[1]*coord_start[0];
-                          if ( ndim>=2 ) load_factor += bounda_factor[2]*coord_start[1];
-                          if ( ndim==3 ) load_factor += bounda_factor[3]*coord_start[2];
+                          if ( ini.ndim>=1 ) load_factor += bounda_factor[1]*coord_start[0];
+                          if ( ini.ndim>=2 ) load_factor += bounda_factor[2]*coord_start[1];
+                          if ( ini.ndim==3 ) load_factor += bounda_factor[3]*coord_start[2];
                         }
                         if ( bounda_factor_px[0]!=0. || bounda_factor_px[1]!=0. ||
                              bounda_factor_px[2]!=0. ) {
@@ -1410,12 +1414,12 @@ void bounda( )
                             + bounda_factor_px[1]*coord_start[0]
                             + bounda_factor_px[2]*coord_start[0]*coord_start[0];
                         }
-                        if ( bounda_water==-YES && iuknwn==pres_indx ) {
+                        if ( bounda_water==-YES && iuknwn==ini.pres_indx ) {
                           // pore pressure from the water column height:
                           // density_water * g * (water_level - y)
                           double coords_w[MDIM], sp=0., wl=0., dens=0.,
                             fg[MDIM];
-                          db_get( NODE, inod, coords_w, ndim );
+                          db_get( NODE, inod, coords_w, ini.ndim );
                           force_gravity_calculate( fg );
                           if ( db_active_index( GROUNDFLOW_DENSITY, 0,
                               VERSION_NORMAL ) )
@@ -1427,14 +1431,14 @@ void bounda( )
                               db_get_vec<double>( GROUNDFLOW_PHREATICLEVEL, 0 );
                             if ( !phreatic.empty() ) wl = phreatic[0];
                           }
-                          sp = fg[ndim-1] * dens * ( wl - coords_w[ndim-1] );
+                          sp = fg[ini.ndim-1] * dens * ( wl - coords_w[ini.ndim-1] );
                           // total pressure factor*sp: the dof is the head
                           // total + rho*g*z (K09)
                           new_node_dof[iuknwn] = factor * sp +
-                            dens * fg[ndim-1] * coords_w[ndim-1];
+                            dens * fg[ini.ndim-1] * coords_w[ini.ndim-1];
                         }
-                        else if ( topres_bounda && iuknwn==pres_indx &&
-                                  groundflow_pressure && !force ) {
+                        else if ( topres_bounda && iuknwn==ini.pres_indx &&
+                                  ini.groundflow_pressure && !force ) {
                           // bounda_dof ... -topres (manual Professional
                           // 2.4.1): the bounda_time load is a TOTAL pore
                           // pressure (p_total), not the hydraulic head
@@ -1462,11 +1466,11 @@ void bounda( )
                           double coords_tp[MDIM], total_tp=0., static_tp=0.,
                             location_tp=0., dens_tp=0., addtop=0., fg_tp[MDIM];
                           long int found_tp=0, level_source_tp=0;
-                          db_get( NODE, inod, coords_tp, ndim );
-                          if ( materi_displacement ) {
-                            for ( idim=0; idim<ndim; idim++ )
+                          db_get( NODE, inod, coords_tp, ini.ndim );
+                          if ( ini.materi_displacement ) {
+                            for ( idim=0; idim<ini.ndim; idim++ )
                               coords_tp[idim] +=
-                                node_dof[dis_indx+idim*nder];
+                                node_dof[ini.dis_indx+idim*ini.nder];
                           }
                           db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens_tp, ldum );
                           db_get_if_exists( GROUNDFLOW_ADDTOPRESSURE, 0, &addtop,
@@ -1479,8 +1483,8 @@ void bounda( )
                             new_node_dof[iuknwn] = factor * ( load - addtop );
                           else
                             new_node_dof[iuknwn] = factor * ( load
-                              + dens_tp * fg_tp[ndim-1] *
-                                coords_tp[ndim-1] - addtop );
+                              + dens_tp * fg_tp[ini.ndim-1] *
+                                coords_tp[ini.ndim-1] - addtop );
                         }
                         else
                           new_node_dof[iuknwn] = factor * load * load_factor;
@@ -1494,11 +1498,11 @@ void bounda( )
                         // record acc* of the bounded node then derives
                         // to exactly the prescribed acceleration in
                         // parallel_new_dof_diagonal (dof.cc).
-                        if ( materi_acceleration && iuknwn>=acc_indx &&
-                             iuknwn<acc_indx+ndim*nder ) {
-                          long int idim_a = ( iuknwn - acc_indx ) / nder;
-                          long int iuknwn_vel = vel_indx + idim_a*nder;
-                          node_bounded[vel_indx/nder+idim_a] = 1;
+                        if ( ini.materi_acceleration && iuknwn>=ini.acc_indx &&
+                             iuknwn<ini.acc_indx+ini.ndim*ini.nder ) {
+                          long int idim_a = ( iuknwn - ini.acc_indx ) / ini.nder;
+                          long int iuknwn_vel = ini.vel_indx + idim_a*ini.nder;
+                          node_bounded[ini.vel_indx/ini.nder+idim_a] = 1;
                           new_node_dof[iuknwn] = factor *
                             ( load + bounda_baseline ) * load_factor;
                           new_node_dof[iuknwn_vel] = node_dof[iuknwn_vel]
@@ -1508,16 +1512,16 @@ void bounda( )
                         // bounda_dof_radial: prescribe velocity radial to a point
                         if ( (bounda_dof_radial[0]!=0. || bounda_dof_radial[1]!=0.
                               || bounda_dof_radial[2]!=0.) &&
-                             iuknwn>=vel_indx && iuknwn<vel_indx+ndim*nder ) {
-                          long int idim_r = ( iuknwn - vel_indx ) / nder;
+                             iuknwn>=ini.vel_indx && iuknwn<ini.vel_indx+ini.ndim*ini.nder ) {
+                          long int idim_r = ( iuknwn - ini.vel_indx ) / ini.nder;
                           double coords_r[MDIM], r=0.;
-                          db_get( NODE, inod, coords_r, ndim );
-                          for ( long int k=0; k<ndim; k++ ) {
+                          db_get( NODE, inod, coords_r, ini.ndim );
+                          for ( long int k=0; k<ini.ndim; k++ ) {
                             double dk = coords_r[k] - bounda_dof_radial[k];
                             r += dk*dk;
                           }
                           r = sqrt(r);
-                          if ( r>0. && idim_r<ndim ) {
+                          if ( r>0. && idim_r<ini.ndim ) {
                             double dr = coords_r[idim_r]
                               - bounda_dof_radial[idim_r];
                             new_node_dof[iuknwn] *= dr / r;
@@ -1528,8 +1532,8 @@ void bounda( )
                         if ( (bounda_dof_cylindrical[0]!=0. ||
                               bounda_dof_cylindrical[1]!=0. ||
                               bounda_dof_cylindrical[2]!=0.) &&
-                             iuknwn>=vel_indx && iuknwn<vel_indx+ndim*nder ) {
-                          long int idim_c = ( iuknwn - vel_indx ) / nder;
+                             iuknwn>=ini.vel_indx && iuknwn<ini.vel_indx+ini.ndim*ini.nder ) {
+                          long int idim_c = ( iuknwn - ini.vel_indx ) / ini.nder;
                           double coords_c[MDIM], p1[MDIM], p2[MDIM],
                             axis[MDIM], rc[MDIM], r=0.;
                           for ( long int k=0; k<MDIM; k++ ) {
@@ -1537,26 +1541,26 @@ void bounda( )
                             p2[k] = bounda_dof_cylindrical[k+3];
                             axis[k] = p2[k] - p1[k];
                           }
-                          db_get( NODE, inod, coords_c, ndim );
+                          db_get( NODE, inod, coords_c, ini.ndim );
                           // project the node onto the line: rc = coord - p1
-                          for ( long int k=0; k<ndim; k++ )
+                          for ( long int k=0; k<ini.ndim; k++ )
                             rc[k] = coords_c[k] - p1[k];
                           // distance from the node to the line
                           double t=0., aa=0.;
-                          for ( long int k=0; k<ndim; k++ ) {
+                          for ( long int k=0; k<ini.ndim; k++ ) {
                             t   += rc[k]*axis[k];
                             aa  += axis[k]*axis[k];
                           }
                           if ( aa>0. ) {
                             t /= aa;
                             double proj[MDIM];
-                            for ( long int k=0; k<ndim; k++ ) {
+                            for ( long int k=0; k<ini.ndim; k++ ) {
                               proj[k] = p1[k] + t*axis[k];
                               double dk = coords_c[k] - proj[k];
                               r += dk*dk;
                             }
                             r = sqrt(r);
-                            if ( r>0. && idim_c<ndim ) {
+                            if ( r>0. && idim_c<ini.ndim ) {
                               double dr = coords_c[idim_c]
                                 - proj[idim_c];
                               new_node_dof[iuknwn] *= dr / r;
@@ -1564,11 +1568,11 @@ void bounda( )
                           }
                         }
                       }
-                      if ( derivatives ) new_node_dof[ind1] = 
+                      if ( ini.derivatives ) new_node_dof[ind1] = 
                         ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
                       // limit the force response by reducing the velocity
                       if ( bounda_until_force && force==0 ) {
-                        long int ireac = ( iuknwn - vel_indx ) / nder;
+                        long int ireac = ( iuknwn - ini.vel_indx ) / ini.nder;
                         if ( db_active_index( NODE_RHSIDE_PREVIOUS, inod,
                             VERSION_NORMAL ) ) {
                           node_rhside = db_dbl( NODE_RHSIDE_PREVIOUS, inod,
@@ -1581,48 +1585,48 @@ void bounda( )
                       }
                     }
                     if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT ) {
-                      indx = vel_indx + ( iuknwn - dis_indx );
+                      indx = ini.vel_indx + ( iuknwn - ini.dis_indx );
                       new_node_dof[indx] = 
                       ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
-                      node_bounded[indx/nder] = 1;
+                      node_bounded[indx/ini.nder] = 1;
                     }
                     if ( dof_type[iuknwn]==-MATERI_VELOCITY_INTEGRATED ) {
-                      indx = vel_indx + ( iuknwn - veli_indx );
+                      indx = ini.vel_indx + ( iuknwn - ini.veli_indx );
                       new_node_dof[indx] = 
                       ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
-                      node_bounded[indx/nder] = 1;
+                      node_bounded[indx/ini.nder] = 1;
                     }
                     if ( dof_type[iuknwn]==-MAXWELL_E ) {
-                      indx = maxfe_indx + ( iuknwn - maxe_indx );
+                      indx = ini.maxfe_indx + ( iuknwn - ini.maxe_indx );
                       new_node_dof[indx] = 
                       ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
-                      node_bounded[indx/nder] = 1;
+                      node_bounded[indx/ini.nder] = 1;
                     }
                     if ( dof_type[iuknwn]==-WAVE_SCALAR ) {
-                      new_node_dof[fscal_indx] = 
+                      new_node_dof[ini.fscal_indx] = 
                       ( new_node_dof[iuknwn] - node_dof[iuknwn] ) / dtime;
-                      node_bounded[fscal_indx/nder] = 1;
+                      node_bounded[ini.fscal_indx/ini.nder] = 1;
                     }
                     if ( swit ) {
-                      pri( "node_bounded", node_bounded, npuknwn );
-                      pri( "new_node_dof", new_node_dof, nuknwn );
+                      pri( "node_bounded", node_bounded, ini.npuknwn );
+                      pri( "new_node_dof", new_node_dof, ini.nuknwn );
                     }
                     // bounda_normal: restrict the node to slide on a plane
                     // (velocity component normal to the plane is set to zero)
                     if ( (bounda_normal_vec[0]!=0. || bounda_normal_vec[1]!=0. ||
-                          bounda_normal_vec[2]!=0.) && materi_velocity ) {
+                          bounda_normal_vec[2]!=0.) && ini.materi_velocity ) {
                       double nn = bounda_normal_vec[0]*bounda_normal_vec[0]
                         + bounda_normal_vec[1]*bounda_normal_vec[1]
                         + bounda_normal_vec[2]*bounda_normal_vec[2];
                       if ( nn>0. ) {
                         double vn=0.;
                         long int idim_n=0;
-                        for ( idim_n=0; idim_n<ndim; idim_n++ ) {
-                          long int iv = vel_indx + idim_n*nder;
+                        for ( idim_n=0; idim_n<ini.ndim; idim_n++ ) {
+                          long int iv = ini.vel_indx + idim_n*ini.nder;
                           vn += new_node_dof[iv]*bounda_normal_vec[idim_n];
                         }
-                        for ( idim_n=0; idim_n<ndim; idim_n++ ) {
-                          long int iv = vel_indx + idim_n*nder;
+                        for ( idim_n=0; idim_n<ini.ndim; idim_n++ ) {
+                          long int iv = ini.vel_indx + idim_n*ini.nder;
                           new_node_dof[iv] -= vn*bounda_normal_vec[idim_n]/nn;
                         }
                       }
@@ -1630,14 +1634,14 @@ void bounda( )
                   }
                   else if ( force ) {
                     if      ( dof_type[iuknwn]==-MATERI_DISPLACEMENT )
-                      indx = vel_indx + ( iuknwn - dis_indx );
+                      indx = ini.vel_indx + ( iuknwn - ini.dis_indx );
                     else if ( dof_type[iuknwn]==-MATERI_VELOCITY_INTEGRATED )
-                      indx = vel_indx + ( iuknwn - veli_indx );
+                      indx = ini.vel_indx + ( iuknwn - ini.veli_indx );
                     else if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT )
-                      indx = fscal_indx + ( iuknwn - scal_indx );
+                      indx = ini.fscal_indx + ( iuknwn - ini.scal_indx );
                     else
                       indx = iuknwn;
-                    indx /= nder;
+                    indx /= ini.nder;
                     node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
                     if ( sine ) {
                       node_rhside[indx] = 0.;
@@ -1653,7 +1657,7 @@ void bounda( )
                       node_rhside[indx] = factor * load;
                     }
                     if ( bf_node!=NULL && inod<=bf_max_node )
-                      bf_node[inod*npuknwn+indx] = node_rhside[indx];
+                      bf_node[inod*ini.npuknwn+indx] = node_rhside[indx];
                   }
                 }
                 swit = swit_node;
@@ -1675,14 +1679,14 @@ void bounda( )
     }
   }
 
-  delete[] nodes_in_geometry;
+  delete[] ini.nodes_in_geometry;
   if ( node_dormant!=NULL ) delete[] node_dormant;
 
   end_of_bounda:
 
-  if ( want_bounda_force_summed && npuknwn>0 ) {
+  if ( want_bounda_force_summed && ini.npuknwn>0 ) {
     double bf_sum[DATA_ITEM_SIZE];
-    long int bf_len = npuknwn<DATA_ITEM_SIZE ? npuknwn : DATA_ITEM_SIZE,
+    long int bf_len = ini.npuknwn<DATA_ITEM_SIZE ? ini.npuknwn : DATA_ITEM_SIZE,
       bf_inod=0, bf_i=0;
     // only the principal dofs, as the Professional 02-08-2026 prints
     // them (velx vely for a mechanical model)
@@ -1691,10 +1695,10 @@ void bounda( )
     db_get_if_exists( DOF_PRINCIPAL, 0, bf_principal, ldum );
     array_set( bf_sum, 0., DATA_ITEM_SIZE );
     for ( bf_i=0; bf_i<bf_len; bf_i++ ) {
-      if ( bf_principal[bf_i*nder]==-NO ) continue;
+      if ( bf_principal[bf_i*ini.nder]==-NO ) continue;
       if ( bf_node!=NULL )
         for ( bf_inod=0; bf_inod<=bf_max_node; bf_inod++ )
-          bf_sum[bf_n] += bf_node[bf_inod*npuknwn+bf_i];
+          bf_sum[bf_n] += bf_node[bf_inod*ini.npuknwn+bf_i];
       bf_n++;
     }
     if ( bf_node!=NULL ) delete[] bf_node;
@@ -1761,6 +1765,7 @@ void bounda_time_file_apply( long int iboun, double time_total,
 long int data_item_value( long int name, long int index, long int number,
   double &value )
 {
+  auto &ini = tn::current_run().init;
   long int entry = 0, item_len = 0, ldum = 0, dof_label[MUKNWN];
 
   name = labs( name );
@@ -1768,9 +1773,9 @@ long int data_item_value( long int name, long int index, long int number,
   if ( number<0 ) {
     array_set( dof_label, 0, MUKNWN );
     db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
-    array_member( dof_label, number, nuknwn, entry );
-    if ( entry>=0 && db_len( name, index, VERSION_NORMAL )==npuknwn )
-      entry /= nder;
+    array_member( dof_label, number, ini.nuknwn, entry );
+    if ( entry>=0 && db_len( name, index, VERSION_NORMAL )==ini.npuknwn )
+      entry /= ini.nder;
   }
   else
     entry = number;

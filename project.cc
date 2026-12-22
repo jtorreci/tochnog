@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_MAT 1.e-10
 
@@ -45,10 +46,11 @@ long int project_point_exactly_on_quad( double coord[], double coord0[],
   double coord1[], double coord2[], double coord3[], double weight[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, return_value=1;
   double co0[MDIM], co1[MDIM], co2[MDIM], co3[MDIM], wa[2], wb[2];
 
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     co0[idim] = 0.5*(coord0[idim] + coord1[idim]);
     co1[idim] = 0.5*(coord1[idim] + coord2[idim]);
     co2[idim] = 0.5*(coord2[idim] + coord3[idim]);
@@ -72,6 +74,7 @@ long int project_point_exactly_on_triangle( double coord[], double coord0[],
   double coord1[], double coord2[], double weight[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int return_value=0;
   double work[MDIM];
 
@@ -103,11 +106,11 @@ long int project_point_exactly_on_triangle( double coord[], double coord0[],
       weight[2] = 0.;
     }
     else
-      array_move( work, weight, ndim );
+      array_move( work, weight, ini.ndim );
   }
   else {
     return_value = 0;
-    array_move( work, weight, ndim );
+    array_move( work, weight, ini.ndim );
   }
 
   return return_value;
@@ -120,13 +123,14 @@ long int project_point_on_line( double coord[], double coord0[], double coord1[]
        The projection is not necessarily inside the line segment. */
 
 {
+  auto &ini = tn::current_run().init;
   double tmp1=0., tmp2=0., vec1[MDIM], vec2[MDIM];
 
-  array_subtract( coord1, coord0, vec1, ndim );
-  array_subtract( coord, coord0, vec2, ndim );
-  tmp1 = array_inproduct( vec1, vec1, ndim );
+  array_subtract( coord1, coord0, vec1, ini.ndim );
+  array_subtract( coord, coord0, vec2, ini.ndim );
+  tmp1 = array_inproduct( vec1, vec1, ini.ndim );
   if ( tmp1!=0. ) {
-    tmp2 = array_inproduct( vec1, vec2, ndim ) / tmp1;
+    tmp2 = array_inproduct( vec1, vec2, ini.ndim ) / tmp1;
     weight[0] = 1. - tmp2; 
     weight[1] = 1. - weight[0];
     return 1;
@@ -142,19 +146,20 @@ long int project_point_on_triangle( double coord[], double coord0[],
        The projection is not necessarily inside the triangle. */
 
 {
+  auto &ini = tn::current_run().init;
   double rdum=0., vec01[MDIM], vec02[MDIM], vec12[MDIM],
     vec1[MDIM], mat[4], inv_mat[4], rh[2], work[2];
 
-  array_subtract(coord0, coord1, vec01, ndim);
-  array_subtract(coord0, coord2, vec02, ndim);
-  array_subtract(coord1, coord2, vec12, ndim);
-  mat[0] = array_inproduct( vec02, vec01, ndim );
-  mat[1] = array_inproduct( vec12, vec01, ndim );
-  mat[2] = array_inproduct( vec02, vec02, ndim );
-  mat[3] = array_inproduct( vec12, vec02, ndim );
-  array_subtract( coord, coord2, vec1, ndim );
-  rh[0] = array_inproduct( vec1, vec01, ndim );
-  rh[1] = array_inproduct( vec1, vec02, ndim );
+  array_subtract(coord0, coord1, vec01, ini.ndim);
+  array_subtract(coord0, coord2, vec02, ini.ndim);
+  array_subtract(coord1, coord2, vec12, ini.ndim);
+  mat[0] = array_inproduct( vec02, vec01, ini.ndim );
+  mat[1] = array_inproduct( vec12, vec01, ini.ndim );
+  mat[2] = array_inproduct( vec02, vec02, ini.ndim );
+  mat[3] = array_inproduct( vec12, vec02, ini.ndim );
+  array_subtract( coord, coord2, vec1, ini.ndim );
+  rh[0] = array_inproduct( vec1, vec01, ini.ndim );
+  rh[1] = array_inproduct( vec1, vec02, ini.ndim );
   if ( matrix_inverse(mat,inv_mat,rdum,2) ) {
     matrix_ab( inv_mat, rh, work, 2, 2, 1 );
     weight[0] = work[0];

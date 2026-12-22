@@ -19,12 +19,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void groundflow_data( long int element, long int gr, long int nodes[],
   double old_unknowns[], double new_unknowns[], double coord_ip[],
   double pe[], double &C, double /*h*/[], long int nnol, double *saturation )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, idim=0,
     icontrol=0, nonsaturated_apply=-YES, permeability_length=0;
   double ddum[1], pvs[5], vg[5], sigv=0., tmp=0., pres=0.,
@@ -40,8 +42,8 @@ void groundflow_data( long int element, long int gr, long int nodes[],
   // group_groundflow_permeability (manual Professional 6.618): one value
   // is used in each space direction (isotropic); otherwise one value per
   // direction (pex pey pez).
-  if ( permeability_length==1 && ndim>1 ) {
-    for ( idim=1; idim<ndim; idim++ ) pe[idim] = pe[0];
+  if ( permeability_length==1 && ini.ndim>1 ) {
+    for ( idim=1; idim<ini.ndim; idim++ ) pe[idim] = pe[0];
   }
 
   // group_groundflow_permeability_vertical_stress (manual Professional
@@ -62,12 +64,12 @@ void groundflow_data( long int element, long int gr, long int nodes[],
     // pvs[0]=a, pvs[1]=b, pvs[2]=sig0, pvs[3]=minimum, pvs[4]=maximum
     sigv = 0.;
     if ( materi_ip_stress_current_valid )
-      sigv = materi_ip_stress_current[ stress_indx(ndim-1,ndim-1) ];
+      sigv = materi_ip_stress_current[ stress_indx(ini.ndim-1,ini.ndim-1) ];
     if ( fabs(sigv) > 1.e-10 ) {
       tmp = pvs[0] / pow( fabs(sigv)/pvs[2], pvs[1] );
       if ( tmp < pvs[3] ) tmp = pvs[3];
       if ( tmp > pvs[4] ) tmp = pvs[4];
-      for ( idim=0; idim<ndim; idim++ ) pe[idim] = tmp;
+      for ( idim=0; idim<ini.ndim; idim++ ) pe[idim] = tmp;
     }
     // else: keep pe from group_groundflow_permeability (tiny vertical stress)
   }
@@ -112,12 +114,12 @@ void groundflow_data( long int element, long int gr, long int nodes[],
       db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
       force_gravity_calculate( force_gravity );
       gravity = 0.;
-      for ( idim=0; idim<ndim; idim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
         gravity += fabs( force_gravity[idim] );
 
       if ( dens*gravity > 0. ) {
-        pres = new_unknowns[pres_indx] -
-          dens * force_gravity[ndim-1] * coord_ip[ndim-1];
+        pres = new_unknowns[ini.pres_indx] -
+          dens * force_gravity[ini.ndim-1] * coord_ip[ini.ndim-1];
         head = -pres / ( dens * gravity );
         if ( pres > 0. ) {
           tmp = 1. + pow( vg[2]*fabs(head), vg[4] );
@@ -132,7 +134,7 @@ void groundflow_data( long int element, long int gr, long int nodes[],
           krel = pow( Se, vg[3] ) * pow( 1. - pow( tmp, (vg[4]-1.)/vg[4] ), 2. );
           if ( krel < 0. ) krel = 0.;
           if ( krel < eps_permeability ) krel = eps_permeability;
-          for ( idim=0; idim<ndim; idim++ ) pe[idim] *= krel;
+          for ( idim=0; idim<ini.ndim; idim++ ) pe[idim] *= krel;
           // non-saturated capacity: dS/dphi_p, analytic derivative
           tmp = 1. + pow( vg[2]*fabs(head), vg[4] );
           dS = (vg[1]-vg[0]) * ((1.-vg[4])/vg[4]) * pow( tmp, (1.-vg[4])/vg[4]-1. )

@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 long int print_gid_5( long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, inod=0, element=0, max_node=0, max_element=0, name=0,
     element_group=0, length=0, idim=0, jdim=0, ipuknwn=0, iuknwn=0,
     icalcul=0, nval=0, ready=0, indx=0, eigen_analysis=0, neigen=0,
@@ -45,7 +47,7 @@ long int print_gid_5( long int task )
      *node_dof_calcul=NULL;
   std::string descr_menu, filename, filename_with_number, outname;
 
-  if ( ndim==1 ) return 1;
+  if ( ini.ndim==1 ) return 1;
 
   swit = set_swit(-1,-1,"print_gid_5");
   if ( swit ) pri( "In routine PRINT_GID_5" );
@@ -96,7 +98,7 @@ long int print_gid_5( long int task )
     neigen = 1;
   }
 
-  filename_with_number = data_file_base;
+  filename_with_number = ini.data_file_base;
   if ( task==-SEPARATE ) {
     db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh, 
       length );
@@ -111,7 +113,7 @@ long int print_gid_5( long int task )
   }                    
 
   filename = filename_with_number;
-  if ( ndim==2 ) 
+  if ( ini.ndim==2 ) 
     filename += "5.flavia.dat";
   else 
     filename += "5.flavia.msh";
@@ -212,7 +214,7 @@ long int print_gid_5( long int task )
       outmesh << inod << " ";
       if ( bound_elements ) outbound << inod << " ";
       db_get( NODE_START_REFINED, inod, coord_start_refined, ldum, VERSION_PRINT );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         outmesh << coord_start_refined[idim] << " ";
         if ( bound_elements ) outbound << coord_start_refined[idim] << " ";
       }
@@ -226,15 +228,15 @@ long int print_gid_5( long int task )
       db_get( ELEMENT, element, el, length, VERSION_PRINT );
       if ( db_active_index( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT ) ) {
         ntendon = db_len( ELEMENT_TENDON_NUMBER, element, VERSION_PRINT );
-        ldum =ntendon * 2 * ndim;
+        ldum =ntendon * 2 * ini.ndim;
         db_get_check( ELEMENT_TENDON_INTERSECTIONS, element,
           element_tendon_intersections, ldum, VERSION_PRINT );
         for ( itendon=0; itendon<ntendon; itendon++ ) {
           for ( intersection=0; intersection<2; intersection++ ) {
             outbound << inod << " ";
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               outbound << 
-                element_tendon_intersections[itendon*2*ndim+intersection*ndim+idim] << " ";
+                element_tendon_intersections[itendon*2*ini.ndim+intersection*ini.ndim+idim] << " ";
             }
             outbound << "\n";
             inod++;
@@ -356,7 +358,7 @@ long int print_gid_5( long int task )
     if ( eigen_analysis ) step_val = ieigen;
     else step_val = time_current;
 
-    if ( npuknwn>0 ) {
+    if ( ini.npuknwn>0 ) {
 
       db_get( DOF_LABEL, 0, dof_label, ldum );
       db_get( DOF_TYPE, 0, dof_type, ldum );
@@ -366,15 +368,15 @@ long int print_gid_5( long int task )
         // write scalars, vectors and tensors for primary unknowns
       ipuknwn = 0; ready = 0;
       while ( !ready ) {
-        iuknwn = ipuknwn*nder;
+        iuknwn = ipuknwn*ini.nder;
         if      ( print_deformation ) {
-          nval = ndim;
+          nval = ini.ndim;
           data_type = 2;
           desc_comp = 1;
           descr_menu = "mesh_deform";
           outres << descr_menu << "                    " << load_type << " " << step_val;
           outres << " " << data_type << " " << data_loc << " " << desc_comp << "\n";
-          for ( idim=0; idim<ndim; idim++ ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             if      ( idim==0 )
               outres << "mesh_deform-x" << "\n";
             else if ( idim==1 )
@@ -406,7 +408,7 @@ long int print_gid_5( long int task )
           outres << descr_menu << "                    " << load_type << " " << step_val;
           outres << " " << data_type << " " << data_loc << " " << desc_comp << "\n";
           for ( idim=0; idim<nval; idim++ ) {
-            indx = iuknwn + idim*nder;
+            indx = iuknwn + idim*ini.nder;
             outres << db_name(dof_label[indx]) << "\n";
           }
         }
@@ -421,7 +423,7 @@ long int print_gid_5( long int task )
           outres << " " << data_type << " " << data_loc << " " << desc_comp << "\n";
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
-              indx = iuknwn + stress_indx(idim,jdim)*nder;
+              indx = iuknwn + stress_indx(idim,jdim)*ini.nder;
               outres << db_name(dof_label[indx]) << "\n";
             }
           }
@@ -437,9 +439,9 @@ long int print_gid_5( long int task )
               coord, ldum, VERSION_PRINT );
             db_get( NODE_START_REFINED, inod, 
               coord_start_refined, ldum, VERSION_PRINT );
-            for ( idim=0; idim<ndim; idim++ ) {
-              if ( materi_displacement )
-                tmp = coord[idim] + node_dof[dis_indx+idim*nder];
+            for ( idim=0; idim<ini.ndim; idim++ ) {
+              if ( ini.materi_displacement )
+                tmp = coord[idim] + node_dof[ini.dis_indx+idim*ini.nder];
               else
                 tmp = coord[idim];
               outres << tmp-coord_start_refined[idim] << " ";
@@ -447,7 +449,7 @@ long int print_gid_5( long int task )
           }
           else if ( dof_scal_vec_mat[iuknwn]==-SCALAR ) {
             if ( eigen_analysis )
-              tmp = node_eigen[ieigen*nuknwn+iuknwn];
+              tmp = node_eigen[ieigen*ini.nuknwn+iuknwn];
             else
               tmp = node_dof[iuknwn];
             outres << tmp;
@@ -455,9 +457,9 @@ long int print_gid_5( long int task )
           else if ( dof_scal_vec_mat[iuknwn]==-VECTOR ) {
             n = dof_amount[iuknwn];
             for ( idim=0; idim<n; idim++ ) {
-              indx = iuknwn+idim*nder;
+              indx = iuknwn+idim*ini.nder;
               if ( eigen_analysis )
-                tmp = node_eigen[ieigen*nuknwn+indx];
+                tmp = node_eigen[ieigen*ini.nuknwn+indx];
               else
                 tmp = node_dof[indx];
               outres << tmp << " ";
@@ -467,9 +469,9 @@ long int print_gid_5( long int task )
             assert( dof_scal_vec_mat[iuknwn]==-MATRIX );
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                indx = iuknwn + stress_indx(idim,jdim)*nder;
+                indx = iuknwn + stress_indx(idim,jdim)*ini.nder;
                 if ( eigen_analysis )
-                  tmp = node_eigen[ieigen*nuknwn+indx];
+                  tmp = node_eigen[ieigen*ini.nuknwn+indx];
                 else
                   tmp = node_dof[indx];
                 outres << tmp << " ";
@@ -479,8 +481,8 @@ long int print_gid_5( long int task )
           outres << "\n";
         }
         ipuknwn += nval;
-        if ( ipuknwn>=npuknwn ) {
-          if      ( materi_velocity && !print_deformation ) {
+        if ( ipuknwn>=ini.npuknwn ) {
+          if      ( ini.materi_velocity && !print_deformation ) {
             print_deformation = 1;
           }
           else
@@ -530,7 +532,7 @@ long int print_gid_5( long int task )
             outres << " " << data_type << " " << data_loc << " " << desc_comp << "\n";
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                indx = icalcul + stress_indx(idim,jdim)*nder;
+                indx = icalcul + stress_indx(idim,jdim)*ini.nder;
                 outres << post_calcul_name(icalcul+indx) << "\n";
               }
             }
@@ -553,7 +555,7 @@ long int print_gid_5( long int task )
               assert( post_calcul_scal_vec_mat[icalcul]==-MATRIX );
               for ( idim=0; idim<MDIM; idim++ ) {
                 for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                  indx = icalcul + stress_indx(idim,jdim)*nder;
+                  indx = icalcul + stress_indx(idim,jdim)*ini.nder;
                   tmp = node_dof_calcul[indx];
                   outres << tmp << " ";
                 }

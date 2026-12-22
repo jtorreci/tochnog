@@ -182,14 +182,15 @@ run_result run_input( const char *dat_text, const char *include_text )
 
     tn::RunContext context;
     tn::RunScope scope(context);
+    auto &ini = tn::current_run().init;
 
     // as tn.cc: initialize(), data_file / data_file_base, empty tn.dvd
     std::remove( "tn.dvd" );
     FILE *dvd = std::fopen( "tn.dvd", "w" );
     if ( dvd ) std::fclose( dvd );
     initialize();
-    std::strcpy( data_file, "p3_input_case.dat" );
-    std::strcpy( data_file_base, "p3_input_case" );
+    std::strcpy( ini.data_file, "p3_input_case.dat" );
+    std::strcpy( ini.data_file_base, "p3_input_case" );
     input();
 
     int fails = 0;

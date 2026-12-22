@@ -53,8 +53,9 @@ int main()
 {
   tn::RunContext context;
   tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 3;
+  ini.ndim = 3;
   db_initialize( dof_type, dof_label );
 
   // integer record: put / get / vector, same values as db()
@@ -299,11 +300,11 @@ int main()
 
   // The record-length migration also remains dense and sentinel-filled.
   const double xyz[3] = { 1.25, 2.5, 5. };
-  db_put( NODE, 1, xyz, ndim );
-  db_data_length_increase( NODE, ndim+2 );
+  db_put( NODE, 1, xyz, ini.ndim );
+  db_data_length_increase( NODE, ini.ndim+2 );
   const double *grown_node = db_dbl( NODE, 1, VERSION_NORMAL );
-  check( std::equal( xyz, xyz+ndim, grown_node ) &&
-    grown_node[ndim]==DBL_MAX && grown_node[ndim+1]==DBL_MAX,
+  check( std::equal( xyz, xyz+ini.ndim, grown_node ) &&
+    grown_node[ini.ndim]==DBL_MAX && grown_node[ini.ndim+1]==DBL_MAX,
     "double record-length growth preserves each dense prefix" );
   db_data_length_increase( ELEMENT, element_length+2 );
   const long int *grown_element = db_int( ELEMENT, 2, VERSION_NORMAL );
@@ -358,15 +359,15 @@ int main()
     "version rotation copies the complete integer long record" );
 
   // Dense copy, holes and deletion use the same slots as before.
-  db_put( NODE, 1, xyz, ndim );
-  db_put( NODE, 3, xyz, ndim );
+  db_put( NODE, 1, xyz, ini.ndim );
+  db_put( NODE, 3, xyz, ini.ndim );
   db_copy( NODE, NODE_START_REFINED, VERSION_NORMAL );
   db_max_index( NODE_START_REFINED, max, VERSION_NORMAL, GET );
   check( max==4 &&
-    std::equal( xyz, xyz+ndim,
+    std::equal( xyz, xyz+ini.ndim,
       db_dbl( NODE_START_REFINED, 1, VERSION_NORMAL ) ) &&
     !db_active_index( NODE_START_REFINED, 2, VERSION_NORMAL ) &&
-    std::equal( xyz, xyz+ndim,
+    std::equal( xyz, xyz+ini.ndim,
       db_dbl( NODE_START_REFINED, 3, VERSION_NORMAL ) ),
     "db_copy preserves dense values, holes and the MAXIMAL max_index" );
   db_delete_index( NODE_START_REFINED, 1, VERSION_NORMAL );
@@ -432,12 +433,12 @@ int main()
   tn::Database fresh;
   fresh.initialize( dof_type, dof_label );
   storage.initialize( dof_type, dof_label );
-  db_put( NODE, 1, xyz, ndim );
+  db_put( NODE, 1, xyz, ini.ndim );
   db_put( BOUNDA_TIME, 2, times.data(), nlong );
   const std::vector<double> reset_node = db_get_vec<double>( NODE, 1 );
   const std::vector<double> reset_long = db_get_vec<double>( BOUNDA_TIME, 2 );
   storage = fresh;
-  db_put( NODE, 1, xyz, ndim );
+  db_put( NODE, 1, xyz, ini.ndim );
   db_put( BOUNDA_TIME, 2, times.data(), nlong );
   check( db_get_vec<double>( NODE, 1 )==reset_node &&
     db_get_vec<double>( BOUNDA_TIME, 2 )==reset_long &&

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define MSIDE 6
@@ -31,6 +32,7 @@ void refine_globally( long int control_refine_globally[4],
   long int project_type, long int version )
 
 {
+  auto &ini = tn::current_run().init;
   long int n=0, element=0, swit_element=0, inod=0, inol=0,
     name=0, max_element=0, max_node=0, nnol=0, swit=0, 
     length=0, tmp_node_number=0, tmp_max_element=0, tmp_max_node=-1,
@@ -55,15 +57,15 @@ void refine_globally( long int control_refine_globally[4],
   if ( swit ) pri( "In routine MESH_REFINE_GLOBALLY" );
 
   if ( control_refine_globally[0]==-H_REFINEMENT ) {
-    if ( length_control_refine_globally==1+ndim ) {
-      if ( ndim>=1 && control_refine_globally[1]==-YES ) nel_xi_new = 2;
-      if ( ndim>=2 && control_refine_globally[2]==-YES ) nel_eta_new = 2;
-      if ( ndim>=3 && control_refine_globally[3]==-YES ) nel_zeta_new = 2;
+    if ( length_control_refine_globally==1+ini.ndim ) {
+      if ( ini.ndim>=1 && control_refine_globally[1]==-YES ) nel_xi_new = 2;
+      if ( ini.ndim>=2 && control_refine_globally[2]==-YES ) nel_eta_new = 2;
+      if ( ini.ndim>=3 && control_refine_globally[3]==-YES ) nel_zeta_new = 2;
     }
     else {
-      if ( ndim>=1 ) nel_xi_new   = 2;
-      if ( ndim>=2 ) nel_eta_new  = 2;
-      if ( ndim==3 ) nel_zeta_new = 2;
+      if ( ini.ndim>=1 ) nel_xi_new   = 2;
+      if ( ini.ndim>=2 ) nel_eta_new  = 2;
+      if ( ini.ndim==3 ) nel_zeta_new = 2;
     }
   }
 
@@ -120,15 +122,15 @@ void refine_globally( long int control_refine_globally[4],
         else
           db_error( CONTROL_MESH_REFINE_GLOBALLY, icontrol );
         if ( npol_new>=1 && npol_new<=5 ) {
-          if ( ndim>=1 ) {
+          if ( ini.ndim>=1 ) {
             nnol_xi = npol;
             nnol_xi_new = npol_new;
           }
-          if ( ndim>=2 ) {
+          if ( ini.ndim>=2 ) {
             nnol_eta = npol;
             nnol_eta_new = npol_new;
           }
-          if ( ndim>=3 ) {
+          if ( ini.ndim>=3 ) {
             nnol_zeta = npol;
             nnol_zeta_new = npol_new;
           }
@@ -155,32 +157,32 @@ void refine_globally( long int control_refine_globally[4],
           for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
             for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
               for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
-                if ( ndim>=1 && inol_xi==0 ) {
+                if ( ini.ndim>=1 && inol_xi==0 ) {
                   iside = 0;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
                 }
-                if ( ndim>=1 && inol_xi==(nnol_xi-1) ) {
+                if ( ini.ndim>=1 && inol_xi==(nnol_xi-1) ) {
                   iside = 1;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
                 }
-                if ( ndim>=2 && inol_eta==0 ) {
+                if ( ini.ndim>=2 && inol_eta==0 ) {
                   iside = 2;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
                 }
-                else if ( ndim>=2 && inol_eta==(nnol_eta-1) ) {
+                else if ( ini.ndim>=2 && inol_eta==(nnol_eta-1) ) {
                   iside = 3;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
                 }
-                if ( ndim==3 && inol_zeta==0 ) {
+                if ( ini.ndim==3 && inol_zeta==0 ) {
                   iside = 4;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
                 }
-                if ( ndim==3 && inol_zeta==(nnol_zeta-1) ) {
+                if ( ini.ndim==3 && inol_zeta==(nnol_zeta-1) ) {
                   iside = 5;
                   sides[iside][sides_counter[iside]] = nodes[inol];
                   sides_counter[iside]++;
@@ -228,11 +230,11 @@ void refine_globally( long int control_refine_globally[4],
                       }
                       interpolation_polynomial( xi, nnol_xi, h_xi, ddum );
                       inol = 0; 
-                      array_set( test_coord, 0., ndim );
-                      array_set( test_coord_start_refined, 0., ndim );
-                      if ( nuknwn>0 ) {
-                        array_set( tmp_node_dof_start_refined, 0., nuknwn );
-                        array_set( tmp_node_dof, 0., nuknwn );
+                      array_set( test_coord, 0., ini.ndim );
+                      array_set( test_coord_start_refined, 0., ini.ndim );
+                      if ( ini.nuknwn>0 ) {
+                        array_set( tmp_node_dof_start_refined, 0., ini.nuknwn );
+                        array_set( tmp_node_dof, 0., ini.nuknwn );
                       }
                       for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
                         for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
@@ -240,23 +242,23 @@ void refine_globally( long int control_refine_globally[4],
                             inod = nodes[inol];
                             h = h_xi[inol_xi] * h_eta[inol_eta] * h_zeta[inol_zeta];
                             db_get( NODE, inod, work, ldum, version );
-                            array_multiply( work, work, h, ndim );
-                            array_add( test_coord, work, test_coord, ndim );
+                            array_multiply( work, work, h, ini.ndim );
+                            array_add( test_coord, work, test_coord, ini.ndim );
                             db_get( NODE_START_REFINED, inod, work, 
                               ldum, version );
-                            array_multiply( work, work, h, ndim );
+                            array_multiply( work, work, h, ini.ndim );
                             array_add( test_coord_start_refined, work, 
-                              test_coord_start_refined, ndim );
-                            if ( nuknwn>0 ) {
+                              test_coord_start_refined, ini.ndim );
+                            if ( ini.nuknwn>0 ) {
                               db_get( NODE_DOF_START_REFINED, inod, work, 
                                 ldum, version );
-                              array_multiply( work, work, h, nuknwn );
+                              array_multiply( work, work, h, ini.nuknwn );
                               array_add( tmp_node_dof_start_refined, work, 
-                                tmp_node_dof_start_refined, nuknwn);
+                                tmp_node_dof_start_refined, ini.nuknwn);
                               db_get( NODE_DOF, inod, work, ldum, version );
-                              array_multiply( work, work, h, nuknwn );
+                              array_multiply( work, work, h, ini.nuknwn );
                               array_add( tmp_node_dof, work, 
-                                tmp_node_dof, nuknwn);
+                                tmp_node_dof, ini.nuknwn);
                             }
                             inol++;
                           }
@@ -272,18 +274,18 @@ void refine_globally( long int control_refine_globally[4],
                       last_zeta = ( iel_zeta_new==(nel_zeta_new-1) &&
                         inol_zeta_new==(nnol_zeta_new-1) );
                       array_set( sides_member, 0, MSIDE );
-                      if      ( ndim==1 ) {
+                      if      ( ini.ndim==1 ) {
                         if ( first_xi )   sides_member[0] = 1;
                         if ( last_xi )    sides_member[1] = 1;
                       }
-                      else if ( ndim==2 ) {
+                      else if ( ini.ndim==2 ) {
                         if ( first_xi )   sides_member[0] = 1;
                         if ( last_xi )    sides_member[1] = 1;
                         if ( first_eta )  sides_member[2] = 1;
                         if ( last_eta )   sides_member[3] = 1;
                       }
                       else {
-                        assert( ndim==3 );
+                        assert( ini.ndim==3 );
                         if ( first_xi )   sides_member[0] = 1;
                         if ( last_xi )    sides_member[1] = 1;
                         if ( first_eta )  sides_member[2] = 1;
@@ -310,13 +312,13 @@ void refine_globally( long int control_refine_globally[4],
                       }
                       if ( swit ) pri( "node_numbers", node_numbers, n );
                       if ( swit ) {
-                        pri( "test_coord", test_coord, ndim );
+                        pri( "test_coord", test_coord, ini.ndim );
                         pri( "test_coord_start_refined", 
-                          test_coord_start_refined, ndim );
+                          test_coord_start_refined, ini.ndim );
                       }
-                      array_move( test_coord, tmp_node, ndim );
+                      array_move( test_coord, tmp_node, ini.ndim );
                       array_move( test_coord_start_refined, 
-                          tmp_node_start_refined, ndim );
+                          tmp_node_start_refined, ini.ndim );
                       if ( use_control_refine_globally_geometry ) {
                         interpolate_geometry( control_refine_globally_geometry,
                           node_numbers, n, test_coord, 
@@ -338,7 +340,7 @@ void refine_globally( long int control_refine_globally[4],
                           version, VERSION_TMP );
                         if ( swit ) {
                           pri( "tmp_node_number", tmp_node_number );
-                          pri( "coord", tmp_node, ndim );
+                          pri( "coord", tmp_node, ini.ndim );
                         }
                       }
                       tmp_nodes[inol_new] = tmp_node_number; inol_new++;

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "tn_format.h"
 
@@ -28,6 +29,7 @@
 void print_plotmtv( long int icontrol, long iarg[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ival=0, nval=0, element=0, inol=0, nnol=0, inod=0, print_mesh=0,
     print_displacement=0, print_velocity=0, print_unknown=0,
     print_mesh_deformed=0, print_calcul_unknown=0, print_calcul_vector=0,
@@ -86,10 +88,10 @@ void print_plotmtv( long int icontrol, long iarg[] )
   nval += 1; // deformed mesh
   nval += 1; // displacement vector
   nval += 1; // velocity vector
-  nval += npuknwn; // unknowns
+  nval += ini.npuknwn; // unknowns
   nval += ncalcul; // calcul
   nval += neigen; // deformed mesh eigen
-  nval += neigen*npuknwn; // eigen modes of principal unknowns
+  nval += neigen*ini.npuknwn; // eigen modes of principal unknowns
 
   for ( ival=0; ival<nval; ival++ ) {
 
@@ -101,46 +103,46 @@ void print_plotmtv( long int icontrol, long iarg[] )
       print_mesh = 1;
     }
     indx += 1;
-    if ( ival==indx && materi_displacement ) {
+    if ( ival==indx && ini.materi_displacement ) {
       print_mesh_deformed = 1;
     }
     indx += 1;
-    if ( ival==indx && materi_displacement ) {
+    if ( ival==indx && ini.materi_displacement ) {
       print_displacement = 1;
     }
     indx += 1;
-    if ( ival==indx && materi_velocity ) {
+    if ( ival==indx && ini.materi_velocity ) {
       print_velocity = 1;
     }
     indx += 1;
-    if ( ival>=indx && ival<indx+npuknwn && npuknwn>0 ) {
+    if ( ival>=indx && ival<indx+ini.npuknwn && ini.npuknwn>0 ) {
       ipuknwn = ival - indx;
-      iuknwn = ipuknwn * nder;
-      if ( ndim<MDIM ) print_unknown = 1;
+      iuknwn = ipuknwn * ini.nder;
+      if ( ini.ndim<MDIM ) print_unknown = 1;
     }
-    indx += npuknwn;
+    indx += ini.npuknwn;
     if ( ival>=indx && ival<indx+ncalcul && ncalcul>0 ) {
       icalcul = ival - indx;
       if      ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
-        if ( ndim<MDIM ) print_calcul_unknown = 1;
+        if ( ini.ndim<MDIM ) print_calcul_unknown = 1;
       }
       else if ( post_calcul_scal_vec_mat[icalcul]==-VECTOR )
         print_calcul_vector = 1;
     }
     indx += ncalcul;
-    if ( ival>=indx && ival<indx+neigen*npuknwn && neigen>0 ) {
-      ipuknwn = ival - indx - eigen_mode*npuknwn;
+    if ( ival>=indx && ival<indx+neigen*ini.npuknwn && neigen>0 ) {
+      ipuknwn = ival - indx - eigen_mode*ini.npuknwn;
       if ( ival==indx )
         eigen_mode = 0;
-      else if ( ipuknwn==npuknwn ) {
+      else if ( ipuknwn==ini.npuknwn ) {
         ipuknwn = 0;
         eigen_mode++;
       }
-      iuknwn = ipuknwn * nder;
-      if ( ndim<MDIM && eigen_mode<neigen && dof_principal[iuknwn]>=0 )
+      iuknwn = ipuknwn * ini.nder;
+      if ( ini.ndim<MDIM && eigen_mode<neigen && dof_principal[iuknwn]>=0 )
         print_eigen_unknown = 1;
     }
-    indx += neigen*npuknwn;
+    indx += neigen*ini.npuknwn;
 
     if ( print_mesh || print_mesh_deformed || print_displacement ||
          print_velocity || print_unknown || print_calcul_unknown ||
@@ -150,13 +152,13 @@ void print_plotmtv( long int icontrol, long iarg[] )
         out << "$ DATA=CURVE3D\n";
         out << "% linetype=" << SOLID << "\n";
         out << "% equalscale=true\n";
-        if ( ndim!=3 ) out << "% applyfill=false\n";
+        if ( ini.ndim!=3 ) out << "% applyfill=false\n";
       }
       else if ( print_mesh_deformed ) {
         out << "$ DATA=CURVE3D\n";
         out << "% linetype=" << SOLID << "\n";
         out << "% equalscale=true\n";
-        if ( ndim!=3 ) out << "% applyfill=false\n";
+        if ( ini.ndim!=3 ) out << "% applyfill=false\n";
       }
       else if ( print_displacement || print_velocity ) {
         out << "$ DATA=VECTOR\n";
@@ -171,9 +173,9 @@ void print_plotmtv( long int icontrol, long iarg[] )
       }
       else if ( print_unknown || print_calcul_unknown ||
                 print_eigen_unknown ) {
-        if ( ndim==1 )
+        if ( ini.ndim==1 )
           out << "$ DATA=CURVE2D\n"; 
-        else if ( ndim==2 ) {
+        else if ( ini.ndim==2 ) {
           out << "$ DATA=CONTCURVE\n";
           out << "% contstyle=2\n";
           out << "% contfill=true\n";
@@ -216,7 +218,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
           name = el[0];
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           ncurve = 0;
-          if      ( ndim==1 ) {
+          if      ( ini.ndim==1 ) {
             ncurve = 1; ncurve_nodes = nnol;
             array_move( nodes, curve_nodes, nnol );
           }
@@ -412,25 +414,25 @@ void print_plotmtv( long int icontrol, long iarg[] )
             for ( inol=0; inol<ncurve_nodes; inol++ ) {
               inod = curve_nodes[icurve*ncurve_nodes+inol];
               if ( inod==-1 ) {
-                array_set( node, 0., ndim );
+                array_set( node, 0., ini.ndim );
                 for ( inol=0; inol<nnol; inol++ ) {
                   inod = nodes[inol];
                   db_get( NODE, inod, work, ldum );
                   if ( ieigen>=0 ) {
                     db_get( NODE_EIGEN, inod, node_eigen, ldum );
-                    for ( idim=0; idim<ndim; idim++ )
-                      node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
+                    for ( idim=0; idim<ini.ndim; idim++ )
+                      node[idim] += node_eigen[ieigen*ini.nuknwn+ini.vel_indx+idim*ini.nder];
                   }
-                  array_add( node, work, node, ndim );
+                  array_add( node, work, node, ini.ndim );
                 }
-                array_multiply( node, node, 1./nnol, ndim );
+                array_multiply( node, node, 1./nnol, ini.ndim );
               }
               else {
                 db_get( NODE, inod, node, ldum );
                 if ( ieigen>=0 ) {
                   db_get( NODE_EIGEN, inod, node_eigen, ldum );
-                  for ( idim=0; idim<ndim; idim++ )
-                    node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
+                  for ( idim=0; idim<ini.ndim; idim++ )
+                    node[idim] += node_eigen[ieigen*ini.nuknwn+ini.vel_indx+idim*ini.nder];
                 }
               }
               // C25: a node without the record prints zeros, not the
@@ -443,29 +445,29 @@ void print_plotmtv( long int icontrol, long iarg[] )
                 node_dof_calcul = db_dbl( NODE_DOF_CALCUL, inod, VERSION_NORMAL );
               for ( idim=0; idim<MDIM; idim++ ) {
                 if     ( print_unknown || print_calcul_unknown || print_eigen_unknown ) {
-                  if ( idim<=ndim-1 ) {
-                    if ( materi_displacement )
-                      out << node[idim]+node_dof[dis_indx+idim*nder] << " ";
+                  if ( idim<=ini.ndim-1 ) {
+                    if ( ini.materi_displacement )
+                      out << node[idim]+node_dof[ini.dis_indx+idim*ini.nder] << " ";
                     else
                       out << node[idim] << " ";
                   }
                 }
                 else if ( print_mesh ) {
-                  if ( idim>ndim-1 ) 
+                  if ( idim>ini.ndim-1 ) 
                     out << "0 ";
                   else
                     out << node[idim] << " ";
                 }
                 else if ( print_mesh_deformed ) {
-                  if ( idim>ndim-1 ) 
+                  if ( idim>ini.ndim-1 ) 
                     out << "0 ";
                   else
-                    out << node[idim]+node_dof[dis_indx+idim*nder] << " ";
+                    out << node[idim]+node_dof[ini.dis_indx+idim*ini.nder] << " ";
                 }
                 else {
                   assert( print_displacement || print_velocity ||
                     print_calcul_vector );
-                  if ( idim>ndim-1 ) 
+                  if ( idim>ini.ndim-1 ) 
                     out << "0 ";
                   else
                     out << node[idim] << " ";
@@ -473,18 +475,18 @@ void print_plotmtv( long int icontrol, long iarg[] )
               }
               if      ( print_displacement ) {
                 for ( idim=0; idim<MDIM; idim++ ) {
-                  if ( idim>ndim-1 )
+                  if ( idim>ini.ndim-1 )
                     out << "0" << " ";
                   else
-                    out << node_dof[dis_indx+idim*nder] << " ";
+                    out << node_dof[ini.dis_indx+idim*ini.nder] << " ";
                 }
               }
               else if ( print_velocity ) {
                 for ( idim=0; idim<MDIM; idim++ ) {
-                  if ( idim>ndim-1 )
+                  if ( idim>ini.ndim-1 )
                     out << "0" << " ";
                   else
-                    out << node_dof[vel_indx+idim*nder] << " ";
+                    out << node_dof[ini.vel_indx+idim*ini.nder] << " ";
                 }
               }
               else if ( print_calcul_vector ) {
@@ -496,7 +498,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
               else if ( print_calcul_unknown )
                 out << node_dof_calcul[icalcul] << " ";
               else if ( print_eigen_unknown )
-                out << node_eigen[eigen_mode*nuknwn+iuknwn] << " ";
+                out << node_eigen[eigen_mode*ini.nuknwn+iuknwn] << " ";
               out << "\n";
             }
             out << "\n";

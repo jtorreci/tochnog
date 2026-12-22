@@ -18,10 +18,12 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void merge( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, merge=0, max_element=0, max_node=0, tmp_max_node=-1,
     tmp_node_number=0, swit=0, inol=0, inod=0, nnol=0, length=0, 
     icontrol=0, in_geometry=0, length_macro_generate=0, kpair=0,
@@ -130,7 +132,7 @@ void merge( void )
             if ( tmp_node_number<0 ) {
               tmp_max_node++;
               old_node_numbers[tmp_max_node] = inod;
-              db_put( NODE, tmp_max_node, node, ndim, VERSION_TMP );
+              db_put( NODE, tmp_max_node, node, ini.ndim, VERSION_TMP );
             }
             else {
               new_node_numbers[inod] = old_node_numbers[tmp_node_number];
@@ -151,7 +153,7 @@ void merge( void )
             if ( tmp_node_number<0 ) {
               tmp_max_node++;
               old_node_numbers[tmp_max_node] = inod;
-              db_put( NODE, tmp_max_node, node, ndim, VERSION_TMP );
+              db_put( NODE, tmp_max_node, node, ini.ndim, VERSION_TMP );
             }
             else {
               new_node_numbers[inod] = old_node_numbers[tmp_node_number];

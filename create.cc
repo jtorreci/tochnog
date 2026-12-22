@@ -19,14 +19,16 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void create_element( long int old_element, long int new_element,
   long int el[], long int length_el, long int version_from, long int version_to )
 
 {
+  auto &ini = tn::current_run().init;
   long int idat=0, data_class=0,
-  	mnolnuknwn=npointmax*nuknwn, zero=0, one=1,
-        length_nei=1+npointmax*ndim+npointmax+2;
+  	mnolnuknwn=ini.npointmax*ini.nuknwn, zero=0, one=1,
+        length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
 
   // added for options_element_dof
@@ -80,7 +82,7 @@ void create_element( long int old_element, long int new_element,
     	version_from == VERSION_NEW_MESH_TMP || version_from == VERSION_NEW_MESH_GENERATED ) {
          if ( data_class==ELEMENT && idat==NONLOCAL_ELEMENT_INFO ) {
            db_put( idat, new_element, dworknei, length_nei );		
-	   nonlocal_first_set=0;
+	   ini.nonlocal_first_set=0;
 	 }
      }
   }

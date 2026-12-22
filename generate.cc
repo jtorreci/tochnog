@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include <map>
 
@@ -53,20 +54,21 @@ long int interface_face_subdivide( long int face_nnodes, double node_xyz[][MDIM]
   long int sub_faces[][4], long int sub_nnodes[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, k=0, d=0;
 
   // 2D linear edge (2 nodes): single sub-face
-  if ( face_nnodes==2 && ndim==2 ) {
+  if ( face_nnodes==2 && ini.ndim==2 ) {
     sub_nnodes[0] = 2; sub_faces[0][0] = 0; sub_faces[0][1] = 1;
     return 1;
   }
   // 3D linear tria (3 nodes): single sub-face
-  if ( face_nnodes==3 && ndim==3 ) {
+  if ( face_nnodes==3 && ini.ndim==3 ) {
     sub_nnodes[0] = 3; sub_faces[0][0] = 0; sub_faces[0][1] = 1; sub_faces[0][2] = 2;
     return 1;
   }
   // 3D linear quad (4 nodes): single sub-face
-  if ( face_nnodes==4 && ndim==3 ) {
+  if ( face_nnodes==4 && ini.ndim==3 ) {
     sub_nnodes[0] = 4; sub_faces[0][0] = 0; sub_faces[0][1] = 1; sub_faces[0][2] = 2; sub_faces[0][3] = 3;
     return 1;
   }
@@ -77,7 +79,7 @@ long int interface_face_subdivide( long int face_nnodes, double node_xyz[][MDIM]
     for ( i=0; i<3; i++ ) {
       j = (i+1)%3; k = (i+2)%3;
       long int ok = 1;
-      for ( d=0; d<ndim && ok; d++ )
+      for ( d=0; d<ini.ndim && ok; d++ )
         if ( fabs( node_xyz[i][d] - 0.5*(node_xyz[j][d]+node_xyz[k][d]) ) > EPS_COORD )
           ok = 0;
       if ( ok ) { m = i; break; }
@@ -92,7 +94,7 @@ long int interface_face_subdivide( long int face_nnodes, double node_xyz[][MDIM]
     // compare along the dominant edge direction
     long int d0 = 0;
     double span = -1.;
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       double s = fabs( node_xyz[c1][d] - node_xyz[c0][d] );
       if ( s>span ) { span = s; d0 = d; }
     }
@@ -243,6 +245,7 @@ long int interface_face_subdivide( long int face_nnodes, double node_xyz[][MDIM]
 void generate_spring( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int j=0, n=0, inod=0, jnod=0, max_node=0, max_element=0, 
     element_group=0, in_geometry=0, length=0, swit=0, ldum=0, 
     correct_elements=0, length_node_element_inod=0, length_node_element_jnod=0, 
@@ -258,8 +261,8 @@ void generate_spring( long int icontrol )
     geometry_entity[2], *in_geometry_list=NULL, 
     *node_element_inod=NULL, *node_element_jnod=NULL;
   double distance=0., rdum=0., ddum[MDIM], *coordi=NULL, *coordj=NULL;
-  long int zero=0, mnolnuknwn=npointmax*nuknwn, 
-  	length_nei=1+npointmax*ndim+npointmax+2;
+  long int zero=0, mnolnuknwn=ini.npointmax*ini.nuknwn, 
+  	length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
   tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
@@ -319,7 +322,7 @@ void generate_spring( long int icontrol )
           for ( j=0; j<n; j++ ) {             
             jnod = in_geometry_list[j];
             coordj = db_dbl( NODE_START_REFINED, jnod, VERSION_NORMAL );
-            distance = array_distance( coordi, coordj, ddum, ndim );
+            distance = array_distance( coordi, coordj, ddum, ini.ndim );
             if ( distance < EPS_COORD ) {
               max_element++;
               el[0] = -SPRING2;
@@ -386,7 +389,7 @@ void generate_spring( long int icontrol )
           for ( j=0; j<n; j++ ) {             
             jnod = in_geometry_list[j];
             coordj = db_dbl( NODE_START_REFINED, jnod, VERSION_NORMAL );
-            distance = array_distance( coordi, coordj, ddum, ndim );
+            distance = array_distance( coordi, coordj, ddum, ini.ndim );
             correct_elements = 1;
             if ( control_mesh_generate_contactspring_element_group_specified ) {
               // correct when the two nodes belong to the two groups
@@ -481,6 +484,7 @@ void generate_spring( long int icontrol )
 void generate_beam_truss( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int jn=0, inod=0, jnod=0, max_node_old=0, max_node=0, max_element=0, 
     element_group=0, in_geometry=0, igenerated=0, ngenerated=0, mgenerated=0, 
     length_node_node=0, already_generated=0, swit=0, length=0, loose=-NO, ldum=0,
@@ -490,7 +494,7 @@ void generate_beam_truss( long int icontrol, long int task )
     *node_node=NULL, *in_geometry_list=0, 
     *generated_list=NULL, *new_node_list=NULL;
   double rdum=0., ddum[MDIM], coord[MDIM], node_dof[MUKNWN];
-  long int zero=0, mnolnuknwn=npointmax*nuknwn, length_nei=1+npointmax*ndim+npointmax+2;
+  long int zero=0, mnolnuknwn=ini.npointmax*ini.nuknwn, length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
   tmp_element_dof = get_new<double>(mnolnuknwn);
   array_set( tmp_element_dof, 0, mnolnuknwn );
@@ -548,7 +552,7 @@ void generate_beam_truss( long int icontrol, long int task )
   array_set( in_geometry_list, 0, (1+max_node_old) );
 
     // list for generated beams/trusses, 
-  mgenerated = 5*ndim*(1+max_node_old);
+  mgenerated = 5*ini.ndim*(1+max_node_old);
   generated_list = get_new<long int>(mgenerated*2);
   array_set( generated_list, -1, (mgenerated*2) );
 
@@ -741,7 +745,8 @@ static long int generate_interface_shared_face( long int name, long int pos[],
   long int npos )
 
 {
-  if ( ndim==2 ) {
+  auto &ini = tn::current_run().init;
+  if ( ini.ndim==2 ) {
     if ( ( name==-QUAD4 || name==-TRIA3 ) && npos==2 ) {
       if ( name==-TRIA3 && pos[0]==0 && pos[1]==2 ) { pos[0] = 2; pos[1] = 0; }
       return -QUAD4;
@@ -754,7 +759,7 @@ static long int generate_interface_shared_face( long int name, long int pos[],
     }
     return 0;
   }
-  if ( ndim==3 ) {
+  if ( ini.ndim==3 ) {
     if ( ( name==-TET4 || name==-PRISM6 ) && npos==3 ) return -PRISM6;
     if ( ( name==-HEX8 || name==-PRISM6 ) && npos==4 ) return -HEX8;
     if ( name==-TET10 && npos==6 ) return -PRISM12;
@@ -768,11 +773,12 @@ static void generate_interface_face_normal( std::vector<long int> &f,
   double normal[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int nf = f.size(), c0=0, c1=1, c2=2;
   double *x0=NULL, *x1=NULL, *x2=NULL, a[MDIM], b[MDIM];
 
   array_set( normal, 0., MDIM );
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     x0 = db_dbl( NODE_START_REFINED, f[0], VERSION_NORMAL );
     x1 = db_dbl( NODE_START_REFINED, f[nf-1], VERSION_NORMAL );
     normal[0] = -( x1[1]-x0[1] );
@@ -792,9 +798,10 @@ static void generate_interface_face_normal( std::vector<long int> &f,
 static void generate_interface_face_flip( std::vector<long int> &f )
 
 {
+  auto &ini = tn::current_run().init;
   long int nf = f.size();
   std::vector<long int> g = f;
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     for ( long int k=0; k<nf; k++ ) f[k] = g[nf-1-k];
     return;
   }
@@ -843,6 +850,7 @@ static void generate_interface_copy_node( long int idat, long int from,
 void generate_interface( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, k=0, iel=0, jel=0, inol=0, jnol=0, isub=0, nsub=0,
     max_element=0, max_node=0, element_group=0, in_geometry=0, ldum=0,
     swit=0, length=0, nshared=0, sharedA[MNOL], sharedB[MNOL],
@@ -851,8 +859,8 @@ void generate_interface( long int icontrol )
     *elA=NULL, *elB=NULL, *nodesA=NULL, *nodesB=NULL,
     geometry_entity[2];
   double rdum=0., ddum[MDIM], *cA=NULL, *cB=NULL, node_xyz[MNOL][MDIM];
-  long int zero=0, mnolnuknwn=npointmax*nuknwn,
-    length_nei=1+npointmax*ndim+npointmax+2;
+  long int zero=0, mnolnuknwn=ini.npointmax*ini.nuknwn,
+    length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
 
   swit = set_swit(-1,-1,"generate_interface");
@@ -978,7 +986,7 @@ void generate_interface( long int icontrol )
           cA = db_dbl( NODE_START_REFINED, nodesA[inol], VERSION_NORMAL );
           for ( jnol=0; jnol<nnolB; jnol++ ) {
             cB = db_dbl( NODE_START_REFINED, nodesB[jnol], VERSION_NORMAL );
-            if ( array_distance( cA, cB, ddum, ndim ) < EPS_COORD ) {
+            if ( array_distance( cA, cB, ddum, ini.ndim ) < EPS_COORD ) {
               sharedA[nshared] = nodesA[inol];
               sharedB[nshared] = nodesB[jnol];
               nshared++;
@@ -1006,7 +1014,7 @@ void generate_interface( long int icontrol )
         // collect the shared-node coordinates (side A) for the subdivision
         for ( k=0; k<nshared; k++ ) {
           cA = db_dbl( NODE_START_REFINED, sharedA[k], VERSION_NORMAL );
-          for ( long int d=0; d<ndim; d++ ) node_xyz[k][d] = cA[d];
+          for ( long int d=0; d<ini.ndim; d++ ) node_xyz[k][d] = cA[d];
         }
 
         // subdivide the (possibly quadratic) face into linear sub-faces.
@@ -1070,7 +1078,7 @@ void generate_interface( long int icontrol )
               if ( f[k]==g[q] ) { x = f[k]; break; }
           if ( x<0 ) continue;
           long int turn = 0;
-          if ( ndim==2 )
+          if ( ini.ndim==2 )
             turn = !( ( x==g.back() && x==f.front() ) ||
                       ( x==g.front() && x==f.back() ) );
           else {
@@ -1163,6 +1171,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
   double x[MDIM], long int new_node )
 
 {
+  auto &ini = tn::current_run().init;
   long int idat=0, d=0, length=0;
 
   for ( idat=0; idat<MDAT; idat++ ) {
@@ -1184,7 +1193,7 @@ static void cut_create_node( long int inod_a, long int inod_b, double tpar,
     }
   }
 
-  length = ndim;
+  length = ini.ndim;
   db_put( NODE, new_node, x, length );
   db_put( NODE_START_REFINED, new_node, x, length );
 
@@ -1314,6 +1323,7 @@ static void cut_fix_prism_orientation( long int element )
 void generate_interface_triangle( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, k=0, d=0, iv=0, iel=0, ivert=0, jvert=0, ii=0,
     len1=1,
     max_element_old=0, max_node=0, length=0, ldum=0, swit=0,
@@ -1321,8 +1331,8 @@ void generate_interface_triangle( long int icontrol )
     nplus=0, nminus=0, iso=0, nel=0, new_element=0, zero=0,
     el[1+MNOL], eln[1+MNOL];
   double nrm[3], pol_nrm[3];
-  long int mnolnuknwn=npointmax*nuknwn,
-    length_nei=1+npointmax*ndim+npointmax+2;
+  long int mnolnuknwn=ini.npointmax*ini.nuknwn,
+    length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double *tmp_element_dof=NULL, *dworknei=NULL;
   long int *cut_iel=NULL, *cut_ncut=NULL, *cut_nplus=NULL, *cut_iso=NULL,
     *cut_gid=NULL, *cut_tri=NULL, *gp_base=NULL, *gp_dup=NULL;
@@ -1336,7 +1346,7 @@ void generate_interface_triangle( long int icontrol )
     return;
   db_get_if_exists( CONTROL_MESH_INTERFACE_TRIANGLE, icontrol, &switch_value, ldum );
   if ( switch_value!=-YES ) return;
-  if ( ndim!=3 ) {
+  if ( ini.ndim!=3 ) {
     pri( "Error: mesh_interface_triangle only works with 3 space dimensions." );
     tn::fatal(TN_EXIT_STATUS);
   }

@@ -18,10 +18,12 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void unknown_freeze( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, iuknwn=0, icontrol=0, length=0, swit=0, ldum=0,
     inod=0, max_node=0, control_unknown_freeze[MUKNWN], 
     dof_label[MUKNWN], *node_bounded=NULL;
@@ -38,7 +40,7 @@ void unknown_freeze( void )
         node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
         for ( i=0; i<length; i++ ) {
           if ( control_unknown_freeze[i]<0 )
-            array_member(dof_label,control_unknown_freeze[i],nuknwn,iuknwn);
+            array_member(dof_label,control_unknown_freeze[i],ini.nuknwn,iuknwn);
           else
             iuknwn = control_unknown_freeze[i];             
           node_bounded[iuknwn] = 1;
@@ -53,6 +55,7 @@ void unknown_freeze( void )
 void unknown_reset( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, iuknwn=0, icontrol=0, 
     length_control_unknown_reset_unknown=0, swit=0, ldum=0,
     inod=0, max_node=0, use_geometry=0, in_geometry=0, 
@@ -83,11 +86,11 @@ void unknown_reset( void )
           node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
           for ( i=0; i<length_control_unknown_reset_unknown; i++ ) {
             if ( control_unknown_reset_unknown[i] == -ALL ) {
-              for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) node_dof[iuknwn] = 0.;
+              for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) node_dof[iuknwn] = 0.;
             }
             else {
               if ( control_unknown_reset_unknown[i]<0 )
-                array_member(dof_label,control_unknown_reset_unknown[i],nuknwn,iuknwn);
+                array_member(dof_label,control_unknown_reset_unknown[i],ini.nuknwn,iuknwn);
               else
                 iuknwn = control_unknown_reset_unknown[i];             
               node_dof[iuknwn] = control_unknown_reset_value;

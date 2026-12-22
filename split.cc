@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define MSPLIT_ELEMENT 12
 #define MSPLIT_NODE 10
@@ -27,6 +28,7 @@
 void mesh_split( long int version )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=0, max_node=0, max_element=0,
     name=0, inod=0, inol=0, jnol=0, nnol=0, length=0, length_element=0, 
     tmp_max_element=0, isplit_element=0, isplit_node=0,
@@ -41,7 +43,7 @@ void mesh_split( long int version )
     *node_dof=NULL, *node=NULL, *node_start_refined=NULL, 
     *node_dof_start_refined=NULL;
 
-  if ( ndim==1 ) return;
+  if ( ini.ndim==1 ) return;
 
   swit = set_swit(-1,-1,"mesh_split");
   if ( swit ) pri( "In routine MESH_SPLIT" );
@@ -217,7 +219,7 @@ void mesh_split( long int version )
             node_start_refined = db_dbl( NODE_START_REFINED, inod, version );
           else
             node_start_refined = ddum;
-          if ( nuknwn>0 ) {
+          if ( ini.nuknwn>0 ) {
             if ( db_active_index( NODE_DOF_START_REFINED, inod, version ) )
               node_dof_start_refined = 
               db_dbl( NODE_DOF_START_REFINED, inod, version );
@@ -235,11 +237,11 @@ void mesh_split( long int version )
         }
           // generate new nodes
         for ( inol=0; inol<nnew_node; inol++ ) {
-          array_set( tmp_node, 0., ndim );
-          array_set( tmp_node_start_refined, 0., ndim );
-          if ( nuknwn>0 ) {
-            array_set( tmp_node_dof_start_refined, 0., nuknwn );
-            array_set( tmp_node_dof, 0., nuknwn );
+          array_set( tmp_node, 0., ini.ndim );
+          array_set( tmp_node_start_refined, 0., ini.ndim );
+          if ( ini.nuknwn>0 ) {
+            array_set( tmp_node_dof_start_refined, 0., ini.nuknwn );
+            array_set( tmp_node_dof, 0., ini.nuknwn );
           }
           for ( jnol=0; jnol<nnew_number; jnol++ ) {
             inod = nodes[new_node[inol][jnol]];
@@ -248,32 +250,32 @@ void mesh_split( long int version )
               node_start_refined = db_dbl( NODE_START_REFINED, inod, version );
             else
               node_start_refined = ddum;
-            array_add( node, tmp_node, tmp_node, ndim );
+            array_add( node, tmp_node, tmp_node, ini.ndim );
             array_add( node_start_refined, tmp_node_start_refined, 
-              tmp_node_start_refined, ndim );
-            if ( nuknwn>0 ) {
+              tmp_node_start_refined, ini.ndim );
+            if ( ini.nuknwn>0 ) {
               if ( db_active_index( NODE_DOF_START_REFINED, inod, version ) )
                 node_dof_start_refined = 
                 db_dbl( NODE_DOF_START_REFINED, inod, version );
               else
                 node_dof_start_refined = ddum;
               array_add( node_dof_start_refined, tmp_node_dof_start_refined, 
-                tmp_node_dof_start_refined, nuknwn );
+                tmp_node_dof_start_refined, ini.nuknwn );
               node_dof = db_dbl( NODE_DOF, inod, version );
-              array_add( node_dof, tmp_node_dof, tmp_node_dof, nuknwn );
+              array_add( node_dof, tmp_node_dof, tmp_node_dof, ini.nuknwn );
             }
             else {
               node_dof_start_refined = ddum;
               node_dof = ddum;
             }
           }
-          array_multiply( tmp_node, tmp_node, 1./nnew_number, ndim );
+          array_multiply( tmp_node, tmp_node, 1./nnew_number, ini.ndim );
           array_multiply( tmp_node_start_refined, tmp_node_start_refined, 
-            1./nnew_number, ndim );
-          if ( nuknwn>0 ) {
+            1./nnew_number, ini.ndim );
+          if ( ini.nuknwn>0 ) {
             array_multiply( tmp_node_dof_start_refined, tmp_node_dof_start_refined, 
-              1./nnew_number, nuknwn );
-            array_multiply( tmp_node_dof, tmp_node_dof, 1./nnew_number, nuknwn );
+              1./nnew_number, ini.nuknwn );
+            array_multiply( tmp_node_dof, tmp_node_dof, 1./nnew_number, ini.nuknwn );
           }
           max_node++;
           new_node_numbers[inol] = max_node;
@@ -364,7 +366,7 @@ void mesh_split( long int version )
             node_start_refined = db_dbl( NODE_START_REFINED, inod, version );
           else
             node_start_refined = ddum;
-          if ( nuknwn>0 ) {
+          if ( ini.nuknwn>0 ) {
             if ( db_active_index( NODE_DOF_START_REFINED, inod, version ) )
               node_dof_start_refined = 
               db_dbl( NODE_DOF_START_REFINED, inod, version );

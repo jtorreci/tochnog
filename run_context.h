@@ -3,6 +3,7 @@
 
 #include "db_storage.h"
 #include "input_state.h"
+#include "init_state.h"
 #include "serial_state.h"
 #include "print_state.h"
 #include "solver_state.h"
@@ -14,6 +15,7 @@ namespace tn {
 struct RunContext {
   Database database;
   InputState input;
+  InitState init;
   SerialState serial;
   PrintState print;
   SolverState solver;

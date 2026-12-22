@@ -18,10 +18,12 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void volume_factor( long int element_group, double coord[], double &volfac )
 
 {
+  auto &ini = tn::current_run().init;
   int i=0, level=0;
   long int j=0, length=0, ldum=0;
   double x=0., y=0., group_volume_factor=1.,
@@ -30,7 +32,7 @@ void volume_factor( long int element_group, double coord[], double &volfac )
   if ( db_active_index( VOLUME_FACTOR, 0, VERSION_NORMAL ) ) {
     length = db_len( VOLUME_FACTOR, 0, VERSION_NORMAL );
     ptr = db_dbl( VOLUME_FACTOR, 0, VERSION_NORMAL );
-    if ( ndim==1 ) {
+    if ( ini.ndim==1 ) {
       x = coord[0];
       factor = ptr[0];
       for ( j=level=1; j<length; level++ ) {
@@ -38,7 +40,7 @@ void volume_factor( long int element_group, double coord[], double &volfac )
       }
     }
     else {
-      assert( ndim==2 );
+      assert( ini.ndim==2 );
       x = coord[0];
       y = coord[1];
       j = 0;

@@ -11,6 +11,7 @@
 // strings.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include <sstream>
 #include <string>
 #include <cstdarg>
@@ -171,6 +172,8 @@ static void test_long_redirected_printf()
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   test_default_stdout();
   test_redirect_restore();
   test_vprintf_nested_restore_and_flush();

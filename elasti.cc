@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_LADE 1.e-12
 
@@ -26,6 +27,7 @@ void C_matrix( double young, double poisson,
   double transverse_isotropy[], double Ctot[MDIM][MDIM][MDIM][MDIM], long int task[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, kdim=0, ldim=0, pdim=0, qdim=0, rdim=0, sdim=0,
     indx_Ctmp=0;
   double fac=0., Caaaa=0., Cbbbb=0., Caabb=0., Cabab=0., Cbcbc=0.,
@@ -36,10 +38,10 @@ void C_matrix( double young, double poisson,
   array_set( &C[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
   if ( task[0]==GROUP_MATERI_ISOTROPY ) {
     if ( task[1]==-YES ) {
-      if      ( ndim==1 )
+      if      ( ini.ndim==1 )
         C[0][0][0][0] += young;
       else {
-        assert( ndim==2 );
+        assert( ini.ndim==2 );
         fac = young/(1.-poisson*poisson);
         C[0][0][0][0] = C[1][1][1][1] += fac;
         C[0][0][1][1] = C[1][1][0][0] += fac*poisson;
@@ -62,7 +64,7 @@ void C_matrix( double young, double poisson,
 
       double factris = young/((1.+poisson)*(1.-2*poisson));	
       double alpha=transverse_isotropy[0];
-      if ( ndim==2 ) {
+      if ( ini.ndim==2 ) {
 	C[1][1][1][1] += factris*(1-poisson);
 	C[0][0][0][0] = C[2][2][2][2] += factris*alpha*alpha*(1-poisson);
 	C[1][1][0][0] = C[1][1][2][2] = C[0][0][1][1] = C[2][2][1][1] += alpha*poisson*factris;
@@ -70,7 +72,7 @@ void C_matrix( double young, double poisson,
 	C[1][0][1][0] = C[1][2][1][2] = C[0][1][0][1] = C[2][1][2][1] += alpha*(1.-2.*poisson)*factris;
 	C[0][2][0][2] = C[2][0][2][0] += alpha*alpha*(1.-2.*poisson)*factris;
       }
-      else if ( ndim==3 ) {
+      else if ( ini.ndim==3 ) {
 	C[2][2][2][2] += factris*(1-poisson);
 	C[1][1][1][1] = C[0][0][0][0] += factris*alpha*alpha*(1-poisson);
 	C[2][2][1][1] = C[2][2][0][0] = C[1][1][2][2] = C[0][0][2][2] += alpha*poisson*factris;

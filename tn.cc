@@ -41,6 +41,7 @@ try {
   tn::RunGuard run_guard;
   tn::RunContext run_context;
   tn::RunScope run_scope(run_context);
+  auto &ini = tn::current_run().init;
     //added for CPU time
   Time CPU;
   CPU.firsttime=CPU.taketime();
@@ -60,10 +61,10 @@ try {
 
     // test arguments
 #if MPI_USE
-  strcpy( data_file, "tn.dat" );
+  strcpy( ini.data_file, "tn.dat" );
 #else
-  if ( argc==1 ) strcpy( data_file, "tn.dat" );
-  else if ( argc==2 ) strcpy( data_file, argv[1] );
+  if ( argc==1 ) strcpy( ini.data_file, "tn.dat" );
+  else if ( argc==2 ) strcpy( ini.data_file, argv[1] );
   else {
     pri( "Usage: tochnog" );
     pri( "or:    tochnog file.dat" );
@@ -73,13 +74,13 @@ try {
 #endif
 
     // append .dat to input file name
-  l = strlen( data_file );
-  strcpy( data_file_base, "" );
+  l = strlen( ini.data_file );
+  strcpy( ini.data_file_base, "" );
   for ( i=0; i<l && !any_point; i++ ) {
-    if ( data_file[i]=='.' ) any_point = 1;
-    else strncat( data_file_base, &data_file[i], 1 );
+    if ( ini.data_file[i]=='.' ) any_point = 1;
+    else strncat( ini.data_file_base, &ini.data_file[i], 1 );
   }
-  if ( !any_point ) strcat( data_file, ".dat" );
+  if ( !any_point ) strcat( ini.data_file, ".dat" );
 
     // empty the tn.dvd file at the start of calculation
   ofstream outdvd( "tn.dvd" );

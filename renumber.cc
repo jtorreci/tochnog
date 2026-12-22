@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void renumbering( long int version, long int fill_old_numbers, long int lowest_element, 
@@ -25,6 +26,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
   long int old_element_numbers[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, new_element_number=0,
     inol=0, inod=0, max_node=0, tmp_node_number=0, 
     swit=0, length=0, ival[1+MNOL], *new_node_numbers=NULL;
@@ -46,7 +48,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
       ival[0] = inod;
       tmp_node = db_dbl( NODE, inod, version );
       tmp_node_start_refined = db_dbl( NODE_START_REFINED, inod, version );
-      if ( nuknwn>0 ) {
+      if ( ini.nuknwn>0 ) {
         tmp_node_dof = db_dbl( NODE_DOF, inod, version );
         tmp_node_dof_start_refined = db_dbl( NODE_DOF_START_REFINED, inod, version );
       }

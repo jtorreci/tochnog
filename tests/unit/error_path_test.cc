@@ -96,6 +96,7 @@ int main()
 {
   tn::RunContext context;
   tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
   if (tn::get_error_mode() != tn::error_mode::exit_process) {
     std::puts("FAIL: process termination must be the default error mode");
     return 1;
@@ -123,7 +124,7 @@ int main()
   }
 
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 3;
+  ini.ndim = 3;
   db_initialize(dof_type, dof_label);
   const long int processors = 2;
   db_put(OPTIONS_PROCESSORS, 0, &processors, 1);
@@ -141,13 +142,13 @@ int main()
   catch (const tn::fatal_error &error) {
     caught = error.status == 23;
   }
-  if (!caught || dispatched != 2 || completed != 1 || parallel_active != 0) {
+  if (!caught || dispatched != 2 || completed != 1 || ini.parallel_active != 0) {
     std::puts("FAIL: dispatch must finish before rethrowing the worker error");
     return 1;
   }
 
   parallel_sys_routine(count_worker);
-  if (completed != 3 || parallel_active != 0) {
+  if (completed != 3 || ini.parallel_active != 0) {
     std::puts("FAIL: dispatch must be usable after a worker failure");
     return 1;
   }

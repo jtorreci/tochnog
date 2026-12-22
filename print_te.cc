@@ -32,6 +32,7 @@
 void print_tecplot( long int ival[], long int end_of_calculation )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, element=0, inol=0, idim=0, nplot=0, nnol=0, name=0, 
     length=0, inod=0, max_node=0, max_element=0, new_file=0, base_file=0,
     print_tecplot_new_mesh=-NO, number_of_elements=0, icalcul=0,
@@ -48,11 +49,11 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if      ( !end_of_calculation && ival[0]==-SEPARATE_INDEX ) {
-    filename = tn::capped( tn::format( "%s_%04ld.plt", data_file_base, icontrol ), MCHAR );
+    filename = tn::capped( tn::format( "%s_%04ld.plt", ini.data_file_base, icontrol ), MCHAR );
     new_file = 1;
   }
   else if ( !end_of_calculation && ival[0]==-SEPARATE_SEQUENTIAL ) {
-    filename = tn::capped( tn::format( "%s_%04ld.plt", data_file_base,
+    filename = tn::capped( tn::format( "%s_%04ld.plt", ini.data_file_base,
       st.tecplot_sequential++ ), MCHAR );
     new_file = 1;
   }
@@ -60,7 +61,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
     if ( end_of_calculation && st.tecplot_printed && st.tecplot_time==time_current )
       return;
     st.tecplot_printed = 1; st.tecplot_time = time_current;
-    filename = tn::capped( tn::format( "%s.plt", data_file_base ), MCHAR );
+    filename = tn::capped( tn::format( "%s.plt", ini.data_file_base ), MCHAR );
     new_file = !st.tecplot_started; base_file = 1;
   }
 
@@ -114,9 +115,9 @@ void print_tecplot( long int ival[], long int end_of_calculation )
 
     // general header
   if ( new_file ) {
-    out << "TITLE = \"results with " << data_file << "\"\n";
+    out << "TITLE = \"results with " << ini.data_file << "\"\n";
     out << "VARIABLES = ";
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if      ( idim==0 ) 
         out << "\"x\"";
       else if ( idim==1 ) 
@@ -126,11 +127,11 @@ void print_tecplot( long int ival[], long int end_of_calculation )
         out << ", \"z\"";
       }
     }
-    if ( npuknwn>0 ) {
+    if ( ini.npuknwn>0 ) {
       db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
       out << ", \"" << "mesh" << "\" ";
-      for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-        iuknwn = ipuknwn*nder;
+      for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+        iuknwn = ipuknwn*ini.nder;
         out << ", \"" << db_name(dof_label[iuknwn]) << "\" ";
         for ( i=0; i<neigen; i++ ) {
           out << ", \"" << "Eigen mode " << control_eigen_values[i] <<
@@ -148,22 +149,22 @@ void print_tecplot( long int ival[], long int end_of_calculation )
     // zone header
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   out << "ZONE T=\"" << "t=" << time_current << "\"";
-  if ( ndim==1 )
+  if ( ini.ndim==1 )
     out << ", F=POINT, I=" << number_of_nodes << "\n";
   else {
     out << ", F=FEPOINT, N=" << number_of_nodes << ", E=" << number_of_elements;
-    if ( ndim==2 )
+    if ( ini.ndim==2 )
       out << ", ET=QUADRILATERAL\n";
     else {
-      assert( ndim==3 );
+      assert( ini.ndim==3 );
       out << ", ET=BRICK\n";
     }
   }
-  if ( ndim>1 && print_tecplot_new_mesh!=-YES ) {
-    if ( ndim==2 )
+  if ( ini.ndim>1 && print_tecplot_new_mesh!=-YES ) {
+    if ( ini.ndim==2 )
       out << "D=(1,2,FECONNECT)\n";
     else {
-      assert( ndim==3 );
+      assert( ini.ndim==3 );
       out << "D=(1,2,3,FECONNECT)\n";
     }
   }
@@ -184,23 +185,23 @@ void print_tecplot( long int ival[], long int end_of_calculation )
         db_get( NODE, inod, node, ldum, VERSION_PRINT );
         if ( ieigen>=0 ) {
           db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
-          for ( idim=0; idim<ndim; idim++ )
-            node[idim] += node_eigen[ieigen*nuknwn+vel_indx+idim*nder];
+          for ( idim=0; idim<ini.ndim; idim++ )
+            node[idim] += node_eigen[ieigen*ini.nuknwn+ini.vel_indx+idim*ini.nder];
         }
-        for ( idim=0; idim<ndim; idim++ ) {
-          if ( materi_displacement )
-            out << node[idim]+node_dof[dis_indx+idim*nder] << " ";
+        for ( idim=0; idim<ini.ndim; idim++ ) {
+          if ( ini.materi_displacement )
+            out << node[idim]+node_dof[ini.dis_indx+idim*ini.nder] << " ";
           else
             out << node[idim] << " ";
         }
       }
       out << "0.0" << " ";
-      if ( npuknwn>0 ) {
-        for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-          iuknwn = ipuknwn*nder;
+      if ( ini.npuknwn>0 ) {
+        for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+          iuknwn = ipuknwn*ini.nder;
           out << node_dof[iuknwn] << " ";
           for ( i=0; i<neigen; i++ )
-            out << node_eigen[i*nuknwn+iuknwn] << " ";
+            out << node_eigen[i*ini.nuknwn+iuknwn] << " ";
         }
         if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_PRINT ) ) {
           length = db_len( NODE_DOF_CALCUL, inod, VERSION_PRINT );
@@ -214,7 +215,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   out << "\n";
 
     // connectivity
-  if ( ndim>1 && print_tecplot_new_mesh==-YES ) {
+  if ( ini.ndim>1 && print_tecplot_new_mesh==-YES ) {
     for ( element=0; element<=max_element; element++ ) {
       if ( db_active_index( ELEMENT, element, VERSION_PRINT ) ) {
         db_get( ELEMENT, element, el, length, VERSION_PRINT );

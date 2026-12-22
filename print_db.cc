@@ -38,6 +38,7 @@ static const char *print_db_double_keyword( long int idat, long int index,
 void print_database( long int icontrol, long int version, long int data_number )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, l=0, idat=0, total_size=0, printed_any_index=0, 
     length_print_filter_index=0, max=0, index=0, end_of_data=0, ready=0, 
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
@@ -63,7 +64,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     // Professional writes element_intpnt_detf / _dof_average of the final
     // state); the guard stops a recursion through an error exit; a run
     // without unknowns keeps the records of its last step_start
-  if ( version==VERSION_NORMAL && !st.intpnt_set_active && nuknwn>0 &&
+  if ( version==VERSION_NORMAL && !st.intpnt_set_active && ini.nuknwn>0 &&
       ( data_number==-YES || data_number==-EVERYTHING ||
         data_number==-PRINT_LASTDATABASE ) ) {
     tn::IntpntSetActiveGuard guard( st );
@@ -75,15 +76,15 @@ void print_database( long int icontrol, long int version, long int data_number )
   ninitia = initialization_values.size();
 
   if ( separate_task==-SEPARATE_INDEX )
-    filename = tn::capped( tn::format( "%s_%ld.dbs", data_file_base,
+    filename = tn::capped( tn::format( "%s_%ld.dbs", ini.data_file_base,
       icontrol ), MCHAR );
   else if ( separate_task==-SEPARATE_SEQUENTIAL ) {
-    filename = tn::capped( tn::format( "%s_%04ld.dbs", data_file_base,
+    filename = tn::capped( tn::format( "%s_%04ld.dbs", ini.data_file_base,
       st.dbs_sequential++ ), MCHAR );
   }
   else if ( data_number==-YES || data_number==-EVERYTHING || data_number==-SIZETOT ||
       data_number==-SIZE_TOT_LARGE ) {
-    filename = data_file_base;
+    filename = ini.data_file_base;
     if ( icontrol!=-1 ) filename += tn::legacy_long_to_a( icontrol );
     filename += ".dbs";
   }
@@ -105,7 +106,7 @@ void print_database( long int icontrol, long int version, long int data_number )
 
   if ( data_number==-YES || data_number==-EVERYTHING || data_number==-PRINT_LASTDATABASE ) {
     for ( i=0; i<ninitia; i++ ) {
-      out << initialization_names[i];
+      out << ini.initialization_names[i];
       if      ( initialization_values[i]==-YES )
         out << " -yes";
       else if ( initialization_values[i]==-NO )
@@ -239,7 +240,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     // size of the system matrix (manual Professional 6.266): number of
     // equations of the last solve (same metric as the band solver report
     // in so.cc: "number of equations/size of matrix").
-    out << "\nSize of the system matrix is " << solve_nlocal << "\n";
+    out << "\nSize of the system matrix is " << ini.solve_nlocal << "\n";
     out << "\n\nTotal size is " << total_size << "\n";
   }
 

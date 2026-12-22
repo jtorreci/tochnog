@@ -18,12 +18,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void adjust_geom( long int geometry_entity[], 
   long int geometry_entity_edge[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, inol=0, nnol=0, inod=0, length=0,
     all_in_geometry=0, some_in_geometry=0, in_geometry=0,
     node_boundary=-YES, swit=0, ldum=0, 
@@ -77,12 +79,12 @@ void adjust_geom( long int geometry_entity[],
             db_get( NODE_START_REFINED, inod, node_start_refined, 
               ldum );
             db_get( NODE, inod, coord, ldum );
-            array_subtract( projection, node_start_refined, diff_coord, ndim );
-            array_add( coord, diff_coord, coord, ndim );
+            array_subtract( projection, node_start_refined, diff_coord, ini.ndim );
+            array_add( coord, diff_coord, coord, ini.ndim );
             length = 1; 
-            db_put( NODE, inod, coord, ndim );
+            db_put( NODE, inod, coord, ini.ndim );
             db_put( NODE_START_REFINED, inod, projection, 
-              ndim );
+              ini.ndim );
             db_put( NODE_BOUNDARY, inod, &node_boundary, length );
           }
         }

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define MNOL_SEGMENT 3
@@ -27,6 +28,7 @@
 void new_mesh( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int control_mesh_new_mesh_region=0, 
     element=0, inod=0, max_element=0, length=0, element_group=0, 
     inol=0, nnol=0, swit=0, icontrol=0, ldum=0, idum[1], el[MNOL+1], nodes[MNOL];
@@ -76,7 +78,7 @@ void new_mesh( void )
             tmp_node = db_dbl( NODE, inod, VERSION_NORMAL );
             tmp_node_start_refined = 
               db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL );
-            if ( nuknwn>0 ) {
+            if ( ini.nuknwn>0 ) {
               tmp_node_dof = 
                 db_dbl( NODE_DOF, inod, VERSION_NORMAL );
               tmp_node_dof_start_refined = 
@@ -109,6 +111,7 @@ void new_mesh( void )
 void new_mesh_version( long int version, double delta )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, jnol=0, knol=0, nnol=0, isegment=0,
     inod=0, max_node=0, element=0, 
     max_element=0, length=0, nallocate=0,
@@ -142,24 +145,24 @@ void new_mesh_version( long int version, double delta )
   if ( db_active_index( CONTROL_MESH_NEW_MESH_ELEMENT, icontrol, VERSION_NORMAL ) )
     db_get( CONTROL_MESH_NEW_MESH_ELEMENT, icontrol, &control_new_mesh_element, ldum );
   else {
-    if      ( ndim==1 ) 
+    if      ( ini.ndim==1 ) 
       control_new_mesh_element = -BAR2;
-    else if ( ndim==2 ) 
+    else if ( ini.ndim==2 ) 
       control_new_mesh_element = -TRIA3;
     else {
-      assert( ndim==3 );
+      assert( ini.ndim==3 );
       control_new_mesh_element = -TET4;
     }
   }
 
   if ( swit ) pri( "Determine minimal and maximal coordinates." );
-  array_set( min_coord, +1.e10, ndim );
-  array_set( max_coord, -1.e10, ndim );
+  array_set( min_coord, +1.e10, ini.ndim );
+  array_set( max_coord, -1.e10, ini.ndim );
   db_max_index( NODE, max_node, version, GET );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, version ) ) {
       db_get( NODE, inod, coord, ldum, version );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( coord[idim]<min_coord[idim] ) min_coord[idim] = coord[idim];
         if ( coord[idim]>max_coord[idim] ) max_coord[idim] = coord[idim];
       }
@@ -168,20 +171,20 @@ void new_mesh_version( long int version, double delta )
 
     // set number of nodes in each direction
   array_set( number_of_nodes, 1, MDIM );
-  if      ( ndim==1 ) {
+  if      ( ini.ndim==1 ) {
     number_of_nodes[0] = 1 + (long int) ((max_coord[0]-min_coord[0])/delta);
   }
-  else if ( ndim==2 ) {
+  else if ( ini.ndim==2 ) {
     number_of_nodes[0] = 1 + (long int) ((max_coord[0]-min_coord[0])/delta);
     number_of_nodes[1] = 1 + (long int) ((max_coord[1]-min_coord[1])/delta);
   }
   else {
-    assert( ndim==3 );
+    assert( ini.ndim==3 );
     number_of_nodes[0] = 1 + (long int) ((max_coord[0]-min_coord[0])/delta);
     number_of_nodes[1] = 1 + (long int) ((max_coord[1]-min_coord[1])/delta);
     number_of_nodes[2] = 1 + (long int) ((max_coord[2]-min_coord[2])/delta);
   }
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     if ( number_of_nodes[idim]%2!=0 ) number_of_nodes[idim]++;
     if ( number_of_nodes[idim]<4 ) number_of_nodes[idim] = 4;
     delta_adjusted[idim] = 
@@ -191,10 +194,10 @@ void new_mesh_version( long int version, double delta )
 
   nallocate = MNOL_ELEMENT*(1+number_of_nodes[0])*
     (1+number_of_nodes[1])*(1+number_of_nodes[2]);
-  length = nallocate*MNOL_SEGMENT*ndim*ndim;
+  length = nallocate*MNOL_SEGMENT*ini.ndim*ini.ndim;
   boundary_segments_node = get_new<double>( length );
   array_set( boundary_segments_node, 0., length );
-  length = nallocate*MNOL_SEGMENT*ndim;
+  length = nallocate*MNOL_SEGMENT*ini.ndim;
   boundary_segments_node_numbers = get_new<long int>( length );
   array_set( boundary_segments_node_numbers, -1, length );
 
@@ -204,7 +207,7 @@ void new_mesh_version( long int version, double delta )
     if ( db_active_index( ELEMENT, element, version ) ) {
       db_get( ELEMENT, element, el, length, version );
       nnol = length - 1; array_move( &el[1], nodes, nnol );
-      if      ( ndim==1 ) {
+      if      ( ini.ndim==1 ) {
         for ( inol=0; inol<nnol; inol++ ) {
           in = nodes[inol];
           if ( db_active_index( NODE_BOUNDARY, in, version ) )
@@ -215,14 +218,14 @@ void new_mesh_version( long int version, double delta )
             db_get( NODE, in, coord, ldum, version );
             array_move(coord, 
               &boundary_segments_node[number_of_boundary_segments*
-              ndim*ndim+0*ndim],ndim);
+              ini.ndim*ini.ndim+0*ini.ndim],ini.ndim);
             boundary_segments_node_numbers[number_of_boundary_segments*
-              ndim+0] = in;
+              ini.ndim+0] = in;
             number_of_boundary_segments++;
           }
         }
       }
-      else if ( ndim==2 ) {
+      else if ( ini.ndim==2 ) {
         for ( inol=0; inol<nnol; inol++ ) {
           in = nodes[inol];
           if ( db_active_index( NODE_BOUNDARY, in, version ) )
@@ -240,15 +243,15 @@ void new_mesh_version( long int version, double delta )
                 db_get( NODE, in, coord, ldum, version );
                 array_move(coord, 
                   &boundary_segments_node[number_of_boundary_segments*
-                  ndim*ndim+0*ndim],ndim);
+                  ini.ndim*ini.ndim+0*ini.ndim],ini.ndim);
                 boundary_segments_node_numbers[number_of_boundary_segments*
-                  ndim+0] = in;
+                  ini.ndim+0] = in;
                 db_get( NODE, jn, coord, ldum, version );
                 array_move(coord, 
                   &boundary_segments_node[number_of_boundary_segments*
-                  ndim*ndim+1*ndim],ndim);
+                  ini.ndim*ini.ndim+1*ini.ndim],ini.ndim);
                 boundary_segments_node_numbers[number_of_boundary_segments*
-                  ndim+1] = jn;
+                  ini.ndim+1] = jn;
                 number_of_boundary_segments++;
               }
             }
@@ -256,7 +259,7 @@ void new_mesh_version( long int version, double delta )
         }
       }
       else {
-        assert( ndim==3 );
+        assert( ini.ndim==3 );
         for ( inol=0; inol<nnol; inol++ ) {
           in = nodes[inol];
           if ( db_active_index( NODE_BOUNDARY, in, version ) ) 
@@ -281,21 +284,21 @@ void new_mesh_version( long int version, double delta )
                     db_get( NODE, in, coord, ldum, version );
                     array_move(coord, 
                       &boundary_segments_node[number_of_boundary_segments*
-                      ndim*ndim+0*ndim],ndim);
+                      ini.ndim*ini.ndim+0*ini.ndim],ini.ndim);
                     boundary_segments_node_numbers[number_of_boundary_segments*
-                      ndim+0] = in;
+                      ini.ndim+0] = in;
                     db_get( NODE, jn, coord, ldum, version );
                     array_move(coord,
                       &boundary_segments_node[number_of_boundary_segments*
-                      ndim*ndim+1*ndim],ndim);
+                      ini.ndim*ini.ndim+1*ini.ndim],ini.ndim);
                     boundary_segments_node_numbers[number_of_boundary_segments*
-                      ndim+1] = jn;
+                      ini.ndim+1] = jn;
                     db_get( NODE, kn, coord, ldum, version );
                     array_move(coord,
                       &boundary_segments_node[number_of_boundary_segments*
-                      ndim*ndim+2*ndim],ndim);
+                      ini.ndim*ini.ndim+2*ini.ndim],ini.ndim);
                     boundary_segments_node_numbers[number_of_boundary_segments*
-                      ndim+2] = kn;
+                      ini.ndim+2] = kn;
                     number_of_boundary_segments++;
                   }
                 }
@@ -310,15 +313,15 @@ void new_mesh_version( long int version, double delta )
 
   if ( swit ) pri( "Generate new nodes." );
   inod = 0;
-  array_set( node_dof, 0., nuknwn );
+  array_set( node_dof, 0., ini.nuknwn );
   for ( kn=0; kn<number_of_nodes[2]; kn++ ) {
     for ( jn=0; jn<number_of_nodes[1]; jn++ ) {
       for ( in=0; in<number_of_nodes[0]; in++ ) {
-        if ( ndim>0 ) coord[0] = min_coord[0]-FAC*delta + in*delta_adjusted[0]; 
-        if ( ndim>1 ) coord[1] = min_coord[1]-FAC*delta + jn*delta_adjusted[1]; 
-        if ( ndim>2 ) coord[2] = min_coord[2]-FAC*delta + kn*delta_adjusted[2];
-        db_put( NODE, inod, coord, ndim, VERSION_NEW_MESH_TMP );
-        if ( nuknwn>0 ) db_put( NODE_DOF, inod, node_dof, nuknwn, 
+        if ( ini.ndim>0 ) coord[0] = min_coord[0]-FAC*delta + in*delta_adjusted[0]; 
+        if ( ini.ndim>1 ) coord[1] = min_coord[1]-FAC*delta + jn*delta_adjusted[1]; 
+        if ( ini.ndim>2 ) coord[2] = min_coord[2]-FAC*delta + kn*delta_adjusted[2];
+        db_put( NODE, inod, coord, ini.ndim, VERSION_NEW_MESH_TMP );
+        if ( ini.nuknwn>0 ) db_put( NODE_DOF, inod, node_dof, ini.nuknwn, 
           VERSION_NEW_MESH_TMP );
         inod++;
       }
@@ -333,12 +336,12 @@ void new_mesh_version( long int version, double delta )
   for ( kn=0; kn<number_of_elements[2]; kn++ ) {
     for ( jn=0; jn<number_of_elements[1]; jn++ ) {
       for ( in=0; in<number_of_elements[0]; in++ ) {
-        if      ( ndim==1 ) {
+        if      ( ini.ndim==1 ) {
           el[0] = -BAR2; nnol=2;
           el[1] = in+0; 
           el[2] = in+1;
         }
-        else if ( ndim==2 ) {
+        else if ( ini.ndim==2 ) {
           el[0] = -QUAD4; nnol=4;
           el[1] = (jn+0)*number_of_nodes[0]+in+0; 
           el[2] = (jn+0)*number_of_nodes[0]+in+1; 
@@ -346,7 +349,7 @@ void new_mesh_version( long int version, double delta )
           el[4] = (jn+1)*number_of_nodes[0]+in+1; 
         }
         else {
-          assert( ndim==3 );
+          assert( ini.ndim==3 );
           el[0] = -HEX8; nnol=8;
           el[1] = (kn+0)*number_of_nodes[1]*number_of_nodes[0]+
                   (jn+0)*number_of_nodes[0]+in+0; 
@@ -373,8 +376,8 @@ void new_mesh_version( long int version, double delta )
   }
   mesh_has_changed( VERSION_NEW_MESH_TMP );
 
-  if ( ( ndim==2 && control_new_mesh_element==-TRIA3 ) ||
-       ( ndim==3 && control_new_mesh_element==-TET4 ) ) {
+  if ( ( ini.ndim==2 && control_new_mesh_element==-TRIA3 ) ||
+       ( ini.ndim==3 && control_new_mesh_element==-TET4 ) ) {
     if ( swit ) pri( "Split into simplex elements." );
     mesh_split( VERSION_NEW_MESH_TMP ); 
   }
@@ -384,9 +387,9 @@ void new_mesh_version( long int version, double delta )
   db_max_index( NODE, max_node, VERSION_NEW_MESH_TMP, GET );
   db_allocate_class( ELEMENT, max_element, VERSION_NEW_MESH_TMP );
   db_allocate_class( NODE, max_node, VERSION_NEW_MESH_TMP );
-  map_always = 0;
-  map_version_from = version;
-  map_version_to = VERSION_NEW_MESH_TMP;
+  ini.map_always = 0;
+  ini.map_version_from = version;
+  ini.map_version_to = VERSION_NEW_MESH_TMP;
   map_cache_build();
   parallel_sys_routine( &parallel_map_element );
   parallel_sys_routine( &parallel_map_node );
@@ -406,10 +409,10 @@ void new_mesh_version( long int version, double delta )
       db_get( NODE, inod, coord, ldum, VERSION_NEW_MESH_TMP );
       db_put( NODE_START_REFINED, inod, coord, 
         ldum, VERSION_NEW_MESH_TMP );
-      if ( nuknwn>0 ) {
-        db_get( NODE_DOF, inod, node_dof, nuknwn, 
+      if ( ini.nuknwn>0 ) {
+        db_get( NODE_DOF, inod, node_dof, ini.nuknwn, 
           VERSION_NEW_MESH_TMP );
-        db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, 
+        db_put( NODE_DOF_START_REFINED, inod, node_dof, ini.nuknwn, 
           VERSION_NEW_MESH_TMP );
       }
     }
@@ -441,60 +444,60 @@ void new_mesh_version( long int version, double delta )
         if ( !map_node_inside[inod] ) {
           closest_distance = 1.e10;
           for ( isegment=0; isegment<number_of_boundary_segments; isegment++ ) {
-            if      ( ndim==1 ) {
+            if      ( ini.ndim==1 ) {
               weight[0] = 1.;
             }
-            else if ( ndim==2 ) {
-              in = isegment*ndim*ndim+0*ndim;
-              jn = isegment*ndim*ndim+1*ndim;
-              array_move( &boundary_segments_node[in], coord0, ndim );
-              array_move( &boundary_segments_node[jn], coord1, ndim );
+            else if ( ini.ndim==2 ) {
+              in = isegment*ini.ndim*ini.ndim+0*ini.ndim;
+              jn = isegment*ini.ndim*ini.ndim+1*ini.ndim;
+              array_move( &boundary_segments_node[in], coord0, ini.ndim );
+              array_move( &boundary_segments_node[jn], coord1, ini.ndim );
               project_point_exactly_on_line( coord, coord0, coord1, weight );
             }
             else {
-              assert( ndim==3 );
-              in = isegment*ndim*ndim+0*ndim;
-              jn = isegment*ndim*ndim+1*ndim;
-              kn = isegment*ndim*ndim+2*ndim;
-              array_move( &boundary_segments_node[in], coord0, ndim );
-              array_move( &boundary_segments_node[jn], coord1, ndim );
-              array_move( &boundary_segments_node[kn], coord2, ndim );
+              assert( ini.ndim==3 );
+              in = isegment*ini.ndim*ini.ndim+0*ini.ndim;
+              jn = isegment*ini.ndim*ini.ndim+1*ini.ndim;
+              kn = isegment*ini.ndim*ini.ndim+2*ini.ndim;
+              array_move( &boundary_segments_node[in], coord0, ini.ndim );
+              array_move( &boundary_segments_node[jn], coord1, ini.ndim );
+              array_move( &boundary_segments_node[kn], coord2, ini.ndim );
               project_point_exactly_on_triangle( coord, coord0, 
                 coord1, coord2, weight );
             }
-            array_set( projection, 0., ndim );
-            for ( inol=0; inol<ndim; inol++ ) {
-              for ( idim=0; idim<ndim; idim++ ) {
+            array_set( projection, 0., ini.ndim );
+            for ( inol=0; inol<ini.ndim; inol++ ) {
+              for ( idim=0; idim<ini.ndim; idim++ ) {
                 if ( scalar_dabs(weight[inol])>EPS_ISO ) {
                   projection[idim] += weight[inol]*
-                    boundary_segments_node[isegment*ndim*ndim+inol*ndim+idim];
+                    boundary_segments_node[isegment*ini.ndim*ini.ndim+inol*ini.ndim+idim];
                 }
               }
             }
-            distance = array_distance( coord, projection, work, ndim );
+            distance = array_distance( coord, projection, work, ini.ndim );
             if ( distance<closest_distance ) {
               closest_segment = isegment;
               closest_distance = distance;
-              array_move( projection, closest_projection, ndim );
+              array_move( projection, closest_projection, ini.ndim );
             }
           }
-          db_put( NODE, inod, closest_projection, ndim,
+          db_put( NODE, inod, closest_projection, ini.ndim,
              VERSION_NEW_MESH_TMP );
-          db_put( NODE_START_REFINED, inod, closest_projection, ndim,
+          db_put( NODE_START_REFINED, inod, closest_projection, ini.ndim,
              VERSION_NEW_MESH_TMP );
-          in = boundary_segments_node_numbers[closest_segment*ndim+0];
+          in = boundary_segments_node_numbers[closest_segment*ini.ndim+0];
           db_get( NODE_BOUNDARY, in, &node_boundary_in, length, version );
-          if ( ndim>1 ) {
-            jn = boundary_segments_node_numbers[closest_segment*ndim+1];
+          if ( ini.ndim>1 ) {
+            jn = boundary_segments_node_numbers[closest_segment*ini.ndim+1];
             db_get( NODE_BOUNDARY, jn, &node_boundary_jn, length, version );
           }
-          if ( ndim>2 ) {
-            kn = boundary_segments_node_numbers[closest_segment*ndim+2];
+          if ( ini.ndim>2 ) {
+            kn = boundary_segments_node_numbers[closest_segment*ini.ndim+2];
             db_get( NODE_BOUNDARY, kn, &node_boundary_kn, length, version );
           }
-          test1 = ndim==1;
-          test2 = ndim==2 && node_boundary_in==node_boundary_jn;
-          test3 = ndim==3 && node_boundary_in==node_boundary_jn &&
+          test1 = ini.ndim==1;
+          test2 = ini.ndim==2 && node_boundary_in==node_boundary_jn;
+          test3 = ini.ndim==3 && node_boundary_in==node_boundary_jn &&
             node_boundary_in==node_boundary_kn;
           if ( test1 || test2 || test3 ) {
             db_put( NODE_BOUNDARY, inod, &node_boundary_in, length, VERSION_NEW_MESH_TMP );
@@ -506,9 +509,9 @@ void new_mesh_version( long int version, double delta )
   db_delete( NODE_BOUNDARY, version );
 
     // map because of changed node positions
-  map_always = 1;
-  map_version_from = version;
-  map_version_to = VERSION_NEW_MESH_TMP;
+  ini.map_always = 1;
+  ini.map_version_from = version;
+  ini.map_version_to = VERSION_NEW_MESH_TMP;
   map_cache_build();
   parallel_sys_routine( &parallel_map_element );
   parallel_sys_routine( &parallel_map_node );

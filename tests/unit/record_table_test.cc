@@ -35,15 +35,16 @@ static void check_name( long int idat, const char *expected )
 
 static void reset_globals()
 {
-  ndim = 3;
-  derivatives = 0;
-  nder = 1;
-  npuknwn = 0;
-  nuknwn = 0;
-  beam_rotation = 0;
-  rot_indx = -1;
-  gvel_indx = -1;
-  pres_grad_indx = -1;
+  auto &ini = tn::current_run().init;
+  ini.ndim = 3;
+  ini.derivatives = 0;
+  ini.nder = 1;
+  ini.npuknwn = 0;
+  ini.nuknwn = 0;
+  ini.beam_rotation = 0;
+  ini.rot_indx = -1;
+  ini.gvel_indx = -1;
+  ini.pres_grad_indx = -1;
 }
 
 // Records below LAST_DUMMY with a literal name (the default filler is a
@@ -63,6 +64,7 @@ int main()
 {
   tn::RunContext context;
   tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   std::memset( dof_type, 0, sizeof(dof_type) );
   std::memset( dof_label, 0, sizeof(dof_label) );
@@ -131,11 +133,11 @@ int main()
 
   // ---- 2. generated dof names without derivatives ----------------------
   reset_globals();
-  npuknwn = 3;
+  ini.npuknwn = 3;
   dof_type[0] = -CONDIF_TEMPERATURE;
   dof_type[1] = -MATERI_DENSITY;
   dof_type[2] = -GROUNDFLOW_PRESSURE_GRADIENT;
-  pres_grad_indx = 2;
+  ini.pres_grad_indx = 2;
   db_initialize( dof_type, dof_label );
 
   check_name( LAST_DUMMY+1, "temp" );
@@ -151,9 +153,9 @@ int main()
   std::memset( dof_type, 0, sizeof(dof_type) );
   std::memset( dof_label, 0, sizeof(dof_label) );
   reset_globals();
-  derivatives = 1;
-  nder = 4;
-  npuknwn = 1;
+  ini.derivatives = 1;
+  ini.nder = 4;
+  ini.npuknwn = 1;
   dof_type[0] = -CONDIF_TEMPERATURE;
   db_initialize( dof_type, dof_label );
 
@@ -178,8 +180,8 @@ int main()
 
   // ---- 4. 2D beam_rotation registers rotx / roty as words -------------
   reset_globals();
-  ndim = 2;
-  beam_rotation = 1;
+  ini.ndim = 2;
+  ini.beam_rotation = 1;
   db_initialize( dof_type, dof_label );
   check_name( LAST_DUMMY+1, "rotx" );
   check_name( LAST_DUMMY+2, "roty" );

@@ -148,6 +148,7 @@ static long int name_starts( long int idat, const char *prefix )
 static std::string rotate3d_label( long int label )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.rotate;
   std::vector<long int> &r3_label = st.r3_label;
   std::vector<long int> &r3_svm = st.r3_svm;
@@ -155,7 +156,7 @@ static std::string rotate3d_label( long int label )
   std::string s = db_name( label );
   long int n = s.size();
 
-  for ( i=0; i<nuknwn; i++ ) {
+  for ( i=0; i<ini.nuknwn; i++ ) {
     if ( labs(r3_label[i])==labs(label) ) { found = i; break; }
   }
   if ( found<0 || r3_svm[found]==-SCALAR ) return s;
@@ -197,17 +198,18 @@ static long int tensor_slot( char a, char b )
 static void rotate3d_layout( std::vector<Rotate3dDof> &layout )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.rotate;
   std::vector<long int> &r3_label = st.r3_label;
   std::vector<long int> &r3_svm = st.r3_svm;
   long int i=0, j=0, c=0;
 
   layout.clear();
-  for ( i=0; i<nuknwn; ) {
+  for ( i=0; i<ini.nuknwn; ) {
     std::string s = db_name( r3_label[i] );
     long int n = s.size();
     if ( r3_svm[i]==-VECTOR ) {
-      if ( i+1>=nuknwn || s[n-1]!='x' )
+      if ( i+1>=ini.nuknwn || s[n-1]!='x' )
         rotate3d_error( "unexpected vector dof", s.c_str() );
       std::string base = s.substr( 0, n-1 );
       for ( c=0; c<3; c++ ) {
@@ -220,7 +222,7 @@ static void rotate3d_layout( std::vector<Rotate3dDof> &layout )
       i += 2;
     }
     else if ( r3_svm[i]==-MATRIX ) {
-      if ( i+5>=nuknwn || s.substr(n-2)!="xx" )
+      if ( i+5>=ini.nuknwn || s.substr(n-2)!="xx" )
         rotate3d_error( "unexpected tensor dof", s.c_str() );
       std::string base = s.substr( 0, n-2 );
       for ( j=0; j<6; j++ ) {
@@ -506,11 +508,12 @@ static long int rotate3d_untranslated( long int idat )
 static void r3_write_load( ofstream &out, long int idat )
 
 {
+  auto &ini = tn::current_run().init;
   auto &r3_svm = tn::current_run().solver.rotate.r3_svm;
   long int index=0, max=0, l=0, j=0, ldum=0;
 
-  std::vector<long int> princ( nuknwn>0 ? nuknwn : 1, -1 );
-  if ( nuknwn>0 )
+  std::vector<long int> princ( ini.nuknwn>0 ? ini.nuknwn : 1, -1 );
+  if ( ini.nuknwn>0 )
     db_get_if_exists( DOF_PRINCIPAL, 0, princ.data(), ldum );
   db_max_index( idat, max, VERSION_NORMAL, GET );
   for ( index=0; index<=max; index++ ) {
@@ -527,7 +530,7 @@ static void r3_write_load( ofstream &out, long int idat )
     else {
       // principal dofs in 2D order: a vector family gets its z slot
       long int p=0;
-      for ( long int u=0; u<nuknwn && p<l; u++ ) {
+      for ( long int u=0; u<ini.nuknwn && p<l; u++ ) {
         if ( princ[u]!=p ) continue;
         if ( r3_svm[u]==-VECTOR ) {
           if ( v[p]!=0. ) {
@@ -626,6 +629,7 @@ static void r3_write_bounda( ofstream &out, long int &next,
 static void rotate3d_boundary( ofstream &out )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.rotate;
   auto &r3s = st.r3s;
   std::vector<long int> &r3_label = st.r3_label;
@@ -662,7 +666,7 @@ static void rotate3d_boundary( ofstream &out )
         long int d = val[j], found = -1;
         if ( d==-VELN )
           rotate3d_error( "cannot translate bounda_dof -veln (not yet available)", NULL );
-        for ( long int u=0; u<nuknwn; u++ )
+        for ( long int u=0; u<ini.nuknwn; u++ )
           if ( labs(r3_label[u])==labs(d) ) { found = u; break; }
         std::string name = db_name( labs(d) );
         if ( found<0 || r3_svm[found]!=-VECTOR ) {
@@ -702,7 +706,7 @@ static void rotate3d_boundary( ofstream &out )
   // cut planes of a partial sweep: zero normal (hoop) velocity, as the
   // axisymmetric solution; a node whose in-plane velocity is already
   // prescribed is skipped
-  if ( r3s.full || !materi_velocity ) return;
+  if ( r3s.full || !ini.materi_velocity ) return;
   std::vector<long int> plane0, plane1, axis;
   for ( long int inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
@@ -754,9 +758,10 @@ static long int r3_intpnt_2d( long int ielem, long int name, long int group,
   std::vector<double> &vals, long int &npoint )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, value=0;
 
-  if ( nuknwn<1 ) return 0;
+  if ( ini.nuknwn<1 ) return 0;
   value = -YES;
   db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &value, ldum );
   if ( value==-NO ) return 0;
@@ -765,8 +770,8 @@ static long int r3_intpnt_2d( long int ielem, long int name, long int group,
     return 0;
   if ( !db_active_index( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL ) ) return 0;
   long int len = db_len( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL );
-  npoint = len / nuknwn;
-  if ( npoint*nuknwn!=len ) return 0;
+  npoint = len / ini.nuknwn;
+  if ( npoint*ini.nuknwn!=len ) return 0;
   if ( name==-QUAD4 && npoint!=4 ) return 0;
   if ( name==-TRIA3 && npoint!=1 ) return 0;
   double *d = db_dbl( ELEMENT_INTPNT_DOF, ielem, VERSION_NORMAL );
@@ -781,9 +786,10 @@ static void r3_intpnt_eval( long int name, const double c2[], const
   std::vector<double> &out )
 
 {
-  out.assign( nuknwn, 0. );
+  auto &ini = tn::current_run().init;
+  out.assign( ini.nuknwn, 0. );
   if ( name==-TRIA3 || npoint==1 ) {
-    for ( long int u=0; u<nuknwn; u++ ) out[u] = vals[u];
+    for ( long int u=0; u<ini.nuknwn; u++ ) out[u] = vals[u];
     return;
   }
   double xi = 0., eta = 0.;
@@ -808,8 +814,8 @@ static void r3_intpnt_eval( long int name, const double c2[], const
   double le[2] = { (R3_GAUSS-eta)/(2.*R3_GAUSS), (eta+R3_GAUSS)/(2.*R3_GAUSS) };
   for ( long int j=0; j<2; j++ )
     for ( long int i=0; i<2; i++ )
-      for ( long int u=0; u<nuknwn; u++ )
-        out[u] += lx[i]*le[j]*vals[(j*2+i)*nuknwn+u];
+      for ( long int u=0; u<ini.nuknwn; u++ )
+        out[u] += lx[i]*le[j]*vals[(j*2+i)*ini.nuknwn+u];
 }
 
 // element_intpnt_dof of one swept element; X holds the coordinates of its
@@ -819,6 +825,7 @@ static long int r3_write_intpnt( ofstream &out, long int inew, long int ielem,
   const std::vector<double> &X, const std::vector<Rotate3dDof> &layout )
 
 {
+  auto &ini = tn::current_run().init;
   std::vector<double> vals, v2;
   long int npoint2=0, npoint3=0, u=0;
   if ( !r3_intpnt_2d( ielem, name2d, group, vals, npoint2 ) ) return 0;
@@ -840,8 +847,8 @@ static long int r3_write_intpnt( ofstream &out, long int inew, long int ielem,
                 for ( long int d=0; d<3; d++ ) x[d] += h*X[n*3+d];
               }
           for ( long int d=0; d<3; d++ ) pt.push_back( x[d] );
-          src.push_back( std::vector<double>( vals.begin()+(j*2+i)*nuknwn,
-            vals.begin()+(j*2+i+1)*nuknwn ) );
+          src.push_back( std::vector<double>( vals.begin()+(j*2+i)*ini.nuknwn,
+            vals.begin()+(j*2+i+1)*ini.nuknwn ) );
         }
   }
   else if ( !strcmp( type, "-prism6" ) || !strcmp( type, "-tet4" ) ) {
@@ -887,6 +894,7 @@ static long int r3_write_intpnt( ofstream &out, long int inew, long int ielem,
 void mesh_rotate_to_3d( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, k=0, inod=0, ielem=0, max_node=0, max_elem=0, nseg=1,
     length=0, ldum=0, el[1+MNOL], nnol=0, nel=0, ncopy=0,
     node_offset=0, elem_offset=0, idat=0, nfallback=0;
@@ -900,12 +908,12 @@ void mesh_rotate_to_3d( long int icontrol )
   std::vector<long int> &r3_svm = st.r3_svm;
   char *rotate3d_file = st.rotate3d_file;
 
-  if ( ndim!=2 )
+  if ( ini.ndim!=2 )
     rotate3d_error( "the 2D to 3D sweep needs number_of_space_dimensions 2",
       NULL );
-  if ( derivatives )
+  if ( ini.derivatives )
     rotate3d_error( "derivatives cannot be swept", NULL );
-  if ( beam_rotation )
+  if ( ini.beam_rotation )
     rotate3d_error( "beam_rotation cannot be swept", NULL );
 
   db_get( CONTROL_MESH_ROTATE, icontrol, &nseg, ldum );
@@ -937,7 +945,7 @@ void mesh_rotate_to_3d( long int icontrol )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
     db_get( NODE, inod, co, length );
-    for ( i=0; i<ndim; i++ ) extent = scalar_dmax( extent, fabs(co[i]) );
+    for ( i=0; i<ini.ndim; i++ ) extent = scalar_dmax( extent, fabs(co[i]) );
   }
   tol = ROTATE3D_EXTENT_TOL * scalar_dmax( extent, 1. );
   for ( inod=0; inod<=max_node; inod++ ) {
@@ -961,17 +969,17 @@ void mesh_rotate_to_3d( long int icontrol )
         db_name(idat) );
   }
 
-  r3_label.assign( nuknwn>0 ? nuknwn : 1, 0 );
-  r3_svm.assign( nuknwn>0 ? nuknwn : 1, 0 );
-  if ( nuknwn>0 ) {
+  r3_label.assign( ini.nuknwn>0 ? ini.nuknwn : 1, 0 );
+  r3_svm.assign( ini.nuknwn>0 ? ini.nuknwn : 1, 0 );
+  if ( ini.nuknwn>0 ) {
     db_get( DOF_LABEL, 0, r3_label.data(), ldum );
     db_get( DOF_SCAL_VEC_MAT, 0, r3_svm.data(), ldum );
   }
   std::vector<Rotate3dDof> layout;
   rotate3d_layout( layout );
 
-  strcpy( main_file, data_file_base ); strcat( main_file, "_rotate3d.dat" );
-  strcpy( mesh_file, data_file_base ); strcat( mesh_file, "_rotate3d_mesh.dat" );
+  strcpy( main_file, ini.data_file_base ); strcat( main_file, "_rotate3d.dat" );
+  strcpy( mesh_file, ini.data_file_base ); strcat( mesh_file, "_rotate3d_mesh.dat" );
 
   // generated part: nodes, node_dof, elements
   ofstream mesh( mesh_file );
@@ -986,7 +994,7 @@ void mesh_rotate_to_3d( long int icontrol )
   };
   auto write_dof = [&]( long int item, long int n, long int kk ) {
     long int len=0;
-    std::vector<double> v( nuknwn );
+    std::vector<double> v( ini.nuknwn );
     db_get( item, n, v.data(), len );
     double t = kk*dt;
     mesh << db_name(item) << " " << node_k(n,kk);
@@ -1153,7 +1161,7 @@ void mesh_rotate_to_3d( long int icontrol )
         nfallback++;
     }
   }
-  if ( nfallback>0 && nuknwn>0 ) {
+  if ( nfallback>0 && ini.nuknwn>0 ) {
     long int value = -YES;
     db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &value, ldum );
     if ( value!=-NO )
@@ -1178,9 +1186,9 @@ void mesh_rotate_to_3d( long int icontrol )
     long int ninitia = initialization_values.size();
     // the initialisation names end with end_initia
     for ( i=0; i<ninitia; i++ ) {
-      out << initialization_names[i];
-      if ( !strcmp( initialization_names[i], "number_of_space_dimensions" ) ||
-           !strcmp( initialization_names[i], "ndim" ) )
+      out << ini.initialization_names[i];
+      if ( !strcmp( ini.initialization_names[i], "number_of_space_dimensions" ) ||
+           !strcmp( ini.initialization_names[i], "ndim" ) )
         out << " 3";
       else if ( initialization_values[i]==-YES ) out << " -yes";
       else if ( initialization_values[i]==-NO ) out << " -no";

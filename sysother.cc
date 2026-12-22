@@ -43,11 +43,12 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
   long int &nloop, long int &ithread )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0;
 
   // called directly (a serial routine, F6): the whole range
   auto &inext = tn::current_run().worker.inext;
-  if ( !parallel_active ) inext = -1;
+  if ( !ini.parallel_active ) inext = -1;
   inext++; 
 
   nloop = 1+max_loop;
@@ -59,12 +60,13 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 void parallel_sys_routine( void (*routine)(void) )
 
 {
+  auto &ini = tn::current_run().init;
   tn::current_run().worker.inext = -1;
 
-  parallel_active = 1;
+  ini.parallel_active = 1;
   tn::RunScope scope(tn::active_run());
   routine();
-  parallel_active = 0;
+  ini.parallel_active = 0;
 }
 
 void parallel_sys_unlock( void )

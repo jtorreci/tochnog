@@ -19,11 +19,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 long int filter( long int print_filter_index[], long int length_print_filter_index,
   long int data_number, long int index, long int number, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int ifil=0, found=1, max=0, filter_length=0, ind=0,
     any=0, all=0, range_length=0, data_class=0, inol=0, nnol=0,
     inod=0, itmp=0, length=0, node_macro=0, element_macro=0,
@@ -109,11 +111,11 @@ long int filter( long int print_filter_index[], long int length_print_filter_ind
                     if ( filter[ind]==-ALL ) 
                       any = 1;
                     else {
-                      if      ( db_len(data_number,index,VERSION_NORMAL)==npuknwn ) {
-                        if ( number<npuknwn && filter[ind]==dof_label[number*nder] ) any = 1;
+                      if      ( db_len(data_number,index,VERSION_NORMAL)==ini.npuknwn ) {
+                        if ( number<ini.npuknwn && filter[ind]==dof_label[number*ini.nder] ) any = 1;
                       }
-                      else if ( db_len(data_number,index,VERSION_NORMAL)==nuknwn ) {
-                        if ( number<nuknwn && filter[ind]==dof_label[number] ) any = 1;
+                      else if ( db_len(data_number,index,VERSION_NORMAL)==ini.nuknwn ) {
+                        if ( number<ini.nuknwn && filter[ind]==dof_label[number] ) any = 1;
                       }
                     }
                   }

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_ERROR 1.e-10
 
@@ -31,6 +32,7 @@ void error( long int task )
        value is on the current mesh.
    */
 {
+  auto &ini = tn::current_run().init;
   long int data_item_name=0, data_item_index=0, number=0, ipost=0,
     max_post_error_item=0, length=0, ldum=0, 
     post_error_item[3], *dof_label=NULL;
@@ -53,8 +55,8 @@ void error( long int task )
       length = (long int) ddat.size();
       if ( length>0 ) {
         if ( post_error_item[2]<0 ) {
-          array_member(dof_label,post_error_item[2],nuknwn,number);
-          if ( length==npuknwn ) number /= nder;
+          array_member(dof_label,post_error_item[2],ini.nuknwn,number);
+          if ( length==ini.npuknwn ) number /= ini.nder;
         }
         else
           number = post_error_item[2];

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 // dof_limit (manual Professional 6.411): clamp the primary values of a
 // node to the allowed [lower, upper] range of each dof (two values per dof
@@ -29,10 +30,11 @@
 // element_intpnt_dof records are not clamped.
 static void dof_limit_clamp( double node_dof_new[], double limit[] )
 {
+  auto &ini = tn::current_run().init;
   long int ipuknwn=0, iuknwn=0;
 
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     if ( node_dof_new[iuknwn]<limit[2*ipuknwn] )
       node_dof_new[iuknwn] = limit[2*ipuknwn];
     if ( node_dof_new[iuknwn]>limit[2*ipuknwn+1] )
@@ -60,13 +62,14 @@ void dof_limit_apply( void )
 void parallel_new_dof_before( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int max_node=0, ipuknwn=0, iuknwn=0, idim=0, iloop=0, nloop=0, 
     inod=0, ldum=0, ithread=0, *next_of_loop=NULL;
   double dtime=0., tmp=0., force_gravity[MDIM], node_damping[MDIM], 
     node_stiffness[MDIM], node_mass[MDIM], *node_dof=NULL, *node_dof_new=NULL, 
     *node_rhside=NULL, *node_lhside=NULL;
 
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     // inertia_apply / control_inertia_apply (manual Professional 6.785,
     // default -no), read as in general.cc: the mass of a node_mass enters
     // the equations only when the inertia is applied; its gravity load
@@ -81,10 +84,10 @@ void parallel_new_dof_before( void )
         options_inertia = inertia_switches[0];
     }
     const double mass_factor = ( options_inertia==-YES ) ? 1. : 0.;
-    array_set( node_damping, 0., ndim );
-    array_set( node_stiffness, 0., ndim );
-    array_set( node_mass, 0., ndim );
-    array_set( force_gravity, 0., ndim );
+    array_set( node_damping, 0., ini.ndim );
+    array_set( node_stiffness, 0., ini.ndim );
+    array_set( node_mass, 0., ini.ndim );
+    array_set( force_gravity, 0., ini.ndim );
     db_get( DTIME, 0, &dtime, ldum, VERSION_NEW );
     force_gravity_calculate( force_gravity );
     // force_point is applied by top(), serially, before the threads
@@ -107,9 +110,9 @@ void parallel_new_dof_before( void )
           // node has no record, so a value set once before the loop
           // leaked into the next nodes of the same thread (F6, 1 vs 4
           // threads differed: test-2014 node_force_inertia)
-          array_set( node_damping, 0., ndim );
-          array_set( node_stiffness, 0., ndim );
-          array_set( node_mass, 0., ndim );
+          array_set( node_damping, 0., ini.ndim );
+          array_set( node_stiffness, 0., ini.ndim );
+          array_set( node_mass, 0., ini.ndim );
           db_get_if_exists( NODE_DAMPING, inod, node_damping, ldum );
           db_get_if_exists( NODE_STIFFNESS, inod, node_stiffness, ldum );
           db_get_if_exists( NODE_MASS, inod, node_mass, ldum );
@@ -124,15 +127,15 @@ void parallel_new_dof_before( void )
             double node_force[MDIM];
             array_set( node_force, 0., MDIM );
             if ( db_get_if_exists( NODE_FORCE, inod, node_force, ldum ) ) {
-              for ( idim=0; idim<ndim; idim++ ) {
-                ipuknwn = vel_indx/nder + idim;
+              for ( idim=0; idim<ini.ndim; idim++ ) {
+                ipuknwn = ini.vel_indx/ini.nder + idim;
                 node_rhside[ipuknwn] += node_force[idim];
               }
             }
           }
-          for ( idim=0; idim<ndim; idim++ ) {
-            ipuknwn = vel_indx/nder + idim;
-            iuknwn = vel_indx + idim * nder;
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            ipuknwn = ini.vel_indx/ini.nder + idim;
+            iuknwn = ini.vel_indx + idim * ini.nder;
             // node_rhside holds external - internal: the inertia m*a is
             // subtracted, the gravity load m*g is an external force and is
             // added (C179: the old "+ m*g" inside tmp pushed it upwards)
@@ -142,10 +145,10 @@ void parallel_new_dof_before( void )
               mass_factor * node_mass[idim] *
               ( node_dof_new[iuknwn] - node_dof[iuknwn] ) / dtime -
               node_mass[idim] * force_gravity[idim];
-            if ( materi_displacement )
-              tmp += node_stiffness[idim] * node_dof_new[dis_indx+idim*nder];
-            else if ( materi_velocity_integrated ) 
-              tmp += node_stiffness[idim] * node_dof_new[veli_indx+idim*nder];
+            if ( ini.materi_displacement )
+              tmp += node_stiffness[idim] * node_dof_new[ini.dis_indx+idim*ini.nder];
+            else if ( ini.materi_velocity_integrated ) 
+              tmp += node_stiffness[idim] * node_dof_new[ini.veli_indx+idim*ini.nder];
             node_rhside[ipuknwn] -= tmp;
           }
           // node_inertia (manual Professional 6.889): a node_mass does not
@@ -163,6 +166,7 @@ void parallel_new_dof_before( void )
 void parallel_new_dof_diagonal( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=0, ipuknwn=0, iuknwn=0, iprinc=0, iloop=0, nloop=0, 
     ithread=0, icontrol=0, idim=0, ind=0, options_solver=-MATRIX_ITERATIVE_BICG, 
     ldum=0, dof_principal[MUKNWN], *next_of_loop=NULL, *node_bounded=NULL,
@@ -180,7 +184,7 @@ void parallel_new_dof_diagonal( void )
   db_get_if_exists( SOLVER, 0, &options_solver, ldum );
   db_get( DOF_PRINCIPAL, 0, dof_principal, ldum );
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  array_set( options_relaxation, 1., nprinc );
+  array_set( options_relaxation, 1., ini.nprinc );
   db_get_if_exists( OPTIONS_RELAXATION, 0, options_relaxation, 
     ldum );
   db_get_if_exists( CONTROL_OPTIONS_RELAXATION, icontrol, options_relaxation, 
@@ -201,12 +205,12 @@ void parallel_new_dof_diagonal( void )
         node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
         node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
         iprinc = 0;
-        for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-          iuknwn = ipuknwn*nder;
+        for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+          iuknwn = ipuknwn*ini.nder;
           if ( !node_bounded[ipuknwn] && node_lhside[ipuknwn]!=0. ) {
             // global_element_dof_apply -only: the non-principal dofs stay in
             // the integration points, the nodes are not updated
-            if ( element_dof_only && dof_principal[iuknwn]<0 ) ;
+            if ( ini.element_dof_only && dof_principal[iuknwn]<0 ) ;
             else if ( options_solver==-DIAGONAL || dof_principal[iuknwn]<0 ) {
               tmp = node_rhside[ipuknwn] / node_lhside[ipuknwn];
               if ( dof_principal[iuknwn]>=0 ) tmp *= options_relaxation[iprinc];
@@ -219,18 +223,18 @@ void parallel_new_dof_diagonal( void )
               // dofs are non-principal, so this is a post-solve update.
               // Every other non-principal dof keeps the incremental
               // (+=) form.
-              if ( stress_recovery_absolute && stres_indx>=0 &&
-                   iuknwn>=stres_indx && iuknwn<stres_indx+6*nder )
+              if ( stress_recovery_absolute && ini.stres_indx>=0 &&
+                   iuknwn>=ini.stres_indx && iuknwn<ini.stres_indx+6*ini.nder )
                 node_dof_new[iuknwn] = tmp;
               // K15 (2026-11-28): kappa assigned as the stress (materi.cc
               // absolute numerator/denominator); clamped at 0 below
-              else if ( materi_plasti_kappa && iuknwn==kap_indx )
+              else if ( ini.materi_plasti_kappa && iuknwn==ini.kap_indx )
                 node_dof_new[iuknwn] = tmp;
               else
                 node_dof_new[iuknwn] += tmp;
-              if ( iuknwn==stres_indx+0*nder ) {
+              if ( iuknwn==ini.stres_indx+0*ini.nder ) {
               }
-              if ( iuknwn==stres_indx+3*nder ) {
+              if ( iuknwn==ini.stres_indx+3*ini.nder ) {
               }
             }
           }
@@ -240,35 +244,35 @@ void parallel_new_dof_diagonal( void )
         // integrated dofs below (displacement = old + v*dt, ...) follow
         // the clamped velocity (Professional b_m22: disx = clamped velx*dt)
         if ( use_dof_limit ) dof_limit_clamp( node_dof_new, dof_limit );
-        if ( materi_damage ) {
-          iuknwn = dam_indx;
+        if ( ini.materi_damage ) {
+          iuknwn = ini.dam_indx;
           if ( node_dof_new[iuknwn]<0. ) node_dof_new[iuknwn] = 0.;
           if ( node_dof_new[iuknwn]>1. ) node_dof_new[iuknwn] = 1.;
         }
-        if ( materi_displacement ) {
-          for ( idim=0; idim<ndim; idim++ ) {
-            iuknwn = dis_indx + idim * nder;
-            ind = vel_indx+idim*nder;   
+        if ( ini.materi_displacement ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            iuknwn = ini.dis_indx + idim * ini.nder;
+            ind = ini.vel_indx+idim*ini.nder;   
             node_dof_new[iuknwn] = node_dof[iuknwn] + node_dof_new[ind] * dtime;   
           }
         }
-        if ( materi_displacement_relative ) {
-          for ( idim=0; idim<ndim; idim++ ) {
-            iuknwn = dis_rel_indx + idim * nder;
-            ind = vel_indx+idim*nder;   
+        if ( ini.materi_displacement_relative ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            iuknwn = ini.dis_rel_indx + idim * ini.nder;
+            ind = ini.vel_indx+idim*ini.nder;   
             node_dof_new[iuknwn] = node_dof[iuknwn] + node_dof_new[ind] * dtime;   
           }
         }
-        if ( materi_plasti_kappa ) {
-          iuknwn = kap_indx;
+        if ( ini.materi_plasti_kappa ) {
+          iuknwn = ini.kap_indx;
           if ( node_dof_new[iuknwn]<0. ) node_dof_new[iuknwn] = 0.;
         }
-        if ( materi_plasti_cap1_history ) {
-          iuknwn = cap1_indx;
+        if ( ini.materi_plasti_cap1_history ) {
+          iuknwn = ini.cap1_indx;
           // C68b: c1his is stored <= 0 (Professional 02-08-2026).
           node_dof_new[iuknwn] = -scalar_dabs( node_dof_new[iuknwn] );
         }
-        if ( materi_stress_pressure_history && materi_stress ) {
+        if ( ini.materi_stress_pressure_history && ini.materi_stress ) {
           // materi_stress_pressure_history (manual Professional 4.50):
           // the maximum of the absolute value of the pressure over time
           // is added to the node_dof record (dof sph_indx). p = -sig_mean (positive in
@@ -282,62 +286,62 @@ void parallel_new_dof_diagonal( void )
           // HSHIS-NON-HARDSOIL (2026-12-18): materi_plasti_hardsoil_history
           // (own dof hshis_indx, C171) is an integration-point state,
           // raised in set_stress() in hardsoil groups only.
-          tmp = scalar_dabs( -( node_dof_new[stres_indx] +
-            node_dof_new[stres_indx+3*nder] +
-            node_dof_new[stres_indx+5*nder] ) / 3. );
-          if ( materi_stress_pressure_history &&
-               node_dof_new[sph_indx] < tmp ) node_dof_new[sph_indx] = tmp;
+          tmp = scalar_dabs( -( node_dof_new[ini.stres_indx] +
+            node_dof_new[ini.stres_indx+3*ini.nder] +
+            node_dof_new[ini.stres_indx+5*ini.nder] ) / 3. );
+          if ( ini.materi_stress_pressure_history &&
+               node_dof_new[ini.sph_indx] < tmp ) node_dof_new[ini.sph_indx] = tmp;
         }
-        if ( materi_acceleration ) {
+        if ( ini.materi_acceleration ) {
           // acceleration records (manual Professional 4.11): the GNU
           // scheme solves velocities, so a = (v_new - v_old)/dt of the
           // step. For nodes whose acceleration is prescribed via
           // bounda_dof -accx the velocity bound is v_new = v_old + a*dt
           // (bounda.cc), so the derived value equals the prescribed
           // acceleration automatically.
-          for ( idim=0; idim<ndim; idim++ ) {
-            iuknwn = acc_indx + idim * nder;
-            ind = vel_indx+idim*nder;
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            iuknwn = ini.acc_indx + idim * ini.nder;
+            ind = ini.vel_indx+idim*ini.nder;
             node_dof_new[iuknwn] =
               ( node_dof_new[ind] - node_dof[ind] ) / dtime;
           }
         }
-        if ( materi_velocity_integrated ) {
-          for ( idim=0; idim<ndim; idim++ ) {
-            iuknwn = veli_indx + idim * nder;
-            ind = vel_indx+idim*nder;   
+        if ( ini.materi_velocity_integrated ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            iuknwn = ini.veli_indx + idim * ini.nder;
+            ind = ini.vel_indx+idim*ini.nder;   
             node_dof_new[iuknwn] = node_dof[iuknwn] + node_dof_new[ind] * dtime;   
           }
         }
-        if ( materi_void_fraction ) {
-          iuknwn = void_indx;
+        if ( ini.materi_void_fraction ) {
+          iuknwn = ini.void_indx;
           if ( node_dof_new[iuknwn]<0. ) node_dof_new[iuknwn] = 0.;
           if ( node_dof_new[iuknwn]>1. ) node_dof_new[iuknwn] = 1.;
         }
-        if ( maxwell_e ) {
+        if ( ini.maxwell_e ) {
           for ( idim=0; idim<MDIM; idim++ ) {
-            iuknwn = maxe_indx + idim*nder;
+            iuknwn = ini.maxe_indx + idim*ini.nder;
             node_dof_new[iuknwn] = node_dof[iuknwn] +
-              node_dof_new[maxfe_indx+idim*nder] * dtime;   
+              node_dof_new[ini.maxfe_indx+idim*ini.nder] * dtime;   
           }
         }
-        if ( wave_scalar ) {
-          iuknwn = scal_indx;
+        if ( ini.wave_scalar ) {
+          iuknwn = ini.scal_indx;
           node_dof_new[iuknwn] = node_dof[iuknwn] +
-            node_dof_new[fscal_indx] * dtime;   
+            node_dof_new[ini.fscal_indx] * dtime;   
         }
-        if ( derivatives ) {
-          for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
+        if ( ini.derivatives ) {
+          for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
             if ( !node_bounded[ipuknwn] ) {
-              iuknwn = ipuknwn*nder;
-              node_dof_new[iuknwn+nder-1] = 
+              iuknwn = ipuknwn*ini.nder;
+              node_dof_new[iuknwn+ini.nder-1] = 
                 ( node_dof_new[iuknwn] - node_dof[iuknwn] ) / dtime;
             }
           }
         }
-        if ( materi_velocity ) {
-          for ( idim=0; idim<ndim; idim++ ) {
-            iuknwn = vel_indx + idim * nder;
+        if ( ini.materi_velocity ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            iuknwn = ini.vel_indx + idim * ini.nder;
           }
         }
         // dof_limit on the integrated dofs as well

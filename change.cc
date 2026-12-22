@@ -19,12 +19,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 
 void change_geometry( long int task, double dtime, double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, ichange=0, max_change=0, geometry_name=0, 
     geometry_index=0, igeom=0, ngeom=0, operat=0, 
     index=0, nindex=0, length=0, ldum=0, change_geometry_time_user=0,
@@ -70,11 +72,11 @@ void change_geometry( long int task, double dtime, double time_current )
           db_get( geometry_name, geometry_index, dval, length );
           if      ( geometry_name==-GEOMETRY_BRICK ) {
             nindex = 1;
-            indices[0] = 1*ndim-1;
+            indices[0] = 1*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_CIRCLE ) {
             nindex = 1;
-            indices[0] = 1*ndim-1;
+            indices[0] = 1*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_CIRCLE_SEGMENT ) {
             nindex = 1;
@@ -82,47 +84,47 @@ void change_geometry( long int task, double dtime, double time_current )
           }
           else if ( geometry_name==-GEOMETRY_CYLINDER ) {
             nindex = 2;
-            indices[0] = 1*ndim-1;
-            indices[1] = 2*ndim-1;
+            indices[0] = 1*ini.ndim-1;
+            indices[1] = 2*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_CYLINDER_SEGMENT ) {
             nindex = 2;
-            indices[0] = 1*ndim-1;
-            indices[1] = 2*ndim-1;
+            indices[0] = 1*ini.ndim-1;
+            indices[1] = 2*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_ELLIPSE ) {
             nindex = 1;
-            indices[0] = ndim-1;
+            indices[0] = ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_LINE ) {
             nindex = 2;
-            indices[0] = 1*ndim-1;
-            indices[1] = 2*ndim-1;
+            indices[0] = 1*ini.ndim-1;
+            indices[1] = 2*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_POINT ) {
             nindex = 1;
-            indices[0] = ndim-1;
+            indices[0] = ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_QUADRILATERAL ) {
             nindex = 4;
-            indices[0] = 1*ndim-1;
-            indices[1] = 2*ndim-1;
-            indices[2] = 3*ndim-1;
-            indices[3] = 4*ndim-1;
+            indices[0] = 1*ini.ndim-1;
+            indices[1] = 2*ini.ndim-1;
+            indices[2] = 3*ini.ndim-1;
+            indices[3] = 4*ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_SPHERE ) {
             nindex = 1;
-            indices[0] = ndim-1;
+            indices[0] = ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_SPHERE_SEGMENT ) {
             nindex = 1;
-            indices[0] = ndim-1;
+            indices[0] = ini.ndim-1;
           }
           else if ( geometry_name==-GEOMETRY_TRIANGLE ) {
             nindex = 3;
-            indices[0] = 1*ndim-1;
-            indices[1] = 2*ndim-1;
-            indices[2] = 3*ndim-1;
+            indices[0] = 1*ini.ndim-1;
+            indices[1] = 2*ini.ndim-1;
+            indices[2] = 3*ini.ndim-1;
           }
           else {
             pri( "Sorry: CHANGE_GEOMETRY not available for ", geometry_name );

@@ -1096,14 +1096,15 @@ long int table_xyz( double table[], long int number[], double coord[], double &z
 double triangle_area( double c0[], double c1[], double c2[] )
 
 {
+  auto &ini = tn::current_run().init;
   double area=0., vec0[MDIM], vec1[MDIM], vec2[MDIM];
 
   array_set( vec0, 0., MDIM );
   array_set( vec1, 0., MDIM );
   array_set( vec2, 0., MDIM );
 
-  array_subtract( c1, c0, vec0, ndim );
-  array_subtract( c2, c0, vec1, ndim );
+  array_subtract( c1, c0, vec0, ini.ndim );
+  array_subtract( c2, c0, vec1, ini.ndim );
   array_outproduct_3D( vec0, vec1, vec2 ); 
   area = array_size( vec2, MDIM ) / 2.;
   return area;

@@ -197,9 +197,10 @@ run_result run_in_process( const char *base, const char *dat_text,
     dvd.close();
     tn::RunContext context;
     tn::RunScope scope(context);
+    auto &ini = tn::current_run().init;
     initialize();
-    std::strcpy( data_file, dat.c_str() );
-    std::strcpy( data_file_base, base );
+    std::strcpy( ini.data_file, dat.c_str() );
+    std::strcpy( ini.data_file_base, base );
     input();
     top();
     exit_tn( -YES );

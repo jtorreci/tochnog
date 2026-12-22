@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define EPS_STRAIN_CORRECTION 1.e-10
@@ -29,6 +30,7 @@ long int membrane_apply( long int element, long int gr,
   /* Assumption: no shear stresses due to normal strains */
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=0, membrane_found=1, membrane=-NO, axisymmetric=-NO, ldum=0;
   double rdum=0., strain_correction[MDIM*MDIM], rh[2], mat[2*2], inv_mat[2*2], 
     work[MDIM];
@@ -57,10 +59,10 @@ long int membrane_apply( long int element, long int gr,
     mat[3] = memmat[2][2];
     array_set( work, 0., MDIM );
     array_set( strain_correction, 0., MDIM*MDIM );
-    if ( ndim==2 ) {
+    if ( ini.ndim==2 ) {
       if ( mat[3]!=0. ) work[2] = -new_sig[8]/mat[3];
     }
-    else if ( ndim==1 ) {
+    else if ( ini.ndim==1 ) {
       rh[0] = -new_sig[4];
       rh[1] = -new_sig[8];
       if ( matrix_inverse( mat, inv_mat, rdum, 2 ) )

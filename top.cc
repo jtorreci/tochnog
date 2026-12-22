@@ -44,21 +44,23 @@ long int step_first_of_control = 0;
 
 static void bounda_rhside_snapshot_take( void )
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.top;
   long int max_node_s = -1, inod_s = 0;
   db_max_index( NODE, max_node_s, VERSION_NORMAL, GET );
   st.bounda_rhside_snapshot_max_node = max_node_s;
-  st.bounda_rhside_snapshot.assign( (size_t) ( 1+max_node_s ) * npuknwn, 0. );
+  st.bounda_rhside_snapshot.assign( (size_t) ( 1+max_node_s ) * ini.npuknwn, 0. );
   for ( inod_s=0; inod_s<=max_node_s; inod_s++ ) {
     if ( !db_active_index( NODE_RHSIDE, inod_s, VERSION_NORMAL ) ) continue;
     double *rh_s = db_dbl( NODE_RHSIDE, inod_s, VERSION_NORMAL );
-    for ( long int ip_s=0; ip_s<npuknwn; ip_s++ )
-      st.bounda_rhside_snapshot[inod_s*npuknwn+ip_s] = rh_s[ip_s];
+    for ( long int ip_s=0; ip_s<ini.npuknwn; ip_s++ )
+      st.bounda_rhside_snapshot[inod_s*ini.npuknwn+ip_s] = rh_s[ip_s];
   }
 }
 
 static void bounda_rhside_snapshot_restore( void )
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.top;
   long int max_node_s = -1, inod_s = 0;
   db_max_index( NODE, max_node_s, VERSION_NORMAL, GET );
@@ -66,8 +68,8 @@ static void bounda_rhside_snapshot_restore( void )
   for ( inod_s=0; inod_s<=max_node_s; inod_s++ ) {
     if ( !db_active_index( NODE_RHSIDE, inod_s, VERSION_NORMAL ) ) continue;
     double *rh_s = db_dbl( NODE_RHSIDE, inod_s, VERSION_NORMAL );
-    for ( long int ip_s=0; ip_s<npuknwn; ip_s++ )
-      rh_s[ip_s] = st.bounda_rhside_snapshot[inod_s*npuknwn+ip_s];
+    for ( long int ip_s=0; ip_s<ini.npuknwn; ip_s++ )
+      rh_s[ip_s] = st.bounda_rhside_snapshot[inod_s*ini.npuknwn+ip_s];
   }
 }
 
@@ -95,6 +97,7 @@ static long int mpc_records_active( long int icontrol )
 
 void top( void )
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.top;
 
   long int incdrv_max=-1, gp_initial_max=-1;
@@ -112,8 +115,8 @@ void top( void )
     time_at_start=0,
     options_stabilization=-STATIC, options_elementloop=-YES,
     print_control=-NO, options_solver=-MATRIX_ITERATIVE_BICG, print_where=-NO,
-    ldum=0, idum[1], options_mesh[MDIM], mnolnuknwn=npointmax*nuknwn, 
-    length_nei=1+npointmax*ndim+npointmax+2,
+    ldum=0, idum[1], options_mesh[MDIM], mnolnuknwn=ini.npointmax*ini.nuknwn, 
+    length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2,
     max_elem=0, one=1, zero=0;
   double minimal_timestep=0., dtime_floor=0.;
   double tmp=0., time_increment=0., time_current=0., dtime_initial=0.,
@@ -130,9 +133,9 @@ void top( void )
   if ( swit ) pri( "In routine TOP" );
 
   if ( swit ) {
-    pri( "ndim", ndim );
-    pri( "npuknwn", npuknwn );
-    pri( "nuknwn", nuknwn );
+    pri( "ndim", ini.ndim );
+    pri( "npuknwn", ini.npuknwn );
+    pri( "nuknwn", ini.nuknwn );
   }
 
   time_at_start = (long int) time(NULL);
@@ -200,7 +203,7 @@ void top( void )
     long int print_precision = 12;
     db_get_if_exists( PRINT_PRECISION, 0, &print_precision, ldum );
     if ( print_precision<1 ) db_error( PRINT_PRECISION, 0 );
-    tn_print_precision = print_precision;
+    ini.tn_print_precision = print_precision;
   }
 
   // print_data_name (manual Professional 6.971): every data name, in the
@@ -237,11 +240,11 @@ void top( void )
     // Default mesh is -fixed_in_space (manual Professional 6.806); an
     // explicit options_mesh overrides it, except that materi_displacement
     // always forces -fixed_in_space.
-  if ( materi_velocity ) {
-    array_set( options_mesh, -FIXED_IN_SPACE, ndim );
+  if ( ini.materi_velocity ) {
+    array_set( options_mesh, -FIXED_IN_SPACE, ini.ndim );
     db_get_if_exists( OPTIONS_MESH, 0, options_mesh, ldum );
-    if ( materi_displacement ) array_set( options_mesh, -FIXED_IN_SPACE, ndim );
-    db_put( OPTIONS_MESH, 0, options_mesh, ndim );
+    if ( ini.materi_displacement ) array_set( options_mesh, -FIXED_IN_SPACE, ini.ndim );
+    db_put( OPTIONS_MESH, 0, options_mesh, ini.ndim );
   }
 
   db_get_if_exists( PRINT_CONTROL, 0, &print_control, 
@@ -286,49 +289,49 @@ void top( void )
     db_put( OPTIONS_STABILIZATION, 0, &options_stabilization, 
       length );
   }
-  db_get_if_exists( OPTIONS_NONLOCAL_SOFTVAR, 0, &options_nonlocal_softvar, ldum );
+  db_get_if_exists( OPTIONS_NONLOCAL_SOFTVAR, 0, &ini.options_nonlocal_softvar, ldum );
 
   parallel_sys_initialize();
 
     // initialize node_dof, if not specified
-  if ( nuknwn>0 ) {
-    array_set( dwork, 0., nuknwn );
+  if ( ini.nuknwn>0 ) {
+    array_set( dwork, 0., ini.nuknwn );
     db_max_index( NODE, max_node, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) && 
            !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
-        db_put( NODE_DOF, inod, dwork, nuknwn );
+        db_put( NODE_DOF, inod, dwork, ini.nuknwn );
     }
   }
 
     // added for options_element_dof
     // initialize element_dof, if not specified
-  db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &options_element_dof, ldum );
+  db_get_if_exists( OPTIONS_ELEMENT_DOF, 0, &ini.options_element_dof, ldum );
   // global_element_dof_apply -only (manual Professional 6.553): the
   // elements keep their integration-point dofs as with -yes, but the
   // non-principal dofs (strains, stresses, history variables) are not
   // added to the global nodes. (The Professional 02-08-2026 stops with
   // "Program error detected for data item: element_intpnt_dof".)
-  if ( options_element_dof==-ONLY ) {
-    element_dof_only = 1;
-    options_element_dof = -YES;
+  if ( ini.options_element_dof==-ONLY ) {
+    ini.element_dof_only = 1;
+    ini.options_element_dof = -YES;
   }
 
-  db_get_if_exists( CHECK_USED, 0, &check_used, ldum );
-  db_get_if_exists( CHECK_TARGET, 0, &check_target, ldum );
-  db_get_if_exists( CHECK_ERROR, 0, &check_error, ldum );
-  db_get_if_exists( CHECK_WARNING, 0, &check_warning, ldum );
-  db_get_if_exists( CHECK_NAN, 0, &check_nan, ldum );
-  db_get_if_exists( CHECK_DATA, 0, &check_data, ldum );
-  db_get_if_exists( CHECK_SOLVER, 0, &check_solver_eps, ldum );
-  db_get_if_exists( CHECK_ELEMENT_SHAPE, 0, &check_element_shape_factor, ldum );
-  db_get_if_exists( CHECK_MEMORY, 0, &check_memory, ldum );
-  db_get_if_exists( CHECK_MEMORY_USAGE, 0, &check_memory_usage, ldum );
+  db_get_if_exists( CHECK_USED, 0, &ini.check_used, ldum );
+  db_get_if_exists( CHECK_TARGET, 0, &ini.check_target, ldum );
+  db_get_if_exists( CHECK_ERROR, 0, &ini.check_error, ldum );
+  db_get_if_exists( CHECK_WARNING, 0, &ini.check_warning, ldum );
+  db_get_if_exists( CHECK_NAN, 0, &ini.check_nan, ldum );
+  db_get_if_exists( CHECK_DATA, 0, &ini.check_data, ldum );
+  db_get_if_exists( CHECK_SOLVER, 0, &ini.check_solver_eps, ldum );
+  db_get_if_exists( CHECK_ELEMENT_SHAPE, 0, &ini.check_element_shape_factor, ldum );
+  db_get_if_exists( CHECK_MEMORY, 0, &ini.check_memory, ldum );
+  db_get_if_exists( CHECK_MEMORY_USAGE, 0, &ini.check_memory_usage, ldum );
 
   // check_data -yes: verify data base integrity (required items present)
-  if ( check_data==-YES ) check_data_integrity();
+  if ( ini.check_data==-YES ) check_data_integrity();
 
-  if ( nuknwn>0 ) {
+  if ( ini.nuknwn>0 ) {
     array_set( dworkmnol, 0., mnolnuknwn );
     db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
     dworknei = get_new<double>(length_nei);
@@ -362,7 +365,7 @@ void top( void )
       }
       if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL ) && 
            !db_active_index( ELEMENT_DOF_INITIALISED, ielem, VERSION_NORMAL ) ) {
-        if ( intpnt_absent && options_element_dof==-YES &&
+        if ( intpnt_absent && ini.options_element_dof==-YES &&
              element_dof_from_node_dof==-NO )
           db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one );
         else
@@ -414,7 +417,7 @@ void top( void )
       // 0 = not yet stored) before the parallel element loop, where
       // allocation is not allowed; the step-end version copy promotes
       // the converged value to VERSION_NORMAL.
-      if ( materi_damage && materi_stress &&
+      if ( ini.materi_damage && ini.materi_stress &&
            db_active_index( ELEMENT, ielem, VERSION_NORMAL ) &&
            !db_active_index( ELEMENT_INTPNT_MATERI_STRESS_EFFECTIVE,
              ielem, VERSION_NORMAL ) ) {
@@ -585,7 +588,7 @@ void top( void )
                     db_get_if_exists( CONTROL_TIMESTEP_ITERATIONS, icontrol, &timestep_iterations, ldum );
                     iteration_min = timestep_iterations;
                     iteration_max = timestep_iterations;
-                    if ( iteration_max<2 && residue ) {
+                    if ( iteration_max<2 && ini.residue ) {
                       pri( "Error: use  at least 2 iterations with residue." );
                       tn::fatal(TN_EXIT_STATUS);
                     }
@@ -609,7 +612,7 @@ void top( void )
                     // (groundflow_pressure), with or without deletion,
                     // as the Professional 02-08-2026 (probes c178 e1-e10;
                     // pure groundflow and the static level keep 2)
-                    if ( default_iterations<4 && groundflow_pressure &&
+                    if ( default_iterations<4 && ini.groundflow_pressure &&
                          materi_groundflow_coupled() ) default_iterations = 4;
                     iteration_min = default_iterations;
                     iteration_max = default_iterations;
@@ -648,7 +651,7 @@ void top( void )
                     // materi_displacement_relative: the reference point is
                     // re-synchronized (dis_rel reset to 0) when the timestep
                     // changes (manual 4.13).
-                    if ( materi_displacement_relative ) {
+                    if ( ini.materi_displacement_relative ) {
                       double dtime_ref = -1.;
                       db_get_if_exists( MATERI_DISPLACEMENT_RELATIVE_REF, 0, &dtime_ref,
                         ldum );
@@ -657,8 +660,8 @@ void top( void )
                         for ( inod=0; inod<=max_node; inod++ ) {
                           if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
                             double *ndof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-                            for ( long int idim=0; idim<ndim; idim++ )
-                              ndof[dis_rel_indx+idim*nder] = 0.;
+                            for ( long int idim=0; idim<ini.ndim; idim++ )
+                              ndof[ini.dis_rel_indx+idim*ini.nder] = 0.;
                           }
                         }
                         db_put( MATERI_DISPLACEMENT_RELATIVE_REF, 0,
@@ -727,7 +730,7 @@ void top( void )
                       // repeat of one control_timestep equals two indices,
                       // ho_mech3 without remeshing, probes b6/m4 B and C).
                       {
-                        if ( materi_velocity && st.first_step_last_icontrol>=0 &&
+                        if ( ini.materi_velocity && st.first_step_last_icontrol>=0 &&
                              ( icontrol!=st.first_step_last_icontrol ||
                                st.timestep_control_entry ) ) {
                           long int max_node_fs=0;
@@ -735,8 +738,8 @@ void top( void )
                           for ( long int inod_fs=0; inod_fs<=max_node_fs; inod_fs++ ) {
                             if ( !db_active_index( NODE_DOF, inod_fs, VERSION_NEW ) ) continue;
                             double *nd_fs = db_dbl( NODE_DOF, inod_fs, VERSION_NEW );
-                            for ( long int idim_fs=0; idim_fs<ndim; idim_fs++ )
-                              nd_fs[vel_indx+idim_fs*nder] = 0.;
+                            for ( long int idim_fs=0; idim_fs<ini.ndim; idim_fs++ )
+                              nd_fs[ini.vel_indx+idim_fs*ini.nder] = 0.;
                           }
                         }
                         st.first_step_last_icontrol = icontrol;
@@ -779,7 +782,7 @@ void top( void )
                               double *prev_dof = db_dbl( NODE_DOF, prev_inod,
                                 VERSION_NORMAL );
                               db_put( NODE_DOF_PREVIOUS_STEP, prev_inod,
-                                prev_dof, nuknwn );
+                                prev_dof, ini.nuknwn );
                             }
                           }
                         }
@@ -807,7 +810,7 @@ void top( void )
                           if ( swit ) pri( "iteration", iteration );
                         number_iterations = iteration;
                         db_put( NUMBER_ITERATIONS, 0, &number_iterations, length, VERSION_NEW );
-                        if ( nuknwn>0 ) {
+                        if ( ini.nuknwn>0 ) {
                           iteration_start( );
                           if ( print_where==-YES ) pri( "Where: before boundary conditions." ); 
                           bounda(); 
@@ -820,16 +823,16 @@ void top( void )
 			    // are rebuilt once after every mesh change (flag
 			    // cleared by mesh_changed). The softvar branch
 			    // below guards its own (integration-point) set.
-			    if ( materi_plasti_f_nonlocal && !nonlocal_first_set ) {
+			    if ( ini.materi_plasti_f_nonlocal && !ini.nonlocal_first_set ) {
 			      nonlocal_set();
-			      nonlocal_first_set = 1;
+			      ini.nonlocal_first_set = 1;
 			    }
-			    if (scalar_dabs(options_nonlocal_softvar)>TINY) {
-				  if(!nonlocal_first_set) nonlocal_set();
-				  nonlocal_first_set=1;
-				  find_local_softvar=1;
+			    if (scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
+				  if(!ini.nonlocal_first_set) nonlocal_set();
+				  ini.nonlocal_first_set=1;
+				  ini.find_local_softvar=1;
 	                          element_loop(); 
-				  find_local_softvar=0;
+				  ini.find_local_softvar=0;
 				  calc_nonlocal_softvar();
 			    }
                             // C164 (2026-12-11): the nonlocal yield rule fn is
@@ -853,7 +856,7 @@ void top( void )
                           }
                           parallel_contact(); // serial (F6): a contacter reads the
                           // node_rhside of the earlier contacters
-                          if ( materi_velocity ) force_point_calculate();
+                          if ( ini.materi_velocity ) force_point_calculate();
                           parallel_sys_routine( &parallel_new_dof_before );
                           slide(); 
                           if ( print_where==-YES ) pri( "Where: before solver." ); 
@@ -907,9 +910,9 @@ void top( void )
                       // iteration does (parallel_contact, slide()). See
                       // manual-developer/post_solve_material_state_pass.md.
                       long int state_pass_done = 0;
-                      if ( nuknwn>0 && options_solver!=-DIAGONAL &&
-                           options_elementloop==-YES && !find_local_softvar &&
-                           !( scalar_dabs(options_nonlocal_softvar)>TINY ) ) {
+                      if ( ini.nuknwn>0 && options_solver!=-DIAGONAL &&
+                           options_elementloop==-YES && !ini.find_local_softvar &&
+                           !( scalar_dabs(ini.options_nonlocal_softvar)>TINY ) ) {
                         iteration_start();
                         bounda_rhside_snapshot_restore();
                         st.material_state_post_pass = 1;
@@ -926,7 +929,7 @@ void top( void )
                         // the final iterate); parallel_new_dof_diagonal
                         // below updates only the non-principal dofs for a
                         // non-diagonal solver, so nothing is applied twice.
-                        if ( materi_velocity ) force_point_calculate();
+                        if ( ini.materi_velocity ) force_point_calculate();
                         parallel_sys_routine( &parallel_new_dof_before );
                         slide();
                         parallel_sys_routine( &parallel_new_dof_diagonal );
@@ -952,12 +955,12 @@ void top( void )
                       // block. Only the stress slots are assigned: re-running
                       // the whole function would double the += accumulation
                       // of the other non-principal dofs.
-                      if ( !state_pass_done && !element_dof_only && nuknwn>0 && stress_recovery_absolute && materi_stress &&
-                           stres_indx>=0 && !find_local_softvar ) {
+                      if ( !state_pass_done && !ini.element_dof_only && ini.nuknwn>0 && stress_recovery_absolute && ini.materi_stress &&
+                           ini.stres_indx>=0 && !ini.find_local_softvar ) {
                         long int max_node_ps=0;
                         db_max_index( NODE, max_node_ps, VERSION_NORMAL, GET );
-                        long int ip0_ps = stres_indx/nder;
-                        long int len_ps = (1+max_node_ps)*npuknwn;
+                        long int ip0_ps = ini.stres_indx/ini.nder;
+                        long int len_ps = (1+max_node_ps)*ini.npuknwn;
                         double *save_lh_ps = get_new<double>( len_ps );
                         double *save_rh_ps = get_new<double>( len_ps );
                         array_set( save_lh_ps, 0., len_ps );
@@ -967,8 +970,8 @@ void top( void )
                             continue;
                           double *lh_ps = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
                           double *rh_ps = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
-                          for ( long int iu_ps=0; iu_ps<npuknwn; iu_ps++ ) {
-                            long int ix_ps = inod*npuknwn+iu_ps;
+                          for ( long int iu_ps=0; iu_ps<ini.npuknwn; iu_ps++ ) {
+                            long int ix_ps = inod*ini.npuknwn+iu_ps;
                             save_lh_ps[ix_ps] = lh_ps[iu_ps];
                             save_rh_ps[ix_ps] = rh_ps[iu_ps];
                             if ( iu_ps>=ip0_ps && iu_ps<ip0_ps+6 ) {
@@ -989,9 +992,9 @@ void top( void )
                             continue;
                           double *lh_ps = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
                           double *rh_ps = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
-                          for ( long int iu_ps=0; iu_ps<npuknwn; iu_ps++ ) {
+                          for ( long int iu_ps=0; iu_ps<ini.npuknwn; iu_ps++ ) {
                             if ( iu_ps>=ip0_ps && iu_ps<ip0_ps+6 ) continue;
-                            long int ix_ps = inod*npuknwn+iu_ps;
+                            long int ix_ps = inod*ini.npuknwn+iu_ps;
                             lh_ps[iu_ps] = save_lh_ps[ix_ps];
                             rh_ps[iu_ps] = save_rh_ps[ix_ps];
                           }
@@ -1016,27 +1019,27 @@ void top( void )
                           for ( long int k_ps=0; k_ps<6; k_ps++ ) {
                             long int ipu_ps = ip0_ps + k_ps;
                             if ( !node_bounded_ps[ipu_ps] && lh_ps[ipu_ps]!=0. )
-                              node_dof_ps[stres_indx + k_ps*nder] =
+                              node_dof_ps[ini.stres_indx + k_ps*ini.nder] =
                                 rh_ps[ipu_ps]/lh_ps[ipu_ps];
                           }
-                          if ( materi_stress_pressure_history &&
-                               materi_stress ) {
-                            double p_ps = scalar_dabs( -( node_dof_ps[stres_indx] +
-                              node_dof_ps[stres_indx+3*nder] +
-                              node_dof_ps[stres_indx+5*nder] ) / 3. );
-                            if ( materi_stress_pressure_history &&
-                                 node_dof_ps[sph_indx] < p_ps )
-                              node_dof_ps[sph_indx] = p_ps;
+                          if ( ini.materi_stress_pressure_history &&
+                               ini.materi_stress ) {
+                            double p_ps = scalar_dabs( -( node_dof_ps[ini.stres_indx] +
+                              node_dof_ps[ini.stres_indx+3*ini.nder] +
+                              node_dof_ps[ini.stres_indx+5*ini.nder] ) / 3. );
+                            if ( ini.materi_stress_pressure_history &&
+                                 node_dof_ps[ini.sph_indx] < p_ps )
+                              node_dof_ps[ini.sph_indx] = p_ps;
                           }
                           // derivatives (dof.cc): refresh the stress-rate
                           // slots from the NEW stress; otherwise they keep the
                           // lagged value the last iteration produced.
-                          if ( derivatives ) {
+                          if ( ini.derivatives ) {
                             for ( long int k_ps=0; k_ps<6; k_ps++ ) {
                               long int ipu_ps = ip0_ps + k_ps;
-                              long int iu_ps = stres_indx + k_ps*nder;
+                              long int iu_ps = ini.stres_indx + k_ps*ini.nder;
                               if ( !node_bounded_ps[ipu_ps] )
-                                node_dof_ps[iu_ps+nder-1] =
+                                node_dof_ps[iu_ps+ini.nder-1] =
                                   ( node_dof_ps[iu_ps] -
                                     node_dof_old_ps[iu_ps] ) / dtime_ps;
                             }
@@ -1050,7 +1053,7 @@ void top( void )
                       // (dof.cc) on the final nodal values of the step
                       // (after the hoisted stress sync, which assigns
                       // stresses outside parallel_new_dof_diagonal)
-                      if ( nuknwn>0 ) {
+                      if ( ini.nuknwn>0 ) {
                         node_dof_empty_apply();
                         dof_limit_apply();
                         // C182: reported node_rhside of the incrementally
@@ -1102,18 +1105,18 @@ void top( void )
  		        db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
  		        for ( ielem=0; ielem<=max_elem; ielem++ ) {
 			  if ( db_active_index( ELEMENT, ielem, VERSION_NORMAL )) {
-			    if(options_element_dof==-YES) {	
-     	                      if ( nuknwn>0 ) {
+			    if(ini.options_element_dof==-YES) {	
+     	                      if ( ini.nuknwn>0 ) {
 			    	  db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one );
 				  db_put( ELEMENT_DOF_INITIALISED, ielem, &one, one, VERSION_NEW );
 			      }
 			    }	
-  		            if (scalar_dabs(options_nonlocal_softvar)>TINY) {
+  		            if (scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
 			      array_set(dworknei, 0., length_nei);
 
 			      db_get( NONLOCAL_ELEMENT_INFO, ielem, dworknei, length_nei );
 			      if(dworknei[length_nei-2] != dworknei[length_nei-1]) {
-				  nonlocal_first_set=0;
+				  ini.nonlocal_first_set=0;
 				  dworknei[length_nei-1] = dworknei[length_nei-2];
 			      }	
 			      dworknei[length_nei-2]=0.;	//set to 1 if element used for
@@ -1142,10 +1145,10 @@ void top( void )
                              !control_materi_gate_off(
                                CONTROL_POST_ELEMENT_FORCE ) ) {
                           post_element_force_calculate();
-                          post_element_force_stale = 0;
+                          ini.post_element_force_stale = 0;
                         }
                         else
-                          post_element_force_stale = 1;
+                          ini.post_element_force_stale = 1;
                         // control_system_call: end of the converged
                         // timestep, before its prints (Professional)
                         control_system_call( icontrol );
@@ -1173,13 +1176,13 @@ void top( void )
                   // records (Professional 02-08-2026); post_element_force
                   // is recomputed here only when an earlier gated step
                   // left it stale
-                  if ( post_element_force_stale &&
+                  if ( ini.post_element_force_stale &&
                        !materi_apply_gate_off( POST_APPLY,
                          CONTROL_POST_APPLY ) &&
                        !control_materi_gate_off(
                          CONTROL_POST_ELEMENT_FORCE ) ) {
                     post_element_force_calculate();
-                    post_element_force_stale = 0;
+                    ini.post_element_force_stale = 0;
                   }
                   step_close( NO, ipar, npar, ipar_i, ipar_n );
                   if ( repeat(start_control) ) goto repeat_point;
@@ -1227,6 +1230,7 @@ void top( void )
 void step_start( long int task, long int options_solver[], double dtime, double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.top;
   long int icontrol=0, control_mesh_remesh=0, control_materi_diffusion=0,
     element=0, max_element=0, length=0, nnol=0, mnol=0,
@@ -1328,7 +1332,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   // C46c): the 2D state is swept around the y axis into a complete 3D
   // input (control_mesh_rotate_angle is then the sweep angle); the 2D run
   // ends here and exit_tn starts the 3D run (rotate3d.cc)
-  if ( ndim==2 &&
+  if ( ini.ndim==2 &&
        db_active_index( CONTROL_MESH_ROTATE, icontrol, VERSION_NORMAL ) ) {
     mesh_rotate_to_3d( icontrol );
     exit_tn( -YES );
@@ -1502,17 +1506,17 @@ void step_start( long int task, long int options_solver[], double dtime, double 
           if ( nnol>mnol ) mnol = nnol;
         }
       }
-      length = mnol*nprinc*mnol*nprinc;
+      length = mnol*ini.nprinc*mnol*ini.nprinc;
       if ( db_get_if_exists( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ldum ) ) length = options_matrix_length;
       db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ldum );
-      eigen_active = 0;
+      ini.eigen_active = 0;
       if ( options_matrix_group==-YES ) {
         db_data_length_put( GROUP_MATRIX_VALUES, length );
         db_allocate( GROUP_MATRIX_VALUES, max_group, VERSION_NORMAL, MINIMAL );
         db_data_length_put( GROUP_MATRIX_UNKNOWNS, 4*length );
         db_allocate( GROUP_MATRIX_UNKNOWNS, max_group, VERSION_NORMAL, MINIMAL );
         if ( db_partialname_any("control_eigen") ) {
-          eigen_active = 1;
+          ini.eigen_active = 1;
           db_data_length_put( GROUP_MATRIX_SECOND_VALUES, length );
           db_allocate( GROUP_MATRIX_SECOND_VALUES, max_group, VERSION_NORMAL, MINIMAL );
         }                  
@@ -1523,7 +1527,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
         db_data_length_put( ELEMENT_MATRIX_UNKNOWNS, 2*length );
         db_allocate( ELEMENT_MATRIX_UNKNOWNS, max_element, VERSION_NORMAL, MINIMAL );
         if ( db_partialname_any("control_eigen") ) {
-          eigen_active = 1;
+          ini.eigen_active = 1;
           db_data_length_put( ELEMENT_MATRIX_SECOND_VALUES, length );
           db_allocate( ELEMENT_MATRIX_SECOND_VALUES, max_element, VERSION_NORMAL, MINIMAL );
         }
@@ -1531,7 +1535,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
 
     }
 
-    if ( materi_velocity ) {
+    if ( ini.materi_velocity ) {
       db_allocate( ELEMENT_MASS, max_element, VERSION_NORMAL, MINIMAL );
     }
 
@@ -1547,16 +1551,16 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       db_allocate( ELEMENT_RHSIDE_DELETE, max_element, VERSION_NORMAL, MINIMAL );
     }
 
-    if ( materi_diffusion ) {
+    if ( ini.materi_diffusion ) {
       db_allocate( ELEMENT_EMPTY, max_element, VERSION_NEW, MINIMAL );
     }
-    if ( materi_density ) {
+    if ( ini.materi_density ) {
       db_allocate( ELEMENT_EMPTY, max_element, VERSION_NEW, MINIMAL );
     }
-    if ( materi_strainenergy ) {
+    if ( ini.materi_strainenergy ) {
       db_allocate( ELEMENT_STRAINENERGY, max_element, VERSION_NORMAL, MINIMAL );
     }
-    if ( condif_temperature ) {
+    if ( ini.condif_temperature ) {
       db_allocate( ELEMENT_FLUX_TEMPERATURE, max_element, VERSION_NORMAL, MINIMAL );
     }
     if ( any_beam ) {
@@ -1604,7 +1608,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
       if ( iface_nnol_max>0 ) {
         long int ns1_max = iface_npoint_max;
         if ( ns1_max<1 ) ns1_max = 1;
-        long int nval_iface = ( ndim==3 ) ? 3 : 2;
+        long int nval_iface = ( ini.ndim==3 ) ? 3 : 2;
         if ( ns1_max>db_data_length( ELEMENT_INTERFACE_STRAIN_NORMAL ) )
           db_data_length_put( ELEMENT_INTERFACE_STRAIN_NORMAL, ns1_max );
         if ( ns1_max>db_data_length( ELEMENT_INTERFACE_FORCE_NORM ) )
@@ -1707,7 +1711,7 @@ void step_start( long int task, long int options_solver[], double dtime, double 
     // stored) for every element BEFORE the parallel element loop of this
     // step. Re-checked every step for the elements created after the
     // top() initialization (control_mesh_macro, refinement).
-    if ( materi_damage && materi_stress ) {
+    if ( ini.materi_damage && ini.materi_stress ) {
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
       for ( element=0; element<=max_element; element++ ) {
         if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -1848,6 +1852,7 @@ long int control_print_frequency_allowed( long int icontrol )
 void step_close( long int task, long int ipar, long int npar, long int ipar_i, long int ipar_n )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.top;
   long int i=0, nval=0, data_item=0, icontrol=0, ldum=0, control_split=0,
     use_control_refine_globally_geometry=0, length_control_refine_globally=0,
@@ -1991,7 +1996,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
 
   unknown_reset();
 
-  if ( materi_diffusion && task==YES ) {
+  if ( ini.materi_diffusion && task==YES ) {
     materi_diffusion_calculate( CLOSE );
     materi_diffusion_fill();
     materi_diffusion_temperature();
@@ -2006,7 +2011,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
   // control_safety_slip (manual Professional 6.369, F5 T6): slip-surface
   // safety factors of the converged step, before control_print and GiD
   if ( task==YES ) safety_slip();
-  post_stale = post_off;
+  ini.post_stale = post_off;
 
   if ( task==YES ) error( GET );
 
@@ -2186,13 +2191,13 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     for ( inod_prev=0; inod_prev<=max_node_prev; inod_prev++ ) {
       if ( db_active_index( NODE_RHSIDE, inod_prev, VERSION_NORMAL ) ) {
         rhs_p = db_dbl( NODE_RHSIDE, inod_prev, VERSION_NORMAL );
-        db_put( NODE_RHSIDE_PREVIOUS, inod_prev, rhs_p, npuknwn );
+        db_put( NODE_RHSIDE_PREVIOUS, inod_prev, rhs_p, ini.npuknwn );
       }
     }
   }
 
   // check node_dof for NAN values (check_nan)
-  if ( check_nan==-YES ) check_nan_results( check_nan );
+  if ( ini.check_nan==-YES ) check_nan_results( ini.check_nan );
 
   delete[] ival;
 

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #ifndef EPS_SIG
@@ -223,6 +224,7 @@ long int mohr_coul_hs_data( long int element, long int gr,
   double unknowns[], double &phi, double &c, double &phi_flow )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, ldum=0;
   double kappa_now=0., ratio=1., p[DATA_ITEM_SIZE];
 
@@ -236,10 +238,10 @@ long int mohr_coul_hs_data( long int element, long int gr,
       p[i+2] *= PIRAD/180.;
     }
   }
-  if ( materi_plasti_kappa_shear )
-    kappa_now = unknowns[kapsh_indx];
-  else if ( materi_plasti_kappa )
-    kappa_now = unknowns[kap_indx];
+  if ( ini.materi_plasti_kappa_shear )
+    kappa_now = unknowns[ini.kapsh_indx];
+  else if ( ini.materi_plasti_kappa )
+    kappa_now = unknowns[ini.kap_indx];
   if ( p[6]>0. ) {
     ratio = kappa_now/p[6];
     if ( ratio>1. ) ratio = 1.;
@@ -390,6 +392,7 @@ void plasti_rule( long int element, long int gr,
   double sig[], double &f, double &new_f, double dir[] )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int i=0, swit=0, idim=0, jdim=0, ind=0, tmp_plasti_type=-1, in_apex=0, 
     length=0, group_materi_plasti_user=-NO, 
@@ -483,7 +486,7 @@ void plasti_rule( long int element, long int gr,
   array_multiply( sig, geo_sig, -1., MDIM*MDIM );
   array_multiply( inc_ept, geo_inc_ept, -1., MDIM*MDIM );
   array_multiply( inc_epp, geo_inc_epp, -1., MDIM*MDIM );
-  if ( materi_strain_plasti ) array_multiply( old_epp, geo_old_epp, -1., MDIM*MDIM );
+  if ( ini.materi_strain_plasti ) array_multiply( old_epp, geo_old_epp, -1., MDIM*MDIM );
 
   f = NO_YIELD_F;
   if ( get_group_data( GROUP_MATERI_PLASTI_CAMCLAY, gr, element, new_unknowns,
@@ -493,7 +496,7 @@ void plasti_rule( long int element, long int gr,
     test3 = task==GET_FLOW_RULE&&plasti_type==GROUP_MATERI_PLASTI_CAMCLAY;
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "plasti_camclay" );
-      if ( materi_history_variables<2 ) {
+      if ( ini.materi_history_variables<2 ) {
         pri( "Error: GROUP_MATERI_PLASTI_CAMCLAY needs 'materi_history_variables 2'" );
         tn::fatal(1);
       }
@@ -598,7 +601,7 @@ void plasti_rule( long int element, long int gr,
            gc_mu_g<=0. || gc_alpha_g<0. || gc_M_g<=0. ||
            gc_rho_s<0. || gc_rho_m<0. || gc_k<0. )
         db_error( GROUP_MATERI_PLASTI_GENCAM_BONDED, gr );
-      if ( !materi_plasti_gencam_bonded_history ) {
+      if ( !ini.materi_plasti_gencam_bonded_history ) {
         pri( "\nError: group_materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils"
              " needs initia 'materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history'." );
         tn::fatal(TN_EXIT_STATUS);
@@ -668,8 +671,8 @@ void plasti_rule( long int element, long int gr,
       phi = plasti_data[1];
       alpha = plasti_data[2];
       R = plasti_data[3];
-      epp_vol = scalar_dabs( new_unknowns[epp_indx+0] + new_unknowns[epp_indx+3] + 
-        new_unknowns[epp_indx+5] );
+      epp_vol = scalar_dabs( new_unknowns[ini.epp_indx+0] + new_unknowns[ini.epp_indx+3] + 
+        new_unknowns[ini.epp_indx+5] );
         /* epp_vol-pb table */
       length -= 4;
       if ( !table_xy( &plasti_data[4], "GROUP_MATERI_PLASTI_CAP",
@@ -725,11 +728,11 @@ void plasti_rule( long int element, long int gr,
         // tension pole at phi=pi/2 (cot = 0) is also rejected
       if ( cos(phi)==0. || sin(phi)==0. ) db_error( GROUP_MATERI_PLASTI_CAP1, gr );
       if ( M==0. ) db_error( GROUP_MATERI_PLASTI_CAP1, gr );
-      if ( !materi_plasti_cap1_history ) {
+      if ( !ini.materi_plasti_cap1_history ) {
         pri( "Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'" );
         tn::fatal(TN_EXIT_STATUS);
       }
-      pc = scalar_dabs( new_unknowns[cap1_indx] ); // C68b: c1his <= 0 stored
+      pc = scalar_dabs( new_unknowns[ini.cap1_indx] ); // C68b: c1his <= 0 stored
         // invariants: p compression-positive; q invariant to the sign
       p = -( sig[0] + sig[4] + sig[8] ) / 3.;
       q = sqrt( 
@@ -843,16 +846,16 @@ void plasti_rule( long int element, long int gr,
         // materi_plasti_kappa dof, which the Professional neither needs
         // nor reads.
         gammap = 0.;
-        if ( materi_strain_plasti_hardsoil ) {
+        if ( ini.materi_strain_plasti_hardsoil ) {
           double hs_epp[MDIM*MDIM], hs_epp_princ[MDIM], hs_e1 = 0.,
             hs_scale = 0.;
           long int hs_k = 0;
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ ) {
               hs_epp[idim*MDIM+jdim] = hs_epp[jdim*MDIM+idim] =
-                -new_unknowns[hsepp_indx+hs_k*nder];
+                -new_unknowns[ini.hsepp_indx+hs_k*ini.nder];
               hs_scale = scalar_dmax( hs_scale,
-                scalar_dabs(new_unknowns[hsepp_indx+hs_k*nder]) );
+                scalar_dabs(new_unknowns[ini.hsepp_indx+hs_k*ini.nder]) );
               hs_k++;
             }
           }
@@ -960,7 +963,7 @@ void plasti_rule( long int element, long int gr,
       pri( "Error in group_materi_plasti_diprisco_density. The el should be larger than the ed." );
       tn::fatal(TN_EXIT_STATUS);
     }
-    if ( materi_history_variables<12 ) {
+    if ( ini.materi_history_variables<12 ) {
       pri( "Error: group_materi_plasti_diprisco_density needs materi_plasti_diprisco_history 12." );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -992,7 +995,7 @@ void plasti_rule( long int element, long int gr,
       array_multiply( inc_epp, geo_inc_epp, -1., MDIM*MDIM );
       array_multiply( old_epp, geo_old_epp, -1., MDIM*MDIM );
       if ( swit ) pri( "plasti_diprisco" );
-      assert( materi_history_variables>=11 );
+      assert( ini.materi_history_variables>=11 );
       sigm = ( geo_sig[0] + geo_sig[4] + geo_sig[8] ) / 3.;
       array_move( geo_sig, sig_dev, MDIM*MDIM );
       for ( idim=0; idim<MDIM; idim++ ) sig_dev[idim*MDIM+idim] -= sigm;
@@ -1248,7 +1251,7 @@ void plasti_rule( long int element, long int gr,
         }
         if ( swit ) {
           pri( "f_yield", f_yield );
-          pri( "new_hisv", new_hisv, materi_history_variables );
+          pri( "new_hisv", new_hisv, ini.materi_history_variables );
         }
       }
       else {
@@ -1437,7 +1440,7 @@ void plasti_rule( long int element, long int gr,
     test3 = task==GET_FLOW_RULE&&plasti_type==GROUP_MATERI_PLASTI_GURSON;
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "plasti_gurson" );
-      void_fraction = new_unknowns[void_indx];
+      void_fraction = new_unknowns[ini.void_indx];
       sig_yield = plasti_data[0];
       q1 = plasti_data[1];
       q2 = plasti_data[2];
@@ -1467,7 +1470,7 @@ void plasti_rule( long int element, long int gr,
     test3 = task==GET_FLOW_RULE&&plasti_type==GROUP_MATERI_PLASTI_HLC;
     if ( test1 || test2 || test3 ) {
       if ( swit ) pri( "plasti_hlc" );
-      void_fraction = new_unknowns[void_indx];
+      void_fraction = new_unknowns[ini.void_indx];
       sig_yield = plasti_data[0];
       m21 = plasti_data[1];
       m22 = plasti_data[2];
@@ -1599,7 +1602,7 @@ void plasti_rule( long int element, long int gr,
         c1 = plasti_data[4];
         phi1_flow = plasti_data[5];
         kappa_crit = plasti_data[6];
-        kappa = new_unknowns[kap_indx];
+        kappa = new_unknowns[ini.kap_indx];
         if ( kappa>=kappa_crit ) {
           phi = phi1;
           c = c1;
@@ -1829,7 +1832,7 @@ void plasti_rule( long int element, long int gr,
         C = work[0];
         kappa_0 = work[1];
         n = work[2];
-        sig_yield = plasti_data[0] + C * scalar_power(kappa_0+new_unknowns[kap_indx],n);
+        sig_yield = plasti_data[0] + C * scalar_power(kappa_0+new_unknowns[ini.kap_indx],n);
       }
       else
         sig_yield = plasti_data[0];
@@ -1873,9 +1876,9 @@ void plasti_rule( long int element, long int gr,
     }
   }
   new_f = f;
-  if ( materi_plasti_f && derivatives ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      tmp = new_grad_new_unknowns[idim*nuknwn+f_indx+idim*nder];
+  if ( ini.materi_plasti_f && ini.derivatives ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      tmp = new_grad_new_unknowns[idim*ini.nuknwn+ini.f_indx+idim*ini.nder];
       f += options_nonlocal * tmp;
     }
   }
@@ -1939,11 +1942,11 @@ void plasti_rule( long int element, long int gr,
         hs_sig3_dir = 0., hs_sig[MDIM*MDIM], hs_sum = 0.;
       long int hs_k = 0;
       array_move( sig, hs_sig, MDIM*MDIM );
-      if ( materi_stress ) {
+      if ( ini.materi_stress ) {
         for ( idim=0; idim<MDIM; idim++ )
           for ( jdim=idim; jdim<MDIM; jdim++ ) {
             hs_sig[idim*MDIM+jdim] = hs_sig[jdim*MDIM+idim] =
-              new_unknowns[stres_indx+hs_k*nder];
+              new_unknowns[ini.stres_indx+hs_k*ini.nder];
             hs_k++;
           }
       }

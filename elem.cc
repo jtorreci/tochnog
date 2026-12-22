@@ -36,6 +36,7 @@ long int delete_capture_iteration = 0;
 
 void element_loop( void )
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.elem;
   long int swit=0, nthread=0, length=0, inod=0, max_node=0, 
     ithread=0, indx=0, idim=0, ipuknwn=0, iuknwn=0, ldum=0, 
@@ -55,13 +56,13 @@ void element_loop( void )
   length = (1+max_node)*nthread;
   st.node_nel.assign( std::max( length, 1L ), 0L );
 
-  length = (1+max_node)*npuknwn*nthread;
+  length = (1+max_node)*ini.npuknwn*nthread;
   st.node_lhside.assign( std::max( length, 1L ), 0. );
 
-  length = (1+max_node)*npuknwn*nthread;
+  length = (1+max_node)*ini.npuknwn*nthread;
   st.node_rhside.assign( std::max( length, 1L ), 0. );
 
-  length = (1+max_node)*nuknwn*nthread;
+  length = (1+max_node)*ini.nuknwn*nthread;
   st.node_dof_tmp.assign( std::max( length, 1L ), 0. );
 
   // C93: the integration-point stress store of global_element_dof_apply
@@ -71,7 +72,7 @@ void element_loop( void )
     long int max_el_ips=-1, max_pef_ips=-1;
     db_max_index( POST_ELEMENT_FORCE, max_pef_ips, VERSION_NORMAL, GET );
     db_max_index( ELEMENT, max_el_ips, VERSION_NORMAL, GET );
-    if ( options_element_dof!=-YES && stres_indx>=0 && max_pef_ips>=0 &&
+    if ( ini.options_element_dof!=-YES && ini.stres_indx>=0 && max_pef_ips>=0 &&
          max_el_ips+1>materi_ip_stress_nelem ) {
       long int nel_ips = max_el_ips+1;
       double *ips = get_new<double>( nel_ips*MPOINT*6 );
@@ -106,21 +107,21 @@ void element_loop( void )
       for ( isen=0; isen<=max_nsf; isen++ )
         if ( db_active_index( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen,
              VERSION_NORMAL ) )
-          db_put( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, zero_sen, ndim,
+          db_put( NODE_SUPPORT_EDGE_NORMAL_FORCE, isen, zero_sen, ini.ndim,
             VERSION_NEW );
     }
   }
 
   // post_materi_inertia_summed (C162): zeroed before every assembly; the
   // last assembly of the step holds the converged sum
-  st.inertia_summed_on = materi_velocity &&
+  st.inertia_summed_on = ini.materi_velocity &&
     post_item_requested( POST_MATERI_INERTIA_SUMMED );
   array_set( st.inertia_summed_acc, 0., MDIM );
   // node_inertia (manual 6.889, C162): per-node material inertia force of
   // this assembly; the last assembly of the step holds the final iterate
   st.node_inertia_materi_filled = 0;
   st.node_inertia_materi.clear();
-  if ( materi_velocity && max_node>=0 ) {
+  if ( ini.materi_velocity && max_node>=0 ) {
     st.node_inertia_materi.assign( (max_node+1)*MDIM, 0. );
   }
 
@@ -139,14 +140,14 @@ void element_loop( void )
       for ( inod_ni=0; inod_ni<=max_node; inod_ni++ ) {
         if ( !db_active_index( NODE, inod_ni, VERSION_NORMAL ) ) continue;
         db_put( NODE_INERTIA, inod_ni, &st.node_inertia_materi[inod_ni*MDIM],
-          ndim, VERSION_NEW );
+          ini.ndim, VERSION_NEW );
       }
     }
     st.node_inertia_materi.clear();
   }
 
   if ( st.inertia_summed_on ) {
-    db_put( POST_MATERI_INERTIA_SUMMED, 0, st.inertia_summed_acc, ndim );
+    db_put( POST_MATERI_INERTIA_SUMMED, 0, st.inertia_summed_acc, ini.ndim );
   }
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );
@@ -163,19 +164,19 @@ void element_loop( void )
       for ( ithread=0; ithread<nthread; ithread++ ) {
         indx = ithread*(1+max_node)+inod;
         node_nel_ptr[0] += st.node_nel[indx];
-        indx = ithread*(1+max_node)*npuknwn+inod*npuknwn;
+        indx = ithread*(1+max_node)*ini.npuknwn+inod*ini.npuknwn;
         array_add( node_lhside_ptr, &st.node_lhside[indx], 
-          node_lhside_ptr, npuknwn );
+          node_lhside_ptr, ini.npuknwn );
         array_add( node_rhside_ptr, &st.node_rhside[indx], 
-          node_rhside_ptr, npuknwn );
-        indx = ithread*(1+max_node)*nuknwn+inod*nuknwn;
+          node_rhside_ptr, ini.npuknwn );
+        indx = ithread*(1+max_node)*ini.nuknwn+inod*ini.nuknwn;
         array_add( node_dof_tmp_ptr, &st.node_dof_tmp[indx], 
-          node_dof_tmp_ptr, nuknwn );
+          node_dof_tmp_ptr, ini.nuknwn );
       }
-      if ( derivatives && node_nel_ptr[0]>0 && !stress_recovery_post_pass ) {
-        for ( idim=0; idim<ndim; idim++ ) {
-          for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-            iuknwn = ipuknwn*nder + idim + 1;
+      if ( ini.derivatives && node_nel_ptr[0]>0 && !stress_recovery_post_pass ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
+          for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+            iuknwn = ipuknwn*ini.nder + idim + 1;
             node_dof_new_ptr[iuknwn] = 
               node_dof_tmp_ptr[iuknwn]/((double)node_nel_ptr[0]);
           }
@@ -236,19 +237,20 @@ void elem( long int element, long int ithread )
   */
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.elem;
   long int inol=0, inod=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0, 
     iprinc=0, jnol=0, jnod=0, len_type=0, indxi=0, indxj=0,
     idim=0, type=0, swit=0, itype=0, ipoint=0, length=0, npoint=0,
     nnol=0, name=0, icontrol=0, element_group=0,  element_empty=0,
     indx=0, max_node=0, memory=-UPDATED, disp_primary_ref=-NO, options_solver=-MATRIX_ITERATIVE_BICG,
-    options_matrix_group=-NO, options_matrix_length=0, mnolnuknwn=npointmax*nuknwn,
+    options_matrix_group=-NO, options_matrix_length=0, mnolnuknwn=ini.npointmax*ini.nuknwn,
     length_element_matrix_values=0, filled=0, membrane=-NO, test1=0, test2=0,
     ldum=0, n=0, axisymmetric=0, plasti_on_boundary=0, *types=NULL, 
     *el=NULL, *nodes=NULL, *dof_type=NULL, element_dof_initialised=0,
     *dof_principal=NULL, *element_matrix_unknowns=NULL, 
     *group_matrix_unknowns=NULL, *int_array=NULL, one=1,
-    length_nei=1+npointmax*ndim+npointmax+2;
+    length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
   double dtime=0., volfac=0., volumeip=0., tmp=0., tmp1=0., tmp2=0.,
     element_delete_factor=0., dens=0., vel=0., materi_dens=0.,
     materi_density_minimum=0., materi_diffusion_minimum=0.,
@@ -290,7 +292,7 @@ void elem( long int element, long int ithread )
   // auxiliary f=1 pass is marked by solve() while it is reassembled.
   disp_primary_factor = materi_dynamic_effective( NULL );
   if ( disp_primary_reference==-YES ||
-       ( materi_velocity && materi_displacement &&
+       ( ini.materi_velocity && ini.materi_displacement &&
          disp_primary_factor>=0. && disp_primary_factor<1. ) ) {
     disp_primary_ref = -YES;
     memory = -TOTAL_LINEAR;
@@ -320,18 +322,18 @@ void elem( long int element, long int ithread )
   length = db_len( ELEMENT, element, VERSION_NORMAL );
   nnol = length - 1;
 
-  n = MTYPE + nnol+1 + nnol + nuknwn + nuknwn +
-    2*nnol*nprinc*nnol*nprinc + 4*nnol*nprinc*nnol*nprinc;
+  n = MTYPE + nnol+1 + nnol + ini.nuknwn + ini.nuknwn +
+    2*nnol*ini.nprinc*nnol*ini.nprinc + 4*nnol*ini.nprinc*nnol*ini.nprinc;
   int_array = get_new<long int>(n);
                                            
   indx = 0;
   types = &int_array[indx]; indx += MTYPE;
   el = &int_array[indx]; indx += nnol+1;
   nodes = &int_array[indx]; indx += nnol;
-  dof_type = &int_array[indx]; indx += nuknwn;
-  dof_principal = &int_array[indx]; indx += nuknwn;
-  element_matrix_unknowns = &int_array[indx]; indx += 2*nnol*nprinc*nnol*nprinc;
-  group_matrix_unknowns = &int_array[indx]; indx += 4*nnol*nprinc*nnol*nprinc;
+  dof_type = &int_array[indx]; indx += ini.nuknwn;
+  dof_principal = &int_array[indx]; indx += ini.nuknwn;
+  element_matrix_unknowns = &int_array[indx]; indx += 2*nnol*ini.nprinc*nnol*ini.nprinc;
+  group_matrix_unknowns = &int_array[indx]; indx += 4*nnol*ini.nprinc*nnol*ini.nprinc;
   assert( indx<=n );
 
   db_get( ELEMENT, element, el, length );
@@ -342,55 +344,55 @@ void elem( long int element, long int ithread )
     pri( "nodes", nodes, nnol );
   }
 
-  n = nnol*ndim + nnol*ndim + MPOINT*nnol + 
-    ndim + nnol*nuknwn +
-    nnol*nuknwn + nuknwn + nuknwn + 
-    ndim*nuknwn + ndim*nuknwn +
-    ndim*nuknwn + ndim*nuknwn + MPOINT + nprinc + nnol*npuknwn +
-    nprinc + nnol*npuknwn + nnol + nnol*nuknwn + nnol*npuknwn +
-    nnol*npuknwn + nnol*npuknwn + nnol*npuknwn + nnol*npuknwn + nnol*npuknwn +
-    ndim + nnol*nprinc*nnol*nprinc + 
-    nnol*npuknwn*nnol*npuknwn + MPOINT*MSTRAIN*nnol*ndim +
-    MPOINT*ndim*nnol + MPOINT*ndim*nnol +
-    nnol*ndim + ndim*ndim +
-    nnol*nprinc*nnol*nprinc + nnol*npuknwn*nnol*npuknwn  + nnol +
+  n = nnol*ini.ndim + nnol*ini.ndim + MPOINT*nnol + 
+    ini.ndim + nnol*ini.nuknwn +
+    nnol*ini.nuknwn + ini.nuknwn + ini.nuknwn + 
+    ini.ndim*ini.nuknwn + ini.ndim*ini.nuknwn +
+    ini.ndim*ini.nuknwn + ini.ndim*ini.nuknwn + MPOINT + ini.nprinc + nnol*ini.npuknwn +
+    ini.nprinc + nnol*ini.npuknwn + nnol + nnol*ini.nuknwn + nnol*ini.npuknwn +
+    nnol*ini.npuknwn + nnol*ini.npuknwn + nnol*ini.npuknwn + nnol*ini.npuknwn + nnol*ini.npuknwn +
+    ini.ndim + nnol*ini.nprinc*nnol*ini.nprinc + 
+    nnol*ini.npuknwn*nnol*ini.npuknwn + MPOINT*MSTRAIN*nnol*ini.ndim +
+    MPOINT*ini.ndim*nnol + MPOINT*ini.ndim*nnol +
+    nnol*ini.ndim + ini.ndim*ini.ndim +
+    nnol*ini.nprinc*nnol*ini.nprinc + nnol*ini.npuknwn*nnol*ini.npuknwn  + nnol +
     mnolnuknwn + mnolnuknwn + length_nei;
   dbl_array = get_new<double>(n);
 
   indx = 0;
-  coord = &dbl_array[indx]; indx += nnol*ndim;
-  new_coord = &dbl_array[indx]; indx += nnol*ndim;
+  coord = &dbl_array[indx]; indx += nnol*ini.ndim;
+  new_coord = &dbl_array[indx]; indx += nnol*ini.ndim;
   h = &dbl_array[indx]; indx += MPOINT*nnol;
-  coord_ip = &dbl_array[indx]; indx += ndim;
-  old_dof = &dbl_array[indx]; indx += nnol*nuknwn;
-  new_dof = &dbl_array[indx]; indx += nnol*nuknwn;
-  old_unknowns = &dbl_array[indx]; indx += nuknwn;
-  new_unknowns = &dbl_array[indx]; indx += nuknwn;
-  old_grad_old_unknowns = &dbl_array[indx]; indx += ndim*nuknwn;
-  old_grad_new_unknowns = &dbl_array[indx]; indx += ndim*nuknwn;
-  new_grad_old_unknowns = &dbl_array[indx]; indx += ndim*nuknwn;
-  new_grad_new_unknowns = &dbl_array[indx]; indx += ndim*nuknwn;
+  coord_ip = &dbl_array[indx]; indx += ini.ndim;
+  old_dof = &dbl_array[indx]; indx += nnol*ini.nuknwn;
+  new_dof = &dbl_array[indx]; indx += nnol*ini.nuknwn;
+  old_unknowns = &dbl_array[indx]; indx += ini.nuknwn;
+  new_unknowns = &dbl_array[indx]; indx += ini.nuknwn;
+  old_grad_old_unknowns = &dbl_array[indx]; indx += ini.ndim*ini.nuknwn;
+  old_grad_new_unknowns = &dbl_array[indx]; indx += ini.ndim*ini.nuknwn;
+  new_grad_old_unknowns = &dbl_array[indx]; indx += ini.ndim*ini.nuknwn;
+  new_grad_new_unknowns = &dbl_array[indx]; indx += ini.ndim*ini.nuknwn;
   volume = &dbl_array[indx]; indx += MPOINT;
-  force_element_volume = &dbl_array[indx]; indx += nprinc;
-  tendon_element_rhside = &dbl_array[indx]; indx += nnol*npuknwn;
-  residue_factor = &dbl_array[indx]; indx += nprinc;
-  element_residue = &dbl_array[indx]; indx += nnol*npuknwn;
+  force_element_volume = &dbl_array[indx]; indx += ini.nprinc;
+  tendon_element_rhside = &dbl_array[indx]; indx += nnol*ini.npuknwn;
+  residue_factor = &dbl_array[indx]; indx += ini.nprinc;
+  element_residue = &dbl_array[indx]; indx += nnol*ini.npuknwn;
   element_dof_tmp_factor = &dbl_array[indx]; indx += nnol;
-  element_dof_tmp = &dbl_array[indx]; indx += nnol*nuknwn;
-  element_lhside = &dbl_array[indx]; indx += nnol*npuknwn;
-  element_rhside = &dbl_array[indx]; indx += nnol*npuknwn;
-  element_matrix_delete = &dbl_array[indx];  indx += nnol*npuknwn;
-  element_rhside_delete = &dbl_array[indx]; indx += nnol*npuknwn;
-  condif_flow = &dbl_array[indx]; indx += ndim;
-  element_matrix_values = &dbl_array[indx]; indx += nnol*nprinc*nnol*nprinc;
-  element_matrix = &dbl_array[indx]; indx += nnol*npuknwn*nnol*npuknwn;
-  new_b = &dbl_array[indx]; indx += MPOINT*MSTRAIN*nnol*ndim;
-  old_d = &dbl_array[indx]; indx += MPOINT*ndim*nnol;
-  new_d = &dbl_array[indx]; indx += MPOINT*ndim*nnol;
-  massflow = &dbl_array[indx]; indx += nnol*ndim;
-  grad_massflow = &dbl_array[indx]; indx += ndim*ndim;
-  element_matrix_second_values = &dbl_array[indx]; indx += nnol*nprinc*nnol*nprinc;
-  element_matrix_second = &dbl_array[indx]; indx += nnol*npuknwn*nnol*npuknwn;
+  element_dof_tmp = &dbl_array[indx]; indx += nnol*ini.nuknwn;
+  element_lhside = &dbl_array[indx]; indx += nnol*ini.npuknwn;
+  element_rhside = &dbl_array[indx]; indx += nnol*ini.npuknwn;
+  element_matrix_delete = &dbl_array[indx];  indx += nnol*ini.npuknwn;
+  element_rhside_delete = &dbl_array[indx]; indx += nnol*ini.npuknwn;
+  condif_flow = &dbl_array[indx]; indx += ini.ndim;
+  element_matrix_values = &dbl_array[indx]; indx += nnol*ini.nprinc*nnol*ini.nprinc;
+  element_matrix = &dbl_array[indx]; indx += nnol*ini.npuknwn*nnol*ini.npuknwn;
+  new_b = &dbl_array[indx]; indx += MPOINT*MSTRAIN*nnol*ini.ndim;
+  old_d = &dbl_array[indx]; indx += MPOINT*ini.ndim*nnol;
+  new_d = &dbl_array[indx]; indx += MPOINT*ini.ndim*nnol;
+  massflow = &dbl_array[indx]; indx += nnol*ini.ndim;
+  grad_massflow = &dbl_array[indx]; indx += ini.ndim*ini.ndim;
+  element_matrix_second_values = &dbl_array[indx]; indx += nnol*ini.nprinc*nnol*ini.nprinc;
+  element_matrix_second = &dbl_array[indx]; indx += nnol*ini.npuknwn*nnol*ini.npuknwn;
   element_softvar_tmp = &dbl_array[indx]; indx += nnol;
   element_dof_npoint = &dbl_array[indx]; indx += mnolnuknwn;
   element_dof_npoint_new = &dbl_array[indx]; indx += mnolnuknwn;
@@ -398,20 +400,20 @@ void elem( long int element, long int ithread )
   assert( indx<=n );
 
     // initialize
-  array_set( tendon_element_rhside, 0., nnol*npuknwn );
-  array_set( element_rhside, 0., nnol*npuknwn );
-  array_set( element_matrix_delete, 0., nnol*npuknwn );
-  array_set( element_rhside_delete, 0., nnol*npuknwn );
-  array_set( element_lhside, 0., nnol*npuknwn );
-  array_set( element_residue, 0., nnol*npuknwn );
-  array_set( element_dof_tmp, 0., nnol*nuknwn );
+  array_set( tendon_element_rhside, 0., nnol*ini.npuknwn );
+  array_set( element_rhside, 0., nnol*ini.npuknwn );
+  array_set( element_matrix_delete, 0., nnol*ini.npuknwn );
+  array_set( element_rhside_delete, 0., nnol*ini.npuknwn );
+  array_set( element_lhside, 0., nnol*ini.npuknwn );
+  array_set( element_residue, 0., nnol*ini.npuknwn );
+  array_set( element_dof_tmp, 0., nnol*ini.nuknwn );
   array_set( element_dof_tmp_factor, 0., nnol );
   array_set( element_softvar_tmp, 0., nnol );
-  array_set( condif_flow, 0., ndim );
-  array_set( massflow, 0., nnol*ndim );
-  array_set( grad_massflow, 0., ndim*ndim );
-  array_set( element_matrix, 0., nnol*npuknwn*nnol*npuknwn );
-  array_set( element_matrix_second, 0., nnol*npuknwn*nnol*npuknwn );
+  array_set( condif_flow, 0., ini.ndim );
+  array_set( massflow, 0., nnol*ini.ndim );
+  array_set( grad_massflow, 0., ini.ndim*ini.ndim );
+  array_set( element_matrix, 0., nnol*ini.npuknwn*nnol*ini.npuknwn );
+  array_set( element_matrix_second, 0., nnol*ini.npuknwn*nnol*ini.npuknwn );
   array_set( element_dof_npoint, 0., mnolnuknwn );
   array_set( element_dof_npoint_new, 0., mnolnuknwn );
   array_set( nonlocal_element_info, 0., length_nei );
@@ -450,7 +452,7 @@ void elem( long int element, long int ithread )
     }
   }
 
-  options_matrix_length = nnol*nprinc*nnol*nprinc;
+  options_matrix_length = nnol*ini.nprinc*nnol*ini.nprinc;
   db_get_if_exists( OPTIONS_MATRIX_LENGTH, 0, &options_matrix_length, ldum );
 
     // Deleted elements (ELEMENT_DELETE_FACTOR active): the Professional
@@ -462,16 +464,16 @@ void elem( long int element, long int ithread )
     // factor at add_to_system_vectors (see below). The nonlocal-softvar
     // search still returns early.
   if ( db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) &&
-       find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY )
+       ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY )
     return;
     // get dof of element
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
-    indx = inod*npuknwn;
+    indx = inod*ini.npuknwn;
     array_move( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), 
-      &old_dof[inol*nuknwn], nuknwn );
+      &old_dof[inol*ini.nuknwn], ini.nuknwn );
     array_move( db_dbl( NODE_DOF, inod, VERSION_NEW ),
-      &new_dof[inol*nuknwn], nuknwn );
+      &new_dof[inol*ini.nuknwn], ini.nuknwn );
     // C145 (2026-12-04): the iteration that freezes the released load of a
     // partially deleted element (ELEMENT_RHSIDE_DELETE not yet stored)
     // evaluates the element in the state at the start of the step: zero
@@ -480,22 +482,22 @@ void elem( long int element, long int ithread )
     // (2 x the stress force in a linear case) and a released load out of
     // equilibrium; the Professional 02-08-2026 freezes stress force plus
     // body force at the old state (0 at equilibrium).
-    if ( materi_velocity && !stress_recovery_post_pass &&
+    if ( ini.materi_velocity && !stress_recovery_post_pass &&
          db_active_index( ELEMENT_DELETE_FACTOR, element, VERSION_NORMAL ) &&
          !db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) {
-      for ( idim=0; idim<ndim; idim++ )
-        new_dof[inol*nuknwn+vel_indx+idim*nder] = 0.;
+      for ( idim=0; idim<ini.ndim; idim++ )
+        new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder] = 0.;
     }
-    if ( materi_displacement ) {
-      for ( idim=0; idim<ndim; idim++ ) {
-        new_dof[inol*nuknwn+dis_indx+idim*nder] = 
-          old_dof[inol*nuknwn+dis_indx+idim*nder] +
-          new_dof[inol*nuknwn+vel_indx+idim*nder] * dtime;   
+    if ( ini.materi_displacement ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        new_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder] = 
+          old_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder] +
+          new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder] * dtime;   
       }
     }
   }
   	// added for options_element_dof
-  if(options_element_dof==-YES) {
+  if(ini.options_element_dof==-YES) {
     // F5 T2 V5: GET_IF_EXISTS, the step end drops the (zero) record of the
     // elements without an integration rule (springs, trusses, beams); the
     // buffers are zero then, as the record was
@@ -504,22 +506,22 @@ void elem( long int element, long int ithread )
     // iteration at the integration point (VERSION_NEW, written by the
     // previous material evaluation) feed the plasticity rules, as the
     // Professional 02-08-2026
-    if( (materi_plasti_softvar_nonlocal && !find_local_softvar) ||
-        materi_plasti_kappa || materi_plasti_kappa_shear )
+    if( (ini.materi_plasti_softvar_nonlocal && !ini.find_local_softvar) ||
+        ini.materi_plasti_kappa || ini.materi_plasti_kappa_shear )
     	iter_state_found = db_get_if_exists( ELEMENT_INTPNT_DOF, element, element_dof_npoint_new, mnolnuknwn, VERSION_NEW );		
     db_get( ELEMENT_DOF_INITIALISED, element, &element_dof_initialised, one );
   }
   if ( swit ) {
-    pri( "old_dof", old_dof, nnol, nuknwn );
-    pri( "new_dof", new_dof, nnol, nuknwn );
+    pri( "old_dof", old_dof, nnol, ini.nuknwn );
+    pri( "new_dof", new_dof, nnol, ini.nuknwn );
   }
 
-  if ( materi_diffusion ) {
+  if ( ini.materi_diffusion ) {
     materi_diffusion_minimum = EPS_MATERI_DIFFUSION_MINIMUM;
     db_get_if_exists( MATERI_DIFFUSION_MINIMUM, 0,
       &materi_diffusion_minimum, ldum );
     for ( inol=0; inol<nnol; inol++ ) {
-      if ( new_dof[inol*nuknwn+diff_indx] >= materi_diffusion_minimum )
+      if ( new_dof[inol*ini.nuknwn+ini.diff_indx] >= materi_diffusion_minimum )
         filled++;
     }
     if (        filled == 0    ) {
@@ -535,12 +537,12 @@ void elem( long int element, long int ithread )
     if ( element_empty==-YES ) goto skip_element;
   }
 
-  if ( materi_density ) {
+  if ( ini.materi_density ) {
     materi_density_minimum = EPS_MATERI_DENSITY_MINIMUM;
     db_get_if_exists( MATERI_DENSITY_MINIMUM, 0,
       &materi_density_minimum, ldum );
     for ( inol=0; inol<nnol; inol++ ) {
-      if ( new_dof[inol*nuknwn+dens_indx] >= materi_density_minimum )
+      if ( new_dof[inol*ini.nuknwn+ini.dens_indx] >= materi_density_minimum )
         filled++;
     }
     if (        filled == 0    ) {
@@ -556,25 +558,25 @@ void elem( long int element, long int ithread )
     if ( element_empty==-YES ) goto skip_element;
   }
 
-  array_set( new_unknowns, 0., nuknwn );
+  array_set( new_unknowns, 0., ini.nuknwn );
   for ( inol=0; inol<nnol; inol++ ) {
-    array_add( &new_dof[inol*nuknwn], new_unknowns, new_unknowns, nuknwn );
+    array_add( &new_dof[inol*ini.nuknwn], new_unknowns, new_unknowns, ini.nuknwn );
   }
-  array_multiply( new_unknowns, new_unknowns, 1./nnol, nuknwn );
+  array_multiply( new_unknowns, new_unknowns, 1./nnol, ini.nuknwn );
   materi_dens = get_materi_density( element, element_group, nnol, nodes, new_unknowns );
 
     // get element node coordinates
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
-    db_get( NODE, inod, &coord[inol*ndim], ldum );
-    db_get( NODE, inod, &new_coord[inol*ndim], ldum, VERSION_NEW );
+    db_get( NODE, inod, &coord[inol*ini.ndim], ldum );
+    db_get( NODE, inod, &new_coord[inol*ini.ndim], ldum, VERSION_NEW );
   }
   if ( disp_primary_ref==-YES )
-    array_move( coord, new_coord, nnol*ndim );
+    array_move( coord, new_coord, nnol*ini.ndim );
 
   if ( db_active_index( OPTIONS_RESIDUEFACTOR, 0, VERSION_NORMAL ) )
     db_get( OPTIONS_RESIDUEFACTOR, 0, residue_factor, ldum );
-  else array_set( residue_factor, 1., nprinc );
+  else array_set( residue_factor, 1., ini.nprinc );
 
     // lumped relaxation
   db_get_if_exists( CONTROL_RELAXATION_MATERI_VELOCITY, icontrol, 
@@ -588,37 +590,37 @@ void elem( long int element, long int ithread )
   db_get_if_exists( CONTROL_RELAXATION_MAXWELL_E, icontrol, 
     &control_relaxation_maxwell_e, ldum );
   for ( inol=0; inol<nnol; inol++ ) {
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
-      indx = inol*npuknwn + ipuknwn;
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
+      indx = inol*ini.npuknwn + ipuknwn;
       if      ( dof_type[iuknwn]==-MATERI_VELOCITY ) {
         element_lhside[indx] = control_relaxation_materi_velocity * dtime;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_materi_velocity * dtime;
       }
       else if ( dof_type[iuknwn]==-WAVE_FSCALAR ) {
         element_lhside[indx] = control_relaxation_wave_fscalar * dtime;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_wave_fscalar * dtime;
       }
       else if ( dof_type[iuknwn]==-CONDIF_TEMPERATURE ) {
         element_lhside[indx] = control_relaxation_condif_temperature;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_condif_temperature;
       }
       else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE ) {
         element_lhside[indx] = control_relaxation_groundflow_pressure;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_groundflow_pressure;
       }
       else if ( dof_type[iuknwn]==-MAXWELL_EI ) {
         element_lhside[indx] = control_relaxation_maxwell_e;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_maxwell_e;
       }
       else if ( dof_type[iuknwn]==-MAXWELL_ER ) {
         element_lhside[indx] = control_relaxation_maxwell_e;
-        element_matrix[indx*nnol*npuknwn+indx] = 
+        element_matrix[indx*nnol*ini.npuknwn+indx] = 
           control_relaxation_maxwell_e;
       }
     }
@@ -628,20 +630,20 @@ void elem( long int element, long int ithread )
   if      ( name==-BEAM ) {
     beam_3d( element, element_group, coord, old_dof, 
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
   else if ( name==-CONTACTSPRING ) {
     contactspring( element, name, element_group, 
       nnol, nodes, coord, old_dof,
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
   else if ( name==-SPRING1 || name==-SPRING2 ) {
     spring( element, name, element_group, coord, old_dof,
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
   else if ( db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) ) {
@@ -650,13 +652,13 @@ void elem( long int element, long int ithread )
     // -prism12 (two tria6 sides): PRISM12-INTERFACE, 2026-12-06
     interface_element( element, name, element_group, coord, old_dof,
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
   else if ( name==-TRUSS ) {
     truss( element, element_group, coord, old_dof, 
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
   else if ( name==-TRUSSBEAM ) {
@@ -664,38 +666,38 @@ void elem( long int element, long int ithread )
       new_dof, element_lhside, element_matrix, element_rhside );
     truss( element, element_group, coord, old_dof, 
       new_dof, element_lhside, element_matrix, element_rhside );
-    if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) return;
+    if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) return;
     goto add_to_system_vectors;
   }
 
     // update node coordinates for total lagrange for isoparametric elements
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
-    if ( materi_displacement && memory!=-TOTAL_LINEAR ) {
-      for ( idim=0; idim<ndim; idim++ ) new_coord[inol*ndim+idim] +=
-        new_dof[inol*nuknwn+dis_indx+idim*nder];
+    if ( ini.materi_displacement && memory!=-TOTAL_LINEAR ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) new_coord[inol*ini.ndim+idim] +=
+        new_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder];
     }
   }
   if ( swit ) {
-    pri( "coord", coord, nnol, ndim );
-    pri( "new_coord", new_coord, nnol, ndim );
+    pri( "coord", coord, nnol, ini.ndim );
+    pri( "new_coord", new_coord, nnol, ini.ndim );
   }
 
     // mass flow
-  if ( materi_velocity && materi_density ) {
+  if ( ini.materi_velocity && ini.materi_density ) {
     for ( inol=0; inol<nnol; inol++ ) {
-      dens = new_dof[inol*nuknwn+dens_indx];
-      for ( idim=0; idim<ndim; idim++ ) {
-        vel = new_dof[inol*nuknwn+vel_indx+idim*nder];
-        indx = inol*ndim+idim;
+      dens = new_dof[inol*ini.nuknwn+ini.dens_indx];
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        vel = new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder];
+        indx = inol*ini.ndim+idim;
         massflow[indx] = dens * vel;
         if ( axisymmetric==-YES ) {
-          radius = new_coord[inol*ndim];
+          radius = new_coord[inol*ini.ndim];
           massflow[indx] *= 2. * PIRAD * radius;
         }
       }
     }
-    if ( swit ) pri( "massflow", massflow, nnol, ndim );
+    if ( swit ) pri( "massflow", massflow, nnol, ini.ndim );
   }
 
   group_materi_plasti_boundary_evaluate( nodes, nnol, 
@@ -707,26 +709,26 @@ void elem( long int element, long int ithread )
   if ( swit ) {
     pri( "volume", volume, npoint );
     pri( "h", h, npoint, nnol );
-    pri( "old_d", old_d, npoint*ndim, nnol );
-    pri( "new_d", new_d, npoint*ndim, nnol );
+    pri( "old_d", old_d, npoint*ini.ndim, nnol );
+    pri( "new_d", new_d, npoint*ini.ndim, nnol );
   }
 
   //added for nonlocal_element_info
-  if(find_nonlocal_weights && scalar_dabs(options_nonlocal_softvar)>TINY) {
+  if(ini.find_nonlocal_weights && scalar_dabs(ini.options_nonlocal_softvar)>TINY) {
     array_set(nonlocal_element_info, 0, length_nei);
     db_get( NONLOCAL_ELEMENT_INFO, element, nonlocal_element_info, 
   	  length_nei );		
     nonlocal_element_info[0]=npoint;
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
         // coordinate of integration point
-      matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ndim );
+      matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ini.ndim );
         // volume factor
       volume_factor( element_group, coord_ip, volfac );
         // volume integration point
       volumeip = volfac*volume[ipoint];
-      for(int idim=0; idim<ndim; idim++) 
-	      nonlocal_element_info[1+ipoint*ndim+idim]=coord_ip[idim];
-      nonlocal_element_info[1+npoint*ndim+ipoint]=volumeip;
+      for(int idim=0; idim<ini.ndim; idim++) 
+	      nonlocal_element_info[1+ipoint*ini.ndim+idim]=coord_ip[idim];
+      nonlocal_element_info[1+npoint*ini.ndim+ipoint]=volumeip;
     }
     db_put( NONLOCAL_ELEMENT_INFO, element, nonlocal_element_info, 
   	  length_nei );		
@@ -737,8 +739,8 @@ void elem( long int element, long int ithread )
     return;
   }
   
-  if(options_element_dof==-YES) {
-    if(npointmax<npoint) {
+  if(ini.options_element_dof==-YES) {
+    if(ini.npointmax<npoint) {
        tn::out()<<"set 'number_of_intagration_points' at least "<<npoint<<" in inicialization part'"<<endl;
        exit_tn_on_error(); 
     }
@@ -750,30 +752,30 @@ void elem( long int element, long int ithread )
     if ( swit ) pri( "ipoint", ipoint );
 
       // old_unknowns
-    matrix_ab( &h[ipoint*nnol], old_dof, old_unknowns, 1, nnol, nuknwn );
-    if ( swit ) pri( "old_unknowns", old_unknowns, nuknwn );
+    matrix_ab( &h[ipoint*nnol], old_dof, old_unknowns, 1, nnol, ini.nuknwn );
+    if ( swit ) pri( "old_unknowns", old_unknowns, ini.nuknwn );
 
       // new_unknowns
-    matrix_ab( &h[ipoint*nnol], new_dof, new_unknowns, 1, nnol, nuknwn );
-    if ( swit ) pri( "new_unknowns", new_unknowns, nuknwn );
+    matrix_ab( &h[ipoint*nnol], new_dof, new_unknowns, 1, nnol, ini.nuknwn );
+    if ( swit ) pri( "new_unknowns", new_unknowns, ini.nuknwn );
 
     // C93: the -no integration-point stress store starts from the
     // interpolated unknowns, as ELEMENT_INTPNT_DOF does with -yes;
     // materi() overwrites it with the constitutive stress
     if ( materi_ip_stress!=NULL && element<materi_ip_stress_nelem &&
-         ipoint<MPOINT && !find_local_softvar &&
+         ipoint<MPOINT && !ini.find_local_softvar &&
          !stress_recovery_post_pass ) {
       for ( long int ics=0; ics<6; ics++ )
         materi_ip_stress[(element*MPOINT+ipoint)*6+ics] =
-          new_unknowns[stres_indx+ics*nder];
+          new_unknowns[ini.stres_indx+ics*ini.nder];
       materi_ip_stress_npoint[element] = npoint;
     }
     
 	// added for options_element_dof
 	// uses remembered values of dofs in integration point
 	// whenever mesh changes, dofs in i. points are calculated from nodes
-    if(options_element_dof==-YES) {
-    	long int startindx=nuknwn*ipoint;
+    if(ini.options_element_dof==-YES) {
+    	long int startindx=ini.nuknwn*ipoint;
 	if(element_dof_initialised) {
 	  // the remembered IP dofs. The stress restore keeps the
 	  // original MDIM*MDIM=9-slot limit (the solver behavior is
@@ -786,54 +788,54 @@ void elem( long int element, long int ithread )
 	  // fixed 2026-08-28). The strain blocks keep the original
 	  // MDIM*MDIM limit (the -1 block indices would make wider
 	  // ranges catch unrelated slots).
-          for ( int i=0; i<nuknwn; i++ ) 
-	    if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
-	      (i>=stres_indx && i<(stres_indx+6*nder))||
-	      (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	      (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	      (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	      (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
+          for ( int i=0; i<ini.nuknwn; i++ ) 
+	    if((ini.hisv_indx>=0 && i>=ini.hisv_indx && i<(ini.hisv_indx+ini.materi_history_variables*ini.nder))||
+	      (i>=ini.stres_indx && i<(ini.stres_indx+6*ini.nder))||
+	      (ini.epe_indx>=0 && i>=ini.epe_indx && i<(ini.epe_indx+MDIM*MDIM))||
+   	      (ini.epp_indx>=0 && i>=ini.epp_indx && i<(ini.epp_indx+MDIM*MDIM))||
+   	      (ini.ept_indx>=0 && i>=ini.ept_indx && i<(ini.ept_indx+MDIM*MDIM))||
+   	      (ini.epi_indx>=0 && i>=ini.epi_indx && i<(ini.epi_indx+MDIM*MDIM))||
 	      // ISA back strain c and accumulated strain
-	      (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
-	      (isaeacc_indx>=0 && i==isaeacc_indx)||
+	      (ini.isac_indx>=0 && i>=ini.isac_indx && i<(ini.isac_indx+6*ini.nder))||
+	      (ini.isaeacc_indx>=0 && i==ini.isaeacc_indx)||
 	      // F4 T6f WU2 (2026-10-11): the hardening parameter kappa is an
 	      // integration-point state (manual: materi_plasti_kappa); read
 	      // it back from ELEMENT_INTPNT_DOF instead of the h-lumped nodal value.
-	      (materi_plasti_kappa && i==kap_indx) ||
+	      (ini.materi_plasti_kappa && i==ini.kap_indx) ||
 	      // C68 (F4 T6f): the other integration-point states of the
 	      // constitutive update (kappa_shear, cap1 pc, damage, the
 	      // kinematic hardening rho and the Maxwell stresses) likewise.
-	      (materi_plasti_kappa_shear && i==kapsh_indx) ||
+	      (ini.materi_plasti_kappa_shear && i==ini.kapsh_indx) ||
 	      // F5 T2 V7: the total strain kappas (history maxima)
-	      (materi_strain_total_kappa && i==eptk_indx) ||
-	      (materi_strain_total_compression_kappa && i==eptkc_indx) ||
-	      (materi_strain_total_shear_kappa && i==eptks_indx) ||
-	      (materi_strain_total_tension_kappa && i==eptkt_indx) ||
-	      (materi_plasti_cap1_history && i==cap1_indx) ||
-	      (materi_plasti_hardsoil_history && i==hshis_indx) ||
+	      (ini.materi_strain_total_kappa && i==ini.eptk_indx) ||
+	      (ini.materi_strain_total_compression_kappa && i==ini.eptkc_indx) ||
+	      (ini.materi_strain_total_shear_kappa && i==ini.eptks_indx) ||
+	      (ini.materi_strain_total_tension_kappa && i==ini.eptkt_indx) ||
+	      (ini.materi_plasti_cap1_history && i==ini.cap1_indx) ||
+	      (ini.materi_plasti_hardsoil_history && i==ini.hshis_indx) ||
 	      // HSHIS-SHARED-NODE (2026-12-19): the hardsoil plastic strain
 	      // (gamma_p of the hardening, C157) is an integration-point state
-	      (materi_strain_plasti_hardsoil && i>=hsepp_indx &&
-	       i<(hsepp_indx+6*nder)) ||
-	      (materi_damage && i==dam_indx) ||
+	      (ini.materi_strain_plasti_hardsoil && i>=ini.hsepp_indx &&
+	       i<(ini.hsepp_indx+6*ini.nder)) ||
+	      (ini.materi_damage && i==ini.dam_indx) ||
 	      // DOF-ELEMENT-DOF-SET (2026-11-25): f and work are
 	      // integration-point states too (materi.cc writes them)
-	      (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
-	      (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
-	      (materi_maxwell_stress && i>=mstres_indx &&
-	       i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
-	      i==svloc_indx || i==svnonloc_indx) 
+	      (ini.materi_plasti_f && i==ini.f_indx) || (ini.materi_work && i==ini.work_indx) ||
+	      (ini.materi_plasti_rho && i>=ini.rho_indx && i<(ini.rho_indx+6*ini.nder)) ||
+	      (ini.materi_maxwell_stress && i>=ini.mstres_indx &&
+	       i<(ini.mstres_indx+ini.materi_maxwell_stress*6*ini.nder)) ||
+	      i==ini.svloc_indx || i==ini.svnonloc_indx) 
 	       old_unknowns[i]=element_dof_npoint[i+startindx];
 	  // C151: previous global iteration value of the hardening
 	  // parameters at this point (step-start value without a record)
-	  if ( materi_plasti_kappa ) new_unknowns[kap_indx] = iter_state_found ?
-	    element_dof_npoint_new[kap_indx+startindx] : old_unknowns[kap_indx];
-	  if ( materi_plasti_kappa_shear ) new_unknowns[kapsh_indx] = iter_state_found ?
-	    element_dof_npoint_new[kapsh_indx+startindx] : old_unknowns[kapsh_indx];
-	  if ( materi_plasti_hardsoil_history ) new_unknowns[hshis_indx] = iter_state_found ?
-	    element_dof_npoint_new[hshis_indx+startindx] : old_unknowns[hshis_indx];
+	  if ( ini.materi_plasti_kappa ) new_unknowns[ini.kap_indx] = iter_state_found ?
+	    element_dof_npoint_new[ini.kap_indx+startindx] : old_unknowns[ini.kap_indx];
+	  if ( ini.materi_plasti_kappa_shear ) new_unknowns[ini.kapsh_indx] = iter_state_found ?
+	    element_dof_npoint_new[ini.kapsh_indx+startindx] : old_unknowns[ini.kapsh_indx];
+	  if ( ini.materi_plasti_hardsoil_history ) new_unknowns[ini.hshis_indx] = iter_state_found ?
+	    element_dof_npoint_new[ini.hshis_indx+startindx] : old_unknowns[ini.hshis_indx];
 	}
-	else if ( materi_plasti_hardsoil_history )
+	else if ( ini.materi_plasti_hardsoil_history )
 	  // C211 (2026-12-20): an element rebuilt from the node dofs (after
 	  // control_restart or a mesh change) starts hshis at its step-start
 	  // value, as an initialised element does. The interpolated new node
@@ -841,64 +843,64 @@ void elem( long int element, long int ithread )
 	  // element assembled in this step; an element whose law does not
 	  // update hshis kept it as its own increment (shared node 22 above
 	  // the mean after a restart).
-	  new_unknowns[hshis_indx] = old_unknowns[hshis_indx];
-	if( materi_plasti_softvar_nonlocal && materi_plasti_softvar_local &&
-			!find_local_softvar ) {  
-		new_unknowns[svnonloc_indx]=element_dof_npoint_new[svnonloc_indx+startindx];
-		new_unknowns[svloc_indx]=element_dof_npoint_new[svloc_indx+startindx];
+	  new_unknowns[ini.hshis_indx] = old_unknowns[ini.hshis_indx];
+	if( ini.materi_plasti_softvar_nonlocal && ini.materi_plasti_softvar_local &&
+			!ini.find_local_softvar ) {  
+		new_unknowns[ini.svnonloc_indx]=element_dof_npoint_new[ini.svnonloc_indx+startindx];
+		new_unknowns[ini.svloc_indx]=element_dof_npoint_new[ini.svloc_indx+startindx];
 	}
-	if( !(scalar_dabs(options_nonlocal_softvar)>TINY) ) {
-		if( materi_plasti_softvar_nonlocal) 
-			new_unknowns[svnonloc_indx]=old_unknowns[svnonloc_indx]; //No change
-		if( materi_plasti_softvar_local) 
-			new_unknowns[svloc_indx]=old_unknowns[svloc_indx]; 
+	if( !(scalar_dabs(ini.options_nonlocal_softvar)>TINY) ) {
+		if( ini.materi_plasti_softvar_nonlocal) 
+			new_unknowns[ini.svnonloc_indx]=old_unknowns[ini.svnonloc_indx]; //No change
+		if( ini.materi_plasti_softvar_local) 
+			new_unknowns[ini.svloc_indx]=old_unknowns[ini.svloc_indx]; 
 	}
     }
         
       // gradient of unknowns
-    matrix_ab( &old_d[ipoint*ndim*nnol], old_dof, old_grad_old_unknowns,
-      ndim, nnol, nuknwn );
-    matrix_ab( &old_d[ipoint*ndim*nnol], new_dof, old_grad_new_unknowns,
-      ndim, nnol, nuknwn );
-    matrix_ab( &new_d[ipoint*ndim*nnol], old_dof, new_grad_old_unknowns,
-      ndim, nnol, nuknwn );
-    matrix_ab( &new_d[ipoint*ndim*nnol], new_dof, new_grad_new_unknowns,
-      ndim, nnol, nuknwn );
+    matrix_ab( &old_d[ipoint*ini.ndim*nnol], old_dof, old_grad_old_unknowns,
+      ini.ndim, nnol, ini.nuknwn );
+    matrix_ab( &old_d[ipoint*ini.ndim*nnol], new_dof, old_grad_new_unknowns,
+      ini.ndim, nnol, ini.nuknwn );
+    matrix_ab( &new_d[ipoint*ini.ndim*nnol], old_dof, new_grad_old_unknowns,
+      ini.ndim, nnol, ini.nuknwn );
+    matrix_ab( &new_d[ipoint*ini.ndim*nnol], new_dof, new_grad_new_unknowns,
+      ini.ndim, nnol, ini.nuknwn );
     if ( swit ) {
-      pri( "old_grad_old_unknowns", old_grad_old_unknowns, ndim, nuknwn );
-      pri( "old_grad_new_unknowns", old_grad_new_unknowns, ndim, nuknwn );
-      pri( "new_grad_old_unknowns", new_grad_old_unknowns, ndim, nuknwn );
-      pri( "new_grad_new_unknowns", new_grad_new_unknowns, ndim, nuknwn );
+      pri( "old_grad_old_unknowns", old_grad_old_unknowns, ini.ndim, ini.nuknwn );
+      pri( "old_grad_new_unknowns", old_grad_new_unknowns, ini.ndim, ini.nuknwn );
+      pri( "new_grad_old_unknowns", new_grad_old_unknowns, ini.ndim, ini.nuknwn );
+      pri( "new_grad_new_unknowns", new_grad_new_unknowns, ini.ndim, ini.nuknwn );
     }
 
       // gradient of conservation variables
-    if ( materi_velocity && materi_density ) {
-      matrix_ab( &new_d[ipoint*ndim*nnol], massflow, 
-        grad_massflow, ndim, nnol, ndim );
-      if ( swit ) pri( "grad_massflow", grad_massflow, ndim, ndim );
+    if ( ini.materi_velocity && ini.materi_density ) {
+      matrix_ab( &new_d[ipoint*ini.ndim*nnol], massflow, 
+        grad_massflow, ini.ndim, nnol, ini.ndim );
+      if ( swit ) pri( "grad_massflow", grad_massflow, ini.ndim, ini.ndim );
     }
 
       // coordinate of integration point
-    matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ndim );
-    if ( swit ) pri( "coord_ip", coord_ip, ndim );
+    matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ini.ndim );
+    if ( swit ) pri( "coord_ip", coord_ip, ini.ndim );
 
       // volume factor
     volume_factor( element_group, coord_ip, volfac );
     if ( swit ) pri( "volfac", volfac );
 
       // volume integration point
-    if ( materi_diffusion )
-      volumeip = volfac*volume[ipoint]*new_unknowns[diff_indx];
+    if ( ini.materi_diffusion )
+      volumeip = volfac*volume[ipoint]*new_unknowns[ini.diff_indx];
     else
       volumeip = volfac*volume[ipoint];
 
-    if ( membrane==-YES && materi_strain_total ) {
-      if ( ndim==2 )
-        volumeip *= ( 1. + new_unknowns[ept_indx+2*nder] );
+    if ( membrane==-YES && ini.materi_strain_total ) {
+      if ( ini.ndim==2 )
+        volumeip *= ( 1. + new_unknowns[ini.ept_indx+2*ini.nder] );
       else {
-        assert( ndim==1 );
-        volumeip *= ( 1. + new_unknowns[ept_indx+1*nder] ) *
-          ( 1. + new_unknowns[ept_indx+2*nder] );
+        assert( ini.ndim==1 );
+        volumeip *= ( 1. + new_unknowns[ini.ept_indx+1*ini.nder] ) *
+          ( 1. + new_unknowns[ini.ept_indx+2*ini.nder] );
       }
     }
 
@@ -909,13 +911,13 @@ void elem( long int element, long int ithread )
     force_element_volume_set( element, nnol, nodes, coord_ip, force_element_volume );
     for ( inol=0; inol<nnol; inol++ ) {
       iprinc=0;
-      for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-        iuknwn = ipuknwn*nder;
+      for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+        iuknwn = ipuknwn*ini.nder;
         if ( dof_principal[iuknwn]>=0 ) {
-          indx = inol*npuknwn + ipuknwn;
+          indx = inol*ini.npuknwn + ipuknwn;
           tmp = h[ipoint*nnol+inol] * force_element_volume[iprinc];
           element_rhside[indx] += volumeip * tmp;
-          if ( residue ) element_residue[indx] -= 
+          if ( ini.residue ) element_residue[indx] -= 
             h[ipoint*nnol+inol] * force_element_volume[iprinc];
           iprinc++;
         }
@@ -936,21 +938,21 @@ void elem( long int element, long int ithread )
         nodes, coord_ip, old_dof, new_dof, 
         old_unknowns, new_unknowns, 
         new_grad_new_unknowns, &h[ipoint*nnol], 
-        &new_d[ipoint*ndim*nnol], volumeip, npoint, ipoint,
+        &new_d[ipoint*ini.ndim*nnol], volumeip, npoint, ipoint,
         grad_massflow, element_rhside, element_residue, 
         element_lhside, element_matrix );
       if      ( type==-CONDIF ) {
         // C27: conductive heat flux -conductivity * grad(temp) at this
         // point (Professional 02-08-2026 element_flux_temperature, printed
         // by control_print_gmsh as the mean over the points)
-        if ( condif_temperature && !stress_recovery_post_pass &&
-             !find_local_softvar && ipoint<MPOINT ) {
+        if ( ini.condif_temperature && !stress_recovery_post_pass &&
+             !ini.find_local_softvar && ipoint<MPOINT ) {
           double flux_conductivity[MDIM];
           condif_conductivity_get( element, element_group, new_unknowns,
             flux_conductivity );
-          for ( idim=0; idim<ndim; idim++ )
-            flux_temperature[ipoint*ndim+idim] = -flux_conductivity[idim] *
-              new_grad_new_unknowns[idim*nuknwn+temp_indx];
+          for ( idim=0; idim<ini.ndim; idim++ )
+            flux_temperature[ipoint*ini.ndim+idim] = -flux_conductivity[idim] *
+              new_grad_new_unknowns[idim*ini.nuknwn+ini.temp_indx];
           flux_temperature_set = 1;
         }
         if ( !stress_recovery_post_pass )
@@ -963,15 +965,15 @@ void elem( long int element, long int ithread )
         if ( !stress_recovery_post_pass )
         groundflow( element, element_group, nnol, nodes,
           coord_ip, &h[ipoint*nnol], 
-          &new_d[ipoint*ndim*nnol], volumeip, old_unknowns, 
+          &new_d[ipoint*ini.ndim*nnol], volumeip, old_unknowns, 
           new_unknowns, new_grad_new_unknowns,
           element_matrix, element_rhside, element_residue );
       }
       else if ( type==-MATERI ) 
         materi( element, element_group, name, nnol, npoint, 
           nodes, plasti_on_boundary, coord_ip, coord, new_coord, ipoint,
-          new_dof, &h[ipoint*nnol], &new_d[ipoint*ndim*nnol], 
-          &new_b[ipoint*MSTRAIN*nnol*ndim], 
+          new_dof, &h[ipoint*nnol], &new_d[ipoint*ini.ndim*nnol], 
+          &new_b[ipoint*MSTRAIN*nnol*ini.ndim], 
           volumeip, old_unknowns, new_unknowns,
           old_grad_old_unknowns, 
           old_grad_new_unknowns, new_grad_new_unknowns,
@@ -981,14 +983,14 @@ void elem( long int element, long int ithread )
         if ( !stress_recovery_post_pass )
         maxwell( type, element, element_group, nnol, volumeip,
           new_unknowns, old_dof, new_dof,
-          &h[ipoint*nnol], &new_d[ipoint*ndim*nnol], 
+          &h[ipoint*nnol], &new_d[ipoint*ini.ndim*nnol], 
           element_lhside, element_matrix, element_matrix_second,
           element_rhside );
       }
       else if ( type==-WAVE ) {
         if ( !stress_recovery_post_pass )
           wave( element, element_group, nnol, 
-          &h[ipoint*nnol], &new_d[ipoint*ndim*nnol],
+          &h[ipoint*nnol], &new_d[ipoint*ini.ndim*nnol],
           volumeip, new_unknowns, new_grad_new_unknowns, 
           element_lhside, element_matrix, 
           element_rhside, element_residue );
@@ -1000,16 +1002,16 @@ void elem( long int element, long int ithread )
       }
     }
 
-  if(!find_local_softvar && !stress_recovery_post_pass) {//Not used when searching for local values of softening variable 
+  if(!ini.find_local_softvar && !stress_recovery_post_pass) {//Not used when searching for local values of softening variable 
     
       // contribution to unknown gradients in nodes
-    if ( derivatives ) {
+    if ( ini.derivatives ) {
       for ( inol=0; inol<nnol; inol++ ) {
-        for ( idim=0; idim<ndim; idim++ ) {
-          for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-            iuknwn = ipuknwn*nder + idim + 1;
-            element_dof_tmp[inol*nuknwn+iuknwn] += h[ipoint*nnol+inol] * 
-              new_grad_new_unknowns[idim*nuknwn+ipuknwn*nder];
+        for ( idim=0; idim<ini.ndim; idim++ ) {
+          for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+            iuknwn = ipuknwn*ini.nder + idim + 1;
+            element_dof_tmp[inol*ini.nuknwn+iuknwn] += h[ipoint*nnol+inol] * 
+              new_grad_new_unknowns[idim*ini.nuknwn+ipuknwn*ini.nder];
           }
         }
         element_dof_tmp_factor[inol] += h[ipoint*nnol+inol];
@@ -1017,40 +1019,40 @@ void elem( long int element, long int ithread )
     }
 
       // contribution to element strain energy
-    if ( materi_strainenergy ) {
-      element_strainenergy += volumeip * new_unknowns[ener_indx];
+    if ( ini.materi_strainenergy ) {
+      element_strainenergy += volumeip * new_unknowns[ini.ener_indx];
     }
 	// added for options_element_dof
-    if(options_element_dof==-YES) {
-    	long int startindx=nuknwn*ipoint;
-        for ( int i=0; i<nuknwn; i++ ) 
- 	  if((hisv_indx>=0 && i>=hisv_indx && i<(hisv_indx+materi_history_variables*nder))||
-	    (i>=stres_indx && i<(stres_indx+6*nder))||
-	    (epe_indx>=0 && i>=epe_indx && i<(epe_indx+MDIM*MDIM))||
-   	    (epp_indx>=0 && i>=epp_indx && i<(epp_indx+MDIM*MDIM))||
-   	    (ept_indx>=0 && i>=ept_indx && i<(ept_indx+MDIM*MDIM))||
-   	    (epi_indx>=0 && i>=epi_indx && i<(epi_indx+MDIM*MDIM))||
-	    (isac_indx>=0 && i>=isac_indx && i<(isac_indx+6*nder))||
-	    (isaeacc_indx>=0 && i==isaeacc_indx)||
-	    (materi_plasti_kappa && i==kap_indx) || // F4 T6f WU2: IP kappa
+    if(ini.options_element_dof==-YES) {
+    	long int startindx=ini.nuknwn*ipoint;
+        for ( int i=0; i<ini.nuknwn; i++ ) 
+ 	  if((ini.hisv_indx>=0 && i>=ini.hisv_indx && i<(ini.hisv_indx+ini.materi_history_variables*ini.nder))||
+	    (i>=ini.stres_indx && i<(ini.stres_indx+6*ini.nder))||
+	    (ini.epe_indx>=0 && i>=ini.epe_indx && i<(ini.epe_indx+MDIM*MDIM))||
+   	    (ini.epp_indx>=0 && i>=ini.epp_indx && i<(ini.epp_indx+MDIM*MDIM))||
+   	    (ini.ept_indx>=0 && i>=ini.ept_indx && i<(ini.ept_indx+MDIM*MDIM))||
+   	    (ini.epi_indx>=0 && i>=ini.epi_indx && i<(ini.epi_indx+MDIM*MDIM))||
+	    (ini.isac_indx>=0 && i>=ini.isac_indx && i<(ini.isac_indx+6*ini.nder))||
+	    (ini.isaeacc_indx>=0 && i==ini.isaeacc_indx)||
+	    (ini.materi_plasti_kappa && i==ini.kap_indx) || // F4 T6f WU2: IP kappa
 	    // C68 (F4 T6f): the other integration-point states
-	    (materi_plasti_kappa_shear && i==kapsh_indx) ||
+	    (ini.materi_plasti_kappa_shear && i==ini.kapsh_indx) ||
 	    // F5 T2 V7: the total strain kappas (history maxima)
-	    (materi_strain_total_kappa && i==eptk_indx) ||
-	    (materi_strain_total_compression_kappa && i==eptkc_indx) ||
-	    (materi_strain_total_shear_kappa && i==eptks_indx) ||
-	    (materi_strain_total_tension_kappa && i==eptkt_indx) ||
-	    (materi_plasti_cap1_history && i==cap1_indx) ||
-	    (materi_plasti_hardsoil_history && i==hshis_indx) ||
-	    (materi_strain_plasti_hardsoil && i>=hsepp_indx &&
-	     i<(hsepp_indx+6*nder)) ||
-	    (materi_damage && i==dam_indx) ||
+	    (ini.materi_strain_total_kappa && i==ini.eptk_indx) ||
+	    (ini.materi_strain_total_compression_kappa && i==ini.eptkc_indx) ||
+	    (ini.materi_strain_total_shear_kappa && i==ini.eptks_indx) ||
+	    (ini.materi_strain_total_tension_kappa && i==ini.eptkt_indx) ||
+	    (ini.materi_plasti_cap1_history && i==ini.cap1_indx) ||
+	    (ini.materi_plasti_hardsoil_history && i==ini.hshis_indx) ||
+	    (ini.materi_strain_plasti_hardsoil && i>=ini.hsepp_indx &&
+	     i<(ini.hsepp_indx+6*ini.nder)) ||
+	    (ini.materi_damage && i==ini.dam_indx) ||
 	    // DOF-ELEMENT-DOF-SET: f and work (materi.cc)
-	    (materi_plasti_f && i==f_indx) || (materi_work && i==work_indx) ||
-	    (materi_plasti_rho && i>=rho_indx && i<(rho_indx+6*nder)) ||
-	    (materi_maxwell_stress && i>=mstres_indx &&
-	     i<(mstres_indx+materi_maxwell_stress*6*nder)) ||
-	           i==svloc_indx || i==svnonloc_indx ||
+	    (ini.materi_plasti_f && i==ini.f_indx) || (ini.materi_work && i==ini.work_indx) ||
+	    (ini.materi_plasti_rho && i>=ini.rho_indx && i<(ini.rho_indx+6*ini.nder)) ||
+	    (ini.materi_maxwell_stress && i>=ini.mstres_indx &&
+	     i<(ini.mstres_indx+ini.materi_maxwell_stress*6*ini.nder)) ||
+	           i==ini.svloc_indx || i==ini.svnonloc_indx ||
 	    // ELEMENT-INTPNT-DOF-TEMPERATURE (2026-11-27, Professional
 	    // 02-08-2026 probes eidt t1-t5): the principal dofs (velocity,
 	    // temperature, pressure) are written interpolated; the
@@ -1061,16 +1063,16 @@ void elem( long int element, long int ithread )
 	    element_dof_npoint[i+startindx]=new_unknowns[i];//only for unknowns filled in materi.cc
     }
     } //Not used when searching for local values of softening variable - end
-    if(find_local_softvar) {
-    	long int startindx=nuknwn*ipoint;
-	element_dof_npoint[svloc_indx+startindx]=new_unknowns[svloc_indx];
-	long int npoint_nuknwn = npoint*nuknwn;
+    if(ini.find_local_softvar) {
+    	long int startindx=ini.nuknwn*ipoint;
+	element_dof_npoint[ini.svloc_indx+startindx]=new_unknowns[ini.svloc_indx];
+	long int npoint_nuknwn = npoint*ini.nuknwn;
 	db_put( ELEMENT_INTPNT_DOF, element, element_dof_npoint, npoint_nuknwn, VERSION_NEW );		
     }
   }
   //end loop over integration points
 
-  if(!find_local_softvar && !stress_recovery_post_pass) {//Not used when searching for local values of softening variable 
+  if(!ini.find_local_softvar && !stress_recovery_post_pass) {//Not used when searching for local values of softening variable 
 
   //added for options_element_dof 
   // Partially deleted element (ELEMENT_DELETE_FACTOR active): its
@@ -1087,26 +1089,26 @@ void elem( long int element, long int ithread )
   // documented 0.8). ELEMENT_INTPNT_DOF VERSION_NEW is a copy of VERSION_NORMAL
   // at the step start, so skipping the PUT keeps the frozen value across
   // the step-end version copy.
-  if ( options_element_dof==-YES &&
+  if ( ini.options_element_dof==-YES &&
        !( db_active_index( ELEMENT_DELETE_FACTOR, element, VERSION_NORMAL ) &&
           db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) ) {
     // F5 T2 V5: the npoint points of the element only (manual 6.437, as
     // the Professional 02-08-2026 writes element_intpnt_dof), not the
     // npointmax-point buffer; the record keeps that length from now on.
-    long int npoint_nuknwn = npoint*nuknwn;
+    long int npoint_nuknwn = npoint*ini.nuknwn;
     db_put( ELEMENT_INTPNT_DOF, element, element_dof_npoint, npoint_nuknwn, VERSION_NEW );
   }		
   
   array_multiply( tendon_element_rhside, tendon_element_rhside,
-    1./npoint, nnol*npuknwn );
+    1./npoint, nnol*ini.npuknwn );
   array_add( tendon_element_rhside, element_rhside, 
-    element_rhside, nnol*npuknwn );
-  if ( derivatives ) {
+    element_rhside, nnol*ini.npuknwn );
+  if ( ini.derivatives ) {
     for ( inol=0; inol<nnol; inol++ ) {
-      indx = inol * nuknwn;
+      indx = inol * ini.nuknwn;
       if ( element_dof_tmp_factor[inol]!=0. ) 
         array_multiply( &element_dof_tmp[indx], &element_dof_tmp[indx],
-        1./element_dof_tmp_factor[inol], nuknwn );
+        1./element_dof_tmp_factor[inol], ini.nuknwn );
     }
   }
 
@@ -1128,23 +1130,23 @@ void elem( long int element, long int ithread )
   }
 
     // residue
-  if ( residue ) {
+  if ( ini.residue ) {
     for ( inol=0; inol<nnol; inol++ ) {
-      ipuknwn = res_indx/nder;
-      res = element_residue[inol*npuknwn+ipuknwn];
+      ipuknwn = ini.res_indx/ini.nder;
+      res = element_residue[inol*ini.npuknwn+ipuknwn];
       iprinc = 0;
-      for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-        iuknwn = ipuknwn * nder;
+      for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+        iuknwn = ipuknwn * ini.nder;
         if ( dof_principal[iuknwn]>=0 ) {
   	      res += residue_factor[iprinc] * 
-            scalar_dabs(element_residue[inol*npuknwn+ipuknwn]);
+            scalar_dabs(element_residue[inol*ini.npuknwn+ipuknwn]);
           iprinc++;
         }
       }
-      ipuknwn = res_indx/nder;
-      iuknwn = ipuknwn * nder;
-      indx = inol*npuknwn + ipuknwn;
-      element_rhside[indx] += ( res - new_dof[inol*nuknwn+iuknwn] ) / dtime;
+      ipuknwn = ini.res_indx/ini.nder;
+      iuknwn = ipuknwn * ini.nder;
+      indx = inol*ini.npuknwn + ipuknwn;
+      element_rhside[indx] += ( res - new_dof[inol*ini.nuknwn+iuknwn] ) / dtime;
       element_lhside[indx] += 1. / dtime;
     }
   }
@@ -1152,16 +1154,16 @@ void elem( long int element, long int ithread )
     // store elements results
   length = 1;
   db_put( ELEMENT_VOLUME, element, &element_volume, length );
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     element_mass = materi_dens * element_volume;
     db_put( ELEMENT_MASS, element, &element_mass, length );
   }
-  if ( materi_strainenergy ) {
+  if ( ini.materi_strainenergy ) {
     db_put( ELEMENT_STRAINENERGY, element, &element_strainenergy, 
       length );
   }
   if ( flux_temperature_set ) {
-    length = npoint*ndim;
+    length = npoint*ini.ndim;
     db_put( ELEMENT_FLUX_TEMPERATURE, element, flux_temperature,
       length );
   }
@@ -1200,14 +1202,14 @@ void elem( long int element, long int ithread )
     if ( !stress_recovery_post_pass ) {
     db_get( ELEMENT_DELETE_FACTOR, element, &element_delete_factor, ldum );
     if ( !db_active_index( ELEMENT_RHSIDE_DELETE, element, VERSION_NORMAL ) ) {
-      length = nnol*npuknwn;
+      length = nnol*ini.npuknwn;
       db_put( ELEMENT_RHSIDE_DELETE, element, element_rhside,
         length );
       delete_capture_iteration = 1;  // read by solve() (C145)
     }
     db_get( ELEMENT_RHSIDE_DELETE, element, element_rhside_delete,
       ldum );
-    for ( inol=0; inol<nnol*npuknwn; inol++ ) {
+    for ( inol=0; inol<nnol*ini.npuknwn; inol++ ) {
       element_rhside[inol] = element_delete_factor * element_rhside_delete[inol];
       element_lhside[inol] = 0.;
     }
@@ -1222,26 +1224,26 @@ void elem( long int element, long int ithread )
     // released load (element_rhside_delete) is a MOMENTUM right-hand side;
     // leaving it in the stress slots would pollute the absolute average
     // (the reverted 2026-09-15 naive attempt: delete3 0.6 -> 0.12).
-    if ( stress_recovery_absolute && stres_indx>=0 ) {
-      long int ip0 = stres_indx/nder;
+    if ( stress_recovery_absolute && ini.stres_indx>=0 ) {
+      long int ip0 = ini.stres_indx/ini.nder;
       for ( inol=0; inol<nnol; inol++ )
         for ( ipuknwn=ip0; ipuknwn<ip0+6; ipuknwn++ ) {
-          element_rhside[inol*npuknwn+ipuknwn] = 0.;
-          element_lhside[inol*npuknwn+ipuknwn] = 0.;
+          element_rhside[inol*ini.npuknwn+ipuknwn] = 0.;
+          element_lhside[inol*ini.npuknwn+ipuknwn] = 0.;
         }
     }
     // K15 (2026-11-28): the absolutely recovered kappa likewise
-    if ( materi_plasti_kappa ) {
+    if ( ini.materi_plasti_kappa ) {
       for ( inol=0; inol<nnol; inol++ ) {
-        element_rhside[inol*npuknwn+kap_indx/nder] = 0.;
-        element_lhside[inol*npuknwn+kap_indx/nder] = 0.;
+        element_rhside[inol*ini.npuknwn+ini.kap_indx/ini.nder] = 0.;
+        element_lhside[inol*ini.npuknwn+ini.kap_indx/ini.nder] = 0.;
       }
     }
-    for ( inol=0; inol<nnol*npuknwn*nnol*npuknwn; inol++ )
+    for ( inol=0; inol<nnol*ini.npuknwn*nnol*ini.npuknwn; inol++ )
       element_matrix[inol] = 0.;
   }
 
-  if(!find_local_softvar) {//Not used when searching for local values of softening variable 
+  if(!ini.find_local_softvar) {//Not used when searching for local values of softening variable 
 
     // store element matrices sparse; not during the post-solve passes
     // (stress-only sync and material state pass, top.cc): no solve
@@ -1255,24 +1257,24 @@ void elem( long int element, long int ithread )
       inod = nodes[inol];
       for ( jnol=0; jnol<nnol; jnol++ ) {
         jnod = nodes[jnol];
-        for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-          iuknwn = ipuknwn*nder;
-          for ( jpuknwn=0; jpuknwn<npuknwn; jpuknwn++ ) {
-            juknwn = jpuknwn*nder;
-            indxi = inol*npuknwn + ipuknwn;
-            indxj = jnol*npuknwn + jpuknwn;
+        for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+          iuknwn = ipuknwn*ini.nder;
+          for ( jpuknwn=0; jpuknwn<ini.npuknwn; jpuknwn++ ) {
+            juknwn = jpuknwn*ini.nder;
+            indxi = inol*ini.npuknwn + ipuknwn;
+            indxj = jnol*ini.npuknwn + jpuknwn;
             if ( dof_principal[iuknwn]>=0 && dof_principal[juknwn]>=0 ) {
-              tmp1 = element_matrix[indxi*nnol*npuknwn+indxj];
-              tmp2 = element_matrix_second[indxi*nnol*npuknwn+indxj];
+              tmp1 = element_matrix[indxi*nnol*ini.npuknwn+indxj];
+              tmp2 = element_matrix_second[indxi*nnol*ini.npuknwn+indxj];
               test1 = scalar_dabs(tmp1)>EPS_MATRIX;
               test2 = scalar_dabs(tmp2)>EPS_MATRIX;
               if ( test1 || test2 ) {
                 element_matrix_values[length_element_matrix_values] = tmp1;
                 element_matrix_second_values[length_element_matrix_values] = tmp2;
                 element_matrix_unknowns[2*length_element_matrix_values+0] = 
-                  inod*npuknwn + ipuknwn;
+                  inod*ini.npuknwn + ipuknwn;
                 element_matrix_unknowns[2*length_element_matrix_values+1] = 
-                  jnod*npuknwn + jpuknwn;
+                  jnod*ini.npuknwn + jpuknwn;
                 group_matrix_unknowns[4*length_element_matrix_values+0] = inol;
                 group_matrix_unknowns[4*length_element_matrix_values+1] = ipuknwn;
                 group_matrix_unknowns[4*length_element_matrix_values+2] = jnol;
@@ -1301,7 +1303,7 @@ void elem( long int element, long int ithread )
         if ( !db_active_index( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL) ) {
           db_put( GROUP_MATRIX_VALUES, element_group, element_matrix_values, 
             length );
-          if ( eigen_active ) {
+          if ( ini.eigen_active ) {
             db_put( GROUP_MATRIX_SECOND_VALUES, element_group, 
               element_matrix_second_values, length );
           }
@@ -1314,7 +1316,7 @@ void elem( long int element, long int ithread )
       else {
         db_put( ELEMENT_MATRIX_VALUES, element, element_matrix_values, 
           length );
-        if ( eigen_active ) {
+        if ( ini.eigen_active ) {
           db_put( ELEMENT_MATRIX_SECOND_VALUES, element, element_matrix_second_values, length );
         }
         length = 2*length_element_matrix_values;
@@ -1329,17 +1331,17 @@ void elem( long int element, long int ithread )
     inod = nodes[inol];
     indx = ithread*(1+max_node)+inod;
     st.node_nel[indx]++;
-    indx = ithread*(1+max_node)*npuknwn+inod*npuknwn;
-    array_add( &st.node_rhside[indx], &element_rhside[inol*npuknwn], 
-      &st.node_rhside[indx], npuknwn );
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
+    indx = ithread*(1+max_node)*ini.npuknwn+inod*ini.npuknwn;
+    array_add( &st.node_rhside[indx], &element_rhside[inol*ini.npuknwn], 
+      &st.node_rhside[indx], ini.npuknwn );
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
       if ( options_solver==-DIAGONAL || dof_principal[iuknwn]<0 )
-       	st.node_lhside[indx+ipuknwn] += element_lhside[inol*npuknwn+ipuknwn];
+       	st.node_lhside[indx+ipuknwn] += element_lhside[inol*ini.npuknwn+ipuknwn];
     }
-    indx = ithread*(1+max_node)*nuknwn+inod*nuknwn;
-    array_add( &st.node_dof_tmp[indx], &element_dof_tmp[inol*nuknwn], 
-      &st.node_dof_tmp[indx], nuknwn );
+    indx = ithread*(1+max_node)*ini.nuknwn+inod*ini.nuknwn;
+    array_add( &st.node_dof_tmp[indx], &element_dof_tmp[inol*ini.nuknwn], 
+      &st.node_dof_tmp[indx], ini.nuknwn );
   }
 
     // The frozen released-stress RHS (ELEMENT_RHSIDE_DELETE) is stored and
@@ -1349,15 +1351,15 @@ void elem( long int element, long int ithread )
     // some final printing
   if ( swit ) {
     if ( options_solver!=-DIAGONAL ) {
-      pri( "element_matrix", element_matrix, nnol*npuknwn, nnol*npuknwn );
-      if ( materi_stress ) pri( "element_matrix_second", 
-        element_matrix_second, nnol*npuknwn, nnol*npuknwn );
+      pri( "element_matrix", element_matrix, nnol*ini.npuknwn, nnol*ini.npuknwn );
+      if ( ini.materi_stress ) pri( "element_matrix_second", 
+        element_matrix_second, nnol*ini.npuknwn, nnol*ini.npuknwn );
     }
-    pri( "element_lhside", element_lhside, nnol, npuknwn );
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
-    pri( "element_residue", element_residue, nnol, npuknwn );
+    pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
+    pri( "element_residue", element_residue, nnol, ini.npuknwn );
   }
-  if(find_local_softvar>0) tn::out()<<find_local_softvar<<endl;
+  if(ini.find_local_softvar>0) tn::out()<<ini.find_local_softvar<<endl;
 
   }//Not used when searching for local values of softening variable - end
 

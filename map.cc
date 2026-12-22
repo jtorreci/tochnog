@@ -62,6 +62,7 @@ void map_cache_free( void )
 void map_cache_build( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.map;
   long int &map_cache_max = st.map_cache_max;
   long int *&map_cache_name = st.map_cache_name;
@@ -76,7 +77,7 @@ void map_cache_build( void )
   double tmp=0., work[MDIM];
 
   map_cache_free();
-  db_max_index( ELEMENT, map_cache_max, map_version_from, GET );
+  db_max_index( ELEMENT, map_cache_max, ini.map_version_from, GET );
   if ( map_cache_max<0 ) return;
   long int n = map_cache_max + 1;
   map_cache_name = new long int[n];
@@ -87,8 +88,8 @@ void map_cache_build( void )
   for ( iel=0; iel<n; iel++ ) {
     map_cache_nnol[iel] = -1;
     map_cache_offset[iel] = total;
-    if ( db_active_index( ELEMENT, iel, map_version_from ) ) {
-      db_get( ELEMENT, iel, old_el, length, map_version_from );
+    if ( db_active_index( ELEMENT, iel, ini.map_version_from ) ) {
+      db_get( ELEMENT, iel, old_el, length, ini.map_version_from );
       map_cache_name[iel] = old_el[0];
       map_cache_nnol[iel] = length - 1;
       total += length - 1;
@@ -101,21 +102,21 @@ void map_cache_build( void )
     if ( old_nnol<0 ) continue;
     long int *nodes = &map_cache_nodes[map_cache_offset[iel]];
     double *coords = &map_cache_coords[map_cache_offset[iel]*MDIM];
-    db_get( ELEMENT, iel, old_el, length, map_version_from );
+    db_get( ELEMENT, iel, old_el, length, ini.map_version_from );
     for ( inol=0; inol<old_nnol; inol++ ) {
       nodes[inol] = old_el[1+inol];
-      db_get( NODE, nodes[inol], &coords[inol*ndim], ldum,
-        map_version_from );
+      db_get( NODE, nodes[inol], &coords[inol*ini.ndim], ldum,
+        ini.map_version_from );
     }
     double *centroid = &map_cache_centroid[iel*MDIM];
-    array_set( centroid, 0., ndim );
+    array_set( centroid, 0., ini.ndim );
     for ( inol=0; inol<old_nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ ) centroid[idim] +=
-        coords[inol*ndim+idim]/old_nnol;
+      for ( idim=0; idim<ini.ndim; idim++ ) centroid[idim] +=
+        coords[inol*ini.ndim+idim]/old_nnol;
     }
     map_cache_radius[iel] = 0.;
     for ( inol=0; inol<old_nnol; inol++ ) {
-      tmp = array_distance( centroid, &coords[inol*ndim], work, ndim );
+      tmp = array_distance( centroid, &coords[inol*ini.ndim], work, ini.ndim );
       if ( tmp>map_cache_radius[iel] ) map_cache_radius[iel] = tmp;
     }
   }
@@ -125,21 +126,23 @@ void map_cache_build( void )
 static long int map_cache_may_contain( long int iel, double point[] )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.map;
   long int *&map_cache_name = st.map_cache_name;
   double *&map_cache_centroid = st.map_cache_centroid;
   double *&map_cache_radius = st.map_cache_radius;
   double work[MDIM];
   long int name = map_cache_name[iel];
-  if ( ndim==3 && ( name==-TRIA3 || name==-TRIA6 ) ) return 1;
+  if ( ini.ndim==3 && ( name==-TRIA3 || name==-TRIA6 ) ) return 1;
   double distance = array_distance( &map_cache_centroid[iel*MDIM], point,
-    work, ndim );
+    work, ini.ndim );
   return distance <= MAP_CACHE_FACTOR*map_cache_radius[iel] + 1.e-12;
 }
 
 void parallel_map_element( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_map_element=0, iloop=0, nloop=0, swit=0,
     ithread=0, *next_of_loop=NULL;
 
@@ -147,7 +150,7 @@ void parallel_map_element( void )
   if ( swit ) pri( "In routine PARALLEL_MAP_ELEMENT" );
 
     // loop over elements
-  db_max_index( ELEMENT, max_map_element, map_version_to, GET );
+  db_max_index( ELEMENT, max_map_element, ini.map_version_to, GET );
   if ( max_map_element>=0 ) {
     next_of_loop = get_new<long int>(1+max_map_element);
     parallel_sys_next_of_loop( next_of_loop, max_map_element, nloop, ithread );
@@ -155,7 +158,7 @@ void parallel_map_element( void )
       element = next_of_loop[iloop];
       if ( element>max_map_element )
         break;
-      else if ( db_active_index( ELEMENT, element, map_version_to ) )
+      else if ( db_active_index( ELEMENT, element, ini.map_version_to ) )
         map_element( element );
     }
     delete[] next_of_loop;
@@ -167,6 +170,7 @@ void parallel_map_element( void )
 void parallel_map_node( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_map_node=0, iloop=0, nloop=0, swit=0,
     ithread=0, *next_of_loop=NULL;
 
@@ -174,7 +178,7 @@ void parallel_map_node( void )
   if ( swit ) pri( "In routine PARALLEL_MAP_NODE" );
 
     // loop over elements
-  db_max_index( NODE, max_map_node, map_version_to, GET );
+  db_max_index( NODE, max_map_node, ini.map_version_to, GET );
   if ( max_map_node>=0 ) {
     next_of_loop = get_new<long int>(1+max_map_node);
     parallel_sys_next_of_loop( next_of_loop, max_map_node, nloop, ithread );
@@ -182,7 +186,7 @@ void parallel_map_node( void )
       inod = next_of_loop[iloop];
       if ( inod>max_map_node )
         break;
-      else if ( db_active_index( NODE, inod, map_version_to ) )
+      else if ( db_active_index( NODE, inod, ini.map_version_to ) )
         map_node( inod );
     }
     delete[] next_of_loop;
@@ -194,6 +198,7 @@ void parallel_map_node( void )
 void map_element( long int element )
 
 {
+  auto &ini = tn::current_run().init;
   long int max_old_element=0, found=0, length=0, name=0, in=0, 
     iel=0, inol=0, old_nnol=0, tmp_nnol=0, idim=0,
     element_smallest_distance=0, use_smallest_distance=0,
@@ -217,17 +222,17 @@ void map_element( long int element )
 
   start_of_map_element:
 
-  db_get( ELEMENT, element, tmp_el, length, map_version_to );
+  db_get( ELEMENT, element, tmp_el, length, ini.map_version_to );
   tmp_nnol = length - 1; array_move( &tmp_el[1], tmp_nodes, tmp_nnol );
-  array_set( average_coord, 0., ndim );
+  array_set( average_coord, 0., ini.ndim );
   for ( inol=0; inol<tmp_nnol; inol++ ) {
     in = tmp_nodes[inol];
-    db_get( NODE, in, coord, ldum, map_version_to );
-    for ( idim=0; idim<ndim; idim++ ) 
+    db_get( NODE, in, coord, ldum, ini.map_version_to );
+    for ( idim=0; idim<ini.ndim; idim++ ) 
       average_coord[idim] += coord[idim]/tmp_nnol;
   }
   found = 0;
-  db_max_index( ELEMENT, max_old_element, map_version_from, GET );
+  db_max_index( ELEMENT, max_old_element, ini.map_version_from, GET );
   for ( iel=0; iel<=max_old_element && !found; iel++ ) {
     if ( map_cache_max>=0 ) {
       // B4: cached old mesh (same order, same tests)
@@ -238,7 +243,7 @@ void map_element( long int element )
         hit = ( iel==element_smallest_distance );
       else if ( map_cache_may_contain( iel, average_coord ) ) {
         array_move( &map_cache_coords[map_cache_offset[iel]*MDIM], coords,
-          old_nnol*ndim );
+          old_nnol*ini.ndim );
         hit = point_el( average_coord, coords, weight, map_cache_name[iel],
           old_nnol );
       }
@@ -246,11 +251,11 @@ void map_element( long int element )
         found = 1;
         length = 1 + tmp_nnol;
         create_element( iel, element, tmp_el, length,
-          map_version_from, map_version_to );
+          ini.map_version_from, ini.map_version_to );
       }
       else {
         distance = array_distance( coord, &map_cache_centroid[iel*MDIM],
-          work, ndim );
+          work, ini.ndim );
         if ( distance<smallest_distance ) {
           smallest_distance = distance;
           element_smallest_distance = iel;
@@ -258,13 +263,13 @@ void map_element( long int element )
       }
       continue;
     }
-    if ( db_active_index( ELEMENT, iel, map_version_from ) ) {
-      db_get( ELEMENT, iel, old_el, length, map_version_from );
+    if ( db_active_index( ELEMENT, iel, ini.map_version_from ) ) {
+      db_get( ELEMENT, iel, old_el, length, ini.map_version_from );
       name = old_el[0];
       old_nnol = length - 1; array_move( &old_el[1], old_nodes, old_nnol );
       for ( inol=0; inol<old_nnol; inol++ ) {
         in = old_nodes[inol];
-        db_get( NODE, in, &coords[inol*ndim], ldum, map_version_from );
+        db_get( NODE, in, &coords[inol*ini.ndim], ldum, ini.map_version_from );
       }
       if ( (point_el(average_coord,coords,weight,name,old_nnol) && 
             !use_smallest_distance) ||
@@ -273,15 +278,15 @@ void map_element( long int element )
         found = 1;
         length = 1 + tmp_nnol;
         create_element( iel, element, tmp_el, length,
-          map_version_from, map_version_to );
+          ini.map_version_from, ini.map_version_to );
       }
       else {
-        array_set( tmp_coord, 0., ndim );
+        array_set( tmp_coord, 0., ini.ndim );
         for ( inol=0; inol<old_nnol; inol++ ) {
-          for ( idim=0; idim<ndim; idim++ ) tmp_coord[idim] += 
-            coords[inol*ndim+idim]/old_nnol;
+          for ( idim=0; idim<ini.ndim; idim++ ) tmp_coord[idim] += 
+            coords[inol*ini.ndim+idim]/old_nnol;
         }
-        distance = array_distance( coord, tmp_coord, work, ndim );
+        distance = array_distance( coord, tmp_coord, work, ini.ndim );
         if ( distance<smallest_distance ) {
           smallest_distance = distance;
           element_smallest_distance = iel;
@@ -289,7 +294,7 @@ void map_element( long int element )
       }
     }
   }
-  if ( !found && map_always ) {
+  if ( !found && ini.map_always ) {
     use_smallest_distance = 1;
     goto start_of_map_element;
   }
@@ -300,6 +305,7 @@ void map_element( long int element )
 void map_node( long int inod )
 
 {
+  auto &ini = tn::current_run().init;
   long int max_old_element=0, found=0, length=0, name=0, in=0, 
     iel=0, inol=0, old_nnol=0, idim=0, iuknwn=0, tmp_node_number=0,
     element_smallest_distance=0, use_smallest_distance=0,
@@ -325,8 +331,8 @@ void map_node( long int inod )
   start_of_map_node:
 
   found = 0;
-  db_get( NODE, inod, coord, ndim, map_version_to );
-  db_max_index( ELEMENT, max_old_element, map_version_from, GET );
+  db_get( NODE, inod, coord, ini.ndim, ini.map_version_to );
+  db_max_index( ELEMENT, max_old_element, ini.map_version_from, GET );
   for ( iel=0; iel<=max_old_element && !found; iel++ ) {
     long int cached_hit = -1;
     if ( map_cache_max>=0 ) {
@@ -338,13 +344,13 @@ void map_node( long int inod )
         // the scan also calls point_el here: it fills the weights we
         if ( cached_hit ) {
           array_move( &map_cache_coords[map_cache_offset[iel]*MDIM], coords,
-            old_nnol*ndim );
+            old_nnol*ini.ndim );
           point_el( coord, coords, we, map_cache_name[iel], old_nnol );
         }
       }
       else if ( map_cache_may_contain( iel, coord ) ) {
         array_move( &map_cache_coords[map_cache_offset[iel]*MDIM], coords,
-          old_nnol*ndim );
+          old_nnol*ini.ndim );
         cached_hit = point_el( coord, coords, we, map_cache_name[iel],
           old_nnol ) ? 1 : 0;
       }
@@ -352,7 +358,7 @@ void map_node( long int inod )
         cached_hit = 0;
       if ( !cached_hit ) {
         distance = array_distance( coord, &map_cache_centroid[iel*MDIM],
-          work, ndim );
+          work, ini.ndim );
         if ( distance<smallest_distance ) {
           smallest_distance = distance;
           element_smallest_distance = iel;
@@ -362,14 +368,14 @@ void map_node( long int inod )
       array_move( &map_cache_nodes[map_cache_offset[iel]], old_nodes,
         old_nnol );
     }
-    if ( cached_hit==1 || db_active_index( ELEMENT, iel, map_version_from ) ) {
+    if ( cached_hit==1 || db_active_index( ELEMENT, iel, ini.map_version_from ) ) {
       if ( cached_hit!=1 ) {
-      db_get( ELEMENT, iel, old_el, length, map_version_from );
+      db_get( ELEMENT, iel, old_el, length, ini.map_version_from );
       name = old_el[0];
       old_nnol = length - 1; array_move( &old_el[1], old_nodes, old_nnol );
       for ( inol=0; inol<old_nnol; inol++ ) {
         in = old_nodes[inol];
-        db_get( NODE, in, &coords[inol*ndim], ldum, map_version_from );
+        db_get( NODE, in, &coords[inol*ini.ndim], ldum, ini.map_version_from );
       }
       }
       if ( cached_hit==1 ||
@@ -391,25 +397,25 @@ void map_node( long int inod )
         if ( total_weight>0. ) {
           for ( inol=0; inol<weight_nnol; inol++ ) weight[inol] /= total_weight;
         }
-        array_set( tmp_node, 0., ndim );
-        array_set( tmp_node_dof, 0., nuknwn );
-        array_set( tmp_node_start_refined, 0., ndim );
-        array_set( tmp_node_dof_start_refined, 0., nuknwn );
+        array_set( tmp_node, 0., ini.ndim );
+        array_set( tmp_node_dof, 0., ini.nuknwn );
+        array_set( tmp_node_start_refined, 0., ini.ndim );
+        array_set( tmp_node_dof_start_refined, 0., ini.nuknwn );
         for ( inol=0; inol<weight_nnol; inol++ ) {
           in = weight_nodes[inol];
-          db_get( NODE, in, node, ldum, map_version_from );
+          db_get( NODE, in, node, ldum, ini.map_version_from );
           db_get( NODE_START_REFINED, in, node_start_refined, 
-            ldum, map_version_from );
-          for ( idim=0; idim<ndim; idim++ ) {
+            ldum, ini.map_version_from );
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             tmp_node[idim] += weight[inol] * node[idim];
             tmp_node_start_refined[idim] += weight[inol] * 
               node_start_refined[idim];
           }
-          if ( nuknwn>0 ) {
-            db_get( NODE_DOF, in, node_dof, ldum, map_version_from );
+          if ( ini.nuknwn>0 ) {
+            db_get( NODE_DOF, in, node_dof, ldum, ini.map_version_from );
             db_get( NODE_DOF_START_REFINED, in, node_dof_start_refined, 
-              ldum, map_version_from );
-            for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+              ldum, ini.map_version_from );
+            for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
               tmp_node_dof[iuknwn] += weight[inol] * node_dof[iuknwn];
               tmp_node_dof_start_refined[iuknwn] += weight[inol] * 
                 node_dof_start_refined[iuknwn];
@@ -420,15 +426,15 @@ void map_node( long int inod )
         create_node( weight_nodes, weight_nnol, tmp_node_number, tmp_node,
           tmp_node_dof, tmp_node_start_refined,
           tmp_node_dof_start_refined,
-          map_version_from, map_version_to );
+          ini.map_version_from, ini.map_version_to );
       }
       else {
-        array_set( tmp_coord, 0., ndim );
+        array_set( tmp_coord, 0., ini.ndim );
         for ( inol=0; inol<old_nnol; inol++ ) {
-          for ( idim=0; idim<ndim; idim++ ) tmp_coord[idim] += 
-            coords[inol*ndim+idim]/old_nnol;
+          for ( idim=0; idim<ini.ndim; idim++ ) tmp_coord[idim] += 
+            coords[inol*ini.ndim+idim]/old_nnol;
         }
-        distance = array_distance( coord, tmp_coord, work, ndim );
+        distance = array_distance( coord, tmp_coord, work, ini.ndim );
         if ( distance<smallest_distance ) {
           smallest_distance = distance;
           element_smallest_distance = iel;
@@ -436,7 +442,7 @@ void map_node( long int inod )
       }
     }
   }
-  if ( !found && map_always ) {
+  if ( !found && ini.map_always ) {
     use_smallest_distance = 1;
     goto start_of_map_node;
   }
@@ -479,7 +485,7 @@ void map_node( long int inod )
 #define CONV_IP_EPS_CROSS 1.e-6
 #define CONV_IP_EPS_POINT_EL 1.e-3 // point_el() tolerance (general path)
 #define CONV_IP_EPS_NEWTON 1.e-12
-#define CONV_IP_PATCH ( ndim==3 ? 16 : 12 ) // general path: local candidates
+#define CONV_IP_PATCH ( ini.ndim==3 ? 16 : 12 ) // general path: local candidates
 #define CONV_IP_AXIS 0.1 // general path: off-axis limit of a bridge
 #define CONV_IP_MARCH 16 // march steps per element size (general path)
 #define CONV_IP_MAX_NEWTON 50
@@ -542,44 +548,45 @@ static long int conv_ip_rule_index( long int name, long int npoint,
   const double iso[] )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.map;
   std::vector<ConvIpRule> &conv_ip_rules = st.conv_ip_rules;
-  long int r=0, k=0, d=0, i=0, nv=ndim+1, c[MDIM+1];
+  long int r=0, k=0, d=0, i=0, nv=ini.ndim+1, c[MDIM+1];
   for ( r=0; r<(long int) conv_ip_rules.size(); r++ ) {
     const ConvIpRule &R = conv_ip_rules[r];
     if ( R.name!=name || R.npoint!=npoint ) continue;
     long int same = 1;
-    for ( k=0; same && k<npoint*ndim; k++ )
+    for ( k=0; same && k<npoint*ini.ndim; k++ )
       if ( scalar_dabs( R.iso[k]-iso[k] )>1.e-12 ) same = 0;
     if ( same ) return r;
   }
   ConvIpRule R;
   R.name = name; R.npoint = npoint;
-  for ( k=0; k<npoint*ndim; k++ ) R.iso[k] = iso[k];
+  for ( k=0; k<npoint*ini.ndim; k++ ) R.iso[k] = iso[k];
   if ( npoint>=nv ) {
     for ( k=0; k<nv; k++ ) c[k] = k;
     while ( 1 ) {
       // circumsphere: 2 (p_i - p_0) . x = |p_i|^2 - |p_0|^2
       double A[MDIM][MDIM], b[MDIM], x[MDIM], r2=0.;
-      const double *p0 = &iso[c[0]*ndim];
+      const double *p0 = &iso[c[0]*ini.ndim];
       for ( i=1; i<nv; i++ ) {
-        const double *pi = &iso[c[i]*ndim];
+        const double *pi = &iso[c[i]*ini.ndim];
         b[i-1] = 0.;
-        for ( d=0; d<ndim; d++ ) {
+        for ( d=0; d<ini.ndim; d++ ) {
           A[i-1][d] = 2.*( pi[d]-p0[d] );
           b[i-1] += pi[d]*pi[d] - p0[d]*p0[d];
         }
       }
-      if ( conv_ip_solve( ndim, A, b, x ) ) {
-        for ( d=0; d<ndim; d++ ) r2 += ( x[d]-p0[d] )*( x[d]-p0[d] );
+      if ( conv_ip_solve( ini.ndim, A, b, x ) ) {
+        for ( d=0; d<ini.ndim; d++ ) r2 += ( x[d]-p0[d] )*( x[d]-p0[d] );
         long int empty = 1;
         for ( long int q=0; empty && q<npoint; q++ ) {
           long int member = 0;
           for ( i=0; i<nv; i++ ) if ( c[i]==q ) member = 1;
           if ( member ) continue;
           double dq = 0.;
-          for ( d=0; d<ndim; d++ )
-            dq += ( iso[q*ndim+d]-x[d] )*( iso[q*ndim+d]-x[d] );
+          for ( d=0; d<ini.ndim; d++ )
+            dq += ( iso[q*ini.ndim+d]-x[d] )*( iso[q*ini.ndim+d]-x[d] );
           if ( dq<r2*( 1.-1.e-9 ) ) empty = 0;
         }
         if ( empty ) for ( i=0; i<nv; i++ ) R.simp.push_back( c[i] );
@@ -602,6 +609,7 @@ static long int conv_ip_bary( const ConvIpElem &e, const long int idx[],
   long int k, const double x[], double lam[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, d=0;
   double G[MDIM][MDIM], r[MDIM], mu[MDIM];
   const double *v0 = &e.xip[idx[0]*MDIM];
@@ -609,11 +617,11 @@ static long int conv_ip_bary( const ConvIpElem &e, const long int idx[],
   for ( i=0; i<k; i++ ) {
     const double *vi = &e.xip[idx[i+1]*MDIM];
     r[i] = 0.;
-    for ( d=0; d<ndim; d++ ) r[i] += ( vi[d]-v0[d] )*( x[d]-v0[d] );
+    for ( d=0; d<ini.ndim; d++ ) r[i] += ( vi[d]-v0[d] )*( x[d]-v0[d] );
     for ( j=0; j<k; j++ ) {
       const double *vj = &e.xip[idx[j+1]*MDIM];
       G[i][j] = 0.;
-      for ( d=0; d<ndim; d++ ) G[i][j] += ( vi[d]-v0[d] )*( vj[d]-v0[d] );
+      for ( d=0; d<ini.ndim; d++ ) G[i][j] += ( vi[d]-v0[d] )*( vj[d]-v0[d] );
     }
   }
   if ( !conv_ip_solve( k, G, r, mu ) ) return 0;
@@ -630,21 +638,22 @@ static double conv_ip_hull_eval( const ConvIpElem &e, const double x[],
   long int idx_out[], double lam_out[], long int &n_out, double P[] )
 
 {
+  auto &ini = tn::current_run().init;
   auto &conv_ip_rules = tn::current_run().solver.map.conv_ip_rules;
   const ConvIpRule &R = conv_ip_rules[e.rule];
-  long int nsimp = (long int) R.simp.size()/(ndim+1), s=0, i=0, d=0, k=0,
+  long int nsimp = (long int) R.simp.size()/(ini.ndim+1), s=0, i=0, d=0, k=0,
     nv=0, vert[MDIM+1], idx[MDIM+1];
   double best = -1., lam[MDIM+1], work[MDIM], Q[MDIM];
   n_out = 0;
   for ( s=0; s<( nsimp>0 ? nsimp : 1 ); s++ ) {
     if ( nsimp>0 ) {
-      nv = ndim+1;
-      for ( i=0; i<nv; i++ ) vert[i] = R.simp[s*(ndim+1)+i];
+      nv = ini.ndim+1;
+      for ( i=0; i<nv; i++ ) vert[i] = R.simp[s*(ini.ndim+1)+i];
     }
     else {
       // fewer points than a simplex (1 point, the 2-point prism rule):
       // their own lower-dimensional simplex
-      nv = ( e.npoint<ndim+1 ? e.npoint : ndim+1 );
+      nv = ( e.npoint<ini.ndim+1 ? e.npoint : ini.ndim+1 );
       for ( i=0; i<nv; i++ ) vert[i] = i;
     }
     // every face of the simplex (vertex subsets), the full one first
@@ -655,20 +664,20 @@ static double conv_ip_hull_eval( const ConvIpElem &e, const double x[],
       long int inside = 1;
       for ( i=0; i<k; i++ ) if ( lam[i]<-1.e-12 ) inside = 0;
       if ( !inside ) continue;
-      for ( d=0; d<ndim; d++ ) Q[d] = 0.;
+      for ( d=0; d<ini.ndim; d++ ) Q[d] = 0.;
       for ( i=0; i<k; i++ ) {
         if ( lam[i]<0. ) lam[i] = 0.;
-        for ( d=0; d<ndim; d++ ) Q[d] += lam[i]*e.xip[idx[i]*MDIM+d];
+        for ( d=0; d<ini.ndim; d++ ) Q[d] += lam[i]*e.xip[idx[i]*MDIM+d];
       }
-      double dist = array_distance( Q, (double *) x, work, ndim );
-      if ( k==ndim+1 ) dist = 0.;
+      double dist = array_distance( Q, (double *) x, work, ini.ndim );
+      if ( k==ini.ndim+1 ) dist = 0.;
       if ( best<0. || dist<best ) {
         best = dist;
         n_out = k;
         for ( i=0; i<k; i++ ) { idx_out[i] = idx[i]; lam_out[i] = lam[i]; }
-        for ( d=0; d<ndim; d++ ) P[d] = Q[d];
+        for ( d=0; d<ini.ndim; d++ ) P[d] = Q[d];
       }
-      if ( k==ndim+1 ) break; // inside this simplex
+      if ( k==ini.ndim+1 ) break; // inside this simplex
     }
     if ( best==0. ) break;
   }
@@ -679,19 +688,20 @@ static double conv_ip_hull_eval( const ConvIpElem &e, const double x[],
 static long int conv_ip_layout( long int name, long int npol[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int n=0, d=0;
-  if      ( ndim==1 && name==-BAR2 ) n = 2;
-  else if ( ndim==1 && name==-BAR3 ) n = 3;
-  else if ( ndim==1 && name==-BAR4 ) n = 4;
-  else if ( ndim==2 && name==-QUAD4 ) n = 2;
-  else if ( ndim==2 && name==-QUAD9 ) n = 3;
-  else if ( ndim==2 && name==-QUAD16 ) n = 4;
-  else if ( ndim==2 && name==-QUAD6 ) n = 3;
-  else if ( ndim==3 && name==-HEX8 ) n = 2;
-  else if ( ndim==3 && name==-HEX27 ) n = 3;
-  else if ( ndim==3 && name==-HEX64 ) n = 4;
+  if      ( ini.ndim==1 && name==-BAR2 ) n = 2;
+  else if ( ini.ndim==1 && name==-BAR3 ) n = 3;
+  else if ( ini.ndim==1 && name==-BAR4 ) n = 4;
+  else if ( ini.ndim==2 && name==-QUAD4 ) n = 2;
+  else if ( ini.ndim==2 && name==-QUAD9 ) n = 3;
+  else if ( ini.ndim==2 && name==-QUAD16 ) n = 4;
+  else if ( ini.ndim==2 && name==-QUAD6 ) n = 3;
+  else if ( ini.ndim==3 && name==-HEX8 ) n = 2;
+  else if ( ini.ndim==3 && name==-HEX27 ) n = 3;
+  else if ( ini.ndim==3 && name==-HEX64 ) n = 4;
   if ( n==0 ) return 0;
-  for ( d=0; d<MDIM; d++ ) npol[d] = ( d<ndim ) ? n : 1;
+  for ( d=0; d<MDIM; d++ ) npol[d] = ( d<ini.ndim ) ? n : 1;
   if ( name==-QUAD6 ) npol[1] = 2;
   return 1;
 }
@@ -701,10 +711,11 @@ static void conv_ip_shape( const ConvIpElem &e, const double iso[],
   double N[], double dN[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int d=0, k0=0, k1=0, k2=0, inol=0;
   double h[MDIM][MPOINT], p[MDIM][MPOINT];
   for ( d=0; d<MDIM; d++ ) {
-    if ( d<ndim ) interpolation_polynomial( iso[d], e.npol[d], h[d], p[d] );
+    if ( d<ini.ndim ) interpolation_polynomial( iso[d], e.npol[d], h[d], p[d] );
     else { h[d][0] = 1.; p[d][0] = 0.; }
   }
   inol = 0;
@@ -724,12 +735,13 @@ static void conv_ip_shape( const ConvIpElem &e, const double iso[],
 static void conv_ip_map( const ConvIpElem &e, const double iso[], double x[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, d=0;
   double N[MNOL], dN[MNOL*MDIM];
   conv_ip_shape( e, iso, N, dN );
-  for ( d=0; d<ndim; d++ ) {
+  for ( d=0; d<ini.ndim; d++ ) {
     x[d] = 0.;
-    for ( inol=0; inol<e.nnol; inol++ ) x[d] += N[inol]*e.coord[inol*ndim+d];
+    for ( inol=0; inol<e.nnol; inol++ ) x[d] += N[inol]*e.coord[inol*ini.ndim+d];
   }
 }
 
@@ -738,29 +750,30 @@ static long int conv_ip_inverse( const ConvIpElem &e, const double x[],
   double iso[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int iter=0, inol=0, d=0, j=0;
   double N[MNOL], dN[MNOL*MDIM], r[MDIM], J[MDIM][MDIM], dx[MDIM], det=0.,
     size=0.;
   for ( d=0; d<MDIM; d++ ) iso[d] = 0.;
-  for ( d=0; d<ndim; d++ )
+  for ( d=0; d<ini.ndim; d++ )
     size = scalar_dmax( size, e.bmax[d]-e.bmin[d] );
   if ( size<=0. ) return 0;
   for ( iter=0; iter<CONV_IP_MAX_NEWTON; iter++ ) {
     conv_ip_shape( e, iso, N, dN );
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       r[d] = x[d];
-      for ( j=0; j<ndim; j++ ) J[d][j] = 0.;
+      for ( j=0; j<ini.ndim; j++ ) J[d][j] = 0.;
       for ( inol=0; inol<e.nnol; inol++ ) {
-        r[d] -= N[inol]*e.coord[inol*ndim+d];
-        for ( j=0; j<ndim; j++ )
-          J[d][j] += dN[inol*MDIM+j]*e.coord[inol*ndim+d];
+        r[d] -= N[inol]*e.coord[inol*ini.ndim+d];
+        for ( j=0; j<ini.ndim; j++ )
+          J[d][j] += dN[inol*MDIM+j]*e.coord[inol*ini.ndim+d];
       }
     }
-    if      ( ndim==1 ) {
+    if      ( ini.ndim==1 ) {
       if ( J[0][0]==0. ) return 0;
       dx[0] = r[0]/J[0][0];
     }
-    else if ( ndim==2 ) {
+    else if ( ini.ndim==2 ) {
       det = J[0][0]*J[1][1] - J[0][1]*J[1][0];
       if ( det==0. ) return 0;
       dx[0] = (  J[1][1]*r[0] - J[0][1]*r[1] ) / det;
@@ -781,7 +794,7 @@ static long int conv_ip_inverse( const ConvIpElem &e, const double x[],
       }
     }
     double step = 0.;
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       iso[d] += dx[d];
       if ( iso[d]>10. ) iso[d] = 10.;
       if ( iso[d]<-10. ) iso[d] = -10.;
@@ -796,22 +809,23 @@ static long int conv_ip_contains( const ConvIpElem &e, const double x[],
   double iso[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int d=0;
   double tol=0.;
-  for ( d=0; d<ndim; d++ ) {
+  for ( d=0; d<ini.ndim; d++ ) {
     tol = 1.e-6*( e.bmax[d]-e.bmin[d] ) + 1.e-12;
     if ( x[d]<e.bmin[d]-tol || x[d]>e.bmax[d]+tol ) return 0;
   }
   if ( !e.tensor ) {
     double pt[MDIM], co[MNOL*MDIM], wn[MNOL];
-    for ( d=0; d<ndim; d++ ) pt[d] = x[d];
-    for ( long int k=0; k<e.nnol*ndim; k++ ) co[k] = e.coord[k];
+    for ( d=0; d<ini.ndim; d++ ) pt[d] = x[d];
+    for ( long int k=0; k<e.nnol*ini.ndim; k++ ) co[k] = e.coord[k];
     // point_el() also bounds the distance of its (finite-difference, for
     // prisms) Newton by eps_iso times the element size: its default 1e-3
     return point_el( pt, co, wn, e.name, e.nnol, CONV_IP_EPS_POINT_EL );
   }
   if ( !conv_ip_inverse( e, x, iso ) ) return 0;
-  for ( d=0; d<ndim; d++ )
+  for ( d=0; d<ini.ndim; d++ )
     if ( scalar_dabs(iso[d])>1.+CONV_IP_EPS_INSIDE ) return 0;
   return 1;
 }
@@ -829,7 +843,8 @@ static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
   std::vector<double> &w )
 
 {
-  long int i=0, d=0, inol=0, nv=ndim+1, nc=0, c[MDIM+1];
+  auto &ini = tn::current_run().init;
+  long int i=0, d=0, inol=0, nv=ini.ndim+1, nc=0, c[MDIM+1];
   std::vector<long int> ce, cp;
   std::vector<double> cd;
   const ConvIpElem &ef = el[f];
@@ -842,7 +857,7 @@ static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
       stamp[e] = istamp;
       for ( long int ip=0; ip<el[e].npoint; ip++ ) {
         double dist = 0.;
-        for ( d=0; d<ndim; d++ ) {
+        for ( d=0; d<ini.ndim; d++ ) {
           double t = el[e].xip[ip*MDIM+d]-x[d];
           dist += t*t;
         }
@@ -861,8 +876,8 @@ static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
   }
   if ( nc<nv ) return 0;
   double size = 0.;
-  for ( d=0; d<ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
-  double vtol = 1.e-10*pow( size, (double) ndim );
+  for ( d=0; d<ini.ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
+  double vtol = 1.e-10*pow( size, (double) ini.ndim );
   long int best_empty = 0, found = 0, best_c[MDIM+1];
   double best_r2 = 0., best_lam[MDIM+1];
   for ( i=0; i<nv; i++ ) c[i] = i;
@@ -874,34 +889,34 @@ static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
     }
     // barycentric coordinates of x
     double A[MDIM][MDIM], b[MDIM], mu[MDIM], lam[MDIM+1];
-    for ( d=0; d<ndim; d++ ) {
-      for ( i=0; i<ndim; i++ ) A[d][i] = p[i+1][d]-p[0][d];
+    for ( d=0; d<ini.ndim; d++ ) {
+      for ( i=0; i<ini.ndim; i++ ) A[d][i] = p[i+1][d]-p[0][d];
       b[d] = x[d]-p[0][d];
     }
     double vol = 0.;
-    if ( ndim==1 ) vol = scalar_dabs( A[0][0] );
-    else if ( ndim==2 ) vol = scalar_dabs( A[0][0]*A[1][1]-A[0][1]*A[1][0] );
+    if ( ini.ndim==1 ) vol = scalar_dabs( A[0][0] );
+    else if ( ini.ndim==2 ) vol = scalar_dabs( A[0][0]*A[1][1]-A[0][1]*A[1][0] );
     else vol = scalar_dabs(
       A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1]) -
       A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0]) +
       A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0]) );
-    if ( vol>vtol && conv_ip_solve( ndim, A, b, mu ) ) {
+    if ( vol>vtol && conv_ip_solve( ini.ndim, A, b, mu ) ) {
       long int inside = 1;
       lam[0] = 1.;
-      for ( i=0; i<ndim; i++ ) { lam[i+1] = mu[i]; lam[0] -= mu[i]; }
+      for ( i=0; i<ini.ndim; i++ ) { lam[i+1] = mu[i]; lam[0] -= mu[i]; }
       for ( i=0; i<nv; i++ ) if ( lam[i]<-1.e-12 ) inside = 0;
       if ( inside ) {
         // circumsphere
         double M[MDIM][MDIM], r[MDIM], cc[MDIM], r2 = 0.;
-        for ( i=0; i<ndim; i++ ) {
+        for ( i=0; i<ini.ndim; i++ ) {
           r[i] = 0.;
-          for ( d=0; d<ndim; d++ ) {
+          for ( d=0; d<ini.ndim; d++ ) {
             M[i][d] = 2.*( p[i+1][d]-p[0][d] );
             r[i] += p[i+1][d]*p[i+1][d] - p[0][d]*p[0][d];
           }
         }
-        if ( conv_ip_solve( ndim, M, r, cc ) ) {
-          for ( d=0; d<ndim; d++ ) r2 += ( cc[d]-p[0][d] )*( cc[d]-p[0][d] );
+        if ( conv_ip_solve( ini.ndim, M, r, cc ) ) {
+          for ( d=0; d<ini.ndim; d++ ) r2 += ( cc[d]-p[0][d] )*( cc[d]-p[0][d] );
           long int empty = 1;
           for ( long int q=0; empty && q<nc; q++ ) {
             long int member = 0;
@@ -909,7 +924,7 @@ static long int conv_ip_patch_weights( const std::vector<ConvIpElem> &el,
             if ( member ) continue;
             const double *pq = &el[ce[order[q]]].xip[cp[order[q]]*MDIM];
             double dq = 0.;
-            for ( d=0; d<ndim; d++ ) dq += ( pq[d]-cc[d] )*( pq[d]-cc[d] );
+            for ( d=0; d<ini.ndim; d++ ) dq += ( pq[d]-cc[d] )*( pq[d]-cc[d] );
             if ( dq<r2*( 1.-1.e-9 ) ) empty = 0;
           }
           if ( !found || ( empty && !best_empty ) ||
@@ -960,12 +975,13 @@ static void conv_ip_general_weights( const std::vector<ConvIpElem> &el,
   std::vector<double> &w )
 
 {
+  auto &ini = tn::current_run().init;
   long int idx[MPOINT], n=0, i=0, d=0, inol=0, k=0, stage=0, nused=1,
     used[MDIM+1];
   double lam[MPOINT], X[MDIM], Pn[MDIM], size=0., u[MDIM], y[MDIM], iso[MDIM],
     work[MDIM];
   const ConvIpElem &ef = el[f];
-  for ( d=0; d<ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
+  for ( d=0; d<ini.ndim; d++ ) size = scalar_dmax( size, ef.bmax[d]-ef.bmin[d] );
   double tiny = 1.e-9*size + 1.e-300;
   long int start = (long int) w.size();
   double a = conv_ip_hull_eval( ef, x, idx, lam, n, X );
@@ -975,11 +991,11 @@ static void conv_ip_general_weights( const std::vector<ConvIpElem> &el,
     w_el.push_back( f ); w_ip.push_back( idx[i] ); w.push_back( lam[i] );
   }
   used[0] = f;
-  for ( stage=0; stage<ndim && a>tiny; stage++ ) {
+  for ( stage=0; stage<ini.ndim && a>tiny; stage++ ) {
     long int nb = -1;
-    for ( d=0; d<ndim; d++ ) u[d] = ( x[d]-X[d] )/a;
+    for ( d=0; d<ini.ndim; d++ ) u[d] = ( x[d]-X[d] )/a;
     for ( k=1; nb<0 && k<=CONV_IP_MARCH; k++ ) {
-      for ( d=0; d<ndim; d++ ) y[d] = x[d] + u[d]*size*k/CONV_IP_MARCH;
+      for ( d=0; d<ini.ndim; d++ ) y[d] = x[d] + u[d]*size*k/CONV_IP_MARCH;
       if ( conv_ip_contains( ef, y, iso ) ) continue;
       istamp++;
       for ( i=0; i<nused; i++ ) stamp[used[i]] = istamp;
@@ -1007,7 +1023,7 @@ static void conv_ip_general_weights( const std::vector<ConvIpElem> &el,
     // the distance along the bridge (the off-axis part of the neighbour
     // point is left to the next bridge)
     double bu = 0.;
-    for ( d=0; d<ndim; d++ ) bu += ( Pn[d]-x[d] )*u[d];
+    for ( d=0; d<ini.ndim; d++ ) bu += ( Pn[d]-x[d] )*u[d];
     if ( bu>CONV_IP_AXIS*b ) b = bu;
     double wc = b/(a+b), wn = a/(a+b);
     for ( i=start; i<(long int) w.size(); i++ ) w[i] *= wc;
@@ -1015,8 +1031,8 @@ static void conv_ip_general_weights( const std::vector<ConvIpElem> &el,
       w_el.push_back( nb ); w_ip.push_back( idx_n[i] );
       w.push_back( wn*lam_n[i] );
     }
-    for ( d=0; d<ndim; d++ ) X[d] = wc*X[d] + wn*Pn[d];
-    a = array_distance( X, (double *) x, work, ndim );
+    for ( d=0; d<ini.ndim; d++ ) X[d] = wc*X[d] + wn*Pn[d];
+    a = array_distance( X, (double *) x, work, ini.ndim );
     used[nused++] = nb;
   }
 }
@@ -1069,10 +1085,11 @@ static void conv_ip_hull_weights( const ConvIpElem &e, const double iso[],
   std::vector<long int> &w_ip, std::vector<double> &w )
 
 {
+  auto &ini = tn::current_run().init;
   long int d=0, lo[MDIM], corner=0, g[MDIM];
   double t[MDIM];
   for ( d=0; d<MDIM; d++ ) { lo[d] = 0; t[d] = 0.; }
-  for ( d=0; d<ndim; d++ ) {
+  for ( d=0; d<ini.ndim; d++ ) {
     long int n = e.ngrid[d];
     if ( n==1 ) continue;
     double c = iso[d];
@@ -1083,9 +1100,9 @@ static void conv_ip_hull_weights( const ConvIpElem &e, const double iso[],
     lo[d] = k;
     t[d] = ( c-e.grid[d][k] ) / ( e.grid[d][k+1]-e.grid[d][k] );
   }
-  for ( corner=0; corner<(1<<ndim); corner++ ) {
+  for ( corner=0; corner<(1<<ini.ndim); corner++ ) {
     double wc = factor;
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       long int up = ( corner>>d ) & 1;
       if ( e.ngrid[d]==1 ) {
         if ( up ) { wc = 0.; break; }
@@ -1097,7 +1114,7 @@ static void conv_ip_hull_weights( const ConvIpElem &e, const double iso[],
     }
     if ( wc<=0. ) continue;
     long int lin = 0, stride = 1;
-    for ( d=0; d<ndim; d++ ) { lin += g[d]*stride; stride *= e.ngrid[d]; }
+    for ( d=0; d<ini.ndim; d++ ) { lin += g[d]*stride; stride *= e.ngrid[d]; }
     w_el.push_back( iel );
     w_ip.push_back( e.ipmap[lin] );
     w.push_back( wc );
@@ -1127,6 +1144,7 @@ static void conv_ip_side_records( long int iel, long int ipoint,
   std::vector< std::vector<double> > &new_eff, std::vector<double> &gp_sum )
 
 {
+  auto &ini = tn::current_run().init;
   long int m=0, c=0, nw=(long int) w.size();
   if ( has_und[iel] && ipoint<(long int) new_und[iel].size() ) {
     double value = 0.;
@@ -1149,7 +1167,7 @@ static void conv_ip_side_records( long int iel, long int ipoint,
       if ( stored ) flag = 1.;
       for ( c=0; c<MSTRESS_EFF_SLOTS-1; c++ )
         value[c] += w[m]*( stored ? old_eff[e][p*MSTRESS_EFF_SLOTS+1+c] :
-          old_ip[e][p*nuknwn+stres_indx+c*nder] );
+          old_ip[e][p*nuknwn+ini.stres_indx+c*ini.nder] );
     }
     if ( flag>0.5 ) {
       new_eff[iel][ipoint*MSTRESS_EFF_SLOTS] = 1.;
@@ -1173,13 +1191,14 @@ static void conv_ip_side_records( long int iel, long int ipoint,
 void convect_intpnt_state( double dtime )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=-NO, ldum=0, max_element=-1, max_node=-1, iel=0,
     inol=0, d=0, ipoint=0, k=0, length=0, el_rec[1+MNOL],
     options_mesh[MDIM], node_mesh[MDIM], dof_principal[MUKNWN];
 
   db_get_if_exists( CONVECTION_INTPNT_APPLY, 0, &swit, ldum );
   if ( swit!=-YES ) return;
-  if ( dtime<=0. || !materi_velocity || convection_apply_switch()==-NO )
+  if ( dtime<=0. || !ini.materi_velocity || convection_apply_switch()==-NO )
     return;
 
   for ( d=0; d<MDIM; d++ ) options_mesh[d] = -FIXED_IN_SPACE;
@@ -1202,9 +1221,9 @@ void convect_intpnt_state( double dtime )
     long int nca = -YES;
     db_get_if_exists( NODE_CONVECTION_APPLY, inod, &nca, ldum );
     node_options_mesh( inod, options_mesh, node_mesh );
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       if ( nca==-NO || node_mesh[d]==-FOLLOW_MATERIAL ) continue;
-      vnode[inod*MDIM+d] = dof[vel_indx+d*nder] - remesh[d];
+      vnode[inod*MDIM+d] = dof[ini.vel_indx+d*ini.nder] - remesh[d];
     }
   }
 
@@ -1229,8 +1248,8 @@ void convect_intpnt_state( double dtime )
   double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
   double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
   double *volume = get_new<double>( MPOINT );
-  double save_shape_factor = check_element_shape_factor;
-  check_element_shape_factor = 0.;
+  double save_shape_factor = ini.check_element_shape_factor;
+  ini.check_element_shape_factor = 0.;
   for ( iel=0; iel<=max_element; iel++ ) {
     ConvIpElem &e = el[iel];
     e.ok = 0; e.from_nodes = 0;
@@ -1249,19 +1268,19 @@ void convect_intpnt_state( double dtime )
     if ( !e.tensor && !element_intpnt_supported( e.name, e.nnol ) ) continue;
     for ( inol=0; inol<e.nnol; inol++ ) {
       e.nodes[inol] = el_rec[1+inol];
-      db_get( NODE, e.nodes[inol], &e.coord[inol*ndim], ldum );
+      db_get( NODE, e.nodes[inol], &e.coord[inol*ini.ndim], ldum );
     }
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       e.bmin[d] = e.bmax[d] = e.coord[d];
       for ( inol=1; inol<e.nnol; inol++ ) {
-        e.bmin[d] = scalar_dmin( e.bmin[d], e.coord[inol*ndim+d] );
-        e.bmax[d] = scalar_dmax( e.bmax[d], e.coord[inol*ndim+d] );
+        e.bmin[d] = scalar_dmin( e.bmin[d], e.coord[inol*ini.ndim+d] );
+        e.bmax[d] = scalar_dmax( e.bmax[d], e.coord[inol*ini.ndim+d] );
       }
     }
     pol( iel, group, e.name, e.nnol, e.coord, e.coord, e.npoint, h, old_d,
       new_d, new_b, volume );
     long int len_ip = db_len( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
-    if ( e.npoint<1 || e.npoint*nuknwn>len_ip ) continue;
+    if ( e.npoint<1 || e.npoint*ini.nuknwn>len_ip ) continue;
 
     // the point rule of the general path (pol() iso coordinates)
     double rule_iso[MPOINT*MDIM];
@@ -1272,26 +1291,26 @@ void convect_intpnt_state( double dtime )
     // Lagrange shape functions reproduce the linear iso fields)
     double node_iso[MDIM][MPOINT], ip_iso[MPOINT][MDIM], wdum[MPOINT];
     if ( e.tensor ) {
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       if ( e.npol[d]==2 ) { node_iso[d][0] = -1.; node_iso[d][1] = 1.; }
       else integration_lobatto( e.npol[d], node_iso[d], wdum );
     }
     for ( ipoint=0; ipoint<e.npoint; ipoint++ ) {
-      for ( d=0; d<ndim; d++ ) ip_iso[ipoint][d] = 0.;
+      for ( d=0; d<ini.ndim; d++ ) ip_iso[ipoint][d] = 0.;
       long int k0=0, k1=0, k2=0;
       inol = 0;
       for ( k2=0; k2<e.npol[2]; k2++ )
         for ( k1=0; k1<e.npol[1]; k1++ )
           for ( k0=0; k0<e.npol[0]; k0++ ) {
             long int kk[3] = { k0, k1, k2 };
-            for ( d=0; d<ndim; d++ )
+            for ( d=0; d<ini.ndim; d++ )
               ip_iso[ipoint][d] += h[ipoint*e.nnol+inol]*node_iso[d][kk[d]];
             inol++;
           }
     }
     // the tensor grid of the points
     long int tensor = 1, total = 1;
-    for ( d=0; d<ndim; d++ ) {
+    for ( d=0; d<ini.ndim; d++ ) {
       e.ngrid[d] = 0;
       for ( ipoint=0; ipoint<e.npoint; ipoint++ ) {
         double c = ip_iso[ipoint][d];
@@ -1312,7 +1331,7 @@ void convect_intpnt_state( double dtime )
     for ( k=0; tensor && k<total; k++ ) e.ipmap[k] = -1;
     for ( ipoint=0; tensor && ipoint<e.npoint; ipoint++ ) {
       long int lin = 0, stride = 1;
-      for ( d=0; d<ndim; d++ ) {
+      for ( d=0; d<ini.ndim; d++ ) {
         long int gk = 0;
         while ( gk<e.ngrid[d] &&
                 scalar_dabs( e.grid[d][gk]-ip_iso[ipoint][d] )>=1.e-9 ) gk++;
@@ -1326,7 +1345,7 @@ void convect_intpnt_state( double dtime )
     }
 
     double *ip = db_dbl( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
-    old_ip[iel].assign( ip, ip + e.npoint*nuknwn );
+    old_ip[iel].assign( ip, ip + e.npoint*ini.nuknwn );
     if ( db_active_index( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
          VERSION_NORMAL ) ) {
       long int n = db_len( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
@@ -1357,7 +1376,7 @@ void convect_intpnt_state( double dtime )
     e.from_nodes = ( init!=1 );
     if ( e.from_nodes ) {
       for ( ipoint=0; ipoint<e.npoint; ipoint++ )
-        for ( k=0; k<nuknwn; k++ ) {
+        for ( k=0; k<ini.nuknwn; k++ ) {
           double value = 0.;
           for ( inol=0; inol<e.nnol; inol++ ) {
             if ( !db_active_index( NODE_DOF, e.nodes[inol], VERSION_NORMAL ) )
@@ -1365,16 +1384,16 @@ void convect_intpnt_state( double dtime )
             value += h[ipoint*e.nnol+inol] *
               db_dbl( NODE_DOF, e.nodes[inol], VERSION_NORMAL )[k];
           }
-          old_ip[iel][ipoint*nuknwn+k] = value;
+          old_ip[iel][ipoint*ini.nuknwn+k] = value;
         }
     }
     x_ip[iel].assign( e.npoint*MDIM, 0. );
     v_ip[iel].assign( e.npoint*MDIM, 0. );
     for ( ipoint=0; ipoint<e.npoint; ipoint++ )
       for ( inol=0; inol<e.nnol; inol++ )
-        for ( d=0; d<ndim; d++ ) {
+        for ( d=0; d<ini.ndim; d++ ) {
           x_ip[iel][ipoint*MDIM+d] +=
-            h[ipoint*e.nnol+inol]*e.coord[inol*ndim+d];
+            h[ipoint*e.nnol+inol]*e.coord[inol*ini.ndim+d];
           v_ip[iel][ipoint*MDIM+d] +=
             h[ipoint*e.nnol+inol]*vnode[e.nodes[inol]*MDIM+d];
         }
@@ -1382,14 +1401,14 @@ void convect_intpnt_state( double dtime )
       for ( d=0; d<MDIM; d++ ) e.xip[ipoint*MDIM+d] = x_ip[iel][ipoint*MDIM+d];
     for ( d=0; d<MDIM; d++ ) {
       e.centroid[d] = 0.;
-      if ( d<ndim ) for ( inol=0; inol<e.nnol; inol++ )
-        e.centroid[d] += e.coord[inol*ndim+d]/e.nnol;
+      if ( d<ini.ndim ) for ( inol=0; inol<e.nnol; inol++ )
+        e.centroid[d] += e.coord[inol*ini.ndim+d]/e.nnol;
     }
     for ( inol=0; inol<e.nnol; inol++ )
       node_elems[e.nodes[inol]].push_back( iel );
     e.ok = 1;
   }
-  check_element_shape_factor = save_shape_factor;
+  ini.check_element_shape_factor = save_shape_factor;
   delete[] h; delete[] old_d; delete[] new_d; delete[] new_b;
   delete[] volume;
 
@@ -1411,7 +1430,7 @@ void convect_intpnt_state( double dtime )
     for ( ipoint=0; ipoint<e.npoint; ipoint++ ) {
       double xs[MDIM], iso[MDIM], speed = 0.;
       for ( d=0; d<MDIM; d++ ) xs[d] = 0.;
-      for ( d=0; d<ndim; d++ ) {
+      for ( d=0; d<ini.ndim; d++ ) {
         xs[d] = x_ip[iel][ipoint*MDIM+d] - v_ip[iel][ipoint*MDIM+d]*dtime;
         speed += scalar_dabs( v_ip[iel][ipoint*MDIM+d] );
       }
@@ -1430,7 +1449,7 @@ void convect_intpnt_state( double dtime )
 
       // directions in which the foot lies between the point hull and a face
       long int nviol = 0, vdim[MDIM], side[MDIM];
-      for ( d=0; d<ndim; d++ ) {
+      for ( d=0; d<ini.ndim; d++ ) {
         long int n = ef.ngrid[d];
         if ( iso[d]<ef.grid[d][0]-1.e-12 ) {
           vdim[nviol] = d; side[nviol] = -1; nviol++;
@@ -1467,15 +1486,15 @@ void convect_intpnt_state( double dtime )
           iso_c[vdim[k]] = ( side[k]<0 ) ? ef.grid[vdim[k]][0] :
             ef.grid[vdim[k]][ef.ngrid[vdim[k]]-1];
           conv_ip_map( ef, iso_c, xc );
-          double a = array_distance( xc, xs, work, ndim );
+          double a = array_distance( xc, xs, work, ini.ndim );
           if ( !conv_ip_inverse( el[nb], xs, iso_n ) ) continue;
-          for ( d=0; d<ndim; d++ ) {
+          for ( d=0; d<ini.ndim; d++ ) {
             long int n = el[nb].ngrid[d];
             if ( iso_n[d]<el[nb].grid[d][0] ) iso_n[d] = el[nb].grid[d][0];
             if ( iso_n[d]>el[nb].grid[d][n-1] ) iso_n[d] = el[nb].grid[d][n-1];
           }
           conv_ip_map( el[nb], iso_n, xc );
-          double b = array_distance( xc, xs, work, ndim );
+          double b = array_distance( xc, xs, work, ini.ndim );
           if ( a+b>0. ) t[k] = a/( a+b );
         }
         for ( long int s=0; s<(1<<nviol); s++ ) {
@@ -1492,15 +1511,15 @@ void convect_intpnt_state( double dtime )
       }
       }
 
-      double *out = &new_ip[iel][ipoint*nuknwn];
-      for ( k=0; k<nuknwn; k++ ) {
+      double *out = &new_ip[iel][ipoint*ini.nuknwn];
+      for ( k=0; k<ini.nuknwn; k++ ) {
         if ( dof_principal[k]>=0 ) continue;
         double value = 0.;
         for ( long int m=0; m<(long int) w.size(); m++ )
-          value += w[m]*old_ip[w_el[m]][w_ip[m]*nuknwn+k];
+          value += w[m]*old_ip[w_el[m]][w_ip[m]*ini.nuknwn+k];
         out[k] = value;
       }
-      conv_ip_side_records( iel, ipoint, nuknwn, w_el, w_ip, w, old_ip,
+      conv_ip_side_records( iel, ipoint, ini.nuknwn, w_el, w_ip, w, old_ip,
         old_und, old_eff, old_gp, has_und, has_eff, has_gp, new_und, new_eff,
         gp_sum );
     }
@@ -1509,7 +1528,7 @@ void convect_intpnt_state( double dtime )
   for ( iel=0; iel<=max_element; iel++ ) {
     if ( !el[iel].ok ) continue;
     double *ip = db_dbl( ELEMENT_INTPNT_DOF, iel, VERSION_NORMAL );
-    for ( k=0; k<el[iel].npoint*nuknwn; k++ ) ip[k] = new_ip[iel][k];
+    for ( k=0; k<el[iel].npoint*ini.nuknwn; k++ ) ip[k] = new_ip[iel][k];
     if ( has_und[iel] ) {
       double *v = db_dbl( ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE, iel,
         VERSION_NORMAL );
