@@ -138,3 +138,8 @@ odd/factory/w4-team-a.md
   requires the integration counts to return to baseline (or each difference explained). No coder correction needed.
   Full gate `w4-team-a-f1` queued on a540fb37.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-a-f1` PASS on 05193773 (suite and unit tests pass; output identical on
+  2181 inputs). Report: ~/dev/tochnog-factory/reports/w4-team-a-f1.txt. WA4 PASS with the audit visibility note above.
+  Merged into `port/integration`.
+  STATUS: merged
