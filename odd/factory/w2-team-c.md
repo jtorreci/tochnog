@@ -69,3 +69,7 @@ odd/factory/w2-team-c.md
   Verdict: WC1 PASS, WC2 PASS, WC4 PASS; WC3 quick gate PASS (full gate is the orchestrator's next step, it must
   rebuild the two TUs and run the new unit test).
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): full gate PASS (report `~/dev/tochnog-factory/reports/w2-team-c-f1.txt`):
+  clean build, suite and unit tests (including the tester's enum pins), audit 0, identical outputs on 2181 inputs.
+  WC3 PASS. Unit complete; merged into `port/integration`.
+  STATUS: done
