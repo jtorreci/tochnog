@@ -73,3 +73,10 @@ odd/factory/team-b.md
   Add a C++ unit test in `tests/unit/` that sets throw mode and checks that `tn::fatal` throws with the status,
   and one that checks the default mode. The P4 `std::thread` part of the unit stays as written.
   STATUS: decision for round 2
+- orchestrator 2026-12-22 commit (this entry): the round 2 coder committed `2d473339` (tn::fatal in tn_error.h,
+  58 .cc error sites, std::thread pool in sysposix.cc, tests/unit/error_path_test.cc, fatal_unknown_keyword_error1,
+  error_path.md) without a coder log entry. Orchestrator review: every .cc change replaces `exit(...)` by
+  `tn::fatal(...)` plus the include; `print_vt.cc` untouched; no file re-encoded. Quick gate PASS on `2d473339`
+  (report `~/dev/tochnog-factory/reports/team-b-q2.txt`). The tester reviews B1-B5; the full gate runs after the
+  tester.
+  STATUS: handed to tester
