@@ -95,3 +95,7 @@ hypo.c (console output statements only)
   only `tn_time.h`, not `tochnog.h`). Fixed directly by adding `#include "tn_output.h"`; no other sink user lacks
   the header. Quick gate re-queued as `w2-team-b-q2`.
   STATUS: queued for quick gate
+- orchestrator 2026-12-22 commit (this entry): quick gate PASS (report `~/dev/tochnog-factory/reports/w2-team-b-q2.txt`).
+  Tester round 1: review WB1-WB4 (completeness of the routing: grep for remaining direct console writes; C bridge;
+  unit test of redirection); the full gate after the tester decides byte identity and ordering.
+  STATUS: handed to tester
