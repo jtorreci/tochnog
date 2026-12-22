@@ -1,5 +1,12 @@
 #include "run_context.h"
+#include "tn_error.h"
+#include "tn_output.h"
+#include <atomic>
 #include <cstdio>
+#include <cstring>
+#include <sstream>
+#include <string>
+#include <unistd.h>
 
 namespace {
 
@@ -227,6 +234,142 @@ int main()
     tn::RunScope nested(second);
     CHECK(&tn::current_run().init == &second.init);
   }
+
+  // initialize() resets only the active context's file/initialization names.
+  std::strcpy(first.init.data_file, "first.dat");
+  std::strcpy(first.init.data_file_base, "first");
+  std::strcpy(first.init.initialization_names[0], "materi_velocity");
+  std::strcpy(second.init.data_file, "second.dat");
+  std::strcpy(second.init.data_file_base, "second");
+  std::strcpy(second.init.initialization_names[0], "condif_temperature");
+  {
+    tn::RunScope scope(first);
+    post_calcul_name_set(0, "sigxx", "sig");
+    std::strcpy(swit_routine_stack[0], "top");
+    initialize();
+    CHECK(first.init.data_file[0] == '\0');
+    CHECK(first.init.data_file_base[0] == '\0');
+    CHECK(first.init.initialization_names[0][0] == '\0');
+    CHECK(std::strcmp(post_calcul_name(0), "") == 0);
+    CHECK(swit_routine_stack[0][0] == '\0');
+  }
+  CHECK(std::strcmp(second.init.data_file, "second.dat") == 0);
+  CHECK(std::strcmp(second.init.data_file_base, "second") == 0);
+  CHECK(std::strcmp(second.init.initialization_names[0], "condif_temperature") == 0);
+
+  // TN_PRECISION tracks the active RunScope's tn_print_precision.
+  first.init.tn_print_precision = 6;
+  second.init.tn_print_precision = 15;
+  {
+    tn::RunScope scope(first);
+    CHECK(TN_PRECISION == 6);
+    {
+      tn::RunScope nested(second);
+      CHECK(TN_PRECISION == 15);
+    }
+    CHECK(TN_PRECISION == 6);
+  }
+
+  // pri(const char *) applies check_error / check_warning per RunContext.
+  {
+    std::ostringstream capture;
+    tn::set_out_buffer(capture.rdbuf());
+    first.init.check_error = -NO;
+    first.init.check_warning = -NO;
+    {
+      tn::RunScope scope(first);
+      pri("Error suppressed");
+      pri("Warning suppressed");
+      pri("Notice kept");
+    }
+    {
+      tn::RunScope scope(second);
+      pri("Error visible");
+      pri("Warning visible");
+    }
+    tn::reset_out();
+    CHECK(capture.str() == "Notice kept\nError visible\nWarning visible\n");
+    first.init.check_error = -YES;
+    first.init.check_warning = -YES;
+  }
+
+  // Serial loop range and worker propagation of active InitState + parallel_active reset.
+  {
+    tn::RunScope scope(first);
+    static long int dof_type[MUKNWN + 1], dof_label[MUKNWN + 1];
+    std::memset(dof_type, 0, sizeof(dof_type));
+    std::memset(dof_label, 0, sizeof(dof_label));
+    first.init.ndim = 2;
+    first.init.tn_print_precision = 9;
+    db_initialize(dof_type, dof_label);
+
+    long int serial_loop[4] = {-1, -1, -1, -1};
+    long int nloop = 0, ithread = -1;
+    parallel_sys_next_of_loop(serial_loop, 2, nloop, ithread);
+    CHECK(nloop == 3 && ithread == 0);
+    CHECK(serial_loop[0] == 0 && serial_loop[1] == 1 && serial_loop[2] == 2);
+
+    const long int processors = 4;
+    db_put(OPTIONS_PROCESSORS, 0, &processors, 1);
+    static tn::InitState *expected_init = nullptr;
+    static tn::InitState *inactive_init = nullptr;
+    static std::atomic<int> worker_ok{0};
+    expected_init = &first.init;
+    inactive_init = &second.init;
+    worker_ok = 0;
+    parallel_sys_routine(+[]() {
+      auto &ini = tn::current_run().init;
+      if (&ini == expected_init && ini.parallel_active == 1 &&
+          ini.ndim == 2 && TN_PRECISION == 9 &&
+          inactive_init->parallel_active == 0) {
+        ++worker_ok;
+      }
+    });
+    CHECK(worker_ok.load() == 4);
+    CHECK(first.init.parallel_active == 0);
+
+    tn::set_error_mode(tn::error_mode::throw_exception);
+    bool threw = false;
+    try {
+      parallel_sys_routine(+[]() {
+        if (tn::current_run().init.parallel_active == 1) tn::fatal(19);
+      });
+    } catch (const tn::fatal_error &err) {
+      threw = (err.status == 19);
+    }
+    tn::set_error_mode(tn::error_mode::exit_process);
+    CHECK(threw);
+    CHECK(first.init.parallel_active == 0);
+  }
+
+  // exit_gid_error_print() documents a null-context early return via tn::active_run().
+  {
+    CHECK(tn::active_run() == nullptr);
+    tn::set_error_mode(tn::error_mode::throw_exception);
+    int pipe_fds[2] = {-1, -1};
+    int saved_err = -1;
+    if (pipe(pipe_fds) == 0) {
+      std::fflush(stderr);
+      saved_err = dup(STDERR_FILENO);
+      if (saved_err >= 0) dup2(pipe_fds[1], STDERR_FILENO);
+      close(pipe_fds[1]);
+    }
+    bool no_context_safe = true;
+    try {
+      exit_gid_error_print();
+    } catch (const tn::fatal_error &) {
+      no_context_safe = false;
+    }
+    std::fflush(stderr);
+    if (saved_err >= 0) {
+      dup2(saved_err, STDERR_FILENO);
+      close(saved_err);
+    }
+    if (pipe_fds[0] >= 0) close(pipe_fds[0]);
+    tn::set_error_mode(tn::error_mode::exit_process);
+    CHECK(no_context_safe);
+  }
+
   if (failures != 0) return 1;
   std::puts("init_state_test: passed");
   return 0;
