@@ -101,3 +101,6 @@ odd/factory/w3-team-c.md
   full gate report named in this Log yet); WC4 PENDING (no full gate report yet; ASan/UBSan run reported above);
   WC5 PASS (`database_storage.md` and README entry). No further gate report is named in the Log.
   STATUS: done
+
+- orchestrator 2026-12-22 commit d96dbd38: tester PASS on WC1, WC2, WC5; ASan/UBSan focused run clean (69 passed). Full gate `w3-team-c-f1` queued.
+  STATUS: queued for full gate
