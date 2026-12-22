@@ -31,3 +31,6 @@ odd/factory/team-c.md
 - C4: prior art with links.
 
 ## Log
+
+- coder 2026-12-22 12:21 commit 58a45848: Wrote and indexed the paper-only Python interface design. Compared subprocess and library models, documented five API use cases, source-backed P2/P3/P6 blockers, staged delivery and linked prior art. Structural checks passed for C1-C4, index and whitespace. No gate run: this unit explicitly exempts the paper-only design. Tester: independently check the source line references, integration-point/result availability and the proposed API coverage; builder: check document completeness and consistency.
+  STATUS: done
