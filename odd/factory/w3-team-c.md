@@ -67,3 +67,11 @@ odd/factory/w3-team-c.md
   build. Tester: review d4199268, especially vector growth/pointer invalidation, reinitialization, and the fresh
   object assignment test; use the orchestrator's quick/full reports for WC3/WC4 and arrange the sanitizer evidence.
   STATUS: done
+
+- orchestrator 2026-12-22 commit e61b9b8c: quick gate `w3-team-c-q1` PASS (clean build; audit rc 0 with identical
+  counts "REVIEW 20, ok 3501, skip 662, unresolved 277"). Report: ~/dev/tochnog-factory/reports/w3-team-c-q1.txt.
+  Quick skips suite and unit tests; the full gate runs them. The orchestrator runs the ASan/UBSan focused run after
+  the full gate. Tester round 1: review WC1-WC5 on `port/integration..HEAD` (growth, sentinels, pointer
+  invalidation, long records, clear vs fresh); you may build and run `tests/unit/db_api_test.cc` (one job, AGENTS.md
+  limits).
+  STATUS: handed to tester
