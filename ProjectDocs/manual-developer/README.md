@@ -13,6 +13,8 @@ page lists its own in "Differences with the Professional version".
 
 ## Architecture and design studies
 
+- [small_enums](small_enums.md) — inventory and P7 scoped-enum decisions.
+
 - [python_interface_design](python_interface_design.md) — proposed Python subprocess and in-process interfaces, use cases, port prerequisites and prior art (M14; design only).
 - [frontend_feasibility](frontend_feasibility.md) — comparison of ElmerStudio, FreeCAD FEM, PrePoMax, SALOME and an own Tochnog front end; recommended reuse boundaries and delivery stages.
 

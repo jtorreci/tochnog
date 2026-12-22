@@ -253,15 +253,21 @@ static double *edge_factor_coord( long int inod, double *current_coord )
 // 3x2 lattice (prism12 lateral face: quadratic along the tria6 edge,
 // linear in zeta) and the 8-node serendipity face (prism15 lateral face,
 // the 3x3 lattice without its centre).
-enum { FACE_NONE=0, FACE_TRIA6, FACE_QUAD9, FACE_QUAD6, FACE_QUAD8 };
+enum class PrismFace { FACE_NONE=0, FACE_TRIA6, FACE_QUAD9, FACE_QUAD6, FACE_QUAD8 };
+// P7: local face labels, not serialized; ordinals kept as before the enum class
+static_assert( static_cast<int>( PrismFace::FACE_NONE )==0 &&
+  static_cast<int>( PrismFace::FACE_TRIA6 )==1 &&
+  static_cast<int>( PrismFace::FACE_QUAD9 )==2 &&
+  static_cast<int>( PrismFace::FACE_QUAD6 )==3 &&
+  static_cast<int>( PrismFace::FACE_QUAD8 )==4, "PrismFace ordinals" );
 
-static void prism_face_shape( long int face, double s, double t,
+static void prism_face_shape( PrismFace face, double s, double t,
   double N[], double dNs[], double dNt[] )
 {
   long int i=0, j=0, k=0;
   double L[3], dL[3], M[3], dM[3];
 
-  if ( face==FACE_TRIA6 ) {
+  if ( face==PrismFace::FACE_TRIA6 ) {
     double h18[18], p18[3*18];
     prism18_shape( s, t, -1., h18, p18 );
     for ( k=0; k<6; k++ ) {
@@ -271,7 +277,7 @@ static void prism_face_shape( long int face, double s, double t,
     }
     return;
   }
-  if ( face==FACE_QUAD8 ) {
+  if ( face==PrismFace::FACE_QUAD8 ) {
     const double si[8] = { -1., 0., 1., -1., 1., -1., 0., 1. };
     const double ti[8] = { -1., -1., -1., 0., 0., 1., 1., 1. };
     for ( k=0; k<8; k++ ) {
@@ -295,7 +301,7 @@ static void prism_face_shape( long int face, double s, double t,
   }
   L[0] = 0.5*s*(s-1.); L[1] = 1.-s*s; L[2] = 0.5*s*(s+1.);
   dL[0] = s-0.5; dL[1] = -2.*s; dL[2] = s+0.5;
-  long int nj = ( face==FACE_QUAD6 ) ? 2 : 3;
+  long int nj = ( face==PrismFace::FACE_QUAD6 ) ? 2 : 3;
   if ( nj==2 ) {
     M[0] = 0.5*(1.-t); M[1] = 0.5*(1.+t);
     dM[0] = -0.5; dM[1] = 0.5;
@@ -315,7 +321,7 @@ static void prism_face_shape( long int face, double s, double t,
 // C133: the consistent integrals of quadratic_side_integrals() over one
 // prism face (7-point Dunavant rule on the tria6 face, 4x4 Gauss points
 // on the lateral faces). Same outputs as quadratic_side_integrals().
-static void prism_face_integrals( long int face, long int nnol_side,
+static void prism_face_integrals( PrismFace face, long int nnol_side,
   long int side_nodes[], double coord[], double out_vec[], double w[],
   double n[], double nvec_int[] )
 {
@@ -333,12 +339,12 @@ static void prism_face_integrals( long int face, long int nnol_side,
   long int k=0, ip=0, npt=0, idim=0;
   double N[9], dNs[9], dNt[9], acc[9*MDIM];
 
-  npt = ( face==FACE_TRIA6 ) ? 7 : 16;
+  npt = ( face==PrismFace::FACE_TRIA6 ) ? 7 : 16;
   for ( k=0; k<nnol_side; k++ ) w[k] = 0.;
   array_set( acc, 0., nnol_side*ndim );
   for ( ip=0; ip<npt; ip++ ) {
     double s=0., t=0., wt=0., a[MDIM], b[MDIM], nvec[MDIM], jac=0.;
-    if ( face==FACE_TRIA6 ) {
+    if ( face==PrismFace::FACE_TRIA6 ) {
       s = tpt[ip][0]; t = tpt[ip][1]; wt = twt[ip];
     }
     else {
@@ -563,15 +569,15 @@ static long int border_nodes_prism15_quad[] = {
 
 // C133: face kind of side table 'sides' (FACE_NONE for
 // the elements without quadratic prism faces)
-static long int prism_face_kind( long int *sides )
+static PrismFace prism_face_kind( long int *sides )
 {
-  if ( ndim!=3 ) return FACE_NONE;
+  if ( ndim!=3 ) return PrismFace::FACE_NONE;
   if ( sides==border_nodes_prism18_tria || sides==border_nodes_prism12_tria ||
-       sides==border_nodes_prism15_tria ) return FACE_TRIA6;
-  if ( sides==border_nodes_prism18_quad ) return FACE_QUAD9;
-  if ( sides==border_nodes_prism12_quad ) return FACE_QUAD6;
-  if ( sides==border_nodes_prism15_quad ) return FACE_QUAD8;
-  return FACE_NONE;
+       sides==border_nodes_prism15_tria ) return PrismFace::FACE_TRIA6;
+  if ( sides==border_nodes_prism18_quad ) return PrismFace::FACE_QUAD9;
+  if ( sides==border_nodes_prism12_quad ) return PrismFace::FACE_QUAD6;
+  if ( sides==border_nodes_prism15_quad ) return PrismFace::FACE_QUAD8;
+  return PrismFace::FACE_NONE;
 }
 
 static long int border_nodes_tet4[] =  {
@@ -1167,7 +1173,7 @@ void area( long int element, long int name,
                   weight[1] = 1./3.;
                   weight[2] = 1./3.;
                 }
-                else if ( prism_face_kind( sides )!=FACE_NONE ) {
+                else if ( prism_face_kind( sides )!=PrismFace::FACE_NONE ) {
                   // C133: prism15 / prism18 / prism12 faces, integrated
                   // consistently by prism_face_integrals() below
                   ar = 1.;
@@ -1208,8 +1214,8 @@ void area( long int element, long int name,
               if ( ndim>1 ) {
                 double out_dir[MDIM];
                 array_move( normal, out_dir, ndim );
-                long int face = prism_face_kind( sides );
-                if ( face!=FACE_NONE ) {
+                PrismFace face = prism_face_kind( sides );
+                if ( face!=PrismFace::FACE_NONE ) {
                   // C133: the chord normal of the first three side nodes
                   // is degenerate (a corner and its mid node lie on one
                   // line): orient by the element centre instead
@@ -2541,8 +2547,8 @@ static void element_normal_side_weights( long int kind, long int nnol_side,
       // quadratic prism faces (C133): tria6 with the 7-point Dunavant
       // rule (area coordinates, weights sum 1/2), 3 x 2 and 8-node
       // serendipity faces with 4 x 4 Gauss points
-    long int face = ( kind==4 ) ? FACE_TRIA6 :
-      ( kind==6 ) ? FACE_QUAD6 : FACE_QUAD8;
+    PrismFace face = ( kind==4 ) ? PrismFace::FACE_TRIA6 :
+      ( kind==6 ) ? PrismFace::FACE_QUAD6 : PrismFace::FACE_QUAD8;
     double s15 = sqrt( 15. );
     double ta = (6.+s15)/21., tb = (9.-2.*s15)/21.;
     double tc = (6.-s15)/21., td = (9.+2.*s15)/21.;

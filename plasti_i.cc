@@ -185,10 +185,13 @@ struct F_euler_errorc : Forw_eul_substep {
 	void calc_substeps();
 };
 
-enum Tskh_mode {
+enum class Tskh_mode {
 	tskh_std,
 	tskh_genai,	
 };
+// P7: local mode labels, not serialized; ordinals kept as before the enum class
+static_assert( static_cast<int>( Tskh_mode::tskh_std )==0 &&
+	static_cast<int>( Tskh_mode::tskh_genai )==1, "Tskh_mode ordinals" );
 
 struct Camclay_incremental : Plasti_rule {					
 	Camclay_incremental () : Plasti_rule() {}; 
@@ -225,8 +228,8 @@ static thread_local vector<Count*> countv;
 static thread_local Integration_scheme ischem;
 
 static thread_local Camclay_incremental camclay_incr;
-static thread_local Tskh_general_plasti tskh_ai_pl(tskh_genai);
-static thread_local Tskh_general_plasti tskh_std_pl(tskh_std);
+static thread_local Tskh_general_plasti tskh_ai_pl(Tskh_mode::tskh_genai);
+static thread_local Tskh_general_plasti tskh_std_pl(Tskh_mode::tskh_std);
 
 //accesible for everyone in this file
 static thread_local Variable vari;
@@ -1008,7 +1011,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 		//exit_tn( -YES );
 	}
 
-	if(mode==tskh_std) {
+	if(mode==Tskh_mode::tskh_std) {
 		r_m=1;
 		r_mfl=1;
 		m_flow_K0=m_cmp;
@@ -1021,7 +1024,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	array_subtract(geo_sig, sig_b, sig_sigb, 9);
 	array_subtract(geo_sig, sig_a, sig_siga, 9);
 	
-	if(mode==tskh_genai) {
+	if(mode==Tskh_mode::tskh_genai) {
 		r_mfl=m_cmp/m_flow_K0;
 		// In 2D y axis is vertical
 		// in 3D z axis is vertical
