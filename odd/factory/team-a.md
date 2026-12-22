@@ -37,6 +37,7 @@ so_superlu*.cc
 scripts/build_safe.sh (include paths and file lists only)
 makefile*
 Makefile*
+scripts/audit_db_buffers.py (constant parsing only)
 ProjectDocs/manual-developer/source_layout.md
 ProjectDocs/manual-developer/README.md
 odd/factory/team-a.md
@@ -55,3 +56,14 @@ odd/factory/team-a.md
   constexpr constants, source_layout.md) but ended its run while its quick gate was still waiting for the build lock,
   so there is no coder gate report and no coder log entry. The tester runs the quick gate on the head.
   STATUS: handed to tester
+- orchestrator 2026-12-22 commit (this entry): quick gate FAIL at the audit on `6cab41a8` (report
+  `~/dev/tochnog-factory/reports/team-a-q1.txt`, log `~/dev/tochnog-factory/work/team-a-q1/audit.log`). The build
+  passed. `scripts/audit_db_buffers.py` evaluates `DATA_ITEM_SIZE` (and other constants) from `#define` lines in
+  `tochnog.h`; after the `constexpr` change it gets None and crashes at line 360 (`TypeError: '<' not supported
+  between instances of 'int' and 'NoneType'`). Round 2 for the coder: teach the script to read the
+  `constexpr long int NAME = value;` (and `constexpr double`) definitions as well as `#define`, keep its verdicts
+  unchanged (it must still exit 0 on this tree and report the same counts as on `c-freeze-2026-12-22`: "verdicts:
+  REVIEW 20, ok 3501, skip 662, unresolved 277"), and note it in `source_layout.md`. The surface
+  `scripts/audit_db_buffers.py (constant parsing only)` is added for this. Also add the coder log entry that round 1
+  missed.
+  STATUS: handed to coder (round 2)
