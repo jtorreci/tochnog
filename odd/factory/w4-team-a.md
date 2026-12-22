@@ -116,3 +116,12 @@ odd/factory/w4-team-a.md
 
 - coder 2026-12-22 19:10 commit pending: Moved database and parser state into RunContext, removed static database bindings, installed RunScope in affected existing unit sources, added the fresh-context unit source, and documented the CLI/throw-mode lifetime boundary. Permitted g++ -std=gnu++17 -fsyntax-only checks succeeded for database.cc, initia.cc, run_context.cc, input.cc, range.cc and all eight changed/new unit sources; git diff --check succeeded and changed sources remain ASCII. No gate report is named; no unit tests, audit, builds, or gates were run. Independent verification worker was unavailable. Tester: inspect context lifetime, parser ownership, nested scopes and defaults, then base verdict on the orchestrator gate report.
   STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w4-team-a-q1` PASS on 1cee9c67 (clean build; audit rc 0). Report:
+  ~/dev/tochnog-factory/reports/w4-team-a-q1.txt. Audit counts changed by one: `array_* 1636 -> 1635`, `ok 3501 -> 3500`
+  (REVIEW 20, skip 662, unresolved 277 unchanged); WA4 asks for unchanged counts, so the tester must find the removed
+  `array_*` call and say whether its removal is behaviour-neutral. Quick skips suite and unit tests; the full gate
+  runs them. Tester round 1: review WA1-WA5 on `port/integration..HEAD`; you may compile and run the unit tests
+  against the gate objects in ~/dev/tochnog-factory/work/w4-team-a-q1/src as scripts/unit_tests.sh does (one job,
+  AGENTS.md limits, scratch under ~/dev/tochnog-factory/scratch/w4-team-a).
+  STATUS: handed to tester
