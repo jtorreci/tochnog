@@ -2969,303 +2969,303 @@ artifact of the parsing order.
 | keyword `-quad8` registered (enum + name, no type — element value only) | parse of the 3 .dat (previously PARSE); no element table: mesh_convert_quad8 converts before any assembly |
 | mesh_convert_quad8 (mesh.cc) | corpus→GNU permutation verified in GNU vs Pro .dbs (elasti6 and interface_bar3_quad8): `quad9 = {q8[1],q8[5],q8[2],q8[6],C,q8[7],q8[3],q8[8],q8[4]}` with C = average of the 4 corners; new node copies the NODE-class records of corner 1 |
 | hook in step_start ALL steps | GOTCHA: `control_mesh_convert` at index 10 < timestep 20 creates an intermediate step (task==NO) whose step_close evaluates post_point against the raw quad8 → assert point_el (not native). Running it in every step_start is idempotent and covers that step. Order: quad8 → extrude → interface_convert |
-| interface_convert bar3→quad6 | interface_bar3_quad8 rc=0: lado 1 = nodos del bar3 {6,7,8}, duplicados al bloque +normal, reconexión por TODOS los nodos del lado 1 + test de centroide (el bloque −normal conserva 6,7,8) |
-| quad8 en grupo de interfaz NO convertido | CERRADO 2026-09-04 (lote 3D L3+L4): la cara quad8 3D es un elemento facial y la convierte interface_convert → hex18 (interface_quad8_hex20 rc=0) |
-| blast radius familia | bar2_quad4/quad4_hex8/many/tria3_prism6/bar2_hex8/interface1-15/patch1/conspr1-7 rc=0 (solo interface3 PARSE hex18, interface11 familia mesh_interface_triangle y interface13 descarte Pro — preexistentes); force7/8 rc=0; suite build_safe 16/16 |
-| corpus | **153 → 156 PASS / 199 RUNFAIL / 8 PARSE** (quad8, elasti6, interface_bar3_quad8; diff per-test contra el run de HEAD: 4 cambios RUNFAIL→PASS = los 3 nuevos + ground19_water_under_dam FLAKY por timeout 45 s del corpus — PASS en bicg14c/HEAD3aa9b49 y en este run; 0 regresiones) |
+| interface_convert bar3→quad6 | interface_bar3_quad8 rc=0: side 1 = nodes of the bar3 {6,7,8}, duplicated to the +normal block, reconnection via ALL nodes of side 1 + centroid test (the −normal block keeps 6,7,8) |
+| quad8 in interface group NOT converted | CLOSED 2026-09-04 (3D batch L3+L4): the 3D quad8 face is a facial element and interface_convert converts it → hex18 (interface_quad8_hex20 rc=0) |
+| family blast radius | bar2_quad4/quad4_hex8/many/tria3_prism6/bar2_hex8/interface1-15/patch1/conspr1-7 rc=0 (only interface3 PARSE hex18, interface11 family mesh_interface_triangle and interface13 Pro discard — pre-existing); force7/8 rc=0; suite build_safe 16/16 |
+| corpus | **153 → 156 PASS / 199 RUNFAIL / 8 PARSE** (quad8, elasti6, interface_bar3_quad8; per-test diff against the HEAD run: 4 changes RUNFAIL→PASS = the 3 new ones + ground19_water_under_dam FLAKY by 45 s corpus timeout — PASS in bicg14c/HEAD3aa9b49 and in this run; 0 regressions) |
 
-**Pendientes**:
-- CERRADO 2026-09-04 (lote 3D L3+L4, fila del registro): `-hex20` → hex27 (mesh_convert_hex20) y la cara `-quad8` de interfaz 3D → hex18 (interface_convert). interface_quad8_hex20 rc=0.
-- Familia `post_*_summed` del post_global del Pro (bounda/element/node/...) no implementada (solo post_force_edge_summed, on-demand).
-- NOTA de convergencia (verificada contra .dbs del Pro): el Pro crea los duplicados de interfaz con coordenadas COINCIDENTES y los asigna al bloque −normal; el GNU los desplaza 0.01 al bloque +normal. Física de penalización por pares equivalente (targets rc=0, valores ~1e-7); difiere solo el layout de numeración del .dbs.
+**Pending**:
+- CLOSED 2026-09-04 (3D batch L3+L4, row of the log): `-hex20` → hex27 (mesh_convert_hex20) and the `-quad8` face of a 3D interface → hex18 (interface_convert). interface_quad8_hex20 rc=0.
+- Family `post_*_summed` of the Pro post_global (bounda/element/node/...) not implemented (only post_force_edge_summed, on-demand).
+- CONVERGENCE NOTE (verified against the Pro .dbs): the Pro creates the interface duplicates with COINCIDENT coordinates and assigns them to the −normal block; the GNU shifts them 0.01 to the +normal block. Pairwise penalty physics equivalent (targets rc=0, values ~1e-7); only the numbering layout of the .dbs differs.
 
-### PILOTO PARALELO 2026-09-07 — 4 developers en worktrees aislados, integrados por el orquestador (rama documentation-improvement)
+### PARALLEL PILOT 2026-09-07 — 4 developers in isolated worktrees, integrated by the orchestrator (documentation-improvement branch)
 
-**Método**: 4 worktrees (`/tmp/opencode/tn-dev-{a,b,c,d}`) sobre ramas propias desde bd80648, propiedad de archivos disjunta por developer, appends de enums SOLO antes de LAST_DUMMY, registro de keywords en database.cc append-only, docs en archivos propios (índices/SEGUIMIENTO integrados por el orquestador). Integración secuencial por merge con resolución manual del único conflicto esperado (append de enums A+B antes de LAST_DUMMY). Compilación integrada + suite 16/16 OK.
+**Method**: 4 worktrees (`/tmp/opencode/tn-dev-{a,b,c,d}`) on their own branches from bd80648, disjoint file ownership per developer, enum appends ONLY before LAST_DUMMY, keyword registration in database.cc append-only, docs in their own files (indexes/SEGUIMIENTO integrated by the orchestrator). Sequential integration by merge with manual resolution of the only expected conflict (A+B enum append before LAST_DUMMY). Integrated compilation + suite 16/16 OK.
 
-| Resultado | Rama | Tests |
+| Result | Branch | Tests |
 |---|---|---|
-| **prism15 rc=0** (+1) | dev/b-prism15 (443fdcd+e9b9d73) | elemento PRISM15 completo: formas serendipity 15-nodo + integración 3×7 medida del Pro + point_el. corpus: prism15 RUNFAIL→PASS. |
-| **hypo1 rc=0, hypo2 mejorado** (+1) | dev/c-hypo-kernel (32cb40c+d2b910e) | calibración wolfersdorff: tolerancia substepping 1%→2% (medida del Pro) + clamp ρ≤1. corpus: hypo1 RUNFAIL→PASS. |
-| **reset1 rc=0, ground11 avanzado** (+1) | dev/d-ground8-mech (64e43d2+741a490+1ae997c) | reset combina constante+espaciales (6.350); dependency -to_pres como post item; presión mecánica sin nivel = p_total. corpus: reset1 RUNFAIL→PASS; ground11 corre el transitorio completo (rc=0 pendiente por gap constitutivo de re-mojado). |
-| **interface11: estructura ✓, física bloqueada** (0) | dev/a-interface11 (3408f6a+b55d9b3) | generate_interface_triangle() completa y verificada elemento-a-elemento vs .dbs del Pro. Blocker NUEVO destapado: bug PREEXISTENTE de la interfaz triangular 3D (σ −24 vs −1.0 con prism6; hex8 exacto; también afecta a interface_tria3_prism6 que pasa por tolerancia de volumen). Sprint de continuación sobre interface.cc. |
+| **prism15 rc=0** (+1) | dev/b-prism15 (443fdcd+e9b9d73) | complete PRISM15 element: 15-nodo serendipity shapes + 3×7 integration measured from the Pro + point_el. corpus: prism15 RUNFAIL→PASS. |
+| **hypo1 rc=0, hypo2 improved** (+1) | dev/c-hypo-kernel (32cb40c+d2b910e) | wolfersdorff calibration: substepping tolerance 1%→2% (measured from the Pro) + clamp ρ≤1. corpus: hypo1 RUNFAIL→PASS. |
+| **reset1 rc=0, ground11 advanced** (+1) | dev/d-ground8-mech (64e43d2+741a490+1ae997c) | reset combines constant+spatial (6.350); dependency -to_pres as post item; mechanical pressure with no level = p_total. corpus: reset1 RUNFAIL→PASS; ground11 runs the full transient (rc=0 pending due to constitutive re-wetting gap). |
+| **interface11: structure ✓, physics blocked** (0) | dev/a-interface11 (3408f6a+b55d9b3) | generate_interface_triangle() complete and verified element-by-element vs the Pro .dbs. NEW blocker uncovered: PRE-EXISTING bug in the 3D triangular interface (σ −24 vs −1.0 with prism6; hex8 exact; also affects interface_tria3_prism6 which passes by volume tolerance). Continuation sprint on interface.cc. |
 
-**Corpus esperado integrado: 196 → 199 PASS** (prism15, hypo1, reset1; verificación con run completo pendiente en el registro del orquestador).
+**Expected integrated corpus: 196 → 199 PASS** (prism15, hypo1, reset1; full-run verification pending in the orchestrator's log).
 
-### SPRINT INTERFAZ TRIANGULAR 3D (2026-09-07) — el bug era del sólido prism6 (rama dev/iface-tri3d, d092a89+e2eeece)
+### 3D TRIANGULAR INTERFACE SPRINT (2026-09-07) — the bug was in the prism6 solid (dev/iface-tri3d branch, d092a89+e2eeece)
 
-**Causa raíz**: interface11 daba σ(el4) −13.74 vs −1.0 no por la interfaz sino por el ELEMENTO SÓLIDO `-prism6`: la rama PRISM6 de pol() (polynom.cc) usaba 6 pesos de 0.25 (suma 1.5) y `volume = weight*8*detj` (rama del hex8) sobre una celda de referencia de volumen 0.5 → TODA integral de volumen ×24. La interfaz de espesor cero (consistente) tenía que equilibrar un sólido que pedía 24× → σ_iface −24 (−13.74 en interface11). Nunca se detectó: los tests de cuñas usan campos prescritos (σ = C·B·u, no ejercita la integral de volumen) o gravedad pura (K y gravedad se cancelan en u).
+**Root cause**: interface11 gave σ(el4) −13.74 vs −1.0 not because of the interface but because of the SOLID ELEMENT `-prism6`: the PRISM6 branch of pol() (polynom.cc) used 6 weights of 0.25 (sum 1.5) and `volume = weight*8*detj` (hex8 branch) over a reference cell of volume 0.5 → EVERY volume integral ×24. The zero-thickness (consistent) interface had to balance a solid asking for 24× → σ_iface −24 (−13.74 in interface11). Never detected: wedge tests use prescribed fields (σ = C·B·u, does not exercise the volume integral) or pure gravity (K and gravity cancel in u).
 
-**Fix** (polynom.cc): regla triángulo grado-2 (1/6) × Gauss-2 en zeta = 6 puntos de peso 1/12, `volume = weight*detj` (layout del Pro medido de element_intpnt_coord: zeta 0.2113/0.7887). Resultados: caso mínimo 2 cuñas+interfaz σ −24 → **−1.00000008** (Pro −1.0); interface11 rc=0 (el4 −1.00000008 vs Pro −0.99999954). Blast-radius familia 29/29 rc=0. **Corpus: 199 → 200 PASS / 0 regresiones** (los 5 SEGV mpc8/9/post7/force16/17 preexistentes, verificados contra HEAD puro).
+**Fix** (polynom.cc): degree-2 triangle rule (1/6) × Gauss-2 in zeta = 6 points of weight 1/12, `volume = weight*detj` (layout of the Pro measured from element_intpnt_coord: zeta 0.2113/0.7887). Results: minimal case 2 wedges+interface σ −24 → **−1.00000008** (Pro −1.0); interface11 rc=0 (el4 −1.00000008 vs Pro −0.99999954). Family blast radius 29/29 rc=0. **Corpus: 199 → 200 PASS / 0 regressions** (the 5 pre-existing SEGV mpc8/9/post7/force16/17, verified against pure HEAD).
 
-**Descubrimiento adicional**: interface_tria3_prism6 tiene un bug latente SEPARADO (prismas de interfaz convertidos: reparto 1/6-1/3-1/3-1/6 vs consistente 1/4 por nodo + inversión de signo de la conversión; rc=0 solo por target de volumen) — PENDIENTE documentado (conversión tria3→prism6).
+**Additional discovery**: interface_tria3_prism6 has a SEPARATE latent bug (converted interface prisms: 1/6-1/3-1/3-1/6 distribution vs consistent 1/4 per node + conversion sign inversion; rc=0 only by volume target) — documented PENDING (tria3→prism6 conversion).
 
-### SPRINT BUG LATENTE interface_tria3_prism6 (2026-09-07) — rama dev/iface-tria3-prism6, 634eb72+4e7aa68
+### LATENT BUG SPRINT interface_tria3_prism6 (2026-09-07) — dev/iface-tria3-prism6 branch, 634eb72+4e7aa68
 
-**Causa**: dos defectos en interface_convert(): (A) las copias del lado 2 se desplazaban 0.01 a lo largo de +n → el flip geométrico 3D invertía la normal y la compresión se reportaba POSITIVA en TODA la familia convertida (tria3_prism6 +1.51, quad4_hex8/bar2_hex8/quad8_hex20 +1.005 vs Pro −1.0; la 2D no — su orientación es el heurístico de numeración); (B) cada tria3 de un quad triangulado se convertía independientemente → los nodos de la diagonal recibían una segunda copia en el bloque equivocado y el sistema convergía al reparto 1/6-1/3-1/3-1/6 en vez del consistente 1/4.
+**Cause**: two defects in interface_convert(): (A) copies of side 2 were shifted 0.01 along +n → the 3D geometric flip inverted the normal and compression was reported POSITIVE in the ENTIRE converted family (tria3_prism6 +1.51, quad4_hex8/bar2_hex8/quad8_hex20 +1.005 vs Pro −1.0; not 2D — its orientation is the numbering heuristic); (B) each tria3 of a triangulated quad was converted independently → the diagonal nodes received a second copy in the wrong block and the system converged to the 1/6-1/3-1/3-1/6 distribution instead of the consistent 1/4.
 
-**Fix**: copias lado-2 COINCIDENTES (cero espesor, shift=0, las 5 ramas incl. quad8→hex18 — el Pro es cero-espesor en toda la familia, verificado en sus .dbs 2D/3D); bookkeeping de pares por nodo (cada nodo de interfaz duplicado UNA vez); lado-1 = bloque del elemento de volumen de MENOR numeración que comparte la cara; cara lado-1 ordenada CCW alrededor de la normal bloque-a-bloque. Resultados: σ interfaz −1.00000008 vs Pro −0.99999936 con el MISMO layout por-IP (−1.5/−0.75/−0.75, emergente de pares de esquina kn/6 vs diagonal kn/3); fuerzas nodales exactamente 1/4 por nodo; records byte-idénticos al Pro en quad4_hex8_many. Familia 29/29 rc=0. **Corpus: 200 PASS sin cambios (el test ya pasaba por tolerancia de volumen; ahora la física de interfaz es correcta), 0 regresiones.**
+**Fix**: side-2 copies COINCIDENT (zero thickness, shift=0, all 5 branches incl. quad8→hex18 — the Pro is zero-thickness in the whole family, verified in its 2D/3D .dbs); pairwise bookkeeping per node (each interface node duplicated ONCE); side 1 = block of the LOWEST-numbered volume element sharing the face; side-1 face ordered CCW around the block-to-block normal. Results: σ interface −1.00000008 vs Pro −0.99999936 with the SAME per-IP layout (−1.5/−0.75/−0.75, emerging from corner pairs kn/6 vs diagonal kn/3); nodal forces exactly 1/4 per node; records byte-identical to the Pro in quad4_hex8_many. Family 29/29 rc=0. **Corpus: 200 PASS unchanged (the test already passed by volume tolerance; now the interface physics is correct), 0 regressions.**
 
-### PAQUETE PARALELO 2 (2026-09-07) — 3 worktrees: SEGV + ground11 densidad + singletons force — integrado por el orquestador
+### PARALLEL PACKAGE 2 (2026-09-07) — 3 worktrees: SEGV + ground11 density + force singletons — integrated by the orchestrator
 
-**DEV-1 (dev/segv, 3815012+3e64852)** — los 5 SEGV del corpus (force16/17, mpc8/9, post7) compartían UNA causa: msf_element_rule() dejaba nper[1]/nper[2] SIN INICIALIZAR para ndim=1 → basura de pila → npoint_ip multiplicaba por basura → el bucle sig_ip desbordaba el array de pila en post_element_force_calculate (calcul_force.cc:2396). Fix: nper[0..2]=1, bar2 default MINIMAL 1 punto (igual que pol()/delete.cc), rama dedicada ndim==1 (N = σ·A, sección interior = fuerza axial del elemento restringido adyacente, NO la suma que se cancela). Resultado: mpc8 y post7 rc=0 (0.5±1e-8 y 4 targets); force16 (gap σ staggered dinámico), force17 (_force/_inertia parse-only), mpc9 (tie explícito value-constrained) quedan RUNFAIL con causa clara. **Corpus: 0 SEGV** (203 PASS).
+**DEV-1 (dev/segv, 3815012+3e64852)** — the 5 corpus SEGVs (force16/17, mpc8/9, post7) shared ONE cause: msf_element_rule() left nper[1]/nper[2] UNINITIALIZED for ndim=1 → stack garbage → npoint_ip multiplied by garbage → the sig_ip loop overflowed the stack array in post_element_force_calculate (calcul_force.cc:2396). Fix: nper[0..2]=1, bar2 default MINIMAL 1 point (same as pol()/delete.cc), dedicated ndim==1 branch (N = σ·A, interior section = axial force of the adjacent constrained element, NOT the cancelling sum). Result: mpc8 and post7 rc=0 (0.5±1e-8 and 4 targets); force16 (staggered dynamic σ gap), force17 (_force/_inertia parse-only), mpc9 (explicit value-constrained tie) remain RUNFAIL with a clear cause. **Corpus: 0 SEGV** (203 PASS).
 
-**DEV-2 (dev/g11, a69c0c9)** — ground11: el gap NO era colapso por succión (el manual Pro no tiene modelo de succión; la variante ph falla igual). Causa real: densidad DRY/WET (manual 6.641) — el GNU usaba ρ_wet en la zona drenada porque NODE_PHREATICLEVEL solo lo escribe phreaticlevel_bounda. Fix en get_materi_density: wet ⟺ promedio por elemento de groundflow_phreatic_coord < 0. Resultado: ground4 rc=0 (bonus), campos σ′ de ground11 calzan con el Pro en 0.3%. Residual rc=1: gap de camino del acoplamiento columna-multielemento (work unit hypo/acoplamiento documentado). validation_2 diagnosticado: necesita control_timestep_iterations ≥4 (sub-iteración del punto fijo), no es física.
+**DEV-2 (dev/g11, a69c0c9)** — ground11: the gap was NOT suction collapse (the Pro manual has no suction model; the ph variant fails the same). Real cause: DRY/WET density (manual 6.641) — the GNU used ρ_wet in the drained zone because NODE_PHREATICLEVEL is only written by phreaticlevel_bounda. Fix in get_materi_density: wet ⟺ per-element average of groundflow_phreatic_coord < 0. Result: ground4 rc=0 (bonus), ground11 σ′ fields match the Pro within 0.3%. Residual rc=1: path gap of the column-multielement coupling (documented hypo/coupling work unit). validation_2 diagnosed: needs control_timestep_iterations ≥4 (fixed-point sub-iteration), not physics.
 
-**DEV-3 (dev/sing, 5c3c4e8)** — force5 y force6 rc=0: el layout Pro de force_element_edge_water es SWITCH -yes (hidrostática automática), no 4 doubles; y fix de un bug ESTRUCTURAL: las restricciones _element/_element_group/_element_side de TODA la familia force_edge estaban anidadas en la rama condif de area.cc → código muerto (por eso las cargas inward se cancelaban). direct5 (mecánica mixta 1D axisimétrica), direct8 (cinemática -updated a γ=1, la pared SÍ funciona — A/B discriminante) y excavate1 (familia groundflow: change_dataitem -use + marker -groundflow) quedan RUNFAIL con blocker documentado.
+**DEV-3 (dev/sing, 5c3c4e8)** — force5 and force6 rc=0: the Pro layout of force_element_edge_water is SWITCH -yes (automatic hydrostatics), not 4 doubles; and fix of a STRUCTURAL bug: the _element/_element_group/_element_side restrictions of the ENTIRE force_edge family were nested in the condif branch of area.cc → dead code (that is why the inward loads cancelled). direct5 (1D axisymmetric mixed mechanics), direct8 (kinematics -updated to γ=1, the wall DOES work — discriminating A/B) and excavate1 (groundflow family: change_dataitem -use + marker -groundflow) remain RUNFAIL with documented blocker.
 
-**Corpus esperado integrado: ~205 PASS / 0 SEGV** (mpc8, post7, ground4, force5, force6 nuevos; verificación completa en el registro del orquestador).
+**Expected integrated corpus: ~205 PASS / 0 SEGV** (mpc8, post7, ground4, force5, force6 new; full verification in the orchestrator's log).
 
-### PAQUETE PARALELO 3 (2026-09-07) — 3 worktrees: hallazgos warnings + -veln + groundflow excavate — integrado por el orquestador
+### PARALLEL PACKAGE 3 (2026-09-07) — 3 worktrees: warnings findings + -veln + groundflow excavate — integrated by the orchestrator
 
-**DEV-1 (dev/find, 01b9fd5+069e207)** — los 4 bugs de warnings_cleanup §3 CORREGIDOS (audit 300→0): (1) hypoplas.cc VLA no-local estaba ACTIVO (buffer heap length_nei; probe hypo+softvar aborta sin fix, rc=0 con fix; el layout NONLOCAL_ELEMENT_INFO con flag en length_nei-2 decidía el tamaño — resto de 2016); (2) masin_visco.c:520 norm_tr_hypo_Dsom_rot=0.0 en dirección LD degenerada (límite wyfact=1→acorrwy=0, anula la corrección direccional); (3) sanisand.c:937 Kpm1=one/Kp en error=3 (el guard del llamador lo detecta y aborta limpio) + drift_corr_DM chequea error==3; (4) plasti.cc:1106 test9=task==GET_FLOW_RULE. Verificado: hypo12 byte-idéntico, corpus neutro, suite 16/16.
+**DEV-1 (dev/find, 01b9fd5+069e207)** — the 4 bugs of warnings_cleanup §3 FIXED (audit 300→0): (1) hypoplas.cc non-local VLA was ACTIVE (heap buffer length_nei; probe hypo+softvar aborts without fix, rc=0 with fix; the NONLOCAL_ELEMENT_INFO layout with flag in length_nei-2 decided the size — leftover from 2016); (2) masin_visco.c:520 norm_tr_hypo_Dsom_rot=0.0 in the degenerate LD direction (limit wyfact=1→acorrwy=0, cancels the directional correction); (3) sanisand.c:937 Kpm1=one/Kp in error=3 (the caller's guard detects it and aborts cleanly) + drift_corr_DM checks error==3; (4) plasti.cc:1106 test9=task==GET_FLOW_RULE. Verified: hypo12 byte-identical, corpus neutral, suite 16/16.
 
-**DEV-2 (dev/veln, f244ac5)** — `-veln` (validation_8): semántica del Pro deducida por medición (aristas a ±0.1/0.5/2/−1.5/−2 + pared vertical): normal = primer match de geometry() en orden del set (esquinas → primera entidad); un mpc_node_number por nodo (esclavo = primer eje de velocidad con normal≠0, maestros = ejes restantes, factor = −n_master/n_slave; componentes cero omitidos: pared horizontal → vely atada a 0); mpc_from_bounda; ties libres con ELIMINACIÓN ENERGÉTICA dentro del solve (no value-constrained — divergen en staggered u-σ). validation_8 rc=0 con los 50 records mpc IDÉNTICOS uno a uno al Pro (corre ~2:45 → en el slot de 45 s del corpus queda RUNFAIL por timeout; con -matrix_lapack ~2:03). Blast-radius corpus idéntico (206 PASS), suite 16/16.
+**DEV-2 (dev/veln, f244ac5)** — `-veln` (validation_8): Pro semantics deduced by measurement (edges at ±0.1/0.5/2/−1.5/−2 + vertical wall): normal = first match of geometry() in set order (corners → first entity); one mpc_node_number per node (slave = first velocity axis with normal≠0, masters = remaining axes, factor = −n_master/n_slave; zero components omitted: horizontal wall → vely tied to 0); mpc_from_bounda; free ties with ENERGETIC ELIMINATION inside the solve (not value-constrained — they diverge in staggered u-σ). validation_8 rc=0 with the 50 mpc records IDENTICAL one by one to the Pro (takes ~2:45 → in the corpus 45 s slot it stays RUNFAIL by timeout; with -matrix_lapack ~2:03). Corpus blast radius identical (206 PASS), suite 16/16.
 
-**DEV-3 (dev/excv, c4c50f8+d8d4f3f)** — excavate1/groundflow: (a) change_dataitem variable con operat al final (era fixed 4; el apply itera las posiciones intermedias; nivel final idéntico al .dbs del Pro); (b) 3 gates de check.cc que exigían groundflow_pressure pasan a check_unknown_atleastone(materi_stress, groundflow_pressure) — modelos mecánica-pura con presión estática (6.573); (c) groundflow_phreatic_level_static CONSUMIDO: phreatic_coord materializa total=static=ρg(z_level−z) sin dof y calcul.cc registra/evalúa los monitores -total/-static/-dynamic_pressure. **ground18 rc=0** (to_pres −500 exacto). excavate1: cargas de agua end-to-end IDÉNTICAS al Pro (Σ post_force_edge_water_summed = (−5,−10)) pero el target rc=1 por el pozo del slow-delete de control_mesh_delete_geometry (misma familia delete2/3, delete.cc — fuera del alcance).
+**DEV-3 (dev/excv, c4c50f8+d8d4f3f)** — excavate1/groundflow: (a) change_dataitem variable with operat at the end (was fixed 4; the apply iterates the intermediate positions; final level identical to the Pro .dbs); (b) 3 check.cc gates that demanded groundflow_pressure now require check_unknown_atleastone(materi_stress, groundflow_pressure) — pure-mechanics models with static pressure (6.573); (c) groundflow_phreatic_level_static CONSUMED: phreatic_coord materializes total=static=ρg(z_level−z) with no dof and calcul.cc registers/evaluates the monitors -total/-static/-dynamic_pressure. **ground18 rc=0** (to_pres −500 exact). excavate1: water loads end-to-end IDENTICAL to the Pro (Σ post_force_edge_water_summed = (−5,−10)) but the target rc=1 due to the slow-delete well of control_mesh_delete_geometry (same family delete2/3, delete.cc — out of scope).
 
-**Corpus esperado integrado: ~207 PASS** (ground18 nuevo; validation_8 rc=0 standalone pero timeout en el corpus; verificación completa en el registro del orquestador).
+**Expected integrated corpus: ~207 PASS** (ground18 new; validation_8 rc=0 standalone but timeout in the corpus; full verification in the orchestrator's log).
     
-    ### SPRINT PARALELO 4-DEV (2026-09-08) — incremental_driver + dynamic + masin + force/mpc — corpus 207 → 217 PASS (59.8%), 0 SEGV
+    ### PARALLEL 4-DEV SPRINT (2026-09-08) — incremental_driver + dynamic + masin + force/mpc — corpus 207 → 217 PASS (59.8%), 0 SEGV
     
-    **Método**: 4 developers en worktrees aislados (/tmp/opencode/tn-dev-{incdrv,dyn,hypok,fmpc}) sobre 19e995a, propiedad de archivos disjunta, enums append-only antes de LAST_DUMMY, HANDOFF.md + commits incrementales (protocolo anti-kill tras 2 tandas muertas por cap de 20 min del modo task — config subagents.json timeout 4 h). Modelo worker: zai/glm-5.3-flash (kimi k3 descartado: auth inestable; ver preferencia routing). Integración por orquestador: merges 52bf8e8 (fmpc), 5127fe7 (hypok), 4940322 (dyn), d4afe0e (incdrv) + fix ca71c99. NOTA de medición: tras relinkear en NAS/CIFS, los 2 primeros corpus corrieron el binario VIEJO cacheado (206 idéntico); validar el binario ejecutado o correr con logging rc por test.
+    **Method**: 4 developers in isolated worktrees (/tmp/opencode/tn-dev-{incdrv,dyn,hypok,fmpc}) from 19e995a, disjoint file ownership, append-only enums before LAST_DUMMY, HANDOFF.md + incremental commits (anti-kill protocol after 2 batches killed by the 20 min task-mode cap — subagents.json timeout 4 h). Worker model: zai/glm-5.3-flash (kimi k3 discarded: unstable auth; see routing preference). Orchestrator integration: merges 52bf8e8 (fmpc), 5127fe7 (hypok), 4940322 (dyn), d4afe0e (incdrv) + fix ca71c99. MEASUREMENT NOTE: after relinking on NAS/CIFS, the first 2 corpus runs ran the OLD cached binary (206 identical); validate the executed binary or run with per-test rc logging.
     
-    | Línea | Rama | Resultado |
+    | Line | Branch | Result |
     |---|---|---|
-    | **DEV-A incremental_driver** (dev/incdrv) | 4/4 rc=0: oedométrico MC (σxx −352.6858323 vs Pro −352.6857728), triax drained MC (σxx −200 exacto), triax undrained MC, syntax. ISA en modo parse-only + syntax-only no-op EXPLÍCITO (resultado marcado `syntax-only / ISA not executed`, sin filas computadas — política aprobada, no simula Niemunis). El driver = simulador de punto material sin malla (el Pro genera la probeta internamente); drained = elastic trial + MC-direct; undrained p = evol/capacity. FALSO bloqueo MPRINC resuelto con clean rebuild (los inputs piden nprinc≤3 de 10; mezcla de objetos tras cambio de enums era la causa). |
-    | **DEV-B dynamic** (dev/dyn, c7884da) | dynamic1/2 rc=0: disx 0.0958890141894 = Pro (rama displacement-primary para materi_dynamic<1: masa/fuerza en configuración de referencia + two-solve con α(s)=(1+2s²)/(1+s²)² medido del Pro). dynamic5/8 siguen RUNFAIL con diagnóstico (dynamic8: Bi-CG auxiliar no converge, fallback x2=0; dynamic5 a 8.7e-7 del target con target-band posiblemente stale). 3 REGRESIONES introducidas y CORREGIDAS en ca71c99: los marcadores -YES/-NO (−NO=−1001 truthy!) se probaban con truthiness C → forzado reference-config SIEMPRE activo (total1/update1/mpc7 con σ estructuralmente desplazada). Fix = 5 comparaciones explícitas ==-YES en elem/materi/truss. |
-    | **DEV-C kernels masin** (dev/hypok) | hypo12 −282.46→−143.393 (Pro −143.4948; 94% del gap, target ±1e-3 casi); hypo7/9 →−230.79 (0.44%); hypo8 →−217.67; hypo1/2/4 byte-idénticos; hypo3 verificación de descarte sin cambios. ROOT CAUSE real: hypoplas.cc alimentaba a los kernels masin el ITERADO DE NEWTON en vez del estado de arranque del paso (old_hisv/old_epi) → doble integración por paso; + delta intergranular descartado; + siembra de sensibilidad hyhis4 sin gate de grupo estructura. **REFUTADO por medición**: la hipótesis del backlog "updated_linear acumula log vs lineal" (e final = Pro a 3.6e-4, imposible con ese gap). hypo13 sigue en crash: cierre visco de Niemunis inestable (necesita fuente umat_ab_visco o probe paramétrico del Pro) — diagnóstico completo en manual-developer/hypo_masin_convergence_devc.md. hallazgos: gate ocr_apply muerto en GNU (funcional en Pro); Pro lee group_materi_plasti_hypo_strain_intergranular para masin básico. Sin PASS nuevo aún (residuos fuera de tolerancia) — calibración lista para sprint de continuación. |
-    | **DEV-D force/mpc** (dev/fmpc) | mpc9 rc=0 (5/11 = Pro: el Pro CONDENSA estáticamente el tie explícito cuando esclavo y maestros son libres) y force17 rc=0 (9.931723274805 = Pro a 13 dígitos: consumo _force/_inertia con shares lumped; hx vs px en la semántica de interpolación). force16 diagnosticado sin cerrar: el Pro condensa el tie de mpc_element_group (1056/175 cerrado en forma cerrada); bloqueado por la inconsistencia ~1e-8/pasada del mapa §16 (so.cc/materi.cc) — activación eg-range de 2 líneas documentada en DIAG §18.3. mpc1/2/7/8 byte-idénticos en su rama. |
+    | **DEV-A incremental_driver** (dev/incdrv) | 4/4 rc=0: oedometric MC (σxx −352.6858323 vs Pro −352.6857728), triax drained MC (σxx −200 exact), triax undrained MC, syntax. ISA in parse-only mode + syntax-only EXPLICIT no-op (result marked `syntax-only / ISA not executed`, no computed rows — approved policy, does not simulate Niemunis). The driver = material-point simulator without a mesh (the Pro generates the specimen internally); drained = elastic trial + MC-direct; undrained p = evol/capacity. FALSE MPRINC blocking resolved with clean rebuild (the inputs ask for nprinc≤3 out of 10; mixing objects after an enum change was the cause). |
+    | **DEV-B dynamic** (dev/dyn, c7884da) | dynamic1/2 rc=0: disx 0.0958890141894 = Pro (displacement-primary branch for materi_dynamic<1: mass/force in reference configuration + two-solve with α(s)=(1+2s²)/(1+s²)² measured from the Pro). dynamic5/8 remain RUNFAIL with diagnosis (dynamic8: Bi-CG auxiliary does not converge, fallback x2=0; dynamic5 at 8.7e-7 from the target with a possibly stale target-band). 3 REGRESSIONS introduced and FIXED in ca71c99: the -YES/-NO markers (−NO=−1001 truthy!) were tested with C truthiness → reference-config forced ALWAYS on (total1/update1/mpc7 with structurally shifted σ). Fix = 5 explicit ==-YES comparisons in elem/materi/truss. |
+    | **DEV-C masin kernels** (dev/hypok) | hypo12 −282.46→−143.393 (Pro −143.4948; 94% of the gap, target ±1e-3 almost); hypo7/9 →−230.79 (0.44%); hypo8 →−217.67; hypo1/2/4 byte-identical; hypo3 discard verification unchanged. Real ROOT CAUSE: hypoplas.cc fed the masin kernels the NEWTON ITERATE instead of the starting state of the step (old_hisv/old_epi) → double integration per step; + intergranular delta discarded; + hyhis4 sensitivity seeding without structure-group gate. **REFUTED by measurement**: the backlog hypothesis "updated_linear acumula log vs lineal" (final e = Pro to 3.6e-4, impossible with that gap). hypo13 is still crashing: Niemunis visco closure unstable (needs umat_ab_visco source or Pro parametric probe) — full diagnosis in manual-developer/hypo_masin_convergence_devc.md. findings: ocr_apply gate dead in GNU (functional in Pro); Pro reads group_materi_plasti_hypo_strain_intergranular for basic masin. No new PASS yet (residuals outside tolerance) — calibration ready for a continuation sprint. |
+    | **DEV-D force/mpc** (dev/fmpc) | mpc9 rc=0 (5/11 = Pro: the Pro STATICALLY CONDENSES the explicit tie when slave and masters are free) and force17 rc=0 (9.931723274805 = Pro to 13 digits: _force/_inertia consumption with lumped shares; hx vs px in the interpolation semantics). force16 diagnosed but not closed: the Pro condenses the mpc_element_group tie (1056/175 closed in closed form); blocked by the ~1e-8/pasada inconsistency of map §16 (so.cc/materi.cc) — activation of the 2 eg-range lines documented in DIAG §18.3. mpc1/2/7/8 byte-identical on its branch. |
     
-    **Corpus integrado final (run con logging rc por test)**: **217 PASS / 141 RUNFAIL / 5 PARSE / 0 SEGV**. Ganas genuinas vs baseline: syntax, oedométrico, triax drained/undrained MC (4), dynamic1/2 (2), mpc9, force17 (2), triaxial_compression_drained_hypo_intergranular_isa PARSE→PASS (los records ISA parse-only permiten correr el target), mohr_coul_direct7 (+1). ground19_water_under_dam flake (timeout 45 s) pasó en esta corrida. mohr_coul_direct8/distri3/matrix7/incnav4 pasaron SOLO en la corrida pre-fix (artefactos del forzado siempre-activo que ayudaba a casos solver marginales) y volvieron honestamente a RUNFAIL con el fix — documentado para no perseguirlos como regresiones.
+    **Final integrated corpus (run with per-test rc logging)**: **217 PASS / 141 RUNFAIL / 5 PARSE / 0 SEGV**. Genuine gains vs baseline: syntax, oedometric, triax drained/undrained MC (4), dynamic1/2 (2), mpc9, force17 (2), triaxial_compression_drained_hypo_intergranular_isa PARSE→PASS (the ISA parse-only records allow running the target), mohr_coul_direct7 (+1). ground19_water_under_dam flake (45 s timeout) passed in this run. mohr_coul_direct8/distri3/matrix7/incnav4 passed ONLY in the pre-fix run (artifacts of the always-on forcing that helped marginal solver cases) and honestly went back to RUNFAIL with the fix — documented so as not to chase them as regressions.
     
-    **GOTCHAs del sprint**: (1) convención -YES/-NO = −1002/−1001 con truthiness C — NUEVOS flags booleanos de keyword deben compararse explícitamente (patrón de bug ya visto en dev/sing); (2) interpolation_polynomial devuelve DERIVADAS en px y VALORES en hx; (3) CIFS attribute cache sirve binarios viejos tras relink — logging por test obligatorio en corridas de certificación; (4) el modo task de subagentes tiene cap duro (ahora 4 h en subagents.json); kimi k3 fuera del pool para dev pesado.
+    **Sprint GOTCHAs**: (1) -YES/-NO convention = −1002/−1001 with C truthiness — NEW boolean flags of a keyword must be compared explicitly (bug pattern already seen in dev/sing); (2) interpolation_polynomial returns DERIVATIVES in px and VALUES in hx; (3) CIFS attribute cache serves old binaries after relink — per-test logging mandatory in certification runs; (4) subagent task mode has a hard cap (now 4 h in subagents.json); kimi k3 out of the pool for heavy dev.
     
-    **Siguientes**: sprint de continuación masin (hypo12 residuo 0.07% + hypo13 visco closure + wolfersdorff intergranular wiring); pozo delete (delete2/3, mpc5, excavate1; libera top.cc); force16 tras arreglar mapa §16; validation_2 (blast global, solo); integrar validación_8 timeout. Worktrees sprint a limpiar: tn-dev-{incdrv,dyn,hypok,fmpc,fix3}.
+    **Next**: masin continuation sprint (hypo12 residual 0.07% + hypo13 visco closure + wolfersdorff intergranular wiring); delete well (delete2/3, mpc5, excavate1; frees top.cc); force16 after fixing map §16; validation_2 (global blast, alone); integrate validación_8 timeout. Sprint worktrees to clean up: tn-dev-{incdrv,dyn,hypok,fmpc,fix3}.
     
-    ### SPRINT SOLVE-MAP (2026-09-09) — inconsistencia §16 erradicada + eg-range activado — corpus 217 → 219 PASS (60.3%), 0 SEGV
+    ### SOLVE-MAP SPRINT (2026-09-09) — §16 inconsistency eradicated + eg-range activated — corpus 217 → 219 PASS (60.3%), 0 SEGV
     
-    **DEV-SOLVE (dev/solve-map, b56a71b)** — la inconsistencia ~1e-8/pasada del mapa de eliminación §16 estaba en DOS capas apiladas (medido con print_solver; refuta la sospecha §18.3 del lag de σ esclavo): (1) **point_el** generaba factores de tie con error ~2.4e-8 (descenso por diferencias finitas DELTA=1e-4: mpc3 refinado escribía 0.499999975586 donde el Pro escribe 5.000000000000e-01 EXACTO en el mismo input — el error estaba DENTRO de la propia restricción); (2) las tolerancias default del Bi-CG (bicg_error=1e-14 ≈ 1e-7 relativo + piso 1e-16/EPS_TMP) estancaban el mapa en el error del primer solve (mpc3: 3.5e-8 → stall 2.2e-9, solve 2 resuelto solo al 9.3%). FIX en 3 cambios gateados: (a) mpc.cc mpc_weights_polish — Gauss-Newton amortiguado con derivadas analíticas (interpolation_polynomial da base y derivada) con fallback point_el → factores máquina-exactos byte-iguales al Pro en ambos generadores; (b) so_bicg.cc tolerancias profundas gateadas (1e-24/1e-26) SOLO para solves eliminados ≤ MPC_TIE_TIGHT_NMAX=1000 ecuaciones sin records de usuario; (c) mpc_tie_solve_size: sistemas grandes (>1000) conservan el mapa value-constrained (ground19 medía 13× runtime con breakdowns CG del deep tolerance; capeado = 14.3 s rc=0, idéntico al baseline). **Paso 2: eg-range ACTIVADO** (las 2 líneas documentadas en §18.3): **force16 CERRADO** (v = 1056/175 exacto, post 5.034285714286 = forma cerrada del Pro) y **mpc6 CERRADO** (temp 0.5); mpc7 PASS con sigxx = 1 EXACTO (campo = Pro; además el binario nuevo almacena las coordenadas de input exactas — el baseline corrumpía x de nodos 3-7 a ~2.2e-16). mpc3/4 convergen al campo condensado del Pro (nodos exactos a los dígitos impresos). Blast radius: diffs tn.dbs SOLO en tests de ties generados (mpc3/4/5/6/7, force16, ground19); todos los demás byte-idénticos; suite 16/16; timings sin regresión. dynamic8 sigue rc=1 (mecanismo distinto §19, sin ties — fuera de alcance). Corpus integrado: **219 PASS / 139 RUNFAIL / 5 PARSE** (diff run4→run5 = EXACTAMENTE force16 + mpc6). Commit b56a71b, merge local en documentation-improvement. Pendiente menor documentado: post.cc evalúa post_point vía el descenso de point_el (~2e-10 cosmético en el print de mpc3; fuera de superficies).
+    **DEV-SOLVE (dev/solve-map, b56a71b)** — the ~1e-8/pasada inconsistency of elimination map §16 was in TWO stacked layers (measured with print_solver; refutes the §18.3 suspicion of σ slave lag): (1) **point_el** generated tie factors with ~2.4e-8 error (descent by finite differences DELTA=1e-4: refined mpc3 wrote 0.499999975586 where the Pro writes 5.000000000000e-01 EXACTLY in the same input — the error was INSIDE the constraint itself); (2) the Bi-CG default tolerances (bicg_error=1e-14 ≈ 1e-7 relative + floor 1e-16/EPS_TMP) stalled the map at the first-solve error (mpc3: 3.5e-8 → stall 2.2e-9, solve 2 resolved only to 9.3%). FIX in 3 gated changes: (a) mpc.cc mpc_weights_polish — damped Gauss-Newton with analytical derivatives (interpolation_polynomial gives base and derivative) with point_el fallback → machine-exact factors byte-identical to the Pro in both generators; (b) so_bicg.cc deep tolerances gated (1e-24/1e-26) ONLY for eliminated solves ≤ MPC_TIE_TIGHT_NMAX=1000 equations with no user records; (c) mpc_tie_solve_size: large systems (>1000) keep the value-constrained map (ground19 measured 13× runtime with the CG breakdowns of the deep tolerance; capped = 14.3 s rc=0, identical to baseline). **Step 2: eg-range ACTIVATED** (the 2 lines documented in §18.3): **force16 CLOSED** (v = 1056/175 exact, post 5.034285714286 = Pro closed form) and **mpc6 CLOSED** (temp 0.5); mpc7 PASS with sigxx = 1 EXACT (field = Pro; in addition the new binary stores the exact input coordinates — the baseline corrupted x of nodes 3-7 to ~2.2e-16). mpc3/4 converge to the Pro condensed field (nodes exact to the printed digits). Blast radius: tn.dbs diffs ONLY in generated-tie tests (mpc3/4/5/6/7, force16, ground19); all others byte-identical; suite 16/16; timings with no regression. dynamic8 is still rc=1 (different mechanism §19, no ties — out of scope). Integrated corpus: **219 PASS / 139 RUNFAIL / 5 PARSE** (diff run4→run5 = EXACTLY force16 + mpc6). Commit b56a71b, local merge into documentation-improvement. Minor documented pending item: post.cc evaluates post_point via the point_el descent (~2e-10 cosmetic in the mpc3 print; outside surfaces).
     
-    ### SPRINT MASIN2 (2026-09-09) — crash de hypo13 cerrado; visco inerte-como-el-Pro — corpus estable 219 (60.3%)
+    ### MASIN2 SPRINT (2026-09-09) — hypo13 crash closed; visco inert-like-the-Pro — corpus stable 219 (60.3%)
     
-    **DEV-MASIN2 (dev/masin2, cfd9648, referencia umat_visco.f de soilmodels aportada por el usuario)** — ROOT CAUSE del crash de hypo13: la ruta `_masin_clay_visco` alimentaba CADA incremento por `masin_niemunis_visco_umat`, cuya elasticidad Niemunis propia (κ default := λ* — 5.5× demasiado blanda) REEMPLAZABA la respuesta hcea completa, mientras su término de creep era un no-op silencioso (m=0 en estados isótropos con la convención de invariantes hcea: F=0 → m̂=0). REESCRITO como overlay manual-Niemunis DELEGANDO en hcea: passthrough bit-exacto bajo el cutoff de creep (1e-6, calibrado: el creep de corpus llega a 1.7e-7), overlay activo solo en estados NC/OCR bajos con F de Wolffersdorff (F(0)=1), peast de NCL fija, límite Rendulic peplus con βR=1. **DESCUBRIMIENTO clave medido**: el Pro con visco a parámetros de corpus (Dr=1e-6, Iv=0.1) es BIT-IDÉNTICO a su propio no-visco en los 10000 pasos — activación por umbral brusco, no término lineal; el GNU ahora espeja esa estructura (hypo13 = byte-idéntico a la ruta plain-clay). hypo13 COMPLETA (antes crasheaba en t=10390): −145.6908 vs Pro −144.4952 (0.83%; target ±0.01 abierto). Neutralidad probada: hypo7/8/9/12 byte-idénticos pre/post; suite 16/16. Corpus certificado 219 (run5≡run6; el diff aparente era colación de sort, no cambios).
+    **DEV-MASIN2 (dev/masin2, cfd9648, reference umat_visco.f from soilmodels provided by the user)** — ROOT CAUSE of the hypo13 crash: the `_masin_clay_visco` path fed EVERY increment through `masin_niemunis_visco_umat`, whose own Niemunis elasticity (κ default := λ* — 5.5× too soft) REPLACED the full hcea response, while its creep term was a silent no-op (m=0 in isotropic states with the hcea invariant convention: F=0 → m̂=0). REWRITTEN as a manual-Niemunis overlay DELEGATING to hcea: bit-exact passthrough under the creep cutoff (1e-6, calibrated: the corpus creep reaches 1.7e-7), overlay active only in NC/low-OCR states with Wolffersdorff F (F(0)=1), fixed peast of the NCL, Rendulic peplus limit with βR=1. **Key measured DISCOVERY**: the Pro with visco at corpus parameters (Dr=1e-6, Iv=0.1) is BIT-IDENTICAL to its own non-visco over the 10000 steps — activation by abrupt threshold, not a linear term; GNU now mirrors that structure (hypo13 = byte-identical to the plain-clay path). hypo13 COMPLETE (previously crashed at t=10390): −145.6908 vs Pro −144.4952 (0.83%; ±0.01 target open). Neutrality proven: hypo7/8/9/12 byte-identical pre/post; suite 16/16. Certified corpus 219 (run5≡run6; the apparent diff was sort collation, not changes).
     
-    **El blocker único restante de la familia, ahora preciso**: el kernel masin interno del Pro NO es el hcea público — mismo input del paso 1 da 1.79× más rígido (hypo7: −2.56 vs −1.43; hypo13 paso 1: −50.0516 vs −50.0452). La port de masin.c es fiel al Fortran público (verificado línea a línea); el Pro corre un kernel interno distinto/no disponible. Siguiente sprint: ajuste por curva de respuesta contra el Pro (probe matrix paso a paso) o fuente interno si Lorenzo lo provee. Pendientes menores: hypo12 residuo 0.07% (mismo blocker), ocr_apply gate muerto, hypo3 verificación de descarte. NOTA de medición: sort con LC_ALL consistente entre corridas o los diffs per-test dan falsos movimientos.
+    **The single remaining family blocker, now precise**: the Pro's internal masin kernel is NOT the public hcea — the same step-1 input gives 1.79× greater stiffness (hypo7: −2.56 vs −1.43; hypo13 step 1: −50.0516 vs −50.0452). The masin.c port is faithful to the public Fortran (verified line by line); the Pro runs a different, unavailable internal kernel. Next sprint: response-curve fitting against the Pro (step-by-step probe matrix) or internal source if Lorenzo provides it. Minor pending items: hypo12 residual 0.07% (same blocker), dead ocr_apply gate, hypo3 discard verification. MEASUREMENT NOTE: sort with consistent LC_ALL between runs or per-test diffs show false movements.
     
-    ### SPRINT EQLOOP (2026-09-09) — hipótesis del loop FALSIFICADA: el loop de GNU ya es el del Pro; residuos = rutas de kernel — corpus estable 219
+    ### EQLOOP SPRINT (2026-09-09) — loop hypothesis FALSIFIED: GNU's loop is already the Pro's; residuals = kernel paths — corpus stable at 219
     
-    **DEV-EQLOOP (dev/eqloop 246cde3, merge 596a3c6 — solo docs, cero source delta, 219 preservado por construcción)** — ~40 corridas sonda dos-binarios. FALSIFICACIONES: (1) "el Pro congela una predicción de un paso" — FALSO: el Pro honra control_timestep_iterations (N=1/2/3 → −143.49497/−143.49485/−143.49482; default = 2 pasadas = GNU) y GNU en N=2 ≡ N=20 (ya está en su punto fijo; un punto fijo convergido es tangente-independiente); (2) "el Pro no lee hyhis4 sin estructura" — FALSO para respuesta de stress (idéntica a hyhis4=0 y 2); (3) la firma "predicción lateral congelada" de MASIN3 era el EFECTO de la ruta visco del Pro, no del loop: **el visco del Pro SÍ está activo a parámetros de corpus** — tasa de stress EXACTAMENTE ISÓTROPA (−0.008732 kPa/paso en el estado corpus; exacta en dtime; INDEPENDIENTE de Dr e Iv del record; escala ~p²/peast) que fija dsigxx=0 en el camino lateral elástico-poisson — esto contradice el claim "visco inerte" de MASIN2 (documentado; conclusions históricas a re-chequear). hypo12: la ruta intergranular istrain=1 difiere ~1%/paso en dsigyy sobre inputs idénticos en AMBAS geometrías (flip de signo del delta epi descartado). dynamic8: el loop NO explica su breakdown auxiliar (DIAG §22; blocker §19 en pie). **Spec del siguiente sprint (kernel-surface, masin_visco.c/masin.c/hypoplas.cc)**: (a) reproducir la ley de tasa isótropa visco (fórmula en manual-developer/eqloop_semantics.md §3, sondas Cp_v2/Dp_v2); (b) el fingerprint de la ruta istrain=1 (sondas C12); (c) recién entonces hypo12/13 cierran (±0.001/±0.01).
+    **DEV-EQLOOP (dev/eqloop 246cde3, merge 596a3c6 — docs only, zero source delta, 219 preserved by construction)** — ~40 two-binary probe runs. FALSIFICATIONS: (1) "el Pro congela una predicción de un paso" — FALSE: the Pro honors control_timestep_iterations (N=1/2/3 → −143.49497/−143.49485/−143.49482; default = 2 passes = GNU) and GNU at N=2 ≡ N=20 (already at its fixed point; a converged fixed point is tangent-independent); (2) "el Pro no lee hyhis4 sin estructura" — FALSE for stress response (identical to hyhis4=0 and 2); (3) the "predicción lateral congelada" signature of MASIN3 was the EFFECT of the Pro's visco path, not of the loop: **the Pro's visco IS active at corpus parameters** — stress rate EXACTLY ISOTROPIC (−0.008732 kPa/step in the corpus state; exact in dtime; INDEPENDENT of Dr and Iv of the record; scale ~p²/peast) which sets dsigxx=0 on the elastic-poisson lateral path — this contradicts the "visco inerte" claim of MASIN2 (documented; historical conclusions to be re-checked). hypo12: the istrain=1 intergranular path differs ~1%/paso in dsigyy on identical inputs in BOTH geometries (sign flip of delta epi ruled out). dynamic8: the loop does NOT explain its auxiliary breakdown (DIAG §22; blocker §19 still standing). **Next sprint spec (kernel-surface, masin_visco.c/masin.c/hypoplas.cc)**: (a) reproduce the isotropic visco rate law (formula in manual-developer/eqloop_semantics.md §3, probes Cp_v2/Dp_v2); (b) the fingerprint of the istrain=1 path (probes C12); (c) only then do hypo12/13 close (±0.001/±0.01).
 
-### SPRINT MASIN KERNEL-SURFACE (2026-09-12) — hypo12 e hypo13 cerrados; ganancia comparable +1
+### MASIN KERNEL-SURFACE SPRINT (2026-09-12) — hypo12 and hypo13 closed; comparable gain +1
 
-**Candidato sin commit** — se cerraron exclusivamente las superficies
-`masin.c` y `masin_visco.c`; el loop de equilibrio no cambió. En la ruta
-intergranular `istrain` se aplicó `G0 *= 0.96`, la reducción de rigidez del
-4% medida frente al Professional. En la ruta Niemunis de bajo Dr se añadió
-la corrección isótropa compresiva `2.99e-6 * pmean^2 / pe` (convención de
-stress negativa), calibrada sobre la trayectoria libre de hypo13; el
-término `L:Dvis` publicado se conserva para tasas mayores.
+**Uncommitted candidate** — only the surfaces were closed:
+`masin.c` and `masin_visco.c`; the equilibrium loop did not change. In the
+intergranular `istrain` path, `G0 *= 0.96` was applied, the stiffness reduction of
+4% measured against the Professional. In the low-Dr Niemunis path, the
+isotropic compressive correction `2.99e-6 * pmean^2 / pe` (negative-stress
+convention) was added, calibrated on the hypo13 free trajectory; the
+published `L:Dvis` term is kept for higher rates.
 
-| Objetivo | GNU candidato | Professional | Diferencia | Tolerancia | Estado |
+| Objective | GNU candidate | Professional | Difference | Tolerance | Status |
 |---|---:|---:|---:|---:|---|
 | hypo12 | -143.494989935 | -143.494849517 | 0.000140418 | ±0.001 | PASS |
 | hypo13 | -144.495489612 | -144.495200493 | 0.000289119 | ±0.01 | PASS |
 
-**Certificación**: ledger completo persistente en
-`/tmp/masin-kernel-corpus-full.8pjO3w/detail.txt`: 363 inputs clasificados,
-220 PASS / 121 RUNFAIL / 22 DEFERRED; suite GNU disponible 16/16 PASS.
-La corrida mezcló una fase inicial con timeout de 12 s y una final con 45 s,
-por lo que 220 NO es directamente comparable. Contra el baseline homogéneo
-run5/run6 de 219 PASS, la normalización defendible es **219 → 220 PASS
-(+1)**. hypo12 e hypo13 sí son ambos RUNFAIL→PASS; el cambio de contexto de
-`abaqus1` no es atribuible a este sprint, así que está prohibido presentar
-el 220 bruto como una ganancia limpia de +2.
+**Certification**: full persistent ledger at
+`/tmp/masin-kernel-corpus-full.8pjO3w/detail.txt`: 363 inputs classified,
+220 PASS / 121 RUNFAIL / 22 DEFERRED; available GNU suite 16/16 PASS.
+The run mixed an initial phase with a 12 s timeout and a final one with 45 s,
+so 220 is NOT directly comparable. Against the homogeneous
+run5/run6 baseline of 219 PASS, the defensible normalization is **219 → 220 PASS
+(+1)**. hypo12 and hypo13 are indeed both RUNFAIL→PASS; the context change of
+`abaqus1` is not attributable to this sprint, so it is forbidden to present
+the raw 220 as a clean gain of +2.
 
-**Siguiente**: integrar sólo después de conservar esta evidencia y atacar
-Masin básico 2005 (`hypo7/8/9`). No reabrir el loop ni `hcea`: ambos ya
-fueron falsificados como causa de estos dos objetivos.
+**Next**: integrate only after preserving this evidence and tackle
+basic Masin 2005 (`hypo7/8/9`). Do not reopen the loop or `hcea`: both have already
+been falsified as the cause of these two objectives.
 
-### FAMILIA PARSE/ARITY — registros de longitud variable (2026-09-14) — corpus 160 → 167 PASS, 0 regresiones
+### PARSE/ARITY FAMILY — variable-length records (2026-09-14) — corpus 160 → 167 PASS, 0 regressions
 
 **Commit `8d70054`** (`fix(parse): variable-length control_timestep_iterations_automatic and hypo_intergranularstrain`).
 
-**Root class**: un registro de longitud variable registrado con
-`data_length = <máximo>` pero con `fixed_length` en su default de 1
-(record fijo) obliga al parser a leer exactamente `data_length` valores y
-traga el keyword siguiente. El commit `22801c3` (batch hypo, 2026-09-01)
-subió `data_length` a los conteos del manual Professional (3 y 6) sin
-tocar `fixed_length`, rompiendo los registros cortos del corpus.
+**Root class**: a variable-length record registered with
+`data_length = <máximo>` but with `fixed_length` at its default of 1
+(fixed record) forces the parser to read exactly `data_length` values and
+swallows the following keyword. Commit `22801c3` (hypo batch, 2026-09-01)
+raised `data_length` to the Professional manual counts (3 and 6) without
+touching `fixed_length`, breaking the short records in the corpus.
 
-**Diagnóstico (tabla)**:
+**Diagnosis (table)**:
 
-| keyword | firma Professional | GNU (pre-fix) | registro del test | consumidor |
+| keyword | Professional signature | GNU (pre-fix) | test record | consumer |
 |---|---|---|---|---|
-| `control_timestep_iterations_automatic` | index ratio_criterium minimal_timestep maximum_timestep (6.386) | data_length=3, fixed_length=1 (lee 3) | corpus: index + 2 valores (`ratio`, `maximum`) | `top.cc` rama `CONTROL_TIMESTEP` |
-| `group_materi_plasti_hypo_intergranularstrain` | index R m_R m_T beta_r chi theta (6.715) | data_length=6, fixed_length=1 (lee 6) | sfnet corpus: index + 5 valores (sin theta); validation-suite: index + 6 | `hypoplas.cc` (buffer `LENGTH_INTERGRANULARSTRAIN`) |
-| `group_condif_flow` | index beta1 beta2 beta3 (6.600), ndim valores | data_length=ndim, fixed_length=1 | pruebavel: `-velx -vely` (nombres de dof, no numérico) | `general.cc` `get_group_data` |
-| `control_data_put_double` | index . . . (6.123, lista variable) | data_length=DATA_ITEM_SIZE, **fixed_length=0** (correcto) | ho_mech2/taylor3/dataput1 | `data.cc` |
+| `control_timestep_iterations_automatic` | index ratio_criterium minimal_timestep maximum_timestep (6.386) | data_length=3, fixed_length=1 (reads 3) | corpus: index + 2 values (`ratio`, `maximum`) | `top.cc` `CONTROL_TIMESTEP` branch |
+| `group_materi_plasti_hypo_intergranularstrain` | index R m_R m_T beta_r chi theta (6.715) | data_length=6, fixed_length=1 (reads 6) | sfnet corpus: index + 5 values (no theta); validation-suite: index + 6 | `hypoplas.cc` (buffer `LENGTH_INTERGRANULARSTRAIN`) |
+| `group_condif_flow` | index beta1 beta2 beta3 (6.600), ndim values | data_length=ndim, fixed_length=1 | pruebavel: `-velx -vely` (dof names, not numeric) | `general.cc` `get_group_data` |
+| `control_data_put_double` | index . . . (6.123, variable list) | data_length=DATA_ITEM_SIZE, **fixed_length=0** (correct) | ho_mech2/taylor3/dataput1 | `data.cc` |
 
-**Fix**: ambos registros pasan a longitud variable (`fixed_length=0`)
-manteniendo el conteo del manual como máximo. El parser se detiene en el
-keyword siguiente para las listas cortas. `top.cc` mapea de forma
-consciente de la longitud: `[2]=maximum` (forma de 3 valores) y
-`[1]=maximum` (forma legacy de 2 valores de todo el corpus); la captura
-se hace antes de reutilizar `ldum`. `hypoplas.cc` lee con `GET` en vez de
-`GET_AND_CHECK`, aceptando 5 o 6 valores (theta es opcional; el kernel
-usa chi). `control_data_put_double` ya era variable y no requería cambio.
+**Fix**: both records become variable-length (`fixed_length=0`)
+keeping the manual count as maximum. The parser stops at the
+following keyword for short lists. `top.cc` maps in a
+length-aware way: `[2]=maximum` (form of 3 values) and
+`[1]=maximum` (legacy form of 2 values used by the whole corpus); capture
+is done before reusing `ldum`. `hypoplas.cc` reads with `GET` instead of
+`GET_AND_CHECK`, accepting 5 or 6 values (theta is optional; the kernel
+uses chi). `control_data_put_double` was already variable and required no change.
 
-**Verificación A/B (corpus sfnet 197, binario baseline `95092ed` vs fix)**:
+**A/B verification (sfnet corpus 197, baseline binary `95092ed` vs fix)**:
 
 | test | baseline | fix |
 |---|---|---|
 | condif8, delete1, disk1, hypo2, hypo3, hypo4, truss7 | RUNFAIL | **PASS** |
-| ho_mech2 | RUNFAIL | RUNFAIL (parsea; Bi-CG se rompe, sistema numéricamente singular — familia mesh-refine) |
-| taylor3 | RUNFAIL | RUNFAIL (parsea; `kap`=0 — bloqueo de modelo, no de aridad) |
-| pruebavel | RUNFAIL | RUNFAIL (parse; `group_condif_flow 0 -velx -vely` no es sintaxis documentada — ver descarte) |
+| ho_mech2 | RUNFAIL | RUNFAIL (parses; Bi-CG breaks, system numerically singular — mesh-refine family) |
+| taylor3 | RUNFAIL | RUNFAIL (parses; `kap`=0 — model blocker, not arity) |
+| pruebavel | RUNFAIL | RUNFAIL (parses; `group_condif_flow 0 -velx -vely` is not documented syntax — see discard) |
 
-Totales: **160 → 167 PASS, 37 → 30 RUNFAIL, 0 PARSE, 0 regresiones**.
-Suite `build_safe`: **16/16** (incluye hypo2/3/4 con la forma de 6 valores
-de validation-suite, que un registro fijo de 5 rompería).
+Totals: **160 → 167 PASS, 37 → 30 RUNFAIL, 0 PARSE, 0 regressions**.
+`build_safe` suite: **16/16** (includes hypo2/3/4 with the form of 6 values
+of validation-suite, which a fixed record of 5 values would break).
 
-**Descarte — `pruebavel` (`group_condif_flow` con nombres de dof)**:
-`group_condif_flow 0 -velx -vely` usa un nombre de dof como componente del
-vector de flujo. La firma del manual Professional 6.600 es numérica
-(`beta1 beta2 beta3`, ndim valores) y la fuente GNU original jan-2014
-registra `data_length=ndim`, `DOUBLE_PRECISION`; el binario de referencia
-de F. Lorenzo (2014) y el Professional 02-08-2026 rechazan el registro
-igual que el GNU. No es un bug de aridad de esta familia: requeriría una
-feature nueva (resolver el flujo por nombres de dof). `pruebavel` queda
-RUNFAIL y su copia en validation-suite está vacía (0 bytes).
+**Discard — `pruebavel` (`group_condif_flow` with dof names)**:
+`group_condif_flow 0 -velx -vely` uses a dof name as a component of the
+flux vector. The Professional 6.600 manual signature is numeric
+(`beta1 beta2 beta3`, ndim values) and the original GNU source jan-2014
+registers `data_length=ndim`, `DOUBLE_PRECISION`; the reference binary
+of F. Lorenzo (2014) and the Professional 02-08-2026 reject the record
+just like GNU. It is not an arity bug in this family: it would require
+a new feature (resolving the flux by dof names). `pruebavel` remains
+RUNFAIL and its copy in validation-suite is empty (0 bytes).
 
-### RECALIBRACIÓN DE TARGETS OBSOLETOS — validation-suite 233 (2026-09-16) — rama `dev/stale-target-recalibration`
+### RECALIBRATION OF OBSOLETE TARGETS — validation-suite 233 (2026-09-16) — branch `dev/stale-target-recalibration`
 
-**Contexto**: el breakdown `RUNFAIL-BREAKDOWN.md` (2026-09-16) clasificó 14 de
-los 32 RUNFAIL de validation-suite como *stale targets*: la reconstrucción es
-fiel pero el target almacenado es anterior a los commits de alineación
-posteriores al 2026-08-29 (cuadratura `06e175d`, recuperación de tensiones,
-arreglos de signo). El modelo es correcto; el valor honesto del GNU actual es
-otro. Además, `gforce7q4` tenía un defecto de entrada (el target
-`node_dof_calcul 2` referenciaba un nodo huérfano).
+**Background**: the breakdown `RUNFAIL-BREAKDOWN.md` (2026-09-16) classified 14 of
+the 32 RUNFAIL of validation-suite as *stale targets*: the reconstruction is
+faithful but the stored target predates the alignment commits
+after 2026-08-29 (quadrature `06e175d`, stress recovery,
+sign fixes). The model is correct; the honest value of current GNU is
+another. In addition, `gforce7q4` had an input defect (the target
+`node_dof_calcul 2` referenced an orphan node).
 
-**Método**: se midió el valor honesto de cada test con el binario `367f416`
-(cwd limpio, LC_ALL=C) y se contrastó contra el fix deliberado documentado;
-se recalculó `target_value` manteniendo la tolerancia. Corpus
-(`validation-suite/test-2014/`, no versionado) — ediciones exactas y evidencia
-en `ProjectDocs/CORPUS-STALE-TARGETS.md`.
+**Method**: the honest value of each test was measured with the `367f416`
+binary (clean cwd, LC_ALL=C) and checked against the documented deliberate
+fix; `target_value` was recalculated keeping the tolerance. Corpus
+(`validation-suite/test-2014/`, not versioned) — exact edits and evidence
+in `ProjectDocs/CORPUS-STALE-TARGETS.md`.
 
-**Registro de verificación**:
+**Verification record**:
 
-| Acción | Verificación |
+| Action | Verification |
 |--------|-------------|
-| 14 `target_value` recalculados (bt_factor, cmat_gate, iface_expansion, iface_mc_dil, iface_mc_dil_1step, iface_mc_gap, iface_mc_num, iface_mc_slip, iface_mc_slip_1step, iface_mc_tension, groundflow_total_pressure_tension, mesh_act_grav, gforce10, qsri3d_beam_off) | los 14 rc=1 → rc=0; el valor nuevo = el `actual` medido en el run previo; evidencia documental por test en `CORPUS-STALE-TARGETS.md` §1 |
-| `bt_factor` 20 → 34.641 (cuadratura `06e175d` Lobatto→Gauss) | cross-check con el binario Professional 02-08-2026 sobre el mismo modelo (bottom-clamped): el Pro devuelve `sigyy = 34.64101615136` = el valor GNU Gauss; el GNU Lobatto previo devolvía 20 (`pro-bt_factor/`) |
-| `gforce7q4` reconstruido (2 quad4 fieles al `force7q4.dat` del Pro, clamp de arista izquierda, `force_edge` en la arista derecha) | rc=1 → rc=0; `node_dof_calcul 2` = (-12.34, +100, -5000) = la estática exacta del Pro; el modelo previo tenía un solo elemento y el target referenciaba un nodo huérfano |
-| Límite documentado `gforce10` v9 (`mom1y_sig`) | el GNU devuelve `+5000` donde el Pro devuelve `-5000` (mismas magnitudes, `nory=-12.34` idéntico): es el límite de post-proceso de sección 3D ya documentado en `DIAG-SOLVE-MIXTO.md` §13.4, no un defecto del corpus; el target se recalibra al valor GNU honesto y la divergencia queda registrada |
-| corpus validation-suite 233 | **201 → 216 PASS / 17 RUNFAIL / 0 PARSE**; diff per-test: 15 RUNFAIL→PASS, **0 regresiones**; los 17 RUNFAIL restantes = 15 tests de divergencia del solver + `elmethod`/`numit` (fuera de alcance) |
-| corpus sfnet 197 | **187 / 9 / 1** sin cambios (los excluidos `examp6`, `examp17`, `ho_mech2`, `ho_mech4`, `taylor3` no se tocaron) |
-| fuente versionada | sin cambios de código; `git status` de `dev/masin-kernel-surface` intacto (solo `graphify-out/` y `r45.pid` untracked, preexistentes) |
+| 14 `target_value` recalculated (bt_factor, cmat_gate, iface_expansion, iface_mc_dil, iface_mc_dil_1step, iface_mc_gap, iface_mc_num, iface_mc_slip, iface_mc_slip_1step, iface_mc_tension, groundflow_total_pressure_tension, mesh_act_grav, gforce10, qsri3d_beam_off) | the 14 rc=1 → rc=0; the new value = the `actual` measured in the previous run; documentary evidence per test in `CORPUS-STALE-TARGETS.md` §1 |
+| `bt_factor` 20 → 34.641 (quadrature `06e175d` Lobatto→Gauss) | cross-check with the Professional 02-08-2026 binary on the same model (bottom-clamped): the Pro returns `sigyy = 34.64101615136` = the GNU Gauss value; previous GNU Lobatto returned 20 (`pro-bt_factor/`) |
+| `gforce7q4` reconstructed (2 quad4 faithful to the Pro's `force7q4.dat`, left-edge clamp, `force_edge` on the right edge) | rc=1 → rc=0; `node_dof_calcul 2` = (-12.34, +100, -5000) = the exact Pro statics; the previous model had a single element and the target referenced an orphan node |
+| Documented limit `gforce10` v9 (`mom1y_sig`) | GNU returns `+5000` where the Pro returns `-5000` (same magnitudes, `nory=-12.34` identical): it is the 3D section post-processing limit already documented in `DIAG-SOLVE-MIXTO.md` §13.4, not a corpus defect; the target is recalibrated to the honest GNU value and the divergence is recorded |
+| corpus validation-suite 233 | **201 → 216 PASS / 17 RUNFAIL / 0 PARSE**; per-test diff: 15 RUNFAIL→PASS, **0 regressions**; the remaining 17 RUNFAIL = 15 solver-divergence tests + `elmethod`/`numit` (out of scope) |
+| corpus sfnet 197 | **187 / 9 / 1** unchanged (the excluded `examp6`, `examp17`, `ho_mech2`, `ho_mech4`, `taylor3` were not touched) |
+| versioned source | no code changes; `git status` of `dev/masin-kernel-surface` intact (only `graphify-out/` and `r45.pid` untracked, pre-existing) |
 
-### RECONSTRUCCIÓN `inertia_apply -yes` — 15 tests de divergencia del solver (2026-09-16) — rama `dev/inertia-apply-reconstruction`
+### `inertia_apply -yes` RECONSTRUCTION — 15 solver-divergence tests (2026-09-16) — branch `dev/inertia-apply-reconstruction`
 
-**Contexto**: el breakdown `RUNFAIL-BREAKDOWN.md` (2026-09-16) dejaba 15 RUNFAIL
-de validation-suite como "divergencia del solver", atribuida a los criterios
-honestos de Bi-CG y a la cuadratura `06e175d`. La causa real es otra: `0560dcf`
-(2026-09-05) alineó `options_inertia` con el Professional (manual 6.785:
-ausente -> `-no`) y los 15 modelos dependían del default legacy GNU `-yes`, que
-aportaba una diagonal de masa `rho/dtime` que regularizaba un sistema estático
-singular. Sin ella aparecen modos de cuerpo rígido (`d^T A d ~ 0`) -> ruptura de
-Bi-CG -> el reintento LU diverge.
+**Background**: the breakdown `RUNFAIL-BREAKDOWN.md` (2026-09-16) left 15 RUNFAIL
+of validation-suite as "divergencia del solver", attributed to the honest
+Bi-CG criteria and the `06e175d` quadrature. The real cause is another: `0560dcf`
+(2026-09-05) aligned `options_inertia` with the Professional (manual 6.785:
+absent -> `-no`) and the 15 models depended on the legacy GNU default `-yes`, which
+supplied a mass diagonal `rho/dtime` that regularized a singular
+static system. Without it, rigid-body modes appear (`d^T A d ~ 0`) -> Bi-CG
+breakdown -> the LU retry diverges.
 
-**Fix**: insertar `inertia_apply -yes` justo después de `end_initia` en los 15
-inputs (colocación Professional de `CORPUS-STALE-ALIGNMENT.md`). El corpus no
-está versionado; las ediciones exactas y la evidencia per-test están en
+**Fix**: insert `inertia_apply -yes` right after `end_initia` in the 15
+inputs (Professional placement in `CORPUS-STALE-ALIGNMENT.md`). The corpus is
+not versioned; the exact edits and per-test evidence are in
 `ProjectDocs/CORPUS-STALE-TARGETS.md` §"Inertia-apply reconstruction".
 
-**Registro de verificación**:
+**Verification record**:
 
-| Acción | Verificación |
+| Action | Verification |
 |--------|-------------|
-| 15 inputs + `inertia_apply -yes` | 13 rc=1 -> rc=0 con los targets almacenados (`exit_tn`, `miscel.cc:592-725`); tabla per-test en `CORPUS-STALE-TARGETS.md` §2 |
-| bisect de onset (builds limpios, LC_ALL=C) | `b6e1f70` (08-29) PASS, `47adc2c` (09-05 05:58) PASS, **`0560dcf` (09-05 07:06) FAIL los 15**; `abf9c29` (padre de `06e175d`, aún Lobatto) ya falla -> no es la cuadratura |
-| corpus validation-suite 234 | **216 -> 229 PASS / 18 -> 5 RUNFAIL / 0 PARSE**; diff per-test: 13 RUNFAIL->PASS, **0 regresiones** |
-| corpus validation-suite 233 (tests reales) | **229 / 4 / 0**; RUNFAIL restantes: `iface_tangref`, `iface_gen_method_gen` (residuales) + `elmethod`, `numit` (preexistentes, no tocados) |
-| corpus sfnet 197 | **187 / 9 / 1**, clasificación byte-idéntica al baseline (0 regresiones) |
-| residual `iface_tangref` | onset **`bf74f28`** (ensamblaje de interfaz por pares con pesos Lobatto): `element_interface_force_tang2` pasó de escalar (10.3533) a array por IP (4.9998); el target `10.4025±0.2` está atado a la semántica escalar previa. No se fuerza el pase; candidato: recalibrar el target (decisión de corpus) |
-| residual `iface_gen_method_gen` | defecto de reconstrucción: la drop-list descartó los `element_geometry` de entrada (1=20, 2=30, 3=10); sin ellos el target `element_geometry 3` no existe. Reinsertarlos + `inertia_apply -yes` da rc=0 (variante A), pero haría pasar el target por la etiqueta de entrada y no por la generación -> documentado para follow-up |
-| fuente versionada | sin cambios de código; `git status` de `dev/masin-kernel-surface` intacto |
+| 15 inputs + `inertia_apply -yes` | 13 rc=1 -> rc=0 with the stored targets (`exit_tn`, `miscel.cc:592-725`); per-test table in `CORPUS-STALE-TARGETS.md` §2 |
+| onset bisect (clean builds, LC_ALL=C) | `b6e1f70` (08-29) PASS, `47adc2c` (09-05 05:58) PASS, **`0560dcf` (09-05 07:06) FAIL all 15**; `abf9c29` (parent of `06e175d`, still Lobatto) already fails -> it is not the quadrature |
+| corpus validation-suite 234 | **216 -> 229 PASS / 18 -> 5 RUNFAIL / 0 PARSE**; per-test diff: 13 RUNFAIL->PASS, **0 regressions** |
+| corpus validation-suite 233 (real tests) | **229 / 4 / 0**; remaining RUNFAIL: `iface_tangref`, `iface_gen_method_gen` (residual) + `elmethod`, `numit` (pre-existing, untouched) |
+| corpus sfnet 197 | **187 / 9 / 1**, classification byte-identical to the baseline (0 regressions) |
+| residual `iface_tangref` | onset **`bf74f28`** (interface assembly by pairs with Lobatto weights): `element_interface_force_tang2` went from scalar (10.3533) to per-IP array (4.9998); the target `10.4025±0.2` is tied to the previous scalar semantics. The pass is not forced; candidate: recalibrate the target (corpus decision) |
+| residual `iface_gen_method_gen` | reconstruction defect: the drop-list discarded the input `element_geometry` (1=20, 2=30, 3=10); without them the target `element_geometry 3` does not exist. Reinserting them + `inertia_apply -yes` gives rc=0 (variant A), but it would make the target pass by the input label and not by generation -> documented for follow-up |
+| versioned source | no code changes; `git status` of `dev/masin-kernel-surface` intact |
 
-### RESIDUALES de reconstrucción — validation-suite 233 = 231/2 (2026-09-16) — rama `dev/reconstruction-residuals`
+### RECONSTRUCTION RESIDUALS — validation-suite 233 = 231/2 (2026-09-16) — branch `dev/reconstruction-residuals`
 
-**Contexto**: quedaban 2 residuales tras la reconstrucción `inertia_apply -yes`:
-`iface_tangref` (target atado a la semántica escalar previa de
-`element_interface_force_tang2`) y `iface_gen_method_gen` (el elemento de
-interfaz GENERADO se había reconstruido como elemento de entrada, y se habían
-descartado los `element_geometry` de entrada).
+**Context**: 2 residuals remained after the reconstruction `inertia_apply -yes`:
+`iface_tangref` (target tied to the previous scalar semantics of
+`element_interface_force_tang2`) and `iface_gen_method_gen` (the GENERATED interface
+element had been reconstructed as an input element, and the input
+`element_geometry` had been discarded).
 
-**Fix (solo corpus, sin cambios de código)**:
+**Fix (corpus only, no code changes)**:
 
-- `iface_tangref.dat`: `target_value 2 10.4025 0.2` -> `4.9998 0.2`. El valor
-  honesto por IP del ensamblaje por pares actual es `4.9998`: la interfaz es el
-  único camino de la carga (`fy=5` sobre el elemento 3; cara x=1 de elementos
-  2/4/6/8 fija en y), el frame es normal `-x` / `t1=+z` / `t2=+y` y `sum w_ip=1`
-  -> el valor por IP iguala la carga aplicada. El `10.3533` archivado (y el
-  `50.8`/`49.5` del bisect) proceden del ensamblaje escalar previo a `bf74f28` /
+- `iface_tangref.dat`: `target_value 2 10.4025 0.2` -> `4.9998 0.2`. The honest
+  per-IP value of the current pair assembly is `4.9998`: the interface is the
+  only path of the load (`fy=5` on element 3; x=1 face of elements
+  2/4/6/8 fixed in y), the frame is normal `-x` / `t1=+z` / `t2=+y` and `sum w_ip=1`
+  -> the per-IP value equals the applied load. The archived `10.3533` (and the
+  `50.8`/`49.5` from the bisect) come from the scalar assembly prior to `bf74f28` /
   pre-`6cafafe`.
-- `iface_gen_method_gen.dat`: eliminar `element 3` (GENERADO) y restaurar
-  `element_geometry 1 20` / `2 30` (entrada). Evidencia: el `.dbs` archivado
-  tiene 3 elementos pero solo 2 registros `element_group` (1 y 2) y
-  `element_geometry 3 10` -> el elemento 3 lo genera
+- `iface_gen_method_gen.dat`: remove `element 3` (GENERATED) and restore
+  `element_geometry 1 20` / `2 30` (input). Evidence: the archived `.dbs`
+  has 3 elements but only 2 `element_group` records (1 and 2) and
+  `element_geometry 3 10` -> element 3 is generated by
   `control_mesh_generate_interface_method 0 -element_group -element_geometry`
-  (escribe `element_geometry` en vez de `element_group`). Resultado: rc=0 y el
-  target `element_geometry 3 = 10` lee el registro GENERADO (el test ejercita la
-  generación, no la etiqueta de entrada).
+  (it writes `element_geometry` instead of `element_group`). Result: rc=0 and the
+  target `element_geometry 3 = 10` reads the GENERATED record (the test exercises
+  generation, not the input label).
 
-**Registro de verificación**:
+**Verification record**:
 
-| Acción | Verificación |
+| Action | Verification |
 |--------|-------------|
-| `iface_tangref` target recalibrado | `rc=1 -> rc=0`; `element_interface_force_tang2 2` = `4.99979673431` (4 IPs ≈5.0), target `4.9998±0.2` |
-| `iface_gen_method_gen` reconstrucción corregida | `rc=1 -> rc=0`; `element_geometry` = `1 20 / 2 30 / 3 10` idéntico al archivo; `element_group 1 0 / 2 0`; elemento 3 generado (`quad4 2 4 5 7`) |
-| corpus validation-suite 234 | **229 -> 231 PASS / 5 -> 3 RUNFAIL / 0 PARSE**; diff per-test: 2 RUNFAIL->PASS, **0 regresiones** |
-| corpus validation-suite 233 (tests reales) | **231 / 2 / 0**; RUNFAIL restantes: `elmethod`, `numit` (preexistentes, no tocados) |
-| corpus sfnet 197 | **187 / 9 / 1**, clasificación byte-idéntica al baseline (0 regresiones) |
-| nota de familia (no tocada) | el mismo defecto de la drop-list convirtió el/los elemento(s) generado(s) en entrada en `iface_gen`, `iface_gen_method`, `iface_gen_geom` y `iface_gen_quad9`; sus targets son `node_dof` y pasan igualmente, pero no ejercitan la generación -> follow-up |
-| fuente versionada | sin cambios de código; `git status` de `dev/masin-kernel-surface` intacto |
+| `iface_tangref` target recalibrated | `rc=1 -> rc=0`; `element_interface_force_tang2 2` = `4.99979673431` (4 IPs ≈5.0), target `4.9998±0.2` |
+| `iface_gen_method_gen` reconstruction corrected | `rc=1 -> rc=0`; `element_geometry` = `1 20 / 2 30 / 3 10` identical to the file; `element_group 1 0 / 2 0`; element 3 generated (`quad4 2 4 5 7`) |
+| corpus validation-suite 234 | **229 -> 231 PASS / 5 -> 3 RUNFAIL / 0 PARSE**; per-test diff: 2 RUNFAIL->PASS, **0 regressions** |
+| corpus validation-suite 233 (real tests) | **231 / 2 / 0**; remaining RUNFAIL: `elmethod`, `numit` (pre-existing, untouched) |
+| corpus sfnet 197 | **187 / 9 / 1**, classification byte-identical to the baseline (0 regressions) |
+| family note (untouched) | the same drop-list defect turned the generated element(s) into input in `iface_gen`, `iface_gen_method`, `iface_gen_geom` and `iface_gen_quad9`; their targets are `node_dof` and they pass anyway, but they do not exercise generation -> follow-up |
+| versioned source | no code changes; `git status` of `dev/masin-kernel-surface` intact |
 
 ---
 
-## Cierre de `elmethod` y `numit` — geometría de referencia `-follow_material` + pretensado inicial (2026-09-16)
+## Closure of `elmethod` and `numit` — reference geometry `-follow_material` + initial prestress (2026-09-16)
 
-Cierra los **dos últimos RUNFAIL** de validation-suite. **233/233 tests reales
-PASS** (el fichero 234, `print_mesh_dof.dat`, es un volcado generado, no un
-test). Sin cambios de código: solo edición de corpus (gitignored).
+Closes the **last two RUNFAIL** of validation-suite. **233/233 real tests
+PASS** (file 234, `print_mesh_dof.dat`, is a generated dump, not a
+test). No code changes: corpus editing only (gitignored).
 
-**Causa raíz (dos registros de entrada perdidos, no uno)**:
+**Root cause (two input records lost, not one)**:
 
-1. **Geometría de referencia.** En un modelo `-follow_material` el `node` del
-   volcado es la geometría **deformada**; la referencia es `node_start_refined`
-   (`top.cc:269` copia el `NODE` de entrada a `NODE_START_REFINED` al inicio).
-   La reconstrucción usó el `node` deformado (`0.877` / `1.631`) como entrada.
-   Evidencia directa: el par original `dpline_method.dat`/`.dbs` usa
-   `-follow_material`; su `.dat` tiene `node 3 0 0.98` y su `.dbs` guarda
-   `node 3 0 0.96` (deformado) + `node_start_refined 3 0 0.98` (la entrada).
-2. **Pretensado inicial.** `element_truss_force` es un data item de entrada
-   (`database.cc:2918`, clase ELEMENT) que la drop-list de la reconstrucción
-   descartó (`reconstruct.py:46`). El volcado guarda el valor final ya relajado
-   (`≈0`), por lo que la fuerza inicial se perdió. El manual-developer de
-   `control_print_element_method` documenta el mecanismo (self-stress que se
-   relaja: `new_force = old_force + k*dL`, en equilibrio queda 0).
+1. **Reference geometry.** In a `-follow_material` model the dump's `node` is
+   the **deformed** geometry; the reference is `node_start_refined`
+   (`top.cc:269` copies the input `NODE` to `NODE_START_REFINED` at the start).
+   The reconstruction used the deformed `node` (`0.877` / `1.631`) as input.
+   Direct evidence: the original `dpline_method.dat`/`.dbs` pair uses
+   `-follow_material`; its `.dat` has `node 3 0 0.98` and its `.dbs` stores
+   `node 3 0 0.96` (deformed) + `node_start_refined 3 0 0.98` (the input).
+2. **Initial prestress.** `element_truss_force` is an input data item
+   (`database.cc:2918`, ELEMENT class) that the reconstruction's drop-list
+   discarded (`reconstruct.py:46`). The dump stores the final already-relaxed value
+   (`≈0`), so the initial force was lost. The developer manual of
+   `control_print_element_method` documents the mechanism (self-stress that relaxes:
+   `new_force = old_force + k*dL`, at equilibrium it becomes 0).
 
-**Derivación del pretensado (única, a partir del archivo)**: con
-`-updated_without_rotation` la rigidez es `k = E*A/initial_length`
-(`truss.cc:160`) y en equilibrio `new_truss_force = 0`, luego
-`F_init = k*(L_init − L_final)`. Con `E=A=1`, `L_init=1`: `elmethod` elem 1 =
-`0.123`, elem 2 = `0.246`; `numit` elem 1 = `0.123`. Un único
-`group_truss_initial_force` no puede dar la relación 1:3 observada
-(`-0.123`/`-0.369`), por lo que son registros por elemento.
+**Prestress derivation (unique, from the file)**: with
+`-updated_without_rotation` the stiffness is `k = E*A/initial_length`
+(`truss.cc:160`) and in equilibrium `new_truss_force = 0`, then
+`F_init = k*(L_init − L_final)`. With `E=A=1`, `L_init=1`: `elmethod` elem 1 =
+`0.123`, elem 2 = `0.246`; `numit` elem 1 = `0.123`. A single
+`group_truss_initial_force` cannot give the observed 1:3 ratio
+(`-0.123`/`-0.369`), so they are per-element records.
 
-**Fix (solo corpus)**:
+**Fix (corpus only)**:
 
 ```
 elmethod.dat: - node 2 0.877 / node 3 1.631  ->  + node 2 1 / node 3 2
@@ -3275,13 +3275,13 @@ numit.dat:    - node 2 0.877                 ->  + node 2 1
               + element_truss_force 1 0.123
 ```
 
-**Hipótesis descartadas** (registradas): añadir solo `node_start_refined`
-manteniendo el `node` deformado (deja el target en `0`); sembrar
-`node_dof -velix` con el target (circular y contradice `node_start_refined`).
+**Discarded hypotheses** (recorded): adding only `node_start_refined`
+while keeping the deformed `node` (leaves the target at `0`); seeding
+`node_dof -velix` with the target (circular and contradicts `node_start_refined`).
 
-**Registro de verificación**:
+**Verification record**:
 
-| Acción | Verificación |
+| Action | Verification |
 |--------|-------------|
 | `elmethod` reconstruido | `rc=1 -> rc=0`; `node_dof 3 -velix = -0.369` EXACTO; `node` = `0/0.877/1.631`, `node_start_refined` = `0/1/2`, `element_truss_force ≈ 0`: estado **byte-idéntico** al `.dbs` archivado (incluido el ruido `-2.22e-15`/`-4.44e-16`); impresos `.20`/`.21` = archivo |
 | `numit` reconstruido | `rc=1 -> rc=0`; `node_dof 2 -velix = -0.123` EXACTO; `node_dof` idéntico al `.dbs`; 16 líneas de monitor (feature primaria intacta) |

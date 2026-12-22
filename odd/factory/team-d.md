@@ -120,3 +120,10 @@ AGENTS.md (references to SEGUIMIENTO headings only)
 - orchestrator 2026-12-22 commit (this entry): round 6 ended (exit 0) at `b5869260` with chunks 22-23 and the final
   checks pending. Round 7: finish them, then write the final coder entry with the full document inventory.
   STATUS: handed to coder (round 7)
+- coder 2026-12-22 14:00 commit (this entry): round 7 repaired and applied chunk 22 (source lines 2972-3285). The
+  external draft's collapsed lines, omitted content, translated quotations and shifted evidence tokens were rebuilt
+  against the frozen scratch source. All four parts and the complete document pass the strict structural,
+  table/blank-line, number, path, hash, inline-code and quotation comparison with zero errors. Remaining: commit
+  chunk 23 (already translated and validated), run the final UTF-8/link/inventory checks and write the final entry;
+  estimate under ten minutes. No gate report is named in this Log; no gate was run under the protocol override.
+  STATUS: done (round 7 progress; chunk 23 and final inventory remain)
