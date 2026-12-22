@@ -111,7 +111,7 @@ LAPACK_LIB=
 #
 #  ***********  All libraries *******************
 
-ALL_INCLUDE= $(PETSC_INCLUDE) $(SUPERLU_INCLUDE) $(LAPACK_INCLUDE) $(SQLITE_INCLUDE)
+ALL_INCLUDE= -Ithird_party/superlu $(PETSC_INCLUDE) $(SUPERLU_INCLUDE) $(LAPACK_INCLUDE) $(SQLITE_INCLUDE)
 #  ***********  SQLite library (optional, for tabular export) ***********
 # For SQLite usage (control_print_tabular -sqlite):
 #   1. Set SQLITE_USE to 1 in tn_sqlite.h
