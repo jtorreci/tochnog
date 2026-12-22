@@ -1171,16 +1171,16 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 - [x] `control_mesh_remove_really` — F5 T4 U9e, 2026-11-11 (6.232: -no makes the removed elements inactive, active again when no longer removed, starting from the nodal values (owner 2026-11-11; DIVERGENCES REMOVE-REACTIVATION-START, factor 0 + _activate_all -yes = Professional))
 - [x] `control_mesh_remove_really_activate_all` — F5 T4 U9e, 2026-11-11 (6.233: active nodes get the factor times the mean stresses / pore pressure; manual followed, DIVERGENCES REMOVE-ACTIVATE-ALL)
 - [x] `control_mesh_remove_really_activate_factor` — F5 T4 U9e, 2026-11-11 (6.234: mean of the active nodes, stresses and pore pressure times the factor)
-- [x] `control_mesh_renumber` — presente en el GNU
+- [x] `control_mesh_renumber` — present in the GNU
 - [x] `control_mesh_renumber_element_geometry_o` — F5 T4 U5c, 394ac2a, 2026-11-08
 - [x] `control_mesh_renumber_element_group_o` — F5 T4 U5c, 394ac2a, 2026-11-08
 - [x] `control_mesh_rotate` — DONE (2026-11-29, C46c): 2D run swept into a complete 3D input and continued in 3D (rotate3d.cc); mesh and node_dof = Pro `rotate1`; groups, bounda, loads and control indices translated (Pro keeps only mesh + node_dof: DIVERGENCES C46c-ROTATE-SWEEP, class D)
 - [x] `control_mesh_rotate_angle` — DONE (2026-11-29, C46c): sweep angle of `control_mesh_rotate` in 2D (= manual/Pro); alone, the GNU planar rotation
-- [x] `control_mesh_split` — presente en el GNU
+- [x] `control_mesh_split` — present in the GNU
 - [x] `control_mesh_split_element_from` — F5 T4 U5b, 140e7a0, 2026-11-08
 - [x] `control_mesh_split_element_to` — F5 T4 U5b, 140e7a0, 2026-11-08
-- [x] `control_mesh_split_only` — presente en el GNU
-- [x] `control_mesh_switch` — presente en el GNU; two entries = swap as manual 6.244 / Pro (F4 T8 `fb834c6`, 2026-10-10)
+- [x] `control_mesh_split_only` — present in the GNU
+- [x] `control_mesh_switch` — present in the GNU; two entries = swap as manual 6.244 / Pro (F4 T8 `fb834c6`, 2026-10-10)
 - [x] `control_mesh_truss_distribute_mpc` — F5 T4 U7, 663cbcb, 2026-11-08
 - [x] `control_mesh_truss_distribute_mpc_air` — F5 T4 U7, 663cbcb, 2026-11-08
 - [x] `control_mesh_truss_distribute_mpc_dof` — F5 T4 U7, 663cbcb, 2026-11-08
@@ -1194,7 +1194,7 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### control_mpc (1/2)
 
-- [x] `control_mpc_apply` — 2026-09-02 (gate por índice de control en mpc.cc::mpc_node_apply; mpc_apply global + control por timestep)
+- [x] `control_mpc_apply` — 2026-09-02 (gate by control index in mpc.cc::mpc_node_apply; global mpc_apply + per-timestep control)
 - [x] `control_mpc_element_group` — F5 T4 U6, 5db4dd0, 2026-11-08
 
 ### control_plasti (1/1)
@@ -1203,55 +1203,55 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### control_post (3/3)
 
-- [x] `control_post` — implementada (commit `ea96bf6`, 2026-11-02; F5 W1)
-- [x] `control_post_apply` — implementada (commit `ea96bf6`, 2026-11-02; F5 W1)
-- [x] `control_post_element_force` — implementada (commit `ea96bf6`, 2026-11-02; F5 W1)
+- [x] `control_post` — implemented (commit `ea96bf6`, 2026-11-02; F5 W1)
+- [x] `control_post_apply` — implemented (commit `ea96bf6`, 2026-11-02; F5 W1)
+- [x] `control_post_element_force` — implemented (commit `ea96bf6`, 2026-11-02; F5 W1)
 
 ### control_print (63/85)
 
-- [x] `control_print` — presente en el GNU
-- [x] `control_print_filter` — presente en el GNU (el "control_print_" del inventario era OCR truncado de filter; CONTROL_PRINT_FILTER en database.cc:1608)
-- [x] `control_print_beam_force_moment` — Sprint 11, lote 6 (2026-08-27; fuerzas y momentos de vigas/trusses/truss-beams cruzados por un segmento de corte → beam_force_moment.<index>/<seq>; primera columna = distancia desde el inicio del corte; 12 columnas en ejes LOCALES de la viga; la fuerza axial de un truss/truss-beam se toma de ELEMENT_TRUSS_FORCE; líneas ordenadas por distancia; sin cruces → sin archivo)
-- [x] `control_print_beam_force_moment_coordinates` — Sprint 11, lote 6 (2026-08-27; segmento de corte xstart ystart zstart xend yend zend; 2D solo x y; longitud exacta 2*ndim, obligatorio)
-- [x] `control_print_beam_force_moment_switch` — Sprint 11, lote 6 (2026-08-27; -yes multiplica las 12 componentes por -1; -no/ausente = sin inversión)
-- [x] `control_print_data_versus_data` — presente en el GNU
-- [x] `control_print_data_versus_data_factor` — implementada (commit `3793892`, 2026-08-04)
-- [x] `control_print_database` — presente en el GNU; `-separate_index` / `-separate_sequential` = Professional desde C146 (2026-12-03)
-- [x] `control_print_database_method` — Sprint 11, lote 1 (2026-08-26)
-- [x] `control_print_dof` — implementada (commit `ca2a9e4`, 2026-08-12)
-- [x] `control_print_dof_id` — Sprint 11, lote 1 (2026-08-26; default -yes, nodo en dof.<index>)
-- [x] `control_print_dof_line` — Sprint 11, lote 4 (2026-08-27; interpolación node_dof+node_dof_calcul a lo largo de una polilínea; un archivo por label de dof)
-- [x] `control_print_dof_line_coordinates` — Sprint 11, lote 4 (2026-08-27; vértices de la polilínea, longitud variable)
-- [x] `control_print_dof_line_element_group` — Sprint 11, lote 4 (2026-08-27; filtro de grupos para la interpolación)
-- [x] `control_print_dof_line_eps_iso` — Sprint 11, lote 4 (2026-08-27; tolerancia punto-en-elemento, default 1.e-3, → point_el)
-- [x] `control_print_dof_line_method` — Sprint 11, lote 4 (2026-08-27; -node / -node_start_refined default con fallback)
-- [x] `control_print_dof_line_move` — Sprint 11, lote 4 (2026-08-27; coordenadas siguen el campo de velocidades)
-- [x] `control_print_dof_line_n` — Sprint 11, lote 4 (2026-08-27; default 5, equidistantes sobre la longitud total)
-- [x] `control_print_dof_line_time` — Sprint 11, lote 4 (2026-08-27; primera línea `# time <t>` gnuplot)
-- [x] `control_print_dof_point` — Sprint 11, lote 4 (2026-08-27; interpolación en un punto, serie temporal)
-- [x] `control_print_dof_point_coordinates` — Sprint 11, lote 4 (2026-08-27; coordenadas del punto)
-- [x] `control_print_dof_point_time` — Sprint 11, lote 4 (2026-08-27; primera línea `# time <t>` gnuplot)
-- [x] `control_print_dof_rhside` — Sprint 11, lote 1 (2026-08-26; alias de control_print_unknownsrhside)
-- [x] `control_print_dof_smooth_dof` — Sprint 11, lote 5 (2026-08-27; suavizado nodal de control_print_dof: cada pasada reemplaza el valor del nodo por el promedio de sus VECINOS por elementos, sin el propio nodo; -all o labels; N pasadas de _smooth_n, default 10)
-- [x] `control_print_dof_smooth_n` — Sprint 11, lote 5 (2026-08-27; nº de pasadas, default 10; convergencia al valor medio verificada)
-- [x] `control_print_element` — presente en el GNU
-- [x] `control_print_element_method` — Sprint 11, lote 1 (2026-08-26; -middle default / -node)
-- [x] `control_print_frd` — implementada (commit `19a8d08`, 2026-08-12)
-- [x] `control_print_frd_freecad` — implementada (commit `19a8d08`, 2026-08-12)
-- [x] `control_print_frd_prepomax` — implementada (commit `19a8d08`, 2026-08-12)
-- [x] `control_print_frequency_timeinterval` — Sprint 11, lote 2 (2026-08-27)
-- [x] `control_print_frequency_timestep` — Sprint 11, lote 2 (2026-08-27)
-- [x] `control_print_gid` — presente en el GNU
-- [x] `control_print_gid_batch` — DESCARTADO (owner 2026-11-24: GiD batch printing out of scope)
+- [x] `control_print` — present in the GNU
+- [x] `control_print_filter` — present in the GNU (the "control_print_" in the inventory was OCR truncated from filter; CONTROL_PRINT_FILTER in database.cc:1608)
+- [x] `control_print_beam_force_moment` — Sprint 11, batch 6 (2026-08-27; forces and moments of vigas/trusses/truss-beams crossed by a cut segment → beam_force_moment.<index>/<seq>; first column = distance from the start of the cut; 12 columns in LOCAL beam axes; the axial force of a truss/truss-beam is taken from ELEMENT_TRUSS_FORCE; lines sorted by distance; no crossings → no file)
+- [x] `control_print_beam_force_moment_coordinates` — Sprint 11, batch 6 (2026-08-27; cut segment xstart ystart zstart xend yend zend; 2D only x y; exact length 2*ndim, mandatory)
+- [x] `control_print_beam_force_moment_switch` — Sprint 11, batch 6 (2026-08-27; -yes multiplies the 12 components by -1; -no/absent = no inversion)
+- [x] `control_print_data_versus_data` — present in the GNU
+- [x] `control_print_data_versus_data_factor` — implemented (commit `3793892`, 2026-08-04)
+- [x] `control_print_database` — present in the GNU; `-separate_index` / `-separate_sequential` = Professional since C146 (2026-12-03)
+- [x] `control_print_database_method` — Sprint 11, batch 1 (2026-08-26)
+- [x] `control_print_dof` — implemented (commit `ca2a9e4`, 2026-08-12)
+- [x] `control_print_dof_id` — Sprint 11, batch 1 (2026-08-26; default -yes, node in dof.<index>)
+- [x] `control_print_dof_line` — Sprint 11, batch 4 (2026-08-27; interpolation of node_dof+node_dof_calcul along a polyline; one file per dof label)
+- [x] `control_print_dof_line_coordinates` — Sprint 11, batch 4 (2026-08-27; polyline vertices, variable length)
+- [x] `control_print_dof_line_element_group` — Sprint 11, batch 4 (2026-08-27; group filter for the interpolation)
+- [x] `control_print_dof_line_eps_iso` — Sprint 11, batch 4 (2026-08-27; point-in-element tolerance, default 1.e-3, → point_el)
+- [x] `control_print_dof_line_method` — Sprint 11, batch 4 (2026-08-27; -node / -node_start_refined default with fallback)
+- [x] `control_print_dof_line_move` — Sprint 11, batch 4 (2026-08-27; coordinates follow the velocity field)
+- [x] `control_print_dof_line_n` — Sprint 11, batch 4 (2026-08-27; default 5, equally spaced over the total length)
+- [x] `control_print_dof_line_time` — Sprint 11, batch 4 (2026-08-27; first line `# time <t>` gnuplot)
+- [x] `control_print_dof_point` — Sprint 11, batch 4 (2026-08-27; interpolation at one point, time series)
+- [x] `control_print_dof_point_coordinates` — Sprint 11, batch 4 (2026-08-27; point coordinates)
+- [x] `control_print_dof_point_time` — Sprint 11, batch 4 (2026-08-27; first line `# time <t>` gnuplot)
+- [x] `control_print_dof_rhside` — Sprint 11, batch 1 (2026-08-26; alias of control_print_unknownsrhside)
+- [x] `control_print_dof_smooth_dof` — Sprint 11, batch 5 (2026-08-27; nodal smoothing of control_print_dof: each pass replaces the node's value by the average of its element NEIGHBORS, without the node itself; -all or labels; N passes of _smooth_n, default 10)
+- [x] `control_print_dof_smooth_n` — Sprint 11, batch 5 (2026-08-27; number of passes, default 10; convergence to the mean value verified)
+- [x] `control_print_element` — present in the GNU
+- [x] `control_print_element_method` — Sprint 11, batch 1 (2026-08-26; -middle default / -node)
+- [x] `control_print_frd` — implemented (commit `19a8d08`, 2026-08-12)
+- [x] `control_print_frd_freecad` — implemented (commit `19a8d08`, 2026-08-12)
+- [x] `control_print_frd_prepomax` — implemented (commit `19a8d08`, 2026-08-12)
+- [x] `control_print_frequency_timeinterval` — Sprint 11, batch 2 (2026-08-27)
+- [x] `control_print_frequency_timestep` — Sprint 11, batch 2 (2026-08-27)
+- [x] `control_print_gid` — present in the GNU
+- [x] `control_print_gid_batch` — DISCARDED (owner 2026-11-24: GiD batch printing out of scope)
 - [x] `control_print_gid_beam_vectors` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_beam_vectors_normal` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
-- [x] `control_print_gid_contact_spring2` — registrada parse-only (KEYWORDS BATCH C 2026-09-04, alias sin control_ aceptado); switch de dibujado GiD, sin consumo
+- [x] `control_print_gid_contact_spring2` — registered parse-only (KEYWORDS BATCH C 2026-09-04, alias without control_ accepted); GiD drawing switch, no consumption
 - [x] `control_print_gid_coord` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_dof` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_dof_calcul` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_element_group` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_element_mpc` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
-- [x] `control_print_gid_empty` — presente en el GNU
+- [x] `control_print_gid_empty` — present in the GNU
 - [x] `control_print_gid_group` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_mesh_activate_gravity` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_method` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
@@ -1264,67 +1264,67 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 - [x] `control_print_gid_spring2` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_truss_vector` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_print_gid_truss_vector_normal` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
-- [x] `control_print_gmsh` — implementada (commit `90798f9`, 2026-08-12)
-- [x] `control_print_gmsh_dummy` — implementada (commit `90798f9`, 2026-08-12)
-- [x] `control_print_gmsh_element_data` — implementada (commit `90798f9`, 2026-08-12)
-- [x] `control_print_gmsh_node_method` — implementada (commit `90798f9`, 2026-08-12)
-- [x] `control_print_history` — presente en el GNU
-- [x] `control_print_history_factor` — implementada (commit `3793892`, 2026-08-04)
-- [x] `control_print_history_relative_time` — Sprint 11, lote 1 (2026-08-26; time_current - tr)
-- [x] `control_print_history_smooth` — implementada (commit `8f8ad67`, 2026-08-12)
-- [x] `control_print_interface_stress` — implementada (commit `01f6c3e`, 2026-08-14; Carril A Fase 4, 2D)
-- [x] `control_print_interface_stress_2d_coordinates` — implementada (commit `01f6c3e`, 2026-08-14)
-- [x] `control_print_interface_stress_3d_geometry` — implementada (commit `b8804c6`, 2026-08-16; print_interface_stress.cc:65-89)
-- [x] `control_print_interface_stress_3d_order` — implementada (commit `b8804c6`, 2026-08-16)
-- [x] `control_print_materi_stress_force` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; imprime las fuerzas/momentos de `post_calcul -materi_stress -force` → materi_stress_force.<icontrol> — el "index" del manual es el índice del RECORD — con cabecera de comentarios (#) explicando las columnas (9 items 2D / 16 items 3D, una línea por nodo); método -all/-primary (desde L2/L3 -primary omite los nodos promediados quad9/hex27); sin bloque -force → sin archivo)
-- [x] `control_print_mesh_dof` — Sprint 11, lote 1 (2026-08-26; alias de print_mesh_dof)
-- [x] `control_print_node` — Sprint 11, lote 5 (2026-08-27; print_node.cc: un archivo por parte seleccionada — labels de dof -> label.index (ej. velx.10), items node_dof_calcul -> post_calcul_names (ej. avel.10), números -> <record>_<n>.index; sin partes -> todas)
-- [x] `control_print_node_angular` — Sprint 11, lote 5 (2026-08-27; ángulo en GRADOS en vez de coordenadas; 2D solo -yes -yes sin switch_z; 3D las 3 combinaciones; 1D error)
-- [x] `control_print_node_angular_middle` — Sprint 11, lote 5 (2026-08-27; punto medio de los ejes, default 0 0 0)
-- [x] `control_print_node_geometry` — Sprint 11, lote 5 (2026-08-27; restringe a nodos en la geometría, patrón filter.cc; frame -node_start_refined con fallback a NODE)
-- [x] `control_print_node_sort` — Sprint 11, lote 5 (2026-08-27; orden ASCENDENTE; -angle con angular, -x/-y(2D/3D)/-z(3D); patrón collect+sort de print_interface_stress; la mención del manual a "control_print_node_method" es TYPO de node_angular)
-- [x] `control_print_node_zero` — Sprint 11, lote 5 (2026-08-27; default -yes; -no suprime valores 0 con comparación EXACTA, por archivo)
-- [x] `control_print_number_iterations` — Sprint 11, lote 1 (2026-08-26; monitor de consola)
-- [x] `control_print_partialname` — Sprint 11, lote 1 (2026-08-26; prefijo en db_number, stdout)
-- [x] `control_print_tecplot` — presente en el GNU; C99 2026-11-02: `<base>.plt` + `-separate_index` / `-separate_sequential` = Professional (VTK-TECPLOT-NAMES)
-- [x] `control_print_vtk` — presente en el GNU; C99 2026-11-02: `<base>.vtk` + `-separate_index` / `-separate_sequential` = Professional (VTK-TECPLOT-NAMES)
-- [x] `control_print_vtk_coord` — Sprint 11, lote 3 (2026-08-27)
-- [x] `control_print_vtk_dof` — implementada (commit `b3e58a4`, 2026-08-13)
-- [x] `control_print_vtk_dof_calcul` — Sprint 11, lote 3 (2026-08-27)
-- [x] `control_print_vtk_empty` — Sprint 11, lote 3 (2026-08-27)
-- [x] `control_print_vtk_node_method` — Sprint 11, lote 3 (2026-08-27)
-- [x] `control_print_vtk_other` — Sprint 11, lote 3 (2026-08-27; PARCIAL: subconjunto boundary_condition + mesh_deformation documentado)
+- [x] `control_print_gmsh` — implemented (commit `90798f9`, 2026-08-12)
+- [x] `control_print_gmsh_dummy` — implemented (commit `90798f9`, 2026-08-12)
+- [x] `control_print_gmsh_element_data` — implemented (commit `90798f9`, 2026-08-12)
+- [x] `control_print_gmsh_node_method` — implemented (commit `90798f9`, 2026-08-12)
+- [x] `control_print_history` — present in the GNU
+- [x] `control_print_history_factor` — implemented (commit `3793892`, 2026-08-04)
+- [x] `control_print_history_relative_time` — Sprint 11, batch 1 (2026-08-26; time_current - tr)
+- [x] `control_print_history_smooth` — implemented (commit `8f8ad67`, 2026-08-12)
+- [x] `control_print_interface_stress` — implemented (commit `01f6c3e`, 2026-08-14; Lane A Phase 4, 2D)
+- [x] `control_print_interface_stress_2d_coordinates` — implemented (commit `01f6c3e`, 2026-08-14)
+- [x] `control_print_interface_stress_3d_geometry` — implemented (commit `b8804c6`, 2026-08-16; print_interface_stress.cc:65-89)
+- [x] `control_print_interface_stress_3d_order` — implemented (commit `b8804c6`, 2026-08-16)
+- [x] `control_print_materi_stress_force` — materi_stress_force sub-sprint, batches 1-5 (2026-08-28; prints the forces/moments of `post_calcul -materi_stress -force` → materi_stress_force.<icontrol> — the "index" of the manual is the index of the RECORD — with a comment header (#) explaining the columns (9 items 2D / 16 items 3D, one line per node); method -all/-primary (from L2/L3 -primary omits the averaged quad9/hex27 nodes); without a -force block → no file)
+- [x] `control_print_mesh_dof` — Sprint 11, batch 1 (2026-08-26; alias of print_mesh_dof)
+- [x] `control_print_node` — Sprint 11, batch 5 (2026-08-27; print_node.cc: one file per selected part — dof labels -> label.index (e.g. velx.10), node_dof_calcul items -> post_calcul_names (e.g. avel.10), numbers -> <record>_<n>.index; no parts -> all)
+- [x] `control_print_node_angular` — Sprint 11, batch 5 (2026-08-27; angle in DEGREES instead of coordinates; 2D only -yes -yes without switch_z; 3D all 3 combinations; 1D error)
+- [x] `control_print_node_angular_middle` — Sprint 11, batch 5 (2026-08-27; midpoint of the axes, default 0 0 0)
+- [x] `control_print_node_geometry` — Sprint 11, batch 5 (2026-08-27; restricts to nodes in the geometry, filter.cc pattern; frame -node_start_refined with fallback to NODE)
+- [x] `control_print_node_sort` — Sprint 11, batch 5 (2026-08-27; ASCENDING order; -angle with angular, -x/-y(2D/3D)/-z(3D); collect+sort pattern of print_interface_stress; the manual's mention of "control_print_node_method" is a TYPO for node_angular)
+- [x] `control_print_node_zero` — Sprint 11, batch 5 (2026-08-27; default -yes; -no suppresses 0 values with EXACT comparison, per file)
+- [x] `control_print_number_iterations` — Sprint 11, batch 1 (2026-08-26; console monitor)
+- [x] `control_print_partialname` — Sprint 11, batch 1 (2026-08-26; prefix in db_number, stdout)
+- [x] `control_print_tecplot` — present in the GNU; C99 2026-11-02: `<base>.plt` + `-separate_index` / `-separate_sequential` = Professional (VTK-TECPLOT-NAMES)
+- [x] `control_print_vtk` — present in the GNU; C99 2026-11-02: `<base>.vtk` + `-separate_index` / `-separate_sequential` = Professional (VTK-TECPLOT-NAMES)
+- [x] `control_print_vtk_coord` — Sprint 11, batch 3 (2026-08-27)
+- [x] `control_print_vtk_dof` — implemented (commit `b3e58a4`, 2026-08-13)
+- [x] `control_print_vtk_dof_calcul` — Sprint 11, batch 3 (2026-08-27)
+- [x] `control_print_vtk_empty` — Sprint 11, batch 3 (2026-08-27)
+- [x] `control_print_vtk_node_method` — Sprint 11, batch 3 (2026-08-27)
+- [x] `control_print_vtk_other` — Sprint 11, batch 3 (2026-08-27; PARTIAL: documented subset boundary_condition + mesh_deformation)
 
-### control_repeat (3/3 — familia COMPLETA)
+### control_repeat (3/3 — family COMPLETE)
 
-- [x] `control_repeat` — presente en el GNU
-- [x] `control_repeat_save` — Sprint 10, lote 10 (2026-08-26): guarda los data items seleccionados en `repeat_save_result` (un índice por repeat) en cada salto del repeat
-- [x] `control_repeat_save_calculate` — Sprint 10, lote 10 (2026-08-26): media y varianza poblacional de `repeat_save_result` en `repeat_calculate_result`
+- [x] `control_repeat` — present in the GNU
+- [x] `control_repeat_save` — Sprint 10, batch 10 (2026-08-26): saves the selected data items in `repeat_save_result` (one index per repeat) at each repeat jump
+- [x] `control_repeat_save_calculate` — Sprint 10, batch 10 (2026-08-26): mean and population variance of `repeat_save_result` in `repeat_calculate_result`
 
-### control_reset (18/18 — familia COMPLETA; 1 parcial documentado)
+### control_reset (18/18 — family COMPLETE; 1 documented partial)
 
-- [x] `control_reset_dof` — implementada (commit `b6eaee4`, 2026-08-13)
-- [x] `control_reset_element_dof` — Sprint 8 (2026-08-24; PARCIAL: registrado, la rama -yes solo-element_dof sin cablear — documentado)
+- [x] `control_reset_dof` — implemented (commit `b6eaee4`, 2026-08-13)
+- [x] `control_reset_element_dof` — Sprint 8 (2026-08-24; PARTIAL: registered, the -yes only-element_dof branch is not wired — documented)
 - [x] `control_reset_element_group` — Sprint 8 (2026-08-24)
 - [x] `control_reset_geometry` — Sprint 8 (2026-08-24)
 - [x] `control_reset_interface` — Sprint 8 (2026-08-24)
 - [x] `control_reset_interface_strain` — Sprint 8 (2026-08-24)
 - [x] `control_reset_node` — Sprint 8 (2026-08-24)
-- [x] `control_reset_value_constant` — implementada (commit `b6eaee4`, 2026-08-13)
-- [x] `control_reset_value_dof` — implementada (commit `b6eaee4`, 2026-08-13)
-- [x] `control_reset_value_dof_diagram` — implementada (commit `b6eaee4`, 2026-08-13)
-- [x] `control_reset_value_exponent` — implementada (distribución espacial exponencial); fórmula corregida al cociente del manual `ax e^((bx+cx x)/(dx+ex x))` = Professional (F5 W1 U2, 2026-11-02, test `control_reset_value_exponent1`)
-- [x] `control_reset_value_linear` — implementada (distribución espacial lineal `ax x + ay y + az z`; validada con `reset_value_linear`)
-- [x] `control_reset_value_logarithmic_first` — implementada como `control_reset_value_logarithmic` (alias del nombre 2026); fórmula corregida al cociente del manual `ax ln((bx+cx x)/(dx+ex x))` = Professional (F5 W1 U2, 2026-11-02, test `control_reset_value_logarithmic_first1`)
-- [x] `control_reset_value_logarithmic_second` — implementada (distribución espacial logarítmica de segundo tipo)
-- [x] `control_reset_value_method` — implementada (commit `b6eaee4`, 2026-08-13)
-- [x] `control_reset_value_multi_linear` — implementada (tabla multilineal vs coordenada vertical)
-- [x] `control_reset_value_power` — implementada (distribución espacial potencial `ax x^bx + ...`)
-- [x] `control_reset_value_square_root` — implementada (distribución espacial raíz cuadrada)
+- [x] `control_reset_value_constant` — implemented (commit `b6eaee4`, 2026-08-13)
+- [x] `control_reset_value_dof` — implemented (commit `b6eaee4`, 2026-08-13)
+- [x] `control_reset_value_dof_diagram` — implemented (commit `b6eaee4`, 2026-08-13)
+- [x] `control_reset_value_exponent` — implemented (exponential spatial distribution); formula corrected to the manual's quotient `ax e^((bx+cx x)/(dx+ex x))` = Professional (F5 W1 U2, 2026-11-02, test `control_reset_value_exponent1`)
+- [x] `control_reset_value_linear` — implemented (linear spatial distribution `ax x + ay y + az z`; validated with `reset_value_linear`)
+- [x] `control_reset_value_logarithmic_first` — implemented as `control_reset_value_logarithmic` (alias of the 2026 name); formula corrected to the manual's quotient `ax ln((bx+cx x)/(dx+ex x))` = Professional (F5 W1 U2, 2026-11-02, test `control_reset_value_logarithmic_first1`)
+- [x] `control_reset_value_logarithmic_second` — implemented (second-type logarithmic spatial distribution)
+- [x] `control_reset_value_method` — implemented (commit `b6eaee4`, 2026-08-13)
+- [x] `control_reset_value_multi_linear` — implemented (multilinear table vs vertical coordinate)
+- [x] `control_reset_value_power` — implemented (power spatial distribution `ax x^bx + ...`)
+- [x] `control_reset_value_square_root` — implemented (square root spatial distribution)
 
 ### control_restart (1/1)
 
-- [x] `control_restart` — presente en el GNU; 2026-10-11 (F4 T6c, `8ca6124`): el restart reinicia también el estado de los puntos de integración (`element_dof`), como el manual 6.368 y el Professional (ver registro de verificación); estado de interface/spring/contact spring = Professional (se conserva), daño reiniciado = Professional (2026-11-30, C58 cerrado), tendón sin referencia (el Professional no tiene tendones)
+- [x] `control_restart` — present in the GNU; 2026-10-11 (F4 T6c, `8ca6124`): the restart also resets the state of the integration points (`element_dof`), like manual 6.368 and the Professional (see verification registry); interface/spring/contact spring state = Professional (preserved), damage reset = Professional (2026-11-30, C58 closed), tendon without reference (the Professional has no tendons)
 
 ### control_safety (1/1)
 
@@ -1333,52 +1333,52 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 ### control_slide (1/3)
 
 - [x] `control_slide_damping_apply` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `control_slide_plasti_apply` — consumido por la ley (lote familia slide 2026-09-04: -no deja los springs elásticos puros)
-- [x] `control_slide_stiffness_apply` — consumido por la ley (lote familia slide 2026-09-04: -no desactiva los springs kn/kt)
+- [x] `control_slide_plasti_apply` — consumed by the law (slide family batch 2026-09-04: -no leaves the springs purely elastic)
+- [x] `control_slide_stiffness_apply` — consumed by the law (slide family batch 2026-09-04: -no deactivates the kn/kt springs)
 
-### control_solver (7/7 — familia COMPLETA; 4 parciales documentados)
+### control_solver (7/7 — family COMPLETE; 4 documented partials)
 
-- [x] `control_solver` — Sprint 9 (alias db_number de `control_options_solver`)
-- [x] `control_solver_bicg_error` — Sprint 9 (alias de `control_options_solver_bicg_error`)
-- [x] `control_solver_bicg_restart` — Sprint 9 (PARCIAL: registrado; el bicg del GNU no tiene restart)
-- [x] `control_solver_bicg_stop` — Sprint 9 (-no cableado en so_bicg.cc: continua con warning; -yes/default para como antes); 2026-09-29: solo cuenta el índice 0 (para cualquier índice de timestep) y prevalece sobre `solver_bicg_stop`, medido en el Professional (commit `47b6fda`); then combined precedence (commit `407aa3d`): `solver_bicg_stop` → index 0 → the timestep's own index, last read wins — deliberate divergence from the Pro (index 0 only) when a non-zero-index record exists, accepted by the project owner 2026-09-29 (BACKLOG C13)
-- [x] `control_solver_matrix_save` — Sprint 9 (PARCIAL: registrado sin comportamiento)
-- [x] `control_solver_pardiso_ordering` — Sprint 9 (PARCIAL: PARDISO no compilado)
-- [x] `control_solver_pardiso_out_of_core` — Sprint 9 (PARCIAL: ídem)
+- [x] `control_solver` — Sprint 9 (db_number alias of `control_options_solver`)
+- [x] `control_solver_bicg_error` — Sprint 9 (alias of `control_options_solver_bicg_error`)
+- [x] `control_solver_bicg_restart` — Sprint 9 (PARTIAL: registered; the GNU's bicg has no restart)
+- [x] `control_solver_bicg_stop` — Sprint 9 (-no wired in so_bicg.cc: continues with warning; -yes/default as before); 2026-09-29: only index 0 is counted (for any timestep index) and it prevails over `solver_bicg_stop`, measured in the Professional (commit `47b6fda`); then combined precedence (commit `407aa3d`): `solver_bicg_stop` → index 0 → the timestep's own index, last read wins — deliberate divergence from the Pro (index 0 only) when a non-zero-index record exists, accepted by the project owner 2026-09-29 (BACKLOG C13)
+- [x] `control_solver_matrix_save` — Sprint 9 (PARTIAL: registered with no behaviour)
+- [x] `control_solver_pardiso_ordering` — Sprint 9 (PARTIAL: PARDISO not compiled)
+- [x] `control_solver_pardiso_out_of_core` — Sprint 9 (PARTIAL: idem)
 
 ### control_system (1/1)
 
-- [x] `control_system_call` — implementada (commit `f6c4476`, 2026-11-02; F5 W1 U2)
+- [x] `control_system_call` — implemented (commit `f6c4476`, 2026-11-02; F5 W1 U2)
 
-### control_timestep (5/5 de F5 W1 U4)
+### control_timestep (5/5 of F5 W1 U4)
 
-- [x] `control_timestep_iterations_automatic_minimum_maximum_wished` — implementada (F5 W1 U4, 2026-11-02; default 2 8 4 = manual y Professional; ley de paso distinta: C94)
-- [x] `control_timestep_adjust_minimum_iterations` — registrada, no consumida (F5 W1 U4; el GNU mantiene el mínimo, C94)
-- [x] `control_timestep_until_data` — implementada (F5 W1 U4, 2026-11-02; = Professional)
-- [x] `control_timestep_until_minimum` — implementada (ídem)
-- [x] `control_timestep_until_maximum` — implementada (ídem)
+- [x] `control_timestep_iterations_automatic_minimum_maximum_wished` — implemented (F5 W1 U4, 2026-11-02; default 2 8 4 = manual and Professional; different step law: C94)
+- [x] `control_timestep_adjust_minimum_iterations` — registered, not consumed (F5 W1 U4; the GNU keeps the minimum, C94)
+- [x] `control_timestep_until_data` — implemented (F5 W1 U4, 2026-11-02; = Professional)
+- [x] `control_timestep_until_minimum` — implemented (idem)
+- [x] `control_timestep_until_maximum` — implemented (idem)
 
 ### convection (2/2)
 
-- [x] `convection_apply` — 2026-09-02 (alias de db_number → OPTIONS_CONVECTION, manual 6.395; la física de convección ya existía en general.cc, incluida la de condif con flujo materi)
-- [x] `convection_stabilization` — 2026-09-02 (alias de db_number → OPTIONS_STABILIZATION, manual 6.396; -yes/-no/-maximal con el upwind peclet de general.cc)
-- NOTA: condif2/condif3/tube1 rc=0. validation_1 parsea y corre pero su transitorio NS euleriano diverge del Professional (ver registro); validation_8 sigue bloqueado por el dof `-veln` de bounda_dof (MPC de velocidad normal, manual 6.22 — no implementado ni en el GNU ni en el linaje 2014).
+- [x] `convection_apply` — 2026-09-02 (db_number alias → OPTIONS_CONVECTION, manual 6.395; the convection physics already existed in general.cc, including that of condif with material flow)
+- [x] `convection_stabilization` — 2026-09-02 (db_number alias → OPTIONS_STABILIZATION, manual 6.396; -yes/-no/-maximal with the upwind peclet of general.cc)
+- NOTE: condif2/condif3/tube1 rc=0. validation_1 parses and runs but its Eulerian NS transient diverges from the Professional (see registry); validation_8 is still blocked by the `-veln` dof of bounda_dof (velocity-normal MPC, manual 6.22 — implemented neither in the GNU nor in the 2014 lineage).
 
-### data (5/5 — familia COMPLETA)
+### data (5/5 — family COMPLETE)
 
-- [x] `data_activate` — Sprint 9 (lote 3; variante time-gated de control_data_activate en data.cc)
+- [x] `data_activate` — Sprint 9 (batch 3; time-gated variant of control_data_activate in data.cc)
 - [x] `data_activate_time` — Sprint 9
-- [x] `data_delete` — Sprint 9 (variante time-gated de control_data_delete)
+- [x] `data_delete` — Sprint 9 (time-gated variant of control_data_delete)
 - [x] `data_delete_time` — Sprint 9
-- [x] `data_ignore` — Sprint 9 (skip a nivel de parseo en input.cc; el record debe preceder a lo que ignora)
+- [x] `data_ignore` — Sprint 9 (parse-level skip in input.cc; the record must precede what it ignores)
 
 ### dependency_apply (0/1)
 
-- [x] `dependency_apply` — registrada + gate global en get_group_data (KEYWORDS BATCH C 2026-09-04)
+- [x] `dependency_apply` — registered + global gate in get_group_data (KEYWORDS BATCH C 2026-09-04)
 
 ### dependency_diagram (1/1)
 
-- [x] `dependency_diagram` — presente en el GNU
+- [x] `dependency_diagram` — present in the GNU
 
 ### dependency_geometry (1/1)
 
@@ -1386,7 +1386,7 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### dependency_item (1/1)
 
-- [x] `dependency_item` — presente en el GNU
+- [x] `dependency_item` — present in the GNU
 
 ### dependency_method (1/1)
 
@@ -1406,13 +1406,13 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### dof (3/3)
 
-- [x] `dof_element_dof` — implementada (F5 T2 V5b, 2026-11-03, cde109f; print-only -yes/-no per dof, = Professional except work/f/void: DOF-ELEMENT-DOF-SET, class B)
-- [x] `dof_label` — presente en el GNU
-- [x] `dof_limit` — implementada (F5 T2 V5b, 2026-11-03, cde109f; one pair per dof_label entry, node_dof clamped = Professional)
+- [x] `dof_element_dof` — implemented (F5 T2 V5b, 2026-11-03, cde109f; print-only -yes/-no per dof, = Professional except work/f/void: DOF-ELEMENT-DOF-SET, class B)
+- [x] `dof_label` — present in the GNU
+- [x] `dof_limit` — implemented (F5 T2 V5b, 2026-11-03, cde109f; one pair per dof_label entry, node_dof clamped = Professional)
 
 ### dtime (1/1)
 
-- [x] `dtime` — presente en el GNU
+- [x] `dtime` — present in the GNU
 
 ### echo (0/1)
 
@@ -1420,67 +1420,67 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### element (1/1)
 
-- [x] `element` — presente en el GNU
+- [x] `element` — present in the GNU
 
 ### element_beam (3/3)
 
-- [x] `element_beam_direction` — presente en el GNU; 9 values (local x, y, z axes) since F5 T2 V4d (2026-11-02, f99793a), = Professional
-- [x] `element_beam_direction_z` — implementada (F5 T2 V4c, 2026-11-02; per-element local beam z, wins over the group records; with it the beam is the full local-axes beam: bending about local y and z, torsion G*J; non-perpendicular vector = the Professional error; = Professional)
-- [x] `element_beam_force_moment` — implementada (F5 T2 V4c, 2026-11-02; 12 values in the local beam axes, first node with the minus = manual example; written for every beam, the classic planar beam fills force_x/y and moment_z in its plane axes; = Professional)
+- [x] `element_beam_direction` — present in the GNU; 9 values (local x, y, z axes) since F5 T2 V4d (2026-11-02, f99793a), = Professional
+- [x] `element_beam_direction_z` — implemented (F5 T2 V4c, 2026-11-02; per-element local beam z, wins over the group records; with it the beam is the full local-axes beam: bending about local y and z, torsion G*J; non-perpendicular vector = the Professional error; = Professional)
+- [x] `element_beam_force_moment` — implemented (F5 T2 V4c, 2026-11-02; 12 values in the local beam axes, first node with the minus = manual example; written for every beam, the classic planar beam fills force_x/y and moment_z in its plane axes; = Professional)
 
 ### element_boundary (1/1)
 
-- [x] `element_boundary` — implementada (F5 T2 V3, 2026-11-02; filled with `mesh_boundary -yes` for the elements with a free side = manual; the Professional marks every element: ELEMENT-BOUNDARY-ALL, class D)
+- [x] `element_boundary` — implemented (F5 T2 V3, 2026-11-02; filled with `mesh_boundary -yes` for the elements with a free side = manual; the Professional marks every element: ELEMENT-BOUNDARY-ALL, class D)
 
 ### element_contact (3/3)
 
-- [x] `element_contact_spring_direction` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
-- [x] `element_contact_spring_force` — `892541a` (2026-08-31; alias db_number -> ELEMENT_CONTACTSPRING_FORCE)
-- [x] `element_contact_spring_strain` — `892541a` (2026-08-31; alias db_number -> ELEMENT_CONTACTSPRING_FORCE, mismo record)
+- [x] `element_contact_spring_direction` — alias of a GNU record (F5 W2 V1, 2026-11-02)
+- [x] `element_contact_spring_force` — `892541a` (2026-08-31; db_number alias -> ELEMENT_CONTACTSPRING_FORCE)
+- [x] `element_contact_spring_strain` — `892541a` (2026-08-31; db_number alias -> ELEMENT_CONTACTSPRING_FORCE, same record)
 
 ### element_dof (1/3)
 
-- [x] `element_dof` — implementada (F5 T2 V5, 2026-11-02, 6467dea; per-element nodal values, manual 6.421, = Professional, the displacement slots too since 2026-11-27 (ELEMENT-INTPNT-DOF-TEMPERATURE); until V5 the GNU name of the integration-point storage)
+- [x] `element_dof` — implemented (F5 T2 V5, 2026-11-02, 6467dea; per-element nodal values, manual 6.421, = Professional, the displacement slots too since 2026-11-27 (ELEMENT-INTPNT-DOF-TEMPERATURE); until V5 the GNU name of the integration-point storage)
 - [x] `element_dof_initial` — `c24376e` 2026-09-05
 - [x] `element_dof_initial_speci` (`_specific_number` / `_specific_value`) — F5 T2 V6, `df07925` 2026-11-03
 
 ### element_empty (1/1)
 
-- [x] `element_empty` — presente en el GNU
+- [x] `element_empty` — present in the GNU
 
 ### element_geometry (1/2)
 
 - [x] `element_geometry` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `element_geometry_present` — implementada (F5 T2 V3, 2026-11-02; element present when all its nodes are = Professional)
+- [x] `element_geometry_present` — implemented (F5 T2 V3, 2026-11-02; element present when all its nodes are = Professional)
 
 ### element_group (1/2)
 
-- [x] `element_group` — presente en el GNU
-- [x] `element_group_apply` — implementada (F5 W1 U5, 2026-11-02; = Professional)
+- [x] `element_group` — present in the GNU
+- [x] `element_group_apply` — implemented (F5 W1 U5, 2026-11-02; = Professional)
 
 ### element_interface (3/7)
 
-- [x] `element_interface_intpnt_direction` — implementada (F5 T2 V4, 2026-11-02, 4aeb107; = manual 6.430, the Professional does not write it: INTERFACE-INTPNT-DIRECTION-GAP, class A)
-- [x] `element_interface_intpnt_gap_status` — implementada (F5 T2 V4, 2026-11-02, 4aeb107; = manual 6.431, the Professional does not write it: INTERFACE-INTPNT-DIRECTION-GAP, class A)
+- [x] `element_interface_intpnt_direction` — implemented (F5 T2 V4, 2026-11-02, 4aeb107; = manual 6.430, the Professional does not write it: INTERFACE-INTPNT-DIRECTION-GAP, class A)
+- [x] `element_interface_intpnt_gap_status` — implemented (F5 T2 V4, 2026-11-02, 4aeb107; = manual 6.431, the Professional does not write it: INTERFACE-INTPNT-DIRECTION-GAP, class A)
 - [x] `element_interface_intpnt_materi_tension_status` — F4 T10 C48 (c06fa2d, 2026-10-10): -closed/-opened per integration point = Professional
 - [x] `element_interface_intpnt_strain` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `element_interface_intpnt_strain_average` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
+- [x] `element_interface_intpnt_strain_average` — alias of a GNU record (F5 W2 V1, 2026-11-02)
 - [x] `element_interface_intpnt_stress` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `element_interface_intpnt_stress_average` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
+- [x] `element_interface_intpnt_stress_average` — alias of a GNU record (F5 W2 V1, 2026-11-02)
 
 ### element_intpnt (7/7)
 
-- [x] `element_intpnt_dof` — implementada (F5 T2 V5, 2026-11-02, 6467dea; the GNU integration-point storage renamed from element_dof, npoint*nuknwn values, = Professional; the temperature / pressure and displacement slots since 2026-11-27, ELEMENT-INTPNT-DOF-TEMPERATURE)
-- [x] `element_intpnt_h` — implementada (F5 T2 V4b, 2026-11-02; per point the nnol values, = Professional on every measured element type; above 190 values written since 2026-11-30, INTPNT-H-LENGTH closed)
-- [x] `element_intpnt_iso_coord` — implementada (F5 T2 V4b, 2026-11-02; = Professional except the prism6 points, C75)
-- [x] `element_intpnt_materi_plasti_hardsoil_gammap_initial` — Sprint 10 (lote 8; record calculado de elemento con γp_extra, validado por target directo en `mhardsoil_gp0` = 0.0007763 analitico; una valor por ELEMENTO en este port — por punto de integracion PENDIENTE, documentado)
-- [x] `element_intpnt_materi_undrained_pressure` — familia undrained (2026-09-05, 6.441): p_u por IP acumulada (C·ṗ = div v por elemento); ground17/undrained1/undrained2 rc=0
-- [x] `element_intpnt_method` — implementada (F5 T2 V4b, 2026-11-02; = Professional: method name for tensor elements, 0 for triangles/tetrahedra/prisms)
-- [x] `element_intpnt_npoint` — implementada (F5 T2 V4b, 2026-11-02; = Professional)
+- [x] `element_intpnt_dof` — implemented (F5 T2 V5, 2026-11-02, 6467dea; the GNU integration-point storage renamed from element_dof, npoint*nuknwn values, = Professional; the temperature / pressure and displacement slots since 2026-11-27, ELEMENT-INTPNT-DOF-TEMPERATURE)
+- [x] `element_intpnt_h` — implemented (F5 T2 V4b, 2026-11-02; per point the nnol values, = Professional on every measured element type; above 190 values written since 2026-11-30, INTPNT-H-LENGTH closed)
+- [x] `element_intpnt_iso_coord` — implemented (F5 T2 V4b, 2026-11-02; = Professional except the prism6 points, C75)
+- [x] `element_intpnt_materi_plasti_hardsoil_gammap_initial` — Sprint 10 (batch 8; element computed record with γp_extra, validated by direct target in `mhardsoil_gp0` = 0.0007763 analytical; one value per ELEMENT in this port — per integration point PENDING, documented)
+- [x] `element_intpnt_materi_undrained_pressure` — undrained family (2026-09-05, 6.441): p_u per IP accumulated (C·ṗ = div v per element); ground17/undrained1/undrained2 rc=0
+- [x] `element_intpnt_method` — implemented (F5 T2 V4b, 2026-11-02; = Professional: method name for tensor elements, 0 for triangles/tetrahedra/prisms)
+- [x] `element_intpnt_npoint` — implemented (F5 T2 V4b, 2026-11-02; = Professional)
 
 ### element_middle (1/1)
 
-- [x] `element_middle` — presente en el GNU
+- [x] `element_middle` — present in the GNU
 
 ### element_normal (1/1)
 
@@ -1488,123 +1488,123 @@ marked `PENDIENTE` may be covered in the GNU under another name:
 
 ### element_print (1/1)
 
-- [x] `element_print_group_data_values` — implementada (F5 T2 V4, 2026-11-02; the Professional writes the singular name: PGD-VALUE-NAME)
+- [x] `element_print_group_data_values` — implemented (F5 T2 V4, 2026-11-02; the Professional writes the singular name: PGD-VALUE-NAME)
 
 ### element_spring (1/2)
 
-- [x] `element_spring_force` — presente en el GNU
+- [x] `element_spring_force` — present in the GNU
 - [x] `element_spring_strain` — accepted by the GNU parser (keyword probe 2026-11-24)
 
 ### element_truss (4/4)
 
-- [x] `element_truss_direction` — presente en el GNU
-- [x] `element_truss_force` — presente en el GNU
-- [x] `element_truss_strain` — implementada (F5 T2 V4, 2026-11-02; total strain = Professional)
-- [x] `element_truss_strain_temperature` — implementada (F5 T2 V4, 2026-11-02; alpha dT = Professional)
+- [x] `element_truss_direction` — present in the GNU
+- [x] `element_truss_force` — present in the GNU
+- [x] `element_truss_strain` — implemented (F5 T2 V4, 2026-11-02; total strain = Professional)
+- [x] `element_truss_strain_temperature` — implemented (F5 T2 V4, 2026-11-02; alpha dT = Professional)
 
 ### element_volume (1/1)
 
-- [x] `element_volume` — presente en el GNU
+- [x] `element_volume` — present in the GNU
 
 ### end (0/2)
 
 - [x] `end_data` — initialisation-part literal handled by input.cc (keyword probe 2026-11-24)
 - [x] `end_initia` — initialisation-part literal handled by input.cc (keyword probe 2026-11-24)
 
-### force_edge (44/44 — registro COMPLETO; LAYOUT de records PENDIENTE)
+### force_edge (44/44 — COMPLETE registry; record LAYOUT PENDING)
 
-NOTA (2026-09-02): los 44 nombres están registrados (Sprint 9) pero los
-6 tests del corpus que usan la familia (consolidation_gibson, foundation1,
+NOTE (2026-09-02): the 44 names are registered (Sprint 9) but the
+6 tests in the corpus that use the family (consolidation_gibson, foundation1,
 foundation_consolidation_settlement, undrained1, tutorial_4, excavate1)
-fallan TODOS en el PARSE del layout, no del nombre:
-- `force_element_edge` registra `data_length=nprinc` (3 en modelos u-p con
-  pres) pero el Professional da "una fuerza por dirección" = `ndim`
-  (2 en 2D) — el parser consume el keyword siguiente como 3er valor.
-  Los usuarios del GNU-2014 (axisym2/beam2d_2/condif7/9/disk1/distri1)
-  usan siempre `ndim` valores → cambiar a `ndim` es seguro para la suite,
-  pero el consumidor de area.cc reparte `values[iprinc]` sobre TODOS los
-  dofs principales (incl. el slot de presión en modelos u-p) → hay que
-  verificar/limitar el reparto a los dofs de dirección contra el .dbs.
-- `force_element_edge_water` es en el Professional un SWITCH
-  (`force_edge_water idx -yes`, hidrostática automática con
-  groundflow_density/force_gravity/phreatic_level; manual 6.489), pero el
-  GNU-2014 (force5.dat) lo usa con 4 doubles explícitos (densidad g
-  dirección) → dos layouts incompatibles en el mismo nombre, requiere
-  diseño (tipo/carga dual o record nuevo).
-- `oo_time` (define 1.e9) y los nombres de geometría de start_define se
-  expanden bien por la maquinaria de defines; force_edge_time/geometry NO
-  son el blocker.
+ALL fail in the LAYOUT PARSE, not in the name:
+- `force_element_edge` registers `data_length=nprinc` (3 in u-p models with
+  pres) but the Professional gives "una fuerza por dirección" = `ndim`
+  (2 in 2D) — the parser consumes the next keyword as the 3er (third) value.
+  GNU-2014 users (axisym2/beam2d_2/condif7/9/disk1/distri1) always use
+  `ndim` values → changing to `ndim` is safe for the suite,
+  but the area.cc consumer distributes `values[iprinc]` over ALL main
+  dofs (incl. the pressure slot in u-p models) → it must be
+  verified/limited to the directional dofs against the .dbs.
+- `force_element_edge_water` is in the Professional a SWITCH
+  (`force_edge_water idx -yes`, automatic hydrostatics with
+  groundflow_density/force_gravity/phreatic_level; manual 6.489), but
+  GNU-2014 (force5.dat) uses it with 4 explicit doubles (density g
+  direction) → two incompatible layouts under the same name, it requires
+  design (dual type/load or new record).
+- `oo_time` (define 1.e9) and the start_define geometry names expand
+  correctly through the defines machinery; force_edge_time/geometry are NOT
+  the blocker.
 
-- [x] `force_edge` — por equivalencia (alias prefijo Professional→`force_element_edge`, Sprint 9) + 2026-09-02 (LAYOUT: record variable 1..nprinc; la forma Professional de 1 valor por dirección carga solo los dofs mecánicos en problemas acoplados — large2/large3)
+- [x] `force_edge` — by equivalence (Professional prefix alias→`force_element_edge`, Sprint 9) + 2026-09-02 (LAYOUT: variable record 1..nprinc; the Professional form of 1 value per direction loads only the mechanical dofs in coupled problems — large2/large3)
 - [x] `force_edge_diagram` — F5 T5 U5 (2026-11-18): factor per edge node from the vertical displacement of the iterate, 0 outside (Professional 02-08-2026 values)
-- [x] `force_edge_element` — Sprint 9 (variante nueva)
+- [x] `force_edge_element` — Sprint 9 (new variant)
 - [x] `force_edge_element_group` — Sprint 9
 - [x] `force_edge_element_node` — Sprint 9
 - [x] `force_edge_element_side` — Sprint 9
-- [x] `force_edge_factor` — por equivalencia
-- [x] `force_edge_geometry` — por equivalencia
-- [x] `force_edge_multi_linear_factor_x` — por equivalencia (`force_element_edge_multi_linear_factor_x`, 86f6d03)
+- [x] `force_edge_factor` — by equivalence
+- [x] `force_edge_geometry` — by equivalence
+- [x] `force_edge_multi_linear_factor_x` — by equivalence (`force_element_edge_multi_linear_factor_x`, 86f6d03)
 - [x] `force_edge_node` — Sprint 9
 - [x] `force_edge_node_factor` — Sprint 9
-- [x] `force_edge_normal` — por equivalencia
+- [x] `force_edge_normal` — by equivalence
 - [x] `force_edge_normal_element` — Sprint 9
 - [x] `force_edge_normal_element_group` — Sprint 9
 - [x] `force_edge_normal_element_node` — Sprint 9
 - [x] `force_edge_normal_element_side` — Sprint 9
-- [x] `force_edge_normal_factor` — por equivalencia
-- [x] `force_edge_normal_geometry` — por equivalencia
+- [x] `force_edge_normal_factor` — by equivalence
+- [x] `force_edge_normal_geometry` — by equivalence
 - [x] `force_edge_normal_node` — Sprint 9
 - [x] `force_edge_normal_node_factor` — Sprint 9
-- [x] `force_edge_normal_sine` — por equivalencia; layout Pro 6.476 (`start end freq amp ...`) alineado 2026-09-13
-- [x] `force_edge_normal_time` — por equivalencia
-- [x] `force_edge_projected` — Sprint 9 (lote 2: force_edge_projected Terzaghi) (carga proyectada de túnel, 13 parámetros)
-- [x] `force_edge_projected_element` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_element_group` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_element_node` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_element_side` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_factor` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_geometry` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_node` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_node_factor` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_projected_sine` — Sprint 9 (lote 2: companion); layout Pro 6.487 (`start end freq amp ...`) alineado 2026-09-13
-- [x] `force_edge_projected_time` — Sprint 9 (lote 2: companion)
-- [x] `force_edge_sine` — por equivalencia; layout Pro 6.465 (`start end freq amp ...`) alineado 2026-09-13
-- [x] `force_edge_time` — por equivalencia
-- [x] `force_edge_water` — por equivalencia
+- [x] `force_edge_normal_sine` — by equivalence; Pro layout 6.476 (`start end freq amp ...`) aligned 2026-09-13
+- [x] `force_edge_normal_time` — by equivalence
+- [x] `force_edge_projected` — Sprint 9 (batch 2: force_edge_projected Terzaghi) (projected tunnel load, 13 parameters)
+- [x] `force_edge_projected_element` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_element_group` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_element_node` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_element_side` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_factor` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_geometry` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_node` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_node_factor` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_projected_sine` — Sprint 9 (batch 2: companion); Pro layout 6.487 (`start end freq amp ...`) aligned 2026-09-13
+- [x] `force_edge_projected_time` — Sprint 9 (batch 2: companion)
+- [x] `force_edge_sine` — by equivalence; Pro layout 6.465 (`start end freq amp ...`) aligned 2026-09-13
+- [x] `force_edge_time` — by equivalence
+- [x] `force_edge_water` — by equivalence
 - [x] `force_edge_water_element` — Sprint 9
 - [x] `force_edge_water_element_group` — Sprint 9
 - [x] `force_edge_water_element_node` — Sprint 9
 - [x] `force_edge_water_element_side` — Sprint 9
-- [x] `force_edge_water_factor` — Sprint 9 (nuevo, el GNU no lo tenía)
-- [x] `force_edge_water_geometry` — por equivalencia
+- [x] `force_edge_water_factor` — Sprint 9 (new, the GNU did not have it)
+- [x] `force_edge_water_geometry` — by equivalence
 - [x] `force_edge_water_node` — Sprint 9
-- [x] `force_edge_water_time` — por equivalencia
+- [x] `force_edge_water_time` — by equivalence
 
 ### force_gravity (2/3)
 
-- [x] `force_gravity` — presente en el GNU
+- [x] `force_gravity` — present in the GNU
 - [x] `force_gravity_geometry` — F5 T5 U5 (2026-11-18): elements with all nodes inside (materi, truss; Professional 02-08-2026 values)
-- [x] `force_gravity_time` — presente en el GNU
+- [x] `force_gravity_time` — present in the GNU
 
 ### force_point (1/1)
 
-- [x] `force_point` — implementada (commit `3793892`, 2026-08-04)
+- [x] `force_point` — implemented (commit `3793892`, 2026-08-04)
 
 ### force_volume (7/7)
 
-- [x] `force_volume` — por equivalencia (alias prefijo→`force_element_volume`, Sprint 9)
+- [x] `force_volume` — by equivalence (prefix alias→`force_element_volume`, Sprint 9)
 - [x] `force_volume_element` — Sprint 9
 - [x] `force_volume_element_group_0` — Sprint 9 (`force_volume_element_group`)
-- [x] `force_volume_factor` — por equivalencia
-- [x] `force_volume_geometry` — por equivalencia
-- [x] `force_volume_sine` — por equivalencia; layout Pro 6.507 SIN `end_time` → correcto como está (2026-09-13)
-- [x] `force_volume_time` — por equivalencia
+- [x] `force_volume_factor` — by equivalence
+- [x] `force_volume_geometry` — by equivalence
+- [x] `force_volume_sine` — by equivalence; Pro layout 6.507 WITHOUT `end_time` → correct as is (2026-09-13)
+- [x] `force_volume_time` — by equivalence
 
 ### geometry_bounda (3/3)
 
-- [x] `geometry_bounda_sine_x` — presente en el GNU
-- [x] `geometry_bounda_sine_y` — presente en el GNU
-- [x] `geometry_bounda_sine_z` — presente en el GNU
+- [x] `geometry_bounda_sine_x` — present in the GNU
+- [x] `geometry_bounda_sine_y` — present in the GNU
+- [x] `geometry_bounda_sine_z` — present in the GNU
 
 ### geometry_boundary (0/1)
 
@@ -1612,31 +1612,31 @@ fallan TODOS en el PARSE del layout, no del nombre:
 
 ### geometry_brick (1/1)
 
-- [x] `geometry_brick` — presente en el GNU
+- [x] `geometry_brick` — present in the GNU
 
 ### geometry_circle (2/3)
 
-- [x] `geometry_circle` — presente en el GNU
+- [x] `geometry_circle` — present in the GNU
 - [x] `geometry_circle_part` — F5 T4 U2, 073d4f3, 2026-11-08
-- [x] `geometry_circle_segment` — presente en el GNU
+- [x] `geometry_circle_segment` — present in the GNU
 
-### geometry_cylinder (2/4)
+### geometry_cycle (2/4)
 
-- [x] `geometry_cylinder` — presente en el GNU
+- [x] `geometry_cylinder` — present in the GNU
 - [x] `geometry_cylinder_part` — F5 T4 U2, 073d4f3, 2026-11-08
 - [x] `geometry_cylinder_part_start_vector` — F5 T4 U2, 073d4f3, 2026-11-08
-- [x] `geometry_cylinder_segment` — presente en el GNU
+- [x] `geometry_cylinder_segment` — present in the GNU
 
 ### geometry_element (0/4)
 
 - [x] `geometry_element_geometry` — F5 T4 U2, 073d4f3, 2026-11-08
 - [x] `geometry_element_geometry_method` — F5 T4 U2, 073d4f3, 2026-11-08
-- [x] `geometry_element_group` — KEYWORDS BATCH C (2026-09-04): filtro de geometria por grupos de elementos dentro de geometry(); merge2/force12 rc=0; nota empirica Pro (excluye nodos con elementos fuera de la lista en todo metodo)
-- [x] `geometry_element_group_method` — KEYWORDS BATCH C (2026-09-04): -all/-any/-only; default = regla "solo grupos listados" (medida contra Pro)
+- [x] `geometry_element_group` — KEYWORDS BATCH C (2026-09-04): geometry filter by element groups inside geometry(); merge2/force12 rc=0; empirical Pro note (excludes nodes with elements outside the list in every method)
+- [x] `geometry_element_group_method` — KEYWORDS BATCH C (2026-09-04): -all/-any/-only; default = "solo grupos listados" rule (measured against Pro)
 
 ### geometry_ellipse (1/1)
 
-- [x] `geometry_ellipse` — presente en el GNU
+- [x] `geometry_ellipse` — present in the GNU
 
 ### geometry_exclude (0/1)
 
@@ -1644,7 +1644,7 @@ fallan TODOS en el PARSE del layout, no del nombre:
 
 ### geometry_factor (1/1)
 
-- [x] `geometry_factor` — alias de `geometry_bounda_factor` en db_number() (2026-09-01): misma semántica (interpolación lineal/parabólica en `geometry()`, mismo índice); desbloquea matrix2/temp2/matrix4; verificado contra el binario Professional 25-10-2023 (post_point_dof 2.4999998123 vs 2.5). El `control_mesh_delete_geometry_factor` (delete2/delete3) es una feature de clase CONTROL aparte: CORRECCIÓN 2026-09-13 — la hipótesis "parsea pero no se aplica" quedó REFUTADA por medición; el blocker real de delete3/mpc5 era la formulación `-total_linear` (reset descartado por el solve), corregida en `f045d04` (ver fila del registro de verificación 2026-09-13).
+- [x] `geometry_factor` — alias of `geometry_bounda_factor` in db_number() (2026-09-01): same semantics (linear/parabolic interpolation in `geometry()`, same index); unblocks matrix2/temp2/matrix4; verified against the Professional binary 25-10-2023 (post_point_dof 2.4999998123 vs 2.5). The `control_mesh_delete_geometry_factor` (delete2/delete3) is a separate CONTROL-class feature: CORRECTION 2026-09-13 — the hypothesis "parsea pero no se aplica" was REFUTED by measurement; the real blocker of delete3/mpc5 was the `-total_linear` formulation (reset discarded by the solve), fixed in `f045d04` (see the 2026-09-13 row of the verification registry).
 
 ### geometry_hexahedral (0/1)
 
@@ -1652,7 +1652,7 @@ fallan TODOS en el PARSE del layout, no del nombre:
 
 ### geometry_line (1/2)
 
-- [x] `geometry_line` — presente en el GNU
+- [x] `geometry_line` — present in the GNU
 - [x] `geometry_line_eps_iso` — F5 T4 U2, 073d4f3, 2026-11-08
 
 ### geometry_list (1/1)
@@ -1665,18 +1665,18 @@ fallan TODOS en el PARSE del layout, no del nombre:
 
 ### geometry_moving (6/6)
 
-Diagnóstico de `geometry_moving1` (corpus, RUNFAIL de parse en los 6
-records + `control_geometry_moving`): excavaciones MÓVILES (manual Pro
-6.533-6.538 + 6.135) — una entidad geométrica (punto/área/volumen) se
-traslada por la malla con velocidad constante entre un start/end time y
-"excava" los elementos que atraviesa, PROPORCIONALMENTE a la fracción
-del elemento dentro de la entidad en cada instante (ntime×nspace puntos
-de muestreo por elemento). Requiere la eliminación parcial de elementos
-con factor volumétrico por paso + el barrido temporal de
-geometría-elemento; feature de malla grande, fuera de alcance de sprint
-(su familia geometry() ya tiene las ramas delete/cut/extrude/merge).
-Implementada en F5 T4 U8 (módulo `geometry_moving.cc`, puntos de muestreo
-del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
+Diagnosis of `geometry_moving1` (corpus, parse RUNFAIL in the 6
+records + `control_geometry_moving`): MOVING excavations (Pro manual
+6.533-6.538 + 6.135) — a geometric entity (punto/área/volumen)
+moves through the mesh at constant velocity between a start/end time and
+"excava" the elements it crosses, PROPORTIONALLY to the fraction
+of the element inside the entity at each instant (ntime×nspace points
+of sampling per element). Requires partial removal of elements
+with a volumetric factor per step + the time sweep of
+geometry-element; a large mesh feature, out of sprint scope
+(its geometry() family already has the delete/cut/extrude/merge branches).
+Implemented in F5 T4 U8 (module `geometry_moving.cc`, sampling points
+from the manual; the Pro tests the nodes: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 - [x] `geometry_moving` — F5 T4 U8, dd2ee02, 2026-11-08
 - [x] `geometry_moving_n` — F5 T4 U8, dd2ee02, 2026-11-08
@@ -1695,11 +1695,11 @@ del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 ### geometry_point (1/1)
 
-- [x] `geometry_point` — presente en el GNU
+- [x] `geometry_point` — present in the GNU
 
 ### geometry_polynomial (1/1)
 
-- [x] `geometry_polynomial` — presente en el GNU
+- [x] `geometry_polynomial` — present in the GNU
 
 ### geometry_projection (0/1)
 
@@ -1707,17 +1707,17 @@ del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 ### geometry_quadrilateral (1/2)
 
-- [x] `geometry_quadrilateral` — presente en el GNU
+- [x] `geometry_quadrilateral` — present in the GNU
 - [x] `geometry_quadrilateral_eps_iso` — F5 T4 U2, 073d4f3, 2026-11-08
 
 ### geometry_set (1/1)
 
-- [x] `geometry_set` — presente en el GNU
+- [x] `geometry_set` — present in the GNU
 
 ### geometry_sphere (2/2)
 
-- [x] `geometry_sphere` — presente en el GNU
-- [x] `geometry_sphere_segment` — presente en el GNU
+- [x] `geometry_sphere` — present in the GNU
+- [x] `geometry_sphere_segment` — present in the GNU
 
 ### geometry_tetrahedral (0/1)
 
@@ -1725,23 +1725,23 @@ del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 ### geometry_triangle (1/2)
 
-- [x] `geometry_triangle` — presente en el GNU
+- [x] `geometry_triangle` — present in the GNU
 - [x] `geometry_triangle_eps_iso` — F5 T4 U1, 87436f7, 2026-11-08 (db_number alias)
 
 ### global (3/4)
 
-- [x] `global_element_dof_apply` — implementada (F5 W1 U2, 2026-11-02; alias de `options_element_dof` + `-only`)
-- [x] `global_element_dof_from_node_dof` — implementada (F5 T2 V5b, 2026-11-03, cde109f; -yes/-no = Professional; default -no = manual / Professional since C100, 2026-11-03)
-- [x] `global_node_dof_empty` — implementada (F5 T2 V5b, 2026-11-03, cde109f; default -yes, = Professional; displacement kept, owner decision C101 2026-11-03, class A)
+- [x] `global_element_dof_apply` — implemented (F5 W1 U2, 2026-11-02; alias of `options_element_dof` + `-only`)
+- [x] `global_element_dof_from_node_dof` — implemented (F5 T2 V5b, 2026-11-03, cde109f; -yes/-no = Professional; default -no = manual / Professional since C100, 2026-11-03)
+- [x] `global_node_dof_empty` — implemented (F5 T2 V5b, 2026-11-03, cde109f; default -yes, = Professional; displacement kept, owner decision C101 2026-11-03, class A)
 - [x] `global_post_point_node_type` — renamed post_point_node_type in the 2026 manual, accepted (keyword probe 2026-11-24)
 
 ### ground (1/1)
 
-- [x] `ground` — presente en el GNU
+- [x] `ground` — present in the GNU
 
 ### groundflow (20/20)
 
-- [x] `groundflow_apply` — implementada (F5 W1 U6, 2026-11-02)
+- [x] `groundflow_apply` — implemented (F5 W1 U6, 2026-11-02)
 - [x] `groundflow_consolidation_apply` — P6 (2026-08-20)
 - [x] `groundflow_flux_edge_normal` — P6 (2026-08-20)
 - [x] `groundflow_flux_edge_normal_element` — P6 (2026-08-20)
@@ -1752,7 +1752,7 @@ del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 - [x] `groundflow_flux_edge_normal_factor` — P6 (2026-08-20)
 - [x] `groundflow_flux_edge_normal_geometry` — P6 (2026-08-20)
 - [x] `groundflow_flux_edge_normal_node` — P6 (2026-08-20)
-- [x] `groundflow_flux_edge_normal_sine` — P6 (2026-08-20); layout Pro 6.567 (`start end freq amp ...`) alineado 2026-09-13
+- [x] `groundflow_flux_edge_normal_sine` — P6 (2026-08-20); Pro layout 6.567 (`start end freq amp ...`) aligned 2026-09-13
 - [x] `groundflow_flux_edge_normal_time` — P6 (2026-08-20)
 - [x] `groundflow_nonsaturated_apply` — P6 (2026-08-20)
 - [x] `groundflow_phreatic_level_multiple` — P6 (2026-08-20)
@@ -1764,7 +1764,7 @@ del manual; el Pro prueba los nodos: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
  - [x] `groundflow_seepage_geometry` — P6 (2026-08-20)
  - [x] `groundflow_seepage_node` — P6 (2026-08-20)
  - [x] `groundflow_seepage_eps` — P6 (2026-08-20)
- - [x] `groundflow_pressure_factor` — presente en el GNU
+ - [x] `groundflow_pressure_factor` — present in the GNU
  - [x] `groundflow_phreatic_level_multiple_n` — P6 (2026-08-20)
 
 ### group_axisymmetric (1/1)
