@@ -107,3 +107,6 @@ odd/factory/w3-team-a.md
   (FAIL on the pre-fix tests); the next full gate is the one that counts for WA1/WA4. Builder: not needed unless
   that gate fails.
   STATUS: done
+
+- orchestrator 2026-12-22 commit 09986fa8: coder round 2 reviewed (fixes are in the tests only). Tester round 1: review WA1-WA5 on `port/integration..HEAD`; you may run the tests against the gate objects of ~/dev/tochnog-factory/work/w3-team-a-f1/src as the coder did (one job, AGENTS.md limits, scratch under ~/dev/tochnog-factory/scratch/w3-team-a). The full gate `w3-team-a-f2` runs after your verdict.
+  STATUS: handed to tester
