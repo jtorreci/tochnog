@@ -94,3 +94,8 @@ odd/factory/team-a.md
   The read-only structural checks passed. No persistent test was added because neither unit tests nor validation
   inputs are on the allowed edit surfaces.
   STATUS: blocked: needs tests/unit/source_layout_test.cc because the allowed surfaces exclude the required regression test
+- orchestrator 2026-12-22 commit (this entry): on the tester's blocker, no unit test is required for P1. The unit is
+  structural (file moves, a rename, macros to constexpr with the same names and values); its regression check is
+  the full gate (suite, unit tests, audit, byte-identical outputs against the frozen C line). A4 is decided by the
+  full gate `team-a-f1`, queued now on `273b0910`.
+  STATUS: queued for full gate
