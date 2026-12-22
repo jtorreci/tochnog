@@ -84,12 +84,18 @@ These move in a later wave when their consumers are in scope.
 
 ## Verification
 
-- `tests/unit/serial_state_test.cc` checks the documented defaults of a fresh context, the
-  independence of two fresh contexts, and that a fresh context restarts the known RNG sequence of
-  seed `-5`.
+- `tests/unit/serial_state_test.cc` checks the documented defaults of every state substructure,
+  the independence of two fresh contexts, and that a fresh context restarts the known RNG sequence
+  of seed `-5`. Interleaved uniform and normal calls also pin each scope's independent stream and
+  cached normal value.
 - `tests/unit/p3_math_rng_test.cc` (P3.0) still pins the RNG sequence; it only gained a `RunScope`.
 - The factory full gate proves byte identity against the frozen C oracle on 2181 inputs, the unit
-  suite, `scripts/audit_db_buffers.py` exit 0 with unchanged counts, and the CLI stdout/stderr/status.
+  suite, `scripts/audit_db_buffers.py` exit 0, and the CLI stdout/stderr/status.
+
+The audit counts change mechanically in this stage without weakening a buffer contract. Two one-value
+`POST_*_ELEMENT_GROUP` reads in `post.cc` change from unresolved globals to recognized scalar members.
+The `array_set` of `inertia_summed_acc` is no longer counted because the scanner does not parse `st.*`
+array arguments; the destination remains a fixed `double[MDIM]` member and the length remains `MDIM`.
 
 ## Pending
 

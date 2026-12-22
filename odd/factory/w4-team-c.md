@@ -133,3 +133,31 @@ odd/factory/w4-team-c.md
   objects in ~/dev/tochnog-factory/work/w4-team-c-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits,
   scratch under ~/dev/tochnog-factory/scratch/w4-team-c).
   STATUS: handed to tester
+
+- tester 2026-12-22 19:36 commit (this entry): round 1 reviewed `port/integration..HEAD` and independently checked
+  every production hunk in `93e6c6e7^..93e6c6e7`. The coder stayed inside the allowed surfaces; all touched
+  production sources remain ASCII. `git diff --check` reports only six carried-over whitespace diagnostics on
+  changed `elem.cc` lines (trailing blanks and one space-before-tab), no output-affecting change. Latest gate report
+  named in this Log: `~/dev/tochnog-factory/reports/w4-team-c-q1.txt`, quick GATE PASS at `57911c81` (build rc 0,
+  audit rc 0; suite and unit tests skipped). Audit deltas are fully accounted for: two `post.cc`
+  `POST_*_ELEMENT_GROUP` reads of `&st.post_point_search_group` are now recognized as one-value scalar destinations
+  (`unresolved 277 -> 275`, `ok` +2), while `array_set(st.inertia_summed_acc, 0., MDIM)` is no longer counted by
+  the scanner's simple-argument filter (`array_* 1636 -> 1635`, `ok` -1). The member is still `double[MDIM]` and
+  the call length is still `MDIM`; no destination or contract got weaker. A supplementary full audit TSV comparison
+  exceeded its 30 s command limit and was not retried or used as evidence; the bounded `post.cc` comparison exited
+  0 and isolated the two verdict changes. Built and ran the tests against the q1 objects with one job, `LC_ALL=C`,
+  `ulimit -v 4000000` and `timeout 120`: coder `serial_state_test` 30 passed / 0 failed; P3.0
+  `p3_math_rng_test` 18 passed / 0 failed. Extended `serial_state_test` now covers every state substructure's
+  defaults, cross-context storage independence, and interleaved uniform/normal streams and normal caches. Two
+  intermediate extension runs failed only the new next-uniform expectation; the final fixture correctly accounts
+  for negative-normal reseeding and its shared two-uniform draw, and passed 60 / 0. Updated `serial_state.md`
+  accordingly. Verdicts: WC1 PASS (all listed state moved; exactly `step_first_of_control`,
+  `delete_capture_iteration` and `disp_primary_reference` deferred for named out-of-unit consumers); WC2 PASS
+  (RNG diff preserves call order/reseed behavior; 18/18 unchanged P3.0 checks plus fresh/interleaved context
+  checks); WC3 PASS by diff (same vector sizes, index arithmetic and growth points, worker functions bind the
+  installed run); WC5 PASS (developer page and README index). WC4 has no PASS verdict yet: focused tests pass and
+  quick audit rc 0 is explained above, but no full gate report is named in this Log; the orchestrator must run the
+  new 60-check test, the complete suite and the 2181-input byte comparison. Independent verifier launch was not
+  admitted by the runtime and was not retried. Risk: item 4 (concurrency), addressed by the context/RNG checks and
+  still requiring the full gate.
+  STATUS: done
