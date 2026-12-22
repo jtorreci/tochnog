@@ -453,7 +453,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   re-evaluate the residual as a solver/model work unit.
 - **Effort**: **medium**.
 
-### B10. sfnet targets calibrated on the legacy `convection_apply` default -yes (K03, 2026-10-06)
+### B10. sfnet targets calibrated on the legacy `convection_apply` default -yes (K03, 2026-10-06) — CLOSED 2026-12-22 (stale external targets)
 
 - **Corpus**: sfnet 197 (external, not edited). Since K03 the GNU default
   `convection_apply` is `-no` (manual Professional 6.395 and the
@@ -474,9 +474,15 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Proposed fix**: none in the GNU; a versioned copy of these inputs
   would need an explicit `convection_apply -yes` to keep testing the
   convection.
+- **Closed 2026-12-22** (owner: "si, cerralos sin cambios"): stale targets of the
+  external sfnet corpus (`external-downloads/sfnet`, gitignored, not
+  edited). The current GNU values equal the Professional where it runs the
+  input, otherwise the manual; the new defaults are pinned by the
+  validation-suite tests of K03, K04, F3 and F4 T6a. No code or input
+  change.
 - **Severity**: **LOW**. **Effort**: **cheap**.
 
-### B11. sfnet `incnav3` target predates the `expansion_volume` inertia density (K04, 2026-10-06)
+### B11. sfnet `incnav3` target predates the `expansion_volume` inertia density (K04, 2026-10-06) — CLOSED 2026-12-22 (stale external targets)
 
 - **Corpus**: sfnet 197 (external, not edited). Since F1 T3 the GNU uses
   rho = rho0*(1 - beta*T) of `group_materi_expansion_volume` in the
@@ -488,9 +494,15 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   180/17 with the audit runner).
 - **Root cause**: stale target, not a GNU defect.
 - **Proposed fix**: none in the GNU.
+- **Closed 2026-12-22** (owner: "si, cerralos sin cambios"): stale targets of the
+  external sfnet corpus (`external-downloads/sfnet`, gitignored, not
+  edited). The current GNU values equal the Professional where it runs the
+  input, otherwise the manual; the new defaults are pinned by the
+  validation-suite tests of K03, K04, F3 and F4 T6a. No code or input
+  change.
 - **Severity**: **LOW**. **Effort**: **cheap**.
 
-### B13. sfnet targets calibrated on the old GNU mesh/memory defaults (F3, 2026-10-07)
+### B13. sfnet targets calibrated on the old GNU mesh/memory defaults (F3, 2026-10-07) — CLOSED 2026-12-22 (stale external targets)
 
 - **Corpus**: sfnet 197 (external, not edited). Since F3 the default mesh
   is `-fixed_in_space` (manual 6.806) and the default memory with
@@ -518,6 +530,12 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   derivative lag of the Professional is DIVERGENCES DERIV-MESH-LAG, class D).
 - **Proposed fix**: none in the GNU; a versioned copy would need an
   explicit `mesh -follow_material ...` record.
+- **Closed 2026-12-22** (owner: "si, cerralos sin cambios"): stale targets of the
+  external sfnet corpus (`external-downloads/sfnet`, gitignored, not
+  edited). The current GNU values equal the Professional where it runs the
+  input, otherwise the manual; the new defaults are pinned by the
+  validation-suite tests of K03, K04, F3 and F4 T6a. No code or input
+  change.
 - **Severity**: **LOW**. **Effort**: **cheap**.
 
 ---
@@ -541,7 +559,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   fix on `dev/f1-cheap-bugs` (F1 T6).
 - **Severity**: **LOW**. **Effort**: **cheap**.
 
-### B14. sfnet targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a, 2026-10-11)
+### B14. sfnet targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a, 2026-10-11) — CLOSED 2026-12-22 (stale external targets)
 
 - **Corpus**: sfnet 197 (external, not edited). Since F4 T6a `-size_tot`
   and `-size_dev` are sqrt(A:A) / sqrt(B:B) as the manual (post_calcul)
@@ -557,6 +575,12 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `examp23`).
 - **Proposed fix**: retarget the four inputs (x sqrt(2)) when the sfnet
   corpus is next edited.
+- **Closed 2026-12-22** (owner: "si, cerralos sin cambios"): stale targets of the
+  external sfnet corpus (`external-downloads/sfnet`, gitignored, not
+  edited). The current GNU values equal the Professional where it runs the
+  input, otherwise the manual; the new defaults are pinned by the
+  validation-suite tests of K03, K04, F3 and F4 T6a. No code or input
+  change.
 - **Severity**: LOW. **Effort**: cheap.
 
 ### B15. sfnet `truss2`/`truss3` targets calibrated on the legacy GNU truss memory default (F4 T6d, 2026-10-11) — RESOLVED 2026-10-11
@@ -6162,10 +6186,10 @@ Original report:
 | B7 | sfnet | `ho_mech4` missing strain record | LOW | medium |
 | B8 | sfnet | DECIDED 2026-12-11 (not built, the Professional has no PETSc): `petsc1` PETSc infrastructure | LOW | large |
 | B9 | sfnet | `taylor3` stale input + solver | LOW | medium |
-| B10 | sfnet | `condif2/3`, `examp1`, `incnav5`, `strconv1` targets calibrated on the legacy `convection_apply -yes` default (K03) | LOW | cheap |
-| B11 | sfnet | `incnav3` target predates the `expansion_volume` inertia density (K04) | LOW | cheap |
-| B13 | sfnet | `axisym3/4`, `contac1/2`, `examp12`, `temp4/5`, `visc_pl2` targets calibrated on the old GNU `-follow_material` default (F3) | LOW | cheap |
-| B14 | sfnet | `calcul1/2`, `ctvmis2`, `examp18` targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a) | LOW | cheap |
+| B10 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `condif2/3`, `examp1`, `incnav5`, `strconv1` targets calibrated on the legacy `convection_apply -yes` default (K03) | LOW | cheap |
+| B11 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `incnav3` target predates the `expansion_volume` inertia density (K04) | LOW | cheap |
+| B13 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `axisym3/4`, `contac1/2`, `examp12`, `temp4/5`, `visc_pl2` targets calibrated on the old GNU `-follow_material` default (F3) | LOW | cheap |
+| B14 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `calcul1/2`, `ctvmis2`, `examp18` targets calibrated on the old GNU `-size_tot`/`-size_dev` (F4 T6a) | LOW | cheap |
 | B15 | sfnet | `truss2`/`truss3` targets calibrated on the legacy `-updated` truss memory default (F4 T6d) — resolved 2026-10-11 (inputs adapted as the Pro copies) | closed | - |
 | C1 | sfnet | CLOSED 2026-12-20 (won't fix): `pruebavel` dead/malformed, rejected by every program | LOW | cheap |
 | C2 | validation-suite | `groundflow_interface` `gvelx` sign — RESOLVED 2026-11-28 (= Professional 02-08-2026, no difference) | LOW | medium |
