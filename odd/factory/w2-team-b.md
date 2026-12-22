@@ -36,6 +36,8 @@ tests/unit/
 ProjectDocs/manual-developer/output_sink.md
 ProjectDocs/manual-developer/README.md
 odd/factory/w2-team-b.md
+so_suplu.c (console output statements only)
+hypo.c (console output statements only)
 
 ## Acceptance criteria
 
@@ -50,3 +52,8 @@ odd/factory/w2-team-b.md
 - coder 2026-12-22 14:14 commit d550ddda: Audited the base for P6 console writers. The default build enables SuperLU and hypoplasticity (`tnsuplu.h:5`, `tnhypo.h:1`); first-party C sources still write directly to stdout (`so_suplu.c:199-210`, solver success and error messages; `hypo.c:761-762,1970-2034`, invalid-porosity and diagnostic messages). Neither `.c` file is an allowed edit surface. A C++-only migration would leave these messages outside host redirection; they are not file output or diagnostics emitted by an external library. No implementation was started and no gate report is named in this Log. For the next round, authorize console-only changes in both C files or explicitly exempt their output from WB1.
   STATUS: blocked: needs so_suplu.c and hypo.c because both write first-party console output in the default build and would bypass the sink
 
+- orchestrator 2026-12-22 commit (this entry): blocker accepted. `so_suplu.c` and `hypo.c` are added to the
+  surfaces (console output statements only). They are C translation units: give the sink a small C-callable entry
+  (for example `extern "C" int tn_out_printf(const char *fmt, ...)` declared in a C-compatible header) and use it
+  there; keep their format strings unchanged. Proceed with the unit.
+  STATUS: handed to coder (round 2)
