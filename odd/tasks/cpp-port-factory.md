@@ -41,10 +41,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T4 | S4, S7 | Team B: P2 (single error path instead of `exit()`) + P4 (`std::thread`) | team | done | merge `67d14d7f`; full gates `team-b-f1` and `integration-w1` PASS |
 | T5 | S4 | Team C: M14 Python API design on paper | team | done | merge `0f43086b`; tester C1-C4 PASS |
 | T6 | S4 | Team D: M16 documentation translation + ElmerStudio feasibility study (M20 input) | team | done | merge `96758581`; tester D1-D3 PASS (D1 after an orchestrator heading fix); docs only |
-| T7a | S4, S7 | Wave 2 team A: P5 + P6 record table out of `database.cc` as static data (`odd/factory/w2-team-a.md`) | team | in progress | |
-| T7b | S4, S7 | Wave 2 team B: P6 output sink (`odd/factory/w2-team-b.md`) | team | in progress | |
-| T7c | S4, S7 | Wave 2 team C: P7 small enums (`odd/factory/w2-team-c.md`) | team | in progress | |
-| T7d | S4 | Wave 2 team D: P3 plan on paper (`odd/factory/w2-team-d.md`) | team | in progress | |
+| T7a | S4, S7 | Wave 2 team A: P5 + P6 record table out of `database.cc` as static data (`odd/factory/w2-team-a.md`) | team | done | `da4c9fb4` |
+| T7b | S4, S7 | Wave 2 team B: P6 output sink (`odd/factory/w2-team-b.md`) | team | done | `49170a4a` |
+| T7c | S4, S7 | Wave 2 team C: P7 small enums (`odd/factory/w2-team-c.md`) | team | done | `34238a60` |
+| T7d | S4 | Wave 2 team D: P3 plan on paper (`odd/factory/w2-team-d.md`) | team | done | `037348d8` |
 | T7e | S4, S7 | Wave 3: P3 `Database` + run context in the stages T7d plans, plus P5 `std::string` buffers | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
@@ -54,6 +54,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 |---|---|---|---|
 | Wave 1 via PCC receipts (until `ff2adc68`) | 10 | Kimi k3.1-pro, GPT-6.x (Codex), DeepSeek flash | USD 0.24 |
 | Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 10.26), GPT-6.1-terra (USD 0.21) | USD 10.47 nominal |
+| Wave 2 via pi usage | 10 | Kimi k3.1-pro (USD 4.43), GPT via Codex before its limit (USD 1.50), DeepSeek flash (USD 0.05), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.97 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
@@ -133,3 +134,8 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   a script as it executes: "EOF inesperado", exit 2), losing the cost row of the wave 2 team A coder (the work
   itself was committed). The launcher body is now one function parsed before it runs, and accounting moved to
   `scripts/factory/account_run.sh`, which also backfills a lost row.
+- L15 (2026-12-22) Wave 2 closed. Full gates PASS, byte-identical on 2181 inputs: A `w2-team-a-f1` (`d2fa1a81`),
+  B `w2-team-b-f1` (`23f6f55a`), C `w2-team-c-f1`; D is documentation only. Merged into `port/integration`
+  (C `34238a60`, D `037348d8`, A `da4c9fb4`, B `49170a4a`; README index conflicts resolved by keeping both entries).
+  Integration full gate `integration-w2` on `49170a4a`: PASS, identical on 2181 inputs. Wave 2 spend USD 5.97
+  nominal (10 runs); total pi-metered USD 16.44. Next: wave 3 (T7e), waiting for the owner.
