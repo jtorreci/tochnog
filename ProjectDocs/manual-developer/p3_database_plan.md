@@ -18,7 +18,7 @@ Categories:
 - **cache**: derived storage that may live only while its inputs and invalidation rules remain valid;
 - **constant table**: immutable data, which must not be copied into each run.
 
-The `tochnog.h` declarations at `tochnog.h:109-114`, `tochnog.h:2133-2344`, `tochnog.h:2825-2828`, `tochnog.h:2982`, and `tochnog.h:3065` are cross-references to definitions below, not additional state. `npoint` in `tochnog.h:2178` is a stale declaration: `pol()` takes it by reference (`polynom.cc:198-202`) and other uses are locals or members; there is no global definition to migrate.
+The `tochnog.h` declarations at `tochnog.h:109-114`, `tochnog.h:2133-2344`, `tochnog.h:2825-2828`, `tochnog.h:2982`, and `tochnog.h:3065` are cross-references to definitions below, not additional state. `npoint` in `tochnog.h:2178` is a stale declaration: `pol()` takes it by reference (`polynom.cc:198-202`) and other uses are locals or members; there is no global definition to migrate. `ei_indx` in `tochnog.h:2196` is a second stale `extern`, never used in any `.cc`; both can be removed in P3.
 
 ## 2. State inventory
 
@@ -55,7 +55,7 @@ The `tochnog.h` declarations at `tochnog.h:109-114`, `tochnog.h:2133-2344`, `toc
 | `nonloc.cc:25` | `nonlocal_softvar_stride` | **run context.** Derived record stride. |
 | `math.cc:747-770`, `math.cc:776-817` | `iset`, `gset`; `ix1`, `ix2`, `ix3`, `r`, `iff` | **run context.** Shared random-generator sequence and cached normal value. Preserve call order and negative-seed reinitialization; do not split these into independent streams. |
 
-`initialize()` currently clears only file names, calculated names, initialization names, and the routine stack (`initia.cc:168-184`). Most other variables rely on static initialization. That function is therefore not an adequate second-run reset.
+`initialize()` currently clears only file names, calculated names, initialization names, and the routine stack (`initia.cc:168-183`). Most other variables rely on static initialization. That function is therefore not an adequate second-run reset.
 
 ### 2.3 Assembly, material, solver, and derived caches
 
