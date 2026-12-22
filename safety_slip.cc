@@ -33,6 +33,7 @@
 // zero area) counts with sigma_n 0, tau 0 and limit c.
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define SAFETY_SLIP_EPS_ISO 1.e-3 // point_el tolerance (as post_point)
 #define SAFETY_SLIP_LINE_SEGMENT_N 10 // default points per line piece
@@ -480,17 +481,7 @@ static void safety_slip_put_critical( long int isurface )
   // one slip-surface definition (type and index) with its current zone of
   // variations; the zone shrinks around the critical surface in the
   // refinement passes (control_safety_slip N)
-struct safety_slip_zone_type {
-  long int kind, index, idat_result, nvalue, nvar, nm, nr, segment_n,
-    found;
-  double first[DATA_ITEM_SIZE], last[DATA_ITEM_SIZE],
-    best[DATA_ITEM_SIZE], fs_best;
-  long int ibest;
-  long int dof_indx; // dof of the slip direction (-1: geometric)
-  double direction[3]; // grd: safety_slip_grd_method_direction
-  long int grd_nx, grd_ny; // grd: grid points in x and y
-  double grd_range[4], *grd; // grd: xmin xmax ymin ymax, z values
-};
+using safety_slip_zone_type = tn::SolverState::SafetySlipState::Zone;
 
 #define SAFETY_SLIP_CIRCLE_GRID 0
 #define SAFETY_SLIP_CIRCLE_LINE 1
@@ -500,8 +491,6 @@ struct safety_slip_zone_type {
 #define SAFETY_SLIP_GRD_KIND 5
 #define SAFETY_SLIP_MZONE 1000
 
-static long int safety_slip_nzone = 0;
-static safety_slip_zone_type *safety_slip_zones = NULL;
 
 static void safety_slip_zone_lines( long int kind, long int idat,
   long int idat_n, long int idat_segment_n, long int idat_result )
@@ -510,6 +499,9 @@ static void safety_slip_zone_lines( long int kind, long int idat,
 // safety_slip_combined_linear (independent point pairs, 6.1021)
 
 {
+  auto &st = tn::current_run().solver.safety_slip;
+  long int &safety_slip_nzone = st.safety_slip_nzone;
+  safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
   long int index=0, max_index=-1, length=0, has_n=0;
 
   db_max_index( idat, max_index, VERSION_NORMAL, GET );
@@ -547,6 +539,9 @@ static void safety_slip_zone_circles( long int kind, long int idat_middle,
 // x y r of the first and the last middle and radius
 
 {
+  auto &st = tn::current_run().solver.safety_slip;
+  long int &safety_slip_nzone = st.safety_slip_nzone;
+  safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
   long int index=0, max_index=-1, length=0;
   double middle[4], radius[2];
 
@@ -610,6 +605,9 @@ static void safety_slip_zone_ellipsoide( void )
 // over m values, all combinations (m^k surfaces)
 
 {
+  auto &st = tn::current_run().solver.safety_slip;
+  long int &safety_slip_nzone = st.safety_slip_nzone;
+  safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
   long int index=0, max_index=-1, length=0, i=0;
   double data[24], e[9];
 
@@ -701,6 +699,9 @@ static void safety_slip_zone_grd( void )
 // zones of safety_slip_grd (6.1030-6.1033, 3D): one surface per index
 
 {
+  auto &st = tn::current_run().solver.safety_slip;
+  long int &safety_slip_nzone = st.safety_slip_nzone;
+  safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
   long int index=0, max_index=-1, length=0, swit=-NO;
 
   db_max_index( SAFETY_SLIP_GRD, max_index, VERSION_NORMAL, GET );
@@ -847,6 +848,9 @@ void safety_slip( void )
     ldum=0, *surface_index=NULL;
   double geometry[DATA_ITEM_SIZE+1], e[9], *surface_factor=NULL;
   safety_slip_surface_type s;
+  auto &st = tn::current_run().solver.safety_slip;
+  long int &safety_slip_nzone = st.safety_slip_nzone;
+  safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   if ( !db_get_if_exists( CONTROL_SAFETY_SLIP, icontrol, &control, ldum ) ) return;

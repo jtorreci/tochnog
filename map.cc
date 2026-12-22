@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_WEIGHT 1.e-3
 
@@ -35,15 +36,19 @@
 // 1.004 radii. Triangles in 3D project the point on their plane and are
 // never skipped. The search order and results are unchanged.
 #define MAP_CACHE_FACTOR 1.1
-static long int map_cache_max = -1;
-static long int *map_cache_name = NULL, *map_cache_nnol = NULL,
-  *map_cache_offset = NULL, *map_cache_nodes = NULL;
-static double *map_cache_coords = NULL, *map_cache_centroid = NULL,
-  *map_cache_radius = NULL;
 
 void map_cache_free( void )
 
 {
+  auto &st = tn::current_run().solver.map;
+  long int &map_cache_max = st.map_cache_max;
+  long int *&map_cache_name = st.map_cache_name;
+  long int *&map_cache_nnol = st.map_cache_nnol;
+  long int *&map_cache_offset = st.map_cache_offset;
+  long int *&map_cache_nodes = st.map_cache_nodes;
+  double *&map_cache_coords = st.map_cache_coords;
+  double *&map_cache_centroid = st.map_cache_centroid;
+  double *&map_cache_radius = st.map_cache_radius;
   delete[] map_cache_name; map_cache_name = NULL;
   delete[] map_cache_nnol; map_cache_nnol = NULL;
   delete[] map_cache_offset; map_cache_offset = NULL;
@@ -57,6 +62,15 @@ void map_cache_free( void )
 void map_cache_build( void )
 
 {
+  auto &st = tn::current_run().solver.map;
+  long int &map_cache_max = st.map_cache_max;
+  long int *&map_cache_name = st.map_cache_name;
+  long int *&map_cache_nnol = st.map_cache_nnol;
+  long int *&map_cache_offset = st.map_cache_offset;
+  long int *&map_cache_nodes = st.map_cache_nodes;
+  double *&map_cache_coords = st.map_cache_coords;
+  double *&map_cache_centroid = st.map_cache_centroid;
+  double *&map_cache_radius = st.map_cache_radius;
   long int iel=0, inol=0, idim=0, length=0, total=0, ldum=0, 
     old_el[MNOL+1];
   double tmp=0., work[MDIM];
@@ -111,6 +125,10 @@ void map_cache_build( void )
 static long int map_cache_may_contain( long int iel, double point[] )
 
 {
+  auto &st = tn::current_run().solver.map;
+  long int *&map_cache_name = st.map_cache_name;
+  double *&map_cache_centroid = st.map_cache_centroid;
+  double *&map_cache_radius = st.map_cache_radius;
   double work[MDIM];
   long int name = map_cache_name[iel];
   if ( ndim==3 && ( name==-TRIA3 || name==-TRIA6 ) ) return 1;
@@ -185,6 +203,14 @@ void map_element( long int element )
     coord[MDIM], coords[MDIM*MNOL],
     average_coord[MDIM], weight[MNOL], tmp_coord[MDIM],
     work[MDIM];
+
+  auto &st = tn::current_run().solver.map;
+  long int &map_cache_max = st.map_cache_max;
+  long int *&map_cache_name = st.map_cache_name;
+  long int *&map_cache_nnol = st.map_cache_nnol;
+  long int *&map_cache_offset = st.map_cache_offset;
+  double *&map_cache_coords = st.map_cache_coords;
+  double *&map_cache_centroid = st.map_cache_centroid;
 
   swit = set_swit(-1,-1,"map_element");
   if ( swit ) pri( "In routine MAP_ELEMENT" );
@@ -286,6 +312,15 @@ void map_node( long int inod )
     tmp_node[MDIM], tmp_node_dof[MUKNWN], 
     tmp_node_start_refined[MDIM], tmp_node_dof_start_refined[MUKNWN],
     tmp_coord[MDIM], work[MDIM];
+
+  auto &st = tn::current_run().solver.map;
+  long int &map_cache_max = st.map_cache_max;
+  long int *&map_cache_name = st.map_cache_name;
+  long int *&map_cache_nnol = st.map_cache_nnol;
+  long int *&map_cache_offset = st.map_cache_offset;
+  long int *&map_cache_nodes = st.map_cache_nodes;
+  double *&map_cache_coords = st.map_cache_coords;
+  double *&map_cache_centroid = st.map_cache_centroid;
 
   start_of_map_node:
 
@@ -464,12 +499,7 @@ struct ConvIpElem {
 // circumsphere. Cospherical points (a 2 x 2 Gauss square) give overlapping
 // simplices; any simplex that contains a point gives a valid linear
 // interpolation.
-struct ConvIpRule {
-  long int name, npoint;
-  double iso[MPOINT*MDIM];
-  std::vector<long int> simp;
-};
-static std::vector<ConvIpRule> conv_ip_rules;
+using ConvIpRule = tn::SolverState::MapState::ConvIpRule;
 
 // n x n system, n <= 3, Gauss elimination with partial pivoting
 static long int conv_ip_solve( long int n, double A[MDIM][MDIM], double b[],
@@ -512,6 +542,8 @@ static long int conv_ip_rule_index( long int name, long int npoint,
   const double iso[] )
 
 {
+  auto &st = tn::current_run().solver.map;
+  std::vector<ConvIpRule> &conv_ip_rules = st.conv_ip_rules;
   long int r=0, k=0, d=0, i=0, nv=ndim+1, c[MDIM+1];
   for ( r=0; r<(long int) conv_ip_rules.size(); r++ ) {
     const ConvIpRule &R = conv_ip_rules[r];
@@ -598,6 +630,7 @@ static double conv_ip_hull_eval( const ConvIpElem &e, const double x[],
   long int idx_out[], double lam_out[], long int &n_out, double P[] )
 
 {
+  auto &conv_ip_rules = tn::current_run().solver.map.conv_ip_rules;
   const ConvIpRule &R = conv_ip_rules[e.rule];
   long int nsimp = (long int) R.simp.size()/(ndim+1), s=0, i=0, d=0, k=0,
     nv=0, vert[MDIM+1], idx[MDIM+1];
