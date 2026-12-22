@@ -120,3 +120,23 @@ odd/factory/w4-team-d.md
   ~/dev/tochnog-factory/work/w4-team-d-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
   ~/dev/tochnog-factory/scratch/w4-team-d).
   STATUS: handed to tester
+
+- tester 2026-12-22 19:31 commit (this entry): independent review of df8a9fa9 (22 files, all within allowed surfaces) plus the
+  run of tests/unit/print_state_test.cc against the w4-team-d-q1 gate objects. Findings: (1) no dangling reference to
+  the removed `gid_*`/`print_gid_error_file`/`frd_yes_*`/sequence globals anywhere in the tree; (2) encoding preserved
+  (print_g6.cc still ISO-8859 with identical non-ASCII bytes, miscel.cc UTF-8 before and after); (3) `grep -nE
+  'strcpy|strcat|strncpy|sprintf|snprintf' print*.cc` has no matches, so the 8 wave-3 copies are resolved; (4)
+  print_dx `field_names` and print_node `base`/`vind` are automatic with `nfield`/`nfiles` reset to 0 every call and no
+  read above that count, so no value survives the call (claim in print_state.md verified); (5) IntpntSetActiveGuard
+  restores on early return/exception/preexisting value and the exit handler reaches state only through
+  tn::active_run() (null-checked); (6) GiD options get/free pairing holds (GiDOptionsScope created before the only
+  print_gid_options_get at print_g6.cc:162, explicit free at :713, no return in between, free is idempotent); (7)
+  remaining static state in the moved print files is functions only; data.cc `clone_map` correctly left to team C.
+  Ran the unit test the way scripts/unit_tests.sh does: compiled with the gate UT_FLAGS and linked against the 131
+  gate objects + UT_LIBS, ran under ulimit -v 4000000 / timeout 120 in ~/dev/tochnog-factory/scratch/w4-team-d:
+  "print_state_test: 4148 passed, 0 failed", rc 0. No additional test was needed: the coder's test already pins the
+  fresh-context defaults, two-context independence, guard restoration and the no-context exit-handler no-op. Verdicts:
+  WD1 PASS, WD2 PASS, WD3 PASS, WD5 PASS; WD4 PENDING on the full gate only — its unit-test and audit parts are
+  verified (test run by me 4148/0 rc 0; audit rc 0 in w4-team-d-q1). The full gate (suite, unit tests and byte
+  identity incl. error-stop GiD files) runs after this verdict.
+  STATUS: done
