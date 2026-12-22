@@ -5,6 +5,7 @@
 // one newline per row.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include <sstream>
 #include <string>
 
@@ -42,6 +43,8 @@ static void expect( const std::string &got, const std::string &want,
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   ndim = 3;
   db_initialize( dof_type, dof_label );

@@ -25,6 +25,7 @@
 #include "tochnog.h" 
 #include "db_records.h"
 #include "db_storage.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include <map>
 #include <string>
@@ -56,21 +57,6 @@ long int variable_length[MDAT];
 
 typedef tn::Database::LongKey db_long_key;
 
-// Transitional aliases keep the free db_* implementation and every call site
-// unchanged while their storage is owned by the process Database instance.
-namespace {
-auto &dbl_data = tn::current_database().dbl_data;
-auto &int_data = tn::current_database().int_data;
-auto &max_index = tn::current_database().max_index;
-auto &db_read = tn::current_database().db_read;
-auto &db_long = tn::current_database().db_long;
-auto &db_long_int = tn::current_database().db_long_int;
-auto &db_name_index = tn::current_database().db_name_index;
-auto &db_name_index_ready = tn::current_database().db_name_index_ready;
-auto &calcul_name_input = tn::current_database().calcul_name_input;
-auto &ncalcul_name_input = tn::current_database().ncalcul_name_input;
-}
-
 template <class T> static std::vector<T> *db_long_find_in(
   std::map< db_long_key, std::vector<T> > &store, long int data_number,
   long int index, long int version )
@@ -84,18 +70,25 @@ template <class T> static std::vector<T> *db_long_find_in(
 static std::vector<double> *db_long_find( long int data_number,
   long int index, long int version )
 {
+  auto &database = tn::current_database();
+  auto &db_long = database.db_long;
   return db_long_find_in( db_long, data_number, index, version );
 }
 
 static std::vector<long int> *db_long_int_find( long int data_number,
   long int index, long int version )
 {
+  auto &database = tn::current_database();
+  auto &db_long_int = database.db_long_int;
   return db_long_find_in( db_long_int, data_number, index, version );
 }
 
 static void db_long_erase( long int data_number, long int index,
   long int version )
 {
+  auto &database = tn::current_database();
+  auto &db_long = database.db_long;
+  auto &db_long_int = database.db_long_int;
   if ( !variable_length[data_number] ) return;
   db_long.erase( std::make_pair( data_number*MVERSION+version, index ) );
   db_long_int.erase( std::make_pair( data_number*MVERSION+version, index ) );
@@ -110,6 +103,9 @@ template <class T> static void db_long_erase_item_in(
 
 static void db_long_erase_item( long int data_number, long int version )
 {
+  auto &database = tn::current_database();
+  auto &db_long = database.db_long;
+  auto &db_long_int = database.db_long_int;
   if ( !variable_length[data_number] ) return;
   long int key = data_number*MVERSION+version;
   db_long_erase_item_in( db_long, key );
@@ -138,6 +134,9 @@ template <class T> static void db_long_copy_item_in(
 static void db_long_copy_item( long int data_from, long int version_from,
   long int data_to, long int version_to )
 {
+  auto &database = tn::current_database();
+  auto &db_long = database.db_long;
+  auto &db_long_int = database.db_long_int;
   if ( !variable_length[data_from] && !variable_length[data_to] ) return;
   long int key_from = data_from*MVERSION+version_from,
     key_to = data_to*MVERSION+version_to;
@@ -211,8 +210,7 @@ void Database::initialize( long int dof_type[], long int dof_label[] )
 
 Database &current_database()
 {
-  static Database database;
-  return database;
+  return current_run().database;
 }
 
 }  // namespace tn
@@ -227,6 +225,12 @@ long int db( long int idat, long int index, long int *ival,
   double *dval, long int &length, long int version, long int task )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
+  auto &db_read = database.db_read;
+  auto &db_long = database.db_long;
+  auto &db_long_int = database.db_long_int;
   long int i=0, l=0, data_ptr=0, data_number=0;
 
   data_number = labs(idat);
@@ -490,6 +494,10 @@ template <> std::vector<double> db_get_vec_if_exists<double>( long int idat,
 long int db_active_index( long int idat, long int index, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
+  auto &max_index = database.max_index;
   long int result=1, max=-1, data_number=0, data_ptr=0;
 
   data_number = labs(idat);
@@ -510,6 +518,9 @@ long int db_active_index( long int idat, long int index, long int version )
 void db_allocate( long int idat, long int index, long int version, long int task )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
   long int n=0, max_old=0, data_number=0,
     max=0, length=0, increase=0;
 
@@ -653,6 +664,9 @@ void db_close( )
 void db_copy( long int idat, long int jdat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
   long int n=0, max=0, data_numberi=0, data_numberj=0;
 
   data_numberi = labs(idat);
@@ -718,6 +732,9 @@ void db_data_length_put( long int idat, long int length )
 void db_data_length_increase( long int idat, long int length )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
 
   long int data_number=0, version=0, index=0, max=0, n_old=0, n_new=0,
     old_length=0;
@@ -754,6 +771,9 @@ void db_data_length_increase( long int idat, long int length )
 double *db_dbl( long int idat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &db_read = database.db_read;
   long int data_number=0, ldum=0;
   double *ptr=NULL;
 
@@ -777,6 +797,9 @@ double *db_dbl( long int idat, long int version )
 double *db_dbl( long int idat, long int index, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &db_read = database.db_read;
   long int data_ptr=0, data_number=0;
   double *ptr=NULL;
 
@@ -805,6 +828,9 @@ double *db_dbl( long int idat, long int index, long int version )
 void db_delete( long int idat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
   long int data_number=0, max=-1, ldum=0;
 
   data_number = labs(idat);
@@ -903,6 +929,9 @@ void db_highest_index( long int idat, long int &max, long int version )
 long int *db_int( long int idat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &int_data = database.int_data;
+  auto &db_read = database.db_read;
   long int data_number=0, ldum=0, *ptr=NULL;
 
   data_number = labs(idat);
@@ -925,6 +954,9 @@ long int *db_int( long int idat, long int version )
 long int *db_int( long int idat, long int index, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &int_data = database.int_data;
+  auto &db_read = database.db_read;
   long int data_ptr=0, data_number=0, *ptr=NULL;
 
   data_number = labs(idat);
@@ -952,6 +984,9 @@ long int *db_int( long int idat, long int index, long int version )
 long int db_len( long int idat, long int index, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
+  auto &int_data = database.int_data;
   long int i=0, l=0, data_ptr=0, data_number=0, length=0, left=0, right=0;
 
   data_number = labs( idat );
@@ -1009,6 +1044,8 @@ long int db_len( long int idat, long int index, long int version )
 long int db_max_index( long int idat, long int &max, long int version, long int task )
 
 {
+  auto &database = tn::current_database();
+  auto &max_index = database.max_index;
   long int data_number=0;
 
   data_number = labs(idat);
@@ -1040,6 +1077,9 @@ long int db_max_index( long int idat, long int &max, long int version, long int 
 long int db_calcul_name_code( const char *word )
 
 {
+  auto &database = tn::current_database();
+  auto &calcul_name_input = database.calcul_name_input;
+  auto &ncalcul_name_input = database.ncalcul_name_input;
   static const char *prefix[] = { "abs_", "a_", "n_", "p_", "s_", "sd_",
     "va0_", "va1_", "va2_", "ve0x_", "ve0y_", "ve0z_", "ve1x_", "ve1y_",
     "ve1z_", "ve2x_", "ve2y_", "ve2z_", "mises-", "pm", NULL };
@@ -1061,6 +1101,9 @@ long int db_calcul_name_code( const char *word )
 char *db_name( long int idat )
 
 {
+  auto &database = tn::current_database();
+  auto &calcul_name_input = database.calcul_name_input;
+  auto &ncalcul_name_input = database.ncalcul_name_input;
   long int data_number=0;
 
   data_number = labs(idat);
@@ -1082,6 +1125,8 @@ char *db_name( long int idat )
 long int db_name_known( long int idat )
 
 {
+  auto &database = tn::current_database();
+  auto &ncalcul_name_input = database.ncalcul_name_input;
   long int data_number = labs(idat);
 
   if ( data_number>=tn::Database::kCalculNameCodeBase &&
@@ -1100,6 +1145,9 @@ long int db_no_index( long int idat )
 long int db_number( const char str[] )
 
 {
+  auto &database = tn::current_database();
+  auto &db_name_index = database.db_name_index;
+  auto &db_name_index_ready = database.db_name_index_ready;
   long int data_number=0, found=-1;
 
   // "mesh" is the Professional short alias of options_mesh (the GNU
@@ -1404,6 +1452,8 @@ long int db_print_only( long int idat )
 void db_set_dbl( long int jdat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &dbl_data = database.dbl_data;
   long int k=0, max=0, length=0, index=0, data_ptr=0, data_numberi=0, 
     data_numberj=0, idat=0, ldum=0;
 
@@ -1440,6 +1490,8 @@ void db_set_dbl( long int jdat, long int version )
 void db_set_int( long int jdat, long int version )
 
 {
+  auto &database = tn::current_database();
+  auto &int_data = database.int_data;
   long int k=0, max=0, length=0, index=0, data_ptr=0, data_numberi=0, 
     data_numberj=0, idat=0, ldum=0;
 
@@ -1566,6 +1618,9 @@ void db_version_delete( long int version )
 void check_used_report( void )
 
 {
+  auto &database = tn::current_database();
+  auto &max_index = database.max_index;
+  auto &db_read = database.db_read;
   long int idat=0, nused=0;
 
   // report data items that were defined in the data file

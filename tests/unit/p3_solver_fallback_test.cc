@@ -20,6 +20,7 @@
 // Bi-CG takes over. Every run is a forked child in a fresh temporary
 // directory; the console sink goes to a pipe.
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "tn_output.h"
 
@@ -194,6 +195,8 @@ run_result run_in_process( const char *base, const char *dat_text,
 
     std::ofstream dvd( "tn.dvd" );
     dvd.close();
+    tn::RunContext context;
+    tn::RunScope scope(context);
     initialize();
     std::strcpy( data_file, dat.c_str() );
     std::strcpy( data_file_base, base );
