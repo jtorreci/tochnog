@@ -120,3 +120,28 @@ odd/factory/w5-team-b.md
   under ~/dev/tochnog-factory/scratch/w5-team-b. Check that the generation mechanism really covers the calling
   thread, not only fresh workers.
   STATUS: handed to tester
+
+- tester 2026-12-22 23:05 (review of fc841ae9..9abb3dbb on port/integration..HEAD): reviewed the diff
+  independently. Encodings preserved (miscel.cc/hypoplas.cc are UTF-8 at both base and HEAD, no non-ASCII bytes in
+  the diff), git diff --check clean, every edit within the allowed surfaces. Compiled and ran the worker/pool unit
+  tests against the quick-gate objects in ~/dev/tochnog-factory/work/w5-team-b-q1/src exactly as
+  scripts/unit_tests.sh does (same UT_FLAGS/UT_LIBS reconstructed from the build log): worker_state_test 17 passed /
+  0 failed (rc 0); run_context_test passed; error_path_test ABORTED (rc 134); p3_worker_failure_test ABORTED
+  (rc 134). Both aborts print "Tochnog programming error: no active run context." followed by "terminate called
+  after throwing an instance of 'tn::fatal_error'". Root cause: sysposix.cc parallel_sys_unlock() (line 222) now
+  locks through tn::current_run().worker.data_mutex, but the worker failure handler (pool_worker catch, lines 78-82)
+  calls parallel_sys_unlock() after the RunScope installed at line 75 has already been destroyed by exception
+  unwinding, so current_run() finds no active context, tn::fatal(1) throws fatal_error inside the std::thread body
+  and std::terminate aborts the process. The coder's new worker_state_test does not catch this because its
+  failing_worker calls tn::fatal(31) without holding the data lock (data_locked stays false, so no unlock runs in
+  the catch). worker_state_test also passed under ASan/UBSan (sysposix.cc and run_context.cc recompiled with
+  -fsanitize=address,undefined -fno-omit-frame-pointer -g -O1, ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0,
+  no ulimit -v): 17/17, no sanitizer findings, so the new normal/exceptional teardown is memory-safe. The generation
+  mechanism does cover the calling thread: RunCache<T> (geometry/mesh/miscel), plastic_thread_state (plasti_i.cc)
+  and hypo_set_run (hypo.c) all key on worker.generation per thread, and worker_state_test exercises the generic
+  RunCache on the surviving calling thread. Verdicts: WB1 FAIL (throw-mode failure propagation and lock release
+  broken); WB2 PASS; WB3 PASS; WB4 FAIL (existing worker/pool tests fail; the audit and full gate are the
+  orchestrator's gates — the quick gate audit was rc 0 with unchanged counts); WB5 PASS. The full gate will fail on
+  error_path_test and p3_worker_failure_test.
+  STATUS: fail: WB1, WB4 (error_path_test and p3_worker_failure_test abort on a null run context in
+  parallel_sys_unlock after the worker RunScope is unwound)
