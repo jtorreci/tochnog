@@ -49,7 +49,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | Checkpoint | Runs | Models | Cost |
 |---|---|---|---|
 | Wave 1 via PCC receipts (until `ff2adc68`) | 10 | Kimi k3.1-pro, GPT-6.x (Codex), DeepSeek flash | USD 0.24 |
-| Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 7.88), GPT-6.1-terra (USD 0.11-0.21, Codex plan) | USD 8.00 nominal |
+| Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 10.26), GPT-6.1-terra (USD 0.21) | USD 10.47 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
