@@ -55,10 +55,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7f-b | S4, S7 | Wave 4 team B: P3.6 solver and derived-cache state (`odd/factory/w4-team-b.md`) | team | done | `d92a8c09` |
 | T7f-c | S4, S7 | Wave 4 team C: P3.4 serial control and assembly state (`odd/factory/w4-team-c.md`) | team | done | `e81cc38b` |
 | T7f-d | S4, S7 | Wave 4 team D: P3.7 print and error-snapshot state (`odd/factory/w4-team-d.md`) | team | done | `310bcbae` |
-| T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` ; split in T7g-a..c, P3.8 in T7h | team | in progress | |
-| T7g-a | S4, S7 | Wave 5 team A: P3.3b initia globals into `InitState` by a rerunnable compiler-driven codemod (`odd/factory/w5-team-a.md`) | team | pending | |
-| T7g-b | S4, S7 | Wave 5 team B: P3.5 worker and material scratch, per-run worker pool (`odd/factory/w5-team-b.md`) | team | pending | |
-| T7g-c | S4, S7 | Wave 5 team C: P5 strings in `calcul.cc` and `input.cc` (`odd/factory/w5-team-c.md`) | team | pending | |
+| T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` ; split in T7g-a..c, P3.8 in T7h | team | done | `2aac7e1c` | |
+| T7g-a | S4, S7 | Wave 5 team A: P3.3b initia globals into `InitState` by a rerunnable compiler-driven codemod (`odd/factory/w5-team-a.md`) | team | done | `2aac7e1c` |
+| T7g-b | S4, S7 | Wave 5 team B: P3.5 worker and material scratch, per-run worker pool (`odd/factory/w5-team-b.md`) | team | done | `641c30d6` |
+| T7g-c | S4, S7 | Wave 5 team C: P5 strings in `calcul.cc` and `input.cc` (`odd/factory/w5-team-c.md`) | team | done | `6edb9eba` |
 | T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix (after T7g) | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
@@ -71,6 +71,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | Wave 2 via pi usage | 10 | Kimi k3.1-pro (USD 4.43), GPT via Codex before its limit (USD 1.50), DeepSeek flash (USD 0.05), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.97 nominal |
 | Wave 3 via pi usage | 9 | Kimi k3.1-pro / k3 (USD 5.09), Codex gpt-6.1-terra (USD 0.22), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.31 nominal |
 | Wave 4 via pi usage | 11 | Kimi k3.1-pro (USD 9.21 nominal, quota plan), DeepSeek v4 pro (USD 3.15, pay per token), Codex gpt-6.1-terra (USD 0.52), Qwen4-max / GLM-5.4 before the Alibaba quota ran out (reported 0) | USD 12.88 nominal |
+| Wave 5 via pi and agy usage | 12 | Kimi k3.1-pro (USD 14.06 nominal, quota plan, 52.7M tokens), DeepSeek v4 pro (USD 1.10, pay per token), Codex gpt-6.1-terra (USD 0.41, two rounds stopped early), Gemini 4 Carbon via agy (0.8M tokens, plan quota, booked 0) | USD 15.57 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
@@ -226,3 +227,14 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   over these models: "pues venga, así probamos también cuál va mejor". Wave 6 assigns different model pairs per unit
   and records per model: coder rounds to a passing tester verdict, tester findings later confirmed by a gate, gate
   failures the tester missed, tokens and wall time.
+- L25 (2026-12-23) Wave 5 closed. C `w5-team-c-f1` PASS, merged `6edb9eba`. B: the tester found that a worker failure
+  ran `parallel_sys_unlock` after the worker `RunScope` was unwound (null context abort in `error_path_test` and
+  `p3_worker_failure_test`); coder round 2 fixed it, `w5-team-b-f1` PASS, merged `641c30d6`. A: Codex stopped two
+  rounds early and the coder moved to Kimi; the codemod dropped the audit to array_* 798 because the length
+  evaluator could not read `ini.<name>` (audit fix `041a98f9`, counts back to the baseline, shrink probe HIT);
+  Gemini (first non-pi role, via `agy`) found the alias placed before the `active_run()` guard in
+  `exit_gid_error_print` and a codemod replay that failed at `tn.cc`; round 5 rebuilt the branch on integration
+  with the generated output alone in `e12ffaf6`; `w5-team-a-f1` PASS, tester round 2 PASS, merged `2aac7e1c`.
+  Integration gate `integration-w5` on `2aac7e1c`: PASS, 1996 suite checks OK, 226/226 runs, identical on 2181
+  inputs, audit at the baseline (array_* 1639, ok 3507, unresolved 274). Wave 5 spend USD 15.57 nominal (12 runs),
+  of which USD 1.10 real DeepSeek; total pi-metered USD 50.20. Next: wave 6 (T7h, P3.8), model comparison per L24.
