@@ -67,17 +67,32 @@ Rules for formats:
 
 ## Remaining copy calls (justified)
 
-Filled in per converted module; each entry names the buffer, its owner and
-why it cannot become a `std::string` in this unit.
+Complete list after the conversion (verified by
+`grep -nE 'strcpy|strcat|strncpy|sprintf' print*.cc`). Every remaining call
+writes into a print-state buffer owned by plan stage P3.7
+(`p3_database_plan.md` section 2.4); none builds text in a local scratch
+buffer. No `strcat`, `strncpy` or `sprintf` remains in any `print*.cc`.
 
-- `print_fr.cc`: `strcpy(frd_yes_filename, filename.c_str())` —
-  `frd_yes_filename` is run print state (P3.7); the boundary copies the
-  built name into the state buffer exactly as before.
-- `print_dx.cc`: copies into `field_names[nfield]` — the field-name table is
-  run-context call scratch owned by P3.7 (`p3_database_plan.md` 2.4); the
-  table stays `char[][]` and receives the built names at the boundary.
-- `print_node.cc`: copies into `base[nfiles]` — same reason; `base` is the
-  per-file name table of the node print, P3.7 state.
+- `print_fr.cc:276` — `strcpy(frd_yes_filename, filename.c_str())`.
+  `frd_yes_filename` is the run's FRD `-yes` file-name state (P3.7); the
+  boundary copies the built name into the state buffer exactly as before.
+- `print_dx.cc:159,185,197,223` — `strcpy(field_names[nfield],
+  dof_type_name.c_str()/outname.c_str())`. The OpenDX field-name table is
+  run-context call scratch owned by P3.7; it stays `char[][]` and receives
+  the built names at the boundary.
+- `print_node.cc:197,213,229` — `strcpy(base[nfiles], ...)`. `base` is the
+  per-part file-base name table of the node print (P3.7 state, with
+  `vind`); the sources are already C strings (`db_name`,
+  `post_calcul_name`), so these are plain state writes, not text building.
+- `print_node.cc:184,241` — `snprintf(base[nfiles], MCHAR, "%s_%ld", ...)`.
+  `snprintf` is not on the forbidden list; these write directly into the
+  P3.7 state buffer with its exact `MCHAR` truncation and stay unchanged.
+
+C boundaries kept as `const char*` parameters (callers pass `.c_str()`):
+`print_history_line` (`print_hi.cc`), `gmsh_block_begin` / `gmsh_block_end`
+(`print_gm.cc`, fprintf), `fopen`, `ofstream::open`, `pri`,
+`SqliteDB::exec`. `string_shorten` (math.cc) is no longer called from any
+`print*.cc`; `tn::shorten` replaces it with the same truncation contract.
 
 ## Verification
 
@@ -89,8 +104,14 @@ why it cannot become a `std::string` in this unit.
   against `snprintf` truncation at the capacity boundary; the file-name
   chains the modules used to build.
 - The factory quick/full gates compare suite and corpus output byte-for-byte
-  with the frozen C oracle (2181 inputs); `scripts/audit_db_buffers.py`
-  stays at exit 0 (this unit changes no database-read buffer).
+  with the frozen C oracle (2181 inputs); the full gate follows the tester.
+- `scripts/audit_db_buffers.py` exits 0 after the conversion, with counts
+  identical to the wave-2 integration baseline (`integration-w2`): scanned
+  array_* 1636, db 2478, geometry 60, get_group_data 161, msf_element_rule 5;
+  verdicts REVIEW 20, ok 3501, skip 662, unresolved 277. This unit changes no
+  database-read buffer, so the counts are unchanged.
+- Encodings verified with `file` before/after: `print_g6.cc` stays
+  ISO-8859 (byte-level edits only), every other `print*.cc` stays ASCII.
 
 ## Differences with the Professional version
 

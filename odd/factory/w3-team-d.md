@@ -64,3 +64,37 @@ odd/factory/w3-team-d.md
   (`frd_yes_filename`, `field_names`, `base`) stay `char[]` with justified boundary copies (P3.7). No gate
   report is named in this Log yet; the orchestrator runs the quick gate after the coder.
   STATUS: done
+
+- coder 2026-12-22 16:18 commit 5d4a5a82: round 1 complete; this docs+log commit closes the round.
+  All 25 `print*.cc` surveyed; the 23 with text building converted in six bounded chunks (slice
+  boundaries recorded here per the delivery strategy; the ~35k-line slice counter spans the whole
+  integrated factory history since origin/master, not this unit). Commits: `2d1c1b3e` helper
+  `tn_format.h` (`tn::format`, `tn::capped`, `tn::legacy_long_to_a`, later `tn::shorten`) +
+  `tests/unit/p5_strings_test.cc` + `string_building.md` + README index; `58663ed3` print/db/da/
+  beam_force_moment/interface_stress/materi_stress_force; `79962fc6` hi/ma/un/el/pl/tb; `25f54f4d`
+  g5/g6/gd/gi; `01b21e0b` fr/dl/dx; `5d4a5a82` gm/node/te/vt. Evidence: every converted file passes
+  `g++ -std=gnu++17 -fsyntax-only -Wall -Wformat` (exit 0); `grep -nE 'strcpy|strcat|strncpy|sprintf'
+  print*.cc` leaves exactly 8 `strcpy`, all writes into P3.7 print-state buffers
+  (`frd_yes_filename` print_fr.cc:276; `field_names` print_dx.cc:159/185/197/223; `base`
+  print_node.cc:197/213/229), plus 2 `snprintf` into `base` (print_node.cc:184/241, not on the
+  forbidden list) — all listed and justified in `string_building.md`. No `strcat`/`strncpy`/`sprintf`
+  remains; no raw `long_to_a` call remains (all `tn::legacy_long_to_a`). Print state untouched
+  (counters, windows, options, `base`/`vind`, `frd_yes_*`, `smooth_buf`, `gid_*`). Encodings verified
+  with `file`: print_g6.cc stays ISO-8859 (byte-level edits, no non-ASCII line changed), all others
+  ASCII. `scripts/audit_db_buffers.py` exit 0, counts identical to the `integration-w2` baseline
+  (array_* 1636, db 2478, geometry 60, get_group_data 161, msf_element_rule 5; REVIEW 20, ok 3501,
+  skip 662, unresolved 277) — no database-read buffer changed. Unit tests pin `tn::format` against
+  `snprintf` (widths, padding, signs, %g/%e doubles, negative/large values, over-MCHAR results),
+  `tn::legacy_long_to_a` against the real `long_to_a` including its int narrowing, `tn::capped`
+  against snprintf truncation at the capacity boundary, and `tn::shorten` against the real
+  `string_shorten`. Key findings for the tester: (1) `long_to_a` narrows long to int — the replacement
+  is `"%d"` of `(int)n`, not `"%ld"`; (2) replaced `snprintf` names keep their MCHAR truncation via
+  `tn::capped`, replaced strcpy/strcat chains had no truncation contract (overflow was UB); (3) the
+  FRD `block` lambda and `frd_dof_name`/`dof_line_extension`/`print_history_filename` helpers changed
+  signature to std::string (all file-local); (4) print_pl.cc keeps the calcul label's
+  trailing-character drop and the shared `length` value. Fallback note: one `gentle-ai-worker`
+  delegation for chunk 4 failed ("assistant reported an error", no edits made); per the rules it was
+  not retried and the chunk was done inline. No gate report is named in this Log yet; the orchestrator
+  runs the quick gate after the coder and the full gate after the tester. Tester: review
+  `git diff 4744adbc..HEAD` (28 files, +768/-428), check WD1-WD5; WD4 awaits the full gate.
+  STATUS: done
