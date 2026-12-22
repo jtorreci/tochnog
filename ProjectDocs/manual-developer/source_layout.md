@@ -49,6 +49,10 @@ SRI_SHEAR  SRI_VOLUMETRIC  SRI_LAMBDA
 not require that order, but a C++ constant initializer does. `MDAT` remains `LAST_DUMMY + DATA_ITEM_SIZE` after the
 record enum, so neither record enum values nor database sizing rules change.
 
+`scripts/audit_db_buffers.py` reads both object-like `#define` directives and `constexpr long int` / `constexpr
+double` definitions. This keeps values such as `DATA_ITEM_SIZE` available to its buffer-contract calculations after
+the conversion; the audit's verdict rules are unchanged.
+
 ## Macros intentionally retained
 
 - `TOCHNOG_H` remains the include-guard macro.
