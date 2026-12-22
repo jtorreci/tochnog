@@ -43,6 +43,8 @@ dirty=$(git -C "$repo" status --porcelain --untracked-files=no | wc -l)
 exec 9>"$FACTORY/build.lock"
 echo "gate $label: waiting for the build lock ($FACTORY/build.lock)"
 flock 9
+# Every step below runs with fd 9 closed (9>&-): a child that outlives the gate (a hung test killed only
+# through its timeout wrapper) must not keep the lock and block every later gate (L17).
 echo "gate $label: lock taken, checking commit $commit ($mode)"
 
 export LC_ALL=C
@@ -68,16 +70,16 @@ ln -s "$deps" "$work/src/external-downloads" || fail "external-downloads link"
 
 cd "$work/src" || fail "work dir"
 if [[ $mode == quick ]]; then
-  TN_SKIP_SUITE=1 TN_SKIP_UNIT=1 scripts/build_safe.sh --clean > "$work/build.log" 2>&1
+  TN_SKIP_SUITE=1 TN_SKIP_UNIT=1 scripts/build_safe.sh --clean > "$work/build.log" 2>&1 9>&-
 else
-  scripts/build_safe.sh --clean > "$work/build.log" 2>&1
+  scripts/build_safe.sh --clean > "$work/build.log" 2>&1 9>&-
 fi
 rc=$?
 echo "build   rc=$rc (log $work/build.log)" >> "$report"
 tail -15 "$work/build.log" | sed 's/^/  | /' >> "$report"
 [[ $rc -eq 0 && -x build/tochnog ]] || fail "build"
 
-python3 scripts/audit_db_buffers.py > "$work/audit.log" 2>&1
+python3 scripts/audit_db_buffers.py > "$work/audit.log" 2>&1 9>&-
 rc=$?
 echo "audit   rc=$rc (log $work/audit.log)" >> "$report"
 [[ $rc -eq 0 ]] || fail "audit"
@@ -86,7 +88,7 @@ if [[ $mode == full ]]; then
   [[ -d $oracle/inputs && -d $oracle/out ]] || fail "oracle missing in $oracle"
   rm -rf "${work:?}/out"
   TN_BASELINE_INPUTS="$oracle/inputs" TN_BASELINE_PROCESSORS=1 TN_BASELINE_JOBS=4 \
-    scripts/output_baseline.sh run build/tochnog "$work/out" > "$work/baseline.log" 2>&1
+    scripts/output_baseline.sh run build/tochnog "$work/out" > "$work/baseline.log" 2>&1 9>&-
   rc=$?
   echo "baseline run rc=$rc (log $work/baseline.log)" >> "$report"
   [[ $rc -eq 0 ]] || fail "baseline run"
