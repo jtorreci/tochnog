@@ -145,3 +145,8 @@ AGENTS.md (references to SEGUIMIENTO headings only)
   delegated read-only verifier failed before reporting, so these bounded checks were completed inline without a
   retry. No gate report is named in this Log; no gate was run under the protocol override.
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): coder round 7 finished (exit 0) at `bf2792cb`. Tester round 2:
+  recheck only the round 1 D1 findings (SEGUIMIENTO-CONVERGENCIA.md translated with literals, quotations, tables and
+  numbers intact; `build/tochnog-<modo>` restored; AGENTS.md heading references consistent with the new headings),
+  plus anything the round 6-7 commits changed.
+  STATUS: handed to tester (round 2)
