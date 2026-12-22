@@ -439,7 +439,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   class C); the sfnet target 22000 is stale (no program reaches it). Side
   finding filed as C182 (strain slots of `node_rhside`).
 
-### B7. `ho_mech4` — missing `materi_strain_plasti`; stale input/target
+### B7. `ho_mech4` — missing `materi_strain_plasti`; stale input/target — CLOSED 2026-12-22 (stale external input, GNU = Professional; follow_material residual moved to C222)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: target `kap = 0.0747218`; GNU-current `kap=0` (init abort);
@@ -454,6 +454,21 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Proposed fix**: align the input/target with the Professional's
   `cylinder_buckle.dat`.
 - **Effort**: **medium**.
+- **Re-check (2026-12-22)**: GNU master `a0741a31` on the sfnet file:
+  rc 1, "materi_strain_plasti should be initialized." With
+  `materi_strain_plasti` added the sfnet target is met (post_point 1 kap
+  `0.0698125`, target `0.0747218 ±0.01`, rc 0). The same input in the
+  Professional dialect (`bounda_dof`, `condif_convection_edge_normal`), mesh
+  fixed in space, Professional 02-08-2026: kap `0.0698130`, temperature
+  `1879.984` (GNU `1879.986`). The Professional's own `cylinder_buckle.dat`
+  without `mesh -follow_material`: node 1010 velx `0.00881892` and
+  temperature `1879.8535` in both. With `mesh -follow_material` (the
+  Professional file as is) GNU `0.011690` vs Professional `0.011792` (GNU
+  misses its target `0.0118 ±1e-4`): that residual is C222. Probes in
+  `.ai/b7` (not committed).
+- **Decision** (owner, 2026-12-22): "si, cerralo y abrí C222". Closed with
+  no code or input change: the corpus file lives only in
+  `external-downloads/sfnet` (not tracked).
 
 ### B8. `petsc1` — PETSc not a build option in this environment — DECIDED (not built, 2026-12-11)
 
@@ -4844,6 +4859,32 @@ Original report:
   uninitialised read elsewhere; ASan does not report it (no invalid
   address) and it vanished at `-O1`.
 
+### C222. `mesh -follow_material`: GNU and Professional differ from the first step (Professional `cylinder_buckle`, B7 probe, 2026-12-22) — OPEN
+
+- **Found by**: B7 (Professional `test/other/cylinder_buckle.dat`: 3D hollow
+  cylinder, von Mises, `-updated`, thermal expansion, temperature ramp on the
+  inner face, convection on the outer face, `mesh -follow_material` in the
+  three directions).
+- **Symptom**: GNU master `a0741a31` vs Professional 02-08-2026, node 1010:
+
+  | variant | quantity | GNU | Professional |
+  |---|---|---|---|
+  | mesh fixed in space (`mesh` line removed) | velx / temperature | 0.00881892 / 1879.8535 | 0.00881892 / 1879.8535 |
+  | `follow_material`, first step (t = 0.1) | temperature | 187.877 | 187.985 (0.06 %) |
+  | `follow_material`, first step | velx | 0.022039 | 0.021854 (0.8 %) |
+  | `follow_material`, t = 1 (the file) | velx | 0.011690 | 0.011792 (0.9 %) |
+  | sfnet `ho_mech4` + `materi_strain_plasti` + `follow_material` | post_point 1 kap | 0.066233 | 0.066594 (0.5 %) |
+
+  The Professional's target `0.0118 ±1e-4` is met by the Professional and
+  missed by the GNU.
+- **Lead**: identical on a fixed mesh, different from the first step with
+  `follow_material`, also in the temperature: the geometry the step is
+  evaluated on (start, end or current iterate of the step) or the mesh update
+  order (mechanics / condif) differs; not the plasticity.
+- **Probes**: `.ai/b7` (`cylinder_buckle.dat`, `cbfix.dat`, `cb1.dat`,
+  `h4fm.dat`; not committed).
+- **Severity**: **LOW**. **Effort**: medium (investigate).
+
 ### C221. sfnet `examp14`: `slide_geometry` without `slide_stiffness` is a rigid wall in the GNU and inert in the Professional (B2 probe, 2026-12-22) — RESOLVED 2026-12-22
 
 - **Found** re-measuring B2 (`examp14`, Eulerian extrusion through a die:
@@ -6290,7 +6331,7 @@ Original report:
 | B4 | sfnet | RESOLVED 2026-12-10: `examp24` O(N²) mesh mapping and contact search prefiltered, 508 s -> 78 s, identical results | LOW | large |
 | B5 | sfnet | CLOSED 2026-12-22 (malformed external target on the `post_node` definition record; `post_node_result` vely GNU -589.395 = Professional -589.346): `ho_mech2` | LOW | medium |
 | B6 | sfnet | CLOSED 2026-12-11 (non-remesh model = Professional; remesh GNU-only, class C NEW-MESH-GNU); NARROWED 2026-12-10 (remesh has no Professional reference; non-remesh causes C180 resolved, C181 open): `ho_mech3` model divergence | LOW | large |
-| B7 | sfnet | `ho_mech4` missing strain record | LOW | medium |
+| B7 | sfnet | CLOSED 2026-12-22 (stale external input without `materi_strain_plasti`; with it the target is met and GNU = Professional on a fixed mesh; follow_material residual = C222): `ho_mech4` | LOW | medium |
 | B8 | sfnet | DECIDED 2026-12-11 (not built, the Professional has no PETSc): `petsc1` PETSc infrastructure | LOW | large |
 | B9 | sfnet | CLOSED 2026-12-22 (stale external input without `inertia_apply`, no solver regression; the Professional copy: GNU = Professional, kap 2.50959 vs 2.51096): `taylor3` | LOW | medium |
 | B10 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `condif2/3`, `examp1`, `incnav5`, `strconv1` targets calibrated on the legacy `convection_apply -yes` default (K03) | LOW | cheap |
@@ -6451,6 +6492,7 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
+| C222 | B7 probe (2026-12-22) | OPEN: `mesh -follow_material` differs from the Professional from the first step (`cylinder_buckle` velx 0.9 %, temperature 0.06 % in step 1); identical on a fixed mesh | LOW | medium |
 | C221 | B2 probe (2026-12-22) | RESOLVED 2026-12-22: rigid wall without `slide_stiffness` kept (class C); slide springs on a mesh without displacement dofs act on `node_slide_displacement` (= Professional); Professional step-1 yield class D | LOW | cheap |
 | C220 | C213 Professional probe (2026-12-21) | DECIDED 2026-12-21 (class D, GNU keeps the manual): the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); moment around another point = M_O - r_P x R |
 | C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
