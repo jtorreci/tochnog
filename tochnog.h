@@ -2321,7 +2321,7 @@ extern thread_local long int materi_ip_stress_current_valid;
   // post-solve material state pass (F4 T5, BACKLOG C35; top.cc):
   // set while the element loop re-evaluates the material on the final
   // iterate; elem() then skips the element matrix store (no solve follows)
-extern long int material_state_post_pass;
+// (moved to tn::SerialState in serial_state.h, P3.4)
 
   // for swit
 // per thread (F6 2026-12-07): set_swit() runs in the element threads
@@ -2823,10 +2823,8 @@ void      dof_limit_apply( void );
 void      node_dof_empty_apply( void );
 void      parallel_post_point( void );
 long int  post_item_requested( long int idat );
-extern long int inertia_summed_on;
-extern double inertia_summed_acc[MDIM];
-extern long int node_inertia_materi_filled;
-extern double *node_inertia_materi;
+// inertia_summed_on, inertia_summed_acc, node_inertia_materi_filled and
+// node_inertia_materi moved to tn::SerialState in serial_state.h (P3.4).
 long int  post_point_locate( long int ipost, long int nodes[], double weight[],
             long int &nnol );
 void      parallel_post_node( void );

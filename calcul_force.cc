@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 // post_calcul -materi_stress -force (manual Professional 6.913): normal
 // force, shear force and moment(s) of isoparametric elements (-quad4,
@@ -1008,8 +1009,7 @@ static void msf_element_contribution_2d( long int element, long int name,
     side_score[4], face_nor[2], face_she[2], face_mom[2],
     max_dist=0., d=0., nor=0., she=0., mom=0., l=1., tol=0., sig_sum=0.;
   long int side_nodes[4][3], face_nodes[2][3];
-  static long int warned_centroid=0, warned_ambiguous=0, warned_axisym=0,
-    warned_edof=0;
+  auto &st = tn::current_run().serial.calcul_force.msf_2d;
   long int c=0;
 
   got_value = 0;
@@ -1084,13 +1084,13 @@ static void msf_element_contribution_2d( long int element, long int name,
       sig_sum += scalar_dabs(sig_ip[ip*3+0]) + scalar_dabs(sig_ip[ip*3+1])
                + scalar_dabs(sig_ip[ip*3+2]);
     if ( sig_sum<1.e-12 ) {
-      if ( !warned_edof ) {
+      if ( !st.warned_edof ) {
         pri( "Warning: post_calcul -materi_stress -force: the element "
              "integration-point stresses of an element are all zero (the "
              "staggered element loop has not propagated the strain in "
              "this configuration) - the recovered nodal stresses are "
              "used for it (documented fallback, LOT 4)" );
-        warned_edof = 1;
+        st.warned_edof = 1;
       }
       for ( ip=0; ip<npoint_ip; ip++ ) {
         double hx[MPOINT], px[MPOINT], hy[MPOINT], py[MPOINT];
@@ -1107,11 +1107,11 @@ static void msf_element_contribution_2d( long int element, long int name,
     }
   }
   else {
-    if ( !warned_edof ) {
+    if ( !st.warned_edof ) {
       pri( "Warning: post_calcul -materi_stress -force: no ELEMENT_INTPNT_DOF "
            "record for an element (options_element_dof -no or an element "
            "the solver skipped) - no forces calculated for it" );
-      warned_edof = 1;
+      st.warned_edof = 1;
     }
     return;
   }
@@ -1135,11 +1135,11 @@ static void msf_element_contribution_2d( long int element, long int name,
     // the reference point coincides with the element centroid: no
     // thickness direction (documented edge case; the msf_parse L1
     // tests use exactly this configuration to stay structure-only)
-    if ( !warned_centroid ) {
+    if ( !st.warned_centroid ) {
       pri( "Warning: post_calcul -materi_stress -force: the reference "
            "point coincides with the centroid of an element - no forces "
            "calculated for it" );
-      warned_centroid = 1;
+      st.warned_centroid = 1;
     }
     return;
   }
@@ -1192,12 +1192,12 @@ static void msf_element_contribution_2d( long int element, long int name,
   tol = 1.e-6*scalar_dabs( side_score[order[1]] );
   if ( tol<1.e-12 ) tol = 1.e-12;
   if ( side_score[order[2]]-side_score[order[1]]<tol ) {
-    if ( !warned_ambiguous ) {
+    if ( !st.warned_ambiguous ) {
       pri( "Warning: post_calcul -materi_stress -force: ambiguous "
            "end-face selection for an element (distorted geometry or a "
            "reference point on the element diagonal) - no forces "
            "calculated for it" );
-      warned_ambiguous = 1;
+      st.warned_ambiguous = 1;
     }
     return;
   }
@@ -1210,11 +1210,11 @@ static void msf_element_contribution_2d( long int element, long int name,
   if ( axisym==-YES ) {
     l = 2.*PIRAD*centroid[0];
     if ( l<1.e-12 ) {
-      if ( !warned_axisym ) {
+      if ( !st.warned_axisym ) {
         pri( "Warning: post_calcul -materi_stress -force: axisymmetric "
              "element at the symmetry axis (zero radius) - no forces "
              "calculated for it" );
-        warned_axisym = 1;
+        st.warned_axisym = 1;
       }
       return;
     }
@@ -1636,9 +1636,7 @@ static void msf_element_contribution_3d( long int element, long int name,
     e1[MDIM], e2[MDIM], mid[MDIM], s1=0., s2=0., len1=0., len2=0.,
     cross=0., sig_sum=0.;
   long int side_nodes[6][9], face_nodes[2][9], corners[6][4];
-  static long int warned_4sides=0, warned_centroid=0,
-    warned_ambiguous=0, warned_opposing=0, warned_length=0,
-    warned_orient=0, warned_edof=0;
+  auto &st = tn::current_run().serial.calcul_force.msf_3d;
 
   got_value = 0;
   is_averaged = 0;
@@ -1696,13 +1694,13 @@ static void msf_element_contribution_3d( long int element, long int name,
     for ( ip=0; ip<npoint_ip; ip++ )
       for ( c=0; c<6; c++ ) sig_sum += scalar_dabs(sig_ip[ip*6+c]);
     if ( sig_sum<1.e-12 ) {
-      if ( !warned_edof ) {
+      if ( !st.warned_edof ) {
         pri( "Warning: post_calcul -materi_stress -force: the element "
              "integration-point stresses of an element are all zero (the "
              "staggered element loop has not propagated the strain in "
              "this configuration) - the recovered nodal stresses are "
              "used for it (documented fallback, LOT 4)" );
-        warned_edof = 1;
+        st.warned_edof = 1;
       }
       for ( ip=0; ip<npoint_ip; ip++ ) {
         double hx[MPOINT], px[MPOINT], hy[MPOINT], py[MPOINT],
@@ -1723,11 +1721,11 @@ static void msf_element_contribution_3d( long int element, long int name,
     }
   }
   else {
-    if ( !warned_edof ) {
+    if ( !st.warned_edof ) {
       pri( "Warning: post_calcul -materi_stress -force: no ELEMENT_INTPNT_DOF "
            "record for an element (options_element_dof -no or an element "
            "the solver skipped) - no forces calculated for it" );
-      warned_edof = 1;
+      st.warned_edof = 1;
     }
     return;
   }
@@ -1754,11 +1752,11 @@ static void msf_element_contribution_3d( long int element, long int name,
   if ( d<1.e-12 ) {
     // the reference point coincides with the element centroid: no
     // thickness direction (documented edge case)
-    if ( !warned_centroid ) {
+    if ( !st.warned_centroid ) {
       pri( "Warning: post_calcul -materi_stress -force: the reference "
            "point coincides with the centroid of an element - no forces "
            "calculated for it" );
-      warned_centroid = 1;
+      st.warned_centroid = 1;
     }
     return;
   }
@@ -1818,10 +1816,10 @@ static void msf_element_contribution_3d( long int element, long int name,
     if ( cross<1.e-20 ) {
       // degenerate face (zero-area): the element cannot produce a
       // section (distorted or collapsed element)
-      if ( !warned_length ) {
+      if ( !st.warned_length ) {
         pri( "Warning: post_calcul -materi_stress -force: an element "
              "has a degenerate face - no forces calculated for it" );
-        warned_length = 1;
+        st.warned_length = 1;
       }
       return;
     }
@@ -1850,11 +1848,11 @@ static void msf_element_contribution_3d( long int element, long int name,
     if ( d<eps ) nper++;
   }
   if ( nper!=4 ) {
-    if ( !warned_4sides ) {
+    if ( !st.warned_4sides ) {
       pri( "Warning: post_calcul -materi_stress -force: an element has "
            "not exactly 4 sides consistent with the specified direction "
            "(manual Professional 6.913) - no forces calculated for it" );
-      warned_4sides = 1;
+      st.warned_4sides = 1;
     }
     return;
   }
@@ -1906,12 +1904,12 @@ static void msf_element_contribution_3d( long int element, long int name,
       tol = 1.e-6*scalar_dabs( s1 );
       if ( tol<1.e-12 ) tol = 1.e-12;
       if ( s2-s1<tol ) {
-        if ( !warned_ambiguous ) {
+        if ( !st.warned_ambiguous ) {
           pri( "Warning: post_calcul -materi_stress -force: ambiguous "
                "end-face selection for an element (distorted geometry or "
                "a reference point on the element diagonal) - no forces "
                "calculated for it" );
-          warned_ambiguous = 1;
+          st.warned_ambiguous = 1;
         }
         return;
       }
@@ -1919,11 +1917,11 @@ static void msf_element_contribution_3d( long int element, long int name,
   }
   else {
     // no candidates: the direction filter dropped everything
-    if ( !warned_ambiguous ) {
+    if ( !st.warned_ambiguous ) {
       pri( "Warning: post_calcul -materi_stress -force: no element sides "
            "consistent with the specified direction - no forces "
            "calculated for this element" );
-      warned_ambiguous = 1;
+      st.warned_ambiguous = 1;
     }
     return;
   }
@@ -1939,11 +1937,11 @@ static void msf_element_contribution_3d( long int element, long int name,
     + side_nrm[iend][1]*side_nrm[jend][1]
     + side_nrm[iend][2]*side_nrm[jend][2];
   if ( d>0.1 ) {
-    if ( !warned_opposing ) {
+    if ( !st.warned_opposing ) {
       pri( "Warning: post_calcul -materi_stress -force: the two end "
            "faces of an element do not point to opposite sides (manual "
            "Professional 6.908) - no forces calculated for it" );
-      warned_opposing = 1;
+      st.warned_opposing = 1;
     }
     return;
   }
@@ -1974,10 +1972,10 @@ static void msf_element_contribution_3d( long int element, long int name,
     len1 = array_size( e1, ndim );
     len2 = array_size( e2, ndim );
     if ( len1<1.e-12 || len2<1.e-12 ) {
-      if ( !warned_length ) {
+      if ( !st.warned_length ) {
         pri( "Warning: post_calcul -materi_stress -force: degenerate "
              "end face of an element - no forces calculated for it" );
-        warned_length = 1;
+        st.warned_length = 1;
       }
       return;
     }
@@ -2019,12 +2017,12 @@ static void msf_element_contribution_3d( long int element, long int name,
     else if ( scalar_dabs(d)<1.e-12 ) {
       // reference point on the face plane normal line through the
       // centroid: keep the raw direction (documented edge case)
-      if ( !warned_orient ) {
+      if ( !st.warned_orient ) {
         pri( "Warning: post_calcul -materi_stress -force: the reference "
              "point lies on the thickness line through the centroid of "
              "an element - the plot direction of its values is kept "
              "geometric (documented edge case)" );
-        warned_orient = 1;
+        st.warned_orient = 1;
       }
     }
     // l = n x t (the length direction in the face)
@@ -2046,11 +2044,11 @@ static void msf_element_contribution_3d( long int element, long int name,
                     + e2[2]*face_l[iside][2] );
     face_len[iside] = ( s1>s2 ? len1*s1 : len2*s2 );
     if ( face_len[iside]<1.e-12 ) {
-      if ( !warned_length ) {
+      if ( !st.warned_length ) {
         pri( "Warning: post_calcul -materi_stress -force: the length of "
              "an element in length direction is zero - no forces "
              "calculated for it" );
-        warned_length = 1;
+        st.warned_length = 1;
       }
       return;
     }
@@ -2413,6 +2411,7 @@ static double *pef_intpnt_dof( long int element, double scratch[] )
 void post_element_force_calculate( void )
 
 {
+  auto &st = tn::current_run().serial.calcul_force;
   long int ldum=0, length=0, max_pef=-1, ipef=0, ielem=0,
     max_elem=-1, inol=0, nnol=0, i=0, idim=0, el[1+MNOL], node=0,
     length_el=0, name=0, element_group=0, igroup=0, ngrp=0,
@@ -2432,10 +2431,8 @@ void post_element_force_calculate( void )
   // so the begin-of-step values are no longer in the database: keep the
   // last snapshot here. First call: zero initial velocities (the corpus
   // _force/_inertia family starts from rest; force17 measured against
-  // the Professional 25-10-2023).
-  static double *pef_vel_prev = NULL;
-  static long int pef_vel_prev_len = 0;
-  static long int pef_vel_prev_init = 0;
+  // the Professional 25-10-2023). Moved to tn::SerialState::calcul_force
+  // (serial_state.h, P3.4).
 
   db_max_index( POST_ELEMENT_FORCE, max_pef, VERSION_NORMAL, GET );
   if ( max_pef<0 ) return;
@@ -2660,8 +2657,8 @@ void post_element_force_calculate( void )
               for ( idim=0; idim<ndim; idim++ ) {
                 long int iv = vel_indx + idim*nder;
                 double vprev = 0.;
-                if ( pef_vel_prev!=NULL && node*nuknwn+iv<pef_vel_prev_len )
-                  vprev = pef_vel_prev[node*nuknwn+iv];
+                if ( !st.pef_vel_prev.empty() && node*nuknwn+iv<st.pef_vel_prev_len )
+                  vprev = st.pef_vel_prev[node*nuknwn+iv];
                 accel += dir_n[idim] * ( ndof[iv] - vprev ) / dtime;
               }
               contrib -= dens*accel;
@@ -3183,23 +3180,21 @@ void post_element_force_calculate( void )
   // next step closes; the first call keeps the zero initial state)
   {
     long int need = ( max_node+1 )*nuknwn;
-    if ( need>pef_vel_prev_len ) {
-      delete[] pef_vel_prev;
-      pef_vel_prev = get_new<double>( need );
-      pef_vel_prev_len = need;
+    if ( need>st.pef_vel_prev_len ) {
+      st.pef_vel_prev.assign( need, 0. );
+      st.pef_vel_prev_len = need;
       // C25 (F4 T6f LOW queue): a node inactive now and active later
       // must read a zero previous velocity, not uninitialized memory
-      array_set( pef_vel_prev, 0., pef_vel_prev_len );
     }
-    if ( !pef_vel_prev_init ) {
-      array_set( pef_vel_prev, 0., pef_vel_prev_len );
-      pef_vel_prev_init = 1;
+    if ( !st.pef_vel_prev_init ) {
+      st.pef_vel_prev.assign( st.pef_vel_prev_len, 0. );
+      st.pef_vel_prev_init = 1;
     }
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       double *ndof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
       for ( long int i2=0; i2<nuknwn; i2++ )
-        pef_vel_prev[inod*nuknwn+i2] = ndof[i2];
+        st.pef_vel_prev[inod*nuknwn+i2] = ndof[i2];
     }
   }
 

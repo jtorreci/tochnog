@@ -17,6 +17,7 @@
 // The expected values are plain numbers in this file: the test never reads
 // Git history or a fixed commit.
 #include "tochnog.h"
+#include "run_context.h"
 
 #include <cmath>
 #include <cstdio>
@@ -52,6 +53,12 @@ const double seed5[5] = {
 
 int main()
 {
+  // P3.4 moved the RNG sequence into tn::SerialState (serial_state.h),
+  // reached through tn::current_run(). A fresh RunContext starts a fresh
+  // sequence; the RunScope installs it for the free RNG functions below.
+  tn::RunContext ctx;
+  tn::RunScope scope( &ctx );
+
   // 1. known uniform sequence of seed -5
   int idum = -5;
   for ( int i=0; i<5; i++ )

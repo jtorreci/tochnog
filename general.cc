@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_D 1.e-8
 #define EPS_LHSIDE 1.e-8
@@ -39,6 +40,7 @@ void general( long int element, long int name, long int nnol, long int element_g
   double element_matrix[] )
 
 {
+  auto &st = tn::current_run().serial.elem;
   long int inol=0, inod=0, jnol=0, jdim=0, ipuknwn=0, iuknwn=0,
     swit=0, icontrol=0, unknown_belongs_to_type=0,
     indx=0, indxi=0, indxj=0, options_stabilization=0,
@@ -623,22 +625,22 @@ void general( long int element, long int name, long int nnol, long int element_g
           element_rhside_add -= volume * tmp;
           // post_materi_inertia_summed (C162): every node's share of the
           // velocity inertia force, prescribed nodes included
-          if ( inertia_summed_on && dof_type[iuknwn]==-MATERI_VELOCITY ) {
+          if ( st.inertia_summed_on && dof_type[iuknwn]==-MATERI_VELOCITY ) {
             long int idir = ipuknwn - vel_indx/nder;
             if ( idir>=0 && idir<ndim ) {
               parallel_sys_lock();
-              inertia_summed_acc[idir] -= volume * tmp;   // = Professional sign
+              st.inertia_summed_acc[idir] -= volume * tmp;   // = Professional sign
               parallel_sys_unlock();
             }
           }
           // node_inertia (C162): the same share per node
-          if ( node_inertia_materi!=NULL &&
+          if ( !st.node_inertia_materi.empty() &&
                dof_type[iuknwn]==-MATERI_VELOCITY ) {
             long int idir = ipuknwn - vel_indx/nder;
             if ( idir>=0 && idir<ndim ) {
               parallel_sys_lock();
-              node_inertia_materi[nodes[inol]*MDIM+idir] -= volume * tmp;
-              node_inertia_materi_filled = 1;
+              st.node_inertia_materi[nodes[inol]*MDIM+idir] -= volume * tmp;
+              st.node_inertia_materi_filled = 1;
               parallel_sys_unlock();
             }
           }
@@ -980,14 +982,15 @@ long int materi_memory_default( void )
 // ---------------------------------------------------------------------
 // groundflow_apply (manual Professional 6.555) and linear_calculation_apply
 // (manual Professional 6.797): database rewrites at the start of top().
-
-static long int groundflow_apply_skip = 0;
+// groundflow_apply_skip moved to tn::SerialState::general (serial_state.h,
+// P3.4). disp_primary_reference stays here (deferred: so.cc and truss.cc
+// consume it outside this unit's edit surfaces).
 
 // 1 when groundflow_apply -no was applied: the groundflow element
 // equation (elem.cc) is skipped for all timesteps.
 long int groundflow_apply_off( void )
 {
-  return groundflow_apply_skip;
+  return tn::current_run().serial.general.groundflow_apply_skip;
 }
 
 static long int general_is_groundflow_dof( long int dof_type_value )
@@ -1067,7 +1070,7 @@ void groundflow_apply_transform( void )
 
   db_get_if_exists( GROUNDFLOW_APPLY, 0, &swit, ldum );
   if ( swit!=-NO ) return;
-  groundflow_apply_skip = 1;
+  tn::current_run().serial.general.groundflow_apply_skip = 1;
   if ( nuknwn>0 ) {
     db_get( DOF_LABEL, 0, dof_label, ldum );
     db_get( DOF_TYPE, 0, dof_type, ldum );

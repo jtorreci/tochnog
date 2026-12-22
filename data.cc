@@ -20,6 +20,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #define EPS_TIME 1.e-12
 
@@ -200,6 +201,7 @@ void control_reset_interface( long int icontrol )
 void data( long int task, double dtime, double time_current )
 
 {
+  auto &st = tn::current_run().serial.data;
   long int idat=0, in=0, iv=0, index=0, range_length=0, icontrol=0, length=0, 
     swit=0, max_index=0, inod=0, max_node=0, found=0, 
     ichange=0, max_change=0, idim=0, operat=0, ldum=0, ipos=0,
@@ -819,8 +821,6 @@ void data( long int task, double dtime, double time_current )
           if ( strncmp( db_name(data_item_name), "group_", 6 ) )
             db_error( CHANGE_DATAITEM_GEOMETRY, ichange );
           {
-            static long int *clone_map = NULL;
-            static long int clone_map_len = 0;
             long int idat2=0, ielem2=0, max_element2=0, in_geometry2=0,
               all_in=0, new_group=0, max_group=0, length_clone=0,
               el_group2=0, length_nodes2=0, *node_in_geometry2=NULL,
@@ -828,23 +828,18 @@ void data( long int task, double dtime, double time_current )
             double rdum2=0.;
             if ( found ) {
               db_max_index( GROUP_TYPE, max_group, VERSION_NORMAL, GET );
-              if ( !clone_map ) {
-                clone_map_len = 2*max_group + 64;
-                clone_map = new long int[clone_map_len];
-                for ( long int k=0; k<clone_map_len; k++ ) clone_map[k] = -1;
+              if ( st.clone_map.empty() ) {
+                st.clone_map_len = 2*max_group + 64;
+                st.clone_map.assign( st.clone_map_len, -1L );
               }
-              if ( data_item_index>=clone_map_len ) {
-                long int new_len = 2*data_item_index + 64, *new_map =
-                  new long int[new_len];
-                for ( long int k=0; k<new_len; k++ )
-                  new_map[k] = ( k<clone_map_len ? clone_map[k] : -1 );
-                delete[] clone_map; clone_map = new_map;
-                clone_map_len = new_len;
+              if ( data_item_index>=st.clone_map_len ) {
+                st.clone_map_len = 2*data_item_index + 64;
+                st.clone_map.resize( st.clone_map_len, -1L );
               }
-              new_group = clone_map[data_item_index];
+              new_group = st.clone_map[data_item_index];
               if ( new_group<0 ) {
                 new_group = max_group + 1;
-                clone_map[data_item_index] = new_group;
+                st.clone_map[data_item_index] = new_group;
                 // clone all per-group records ("group_*") of the original
                 ival_clone = get_new<long int>(DATA_ITEM_SIZE);
                 for ( idat2=0; idat2<MDAT; idat2++ ) {

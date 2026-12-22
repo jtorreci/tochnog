@@ -3,6 +3,7 @@
 
 #include "db_storage.h"
 #include "input_state.h"
+#include "serial_state.h"
 
 namespace tn {
 
@@ -10,6 +11,7 @@ namespace tn {
 struct RunContext {
   Database database;
   InputState input;
+  SerialState serial;
 };
 
 // Installs a context only on this thread; nested scopes restore their caller.

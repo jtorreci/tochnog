@@ -20,14 +20,12 @@
     +++++++Roman Putanowicz dated September 5, 2013  +++++++++++*/
 
 #include "tochnog.h"
+#include "run_context.h"
 
-// nodes of a post_node range -ra .. -ra (C175), filled in post()
-static long int *post_node_in_range = NULL;
-
-// The element that holds the post point: the lowest-numbered one, as a
-// serial run finds it first (F6 2026-12-07: with threads the last thread
-// to take the lock won, another element on a shared face or node).
-static long int post_found_element = LONG_MAX;
+// nodes of a post_node range -ra .. -ra (C175), filled in post().
+// post_node_in_range, post_found_element and the post_point_search_*
+// settings moved to tn::SerialState::post (serial_state.h, P3.4); the
+// range marker pointer became a vector.
 
 
 #define EPS_RHSIDE_FIXED 1.e-10
@@ -40,16 +38,14 @@ static long int post_found_element = LONG_MAX;
 // (post_point_eps_iso, default 1.e-3, the point_el() default) and the
 // node coordinates (post_point_node_type, default -node_start_refined).
 // post() sets them before each search; the parallel loop only reads them.
-static long int post_point_search_group = -1,
-  post_point_search_coord = NODE_START_REFINED;
-static double post_point_search_eps = 1.e-3;
 
 static void post_point_search_default( void )
 
 {
-  post_point_search_group = -1;
-  post_point_search_coord = NODE_START_REFINED;
-  post_point_search_eps = 1.e-3;
+  auto &st = tn::current_run().serial.post;
+  st.post_point_search_group = -1;
+  st.post_point_search_coord = NODE_START_REFINED;
+  st.post_point_search_eps = 1.e-3;
 }
 
 long int post_item_requested( long int idat );
@@ -336,6 +332,7 @@ static void post_count_data_volume( void )
 void post( long int task )
 
 {
+  auto &st = tn::current_run().serial.post;
   long int i=0, j=0, n=0, ipost=0, max_post=0,
     post_line_moment=0, post_line_operat=0, ldum=0, 
     post_point_move=0;
@@ -363,17 +360,17 @@ void post( long int task )
         db_get( POST_POINT, ipost, post_point, ldum );
         array_set( post_point_dof, 0., nuknwn );
         post_point_search_default();
-        db_get_if_exists( POST_POINT_ELEMENT_GROUP, ipost, &post_point_search_group,
+        db_get_if_exists( POST_POINT_ELEMENT_GROUP, ipost, &st.post_point_search_group,
           ldum );
-        db_get_if_exists( POST_POINT_EPS_ISO, ipost, &post_point_search_eps, ldum );
+        db_get_if_exists( POST_POINT_EPS_ISO, ipost, &st.post_point_search_eps, ldum );
         long int point_node_type = -NODE_START_REFINED;
         db_get_if_exists( POST_POINT_NODE_TYPE, ipost, &point_node_type, ldum );
-        if      ( point_node_type==-NODE ) post_point_search_coord = NODE;
+        if      ( point_node_type==-NODE ) st.post_point_search_coord = NODE;
         else if ( point_node_type==-NODE_START_REFINED )
-          post_point_search_coord = NODE_START_REFINED;
+          st.post_point_search_coord = NODE_START_REFINED;
         else
           db_error( POST_POINT_NODE_TYPE, ipost );
-        post_found = 0; post_found_element = LONG_MAX;
+        post_found = 0; st.post_found_element = LONG_MAX;
         parallel_sys_routine( &parallel_post_point );
         if ( post_found ) {
           db_put( POST_POINT_DOF, ipost, post_point_dof, 
@@ -437,7 +434,7 @@ void post( long int task )
             array_multiply( &post_line[0*ndim], vec0, h0, ndim );
             array_multiply( &post_line[1*ndim], vec1, h1, ndim );
             array_add( vec0, vec1, post_point, ndim );
-            post_found = 0; post_found_element = LONG_MAX;
+            post_found = 0; st.post_found_element = LONG_MAX;
             parallel_sys_routine( &parallel_post_point );
             if ( post_found ) {
               if ( post_line_moment==-YES )
@@ -472,7 +469,7 @@ void post( long int task )
       if ( db_active_index( POST_QUADRILATERAL, ipost, VERSION_NORMAL ) ) {
         db_get( POST_QUADRILATERAL, ipost, post_quadrilateral, ldum );
         post_point_search_default();
-        db_get_if_exists( POST_QUADRILATERAL_ELEMENT_GROUP, ipost, &post_point_search_group, ldum );
+        db_get_if_exists( POST_QUADRILATERAL_ELEMENT_GROUP, ipost, &st.post_point_search_group, ldum );
         if ( db_active_index( POST_QUADRILATERAL_N, ipost, VERSION_NORMAL ) )
           db_get( POST_QUADRILATERAL_N, ipost, &n, ldum );
         else
@@ -510,7 +507,7 @@ void post( long int task )
               array_add( vec1, post_point, post_point, ndim );
               array_add( vec2, post_point, post_point, ndim );
               array_add( vec3, post_point, post_point, ndim );
-              post_found = 0; post_found_element = LONG_MAX;
+              post_found = 0; st.post_found_element = LONG_MAX;
               parallel_sys_routine( &parallel_post_point );
               if ( post_found ) {
                 total_weight += weight_xi[i] * weight_eta[j];
@@ -559,18 +556,14 @@ void post( long int task )
         long int max_node_range=-1, range_len=0, range_length=0;
         std::vector<long int> range_list;
         db_max_index( NODE, max_node_range, VERSION_NORMAL, GET );
-        post_node_in_range = get_new<long int>( max_node_range+2 );
-        array_set( post_node_in_range, 0, max_node_range+2 );
+        st.post_node_in_range.assign( max_node_range+2, 0L );
         range_expand( &post_node[2], range_list, range_len, range_length );
         for ( long int ir=0; ir<range_length; ir++ )
           if ( range_list[ir]>=0 && range_list[ir]<=max_node_range )
-            post_node_in_range[range_list[ir]] = 1;
+            st.post_node_in_range[range_list[ir]] = 1;
       }
       parallel_sys_routine( &parallel_post_node );
-      if ( post_node_in_range ) {
-        delete[] post_node_in_range;
-        post_node_in_range = NULL;
-      }
+      st.post_node_in_range.clear();
       if ( npost_node>0 ) {
         if      ( post_node[1]==-AVERAGE )
           array_multiply( post_node_result.data(), post_node_result.data(),
@@ -599,6 +592,7 @@ void post( long int task )
 void parallel_post_point( void )
 
 {
+  auto &st = tn::current_run().serial.post;
   long int element=0, length=0, max_element=0, name=0, inol=0, nnol=0, 
     inod=0, iloop=0, nloop=0, ithread=0, ldum=0, el[1+MNOL], nodes[MNOL],
     *next_of_loop=NULL;
@@ -612,28 +606,28 @@ void parallel_post_point( void )
       element = next_of_loop[iloop];
       if ( element>max_element )
         break;
-      else if ( element<post_found_element && db_active_index( ELEMENT,
+      else if ( element<st.post_found_element && db_active_index( ELEMENT,
           element, VERSION_NORMAL ) ) {
-        if ( post_point_search_group>=0 ) {
+        if ( st.post_point_search_group>=0 ) {
           long int element_group = 0;
           db_get_if_exists( ELEMENT_GROUP, element, &element_group, ldum );
-          if ( element_group!=post_point_search_group ) continue;
+          if ( element_group!=st.post_point_search_group ) continue;
         }
         db_get( ELEMENT, element, el, length );
         name = el[0]; nnol = length - 1; array_move( &el[1], nodes, nnol );
         for ( inol=0; inol<nnol; inol++ ) {
           inod = nodes[inol];
-          db_get( post_point_search_coord, inod, &coords[inol*ndim], ldum );
+          db_get( st.post_point_search_coord, inod, &coords[inol*ndim], ldum );
         }
         if ( point_el( post_point, coords, weight, name, nnol,
-             post_point_search_eps ) ) {
+             st.post_point_search_eps ) ) {
           parallel_sys_lock();
-          if ( element>post_found_element ) {
+          if ( element>st.post_found_element ) {
             parallel_sys_unlock();
             continue;
           }
           post_found = 1;
-          post_found_element = element;
+          st.post_found_element = element;
           array_set( post_point_dof, 0., nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
@@ -656,6 +650,7 @@ void parallel_post_point( void )
 void parallel_post_node( void )
 
 {
+  auto &st = tn::current_run().serial.post;
   long int inod=0, max_node=0, iloop=0, nloop=0, found=0,
     ithread=0, length=0, *next_of_loop=NULL;
   double rdum=0., ddum[MDIM], *coord=NULL;
@@ -673,7 +668,7 @@ void parallel_post_node( void )
           if      ( post_node[2]>0 )
             found = inod==post_node[2];
           else if ( post_node[2]==-RA )
-            found = post_node_in_range!=NULL && post_node_in_range[inod];
+            found = !st.post_node_in_range.empty() && st.post_node_in_range[inod];
           else if ( post_node[2]==-ALL )
             found = 1;
           else

@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 static void materi_stress_null( long int element, long int gr,
   double sig[], double ddsdde[] );
@@ -165,6 +166,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   double tendon_element_rhside[])
 
 {
+  auto &st = tn::current_run().serial.materi;
   long int i=0, j=0, idim=0, jdim=0, kdim=0, recovery_birth=-1,
     strain_recovery_birth=-1,
     inol=0, jnol=0, m=0, n=0, indx=0, ipuknwn=0, iuknwn=0, jpuknwn=0, 
@@ -212,8 +214,6 @@ void materi( long int element, long int gr, long int name, long int nnol,
     *stiffness_shear=NULL, *b_shear=NULL,
     *dbl_array=NULL,
     *new_sig_nonrot=NULL;
-
-  static long int sri_warning_done = 0;
 
   swit = set_swit(element,-1,"materi");
   if ( swit ) pri( "In routine MATERI." );
@@ -358,7 +358,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   if ( sri==-YES ) sri_req |= SRI_SHEAR;
   if ( sri==-VOLUMETRIC ) sri_req |= SRI_VOLUMETRIC;
   if ( sri==-LAMBDA ) sri_req |= SRI_LAMBDA;
-  if ( sri_req && materi_stress && sri_on!=sri_req && !sri_warning_done ) {
+  if ( sri_req && materi_stress && sri_on!=sri_req && !st.sri_warning_done ) {
     if ( sri==-YES )
       pri( "Warning: group_element_selective_reduced_integration ignored: "
         "only linear elastic 2D quad4 / 3D hex8 groups are supported (no "
@@ -369,7 +369,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
         "plane-strain quad4 / 3D hex8 groups are supported (no plane "
         "stress / membrane, no axisymmetry, no materi_displacement, "
         "no plasticity/damage/maxwell)." );
-    sri_warning_done = 1;
+    st.sri_warning_done = 1;
   }
 
   // mesh_activate_gravity_time: the gravity is gradually activated for the

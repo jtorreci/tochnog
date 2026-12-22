@@ -23,6 +23,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #define NTYPE 3
 #define EPS_PRI 1.e-12
@@ -58,11 +59,8 @@ long int groundflow_static_pressure_active( void )
 // F5 T2 V8: post_calcul_multiply (6.916), post_calcul_limit (6.905) and
 // post_calcul_absolute (6.902) of the post_calcul item being calculated.
 // calculate() sets them per dof/operat item before the node and
-// post-point loops; the parallel node loop only reads them.
-static long int calcul_modify_multiply=0, calcul_modify_limit=0,
-  calcul_modify_absolute=0;
-static double calcul_modify_factor=1., calcul_modify_lower=0.,
-  calcul_modify_upper=0.;
+// post-point loops; the parallel node loop only reads them. Moved to
+// tn::SerialState::calcul (serial_state.h, P3.4).
 
 // Apply the modifiers to the results of one item, in the order of the
 // Professional 02-08-2026 (measured, probes v8pro p6/q1/q4/q6): multiply,
@@ -71,15 +69,16 @@ static double calcul_modify_factor=1., calcul_modify_lower=0.,
 static void calculate_modify( double result[], long int length_result )
 
 {
+  auto &st = tn::current_run().serial.calcul;
   long int i=0;
 
   for ( i=0; i<length_result; i++ ) {
-    if ( calcul_modify_multiply ) result[i] *= calcul_modify_factor;
-    if ( calcul_modify_limit ) {
-      if ( result[i]<calcul_modify_lower ) result[i] = calcul_modify_lower;
-      if ( result[i]>calcul_modify_upper ) result[i] = calcul_modify_upper;
+    if ( st.calcul_modify_multiply ) result[i] *= st.calcul_modify_factor;
+    if ( st.calcul_modify_limit ) {
+      if ( result[i]<st.calcul_modify_lower ) result[i] = st.calcul_modify_lower;
+      if ( result[i]>st.calcul_modify_upper ) result[i] = st.calcul_modify_upper;
     }
-    if ( calcul_modify_absolute ) result[i] = fabs( result[i] );
+    if ( st.calcul_modify_absolute ) result[i] = fabs( result[i] );
   }
 }
 
@@ -109,6 +108,7 @@ static long int calcul_phreatic_coord( long int inod, double coord[],
 void calculate( void )
 
 {
+  auto &st = tn::current_run().serial.calcul;
   long int idim=0, jdim=0, indx=0, length=0, length_result=0,
     icalcul=0, nmat=0, unknown=0, max_type_post=0, ipost=0, itype=0, 
     ncalcul=0, max_node=0, ldum=0, dof_amount[MUKNWN],
@@ -178,12 +178,12 @@ void calculate( void )
     }
 
     for ( icalcul=0; icalcul<nmat; icalcul++ ) {
-      calcul_modify_multiply = has_multiply;
-      calcul_modify_factor = has_multiply ? multiply_factor[icalcul] : 1.;
-      calcul_modify_limit = has_limit;
-      calcul_modify_lower = has_limit ? limit_value[icalcul*2+0] : 0.;
-      calcul_modify_upper = has_limit ? limit_value[icalcul*2+1] : 0.;
-      calcul_modify_absolute = ( absolute_switch==-YES );
+      st.calcul_modify_multiply = has_multiply;
+      st.calcul_modify_factor = has_multiply ? multiply_factor[icalcul] : 1.;
+      st.calcul_modify_limit = has_limit;
+      st.calcul_modify_lower = has_limit ? limit_value[icalcul*2+0] : 0.;
+      st.calcul_modify_upper = has_limit ? limit_value[icalcul*2+1] : 0.;
+      st.calcul_modify_absolute = ( absolute_switch==-YES );
       unknown = calcul[icalcul*2+0];
       calcul_matrix = calcul_vector = calcul_ecomplex = 0;
       if       ( unknown==-CONDIF_TEMPERATURE ) {

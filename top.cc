@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 #include <cerrno>
 #include <fcntl.h>
 #include <sched.h>
@@ -30,63 +31,43 @@ extern char **environ;
 
 #define EPS_DTIME 1.e-4
 
-// C94: a step that reached the maximum number of iterations of the
-// automatic time stepping and reduced the next step (/4) is kept but not
-// written to control_print_history (Professional 02-08-2026).
-static long int step_history_skip = 0;
-
-// Set when the control loop enters a control index (also on a
-// control_repeat re-entry); step_start() consumes it, so the one-shot mesh
-// operations of that index run on its FIRST step only (F4 T7). A
-// control_timestep on the same index calls step_start() on every step:
-// re-running control_mesh_macro / _copy / _mirror there added a copy of
-// the mesh per step (mesh_activate1: 202 -> 4040 nodes in 20 steps, then
-// out of memory) and _switch swapped the axes back and forth. Measured on
-// the Professional (probes F4 T7): it applies each of them once per
-// control index.
-static long int step_start_control_entry = 0;
+// P3.4 (wave 4 team C): step_history_skip, step_start_control_entry,
+// timestep_control_entry, bounda_rhside_snapshot(_max_node),
+// first_step_last_icontrol, material_state_post_pass and the
+// control_system_call warning flag moved into tn::SerialState
+// (serial_state.h) under tn::current_run().serial.top.
 // first step of the current control index, for material routines that
 // act once per index (control_materi_plasti_hypo_niemunis_visco_ocr_apply)
+// Deferred: step_first_of_control stays here because hypoplas.cc consumes
+// it (outside this unit's edit surfaces).
 long int step_first_of_control = 0;
-// Set with step_start_control_entry; the first time step after entering
-// a control index (also a control_repeat re-entry of the same index)
-// starts its iterations from zero velocities (C180 below).
-static long int timestep_control_entry = 0;
-
-// C62 (F4 T6f LOW queue Q3): the node_rhside written by bounda() in an
-// equilibrium iteration (the bounda_force loads, assigned right after
-// iteration_start() and before the element loop). The post-solve
-// material state pass zeroes NODE_RHSIDE in iteration_start() but does
-// not re-run bounda() (it would re-prescribe dofs), so it restores this
-// snapshot of the last iteration instead; the reported node_rhside then
-// keeps the external boundary forces, as in the Professional.
-static std::vector<double> bounda_rhside_snapshot;
-static long int bounda_rhside_snapshot_max_node = -1;
 
 static void bounda_rhside_snapshot_take( void )
 {
+  auto &st = tn::current_run().serial.top;
   long int max_node_s = -1, inod_s = 0;
   db_max_index( NODE, max_node_s, VERSION_NORMAL, GET );
-  bounda_rhside_snapshot_max_node = max_node_s;
-  bounda_rhside_snapshot.assign( (size_t) ( 1+max_node_s ) * npuknwn, 0. );
+  st.bounda_rhside_snapshot_max_node = max_node_s;
+  st.bounda_rhside_snapshot.assign( (size_t) ( 1+max_node_s ) * npuknwn, 0. );
   for ( inod_s=0; inod_s<=max_node_s; inod_s++ ) {
     if ( !db_active_index( NODE_RHSIDE, inod_s, VERSION_NORMAL ) ) continue;
     double *rh_s = db_dbl( NODE_RHSIDE, inod_s, VERSION_NORMAL );
     for ( long int ip_s=0; ip_s<npuknwn; ip_s++ )
-      bounda_rhside_snapshot[inod_s*npuknwn+ip_s] = rh_s[ip_s];
+      st.bounda_rhside_snapshot[inod_s*npuknwn+ip_s] = rh_s[ip_s];
   }
 }
 
 static void bounda_rhside_snapshot_restore( void )
 {
+  auto &st = tn::current_run().serial.top;
   long int max_node_s = -1, inod_s = 0;
   db_max_index( NODE, max_node_s, VERSION_NORMAL, GET );
-  if ( max_node_s!=bounda_rhside_snapshot_max_node ) return;
+  if ( max_node_s!=st.bounda_rhside_snapshot_max_node ) return;
   for ( inod_s=0; inod_s<=max_node_s; inod_s++ ) {
     if ( !db_active_index( NODE_RHSIDE, inod_s, VERSION_NORMAL ) ) continue;
     double *rh_s = db_dbl( NODE_RHSIDE, inod_s, VERSION_NORMAL );
     for ( long int ip_s=0; ip_s<npuknwn; ip_s++ )
-      rh_s[ip_s] = bounda_rhside_snapshot[inod_s*npuknwn+ip_s];
+      rh_s[ip_s] = st.bounda_rhside_snapshot[inod_s*npuknwn+ip_s];
   }
 }
 
@@ -114,6 +95,7 @@ static long int mpc_records_active( long int icontrol )
 
 void top( void )
 {
+  auto &st = tn::current_run().serial.top;
 
   long int incdrv_max=-1, gp_initial_max=-1;
   long int inod=0, ielem=0, max=0, max_node=0, max_control=0, 
@@ -515,8 +497,8 @@ void top( void )
                 db_get( TIME_CURRENT, 0, &time_current, ldum );
                 swit_timestep = swit; swit = swit && set_swit(-1,-1,"");
                 length=1; db_put( ICONTROL, 0, &icontrol, length );
-                step_start_control_entry = 1;
-                timestep_control_entry = 1;
+                st.step_start_control_entry = 1;
+                st.timestep_control_entry = 1;
                 // control_mesh_gid_batch (manual Professional 6.200): write
                 // the mesh_gid_* records as GidMeshBatch.bch and, with gid
                 // on the PATH, mesh them into <icontrol>.dat; before
@@ -745,10 +727,9 @@ void top( void )
                       // repeat of one control_timestep equals two indices,
                       // ho_mech3 without remeshing, probes b6/m4 B and C).
                       {
-                        static long int first_step_last_icontrol = -1;
-                        if ( materi_velocity && first_step_last_icontrol>=0 &&
-                             ( icontrol!=first_step_last_icontrol ||
-                               timestep_control_entry ) ) {
+                        if ( materi_velocity && st.first_step_last_icontrol>=0 &&
+                             ( icontrol!=st.first_step_last_icontrol ||
+                               st.timestep_control_entry ) ) {
                           long int max_node_fs=0;
                           db_max_index( NODE, max_node_fs, VERSION_NORMAL, GET );
                           for ( long int inod_fs=0; inod_fs<=max_node_fs; inod_fs++ ) {
@@ -758,8 +739,8 @@ void top( void )
                               nd_fs[vel_indx+idim_fs*nder] = 0.;
                           }
                         }
-                        first_step_last_icontrol = icontrol;
-                        timestep_control_entry = 0;
+                        st.first_step_last_icontrol = icontrol;
+                        st.timestep_control_entry = 0;
                       }
                       length=1;
                       db_put( DTIME, 0, &dtime, length, VERSION_NEW );
@@ -931,9 +912,9 @@ void top( void )
                            !( scalar_dabs(options_nonlocal_softvar)>TINY ) ) {
                         iteration_start();
                         bounda_rhside_snapshot_restore();
-                        material_state_post_pass = 1;
+                        st.material_state_post_pass = 1;
                         element_loop();
-                        material_state_post_pass = 0;
+                        st.material_state_post_pass = 0;
                         parallel_contact(); // serial (F6), as above
                         // C62 (F4 T6f LOW queue Q3): the nodal terms of an
                         // equilibrium iteration (bounda_force through the
@@ -1089,17 +1070,17 @@ void top( void )
                       // the Professional ends the calculation
                       // (control_timestep_iterations_automatic_stop -yes,
                       // default) or keeps the minimal_timestep (-no).
-                      step_history_skip = 0;
+                      st.step_history_skip = 0;
                       if ( use_control_timestep_iterations_automatic ) {
                         if ( number_iterations>=iteration_max ) {
-                          step_history_skip = 1;
+                          st.step_history_skip = 1;
                           if ( minimal_timestep>0. && dtime<=minimal_timestep ) {
                             if ( control_timestep_iterations_automatic_stop==-YES ) {
                               pri( "The minimal timestep is reached. The calculation is terminated." );
                               exit_tn( -YES );
                             }
                             dtime = minimal_timestep;
-                            step_history_skip = 0;
+                            st.step_history_skip = 0;
                           }
                           else {
                             dtime /= 4.;
@@ -1246,6 +1227,7 @@ void top( void )
 void step_start( long int task, long int options_solver[], double dtime, double time_current )
 
 {
+  auto &st = tn::current_run().serial.top;
   long int icontrol=0, control_mesh_remesh=0, control_materi_diffusion=0,
     element=0, max_element=0, length=0, nnol=0, mnol=0,
     name=0, any_beam=0, any_truss=0, any_spring=0, any_contactspring=0,
@@ -1257,8 +1239,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
   db_get( ICONTROL, 0, &icontrol, ldum );
 
   // first step of this control index (see step_start_control_entry)
-  long int first_of_control = step_start_control_entry;
-  step_start_control_entry = 0;
+  long int first_of_control = st.step_start_control_entry;
+  st.step_start_control_entry = 0;
   step_first_of_control = first_of_control;
   // C156: entering a control index restarts its time step counter (also
   // an index without control_timestep), as the Professional 02-08-2026
@@ -1749,8 +1731,8 @@ void step_start( long int task, long int options_solver[], double dtime, double 
 }
 
 // Post-solve material state pass (F4 T5, BACKLOG C35): flag read by
-// elem() to skip the element matrix store during the pass.
-long int material_state_post_pass = 0;
+// elem() to skip the element matrix store during the pass. Moved to
+// tn::SerialState::top::material_state_post_pass (serial_state.h, P3.4).
 
 void iteration_start( void )
 
@@ -1866,6 +1848,7 @@ long int control_print_frequency_allowed( long int icontrol )
 void step_close( long int task, long int ipar, long int npar, long int ipar_i, long int ipar_n )
 
 {
+  auto &st = tn::current_run().serial.top;
   long int i=0, nval=0, data_item=0, icontrol=0, ldum=0, control_split=0,
     use_control_refine_globally_geometry=0, length_control_refine_globally=0,
     length=0,     time_of_calculation=0, time_at_start=0, time_at_end=0,
@@ -2108,7 +2091,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
     }
     if ( db_active_index( CONTROL_PRINT_HISTORY, icontrol, VERSION_NORMAL ) ) {
       db_get( CONTROL_PRINT_HISTORY, icontrol, ival, nval );
-      if ( !step_history_skip ) {
+      if ( !st.step_history_skip ) {
         print_history( ival, nval );
         if ( db_active_index( CONTROL_PRINT_HISTORY_SMOOTH, icontrol, VERSION_NORMAL ) )
           print_history_smooth( ival, nval );
@@ -2226,7 +2209,7 @@ void step_close( long int task, long int ipar, long int npar, long int ipar_i, l
 // without a #! line is run by /bin/sh, as system() would.
 void control_system_call( long int icontrol )
 {
-  static long int warned = 0;
+  auto &st = tn::current_run().serial.top;
   long int value=0, length=1;
   char arg[32];
   const char *script = "./tochnog_system_call.sh";
@@ -2234,10 +2217,10 @@ void control_system_call( long int icontrol )
   if ( !db_active_index( CONTROL_SYSTEM_CALL, icontrol, VERSION_NORMAL ) ) return;
   db_get( CONTROL_SYSTEM_CALL, icontrol, &value, length );
   if ( access( script, X_OK )!=0 ) {
-    if ( !warned ) {
+    if ( !st.warned ) {
       pri( "\nWarning: control_system_call: tochnog_system_call.sh is missing "
         "or not executable in the working directory; the call is skipped." );
-      warned = 1;
+      st.warned = 1;
     }
     return;
   }
