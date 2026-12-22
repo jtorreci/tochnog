@@ -1,276 +1,135 @@
-# Plan de Modernización a C++ Moderno
+# Tochnog GNU: modernization milestones (audited 2026-12-22)
+
+This document tracks the modernization of the Tochnog GNU code base. It has two parts:
+
+- **Part 1, backwards:** the eleven milestones recorded in November 2025, re-audited against the code on
+  2026-12-22 (master `fe896c43`). The original text marked all of them COMPLETED. Most of that work added
+  standalone headers that no compiled code used, so the status below is what the code actually does.
+- **Part 2, forwards:** the milestones planned from here, in order: cleanup, refactoring for embedding and
+  maintainability, documentation, public repository, contact with the original developers, Python interface
+  and a graphical front end.
+
+## Rule for every milestone
+
+A milestone is done only when the callers use the new code, not when a new header exists. Every refactoring
+milestone keeps the C209 gate:
+
+- `scripts/build_safe.sh --clean` suite and unit tests pass;
+- `python3 scripts/audit_db_buffers.py` exits 0;
+- the suite and corpus outputs are byte-identical to the stored baseline (`scripts/output_baseline.sh`);
+- dense `int_data` / `dbl_data` storage, record enum values and the `.dbs` format do not change.
+
+## Code base at the audit
+
+| Measure (all `*.cc` / `*.h` in the repository root) | Value |
+|---|---|
+| Source files `.cc` | 127 |
+| Lines `.cc` + `.h` | 104 297 |
+| Largest file | `database.cc`, 12 257 lines |
+| `#define` lines | 661 |
+| `extern` declarations in `tochnog.h` | 42 (about 140 global variables, several per declaration) |
+| `thread_local` declarations / definitions | 34 |
+| `exit(` calls in `.cc` | 305 (plus 52 calls of `exit_tn_on_error`) |
+| `goto` statements | 43 |
+| Manual `new T[]` / `malloc` left | 23 |
+| `std::vector` uses | 366 |
+| `enum class` in compiled code | 0 |
+| `throw` in compiled code | 1, only under `USE_EXCEPTIONS`, which no build defines |
+| Developer / user manual pages | 525 / 532 |
 
-Este documento describe el plan integral para modernizar el proyecto Tochnog a C++ moderno. Cada hito está diseñado para ser un paso incremental que mejora la calidad del código sin romper la retrocompatibilidad.
+## Part 1: milestones 1-11, audited
 
-## Marco General
+| # | Milestone (2025-11) | Claimed | Status in the code | Evidence |
+|---|---|---|---|---|
+| 1 | Release the database at the end of the run | `std::atexit(db_close)` in `tn.cc`, `DEBUG_DB_CLOSE` in `exit_tn_on_error` | **Partial** | `exit_tn()` (`miscel.cc`) calls `db_close()` at a normal end. There is no `atexit` and no `DEBUG_DB_CLOSE`. Error paths call `exit()` directly. |
+| 2 | Database memory in STL containers | `int_data` / `dbl_data` as `std::vector` | **Not done (kept on purpose)** | `long int *int_data[MDAT][MVERSION]` and `double *dbl_data[...]` with `new[]` / `delete[]` (`database.cc`). C209 kept the dense storage as an invariant (C209 S4). It added typed access with `std::vector` results (`db_get_vec`) and the typed long-record store instead. |
+| 3 | Database encapsulated in a class | `DatabaseClass.h/.cpp`, `DatabaseCompatibility.h` | **Not done** | Added in `36253e43`, never compiled or called, and no longer in the tree. The database is global functions over global arrays. |
+| 4 | RAII and smart pointers | `raii_resources.h`, `SafeArray<T>` | **Partial, done another way** | The header was never used and was removed in `bbb01e48`. Real RAII came with C209 T8 (`get_new<T>`, `std::vector` work arrays in `elem.cc`, `nonloc.cc`, `so*.cc`). There is 1 `unique_ptr`, and 23 manual allocations remain. |
+| 5 | `std::string` instead of C strings | `string_utils.h`, `FileNameBuilder`, `safe_string_*` | **Not done** | `string_utils.h` is included only by `miscel.cc`. Of its helpers, only `long_to_string_modern` is defined, and nothing calls it. `char[MCHAR]` buffers remain the norm. C209 T14 changed only the `MSTRING` define storage. |
+| 6 | Macros replaced by `constexpr` and `inline` | `modern_constants.h`, namespace `TochnogConstants` | **Not done** | `modern_constants.h` is not included anywhere, and 661 `#define` lines remain. |
+| 7 | Exceptions for error handling | `tochnog_exceptions.h`, `db_error` throws | **Not done** | The only `throw` (`db_error`) sits under `#ifdef USE_EXCEPTIONS`, which no build defines. Errors still end the process with `exit()`. |
+| 8 | `std::thread` instead of pthread | `concurrency_modernization.h`, `ThreadPool` | **Not done** | The header was never used and was removed in `bbb01e48`. The worker pool in `sysposix.cc` uses pthread. Per-thread state uses `thread_local`, and the pool works. |
+| 9 | Templates and generic code | `templates_modernization.h`, `GenericArrayOps<T>` | **Done another way** | The header was never used and was removed in `bbb01e48`. The real templates and overloads come from C209: `db_get` / `db_put`, `db_get_vec`, `get_new<T>`, `array_set` / `array_move`, the merged `pri` bodies. |
+| 10 | `enum class` instead of `enum` | `enum_modernization.h` (`VersionType`, `DataType`) | **Not done** | `enum_modernization.h` is not included anywhere. Record enums must stay plain integers, because the `.dbs` stores raw enum values (AGENTS.md). |
+| 11 | Document complex signatures | `tochnog_documentation.h`, Doxygen | **Done another way** | `tochnog_documentation.h` was removed in `bbb01e48`. `documentation_example.h` and `documentation_coverage_report.md` are still tracked and unused. The developer documentation lives in `ProjectDocs/manual-developer/` (525 pages, including `db_buffer_contract.md` and `buffer_style.md`). |
 
-El objetivo es reemplazar patrones C heredados con patrones C++ modernos, manteniendo siempre la retrocompatibilidad. El plan sigue el principio de evolución gradual para permitir una transición segura.
+### What the modernization really delivered (C209, closed 2026-12-22)
 
----
+The November 2025 milestones did not reach the compiled code. The modernization that did reach it is C209
+(`odd/tasks/c209-modernization.md`), with byte-identical output at every slice:
 
-## Hito 1: Garantizar la Liberación de Recursos de la Base de Datos (COMPLETADO)
+- the code builds as `-std=gnu++17` at `-O2`, with a byte-identical output baseline (T1);
+- typed database access (`db_get`, `db_put`, `db_get_check`, `db_get_vec`) checks the record type at run time, and all modules use it (T2-T4);
+- dynamic `post_calcul`, `MCALCUL` and `MRANGE` buffers replace the fixed caller buffers, with limits and messages unchanged (T3, T5);
+- one documented buffer rule per case (`buffer_style.md`), applied in cold code (T12, T13);
+- `MSTRING` define storage grows as needed (T14);
+- `get_new<T>`, `array_set` / `array_move` templates and RAII work arrays (T8);
+- merged `pri` bodies (T9);
+- hash lookup in `db_number` (T10);
+- the `get_group_data` step-value freeze and the `print_gid_6` single-pass mesh loop, measured (T6, T15).
 
-**Estado:** COMPLETADO
+Two C209 tasks were measured and discarded. T7: per-element allocations cost under 1 %. T11: `db_initialize`
+tables as an X-macro; they run once per run, so there was no gain.
 
-**Objetivo:** Asegurar que la función `db_close()` se llame siempre al final de la ejecución del programa para prevenir fugas de memoria.
+The result is C code with a typed C++ access layer and modern buffer handling. It is not an object-oriented
+rewrite. Global state, `exit()` on error, plain enums and pthread remain.
 
-**Tareas completadas:**
+## Part 2: milestones from here
 
-1.  **Escribir una prueba de integración que falle:** Crear una prueba que ejecute el programa y verifique que `db_close()` se llama. Esta prueba fallará inicialmente.
-2.  **Refactorizar `tn.cc`:** Modificar la función `main` para que llame a `db_close()` antes de terminar, utilizando un enfoque que garantice la llamada incluso en caso de error (por ejemplo, `std::atexit`).
-3.  **Añadir opción DEBUG para error paths:** Modificar `exit_tn_on_error()` para que llame opcionalmente a `db_close()` cuando se compila con `DEBUG_DB_CLOSE` definido.
-4.  **Verificar que la prueba pasa:** Ejecutar la prueba de integración para confirmar que `db_close()` se llama correctamente.
+Order agreed on 2026-12-22. The design of the Python interface goes before the refactoring, because the
+interface decides which refactorings pay off. Without it, refactoring would be cosmetic.
 
-**Implementación realizada:**
-- Se añadió `#include <cstdlib>` y `std::atexit(db_close)` en `tn.cc` para garantizar la llamada a `db_close()` en la terminación normal del programa.
-- Se añadió una sección condicionada por `#ifdef DEBUG_DB_CLOSE` en `exit_tn_on_error()` para llamar a `db_close()` en situaciones de error cuando se compila con la opción de depuración.
+### M12. Remove the remaining unused scaffolding (small)
 
-**Retrocompatibilidad:** Este cambio no afectará a la funcionalidad del programa, pero mejorará significativamente la gestión de la memoria al garantizar que los recursos de la base de datos se liberen siempre.
+- Delete `modern_constants.h`, `enum_modernization.h`, `documentation_example.h` and `documentation_coverage_report.md`.
+- Delete `string_utils.h`, its include in `miscel.cc` and the uncalled `long_to_string_modern`.
+- Keep `tochnog_exceptions.h` only if M14 adopts it. Otherwise remove it, together with the `USE_EXCEPTIONS` branch in `db_error`.
+- Gate: suite, audit, byte-identical baseline.
 
----
+### M13. Python interface: API design on paper (read-only, before any refactoring)
 
-### Hito 2: Refactorizar la Gestión de Memoria de la Base de Datos (COMPLETADO)
+- Decide the embedding model. One option is a subprocess driver: Python writes the `.dat`, runs `tochnog` and reads the `.dbs` / `.flavia` / `.vtk` output. It needs no refactoring. The other is an in-process library (pybind11 or a C API): load the input, step the calculation, read and write database records. It needs M14.
+- Write the use cases: build a model, run it, read results, run a parameter sweep. List the API calls each one needs.
+- Output: a design page in `ProjectDocs/manual-developer/` and the list of blockers for the library model. M14 then works only on those blockers.
 
-**Estado:** COMPLETADO
+### M14. Refactoring for embedding and maintainability (guided by M13)
 
-**Objetivo:** Reemplazar la gestión manual de memoria en `database.cc` con contenedores de la STL para eliminar las fugas de memoria y mejorar la eficiencia.
+Only the items M13 marks as blockers, or that clearly improve sustainability, each with the byte-identical gate:
 
-**Tareas completadas:**
+1. **Errors without `exit()` (redo of milestone 7).** An embedded library must not kill the Python interpreter. `exit_tn_on_error`, `db_error` and the 305 `exit()` calls get one error path. It throws, or returns a status, at the library boundary. The command-line program keeps its exit codes and messages.
+2. **Run context instead of globals (redo of milestone 3, incremental).** Group the about 140 globals in `tochnog.h` and the database arrays into a context object, one module at a time. This makes a second run possible in the same process. It is a prerequisite for sweeps in-process and for a GUI that reruns.
+3. **Output through a sink.** `pri` and the 233 `printf` / `cout` calls write through one stream, so Python can capture messages.
+4. **Split `database.cc`.** Separate the record tables (`db_initialize`) from the storage engine. The tables stay data, as decided in C209 T11.
+5. **Local cleanup only where touched:** `goto`, `char[]` at I/O boundaries to `std::string`, and `#define` constants to `constexpr`. No repository-wide sweeps.
 
-1.  **Escribir pruebas unitarias que fallen:** Crear pruebas que verifiquen el comportamiento de la asignación y liberación de memoria en `database.cc`. Estas pruebas fallarán con la implementación actual.
-2.  **Refactorizar `database.cc`:** Reemplazar los arrays gestionados manualmente (`new[]`/`delete[]`) por `std::vector`. Esto simplificará el código, eliminará las fugas de memoria y mejorará la eficiencia del redimensionamiento de arrays.
-3.  **Verificar que las pruebas pasan:** Ejecutar las pruebas unitarias para confirmar que la nueva implementación de la base de datos funciona correctamente.
+Out of scope, on purpose:
+- `enum class` for record enums, because of the raw values in the `.dbs`;
+- STL storage for `int_data` / `dbl_data`, because of the dense layout and performance;
+- pthread to `std::thread`, unless M14.2 needs it for re-entrancy.
 
-**Implementación realizada:**
-- Sustitución de arrays globales por contenedores `std::vector`
-- Actualización de `db_allocate()` para usar `vector::resize()` en lugar de `new[]`/`delete[]`
-- Actualización de `db_delete()` y `db_close()` para usar `vector::clear()` en lugar de `delete[]`
-- Actualización de funciones de acceso como `db_int()` y `db_dbl()` para trabajar con vectores
-- Las funciones mantienen la misma interfaz para garantizar retrocompatibilidad
+### M15. Documentation update
 
-**Retrocompatibilidad:** Este cambio es interno a la implementación de la base de datos y no debería afectar a la API pública. Las pruebas de integración existentes garantizarán que no se introduzcan regresiones.
+- Translate the remaining Spanish project documents to English, and rename this file (for example `MODERNIZATION-MILESTONES.md`).
+- Check the README and the build instructions against the current scripts.
+- Refresh the convergence report (`ProjectDocs/report/`) with the current DIVERGENCES counts.
 
----
+### M16. Public repository
 
-### Hito 3: Encapsular la Base de Datos en una Clase (COMPLETADO)
+- Check the licence (GNU GPL) and every vendored dependency in `external-downloads/`.
+- Scan the history for credentials, private paths and large binaries before publishing.
+- Decide what stays private: the Professional binaries and corpus, and `.ai/` probes.
 
-**Estado:** COMPLETADO
+### M17. Contact with the original developers
 
-**Objetivo:** Mejorar la organización del código y reducir el uso de variables globales encapsulando la lógica de la base de datos en una clase.
+- Update the draft `ProjectDocs/EMAIL-TO-DEVELOPERS.md` (last edited 2026-09-16) with the current state and the public repository URL, and attach the refreshed report.
+- The owner sends it; recipients and addresses are confirmed by the owner.
 
-**Tareas completadas:**
+### M18. Python interface (implementation of M13)
 
-1.  **Crear una clase `Database`:** Diseñar una clase que contenga los datos y métodos de la base de datos.
-2.  **Mover la lógica a la clase:** Migrar gradualmente las funciones y variables globales de `database.cc` a la nueva clase `Database`.
-3.  **Refactorizar el código para usar la clase:** Actualizar el resto del código para que interactúe con la base de datos a través de la nueva clase.
+- Package, tests against the suite inputs, and examples. Docs follow the AGENTS.md rule (user and developer manual).
 
-**Implementación realizada:**
-- Creación de `DatabaseClass.h` y `DatabaseClass.cpp` con la implementación completa de la clase Database
-- Implementación de todos los métodos de la base de datos dentro de la clase
-- Mantenimiento de retrocompatibilidad mediante funciones globales que delegan a la instancia de la clase
-- Creación de `DatabaseCompatibility.h` para mantener las interfaces originales
-- Agregación de un test unitario para verificar la funcionalidad de encapsulación
+### M19. Graphical front end in the style of ElmerStudio
 
-**Retrocompatibilidad:** Se mantiene completa retrocompatibilidad con las interfaces existentes mediante el uso de una instancia global de la clase Database que es utilizada por las funciones de compatibilidad.
-
----
-
-### Hito 4: Implementar RAII y Smart Pointers (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar la gestión manual de recursos con principios RAII (Resource Acquisition Is Initialization) y smart pointers para eliminar fugas de memoria y mejorar la seguridad.
-
-**Tareas completadas:**
-
-1.  **Identificar recursos manejados manualmente:** Buscar todas las instancias de `new`/`delete`, `malloc`/`free`, apertura/cierre de archivos, etc.
-2.  **Reemplazar con smart pointers:** Usar `std::unique_ptr`, `std::shared_ptr` y `std::make_unique`/`std::make_shared` donde sea apropiado.
-3.  **Crear RAII wrappers:** Para recursos que no tienen wrappers STL (manejo de arrays, etc.).
-4.  **Actualizar el código para usar RAII:** Mover el manejo de recursos al ámbito apropiado con destructores automáticos.
-5.  **Verificar que no hay fugas:** Asegurar la liberación automática de recursos.
-
-**Implementación realizada:**
-- Creación de `raii_resources.h` con wrappers RAII para arrays
-- Implementación de `SafeArray<T>` plantilla para manejo seguro de arrays
-- Funciones `make_safe_*_array()` que usan `std::unique_ptr`
-- Aplicación de principios RAII en la adquisición y liberación automática de recursos
-
-**Retrocompatibilidad:** El cambio se implementó principalmente en la capa de implementación interna, manteniendo interfaces externas compatibles.
-
----
-
-### Hito 5: Modernizar el Manejo de Cadenas (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar patrones C de manejo de cadenas con `std::string` y `std::string_view` para mejorar seguridad y conveniencia.
-
-**Tareas completadas:**
-
-1.  **Identificar uso de arrays C (`char[MCHAR]`) y funciones `strcpy`/`strcat`/etc.:** Reemplazar con `std::string` donde sea posible.
-2.  **Actualizar interfaces que usan cadenas:** Donde sea seguro, cambiar firmas de funciones para usar `const std::string&` o `std::string_view`.
-3.  **Implementar funciones de utilidad de cadenas seguras:** Reemplazar la lógica manual de manipulación de cadenas.
-4.  **Mantener compatibilidad:** Donde sea necesario, proporcionar conversiones entre `char*` y `std::string`.
-
-**Implementación realizada:**
-- Creación de `string_utils.h` con funciones de utilidad de cadenas seguras
-- Funciones `safe_string_copy`, `safe_string_concat` como reemplazo seguro de `strcpy`/`strcat`
-- Clase `FileNameBuilder` para construcción segura de nombres de archivo
-- Función `long_to_string_modern` como versión moderna de `long_to_a`
-- Utilidades para conversión segura entre `std::string` y arrays C
-
-**Retrocompatibilidad:** Mantener interfaces que trabajan con `char*` para compatibilidad, pero fomentar el uso de `std::string` internamente.
-
----
-
-### Hito 6: Eliminar Macros en Favor de Constantes y Funciones (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar macros peligrosas con constantes `const`/`constexpr` y funciones `inline`.
-
-**Tareas completadas:**
-
-1.  **Identificar macros de constantes:** Reemplazar con `const`/`constexpr`.
-2.  **Identificar macros de funciones pequeñas:** Reemplazar con funciones `inline` o `constexpr`.
-3.  **Usar `enum class` en lugar de `#define` para constantes relacionadas.**
-
-**Implementación realizada:**
-- Creación de `modern_constants.h` con constantes modernas
-- Namespace `TochnogConstants` con todas las constantes como `constexpr`
-- Funciones `constexpr`/`inline` como reemplazo seguro para macros funcionales
-- Plantillas para funciones como `modern_min`, `modern_max`, `safe_abs`
-- Mantenimiento de compatibilidad con macros originales
-
-**Retrocompatibilidad:** Mantener macros existentes para compatibilidad, pero usar las versiones modernas internamente.
-
----
-
-### Hito 7: Implementar Excepciones para Manejo de Errores (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar el manejo de errores basado en códigos de retorno y `exit()` con un sistema robusto de excepciones.
-
-**Tareas completadas:**
-
-1.  **Definir jerarquía de excepciones:** Crear una jerarquía de excepciones específicas para Tochnog.
-2.  **Reemplazar usos de `exit()` por lanzamiento de excepciones:** Donde sea apropiado, lanzar excepciones en lugar de salir directamente.
-3.  **Actualizar código para manejar excepciones:** Agregar bloques `try`/`catch` donde sea necesario.
-4.  **Mantener puntos de entrada compatibles:** Para mantener retrocompatibilidad, convertir excepciones a códigos de retorno en capas superiores si es necesario.
-
-**Implementación realizada:**
-- Creación de `tochnog_exceptions.h` con jerarquía completa de excepciones
-- Excepciones específicas: `DatabaseException`, `MemoryException`, `SolverException`, etc.
-- Actualización de `get_new_*` functions para lanzar `OutOfMemoryException`
-- Actualización de `db_error` para lanzar `DatabaseException`
-- Sistema opcional con `#ifdef USE_EXCEPTIONS` para transición gradual
-- Macro `TOCHNOG_TRY_BEGIN`/`TOCHNOG_CATCH_END` para manejo compatible
-
-**Retrocompatibilidad:** Este cambio se implementó cuidadosamente manteniendo compatibilidad opcional.
-
----
-
-### Hito 8: Modernizar Concurrencia con `std::thread` (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar el uso directo de pthread con herramientas de concurrencia modernas de C++.
-
-**Tareas completadas:**
-
-1.  **Identificar código de pthread actual:** Analizado sysposix.cc y otros módulos de concurrencia.
-2.  **Reemplazar con `std::thread`, `std::mutex`, `std::lock_guard`, etc.:** Implementadas alternativas modernas manteniendo la funcionalidad.
-3.  **Usar RAII para sincronización:** Implementados patrones RAII para gestión automática de locks.
-
-**Implementación realizada:**
-- Creación de `concurrency_modernization.h` con clases modernas de concurrencia
-- `ThreadPool` como reemplazo para gestión de threads
-- `Mutex` con RAII (`lock_guard`, `unique_lock`) como reemplazo para `pthread_mutex`
-- `ParallelProcessor` como reemplazo moderno para el sistema de procesamiento paralelo
-- `parallel_for` como algoritmo paralelo moderno
-- `ThreadSafeCounter` usando operaciones atómicas
-
-**Retrocompatibilidad:** La implementación moderna puede coexistir con el sistema existente, permitiendo una migración gradual.
-
----
-
-### Hito 9: Implementar Templates y Genéricos (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar macros y duplicación de código con templates para mejorar la seguridad y reutilización.
-
-**Tareas completadas:**
-
-1.  **Identificar código duplicado que varía por tipo:** Funciones como operaciones de arrays para diferentes tipos.
-2.  **Reemplazar con templates:** Se crearon funciones y clases genéricas usando plantillas.
-3.  **Usar `auto` y deducción de tipos:** Para simplificar el código y mejorar legibilidad.
-
-**Implementación realizada:**
-- Creación de `templates_modernization.h` con utilidades genéricas
-- `GenericArrayOps<T>` para reemplazar código duplicado de operaciones de arrays
-- Funciones `safe_array_*` como versiones genéricas de operaciones de arrays
-- `TochnogArray<T>` como wrapper genérico con RAII para arrays
-- Funciones genéricas como `clamp_value`, `safe_swap`, `safe_compare`
-- Uso de `static_assert` para verificación de tipos en tiempo de compilación
-- Plantillas para eliminar duplicación de código para tipos diferentes
-
-**Retrocompatibilidad:** Los templates no afectan la interfaz externa, manteniendo compatibilidad.
-
----
-
-### Hito 10: Usar `enum class` en lugar de `enum` (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Reemplazar enums C con enums de clase para mejorar el ámbito y la seguridad de tipos.
-
-**Tareas completadas:**
-
-1.  **Identificar `enum` usados:** Crear `enum class` equivalentes donde sea seguro hacerlo.
-2.  **Actualizar código para el nuevo tipo:** Ajustar donde se usan los valores de enum.
-3.  **Mantener compatibilidad:** Donde sea necesario para interfaces externas, proporcionar conversiones.
-
-**Implementación realizada:**
-- Creación de `enum_modernization.h` con `enum class` equivalentes
-- `VersionType` y `DataType` como enums de clase para versiones y tipos de datos
-- Funciones de conversión `to_legacy_*` y `from_legacy_*` para mantener compatibilidad
-- Proporciona seguridad de tipos y ámbito fuerte
-
-**Retrocompatibilidad:** Se mantiene compatibilidad a través de conversiones explícitas mientras se moderniza internamente.
-
----
-
-### Hito 11: Documentar Funciones con Firmas Complejas (COMPLETADO)
-
-**Estado:** COMPLETADO
-
-**Objetivo:** Mejorar la comprensión y mantenibilidad del código mediante documentación inline que explique firmas de funciones largas y complejas.
-
-**Tareas completadas:**
-
-1.  **Identificar funciones con firmas complejas:** Buscar funciones con muchos parámetros, tipos complejos o firmas poco claras.
-2.  **Agregar documentación detallada:** Explicar cada parámetro, su propósito, valores válidos y efectos secundarios.
-3.  **Documentar valores de retorno y posibles excepciones:** Aclarar qué devuelve la función y bajo qué condiciones.
-4.  **Mantener consistencia:** Usar un formato estándar para toda la documentación del proyecto.
-5.  **Documentar patrones de uso comunes:** Explicar cómo se esperan usar las funciones en contextos típicos.
-
-**Implementación realizada:**
-- Creado `tochnog_documentation.h` con documentación detallada de las funciones más complejas
-- Documentada la función `db()` con 7 parámetros y lógica compleja
-- Documentadas las funciones `get_new_*` para la creación segura de arrays
-- Documentadas funciones de utilidad como `db_active_index()` y `db_max_index()`
-- Formato Doxygen con ejemplos de uso, descripciones de parámetros y advertencias de seguridad
-- Archivo `documentation_coverage_report.md` con análisis de la complejidad del código
-- Test de validación para confirmar la mejora en la comprensión
-
-**Funciones documentadas incluyen:**
-- `db( idat, index, int_arr, dbl_arr, length, version, action )` - Función principal de base de datos con 7 parámetros complejos
-- `get_new_char(n)`, `get_new_dbl(n)`, `get_new_int(n)` - Funciones de asignación de memoria segura
-- `db_active_index(idat, index, version)` - Verificación de índices activos
-- `db_max_index(idat, &max, version, task)` - Gestión de índices máximos
-
-**Retrocompatibilidad:** La documentación no cambia la funcionalidad, solo mejora la comprensión.
-
----
+- Owner notes (`odd/tasks/user-manual.md` L40, L43, 2026-11-26): study https://altelmer.github.io/ElmerStudio/ and decide between a plugin for ElmerStudio and an own front end that reuses its useful parts. The owner leans to an own front end.
+- The feasibility study mentioned in L42 is not in Engram and must be redone before planning.
+- It builds on M18 (the front end drives Tochnog through the Python layer).
