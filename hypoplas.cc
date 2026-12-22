@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define LENGTH_LOWANGLES 10
@@ -26,6 +27,7 @@
 #define MAX_DATA_LENGTH 10
 #define LENGTH_INTERGRANULARSTRAIN 6
 
+extern "C" void hypo_set_run( unsigned long generation );
 extern "C" __thread long int hypo_substepping_off, hypo_minimum_void_ratio_on,
   hypo_void_ratio_exact, hypo_niemunis_on, hypo_substepping_second;
 extern "C" __thread double hypo_niemunis_nu, hypo_niemunis_z;
@@ -123,6 +125,10 @@ void hypoplasticity( long int element, long int gr,
     hypo_intergranularstrain[LENGTH_INTERGRANULARSTRAIN],
     isa_c[MDIM*MDIM], isa_eacc=0.,
     Mmat[MDIM*MDIM*MDIM*MDIM];
+
+  // Reset every C thread-local value before writing this call's switches.
+  // Only the generation crosses the C ABI; no context pointer is retained.
+  hypo_set_run( tn::current_run().worker.generation );
 
   // F5 T3 C1: substepping switch (manual 6.803 global, 6.149 per
   // timestep index, default -yes) and minimum void ratio (6.715)

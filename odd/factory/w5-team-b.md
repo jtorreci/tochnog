@@ -93,3 +93,8 @@ odd/factory/w5-team-b.md
 - WB5: page and README index present.
 
 ## Log
+
+- coder 2026-12-22 22:30 commit fc841ae9: Progress: per-run pool ownership, generation, locking and teardown are
+  committed; permitted syntax checks passed for sysposix.cc, sysother.cc and run_context.cc. The scratch/cache and
+  C-bridge slice is implemented and its changed C++ files pass the same checks. Remaining: worker_state tests,
+  classification documentation and final review; estimate two more bounded work slices. No gate report is named yet.

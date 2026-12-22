@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 
@@ -85,12 +86,22 @@ double integration_reduced_factor( long int element_group )
 // 1 when the stress dofs are a pure recovered field (Lagrangian, no
 // convection of the stress dofs). Set by general() from the same condition
 // that computes its local lagrange flag; see tochnog.h.
-long int stress_recovery_absolute = 1;
+namespace tn {
+long int &worker_stress_recovery_absolute()
+{
+  return current_run().worker.stress_recovery_absolute_value;
+}
+}
 // Stress-only element pass flag (2026-09-15, mpc5 reporting sync): when set,
 // elem()/materi() assemble ONLY the nodal stress recovery (from the solved
 // velocity) into element_rhside/element_lhside, leaving every other dof
 // untouched. Set by top() around a second element_loop() after solve().
-long int stress_recovery_post_pass = 0;
+namespace tn {
+long int &worker_stress_recovery_post_pass()
+{
+  return current_run().worker.stress_recovery_post_pass_value;
+}
+}
 
 // C93 (2026-11-26): global_element_dof_apply -no stores no
 // ELEMENT_INTPNT_DOF, but post_element_force integrates the
@@ -100,9 +111,20 @@ long int stress_recovery_post_pass = 0;
 // for -no with post_element_force records; elem() and materi() fill it as
 // they would fill ELEMENT_INTPNT_DOF; calcul_force.cc reads it. Each element
 // writes its own slots, so the threads never share one.
-double *materi_ip_stress = NULL;
-long int *materi_ip_stress_npoint = NULL;
-long int materi_ip_stress_nelem = 0;
+namespace tn {
+double *&worker_materi_ip_stress()
+{
+  return current_run().worker.materi_ip_stress_values;
+}
+long int *&worker_materi_ip_stress_npoint()
+{
+  return current_run().worker.materi_ip_stress_npoint_values;
+}
+long int &worker_materi_ip_stress_nelem()
+{
+  return current_run().worker.materi_ip_stress_nelem_value;
+}
+} // namespace tn
 thread_local double materi_ip_stress_current[6] = { 0., 0., 0., 0., 0., 0. };
 thread_local long int materi_ip_stress_current_valid = 0;
 
