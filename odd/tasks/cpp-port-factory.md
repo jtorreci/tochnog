@@ -88,3 +88,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   modelos que no funcionan y voy corrigiéndolos". Model audit in `~/dev/tochnog-factory/MODELS-AUDIT.md` (outside the
   repository: it names local credential files), re-test script `scripts/factory/ping_models.sh`. M12 committed
   (`1ec62f2f`) and frozen as tag `c-freeze-2026-12-22`; the oracle outputs were produced with that binary.
+- L8 (2026-12-22) Gate self-test: quick PASS in 142 s on `d5bf055a` (the NAS does not keep file modes: the scripts'
+  executable bit is set with `git update-index --chmod=+x`). Wave 1 coders launched in tmux session
+  `tochnog-factory` (windows a-coder .. d-coder). PCC defect: its opencode adapter passes `--pure`, which opencode
+  2.0.15 rejects ("Unrecognized flag: --pure"), so the team D coder failed at once (exit 1, no detail in the
+  receipt). The two opencode roles (C tester, D coder) now run opencode directly from `run_role.sh` and keep the
+  JSON event stream as artifact, without a PCC receipt (`1466a264`). Roles are launched with the
+  `port/integration` copy of `run_role.sh`.
