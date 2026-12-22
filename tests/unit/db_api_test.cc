@@ -4,6 +4,7 @@
 // process whose exit status and output are checked.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "db_storage.h"
 #include <sys/wait.h>
 #include <unistd.h>
@@ -50,6 +51,8 @@ static int run_child( const std::function<void()> &f, std::string &out )
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   ndim = 3;
   db_initialize( dof_type, dof_label );

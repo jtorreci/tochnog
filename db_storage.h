@@ -52,8 +52,7 @@ class Database {
   std::vector<std::string> post_calcul_names_without_extension;
 };
 
-// P3.2 has one process instance. P3.1/P3.8 will install it in RunContext;
-// this function deliberately does not create implicit concurrent runs.
+// Returns the database owned by the active run context.
 Database &current_database();
 
 }  // namespace tn

@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 // Ranges "-ra ... -ra" (Professional user manual "Ranges"): a list of
 // integers, -from a -to b blocks (a<=b) and an optional -step s (s>0) after
@@ -113,6 +114,7 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
 
 {
 
+  auto &st = tn::current_run().input;
   long int j=1, i=-1, k=0, from=0, to=0, step=0;
 
   // C209 T5: the expanded indices grow the vector (no MRANGE buffer); the
@@ -159,7 +161,8 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
 
   // mrange (initialization part, C95): the Professional 02-08-2026 checks
   // the expanded length of a range when it is used
-  if ( mrange_run_limit>0 && range_length>mrange_run_limit ) {
+  if ( st.mrange_run_limit>0 &&
+       range_length>st.mrange_run_limit ) {
     pri( "\nError: mrange exceeded." );
     pri( "Increase it in the initialisation part." );
     tn::fatal(TN_EXIT_STATUS);
@@ -167,7 +170,7 @@ void range_expand( long int ival[], std::vector<long int> &integer_range,
 
 }
 
-long int mrange_run_limit = 0;
+
 
 void range_test_scan( long int i )
  

@@ -1,12 +1,16 @@
 #ifndef TN_RUN_CONTEXT_H
 #define TN_RUN_CONTEXT_H
 
+#include "db_storage.h"
+#include "input_state.h"
 #include "print_state.h"
 
 namespace tn {
 
 // P3.1 shell: the existing run globals have not moved here yet.
 struct RunContext {
+  Database database;
+  InputState input;
   PrintState print;
 };
 

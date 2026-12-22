@@ -43,11 +43,11 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
   # Wave 4 (all pinged OK 2026-12-22, L18).
+  # The Alibaba token plan ran out of its monthly quota at 19:05 (resets 2026-12-29, L19):
+  # its roles moved to DeepSeek v4 pro (pay per token) and Kimi (quota plan).
   4-A-CODER)                     model=openai-codex/gpt-6.1-terra ;;
-  4-B-CODER|4-A-TESTER|4-C-TESTER) model=kimi-coding/k3.1-pro ;;
-  4-C-CODER)                     model=alibaba-openai/qwen4-max ;;
-  4-D-CODER|4-B-TESTER)          model=alibaba-openai/glm-5.4 ;;
-  4-D-TESTER)                    model=kimi-coding/k3 ;;
+  4-B-CODER|4-D-CODER|4-A-TESTER|4-C-TESTER) model=kimi-coding/k3.1-pro ;;
+  4-C-CODER|4-B-TESTER|4-D-TESTER) model=deepseek/deepseek-v4-pro ;;
   # Wave 3 (pinged 2026-12-22, L16; Codex answers again).
   3-B-CODER)                     model=openai-codex/gpt-6.1-terra ;;
   3-C-CODER|3-A-TESTER|3-B-TESTER) model=kimi-coding/k3.1-pro ;;

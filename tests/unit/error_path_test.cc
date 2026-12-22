@@ -1,5 +1,6 @@
 // Fatal status, default no-unwind termination and worker propagation.
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #include <atomic>
@@ -93,6 +94,8 @@ bool worker_exit_preserves_status()
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   if (tn::get_error_mode() != tn::error_mode::exit_process) {
     std::puts("FAIL: process termination must be the default error mode");
     return 1;
