@@ -95,3 +95,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   receipt). The two opencode roles (C tester, D coder) now run opencode directly from `run_role.sh` and keep the
   JSON event stream as artifact, without a PCC receipt (`1466a264`). Roles are launched with the
   `port/integration` copy of `run_role.sh`.
+- L9 (2026-12-22) Two protocol changes. (1) Agents ended their runs while a gate waited for the build lock (Kimi
+  coder A, GPT tester A), even when told to wait: the orchestrator now runs every gate outside the agents and writes
+  the report path into the team Log; builders are launched only to diagnose a failed gate (`9d722a67`). (2) opencode
+  needed `--auto` to write the scratch directory, then the MiniMax coding plan hit its quota ("Token Plan usage limit
+  reached", 429, code 2056) during the D coder round 2. The C tester moved to DeepSeek flash and the D coder to Kimi
+  k3.1-pro, all on pi through PROFILE-TOCHNOG-FACTORY-PI2. Team B round 1 blocker (exception unwinding flushes
+  `ofstream` bytes that `exit()` leaves buffered, e.g. `quad6_interface_vtk_error1` VTK) resolved by the
+  orchestrator: `tn::fatal()` keeps calling `exit()` in command-line mode and throws only in an opt-in mode for M19.
