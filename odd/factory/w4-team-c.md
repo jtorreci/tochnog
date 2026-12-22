@@ -107,3 +107,19 @@ odd/factory/w4-team-c.md
   error, not a code problem). Its uncommitted edits are still in this worktree: review them (`git status`, `git diff`),
   keep what is right and finish the whole unit. New coder model for round 2.
   STATUS: handed to coder
+
+- coder 2026-12-22 19:20 commit 93e6c6e7: finished P3.4 (round 2). Reviewed the round-1 draft `serial_state.h`
+  (kept, with the deferred list verified against the code) and moved all listed state out of the legacy globals into
+  `tn::SerialState` under `tn::current_run().serial`. Files: top.cc (step_* flags, bounda_rhside_snapshot, first_step
+  last icontrol, material_state_post_pass, warned), calcul.cc, area.cc (sen_freeze_*), elem.cc (node_nel/node_lhside/
+  node_rhside/node_dof_tmp as vectors, inertia_summed_*, node_inertia_materi*), general.cc (groundflow_apply_skip + the
+  inertia reads in the parallel loop), calcul_force.cc (pef_vel_prev* as a vector, both warned_* sets), data.cc
+  (clone_map as a vector), extrude.cc, nonloc.cc, math.cc (RNG stream: iset/gset/ix1/ix2/ix3/r/iff), materi.cc,
+  stress.cc (plasti_uncon_*), post.cc (post_*). `run_context.h` gained one include + one member; `tochnog.h` dropped the
+  5 moved externs. Deferred with reason: step_first_of_control (hypoplas.cc), delete_capture_iteration (so.cc),
+  disp_primary_reference (so.cc/truss.cc) - consumers outside the unit. `p3_math_rng_test.cc` only gained a RunScope;
+  new `tests/unit/serial_state_test.cc` (defaults, independence, RNG restart). Docs: `serial_state.md` + README index.
+  Evidence: g++ -std=gnu++17 -fsyntax-only -iquote . passed on every changed .cc and on both tests; encoding stayed
+  ASCII (`file`). No gate report is named in this Log yet (orchestrator runs the gates), so I did NOT run the suite or
+  claim the unit tests pass - tester: run/verify against the latest gate report named here.
+  STATUS: done
