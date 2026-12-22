@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // an element is "empty" when its ELEMENT_EMPTY record is -YES (computed by
 // the solver for materi_diffusion / materi_density); the print_g5 pattern
@@ -63,7 +64,7 @@ void print_vtk( long int icontrol, long int task )
     *nodes=NULL, *el=NULL, 
     *node_bounded=NULL, *print_post_field=NULL;
   double ddum[1], coord[MDIM], *node_dof=NULL, *node_dof_calcul=NULL;
-  char str[MCHAR], outputname[MCHAR], filename[MCHAR];
+  std::string outputname, filename;
 
   swit = set_swit(-1,-1,"print_vtk");
   if ( swit ) pri( "In routine PRINT_VTK" );
@@ -125,15 +126,15 @@ void print_vtk( long int icontrol, long int task )
   // (6.339) names them <base><index>.vtk / <base><counter>.vtk: class A
   // row VTK-TECPLOT-NAMES.
   if      ( task==-SEPARATE_INDEX && icontrol>=0 )
-    snprintf( filename, MCHAR, "%s_%03ld.vtk", data_file_base, icontrol );
+    filename = tn::capped( tn::format( "%s_%03ld.vtk", data_file_base, icontrol ), MCHAR );
   else if ( task==-SEPARATE_SEQUENTIAL && icontrol>=0 ) {
     static long int vtk_sequential=0;
-    snprintf( filename, MCHAR, "%s_%04ld.vtk", data_file_base,
-      vtk_sequential++ );
+    filename = tn::capped( tn::format( "%s_%04ld.vtk", data_file_base,
+      vtk_sequential++ ), MCHAR );
   }
   else
-    snprintf( filename, MCHAR, "%s.vtk", data_file_base );
-  ofstream outvtk( filename );
+    filename = tn::capped( tn::format( "%s.vtk", data_file_base ), MCHAR );
+  ofstream outvtk( filename.c_str() );
   outvtk.precision(TN_PRECISION);
 
   outvtk << "# vtk DataFile Version 2.0\n";
@@ -557,9 +558,9 @@ void print_vtk( long int icontrol, long int task )
       while ( !ready ) {
         calcul_unknown = post_calcul_unknown_operat[icalcul*2+0];
         calcul_operat = post_calcul_unknown_operat[icalcul*2+1];
-        strcpy( outputname, db_name(calcul_unknown) );
-        strcat( outputname, "_" );
-        strcat( outputname, db_name(calcul_operat) );
+        outputname = db_name(calcul_unknown);
+        outputname += "_";
+        outputname += db_name(calcul_operat);
         if      ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
           nval = 1;
           if ( print_post_field[icalcul] ) {
@@ -570,9 +571,8 @@ void print_vtk( long int icontrol, long int task )
         else {
           assert( post_calcul_scal_vec_mat[icalcul]==-VECTOR );
           nval = MDIM;
-          strcat( outputname, "_" );
-          long_to_a( idim, str); 
-          strcat( outputname, str );
+          outputname += "_";
+          outputname += tn::legacy_long_to_a( idim );
           idim++;
           if ( idim==MDIM ) {
             idim = 0;

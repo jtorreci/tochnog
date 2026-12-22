@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // print_node - control_print_node (manual Professional 6.330) with the
 // companion records control_print_node_angular (6.331),
@@ -66,7 +67,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
   std::vector<double> dval;
   double ddum[MDIM], coord[MDIM], middle[MDIM], *key=NULL,
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
   std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
   static char base[MCALCUL][MCHAR]; // file base name per part
   static long int vind[MCALCUL];    // value index per part
@@ -291,8 +292,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
   for ( ifile=0; ifile<nfiles; ifile++ ) {
     // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
     // rewritten by every print (the last print stays), values in %.12e
-    snprintf( filename, MCHAR, "%s.%04ld", base[ifile], icontrol );
-    FILE *fp = fopen( filename, "w" );
+    filename = tn::capped( tn::format( "%s.%04ld", base[ifile], icontrol ), MCHAR );
+    FILE *fp = fopen( filename.c_str(), "w" );
     if ( fp==NULL ) continue;
     for ( i=0; i<nlist; i++ ) {
       inod = node_list[ ( sort_axis>=0 ) ? order[i] : i ];
