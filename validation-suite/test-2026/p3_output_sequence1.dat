@@ -1,0 +1,36 @@
+( P3.0 characterization (C++ port, wave 3 team A, odd/factory/w3-team-a.md):
+  first-run output sequence file names of a small two-step calculation.
+  control_print_database / _vtk / _gmsh / _tecplot -separate_sequential
+  write one file per print, numbered from 0000 with a counter of four
+  digits: two steps at t=0.1 and t=0.2 give <base>_0000.* and
+  <base>_0001.* for every format, and the run leaves an empty tn.tmp.
+  The port must keep these names (plan section 6, "Output sequence and
+  formatting drift"). )
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+control_timestep 0 0.1 0.2
+control_print_database 0 -separate_sequential
+control_print_vtk 0 -separate_sequential
+control_print_gmsh 0 -separate_sequential
+control_print_tecplot 0 -separate_sequential
+end_data

@@ -1,0 +1,26 @@
+( P3.0 characterization (C++ port, wave 3 team A, odd/factory/w3-team-a.md):
+  first-run .dbs content of a small calculation with an analytic result.
+  A bar2 of length 1 with both nodes at velocity 1 moves rigidly: at the
+  end of the two steps (t=0.5, t=1) the displacement of both nodes is
+  exactly the time. control_print_database -separate_sequential writes
+  <base>_0000.dbs and <base>_0001.dbs; the final database is <base>.dbs
+  and no tn.tmp is left. The port must keep the record set, the values
+  and the file names (plan section 5, cases 1 and 6). )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+bounda_dof 10  1 -velx
+bounda_dof 20  2 -velx
+bounda_time 10  1.
+bounda_time 20  1.
+control_timestep 0  0.5 1.
+control_print_database 0  -separate_sequential
+end_data
