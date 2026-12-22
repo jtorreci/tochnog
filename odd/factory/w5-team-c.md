@@ -63,3 +63,12 @@ odd/factory/w5-team-c.md
 
 - coder 2026-12-22 22:25 commit 6a6c2646: P5 std::string pass over `calcul.cc` (85 `strcpy`/`strcat` sites -> std::string post_calcul item labels: `unknown_name`, `outname`, `outname_without_extension`, `str`, `safety_stem`, `force_stem`, `force_comp`) and `input.cc` (37 sites: the reader file names `data_file_base+".run"`, `tn::legacy_long_to_a(icontrol)+".dat"`, gmsh/abaqus/feflow literals, and the abaqus/feflow element type names `str2` become std::string; parser token buffers `str`, `str_tmp`, `str_total`, `tmp_str`, `saved_first_value`, `define_words`, `arithmetic_words`, `initialization_names`, `line`, `eltype` stay `char[]`). `calcul_add_item` now takes `const std::string&`; every `long_to_a` index -> `tn::legacy_long_to_a`. Added `test_calcul_item_names` / `test_input_filename` to `tests/unit/p5_strings_test.cc`; updated `ProjectDocs/manual-developer/string_building.md` (both files, what stays `char[]` and why). Evidence: `g++ -std=gnu++17 -fsyntax-only -iquote .` exit 0 on `calcul.cc`, `input.cc` and the test file; `file` shows ASCII sources / UTF-8 doc (no re-encoding). No gate report is named in this Log yet, so I did not run unit tests or a build (the orchestrator runs the gates).
   STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w5-team-c-q1` PASS on ef18d1d4 (clean build; audit rc 0, counts unchanged:
+  array_* 1639, db 2478, ok 3507, REVIEW 20, skip 662, unresolved 274). Report:
+  ~/dev/tochnog-factory/reports/w5-team-c-q1.txt. Quick skips suite and unit tests; the full gate runs them. Tester
+  round 1: review WC1-WC4 on `port/integration..HEAD`, with particular care for byte identity of every changed
+  format and every truncation point (item 3); you may compile and run `p5_strings_test` against the gate objects in
+  ~/dev/tochnog-factory/work/w5-team-c-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
+  ~/dev/tochnog-factory/scratch/w5-team-c).
+  STATUS: handed to tester
