@@ -110,3 +110,12 @@ odd/factory/w4-team-b.md
   destructor double-release guards, and WB1-WB5.
   STATUS: done
 
+
+- orchestrator 2026-12-22: quick gate `w4-team-b-q1` PASS on 5fb549cc (clean build; audit rc 0 with unchanged counts
+  "REVIEW 20, ok 3501, skip 662, unresolved 277"). Report: ~/dev/tochnog-factory/reports/w4-team-b-q1.txt. The quick
+  build has the SuiteSparse/AMGCL/MKL branches the build script enables on this machine; check the report for which.
+  Tester round 1: review WB1-WB5 on `port/integration..HEAD` (release at context end without double release, BiCG
+  partition/summation order, freeze/unfreeze pairing); you may compile and run the unit tests against the gate objects
+  in ~/dev/tochnog-factory/work/w4-team-b-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch
+  under ~/dev/tochnog-factory/scratch/w4-team-b).
+  STATUS: handed to tester
