@@ -20,20 +20,23 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 #include <algorithm>
 
 #define EPS_MATRIX 1.e-10
 
-long int *node_nel;
 // C145: set when an element freezes its released load (ELEMENT_RHSIDE_DELETE)
 // in this iteration; read and cleared by solve() at the first iteration.
+// Deferred: delete_capture_iteration stays here because so.cc consumes it
+// (outside this unit's edit surfaces).
 long int delete_capture_iteration = 0;
-double   *node_lhside;
-double   *node_rhside;
-double   *node_dof_tmp;
+// node_nel, node_lhside, node_rhside, node_dof_tmp, inertia_summed_* and
+// node_inertia_materi* moved into tn::SerialState::elem (serial_state.h,
+// P3.4); the pointer workspaces became vectors with identical indexing.
 
 void element_loop( void )
 {
+  auto &st = tn::current_run().serial.elem;
   long int swit=0, nthread=0, length=0, inod=0, max_node=0, 
     ithread=0, indx=0, idim=0, ipuknwn=0, iuknwn=0, ldum=0, 
     *node_nel_ptr=NULL;
@@ -46,24 +49,20 @@ void element_loop( void )
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
-  // C209 T8: the per-thread node arrays are owned by these vectors
-  // (zero-initialised); the globals point at their data while the
-  // threads run and are reset to NULL at the end of this routine
+  // C209 T8 (P3.4): the per-thread node arrays are owned by the run's
+  // vectors (zero-filled); each call re-sizes them identically to the
+  // former local vectors and the workers write through the same indexes.
   length = (1+max_node)*nthread;
-  std::vector<long int> node_nel_own( std::max( length, 1L ) );
-  node_nel = node_nel_own.data();
+  st.node_nel.assign( std::max( length, 1L ), 0L );
 
   length = (1+max_node)*npuknwn*nthread;
-  std::vector<double> node_lhside_own( std::max( length, 1L ) );
-  node_lhside = node_lhside_own.data();
+  st.node_lhside.assign( std::max( length, 1L ), 0. );
 
   length = (1+max_node)*npuknwn*nthread;
-  std::vector<double> node_rhside_own( std::max( length, 1L ) );
-  node_rhside = node_rhside_own.data();
+  st.node_rhside.assign( std::max( length, 1L ), 0. );
 
   length = (1+max_node)*nuknwn*nthread;
-  std::vector<double> node_dof_tmp_own( std::max( length, 1L ) );
-  node_dof_tmp = node_dof_tmp_own.data();
+  st.node_dof_tmp.assign( std::max( length, 1L ), 0. );
 
   // C93: the integration-point stress store of global_element_dof_apply
   // -no for post_element_force (polynom.cc); allocated here, before the
@@ -114,16 +113,15 @@ void element_loop( void )
 
   // post_materi_inertia_summed (C162): zeroed before every assembly; the
   // last assembly of the step holds the converged sum
-  inertia_summed_on = materi_velocity &&
+  st.inertia_summed_on = materi_velocity &&
     post_item_requested( POST_MATERI_INERTIA_SUMMED );
-  array_set( inertia_summed_acc, 0., MDIM );
+  array_set( st.inertia_summed_acc, 0., MDIM );
   // node_inertia (manual 6.889, C162): per-node material inertia force of
   // this assembly; the last assembly of the step holds the final iterate
-  node_inertia_materi_filled = 0;
-  std::vector<double> node_inertia_materi_own;
+  st.node_inertia_materi_filled = 0;
+  st.node_inertia_materi.clear();
   if ( materi_velocity && max_node>=0 ) {
-    node_inertia_materi_own.assign( (max_node+1)*MDIM, 0. );
-    node_inertia_materi = node_inertia_materi_own.data();
+    st.node_inertia_materi.assign( (max_node+1)*MDIM, 0. );
   }
 
   plasti_unconverged_pass_start();
@@ -135,20 +133,20 @@ void element_loop( void )
   // node when the material inertia is applied: minus the lumped material
   // mass times the acceleration of the velocity dofs, without the gravity
   // share and without node_mass (that GNU fill in dof.cc is then skipped).
-  if ( node_inertia_materi!=NULL ) {
-    if ( node_inertia_materi_filled ) {
+  if ( !st.node_inertia_materi.empty() ) {
+    if ( st.node_inertia_materi_filled ) {
       long int inod_ni=0;
       for ( inod_ni=0; inod_ni<=max_node; inod_ni++ ) {
         if ( !db_active_index( NODE, inod_ni, VERSION_NORMAL ) ) continue;
-        db_put( NODE_INERTIA, inod_ni, &node_inertia_materi[inod_ni*MDIM],
+        db_put( NODE_INERTIA, inod_ni, &st.node_inertia_materi[inod_ni*MDIM],
           ndim, VERSION_NEW );
       }
     }
-    node_inertia_materi = NULL;
+    st.node_inertia_materi.clear();
   }
 
-  if ( inertia_summed_on ) {
-    db_put( POST_MATERI_INERTIA_SUMMED, 0, inertia_summed_acc, ndim );
+  if ( st.inertia_summed_on ) {
+    db_put( POST_MATERI_INERTIA_SUMMED, 0, st.inertia_summed_acc, ndim );
   }
 
   db_set_dbl( NODE_DOF_TMP, VERSION_NORMAL );
@@ -164,14 +162,14 @@ void element_loop( void )
       node_dof_tmp_ptr = db_dbl( NODE_DOF_TMP, inod, VERSION_NORMAL );
       for ( ithread=0; ithread<nthread; ithread++ ) {
         indx = ithread*(1+max_node)+inod;
-        node_nel_ptr[0] += node_nel[indx];
+        node_nel_ptr[0] += st.node_nel[indx];
         indx = ithread*(1+max_node)*npuknwn+inod*npuknwn;
-        array_add( node_lhside_ptr, &node_lhside[indx], 
+        array_add( node_lhside_ptr, &st.node_lhside[indx], 
           node_lhside_ptr, npuknwn );
-        array_add( node_rhside_ptr, &node_rhside[indx], 
+        array_add( node_rhside_ptr, &st.node_rhside[indx], 
           node_rhside_ptr, npuknwn );
         indx = ithread*(1+max_node)*nuknwn+inod*nuknwn;
-        array_add( node_dof_tmp_ptr, &node_dof_tmp[indx], 
+        array_add( node_dof_tmp_ptr, &st.node_dof_tmp[indx], 
           node_dof_tmp_ptr, nuknwn );
       }
       if ( derivatives && node_nel_ptr[0]>0 && !stress_recovery_post_pass ) {
@@ -189,18 +187,13 @@ void element_loop( void )
   db_delete( NODE_DOF_TMP, VERSION_NORMAL );
   db_delete( NODE_NEL, VERSION_NORMAL );
 
-  node_nel = NULL;
-  node_lhside = NULL;
-  node_rhside = NULL;
-  node_dof_tmp = NULL;
+  st.node_nel.clear();
+  st.node_lhside.clear();
+  st.node_rhside.clear();
+  st.node_dof_tmp.clear();
 
   if ( swit ) pri( "Out routine ELEMENT_LOOP" );
 }
-
-long int inertia_summed_on = 0;
-double inertia_summed_acc[MDIM];
-long int node_inertia_materi_filled = 0;
-double *node_inertia_materi = NULL;
 
 void parallel_element_loop( void )
 
@@ -243,6 +236,7 @@ void elem( long int element, long int ithread )
   */
 
 {
+  auto &st = tn::current_run().serial.elem;
   long int inol=0, inod=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0, 
     iprinc=0, jnol=0, jnod=0, len_type=0, indxi=0, indxj=0,
     idim=0, type=0, swit=0, itype=0, ipoint=0, length=0, npoint=0,
@@ -1253,7 +1247,7 @@ void elem( long int element, long int ithread )
     // (stress-only sync and material state pass, top.cc): no solve
     // follows them, so the stored matrices stay those of the last solve
     // (also what a step-close control_eigen uses)
-  if ( !stress_recovery_post_pass && !material_state_post_pass &&
+  if ( !stress_recovery_post_pass && !tn::current_run().serial.top.material_state_post_pass &&
        options_solver!=-DIAGONAL && options_solver!=-NONE ) {
 
     length_element_matrix_values = 0;
@@ -1334,18 +1328,18 @@ void elem( long int element, long int ithread )
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
     indx = ithread*(1+max_node)+inod;
-    node_nel[indx]++;
+    st.node_nel[indx]++;
     indx = ithread*(1+max_node)*npuknwn+inod*npuknwn;
-    array_add( &node_rhside[indx], &element_rhside[inol*npuknwn], 
-      &node_rhside[indx], npuknwn );
+    array_add( &st.node_rhside[indx], &element_rhside[inol*npuknwn], 
+      &st.node_rhside[indx], npuknwn );
     for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
       iuknwn = ipuknwn*nder;
       if ( options_solver==-DIAGONAL || dof_principal[iuknwn]<0 )
-       	node_lhside[indx+ipuknwn] += element_lhside[inol*npuknwn+ipuknwn];
+       	st.node_lhside[indx+ipuknwn] += element_lhside[inol*npuknwn+ipuknwn];
     }
     indx = ithread*(1+max_node)*nuknwn+inod*nuknwn;
-    array_add( &node_dof_tmp[indx], &element_dof_tmp[inol*nuknwn], 
-      &node_dof_tmp[indx], nuknwn );
+    array_add( &st.node_dof_tmp[indx], &element_dof_tmp[inol*nuknwn], 
+      &st.node_dof_tmp[indx], nuknwn );
   }
 
     // The frozen released-stress RHS (ELEMENT_RHSIDE_DELETE) is stored and

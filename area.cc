@@ -20,6 +20,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #define MTYPES 11
 
@@ -140,25 +141,23 @@ static long int force_edge_companion( long int master, long int which )
 // Class D (owner 2026-11-26, DIVERGENCES SUPPORT-FREEZE-NO): a -no record
 // releases the forces at the end of its index; the Professional ignores
 // -no and keeps them frozen.
-static long int sen_freeze_active = 0, sen_freeze_last_icontrol = -1,
-  sen_freeze_max_node = -1;
-static double *sen_freeze_dis = NULL;
+// sen_freeze_* moved to tn::SerialState::area (serial_state.h, P3.4);
+// the displacement image pointer became a vector.
 
 static void support_edge_normal_freeze_capture( void )
 {
+  auto &st = tn::current_run().serial.area;
   long int inod=0, idim=0, max_node=-1;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node<0 ) return;
-  if ( sen_freeze_dis ) delete[] sen_freeze_dis;
-  sen_freeze_dis = get_new<double>( (1+max_node)*MDIM );
-  array_set( sen_freeze_dis, 0., (1+max_node)*MDIM );
-  sen_freeze_max_node = max_node;
+  st.sen_freeze_dis.assign( (1+max_node)*MDIM, 0. );
+  st.sen_freeze_max_node = max_node;
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) continue;
     double *node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
     for ( idim=0; idim<ndim; idim++ )
-      sen_freeze_dis[inod*MDIM+idim] = node_dof[dis_indx+idim*nder];
+      st.sen_freeze_dis[inod*MDIM+idim] = node_dof[dis_indx+idim*nder];
   }
 }
 
@@ -168,16 +167,17 @@ static void support_edge_normal_freeze_capture( void )
 // below the first one run, e.g. index 0).
 void support_edge_normal_freeze_update( void )
 {
+  auto &st = tn::current_run().serial.area;
   long int icontrol=0, ldum=0, from=0, to=0, j=0, sw=0;
 
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
-  if ( icontrol==sen_freeze_last_icontrol ) return;
-  if ( sen_freeze_last_icontrol<0 ) { from = 0; to = icontrol-1; }
-  else if ( icontrol>sen_freeze_last_icontrol ) {
-    from = sen_freeze_last_icontrol; to = icontrol-1;
+  if ( icontrol==st.sen_freeze_last_icontrol ) return;
+  if ( st.sen_freeze_last_icontrol<0 ) { from = 0; to = icontrol-1; }
+  else if ( icontrol>st.sen_freeze_last_icontrol ) {
+    from = st.sen_freeze_last_icontrol; to = icontrol-1;
   }
-  else { from = sen_freeze_last_icontrol; to = sen_freeze_last_icontrol; }
-  sen_freeze_last_icontrol = icontrol;
+  else { from = st.sen_freeze_last_icontrol; to = st.sen_freeze_last_icontrol; }
+  st.sen_freeze_last_icontrol = icontrol;
   if ( !materi_displacement ) return;
   for ( j=from; j<=to; j++ ) {
     if ( !db_active_index( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j,
@@ -185,9 +185,9 @@ void support_edge_normal_freeze_update( void )
     db_get( CONTROL_SUPPORT_EDGE_NORMAL_STIFFNESS_FREEZE, j, &sw, ldum );
     if ( sw==-YES ) {
       support_edge_normal_freeze_capture();
-      sen_freeze_active = 1;
+      st.sen_freeze_active = 1;
     }
-    else sen_freeze_active = 0;
+    else st.sen_freeze_active = 0;
   }
 }
 
@@ -665,6 +665,7 @@ void area( long int element, long int name,
   double element_matrix[], double element_rhside[] )
 
 {
+  auto &st = tn::current_run().serial.area;
   long int inol=0, jnol=0, knol=0, inol_side=0, max=0, ind=0, nnod=0, ipuknwn=0,
     iside=0, nside=0, ok=0, ok_tmp=0, itype=0, use_geom=0, swit=0, inod=0, idim=0,
     ind1=0, ind2=0, i=0, j=0, n=0, axisymmetric=-NO, any_area_integral=0,
@@ -1685,12 +1686,12 @@ void area( long int element, long int name,
                       // stiffness freeze (C38): the stiffness forces
                       // from the displacements captured at the freeze
                       double u_k[MDIM], un_k = un;
-                      long int frozen_k = sen_freeze_active &&
-                        sen_freeze_dis && inod>=0 &&
-                        inod<=sen_freeze_max_node;
+                      long int frozen_k = st.sen_freeze_active &&
+                        !st.sen_freeze_dis.empty() && inod>=0 &&
+                        inod<=st.sen_freeze_max_node;
                       for ( idim=0; idim<ndim; idim++ )
                         u_k[idim] = frozen_k ?
-                          sen_freeze_dis[inod*MDIM+idim] :
+                          st.sen_freeze_dis[inod*MDIM+idim] :
                           new_dof[inol*nuknwn+dis_indx+idim*nder];
                       if ( frozen_k ) {
                         un_k = 0.;

@@ -1,10 +1,14 @@
 #ifndef TN_RUN_CONTEXT_H
 #define TN_RUN_CONTEXT_H
 
+#include "serial_state.h"
+
 namespace tn {
 
 // P3.1 shell: the existing run globals have not moved here yet.
-struct RunContext {};
+struct RunContext {
+  SerialState serial;
+};
 
 // Installs a context only on this thread; nested scopes restore their caller.
 class RunScope {

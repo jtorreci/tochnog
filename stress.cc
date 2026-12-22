@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 extern "C" 
   int umat_(double *stress, double *statev, double *ddsdde, 
@@ -55,30 +56,28 @@ extern "C"
 
 // Integration points of the running element loop whose plastic loop ended at
 // the iteration cap, and the time steps that ended with such points (C187).
-static long int plasti_uncon_pass=0, plasti_uncon_pass_element=0,
-  plasti_uncon_steps=0, plasti_uncon_points_max=0, plasti_uncon_element=0,
-  plasti_uncon_cap=0;
-static double plasti_uncon_time=0.;
+// plasti_uncon_* moved to tn::SerialState::stress (serial_state.h, P3.4).
 
 // plasti_unconverged_pass_start - at the start of every element loop: only
 // the points of the last loop of a time step are the accepted state.
 void plasti_unconverged_pass_start( void )
 
 {
-  plasti_uncon_pass = 0;
+  tn::current_run().serial.stress.plasti_uncon_pass = 0;
 }
 
 // plasti_unconverged_step_end - at the end of every time step.
 void plasti_unconverged_step_end( double time_current )
 
 {
-  if ( plasti_uncon_pass==0 ) return;
-  plasti_uncon_steps++;
-  if ( plasti_uncon_pass>plasti_uncon_points_max )
-    plasti_uncon_points_max = plasti_uncon_pass;
-  plasti_uncon_element = plasti_uncon_pass_element;
-  plasti_uncon_time = time_current;
-  plasti_uncon_pass = 0;
+  auto &st = tn::current_run().serial.stress;
+  if ( st.plasti_uncon_pass==0 ) return;
+  st.plasti_uncon_steps++;
+  if ( st.plasti_uncon_pass>st.plasti_uncon_points_max )
+    st.plasti_uncon_points_max = st.plasti_uncon_pass;
+  st.plasti_uncon_element = st.plasti_uncon_pass_element;
+  st.plasti_uncon_time = time_current;
+  st.plasti_uncon_pass = 0;
 }
 
 // plasti_unconverged_report - one warning at the end of the calculation
@@ -86,19 +85,20 @@ void plasti_unconverged_step_end( double time_current )
 void plasti_unconverged_report( void )
 
 {
+  auto &st = tn::current_run().serial.stress;
   char str[200];
 
-  if ( plasti_uncon_steps==0 ) return;
+  if ( st.plasti_uncon_steps==0 ) return;
   snprintf( str, sizeof(str), "Warning: the plastic iterations reached the "
-    "maximum of %ld in %ld time step(s).", plasti_uncon_cap,
-    plasti_uncon_steps );
+    "maximum of %ld in %ld time step(s).", st.plasti_uncon_cap,
+    st.plasti_uncon_steps );
   pri( str );
   snprintf( str, sizeof(str), "Warning: at most %ld integration point(s) in one "
-    "step; last at time %g, element %ld.", plasti_uncon_points_max,
-    plasti_uncon_time, plasti_uncon_element );
+    "step; last at time %g, element %ld.", st.plasti_uncon_points_max,
+    st.plasti_uncon_time, st.plasti_uncon_element );
   pri( str );
   pri( "Warning: the stress of these points can be off the yield surface." );
-  plasti_uncon_steps = 0;
+  st.plasti_uncon_steps = 0;
 }
 
 // plasti_f_tolerance - value of |f| that counts as on the yield surface.
@@ -1814,6 +1814,7 @@ void set_stress( long int element, long int gr,
   // Solid materials.
 
 {
+  auto &st = tn::current_run().serial.stress;
   long int i=0, j=0, ind_ddsdde=0, plasti_found=0, plasti_off=0, 
     plasti_iter=0, membrane_found=0, membrane_iter=0,
     swit=0, length=0, membrane=-NO, viscoplasti=0, 
@@ -3692,10 +3693,10 @@ void set_stress( long int element, long int gr,
   if ( !plasti_found && !plasti_incremental &&
        !( materi_plasti_f_nonlocal && viscoplasti ) ) {
     parallel_sys_lock();
-    plasti_uncon_pass++;
-    if ( plasti_uncon_pass==1 || element<plasti_uncon_pass_element )
-      plasti_uncon_pass_element = element;
-    plasti_uncon_cap = max_plasti_iter;
+    st.plasti_uncon_pass++;
+    if ( st.plasti_uncon_pass==1 || element<st.plasti_uncon_pass_element )
+      st.plasti_uncon_pass_element = element;
+    st.plasti_uncon_cap = max_plasti_iter;
     parallel_sys_unlock();
   }
 

@@ -19,15 +19,18 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include <vector>
 #include <algorithm>
-// per-point stride of the ELEMENT_NONLOCAL* records (nonlocal_set)
-static long int nonlocal_softvar_stride = 1;
+// per-point stride of the ELEMENT_NONLOCAL* records (nonlocal_set).
+// nonlocal_softvar_stride moved to tn::SerialState::nonloc (serial_state.h,
+// P3.4).
 
 
 void nonlocal_set( void )
 
 {
+  auto &st = tn::current_run().serial.nonloc;
   long int i=0, jn=0, inod=0, jnod=0, kn=0, knod=0, ldum=0, 
     length=0, length_node_node=0, max_node=0, nnonlocal=0, 
     swit=0, *node_node=NULL,
@@ -200,7 +203,7 @@ void nonlocal_set( void )
     db_data_length_put( ELEMENT_NONLOCAL, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_IPOINT, length_nonloc );
     db_data_length_put( ELEMENT_NONLOCAL_WEIGHT, length_nonloc );
-    nonlocal_softvar_stride = nl_stride;
+    st.nonlocal_softvar_stride = nl_stride;
     std::vector<long int> element_nonlocal_own( length_nonloc ),
       element_nonlocal_ipoint_own( length_nonloc );
     std::vector<double> element_nonlocal_weight_own( length_nonloc );
@@ -242,6 +245,7 @@ void nonlocal_set( void )
 
 void calc_nonlocal_softvar() {
 
+  auto &st = tn::current_run().serial.nonloc;
 /****************Averages values directly in integration points************************/
 /*                    Programmed by D.Masin@city.ac.uk                                */
 
@@ -255,7 +259,7 @@ void calc_nonlocal_softvar() {
 
   if ( materi_plasti_softvar_nonlocal && scalar_dabs(options_nonlocal_softvar)>TINY) {
     long int length_nei=1+npointmax*ndim+npointmax+2;
-    long int nl_stride = nonlocal_softvar_stride;
+    long int nl_stride = st.nonlocal_softvar_stride;
     long int length_nonloc=nl_stride*npointmax;
     long int mnolnuknwn=npointmax*nuknwn, len_ielem_dof=mnolnuknwn,
       len_jelem_dof=mnolnuknwn;

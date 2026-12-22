@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #define EPS_DET 1.e-10
 
@@ -751,23 +752,22 @@ double scalar_ran_normal( int &idum )
      Set idum to any negative value to initialize or
      reinitialize the sequence.*/
 {
-  static int iset=0;
-  static double gset;
+  auto &st = tn::current_run().serial.math;
   double fac,r,v1,v2;
 
-  if ( iset==0 ) {
+  if ( st.iset==0 ) {
     do {
       v1 = 2.0*scalar_ran_uniform(idum) - 1.0;
       v2 = 2.0*scalar_ran_uniform(idum) - 1.0;
       r = v1*v1+v2*v2;
     } while ( r>=1.0 || r==0.0 );  
     fac = sqrt( -2.0*log(r)/r );
-    gset = v1*fac;
-    iset=1;
+    st.gset = v1*fac;
+    st.iset=1;
     return v2*fac;
   } else {
-    iset=0;
-    return (double) gset;
+    st.iset=0;
+    return (double) st.gset;
   }
 }
 
@@ -789,36 +789,34 @@ double scalar_ran_uniform( int &idum )
 #define IC3 51349
 
 {
-  static long ix1,ix2,ix3;
-  static double r[98];
+  auto &st = tn::current_run().serial.math;
   double temp;
-  static int iff=0;
   int j;
   
-  if ( idum<0 || iff==0 ) {
-    iff=1;
-    ix1 = (IC1-(idum)) % M1;
-    ix1 = (IA1*ix1+IC1) % M1;
-    ix2 = ix1 % M2;
-    ix1 = (IA1*ix1+IC1) % M1;
-    ix3 = ix1 % M3;
+  if ( idum<0 || st.iff==0 ) {
+    st.iff=1;
+    st.ix1 = (IC1-(idum)) % M1;
+    st.ix1 = (IA1*st.ix1+IC1) % M1;
+    st.ix2 = st.ix1 % M2;
+    st.ix1 = (IA1*st.ix1+IC1) % M1;
+    st.ix3 = st.ix1 % M3;
     for ( j=1; j<=97; j++ ) {
-      ix1 = (IA1*ix1+IC1) % M1;
-      ix2 = (IA2*ix2+IC2) % M2;
-      r[j] = (ix1+ix2*RM2)*RM1;
+      st.ix1 = (IA1*st.ix1+IC1) % M1;
+      st.ix2 = (IA2*st.ix2+IC2) % M2;
+      st.r[j] = (st.ix1+st.ix2*RM2)*RM1;
     }
     idum = 1;
   }
-  ix1 = (IA1*ix1+IC1) % M1;
-  ix2 = (IA2*ix2+IC2) % M2;
-  ix3 = (IA3*ix3+IC3) % M3;
-  j = (int) 1 + ((97*ix3)/M3);
+  st.ix1 = (IA1*st.ix1+IC1) % M1;
+  st.ix2 = (IA2*st.ix2+IC2) % M2;
+  st.ix3 = (IA3*st.ix3+IC3) % M3;
+  j = (int) 1 + ((97*st.ix3)/M3);
   if ( j>97 || j<1 ) {
     pri( "Error in random generator." );
     tn::fatal(1);
   }
-  temp = r[j];
-  r[j] = (ix1+ix2*RM2)*RM1;
+  temp = st.r[j];
+  st.r[j] = (st.ix1+st.ix2*RM2)*RM1;
   return temp;
 }  
 
