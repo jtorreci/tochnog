@@ -60,3 +60,6 @@ odd/factory/w5-team-c.md
 - WC4: page updated.
 
 ## Log
+
+- coder 2026-12-22 22:25 commit 6a6c2646: P5 std::string pass over `calcul.cc` (85 `strcpy`/`strcat` sites -> std::string post_calcul item labels: `unknown_name`, `outname`, `outname_without_extension`, `str`, `safety_stem`, `force_stem`, `force_comp`) and `input.cc` (37 sites: the reader file names `data_file_base+".run"`, `tn::legacy_long_to_a(icontrol)+".dat"`, gmsh/abaqus/feflow literals, and the abaqus/feflow element type names `str2` become std::string; parser token buffers `str`, `str_tmp`, `str_total`, `tmp_str`, `saved_first_value`, `define_words`, `arithmetic_words`, `initialization_names`, `line`, `eltype` stay `char[]`). `calcul_add_item` now takes `const std::string&`; every `long_to_a` index -> `tn::legacy_long_to_a`. Added `test_calcul_item_names` / `test_input_filename` to `tests/unit/p5_strings_test.cc`; updated `ProjectDocs/manual-developer/string_building.md` (both files, what stays `char[]` and why). Evidence: `g++ -std=gnu++17 -fsyntax-only -iquote .` exit 0 on `calcul.cc`, `input.cc` and the test file; `file` shows ASCII sources / UTF-8 doc (no re-encoding). No gate report is named in this Log yet, so I did not run unit tests or a build (the orchestrator runs the gates).
+  STATUS: done
