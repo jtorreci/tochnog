@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // C91/C150: force_element_edge_water stores its Professional switch
 // (force_edge_water index -yes/-no) as the negative YES/NO enum in a
@@ -41,7 +42,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
     *ival=NULL;
   double *dval=NULL;
-  char str[MCHAR], filename[MCHAR];
+  std::string filename;
 
   set_swit(-1,-1,"print_database");
 
@@ -74,28 +75,26 @@ void print_database( long int icontrol, long int version, long int data_number )
   ninitia = initialization_values.size();
 
   if ( separate_task==-SEPARATE_INDEX )
-    snprintf( filename, MCHAR, "%s_%ld.dbs", data_file_base, icontrol );
+    filename = tn::capped( tn::format( "%s_%ld.dbs", data_file_base,
+      icontrol ), MCHAR );
   else if ( separate_task==-SEPARATE_SEQUENTIAL ) {
     static long int dbs_sequential = 0;
-    snprintf( filename, MCHAR, "%s_%04ld.dbs", data_file_base,
-      dbs_sequential++ );
+    filename = tn::capped( tn::format( "%s_%04ld.dbs", data_file_base,
+      dbs_sequential++ ), MCHAR );
   }
   else if ( data_number==-YES || data_number==-EVERYTHING || data_number==-SIZETOT ||
       data_number==-SIZE_TOT_LARGE ) {
-    strcpy( filename, data_file_base );
-    if ( icontrol!=-1 ) {
-      long_to_a( icontrol, str );
-      strcat( filename, str );
-    }
-    strcat( filename, ".dbs" );
+    filename = data_file_base;
+    if ( icontrol!=-1 ) filename += tn::legacy_long_to_a( icontrol );
+    filename += ".dbs";
   }
   else if ( data_number==-PRINT_LASTDATABASE ) {
-    strcpy( filename, "last.dbs" );
+    filename = "last.dbs";
   }
   else {
-    strcpy( filename, "tn.tmp" );
+    filename = "tn.tmp";
   }
-  ofstream out( filename );
+  ofstream out( filename.c_str() );
   out.precision(TN_PRECISION);
 
   print_filter_index[0] = -ALL; length_print_filter_index = 1;
@@ -285,7 +284,7 @@ void print_partialname( long int icontrol, long int version,
     test=0, ninitia=0, print_filter_index[DATA_ITEM_SIZE],
     initialization_values[DATA_ITEM_SIZE], *int_data=NULL;
   double *dval=NULL;
-  char prefix[MCHAR];
+  std::string prefix;
 
   set_swit(-1,-1,"print_partialname");
 
@@ -302,8 +301,8 @@ void print_partialname( long int icontrol, long int version,
     test = 0;
     for ( iprefix=0; iprefix<nval && !test; iprefix++ ) {
       if ( ival[iprefix]>=0 ) db_error( CONTROL_PRINT_PARTIALNAME, icontrol );
-      strcpy( prefix, db_name(labs(ival[iprefix])) );
-      test = ( !strncmp( db_name(idat), prefix, strlen(prefix) ) );
+      prefix = db_name(labs(ival[iprefix]));
+      test = ( !strncmp( db_name(idat), prefix.c_str(), prefix.size() ) );
     }
     if ( test ) {
       if ( db_version(idat,version) ) {

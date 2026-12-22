@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // print_materi_stress_force - control_print_materi_stress_force
 // (manual Professional 6.328): prints the forces and moments calculated
@@ -85,7 +86,7 @@ void print_materi_stress_force( long int icontrol, long int method )
   long int swit=0, idum[1], max_node=0,
     inod=0, i=0, nitems=0, offset=0, ncalcul=0, j=0, nforce=0;
   double *node_dof_calcul=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   swit = set_swit(-1,-1,"print_materi_stress_force");
   if ( swit ) pri( "In routine PRINT_MATERI_STRESS_FORCE" );
@@ -136,10 +137,9 @@ void print_materi_stress_force( long int icontrol, long int method )
     return;
   }
 
-  strcpy( filename, "materi_stress_force." );
-  long_to_a( icontrol, str ); // the manual "index" = record index
-  strcat( filename, str );
-  ofstream out( filename, ios::app );
+  // the manual "index" = record index
+  filename = "materi_stress_force." + tn::legacy_long_to_a( icontrol );
+  ofstream out( filename.c_str(), ios::app );
   out.precision(TN_PRECISION);
   out << "# materi_stress_force." << icontrol
       << " - normal force, shear force and moment(s) per node\n";
