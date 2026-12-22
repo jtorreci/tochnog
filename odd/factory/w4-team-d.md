@@ -112,3 +112,11 @@ odd/factory/w4-team-d.md
   error-stop GiD bytes. Slice boundary: df8a9fa9 is the single cohesive P3.7 implementation + tests + docs commit
   (717 insertions, 241 deletions); the following commit is this Log entry only.
   STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w4-team-d-q1` PASS on 3f5464f4 (clean build; audit rc 0 with unchanged counts
+  "REVIEW 20, ok 3501, skip 662, unresolved 277"). Report: ~/dev/tochnog-factory/reports/w4-team-d-q1.txt. Quick skips
+  suite and unit tests; the full gate runs them, including the error-stop GiD files. Tester round 1: review WD1-WD5 on
+  `port/integration..HEAD`; you may compile and run the unit tests against the gate objects in
+  ~/dev/tochnog-factory/work/w4-team-d-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
+  ~/dev/tochnog-factory/scratch/w4-team-d).
+  STATUS: handed to tester
