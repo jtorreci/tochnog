@@ -156,12 +156,13 @@ int main()
 {
   tn::RunContext context;
   tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
   // a hang on the data mutex must fail the test, not the gate
   std::signal( SIGALRM, SIG_DFL );
   alarm( 90 );
 
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 3;
+  ini.ndim = 3;
   db_initialize( dof_type, dof_label );
   const long int processors = 2;
   db_put( OPTIONS_PROCESSORS, 0, &processors, 1 );
@@ -195,7 +196,7 @@ int main()
   check( nested_thread==worker_thread,
     "the nested dispatch ran in the worker's own thread" );
   check( other_done==1, "the other scheduled worker finished before the rethrow" );
-  check( parallel_active==0, "no dispatch is active after the failure" );
+  check( ini.parallel_active==0, "no dispatch is active after the failure" );
   const size_t a = text.find( "A-worker-before-nested\n" );
   const size_t b = text.find( "B-nested-before-fatal\n" );
   check( a!=std::string::npos && b!=std::string::npos && a<b,
@@ -241,7 +242,7 @@ int main()
   // ---- 6: usable again
   other_done = 0;
   parallel_sys_routine( count_worker );
-  check( other_done==2 && parallel_active==0,
+  check( other_done==2 && ini.parallel_active==0,
     "the pool dispatches normally after a failure" );
 
   tn::reset_out();

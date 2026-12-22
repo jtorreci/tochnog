@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 void print_element( long int data_item_name )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, ival=0, nval=0, inol=0, nnol=2,
     icontrol=0, test=0, idim=0, inod=0, ok=0, length_print_filter_index=0, 
     length=0, ldum=0, nodes[MNOL], el[1+MNOL], method=-MIDDLE;
@@ -79,7 +81,7 @@ void print_element( long int data_item_name )
                 db_error( CONTROL_PRINT_ELEMENT, icontrol );
               if ( method==-MIDDLE ) {
                 // average value + coordinate of the middle of the element
-                for ( idim=0; idim<ndim; idim++ ) {
+                for ( idim=0; idim<ini.ndim; idim++ ) {
                   double middle=0.;
                   for ( inol=0; inol<nnol; inol++ ) {
                     inod = nodes[inol];
@@ -105,7 +107,7 @@ void print_element( long int data_item_name )
                   if ( ok ) {
                     inod = nodes[inol];
                     coord = db_dbl( NODE, inod, VERSION_NORMAL );     
-                    for ( idim=0; idim<ndim; idim++ ) out << coord[idim] << " ";
+                    for ( idim=0; idim<ini.ndim; idim++ ) out << coord[idim] << " ";
                     out << dval[ival] << "\n";
                   }
                 }

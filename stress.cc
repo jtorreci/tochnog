@@ -350,11 +350,12 @@ static void membrane_condensed_stiffness( double C[MDIM][MDIM][MDIM][MDIM],
   double Cc[MDIM][MDIM][MDIM][MDIM] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, k=0, l=0, z=0;
   double work[MDIM][MDIM], row[MDIM][MDIM], c_zz=0.;
 
   array_move( &C[0][0][0][0], &Cc[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
-  for ( z=MDIM-1; z>=ndim; z-- ) {
+  for ( z=MDIM-1; z>=ini.ndim; z-- ) {
     c_zz = Cc[z][z][z][z];
     if ( c_zz<=0. ) continue;
     for ( i=0; i<MDIM; i++ )
@@ -1464,10 +1465,11 @@ double direct_flow_factor( double C[], double n[], double tau[],
   double tau_norm )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, k=0, l=0;
   double M=0., G=0., t[MDIM], cijkl=0.;
 
-  for ( i=0; i<MDIM; i++ ) t[i] = ( i<ndim ) ? tau[i]/tau_norm : 0.;
+  for ( i=0; i<MDIM; i++ ) t[i] = ( i<ini.ndim ) ? tau[i]/tau_norm : 0.;
   for ( i=0; i<MDIM; i++ )
     for ( j=0; j<MDIM; j++ )
       for ( k=0; k<MDIM; k++ )
@@ -1525,6 +1527,7 @@ void materi_direct_cutoff( long int element, long int gr,
   double ten_normal[], double elastic_stiffness[], double &f_direct )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, mc_active=0, ten_record=0, ten_active=0,
     mc_plane=0, ten_plane=0, ldum=0;
   double phi=0., c=0., phi_flow=0., sigy=0., sig_n=0., tau_norm=0.,
@@ -1594,13 +1597,13 @@ void materi_direct_cutoff( long int element, long int gr,
     if ( ten_plane ) {
       // cap the normal traction on the tension plane
       sig_n = 0.;
-      for ( idim=0; idim<ndim; idim++ )
-        for ( jdim=0; jdim<ndim; jdim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
+        for ( jdim=0; jdim<ini.ndim; jdim++ )
           sig_n += n_ten[idim] * new_sig[idim*MDIM+jdim] * n_ten[jdim];
       if ( sig_n > sigy ) {
         double corr = ( sig_n - sigy ) * factor_ten;
-        for ( idim=0; idim<ndim; idim++ )
-          for ( jdim=0; jdim<ndim; jdim++ )
+        for ( idim=0; idim<ini.ndim; idim++ )
+          for ( jdim=0; jdim<ini.ndim; jdim++ )
             new_sig[idim*MDIM+jdim] -= corr * n_ten[idim] * n_ten[jdim];
       }
     }
@@ -1614,16 +1617,16 @@ void materi_direct_cutoff( long int element, long int gr,
       new_sig, ddsdde, 0, f_direct );
   if ( mc_active && mc_plane ) {
     // traction on the MC plane, from the stress after the tension step
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       t[idim] = 0.;
-      for ( jdim=0; jdim<ndim; jdim++ )
+      for ( jdim=0; jdim<ini.ndim; jdim++ )
         t[idim] += new_sig[idim*MDIM+jdim] * n_mc[jdim];
     }
     sig_n = 0.;
-    for ( idim=0; idim<ndim; idim++ ) sig_n += n_mc[idim] * t[idim];
-    for ( idim=0; idim<ndim; idim++ ) tau[idim] = t[idim] - sig_n*n_mc[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) sig_n += n_mc[idim] * t[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) tau[idim] = t[idim] - sig_n*n_mc[idim];
     tau_norm = 0.;
-    for ( idim=0; idim<ndim; idim++ ) tau_norm += tau[idim]*tau[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) tau_norm += tau[idim]*tau[idim];
     tau_norm = sqrt( tau_norm );
 
     max_fric = c - sig_n * tan( phi );
@@ -1642,8 +1645,8 @@ void materi_direct_cutoff( long int element, long int gr,
       scale = 1. - factor_mc*(1.-scale);   // visco: partial
       // new_sig -= (1-scale)*(tau x n + n x tau)  (symmetric correction)
       // new_sig += dsig_n n x n                   (dilatant normal shift)
-      for ( idim=0; idim<ndim; idim++ ) {
-        for ( jdim=0; jdim<ndim; jdim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
           double corr = (1.-scale) * ( tau[idim]*n_mc[jdim] +
             n_mc[idim]*tau[jdim] );
           new_sig[idim*MDIM+jdim] -= corr;
@@ -1661,8 +1664,8 @@ void materi_direct_cutoff( long int element, long int gr,
   if ( ten_active ) {
     double fv = 0.;
     if ( ten_plane ) {
-      for ( idim=0; idim<ndim; idim++ )
-        for ( jdim=0; jdim<ndim; jdim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
+        for ( jdim=0; jdim<ini.ndim; jdim++ )
           fv += n_ten[idim] * new_sig[idim*MDIM+jdim] * n_ten[jdim];
     }
     else {
@@ -1677,15 +1680,15 @@ void materi_direct_cutoff( long int element, long int gr,
   }
   if ( mc_active && mc_plane ) {
     double fv = 0.;
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       t[idim] = 0.;
-      for ( jdim=0; jdim<ndim; jdim++ )
+      for ( jdim=0; jdim<ini.ndim; jdim++ )
         t[idim] += new_sig[idim*MDIM+jdim] * n_mc[jdim];
     }
     sig_n = 0.;
-    for ( idim=0; idim<ndim; idim++ ) sig_n += n_mc[idim] * t[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) sig_n += n_mc[idim] * t[idim];
     tau_norm = 0.;
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       tau_norm += ( t[idim] - sig_n*n_mc[idim] ) *
         ( t[idim] - sig_n*n_mc[idim] );
     fv = sqrt( tau_norm ) - ( c - sig_n * tan( phi ) );
@@ -1814,6 +1817,7 @@ void set_stress( long int element, long int gr,
   // Solid materials.
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.stress;
   long int i=0, j=0, ind_ddsdde=0, plasti_found=0, plasti_off=0, 
     plasti_iter=0, membrane_found=0, membrane_iter=0,
@@ -2258,12 +2262,12 @@ void set_stress( long int element, long int gr,
     // virgin path Eur also needs the pressure of the stress of the
     // previous global iteration (new_unknowns) below the band.
     const double EPS_HS_INSIDE = 1.e-3;
-    const double hs_hist_old = old_unknowns[hshis_indx];
+    const double hs_hist_old = old_unknowns[ini.hshis_indx];
     const double hs_band = hs_hist_old * ( 1. - EPS_HS_INSIDE );
     double hs_p_iter = p;
-    if ( materi_stress ) hs_p_iter = - ( new_unknowns[stres_indx] +
-      new_unknowns[stres_indx+3*nder] + new_unknowns[stres_indx+5*nder] ) / 3.;
-    if ( materi_plasti_hardsoil_history &&
+    if ( ini.materi_stress ) hs_p_iter = - ( new_unknowns[ini.stres_indx] +
+      new_unknowns[ini.stres_indx+3*ini.nder] + new_unknowns[ini.stres_indx+5*ini.nder] ) / 3.;
+    if ( ini.materi_plasti_hardsoil_history &&
          ( ( scalar_dabs(p) < hs_band && scalar_dabs(hs_p_iter) < hs_band ) ||
            ( scalar_dabs(hs_p_start) < hs_band &&
              scalar_dabs(p) < hs_hist_old * ( 1. - 1.e-10 ) ) ) ) {
@@ -2280,7 +2284,7 @@ void set_stress( long int element, long int gr,
     // history is raised at the end of set_stress() to the |p| of the
     // returned stress (not to the estimate of an iterate, which could
     // overshoot the converged pressure and put the next step inside)
-    if ( materi_plasti_hardsoil_history ) hs_hist_update = 1;
+    if ( ini.materi_plasti_hardsoil_history ) hs_hist_update = 1;
     array_set( &C[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     array_set( &Cmem[0][0][0][0], 0., MDIM*MDIM*MDIM*MDIM );
     task[1] = -NO;
@@ -2359,7 +2363,7 @@ void set_stress( long int element, long int gr,
   // factor scales the complete stiffness built from group_materi_elasti_young
   // or group_materi_elasti_young_power and combines with
   // group_materi_elasti_poisson_power/shear_factor (see manual-developer).
-  if ( materi_stress_pressure_history &&
+  if ( ini.materi_stress_pressure_history &&
        get_group_data( GROUP_MATERI_ELASTI_STRESS_PRESSURE_HISTORY_FACTOR,
          gr, element, new_unknowns, &sph_factor, ldum, GET_IF_EXISTS ) ) {
     // The elastic stiffness is evaluated with the PREVIOUS step's stress
@@ -2393,14 +2397,14 @@ void set_stress( long int element, long int gr,
       // Before: the first-loading dp, so a reloading step switched to
       // first loading one step early (dt 0.1: final sigxx -3.10 vs
       // -3.05; dt 0.3: -2.45 vs -2.3 at disx -2.2).
-      if ( scalar_dabs(p) < old_unknowns[sph_indx] ) dp *= sph_factor;
+      if ( scalar_dabs(p) < old_unknowns[ini.sph_indx] ) dp *= sph_factor;
       p += dp;
     }
     // normalize IEEE -0.0: scalar_dabs(-0.0) returns -0.0 (the branch
     // a<0. is false for -0.0), and -0.0 < sph is TRUE for any sph,
     // which would apply the factor from the very first load step.
     if ( p==0. ) p = 0.;
-    if ( scalar_dabs(p) < old_unknowns[sph_indx] *
+    if ( scalar_dabs(p) < old_unknowns[ini.sph_indx] *
          ( 1. - 1.e-10 ) ) {
       for ( idim=0; idim<MDIM; idim++ )
         for ( jdim=0; jdim<MDIM; jdim++ )
@@ -2680,7 +2684,7 @@ void set_stress( long int element, long int gr,
     task[1] = membrane;
     C_matrix( young, poisson, elasti_transverse_isotropy, Cmem, task );
     
-    if ( materi_history_variables<2 ) {
+    if ( ini.materi_history_variables<2 ) {
       pri( "Error: materi_history_variables should be 2 for GROUP_MATERI_ELASTI_SMALLSTRAIN (G and K for postprocessing)" );
       tn::fatal(TN_EXIT_STATUS);
     }
@@ -2744,7 +2748,7 @@ void set_stress( long int element, long int gr,
   }
 
   if ( memory==-TOTAL || memory==-TOTAL_PIOLA ) {
-    if ( !materi_strain_total  ) formulation = TOTAL;
+    if ( !ini.materi_strain_total  ) formulation = TOTAL;
   }
   if ( memory==-TOTAL || memory==-TOTAL_PIOLA  || memory==-TOTAL_LINEAR ) {
     // -total_linear (manual Professional 2.2.1): the stress at the new time
@@ -2776,16 +2780,16 @@ void set_stress( long int element, long int gr,
   get_group_data( GROUP_USER_DATA, gr, element, new_unknowns, user_data, 
     nuser_data, GET_IF_EXISTS );
 
-  if ( condif_temperature ) {
+  if ( ini.condif_temperature ) {
     array_set( inc_temperature_strain, 0., MDIM*MDIM );
     array_set( new_temperature_strain, 0., MDIM*MDIM );
     get_group_data( GROUP_MATERI_EXPANSION_LINEAR, gr, element, new_unknowns, 
       &materi_expansion_linear, ldum, GET_IF_EXISTS );
     for ( idim=0; idim<MDIM; idim++ ) {
       inc_temperature_strain[idim*MDIM+idim] = -materi_expansion_linear * 
-        ( new_unknowns[temp_indx] - old_unknowns[temp_indx] ) ;
+        ( new_unknowns[ini.temp_indx] - old_unknowns[ini.temp_indx] ) ;
       new_temperature_strain[idim*MDIM+idim] = -materi_expansion_linear * 
-        new_unknowns[temp_indx];
+        new_unknowns[ini.temp_indx];
     }
     if ( swit ) {
       pri( "inc_temperature_strain", inc_temperature_strain, MDIM, MDIM );
@@ -2804,7 +2808,7 @@ void set_stress( long int element, long int gr,
 
   // C183 (2026-12-11): 30 (was 10) for the local viscoplastic return,
   // which converges on lambda = rate(f); a power p 2 needs ~12 iterations
-  if ( materi_plasti_f_nonlocal )
+  if ( ini.materi_plasti_f_nonlocal )
     max_iter_visco = 2;
   else
     max_iter_visco = 30;
@@ -2877,7 +2881,7 @@ void set_stress( long int element, long int gr,
   if(plasti_incremental) {
         if (db_active_index( GROUP_INTEGRATION_POINTS, gr, VERSION_NORMAL) ) 
 	    db( GROUP_INTEGRATION_POINTS, gr, &i_points, &tmp, tmp2, VERSION_NORMAL, GET );
-	if((i_points!=-MAXIMAL) && (options_element_dof != -YES)) {
+	if((i_points!=-MAXIMAL) && (ini.options_element_dof != -YES)) {
 	    tn::out()<<"You must set 'options_element_dof -yes'"<<endl; 
 	    tn::out()<<"for explicit time integration"<<endl<<endl;
 	    tn::fatal(1);
@@ -2894,14 +2898,14 @@ void set_stress( long int element, long int gr,
 	array_subtract( inc_ept, inc_epp, inc_epe, MDIM*MDIM );
 	array_add( inc_epe, old_epe, new_epe, MDIM*MDIM );
 	
-        if ( materi_plasti_kappa ) {
+        if ( ini.materi_plasti_kappa ) {
 	  tmp = array_inproduct( inc_epp, inc_epp, MDIM*MDIM );
 	  new_kappa = old_kappa + sqrt(0.5*tmp);     
 	  if ( swit ) pri( "new_kappa", new_kappa );
 	}
         // materi_plasti_kappa_shear (manual 4.25): the size of the SHEAR
         // plastic strain rate kappa_shear = int sqrt(0.5*dev(eps_p):dev(eps_p)).
-        if ( materi_plasti_kappa_shear ) {
+        if ( ini.materi_plasti_kappa_shear ) {
           double epp_dev[MDIM*MDIM];
           array_move( inc_epp, epp_dev, MDIM*MDIM );
           {
@@ -2924,7 +2928,7 @@ void set_stress( long int element, long int gr,
         //                     *((old_pc + c*cot(phi))/p_ref)^m
         // with deps_p_cv = -trace(inc_epp) (positive in compression,
         // clamped >= 0: unloading never decreases pc).
-        if ( materi_plasti_cap1_history ) {
+        if ( ini.materi_plasti_cap1_history ) {
           double cap1_plasti_data[8], ccotphi = 0., deps_p_cv = 0.,
             lambda_star = 0., kappa_star = 0., K_ref = 0., p_ref = 0.,
             m_cap1 = 0.;
@@ -2978,22 +2982,22 @@ void set_stress( long int element, long int gr,
     // kap 0.003002017), so it does not lag gamma_p; a lagged gamma_p gave
     // a period-2 oscillation with the iteration count.
   double hist_unknowns[MUKNWN];
-  array_move( new_unknowns, hist_unknowns, nuknwn );
-  const int hist_consistent_kappa = hs_plasti_present && materi_plasti_kappa;
-  if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = old_kappa;
+  array_move( new_unknowns, hist_unknowns, ini.nuknwn );
+  const int hist_consistent_kappa = hs_plasti_present && ini.materi_plasti_kappa;
+  if ( hist_consistent_kappa ) hist_unknowns[ini.kap_indx] = old_kappa;
   // C157: the hardening-soil gamma_p reads the step-start hardsoil
   // plastic strain (Professional 02-08-2026: the surface does not move
   // during the return)
-  if ( hs_plasti_present && materi_strain_plasti_hardsoil )
+  if ( hs_plasti_present && ini.materi_strain_plasti_hardsoil )
     for ( long int hs_k=0; hs_k<6; hs_k++ )
-      hist_unknowns[hsepp_indx+hs_k*nder] = old_unknowns[hsepp_indx+hs_k*nder];
+      hist_unknowns[ini.hsepp_indx+hs_k*ini.nder] = old_unknowns[ini.hsepp_indx+hs_k*ini.nder];
   // C207 (2026-12-19): the mobilized dilatancy angle of the hardening-soil
   // flow reads the step-start stress (Professional 02-08-2026: triaxial
   // plastic strains equal to all printed digits; the current iterate gave
   // up to 0.1 %, the elastic trial psi_m = psi long before failure)
-  if ( hs_plasti_present && materi_stress )
+  if ( hs_plasti_present && ini.materi_stress )
     for ( long int hs_k=0; hs_k<6; hs_k++ )
-      hist_unknowns[stres_indx+hs_k*nder] = old_unknowns[stres_indx+hs_k*nder];
+      hist_unknowns[ini.stres_indx+hs_k*ini.nder] = old_unknowns[ini.stres_indx+hs_k*ini.nder];
     // C119 (2026-12-13): with Lade elasticity the elastic trial that gives
     // the flow direction uses the Lade stiffness of the END-of-step stress
     // (the returned stress), not of the trial stress. A converged
@@ -3048,16 +3052,16 @@ void set_stress( long int element, long int gr,
     if ( swit ) pri( "plastic strain increment", inc_epp, MDIM, MDIM );
 
       // plasti kappa
-    if ( materi_plasti_kappa ) {
+    if ( ini.materi_plasti_kappa ) {
       tmp = array_inproduct( inc_epp, inc_epp, MDIM*MDIM );
       new_kappa = old_kappa + sqrt(0.5*tmp);     
       if ( swit ) pri( "new_kappa", new_kappa );
-      if ( hist_consistent_kappa ) hist_unknowns[kap_indx] = new_kappa;
+      if ( hist_consistent_kappa ) hist_unknowns[ini.kap_indx] = new_kappa;
     }
     // materi_plasti_kappa_shear (manual 4.25): the size of the SHEAR
     // plastic strain rate (deviatoric part), independent of the total
     // kappa dof.
-    if ( materi_plasti_kappa_shear ) {
+    if ( ini.materi_plasti_kappa_shear ) {
       double epp_dev2[MDIM*MDIM];
       array_move( inc_epp, epp_dev2, MDIM*MDIM );
       {
@@ -3076,7 +3080,7 @@ void set_stress( long int element, long int gr,
       // cap1 hardening (materi_plasti_cap1_history): see the incremental
       // branch above for the law; pc grows with the converged cap
       // plastic volume strain of this step.
-    if ( materi_plasti_cap1_history ) {
+    if ( ini.materi_plasti_cap1_history ) {
       double cap1_plasti_data[8], ccotphi = 0., deps_p_cv = 0.,
         lambda_star = 0., kappa_star = 0., K_ref = 0., p_ref = 0.,
         m_cap1 = 0.;
@@ -3105,7 +3109,7 @@ void set_stress( long int element, long int gr,
     }
 
       // plasti rho
-    if ( materi_plasti_rho ) {
+    if ( ini.materi_plasti_rho ) {
       array_multiply( inc_epp, inc_rho, 
         plasti_kinematic_hardening, MDIM*MDIM );
       array_add( old_rho, inc_rho, new_rho, MDIM*MDIM );
@@ -3119,7 +3123,7 @@ void set_stress( long int element, long int gr,
       // elastic strain part in elastic-plastic strain part
     array_subtract( inc_ept, inc_epp, inc_epe, MDIM*MDIM );
     array_subtract( new_ept, new_epp, new_epe, MDIM*MDIM );
-    if ( condif_temperature ) {
+    if ( ini.condif_temperature ) {
       array_add( inc_epe, inc_temperature_strain, inc_epe, MDIM*MDIM );
       array_add( new_epe, new_temperature_strain, new_epe, MDIM*MDIM );
     }
@@ -3324,10 +3328,10 @@ void set_stress( long int element, long int gr,
         // 6.799): d stays, no (1-d) scaling, and materi() passes the
         // damaged stress itself (measured on the Professional 02-08-2026:
         // the increments of a gated step are added undamaged).
-      if ( materi_damage && materi_apply_gate_off( MATERI_DAMAGE_APPLY,
+      if ( ini.materi_damage && materi_apply_gate_off( MATERI_DAMAGE_APPLY,
            CONTROL_MATERI_DAMAGE_APPLY ) )
         new_damage = old_damage;
-      else if ( materi_damage ) {
+      else if ( ini.materi_damage ) {
         array_move( new_sig, new_sig_eff, MDIM*MDIM );
         damage( gr, new_epe, new_sig_eff, old_damage, new_damage );
         array_multiply( new_sig_eff, new_sig, 1.-new_damage, MDIM*MDIM );
@@ -3362,7 +3366,7 @@ void set_stress( long int element, long int gr,
       if ( !gate_off &&
            db_get_if_exists( GROUP_MATERI_PLASTI_COORD_LIMIT, gr,
           &limit_gate, ldum ) )
-        if ( coord_ip[ndim-1]>limit_gate ) gate_off = 1;
+        if ( coord_ip[ini.ndim-1]>limit_gate ) gate_off = 1;
       // K13: keep the stress before the direct cut-offs (their plastic
       // strain is C^-1 (sig_before - sig_after), stored after the loop)
       // and the yield value of the direct laws on the final stress
@@ -3413,7 +3417,7 @@ void set_stress( long int element, long int gr,
       }
     }
     array_move( new_sig, test_sig, MDIM*MDIM );
-    if ( materi_plasti_rho ) 
+    if ( ini.materi_plasti_rho ) 
       array_subtract( test_sig, new_rho, test_sig, MDIM*MDIM );
       // plasti_apply / control_plasti_apply -no: no yield test, the
       // elastic trial state is the solution
@@ -3444,8 +3448,8 @@ void set_stress( long int element, long int gr,
         max_plasti_iter = viscoplasti ? max_iter_visco : max_iter_ep;
       }
 
-      if ( materi_plasti_f_nonlocal && viscoplasti &&
-           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
+      if ( ini.materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[ini.fn_indx];
       if ( swit ) {
         pri( "plasti_iter", plasti_iter );
         pri( "plasti_type", -plasti_type );
@@ -3527,8 +3531,8 @@ void set_stress( long int element, long int gr,
       plasti_rule( element, gr, plasti_on_boundary, user_data, hist_unknowns, new_grad_new_unknowns,
         old_hisv, new_hisv, old_epp, inc_epp, inc_ept, GET_YIELD_RULE, plasti_type, 
         test_sig, f, new_f, ddum );
-      if ( materi_plasti_f_nonlocal && viscoplasti &&
-           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[fn_indx];
+      if ( ini.materi_plasti_f_nonlocal && viscoplasti &&
+           nonlocal_law_applies( plasti_type ) ) f = new_unknowns[ini.fn_indx];
       if ( f>DBL_MAX/1.e6 ) {
         pri( "Error detected in plasticity." );
         pri( "Maybe too large time steps. Try smaller time steps." );
@@ -3691,7 +3695,7 @@ void set_stress( long int element, long int gr,
   // The incremental laws (plasti_incr) do not use the loop. The lowest
   // element number is kept: it does not depend on the thread order.
   if ( !plasti_found && !plasti_incremental &&
-       !( materi_plasti_f_nonlocal && viscoplasti ) ) {
+       !( ini.materi_plasti_f_nonlocal && viscoplasti ) ) {
     parallel_sys_lock();
     st.plasti_uncon_pass++;
     if ( st.plasti_uncon_pass==1 || element<st.plasti_uncon_pass_element )
@@ -3806,7 +3810,7 @@ void set_stress( long int element, long int gr,
   // the returned stress, from the step-start history in every iteration
   if ( hs_hist_update ) {
     double hs_p_end = - ( new_sig[0] + new_sig[4] + new_sig[8] ) / 3.;
-    new_unknowns[hshis_indx] = scalar_dmax( old_unknowns[hshis_indx],
+    new_unknowns[ini.hshis_indx] = scalar_dmax( old_unknowns[ini.hshis_indx],
       scalar_dabs(hs_p_end) );
   }
   if ( swit ) {
@@ -3830,6 +3834,7 @@ void stress_umat( long int element, long int gr, long int formulation,
   /* Interface routine to umat routine. */
 
 {
+  auto &ini = tn::current_run().init;
   double stress[MSTRAIN], statev[DATA_ITEM_SIZE], 
    sse[1], spd[1], scd[1], rpl[1], ddsddt[1], drplde[1], drpldt[1], 
    stran[MSTRAIN], dstran[MSTRAIN], time[1], dtime[1], temp[1], dtemp[1], 
@@ -3875,16 +3880,16 @@ void stress_umat( long int element, long int gr, long int formulation,
 
       // real data
 
-    array_move( coord_ip, coords, ndim );
+    array_move( coord_ip, coords, ini.ndim );
 
     noel[0] = element;
 
     db_get( DTIME, 0, dtime, ldum, VERSION_NEW );
     db_get( TIME_CURRENT, 0, time, ldum );
 
-    if ( condif_temperature ) {
-      temp[0] = old_unknowns[temp_indx];
-      dtemp[0] = new_unknowns[temp_indx] - old_unknowns[temp_indx];
+    if ( ini.condif_temperature ) {
+      temp[0] = old_unknowns[ini.temp_indx];
+      dtemp[0] = new_unknowns[ini.temp_indx] - old_unknowns[ini.temp_indx];
     }
     else {
       temp[0] = 0.;
@@ -3892,7 +3897,7 @@ void stress_umat( long int element, long int gr, long int formulation,
     }
 
     nprops[0] = nuser_data;
-    nstatv[0] = materi_history_variables;
+    nstatv[0] = ini.materi_history_variables;
     ndi[0] = 3;
     nshr[0] = 3;
     ntens[0] = 6;

@@ -109,6 +109,7 @@ static long int calcul_phreatic_coord( long int inod, double coord[],
 void calculate( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.calcul;
   long int idim=0, jdim=0, indx=0, length=0, length_result=0,
     icalcul=0, nmat=0, unknown=0, max_type_post=0, ipost=0, itype=0, 
@@ -154,7 +155,7 @@ void calculate( void )
         name_without_extension.c_str() );
       post_calcul_scal_vec_mat.push_back( scal_vec_mat );
       post_calcul_unknown_operat.push_back( unknown );
-      post_calcul_unknown_operat.push_back( calcul_operat );
+      post_calcul_unknown_operat.push_back( ini.calcul_operat );
     };
 
       // post_calcul_multiply / post_calcul_limit: one factor / one
@@ -187,73 +188,73 @@ void calculate( void )
       st.calcul_modify_upper = has_limit ? limit_value[icalcul*2+1] : 0.;
       st.calcul_modify_absolute = ( absolute_switch==-YES );
       unknown = calcul[icalcul*2+0];
-      calcul_matrix = calcul_vector = calcul_ecomplex = 0;
+      ini.calcul_matrix = ini.calcul_vector = ini.calcul_ecomplex = 0;
       if       ( unknown==-CONDIF_TEMPERATURE ) {
-        calcul_scalar_indx = temp_indx;
+        ini.calcul_scalar_indx = ini.temp_indx;
         unknown_name = "temp";
       }      
       else if ( unknown==-GROUNDFLOW_PRESSURE ) {
-        calcul_scalar_indx = pres_indx;
+        ini.calcul_scalar_indx = ini.pres_indx;
         unknown_name = "pres";
       }      
       else if ( unknown==-MATERI_STRESS ) {
-        calcul_matrix = 1;
-        calcul_mat_indx = stres_indx;
+        ini.calcul_matrix = 1;
+        ini.calcul_mat_indx = ini.stres_indx;
         unknown_name = "sig";
       }
       else if ( unknown==-MATERI_STRAIN_ELASTI ) {
-        calcul_matrix = 1;
-        calcul_mat_indx = epe_indx;
+        ini.calcul_matrix = 1;
+        ini.calcul_mat_indx = ini.epe_indx;
         unknown_name = "epe";
       }
       else if ( unknown==-MATERI_STRAIN_PLASTI ) {
-        calcul_matrix = 1;
-        calcul_mat_indx = epp_indx;
+        ini.calcul_matrix = 1;
+        ini.calcul_mat_indx = ini.epp_indx;
         unknown_name = "epp";
       }
       else if ( unknown==-MATERI_STRAIN_TOTAL ) {
-        calcul_matrix = 1;
-        calcul_mat_indx = ept_indx;
+        ini.calcul_matrix = 1;
+        ini.calcul_mat_indx = ini.ept_indx;
         unknown_name = "ept";
       }
       else if ( unknown==-MATERI_VELOCITY ) {
-        calcul_vector = 1;
-        calcul_vec_indx = vel_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.vel_indx;
         unknown_name = "vel";
       }
       else if ( unknown==-MATERI_DISPLACEMENT ) {
-        calcul_vector = 1;
-        calcul_vec_indx = dis_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.dis_indx;
         unknown_name = "dis";
       }
       else if ( unknown==-MAXWELL_ECOMPLEX ) {
-        calcul_ecomplex = 1;
+        ini.calcul_ecomplex = 1;
         unknown_name = "ec";
       }
       else if ( unknown==-MAXWELL_E ) {
-        calcul_vector = 1;
-        calcul_vec_indx = maxe_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.maxe_indx;
         unknown_name = "e";
       }
       else if ( unknown==-MAXWELL_EI ) {
-        calcul_vector = 1;
-        calcul_vec_indx = maxei_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.maxei_indx;
         unknown_name = "ei";
       }
       else if ( unknown==-MAXWELL_ER ) {
-        calcul_vector = 1;
-        calcul_vec_indx = maxer_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.maxer_indx;
         unknown_name = "er";
       }
       else if ( unknown==-MAXWELL_FE ) {
-        calcul_vector = 1;
-        calcul_vec_indx = maxfe_indx;
+        ini.calcul_vector = 1;
+        ini.calcul_vec_indx = ini.maxfe_indx;
         unknown_name = "fe";
       }
       else {
         db_error( POST_CALCUL, 0 );
       }
-      calcul_operat = calcul[icalcul*2+1];
+      ini.calcul_operat = calcul[icalcul*2+1];
 
       // post_calcul -materi_stress -force (manual Professional 6.913):
       // the family is NODAL. A POST_POINT_DOF gets the nodal results
@@ -263,7 +264,7 @@ void calculate( void )
       // rejected (not measured). The configuration records are validated
       // once per record (calcul_force.cc).
       long int calcul_force = ( unknown==-MATERI_STRESS &&
-        labs(calcul_operat)==FORCE );
+        labs(ini.calcul_operat)==FORCE );
       if ( calcul_force ) {
         for ( itype=0; itype<NTYPE; itype++ ) {
           if ( type_post_dof[itype]==POST_POINT_DOF ) continue;
@@ -282,8 +283,8 @@ void calculate( void )
         post_calcul_materi_stress_force_validate();
       }
 
-      if ( calcul_matrix ) {
-        if ( dof_amount[calcul_mat_indx]==MDIM*MDIM ) {
+      if ( ini.calcul_matrix ) {
+        if ( dof_amount[ini.calcul_mat_indx]==MDIM*MDIM ) {
           pri( "Error: POST_CALCUL is not available for non-symmetric matrices" );
           tn::fatal(TN_EXIT_STATUS);
         }
@@ -312,7 +313,7 @@ void calculate( void )
         for ( ipost=0; ipost<=max_type_post; ipost++ ) {
           if ( db_active_index( type_post_dof[itype], ipost, VERSION_NORMAL ) ) {
             post_dof = db_dbl( type_post_dof[itype], ipost, VERSION_NORMAL );
-            if ( groundflow_pressure ) {
+            if ( ini.groundflow_pressure ) {
               if ( type_post_dof[itype]==POST_POINT_DOF )
                 coord = db_dbl( POST_POINT, ipost, VERSION_NORMAL );
               else {
@@ -329,27 +330,27 @@ void calculate( void )
             }
             else
               coord = ddum;
-            if      ( calcul_ecomplex ) {
-              array_move( post_dof, unknown_values, nuknwn );
+            if      ( ini.calcul_ecomplex ) {
+              array_move( post_dof, unknown_values, ini.nuknwn );
             }
-            else if ( calcul_matrix ) {
+            else if ( ini.calcul_matrix ) {
               for ( idim=0; idim<MDIM; idim++ ) {
                 for ( jdim=0; jdim<MDIM; jdim++ ) {
                   indx = idim*MDIM + jdim;
                   unknown_values[indx] = 
-                    post_dof[calcul_mat_indx+stress_indx(idim,jdim)*nder];
+                    post_dof[ini.calcul_mat_indx+stress_indx(idim,jdim)*ini.nder];
                 }
               }
             }
-            else if ( calcul_vector ) {
-              for ( idim=0; idim<ndim; idim++ ) {
+            else if ( ini.calcul_vector ) {
+              for ( idim=0; idim<ini.ndim; idim++ ) {
                 indx = idim;
-                unknown_values[indx] = post_dof[calcul_vec_indx+idim*nder];
+                unknown_values[indx] = post_dof[ini.calcul_vec_indx+idim*ini.nder];
               }
             }
             else
-              unknown_values[0] = ( calcul_scalar_indx>=0 ?
-                post_dof[calcul_scalar_indx] : 0. );
+              unknown_values[0] = ( ini.calcul_scalar_indx>=0 ?
+                post_dof[ini.calcul_scalar_indx] : 0. );
             if ( calcul_force ) {
               // interpolate the -force items this record just stored in
               // NODE_DOF_CALCUL (its last nitems values; already
@@ -391,29 +392,29 @@ void calculate( void )
       // va0_ept, ve0x_sig, s_sig, sd_ept) as the post_calcul_label of the
       // Professional 02-08-2026 (probes k12; owner 2026-11-25: naming
       // follows the Professional, K12; before: aept, va0sig, ...)
-      if      ( labs(calcul_operat)==ABSOL ) {
+      if      ( labs(ini.calcul_operat)==ABSOL ) {
         outname = "abs_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }            
-      else if ( labs(calcul_operat)==AVERAGE ) {
+      else if ( labs(ini.calcul_operat)==AVERAGE ) {
         outname = "a_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( labs(calcul_operat)==NEGATIVE ) {
+      else if ( labs(ini.calcul_operat)==NEGATIVE ) {
         outname = "n_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( labs(calcul_operat)==POSITIVE ) {
+      else if ( labs(ini.calcul_operat)==POSITIVE ) {
         outname = "p_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( labs(calcul_operat)==PRIVAL ) {
+      else if ( labs(ini.calcul_operat)==PRIVAL ) {
         for ( idim=0; idim<MDIM; idim++ ) {
           outname = "va" + tn::legacy_long_to_a( idim ) + "_" + unknown_name;
           calcul_add_item( outname, outname, -SCALAR );
         }
       }
-      else if ( labs(calcul_operat)==PRIVEC ) {
+      else if ( labs(ini.calcul_operat)==PRIVEC ) {
         for ( idim=0; idim<MDIM; idim++ ) {
           str = "ve" + tn::legacy_long_to_a( idim );
           for ( jdim=0; jdim<MDIM; jdim++ ) {
@@ -427,24 +428,24 @@ void calculate( void )
           }
         }
       }
-      else if ( labs(calcul_operat)==SIZETOT ) {
+      else if ( labs(ini.calcul_operat)==SIZETOT ) {
         outname = "s_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( labs(calcul_operat)==SIZEDEV ) {
+      else if ( labs(ini.calcul_operat)==SIZEDEV ) {
         outname = "sd_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
 	  }
-      else if ( labs(calcul_operat)==MISES ) {
+      else if ( labs(ini.calcul_operat)==MISES ) {
 		  outname = "mises-" + unknown_name;
 		  calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==PHIMOB ) {
+      else if ( unknown==-MATERI_STRESS && labs(ini.calcul_operat)==PHIMOB ) {
         outname = "pm" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
-      else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==TOTAL &&
-                groundflow_pressure ) {
+      else if ( unknown==-MATERI_STRESS && labs(ini.calcul_operat)==TOTAL &&
+                ini.groundflow_pressure ) {
         str = "to";
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=idim; jdim<MDIM; jdim++ ) {
@@ -461,28 +462,28 @@ void calculate( void )
           }
         }
       }
-      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==TOTAL &&
-                ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
+      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(ini.calcul_operat)==TOTAL &&
+                ( ini.groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // manual Professional 6.913 area: the item label is -to_pres
         // (post_calcul_label -to_pres in the .dbs of the Professional)
         outname = "to_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }             
-      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==STATIC &&
-                ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
+      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(ini.calcul_operat)==STATIC &&
+                ( ini.groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -st_pres (Professional post_calcul_label naming)
         outname = "st_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }                
-      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==DYNAMIC &&
-                ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
+      else if ( unknown==-GROUNDFLOW_PRESSURE && labs(ini.calcul_operat)==DYNAMIC &&
+                ( ini.groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -dy_pres (Professional post_calcul_label naming)
         outname = "dy_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );           
       }
-      else if ( unknown==-MATERI_STRESS && groundflow_pressure &&
-                ( labs(calcul_operat)==SAFETY_PIPING ||
-                  labs(calcul_operat)==SAFETY_LIFTING ) ) {
+      else if ( unknown==-MATERI_STRESS && ini.groundflow_pressure &&
+                ( labs(ini.calcul_operat)==SAFETY_PIPING ||
+                  labs(ini.calcul_operat)==SAFETY_LIFTING ) ) {
         // post_calcul -materi_stress -safety_piping/-safety_lifting
         // (manual Professional 6.919): hydraulic piping/lifting safety
         // factors. The generated item names follow the
@@ -497,7 +498,7 @@ void calculate( void )
         db( POST_CALCUL_SAFETY_METHOD, 0, &safety_method, sm_ddum,
           sm_ldum, VERSION_NORMAL, GET_IF_EXISTS );
         std::string safety_stem =
-          ( labs(calcul_operat)==SAFETY_PIPING ) ?
+          ( labs(ini.calcul_operat)==SAFETY_PIPING ) ?
           "safety_piping" : "safety_lifting";
         if ( safety_method==-PRIVAL ) {
           for ( idim=0; idim<MDIM; idim++ ) {
@@ -518,8 +519,8 @@ void calculate( void )
         }
       }
       else if ( unknown==-MATERI_STRESS &&
-                ( labs(calcul_operat)==YOUNG_APPARENT ||
-                  labs(calcul_operat)==POISSON_APPARENT ) ) {
+                ( labs(ini.calcul_operat)==YOUNG_APPARENT ||
+                  labs(ini.calcul_operat)==POISSON_APPARENT ) ) {
         // post_calcul -materi_stress -young_apparent/-poisson_apparent
         // (manual Professional 6.903): apparent Young modulus and
         // Poisson ratio from the INCREMENTAL strains and INCREMENTAL
@@ -529,12 +530,12 @@ void calculate( void )
         // on ground17). The value itself is computed in
         // calculate_operat() from the node dofs and the internal
         // node_dof_previous_step snapshot.
-        calcul_add_item( ( labs(calcul_operat)==YOUNG_APPARENT ) ?
+        calcul_add_item( ( labs(ini.calcul_operat)==YOUNG_APPARENT ) ?
           "young_apparent" : "poisson_apparent",
-          ( labs(calcul_operat)==YOUNG_APPARENT ) ?
+          ( labs(ini.calcul_operat)==YOUNG_APPARENT ) ?
           "young_apparent" : "poisson_apparent", -SCALAR );
       }
-      else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==K0 ) {
+      else if ( unknown==-MATERI_STRESS && labs(ini.calcul_operat)==K0 ) {
         // post_calcul -materi_stress -k0 (manual Professional 6.901):
         // the ratio of the average horizontal stress over the vertical
         // one (the earth-pressure coefficient at rest of the resolved
@@ -542,7 +543,7 @@ void calculate( void )
         // of the Professional is "-k0_sig" (measured on k0.dat).
         calcul_add_item( "k0_sig", "k0_sig", -SCALAR );
       }
-      else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==FORCE ) {
+      else if ( unknown==-MATERI_STRESS && labs(ini.calcul_operat)==FORCE ) {
         long int iforce=0, icomp=0, nforce_stems=0, nforce_comp=0;
         std::string force_stem, force_comp;
         // post_calcul -materi_stress -force (manual Professional 6.913):
@@ -557,18 +558,18 @@ void calculate( void )
         // -VECTOR marks group the item with its ndim component siblings
         // (print_vt.cc advances nval=MDIM for -VECTOR entries). Both
         // layouts fit in MCALCUL_ITEM (9 and 16 values).
-        if ( ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
+        if ( ini.ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
         else           { nforce_stems = 4; nforce_comp = 4; }
         for ( iforce=0; iforce<nforce_stems; iforce++ ) {
           if      ( iforce==0 ) force_stem = "nor";
           else if ( iforce==1 ) force_stem = "she";
-          else if ( ndim==2 )   force_stem = "mom";
+          else if ( ini.ndim==2 )   force_stem = "mom";
           else if ( iforce==2 ) force_stem = "mom1";
           else                  force_stem = "mom2";
           for ( icomp=0; icomp<nforce_comp; icomp++ ) {
             if      ( icomp==0 ) force_comp = "x";
             else if ( icomp==1 ) force_comp = "y";
-            else if ( ndim==2 )  force_comp = "s";
+            else if ( ini.ndim==2 )  force_comp = "s";
             else if ( icomp==2 ) force_comp = "z";
             else                 force_comp = "s";
             outname = force_stem + force_comp + "_" + unknown_name;
@@ -596,6 +597,7 @@ void calculate( void )
 void parallel_calcul_node( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, idim=0, jdim=0, inod=0, max_node=0,
     length_result=0, indx=0, iloop=0, nloop=0, ithread=0,
     *next_of_loop=NULL;
@@ -613,26 +615,26 @@ void parallel_calcul_node( void )
       else if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) ) {
         coord = db_dbl( NODE, inod, VERSION_NORMAL );
         node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-        if ( calcul_ecomplex )
-          array_move( node_dof, unknown_values, nuknwn );
-        else if ( calcul_matrix ) {
+        if ( ini.calcul_ecomplex )
+          array_move( node_dof, unknown_values, ini.nuknwn );
+        else if ( ini.calcul_matrix ) {
           for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=0; jdim<MDIM; jdim++ ) {
               indx = idim*MDIM + jdim;
               unknown_values[indx] = 
-                node_dof[calcul_mat_indx+stress_indx(idim,jdim)*nder];
+                node_dof[ini.calcul_mat_indx+stress_indx(idim,jdim)*ini.nder];
             }
           }
         }
-        else if ( calcul_vector ) {
-          for ( idim=0; idim<ndim; idim++ ) {
+        else if ( ini.calcul_vector ) {
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             indx = idim;
-            unknown_values[indx] = node_dof[calcul_vec_indx+idim*nder];
+            unknown_values[indx] = node_dof[ini.calcul_vec_indx+idim*ini.nder];
           }
         }
         else
-           unknown_values[0] = ( calcul_scalar_indx>=0 ?
-             node_dof[calcul_scalar_indx] : 0. );
+           unknown_values[0] = ( ini.calcul_scalar_indx>=0 ?
+             node_dof[ini.calcul_scalar_indx] : 0. );
         calculate_operat( unknown_values, inod, coord, node_dof, result, length_result );
         calculate_modify( result, length_result );
         std::vector<double> dof_calcul =
@@ -656,6 +658,7 @@ void calculate_operat( double unknown_values[], long int inod,
   double coord[], double dof[], double result[], long int &length_result )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int idim=0, jdim=0, indx=0, n=0, ldum=0, idum[1];
   double average=0., phim=0., d__1=0., d__2=0., tmax=0., tmin=0., 
@@ -664,15 +667,15 @@ void calculate_operat( double unknown_values[], long int inod,
     prival[MDIM], privec[MDIM*MDIM], tmp_mat[MDIM*MDIM], tmp_mat2[MDIM*MDIM],
     dev_mat[MDIM*MDIM], workval[MDIM], workvec[MDIM*MDIM];
 
-  if ( calcul_matrix )
+  if ( ini.calcul_matrix )
     average = ( unknown_values[0] + unknown_values[4] + 
       unknown_values[8] ) / 3.;
-  else if ( calcul_vector ) {
-    for ( idim=0; idim<ndim; idim++ )
-      average += unknown_values[idim] / ( (double) ndim );
+  else if ( ini.calcul_vector ) {
+    for ( idim=0; idim<ini.ndim; idim++ )
+      average += unknown_values[idim] / ( (double) ini.ndim );
   }
 
-  if ( calcul_matrix ) {
+  if ( ini.calcul_matrix ) {
     array_move( unknown_values, tmp_mat, MDIM*MDIM );
     matrix_jacobi( tmp_mat, MDIM, workval, tmp_mat2, idum );
       // matrix_jacobi returns the eigenvectors as COLUMNS, sort() moves
@@ -692,25 +695,25 @@ void calculate_operat( double unknown_values[], long int inod,
     }
   }
   
-  if      ( calcul_ecomplex ) {
+  if      ( ini.calcul_ecomplex ) {
     result[0] = 0.;
     for ( idim=0; idim<MDIM; idim++ ) {
-      result[0] += scalar_square(unknown_values[maxer_indx+idim*nder]) + 
-                   scalar_square(unknown_values[maxei_indx+idim*nder] );
+      result[0] += scalar_square(unknown_values[ini.maxer_indx+idim*ini.nder]) + 
+                   scalar_square(unknown_values[ini.maxei_indx+idim*ini.nder] );
     }
     result[0] = sqrt( result[0] );
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==ABSOL ) {
+  else if ( labs(ini.calcul_operat)==ABSOL ) {
     result[0] = scalar_dabs( unknown_values[0] );
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==AVERAGE ) {
+  else if ( labs(ini.calcul_operat)==AVERAGE ) {
     result[0] = average;
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==NEGATIVE ) {
-    if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==NEGATIVE ) {
+    if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
     result[0] = 0.;
     for ( idim=0; idim<MDIM; idim++ ) {
       if ( prival[idim]<0. ) {
@@ -721,8 +724,8 @@ void calculate_operat( double unknown_values[], long int inod,
     if ( n>0 ) result[0] = result[0] / n;
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==POSITIVE ) {
-    if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==POSITIVE ) {
+    if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
     result[0] = 0.;
     for ( idim=0; idim<MDIM; idim++ ) {
       if ( prival[idim]>0. ) {
@@ -733,13 +736,13 @@ void calculate_operat( double unknown_values[], long int inod,
     if ( n>0 ) result[0] = result[0] / n;
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==PRIVAL ) {
-    if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==PRIVAL ) {
+    if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
     array_move( prival, result, MDIM );
     length_result = MDIM;
   }
-  else if ( labs(calcul_operat)==PRIVEC ) {
-    if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==PRIVEC ) {
+    if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
     for ( idim=0; idim<MDIM; idim++ ) {
       indx = idim * MDIM;
       array_normalize( &privec[indx], MDIM );
@@ -747,20 +750,20 @@ void calculate_operat( double unknown_values[], long int inod,
     }
     length_result = MDIM * MDIM;
   }
-  else if ( labs(calcul_operat)==SIZETOT ) {
+  else if ( labs(ini.calcul_operat)==SIZETOT ) {
       // sqrt(Aij Aij) / sqrt(Ai Ai) (manual Professional "post_calcul",
       // = Professional 02-08-2026 calcul1: strain 1 -> 1); the factor 0.5
       // used before gave 1/sqrt(2) of it.
-    if ( calcul_matrix )
+    if ( ini.calcul_matrix )
       result[0] = sqrt( array_inproduct( unknown_values, 
         unknown_values, MDIM*MDIM ) );
     else
       result[0] = sqrt( array_inproduct( unknown_values, 
-        unknown_values, ndim ) );
+        unknown_values, ini.ndim ) );
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==SIZEDEV ) {
-    if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==SIZEDEV ) {
+    if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
     for ( idim=0; idim<MDIM; idim++ ) {
       for ( jdim=0; jdim<MDIM; jdim++ ) {
         indx = idim*MDIM + jdim;
@@ -774,8 +777,8 @@ void calculate_operat( double unknown_values[], long int inod,
       dev_mat, MDIM*MDIM ) );
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==MISES ) {
-	  if ( !calcul_matrix ) db_error( POST_CALCUL, 0 );
+  else if ( labs(ini.calcul_operat)==MISES ) {
+	  if ( !ini.calcul_matrix ) db_error( POST_CALCUL, 0 );
 	  for ( idim=0; idim<MDIM; idim++ ) {
 		  for ( jdim=0; jdim<MDIM; jdim++ ) {
 			  indx = idim*MDIM + jdim;
@@ -787,7 +790,7 @@ void calculate_operat( double unknown_values[], long int inod,
 											  dev_mat, MDIM*MDIM ) );
 	  length_result = 1;
   }
-  else if ( labs(calcul_operat)==PHIMOB ) {
+  else if ( labs(ini.calcul_operat)==PHIMOB ) {
     matrix_eigenvalues( unknown_values, prival );
     d__1 = scalar_dabs(prival[0]), 
     d__2 = scalar_dabs(prival[1]), 
@@ -818,14 +821,14 @@ void calculate_operat( double unknown_values[], long int inod,
     result[0] = phim * 360. / ( 2.*PIRAD );
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==TOTAL ) {
+  else if ( labs(ini.calcul_operat)==TOTAL ) {
     groundflow_phreatic_coord( inod, coord, dof, total_pres,
        static_pres, location, NULL );
     pres = total_pres;
     // node_total_pressure: user override of the calculated total pressure
     // (manual Professional 6.898)
     db_get_if_exists( NODE_TOTAL_PRESSURE, inod, &pres, ldum );
-    if ( calcul_matrix ) {
+    if ( ini.calcul_matrix ) {
       result[0] = unknown_values[0] + pres;
       result[1] = unknown_values[1];
       result[2] = unknown_values[2];
@@ -839,7 +842,7 @@ void calculate_operat( double unknown_values[], long int inod,
       length_result = 1;                 
     }
   }                        
-  else if ( labs(calcul_operat)==STATIC ) {
+  else if ( labs(ini.calcul_operat)==STATIC ) {
     pres = 0.;
     if ( calcul_phreatic_coord( inod, coord, dof, total_pres,
         static_pres, location ) )
@@ -849,7 +852,7 @@ void calculate_operat( double unknown_values[], long int inod,
     result[0] = pres;
     length_result = 1;
   }
-  else if ( labs(calcul_operat)==DYNAMIC ) {
+  else if ( labs(ini.calcul_operat)==DYNAMIC ) {
     // without a level the static pressure is 0, so the dynamic pressure
     // is the total one (GNU extension: the Professional 02-08-2026 stops
     // with "STATIC_PRESSURE cannot be calculated without a
@@ -859,15 +862,15 @@ void calculate_operat( double unknown_values[], long int inod,
         static_pres, location ) )
       pres = total_pres - static_pres;
     else
-      pres = ( groundflow_pressure ? total_pres : 0. );
+      pres = ( ini.groundflow_pressure ? total_pres : 0. );
     // node_dynamic_pressure: user override (manual Professional 6.886)
     db_get_if_exists( NODE_DYNAMIC_PRESSURE, inod, &pres, ldum );
     result[0] = pres;
     length_result = 1;
   }
-  else if ( groundflow_pressure && calcul_matrix &&
-            ( labs(calcul_operat)==SAFETY_PIPING ||
-              labs(calcul_operat)==SAFETY_LIFTING ) ) {
+  else if ( ini.groundflow_pressure && ini.calcul_matrix &&
+            ( labs(ini.calcul_operat)==SAFETY_PIPING ||
+              labs(ini.calcul_operat)==SAFETY_LIFTING ) ) {
     // post_calcul -materi_stress -safety_piping/-safety_lifting
     // (manual Professional 6.919): hydraulic safety factors
     //   safety_piping  = (sigma_i + p_dynamic)/p_dynamic
@@ -897,7 +900,7 @@ void calculate_operat( double unknown_values[], long int inod,
       VERSION_NORMAL, GET_IF_EXISTS );
     calcul_phreatic_coord( inod, coord, dof, total_pres,
       static_pres, location );
-    if ( labs(calcul_operat)==SAFETY_PIPING )
+    if ( labs(ini.calcul_operat)==SAFETY_PIPING )
       p_div = total_pres - static_pres;   // p_dynamic
     else
       p_div = total_pres;                  // p_total
@@ -907,7 +910,7 @@ void calculate_operat( double unknown_values[], long int inod,
     for ( ipipe=0; ipipe<nres; ipipe++ ) {
       if ( safety_method==-VERTICAL ) {
         // vertical normal stress: 1D sigma_xx, 2D sigma_yy, 3D sigma_zz
-        indx = (ndim-1)*MDIM + (ndim-1);
+        indx = (ini.ndim-1)*MDIM + (ini.ndim-1);
         safety_pipe = unknown_values[indx];
       }
       else if ( safety_method==-PRIVAL ) {
@@ -931,7 +934,7 @@ void calculate_operat( double unknown_values[], long int inod,
     }
     length_result = nres;
   }
-  else if ( labs(calcul_operat)==FORCE ) {
+  else if ( labs(ini.calcul_operat)==FORCE ) {
     // post_calcul -materi_stress -force (manual Professional 6.913):
     // per-node normal/shear force and moment(s); the values come from
     // the stub in calcul_force.cc (lot 1: zero-filled layout, the
@@ -939,8 +942,8 @@ void calculate_operat( double unknown_values[], long int inod,
     post_calcul_materi_stress_force( unknown_values, inod, coord, dof,
       result, length_result );
   }
-  else if ( labs(calcul_operat)==YOUNG_APPARENT ||
-            labs(calcul_operat)==POISSON_APPARENT ) {
+  else if ( labs(ini.calcul_operat)==YOUNG_APPARENT ||
+            labs(ini.calcul_operat)==POISSON_APPARENT ) {
     // post_calcul -materi_stress -young_apparent/-poisson_apparent
     // (manual Professional 6.903): apparent Young modulus and Poisson
     // ratio determined from the INCREMENTAL strains and INCREMENTAL
@@ -952,14 +955,14 @@ void calculate_operat( double unknown_values[], long int inod,
     // and deviatoric parts; E = 9KG/(3K+G), nu = (3K-2G)/(2(3K+G)).
     // Verified against the Professional .dbs of ground17 (E = 1e7,
     // nu = 0 EXACT from the incremental uniaxial compression).
-    if ( calcul_matrix ) {
+    if ( ini.calcul_matrix ) {
       double d_sig[MDIM*MDIM], d_ept[MDIM*MDIM];
       double d_p=0., d_vol=0.;
       double dev_s[MDIM*MDIM], dev_e[MDIM*MDIM];
       double q=0., e_q=0., K_app=0., G_app=0.;
       long int have_prev=0, prev_idum[1], prev_len=0;
       double prev_dof[MUKNWN];
-      long int ept_present = ( ept_indx>=0 );
+      long int ept_present = ( ini.ept_indx>=0 );
       array_set( d_sig, 0., MDIM*MDIM );
       array_set( d_ept, 0., MDIM*MDIM );
       // post_calcul_apparent_total -yes (6.903): the total strains and
@@ -982,9 +985,9 @@ void calculate_operat( double unknown_values[], long int inod,
             indx = idim*MDIM + jdim;
             long int sidx = stress_indx(idim,jdim);
             d_sig[indx] = unknown_values[indx] -
-              prev_dof[stres_indx + sidx*nder];
-            d_ept[indx] = dof[ept_indx + sidx*nder] -
-              prev_dof[ept_indx + sidx*nder];
+              prev_dof[ini.stres_indx + sidx*ini.nder];
+            d_ept[indx] = dof[ini.ept_indx + sidx*ini.nder] -
+              prev_dof[ini.ept_indx + sidx*ini.nder];
           }
         }
         d_p = ( d_sig[0] + d_sig[4] + d_sig[8] ) / 3.;
@@ -1010,7 +1013,7 @@ void calculate_operat( double unknown_values[], long int inod,
         if ( K_app==0. || G_app==0. ) {
           result[0] = 0.;
         }
-        else if ( labs(calcul_operat)==YOUNG_APPARENT ) {
+        else if ( labs(ini.calcul_operat)==YOUNG_APPARENT ) {
           // E = 9KG/(3K+G)
           result[0] = 9.*K_app*G_app/( 3.*K_app + G_app );
         }
@@ -1028,19 +1031,19 @@ void calculate_operat( double unknown_values[], long int inod,
     else
       db_error( POST_CALCUL, 0 );
   }
-  else if ( labs(calcul_operat)==K0 ) {
+  else if ( labs(ini.calcul_operat)==K0 ) {
     // post_calcul -materi_stress -k0 (manual Professional 6.901): the
     // ratio of the average horizontal stress over the vertical one,
     // 0.5*(sigxx+sigzz)/sigyy in 2D and 0.5*(sigxx+sigyy)/sigzz in 3D.
     // Verified against the Professional .dbs of k0.dat (0.1111111111 =
     // nu/(1-nu) of the laterally confined column at every node).
-    if ( calcul_matrix ) {
+    if ( ini.calcul_matrix ) {
       double sig_h = 0., sig_v = 0.;
-      if ( ndim==2 ) {
+      if ( ini.ndim==2 ) {
         sig_h = 0.5 * ( unknown_values[0] + unknown_values[8] );
         sig_v = unknown_values[4];
       }
-      else if ( ndim==3 ) {
+      else if ( ini.ndim==3 ) {
         sig_h = 0.5 * ( unknown_values[0] + unknown_values[4] );
         sig_v = unknown_values[8];
       }

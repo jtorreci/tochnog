@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void condif( long int element, long int gr, long int nnol, double h[],
   double coord_ip[], double volume, double new_unknowns[],
@@ -26,6 +27,7 @@ void condif( long int element, long int gr, long int nnol, double h[],
   double element_residue[] )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int swit=0, inol=0, ipuknwn=0, indx=0, ldum=0;
   double condif_absorption=0.;
@@ -43,20 +45,20 @@ void condif( long int element, long int gr, long int nnol, double h[],
       // other element keeps h.
     for ( inol=0; inol<nnol; inol++ ) {
       double h_lump = lumped_hrz_active ? lumped_hrz_weight[inol] : h[inol];
-      ipuknwn = temp_indx/nder;
-      indx = inol*npuknwn + ipuknwn;
+      ipuknwn = ini.temp_indx/ini.nder;
+      indx = inol*ini.npuknwn + ipuknwn;
       element_rhside[indx] -= volume * h_lump * condif_absorption *
-        new_unknowns[temp_indx];
-      if ( residue ) element_residue[indx] -= h_lump * condif_absorption *
-        new_unknowns[temp_indx];
+        new_unknowns[ini.temp_indx];
+      if ( ini.residue ) element_residue[indx] -= h_lump * condif_absorption *
+        new_unknowns[ini.temp_indx];
       element_lhside[indx] += volume * h_lump * condif_absorption;
-      element_matrix[indx*nnol*npuknwn+indx] +=
+      element_matrix[indx*nnol*ini.npuknwn+indx] +=
         volume * h_lump * condif_absorption;
     }
     if ( swit ) {
-      pri( "element_lhside", element_lhside, nnol, npuknwn );
-      pri( "element_rhside", element_rhside, nnol, npuknwn );
-      if ( residue ) pri( "element_residue", element_residue, nnol, npuknwn );
+      pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+      pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
+      if ( ini.residue ) pri( "element_residue", element_residue, nnol, ini.npuknwn );
       pri( "Out routine CONDIF" );
     }
   }
@@ -162,7 +164,7 @@ void condif( long int element, long int gr, long int nnol, double h[],
           load = 1.;
 
         // spatial factor at the integration point
-        for ( i=0; i<ndim; i++ ) coord[i] = coord_ip[i];
+        for ( i=0; i<ini.ndim; i++ ) coord[i] = coord_ip[i];
         force_factor( CONDIF_HEAT_VOLUME_FACTOR, iheat, coord, factor );
 
         if ( swit ) {
@@ -172,8 +174,8 @@ void condif( long int element, long int gr, long int nnol, double h[],
         }
 
         for ( inol=0; inol<nnol; inol++ ) {
-          ipuknwn = temp_indx/nder;
-          indx = inol*npuknwn + ipuknwn;
+          ipuknwn = ini.temp_indx/ini.nder;
+          indx = inol*ini.npuknwn + ipuknwn;
           element_rhside[indx] +=
             volume * h[inol] * heat * load * factor;
         }

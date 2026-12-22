@@ -19,12 +19,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_DELETE_FACTOR 1.e-6
 
 void failure( double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, any_element_deleted=0, length=0, 
     inol=0, idim=0, jdim=0, indx=0, nnol=0, inod=0, swit=0, swit_element=0, 
     element_group=0, max_dependency_item=0, any_failure=0, idep=0, 
@@ -34,7 +36,7 @@ void failure( double time_current )
     strain[MDIM*MDIM], workval[MDIM], workvec[MDIM*MDIM],
     average_node_dof[MUKNWN], *node_dof=NULL;
 
-  if ( materi_strain_plasti || materi_strain_total || materi_damage || materi_void_fraction ) {
+  if ( ini.materi_strain_plasti || ini.materi_strain_total || ini.materi_damage || ini.materi_void_fraction ) {
     
     if ( db_partialname_any("group_materi_failure") ) any_failure = 1;
 
@@ -73,13 +75,13 @@ void failure( double time_current )
           swit_element = swit; swit = swit && set_swit(element,-1,"");
           db_get( ELEMENT, element, el, length );
           nnol = length - 1; array_move( &el[1], nodes, nnol );
-          array_set( average_node_dof, 0., nuknwn );
+          array_set( average_node_dof, 0., ini.nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
             node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-            array_add( average_node_dof, node_dof, average_node_dof, nuknwn );
+            array_add( average_node_dof, node_dof, average_node_dof, ini.nuknwn );
           }
-          array_multiply( average_node_dof, average_node_dof, 1./((double)nnol), nuknwn );
+          array_multiply( average_node_dof, average_node_dof, 1./((double)nnol), ini.nuknwn );
           if ( db_active_index( ELEMENT_GROUP, element, VERSION_NORMAL ) )
             db_get( ELEMENT_GROUP, element, &element_group, ldum );
           else
@@ -87,22 +89,22 @@ void failure( double time_current )
           if ( get_group_data( GROUP_MATERI_FAILURE_PLASTI_KAPPA, 
               element_group, element,
               average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
-            tmp = scalar_dabs( average_node_dof[kap_indx] );
+            tmp = scalar_dabs( average_node_dof[ini.kap_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_DAMAGE, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
-            tmp = scalar_dabs( average_node_dof[dam_indx] );
+            tmp = scalar_dabs( average_node_dof[ini.dam_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_VOIDFRACTION, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
-            tmp = scalar_dabs( average_node_dof[void_indx] );
+            tmp = scalar_dabs( average_node_dof[ini.void_indx] );
           }
           if ( get_group_data( GROUP_MATERI_FAILURE_CRUCHING, element_group, 
               element, average_node_dof, dval, ldum, GET_IF_EXISTS ) ) {
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=0; jdim<MDIM; jdim++ ) {
                 indx = idim*MDIM + jdim;
-                strain[indx] = average_node_dof[ept_indx+stress_indx(idim,jdim)*nder];
+                strain[indx] = average_node_dof[ini.ept_indx+stress_indx(idim,jdim)*ini.nder];
               }
             }
             matrix_jacobi( strain, MDIM, workval, workvec, idum );
@@ -115,7 +117,7 @@ void failure( double time_current )
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=0; jdim<MDIM; jdim++ ) {
                 indx = idim*MDIM + jdim;
-                strain[indx] = average_node_dof[ept_indx+stress_indx(idim,jdim)*nder];
+                strain[indx] = average_node_dof[ini.ept_indx+stress_indx(idim,jdim)*ini.nder];
               }
             }
             matrix_jacobi( strain, MDIM, workval, workvec, idum );

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void slide_spring( long int inod, long int islide, double *new_node_dof,
   double *node_lhside, double *node_rhside, double normal[MDIM],
@@ -130,6 +131,7 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   double dtime, long int icontrol, long int swit )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, ldum=0;
   double values[DATA_ITEM_SIZE];
   double kn=0., kt=0., cn=0., ct=0., vn=0., un=0., ut_mag=0., S=0., cap_t=0., c=0., mu=0.,
@@ -138,7 +140,7 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   long int plasti_apply=-YES, stiffness_apply=-YES, has_friction=0,
     axisym=-NO, damping_apply=-YES, has_damping=0, slide_user=-NO;
 
-  if ( !materi_velocity ) return;
+  if ( !ini.materi_velocity ) return;
   // control gates (manual Professional 6.371/6.372): -no disables the
   // plastic caps respectively the slide_stiffness springs. Without a
   // control_slide_plasti_apply record the general plasti_apply /
@@ -210,21 +212,21 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   long int displ_indx = -1, has_u = 0;
   double u[MDIM];
   array_set( u, 0., MDIM );
-  if ( materi_displacement ) displ_indx = dis_indx;
-  else if ( materi_velocity_integrated ) displ_indx = veli_indx;
+  if ( ini.materi_displacement ) displ_indx = ini.dis_indx;
+  else if ( ini.materi_velocity_integrated ) displ_indx = ini.veli_indx;
   if ( displ_indx>=0 ) {
-    for ( idim=0; idim<ndim; idim++ )
-      u[idim] = new_node_dof[displ_indx+idim*nder];
+    for ( idim=0; idim<ini.ndim; idim++ )
+      u[idim] = new_node_dof[displ_indx+idim*ini.nder];
     has_u = 1;
   }
   else if ( stiffness_apply!=-NO && ( kn!=0. || kt!=0. ) ) {
     double u_old[MDIM];
-    long int lu = ndim;
+    long int lu = ini.ndim;
     array_set( u_old, 0., MDIM );
     db_get_if_exists( NODE_SLIDE_DISPLACEMENT, inod, u_old, ldum,
       VERSION_NORMAL );
-    for ( idim=0; idim<ndim; idim++ )
-      u[idim] = u_old[idim] + new_node_dof[vel_indx+idim*nder] * dtime;
+    for ( idim=0; idim<ini.ndim; idim++ )
+      u[idim] = u_old[idim] + new_node_dof[ini.vel_indx+idim*ini.nder] * dtime;
     db_put( NODE_SLIDE_DISPLACEMENT, inod, u, lu, VERSION_NEW );
     has_u = 1;
   }
@@ -235,16 +237,16 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   array_set( ft_node, 0., MDIM );
   un = 0.;
   if ( has_u ) {
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       un += u[idim] * normal[idim];
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       tangent[idim] = u[idim] - un*normal[idim];
   }
-  ut_mag = array_size( tangent, ndim );
+  ut_mag = array_size( tangent, ini.ndim );
   // the tangential FRICTION direction on the node opposes the tangential
   // displacement (the Professional node_slide_direction record)
-  for ( idim=0; idim<ndim; idim++ ) tangent[idim] *= -1.;
-  if ( ut_mag>1.e-12 ) array_normalize( tangent, ndim );
+  for ( idim=0; idim<ini.ndim; idim++ ) tangent[idim] *= -1.;
+  if ( ut_mag>1.e-12 ) array_normalize( tangent, ini.ndim );
 
   // normal force (compression positive): S = -k_n*u_n on the node. The
   // normal spring is TWO-SIDED (the node is elastically attached to the
@@ -277,7 +279,7 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   // the velocity solver - measured on slide1). The residual fraction is
   // added to the matrix only (slide_plasti_residual_stiffness, default
   // 1e-2 1e-2 like the Professional) for stable iterations.
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     fn_node[idim] = ax*S*normal[idim];
     if ( ut_mag>1.e-12 ) {
       double ft_el = ax*kt*ut_mag;          // elastic predictor magnitude
@@ -285,23 +287,23 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
       double ft_mag = ft_el;
       if ( ft_el>ft_cap ) {
         ft_mag = ft_cap;
-        node_lhside[vel_indx/nder+idim] +=
+        node_lhside[ini.vel_indx/ini.nder+idim] +=
           dtime*ax*res_t*kt*scalar_dabs( tangent[idim] );
       }
       else
-        node_lhside[vel_indx/nder+idim] +=
+        node_lhside[ini.vel_indx/ini.nder+idim] +=
           dtime*ax*kt*scalar_dabs( tangent[idim] );
       ft_node[idim] = ft_mag*tangent[idim];
     }
     else
       // node sits at the origin of the tangent frame: elastic spring
-      node_lhside[vel_indx/nder+idim] +=
+      node_lhside[ini.vel_indx/ini.nder+idim] +=
         dtime*ax*kt*( 1. - scalar_dabs( normal[idim] ) );
     // normal spring in the matrix (diagonal |n_i| weights, contact.cc
     // pattern)
-    node_lhside[vel_indx/nder+idim] +=
+    node_lhside[ini.vel_indx/ini.nder+idim] +=
       dtime*ax*kn*scalar_dabs( normal[idim] );
-    node_rhside[vel_indx/nder+idim] += fn_node[idim] + ft_node[idim];
+    node_rhside[ini.vel_indx/ini.nder+idim] += fn_node[idim] + ft_node[idim];
   }
   // viscous slide damping on the node velocity (unknown of the solve, so
   // the matrix gets cn and ct without the dtime factor of the springs)
@@ -309,29 +311,29 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   array_set( fd_node, 0., MDIM );
   if ( has_damping ) {
     vn = 0.;
-    for ( idim=0; idim<ndim; idim++ )
-      vn += new_node_dof[vel_indx+idim*nder] * normal[idim];
-    for ( idim=0; idim<ndim; idim++ ) {
-      double vt_i = new_node_dof[vel_indx+idim*nder] - vn*normal[idim];
+    for ( idim=0; idim<ini.ndim; idim++ )
+      vn += new_node_dof[ini.vel_indx+idim*ini.nder] * normal[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      double vt_i = new_node_dof[ini.vel_indx+idim*ini.nder] - vn*normal[idim];
       fd_node[idim] = -ax*( cn*vn*normal[idim] + ct*vt_i );
-      node_lhside[vel_indx/nder+idim] +=
+      node_lhside[ini.vel_indx/ini.nder+idim] +=
         ax*( cn*scalar_dabs( normal[idim] ) +
              ct*( 1. - scalar_dabs( normal[idim] ) ) );
-      node_rhside[vel_indx/nder+idim] += fd_node[idim];
+      node_rhside[ini.vel_indx/ini.nder+idim] += fd_node[idim];
     }
   }
   {
     double fout[MDIM], dirs[6], fval = 0., fric_mag = 0.;
-    long int lfout = ndim, ldirs = 6, lfval = 1;
+    long int lfout = ini.ndim, ldirs = 6, lfval = 1;
     array_set( fout, 0., MDIM );
     array_set( dirs, 0., 6 );
     double ft_tot = 0., fd_n = 0., ftot_t[MDIM];
-    for ( idim=0; idim<ndim; idim++ ) fric_mag += ft_node[idim]*ft_node[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) fric_mag += ft_node[idim]*ft_node[idim];
     fric_mag = sqrt( fric_mag );
     // the damping force is part of the slide force (normal and
     // tangential components)
-    for ( idim=0; idim<ndim; idim++ ) fd_n += fd_node[idim]*normal[idim];
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) fd_n += fd_node[idim]*normal[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       ftot_t[idim] = ft_node[idim] + fd_node[idim] - fd_n*normal[idim];
       ft_tot += ftot_t[idim]*ftot_t[idim];
     }
@@ -344,14 +346,14 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
     if ( ut_mag>1.e-12 || has_damping ) fout[1] = -ft_tot;
     if ( has_friction && plasti_apply!=-NO )
       fval = fric_mag/ax - ( c + mu*scalar_dabs( S ) );
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       dirs[idim] = normal[idim];
       dirs[3+idim] = tangent[idim];
     }
     db_put( NODE_SLIDE_DIRECTION, inod, dirs, ldirs, VERSION_NEW );
     db_put( NODE_SLIDE_F, inod, &fval, lfval, VERSION_NEW );
     db_put( NODE_SLIDE_FORCE, inod, fout, lfout, VERSION_NEW );
-    if ( swit ) pri( "node_slide_force", fout, ndim );
+    if ( swit ) pri( "node_slide_force", fout, ini.ndim );
   }
 }
 
@@ -362,6 +364,7 @@ void slide_penalty_law( long int inod, long int islide, double *new_node_dof,
   double dtime, long int /*swit*/ )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, ldum=0, slide_axisymmetric=-NO;
   double velocity[MDIM], slide_velocity[MDIM];
   double normal_velocity=0., slide_force=0., normal_force=0.,
@@ -372,14 +375,14 @@ void slide_penalty_law( long int inod, long int islide, double *new_node_dof,
     ldum );
   db_get_if_exists( SLIDE_PENALTY, islide, &slide_penalty, ldum );
   db_get_if_exists( SLIDE_AXISYMMETRIC, 0, &slide_axisymmetric, ldum );
-  for ( idim=0; idim<ndim; idim++ ) velocity[idim] =
-    new_node_dof[vel_indx+idim*nder];
-  normal_velocity = array_inproduct( normal, velocity, ndim );
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) velocity[idim] =
+    new_node_dof[ini.vel_indx+idim*ini.nder];
+  normal_velocity = array_inproduct( normal, velocity, ini.ndim );
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     tmp = velocity[idim] - normal_velocity * normal[idim];
     slide_velocity[idim] = tmp;
   }
-  normal_force = array_inproduct( node_rhside, normal, ndim );
+  normal_force = array_inproduct( node_rhside, normal, ini.ndim );
   slide_force = slide_friction * normal_force;
   // slide_axisymmetric -yes: the slide friction acts on the
   // whole ring of circumference 2*pi*r (r = radial distance of
@@ -393,10 +396,10 @@ void slide_penalty_law( long int inod, long int islide, double *new_node_dof,
   // velocity component idim is vel_indx/nder+idim (as in slide_spring and
   // dof.cc), not the node_dof index vel_indx+idim*nder (F4 T6e C53: the
   // old index wrote into the eptxx slots of materi_strain_total models).
-  if ( array_normalize( slide_velocity, ndim ) ) {
-    for ( idim=0; idim<ndim; idim++ ) {
-      node_lhside[vel_indx/nder+idim] += slide_penalty * dtime;
-      node_rhside[vel_indx/nder+idim] +=
+  if ( array_normalize( slide_velocity, ini.ndim ) ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      node_lhside[ini.vel_indx/ini.nder+idim] += slide_penalty * dtime;
+      node_rhside[ini.vel_indx/ini.nder+idim] +=
         - slide_penalty * normal_velocity * dtime * normal[idim]
         - slide_force * slide_velocity[idim];
     }

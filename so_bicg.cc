@@ -55,6 +55,7 @@ double solve_zero_diagonal_value( void );
 static void bicg_zero_diagonal_row( long int i, double *Ad1, double *Ad2,
   double *p_tmp, double *residue )
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
   long int &solve_iterative_bicg_use_cg = st.solve_iterative_bicg_use_cg;
@@ -63,7 +64,7 @@ static void bicg_zero_diagonal_row( long int i, double *Ad1, double *Ad2,
   solve_zero_diagonal_mark( i );
   Ad1[i] += pp*d1[i];
   if ( !solve_iterative_bicg_use_cg ) Ad2[i] += pp*d2[i];
-  residue[i] -= pp*solve_x[i];
+  residue[i] -= pp*ini.solve_x[i];
 }
 #define EPS_SYMMETRY 1.e-8
 #define MAX_PUKNWN_SYMMETRY 32
@@ -112,6 +113,7 @@ template <class F> static void bicg_csr_visit_element( long int element,
   long int *unk_buf, F f )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, element_group=0, ldum=0, length=0, use_element_matrix=0,
     use_group_matrix=0;
   long int *unk=NULL;
@@ -138,8 +140,8 @@ template <class F> static void bicg_csr_visit_element( long int element,
   }
   for ( i=0; i<length; i++ ) {
     long int iglobal = unk[i*2+0], jglobal = unk[i*2+1];
-    long int ilocal = solve_global_local[iglobal];
-    long int jlocal = solve_global_local[jglobal];
+    long int ilocal = ini.solve_global_local[iglobal];
+    long int jlocal = ini.solve_global_local[jglobal];
     if ( ilocal!=-NO && jlocal!=-NO )
       f( ilocal, jlocal, iglobal, jglobal, val[i] );
   }
@@ -168,6 +170,7 @@ static void bicg_csr_free( void )
 static long int bicg_csr_build( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   long int &bicg_csr_on = st.bicg_csr_on;
   long int *&bicg_csr_rowptr = st.bicg_csr_rowptr;
@@ -177,7 +180,7 @@ static long int bicg_csr_build( void )
   double *&bicg_csr_bfac = st.bicg_csr_bfac;
   long int &bicg_csr_nblock = st.bicg_csr_nblock;
   long int &bicg_csr_parallel = st.bicg_csr_parallel;
-  long int n = solve_nlocal, max_element=-1, max_node=-1, element=0,
+  long int n = ini.solve_nlocal, max_element=-1, max_node=-1, element=0,
     inod=0, ipuknwn=0, k=0, nthread=1, ldum=0, ok=1;
 
   bicg_csr_on = 0;
@@ -193,7 +196,7 @@ static long int bicg_csr_build( void )
   // C209 T8: the build work arrays are owned by vectors (the CSR arrays
   // themselves outlive this routine: bicg_csr_free)
   long int nnode = 1 + max_node;
-  std::vector<long int> unk_buf_own( 2*MNOL*nprinc*MNOL*nprinc ),
+  std::vector<long int> unk_buf_own( 2*MNOL*ini.nprinc*MNOL*ini.nprinc ),
     mark_own( nnode );
   long int *unk_buf = unk_buf_own.data();
   long int *mark = mark_own.data();
@@ -207,7 +210,7 @@ static long int bicg_csr_build( void )
   for ( element=0; element<=max_element; element++ ) {
     bicg_csr_visit_element( element, unk_buf,
       [&]( long int, long int, long int ig, long int jg, double ) {
-        long int a = ig/npuknwn, b = jg/npuknwn;
+        long int a = ig/ini.npuknwn, b = jg/ini.npuknwn;
         if ( mark[a]!=element ) { mark[a] = element; el_nodes.push_back( a ); }
         if ( mark[b]!=element ) { mark[b] = element; el_nodes.push_back( b ); }
       } );
@@ -237,8 +240,8 @@ static long int bicg_csr_build( void )
   for ( inod=0; inod<nnode; inod++ ) {
     ndof_node[inod] = 0;
     mark[inod] = -1;
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ )
-      if ( solve_global_local[inod*npuknwn+ipuknwn]!=-NO ) ndof_node[inod]++;
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ )
+      if ( ini.solve_global_local[inod*ini.npuknwn+ipuknwn]!=-NO ) ndof_node[inod]++;
   }
   bicg_csr_rowptr = new long int[n+1];
   for ( k=0; k<=n; k++ ) bicg_csr_rowptr[k] = 0;
@@ -252,8 +255,8 @@ static long int bicg_csr_build( void )
         if ( mark[b]!=inod ) { mark[b] = inod; len += ndof_node[b]; }
       }
     }
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      long int il = solve_global_local[inod*npuknwn+ipuknwn];
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      long int il = ini.solve_global_local[inod*ini.npuknwn+ipuknwn];
       if ( il!=-NO ) bicg_csr_rowptr[il+1] = len;
     }
   }
@@ -276,15 +279,15 @@ static long int bicg_csr_build( void )
         long int b = el_nodes[k];
         if ( mark[b]==inod ) continue;
         mark[b] = inod;
-        for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-          long int jl = solve_global_local[b*npuknwn+ipuknwn];
+        for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+          long int jl = ini.solve_global_local[b*ini.npuknwn+ipuknwn];
           if ( jl!=-NO ) cols.push_back( (int) jl );
         }
       }
     }
     std::sort( cols.begin(), cols.end() );
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      long int il = solve_global_local[inod*npuknwn+ipuknwn];
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      long int il = ini.solve_global_local[inod*ini.npuknwn+ipuknwn];
       if ( il==-NO ) continue;
       if ( bicg_csr_rowptr[il+1]-bicg_csr_rowptr[il]!=(long int)cols.size() )
         ok = 0;
@@ -320,8 +323,8 @@ static long int bicg_csr_build( void )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( !db_active_index( NODE_LHSIDE, inod, VERSION_NORMAL ) ) continue;
     double *node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      long int il = solve_global_local[inod*npuknwn+ipuknwn];
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      long int il = ini.solve_global_local[inod*ini.npuknwn+ipuknwn];
       if ( il!=-NO ) {
         bicg_csr_lhside[il] += node_lhside[ipuknwn];
         bicg_csr_bfac[il] = 1.;
@@ -343,6 +346,7 @@ static long int bicg_csr_build( void )
 static void bicg_csr_rows( long int iblock, long int ithread )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
   double *&Ad2_thread = st.Ad2_thread;
@@ -356,7 +360,7 @@ static void bicg_csr_rows( long int iblock, long int ithread )
   double *&bicg_csr_Ad1 = st.bicg_csr_Ad1;
   double *&bicg_csr_p_tmp = st.bicg_csr_p_tmp;
   double *&bicg_csr_residue = st.bicg_csr_residue;
-  long int n = solve_nlocal, i=0, k=0;
+  long int n = ini.solve_nlocal, i=0, k=0;
   long int chunk = ( n + bicg_csr_nblock - 1 ) / bicg_csr_nblock;
   long int i0 = iblock*chunk, i1 = i0 + chunk;
   double *Ad2t = Ad2_thread + ithread*n;
@@ -369,14 +373,14 @@ static void bicg_csr_rows( long int iblock, long int ithread )
       long int j = bicg_csr_col[k];
       double v = bicg_csr_val[k], vpj = v*p[j];
       a1 += vpj*d1[j];
-      rx += vpj*solve_x[j];
+      rx += vpj*ini.solve_x[j];
       if ( j==i ) dg += v;
       if ( !solve_iterative_bicg_use_cg ) Ad2t[j] += vpj*d2pi;
     }
     double lpp = bicg_csr_lhside[i]*pi*pi;
     bicg_csr_Ad1[i] = a1*pi + lpp*d1[i];
-    bicg_csr_residue[i] = bicg_csr_bfac[i]*solve_b[i]*pi - rx*pi -
-      lpp*solve_x[i];
+    bicg_csr_residue[i] = bicg_csr_bfac[i]*ini.solve_b[i]*pi - rx*pi -
+      lpp*ini.solve_x[i];
     bicg_csr_p_tmp[i] = dg;
   }
 }
@@ -401,6 +405,7 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
   double *residue )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&d2 = st.d2, *&p = st.p;
   double *&Ad2_thread = st.Ad2_thread;
@@ -411,7 +416,7 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
   double *&bicg_csr_Ad1 = st.bicg_csr_Ad1, *&bicg_csr_Ad2 = st.bicg_csr_Ad2;
   double *&bicg_csr_p_tmp = st.bicg_csr_p_tmp;
   double *&bicg_csr_residue = st.bicg_csr_residue;
-  long int n = solve_nlocal, i=0, ithread=0, nthread=1, ldum=0;
+  long int n = ini.solve_nlocal, i=0, ithread=0, nthread=1, ldum=0;
 
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
   if ( !solve_iterative_bicg_use_cg )
@@ -442,6 +447,7 @@ static void bicg_csr_sys( double *Ad1, double *Ad2, double *p_tmp,
 long int solve_iterative_bicg( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, iter=0, max_iter=0, ilocal=0, nthread=0, ready=0, 
     max_node=0, succesful=1, print_solver=-NO, length=0, ldum=0, 
     swit=0, bicg_stop=-YES, ldum_bs=0;
@@ -474,8 +480,8 @@ long int solve_iterative_bicg( void )
     // C209 T8: every work vector is owned by a std::vector; the globals
     // the threads read (d1, d2, p, *_thread) point at their data and are
     // reset to NULL at the end of this routine
-  long int nvec = std::max( solve_nlocal, 1L ),
-    nvec_thread = std::max( nthread*solve_nlocal, 1L );
+  long int nvec = std::max( ini.solve_nlocal, 1L ),
+    nvec_thread = std::max( nthread*ini.solve_nlocal, 1L );
     // r1, r2 vectors
   std::vector<double> r1_own( nvec ), r2_own( nvec );
   r1 = r1_own.data();
@@ -512,32 +518,32 @@ long int solve_iterative_bicg( void )
     // entry; it is overwritten with the solution at the end of this
     // routine, so the norm is saved here for the honest relative-residual
     // reporting (|b-Ax|/|b|).
-  norm_b = sqrt( array_inproduct( solve_b, solve_b, solve_nlocal ) );
+  norm_b = sqrt( array_inproduct( ini.solve_b, ini.solve_b, ini.solve_nlocal ) );
 
     // assembled CSR operator (F4 T9); element-by-element when unavailable
   bicg_csr_build();
   if ( print_solver==-YES ) {
     if ( bicg_csr_on )
       tn::out() << "iterative solver: assembled CSR operator, rows " <<
-        solve_nlocal << " nonzeros " << bicg_csr_rowptr[solve_nlocal] << "\n";
+        ini.solve_nlocal << " nonzeros " << bicg_csr_rowptr[ini.solve_nlocal] << "\n";
     else
       tn::out() << "iterative solver: element-by-element operator, rows " <<
-        solve_nlocal << "\n";
+        ini.solve_nlocal << "\n";
   }
 
     // set diagonal preconditioner
   solve_iterative_bicg_sys( Ad1, Ad2, p_tmp, residue );
-  for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) 
+  for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) 
     p[ilocal] = 1./(sqrt(scalar_dabs(p_tmp[ilocal])));
 
     // initial error
   solve_iterative_bicg_sys( Ad1, Ad2, p_tmp, residue );
-  initial_error = array_inproduct( residue, residue, solve_nlocal );
+  initial_error = array_inproduct( residue, residue, ini.solve_nlocal );
 
     // relative check error
   long int mpc_elim_tighten = 0;
   double eps_stop = EPS_TMP;
-  if ( mpc_tie_elimination_active() && solve_nlocal<=MPC_TIE_TIGHT_NMAX &&
+  if ( mpc_tie_elimination_active() && ini.solve_nlocal<=MPC_TIE_TIGHT_NMAX &&
        !db_active_index( CONTROL_OPTIONS_SOLVER_BICG_ERROR, icontrol,
          VERSION_NORMAL ) &&
        !db_active_index( SOLVER_BICG_ERROR, 0, VERSION_NORMAL ) &&
@@ -669,9 +675,9 @@ long int solve_iterative_bicg( void )
   }
 
     // start values for iterative loop
-  for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
-    r1[ilocal] = solve_b[ilocal] * p[ilocal];
-    r2[ilocal] = solve_b[ilocal] * p[ilocal];
+  for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
+    r1[ilocal] = ini.solve_b[ilocal] * p[ilocal];
+    r2[ilocal] = ini.solve_b[ilocal] * p[ilocal];
     d1[ilocal] = r1[ilocal];
     d2[ilocal] = r2[ilocal];
   }
@@ -706,13 +712,13 @@ long int solve_iterative_bicg( void )
     //   A floor or breakdown stop is accepted when the true residual
     //   |b-Ax|/|b| <= BICG_FLOOR_ACCEPT; otherwise it is a breakdown and
     //   so.cc retries with a direct solver.
-  ready=0; max_iter = 10*solve_nlocal; error = 1.e10;
+  ready=0; max_iter = 10*ini.solve_nlocal; error = 1.e10;
   long int stop_kind = 0; // 1 round-off floor, 2 breakdown
   double norm_A = 0.;
   for ( iter=0; !ready; iter++ ) {
     if ( swit ) pri( "iterative solve iteration", iter );
     solve_iterative_bicg_sys( Ad1, Ad2, p_tmp, residue );
-    error = array_inproduct( residue, residue, solve_nlocal );
+    error = array_inproduct( residue, residue, ini.solve_nlocal );
     if ( print_solver==-YES ) {
       tn::out() << iter << " " << error << "\n";
       tn::out() << flush;
@@ -725,12 +731,12 @@ long int solve_iterative_bicg( void )
       break;
     }
     {
-      double nd1 = array_inproduct( d1, d1, solve_nlocal );
-      double nAd1 = array_inproduct( Ad1, Ad1, solve_nlocal );
+      double nd1 = array_inproduct( d1, d1, ini.solve_nlocal );
+      double nAd1 = array_inproduct( Ad1, Ad1, ini.solve_nlocal );
       if ( nd1>0. && nAd1>norm_A*norm_A*nd1 ) norm_A = sqrt( nAd1/nd1 );
       double fl = BICG_FLOOR_FACTOR*DBL_EPSILON*norm_A;
       if ( iter>0 &&
-           error<fl*fl*array_inproduct( solve_x, solve_x, solve_nlocal ) ) {
+           error<fl*fl*array_inproduct( ini.solve_x, ini.solve_x, ini.solve_nlocal ) ) {
         stop_kind = 1;
         break;
       }
@@ -764,7 +770,7 @@ long int solve_iterative_bicg( void )
         // alpha = |r|^2 / (d^T A d) with |r|^2 = error (recomputed);
         // the residual is updated recursively and recomputed from the
         // iterate on the next pass, which corrects rounding drift.
-      dAd = array_inproduct( d1, Ad1, solve_nlocal );
+      dAd = array_inproduct( d1, Ad1, ini.solve_nlocal );
       if ( swit ) pri( "dAd", dAd );
       if ( scalar_dabs(dAd)<EPS_dAd_REL*error ) {
           // breakdown: d^T A d ~ 0 relative to the current residual
@@ -775,34 +781,34 @@ long int solve_iterative_bicg( void )
         break;
       }
       alpha = error / dAd;
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
-        solve_x[ilocal] += alpha * d1[ilocal];
+      for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
+        ini.solve_x[ilocal] += alpha * d1[ilocal];
         r1[ilocal] -= alpha * Ad1[ilocal];
       }
-      beta = array_inproduct( r1, r1, solve_nlocal ) / error;
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
+      beta = array_inproduct( r1, r1, ini.solve_nlocal ) / error;
+      for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
         d1[ilocal] = r1[ilocal] + beta * d1[ilocal];
       }
       if ( swit ) {
         pri( "alpha", alpha );
-        pri( "solve_x", solve_x, solve_nlocal );
+        pri( "solve_x", ini.solve_x, ini.solve_nlocal );
         pri( "error", error );
         pri( "beta", beta );
-        pri( "d1", d1, solve_nlocal );
+        pri( "d1", d1, ini.solve_nlocal );
       }
     }
     else {
         // Bi-CG for the non-symmetric system: two directions (A and A^T).
-      size_r1r2 = array_inproduct( r1, r2, solve_nlocal );
-      dAd = array_inproduct( d2, Ad1, solve_nlocal );
+      size_r1r2 = array_inproduct( r1, r2, ini.solve_nlocal );
+      dAd = array_inproduct( d2, Ad1, ini.solve_nlocal );
       if ( swit ) {
         pri( "dAd", dAd );
         pri( "size_r1r2", size_r1r2 );
       }
-      double nr1 = sqrt( array_inproduct( r1, r1, solve_nlocal ) );
-      double nr2 = sqrt( array_inproduct( r2, r2, solve_nlocal ) );
-      double nd2 = sqrt( array_inproduct( d2, d2, solve_nlocal ) );
-      double nAd1 = sqrt( array_inproduct( Ad1, Ad1, solve_nlocal ) );
+      double nr1 = sqrt( array_inproduct( r1, r1, ini.solve_nlocal ) );
+      double nr2 = sqrt( array_inproduct( r2, r2, ini.solve_nlocal ) );
+      double nd2 = sqrt( array_inproduct( d2, d2, ini.solve_nlocal ) );
+      double nAd1 = sqrt( array_inproduct( Ad1, Ad1, ini.solve_nlocal ) );
       if ( scalar_dabs(size_r1r2)<=BICG_BREAKDOWN_REL*nr1*nr2 ||
            scalar_dabs(dAd)<=BICG_BREAKDOWN_REL*nd2*nAd1 ) {
           // breakdown of the bi-Lanczos recurrence (scale-relative test,
@@ -812,23 +818,23 @@ long int solve_iterative_bicg( void )
         break;
       }
       alpha = size_r1r2 / dAd;
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
-        solve_x[ilocal] += alpha * d1[ilocal];
+      for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
+        ini.solve_x[ilocal] += alpha * d1[ilocal];
         r1[ilocal] -= alpha * Ad1[ilocal];
         r2[ilocal] -= alpha * Ad2[ilocal];
       }
-      beta = array_inproduct( r1, r2, solve_nlocal ) / size_r1r2;
-      for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
+      beta = array_inproduct( r1, r2, ini.solve_nlocal ) / size_r1r2;
+      for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
         d1[ilocal] = r1[ilocal] + beta * d1[ilocal];
         d2[ilocal] = r2[ilocal] + beta * d2[ilocal];
       }
       if ( swit ) {
         pri( "alpha", alpha );
-        pri( "solve_x", solve_x, solve_nlocal );
+        pri( "solve_x", ini.solve_x, ini.solve_nlocal );
         pri( "error", error );
         pri( "beta", beta );
-        pri( "d1", d1, solve_nlocal );
-        pri( "d2", d2, solve_nlocal );
+        pri( "d1", d1, ini.solve_nlocal );
+        pri( "d2", d2, ini.solve_nlocal );
       }
     }
   }
@@ -869,8 +875,8 @@ long int solve_iterative_bicg( void )
   }
 
     // fill solution vector
-  for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) solve_b[ilocal] = solve_x[ilocal] * p[ilocal];
-  if ( swit ) pri( "solution vector", solve_b, solve_nlocal );
+  for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) ini.solve_b[ilocal] = ini.solve_x[ilocal] * p[ilocal];
+  if ( swit ) pri( "solution vector", ini.solve_b, ini.solve_nlocal );
 
   d1 = d2 = p = NULL;
   Ad1_thread = Ad2_thread = p_thread = residue_thread = NULL;
@@ -888,13 +894,14 @@ long int solve_iterative_bicg( void )
 double solve_iterative_bicg_real_residual( double *residue, double norm_b )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&p = st.p;
   long int ilocal=0;
   double sum=0., tmp=0.;
 
   if ( norm_b<=0. ) return 0.;
-  for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
+  for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
     tmp = residue[ilocal] / p[ilocal];
     sum += tmp*tmp;
   }
@@ -913,6 +920,7 @@ double solve_iterative_bicg_real_residual( double *residue, double norm_b )
 long int solve_iterative_bicg_symmetric( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, max_node=0, i=0, iglobal=0, jglobal=0,
     ilocal=0, jlocal=0, element_group=0, ldum=0, element_matrix_values_length=0,
     use_element_matrix=0, use_group_matrix=0, inol=0, inod=0, jnod=0,
@@ -925,9 +933,9 @@ long int solve_iterative_bicg_symmetric( void )
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   if ( max_element<0 || max_node<0 ) return 1;
-  if ( npuknwn>MAX_PUKNWN_SYMMETRY ) return 0;
+  if ( ini.npuknwn>MAX_PUKNWN_SYMMETRY ) return 0;
 
-  std::vector<double> dense_own( MNOL*npuknwn*MNOL*npuknwn );
+  std::vector<double> dense_own( MNOL*ini.npuknwn*MNOL*ini.npuknwn );
   std::vector<long int> node_pos_own( 1+max_node ), el_own( 1+MNOL );
   dense = dense_own.data();
   node_pos = node_pos_own.data();
@@ -948,7 +956,7 @@ long int solve_iterative_bicg_symmetric( void )
     nnol = length_el - 1;
     for ( inol=0; inol<nnol; inol++ )
       node_pos[el[1+inol]] = inol;
-    m = nnol * npuknwn;
+    m = nnol * ini.npuknwn;
     array_set( dense, 0., m*m );
 
     if ( use_element_matrix ) {
@@ -961,7 +969,7 @@ long int solve_iterative_bicg_symmetric( void )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*ini.nprinc*MNOL*ini.nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
@@ -971,13 +979,13 @@ long int solve_iterative_bicg_symmetric( void )
     for ( i=0; i<element_matrix_values_length; i++ ) {
       iglobal = element_matrix_unknowns[i*2+0];
       jglobal = element_matrix_unknowns[i*2+1];
-      ilocal = solve_global_local[iglobal];
-      jlocal = solve_global_local[jglobal];
+      ilocal = ini.solve_global_local[iglobal];
+      jlocal = ini.solve_global_local[jglobal];
       if ( ilocal!=-NO && jlocal!=-NO ) {
-        inod = iglobal/npuknwn; ipuknwn = iglobal%npuknwn;
-        jnod = jglobal/npuknwn; jpuknwn = jglobal%npuknwn;
+        inod = iglobal/ini.npuknwn; ipuknwn = iglobal%ini.npuknwn;
+        jnod = jglobal/ini.npuknwn; jpuknwn = jglobal%ini.npuknwn;
         pos_i = node_pos[inod]; pos_j = node_pos[jnod];
-        indx = (pos_i*npuknwn + ipuknwn) * m + (pos_j*npuknwn + jpuknwn);
+        indx = (pos_i*ini.npuknwn + ipuknwn) * m + (pos_j*ini.npuknwn + jpuknwn);
         dense[indx] += element_matrix_values[i];
       }
     }
@@ -1009,6 +1017,7 @@ long int solve_iterative_bicg_symmetric( void )
 void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *residue )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
   double *&Ad1_thread = st.Ad1_thread, *&Ad2_thread = st.Ad2_thread;
@@ -1029,42 +1038,42 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
   }
 
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
-  array_set( Ad1_thread, 0., nthread*solve_nlocal );
-  array_set( Ad2_thread, 0., nthread*solve_nlocal );
-  array_set( p_thread, 0., nthread*solve_nlocal );
-  array_set( residue_thread, 0., nthread*solve_nlocal );
+  array_set( Ad1_thread, 0., nthread*ini.solve_nlocal );
+  array_set( Ad2_thread, 0., nthread*ini.solve_nlocal );
+  array_set( p_thread, 0., nthread*ini.solve_nlocal );
+  array_set( residue_thread, 0., nthread*ini.solve_nlocal );
 
   parallel_sys_routine( &parallel_solve_iterative_bicg_element );
 
-  array_set( Ad1, 0., solve_nlocal );
-  array_set( Ad2, 0., solve_nlocal );
-  array_set( p_tmp, 0., solve_nlocal );
-  array_set( residue, 0., solve_nlocal );
+  array_set( Ad1, 0., ini.solve_nlocal );
+  array_set( Ad2, 0., ini.solve_nlocal );
+  array_set( p_tmp, 0., ini.solve_nlocal );
+  array_set( residue, 0., ini.solve_nlocal );
   db_highest_index( NODE_LHSIDE, max_node, VERSION_NORMAL );
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index(  NODE_LHSIDE, inod, VERSION_NORMAL ) ) {
       node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
-      for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-        iglobal = inod*npuknwn + ipuknwn;
-        ilocal = solve_global_local[iglobal];
+      for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+        iglobal = inod*ini.npuknwn + ipuknwn;
+        ilocal = ini.solve_global_local[iglobal];
         if ( ilocal!=-NO ) {
           Ad1[ilocal] += node_lhside[ipuknwn] * d1[ilocal] * p[ilocal] * p[ilocal];
           if ( !solve_iterative_bicg_use_cg )
             Ad2[ilocal] += node_lhside[ipuknwn] * d2[ilocal] * p[ilocal] * p[ilocal];
-          residue[ilocal] += solve_b[ilocal] * p[ilocal] - node_lhside[ipuknwn] * 
-            solve_x[ilocal] * p[ilocal] * p[ilocal];
+          residue[ilocal] += ini.solve_b[ilocal] * p[ilocal] - node_lhside[ipuknwn] * 
+            ini.solve_x[ilocal] * p[ilocal] * p[ilocal];
           p_tmp[ilocal] += node_lhside[ipuknwn];
         }
       }
     }
   }
-  for ( ilocal=0; ilocal<solve_nlocal; ilocal++ ) {
+  for ( ilocal=0; ilocal<ini.solve_nlocal; ilocal++ ) {
     for ( ithread=0; ithread<nthread; ithread++ ) {
-      Ad1[ilocal] += Ad1_thread[ithread*solve_nlocal+ilocal];
+      Ad1[ilocal] += Ad1_thread[ithread*ini.solve_nlocal+ilocal];
       if ( !solve_iterative_bicg_use_cg )
-        Ad2[ilocal] += Ad2_thread[ithread*solve_nlocal+ilocal];
-      p_tmp[ilocal] += p_thread[ithread*solve_nlocal+ilocal];
-      residue[ilocal] += residue_thread[ithread*solve_nlocal+ilocal];
+        Ad2[ilocal] += Ad2_thread[ithread*ini.solve_nlocal+ilocal];
+      p_tmp[ilocal] += p_thread[ithread*ini.solve_nlocal+ilocal];
+      residue[ilocal] += residue_thread[ithread*ini.solve_nlocal+ilocal];
     }
     if ( scalar_dabs(p_tmp[ilocal])<EPS_P )
       bicg_zero_diagonal_row( ilocal, Ad1, Ad2, p_tmp, residue );
@@ -1077,11 +1086,11 @@ void solve_iterative_bicg_sys( double *Ad1, double *Ad2, double *p_tmp, double *
     // measured |b_hat - A_hat^T x_hat|, which never vanishes at the
     // solution of a non-symmetric system - e.g. the beam formulation).
   if ( swit ) {
-    pri( "Ad1", Ad1, solve_nlocal );
-    pri( "Ad2", Ad2, solve_nlocal );
-    pri( "p_tmp", p_tmp, solve_nlocal );
-    pri( "p_thread", p_thread, nthread, solve_nlocal );
-    pri( "residue_thread", residue_thread, nthread, solve_nlocal );
+    pri( "Ad1", Ad1, ini.solve_nlocal );
+    pri( "Ad2", Ad2, ini.solve_nlocal );
+    pri( "p_tmp", p_tmp, ini.solve_nlocal );
+    pri( "p_thread", p_thread, nthread, ini.solve_nlocal );
+    pri( "residue_thread", residue_thread, nthread, ini.solve_nlocal );
   }
 
   if ( swit ) pri( "Out routine SOLVE_ITERATIVE_BICG_SYS" );
@@ -1112,6 +1121,7 @@ void parallel_solve_iterative_bicg_element( void )
 void solve_iterative_bicg_element( long int element, long int ithread )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.bicg;
   double *&d1 = st.d1, *&d2 = st.d2, *&p = st.p;
   double *&Ad1_thread = st.Ad1_thread, *&Ad2_thread = st.Ad2_thread;
@@ -1143,7 +1153,7 @@ void solve_iterative_bicg_element( long int element, long int ithread )
     }
     else {
       assert( use_group_matrix );
-      element_matrix_unknowns = get_new<long int>( 2*MNOL*nprinc*MNOL*nprinc );
+      element_matrix_unknowns = get_new<long int>( 2*MNOL*ini.nprinc*MNOL*ini.nprinc );
       get_element_matrix_unknowns( element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
@@ -1156,8 +1166,8 @@ void solve_iterative_bicg_element( long int element, long int ithread )
     for ( i=0; i<element_matrix_values_length; i++ ) {
       iglobal = element_matrix_unknowns[i*2+0];
       jglobal = element_matrix_unknowns[i*2+1];
-      ilocal = solve_global_local[iglobal];
-      jlocal = solve_global_local[jglobal];
+      ilocal = ini.solve_global_local[iglobal];
+      jlocal = ini.solve_global_local[jglobal];
       if ( mpc_tie_on &&
            ( mpc_tie_of_dof(iglobal)>=0 || mpc_tie_of_dof(jglobal)>=0 ) ) {
           // energy-consistent slave elimination (DIAG-SOLVE-MIXTO §16):
@@ -1176,30 +1186,30 @@ void solve_iterative_bicg_element( long int element, long int ithread )
         long int nt = mpc_tie_targets( iglobal, jglobal, row_t, col_t,
           fac_t );
         for ( it2=0; it2<nt; it2++ ) {
-          long int il = solve_global_local[row_t[it2]];
-          long int jl = solve_global_local[col_t[it2]];
+          long int il = ini.solve_global_local[row_t[it2]];
+          long int jl = ini.solve_global_local[col_t[it2]];
           if ( il!=-NO && jl!=-NO ) {
             double v = element_matrix_values[i] * fac_t[it2];
-            indx1 = ithread*solve_nlocal + il;
-            indx2 = ithread*solve_nlocal + jl;
+            indx1 = ithread*ini.solve_nlocal + il;
+            indx2 = ithread*ini.solve_nlocal + jl;
             Ad1_thread[indx1] += v * d1[jl] * ( p[il] * p[jl] );
             if ( !solve_iterative_bicg_use_cg )
               Ad2_thread[indx2] += v * d2[il] * ( p[il] * p[jl] );
-            residue_thread[indx1] -= v * solve_x[jl] * ( p[il] * p[jl] );
+            residue_thread[indx1] -= v * ini.solve_x[jl] * ( p[il] * p[jl] );
             if ( il==jl ) p_thread[indx1] += v;
           }
         }
         continue;
       }
       if ( ilocal!=-NO && jlocal!=-NO ) {
-        indx1 = ithread*solve_nlocal + ilocal;
-        indx2 = ithread*solve_nlocal + jlocal;
+        indx1 = ithread*ini.solve_nlocal + ilocal;
+        indx2 = ithread*ini.solve_nlocal + jlocal;
         Ad1_thread[indx1] += element_matrix_values[i] * d1[jlocal] * 
           ( p[ilocal] * p[jlocal] ) ;  
         if ( !solve_iterative_bicg_use_cg )
           Ad2_thread[indx2] += element_matrix_values[i] * d2[ilocal] * 
             ( p[ilocal] * p[jlocal] ) ;  
-        residue_thread[indx1] -= element_matrix_values[i] * solve_x[jlocal] * 
+        residue_thread[indx1] -= element_matrix_values[i] * ini.solve_x[jlocal] * 
           ( p[ilocal] * p[jlocal] ) ;  
         if ( ilocal==jlocal ) p_thread[indx1] += element_matrix_values[i];
       }

@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define DEFAULT_VARIATION 1.e-2
 #define EPS_PARAMETER 1.e-10
@@ -31,6 +32,7 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
   */
 
 {
+  auto &ini = tn::current_run().init;
 
   long int itar=0, mtar=0, data_item_name=0, swit=0,
     data_item_index=0, data_item_number=0, length=0,
@@ -59,9 +61,9 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
       data_item_index = inverse_parameter[1];
       data_item_number = inverse_parameter[2];
       if ( data_item_number<0 ) {
-        array_member(dof_label,data_item_number,nuknwn,data_item_number);
-        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-          data_item_number /= nder;
+        array_member(dof_label,data_item_number,ini.nuknwn,data_item_number);
+        if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+          data_item_number /= ini.nder;
       }
       length = db_len(data_item_name,data_item_index, VERSION_NORMAL);
       if ( data_item_number<0 || data_item_number>=length ) 
@@ -106,9 +108,9 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
             data_item_number = inverse_target[2];
             actual_values = db_dbl( data_item_name, data_item_index, VERSION_NORMAL );
             if ( data_item_number<0 ) {
-              array_member( dof_label, data_item_number, nuknwn, data_item_number );
-              if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-                data_item_number /= nder;
+              array_member( dof_label, data_item_number, ini.nuknwn, data_item_number );
+              if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+                data_item_number /= ini.nder;
             }
             if ( data_item_number<0 || data_item_number>=
               db_len(data_item_name,data_item_index, VERSION_NORMAL) ) 
@@ -152,9 +154,9 @@ void inverse_calculation( long int ipar, long int npar, long int ipar_i,
           data_item_index = inverse_parameter[1];
           data_item_number = inverse_parameter[2];
           if ( data_item_number<0 ) {
-            array_member(dof_label,data_item_number,nuknwn,data_item_number);
-            if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-              data_item_number /= nder;
+            array_member(dof_label,data_item_number,ini.nuknwn,data_item_number);
+            if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+              data_item_number /= ini.nder;
           }
           parameter = db_dbl( data_item_name, data_item_index, VERSION_NORMAL );
           db_get( INVERSE_PARAMETER_SENSITIVITY, ipar, 

@@ -9,6 +9,7 @@
 */
 
 #include "db_records.h"
+#include "run_context.h"
 #include <algorithm>
 #include <cstring>
 
@@ -1810,6 +1811,7 @@ void copy_record_name( long int record, const char *source )
 void db_records_initialize( long int dof_type[], long int dof_label[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, ipuknwn=0, iuknwn=0, idat=0, n=0, m=0;
   char basename[MCHAR], str[MCHAR], tmpname[MCHAR];
 
@@ -3152,7 +3154,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[CONTROL_MESH_NEW_MESH_ELEMENT] = CONTROL_MESH_NEW_MESH;
 
   type[CONTROL_MESH_NEW_MESH_REGION] = INTEGER;
-  data_length[CONTROL_MESH_NEW_MESH_REGION] = 6+nuknwn;
+  data_length[CONTROL_MESH_NEW_MESH_REGION] = 6+ini.nuknwn;
   fixed_length[CONTROL_MESH_NEW_MESH_REGION] = 0;
   data_class[CONTROL_MESH_NEW_MESH_REGION] = CONTROL;
   data_required[CONTROL_MESH_NEW_MESH_REGION] = CONTROL_MESH_NEW_MESH;
@@ -3954,7 +3956,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[CONTROL_RESTART] = CONTROL;
 
   type[CONTROL_UNKNOWN_FREEZE] = INTEGER;
-  data_length[CONTROL_UNKNOWN_FREEZE] = nuknwn;
+  data_length[CONTROL_UNKNOWN_FREEZE] = ini.nuknwn;
   data_class[CONTROL_UNKNOWN_FREEZE] = CONTROL;
   fixed_length[CONTROL_UNKNOWN_FREEZE] = 0;
 
@@ -3963,7 +3965,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[CONTROL_UNKNOWN_RESET_GEOMETRY] = CONTROL;
 
   type[CONTROL_UNKNOWN_RESET_UNKNOWN] = INTEGER;
-  data_length[CONTROL_UNKNOWN_RESET_UNKNOWN] = nuknwn;
+  data_length[CONTROL_UNKNOWN_RESET_UNKNOWN] = ini.nuknwn;
   data_class[CONTROL_UNKNOWN_RESET_UNKNOWN] = CONTROL;
   fixed_length[CONTROL_UNKNOWN_RESET_UNKNOWN] = 0;
 
@@ -4037,7 +4039,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[CONTROL_TIMESTEP_MULTIPLIER] = CONTROL;
 
   type[CRACK_DIRECTION] = DOUBLE_PRECISION;
-  data_length[CRACK_DIRECTION] = ndim;
+  data_length[CRACK_DIRECTION] = ini.ndim;
   data_class[CRACK_DIRECTION] = CRACK;
   no_index[CRACK_DIRECTION] = 1;
 
@@ -4052,7 +4054,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[CRACK_ELEMENTGROUP] = 1;
 
   type[CRACK_LENGTH] = DOUBLE_PRECISION;
-  data_length[CRACK_LENGTH] = ndim;
+  data_length[CRACK_LENGTH] = ini.ndim;
   data_class[CRACK_LENGTH] = CRACK;
   no_index[CRACK_LENGTH] = 1;
 
@@ -4062,7 +4064,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[CRACK_STRESSINTENSITYFACTOR] = 1;
 
   type[CRACK_TIP] = DOUBLE_PRECISION;
-  data_length[CRACK_TIP] = ndim;
+  data_length[CRACK_TIP] = ini.ndim;
   data_class[CRACK_TIP] = CRACK;
   no_index[CRACK_TIP] = 1;
 
@@ -4078,31 +4080,31 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[DEPENDENCY_ITEM] = DEPENDENCY_DIAGRAM;
 
   type[DOF_AMOUNT] = INTEGER;
-  data_length[DOF_AMOUNT] = nuknwn;
+  data_length[DOF_AMOUNT] = ini.nuknwn;
   no_index[DOF_AMOUNT] = 1;
   external[DOF_AMOUNT] = 0;
   data_class[DOF_AMOUNT] = DOF;
 
   type[DOF_LABEL] = INTEGER;
-  data_length[DOF_LABEL] = nuknwn;
+  data_length[DOF_LABEL] = ini.nuknwn;
   print_only[DOF_LABEL] = 1;
   no_index[DOF_LABEL] = 1;
   data_class[DOF_LABEL] = DOF;
 
   type[DOF_PRINCIPAL] = INTEGER;
-  data_length[DOF_PRINCIPAL] = nuknwn;
+  data_length[DOF_PRINCIPAL] = ini.nuknwn;
   no_index[DOF_PRINCIPAL] = 1;
   external[DOF_PRINCIPAL] = 0;
   data_class[DOF_PRINCIPAL] = DOF;
 
   type[DOF_SCAL_VEC_MAT] = INTEGER;
-  data_length[DOF_SCAL_VEC_MAT] = nuknwn;
+  data_length[DOF_SCAL_VEC_MAT] = ini.nuknwn;
   no_index[DOF_SCAL_VEC_MAT] = 1;
   external[DOF_SCAL_VEC_MAT] = 0;
   data_class[DOF_SCAL_VEC_MAT] = DOF;
 
   type[DOF_TYPE] = INTEGER;
-  data_length[DOF_TYPE] = nuknwn;
+  data_length[DOF_TYPE] = ini.nuknwn;
   no_index[DOF_TYPE] = 1;
   external[DOF_TYPE] = 0;
   data_class[DOF_TYPE] = DOF;
@@ -4113,7 +4115,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // input.cc next to dof_label.
 
   type[DOF_ELEMENT_DOF] = INTEGER;
-  data_length[DOF_ELEMENT_DOF] = nuknwn;
+  data_length[DOF_ELEMENT_DOF] = ini.nuknwn;
   print_only[DOF_ELEMENT_DOF] = 1;
   no_index[DOF_ELEMENT_DOF] = 1;
   data_class[DOF_ELEMENT_DOF] = DOF;
@@ -4123,7 +4125,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // Professional 02-08-2026 rejects any other length). Applied in dof.cc.
 
   type[DOF_LIMIT] = DOUBLE_PRECISION;
-  data_length[DOF_LIMIT] = 2*npuknwn;
+  data_length[DOF_LIMIT] = 2*ini.npuknwn;
   no_index[DOF_LIMIT] = 1;
   data_class[DOF_LIMIT] = DOF;
 
@@ -4159,9 +4161,9 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   external[DTIME] = 0;
 
   type[ELEMENT] = INTEGER;
-  if      ( ndim==1 ) data_length[ELEMENT] = 1+4;
-  else if ( ndim==2 ) data_length[ELEMENT] = 1+16;
-  else if ( ndim==3 ) data_length[ELEMENT] = 1+MNOL;
+  if      ( ini.ndim==1 ) data_length[ELEMENT] = 1+4;
+  else if ( ini.ndim==2 ) data_length[ELEMENT] = 1+16;
+  else if ( ini.ndim==3 ) data_length[ELEMENT] = 1+MNOL;
   fixed_length[ELEMENT] = 0;
   version_all[ELEMENT] = 1;
   data_class[ELEMENT] = ELEMENT;
@@ -4261,7 +4263,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // (Until V5 this name held the integration-point storage.)
 
   type[ELEMENT_DOF] = DOUBLE_PRECISION;
-  data_length[ELEMENT_DOF] = MNOL*nuknwn;
+  data_length[ELEMENT_DOF] = MNOL*ini.nuknwn;
   version_all[ELEMENT_DOF] = 1;
   print_only[ELEMENT_DOF] = 1;
   fixed_length[ELEMENT_DOF] = 0;
@@ -4341,7 +4343,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_MASS] = ELEMENT;
 
   type[ELEMENT_MATRIX_DELETE] = DOUBLE_PRECISION;
-  data_length[ELEMENT_MATRIX_DELETE] = MNOL*npuknwn;
+  data_length[ELEMENT_MATRIX_DELETE] = MNOL*ini.npuknwn;
   fixed_length[ELEMENT_MATRIX_DELETE] = 0;
   external[ELEMENT_MATRIX_DELETE] = 0;
   data_class[ELEMENT_MATRIX_DELETE] = ELEMENT;
@@ -4369,7 +4371,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_MATRIX_SECOND_VALUES] = ELEMENT;
 
   type[ELEMENT_MIDDLE] = DOUBLE_PRECISION;
-  data_length[ELEMENT_MIDDLE] = ndim;
+  data_length[ELEMENT_MIDDLE] = ini.ndim;
   external[ELEMENT_MIDDLE] = 0;
   version_all[ELEMENT_MIDDLE] = 1;
   data_class[ELEMENT_MIDDLE] = ELEMENT;
@@ -4383,7 +4385,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // VERSION_NORMAL only (materi() reads it there).
 
   type[ELEMENT_NORMAL] = DOUBLE_PRECISION;
-  data_length[ELEMENT_NORMAL] = ndim;
+  data_length[ELEMENT_NORMAL] = ini.ndim;
   external[ELEMENT_NORMAL] = 1;
   version_all[ELEMENT_NORMAL] = 0;
   data_class[ELEMENT_NORMAL] = ELEMENT;
@@ -4396,7 +4398,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // NODE class: deleted by mesh_has_changed with the other node records.
 
   type[NODE_NORMAL] = DOUBLE_PRECISION;
-  data_length[NODE_NORMAL] = ndim;
+  data_length[NODE_NORMAL] = ini.ndim;
   external[NODE_NORMAL] = 1;
   version_all[NODE_NORMAL] = 0;
   data_class[NODE_NORMAL] = NODE;
@@ -4408,7 +4410,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_INTPNT_MATERI_PLASTI_HARDSOIL_GAMMAP_INITIAL] = ELEMENT;
 
   type[ELEMENT_NONLOCAL] = INTEGER;
-  data_length[ELEMENT_NONLOCAL] = NONLOCAL_ITEM_SIZE*npointmax;
+  data_length[ELEMENT_NONLOCAL] = NONLOCAL_ITEM_SIZE*ini.npointmax;
   external[ELEMENT_NONLOCAL] = 0;
   version_all[ELEMENT_NONLOCAL] = 0;
   fixed_length[ELEMENT_NONLOCAL] = 0;
@@ -4416,7 +4418,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_NONLOCAL] = ELEMENT;
 
   type[ELEMENT_NONLOCAL_IPOINT] = INTEGER;
-  data_length[ELEMENT_NONLOCAL_IPOINT] = NONLOCAL_ITEM_SIZE*npointmax;
+  data_length[ELEMENT_NONLOCAL_IPOINT] = NONLOCAL_ITEM_SIZE*ini.npointmax;
   external[ELEMENT_NONLOCAL_IPOINT] = 0;
   version_all[ELEMENT_NONLOCAL_IPOINT] = 0;
   fixed_length[ELEMENT_NONLOCAL_IPOINT] = 0;
@@ -4424,7 +4426,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_NONLOCAL_IPOINT] = ELEMENT;
 
   type[ELEMENT_NONLOCAL_WEIGHT] = DOUBLE_PRECISION;
-  data_length[ELEMENT_NONLOCAL_WEIGHT] = NONLOCAL_ITEM_SIZE*npointmax;
+  data_length[ELEMENT_NONLOCAL_WEIGHT] = NONLOCAL_ITEM_SIZE*ini.npointmax;
   external[ELEMENT_NONLOCAL_WEIGHT] = 0;
   version_all[ELEMENT_NONLOCAL_WEIGHT] = 0;
   fixed_length[ELEMENT_NONLOCAL_WEIGHT] = 0;
@@ -4439,14 +4441,14 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_RADIUS] = ELEMENT;
 
   type[ELEMENT_RHSIDE_DELETE] = DOUBLE_PRECISION;
-  data_length[ELEMENT_RHSIDE_DELETE] = MNOL*npuknwn;
+  data_length[ELEMENT_RHSIDE_DELETE] = MNOL*ini.npuknwn;
   fixed_length[ELEMENT_RHSIDE_DELETE] = 0;
   external[ELEMENT_RHSIDE_DELETE] = 1;
   data_class[ELEMENT_RHSIDE_DELETE] = ELEMENT;
   data_required[ELEMENT_RHSIDE_DELETE] = ELEMENT;
 
   type[ELEMENT_SPRING_DIRECTION] = DOUBLE_PRECISION;
-  data_length[ELEMENT_SPRING_DIRECTION] = ndim;
+  data_length[ELEMENT_SPRING_DIRECTION] = ini.ndim;
   version_all[ELEMENT_SPRING_DIRECTION] = 1;
   print_only[ELEMENT_SPRING_DIRECTION] = 1;
   data_class[ELEMENT_SPRING_DIRECTION] = ELEMENT;
@@ -4518,7 +4520,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_TENDON_DIRECTION] = ELEMENT;
 
   type[ELEMENT_TENDON_INTERSECTIONS] = DOUBLE_PRECISION;
-  data_length[ELEMENT_TENDON_INTERSECTIONS] = MTENDON * 2 * ndim;
+  data_length[ELEMENT_TENDON_INTERSECTIONS] = MTENDON * 2 * ini.ndim;
   fixed_length[ELEMENT_TENDON_INTERSECTIONS] = 0;
   version_all[ELEMENT_TENDON_INTERSECTIONS] = 1;
   external[ELEMENT_TENDON_INTERSECTIONS] = 0;
@@ -4558,7 +4560,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[ELEMENT_TENDON_VOLUME] = ELEMENT;
 
   type[ELEMENT_TRUSS_DIRECTION] = DOUBLE_PRECISION;
-  data_length[ELEMENT_TRUSS_DIRECTION] = ndim;
+  data_length[ELEMENT_TRUSS_DIRECTION] = ini.ndim;
   version_all[ELEMENT_TRUSS_DIRECTION] = 1;
   print_only[ELEMENT_TRUSS_DIRECTION] = 1;
   data_class[ELEMENT_TRUSS_DIRECTION] = ELEMENT;
@@ -4607,7 +4609,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[EXIT_TOCHNOG] = 1;
 
   type[FORCE_ELEMENT_EDGE] = DOUBLE_PRECISION;
-  data_length[FORCE_ELEMENT_EDGE] = nprinc;
+  data_length[FORCE_ELEMENT_EDGE] = ini.nprinc;
   data_class[FORCE_ELEMENT_EDGE] = FORCE;
   // variable length: one value per space direction (Professional
   // force_edge, manual 6.454) or one value per principal dof (legacy)
@@ -4758,7 +4760,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[FORCE_ELEMENT_EDGE_NORMAL_TIME] = FORCE_ELEMENT_EDGE_NORMAL;
 
   type[FORCE_ELEMENT_EDGE_PROJECTED] = DOUBLE_PRECISION;
-  if      ( ndim==2 )
+  if      ( ini.ndim==2 )
     data_length[FORCE_ELEMENT_EDGE_PROJECTED] = 10;
   else
     data_length[FORCE_ELEMENT_EDGE_PROJECTED] = 16;
@@ -4824,9 +4826,9 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[FORCE_ELEMENT_EDGE_PROJECTED_TIME] = FORCE_ELEMENT_EDGE_PROJECTED;
 
   type[FORCE_ELEMENT_EDGE_WATER] = DOUBLE_PRECISION;
-  if      ( ndim==2 )
+  if      ( ini.ndim==2 )
     data_length[FORCE_ELEMENT_EDGE_WATER] = 4;
-  else if ( ndim==3 )
+  else if ( ini.ndim==3 )
     data_length[FORCE_ELEMENT_EDGE_WATER] = 5;
   else
     data_length[FORCE_ELEMENT_EDGE_WATER] = 3;
@@ -4886,7 +4888,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[FORCE_ELEMENT_EDGE_WATER_TIME] = FORCE_ELEMENT_EDGE_WATER;
 
   type[FORCE_ELEMENT_VOLUME] = DOUBLE_PRECISION;
-  data_length[FORCE_ELEMENT_VOLUME] = nprinc;
+  data_length[FORCE_ELEMENT_VOLUME] = ini.nprinc;
   version_all[FORCE_ELEMENT_VOLUME] = 1;
   data_class[FORCE_ELEMENT_VOLUME] = FORCE;
 
@@ -4927,7 +4929,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[FORCE_ELEMENT_VOLUME_TIME] = FORCE_ELEMENT_VOLUME;
 
   type[FORCE_GRAVITY] = DOUBLE_PRECISION;
-  data_length[FORCE_GRAVITY] = ndim;
+  data_length[FORCE_GRAVITY] = ini.ndim;
   no_index[FORCE_GRAVITY] = 1;
   data_class[FORCE_GRAVITY] = FORCE_GRAVITY;
 
@@ -4946,7 +4948,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[FORCE_GRAVITY_GEOMETRY] = FORCE_GRAVITY;
 
   type[FORCE_POINT] = DOUBLE_PRECISION;
-  data_length[FORCE_POINT] = ndim + MUKNWN;
+  data_length[FORCE_POINT] = ini.ndim + MUKNWN;
   fixed_length[FORCE_POINT] = 0;
   data_class[FORCE_POINT] = FORCE_POINT;
   data_required[FORCE_GRAVITY_TIME] = FORCE_GRAVITY;
@@ -4974,19 +4976,19 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_BRICK] = GEOMETRY;
 
   type[GEOMETRY_CIRCLE] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CIRCLE] = ndim+2;
+  data_length[GEOMETRY_CIRCLE] = ini.ndim+2;
   data_class[GEOMETRY_CIRCLE] = GEOMETRY;
 
   type[GEOMETRY_CIRCLE_SEGMENT] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CIRCLE_SEGMENT] = ndim+1+ndim+1;
+  data_length[GEOMETRY_CIRCLE_SEGMENT] = ini.ndim+1+ini.ndim+1;
   data_class[GEOMETRY_CIRCLE_SEGMENT] = GEOMETRY;
 
   type[GEOMETRY_CIRCLE_SMALLSEGMENT] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CIRCLE_SMALLSEGMENT] = ndim+1+2*ndim+1;
+  data_length[GEOMETRY_CIRCLE_SMALLSEGMENT] = ini.ndim+1+2*ini.ndim+1;
   data_class[GEOMETRY_CIRCLE_SMALLSEGMENT] = GEOMETRY;
 
   type[GEOMETRY_ELLIPSE] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_ELLIPSE] = ndim+3;
+  data_length[GEOMETRY_ELLIPSE] = ini.ndim+3;
   data_class[GEOMETRY_ELLIPSE] = GEOMETRY;
 
   type[GEOMETRY_CYLINDER] = DOUBLE_PRECISION;
@@ -4994,11 +4996,11 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_CYLINDER] = GEOMETRY;
 
   type[GEOMETRY_CYLINDER_SEGMENT] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CYLINDER_SEGMENT] = ndim+ndim+1+ndim+1;
+  data_length[GEOMETRY_CYLINDER_SEGMENT] = ini.ndim+ini.ndim+1+ini.ndim+1;
   data_class[GEOMETRY_CYLINDER_SEGMENT] = GEOMETRY;
 
   type[GEOMETRY_LINE] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_LINE] = 2*ndim+1;
+  data_length[GEOMETRY_LINE] = 2*ini.ndim+1;
   data_class[GEOMETRY_LINE] = GEOMETRY;
 
   // geometry_list (manual Professional 6.531 / 9.5): a list of node
@@ -5014,7 +5016,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_NUMBER] = GEOMETRY;
 
   type[GEOMETRY_POINT] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_POINT] = ndim+1;
+  data_length[GEOMETRY_POINT] = ini.ndim+1;
   data_class[GEOMETRY_POINT] = GEOMETRY;
 
   type[GEOMETRY_POLYNOMIAL] = DOUBLE_PRECISION;
@@ -5023,7 +5025,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_POLYNOMIAL] = GEOMETRY;
 
   type[GEOMETRY_QUADRILATERAL] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_QUADRILATERAL] = 4*ndim+1;
+  data_length[GEOMETRY_QUADRILATERAL] = 4*ini.ndim+1;
   data_class[GEOMETRY_QUADRILATERAL] = GEOMETRY;
 
   type[GEOMETRY_SET] = INTEGER;
@@ -5032,15 +5034,15 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_SET] = GEOMETRY;
 
   type[GEOMETRY_SPHERE] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_SPHERE] = ndim+2;
+  data_length[GEOMETRY_SPHERE] = ini.ndim+2;
   data_class[GEOMETRY_SPHERE] = GEOMETRY;
 
   type[GEOMETRY_SPHERE_SEGMENT] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_SPHERE_SEGMENT] = ndim+1+ndim+1;
+  data_length[GEOMETRY_SPHERE_SEGMENT] = ini.ndim+1+ini.ndim+1;
   data_class[GEOMETRY_SPHERE_SEGMENT] = GEOMETRY;
 
   type[GEOMETRY_TRIANGLE] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_TRIANGLE] = 3*ndim+1;
+  data_length[GEOMETRY_TRIANGLE] = 3*ini.ndim+1;
   data_class[GEOMETRY_TRIANGLE] = GEOMETRY;
 
   type[GEOMETRY_TRIANGLE_EPSISO] = DOUBLE_PRECISION;
@@ -5092,19 +5094,19 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   print_only[GLOBAL_STRAINENERGY] = 1;
 
   type[GLOBAL_UNKNOWN_AVERAGE] = DOUBLE_PRECISION;
-  data_length[GLOBAL_UNKNOWN_AVERAGE] = nuknwn;
+  data_length[GLOBAL_UNKNOWN_AVERAGE] = ini.nuknwn;
   data_class[GLOBAL_UNKNOWN_AVERAGE] = GLOBAL_UNKNOWN_AVERAGE;
   no_index[GLOBAL_UNKNOWN_AVERAGE] = 1;
   print_only[GLOBAL_UNKNOWN_AVERAGE] = 1;
 
   type[GLOBAL_UNKNOWN_MIN] = DOUBLE_PRECISION;
-  data_length[GLOBAL_UNKNOWN_MIN] = nuknwn;
+  data_length[GLOBAL_UNKNOWN_MIN] = ini.nuknwn;
   data_class[GLOBAL_UNKNOWN_MIN] = GLOBAL_UNKNOWN_MIN;
   no_index[GLOBAL_UNKNOWN_MIN] = 1;
   print_only[GLOBAL_UNKNOWN_MIN] = 1;
 
   type[GLOBAL_UNKNOWN_MAX] = DOUBLE_PRECISION;
-  data_length[GLOBAL_UNKNOWN_MAX] = nuknwn;
+  data_length[GLOBAL_UNKNOWN_MAX] = ini.nuknwn;
   data_class[GLOBAL_UNKNOWN_MAX] = GLOBAL_UNKNOWN_MAX;
   no_index[GLOBAL_UNKNOWN_MAX] = 1;
   print_only[GLOBAL_UNKNOWN_MAX] = 1;
@@ -5116,7 +5118,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   print_only[GLOBAL_UNKNOWN_NUMBER] = 1;
 
   type[GLOBAL_UNKNOWN_SUM] = DOUBLE_PRECISION;
-  data_length[GLOBAL_UNKNOWN_SUM] = nuknwn;
+  data_length[GLOBAL_UNKNOWN_SUM] = ini.nuknwn;
   data_class[GLOBAL_UNKNOWN_SUM] = GLOBAL_UNKNOWN_SUM;
   no_index[GLOBAL_UNKNOWN_SUM] = 1;
   print_only[GLOBAL_UNKNOWN_SUM] = 1;
@@ -5412,12 +5414,12 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[GROUP_CONDIF_CAPACITY] = GROUP_TYPE;
 
   type[GROUP_CONDIF_FLOW] = DOUBLE_PRECISION;
-  data_length[GROUP_CONDIF_FLOW] = ndim;
+  data_length[GROUP_CONDIF_FLOW] = ini.ndim;
   data_class[GROUP_CONDIF_FLOW] = CONDIF;
   data_required[GROUP_CONDIF_FLOW] = GROUP_TYPE;
 
   type[GROUP_CONDIF_CONDUCTIVITY] = DOUBLE_PRECISION;
-  data_length[GROUP_CONDIF_CONDUCTIVITY] = ndim;
+  data_length[GROUP_CONDIF_CONDUCTIVITY] = ini.ndim;
   data_class[GROUP_CONDIF_CONDUCTIVITY] = CONDIF;
   data_required[GROUP_CONDIF_CONDUCTIVITY] = GROUP_TYPE;
   // C29: variable length 1..ndim (manual Professional 6.599 kx ky kz):
@@ -5505,7 +5507,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[GROUP_GROUNDFLOW_NONSATURATED_VANGENUCHTEN] = GROUP_TYPE;
 
   type[GROUP_GROUNDFLOW_PERMEABILITY] = DOUBLE_PRECISION;
-  data_length[GROUP_GROUNDFLOW_PERMEABILITY] = ndim;
+  data_length[GROUP_GROUNDFLOW_PERMEABILITY] = ini.ndim;
   data_class[GROUP_GROUNDFLOW_PERMEABILITY] = GROUNDFLOW;
   data_required[GROUP_GROUNDFLOW_PERMEABILITY] = GROUP_TYPE;
   // variable length 1..ndim: a single value is used in each space
@@ -5649,7 +5651,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // global_element_dof_apply (the record named element_dof before V5).
 
   type[ELEMENT_INTPNT_DOF] = DOUBLE_PRECISION;
-  data_length[ELEMENT_INTPNT_DOF] = npointmax*nuknwn;
+  data_length[ELEMENT_INTPNT_DOF] = ini.npointmax*ini.nuknwn;
   fixed_length[ELEMENT_INTPNT_DOF] = 0;
   version_all[ELEMENT_INTPNT_DOF] = 1;
   data_class[ELEMENT_INTPNT_DOF] = ELEMENT;
@@ -5981,12 +5983,12 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[GROUP_MATERI_HYPER_VOLUMETRIC_SIMOTAYLOR] = GROUP_TYPE;
 
   type[GROUP_MATERI_MAXWELL_CHAIN] = DOUBLE_PRECISION;
-  data_length[GROUP_MATERI_MAXWELL_CHAIN] = materi_maxwell_stress*2;
+  data_length[GROUP_MATERI_MAXWELL_CHAIN] = ini.materi_maxwell_stress*2;
   data_class[GROUP_MATERI_MAXWELL_CHAIN] = MATERI;
   data_required[GROUP_MATERI_MAXWELL_CHAIN] = GROUP_TYPE;
 
   type[GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR] = DOUBLE_PRECISION;
-  data_length[GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR] = materi_maxwell_stress;
+  data_length[GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR] = ini.materi_maxwell_stress;
   data_class[GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR] = MATERI;
   data_required[GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR] = GROUP_TYPE;
 
@@ -6622,7 +6624,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     // index x y (2D) or x y z (3D)
 
   type[MESH_GID_POINT_COORD] = DOUBLE_PRECISION;
-  data_length[MESH_GID_POINT_COORD] = ndim;
+  data_length[MESH_GID_POINT_COORD] = ini.ndim;
     // index x_0 x_1 y_0 y_1
 
   type[MESH_GID_RECTANGLE_COORD] = DOUBLE_PRECISION;
@@ -6800,7 +6802,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[GROUP_MATERI_UNDRAINED_CAPACITY] = GROUP_TYPE;
 
   type[ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE] = DOUBLE_PRECISION;
-  data_length[ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE] = npointmax;
+  data_length[ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE] = ini.npointmax;
   data_class[ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE] = ELEMENT;
   data_required[ELEMENT_INTPNT_MATERI_UNDRAINED_PRESSURE] = ELEMENT;
   // version_all like ELEMENT_INTPNT_DOF: the step-end version copy promotes
@@ -7216,7 +7218,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[GROUP_MAXWELL_TIME_PENALTY] = GROUP_TYPE;
 
   type[GROUP_SPRING_DIRECTION] = DOUBLE_PRECISION;
-  data_length[GROUP_SPRING_DIRECTION] = ndim;
+  data_length[GROUP_SPRING_DIRECTION] = ini.ndim;
   data_class[GROUP_SPRING_DIRECTION] = SPRING;
   data_required[GROUP_SPRING_DIRECTION] = GROUP_TYPE;
 
@@ -7595,7 +7597,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[MESH_ACTIVATE_GRAVITY_TIME_STRAIN_SETTLEMENT] = CONTROL;
 
   type[NODE] = DOUBLE_PRECISION;
-  data_length[NODE] = ndim;
+  data_length[NODE] = ini.ndim;
   version_all[NODE] = 1;
   data_class[NODE] = NODE;
 
@@ -7613,13 +7615,13 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[NODE_BOUNDARY] = NODE;
 
   type[NODE_BOUNDED] = INTEGER;
-  data_length[NODE_BOUNDED] = npuknwn;
+  data_length[NODE_BOUNDED] = ini.npuknwn;
   external[NODE_BOUNDED] = 0;
   data_class[NODE_BOUNDED] = NODE;
   data_required[NODE_BOUNDED] = NODE;
 
   type[NODE_BOUNDED_INDEX] = INTEGER;
-  data_length[NODE_BOUNDED_INDEX] = npuknwn;
+  data_length[NODE_BOUNDED_INDEX] = ini.npuknwn;
   print_only[NODE_BOUNDED_INDEX] = 1;
   data_class[NODE_BOUNDED_INDEX] = NODE;
   data_required[NODE_BOUNDED_INDEX] = NODE;
@@ -7686,7 +7688,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[ELEMENT_INTPNT_DOF_AVERAGE] = ELEMENT;
 
   type[NODE_DAMPING] = DOUBLE_PRECISION;
-  data_length[NODE_DAMPING] = ndim;
+  data_length[NODE_DAMPING] = ini.ndim;
   version_all[NODE_DAMPING] = 1;
   data_class[NODE_DAMPING] = NODE;
   data_required[NODE_DAMPING] = NODE;
@@ -7704,19 +7706,19 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[NODE_DYNAMIC_PRESSURE] = NODE;
 
   type[NODE_FORCE] = DOUBLE_PRECISION;
-  data_length[NODE_FORCE] = ndim;
+  data_length[NODE_FORCE] = ini.ndim;
   version_all[NODE_FORCE] = 1;
   data_class[NODE_FORCE] = NODE;
   data_required[NODE_FORCE] = NODE;
 
   type[NODE_INERTIA] = DOUBLE_PRECISION;
-  data_length[NODE_INERTIA] = ndim;
+  data_length[NODE_INERTIA] = ini.ndim;
   version_all[NODE_INERTIA] = 1;
   data_class[NODE_INERTIA] = NODE;
   data_required[NODE_INERTIA] = NODE;
 
   type[NODE_DOF] = DOUBLE_PRECISION;
-  data_length[NODE_DOF] = nuknwn;
+  data_length[NODE_DOF] = ini.nuknwn;
   version_all[NODE_DOF] = 1;
   data_class[NODE_DOF] = NODE;
   data_required[NODE_DOF] = NODE;
@@ -7729,7 +7731,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[NODE_DOF_CALCUL] = NODE;
 
   type[NODE_DOF_START_REFINED] = DOUBLE_PRECISION;
-  data_length[NODE_DOF_START_REFINED] = nuknwn;
+  data_length[NODE_DOF_START_REFINED] = ini.nuknwn;
   version_all[NODE_DOF_START_REFINED] = 1;
   data_class[NODE_DOF_START_REFINED] = NODE;
   data_required[NODE_DOF_START_REFINED] = NODE;
@@ -7745,13 +7747,13 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // snapshot. Not printed to the .dbs (external 0) and not versioned.
 
   type[NODE_DOF_PREVIOUS_STEP] = DOUBLE_PRECISION;
-  data_length[NODE_DOF_PREVIOUS_STEP] = nuknwn;
+  data_length[NODE_DOF_PREVIOUS_STEP] = ini.nuknwn;
   external[NODE_DOF_PREVIOUS_STEP] = 0;
   data_class[NODE_DOF_PREVIOUS_STEP] = NODE;
   data_required[NODE_DOF_PREVIOUS_STEP] = NODE;
 
   type[NODE_DOF_TMP] = DOUBLE_PRECISION;
-  data_length[NODE_DOF_TMP] = nuknwn;
+  data_length[NODE_DOF_TMP] = ini.nuknwn;
   external[NODE_DOF_TMP] = 0;
   data_class[NODE_DOF_TMP] = NODE;
   data_required[NODE_DOF_TMP] = NODE;
@@ -7772,7 +7774,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[NODE_ELEMENT] = NODE;
 
   type[NODE_LHSIDE] = DOUBLE_PRECISION;
-  data_length[NODE_LHSIDE] = npuknwn;
+  data_length[NODE_LHSIDE] = ini.npuknwn;
   // C184 (2026-12-12): printed, as the Professional 02-08-2026 does
   // (0 for the solved dofs, the element count for the recovered materi
   // dofs, set after the step by node_rhside_recovered_absolute); the
@@ -7793,7 +7795,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // first component and the parser choked on the rest (node_mass was
   // effectively unusable since the GNU origins; node_damping and
   // node_stiffness correctly use ndim)
-  data_length[NODE_MASS] = ndim;
+  data_length[NODE_MASS] = ini.ndim;
   version_all[NODE_MASS] = 1;
   data_class[NODE_MASS] = NODE;
   data_required[NODE_MASS] = NODE;
@@ -7837,48 +7839,48 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   external[NODE_PHREATICLEVEL] = 0;
 
   type[NODE_PRINT] = DOUBLE_PRECISION;
-  data_length[NODE_PRINT] = ndim;
+  data_length[NODE_PRINT] = ini.ndim;
   version_all[NODE_PRINT] = 1;
   data_class[NODE_PRINT] = NODE;
   external[NODE_PRINT] = 0;
 
   type[NODE_REMESH_ALLOWED] = INTEGER;
-  data_length[NODE_REMESH_ALLOWED] = ndim;
+  data_length[NODE_REMESH_ALLOWED] = ini.ndim;
   version_all[NODE_REMESH_ALLOWED] = 1;
   external[NODE_REMESH_ALLOWED] = 0;
   data_class[NODE_REMESH_ALLOWED] = NODE;
   data_required[NODE_REMESH_ALLOWED] = NODE;
 
   type[NODE_REMESH_VELOCITY] = DOUBLE_PRECISION;
-  data_length[NODE_REMESH_VELOCITY] = ndim;
+  data_length[NODE_REMESH_VELOCITY] = ini.ndim;
   version_all[NODE_REMESH_VELOCITY] = 1;
   external[NODE_REMESH_VELOCITY] = 0;
   data_class[NODE_REMESH_VELOCITY] = NODE;
   data_required[NODE_REMESH_VELOCITY] = NODE;
 
   type[NODE_RHSIDE] = DOUBLE_PRECISION;
-  data_length[NODE_RHSIDE] = npuknwn;
+  data_length[NODE_RHSIDE] = ini.npuknwn;
   data_class[NODE_RHSIDE] = NODE;
   data_required[NODE_RHSIDE] = NODE;
 
   type[NODE_RHSIDE_PREVIOUS] = DOUBLE_PRECISION;
-  data_length[NODE_RHSIDE_PREVIOUS] = npuknwn;
+  data_length[NODE_RHSIDE_PREVIOUS] = ini.npuknwn;
   data_class[NODE_RHSIDE_PREVIOUS] = NODE;
 
   type[NODE_RHSIDE_PRINT] = DOUBLE_PRECISION;
-  data_length[NODE_RHSIDE_PRINT] = npuknwn;
+  data_length[NODE_RHSIDE_PRINT] = ini.npuknwn;
   version_all[NODE_RHSIDE_PRINT] = 1;
   external[NODE_RHSIDE_PRINT] = 0;
   data_required[NODE_RHSIDE_PRINT] = NODE;
 
   type[NODE_START_REFINED] = DOUBLE_PRECISION;
-  data_length[NODE_START_REFINED] = ndim;
+  data_length[NODE_START_REFINED] = ini.ndim;
   version_all[NODE_START_REFINED] = 1;
   data_class[NODE_START_REFINED] = NODE;
   data_required[NODE_START_REFINED] = NODE;
 
   type[NODE_MESH] = INTEGER;
-  data_length[NODE_MESH] = ndim; // as mesh (C163; the Professional needs ndim words)
+  data_length[NODE_MESH] = ini.ndim; // as mesh (C163; the Professional needs ndim words)
   version_all[NODE_MESH] = 1;
   data_class[NODE_MESH] = NODE;
   data_required[NODE_MESH] = NODE;
@@ -7912,7 +7914,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[NODE_SLIDE_F] = NODE;
 
   type[NODE_SLIDE_FORCE] = DOUBLE_PRECISION;
-  data_length[NODE_SLIDE_FORCE] = ndim;
+  data_length[NODE_SLIDE_FORCE] = ini.ndim;
   version_all[NODE_SLIDE_FORCE] = 1;
   data_class[NODE_SLIDE_FORCE] = NODE;
   data_required[NODE_SLIDE_FORCE] = NODE;
@@ -7923,7 +7925,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     // node velocity times the time step (slide.cc slide_spring).
 
   type[NODE_SLIDE_DISPLACEMENT] = DOUBLE_PRECISION;
-  data_length[NODE_SLIDE_DISPLACEMENT] = ndim;
+  data_length[NODE_SLIDE_DISPLACEMENT] = ini.ndim;
   version_all[NODE_SLIDE_DISPLACEMENT] = 1;
   data_class[NODE_SLIDE_DISPLACEMENT] = NODE;
   data_required[NODE_SLIDE_DISPLACEMENT] = NODE;
@@ -7951,13 +7953,13 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[NODE_SET] = NODE;
 
   type[NODE_STIFFNESS] = DOUBLE_PRECISION;
-  data_length[NODE_STIFFNESS] = ndim;
+  data_length[NODE_STIFFNESS] = ini.ndim;
   version_all[NODE_STIFFNESS] = 1;
   data_class[NODE_STIFFNESS] = NODE;
   data_required[NODE_STIFFNESS] = NODE;
 
   type[NONLOCAL_ELEMENT_INFO] = DOUBLE_PRECISION;
-  data_length[NONLOCAL_ELEMENT_INFO] = 1+npointmax*ndim+npointmax+2;
+  data_length[NONLOCAL_ELEMENT_INFO] = 1+ini.npointmax*ini.ndim+ini.npointmax+2;
   version_all[NONLOCAL_ELEMENT_INFO] = 0;
   external[NONLOCAL_ELEMENT_INFO] = 0;
   data_class[NONLOCAL_ELEMENT_INFO] = ELEMENT;
@@ -8043,7 +8045,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[OPTIONS_MATRIX_LENGTH] = 1;
 
   type[OPTIONS_MESH] = INTEGER;
-  data_length[OPTIONS_MESH] = ndim;
+  data_length[OPTIONS_MESH] = ini.ndim;
   no_index[OPTIONS_MESH] = 1;
 
   type[OPTIONS_NONLOCAL] = DOUBLE_PRECISION;
@@ -8076,11 +8078,11 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[PROCESSORS_PARTITION] = 1;
 
   type[OPTIONS_RELAXATION] = DOUBLE_PRECISION;
-  data_length[OPTIONS_RELAXATION] = nprinc;
+  data_length[OPTIONS_RELAXATION] = ini.nprinc;
   no_index[OPTIONS_RELAXATION] = 1;
 
   type[OPTIONS_RESIDUEFACTOR] = DOUBLE_PRECISION;
-  data_length[OPTIONS_RESIDUEFACTOR] = nprinc;
+  data_length[OPTIONS_RESIDUEFACTOR] = ini.nprinc;
   no_index[OPTIONS_RESIDUEFACTOR] = 1;
 
   type[OPTIONS_SKIP_GRAVITY] = INTEGER;
@@ -8112,12 +8114,12 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[OPTIONS_STABILIZATION] = 1;
 
   type[POINT_MATERI_DIFFUSION] = DOUBLE_PRECISION;
-  data_length[POINT_MATERI_DIFFUSION] = ndim;
+  data_length[POINT_MATERI_DIFFUSION] = ini.ndim;
   version_all[POINT_MATERI_DIFFUSION] = 1;
   external[POINT_MATERI_DIFFUSION] = 0;
 
   type[POINT_MATERI_DIFFUSION_PREVIOUS] = DOUBLE_PRECISION;
-  data_length[POINT_MATERI_DIFFUSION_PREVIOUS] = ndim;
+  data_length[POINT_MATERI_DIFFUSION_PREVIOUS] = ini.ndim;
   version_all[POINT_MATERI_DIFFUSION_PREVIOUS] = 1;
   external[POINT_MATERI_DIFFUSION_PREVIOUS] = 0;
 
@@ -8254,7 +8256,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[POST_ERROR_RESULT] = POST;
 
   type[POST_FORCE_EDGE_SUMMED] = DOUBLE_PRECISION;
-  data_length[POST_FORCE_EDGE_SUMMED] = ndim;
+  data_length[POST_FORCE_EDGE_SUMMED] = ini.ndim;
   data_class[POST_FORCE_EDGE_SUMMED] = POST;
   no_index[POST_FORCE_EDGE_SUMMED] = 1;
 
@@ -8273,11 +8275,11 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[POST_INTEGRATE_RESULT] = POST;
 
   type[POST_LINE] = DOUBLE_PRECISION;
-  data_length[POST_LINE] = 2*ndim;
+  data_length[POST_LINE] = 2*ini.ndim;
   data_class[POST_LINE] = POST;
 
   type[POST_LINE_DOF] = DOUBLE_PRECISION;
-  data_length[POST_LINE_DOF] = nuknwn;
+  data_length[POST_LINE_DOF] = ini.nuknwn;
   data_class[POST_LINE_DOF] = POST;
 
   type[POST_LINE_DOF_CALCUL] = DOUBLE_PRECISION;
@@ -8310,12 +8312,12 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[POST_NODE_RESULT] = POST;
 
   type[POST_NODE_RHSIDE_FIXED] = DOUBLE_PRECISION;
-  data_length[POST_NODE_RHSIDE_FIXED] = npuknwn;
+  data_length[POST_NODE_RHSIDE_FIXED] = ini.npuknwn;
   data_class[POST_NODE_RHSIDE_FIXED] = POST;
   no_index[POST_NODE_RHSIDE_FIXED] = 1;
 
   type[POST_NODE_RHSIDE_FREE] = DOUBLE_PRECISION;
-  data_length[POST_NODE_RHSIDE_FREE] = npuknwn;
+  data_length[POST_NODE_RHSIDE_FREE] = ini.npuknwn;
   data_class[POST_NODE_RHSIDE_FREE] = POST;
   no_index[POST_NODE_RHSIDE_FREE] = 1;
 
@@ -8331,11 +8333,11 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   no_index[POST_NODE_RHSIDE_RATIO_UNKNOWNTYPES] = 1;
 
   type[POST_POINT] = DOUBLE_PRECISION;
-  data_length[POST_POINT] = ndim;
+  data_length[POST_POINT] = ini.ndim;
   data_class[POST_POINT] = POST;
 
   type[POST_POINT_DOF] = DOUBLE_PRECISION;
-  data_length[POST_POINT_DOF] = nuknwn;
+  data_length[POST_POINT_DOF] = ini.nuknwn;
   data_class[POST_POINT_DOF] = POST;
 
   type[POST_POINT_DOF_CALCUL] = DOUBLE_PRECISION;
@@ -8349,11 +8351,11 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[POST_POINT_MOVE] = POST;
 
   type[POST_QUADRILATERAL] = DOUBLE_PRECISION;
-  data_length[POST_QUADRILATERAL] = 4*ndim;
+  data_length[POST_QUADRILATERAL] = 4*ini.ndim;
   data_class[POST_QUADRILATERAL] = POST;
 
   type[POST_QUADRILATERAL_DOF] = DOUBLE_PRECISION;
-  data_length[POST_QUADRILATERAL_DOF] = nuknwn;
+  data_length[POST_QUADRILATERAL_DOF] = ini.nuknwn;
   data_class[POST_QUADRILATERAL_DOF] = POST;
 
   type[POST_QUADRILATERAL_DOF_CALCUL] = DOUBLE_PRECISION;
@@ -8559,7 +8561,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[TARGET_VALUE] = TARGET_ITEM;
 
   type[TENDON] = DOUBLE_PRECISION;
-  data_length[TENDON] = 2*ndim + 1;
+  data_length[TENDON] = 2*ini.ndim + 1;
   data_class[TENDON] = TENDON;
 
   type[TENDON_ELASTI] = DOUBLE_PRECISION;
@@ -8723,7 +8725,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_required[SUPPORT_EDGE_NORMAL_TIME] = SUPPORT_EDGE_NORMAL;
 
   type[NODE_SUPPORT_EDGE_NORMAL_FORCE] = DOUBLE_PRECISION;
-  data_length[NODE_SUPPORT_EDGE_NORMAL_FORCE] = ndim;
+  data_length[NODE_SUPPORT_EDGE_NORMAL_FORCE] = ini.ndim;
   version_all[NODE_SUPPORT_EDGE_NORMAL_FORCE] = 1;
   data_class[NODE_SUPPORT_EDGE_NORMAL_FORCE] = NODE;
   data_required[NODE_SUPPORT_EDGE_NORMAL_FORCE] = NODE;
@@ -9613,17 +9615,17 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   }
 
   idat = LAST_DUMMY;
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     if      ( dof_type[iuknwn]==-BEAM_ROTATION ) {
-      if ( iuknwn==rot_indx ) n = 0;
+      if ( iuknwn==ini.rot_indx ) n = 0;
       n++;
-      if ( ndim==2 ) {
+      if ( ini.ndim==2 ) {
         assert( n==1 );
         strcpy( basename, "rotz"  );
       }
       else {
-        assert( ndim==3 );
+        assert( ini.ndim==3 );
         if      ( n==1 ) strcpy( basename, "rotx"  );
         else if ( n==2 ) strcpy( basename, "roty"  );
         else if ( n==3 ) strcpy( basename, "rotz"  );
@@ -9634,7 +9636,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE )
       strcpy( basename, "pres" );
     else if ( dof_type[iuknwn]==-GROUNDFLOW_VELOCITY ) {
-      if ( iuknwn==gvel_indx ) n = 0;
+      if ( iuknwn==ini.gvel_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "gvelx"  );
       else if ( n==2 ) strcpy( basename, "gvely"  );
@@ -9646,7 +9648,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       // manual Professional 4.7: the gradient of the hydraulic pressure
       // head dh/dx, dh/dy, dh/dz added to the node_dof records
       // (Professional basenames pres_gradx/pres_grady/pres_gradz)
-      if ( iuknwn==pres_grad_indx ) n = 0;
+      if ( iuknwn==ini.pres_grad_indx ) n = 0;
       n++;
       strcpy( basename, "pres_grad" );
       if      ( n==1 ) strcat( basename, "x" );
@@ -9660,25 +9662,25 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_DIFFUSION )
       strcpy( basename, "diff" );
     else if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT ) {
-      if ( iuknwn==dis_indx ) n = 0;
+      if ( iuknwn==ini.dis_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "disx"  );
       else if ( n==2 ) strcpy( basename, "disy"  );
       else if ( n==3 ) strcpy( basename, "disz"  );
     }
     else if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT_RELATIVE ) {
-      if ( iuknwn==dis_rel_indx ) n = 0;
+      if ( iuknwn==ini.dis_rel_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "disrx"  );
       else if ( n==2 ) strcpy( basename, "disry"  );
       else if ( n==3 ) strcpy( basename, "disrz"  );
     }
     else if ( dof_type[iuknwn]==-MATERI_HISTORY_VARIABLES ) {
-      if ( iuknwn==hisv_indx ) n = 0;
+      if ( iuknwn==ini.hisv_indx ) n = 0;
       // manual Professional 4.18: materi_plasti_diprisco_history declares
       // n history variables named dipriscohis0..dipriscohis(n-1) in the
       // node_dof records (the generic name is hisv<n>)
-      if ( materi_plasti_diprisco_history )
+      if ( ini.materi_plasti_diprisco_history )
         strcpy( basename, "dipriscohis" );
       else
         strcpy( basename, "hisv" );
@@ -9690,7 +9692,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       // manual Professional 4.23: hyhis0..hyhis7 (void ratio e,
       // substep size, mobilized friction angle, stiffness measure,
       // structure s, OCR, density index, intergranular rho)
-      if ( iuknwn==hisv_indx ) n = 0;
+      if ( iuknwn==ini.hisv_indx ) n = 0;
       strcpy( basename, "hyhis" );
       long_to_a( n, str );
       strcat( basename, str );
@@ -9699,7 +9701,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAMCLAY_HISTORY ) {
       // manual Professional 4.16: cchis0 = void ratio e0 and
       // cchis1 = preconsolidation pressure p0 of the camclay model
-      if ( iuknwn==hisv_indx ) n = 0;
+      if ( iuknwn==ini.hisv_indx ) n = 0;
       strcpy( basename, "cchis" );
       long_to_a( n, str );
       strcat( basename, str );
@@ -9708,14 +9710,14 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_GENCAM_BONDED_HISTORY ) {
       // manual Professional 4.21: gencamhis0 = p_s (stress memory),
       // gencamhis1 = p_m (bonding) of the bonded-soil Cam clay model
-      if ( iuknwn==hisv_indx ) n = 0;
+      if ( iuknwn==ini.hisv_indx ) n = 0;
       strcpy( basename, "gencamhis" );
       long_to_a( n, str );
       strcat( basename, str );
       n++;
     }
     else if ( dof_type[iuknwn]==-MATERI_MAXWELL_STRESS ) {
-      if ( iuknwn==mstres_indx ) {
+      if ( iuknwn==ini.mstres_indx ) {
         m = 1;
         n = 0;
       }
@@ -9753,7 +9755,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       // pro_other/hardsoil1 resets -hshis)
       strcpy( basename, "hshis" );
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_RHO ) {
-      if ( iuknwn==rho_indx ) n = 0;
+      if ( iuknwn==ini.rho_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "rhoxx" );
       else if ( n==2 ) strcpy( basename, "rhoxy" );
@@ -9771,7 +9773,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_PHIMOB )
       strcpy( basename, "phimob" );
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ELASTI ) {
-      if ( iuknwn==epe_indx ) n = 0;
+      if ( iuknwn==ini.epe_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "epexx" );
       else if ( n==2 ) strcpy( basename, "epexy" );
@@ -9781,7 +9783,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       else if ( n==6 ) strcpy( basename, "epezz" );
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ) {
-      if ( iuknwn==epi_indx ) n = 0;
+      if ( iuknwn==ini.epi_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "epixx" );
       else if ( n==2 ) strcpy( basename, "epixy" );
@@ -9791,7 +9793,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       else if ( n==6 ) strcpy( basename, "epizz" );
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ) {
-      if ( iuknwn==isac_indx ) n = 0;
+      if ( iuknwn==ini.isac_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "episa_cxx" );
       else if ( n==2 ) strcpy( basename, "episa_cxy" );
@@ -9803,7 +9805,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC )
       strcpy( basename, "episa_eacc" );
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI ) {
-      if ( iuknwn==epp_indx ) n = 0;
+      if ( iuknwn==ini.epp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppxx" );
       else if ( n==2 ) strcpy( basename, "eppxy" );
@@ -9815,7 +9817,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAP ) {
       // cap plastic strain (manual Professional 4.35): same
       // 6-component layout as materi_strain_plasti, dedicated dof
-      if ( iuknwn==capepp_indx ) n = 0;
+      if ( iuknwn==ini.capepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppcaxx" );
       else if ( n==2 ) strcpy( basename, "eppcaxy" );
@@ -9826,7 +9828,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_COMPRESSION ) {
       // compression plastic strain (manual Professional 4.36)
-      if ( iuknwn==cepp_indx ) n = 0;
+      if ( iuknwn==ini.cepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppcoxx" );
       else if ( n==2 ) strcpy( basename, "eppcoxy" );
@@ -9837,7 +9839,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DIPRISCO ) {
       // di Prisco plastic strain (manual Professional 4.37)
-      if ( iuknwn==depp_indx ) n = 0;
+      if ( iuknwn==ini.depp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppdixx" );
       else if ( n==2 ) strcpy( basename, "eppdixy" );
@@ -9848,7 +9850,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DRUCKPRAG ) {
       // drucker-prager plastic strain (manual Professional 4.39)
-      if ( iuknwn==dpepp_indx ) n = 0;
+      if ( iuknwn==ini.dpepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppdrxx" );
       else if ( n==2 ) strcpy( basename, "eppdrxy" );
@@ -9860,7 +9862,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_HARDSOIL ) {
       // hardsoil plastic strain (manual Professional 4.40): same
       // 6-component layout as materi_strain_plasti, dedicated dof
-      if ( iuknwn==hsepp_indx ) n = 0;
+      if ( iuknwn==ini.hsepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "epphaxx" );
       else if ( n==2 ) strcpy( basename, "epphaxy" );
@@ -9871,7 +9873,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAMCLAY ) {
       // camclay plastic strain (manual Professional 4.34, F5 T2 V7)
-      if ( iuknwn==camepp_indx ) n = 0;
+      if ( iuknwn==ini.camepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppccxx" );
       else if ( n==2 ) strcpy( basename, "eppccxy" );
@@ -9882,7 +9884,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ) {
       // bonded-soil Cam clay plastic strain (manual Professional 4.38)
-      if ( iuknwn==gencamepp_indx ) n = 0;
+      if ( iuknwn==ini.gencamepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppgencamxx" );
       else if ( n==2 ) strcpy( basename, "eppgencamxy" );
@@ -9893,7 +9895,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_MOHR_COUL ) {
       // mohr-coulomb plastic strain (manual Professional 4.41, F5 T2 V7)
-      if ( iuknwn==mcepp_indx ) n = 0;
+      if ( iuknwn==ini.mcepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppmoxx" );
       else if ( n==2 ) strcpy( basename, "eppmoxy" );
@@ -9904,7 +9906,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_TENSION ) {
       // tension plastic strain (manual Professional 4.42, F5 T2 V7)
-      if ( iuknwn==tnepp_indx ) n = 0;
+      if ( iuknwn==ini.tnepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "epptexx" );
       else if ( n==2 ) strcpy( basename, "epptexy" );
@@ -9915,7 +9917,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_VONMISES ) {
       // von Mises plastic strain (manual Professional 4.43, F5 T2 V7)
-      if ( iuknwn==vmepp_indx ) n = 0;
+      if ( iuknwn==ini.vmepp_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eppvoxx" );
       else if ( n==2 ) strcpy( basename, "eppvoxy" );
@@ -9933,7 +9935,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL_TENSION_KAPPA )
       strcpy( basename, "strtotekap" );
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL ) {
-      if ( iuknwn==ept_indx ) n = 0;
+      if ( iuknwn==ini.ept_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eptxx" );
       else if ( n==2 ) strcpy( basename, "eptxy" );
@@ -9943,7 +9945,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       else if ( n==6 ) strcpy( basename, "eptzz" );
     }
     else if ( dof_type[iuknwn]==-MATERI_STRESS ) {
-      if ( iuknwn==stres_indx ) n = 0;
+      if ( iuknwn==ini.stres_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "sigxx" );
       else if ( n==2 ) strcpy( basename, "sigxy" );
@@ -9955,21 +9957,21 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_STRESS_PRESSURE_HISTORY )
       strcpy( basename, "sph" );
     else if ( dof_type[iuknwn]==-MATERI_ACCELERATION ) {
-      if ( iuknwn==acc_indx ) n = 0;
+      if ( iuknwn==ini.acc_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "accx"  );
       else if ( n==2 ) strcpy( basename, "accy"  );
       else if ( n==3 ) strcpy( basename, "accz"  );
     }
     else if ( dof_type[iuknwn]==-MATERI_VELOCITY ) {
-      if ( iuknwn==vel_indx ) n = 0;
+      if ( iuknwn==ini.vel_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "velx"  );
       else if ( n==2 ) strcpy( basename, "vely"  );
       else if ( n==3 ) strcpy( basename, "velz"  );
     }
     else if ( dof_type[iuknwn]==-MATERI_VELOCITY_INTEGRATED ) {
-      if ( iuknwn==veli_indx ) n = 0;
+      if ( iuknwn==ini.veli_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "velix"  );
       else if ( n==2 ) strcpy( basename, "veliy"  );
@@ -9980,28 +9982,28 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     else if ( dof_type[iuknwn]==-MATERI_WORK )
       strcpy( basename, "work" );
     else if ( dof_type[iuknwn]==-MAXWELL_E ) {
-      if ( iuknwn==maxe_indx ) n = 0;
+      if ( iuknwn==ini.maxe_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "ex"  );
       else if ( n==2 ) strcpy( basename, "ey"  );
       else if ( n==3 ) strcpy( basename, "ez"  );
     }
     else if ( dof_type[iuknwn]==-MAXWELL_EI ) {
-      if ( iuknwn==maxei_indx ) n = 0;
+      if ( iuknwn==ini.maxei_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "eix"  );
       else if ( n==2 ) strcpy( basename, "eiy"  );
       else if ( n==3 ) strcpy( basename, "eiz"  );
     }
     else if ( dof_type[iuknwn]==-MAXWELL_ER ) {
-      if ( iuknwn==maxer_indx ) n = 0;
+      if ( iuknwn==ini.maxer_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "erx"  );
       else if ( n==2 ) strcpy( basename, "ery"  );
       else if ( n==3 ) strcpy( basename, "erz"  );
     }
     else if ( dof_type[iuknwn]==-MAXWELL_FE ) {
-      if ( iuknwn==maxfe_indx ) n = 0;
+      if ( iuknwn==ini.maxfe_indx ) n = 0;
       n++;
       if      ( n==1 ) strcpy( basename, "fex"  );
       else if ( n==2 ) strcpy( basename, "fey"  );
@@ -10025,8 +10027,8 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       dof_label[iuknwn] = -idat;
     }
 
-    if ( derivatives ) {
-      for ( idim=0; idim<ndim; idim++ ) {
+    if ( ini.derivatives ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         iuknwn++;
         if      ( idim==0 ) strcpy( str, "x" );
         else if ( idim==1 ) strcpy( str, "y" );
@@ -10048,7 +10050,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
     // fix the out-of-plane ones with bounda_dof ... -rotx -roty. The two
     // names are registered here as words without a dof, so they parse
     // and bounda() skips them; rotz stays free unless named itself.
-  if ( ndim==2 && beam_rotation ) {
+  if ( ini.ndim==2 && ini.beam_rotation ) {
     idat++; assert( idat<MDAT ); copy_record_name( idat, "rotx" );
     idat++; assert( idat<MDAT ); copy_record_name( idat, "roty" );
   }
@@ -10165,7 +10167,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_BOUNDARY] = GEOMETRY;
 
   type[GEOMETRY_CIRCLE_PART] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CIRCLE_PART] = ndim+4;
+  data_length[GEOMETRY_CIRCLE_PART] = ini.ndim+4;
   data_class[GEOMETRY_CIRCLE_PART] = GEOMETRY;
 
   type[GEOMETRY_CYLINDER_PART] = DOUBLE_PRECISION;
@@ -10174,7 +10176,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_CYLINDER_PART] = GEOMETRY;
 
   type[GEOMETRY_CYLINDER_PART_START_VECTOR] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_CYLINDER_PART_START_VECTOR] = ndim;
+  data_length[GEOMETRY_CYLINDER_PART_START_VECTOR] = ini.ndim;
   data_class[GEOMETRY_CYLINDER_PART_START_VECTOR] = GEOMETRY;
   data_required[GEOMETRY_CYLINDER_PART_START_VECTOR] = GEOMETRY_CYLINDER_PART;
 
@@ -10194,7 +10196,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_EXCLUDE] = GEOMETRY;
 
   type[GEOMETRY_HEXAHEDRAL] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_HEXAHEDRAL] = 8*ndim;
+  data_length[GEOMETRY_HEXAHEDRAL] = 8*ini.ndim;
   data_class[GEOMETRY_HEXAHEDRAL] = GEOMETRY;
 
   type[GEOMETRY_LINE_EPS_ISO] = DOUBLE_PRECISION;
@@ -10210,7 +10212,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[GEOMETRY_QUADRILATERAL_EPS_ISO] = GEOMETRY;
 
   type[GEOMETRY_TETRAHEDRAL] = DOUBLE_PRECISION;
-  data_length[GEOMETRY_TETRAHEDRAL] = 4*ndim;
+  data_length[GEOMETRY_TETRAHEDRAL] = 4*ini.ndim;
   data_class[GEOMETRY_TETRAHEDRAL] = GEOMETRY;
 
   // geometry_method (manual Professional 6.532): -all/-any/-average
@@ -10422,7 +10424,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   data_class[POST_ELEMENT_MASS_SUMMED] = POST;
 
   type[POST_FORCE_GRAVITY_SUMMED] = DOUBLE_PRECISION;
-  data_length[POST_FORCE_GRAVITY_SUMMED] = ndim;
+  data_length[POST_FORCE_GRAVITY_SUMMED] = ini.ndim;
   no_index[POST_FORCE_GRAVITY_SUMMED] = 1;
   data_class[POST_FORCE_GRAVITY_SUMMED] = POST;
 
@@ -10436,7 +10438,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
   // loads of the current time summed per principal dof (bounda.cc).
 
   type[POST_BOUNDA_FORCE_SUMMED] = DOUBLE_PRECISION;
-  data_length[POST_BOUNDA_FORCE_SUMMED] = npuknwn;
+  data_length[POST_BOUNDA_FORCE_SUMMED] = ini.npuknwn;
   fixed_length[POST_BOUNDA_FORCE_SUMMED] = 0;
   no_index[POST_BOUNDA_FORCE_SUMMED] = 1;
   data_class[POST_BOUNDA_FORCE_SUMMED] = POST;

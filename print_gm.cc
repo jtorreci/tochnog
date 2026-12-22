@@ -25,6 +25,7 @@
 void print_gmv( long int icontrol, long int ival[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, element=0, max_node=0, max_element=0, nnol=0, name=0, max=0, ngroup=0,
     element_group=0, length=0, idim=0, jdim=0, ipuknwn=0, iuknwn=0,
     icalcul=0, ncalcul=0, ieigen=0, neigen=0,
@@ -41,7 +42,7 @@ void print_gmv( long int icontrol, long int ival[] )
 
   db_highest_index( NODE, max_node, VERSION_PRINT );
   db_highest_index( ELEMENT, max_element, VERSION_PRINT );
-  if ( ndim==1 || max_element<0 ) return;
+  if ( ini.ndim==1 || max_element<0 ) return;
 
   swit = set_swit(-1,-1,"print_gmv");
   if ( swit ) pri( "In routine PRINT_GMV" );
@@ -89,14 +90,14 @@ void print_gmv( long int icontrol, long int ival[] )
       db_get( NODE, inod, coord, ldum, VERSION_PRINT );
       if ( ieigen>=0 ) {
         db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
-        for ( jdim=0; jdim<ndim; jdim++ )
-          coord[jdim] += node_eigen[ieigen*nuknwn+vel_indx+jdim*nder];
+        for ( jdim=0; jdim<ini.ndim; jdim++ )
+          coord[jdim] += node_eigen[ieigen*ini.nuknwn+ini.vel_indx+jdim*ini.nder];
       }
-      if      ( ndim==2 && idim==2 )
+      if      ( ini.ndim==2 && idim==2 )
         out << "0." << " ";
-      else if ( materi_displacement ) {
+      else if ( ini.materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-        out << coord[idim]+node_dof[dis_indx+idim*nder] << " ";
+        out << coord[idim]+node_dof[ini.dis_indx+idim*ini.nder] << " ";
       }
       else
         out << coord[idim] << " ";
@@ -144,16 +145,16 @@ void print_gmv( long int icontrol, long int ival[] )
   }
   out << "\n";
 
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     out << "velocity 1\n";
     for ( idim=0; idim<MDIM; idim++ ) {
       for ( inod=1; inod<=max_node; inod++ ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-        if      ( ndim==2 && idim==2 )
+        if      ( ini.ndim==2 && idim==2 )
           out << "0." << " ";
         else {
           node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-          out << node_dof[vel_indx+idim*nder] << " ";
+          out << node_dof[ini.vel_indx+idim*ini.nder] << " ";
         }
       }
       out << "\n";
@@ -161,11 +162,11 @@ void print_gmv( long int icontrol, long int ival[] )
     out << "\n";
   }
 
-  if ( npuknwn>0 ) {
+  if ( ini.npuknwn>0 ) {
     db_get( DOF_LABEL, 0, dof_label, ldum );
     out << "variable\n";
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
       out << db_name(dof_label[iuknwn]) << " 1\n";
       for ( inod=1; inod<=max_node; inod++ ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
@@ -177,7 +178,7 @@ void print_gmv( long int icontrol, long int ival[] )
             out << "E" << tn::legacy_long_to_a( ieigen ) << "_" << db_name(dof_label[iuknwn]) << " 1\n";
             for ( inod=1; inod<=max_node; inod++ ) {
               db_get( NODE_EIGEN, inod, node_eigen, ldum, VERSION_PRINT );
-              out << node_eigen[ieigen*nuknwn+iuknwn] << " ";
+              out << node_eigen[ieigen*ini.nuknwn+iuknwn] << " ";
             }
           }
         }
@@ -232,7 +233,7 @@ void print_gmv( long int icontrol, long int ival[] )
     for ( idim=0; idim<MDIM; idim++ ) {
       for ( itrace=0; itrace<=max; itrace++ ) {
         if ( db_active_index( POST_POINT, itrace, VERSION_NORMAL ) ) {
-          if ( idim>ndim-1 )
+          if ( idim>ini.ndim-1 )
             tmp = 0.;
           else {
             db_get( POST_POINT, itrace, post_point, 
@@ -245,8 +246,8 @@ void print_gmv( long int icontrol, long int ival[] )
       }
       out << "\n";
     }
-    for ( ipuknwn=0; ipuknwn<npuknwn && ipuknwn<19; ipuknwn++ ) {
-      iuknwn = ipuknwn*nder;
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn && ipuknwn<19; ipuknwn++ ) {
+      iuknwn = ipuknwn*ini.nder;
       out << db_name(dof_label[iuknwn]) << "\n";
       for ( itrace=0; itrace<=max; itrace++ ) {
         if ( db_active_index( POST_POINT_DOF, itrace, VERSION_NORMAL ) ) {
@@ -492,6 +493,7 @@ static void gmsh_dof_values( const double *rec, long int stride,
 void print_gmsh( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, element=0, max_node=-1, max_element=-1, length=0,
     idim=0, ipuknwn=0, iuknwn=0, n=0, ncomp=0, i=0, k=0, swit=0, ldum=0,
     step=0, gtype=0, nwritten=0, nnode=0, icalcul=0, ncalcul=0, offset=0,
@@ -527,10 +529,10 @@ void print_gmsh( long int icontrol, long int task )
   long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL )
     && icontrol>=0;
   if      ( separate && task==-SEPARATE_INDEX )
-    filename = tn::capped( tn::format( "%s_%03ld.msh", data_file_base,
+    filename = tn::capped( tn::format( "%s_%03ld.msh", ini.data_file_base,
       icontrol ), MCHAR );
   else if ( separate )
-    filename = tn::capped( tn::format( "%s_%04ld.msh", data_file_base,
+    filename = tn::capped( tn::format( "%s_%04ld.msh", ini.data_file_base,
       st.gmsh_sequential++ ), MCHAR );
   else {
     // print_gmsh_calculation (end of the run, icontrol -1): skip when the
@@ -540,7 +542,7 @@ void print_gmsh( long int icontrol, long int task )
       if ( swit ) pri( "Out routine PRINT_GMSH" );
       return;
     }
-    filename = tn::capped( tn::format( "%s.msh", data_file_base ), MCHAR );
+    filename = tn::capped( tn::format( "%s.msh", ini.data_file_base ), MCHAR );
   }
   long int write_mesh = separate || st.gmsh_yes_prints==0;
   if ( !separate ) {
@@ -554,7 +556,7 @@ void print_gmsh( long int icontrol, long int task )
     exit_tn_on_error();
   }
 
-  long int npuknwn_ = nder>0 ? nuknwn/nder : 0;
+  long int npuknwn_ = ini.nder>0 ? ini.nuknwn/ini.nder : 0;
   dof_type = get_new<long int>(MUKNWN);
   dof_scal_vec_mat = get_new<long int>(MUKNWN);
   dof_principal = get_new<long int>(MUKNWN);
@@ -583,7 +585,7 @@ void print_gmsh( long int icontrol, long int task )
 
   // header (every print) and mesh (once per file)
   fprintf( fp, "$Comments\ntochnog gmsh file from calculation %s\n"
-    "$EndComments\n", data_file );
+    "$EndComments\n", ini.data_file );
   if ( write_mesh ) {
     fprintf( fp, "$MeshFormat\n2.2 0 8\n$EndMeshFormat\n" );
     fprintf( fp, "$Nodes\n%ld\n", nnode );
@@ -591,17 +593,17 @@ void print_gmsh( long int icontrol, long int task )
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       array_set( coord, 0., MDIM );
       db_get( NODE, inod, coord, ldum );
-      if ( node_method==-NODE_DEFORMED_MESH && materi_displacement ) {
+      if ( node_method==-NODE_DEFORMED_MESH && ini.materi_displacement ) {
         node_dof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-        for ( idim=0; idim<ndim; idim++ )
-          coord[idim] += node_dof[dis_indx+idim*nder];
+        for ( idim=0; idim<ini.ndim; idim++ )
+          coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
       }
       else if ( node_method==-NODE_START_REFINED &&
                 db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
         db_get( NODE_START_REFINED, inod, coord, ldum );
       fprintf( fp, "%ld", inod );
       for ( idim=0; idim<MDIM; idim++ ) {
-        if ( idim<ndim ) fprintf( fp, " %.12e", coord[idim] );
+        if ( idim<ini.ndim ) fprintf( fp, " %.12e", coord[idim] );
         else fprintf( fp, " 0.0" );
       }
       fprintf( fp, " \n" );
@@ -654,8 +656,8 @@ void print_gmsh( long int icontrol, long int task )
       -CONDIF_TEMPERATURE, -GROUNDFLOW_PRESSURE };
     for ( long int pass=0; pass<5; pass++ ) {
       for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=n ) {
-        iuknwn = ipuknwn*nder;
-        n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+        iuknwn = ipuknwn*ini.nder;
+        n = gmsh_dof_count( ipuknwn, npuknwn_, ini.nder, dof_type );
         if ( dof_principal[iuknwn]<0 ) continue;
         long int fam = -1;
         for ( k=0; k<4; k++ ) if ( dof_type[iuknwn]==family[k] ) fam = k;
@@ -744,7 +746,7 @@ void print_gmsh( long int icontrol, long int task )
       any_fe = 1;
       double *val = db_dbl( FORCE_ELEMENT_EDGE, ind, VERSION_NORMAL );
       long int nval = db_len( FORCE_ELEMENT_EDGE, ind, VERSION_NORMAL );
-      if ( nval>ndim ) nval = ndim;
+      if ( nval>ini.ndim ) nval = ini.ndim;
       long int *area_fe = db_int( FORCE_ELEMENT_EDGE_GEOMETRY, ind,
         VERSION_NORMAL );
       long int nlist = db_len( FORCE_ELEMENT_EDGE_GEOMETRY, ind,
@@ -814,13 +816,13 @@ void print_gmsh( long int icontrol, long int task )
     if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
     any_interface++;
   }
-  for ( long int which=0; which<9+4*ndim && nwritten>0; which++ ) {
+  for ( long int which=0; which<9+4*ini.ndim && nwritten>0; which++ ) {
     long int wk = which<7 ? which :
-      ( which<7+4*ndim ? 100+(which-7) : which-4*ndim );
+      ( which<7+4*ini.ndim ? 100+(which-7) : which-4*ini.ndim );
     if ( wk>=100 ) {
       if ( !any_interface ) continue;
-      long int iv = wk-100, ikind = iv/(2*ndim), iavg = (iv/ndim)%2,
-        idir = iv%ndim;
+      long int iv = wk-100, ikind = iv/(2*ini.ndim), iavg = (iv/ini.ndim)%2,
+        idir = iv%ini.ndim;
       const char *dn[3] = { "n", "t1", "t2" };
       label = tn::format( "element_interface_%s%s_%s",
         ikind==0 ? "strain" : "stress", iavg ? "_average" : "", dn[idir] );
@@ -835,7 +837,7 @@ void print_gmsh( long int icontrol, long int task )
       ncomp = 3;
     }
     else if ( wk==5 ) {
-      if ( !condif_temperature ) continue;
+      if ( !ini.condif_temperature ) continue;
       label = "element_flux_temperature";
       ncomp = 3;
     }
@@ -859,7 +861,7 @@ void print_gmsh( long int icontrol, long int task )
       if ( gtype==0 || length-1<gmsh_element_nnod(gtype) ) continue;
       array_set( val, 0., MDIM*MDIM );
       if ( wk>=100 ) {
-        long int iv = wk-100, ikind = iv/(2*ndim), idir = iv%ndim,
+        long int iv = wk-100, ikind = iv/(2*ini.ndim), idir = iv%ini.ndim,
           rec = ikind==0 ? ELEMENT_INTERFACE_STRAIN_AVERAGE :
             ELEMENT_INTERFACE_STRESS_AVERAGE;
         if ( db_active_index( rec, element, VERSION_NORMAL ) &&
@@ -898,12 +900,12 @@ void print_gmsh( long int icontrol, long int task )
           double *flux = db_dbl( ELEMENT_FLUX_TEMPERATURE, element,
             VERSION_NORMAL );
           long int npoint = db_len( ELEMENT_FLUX_TEMPERATURE, element,
-            VERSION_NORMAL ) / ndim;
+            VERSION_NORMAL ) / ini.ndim;
           for ( long int ipoint=0; ipoint<npoint; ipoint++ )
-            for ( idim=0; idim<ndim; idim++ )
-              val[idim] += flux[ipoint*ndim+idim];
+            for ( idim=0; idim<ini.ndim; idim++ )
+              val[idim] += flux[ipoint*ini.ndim+idim];
           if ( npoint>0 )
-            for ( idim=0; idim<ndim; idim++ ) val[idim] /= npoint;
+            for ( idim=0; idim<ini.ndim; idim++ ) val[idim] /= npoint;
         }
       }
       else if ( wk==6 ) {
@@ -919,7 +921,7 @@ void print_gmsh( long int icontrol, long int task )
           db_get_if_exists( wk==7 ? ELEMENT_TRUSS_FORCE : ELEMENT_TRUSS_STRAIN, element, &scalar, ldum );
           double *dir = db_dbl( ELEMENT_TRUSS_DIRECTION, element,
             VERSION_NORMAL );
-          for ( idim=0; idim<ndim; idim++ ) val[idim] = scalar * dir[idim];
+          for ( idim=0; idim<ini.ndim; idim++ ) val[idim] = scalar * dir[idim];
         }
       }
       if ( element_data==-NO ) {
@@ -939,8 +941,8 @@ void print_gmsh( long int icontrol, long int task )
   // (d) node_<principal dof>_rhside: node_rhside of the primary unknown
   for ( long int rhside=0; rhside<2; rhside++ ) {
     for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=n ) {
-      iuknwn = ipuknwn*nder;
-      n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+      iuknwn = ipuknwn*ini.nder;
+      n = gmsh_dof_count( ipuknwn, npuknwn_, ini.nder, dof_type );
       if ( rhside && dof_principal[iuknwn]<0 ) continue;
       ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
         &offset );
@@ -959,7 +961,7 @@ void print_gmsh( long int icontrol, long int task )
         }
         else if ( db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
           gmsh_dof_values( db_dbl( NODE_DOF, inod, VERSION_NORMAL ) + iuknwn,
-            nder, ncomp, n, offset, val );
+            ini.nder, ncomp, n, offset, val );
         gmsh_line( fp, inod, val, ncomp );
       }
       gmsh_block_end( fp, "NodeData" );
@@ -970,8 +972,8 @@ void print_gmsh( long int icontrol, long int task )
   // the integration points of element_intpnt_dof (element nodes' node_dof
   // mean when the element has no integration-point record)
   for ( ipuknwn=0; ipuknwn<npuknwn_ && nwritten>0; ipuknwn+=n ) {
-    iuknwn = ipuknwn*nder;
-    n = gmsh_dof_count( ipuknwn, npuknwn_, nder, dof_type );
+    iuknwn = ipuknwn*ini.nder;
+    n = gmsh_dof_count( ipuknwn, npuknwn_, ini.nder, dof_type );
     if ( dof_element_dof[iuknwn]!=-YES ) continue;
     ncomp = gmsh_dof_ncomp( dof_type[iuknwn], dof_scal_vec_mat[iuknwn], n,
       &offset );
@@ -987,7 +989,7 @@ void print_gmsh( long int icontrol, long int task )
       array_set( sum, 0., MDIM*MDIM );
       if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
         npoint = db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) /
-          nuknwn;
+          ini.nuknwn;
         if ( db_active_index( ELEMENT_INTPNT_NPOINT, element,
              VERSION_NORMAL ) ) {
           long int np = 0;
@@ -998,7 +1000,7 @@ void print_gmsh( long int icontrol, long int task )
       if ( npoint>0 ) {
         double *ipdof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
         for ( long int ipoint=0; ipoint<npoint; ipoint++ ) {
-          gmsh_dof_values( ipdof + ipoint*nuknwn + iuknwn, nder, ncomp, n,
+          gmsh_dof_values( ipdof + ipoint*ini.nuknwn + iuknwn, ini.nder, ncomp, n,
             offset, val );
           for ( k=0; k<ncomp; k++ ) sum[k] += val[k];
         }
@@ -1009,7 +1011,7 @@ void print_gmsh( long int icontrol, long int task )
           if ( !db_active_index( NODE_DOF, el[1+i], VERSION_NORMAL ) )
             continue;
           gmsh_dof_values( db_dbl( NODE_DOF, el[1+i], VERSION_NORMAL ) +
-            iuknwn, nder, ncomp, n, offset, val );
+            iuknwn, ini.nder, ncomp, n, offset, val );
           for ( k=0; k<ncomp; k++ ) sum[k] += val[k];
           nmean++;
         }
@@ -1074,7 +1076,7 @@ void print_gmsh( long int icontrol, long int task )
       else {
         fprintf( fp, "%ld ", inod );
         for ( k=0; k<3; k++ ) {
-          if ( k>=ndim ) fprintf( fp, "0.0 " );
+          if ( k>=ini.ndim ) fprintf( fp, "0.0 " );
           else fprintf( fp, "%.12e ", val[k] );
         }
         fprintf( fp, "\n" );

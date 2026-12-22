@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 
 void ordered_list_apply( long int /*inn*/, long int ordered_coords[], 
@@ -25,6 +26,7 @@ void ordered_list_apply( long int /*inn*/, long int ordered_coords[],
   double eps_coord, long int &equal, long int task ) 
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, jnod=0, ready=0, lower=0, higher=0, smaller=0;
   double tmp=0., radius=0., tmp_radius=0., diff_coord[MDIM], *tmp_co=NULL;
 
@@ -38,12 +40,12 @@ void ordered_list_apply( long int /*inn*/, long int ordered_coords[],
     ordered_coords[0] = 0; 
   else {
     ready = 0; lower = -1; higher = tmp_max_coord + 1;
-    tmp_radius = array_size( tmp_coord, ndim );
+    tmp_radius = array_size( tmp_coord, ini.ndim );
     while ( !ready ) {
       inod = ( lower + higher ) / 2;
       jnod = ordered_coords[inod];
       tmp_co = db_dbl( NODE, jnod, VERSION_TMP );
-      radius = array_size( tmp_co, ndim );
+      radius = array_size( tmp_co, ini.ndim );
       if ( lower==higher-1 ) {
         ready = 1;
       }
@@ -67,10 +69,10 @@ void ordered_list_apply( long int /*inn*/, long int ordered_coords[],
       if ( inod>=0 && inod<=tmp_max_coord ) {
         jnod = ordered_coords[inod];
         tmp_co = db_dbl( NODE, jnod, VERSION_TMP );
-        radius = array_size( tmp_co, ndim );
+        radius = array_size( tmp_co, ini.ndim );
         if ( radius<tmp_radius-eps_coord ) smaller = inod;
-        array_subtract( tmp_co, tmp_coord, diff_coord, ndim );
-        tmp = array_size( diff_coord, ndim );
+        array_subtract( tmp_co, tmp_coord, diff_coord, ini.ndim );
+        tmp = array_size( diff_coord, ini.ndim );
         if ( tmp<eps_coord ) equal = jnod;
       }
     }

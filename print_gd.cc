@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 void print_giddata( long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int imat=0, idat=0, ndat=0, igen=0, intv=0;
   std::string defaul;
 
@@ -65,7 +67,7 @@ void print_giddata( long int task )
     outfirstbas << "derivatives" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( condif_temperature ) {
+  if ( ini.condif_temperature ) {
     if ( task==THERMAL )
       defaul = "On";
     else
@@ -78,7 +80,7 @@ void print_giddata( long int task )
     outfirstbas << "condif_temperature" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( groundflow_pressure ) {
+  if ( ini.groundflow_pressure ) {
     if ( task==GROUND )
       defaul = "On";
     else
@@ -98,7 +100,7 @@ void print_giddata( long int task )
     outfirstbas << "groundflow_pressure" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     if ( task==STRESS )
       defaul = "On";
     else
@@ -191,7 +193,7 @@ void print_giddata( long int task )
     outfirstbas << "materi_work" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( maxwell_er ) {
+  if ( ini.maxwell_er ) {
     if ( task==MAXFRE )
       defaul = "On";
     else
@@ -211,7 +213,7 @@ void print_giddata( long int task )
     outfirstbas << "maxwell_ei" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( maxwell_e ) {
+  if ( ini.maxwell_e ) {
     if ( task==MAXTIM )
       defaul = "On";
     else
@@ -231,7 +233,7 @@ void print_giddata( long int task )
     outfirstbas << "maxwell_fe" << "\n";
     outfirstbas << "*endif\n";
   }
-  if ( wave_scalar ) {
+  if ( ini.wave_scalar ) {
     if ( task==WAVE )
       defaul = "On";
     else
@@ -311,7 +313,7 @@ void print_giddata( long int task )
   outfirstbas << "*Set var maxwell_time=0\n";
   outfirstbas << "*Set var wave=0\n";
   outfirstbas << "*Set var group=LoopVar-1\n";
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_materi" ) && db_external( idat ) ) {
         imat++;
@@ -325,7 +327,7 @@ void print_giddata( long int task )
       }
     }
   }
-  if ( condif_temperature ) {
+  if ( ini.condif_temperature ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_condif" ) && db_external( idat ) ) {
         imat++;
@@ -339,7 +341,7 @@ void print_giddata( long int task )
       }
     }
   }
-  if ( groundflow_pressure ) {
+  if ( ini.groundflow_pressure ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_groundflow" ) && db_external( idat ) ) {
         imat++;
@@ -353,7 +355,7 @@ void print_giddata( long int task )
       }
     }
   }
-  if ( maxwell_er ) {
+  if ( ini.maxwell_er ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_maxwell_frequency" ) && db_external( idat ) ) {
         imat++;
@@ -367,7 +369,7 @@ void print_giddata( long int task )
       }
     }
   }
-  if ( maxwell_e ) {
+  if ( ini.maxwell_e ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_maxwell_time" ) && db_external( idat ) ) {
         imat++;
@@ -381,7 +383,7 @@ void print_giddata( long int task )
       }
     }
   }
-  if ( wave_scalar ) {
+  if ( ini.wave_scalar ) {
     for ( idat=0; idat<MDAT; idat++ ) {
       if ( db_partialname( idat, "group_wave" ) && db_external( idat ) ) {
         imat++;

@@ -18,12 +18,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void force_element_volume_set( long int element, long int nnol, 
   long int nodes[], double coord[], double force_element_volume[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, iforce=0, max_force=0, use_geom=0, nel=0,
     inol=0, inod=0, ok=0, ifreq=0, nfreq=0,
     ldum=0, *force_element_volume_geometry=NULL;
@@ -36,7 +38,7 @@ void force_element_volume_set( long int element, long int nnol,
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
 
-  array_set( force_element_volume, 0., nprinc );
+  array_set( force_element_volume, 0., ini.nprinc );
   db_max_index( FORCE_ELEMENT_VOLUME, max_force, VERSION_NORMAL, GET );
   for ( iforce=0; iforce<=max_force; iforce++ ) {
     if ( db_active_index( FORCE_ELEMENT_VOLUME, iforce, VERSION_NORMAL ) ) {
@@ -106,8 +108,8 @@ void force_element_volume_set( long int element, long int nnol,
             length, factor );
           forcefac *= factor;
         }
-        array_multiply( force_work, force_work, forcefac, nprinc );
-        array_add( force_work, force_element_volume, force_element_volume, nprinc );
+        array_multiply( force_work, force_work, forcefac, ini.nprinc );
+        array_add( force_work, force_element_volume, force_element_volume, ini.nprinc );
       }
     }
   }
@@ -178,6 +180,7 @@ void force_factor( long int factor_name, long int iforce,
   double coord[], double &factor )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, j=0, level=0, length=0;
   double x=0., y=0., z=0., *factor_name_values=NULL;
 
@@ -185,14 +188,14 @@ void force_factor( long int factor_name, long int iforce,
   if ( db_active_index( factor_name, iforce, VERSION_NORMAL ) ) {
     length = db_len( factor_name, iforce, VERSION_NORMAL );
     factor_name_values = db_dbl( factor_name, iforce, VERSION_NORMAL );
-    if ( ndim==1 ) {
+    if ( ini.ndim==1 ) {
       x = coord[0];
       factor = factor_name_values[0];
       for ( j=level=1; j<length; level++ ) {
         factor += factor_name_values[j] * scalar_power(x,level); j++;
       }
     }
-    else if( ndim==2 ) {
+    else if( ini.ndim==2 ) {
       x = coord[0];
       y = coord[1];
       j = 0;
@@ -211,7 +214,7 @@ void force_factor( long int factor_name, long int iforce,
       }
     }
     else {
-      assert( ndim==3 );
+      assert( ini.ndim==3 );
       z = coord[2];
       factor = factor_name_values[0];
       for ( j=0; j<length; j++ ) {
@@ -255,11 +258,12 @@ void force_factor( long int factor_name, long int iforce,
 void force_gravity_calculate( double force_gravity[] ) 
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, length=0, icontrol=0, options_skip_gravity=-NO, 
     ldum=0;
   double factor=0., *force_gravity_time=NULL;
 
-  array_set( force_gravity, 0., ndim );                    
+  array_set( force_gravity, 0., ini.ndim );                    
   if ( db_active_index( FORCE_GRAVITY, 0, VERSION_NORMAL ) ) {
     db_get( ICONTROL, 0, &icontrol, ldum );
     db_get_if_exists( OPTIONS_SKIP_GRAVITY, 0, &options_skip_gravity, ldum );
@@ -270,7 +274,7 @@ void force_gravity_calculate( double force_gravity[] )
         length = db_len( FORCE_GRAVITY_TIME, 0, VERSION_NORMAL );
         force_gravity_time = db_dbl( FORCE_GRAVITY_TIME, 0, VERSION_NORMAL );
         force_time( force_gravity_time, "FORCE_GRAVITY_TIME", length, factor );
-        for ( idim=0; idim<ndim; idim++ ) force_gravity[idim] *= factor;
+        for ( idim=0; idim<ini.ndim; idim++ ) force_gravity[idim] *= factor;
       }
     }
   }
@@ -306,6 +310,7 @@ long int force_gravity_element_inside( long int element )
 void force_point_calculate( void )
 
 {
+  auto &ini = tn::current_run().init;
   // distribute point forces (force_point) to the nodes of the element
   // that contains the specified coordinate. A point force can be anywhere
   // in space, also not on a node.
@@ -332,7 +337,7 @@ void force_point_calculate( void )
           nnol = length - 1; array_move( &el[1], nodes, nnol );
           for ( inol=0; inol<nnol; inol++ ) {
             inod = nodes[inol];
-            db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
+            db_get( NODE_START_REFINED, inod, &coords[inol*ini.ndim], ldum );
           }
           if ( point_el( force_point, coords, weight, el[0], nnol ) ) break;
         }
@@ -354,9 +359,9 @@ void force_point_calculate( void )
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
-        for ( idim=0; idim<ndim && ndim+idim<length; idim++ ) {
-          ipuknwn = vel_indx/nder + idim;
-          node_rhside[ipuknwn] += weight[inol]*force_point[ndim+idim];
+        for ( idim=0; idim<ini.ndim && ini.ndim+idim<length; idim++ ) {
+          ipuknwn = ini.vel_indx/ini.nder + idim;
+          node_rhside[ipuknwn] += weight[inol]*force_point[ini.ndim+idim];
         }
       }
     }

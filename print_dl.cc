@@ -44,6 +44,7 @@ static long int dof_line_interpolate( double point[], long int method,
   double point_dof[], double point_dof_calcul[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, length=0, name=0, inol=0, nnol=0,
     inod=0, el[1+MNOL], nodes[MNOL], element_group=0, igroup=0,
     in_group=0, ncalcul=0, icalcul=0, ldum=0;
@@ -68,12 +69,12 @@ static long int dof_line_interpolate( double point[], long int method,
       // when the record does not exist (geometrically linear analysis)
       if ( method==-NODE_START_REFINED && db_active_index(
            NODE_START_REFINED, inod, VERSION_NORMAL ) )
-        db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
+        db_get( NODE_START_REFINED, inod, &coords[inol*ini.ndim], ldum );
       else
-        db_get( NODE, inod, &coords[inol*ndim], ldum );
+        db_get( NODE, inod, &coords[inol*ini.ndim], ldum );
     }
     if ( point_el( point, coords, weight, name, nnol, eps_iso ) ) {
-      array_set( point_dof, 0., nuknwn );
+      array_set( point_dof, 0., ini.nuknwn );
       if ( point_dof_calcul ) {
         ncalcul = db_len( POST_CALCUL_SCAL_VEC_MAT, 0, VERSION_NORMAL );
         array_set( point_dof_calcul, 0., ncalcul );
@@ -84,8 +85,8 @@ static long int dof_line_interpolate( double point[], long int method,
           db_get( NODE_DOF, inod, tmp_node_dof, ldum, VERSION_NEW );
         else
           db_get( NODE_DOF, inod, tmp_node_dof, ldum );
-        array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], nuknwn );
-        array_add( tmp_node_dof, point_dof, point_dof, nuknwn );
+        array_multiply( tmp_node_dof, tmp_node_dof, weight[inol], ini.nuknwn );
+        array_add( tmp_node_dof, point_dof, point_dof, ini.nuknwn );
         if ( point_dof_calcul && db_active_index( NODE_DOF_CALCUL, inod,
              VERSION_NORMAL ) ) {
           std::vector<double> tmp_node_dof_calcul =
@@ -111,43 +112,44 @@ static void dof_line_point_position( double coordinates[], long int ncoord,
   long int n, long int ipoint, double point[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int nvertex=0, iv=0, idim=0;
   double total=0., s=0., target=0., seglen=0., dir[MDIM];
 
-  nvertex = ncoord/ndim;
+  nvertex = ncoord/ini.ndim;
   if ( nvertex<1 ) return;
   if ( n<=1 ) {
-    array_move( &coordinates[0], point, ndim );
+    array_move( &coordinates[0], point, ini.ndim );
     return;
   }
   for ( iv=0; iv<nvertex-1; iv++ ) {
-    array_subtract( &coordinates[(iv+1)*ndim], &coordinates[iv*ndim],
-      dir, ndim );
-    total += array_size( dir, ndim );
+    array_subtract( &coordinates[(iv+1)*ini.ndim], &coordinates[iv*ini.ndim],
+      dir, ini.ndim );
+    total += array_size( dir, ini.ndim );
   }
   if ( total<=0. ) {
-    array_move( &coordinates[0], point, ndim );
+    array_move( &coordinates[0], point, ini.ndim );
     return;
   }
   target = ( (double) ipoint ) * total / ( (double) (n-1) );
   s = 0.;
   for ( iv=0; iv<nvertex-1; iv++ ) {
-    array_subtract( &coordinates[(iv+1)*ndim], &coordinates[iv*ndim],
-      dir, ndim );
-    seglen = array_size( dir, ndim );
+    array_subtract( &coordinates[(iv+1)*ini.ndim], &coordinates[iv*ini.ndim],
+      dir, ini.ndim );
+    seglen = array_size( dir, ini.ndim );
     if ( s+seglen >= target-1.e-12*total ) {
       if ( seglen<=0. ) {
-        array_move( &coordinates[iv*ndim], point, ndim );
+        array_move( &coordinates[iv*ini.ndim], point, ini.ndim );
         return;
       }
-      for ( idim=0; idim<ndim; idim++ )
-        point[idim] = coordinates[iv*ndim+idim] +
+      for ( idim=0; idim<ini.ndim; idim++ )
+        point[idim] = coordinates[iv*ini.ndim+idim] +
           dir[idim]*(target-s)/seglen;
       return;
     }
     s += seglen;
   }
-  array_move( &coordinates[(nvertex-1)*ndim], point, ndim );
+  array_move( &coordinates[(nvertex-1)*ini.ndim], point, ini.ndim );
 }
 
 // Append the file name extension: .<icontrol> for -separate_index and
@@ -169,6 +171,7 @@ static void print_dof_line_point( long int icontrol, long int task,
   long int is_line )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=0, ldum=0, ipuknwn=0, iuknwn=0, nder_=0,
     npuknwn_=0, npoints=0, n=DOF_LINE_DEFAULT_N, ipoint=0,
     idim=0, ncalcul=0, icalcul=0, method=-NODE_START_REFINED,
@@ -195,17 +198,17 @@ static void print_dof_line_point( long int icontrol, long int task,
     else db_error( CONTROL_PRINT_DOF_POINT, icontrol );
   }
 
-  if ( nuknwn<=0 ) return;
+  if ( ini.nuknwn<=0 ) return;
 
-  nder_ = nder;
-  npuknwn_ = npuknwn;
+  nder_ = ini.nder;
+  npuknwn_ = ini.npuknwn;
 
   // --- read the records of this icontrol ---------------------------
   if ( is_line ) {
     coordinates = get_new<double>(DATA_ITEM_SIZE);
     db_get( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, coordinates,
       ncoord );
-    if ( ncoord%ndim!=0 || ncoord<2*ndim )
+    if ( ncoord%ini.ndim!=0 || ncoord<2*ini.ndim )
       db_error( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol );
     if ( db_active_index( CONTROL_PRINT_DOF_LINE_N, icontrol,
          VERSION_NORMAL ) ) {
@@ -249,7 +252,7 @@ static void print_dof_line_point( long int icontrol, long int task,
     coordinates = get_new<double>(DATA_ITEM_SIZE);
     db_get( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol, coordinates,
       ncoord );
-    if ( ncoord<ndim ) db_error( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol );
+    if ( ncoord<ini.ndim ) db_error( CONTROL_PRINT_DOF_POINT_COORDINATES, icontrol );
     if ( db_active_index( CONTROL_PRINT_DOF_POINT_TIME, icontrol,
          VERSION_NORMAL ) ) {
       db_get( CONTROL_PRINT_DOF_POINT_TIME, icontrol, &time, ldum );
@@ -280,7 +283,7 @@ static void print_dof_line_point( long int icontrol, long int task,
       dof_line_point_position( coordinates, ncoord, npoints, ipoint,
         &point_coords[ipoint*MDIM] );
     else
-      array_move( &coordinates[0], &point_coords[ipoint*MDIM], ndim );
+      array_move( &coordinates[0], &point_coords[ipoint*MDIM], ini.ndim );
     if ( dof_line_interpolate( &point_coords[ipoint*MDIM], method,
          group_list.data(), ngroups, eps_iso, &point_dof[ipoint*MUKNWN],
          point_dof_calcul ? &point_dof_calcul[ipoint*ncalcul] : NULL ) ) {
@@ -311,7 +314,7 @@ static void print_dof_line_point( long int icontrol, long int task,
       out << "# time " << time_current << "\n";
     for ( ipoint=0; ipoint<npoints; ipoint++ ) {
       if ( !point_found[ipoint] ) continue;
-      for ( idim=0; idim<ndim; idim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
         out << point_coords[ipoint*MDIM+idim] << " ";
       out << point_dof[ipoint*MUKNWN+iuknwn] << "\n";
     }
@@ -328,7 +331,7 @@ static void print_dof_line_point( long int icontrol, long int task,
       out << "# time " << time_current << "\n";
     for ( ipoint=0; ipoint<npoints; ipoint++ ) {
       if ( !point_found[ipoint] ) continue;
-      for ( idim=0; idim<ndim; idim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
         out << point_coords[ipoint*MDIM+idim] << " ";
       out << point_dof_calcul[ipoint*ncalcul+icalcul] << "\n";
     }
@@ -337,14 +340,14 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   // --- move: follow the material particles with the velocity field --
   // (manual 6.278; only meaningful when materi_velocity is initialized)
-  if ( is_line && move==-YES && materi_velocity && nfound>0 ) {
+  if ( is_line && move==-YES && ini.materi_velocity && nfound>0 ) {
     if ( db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW ) ||
          db_get_if_exists( DTIME, 0, &dtime, ldum ) ) {
       for ( ipoint=0; ipoint<npoints; ipoint++ ) {
         if ( !point_found[ipoint] ) continue;
-        for ( idim=0; idim<ndim; idim++ )
-          coordinates[ipoint*ndim+idim] +=
-            point_dof[ipoint*MUKNWN+vel_indx+idim*nder_]*dtime;
+        for ( idim=0; idim<ini.ndim; idim++ )
+          coordinates[ipoint*ini.ndim+idim] +=
+            point_dof[ipoint*MUKNWN+ini.vel_indx+idim*nder_]*dtime;
       }
       db_put( CONTROL_PRINT_DOF_LINE_COORDINATES, icontrol, coordinates,
         ncoord );

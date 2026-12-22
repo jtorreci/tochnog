@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define DELTA 1.e-2
@@ -128,6 +129,7 @@ long int hyper_stress( long int gr, long int element, long int memory,
   double unknowns[], double epe[], double stress[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, indx=0;
   double variation=0, W_left=0., W_right=0., C[MDIM*MDIM], work[MDIM*MDIM];
 
@@ -150,7 +152,7 @@ long int hyper_stress( long int gr, long int element, long int memory,
     array_multiply( C, C, 2., MDIM*MDIM );
     for ( idim=0; idim<MDIM; idim++ ) C[idim*MDIM+idim] += 1.;
   }
-  else if ( memory==-TOTAL || memory==-TOTAL_LINEAR || materi_strain_elasti ) {
+  else if ( memory==-TOTAL || memory==-TOTAL_LINEAR || ini.materi_strain_elasti ) {
     array_move( epe, work, MDIM*MDIM );
     for ( idim=0; idim<MDIM; idim++ ) work[idim*MDIM+idim] += 1.;
     matrix_atb( work, work, C, MDIM, MDIM, MDIM );

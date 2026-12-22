@@ -23,6 +23,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 // relative tolerance of the "total pressure reached the limit" test of
@@ -38,6 +39,7 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
   double element_residue[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=0, inol=0, jnol=0, jdim=0, ipuknwn=0, iuknwn=0, jpuknwn=0,
     indx=0, indxi=0, indxj=0, icontrol=0, options_skip_groundflow_materidivergence=-NO,
     // groundflow_consolidation_apply family (manual Professional 6.556,
@@ -115,7 +117,7 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
   // default limit 0 the free-node pres still develops (1.6667 in the
   // probe), so the former GNU 'limit 0 + pres 0 -> skip the consolidation
   // term' rule is not applied.
-  if ( groundflow_velocity && groundflow_pressure ) {
+  if ( ini.groundflow_velocity && ini.groundflow_pressure ) {
     long int inod_tp=0, found_tp=0;
     double tp_node=0., sp_node=0., loc_node=0., tp_ip=0.,
       *coord_tp=NULL, *dof_tp=NULL;
@@ -140,20 +142,20 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
   groundflow_data( element, gr, nodes, old_unknowns, new_unknowns, coord_ip,
     pe, C, h, nnol, &saturation_ip );
 
-  if ( materi_velocity ) {
-    for ( jdim=0; jdim<ndim; jdim++ ) {
-      iuknwn = vel_indx + jdim * nder;
-      divergence += grad_new_unknowns[jdim*nuknwn+iuknwn];
+  if ( ini.materi_velocity ) {
+    for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+      iuknwn = ini.vel_indx + jdim * ini.nder;
+      divergence += grad_new_unknowns[jdim*ini.nuknwn+iuknwn];
     }
   }
   if ( swit ) pri( "divergence", divergence );
 
   for ( inol=0; inol<nnol; inol++ ) {
-    if ( groundflow_velocity ) {
-      for ( jdim=0; jdim<ndim; jdim++ ) {
-        iuknwn = (gvel_indx + jdim*nder);
-        ipuknwn = iuknwn/nder;
-        indx = inol*npuknwn + ipuknwn;
+    if ( ini.groundflow_velocity ) {
+      for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+        iuknwn = (ini.gvel_indx + jdim*ini.nder);
+        ipuknwn = iuknwn/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
 // Groundflow velocity sign (Professional manual 8.2, "Groundflow
 // velocities"): v_i^g = k_ip * dh/dx_i, i.e. the velocity follows from
 // the permeability times the POSITIVE head gradient. The 2013 F. Lorenzo
@@ -171,7 +173,7 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
         if ( dry )
           tmp = h_lump * ( 0. - old_unknowns[iuknwn] ) / dtime;
         else
-          tmp = h_lump * ( pe[jdim]*grad_new_unknowns[jdim*nuknwn+pres_indx] -
+          tmp = h_lump * ( pe[jdim]*grad_new_unknowns[jdim*ini.nuknwn+ini.pres_indx] -
             old_unknowns[iuknwn] ) / dtime;
         element_rhside[indx] += volume * tmp;
       }
@@ -185,28 +187,28 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
     // average minus the current nodal value, and nothing accumulates
     // over the time steps. Without an applied van Genuchten law the dof
     // keeps its value.
-    if ( groundflow_saturation && saturation_ip>=0. ) {
-      iuknwn = gsat_indx;
-      ipuknwn = iuknwn/nder;
-      indx = inol*npuknwn + ipuknwn;
+    if ( ini.groundflow_saturation && saturation_ip>=0. ) {
+      iuknwn = ini.gsat_indx;
+      ipuknwn = iuknwn/ini.nder;
+      indx = inol*ini.npuknwn + ipuknwn;
       double h_lump = lumped_hrz_active ? lumped_hrz_weight[inol] : h[inol];
       double *node_dof_old = db_dbl( NODE_DOF, nodes[inol], VERSION_NORMAL );
       tmp = h_lump * ( saturation_ip - node_dof_old[iuknwn] ) / dtime;
       element_rhside[indx] += volume * tmp;
     }
     if ( materidivergence==-YES ) {
-      if ( materi_velocity ) {
-        ipuknwn = pres_indx/nder;
-        indx = inol*npuknwn + ipuknwn;
+      if ( ini.materi_velocity ) {
+        ipuknwn = ini.pres_indx/ini.nder;
+        indx = inol*ini.npuknwn + ipuknwn;
         tmp = h[inol] * divergence;
         element_rhside[indx] += volume * tmp;
-        if ( residue ) element_residue[indx] += tmp;
-        indxi = inol*npuknwn + ipuknwn;
+        if ( ini.residue ) element_residue[indx] += tmp;
+        indxi = inol*ini.npuknwn + ipuknwn;
         for ( jnol=0; jnol<nnol; jnol++ ) {
-          for ( jdim=0; jdim<ndim; jdim++ ) {
-            jpuknwn = vel_indx/nder + jdim;
-            indxj = jnol*npuknwn + jpuknwn;
-            element_matrix[indxi*nnol*npuknwn+indxj] -=
+          for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+            jpuknwn = ini.vel_indx/ini.nder + jdim;
+            indxj = jnol*ini.npuknwn + jpuknwn;
+            element_matrix[indxi*nnol*ini.npuknwn+indxj] -=
               volume * h[inol] * d[jdim*nnol+jnol];
           }
         }
@@ -214,7 +216,7 @@ void groundflow( long int element, long int gr, long int nnol, long int nodes[],
     }
   }
   if ( swit ) {
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
   }
 
   if ( swit ) pri( "Out function GROUNDFLOW" );
@@ -376,6 +378,7 @@ long int groundflow_phreatic_level_multiple_find_coord( double coord[] )
 // node membership exists.
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, length=0, inol=0, nnol=0, inod=0,
     ldum=0, el[1+MNOL], found_el=-1;
   double coords[MNOL*MDIM], weight[MNOL];
@@ -387,7 +390,7 @@ long int groundflow_phreatic_level_multiple_find_coord( double coord[] )
     nnol = length - 1;
     for ( inol=0; inol<nnol; inol++ ) {
       inod = el[inol+1];
-      db_get( NODE_START_REFINED, inod, &coords[inol*ndim], ldum );
+      db_get( NODE_START_REFINED, inod, &coords[inol*ini.ndim], ldum );
     }
     if ( point_el( coord, coords, weight, el[0], nnol ) )
       found_el = element;
@@ -416,6 +419,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
 // 2 = post_calcul_static_pressure_height region.
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, found=0, ldum=0, number[2], imult=0,
     static_switch=-NO;
   double water_level=0., dens=0., pressure_atmospheric=0., addtopressure=0.,
@@ -434,8 +438,8 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
   total_pressure_limit = groundflow_total_pressure_limit();
   db_get_if_exists( GROUNDFLOW_ADDTOPRESSURE, 0, &addtopressure, ldum );
 
-  if ( groundflow_pressure ) {
-    total_pressure = dof[pres_indx] - dens * force_gravity[ndim-1] * coord[ndim-1];
+  if ( ini.groundflow_pressure ) {
+    total_pressure = dof[ini.pres_indx] - dens * force_gravity[ini.ndim-1] * coord[ini.ndim-1];
   }
 
   // groundflow_phreatic_level_multiple: several groundwater levels, each
@@ -457,12 +461,12 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       }
       length = db_len( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult, VERSION_NORMAL );
       groundflow_phreatic = db_dbl( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult, VERSION_NORMAL );
-      if      ( ndim==1 ) {
+      if      ( ini.ndim==1 ) {
         if ( length!=1 ) db_error( GROUNDFLOW_PHREATICLEVEL_MULTIPLE, imult );
         water_level = groundflow_phreatic[0];
         found = 1;
       }
-      else if ( ndim==2 ) {
+      else if ( ini.ndim==2 ) {
         if ( length==1 ) {
           found = 1;
           water_level = groundflow_phreatic[0];
@@ -473,7 +477,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         }
       }
       else {
-        assert( ndim==3 );
+        assert( ini.ndim==3 );
         if ( length==1 ) {
           found = 1;
           water_level = groundflow_phreatic[0];
@@ -488,11 +492,11 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       if ( found ) {
         location = water_level;
         if ( level_source ) *level_source = 1;
-        if ( groundflow_pressure ) {
+        if ( ini.groundflow_pressure ) {
           // the level gives the static pressure only; the total pressure
           // stays dof - rho*g*z (K09, see the header)
           static_pressure =
-            force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
+            force_gravity[ini.ndim-1] * dens * ( water_level - coord[ini.ndim-1] );
         }
         else if ( static_switch==-YES ) {
           // groundflow_phreatic_level_multiple_static without a
@@ -502,7 +506,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
           // rho*g*(z_level - z), clamped to the atmospheric pressure
           // above the level by the common cap below the branches.
           static_pressure =
-            force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
+            force_gravity[ini.ndim-1] * dens * ( water_level - coord[ini.ndim-1] );
           total_pressure = static_pressure;
         }
       }
@@ -517,12 +521,12 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       db_get( GROUNDFLOW_PHREATICLEVEL_STATIC, 0, &static_switch, ldum );
     }
 
-    if      ( ndim==1 ) {
+    if      ( ini.ndim==1 ) {
       if ( length!=1 ) db_error( GROUNDFLOW_PHREATICLEVEL, 0 );
       water_level = groundflow_phreatic[0];
       found = 1;
     }
-    else if ( ndim==2 ) {
+    else if ( ini.ndim==2 ) {
       if ( length==1 ) {
         found = 1;
         water_level = groundflow_phreatic[0];
@@ -533,7 +537,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
       }
     }
     else {
-      assert( ndim==3 );
+      assert( ini.ndim==3 );
       if ( length==1 ) {
         found = 1;
         water_level = groundflow_phreatic[0];
@@ -547,11 +551,11 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
     if ( found ) {
       location = water_level;
       if ( level_source ) *level_source = 1;
-      if ( groundflow_pressure ) {
+      if ( ini.groundflow_pressure ) {
         // the level gives the static pressure only; the total pressure
         // stays dof - rho*g*z (K09, see the header)
         static_pressure =
-          force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
+          force_gravity[ini.ndim-1] * dens * ( water_level - coord[ini.ndim-1] );
       }
       else if ( static_switch==-YES ) {
         // groundflow_phreatic_level_static without a pressure unknown
@@ -560,7 +564,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         // set equal to the static pressure; the phreatic line may lie
         // above the mesh part and the hydraulic heads are not solved).
         static_pressure =
-          force_gravity[ndim-1] * dens * ( water_level - coord[ndim-1] );
+          force_gravity[ini.ndim-1] * dens * ( water_level - coord[ini.ndim-1] );
         total_pressure = static_pressure;
       }
     }
@@ -577,7 +581,7 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
   // stays dof - rho*g*z (measured on the Professional 02-08-2026, K09).
   // The caps and groundflow_addtopressure below apply once, after both
   // the level and the height branches.
-  if ( !found && groundflow_pressure &&
+  if ( !found && ini.groundflow_pressure &&
        db_active_index( POST_CALCUL_STATIC_PRESSURE_HEIGHT, 0,
          VERSION_NORMAL ) ) {
     long int iregion=0, height_length=0, ngroups=0, igroup_ok=0, k=0,
@@ -598,8 +602,8 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         0, VERSION_NORMAL );
     }
     for ( iregion=0; iregion*3+2<height_length && !found; iregion++ ) {
-      if ( coord[ndim-1]>=height_rec[iregion*3+0]-EPS_COORD &&
-           coord[ndim-1]<=height_rec[iregion*3+1]+EPS_COORD ) {
+      if ( coord[ini.ndim-1]>=height_rec[iregion*3+0]-EPS_COORD &&
+           coord[ini.ndim-1]<=height_rec[iregion*3+1]+EPS_COORD ) {
         group_allowed = -ALL;
         if ( ngroups>0 ) {
           if ( iregion>=ngroups )
@@ -617,8 +621,8 @@ long int groundflow_phreatic_coord( long int inod, double coord[], double dof[],
         if ( igroup_ok ) {
           location = height_rec[iregion*3+2];
           if ( level_source ) *level_source = 2;
-          static_pressure = force_gravity[ndim-1] * dens *
-            ( location - coord[ndim-1] );
+          static_pressure = force_gravity[ini.ndim-1] * dens *
+            ( location - coord[ini.ndim-1] );
           found = 1;
         }
       }
@@ -646,7 +650,8 @@ long int groundflow_static_pressure_group( long int element_group )
 // pore pressure (bottom sigyy -1995, like the uncorrected GNU).
 
 {
-  if ( groundflow_pressure ) return 0;
+  auto &ini = tn::current_run().init;
+  if ( ini.groundflow_pressure ) return 0;
   if ( !groundflow_static_pressure_active() ) return 0;
   return group_type_has_groundflow( element_group );
 }
@@ -748,6 +753,7 @@ static double groundflow_phreatic_project_height( double level[],
 void groundflow_phreatic_apply( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=0, iuknwn=0, ipuknwn=0, 
     groundflow_phreaticlevel_bounda=-YES, length=0, 
     node_phreaticlevel=0, ldum=0, *node_bounded=NULL,
@@ -772,26 +778,26 @@ void groundflow_phreatic_apply( void )
         node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
         if ( groundflow_phreatic_coord( inod, coord, node_dof, total_pressure,
             static_pressure, location, NULL ) ) {
-          iuknwn = pres_indx;
-          ipuknwn = iuknwn / nder;
+          iuknwn = ini.pres_indx;
+          ipuknwn = iuknwn / ini.nder;
           if ( groundflow_phreaticlevel_bounda==-METHOD1 ) {
-            if      ( scalar_dabs(coord[ndim-1]-location)<EPS_COORD ) {
+            if      ( scalar_dabs(coord[ini.ndim-1]-location)<EPS_COORD ) {
               node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
-              node_dof[iuknwn] = dens * force_gravity[ndim-1] * location;
+              node_dof[iuknwn] = dens * force_gravity[ini.ndim-1] * location;
               node_bounded[ipuknwn] = 1;
             }
           }
           else if ( groundflow_phreaticlevel_bounda==-METHOD2 ) {
-            if ( coord[ndim-1]>(location-EPS_COORD) ) {
+            if ( coord[ini.ndim-1]>(location-EPS_COORD) ) {
               node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
-              node_dof[iuknwn] = dens * force_gravity[ndim-1] * location;
+              node_dof[iuknwn] = dens * force_gravity[ini.ndim-1] * location;
               node_bounded[ipuknwn] = 1;
             }
           }
           else {
             db_error( GROUNDFLOW_PHREATICLEVEL_BOUNDA, -1 );
           }
-          if ( coord[ndim-1]>location+EPS_COORD ) {
+          if ( coord[ini.ndim-1]>location+EPS_COORD ) {
             node_phreaticlevel = -ABOVE;
           }
           else {
@@ -818,7 +824,7 @@ void groundflow_phreatic_apply( void )
   // rho*g*z_L(x) (K09: the dof is the head itself). With
   // groundflow_phreatic_project -yes (manual 6.582) z_L is the height of
   // the nearest point of the 2D level line, clamped to its end points.
-  if ( groundflow_pressure && groundflow_phreaticlevel_bounda!=-NO &&
+  if ( ini.groundflow_pressure && groundflow_phreaticlevel_bounda!=-NO &&
        db_active_index( GROUNDFLOW_PHREATICLEVEL, 0, VERSION_NORMAL ) &&
        !groundflow_phreatic_level_multiple_active() ) {
     long int level_len=0, gfound=0, number2[2], project=-NO;
@@ -832,7 +838,7 @@ void groundflow_phreatic_apply( void )
       db_get( GROUNDFLOW_PHREATIC_PROJECT, 0, &project, ldum );
       if ( project!=-YES && project!=-NO )
         db_error( GROUNDFLOW_PHREATIC_PROJECT, 0 );
-      if ( project==-YES && ndim==3 && level_len>1 ) {
+      if ( project==-YES && ini.ndim==3 && level_len>1 ) {
         pri( "Error: groundflow_phreatic_project -yes needs a 2D level line." );
         tn::fatal(TN_EXIT_STATUS);
       }
@@ -841,12 +847,12 @@ void groundflow_phreatic_apply( void )
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
         coord = db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL );
-        if      ( ndim==1 ) {
+        if      ( ini.ndim==1 ) {
           if ( level_len!=1 ) db_error( GROUNDFLOW_PHREATICLEVEL, 0 );
           water_level2 = groundflow_phreatic2[0];
           gfound = 1;
         }
-        else if ( ndim==2 ) {
+        else if ( ini.ndim==2 ) {
           if ( level_len==1 ) {
             water_level2 = groundflow_phreatic2[0];
             gfound = 1;
@@ -858,7 +864,7 @@ void groundflow_phreatic_apply( void )
           }
         }
         else {
-          assert( ndim==3 );
+          assert( ini.ndim==3 );
           if ( level_len==1 ) {
             water_level2 = groundflow_phreatic2[0];
             gfound = 1;
@@ -871,17 +877,17 @@ void groundflow_phreatic_apply( void )
               water_level2 );
           }
         }
-        if ( gfound && coord[ndim-1]>=water_level2-EPS_COORD ) {
+        if ( gfound && coord[ini.ndim-1]>=water_level2-EPS_COORD ) {
           z_head = water_level2;
-          if ( project==-YES && ndim==2 && level_len>=4 )
+          if ( project==-YES && ini.ndim==2 && level_len>=4 )
             z_head = groundflow_phreatic_project_height( groundflow_phreatic2,
               level_len, coord );
           node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-          iuknwn = pres_indx;
-          ipuknwn = iuknwn / nder;
+          iuknwn = ini.pres_indx;
+          ipuknwn = iuknwn / ini.nder;
             // + 0.: a zero level height times negative gravity must
             // print 0, not -0
-          node_dof[iuknwn] = dens * force_gravity[ndim-1] * z_head + 0.;
+          node_dof[iuknwn] = dens * force_gravity[ini.ndim-1] * z_head + 0.;
           node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
           node_bounded[ipuknwn] = 1;
         }
@@ -904,7 +910,7 @@ void groundflow_phreatic_apply( void )
   // Inclined multiple level (F5 T5 U3c, measured on the Professional
   // 02-08-2026, same result as the single level): the dry node gets the
   // head rho*g*z_L(x), which is the pres dof itself (K09).
-  if ( groundflow_pressure && groundflow_phreatic_level_multiple_active() ) {
+  if ( ini.groundflow_pressure && groundflow_phreatic_level_multiple_active() ) {
     long int static_switch3=-NO;
     db_get_if_exists( GROUNDFLOW_DENSITY, 0, &dens, ldum );
     force_gravity_calculate( force_gravity );
@@ -924,11 +930,11 @@ void groundflow_phreatic_apply( void )
       node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
       if ( groundflow_phreatic_coord( inod, coord, node_dof, total_pressure,
           static_pressure, location, NULL ) &&
-           coord[ndim-1]>=location-EPS_COORD ) {
-        iuknwn = pres_indx;
-        ipuknwn = iuknwn / nder;
+           coord[ini.ndim-1]>=location-EPS_COORD ) {
+        iuknwn = ini.pres_indx;
+        ipuknwn = iuknwn / ini.nder;
           // + 0.: no -0 for a zero level height (see above)
-        node_dof[iuknwn] = dens * force_gravity[ndim-1] * location + 0.;
+        node_dof[iuknwn] = dens * force_gravity[ini.ndim-1] * location + 0.;
         node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
         node_bounded[ipuknwn] = 1;
       }
@@ -961,11 +967,11 @@ void groundflow_phreatic_apply( void )
               node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
               if ( groundflow_phreatic_coord( inod, coord, node_dof, total_pressure,
                   static_pressure, location, NULL ) ) {
-                iuknwn = pres_indx;
-                ipuknwn = iuknwn / nder;
+                iuknwn = ini.pres_indx;
+                ipuknwn = iuknwn / ini.nder;
                 // total = static: the head is static + rho*g*z (K09)
                 node_dof[iuknwn] = static_pressure +
-                  dens * force_gravity[ndim-1] * coord[ndim-1];
+                  dens * force_gravity[ini.ndim-1] * coord[ini.ndim-1];
                 node_bounded = db_int( NODE_BOUNDED, inod, VERSION_NORMAL );
                 node_bounded[ipuknwn] = 1;
               }

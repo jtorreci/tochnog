@@ -49,6 +49,7 @@
 
 int print_coordinates (ofstream & outmesh)
 {
+  auto &ini = tn::current_run().init;
 double coord_start_refined[MDIM];
 long int max_node=0;
 int inod,idim;
@@ -63,7 +64,7 @@ int inod,idim;
  		// control_print_gid_node_type: -node_start_refined (default), -node
  		// or -node_deformed_mesh coordinates
  		print_gid_node_coord( inod, coord_start_refined );
- 		for ( idim=0; idim<ndim; idim++ )
+ 		for ( idim=0; idim<ini.ndim; idim++ )
    		outmesh << coord_start_refined[idim] << "\t";      						
  		outmesh << "\n";
     	} //end if
@@ -77,6 +78,7 @@ return 1;
 long int print_gid_6( long int task, long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int gid_node=0, gid_element=0,
     inod=0, element=0, max_node=0, max_element=0, name=0, itype,
     eltype[MTYPES],
@@ -101,7 +103,7 @@ long int print_gid_6( long int task, long int icontrol )
   std::string descr_menu, filename, filename_with_number, outname;
   auto &st = tn::current_run().print;
 
-  if ( ndim==1 ) return 1;
+  if ( ini.ndim==1 ) return 1;
 
   swit = set_swit(-1,-1,"print_gid_6");
   if ( swit ) pri( "In routine PRINT_GID_6" );
@@ -174,7 +176,7 @@ long int print_gid_6( long int task, long int icontrol )
     neigen = 1;
   }
 
-  filename_with_number = data_file_base;
+  filename_with_number = ini.data_file_base;
   if ( st.print_gid_error_file ) filename_with_number += "_error";
   if ( task==-SEPARATE ) {
     db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
@@ -292,51 +294,51 @@ for ( const auto &gid_mesh : gid_mesh_elements )
            	switch (eltype[itype])
            	{
            		case -TRIA3:
-           				 outmesh <<"MESH Tria-3Gr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH Tria-3Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Triangle Nnode 3"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
            		case -TRIA6:
-              				 outmesh <<"MESH Tria-6Gr"<< igroup<<" dimension "<<ndim;
+              				 outmesh <<"MESH Tria-6Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Triangle Nnode 6"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
      			case -QUAD4:
-           				 outmesh <<"MESH Quad-4Gr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH Quad-4Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Quadrilateral Nnode 4"<<endl;
 			      		 outmesh <<" Coordinates" << endl;break;       						
      			case -QUAD9:
-           				 outmesh <<"MESH Quad-9Gr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH Quad-9Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Quadrilateral Nnode 9"<<endl;
 			      		 outmesh <<" Coordinates" << endl;break;
                     case -TET4:
-           				 outmesh <<"MESH Tetra-3Gr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH Tetra-3Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Tetrahedra Nnode 4"<<endl;
 			      		 outmesh <<" Coordinates" << endl;break;
                     case -TET10:
-           				 outmesh <<"MESH Tetra-10Gr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH Tetra-10Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Tetrahedra Nnode 10"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;       		
                     case -HEX8:
-            				 outmesh <<"MESH Hexa-8Gr"<< igroup<<" dimension "<<ndim;
+            				 outmesh <<"MESH Hexa-8Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Hexahedra Nnode 8"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
                     case -HEX27:
-             				 outmesh <<"MESH Hexa-27Gr"<< igroup<<" dimension "<<ndim;
+             				 outmesh <<"MESH Hexa-27Gr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Hexahedra Nnode 27"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
                     case -TRUSS:
-            				 outmesh <<"MESH Truss-Gr"<<igroup<<" dimension "<<ndim;
+            				 outmesh <<"MESH Truss-Gr"<<igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Linear Nnode 2"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
                     case -BEAM:
-           				 outmesh <<"MESH BeamGr"<<igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH BeamGr"<<igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Linear Nnode 2"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
                     case -TRUSSBEAM:
-           				 outmesh <<"MESH TrussBeamGr"<< igroup<<" dimension "<<ndim;
+           				 outmesh <<"MESH TrussBeamGr"<< igroup<<" dimension "<<ini.ndim;
 		           		 outmesh <<" ElemType Linear Nnode 2"<<endl;
 			      		 outmesh <<" Coordinates" << endl; break;
                     case -SPRING2:
-                         outmesh <<"MESH Spring2Gr"<< igroup<<" dimension "<<ndim;
+                         outmesh <<"MESH Spring2Gr"<< igroup<<" dimension "<<ini.ndim;
                          if ( print_gid_spring2_nodes()==2 )
                            outmesh <<" ElemType Linear Nnode 2"<<endl;
                          else
@@ -454,7 +456,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
     if ( eigen_analysis ) step_val = ieigen;
     else step_val = time_current;
 
-    if ( npuknwn>0 ) {
+    if ( ini.npuknwn>0 ) {
 
       db_get( DOF_LABEL, 0, dof_label, ldum );
       db_get( DOF_TYPE, 0, dof_type, ldum );
@@ -464,7 +466,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
     // write scalars, vectors and tensors for primary unknowns
       ipuknwn = 0; ready = 0;
       while ( !ready ) {
-        iuknwn = ipuknwn*nder;
+        iuknwn = ipuknwn*ini.nder;
         // control_print_gid_dof: a field that is not selected is skipped;
         // the stream ignores the output while it is in the fail state
         // (cleared after End Values)
@@ -475,10 +477,10 @@ for ( const auto &gid_mesh : gid_mesh_elements )
         	outres <<"Result "<<"\"mesh deform\""<<"\t"<<"\"Load Analysis\"";
         	outres <<"\t"<<step_val<<"\t Vector  OnNodes"<<endl;
         	outres << "ComponentNames ";
-            nval = ndim;
+            nval = ini.ndim;
             data_type = 2;
             desc_comp = 1;
-        for ( idim=0; idim<ndim; idim++ )
+        for ( idim=0; idim<ini.ndim; idim++ )
           {
             if      ( idim==0 )
               outres << "\"mesh_deform-x\"" << ", ";
@@ -515,7 +517,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           outres <<"ComponentNames ";
           for ( idim=0; idim<nval; idim++ )
           {
-            indx = iuknwn + idim*nder;
+            indx = iuknwn + idim*ini.nder;
             outres << "\""<<db_name(dof_label[indx]) <<"\" ";
             if (idim!=(nval-1)) outres <<",  "; else outres <<endl;
           }
@@ -534,7 +536,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
            for ( idim=0; idim<MDIM; idim++ ) {
             for ( jdim=idim; jdim<MDIM; jdim++ )
             {
-              indx = iuknwn + stress_indx(jdim,jdim-idim)*nder;
+              indx = iuknwn + stress_indx(jdim,jdim-idim)*ini.nder;
               outres << "\""<<db_name(dof_label[indx])<<"\", \t";
             }
           }
@@ -552,9 +554,9 @@ for ( const auto &gid_mesh : gid_mesh_elements )
               coord, ldum, VERSION_PRINT );
             db_get( NODE_START_REFINED, inod,
               coord_start_refined, ldum, VERSION_PRINT );
-            for ( idim=0; idim<ndim; idim++ ) {
-              if ( materi_displacement )
-                tmp = coord[idim] + node_dof[dis_indx+idim*nder];
+            for ( idim=0; idim<ini.ndim; idim++ ) {
+              if ( ini.materi_displacement )
+                tmp = coord[idim] + node_dof[ini.dis_indx+idim*ini.nder];
               else
                 tmp = coord[idim];
               outres << tmp-coord_start_refined[idim] << "\t";
@@ -562,7 +564,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           }
           else if ( dof_scal_vec_mat[iuknwn]==-SCALAR ) {
             if ( eigen_analysis )
-              tmp = node_eigen[ieigen*nuknwn+iuknwn];
+              tmp = node_eigen[ieigen*ini.nuknwn+iuknwn];
             else
               tmp = node_dof[iuknwn];
             outres << tmp;
@@ -570,9 +572,9 @@ for ( const auto &gid_mesh : gid_mesh_elements )
           else if ( dof_scal_vec_mat[iuknwn]==-VECTOR ) {
             n = dof_amount[iuknwn];
             for ( idim=0; idim<n; idim++ ) {
-              indx = iuknwn+idim*nder;
+              indx = iuknwn+idim*ini.nder;
               if ( eigen_analysis )
-                tmp = node_eigen[ieigen*nuknwn+indx];
+                tmp = node_eigen[ieigen*ini.nuknwn+indx];
               else
                 tmp = node_dof[indx];
               outres << tmp << "\t";
@@ -582,9 +584,9 @@ for ( const auto &gid_mesh : gid_mesh_elements )
             assert( dof_scal_vec_mat[iuknwn]==-MATRIX );
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                indx = iuknwn + stress_indx(jdim,jdim-idim)*nder;
+                indx = iuknwn + stress_indx(jdim,jdim-idim)*ini.nder;
                 if ( eigen_analysis )
-                  tmp = node_eigen[ieigen*nuknwn+indx];
+                  tmp = node_eigen[ieigen*ini.nuknwn+indx];
                 else
                   tmp = node_dof[indx];
                 outres << tmp << "\t";
@@ -596,9 +598,9 @@ for ( const auto &gid_mesh : gid_mesh_elements )
         outres <<"End Values" <<endl;
         outres.clear();
         ipuknwn += nval;
-        if ( ipuknwn>=npuknwn ) {
+        if ( ipuknwn>=ini.npuknwn ) {
           // control_print_gid_other -no: no mesh deform
-          if      ( materi_velocity && !print_deformation && print_gid_other() ) {
+          if      ( ini.materi_velocity && !print_deformation && print_gid_other() ) {
             print_deformation = 1;
           }
           else
@@ -651,7 +653,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
             outres <<"ComponentNames " ;
             for ( idim=0; idim<MDIM; idim++ ) {
               for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                indx = icalcul + stress_indx(jdim,jdim-idim)*nder;
+                indx = icalcul + stress_indx(jdim,jdim-idim)*ini.nder;
                 outres << "\""<<post_calcul_name(icalcul+idim)<<"\", \t";
               }
             }
@@ -675,7 +677,7 @@ for ( const auto &gid_mesh : gid_mesh_elements )
               assert( post_calcul_scal_vec_mat[icalcul]==-MATRIX );
               for ( idim=0; idim<MDIM; idim++ ) {
                 for ( jdim=idim; jdim<MDIM; jdim++ ) {
-                  indx = icalcul + stress_indx(jdim,jdim-idim)*nder;
+                  indx = icalcul + stress_indx(jdim,jdim-idim)*ini.nder;
                   tmp = node_dof_calcul[indx];
                   outres << tmp << "\t";
                 }

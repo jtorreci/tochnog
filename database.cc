@@ -225,6 +225,7 @@ long int db( long int idat, long int index, long int *ival,
   double *dval, long int &length, long int version, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   auto &database = tn::current_database();
   auto &dbl_data = database.dbl_data;
   auto &int_data = database.int_data;
@@ -267,7 +268,7 @@ long int db( long int idat, long int index, long int *ival,
       db_error( idat, index );
       // C138: post_calcul records of a database file read as input
     if ( length>db_data_length(data_number) && length<=MCALCUL &&
-         !parallel_active &&
+         !ini.parallel_active &&
          ( data_number==NODE_DOF_CALCUL ||
            data_number==POST_POINT_DOF_CALCUL ||
            data_number==POST_LINE_DOF_CALCUL ||
@@ -518,6 +519,7 @@ long int db_active_index( long int idat, long int index, long int version )
 void db_allocate( long int idat, long int index, long int version, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   auto &database = tn::current_database();
   auto &dbl_data = database.dbl_data;
   auto &int_data = database.int_data;
@@ -534,7 +536,7 @@ void db_allocate( long int idat, long int index, long int version, long int task
   db_max_index( data_number, max_old, version, GET );
   if ( index<=max_old ) return;
 
-  if ( parallel_active ) {
+  if ( ini.parallel_active ) {
     pri( "Program error detected for data", -idat );
     pri( "Data is allocated in a parallel loop.");
     pri( "Please report this error with the input file.");

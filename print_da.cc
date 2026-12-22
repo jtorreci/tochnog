@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 void print_data_versus_data( long int ival[], long int length )
 
 {
+  auto &ini = tn::current_run().init;
   long int data_item_name=0, data_item_index=0, number=0,
     len=0, icontrol=0, swit=0, idata=0, ndata=0, ldum=0, *dof_label=NULL;
   double factor=1.;
@@ -53,9 +55,9 @@ void print_data_versus_data( long int ival[], long int length )
     data_item_name = ival[idata*3+0];
     data_item_index = ival[idata*3+1];
     if ( ival[idata*3+2]<0 ) {
-      array_member(dof_label,ival[idata*3+2],nuknwn,number);
-      if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==npuknwn ) 
-        number /= nder;
+      array_member(dof_label,ival[idata*3+2],ini.nuknwn,number);
+      if ( db_len(data_item_name,data_item_index,VERSION_NORMAL)==ini.npuknwn ) 
+        number /= ini.nder;
     }
     else 
       number = ival[idata*3+2];

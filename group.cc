@@ -649,6 +649,7 @@ long int get_group_data( long int idat, long int gr, long int element,
   double new_unknowns[], double values[], long int &nvalue, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int n=0, idep=0, max_dep=0, found=0, go_ahead=0,
     iuknwn=0, ival=0, nval=0, length=0,
     data_item_name=0, data_item_number=0, 
@@ -707,7 +708,7 @@ long int get_group_data( long int idat, long int gr, long int element,
             }
             go_ahead = 1;
           }
-          else if ( groundflow_pressure &&
+          else if ( ini.groundflow_pressure &&
               ( labs(dependency_item[2])==TO_PRES ||
                 labs(dependency_item[2])==ST_PRES ||
                 labs(dependency_item[2])==DY_PRES ) ) {
@@ -735,7 +736,7 @@ long int get_group_data( long int idat, long int gr, long int element,
               inod_dep = el_dep[inol_dep+1];
               node_dof = db_dbl( NODE_DOF, inod_dep, VERSION_NEW );
               coord = db_dbl( NODE, inod_dep, VERSION_NORMAL );
-              for ( long int idim_dep=0; idim_dep<ndim; idim_dep++ )
+              for ( long int idim_dep=0; idim_dep<ini.ndim; idim_dep++ )
                 coord_dep[idim_dep] = coord[idim_dep];
               total_dep = static_dep = location_dep = 0.;
               groundflow_phreatic_coord( inod_dep, coord_dep, node_dof,
@@ -751,8 +752,8 @@ long int get_group_data( long int idat, long int gr, long int element,
             go_ahead = 1;
           }
           else {
-            array_member(dof_label,dependency_item[2],nuknwn,iuknwn);
-            if ( iuknwn>=0 && iuknwn<=nuknwn ){
+            array_member(dof_label,dependency_item[2],ini.nuknwn,iuknwn);
+            if ( iuknwn>=0 && iuknwn<=ini.nuknwn ){
               go_ahead = 1;
               tmp = new_unknowns[iuknwn];
             }
@@ -882,6 +883,7 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
   long int element_group, long int &plasti_on_boundary )
 
 {
+  auto &ini = tn::current_run().init;
    long int inol=0, inod=0, length=0, ldum=0,
      group_materi_plasti_boundary[DATA_ITEM_SIZE];
 
@@ -909,10 +911,10 @@ void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
          VERSION_NORMAL );
        // velocity/displacement parts (nder = 1 in the current
        // formulation: one value per dof part)
-       for ( ip=0; ip<npuknwn && !plasti_on_boundary; ip++ ) {
+       for ( ip=0; ip<ini.npuknwn && !plasti_on_boundary; ip++ ) {
          if ( node_bounded[ip] &&
-              ( ( vel_indx>=0 && ip>=vel_indx && ip<vel_indx+ndim ) ||
-                ( dis_indx>=0 && ip>=dis_indx && ip<dis_indx+ndim ) ) &&
+              ( ( ini.vel_indx>=0 && ip>=ini.vel_indx && ip<ini.vel_indx+ini.ndim ) ||
+                ( ini.dis_indx>=0 && ip>=ini.dis_indx && ip<ini.dis_indx+ini.ndim ) ) &&
               array_member( group_materi_plasti_boundary,
                 node_bounded_index[ip], length, ldum ) )
            plasti_on_boundary = PLASTI_WALL_BOUNDA + ldum;
@@ -984,6 +986,7 @@ long int node_attached_element_groups( long int inod, long int groups[],
 void element_print_group_data_values_calculate( double time_current )
 
 {
+  auto &ini = tn::current_run().init;
   // element_print_group_data_values (manual Professional 6.446): per
   // element the values of the group records listed in print_group_data
   // (6.991) for the group of the element, the values of the first record
@@ -1028,7 +1031,7 @@ void element_print_group_data_values_calculate( double time_current )
           db_get( ELEMENT, element, el, nnol );
           for ( inol=1; inol<nnol; inol++ ) {
             node_dof = db_dbl( NODE_DOF, el[inol], VERSION_NORMAL );
-            for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
+            for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ )
               unknowns[iuknwn] += node_dof[iuknwn] / (double) (nnol-1);
           }
           dependency_time_set = 1;

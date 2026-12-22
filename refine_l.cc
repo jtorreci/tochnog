@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define MSIDE 25
@@ -38,6 +39,7 @@ void refine_locally( void )
   */
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, inod=0, inol=0, correct_this_one=0,
     name=0, max_element=0, max_node=0, nnol=0, swit=0, max_node_refined=0,
     length=0, tmp_node_number_1=0, tmp_node_number_2=0,
@@ -74,7 +76,7 @@ void refine_locally( void )
     error( PUT );
     db_get( CONTROL_MESH_REFINE_LOCALLY, icontrol, &control_refine_locally, 
       ldum );
-    if ( residue )
+    if ( ini.residue )
       control_refine_locally_unknown = -RESIDUE;
     else
       control_refine_locally_unknown = -NOTHING;
@@ -165,7 +167,7 @@ void refine_locally( void )
                 for ( jnol=inol+1; jnol<nnol; jnol++ ) {
                   db_get( NODE, nodes[jnol], coord_j, ldum, version );
                   tmp = 0.;
-                  for ( idim=0; idim<ndim; idim++ )
+                  for ( idim=0; idim<ini.ndim; idim++ )
                     tmp += ( coord_i[idim] - coord_j[idim] ) *
                       ( coord_i[idim] - coord_j[idim] );
                   element_size = scalar_dmax( element_size, sqrt( tmp ) );
@@ -178,7 +180,7 @@ void refine_locally( void )
               db_get( NODE, inod, tmp_node, ldum, version );
               db_get( NODE_START_REFINED, inod, 
                 tmp_node_start_refined, ldum, version );
-              if ( nuknwn>0 ) {
+              if ( ini.nuknwn>0 ) {
                 db_get( NODE_DOF_START_REFINED, inod, 
                   tmp_node_dof_start_refined, ldum, version );
                 db_get( NODE_DOF, inod, tmp_node_dof, ldum, version );
@@ -545,39 +547,39 @@ void refine_locally( void )
               }
               db_get( NODE, side_nodes[iside][0], coord0, ldum, version );
               db_get( NODE, side_nodes[iside][1], coord1, ldum, version );
-              tmp = array_distance( coord0, coord1, work, ndim );
+              tmp = array_distance( coord0, coord1, work, ini.ndim );
             }
             for ( iside=0; iside<nside && correct_this_one<0; iside++ ) {
-              array_set( test_coord, 0., ndim );
-              array_set( test_coord_start_refined, 0., ndim );
-              if ( nuknwn>0 ) {
-                array_set( tmp_node_dof_start_refined, 0., nuknwn );
-                array_set( tmp_node_dof, 0., nuknwn );
+              array_set( test_coord, 0., ini.ndim );
+              array_set( test_coord_start_refined, 0., ini.ndim );
+              if ( ini.nuknwn>0 ) {
+                array_set( tmp_node_dof_start_refined, 0., ini.nuknwn );
+                array_set( tmp_node_dof, 0., ini.nuknwn );
               }
               for ( inol_side=0; inol_side<2; inol_side++ ) {
                 inod = side_nodes[iside][inol_side];
                 h = 1./2.;
                 db_get( NODE, inod, work, ldum, version );
-                array_multiply( work, work, h, ndim );
-                array_add( test_coord, work, test_coord, ndim );
+                array_multiply( work, work, h, ini.ndim );
+                array_add( test_coord, work, test_coord, ini.ndim );
                 db_get( NODE_START_REFINED, inod, work, ldum, version );
-                array_multiply( work, work, h, ndim );
+                array_multiply( work, work, h, ini.ndim );
                 array_add( test_coord_start_refined, work, 
-                  test_coord_start_refined, ndim );
-                if ( nuknwn>0 ) {
+                  test_coord_start_refined, ini.ndim );
+                if ( ini.nuknwn>0 ) {
                   db_get( NODE_DOF_START_REFINED, inod, work, ldum, version );
-                  array_multiply( work, work, h, nuknwn );
+                  array_multiply( work, work, h, ini.nuknwn );
                   array_add( tmp_node_dof_start_refined, work, 
-                    tmp_node_dof_start_refined, nuknwn );
+                    tmp_node_dof_start_refined, ini.nuknwn );
                   db_get( NODE_DOF, inod, work, ldum, version );
-                  array_multiply( work, work, h, nuknwn );
-                  array_add( tmp_node_dof, work, tmp_node_dof, nuknwn );
+                  array_multiply( work, work, h, ini.nuknwn );
+                  array_add( tmp_node_dof, work, tmp_node_dof, ini.nuknwn );
                 }
               }
               if ( do_the_correcting ) {
-                array_move( test_coord, tmp_node, ndim );
+                array_move( test_coord, tmp_node, ini.ndim );
                 array_move( test_coord_start_refined, 
-                  tmp_node_start_refined, ndim );
+                  tmp_node_start_refined, ini.ndim );
                 ordered_list_apply( inod, ordered_nodes, tmp_max_node, tmp_node, eps_coord, 
                   tmp_node_number_1, CHECK );
                 if ( tmp_node_number_1>0 ) {
@@ -615,8 +617,8 @@ void refine_locally( void )
               }
               else {
                 if ( refine_this_one ) {
-                  array_move( test_coord, tmp_node, ndim );
-                  array_move( test_coord_start_refined, tmp_node_start_refined, ndim );
+                  array_move( test_coord, tmp_node, ini.ndim );
+                  array_move( test_coord_start_refined, tmp_node_start_refined, ini.ndim );
                   if ( use_control_refine_locally_geometry ) 
                     interpolate_geometry( control_refine_locally_geometry,
                       side_nodes[iside], 2, test_coord, tmp_node, 
@@ -985,6 +987,7 @@ long int element_residue_norm_set( long int icontrol,
   long int element, double &element_residue_norm, long int version )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, nnol=0, inod=0, idim=0, jdim=0, indx=0, length=0, 
     name=0, ldum=0, el[MNOL+1], nodes[MNOL];
   double res=0., element_volume=0., ddum[1], result[1], node_dof[MUKNWN], 
@@ -992,48 +995,48 @@ long int element_residue_norm_set( long int icontrol,
 
   element_residue_norm = 0.;
 
-  calcul_matrix = 0;
+  ini.calcul_matrix = 0;
   if       ( control_refine_locally_unknown==-MATERI_DAMAGE )
-    calcul_scalar_indx = dam_indx;
+    ini.calcul_scalar_indx = ini.dam_indx;
   else if ( control_refine_locally_unknown==-MATERI_DISPLACEMENT ) {
-    calcul_vector = 1;
-    calcul_vec_indx = dis_indx;
+    ini.calcul_vector = 1;
+    ini.calcul_vec_indx = ini.dis_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_PLASTI_KAPPA ) {
-    calcul_scalar_indx = kap_indx;
+    ini.calcul_scalar_indx = ini.kap_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_STRAIN_ELASTI ) {
-    calcul_matrix = 1;
-    calcul_mat_indx = epe_indx;
+    ini.calcul_matrix = 1;
+    ini.calcul_mat_indx = ini.epe_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_STRAIN_PLASTI ) {
-    calcul_matrix = 1;
-    calcul_mat_indx = epp_indx;
+    ini.calcul_matrix = 1;
+    ini.calcul_mat_indx = ini.epp_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_STRAIN_TOTAL ) {
-    calcul_matrix = 1;
-    calcul_mat_indx = ept_indx;
+    ini.calcul_matrix = 1;
+    ini.calcul_mat_indx = ini.ept_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_STRESS ) {
-    calcul_matrix = 1;
-    calcul_mat_indx = stres_indx;
+    ini.calcul_matrix = 1;
+    ini.calcul_mat_indx = ini.stres_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_VELOCITY ) {
-    calcul_vector = 1;
-    calcul_vec_indx = vel_indx;
+    ini.calcul_vector = 1;
+    ini.calcul_vec_indx = ini.vel_indx;
   }
   else if ( control_refine_locally_unknown==-MATERI_VOID_FRACTION ) {
-    calcul_scalar_indx = void_indx;
+    ini.calcul_scalar_indx = ini.void_indx;
   }
   else if ( control_refine_locally_unknown==-NOTHING )
     return 0;
   else if ( control_refine_locally_unknown==-RESIDUE &&
-    residue ) {
-    calcul_scalar_indx = res_indx;
+    ini.residue ) {
+    ini.calcul_scalar_indx = ini.res_indx;
   }
   else
     db_error( CONTROL_MESH_REFINE_LOCALLY_UNKNOWN, icontrol );
-  calcul_operat = -SIZETOT;
+  ini.calcul_operat = -SIZETOT;
 
   db_get( ELEMENT, element, el, length, version );
   name = el[0];
@@ -1041,25 +1044,25 @@ long int element_residue_norm_set( long int icontrol,
   for ( inol=0; inol<nnol; inol++ ) {
     inod = nodes[inol];
     db_get( NODE_DOF, inod, node_dof, ldum, version );
-    if ( calcul_matrix ) {
+    if ( ini.calcul_matrix ) {
       for ( idim=0; idim<MDIM; idim++ ) {
         for ( jdim=0; jdim<MDIM; jdim++ ) {
           indx = idim*MDIM + jdim;
           unknown_values[indx] = 
-            node_dof[calcul_mat_indx+stress_indx(idim,jdim)*nder];
+            node_dof[ini.calcul_mat_indx+stress_indx(idim,jdim)*ini.nder];
         }
       }
       calculate_operat( unknown_values, inod, ddum, ddum, result, ldum );
     }
-    else if ( calcul_vector ) {
-      for ( idim=0; idim<ndim; idim++ ) {
+    else if ( ini.calcul_vector ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         indx = idim;
-        unknown_values[indx] = node_dof[calcul_vec_indx+idim*nder];
+        unknown_values[indx] = node_dof[ini.calcul_vec_indx+idim*ini.nder];
       }
       calculate_operat( unknown_values, inod, ddum, ddum, result, ldum );
     }
     else
-      result[0] = node_dof[calcul_scalar_indx];
+      result[0] = node_dof[ini.calcul_scalar_indx];
     res += result[0];
   }
   res = res/nnol;
@@ -1074,35 +1077,36 @@ long int refine_get_node_number( long int max_node_refined, long int &tmp_max_no
   long int version, long int edge_nodes[2], long int ordered_nodes[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, inod=0, nnol_edge=2, tmp_node_number=0, 
     ldum=0;
   double h=0., eps_coord=EPS_COORD, work[MUKNWN], 
     tmp_node[MDIM], tmp_node_start_refined[MDIM], 
     tmp_node_dof[MUKNWN], tmp_node_dof_start_refined[MUKNWN];
 
-  array_set( tmp_node, 0., ndim );
-  array_set( tmp_node_start_refined, 0., ndim );
-  if ( nuknwn>0 ) {
-    array_set( tmp_node_dof_start_refined, 0., nuknwn );
-    array_set( tmp_node_dof, 0., nuknwn );
+  array_set( tmp_node, 0., ini.ndim );
+  array_set( tmp_node_start_refined, 0., ini.ndim );
+  if ( ini.nuknwn>0 ) {
+    array_set( tmp_node_dof_start_refined, 0., ini.nuknwn );
+    array_set( tmp_node_dof, 0., ini.nuknwn );
   }
   for ( inol=0; inol<nnol_edge; inol++ ) {
     inod = edge_nodes[inol];
     h = 1./2.;
     db_get( NODE, inod, work, ldum, version );
-    array_multiply( work, work, h, ndim );
-    array_add( tmp_node, work, tmp_node, ndim );
+    array_multiply( work, work, h, ini.ndim );
+    array_add( tmp_node, work, tmp_node, ini.ndim );
     db_get( NODE_START_REFINED, inod, work, ldum, version );
-    array_multiply( work, work, h, ndim );
-    array_add( tmp_node_start_refined, work, tmp_node_start_refined, ndim );
-    if ( nuknwn>0 ) {
+    array_multiply( work, work, h, ini.ndim );
+    array_add( tmp_node_start_refined, work, tmp_node_start_refined, ini.ndim );
+    if ( ini.nuknwn>0 ) {
       db_get( NODE_DOF_START_REFINED, inod, work, ldum, version );
-      array_multiply( work, work, h, nuknwn );
+      array_multiply( work, work, h, ini.nuknwn );
       array_add( tmp_node_dof_start_refined, work,
-        tmp_node_dof_start_refined, nuknwn );
+        tmp_node_dof_start_refined, ini.nuknwn );
       db_get( NODE_DOF, inod, work, ldum, version );
-      array_multiply( work, work, h, nuknwn );
-      array_add( tmp_node_dof, work, tmp_node_dof, nuknwn );
+      array_multiply( work, work, h, ini.nuknwn );
+      array_add( tmp_node_dof, work, tmp_node_dof, ini.nuknwn );
     }                                       
   }
   ordered_list_apply( inod, ordered_nodes, tmp_max_node, tmp_node, eps_coord,

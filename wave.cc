@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void wave( long int element, long int gr, long int nnol,
   double h[], double d[], double volume, double new_unknowns[], 
@@ -25,6 +26,7 @@ void wave( long int element, long int gr, long int nnol,
   double element_rhside[], double element_residue[] )
 
 {
+  auto &ini = tn::current_run().init;
 
   long int swit=0, jdim=0, inol=0, jnol=0, ipuknwn=0, indx=0, 
     indxi=0, indxj=0, ldum=0;
@@ -38,19 +40,19 @@ void wave( long int element, long int gr, long int nnol,
     new_unknowns, &c, ldum, GET_IF_EXISTS );
 
   for ( inol=0; inol<nnol; inol++ ) {
-    ipuknwn = fscal_indx/nder;
-    indx = inol*npuknwn + ipuknwn;
-    for ( jdim=0; jdim<ndim; jdim++ ) {
+    ipuknwn = ini.fscal_indx/ini.nder;
+    indx = inol*ini.npuknwn + ipuknwn;
+    for ( jdim=0; jdim<ini.ndim; jdim++ ) {
         // diffusive terms (with green partial integration)
       tmp = d[jdim*nnol+inol] * c * c *
-        grad_new_unknowns[jdim*nuknwn+scal_indx];
+        grad_new_unknowns[jdim*ini.nuknwn+ini.scal_indx];
       element_rhside[indx] -= volume * tmp;
-      if ( residue ) element_residue[indx] += h[inol] * c * c *
-        grad_new_unknowns[jdim*nuknwn+scal_indx+jdim+1];
-      indxi = inol*npuknwn + ipuknwn;
+      if ( ini.residue ) element_residue[indx] += h[inol] * c * c *
+        grad_new_unknowns[jdim*ini.nuknwn+ini.scal_indx+jdim+1];
+      indxi = inol*ini.npuknwn + ipuknwn;
       for ( jnol=0; jnol<nnol; jnol++ ) {
-        indxj = jnol*npuknwn+ipuknwn;
-        element_matrix[indxi*nnol*npuknwn+indxj] += 
+        indxj = jnol*ini.npuknwn+ipuknwn;
+        element_matrix[indxi*nnol*ini.npuknwn+indxj] += 
           volume * d[jdim*nnol+inol] * c * c * d[jdim*nnol+jnol] * dtime;
         if ( inol==jnol ) element_lhside[indxi] +=
           volume * d[jdim*nnol+inol] * c * c * d[jdim*nnol+jnol] * dtime;
@@ -59,8 +61,8 @@ void wave( long int element, long int gr, long int nnol,
   }
 
   if ( swit ) {
-    pri( "element_rhside", element_rhside, nnol, npuknwn );
-    pri( "element_residue", element_residue, nnol, npuknwn );
+    pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
+    pri( "element_residue", element_residue, nnol, ini.npuknwn );
   }
 
   if ( swit ) pri( "Out routine WAVE." );

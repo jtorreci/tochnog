@@ -81,9 +81,10 @@
 static void beam_plane_index( long int element_group, long int index_plane[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, group_beam_plane[2], ldum=0;
 
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     index_plane[0] = 0; index_plane[1] = 1; index_plane[2] = 2;
     return;
   }
@@ -159,6 +160,7 @@ static double segment_segment_distance( double p1[], double p2[],
 void print_beam_force_moment( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit=0, ldum=0, ncoord=0, element=0, max_element=0,
     element_group=0, length=0, nnol=0, inol=0, idim=0, i=0, j=0,
     n=0, index_plane[3], ip0=0, ip1=0, seq=0, switch_record=-NO,
@@ -182,13 +184,13 @@ void print_beam_force_moment( long int icontrol, long int task )
   std::vector<double> coordinates = db_get_vec<double>(
     CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );
   ncoord = coordinates.size();
-  if ( ncoord!=2*ndim )
+  if ( ncoord!=2*ini.ndim )
     db_error( CONTROL_PRINT_BEAM_FORCE_MOMENT_COORDINATES, icontrol );
   array_set( p1, 0., 3 );
   array_set( p2, 0., 3 );
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     p1[idim] = coordinates[idim];
-    p2[idim] = coordinates[ndim+idim];
+    p2[idim] = coordinates[ini.ndim+idim];
   }
   cut_len = array_distance( p1, p2, work, 3 );
   if ( cut_len<=0. )
@@ -220,7 +222,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     array_set( q2, 0., 3 );
     for ( inol=0; inol<nnol; inol++ ) {
       double *c = db_dbl( NODE, nodes[inol], VERSION_NORMAL );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( inol==0 ) q1[idim] = c[idim];
         else           q2[idim] = c[idim];
       }
@@ -262,7 +264,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     array_set( q2, 0., 3 );
     for ( inol=0; inol<nnol; inol++ ) {
       double *c = db_dbl( NODE, nodes[inol], VERSION_NORMAL );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( inol==0 ) q1[idim] = c[idim];
         else           q2[idim] = c[idim];
       }
@@ -282,7 +284,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     len = array_distance( q1, q2, work, 3 );
     a = 0.; b = 0.;
     if ( len>0. ) {
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( idim==ip0 ) a += ( q2[idim]-q1[idim] ) / len;
         if ( idim==ip1 ) b += ( q2[idim]-q1[idim] ) / len;
       }

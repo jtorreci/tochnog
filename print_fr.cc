@@ -149,6 +149,7 @@ static std::string frd_dof_name( long int dof_type )
 // gmsh node_force_gravity (= Professional 02-08-2026, BACKLOG C27).
 double *print_force_gravity_nodal( long int max_node )
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=-1, length=0, element_group=0, ldum=0,
     el[1+MNOL];
   double g[MDIM];
@@ -170,7 +171,7 @@ double *print_force_gravity_nodal( long int max_node )
       long int n = el[k];
       if ( n<0 || n>max_node ) continue;
       count[n]++;
-      for ( long int j=0; j<ndim; j++ ) fg[n*3+j] += density*g[j];
+      for ( long int j=0; j<ini.ndim; j++ ) fg[n*3+j] += density*g[j];
     }
   }
   for ( long int n=0; n<=max_node; n++ )
@@ -192,6 +193,7 @@ void print_frd_end( void )
 void print_frd( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, element=0, max_node=0, max_element=0, nnol=0, name=0,
     length=0, element_group=0, swit=0, ldum=0;
   long int *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
@@ -207,13 +209,13 @@ void print_frd( long int icontrol, long int task )
     CONTROL_PRINT_FRD_FREECAD, icontrol, -NO );
   long int prepomax = print_option( PRINT_FRD_PREPOMAX,
     CONTROL_PRINT_FRD_PREPOMAX, icontrol, -NO );
-  if ( freecad==-YES && !( ( materi_displacement ||
-       materi_velocity_integrated ) && materi_stress &&
-       materi_strain_total ) ) {
+  if ( freecad==-YES && !( ( ini.materi_displacement ||
+       ini.materi_velocity_integrated ) && ini.materi_stress &&
+       ini.materi_strain_total ) ) {
     if ( swit ) pri( "Out routine PRINT_FRD (freecad: no file)" );
     return;
   }
-  long int extrude = ( prepomax==-YES && ndim==2 );
+  long int extrude = ( prepomax==-YES && ini.ndim==2 );
 
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
@@ -255,7 +257,7 @@ void print_frd( long int icontrol, long int task )
   long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL );
   long int write_mesh=1;
   const char *mode = "w";
-  filename = data_file_base;
+  filename = ini.data_file_base;
   if      ( task==-SEPARATE_INDEX ) {
     filename += tn::format( "_%03ld", icontrol );
   }
@@ -310,8 +312,8 @@ void print_frd( long int icontrol, long int task )
         db_get( NODE, inod, coord, ldum );
         fprintf( fp, " -1%10ld", inod+layer*node_shift );
         frd_real( fp, coord[0] );
-        frd_real( fp, ndim>1 ? coord[1] : 0. );
-        frd_real( fp, layer ? 1. : ( ndim>2 ? coord[2] : 0. ) );
+        frd_real( fp, ini.ndim>1 ? coord[1] : 0. );
+        frd_real( fp, layer ? 1. : ( ini.ndim>2 ? coord[2] : 0. ) );
         fprintf( fp, "\n" );
       }
     }
@@ -385,14 +387,14 @@ void print_frd( long int icontrol, long int task )
   const long int m1[6] = {1,2,3,1,2,3}, m2[6] = {1,2,3,2,3,1};
 
   // 1-3: dof blocks (value entries only), scalars, vectors, matrices
-  long int npuknwn_ = nder>0 ? nuknwn/nder : 0;
+  long int npuknwn_ = ini.nder>0 ? ini.nuknwn/ini.nder : 0;
   for ( long int kind=1; kind<=4; kind*=2 ) {
     long int nval=1;
     for ( long int ipuknwn=0; ipuknwn<npuknwn_; ipuknwn+=nval ) {
-      long int iuknwn = ipuknwn*nder, dt = dof_type[iuknwn];
+      long int iuknwn = ipuknwn*ini.nder, dt = dof_type[iuknwn];
       long int dsvm = dof_scal_vec_mat[iuknwn];
       nval = 1;
-      while ( ipuknwn+nval<npuknwn_ && dof_type[(ipuknwn+nval)*nder]==dt ) nval++;
+      while ( ipuknwn+nval<npuknwn_ && dof_type[(ipuknwn+nval)*ini.nder]==dt ) nval++;
       long int this_kind = ( dsvm==-SCALAR ) ? 1 : ( dsvm==-VECTOR ? 2 :
         ( dsvm==-MATRIX ? 4 : 0 ) );
       // beam_rotation: a vector of 3 (in 2D GNU has rotz only, written as
@@ -412,7 +414,7 @@ void print_frd( long int icontrol, long int task )
         long int nv = nval, first = ( dt==-BEAM_ROTATION && nval==1 ) ? 2 : 0;
         block( dname, 2, comp, one, zero, [&]( long int n, long int k ) {
           return ( k>=first && k-first<nv ) ?
-            db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+(k-first)*nder] : 0.; } );
+            db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+(k-first)*ini.nder] : 0.; } );
       }
       else {
         const char *ij[6] = { "11","22","33","12","23","13" };
@@ -421,7 +423,7 @@ void print_frd( long int icontrol, long int task )
         long int idx[6] = { stress_indx(0,0), stress_indx(1,1), stress_indx(2,2),
           stress_indx(0,1), stress_indx(1,2), stress_indx(2,0) };
         block( dname, 4, comp, m1, m2, [&]( long int n, long int k ) {
-          return db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+idx[k]*nder]; } );
+          return db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn+idx[k]*ini.nder]; } );
       }
     }
   }
@@ -450,35 +452,35 @@ void print_frd( long int icontrol, long int task )
     return b[ipu]!=0;
   };
   auto vel_bounded = [&]( long int n, long int k ) -> long int {
-    if ( k>=ndim ) return 0;
-    if ( bounded( n, vel_indx/nder+k ) ) return 1;
-    return materi_displacement && bounded( n, dis_indx/nder+k );
+    if ( k>=ini.ndim ) return 0;
+    if ( bounded( n, ini.vel_indx/ini.nder+k ) ) return 1;
+    return ini.materi_displacement && bounded( n, ini.dis_indx/ini.nder+k );
   };
   const std::string bcomp[3] = { "B1", "B2", "B3" };
   const std::string bo[1] = { "BO" };
 
   // 5: BOUNDA_X/Y/Z
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     const std::string bname[3] = { "BOUNDA_X", "BOUNDA_Y", "BOUNDA_Z" };
-    for ( long int j=0; j<ndim; j++ )
+    for ( long int j=0; j<ini.ndim; j++ )
       block( bname[j], 2, bcomp, i123, zero, [&]( long int n, long int k ) {
         return ( k==j && vel_bounded( n, j ) ) ? 1. : 0.; } );
   }
   // 6: beam rotation
-  if ( beam_rotation ) {
-    long int nrot = ( ndim==3 ) ? 3 : 1, first = 3-nrot;
+  if ( ini.beam_rotation ) {
+    long int nrot = ( ini.ndim==3 ) ? 3 : 1, first = 3-nrot;
     for ( long int j=0; j<3; j++ )
       block( "BOUNDA_D", 2, bcomp, i123, zero, [&]( long int n, long int k ) {
-        return ( k==j && j>=first && bounded( n, rot_indx/nder+j-first ) ) ?
+        return ( k==j && j>=first && bounded( n, ini.rot_indx/ini.nder+j-first ) ) ?
           1. : 0.; } );
   }
   // 7, 8: temperature, pressure
-  if ( condif_temperature )
+  if ( ini.condif_temperature )
     block( "BOUNDA_D", 1, bo, one, zero, [&]( long int n, long int ) {
-      return bounded( n, temp_indx/nder ) ? 1. : 0.; } );
-  if ( groundflow_pressure )
+      return bounded( n, ini.temp_indx/ini.nder ) ? 1. : 0.; } );
+  if ( ini.groundflow_pressure )
     block( "BOUNDA_D", 1, bo, one, zero, [&]( long int n, long int ) {
-      return bounded( n, pres_indx/nder ) ? 1. : 0.; } );
+      return bounded( n, ini.pres_indx/ini.nder ) ? 1. : 0.; } );
   // 9: BOUNDARY: the node_boundary record when it exists (input,
   // mesh_boundary, contact, geometry_boundary), else the mesh boundary
   // (the Professional always has the record)
@@ -510,11 +512,11 @@ void print_frd( long int icontrol, long int task )
     }
   }
   // 11: REACTION
-  if ( materi_velocity ) {
+  if ( ini.materi_velocity ) {
     const std::string rcomp[3] = { "R1", "R2", "R3" };
     block( "REACTION", 2, rcomp, i123, zero, [&]( long int n, long int k ) {
       return vel_bounded( n, k ) ?
-        db_dbl( NODE_RHSIDE, n, VERSION_NORMAL )[vel_indx/nder+k] : 0.; } );
+        db_dbl( NODE_RHSIDE, n, VERSION_NORMAL )[ini.vel_indx/ini.nder+k] : 0.; } );
   }
 
   fclose( fp );

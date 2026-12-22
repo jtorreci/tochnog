@@ -214,7 +214,8 @@ void prism12_shape( double L1, double L2, double zeta, double h[],
 void pol_iso_points( double iso[], long int npoint )
 
 {
-  array_move( pol_iso_used, iso, npoint*ndim );
+  auto &ini = tn::current_run().init;
+  array_move( pol_iso_used, iso, npoint*ini.ndim );
 }
 
 void pol( long int element, long int element_group,
@@ -224,6 +225,7 @@ void pol( long int element, long int element_group,
   double volume[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, ixi=0, ieta=0, izeta=0, nxi=1, neta=1, nzeta=1,
     ipoint=0, npol=0, length=0, axisymmetric=-NO, npoint_per_dir=0,
     inol_xi=0, inol_eta=0, inol_zeta=0, nnol_xi=1, nnol_eta=1, nnol_zeta=1, 
@@ -264,7 +266,7 @@ void pol( long int element, long int element_group,
     // comment; the r=0 singularity is the only reason found).
     if ( axisymmetric==-YES && integration_points==-MAXIMAL ) {
       for ( inol=0; inol<nnol; inol++ ) {
-        if ( scalar_dabs(new_coord[inol*ndim+0])<EPS_COORD )
+        if ( scalar_dabs(new_coord[inol*ini.ndim+0])<EPS_COORD )
           integration_points = -MINIMAL;
       }
     }
@@ -287,12 +289,12 @@ void pol( long int element, long int element_group,
         // the nodal points: node 1 (1,0), node 2 (0,1), node 3 (0,0)
         pol_iso_used[ipoint*2+0] = ( ipoint==0 ) ? 1. : 0.;
         pol_iso_used[ipoint*2+1] = ( ipoint==1 ) ? 1. : 0.;
-        p[ipoint*ndim*nnol+0] =  1.;
-        p[ipoint*ndim*nnol+1] =  0.;
-        p[ipoint*ndim*nnol+2] = -1.;
-        p[ipoint*ndim*nnol+3] =  0.;
-        p[ipoint*ndim*nnol+4] =  1.;
-        p[ipoint*ndim*nnol+5] = -1.;
+        p[ipoint*ini.ndim*nnol+0] =  1.;
+        p[ipoint*ini.ndim*nnol+1] =  0.;
+        p[ipoint*ini.ndim*nnol+2] = -1.;
+        p[ipoint*ini.ndim*nnol+3] =  0.;
+        p[ipoint*ini.ndim*nnol+4] =  1.;
+        p[ipoint*ini.ndim*nnol+5] = -1.;
         for ( inol=0; inol<nnol; inol++ ) {
           if ( inol==ipoint )
             h[ipoint*nnol+inol] = 1.;
@@ -339,7 +341,7 @@ void pol( long int element, long int element_group,
         L1 = tri4[ipoint][0]; L2 = tri4[ipoint][1];
         weight[ipoint] = tri4[ipoint][2];
       }
-      tria6_shape( L1, L2, &h[ipoint*nnol], &p[ipoint*ndim*nnol] );
+      tria6_shape( L1, L2, &h[ipoint*nnol], &p[ipoint*ini.ndim*nnol] );
       pol_iso_used[ipoint*2+0] = L1;
       pol_iso_used[ipoint*2+1] = L2;
     }
@@ -418,24 +420,24 @@ void pol( long int element, long int element_group,
         h[ipoint*nnol+3] = ztop*L1;
         h[ipoint*nnol+4] = ztop*L2;
         h[ipoint*nnol+5] = ztop*L3;
-        p[ipoint*ndim*nnol+0*nnol+0] = zbase;
-        p[ipoint*ndim*nnol+0*nnol+1] = 0.;
-        p[ipoint*ndim*nnol+0*nnol+2] = -zbase;
-        p[ipoint*ndim*nnol+0*nnol+3] = ztop;
-        p[ipoint*ndim*nnol+0*nnol+4] = 0.;
-        p[ipoint*ndim*nnol+0*nnol+5] = -ztop;
-        p[ipoint*ndim*nnol+1*nnol+0] = 0.;
-        p[ipoint*ndim*nnol+1*nnol+1] = zbase;
-        p[ipoint*ndim*nnol+1*nnol+2] = -zbase;
-        p[ipoint*ndim*nnol+1*nnol+3] = 0.;
-        p[ipoint*ndim*nnol+1*nnol+4] = ztop;
-        p[ipoint*ndim*nnol+1*nnol+5] = -ztop;
-        p[ipoint*ndim*nnol+2*nnol+0] = -L1;
-        p[ipoint*ndim*nnol+2*nnol+1] = -L2;
-        p[ipoint*ndim*nnol+2*nnol+2] = -L3;
-        p[ipoint*ndim*nnol+2*nnol+3] =  L1;
-        p[ipoint*ndim*nnol+2*nnol+4] =  L2;
-        p[ipoint*ndim*nnol+2*nnol+5] =  L3;
+        p[ipoint*ini.ndim*nnol+0*nnol+0] = zbase;
+        p[ipoint*ini.ndim*nnol+0*nnol+1] = 0.;
+        p[ipoint*ini.ndim*nnol+0*nnol+2] = -zbase;
+        p[ipoint*ini.ndim*nnol+0*nnol+3] = ztop;
+        p[ipoint*ini.ndim*nnol+0*nnol+4] = 0.;
+        p[ipoint*ini.ndim*nnol+0*nnol+5] = -ztop;
+        p[ipoint*ini.ndim*nnol+1*nnol+0] = 0.;
+        p[ipoint*ini.ndim*nnol+1*nnol+1] = zbase;
+        p[ipoint*ini.ndim*nnol+1*nnol+2] = -zbase;
+        p[ipoint*ini.ndim*nnol+1*nnol+3] = 0.;
+        p[ipoint*ini.ndim*nnol+1*nnol+4] = ztop;
+        p[ipoint*ini.ndim*nnol+1*nnol+5] = -ztop;
+        p[ipoint*ini.ndim*nnol+2*nnol+0] = -L1;
+        p[ipoint*ini.ndim*nnol+2*nnol+1] = -L2;
+        p[ipoint*ini.ndim*nnol+2*nnol+2] = -L3;
+        p[ipoint*ini.ndim*nnol+2*nnol+3] =  L1;
+        p[ipoint*ini.ndim*nnol+2*nnol+4] =  L2;
+        p[ipoint*ini.ndim*nnol+2*nnol+5] =  L3;
       }
     }
     else {
@@ -466,26 +468,26 @@ void pol( long int element, long int element_group,
         h[ipoint*nnol+5] = ztop*L3;
         // derivatives d/d(L1) (x-direction of the reference triangle):
         // base d/dxi of (1-z)*L1 = (1-z), etc.; top = z
-        p[ipoint*ndim*nnol+0*nnol+0] = zbase;
-        p[ipoint*ndim*nnol+0*nnol+1] = 0.;
-        p[ipoint*ndim*nnol+0*nnol+2] = -zbase;
-        p[ipoint*ndim*nnol+0*nnol+3] = ztop;
-        p[ipoint*ndim*nnol+0*nnol+4] = 0.;
-        p[ipoint*ndim*nnol+0*nnol+5] = -ztop;
+        p[ipoint*ini.ndim*nnol+0*nnol+0] = zbase;
+        p[ipoint*ini.ndim*nnol+0*nnol+1] = 0.;
+        p[ipoint*ini.ndim*nnol+0*nnol+2] = -zbase;
+        p[ipoint*ini.ndim*nnol+0*nnol+3] = ztop;
+        p[ipoint*ini.ndim*nnol+0*nnol+4] = 0.;
+        p[ipoint*ini.ndim*nnol+0*nnol+5] = -ztop;
         // derivatives d/d(L2) (y-direction of the reference triangle)
-        p[ipoint*ndim*nnol+1*nnol+0] = 0.;
-        p[ipoint*ndim*nnol+1*nnol+1] = zbase;
-        p[ipoint*ndim*nnol+1*nnol+2] = -zbase;
-        p[ipoint*ndim*nnol+1*nnol+3] = 0.;
-        p[ipoint*ndim*nnol+1*nnol+4] = ztop;
-        p[ipoint*ndim*nnol+1*nnol+5] = -ztop;
+        p[ipoint*ini.ndim*nnol+1*nnol+0] = 0.;
+        p[ipoint*ini.ndim*nnol+1*nnol+1] = zbase;
+        p[ipoint*ini.ndim*nnol+1*nnol+2] = -zbase;
+        p[ipoint*ini.ndim*nnol+1*nnol+3] = 0.;
+        p[ipoint*ini.ndim*nnol+1*nnol+4] = ztop;
+        p[ipoint*ini.ndim*nnol+1*nnol+5] = -ztop;
         // derivatives d/d(zeta): d/dz of (1-z)*L = -L (base), z*L = +L
-        p[ipoint*ndim*nnol+2*nnol+0] = -L1;
-        p[ipoint*ndim*nnol+2*nnol+1] = -L2;
-        p[ipoint*ndim*nnol+2*nnol+2] = -L3;
-        p[ipoint*ndim*nnol+2*nnol+3] =  L1;
-        p[ipoint*ndim*nnol+2*nnol+4] =  L2;
-        p[ipoint*ndim*nnol+2*nnol+5] =  L3;
+        p[ipoint*ini.ndim*nnol+2*nnol+0] = -L1;
+        p[ipoint*ini.ndim*nnol+2*nnol+1] = -L2;
+        p[ipoint*ini.ndim*nnol+2*nnol+2] = -L3;
+        p[ipoint*ini.ndim*nnol+2*nnol+3] =  L1;
+        p[ipoint*ini.ndim*nnol+2*nnol+4] =  L2;
+        p[ipoint*ini.ndim*nnol+2*nnol+5] =  L3;
       }
     }
   }
@@ -555,7 +557,7 @@ void pol( long int element, long int element_group,
         pol_iso_used[ipoint*3+2] = zz;
         for ( inol=0; inol<nnol; inol++ )
           h[ipoint*nnol+inol] = 0.;
-        array_set( &p[ipoint*ndim*nnol], 0., ndim*nnol );
+        array_set( &p[ipoint*ini.ndim*nnol], 0., ini.ndim*nnol );
         // base corners (inol 0-2): N = L_i (1-zz) (2L_i-2-zz) / 2
         if ( true ) {
           double Lk[3] = { L1, L2, L3 };
@@ -566,18 +568,18 @@ void pol( long int element, long int element_group,
             double dh = 0.5*Lk[k]*(1.-2.*Lk[k]+2.*zz);
             h[ipoint*nnol+i] = Lk[k]*f;
             if ( k==0 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = g;
-              p[ipoint*ndim*nnol+1*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = g;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = 0.;
             }
             else if ( k==1 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = 0.;
-              p[ipoint*ndim*nnol+1*nnol+i] = g;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = g;
             }
             else {
-              p[ipoint*ndim*nnol+0*nnol+i] = -g;
-              p[ipoint*ndim*nnol+1*nnol+i] = -g;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = -g;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = -g;
             }
-            p[ipoint*ndim*nnol+2*nnol+i] = dh;
+            p[ipoint*ini.ndim*nnol+2*nnol+i] = dh;
           }
         }
         // top corners (inol 3-5): N = L_i (1+zz) (2L_i-2+zz) / 2
@@ -590,18 +592,18 @@ void pol( long int element, long int element_group,
             double dh = 0.5*Lk[k]*(2.*Lk[k]-1.+2.*zz);
             h[ipoint*nnol+i] = Lk[k]*f;
             if ( k==0 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = g;
-              p[ipoint*ndim*nnol+1*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = g;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = 0.;
             }
             else if ( k==1 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = 0.;
-              p[ipoint*ndim*nnol+1*nnol+i] = g;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = g;
             }
             else {
-              p[ipoint*ndim*nnol+0*nnol+i] = -g;
-              p[ipoint*ndim*nnol+1*nnol+i] = -g;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = -g;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = -g;
             }
-            p[ipoint*ndim*nnol+2*nnol+i] = dh;
+            p[ipoint*ini.ndim*nnol+2*nnol+i] = dh;
           }
         }
         // vertical edge mids (inol 6-8): N = L_i (1-zz^2)
@@ -611,46 +613,46 @@ void pol( long int element, long int element_group,
             long int i = 6+k;
             h[ipoint*nnol+i] = Lk[k]*(1.-zz*zz);
             if ( k==0 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = 1.-zz*zz;
-              p[ipoint*ndim*nnol+1*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = 1.-zz*zz;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = 0.;
             }
             else if ( k==1 ) {
-              p[ipoint*ndim*nnol+0*nnol+i] = 0.;
-              p[ipoint*ndim*nnol+1*nnol+i] = 1.-zz*zz;
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = 0.;
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = 1.-zz*zz;
             }
             else {
-              p[ipoint*ndim*nnol+0*nnol+i] = -(1.-zz*zz);
-              p[ipoint*ndim*nnol+1*nnol+i] = -(1.-zz*zz);
+              p[ipoint*ini.ndim*nnol+0*nnol+i] = -(1.-zz*zz);
+              p[ipoint*ini.ndim*nnol+1*nnol+i] = -(1.-zz*zz);
             }
-            p[ipoint*ndim*nnol+2*nnol+i] = -2.*zz*Lk[k];
+            p[ipoint*ini.ndim*nnol+2*nnol+i] = -2.*zz*Lk[k];
           }
         }
         // base triangle edge mids (inol 9-11): edges (1,2),(2,3),(3,1)
         h[ipoint*nnol+9] = 2.*L1*L2*(1.-zz);
-        p[ipoint*ndim*nnol+0*nnol+9] = 2.*L2*(1.-zz);
-        p[ipoint*ndim*nnol+1*nnol+9] = 2.*L1*(1.-zz);
-        p[ipoint*ndim*nnol+2*nnol+9] = -2.*L1*L2;
+        p[ipoint*ini.ndim*nnol+0*nnol+9] = 2.*L2*(1.-zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+9] = 2.*L1*(1.-zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+9] = -2.*L1*L2;
         h[ipoint*nnol+10] = 2.*L2*L3*(1.-zz);
-        p[ipoint*ndim*nnol+0*nnol+10] = -2.*L2*(1.-zz);
-        p[ipoint*ndim*nnol+1*nnol+10] = 2.*(L3-L2)*(1.-zz);
-        p[ipoint*ndim*nnol+2*nnol+10] = -2.*L2*L3;
+        p[ipoint*ini.ndim*nnol+0*nnol+10] = -2.*L2*(1.-zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+10] = 2.*(L3-L2)*(1.-zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+10] = -2.*L2*L3;
         h[ipoint*nnol+11] = 2.*L3*L1*(1.-zz);
-        p[ipoint*ndim*nnol+0*nnol+11] = 2.*(L3-L1)*(1.-zz);
-        p[ipoint*ndim*nnol+1*nnol+11] = -2.*L1*(1.-zz);
-        p[ipoint*ndim*nnol+2*nnol+11] = -2.*L3*L1;
+        p[ipoint*ini.ndim*nnol+0*nnol+11] = 2.*(L3-L1)*(1.-zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+11] = -2.*L1*(1.-zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+11] = -2.*L3*L1;
         // top triangle edge mids (inol 12-14): edges (1,2),(2,3),(3,1)
         h[ipoint*nnol+12] = 2.*L1*L2*(1.+zz);
-        p[ipoint*ndim*nnol+0*nnol+12] = 2.*L2*(1.+zz);
-        p[ipoint*ndim*nnol+1*nnol+12] = 2.*L1*(1.+zz);
-        p[ipoint*ndim*nnol+2*nnol+12] = 2.*L1*L2;
+        p[ipoint*ini.ndim*nnol+0*nnol+12] = 2.*L2*(1.+zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+12] = 2.*L1*(1.+zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+12] = 2.*L1*L2;
         h[ipoint*nnol+13] = 2.*L2*L3*(1.+zz);
-        p[ipoint*ndim*nnol+0*nnol+13] = -2.*L2*(1.+zz);
-        p[ipoint*ndim*nnol+1*nnol+13] = 2.*(L3-L2)*(1.+zz);
-        p[ipoint*ndim*nnol+2*nnol+13] = 2.*L2*L3;
+        p[ipoint*ini.ndim*nnol+0*nnol+13] = -2.*L2*(1.+zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+13] = 2.*(L3-L2)*(1.+zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+13] = 2.*L2*L3;
         h[ipoint*nnol+14] = 2.*L3*L1*(1.+zz);
-        p[ipoint*ndim*nnol+0*nnol+14] = 2.*(L3-L1)*(1.+zz);
-        p[ipoint*ndim*nnol+1*nnol+14] = -2.*L1*(1.+zz);
-        p[ipoint*ndim*nnol+2*nnol+14] = 2.*L3*L1;
+        p[ipoint*ini.ndim*nnol+0*nnol+14] = 2.*(L3-L1)*(1.+zz);
+        p[ipoint*ini.ndim*nnol+1*nnol+14] = -2.*L1*(1.+zz);
+        p[ipoint*ini.ndim*nnol+2*nnol+14] = 2.*L3*L1;
       }
     }
   }
@@ -688,7 +690,7 @@ void pol( long int element, long int element_group,
       pol_iso_used[ipoint*3+1] = L2;
       pol_iso_used[ipoint*3+2] = zeta_pt[ipoint/7];
       prism18_shape( L1, L2, zeta_pt[ipoint/7], &h[ipoint*nnol],
-        &p[ipoint*ndim*nnol] );
+        &p[ipoint*ini.ndim*nnol] );
     }
   }
   else if ( name==-PRISM12 ) {
@@ -705,7 +707,7 @@ void pol( long int element, long int element_group,
     // (DIVERGENCES PRISM12-MINIMAL). group_integration_method is not read
     // (as the prism18; the Professional ignores -lobatto too). The element
     // is 3D only. Natural-domain measure 1: volume[] = weight*detj.
-    if ( ndim!=3 ) db_error( ELEMENT, element );
+    if ( ini.ndim!=3 ) db_error( ELEMENT, element );
     double s15 = sqrt( 15. );
     double ta = (6.+s15)/21., tb = (9.-2.*s15)/21., tc = (6.-s15)/21.,
       td = (9.+2.*s15)/21.;
@@ -726,7 +728,7 @@ void pol( long int element, long int element_group,
       pol_iso_used[ipoint*3+1] = L2;
       pol_iso_used[ipoint*3+2] = zeta_pt[ipoint/7];
       prism12_shape( L1, L2, zeta_pt[ipoint/7], &h[ipoint*nnol],
-        &p[ipoint*ndim*nnol] );
+        &p[ipoint*ini.ndim*nnol] );
     }
   }
   else if ( name==-TET4 ) {
@@ -788,18 +790,18 @@ void pol( long int element, long int element_group,
         h[ipoint*nnol+1] = L3;
         h[ipoint*nnol+2] = L2;
         h[ipoint*nnol+3] = 1. - L1 - L2 - L3;
-        p[ipoint*ndim*nnol+0]  =  1.;
-        p[ipoint*ndim*nnol+1]  =  0.;
-        p[ipoint*ndim*nnol+2]  =  0.;
-        p[ipoint*ndim*nnol+3]  = -1.;
-        p[ipoint*ndim*nnol+4]  =  0.;
-        p[ipoint*ndim*nnol+5]  =  0.;
-        p[ipoint*ndim*nnol+6]  =  1.;
-        p[ipoint*ndim*nnol+7]  = -1.;
-        p[ipoint*ndim*nnol+8]  =  0.;
-        p[ipoint*ndim*nnol+9]  =  1.;
-        p[ipoint*ndim*nnol+10] =  0.;
-        p[ipoint*ndim*nnol+11] = -1.;
+        p[ipoint*ini.ndim*nnol+0]  =  1.;
+        p[ipoint*ini.ndim*nnol+1]  =  0.;
+        p[ipoint*ini.ndim*nnol+2]  =  0.;
+        p[ipoint*ini.ndim*nnol+3]  = -1.;
+        p[ipoint*ini.ndim*nnol+4]  =  0.;
+        p[ipoint*ini.ndim*nnol+5]  =  0.;
+        p[ipoint*ini.ndim*nnol+6]  =  1.;
+        p[ipoint*ini.ndim*nnol+7]  = -1.;
+        p[ipoint*ini.ndim*nnol+8]  =  0.;
+        p[ipoint*ini.ndim*nnol+9]  =  1.;
+        p[ipoint*ini.ndim*nnol+10] =  0.;
+        p[ipoint*ini.ndim*nnol+11] = -1.;
       }
     }
     else
@@ -850,38 +852,38 @@ void pol( long int element, long int element_group,
       h[ipoint*nnol+8] = 4.*L3*L4;
       h[ipoint*nnol+9] = (2.*L4-1.)*L4;
 
-      p[ipoint*ndim*nnol+0*nnol+0] = 2.*L1 + (2.*L1-1.);
-      p[ipoint*ndim*nnol+0*nnol+1] = 4.*L2;  
-      p[ipoint*ndim*nnol+0*nnol+2] = 0.;
-      p[ipoint*ndim*nnol+0*nnol+3] = 4.*L3;
-      p[ipoint*ndim*nnol+0*nnol+4] = 0.;
-      p[ipoint*ndim*nnol+0*nnol+5] = 0.;
-      p[ipoint*ndim*nnol+0*nnol+6] = 4.*L4 + 4.*L1*-1.;
-      p[ipoint*ndim*nnol+0*nnol+7] = 4.*L2*-1.;
-      p[ipoint*ndim*nnol+0*nnol+8] = 4.*L3*-1.;
-      p[ipoint*ndim*nnol+0*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
+      p[ipoint*ini.ndim*nnol+0*nnol+0] = 2.*L1 + (2.*L1-1.);
+      p[ipoint*ini.ndim*nnol+0*nnol+1] = 4.*L2;  
+      p[ipoint*ini.ndim*nnol+0*nnol+2] = 0.;
+      p[ipoint*ini.ndim*nnol+0*nnol+3] = 4.*L3;
+      p[ipoint*ini.ndim*nnol+0*nnol+4] = 0.;
+      p[ipoint*ini.ndim*nnol+0*nnol+5] = 0.;
+      p[ipoint*ini.ndim*nnol+0*nnol+6] = 4.*L4 + 4.*L1*-1.;
+      p[ipoint*ini.ndim*nnol+0*nnol+7] = 4.*L2*-1.;
+      p[ipoint*ini.ndim*nnol+0*nnol+8] = 4.*L3*-1.;
+      p[ipoint*ini.ndim*nnol+0*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
 
-      p[ipoint*ndim*nnol+1*nnol+0] = 0.;
-      p[ipoint*ndim*nnol+1*nnol+1] = 4.*L1;
-      p[ipoint*ndim*nnol+1*nnol+2] = 2.*L2 + (2.*L2-1.);
-      p[ipoint*ndim*nnol+1*nnol+3] = 0.;
-      p[ipoint*ndim*nnol+1*nnol+4] = 4.*L3;
-      p[ipoint*ndim*nnol+1*nnol+5] = 0.;
-      p[ipoint*ndim*nnol+1*nnol+6] = 4.*L1*-1.;
-      p[ipoint*ndim*nnol+1*nnol+7] = 4.*L4 + 4.*L2*-1.;
-      p[ipoint*ndim*nnol+1*nnol+8] = 4.*L3*-1.;
-      p[ipoint*ndim*nnol+1*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
+      p[ipoint*ini.ndim*nnol+1*nnol+0] = 0.;
+      p[ipoint*ini.ndim*nnol+1*nnol+1] = 4.*L1;
+      p[ipoint*ini.ndim*nnol+1*nnol+2] = 2.*L2 + (2.*L2-1.);
+      p[ipoint*ini.ndim*nnol+1*nnol+3] = 0.;
+      p[ipoint*ini.ndim*nnol+1*nnol+4] = 4.*L3;
+      p[ipoint*ini.ndim*nnol+1*nnol+5] = 0.;
+      p[ipoint*ini.ndim*nnol+1*nnol+6] = 4.*L1*-1.;
+      p[ipoint*ini.ndim*nnol+1*nnol+7] = 4.*L4 + 4.*L2*-1.;
+      p[ipoint*ini.ndim*nnol+1*nnol+8] = 4.*L3*-1.;
+      p[ipoint*ini.ndim*nnol+1*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
 
-      p[ipoint*ndim*nnol+2*nnol+0] = 0.;
-      p[ipoint*ndim*nnol+2*nnol+1] = 0.;
-      p[ipoint*ndim*nnol+2*nnol+2] = 0.;
-      p[ipoint*ndim*nnol+2*nnol+3] = 4.*L1;
-      p[ipoint*ndim*nnol+2*nnol+4] = 4.*L2;
-      p[ipoint*ndim*nnol+2*nnol+5] = 2.*L3 + (2.*L3-1.);
-      p[ipoint*ndim*nnol+2*nnol+6] = 4.*L1*-1.;
-      p[ipoint*ndim*nnol+2*nnol+7] = 4.*L2*-1.;
-      p[ipoint*ndim*nnol+2*nnol+8] = 4.*L4 + 4.*L3*-1.;
-      p[ipoint*ndim*nnol+2*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
+      p[ipoint*ini.ndim*nnol+2*nnol+0] = 0.;
+      p[ipoint*ini.ndim*nnol+2*nnol+1] = 0.;
+      p[ipoint*ini.ndim*nnol+2*nnol+2] = 0.;
+      p[ipoint*ini.ndim*nnol+2*nnol+3] = 4.*L1;
+      p[ipoint*ini.ndim*nnol+2*nnol+4] = 4.*L2;
+      p[ipoint*ini.ndim*nnol+2*nnol+5] = 2.*L3 + (2.*L3-1.);
+      p[ipoint*ini.ndim*nnol+2*nnol+6] = 4.*L1*-1.;
+      p[ipoint*ini.ndim*nnol+2*nnol+7] = 4.*L2*-1.;
+      p[ipoint*ini.ndim*nnol+2*nnol+8] = 4.*L4 + 4.*L3*-1.;
+      p[ipoint*ini.ndim*nnol+2*nnol+9] = 2.*-1.*L4 + (2.*L4-1.)*-1.;
 
     }
   }
@@ -893,11 +895,11 @@ void pol( long int element, long int element_group,
     // tensor element quadratic in xi and linear in eta, node order xi
     // fastest (Professional 02-08-2026, element_intpnt_h). An interface
     // quad6 never reaches pol() (elem.cc dispatches on GROUP_INTERFACE).
-    else if ( name==-QUAD6 && ndim==2 ) npol = 3;
+    else if ( name==-QUAD6 && ini.ndim==2 ) npol = 3;
     else db_error( ELEMENT, element );
-    if ( ndim>=1 ) nnol_xi = npol;
-    if ( ndim>=2 ) nnol_eta = ( name==-QUAD6 ) ? 2 : npol;
-    if ( ndim==3 ) nnol_zeta = npol;
+    if ( ini.ndim>=1 ) nnol_xi = npol;
+    if ( ini.ndim>=2 ) nnol_eta = ( name==-QUAD6 ) ? 2 : npol;
+    if ( ini.ndim==3 ) nnol_zeta = npol;
     nnol = nnol_xi * nnol_eta * nnol_zeta;
     if ( name==-BAR2 )
       integration_points = -MINIMAL;
@@ -933,7 +935,7 @@ void pol( long int element, long int element_group,
     npoint = 1;
     for ( idim=0; idim<MDIM; idim++ ) {
       npol_dir = ( name==-QUAD6 && idim==1 ) ? 2 : npol;
-      if ( idim>ndim-1 )
+      if ( idim>ini.ndim-1 )
         npoint_per_dir = 1;
       else if ( integration_points==-MINIMAL ) 
         npoint_per_dir = npol_dir - 1;
@@ -1026,24 +1028,24 @@ void pol( long int element, long int element_group,
           inol = 0;
           ipoint = izeta*neta*nxi + ieta*nxi + ixi;
           weight[ipoint] = weight_xi[ixi]*weight_eta[ieta]*weight_zeta[izeta];
-          pol_iso_used[ipoint*ndim+0] = xi[ixi];
-          if ( ndim>=2 ) pol_iso_used[ipoint*ndim+1] = eta[ieta];
-          if ( ndim==3 ) pol_iso_used[ipoint*ndim+2] = zeta[izeta];
+          pol_iso_used[ipoint*ini.ndim+0] = xi[ixi];
+          if ( ini.ndim>=2 ) pol_iso_used[ipoint*ini.ndim+1] = eta[ieta];
+          if ( ini.ndim==3 ) pol_iso_used[ipoint*ini.ndim+2] = zeta[izeta];
           for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
             for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
               for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
                 h[ipoint*nnol+inol] = h_xi[inol_xi] * h_eta[inol_eta] *
                   h_zeta[inol_zeta];
-                if ( ndim>=1 ) {
-                  p[ipoint*ndim*nnol+0*nnol+inol] =
+                if ( ini.ndim>=1 ) {
+                  p[ipoint*ini.ndim*nnol+0*nnol+inol] =
                     p_xi[inol_xi]*h_eta[inol_eta]*h_zeta[inol_zeta];
                 }
-                if ( ndim>=2 ) {
-                  p[ipoint*ndim*nnol+1*nnol+inol] =
+                if ( ini.ndim>=2 ) {
+                  p[ipoint*ini.ndim*nnol+1*nnol+inol] =
                     h_xi[inol_xi]*p_eta[inol_eta]*h_zeta[inol_zeta];
                 }
-                if ( ndim==3 ) {
-                  p[ipoint*ndim*nnol+2*nnol+inol] =
+                if ( ini.ndim==3 ) {
+                  p[ipoint*ini.ndim*nnol+2*nnol+inol] =
                     h_xi[inol_xi]*h_eta[inol_eta]*p_zeta[inol_zeta];
                 }
                 inol++;
@@ -1064,7 +1066,7 @@ void pol( long int element, long int element_group,
     // between 9e-10 (Gauss) and 1e-9 (Lobatto) on the node radius.
     if ( axisymmetric==-YES && rule_lobatto && integration_method!=-GAUSS ) {
       for ( ipoint=0; ipoint<npoint; ipoint++ ) {
-        matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ndim );
+        matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ini.ndim );
         if ( scalar_dabs(coord_ip[0])<EPS_COORD ) {
           integration_method = -GAUSS;
           goto build_rule;
@@ -1078,7 +1080,7 @@ void pol( long int element, long int element_group,
     // +-0.5); factor 1 puts the points on the axis (same NaN as C71).
     if ( axisymmetric==-YES && rule_reduced ) {
       for ( inol=0; inol<nnol; inol++ ) {
-        if ( scalar_dabs(new_coord[inol*ndim+0])<EPS_COORD ) {
+        if ( scalar_dabs(new_coord[inol*ini.ndim+0])<EPS_COORD ) {
           integration_method = -GAUSS;
           goto build_rule;
         }
@@ -1087,20 +1089,20 @@ void pol( long int element, long int element_group,
   }
 
   for ( ipoint=0; ipoint<npoint; ipoint++ ) {
-    matrix_ab( &p[ipoint*ndim*nnol], old_coord, xj, ndim, nnol, ndim );
-    if ( !matrix_inverse( xj, &xj_inv[ipoint*ndim*ndim], detj, ndim ) ) {
+    matrix_ab( &p[ipoint*ini.ndim*nnol], old_coord, xj, ini.ndim, nnol, ini.ndim );
+    if ( !matrix_inverse( xj, &xj_inv[ipoint*ini.ndim*ini.ndim], detj, ini.ndim ) ) {
       detj = 0.;
-      array_set( &xj_inv[ipoint*ndim*ndim], 0., ndim*ndim );
+      array_set( &xj_inv[ipoint*ini.ndim*ini.ndim], 0., ini.ndim*ini.ndim );
     }
-    matrix_ab( &xj_inv[ipoint*ndim*ndim], &p[ipoint*ndim*nnol], 
-      &old_d[ipoint*ndim*nnol], ndim, ndim, nnol );
-    matrix_ab( &p[ipoint*ndim*nnol], new_coord, xj, ndim, nnol, ndim );
-    if ( !matrix_inverse( xj, &xj_inv[ipoint*ndim*ndim], detj, ndim ) ) {
+    matrix_ab( &xj_inv[ipoint*ini.ndim*ini.ndim], &p[ipoint*ini.ndim*nnol], 
+      &old_d[ipoint*ini.ndim*nnol], ini.ndim, ini.ndim, nnol );
+    matrix_ab( &p[ipoint*ini.ndim*nnol], new_coord, xj, ini.ndim, nnol, ini.ndim );
+    if ( !matrix_inverse( xj, &xj_inv[ipoint*ini.ndim*ini.ndim], detj, ini.ndim ) ) {
       detj = 0.;
-      array_set( &xj_inv[ipoint*ndim*ndim], 0., ndim*ndim );
+      array_set( &xj_inv[ipoint*ini.ndim*ini.ndim], 0., ini.ndim*ini.ndim );
     }
-    matrix_ab( &xj_inv[ipoint*ndim*ndim], &p[ipoint*ndim*nnol], 
-      &new_d[ipoint*ndim*nnol], ndim, ndim, nnol );
+    matrix_ab( &xj_inv[ipoint*ini.ndim*ini.ndim], &p[ipoint*ini.ndim*nnol], 
+      &new_d[ipoint*ini.ndim*nnol], ini.ndim, ini.ndim, nnol );
     detj = scalar_dabs( detj );
     if      ( name==-TRIA3 ) volume[ipoint] = weight[ipoint]*detj/2.;
     else if ( name==-TRIA6 ) volume[ipoint] = weight[ipoint]*detj/2.;
@@ -1130,11 +1132,11 @@ void pol( long int element, long int element_group,
       // integral is the plain weight*detj (PRISM15 pattern).
       volume[ipoint] = weight[ipoint]*detj;
     }
-    else if ( ndim==1  )     volume[ipoint] = weight[ipoint]*2.*detj;
-    else if ( ndim==2 )      volume[ipoint] = weight[ipoint]*4.*detj;
+    else if ( ini.ndim==1  )     volume[ipoint] = weight[ipoint]*2.*detj;
+    else if ( ini.ndim==2 )      volume[ipoint] = weight[ipoint]*4.*detj;
     else                     volume[ipoint] = weight[ipoint]*8.*detj;
     if ( axisymmetric==-YES ) {
-      matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ndim );
+      matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ini.ndim );
       radius = scalar_dabs(coord_ip[0]);
       volume[ipoint] *= 2. * PIRAD * radius;
     }
@@ -1165,11 +1167,11 @@ void pol( long int element, long int element_group,
     array_set( diag, 0., 6 );
     for ( ipoint=0; ipoint<7; ipoint++ ) {
       tria6_shape( q7[ipoint][0], q7[ipoint][1], h6, p6 );
-      matrix_ab( p6, new_coord, xjq, ndim, nnol, ndim );
+      matrix_ab( p6, new_coord, xjq, ini.ndim, nnol, ini.ndim );
       vq = q7[ipoint][2] * scalar_dabs( xjq[0]*xjq[3]-xjq[1]*xjq[2] ) / 2.;
       if ( axisymmetric==-YES ) {
         rq = 0.;
-        for ( inol=0; inol<nnol; inol++ ) rq += h6[inol]*new_coord[inol*ndim+0];
+        for ( inol=0; inol<nnol; inol++ ) rq += h6[inol]*new_coord[inol*ini.ndim+0];
         vq *= 2. * PIRAD * scalar_dabs(rq);
       }
       for ( inol=0; inol<nnol; inol++ ) diag[inol] += vq*h6[inol]*h6[inol];
@@ -1185,7 +1187,7 @@ void pol( long int element, long int element_group,
   }
 
   // check_element_shape: warn if element is too distorted
-  if ( check_element_shape_factor>0. ) {
+  if ( ini.check_element_shape_factor>0. ) {
     double vol_avg=0., distortion=0.;
     long int ip2=0;
     for ( ip2=0; ip2<npoint; ip2++ ) vol_avg += scalar_dabs(volume[ip2]);
@@ -1194,18 +1196,18 @@ void pol( long int element, long int element_group,
       for ( ip2=0; ip2<npoint; ip2++ )
         distortion += scalar_dabs(volume[ip2]-vol_avg)/vol_avg;
       distortion /= npoint;
-      if ( distortion>check_element_shape_factor ) {
+      if ( distortion>ini.check_element_shape_factor ) {
         char warn_str[MCHAR];
         snprintf( warn_str, MCHAR,
           "Warning: element with distorted shape, distortion=%g > factor=%g",
-          distortion, check_element_shape_factor );
+          distortion, ini.check_element_shape_factor );
         pri( warn_str );
       }
     }
   }
 
-  if ( materi_velocity ) {
-    array_set( new_b, 0., npoint*MSTRAIN*nnol*ndim );
+  if ( ini.materi_velocity ) {
+    array_set( new_b, 0., npoint*MSTRAIN*nnol*ini.ndim );
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
       for ( inol=0; inol<nnol; inol++ ) {
         for ( istrain=0; istrain<MSTRAIN; istrain++ ) {
@@ -1240,16 +1242,16 @@ void pol( long int element, long int element_group,
             jdim = 2;
             fac  = 1.;
           }
-          if ( jdim<ndim ) {
-            indx = ipoint*MSTRAIN*nnol*ndim + istrain*nnol*ndim + inol*ndim + idim;
-            new_b[indx] += 0.5 * fac * new_d[ipoint*ndim*nnol+jdim*nnol+inol];
-            indx = ipoint*MSTRAIN*nnol*ndim + istrain*nnol*ndim + inol*ndim + jdim;
-            new_b[indx] += 0.5 * fac * new_d[ipoint*ndim*nnol+idim*nnol+inol];
+          if ( jdim<ini.ndim ) {
+            indx = ipoint*MSTRAIN*nnol*ini.ndim + istrain*nnol*ini.ndim + inol*ini.ndim + idim;
+            new_b[indx] += 0.5 * fac * new_d[ipoint*ini.ndim*nnol+jdim*nnol+inol];
+            indx = ipoint*MSTRAIN*nnol*ini.ndim + istrain*nnol*ini.ndim + inol*ini.ndim + jdim;
+            new_b[indx] += 0.5 * fac * new_d[ipoint*ini.ndim*nnol+idim*nnol+inol];
           }
           if ( axisymmetric==-YES && istrain==5 ) {
-            matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ndim );
+            matrix_ab( &h[ipoint*nnol], new_coord, coord_ip, 1, nnol, ini.ndim );
             radius = scalar_dabs(coord_ip[0]);
-            indx = ipoint*MSTRAIN*nnol*ndim + istrain*nnol*ndim + inol*ndim + 0;
+            indx = ipoint*MSTRAIN*nnol*ini.ndim + istrain*nnol*ini.ndim + inol*ini.ndim + 0;
             new_b[indx] += h[ipoint*nnol+inol] / radius;
           }
         }
@@ -1330,10 +1332,11 @@ void interpolation_polynomial( double iso, long int npol, double h_pol[],
 // (1,0,0), (0,1,0), (0,0,0) with method 0.
 long int element_intpnt_supported( long int name, long int nnol )
 {
-  if ( ndim==1 )
+  auto &ini = tn::current_run().init;
+  if ( ini.ndim==1 )
     return ( name==-BAR2 && nnol==2 ) || ( name==-BAR3 && nnol==3 ) ||
       ( name==-BAR4 && nnol==4 );
-  if ( ndim==2 )
+  if ( ini.ndim==2 )
     return ( name==-TRIA3 && nnol==3 ) || ( name==-TRIA6 && nnol==6 ) ||
       ( name==-QUAD4 && nnol==4 ) || ( name==-QUAD9 && nnol==9 ) ||
       ( name==-QUAD16 && nnol==16 ) || ( name==-QUAD6 && nnol==6 );
@@ -1346,11 +1349,12 @@ long int element_intpnt_supported( long int name, long int nnol )
 static long int element_intpnt_interface( long int name, long int nnol,
   long int &npoint, long int &method, double h[], double iso[] )
 {
+  auto &ini = tn::current_run().init;
   long int ns1=nnol/2, nf=0, ip=0, i=0, j=0;
   double pts[MPOINT], wts[MPOINT];
 
   if ( nnol%2!=0 ) return 0;
-  if ( ndim==3 && name==-PRISM12 ) {
+  if ( ini.ndim==3 && name==-PRISM12 ) {
     // PRISM12-INTERFACE (2026-12-06): the 7 points of the tria6 rule,
     // iso = (L1, L2, 0) and h = N_a/2 on both sides (Professional
     // 02-08-2026, probe p12: element_intpnt_npoint 7, method 0)
@@ -1375,7 +1379,7 @@ static long int element_intpnt_interface( long int name, long int nnol,
     }
     return 1;
   }
-  if ( ndim==2 && ns1>=2 && ns1<=4 ) {
+  if ( ini.ndim==2 && ns1>=2 && ns1<=4 ) {
     integration_lobatto( ns1, pts, wts );
     npoint = ns1;
     method = -LOBATTO;
@@ -1384,7 +1388,7 @@ static long int element_intpnt_interface( long int name, long int nnol,
       iso[ip*2+1] = 0.;
     }
   }
-  else if ( ndim==3 && ( ns1==4 || ns1==9 ) ) {
+  else if ( ini.ndim==3 && ( ns1==4 || ns1==9 ) ) {
     nf = ( ns1==4 ) ? 2 : 3;
     integration_lobatto( nf, pts, wts );
     npoint = ns1;
@@ -1398,7 +1402,7 @@ static long int element_intpnt_interface( long int name, long int nnol,
       }
     }
   }
-  else if ( ndim==3 && ns1==3 ) {
+  else if ( ini.ndim==3 && ns1==3 ) {
     npoint = 3;
     method = 0;
     array_set( iso, 0., 9 );
@@ -1418,10 +1422,11 @@ static long int element_intpnt_interface( long int name, long int nnol,
 void element_intpnt_set( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, element_group=0, name=0, nnol=0,
     length=0, npoint=0, method=0, inol=0, ldum=0, 
     el[1+MNOL], is_interface=0, axisymmetric=-NO, ip=0, idim=0;
-  double save_shape_factor=check_element_shape_factor,
+  double save_shape_factor=ini.check_element_shape_factor,
     coord[MNOL*MDIM], iso[MPOINT*MDIM], xp[MPOINT*MDIM], detf[MPOINT],
     u[MNOL*MDIM], node_dof[MUKNWN], average[MUKNWN];
 
@@ -1432,7 +1437,7 @@ void element_intpnt_set( void )
   double *new_b = get_new<double>( MPOINT*MSTRAIN*MNOL*MDIM );
   double *volume = get_new<double>( MPOINT );
 
-  check_element_shape_factor = 0.;
+  ini.check_element_shape_factor = 0.;
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
     db_get( ELEMENT, element, el, length );
@@ -1451,17 +1456,17 @@ void element_intpnt_set( void )
     }
     else if ( !element_intpnt_supported( name, nnol ) ) continue;
     for ( inol=0; inol<nnol; inol++ )
-      db_get( NODE, el[1+inol], &coord[inol*ndim], ldum );
+      db_get( NODE, el[1+inol], &coord[inol*ini.ndim], ldum );
     if ( !is_interface ) {
       pol( element, element_group, name, nnol, coord, coord, npoint, h,
         old_d, new_d, new_b, volume );
       method = pol_method_used;
-      array_move( pol_iso_used, iso, npoint*ndim );
+      array_move( pol_iso_used, iso, npoint*ini.ndim );
     }
     length = 1;
     db_put( ELEMENT_INTPNT_METHOD, element, &method, length );
     db_put( ELEMENT_INTPNT_NPOINT, element, &npoint, length );
-    length = npoint*ndim;
+    length = npoint*ini.ndim;
     db_put( ELEMENT_INTPNT_ISO_COORD, element, iso, length );
     length = npoint*nnol;
       // variable_length item: more than DATA_ITEM_SIZE values allowed
@@ -1469,17 +1474,17 @@ void element_intpnt_set( void )
     db_put( ELEMENT_INTPNT_H, element, h, length );
       // without unknowns the Professional writes no element_intpnt_*
       // record; the GNU keeps only the four rule records it wrote before
-    if ( nuknwn==0 ) continue;
+    if ( ini.nuknwn==0 ) continue;
 
       // element_intpnt_coord: per point sum_n h_n x_n
     for ( ip=0; ip<npoint; ip++ ) {
-      for ( idim=0; idim<ndim; idim++ ) {
-        xp[ip*ndim+idim] = 0.;
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        xp[ip*ini.ndim+idim] = 0.;
         for ( inol=0; inol<nnol; inol++ )
-          xp[ip*ndim+idim] += h[ip*nnol+inol] * coord[inol*ndim+idim];
+          xp[ip*ini.ndim+idim] += h[ip*nnol+inol] * coord[inol*ini.ndim+idim];
       }
     }
-    length = npoint*ndim;
+    length = npoint*ini.ndim;
     db_put( ELEMENT_INTPNT_COORD, element, xp, length );
 
       // element_intpnt_detf (not for interfaces, as the Professional):
@@ -1488,22 +1493,22 @@ void element_intpnt_set( void )
     if ( !is_interface ) {
       axisymmetric = -NO;
       db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
-      for ( inol=0; inol<nnol && materi_displacement; inol++ ) {
+      for ( inol=0; inol<nnol && ini.materi_displacement; inol++ ) {
         db_get( NODE_DOF, el[1+inol], node_dof, ldum );
-        for ( idim=0; idim<ndim; idim++ )
-          u[inol*ndim+idim] = node_dof[dis_indx+idim*nder];
+        for ( idim=0; idim<ini.ndim; idim++ )
+          u[inol*ini.ndim+idim] = node_dof[ini.dis_indx+idim*ini.nder];
       }
       for ( ip=0; ip<npoint; ip++ ) {
         detf[ip] = 1.;
-        if ( !materi_displacement ) continue;
-        for ( idim=0; idim<ndim; idim++ ) {
+        if ( !ini.materi_displacement ) continue;
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           for ( inol=0; inol<nnol; inol++ )
-            detf[ip] += new_d[ip*ndim*nnol+idim*nnol+inol] *
-              u[inol*ndim+idim];
+            detf[ip] += new_d[ip*ini.ndim*nnol+idim*nnol+inol] *
+              u[inol*ini.ndim+idim];
         }
-        if ( axisymmetric==-YES && xp[ip*ndim]!=0. ) {
+        if ( axisymmetric==-YES && xp[ip*ini.ndim]!=0. ) {
           for ( inol=0; inol<nnol; inol++ )
-            detf[ip] += h[ip*nnol+inol] * u[inol*ndim] / xp[ip*ndim];
+            detf[ip] += h[ip*nnol+inol] * u[inol*ini.ndim] / xp[ip*ini.ndim];
         }
       }
       length = npoint;
@@ -1512,20 +1517,20 @@ void element_intpnt_set( void )
 
       // element_intpnt_dof_average: plain mean over the points of
       // element_intpnt_dof (zeros when the element has none)
-    array_set( average, 0., nuknwn );
+    array_set( average, 0., ini.nuknwn );
     if ( db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
       double *edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
       long int n = db_len( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) /
-        nuknwn;
+        ini.nuknwn;
       for ( ip=0; ip<n; ip++ ) {
-        for ( long int iuknwn=0; iuknwn<nuknwn; iuknwn++ )
-          average[iuknwn] += edof[ip*nuknwn+iuknwn] / n;
+        for ( long int iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ )
+          average[iuknwn] += edof[ip*ini.nuknwn+iuknwn] / n;
       }
     }
-    length = nuknwn;
+    length = ini.nuknwn;
     db_put( ELEMENT_INTPNT_DOF_AVERAGE, element, average, length );
   }
-  check_element_shape_factor = save_shape_factor;
+  ini.check_element_shape_factor = save_shape_factor;
 
   delete[] h;
   delete[] old_d;

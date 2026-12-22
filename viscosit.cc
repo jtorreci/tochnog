@@ -18,12 +18,14 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void viscous_stress( long int element, long int gr, double user_data[],
   double unknowns[], double grad_unknowns[], double new_sig[],
   double &viscosity, double &viscosity_heatgeneration )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, ldum=0, group_materi_viscosity_user=-NO,
     group_materi_viscosity_heatgeneration=-NO;
   double D[MDIM*MDIM];
@@ -44,11 +46,11 @@ void viscous_stress( long int element, long int gr, double user_data[],
     user_viscosity( user_data, unknowns, viscosity );
 
   array_set( D, 0., MDIM*MDIM );
-  for ( idim=0; idim<ndim; idim++ ) {
-    for ( jdim=0; jdim<ndim; jdim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
+    for ( jdim=0; jdim<ini.ndim; jdim++ ) {
       D[idim*MDIM+jdim] = 0.5 *
-        ( grad_unknowns[idim*nuknwn+vel_indx+jdim*nder] +
-          grad_unknowns[jdim*nuknwn+vel_indx+idim*nder] );
+        ( grad_unknowns[idim*ini.nuknwn+ini.vel_indx+jdim*ini.nder] +
+          grad_unknowns[jdim*ini.nuknwn+ini.vel_indx+idim*ini.nder] );
     }
   }                
 

@@ -23,7 +23,9 @@
 
 void mesh_has_changed( long int version )
 
-{ 
+{
+  auto &ini = tn::current_run().init;
+  
   long int idat=0, swit=0;
 
   swit = set_swit(-1,-1,"mesh_has_changed");
@@ -50,7 +52,7 @@ void mesh_has_changed( long int version )
   tendon_distribute();
   area_node_dataitem();
   nod_nod(version);
-  nonlocal_first_set=0;
+  ini.nonlocal_first_set=0;
  
   if ( swit ) pri( "Out routine MESH_HAS_CHANGED" );
 }
@@ -140,6 +142,7 @@ void mesh_add( long int version_from, long int version_to )
 void mesh_switch( long int control_mesh_switch[], long int length )
 
 {
+  auto &ini = tn::current_run().init;
   // Switch x, y, z coordinates of all nodes, e.g. for easy rotating the mesh.
   // Manual Professional 6.244: control_mesh_switch index dir0 dir1 switches
   // the coordinates dir0 and dir1 (two entries, also in 3D; -x -y swaps x
@@ -153,23 +156,23 @@ void mesh_switch( long int control_mesh_switch[], long int length )
 
   array_set( order, -1, MDIM );
   array_set( has, 0, MDIM );
-  if ( length==2 && ndim>=2 ) {
+  if ( length==2 && ini.ndim>=2 ) {
     long int ax[2];
     for ( idim=0; idim<2; idim++ ) {
       if      ( control_mesh_switch[idim]==-X ) ax[idim] = 0;
       else if ( control_mesh_switch[idim]==-Y ) ax[idim] = 1;
-      else if ( control_mesh_switch[idim]==-Z && ndim==3 ) ax[idim] = 2;
+      else if ( control_mesh_switch[idim]==-Z && ini.ndim==3 ) ax[idim] = 2;
       else {
         pri( "Error: control_mesh_switch axes must be -x, -y or -z." );
         tn::fatal(TN_EXIT_STATUS);
       }
     }
-    for ( idim=0; idim<ndim; idim++ ) order[idim] = idim;
+    for ( idim=0; idim<ini.ndim; idim++ ) order[idim] = idim;
     order[ax[0]] = ax[1];
     order[ax[1]] = ax[0];
     length = 0; // order complete: skip the permutation parsing below
   }
-  for ( idim=0; idim<ndim && idim<length; idim++ ) {
+  for ( idim=0; idim<ini.ndim && idim<length; idim++ ) {
     if ( control_mesh_switch[idim]==-X ) order[idim] = 0;
     else if ( control_mesh_switch[idim]==-Y ) order[idim] = 1;
     else if ( control_mesh_switch[idim]==-Z ) order[idim] = 2;
@@ -178,7 +181,7 @@ void mesh_switch( long int control_mesh_switch[], long int length )
       tn::fatal(TN_EXIT_STATUS);
     }
   }
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     if ( order[idim]<0 ) {
       pri( "Error: control_mesh_switch must specify all axes." );
       tn::fatal(TN_EXIT_STATUS);
@@ -194,13 +197,13 @@ void mesh_switch( long int control_mesh_switch[], long int length )
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db_get( NODE, inod, coords, ndim );
-        for ( idim=0; idim<ndim; idim++ ) new_coords[idim] = coords[order[idim]];
-        db_put( NODE, inod, new_coords, ndim );
+        db_get( NODE, inod, coords, ini.ndim );
+        for ( idim=0; idim<ini.ndim; idim++ ) new_coords[idim] = coords[order[idim]];
+        db_put( NODE, inod, new_coords, ini.ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db_get( NODE_START_REFINED, inod, coords, ndim );
-          for ( idim=0; idim<ndim; idim++ ) new_coords[idim] = coords[order[idim]];
-          db_put( NODE_START_REFINED, inod, new_coords, ndim );
+          db_get( NODE_START_REFINED, inod, coords, ini.ndim );
+          for ( idim=0; idim<ini.ndim; idim++ ) new_coords[idim] = coords[order[idim]];
+          db_put( NODE_START_REFINED, inod, new_coords, ini.ndim );
         }
       }
     }
@@ -211,6 +214,7 @@ void mesh_switch( long int control_mesh_switch[], long int length )
 void mesh_move( double control_mesh_move[], long int length )
 
 {
+  auto &ini = tn::current_run().init;
   // move all nodes: in x-direction moved over
   //   move_x_constant + move_x_linear_x*x + move_x_linear_y*y + move_x_linear_z*z
   // coefficients are given for the number of space dimensions (ndim).
@@ -222,31 +226,31 @@ void mesh_move( double control_mesh_move[], long int length )
     for ( jdim=0; jdim<MDIM+1; jdim++ )
       coeff[idim][jdim] = 0.;
   // coeff[idim][0] = constant, coeff[idim][1+jd] = linear coefficient of jd
-  for ( idim=0; idim<ndim && (idim*(ndim+1)+ndim)<length; idim++ ) {
-    coeff[idim][0] = control_mesh_move[idim*(ndim+1)];
-    for ( jdim=0; jdim<ndim; jdim++ )
-      coeff[idim][1+jdim] = control_mesh_move[idim*(ndim+1)+1+jdim];
+  for ( idim=0; idim<ini.ndim && (idim*(ini.ndim+1)+ini.ndim)<length; idim++ ) {
+    coeff[idim][0] = control_mesh_move[idim*(ini.ndim+1)];
+    for ( jdim=0; jdim<ini.ndim; jdim++ )
+      coeff[idim][1+jdim] = control_mesh_move[idim*(ini.ndim+1)+1+jdim];
   }
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db_get( NODE, inod, coords, ndim );
-        for ( idim=0; idim<ndim; idim++ ) {
+        db_get( NODE, inod, coords, ini.ndim );
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           new_coords[idim] = coords[idim] + coeff[idim][0];
-          for ( jdim=0; jdim<ndim; jdim++ )
+          for ( jdim=0; jdim<ini.ndim; jdim++ )
             new_coords[idim] += coeff[idim][1+jdim]*coords[jdim];
         }
-        db_put( NODE, inod, new_coords, ndim );
+        db_put( NODE, inod, new_coords, ini.ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db_get( NODE_START_REFINED, inod, coords, ndim );
-          for ( idim=0; idim<ndim; idim++ ) {
+          db_get( NODE_START_REFINED, inod, coords, ini.ndim );
+          for ( idim=0; idim<ini.ndim; idim++ ) {
             new_coords[idim] = coords[idim] + coeff[idim][0];
-            for ( jdim=0; jdim<ndim; jdim++ )
+            for ( jdim=0; jdim<ini.ndim; jdim++ )
               new_coords[idim] += coeff[idim][1+jdim]*coords[jdim];
           }
-          db_put( NODE_START_REFINED, inod, new_coords, ndim );
+          db_put( NODE_START_REFINED, inod, new_coords, ini.ndim );
         }
       }
     }
@@ -330,6 +334,7 @@ static void mesh_duplicate_element_state( long int ielem, long int new_elem )
 void mesh_mirror( long int axis )
 
 {
+  auto &ini = tn::current_run().init;
   // mirror the mesh about a plane x=0, y=0 or z=0: duplicate nodes and elements
   long int inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
     length=0, new_node=0, new_elem=0, axis_i=0, el[1+MNOL],
@@ -352,15 +357,15 @@ void mesh_mirror( long int axis )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node = inod + max_node_old + 1;
-      db_get( NODE, inod, coords, ndim );
-      for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i];
+      db_get( NODE, inod, coords, ini.ndim );
+      for ( int i=0; i<ini.ndim; i++ ) new_coords[i] = coords[i];
       new_coords[axis_i] = -coords[axis_i];
-      db_put( NODE, new_node, new_coords, ndim );
+      db_put( NODE, new_node, new_coords, ini.ndim );
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db_get( NODE_START_REFINED, inod, coords, ndim );
-        for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i];
+        db_get( NODE_START_REFINED, inod, coords, ini.ndim );
+        for ( int i=0; i<ini.ndim; i++ ) new_coords[i] = coords[i];
         new_coords[axis_i] = -coords[axis_i];
-        db_put( NODE_START_REFINED, new_node, new_coords, ndim );
+        db_put( NODE_START_REFINED, new_node, new_coords, ini.ndim );
       }
       mesh_duplicate_node_data( inod, new_node );
     }
@@ -389,6 +394,7 @@ void mesh_mirror( long int axis )
 void mesh_copy( double move_coords[] )
 
 {
+  auto &ini = tn::current_run().init;
   // copy the mesh: duplicate nodes and elements; each new node is the
   // corresponding old node moved over move_coords[ndim].
   long int inod=0, max_node=0, ielem=0, max_elem=0, inol=0, nnol=0,
@@ -404,13 +410,13 @@ void mesh_copy( double move_coords[] )
   for ( inod=0; inod<=max_node; inod++ ) {
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node = inod + max_node_old + 1;
-      db_get( NODE, inod, coords, ndim );
-      for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
-      db_put( NODE, new_node, new_coords, ndim );
+      db_get( NODE, inod, coords, ini.ndim );
+      for ( int i=0; i<ini.ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
+      db_put( NODE, new_node, new_coords, ini.ndim );
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db_get( NODE_START_REFINED, inod, coords, ndim );
-        for ( int i=0; i<ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
-        db_put( NODE_START_REFINED, new_node, new_coords, ndim );
+        db_get( NODE_START_REFINED, inod, coords, ini.ndim );
+        for ( int i=0; i<ini.ndim; i++ ) new_coords[i] = coords[i] + move_coords[i];
+        db_put( NODE_START_REFINED, new_node, new_coords, ini.ndim );
       }
       mesh_duplicate_node_data( inod, new_node );
     }
@@ -438,6 +444,7 @@ void mesh_copy( double move_coords[] )
 void mesh_rotate_2d( double angle_deg )
 
 {
+  auto &ini = tn::current_run().init;
   // rotate the 2D mesh around the z-axis by angle_deg (degrees).
   // Only the nodes are moved; element connectivity is unchanged.
   long int inod=0, max_node=0;
@@ -449,17 +456,17 @@ void mesh_rotate_2d( double angle_deg )
   if ( max_node>=0 ) {
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-        db_get( NODE, inod, coords, ndim );
+        db_get( NODE, inod, coords, ini.ndim );
         new_coords[0] = ca*coords[0] - sa*coords[1];
         new_coords[1] = sa*coords[0] + ca*coords[1];
-        if ( ndim==3 ) new_coords[2] = coords[2];
-        db_put( NODE, inod, new_coords, ndim );
+        if ( ini.ndim==3 ) new_coords[2] = coords[2];
+        db_put( NODE, inod, new_coords, ini.ndim );
         if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-          db_get( NODE_START_REFINED, inod, coords, ndim );
+          db_get( NODE_START_REFINED, inod, coords, ini.ndim );
           new_coords[0] = ca*coords[0] - sa*coords[1];
           new_coords[1] = sa*coords[0] + ca*coords[1];
-          if ( ndim==3 ) new_coords[2] = coords[2];
-          db_put( NODE_START_REFINED, inod, new_coords, ndim );
+          if ( ini.ndim==3 ) new_coords[2] = coords[2];
+          db_put( NODE_START_REFINED, inod, new_coords, ini.ndim );
         }
       }
     }
@@ -470,6 +477,7 @@ void mesh_rotate_2d( double angle_deg )
 void mesh_rotate_3d( long int nrot )
 
 {
+  auto &ini = tn::current_run().init;
   // rotate a 2D mesh to 3D: each -tria3 becomes a -prism6 and each -quad4
   // becomes a -hex8, by rotating around the y-axis. nrot is the number of
   // elements in the rotational direction over 360 degrees.
@@ -493,7 +501,7 @@ void mesh_rotate_3d( long int nrot )
     if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
       new_node++;
       node_rot[inod] = new_node;
-      db_get( NODE, inod, coords, ndim );
+      db_get( NODE, inod, coords, ini.ndim );
       new_coords[0] = coords[2];
       new_coords[1] = coords[1];
       new_coords[2] = -coords[0];
@@ -502,7 +510,7 @@ void mesh_rotate_3d( long int nrot )
       mesh_duplicate_node_data( inod, new_node );
       // the rotated coordinate also applies to node_start_refined
       if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
-        db_get( NODE_START_REFINED, inod, coords, ndim );
+        db_get( NODE_START_REFINED, inod, coords, ini.ndim );
         new_coords[0] = coords[2];
         new_coords[1] = coords[1];
         new_coords[2] = -coords[0];
@@ -589,6 +597,7 @@ void mesh_rotate_3d( long int nrot )
 void mesh_convert_quad8( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, max_node=0, length=0, ldum=0,
     swit=0, element_group=0, inol=0, i=0, nconv=0;
   double coord[MDIM], centre[MDIM];
@@ -616,13 +625,13 @@ void mesh_convert_quad8( void )
     // centre node: average of the 4 corners (quad8 slots 1..4)
     array_set( centre, 0., MDIM );
     for ( inol=0; inol<4; inol++ ) {
-      db_get( NODE, el[1+inol], coord, ndim );
-      for ( i=0; i<ndim; i++ ) centre[i] += coord[i];
+      db_get( NODE, el[1+inol], coord, ini.ndim );
+      for ( i=0; i<ini.ndim; i++ ) centre[i] += coord[i];
     }
-    for ( i=0; i<ndim; i++ ) centre[i] /= 4.;
+    for ( i=0; i<ini.ndim; i++ ) centre[i] /= 4.;
     max_node++;
-    db_put( NODE, max_node, centre, ndim );
-    db_put( NODE_START_REFINED, max_node, centre, ndim );
+    db_put( NODE, max_node, centre, ini.ndim );
+    db_put( NODE_START_REFINED, max_node, centre, ini.ndim );
     // the new node carries the full dof state of the corners (zeros at
     // first step; same pattern as interface_convert/extrude)
     for ( int idat=0; idat<MDAT; idat++ ) {
@@ -705,6 +714,7 @@ void mesh_convert_quad8( void )
 void mesh_convert_hex20( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, max_node=0, length=0,
     swit=0, i=0, nconv=0, jnod=0, d=0;
   double coord[MDIM], centre[MDIM];
@@ -713,7 +723,7 @@ void mesh_convert_hex20( void )
   swit = set_swit(-1,-1,"mesh_convert_hex20");
   if ( swit ) pri( "In routine MESH_CONVERT_HEX20" );
 
-  if ( ndim!=3 ) return;
+  if ( ini.ndim!=3 ) return;
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   if ( max_element<0 ) return;
@@ -794,10 +804,10 @@ void mesh_convert_hex20( void )
         for ( int c=0; c<4; c++ ) slot_c[c] = corner_of[k][c];
       }
       for ( int c=0; c<ncorner; c++ ) {
-        db_get( NODE, el[slot_c[c]], coord, ndim );
-        for ( i=0; i<ndim; i++ ) centre[i] += coord[i];
+        db_get( NODE, el[slot_c[c]], coord, ini.ndim );
+        for ( i=0; i<ini.ndim; i++ ) centre[i] += coord[i];
       }
-      for ( i=0; i<ndim; i++ ) centre[i] /= (double)ncorner;
+      for ( i=0; i<ini.ndim; i++ ) centre[i] /= (double)ncorner;
 
       // deduplicate by coordinates: a face shared with a neighbouring
       // hex20 (or an already existing node of the mesh) must reuse that
@@ -807,17 +817,17 @@ void mesh_convert_hex20( void )
       long int found = -1;
       for ( jnod=0; jnod<=max_node; jnod++ ) {
         if ( !db_active_index( NODE, jnod, VERSION_NORMAL ) ) continue;
-        db_get( NODE, jnod, coord, ndim );
+        db_get( NODE, jnod, coord, ini.ndim );
         long int ok = 1;
-        for ( d=0; d<ndim && ok; d++ )
+        for ( d=0; d<ini.ndim && ok; d++ )
           if ( fabs( coord[d]-centre[d] )>1.e-10 ) ok = 0;
         if ( ok ) { found = jnod; break; }
       }
       if ( found<0 ) {
         max_node++;
         found = max_node;
-        db_put( NODE, found, centre, ndim );
-        db_put( NODE_START_REFINED, found, centre, ndim );
+        db_put( NODE, found, centre, ini.ndim );
+        db_put( NODE_START_REFINED, found, centre, ini.ndim );
         // the new node carries the full dof state of the corners (zeros
         // at the first step; same pattern as mesh_convert_quad8 /
         // interface_convert / extrude)
@@ -864,12 +874,13 @@ static void mesh_delete_unused_nodes( long int max_element,
 void mesh_convert_prism15( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, max_node=0, length=0, i=0, nconv=0,
     jnod=0, d=0, gr=0, ldum=0, ndropped=0;
   double coord[MDIM], centre[MDIM];
   long int el[1+MNOL], p18[1+18];
 
-  if ( ndim!=3 ) return;
+  if ( ini.ndim!=3 ) return;
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_highest_index( NODE, max_node, VERSION_NORMAL );
   for ( element=0; element<=max_element; element++ ) {
@@ -906,22 +917,22 @@ void mesh_convert_prism15( void )
     for ( int k=0; k<3; k++ ) {
       array_set( centre, 0., MDIM );
       for ( int c=0; c<4; c++ ) {
-        db_get( NODE, face[k][c], coord, ndim );
-        for ( i=0; i<ndim; i++ ) centre[i] += 0.25*coord[i];
+        db_get( NODE, face[k][c], coord, ini.ndim );
+        for ( i=0; i<ini.ndim; i++ ) centre[i] += 0.25*coord[i];
       }
       long int found = -1;
       for ( jnod=0; jnod<=max_node && found<0; jnod++ ) {
         if ( !db_active_index( NODE, jnod, VERSION_NORMAL ) ) continue;
-        db_get( NODE, jnod, coord, ndim );
+        db_get( NODE, jnod, coord, ini.ndim );
         long int ok = 1;
-        for ( d=0; d<ndim && ok; d++ )
+        for ( d=0; d<ini.ndim && ok; d++ )
           if ( fabs( coord[d]-centre[d] )>1.e-10 ) ok = 0;
         if ( ok ) found = jnod;
       }
       if ( found<0 ) {
         found = ++max_node;
-        db_put( NODE, found, centre, ndim );
-        db_put( NODE_START_REFINED, found, centre, ndim );
+        db_put( NODE, found, centre, ini.ndim );
+        db_put( NODE_START_REFINED, found, centre, ini.ndim );
         for ( int idat=0; idat<MDAT; idat++ ) {
           if ( idat!=NODE && idat!=NODE_START_REFINED &&
                db_data_class(idat)==NODE &&
@@ -981,6 +992,7 @@ static void mesh_delete_unused_nodes( long int max_element, long int max_node )
 static void mesh_convert_quad9_quad6( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, ldum=0, dir=0, element=0, max_element=0, max_node=0,
     length=0, nconv=0, el[1+MNOL];
 
@@ -990,7 +1002,7 @@ static void mesh_convert_quad9_quad6( void )
   db_get( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol, &dir, ldum );
   if ( dir!=-X && dir!=-Y )
     db_error( CONTROL_MESH_CONVERT_QUAD9_QUAD6, icontrol );
-  if ( ndim!=2 ) return;
+  if ( ini.ndim!=2 ) return;
 
   db_highest_index( ELEMENT, max_element, VERSION_NORMAL );
   db_highest_index( NODE, max_node, VERSION_NORMAL );
@@ -1071,6 +1083,7 @@ void mesh_convert_tria6_tria3( void )
 void mesh_correct_interfaces( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int swit_yes=-NO, ldum=0, element=0, max_element=0, length=0,
     element_group=0, nfix=0, el[1+MNOL], nw[1+MNOL];
   double c0[MDIM], c1[MDIM], work[MDIM];
@@ -1096,7 +1109,7 @@ void mesh_correct_interfaces( void )
     db_get( NODE, el[1], c0, ldum );
     for ( long int k=0; k<ndir; k++ ) {
       db_get( NODE, el[other[k]], c1, ldum );
-      dist[k] = array_distance( c0, c1, work, ndim );
+      dist[k] = array_distance( c0, c1, work, ini.ndim );
     }
     open = ndir - 1;
     for ( long int k=0; k<ndir-1; k++ ) if ( dist[k]<dist[open] ) open = k;
@@ -1563,7 +1576,8 @@ static long int mesh_activate_gravity_selected( long int index,
 static double mesh_activate_gravity_vertical( long int inod )
 
 {
-  long int vdim = ( ndim==3 ) ? 2 : 1;
+  auto &ini = tn::current_run().init;
+  long int vdim = ( ini.ndim==3 ) ? 2 : 1;
   if ( db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) )
     return db_dbl( NODE_START_REFINED, inod, VERSION_NORMAL )[vdim];
   return db_dbl( NODE, inod, VERSION_NORMAL )[vdim];

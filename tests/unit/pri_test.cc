@@ -45,8 +45,9 @@ int main()
 {
   tn::RunContext context;
   tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-  ndim = 3;
+  ini.ndim = 3;
   db_initialize( dof_type, dof_label );
   const std::string hex8 = db_name( -HEX8 );
   const std::string node = db_name( -NODE );
@@ -54,11 +55,11 @@ int main()
   begin_capture(); pri( "msg" );
   expect( end_capture(), "msg\n", "pri(s)" );
 
-  long int old_check_error = check_error;
-  check_error = -NO;
+  long int old_check_error = ini.check_error;
+  ini.check_error = -NO;
   begin_capture(); pri( "Error: hidden" );
   expect( end_capture(), "", "pri(s) suppresses an error with check_error -no" );
-  check_error = old_check_error;
+  ini.check_error = old_check_error;
 
   begin_capture(); pri( "a", "b" );
   expect( end_capture(), "a: b\n", "pri(s, string)" );

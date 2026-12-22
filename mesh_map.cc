@@ -17,6 +17,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 // control_mesh_map index -yes (manual Professional 6.210, F5 T4 U9d).
 //
@@ -127,7 +128,8 @@ static void mesh_map_element_put( long int element, long int el[],
   long int length )
 
 {
-  long int idat=0, zero=0, one=1, mnolnuknwn=npointmax*nuknwn;
+  auto &ini = tn::current_run().init;
+  long int idat=0, zero=0, one=1, mnolnuknwn=ini.npointmax*ini.nuknwn;
 
   for ( idat=0; idat<MDAT; idat++ ) {
     if ( db_data_class(idat)!=ELEMENT || idat==ELEMENT ||
@@ -158,6 +160,7 @@ static void mesh_map_element_put( long int element, long int el[],
 void mesh_map( long int first_of_control )
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, ldum=0, swit_yes=-NO, element=0, max_element=0,
     max_node=0, max_used=0, length=0, map_length=0, nnol=0, lin_name=0,
     lin_nnol=0, inol=0, jnol=0, iuknwn=0, nchanged=0, quadratic=0,
@@ -202,11 +205,11 @@ void mesh_map( long int first_of_control )
     for ( inol=1; inol<length; inol++ ) used[el[inol]] = 1;
   }
 
-  if ( nuknwn>0 ) {
-    dof = get_new<double>( nuknwn );
-    dof_start_refined = get_new<double>( nuknwn );
-    corner_dof = get_new<double>( 8*nuknwn );
-    corner_dof_start_refined = get_new<double>( 8*nuknwn );
+  if ( ini.nuknwn>0 ) {
+    dof = get_new<double>( ini.nuknwn );
+    dof_start_refined = get_new<double>( ini.nuknwn );
+    corner_dof = get_new<double>( 8*ini.nuknwn );
+    corner_dof_start_refined = get_new<double>( 8*ini.nuknwn );
   }
   for ( element=0; element<=max_element; element++ ) {
     if ( !db_active_index( ELEMENT, element, VERSION_NORMAL ) ) continue;
@@ -220,11 +223,11 @@ void mesh_map( long int first_of_control )
       // nodes no element uses) and created again on the map back
       db( ELEMENT_MAP, element, el, ddum, length, VERSION_NORMAL, PUT );
       for ( inol=0; inol<nnol; inol++ ) {
-        db_get( NODE, el[1+inol], &map_node[inol*ndim], ldum );
+        db_get( NODE, el[1+inol], &map_node[inol*ini.ndim], ldum );
         db_get( NODE_START_REFINED, el[1+inol],
-          &map_node[(nnol+inol)*ndim], ldum );
+          &map_node[(nnol+inol)*ini.ndim], ldum );
       }
-      ldum = 2*nnol*ndim;
+      ldum = 2*nnol*ini.ndim;
       db_put( ELEMENT_MAP_NODE, element, map_node, ldum );
       lin[0] = lin_name;
       for ( inol=0; inol<lin_nnol; inol++ ) lin[1+inol] = el[1+corner[inol]];
@@ -247,30 +250,30 @@ void mesh_map( long int first_of_control )
       long int map_nnol = map_length - 1;
       for ( inol=0; inol<lin_nnol; inol++ ) {
         lin_nodes[inol] = el[1+inol];
-        if ( nuknwn==0 ) continue;
+        if ( ini.nuknwn==0 ) continue;
         array_move( db_dbl( NODE_DOF, lin_nodes[inol], VERSION_NORMAL ),
-          &corner_dof[inol*nuknwn], nuknwn );
+          &corner_dof[inol*ini.nuknwn], ini.nuknwn );
         array_move( db_dbl( NODE_DOF_START_REFINED, lin_nodes[inol],
-          VERSION_NORMAL ), &corner_dof_start_refined[inol*nuknwn], nuknwn );
+          VERSION_NORMAL ), &corner_dof_start_refined[inol*ini.nuknwn], ini.nuknwn );
       }
       for ( inol=0; inol<map_nnol; inol++ ) {
         long int inod = el_map[1+inol];
         if ( used[inod] ) continue;
         // the dofs of the linear solution at the mid node
         mesh_map_weights( el_map[0], inol, w );
-        if ( nuknwn>0 ) {
-          array_set( dof, 0., nuknwn );
-          array_set( dof_start_refined, 0., nuknwn );
+        if ( ini.nuknwn>0 ) {
+          array_set( dof, 0., ini.nuknwn );
+          array_set( dof_start_refined, 0., ini.nuknwn );
           for ( jnol=0; jnol<lin_nnol; jnol++ ) {
-            for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
-              dof[iuknwn] += w[jnol]*corner_dof[jnol*nuknwn+iuknwn];
+            for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
+              dof[iuknwn] += w[jnol]*corner_dof[jnol*ini.nuknwn+iuknwn];
               dof_start_refined[iuknwn] +=
-                w[jnol]*corner_dof_start_refined[jnol*nuknwn+iuknwn];
+                w[jnol]*corner_dof_start_refined[jnol*ini.nuknwn+iuknwn];
             }
           }
         }
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
-          if ( nuknwn>0 ) db_put( NODE_DOF, inod, dof, nuknwn );
+          if ( ini.nuknwn>0 ) db_put( NODE_DOF, inod, dof, ini.nuknwn );
         }
         else {
           // the node again with the records a node keeps over a mesh
@@ -278,14 +281,14 @@ void mesh_map( long int first_of_control )
           // create_node is not used in place: it copies the records of
           // the first corner through db_dbl pointers, which a PUT beyond
           // the highest index of a record reallocates
-          array_move( &map_node[inol*ndim], coord, ndim );
-          array_move( &map_node[(map_nnol+inol)*ndim], start_refined, ndim );
-          db_put( NODE, inod, coord, ndim );
-          db_put( NODE_START_REFINED, inod, start_refined, ndim );
-          if ( nuknwn>0 ) {
-            db_put( NODE_DOF, inod, dof, nuknwn );
+          array_move( &map_node[inol*ini.ndim], coord, ini.ndim );
+          array_move( &map_node[(map_nnol+inol)*ini.ndim], start_refined, ini.ndim );
+          db_put( NODE, inod, coord, ini.ndim );
+          db_put( NODE_START_REFINED, inod, start_refined, ini.ndim );
+          if ( ini.nuknwn>0 ) {
+            db_put( NODE_DOF, inod, dof, ini.nuknwn );
             db_put( NODE_DOF_START_REFINED, inod, dof_start_refined,
-              nuknwn );
+              ini.nuknwn );
           }
         }
         used[inod] = 1; // a shared mid node is set once

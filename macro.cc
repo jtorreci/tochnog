@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define MNOD_MACRO 27
 #define MEL_MACRO 8
@@ -26,6 +27,7 @@
 void macro( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, n=0, nthick=0, ncirc=0, ny=0, nz=0, nx=0, icontrol=0,
     ix=0, ithick=0, icirc=0, iy=0, iz=0, inol=0, inod=0, macro_item=0, 
     element=0, idim=0,
@@ -86,7 +88,7 @@ void macro( void )
       db_dbl( CONTROL_MESH_MACRO_PARAMETERS, icontrol, VERSION_NORMAL );
     if ( macro_item==-CYLINDER_HOLLOW ) {
       lenx = array_distance( &control_mesh_macro_parameters[0], 
-        &control_mesh_macro_parameters[ndim], work, ndim );
+        &control_mesh_macro_parameters[ini.ndim], work, ini.ndim );
       xc[0] = control_mesh_macro_parameters[0];
       yc[0] = control_mesh_macro_parameters[1];
       zc[0] = control_mesh_macro_parameters[2];
@@ -158,29 +160,29 @@ void macro( void )
           phi = icirc*(phi1-phi0)/(ncirc)+phi0;
           for ( ithick=0; ithick<nthick; ithick++ ) {
             r = radius - thickness/2. + ithick*thickness/(nthick-1);
-            if      ( ndim==2 ) {
+            if      ( ini.ndim==2 ) {
               coordloc[0] = r*cos(phi);
               coordloc[1] = r*sin(phi);
-              array_move( coordloc, coord, ndim );
+              array_move( coordloc, coord, ini.ndim );
             }
             else {
-              assert( ndim==3 );
+              assert( ini.ndim==3 );
               coordloc[0] = dx;
               coordloc[1] = r*cos(phi);
               coordloc[2] = r*sin(phi);
-              matrix_atb( rot, coordloc, coord, ndim, ndim, 1 );
+              matrix_atb( rot, coordloc, coord, ini.ndim, ini.ndim, 1 );
             }              
-            array_add( coord, control_mesh_macro_parameters, coord, ndim );
-            db_put( NODE, inod, coord, ndim, VERSION_MACRO );
-            db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+            array_add( coord, control_mesh_macro_parameters, coord, ini.ndim );
+            db_put( NODE, inod, coord, ini.ndim, VERSION_MACRO );
+            db_put( NODE_START_REFINED, inod, coord, ini.ndim, VERSION_MACRO );
             length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
-            if ( nuknwn>0 ) {
-              array_set( node_dof, 0., nuknwn );
-              db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
-              db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
+            if ( ini.nuknwn>0 ) {
+              array_set( node_dof, 0., ini.nuknwn );
+              db_put( NODE_DOF, inod, node_dof, ini.nuknwn, VERSION_MACRO );
+              db_put( NODE_DOF_START_REFINED, inod, node_dof, ini.nuknwn, VERSION_MACRO );
             }
             if ( ithick==0 || ithick==nthick-1 || (isnot360==1 && (icirc==0 || icirc==ncirc)) ||
-                ( ndim==3 && (ix==0 || ix==nx-1) ) ) {
+                ( ini.ndim==3 && (ix==0 || ix==nx-1) ) ) {
               if (  control_mesh_macro_set_node_boundary==-YES) {
                 length = 1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
                   length, VERSION_MACRO );
@@ -193,7 +195,7 @@ void macro( void )
       for ( ix=0; ix<scalar_imax(1,nx-1); ix++ ) {
         for ( icirc=0; icirc<ncirc; icirc++ ) {
           for ( ithick=0; ithick<nthick-1; ithick++ ) {
-            if ( ndim==2 ) {
+            if ( ini.ndim==2 ) {
               el[0] = -QUAD4;
               nnol = 4;
               nodes[0] = icirc*nthick+ithick;
@@ -208,7 +210,7 @@ void macro( void )
               }
             }
             else {
-              assert( ndim==3 );
+              assert( ini.ndim==3 );
               el[0] = -HEX8;
               nnol = 8;
               nodes[0] = ix*ncircx*nthick+icirc*nthick+ithick;
@@ -247,7 +249,7 @@ void macro( void )
       THREE = 1./sqrt(3.);
       n = control_mesh_macro[2];
       if ( n<0 ) db_error( CONTROL_MESH_MACRO, icontrol );
-      radius = control_mesh_macro_parameters[ndim];
+      radius = control_mesh_macro_parameters[ini.ndim];
       array_set( &coord_macro[0][0], 0., MDIM*MNOD_MACRO );
       if ( macro_item==-SPHERE ) {
         nnod_macro = 27;
@@ -335,16 +337,16 @@ void macro( void )
       array_multiply( &coord_macro[0][0], &coord_macro[0][0], radius, MDIM*MNOD_MACRO );
 
       for ( inod=0; inod<nnod_macro; inod++ ) {
-        for ( idim=0; idim<ndim; idim++ ) coordloc[idim] = coord_macro[idim][inod];
-        array_move( coordloc, coord, ndim );
-        array_add( coord, control_mesh_macro_parameters, coord, ndim );
-        db_put( NODE, inod, coord, ndim, VERSION_MACRO );
-        db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+        for ( idim=0; idim<ini.ndim; idim++ ) coordloc[idim] = coord_macro[idim][inod];
+        array_move( coordloc, coord, ini.ndim );
+        array_add( coord, control_mesh_macro_parameters, coord, ini.ndim );
+        db_put( NODE, inod, coord, ini.ndim, VERSION_MACRO );
+        db_put( NODE_START_REFINED, inod, coord, ini.ndim, VERSION_MACRO );
         length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
-        if ( nuknwn>0 ) {
-          array_set( node_dof, 0., nuknwn );
-          db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
-          db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
+        if ( ini.nuknwn>0 ) {
+          array_set( node_dof, 0., ini.nuknwn );
+          db_put( NODE_DOF, inod, node_dof, ini.nuknwn, VERSION_MACRO );
+          db_put( NODE_DOF_START_REFINED, inod, node_dof, ini.nuknwn, VERSION_MACRO );
         }
         if ( control_mesh_macro_set_node_boundary==-YES && inod!=(nnod_macro-1)/2 ) {
           length = 1; db_put( NODE_BOUNDARY, inod, &node_boundary, 
@@ -352,12 +354,12 @@ void macro( void )
         }
       }
       for ( element=0; element<nel_macro; element++ ) {
-        if ( ndim==3 ) {
+        if ( ini.ndim==3 ) {
           el[0] = -HEX8; nnol = 8;
           geometry_macro_name = -GEOMETRY_SPHERE;
         }
         else {
-          assert( ndim==2 );
+          assert( ini.ndim==2 );
           el[0] = -QUAD4; nnol = 4;
           geometry_macro_name = -GEOMETRY_CIRCLE;
         }
@@ -370,10 +372,10 @@ void macro( void )
         db_put( ELEMENT_MACRO_GENERATE, element, &icontrol, length, VERSION_MACRO );
       }
 
-      array_move( control_mesh_macro_parameters, geometry_macro, ndim+1 );
-      geometry_macro[ndim+1] = EPS_COORD;
+      array_move( control_mesh_macro_parameters, geometry_macro, ini.ndim+1 );
+      geometry_macro[ini.ndim+1] = EPS_COORD;
       db_max_index( geometry_macro_name, max_geometry, VERSION_NORMAL, GET );
-      max_geometry++; length = ndim + 2;
+      max_geometry++; length = ini.ndim + 2;
       db_put( geometry_macro_name, max_geometry, geometry_macro, length );
       use_control_refine_globally_geometry = 1;
       control_refine_globally_geometry[0] = geometry_macro_name;
@@ -394,7 +396,7 @@ void macro( void )
         ny = 1;
         nz = control_mesh_macro[2];
         if ( nz<2 ) db_error( CONTROL_MESH_MACRO, icontrol );
-        lenz = control_mesh_macro_parameters[ndim];
+        lenz = control_mesh_macro_parameters[ini.ndim];
       }
       else if ( macro_item==-RECTANGLE ) {
         nx = 1;
@@ -402,8 +404,8 @@ void macro( void )
         if ( ny<2 ) db_error( CONTROL_MESH_MACRO, icontrol );
         nz = control_mesh_macro[3];
         if ( nz<2 ) db_error( CONTROL_MESH_MACRO, icontrol );
-        leny = control_mesh_macro_parameters[ndim];
-        lenz = control_mesh_macro_parameters[ndim+1];
+        leny = control_mesh_macro_parameters[ini.ndim];
+        lenz = control_mesh_macro_parameters[ini.ndim+1];
       }
       else {
         assert( macro_item==-BRICK );
@@ -413,9 +415,9 @@ void macro( void )
         if ( ny<2 ) db_error( CONTROL_MESH_MACRO, icontrol );
         nz = control_mesh_macro[4];
         if ( nz<2 ) db_error( CONTROL_MESH_MACRO, icontrol );
-        lenx = control_mesh_macro_parameters[ndim];
-        leny = control_mesh_macro_parameters[ndim+1];
-        lenz = control_mesh_macro_parameters[ndim+2];
+        lenx = control_mesh_macro_parameters[ini.ndim];
+        leny = control_mesh_macro_parameters[ini.ndim+1];
+        lenz = control_mesh_macro_parameters[ini.ndim+2];
       }
       // Node and element numbering of the Professional 02-08-2026 (F4 T8
       // probes, -bar/-rectangle/-brick): x varies fastest, then y, then z,
@@ -425,8 +427,8 @@ void macro( void )
       // not match the Professional inputs (mesh_activate1: node 5).
       long int ncount[MDIM] = { 1, 1, 1 };
       double lcount[MDIM] = { 0., 0., 0. };
-      if      ( ndim==1 ) { ncount[0] = nz; lcount[0] = lenz; }
-      else if ( ndim==2 ) { ncount[0] = ny; ncount[1] = nz;
+      if      ( ini.ndim==1 ) { ncount[0] = nz; lcount[0] = lenz; }
+      else if ( ini.ndim==2 ) { ncount[0] = ny; ncount[1] = nz;
                             lcount[0] = leny; lcount[1] = lenz; }
       else { ncount[0] = nx; ncount[1] = ny; ncount[2] = nz;
              lcount[0] = lenx; lcount[1] = leny; lcount[2] = lenz; }
@@ -442,20 +444,20 @@ void macro( void )
             // -method1 activation on step ends, where the round-off of
             // the coordinate decides the activation step). The former
             // centre + (-L/2 + i L/(n-1)) gave 0.09999999999999998 for 0.1.
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               double corner = control_mesh_macro_parameters[idim] -
                 0.5*lcount[idim];
               double spacing = lcount[idim]/(ncount[idim]-1);
               coord[idim] = corner + ic[idim]*spacing;
               on_bnd[idim] = ( ic[idim]==0 || ic[idim]==ncount[idim]-1 );
             }
-            db_put( NODE, inod, coord, ndim, VERSION_MACRO );
-            db_put( NODE_START_REFINED, inod, coord, ndim, VERSION_MACRO );
+            db_put( NODE, inod, coord, ini.ndim, VERSION_MACRO );
+            db_put( NODE_START_REFINED, inod, coord, ini.ndim, VERSION_MACRO );
             length = 1; db_put( NODE_MACRO_GENERATE, inod, &icontrol, length, VERSION_MACRO );
-            if ( nuknwn>0 ) {
-              array_set( node_dof, 0., nuknwn );
-              db_put( NODE_DOF, inod, node_dof, nuknwn, VERSION_MACRO );
-              db_put( NODE_DOF_START_REFINED, inod, node_dof, nuknwn, VERSION_MACRO );
+            if ( ini.nuknwn>0 ) {
+              array_set( node_dof, 0., ini.nuknwn );
+              db_put( NODE_DOF, inod, node_dof, ini.nuknwn, VERSION_MACRO );
+              db_put( NODE_DOF_START_REFINED, inod, node_dof, ini.nuknwn, VERSION_MACRO );
             }
             if ( on_bnd[0] || on_bnd[1] || on_bnd[2] ) {
               if (  control_mesh_macro_set_node_boundary==-YES ) {
@@ -467,15 +469,15 @@ void macro( void )
             // it was (3D: direction d -> slot d; 2D: x boundary -> slot
             // 1, y boundary dropped; 1D: never). Suspect, see the
             // developer manual (pending refactoring).
-            array_set( node_remesh_allowed, -YES, ndim );
-            if ( ndim==3 ) {
+            array_set( node_remesh_allowed, -YES, ini.ndim );
+            if ( ini.ndim==3 ) {
               for ( idim=0; idim<3; idim++ )
                 if ( on_bnd[idim] ) node_remesh_allowed[idim] = -NO;
             }
-            else if ( ndim==2 ) {
+            else if ( ini.ndim==2 ) {
               if ( on_bnd[0] ) node_remesh_allowed[1] = -NO;
             }
-            length = ndim; db_put( NODE_REMESH_ALLOWED, inod, node_remesh_allowed, 
+            length = ini.ndim; db_put( NODE_REMESH_ALLOWED, inod, node_remesh_allowed, 
                length, VERSION_MACRO );
             inod++;
           }
@@ -486,13 +488,13 @@ void macro( void )
         for ( iy=0; iy<scalar_imax(1,ncount[1]-1); iy++ ) {
           for ( ix=0; ix<scalar_imax(1,ncount[0]-1); ix++ ) {
             long int n0 = inod_first + ix*sx + iy*sy + iz*sz;
-            if      ( ndim==1 ) {
+            if      ( ini.ndim==1 ) {
               el[0] = -BAR2;
               nnol = 2;
               nodes[0] = n0;
               nodes[1] = n0 + sx;
             }
-            else if ( ndim==2 ) {
+            else if ( ini.ndim==2 ) {
               el[0] = -QUAD4;
               nnol = 4;
               nodes[0] = n0;
@@ -501,7 +503,7 @@ void macro( void )
               nodes[3] = n0 + sy + sx;
             }
             else {
-              assert( ndim==3 );
+              assert( ini.ndim==3 );
               el[0] = -HEX8;
               nnol = 8;
               nodes[0] = n0;

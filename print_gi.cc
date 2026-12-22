@@ -301,6 +301,7 @@ long int print_gid_spring2_nodes( void )
 void print_gid_node_coord( long int inod, double coord[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, ldum=0;
   double *node_dof=NULL;
   auto &gid = tn::current_run().print.gid;
@@ -311,10 +312,10 @@ void print_gid_node_coord( long int inod, double coord[] )
     return;
   }
   db_get( NODE, inod, coord, ldum, VERSION_PRINT );
-  if ( gid.node_type==-NODE_DEFORMED_MESH && materi_displacement ) {
+  if ( gid.node_type==-NODE_DEFORMED_MESH && ini.materi_displacement ) {
     node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
-    for ( idim=0; idim<ndim; idim++ )
-      coord[idim] += node_dof[dis_indx+idim*nder];
+    for ( idim=0; idim<ini.ndim; idim++ )
+      coord[idim] += node_dof[ini.dis_indx+idim*ini.nder];
   }
 }
 
@@ -329,6 +330,7 @@ void print_gid_node_coord( long int inod, double coord[] )
 void print_gid_smooth( long int max_node, long int old_node_numbers[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, inod=0, jnod=0, ipuknwn=0, iuknwn=0, ismooth=0, inol=0,
     jnol=0, element=0, max_element=-1, max_bounded=-1, length=0, nnol=0,
     old=0, all=0, nsel=0, *smooth=NULL, *el=NULL, *neighbours=NULL,
@@ -339,17 +341,17 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
   auto &gid = tn::current_run().print.gid;
 
   if ( gid.nsmooth_dof==0 || gid.smooth_n==0 || max_node<0 ||
-       npuknwn==0 ) return;
+       ini.npuknwn==0 ) return;
 
   dof_label = get_new<long int>( MUKNWN );
   dof_type = get_new<long int>( MUKNWN );
   db_get( DOF_LABEL, 0, dof_label, length );
   db_get( DOF_TYPE, 0, dof_type, length );
-  smooth = get_new<long int>( npuknwn );
+  smooth = get_new<long int>( ini.npuknwn );
   for ( i=0; i<gid.nsmooth_dof; i++ )
     if ( gid.smooth_dof[i]==-ALL ) all = 1;
-  for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    iuknwn = ipuknwn*nder;
+  for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    iuknwn = ipuknwn*ini.nder;
     smooth[ipuknwn] = all;
     for ( i=0; i<gid.nsmooth_dof; i++ )
       if ( gid.smooth_dof[i]==dof_label[iuknwn] ||
@@ -387,33 +389,33 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
     // bounded dofs (node_bounded is kept in the normal version, old
     // node numbers). materi_displacement and materi_velocity_integrated
     // are fixed where materi_velocity is bounded (= Professional).
-    fixed = get_new<long int>( (max_node+1)*npuknwn );
-    array_set( fixed, 0, (max_node+1)*npuknwn );
+    fixed = get_new<long int>( (max_node+1)*ini.npuknwn );
+    array_set( fixed, 0, (max_node+1)*ini.npuknwn );
     db_max_index( NODE_BOUNDED, max_bounded, VERSION_NORMAL, GET );
     for ( inod=0; inod<=max_node; inod++ ) {
       old = old_node_numbers[inod];
       if ( old<0 || old>max_bounded ||
            !db_active_index( NODE_BOUNDED, old, VERSION_NORMAL ) ) continue;
       node_bounded = db_int( NODE_BOUNDED, old, VERSION_NORMAL );
-      for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-        fixed[inod*npuknwn+ipuknwn] = node_bounded[ipuknwn];
-        iuknwn = ipuknwn*nder;
-        if ( materi_velocity && materi_displacement && iuknwn>=dis_indx &&
-             iuknwn<dis_indx+ndim*nder )
-          fixed[inod*npuknwn+ipuknwn] |=
-            node_bounded[(vel_indx+iuknwn-dis_indx)/nder];
-        if ( materi_velocity && materi_velocity_integrated &&
-             iuknwn>=veli_indx && iuknwn<veli_indx+ndim*nder )
-          fixed[inod*npuknwn+ipuknwn] |=
-            node_bounded[(vel_indx+iuknwn-veli_indx)/nder];
+      for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+        fixed[inod*ini.npuknwn+ipuknwn] = node_bounded[ipuknwn];
+        iuknwn = ipuknwn*ini.nder;
+        if ( ini.materi_velocity && ini.materi_displacement && iuknwn>=ini.dis_indx &&
+             iuknwn<ini.dis_indx+ini.ndim*ini.nder )
+          fixed[inod*ini.npuknwn+ipuknwn] |=
+            node_bounded[(ini.vel_indx+iuknwn-ini.dis_indx)/ini.nder];
+        if ( ini.materi_velocity && ini.materi_velocity_integrated &&
+             iuknwn>=ini.veli_indx && iuknwn<ini.veli_indx+ini.ndim*ini.nder )
+          fixed[inod*ini.npuknwn+ipuknwn] |=
+            node_bounded[(ini.vel_indx+iuknwn-ini.veli_indx)/ini.nder];
       }
     }
 
     value = get_new<double>( max_node+1 );
     value_new = get_new<double>( max_node+1 );
-    for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
+    for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
       if ( !smooth[ipuknwn] ) continue;
-      iuknwn = ipuknwn*nder;
+      iuknwn = ipuknwn*ini.nder;
       for ( inod=0; inod<=max_node; inod++ ) {
         value[inod] = 0.;
         if ( db_active_index( NODE_DOF, inod, VERSION_PRINT ) )
@@ -422,7 +424,7 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
       for ( ismooth=0; ismooth<gid.smooth_n; ismooth++ ) {
         for ( inod=0; inod<=max_node; inod++ ) {
           value_new[inod] = value[inod];
-          if ( nneighbour[inod]==0 || fixed[inod*npuknwn+ipuknwn] ) continue;
+          if ( nneighbour[inod]==0 || fixed[inod*ini.npuknwn+ipuknwn] ) continue;
           sum = 0.;
           for ( i=0; i<nneighbour[inod]; i++ )
             sum += value[neighbours[inod*mneighbour+i]];
@@ -555,6 +557,7 @@ void print_gid_coord_result( ofstream &outres, double step_val,
   long int max_node )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, idim=0, ldum=0;
   double coord[MDIM];
   auto &gid = tn::current_run().print.gid;
@@ -567,7 +570,7 @@ void print_gid_coord_result( ofstream &outres, double step_val,
     if ( !db_active_index( NODE, inod, VERSION_PRINT ) ) continue;
     db_get( NODE, inod, coord, ldum, VERSION_PRINT );
     outres << inod << "\t";
-    for ( idim=0; idim<ndim; idim++ ) outres << coord[idim] << "\t";
+    for ( idim=0; idim<ini.ndim; idim++ ) outres << coord[idim] << "\t";
     outres << endl;
   }
   outres << "End Values" << endl;
@@ -578,6 +581,7 @@ static void print_gid_axis_cross_normal( long int nodes[], double normal[],
   double result[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, ldum=0;
   double c0[MDIM], c1[MDIM], t[MDIM], n[MDIM], size=0.;
 
@@ -585,7 +589,7 @@ static void print_gid_axis_cross_normal( long int nodes[], double normal[],
   db_get( NODE, nodes[0], c0, ldum, VERSION_PRINT );
   db_get( NODE, nodes[1], c1, ldum, VERSION_PRINT );
   for ( idim=0; idim<MDIM; idim++ ) {
-    t[idim] = idim<ndim ? c1[idim]-c0[idim] : 0.;
+    t[idim] = idim<ini.ndim ? c1[idim]-c0[idim] : 0.;
     n[idim] = normal[idim];
   }
   size = array_size( t, MDIM );
@@ -603,6 +607,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
   long int max_element, long int itype, long int kind )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, element_group=0, length=0, ldum=0, idim=0, ipoint=0,
     npoint=0, name=print_gid_type(itype), any=0, *el=NULL;
   double axis[MDIM], value[2], force=0., force_moment[12];
@@ -652,7 +657,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
     }
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
       if ( ipoint==0 ) outres << element << "\t";
-      for ( idim=0; idim<ndim; idim++ )
+      for ( idim=0; idim<ini.ndim; idim++ )
         outres << value[ipoint]*axis[idim] << "\t";
       outres << endl;
     }
@@ -701,6 +706,7 @@ void print_gid_post_point_mesh( ofstream &outmesh, long int max_node,
   long int max_element )
 
 {
+  auto &ini = tn::current_run().init;
   long int ipoint=0, max_point=-1, npoint=0, idim=0, inod=0, length=0;
   double coord[MDIM];
 
@@ -709,7 +715,7 @@ void print_gid_post_point_mesh( ofstream &outmesh, long int max_node,
     if ( db_active_index( POST_POINT, ipoint, VERSION_NORMAL ) ) npoint++;
   if ( npoint==0 ) return;
 
-  outmesh << "MESH PostPoint dimension " << ndim
+  outmesh << "MESH PostPoint dimension " << ini.ndim
     << " ElemType Point Nnode 1" << endl << "Coordinates" << endl;
   inod = max_node;
   for ( ipoint=0; ipoint<=max_point; ipoint++ ) {
@@ -717,7 +723,7 @@ void print_gid_post_point_mesh( ofstream &outmesh, long int max_node,
     db_get( POST_POINT, ipoint, coord, length );
     inod++;
     outmesh << inod;
-    for ( idim=0; idim<ndim; idim++ ) outmesh << "\t" << coord[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) outmesh << "\t" << coord[idim];
     outmesh << endl;
   }
   outmesh << "End Coordinates" << endl << "Elements" << endl;

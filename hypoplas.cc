@@ -111,6 +111,7 @@ void hypoplasticity( long int element, long int gr,
   /* Interface routine to hypoplasticity routine. */
 
 {
+  auto &ini = tn::current_run().init;
 
   long int i=0, j=0, k=0, l=0, ldum=0, hypo_wolfersdorff=0, hypo_lowangles=0,
     hypo_niemunis_visco=0,
@@ -232,14 +233,14 @@ void hypoplasticity( long int element, long int gr,
         tn::fatal(TN_EXIT_STATUS);
       }
     }
-    if ( materi_history_variables<4 ) {
+    if ( ini.materi_history_variables<4 ) {
       pri( "Error: materi_history_variables should be 4 for GROUP_MATERI_PLASTI_HYPO_WOLFERSDORFF" );
       tn::fatal(TN_EXIT_STATUS);
     }
 
     use_epi[0] = 0;
     epi_R[0] = epi_mr[0] = epi_mt[0] = epi_betar[0] = epi_chi[0] = 0.;
-    if ( materi_strain_intergranular ) {
+    if ( ini.materi_strain_intergranular ) {
       // The record is variable-length (manual 6.715 6-value form R mR mT
       // beta_r chi theta; the Professional corpus omits theta -> 5
       // values). GET returns the stored length in
@@ -269,8 +270,8 @@ void hypoplasticity( long int element, long int gr,
         VERSION_NORMAL ) ) {
       double isa[2];
       long int isa_length = 2;
-      if ( !materi_strain_intergranular || !materi_strain_isa_c ||
-           !materi_strain_isa_eacc ) {
+      if ( !ini.materi_strain_intergranular || !ini.materi_strain_isa_c ||
+           !ini.materi_strain_isa_eacc ) {
         pri( "Error: group_materi_plasti_hypo_strain_isa needs "
           "materi_strain_intergranular, materi_strain_isa_c and "
           "materi_strain_isa_eacc." );
@@ -282,9 +283,9 @@ void hypoplasticity( long int element, long int gr,
       hypo_isa_ca = isa[1];
       for ( i=0; i<MDIM; i++ ) {
         for ( j=0; j<MDIM; j++ ) isa_c[i*MDIM+j] =
-          old_unknowns[isac_indx+stress_indx(i,j)*nder];
+          old_unknowns[ini.isac_indx+stress_indx(i,j)*ini.nder];
       }
-      isa_eacc = old_unknowns[isaeacc_indx];
+      isa_eacc = old_unknowns[ini.isaeacc_indx];
       hypo_isa_c = isa_c;
       hypo_isa_eacc = &isa_eacc;
     }
@@ -307,7 +308,7 @@ void hypoplasticity( long int element, long int gr,
     db_get( DTIME, 0, dtime, ldum, VERSION_NEW );
     db_get( TIME_CURRENT, 0, time, ldum );
 
-    nhis[0] = materi_history_variables;
+    nhis[0] = ini.materi_history_variables;
     array_move( old_hisv, new_hisv, nhis[0] );
     array_move( rotated_old_sig, stress, MDIM*MDIM );
 
@@ -335,9 +336,9 @@ void hypoplasticity( long int element, long int gr,
 
     softvar_nonloc[0]=softvar_nonl;
     find_local_sv[0]=0;
-    if(find_local_softvar) {
+    if(ini.find_local_softvar) {
     	find_local_sv[0]=1;
-        long int length_nei=1+npointmax*ndim+npointmax+2;
+        long int length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
         // NONLOCAL_ELEMENT_INFO is a length_nei record (database.cc and all
         // other users: elem.cc, nonloc.cc, top.cc). Slot length_nei-2 is the
         // "element used for nonlocal calculation" flag (top.cc resets it at
@@ -347,12 +348,12 @@ void hypoplasticity( long int element, long int gr,
         double *nonloc_info = get_new<double>(length_nei);
         array_set(nonloc_info, 0., length_nei);
         db_get( NONLOCAL_ELEMENT_INFO, element, nonloc_info, length_nei );		
-	nonloc_info[1+npointmax*ndim+npointmax]=1.;
+	nonloc_info[1+ini.npointmax*ini.ndim+ini.npointmax]=1.;
         db_put( NONLOCAL_ELEMENT_INFO, element, nonloc_info, length_nei );		
         delete[] nonloc_info;
     }
     options_nonlocal[0]=0;	
-    if (scalar_dabs(options_nonlocal_softvar)>TINY) options_nonlocal[0]=1;
+    if (scalar_dabs(ini.options_nonlocal_softvar)>TINY) options_nonlocal[0]=1;
 
       // stress contribution by hypoplasticity
       
@@ -362,7 +363,7 @@ void hypoplasticity( long int element, long int gr,
       epi_betar, epi_chi, old_epi, new_epi, use_pres, use_epi, hypo_type,
       softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal);
 #endif
-    if(find_local_softvar) softvar_l=softvar_loc[0];
+    if(ini.find_local_softvar) softvar_l=softvar_loc[0];
       // Post-processing slots of the hyhis layout (manual Professional
       // 4.23), as the Professional 02-08-2026 (AUDIT K14): von
       // Wolffersdorff hyhis2 = mobilized friction angle of the midpoint
@@ -373,7 +374,7 @@ void hypoplasticity( long int element, long int gr,
       // the rho the kernel uses (its midpoint rule can leave |delta|
       // slightly above R; the ISA kernel writes its own rho). None of
       // them is read back by the kernel.
-    if ( materi_plasti_hypo_history && nhis[0]>=8 && !find_local_softvar ) {
+    if ( ini.materi_plasti_hypo_history && nhis[0]>=8 && !ini.find_local_softvar ) {
       if ( hypo_type[0]==0 ) {
           // hyhis6 = density index (ec-e)/(ec-ed) of the end-of-step
           // stress and void ratio, as the Professional hypo_law (decoded,
@@ -399,10 +400,10 @@ void hypoplasticity( long int element, long int gr,
         // new ISA state into the integration-point unknowns (materi.cc
         // assembles it into the nodal dofs)
       for ( i=0; i<MDIM; i++ ) {
-        for ( j=i; j<MDIM; j++ ) new_unknowns[isac_indx+stress_indx(i,j)*nder] =
+        for ( j=i; j<MDIM; j++ ) new_unknowns[ini.isac_indx+stress_indx(i,j)*ini.nder] =
           0.5*( isa_c[i*MDIM+j] + isa_c[j*MDIM+i] );
       }
-      new_unknowns[isaeacc_indx] = isa_eacc;
+      new_unknowns[ini.isaeacc_indx] = isa_eacc;
       hypo_isa_on = 0;
     }
 
@@ -456,7 +457,7 @@ void hypoplasticity( long int element, long int gr,
     if ( db_active_index( GROUP_MATERI_PLASTI_HYPO_MASIN_CLAY_VISCO_JM, gr, VERSION_NORMAL ) )
       hypo_masin_visco_jm = 1;
 
-    if ( materi_history_variables<8 ) {
+    if ( ini.materi_history_variables<8 ) {
       pri( "Error: materi_history_variables should be at least 8 for GROUP_MATERI_PLASTI_HYPO_MASIN(_CLAY)." );
       pri( "   hisv[0..5] = intergranular strain, hisv[6] = void ratio e, hisv[7] = sensitivity." );
       tn::fatal(TN_EXIT_STATUS);
@@ -567,8 +568,8 @@ void hypoplasticity( long int element, long int gr,
       // variables layout puts e at hisv[6] and the sensitivity at
       // hisv[7] (hisv[0..5] = intergranular strain delta).
     {
-      long int e_slot = materi_plasti_hypo_history ? 0 : 6;
-      long int s_slot = materi_plasti_hypo_history ? 4 : 7;
+      long int e_slot = ini.materi_plasti_hypo_history ? 0 : 6;
+      long int s_slot = ini.materi_plasti_hypo_history ? 4 : 7;
       e0 = new_hisv[e_slot];
       if ( e0>0.001 ) mprops[21] = e0;
       if ( hypo_masin_clay ) {
@@ -641,7 +642,7 @@ void hypoplasticity( long int element, long int gr,
       // intergranular strain delta for the masin kernels: statev[0..5]
       // (Voigt6). With the hyhis layout the delta lives in the epi dof
       // (materi_strain_intergranular), not in the history slots.
-          if ( materi_plasti_hypo_history && materi_strain_intergranular ) {
+          if ( ini.materi_plasti_hypo_history && ini.materi_strain_intergranular ) {
             // hyhis layout (hyhis0..7 = e, substep, ..., structure, ...):
             // the delta lives in the epi dof (materi_strain_intergranular).
             if ( old_epi ) {
@@ -653,7 +654,7 @@ void hypoplasticity( long int element, long int gr,
               mstatev[5] = old_epi[1*MDIM+2];
             }
           }
-          else if ( materi_plasti_hypo_history ) {
+          else if ( ini.materi_plasti_hypo_history ) {
             // hyhis layout without intergranular dofs: there is no delta
             // slot (hyhis0 is the void ratio, not delta[0]); intergranular
             // strains are off for these groups (A_g=0).
@@ -687,12 +688,12 @@ void hypoplasticity( long int element, long int gr,
       long int masin_clay_igs = hypo_masin_clay && mprops[13]>0.5;
       if ( !hypo_masin_clay )
         masin_via_hypo = !hypo_masin_visco && !hypo_masin_visco_jm &&
-          ( !masin_basic_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
+          ( !masin_basic_igs || ( ini.materi_strain_intergranular && old_epi && new_epi ) );
       else
         masin_via_hypo = !hypo_masin_visco_jm &&
           !( hypo_masin_visco && masin_clay_igs ) &&
-          ( !masin_clay_igs || ( materi_strain_intergranular && old_epi && new_epi ) );
-      if ( !materi_plasti_hypo_history || materi_history_variables<8 ||
+          ( !masin_clay_igs || ( ini.materi_strain_intergranular && old_epi && new_epi ) );
+      if ( !ini.materi_plasti_hypo_history || ini.materi_history_variables<8 ||
            old_hisv[e_slot]<=0. ) masin_via_hypo = 0;
       // stress contribution by Masin hypoplasticity
       if ( masin_via_hypo ) {
@@ -704,7 +705,7 @@ void hypoplasticity( long int element, long int gr,
         hdata[3] = mprops[4]; hdata[4] = mprops[5];
         hdata[5] = mprops[7]; hdata[6] = mprops[8]; hdata[7] = mprops[9];
         hdata[8] = struct_active ? 1. : 0.;
-        hndata[0] = 9; hnhis[0] = materi_history_variables;
+        hndata[0] = 9; hnhis[0] = ini.materi_history_variables;
         hpres[0] = 0; htype[0] = 3; hfind[0] = 0; hopt[0] = 0;
         hsv_nl[0] = hsv_l[0] = 0.; hcoh[0] = 0.;
         hepi[0] = masin_basic_igs ? 1 : 0;
@@ -724,7 +725,7 @@ void hypoplasticity( long int element, long int gr,
         }
         hdtime[0] = mdt;
         db_get( TIME_CURRENT, 0, htime, ldum );
-        array_move( old_hisv, new_hisv, materi_history_variables );
+        array_move( old_hisv, new_hisv, ini.materi_history_variables );
         array_move( rotated_old_sig, hs, MDIM*MDIM );
         array_set( masin_M, 0., MDIM*MDIM*MDIM*MDIM );
         for ( i=0; i<36; i++ ) mddsdde[i] = 0.;
@@ -776,7 +777,7 @@ void hypoplasticity( long int element, long int gr,
           // and the next increment see the evolved delta (previously the
           // kernel-returned delta was discarded and the epi dof stayed at its
           // initial value forever).
-          if ( materi_plasti_hypo_history && materi_strain_intergranular ) {
+          if ( ini.materi_plasti_hypo_history && ini.materi_strain_intergranular ) {
             // hyhis layout: write the integrated delta back to the epi dof.
             if ( new_epi ) {
               new_epi[0*MDIM+0] = mstatev[0];
@@ -790,7 +791,7 @@ void hypoplasticity( long int element, long int gr,
               new_epi[2*MDIM+1] = mstatev[5];
             }
           }
-          else if ( !materi_plasti_hypo_history ) {
+          else if ( !ini.materi_plasti_hypo_history ) {
             // legacy layout: delta lives in hisv[0..5].
             for ( i=0; i<6; i++ ) new_hisv[i] = mstatev[i];
           }
@@ -801,7 +802,7 @@ void hypoplasticity( long int element, long int gr,
           // (hyhis0 = e and hyhis4 = s are written above; hyhis6, the
           // density index, belongs to von Wolffersdorff). None of them is
           // read back by the kernels.
-          if ( materi_plasti_hypo_history ) {
+          if ( ini.materi_plasti_hypo_history ) {
             if ( masin_via_hypo && hypo_masin_clay ) {
                 // Through hypo_ (Professional 02-08-2026, hypo12-13): as
                 // the basic law, phi_mob (calc_statev formula) and the
@@ -1010,7 +1011,7 @@ void hypoplasticity( long int element, long int gr,
     double mdt2=0.;
     int serror=0, stesting=0, i2b, j2b;
 
-    if ( materi_history_variables<36 ) {
+    if ( ini.materi_history_variables<36 ) {
       pri( "Error: materi_history_variables should be at least 36 for GROUP_MATERI_PLASTI_SANISAND." );
       pri( "   hisv[0..5]=alpha, hisv[6]=e, hisv[7..12]=z, hisv[14..19]=alpha_sr." );
       tn::fatal(TN_EXIT_STATUS);

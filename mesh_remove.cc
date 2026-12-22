@@ -17,6 +17,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include <vector>
 
@@ -69,10 +70,11 @@
 static long int mesh_remove_dof_scaled( long int iuknwn )
 
 {
+  auto &ini = tn::current_run().init;
   // the stresses and the pore pressure (manual 6.234)
-  if ( stres_indx>=0 && iuknwn>=stres_indx && iuknwn<stres_indx+6*nder )
+  if ( ini.stres_indx>=0 && iuknwn>=ini.stres_indx && iuknwn<ini.stres_indx+6*ini.nder )
     return 1;
-  if ( pres_indx>=0 && iuknwn>=pres_indx && iuknwn<pres_indx+nder )
+  if ( ini.pres_indx>=0 && iuknwn>=ini.pres_indx && iuknwn<ini.pres_indx+ini.nder )
     return 1;
   return 0;
 }
@@ -85,6 +87,7 @@ static long int mesh_remove_nodes_in_geometry( long int el[], long int nnol,
   double start_refined[], long int geometry_entity[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, found=0;
   double rdum=0., ddum[MDIM], coord[MDIM];
 
@@ -94,7 +97,7 @@ static long int mesh_remove_nodes_in_geometry( long int el[], long int nnol,
       geometry( inod, ddum, geometry_entity, found, rdum, ddum, rdum, ddum,
         NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
     else {
-      array_move( &start_refined[inol*ndim], coord, ndim );
+      array_move( &start_refined[inol*ini.ndim], coord, ini.ndim );
       geometry( -1, coord, geometry_entity, found, rdum, ddum, rdum, ddum,
         NODE_START_REFINED, PROJECT_EXACT, VERSION_NORMAL );
     }
@@ -108,6 +111,7 @@ static long int mesh_remove_nodes_in_geometry( long int el[], long int nnol,
 static void mesh_remove_deactivate( long int element )
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, nnol=0, inol=0, ldum=0, one=1, group=0,
     el[1+MNOL];
   double node_coord[2*MNOL*MDIM];
@@ -116,15 +120,15 @@ static void mesh_remove_deactivate( long int element )
   nnol = length - 1;
   long int has_group = db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
   for ( inol=0; inol<nnol; inol++ ) {
-    db_get( NODE, el[1+inol], &node_coord[inol*ndim], ldum );
-    db_get( NODE_START_REFINED, el[1+inol], &node_coord[(nnol+inol)*ndim],
+    db_get( NODE, el[1+inol], &node_coord[inol*ini.ndim], ldum );
+    db_get( NODE_START_REFINED, el[1+inol], &node_coord[(nnol+inol)*ini.ndim],
       ldum );
   }
   delete_element( element, VERSION_NORMAL );
   db_put( ELEMENT_REMOVE_INACTIVE, element, el, length );
   if ( has_group )
     db_put( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group, one );
-  ldum = 2*nnol*ndim;
+  ldum = 2*nnol*ini.ndim;
   db_put( ELEMENT_REMOVE_INACTIVE_NODE, element, node_coord, ldum );
 }
 
@@ -158,6 +162,7 @@ static void mesh_remove_activate( long int element, long int node_active[],
   long int assigned[], double factor, long int activate_all )
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, nnol=0, inol=0, iuknwn=0, nactive=0, ldum=0, one=1,
     group=0, el[1+MNOL];
   double node_coord[2*MNOL*MDIM], *avg=NULL,
@@ -173,25 +178,25 @@ static void mesh_remove_activate( long int element, long int node_active[],
   long int has_group = db_get_if_exists( ELEMENT_REMOVE_INACTIVE_GROUP, element, &group, ldum );
   db_get( ELEMENT_REMOVE_INACTIVE_NODE, element, node_coord, ldum );
 
-  if ( nuknwn>0 ) {
-    avg = get_new<double>( nuknwn );
-    avg_start_refined = get_new<double>( nuknwn );
-    dof = get_new<double>( nuknwn );
-    array_set( avg, 0., nuknwn );
-    array_set( avg_start_refined, 0., nuknwn );
+  if ( ini.nuknwn>0 ) {
+    avg = get_new<double>( ini.nuknwn );
+    avg_start_refined = get_new<double>( ini.nuknwn );
+    dof = get_new<double>( ini.nuknwn );
+    array_set( avg, 0., ini.nuknwn );
+    array_set( avg_start_refined, 0., ini.nuknwn );
     for ( inol=0; inol<nnol; inol++ ) {
       long int inod = el[1+inol];
       if ( !node_active[inod] ) continue;
       array_add( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), avg, avg,
-        nuknwn );
+        ini.nuknwn );
       array_add( db_dbl( NODE_DOF_START_REFINED, inod, VERSION_NORMAL ),
-        avg_start_refined, avg_start_refined, nuknwn );
+        avg_start_refined, avg_start_refined, ini.nuknwn );
       nactive++;
     }
     if ( nactive>0 ) {
-      array_multiply( avg, avg, 1./nactive, nuknwn );
+      array_multiply( avg, avg, 1./nactive, ini.nuknwn );
       array_multiply( avg_start_refined, avg_start_refined, 1./nactive,
-        nuknwn );
+        ini.nuknwn );
     }
   }
 
@@ -200,17 +205,17 @@ static void mesh_remove_activate( long int element, long int node_active[],
     if ( assigned[inod] ) continue;
     if ( node_active[inod] ) {
       if ( activate_all!=-YES ) continue;
-      if ( nuknwn>0 ) {
-        array_move( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), dof, nuknwn );
-        for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
+      if ( ini.nuknwn>0 ) {
+        array_move( db_dbl( NODE_DOF, inod, VERSION_NORMAL ), dof, ini.nuknwn );
+        for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ )
           if ( mesh_remove_dof_scaled( iuknwn ) )
             dof[iuknwn] = factor * avg[iuknwn];
-        db_put( NODE_DOF, inod, dof, nuknwn );
+        db_put( NODE_DOF, inod, dof, ini.nuknwn );
       }
     }
     else {
-      if ( nuknwn>0 ) {
-        for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ ) {
+      if ( ini.nuknwn>0 ) {
+        for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ ) {
           dof[iuknwn] = avg[iuknwn];
           if ( mesh_remove_dof_scaled( iuknwn ) ) dof[iuknwn] *= factor;
         }
@@ -219,14 +224,14 @@ static void mesh_remove_activate( long int element, long int node_active[],
         // the node again with the records a node keeps over a mesh change
         // (as mesh_map.cc; create_node copies through db_dbl pointers that
         // a PUT beyond the highest index reallocates)
-        db_put( NODE, inod, &node_coord[inol*ndim], ndim );
-        db_put( NODE_START_REFINED, inod, &node_coord[(nnol+inol)*ndim],
-          ndim );
-        if ( nuknwn>0 )
-          db_put( NODE_DOF_START_REFINED, inod, avg_start_refined, nuknwn );
+        db_put( NODE, inod, &node_coord[inol*ini.ndim], ini.ndim );
+        db_put( NODE_START_REFINED, inod, &node_coord[(nnol+inol)*ini.ndim],
+          ini.ndim );
+        if ( ini.nuknwn>0 )
+          db_put( NODE_DOF_START_REFINED, inod, avg_start_refined, ini.nuknwn );
       }
-      if ( nuknwn>0 )
-        db_put( NODE_DOF, inod, dof, nuknwn );
+      if ( ini.nuknwn>0 )
+        db_put( NODE_DOF, inod, dof, ini.nuknwn );
     }
     assigned[inod] = 1;
   }
@@ -268,18 +273,19 @@ static void mesh_remove_reference_add( long int element,
   std::vector<MeshRemoveReference> &reference )
 
 {
+  auto &ini = tn::current_run().init;
   long int length=0, inol=0, idim=0, ldum=0, el[1+MNOL];
   MeshRemoveReference r;
 
   db_get( ELEMENT, element, el, length );
   r.element = element; r.name = el[0]; r.nnol = length - 1;
   for ( inol=0; inol<r.nnol; inol++ )
-    db_get( NODE, el[1+inol], &r.coords[inol*ndim], ldum );
+    db_get( NODE, el[1+inol], &r.coords[inol*ini.ndim], ldum );
   double size = 0.;
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     r.low[idim] = r.high[idim] = r.coords[idim];
     for ( inol=1; inol<r.nnol; inol++ ) {
-      double x = r.coords[inol*ndim+idim];
+      double x = r.coords[inol*ini.ndim+idim];
       if ( x<r.low[idim] ) r.low[idim] = x;
       if ( x>r.high[idim] ) r.high[idim] = x;
     }
@@ -287,7 +293,7 @@ static void mesh_remove_reference_add( long int element,
   }
   // bounding box prefilter, wider than the tolerance (curved edges of a
   // quadratic element stay within the box of its nodes)
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     r.low[idim] -= 1.e-2*size; r.high[idim] += 1.e-2*size;
   }
   if ( r.name==-TRIA3 || r.name==-TRIA6 || r.name==-TET4 ||
@@ -309,6 +315,7 @@ static long int mesh_remove_inside_reference( long int element,
   std::vector<MeshRemoveReference> &reference )
 
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, idim=0;
   double weight[MNOL];
 
@@ -319,10 +326,10 @@ static long int mesh_remove_inside_reference( long int element,
       MeshRemoveReference &r = reference[ir];
       if ( r.element==element ) continue;
       long int in_box = 1;
-      for ( idim=0; idim<ndim; idim++ )
-        if ( point[inol*ndim+idim]<r.low[idim] ||
-             point[inol*ndim+idim]>r.high[idim] ) in_box = 0;
-      if ( in_box && point_el( &point[inol*ndim], r.coords, weight, r.name,
+      for ( idim=0; idim<ini.ndim; idim++ )
+        if ( point[inol*ini.ndim+idim]<r.low[idim] ||
+             point[inol*ini.ndim+idim]>r.high[idim] ) in_box = 0;
+      if ( in_box && point_el( &point[inol*ini.ndim], r.coords, weight, r.name,
              r.nnol, r.eps_iso ) ) inside = 1;
     }
     if ( !inside ) return 0;
@@ -346,8 +353,9 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
   std::vector<MeshRemoveReference> &reference )
 
 {
+  auto &ini = tn::current_run().init;
   long int npoint=0, ip=0, length=1+nnol;
-  double save_shape_factor=check_element_shape_factor;
+  double save_shape_factor=ini.check_element_shape_factor;
 
   if ( !element_intpnt_supported( el[0], nnol ) ||
        db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
@@ -361,14 +369,14 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
 
   if ( !active )
     db_put( ELEMENT, element, el, length );
-  check_element_shape_factor = 0.;
+  ini.check_element_shape_factor = 0.;
   pol( element, element_group, el[0], nnol, point, point, npoint, h,
     old_d, new_d, new_b, volume );
-  check_element_shape_factor = save_shape_factor;
+  ini.check_element_shape_factor = save_shape_factor;
   if ( !active ) db_delete_index( ELEMENT, element, VERSION_NORMAL );
 
   for ( ip=0; ip<npoint; ip++ )
-    matrix_ab( &h[ip*nnol], point, &ip_coord[ip*ndim], 1, nnol, ndim );
+    matrix_ab( &h[ip*nnol], point, &ip_coord[ip*ini.ndim], 1, nnol, ini.ndim );
   long int inside = mesh_remove_inside_reference( element, ip_coord, npoint,
     reference );
 
@@ -380,6 +388,7 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
 void mesh_remove( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int method=0, length=0, ldum=0, ielem=0, max_elem=0, max_inactive=0,
     max_node=0, jelem=0, inol=0, nnol=0, ngrp=0, i=0, inlist=0,
     elem_group=0, really=-YES, activate_all=-NO, use_geometry=0,
@@ -519,7 +528,7 @@ void mesh_remove( long int icontrol )
           NODE_START_REFINED, PROJECT_EXACT, NULL, VERSION_NORMAL );
       else
         in_geometry = mesh_remove_nodes_in_geometry( el, nnol,
-          &node_coord[nnol*ndim], remove_geometry );
+          &node_coord[nnol*ini.ndim], remove_geometry );
     }
     if ( in_geometry && method==-METHOD1 && elem_group==list[1] ) {
       // every node of ielem inside a reference element (by position)
@@ -527,9 +536,9 @@ void mesh_remove( long int icontrol )
       for ( inol=0; inol<nnol; inol++ ) {
         long int inod = el[1+inol];
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) )
-          db_get( NODE, inod, &point[inol*ndim], ldum );
+          db_get( NODE, inod, &point[inol*ini.ndim], ldum );
         else
-          array_move( &node_coord[inol*ndim], &point[inol*ndim], ndim );
+          array_move( &node_coord[inol*ini.ndim], &point[inol*ini.ndim], ini.ndim );
       }
       if ( mesh_remove_inside_reference( ielem, point, nnol, reference ) &&
            mesh_remove_intpnt_inside( ielem, active[ielem], el, nnol,
@@ -545,7 +554,7 @@ void mesh_remove( long int icontrol )
     // control_mesh_remove_keep_geometry (6.231): an inactive element
     // stays removed when all its nodes are in the geometry
     if ( !removed[ielem] && inactive[ielem] && use_keep &&
-         mesh_remove_nodes_in_geometry( el, nnol, &node_coord[nnol*ndim],
+         mesh_remove_nodes_in_geometry( el, nnol, &node_coord[nnol*ini.ndim],
            keep_geometry ) )
       removed[ielem] = 1;
   }

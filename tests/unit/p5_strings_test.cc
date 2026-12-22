@@ -367,14 +367,15 @@ static void test_input_element_name_boundary()
 {
   tn::RunContext context;
   tn::RunScope scope( context );
+  auto &ini = tn::current_run().init;
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   std::memset( dof_type, 0, sizeof(dof_type) );
   std::memset( dof_label, 0, sizeof(dof_label) );
-  ndim = 3;
-  derivatives = 0;
-  nder = 1;
-  npuknwn = 0;
-  nuknwn = 0;
+  ini.ndim = 3;
+  ini.derivatives = 0;
+  ini.nder = 1;
+  ini.npuknwn = 0;
+  ini.nuknwn = 0;
   db_initialize( dof_type, dof_label );
 
   for ( const char *type : { "bar2", "bar3", "tria3", "tria6",

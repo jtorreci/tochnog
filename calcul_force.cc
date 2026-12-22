@@ -90,7 +90,8 @@
 long int post_calcul_materi_stress_force_items( void )
 
 {
-  return ( ndim==2 ? 9 : 16 );
+  auto &ini = tn::current_run().init;
+  return ( ini.ndim==2 ? 9 : 16 );
 }
 
 // Validation of the configuration records of the -force family (runs
@@ -120,11 +121,12 @@ long int post_calcul_materi_stress_force_items( void )
 void post_calcul_materi_stress_force_validate( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, ngroups=0, nvalues=0, i=0, value=0,
     has_exclude=0, has_include=0, nforce_items=0, el[1+MNOL],
     element=0, max_element=0, element_group=0, length_el=0, name=0;
   double direction[DATA_ITEM_SIZE];
-  if ( ndim!=2 && ndim!=3 ) {
+  if ( ini.ndim!=2 && ini.ndim!=3 ) {
     pri( "Error: post_calcul -materi_stress -force requires a 2D or 3D "
          "calculation" );
     tn::fatal(TN_EXIT_STATUS);
@@ -134,13 +136,13 @@ void post_calcul_materi_stress_force_validate( void )
   // is the ELEMENT integration-point record (ELEMENT_INTPNT_DOF), which
   // requires materi_stress solved AND options_element_dof -yes (the
   // default; elem.cc maintains the record only then)
-  if ( stres_indx<0 ) {
+  if ( ini.stres_indx<0 ) {
     pri( "Error: post_calcul -materi_stress -force requires materi_stress "
          "in the initia section (the stresses are read from the element "
          "integration points)" );
     tn::fatal(TN_EXIT_STATUS);
   }
-  if ( options_element_dof!=-YES ) {
+  if ( ini.options_element_dof!=-YES ) {
     pri( "Error: post_calcul -materi_stress -force requires "
          "options_element_dof -yes (the default) in the initia section: "
          "the section forces are integrated from the element "
@@ -194,7 +196,7 @@ void post_calcul_materi_stress_force_validate( void )
          if ( i>=ngroups ) continue;
          db_get( ELEMENT, element, el, length_el );
          name = el[0];
-         if ( ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
+         if ( ini.ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
            char str[256], str2[32];
            strcpy( str, "Error: post_calcul -materi_stress -force (2D) "
                         "supports only -quad4/-quad9 elements; element " );
@@ -204,7 +206,7 @@ void post_calcul_materi_stress_force_validate( void )
            pri( str );
            tn::fatal(TN_EXIT_STATUS);
          }
-         if ( ndim==3 && name!=-HEX8 && name!=-HEX27 ) {
+         if ( ini.ndim==3 && name!=-HEX8 && name!=-HEX27 ) {
            char str[256], str2[32];
            strcpy( str, "Error: post_calcul -materi_stress -force (3D) "
                         "supports only -hex8/-hex27 elements; element " );
@@ -230,27 +232,27 @@ void post_calcul_materi_stress_force_validate( void )
          "exclusive (manual Professional 6.913)" );
     tn::fatal(TN_EXIT_STATUS);
   }
-  if ( ndim==3 && !has_exclude && !has_include ) {
+  if ( ini.ndim==3 && !has_exclude && !has_include ) {
     pri( "Error: in 3D, post_calcul -materi_stress -force requires either "
          "post_calcul_materi_stress_force_direction_exclude or "
          "post_calcul_materi_stress_force_direction_include (to select the "
          "element sides, manual Professional 6.909/6.911)" );
     tn::fatal(TN_EXIT_STATUS);
   }
-  if ( ndim==2 && ( has_exclude || has_include ) ) {
+  if ( ini.ndim==2 && ( has_exclude || has_include ) ) {
     pri( "Warning: post_calcul_materi_stress_force_direction_* is a 3D "
          "concept, ignored in this 2D calculation" );
   }
   if ( has_exclude ) {
     db_get( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_EXCLUDE, 0,
       direction, nvalues );
-    if ( nvalues!=ndim )
+    if ( nvalues!=ini.ndim )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_EXCLUDE, 0 );
   }
   if ( has_include ) {
     db_get( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE, 0,
       direction, nvalues );
-    if ( nvalues!=ndim )
+    if ( nvalues!=ini.ndim )
       db_error( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE, 0 );
   }
   // the direction_*_epsilon records are single doubles (default 1.e-8,
@@ -261,13 +263,13 @@ void post_calcul_materi_stress_force_validate( void )
        0, VERSION_NORMAL ) ) {
     db_get( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0,
       direction, nvalues );
-    if ( nvalues!=ngroups*ndim ) {
+    if ( nvalues!=ngroups*ini.ndim ) {
       char str[256], str2[32];
       strcpy( str, "Error: post_calcul_materi_stress_force_reference_point needs one point (" );
-      long_to_a( ndim, str2 );
+      long_to_a( ini.ndim, str2 );
       strcat( str, str2 );
       strcat( str, " values) per element group: " );
-      long_to_a( ngroups*ndim, str2 );
+      long_to_a( ngroups*ini.ndim, str2 );
       strcat( str, str2 );
       strcat( str, " values expected, " );
       long_to_a( nvalues, str2 );
@@ -278,7 +280,7 @@ void post_calcul_materi_stress_force_validate( void )
     }
   }
   else {
-    if ( ndim==3 ) {
+    if ( ini.ndim==3 ) {
       pri( "Error: in 3D, post_calcul -materi_stress -force requires "
            "post_calcul_materi_stress_force_reference_point (one point per "
            "element group, manual Professional 6.914)" );
@@ -326,14 +328,14 @@ void post_calcul_materi_stress_force_validate( void )
     std::vector<long int> plot_switch = db_get_vec<long int>(
       POST_CALCUL_MATERI_STRESS_FORCE_PLOT_SWITCH, 0 );
     nvalues = plot_switch.size();
-    nforce_items = ( ndim==2 ? 3 : 4 );
+    nforce_items = ( ini.ndim==2 ? 3 : 4 );
     if ( nvalues!=nforce_items ) {
       char str[256], str2[32];
       strcpy( str, "Error: post_calcul_materi_stress_force_plot_switch needs one switch per item (" );
       long_to_a( nforce_items, str2 );
       strcat( str, str2 );
       strcat( str, " in this " );
-      long_to_a( ndim, str2 );
+      long_to_a( ini.ndim, str2 );
       strcat( str, str2 );
       strcat( str, "D calculation, " );
       long_to_a( nvalues, str2 );
@@ -528,6 +530,7 @@ static void msf_element_rule( long int element, long int element_group,
   double iso[][MPOINT], double weight[][MPOINT] )
 
 {
+  auto &ini = tn::current_run().init;
   long int integration_method=-GAUSS, integration_points=-MAXIMAL,
     axisymmetric=-NO, ldum=0, idim=0, rule_lobatto=0, rule_reduced=0,
     ldum_node[1];
@@ -568,7 +571,7 @@ static void msf_element_rule( long int element, long int element_group,
   build_rule:
   rule_lobatto = 0;
   rule_reduced = 0;
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     nper[idim] = ( integration_points==-MINIMAL ? npol-1 : npol );
     if      ( integration_method==-GAUSS )
       integration_gauss( nper[idim], iso[idim], weight[idim] );
@@ -600,7 +603,7 @@ static void msf_element_rule( long int element, long int element_group,
   // use the same rule (before: the Lobatto rule, zero-volume points on
   // the axis, a wrong moment). The point radius is interpolated from the
   // element's nodal radii with the same tensor shape functions.
-  if ( axisymmetric==-YES && ndim==2 && rule_lobatto &&
+  if ( axisymmetric==-YES && ini.ndim==2 && rule_lobatto &&
        integration_method!=-GAUSS ) {
     long int el[1+MNOL], length_el=0, inol=0, ixi=0, ieta=0;
     double xn[MDIM], radius_n[MNOL], hx[MNOL], px[MNOL], hy[MNOL],
@@ -626,7 +629,7 @@ static void msf_element_rule( long int element, long int element_group,
   }
   // C80 replica of pol(): an axisymmetric -reduced quad4 with a node on
   // the axis is integrated with the Gauss rule (Professional 02-08-2026)
-  if ( axisymmetric==-YES && ndim==2 && rule_reduced ) {
+  if ( axisymmetric==-YES && ini.ndim==2 && rule_reduced ) {
     long int el[1+MNOL], length_el=0, inol=0;
     double xn[MDIM];
     db_get( ELEMENT, element, el, length_el );
@@ -692,12 +695,13 @@ static void msf_element_internal_forces_2d( long int npol, long int nnol,
   long int axisym )
 
 {
+  auto &ini = tn::current_run().init;
   double hx[MPOINT], px[MPOINT], hy[MPOINT], py[MPOINT], xq[MDIM],
     jac[4], invjac[4], detj=0., w=0., vol=0., sxx=0., sxy=0., syy=0.,
     dn[2*MNOL], b_shear[2*MNOL], detj_c=0., mean_xy=0.;
   long int ixi=0, ieta=0, ip=0, inol=0, idim=0;
 
-  for ( inol=0; inol<nnol*ndim; inol++ ) f_elem[inol] = 0.;
+  for ( inol=0; inol<nnol*ini.ndim; inol++ ) f_elem[inol] = 0.;
   if ( sri ) {
     // the reduced 1-point shear internal force: the centroid B (dN/dy,
     // dN/dx at iso 0,0 - materi.cc:551-553), the centroid detJ and the
@@ -805,13 +809,14 @@ static void msf_element_internal_forces_3d( long int npol, long int nnol,
   double weight[][MPOINT], double sig_ip[], double f_elem[], long int sri )
 
 {
+  auto &ini = tn::current_run().init;
   double hx[MPOINT], px[MPOINT], hy[MPOINT], py[MPOINT], hz[MPOINT],
     pz[MPOINT], jac[9], invjac[9], detj=0., w=0., vol=0., sig[6],
     dn[3*MNOL], b_xy[3*MNOL], b_xz[3*MNOL], b_yz[3*MNOL],
     jacc[9], invjacc[9], detj_c=0., mean_xy=0., mean_xz=0., mean_yz=0.;
   long int ixi=0, ieta=0, izeta=0, ip=0, inol=0, idim=0, jdim=0;
 
-  for ( inol=0; inol<nnol*ndim; inol++ ) f_elem[inol] = 0.;
+  for ( inol=0; inol<nnol*ini.ndim; inol++ ) f_elem[inol] = 0.;
   if ( sri ) {
     // the reduced 1-point shear internal force: the centroid B rows
     // (materi.cc SRI hex8 branch), the centroid detJ and the means of
@@ -950,18 +955,19 @@ static void msf_face_resultants_2d( long int npol, long int face_nodes[],
   double thick[], double l, double &nor, double &she, double &mom )
 
 {
+  auto &ini = tn::current_run().init;
   double rx=0., ry=0., mid[MDIM], arm=0.;
   long int i=0, inol=0, idim=0;
 
   array_set( mid, 0., MDIM );
   for ( i=0; i<npol; i++ )
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       mid[idim] += coords[face_nodes[i]*MDIM+idim]/npol;
   rx = ry = 0.;
   for ( i=0; i<npol; i++ ) {
     inol = face_nodes[i];
-    rx += f_elem[inol*ndim+0];
-    ry += f_elem[inol*ndim+1];
+    rx += f_elem[inol*ini.ndim+0];
+    ry += f_elem[inol*ini.ndim+1];
   }
   nor = ( nrm[0]*rx + nrm[1]*ry )/l;
   she = ( tng[0]*rx + tng[1]*ry );
@@ -975,10 +981,10 @@ static void msf_face_resultants_2d( long int npol, long int face_nodes[],
     // thickness direction): the Professional's sign convention -
     // measured on its force7/force10 records (the node-minus-middle
     // arm gave every moment the opposite sign)
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       arm += ( mid[idim] - coords[inol*MDIM+idim] )*thick[idim];
-    mom += ( nrm[0]*f_elem[inol*ndim+0]
-           + nrm[1]*f_elem[inol*ndim+1] )*arm;
+    mom += ( nrm[0]*f_elem[inol*ini.ndim+0]
+           + nrm[1]*f_elem[inol*ini.ndim+1] )*arm;
   }
   mom /= l;
 }
@@ -995,6 +1001,7 @@ static void msf_element_contribution_2d( long int element, long int name,
   double node_values[], long int &got_value, long int &is_averaged )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, length_el=0, i=0, j=0, inol=0, iside=0,
     nside=4, npol=0, nnol=0, node=0, axisym=-NO, iface=0,
     is_face_node=0, order[4], corners[4], itmp=0,
@@ -1034,11 +1041,11 @@ static void msf_element_contribution_2d( long int element, long int name,
   for ( inol=0; inol<nnol; inol++ ) {
     node = el[1+inol];
     coord = db_dbl( NODE, node, VERSION_NORMAL );
-    for ( i=0; i<ndim; i++ ) coords[inol*MDIM+i] = coord[i];
+    for ( i=0; i<ini.ndim; i++ ) coords[inol*MDIM+i] = coord[i];
     node_dof = db_dbl( NODE_DOF, node, VERSION_NORMAL );
-    sig_n[inol*3+0] = node_dof[stres_indx + stress_indx(0,0)*nder];
-    sig_n[inol*3+1] = node_dof[stres_indx + stress_indx(1,1)*nder];
-    sig_n[inol*3+2] = node_dof[stres_indx + stress_indx(0,1)*nder];
+    sig_n[inol*3+0] = node_dof[ini.stres_indx + stress_indx(0,0)*ini.nder];
+    sig_n[inol*3+1] = node_dof[ini.stres_indx + stress_indx(1,1)*ini.nder];
+    sig_n[inol*3+2] = node_dof[ini.stres_indx + stress_indx(0,1)*ini.nder];
     if ( node==inod ) inod_pos = inol;
   }
   delete[] el;
@@ -1061,13 +1068,13 @@ static void msf_element_contribution_2d( long int element, long int name,
   // centroid value for the quad4 and the parallelepiped hex8).
   sri = ( sri_active( element, element_group, name, nnol ) & SRI_SHEAR );
   npoint_ip = nper[0]*nper[1];
-  if ( options_element_dof==-YES &&
+  if ( ini.options_element_dof==-YES &&
        db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
     edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
     for ( ip=0; ip<npoint_ip; ip++ ) {
-      sig_ip[ip*3+0] = edof[ip*nuknwn + stres_indx + stress_indx(0,0)*nder];
-      sig_ip[ip*3+1] = edof[ip*nuknwn + stres_indx + stress_indx(1,1)*nder];
-      sig_ip[ip*3+2] = edof[ip*nuknwn + stres_indx + stress_indx(0,1)*nder];
+      sig_ip[ip*3+0] = edof[ip*ini.nuknwn + ini.stres_indx + stress_indx(0,0)*ini.nder];
+      sig_ip[ip*3+1] = edof[ip*ini.nuknwn + ini.stres_indx + stress_indx(1,1)*ini.nder];
+      sig_ip[ip*3+2] = edof[ip*ini.nuknwn + ini.stres_indx + stress_indx(0,1)*ini.nder];
     }
     // FALLBACK (measured, 2026-08-28): for the SOLVED 3D models with
     // the `derivatives` keyword the staggered element loop does not
@@ -1119,7 +1126,7 @@ static void msf_element_contribution_2d( long int element, long int name,
   // element centroid (mean of the corners)
   array_set( centroid, 0., MDIM );
   for ( icorner=0; icorner<ncorner; icorner++ ) {
-    for ( i=0; i<ndim; i++ )
+    for ( i=0; i<ini.ndim; i++ )
       centroid[i] += coords[corners[icorner]*MDIM+i]/ncorner;
   }
 
@@ -1129,8 +1136,8 @@ static void msf_element_contribution_2d( long int element, long int name,
   // its t follows ref_point - centroid; the previous away convention
   // gave every directional component the opposite sign, documented in
   // VALIDACION-PROFESIONAL section 2)
-  for ( i=0; i<ndim; i++ ) thick[i] = reference_point[i] - centroid[i];
-  d = array_size( thick, ndim );
+  for ( i=0; i<ini.ndim; i++ ) thick[i] = reference_point[i] - centroid[i];
+  d = array_size( thick, ini.ndim );
   if ( d<1.e-12 ) {
     // the reference point coincides with the element centroid: no
     // thickness direction (documented edge case; the msf_parse L1
@@ -1143,7 +1150,7 @@ static void msf_element_contribution_2d( long int element, long int name,
     }
     return;
   }
-  array_multiply( thick, thick, 1./d, ndim );
+  array_multiply( thick, thick, 1./d, ini.ndim );
 
   // sides: tangent (first -> last side node), exterior normal
   // (perpendicular, away from the centroid; pattern interface.cc)
@@ -1154,16 +1161,16 @@ static void msf_element_contribution_2d( long int element, long int name,
         ? msf_border_nodes_quad4[iside*npol+j]
         : msf_border_nodes_quad9[iside*npol+j] );
     }
-    for ( i=0; i<ndim; i++ ) {
+    for ( i=0; i<ini.ndim; i++ ) {
       tng[i] = coords[side_nodes[iside][npol-1]*MDIM+i]
              - coords[side_nodes[iside][0]*MDIM+i];
     }
     array_set( nrm, 0., MDIM );
-    array_normalize( tng, ndim );
+    array_normalize( tng, ini.ndim );
     nrm[0] = -tng[1];
     nrm[1] =  tng[0];
     d = 0.;
-    for ( i=0; i<ndim; i++ ) {
+    for ( i=0; i<ini.ndim; i++ ) {
       double mid = 0.5*( coords[side_nodes[iside][0]*MDIM+i]
                        + coords[side_nodes[iside][npol-1]*MDIM+i] );
       d += nrm[i]*( mid - centroid[i] );
@@ -1238,7 +1245,7 @@ static void msf_element_contribution_2d( long int element, long int name,
     // sign convention measured on its force10, 3D decision 1)
     for ( i=0; i<MDIM; i++ ) face_t[j][i] = side_tng[iside][i];
     d = 0.;
-    for ( i=0; i<ndim; i++ )
+    for ( i=0; i<ini.ndim; i++ )
       d += face_t[j][i]*( centroid[i] - reference_point[i] );
     if ( d>0. ) {
       for ( i=0; i<MDIM; i++ ) face_t[j][i] = -face_t[j][i];
@@ -1266,14 +1273,14 @@ static void msf_element_contribution_2d( long int element, long int name,
       max_dist = 0.;
       for ( inol=0; inol<nnol; inol++ ) {
         d = 0.;
-        for ( i=0; i<ndim; i++ ) {
+        for ( i=0; i<ini.ndim; i++ ) {
           d += ( coords[inol*MDIM+i] - reference_point[i] )
              * ( coords[inol*MDIM+i] - reference_point[i] );
         }
         if ( d>max_dist ) max_dist = d;
       }
       d = 0.;
-      for ( i=0; i<ndim; i++ )
+      for ( i=0; i<ini.ndim; i++ )
         d += ( coords[inod_pos*MDIM+i] - reference_point[i] )
            * ( coords[inod_pos*MDIM+i] - reference_point[i] );
       // distance tolerance: 1.e-8 relative to the element size
@@ -1355,6 +1362,7 @@ static void msf_element_contribution_2d( long int element, long int name,
 static void msf_calculate_node_2d( long int inod, double result[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
     element=0, max_element=0, length_el=0, element_group=0, name=0,
     average=-YES, outer=-NO, plot_switch[DATA_ITEM_SIZE], ncontrib=0, has_avg=0,
@@ -1395,7 +1403,7 @@ static void msf_calculate_node_2d( long int inod, double result[] )
     for ( i=1; i<length_el; i++ ) if ( el[i]==inod ) break;
     if ( i>=length_el ) continue; // the node is not in this element
     msf_element_contribution_2d( element, name, element_group, inod,
-      reference+ig*ndim, average, outer, plot_switch, node_values,
+      reference+ig*ini.ndim, average, outer, plot_switch, node_values,
       got, is_avg );
     if ( got ) {
       for ( i=0; i<9; i++ ) sum[i] += node_values[i];
@@ -1566,19 +1574,20 @@ static void msf_face_resultants_3d( long int npol, long int face_nodes[],
   double &mom2 )
 
 {
+  auto &ini = tn::current_run().init;
   double rx=0., ry=0., rz=0., mid[MDIM], arm=0.;
   long int i=0, inol=0, idim=0, nface=npol*npol;
 
   array_set( mid, 0., MDIM );
   for ( i=0; i<nface; i++ )
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       mid[idim] += coords[face_nodes[i]*MDIM+idim]/nface;
   rx = ry = rz = 0.;
   for ( i=0; i<nface; i++ ) {
     inol = face_nodes[i];
-    rx += f_elem[inol*ndim+0];
-    ry += f_elem[inol*ndim+1];
-    rz += f_elem[inol*ndim+2];
+    rx += f_elem[inol*ini.ndim+0];
+    ry += f_elem[inol*ini.ndim+1];
+    rz += f_elem[inol*ini.ndim+2];
   }
   nor = ( nrm[0]*rx + nrm[1]*ry + nrm[2]*rz )/l;
   she = ( thick[0]*rx + thick[1]*ry + thick[2]*rz );
@@ -1591,17 +1600,17 @@ static void msf_face_resultants_3d( long int npol, long int face_nodes[],
     // Professional's sign convention (same as the 2D mom - the
     // node-minus-middle arm gives every moment the opposite sign)
     arm = 0.;
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       arm += ( mid[idim] - coords[inol*MDIM+idim] )*thick[idim];
-    mom1 += ( nrm[0]*f_elem[inol*ndim+0]
-            + nrm[1]*f_elem[inol*ndim+1]
-            + nrm[2]*f_elem[inol*ndim+2] )*arm;
+    mom1 += ( nrm[0]*f_elem[inol*ini.ndim+0]
+            + nrm[1]*f_elem[inol*ini.ndim+1]
+            + nrm[2]*f_elem[inol*ini.ndim+2] )*arm;
     arm = 0.;
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       arm += ( mid[idim] - coords[inol*MDIM+idim] )*leng[idim];
-    mom2 += ( nrm[0]*f_elem[inol*ndim+0]
-            + nrm[1]*f_elem[inol*ndim+1]
-            + nrm[2]*f_elem[inol*ndim+2] )*arm;
+    mom2 += ( nrm[0]*f_elem[inol*ini.ndim+0]
+            + nrm[1]*f_elem[inol*ini.ndim+1]
+            + nrm[2]*f_elem[inol*ini.ndim+2] )*arm;
   }
   mom1 /= l;
   mom2 /= l;
@@ -1620,6 +1629,7 @@ static void msf_element_contribution_3d( long int element, long int name,
   long int &is_averaged )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, length_el=0, i=0, j=0, inol=0, iside=0, nside=6,
     npol=0, nnol=0, node=0, iface=0, is_face_node=0, order[6], itmp=0,
     ncorner=0, icorner=0, inod_pos=-1, *el=NULL, ncand=0, nper=0,
@@ -1654,10 +1664,10 @@ static void msf_element_contribution_3d( long int element, long int name,
   for ( inol=0; inol<nnol; inol++ ) {
     node = el[1+inol];
     coord = db_dbl( NODE, node, VERSION_NORMAL );
-    for ( i=0; i<ndim; i++ ) coords[inol*MDIM+i] = coord[i];
+    for ( i=0; i<ini.ndim; i++ ) coords[inol*MDIM+i] = coord[i];
     node_dof = db_dbl( NODE_DOF, node, VERSION_NORMAL );
     for ( c=0; c<6; c++ )
-      sig_n[inol*6+c] = node_dof[stres_indx + c*nder];
+      sig_n[inol*6+c] = node_dof[ini.stres_indx + c*ini.nder];
     if ( node==inod ) inod_pos = inol;
   }
   delete[] el;
@@ -1673,12 +1683,12 @@ static void msf_element_contribution_3d( long int element, long int name,
   msf_element_rule( element, element_group, name, npol, nnol, nper3, iso3,
     wrule3 );
   npoint_ip = nper3[0]*nper3[1]*nper3[2];
-  if ( options_element_dof==-YES &&
+  if ( ini.options_element_dof==-YES &&
        db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) ) {
     edof = db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
     for ( ip=0; ip<npoint_ip; ip++ ) {
       for ( c=0; c<6; c++ )
-        sig_ip[ip*6+c] = edof[ip*nuknwn + stres_indx + c*nder];
+        sig_ip[ip*6+c] = edof[ip*ini.nuknwn + ini.stres_indx + c*ini.nder];
     }
     // FALLBACK (measured, 2026-08-28): for the SOLVED 3D models with
     // the `derivatives` keyword the staggered element loop does not
@@ -1737,7 +1747,7 @@ static void msf_element_contribution_3d( long int element, long int name,
   for ( icorner=0; icorner<ncorner; icorner++ ) {
     long int cn = ( name==-HEX8 ? icorner
                                  : msf_corner_nodes_hex27[icorner] );
-    for ( i=0; i<ndim; i++ )
+    for ( i=0; i<ini.ndim; i++ )
       centroid[i] += coords[cn*MDIM+i]/ncorner;
   }
 
@@ -1747,8 +1757,8 @@ static void msf_element_contribution_3d( long int element, long int name,
   // decision 1; also the plot direction of the averaged nodes; the
   // end-face selection and the square-face tie-break use |n*t_hat|
   // and are insensitive to the orientation)
-  for ( i=0; i<ndim; i++ ) t_global[i] = reference_point[i] - centroid[i];
-  d = array_size( t_global, ndim );
+  for ( i=0; i<ini.ndim; i++ ) t_global[i] = reference_point[i] - centroid[i];
+  d = array_size( t_global, ini.ndim );
   if ( d<1.e-12 ) {
     // the reference point coincides with the element centroid: no
     // thickness direction (documented edge case)
@@ -1760,7 +1770,7 @@ static void msf_element_contribution_3d( long int element, long int name,
     }
     return;
   }
-  array_multiply( t_global, t_global, 1./d, ndim );
+  array_multiply( t_global, t_global, 1./d, ini.ndim );
 
   // the direction record (single per run; exclude XOR include
   // validated in post_calcul_materi_stress_force_validate)
@@ -1780,8 +1790,8 @@ static void msf_element_contribution_3d( long int element, long int name,
     db( POST_CALCUL_MATERI_STRESS_FORCE_DIRECTION_INCLUDE_EPSILON, 0,
       &i, &eps, ldum, VERSION_NORMAL, GET_IF_EXISTS );
   }
-  d = array_size( dir, ndim );
-  if ( d>1.e-12 ) array_multiply( dir, dir, 1./d, ndim );
+  d = array_size( dir, ini.ndim );
+  if ( d>1.e-12 ) array_multiply( dir, dir, 1./d, ini.ndim );
 
   // faces: border table, outward normal (corner cross product,
   // oriented away from the centroid; interface.cc pattern), in-face
@@ -1803,7 +1813,7 @@ static void msf_element_contribution_3d( long int element, long int name,
     corners[iside][1] = side_nodes[iside][npol-1];
     corners[iside][2] = side_nodes[iside][nface-1];
     corners[iside][3] = side_nodes[iside][npol*(npol-1)];
-    for ( i=0; i<ndim; i++ ) {
+    for ( i=0; i<ini.ndim; i++ ) {
       e1[i] = coords[corners[iside][1]*MDIM+i]
             - coords[corners[iside][0]*MDIM+i];
       e2[i] = coords[corners[iside][3]*MDIM+i]
@@ -1827,11 +1837,11 @@ static void msf_element_contribution_3d( long int element, long int name,
     // orientation: away from the centroid (face mid node average)
     array_set( mid, 0., MDIM );
     for ( j=0; j<nface; j++ ) {
-      for ( i=0; i<ndim; i++ )
+      for ( i=0; i<ini.ndim; i++ )
         mid[i] += coords[side_nodes[iside][j]*MDIM+i]/nface;
     }
     d = 0.;
-    for ( i=0; i<ndim; i++ ) d += nrm[i]*( mid[i]-centroid[i] );
+    for ( i=0; i<ini.ndim; i++ ) d += nrm[i]*( mid[i]-centroid[i] );
     if ( d<0. ) {
       nrm[0] = -nrm[0]; nrm[1] = -nrm[1]; nrm[2] = -nrm[2];
     }
@@ -1963,14 +1973,14 @@ static void msf_element_contribution_3d( long int element, long int name,
   for ( iside=0; iside<2; iside++ ) {
     long int fs = ( iside==0 ? iend : jend );
     long int prefer_e1 = 0;
-    for ( i=0; i<ndim; i++ ) {
+    for ( i=0; i<ini.ndim; i++ ) {
       e1[i] = coords[corners[fs][1]*MDIM+i]
             - coords[corners[fs][0]*MDIM+i];
       e2[i] = coords[corners[fs][3]*MDIM+i]
             - coords[corners[fs][0]*MDIM+i];
     }
-    len1 = array_size( e1, ndim );
-    len2 = array_size( e2, ndim );
+    len1 = array_size( e1, ini.ndim );
+    len2 = array_size( e2, ini.ndim );
     if ( len1<1.e-12 || len2<1.e-12 ) {
       if ( !st.warned_length ) {
         pri( "Warning: post_calcul -materi_stress -force: degenerate "
@@ -1996,20 +2006,20 @@ static void msf_element_contribution_3d( long int element, long int name,
         // effectively-square sections (msf_cant3d_hex27, qsri3d_beam)
     }
     if ( prefer_e1 ) {
-      array_multiply( e1, e1, 1./len1, ndim );
+      array_multiply( e1, e1, 1./len1, ini.ndim );
       for ( i=0; i<MDIM; i++ ) face_t[iside][i] = e1[i];
-      array_multiply( e2, e2, 1./len2, ndim );
+      array_multiply( e2, e2, 1./len2, ini.ndim );
     }
     else {
-      array_multiply( e2, e2, 1./len2, ndim );
+      array_multiply( e2, e2, 1./len2, ini.ndim );
       for ( i=0; i<MDIM; i++ ) face_t[iside][i] = e2[i];
-      array_multiply( e1, e1, 1./len1, ndim );
+      array_multiply( e1, e1, 1./len1, ini.ndim );
     }
     // orient t TOWARD the reference point (plot direction; the
     // Professional's convention, measured on its force10 - the away
     // convention gave every directional component the opposite sign)
     d = 0.;
-    for ( i=0; i<ndim; i++ )
+    for ( i=0; i<ini.ndim; i++ )
       d += face_t[iside][i]*( centroid[i]-reference_point[i] );
     if ( d>0. ) {
       for ( i=0; i<MDIM; i++ ) face_t[iside][i] = -face_t[iside][i];
@@ -2061,7 +2071,7 @@ static void msf_element_contribution_3d( long int element, long int name,
     for ( j=0; j<nface; j++ ) face_nodes[iside][j] = side_nodes[fs][j];
     array_set( mid, 0., MDIM );
     for ( j=0; j<nface; j++ ) {
-      for ( i=0; i<ndim; i++ )
+      for ( i=0; i<ini.ndim; i++ )
         mid[i] += coords[face_nodes[iside][j]*MDIM+i]/nface;
     }
   }
@@ -2105,14 +2115,14 @@ static void msf_element_contribution_3d( long int element, long int name,
       max_dist = 0.;
       for ( inol=0; inol<nnol; inol++ ) {
         d = 0.;
-        for ( i=0; i<ndim; i++ ) {
+        for ( i=0; i<ini.ndim; i++ ) {
           d += ( coords[inol*MDIM+i] - reference_point[i] )
              * ( coords[inol*MDIM+i] - reference_point[i] );
         }
         if ( d>max_dist ) max_dist = d;
       }
       d = 0.;
-      for ( i=0; i<ndim; i++ )
+      for ( i=0; i<ini.ndim; i++ )
         d += ( coords[inod_pos*MDIM+i] - reference_point[i] )
            * ( coords[inod_pos*MDIM+i] - reference_point[i] );
       tol = 1.e-8*array_size( coords, MDIM*nnol );
@@ -2187,6 +2197,7 @@ static void msf_element_contribution_3d( long int element, long int name,
 static void msf_calculate_node_3d( long int inod, double result[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, ngroups=0, nvalues=0, i=0, ig=0,
     element=0, max_element=0, length_el=0, element_group=0, name=0,
     average=-YES, outer=-NO, plot_switch[DATA_ITEM_SIZE], *thick_switch=NULL,
@@ -2235,7 +2246,7 @@ static void msf_calculate_node_3d( long int inod, double result[] )
     for ( i=1; i<length_el; i++ ) if ( el[i]==inod ) break;
     if ( i>=length_el ) continue; // the node is not in this element
     msf_element_contribution_3d( element, name, element_group, inod,
-      reference+ig*ndim,
+      reference+ig*ini.ndim,
       ( thick_switch ? thick_switch[ig] : -NO ),
       average, outer, plot_switch, node_values, got, is_avg );
     if ( got ) {
@@ -2276,6 +2287,7 @@ void post_calcul_materi_stress_force( double /*unknown_values*/[],
   long int &length_result )
 
 {
+  auto &ini = tn::current_run().init;
   long int nitems=0;
 
   if ( inod<0 ) {
@@ -2286,7 +2298,7 @@ void post_calcul_materi_stress_force( double /*unknown_values*/[],
   }
 
   nitems = post_calcul_materi_stress_force_items();
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     msf_calculate_node_2d( inod, result );
   }
   else {
@@ -2317,10 +2329,11 @@ static void pef_element_internal_forces_pol( long int element,
   double edof[], double f_elem[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int npoint=0, ip=0, inol=0, idim=0, jdim=0, ldum=0,
     axisymmetric=-NO;
   double xyz[MDIM*MNOL], radius=0., vol=0., sig=0.,
-    save_shape_factor=check_element_shape_factor;
+    save_shape_factor=ini.check_element_shape_factor;
   double *h = get_new<double>( MPOINT*MNOL );
   double *old_d = get_new<double>( MPOINT*MDIM*MNOL );
   double *new_d = get_new<double>( MPOINT*MDIM*MNOL );
@@ -2329,33 +2342,33 @@ static void pef_element_internal_forces_pol( long int element,
 
   db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &axisymmetric, ldum );
   for ( inol=0; inol<nnol; inol++ )
-    for ( idim=0; idim<ndim; idim++ )
-      xyz[inol*ndim+idim] = coords[inol*MDIM+idim];
-  check_element_shape_factor = 0.;
+    for ( idim=0; idim<ini.ndim; idim++ )
+      xyz[inol*ini.ndim+idim] = coords[inol*MDIM+idim];
+  ini.check_element_shape_factor = 0.;
   pol( element, element_group, name, nnol, xyz, xyz, npoint, h, old_d,
     new_d, new_b, volume );
-  check_element_shape_factor = save_shape_factor;
+  ini.check_element_shape_factor = save_shape_factor;
 
-  for ( inol=0; inol<nnol*ndim; inol++ ) f_elem[inol] = 0.;
+  for ( inol=0; inol<nnol*ini.ndim; inol++ ) f_elem[inol] = 0.;
   for ( ip=0; ip<npoint; ip++ ) {
     vol = volume[ip];
-    if ( axisymmetric==-YES && ndim==2 ) {
+    if ( axisymmetric==-YES && ini.ndim==2 ) {
       radius = 0.;
       for ( inol=0; inol<nnol; inol++ )
-        radius += h[ip*nnol+inol]*xyz[inol*ndim+0];
+        radius += h[ip*nnol+inol]*xyz[inol*ini.ndim+0];
       radius = scalar_dabs( radius );
       if ( radius<EPS_COORD ) continue;
-      sig = edof[ip*nuknwn + stres_indx + stress_indx(2,2)*nder];
+      sig = edof[ip*ini.nuknwn + ini.stres_indx + stress_indx(2,2)*ini.nder];
       for ( inol=0; inol<nnol; inol++ )
-        f_elem[inol*ndim+0] += vol*sig*h[ip*nnol+inol]/radius;
+        f_elem[inol*ini.ndim+0] += vol*sig*h[ip*nnol+inol]/radius;
     }
     for ( inol=0; inol<nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ ) {
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          sig = edof[ip*nuknwn + stres_indx
-            + stress_indx(idim,jdim)*nder];
-          f_elem[inol*ndim+idim] += vol*sig
-            * new_d[ip*ndim*nnol + jdim*nnol + inol];
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+          sig = edof[ip*ini.nuknwn + ini.stres_indx
+            + stress_indx(idim,jdim)*ini.nder];
+          f_elem[inol*ini.ndim+idim] += vol*sig
+            * new_d[ip*ini.ndim*nnol + jdim*nnol + inol];
         }
       }
     }
@@ -2377,8 +2390,9 @@ static void pef_element_internal_forces_pol( long int element,
 static double *pef_intpnt_dof( long int element, double scratch[] )
 
 {
-  if ( stres_indx<0 ) return NULL;
-  if ( options_element_dof==-YES ) {
+  auto &ini = tn::current_run().init;
+  if ( ini.stres_indx<0 ) return NULL;
+  if ( ini.options_element_dof==-YES ) {
     if ( !db_active_index( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL ) )
       return NULL;
     return db_dbl( ELEMENT_INTPNT_DOF, element, VERSION_NORMAL );
@@ -2387,10 +2401,10 @@ static double *pef_intpnt_dof( long int element, double scratch[] )
        materi_ip_stress_npoint[element]<=0 )
     return NULL;
   long int npoint = materi_ip_stress_npoint[element];
-  array_set( scratch, 0., MPOINT*nuknwn );
+  array_set( scratch, 0., MPOINT*ini.nuknwn );
   for ( long int ip=0; ip<npoint && ip<MPOINT; ip++ )
     for ( long int ics=0; ics<6; ics++ )
-      scratch[ip*nuknwn+stres_indx+ics*nder] =
+      scratch[ip*ini.nuknwn+ini.stres_indx+ics*ini.nder] =
         materi_ip_stress[(element*MPOINT+ip)*6+ics];
   return scratch;
 }
@@ -2411,6 +2425,7 @@ static double *pef_intpnt_dof( long int element, double scratch[] )
 void post_element_force_calculate( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().serial.calcul_force;
   long int ldum=0, length=0, max_pef=-1, ipef=0, ielem=0,
     max_elem=-1, inol=0, nnol=0, i=0, idim=0, el[1+MNOL], node=0,
@@ -2440,7 +2455,7 @@ void post_element_force_calculate( void )
   if ( max_node<0 ) return;
 
   node_force = get_new<double>( (max_node+1)*MDIM );
-  pef_scratch = get_new<double>( MPOINT*nuknwn );
+  pef_scratch = get_new<double>( MPOINT*ini.nuknwn );
 
   for ( ipef=0; ipef<=max_pef; ipef++ ) {
 
@@ -2456,7 +2471,7 @@ void post_element_force_calculate( void )
     array_set( dir_s0, 0., MDIM );
     array_set( dir_s1, 0., MDIM );
     array_set( mid, 0., MDIM );
-    if ( ndim==3 && length>=12 ) {
+    if ( ini.ndim==3 && length>=12 ) {
       for ( i=0; i<3; i++ ) {
         dir_n[i] = values[i];
         dir_s0[i] = values[3+i];
@@ -2464,13 +2479,13 @@ void post_element_force_calculate( void )
         mid[i] = values[9+i];
       }
     }
-    else if ( ndim==2 && length==6 ) {
+    else if ( ini.ndim==2 && length==6 ) {
       dir_n[0] = values[0]; dir_n[1] = values[1];
       dir_s0[0] = values[2]; dir_s0[1] = values[3];
       mid[0] = values[4]; mid[1] = values[5];
       dir_s1[2] = 1.; // the out-of-plane direction
     }
-    else if ( ndim==1 && length>=2 ) {
+    else if ( ini.ndim==1 && length>=2 ) {
       dir_n[0] = values[0];
       mid[0] = values[1];
       dir_s0[1] = 1.;
@@ -2534,7 +2549,7 @@ void post_element_force_calculate( void )
     // self-equilibrated (they cancel in the per-element nodal sum), so
     // the Professional result carries no elastic term and the section
     // device is not combined with the switches.
-    if ( ndim==1 ) {
+    if ( ini.ndim==1 ) {
 
       double nx=0., center=0., axial=0., x_hi=0., fb_axial=0.;
       long int found_plus=0, node_in=-1, fb_ielem=-1, ixi=0, jnol=0;
@@ -2623,12 +2638,12 @@ void post_element_force_calculate( void )
 
           // the density of the element (the same getter as the momentum
           // assembly; dof array from the copied post-close state)
-          double *unkn = get_new<double>( nnol*nuknwn );
+          double *unkn = get_new<double>( nnol*ini.nuknwn );
           for ( inol=0; inol<nnol; inol++ ) {
             node = el[1+inol];
             double *ndof = db_dbl( NODE_DOF, node, VERSION_NORMAL );
-            for ( i=0; i<nuknwn; i++ )
-              unkn[inol*nuknwn+i] = ndof[i];
+            for ( i=0; i<ini.nuknwn; i++ )
+              unkn[inol*ini.nuknwn+i] = ndof[i];
           }
           double dens = get_materi_density( ielem, element_group, nnol,
             &el[1], unkn );
@@ -2654,11 +2669,11 @@ void post_element_force_calculate( void )
             if ( pef_inertia==-YES ) {
               double accel = 0.;
               double *ndof = db_dbl( NODE_DOF, node, VERSION_NORMAL );
-              for ( idim=0; idim<ndim; idim++ ) {
-                long int iv = vel_indx + idim*nder;
+              for ( idim=0; idim<ini.ndim; idim++ ) {
+                long int iv = ini.vel_indx + idim*ini.nder;
                 double vprev = 0.;
-                if ( !st.pef_vel_prev.empty() && node*nuknwn+iv<st.pef_vel_prev_len )
-                  vprev = st.pef_vel_prev[node*nuknwn+iv];
+                if ( !st.pef_vel_prev.empty() && node*ini.nuknwn+iv<st.pef_vel_prev_len )
+                  vprev = st.pef_vel_prev[node*ini.nuknwn+iv];
                 accel += dir_n[idim] * ( ndof[iv] - vprev ) / dtime;
               }
               contrib -= dens*accel;
@@ -2774,7 +2789,7 @@ void post_element_force_calculate( void )
               for ( jnol=0; jnol<nnol; jnol++ )
                 jac += px[jnol]*coords[jnol*MDIM+0];
               if ( scalar_dabs( jac )<1.e-20 ) continue;
-              sig = edof[ixi*nuknwn + stres_indx];
+              sig = edof[ixi*ini.nuknwn + ini.stres_indx];
               // dN/dx = (dN/dxi)/J with the SIGNED Jacobian (the 1D
               // element may be oriented either way, delete.cc:439)
               axial += wrule[0][ixi]*2.*scalar_dabs( jac )*sig
@@ -2874,7 +2889,7 @@ void post_element_force_calculate( void )
       for ( inol=0; inol<nnol; inol++ ) {
         node = el[1+inol];
         coord = db_dbl( NODE, node, VERSION_NORMAL );
-        for ( i=0; i<ndim; i++ ) coords[inol*MDIM+i] = coord[i];
+        for ( i=0; i<ini.ndim; i++ ) coords[inol*MDIM+i] = coord[i];
       }
 
       // post_element_force_normal -yes (manual 6.935): only the
@@ -2886,8 +2901,8 @@ void post_element_force_calculate( void )
         double cx=0., cy=0., cz=0., side=0.;
         for ( inol=0; inol<nnol; inol++ ) {
           cx += coords[inol*MDIM+0];
-          cy += ( ndim>1 ? coords[inol*MDIM+1] : 0. );
-          cz += ( ndim>2 ? coords[inol*MDIM+2] : 0. );
+          cy += ( ini.ndim>1 ? coords[inol*MDIM+1] : 0. );
+          cz += ( ini.ndim>2 ? coords[inol*MDIM+2] : 0. );
         }
         cx /= nnol; cy /= nnol; cz /= nnol;
         side = (cx-mid[0])*dir_n[0] + (cy-mid[1])*dir_n[1]
@@ -2915,10 +2930,10 @@ void post_element_force_calculate( void )
       // (the ring forces with the hoop term; the quad helper has none).
       long int pef_axisym = -NO;
       db_get_if_exists( GROUP_AXISYMMETRIC, element_group, &pef_axisym, ldum );
-      long int pef_tensor = ( ndim==2 ?
+      long int pef_tensor = ( ini.ndim==2 ?
         ( ( name==-QUAD4 || name==-QUAD9 ) && pef_axisym!=-YES ) :
         ( name==-HEX8 || name==-HEX27 ) );
-      long int pef_pol = ( ndim==2 ?
+      long int pef_pol = ( ini.ndim==2 ?
         ( name==-TRIA3 || name==-TRIA6 || name==-QUAD16 || name==-QUAD6 ||
           ( ( name==-QUAD4 || name==-QUAD9 ) && pef_axisym==-YES ) ) :
         ( name==-TET4 || name==-TET10 || name==-PRISM6 ||
@@ -2979,9 +2994,9 @@ void post_element_force_calculate( void )
         array_set( pef_dir, 0., MDIM );
         if ( name==-TRUSS || name==-TRUSSBEAM ) {
           db_get_if_exists( ELEMENT_TRUSS_FORCE, ielem, &pef_f, ldum );
-          for ( i=0; i<ndim; i++ )
+          for ( i=0; i<ini.ndim; i++ )
             pef_dir[i] = coords[1*MDIM+i] - coords[0*MDIM+i];
-          if ( !array_normalize( pef_dir, ndim ) ) pef_f = 0.;
+          if ( !array_normalize( pef_dir, ini.ndim ) ) pef_f = 0.;
         }
         else if ( pef_contact ) {
           // the force vector sum_k F_k dir_k (rows of the direction
@@ -2991,7 +3006,7 @@ void post_element_force_calculate( void )
           array_set( csd, 0., MDIM*MDIM );
           db_get_if_exists( ELEMENT_CONTACTSPRING_FORCE, ielem, csf, ldum );
           db_get_if_exists( ELEMENT_CONTACTSPRING_DIRECTION, ielem, csd, ldum );
-          for ( idim=0; idim<ndim; idim++ )
+          for ( idim=0; idim<ini.ndim; idim++ )
             for ( long int kdim=0; kdim<MDIM; kdim++ )
               pef_dir[idim] += csf[kdim]*csd[kdim*MDIM+idim];
           pef_f = 1.;
@@ -3027,10 +3042,10 @@ void post_element_force_calculate( void )
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
           double sgn = ( name==-SPRING1 ? -1. : ( inol==0 ? 1. : -1. ) );
-          for ( idim=0; idim<ndim; idim++ )
+          for ( idim=0; idim<ini.ndim; idim++ )
             nf[node*MDIM+idim] += sgn*pef_f*pef_dir[idim];
           if ( pef_beam && inol<2 ) {
-            for ( idim=0; idim<ndim; idim++ )
+            for ( idim=0; idim<ini.ndim; idim++ )
               nf[node*MDIM+idim] -= pef_g[inol*6+idim];
             for ( idim=0; idim<3; idim++ )
               nm[node*MDIM+idim] -= pef_g[inol*6+3+idim];
@@ -3056,7 +3071,7 @@ void post_element_force_calculate( void )
         msf_element_rule( ielem, element_group, name, npol, nnol, nper,
           iso, wrule );
         npoint_ip = nper[0]*nper[1];
-        if ( ndim==3 ) npoint_ip = nper[0]*nper[1]*nper[2];
+        if ( ini.ndim==3 ) npoint_ip = nper[0]*nper[1]*nper[2];
       }
       if ( pef_tensor && edof!=NULL ) {
         // the IP stresses in the helper layouts: 2D sxx syy sxy per
@@ -3065,24 +3080,24 @@ void post_element_force_calculate( void )
         // stride 3 - uninitialized values, NaN results), 3D the six
         // components sxx sxy sxz syy syz szz
         for ( ip=0; ip<npoint_ip; ip++ ) {
-          if ( ndim==2 ) {
-            sig_ip[ip*3+0] = edof[ip*nuknwn + stres_indx
-              + stress_indx(0,0)*nder];
-            sig_ip[ip*3+1] = edof[ip*nuknwn + stres_indx
-              + stress_indx(1,1)*nder];
-            sig_ip[ip*3+2] = edof[ip*nuknwn + stres_indx
-              + stress_indx(0,1)*nder];
+          if ( ini.ndim==2 ) {
+            sig_ip[ip*3+0] = edof[ip*ini.nuknwn + ini.stres_indx
+              + stress_indx(0,0)*ini.nder];
+            sig_ip[ip*3+1] = edof[ip*ini.nuknwn + ini.stres_indx
+              + stress_indx(1,1)*ini.nder];
+            sig_ip[ip*3+2] = edof[ip*ini.nuknwn + ini.stres_indx
+              + stress_indx(0,1)*ini.nder];
           }
           else {
             for ( c=0; c<6; c++ )
-              sig_ip[ip*6+c] = edof[ip*nuknwn + stres_indx
-                + c*nder];
+              sig_ip[ip*6+c] = edof[ip*ini.nuknwn + ini.stres_indx
+                + c*ini.nder];
           }
         }
         // the element internal forces (the SAME helpers as the
         // support L5 section: the consistent nodal forces of the IP
         // stress field)
-        if ( ndim==2 ) {
+        if ( ini.ndim==2 ) {
           msf_element_internal_forces_2d( npol, nnol, coords, nper,
             iso, wrule, sig_ip, f_elem, /*sri=*/0, /*axisym=*/-NO );
         }
@@ -3101,8 +3116,8 @@ void post_element_force_calculate( void )
         db_get( ELEMENT, ielem, el, length_el );
         for ( inol=0; inol<nnol; inol++ ) {
           node = el[1+inol];
-          for ( idim=0; idim<ndim; idim++ )
-            nf[node*MDIM+idim] -= f_elem[inol*ndim+idim];
+          for ( idim=0; idim<ini.ndim; idim++ )
+            nf[node*MDIM+idim] -= f_elem[inol*ini.ndim+idim];
           if ( pef_node_ok[node] ) {
             if ( pef_minus ) pef_has_minus = 1;
             else pef_has_plus = 1;
@@ -3131,16 +3146,16 @@ void post_element_force_calculate( void )
         if ( !pef_node_ok[inod] ) continue;
 
         double fx = nf[inod*MDIM+0],
-               fy = ( ndim>1 ? nf[inod*MDIM+1] : 0. ),
-               fz = ( ndim>2 ? nf[inod*MDIM+2] : 0. );
+               fy = ( ini.ndim>1 ? nf[inod*MDIM+1] : 0. ),
+               fz = ( ini.ndim>2 ? nf[inod*MDIM+2] : 0. );
         double fn = fx*dir_n[0] + fy*dir_n[1] + fz*dir_n[2];
         double fs0 = fx*dir_s0[0] + fy*dir_s0[1] + fz*dir_s0[2];
         double fs1 = fx*dir_s1[0] + fy*dir_s1[1] + fz*dir_s1[2];
 
         coord = db_dbl( NODE, inod, VERSION_NORMAL );
         double dx = coord[0]-mid[0],
-               dy = ( ndim>1 ? coord[1]-mid[1] : 0. ),
-               dz = ( ndim>2 ? coord[2]-mid[2] : 0. );
+               dy = ( ini.ndim>1 ? coord[1]-mid[1] : 0. ),
+               dz = ( ini.ndim>2 ? coord[2]-mid[2] : 0. );
         double a0 = dx*dir_s0[0] + dy*dir_s0[1] + dz*dir_s0[2];
         double a1 = dx*dir_s1[0] + dy*dir_s1[1] + dz*dir_s1[2];
 
@@ -3168,7 +3183,7 @@ void post_element_force_calculate( void )
     // shear0, shear1, moment0, moment1); 2D three values (normal,
     // shear0, moment0), the Professional 02-08-2026 layout (C84)
     length = 5;
-    if ( ndim==2 ) {
+    if ( ini.ndim==2 ) {
       res[2] = res[3];
       length = 3;
     }
@@ -3179,7 +3194,7 @@ void post_element_force_calculate( void )
   // the NEXT step (the current values become the previous ones when the
   // next step closes; the first call keeps the zero initial state)
   {
-    long int need = ( max_node+1 )*nuknwn;
+    long int need = ( max_node+1 )*ini.nuknwn;
     if ( need>st.pef_vel_prev_len ) {
       st.pef_vel_prev.assign( need, 0. );
       st.pef_vel_prev_len = need;
@@ -3193,8 +3208,8 @@ void post_element_force_calculate( void )
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
       double *ndof = db_dbl( NODE_DOF, inod, VERSION_NORMAL );
-      for ( long int i2=0; i2<nuknwn; i2++ )
-        st.pef_vel_prev[inod*nuknwn+i2] = ndof[i2];
+      for ( long int i2=0; i2<ini.nuknwn; i2++ )
+        st.pef_vel_prev[inod*ini.nuknwn+i2] = ndof[i2];
     }
   }
 

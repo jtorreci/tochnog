@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void spring( long int element, long int name, long int element_group, 
@@ -27,6 +28,7 @@ void spring( long int element, long int name, long int element_group,
   double element_rhside[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0, inol=0, jnol=0,
     indx=0, nnol=0, swit=0, length=0, ldum=0, 
     icontrol=0, options_convection=-NO, options_mesh[MDIM];
@@ -71,10 +73,10 @@ void spring( long int element, long int name, long int element_group,
         db_error( GROUP_SPRING_STIFFNESS_NONLINEAR, element_group );
     }
 
-    if ( materi_velocity_integrated ) {
+    if ( ini.materi_velocity_integrated ) {
       options_convection = convection_apply_switch();
       db_get( OPTIONS_MESH, 0, options_mesh, ldum );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
           if ( options_convection==-YES ) {
             pri( "Error: set OPTIONS_CONVECTION to -NO in analysis with springs." );
@@ -92,33 +94,33 @@ void spring( long int element, long int name, long int element_group,
     }
 
       // geometry
-    for ( idim=0; idim<ndim; idim++ ) {
-      if      ( materi_velocity_integrated ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      if      ( ini.materi_velocity_integrated ) {
         for ( inol=0;inol<nnol; inol++ ) {
-          initial_coord[inol*ndim+idim] = 
-            coord[inol*ndim+idim];
+          initial_coord[inol*ini.ndim+idim] = 
+            coord[inol*ini.ndim+idim];
           if ( options_mesh[idim]==-FOLLOW_MATERIAL )
-            initial_coord[inol*ndim+idim] -= 
-            old_dof[inol*nuknwn+veli_indx+idim*nder];
-          old_coord[inol*ndim+idim] = 
-            initial_coord[inol*ndim+idim] + 
-            old_dof[inol*nuknwn+veli_indx+idim*nder];
-          new_coord[inol*ndim+idim] = 
-            old_coord[inol*ndim+idim] + 
-            new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+            initial_coord[inol*ini.ndim+idim] -= 
+            old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+          old_coord[inol*ini.ndim+idim] = 
+            initial_coord[inol*ini.ndim+idim] + 
+            old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+          new_coord[inol*ini.ndim+idim] = 
+            old_coord[inol*ini.ndim+idim] + 
+            new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
         }
       }
       else {
-        assert( materi_displacement );
+        assert( ini.materi_displacement );
         for ( inol=0;inol<nnol; inol++ ) {
-          initial_coord[inol*ndim+idim] = 
-            coord[inol*ndim+idim];
-          old_coord[inol*ndim+idim] = 
-            initial_coord[inol*ndim+idim] + 
-            old_dof[inol*nuknwn+dis_indx+idim*nder];
-          new_coord[inol*ndim+idim] = 
-            old_coord[inol*ndim+idim] + 
-            new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          initial_coord[inol*ini.ndim+idim] = 
+            coord[inol*ini.ndim+idim];
+          old_coord[inol*ini.ndim+idim] = 
+            initial_coord[inol*ini.ndim+idim] + 
+            old_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder];
+          new_coord[inol*ini.ndim+idim] = 
+            old_coord[inol*ini.ndim+idim] + 
+            new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
         }
       }
     }
@@ -141,27 +143,27 @@ void spring( long int element, long int name, long int element_group,
         db_error( GROUP_SPRING_DIRECTION, element_group );
       else {
         assert ( name==-SPRING2 );
-        array_subtract( &initial_coord[ndim], &initial_coord[0], group_spring_direction, ndim );
+        array_subtract( &initial_coord[ini.ndim], &initial_coord[0], group_spring_direction, ini.ndim );
       }
     }
-    if ( !array_normalize( group_spring_direction, ndim ) ) {
+    if ( !array_normalize( group_spring_direction, ini.ndim ) ) {
        pri( "Error: please specify a direction in GROUP_SPRING_DIRECTION." );
        tn::fatal(TN_EXIT_STATUS);
     }
     if ( name==-SPRING1 ) {
-      array_subtract( &old_coord[0], &initial_coord[0], work, ndim );
-      old_length = array_inproduct( work, group_spring_direction, ndim );
-      array_subtract( &new_coord[0], &initial_coord[0], work, ndim );
-      new_length = array_inproduct( work, group_spring_direction, ndim );
+      array_subtract( &old_coord[0], &initial_coord[0], work, ini.ndim );
+      old_length = array_inproduct( work, group_spring_direction, ini.ndim );
+      array_subtract( &new_coord[0], &initial_coord[0], work, ini.ndim );
+      new_length = array_inproduct( work, group_spring_direction, ini.ndim );
       initial_length = 0.;
     }
     else {
-      array_subtract( &initial_coord[ndim], &initial_coord[0], work, ndim );
-      initial_length = array_inproduct( work, group_spring_direction, ndim );
-      array_subtract( &old_coord[ndim], &old_coord[0], work, ndim );
-      old_length = array_inproduct( work, group_spring_direction, ndim );
-      array_subtract( &new_coord[ndim], &new_coord[0], work, ndim );
-      new_length = array_inproduct( work, group_spring_direction, ndim );
+      array_subtract( &initial_coord[ini.ndim], &initial_coord[0], work, ini.ndim );
+      initial_length = array_inproduct( work, group_spring_direction, ini.ndim );
+      array_subtract( &old_coord[ini.ndim], &old_coord[0], work, ini.ndim );
+      old_length = array_inproduct( work, group_spring_direction, ini.ndim );
+      array_subtract( &new_coord[ini.ndim], &new_coord[0], work, ini.ndim );
+      new_length = array_inproduct( work, group_spring_direction, ini.ndim );
     }
     incremental_length = new_length - old_length;
 
@@ -218,9 +220,9 @@ void spring( long int element, long int name, long int element_group,
       // |dir_i*dir_j| made a (1,-1) spring stiff along (1,1), and the
       // -spring1 branch wrote the right-hand side and the matrix at a
       // stale index with a negative stiffness)
-    for ( idim=0; idim<ndim; idim++ ) {
-      iuknwn = vel_indx + idim*nder;
-      ipuknwn = iuknwn/nder;
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      iuknwn = ini.vel_indx + idim*ini.nder;
+      ipuknwn = iuknwn/ini.nder;
       for ( inol=0; inol<nnol; inol++ ) {
         if ( name==-SPRING1 )
           fac = -1.;
@@ -228,30 +230,30 @@ void spring( long int element, long int name, long int element_group,
           fac = +1.;
         else
           fac = -1.;
-        indx = inol*npuknwn+ipuknwn;
+        indx = inol*ini.npuknwn+ipuknwn;
         tmp = fac*spring_force*group_spring_direction[idim];
         element_rhside[indx] += tmp;
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          juknwn = vel_indx + jdim*nder;
-          jpuknwn = juknwn/nder;
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+          juknwn = ini.vel_indx + jdim*ini.nder;
+          jpuknwn = juknwn/ini.nder;
           for ( jnol=0; jnol<nnol; jnol++ ) {
             if ( jnol==inol )
               fac = +1.;
             else
               fac = -1.;
-            indx = inol*npuknwn*nnol*npuknwn+ipuknwn*nnol*npuknwn+
-              jnol*npuknwn+jpuknwn;
+            indx = inol*ini.npuknwn*nnol*ini.npuknwn+ipuknwn*nnol*ini.npuknwn+
+              jnol*ini.npuknwn+jpuknwn;
             tmp = fac*group_spring_stiffness*dtime*
               group_spring_direction[idim]*group_spring_direction[jdim];
             element_matrix[indx] += tmp;
             if ( jnol==inol && jdim==idim )
-              element_lhside[inol*npuknwn+ipuknwn] += tmp;
+              element_lhside[inol*ini.npuknwn+ipuknwn] += tmp;
           }
         }
       }
     }
 
-    length = ndim;
+    length = ini.ndim;
     db_put( ELEMENT_SPRING_DIRECTION, element, group_spring_direction, 
       length, VERSION_NEW );
     length = 1;
@@ -259,15 +261,15 @@ void spring( long int element, long int name, long int element_group,
       length, VERSION_NEW );
 
     if ( swit ) {
-      pri( "initial_coord", initial_coord, nnol, ndim );
-      pri( "new_coord", new_coord, nnol, ndim );
-      pri( "group_spring_direction", group_spring_direction, ndim );
+      pri( "initial_coord", initial_coord, nnol, ini.ndim );
+      pri( "new_coord", new_coord, nnol, ini.ndim );
+      pri( "group_spring_direction", group_spring_direction, ini.ndim );
       pri( "old_length", old_length );
       pri( "new_length", new_length );
       pri( "incremental_length", incremental_length );
       pri( "spring_force", spring_force );
-      pri( "element_lhside", element_lhside, nnol, npuknwn );
-      pri( "element_rhside", element_rhside, nnol, npuknwn );
+      pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+      pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
     }
 
   }

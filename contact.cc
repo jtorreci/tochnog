@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 #define SLIP 1
@@ -57,6 +58,7 @@ static long int contact_geometry_get( long int itar, long int geom[],
 void parallel_contact( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int icont=0, inum=0, itar=0, idim=0, inol=0, inod=0,
     nnol=0, iside=0, nside=0, nnol_side=0, name=0, 
     max_node=0, max_element=0, swit=0, ipuknwn=0, ldum=0, 
@@ -146,15 +148,15 @@ void parallel_contact( void )
     db_get( NUMBER_ITERATIONS, 0, &iteration, ldum, VERSION_NEW );
     // B1: per-direction fixed_in_space flag (options_mesh, set by top.cc)
     long int options_mesh_contact[MDIM]={0,0,0};
-    array_set( options_mesh_contact, -FIXED_IN_SPACE, ndim );
+    array_set( options_mesh_contact, -FIXED_IN_SPACE, ini.ndim );
     db_get_if_exists( OPTIONS_MESH, 0, options_mesh_contact, ldum );
     // explicit prediction x + v*dtime: in the first iteration, and in
     // every iteration in a fixed_in_space direction without
     // displacements, where the stored node never moves (B1, C173)
     long int contact_predict[MDIM]={0,0,0};
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       contact_predict[idim] = ( iteration==1 ||
-        ( !materi_displacement &&
+        ( !ini.materi_displacement &&
           options_mesh_contact[idim]==-FIXED_IN_SPACE ) );
     // contact_heatgeneration is the legacy GNU name; contact_heat_generation
     // (manual 6.100) is the Professional name of the same factor (which part
@@ -217,24 +219,24 @@ void parallel_contact( void )
         db_get( ELEMENT, itar, el, length );
         name = el[0]; nnol = length - 1;
         if ( name!=-BAR2 && name!=-QUAD4 && name!=-TET4 && name!=-HEX8 &&
-             !( name==-TRIA3 && ndim<3 ) ) continue;
+             !( name==-TRIA3 && ini.ndim<3 ) ) continue;
         double *centroid = &contact_cache_centroid[itar*MDIM];
-        array_set( centroid, 0., ndim );
+        array_set( centroid, 0., ini.ndim );
         for ( inol=0; inol<nnol; inol++ ) {
           inod = el[1+inol];
           new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-          db_get( NODE, inod, &tar_coord[inol*ndim], ldum, VERSION_NEW );
-          for ( idim=0; idim<ndim; idim++ ) {
-            if ( materi_displacement ) tar_coord[inol*ndim+idim] +=
-              new_node_dof[dis_indx+idim*nder];
-            if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] +=
-              new_node_dof[vel_indx+idim*nder]*dtime;
-            centroid[idim] += tar_coord[inol*ndim+idim]/nnol;
+          db_get( NODE, inod, &tar_coord[inol*ini.ndim], ldum, VERSION_NEW );
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            if ( ini.materi_displacement ) tar_coord[inol*ini.ndim+idim] +=
+              new_node_dof[ini.dis_indx+idim*ini.nder];
+            if ( contact_predict[idim] ) tar_coord[inol*ini.ndim+idim] +=
+              new_node_dof[ini.vel_indx+idim*ini.nder]*dtime;
+            centroid[idim] += tar_coord[inol*ini.ndim+idim]/nnol;
           }
         }
         double radius = 0., work_c[MDIM];
         for ( inol=0; inol<nnol; inol++ ) {
-          tmp = array_distance( centroid, &tar_coord[inol*ndim], work_c, ndim );
+          tmp = array_distance( centroid, &tar_coord[inol*ini.ndim], work_c, ini.ndim );
           if ( tmp>radius ) radius = tmp;
         }
         contact_cache_radius[itar] = radius;
@@ -253,18 +255,18 @@ void parallel_contact( void )
           db_get( NODE, icont, cont_coord, ldum, VERSION_NEW );
           new_node_dof = db_dbl( NODE_DOF, icont, VERSION_NEW );
           node_rhside = db_dbl( NODE_RHSIDE, icont, VERSION_NORMAL );
-          for ( idim=0; idim<ndim; idim++ ) {
-            if ( materi_displacement ) cont_coord[idim] += 
-              new_node_dof[dis_indx+idim*nder];
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            if ( ini.materi_displacement ) cont_coord[idim] += 
+              new_node_dof[ini.dis_indx+idim*ini.nder];
               // explicit prediction
             if ( contact_predict[idim] ) cont_coord[idim] += 
-              new_node_dof[vel_indx+idim*nder]*dtime;
-            cont_vel[idim] = new_node_dof[vel_indx+idim*nder];
+              new_node_dof[ini.vel_indx+idim*ini.nder]*dtime;
+            cont_vel[idim] = new_node_dof[ini.vel_indx+idim*ini.nder];
           }
           if ( swit ) {
             pri( "node_contacter", icont );
-            pri( "cont_coord", cont_coord, ndim );
-            pri( "cont_vel", cont_vel, ndim );
+            pri( "cont_coord", cont_coord, ini.ndim );
+            pri( "cont_vel", cont_vel, ini.ndim );
           }
             // loop over target geometries and elements
           for ( inum=0; inum<=max_total; inum++ ) {
@@ -287,7 +289,7 @@ void parallel_contact( void )
                 if ( itar<contact_cache_n && contact_cache_radius[itar]>=0. ) {
                   double work_c[MDIM];
                   if ( array_distance( &contact_cache_centroid[itar*MDIM],
-                         cont_coord, work_c, ndim ) >
+                         cont_coord, work_c, ini.ndim ) >
                        CONTACT_CACHE_FACTOR*contact_cache_radius[itar] + 1.e-12 )
                     continue;
                 }
@@ -316,29 +318,29 @@ void parallel_contact( void )
                 }
                 array_move( &el[1], nodes, nnol );
                   // target coordinates and average
-                array_set( average_tar_coord, 0., ndim );
-                array_set( average_tar_vel, 0., ndim );
+                array_set( average_tar_coord, 0., ini.ndim );
+                array_set( average_tar_vel, 0., ini.ndim );
                 for ( inol=0; inol<nnol; inol++ ) {
                   inod = nodes[inol];
                   new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                  db_get( NODE, inod, &tar_coord[inol*ndim], 
+                  db_get( NODE, inod, &tar_coord[inol*ini.ndim], 
                     ldum, VERSION_NEW );
-                  for ( idim=0; idim<ndim; idim++ ) {
-                    if ( materi_displacement ) tar_coord[inol*ndim+idim] += 
-                      new_node_dof[dis_indx+idim*nder];
-                    if ( contact_predict[idim] ) tar_coord[inol*ndim+idim] += 
-                      new_node_dof[vel_indx+idim*nder]*dtime;
-                    average_tar_coord[idim] += tar_coord[inol*ndim+idim]/nnol;
-                    average_tar_vel[idim] += new_node_dof[vel_indx+idim*nder]/nnol;
+                  for ( idim=0; idim<ini.ndim; idim++ ) {
+                    if ( ini.materi_displacement ) tar_coord[inol*ini.ndim+idim] += 
+                      new_node_dof[ini.dis_indx+idim*ini.nder];
+                    if ( contact_predict[idim] ) tar_coord[inol*ini.ndim+idim] += 
+                      new_node_dof[ini.vel_indx+idim*ini.nder]*dtime;
+                    average_tar_coord[idim] += tar_coord[inol*ini.ndim+idim]/nnol;
+                    average_tar_vel[idim] += new_node_dof[ini.vel_indx+idim*ini.nder]/nnol;
                   }
                 }
                   // inside target element?
                 if ( !array_member(nodes,icont,nnol,ldum) &&
                     point_el( cont_coord, tar_coord, ddum, name, nnol ) ) {
                   if ( swit ) {
-                    pri( "tar_coord", tar_coord, nnol, ndim );
-                    pri( "average_tar_coord", average_tar_coord, ndim );
-                    pri( "average_tar_vel", average_tar_vel, ndim );
+                    pri( "tar_coord", tar_coord, nnol, ini.ndim );
+                    pri( "average_tar_coord", average_tar_coord, ini.ndim );
+                    pri( "average_tar_vel", average_tar_vel, ini.ndim );
                   }
                     // A target element needs more than one layer (manual
                     // 6.105): the Professional stops when the contacter is
@@ -499,53 +501,53 @@ void parallel_contact( void )
                     if ( number_of_side_boundary_nodes==nnol_side ) {
                       inside_target = 1;
                         // side properties
-                      array_set( average_tar_side_coord, 0., ndim );
-                      array_set( tar_side_vel, 0., ndim );
+                      array_set( average_tar_side_coord, 0., ini.ndim );
+                      array_set( tar_side_vel, 0., ini.ndim );
                       for ( inol=0; inol<nnol_side; inol++ ) {
                         inod = nodes[side_nodes[inol]];
                         new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                        db_get( NODE, inod, &tar_side_coord[inol*ndim], ldum, 
+                        db_get( NODE, inod, &tar_side_coord[inol*ini.ndim], ldum, 
                           VERSION_NEW );
-                        for ( idim=0; idim<ndim; idim++ ) {
-                          if ( materi_displacement ) 
-                            tar_side_coord[inol*ndim+idim] +=
-                            new_node_dof[dis_indx+idim*nder];
+                        for ( idim=0; idim<ini.ndim; idim++ ) {
+                          if ( ini.materi_displacement ) 
+                            tar_side_coord[inol*ini.ndim+idim] +=
+                            new_node_dof[ini.dis_indx+idim*ini.nder];
                           if ( contact_predict[idim] ) 
-                            tar_side_coord[inol*ndim+idim] +=
-                            new_node_dof[vel_indx+idim*nder]*dtime;
+                            tar_side_coord[inol*ini.ndim+idim] +=
+                            new_node_dof[ini.vel_indx+idim*ini.nder]*dtime;
                           average_tar_side_coord[idim] += 
-                            tar_side_coord[inol*ndim+idim]/nnol_side;
+                            tar_side_coord[inol*ini.ndim+idim]/nnol_side;
                           tar_side_vel[idim] += 
-                            new_node_dof[vel_indx+idim*nder] / nnol_side;
+                            new_node_dof[ini.vel_indx+idim*ini.nder] / nnol_side;
                         }
                       }
                       if ( swit ) {
                         pri( "average_tar_side_coord", 
-                          average_tar_side_coord, ndim );
-                        pri( "tar_side_vel", tar_side_vel, ndim );
+                          average_tar_side_coord, ini.ndim );
+                        pri( "tar_side_vel", tar_side_vel, ini.ndim );
                       }
                       if      ( nnol_side==1 ) {
                         weight[0] = 1.;
                       }
                       else if ( nnol_side==2 ) {
                         project_point_exactly_on_line( cont_coord, 
-                          &tar_side_coord[0*ndim], 
-                          &tar_side_coord[1*ndim], weight );
+                          &tar_side_coord[0*ini.ndim], 
+                          &tar_side_coord[1*ini.ndim], weight );
                       }
                       else if ( nnol_side==3 ) {
                         project_point_exactly_on_triangle( cont_coord, 
-                          &tar_side_coord[0*ndim], 
-                          &tar_side_coord[1*ndim], 
-                          &tar_side_coord[2*ndim], 
+                          &tar_side_coord[0*ini.ndim], 
+                          &tar_side_coord[1*ini.ndim], 
+                          &tar_side_coord[2*ini.ndim], 
                           weight );
                       }
                       else {
                         assert( nnol_side==4 );
                         project_point_exactly_on_quad( cont_coord, 
-                          &tar_side_coord[0*ndim], 
-                          &tar_side_coord[1*ndim], 
-                          &tar_side_coord[2*ndim], 
-                          &tar_side_coord[3*ndim], 
+                          &tar_side_coord[0*ini.ndim], 
+                          &tar_side_coord[1*ini.ndim], 
+                          &tar_side_coord[2*ini.ndim], 
+                          &tar_side_coord[3*ini.ndim], 
                           weight );
                       }
                         // normal
@@ -553,48 +555,48 @@ void parallel_contact( void )
                         normal_dir[0] = -1.;
                       }
                       else if ( nnol_side==2 ) {
-                        array_subtract( &tar_side_coord[1*ndim], 
-                          &tar_side_coord[0*ndim], vec1, ndim );
+                        array_subtract( &tar_side_coord[1*ini.ndim], 
+                          &tar_side_coord[0*ini.ndim], vec1, ini.ndim );
                         normal_dir[0] = -vec1[1];
                         normal_dir[1] = +vec1[0];
                       }
                       else if ( nnol_side==3 ) {
-                        array_subtract( &tar_side_coord[1*ndim], 
-                          &tar_side_coord[0*ndim], vec1, ndim );
-                        array_subtract( &tar_side_coord[2*ndim], 
-                          &tar_side_coord[0*ndim], vec2, ndim );
+                        array_subtract( &tar_side_coord[1*ini.ndim], 
+                          &tar_side_coord[0*ini.ndim], vec1, ini.ndim );
+                        array_subtract( &tar_side_coord[2*ini.ndim], 
+                          &tar_side_coord[0*ini.ndim], vec2, ini.ndim );
                         array_outproduct_3D( vec1, vec2, normal_dir );
                       }
                       else {
                         assert( nnol_side==4 );
-                        array_subtract( &tar_side_coord[1*ndim], 
-                          &tar_side_coord[0*ndim], vec1, ndim );
-                        array_subtract( &tar_side_coord[2*ndim], 
-                          &tar_side_coord[0*ndim], vec2, ndim );
+                        array_subtract( &tar_side_coord[1*ini.ndim], 
+                          &tar_side_coord[0*ini.ndim], vec1, ini.ndim );
+                        array_subtract( &tar_side_coord[2*ini.ndim], 
+                          &tar_side_coord[0*ini.ndim], vec2, ini.ndim );
                         array_outproduct_3D( vec1, vec2, normal_dir );
                       }
                         // check if normal is outward
                       array_subtract( average_tar_side_coord, 
-                        average_tar_coord, vec1, ndim );
-                      tmp = array_inproduct( vec1, normal_dir, ndim );
+                        average_tar_coord, vec1, ini.ndim );
+                      tmp = array_inproduct( vec1, normal_dir, ini.ndim );
                       if ( tmp<0. ) 
-                        array_multiply( normal_dir, normal_dir, -1., ndim );
-                      array_normalize( normal_dir, ndim );
+                        array_multiply( normal_dir, normal_dir, -1., ini.ndim );
+                      array_normalize( normal_dir, ini.ndim );
                         // penetration
-                      array_set( penetration_coord, 0., ndim );
+                      array_set( penetration_coord, 0., ini.ndim );
                       for ( inol=0; inol<nnol_side; inol++ ) {
-                        for ( idim=0; idim<ndim; idim++ ) {
+                        for ( idim=0; idim<ini.ndim; idim++ ) {
                           penetration_coord[idim] += weight[inol] *
-                            tar_side_coord[inol*ndim+idim];
+                            tar_side_coord[inol*ini.ndim+idim];
                         }
                       }
-                      array_subtract( cont_coord, penetration_coord, vec1, ndim );
-                      penetration = array_inproduct( vec1, normal_dir, ndim );
+                      array_subtract( cont_coord, penetration_coord, vec1, ini.ndim );
+                      penetration = array_inproduct( vec1, normal_dir, ini.ndim );
                       if ( swit ) {
-                        pri( "normal", normal_dir, ndim );
-                        pri( "penetration_coord", penetration_coord, ndim );
-                        pri( "penetration vector", vec1, ndim );
-                        pri( "penetration normal", normal_dir, ndim );
+                        pri( "normal", normal_dir, ini.ndim );
+                        pri( "penetration_coord", penetration_coord, ini.ndim );
+                        pri( "penetration vector", vec1, ini.ndim );
+                        pri( "penetration normal", normal_dir, ini.ndim );
                         pri( "penetration", penetration );
                       }
                     }
@@ -615,7 +617,7 @@ void parallel_contact( void )
                   PROJECT_ON_EDGE, VERSION_NEW, cont_coord );
                 if ( inside_target ) {
                   if ( contact_geometry_switch==-YES ) {
-                    array_multiply( normal_dir, normal_dir, -1., ndim );
+                    array_multiply( normal_dir, normal_dir, -1., ini.ndim );
                     penetration = -penetration;
                   }
                   if ( penetration<0. )
@@ -623,7 +625,7 @@ void parallel_contact( void )
                   else
                     inside_target = 0;            
                   if ( swit ) {
-                    pri( "normal", normal_dir, ndim );
+                    pri( "normal", normal_dir, ini.ndim );
                     pri( "penetration", penetration );
                     pri( "inside_target", inside_target );
                   }
@@ -632,23 +634,23 @@ void parallel_contact( void )
               if ( inside_target ) {
                 if ( use_element_target ) {
                   fac = 2.;
-                  if ( groundflow_pressure ) {
+                  if ( ini.groundflow_pressure ) {
                     new_node_dof = db_dbl( NODE_DOF, icont, VERSION_NEW );
-                    pres = -new_node_dof[pres_indx];
+                    pres = -new_node_dof[ini.pres_indx];
                     for ( inol=0; inol<nnol_side; inol++ ) {
                       inod = nodes[side_nodes[inol]];
                       new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                      pres += weight[inol] * new_node_dof[pres_indx];
+                      pres += weight[inol] * new_node_dof[ini.pres_indx];
                     } 
                     pressure_force = pressure_penalty * pres;
                   }
-                  if ( condif_temperature ) {
+                  if ( ini.condif_temperature ) {
                     new_node_dof = db_dbl( NODE_DOF, icont, VERSION_NEW );
-                    temp = -new_node_dof[temp_indx];
+                    temp = -new_node_dof[ini.temp_indx];
                     for ( inol=0; inol<nnol_side; inol++ ) {
                       inod = nodes[side_nodes[inol]];
                       new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-                      temp += weight[inol] * new_node_dof[temp_indx];
+                      temp += weight[inol] * new_node_dof[ini.temp_indx];
                     } 
                     temperature_force = temperature_penalty * temp;
                   }
@@ -656,20 +658,20 @@ void parallel_contact( void )
                 else {
                   assert( use_contact_geometry );
                   fac = 1.;
-                  array_set( tar_side_vel, 0., ndim );
+                  array_set( tar_side_vel, 0., ini.ndim );
                 }
                   // slip direction
-                array_subtract( tar_side_vel, cont_vel, slip_dir, ndim );
-                tmp = array_inproduct( normal_dir, slip_dir, ndim );
-                array_multiply( normal_dir, vec1, tmp, ndim );
-                array_subtract( slip_dir, vec1, slip_dir, ndim );
-                slip_size = array_size( slip_dir, ndim );
-                array_normalize( slip_dir, ndim );
+                array_subtract( tar_side_vel, cont_vel, slip_dir, ini.ndim );
+                tmp = array_inproduct( normal_dir, slip_dir, ini.ndim );
+                array_multiply( normal_dir, vec1, tmp, ini.ndim );
+                array_subtract( slip_dir, vec1, slip_dir, ini.ndim );
+                slip_size = array_size( slip_dir, ini.ndim );
+                array_normalize( slip_dir, ini.ndim );
                   // penetration force
                 normal_force = velocity_penalty * scalar_dabs(penetration);
                   // slip force
-                for ( idim=0; idim<ndim; idim++ ) {
-                  ipuknwn = vel_indx/nder + idim;
+                for ( idim=0; idim<ini.ndim; idim++ ) {
+                  ipuknwn = ini.vel_indx/ini.nder + idim;
                   node_force[idim] = node_rhside[ipuknwn] * slip_dir[idim];
                 }
                 // friction limit: simple mu*Fn or plastic Mohr-Coulomb
@@ -680,7 +682,7 @@ void parallel_contact( void )
                   if ( friction_limit < 0. ) friction_limit = 0.;
                 }
                 if ( contact_stick==-NO || 
-                    array_size(node_force,ndim)>=0.5*friction_limit ) {
+                    array_size(node_force,ini.ndim)>=0.5*friction_limit ) {
                   status = SLIP;
                   friction_force = friction_limit;
                   friction_energy = contact_heat_generation * friction_force * slip_size;
@@ -692,8 +694,8 @@ void parallel_contact( void )
                 }
                 if ( swit ) {
                   pri( "normal_force", normal_force );
-                  pri( "slip_dir", slip_dir, ndim );
-                  pri( "node_force", node_force, ndim );
+                  pri( "slip_dir", slip_dir, ini.ndim );
+                  pri( "node_force", node_force, ini.ndim );
                   if ( status==STICK ) pri( "status is STICK" );
                   else pri( "status is SLIP" );
                   pri( "friction_force", friction_force );
@@ -704,13 +706,13 @@ void parallel_contact( void )
                   // contacter contributions
                 node_lhside = db_dbl( NODE_LHSIDE, icont, VERSION_NORMAL );
                 node_rhside = db_dbl( NODE_RHSIDE, icont, VERSION_NORMAL );
-                if ( groundflow_pressure ) {
-                  ipuknwn = pres_indx/nder;
+                if ( ini.groundflow_pressure ) {
+                  ipuknwn = ini.pres_indx/ini.nder;
                   node_lhside[ipuknwn] += pressure_penalty * fac;
                   node_rhside[ipuknwn] += pressure_force;
                 }
-                if ( condif_temperature ) {
-                  ipuknwn = temp_indx/nder;
+                if ( ini.condif_temperature ) {
+                  ipuknwn = ini.temp_indx/ini.nder;
                   node_lhside[ipuknwn] += temperature_penalty * fac;
                   node_rhside[ipuknwn] += temperature_force;
                   if ( use_contact_geometry ) 
@@ -718,8 +720,8 @@ void parallel_contact( void )
                   else 
                     node_rhside[ipuknwn] += 0.5 * friction_energy;
                 }
-                for ( idim=0; idim<ndim; idim++ ) {
-                  ipuknwn = vel_indx/nder + idim;
+                for ( idim=0; idim<ini.ndim; idim++ ) {
+                  ipuknwn = ini.vel_indx/ini.nder + idim;
                     // normal force on contacter
                   node_lhside[ipuknwn] += velocity_penalty *  contact_relaxation *
                     scalar_dabs(normal_dir[idim]) * dtime * fac;
@@ -737,8 +739,8 @@ void parallel_contact( void )
                 }
                 if ( swit ) {
                   pri( "cont_inod", icont );
-                  pri( "node_lhside", node_lhside, npuknwn );
-                  pri( "node_rhside", node_rhside, npuknwn );
+                  pri( "node_lhside", node_lhside, ini.npuknwn );
+                  pri( "node_rhside", node_rhside, ini.npuknwn );
                 }
                   // target contributions
                 if ( use_element_target ) {
@@ -747,19 +749,19 @@ void parallel_contact( void )
                     inod = nodes[side_nodes[inol]];
                     node_lhside = db_dbl( NODE_LHSIDE, inod, VERSION_NORMAL );
                     node_rhside = db_dbl( NODE_RHSIDE, inod, VERSION_NORMAL );
-                    if ( groundflow_pressure ) {
-                      ipuknwn = pres_indx/nder;
+                    if ( ini.groundflow_pressure ) {
+                      ipuknwn = ini.pres_indx/ini.nder;
                       node_lhside[ipuknwn] += pressure_penalty * weight[inol] * fac;
                       node_rhside[ipuknwn] -= pressure_force * weight[inol];
                     }
-                    if ( condif_temperature ) {
-                      ipuknwn = temp_indx/nder;
+                    if ( ini.condif_temperature ) {
+                      ipuknwn = ini.temp_indx/ini.nder;
                       node_lhside[ipuknwn] += temperature_penalty * weight[inol] * fac;
                       node_rhside[ipuknwn] -= ( temperature_force +
                         0.5 * friction_energy ) * weight[inol];
                     }
-                    for ( idim=0; idim<ndim; idim++ ) {
-                      ipuknwn = vel_indx/nder + idim;
+                    for ( idim=0; idim<ini.ndim; idim++ ) {
+                      ipuknwn = ini.vel_indx/ini.nder + idim;
                         // normal force on target
                       node_lhside[ipuknwn] +=  contact_relaxation *
                         velocity_penalty * weight[inol] * 
@@ -782,8 +784,8 @@ void parallel_contact( void )
                     }
                     if ( swit ) {
                       pri( "tar_inod", inod );
-                      pri( "node_lhside", node_lhside, npuknwn );
-                      pri( "node_rhside", node_rhside, npuknwn );
+                      pri( "node_lhside", node_lhside, ini.npuknwn );
+                      pri( "node_rhside", node_rhside, ini.npuknwn );
                     }
                   }
                   parallel_sys_unlock();

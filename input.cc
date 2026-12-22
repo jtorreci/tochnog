@@ -106,6 +106,7 @@ static void input_mrange_check( long int length )
 void input( )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().input;
   auto &using_define = st.using_define;
   auto &idefine = st.idefine;
@@ -168,37 +169,37 @@ void input( )
   array_set( dof_amount, 0, MUKNWN );
 
   ofstream out( "tn.log", ios::app );
-  out << "\n\nCalculation with data file " << data_file << " starts.";
+  out << "\n\nCalculation with data file " << ini.data_file << " starts.";
   out.close();
 
-  if ( freopen( data_file, "r", stdin ) == NULL ) {
-    pri( "\nError: cannot open ", data_file );
+  if ( freopen( ini.data_file, "r", stdin ) == NULL ) {
+    pri( "\nError: cannot open ", ini.data_file );
     tn::fatal(TN_EXIT_STATUS);
   }
 
     /* read initialization part */
   strcpy(str,"");
   while( strcmp(str,"end_initia") ) {
-    npuknwn += n; 
-    nuknwn = npuknwn*nder;
-    if ( npuknwn>MPUKNWN ) {
+    ini.npuknwn += n; 
+    ini.nuknwn = ini.npuknwn*ini.nder;
+    if ( ini.npuknwn>MPUKNWN ) {
       pri( "\nError: MPUKNWN too small. Increase it in tochnog.h and recompile.\n" );
       tn::fatal(TN_EXIT_STATUS);
     }
-    if ( nuknwn>MUKNWN ) {
+    if ( ini.nuknwn>MUKNWN ) {
       pri( "\nError: MUKNWN too small. Increase it in tochnog.h and recompile.\n" );
       tn::fatal(TN_EXIT_STATUS);
     }
-    if ( nprinc>MPRINC ) {
+    if ( ini.nprinc>MPRINC ) {
       pri( "\nError: MPRINC too small. Increase it in tochnog.h and recompile.\n" );
       tn::fatal(TN_EXIT_STATUS);
     }
-    unknown_indx += n * nder;
+    unknown_indx += n * ini.nder;
     if ( !input_word( cin, str, 0 ) ) {
       pri( "\nError in initialization part." );
       tn::fatal(TN_EXIT_STATUS);
     }
-    input_skip_comment( str ); if ( echo ) tn::out() << str << " ";
+    input_skip_comment( str ); if ( ini.echo ) tn::out() << str << " ";
     // Professional 2026 manual names of initialization records (4.14,
     // 4.28): normalised to the GNU name before it is stored, so every
     // check on the GNU name keeps working
@@ -211,7 +212,7 @@ void input( )
       pri( "\nError in initialization part. DATA_ITEM_SIZE too small." );
       tn::fatal(TN_EXIT_STATUS);
     }
-    strcpy(initialization_names[ninitia-1],str);
+    strcpy(ini.initialization_names[ninitia-1],str);
     n = 0;
     if      ( !strcmp(str,"echo") ) {
       if ( ninitia!=1 ) {
@@ -224,7 +225,7 @@ void input( )
       }
       input_skip_comment( str_tmp );
       if ( !strcmp(str_tmp,"-yes") ) {
-        echo = 1;
+        ini.echo = 1;
         initialization_values[ninitia-1] = -YES;
         tn::out() << "echo -yes";
       }
@@ -241,13 +242,13 @@ void input( )
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( !(cin >> ndim) ) {
+      if ( !(cin >> ini.ndim) ) {
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( echo ) tn::out() << ndim;
-      initialization_values[ninitia-1] = ndim;
-      if ( ndim<=0 || ndim>MDIM ) {
+      if ( ini.echo ) tn::out() << ini.ndim;
+      initialization_values[ninitia-1] = ini.ndim;
+      if ( ini.ndim<=0 || ini.ndim>MDIM ) {
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
@@ -257,57 +258,57 @@ void input( )
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      derivatives = 1;
-      nder = 1 + ndim + 1;
+      ini.derivatives = 1;
+      ini.nder = 1 + ini.ndim + 1;
     }
     else if ( !strcmp(str,"beam_rotation") ) {
-      beam_rotation = 1;
-      rot_indx = unknown_indx;
-      if ( ndim==2 ) {
+      ini.beam_rotation = 1;
+      ini.rot_indx = unknown_indx;
+      if ( ini.ndim==2 ) {
         n = 1;
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
       else {
         n = 3;
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
-      array_set( &dof_type[rot_indx], -BEAM_ROTATION, n*nder );
+      array_set( &dof_type[ini.rot_indx], -BEAM_ROTATION, n*ini.nder );
       for ( idim=0; idim<n; idim++ ) {
-        array_set( &dof_principal[rot_indx+idim*nder], nprinc, nder );
-        nprinc += 1;
+        array_set( &dof_principal[ini.rot_indx+idim*ini.nder], ini.nprinc, ini.nder );
+        ini.nprinc += 1;
       }
     }
     else if ( !strcmp(str,"condif_temperature") ) {
-      condif_temperature = 1;
-      temp_indx = unknown_indx;
+      ini.condif_temperature = 1;
+      ini.temp_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[temp_indx], -CONDIF_TEMPERATURE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
-      array_set( &dof_principal[temp_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.temp_indx], -CONDIF_TEMPERATURE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
+      array_set( &dof_principal[ini.temp_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }
     else if ( !strcmp(str,"groundflow_pressure") ) {
-      groundflow_pressure = 1;
-      pres_indx = unknown_indx;
+      ini.groundflow_pressure = 1;
+      ini.pres_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[pres_indx], -GROUNDFLOW_PRESSURE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
-      array_set( &dof_principal[pres_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.pres_indx], -GROUNDFLOW_PRESSURE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
+      array_set( &dof_principal[ini.pres_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }
     else if ( !strcmp(str,"groundflow_velocity") ) {
-      groundflow_velocity = 1;
-      gvel_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[gvel_indx], -GROUNDFLOW_VELOCITY, n*nder );
-      array_set( &dof_scal_vec_mat[gvel_indx], -VECTOR, n*nder );
+      ini.groundflow_velocity = 1;
+      ini.gvel_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.gvel_indx], -GROUNDFLOW_VELOCITY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[ini.gvel_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"groundflow_saturation") ) {
-      groundflow_saturation = 1;
-      gsat_indx = unknown_indx;
+      ini.groundflow_saturation = 1;
+      ini.gsat_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[gsat_indx], -GROUNDFLOW_SATURATION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.gsat_indx], -GROUNDFLOW_SATURATION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"groundflow_pressure_gradient") ) {
       // manual Professional 4.7: the gradient of the hydraulic pressure
@@ -315,47 +316,47 @@ void input( )
       // pres_gradx..). The groundflow element (groundfl.cc) computes the
       // pressure gradient at the integration points; the dof is filled
       // there by recovery when declared.
-      groundflow_pressure_gradient = 1;
-      pres_grad_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[pres_grad_indx], -GROUNDFLOW_PRESSURE_GRADIENT,
-        n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      ini.groundflow_pressure_gradient = 1;
+      ini.pres_grad_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.pres_grad_indx], -GROUNDFLOW_PRESSURE_GRADIENT,
+        n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_damage") ) {
-      materi_damage = 1;
-      dam_indx = unknown_indx;
+      ini.materi_damage = 1;
+      ini.dam_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[dam_indx], -MATERI_DAMAGE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.dam_indx], -MATERI_DAMAGE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_density") ) {
-      materi_density = 1;
-      dens_indx = unknown_indx;
+      ini.materi_density = 1;
+      ini.dens_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[dens_indx], -MATERI_DENSITY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.dens_indx], -MATERI_DENSITY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_diffusion") ) {
-      materi_diffusion = 1;
-      diff_indx = unknown_indx;
+      ini.materi_diffusion = 1;
+      ini.diff_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[diff_indx], -MATERI_DIFFUSION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.diff_indx], -MATERI_DIFFUSION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }             
     else if ( !strcmp(str,"materi_displacement") ) {
-      materi_displacement = 1;
-      dis_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[dis_indx], -MATERI_DISPLACEMENT, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      ini.materi_displacement = 1;
+      ini.dis_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.dis_indx], -MATERI_DISPLACEMENT, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_displacement_relative") ) {
-      materi_displacement_relative = 1;
-      dis_rel_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[dis_rel_indx], -MATERI_DISPLACEMENT_RELATIVE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      ini.materi_displacement_relative = 1;
+      ini.dis_rel_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.dis_rel_indx], -MATERI_DISPLACEMENT_RELATIVE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_history_variables") ||
               !strcmp(str,"materi_plasti_diprisco_history") ||
@@ -365,7 +366,7 @@ void input( )
       // all these names share the one hisv dof block: a second history
       // declaration would overwrite hisv_indx, so the bonded-soil Cam clay
       // history (manual Professional 4.21) is exclusive
-      if ( hisv_indx>=0 && ( materi_plasti_gencam_bonded_history ||
+      if ( ini.hisv_indx>=0 && ( ini.materi_plasti_gencam_bonded_history ||
            !strcmp(str,"materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history") ) ) {
         pri( "\nError: materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history"
              " cannot be combined with another history initialisation"
@@ -385,25 +386,25 @@ void input( )
       // It uses the same shared hisv dof mechanism but with the hyhis
       // basename so target/print names match the Professional.
       if ( !strcmp(str,"materi_plasti_diprisco_history") )
-        materi_plasti_diprisco_history = 1;
+        ini.materi_plasti_diprisco_history = 1;
       if ( !strcmp(str,"materi_plasti_hypo_history") )
-        materi_plasti_hypo_history = 1;
+        ini.materi_plasti_hypo_history = 1;
       if ( !strcmp(str,"materi_plasti_camclay_history") )
-        materi_plasti_camclay_history = 1;
+        ini.materi_plasti_camclay_history = 1;
       if ( !strcmp(str,"materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history") ) {
         // manual Professional 4.21: two fixed history variables of the
         // bonded-soil Cam clay, gencamhis0 = p_s and gencamhis1 = p_m
-        materi_plasti_gencam_bonded_history = 1;
-        materi_history_variables = 2;
-        if ( echo ) tn::out() << materi_history_variables;
-        initialization_values[ninitia-1] = materi_history_variables;
-        hisv_indx = unknown_indx;
-        n = materi_history_variables;
-        array_set( &dof_type[hisv_indx], -MATERI_PLASTI_GENCAM_BONDED_HISTORY,
-          materi_history_variables*nder );
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        ini.materi_plasti_gencam_bonded_history = 1;
+        ini.materi_history_variables = 2;
+        if ( ini.echo ) tn::out() << ini.materi_history_variables;
+        initialization_values[ninitia-1] = ini.materi_history_variables;
+        ini.hisv_indx = unknown_indx;
+        n = ini.materi_history_variables;
+        array_set( &dof_type[ini.hisv_indx], -MATERI_PLASTI_GENCAM_BONDED_HISTORY,
+          ini.materi_history_variables*ini.nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
-      else if ( materi_plasti_camclay_history ) {
+      else if ( ini.materi_plasti_camclay_history ) {
         // materi_plasti_camclay_history (manual Professional 4.16): the
         // history variables e0 (void ratio) and p0 (preconsolidation
         // pressure) of the camclay model are added to the node_dof
@@ -411,123 +412,123 @@ void input( )
         // variables; no number follows the keyword. The camclay law
         // (plasti.cc/stress.cc) reads them through the shared hisv
         // mechanism (hisv_indx = this dof, like the hypo hyhis dofs).
-        materi_plasti_camclay_history = 1;
-        materi_history_variables = 2;
-        if ( echo ) tn::out() << materi_history_variables;
-        initialization_values[ninitia-1] = materi_history_variables;
-        hisv_indx = unknown_indx;
-        n = materi_history_variables;
-        array_set( &dof_type[hisv_indx], -MATERI_PLASTI_CAMCLAY_HISTORY,
-          materi_history_variables*nder );
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        ini.materi_plasti_camclay_history = 1;
+        ini.materi_history_variables = 2;
+        if ( ini.echo ) tn::out() << ini.materi_history_variables;
+        initialization_values[ninitia-1] = ini.materi_history_variables;
+        ini.hisv_indx = unknown_indx;
+        n = ini.materi_history_variables;
+        array_set( &dof_type[ini.hisv_indx], -MATERI_PLASTI_CAMCLAY_HISTORY,
+          ini.materi_history_variables*ini.nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
-      else if ( materi_plasti_hypo_history ) {
+      else if ( ini.materi_plasti_hypo_history ) {
         // fixed 8 history variables, no number follows the keyword
-        materi_history_variables = 8;
-        if ( echo ) tn::out() << materi_history_variables;
-        initialization_values[ninitia-1] = materi_history_variables;
-        hisv_indx = unknown_indx;
-        n = materi_history_variables;
-        array_set( &dof_type[hisv_indx], -MATERI_PLASTI_HYPO_HISTORY,
-          materi_history_variables*nder );
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        ini.materi_history_variables = 8;
+        if ( ini.echo ) tn::out() << ini.materi_history_variables;
+        initialization_values[ninitia-1] = ini.materi_history_variables;
+        ini.hisv_indx = unknown_indx;
+        n = ini.materi_history_variables;
+        array_set( &dof_type[ini.hisv_indx], -MATERI_PLASTI_HYPO_HISTORY,
+          ini.materi_history_variables*ini.nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
       else {
-        if ( !(cin >> materi_history_variables) ) {
+        if ( !(cin >> ini.materi_history_variables) ) {
           pri( "\nError in initialization part." );
           tn::fatal(TN_EXIT_STATUS);
         }
-        assert( materi_history_variables>0 );
-        if ( echo ) tn::out() << materi_history_variables;
-        initialization_values[ninitia-1] = materi_history_variables;
-        hisv_indx = unknown_indx;
-        n = materi_history_variables;
-        array_set( &dof_type[hisv_indx], -MATERI_HISTORY_VARIABLES,
-          materi_history_variables*nder );
-        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+        assert( ini.materi_history_variables>0 );
+        if ( ini.echo ) tn::out() << ini.materi_history_variables;
+        initialization_values[ninitia-1] = ini.materi_history_variables;
+        ini.hisv_indx = unknown_indx;
+        n = ini.materi_history_variables;
+        array_set( &dof_type[ini.hisv_indx], -MATERI_HISTORY_VARIABLES,
+          ini.materi_history_variables*ini.nder );
+        array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
       }
     }
     else if ( !strcmp(str,"materi_plasti_kappa_shear") ) {
       // manual Professional 4.25: the size of the shear part of the
       // plastic strain kappa_shear is added to the node_dof records.
-      materi_plasti_kappa_shear = 1;
-      kapsh_indx = unknown_indx;
+      ini.materi_plasti_kappa_shear = 1;
+      ini.kapsh_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[kapsh_indx], -MATERI_PLASTI_KAPPA_SHEAR, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.kapsh_indx], -MATERI_PLASTI_KAPPA_SHEAR, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_maxwell_stress") ) {
-      if ( !(cin >> materi_maxwell_stress) ) {
+      if ( !(cin >> ini.materi_maxwell_stress) ) {
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      assert( materi_maxwell_stress>0 );
-      assert( materi_maxwell_stress<MMAXWELL );
-      if ( echo ) tn::out() << materi_maxwell_stress;
-      initialization_values[ninitia-1] = materi_maxwell_stress;
-      mstres_indx = unknown_indx;
-      n = 6 * materi_maxwell_stress;
-      array_set( &dof_type[mstres_indx], -MATERI_MAXWELL_STRESS, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      assert( ini.materi_maxwell_stress>0 );
+      assert( ini.materi_maxwell_stress<MMAXWELL );
+      if ( ini.echo ) tn::out() << ini.materi_maxwell_stress;
+      initialization_values[ninitia-1] = ini.materi_maxwell_stress;
+      ini.mstres_indx = unknown_indx;
+      n = 6 * ini.materi_maxwell_stress;
+      array_set( &dof_type[ini.mstres_indx], -MATERI_MAXWELL_STRESS, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_f") ) {
-      materi_plasti_f = 1;
-      f_indx = unknown_indx;
+      ini.materi_plasti_f = 1;
+      ini.f_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[f_indx], -MATERI_PLASTI_F, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.f_indx], -MATERI_PLASTI_F, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_f_nonlocal") ) {
-      materi_plasti_f_nonlocal = 1;
-      fn_indx = unknown_indx;
+      ini.materi_plasti_f_nonlocal = 1;
+      ini.fn_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[fn_indx], -MATERI_PLASTI_F_NONLOCAL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.fn_indx], -MATERI_PLASTI_F_NONLOCAL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_intergranular") ) {
-      materi_strain_intergranular = 1;
-      epi_indx = unknown_indx;
+      ini.materi_strain_intergranular = 1;
+      ini.epi_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[epi_indx], 
-        -MATERI_STRAIN_INTERGRANULAR, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.epi_indx], 
+        -MATERI_STRAIN_INTERGRANULAR, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_c") ) {
       // ISA back strain c: six symmetric components (hypo.c ISA)
-      materi_strain_isa_c = 1;
-      isac_indx = unknown_indx;
+      ini.materi_strain_isa_c = 1;
+      ini.isac_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_C, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_C, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_isa_eacc") ) {
       // ISA accumulated strain eacc (hypo.c ISA)
-      materi_strain_isa_eacc = 1;
-      isaeacc_indx = unknown_indx;
+      ini.materi_strain_isa_eacc = 1;
+      ini.isaeacc_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_EACC, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[unknown_indx], -MATERI_STRAIN_ISA_EACC, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_incremental_substeps") ) {
-      materi_plasti_incremental_substeps = 1;
-      substeps_indx = unknown_indx;
+      ini.materi_plasti_incremental_substeps = 1;
+      ini.substeps_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[substeps_indx], -MATERI_PLASTI_INCREMENTAL_SUBSTEPS, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.substeps_indx], -MATERI_PLASTI_INCREMENTAL_SUBSTEPS, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_kappa") ) {
-      materi_plasti_kappa = 1;
-      kap_indx = unknown_indx;
+      ini.materi_plasti_kappa = 1;
+      ini.kap_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[kap_indx], -MATERI_PLASTI_KAPPA, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.kap_indx], -MATERI_PLASTI_KAPPA, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_cap1_history") ) {
-      materi_plasti_cap1_history = 1;
-      cap1_indx = unknown_indx;
+      ini.materi_plasti_cap1_history = 1;
+      ini.cap1_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[cap1_indx], -MATERI_PLASTI_CAP1_HISTORY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.cap1_indx], -MATERI_PLASTI_CAP1_HISTORY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_hardsoil_history") ) {
       // manual Professional 4.22: the history variable abs(p) (maximum
@@ -537,61 +538,61 @@ void input( )
       // its own consumer). The loading/unloading switch of
       // group_materi_elasti_hardsoil (E50 vs Eur) reads this dof
       // (old_unknowns[hshis_indx]).
-      materi_plasti_hardsoil_history = 1;
-      hshis_indx = unknown_indx;
+      ini.materi_plasti_hardsoil_history = 1;
+      ini.hshis_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[hshis_indx], -MATERI_PLASTI_HARDSOIL_HISTORY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.hshis_indx], -MATERI_PLASTI_HARDSOIL_HISTORY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_rho") ) {
-      materi_plasti_rho = 1;
-      rho_indx = unknown_indx;
+      ini.materi_plasti_rho = 1;
+      ini.rho_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[rho_indx], -MATERI_PLASTI_RHO, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.rho_indx], -MATERI_PLASTI_RHO, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_softvar_local") ) {
-      materi_plasti_softvar_local = 1;
-      svloc_indx = unknown_indx;
+      ini.materi_plasti_softvar_local = 1;
+      ini.svloc_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[svloc_indx], -MATERI_PLASTI_SOFTVAR_LOCAL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.svloc_indx], -MATERI_PLASTI_SOFTVAR_LOCAL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_softvar_nonlocal") ) {
-      materi_plasti_softvar_nonlocal = 1;
-      svnonloc_indx = unknown_indx;
+      ini.materi_plasti_softvar_nonlocal = 1;
+      ini.svnonloc_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[svnonloc_indx], -MATERI_PLASTI_SOFTVAR_NONLOCAL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.svnonloc_indx], -MATERI_PLASTI_SOFTVAR_NONLOCAL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_plasti_phimob") ) {
       // F5 T3 C3: mobilized friction angle (manual Professional 4.26)
-      materi_plasti_phimob = 1;
-      phimob_indx = unknown_indx;
+      ini.materi_plasti_phimob = 1;
+      ini.phimob_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[phimob_indx], -MATERI_PLASTI_PHIMOB, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.phimob_indx], -MATERI_PLASTI_PHIMOB, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strainenergy") ) {
-      materi_strainenergy = 1;
-      ener_indx = unknown_indx;
+      ini.materi_strainenergy = 1;
+      ini.ener_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[ener_indx], -MATERI_STRAINENERGY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.ener_indx], -MATERI_STRAINENERGY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_elasti") ) {
-      materi_strain_elasti = 1;
-      epe_indx = unknown_indx;
+      ini.materi_strain_elasti = 1;
+      ini.epe_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[epe_indx], -MATERI_STRAIN_ELASTI, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.epe_indx], -MATERI_STRAIN_ELASTI, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti") ) {
-      materi_strain_plasti = 1;
-      epp_indx = unknown_indx;
+      ini.materi_strain_plasti = 1;
+      ini.epp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[epp_indx], -MATERI_STRAIN_PLASTI, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.epp_indx], -MATERI_STRAIN_PLASTI, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_hardsoil") ) {
       // manual Professional 4.40: the plastic strain specifically for
@@ -599,146 +600,146 @@ void input( )
       // 6-component layout as materi_strain_plasti, dedicated dof).
       // Filled like materi_strain_plasti: the dof integrates the
       // plastic strain increment (RHS in materi.cc).
-      materi_strain_plasti_hardsoil = 1;
-      hsepp_indx = unknown_indx;
+      ini.materi_strain_plasti_hardsoil = 1;
+      ini.hsepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[hsepp_indx], -MATERI_STRAIN_PLASTI_HARDSOIL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.hsepp_indx], -MATERI_STRAIN_PLASTI_HARDSOIL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_cap") ) {
       // manual Professional 4.35: the plastic strain specifically for
       // cap models, added to the node_dof records. Same mechanism as
       // materi_strain_plasti_hardsoil: dedicated dof, filled with the
       // plastic strain increment (RHS in materi.cc, consolidated block).
-      materi_strain_plasti_cap = 1;
-      capepp_indx = unknown_indx;
+      ini.materi_strain_plasti_cap = 1;
+      ini.capepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[capepp_indx], -MATERI_STRAIN_PLASTI_CAP, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.capepp_indx], -MATERI_STRAIN_PLASTI_CAP, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_compression") ) {
       // manual Professional 4.36: idem for the compression model.
-      materi_strain_plasti_compression = 1;
-      cepp_indx = unknown_indx;
+      ini.materi_strain_plasti_compression = 1;
+      ini.cepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[cepp_indx], -MATERI_STRAIN_PLASTI_COMPRESSION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.cepp_indx], -MATERI_STRAIN_PLASTI_COMPRESSION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_diprisco") ) {
       // manual Professional 4.37: idem for the di Prisco model.
-      materi_strain_plasti_diprisco = 1;
-      depp_indx = unknown_indx;
+      ini.materi_strain_plasti_diprisco = 1;
+      ini.depp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[depp_indx], -MATERI_STRAIN_PLASTI_DIPRISCO, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.depp_indx], -MATERI_STRAIN_PLASTI_DIPRISCO, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_druckprag") ) {
       // manual Professional 4.39: idem for the drucker-prager model.
-      materi_strain_plasti_druckprag = 1;
-      dpepp_indx = unknown_indx;
+      ini.materi_strain_plasti_druckprag = 1;
+      ini.dpepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[dpepp_indx], -MATERI_STRAIN_PLASTI_DRUCKPRAG, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.dpepp_indx], -MATERI_STRAIN_PLASTI_DRUCKPRAG, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_generalised_non_associate_cam_clay_for_bonded_soils") ) {
       // manual Professional 4.38: idem for the bonded-soil Cam clay model
-      materi_strain_plasti_gencam_bonded = 1;
-      gencamepp_indx = unknown_indx;
+      ini.materi_strain_plasti_gencam_bonded = 1;
+      ini.gencamepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[gencamepp_indx], -MATERI_STRAIN_PLASTI_GENCAM_BONDED, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.gencamepp_indx], -MATERI_STRAIN_PLASTI_GENCAM_BONDED, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_camclay") ) {
       // manual Professional 4.34: idem for the camclay model (F5 T2 V7).
-      materi_strain_plasti_camclay = 1;
-      camepp_indx = unknown_indx;
+      ini.materi_strain_plasti_camclay = 1;
+      ini.camepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[camepp_indx], -MATERI_STRAIN_PLASTI_CAMCLAY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.camepp_indx], -MATERI_STRAIN_PLASTI_CAMCLAY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_mohr_coul") ) {
       // manual Professional 4.41: idem for the mohr-coulomb model (F5 T2 V7).
-      materi_strain_plasti_mohr_coul = 1;
-      mcepp_indx = unknown_indx;
+      ini.materi_strain_plasti_mohr_coul = 1;
+      ini.mcepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[mcepp_indx], -MATERI_STRAIN_PLASTI_MOHR_COUL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.mcepp_indx], -MATERI_STRAIN_PLASTI_MOHR_COUL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_tension") ) {
       // manual Professional 4.42: idem for the tension model (F5 T2 V7).
-      materi_strain_plasti_tension = 1;
-      tnepp_indx = unknown_indx;
+      ini.materi_strain_plasti_tension = 1;
+      ini.tnepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[tnepp_indx], -MATERI_STRAIN_PLASTI_TENSION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.tnepp_indx], -MATERI_STRAIN_PLASTI_TENSION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_plasti_vonmises") ) {
       // manual Professional 4.43: idem for the von Mises model (F5 T2 V7).
-      materi_strain_plasti_vonmises = 1;
-      vmepp_indx = unknown_indx;
+      ini.materi_strain_plasti_vonmises = 1;
+      ini.vmepp_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[vmepp_indx], -MATERI_STRAIN_PLASTI_VONMISES, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.vmepp_indx], -MATERI_STRAIN_PLASTI_VONMISES, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_total_kappa") ) {
       // manual Professional 4.45: history maximum of a total strain
       // measure, added to the node_dof records (F5 T2 V7, materi.cc).
-      materi_strain_total_kappa = 1;
-      eptk_indx = unknown_indx;
+      ini.materi_strain_total_kappa = 1;
+      ini.eptk_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[eptk_indx], -MATERI_STRAIN_TOTAL_KAPPA, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.eptk_indx], -MATERI_STRAIN_TOTAL_KAPPA, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_total_compression_kappa") ) {
       // manual Professional 4.46: history maximum of a total strain
       // measure, added to the node_dof records (F5 T2 V7, materi.cc).
-      materi_strain_total_compression_kappa = 1;
-      eptkc_indx = unknown_indx;
+      ini.materi_strain_total_compression_kappa = 1;
+      ini.eptkc_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[eptkc_indx], -MATERI_STRAIN_TOTAL_COMPRESSION_KAPPA, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.eptkc_indx], -MATERI_STRAIN_TOTAL_COMPRESSION_KAPPA, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_total_shear_kappa") ) {
       // manual Professional 4.47: history maximum of a total strain
       // measure, added to the node_dof records (F5 T2 V7, materi.cc).
-      materi_strain_total_shear_kappa = 1;
-      eptks_indx = unknown_indx;
+      ini.materi_strain_total_shear_kappa = 1;
+      ini.eptks_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[eptks_indx], -MATERI_STRAIN_TOTAL_SHEAR_KAPPA, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.eptks_indx], -MATERI_STRAIN_TOTAL_SHEAR_KAPPA, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_total_tension_kappa") ) {
       // manual Professional 4.48: history maximum of a total strain
       // measure, added to the node_dof records (F5 T2 V7, materi.cc).
-      materi_strain_total_tension_kappa = 1;
-      eptkt_indx = unknown_indx;
+      ini.materi_strain_total_tension_kappa = 1;
+      ini.eptkt_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[eptkt_indx], -MATERI_STRAIN_TOTAL_TENSION_KAPPA, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.eptkt_indx], -MATERI_STRAIN_TOTAL_TENSION_KAPPA, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_strain_total") ) {
-      materi_strain_total = 1;
-      ept_indx = unknown_indx;
+      ini.materi_strain_total = 1;
+      ini.ept_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[ept_indx], -MATERI_STRAIN_TOTAL, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.ept_indx], -MATERI_STRAIN_TOTAL, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_stress") ) {
-      materi_stress = 1;
-      stres_indx = unknown_indx;
+      ini.materi_stress = 1;
+      ini.stres_indx = unknown_indx;
       n = 6;
-      array_set( &dof_type[stres_indx], -MATERI_STRESS, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*nder );
+      array_set( &dof_type[ini.stres_indx], -MATERI_STRESS, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -MATRIX, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_stress_pressure_history") ) {
       // manual Professional 4.50: the maximum of the absolute value of
       // the pressure over time is stored in the node_dof records (see
       // group_materi_elasti_stress_pressure_history_factor, manual 6.655).
-      materi_stress_pressure_history = 1;
-      sph_indx = unknown_indx;
+      ini.materi_stress_pressure_history = 1;
+      ini.sph_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[sph_indx], -MATERI_STRESS_PRESSURE_HISTORY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.sph_indx], -MATERI_STRESS_PRESSURE_HISTORY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_acceleration") ) {
       // manual Professional 4.11: the accelerations are added to the
@@ -747,132 +748,132 @@ void input( )
       // each step as a = (v_new - v_old)/dt (parallel_new_dof_diagonal
       // in dof.cc). Prescribing -accx in bounda_dof imposes the
       // velocity bound v_new = v_old + a*dt (bounda.cc).
-      materi_acceleration = 1;
-      acc_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[acc_indx], -MATERI_ACCELERATION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      ini.materi_acceleration = 1;
+      ini.acc_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.acc_indx], -MATERI_ACCELERATION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_velocity") ) {
-      materi_velocity = 1;
-      vel_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[vel_indx], -MATERI_VELOCITY, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
-      for ( idim=0; idim<ndim; idim++ ) {
-        array_set( &dof_principal[vel_indx+idim*nder], nprinc, nder );
-        nprinc += 1;
+      ini.materi_velocity = 1;
+      ini.vel_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.vel_indx], -MATERI_VELOCITY, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        array_set( &dof_principal[ini.vel_indx+idim*ini.nder], ini.nprinc, ini.nder );
+        ini.nprinc += 1;
       }
     }
     else if ( !strcmp(str,"materi_velocity_integrated") ) {
-      materi_velocity_integrated = 1;
-      veli_indx = unknown_indx;
-      n = ndim;
-      array_set( &dof_type[veli_indx], -MATERI_VELOCITY_INTEGRATED, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      ini.materi_velocity_integrated = 1;
+      ini.veli_indx = unknown_indx;
+      n = ini.ndim;
+      array_set( &dof_type[ini.veli_indx], -MATERI_VELOCITY_INTEGRATED, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_void_fraction") ) {
-      materi_void_fraction = 1;
-      void_indx = unknown_indx;
+      ini.materi_void_fraction = 1;
+      ini.void_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[void_indx], -MATERI_VOID_FRACTION, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.void_indx], -MATERI_VOID_FRACTION, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"materi_work") ) {
-      materi_work = 1;
-      work_indx = unknown_indx;
+      ini.materi_work = 1;
+      ini.work_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[work_indx], -MATERI_WORK, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.work_indx], -MATERI_WORK, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"maxwell_e") ) {
-      maxwell_e = 1;
-      maxe_indx = unknown_indx;
+      ini.maxwell_e = 1;
+      ini.maxe_indx = unknown_indx;
       n = MDIM;
-      array_set( &dof_type[maxe_indx], -MAXWELL_E, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
+      array_set( &dof_type[ini.maxe_indx], -MAXWELL_E, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
     }                      
     else if ( !strcmp(str,"maxwell_fe") ) {
-      maxwell_fe = 1;
-      maxfe_indx = unknown_indx;
+      ini.maxwell_fe = 1;
+      ini.maxfe_indx = unknown_indx;
       n = MDIM;
-      array_set( &dof_type[maxfe_indx], -MAXWELL_FE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
-      array_set( &dof_principal[unknown_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.maxfe_indx], -MAXWELL_FE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
+      array_set( &dof_principal[unknown_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }                      
     else if ( !strcmp(str,"maxwell_er") ) {
-      maxwell_er = 1;
-      maxer_indx = unknown_indx;
+      ini.maxwell_er = 1;
+      ini.maxer_indx = unknown_indx;
       n = MDIM;
-      array_set( &dof_type[maxer_indx], -MAXWELL_ER, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
-      array_set( &dof_principal[unknown_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.maxer_indx], -MAXWELL_ER, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
+      array_set( &dof_principal[unknown_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }                      
     else if ( !strcmp(str,"maxwell_ei") ) {
-      maxwell_ei = 1;
-      maxei_indx = unknown_indx;
+      ini.maxwell_ei = 1;
+      ini.maxei_indx = unknown_indx;
       n = MDIM;
-      array_set( &dof_type[maxei_indx], -MAXWELL_EI, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*nder );
-      array_set( &dof_principal[unknown_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.maxei_indx], -MAXWELL_EI, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -VECTOR, n*ini.nder );
+      array_set( &dof_principal[unknown_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }                      
     else if ( !strcmp(str,"residue") ) {
-      residue = 1;
-      res_indx = unknown_indx;
+      ini.residue = 1;
+      ini.res_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[res_indx], -RESIDUE, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.res_indx], -RESIDUE, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"wave_scalar") ) {
-      wave_scalar = 1;
-      scal_indx = unknown_indx;
+      ini.wave_scalar = 1;
+      ini.scal_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[scal_indx], -WAVE_SCALAR, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
+      array_set( &dof_type[ini.scal_indx], -WAVE_SCALAR, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
     }
     else if ( !strcmp(str,"wave_fscalar") ) {
-      wave_fscalar = 1;
-      fscal_indx = unknown_indx;
+      ini.wave_fscalar = 1;
+      ini.fscal_indx = unknown_indx;
       n = 1;
-      array_set( &dof_type[fscal_indx], -WAVE_FSCALAR, n*nder );
-      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*nder );
-      array_set( &dof_principal[fscal_indx], nprinc, n*nder );
-      nprinc += n;
+      array_set( &dof_type[ini.fscal_indx], -WAVE_FSCALAR, n*ini.nder );
+      array_set( &dof_scal_vec_mat[unknown_indx], -SCALAR, n*ini.nder );
+      array_set( &dof_principal[ini.fscal_indx], ini.nprinc, n*ini.nder );
+      ini.nprinc += n;
     }
     else if ( !strcmp(str,"mrange") ) {
       mrange_limit = input_initia_limit( "mrange", MRANGE,
         "MRANGE in tochnog.h" );
       mrange_given = 1;
       mrange_run_limit = mrange_limit;
-      if ( echo ) tn::out() << mrange_limit;
+      if ( ini.echo ) tn::out() << mrange_limit;
       initialization_values[ninitia-1] = mrange_limit;
     }
     else if ( !strcmp(str,"mstring") ) {
       mstring_limit = input_initia_limit( "mstring", MSTRING-1,
         "MSTRING in input.cc" );
       mstring_given = 1;
-      if ( echo ) tn::out() << mstring_limit;
+      if ( ini.echo ) tn::out() << mstring_limit;
       initialization_values[ninitia-1] = mstring_limit;
     }
     else if ( !strcmp(str,"number_of_integration_points") ) {
-      if ( !(cin >> npointmax) ) {
+      if ( !(cin >> ini.npointmax) ) {
         pri( "\nError in initialization part." );
         tn::fatal(TN_EXIT_STATUS);
       }
-      if ( echo ) tn::out() << ndim;
+      if ( ini.echo ) tn::out() << ini.ndim;
     }
     else if ( strcmp(str,"end_initia") ) {
       pri( "\nError in initialization part." );
       tn::fatal(TN_EXIT_STATUS);
     }
-    array_set( &dof_amount[unknown_indx], n, n*nder );
-    if ( echo ) tn::out() << "\n";
+    array_set( &dof_amount[unknown_indx], n, n*ini.nder );
+    if ( ini.echo ) tn::out() << "\n";
   }
-  nuknwn = npuknwn * nder;
-  if ( ndim<0 || ndim>MDIM ) {
+  ini.nuknwn = ini.npuknwn * ini.nder;
+  if ( ini.ndim<0 || ini.ndim>MDIM ) {
     pri( "\nError: number_of_space_dimensions is not correct." );
     tn::fatal(TN_EXIT_STATUS);
   }
@@ -885,72 +886,72 @@ void input( )
   // stored as soon as the initialisation part is known, so that a stop in
   // the data part writes the GiD error files; stored again (same values)
   // at the end of the input with the other dof records
-  if ( nuknwn>0 ) {
-    db_put( DOF_AMOUNT, 0, dof_amount, nuknwn );
-    db_put( DOF_LABEL, 0, dof_label, nuknwn );
-    db_put( DOF_TYPE, 0, dof_type, nuknwn );
-    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, nuknwn );
+  if ( ini.nuknwn>0 ) {
+    db_put( DOF_AMOUNT, 0, dof_amount, ini.nuknwn );
+    db_put( DOF_LABEL, 0, dof_label, ini.nuknwn );
+    db_put( DOF_TYPE, 0, dof_type, ini.nuknwn );
+    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ini.nuknwn );
   }
 
     /* check initialization part */
-  if ( residue ) 
+  if ( ini.residue ) 
     check_unknown( "derivatives", YES, CHECK_USAGE_AND_ERROR );
-  if ( materi_damage )  {
+  if ( ini.materi_damage )  {
     check_unknown( "materi_strain_elasti", YES, CHECK_USAGE_AND_ERROR );
     check_unknown( "materi_stress", YES, CHECK_USAGE_AND_ERROR );
   }
-  if ( materi_displacement ) 
+  if ( ini.materi_displacement ) 
     check_unknown( "materi_velocity", YES, CHECK_USAGE_AND_ERROR );
   // F5 T2 V7: the total strain kappas are history maxima of the total
   // strain dof (materi.cc), which therefore needs to exist
-  if ( materi_strain_total_kappa || materi_strain_total_compression_kappa ||
-       materi_strain_total_shear_kappa || materi_strain_total_tension_kappa )
+  if ( ini.materi_strain_total_kappa || ini.materi_strain_total_compression_kappa ||
+       ini.materi_strain_total_shear_kappa || ini.materi_strain_total_tension_kappa )
     check_unknown( "materi_strain_total", YES, CHECK_USAGE_AND_ERROR );
-  if ( materi_displacement_relative ) {
+  if ( ini.materi_displacement_relative ) {
     check_unknown( "materi_displacement", YES, CHECK_USAGE_AND_ERROR );
     check_unknown( "materi_velocity", YES, CHECK_USAGE_AND_ERROR );
     check_unknown( "materi_velocity_integrated", YES, CHECK_USAGE_AND_ERROR );
   }
-  if ( materi_work ) {
+  if ( ini.materi_work ) {
     check_unknown( "materi_stress", YES, CHECK_USAGE_AND_ERROR );
     check_unknown( "materi_velocity", YES, CHECK_USAGE_AND_ERROR );
   }
-  if ( materi_plasti_f ) 
+  if ( ini.materi_plasti_f ) 
     check_unknown( "materi_stress", YES, CHECK_USAGE_AND_ERROR );
-  if ( materi_plasti_f_nonlocal ) 
+  if ( ini.materi_plasti_f_nonlocal ) 
     check_unknown( "materi_plasti_f", YES, CHECK_USAGE_AND_ERROR );
-  if ( maxwell_er )
+  if ( ini.maxwell_er )
     check_unknown( "maxwell_ei", YES, CHECK_USAGE_AND_ERROR );
-  if ( maxwell_ei )
+  if ( ini.maxwell_ei )
     check_unknown( "maxwell_er", YES, CHECK_USAGE_AND_ERROR );
-  if ( maxwell_e )
+  if ( ini.maxwell_e )
     check_unknown( "maxwell_fe", YES, CHECK_USAGE_AND_ERROR );
-  if ( maxwell_fe )
+  if ( ini.maxwell_fe )
     check_unknown( "maxwell_e", YES, CHECK_USAGE_AND_ERROR );   
-  if ( wave_fscalar ) 
+  if ( ini.wave_fscalar ) 
     check_unknown( "wave_scalar", YES, CHECK_USAGE_AND_ERROR );
-  if ( wave_scalar ) 
+  if ( ini.wave_scalar ) 
     check_unknown( "wave_fscalar", YES, CHECK_USAGE_AND_ERROR );
-  if ( materi_diffusion ) 
+  if ( ini.materi_diffusion ) 
     check_unknown( "materi_density", NO, CHECK_USAGE_AND_ERROR );
-  if ( materi_density ) 
+  if ( ini.materi_density ) 
     check_unknown( "materi_diffusion", NO, CHECK_USAGE_AND_ERROR );
-  if ( materi_plasti_phimob )
+  if ( ini.materi_plasti_phimob )
     check_unknown( "materi_stress", YES, CHECK_USAGE_AND_ERROR );
-  if ( materi_strainenergy ) {
+  if ( ini.materi_strainenergy ) {
     check_unknown( "materi_stress", YES, CHECK_USAGE_AND_ERROR );
     check_unknown( "materi_strain_elasti", YES, CHECK_USAGE_AND_ERROR );
   }
 
 
     /* read data part */
-  input_read_string( echo, str, d, d_is_set );
+  input_read_string( ini.echo, str, d, d_is_set );
   input_skip_comment( str );
   while ( strcmp(str,"end_data") ) {
 
       // data item name
     input_skip_comment( str );
-    if ( echo ) tn::out() << str << " ";
+    if ( ini.echo ) tn::out() << str << " ";
     idat = db_number( str );
     if ( idat<0 ) {
       pri( "\nError in data part." );
@@ -973,9 +974,9 @@ void input( )
         }
       }
       if ( skipping ) {
-        if ( echo ) tn::out() << "\n";
+        if ( ini.echo ) tn::out() << "\n";
         while ( strcmp(str,"end_data") ) {
-          input_read_string( echo, str, d, d_is_set );
+          input_read_string( ini.echo, str, d, d_is_set );
           input_skip_comment( str );
           if ( d_is_set ) continue;
           if ( db_number(str)>=0 || !strcmp(str,"end_data") ) break;
@@ -987,9 +988,9 @@ void input( )
     // import an abaqus mesh (generates tochnog_abaqus.dat)
     if ( idat==INPUT_ABAQUS ) {
       long int input_abaqus_switch=0;
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) tn::out() << " " << str << " ";
+      if ( ini.echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1000,7 +1001,7 @@ void input( )
         input_abaqus_switch = -itmp;
       }
       input_abaqus_switch_global = input_abaqus_switch;
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
       continue;
     }
@@ -1008,9 +1009,9 @@ void input( )
     // after all input_abaqus_* sub-options, generate tochnog_abaqus.dat
     if ( idat==INPUT_ABAQUS_CONTINUE ) {
       long int input_abaqus_continue=0;
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) tn::out() << " " << str << " ";
+      if ( ini.echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1022,7 +1023,7 @@ void input( )
       }
       if ( input_abaqus_switch_global==-YES && input_abaqus_continue==-YES )
         input_abaqus_read();
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
       continue;
     }
@@ -1030,9 +1031,9 @@ void input( )
     // import a feflow mesh
     if ( idat==INPUT_FEFLOW_MESH ) {
       long int input_feflow_switch=0;
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) tn::out() << " " << str << " ";
+      if ( ini.echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1043,7 +1044,7 @@ void input( )
         input_feflow_switch = -itmp;
       }
       if ( input_feflow_switch==-YES ) input_feflow_read();
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
       continue;
     }
@@ -1051,9 +1052,9 @@ void input( )
     // import a gmsh mesh
     if ( idat==INPUT_GMSH ) {
       long int input_gmsh_switch=0;
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
-      if ( echo ) tn::out() << " " << str << " ";
+      if ( ini.echo ) tn::out() << " " << str << " ";
       if ( str[0]=='-' ) {
         itmp = db_number( &str[1] );
         if ( itmp<0 ) {
@@ -1064,7 +1065,7 @@ void input( )
         input_gmsh_switch = -itmp;
       }
       if ( input_gmsh_switch==-YES ) input_gmsh_read();
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment( str );
       continue;
     }
@@ -1077,11 +1078,11 @@ void input( )
     if ( db_no_index(idat ) )
       range.assign( 1, 0 );
     else {
-      input_read_string( echo, str, d, d_is_set );
+      input_read_string( ini.echo, str, d, d_is_set );
       input_skip_comment(str);
-      if ( echo ) tn::out() << " " << str << " ";
+      if ( ini.echo ) tn::out() << " " << str << " ";
       if ( !strcmp(str,"-ra") ) {
-         range_scan( echo, d, d_is_set, range, range_length );
+         range_scan( ini.echo, d, d_is_set, range, range_length );
          // the words of the range with its two -ra markers (Professional
          // 02-08-2026: a 3-entry index range needs mrange 5)
          input_mrange_check( range_length );
@@ -1121,7 +1122,7 @@ void input( )
           has_saved_first_value = 0;
         }
         else
-          input_read_string( echo, str_total, d, d_is_set );
+          input_read_string( ini.echo, str_total, d, d_is_set );
         istr = 0;
         nstr = strlen(str_total);
       }
@@ -1151,7 +1152,7 @@ void input( )
       else if ( !d_is_set ) 
        last_data_value = ( db_number(str)>=0 );
       if ( !last_data_value ) {
-        if ( echo ) {
+        if ( ini.echo ) {
           if ( d_is_set ) tn::out() << " " << d << " ";
           else tn::out() << " " << str << " ";
         }
@@ -1279,7 +1280,7 @@ void input( )
         }
       }
     }
-    if ( echo ) tn::out() << "\n";
+    if ( ini.echo ) tn::out() << "\n";
 
       // post_element_force (manual Professional 6.927, C84): the record
       // length depends on the space dimensions, 3D 12 values, 2D 6
@@ -1287,7 +1288,7 @@ void input( )
       // middle_y), 1D 2 (dir_normal_x middle_x); the Professional
       // 02-08-2026 rejects any other count in the data part
     if ( idat==POST_ELEMENT_FORCE ) {
-      long int pef_expected = ( ndim==3 ? 12 : ( ndim==2 ? 6 : 2 ) );
+      long int pef_expected = ( ini.ndim==3 ? 12 : ( ini.ndim==2 ? 6 : 2 ) );
       if ( length!=pef_expected ) {
         pri( "\n\nError in data part." );
         pri( "Problem reading ", db_name(idat) );
@@ -1319,7 +1320,7 @@ void input( )
         ready = 1;
     }
   }
-  if ( echo ) tn::out() << "end_data" << "\n\n";
+  if ( ini.echo ) tn::out() << "end_data" << "\n\n";
 
   // groundflow_phreatic_only -yes: drop the groundflow data of the groups
   // without a multiple phreatic level, before the calculation starts.
@@ -1357,12 +1358,12 @@ void input( )
   // control_mesh_rotate sweep (rotate3d.cc)
   rotate3d_mark_input();
 
-  if ( nuknwn>0 ) {
-    db_put( DOF_AMOUNT, 0, dof_amount, nuknwn );
-    db_put( DOF_LABEL, 0, dof_label, nuknwn );
-    db_put( DOF_TYPE, 0, dof_type, nuknwn );
-    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, nuknwn );
-    db_put( DOF_PRINCIPAL, 0, dof_principal, nuknwn );
+  if ( ini.nuknwn>0 ) {
+    db_put( DOF_AMOUNT, 0, dof_amount, ini.nuknwn );
+    db_put( DOF_LABEL, 0, dof_label, ini.nuknwn );
+    db_put( DOF_TYPE, 0, dof_type, ini.nuknwn );
+    db_put( DOF_SCAL_VEC_MAT, 0, dof_scal_vec_mat, ini.nuknwn );
+    db_put( DOF_PRINCIPAL, 0, dof_principal, ini.nuknwn );
     // dof_element_dof (manual Professional 6.409, print only): -yes for the
     // dofs an element remembers in its integration points by default
     // (non-continuous field: the element_intpnt_dof restore set of elem.cc,
@@ -1371,8 +1372,8 @@ void input( )
     // elem.cc interpolates from the nodes). The record shows the default
     // classification; global_element_dof_apply -no does not change it (as
     // the Professional 02-08-2026, probes f5/v5b a_no).
-    long int *dof_element_dof = get_new<long int>( nuknwn );
-    for ( long int iu=0; iu<nuknwn; iu++ ) {
+    long int *dof_element_dof = get_new<long int>( ini.nuknwn );
+    for ( long int iu=0; iu<ini.nuknwn; iu++ ) {
       long int t = -dof_type[iu];
       dof_element_dof[iu] = ( t==MATERI_STRESS || t==MATERI_STRAIN_ELASTI ||
         t==MATERI_STRAIN_PLASTI || t==MATERI_STRAIN_TOTAL ||
@@ -1390,7 +1391,7 @@ void input( )
         t==MATERI_PLASTI_F || t==MATERI_WORK ) ?
         -YES : -NO;
     }
-    db_put( DOF_ELEMENT_DOF, 0, dof_element_dof, nuknwn );
+    db_put( DOF_ELEMENT_DOF, 0, dof_element_dof, ini.nuknwn );
     delete[] dof_element_dof;
   }
 
@@ -1426,7 +1427,7 @@ void input( )
     define_strings[idefine].clear();
   }
 
-  if ( echo ) date();
+  if ( ini.echo ) date();
 
   delete[] ival;
   delete[] dof_label;
@@ -2035,6 +2036,7 @@ static void input_simple_records( std::istream &in, long int strict,
   long int &mesh_read )
 
 {
+  auto &ini = tn::current_run().init;
   long int iv=0, idat=0, index=0, length=0, itmp=0,
     last_data_value=0, ival[DATA_ITEM_SIZE];
   double dval[DATA_ITEM_SIZE];
@@ -2102,7 +2104,7 @@ static void input_simple_records( std::istream &in, long int strict,
     }
     db( idat, index, ival, dval, length, VERSION_NORMAL, PUT );
     if ( idat==NODE || idat==ELEMENT ) mesh_read = 1;
-    if ( !strict ) any_runtime = 1;
+    if ( !strict ) ini.any_runtime = 1;
   }
   return;
 
@@ -2124,12 +2126,13 @@ void input_runtime( void )
   */
 
 {
+  auto &ini = tn::current_run().init;
   long int mesh_read=0;
   std::string filename;
   ifstream in;
 
   set_swit(-1,-1,"input_runtime");
-  filename = std::string( data_file_base ) + ".run";
+  filename = std::string( ini.data_file_base ) + ".run";
   in.open( filename.c_str() );
   if ( !in ) return;
 
@@ -2147,6 +2150,7 @@ void input_runtime( void )
 void input_control_input( long int icontrol )
 
 {
+  auto &ini = tn::current_run().init;
   long int control_input=-NO, ldum=0, mesh_read=0, inod=0, max_node=-1,
     length=0;
   std::string filename;
@@ -2161,14 +2165,14 @@ void input_control_input( long int icontrol )
   in.close();
   if ( mesh_read ) {
       // new nodes get zero dofs, as at the start of the calculation (top)
-    if ( nuknwn>0 ) {
-      double *dwork = get_new<double>( nuknwn );
-      array_set( dwork, 0., nuknwn );
+    if ( ini.nuknwn>0 ) {
+      double *dwork = get_new<double>( ini.nuknwn );
+      array_set( dwork, 0., ini.nuknwn );
       db_max_index( NODE, max_node, VERSION_NORMAL, GET );
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( !db_active_index( NODE, inod, VERSION_NORMAL ) ) continue;
         if ( !db_active_index( NODE_DOF, inod, VERSION_NORMAL ) )
-          db_put( NODE_DOF, inod, dwork, nuknwn );
+          db_put( NODE_DOF, inod, dwork, ini.nuknwn );
           // the start records top() copies before the control loop
         if ( !db_active_index( NODE_START_REFINED, inod, VERSION_NORMAL ) ) {
           length = db_len( NODE, inod, VERSION_NORMAL );
@@ -2184,7 +2188,7 @@ void input_control_input( long int icontrol )
       delete[] dwork;
         // new elements get the element records top() initializes
       long int ielem=0, max_elem=-1, zero=0, one=1,
-        mnolnuknwn=npointmax*nuknwn, length_nei=1+npointmax*ndim+npointmax+2;
+        mnolnuknwn=ini.npointmax*ini.nuknwn, length_nei=1+ini.npointmax*ini.ndim+ini.npointmax+2;
       double *dworkmnol = get_new<double>( mnolnuknwn );
       double *dworknei = get_new<double>( length_nei );
       array_set( dworkmnol, 0., mnolnuknwn );
@@ -2205,10 +2209,10 @@ void input_control_input( long int icontrol )
         if ( !db_active_index( ELEMENT_DOF_INITIALISED, ielem,
             VERSION_NORMAL ) ) {
           db_put( ELEMENT_DOF_INITIALISED, ielem,
-            options_element_dof==-YES ? &one : &zero, one );
+            ini.options_element_dof==-YES ? &one : &zero, one );
             // and the incremental nodal recovery treats it as a birth
             // in its first step (absolute form, STRAIN-RECOVERY-BIRTH)
-          if ( options_element_dof==-YES )
+          if ( ini.options_element_dof==-YES )
             element_recovery_birth_control_input( ielem, time_current );
         }
         if ( !db_active_index( NONLOCAL_ELEMENT_INFO, ielem,
@@ -2278,6 +2282,7 @@ void input_check_required( void )
 void input_gmsh_read( void )
 
 {
+  auto &ini = tn::current_run().init;
   // read the gmsh mesh file tochnog_in.msh (format 2.2)
   // only node, element and element_group are read.
   long int i=0, inode=0, ielem=0, nnode=0, nelem=0, ieltype=0, ntag=0,
@@ -2301,7 +2306,7 @@ void input_gmsh_read( void )
   in >> nnode;
   for ( inode=1; inode<=nnode; inode++ ) {
     in >> node_tag >> xyz[0] >> xyz[1] >> xyz[2];
-    db_put( NODE, node_tag, xyz, ndim );
+    db_put( NODE, node_tag, xyz, ini.ndim );
   }
 
   // read Elements section
@@ -2337,6 +2342,7 @@ void input_gmsh_read( void )
 void input_abaqus_read( void )
 
 {
+  auto &ini = tn::current_run().init;
   // read the abaqus input file abaqus.inp and generate tochnog_abaqus.dat
   // with node and element records. input_abaqus_name limits the element
   // types that are converted. input_abaqus_set limits the element numbers.
@@ -2420,8 +2426,8 @@ void input_abaqus_read( void )
       tok = strtok(NULL,",");
       while ( tok && i<3 ) { xyz[i]=atof(tok); tok=strtok(NULL,","); i++; }
       out << "node  " << inode << "  " << xyz[0];
-      if ( ndim>=2 ) out << "  " << xyz[1];
-      if ( ndim==3 ) out << "  " << xyz[2];
+      if ( ini.ndim>=2 ) out << "  " << xyz[1];
+      if ( ini.ndim==3 ) out << "  " << xyz[2];
       out << "\n";
     }
     else if ( in_elements ) {
@@ -2529,6 +2535,7 @@ void input_abaqus_read( void )
 void input_feflow_read( void )
 
 {
+  auto &ini = tn::current_run().init;
   // read the feflow mesh file feflow.fem (ASCII) and fill node and element.
   // If input_feflow_fem is set to -no, the mesh is read from feflow.dac.
   long int inode=0, ielem=0, nnol=0, n1=0, n2=0, n3=0, n4=0, n5=0,
@@ -2612,7 +2619,7 @@ void input_feflow_read( void )
       i=0;
       tok = strtok(NULL," ,\t");
       while ( tok && i<3 ) { xyz[i]=atof(tok); tok=strtok(NULL," ,\t"); i++; }
-      db_put( NODE, inode, xyz, ndim );
+      db_put( NODE, inode, xyz, ini.ndim );
     }
   }
 

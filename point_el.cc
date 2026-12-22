@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define EPS_ISOP 1.e-3
 #define EPS_SIZE 1.e-6
@@ -39,6 +40,7 @@
 static void prism15_shape( double L1, double L2, double zz,
   double coords[], long int nnol, double element_coord[] )
 {
+  auto &ini = tn::current_run().init;
   long int inol=0, idim=0;
   double L3 = 1. - L1 - L2, N[MNOL];
 
@@ -76,10 +78,10 @@ static void prism15_shape( double L1, double L2, double zz,
     N[14] = 2.*L3*L1*(1.+zz);
   }
 
-  array_set( element_coord, 0., ndim );
+  array_set( element_coord, 0., ini.ndim );
   for ( inol=0; inol<nnol; inol++ ) {
-    for ( idim=0; idim<ndim; idim++ )
-      element_coord[idim] += N[inol]*coords[inol*ndim+idim];
+    for ( idim=0; idim<ini.ndim; idim++ )
+      element_coord[idim] += N[inol]*coords[inol*ini.ndim+idim];
   }
 }
 
@@ -87,6 +89,7 @@ long int point_el( double point[], double coords[], double weight[],
   long int name, long int nnol, double eps_iso )
 
 {
+  auto &ini = tn::current_run().init;
   long int found=1, idim=0, inol=0, jnol=0, knol=0, lnol=0, i=0,
     inol_xi=0, inol_eta=0, inol_zeta=0, nnol_xi=1, nnol_eta=1, 
     nnol_zeta=1, iiso=0, iter=0, converged=0;
@@ -113,8 +116,8 @@ long int point_el( double point[], double coords[], double weight[],
       jnol = 2;
       knol = 5;
     }
-    project_point_on_triangle( point, &coords[inol*ndim], &coords[jnol*ndim],
-      &coords[knol*ndim], work );
+    project_point_on_triangle( point, &coords[inol*ini.ndim], &coords[jnol*ini.ndim],
+      &coords[knol*ini.ndim], work );
     L1 = work[0];
     L2 = work[1];
     L3 = work[2];
@@ -161,20 +164,20 @@ long int point_el( double point[], double coords[], double weight[],
       knol = 5;
       lnol = 9;
     }
-    total = tetrahedron_volume( &coords[inol*ndim], &coords[jnol*ndim], 
-      &coords[knol*ndim], &coords[lnol*ndim] ) ;
+    total = tetrahedron_volume( &coords[inol*ini.ndim], &coords[jnol*ini.ndim], 
+      &coords[knol*ini.ndim], &coords[lnol*ini.ndim] ) ;
     if ( total<1.e-10 ) {
       found = 0;
     }
     else {
-      tmp = tetrahedron_volume( &coords[jnol*ndim], &coords[knol*ndim],
-        &coords[lnol*ndim], point );
+      tmp = tetrahedron_volume( &coords[jnol*ini.ndim], &coords[knol*ini.ndim],
+        &coords[lnol*ini.ndim], point );
       L1 = tmp / total;
-      tmp = tetrahedron_volume( &coords[inol*ndim], &coords[knol*ndim],
-        &coords[lnol*ndim], point );
+      tmp = tetrahedron_volume( &coords[inol*ini.ndim], &coords[knol*ini.ndim],
+        &coords[lnol*ini.ndim], point );
       L2 = tmp / total;
-      tmp = tetrahedron_volume( &coords[inol*ndim], &coords[jnol*ndim],
-        &coords[lnol*ndim], point );
+      tmp = tetrahedron_volume( &coords[inol*ini.ndim], &coords[jnol*ini.ndim],
+        &coords[lnol*ini.ndim], point );
       L3 = tmp / total;
       L4 = 1. - L1 - L2 -L3;
       if ( name==-TET4 ) {
@@ -196,10 +199,10 @@ long int point_el( double point[], double coords[], double weight[],
         weight[8] = 4.*L3*L4;
         weight[9] = (2.*L4-1.)*L4;
       }
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         work[idim] = 0.;
         for ( i=0; i<nnol; i++ )
-          work[idim] += weight[i] * coords[i*ndim+idim];
+          work[idim] += weight[i] * coords[i*ini.ndim+idim];
       }
       if ( L1<-eps_iso || L1>(1.+eps_iso) ||
            L2<-eps_iso || L2>(1.+eps_iso) ||
@@ -219,17 +222,17 @@ long int point_el( double point[], double coords[], double weight[],
     // 1-L1-L2) minimizing the distance to the point. Mirrors the
     // generic hex/quad Newton of the branch below with the prism15
     // shape functions of prism15_shape().
-    array_set( element_coord, 0., ndim );
+    array_set( element_coord, 0., ini.ndim );
     for ( inol=0; inol<nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ )
-        element_coord[idim] += coords[inol*ndim+idim]/nnol;
+      for ( idim=0; idim<ini.ndim; idim++ )
+        element_coord[idim] += coords[inol*ini.ndim+idim]/nnol;
     }
     element_largest_size = -1.;
     for ( inol=0; inol<nnol; inol++ ) {
-      tmp = array_distance( element_coord, &coords[inol*ndim], work, ndim );
+      tmp = array_distance( element_coord, &coords[inol*ini.ndim], work, ini.ndim );
       if ( tmp>element_largest_size ) element_largest_size = tmp;
     }
-    point_distance = array_distance( element_coord, point, work, ndim );
+    point_distance = array_distance( element_coord, point, work, ini.ndim );
     if ( point_distance>(1.+EPS_SIZE)*element_largest_size )
       found = 0;
     else {
@@ -244,32 +247,32 @@ long int point_el( double point[], double coords[], double weight[],
         if ( converged )
           break;
         else {
-          dist_old = array_distance( element_coord, point, work, ndim );
+          dist_old = array_distance( element_coord, point, work, ini.ndim );
           // use new iso-parametric coordinates if distance decreases
           if ( iter>0 && dist_old>dist_tmp ) {
             step = step / 2.;
             dist_old = dist_tmp;
-            array_move( iso_tmp, iso_old, ndim );
+            array_move( iso_tmp, iso_old, ini.ndim );
           }
           else
             step = 1.;
           converged = 1;
-          for ( iiso=0; iiso<ndim; iiso++ ) {
+          for ( iiso=0; iiso<ini.ndim; iiso++ ) {
             // central differences of the distance wrt the natural coord
             array_move( iso_old, iso, MDIM );
             iso[iiso] = iso_old[iiso] + DELTA;
             prism15_shape( iso[0], iso[1], iso[2], coords, nnol,
               element_coord );
-            dist_high = array_distance( element_coord, point, work, ndim );
+            dist_high = array_distance( element_coord, point, work, ini.ndim );
             array_move( iso_old, iso, MDIM );
             iso[iiso] = iso_old[iiso] - DELTA;
             prism15_shape( iso[0], iso[1], iso[2], coords, nnol,
               element_coord );
-            dist_low = array_distance( element_coord, point, work, ndim );
+            dist_low = array_distance( element_coord, point, work, ini.ndim );
             iso_new[iiso] = iso_old[iiso];
             if ( scalar_dabs(dist_high-dist_low)>
                 EPS_SIZE*element_largest_size ) {
-              tmp = step*dist_old*2.*DELTA/(ndim*(dist_low-dist_high));
+              tmp = step*dist_old*2.*DELTA/(ini.ndim*(dist_low-dist_high));
               iso_new[iiso] += tmp;
               if ( scalar_dabs(tmp)>EPS_SIZE ) converged = 0;
             }
@@ -363,20 +366,20 @@ long int point_el( double point[], double coords[], double weight[],
       nnol_zeta = 4;
     }
       // average element coordinate
-    array_set( element_coord, 0., ndim );
+    array_set( element_coord, 0., ini.ndim );
     for ( inol=0; inol<nnol; inol++ ) {
-      for ( idim=0; idim<ndim; idim++ )
-        element_coord[idim] += coords[inol*ndim+idim]/nnol;
+      for ( idim=0; idim<ini.ndim; idim++ )
+        element_coord[idim] += coords[inol*ini.ndim+idim]/nnol;
     }
       // maximum element size
     element_largest_size = -1.;
     for ( inol=0; inol<nnol; inol++ ) {
-      tmp = array_distance( element_coord, &coords[inol*ndim], work, 
-        ndim );
+      tmp = array_distance( element_coord, &coords[inol*ini.ndim], work, 
+        ini.ndim );
       if ( tmp>element_largest_size ) element_largest_size = tmp;
     }
     point_distance = array_distance( element_coord, point, 
-      work, ndim );
+      work, ini.ndim );
     if ( point_distance>(1.+EPS_SIZE)*element_largest_size )
       found = 0;
     else {
@@ -389,14 +392,14 @@ long int point_el( double point[], double coords[], double weight[],
         interpolation_polynomial( iso_old[0], nnol_xi, h_xi, ddum );
         interpolation_polynomial( iso_old[1], nnol_eta, h_eta, ddum );
         interpolation_polynomial( iso_old[2], nnol_zeta, h_zeta, ddum );
-        inol = 0; array_set( element_coord, 0., ndim );
+        inol = 0; array_set( element_coord, 0., ini.ndim );
         for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
           for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
             for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
               weight[inol] = h_xi[inol_xi]*h_eta[inol_eta]*
                 h_zeta[inol_zeta];
-              for ( idim=0; idim<ndim; idim++ ) element_coord[idim] += 
-                weight[inol] * coords[inol*ndim+idim];
+              for ( idim=0; idim<ini.ndim; idim++ ) element_coord[idim] += 
+                weight[inol] * coords[inol*ini.ndim+idim];
               inol++;
             }
           }
@@ -404,17 +407,17 @@ long int point_el( double point[], double coords[], double weight[],
         if ( converged )
           break;
         else {
-          dist_old = array_distance( element_coord, point, work, ndim );
+          dist_old = array_distance( element_coord, point, work, ini.ndim );
               // use new iso-parametric coordinates if distance decreases
           if ( iter>0 && dist_old>dist_tmp ) {
             step = step / 2.;
             dist_old = dist_tmp;
-            array_move( iso_tmp, iso_old, ndim );
+            array_move( iso_tmp, iso_old, ini.ndim );
           }
           else
             step = 1.;
           converged = 1;
-          for ( iiso=0; iiso<ndim; iiso++ ) {
+          for ( iiso=0; iiso<ini.ndim; iiso++ ) {
               /* central differences to determine derivative of
                  distance with respect to iso parametric coordinates */
             array_move( iso_old, iso, MDIM ); 
@@ -422,43 +425,43 @@ long int point_el( double point[], double coords[], double weight[],
             interpolation_polynomial( iso[0], nnol_xi, h_xi, ddum );
             interpolation_polynomial( iso[1], nnol_eta, h_eta, ddum );
             interpolation_polynomial( iso[2], nnol_zeta, h_zeta, ddum );
-            inol = 0; array_set( element_coord, 0., ndim );
+            inol = 0; array_set( element_coord, 0., ini.ndim );
             for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
               for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
                 for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
                   weight[inol] = h_xi[inol_xi]*h_eta[inol_eta]*
                     h_zeta[inol_zeta];
-                  for ( idim=0; idim<ndim; idim++ ) 
+                  for ( idim=0; idim<ini.ndim; idim++ ) 
                     element_coord[idim] += weight[inol] * 
-                    coords[inol*ndim+idim];
+                    coords[inol*ini.ndim+idim];
                   inol++;
                 }
               }
             }
-            dist_high = array_distance( element_coord, point, work, ndim );
+            dist_high = array_distance( element_coord, point, work, ini.ndim );
             array_move( iso_old, iso, MDIM ); 
             iso[iiso] = iso_old[iiso] - DELTA;
             interpolation_polynomial( iso[0], nnol_xi, h_xi, ddum );
             interpolation_polynomial( iso[1], nnol_eta, h_eta, ddum );
             interpolation_polynomial( iso[2], nnol_zeta, h_zeta, ddum );
-            inol = 0; array_set( element_coord, 0., ndim );
+            inol = 0; array_set( element_coord, 0., ini.ndim );
             for ( inol_zeta=0; inol_zeta<nnol_zeta; inol_zeta++ ) {
               for ( inol_eta=0; inol_eta<nnol_eta; inol_eta++ ) {
                 for ( inol_xi=0; inol_xi<nnol_xi; inol_xi++ ) {
                   weight[inol] = h_xi[inol_xi]*h_eta[inol_eta]*
                     h_zeta[inol_zeta];
-                  for ( idim=0; idim<ndim; idim++ ) 
+                  for ( idim=0; idim<ini.ndim; idim++ ) 
                     element_coord[idim] += 
-                    weight[inol] * coords[inol*ndim+idim];
+                    weight[inol] * coords[inol*ini.ndim+idim];
                   inol++;
                 }
               }
             }
-            dist_low = array_distance( element_coord, point, work, ndim );
+            dist_low = array_distance( element_coord, point, work, ini.ndim );
             iso_new[iiso] = iso_old[iiso];
             if ( scalar_dabs(dist_high-dist_low)>
                 EPS_SIZE*element_largest_size ) {
-              tmp = step*dist_old*2.*DELTA/(ndim*(dist_low-dist_high));
+              tmp = step*dist_old*2.*DELTA/(ini.ndim*(dist_low-dist_high));
               iso_new[iiso] += tmp;
               if ( scalar_dabs(tmp)>EPS_SIZE ) converged = 0;
             }

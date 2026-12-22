@@ -69,6 +69,7 @@
 // ---------------------------------------------------------------------
 
 #include "tochnog.h"
+#include "run_context.h"
 
 #define GM_EPS_FACTOR 1.e-6     // as EPS_ELEMENT_DELETE_FACTOR (delete.cc)
 #define GM_EPS_TIME 1.e-12
@@ -94,6 +95,7 @@ static long int gm_entity_vertices( long int entity )
 // read and check the records of geometry_moving index
 static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
 {
+  auto &ini = tn::current_run().init;
   long int length=0, ldum=0, idim=0, ivertex=0, operat=0, n[2];
   double time[2], velocity[MDIM], radius=0., margin=0.;
 
@@ -102,9 +104,9 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
   gm.nvertex = gm_entity_vertices( gm.entity );
   if ( gm.nvertex==0 ||
        ( ( gm.entity==-GEOMETRY_TRIANGLE ||
-           gm.entity==-GEOMETRY_QUADRILATERAL ) && ndim<2 ) ||
+           gm.entity==-GEOMETRY_QUADRILATERAL ) && ini.ndim<2 ) ||
        ( ( gm.entity==-GEOMETRY_TETRAHEDRAL ||
-           gm.entity==-GEOMETRY_HEXAHEDRAL ) && ndim<3 ) ) {
+           gm.entity==-GEOMETRY_HEXAHEDRAL ) && ini.ndim<3 ) ) {
     pri( "Error: geometry_moving needs -geometry_point, -geometry_triangle, "
          "-geometry_quadrilateral (2D, 3D), -geometry_hexahedral or "
          "-geometry_tetrahedral (3D)." );
@@ -116,7 +118,7 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     db_error( GEOMETRY_MOVING_PARAMETER, index );
   }
   db_get( GEOMETRY_MOVING_PARAMETER, index, parameter, length );
-  if ( length!=gm.nvertex*ndim+( gm.entity==-GEOMETRY_POINT ? 1 : 0 ) ) {
+  if ( length!=gm.nvertex*ini.ndim+( gm.entity==-GEOMETRY_POINT ? 1 : 0 ) ) {
     pri( "Error: geometry_moving_parameter needs the coordinates of every "
          "vertex (plus the radius for -geometry_point)." );
     db_error( GEOMETRY_MOVING_PARAMETER, index );
@@ -138,13 +140,13 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
     db_error( GEOMETRY_MOVING_OPERAT_PARAMETER, index );
   }
   db_get( GEOMETRY_MOVING_OPERAT_PARAMETER, index, velocity, length );
-  if ( length!=ndim ) {
+  if ( length!=ini.ndim ) {
     pri( "Error: geometry_moving_operat_parameter of -translate needs one "
          "velocity per space direction." );
     db_error( GEOMETRY_MOVING_OPERAT_PARAMETER, index );
   }
   array_set( gm.velocity, 0., MDIM );
-  array_move( velocity, gm.velocity, ndim );
+  array_move( velocity, gm.velocity, ini.ndim );
 
   if ( !db_active_index( GEOMETRY_MOVING_OPERAT_TIME, index,
       VERSION_NORMAL ) ) {
@@ -170,21 +172,21 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
   gm.nspace = n[1];
 
     // bounding box of the entity at its start position (prefilter only)
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     gm.box_min[idim] = gm.box_max[idim] = parameter[idim];
     for ( ivertex=1; ivertex<gm.nvertex; ivertex++ ) {
       gm.box_min[idim] = scalar_dmin( gm.box_min[idim],
-        parameter[ivertex*ndim+idim] );
+        parameter[ivertex*ini.ndim+idim] );
       gm.box_max[idim] = scalar_dmax( gm.box_max[idim],
-        parameter[ivertex*ndim+idim] );
+        parameter[ivertex*ini.ndim+idim] );
     }
   }
-  if ( gm.entity==-GEOMETRY_POINT ) radius = scalar_dabs( parameter[ndim] );
+  if ( gm.entity==-GEOMETRY_POINT ) radius = scalar_dabs( parameter[ini.ndim] );
   margin = radius;
-  for ( idim=0; idim<ndim; idim++ )
+  for ( idim=0; idim<ini.ndim; idim++ )
     margin = scalar_dmax( margin, gm.box_max[idim]-gm.box_min[idim] );
   margin = radius + GM_BOX_MARGIN*margin + EPS_COORD;
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     gm.box_min[idim] -= margin;
     gm.box_max[idim] += margin;
   }
@@ -195,14 +197,15 @@ static void gm_read( long int index, gm_entity_data &gm, double parameter[] )
 static void gm_put_scratch( gm_entity_data &gm, double parameter[],
   long int scratch )
 {
+  auto &ini = tn::current_run().init;
   long int length=0;
   double record[8*MDIM+1];
 
-  length = gm.nvertex*ndim;
+  length = gm.nvertex*ini.ndim;
   array_move( parameter, record, length );
   if ( gm.entity==-GEOMETRY_POINT ) {
-    record[ndim] = parameter[ndim];
-    length = ndim+1;
+    record[ini.ndim] = parameter[ini.ndim];
+    length = ini.ndim+1;
     db_put( GEOMETRY_POINT, scratch, record, length );
   }
   else if ( gm.entity==-GEOMETRY_TRIANGLE ) {
@@ -265,13 +268,14 @@ static void gm_node_coord( long int inod, double coord[] )
 // Jacobian measure sqrt(det(J^T J)) of the ndim x pdim matrix jac
 static double gm_measure( double jac[MDIM][MDIM], long int pdim )
 {
+  auto &ini = tn::current_run().init;
   long int a=0, b=0, idim=0;
   double g[MDIM][MDIM], det=0.;
 
   for ( a=0; a<pdim; a++ ) {
     for ( b=0; b<pdim; b++ ) {
       g[a][b] = 0.;
-      for ( idim=0; idim<ndim; idim++ ) g[a][b] += jac[idim][a]*jac[idim][b];
+      for ( idim=0; idim<ini.ndim; idim++ ) g[a][b] += jac[idim][a]*jac[idim][b];
     }
   }
   if ( pdim==1 ) det = g[0][0];
@@ -288,6 +292,7 @@ static double gm_measure( double jac[MDIM][MDIM], long int pdim )
 static long int gm_element_samples( long int name, long int nnol,
   long int nodes[], long int nspace, double coord[], double weight[] )
 {
+  auto &ini = tn::current_run().init;
   long int npoint=0, pdim=0, npol=0, i=0, j=0, k=0, inol=0, idim=0, d=0,
     n[MDIM], ip[MDIM], corner[4];
   double h[MDIM][MNOL], p[MDIM][MNOL], iso=0., u=0., v=0., w=0.,
@@ -309,7 +314,7 @@ static long int gm_element_samples( long int name, long int nnol,
   else if ( name==-QUAD16 && nnol==16 ) { pdim = 2; npol = 4; }
   else if ( name==-HEX8 && nnol==8 ) { pdim = 3; npol = 2; }
   else if ( name==-HEX27 && nnol==27 ) { pdim = 3; npol = 3; }
-  if ( pdim>ndim ) pdim = 0;
+  if ( pdim>ini.ndim ) pdim = 0;
   if ( pdim>0 ) {
     for ( d=0; d<MDIM; d++ ) n[d] = ( d<pdim ? nspace : 1 );
     for ( k=0; k<n[2]; k++ ) {
@@ -333,7 +338,7 @@ static long int gm_element_samples( long int name, long int nnol,
               for ( long int e=0; e<pdim; e++ )
                 dshape[d] *= ( e==d ? p[e][id[e]] : h[e][id[e]] );
             }
-            for ( idim=0; idim<ndim; idim++ ) {
+            for ( idim=0; idim<ini.ndim; idim++ ) {
               coord[npoint*MDIM+idim] += shape*node_coord[inol][idim];
               for ( d=0; d<pdim; d++ )
                 jac[idim][d] += dshape[d]*node_coord[inol][idim];
@@ -361,7 +366,7 @@ static long int gm_element_samples( long int name, long int nnol,
   else if ( name==-TET10 && nnol==10 ) {
     pdim = 3; corner[0] = 0; corner[1] = 2; corner[2] = 5; corner[3] = 9;
   }
-  if ( pdim>ndim ) pdim = 0;
+  if ( pdim>ini.ndim ) pdim = 0;
   if ( pdim>0 ) {
     for ( k=0; k<( pdim==3 ? nspace : 1 ); k++ ) {
       for ( j=0; j<nspace; j++ ) {
@@ -380,7 +385,7 @@ static long int gm_element_samples( long int name, long int nnol,
           }
           array_set( &coord[npoint*MDIM], 0., MDIM );
           for ( inol=0; inol<=pdim; inol++ )
-            for ( idim=0; idim<ndim; idim++ )
+            for ( idim=0; idim<ini.ndim; idim++ )
               coord[npoint*MDIM+idim] += L[inol]*node_coord[corner[inol]][idim];
           weight[npoint] = fac;
           npoint++;
@@ -393,7 +398,7 @@ static long int gm_element_samples( long int name, long int nnol,
     // any other element: its nodes (the Professional rule)
   for ( inol=0; inol<nnol; inol++ ) {
     array_set( &coord[inol*MDIM], 0., MDIM );
-    array_move( node_coord[inol], &coord[inol*MDIM], ndim );
+    array_move( node_coord[inol], &coord[inol*MDIM], ini.ndim );
     weight[inol] = 1.;
   }
   return nnol;
@@ -405,6 +410,7 @@ static long int gm_element_entity( gm_entity_data &gm, long int scratch,
   long int npoint, double coord[], double weight[], double &part,
   double in_time[], double out_time[], long int &any_out )
 {
+  auto &ini = tn::current_run().init;
   long int ipoint=0, itime=0, idim=0, overlap=0, in_geometry=0,
     any_in=0, first_in=0, was_in=0, out_index=0, geometry_entity[2];
   double t=0., dt=0., total=0., inside=0., rdum=0., entry=0., leave=0.,
@@ -414,7 +420,7 @@ static long int gm_element_entity( gm_entity_data &gm, long int scratch,
   geometry_entity[1] = scratch;
   dt = ( gm.t_end - gm.t_start ) / gm.ntime;
 
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     box_min[idim] = box_max[idim] = coord[idim];
     for ( ipoint=1; ipoint<npoint; ipoint++ ) {
       box_min[idim] = scalar_dmin( box_min[idim], coord[ipoint*MDIM+idim] );
@@ -431,10 +437,10 @@ static long int gm_element_entity( gm_entity_data &gm, long int scratch,
 
   for ( itime=0; itime<=gm.ntime; itime++ ) {
     t = gm.t_start + itime*dt;
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       shift[idim] = gm.velocity[idim]*( t - gm.t_start );
     overlap = 1;
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       if ( box_max[idim]-shift[idim]<gm.box_min[idim] ||
            box_min[idim]-shift[idim]>gm.box_max[idim] ) overlap = 0;
     }
@@ -443,7 +449,7 @@ static long int gm_element_entity( gm_entity_data &gm, long int scratch,
       in_geometry = 0;
       if ( overlap ) {
         array_set( point, 0., MDIM );
-        for ( idim=0; idim<ndim; idim++ )
+        for ( idim=0; idim<ini.ndim; idim++ )
           point[idim] = coord[ipoint*MDIM+idim] - shift[idim];
         geometry( -1, point, geometry_entity, in_geometry, rdum, ddum, rdum,
           ddum, NODE_START_REFINED, PROJECT_INSIDE, VERSION_NORMAL );

@@ -19,35 +19,37 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 void locate( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int inod=0, max_node=0, idim=0, ldum=0, length=0, swit=0, 
     options_mesh[MDIM], node_mesh[MDIM];
   double dtime=0., flow[MDIM],
     *new_node_dof=NULL, *tmp_node=NULL;
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  if ( materi_velocity && !materi_displacement && max_node>=0 ) {
+  if ( ini.materi_velocity && !ini.materi_displacement && max_node>=0 ) {
     swit = set_swit(-1,-1,"locate");
     if ( swit ) pri( "In routine LOCATE" );
     db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );
     db_get( OPTIONS_MESH, 0, options_mesh, ldum );
-    length = ( max_node + 1 ) * ndim;
+    length = ( max_node + 1 ) * ini.ndim;
     tmp_node = get_new<double>( length );
     array_set( tmp_node, DBL_MAX, length );
     array_move( db_dbl(NODE,VERSION_NORMAL), tmp_node, length );
     for ( inod=0; inod<=max_node; inod++ ) {
       if ( db_active_index( NODE_DOF, inod, VERSION_NEW ) ) {
         new_node_dof = db_dbl( NODE_DOF, inod, VERSION_NEW );
-        for ( idim=0; idim<ndim; idim++ ) 
-          flow[idim] = new_node_dof[vel_indx+idim*nder];
+        for ( idim=0; idim<ini.ndim; idim++ ) 
+          flow[idim] = new_node_dof[ini.vel_indx+idim*ini.nder];
           // node_mesh overrules mesh per node (C163)
         node_options_mesh( inod, options_mesh, node_mesh );
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           if ( node_mesh[idim]==-FOLLOW_MATERIAL )
-            tmp_node[inod*ndim+idim] += flow[idim] * dtime;
+            tmp_node[inod*ini.ndim+idim] += flow[idim] * dtime;
         }
       }
     }

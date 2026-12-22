@@ -118,6 +118,7 @@ int main()
   tn::RunContext a, b;
   {
     tn::RunScope outer(a);
+    auto &ini = tn::current_run().init;
     if (&tn::current_run() != &a) { std::puts("FAIL: install"); return 1; }
     {
       tn::RunScope inner(b);
@@ -127,7 +128,7 @@ int main()
     try { tn::RunScope inner(b); throw 1; } catch (int) {}
     if (&tn::current_run() != &a) { std::puts("FAIL: exception restore"); return 1; }
     static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
-    ndim = 3;
+    ini.ndim = 3;
     db_initialize(dof_type, dof_label);
     for (long int n : {1L, 4L}) {
       if (!dispatch(n, a, worker, n)) {

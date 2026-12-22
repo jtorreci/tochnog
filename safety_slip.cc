@@ -319,6 +319,7 @@ static void safety_slip_evaluate( safety_slip_surface_type &s )
 // stresses, Mohr-Coulomb limit and safety factor of the surface points
 
 {
+  auto &ini = tn::current_run().init;
   long int k=0, element=0, max_element=-1, length=0, name=0, nnol=0,
     inol=0, inod=0, iuknwn=0, nfound=0, group=0, ldum=0, idim=0, 
     el[1+MNOL];
@@ -342,29 +343,29 @@ static void safety_slip_evaluate( safety_slip_surface_type &s )
       name = el[0]; nnol = length - 1;
       for ( inol=0; inol<nnol; inol++ ) {
         inod = el[1+inol];
-        db_get( NODE, inod, &coords[inol*ndim], ldum );
+        db_get( NODE, inod, &coords[inol*ini.ndim], ldum );
       }
       if ( !point_el( point, coords, weight, name, nnol, SAFETY_SLIP_EPS_ISO ) )
         continue;
       group = 0;
       db_get_if_exists( ELEMENT_GROUP, element, &group, ldum );
       element_dof = db_dbl( ELEMENT_DOF, element, VERSION_NORMAL );
-      array_set( unknowns, 0., nuknwn );
+      array_set( unknowns, 0., ini.nuknwn );
       for ( inol=0; inol<nnol; inol++ ) {
-        for ( iuknwn=0; iuknwn<nuknwn; iuknwn++ )
-          unknowns[iuknwn] += weight[inol]*element_dof[inol*nuknwn+iuknwn];
+        for ( iuknwn=0; iuknwn<ini.nuknwn; iuknwn++ )
+          unknowns[iuknwn] += weight[inol]*element_dof[inol*ini.nuknwn+iuknwn];
       }
       if ( !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL, group, element,
              unknowns, data, ldum, GET_IF_EXISTS ) &&
            !get_group_data( GROUP_MATERI_PLASTI_MOHR_COUL_DIRECT, group,
              element, unknowns, data, ldum, GET_IF_EXISTS ) ) continue;
         // stress tensor (sxx sxy sxz syy syz szz)
-      sig[0] = unknowns[stres_indx+0*nder];
-      sig[1] = sig[3] = unknowns[stres_indx+1*nder];
-      sig[2] = sig[6] = unknowns[stres_indx+2*nder];
-      sig[4] = unknowns[stres_indx+3*nder];
-      sig[5] = sig[7] = unknowns[stres_indx+4*nder];
-      sig[8] = unknowns[stres_indx+5*nder];
+      sig[0] = unknowns[ini.stres_indx+0*ini.nder];
+      sig[1] = sig[3] = unknowns[ini.stres_indx+1*ini.nder];
+      sig[2] = sig[6] = unknowns[ini.stres_indx+2*ini.nder];
+      sig[4] = unknowns[ini.stres_indx+3*ini.nder];
+      sig[5] = sig[7] = unknowns[ini.stres_indx+4*ini.nder];
+      sig[8] = unknowns[ini.stres_indx+5*ini.nder];
       if ( zero ) {
         sn = 0.; tau = 0.; limit = data[1];
       }
@@ -379,8 +380,8 @@ static void safety_slip_evaluate( safety_slip_surface_type &s )
             // element_dof)
           for ( inol=0; inol<nnol; inol++ ) {
             node_dof = db_dbl( NODE_DOF, el[1+inol], VERSION_NORMAL );
-            for ( idim=0; idim<ndim; idim++ ) v_sum[idim] +=
-              weight[inol]*node_dof[s.dof_indx+idim*nder];
+            for ( idim=0; idim<ini.ndim; idim++ ) v_sum[idim] +=
+              weight[inol]*node_dof[s.dof_indx+idim*ini.nder];
           }
           for ( idim=0; idim<3; idim++ ) t_sum[idim] += t[idim];
         }
@@ -583,16 +584,17 @@ static long int safety_slip_dof_indx( long int idat_method, long int index,
 // displacement), materi_velocity or materi_velocity_integrated
 
 {
+  auto &ini = tn::current_run().init;
   long int method=geometric, ldum=0;
 
   db_get_if_exists( idat_method, index, &method, ldum );
   if ( method==geometric ) return -1;
-  else if ( method==-MATERI_DISPLACEMENT && materi_displacement )
-    return dis_indx;
-  else if ( method==-MATERI_VELOCITY && materi_velocity )
-    return vel_indx;
-  else if ( method==-MATERI_VELOCITY_INTEGRATED && materi_velocity_integrated )
-    return veli_indx;
+  else if ( method==-MATERI_DISPLACEMENT && ini.materi_displacement )
+    return ini.dis_indx;
+  else if ( method==-MATERI_VELOCITY && ini.materi_velocity )
+    return ini.vel_indx;
+  else if ( method==-MATERI_VELOCITY_INTEGRATED && ini.materi_velocity_integrated )
+    return ini.veli_indx;
   db_error( idat_method, index );
   return -1;
 }
@@ -605,6 +607,7 @@ static void safety_slip_zone_ellipsoide( void )
 // over m values, all combinations (m^k surfaces)
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.safety_slip;
   long int &safety_slip_nzone = st.safety_slip_nzone;
   safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
@@ -615,7 +618,7 @@ static void safety_slip_zone_ellipsoide( void )
   for ( index=0; index<=max_index; index++ ) {
     if ( !db_active_index( SAFETY_SLIP_ELLIPSOIDE, index, VERSION_NORMAL ) )
       continue;
-    if ( ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
+    if ( ini.ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
       db_error( SAFETY_SLIP_ELLIPSOIDE, index );
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
     db_get( SAFETY_SLIP_ELLIPSOIDE, index, data, length );
@@ -699,6 +702,7 @@ static void safety_slip_zone_grd( void )
 // zones of safety_slip_grd (6.1030-6.1033, 3D): one surface per index
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.safety_slip;
   long int &safety_slip_nzone = st.safety_slip_nzone;
   safety_slip_zone_type *&safety_slip_zones = st.safety_slip_zones;
@@ -710,7 +714,7 @@ static void safety_slip_zone_grd( void )
       continue;
     db_get( SAFETY_SLIP_GRD, index, &swit, length );
     if ( swit==-NO ) continue;
-    if ( swit!=-YES || ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
+    if ( swit!=-YES || ini.ndim!=3 || safety_slip_nzone>=SAFETY_SLIP_MZONE )
       db_error( SAFETY_SLIP_GRD, index );
     safety_slip_zone_type &z = safety_slip_zones[safety_slip_nzone];
     z.kind = SAFETY_SLIP_GRD_KIND; z.index = index;
@@ -842,6 +846,7 @@ void safety_slip( void )
 // passes are kept and numbered in that order.
 
 {
+  auto &ini = tn::current_run().init;
   long int icontrol=0, control=-NO, npass=1, ipass=0, izone=0, ivar=0,
     isurface=0, nsurface=0, nevaluated=0, length=0, iset=0, max_set=-1, nset=0, i=0,
     mpoint=1, melement=1, npoint=0, nelement=0,
@@ -874,7 +879,7 @@ void safety_slip( void )
     // the line and circle types are 2D surfaces, the grd and ellipsoide
     // types 3D surfaces (the Professional 02-08-2026 skips the line types
     // in 3D and numbers grd before ellipsoide)
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
   safety_slip_zone_circles( SAFETY_SLIP_CIRCLE_GRID,
     SAFETY_SLIP_CIRCLE_GRID_MIDDLE, SAFETY_SLIP_CIRCLE_GRID_MIDDLE_N,
     SAFETY_SLIP_CIRCLE_GRID_RADIUS, SAFETY_SLIP_CIRCLE_GRID_RADIUS_N,
@@ -890,7 +895,7 @@ void safety_slip( void )
     SAFETY_SLIP_MULTI_LINEAR_N, SAFETY_SLIP_MULTI_LINEAR_SEGMENT_N,
     SAFETY_SLIP_MULTI_LINEAR_RESULT );
   }
-  else if ( ndim==3 ) {
+  else if ( ini.ndim==3 ) {
     safety_slip_zone_grd();
     safety_slip_zone_ellipsoide();
   }
@@ -1037,6 +1042,7 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
 // mesh (post_point) numbers after the slip surfaces
 
 {
+  auto &ini = tn::current_run().init;
   long int isurface=0, max_surface=-1, length=0, nelement=0, k=0, inod=0,
     element=max_element, critical_only=0, itype=0, nline=0, ntriangle=0,
     triangles=0, npoint=0, 
@@ -1055,11 +1061,11 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
   for ( itype=0; itype<2; itype++ ) {
     if ( ( itype==0 && nline==0 ) || ( itype==1 && ntriangle==0 ) ) continue;
     if ( itype==0 )
-      outmesh << "MESH SafetySlip dimension " << ndim
+      outmesh << "MESH SafetySlip dimension " << ini.ndim
         << " ElemType Linear Nnode 2" << endl;
     else
       outmesh << "MESH " << ( nline>0 ? "SafetySlipTriangles" : "SafetySlip" )
-        << " dimension " << ndim << " ElemType Triangle Nnode 3" << endl;
+        << " dimension " << ini.ndim << " ElemType Triangle Nnode 3" << endl;
     outmesh << "Coordinates" << endl;
     inod = max_node;
     for ( isurface=0; isurface<=max_surface; isurface++ ) {
@@ -1070,7 +1076,7 @@ void safety_slip_print_gid_mesh( ofstream &outmesh, long int &max_node,
       if ( triangles==itype ) {
         for ( k=0; k<npoint; k++ ) {
           outmesh << inod+1+k << "\t" << nodes[3*k] << "\t" << nodes[3*k+1];
-          if ( ndim==3 ) outmesh << "\t" << nodes[3*k+2];
+          if ( ini.ndim==3 ) outmesh << "\t" << nodes[3*k+2];
           outmesh << endl;
         }
       }

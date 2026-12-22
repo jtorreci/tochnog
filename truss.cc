@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void truss( long int element, long int element_group, 
@@ -27,6 +28,7 @@ void truss( long int element, long int element_group,
   double element_rhside[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int idim=0, jdim=0, ipuknwn=0, iuknwn=0, jpuknwn=0, juknwn=0,
     inol=0, jnol=0, indx=0, nnol=2, swit=0, length=0,
     // inertia_apply default -no (Professional semantics, see general.cc)
@@ -53,11 +55,11 @@ void truss( long int element, long int element_group,
   if ( db_active_index( GROUP_TRUSS_AREA, element_group, VERSION_NORMAL ) ) {
 
     db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
-    if ( materi_velocity_integrated ) {
+    if ( ini.materi_velocity_integrated ) {
       options_convection = convection_apply_switch();
       db_get( OPTIONS_MESH, 0, options_mesh,
         ldum );
-      for ( idim=0; idim<ndim; idim++ ) {
+      for ( idim=0; idim<ini.ndim; idim++ ) {
         if ( options_mesh[idim]==-FIXED_IN_SPACE ) {
           if ( options_convection==-YES ) {
             pri( "Error: set OPTIONS_CONVECTION to -NO in analysis with trusses." );
@@ -93,20 +95,20 @@ void truss( long int element, long int element_group,
     // with materi_displacement (dynamic3 60.44025), -updated_linear
     // without it (rotating/stretching truss force -50 = -updated_linear;
     // -updated gives 10.4587). The GNU legacy default was -updated.
-    memory = materi_displacement ? -TOTAL_LINEAR : -UPDATED_LINEAR;
+    memory = ini.materi_displacement ? -TOTAL_LINEAR : -UPDATED_LINEAR;
     if ( db_get_if_exists( GROUP_TRUSS_MEMORY, element_group, &memory,
-        ldum ) && check_error!=-NO ) {
+        ldum ) && ini.check_error!=-NO ) {
       // Input checks of the Professional 02-08-2026 (BACKLOG C59, owner
       // decision 2026-10-11): the updated types need the velocity
       // formulation, the total types need materi_displacement.
       // check_error -no skips them, as in the Professional.
-      if ( materi_displacement &&
+      if ( ini.materi_displacement &&
            ( memory==-UPDATED || memory==-UPDATED_LINEAR ) ) {
         pri( "Error: group_truss_memory -updated or -updated_linear is not allowed when materi_displacement is initialised (use -total_linear or -total)." );
         pri( "Element group ", element_group );
         exit_tn_on_error();
       }
-      if ( !materi_displacement &&
+      if ( !ini.materi_displacement &&
            ( memory==-TOTAL || memory==-TOTAL_LINEAR ) ) {
         pri( "Error: group_truss_memory -total or -total_linear needs materi_displacement to be initialised (use -updated_linear or -updated)." );
         pri( "Element group ", element_group );
@@ -125,58 +127,58 @@ void truss( long int element, long int element_group,
     force_gravity_calculate( force_gravity );
     // force_gravity_geometry (manual 6.499): trusses outside get none
     if ( !force_gravity_element_inside( element ) )
-      array_set( force_gravity, 0., ndim );
+      array_set( force_gravity, 0., ini.ndim );
     // f=0 displacement-primary dynamics holds its mass and elastic force
     // in the reference configuration. The f=1 auxiliary reassembly is
     // marked by solve() so it preserves this same operator.
     materi_dynamic_factor = materi_dynamic_effective( NULL );
     if ( disp_primary_reference==-YES ||
-         ( materi_velocity && materi_displacement &&
+         ( ini.materi_velocity && ini.materi_displacement &&
            materi_dynamic_factor>=0. && materi_dynamic_factor<1. ) )
       truss_reference = -YES;
       // geometry
-    for ( idim=0; idim<ndim; idim++ ) {
-      if      ( materi_velocity_integrated ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      if      ( ini.materi_velocity_integrated ) {
         for ( inol=0; inol<nnol; inol++ ) {
-          initial_coord[inol*ndim+idim] = 
-            coord[inol*ndim+idim];
+          initial_coord[inol*ini.ndim+idim] = 
+            coord[inol*ini.ndim+idim];
           if ( options_mesh[idim]==-FOLLOW_MATERIAL )
-            initial_coord[inol*ndim+idim] -= 
-            old_dof[inol*nuknwn+veli_indx+idim*nder];
-          old_coord[inol*ndim+idim] = 
-            initial_coord[inol*ndim+idim] + 
-            old_dof[inol*nuknwn+veli_indx+idim*nder];
-          new_coord[inol*ndim+idim] = 
-            old_coord[inol*ndim+idim] + 
-            new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+            initial_coord[inol*ini.ndim+idim] -= 
+            old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+          old_coord[inol*ini.ndim+idim] = 
+            initial_coord[inol*ini.ndim+idim] + 
+            old_dof[inol*ini.nuknwn+ini.veli_indx+idim*ini.nder];
+          new_coord[inol*ini.ndim+idim] = 
+            old_coord[inol*ini.ndim+idim] + 
+            new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
         }
       }
       else {
-        assert( materi_displacement );
+        assert( ini.materi_displacement );
         for ( inol=0;inol<nnol; inol++ ) {
-          initial_coord[inol*ndim+idim] = 
-            coord[inol*ndim+idim];
-          old_coord[inol*ndim+idim] = 
-            initial_coord[inol*ndim+idim] + 
-            old_dof[inol*nuknwn+dis_indx+idim*nder];
-          new_coord[inol*ndim+idim] = 
-            old_coord[inol*ndim+idim] + 
-            new_dof[inol*nuknwn+vel_indx+idim*nder]*dtime;
+          initial_coord[inol*ini.ndim+idim] = 
+            coord[inol*ini.ndim+idim];
+          old_coord[inol*ini.ndim+idim] = 
+            initial_coord[inol*ini.ndim+idim] + 
+            old_dof[inol*ini.nuknwn+ini.dis_indx+idim*ini.nder];
+          new_coord[inol*ini.ndim+idim] = 
+            old_coord[inol*ini.ndim+idim] + 
+            new_dof[inol*ini.nuknwn+ini.vel_indx+idim*ini.nder]*dtime;
         }
       }
     }
 
       // direction + deformations + stiffness
-    initial_length = array_distance( &initial_coord[ndim], &initial_coord[0], work, ndim );
+    initial_length = array_distance( &initial_coord[ini.ndim], &initial_coord[0], work, ini.ndim );
     if      ( memory==-UPDATED && truss_reference!=-YES ) {
-      array_subtract( &new_coord[ndim], &new_coord[0], truss_direction, ndim );
-      if ( !array_normalize( truss_direction, ndim ) ) {
+      array_subtract( &new_coord[ini.ndim], &new_coord[0], truss_direction, ini.ndim );
+      if ( !array_normalize( truss_direction, ini.ndim ) ) {
          pri( "Error: truss length zero for element ", element );
          tn::fatal(TN_EXIT_STATUS);
       }
         // deformation
-      new_length = array_distance( &new_coord[0], &new_coord[ndim], work, ndim );
-      old_length = array_distance( &old_coord[0], &old_coord[ndim], work, ndim );
+      new_length = array_distance( &new_coord[0], &new_coord[ini.ndim], work, ini.ndim );
+      old_length = array_distance( &old_coord[0], &old_coord[ini.ndim], work, ini.ndim );
       incremental_length = new_length - old_length;
       truss_stiffness = group_truss_young * group_truss_area / new_length;
       geometric_nonlinear = 1;
@@ -190,28 +192,28 @@ void truss( long int element, long int element_group,
       // truss loaded along x and then along y rotates to the resultant
       // (truss14: disx 0.7071, disy 1.7071, N = sqrt(2)). Before, -total
       // fell into the linear branch below.
-      array_subtract( &new_coord[ndim], &new_coord[0], truss_direction, ndim );
-      if ( !array_normalize( truss_direction, ndim ) ) {
+      array_subtract( &new_coord[ini.ndim], &new_coord[0], truss_direction, ini.ndim );
+      if ( !array_normalize( truss_direction, ini.ndim ) ) {
          pri( "Error: truss length zero for element ", element );
          tn::fatal(TN_EXIT_STATUS);
       }
-      new_length = array_distance( &new_coord[0], &new_coord[ndim], work, ndim );
-      old_length = array_distance( &old_coord[0], &old_coord[ndim], work, ndim );
+      new_length = array_distance( &new_coord[0], &new_coord[ini.ndim], work, ini.ndim );
+      old_length = array_distance( &old_coord[0], &old_coord[ini.ndim], work, ini.ndim );
       incremental_length = new_length - old_length;
       truss_stiffness = group_truss_young * group_truss_area / initial_length;
       geometric_nonlinear = 1;
     }
     else {
-      array_subtract( &initial_coord[ndim], &initial_coord[0], truss_direction, ndim );
-      if ( !array_normalize( truss_direction, ndim ) ) {
+      array_subtract( &initial_coord[ini.ndim], &initial_coord[0], truss_direction, ini.ndim );
+      if ( !array_normalize( truss_direction, ini.ndim ) ) {
          pri( "Error: truss length zero for element ", element );
          tn::fatal(TN_EXIT_STATUS);
       }
         // deformation
-      array_subtract( &new_coord[ndim], &new_coord[0], diff_coord, ndim );
-      new_length = array_inproduct( diff_coord, truss_direction, ndim );
-      array_subtract( &old_coord[ndim], &old_coord[0], diff_coord, ndim );
-      old_length = array_inproduct( diff_coord, truss_direction, ndim );
+      array_subtract( &new_coord[ini.ndim], &new_coord[0], diff_coord, ini.ndim );
+      new_length = array_inproduct( diff_coord, truss_direction, ini.ndim );
+      array_subtract( &old_coord[ini.ndim], &old_coord[0], diff_coord, ini.ndim );
+      old_length = array_inproduct( diff_coord, truss_direction, ini.ndim );
       incremental_length = new_length - old_length;
         // stiffness
       truss_stiffness = group_truss_young * group_truss_area / initial_length;
@@ -221,11 +223,11 @@ void truss( long int element, long int element_group,
       // increment dT causes a free thermal incremental length
       // alpha*dT*initial_length; the mechanical stretch that remains
       // after subtracting it is what builds the truss force.
-    if ( condif_temperature && group_truss_expansion!=0. ) {
+    if ( ini.condif_temperature && group_truss_expansion!=0. ) {
       inc_temperature = 0.;
       for ( inol=0; inol<nnol; inol++ )
-        inc_temperature += new_dof[inol*nuknwn+temp_indx] -
-          old_dof[inol*nuknwn+temp_indx];
+        inc_temperature += new_dof[inol*ini.nuknwn+ini.temp_indx] -
+          old_dof[inol*ini.nuknwn+ini.temp_indx];
       inc_temperature /= nnol;
       incremental_length -= group_truss_expansion * inc_temperature *
         initial_length;
@@ -320,24 +322,24 @@ void truss( long int element, long int element_group,
       else
         new_truss_force_mix = new_truss_force;
     }
-    for ( idim=0; idim<ndim; idim++ ) {
-      iuknwn = vel_indx + idim*nder;
-      ipuknwn = iuknwn/nder;
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      iuknwn = ini.vel_indx + idim*ini.nder;
+      ipuknwn = iuknwn/ini.nder;
       for ( inol=0; inol<nnol; inol++ ) {
         if ( inol==0 )
           fac = +1.;
         else
           fac = -1.;
-        indx = inol*npuknwn+ipuknwn;
+        indx = inol*ini.npuknwn+ipuknwn;
         tmp = fac*truss_direction[idim]*new_truss_force_mix;
         element_rhside[indx] += tmp + (0.5*mass*force_gravity[idim]);
         if ( options_inertia==-YES ) {
           element_rhside[indx] += - (0.5*mass)*
-            (new_dof[inol*nuknwn+iuknwn]-old_dof[inol*nuknwn+iuknwn])/dtime;
+            (new_dof[inol*ini.nuknwn+iuknwn]-old_dof[inol*ini.nuknwn+iuknwn])/dtime;
         }
-        for ( jdim=0; jdim<ndim; jdim++ ) {
-          juknwn = vel_indx + jdim*nder;
-          jpuknwn = juknwn/nder;
+        for ( jdim=0; jdim<ini.ndim; jdim++ ) {
+          juknwn = ini.vel_indx + jdim*ini.nder;
+          jpuknwn = juknwn/ini.nder;
           for ( jnol=0; jnol<nnol; jnol++ ) {
             if ( jnol==inol ) {
               fac = +1.;
@@ -345,8 +347,8 @@ void truss( long int element, long int element_group,
             else {
               fac = -1.;
             }
-            indx = inol*npuknwn*nnol*npuknwn+ipuknwn*nnol*npuknwn+
-              jnol*npuknwn+jpuknwn;
+            indx = inol*ini.npuknwn*nnol*ini.npuknwn+ipuknwn*nnol*ini.npuknwn+
+              jnol*ini.npuknwn+jpuknwn;
             tmp = fac*truss_stiffness*dtime*
               truss_direction[idim]*truss_direction[jdim];
             // geometric (initial-force) stiffness of the nonlinear
@@ -368,13 +370,13 @@ void truss( long int element, long int element_group,
             }
             element_matrix[indx] += tmp;
             if ( jnol==inol && jdim==idim ) 
-              element_lhside[inol*npuknwn+ipuknwn] += tmp;
+              element_lhside[inol*ini.npuknwn+ipuknwn] += tmp;
           }
         }
       }
     }
 
-    length = ndim;
+    length = ini.ndim;
     db_put( ELEMENT_TRUSS_DIRECTION, element, truss_direction, 
       length, VERSION_NEW );
     length = 1;
@@ -385,8 +387,8 @@ void truss( long int element, long int element_group,
       // temperature (6.452): the accumulated thermal strain alpha*dT
       // (Professional 02-08-2026: 0.01 and 0.01 for a free truss with
       // alpha 1e-3, dT 10 and a prescribed elongation 0.01)
-    truss_strain = ( array_distance( &new_coord[0], &new_coord[ndim], work,
-      ndim ) - initial_length ) / initial_length;
+    truss_strain = ( array_distance( &new_coord[0], &new_coord[ini.ndim], work,
+      ini.ndim ) - initial_length ) / initial_length;
     db_put( ELEMENT_TRUSS_STRAIN, element, &truss_strain, length,
       VERSION_NEW );
     if ( db_active_index( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
@@ -397,20 +399,20 @@ void truss( long int element, long int element_group,
     db_put( ELEMENT_TRUSS_STRAIN_TEMPERATURE, element,
       &truss_strain_temperature, length, VERSION_NEW );
     if ( swit ) {
-      pri( "coord", coord, nnol, ndim );
-      pri( "initial_coord", initial_coord, nnol, ndim );
-      pri( "old_coord", old_coord, nnol, ndim );
-      pri( "new_coord", new_coord, nnol, ndim );
-      pri( "truss_direction", truss_direction, ndim );
+      pri( "coord", coord, nnol, ini.ndim );
+      pri( "initial_coord", initial_coord, nnol, ini.ndim );
+      pri( "old_coord", old_coord, nnol, ini.ndim );
+      pri( "new_coord", new_coord, nnol, ini.ndim );
+      pri( "truss_direction", truss_direction, ini.ndim );
       pri( "initial_length", initial_length );
       pri( "old_length", old_length );
       pri( "new_length", new_length );
       pri( "incremental_length", incremental_length );
       pri( "old_truss_force", old_truss_force );
       pri( "new_truss_force", new_truss_force );
-      pri( "element_matrix", element_matrix, nnol*npuknwn, nnol*npuknwn );
-      pri( "element_lhside", element_lhside, nnol, npuknwn );
-      pri( "element_rhside", element_rhside, nnol, npuknwn );
+      pri( "element_matrix", element_matrix, nnol*ini.npuknwn, nnol*ini.npuknwn );
+      pri( "element_lhside", element_lhside, nnol, ini.npuknwn );
+      pri( "element_rhside", element_rhside, nnol, ini.npuknwn );
     }
 
   }

@@ -18,11 +18,13 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 void print( long int icontrol, long int version, long int data_number )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, l=0, idat=0, total_size=0, printed_any_index=0, 
     length_print_filter_index=0, max=0, index=0, end_of_data=0, ready=0, 
     test=0, ninitia=0, size=0, print_filter_index[DATA_ITEM_SIZE],
@@ -38,7 +40,7 @@ void print( long int icontrol, long int version, long int data_number )
 
   if ( data_number==-DATABASE || data_number==-EVERYTHING || 
       data_number==-SIZETOT ) {
-    filename = data_file_base;
+    filename = ini.data_file_base;
     if ( icontrol!=-1 ) filename += tn::legacy_long_to_a( icontrol );
     filename += ".dbs";
   }
@@ -60,7 +62,7 @@ void print( long int icontrol, long int version, long int data_number )
   if ( data_number==-DATABASE || data_number==-EVERYTHING || 
       data_number==-PRINT_LASTDATABASE ) {
     for ( i=0; i<ninitia; i++ ) {
-      out << initialization_names[i];
+      out << ini.initialization_names[i];
       if      ( initialization_values[i]==-YES )
         out << " -yes";
       else if ( initialization_values[i]==-NO )

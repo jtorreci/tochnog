@@ -14,6 +14,7 @@
 void print_interface_stress( long int icontrol, long int task )
 
 {
+  auto &ini = tn::current_run().init;
   long int element=0, max_element=0, inod=0, inol=0, max_node=0,
     length=0, ldum=0, swit=0, element_group=0, idum[1], *el=NULL,
     *nodes=NULL, in_geometry=0;
@@ -40,7 +41,7 @@ void print_interface_stress( long int icontrol, long int task )
   out.precision(TN_PRECISION);
 
   // 2D cut line
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     if ( db_active_index( CONTROL_PRINT_INTERFACE_STRESS_2D_COORDINATES,
         icontrol, VERSION_NORMAL ) ) {
       db_get( CONTROL_PRINT_INTERFACE_STRESS_2D_COORDINATES, icontrol,
@@ -65,12 +66,12 @@ void print_interface_stress( long int icontrol, long int task )
   // 3D filter: only interface elements whose middle lies in the geometry
   // (control_print_interface_stress_3d_geometry name index) are printed.
   long int geometry_entity[2] = { 0, 0 }, geometry_length=0;
-  if ( ndim==3 && db_active_index( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY,
+  if ( ini.ndim==3 && db_active_index( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY,
       icontrol, VERSION_NORMAL ) ) {
     db_get( CONTROL_PRINT_INTERFACE_STRESS_3D_GEOMETRY, icontrol, geometry_entity, geometry_length );
   }
   long int order=0, order_axis=-1;
-  if ( ndim==3 ) {
+  if ( ini.ndim==3 ) {
     db_get_if_exists( CONTROL_PRINT_INTERFACE_STRESS_3D_ORDER, icontrol, &order, ldum );
     if ( order==-X ) order_axis = 0;
     else if ( order==-Y ) order_axis = 1;
@@ -131,12 +132,12 @@ void print_interface_stress( long int icontrol, long int task )
     f_t = 0.; f_t2 = 0.;
     if ( db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG, element, values, ldum ) )
       f_t = values[0];
-    if ( ndim==3 &&
+    if ( ini.ndim==3 &&
          db_get_if_exists( ELEMENT_INTERFACE_FORCE_TANG2, element, values, ldum ) )
       f_t2 = values[0];
     sigt = f_t;
 
-    if ( ndim==2 ) {
+    if ( ini.ndim==2 ) {
       for ( inol=0; inol<nnol; inol++ ) {
         inod = nodes[inol];
         double *c = db_dbl( NODE, inod, VERSION_NORMAL );
@@ -176,7 +177,7 @@ void print_interface_stress( long int icontrol, long int task )
 
   // write 3D lines: sorted (control_print_interface_stress_3d_order) or in
   // element order (default)
-  if ( ndim==3 ) {
+  if ( ini.ndim==3 ) {
     long int idx[MAX_3D_LINES];
     for ( long int i=0; i<n3d; i++ ) idx[i] = i;
     for ( long int i=1; i<n3d; i++ ) {

@@ -412,7 +412,8 @@ static long int mpc_prism_polish( double point[], double coords[],
   long int name, long int nnol, double weight[] )
 
 {
-  if ( ndim!=3 ) return 0;
+  auto &ini = tn::current_run().init;
+  if ( ini.ndim!=3 ) return 0;
   if ( !( ( name==-PRISM18 && nnol==18 ) || ( name==-PRISM12 && nnol==12 ) ||
           ( name==-PRISM15 && nnol==15 ) ) ) return 0;
   double u[3] = { 1./3., 1./3., 0. }, N[MNOL], x[3], r[3], scale = 0.;
@@ -484,10 +485,11 @@ static long int mpc_iso_invert( double point[], double coords[],
   long int name, long int nnol, double iso_best[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int nnx=0, nny=0, nnz=0;
   mpc_polish_dims( name, &nnx, &nny, &nnz );
   long int niso = ( nnx>1 ) + ( nny>1 ) + ( nnz>1 );
-  if ( niso<1 || niso>ndim ) return 0;
+  if ( niso<1 || niso>ini.ndim ) return 0;
 
   double h_xi[MPOINT], p_xi[MPOINT], h_eta[MPOINT], p_eta[MPOINT],
     h_zeta[MPOINT], p_zeta[MPOINT], iso[3],
@@ -497,8 +499,8 @@ static long int mpc_iso_invert( double point[], double coords[],
   double scale = 0.;
   for ( long int inol=0; inol<nnol; inol++ ) {
     double d2 = 0.;
-    for ( long int idim=0; idim<ndim; idim++ ) {
-      double d = coords[inol*ndim+idim];
+    for ( long int idim=0; idim<ini.ndim; idim++ ) {
+      double d = coords[inol*ini.ndim+idim];
       d2 += d*d;
     }
     if ( d2>scale ) scale = d2;
@@ -514,8 +516,8 @@ static long int mpc_iso_invert( double point[], double coords[],
     interpolation_polynomial( iso[0], nnx, h_xi, p_xi );
     interpolation_polynomial( iso[1], nny, h_eta, p_eta );
     interpolation_polynomial( iso[2], nnz, h_zeta, p_zeta );
-    for ( long int idim=0; idim<ndim; idim++ ) resid[idim] = 0.;
-    for ( long int j=0; j<niso*ndim; j++ ) jac[j] = 0.;
+    for ( long int idim=0; idim<ini.ndim; idim++ ) resid[idim] = 0.;
+    for ( long int j=0; j<niso*ini.ndim; j++ ) jac[j] = 0.;
     long int inol = 0;
     for ( long int iz=0; iz<nnz; iz++ ) {
       for ( long int iy=0; iy<nny; iy++ ) {
@@ -525,8 +527,8 @@ static long int mpc_iso_invert( double point[], double coords[],
           der[0] = p_xi[ix]*h_eta[iy]*h_zeta[iz];
           der[1] = h_xi[ix]*p_eta[iy]*h_zeta[iz];
           der[2] = h_xi[ix]*h_eta[iy]*p_zeta[iz];
-          for ( long int idim=0; idim<ndim; idim++ ) {
-            double x = coords[inol*ndim+idim];
+          for ( long int idim=0; idim<ini.ndim; idim++ ) {
+            double x = coords[inol*ini.ndim+idim];
             resid[idim] += w*x;
             for ( long int j=0; j<niso; j++ )
               jac[idim*niso+j] += der[j]*x;
@@ -536,7 +538,7 @@ static long int mpc_iso_invert( double point[], double coords[],
       }
     }
     double err = 0.;
-    for ( long int idim=0; idim<ndim; idim++ ) {
+    for ( long int idim=0; idim<ini.ndim; idim++ ) {
       resid[idim] -= point[idim];
       err += resid[idim]*resid[idim];
     }
@@ -549,7 +551,7 @@ static long int mpc_iso_invert( double point[], double coords[],
     // normal equations  (J^T J) delta = -J^T resid
     for ( long int j=0; j<niso*niso; j++ ) normal[j] = 0.;
     for ( long int j=0; j<niso; j++ ) rhside[j] = 0.;
-    for ( long int idim=0; idim<ndim; idim++ ) {
+    for ( long int idim=0; idim<ini.ndim; idim++ ) {
       for ( long int j=0; j<niso; j++ ) {
         rhside[j] -= jac[idim*niso+j]*resid[idim];
         for ( long int k=0; k<niso; k++ )
@@ -573,10 +575,10 @@ static long int mpc_iso_invert( double point[], double coords[],
         iso_new[j] = iso[j] + step*delta[j];
       mpc_polish_weights( iso_new, nnx, nny, nnz, weight_new );
       double err_new = 0.;
-      for ( long int idim=0; idim<ndim; idim++ ) {
+      for ( long int idim=0; idim<ini.ndim; idim++ ) {
         double x = 0.;
         for ( long int inol2=0; inol2<nnol; inol2++ )
-          x += weight_new[inol2]*coords[inol2*ndim+idim];
+          x += weight_new[inol2]*coords[inol2*ini.ndim+idim];
         double d = x - point[idim];
         err_new += d*d;
       }
@@ -648,6 +650,7 @@ long int mpc_mesh_fingerprint_get( void )
 static void mpc_linear_quadratic_generate( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int lq=-NO, ldum=0, length=0;
 
   db_get_if_exists( MPC_LINEAR_QUADRATIC, 0, &lq, ldum );
@@ -733,7 +736,7 @@ static void mpc_linear_quadratic_generate( void )
           nnol_lin = length_lin - 1;
           for ( jnol=0; jnol<nnol_lin; jnol++ ) {
             db_get( NODE_START_REFINED, el_lin[1+jnol],
-              &coords_el[jnol*ndim], ldum );
+              &coords_el[jnol*ini.ndim], ldum );
           }
           if ( point_el( coord, coords_el, weight, name_lin, nnol_lin,
               MPC_EPS_ISO ) ) {
@@ -753,8 +756,8 @@ static void mpc_linear_quadratic_generate( void )
               }
             }
             if ( nmaster==0 ) continue;
-            for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-              iuknwn = ipuknwn*nder;
+            for ( ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+              iuknwn = ipuknwn*ini.nder;
               if ( dof_principal[iuknwn]>=0 ) {
                 // record: [node_0 dof_0 node_1 dof_0 node_2 dof_0 ...]
                 i = 0;
@@ -861,6 +864,7 @@ static long int mpc_closest_tensor( double point[], double coords[],
   long int name, long int nnol, double weight[], double *dist )
 
 {
+  auto &ini = tn::current_run().init;
   long int nnx=0, nny=0, nnz=0;
   if ( !mpc_closest_dims( name, &nnx, &nny, &nnz ) ) return 0;
   long int nn[3] = { nnx, nny, nnz };
@@ -883,7 +887,7 @@ static long int mpc_closest_tensor( double point[], double coords[],
     for ( long int iter=0; iter<=50; iter++ ) {
       for ( long int j=0; j<3; j++ )
         interpolation_polynomial( iso[j], nn[j], h[j], p[j] );
-      array_set( x, 0., ndim );
+      array_set( x, 0., ini.ndim );
       array_set( jac, 0., MDIM*3 );
       long int inol = 0;
       for ( long int iz=0; iz<nnz; iz++ ) {
@@ -892,10 +896,10 @@ static long int mpc_closest_tensor( double point[], double coords[],
             double w = h[0][ix]*h[1][iy]*h[2][iz];
             double der[3] = { p[0][ix]*h[1][iy]*h[2][iz],
               h[0][ix]*p[1][iy]*h[2][iz], h[0][ix]*h[1][iy]*p[2][iz] };
-            for ( long int idim=0; idim<ndim; idim++ ) {
-              x[idim] += w*coords[inol*ndim+idim];
+            for ( long int idim=0; idim<ini.ndim; idim++ ) {
+              x[idim] += w*coords[inol*ini.ndim+idim];
               for ( long int k=0; k<nfree; k++ )
-                jac[idim*3+k] += der[free_iso[k]]*coords[inol*ndim+idim];
+                jac[idim*3+k] += der[free_iso[k]]*coords[inol*ini.ndim+idim];
             }
             inol++;
           }
@@ -904,7 +908,7 @@ static long int mpc_closest_tensor( double point[], double coords[],
       if ( nfree==0 || iter==50 ) break;
       for ( long int k=0; k<9; k++ ) normal[k] = 0.;
       for ( long int k=0; k<3; k++ ) rhside[k] = 0.;
-      for ( long int idim=0; idim<ndim; idim++ ) {
+      for ( long int idim=0; idim<ini.ndim; idim++ ) {
         for ( long int k=0; k<nfree; k++ ) {
           rhside[k] -= jac[idim*3+k]*( x[idim]-point[idim] );
           for ( long int l=0; l<nfree; l++ )
@@ -928,12 +932,12 @@ static long int mpc_closest_tensor( double point[], double coords[],
       if ( iso[free_iso[k]]<-1. ) iso[free_iso[k]] = -1.;
     }
     mpc_polish_weights( iso, nnx, nny, nnz, weight );
-    array_set( x, 0., ndim );
+    array_set( x, 0., ini.ndim );
     for ( long int inol=0; inol<nnol; inol++ )
-      for ( long int idim=0; idim<ndim; idim++ )
-        x[idim] += weight[inol]*coords[inol*ndim+idim];
+      for ( long int idim=0; idim<ini.ndim; idim++ )
+        x[idim] += weight[inol]*coords[inol*ini.ndim+idim];
     double d = 0.;
-    for ( long int idim=0; idim<ndim; idim++ )
+    for ( long int idim=0; idim<ini.ndim; idim++ )
       d += ( x[idim]-point[idim] )*( x[idim]-point[idim] );
     d = sqrt( d );
     if ( best<0. || d<best ) {
@@ -961,6 +965,7 @@ static long int mpc_closest_simplex( double point[], double coords[],
   long int name, double weight[], double *dist )
 
 {
+  auto &ini = tn::current_run().init;
   long int corner[4], ncorner = 0;
   if      ( name==-TRIA3 ) { corner[0]=0; corner[1]=1; corner[2]=2; ncorner=3; }
   else if ( name==-TRIA6 ) { corner[0]=0; corner[1]=2; corner[2]=5; ncorner=3; }
@@ -969,16 +974,16 @@ static long int mpc_closest_simplex( double point[], double coords[],
   else if ( name==-TET10 ) {
     corner[0]=0; corner[1]=2; corner[2]=5; corner[3]=9; ncorner=4; }
   else return 0;
-  if ( ncorner-1!=ndim ) return 0;
+  if ( ncorner-1!=ini.ndim ) return 0;
 
   // barycentric coordinates: point = v0 + sum_k L_k (v_k - v0)
-  double *v0 = &coords[corner[0]*ndim];
+  double *v0 = &coords[corner[0]*ini.ndim];
   double a[9], b[3], L[4] = { 0., 0., 0., 0. };
   long int n = ncorner - 1;
   for ( long int idim=0; idim<n; idim++ ) {
     b[idim] = point[idim] - v0[idim];
     for ( long int k=0; k<n; k++ )
-      a[idim*n+k] = coords[corner[k+1]*ndim+idim] - v0[idim];
+      a[idim*n+k] = coords[corner[k+1]*ini.ndim+idim] - v0[idim];
   }
   if ( !mpc_polish_solve( n, a, b ) ) return 0;
   double sum = 0.;
@@ -994,10 +999,10 @@ static long int mpc_closest_simplex( double point[], double coords[],
     for ( long int k=1; k<ncorner; k++ ) L[k] /= sum;
   }
   double d = 0.;
-  for ( long int idim=0; idim<ndim; idim++ ) {
+  for ( long int idim=0; idim<ini.ndim; idim++ ) {
     double xk = 0.;
     for ( long int k=0; k<ncorner; k++ )
-      xk += L[k]*coords[corner[k]*ndim+idim];
+      xk += L[k]*coords[corner[k]*ini.ndim+idim];
     d += ( xk-point[idim] )*( xk-point[idim] );
   }
   double L1 = L[0], L2 = L[1], L3 = L[2], L4 = L[3];
@@ -1066,9 +1071,10 @@ static long int mpc_inside_weights( double point[], double coords[],
   double *dist )
 
 {
+  auto &ini = tn::current_run().init;
   long int nnx=0, nny=0, nnz=0, i=0, idim=0;
 
-  if ( ( name==-TRIA3 && ndim==2 ) || ( name==-TET4 && ndim==3 ) ) {
+  if ( ( name==-TRIA3 && ini.ndim==2 ) || ( name==-TET4 && ini.ndim==3 ) ) {
     // linear simplex (C148-TRIA3-WINDOW, C149): signed barycentric
     // coordinates; outside, the negative ones are set to zero and the
     // others renormalized, and the node is accepted when that point is
@@ -1076,16 +1082,16 @@ static long int mpc_inside_weights( double point[], double coords[],
     // 02-08-2026 for the tria3; its tet4 takes the first three
     // coordinates from unsigned volumes, which the GNU does not copy:
     // DIVERGENCES C149-TET4-UNSIGNED-VOLUME)
-    long int nl = ndim + 1;
+    long int nl = ini.ndim + 1;
     double a[9], b[3], L[4];
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       b[idim] = point[idim] - coords[idim];
-      for ( long int k=0; k<ndim; k++ )
-        a[idim*ndim+k] = coords[(k+1)*ndim+idim] - coords[idim];
+      for ( long int k=0; k<ini.ndim; k++ )
+        a[idim*ini.ndim+k] = coords[(k+1)*ini.ndim+idim] - coords[idim];
     }
-    if ( !mpc_polish_solve( ndim, a, b ) ) return 0;
+    if ( !mpc_polish_solve( ini.ndim, a, b ) ) return 0;
     L[0] = 1.;
-    for ( long int k=0; k<ndim; k++ ) {
+    for ( long int k=0; k<ini.ndim; k++ ) {
       L[k+1] = b[k];
       L[0] -= b[k];
     }
@@ -1103,17 +1109,17 @@ static long int mpc_inside_weights( double point[], double coords[],
     for ( i=0; i<nl; i++ ) {
       for ( long int j=i+1; j<nl; j++ ) {
         double d2 = 0.;
-        for ( idim=0; idim<ndim; idim++ ) {
-          double d = coords[j*ndim+idim] - coords[i*ndim+idim];
+        for ( idim=0; idim<ini.ndim; idim++ ) {
+          double d = coords[j*ini.ndim+idim] - coords[i*ini.ndim+idim];
           d2 += d*d;
         }
         if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
       }
     }
     double d2 = 0.;
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       double x = 0.;
-      for ( i=0; i<nl; i++ ) x += weight[i]*coords[i*ndim+idim];
+      for ( i=0; i<nl; i++ ) x += weight[i]*coords[i*ini.ndim+idim];
       d2 += ( x-point[idim] )*( x-point[idim] );
     }
     double d = sqrt( d2 );
@@ -1134,8 +1140,8 @@ static long int mpc_inside_weights( double point[], double coords[],
     else {
       for ( i=0; i<nl; i++ ) {
         long int c = ( nl==3 ) ? corner_tria6[i] : corner_tet10[i];
-        for ( idim=0; idim<ndim; idim++ )
-          corner_coords[i*ndim+idim] = coords[c*ndim+idim];
+        for ( idim=0; idim<ini.ndim; idim++ )
+          corner_coords[i*ini.ndim+idim] = coords[c*ini.ndim+idim];
       }
       if ( !point_el( point, corner_coords, L, nl==3 ? -TRIA3 : -TET4, nl,
            eps_iso ) ) return 1;   // keep the quadratic point_el weights
@@ -1211,8 +1217,8 @@ static long int mpc_inside_weights( double point[], double coords[],
           if ( ijk[j]+1>=nn[j] ) continue;
           long int jnol = inol + ( j==0 ? 1 : ( j==1 ? nnx : nnx*nny ) );
           double d2 = 0.;
-          for ( idim=0; idim<ndim; idim++ ) {
-            double d = coords[jnol*ndim+idim] - coords[inol*ndim+idim];
+          for ( idim=0; idim<ini.ndim; idim++ ) {
+            double d = coords[jnol*ini.ndim+idim] - coords[inol*ini.ndim+idim];
             d2 += d*d;
           }
           if ( edge_min<0. || d2<edge_min*edge_min ) edge_min = sqrt( d2 );
@@ -1223,11 +1229,11 @@ static long int mpc_inside_weights( double point[], double coords[],
   double window = eps_iso*edge_min;
   if ( window<=0. ) return 0;
   // cheap rejection: the bounding box widened by the window
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     double lo = coords[idim], hi = coords[idim];
     for ( i=1; i<nnol; i++ ) {
-      lo = scalar_dmin( lo, coords[i*ndim+idim] );
-      hi = scalar_dmax( hi, coords[i*ndim+idim] );
+      lo = scalar_dmin( lo, coords[i*ini.ndim+idim] );
+      hi = scalar_dmax( hi, coords[i*ini.ndim+idim] );
     }
     if ( point[idim]<lo-window || point[idim]>hi+window ) return 0;
   }
@@ -1246,9 +1252,10 @@ static long int mpc_dof_list( long int dof_sel[], long int ndof_sel,
   long int dof_label[], long int dof_principal[], long int dof_list[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ndof = 0;
-  for ( long int ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
-    long int iuknwn = ipuknwn*nder;
+  for ( long int ipuknwn=0; ipuknwn<ini.npuknwn; ipuknwn++ ) {
+    long int iuknwn = ipuknwn*ini.nder;
     if ( dof_principal[iuknwn]<0 ) continue;
     if ( ndof_sel>0 ) {
       long int iuse_dof = 0;
@@ -1320,6 +1327,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
   long int dof_label[], long int dof_principal[] )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, length=0, i=0;
   double ddum[MDIM]; // geometry() writes normal/projection[MDIM]
 
@@ -1391,7 +1399,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
         if ( in_master[el_m[jnol]] ) continue;
         in_master[el_m[jnol]] = 1;
         db_get( NODE_START_REFINED, el_m[jnol], coord, ldum );
-        if ( coord[ndim-1]<lowest ) lowest = coord[ndim-1];
+        if ( coord[ini.ndim-1]<lowest ) lowest = coord[ini.ndim-1];
       }
     }
   }
@@ -1436,7 +1444,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
       db_get( NODE_START_REFINED, inod, coord, ldum );
       // mpc_element_group_coord_geometry -yes: not below the lowest
       // element_group_1 node
-      if ( coord_geometry==-YES && coord[ndim-1]<lowest ) continue;
+      if ( coord_geometry==-YES && coord[ini.ndim-1]<lowest ) continue;
       // find a master element containing the node (first match); with
       // mpc_element_group_closest -yes, else the closest master element
       found = 0;
@@ -1467,7 +1475,7 @@ static void mpc_element_group_index( long int ieg, long int start_index,
           if ( !iuse ) continue;
           for ( jnol=0; jnol<nnol_m; jnol++ ) {
             db_get( NODE_START_REFINED, el_m[1+jnol],
-              &coords_m[jnol*ndim], ldum );
+              &coords_m[jnol*ini.ndim], ldum );
           }
           if ( pass==0 ) {
             // machine-precision factors (DIAG §21); a containing element wins; otherwise the closest element
@@ -1487,11 +1495,11 @@ static void mpc_element_group_index( long int ieg, long int start_index,
           else {
             // lower bound of the distance: the bounding box distance
             double lower = 0.;
-            for ( long int idim=0; idim<ndim; idim++ ) {
+            for ( long int idim=0; idim<ini.ndim; idim++ ) {
               double lo = coords_m[idim], hi = coords_m[idim];
               for ( jnol=1; jnol<nnol_m; jnol++ ) {
-                lo = scalar_dmin( lo, coords_m[jnol*ndim+idim] );
-                hi = scalar_dmax( hi, coords_m[jnol*ndim+idim] );
+                lo = scalar_dmin( lo, coords_m[jnol*ini.ndim+idim] );
+                hi = scalar_dmax( hi, coords_m[jnol*ini.ndim+idim] );
               }
               double out = 0.;
               if ( coord[idim]<lo ) out = lo - coord[idim];
@@ -1676,6 +1684,7 @@ static std::vector<long int> mpc_geometry_nodes( long int geometry_entity[] )
 static void mpc_geometry_generate( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0, length=0, max_geom=0, i=0;
 
   db_max_index( MPC_GEOMETRY, max_geom, VERSION_NORMAL, GET );
@@ -1720,7 +1729,7 @@ static void mpc_geometry_generate( void )
     long int dof_len = dof_vals.size(), dof_list[MUKNWN], ndof=0;
     for ( i=0; i<dof_len; i++ ) {
       long int iuknwn = -1;
-      if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||
+      if ( !array_member( dof_label, dof_vals[i], ini.nuknwn, iuknwn ) ||
            ndof>=MUKNWN )
         db_error( MPC_GEOMETRY_DOF, ig );
       dof_list[ndof++] = iuknwn;
@@ -1731,8 +1740,8 @@ static void mpc_geometry_generate( void )
     if ( method==-METHOD0 ) {
       std::vector<long int> sw = db_get_vec<long int>( MPC_GEOMETRY_SWITCH, ig );
       long int sw_len = sw.size();
-      if ( sw_len<ndim ) db_error( MPC_GEOMETRY_SWITCH, ig );
-      for ( i=0; i<ndim; i++ ) {
+      if ( sw_len<ini.ndim ) db_error( MPC_GEOMETRY_SWITCH, ig );
+      for ( i=0; i<ini.ndim; i++ ) {
         if ( sw[i]!=-YES && sw[i]!=-NO ) db_error( MPC_GEOMETRY_SWITCH, ig );
         check[i] = ( sw[i]==-YES );
       }
@@ -1747,7 +1756,7 @@ static void mpc_geometry_generate( void )
 
     // same position within the tolerance on the checked coordinates
     auto same = [&]( double a[], double b[] ) {
-      for ( long int idim=0; idim<ndim; idim++ )
+      for ( long int idim=0; idim<ini.ndim; idim++ )
         if ( check[idim] && scalar_dabs( a[idim]-b[idim] )>tolerance )
           return false;
       return true;
@@ -1791,6 +1800,7 @@ static void mpc_geometry_generate( void )
 void mpc_node_apply( void )
 
 {
+  auto &ini = tn::current_run().init;
   auto &st = tn::current_run().solver.mpc;
   long int &mpc_tie_count = st.mpc_tie_count;
   long int &mpc_tie_cap = st.mpc_tie_cap;
@@ -1888,7 +1898,7 @@ void mpc_node_apply( void )
   if ( mpc_applied_n>0 ) {
     for ( long int ia=0; ia<mpc_applied_n; ia++ ) {
       long int ig = mpc_applied[ia];
-      long int ig_nod = ig / npuknwn, ig_puk = ig % npuknwn;
+      long int ig_nod = ig / ini.npuknwn, ig_puk = ig % ini.npuknwn;
       if ( db_active_index( NODE, ig_nod, VERSION_NORMAL ) ) {
         long int *nb = db_int( NODE_BOUNDED, ig_nod, VERSION_NORMAL );
         nb[ig_puk] = 0;
@@ -1897,7 +1907,7 @@ void mpc_node_apply( void )
     mpc_applied_n = 0;
   }
   for ( long int ig : mpc_value_applied ) {
-    long int ig_nod = ig / npuknwn, ig_puk = ig % npuknwn;
+    long int ig_nod = ig / ini.npuknwn, ig_puk = ig % ini.npuknwn;
     if ( db_active_index( NODE, ig_nod, VERSION_NORMAL ) )
       db_int( NODE_BOUNDED, ig_nod, VERSION_NORMAL )[ig_puk] = 0;
   }
@@ -1909,7 +1919,7 @@ void mpc_node_apply( void )
   {
     long int max_node_p = -1;
     db_max_index( NODE, max_node_p, VERSION_NORMAL, GET );
-    pass_bounded.assign( ( 1 + max_node_p ) * npuknwn, 0 );
+    pass_bounded.assign( ( 1 + max_node_p ) * ini.npuknwn, 0 );
   }
 
   for ( impc=0; impc<=max_mpc; impc++ ) {
@@ -1921,9 +1931,9 @@ void mpc_node_apply( void )
       // slave: node_0 dof_0
       long int node_0 = mpc[0];
       long int iuknwn_0 = -1;
-      array_member( dof_label, mpc[1], nuknwn, iuknwn_0 );
+      array_member( dof_label, mpc[1], ini.nuknwn, iuknwn_0 );
       if ( iuknwn_0<0 ) db_error( MPC_NODE_NUMBER, impc );
-      long int ipuknwn_0 = iuknwn_0 / nder;
+      long int ipuknwn_0 = iuknwn_0 / ini.nder;
 
       // masters: the record layout is
       // [node_1 dof_1a dof_1b ... node_2 dof_2a ...] with the node
@@ -1941,7 +1951,7 @@ void mpc_node_apply( void )
         if ( mnode<=0 ) db_error( MPC_NODE_NUMBER, impc );
         while ( i<length_mpc && mpc[i]<0 ) {
           long int iuknwn_m = -1;
-          array_member( dof_label, mpc[i++], nuknwn, iuknwn_m );
+          array_member( dof_label, mpc[i++], ini.nuknwn, iuknwn_m );
           if ( iuknwn_m<0 ) db_error( MPC_NODE_NUMBER, impc );
           master_nodes[nmaster] = mnode;
           master_dofs[nmaster]  = iuknwn_m;
@@ -2005,7 +2015,7 @@ void mpc_node_apply( void )
         else {
           long int *nbm = db_int( NODE_BOUNDED, master_nodes[i],
             VERSION_NORMAL );
-          if ( !nbm[master_dofs[i]/nder] ) masters_any_free = 1;
+          if ( !nbm[master_dofs[i]/ini.nder] ) masters_any_free = 1;
         }
       }
       if ( !masters_any_free ) masters_free = 0;
@@ -2029,7 +2039,7 @@ void mpc_node_apply( void )
       // masters (mpc1) stay value-constrained in every class; ties with
       // some bounded and some free masters are eliminated (C128).
       {
-        long int already = 0, ig0 = node_0*npuknwn + ipuknwn_0;
+        long int already = 0, ig0 = node_0*ini.npuknwn + ipuknwn_0;
         for ( long int it=0; it<mpc_tie_count; it++ )
           if ( mpc_tie_slave_ig[it]==ig0 ) already = 1;
         long int in_lq_range = ( impc>=mpc_tie_elim_lo &&
@@ -2085,14 +2095,14 @@ void mpc_node_apply( void )
           mpc_tie_master_fac = master_fac;
           mpc_tie_master_cap = new_cap;
         }
-        mpc_tie_slave_ig[n0] = node_0*npuknwn + ipuknwn_0;
+        mpc_tie_slave_ig[n0] = node_0*ini.npuknwn + ipuknwn_0;
         mpc_tie_off[n0] = total;
         mpc_tie_nm[n0] = nmaster;
         for ( i=0; i<nmaster; i++ ) {
           double factor = 1.;
           if ( i<length_fac ) factor = master_factors[i];
           mpc_tie_master_ig[total+i] =
-            master_nodes[i]*npuknwn + master_dofs[i]/nder;
+            master_nodes[i]*ini.npuknwn + master_dofs[i]/ini.nder;
           mpc_tie_master_fac[total+i] = factor;
         }
         mpc_tie_count = n0 + 1;
@@ -2121,7 +2131,7 @@ void mpc_node_apply( void )
         long int *node_bounded = db_int( NODE_BOUNDED, node_0,
           VERSION_NORMAL );
         double *new_node_dof = db_dbl( NODE_DOF, node_0, VERSION_NEW );
-        long int ig_s = node_0*npuknwn + ipuknwn_0;
+        long int ig_s = node_0*ini.npuknwn + ipuknwn_0;
         long int direct = node_bounded[ipuknwn_0] &&
           !( ig_s<(long int)pass_bounded.size() && pass_bounded[ig_s] );
         if ( !direct ) {
@@ -2151,19 +2161,19 @@ void mpc_node_apply( void )
           // sees unequal displacements at tied nodes (C41,
           // mohr_coul_direct7: disy -0.001808 / -0.001692 at the tied
           // nodes 3/4, Professional 02-08-2026 -0.0018458 at both).
-          if ( ( materi_displacement || materi_displacement_relative ) &&
-               iuknwn_0>=vel_indx && iuknwn_0<vel_indx+ndim*nder &&
-               ( iuknwn_0-vel_indx )%nder==0 ) {
-            long int idim_v = ( iuknwn_0-vel_indx ) / nder, ldum_v=0;
+          if ( ( ini.materi_displacement || ini.materi_displacement_relative ) &&
+               iuknwn_0>=ini.vel_indx && iuknwn_0<ini.vel_indx+ini.ndim*ini.nder &&
+               ( iuknwn_0-ini.vel_indx )%ini.nder==0 ) {
+            long int idim_v = ( iuknwn_0-ini.vel_indx ) / ini.nder, ldum_v=0;
             double dtime_v = 0.;
             double *old_node_dof = db_dbl( NODE_DOF, node_0, VERSION_NORMAL );
             db_get_if_exists( DTIME, 0, &dtime_v, ldum_v, VERSION_NEW );
-            if ( materi_displacement )
-              new_node_dof[dis_indx+idim_v*nder] =
-                old_node_dof[dis_indx+idim_v*nder] + value * dtime_v;
-            if ( materi_displacement_relative )
-              new_node_dof[dis_rel_indx+idim_v*nder] =
-                old_node_dof[dis_rel_indx+idim_v*nder] + value * dtime_v;
+            if ( ini.materi_displacement )
+              new_node_dof[ini.dis_indx+idim_v*ini.nder] =
+                old_node_dof[ini.dis_indx+idim_v*ini.nder] + value * dtime_v;
+            if ( ini.materi_displacement_relative )
+              new_node_dof[ini.dis_rel_indx+idim_v*ini.nder] =
+                old_node_dof[ini.dis_rel_indx+idim_v*ini.nder] + value * dtime_v;
           }
         }
       }
@@ -2176,7 +2186,7 @@ void mpc_node_apply( void )
 
   // build the per-dof mark array (lookup for the solver-side elimination)
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );
-  mpc_tie_mark_size = ( 1 + max_node ) * npuknwn;
+  mpc_tie_mark_size = ( 1 + max_node ) * ini.npuknwn;
   delete[] mpc_tie_mark;
   mpc_tie_mark = get_new<long int>( mpc_tie_mark_size );
   array_set( mpc_tie_mark, 0, mpc_tie_mark_size );
@@ -2208,6 +2218,7 @@ struct td_iso {
 static long int td_corners( long int name, long int corner[], long int face[][4] )
 
 {
+  auto &ini = tn::current_run().init;
   static const long int tet_f[4][4] = { {0,1,2,-1}, {0,1,3,-1}, {0,2,3,-1},
     {1,2,3,-1} };
   static const long int hex_f[6][4] = { {0,1,3,2}, {4,5,7,6}, {0,1,5,4},
@@ -2216,12 +2227,12 @@ static long int td_corners( long int name, long int corner[], long int face[][4]
     {1,2,5,4}, {2,0,3,5} };
   long int i=0, j=0, n=0;
 
-  if ( ndim==1 ) {
+  if ( ini.ndim==1 ) {
     if ( name==-BAR2 ) { corner[0] = 0; corner[1] = 1; return 2; }
     if ( name==-BAR3 ) { corner[0] = 0; corner[1] = 2; return 2; }
     return 0;
   }
-  if ( ndim==2 ) {
+  if ( ini.ndim==2 ) {
     const long int *c = NULL;
     static const long int tria3[3] = {0,1,2}, tria6[3] = {0,2,5},
       quad4[4] = {0,1,3,2}, quad9[4] = {0,2,8,6};
@@ -2260,13 +2271,14 @@ static long int td_clip( double A[], double D[], td_iso &e, double &t0,
   double &t1 )
 
 {
+  auto &ini = tn::current_run().init;
   long int corner[8], face[6][4], i=0, j=0, idim=0;
   long int n = td_corners( e.name, corner, face );
   double centre[MDIM], size=0.;
 
   t0 = 0.; t1 = 1.;
   if ( n==0 ) return 0;
-  if ( ndim==1 ) {
+  if ( ini.ndim==1 ) {
     if ( D[0]==0. ) return 0;
     double xa = e.coords[corner[0]], xb = e.coords[corner[1]];
     double ta = ( xa-A[0] )/D[0], tb = ( xb-A[0] )/D[0];
@@ -2274,54 +2286,54 @@ static long int td_clip( double A[], double D[], td_iso &e, double &t0,
     t1 = scalar_dmin( 1., scalar_dmax( ta, tb ) );
     return t1-t0>TD_EPS_T;
   }
-  long int ncorner = ( ndim==2 ? n : ( e.name==-PRISM6 ? 6 :
+  long int ncorner = ( ini.ndim==2 ? n : ( e.name==-PRISM6 ? 6 :
     ( n==4 ? 4 : 8 ) ) );
-  for ( idim=0; idim<ndim; idim++ ) {
+  for ( idim=0; idim<ini.ndim; idim++ ) {
     centre[idim] = 0.;
     for ( i=0; i<ncorner; i++ )
-      centre[idim] += e.coords[corner[i]*ndim+idim]/ncorner;
+      centre[idim] += e.coords[corner[i]*ini.ndim+idim]/ncorner;
   }
   for ( i=0; i<ncorner; i++ ) {
     double d2 = 0.;
-    for ( idim=0; idim<ndim; idim++ ) {
-      double d = e.coords[corner[i]*ndim+idim] - centre[idim];
+    for ( idim=0; idim<ini.ndim; idim++ ) {
+      double d = e.coords[corner[i]*ini.ndim+idim] - centre[idim];
       d2 += d*d;
     }
     size = scalar_dmax( size, sqrt( d2 ) );
   }
   if ( size<=0. ) return 0;
-  double eps = 1.e-10*size, dlen = array_size( D, ndim );
+  double eps = 1.e-10*size, dlen = array_size( D, ini.ndim );
   for ( long int iface=0; iface<n; iface++ ) {
     // outward normal and a point of the side / face
     double normal[MDIM], point[MDIM];
     array_set( normal, 0., MDIM ); array_set( point, 0., MDIM );
-    if ( ndim==2 ) {
-      double *p = &e.coords[corner[iface]*ndim];
-      double *q = &e.coords[corner[(iface+1)%n]*ndim];
+    if ( ini.ndim==2 ) {
+      double *p = &e.coords[corner[iface]*ini.ndim];
+      double *q = &e.coords[corner[(iface+1)%n]*ini.ndim];
       normal[0] = q[1]-p[1]; normal[1] = -( q[0]-p[0] );
       for ( idim=0; idim<2; idim++ ) point[idim] = 0.5*( p[idim]+q[idim] );
     }
     else {
       long int nv = ( face[iface][3]<0 ? 3 : 4 );
       for ( j=0; j<nv; j++ ) {        // Newell normal
-        double *p = &e.coords[face[iface][j]*ndim];
-        double *q = &e.coords[face[iface][(j+1)%nv]*ndim];
+        double *p = &e.coords[face[iface][j]*ini.ndim];
+        double *q = &e.coords[face[iface][(j+1)%nv]*ini.ndim];
         normal[0] += ( p[1]-q[1] )*( p[2]+q[2] );
         normal[1] += ( p[2]-q[2] )*( p[0]+q[0] );
         normal[2] += ( p[0]-q[0] )*( p[1]+q[1] );
         for ( idim=0; idim<3; idim++ ) point[idim] += p[idim]/nv;
       }
     }
-    double nlen = array_size( normal, ndim );
+    double nlen = array_size( normal, ini.ndim );
     if ( nlen<=0. ) continue;
     double side = 0.;
-    for ( idim=0; idim<ndim; idim++ )
+    for ( idim=0; idim<ini.ndim; idim++ )
       side += normal[idim]*( centre[idim]-point[idim] );
-    if ( side>0. ) array_multiply( normal, normal, -1., ndim );
+    if ( side>0. ) array_multiply( normal, normal, -1., ini.ndim );
     // n.(A + t D - point) <= 0 (a segment parallel to the side within
     // eps of it counts as inside)
     double num = 0., den = 0.;
-    for ( idim=0; idim<ndim; idim++ ) {
+    for ( idim=0; idim<ini.ndim; idim++ ) {
       num += normal[idim]*( point[idim]-A[idim] );
       den += normal[idim]*D[idim];
     }
@@ -2426,6 +2438,7 @@ static long int td_tie_node( td_tie &t, long int use_clamp,
   long int ndof, long int dof_label[], long int start_index, long int &count )
 
 {
+  auto &ini = tn::current_run().init;
   long int ldum=0;
   double coord[MDIM], weight[MNOL];
   char *m = &mask[t.pass*niso];
@@ -2436,7 +2449,7 @@ static long int td_tie_node( td_tie &t, long int use_clamp,
     if ( !m[i] ) continue;
     td_iso &e = iso[i];
     long int outside = 0;
-    for ( long int idim=0; idim<ndim; idim++ ) {
+    for ( long int idim=0; idim<ini.ndim; idim++ ) {
       double tol = 1.e-6*( e.hi[idim]-e.lo[idim] ) + 1.e-12;
       if ( coord[idim]<e.lo[idim]-tol || coord[idim]>e.hi[idim]+tol )
         outside = 1;
@@ -2473,6 +2486,7 @@ static long int td_tie_node( td_tie &t, long int use_clamp,
 void mesh_truss_distribute_mpc( void )
 
 {
+  auto &ini = tn::current_run().init;
   long int &done = tn::current_run().solver.mpc.mesh_truss_distribute_mpc_done;
   long int icontrol=0, ldum=0, length=0, i=0, k=0, idim=0,
     max_index=0, nindex=0;
@@ -2518,7 +2532,7 @@ void mesh_truss_distribute_mpc( void )
     length = dof_vals.size();
     for ( i=0; i<length; i++ ) {
       long int iuknwn = -1;
-      if ( !array_member( dof_label, dof_vals[i], nuknwn, iuknwn ) ||
+      if ( !array_member( dof_label, dof_vals[i], ini.nuknwn, iuknwn ) ||
            ndof_sel>=MUKNWN )
         db_error( CONTROL_MESH_TRUSS_DISTRIBUTE_MPC_DOF, icontrol );
       dof_sel[ndof_sel++] = dof_vals[i];
@@ -2559,13 +2573,13 @@ void mesh_truss_distribute_mpc( void )
     long int interface = -NO;
     db_get_if_exists( GROUP_INTERFACE, e.group, &interface, ldum );
     if ( interface==-YES ) continue;
-    for ( idim=0; idim<ndim; idim++ ) { e.lo[idim] = DBL_MAX; e.hi[idim] = -DBL_MAX; }
+    for ( idim=0; idim<ini.ndim; idim++ ) { e.lo[idim] = DBL_MAX; e.hi[idim] = -DBL_MAX; }
     for ( i=0; i<e.nnol; i++ ) {
       e.nodes[i] = el[1+i];
-      db_get( NODE_START_REFINED, e.nodes[i], &e.coords[i*ndim], ldum );
-      for ( idim=0; idim<ndim; idim++ ) {
-        e.lo[idim] = scalar_dmin( e.lo[idim], e.coords[i*ndim+idim] );
-        e.hi[idim] = scalar_dmax( e.hi[idim], e.coords[i*ndim+idim] );
+      db_get( NODE_START_REFINED, e.nodes[i], &e.coords[i*ini.ndim], ldum );
+      for ( idim=0; idim<ini.ndim; idim++ ) {
+        e.lo[idim] = scalar_dmin( e.lo[idim], e.coords[i*ini.ndim+idim] );
+        e.hi[idim] = scalar_dmax( e.hi[idim], e.coords[i*ini.ndim+idim] );
       }
     }
     iso.push_back( e );
@@ -2620,8 +2634,8 @@ void mesh_truss_distribute_mpc( void )
       double A[MDIM], B[MDIM], D[MDIM];
       db_get( NODE_START_REFINED, na, A, ldum );
       db_get( NODE_START_REFINED, nb, B, ldum );
-      array_subtract( B, A, D, ndim );
-      double truss_length = array_size( D, ndim );
+      array_subtract( B, A, D, ini.ndim );
+      double truss_length = array_size( D, ini.ndim );
       old_nodes.push_back( na ); old_nodes.push_back( nb );
 
       // the selected isoparametric elements the truss runs through,
@@ -2631,7 +2645,7 @@ void mesh_truss_distribute_mpc( void )
       for ( i=0; i<niso && truss_length>0.; i++ ) {
         if ( !m[i] ) continue;
         long int miss = 0;
-        for ( idim=0; idim<ndim; idim++ ) {
+        for ( idim=0; idim<ini.ndim; idim++ ) {
           double tol = 1.e-6*( iso[i].hi[idim]-iso[i].lo[idim] ) + 1.e-12;
           if ( scalar_dmax( A[idim], B[idim] )<iso[i].lo[idim]-tol ||
                scalar_dmin( A[idim], B[idim] )>iso[i].hi[idim]+tol )
@@ -2690,20 +2704,20 @@ void mesh_truss_distribute_mpc( void )
       auto split_node = [&]( long int j ) {
         if ( node_of[j]>=0 ) return node_of[j];
         double coord[MDIM], dof[MUKNWN], dof_sr[MUKNWN];
-        for ( idim=0; idim<ndim; idim++ ) coord[idim] = A[idim] + s[j]*D[idim];
+        for ( idim=0; idim<ini.ndim; idim++ ) coord[idim] = A[idim] + s[j]*D[idim];
         array_set( dof, 0., MUKNWN ); array_set( dof_sr, 0., MUKNWN );
         long int ends[2] = { na, nb };
         for ( long int ie=0; ie<2; ie++ ) {
           double w = ( ie==0 ? 1.-s[j] : s[j] );
           if ( db_active_index( NODE_DOF, ends[ie], VERSION_NORMAL ) ) {
             double *v = db_dbl( NODE_DOF, ends[ie], VERSION_NORMAL );
-            for ( long int iu=0; iu<nuknwn; iu++ ) dof[iu] += w*v[iu];
+            for ( long int iu=0; iu<ini.nuknwn; iu++ ) dof[iu] += w*v[iu];
           }
           if ( db_active_index( NODE_DOF_START_REFINED, ends[ie],
                VERSION_NORMAL ) ) {
             double *v = db_dbl( NODE_DOF_START_REFINED, ends[ie],
               VERSION_NORMAL );
-            for ( long int iu=0; iu<nuknwn; iu++ ) dof_sr[iu] += w*v[iu];
+            for ( long int iu=0; iu<ini.nuknwn; iu++ ) dof_sr[iu] += w*v[iu];
           }
         }
         new_node++;
@@ -2735,7 +2749,7 @@ void mesh_truss_distribute_mpc( void )
             long int jj = piece_el[k];
             double tc = scalar_dmax( it0[jj], scalar_dmin( it1[jj], s[j] ) );
             t.clamp = iel[jj];
-            for ( idim=0; idim<ndim; idim++ )
+            for ( idim=0; idim<ini.ndim; idim++ )
               t.point[idim] = A[idim] + tc*D[idim];
           }
           ties.push_back( t );
