@@ -164,3 +164,9 @@ odd/factory/w5-team-b.md
   encodings stayed ASCII. No new gate or audit was run; the latest gate report remains w5-team-b-q1 (quick PASS).
   The independent verifier was unavailable at admission, so the tester should rerun WB4 and the full gate.
   STATUS: done
+
+- orchestrator 2026-12-22: full gate `w5-team-b-f1` PASS on e71dce68 (`port/integration` merged in; suite and unit
+  tests pass, including `error_path_test`, `p3_worker_failure_test` and `worker_state_test`; output identical on 2181
+  inputs; audit counts unchanged). The tester's two blockers were rechecked by this gate (correction bound: recheck
+  limited to the blockers). Report: ~/dev/tochnog-factory/reports/w5-team-b-f1.txt. Merged into `port/integration`.
+  STATUS: merged
