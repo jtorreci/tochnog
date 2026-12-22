@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void remesh( long int version )
 
@@ -40,7 +41,7 @@ void remesh( long int version )
 
   if ( db_max_index( NODE_BOUNDARY, max_node_boundary, VERSION_NORMAL, GET ) < 0 ) {
     pri( "Error: node_boundary should be specified if you use control_mesh_remesh." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   db_get_if_exists( DTIME, 0, &dtime, ldum, VERSION_NEW );

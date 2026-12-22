@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define EPS_TIME 1.e-12
 
@@ -287,7 +288,7 @@ void data( long int task, double dtime, double time_current )
     idat = data_put[0];
     if ( db_data_class(idat)==TENDON ) {
       pri( "Error: CONTROL_DATA_PUT cannot be used for tendon data. " );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( data_put[1]>=0 ) {
       index = data_put[1];
@@ -1240,7 +1241,7 @@ void data( long int task, double dtime, double time_current )
                       if ( den==0. ) {
                         pri( "Error, divide by zero detected for "
                           "control_reset_value_exponent", ireset );
-                        exit(TN_EXIT_STATUS);
+                        tn::fatal(TN_EXIT_STATUS);
                       }
                       val += a * exp( ( b + c * coords[idim] ) / den );
                     }
@@ -1262,7 +1263,7 @@ void data( long int task, double dtime, double time_current )
                       if ( den==0. || num/den<=0. ) {
                         pri( "Error, non-positive ln argument detected for "
                           "control_reset_value_logarithmic_first", ireset );
-                        exit(TN_EXIT_STATUS);
+                        tn::fatal(TN_EXIT_STATUS);
                       }
                       val += a * log( num / den );
                     }

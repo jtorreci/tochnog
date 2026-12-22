@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void renumbering( long int version, long int fill_old_numbers, long int lowest_element, 
   long int lowest_node, long int old_node_numbers[], 
@@ -71,7 +72,7 @@ void renumbering( long int version, long int fill_old_numbers, long int lowest_e
         tmp_node_number = new_node_numbers[inod];
         if ( tmp_node_number<0 ) {
           pri( "Error: non-existing node detected for element ", element );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         ival[1+inol] = tmp_node_number;
       }
@@ -109,7 +110,7 @@ void renumbering_check( long int idat )
     cout << "\nError: direct node numbers in data item " << db_name(idat);
     cout << "\ncannot be combined with " << db_name(type) << ".\n";
     cout << "\nUse a geometrical entity instead.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
 }

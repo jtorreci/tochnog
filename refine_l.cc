@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MSIDE 25
 #define MEL 8
@@ -189,7 +190,7 @@ void refine_locally( void )
                 if ( tmp_max_node>max_node_refined ) {
                   cout << "max_node_refined should become " << 
                     max_node << " in refine_l.cc\n";
-                  exit(TN_EXIT_STATUS);
+                  tn::fatal(TN_EXIT_STATUS);
                 }
                 tmp_node_number_1 = tmp_max_node;
                 create_node( &inod, 1, tmp_node_number_1, tmp_node,
@@ -205,7 +206,7 @@ void refine_locally( void )
           if ( name!=-BAR2 && name!=-BAR3 && name!=-TRIA3 && name!=-TRIA6 && 
                name!=-TET4 && name!=-TET10 ) {
             pri( "Error: illegal element for CONTROL_MESH_REFINE_LOCALLY detected." );
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
           else {
             refine_this_one = 0;
@@ -628,7 +629,7 @@ void refine_locally( void )
                     if ( tmp_max_node>max_node_refined ) {
                       cout << "max_node_refined should become " << 
                         max_node << " in refine_l.cc\n";
-                      exit(TN_EXIT_STATUS);
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                     tmp_node_number_1 = tmp_max_node;
                     create_node( side_nodes[iside], 2,
@@ -964,7 +965,7 @@ void refine_locally( void )
         pri( "Error detected in refine_locally." );
         pri( "Is the mesh not correct before the local refinement starts?" );
         pri( "Else the mesh size is too small." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     delete[] ordered_nodes;

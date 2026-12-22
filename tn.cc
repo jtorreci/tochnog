@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #if MPI_USE
 #include <mpi.h>
@@ -35,7 +36,7 @@
 
 int main( int argc, char* argv[] )
 
-{
+try {
     //added for CPU time
   Time CPU;
   CPU.firsttime=CPU.taketime();
@@ -63,7 +64,7 @@ int main( int argc, char* argv[] )
     pri( "Usage: tochnog" );
     pri( "or:    tochnog file.dat" );
     pri( "or:    tochnog file.dat > file.out" );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 #endif
 
@@ -114,4 +115,7 @@ int main( int argc, char* argv[] )
 
     // and exit
   return 0;
+}
+catch (const tn::fatal_error &error) {
+  return error.status;
 }

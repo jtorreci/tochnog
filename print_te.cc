@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // end_of_calculation: 1 for print_tecplot_calculation (6.998) at the end
 // of the run; it appends to the same <base>.plt and is skipped when the
@@ -307,7 +308,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
         }
         else {
           pri( "Error: CONTROL_PRINT_TECPLOT not available for ", name );
-          exit(TN_EXIT_STATUS );
+          tn::fatal(TN_EXIT_STATUS);
         }      
         for ( inol=0; inol<nplot; inol++ )
           out << plot_nodes[inol] << " ";

@@ -35,6 +35,7 @@
 // an error naming it; nothing is dropped silently.
 
 #include "tochnog.h"
+#include "tn_error.h"
 #ifdef _WIN32
 #include <process.h>
 #else
@@ -109,12 +110,14 @@ void rotate3d_exec( void )
   args[1] = rotate3d_file;
   args[2] = NULL;
 #ifdef _WIN32
-  exit( (int) _spawnv( _P_WAIT, rotate3d_program, args ) );
+  const int status = (int) _spawnv( _P_WAIT, rotate3d_program, args );
+  if (status != 0) tn::fatal(status);
+  std::exit(status);
 #else
   execv( rotate3d_program, args );
 #endif
   pri( "\nError: control_mesh_rotate could not start the 3D calculation." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 static void rotate3d_error( const char *what, const char *name )
@@ -127,7 +130,7 @@ static void rotate3d_error( const char *what, const char *name )
     std::string s = std::string(what) + " " + name;
     pri( s.c_str() );
   }
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 static long int name_starts( long int idat, const char *prefix )
@@ -395,7 +398,7 @@ static long int r3_geometry_reference( ofstream &out, long int idat,
       db_name(labs(entity[0])) + " selects more than DATA_ITEM_SIZE swept nodes)";
     pri( "\nError in control_mesh_rotate (2D to 3D)." );
     pri( "cannot translate record", m.c_str() );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   r3_geometry_lists( out, nodes3d, lists );
   if ( lists.empty() ) {

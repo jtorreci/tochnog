@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <algorithm>
 
 #define EPS_MATRIX 1.e-10
@@ -1293,7 +1294,7 @@ void elem( long int element, long int ithread )
       if ( length_element_matrix_values>options_matrix_length ) {
         pri( "Error: too small value for OPTIONS_MATRIX_LENGTH for element", element );
         pri( "Set OPTIONS_MATRIX_LENGTH at least to", length_element_matrix_values );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       db_get_if_exists( OPTIONS_MATRIX_GROUP, 0, &options_matrix_group, ldum );
       length = length_element_matrix_values;

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MAX_SIDE 12
 
@@ -201,7 +202,7 @@ void tendon_distribute( )
            }
            else {
              pri( "Tendons not available for ", name );
-             exit(TN_EXIT_STATUS);
+             tn::fatal(TN_EXIT_STATUS);
            }
            if ( nside ) {
              nintersect = 0; 
@@ -368,12 +369,12 @@ void tendon_distribute( )
                      db_data_length(ELEMENT_TENDON_NUMBER) ) {
                      pri( "MTENDON needs to become ", length_element_tendon_number );
                      pri( "Change it in tochnog.h and recompile.");
-                     exit(TN_EXIT_STATUS);
+                     tn::fatal(TN_EXIT_STATUS);
                    }
                  }
                  if ( length_element_tendon_number>MTENDON ) {
                    cout << "Error: to many tendons in element " << iel << ".\n";
-                   exit(TN_EXIT_STATUS);
+                   tn::fatal(TN_EXIT_STATUS);
                  }
                  element_tendon_number[indx] = itendon;
                  if ( db_active_index( ELEMENT_TENDON_NUMBER, iel, VERSION_TMP ) ) {
@@ -549,7 +550,7 @@ void tendons( long int element, long int gr, long int nnol,
       else if ( memory==-UPDATED ) {
         pri( "Sorry: -UPDATED lagrange memory not available for tendons." );
         pri( "Use -UPDATED_WITHOUT_ROTATION." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       else {
         assert( memory==-UPDATED_WITHOUT_ROTATION || memory==-UPDATED_LINEAR ||

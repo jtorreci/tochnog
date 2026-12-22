@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void print_matlab( void )
 
@@ -228,7 +229,7 @@ void print_matlab( void )
           }
           else {
             pri( "Error: CONTROL_PRINT_MATLAB not available for ", name );
-            exit(TN_EXIT_STATUS );
+            tn::fatal(TN_EXIT_STATUS);
           }
           if ( swit ) pri( "plot_nodes", plot_nodes, nplot );
           inod = plot_nodes[iplot];

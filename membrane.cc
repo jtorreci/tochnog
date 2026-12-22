@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define EPS_STRAIN_CORRECTION 1.e-10
 
@@ -40,15 +41,15 @@ long int membrane_apply( long int element, long int gr,
     db_get_if_exists( GROUP_AXISYMMETRIC, gr, &axisymmetric, ldum );
     if ( axisymmetric==-YES ) {
       pri( "Error: either use GROUP_MATERI_MEMBRANE or GROUP_AXISYMMETRIC." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( db_active_index( GROUP_MATERI_ELASTI_COMPRESSIBILITY, gr, VERSION_NORMAL ) ) {
       pri( "Error: GROUP_MATERI_ELASTI_COMPRESSIBILITY cannot be used with MEMBRANE." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( db_active_index( GROUP_MATERI_ELASTI_COMPRESSIBILITY, gr, VERSION_NORMAL ) ) {
       pri( "Error: GROUP_MATERI_ELASTI_COMPRESSIBILITY cannot be used with MEMBRANE." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     mat[0] = memmat[1][1];
     mat[1] = memmat[1][2];

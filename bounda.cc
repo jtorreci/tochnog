@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define EPS_ATAN 1.e-10
 
@@ -248,7 +249,7 @@ static void bounda_veln_mpc( long int iboun, long int val[],
            scalar_dabs(nvec[2])<=EPS_VELN_ZERO ) {
         pri( "Error: -veln in bounda record ", iboun );
         pri( "requires a geometry entity or a bounda_normal." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     // slave axis: the FIRST axis with a non-zero normal component
@@ -419,14 +420,14 @@ static double bounda_baseline_load( long int iboun, long int table,
     if ( !table ) {
       pri( "Error: bounda_baseline_correction needs a bounda_time table "
         "of time-value pairs for bounda index ", iboun );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     n = 0;
     if ( dtime>0. ) n = (long int) floor( (te-ts)/dtime + 0.5 );
     if ( n<3 ) {
       pri( "Error: bounda_baseline_correction needs at least 3 time steps "
         "between time_start and time_end for bounda index ", iboun );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     h = ( te - ts ) / n;
     for ( i=0; i<3; i++ ) {
@@ -511,7 +512,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
     string smc_message = "Error opening : ";
     smc_message += filename;
     pri( smc_message.c_str() );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   for ( i=0; i<11; i++ ) {
     if ( !getline( in, line ) ) db_error( BOUNDA_TIME_SMC, iboun );
@@ -523,7 +524,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   }
   if ( itype<0 ) {
     pri( "Error, dof format SMC file." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   for ( i=0; i<48; i++ )
     if ( !(in>>iheader[i]) ) db_error( BOUNDA_TIME_SMC, iboun );
@@ -534,7 +535,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   if ( ncomment<0 || rate<=0. || rate>1.e30 ) {
     pri( "Error: the SMC file has no valid number of comment lines or "
       "samples per second; file ", filename );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   getline( in, line );
   for ( i=0; i<ncomment; i++ )
@@ -558,7 +559,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
         if ( end==p || *end!='\0' ) {
           pri( "Error: the SMC file holds a sample that is not a number; "
             "file ", filename );
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         sample.push_back( value );
       }
@@ -569,7 +570,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   n = (long int) sample.size();
   if ( n<2 ) {
     pri( "Error: the SMC file holds less than two samples; file ", filename );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   if      ( itype==0 ) scale = units[0]*units[0]/units[1];
@@ -930,7 +931,7 @@ void bounda( )
                 smc_message += smc_name[kind];
                 pri( smc_message.c_str() );
                 pri( "That is not consistent." );
-                exit(TN_EXIT_STATUS);
+                tn::fatal(TN_EXIT_STATUS);
               }
             }
           }

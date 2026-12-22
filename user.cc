@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void user_slide_friction_force( long int /*inod*/, long int /*islide*/,
   double /*normal_force*/, double /*tangential_displacement*/,
@@ -42,7 +43,7 @@ void user_slide_friction_force( long int /*inod*/, long int /*islide*/,
 
 {
   pri( "Error: routine user_slide_friction_force is not programmed." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 void user_young( double /*new_unknowns*/[], double /*old_hisv*/[],
@@ -64,7 +65,7 @@ void user_young( double /*new_unknowns*/[], double /*old_hisv*/[],
 
 {
   pri( "Error: routine user_young is not programmed." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 void user_materi_history_variable( double /*parameters*/[],
@@ -87,7 +88,7 @@ void user_materi_history_variable( double /*parameters*/[],
 
 {
   pri( "Error: routine user_materi_history_variable is not programmed." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 void  user_bounda_time( long int /*index*/, double /*time_current*/, double &/*val*/ )
@@ -107,7 +108,7 @@ void  user_bounda_time( long int /*index*/, double /*time_current*/, double &/*v
  
 {
   cout << "\nError: routine user_bounda_time not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }               
 
 void  user_change_dataitem_time( long int /*index*/, double /*time_current*/, double &/*val*/ )
@@ -125,7 +126,7 @@ void  user_change_dataitem_time( long int /*index*/, double /*time_current*/, do
 
 {
   cout << "\nError: routine user_change_dataitem_time not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }
 
 void  user_change_geometry_time( long int /*index*/, double /*time_current*/, double &/*val*/ )
@@ -143,7 +144,7 @@ void  user_change_geometry_time( long int /*index*/, double /*time_current*/, do
 
 {
   cout << "\nError: routine user_change_geometry_time not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }
 
 void user_plasti( long int /*task*/, double /*user_data*/[], double /*new_unknowns*/[], 
@@ -188,7 +189,7 @@ void user_plasti( long int /*task*/, double /*user_data*/[], double /*new_unknow
 
 {
   cout << "\nError: routine user_plasti not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }
 
 
@@ -257,7 +258,7 @@ void user_viscosity( double /*user_data*/[], double /*new_unknowns*/[], double &
 
 {
   cout << "\nError: routine user_viscosity not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }
 
 void user_condif_heat_volume( long int /*ind*/, double /*time*/, double /*coord*/[],
@@ -277,5 +278,5 @@ void user_condif_heat_volume( long int /*ind*/, double /*time*/, double /*coord*
 
 {
   cout << "\nError: routine user_condif_heat_volume not programmed.\n";
-  exit(0);
+  tn::fatal(0);
 }

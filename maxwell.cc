@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void maxwell( long int /*type*/, long int /*element*/, 
   long int /*gr*/, long int /*nnol*/, double /*volume*/,
@@ -30,7 +31,7 @@ void maxwell( long int /*type*/, long int /*element*/,
 
 {
   pri( "maxwell is not available." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 void maxwell_scatter( void )

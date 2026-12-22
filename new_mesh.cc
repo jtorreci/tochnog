@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MNOL_SEGMENT 3
 #define MNOL_ELEMENT 8
@@ -134,7 +135,7 @@ void new_mesh_version( long int version, double delta )
 
   if ( db_max_index( NODE_BOUNDARY, max_node_boundary, version, GET ) < 0 ) {
     pri( "Error: NODE_BOUNDARY should be specified if you use control_new_mesh." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   db_get( ICONTROL, 0, &icontrol, ldum );

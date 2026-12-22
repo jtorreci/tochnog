@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 
 // Stress recovery (see sri_stress_recovery_weight in miscel.cc): 1 when
@@ -992,7 +993,7 @@ void pol( long int element, long int element_group,
     pol_method_used = integration_method;
     if ( npoint>MPOINT ) {
       cout << "\nError: too many int. points in element " << element << ".\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     for ( izeta=0; izeta<nzeta; izeta++ ) {
       interpolation_polynomial( zeta[izeta], nnol_zeta, h_zeta, p_zeta );

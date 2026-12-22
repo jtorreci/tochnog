@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // icontrol: index of the control_print_gid that prints, -1 for the
 // end-of-run print (only the global print_gid_* records apply then).
@@ -33,7 +34,7 @@ void print_gid( long int task, long int icontrol )
   else {
     pri( "Internal error: no valid GID printing found." );
     pri( "Please report this error with your input file." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
 }

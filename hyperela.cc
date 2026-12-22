@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define DELTA 1.e-2
 #define EPS_VARIATION 1.e-3
@@ -49,7 +50,7 @@ void hyperelasticity( long int gr, long int element,
       eps_s2=0., ex=0., p=0., mu=0., k_t=0., dev[MDIM*MDIM];
     if ( khat<=0. ) {
       pri( "Error: khat in group_materi_elasti_borja_tamagnini should be larger than 0." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     eps_v = epe[0] + epe[4] + epe[8];
     array_move( epe, dev, MDIM*MDIM );
@@ -196,7 +197,7 @@ void hyper_law( long int gr, long int element, double unknowns[], double C[], do
     if ( J==0. ) {
       pri( "Error detected in hyperelasticity." );
       pri( "Probably too large element distortion. Try smaller timesteps or so." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( get_group_data( GROUP_MATERI_HYPER_BESSELING, gr, element, unknowns,
         hyper_data, ldum, GET_IF_EXISTS ) ) {

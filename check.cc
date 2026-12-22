@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 long int check( long int idat, long int task )
 
@@ -1262,7 +1263,7 @@ long int check_ndim( long int lower, long int higher, long int task )
   if ( ndim<lower || ndim>higher ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       pri( "\n\n Error: inconsistent with number_of_space_dimensions." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1289,7 +1290,7 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
   if ( initialization_needs_to_exist==YES && !initialization_exists ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       cout << "\n\nError: " << str << " should be initialized.\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1299,7 +1300,7 @@ long int check_unknown(const char* str, long int initialization_needs_to_exist,
   else if ( initialization_needs_to_exist==NO && initialization_exists ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       cout << "\n\nError: " << str << " should not be initialized.\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1329,7 +1330,7 @@ long int check_unknown_atleastone( const char* str1, const char* str2, long int 
     if ( task==CHECK_USAGE_AND_ERROR ) {
       cout << "\n\nError:  at least one of " << str1 <<  " or " << 
         str2 << " should be initialized.\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1357,7 +1358,7 @@ long int check_unknown_minimum( char str[], long int min, long int task )
   if ( initialization_value<min ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       cout << "\n\nError: " << str << " should be " << min << ".\n";
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1377,7 +1378,7 @@ long int check_unknowns_are_specified( long int task )
   if ( nuknwn==0 ) {
     if ( task==CHECK_USAGE_AND_ERROR ) {
       pri( "\n\nError: no unknowns (e.g. condif_temperature, ..) initialized");
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     else {
       assert( task==CHECK_USAGE );
@@ -1490,7 +1491,7 @@ void check_element_node( long int check_element_node_switch )
         for ( jnol=inol+1; jnol<nnol; jnol++ ) {
           if ( el[1+inol]==el[1+jnol] ) {
             cout << "Error: element " << ielem << " has duplicate nodes.\n";
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
         }
       }
@@ -1519,7 +1520,7 @@ void check_nan_results( long int check_nan_switch )
           cout << "Error: NAN detected in node_dof of node " << inod
                << " dof " << iuknwn << ".\n";
           cout << "The solution may have diverged.\n";
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
       }
     }

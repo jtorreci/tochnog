@@ -22,6 +22,7 @@
 // with the same storage, entry order, messages and exits.
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include "so_linear.h"
 #include <algorithm>
 extern "C"
@@ -98,7 +99,7 @@ class BandLuSolver : public LinearSolver {
     if ( info!=0 ) {
       pri( "Error with Lapack band solver." );
       pri( "Try one of the other solver option:" );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     return 1;
   }

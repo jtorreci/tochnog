@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void adjust_geom( long int geometry_entity[], 
   long int geometry_entity_edge[] )
@@ -43,7 +44,7 @@ void adjust_geom( long int geometry_entity[],
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( geometry_entity[0]==-GEOMETRY_SET ) {
     cout << "Sorry, a GEOMETRY_SET cannot be used for adjusting geometry.";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   for ( element=0; element<=max_element; element++ ) {

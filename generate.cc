@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <map>
 
 #define EPS_COORD 1.e-10
@@ -574,7 +575,7 @@ void generate_beam_truss( long int icontrol, long int task )
 
   if ( db_active_index( NODE, 0, VERSION_NORMAL ) ) {
     pri( "Error: node number 0 not allowed if you generate trusses, beams, or so." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   max_node = max_node_old;
@@ -610,7 +611,7 @@ void generate_beam_truss( long int icontrol, long int task )
                     ngenerated++;
                     if ( ngenerated>mgenerated ) {
                       pri( "Error: mgenerated too small in routine generate_beam_truss. ");
-                      exit(TN_EXIT_STATUS );
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                     generated_list[(ngenerated-1)*2+0]=inod;
                     generated_list[(ngenerated-1)*2+1]=jnod;
@@ -1337,7 +1338,7 @@ void generate_interface_triangle( long int icontrol )
   if ( switch_value!=-YES ) return;
   if ( ndim!=3 ) {
     pri( "Error: mesh_interface_triangle only works with 3 space dimensions." );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   tmp_element_dof = get_new<double>(mnolnuknwn);
@@ -1459,7 +1460,7 @@ void generate_interface_triangle( long int icontrol )
           if ( gid<0 ) {
             if ( ngp>=max_gp ) {
               pri( "Error: too many cut points in generate_interface_triangle." );
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
             gid = ngp++;
             for ( d=0; d<3; d++ ) gp_x[3*gid+d] = xpt[d];

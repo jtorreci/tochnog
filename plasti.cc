@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #ifndef EPS_SIG
 #define EPS_SIG 1.e-5
@@ -494,7 +495,7 @@ void plasti_rule( long int element, long int gr,
       if ( swit ) pri( "plasti_camclay" );
       if ( materi_history_variables<2 ) {
         pri( "Error: GROUP_MATERI_PLASTI_CAMCLAY needs 'materi_history_variables 2'" );
-        exit(1);
+        tn::fatal(1);
       }
       m = plasti_data[0];
       // group_materi_plasti_bounda (manual 6.686): on a wall M is reduced
@@ -526,7 +527,7 @@ void plasti_rule( long int element, long int gr,
           pri( "\nError: GROUP_MATERI_PLASTI_CAMCLAY needs initial p0."
                "\nSpecify initia 'materi_plasti_camclay_history' and initialize"
                " -cchis1 (p0) with control_reset_dof." );
-          exit(1);
+          tn::fatal(1);
         }
       }
       if ( swit ) {
@@ -600,7 +601,7 @@ void plasti_rule( long int element, long int gr,
       if ( !materi_plasti_gencam_bonded_history ) {
         pri( "\nError: group_materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils"
              " needs initia 'materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history'." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       gc_ps = old_hisv[0];
       gc_pm = old_hisv[1];
@@ -608,7 +609,7 @@ void plasti_rule( long int element, long int gr,
         pri( "\nError: group_materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils"
              " needs an initial p_s > 0 and p_m >= 0."
              "\nInitialize -gencamhis0 (p_s) and -gencamhis1 (p_m), for example with control_reset_dof." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       p = -sigm;
       q = sqrt(
@@ -726,7 +727,7 @@ void plasti_rule( long int element, long int gr,
       if ( M==0. ) db_error( GROUP_MATERI_PLASTI_CAP1, gr );
       if ( !materi_plasti_cap1_history ) {
         pri( "Error: GROUP_MATERI_PLASTI_CAP1 needs initia 'materi_plasti_cap1_history'" );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       pc = scalar_dabs( new_unknowns[cap1_indx] ); // C68b: c1his <= 0 stored
         // invariants: p compression-positive; q invariant to the sign
@@ -792,7 +793,7 @@ void plasti_rule( long int element, long int gr,
       if ( !get_group_data( GROUP_MATERI_ELASTI_HARDSOIL, gr, element,
           new_unknowns, hs_elasti, ldum, GET_IF_EXISTS ) ) {
         pri( "Error: GROUP_MATERI_PLASTI_HARDSOIL needs group_materi_elasti_hardsoil" );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       if ( hs_elasti[0]<=0. || hs_elasti[4]<=0. )
         db_error( GROUP_MATERI_ELASTI_HARDSOIL, gr );
@@ -957,11 +958,11 @@ void plasti_rule( long int element, long int gr,
     prisco_ed = plasti_data[21];
     if ( prisco_el<=prisco_ed ) {
       pri( "Error in group_materi_plasti_diprisco_density. The el should be larger than the ed." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( materi_history_variables<12 ) {
       pri( "Error: group_materi_plasti_diprisco_density needs materi_plasti_diprisco_history 12." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     prisco_e = old_hisv[MDIM*MDIM+2];
     prisco_w = ( prisco_el - prisco_e ) / ( prisco_el - prisco_ed );

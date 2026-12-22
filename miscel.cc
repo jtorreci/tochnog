@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <sys/resource.h>
 
 void element_middle_radius_set( )
@@ -1517,7 +1518,7 @@ void exit_tn( long int print_database_type )
           ofstream out( "tn.log", ios::app );
           out << "\nError in calculation with data file " << data_file << ".";
           out.close();
-          exit(TN_EXIT_STATUS);
+          tn::fatal(TN_EXIT_STATUS);
         }
         else {
           length = db_len( data_item_name, data_item_index, VERSION_NORMAL );
@@ -1587,7 +1588,7 @@ void exit_tn( long int print_database_type )
                 out << "\nThe actual value is " << dbl_data[number] << ".";
               out << "\n";
               out.close();
-              exit(TN_EXIT_STATUS);
+              tn::fatal(TN_EXIT_STATUS);
             }
             else {
               ofstream out( "tn.log", ios::app );
@@ -1731,7 +1732,7 @@ static bool exit_gid_geometry_ready( void )
 // <name>_error_flavia.msh / .res, written fresh (mesh and the current
 // state), as the Professional 02-08-2026; the regular <name>.flavia.*
 // files keep the prints of the calculation. Called by exit_tn_on_error()
-// and, for the direct exit(TN_EXIT_STATUS) stops, by the exit handler
+// and, for the direct CLI fatal stops, by the exit handler
 // registered in main() (exit_gid_error_handler). Skipped: a second error
 // inside this print (print_gid_error_file already set), no node yet, or
 // a stop from inside a parallel loop (other threads may still change the
@@ -1784,6 +1785,11 @@ void exit_tn_on_error( void )
     }
   }
 
+  // The legacy snapshot mutates shared state and holds the lock until exit.
+  // In throw mode the dispatching thread still has to wait for its workers.
+  if (tn::get_error_mode() == tn::error_mode::throw_exception)
+    tn::fatal(TN_EXIT_STATUS);
+
   parallel_sys_lock();
   parallel_active = 0;
   print_database( -1, VERSION_NORMAL, -EVERYTHING );
@@ -1793,8 +1799,7 @@ void exit_tn_on_error( void )
   // with "Error detected for data item : node_start_refined".
   exit_gid_error_print();
   cout << flush;
-  exit(TN_EXIT_STATUS);
-  parallel_sys_unlock();
+  tn::fatal(TN_EXIT_STATUS);
 }
 
 // gzip every *flavia*, *msh, vtk*, *.plt and *.dbs file of the working

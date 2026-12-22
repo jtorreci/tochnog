@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MTYPES 11
 
@@ -821,7 +822,7 @@ void area( long int element, long int name,
           if ( nside==0 ) {
             cout << "\nError: " << db_name( name ) << " not available for "; 
             cout << db_name( type[itype] ) << ".\n";
-            exit(TN_EXIT_STATUS);
+            tn::fatal(TN_EXIT_STATUS);
           }
 
           use_geom = nnod = 0;
@@ -1088,7 +1089,7 @@ void area( long int element, long int name,
                 }
                 else {
                   pri( "Error: no valid phreatic level for FORCE_ELEMENT_EDGE_WATER." );
-                  exit(TN_EXIT_STATUS);
+                  tn::fatal(TN_EXIT_STATUS);
                 }
               }
               else if ( type[itype]!=FORCE_ELEMENT_EDGE_WATER )
@@ -1391,7 +1392,7 @@ void area( long int element, long int name,
                       pri( "Error: force_edge_diagram needs "
                         "materi_displacement (the factor is taken from "
                         "the vertical displacement)" );
-                      exit(TN_EXIT_STATUS);
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                     long int length_dg=0;
                     double table_dg[DATA_ITEM_SIZE], fac_dg=0.;
@@ -1541,7 +1542,7 @@ void area( long int element, long int name,
                       pri( "Error: support_edge_normal needs "
                         "materi_displacement (the support force is "
                         "computed from total displacements)" );
-                      exit(TN_EXIT_STATUS);
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                     db_get( SUPPORT_EDGE_NORMAL, ind, values,
                       ldum );
@@ -2206,7 +2207,7 @@ void area( long int element, long int name,
                     }
                     if ( !array_normalize( hd, 3 ) ) {
                       pri( "Error: force_edge_projected tunnel/vertical directions degenerate." );
-                      exit(TN_EXIT_STATUS);
+                      tn::fatal(TN_EXIT_STATUS);
                     }
                     // edge tangent from the outward normal (2D rotation)
                     tang[0] = -normal[1]; tang[1] = normal[0]; tang[2] = 0.;

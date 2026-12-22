@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void mesh_has_changed( long int version )
 
@@ -159,7 +160,7 @@ void mesh_switch( long int control_mesh_switch[], long int length )
       else if ( control_mesh_switch[idim]==-Z && ndim==3 ) ax[idim] = 2;
       else {
         pri( "Error: control_mesh_switch axes must be -x, -y or -z." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
     }
     for ( idim=0; idim<ndim; idim++ ) order[idim] = idim;
@@ -173,17 +174,17 @@ void mesh_switch( long int control_mesh_switch[], long int length )
     else if ( control_mesh_switch[idim]==-Z ) order[idim] = 2;
     else {
       pri( "Error: control_mesh_switch axes must be -x, -y or -z." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
   }
   for ( idim=0; idim<ndim; idim++ ) {
     if ( order[idim]<0 ) {
       pri( "Error: control_mesh_switch must specify all axes." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     if ( has[order[idim]] ) {
       pri( "Error: control_mesh_switch axes must be a permutation." );
-      exit(TN_EXIT_STATUS);
+      tn::fatal(TN_EXIT_STATUS);
     }
     has[order[idim]] = 1;
   }
@@ -339,7 +340,7 @@ void mesh_mirror( long int axis )
   else if ( axis==-Z ) axis_i = 2;
   else {
     cout << "Error: control_mesh_mirror axis must be -x, -y or -z.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   db_max_index( NODE, max_node, VERSION_NORMAL, GET );

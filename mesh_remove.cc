@@ -17,6 +17,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <vector>
 
 // control_mesh_remove (manual Professional 6.229-6.234), evaluated on every
@@ -165,7 +166,7 @@ static void mesh_remove_activate( long int element, long int node_active[],
   if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {
     cout << "Error: control_mesh_remove cannot activate element " << element
          << " again: another element has its number.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   db_get( ELEMENT_REMOVE_INACTIVE, element, el, length );
   nnol = length - 1;
@@ -417,7 +418,7 @@ void mesh_remove( long int icontrol )
     // the Professional 02-08-2026 message
     cout << "Error, CONTROL_MESH_REMOVE_REALLY_ACTIVATE_FACTOR factor should "
             "be between 0 and 1.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
 
   db_max_index( ELEMENT, max_elem, VERSION_NORMAL, GET );
@@ -427,7 +428,7 @@ void mesh_remove( long int icontrol )
 
   if ( method!=-METHOD1 && method!=-METHOD3 ) {
     cout << "Error: control_mesh_remove method must be -method1 or -method3.\n";
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   // -method3 takes no element groups (manual 6.229; the Professional
   // 02-08-2026 stops on them with this message)

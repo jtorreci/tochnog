@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define SLIP 1
 #define STICK 2
@@ -297,7 +298,7 @@ void parallel_contact( void )
                       name!=-TET4 && name!=-HEX8 ) {
                   cout << "\nError: " << db_name( name );
                   cout << " is not available for contact analysis.\n"; 
-                  exit(TN_EXIT_STATUS);
+                  tn::fatal(TN_EXIT_STATUS);
                 }
                 // contact_target_element_group: only elements of the listed
                 // groups can act as targets (manual 6.105).

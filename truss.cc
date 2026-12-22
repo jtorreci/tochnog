@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void truss( long int element, long int element_group, 
   double coord[], double old_dof[], double new_dof[], 
@@ -171,7 +172,7 @@ void truss( long int element, long int element_group,
       array_subtract( &new_coord[ndim], &new_coord[0], truss_direction, ndim );
       if ( !array_normalize( truss_direction, ndim ) ) {
          pri( "Error: truss length zero for element ", element );
-         exit(TN_EXIT_STATUS);
+         tn::fatal(TN_EXIT_STATUS);
       }
         // deformation
       new_length = array_distance( &new_coord[0], &new_coord[ndim], work, ndim );
@@ -192,7 +193,7 @@ void truss( long int element, long int element_group,
       array_subtract( &new_coord[ndim], &new_coord[0], truss_direction, ndim );
       if ( !array_normalize( truss_direction, ndim ) ) {
          pri( "Error: truss length zero for element ", element );
-         exit(TN_EXIT_STATUS);
+         tn::fatal(TN_EXIT_STATUS);
       }
       new_length = array_distance( &new_coord[0], &new_coord[ndim], work, ndim );
       old_length = array_distance( &old_coord[0], &old_coord[ndim], work, ndim );
@@ -204,7 +205,7 @@ void truss( long int element, long int element_group,
       array_subtract( &initial_coord[ndim], &initial_coord[0], truss_direction, ndim );
       if ( !array_normalize( truss_direction, ndim ) ) {
          pri( "Error: truss length zero for element ", element );
-         exit(TN_EXIT_STATUS);
+         tn::fatal(TN_EXIT_STATUS);
       }
         // deformation
       array_subtract( &new_coord[ndim], &new_coord[0], diff_coord, ndim );

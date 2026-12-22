@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 // Direction from the side of the first spring node to the side of the
 // second one: centroid of an element of node 1 minus centroid of an element
@@ -267,7 +268,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
          if ( !array_normalize( group_contactspring_direction, MDIM ) ) {
            pri( "Error: please specify a valid contact spring direction for element ", element );
            pri( "(group_contact_spring_direction_automatic_planes removes every component)" );
-           exit(TN_EXIT_STATUS);
+           tn::fatal(TN_EXIT_STATUS);
          }
        }
        if ( !array_normalize( group_contactspring_direction, MDIM ) )
@@ -279,7 +280,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
   for ( idim=ndim; idim<MDIM; idim++ ) {
     if ( group_contactspring_direction[idim]!=0. ) {
        pri( "Error: please specify a valid direction in GROUP_CONTACTSPRING_DIRECTION." );
-       exit(TN_EXIT_STATUS);
+       tn::fatal(TN_EXIT_STATUS);
     }
   }
   if ( user_direction ) {
@@ -291,7 +292,7 @@ void contactspring( long int element, long int /*name*/, long int element_group,
     if ( ndim>=2 ) {
       if ( !array_normalize( group_contactspring_direction, MDIM ) ) {
         pri( "Error: please specify a valid direction in GROUP_CONTACTSPRING_DIRECTION." );
-        exit(TN_EXIT_STATUS);
+        tn::fatal(TN_EXIT_STATUS);
       }
       double side[MDIM];
       contactspring_side_direction( nodes, coord, side );

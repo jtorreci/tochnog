@@ -68,6 +68,7 @@
 /**********************header***************************************************************/
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 const double PI=3.14159265358979323846264338327950288;
 const double EULER = 2.7182818284590452354;	/* e */
@@ -315,7 +316,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	  	if(!get_group_data( GROUP_MATERI_ELASTI_TSKH, gr, element, ddum, 
 		      elasti_dt, lenght_el, GET_IF_EXISTS )) {
 		      cout<<"3-SKH model must be used with the 3-SKH elasticity"<<endl;
-		      exit(1);
+		      tn::fatal(1);
 		}
 	}
 	else if(plasti_type==GROUP_MATERI_PLASTI_AITSKH) {
@@ -323,7 +324,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	  	if(!get_group_data( GROUP_MATERI_ELASTI_TSKH, gr, element, ddum, 
 		      elasti_dt, lenght_el, GET_IF_EXISTS )) {
 		      cout<<"AI3-SKH model must be used with the 3-SKH elasticity"<<endl;
-		      exit(1);
+		      tn::fatal(1);
 		}
 	}
 	else if(plasti_type==GROUP_MATERI_PLASTI_CAMCLAY_INCREMENTAL) {
@@ -331,7 +332,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	}
 	else {
 		cout<<"New model was not added into plasti_incr"<<endl;
-		exit(1);
+		tn::fatal(1);
 	}
 	F_euler_errorc f_euler_errorc(vector_plasti[num_plasti]);
 	Forw_eul_substep forw_eul_substep(vector_plasti[num_plasti]);
@@ -813,7 +814,7 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double N = vari.plasti_data[3];
 	if ( scalar_dabs(lambda-kappa)==0. ) {
 		cout<<"Error in Cam--Clay: lambda==kappa";
-		exit(1);
+		tn::fatal(1);
 	}
 	double dev = vari.d_ept[0]+vari.d_ept[4]+vari.d_ept[8];
 	double p = (geo_sigd[0]+geo_sigd[4]+geo_sigd[8])/3;
@@ -976,7 +977,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double dsig_b[9], dsig_a[9];
 	if ( scalar_dabs(lambda-kappa)==0. ) {
 		cout<<"Problem in the 3-SKH model: lambda must differ from kappa";
-		exit(1);
+		tn::fatal(1);
 	}
 
 	double p = (geo_sig[0]+geo_sig[4]+geo_sig[8])/3;

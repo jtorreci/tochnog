@@ -45,6 +45,7 @@
 // are GiD numbers, which echo -yes prints for every object.
 
 #include "tochnog.h"
+#include "tn_error.h"
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <dirent.h>
@@ -132,7 +133,7 @@ static void mesh_gid_dimension_error( void )
 
 {
   pri( "\n\n Error: inconsistent with number_of_space_dimensions." );
-  exit(TN_EXIT_STATUS);
+  tn::fatal(TN_EXIT_STATUS);
 }
 
   // input checks, made before the batch file is written
@@ -625,7 +626,7 @@ void mesh_gid_batch( long int icontrol )
   fp = fopen( MESH_GID_BATCH_FILE, "w" );
   if ( fp==NULL ) {
     pri( "\nError: cannot write the GiD batch file " MESH_GID_BATCH_FILE );
-    exit(TN_EXIT_STATUS);
+    tn::fatal(TN_EXIT_STATUS);
   }
   mesh_gid_write( fp );
   fclose( fp );

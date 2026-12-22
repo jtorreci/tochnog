@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 #define MCURVE 8
 #define SOLID 1
@@ -403,7 +404,7 @@ void print_plotmtv( long int icontrol, long iarg[] )
           }
           else {
             pri( "Error: CONTROL_PRINT_PLOTMTV not available for ", name );
-            exit(TN_EXIT_STATUS );
+            tn::fatal(TN_EXIT_STATUS);
           }      
 
           if ( ncurve==0 ) db_error( CONTROL_PRINT_PLOTMTV, icontrol );

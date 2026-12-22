@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_error.h"
 
 void spring( long int element, long int name, long int element_group, 
   double coord[], double old_dof[], double new_dof[], 
@@ -145,7 +146,7 @@ void spring( long int element, long int name, long int element_group,
     }
     if ( !array_normalize( group_spring_direction, ndim ) ) {
        pri( "Error: please specify a direction in GROUP_SPRING_DIRECTION." );
-       exit(TN_EXIT_STATUS);
+       tn::fatal(TN_EXIT_STATUS);
     }
     if ( name==-SPRING1 ) {
       array_subtract( &old_coord[0], &initial_coord[0], work, ndim );
