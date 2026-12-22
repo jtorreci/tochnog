@@ -43,7 +43,7 @@ void adjust_geom( long int geometry_entity[],
 
   db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
   if ( geometry_entity[0]==-GEOMETRY_SET ) {
-    cout << "Sorry, a GEOMETRY_SET cannot be used for adjusting geometry.";
+    tn::out() << "Sorry, a GEOMETRY_SET cannot be used for adjusting geometry.";
     tn::fatal(TN_EXIT_STATUS);
   }
 

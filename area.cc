@@ -820,8 +820,8 @@ void area( long int element, long int name,
       for ( ind=0; ind<=max; ind++ ) {
         if ( db_active_index( type[itype], ind, VERSION_NORMAL ) ) {
           if ( nside==0 ) {
-            cout << "\nError: " << db_name( name ) << " not available for "; 
-            cout << db_name( type[itype] ) << ".\n";
+            tn::out() << "\nError: " << db_name( name ) << " not available for "; 
+            tn::out() << db_name( type[itype] ) << ".\n";
             tn::fatal(TN_EXIT_STATUS);
           }
 

@@ -107,9 +107,9 @@ void renumbering_check( long int idat )
     type = CONTROL_MESH_RENUMBER;
 
   if ( type!=NONE ) {
-    cout << "\nError: direct node numbers in data item " << db_name(idat);
-    cout << "\ncannot be combined with " << db_name(type) << ".\n";
-    cout << "\nUse a geometrical entity instead.\n";
+    tn::out() << "\nError: direct node numbers in data item " << db_name(idat);
+    tn::out() << "\ncannot be combined with " << db_name(type) << ".\n";
+    tn::out() << "\nUse a geometrical entity instead.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
 

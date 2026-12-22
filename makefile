@@ -397,7 +397,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	   split.$(OBJ) \
 	spring.$(OBJ) stress.$(OBJ) interface.$(OBJ) \
 	$(INCRE_OBJ) \
-	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) \
+	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) tn_output.$(OBJ) \
 	top.$(OBJ) truss.$(OBJ) \
 	umat.$(OBJ) unknown.$(OBJ) user.$(OBJ) \
 	viscoela.$(OBJ) viscosit.$(OBJ) visconon.$(OBJ) \
@@ -765,6 +765,9 @@ time.$(OBJ): time.$(SRC_CPP) tochnog.h
 
 tn.$(OBJ): tn.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn.$(SRC_CPP)
+
+tn_output.$(OBJ): tn_output.$(SRC_CPP) tn_output.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn_output.$(SRC_CPP)
 
 top.$(OBJ): top.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)top.$(SRC_CPP)

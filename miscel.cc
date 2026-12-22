@@ -1612,8 +1612,8 @@ void exit_tn( long int print_database_type )
     struct rusage ru;
     if ( getrusage( RUSAGE_SELF, &ru )==0 ) {
       check_memory_usage_result = (double) ru.ru_maxrss / 1048576.;
-      cout << "Peak memory usage: " << check_memory_usage_result << " GB.\n";
-      cout << flush;
+      tn::out() << "Peak memory usage: " << check_memory_usage_result << " GB.\n";
+      tn::out() << flush;
       long int mem_len=1;
       db_put( CHECK_MEMORY_USAGE_RESULT, 0, &check_memory_usage_result,
         mem_len );
@@ -1746,7 +1746,7 @@ void exit_gid_error_print( void )
   print_gid_error_file = 1;
   if ( !exit_gid_geometry_ready() ) exit_gid_geometry_fill();
   if ( exit_gid_geometry_ready() ) print_gid( -YES, -1 );
-  cout << flush;
+  tn::out() << flush;
 }
 
 // exit handler (on_exit, glibc): an exit with a non-zero status is an
@@ -1798,7 +1798,7 @@ void exit_tn_on_error( void )
   // node_start_refined (and node_dof) of every node, so it would stop
   // with "Error detected for data item : node_start_refined".
   exit_gid_error_print();
-  cout << flush;
+  tn::out() << flush;
   tn::fatal(TN_EXIT_STATUS);
 }
 

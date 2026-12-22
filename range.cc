@@ -43,7 +43,7 @@ static void range_read_word( long int echo, char str[], double &d,
   input_read_string( echo, str, d, d_is_set );
   input_skip_comment( str );
   string_convert_to_lower_case( str );
-  if ( echo ) cout << str << " ";
+  if ( echo ) tn::out() << str << " ";
 }
 
 static long int range_read_integer( long int echo, char str[], double &d,
@@ -173,8 +173,8 @@ void range_test_scan( long int i )
  
 {
   if ( i>MRANGE-1 ) {
-    cout << "\nError: maximum MRANGE in tochnog.h exceeded.\n";
-    cout << "\nIncrease it.\n";
+    tn::out() << "\nError: maximum MRANGE in tochnog.h exceeded.\n";
+    tn::out() << "\nIncrease it.\n";
     tn::fatal(TN_EXIT_STATUS);
    }
 }            
@@ -183,8 +183,8 @@ void range_test_expand( long int i )
 
 {
   if ( i>MRANGE-1 ) {
-    cout << "\nError: maximum range length MRANGE in tochnog.h exceeded.\n";
-    cout << "\nIncrease it.\n";
+    tn::out() << "\nError: maximum range length MRANGE in tochnog.h exceeded.\n";
+    tn::out() << "\nIncrease it.\n";
     tn::fatal(TN_EXIT_STATUS);
    }
 }

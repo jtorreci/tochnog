@@ -296,8 +296,8 @@ void parallel_contact( void )
                 name = el[0]; nnol = length - 1; 
                 if  ( name!=-BAR2 && name!=-TRIA3 && name!=-QUAD4 &&
                       name!=-TET4 && name!=-HEX8 ) {
-                  cout << "\nError: " << db_name( name );
-                  cout << " is not available for contact analysis.\n"; 
+                  tn::out() << "\nError: " << db_name( name );
+                  tn::out() << " is not available for contact analysis.\n"; 
                   tn::fatal(TN_EXIT_STATUS);
                 }
                 // contact_target_element_group: only elements of the listed

@@ -339,7 +339,7 @@ void mesh_mirror( long int axis )
   else if ( axis==-Y ) axis_i = 1;
   else if ( axis==-Z ) axis_i = 2;
   else {
-    cout << "Error: control_mesh_mirror axis must be -x, -y or -z.\n";
+    tn::out() << "Error: control_mesh_mirror axis must be -x, -y or -z.\n";
     tn::fatal(TN_EXIT_STATUS);
   }
 

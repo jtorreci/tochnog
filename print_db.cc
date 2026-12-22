@@ -165,8 +165,8 @@ void print_database( long int icontrol, long int version, long int data_number )
                 if ( !db_no_index(idat) ) out << index << " ";
               }
               else {
-                cout << db_name(idat) << "  ";
-                if ( !db_no_index(idat) ) cout << index << " ";
+                tn::out() << db_name(idat) << "  ";
+                if ( !db_no_index(idat) ) tn::out() << index << " ";
               }
               printed_any_index = 1;
               if ( db_type(idat)==INTEGER )
@@ -187,14 +187,14 @@ void print_database( long int icontrol, long int version, long int data_number )
                           data_number==-PRINT_LASTDATABASE )
                         out  << " " << "-" << db_name(ival[i]);
                       else
-                        cout << " " << "-" << db_name(ival[i]);
+                        tn::out() << " " << "-" << db_name(ival[i]);
                     }
                     else {
                       if ( data_number==-YES || data_number==-EVERYTHING ||
                           data_number==-PRINT_LASTDATABASE )
                         out  << " " << ival[i];
                       else
-                        cout << " " << ival[i];
+                        tn::out() << " " << ival[i];
                     }
                   }
                   else if ( db_type(idat)==DOUBLE_PRECISION ) {
@@ -206,8 +206,8 @@ void print_database( long int icontrol, long int version, long int data_number )
                       else out << " " << dval[i];
                     }
                     else {
-                      if ( kw ) cout << " " << kw;
-                      else cout << " " << dval[i];
+                      if ( kw ) tn::out() << " " << kw;
+                      else tn::out() << " " << dval[i];
                     }
                   }
                 }
@@ -218,7 +218,7 @@ void print_database( long int icontrol, long int version, long int data_number )
                   data_number==-PRINT_LASTDATABASE )
                 out  << " \n";
               else
-                cout << " \n";
+                tn::out() << " \n";
             }
             index++;
           }
@@ -228,7 +228,7 @@ void print_database( long int icontrol, long int version, long int data_number )
                 data_number==-PRINT_LASTDATABASE )
               out  << " \n";
             else
-              cout << " \n";
+              tn::out() << " \n";
           }
         }
       }
@@ -266,7 +266,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     out << "end_data\n";
     out.close();
   }
-  else cout << flush;
+  else tn::out() << flush;
 
 }
 
@@ -314,8 +314,8 @@ void print_partialname( long int icontrol, long int version,
             idat, index, i, CHECK_INDEX ) );
           test = test && ( db_active_index(idat,index,version) );
           if ( test ) {
-            cout << db_name(idat) << "  ";
-            if ( !db_no_index(idat) ) cout << index << " ";
+            tn::out() << db_name(idat) << "  ";
+            if ( !db_no_index(idat) ) tn::out() << index << " ";
             printed_any_index = 1;
             if ( db_type(idat)==INTEGER )
               int_data = db_int( idat, index, version );
@@ -328,32 +328,32 @@ void print_partialname( long int icontrol, long int version,
               if ( test ) {
                 if ( db_type(idat)==INTEGER ) {
                   if ( int_data[i]<0 && db_name_known(int_data[i]) )
-                    cout << " " << "-" << db_name(int_data[i]);
+                    tn::out() << " " << "-" << db_name(int_data[i]);
                   else
-                    cout << " " << int_data[i];
+                    tn::out() << " " << int_data[i];
                 }
                 else if ( db_type(idat)==DOUBLE_PRECISION ) {
                   const char *kw = print_db_double_keyword( idat, index,
                     version, dval[i] );
-                  if ( kw ) cout << " " << kw;
-                  else cout << " " << dval[i];
+                  if ( kw ) tn::out() << " " << kw;
+                  else tn::out() << " " << dval[i];
                 }
               }
               l = db_len( idat, index, version );
               if ( (i+1)==l ) end_of_data = 1;
             }
-            cout << " \n";
+            tn::out() << " \n";
           }
           index++;
         }
         while ( index<=max );
-        if ( printed_any_index ) cout << " \n";
+        if ( printed_any_index ) tn::out() << " \n";
       }
     }
     idat++;
     ready = ( idat==MDAT-1 );
   }
 
-  cout << flush;
+  tn::out() << flush;
 
 }

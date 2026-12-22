@@ -473,10 +473,10 @@ long int solve_iterative_bicg( void )
   bicg_csr_build();
   if ( print_solver==-YES ) {
     if ( bicg_csr_on )
-      cout << "iterative solver: assembled CSR operator, rows " <<
+      tn::out() << "iterative solver: assembled CSR operator, rows " <<
         solve_nlocal << " nonzeros " << bicg_csr_rowptr[solve_nlocal] << "\n";
     else
-      cout << "iterative solver: element-by-element operator, rows " <<
+      tn::out() << "iterative solver: element-by-element operator, rows " <<
         solve_nlocal << "\n";
   }
 
@@ -669,8 +669,8 @@ long int solve_iterative_bicg( void )
     solve_iterative_bicg_sys( Ad1, Ad2, p_tmp, residue );
     error = array_inproduct( residue, residue, solve_nlocal );
     if ( print_solver==-YES ) {
-      cout << iter << " " << error << "\n";
-      cout << flush;
+      tn::out() << iter << " " << error << "\n";
+      tn::out() << flush;
     }
     if ( error<check_error || error<eps_stop || error==0. ) {
         // genuine convergence: residual below the relative tolerance (or

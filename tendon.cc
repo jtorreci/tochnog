@@ -373,7 +373,7 @@ void tendon_distribute( )
                    }
                  }
                  if ( length_element_tendon_number>MTENDON ) {
-                   cout << "Error: to many tendons in element " << iel << ".\n";
+                   tn::out() << "Error: to many tendons in element " << iel << ".\n";
                    tn::fatal(TN_EXIT_STATUS);
                  }
                  element_tendon_number[indx] = itendon;

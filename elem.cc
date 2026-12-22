@@ -745,7 +745,7 @@ void elem( long int element, long int ithread )
   
   if(options_element_dof==-YES) {
     if(npointmax<npoint) {
-       cout<<"set 'number_of_intagration_points' at least "<<npoint<<" in inicialization part'"<<endl;
+       tn::out()<<"set 'number_of_intagration_points' at least "<<npoint<<" in inicialization part'"<<endl;
        exit_tn_on_error(); 
     }
   }
@@ -1363,7 +1363,7 @@ void elem( long int element, long int ithread )
     pri( "element_rhside", element_rhside, nnol, npuknwn );
     pri( "element_residue", element_residue, nnol, npuknwn );
   }
-  if(find_local_softvar>0) cout<<find_local_softvar<<endl;
+  if(find_local_softvar>0) tn::out()<<find_local_softvar<<endl;
 
   }//Not used when searching for local values of softening variable - end
 

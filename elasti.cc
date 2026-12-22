@@ -79,7 +79,7 @@ void C_matrix( double young, double poisson,
 	C[1][0][1][0] = C[0][1][0][1] += alpha*alpha*(1.-2.*poisson)*factris;
       }
       else {
-      	cout<<"Transverse isotropy grahoul not implemented for 1D"<<endl;
+      	tn::out()<<"Transverse isotropy grahoul not implemented for 1D"<<endl;
 		// exit_tn contract (miscel.cc): -RESTART or -YES only; -NO
 		// violated the assert / silently dumped the full database.
 		exit_tn(-YES);

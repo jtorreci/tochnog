@@ -145,7 +145,7 @@ struct Plasti_rule {
 	virtual void give_f(double /*sig*/[MDIM*MDIM], double /*epp*/[9], double /*d_epp*/[9],
 		 double &/*f*/, double &/*g*/, bool /*recount_hisv*/) {};
 	virtual void give_matrix(bool /*only_f*/, bool /*elpl_matrix*/) 
-		{cout<<"Plasti doesn't work virtually ";};					
+		{tn::out()<<"Plasti doesn't work virtually ";};					
 		// dfdept: df/d(total strain) at constant stress, 0 if there is none
 	virtual void make_matrix_Cep (double df[], double dg[], double H, bool elpl_matrix,
 		double *dfdept=0);
@@ -315,7 +315,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		num_plasti=tskh_std_plasti;
 	  	if(!get_group_data( GROUP_MATERI_ELASTI_TSKH, gr, element, ddum, 
 		      elasti_dt, lenght_el, GET_IF_EXISTS )) {
-		      cout<<"3-SKH model must be used with the 3-SKH elasticity"<<endl;
+		      tn::out()<<"3-SKH model must be used with the 3-SKH elasticity"<<endl;
 		      tn::fatal(1);
 		}
 	}
@@ -323,7 +323,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		num_plasti=tskh_ai_plasti;
 	  	if(!get_group_data( GROUP_MATERI_ELASTI_TSKH, gr, element, ddum, 
 		      elasti_dt, lenght_el, GET_IF_EXISTS )) {
-		      cout<<"AI3-SKH model must be used with the 3-SKH elasticity"<<endl;
+		      tn::out()<<"AI3-SKH model must be used with the 3-SKH elasticity"<<endl;
 		      tn::fatal(1);
 		}
 	}
@@ -331,7 +331,7 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 		num_plasti=camclay_incremental;
 	}
 	else {
-		cout<<"New model was not added into plasti_incr"<<endl;
+		tn::out()<<"New model was not added into plasti_incr"<<endl;
 		tn::fatal(1);
 	}
 	F_euler_errorc f_euler_errorc(vector_plasti[num_plasti]);
@@ -406,10 +406,10 @@ void plasti_incr( double rotated_old_sig[], double inc_ept[], double /*old_epp*/
 	      db_get( GROUP_MATERI_PLASTI_INCREMENTAL_PRINTF, gr, &printf, ldum );
 	      if ( printf==element && !find_local_softvar) 
 	      {
-		cout<<vari.f;
+		tn::out()<<vari.f;
 			// empty for camclay_incremental (C189)
-		for(int i=0; i<int(vari.other_f.size()); i++) cout<<" "<<vari.other_f[i];
-		cout<<endl;
+		for(int i=0; i<int(vari.other_f.size()); i++) tn::out()<<" "<<vari.other_f[i];
+		tn::out()<<endl;
 	      }
 	}
 
@@ -740,7 +740,7 @@ void Plasti_rule :: make_matrix_Cep (double df[], double dg[], double H,
 
 	chi=chi+H;
 	if(chi==0) {
-		cout<<" Problem in calculation of elasto--plastic stiffness matrix -> chi=0 ";
+		tn::out()<<" Problem in calculation of elasto--plastic stiffness matrix -> chi=0 ";
 		//exit_tn( -YES ); 
 	}
 	array_multiply(tmp2, vari.lambda_mltp, 1/chi, MDIM*MDIM);
@@ -813,7 +813,7 @@ void Camclay_incremental :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double lambda = vari.plasti_data[2];
 	double N = vari.plasti_data[3];
 	if ( scalar_dabs(lambda-kappa)==0. ) {
-		cout<<"Error in Cam--Clay: lambda==kappa";
+		tn::out()<<"Error in Cam--Clay: lambda==kappa";
 		tn::fatal(1);
 	}
 	double dev = vari.d_ept[0]+vari.d_ept[4]+vari.d_ept[8];
@@ -976,7 +976,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double f_yield=vari.f;
 	double dsig_b[9], dsig_a[9];
 	if ( scalar_dabs(lambda-kappa)==0. ) {
-		cout<<"Problem in the 3-SKH model: lambda must differ from kappa";
+		tn::out()<<"Problem in the 3-SKH model: lambda must differ from kappa";
 		tn::fatal(1);
 	}
 
@@ -990,7 +990,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double K = p/kappa;
 	double poisson = (3*K - 2*G)/(2*G + 6*K);
 	if(poisson>=0.5) {
-		cout<<"error in AI3-SKH, location 1, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 1, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 	
@@ -999,12 +999,12 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double mfl_dnm=
 		(((1-2*poisson)*(6-m_cmp)*lambda-m_cmp*kappa*(1+poisson))*((6-m_cmp)*(6-m_cmp)-9));
 	if(mfl_dnm<=0) {
-		cout<<"error in AI3-SKH, location 2, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 2, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 	m_flow_K0=3*(6-m_cmp)*sqrt((1-2*poisson)*(lambda-kappa)*m_cmp/mfl_dnm);
 	if(m_flow_K0<=0)  {
-		cout<<"error in AI3-SKH, location 3, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 3, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 
@@ -1038,7 +1038,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 			}
 		}
 		else {
-			cout<<"Can not use AI3-SKH in 1D"<<endl;
+			tn::out()<<"Can not use AI3-SKH in 1D"<<endl;
 			exit_tn( -YES );
 		}
 	}
@@ -1055,7 +1055,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 		double dI0 = devp * I_0/(lambda-kappa); 	
 
 		if(I_0<=0) {
-			cout<<"error in AI3-SKH, location 4, element "<<vari.element<<endl;
+			tn::out()<<"error in AI3-SKH, location 4, element "<<vari.element<<endl;
 			//exit_tn( -YES );
 		}
 
@@ -1104,7 +1104,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 				tmpdown +=-df[j]*gama[j];	//-df <- back to geotechnical convention
 			}
 			if(tmpdown==0) {
-				cout<<"error in AI3-SKH, location 5, element "<<vari.element<<endl;
+				tn::out()<<"error in AI3-SKH, location 5, element "<<vari.element<<endl;
 				//exit_tn( -YES );
 			}
 
@@ -1130,7 +1130,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 				tmpdown +=-dfhdsig[j]*beta[j];	//-df <- back to geotechnical convention
 			}
 			if(tmpdown==0) {
-				cout<<"error in AI3-SKH, location 6, element "<<vari.element<<endl;
+				tn::out()<<"error in AI3-SKH, location 6, element "<<vari.element<<endl;
 				//exit_tn( -YES );
 			}
 			double Ws=(tmpup+dfhdI0*dI0)/tmpdown;
@@ -1150,7 +1150,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 			}
 		}
 		else if(f_yield>0) {
-			cout<<endl<<"some problem"<<endl;
+			tn::out()<<endl<<"some problem"<<endl;
 			//exit_tn( -YES );
 		}
 
@@ -1192,7 +1192,7 @@ void Tskh_general_plasti :: give_f(double sig[MDIM*MDIM], double /*epp*/[9], dou
 	double m_hist=m_cmp*rolodea;
 	double m_yield=m;
 	if((m_bound<=0)||(m_hist<=0)||(m_yield<=0)||(m_flow<=0)) {
-		cout<<"error in AI3-SKH, location 7, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 7, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 
@@ -1233,7 +1233,7 @@ void Tskh_general_plasti::give_matrix(bool only_f, bool elpl_matrix) {
 	calc_IJlode(sig_sigb, Inorm_b, Jnorm_b, lodeb, true, dInbdsig, dJnbdsig, dlodenbdsig);
 	double dfdJnb=0, dfdInb=0, dfdlodenb=0, dgdJnb=0, dgdInb=0, dgdlodenb=0;
 	if((m<=0)||(m_flow<=0)||(rolodeb<=0)||(rolodefl<=0)) {
-		cout<<"error in AI3-SKH, location 8, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 8, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 	dfdInb=dgdInb=Inorm_b/9;
@@ -1319,13 +1319,13 @@ void Tskh_general_plasti :: calc_rolode(double lode, double beta, double &rolode
 	double tmpA = 2*(1-beta*beta)*cos(PI/6-lode);
 	double insqrt=(4*(1-beta*beta)*scalar_power(cos(PI/6-lode),2)+beta*(5*beta-4));
 	if(insqrt<0) {
-		cout<<"error in AI3-SKH, location 9, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 9, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 	double tmpB = (2*beta-1)*sqrt(insqrt);
 	double tmpC = 4*(1-beta*beta)*scalar_power(cos(PI/6-lode),2)+(2*beta-1)*(2*beta-1);
 	if(tmpC==0) {
-		cout<<"error in AI3-SKH, location 10, element "<<vari.element<<endl;
+		tn::out()<<"error in AI3-SKH, location 10, element "<<vari.element<<endl;
 		//exit_tn( -YES );
 	}
 	
@@ -1335,14 +1335,14 @@ void Tskh_general_plasti :: calc_rolode(double lode, double beta, double &rolode
 	if(alsoderivative) {	
 		double insqrt=4*(1-beta*beta)*scalar_power(cos(PI/6-lode),2)+beta*(5*beta-4);
 		if(insqrt<0) {
-			cout<<"error in AI3-SKH, location 11, element "<<vari.element<<endl;
+			tn::out()<<"error in AI3-SKH, location 11, element "<<vari.element<<endl;
 			//exit_tn( -YES );
 		}		
 		double u = (2*beta-1)*sqrt(insqrt)+ 2*(1-beta*beta)*cos(PI/6-lode);
 		double v = 4*(1-beta*beta)*scalar_power(cos(PI/6-lode),2)+(2*beta-1)*(2*beta-1);
 		double udash_den=4*(1-beta*beta)*scalar_power(cos(PI/6-lode),2)+beta*(5*beta-4);
 		if((udash_den<=0)||(v==0)) {
-			cout<<"error in AI3-SKH, location 12, element "<<vari.element<<endl;
+			tn::out()<<"error in AI3-SKH, location 12, element "<<vari.element<<endl;
 			//exit_tn( -YES );
 		}		
 		double udash = 2*(1-beta*beta)*sin(PI/6-lode)+(2*(2*beta-1)*(1-beta*beta)*sin(PI/3-2*lode))/

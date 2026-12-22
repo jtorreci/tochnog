@@ -687,7 +687,7 @@ void solve( long int task )
 
 	/*----- lapack  ----*/  
 	if ( task==-MATRIX_LAPACK ) 
-	{   cout<< "Solving using Lapack Band Solver ..."<<endl;
+	{   tn::out()<< "Solving using Lapack Band Solver ..."<<endl;
 		band_solver = 1;
 	}
 	/*----- lapack  ----*/  
@@ -933,8 +933,8 @@ void solve( long int task )
     db_highest_index( NODE_LHSIDE, max_node, VERSION_NORMAL );
     if ( max_node<0 )
     {
-      cout << "\nError: CONTROL_EIGEN is only possible after at least ";
-      cout << "once CONTROL_TIMESTEP\n";
+      tn::out() << "\nError: CONTROL_EIGEN is only possible after at least ";
+      tn::out() << "once CONTROL_TIMESTEP\n";
     }
   }
 

@@ -24,16 +24,16 @@ void pri( const char *s )
   // suppress error/warning messages if requested (check_error / check_warning)
   if ( check_error==-NO && strstr( s, "Error" ) ) return;
   if ( check_warning==-NO && strstr( s, "Warning" ) ) return;
-  cout << s;
-  cout << "\n";
-  cout << flush;
+  tn::out() << s;
+  tn::out() << "\n";
+  tn::out() << flush;
 }
 
 void pri( const char *s, const char *st )
 {
-  cout << s << ": " << st;
-  cout << "\n";
-  cout << flush;
+  tn::out() << s << ": " << st;
+  tn::out() << "\n";
+  tn::out() << flush;
 }
 
 // One value: a negative integer is a database name (-NODE, -HEX8, ...),
@@ -41,23 +41,23 @@ void pri( const char *s, const char *st )
 template <class T> static void pri_value( T v )
 {
   if ( v<0 )
-    cout << db_name(v);
+    tn::out() << db_name(v);
   else
-    cout << v;
+    tn::out() << v;
 }
 
 static void pri_value( double d )
 {
-  cout << d;
+  tn::out() << d;
 }
 
 template <class T> static void pri_scalar( const char *s, T v )
 {
-  cout << s;
-  cout << ": ";
+  tn::out() << s;
+  tn::out() << ": ";
   pri_value( v );
-  cout << "\n";
-  cout << flush;
+  tn::out() << "\n";
+  tn::out() << flush;
 }
 
 // n rows of m values, each value followed by a space, each row by a
@@ -65,16 +65,16 @@ template <class T> static void pri_scalar( const char *s, T v )
 template <class T> static void pri_matrix( const char *s, const T *v,
   long int n, long int m )
 {
-  cout << s;
-  cout << ":\n";
+  tn::out() << s;
+  tn::out() << ":\n";
   for ( long int i=0; i<n; i++ ) {
     for ( long int j=0; j<m; j++ ) {
       pri_value( v[i*m+j] );
-      cout << " ";
+      tn::out() << " ";
     }
-    cout << "\n";
+    tn::out() << "\n";
   }
-  cout << flush;
+  tn::out() << flush;
 }
 
 void pri( const char *s, int i ) { pri_scalar( s, i ); }  // short integer

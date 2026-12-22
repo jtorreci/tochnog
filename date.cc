@@ -21,10 +21,10 @@
 
 void date( void )
 {
-cout << "\n\n";
-cout << "Tochnog calculation starts";
-cout << "\n\n";
-cout << "Tochnog version of Wed Jan 31 14:36:59 GMT 2001	"<<endl;
-cout << "Modified since Jul 2002 by masin@natur.cuni.cz		"<<endl;
-cout << "\n";
+tn::out() << "\n\n";
+tn::out() << "Tochnog calculation starts";
+tn::out() << "\n\n";
+tn::out() << "Tochnog version of Wed Jan 31 14:36:59 GMT 2001	"<<endl;
+tn::out() << "Modified since Jul 2002 by masin@natur.cuni.cz		"<<endl;
+tn::out() << "\n";
 }

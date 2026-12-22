@@ -39,6 +39,7 @@
 #include "tnlapack.h"
 #include "tnhypo.h"
 #include "tn_sqlite.h"
+#include "tn_output.h"  // P6 console output sink (tn::out(), tn_out_printf)
 
 // Work arrays and array helpers (C209 T8). get_new<T> allocates n elements
 // (at least one) with new[]; release with delete[]. A failed allocation

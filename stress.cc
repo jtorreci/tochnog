@@ -2569,7 +2569,7 @@ void set_stress( long int element, long int gr,
       MDIM*MDIM*MDIM*MDIM );
     array_move( &C[0][0][0][0], &Cmem[0][0][0][0], MDIM*MDIM*MDIM*MDIM );
     if ( membrane==-YES ) {
-      cout << "\nError: GROUP_MATERI_ELASTI_LADE not available for membrane stress state.\n";
+      tn::out() << "\nError: GROUP_MATERI_ELASTI_LADE not available for membrane stress state.\n";
       tn::fatal(TN_EXIT_STATUS);
     }
     if ( get_group_data( GROUP_MATERI_ELASTI_POISSON, gr, element,
@@ -2597,7 +2597,7 @@ void set_stress( long int element, long int gr,
     e = old_hisv[0]-1;
     double p0 = old_hisv[1];
     if(p0<=0) {
-    	cout<<"error in tskh_elsti"<<endl;
+    	tn::out()<<"error in tskh_elsti"<<endl;
 	tn::fatal(1);
     }
     
@@ -2877,8 +2877,8 @@ void set_stress( long int element, long int gr,
         if (db_active_index( GROUP_INTEGRATION_POINTS, gr, VERSION_NORMAL) ) 
 	    db( GROUP_INTEGRATION_POINTS, gr, &i_points, &tmp, tmp2, VERSION_NORMAL, GET );
 	if((i_points!=-MAXIMAL) && (options_element_dof != -YES)) {
-	    cout<<"You must set 'options_element_dof -yes'"<<endl; 
-	    cout<<"for explicit time integration"<<endl<<endl;
+	    tn::out()<<"You must set 'options_element_dof -yes'"<<endl; 
+	    tn::out()<<"for explicit time integration"<<endl<<endl;
 	    tn::fatal(1);
  	}
 

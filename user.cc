@@ -107,7 +107,7 @@ void  user_bounda_time( long int /*index*/, double /*time_current*/, double &/*v
   */
  
 {
-  cout << "\nError: routine user_bounda_time not programmed.\n";
+  tn::out() << "\nError: routine user_bounda_time not programmed.\n";
   tn::fatal(0);
 }               
 
@@ -125,7 +125,7 @@ void  user_change_dataitem_time( long int /*index*/, double /*time_current*/, do
   */
 
 {
-  cout << "\nError: routine user_change_dataitem_time not programmed.\n";
+  tn::out() << "\nError: routine user_change_dataitem_time not programmed.\n";
   tn::fatal(0);
 }
 
@@ -143,7 +143,7 @@ void  user_change_geometry_time( long int /*index*/, double /*time_current*/, do
   */
 
 {
-  cout << "\nError: routine user_change_geometry_time not programmed.\n";
+  tn::out() << "\nError: routine user_change_geometry_time not programmed.\n";
   tn::fatal(0);
 }
 
@@ -188,7 +188,7 @@ void user_plasti( long int /*task*/, double /*user_data*/[], double /*new_unknow
   */
 
 {
-  cout << "\nError: routine user_plasti not programmed.\n";
+  tn::out() << "\nError: routine user_plasti not programmed.\n";
   tn::fatal(0);
 }
 
@@ -257,7 +257,7 @@ void user_viscosity( double /*user_data*/[], double /*new_unknowns*/[], double &
   */
 
 {
-  cout << "\nError: routine user_viscosity not programmed.\n";
+  tn::out() << "\nError: routine user_viscosity not programmed.\n";
   tn::fatal(0);
 }
 
@@ -277,6 +277,6 @@ void user_condif_heat_volume( long int /*ind*/, double /*time*/, double /*coord*
   */
 
 {
-  cout << "\nError: routine user_condif_heat_volume not programmed.\n";
+  tn::out() << "\nError: routine user_condif_heat_volume not programmed.\n";
   tn::fatal(0);
 }
