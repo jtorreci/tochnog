@@ -140,3 +140,6 @@ odd/factory/w4-team-d.md
   verified (test run by me 4148/0 rc 0; audit rc 0 in w4-team-d-q1). The full gate (suite, unit tests and byte
   identity incl. error-stop GiD files) runs after this verdict.
   STATUS: done
+
+- orchestrator 2026-12-22: tester verdict WD1-WD3, WD5 PASS; full gate `w4-team-d-f1` queued on this commit.
+  STATUS: handed to orchestrator (full gate)
