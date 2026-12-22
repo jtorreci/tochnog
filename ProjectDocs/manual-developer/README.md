@@ -781,3 +781,7 @@ page lists its own in "Differences with the Professional version".
 - [node_lhside](node_lhside.md) — `database.cc` `external[NODE_LHSIDE] = 1`; `post.cc` `node_rhside_recovered_absolute()` sets the recovered slots to the stress-recovery denominator (C184).
 - [record_value_number_check](record_value_number_check.md) — `post.cc`, `error.cc`, `data.cc`, `repeat.cc`: record-sized buffers, off-by-one value-number checks made exact (C209 T5).
 - [buffer_style](buffer_style.md) — which buffer idiom each database read uses and why some compile-time limits stay fixed (C209 T12).
+
+## C++ PORT — SOURCE LAYOUT
+
+- [source_layout](source_layout.md) — vendored SuperLU headers under `third_party/superlu/`, the `tn_time.h` rename, and the `tochnog.h` numeric constants converted to `constexpr` (P1).

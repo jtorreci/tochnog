@@ -58,7 +58,7 @@ template <class T> inline void array_move( const T from[], T to[], long int n )
   for ( long int i=0; i<n; i++ ) to[i] = from[i];
 }
 #include "matrix.h"
-#include "time.h"
+#include "tn_time.h"
 
 
 using namespace std;
@@ -81,29 +81,29 @@ enum {
 }; 
 
   // constants
-#define MCHAR 100  // maximum length of names
-#define MDIM 3 // maximum number of space dimensions
-#define MNOL 27 // maximum number of nodes in an element, set if to 64 for HEX64
-#define MSTRAIN 6 // maximum number of strain components
-#define MTENDON 10 // maximum number of tendons in an element
-#define MTYPE 10 // maximum number of types
-#define MCALCUL_ITEM 16 // maximum number of values of one post_calcul item
+constexpr long int MCHAR = 100;  // maximum length of names
+constexpr long int MDIM = 3;  // maximum number of space dimensions
+constexpr long int MNOL = 27;  // maximum number of nodes in an element, set if to 64 for HEX64
+constexpr long int MSTRAIN = 6;  // maximum number of strain components
+constexpr long int MTENDON = 10;  // maximum number of tendons in an element
+constexpr long int MTYPE = 10;  // maximum number of types
+constexpr long int MCALCUL_ITEM = 16;  // maximum number of values of one post_calcul item
   // (-materi_stress -force in 3D)
-#define MCALCUL_PAIRS 300 // maximum number of unknown / operator pairs in
+constexpr long int MCALCUL_PAIRS = 300;  // maximum number of unknown / operator pairs in
   // post_calcul: the Professional 02-08-2026 limit (300 accepted, 301
   // "Error detected for data item : post_calcul"; C138, 2026-12-19)
-#define MCALCUL (MCALCUL_PAIRS*MCALCUL_ITEM) // maximum number of
+constexpr long int MCALCUL = (MCALCUL_PAIRS*MCALCUL_ITEM);  // maximum number of
   // post_calcul values: a full post_calcul record (C138). Only for buffers:
   // the nodal records start at MCALCUL_START values and calculate() makes
   // them longer when needed (db_data_length_increase)
-#define MCALCUL_START (DATA_ITEM_SIZE/2) // initial length of calcul records
-#define MRANGE 500000 // maximum range length
-#define MMAXWELL 50 // maximum number of maxwell chains
-#define MTHREAD 64 // maximum number of threads
-#define MAXIMUM_NODE 64 // always 64
-#define DATA_ITEM_SIZE 190 // maximum length of (almost all) records
-#define SAFETY_SLIP_MPOINT 10000 // maximum sample points of one slip surface
-#define NONLOCAL_ITEM_SIZE 160 // initial length of the nonlocal records; both paths size them dynamically to the largest neighbour list (nonloc.cc, C164)
+constexpr long int DATA_ITEM_SIZE = 190;  // maximum length of (almost all) records
+constexpr long int MCALCUL_START = (DATA_ITEM_SIZE/2);  // initial length of calcul records
+constexpr long int MRANGE = 500000;  // maximum range length
+constexpr long int MMAXWELL = 50;  // maximum number of maxwell chains
+constexpr long int MTHREAD = 64;  // maximum number of threads
+constexpr long int MAXIMUM_NODE = 64;  // always 64
+constexpr long int SAFETY_SLIP_MPOINT = 10000;  // maximum sample points of one slip surface
+constexpr long int NONLOCAL_ITEM_SIZE = 160;  // initial length of the nonlocal records; both paths size them dynamically to the largest neighbour list (nonloc.cc, C164)
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), global in initia.cc)
 extern long int tn_print_precision;
@@ -113,14 +113,14 @@ extern long int tn_print_precision;
 extern long int print_gid_error_file;
 extern long int print_gid_error_db_ready;
 #define TN_PRECISION tn_print_precision
-#define MPOINT MNOL // maximum number of integration points in an element, always MNOL
-#define MSTRESS_EFF_SLOTS 7 // slots per integration point in element_intpnt_materi_stress_effective (flag + 6 stresses)
-#define MUKNWN DATA_ITEM_SIZE // maximum number of unknowns, always DATA_ITEM_SIZE
-#define MPUKNWN MUKNWN // maximum number of primary unknowns, always MUKNWN
-#define MPRINC 10 // maximum number of principal unknowns
-#define MBOUNDA 1000 // maximum length bounda_unknown and bounda_force
-#define MSTACK 10 // maximum lnumber of routines in routine stack
-#define TN_EXIT_STATUS 1
+constexpr long int MPOINT = MNOL;  // maximum number of integration points in an element, always MNOL
+constexpr long int MSTRESS_EFF_SLOTS = 7;  // slots per integration point in element_intpnt_materi_stress_effective (flag + 6 stresses)
+constexpr long int MUKNWN = DATA_ITEM_SIZE;  // maximum number of unknowns, always DATA_ITEM_SIZE
+constexpr long int MPUKNWN = MUKNWN;  // maximum number of primary unknowns, always MUKNWN
+constexpr long int MPRINC = 10;  // maximum number of principal unknowns
+constexpr long int MBOUNDA = 1000;  // maximum length bounda_unknown and bounda_force
+constexpr long int MSTACK = 10;  // maximum lnumber of routines in routine stack
+constexpr long int TN_EXIT_STATUS = 1;
 
 const double EPS_ISO=1.e-9;  // epsilon for isoparametric coordinates
 const double EPS_COORD=1.e-9; // epsilon for coordinates
@@ -2127,7 +2127,7 @@ enum {
   NODE_SLIDE_DISPLACEMENT,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
-#define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns
+constexpr long int MDAT = LAST_DUMMY+DATA_ITEM_SIZE;  // reserve space for unknowns
 
   // see initialization part in manual
 extern long int echo, ndim, derivatives, 
@@ -2870,12 +2870,12 @@ double    mpc_tie_master_factor( long int tie, long int im );
 long int  mpc_tie_targets( long int iglobal, long int jglobal,
             long int row_t[], long int col_t[], double fac_t[] );
 long int  mpc_mesh_fingerprint_get( void );
-#define MPC_TIE_MAX_TARGETS 25
+constexpr long int MPC_TIE_MAX_TARGETS = 25;
 // DIAG-SOLVE-MIXTO §21: the tightened eliminated-map solver tolerance
 // (so_bicg.cc) applies up to this many equations; larger eliminated
 // systems keep the standard tolerance (their targets are much looser
 // and the direct-LU retry fallback would be too slow on them)
-#define MPC_TIE_TIGHT_NMAX 1000
+constexpr long int MPC_TIE_TIGHT_NMAX = 1000;
 void      pol( long int element, long int element_group,
             long int name, long int nnol, double old_coord[], 
             double new_coord[], long int &npoint, double h[], 
@@ -3079,10 +3079,10 @@ void      spring( long int element, long int name, long int element_group,
 long int  stress_indx( long int idim, long int jdim );
   // sri_active() mode mask (C80.1): shear terms / volumetric part at
   // 1 centroid point
-#define SRI_SHEAR 1
-#define SRI_VOLUMETRIC 2
+constexpr long int SRI_SHEAR = 1;
+constexpr long int SRI_VOLUMETRIC = 2;
   // C80.2: lambda*m*m^T part at 1 centroid point (-lambda)
-#define SRI_LAMBDA 4
+constexpr long int SRI_LAMBDA = 4;
 long int  sri_active( long int element, long int element_group,
             long int name, long int nnol );
 double    sri_stress_recovery_weight( long int sri, long int name,

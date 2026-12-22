@@ -49,7 +49,7 @@ LAPACK_LIB= -lclapack -lblas -lf2c
 #
 #  ***********  All libraries *******************
 
-ALL_INCLUDE= $(LAPACK_INCLUDE)
+ALL_INCLUDE= -Ithird_party/superlu $(LAPACK_INCLUDE)
 ALL_LIB= $(F2C) $(LIBM) $(LAPACK_LIB) 
 
 #  ***********  default platform  *******************

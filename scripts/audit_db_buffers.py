@@ -10,7 +10,7 @@ shorter than data_length[idat] overflows it as soon as a record with more
 values is stored (input with more values, or a fixed-length record).
 
 What the script does, mechanically:
-  1. Reads #define constants from tochnog.h and every
+  1. Reads #define and constexpr numeric constants from tochnog.h and every
      `type[X] = ...;` / `data_length[X] = expr;` / `fixed_length[X] = ...;`
      from database.cc. Run-time lengths (ndim, nuknwn, ...) are evaluated at
      their upper bound (ndim = MDIM, nuknwn = MUKNWN, ...).
@@ -60,6 +60,17 @@ CALLEE_CONTRACT = {
 TYPE_KW = r'(?:static\s+|const\s+|register\s+)*(?:long\s+int|unsigned\s+long|long|int|double|float|char)'
 
 
+def add_constant_definitions(defs, text):
+    """Add object-like macros and numeric constexpr definitions to defs."""
+    patterns = (
+        r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)',
+        r'^\s*constexpr\s+(?:long\s+int|double)\s+(\w+)\s*=\s*([^;\n]+)\s*;',
+    )
+    for pattern in patterns:
+        for m in re.finditer(pattern, text, re.M):
+            defs[m.group(1)] = m.group(2).strip()
+
+
 def strip_comments(text):
     """Blank comments and string/char literals, keeping offsets and newlines."""
     out = []
@@ -89,8 +100,7 @@ class Const:
     def __init__(self, repo):
         self.defs = {}
         for f in ('tochnog.h',):
-            for m in re.finditer(r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)', open(os.path.join(repo, f), errors='replace').read(), re.M):
-                self.defs[m.group(1)] = m.group(2).strip()
+            add_constant_definitions(self.defs, open(os.path.join(repo, f), errors='replace').read())
         for k, v in RUNTIME_BOUNDS.items():
             self.defs.setdefault(k, v)
         self.base = dict(self.defs)
@@ -98,10 +108,9 @@ class Const:
         self.globals = parse_decls(file_scope(strip_comments(open(os.path.join(repo, 'tochnog.h'), errors='replace').read())), 0, DECL_START_TOP)
 
     def file_defines(self, text):
-        """Add the #define constants of one source file (reset per file)."""
+        """Add the macro and constexpr constants of one source file (reset per file)."""
         self.defs = dict(self.base)
-        for m in re.finditer(r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)', text, re.M):
-            self.defs[m.group(1)] = m.group(2).strip()
+        add_constant_definitions(self.defs, text)
 
     def eval(self, expr, depth=0):
         expr = expr.strip()

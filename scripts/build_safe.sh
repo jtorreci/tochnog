@@ -207,7 +207,7 @@ fi
 # the C sources (hypo.c, masin*.c) are compiled by gcc with COMPILER_FLAGS.
 MAKE_FLAGS=( "SYS_FILE=sysposix" "OBJ=o" "BCPP=" "VCPP="
   "COMPILER_C=gcc" "COMPILER_CPP=g++ -std=gnu++17"
-  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS"
+  "COMPILER_FLAGS=-c -O2 -Wall -D_REENTRANT -I$REPO_DIR/third_party/superlu $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS"
   "LINK_FLAGS_BEFORE=" )
 
 LINK_FLAGS_AFTER="$NUMLIB_LINK -Wl,--start-group $SUPERLU_A $SS_A -l:liblapack.so.3 -l:libblas.so.3 $NUMLIB_FORTRAN -Wl,--end-group $SQLITE_LIB -lm $MKL_LIB -lpthread $TN_EXTRA_FLAGS -o build/$TN_BIN"
@@ -251,7 +251,7 @@ else
   # linked with the objects just built, same compiler flags.
   if [ "${TN_SKIP_UNIT:-0}" != "1" ]; then
     echo "==> Unit tests (tests/unit)..."
-    UT_FLAGS="-Wall -D_REENTRANT $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS" \
+    UT_FLAGS="-Wall -D_REENTRANT -I$REPO_DIR/third_party/superlu $SUPERLU_INC $SS_INC $AMGCL_INC $MKL_INC $SQLITE_INC $TN_EXTRA_FLAGS" \
     UT_LIBS="${LINK_FLAGS_AFTER% -o build/$TN_BIN}" \
       bash scripts/unit_tests.sh || { echo "!! unit tests failed"; exit 1; }
   fi
