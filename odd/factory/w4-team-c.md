@@ -177,3 +177,7 @@ odd/factory/w4-team-c.md
   `run_context.h`, resolved by keeping the database and input members first and this unit's member after them.
   Full gate `w4-team-c-f1` queued on this merge.
   STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-c-f1` PASS on 56be06f9 (suite and unit tests pass; output identical on
+  2181 inputs). Report: ~/dev/tochnog-factory/reports/w4-team-c-f1.txt. WC4 PASS. Merged into `port/integration`.
+  STATUS: merged
