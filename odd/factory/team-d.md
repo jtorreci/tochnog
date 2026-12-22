@@ -108,3 +108,12 @@ AGENTS.md (references to SEGUIMIENTO headings only)
   heading references in `AGENTS.md`, and run the final UTF-8/token/link checks. No gate report is named in this Log;
   no gate was run under the protocol override.
   STATUS: done (round 6 progress; translation continues in later entries)
+- coder 2026-12-22 13:47 commit (this entry): translation chunks 1-21 are applied through source line 2971 in 16
+  commits (`98f543e7`, `2c8bcbbc`, `6a8234ee`, `7d66e1d6`, `1eab3eff`, `e9a8778a`, `d140511d`, `48978222`,
+  `b1d53fb0`, `e7df5ac0`, `516f6c0a`, `58213679`, `78642803`, `649f2be8`, `3c68ef73`, `4379deae`). Chunks 2, 4,
+  5, 7 and 8 were already English and produced no diff. Every chunk and the full document after every write pass the
+  strict line/blank/table/number/path/hash/inline-code/quote comparison against the frozen scratch baseline with zero
+  errors. `0a1cbbd8` restored `build/tochnog-<modo>`; the two heading references in `AGENTS.md` were updated with
+  their respective chunks. Remaining: finish chunk 22 without the external model's observed row omissions, apply
+  chunk 23, and run final UTF-8/link/inventory/diff checks. No gate report is named in this Log; no gate was run.
+  STATUS: done (round 6 progress; final chunks and checks remain)
