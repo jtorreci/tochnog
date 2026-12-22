@@ -1769,32 +1769,32 @@ from the manual; the Pro tests the nodes: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 ### group_axisymmetric (1/1)
 
-- [x] `group_axisymmetric` — presente en el GNU; 2026-10-09 (F4 T4, K20): same default Gauss rule as the plane elements (quad4 2x2, quad9 3x3), the forced 1-point rule and the quad9 refusal were removed (= Professional)
+- [x] `group_axisymmetric` — present in the GNU; 2026-10-09 (F4 T4, K20): same default Gauss rule as the plane elements (quad4 2x2, quad9 3x3), the forced 1-point rule and the quad9 refusal were removed (= Professional)
 
 ### group_beam (7/7)
 
-- [x] `group_beam_direction_z` — implementada (F5 T2 V4c, 2026-11-02; local beam z of the group, must be perpendicular to the beam; full local-axes beam; since F5 T2 V4d (f99793a) every 3D beam is this native beam with the Professional default local z, C37 resolved)
-- [x] `group_beam_direction_z_reference_point` — implementada (F5 T2 V4c, 2026-11-02; local z = part of (point - beam middle) perpendicular to the beam; group_beam_direction_z wins when both are given = Professional)
+- [x] `group_beam_direction_z` — implemented (F5 T2 V4c, 2026-11-02; local beam z of the group, must be perpendicular to the beam; full local-axes beam; since F5 T2 V4d (f99793a) every 3D beam is this native beam with the Professional default local z, C37 resolved)
+- [x] `group_beam_direction_z_reference_point` — implemented (F5 T2 V4c, 2026-11-02; local z = part of (point - beam middle) perpendicular to the beam; group_beam_direction_z wins when both are given = Professional)
 - [x] `group_beam_force_moment_plasti` — F5 T5 U10 (2026-11-22): ideally plastic hinges at the element ends, return mapping per bending plane, torsion limit, elastic unloading (GNU model; DIVERGENCES BEAM-PLASTIC-HINGE)
-- [x] `group_beam_inertia` — presente en el GNU
-- [x] `group_beam_memory` — presente en el GNU; default -total_linear (= Professional) since F5 T2 V4d (2026-11-02, f99793a), -updated kept (BEAM-MEMORY-UPDATED)
-- [x] `group_beam_shear` — implementada (F5 T2 V4c, 2026-11-02; torsion modulus G of the local-axes beam, torsion stiffness G*J/L = Professional; the classic planar beam has no torsion and ignores it)
-- [x] `group_beam_young` — presente en el GNU
+- [x] `group_beam_inertia` — present in the GNU
+- [x] `group_beam_memory` — present in the GNU; default -total_linear (= Professional) since F5 T2 V4d (2026-11-02, f99793a), -updated kept (BEAM-MEMORY-UPDATED)
+- [x] `group_beam_shear` — implemented (F5 T2 V4c, 2026-11-02; torsion modulus G of the local-axes beam, torsion stiffness G*J/L = Professional; the classic planar beam has no torsion and ignores it)
+- [x] `group_beam_young` — present in the GNU
 
 ### group_condif (4/5)
 
 - [x] `group_condif_` — OCR fragment of the 2024 manual, not a record name (full names group_condif_* accepted) (keyword probe 2026-11-24)
-- [x] `group_condif_absorption` — presente en el GNU
-- [x] `group_condif_capacity` — presente en el GNU
-- [x] `group_condif_conductivity` — presente en el GNU
-- [x] `group_condif_density` — presente en el GNU
+- [x] `group_condif_absorption` — present in the GNU
+- [x] `group_condif_capacity` — present in the GNU
+- [x] `group_condif_conductivity` — present in the GNU
+- [x] `group_condif_density` — present in the GNU
 
 ### group_contact (7/8)
 
 - [x] `group_contact_spring_direction` — `892541a` (2026-08-31; alias -> group_contactspring_direction)
-- [x] `group_contact_spring_direction_automatic` — `892541a` (2026-08-31; alias -> GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC; centroides de elementos)
+- [x] `group_contact_spring_direction_automatic` — `892541a` (2026-08-31; alias -> GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC; element centroids)
 - [x] `group_contact_spring_direction_automatic_planes` — F5 T5 U6 (2026-11-19): a -no switch removes that component of the automatic direction; also friction default, 2D tangent and signed matrix fixed (Professional 02-08-2026 values)
-- [x] `group_contact_spring_memory` — `892541a` (2026-08-31; alias -> group_contactspring_memory; -total_linear aceptado)
+- [x] `group_contact_spring_memory` — `892541a` (2026-08-31; alias -> group_contactspring_memory; -total_linear accepted)
 - [x] `group_contact_spring_plasti_cohesion` — F5 T5 U1, 2026-11-13 (alias -> group_contactspring_cohesion; `892541a` had aliased only `group_contact_spring_cohesion`, this line was checked by mistake)
 - [x] `group_contact_spring_plasti_friction` — `892541a` (2026-08-31; alias -> group_contactspring_friction)
 - [x] `group_contact_spring_plasti_friction_automatic` — F5 T5 U1, 2026-11-13 (alias -> group_contactspring_friction_automatic; `892541a` had aliased only `group_contact_spring_friction_automatic`, this line was checked by mistake)
@@ -1811,218 +1811,218 @@ from the manual; the Pro tests the nodes: DIVERGENCES GEOMETRY-MOVING-SAMPLING).
 
 ### group_groundflow (8/8)
 
-- [x] `group_groundflow_permeability` — 2026-09-02 (variable 1..ndim; 1 valor = isotrópico en cada dirección, 6.618; ground19/large2/large3 rc=0)
-- [x] `group_groundflow_capacity` — presente en el GNU
+- [x] `group_groundflow_permeability` — 2026-09-02 (variable 1..ndim; 1 value = isotropic in each direction, 6.618; ground19/large2/large3 rc=0)
+- [x] `group_groundflow_capacity` — present in the GNU
 - [x] `group_groundflow_consolidation_apply` — P6 (2026-08-20)
-- [x] `group_groundflow_materidivergence` — presente en el GNU
+- [x] `group_groundflow_materidivergence` — present in the GNU
 - [x] `group_groundflow_nonsaturated_eps_permeability` — P6 (2026-08-20)
 - [x] `group_groundflow_nonsaturated_vangenuchten` — P6 (2026-08-20)
-- [x] `group_groundflow_permeability_vertical_stress` — presente en el GNU
+- [x] `group_groundflow_permeability_vertical_stress` — present in the GNU
 - [x] `group_groundflow_total_pressure_tension` — P6 (2026-08-20)
 
 ### group_integration (2/3)
 
-- [x] `group_integration_method` — presente en el GNU; valor `-reduced` (6.620) implementado `995de49` (2026-10-16, F4 T6f C80; ver registro de verificación)
-- [x] `group_integration_method_reduced_factor` — implementada `995de49` (2026-10-16, F4 T6f C80); default 10 como el manual (el Professional aplica 1: Descarte / DIVERGENCES C80 clase A)
-- [x] `group_integration_points` — presente en el GNU — 2026-10-16 (F4 T6f C67 remainder + C76, `dc4a59a`): tet4 `-maximal` = 5-point Keast rule (manual 6.623), prism6 `-minimal` = 2 points (Professional); axisymmetric tria3 `-maximal` = 3 nodal points / 1 on the axis (Professional; F4 T6f C83, `72f78bd`); prism15 `-minimal` 21 points and tria3/tet10 `-maximal` 3/5 points: deliberate divergences C82 / C83 (Descarte); tria6 7 / 4 points = manual 6.623 / Professional, axisymmetric accepted (F4 T6f C66 phase 2, `175faf1`; lumping: class A TRIA6-HRZ)
+- [x] `group_integration_method` — present in the GNU; value `-reduced` (6.620) implemented `995de49` (2026-10-16, F4 T6f C80; see verification registry)
+- [x] `group_integration_method_reduced_factor` — implemented `995de49` (2026-10-16, F4 T6f C80); default 10 as the manual (the Professional applies 1: Discard / DIVERGENCES C80 class A)
+- [x] `group_integration_points` — present in the GNU — 2026-10-16 (F4 T6f C67 remainder + C76, `dc4a59a`): tet4 `-maximal` = 5-point Keast rule (manual 6.623), prism6 `-minimal` = 2 points (Professional); axisymmetric tria3 `-maximal` = 3 nodal points / 1 on the axis (Professional; F4 T6f C83, `72f78bd`); prism15 `-minimal` 21 points and tria3/tet10 `-maximal` 3/5 points: deliberate divergences C82 / C83 (Discard); tria6 7 / 4 points = manual 6.623 / Professional, axisymmetric accepted (F4 T6f C66 phase 2, `175faf1`; lumping: class A TRIA6-HRZ)
 
-### group_interface (13/13 — familia COMPLETA del Carril A)
+### group_interface (13/13 — COMPLETE family of Track A)
 
-- [x] `group_interface` — Fase 1 implementada (commit `a82cbc7`, 2026-08-13)
+- [x] `group_interface` — Phase 1 implemented (commit `a82cbc7`, 2026-08-13)
 - [x] `group_interface_condif_conductivity` — Sprint 8 (2026-08-24)
-- [x] `group_interface_gap` — Fase 3 implementada (commit `9c2f4c8`, 2026-08-14; cerrada si strain > gap, default -1e20, hueco físico = gap negativo; validada con iface_mc_gap). SEMÁNTICA CORREGIDA 2026-09-04 (`6f2e940`, manual Pro 6.625 + verificación paso a paso contra el Pro): cerrada si strain <= gap (la condición estaba INVERTIDA), default +1e20, abierta = SIN tensiones (solo rigidez residual), la tensión acumula SOLO la deformación de los pasos cerrados (history `element_interface_force_norm`; interface2 rc=0: −101 = kn·(−101·1e-3), no kn·(−0.2)).
+- [x] `group_interface_gap` — Phase 3 implemented (commit `9c2f4c8`, 2026-08-14; closed if strain > gap, default -1e20, physical gap = negative gap; validated with iface_mc_gap). SEMANTICS CORRECTED 2026-09-04 (`6f2e940`, Pro manual 6.625 + step-by-step verification against the Pro): closed if strain <= gap (the condition was INVERTED), default +1e20, open = WITHOUT stresses (only residual stiffness), the stress accumulates ONLY the deformation of the closed steps (history `element_interface_force_norm`; interface2 rc=0: −101 = kn·(−101·1e-3), not kn·(−0.2)).
 - [x] `group_interface_groundflow_capacity` — P6 (2026-08-20)
 - [x] `group_interface_groundflow_permeability` — P6 (2026-08-20)
 - [x] `group_interface_groundflow_total_pressure_tension` — P6 (2026-08-20)
-- [x] `group_interface_materi_elasti_stiffness` — Fase 1 (commit `a82cbc7`; "elasti_sti" era OCR truncado)
+- [x] `group_interface_materi_elasti_stiffness` — Phase 1 (commit `a82cbc7`; "elasti_sti" was truncated OCR)
 - [x] `group_interface_materi_expansion_normal` — Sprint 8 (2026-08-24)
-- [x] `group_interface_materi_memory` — commit `643865b` (2026-08-16; el checklist estaba desactualizado)
-- [x] `group_interface_materi_plasti_mohr_coul_direct` — Fase 3 implementada (commit `9c2f4c8`, 2026-08-14; MC acumulativo con history `element_interface_force_tang`); convergencia interfaz (2026-09-03, commit feat de este lote): fuerzas totales acumuladas + dilatancia incremental + Fn positiva bajo compresión — mohr_coul_direct3 rc=0; 2026-10-11 (F4 T6d C52): el history guarda la fuerza tangencial RECORTADA (antes el trial elástico kt·gamma_total, sin descarga elástica tras invertir el deslizamiento; = Professional, ver registro de verificación)
-- [x] `group_interface_materi_plasti_tension_direct` — Fase 3 implementada (commit `9c2f4c8`, 2026-08-14)
-- [x] `group_interface_materi_residual_stiffness` — Fase 3 (commit `60bf78c`; "residual_sti" era OCR truncado)
-- [x] `group_interface_tangential_reference_point` — Sprint 8 (2026-08-24; faltaba en el checklist original)
+- [x] `group_interface_materi_memory` — commit `643865b` (2026-08-16; the checklist was outdated)
+- [x] `group_interface_materi_plasti_mohr_coul_direct` — Phase 3 implemented (commit `9c2f4c8`, 2026-08-14; cumulative MC with history `element_interface_force_tang`); interface convergence (2026-09-03, feat commit of this batch): accumulated total forces + incremental dilatancy + positive Fn under compression — mohr_coul_direct3 rc=0; 2026-10-11 (F4 T6d C52): the history stores the CLIPPED tangential force (previously the elastic trial kt·gamma_total, without elastic unloading after reversing the slip; = Professional, see verification registry)
+- [x] `group_interface_materi_plasti_tension_direct` — Phase 3 implemented (commit `9c2f4c8`, 2026-08-14)
+- [x] `group_interface_materi_residual_stiffness` — Phase 3 (commit `60bf78c`; "residual_sti" was truncated OCR)
+- [x] `group_interface_tangential_reference_point` — Sprint 8 (2026-08-24; it was missing from the original checklist)
 
-Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto del inventario; no está en el manual ni en el inventario original de 2024).
+Note: `group_interface_ground` from the previous checklist NEVER existed (inventory artifact; it is not in the manual nor in the original 2024 inventory).
 - [x] `group_interface_tangential_reference_point` — accepted by the GNU parser (keyword probe 2026-11-24)
 
 ### group_materi (56/124)
 
-- [x] `group_materi_damage_mazars` — presente en el GNU
-- [x] `group_materi_damping` — presente en el GNU
-- [x] `group_materi_damping_method` — Sprint 10 (PARCIAL: registrado)
-- [x] `group_materi_density` — presente en el GNU
-- [x] `group_materi_density_ground` — Sprint 10 (preexistente como density_groundflow; checklist al día)
+- [x] `group_materi_damage_mazars` — present in the GNU
+- [x] `group_materi_damping` — present in the GNU
+- [x] `group_materi_damping_method` — Sprint 10 (PARTIAL: registered)
+- [x] `group_materi_density` — present in the GNU
+- [x] `group_materi_density_ground` — Sprint 10 (pre-existing as density_groundflow; checklist up to date)
 - [x] `group_materi_elasti_borja_tamagnini` — F5 T3 D4, df32477, 2026-11-07 (paper followed; DIVERGENCES BORJA-TAMAGNINI)
 - [x] `group_materi_elasti_c` — F5 T3 D1, 6b8327d, 2026-11-06
 - [x] `group_materi_elasti_c_direction` — F5 T3 D1, 6b8327d, 2026-11-06
-- [x] `group_materi_elasti_camclay_g` — presente en el GNU
-- [x] `group_materi_elasti_camclay_poisson` — presente en el GNU
-- [x] `group_materi_elasti_camclay_pressure_min` — Sprint 10 (lote 9; manual 6.647: clamp de la presion usada en K = (1+e)·p/kappa del bloque elastico camclay de set_stress; validado con `mc_pressure_min`: p=0.001 inicial + pressure_min=10 -> K=750, sigxx -0.0093333 y sigyy -0.2093333 ANALITICOS EXACTOS; A/B `mc_pressure_min_off` sin record -> K=0.075 degenerado, sigxx +0.06566 con signo invertido)
-- [x] `group_materi_elasti_compressibility` — presente en el GNU
-- [x] `group_materi_elasti_hardsoil` — Sprint 10 (lote 8; ley de potencia E = Eref·((sig3+c·cotφ)/(sigmaref+c·cotφ))^m con sig3_manual = mayor autovalor algebraico (menor compresiva; el brief decia 'menor autovalor' = σ1 axial — NO es el HS); E50 primera carga vs Eur descarga via max|p| historico (dof sph compartido con 4.50, decision p_est = p_old + dp); validado con `mhardsoil_elast`/`_elast2` (-0.1689/-0.1241 EXACTOS) y `mhardsoil_unload`/`_flat` (+0.2692/-0.2692 EXACTOS)
-- [x] `group_materi_elasti_k0` — Sprint 10 (lote 5; nu = K0/(1+K0), K0>0.95 truncado a 0.95; hook de control_materi_elasti_k0 conectado en set_stress — SOLO con young/young_power y poisson presentes; validado con `mk0`: K0=0.5 -> nu=1/3 -> oedometro sigxx -0.75/sigyy -1.5 EXACTOS = ratio K0; A/B con control -no -> -0.5769/-1.3462); 2026-09-29 (commit `ad1f5da`): el switch se lee en el índice de control del timestep (antes solo índice 0: `elasti7` ignorado), K0 también sin poisson y con hardsoil (nu50/nuur), medido en el Professional
-- [x] `group_materi_elasti_lade` — presente en el GNU
-- [x] `group_materi_elasti_poisson` — presente en el GNU
-- [x] `group_materi_elasti_poisson_power` — Sprint 10 (lote 5; bloque en set_stress tras young_power: nu = nu0+nu1*(p/p1)^alpha, nu<=nu2, p=-sig_mean; validado con `mpower`: nu0=0.2 nu1=0.1 p1=1 alpha=1, E*eps=1.2 -> punto fijo analitico nu=0.4 p=2 (sigxx -1.7143); medido sigxx -1.4389/sigyy -3.2924 = 84% del fijo, ventana que discrimina la base nu=0.3). **Corrected 2026-10-06 (F2 T1, audit K06, hash in `odd/tasks/f2-medium-bugs.md`)**: the block now replaces the C (before C(young,poisson) + C(young,nu(p))); `mpower` -0.4389/-1.4101 = Professional 02-08-2026 within 0.6 %
-- [x] `group_materi_elasti_shear_factor` — Sprint 10 (lote 5; multiplica SOLO las entradas de corte de C/Cmem, bloques (0,1),(0,2),(1,2); validado con `mshf`/`mshf_nof`: cizalla pura 1 paso, factor 2 -> sigxy 50 vs 33.33 sin record; factor 0 -> 0 EXACTO; GOTCHA: dof sigxy del sistema acoplado no responde lineal (ratio 1.5)
-- [x] `group_materi_elasti_stress_pressure_history_factor` — Sprint 10 (lote 6; dof sph con el maximo |p| historico (initia 4.50) + en set_stress: si p_est del paso actual < maximo a inicio de paso -> C/Cmem x factor (descarga/recarga); validado con `msph`/`msph_flat`: carga 4 pasos + descarga 2 pasos, factor 3 -> sigyy +0.2692 vs -0.2692 con factor 1; sph 0.3333 EXACTO)
-- [x] `group_materi_elasti_transverse_isotropy` — presente en el GNU
-- [x] `group_materi_elasti_volumetric_poisson` — presente en el GNU
-- [x] `group_materi_elasti_volumetric_young_order` — presente en el GNU
-- [x] `group_materi_elasti_volumetric_young_values` — presente en el GNU
-- [x] `group_materi_elasti_young` — presente en el GNU
-- [x] `group_materi_elasti_young_polynomial` — presente en el GNU
-- [x] `group_materi_elasti_young_power` — Sprint 10 lote 6 (UPGRADE 3→6 params: E=E0+E1*(p/p1)^alpha con E>=E2 y E<=E3, p=-sig_mean; la forma GNU 3-params ya no se acepta — CAMBIO SEMANTICO; fix del bug de C_matrix acumulativo del GNU 2014 (young+young_power doblaban la rigidez); validado con `myoung6` (E_eff~1237 = 72% del fijo secante 1714.29), `myoung6_e2`/`myoung6_e3` (clamps E2=3000/E3=800 EXACTOS) y `myoung6_apply` (gate -no -> E=E0 EXACTO))
+- [x] `group_materi_elasti_camclay_g` — present in the GNU
+- [x] `group_materi_elasti_camclay_poisson` — present in the GNU
+- [x] `group_materi_elasti_camclay_pressure_min` — Sprint 10 (batch 9; manual 6.647: clamp of the pressure used in K = (1+e)·p/kappa of the camclay elastic block of set_stress; validated with `mc_pressure_min`: p=0.001 initial + pressure_min=10 -> K=750, sigxx -0.0093333 and sigyy -0.2093333 EXACT ANALYTICAL; A/B `mc_pressure_min_off` without record -> K=0.075 degenerate, sigxx +0.06566 with inverted sign)
+- [x] `group_materi_elasti_compressibility` — present in the GNU
+- [x] `group_materi_elasti_hardsoil` — Sprint 10 (batch 8; power law E = Eref·((sig3+c·cotφ)/(sigmaref+c·cotφ))^m with sig3_manual = largest algebraic eigenvalue (least compressive; the brief said 'menor autovalor' = axial σ1 — NOT the HS); E50 first loading vs Eur unloading via historical max|p| (sph dof shared with 4.50, decision p_est = p_old + dp); validated with `mhardsoil_elast`/`_elast2` (-0.1689/-0.1241 EXACT) and `mhardsoil_unload`/`_flat` (+0.2692/-0.2692 EXACT)
+- [x] `group_materi_elasti_k0` — Sprint 10 (batch 5; nu = K0/(1+K0), K0>0.95 truncated to 0.95; control_materi_elasti_k0 hook connected in set_stress — ONLY with young/young_power and poisson present; validated with `mk0`: K0=0.5 -> nu=1/3 -> oedometer sigxx -0.75/sigyy -1.5 EXACT = K0 ratio; A/B with control -no -> -0.5769/-1.3462); 2026-09-29 (commit `ad1f5da`): the switch is read at the timestep control index (previously only index 0: `elasti7` ignored), K0 also without poisson and with hardsoil (nu50/nuur), measured in the Professional
+- [x] `group_materi_elasti_lade` — present in the GNU
+- [x] `group_materi_elasti_poisson` — present in the GNU
+- [x] `group_materi_elasti_poisson_power` — Sprint 10 (batch 5; block in set_stress after young_power: nu = nu0+nu1*(p/p1)^alpha, nu<=nu2, p=-sig_mean; validated with `mpower`: nu0=0.2 nu1=0.1 p1=1 alpha=1, E*eps=1.2 -> analytical fixed point nu=0.4 p=2 (sigxx -1.7143); measured sigxx -1.4389/sigyy -3.2924 = 84% of the fixed point, window that discriminates the base nu=0.3). **Corrected 2026-10-06 (F2 T1, audit K06, hash in `odd/tasks/f2-medium-bugs.md`)**: the block now replaces the C (before C(young,poisson) + C(young,nu(p))); `mpower` -0.4389/-1.4101 = Professional 02-08-2026 within 0.6 %
+- [x] `group_materi_elasti_shear_factor` — Sprint 10 (batch 5; multiplies ONLY the shear entries of C/Cmem, blocks (0,1),(0,2),(1,2); validated with `mshf`/`mshf_nof`: pure shear 1 step, factor 2 -> sigxy 50 vs 33.33 without record; factor 0 -> 0 EXACT; GOTCHA: sigxy dof of the coupled system does not respond linearly (ratio 1.5)
+- [x] `group_materi_elasti_stress_pressure_history_factor` — Sprint 10 (batch 6; sph dof with the historical max |p| (initia 4.50) + in set_stress: if p_est of the current step < maximum at start of step -> C/Cmem x factor (unloading/reloading); validated with `msph`/`msph_flat`: loading 4 steps + unloading 2 steps, factor 3 -> sigyy +0.2692 vs -0.2692 with factor 1; sph 0.3333 EXACT)
+- [x] `group_materi_elasti_transverse_isotropy` — present in the GNU
+- [x] `group_materi_elasti_volumetric_poisson` — present in the GNU
+- [x] `group_materi_elasti_volumetric_young_order` — present in the GNU
+- [x] `group_materi_elasti_volumetric_young_values` — present in the GNU
+- [x] `group_materi_elasti_young` — present in the GNU
+- [x] `group_materi_elasti_young_polynomial` — present in the GNU
+- [x] `group_materi_elasti_young_power` — Sprint 10 batch 6 (UPGRADE 3→6 params: E=E0+E1*(p/p1)^alpha with E>=E2 and E<=E3, p=-sig_mean; the GNU 3-params form is no longer accepted — SEMANTIC CHANGE; fix of the GNU 2014 C_matrix cumulative bug (young+young_power doubled the stiffness); validated with `myoung6` (E_eff~1237 = 72% of the secant fixed point 1714.29), `myoung6_e2`/`myoung6_e3` (clamps E2=3000/E3=800 EXACT) and `myoung6_apply` (gate -no -> E=E0 EXACT))
 - [x] `group_materi_elasti_young_user` — F5 T3 E, 536998f, 2026-11-07
-- [x] `group_materi_expansion_linear` — presente en el GNU
-- [x] `group_materi_expansion_volume` — presente en el GNU
-- [x] `group_materi_factor` — Sprint 10 (escala tensiones+rigidez; verificado con vely prescrita)
-- [x] `group_materi_failure_crunching` — Sprint 10 (lote 5; ortografia Professional con la "n" en name[], typo GNU `cruching` como alias db_number; validado con `mcrunch`/`mcrunch_low`: threshold alto 0.5 intacto sigxx -0.5769 EXACTO vs threshold -0.5 -> elemento marcado en t=0.05)
-- [x] `group_materi_failure_damage` — presente en el GNU
-- [x] `group_materi_failure_plasti_kappa` — presente en el GNU
-- [x] `group_materi_failure_rupture` — presente en el GNU
-- [x] `group_materi_failure_void_fraction` — Sprint 10 (lote 5; ortografia Professional con underscore en name[], GNU `voidfraction` como alias db_number; validado con `mvoid`/`mvoid_low`: void inicial 0.3, threshold 0.9 intacto vs 0.2 -> marcado en t=0.05)
+- [x] `group_materi_expansion_linear` — present in the GNU
+- [x] `group_materi_expansion_volume` — present in the GNU
+- [x] `group_materi_factor` — Sprint 10 (scales stresses+stiffness; verified with prescribed vely)
+- [x] `group_materi_failure_crunching` — Sprint 10 (batch 5; Professional spelling with the "n" in name[], GNU typo `cruching` as db_number alias; validated with `mcrunch`/`mcrunch_low`: high threshold 0.5 intact sigxx -0.5769 EXACT vs threshold -0.5 -> element marked at t=0.05)
+- [x] `group_materi_failure_damage` — present in the GNU
+- [x] `group_materi_failure_plasti_kappa` — present in the GNU
+- [x] `group_materi_failure_rupture` — present in the GNU
+- [x] `group_materi_failure_void_fraction` — Sprint 10 (batch 5; Professional spelling with underscore in name[], GNU `voidfraction` as db_number alias; validated with `mvoid`/`mvoid_low`: initial void 0.3, threshold 0.9 intact vs 0.2 -> marked at t=0.05)
 - [x] `group_materi_history_variable_user` — F5 T3 E, 536998f, 2026-11-07
 - [x] `group_materi_history_variable_user_parameters` — F5 T3 E, 536998f, 2026-11-07
-- [x] `group_materi_hyper_besseling` — presente en el GNU
-- [x] `group_materi_hyper_blatz_ko` — presente en el GNU
-- [x] `group_materi_hyper_mooney_rivlin` — presente en el GNU
-- [x] `group_materi_hyper_neohookean` — presente en el GNU
+- [x] `group_materi_hyper_besseling` — present in the GNU
+- [x] `group_materi_hyper_blatz_ko` — present in the GNU
+- [x] `group_materi_hyper_mooney_rivlin` — present in the GNU
+- [x] `group_materi_hyper_neohookean` — present in the GNU
 - [x] `group_materi_hyper_reduced_polynomial` — F5 T3 B, c095d18, 2026-11-06
-- [x] `group_materi_hyper_volumetric_linear` — presente en el GNU
-- [x] `group_materi_hyper_volumetric_murnaghan` — presente en el GNU
-- [x] `group_materi_hyper_volumetric_ogden` — presente en el GNU
-- [x] `group_materi_hyper_volumetric_polynomial` — presente en el GNU
+- [x] `group_materi_hyper_volumetric_linear` — present in the GNU
+- [x] `group_materi_hyper_volumetric_murnaghan` — present in the GNU
+- [x] `group_materi_hyper_volumetric_ogden` — present in the GNU
+- [x] `group_materi_hyper_volumetric_polynomial` — present in the GNU
 - [x] `group_materi_hyper_volumetric_simo_taylor` — F5 T3 B, c095d18, 2026-11-06
-- [x] `group_materi_maxwell_chain` — presente en el GNU
-- [x] `group_materi_membrane` — presente en el GNU
-- [x] `group_materi_memory` — presente en el GNU
-  - [x] default (no record) = `-updated_linear` as the Professional — `d8117aa` (2026-10-04, C16; see registro de verificación); with `materi_displacement` `-total_linear` (manual 6.797) — `248ce83` (2026-10-08, C18)
-  - [x] valor `-updated_jaumann` (6.686) — `09f0948` (2026-10-08, C20; see registro de verificación)
-  - [x] valor `-updated_area` — implementado (`a1d9d12`, sesión 2026-09-02): pequeña deformación idéntica a `-updated_linear` (2026-09-29: salvo el gradiente, que es el de la geometría ACTUAL; sin rotación del stress desde el fix K01; el Pro 02-08-2026 rechaza `-updated_area` fuera de `incremental_driver`); la parte de área actual de cargas queda sin portador hasta `incremental_driver`. Los 3 tests del corpus etiquetados como "-updated_area" están bloqueados por la familia `incremental_driver`, NO por el valor (verificado empíricamente: con el valor aceptado, el parseo avanza hasta el record `incremental_driver`). Manuales `group_materi_memory_updated_area` (user/developer).
-- [x] `group_materi_plasti_bounda` — Sprint 10 (alias de plasti_boundary)
+- [x] `group_materi_maxwell_chain` — present in the GNU
+- [x] `group_materi_membrane` — present in the GNU
+- [x] `group_materi_memory` — present in the GNU
+  - [x] default (no record) = `-updated_linear` as the Professional — `d8117aa` (2026-10-04, C16; see verification registry); with `materi_displacement` `-total_linear` (manual 6.797) — `248ce83` (2026-10-08, C18)
+  - [x] value `-updated_jaumann` (6.686) — `09f0948` (2026-10-08, C20; see verification registry)
+  - [x] value `-updated_area` — implemented (`a1d9d12`, session 2026-09-02): small deformation identical to `-updated_linear` (2026-09-29: except the gradient, which is that of the CURRENT geometry; no stress rotation since fix K01; the 02-08-2026 Pro rejects `-updated_area` outside `incremental_driver`); the current-area part of loads remains without a carrier until `incremental_driver`. The 3 corpus tests labeled "-updated_area" are blocked by the `incremental_driver` family, NOT by the value (verified empirically: with the value accepted, parsing advances up to the `incremental_driver` record). Manuals `group_materi_memory_updated_area` (user/developer).
+- [x] `group_materi_plasti_bounda` — Sprint 10 (alias of plasti_boundary)
 - [x] `group_materi_plasti_bounda_factor` — Sprint 10 (alias)
-- [x] `group_materi_plasti_camclay` — presente en el GNU
-- [x] `group_materi_plasti_cap1` — Sprint 10 (lote 7; cap elastoplastico NUEVO de cero — f = q²/M² + p(p\*−p\*c) con p\* = p + c·cot(phi), p\*c = pc + c·cot(phi), 8 params phi c M lambda_star kappa_star K_ref p_ref m; pc = dof de materi_plasti_cap1_history; endurecimiento en stress.cc patrón kappa; validado con `mcap1`: compresion isotropica -> pc 110.0 EXACTO y sigxx -84.9996 vs -85.0 analitico (0.0005%), A/B elastico -175.0000, comb con druck_prag identico)
-- [x] `group_materi_plasti_cap2` — Sprint 10 (lote 5; alias db_number del legacy cap (misma fisica c phi alpha R + tabla epsilonp_v pb; plasti.cc intacto); validado con `mcap2`/`mcap_legacy`: oedometro elastico c=1e6 -> sigxx -0.5769 EXACTO con AMBAS keywords = cap2 == legacy)
-- [x] `group_materi_plasti_compression` — presente en el GNU
-- [x] `group_materi_plasti_compression_direct` — Sprint 10 (cutoff espectral de autovalores)
-- [x] `group_materi_plasti_compression_direct_visco` — Sprint 10 (relajacion 1-exp(-dt/tm))
-- [x] `group_materi_plasti_coord_limit` — Sprint 10 (gate por coordenada vertical)
-- [x] `group_materi_plasti_diprisco` — presente en el GNU
+- [x] `group_materi_plasti_camclay` — present in the GNU
+- [x] `group_materi_plasti_cap1` — Sprint 10 (batch 7; NEW elastoplastic cap from scratch — f = q²/M² + p(p\*−p\*c) with p\* = p + c·cot(phi), p\*c = pc + c·cot(phi), 8 params phi c M lambda_star kappa_star K_ref p_ref m; pc = dof of materi_plasti_cap1_history; hardening in stress.cc kappa pattern; validated with `mcap1`: isotropic compression -> pc 110.0 EXACT and sigxx -84.9996 vs -85.0 analytical (0.0005%), A/B elastic -175.0000, comb with druck_prag identical)
+- [x] `group_materi_plasti_cap2` — Sprint 10 (batch 5; db_number alias of the legacy cap (same physics c phi alpha R + table epsilonp_v pb; plasti.cc untouched); validated with `mcap2`/`mcap_legacy`: elastic oedometer c=1e6 -> sigxx -0.5769 EXACT with BOTH keywords = cap2 == legacy)
+- [x] `group_materi_plasti_compression` — present in the GNU
+- [x] `group_materi_plasti_compression_direct` — Sprint 10 (spectral eigenvalue cutoff)
+- [x] `group_materi_plasti_compression_direct_visco` — Sprint 10 (relaxation 1-exp(-dt/tm))
+- [x] `group_materi_plasti_coord_limit` — Sprint 10 (gate by vertical coordinate)
+- [x] `group_materi_plasti_diprisco` — present in the GNU
 - [x] `group_materi_plasti_diprisco_density` — F5 T3 E2, 6059c82, 2026-11-07 (manual followed, linear loose/dense interpolation with the current void ratio; DIVERGENCES DIPRISCO-DENSITY)
-- [x] `group_materi_plasti_druck_prag` — Sprint 10 (alias del legacy druckprag; VALIDACIÓN ANALÍTICA: cizalla φ=0 → σxy=2c/√3, 0.014% error)
-- [x] `group_materi_plasti_element_group` — registrada (KEYWORDS BATCH C 2026-09-04); consumo (reduccion 2/3 por vecindad) PENDIENTE
-- [x] `group_materi_plasti_element_group_factor` — registrada (KEYWORDS BATCH C 2026-09-04); consumo PENDIENTE
+- [x] `group_materi_plasti_druck_prag` — Sprint 10 (alias of the legacy druckprag; ANALYTICAL VALIDATION: shear φ=0 → σxy=2c/√3, 0.014% error)
+- [x] `group_materi_plasti_element_group` — registered (KEYWORDS BATCH C 2026-09-04); consumption (2/3 reduction by neighborhood) PENDING
+- [x] `group_materi_plasti_element_group_factor` — registered (KEYWORDS BATCH C 2026-09-04); consumption PENDING
 - [x] `group_materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils` — implemented 2026-11-24 from the Nova bonded-soil model (GNU definition, divergence GENCAM-BONDED-DEFINITION; tests materi_plasti_gencam_bonded_*)
-- [x] `group_materi_plasti_gurson` — presente en el GNU
-- [x] `group_materi_plasti_hardsoil` — Sprint 10 (lote 8; f = q/(E50(1-q/qa)) - 2q/Eur - γp, qa = qf/Rf con qf = 2·sinφ·(sig3+c·cotφ)/(1-sinφ) derivado de MC en falla; γp = kappa + extra del control; flujo asociativo; validado con la familia de relajacion `mhardsoil_gp0_off`/`mhardsoil_plast`: el estado final queda SOBRE la superficie (f ~ 0 verificada) y kappa escala con q inicial (0.000293 -> 0.0006 para σxx -2 -> -4)
-- [x] `group_materi_plasti_heat_generation` — Sprint 10 (nombre Professional del legacy heatgeneration, dual-read)
-- [x] `group_materi_plasti_hypo_cohesion` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin` — implementada (commit `974b284`, 2026-08-06)
-- [x] `group_materi_plasti_hypo_masin_clay` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin_clay_advanced_parameters` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin_clay_avanced_direction` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin_clay_ocr` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin_clay_structure` — presente en el GNU; esquema Professional `hypo_law` (hypo-step-doubling T10, `1a1f47d`, 2026-12-13)
-- [x] `group_materi_plasti_hypo_masin_clay_visco` — implementada (commit `a0f55a6`, 2026-08-06)
-- [x] `group_materi_plasti_hypo_masin_ocr` — presente en el GNU
-- [x] `group_materi_plasti_hypo_masin_structure` — presente en el GNU
+- [x] `group_materi_plasti_gurson` — present in the GNU
+- [x] `group_materi_plasti_hardsoil` — Sprint 10 (batch 8; f = q/(E50(1-q/qa)) - 2q/Eur - γp, qa = qf/Rf with qf = 2·sinφ·(sig3+c·cotφ)/(1-sinφ) derived from MC at failure; γp = kappa + extra from the control; associative flow; validated with the relaxation family `mhardsoil_gp0_off`/`mhardsoil_plast`: the final state remains ON the surface (f ~ 0 verified) and kappa scales with initial q (0.000293 -> 0.0006 for σxx -2 -> -4)
+- [x] `group_materi_plasti_heat_generation` — Sprint 10 (Professional name of the legacy heatgeneration, dual-read)
+- [x] `group_materi_plasti_hypo_cohesion` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin` — implemented (commit `974b284`, 2026-08-06)
+- [x] `group_materi_plasti_hypo_masin_clay` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin_clay_advanced_parameters` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin_clay_avanced_direction` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin_clay_ocr` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin_clay_structure` — present in the GNU; Professional scheme `hypo_law` (hypo-step-doubling T10, `1a1f47d`, 2026-12-13)
+- [x] `group_materi_plasti_hypo_masin_clay_visco` — implemented (commit `a0f55a6`, 2026-08-06)
+- [x] `group_materi_plasti_hypo_masin_ocr` — present in the GNU
+- [x] `group_materi_plasti_hypo_masin_structure` — present in the GNU
 - [x] `group_materi_plasti_hypo_minimum_void_ratio` — F5 T3 C1, 6745219, 2026-11-06
 - [x] `group_materi_plasti_hypo_niemunis_visco` — F5 T3 E3, 8f45881, 2026-11-07 (Niemunis visco-hypoplasticity; b2 < 0 rejected, DIVERGENCES NIEMUNIS-VISCO-B2)
 - [x] `group_materi_plasti_hypo_niemunis_visco_ocr` — F5 T3 E3, 8f45881, 2026-11-07
-- [x] `group_materi_plasti_hypo_strain_intergranular` — batch hypo (2026-09-01; 6 params R m_R m_T beta_r chi theta, manual 6.715; alias db_number del nombre Professional `..._hypo_strain_intergranular`; theta sin slot en el kernel (usa chi); hypo2/3 rc=0) Basic Masin law: calculated since 2026-11-30 (K14 `hypo9`, DIVERGENCES MASIN-IGS-STEP).
-- [x] `group_materi_plasti_hypo_strain_intergranular_masin_clay` — presente en el GNU
+- [x] `group_materi_plasti_hypo_strain_intergranular` — batch hypo (2026-09-01; 6 params R m_R m_T beta_r chi theta, manual 6.715; db_number alias of the Professional name `..._hypo_strain_intergranular`; theta without a slot in the kernel (uses chi); hypo2/3 rc=0) Basic Masin law: calculated since 2026-11-30 (K14 `hypo9`, DIVERGENCES MASIN-IGS-STEP).
+- [x] `group_materi_plasti_hypo_strain_intergranular_masin_clay` — present in the GNU
 - [x] `group_materi_plasti_hypo_strain_isa` — accepted by the GNU parser (keyword probe 2026-11-24); calculated for von Wolffersdorff since 2026-11-30 (K14, DIVERGENCES ISA-EACC-RATE / ISA-REYIELD)
 - [x] `group_materi_plasti_hypo_void_ratio_linear` — F5 T3 D3, 932c5f9, 2026-11-07 (own record; the alias to pressuredependentvoidratio was wrong, BACKLOG C118)
 - [x] `group_materi_plasti_hypo_wolffersdorff_niemunis` — F5 T3 D3, 46a0377, 2026-11-07 (Niemunis 2003 eq. 4.183, 4.221, 4.223; the truncated `group_materi_plasti_hypo_wol` of the gap list)
-- [x] `group_materi_plasti_kinematic_hardening` — presente en el GNU
-- [x] `group_materi_plasti_mohr_coul` — Sprint 10 (lote 3; implementación NUEVA en plasti.cc con matrix_eigenvalues, f exacta del manual; VALIDACIÓN ANALÍTICA: resistencia a tracción uniaxial σt=2c·cosφ/(1+sinφ) = 46.19 EXACTO; sanity Tresca φ=0 → 2c=80 con convergencia lenta por vértice singular, documentado); edge return with two planes (Koiter) 2026-12-14 (`7f0c957`, C185, MC-EDGE-RETURN)
-- [x] `group_materi_plasti_mohr_coul_direct` — dos modos (2026-09-02): (1) SIN `_normal` = ley MC completa del manual 6.726 (cut del diferencia de tensiones principales con cap espectral de tensiones 6.738 y flujo no-asociado phi_flow; `materi_direct_full_mc` en stress.cc — mohr_coul_direct1/2 rc=0, validado EXACTO contra el Professional en los estados de cortante puro); (2) CON `_normal` = cut-off de cortante en el plano (6.727, `materi_direct_cutoff`, validada con `materi_direct_mc`). Corrige la lectura previa (b6d4be6) que trataba SIEMPRE como cut en plano.
-- [x] `group_materi_plasti_mohr_coul_direct_normal` — implementada (normal explícita del plano; validada con `materi_direct_mc`; regla del plano del Professional + phi_flow M/G, commits `d17461e` + `77f9282` 2026-10-02, tests `direct_cutoff_plane_*`; `materi_direct_mc` queda con target obsoleto, BACKLOG C17)
-- [x] `group_materi_plasti_mohr_coul_direct_normal_automatic` — implementada (normal del elemento = `element_normal`; normal nula con `-yes` = error de entrada, `materi_direct_auto` es test de error esperado desde 2026-10-01; `-no` = sin normal automática (corte completo, como Pro), commit `260bd95` 2026-10-02)
-- [x] `group_materi_plasti_mohr_coul_direct_visco` — implementada (relajación visco: `factor = 1-exp(-dt/tm)`; validada con `materi_direct_visco`)
-- [x] `group_materi_plasti_mohr_coul_direct_wall` — implementada (valores alternativos si el elemento está pegado a una pared, vía `plasti_on_boundary`; validada con `materi_direct_wall`)
-- [x] `group_materi_plasti_mohr_coul_hardening_softening` — Sprint 10 (lote 4; interpolación LINEAL de phi/c/phi_flow con kappa/kappa_shear_crit en [0,1]; bloque en plasti.cc con matrix_eigenvalues, mismo f que el MC clásico; validado con `mmchs_soft`: tracción uniaxial φ=0, c 80→20, κ_crit=0.5 → κ medido 0.318 (ratio 0.636 → c=41.8 → σt=83.6 analítico) → σxx medido 81.9 = 98%; calibración del test: pasos pequeños dt=0.02 + control_timestep_iterations 8 para que el retorno persiga la superficie que BAJA — el rig de 1 paso brutal divergía a 7.55)
-- [x] `group_materi_plasti_mohr_coul_direct_hardening_softening` — batch hypo (2026-09-01; variante DIRECT (angulos en GRADOS) del hardening_softening, 7 valores; conversion PIRAD/180 en plasti_rule; dam_building la usa)
+- [x] `group_materi_plasti_kinematic_hardening` — present in the GNU
+- [x] `group_materi_plasti_mohr_coul` — Sprint 10 (batch 3; NEW implementation in plasti.cc with matrix_eigenvalues, exact f from the manual; ANALYTICAL VALIDATION: uniaxial tensile strength σt=2c·cosφ/(1+sinφ) = 46.19 EXACT; sanity Tresca φ=0 → 2c=80 with slow convergence due to singular vertex, documented); edge return with two planes (Koiter) 2026-12-14 (`7f0c957`, C185, MC-EDGE-RETURN)
+- [x] `group_materi_plasti_mohr_coul_direct` — two modes (2026-09-02): (1) WITHOUT `_normal` = full MC law from manual 6.726 (cut of the difference of principal stresses with stress spectral cap 6.738 and non-associative flow phi_flow; `materi_direct_full_mc` in stress.cc — mohr_coul_direct1/2 rc=0, validated EXACT against the Professional in pure shear states); (2) WITH `_normal` = in-plane shear cut-off (6.727, `materi_direct_cutoff`, validated with `materi_direct_mc`). Fixes the previous reading (b6d4be6) that ALWAYS treated it as an in-plane cut.
+- [x] `group_materi_plasti_mohr_coul_direct_normal` — implemented (explicit plane normal; validated with `materi_direct_mc`; Professional plane rule + phi_flow M/G, commits `d17461e` + `77f9282` 2026-10-02, tests `direct_cutoff_plane_*`; `materi_direct_mc` remains with an obsolete target, BACKLOG C17)
+- [x] `group_materi_plasti_mohr_coul_direct_normal_automatic` — implemented (element normal = `element_normal`; zero normal with `-yes` = input error, `materi_direct_auto` is an expected-error test since 2026-10-01; `-no` = without automatic normal (full cut, like Pro), commit `260bd95` 2026-10-02)
+- [x] `group_materi_plasti_mohr_coul_direct_visco` — implemented (visco relaxation: `factor = 1-exp(-dt/tm)`; validated with `materi_direct_visco`)
+- [x] `group_materi_plasti_mohr_coul_direct_wall` — implemented (alternative values if the element is attached to a wall, via `plasti_on_boundary`; validated with `materi_direct_wall`)
+- [x] `group_materi_plasti_mohr_coul_hardening_softening` — Sprint 10 (batch 4; LINEAR interpolation of phi/c/phi_flow with kappa/kappa_shear_crit in [0,1]; block in plasti.cc with matrix_eigenvalues, same f as the classic MC; validated with `mmchs_soft`: uniaxial tension φ=0, c 80→20, κ_crit=0.5 → measured κ 0.318 (ratio 0.636 → c=41.8 → analytical σt=83.6) → measured σxx 81.9 = 98%; test calibration: small steps dt=0.02 + control_timestep_iterations 8 so that the return follows the surface that LOWERS — the brutal 1 rig diverged to 7.55)
+- [x] `group_materi_plasti_mohr_coul_direct_hardening_softening` — batch hypo (2026-09-01; DIRECT variant (angles in DEGREES) of hardening_softening, 7 values; PIRAD/180 conversion in plasti_rule; dam_building uses it)
 - [x] `group_materi_plasti_mpc` — F5 T3 C2, a139f16, 2026-11-06
 - [x] `group_materi_plasti_mpc_factor` — F5 T3 C2, a139f16, 2026-11-06
-- [x] `group_materi_plasti_pressure_limit` — Sprint 10 (gate p=-tr/3 en el camino direct)
+- [x] `group_materi_plasti_pressure_limit` — Sprint 10 (gate p=-tr/3 in the direct path)
 - [x] `group_materi_plasti_residual_stiffness` — F5 T3 C3, a806c1c, 2026-11-06 (manual followed; DIVERGENCES PLASTI-RESIDUAL-STIFFNESS)
-- [x] `group_materi_plasti_tension` — presente en el GNU
-- [x] `group_materi_plasti_tension_direct` — implementada (cut-off directo de tracción normal en un plano; validada con `materi_direct`)
-- [x] `group_materi_plasti_tension_direct_normal` — implementada (normal explícita; validada con `materi_direct`; plano propio de la ley de tracción y aceptada sin `tension_direct` (sigy 0 con mohr_coul_direct), commit `d17461e` 2026-10-02, tests `direct_cutoff_plane_tension_normal2`, `_two_normals1`)
-- [x] `group_materi_plasti_tension_direct_normal_automatic` — implementada (normal del elemento = `element_normal`; normal nula con `-yes` = error de entrada, `materi_direct_auto` es test de error esperado desde 2026-10-01; `-no` = sin normal automática (corte completo, como Pro), commit `260bd95` 2026-10-02)
-- [x] `group_materi_plasti_tension_direct_visco` — implementada (relajación visco; validada con `materi_direct_visco`)
-- [x] `group_materi_plasti_tension_direct_wall` — implementada (valores alternativos en pared; validada con `materi_direct_wall`)
-- [x] `group_materi_plasti_user` — presente en el GNU
-- [x] `group_materi_plasti_visco_exponential` — presente en el GNU
+- [x] `group_materi_plasti_tension` — present in the GNU
+- [x] `group_materi_plasti_tension_direct` — implemented (direct normal-tension cut-off in a plane; validated with `materi_direct`)
+- [x] `group_materi_plasti_tension_direct_normal` — implemented (explicit normal; validated with `materi_direct`; own plane of the tension law and accepted without `tension_direct` (sigy 0 with mohr_coul_direct), commit `d17461e` 2026-10-02, tests `direct_cutoff_plane_tension_normal2`, `_two_normals1`)
+- [x] `group_materi_plasti_tension_direct_normal_automatic` — implemented (element normal = `element_normal`; zero normal with `-yes` = input error, `materi_direct_auto` is an expected-error test since 2026-10-01; `-no` = without automatic normal (full cut, like Pro), commit `260bd95` 2026-10-02)
+- [x] `group_materi_plasti_tension_direct_visco` — implemented (visco relaxation; validated with `materi_direct_visco`)
+- [x] `group_materi_plasti_tension_direct_wall` — implemented (alternative values at wall; validated with `materi_direct_wall`)
+- [x] `group_materi_plasti_user` — present in the GNU
+- [x] `group_materi_plasti_visco_exponential` — present in the GNU
 - [x] `group_materi_plasti_visco_exponential_limit` — F5 T3 D2x, 8f8df2a, 2026-11-07 (registered Sprint 10; now read)
 - [x] `group_materi_plasti_visco_exponential_name` — F5 T3 D2x, 8f8df2a, 2026-11-07 (manual followed; DIVERGENCES VISCO-EXPONENTIAL-NAME)
-- [x] `group_materi_plasti_visco_exponential_values` — F5 T3 D2x, 8f8df2a, 2026-11-07; Sprint 10 + batch hypo (2026-09-01; alias db_number del singular Professional `..._value`)
-- [x] `group_materi_plasti_visco_power` — layout Professional `η p` (variable-length, f_ref implícito=1; el layout legacy `η p f_ref` sigue aceptado) — 2026-09-02 (visc_pl1/2, validation_12 rc=0)
+- [x] `group_materi_plasti_visco_exponential_values` — F5 T3 D2x, 8f8df2a, 2026-11-07; Sprint 10 + batch hypo (2026-09-01; db_number alias of the singular Professional `..._value`)
+- [x] `group_materi_plasti_visco_power` — Professional layout `η p` (variable-length, implicit f_ref=1; the legacy layout `η p f_ref` is still accepted) — 2026-09-02 (visc_pl1/2, validation_12 rc=0)
 - [x] `group_materi_plasti_visco_power_name` — F5 T3 D2, 2ef6bdc, 2026-11-06
 - [x] `group_materi_plasti_visco_power_value` — F5 T3 D2, 2ef6bdc, 2026-11-06
-- [x] `group_materi_plasti_vonmises` — presente en el GNU
-- [x] `group_materi_plasti_vonmises_nadai` — presente en el GNU
-- [x] `group_materi_stokes` — presente en el GNU; 2026-10-12 (F4 T6f K21 WU2, `58bba14`): default -yes (manual 6.752 = Pro) and read per element group (class A STOKES-IDX: the Pro reads index 0), see registro de verificación
+- [x] `group_materi_plasti_vonmises` — present in the GNU
+- [x] `group_materi_plasti_vonmises_nadai` — present in the GNU
+- [x] `group_materi_stokes` — present in the GNU; 2026-10-12 (F4 T6f K21 WU2, `58bba14`): default -yes (manual 6.752 = Pro) and read per element group (class A STOKES-IDX: the Pro reads index 0), see verification registry
 - [x] `group_materi_stress_null` — F5 T3 D5, 1fc60e6, 2026-11-07
 - [x] `group_materi_stress_null_direction` — F5 T3 D5, 1fc60e6, 2026-11-07
 - [x] `group_materi_stress_null_direction_automatic` — F5 T3 D5, 1fc60e6, 2026-11-07
 - [x] `group_materi_umat` — F5 T3 B, c095d18, 2026-11-06
 - [x] `group_materi_umat_parameters` — F5 T3 B, c095d18, 2026-11-06
 - [x] `group_materi_umat_pardiso_decompose` — F5 T3 E, 536998f, 2026-11-07 (no effect; DIVERGENCES UMAT-PARDISO-DECOMPOSE)
-- [x] `group_materi_undrained_capacity` — familia undrained (2026-09-05, 6.760 + teoria 2.2.7): consumo en materi.cc (total_new_sig + rigidez volumetrica dt/C); ground17/undrained1/undrained2 rc=0
-- [x] `group_materi_viscosity` — presente en el GNU
-- [x] `group_materi_viscosity_heatgeneration` — presente en el GNU
+- [x] `group_materi_undrained_capacity` — undrained family (2026-09-05, 6.760 + theory 2.2.7): consumption in materi.cc (total_new_sig + volumetric stiffness dt/C); ground17/undrained1/undrained2 rc=0
+- [x] `group_materi_viscosity` — present in the GNU
+- [x] `group_materi_viscosity_heatgeneration` — present in the GNU
 
 ### group_plasti (1/1)
 
-- [x] `group_plasti_apply` — implementada (commit `467cdbd`, 2026-11-02; F5 W1)
+- [x] `group_plasti_apply` — implemented (commit `467cdbd`, 2026-11-02; F5 W1)
 
 ### group_porosity (0/1)
 
-- [x] `group_porosity` — lote keywords baratas (alias db_number de group_groundflow_porosity)
+- [x] `group_porosity` — batch of cheap keywords (db_number alias of group_groundflow_porosity)
 
 ### group_spring (2/4)
 
-- [x] `group_spring_direction` — presente en el GNU
-- [x] `group_spring_memory` — registrada (KEYWORDS BATCH C 2026-09-04); el muelle GNU es incremental en configuracion actual (= -updated_linear); spring1 rc=0
-- [x] `group_spring_plasti` — presente en el GNU
+- [x] `group_spring_direction` — present in the GNU
+- [x] `group_spring_memory` — registered (KEYWORDS BATCH C 2026-09-04); the GNU spring is incremental in current configuration (= -updated_linear); spring1 rc=0
+- [x] `group_spring_plasti` — present in the GNU
 - [x] `group_spring_sti` — OCR fragment of the 2024 manual, not a record name (full names group_spring_stiffness* accepted) (keyword probe 2026-11-24)
 
 ### group_time (2/2)
 
-- [x] `group_time` — presente en el GNU; C39 2026-10-06 (F2 T2c, hash in `odd/tasks/f2-medium-bugs.md`): a node whose elements are all inactive (not yet born / dead) is not driven by bounda_dof/bounda_unknown (= Pro truss8); death velocity reset of the Pro not implemented (BACKLOG C39)
+- [x] `group_time` — present in the GNU; C39 2026-10-06 (F2 T2c, hash in `odd/tasks/f2-medium-bugs.md`): a node whose elements are all inactive (not yet born / dead) is not driven by bounda_dof/bounda_unknown (= Pro truss8); death velocity reset of the Pro not implemented (BACKLOG C39)
 - [x] `group_time_fill` — F5 T5 U7 (2026-11-19): alive birth_empty..death, density and total pressure scaled 0..1 up to birth_filled, no plasticity while filling (Professional 02-08-2026 values)
 
 ### group_truss (5/9)
 
-- [x] `group_truss_area` — presente en el GNU
-- [x] `group_truss_density` — presente en el GNU
+- [x] `group_truss_area` — present in the GNU
+- [x] `group_truss_density` — present in the GNU
 - [x] `group_truss_elasti_elongation_force_diagram` — F5 T5 U6 (2026-11-19): force from the diagram of the total strain, 0 outside (Professional 02-08-2026 values)
 - [x] `group_truss_elasti_young` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `group_truss_expansion` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `group_truss_initial_force` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `group_truss_memory` — presente en el GNU; K17 2026-10-06 (F2 T2): `-total` geometrically nonlinear (= Pro truss14) and tension geometric stiffness for -updated/-total (Pro truss2/3 converge); see registro de verificación; 2026-10-11 (F4 T6d, C11, `28992d5`): default `-total_linear` with `materi_displacement`, `-updated_linear` without (= Professional), signed linear length; Pro input checks for the combinations replicated (F4 T6d C59 `e0f2204`, owner 2026-10-11; see registro de verificación)
-- [x] `group_truss_plasti` — presente en el GNU
-- [x] `group_truss_rope` — presente en el GNU
+- [x] `group_truss_memory` — present in the GNU; K17 2026-10-06 (F2 T2): `-total` geometrically nonlinear (= Pro truss14) and tension geometric stiffness for -updated/-total (Pro truss2/3 converge); see verification registry; 2026-10-11 (F4 T6d, C11, `28992d5`): default `-total_linear` with `materi_displacement`, `-updated_linear` without (= Professional), signed linear length; Pro input checks for the combinations replicated (F4 T6d C59 `e0f2204`, owner 2026-10-11; see verification registry)
+- [x] `group_truss_plasti` — present in the GNU
+- [x] `group_truss_rope` — present in the GNU
 
 ### group_type (1/1)
 
-- [x] `group_type` — presente en el GNU
+- [x] `group_type` — present in the GNU
 
 ### group_volume (1/1)
 
-- [x] `group_volume_factor` — presente en el GNU
+- [x] `group_volume_factor` — present in the GNU
 
 ### group_wave (1/1)
 
-- [x] `group_wave_speed_of_sound` — presente en el GNU
+- [x] `group_wave_speed_of_sound` — present in the GNU
 
 ### icontrol (1/1)
 
-- [x] `icontrol` — presente en el GNU
+- [x] `icontrol` — present in the GNU
 
 ### incremental (0/1)
 
@@ -2030,16 +2030,16 @@ Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto 
 
 ### inertia (1/1)
 
-- [x] `inertia_apply` — registrado (alias `options_inertia`); default -no alineado al Professional (manual 6.785) en el sprint u-p (2026-09-05, commit feat de este lote): sin el registro las analyses con densidad son estáticas; ground14/15/16 rc=0; lumped masses: row sum except the `tet10` (HRZ, C31) and the `tria6` (HRZ, F4 T6f C66 phase 2, `175faf1`; class A TET10-HRZ / TRIA6-HRZ)
+- [x] `inertia_apply` — registered (alias `options_inertia`); default -no aligned with the Professional (manual 6.785) in the u-p sprint (2026-09-05, feat commit of this batch): without the record the analyses with density are static; ground14/15/16 rc=0; lumped masses: row sum except the `tet10` (HRZ, C31) and the `tria6` (HRZ, F4 T6f C66 phase 2, `175faf1`; class A TET10-HRZ / TRIA6-HRZ)
 
 ### input_abaqus (6/6)
 
-- [x] `input_abaqus` — presente en el GNU
-- [x] `input_abaqus_continue` — presente en el GNU
-- [x] `input_abaqus_group` — presente en el GNU
-- [x] `input_abaqus_mesh` — presente en el GNU
-- [x] `input_abaqus_name` — presente en el GNU
-- [x] `input_abaqus_set` — presente en el GNU
+- [x] `input_abaqus` — present in the GNU
+- [x] `input_abaqus_continue` — present in the GNU
+- [x] `input_abaqus_group` — present in the GNU
+- [x] `input_abaqus_mesh` — present in the GNU
+- [x] `input_abaqus_name` — present in the GNU
+- [x] `input_abaqus_set` — present in the GNU
 
 ### input_fe (0/1)
 
@@ -2047,37 +2047,37 @@ Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto 
 
 ### input_gmsh (1/1)
 
-- [x] `input_gmsh` — presente en el GNU
+- [x] `input_gmsh` — present in the GNU
 
 ### interface (1/1)
 
-- [x] `interface_gap_apply` — implementada (commit `467cdbd`, 2026-11-02; F5 W1)
+- [x] `interface_gap_apply` — implemented (commit `467cdbd`, 2026-11-02; F5 W1)
 
 ### linear (1/1)
 
-- [x] `linear_calculation_apply` — implementada (F5 W1 U6, 2026-11-02; reescritura de la base de datos al inicio, 4 registros de la lista no existen en el GNU)
+- [x] `linear_calculation_apply` — implemented (F5 W1 U6, 2026-11-02; database rewrite at the start, 4 records from the list do not exist in the GNU)
 
 ### materi_acceleration (1/1)
 
-- [x] `materi_acceleration` — implementada (feat f516a03, 2026-09-04): dofs de aceleracion derivados acc = (v_new - v_old)/dt (dof.cc, parallel_new_dof_diagonal) + basenames accx/accy/accz (database.cc) + bounda_dof -accx = bound de velocidad v_new = v_old + a*dt (bounda.cc). Unlocks el PARSE de los 12 tests que la declaran; dynamic3/dynamic4 rc=0 (verificados contra el binario Professional 25-10-2023: disx 62.317 identico).
+- [x] `materi_acceleration` — implemented (feat f516a03, 2026-09-04): acceleration dofs derived acc = (v_new - v_old)/dt (dof.cc, parallel_new_dof_diagonal) + basenames accx/accy/accz (database.cc) + bounda_dof -accx = velocity bound v_new = v_old + a*dt (bounda.cc). Unlocks the PARSE of the 12 tests that declare it; dynamic3/dynamic4 rc=0 (verified against the Professional binary 25-10-2023: disx 62.317 identical).
 
 ### materi_damage (2/2)
 
-- [x] `materi_damage` — presente en el GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see registro de verificación)
+- [x] `materi_damage` — present in the GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see verification registry)
 - [x] `materi_damage_apply` — implemented (commit `9bbd125`, 2026-09-27): global damage switch, overruled by control_materi_damage_apply; verified against the Professional binary 02-08-2026 (see verification registry)
 
 ### materi_displacement (1/2)
 
-- [x] `materi_displacement` — presente en el GNU
-- [x] `materi_displacement_relative` — implementada (dof relativo `disr*`; referencia re-sincronizada en cambio de timestep en `control_timestep` y en reset de desplazamiento en `control_reset_dof`; integrada en `dof.cc`; validada con `mat_rel` y `mat_rel_reset`)
+- [x] `materi_displacement` — present in the GNU
+- [x] `materi_displacement_relative` — implemented (relative dof `disr*`; reference re-synchronized on timestep change in `control_timestep` and on displacement reset in `control_reset_dof`; integrated in `dof.cc`; validated with `mat_rel` and `mat_rel_reset`)
 
 ### materi_dynamic (1/1)
 
-- [x] `materi_dynamic` — implementada (feat f516a03, 2026-09-04): factor de mezcla sigma = (1-f)*sigma(t) + f*sigma(t+dt) (manual 6.800) como blend del momento en materi() (sigvec vs old_sig + rigidez*f) y truss() (new_truss_force_mix + stiffness*f); registro global double no_index; control_materi_dynamic (6.141) pisando por icontrol. f=1 = esquema historico byte-identico. PARCIAL: en el esquema de velocidades del GNU f<1 reduce la disipacion pero tambien la estabilidad (limite explicito); dynamic1/2/5/8 siguen RUNFAIL por el esquema (bloqueador solver, ver manual-developer/materi_dynamic.md); 2026-10-11 (F4 T6d, C11, `28992d5`): factor efectivo `materi_dynamic_effective()` (control_materi_dynamic en ICONTROL pisa el global) en todos los lectores
+- [x] `materi_dynamic` — implemented (feat f516a03, 2026-09-04): mixing factor sigma = (1-f)*sigma(t) + f*sigma(t+dt) (manual 6.800) as blend of the moment in materi() (sigvec vs old_sig + stiffness*f) and truss() (new_truss_force_mix + stiffness*f); global double no_index record; control_materi_dynamic (6.141) overriding per icontrol. f=1 = historical scheme byte-identical. PARTIAL: in the GNU velocity scheme f<1 reduces dissipation but also stability (explicit limit); dynamic1/2/5/8 remain RUNFAIL due to the scheme (solver blocker, see manual-developer/materi_dynamic.md); 2026-10-11 (F4 T6d, C11, `28992d5`): effective factor `materi_dynamic_effective()` (control_materi_dynamic in ICONTROL overrides the global) in all readers
 
 ### materi_elasti (0/1)
 
-- [x] `materi_elasti_young_power_apply` — Sprint 10 (lote 6; gate control_materi_elasti_young_power_apply -no -> E=E0 constante del record young_power (manual 6.801); alias db_number para el nombre del manual; validado con `myoung6_apply`: -0.5769/-1.3462 EXACTO = base lineal)
+- [x] `materi_elasti_young_power_apply` — Sprint 10 (batch 6; gate control_materi_elasti_young_power_apply -no -> constant E=E0 from the young_power record (manual 6.801); db_number alias for the manual name; validated with `myoung6_apply`: -0.5769/-1.3462 EXACT = linear base)
 
 ### materi_failure (1/1)
 
@@ -2085,50 +2085,50 @@ Nota: `group_interface_ground` del checklist anterior NUNCA existió (artefacto 
 
 ### materi_history (1/1)
 
-- [x] `materi_history_variable` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
+- [x] `materi_history_variable` — alias of a GNU record (F5 W2 V1, 2026-11-02)
 
 ### materi_maxwell (1/1)
 
-- [x] `materi_maxwell_stress` — presente en el GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see registro de verificación) ; 2026-10-12 (F4 T6f C68d, `2327083`): two or more chains with rho/epi/epp read the old state with the right index
+- [x] `materi_maxwell_stress` — present in the GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see verification registry) ; 2026-10-12 (F4 T6f C68d, `2327083`): two or more chains with rho/epi/epp read the old state with the right index
 
 ### materi_plasti (12/16)
 
-- [x] `materi_plasti_camclay_history` — lote keywords baratas (initia 4.16: dofs cchis0/cchis1 = e y p0 del Modified Cam Clay; group_materi_plasti_camclay = M kappa lambda con p0 como historia; validado con validation_13 rc=0)
-- [x] `materi_plasti_cap1_history` — Sprint 10 (lote 7; initia del dof escalar pc del cap1 — manual 4.17 "the history variable pc for the cap1 plasticity models is added to the node_dof records"; basename `pc`; patrón kappa completo: parser input.cc, RHS materi.cc, inercia general.cc, clamp dof.cc; validado con `mcap1`: pc 100 -> 109.9996 tras 20 pasos plasticos y constante en la descarga) ; 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see registro de verificación)
-- [x] `materi_plasti_diprisco_history` — Sprint 10 (lote 9; initia 4.18: alias de materi_history_variables en input.cc (misma rama del parser, mismo dof hisv compartido, basenames hisv0..hisvN-1); los checks de GROUP_MATERI_PLASTI_DIPRISCO/_RT aceptan cualquiera de los dos nombres (check_unknown_atleastone); validado con `mdiprisco_hist` (diprisc1 con el alias: hisv10 -152.795 IDENTICO a diprisc1) y `mstrain_diprisco`)
-- [x] `materi_plasti_f` — presente en el GNU
-- [x] `materi_plasti_f_nonlocal` — presente en el GNU
+- [x] `materi_plasti_camclay_history` — batch of cheap keywords (initia 4.16: dofs cchis0/cchis1 = e and p0 of Modified Cam Clay; group_materi_plasti_camclay = M kappa lambda with p0 as history; validated with validation_13 rc=0)
+- [x] `materi_plasti_cap1_history` — Sprint 10 (batch 7; initia of the scalar dof pc of cap1 — manual 4.17 "the history variable pc for the cap1 plasticity models is added to the node_dof records"; basename `pc`; full kappa pattern: parser input.cc, RHS materi.cc, general.cc inertia, dof.cc clamp; validated with `mcap1`: pc 100 -> 109.9996 after 20 plastic steps and constant during unloading) ; 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see verification registry)
+- [x] `materi_plasti_diprisco_history` — Sprint 10 (batch 9; initia 4.18: alias of materi_history_variables in input.cc (same parser branch, same shared hisv dof, basenames hisv0..hisvN-1); the checks of GROUP_MATERI_PLASTI_DIPRISCO/_RT accept either of the two names (check_unknown_atleastone); validated with `mdiprisco_hist` (diprisc1 with the alias: hisv10 -152.795 IDENTICAL to diprisc1) and `mstrain_diprisco`)
+- [x] `materi_plasti_f` — present in the GNU
+- [x] `materi_plasti_f_nonlocal` — present in the GNU
 - [x] `materi_plasti_generalised_non_associate_cam_clay_for_bonded_soils_history` — implemented 2026-11-24 from the Nova bonded-soil model (GNU definition, divergence GENCAM-BONDED-DEFINITION; tests materi_plasti_gencam_bonded_*)
-- [x] `materi_plasti_hardsoil_history` — Sprint 10 (lote 8; initia 4.22: dof escalar max |p| historico — mismo concepto que materi_stress_pressure_history (4.50), dof `sph` COMPARTIDO (misma actualizacion running-max en dof.cc, mismo basename); el switch E50/Eur del elastico lo lee (old_unknowns[sph]); validado con `mhardsoil_unload`: sph = 0.3333 en el pico y Eur desde el primer paso de descarga)
-- [x] `materi_plasti_hypo_history` — batch hypo (2026-09-01; initia 4.23: 8 variables hyhis0..hyhis7, mismo dof hisv compartido, basenames hyhis; kernel masin mapea e=hyhis0 y s=hyhis4; hypo2/4 rc=0)
+- [x] `materi_plasti_hardsoil_history` — Sprint 10 (batch 8; initia 4.22: scalar dof historical max |p| — same concept as materi_stress_pressure_history (4.50), SHARED `sph` dof (same running-max update in dof.cc, same basename); the elastic E50/Eur switch reads it (old_unknowns[sph]); validated with `mhardsoil_unload`: sph = 0.3333 at the peak and Eur from the first unloading step)
+- [x] `materi_plasti_hypo_history` — batch hypo (2026-09-01; initia 4.23: 8 variables hyhis0..hyhis7, same shared hisv dof, basenames hyhis; masin kernel maps e=hyhis0 and s=hyhis4; hypo2/4 rc=0)
 - [x] `materi_plasti_hypo_substepping` — F5 T3 C1, 6745219, 2026-11-06
-- [x] `materi_plasti_kappa` — presente en el GNU
-- [x] `materi_plasti_kappa_shear` — batch hypo (2026-09-01; initia 4.25: dof kapsh = int sqrt(0.5 dev(epp):dev(epp)); variable de hardening de la familia hardening_softening (plasti_rule); dam_building/slope la consumen) ; 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see registro de verificación)
+- [x] `materi_plasti_kappa` — present in the GNU
+- [x] `materi_plasti_kappa_shear` — batch hypo (2026-09-01; initia 4.25: dof kapsh = int sqrt(0.5 dev(epp):dev(epp)); hardening variable of the hardening_softening family (plasti_rule); dam_building/slope consume it) ; 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see verification registry)
 - [x] `materi_plasti_maximum_iterations` — F5 T3 B, c095d18, 2026-11-06
 - [x] `materi_plasti_phimob` — F5 T3 C3, 5e42bae, 2026-11-06
-- [x] `materi_plasti_rho` — presente en el GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see registro de verificación)
-- [x] `materi_plasti_tension_apply` — implementada (commit `467cdbd`, 2026-11-02; F5 W1)
-- [x] `materi_plasti_visco_apply` — implementada (commit `467cdbd`, 2026-11-02; F5 W1)
+- [x] `materi_plasti_rho` — present in the GNU — 2026-10-12 (F4 T6f C68, `70235c6`): kept as an integration-point state (ELEMENT_DOF), nodal value with the strain recovery weight (see verification registry)
+- [x] `materi_plasti_tension_apply` — implemented (commit `467cdbd`, 2026-11-02; F5 W1)
+- [x] `materi_plasti_visco_apply` — implemented (commit `467cdbd`, 2026-11-02; F5 W1)
 
 ### materi_strain (10/21)
 
-- [x] `materi_strain_elasti` — presente en el GNU
-- [x] `materi_strain_energy` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
-- [x] `materi_strain_intergranular` — presente en el GNU
+- [x] `materi_strain_elasti` — present in the GNU
+- [x] `materi_strain_energy` — alias of a GNU record (F5 W2 V1, 2026-11-02)
+- [x] `materi_strain_intergranular` — present in the GNU
 - [x] `materi_strain_isa_c` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `materi_strain_isa_eacc` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `materi_strain_plasti` — presente en el GNU
+- [x] `materi_strain_plasti` — present in the GNU
 - [x] `materi_strain_plasti_camclay` — F5 T2 V7, `0fa067b` 2026-11-03 (manual; the Professional rejects it)
-- [x] `materi_strain_plasti_cap` — Sprint 10 (lote 9; initia 4.35: tensor de deformacion plastica propio de los modelos cap en node_dof (dof dedicado capepp, basenames eppcapxx...; RHS en materi.cc en el BLOQUE CONSOLIDADO de dofs por-modelo + inercia en general.cc); validado con `mstrain_cap`: eppcapzz -0.0360001 EXACTO (deps_p_cv=0.0054/paso x 20 / 3) y `mstrain_cap_elast`: 0)
-- [x] `materi_strain_plasti_compression` — Sprint 10 (lote 9; initia 4.36: dof dedicado cepp, basenames eppcmpxx...; mismo bloque consolidado; `mstrain_compression`: eppcmpzz -8.96e-05; gemelo elastico 0)
-- [x] `materi_strain_plasti_diprisco` — Sprint 10 (lote 9; initia 4.37: dof dedicado depp, basenames eppdipxx...; `mstrain_diprisco`: eppdipyy -0.0105714 y eppdipxx=eppdipzz +0.00350735; gemelo elastico 0)
-- [x] `materi_strain_plasti_druckprag` — Sprint 10 (lote 9; initia 4.39: dof dedicado dpepp, basenames eppdrpxx...; `mstrain_druckprag`: eppdrpxy 0.910768 IDENTICO al epp generico del mismo run; gemelo elastico 0)
+- [x] `materi_strain_plasti_cap` — Sprint 10 (batch 9; initia 4.35: plastic strain tensor specific to the cap models in node_dof (dedicated dof capepp, basenames eppcapxx...; RHS in materi.cc in the CONSOLIDATED BLOCK of per-model dofs + inertia in general.cc); validated with `mstrain_cap`: eppcapzz -0.0360001 EXACT (deps_p_cv=0.0054/paso (per step) x 20 / 3) and `mstrain_cap_elast`: 0)
+- [x] `materi_strain_plasti_compression` — Sprint 10 (batch 9; initia 4.36: dedicated dof cepp, basenames eppcmpxx...; same consolidated block; `mstrain_compression`: eppcmpzz -8.96e-05; elastic twin 0)
+- [x] `materi_strain_plasti_diprisco` — Sprint 10 (batch 9; initia 4.37: dedicated dof depp, basenames eppdipxx...; `mstrain_diprisco`: eppdipyy -0.0105714 and eppdipxx=eppdipzz +0.00350735; elastic twin 0)
+- [x] `materi_strain_plasti_druckprag` — Sprint 10 (batch 9; initia 4.39: dedicated dof dpepp, basenames eppdrpxx...; `mstrain_druckprag`: eppdrpxy 0.910768 IDENTICAL to the generic epp of the same run; elastic twin 0)
 - [x] `materi_strain_plasti_generalised_non_associate_cam_clay_for_bonded_soils` — implemented 2026-11-24 from the Nova bonded-soil model (GNU definition, divergence GENCAM-BONDED-DEFINITION; tests materi_plasti_gencam_bonded_*)
-- [x] `materi_strain_plasti_hardsoil` — Sprint 10 (lote 8; initia 4.40: tensor de deformacion plastica propio del hardsoil en node_dof (dof dedicado hsepp, basenames epphsxx...; RHS en materi.cc + inercia en general.cc, patron de materi_strain_plasti); validado en los tests de relajacion plastica (se llena con el retorno) y cero en los elasticos)
+- [x] `materi_strain_plasti_hardsoil` — Sprint 10 (batch 8; initia 4.40: plastic strain tensor specific to hardsoil in node_dof (dedicated dof hsepp, basenames epphsxx...; RHS in materi.cc + inertia in general.cc, materi_strain_plasti pattern); validated in the plastic relaxation tests (it fills with the return) and zero in the elastic ones)
 - [x] `materi_strain_plasti_mohr_coul` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
 - [x] `materi_strain_plasti_tension` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
 - [x] `materi_strain_plasti_vonmises` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
-- [x] `materi_strain_total` — presente en el GNU
+- [x] `materi_strain_total` — present in the GNU
 - [x] `materi_strain_total_compression_kappa` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
 - [x] `materi_strain_total_kappa` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
 - [x] `materi_strain_total_shear_kappa` — F5 T2 V7, `0fa067b` 2026-11-03 (Professional labels and values since C108, 2026-11-04)
