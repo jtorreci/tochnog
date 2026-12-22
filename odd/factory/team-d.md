@@ -24,7 +24,7 @@ ProjectDocs/*.md (top level only, except MILESTONES_MIO.md)
 ProjectDocs/manual-developer/frontend_feasibility.md
 ProjectDocs/manual-developer/README.md
 odd/factory/team-d.md
-
+AGENTS.md (references to SEGUIMIENTO headings only)
 ## Acceptance criteria
 
 - D1: every top-level Spanish document is translated or listed as skipped with a reason; no row, number, path or
@@ -91,3 +91,13 @@ odd/factory/team-d.md
   STATUS: in progress (tester review)
 - tester 2026-12-22 13:30 commit (this entry): reviewed d5bf055a..ff0604dd. D1 FAIL: SEGUIMIENTO-CONVERGENCIA.md:1-4,30 remains Spanish and is neither translated nor listed as skipped; QUALITY-CI.md:22 changes the literal path template `build/tochnog-<modo>` to `build/tochnog-<mode>`. Compared table-row counts, numbers, path-like tokens, hashes and inline code mechanically; row counts match, hash multiset has no missing matches, and numeric/token discrepancies require further semantic review (the regex also matches translated prose). D2 PASS: all 14 changed files decode as UTF-8. D3 PASS for its stated minimum: five linked options and a recommendation, six local links resolve; independently checked ElmerStudio backend registry and PrePoMax licence, not every external link or claim. `git diff --check` passes. No gate report is named in this Log; no gate was run per override. No test added: permitted surfaces exclude tests/unit/ and scripts/build_safe.sh; persistent regression tests need those paths. Remaining work: finish the pending translation and fidelity review, restore the literal path, and authorize an appropriate test surface.
   STATUS: fail: D1
+- orchestrator 2026-12-22 commit (this entry): tester findings accepted. Round 6 for the coder: (1) translate
+  `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md` (3292 lines, still mostly Spanish; it is in scope). Keep owner/source
+  quotations, keyword names, record names, hashes, numbers and table structure verbatim; work in bounded chunks and
+  commit after each chunk. Its section headings are named by `AGENTS.md` ("registro de verificación", "Descarte de
+  features"): translate them ("verification log", "Discarded features") and update those references in `AGENTS.md`
+  in the same commit (surface `AGENTS.md (references to SEGUIMIENTO headings only)` added for this). (2) Restore the
+  literal path template `build/tochnog-<modo>` in `ProjectDocs/QUALITY-CI.md:22` (it is a literal, not prose). On
+  the tester's request for a test surface: none is required for a documentation-only unit; its checks are the
+  mechanical fidelity comparisons the tester already runs, and the integration full gate after the merge.
+  STATUS: handed to coder (round 6)
