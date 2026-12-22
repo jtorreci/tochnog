@@ -45,11 +45,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7b | S4, S7 | Wave 2 team B: P6 output sink (`odd/factory/w2-team-b.md`) | team | done | `49170a4a` |
 | T7c | S4, S7 | Wave 2 team C: P7 small enums (`odd/factory/w2-team-c.md`) | team | done | `34238a60` |
 | T7d | S4 | Wave 2 team D: P3 plan on paper (`odd/factory/w2-team-d.md`) | team | done | `037348d8` |
-| T7e | S4, S7 | Wave 3 (P3 stages 3.0-3.2 + P5 strings in print modules), split in T7e-a..d | team | in progress | |
-| T7e-a | S4, S7 | Wave 3 team A: P3.0 characterization harness (`odd/factory/w3-team-a.md`) | team | in progress | |
-| T7e-b | S4, S7 | Wave 3 team B: P3.1 run context shell (`odd/factory/w3-team-b.md`) | team | in progress | |
-| T7e-c | S4, S7 | Wave 3 team C: P3.2 database ownership (`odd/factory/w3-team-c.md`) | team | in progress | |
-| T7e-d | S4, S7 | Wave 3 team D: P5 strings in `print*.cc` (`odd/factory/w3-team-d.md`) | team | in progress | |
+| T7e | S4, S7 | Wave 3 (P3 stages 3.0-3.2 + P5 strings in print modules), split in T7e-a..d | team | done | `4ffaab0c` |
+| T7e-a | S4, S7 | Wave 3 team A: P3.0 characterization harness (`odd/factory/w3-team-a.md`) | team | done | `a1f4c3f0` |
+| T7e-b | S4, S7 | Wave 3 team B: P3.1 run context shell (`odd/factory/w3-team-b.md`) | team | done | `196c6d82` |
+| T7e-c | S4, S7 | Wave 3 team C: P3.2 database ownership (`odd/factory/w3-team-c.md`) | team | done | `40953b0f` |
+| T7e-d | S4, S7 | Wave 3 team D: P5 strings in `print*.cc` (`odd/factory/w3-team-d.md`) | team | done | `4ffaab0c` |
 | T7f | S4, S7 | Wave 4: wire `Database` into `RunContext`, P3.3+ stages, P5 in `calcul.cc`/`input.cc` | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
@@ -60,6 +60,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | Wave 1 via PCC receipts (until `ff2adc68`) | 10 | Kimi k3.1-pro, GPT-6.x (Codex), DeepSeek flash | USD 0.24 |
 | Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 10.26), GPT-6.1-terra (USD 0.21) | USD 10.47 nominal |
 | Wave 2 via pi usage | 10 | Kimi k3.1-pro (USD 4.43), GPT via Codex before its limit (USD 1.50), DeepSeek flash (USD 0.05), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.97 nominal |
+| Wave 3 via pi usage | 9 | Kimi k3.1-pro / k3 (USD 5.09), Codex gpt-6.1-terra (USD 0.22), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.31 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
@@ -150,3 +151,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   after B and C merge), D P5 strings in `print*.cc`. Later P3 stages are sequential on shared files and go to wave 4.
   Pings: kimi k3.1-pro and k3, qwen4-max, glm-5.4, deepseek flash and Codex gpt-6.1-terra all answer (Codex is back).
   Models: A glm-5.4 / kimi, B Codex / kimi, C kimi / glm-5.4, D qwen4-max / kimi k3; builders DeepSeek flash.
+- L17 (2026-12-22) Wave 3 closed. Full gates PASS, byte-identical on 2181 inputs: B `w3-team-b-f1`, C `w3-team-c-f1`
+  (tester ASan/UBSan focused run clean, 69 checks), A `w3-team-a-f2` (f1 failed: three characterization tests written
+  without running them; coder round 2 fixed the tests, the program was right), D `w3-team-d-f1`. Merged: B `196c6d82`,
+  C `40953b0f`, A `a1f4c3f0`, D `4ffaab0c` (README index conflict kept both entries). Integration full gate
+  `integration-w3` on `4ffaab0c`: PASS, identical on 2181 inputs. Incident: a hung test of the failed A gate inherited
+  the gate's lock fd and blocked the next gates until killed; `gate.sh` now closes fd 9 for every step (`b9aa2adb`).
+  Wave 3 spend USD 5.31 nominal (9 runs); total pi-metered USD 21.75. Next: wave 4 (T7f), waiting for the owner.
