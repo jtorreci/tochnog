@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sum the tokens and cost pi reported in one run's JSON event stream and append
+# Sum the tokens and cost pi (or agy) reported in one run's JSON event stream and append
 # a row to $TN_FACTORY_DIR/budget.tsv (odd/tasks/cpp-port-factory.md, Budget).
 #
 #   scripts/factory/account_run.sh <id> <model> <exit-code> <artifact.jsonl>
@@ -16,6 +16,11 @@ for line in open(sys.argv[1], errors='replace'):
     try:
         e = json.loads(line)
     except ValueError:
+        continue
+    if 'status' in e and isinstance(e.get('usage'), dict):
+        # agy (Antigravity) print-mode result: plan quota, no per-token price
+        tokens += e['usage'].get('total_tokens') or 0
+        messages += e.get('num_turns') or 0
         continue
     m = e.get('message') or {}
     if e.get('type') == 'message_end' and m.get('role') == 'assistant':

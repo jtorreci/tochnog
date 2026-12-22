@@ -45,7 +45,8 @@ case "$wave-$TEAM-$ROLE" in
   # Wave 5 (L22): A codemod on Codex; Kimi (quota plan) and DeepSeek v4 pro elsewhere.
   # Codex stopped A after 4 minutes in rounds 2 and 3 with the codemod unwritten: A moved to Kimi / DeepSeek.
   5-A-CODER|5-B-CODER|5-C-TESTER) model=kimi-coding/k3.1-pro ;;
-  5-C-CODER|5-A-TESTER|5-B-TESTER) model=deepseek/deepseek-v4-pro ;;
+  5-C-CODER|5-B-TESTER)          model=deepseek/deepseek-v4-pro ;;
+  5-A-TESTER)                    model=agy/gemini-4-carbon-high ;;
   # Wave 4 (all pinged OK 2026-12-22, L18).
   # The Alibaba token plan ran out of its monthly quota at 19:05 (resets 2026-12-29, L19):
   # its roles moved to DeepSeek v4 pro (pay per token) and Kimi (quota plan).
@@ -84,7 +85,15 @@ and with the STATUS line the rules define."
 out="$FACTORY/artifacts/$id.jsonl"
 cd "$wt"
 rc=0
-pi -p --mode json --no-session --model "$model" "$objective" > "$out" 2> "$FACTORY/logs/$id.stderr" || rc=$?
+if [[ $model == agy/* ]]; then
+  # Antigravity CLI (owner's Gemini plan, L23): pi cannot use the subscription.
+  # One JSON object on stdout; a status other than SUCCESS is a failed run.
+  agy -p "$objective" --output-format json --model "${model#agy/}" --dangerously-skip-permissions \
+    > "$out" 2> "$FACTORY/logs/$id.stderr" || rc=$?
+  if [[ $rc -eq 0 ]] && ! grep -q '"status":"SUCCESS"' "$out"; then rc=1; fi
+else
+  pi -p --mode json --no-session --model "$model" "$objective" > "$out" 2> "$FACTORY/logs/$id.stderr" || rc=$?
+fi
 
 "$here/account_run.sh" "$id" "$model" "$rc" "$out"
 exit $rc

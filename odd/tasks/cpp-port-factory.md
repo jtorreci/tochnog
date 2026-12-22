@@ -210,3 +210,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   after merging B and C instead of resolving conflicts. Parallel: A P3.3b (Codex / Kimi), B P3.5 worker scratch and
   per-run pool (Kimi / DeepSeek v4 pro), C P5 strings in `calcul.cc`/`input.cc` (DeepSeek v4 pro / Kimi). P3.8 shares
   `sysposix.cc`, `miscel.cc` and `hypo.c` with B and needs every state moved, so it becomes wave 6 (T7h).
+- L23 (2026-12-22) Wave 5 team A: Codex stopped coder rounds 2 and 3 after a few minutes with the codemod unwritten
+  (USD 0.33); the coder moved to Kimi k3.1-pro (round 4). Gemini via pi fails (AI Studio prepay exhausted, 402;
+  pi 0.71.0 removed the Google subscription login). Owner: the Gemini plan is reachable through the Antigravity
+  CLI `agy` ("el CLI de gemini ahora es antigravity"); "sí, integralo y poné Gemini de tester de A".
+  `run_role.sh` runs models named `agy/<id>` with `agy -p --output-format json --dangerously-skip-permissions`
+  (a status other than SUCCESS fails the run) and `account_run.sh` books agy tokens at USD 0 (plan quota).
+  Ping and accounting checked. Team A tester: `agy/gemini-4-carbon-high`. Not yet checked: the plan's terms for
+  automated use.
