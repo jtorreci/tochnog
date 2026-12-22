@@ -11,9 +11,14 @@
 # summed into $TN_FACTORY_DIR/budget.tsv. Every run is billable.
 set -euo pipefail
 
+# The whole body is a function so bash parses it before running: editing this file
+# while a role runs must not break the running launcher (L14).
+main() {
+local here
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FACTORY=${TN_FACTORY_DIR:-$HOME/dev/tochnog-factory}
 WORKTREES=${TN_WORKTREES_DIR:-$HOME/dev/tochnog-worktrees}
-team=${1:?team a|b|c|d}
+local team=${1:?team a|b|c|d}
 role=${2:?role coder|tester|builder}
 round=${3:-1}
 # Wave 1 teams use team-<t>; later waves set TN_FACTORY_WAVE=<n> and use w<n>-team-<t>
@@ -64,26 +69,8 @@ cd "$wt"
 rc=0
 pi -p --mode json --no-session --model "$model" "$objective" > "$out" 2> "$FACTORY/logs/$id.stderr" || rc=$?
 
-summary=$(python3 - "$out" <<'EOF'
-import json, sys
-tokens = cost = 0.0
-messages = 0
-for line in open(sys.argv[1], errors='replace'):
-    try:
-        e = json.loads(line)
-    except ValueError:
-        continue
-    m = e.get('message') or {}
-    if e.get('type') == 'message_end' and m.get('role') == 'assistant':
-        u = m.get('usage') or {}
-        tokens += u.get('totalTokens') or 0
-        cost += (u.get('cost') or {}).get('total') or 0
-        messages += 1
-print(f"{int(tokens)}\t{cost:.6f}\t{messages}")
-EOF
-)
-IFS=$'\t' read -r tokens cost messages <<< "$summary"
-[[ -f $FACTORY/budget.tsv ]] || printf "date\tid\tmodel\texit\ttokens\tcost_usd\tmessages\n" > "$FACTORY/budget.tsv"
-printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "$(date -Is)" "$id" "$model" "$rc" "$tokens" "$cost" "$messages" >> "$FACTORY/budget.tsv"
-echo "{\"id\": \"$id\", \"model\": \"$model\", \"exit_code\": $rc, \"tokens\": $tokens, \"cost_usd\": $cost, \"artifact\": \"$out\"}"
+"$here/account_run.sh" "$id" "$model" "$rc" "$out"
 exit $rc
+}
+
+main "$@"

@@ -129,3 +129,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 - L13 (2026-12-22) Codex (ChatGPT plan) reached its usage limit for every GPT model ("Codex error: The usage
   limit has been reached") during the wave 2 team B coder round 2, which ended without work. The Alibaba token plan
   works again (qwen4-max, glm-5.4 answer): B coder moves to qwen4-max, A tester / C coder / D tester to glm-5.4.
+- L14 (2026-12-22) Editing `run_role.sh` while roles ran broke the running launchers after pi returned (bash reads
+  a script as it executes: "EOF inesperado", exit 2), losing the cost row of the wave 2 team A coder (the work
+  itself was committed). The launcher body is now one function parsed before it runs, and accounting moved to
+  `scripts/factory/account_run.sh`, which also backfills a lost row.
