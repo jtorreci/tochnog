@@ -16,6 +16,7 @@ page lists its own in "Differences with the Professional version".
 - [small_enums](small_enums.md) — inventory and P7 scoped-enum decisions.
 - [record_table](record_table.md) — static record names and record metadata in `db_records.cc`, separated from the `database.cc` storage engine; procedure for adding records.
 - [input_state](input_state.md) — P3.3a parser state ownership and remaining run-lifetime work.
+- [init_state](init_state.md) — P3.3b initialization switches, dof layout and workspaces in `tn::InitState`; compiler-driven codemod, defaults, macro/inactive fixes and remaining lifecycle work.
 - [database_storage](database_storage.md) — `tn::Database` ownership of dense/long record storage and run-mutable names, preserved allocation/pointer rules, and the P3.2 reset boundary.
 - [print_state](print_state.md) — P3.7 `tn::PrintState` inventory and defaults, history smoothing storage, GiD option RAII, recursion guards, exit-handler safety, and deferred readiness state.
 - [solver_state](solver_state.md) — P3.6 `tn::SolverState` inventory, run-owned solver/cache storage, deferred state, process-level handles, and destruction/invalidation rules.
