@@ -123,3 +123,13 @@ odd/factory/w4-team-c.md
   ASCII (`file`). No gate report is named in this Log yet (orchestrator runs the gates), so I did NOT run the suite or
   claim the unit tests pass - tester: run/verify against the latest gate report named here.
   STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w4-team-c-q1` PASS on 57911c81 (clean build; audit rc 0). Report:
+  ~/dev/tochnog-factory/reports/w4-team-c-q1.txt. Audit counts changed: `array_* 1636 -> 1635`, `ok 3501 -> 3502`,
+  `unresolved 277 -> 275` (REVIEW 20, skip 662 unchanged; log ~/dev/tochnog-factory/work/w4-team-c-q1/audit.log,
+  baseline ~/dev/tochnog-factory/work/integration-w3/audit.log). WC4 asks for unchanged counts: the tester must
+  explain each change (moved call, vector instead of pointer, ...) and confirm no buffer contract got weaker.
+  Tester round 1: review WC1-WC5 on `port/integration..HEAD`; you may compile and run the unit tests against the gate
+  objects in ~/dev/tochnog-factory/work/w4-team-c-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits,
+  scratch under ~/dev/tochnog-factory/scratch/w4-team-c).
+  STATUS: handed to tester
