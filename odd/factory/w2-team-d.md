@@ -40,3 +40,6 @@ odd/factory/w2-team-d.md
 
 ## Log
 
+- coder 2026-12-22 14:23 commit d550ddda: Inventory checkpoint: audited all 127 production `.cc` files, the `tochnog.h` extern blocks, database ownership, worker/error lifecycles, and function-static state; 46 production files need inventory entries. The read-only exploration subagent failed before returning evidence, so the audit continued inline. Remaining: write the target architecture and staged plan, check WD1-WD4, and commit the final page; one drafting pass and one verification pass remain.
+  STATUS: in progress: drafting and verification remain
+
