@@ -50,11 +50,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7e-b | S4, S7 | Wave 3 team B: P3.1 run context shell (`odd/factory/w3-team-b.md`) | team | done | `196c6d82` |
 | T7e-c | S4, S7 | Wave 3 team C: P3.2 database ownership (`odd/factory/w3-team-c.md`) | team | done | `40953b0f` |
 | T7e-d | S4, S7 | Wave 3 team D: P5 strings in `print*.cc` (`odd/factory/w3-team-d.md`) | team | done | `4ffaab0c` |
-| T7f | S4, S7 | Wave 4: database in `RunContext`, P3.3a, P3.4, P3.6, P3.7; split in T7f-a..d | team | in progress | |
-| T7f-a | S4, S7 | Wave 4 team A: database in the context, P3.3a input state (`odd/factory/w4-team-a.md`) | team | in progress | |
-| T7f-b | S4, S7 | Wave 4 team B: P3.6 solver and derived-cache state (`odd/factory/w4-team-b.md`) | team | in progress | |
-| T7f-c | S4, S7 | Wave 4 team C: P3.4 serial control and assembly state (`odd/factory/w4-team-c.md`) | team | in progress | |
-| T7f-d | S4, S7 | Wave 4 team D: P3.7 print and error-snapshot state (`odd/factory/w4-team-d.md`) | team | in progress | |
+| T7f | S4, S7 | Wave 4: database in `RunContext`, P3.3a, P3.4, P3.6, P3.7; split in T7f-a..d | team | done | `830b02a1` |
+| T7f-a | S4, S7 | Wave 4 team A: database in the context, P3.3a input state (`odd/factory/w4-team-a.md`) | team | done | `aa70dc0e` |
+| T7f-b | S4, S7 | Wave 4 team B: P3.6 solver and derived-cache state (`odd/factory/w4-team-b.md`) | team | done | `d92a8c09` |
+| T7f-c | S4, S7 | Wave 4 team C: P3.4 serial control and assembly state (`odd/factory/w4-team-c.md`) | team | done | `e81cc38b` |
+| T7f-d | S4, S7 | Wave 4 team D: P3.7 print and error-snapshot state (`odd/factory/w4-team-d.md`) | team | done | `310bcbae` |
 | T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
@@ -66,6 +66,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 10.26), GPT-6.1-terra (USD 0.21) | USD 10.47 nominal |
 | Wave 2 via pi usage | 10 | Kimi k3.1-pro (USD 4.43), GPT via Codex before its limit (USD 1.50), DeepSeek flash (USD 0.05), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.97 nominal |
 | Wave 3 via pi usage | 9 | Kimi k3.1-pro / k3 (USD 5.09), Codex gpt-6.1-terra (USD 0.22), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.31 nominal |
+| Wave 4 via pi usage | 11 | Kimi k3.1-pro (USD 9.21 nominal, quota plan), DeepSeek v4 pro (USD 3.15, pay per token), Codex gpt-6.1-terra (USD 0.52), Qwen4-max / GLM-5.4 before the Alibaba quota ran out (reported 0) | USD 12.88 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
@@ -186,3 +187,14 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   local member aliases, which restores exactly the two hidden calls (array_* 1636, ok 3503, unresolved 275; the +2 ok
   / -2 unresolved are team C `post.cc` scalars now resolved), and a scratch probe with both members shrunk reports two
   HITs and exit 1.
+- L21 (2026-12-22) Wave 4 closed. B needed three full gates: f1 its own test called `db_initialize` without a
+  context (seam fix `c707b016`); f2 six `mesh_rotate_*` suite failures because a `char[PATH_MAX]` moved into
+  `SolverState` was aliased through a `char *`, so `sizeof` became 8 and `readlink` truncated the executable path
+  (fix `ce64f7d4`; a scan of all wave 4 diffs found no other case; rule added to `odd/factory/RULES.md`, `d8733273`);
+  f3 PASS. Merged B `d92a8c09`. Integration gate `integration-w4` failed to build: C and D each declared `auto &st` in
+  the same `data.cc` function, a textually clean but semantic merge conflict (fix `830b02a1`, D's alias renamed
+  `print_st`; a syntax pass over every source found no other). `integration-w4-2` on `830b02a1`: PASS, 1996 suite
+  checks OK, identical on 2181 inputs, audit `array_* 1639, ok 3507, unresolved 274`, no HIT (the +3/+4 over the wave 3
+  baseline are calls the audit now resolves through the state headers, all ok). Wave 4 spend USD 12.88 nominal
+  (11 runs), of which USD 3.15 real pay-per-token DeepSeek v4 pro; total pi-metered USD 34.63. Next: wave 5 (T7g),
+  waiting for the owner.
