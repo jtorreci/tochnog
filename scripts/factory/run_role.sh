@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Launch one factory role through PCC (odd/tasks/cpp-port-factory.md, T2).
+# Launch one factory role (odd/tasks/cpp-port-factory.md, T2).
 #
 #   scripts/factory/run_role.sh <team a|b|c|d> <role coder|tester|builder> [round]
 #
-# Runs the agent AGENT-<TEAM>-<ROLE> of PROFILE-TOCHNOG-FACTORY-PI2 (pi), in the
-# team worktree, authorised to write files and commit on the team branch. Every
-# run is billable and is recorded as a PCC receipt under
-# $TN_FACTORY_DIR/receipts; the response is kept under $TN_FACTORY_DIR/artifacts.
+# Runs pi directly in the team worktree, authorised to write files and commit on
+# the team branch. PCC's `execution run` kills a runtime after 900 s (fixed
+# DEFAULT_TIMEOUT_SECONDS, no option to change it), which cut long roles
+# (L10); pi runs without that limit here. The JSON event stream is kept in
+# $TN_FACTORY_DIR/artifacts/<id>.jsonl, and the tokens and cost pi reports are
+# summed into $TN_FACTORY_DIR/budget.tsv. Every run is billable.
 set -euo pipefail
 
 FACTORY=${TN_FACTORY_DIR:-$HOME/dev/tochnog-factory}
@@ -24,7 +26,17 @@ TEAM=${team^^}
 ROLE=${role^^}
 stamp=$(date +%Y%m%d%H%M%S)
 id="TEAM$TEAM-$ROLE-R$round-$stamp"
-mkdir -p "$FACTORY/receipts" "$FACTORY/artifacts" "$FACTORY/logs"
+mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
+
+# Model per agent (models tested 2026-12-22, L6 and L9): coder and tester of a
+# team come from different families; builders are cheap.
+case "$TEAM-$ROLE" in
+  A-CODER|B-TESTER|D-CODER) model=kimi-coding/k3.1-pro ;;
+  A-TESTER|B-CODER)         model=openai-codex/gpt-6.2-sol ;;
+  C-CODER|D-TESTER)         model=openai-codex/gpt-6.1-terra ;;
+  C-TESTER|*-BUILDER)       model=deepseek/deepseek-flash ;;
+  *) echo "no model for $TEAM-$ROLE" >&2; exit 2 ;;
+esac
 
 objective="You are the $role of team $team in the Tochnog C++ port factory. Working directory: $wt (branch port/team-$team). \
 Read odd/factory/RULES.md first and follow it exactly, then AGENTS.md, ProjectDocs/MILESTONES_MIO.md Part 2, \
@@ -34,18 +46,36 @@ PROTOCOL OVERRIDE (newer than RULES.md): never run scripts/factory/gate.sh yours
 gates outside the agents and writes each report path into the team Log; read the latest report named there. \
 Coder: implement, commit, log. Tester: review and add tests, base your verdict on the latest gate report in the Log \
 (if the Log names none, say so). Builder: diagnose the failed gate report named in the Log down to file and line. \
-Your run is cut after 15 minutes (PCC runtime timeout): commit early and after each finished piece, and write your \
-log entry before the end. Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
+There is no time limit on your run, but do not go silent: when the work is long, add a progress entry to the team \
+Log (what is done, what remains, your estimate). If much remains, commit what is finished and keep going; if little \
+remains, finish it before committing. Always end with your work and your log entry committed on port/team-$team \
+and with the STATUS line the rules define."
 
-# All roles run on pi (PROFILE-TOCHNOG-FACTORY-PI2). The MiniMax coding plan
-# that served the C tester and D coder through opencode ran out of quota
-# (odd/tasks/cpp-port-factory.md L9); those roles moved to DeepSeek and Kimi.
-profile=PROFILE-TOCHNOG-FACTORY-PI2
-runtime=pi
+out="$FACTORY/artifacts/$id.jsonl"
+cd "$wt"
+rc=0
+pi -p --mode json --no-session --model "$model" "$objective" > "$out" 2> "$FACTORY/logs/$id.stderr" || rc=$?
 
-exec pcc execution run \
-  --profile-id "$profile" --runtime "$runtime" --agent "AGENT-$TEAM-$ROLE" \
-  --task-id "TASK-$id" --project tochnog --kind "$role" --objective "$objective" \
-  --execution-id "EXEC-$id" --receipt-id "RECEIPT-$id" \
-  --side-effect git_write --storage local --receipt-root "$FACTORY/receipts" \
-  --artifact-root "$FACTORY/artifacts" --cwd "$wt" --confirm --json
+summary=$(python3 - "$out" <<'EOF'
+import json, sys
+tokens = cost = 0.0
+messages = 0
+for line in open(sys.argv[1], errors='replace'):
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    m = e.get('message') or {}
+    if e.get('type') == 'message_end' and m.get('role') == 'assistant':
+        u = m.get('usage') or {}
+        tokens += u.get('totalTokens') or 0
+        cost += (u.get('cost') or {}).get('total') or 0
+        messages += 1
+print(f"{int(tokens)}\t{cost:.6f}\t{messages}")
+EOF
+)
+IFS=$'\t' read -r tokens cost messages <<< "$summary"
+[[ -f $FACTORY/budget.tsv ]] || printf "date\tid\tmodel\texit\ttokens\tcost_usd\tmessages\n" > "$FACTORY/budget.tsv"
+printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "$(date -Is)" "$id" "$model" "$rc" "$tokens" "$cost" "$messages" >> "$FACTORY/budget.tsv"
+echo "{\"id\": \"$id\", \"model\": \"$model\", \"exit_code\": $rc, \"tokens\": $tokens, \"cost_usd\": $cost, \"artifact\": \"$out\"}"
+exit $rc
