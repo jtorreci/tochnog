@@ -18,8 +18,6 @@
 */
 
 #include "tochnog.h"
-#include "tochnog_exceptions.h"
-#include "string_utils.h"
 #include <sys/resource.h>
 
 void element_middle_radius_set( )
@@ -1392,11 +1390,6 @@ char *long_to_a( long int n, char s[] )
   ptr = s;
   return ptr;
   
-}
-
-// Modern C++ version of long_to_a using std::string
-std::string long_to_string_modern(long int n) {
-    return std::to_string(n);
 }
 
 // print_option: value of a print switch that has a global record

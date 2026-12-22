@@ -23,7 +23,6 @@
 */
 
 #include "tochnog.h" 
-#include "tochnog_exceptions.h"
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -11485,11 +11484,7 @@ void db_error( long int idat, long int index )
   if ( index>=0 && !db_no_index(idat) )
     pri( "Error detected for record ", index );
 
-#ifdef USE_EXCEPTIONS
-  throw DatabaseException("Database error for item " + std::to_string(idat) + " and index " + std::to_string(index));
-#else
   exit(TN_EXIT_STATUS);
-#endif
 }
 
 
