@@ -292,3 +292,12 @@ odd/factory/w5-team-a.md
   Unchanged nextTransition: `gentle-ai review status --cwd=/home/jtorreci/dev/tochnog-worktrees/w5-team-a
   --contract=gentle-ai.review-integration/v2 --next-transition=true --base-ref=641c30d6 --committed-only=true`.
   STATUS: done
+
+- orchestrator 2026-12-22: round 5 rebuilt the branch on `port/integration` 641c30d6 (teams B and C inside) with the
+  generated output alone in e12ffaf6. Full gate `w5-team-a-f1` queued on 7e589e08 (report:
+  ~/dev/tochnog-factory/reports/w5-team-a-f1.txt). Tester round 2, limited to your round 1 blockers (correction
+  bound: no new full sweep): WA2 (alias after the `active_run()` guard in `exit_gid_error_print`, `no_context_safe`;
+  rerunnability on the integration base; loud failures), WA3 (hand-written versus generated commit separation on
+  `641c30d6..HEAD`), WA4 (unit tests; cite the full gate report once it is written, or say it is pending). A finding
+  outside those blockers goes in the Log as an advisory, not as a fail.
+  STATUS: handed to tester
