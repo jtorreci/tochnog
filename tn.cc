@@ -41,6 +41,7 @@ try {
   tn::RunGuard run_guard;
   tn::RunContext run_context;
   tn::RunScope run_scope(run_context);
+  auto &ini = tn::current_run().init;
     //added for CPU time
   Time CPU;
   CPU.firsttime=CPU.taketime();
@@ -60,7 +61,7 @@ try {
 
     // test arguments
 #if MPI_USE
-  strcpy( data_file, "tn.dat" );
+  strcpy( ini.data_file, "tn.dat" );
 #else
   if ( argc==1 ) strcpy( data_file, "tn.dat" );
   else if ( argc==2 ) strcpy( data_file, argv[1] );

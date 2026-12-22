@@ -52,13 +52,14 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
   long int &nloop, long int &ithread )
 
 {
+  auto &ini = tn::current_run().init;
   long int i=0, inext=0, ldum=0, nthread=0;
   double ddum[1];
 
   // called directly, outside parallel_sys_routine (a routine that must
   // run serially, e.g. parallel_contact, F6): the whole range, as in
   // sysposix.cc / sysother.cc (C158, 2026-12-08)
-  if ( !parallel_active ) {
+  if ( !ini.parallel_active ) {
     nloop = max_loop + 1;
     for ( i=0; i<nloop; i++ ) next_of_loop[i] = i;
     ithread = 0;
@@ -80,11 +81,12 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 void parallel_sys_routine( void (*routine)(void) )
 
 {
+  auto &ini = tn::current_run().init;
   dispatch_context = tn::active_run();
   dispatch_routine = routine;
-  parallel_active = 1;
+  ini.parallel_active = 1;
   m_fork( scoped_dispatch );
-  parallel_active = 0;
+  ini.parallel_active = 0;
 }
 
 void parallel_sys_unlock( void )

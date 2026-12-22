@@ -29,7 +29,8 @@ from typing import Iterable
 ROOT = Path(__file__).resolve().parent.parent
 ALIAS = "auto &ini = tn::current_run().init;"
 ALIAS_RE = re.compile(
-    r"\bauto\s*&\s*ini\s*=\s*tn::current_run\(\)\.init\s*;"
+    r"\bauto\s*&\s*ini\s*=\s*"
+    r"(?:tn::current_run\(\)|[A-Za-z_]\w*)\s*(?:\.|->)\s*init\s*;"
 )
 CONTROL_PARENS = {
     "if", "for", "while", "switch", "catch", "constexpr", "sizeof",
@@ -450,26 +451,32 @@ def scoped_alias_insertion(
     body: FunctionBody,
     first_use: int,
 ) -> tuple[int, int, str] | None:
-    """Place an alias after an existing same-block RunScope fixture/guard.
+    """Place an alias after an existing same-block context guard.
 
-    Unit tests and worker callbacks deliberately install their context inside
-    the function.  Binding ini before that guard would call current_run()
-    without a context.  The alias remains before every declaration and use of
-    the migrated calculation body, immediately after its scope guard.
+    Unit tests and worker callbacks deliberately install a RunScope inside
+    the function.  Error-exit helpers instead check active_run() for null.
+    Binding ini before either guard would call current_run() without a context.
+    The alias remains before every migrated use, immediately after the last
+    applicable guard in the same brace block.
     """
     use_depth = masked.count("{", 0, first_use) - masked.count("}", 0, first_use)
+    prefix = masked[body.open:first_use]
     candidates: list[re.Match[str]] = []
-    for match in re.finditer(
+    patterns = [
         r"\btn::RunScope\s+[A-Za-z_]\w*\s*\([^;]*\)\s*;",
-        masked[body.open:first_use],
-    ):
-        end = body.open + match.end()
-        depth = masked.count("{", 0, end) - masked.count("}", 0, end)
-        if depth == use_depth:
-            candidates.append(match)
+        r"\b(?:tn::)?RunContext\s*\*\s*(?P<run>[A-Za-z_]\w*)\s*=\s*"
+        r"tn::active_run\(\)\s*;\s*if\s*\(\s*(?P=run)\s*==\s*nullptr\s*\)\s*"
+        r"return\s*;",
+    ]
+    for pattern in patterns:
+        for match in re.finditer(pattern, prefix):
+            end = body.open + match.end()
+            depth = masked.count("{", 0, end) - masked.count("}", 0, end)
+            if depth == use_depth:
+                candidates.append(match)
     if not candidates:
         return None
-    position = body.open + candidates[-1].end()
+    position = body.open + max(candidates, key=lambda match: match.end()).end()
     line_start = text.rfind("\n", 0, position) + 1
     indent = re.match(r"[ \t]*", text[line_start:position]).group(0)
     end = position

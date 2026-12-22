@@ -1743,8 +1743,9 @@ void exit_gid_error_print( void )
 {
   tn::RunContext *run = tn::active_run();
   if ( run==nullptr ) return;
+  auto &ini = run->init;
   auto &st = run->print;
-  if ( st.print_gid_error_file || !print_gid_error_db_ready || parallel_active ||
+  if ( st.print_gid_error_file || !print_gid_error_db_ready || ini.parallel_active ||
        !max_node_exists() )
     return;
   st.print_gid_error_file = 1;
