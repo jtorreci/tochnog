@@ -80,3 +80,17 @@ odd/factory/team-b.md
   (report `~/dev/tochnog-factory/reports/team-b-q2.txt`). The tester reviews B1-B5; the full gate runs after the
   tester.
   STATUS: handed to tester
+- tester 2026-12-22 12:47 commit (this entry): Reviewed `d5bf055a..2d473339` independently.
+  B1 PASS: 53 files contain only the include and mechanical `exit` to `tn::fatal` replacement; the remaining
+  production `.cc` exits are the documented success paths and the intentionally untouched `print_vt.cc` branches.
+  B2 PASS by code review and direct probes of the q2 binary: `pool_nested_exit_error1` returned 1 with its expected
+  diagnostic, and worker exceptions are captured or terminate through CLI `exit` as selected. Added unit coverage
+  for the default mode, mandatory throwing at status zero, CLI worker exit status, and pool reuse after propagation.
+  B3 PASS: `pthread.h` is deleted and `sysposix.cc` uses the standard thread/mutex/condition-variable pool.
+  B4 has no PASS verdict yet: the latest report named in this Log,
+  `~/dev/tochnog-factory/reports/team-b-q2.txt`, is quick-only GATE PASS at `2d473339` (clean build and audit;
+  suite and unit tests explicitly skipped). The full gate remains for the builder, and the new unit assertions have
+  not run under the protocol override. B5 PASS: developer page, README index, validation input and unit test exist.
+  Direct `quad6_interface_vtk_error1` comparison against the frozen oracle passed for normalized stdout, status and
+  every generated file, including the zero-byte VTK file. `fatal_unknown_keyword_error1` returned 1 with its marker.
+  STATUS: done

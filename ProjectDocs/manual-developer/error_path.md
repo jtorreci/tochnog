@@ -59,9 +59,11 @@ and address the direct termination paths listed above.
 
 ## Regression checks
 
-`tests/unit/error_path_test.cc` checks default no-unwind termination with
-stdio flushing, exact status in throw mode, and a nested worker failure
-while holding the data mutex. The validation suite checks an unknown
+`tests/unit/error_path_test.cc` checks the default mode, no-unwind
+termination with stdio flushing, exact status in throw mode (including
+status zero), and a worker fatal in CLI mode. It also checks propagation
+of a nested worker failure while holding the data mutex and pool reuse
+after that failure. The validation suite checks an unknown
 keyword, the existing `db_error` cases and the four-worker
 `pool_nested_exit_error1` case. Compare the partial VTK file for
 `quad6_interface_vtk_error1` as well as stdout and exit status.

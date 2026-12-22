@@ -74,24 +74,49 @@ void count_worker()
   ++completed;
 }
 
+bool worker_exit_preserves_status()
+{
+  std::fflush(stdout);
+  const auto child = fork();
+  if (child == 0) {
+    tn::set_error_mode(tn::error_mode::exit_process);
+    parallel_sys_routine(failing_worker);
+    _exit(126); // The nested worker error must terminate the child first.
+  }
+
+  int status = 0;
+  return child > 0 && waitpid(child, &status, 0) == child &&
+    WIFEXITED(status) && WEXITSTATUS(status) == 23;
+}
+
 } // namespace
 
 int main()
 {
+  if (tn::get_error_mode() != tn::error_mode::exit_process) {
+    std::puts("FAIL: process termination must be the default error mode");
+    return 1;
+  }
   if (!default_exit_preserves_termination()) {
     std::puts("FAIL: default fatal must exit without unwinding and flush stdout");
     return 1;
   }
 
   tn::set_error_mode(tn::error_mode::throw_exception);
+  bool direct_caught = false;
   try {
     tn::fatal(0); // Some legacy errors use a zero status.
   }
   catch (const tn::fatal_error &error) {
+    direct_caught = true;
     if (error.status != 0) {
       std::puts("FAIL: fatal must carry the original status");
       return 1;
     }
+  }
+  if (!direct_caught) {
+    std::puts("FAIL: throw mode must throw even for a zero status");
+    return 1;
   }
 
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
@@ -100,6 +125,11 @@ int main()
   const long int processors = 2;
   db_put(OPTIONS_PROCESSORS, 0, &processors, 1);
   caller = std::this_thread::get_id();
+
+  if (!worker_exit_preserves_status()) {
+    std::puts("FAIL: a CLI worker fatal must exit with its original status");
+    return 1;
+  }
 
   bool caught = false;
   try {
