@@ -45,3 +45,13 @@ odd/factory/w3-team-a.md
 - WA5: developer page and README index present.
 
 ## Log
+- coder 2026-12-22 16:06 (progress, no commit yet): four unit tests written in `tests/unit/`
+  (`p3_math_rng_test.cc`: ran1 sequence of seed -5, negative reseed, cached normal value across reseeds;
+  `p3_input_define_test.cc`: in-process `input()` in a forked child, nested arithmetic, define expansion,
+  start_if / start_if_not, include, print_define / print_arithmetic echoes, define-inside-define error;
+  `p3_solver_fallback_test.cc`: in-process first run (initialize/input/top/exit_tn) of a 1D bar and of the
+  `pardiso_bicg_fallback1` block under TN_PARDISO_SUPERLU_MB=16, announcements exactly once, .dbs files
+  byte-compared with the CLI binary of the build when present; `p3_worker_failure_test.cc`: nested worker
+  failure, status 23 and 0, diagnostics through the sink, lock released, CLI exit status, nested range).
+  They compile (syntax check only: no build objects in this worktree, the gate runs them). Remaining: suite
+  cases `p3_dbs_*`/`p3_output_sequence*` with registration, developer page, README index, commits. Estimate: 1-2 h.
