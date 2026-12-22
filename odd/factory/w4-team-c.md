@@ -161,3 +161,8 @@ odd/factory/w4-team-c.md
   admitted by the runtime and was not retried. Risk: item 4 (concurrency), addressed by the context/RNG checks and
   still requiring the full gate.
   STATUS: done
+
+- orchestrator 2026-12-22: tester verdict WC1-WC3, WC5 PASS, audit deltas explained (scanner visibility, no weaker
+  contract; the orchestrator restores audit visibility of the state headers after the merge). Full gate
+  `w4-team-c-f1` queued on this commit.
+  STATUS: handed to orchestrator (full gate)
