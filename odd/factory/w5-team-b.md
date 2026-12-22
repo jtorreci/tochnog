@@ -98,3 +98,14 @@ odd/factory/w5-team-b.md
   committed; permitted syntax checks passed for sysposix.cc, sysother.cc and run_context.cc. The scratch/cache and
   C-bridge slice is implemented and its changed C++ files pass the same checks. Remaining: worker_state tests,
   classification documentation and final review; estimate two more bounded work slices. No gate report is named yet.
+- coder 2026-12-22 22:36 commits fc841ae9, 3f087cac, 9abb3dbb: Implemented the context-owned pool with normal,
+  exceptional and failure teardown; per-run locking/counters and shared stress storage; generation-invalidated
+  geometry/gravity/recovery caches; ordered plastic TLS reconstruction; and the generation-only C bridge with pointer
+  cleanup. Added worker_state_test.cc for defaults, independence, join/fresh-worker evidence, cache invalidation and
+  failure-then-success. Added worker_state.md, updated run_context.md and the developer README. Every changed C++ file,
+  including the new test, passed the permitted g++ -fsyntax-only check; git diff --check passed and source encodings
+  were preserved. No gate report is named in this Log, so no unit test was run and no audit, byte-identity or full-gate
+  PASS is claimed. hypo.c received no C compile check because the unit permits only the listed C++ syntax checks.
+  The independent concurrency verifier was unavailable; the tester should review the legacy-name accessor macros,
+  pool/failure lifetime and C bridge, then run WB4 through the orchestrator gate.
+  STATUS: done
