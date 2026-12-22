@@ -146,3 +146,6 @@ odd/factory/w3-team-d.md
 
 - orchestrator 2026-12-22 commit ab73588d: tester PASS on WD1, WD2, WD3, WD5. Full gate `w3-team-d-f1` queued on this commit.
   STATUS: queued for full gate
+
+- orchestrator 2026-12-22: full gate `w3-team-d-f1` PASS (suite, unit tests, audit 0, byte-identical on 2181 inputs). Merging into port/integration.
+  STATUS: done
