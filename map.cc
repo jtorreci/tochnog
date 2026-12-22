@@ -479,7 +479,7 @@ void map_node( long int inod )
 #define CONV_IP_EPS_CROSS 1.e-6
 #define CONV_IP_EPS_POINT_EL 1.e-3 // point_el() tolerance (general path)
 #define CONV_IP_EPS_NEWTON 1.e-12
-#define CONV_IP_PATCH ( ndim==3 ? 16 : 12 ) // general path: local candidates
+#define CONV_IP_PATCH ( ini.ndim==3 ? 16 : 12 ) // general path: local candidates
 #define CONV_IP_AXIS 0.1 // general path: off-axis limit of a bridge
 #define CONV_IP_MARCH 16 // march steps per element size (general path)
 #define CONV_IP_MAX_NEWTON 50
