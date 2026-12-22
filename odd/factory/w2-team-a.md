@@ -64,3 +64,6 @@ odd/factory/w2-team-a.md
   names, both build lists, and encoding; use the latest gate report when the orchestrator adds its path here.
   STATUS: done
 
+- orchestrator 2026-12-22 commit (this entry): the launcher lost this run's accounting (orchestrator edit, L14);
+  the work was committed. Quick gate queued as `w2-team-a-q1` on this commit.
+  STATUS: queued for quick gate
