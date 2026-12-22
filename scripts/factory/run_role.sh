@@ -34,12 +34,14 @@ stamp=$(date +%Y%m%d%H%M%S)
 id="W$wave-TEAM$TEAM-$ROLE-R$round-$stamp"
 mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 
-# Model per agent (models tested 2026-12-22, L6 and L9): coder and tester of a
+# Model per agent (models tested 2026-12-22, L6, L9 and L13): coder and tester of a
 # team come from different families; builders are cheap.
 case "$TEAM-$ROLE" in
   A-CODER|B-TESTER|D-CODER) model=kimi-coding/k3.1-pro ;;
-  A-TESTER|B-CODER)         model=openai-codex/gpt-6.2-sol ;;
-  C-CODER|D-TESTER)         model=openai-codex/gpt-6.1-terra ;;
+  # Codex (GPT) hit its plan usage limit on 2026-12-22 (L13): its roles moved to the
+  # Alibaba token plan, keeping coder and tester of a team in different families.
+  B-CODER)                  model=alibaba-openai/qwen4-max ;;
+  A-TESTER|C-CODER|D-TESTER) model=alibaba-openai/glm-5.4 ;;
   C-TESTER|*-BUILDER)       model=deepseek/deepseek-flash ;;
   *) echo "no model for $TEAM-$ROLE" >&2; exit 2 ;;
 esac

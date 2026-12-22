@@ -126,3 +126,6 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   record table out of `database.cc` as static data, P5 names + P6 split; B: P6 console output sink; C: P7 small
   enums; D: P3 plan on paper) and wave 3 implements P3 in the stages D plans, then P5 `std::string` buffers.
   `run_role.sh` takes `TN_FACTORY_WAVE=<n>` (worktrees/branches/team files `w<n>-team-<t>`).
+- L13 (2026-12-22) Codex (ChatGPT plan) reached its usage limit for every GPT model ("Codex error: The usage
+  limit has been reached") during the wave 2 team B coder round 2, which ended without work. The Alibaba token plan
+  works again (qwen4-max, glm-5.4 answer): B coder moves to qwen4-max, A tester / C coder / D tester to glm-5.4.
