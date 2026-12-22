@@ -50,3 +50,14 @@ odd/factory/team-b.md
 - B5: developer page, README index and the new tests present.
 
 ## Log
+
+- coder 2026-12-22 12:22 commit d5bf055a: Round 1 source audit of the base; stopped before source edits.
+  `print_vt.cc:136-187` buffers the VTK header and node coordinates before the fatal branch at line 216.
+  `quad6_interface_vtk_error1.dat` reaches that branch. `exit()` does not destroy the automatic
+  `ofstream`; an exception unwinding to `main()` does, flushing bytes the frozen run leaves buffered.
+  The baseline collector records the VTK file even on failure. The tester should compare its bytes,
+  not just the diagnostic and status, after stream lifetime changes are authorized. Also audit
+  `incremental.cc:250-270`, where an open results stream spans a call to a fatal helper.
+  The canonical build selects `sysposix`; `sysother` and `syssgi` are still selectable in the legacy
+  makefile. No code candidate or gate report this round.
+  STATUS: blocked: needs print_vt.cc outside the error-exit sites because exception unwinding would flush VTK bytes that the frozen C line leaves buffered
