@@ -67,3 +67,9 @@ odd/factory/team-a.md
   `scripts/audit_db_buffers.py (constant parsing only)` is added for this. Also add the coder log entry that round 1
   missed.
   STATUS: handed to coder (round 2)
+- orchestrator 2026-12-22 commit (this entry): the round 2 coder (Kimi) left its change uncommitted and wrote no log
+  entry; the orchestrator reviewed and committed it as `fix(audit): read constexpr constants as well as #define`.
+  `scripts/audit_db_buffers.py` reads `#define` and `constexpr long int|double` definitions; on this tree it exits 0
+  with "verdicts: REVIEW 20, ok 3501, skip 662, unresolved 277", the same counts as `c-freeze-2026-12-22`. Quick
+  gate queued as `team-a-q2`.
+  STATUS: queued for quick gate
