@@ -68,3 +68,7 @@ odd/factory/w3-team-a.md
   TN_PARDISO_SUPERLU_MB=16), the sink-write order in `p3_worker_failure_test.cc`, and the `ls`/awk conditions of
   the two pv_case registrations (file counts assumed from the C99/C146 cases: two steps -> _0000 and _0001).
   STATUS: done
+
+- orchestrator 2026-12-22 commit f97f4bad: tests-only unit, so the quick gate (which skips suite and unit tests)
+  proves nothing here; full gate `w3-team-a-f1` queued directly. The tester starts after its report.
+  STATUS: queued for full gate
