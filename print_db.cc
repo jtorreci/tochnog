@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // C91/C150: force_element_edge_water stores its Professional switch
@@ -43,6 +44,7 @@ void print_database( long int icontrol, long int version, long int data_number )
     *ival=NULL;
   double *dval=NULL;
   std::string filename;
+  auto &st = tn::current_run().print;
 
   set_swit(-1,-1,"print_database");
 
@@ -61,13 +63,11 @@ void print_database( long int icontrol, long int version, long int data_number )
     // Professional writes element_intpnt_detf / _dof_average of the final
     // state); the guard stops a recursion through an error exit; a run
     // without unknowns keeps the records of its last step_start
-  static long int intpnt_set_active = 0;
-  if ( version==VERSION_NORMAL && !intpnt_set_active && nuknwn>0 &&
+  if ( version==VERSION_NORMAL && !st.intpnt_set_active && nuknwn>0 &&
       ( data_number==-YES || data_number==-EVERYTHING ||
         data_number==-PRINT_LASTDATABASE ) ) {
-    intpnt_set_active = 1;
+    tn::IntpntSetActiveGuard guard( st );
     element_intpnt_set();
-    intpnt_set_active = 0;
   }
 
   std::vector<long int> initialization_values =
@@ -78,9 +78,8 @@ void print_database( long int icontrol, long int version, long int data_number )
     filename = tn::capped( tn::format( "%s_%ld.dbs", data_file_base,
       icontrol ), MCHAR );
   else if ( separate_task==-SEPARATE_SEQUENTIAL ) {
-    static long int dbs_sequential = 0;
     filename = tn::capped( tn::format( "%s_%04ld.dbs", data_file_base,
-      dbs_sequential++ ), MCHAR );
+      st.dbs_sequential++ ), MCHAR );
   }
   else if ( data_number==-YES || data_number==-EVERYTHING || data_number==-SIZETOT ||
       data_number==-SIZE_TOT_LARGE ) {

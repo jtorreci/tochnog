@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // History file name of the Professional 02-08-2026 (BACKLOG C90, owner
@@ -152,13 +153,9 @@ void print_history_smooth( long int ival[], long int nval )
   double time_current=0.;
   std::vector<double> ddat;
   std::string filename;
+  auto &st = tn::current_run().print;
 
   // persistent buffers of the last values per history set
-  static double* smooth_buf[DATA_ITEM_SIZE];
-  static long int smooth_count[DATA_ITEM_SIZE];
-  static long int smooth_n[DATA_ITEM_SIZE];
-  static int smooth_buf_init=0;
-
   swit = set_swit(-1,-1,"print_history_smooth");
   if ( swit ) pri( "In routine PRINT_HISTORY_SMOOTH" );
 
@@ -189,13 +186,13 @@ void print_history_smooth( long int ival[], long int nval )
     return;
   }
 
-  if ( !smooth_buf_init ) {
+  if ( !st.smooth_buf_init ) {
     for ( long int k=0; k<DATA_ITEM_SIZE; k++ ) {
-      smooth_buf[k] = NULL;
-      smooth_count[k] = 0;
-      smooth_n[k] = 1;
+      st.smooth_buf[k].clear();
+      st.smooth_count[k] = 0;
+      st.smooth_n[k] = 1;
     }
-    smooth_buf_init = 1;
+    st.smooth_buf_init = 1;
   }
 
   for ( iset=0; iset<nset; iset++ ) {
@@ -226,11 +223,10 @@ void print_history_smooth( long int ival[], long int nval )
     if ( db_type(data_item_name)==INTEGER ) continue;
 
     // buffer for this set (allocate/reallocate on window change)
-    if ( smooth_buf[iset]==NULL || smooth_n[iset]!=smooth ) {
-      if ( smooth_buf[iset] ) delete[] smooth_buf[iset];
-      smooth_buf[iset] = get_new<double>(smooth);
-      smooth_n[iset] = smooth;
-      smooth_count[iset] = 0;
+    if ( st.smooth_buf[iset].empty() || st.smooth_n[iset]!=smooth ) {
+      st.smooth_buf[iset].assign( smooth, 0. );
+      st.smooth_n[iset] = smooth;
+      st.smooth_count[iset] = 0;
     }
 
     double value = 0.;
@@ -251,12 +247,12 @@ void print_history_smooth( long int ival[], long int nval )
     }
 
     // ring buffer
-    long int idx = smooth_count[iset] % smooth;
-    smooth_buf[iset][idx] = value;
-    smooth_count[iset]++;
-    long int nbuf = ( smooth_count[iset]<smooth ) ? smooth_count[iset] : smooth;
+    long int idx = st.smooth_count[iset] % smooth;
+    st.smooth_buf[iset][idx] = value;
+    st.smooth_count[iset]++;
+    long int nbuf = ( st.smooth_count[iset]<smooth ) ? st.smooth_count[iset] : smooth;
     double sum=0.;
-    for ( long int k=0; k<nbuf; k++ ) sum += smooth_buf[iset][k];
+    for ( long int k=0; k<nbuf; k++ ) sum += st.smooth_buf[iset][k];
     double avg = sum / ((double) nbuf);
 
     print_history_line( filename.c_str(), time_current, avg );
@@ -436,6 +432,7 @@ void print_dof( long int icontrol, long int task )
   long int idum[1], *dof_label=NULL, *dof_scal_vec_mat=NULL,
     *node_number_of_position=NULL;
   double coord[MDIM], *node_dof=NULL, *smooth_field=NULL;
+  auto &st = tn::current_run().print;
 
   swit = set_swit(-1,-1,"print_dof");
   if ( swit ) pri( "In routine PRINT_DOF" );
@@ -491,8 +488,7 @@ void print_dof( long int icontrol, long int task )
   // print sequence number (-separate_sequential). Lines "x y value " in
   // %.12e, or "x y value node" with control_print_dof_id -yes.
   if ( task==-SEPARATE_SEQUENTIAL ) {
-    static long int dof_seq=0;
-    seq = dof_seq++;
+    seq = st.dof_seq++;
   }
   else
     seq = icontrol;

@@ -39,6 +39,7 @@
 						for Gid 6
 */
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include <map>
 #include <utility>
@@ -98,6 +99,7 @@ long int print_gid_6( long int task, long int icontrol )
      *node_eigen=NULL, *node_dof=NULL,
      *node_dof_calcul=NULL;
   std::string descr_menu, filename, filename_with_number, outname;
+  auto &st = tn::current_run().print;
 
   if ( ndim==1 ) return 1;
 
@@ -119,7 +121,7 @@ long int print_gid_6( long int task, long int icontrol )
   el = get_new<long int>(MAXIMUM_NODE+1);
 
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
-  if ( print_gid_error_file ) {
+  if ( st.print_gid_error_file ) {
     // ERROR-EXIT-PRINT: a fresh <name>_error_flavia.* with the mesh
     first_time_gid = 1;
   }
@@ -156,6 +158,7 @@ long int print_gid_6( long int task, long int icontrol )
 
   // GiD output options of this control index (control_print_gid_* and the
   // global print_gid_*), print_gi.cc; nodal smoothing of the print version
+  tn::GiDOptionsScope gid_options_scope;
   print_gid_options_get( icontrol, max_node, old_node_numbers,
     max_element_old+2, old_element_numbers );
   print_gid_smooth( max_node, old_node_numbers );
@@ -172,7 +175,7 @@ long int print_gid_6( long int task, long int icontrol )
   }
 
   filename_with_number = data_file_base;
-  if ( print_gid_error_file ) filename_with_number += "_error";
+  if ( st.print_gid_error_file ) filename_with_number += "_error";
   if ( task==-SEPARATE ) {
     db_get_if_exists( CONTROL_PRINT_GID_MESH, 0, &control_print_gid_mesh,
       length );
@@ -190,7 +193,7 @@ long int print_gid_6( long int task, long int icontrol )
     is stored in  .flavia.msh file. The stream for this file is outmesh.
     Next, create, or open the files for postprocessing.*/
   filename = filename_with_number;
-  filename += print_gid_error_file ? "_flavia.msh" : ".flavia.msh";
+  filename += st.print_gid_error_file ? "_flavia.msh" : ".flavia.msh";
   if ( first_time_gid || task==-SEPARATE ) {
     ofstream outmesh( filename.c_str() );
     outmesh.close();
@@ -199,7 +202,7 @@ long int print_gid_6( long int task, long int icontrol )
   outmesh.precision(TN_PRECISION);
 
   filename = filename_with_number;
-  filename += print_gid_error_file ? "_flavia.res" : ".flavia.res";
+  filename += st.print_gid_error_file ? "_flavia.res" : ".flavia.res";
   if ( first_time_gid || task==-SEPARATE ) {
     ofstream outres( filename.c_str() );
     outres << "GiD Post Results File 1.0" <<endl;

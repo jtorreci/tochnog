@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "tn_format.h"
 
@@ -50,18 +51,6 @@ void print_gid( long int task, long int icontrol )
   1 node; the vector results only when set; see
   ProjectDocs/manual-developer/print_gid_options.md.
 */
-
-static long int gid_coord=-YES, gid_group=-YES, gid_other=-YES,
-  gid_node_type=-NODE_START_REFINED, gid_spring2=1, gid_beam_vectors=-NO,
-  gid_truss_vector=-NO, gid_element_mpc=-YES, gid_smooth_n=10,
-  ngid_dof=0, ngid_dof_calcul=0, ngid_element_group=0, ngid_smooth_dof=0,
-  gid_max_node=-1, gid_mesh_activate_gravity=-NO, gid_nold_element=0,
-  *gid_old_element_numbers=NULL,
-  gid_dof[DATA_ITEM_SIZE], gid_dof_calcul[DATA_ITEM_SIZE],
-  gid_element_group[DATA_ITEM_SIZE], gid_smooth_dof[DATA_ITEM_SIZE],
-  *gid_mpc_node=NULL;
-static double gid_beam_normal[MDIM], gid_truss_normal[MDIM],
-  gid_time_current=0.;
 
 static void print_gid_option_error( const char *names )
 
@@ -107,77 +96,77 @@ void print_gid_options_get( long int icontrol, long int max_node,
 {
   long int ldum=0, inod=0, max_mpc=-1, impc=0, max_old=-1,
     *mpc_old=NULL;
+  auto &gid = tn::current_run().print.gid;
 
   // switches and numbers: global default, overruled by the control record
   // defaults of the Professional 02-08-2026 (owner decision, odd/tasks/gid.md
   // L13): coord and element_group are written unless set to -no
-  gid_coord = print_option( PRINT_GID_COORD, CONTROL_PRINT_GID_COORD,
+  gid.coord = print_option( PRINT_GID_COORD, CONTROL_PRINT_GID_COORD,
     icontrol, -YES );
-  gid_group = print_option( PRINT_GID_GROUP, CONTROL_PRINT_GID_GROUP,
+  gid.group = print_option( PRINT_GID_GROUP, CONTROL_PRINT_GID_GROUP,
     icontrol, -YES );
-  gid_node_type = print_option( PRINT_GID_NODE_TYPE,
+  gid.node_type = print_option( PRINT_GID_NODE_TYPE,
     CONTROL_PRINT_GID_NODE_TYPE, icontrol, -NODE_START_REFINED );
-  gid_spring2 = print_option( PRINT_GID_SPRING2, CONTROL_PRINT_GID_SPRING2,
+  gid.spring2 = print_option( PRINT_GID_SPRING2, CONTROL_PRINT_GID_SPRING2,
     icontrol, 1 );
-  gid_smooth_n = print_option( PRINT_GID_SMOOTH_N, CONTROL_PRINT_GID_SMOOTH_N,
+  gid.smooth_n = print_option( PRINT_GID_SMOOTH_N, CONTROL_PRINT_GID_SMOOTH_N,
     icontrol, 10 );
   // records without a global form
-  gid_other = print_gid_control_value( CONTROL_PRINT_GID_OTHER, icontrol, -YES );
-  gid_beam_vectors = print_gid_control_value( CONTROL_PRINT_GID_BEAM_VECTORS,
+  gid.other = print_gid_control_value( CONTROL_PRINT_GID_OTHER, icontrol, -YES );
+  gid.beam_vectors = print_gid_control_value( CONTROL_PRINT_GID_BEAM_VECTORS,
     icontrol, -NO );
-  gid_truss_vector = print_gid_control_value( CONTROL_PRINT_GID_TRUSS_VECTOR,
+  gid.truss_vector = print_gid_control_value( CONTROL_PRINT_GID_TRUSS_VECTOR,
     icontrol, -NO );
-  gid_element_mpc = print_gid_control_value( CONTROL_PRINT_GID_ELEMENT_MPC,
+  gid.element_mpc = print_gid_control_value( CONTROL_PRINT_GID_ELEMENT_MPC,
     icontrol, -YES );
   print_gid_normal_get( CONTROL_PRINT_GID_BEAM_VECTORS_NORMAL, icontrol,
-    gid_beam_normal );
+    gid.beam_normal );
   print_gid_normal_get( CONTROL_PRINT_GID_TRUSS_VECTOR_NORMAL, icontrol,
-    gid_truss_normal );
+    gid.truss_normal );
   // name lists
-  print_option_list( -1, CONTROL_PRINT_GID_DOF, icontrol, gid_dof, ngid_dof );
+  print_option_list( -1, CONTROL_PRINT_GID_DOF, icontrol, gid.dof, gid.ndof );
   print_option_list( -1, CONTROL_PRINT_GID_DOF_CALCUL, icontrol,
-    gid_dof_calcul, ngid_dof_calcul );
+    gid.dof_calcul, gid.ndof_calcul );
   print_option_list( -1, CONTROL_PRINT_GID_ELEMENT_GROUP, icontrol,
-    gid_element_group, ngid_element_group );
+    gid.element_group, gid.nelement_group );
   print_option_list( PRINT_GID_SMOOTH_DOF, CONTROL_PRINT_GID_SMOOTH_DOF,
-    icontrol, gid_smooth_dof, ngid_smooth_dof );
+    icontrol, gid.smooth_dof, gid.nsmooth_dof );
 
-  if ( gid_coord!=0 )
-    print_gid_switch_check( gid_coord, "control_print_gid_coord/print_gid_coord" );
-  if ( gid_group!=0 )
-    print_gid_switch_check( gid_group, "control_print_gid_group/print_gid_group" );
-  print_gid_switch_check( gid_other, "control_print_gid_other" );
-  print_gid_switch_check( gid_beam_vectors, "control_print_gid_beam_vectors" );
-  print_gid_switch_check( gid_truss_vector, "control_print_gid_truss_vector" );
-  print_gid_switch_check( gid_element_mpc, "control_print_gid_element_mpc" );
-  if ( gid_node_type!=-NODE && gid_node_type!=-NODE_START_REFINED &&
-       gid_node_type!=-NODE_DEFORMED_MESH )
+  if ( gid.coord!=0 )
+    print_gid_switch_check( gid.coord, "control_print_gid_coord/print_gid_coord" );
+  if ( gid.group!=0 )
+    print_gid_switch_check( gid.group, "control_print_gid_group/print_gid_group" );
+  print_gid_switch_check( gid.other, "control_print_gid_other" );
+  print_gid_switch_check( gid.beam_vectors, "control_print_gid_beam_vectors" );
+  print_gid_switch_check( gid.truss_vector, "control_print_gid_truss_vector" );
+  print_gid_switch_check( gid.element_mpc, "control_print_gid_element_mpc" );
+  if ( gid.node_type!=-NODE && gid.node_type!=-NODE_START_REFINED &&
+       gid.node_type!=-NODE_DEFORMED_MESH )
     print_gid_option_error( "control_print_gid_node_type/print_gid_node_type" );
-  if ( gid_spring2!=1 && gid_spring2!=2 )
+  if ( gid.spring2!=1 && gid.spring2!=2 )
     print_gid_option_error( "control_print_gid_spring2/print_gid_spring2" );
-  if ( gid_smooth_n<0 )
+  if ( gid.smooth_n<0 )
     print_gid_option_error( "control_print_gid_smooth_n/print_gid_smooth_n" );
   // mesh_activate_gravity (6.305/6.985): -no (the Professional default,
   // odd/tasks/gid.md L14) writes only the elements active at this print;
   // print_gid_define (6.983): accepted, no effect (see the user page)
-  gid_mesh_activate_gravity = print_option( PRINT_GID_MESH_ACTIVATE_GRAVITY,
+  gid.mesh_activate_gravity = print_option( PRINT_GID_MESH_ACTIVATE_GRAVITY,
     CONTROL_PRINT_GID_MESH_ACTIVATE_GRAVITY, icontrol, -NO );
-  print_gid_switch_check( gid_mesh_activate_gravity,
+  print_gid_switch_check( gid.mesh_activate_gravity,
     "control_print_gid_mesh_activate_gravity/print_gid_mesh_activate_gravity" );
-  gid_time_current = 0.;
-  db_get_if_exists( TIME_CURRENT, 0, &gid_time_current, ldum );
-  gid_nold_element = nold_element;
-  gid_old_element_numbers = old_element_numbers;
+  gid.time_current = 0.;
+  db_get_if_exists( TIME_CURRENT, 0, &gid.time_current, ldum );
+  gid.nold_element = nold_element;
+  gid.old_element_numbers = old_element_numbers;
   print_gid_switch_check( print_option( PRINT_GID_DEFINE, -1, -1, -YES ),
     "print_gid_define" );
 
   // control_print_gid_element_mpc -no: flag the mpc'd nodes, the first
   // node of each mpc_node_number (the slave; = Professional 02-08-2026).
   // The print version is renumbered: old_node_numbers maps back.
-  gid_max_node = max_node;
-  if ( gid_element_mpc==-NO && max_node>=0 ) {
-    gid_mpc_node = get_new<long int>( max_node+1 );
-    array_set( gid_mpc_node, 0, max_node+1 );
+  gid.max_node = max_node;
+  if ( gid.element_mpc==-NO && max_node>=0 ) {
+    gid.mpc_node.assign( max_node+1, 0 );
     db_max_index( NODE, max_old, VERSION_NORMAL, GET );
     db_max_index( MPC_NODE_NUMBER, max_mpc, VERSION_NORMAL, GET );
     if ( max_old>=0 && max_mpc>=0 ) {
@@ -191,7 +180,7 @@ void print_gid_options_get( long int icontrol, long int max_node,
       }
       for ( inod=0; inod<=max_node; inod++ ) {
         ldum = old_node_numbers[inod];
-        if ( ldum>=0 && ldum<=max_old ) gid_mpc_node[inod] = mpc_old[ldum];
+        if ( ldum>=0 && ldum<=max_old ) gid.mpc_node[inod] = mpc_old[ldum];
       }
       delete[] mpc_old;
     }
@@ -201,10 +190,17 @@ void print_gid_options_get( long int icontrol, long int max_node,
 void print_gid_options_free( void )
 
 {
-  if ( gid_mpc_node ) delete[] gid_mpc_node;
-  gid_mpc_node = NULL;
-  gid_old_element_numbers = NULL;
-  gid_nold_element = 0;
+  auto &gid = tn::current_run().print.gid;
+  gid.mpc_node.clear();
+  gid.old_element_numbers = NULL;
+  gid.nold_element = 0;
+}
+
+namespace tn {
+GiDOptionsScope::~GiDOptionsScope()
+{
+  if ( active_run()!=nullptr ) print_gid_options_free();
+}
 }
 
 // control_print_gid_element_group (6.301), control_print_gid_element_mpc
@@ -217,23 +213,24 @@ long int print_gid_element_selected( long int element, long int name,
 
 {
   long int i=0, found=0, old=element;
+  auto &gid = tn::current_run().print.gid;
 
-  if ( ngid_element_group>0 ) {
-    for ( i=0; i<ngid_element_group; i++ )
-      if ( gid_element_group[i]==element_group ) found = 1;
+  if ( gid.nelement_group>0 ) {
+    for ( i=0; i<gid.nelement_group; i++ )
+      if ( gid.element_group[i]==element_group ) found = 1;
     if ( !found ) return 0;
   }
-  if ( gid_mpc_node ) {
+  if ( !gid.mpc_node.empty() ) {
     for ( i=0; i<nnol; i++ )
-      if ( nodes[i]>=0 && nodes[i]<=gid_max_node && gid_mpc_node[nodes[i]] )
+      if ( nodes[i]>=0 && nodes[i]<=gid.max_node && gid.mpc_node[nodes[i]] )
         return 0;
   }
   // -no: only the elements active in mesh_activate_gravity_time at this
   // print (the .flavia.msh is written at the first print only)
-  if ( gid_mesh_activate_gravity==-NO ) {
-    if ( gid_old_element_numbers && element>=0 && element<gid_nold_element )
-      old = gid_old_element_numbers[element];
-    if ( old>=0 && !mesh_activate_gravity_active( old, gid_time_current ) )
+  if ( gid.mesh_activate_gravity==-NO ) {
+    if ( gid.old_element_numbers && element>=0 && element<gid.nold_element )
+      old = gid.old_element_numbers[element];
+    if ( old>=0 && !mesh_activate_gravity_active( old, gid.time_current ) )
       return 0;
   }
   return 1;
@@ -244,11 +241,12 @@ long int print_gid_dof_selected( long int dof_type )
 
 {
   long int i=0;
+  auto &gid = tn::current_run().print.gid;
 
-  if ( ngid_dof==0 ) return 1;
-  for ( i=0; i<ngid_dof; i++ ) {
-    if ( gid_dof[i]==-NONE ) return 0;
-    if ( gid_dof[i]==dof_type ) return 1;
+  if ( gid.ndof==0 ) return 1;
+  for ( i=0; i<gid.ndof; i++ ) {
+    if ( gid.dof[i]==-NONE ) return 0;
+    if ( gid.dof[i]==dof_type ) return 1;
   }
   return 0;
 }
@@ -261,18 +259,19 @@ long int print_gid_post_selected( long int icalcul )
 
 {
   long int i=0, selected=0;
+  auto &gid = tn::current_run().print.gid;
 
-  if ( ngid_dof_calcul==0 ) return 1;
-  if ( gid_dof_calcul[0]==-NONE ) return 0;
+  if ( gid.ndof_calcul==0 ) return 1;
+  if ( gid.dof_calcul[0]==-NONE ) return 0;
   std::vector<long int> unknown_operat =
     db_get_vec_if_exists<long int>( POST_CALCUL_UNKNOWN_OPERAT, 0 );
   if ( !unknown_operat.empty() ) {
     long int have_pair = icalcul*2+1<(long int) unknown_operat.size();
-    for ( i=0; i<ngid_dof_calcul && !selected; i++ ) {
-      if ( ( have_pair && unknown_operat[icalcul*2+0]==gid_dof_calcul[i] ) ||
-           ( have_pair && unknown_operat[icalcul*2+1]==gid_dof_calcul[i] ) ||
+    for ( i=0; i<gid.ndof_calcul && !selected; i++ ) {
+      if ( ( have_pair && unknown_operat[icalcul*2+0]==gid.dof_calcul[i] ) ||
+           ( have_pair && unknown_operat[icalcul*2+1]==gid.dof_calcul[i] ) ||
            strstr( post_calcul_name(icalcul),
-             db_name(-gid_dof_calcul[i]) ) ) selected = 1;
+             db_name(-gid.dof_calcul[i]) ) ) selected = 1;
     }
   }
   return selected;
@@ -282,7 +281,8 @@ long int print_gid_post_selected( long int icalcul )
 long int print_gid_other( void )
 
 {
-  return gid_other!=-NO;
+  auto &gid = tn::current_run().print.gid;
+  return gid.other!=-NO;
 }
 
 // control_print_gid_spring2/print_gid_spring2 (6.313/6.987): 1 (Point mesh,
@@ -290,7 +290,8 @@ long int print_gid_other( void )
 long int print_gid_spring2_nodes( void )
 
 {
-  return gid_spring2;
+  auto &gid = tn::current_run().print.gid;
+  return gid.spring2;
 }
 
 // control_print_gid_node_type/print_gid_node_type (6.307/6.986): the node
@@ -302,14 +303,15 @@ void print_gid_node_coord( long int inod, double coord[] )
 {
   long int idim=0, ldum=0;
   double *node_dof=NULL;
+  auto &gid = tn::current_run().print.gid;
 
-  if ( gid_node_type==-NODE_START_REFINED &&
+  if ( gid.node_type==-NODE_START_REFINED &&
        db_active_index( NODE_START_REFINED, inod, VERSION_PRINT ) ) {
     db_get( NODE_START_REFINED, inod, coord, ldum, VERSION_PRINT );
     return;
   }
   db_get( NODE, inod, coord, ldum, VERSION_PRINT );
-  if ( gid_node_type==-NODE_DEFORMED_MESH && materi_displacement ) {
+  if ( gid.node_type==-NODE_DEFORMED_MESH && materi_displacement ) {
     node_dof = db_dbl( NODE_DOF, inod, VERSION_PRINT );
     for ( idim=0; idim<ndim; idim++ )
       coord[idim] += node_dof[dis_indx+idim*nder];
@@ -334,8 +336,9 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
     *fixed=NULL;
   long int const mneighbour = 4*MAXIMUM_NODE;
   double *value=NULL, *value_new=NULL, *node_dof=NULL, sum=0.;
+  auto &gid = tn::current_run().print.gid;
 
-  if ( ngid_smooth_dof==0 || gid_smooth_n==0 || max_node<0 ||
+  if ( gid.nsmooth_dof==0 || gid.smooth_n==0 || max_node<0 ||
        npuknwn==0 ) return;
 
   dof_label = get_new<long int>( MUKNWN );
@@ -343,14 +346,14 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
   db_get( DOF_LABEL, 0, dof_label, length );
   db_get( DOF_TYPE, 0, dof_type, length );
   smooth = get_new<long int>( npuknwn );
-  for ( i=0; i<ngid_smooth_dof; i++ )
-    if ( gid_smooth_dof[i]==-ALL ) all = 1;
+  for ( i=0; i<gid.nsmooth_dof; i++ )
+    if ( gid.smooth_dof[i]==-ALL ) all = 1;
   for ( ipuknwn=0; ipuknwn<npuknwn; ipuknwn++ ) {
     iuknwn = ipuknwn*nder;
     smooth[ipuknwn] = all;
-    for ( i=0; i<ngid_smooth_dof; i++ )
-      if ( gid_smooth_dof[i]==dof_label[iuknwn] ||
-           gid_smooth_dof[i]==dof_type[iuknwn] ) smooth[ipuknwn] = 1;
+    for ( i=0; i<gid.nsmooth_dof; i++ )
+      if ( gid.smooth_dof[i]==dof_label[iuknwn] ||
+           gid.smooth_dof[i]==dof_type[iuknwn] ) smooth[ipuknwn] = 1;
     if ( smooth[ipuknwn] ) nsel++;
   }
 
@@ -416,7 +419,7 @@ void print_gid_smooth( long int max_node, long int old_node_numbers[] )
         if ( db_active_index( NODE_DOF, inod, VERSION_PRINT ) )
           value[inod] = db_dbl( NODE_DOF, inod, VERSION_PRINT )[iuknwn];
       }
-      for ( ismooth=0; ismooth<gid_smooth_n; ismooth++ ) {
+      for ( ismooth=0; ismooth<gid.smooth_n; ismooth++ ) {
         for ( inod=0; inod<=max_node; inod++ ) {
           value_new[inod] = value[inod];
           if ( nneighbour[inod]==0 || fixed[inod*npuknwn+ipuknwn] ) continue;
@@ -501,6 +504,7 @@ static void print_gid_types_present( long int max_element, long int present[] )
 {
   long int itype=0, element=0, element_group=0, length=0, ldum=0,
     *el=NULL;
+  auto &gid = tn::current_run().print.gid;
 
   array_set( present, 0, gid_ntype );
   el = get_new<long int>( MAXIMUM_NODE+1 );
@@ -515,7 +519,7 @@ static void print_gid_types_present( long int max_element, long int present[] )
       if ( el[0]==print_gid_type(itype) ) present[itype] = 1;
   }
   // spring2 as a Point mesh has no Gauss points
-  if ( gid_spring2!=2 ) present[gid_ntype-1] = 0;
+  if ( gid.spring2!=2 ) present[gid_ntype-1] = 0;
   delete[] el;
 }
 
@@ -553,8 +557,9 @@ void print_gid_coord_result( ofstream &outres, double step_val,
 {
   long int inod=0, idim=0, ldum=0;
   double coord[MDIM];
+  auto &gid = tn::current_run().print.gid;
 
-  if ( gid_coord!=-YES ) return;
+  if ( gid.coord!=-YES ) return;
   outres << "Result  \"coord\"     \"Load Analysis\" \t" << step_val
          << " Vector OnNodes" << endl;
   outres << "Values" << endl;
@@ -602,6 +607,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
     npoint=0, name=print_gid_type(itype), any=0, *el=NULL;
   double axis[MDIM], value[2], force=0., force_moment[12];
   std::string result_name;
+  auto &gid = tn::current_run().print.gid;
 
   if      ( kind==0 ) result_name = "element_group";
   else if ( kind==1 ) result_name = "truss_vector";
@@ -634,7 +640,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
       force = 0.;
       db_get_if_exists( ELEMENT_TRUSS_FORCE, element, &force, ldum, VERSION_PRINT );
       value[0] = value[1] = force;
-      print_gid_axis_cross_normal( &el[1], gid_truss_normal, axis );
+      print_gid_axis_cross_normal( &el[1], gid.truss_normal, axis );
     }
     else {
       array_set( force_moment, 0., 12 );
@@ -642,7 +648,7 @@ static void print_gid_element_result( ofstream &outres, double step_val,
         VERSION_PRINT );
       value[0] = -force_moment[kind-2];
       value[1] = force_moment[6+kind-2];
-      print_gid_axis_cross_normal( &el[1], gid_beam_normal, axis );
+      print_gid_axis_cross_normal( &el[1], gid.beam_normal, axis );
     }
     for ( ipoint=0; ipoint<npoint; ipoint++ ) {
       if ( ipoint==0 ) outres << element << "\t";
@@ -665,18 +671,19 @@ void print_gid_element_results( ofstream &outres, double step_val,
 
 {
   long int itype=0, name=0, kind=0, present[gid_ntype];
+  auto &gid = tn::current_run().print.gid;
 
-  if ( !( gid_group==-YES && gid_other!=-NO ) &&
-       gid_truss_vector!=-YES && gid_beam_vectors!=-YES ) return;
+  if ( !( gid.group==-YES && gid.other!=-NO ) &&
+       gid.truss_vector!=-YES && gid.beam_vectors!=-YES ) return;
   print_gid_types_present( max_element, present );
   for ( itype=0; itype<gid_ntype; itype++ ) {
     if ( !present[itype] ) continue;
     name = print_gid_type( itype );
-    if ( gid_group==-YES && gid_other!=-NO )
+    if ( gid.group==-YES && gid.other!=-NO )
       print_gid_element_result( outres, step_val, max_element, itype, 0 );
-    if ( gid_truss_vector==-YES && ( name==-TRUSS || name==-TRUSSBEAM ) )
+    if ( gid.truss_vector==-YES && ( name==-TRUSS || name==-TRUSSBEAM ) )
       print_gid_element_result( outres, step_val, max_element, itype, 1 );
-    if ( gid_beam_vectors==-YES && ( name==-BEAM || name==-TRUSSBEAM ) ) {
+    if ( gid.beam_vectors==-YES && ( name==-BEAM || name==-TRUSSBEAM ) ) {
       for ( kind=2; kind<8; kind++ )
         print_gid_element_result( outres, step_val, max_element, itype,
           kind );

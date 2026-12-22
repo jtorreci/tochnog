@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // print_beam_force_moment - control_print_beam_force_moment (manual
@@ -167,7 +168,7 @@ void print_beam_force_moment( long int icontrol, long int task )
     q1[3], q2[3], work[3], len=0., *key=NULL, *val=NULL;
   long int *idx=NULL;
   std::string filename;
-  static long int beam_force_moment_seq=0;
+  auto &st = tn::current_run().print;
 
   swit = set_swit(-1,-1,"print_beam_force_moment");
   if ( swit ) pri( "In routine PRINT_BEAM_FORCE_MOMENT" );
@@ -237,7 +238,7 @@ void print_beam_force_moment( long int icontrol, long int task )
   // file name: beam_force_moment.<index> / beam_force_moment.<seq>
   filename = "beam_force_moment.";
   if ( task==-SEPARATE_SEQUENTIAL ) {
-    seq = beam_force_moment_seq++;
+    seq = st.beam_force_moment_seq++;
     filename += tn::legacy_long_to_a( seq );
   }
   else {

@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include <sys/resource.h>
 
@@ -1651,10 +1652,6 @@ void exit_tn( long int print_database_type )
 }
 
 
-// C197: true when every active node has the records the GiD print needs
-// (node_start_refined, and node_dof plus node_dof_start_refined when
-// there are unknowns); false before the initialisation creates them.
-long int print_gid_error_file = 0;
 // set by input() once db_initialize() has run: before it the database
 // administration is not set up and no GiD error print is possible
 long int print_gid_error_db_ready = 0;
@@ -1705,6 +1702,9 @@ static void exit_gid_geometry_fill( void )
   (void) ddum;
 }
 
+// C197: true when every active node has the records the GiD print needs
+// (node_start_refined, and node_dof plus node_dof_start_refined when
+// there are unknowns); false before the initialisation creates them.
 static bool exit_gid_geometry_ready( void )
 
 {
@@ -1740,10 +1740,13 @@ static bool exit_gid_geometry_ready( void )
 void exit_gid_error_print( void )
 
 {
-  if ( print_gid_error_file || !print_gid_error_db_ready || parallel_active ||
+  tn::RunContext *run = tn::active_run();
+  if ( run==nullptr ) return;
+  auto &st = run->print;
+  if ( st.print_gid_error_file || !print_gid_error_db_ready || parallel_active ||
        !max_node_exists() )
     return;
-  print_gid_error_file = 1;
+  st.print_gid_error_file = 1;
   if ( !exit_gid_geometry_ready() ) exit_gid_geometry_fill();
   if ( exit_gid_geometry_ready() ) print_gid( -YES, -1 );
   tn::out() << flush;
@@ -1754,7 +1757,7 @@ void exit_gid_error_print( void )
 void exit_gid_error_handler( int status, void * )
 
 {
-  if ( status!=0 ) exit_gid_error_print();
+  if ( status!=0 && tn::active_run()!=nullptr ) exit_gid_error_print();
 }
 
 void exit_tn_on_error( void )

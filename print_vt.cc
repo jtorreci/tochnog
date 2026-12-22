@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // an element is "empty" when its ELEMENT_EMPTY record is -YES (computed by
@@ -65,6 +66,7 @@ void print_vtk( long int icontrol, long int task )
     *node_bounded=NULL, *print_post_field=NULL;
   double ddum[1], coord[MDIM], *node_dof=NULL, *node_dof_calcul=NULL;
   std::string outputname, filename;
+  auto &st = tn::current_run().print;
 
   swit = set_swit(-1,-1,"print_vtk");
   if ( swit ) pri( "In routine PRINT_VTK" );
@@ -128,9 +130,8 @@ void print_vtk( long int icontrol, long int task )
   if      ( task==-SEPARATE_INDEX && icontrol>=0 )
     filename = tn::capped( tn::format( "%s_%03ld.vtk", data_file_base, icontrol ), MCHAR );
   else if ( task==-SEPARATE_SEQUENTIAL && icontrol>=0 ) {
-    static long int vtk_sequential=0;
     filename = tn::capped( tn::format( "%s_%04ld.vtk", data_file_base,
-      vtk_sequential++ ), MCHAR );
+      st.vtk_sequential++ ), MCHAR );
   }
   else
     filename = tn::capped( tn::format( "%s.vtk", data_file_base ), MCHAR );

@@ -6,6 +6,7 @@
 // are written to the file interface_stress.<index>. The first column is
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 // the distance from the start point; the following columns are
 // interface_sign and interface_sigt. A line is written for each node of
@@ -21,6 +22,7 @@ void print_interface_stress( long int icontrol, long int task )
     f_t=0., f_t2=0., ddum3[DATA_ITEM_SIZE], centroid[MDIM],
     coordinates[4], values[DATA_ITEM_SIZE];
   std::string filename;
+  auto &st = tn::current_run().print;
 
   swit = set_swit(-1,-1,"print_interface_stress");
   if ( swit ) pri( "In routine PRINT_INTERFACE_STRESS." );
@@ -29,8 +31,7 @@ void print_interface_stress( long int icontrol, long int task )
   // -separate_sequential)
   filename = "interface_stress.";
   if ( task==-SEPARATE_SEQUENTIAL ) {
-    static long int iseq=0;
-    filename += tn::legacy_long_to_a( iseq++ );
+    filename += tn::legacy_long_to_a( st.interface_stress_seq++ );
   }
   else {
     filename += tn::legacy_long_to_a( icontrol );

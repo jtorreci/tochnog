@@ -43,7 +43,7 @@ void print_dx( long int final_call )
     coord[MDIM], *node_dof=NULL, 
     *node_dof_calcul=NULL, *control_print_dx_time=NULL;
   std::string dof_type_name, outname, filename;
-  static char field_names[MAX_FIELD][MCHAR];
+  std::vector<std::string> field_names( MAX_FIELD );
 
     // initialize
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
@@ -156,7 +156,7 @@ void print_dx( long int final_call )
     iuknwn = ipuknwn*nder;
     dof_type_name = db_name(dof_label[iuknwn]);
     assert( nfield<MAX_FIELD-1 );
-    strcpy( field_names[nfield], dof_type_name.c_str() ); nfield++;
+    field_names[nfield] = dof_type_name; nfield++;
   }
     // field names for vector and matrix unknowns
   ipuknwn = 0;
@@ -182,7 +182,7 @@ void print_dx( long int final_call )
     if ( rank>0 ) {
       dof_type_name = db_name(dof_type[iuknwn]);
       assert( nfield<MAX_FIELD-1 );
-      strcpy( field_names[nfield], dof_type_name.c_str() ); nfield++;
+      field_names[nfield] = dof_type_name; nfield++;
     }
     ipuknwn += nval;
     if ( ipuknwn>=npuknwn ) ready = 1;
@@ -194,7 +194,7 @@ void print_dx( long int final_call )
       if ( post_calcul_scal_vec_mat[icalcul]==-SCALAR ) {
         outname = post_calcul_name_without_extension(icalcul);
         assert( nfield<MAX_FIELD-1 );
-        strcpy( field_names[nfield], outname.c_str() ); nfield++;
+        field_names[nfield] = outname; nfield++;
       }
     }
       // field names for post_calcul vectors and matrices
@@ -220,7 +220,7 @@ void print_dx( long int final_call )
       if ( rank>0 ) {
         outname = post_calcul_name_without_extension(icalcul);
         assert( nfield<MAX_FIELD-1 );
-        strcpy( field_names[nfield], outname.c_str() ); nfield++;
+        field_names[nfield] = outname; nfield++;
       }
       icalcul += nval;
       ready = (icalcul>=length_post_calcul_scal_vec_mat);

@@ -108,10 +108,8 @@ constexpr long int NONLOCAL_ITEM_SIZE = 160;  // initial length of the nonlocal 
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), global in initia.cc)
 extern long int tn_print_precision;
-// ERROR-EXIT-PRINT (2026-12-19): 1 while exit_tn_on_error() prints the GiD
-// files of an error stop (<name>_error_flavia.msh / .res, as the
-// Professional)
-extern long int print_gid_error_file;
+// ERROR-EXIT-PRINT (2026-12-19): set once db_initialize() has run; the
+// per-run print flag lives in tn::PrintState.
 extern long int print_gid_error_db_ready;
 #define TN_PRECISION tn_print_precision
 constexpr long int MPOINT = MNOL;  // maximum number of integration points in an element, always MNOL
