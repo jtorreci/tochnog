@@ -99,3 +99,20 @@ hypo.c (console output statements only)
   Tester round 1: review WB1-WB4 (completeness of the routing: grep for remaining direct console writes; C bridge;
   unit test of redirection); the full gate after the tester decides byte identity and ordering.
   STATUS: handed to tester
+- tester 2026-12-22 14:47 commit (this entry): reviewed `e1a7e0df..HEAD` independently, including all 208
+  source hunks. Existing-source changes are only the authorized `cout` to `tn::out()` and `printf` to
+  `tn_out_printf` token substitutions plus sink includes; format strings, manipulators and call order are unchanged.
+  `database.cc` changes are confined to lines 12213-12252, outside team A's protected region, and non-ASCII byte
+  counts are identical to the base in every touched source. WB1 PASS: no active first-party console
+  `printf`/`cout`/`puts`/`putchar` remains outside `tn_output.cc`; direct `fprintf` calls target files. Deliberate
+  non-production exceptions are unit-test reporting, two commented-out `printf` lines, and the vendored
+  `third_party/superlu/slu_util.h` `CHECK_MALLOC` macro, which has no expansion in the tree. WB2 PASS by API and
+  test review: default fd 1 capture, C/C++/`pri()` ordering, redirection and restoration are covered; added tests
+  for `tn_out_vprintf`, nested capture restoration, custom-buffer `pubsync()`, and an untruncated 10,000-byte C
+  write, and documented them. These new assertions have NOT run because agents must not invoke the test runner.
+  WB3 has no PASS verdict yet: the latest report named in this Log is
+  `~/dev/tochnog-factory/reports/w2-team-b-q2.txt`, quick-only GATE PASS at `76df9e0a` (clean build and audit;
+  suite and unit tests explicitly skipped). No full gate report is named; byte identity on 2181 inputs and the
+  added tests remain for the orchestrator's full gate. WB4 PASS: `output_sink.md` and its README index entry
+  exist. No production source was changed by the tester.
+  STATUS: done

@@ -116,5 +116,8 @@ extend the sink then.
 `tests/unit/output_sink_test.cc` (run by `scripts/unit_tests.sh` in the gate):
 default mode writes to fd 1 (captured with `dup2` to a temporary file); a
 redirected sink captures `tn::out()`, `pri()` and `tn_out_printf` in call order
-with unchanged bytes; the sink restores and re-redirects. The byte-identical
-suite/corpus gate (2181 inputs) confirms the console logs are unchanged.
+with unchanged bytes; the sink restores and re-redirects. Additional assertions
+cover the `va_list` bridge, nested capture restoration, `pubsync()` on a custom
+callback buffer, and a 10,000-byte formatted write without truncation. The
+byte-identical suite/corpus gate (2181 inputs) confirms the console logs are
+unchanged.

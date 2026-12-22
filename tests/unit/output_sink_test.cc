@@ -13,6 +13,7 @@
 #include "tochnog.h"
 #include <sstream>
 #include <string>
+#include <cstdarg>
 #include <cstdio>
 #include <unistd.h>
 
@@ -70,6 +71,26 @@ static void test_default_stdout()
     "default mode writes cpp and C output to stdout" );
 }
 
+static int call_vprintf( const char *fmt, ... )
+{
+  va_list ap;
+  va_start( ap, fmt );
+  int result = tn_out_vprintf( fmt, ap );
+  va_end( ap );
+  return result;
+}
+
+class sync_probe : public std::stringbuf {
+public:
+  int sync_count = 0;
+protected:
+  int sync() override
+  {
+    sync_count++;
+    return 0;
+  }
+};
+
 // Redirection captures tn::out(), pri() and tn_out_printf in call order.
 static void test_redirect_restore()
 {
@@ -101,10 +122,59 @@ static void test_redirect_restore()
   expect( cap2.str(), "again-9", "sink can be re-redirected after restore" );
 }
 
+// The va_list entry point uses the same redirected sink. A caller can nest
+// captures and restore the previous streambuf, and flushing reaches a custom
+// callback buffer rather than being hardcoded to stdout.
+static void test_vprintf_nested_restore_and_flush()
+{
+  std::streambuf *def = tn::out_buffer();
+  std::ostringstream outer;
+  tn::set_out_buffer( outer.rdbuf() );
+
+  sync_probe inner;
+  std::streambuf *previous = tn::set_out_buffer( &inner );
+  check( previous==outer.rdbuf(), "nested redirect returns the outer buffer" );
+
+  const std::string formatted = "v:0007 1.25";
+  int n = call_vprintf( "v:%04d %.2f", 7, 1.25 );
+  check( n==static_cast<int>( formatted.size() ),
+    "tn_out_vprintf returns the formatted byte count" );
+  tn::out() << "|cpp";
+  tn_out_flush();
+  check( inner.sync_count==1, "tn_out_flush synchronizes a custom buffer" );
+  expect( inner.str(), formatted+"|cpp",
+    "va_list and C++ writes share the nested capture in order" );
+
+  previous = tn::set_out_buffer( previous );
+  check( previous==&inner, "restoring the outer capture returns the inner buffer" );
+  check( tn::out_buffer()==outer.rdbuf(), "nested restore selects the outer capture" );
+  tn_out_printf( "outer" );
+  tn::reset_out();
+  check( tn::out_buffer()==def, "nested capture restores the default at the end" );
+  expect( outer.str(), "outer", "outer capture remains usable after nested restore" );
+}
+
+// Redirected printf formatting is not limited to a short fixed-size buffer.
+static void test_long_redirected_printf()
+{
+  const std::string payload( 10000, 'x' );
+  std::ostringstream capture;
+  tn::set_out_buffer( capture.rdbuf() );
+  int n = call_vprintf( "%s", payload.c_str() );
+  tn::reset_out();
+
+  check( n==static_cast<int>( payload.size() ),
+    "long tn_out_vprintf call reports every formatted byte" );
+  check( capture.str()==payload,
+    "long redirected C output is captured without truncation" );
+}
+
 int main()
 {
   test_default_stdout();
   test_redirect_restore();
+  test_vprintf_nested_restore_and_flush();
+  test_long_redirected_printf();
   std::cout << "output_sink_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail ? 1 : 0;
