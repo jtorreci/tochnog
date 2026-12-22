@@ -28,6 +28,7 @@
 #include "tochnog.h"
 #include "tn_error.h"
 
+#include <dirent.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -106,6 +107,28 @@ const char arithmetic_echo[] = "\nArithmetic:\ndt 6 \ndt2 2 \ndt3 2 \n\n";
 // exit status and collects its stdout.
 struct run_result { int status; std::string output; };
 
+// Remove the plain files of a directory (no recursion) and the directory
+// itself; used on the temporary directories of the cases only.
+void purge_dir( const std::string &dir )
+{
+  DIR *d = opendir( dir.c_str() );
+  if ( d ) {
+    while ( const dirent *entry = readdir( d ) ) {
+      const std::string name = entry->d_name;
+      if ( name!="." && name!=".." )
+        std::remove( ( dir+"/"+name ).c_str() );
+    }
+    closedir( d );
+  }
+  rmdir( dir.c_str() );
+}
+
+void purge_cwd()
+{
+  char here[512];
+  if ( getcwd( here, sizeof(here) )!=NULL ) purge_dir( here );
+}
+
 run_result run_input( const char *dat_text, const char *include_text )
 {
   char dir[] = "/tmp/p3_input_XXXXXX";
@@ -176,6 +199,7 @@ run_result run_input( const char *dat_text, const char *include_text )
 
     tn_out_flush();
     std::fflush( stdout );
+    purge_cwd();
     _exit( fails ? 1 : 0 );
   }
   close( pipe_fds[1] );
@@ -187,15 +211,8 @@ run_result run_input( const char *dat_text, const char *include_text )
   close( pipe_fds[0] );
   int status = 0;
   waitpid( child, &status, 0 );
-
-  // the temporary directory of this case (only its own files)
-  const char *names[] = { "p3_input_case.dat", "p3_input_case.inc", "tn.log",
-    "tn.dvd", "tn.dbs", "last.dbs" };
-  for ( const char *name : names ) {
-    std::string path = std::string( made ) + "/" + name;
-    std::remove( path.c_str() );
-  }
-  rmdir( made );
+  // an error stop (exit) leaves the files of the case: remove them too
+  purge_dir( made );
   return { status, output };
 }
 

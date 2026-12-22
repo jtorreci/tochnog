@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dirent.h>
 #include <fcntl.h>
 #include <fstream>
 #include <iomanip>
@@ -137,6 +138,28 @@ const char announce_fallback[] =
 
 // ---- the driver ------------------------------------------------------------
 
+// Remove the plain files of a directory (no recursion) and the directory
+// itself; used on the temporary directories of the runs only.
+void purge_dir( const std::string &dir )
+{
+  DIR *d = opendir( dir.c_str() );
+  if ( d ) {
+    while ( const dirent *entry = readdir( d ) ) {
+      const std::string name = entry->d_name;
+      if ( name!="." && name!=".." )
+        std::remove( ( dir+"/"+name ).c_str() );
+    }
+    closedir( d );
+  }
+  rmdir( dir.c_str() );
+}
+
+void purge_cwd()
+{
+  char here[512];
+  if ( getcwd( here, sizeof(here) )!=NULL ) purge_dir( here );
+}
+
 // Runs one calculation as tn.cc does (initialize, data_file, empty tn.dvd,
 // input, top, exit_tn) in a forked child inside a fresh temporary
 // directory. Returns the exit status and the console output. When
@@ -179,6 +202,7 @@ run_result run_in_process( const char *base, const char *dat_text,
     exit_tn( -YES );
     tn_out_flush();
     std::fflush( stdout );
+    purge_cwd();
     _exit( 0 );
   }
   close( pipe_fds[1] );
@@ -223,6 +247,8 @@ run_result run_cli( const std::string &binary, const char *base,
   }
   int status = 0;
   waitpid( child, &status, 0 );
+  // the CLI leaves its files: remove them (plain files only) and the directory
+  purge_dir( made );
   return { status, "", made };
 }
 
@@ -253,13 +279,6 @@ std::vector<std::string> listing( const std::string &dir,
       names.push_back( name.str() );
   }
   return names;
-}
-
-void remove_dir( const std::string &dir, const std::vector<std::string> &names )
-{
-  for ( const std::string &name : names )
-    std::remove( ( dir+"/"+name ).c_str() );
-  rmdir( dir.c_str() );
 }
 
 } // namespace
@@ -310,9 +329,9 @@ int main()
       same = same && slurp( bar.dir+"/p3_bar.dbs" )==slurp( cli.dir+"/p3_bar.dbs" );
     }
     check( same, "the in-process run and the CLI run write byte-identical .dbs files" );
-    remove_dir( cli.dir, cli_dbs );
+    purge_dir( cli.dir );
   }
-  remove_dir( bar.dir, dbs );
+  purge_dir( bar.dir );
 
   // ---- 2: forced SuperLU failure -> Bi-CG fallback announced once
   if ( SUPERLU_USE ) {
@@ -325,9 +344,7 @@ int main()
     check( count( fb.output, announce_fallback )==1,
       "the fallback to the Bi-CG is announced exactly once (got " +
       std::to_string( count( fb.output, announce_fallback ) ) + " times)" );
-    std::vector<std::string> names = { "p3_fallback.dat", "p3_fallback.dbs",
-      "tn.dvd", "tn.log" };
-    remove_dir( fb.dir, names );
+    purge_dir( fb.dir );
   } else {
     std::puts( "SKIP: no SuperLU in this build; the forced fallback is not exercised" );
   }
