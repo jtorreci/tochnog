@@ -67,3 +67,11 @@ odd/factory/team-d.md
   document in bounded chunks, finish checking the other front ends, run UTF-8/link/inventory checks and commit the
   final coder entry. No gate report is named in this Log; no gate was run under the protocol override.
   STATUS: done (round 5 progress; translation and source check continue in later entries)
+- coder 2026-12-22 13:23 commit (this entry): source-checked frontend_feasibility.md against current upstream
+  documentation and source files for ElmerStudio, FreeCAD FEM, PrePoMax and SALOME, plus the linked Tochnog
+  developer pages. The five-option comparison, architecture/reuse boundaries and final own-front-end
+  recommendation are supported. Corrected PrePoMax's licence label to GPL-3.0-or-later, matching its current
+  LICENSE notice. All local links resolve and the file passes UTF-8 conversion and git diff --check. The
+  read-only exploration subagent failed before producing a report, so the source check was completed inline.
+  No gate report is named in this Log; no gate was run under the protocol override.
+  STATUS: done (front-end feasibility study source check)
