@@ -308,7 +308,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   regression set.
 - **Effort**: **cheap**.
 
-### B3. `examp17` — stale target (contact + p-refinement)
+### B3. `examp17` — stale target (contact + p-refinement) — CLOSED 2026-12-22 (stale external target)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: target `post_point_dof 0 -sigyy = -20506 ±100`; GNU-current
@@ -324,6 +324,27 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `validation_10` semantics (a separate convergence work unit), or recalibrate
   to the honest GNU value.
 - **Effort**: **medium**.
+- **Re-check (2026-12-22)**: GNU master `31cf9b31` gives sigyy `-33405.2`
+  on the corpus file (`-updated_without_rotation`, the same as the pre-C209
+  binary `5d2d71e`); the September `-21103.3` predates the alignment of
+  the `-updated` path with the Professional. Professional 02-08-2026 on
+  omen, Professional dialect (`bounda_dof`, `contact_target_geometry`,
+  `-size_dev`; the Professional has no `-updated_without_rotation` or
+  `geometry_set`), the same mesh (289 nodes):
+  - `-updated`, refinement on `geometry_circle 0`: GNU `-33152.9`,
+    Professional `-33152.9`;
+  - `-updated`, refinement without geometry restriction: GNU `-39228.2`,
+    Professional `-39228.2`;
+  - `-total_linear` + `materi_displacement` (`validation_10` model): GNU
+    `-20699.7` with the p-refinement, `-21031.0` without = the Professional
+    values of `DIAG-CONTACT-REFINEMENT.md` §2.
+  No binary meets `-20506 ±100` (pre-2014 target; the Professional's own
+  `validation_10` uses `±1e4`). The `contact_target_geometry` index-0 side
+  finding of the diagnosis no longer applies (`contact.cc` loops the indices).
+  Probes in `.ai/b3` (not committed).
+- **Decision** (owner, 2026-12-22): "si, cerralo sin cambios". Closed with no
+  code or input change: the corpus file lives only in
+  `external-downloads/sfnet` (not tracked).
 
 ### B4. `examp24` — O(N²) mesh mapping makes the test intrinsically long — RESOLVED (2026-12-10)
 
@@ -6235,7 +6256,7 @@ Original report:
 |---|---|---|---|---|
 | B1 | sfnet | `examp6` remesh node numbering | RESOLVED 2026-12-08 (contact on fixed mesh) | — |
 | B2 | sfnet | `examp14` stale target + runtime | LOW | cheap |
-| B3 | sfnet | `examp17` stale target | LOW | medium |
+| B3 | sfnet | CLOSED 2026-12-22 (stale external target, GNU = Professional on `-updated` and `-total_linear`, no change): `examp17` | LOW | medium |
 | B4 | sfnet | RESOLVED 2026-12-10: `examp24` O(N²) mesh mapping and contact search prefiltered, 508 s -> 78 s, identical results | LOW | large |
 | B5 | sfnet | `ho_mech2` stale p-refinement input | LOW | medium |
 | B6 | sfnet | CLOSED 2026-12-11 (non-remesh model = Professional; remesh GNU-only, class C NEW-MESH-GNU); NARROWED 2026-12-10 (remesh has no Professional reference; non-remesh causes C180 resolved, C181 open): `ho_mech3` model divergence | LOW | large |
