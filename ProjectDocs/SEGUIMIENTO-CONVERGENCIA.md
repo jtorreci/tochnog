@@ -1,14 +1,14 @@
-# Tochnog Professional vs GNU — Seguimiento de convergencia
+# Tochnog Professional vs GNU — Convergence tracking
 
 
-Documento de control del proceso de convergencia entre Tochnog Professional
-(manual `UserManual-professional.txt`) y el GNU (fork de sfnet 2014).
+Control document for the convergence process between Tochnog Professional
+(manual `UserManual-professional.txt`) and GNU (fork of sfnet 2014).
 
-Índice único de TODAS las divergencias con el Professional (deliberadas,
-conocidas, pendientes, de dialecto y sospechosas del Pro):
+Single index of ALL divergences with the Professional (deliberate,
+known, pending, dialect-related and suspected of the Pro):
 [DIVERGENCES-PROFESSIONAL.md](DIVERGENCES-PROFESSIONAL.md).
 
-## Métrica global
+## Global metrics
 
 Updated 2026-11-24 from `ProjectDocs/KEYWORD-GAP-REPORT.md` (parser probe of build `231f1da`
 against the manual of the Professional 02-08-2026, chapters 4-6; list
@@ -25,16 +25,16 @@ against the manual of the Professional 02-08-2026, chapters 4-6; list
   4.38), were implemented on 2026-11-24 as a GNU definition (DIVERGENCES GENCAM-BONDED-DEFINITION)
 - Parser acceptance is a lower bound: a few names are registered parse-only (see the report)
 - Divergences: see `DIVERGENCES-PROFESSIONAL.md` (classes A/B/C/D)
-- Además: 197 tests del GNU 2014 corren con cobertura 100 % de keywords (ver plan, sección 6c)
+- Also: 197 GNU 2014 tests run with 100 % keyword coverage (see plan, section 6c)
 
-## Features implementadas por nosotros — registro de verificación
+## Features implemented by us — verification log
 
-Cada feature implementada en este proceso (posterior al fork sfnet 2014)
-se verifica contra un ejemplo del manual de Professional, un test de la
-suite sfnet, o un test propio. El registro completo:
+Every feature implemented in this process (after the sfnet 2014 fork)
+is verified against an example from the Professional manual, an sfnet suite
+test, or a test of our own. The complete log:
 
-| Feature | Commit | Fecha | Verificación |
-|---------|--------|-------|--------------|
+| Feature | Commit | Date | Verification |
+|---------|--------|------|--------------|
 | **C221: slide_stiffness springs on a mesh without displacement dofs (node_slide_displacement); slide_geometry without slide_stiffness kept as the GNU rigid wall** | (this commit) | 2026-12-22 | Professional 02-08-2026 on omen, elastic die of sfnet `examp14` without refinement, `slide_stiffness 1 kn 0.`: kn 1e2 / 1e3 / 1e4 / 1e5, dt 0.02 and 0.2. GNU final vely at (0.5, 0.5) / sigyy at (2, 0.5): -0.000911943 / -0.54274 (Pro -0.000911944 / -0.54265), -0.00782609 / -4.9265 (Pro -0.0078261 / -4.9265), -0.0324272 / -22.052 (Pro -0.0324424 / -22.050), -0.0480667 / -32.682 (Pro -0.047357 / -32.79); before C221 the springs were inert (0 / 0). Lagrangian model with `materi_velocity` only (slide_friction_cohesion1 without `veli`): node_slide_force and post_node_result = Professional and = the `veli` run. Tests `slide_stiffness_fixed_mesh1` and `slide_stiffness_no_displacement_dofs1` (RED rc 1 on the base, GREEN) and `slide_geometry_rigid_wall1` (rigid wall pinned, = base). Clean build: suite 1992 OK / 0 FALLO, runs 226/226, unit 39 + 8 + 15, audit 0; baseline vs T8a on 2181 inputs: only `print_data_name1` lists the new record. |
 | **C213: post_node -node_rhside -moment at the principal velocity index** | `d97a6bad` | 2026-12-21 | Regression tests `post_node_moment_derivatives1` (unit quad4, right edge moment 2.29166666667 with and without derivatives; before: -1.8e-14 with derivatives) and `post_node_moment_no_velocity_error1` (condif model: input error; before: garbage -1.8e-322). Suite 1990 OK / 226 runs, baseline identical on 2181 inputs. Professional 02-08-2026 (omen): refuses `-moment` except on `-geometry_circle` / `-geometry_point` and gives another value (C220, open, class B). |
 | **C219: GiD mesh writes every element group number** | `9c039952` | 2026-12-21 | Professional 02-08-2026 (omen, `print_gid_element_group_high1` with `control_print_gid -yes`): element 5 of group 7 written with nodes 3 7 8 6 and group 7 (the Professional writes one mesh block per type, the GNU one per type and group). Test `print_gid_element_group_high1` (mesh element order 2 3 1 5 4 6). |
