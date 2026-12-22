@@ -28,17 +28,11 @@
 #include <mutex>
 #include <thread>
 
-namespace {
-
-std::mutex data_mutex;
-long int inext = 0;
 thread_local bool data_locked = false;
 thread_local bool in_worker = false;
 thread_local int serial_depth = 0;
 
-// Keep workers across dispatches. A late-starting worker receives the
-// generation before it was created so it cannot miss its first job.
-struct pool_state {
+struct tn::WorkerState::Pool {
   std::mutex mutex;
   std::condition_variable work;
   std::condition_variable done;
@@ -53,15 +47,17 @@ struct pool_state {
   std::exception_ptr failure;
 };
 
-pool_state &pool()
+namespace {
+
+using Pool = tn::WorkerState::Pool;
+
+Pool &pool_for(tn::WorkerState &worker)
 {
-  // Deliberately process-lifetime, as before: std::exit can run on a
-  // worker and must not destroy live threads or their condition variables.
-  static auto *const state = new pool_state;
-  return *state;
+  if (!worker.pool) worker.pool = new Pool;
+  return *worker.pool;
 }
 
-void pool_worker(pool_state &state, long int id, unsigned long seen)
+void pool_worker(Pool &state, long int id, unsigned long seen)
 {
   in_worker = true;
   std::unique_lock<std::mutex> lock(state.mutex);
@@ -93,7 +89,7 @@ void pool_worker(pool_state &state, long int id, unsigned long seen)
   }
 }
 
-void stop_pool(pool_state &state)
+void stop_pool(Pool &state) noexcept
 {
   {
     std::lock_guard<std::mutex> lock(state.mutex);
@@ -103,12 +99,21 @@ void stop_pool(pool_state &state)
   for (auto &worker : state.threads) {
     if (worker.joinable()) worker.join();
   }
-  state.size = 0;
-  state.stopping = false;
-  state.failure = nullptr;
 }
 
 } // namespace
+
+namespace tn {
+
+void stop_worker_pool(WorkerState &worker) noexcept
+{
+  if (!worker.pool) return;
+  stop_pool(*worker.pool);
+  delete worker.pool;
+  worker.pool = nullptr;
+}
+
+} // namespace tn
 
 void parallel_sys_initialize( void )
 {
@@ -117,7 +122,7 @@ void parallel_sys_initialize( void )
 
 void parallel_sys_lock( void )
 {
-  data_mutex.lock();
+  tn::current_run().worker.data_mutex.lock();
   data_locked = true;
 }
 
@@ -138,6 +143,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 
   db_get( OPTIONS_PROCESSORS, 0, &nthread, ldum );
 
+  auto &inext = tn::current_run().worker.inext;
   parallel_sys_lock();
 
   inext++;
@@ -171,9 +177,10 @@ void parallel_sys_routine( void (*routine)(void) )
     return;
   }
 
-  auto &state = pool();
+  auto &worker = tn::current_run().worker;
+  auto &state = pool_for(worker);
   parallel_active = 1;
-  inext = -1;
+  worker.inext = -1;
   try {
     long int nthread = 0, ldum = 0;
     db_get(OPTIONS_PROCESSORS, 0, &nthread, ldum);
@@ -202,7 +209,7 @@ void parallel_sys_routine( void (*routine)(void) )
     if (state.failure) std::rethrow_exception(state.failure);
   }
   catch (...) {
-    stop_pool(state);
+    tn::stop_worker_pool(worker);
     parallel_active = 0;
     throw;
   }
@@ -212,5 +219,5 @@ void parallel_sys_routine( void (*routine)(void) )
 void parallel_sys_unlock( void )
 {
   data_locked = false;
-  data_mutex.unlock();
+  tn::current_run().worker.data_mutex.unlock();
 }
