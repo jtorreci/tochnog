@@ -3,8 +3,7 @@
 #
 #   scripts/factory/run_role.sh <team a|b|c|d> <role coder|tester|builder> [round]
 #
-# Runs the agent AGENT-<TEAM>-<ROLE> of PROFILE-TOCHNOG-FACTORY-PI (pi) or
-# PROFILE-TOCHNOG-FACTORY-OC (opencode), in the
+# Runs the agent AGENT-<TEAM>-<ROLE> of PROFILE-TOCHNOG-FACTORY-PI2 (pi), in the
 # team worktree, authorised to write files and commit on the team branch. Every
 # run is billable and is recorded as a PCC receipt under
 # $TN_FACTORY_DIR/receipts; the response is kept under $TN_FACTORY_DIR/artifacts.
@@ -37,21 +36,11 @@ Coder: implement, commit, log. Tester: review and add tests, base your verdict o
 (if the Log names none, say so). Builder: diagnose the failed gate report named in the Log down to file and line. \
 Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
 
-# MiniMax-M4 is reachable only through opencode's coding plan; every other
-# agent runs on pi (models tested 2026-12-22, odd/tasks/cpp-port-factory.md L6).
-# PCC's opencode adapter passes --pure, which opencode 2.0.15 rejects
-# ("Unrecognized flag: --pure", L8): those roles run opencode directly and keep
-# the JSON event stream as their artifact, without a PCC receipt.
-case "$TEAM-$ROLE" in
-  C-TESTER|D-CODER)
-    cd "$wt"
-    out="$FACTORY/artifacts/$id.opencode.jsonl"
-    rc=0
-    opencode run --auto --format json --model minimax-coding-plan/MiniMax-M4 "$objective" > "$out" || rc=$?
-    echo "{\"execution_id\": \"EXEC-$id\", \"runtime\": \"opencode\", \"pcc_receipt\": null, \"exit_code\": $rc, \"artifact\": \"$out\"}"
-    exit $rc ;;
-  *) profile=PROFILE-TOCHNOG-FACTORY-PI; runtime=pi ;;
-esac
+# All roles run on pi (PROFILE-TOCHNOG-FACTORY-PI2). The MiniMax coding plan
+# that served the C tester and D coder through opencode ran out of quota
+# (odd/tasks/cpp-port-factory.md L9); those roles moved to DeepSeek and Kimi.
+profile=PROFILE-TOCHNOG-FACTORY-PI2
+runtime=pi
 
 exec pcc execution run \
   --profile-id "$profile" --runtime "$runtime" --agent "AGENT-$TEAM-$ROLE" \
