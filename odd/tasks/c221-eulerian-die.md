@@ -54,3 +54,9 @@ Branch `fix/c221-eulerian-die`. Delivery: ask-on-risk, work-unit commits, owner 
   C221-RIGID-TRANSLATION-YIELD, SEGUIMIENTO row and Descarte row, BACKLOG C221 resolved.
   Risk: item 3 (`slide_spring()` is shared by every slide model; only the path without displacement dofs changes, and
   it was inert before; corpus baseline identical apart from the record list).
+- L6 2026-12-22 independent verifier (Risk item 3): S1-S3 PASS, no blockers; existing slide models (slide_damping1/2,
+  slide_friction_cohesion1, slide_user_error1, sfnet slide1, examp14, node_slide, slide_axi, stiffness 0 0, stiffness
+  apply -no) identical base vs new. Advisory: the new path also fires for Lagrangian models with `materi_velocity` only.
+  Checked against the Professional on omen (slide_friction_cohesion1 without `veli`): node_slide_force and
+  post_node_result equal (-2.065482e-3, -9.770607e-3). Pinned by test `slide_stiffness_no_displacement_dofs1` (RED rc 1
+  on the base, GREEN); docs updated.

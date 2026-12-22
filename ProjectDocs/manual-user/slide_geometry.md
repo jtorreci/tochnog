@@ -29,7 +29,11 @@ displacement dofs (`materi_displacement`) or the integrated velocities
 fixed in space) they act on the slide displacement accumulated over the
 steps, `node_slide_displacement` = the value of the previous step + the
 node velocity times the time step, as the Professional (C221,
-2026-12-22). Before C221 the springs did nothing there.
+2026-12-22). The same holds for a Lagrangian model with `materi_velocity`
+only: there the accumulated value is the real displacement, and the
+forces equal those with `materi_velocity_integrated` and the
+Professional (`slide_stiffness_no_displacement_dofs1`). Before C221 the
+springs did nothing without displacement dofs.
 
 ## Parameters
 

@@ -1509,6 +1509,7 @@ run_ok "$T2026" control_repeat_first_step_velocity1   # C180 (2026-12-10): repea
 run_ok "$T2026" post_node_moment_derivatives1   # C213 (2026-12-21): moment of node_rhside with derivatives
 run_ok "$T2026" slide_stiffness_fixed_mesh1   # C221 (2026-12-22): slide springs on a fixed mesh = Professional
 run_ok "$T2026" slide_geometry_rigid_wall1   # C221 (2026-12-22): slide_geometry without slide_stiffness = rigid wall (GNU)
+run_ok "$T2026" slide_stiffness_no_displacement_dofs1   # C221 (2026-12-22): Lagrangian slide springs without displacement dofs = Professional
 run_ok "$T2026" vonmises_flow_step_confined1   # C181 (2026-12-11): von Mises flow step 1e-2, Pro
 run_ok "$T2026" nonlocal_visco_order1   # C164 (2026-12-11): fn averaged before the element loop, Pro
 run_ok "$T2026" nonlocal_fn_step1   # C164 (2026-12-12): fn fixed through a step (averaged at the first iteration), Pro

@@ -29,6 +29,12 @@ refinement (`.ai/c221` probes): `slide_stiffness 1 kn 0.` with kn 1e2 to
 grow linearly with the steps (a spring on the accumulated displacement).
 `slide_stiffness_fixed_mesh1` (kn 1e3): vely at (0.5, 0.5)
 -7.8261e-3, sigyy at (2, 0.5) -4.9265 = the Professional.
+The path does not test `mesh -fixed_in_space`: any model without
+displacement dofs takes it. Lagrangian check (verifier advisory):
+`slide_friction_cohesion1` without `materi_velocity_integrated` =
+`slide_stiffness_no_displacement_dofs1`: node_slide_force 1 slot 1
+-2.065482e-3 and post_node_result 10 slot 0 -9.770607e-3, the same as
+with `veli` and as the Professional (both inert before C221).
 
 ## Pending
 
