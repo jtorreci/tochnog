@@ -81,6 +81,15 @@ inline std::string legacy_long_to_a( long int n )
   return format( "%d", static_cast<int>( n ) );
 }
 
+// std::string equivalent of string_shorten(s, length) (math.cc): truncate
+// to length characters only when the string is strictly longer; shorter
+// and equal-length strings stay unchanged.
+inline void shorten( std::string &s, long int length )
+{
+  if ( length >= 0 && s.size() > static_cast<size_t>( length ) )
+    s.resize( static_cast<size_t>( length ) );
+}
+
 }  // namespace tn
 
 #endif  // TN_FORMAT_H

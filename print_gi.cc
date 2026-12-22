@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 // icontrol: index of the control_print_gid that prints, -1 for the
 // end-of-run print (only the global print_gid_* records apply then).
@@ -600,11 +601,11 @@ static void print_gid_element_result( ofstream &outres, double step_val,
   long int element=0, element_group=0, length=0, ldum=0, idim=0, ipoint=0,
     npoint=0, name=print_gid_type(itype), any=0, *el=NULL;
   double axis[MDIM], value[2], force=0., force_moment[12];
-  char result_name[MCHAR];
+  std::string result_name;
 
-  if      ( kind==0 ) strcpy( result_name, "element_group" );
-  else if ( kind==1 ) strcpy( result_name, "truss_vector" );
-  else snprintf( result_name, MCHAR, "beam_vectors_%ld", kind-2 );
+  if      ( kind==0 ) result_name = "element_group";
+  else if ( kind==1 ) result_name = "truss_vector";
+  else result_name = tn::capped( tn::format( "beam_vectors_%ld", kind-2 ), MCHAR );
   npoint = print_gid_type_linear(name) ? 2 : 1;
   el = get_new<long int>( MAXIMUM_NODE+1 );
   for ( element=0; element<=max_element; element++ ) {

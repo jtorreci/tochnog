@@ -139,12 +139,33 @@ static void test_filename_chains()
     "beam_force_moment.3.5", "beam force chain with two indices" );
 }
 
+static void test_shorten()
+{
+  // tn::shorten must reproduce string_shorten (math.cc): truncate only
+  // when strictly longer than the limit, byte for byte.
+  const char *strings[] = { "", "abc", "fifteen_chars!!",
+    "a_very_long_record_name_over_15" };
+  const long int limits[] = { 0, 1, 15, 20 };
+  for ( const char *s : strings ) {
+    for ( long int lim : limits ) {
+      char buf[MCHAR];
+      strcpy( buf, s );
+      string_shorten( buf, lim );
+      std::string got = s;
+      tn::shorten( got, lim );
+      expect( got, std::string( buf ),
+        std::string( "shorten [" ) + s + "] at " + std::to_string( lim ) );
+    }
+  }
+}
+
 int main()
 {
   test_format_matches_snprintf();
   test_legacy_long_to_a();
   test_capped_matches_snprintf();
   test_filename_chains();
+  test_shorten();
   std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail ? 1 : 0;
