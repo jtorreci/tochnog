@@ -1,32 +1,31 @@
-Plan de trabajo (auditoría y endurecimiento)
+Work plan (audit and hardening)
 
-Objetivo: Reducir riesgos de memoria, desbordes de cadena y condiciones de carrera; facilitar auditorías futuras.
+Objective: Reduce memory, string-overflow and race-condition risks; facilitate future audits.
 
-1) Endurecer manejo de cadenas
-- Sustituir strcpy/strcat por snprintf/strncat en: bounda.cc, calcul.cc, print_*.cc, database.cc (nombres). Añadir checks de longitud (MCHAR).
+1) Harden string handling
+- Replace strcpy/strcat with snprintf/strncat in: bounda.cc, calcul.cc, print_*.cc, database.cc (names). Add length checks (MCHAR).
 
-2) Sanitizers y warnings
-- Añadir objetivos make: audit/asan/ubsan con: -fsanitize=address,undefined -fno-omit-frame-pointer -g -O1, y -Wall -Wextra -Wpedantic.
-- Documentar ejecución y exclusiones cuando faltan dependencias opcionales.
-- ESTADO (2026-09-06): implementado. `make audit` / `make asan` / `make ubsan`
-  en el makefile (sección linux-gcc) + workflow `.github/workflows/ci.yml`
-  (jobs build-test y sanitize). Documentación y verificación: QUALITY-CI.md.
-  Pendiente del punto 2: correr los ejemplos representativos bajo ASan y
-  registrar reportes (punto 5 abajo).
+2) Sanitizers and warnings
+- Add make targets: audit/asan/ubsan with: -fsanitize=address,undefined -fno-omit-frame-pointer -g -O1, and -Wall -Wextra -Wpedantic.
+- Document execution and exclusions when optional dependencies are missing.
+- STATUS (2026-09-06): implemented. `make audit` / `make asan` / `make ubsan`
+  in the makefile (linux-gcc section) + `.github/workflows/ci.yml` workflow
+  (build-test and sanitize jobs). Documentation and verification: QUALITY-CI.md.
+  Pending from item 2: run the representative examples under ASan and
+  record reports (item 5 below).
 
-3) Paralelismo
-- Revisar funciones invocadas dentro de parallel_sys_routine: calcul, contact, elem, post, map, geometry. Catalogar escrituras compartidas y envolver en locks o usar buffers por hilo si aplica.
+3) Parallelism
+- Review functions invoked inside parallel_sys_routine: calcul, contact, elem, post, map, geometry. Catalogue shared writes and wrap them in locks or use per-thread buffers where applicable.
 
-4) Error/Salida
-- Añadir opción DEBUG para llamar db_close() en exit_tn_on_error() y facilitar análisis con herramientas (sin cambiar comportamiento por defecto).
+4) Error/Exit
+- Add a DEBUG option to call db_close() in exit_tn_on_error() and facilitate analysis with tools (without changing default behavior).
 
-5) Validación
-- Correr ejemplos representativos con ASan/Valgrind y registrar reportes en ProjectDocs/ (logs y resúmenes).
-- Medir overhead y evaluar trade-offs.
+5) Validation
+- Run representative examples with ASan/Valgrind and record reports in ProjectDocs/ (logs and summaries).
+- Measure overhead and evaluate trade-offs.
 
-Hitos
-- Semana 1: strings + objetivo make audit. (2026-09-06: objetivo make audit
-  + asan/ubsan + CI implementados; el endurecimiento de cadenas continúa)
-- Semana 2: revisión de paralelismo crítico (contact, elem, post) y fixes.
-- Semana 3: validación con sanitizers y reporte final.
-
+Milestones
+- Week 1: strings + make audit target. (2026-09-06: make audit target
+  + asan/ubsan + CI implemented; string hardening continues)
+- Week 2: review of critical parallelism (contact, elem, post) and fixes.
+- Week 3: validation with sanitizers and final report.

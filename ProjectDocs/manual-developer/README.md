@@ -11,6 +11,10 @@ pending, dialect, Professional-suspect) is indexed in
 [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md); each feature
 page lists its own in "Differences with the Professional version".
 
+## Architecture and design studies
+
+- [frontend_feasibility](frontend_feasibility.md) — comparison of ElmerStudio, FreeCAD FEM, PrePoMax, SALOME and an own Tochnog front end; recommended reuse boundaries and delivery stages.
+
 ## Input of meshes and files (P0)
 
 - [include](include.md) — include external data files into the data part.

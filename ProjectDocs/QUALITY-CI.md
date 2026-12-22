@@ -1,202 +1,202 @@
-# Calidad / CI — objetivos make audit/asan/ubsan + GitHub Actions
+# Quality / CI — make audit/asan/ubsan targets + GitHub Actions
 
-Estado: implementado (PLAN.md punto 2, DECISIONES.md "Build/Calidad").
+Status: implemented (PLAN.md item 2, DECISIONES.md "Build/Quality").
 
-## Objetivos make (makefile, sección linux-gcc)
+## Make targets (makefile, linux-gcc section)
 
-Cada objetivo delega en `scripts/build_safe.sh` (la MISMA resolución de
-dependencias y el MISMO runner de la suite del build canónico) y SOLO
-añade flags de compilación y de link vía `TN_EXTRA_FLAGS`:
+Each target delegates to `scripts/build_safe.sh` (the SAME dependency
+resolution and the SAME suite runner as the canonical build) and ONLY
+adds compilation and link flags via `TN_EXTRA_FLAGS`:
 
-| Objetivo  | Flags añadidos                                                        | Binario resultante      |
+| Target  | Added flags                                                        | Resulting binary      |
 |-----------|-----------------------------------------------------------------------|-------------------------|
-| `make audit` | `-Wall -Wextra -Wpedantic` (sin sanitizers)                        | `build/tochnog-audit`   |
-| `make asan`  | `-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1` (ASan+UBSan juntos, decisión PLAN.md) | `build/tochnog-asan` |
+| `make audit` | `-Wall -Wextra -Wpedantic` (without sanitizers)                        | `build/tochnog-audit`   |
+| `make asan`  | `-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1` (ASan+UBSan together, PLAN.md decision) | `build/tochnog-asan` |
 | `make ubsan` | `-fsanitize=undefined -fno-omit-frame-pointer -g -O1`              | `build/tochnog-ubsan`  |
 
-Los tres recompilan TODO desde cero (build limpio) y dejan el árbol SIN
-`*.o`: tras un `make audit/asan/ubsan`, para volver al build por defecto
-corre `./scripts/build_safe.sh --clean` (solo las builds limpias son
-fiables en este árbol, ver AGENTS.md). El binario por defecto
-`build/tochnog` nunca se pisa: los targets de calidad escriben en
-`build/tochnog-<modo>`.
+All three recompile EVERYTHING from scratch (clean build) and leave the tree WITHOUT
+`*.o`: after a `make audit/asan/ubsan`, to return to the default build
+run `./scripts/build_safe.sh --clean` (only clean builds are
+reliable in this tree, see AGENTS.md). The default binary
+`build/tochnog` is never overwritten: the quality targets write to
+`build/tochnog-<mode>`.
 
-El código es legacy (C-style C++, `.cc`): `-Wextra -Wpedantic` producen
-MUCHOS warnings esperables. No se corrigen en el target: el objetivo es
-que el build COMPILE y que los warnings queden visibles. El makefile
-canónico ya compila con `-Wall` (base de `build_safe.sh`); `audit` añade
-`-Wextra` y `-Wpedantic` sobre esa base.
+The code is legacy (C-style C++, `.cc`): `-Wextra -Wpedantic` produce
+MANY expected warnings. They are not fixed in the target: the objective is
+for the build to COMPILE and for the warnings to remain visible. The canonical
+makefile already compiles with `-Wall` (the `build_safe.sh` base); `audit` adds
+`-Wextra` and `-Wpedantic` on top of that base.
 
-### Verificación
+### Verification
 
 ```bash
-# 1) Build de calidad + suite interna (226 runs, scripts/build_safe_tests.txt):
-make audit        # resumen de warnings al final; log en /tmp/tn_build_safe.log
-make asan         # rc=0 cuando la suite pasa; HOY rc=1 esperado: hypo1-4
-                  # abortan por el OOB de hypo.c (ver "Hallazgo conocido")
+# 1) Quality build + internal suite (226 runs, scripts/build_safe_tests.txt):
+make audit        # warning summary at the end; log in /tmp/tn_build_safe.log
+make asan         # rc=0 when the suite passes; TODAY rc=1 expected: hypo1-4
+                  # abort due to the hypo.c OOB (see "Known finding")
 make ubsan
-# Warnings completos:
+# Complete warnings:
 grep -iE "warning:" /tmp/tn_build_safe.log
 
-# 2) Smoke commitado (también es lo que corre CI):
+# 2) Committed smoke (also what CI runs):
 .github/ci/run_smoke.sh build/tochnog-audit
-.github/ci/run_smoke.sh build/tochnog-asan     # con ASAN_OPTIONS/UBSAN_OPTIONS
+.github/ci/run_smoke.sh build/tochnog-asan     # with ASAN_OPTIONS/UBSAN_OPTIONS
 .github/ci/run_smoke.sh build/tochnog-ubsan
 
-# 3) No-regresión (build por defecto intacto):
-./scripts/build_safe.sh --clean                # runs 226/226; rc=0 cuando no hay FALLO
-TN_CHECK_ONLY=1 ./scripts/build_safe.sh        # sin rebuild, con build/tochnog
+# 3) Non-regression (default build intact):
+./scripts/build_safe.sh --clean                # runs 226/226; rc=0 when there is no FALLO
+TN_CHECK_ONLY=1 ./scripts/build_safe.sh        # without rebuild, with build/tochnog
 ```
 
-Los tres targets corren la suite interna completa (lista única en
-`scripts/build_safe_tests.txt`, 226 runs desde `365ec1e`; el modo reducido
-de 16 tests y su conmutador por `msf_beam2d.dat` se eliminaron) con su
-binario. Detalle: `manual-developer/build_safe_suite.md`. `make asan`
-pasa a los tests `TN_MEMLIMIT_KB=unlimited` y `ASAN_OPTIONS=detect_leaks=0`.
+All three targets run the complete internal suite (single list in
+`scripts/build_safe_tests.txt`, 226 runs since `365ec1e`; the reduced
+16-test mode and its switch through `msf_beam2d.dat` were removed) with their
+binary. Details: `manual-developer/build_safe_suite.md`. `make asan`
+passes `TN_MEMLIMIT_KB=unlimited` and `ASAN_OPTIONS=detect_leaks=0` to the tests.
 
-## Hallazgo conocido (ASan): OOB de lectura en el path hypo — CORREGIDO (2026-09-06)
+## Known finding (ASan): read OOB in the hypo path — FIXED (2026-09-06)
 
-`make asan` compilaba y corría la suite, pero la suite NO pasaba completa:
-**hypo1-4 abortaban con `stack-buffer-overflow`** (el resto, 12/16, corría
-limpio bajo ASan+UBSan; sin reportes UBSan en la suite). El gate honesto
-del modo reducido hacía fallar el build con "runs fallidos 12/16".
+`make asan` compiled and ran the suite, but the suite did NOT pass completely:
+**hypo1-4 aborted with `stack-buffer-overflow`** (the rest, 12/16, ran
+cleanly under ASan+UBSan; no UBSan reports in the suite). The honest gate
+for the reduced mode made the build fail with "runs fallidos 12/16".
 
-Causa raíz (bug de ABI pre-existente del fork, corregido en
+Root cause (pre-existing ABI bug in the fork, fixed in
 `<FIX_COMMIT>`):
 
-- `hypoplas.cc` declaraba `int find_local_sv[1], options_nonlocal[1]`
-  (4 bytes) y los pasaba a `hypo_`; el resto de argumentos INTEGER del
-  f2c-port (nhis, ndata, use_pres, use_epi, hypo_type) ya eran
-  `long int *` (la convención f2c del árbol: `typedef long int integer`
-  en tochnog.h; hypo.c es un port f2c→C puro).
-- `hypo.c` (port puro C) declara los parámetros como
-  `long int *find_local_sv, *options_nonlocal` (8 bytes en LP64) y lee
-  `options_nonlocal[0]` como load de 8 bytes (hypo.c:165) → leía 4 bytes
-  más allá del objeto en el stack (READ OOB determinista, expuesto por
-  ASan; también sigma_ lee ambos flags en hypo.c:620-621).
+- `hypoplas.cc` declared `int find_local_sv[1], options_nonlocal[1]`
+  (4 bytes) and passed them to `hypo_`; the other INTEGER arguments of the
+  f2c port (nhis, ndata, use_pres, use_epi, hypo_type) were already
+  `long int *` (the tree's f2c convention: `typedef long int integer`
+  in tochnog.h; hypo.c is a pure-C f2c→C port).
+- `hypo.c` (pure-C port) declares the parameters as
+  `long int *find_local_sv, *options_nonlocal` (8 bytes on LP64) and reads
+  `options_nonlocal[0]` as an 8-byte load (hypo.c:165) → it read 4 bytes
+  beyond the object on the stack (deterministic READ OOB, exposed by
+  ASan; sigma_ also reads both flags in hypo.c:620-621).
 
-En el build normal la lectura OOB caía en el layout del stack y
-"funcionaba de casualidad" (podía incluso leer basura en el flag,
-cambiando la rama `if(options_nonlocal[0] && !find_local_sv[0])`); ASan
-la exponía. Fix aplicado: declarar los dos flags como `long int` en
-hypoplas.cc (declaración extern y locales), consistente con los demás
-argumentos INTEGER del port y con hypo.c — hypo.c NO se tocó.
+In the normal build the OOB read fell within the stack layout and
+"worked by chance" (it could even read garbage in the flag,
+changing the `if(options_nonlocal[0] && !find_local_sv[0])` branch); ASan
+exposed it. Fix applied: declare both flags as `long int` in
+hypoplas.cc (extern declaration and locals), consistent with the other
+INTEGER arguments of the port and with hypo.c — hypo.c was NOT touched.
 
-**Verificación post-fix**: `make asan` → suite **16/16** (hypo1-4 ya no
-abortan); corrida directa del hypo1 del corpus y del suite bajo
-`build/tochnog-asan` sin NINGÚN reporte AddressSanitizer; la suite del
-build normal 16/16 y los .dbs de hypo1-4/7-9/12 byte-idénticos antes y
-después del fix (la basura que leía el OOB era padding a cero en el build
--O1: el bug NO contaminaba resultados, pero era UB determinista y mataba
-los builds sanitizados; además PODRÍA dispararse con otras flags/layouts).
-Detalle del fix y re-medición hypo vs el Professional:
-ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (registro 2026-09-06).
+**Post-fix verification**: `make asan` → suite **16/16** (hypo1-4 no longer
+abort); direct run of hypo1 from the corpus and the suite under
+`build/tochnog-asan` with NO AddressSanitizer report; the normal-build
+suite 16/16 and the .dbs of hypo1-4/7-9/12 byte-identical before and
+after the fix (the garbage read by the OOB was zero padding in the
+-O1 build: the bug did NOT contaminate results, but it was deterministic UB and killed
+the sanitized builds; it also COULD be triggered with other flags/layouts).
+Fix details and hypo re-measurement against the Professional:
+ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (2026-09-06 record).
 
 ## Build flags (F4 T13, 2026-10-11)
 
-- Build canónico (`scripts/build_safe.sh`): `-c -O2 -Wall -D_REENTRANT`
-  + includes + `TN_EXTRA_FLAGS` (añadido al final: un `-O1`/`-O0` en
-  `TN_EXTRA_FLAGS` gana). Hasta F4 T13 era `-O1` sin razón registrada
-  (BACKLOG C49); `-O2` exigía antes arreglar los desbordamientos de
-  buffers de 1 elemento que el layout de `-O1` toleraba.
-- Targets de sanitizers (`make asan` / `make ubsan`, job sanitize de CI):
-  siguen añadiendo `-O1` (trazas legibles, el nivel validado).
-- Verificación del cambio: corpus A/B `-O1` vs `-O2` en omen con todos
-  los `.dbs` terminados idénticos byte a byte; build_safe 187 OK /
-  0 FALLO en ambos niveles; tiempos y detalle en BACKLOG C49 y en el
-  registro de SEGUIMIENTO-CONVERGENCIA.md (F4 T13).
-- Antes de tocar flags o de añadir lecturas `db()` con buffers locales:
-  `scripts/audit_db_buffers.py` (exit 1 si algún buffer es menor que el
-  registro o que el contrato del callee). Contrato:
+- Canonical build (`scripts/build_safe.sh`): `-c -O2 -Wall -D_REENTRANT`
+  + includes + `TN_EXTRA_FLAGS` (added at the end: an `-O1`/`-O0` in
+  `TN_EXTRA_FLAGS` wins). Until F4 T13 it was `-O1` with no recorded reason
+  (BACKLOG C49); `-O2` first required fixing the one-element buffer
+  overflows that the `-O1` layout tolerated.
+- Sanitizer targets (`make asan` / `make ubsan`, CI sanitize job):
+  continue adding `-O1` (readable traces, the validated level).
+- Change verification: corpus A/B `-O1` vs `-O2` on omen with all
+  completed `.dbs` byte-identical; build_safe 187 OK /
+  0 FALLO at both levels; timings and details in BACKLOG C49 and in the
+  SEGUIMIENTO-CONVERGENCIA.md record (F4 T13).
+- Before touching flags or adding `db()` reads with local buffers:
+  `scripts/audit_db_buffers.py` (exit 1 if any buffer is smaller than the
+  record or the callee's contract). Contract:
   `manual-developer/db_buffer_contract.md`.
 
-## Variables de hooks en scripts/build_safe.sh (aditivas)
+## Hook variables in scripts/build_safe.sh (additive)
 
-Con los defaults el script es byte-idéntico al build canónico:
+With the defaults the script is byte-identical to the canonical build:
 
-- `TN_EXTRA_FLAGS` — flags extra añadidos a CADA compilación gcc/g++ y al
-  link final (los sanitizers necesitan sus flags en el link).
-- `TN_BIN` — nombre del binario bajo `build/` (default `tochnog`); la
-  suite interna corre contra `build/$TN_BIN`.
-- `TN_MEMLIMIT_KB` — tope de memoria virtual por proceso (default
-  `4000000`). Los binarios sanitizados necesitan `unlimited` (ver
+- `TN_EXTRA_FLAGS` — extra flags added to EVERY gcc/g++ compilation and to the
+  final link (sanitizers need their flags at link time).
+- `TN_BIN` — binary name under `build/` (default `tochnog`); the
+  internal suite runs against `build/$TN_BIN`.
+- `TN_MEMLIMIT_KB` — virtual-memory cap per process (default
+  `4000000`). Sanitized binaries need `unlimited` (see
   Gotchas).
-- `TN_SKIP_SUITE=1` — compila + check f2c y omite la suite interna (lo usa
-  CI: la suite no está versionada).
+- `TN_SKIP_SUITE=1` — compiles + f2c check and skips the internal suite (used by
+  CI: the suite is not versioned).
 
-## Dependencias de terceros y sanitizers (decisión documentada)
+## Third-party dependencies and sanitizers (documented decision)
 
-Las dependencias de terceros (SuperLU local `external-downloads/superlu-6.0.1/`,
-numlib runtime `external-downloads/numlib-runtime/`, LAPACK/BLAS/gfortran
-del sistema) entran al build como LIBRERÍAS PRE-COMPILADAS: nunca se
-recompilan con los flags del target, así que no hace falta excluirlas del
-sanitize. El link del binario sanitizado con `-fsanitize=address,undefined`
-intercepta sus llamadas a malloc/free (ASan) sin instrumentar su interior.
+Third-party dependencies (local SuperLU `external-downloads/superlu-6.0.1/`,
+numlib runtime `external-downloads/numlib-runtime/`, system LAPACK/BLAS/gfortran)
+enter the build as PRE-COMPILED LIBRARIES: they are never
+recompiled with the target flags, so there is no need to exclude them from
+sanitization. Linking the sanitized binary with `-fsanitize=address,undefined`
+intercepts their malloc/free calls (ASan) without instrumenting their internals.
 
-Si en el futuro alguien compila SuperLU (u otra dependencia) DENTRO del
-árbol con los flags del target, ahí sí se necesita excluirla: compilar la
-dependencia con `gcc -c ...` SIN los flags de sanitize y linkar su
-`libsuperlu.a` limpia. No hay objeto de terceros que recompilar hoy, por
-eso no existe un interruptor `SANITIZE_DEPS` cableado; la variable natural
-de escape es apuntar `SUPERLU_A` a una librería compilada sin sanitize.
+If someone later compiles SuperLU (or another dependency) INSIDE the
+tree with the target flags, then it does need to be excluded: compile the
+dependency with `gcc -c ...` WITHOUT the sanitize flags and link its
+clean `libsuperlu.a`. There is no third-party object to recompile today,
+which is why no wired-up `SANITIZE_DEPS` switch exists; the natural escape
+variable is to point `SUPERLU_A` to a library compiled without sanitizers.
 
 ## GitHub Actions (.github/workflows/ci.yml)
 
-Disparos: push a `master`/`documentation-improvement`, pull_request y
+Triggers: push to `master`/`documentation-improvement`, pull_request and
 workflow_dispatch.
 
-- **Job `build-test`** (ubuntu-22.04): instala dependencias vía apt
+- **Job `build-test`** (ubuntu-22.04): installs dependencies via apt
   (`libsuperlu-dev liblapack-dev libblas-dev libsqlite3-dev libgfortran5`),
-  compila con `TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean` y corre el
-  smoke commitado `.github/ci/run_smoke.sh build/tochnog`.
-- **Job `sanitize`** (opcional): compila con los flags de `make asan`
-  (mismos valores) y corre el smoke bajo ASan/UBSan con
-  `ASAN_OPTIONS=detect_leaks=0` y `UBSAN_OPTIONS=halt_on_error=1` (cualquier
-  UB reportada hace fallar el job). Se activa en push a `master`, dispatch
-  manual o PR etiquetada `sanitize` (el build sanitizado es caro; no corre
-  en cada push de rama).
-- Los jobs NO corren el corpus grande (~363 tests): demasiado lento. En CI
-  solo corre el smoke (suite propia no versionada — ver abajo).
+  compiles with `TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean` and runs the
+  committed smoke `.github/ci/run_smoke.sh build/tochnog`.
+- **Job `sanitize`** (optional): compiles with the `make asan` flags
+  (same values) and runs the smoke under ASan/UBSan with
+  `ASAN_OPTIONS=detect_leaks=0` and `UBSAN_OPTIONS=halt_on_error=1` (any
+  reported UB fails the job). It is activated on push to `master`, manual
+  dispatch or a PR labeled `sanitize` (the sanitized build is expensive; it does not run
+  on every branch push).
+- The jobs do NOT run the large corpus (~363 tests): too slow. CI
+  runs only the smoke (our suite is not versioned — see below).
 
-### Por qué CI corre un "smoke" y no la suite propia
+### Why CI runs a "smoke" and not our suite
 
-`external-downloads/` NO está versionado y de `validation-suite/` solo se
-versionan los `.dat` de `test-2014` y `test-2026` (desde `2b6938c` y
-`b147ee4`; las salidas siguen ignoradas), así que un checkout limpio de CI
-no tiene sfnet ni el SuperLU local. La suite propia (226 runs) se corre
-localmente con `./scripts/build_safe.sh`; en CI se corre el subset
-commitado `.github/ci/smoke/` (2 inputs cuad4 elásticos: 1 y 4 elementos)
-que ejercita el pipeline core: parse → malla → materi elástico → bounda →
-solve → dump de base de datos. El runner `.github/ci/run_smoke.sh`
-comprueba rc=0, que el `.dbs` se escribió y que contiene dofs nodales
-resueltos + `end_data`.
+`external-downloads/` is NOT versioned and of `validation-suite/` only the
+`.dat` files from `test-2014` and `test-2026` are versioned (since `2b6938c` and
+`b147ee4`; outputs remain ignored), so a clean CI checkout
+has neither sfnet nor the local SuperLU. Our suite (226 runs) is run
+locally with `./scripts/build_safe.sh`; CI runs the committed
+`.github/ci/smoke/` subset (2 elastic quad4 inputs: 1 and 4 elements)
+that exercises the core pipeline: parse → mesh → elastic materi → bounda →
+solve → database dump. The `.github/ci/run_smoke.sh` runner
+checks rc=0, that the `.dbs` was written and that it contains solved nodal
+dofs + `end_data`.
 
-`ubuntu-22.04` está fijado a propósito: su `libsuperlu-dev` es SuperLU
-6.0.1, la misma versión que el local de desarrollo
-(`external-downloads/superlu-6.0.1`); el SuperLU de Ubuntu 24.04 es otra
-major y no está verificado contra este código.
+`ubuntu-22.04` is pinned deliberately: its `libsuperlu-dev` is SuperLU
+6.0.1, the same version as the local development one
+(`external-downloads/superlu-6.0.1`); Ubuntu 24.04's SuperLU is another
+major and has not been verified against this code.
 
 ## Gotchas
 
-1. **ASan aborta bajo `ulimit -v`** (error medido:
+1. **ASan aborts under `ulimit -v`** (measured error:
    `AddressSanitizer failed to allocate ... ReserveShadowMemoryRange
-   failed ... Perhaps you're using ulimit -v`): ASan reserva TB de shadow
-   address space. El build canónico limita la memoria virtual a 4 GB por
-   proceso; los targets `asan`/`ubsan` y el job sanitize usan
+   failed ... Perhaps you're using ulimit -v`): ASan reserves TB of shadow
+   address space. The canonical build limits virtual memory to 4 GB per
+   process; the `asan`/`ubsan` targets and the sanitize job use
    `TN_MEMLIMIT_KB=unlimited`.
-2. **`*.o` son compartidos por todos los builds en el mismo árbol**: un
-   build de calidad recompila todo con sus flags y luego borra los `.o`.
-   El siguiente build por defecto DEBE ser `--clean` para no mezclar
-   objetos instrumentados con flags normales.
-3. **El target `tochnog` del makefile no produce un archivo `tochnog` en
-   la raíz** (`-o` lo fija el invocador): GNU make relinka cada
-   invocación; no es un error.
-4. **LeakSanitizer off**: `tochnog` es legacy con fugas conocidas (los
-   fixes de db_close son trabajo en curso, DECISIONES.md). El job de
-   sanitize caza errores de memoria (OOB, use-after-free) y UB; la caza
-   de leaks es un ejercicio aparte.
-5. **UBSan**: por defecto reporta y continúa (rc=0). La suite local puede
-   correr con reportes; el job sanitize de CI eleva a fallo solo sobre el
-   smoke (verificado limpio bajo `halt_on_error=1`).
-6. **Tiempos**: cada build de calidad es una compilación completa
-   secuencial (~6-10 min). Planificar los jobs de CI con timeout ≥ 30 min.
+2. **`*.o` files are shared by every build in the same tree**: a
+   quality build recompiles everything with its flags and then deletes the `.o` files.
+   The next default build MUST be `--clean` to avoid mixing
+   instrumented objects with normal-flag objects.
+3. **The makefile's `tochnog` target does not produce a `tochnog` file in
+   the root** (`-o` is set by the invoker): GNU make relinks on every
+   invocation; this is not an error.
+4. **LeakSanitizer off**: `tochnog` is legacy with known leaks (the
+   db_close fixes are work in progress, DECISIONES.md). The sanitize
+   job catches memory errors (OOB, use-after-free) and UB; leak
+   detection is a separate exercise.
+5. **UBSan**: by default it reports and continues (rc=0). The local suite can
+   run with reports; the CI sanitize job escalates to failure only on the
+   smoke (verified clean under `halt_on_error=1`).
+6. **Times**: each quality build is a complete sequential
+   compilation (~6-10 min). Plan CI jobs with timeout ≥ 30 min.
