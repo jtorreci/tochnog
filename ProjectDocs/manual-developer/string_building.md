@@ -1,8 +1,9 @@
 # String building in the print modules (P5)
 
-Status: wave 3 team D (`port/w3-team-d`), milestone M15/P5 of
-`ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output writers `print*.cc`
-only. Wave 4 does `calcul.cc`, `input.cc` and the rest.
+Status: wave 3 team D (`port/w3-team-d`) plus the wave 4 P3.7 closeout,
+milestone M15/P5 of `ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output
+writers `print*.cc` only. Other wave 4/5 units do `calcul.cc`, `input.cc` and
+the rest.
 
 ## What changed and why
 
@@ -13,9 +14,10 @@ Number formatting stays printf-style: the port is a refactoring, and every
 formatted byte must stay identical to the frozen C line. C++ stream formatting
 of numbers is not used anywhere in this change.
 
-The print state (sequence counters, smoothing windows, GiD options, the FRD
-`-yes` file state) is deliberately untouched: it belongs to plan stage P3.7
-(`p3_database_plan.md`).
+Wave 3 deliberately left print state (sequence counters, smoothing windows,
+GiD options and the FRD `-yes` file state) to plan stage P3.7. Wave 4 moves
+that state into `tn::PrintState` and replaces its remaining C string buffers
+as described below (`print_state.md`).
 
 ## The helper: `tn_format.h` (header-only)
 
@@ -53,40 +55,28 @@ Rules for formats:
 
 - **C APIs and streams that take `const char*`** (`fopen`, `ofstream::open`,
   `pri`, `system`, ...): pass `.c_str()` of the built `std::string`.
-- **Print state globals stay `char[]`** (P3.7 owns them): the FRD `-yes`
-  file name (`frd_yes_filename`, `print_fr.cc`), the OpenDX field-name table
-  (`field_names`, `print_dx.cc`), the per-file base names of `print_node.cc`
-  (`base`), and similar state listed in `p3_database_plan.md` section 2.4.
-  A built `std::string` is copied into such a buffer at the boundary with
-  `strcpy` (or `strncpy` where the old code truncated); these are the only
-  remaining copy calls, listed below.
+- **Print-state names are `std::string` after P3.7**: the FRD `-yes` file
+  name moved into `tn::PrintState`; the OpenDX field names and node base
+  names became automatic string vectors because no value survives their
+  call. Their eight former `strcpy` operations are direct string
+  assignments, and C APIs receive `.c_str()`.
 - **Buffers a callee writes into** stay `char[]`: `long_to_a(n, str)` in
   modules outside this unit, and any scratch passed by pointer to a routine
   that fills it. Inside `print*.cc` the `long_to_a` scratch is replaced by
   `tn::legacy_long_to_a`, which needs no buffer.
 
-## Remaining copy calls (justified)
+## Copy-call closeout (P3.7)
 
-Complete list after the conversion (verified by
-`grep -nE 'strcpy|strcat|strncpy|sprintf' print*.cc`). Every remaining call
-writes into a print-state buffer owned by plan stage P3.7
-(`p3_database_plan.md` section 2.4); none builds text in a local scratch
-buffer. No `strcat`, `strncpy` or `sprintf` remains in any `print*.cc`.
+The complete wave 3 remainder is resolved. `frd_yes_filename` is a
+`std::string` member; DX `field_names` and node `base`/`vind` are automatic
+vectors whose entries are rewritten before every read in the same call. The
+four DX and three node `strcpy` calls became string assignments, as did the
+FRD state write. The two node `snprintf` writes became
+`tn::capped(tn::format(...), MCHAR)` to keep their exact truncation.
 
-- `print_fr.cc:276` — `strcpy(frd_yes_filename, filename.c_str())`.
-  `frd_yes_filename` is the run's FRD `-yes` file-name state (P3.7); the
-  boundary copies the built name into the state buffer exactly as before.
-- `print_dx.cc:159,185,197,223` — `strcpy(field_names[nfield],
-  dof_type_name.c_str()/outname.c_str())`. The OpenDX field-name table is
-  run-context call scratch owned by P3.7; it stays `char[][]` and receives
-  the built names at the boundary.
-- `print_node.cc:197,213,229` — `strcpy(base[nfiles], ...)`. `base` is the
-  per-part file-base name table of the node print (P3.7 state, with
-  `vind`); the sources are already C strings (`db_name`,
-  `post_calcul_name`), so these are plain state writes, not text building.
-- `print_node.cc:184,241` — `snprintf(base[nfiles], MCHAR, "%s_%ld", ...)`.
-  `snprintf` is not on the forbidden list; these write directly into the
-  P3.7 state buffer with its exact `MCHAR` truncation and stay unchanged.
+A search for `strcpy|strcat|strncpy|sprintf` in `print*.cc` now has no
+matches. No replacement changes numeric formatting or any defined file-name
+bytes.
 
 C boundaries kept as `const char*` parameters (callers pass `.c_str()`):
 `print_history_line` (`print_hi.cc`), `gmsh_block_begin` / `gmsh_block_end`
@@ -120,8 +110,6 @@ bytes, messages and exit statuses are unchanged.
 
 ## Pending
 
-- Wave 4 / P3.7: move the print state (counters, windows, options and the
-  `char[]` state buffers listed above) into the run context; the boundary
-  copies then disappear.
-- Wave 4: the same string-building pass over `calcul.cc`, `input.cc` and the
-  remaining modules.
+- Later port units: the same string-building pass over `calcul.cc`,
+  `input.cc` and the remaining modules. P3.7 has closed the print-state
+  copies; no print-state `char[]` name buffer remains.

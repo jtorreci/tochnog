@@ -94,3 +94,68 @@ odd/factory/w4-team-d.md
 
 ## Log
 
+
+- orchestrator 2026-12-22: coder round 1 stopped at 19:05 because the Alibaba token plan quota ran out (provider
+  error, not a code problem). Its uncommitted edits are still in this worktree: review them (`git status`, `git diff`),
+  keep what is right and finish the whole unit. New coder model for round 2.
+  STATUS: handed to coder
+- coder 2026-12-22 19:22 commit df8a9fa9: completed P3.7 after auditing the interrupted round-1 edits. Moved the listed
+  counters, FRD/Gmsh/Tecplot flags, history ring buffers, GiD options, print_mesh_dof_done and print_gid_error_file
+  into tn::PrintState; made DX field_names and node base/vind automatic strings; added IntpntSetActiveGuard,
+  GiDOptionsScope and active_run() exit-handler guards; resolved all 8 deferred strcpy calls. Added
+  tests/unit/print_state_test.cc and print_state.md, updated string_building.md and the developer README.
+  print_gid_error_db_ready is deferred because input.cc sets it outside the allowed surfaces. Evidence: all 16
+  authorized g++ -fsyntax-only checks passed, including the new test; legacy print string-copy search has no matches;
+  allowed-surface and source-encoding audits passed (print_g6.cc remains ISO-8859 with its original bytes). The Log
+  names no gate report, so the unit test was not linked or run and no gate/audit result is claimed. Tester: focus on
+  smoothing order, GiD normal/exception cleanup, early-return guard restoration, no-context exit handling and
+  error-stop GiD bytes. Slice boundary: df8a9fa9 is the single cohesive P3.7 implementation + tests + docs commit
+  (717 insertions, 241 deletions); the following commit is this Log entry only.
+  STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w4-team-d-q1` PASS on 3f5464f4 (clean build; audit rc 0 with unchanged counts
+  "REVIEW 20, ok 3501, skip 662, unresolved 277"). Report: ~/dev/tochnog-factory/reports/w4-team-d-q1.txt. Quick skips
+  suite and unit tests; the full gate runs them, including the error-stop GiD files. Tester round 1: review WD1-WD5 on
+  `port/integration..HEAD`; you may compile and run the unit tests against the gate objects in
+  ~/dev/tochnog-factory/work/w4-team-d-q1/src as scripts/unit_tests.sh does (one job, AGENTS.md limits, scratch under
+  ~/dev/tochnog-factory/scratch/w4-team-d).
+  STATUS: handed to tester
+
+- tester 2026-12-22 19:31 commit (this entry): independent review of df8a9fa9 (22 files, all within allowed surfaces) plus the
+  run of tests/unit/print_state_test.cc against the w4-team-d-q1 gate objects. Findings: (1) no dangling reference to
+  the removed `gid_*`/`print_gid_error_file`/`frd_yes_*`/sequence globals anywhere in the tree; (2) encoding preserved
+  (print_g6.cc still ISO-8859 with identical non-ASCII bytes, miscel.cc UTF-8 before and after); (3) `grep -nE
+  'strcpy|strcat|strncpy|sprintf|snprintf' print*.cc` has no matches, so the 8 wave-3 copies are resolved; (4)
+  print_dx `field_names` and print_node `base`/`vind` are automatic with `nfield`/`nfiles` reset to 0 every call and no
+  read above that count, so no value survives the call (claim in print_state.md verified); (5) IntpntSetActiveGuard
+  restores on early return/exception/preexisting value and the exit handler reaches state only through
+  tn::active_run() (null-checked); (6) GiD options get/free pairing holds (GiDOptionsScope created before the only
+  print_gid_options_get at print_g6.cc:162, explicit free at :713, no return in between, free is idempotent); (7)
+  remaining static state in the moved print files is functions only; data.cc `clone_map` correctly left to team C.
+  Ran the unit test the way scripts/unit_tests.sh does: compiled with the gate UT_FLAGS and linked against the 131
+  gate objects + UT_LIBS, ran under ulimit -v 4000000 / timeout 120 in ~/dev/tochnog-factory/scratch/w4-team-d:
+  "print_state_test: 4148 passed, 0 failed", rc 0. No additional test was needed: the coder's test already pins the
+  fresh-context defaults, two-context independence, guard restoration and the no-context exit-handler no-op. Verdicts:
+  WD1 PASS, WD2 PASS, WD3 PASS, WD5 PASS; WD4 PENDING on the full gate only — its unit-test and audit parts are
+  verified (test run by me 4148/0 rc 0; audit rc 0 in w4-team-d-q1). The full gate (suite, unit tests and byte
+  identity incl. error-stop GiD files) runs after this verdict.
+  STATUS: done
+
+- orchestrator 2026-12-22: tester verdict WD1-WD3, WD5 PASS; full gate `w4-team-d-f1` queued on this commit.
+  STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate deferred. Team B tester found that the P3.0 in-process tests
+  (`p3_input_define_test`, `p3_solver_fallback_test`) fail on a single wave 4 branch with "no active run context";
+  team A installs the RunScope in those tests. Order: A full gate and merge first, then `port/integration` is merged
+  into this branch and its full gate runs on that merge.
+  STATUS: waiting for team A merge
+
+- orchestrator 2026-12-22: merged `port/integration` (team A, aa70dc0e) into this branch; the only conflict was
+  `run_context.h`, resolved by keeping the database and input members first and this unit's member after them.
+  Full gate `w4-team-d-f1` queued on this merge.
+  STATUS: handed to orchestrator (full gate)
+
+- orchestrator 2026-12-22: full gate `w4-team-d-f1` PASS on 1e64465f (suite, unit tests and error-stop GiD files pass;
+  output identical on 2181 inputs). Report: ~/dev/tochnog-factory/reports/w4-team-d-f1.txt. WD4 PASS. Merged into
+  `port/integration`.
+  STATUS: merged

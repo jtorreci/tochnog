@@ -69,8 +69,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
     factor=0., normal[MDIM], penetration=0., projection[MDIM], value=0.;
   std::string filename;
   std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
-  static char base[MCALCUL][MCHAR]; // file base name per part
-  static long int vind[MCALCUL];    // value index per part
+  std::vector<std::string> base( MCALCUL ); // file base name per part
+  std::vector<long int> vind( MCALCUL );    // value index per part
 
   swit = set_swit(-1,-1,"print_node");
   if ( swit ) pri( "In routine PRINT_NODE" );
@@ -181,7 +181,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
     else if ( data_item==NODE_DOF_CALCUL ) np = ncalcul;
     else np = db_data_length(data_item);
     for ( p=0; p<np && nfiles<MCALCUL; p++ ) {
-      snprintf( base[nfiles], MCHAR, "%s_%ld", db_name(data_item), p );
+      base[nfiles] = tn::capped( tn::format( "%s_%ld", db_name(data_item), p ),
+        MCHAR );
       vind[nfiles] = p;
       nfiles++;
     }
@@ -194,7 +195,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
           long int idx=0;
           if ( !array_member( dof_label, part, nuknwn, idx ) )
             db_error( CONTROL_PRINT_NODE, icontrol );
-          strcpy( base[nfiles], db_name(labs(part)) );
+          base[nfiles] = db_name(labs(part));
           vind[nfiles] = idx;
           nfiles++;
         }
@@ -210,7 +211,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
           // printed in a file of that name
           for ( icalcul=0; icalcul<ncalcul && !matched; icalcul++ ) {
             if ( !strcmp( post_calcul_name(icalcul), db_name(part) ) ) {
-              strcpy( base[nfiles], post_calcul_name(icalcul) );
+              base[nfiles] = post_calcul_name(icalcul);
               vind[nfiles] = icalcul;
               nfiles++;
               matched = 1;
@@ -226,8 +227,7 @@ void print_node( long int icontrol, long int ival[], long int nval )
                               db_name(part) ) )
               is_match = 1;
             if ( is_match ) {
-              strcpy( base[nfiles],
-                post_calcul_name_without_extension(icalcul) );
+              base[nfiles] = post_calcul_name_without_extension(icalcul);
               vind[nfiles] = icalcul;
               nfiles++;
               matched = 1;
@@ -238,8 +238,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
         else db_error( CONTROL_PRINT_NODE, icontrol );
       }
       else {
-        snprintf( base[nfiles], MCHAR, "%s_%ld", db_name(data_item),
-          part );
+        base[nfiles] = tn::capped( tn::format( "%s_%ld", db_name(data_item),
+          part ), MCHAR );
         vind[nfiles] = part;
         nfiles++;
       }
@@ -292,7 +292,8 @@ void print_node( long int icontrol, long int ival[], long int nval )
   for ( ifile=0; ifile<nfiles; ifile++ ) {
     // Professional 02-08-2026 layout (C174): <label>.<index as %04ld>,
     // rewritten by every print (the last print stays), values in %.12e
-    filename = tn::capped( tn::format( "%s.%04ld", base[ifile], icontrol ), MCHAR );
+    filename = tn::capped( tn::format( "%s.%04ld", base[ifile].c_str(),
+      icontrol ), MCHAR );
     FILE *fp = fopen( filename.c_str(), "w" );
     if ( fp==NULL ) continue;
     for ( i=0; i<nlist; i++ ) {

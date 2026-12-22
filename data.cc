@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "run_context.h"
 
@@ -219,6 +220,7 @@ void data( long int task, double dtime, double time_current )
   double rdum=0., val=0., ddum[MDIM],
     *coord=NULL, *node_dof=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
+  auto &st = tn::current_run().print;
 
   dof_label = get_new<long int>(MUKNWN);
   db_get( ICONTROL, 0, &icontrol, ldum );
@@ -538,14 +540,13 @@ void data( long int task, double dtime, double time_current )
   // dofs when none are listed) at the first evaluation; nodes can be
   // restricted to a geometry. Written to print_mesh_dof.dat.
   {
-    static long int print_mesh_dof_done = 0;
     long int *pmd_dofs = NULL, length_pmd = 0, pmd_geometry[2] = {0,0},
       in_geometry_pmd = 0, indx_pmd = 0;
     double *coord_pmd = NULL, *node_dof_pmd = NULL, rdum_pmd = 0.;
 
-    if ( !print_mesh_dof_done &&
+    if ( !st.print_mesh_dof_done &&
          db_active_index( PRINT_MESH_DOF, 0, VERSION_NORMAL ) ) {
-      print_mesh_dof_done = 1;
+      st.print_mesh_dof_done = 1;
       pmd_dofs = db_int( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       length_pmd = db_len( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       if ( db_active_index( PRINT_MESH_DOF_GEOMETRY, 0, VERSION_NORMAL ) )

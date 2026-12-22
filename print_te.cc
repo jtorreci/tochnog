@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include "tn_error.h"
 
@@ -42,8 +43,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
     *node_eigen=NULL, 
     *node_dof=NULL, *node_dof_calcul=NULL;
   std::string outname, filename;
-  static long int tecplot_printed=0, tecplot_started=0, tecplot_sequential=0;
-  static double tecplot_time=0.;
+  auto &st = tn::current_run().print;
 
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
@@ -53,15 +53,15 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   }
   else if ( !end_of_calculation && ival[0]==-SEPARATE_SEQUENTIAL ) {
     filename = tn::capped( tn::format( "%s_%04ld.plt", data_file_base,
-      tecplot_sequential++ ), MCHAR );
+      st.tecplot_sequential++ ), MCHAR );
     new_file = 1;
   }
   else {
-    if ( end_of_calculation && tecplot_printed && tecplot_time==time_current )
+    if ( end_of_calculation && st.tecplot_printed && st.tecplot_time==time_current )
       return;
-    tecplot_printed = 1; tecplot_time = time_current;
+    st.tecplot_printed = 1; st.tecplot_time = time_current;
     filename = tn::capped( tn::format( "%s.plt", data_file_base ), MCHAR );
-    new_file = !tecplot_started; base_file = 1;
+    new_file = !st.tecplot_started; base_file = 1;
   }
 
   if ( new_file || ival[0]==-MESH ||
@@ -109,7 +109,7 @@ void print_tecplot( long int ival[], long int end_of_calculation )
   if ( ieigen>=0 && ieigen>(neigen-1) ) db_error( CONTROL_PRINT_TECPLOT, icontrol );
 
   ofstream out( filename.c_str(), new_file ? ios::out|ios::trunc : ios::app );
-  if ( base_file ) tecplot_started = 1;
+  if ( base_file ) st.tecplot_started = 1;
   out.precision(TN_PRECISION);
 
     // general header

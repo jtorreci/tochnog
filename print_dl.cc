@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 
 // print_dof_line / print_dof_point - control_print_dof_line (manual
@@ -178,7 +179,7 @@ static void print_dof_line_point( long int icontrol, long int task,
     dtime=0., *coordinates=NULL, *point=NULL, *point_dof=NULL,
     *point_dof_calcul=NULL, *point_coords=NULL;
   std::string filename;
-  static long int dof_line_seq=0, dof_point_seq=0;
+  auto &st = tn::current_run().print;
 
   if ( is_line ) {
     swit = set_swit(-1,-1,"print_dof_line");
@@ -296,8 +297,8 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   // --- write one file per dof label --------------------------------
   if ( task==-SEPARATE_SEQUENTIAL ) {
-    if ( is_line ) seq = dof_line_seq++;
-    else seq = dof_point_seq++;
+    if ( is_line ) seq = st.dof_line_seq++;
+    else seq = st.dof_point_seq++;
   }
 
   for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn++ ) {

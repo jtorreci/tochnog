@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include "tn_error.h"
 
@@ -501,9 +502,7 @@ void print_gmsh( long int icontrol, long int task )
   double time_current=0., coord[MDIM], val[MDIM*MDIM],
     sum[MDIM*MDIM], *node_dof=NULL;
   std::string filename, label, kind;
-  static long int gmsh_yes_prints=0, gmsh_sequential=0;
-  static double gmsh_yes_time=0.;
-
+  auto &st = tn::current_run().print;
   swit = set_swit(-1,-1,"print_gmsh");
   if ( swit ) pri( "In routine PRINT_GMSH" );
 
@@ -532,21 +531,21 @@ void print_gmsh( long int icontrol, long int task )
       icontrol ), MCHAR );
   else if ( separate )
     filename = tn::capped( tn::format( "%s_%04ld.msh", data_file_base,
-      gmsh_sequential++ ), MCHAR );
+      st.gmsh_sequential++ ), MCHAR );
   else {
     // print_gmsh_calculation (end of the run, icontrol -1): skip when the
     // <base>.msh file already holds the state at this time (a
     // control_print_gmsh -yes at the last time step; = Professional).
-    if ( icontrol<0 && gmsh_yes_prints>0 && gmsh_yes_time==time_current ) {
+    if ( icontrol<0 && st.gmsh_yes_prints>0 && st.gmsh_yes_time==time_current ) {
       if ( swit ) pri( "Out routine PRINT_GMSH" );
       return;
     }
     filename = tn::capped( tn::format( "%s.msh", data_file_base ), MCHAR );
   }
-  long int write_mesh = separate || gmsh_yes_prints==0;
+  long int write_mesh = separate || st.gmsh_yes_prints==0;
   if ( !separate ) {
-    step = gmsh_yes_prints++;
-    gmsh_yes_time = time_current;
+    step = st.gmsh_yes_prints++;
+    st.gmsh_yes_time = time_current;
   }
   FILE *fp = fopen( filename.c_str(), write_mesh ? "w" : "a" );
   if ( fp==NULL ) {

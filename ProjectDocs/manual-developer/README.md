@@ -17,6 +17,7 @@ page lists its own in "Differences with the Professional version".
 - [record_table](record_table.md) — static record names and record metadata in `db_records.cc`, separated from the `database.cc` storage engine; procedure for adding records.
 - [input_state](input_state.md) — P3.3a parser state ownership and remaining run-lifetime work.
 - [database_storage](database_storage.md) — `tn::Database` ownership of dense/long record storage and run-mutable names, preserved allocation/pointer rules, and the P3.2 reset boundary.
+- [print_state](print_state.md) — P3.7 `tn::PrintState` inventory and defaults, history smoothing storage, GiD option RAII, recursion guards, exit-handler safety, and deferred readiness state.
 - [python_interface_design](python_interface_design.md) — proposed Python subprocess and in-process interfaces, use cases, port prerequisites and prior art (M14; design only).
 - [frontend_feasibility](frontend_feasibility.md) — comparison of ElmerStudio, FreeCAD FEM, PrePoMax, SALOME and an own Tochnog front end; recommended reuse boundaries and delivery stages.
 - [p3_database_plan](p3_database_plan.md) — audited global-state inventory and staged `Database`/`RunContext` ownership plan, worker/error/output lifecycle, second-run acceptance matrix, and byte-identity risks (M15/P3; design only).

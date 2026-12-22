@@ -63,6 +63,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include <cstdio>
 #include <cstring>
@@ -71,11 +72,6 @@
 #include <cmath>
 #include <vector>
 #include <string>
-
-// state of the -yes file of this run
-static long int frd_yes_started=0, frd_yes_counter=0, frd_yes_last_icontrol=-2,
-  frd_yes_incr=0, frd_yes_step=0;
-static char frd_yes_filename[MCHAR] = "";
 
 static void frd_real( FILE *fp, double v )
 {
@@ -184,12 +180,13 @@ double *print_force_gravity_nodal( long int max_node )
 
 void print_frd_end( void )
 {
-  if ( !frd_yes_started ) return;
-  FILE *fp = fopen( frd_yes_filename, "a" );
+  auto &st = tn::current_run().print;
+  if ( !st.frd_yes_started ) return;
+  FILE *fp = fopen( st.frd_yes_filename.c_str(), "a" );
   if ( fp==NULL ) return;
   fprintf( fp, " 9999\n" );
   fclose( fp );
-  frd_yes_started = 0;
+  st.frd_yes_started = 0;
 }
 
 void print_frd( long int icontrol, long int task )
@@ -201,6 +198,7 @@ void print_frd( long int icontrol, long int task )
     *el=NULL;
   double time_current=0., coord[MDIM];
   std::string filename;
+  auto &st = tn::current_run().print;
 
   swit = set_swit(-1,-1,"print_frd");
   if ( swit ) pri( "In routine PRINT_FRD" );
@@ -262,27 +260,26 @@ void print_frd( long int icontrol, long int task )
     filename += tn::format( "_%03ld", icontrol );
   }
   else if ( task==-SEPARATE_SEQUENTIAL ) {
-    static long int frd_seq=0;
-    filename += tn::format( "_%04ld", frd_seq++ );
+    filename += tn::format( "_%04ld", st.frd_sequential++ );
   }
   filename += ".frd";
   if ( !separate ) {
-    if ( frd_yes_started && strcmp( frd_yes_filename, filename.c_str() )==0 ) {
+    if ( st.frd_yes_started && st.frd_yes_filename==filename ) {
       write_mesh = 0; mode = "a";
     }
     else {
-      frd_yes_started = 1; frd_yes_counter = 0;
-      frd_yes_last_icontrol = -2; frd_yes_incr = 0; frd_yes_step = 0;
-      strcpy( frd_yes_filename, filename.c_str() );
+      st.frd_yes_started = 1; st.frd_yes_counter = 0;
+      st.frd_yes_last_icontrol = -2; st.frd_yes_incr = 0; st.frd_yes_step = 0;
+      st.frd_yes_filename = filename;
     }
-    if ( icontrol!=frd_yes_last_icontrol ) {
-      frd_yes_step++; frd_yes_incr = 0; frd_yes_last_icontrol = icontrol;
+    if ( icontrol!=st.frd_yes_last_icontrol ) {
+      st.frd_yes_step++; st.frd_yes_incr = 0; st.frd_yes_last_icontrol = icontrol;
     }
-    frd_yes_incr++;
+    st.frd_yes_incr++;
   }
-  long int counter = separate ? 0 : frd_yes_counter;
-  long int incr = separate ? 0 : frd_yes_incr;
-  long int step = separate ? 0 : frd_yes_step;
+  long int counter = separate ? 0 : st.frd_yes_counter;
+  long int incr = separate ? 0 : st.frd_yes_incr;
+  long int step = separate ? 0 : st.frd_yes_step;
 
   FILE *fp = fopen( filename.c_str(), mode );
   if ( fp==NULL ) {
@@ -521,7 +518,7 @@ void print_frd( long int icontrol, long int task )
   }
 
   fclose( fp );
-  if ( !separate ) frd_yes_counter = counter;
+  if ( !separate ) st.frd_yes_counter = counter;
 
   delete[] dof_label;
   delete[] dof_type;
