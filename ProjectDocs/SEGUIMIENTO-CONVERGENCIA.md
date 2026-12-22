@@ -3283,10 +3283,10 @@ while keeping the deformed `node` (leaves the target at `0`); seeding
 
 | Action | Verification |
 |--------|-------------|
-| `elmethod` reconstruido | `rc=1 -> rc=0`; `node_dof 3 -velix = -0.369` EXACTO; `node` = `0/0.877/1.631`, `node_start_refined` = `0/1/2`, `element_truss_force ≈ 0`: estado **byte-idéntico** al `.dbs` archivado (incluido el ruido `-2.22e-15`/`-4.44e-16`); impresos `.20`/`.21` = archivo |
-| `numit` reconstruido | `rc=1 -> rc=0`; `node_dof 2 -velix = -0.123` EXACTO; `node_dof` idéntico al `.dbs`; 16 líneas de monitor (feature primaria intacta) |
-| feature primaria `elmethod` | `-middle` 2 líneas vs `-node` 4 líneas, `2*mid == x_node2` (sin cambios) |
-| corpus validation-suite 234 | **231 -> 233 PASS / 3 -> 1 RUNFAIL / 0 PARSE**; 233 tests reales = **233/233**; único no-PASS = volcado generado `print_mesh_dof` |
-| corpus sfnet 197 | **187 / 9 / 1**, clasificación byte-idéntica al baseline (0 regresiones) |
-| binario | `build/tochnog` reconstruido con `scripts/build_safe.sh --clean` (HEAD `92518b8`); suite build_safe 16/16 runs OK |
-| fuente versionada | sin cambios de código; `git status` de `dev/masin-kernel-surface` intacto |
+| `elmethod` rebuilt | `rc=1 -> rc=0`; `node_dof 3 -velix = -0.369` EXACT; `node` = `0/0.877/1.631`, `node_start_refined` = `0/1/2`, `element_truss_force ≈ 0`: state **byte-identical** to the archived `.dbs` (including the noise `-2.22e-15`/`-4.44e-16`); printed `.20`/`.21` = file |
+| `numit` rebuilt | `rc=1 -> rc=0`; `node_dof 2 -velix = -0.123` EXACT; `node_dof` identical to `.dbs`; 16 monitor lines (primary feature intact) |
+| primary feature `elmethod` | `-middle` 2 lines vs `-node` 4 lines, `2*mid == x_node2` (unchanged) |
+| corpus validation-suite 234 | **231 -> 233 PASS / 3 -> 1 RUNFAIL / 0 PARSE**; 233 real tests = **233/233**; only non-PASS = generated dump `print_mesh_dof` |
+| corpus sfnet 197 | **187 / 9 / 1**, byte-identical classification to the baseline (0 regressions) |
+| binary | `build/tochnog` rebuilt with `scripts/build_safe.sh --clean` (HEAD `92518b8`); build_safe suite 16/16 runs OK |
+| versioned source | no code changes; `git status` of `dev/masin-kernel-surface` untouched |
