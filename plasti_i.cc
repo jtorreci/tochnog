@@ -189,6 +189,9 @@ enum class Tskh_mode {
 	tskh_std,
 	tskh_genai,	
 };
+// P7: local mode labels, not serialized; ordinals kept as before the enum class
+static_assert( static_cast<int>( Tskh_mode::tskh_std )==0 &&
+	static_cast<int>( Tskh_mode::tskh_genai )==1, "Tskh_mode ordinals" );
 
 struct Camclay_incremental : Plasti_rule {					
 	Camclay_incremental () : Plasti_rule() {}; 

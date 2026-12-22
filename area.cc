@@ -254,6 +254,12 @@ static double *edge_factor_coord( long int inod, double *current_coord )
 // linear in zeta) and the 8-node serendipity face (prism15 lateral face,
 // the 3x3 lattice without its centre).
 enum class PrismFace { FACE_NONE=0, FACE_TRIA6, FACE_QUAD9, FACE_QUAD6, FACE_QUAD8 };
+// P7: local face labels, not serialized; ordinals kept as before the enum class
+static_assert( static_cast<int>( PrismFace::FACE_NONE )==0 &&
+  static_cast<int>( PrismFace::FACE_TRIA6 )==1 &&
+  static_cast<int>( PrismFace::FACE_QUAD9 )==2 &&
+  static_cast<int>( PrismFace::FACE_QUAD6 )==3 &&
+  static_cast<int>( PrismFace::FACE_QUAD8 )==4, "PrismFace ordinals" );
 
 static void prism_face_shape( PrismFace face, double s, double t,
   double N[], double dNs[], double dNt[] )
