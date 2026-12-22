@@ -376,7 +376,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   CORPUS-SOLVER-TIMEOUT.md) is unchanged. Docs
   [point_search_prefilter](manual-user/point_search_prefilter.md).
 
-### B5. `ho_mech2` — stale p-refinement instability input/target
+### B5. `ho_mech2` — stale p-refinement instability input/target — CLOSED 2026-12-22 (malformed external target, GNU = Professional)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: target `vely = -641`; GNU-current `-1238`.
@@ -390,6 +390,21 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Proposed fix**: align the input/target with the Professional's
   `tensile_instability.dat` variant.
 - **Effort**: **medium**.
+- **Re-check (2026-12-22)**: the target is malformed in both copies.
+  `target_item 1 -post_node 1 -vely` reads the integer DEFINITION record
+  `post_node 1 -node_rhside -sum -geometry_line 3` at the vely position (1),
+  i.e. the stored keyword `-sum`, not a force (`miscel.cc` target check: the
+  data item is `post_node`, `number` = vely slot, `db_type` INTEGER): GNU
+  reports "The actual value is -1403." for both inputs; neither `-641`
+  (sfnet) nor `-1975` (the Professional's `test/other/tensile_instability.dat`,
+  the Professional returns rc 0 on a missed target) is a physical value. The
+  physical result, the upper-edge resultant `post_node_result 1` vely at
+  t = 1: GNU master `eb978ad0` `-589.395` (sfnet input and the Professional's
+  input alike), Professional 02-08-2026 `-589.346` (0.008 % apart).
+  Probe in `.ai/b5` (not committed).
+- **Decision** (owner, 2026-12-22): "si" (close without changes). Closed with
+  no code or input change: the corpus file lives only in
+  `external-downloads/sfnet` (not tracked).
 
 ### B6. `ho_mech3` — model divergence present in the reference GNU — CLOSED (2026-12-11)
 
@@ -6273,7 +6288,7 @@ Original report:
 | B2 | sfnet | `examp14` stale target + runtime | LOW | cheap |
 | B3 | sfnet | CLOSED 2026-12-22 (stale external target, GNU = Professional on `-updated` and `-total_linear`, no change): `examp17` | LOW | medium |
 | B4 | sfnet | RESOLVED 2026-12-10: `examp24` O(N²) mesh mapping and contact search prefiltered, 508 s -> 78 s, identical results | LOW | large |
-| B5 | sfnet | `ho_mech2` stale p-refinement input | LOW | medium |
+| B5 | sfnet | CLOSED 2026-12-22 (malformed external target on the `post_node` definition record; `post_node_result` vely GNU -589.395 = Professional -589.346): `ho_mech2` | LOW | medium |
 | B6 | sfnet | CLOSED 2026-12-11 (non-remesh model = Professional; remesh GNU-only, class C NEW-MESH-GNU); NARROWED 2026-12-10 (remesh has no Professional reference; non-remesh causes C180 resolved, C181 open): `ho_mech3` model divergence | LOW | large |
 | B7 | sfnet | `ho_mech4` missing strain record | LOW | medium |
 | B8 | sfnet | DECIDED 2026-12-11 (not built, the Professional has no PETSc): `petsc1` PETSc infrastructure | LOW | large |
