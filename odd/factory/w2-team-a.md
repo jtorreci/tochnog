@@ -51,4 +51,16 @@ odd/factory/w2-team-a.md
 - WA5: developer page and README index present.
 
 ## Log
+- coder 2026-12-22 14:27 commit b9c07a53: moved the record definitions out of `database.cc` into
+  `db_records.cc`/`db_records.h`; literal names are an ordered 1776-entry `constexpr` table and generated dof
+  names remain run-time code. Updated both makefiles, the audit parser, `AGENTS.md`, and the developer page/index.
+  This is one mechanical split commit; no implementation slices remain. C++17 syntax and `git diff --check` PASS.
+  An isolated old/new probe compared all administration arrays, complete name buffers, indices, and dof labels:
+  byte-identical in five scenarios (default, 3D derivatives, 2D beam rotation, all run-time dof-name branches,
+  and the alternate history-name variant), 522568 bytes per scenario. `python3 scripts/audit_db_buffers.py`
+  exited 0 with the required counts (`REVIEW 20, ok 3501, skip 662, unresolved 277`). WA1, WA2, WA3, and WA5
+  have coder evidence. WA4 awaits the orchestrator: no gate was run under the protocol override and this Log
+  names no gate report. Tester: review `d550ddda..b9c07a53`, especially assignment/override order, generated
+  names, both build lists, and encoding; use the latest gate report when the orchestrator adds its path here.
+  STATUS: done
 
