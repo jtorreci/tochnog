@@ -344,3 +344,7 @@ odd/factory/w5-team-a.md
     scoped/sibling alias rules and deferred raw pointers), `ProjectDocs/manual-developer/run_context.md`, and the
     `ProjectDocs/manual-developer/README.md` index entry are present and accurate.
   STATUS: done
+
+- orchestrator 2026-12-23: full gate `w5-team-a-f1` PASS on 7e589e08 (suite 1996 OK, 19/19 unit tests, output identical
+  on 2181 inputs, audit at the baseline). Tester round 2 PASS. Merged into `port/integration`.
+  STATUS: merged
