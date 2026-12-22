@@ -154,3 +154,13 @@ odd/factory/w5-team-b.md
   run the unit tests against ~/dev/tochnog-factory/work/w5-team-b-q1/src objects plus your changed files, as the
   tester did (one job, AGENTS.md limits).
   STATUS: handed to coder
+
+- coder 2026-12-22 23:04 commit 015eb9d2: Fixed WB1/WB4 by keeping each worker RunScope installed through
+  exception cleanup and parallel_sys_unlock. Strengthened worker_state_test so the failing worker holds data_mutex
+  and the caller verifies that the lock is released. Reproduced the pre-fix rc 134 abort in error_path_test,
+  p3_worker_failure_test and the strengthened regression. After rebuilding only sysposix.o against the q1 objects,
+  worker_state_test passed 18/18, error_path_test passed, p3_worker_failure_test passed 15/15 and run_context_test
+  passed, all rc 0. Both changed C++ files passed the permitted syntax checks; git diff --check passed and source
+  encodings stayed ASCII. No new gate or audit was run; the latest gate report remains w5-team-b-q1 (quick PASS).
+  The independent verifier was unavailable at admission, so the tester should rerun WB4 and the full gate.
+  STATUS: done
