@@ -51,3 +51,7 @@ odd/factory/team-a.md
 - A5: developer page and README index present.
 
 ## Log
+- orchestrator 2026-12-22 commit (this entry): the coder committed `3ef989af` (third_party/superlu, tn_time.h,
+  constexpr constants, source_layout.md) but ended its run while its quick gate was still waiting for the build lock,
+  so there is no coder gate report and no coder log entry. The tester runs the quick gate on the head.
+  STATUS: handed to tester
