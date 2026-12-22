@@ -144,11 +144,14 @@ void check_map_cache( tn::RunContext &context )
 
   tn::SolverState::MapState &m = context.solver.map;
   map_cache_build();
-  check( m.map_cache_max==0 && m.map_cache_name!=NULL &&
+  // db_put(ELEMENT, 0) allocates with the MAXIMAL heuristic, which bumps
+  // max_index from 0 to 1; the extra slot is inactive (nnol -1).
+  check( m.map_cache_max==1 && m.map_cache_name!=NULL &&
     m.map_cache_nnol!=NULL && m.map_cache_nodes!=NULL &&
     m.map_cache_coords!=NULL && m.map_cache_centroid!=NULL &&
     m.map_cache_radius!=NULL && m.map_cache_name[0]==-BAR2 &&
-    m.map_cache_nnol[0]==2 && m.map_cache_nodes[0]==0 &&
+    m.map_cache_nnol[0]==2 && m.map_cache_nnol[1]==-1 &&
+    m.map_cache_nodes[0]==0 &&
     m.map_cache_nodes[1]==1 && m.map_cache_centroid[0]==0.5 &&
     m.map_cache_radius[0]==0.5, "map cache builds" );
 
@@ -160,7 +163,7 @@ void check_map_cache( tn::RunContext &context )
     "map cache frees and invalidates" );
 
   map_cache_build();
-  check( m.map_cache_max==0 && m.map_cache_name[0]==-BAR2 &&
+  check( m.map_cache_max==1 && m.map_cache_name[0]==-BAR2 &&
     m.map_cache_nodes[1]==1 && m.map_cache_centroid[0]==0.5 &&
     m.map_cache_radius[0]==0.5, "map cache refills after free" );
   map_cache_free();
