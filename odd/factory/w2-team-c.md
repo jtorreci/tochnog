@@ -45,3 +45,6 @@ odd/factory/w2-team-c.md
 - orchestrator 2026-12-22 commit (this entry): reviewed `250609de` (area.cc `PrismFace`, plasti_i.cc Tskh mode to
   `enum class`; encodings unchanged; record enum untouched). Quick gate queued as `w2-team-c-q1`.
   STATUS: queued for quick gate
+- orchestrator 2026-12-22 commit (this entry): quick gate PASS (report `~/dev/tochnog-factory/reports/w2-team-c-q1.txt`).
+  Tester round 1: review WC1-WC4 (the full gate runs after the tester).
+  STATUS: handed to tester
