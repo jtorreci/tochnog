@@ -6,16 +6,12 @@
 [the P3 plan](p3_database_plan.md): it gives record values explicit RAII ownership without changing record
 numbers, numerical operations, the `.dbs` layout, command-line output, or any caller signature.
 
-The one process instance is returned by `tn::current_database()`. It is not yet installed in `RunContext` and does
-not make concurrent calculations valid. The later context wiring stage must install one database per run and keep
-workers inside that run's lifetime.
+Each `tn::RunContext` owns a `Database`. `tn::current_database()` returns the active context's member and requires an installed `RunScope`. This does not make concurrent calculations valid; workers must finish inside the context lifetime.
 
 ## Implementation
 
 - `db_storage.h` declares `tn::Database` and `tn::current_database()`.
-- `database.cc` defines the object, its `clear()` / `initialize()` lifecycle, the process instance, and the unchanged
-  free database functions. Transitional references bind those existing implementations to the current object's
-  members; they do not own a second copy of the data.
+- `database.cc` defines `clear()` / `initialize()`, the current-context accessor, and the unchanged free database functions. Function-local references bind the current database for each call; there are no file-scope database bindings.
 - `initia.cc` implements `post_calcul_name*()` with the current database's calculated-name vectors. These names grow
   during a run and are cleared by `initialize()`, so they are database administration rather than run-independent
   metadata.
@@ -65,10 +61,4 @@ name lookup cache, and clears both calculated-name collections. `initialize()` t
 schema and lookup cache. The unit test compares this component lifecycle with a fresh `Database` for dense values,
 long values, and name lookup.
 
-This is **not a whole-run reset**. Input state, solver state, output counters, thread state, and other run context
-remain outside P3.2. Full sequential reentrancy still requires the later P3 stages and the section 5 acceptance
-matrix in `p3_database_plan.md`.
-
-The transitional file-scope references in `database.cc` and `initia.cc` can disappear as free-function internals
-become member functions or receive a narrow `Database&`. Replacing the process instance with `RunContext` ownership
-is deliberately left for the wave 4 integration stage.
+This is **not a whole-run reset**. Input state is now separately context-owned, but solver state, output counters, thread state and other globals remain. Full sequential reentrancy still requires later P3 stages and the section 5 acceptance matrix in `p3_database_plan.md`. See [run_context](run_context.md) for the exit-handler lifetime limitation.

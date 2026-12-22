@@ -20,6 +20,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 #include <fstream>
 
 #define MCHAR_WORDS 60
@@ -28,30 +29,9 @@
 #define MARITHMETIC 500
 #define MLENGTH 10000
 
-int counter_a=0, counter_b=0, counter_c=0, counter_d=0;
-long int reading_define=0, using_define=0, idefine=0, ndefine=0, istring=0, define_nstring[MDEFINE];
-std::ifstream include_file_stream;
-long int include_reading=0;
-long int input_abaqus_switch_global=0;
-char *define_words[MDEFINE];
-  // strings of each define block, filled as they are read (C209 T14); the
-  // number per block stays limited by mstring_limit / MSTRING
-std::vector<std::string> define_strings[MDEFINE];
-long int reading_arithmetic=0, using_arithmetic=0, iarithmetic=0, narithmetic=0, using_if=0, using_if_not=0;
-double arithmetic_values[MARITHMETIC];
-char *arithmetic_words[MARITHMETIC];
-// one-token pushback for the Professional no-index spelling
-// "axisymmetric -yes"/-no (manual 6.17): the switch token is read where
-// the parser expects the record index and is re-injected as the first
-// data value (group 0), see the data part parser in input().
-static char saved_first_value[MCHAR];
-static long int has_saved_first_value = 0;
-// mrange / mstring (manual Professional 4.55 / 4.56, initialization part):
-// run-time limits below the compiled MRANGE (tochnog.h) and MSTRING (this
-// file) buffer sizes. mrange caps the words of an index range -ra ... -ra
-// and its expanded list; mstring caps the strings of a define block.
-static long int mrange_limit = MRANGE, mrange_given = 0;
-static long int mstring_limit = MSTRING-1, mstring_given = 0;
+static_assert( MDEFINE == tn::InputState::define_count, "define capacity mismatch" );
+static_assert( MARITHMETIC == tn::InputState::arithmetic_count, "arithmetic capacity mismatch" );
+static_assert( MSTRING == tn::InputState::string_count, "string capacity mismatch" );
 
 // Reads one whitespace-delimited word of at most MCHAR-1 characters into
 // str (BACKLOG C56: a plain `in >> str` wrote past the MCHAR buffer for a
@@ -112,6 +92,9 @@ static long int input_initia_limit( const char *name, long int compiled_max,
 // compiled MRANGE limit is checked in range.cc.
 static void input_mrange_check( long int length )
 {
+  auto &st = tn::current_run().input;
+  auto &mrange_limit = st.mrange_limit;
+  auto &mrange_given = st.mrange_given;
   if ( mrange_given && length>mrange_limit ) {
     pri( "\nError: mrange exceeded." );
     pri( "Increase it in the initialisation part." );
@@ -122,6 +105,28 @@ static void input_mrange_check( long int length )
 void input( )
 
 {
+  auto &st = tn::current_run().input;
+  auto &using_define = st.using_define;
+  auto &idefine = st.idefine;
+  auto &ndefine = st.ndefine;
+  auto &istring = st.istring;
+  auto &define_nstring = st.define_nstring;
+  auto &input_abaqus_switch_global = st.input_abaqus_switch_global;
+  auto &define_words = st.define_words;
+  auto &define_strings = st.define_strings;
+  auto &using_arithmetic = st.using_arithmetic;
+  auto &iarithmetic = st.iarithmetic;
+  auto &narithmetic = st.narithmetic;
+  auto &using_if = st.using_if;
+  auto &arithmetic_values = st.arithmetic_values;
+  auto &arithmetic_words = st.arithmetic_words;
+  auto &saved_first_value = st.saved_first_value;
+  auto &has_saved_first_value = st.has_saved_first_value;
+  auto &mrange_limit = st.mrange_limit;
+  auto &mrange_given = st.mrange_given;
+  auto &mstring_limit = st.mstring_limit;
+  auto &mstring_given = st.mstring_given;
+  auto &mrange_run_limit = st.mrange_run_limit;
   long int in_value_range=0,
     i=0, j=0, n=0, iv=0, length=0, max=0, idat=0, itmp=0, idim=0,
     ready=0, d_is_set=0, index=0, range_length=0, last_data_value=0,
@@ -147,11 +152,13 @@ void input( )
   dval = get_new<double>(MLENGTH);
 
   for ( idefine=0; idefine<MDEFINE; idefine++ ) {
-    define_words[idefine] = new char[MCHAR_WORDS];
+    st.define_word_storage[idefine].reset( new char[MCHAR_WORDS] );
+    define_words[idefine] = st.define_word_storage[idefine].get();
     define_strings[idefine].clear();
   }
   for ( iarithmetic=0; iarithmetic<MARITHMETIC; iarithmetic++ ) {
-    arithmetic_words[iarithmetic] = new char[MCHAR_WORDS];
+    st.arithmetic_word_storage[iarithmetic].reset( new char[MCHAR_WORDS] );
+    arithmetic_words[iarithmetic] = st.arithmetic_word_storage[iarithmetic].get();
   }
   
   array_set( initialization_values, -EMPTY, DATA_ITEM_SIZE );
@@ -1414,7 +1421,7 @@ void input( )
     // de-allocate
 
   for ( idefine=0; idefine<MDEFINE; idefine++ ) {
-    delete[] define_words[idefine];
+    st.define_word_storage[idefine].reset();
     define_strings[idefine].clear();
   }
 
@@ -1434,6 +1441,30 @@ void input( )
 void input_read_string( long int echo, char str[], double &d, long int &d_is_set )
 
 {
+  auto &st = tn::current_run().input;
+  auto &counter_a = st.counter_a;
+  auto &counter_b = st.counter_b;
+  auto &counter_c = st.counter_c;
+  auto &counter_d = st.counter_d;
+  auto &reading_define = st.reading_define;
+  auto &using_define = st.using_define;
+  auto &idefine = st.idefine;
+  auto &ndefine = st.ndefine;
+  auto &istring = st.istring;
+  auto &define_nstring = st.define_nstring;
+  auto &include_file_stream = st.include_file_stream;
+  auto &include_reading = st.include_reading;
+  auto &define_words = st.define_words;
+  auto &define_strings = st.define_strings;
+  auto &reading_arithmetic = st.reading_arithmetic;
+  auto &iarithmetic = st.iarithmetic;
+  auto &narithmetic = st.narithmetic;
+  auto &using_if = st.using_if;
+  auto &using_if_not = st.using_if_not;
+  auto &arithmetic_values = st.arithmetic_values;
+  auto &arithmetic_words = st.arithmetic_words;
+  auto &mstring_limit = st.mstring_limit;
+  auto &mstring_given = st.mstring_given;
 
   long int i=0, length=0, ready=0, found=0, minus=0, plus=0, multiply=0, divide=0,
     apply_if=0;
@@ -1901,6 +1932,11 @@ void input_read_string( long int echo, char str[], double &d, long int &d_is_set
 void input_skip_comment( char str[] )
 
 {
+  auto &st = tn::current_run().input;
+  auto &counter_a = st.counter_a;
+  auto &counter_b = st.counter_b;
+  auto &counter_c = st.counter_c;
+  auto &counter_d = st.counter_d;
   long int i=0, l=0, nleft=0, nright=0, d_is_set=0;
   char *s, tmp_str[MCHAR];
   double d=0.;

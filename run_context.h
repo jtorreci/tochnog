@@ -1,10 +1,16 @@
 #ifndef TN_RUN_CONTEXT_H
 #define TN_RUN_CONTEXT_H
 
+#include "db_storage.h"
+#include "input_state.h"
+
 namespace tn {
 
 // P3.1 shell: the existing run globals have not moved here yet.
-struct RunContext {};
+struct RunContext {
+  Database database;
+  InputState input;
+};
 
 // Installs a context only on this thread; nested scopes restore their caller.
 class RunScope {

@@ -84,20 +84,17 @@ char
 
 // post_calcul item names (C209 T3): grown on demand, never shrunk, so a
 // name of a former calculate() call stays readable as before
-namespace {
-auto &post_calcul_names = tn::current_database().post_calcul_names;
-auto &post_calcul_names_without_extension =
-  tn::current_database().post_calcul_names_without_extension;
-}
 
 const char *post_calcul_name( long int icalcul )
 {
+  auto &post_calcul_names = tn::current_database().post_calcul_names;
   if ( icalcul<0 || icalcul>=(long int) post_calcul_names.size() ) return "";
   return post_calcul_names[icalcul].c_str();
 }
 
 const char *post_calcul_name_without_extension( long int icalcul )
 {
+  auto &post_calcul_names_without_extension = tn::current_database().post_calcul_names_without_extension;
   if ( icalcul<0 ||
        icalcul>=(long int) post_calcul_names_without_extension.size() )
     return "";
@@ -107,6 +104,8 @@ const char *post_calcul_name_without_extension( long int icalcul )
 void post_calcul_name_set( long int icalcul, const char *name,
   const char *name_without_extension )
 {
+  auto &post_calcul_names = tn::current_database().post_calcul_names;
+  auto &post_calcul_names_without_extension = tn::current_database().post_calcul_names_without_extension;
   if ( icalcul>=(long int) post_calcul_names.size() ) {
     post_calcul_names.resize( icalcul+1 );
     post_calcul_names_without_extension.resize( icalcul+1 );
@@ -117,6 +116,8 @@ void post_calcul_name_set( long int icalcul, const char *name,
 
 void post_calcul_names_clear( void )
 {
+  auto &post_calcul_names = tn::current_database().post_calcul_names;
+  auto &post_calcul_names_without_extension = tn::current_database().post_calcul_names_without_extension;
   post_calcul_names.clear();
   post_calcul_names_without_extension.clear();
 }

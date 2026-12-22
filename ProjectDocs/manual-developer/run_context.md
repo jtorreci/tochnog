@@ -1,8 +1,6 @@
 # Run context shell (P3.1)
 
-`run_context.h` and `run_context.cc` introduce `tn::RunContext`, an empty
-placeholder for state moved in later P3 stages. No existing global state has
-moved, and this stage does **not** make a second calculation safe.
+`run_context.h` and `run_context.cc` provide `tn::RunContext`. It owns the database and [input state](input_state.md); other global state still remains, so this does **not** make a second calculation safe.
 
 `tn::RunScope` installs a context in thread-local storage, restoring the previous
 pointer on destruction, including exception unwinding. `tn::current_run()`
@@ -24,11 +22,18 @@ for the callback, restoring its previous pointer before reporting completion.
 Nested worker dispatch already runs inline. `sysother.cc` scopes its serial
 callback; `syssgi.cc` passes the captured pointer through its fork callback.
 The current process-lifetime worker pool and all other global state remain;
-context ownership, pool teardown and a supported repeated-run API are future P3
-work. The scope must outlive all work dispatched from it.
+pool teardown and a supported repeated-run API are future P3 work. The scope must outlive all work dispatched from it.
 
 `tests/unit/run_context_test.cc` covers nesting, missing-context and guard
 rejection diagnostics and statuses, guard release, dispatch with one and four
 workers, context replacement, pool shrinking/reuse, and nested worker dispatch.
 The factory orchestrator runs the clean build and byte-identical gates; these
 tests alone do not prove output identity or reentrancy.
+
+## Database and exit-handler lifetime
+
+`database.cc` and `initia.cc` formerly bound database members at file scope, before `main` could install a scope. Those bindings are now function-local. `tn::current_database()` resolves `current_run().database`; no fallback process database exists. The record schema remains shared.
+
+In `tn.cc`, `main` constructs the guard, context and scope before `initialize()` and registers `exit_gid_error_handler` with `on_exit` on glibc. `tn_error.h` defaults to `exit_process`, and no production caller changes that mode: `tn::fatal()` uses `std::exit`, which does not unwind the automatic context or scope before exit handlers execute. The normal `exit_tn()` path also exits directly with status zero. Thus the CLI fatal path does not reach `main`'s `catch (tn::fatal_error)` in its default mode. On an error, the handler in `miscel.cc` may read the database when its readiness and parallel guards permit it.
+
+In opt-in throw mode, a `fatal_error` can reach that catch after `RunScope` and `RunContext` have been destroyed. A subsequent nonzero return from `main` can run the registered glibc handler with no active context; this remains a lifetime hazard for embedded/throw-mode use, not a supported lifecycle. P3.8 must address handler registration and teardown without changing CLI exit behavior. No claim is made that arbitrary C++ exceptions are caught there.
