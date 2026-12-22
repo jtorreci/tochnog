@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // print_dof_line / print_dof_point - control_print_dof_line (manual
 // Professional 6.273-6.280) and control_print_dof_point (6.281-6.283):
@@ -150,22 +151,16 @@ static void dof_line_point_position( double coordinates[], long int ncoord,
 
 // Append the file name extension: .<icontrol> for -separate_index and
 // -yes, .<seq> for -separate_sequential (one number per print call).
-static void dof_line_extension( char filename[], long int icontrol,
+static void dof_line_extension( std::string &filename, long int icontrol,
   long int task, long int seq )
 
 {
-  char str[MCHAR];
-
   if ( task==-SEPARATE_INDEX || task==-YES ) {
-    long_to_a( icontrol, str );
-    strcat( filename, "." );
-    strcat( filename, str );
+    filename += "." + tn::legacy_long_to_a( icontrol );
   }
   else {
     assert( task==-SEPARATE_SEQUENTIAL );
-    long_to_a( seq, str );
-    strcat( filename, "." );
-    strcat( filename, str );
+    filename += "." + tn::legacy_long_to_a( seq );
   }
 }
 
@@ -182,7 +177,7 @@ static void print_dof_line_point( long int icontrol, long int task,
   double eps_iso=DOF_LINE_DEFAULT_EPS_ISO, time_current=0.,
     dtime=0., *coordinates=NULL, *point=NULL, *point_dof=NULL,
     *point_dof_calcul=NULL, *point_coords=NULL;
-  char filename[MCHAR];
+  std::string filename;
   static long int dof_line_seq=0, dof_point_seq=0;
 
   if ( is_line ) {
@@ -307,9 +302,9 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   for ( ipuknwn=0; ipuknwn<npuknwn_; ipuknwn++ ) {
     iuknwn = ipuknwn*nder_;
-    strcpy( filename, db_name(dof_label[iuknwn]) );
+    filename = db_name(dof_label[iuknwn]);
     dof_line_extension( filename, icontrol, task, seq );
-    ofstream out( filename, ios::app );
+    ofstream out( filename.c_str(), ios::app );
     out.precision(TN_PRECISION);
     if ( time==-YES )
       out << "# time " << time_current << "\n";
@@ -324,9 +319,9 @@ static void print_dof_line_point( long int icontrol, long int task,
 
   // --- one file per node_dof_calcul item ---------------------------
   for ( icalcul=0; icalcul<ncalcul; icalcul++ ) {
-    strcpy( filename, post_calcul_name_without_extension(icalcul) );
+    filename = post_calcul_name_without_extension(icalcul);
     dof_line_extension( filename, icontrol, task, seq );
-    ofstream out( filename, ios::app );
+    ofstream out( filename.c_str(), ios::app );
     out.precision(TN_PRECISION);
     if ( time==-YES )
       out << "# time " << time_current << "\n";

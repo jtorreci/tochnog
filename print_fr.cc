@@ -63,6 +63,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 #include <cstdio>
 #include <cstring>
 #include <cctype>
@@ -130,19 +131,19 @@ static long int frd_element( long int name, long int order[] )
 }
 
 // result block name: dof type without its first prefix, upper case, 8 chars
-static void frd_dof_name( long int dof_type, char dname[] )
+static std::string frd_dof_name( long int dof_type )
 {
-  if      ( dof_type==-CONDIF_TEMPERATURE ) strcpy( dname, "NDTEMP" );
+  if      ( dof_type==-CONDIF_TEMPERATURE ) return "NDTEMP";
   else if ( dof_type==-MATERI_DISPLACEMENT ||
-            dof_type==-MATERI_VELOCITY_INTEGRATED ) strcpy( dname, "DISP" );
-  else if ( dof_type==-MATERI_STRAIN_TOTAL ) strcpy( dname, "TOSTRAIN" );
+            dof_type==-MATERI_VELOCITY_INTEGRATED ) return "DISP";
+  else if ( dof_type==-MATERI_STRAIN_TOTAL ) return "TOSTRAIN";
   else {
     const char *s = db_name( dof_type );
     const char *u = strchr( s, '_' );
     if ( u!=NULL ) s = u+1;
-    long int k=0;
-    for ( ; k<8 && s[k]!='\0'; k++ ) dname[k] = toupper( s[k] );
-    dname[k] = '\0';
+    std::string dname;
+    for ( long int k=0; k<8 && s[k]!='\0'; k++ ) dname += (char)toupper( s[k] );
+    return dname;
   }
 }
 
@@ -199,7 +200,7 @@ void print_frd( long int icontrol, long int task )
   long int *dof_label=NULL, *dof_type=NULL, *dof_scal_vec_mat=NULL,
     *el=NULL;
   double time_current=0., coord[MDIM];
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   swit = set_swit(-1,-1,"print_frd");
   if ( swit ) pri( "In routine PRINT_FRD" );
@@ -256,25 +257,23 @@ void print_frd( long int icontrol, long int task )
   long int separate = ( task==-SEPARATE_INDEX || task==-SEPARATE_SEQUENTIAL );
   long int write_mesh=1;
   const char *mode = "w";
-  strcpy( filename, data_file_base );
+  filename = data_file_base;
   if      ( task==-SEPARATE_INDEX ) {
-    sprintf( str, "_%03ld", icontrol );
-    strcat( filename, str );
+    filename += tn::format( "_%03ld", icontrol );
   }
   else if ( task==-SEPARATE_SEQUENTIAL ) {
     static long int frd_seq=0;
-    sprintf( str, "_%04ld", frd_seq++ );
-    strcat( filename, str );
+    filename += tn::format( "_%04ld", frd_seq++ );
   }
-  strcat( filename, ".frd" );
+  filename += ".frd";
   if ( !separate ) {
-    if ( frd_yes_started && strcmp( frd_yes_filename, filename )==0 ) {
+    if ( frd_yes_started && strcmp( frd_yes_filename, filename.c_str() )==0 ) {
       write_mesh = 0; mode = "a";
     }
     else {
       frd_yes_started = 1; frd_yes_counter = 0;
       frd_yes_last_icontrol = -2; frd_yes_incr = 0; frd_yes_step = 0;
-      strcpy( frd_yes_filename, filename );
+      strcpy( frd_yes_filename, filename.c_str() );
     }
     if ( icontrol!=frd_yes_last_icontrol ) {
       frd_yes_step++; frd_yes_incr = 0; frd_yes_last_icontrol = icontrol;
@@ -285,9 +284,9 @@ void print_frd( long int icontrol, long int task )
   long int incr = separate ? 0 : frd_yes_incr;
   long int step = separate ? 0 : frd_yes_step;
 
-  FILE *fp = fopen( filename, mode );
+  FILE *fp = fopen( filename.c_str(), mode );
   if ( fp==NULL ) {
-    pri( "Error: cannot open the control_print_frd file ", filename );
+    pri( "Error: cannot open the control_print_frd file ", filename.c_str() );
     exit_tn_on_error();
   }
 
@@ -351,17 +350,18 @@ void print_frd( long int icontrol, long int task )
   }
 
   // one result block: values(inod, k) gives component k of node inod
-  auto block = [&]( const char *bname, long int kind, const char comp[][9],
-      const long int icind1[], const long int icind2[], auto values ) {
+  auto block = [&]( const std::string &bname, long int kind,
+      const std::string comp[], const long int icind1[],
+      const long int icind2[], auto values ) {
     long int ncomp = ( kind==2 ) ? 3 : ( kind==4 ? 6 : 1 );
     counter++;
     fprintf( fp, "    1PSTEP%14s%12ld%12ld%12ld\n", "", counter, incr, step );
     fprintf( fp, "  100CL%5d", 101 );
     frd_real( fp, time_current );
     fprintf( fp, "%12ld%20s%2d%5d%10s%2d\n", nnode_out, "", 0, 1, "", 1 );
-    fprintf( fp, " -4  %-8s%5ld%5ld\n", bname, kind==2 ? 4L : ncomp, 1L );
+    fprintf( fp, " -4  %-8s%5ld%5ld\n", bname.c_str(), kind==2 ? 4L : ncomp, 1L );
     for ( long int k=0; k<ncomp; k++ )
-      fprintf( fp, " -5  %-8s%5ld%5ld%5ld%5ld\n", comp[k], 1L, kind,
+      fprintf( fp, " -5  %-8s%5ld%5ld%5ld%5ld\n", comp[k].c_str(), 1L, kind,
         icind1[k], icind2[k] );
     if ( kind==2 )
       fprintf( fp, " -5  %-8s%5ld%5ld%5ld%5ld%5ld%s\n", "ALL", 1L, 2L, 0L, 0L,
@@ -402,16 +402,16 @@ void print_frd( long int icontrol, long int task )
       // the third component; the Professional has rotx, roty, rotz)
       if ( dt==-BEAM_ROTATION ) this_kind = 2;
       if ( this_kind!=kind ) continue;
-      char dname[9], comp[6][9];
-      frd_dof_name( dt, dname );
+      const std::string dname = frd_dof_name( dt );
+      std::string comp[6];
       if ( kind==1 ) {
-        if ( dt==-CONDIF_TEMPERATURE ) strcpy( comp[0], "NDTEMP" );
-        else { strncpy( comp[0], dname, 2 ); comp[0][2] = '\0'; }
+        if ( dt==-CONDIF_TEMPERATURE ) comp[0] = "NDTEMP";
+        else comp[0] = dname.substr( 0, 2 );
         block( dname, 1, comp, one, zero, [&]( long int n, long int ) {
           return db_dbl( NODE_DOF, n, VERSION_NORMAL )[iuknwn]; } );
       }
       else if ( kind==2 ) {
-        for ( long int k=0; k<3; k++ ) sprintf( comp[k], "%c%ld", dname[0], k+1 );
+        for ( long int k=0; k<3; k++ ) comp[k] = tn::format( "%c%ld", dname[0], k+1 );
         long int nv = nval, first = ( dt==-BEAM_ROTATION && nval==1 ) ? 2 : 0;
         block( dname, 2, comp, one, zero, [&]( long int n, long int k ) {
           return ( k>=first && k-first<nv ) ?
@@ -419,7 +419,7 @@ void print_frd( long int icontrol, long int task )
       }
       else {
         const char *ij[6] = { "11","22","33","12","23","13" };
-        for ( long int k=0; k<6; k++ ) sprintf( comp[k], "%c%s", dname[0], ij[k] );
+        for ( long int k=0; k<6; k++ ) comp[k] = tn::format( "%c%s", dname[0], ij[k] );
         // CalculiX order xx yy zz xy yz zx
         long int idx[6] = { stress_indx(0,0), stress_indx(1,1), stress_indx(2,2),
           stress_indx(0,1), stress_indx(1,2), stress_indx(2,0) };
@@ -435,12 +435,11 @@ void print_frd( long int icontrol, long int task )
       db_get_vec_if_exists<long int>( POST_CALCUL_SCAL_VEC_MAT, 0 );
     long int ncalcul = scal_vec_mat.size();
     for ( long int icalcul=0; icalcul<ncalcul; icalcul++ ) {
-      char dname[9], comp[1][9];
-      long int k=0;
-      for ( ; k<8 && post_calcul_name(icalcul)[k]!='\0'; k++ )
-        dname[k] = toupper( post_calcul_name(icalcul)[k] );
-      dname[k] = '\0';
-      strncpy( comp[0], dname, 2 ); comp[0][2] = '\0';
+      std::string dname;
+      for ( long int k=0; k<8 && post_calcul_name(icalcul)[k]!='\0'; k++ )
+        dname += (char)toupper( post_calcul_name(icalcul)[k] );
+      std::string comp[1];
+      comp[0] = dname.substr( 0, 2 );
       block( dname, 1, comp, one, zero, [&]( long int n, long int ) {
         return db_active_index( NODE_DOF_CALCUL, n, VERSION_NORMAL ) ?
           db_dbl( NODE_DOF_CALCUL, n, VERSION_NORMAL )[icalcul] : 0.; } );
@@ -458,12 +457,12 @@ void print_frd( long int icontrol, long int task )
     if ( bounded( n, vel_indx/nder+k ) ) return 1;
     return materi_displacement && bounded( n, dis_indx/nder+k );
   };
-  const char bcomp[3][9] = { "B1", "B2", "B3" };
-  const char bo[1][9] = { "BO" };
+  const std::string bcomp[3] = { "B1", "B2", "B3" };
+  const std::string bo[1] = { "BO" };
 
   // 5: BOUNDA_X/Y/Z
   if ( materi_velocity ) {
-    const char *bname[3] = { "BOUNDA_X", "BOUNDA_Y", "BOUNDA_Z" };
+    const std::string bname[3] = { "BOUNDA_X", "BOUNDA_Y", "BOUNDA_Z" };
     for ( long int j=0; j<ndim; j++ )
       block( bname[j], 2, bcomp, i123, zero, [&]( long int n, long int k ) {
         return ( k==j && vel_bounded( n, j ) ) ? 1. : 0.; } );
@@ -507,7 +506,7 @@ void print_frd( long int icontrol, long int task )
   {
     double *fg = print_force_gravity_nodal( max_node );
     if ( fg!=NULL ) {
-      const char fcomp[3][9] = { "F1", "F2", "F3" };
+      const std::string fcomp[3] = { "F1", "F2", "F3" };
       block( "FORCE_GR", 2, fcomp, i123, zero, [&]( long int n, long int k ) {
         return fg[n*3+k]; } );
       delete[] fg;
@@ -515,7 +514,7 @@ void print_frd( long int icontrol, long int task )
   }
   // 11: REACTION
   if ( materi_velocity ) {
-    const char rcomp[3][9] = { "R1", "R2", "R3" };
+    const std::string rcomp[3] = { "R1", "R2", "R3" };
     block( "REACTION", 2, rcomp, i123, zero, [&]( long int n, long int k ) {
       return vel_bounded( n, k ) ?
         db_dbl( NODE_RHSIDE, n, VERSION_NORMAL )[vel_indx/nder+k] : 0.; } );
