@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 void print_element( long int data_item_name )
 
@@ -27,7 +28,7 @@ void print_element( long int data_item_name )
     length=0, ldum=0, nodes[MNOL], el[1+MNOL], method=-MIDDLE;
   double *coord=NULL;
   std::vector<double> dval;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   set_swit(-1,-1,"print_element");
 
@@ -58,14 +59,10 @@ void print_element( long int data_item_name )
     test = filter( print_filter_index.data(), length_print_filter_index,
       data_item_name, element, ival, CHECK_NUMBER );
     if ( test ) {
-      strcpy( filename, db_name(data_item_name) );
-      strcat( filename, "_" );
-      long_to_a( ival, str );
-      strcat( filename, str );
-      strcat( filename, "." );
-      long_to_a( icontrol, str );
-      strcat( filename, str );
-      ofstream out( filename );
+      filename = db_name(data_item_name);
+      filename += "_" + tn::legacy_long_to_a( ival ) + "." +
+        tn::legacy_long_to_a( icontrol );
+      ofstream out( filename.c_str() );
       out.precision(TN_PRECISION);
       for ( element=0; element<=max_element; element++ ) {
         if ( db_active_index( ELEMENT, element, VERSION_NORMAL ) ) {

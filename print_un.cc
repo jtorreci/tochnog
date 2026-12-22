@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 void print_unknowns( void )
 
@@ -26,7 +27,7 @@ void print_unknowns( void )
     idim=0, ready=0, icalcul=0, ncalcul=0, test=0, length_print_filter_index=0,
     dof_label[MUKNWN];
   double *node_dof=NULL, *node_dof_calcul=NULL, *coord=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   set_swit(-1,-1,"print_unknowns");
 
@@ -44,11 +45,9 @@ void print_unknowns( void )
     test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_DOF, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
-      strcpy( filename, db_name(dof_label[iuknwn]) );
-      long_to_a( icontrol, str );
-      strcat( filename, "." );
-      strcat( filename, str );
-      ofstream out( filename );
+      filename = db_name(dof_label[iuknwn]);
+      filename += "." + tn::legacy_long_to_a( icontrol );
+      ofstream out( filename.c_str() );
       out.precision(TN_PRECISION);
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {
@@ -73,11 +72,9 @@ void print_unknowns( void )
       test = filter( print_filter_index.data(), length_print_filter_index,
         -NODE_DOF_CALCUL, inod, icalcul, CHECK_NUMBER );
       if ( test ) {
-        strcpy( filename, post_calcul_name_without_extension(icalcul) );
-        long_to_a( icontrol, str );
-        strcat( filename, "." );
-        strcat( filename, str );
-        ofstream out( filename );
+        filename = post_calcul_name_without_extension(icalcul);
+        filename += "." + tn::legacy_long_to_a( icontrol );
+        ofstream out( filename.c_str() );
         out.precision(TN_PRECISION);
         for ( inod=0; inod<=max_node; inod++ ) {
           if ( db_active_index( NODE_DOF_CALCUL, inod, VERSION_NORMAL ) ) {
@@ -106,7 +103,7 @@ void print_unknownsrhside( void )
   long int icontrol=0, ipuknwn=0, iuknwn=0, inod=0, max_node=0, ldum=0, idim=0, 
     test=0, length_print_filter_index=0, dof_label[MUKNWN];
   double *node_rhside=NULL, *coord=NULL;
-  char filename[MCHAR], str[MCHAR];
+  std::string filename;
 
   set_swit(-1,-1,"print_unknownsrhside");
 
@@ -124,12 +121,9 @@ void print_unknownsrhside( void )
     test = filter( print_filter_index.data(), length_print_filter_index,
       -NODE_RHSIDE, inod, iuknwn, CHECK_NUMBER );
     if ( test ) {
-      strcpy( filename, db_name(dof_label[iuknwn]) );
-      strcat( filename, "_rhside" );
-      long_to_a( icontrol, str );
-      strcat( filename, "." );
-      strcat( filename, str );
-      ofstream out( filename );
+      filename = db_name(dof_label[iuknwn]);
+      filename += "_rhside." + tn::legacy_long_to_a( icontrol );
+      ofstream out( filename.c_str() );
       out.precision(TN_PRECISION);
       for ( inod=0; inod<=max_node; inod++ ) {
         if ( db_active_index( NODE, inod, VERSION_NORMAL ) ) {

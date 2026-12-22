@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "tn_format.h"
 
 // History file name of the Professional 02-08-2026 (BACKLOG C90, owner
 // decision 2026-11-25): <prefix><record>[_<index>][_<item>].his, where
@@ -25,28 +26,27 @@
 // the number (-node 2 0 -> node_2_0.his). The index is left out for a
 // record without index (time_current.his) and the number for a record of
 // length 1 (element_group_1.his, node_2.his in 1D).
-static void print_history_filename( char filename[], const char prefix[],
+static std::string print_history_filename( const char prefix[],
   long int data_item_name, long int data_item_index, long int item )
 
 {
-  char str[MCHAR];
-
-  strcpy( filename, prefix );
-  strcat( filename, db_name(labs(data_item_name)) );
+  std::string filename = prefix;
+  filename += db_name(labs(data_item_name));
   if ( !db_no_index(data_item_name) ) {
-    strcat( filename, "_" );
-    strcat( filename, long_to_a(data_item_index,str) );
+    filename += "_";
+    filename += tn::legacy_long_to_a(data_item_index);
   }
   if ( item<0 ) {
-    strcat( filename, "_" );
-    strcat( filename, db_name(labs(item)) );
+    filename += "_";
+    filename += db_name(labs(item));
   }
   else if ( !( db_active_index(data_item_name,data_item_index,VERSION_NORMAL) &&
                db_len(data_item_name,data_item_index,VERSION_NORMAL)==1 ) ) {
-    strcat( filename, "_" );
-    strcat( filename, long_to_a(item,str) );
+    filename += "_";
+    filename += tn::legacy_long_to_a(item);
   }
-  strcat( filename, ".his" );
+  filename += ".his";
+  return filename;
 }
 
 // One history line "time value" in the Professional %.12e format.
@@ -67,7 +67,7 @@ void print_history( long int ival[], long int nval )
     number=0, len=0, icontrol=0, swit=0, ldum=0, *dof_label=NULL;
   double time_current=0., factor=1.;
   std::vector<double> ddat;
-  char str[MCHAR], filename[MCHAR];
+  std::string filename;
 
   swit = set_swit(-1,-1,"print_history");
   if ( swit ) pri( "In routine PRINT_HISTORY" );
@@ -107,7 +107,7 @@ void print_history( long int ival[], long int nval )
     else
       number = ival[iset*3+2];
 
-    print_history_filename( filename, "", data_item_name, data_item_index,
+    filename = print_history_filename( "", data_item_name, data_item_index,
       ival[iset*3+2] );
 
     if ( db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) ) {
@@ -118,7 +118,7 @@ void print_history( long int ival[], long int nval )
         len = (long int) idat.size();
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
-        print_history_line( filename, time_current,
+        print_history_line( filename.c_str(), time_current,
           (double)(long int)(factor*idat[number]) );
       }
       else {
@@ -126,7 +126,7 @@ void print_history( long int ival[], long int nval )
         len = (long int) ddat.size();
         if ( number<0 || number>len-1 )
           db_error( CONTROL_PRINT_HISTORY, icontrol );
-        print_history_line( filename, time_current, factor*ddat[number] );
+        print_history_line( filename.c_str(), time_current, factor*ddat[number] );
       }
     }
 
@@ -151,7 +151,7 @@ void print_history_smooth( long int ival[], long int nval )
     *dof_label=NULL;
   double time_current=0.;
   std::vector<double> ddat;
-  char str[MCHAR], filename[MCHAR];
+  std::string filename;
 
   // persistent buffers of the last values per history set
   static double* smooth_buf[DATA_ITEM_SIZE];
@@ -216,7 +216,7 @@ void print_history_smooth( long int ival[], long int nval )
     else
       number = ival[iset*3+2];
 
-    print_history_filename( filename, "smooth_", data_item_name,
+    filename = print_history_filename( "smooth_", data_item_name,
       data_item_index, ival[iset*3+2] );
 
     if ( !db_active_index( data_item_name, data_item_index, VERSION_NORMAL ) )
@@ -259,7 +259,7 @@ void print_history_smooth( long int ival[], long int nval )
     for ( long int k=0; k<nbuf; k++ ) sum += smooth_buf[iset][k];
     double avg = sum / ((double) nbuf);
 
-    print_history_line( filename, time_current, avg );
+    print_history_line( filename.c_str(), time_current, avg );
   }
 
   delete[] dof_label;
@@ -436,7 +436,6 @@ void print_dof( long int icontrol, long int task )
   long int idum[1], *dof_label=NULL, *dof_scal_vec_mat=NULL,
     *node_number_of_position=NULL;
   double coord[MDIM], *node_dof=NULL, *smooth_field=NULL;
-  char filename[MCHAR], str[MCHAR];
 
   swit = set_swit(-1,-1,"print_dof");
   if ( swit ) pri( "In routine PRINT_DOF" );
@@ -497,14 +496,12 @@ void print_dof( long int icontrol, long int task )
   }
   else
     seq = icontrol;
-  long_to_a( seq, str );
+  const std::string suffix = tn::legacy_long_to_a( seq );
 
   // write one file: the coordinates and the given value of every node
   auto write_file = [&]( const char *name, long int icoord, long int indx ) {
-    strcpy( filename, name );
-    strcat( filename, "." );
-    strcat( filename, str );
-    FILE *fp = fopen( filename, "w" );
+    const std::string filename = std::string(name) + "." + suffix;
+    FILE *fp = fopen( filename.c_str(), "w" );
     if ( fp==NULL ) return;
     for ( inod=0; inod<=max_node; inod++ ) {
       db_get( NODE, inod, coord, ldum, VERSION_PRINT );
@@ -529,10 +526,8 @@ void print_dof( long int icontrol, long int task )
 
   // (jdim, not idim: write_file loops over idim)
   for ( long int jdim=0; jdim<ndim; jdim++ ) {
-    char cname[MCHAR], dstr[MCHAR];
-    strcpy( cname, "coord_" );
-    strcat( cname, long_to_a(jdim,dstr) );
-    write_file( cname, jdim, -1 );
+    const std::string cname = "coord_" + tn::legacy_long_to_a(jdim);
+    write_file( cname.c_str(), jdim, -1 );
   }
 
   // one block per PRIMARY unknown (the print_vt.cc loop): the primary
