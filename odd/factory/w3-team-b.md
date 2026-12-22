@@ -87,3 +87,6 @@ odd/factory/w3-team-b.md
 - orchestrator 2026-12-22 commit 7a51d792: confirmed the README index entry is present (my earlier note came from a
   truncated diff stat). Full gate `w3-team-b-f1` queued on this commit.
   STATUS: queued for full gate
+
+- orchestrator 2026-12-22 commit 38f73c8a: full gate `w3-team-b-f1` PASS (build with suite and unit tests, audit 0, byte-identical on 2181 inputs). Merging into port/integration.
+  STATUS: done
