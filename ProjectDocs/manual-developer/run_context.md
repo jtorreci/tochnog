@@ -1,6 +1,8 @@
 # Run context shell (P3.1)
 
-`run_context.h` and `run_context.cc` provide `tn::RunContext`. It owns the database and [input state](input_state.md); other global state still remains, so this does **not** make a second calculation safe.
+`run_context.h` and `run_context.cc` provide `tn::RunContext`. It owns the database, [input state](input_state.md),
+serial/solver/print state and [worker state](worker_state.md); other global state still remains, so this does **not**
+make a second calculation safe.
 
 `tn::RunScope` installs a context in thread-local storage, restoring the previous
 pointer on destruction, including exception unwinding. `tn::current_run()`
@@ -21,14 +23,22 @@ thread's pointer under the pool mutex and each participating worker installs it
 for the callback, restoring its previous pointer before reporting completion.
 Nested worker dispatch already runs inline. `sysother.cc` scopes its serial
 callback; `syssgi.cc` passes the captured pointer through its fork callback.
-The current process-lifetime worker pool and all other global state remain;
-pool teardown and a supported repeated-run API are future P3 work. The scope must outlive all work dispatched from it.
+P3.5 moved the canonical pool into `WorkerState`: it is created on first
+dispatch, stopped and joined on normal or exceptional context destruction,
+and destroyed before the database/cache/sink members. A failed throw-mode
+dispatch also stops its pool and can create a fresh one on the next dispatch.
+Default CLI `std::exit` behavior is unchanged. A supported repeated-run API
+and the remaining global state are future P3 work. The scope must outlive all
+work dispatched from it.
 
 `tests/unit/run_context_test.cc` covers nesting, missing-context and guard
 rejection diagnostics and statuses, guard release, dispatch with one and four
 workers, context replacement, pool shrinking/reuse, and nested worker dispatch.
-The factory orchestrator runs the clean build and byte-identical gates; these
-tests alone do not prove output identity or reentrancy.
+`tests/unit/worker_state_test.cc` adds per-run defaults and independence,
+thread-exit evidence for pool join, generation-based cache invalidation,
+exceptional teardown and failure-then-success. The factory orchestrator runs
+the clean build and byte-identical gates; these tests alone do not prove
+output identity or reentrancy.
 
 ## Database and exit-handler lifetime
 
