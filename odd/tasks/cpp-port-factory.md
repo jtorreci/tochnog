@@ -218,3 +218,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   (a status other than SUCCESS fails the run) and `account_run.sh` books agy tokens at USD 0 (plan quota).
   Ping and accounting checked. Team A tester: `agy/gemini-4-carbon-high`. Not yet checked: the plan's terms for
   automated use.
+- L24 (2026-12-22) Providers added during wave 5: Gemini through the Antigravity CLI (`agy/<id>` roles, plan quota),
+  MiniMax M3 / M3.1-Flash through pi (coding-plan key now in the PCC master and synced to pi), NVIDIA Nemotron 3
+  Ultra / 3.5 Super VL / 3.5 Lightning through pi and opencode (free build.nvidia.com API: prototyping, research,
+  development and testing only; rate limits unpublished; third-party NVIDIA-hosted models answer 410 end of life).
+  Kimi at 32.7% of the 7-day quota mid wave 5 (about 0.2 points per million tokens). Owner, on spreading wave 6 roles
+  over these models: "pues venga, así probamos también cuál va mejor". Wave 6 assigns different model pairs per unit
+  and records per model: coder rounds to a passing tester verdict, tester findings later confirmed by a gate, gate
+  failures the tester missed, tokens and wall time.
