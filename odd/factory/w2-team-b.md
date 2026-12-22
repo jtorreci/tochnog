@@ -86,3 +86,7 @@ hypo.c (console output statements only)
   bridge default/redirect paths, and that `pri_test.cc` still captures via `cout.rdbuf()` (the sink reuses
   `cout`, so it is unchanged).
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): reviewed `9c9fe3a2` (sink is `std::cout` itself, stdio-synchronised;
+  redirection swaps its streambuf; C files use `tn_out_printf` through the same streambuf; printf format strings
+  unchanged). The launcher lost this run's accounting (L14); backfilled. Quick gate queued as `w2-team-b-q1`.
+  STATUS: queued for quick gate
