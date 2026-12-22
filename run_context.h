@@ -1,0 +1,34 @@
+#ifndef TN_RUN_CONTEXT_H
+#define TN_RUN_CONTEXT_H
+
+namespace tn {
+
+// P3.1 shell: the existing run globals have not moved here yet.
+struct RunContext {};
+
+// Installs a context only on this thread; nested scopes restore their caller.
+class RunScope {
+public:
+  explicit RunScope(RunContext &context) noexcept;
+  explicit RunScope(RunContext *context) noexcept;
+  ~RunScope();
+  RunScope(const RunScope &) = delete;
+  RunScope &operator=(const RunScope &) = delete;
+private:
+  RunContext *previous_;
+};
+
+RunContext *active_run() noexcept;
+RunContext &current_run();
+
+// One guard per top-level calculation, never one per worker or nested scope.
+class RunGuard {
+public:
+  RunGuard();
+  ~RunGuard();
+  RunGuard(const RunGuard &) = delete;
+  RunGuard &operator=(const RunGuard &) = delete;
+};
+
+} // namespace tn
+#endif

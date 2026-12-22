@@ -19,6 +19,7 @@
 
 #include "tochnog.h"
 #include "tn_error.h"
+#include "run_context.h"
 
 #include <array>
 #include <condition_variable>
@@ -43,6 +44,7 @@ struct pool_state {
   std::condition_variable done;
   std::array<std::thread, MTHREAD> threads;
   void (*routine)() = nullptr;
+  tn::RunContext *context = nullptr;
   long int size = 0;
   long int nrun = 0;
   long int remaining = 0;
@@ -69,10 +71,12 @@ void pool_worker(pool_state &state, long int id, unsigned long seen)
     seen = state.generation;
     if (id >= state.nrun) continue;
     const auto routine = state.routine;
+    auto *const context = state.context;
     lock.unlock();
 
     std::exception_ptr failure;
     try {
+      tn::RunScope scope(context);
       routine();
     }
     catch (...) {
@@ -189,6 +193,7 @@ void parallel_sys_routine( void (*routine)(void) )
     }
 
     state.routine = routine;
+    state.context = tn::active_run();
     state.nrun = nthread;
     state.remaining = nthread;
     ++state.generation;

@@ -53,3 +53,6 @@ odd/factory/w3-team-b.md
 - WB5: developer page and README index present.
 
 ## Log
+
+- coder 2026-12-22 15:56 commit 4744adbc: Inspected the P3 plan and dispatch paths. Implementation and unit coverage remain; estimate 45 minutes. Existing error-path unit tests dispatch without a context, so worker propagation must preserve that legacy case. No gate report is named.
+  STATUS: in progress

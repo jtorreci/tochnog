@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 
 long int inext=0;
 
@@ -58,6 +59,7 @@ void parallel_sys_routine( void (*routine)(void) )
   inext = -1;
 
   parallel_active = 1;
+  tn::RunScope scope(tn::active_run());
   routine();
   parallel_active = 0;
 }

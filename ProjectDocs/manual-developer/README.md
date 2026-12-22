@@ -790,3 +790,4 @@ page lists its own in "Differences with the Professional version".
 
 - [source_layout](source_layout.md) — vendored SuperLU headers under `third_party/superlu/`, the `tn_time.h` rename, and the `tochnog.h` numeric constants converted to `constexpr` (P1).
 - [output_sink](output_sink.md) — `tn_output.h`/`tn_output.cc` console sink: `pri()`, every `cout` and the C `printf` sites write through `tn::out()` / `tn_out_printf`, redirectable by an embedding host; file output stays direct (P6).
+- [run_context](run_context.md) — P3.1 run context, serialized entry and worker propagation.
