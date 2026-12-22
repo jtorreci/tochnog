@@ -1,20 +1,19 @@
-Decisiones y criterios futuros
+Decisions and future criteria
 
-Memoria
-- Mantener wrappers get_new_* con validaciones y delete[] explícitos. Evitar mezclar malloc/free con new/delete.
-- Mantener db_close() en rutas nominales. En errores, conservar salida inmediata; habilitar cierre opcional bajo DEBUG para herramientas.
+Memory
+- Keep get_new_* wrappers with validations and explicit delete[]. Avoid mixing malloc/free with new/delete.
+- Keep db_close() on nominal paths. On errors, preserve immediate exit; enable optional cleanup under DEBUG for tools.
 
-Cadenas
-- Estandarizar uso de snprintf/strncat con límites MCHAR-1; prohibir strcpy/strcat en nuevas contribuciones.
-- Verificar tamaño requerido antes de concatenar; fallar con mensaje claro si excede.
+Strings
+- Standardize use of snprintf/strncat with MCHAR-1 limits; prohibit strcpy/strcat in new contributions.
+- Verify the required size before concatenating; fail with a clear message if it exceeds the limit.
 
-Paralelismo
-- No asignar memoria ni modificar metadatos de DB durante parallel_active; usar buffers locales por hilo. Toda escritura compartida protegida por mutex.
+Parallelism
+- Do not allocate memory or modify DB metadata during parallel_active; use per-thread local buffers. Protect every shared write with a mutex.
 
-Build/Calidad
-- Objetivos con sanitizers y warnings estrictos obligatorios en CI. Permitir desactivar via flags cuando dependencias de terceros no soportan.
-- Implementado 2026-09-06: make audit/asan/ubsan + workflow CI (ver QUALITY-CI.md). Terceros entran precompilados (no requieren exclusión de sanitize); escape: apuntar SUPERLU_A a una lib sin sanitize.
+Build/Quality
+- Targets with sanitizers and strict warnings mandatory in CI. Allow disabling them via flags when third-party dependencies do not support them.
+- Implemented 2026-09-06: make audit/asan/ubsan + CI workflow (see QUALITY-CI.md). Third-party libraries are precompiled (they do not require sanitize exclusion); escape hatch: point SUPERLU_A to a library without sanitize.
 
-Registro
-- Mantener informes de auditoría bajo ProjectDocs/ con fecha y alcance.
-
+Records
+- Keep audit reports under ProjectDocs/ with their date and scope.

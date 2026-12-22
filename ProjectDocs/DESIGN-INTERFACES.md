@@ -1,61 +1,61 @@
-# Carril A — Elementos de interfaz (diseño técnico)
+# Track A — Interface elements (technical design)
 
-Fecha: 2026-08-13. Estado: DISEÑO (fase 1 pendiente de implementar).
+Date: 2026-08-13. Status: DESIGN (phase 1 pending implementation).
 
-## Objetivo
+## Objective
 
-Implementar la familia de elementos de interfaz de Tochnog Professional:
-elementos que modelan juntas/discontinuidades entre bloques de material
-(p.ej. entre un pilote y el suelo). La familia cubre el elemento en sí,
-su ley constitutiva (`group_interface_*`), la conversión automática
-(`control_mesh_convert`), y el post-proceso
+Implement the Tochnog Professional interface-element family:
+elements that model joints/discontinuities between blocks of material
+(e.g. between a pile and the soil). The family covers the element itself,
+its constitutive law (`group_interface_*`), automatic conversion
+(`control_mesh_convert`), and post-processing
 (`control_print_interface_stress*`).
 
-## Modelo físico
+## Physical model
 
-En un elemento de interfaz las **deformaciones son diferencias de
-desplazamiento entre los dos lados opuestos** del elemento (no gradientes
-de campo). Con coordenadas locales (n, t1, t2):
+In an interface element the **strains are displacement
+differences between the two opposite sides** of the element (not field
+gradients). With local coordinates (n, t1, t2):
 
-- `strain_normal = (u_n^side2 - u_n^side1) / h` (o simplemente la
-  diferencia de desplazamiento normal si h = 1).
+- `strain_normal = (u_n^side2 - u_n^side1) / h` (or simply the
+  normal displacement difference if h = 1).
 - `strain_shear1 = (u_t1^side2 - u_t1^side1) / h`.
 - `strain_shear2 = (u_t2^side2 - u_t2^side1) / h` (3D).
 
-El elemento `-bar2` (2 nodos) es el "lado 1"; al convertir a `-quad4`
-(4 nodos), los nodos 3-4 forman el "lado 2". La conversión añade nodos y
-los conecta a los elementos isoparamétricos vecinos.
+The `-bar2` element (2 nodes) is "lado 1"; when converted to `-quad4`
+(4 nodes), nodes 3-4 form "lado 2". The conversion adds nodes and
+connects them to the neighboring isoparametric elements.
 
-## Fases de implementación
+## Implementation phases
 
-### Fase 1 — Elemento de interfaz + rigidez elástica (kn, kt)
+### Phase 1 — Interface element + elastic stiffness (kn, kt)
 
-- Nuevo tipo de elemento tratado en `elem.cc`: cuando el grupo tiene
-  `group_interface -yes`, el elemento se procesa con la ley de interfaz.
+- New element type handled in `elem.cc`: when the group has
+  `group_interface -yes`, the element is processed with the interface law.
 - `group_interface_materi_elasti_stiffness kn kt,first kt,second`:
   - `stress_normal = kn * strain_normal`
   - `stress_shear1 = kt,first * shear_gamma1` (shear_gamma = 2*strain)
   - `stress_shear2 = kt,second * shear_gamma2`
-- La matriz del elemento y el rhs se ensamblan con estas tensiones.
-- Elementos 2D soportados primero: `-quad4` (de bar2) y `-quad6`
-  (de bar3/quad8/quad9).
+- The element matrix and rhs are assembled with these stresses.
+- 2D elements supported first: `-quad4` (from bar2) and `-quad6`
+  (from bar3/quad8/quad9).
 
-### Fase 2 — Conversión automática
+### Phase 2 — Automatic conversion
 
 - `control_mesh_convert index switch`: bar2→quad4, bar3→quad6, tria3→
-  prism6, quad4→hex8, etc. cuando el grupo es interfaz.
-- `control_mesh_convert_element_group`: ayuda a conectar los lados
-  correctos (grupos a un lado de la interfaz).
+  prism6, quad4→hex8, etc. when the group is an interface.
+- `control_mesh_convert_element_group`: helps connect the correct
+  sides (groups on one side of the interface).
 - `control_mesh_generate_interface_geometry`.
 
-### Fase 3 — Ley constitutiva completa de interfaz
+### Phase 3 — Complete interface constitutive law
 
-- `group_interface_materi_elasti_stiffness` (rigideces kn/kt).
+- `group_interface_materi_elasti_stiffness` (kn/kt stiffnesses).
 - `group_interface_materi_plasti_mohr_coul_direct phi c phi_flow`:
-  max fricción = c + Fn*tan(phi).
+  maximum friction = c + Fn*tan(phi).
 - `group_interface_materi_plasti_tension_direct tension_limit`.
-- `group_interface_gap gap` (espacio inicial; cerrar solo si la
-  deformación normal < gap).
+- `group_interface_gap gap` (initial gap; close only if the
+  normal strain < gap).
 - `group_interface_materi_residual_stiffness factor`.
 - `group_interface_materi_memory -updated_linear | -total_linear`.
 - `group_interface_condif_conductivity k`.
@@ -64,244 +64,240 @@ los conecta a los elementos isoparamétricos vecinos.
 - `group_interface_materi_expansion_normal`.
 - `group_interface_tangential_reference_point`.
 
-### Fase 4 — Post-proceso
+### Phase 4 — Post-processing
 
-- `control_print_interface_stress*`: tensiones de interfaz.
+- `control_print_interface_stress*`: interface stresses.
 - `control_reset_interface*`, `control_reset_interface_strain`.
 
-## Consideraciones de validación
+## Validation considerations
 
-- **Sin tests de referencia**: la suite sfnet no tiene tests de interfaz
-  (solo contac*, que es contact spring). No hay ejemplo numérico completo
-  en el manual (el ejemplo bar2→hex8 está incompleto con "...").
-- **Validación propuesta**: construir un test propio 2D con un quad4 de
-  interfaz entre dos bloques, con `group_interface -yes` + `_elasti_
-  stiffness`, y verificar que (a) con kn alta la interfaz transmite el
-  desplazamiento (como si fuera continua), (b) con kn baja hay salto de
-  desplazamiento, (c) las tensiones siguen stress=kn*strain.
-- Verificar contra el comportamiento del mismo modelo SIN interfaz
-  (bloques conectados) para el límite kn→∞.
+- **No reference tests**: the sfnet suite has no interface tests
+  (only contac*, which are contact springs). There is no complete numerical
+  example in the manual (the bar2→hex8 example is incomplete with "...").
+- **Proposed validation**: build a dedicated 2D test with a quad4
+  interface between two blocks, with `group_interface -yes` + `_elasti_
+  stiffness`, and verify that (a) with high kn the interface transmits
+  displacement (as if it were continuous), (b) with low kn there is a
+  displacement jump, (c) the stresses follow stress=kn*strain.
+- Verify against the behavior of the same model WITHOUT an interface
+  (connected blocks) for the kn→∞ limit.
 
-## Dependencias y decisiones
+## Dependencies and decisions
 
-- El elemento de interfaz se integra en `elem.cc` (núcleo del solver),
-  no como módulo aparte — es donde se ensambla la rigidez.
-- Requiere entender cómo `elem()` construye `element_lhside` /
-  `element_matrix` para isoparamétricos y duplicar el patrón para la
-  ley de interfaz.
-- `group_interface` es un keyword nuevo (data_class GROUP, tipo INTEGER).
+- The interface element is integrated into `elem.cc` (the solver core),
+  not as a separate module — that is where stiffness is assembled.
+- It requires understanding how `elem()` constructs `element_lhside` /
+  `element_matrix` for isoparametric elements and duplicating the pattern
+  for the interface law.
+- `group_interface` is a new keyword (data_class GROUP, type INTEGER).
 
-## Estrategia numérica de no-interpenetración (decidida 2026-08-13)
+## Numerical non-interpenetration strategy (decided 2026-08-13)
 
-**Opción elegida: penalización implícita + iteraciones** (patrón de
-tochnog, validado en la Fase 1).
+**Chosen option: implicit penalty + iterations** (Tochnog
+pattern, validated in Phase 1).
 
-- La interfaz elástica usa `kn`/`kt` como penalización. Con `kn` alta los
-  lados quedan acoplados (límite = bloques soldados); con `kn` baja
-  deslizan.
-- El solver resuelve **implícito** (Newton) con
-  `control_timestep_iterations`: la interpenetración se corrige
-  iterativamente dentro del paso, no por subpasos.
-- En la Fase 3 (unilateralidad: `group_interface_gap`,
-  `_tension_direct`, `_mohr_coul_direct`), la rigidez se **actualiza
-  dentro de las iteraciones**: si la interfaz se abre (tracción o
-  deformación normal > gap), `kn` → rigidez residual
-  (`_residual_stiffness`); si se cierra, `kn` se reactiva. Es el mismo
-  patrón que `group_contactspring` en conspr.cc.
-- **No se usa** line-search ni arc-length: el Newton implícito maneja la
-  no-linealidad de la transición cerrado/abierto. Line-search se
-  reconsideraría solo si la convergencia falla en la Fase 3.
+- The elastic interface uses `kn`/`kt` as penalties. With high `kn` the
+  sides are coupled (limit = welded blocks); with low `kn` they slide.
+- The solver solves **implicitly** (Newton) with
+  `control_timestep_iterations`: interpenetration is corrected
+  iteratively within the step, not by substeps.
+- In Phase 3 (unilaterality: `group_interface_gap`,
+  `_tension_direct`, `_mohr_coul_direct`), stiffness is **updated
+  within the iterations**: if the interface opens (tension or
+  normal strain > gap), `kn` → residual stiffness
+  (`_residual_stiffness`); if it closes, `kn` is reactivated. This is the
+  same pattern as `group_contactspring` in conspr.cc.
+- **Neither** line-search **nor** arc-length **is used**: implicit Newton handles the
+  closed/open transition nonlinearity. Line-search would be reconsidered
+  only if convergence fails in Phase 3.
 
-### Validación de la Fase 1 (2026-08-13)
+### Phase 1 validation (2026-08-13)
 
-Test de 2 bloques (`iface2.dat`): bloque izquierdo fijo, derecho empujado,
-conectados por la interfaz.
+Two-block test (`iface2.dat`): left block fixed, right block pushed,
+connected by the interface.
 
-| kn | velix(nodo6) | Comportamiento |
+| kn | velix(node6) | Behavior |
 |----|-------------|----------------|
-| 100 | 0.044 | acopla parcialmente |
-| 1000 | 0.0018 | casi soldado |
-| 1e6 | -0.0032 | ≈ soldado |
-| 0.001 | ≈1.0 | deslizamiento libre |
-| (sin interfaz) | -0.0066 | referencia soldado |
+| 100 | 0.044 | partially coupled |
+| 1000 | 0.0018 | nearly welded |
+| 1e6 | -0.0032 | ≈ welded |
+| 0.001 | ≈1.0 | free sliding |
+| (without interface) | -0.0066 | welded reference |
 
-Límites correctos: kn→∞ → soldado, kn→0 → libre. La fuerza nodal usa
-`-sign*stress*dir` (principio de trabajos virtuales); el signo invertido
-hacía que la interfaz empujara en vez de resistir.
+Correct limits: kn→∞ → welded, kn→0 → free. The nodal force uses
+`-sign*stress*dir` (virtual-work principle); the inverted sign
+made the interface push instead of resist.
 
-## Fase 2 — Conversión automática (diseño 2026-08-13)
+## Phase 2 — Automatic conversion (design 2026-08-13)
 
-### Objetivo
+### Objective
 
-`control_mesh_convert` convierte automáticamente los elementos de interfaz
-de baja dimensión a su equivalente isoparamétrico, creando los nodos del
-lado opuesto de la interfaz. Caso principal 2D: `-bar2` → `-quad4`.
+`control_mesh_convert` automatically converts low-dimensional interface
+elements to their isoparametric equivalent, creating the nodes on the
+opposite side of the interface. Main 2D case: `-bar2` → `-quad4`.
 
-### Flujo de uso (del manual de Professional)
+### Usage flow (from the Professional manual)
 
 ```
 element 1 -bar2 101 102
 element_group 1 10
 group_interface 10 -yes
 control_mesh_convert 110 -yes
-control_mesh_convert_element_group 110 0 1   (grupos a un lado de la interfaz)
+control_mesh_convert_element_group 110 0 1   (groups on one side of the interface)
 ```
 
-El usuario genera con GID una malla con elementos `-bar2` en la interfaz
-(entre pile y soil), y `control_mesh_convert` crea los nodos duplicados y
-reconecta los vecinos.
+The user generates a mesh with `-bar2` elements at the interface
+with GiD (between pile and soil), and `control_mesh_convert` creates the
+duplicate nodes and reconnects the neighbors.
 
-### Algoritmo (caso 2D bar2 → quad4)
+### Algorithm (2D bar2 → quad4 case)
 
-Para cada elemento `-bar2` cuyo grupo tiene `group_interface -yes`:
+For each `-bar2` element whose group has `group_interface -yes`:
 
-1. **Leer el bar2**: nodos {a, b} — forman el lado 1 de la interfaz.
-2. **Calcular la normal** de la interfaz: perpendicular a la línea a-b,
-   en el plano de la malla (2D).
-3. **Crear 2 nodos nuevos** {a', b'} = copias de {a, b} desplazadas en la
-   normal (dirección hacia el otro lado). Copiar NODE, NODE_START_REFINED,
-   NODE_DOF, NODE_DOF_START_REFINED (patrón generate.cc:340-390).
-4. **Reescribir el elemento** como `-quad4` con nodos {a, b, a', b'}.
-5. **Reconectar los vecinos**: para cada elemento vecino que comparte los
-   nodos {a, b}:
-   - Si el vecino está en un grupo de `control_mesh_convert_element_group`
-     (un lado de la interfaz): se queda con {a, b}.
-   - Si el vecino está en el OTRO lado: reemplazar {a, b} por {a', b'} en
-     su conectividad.
-6. **Reconstruir la malla**: `mesh_has_changed(VERSION_NORMAL)` para
-   actualizar NODE_NODE/NODE_ELEMENT.
+1. **Read the bar2**: nodes {a, b} — they form side 1 of the interface.
+2. **Calculate the interface normal**: perpendicular to line a-b,
+   in the mesh plane (2D).
+3. **Create 2 new nodes** {a', b'} = copies of {a, b} displaced along the
+   normal (direction toward the other side). Copy NODE, NODE_START_REFINED,
+   NODE_DOF, NODE_DOF_START_REFINED (generate.cc:340-390 pattern).
+4. **Rewrite the element** as `-quad4` with nodes {a, b, a', b'}.
+5. **Reconnect the neighbors**: for each neighboring element sharing
+   nodes {a, b}:
+   - If the neighbor is in a `control_mesh_convert_element_group` group
+     (one side of the interface): it keeps {a, b}.
+   - If the neighbor is on the OTHER side: replace {a, b} with {a', b'} in
+     its connectivity.
+6. **Rebuild the mesh**: `mesh_has_changed(VERSION_NORMAL)` to
+   update NODE_NODE/NODE_ELEMENT.
 
-### Identificación de lados
+### Side identification
 
-- `control_mesh_convert_element_group index g0 g1 ...` define los grupos a
-  UN lado de la interfaz. Los vecinos en esos grupos usan los nodos
-  originales; los demás vecinos (que comparten el lado) usan los nuevos.
-- La normal apunta desde el lado especificado hacia el otro.
+- `control_mesh_convert_element_group index g0 g1 ...` defines the groups on
+  ONE side of the interface. Neighbors in those groups use the original
+  nodes; the other neighbors (which share the side) use the new ones.
+- The normal points from the specified side toward the other one.
 
-### Condiciones de validez (del manual)
+### Validity conditions (from the manual)
 
-- Cada interfaz debe tener vecinos isoparamétricos que compartan un lado
-  completo.
-- Las superficies con interfaces no deben intersectarse.
+- Each interface must have isoparametric neighbors sharing a complete side.
+- Surfaces with interfaces must not intersect.
 
-### Invocación en top.cc
+### Invocation in top.cc
 
-La conversión se inserta en `mesh_changed()` (o tras `generate_spring`),
-igual que las otras generaciones: comprobar `CONTROL_MESH_CONVERT` activo
-y llamar a `interface_convert()`.
+The conversion is inserted into `mesh_changed()` (or after `generate_spring`),
+like the other generation operations: check that `CONTROL_MESH_CONVERT` is
+active and call `interface_convert()`.
 
-### Casos 3D (futuro)
+### 3D cases (future)
 
-- `-tria3` → `-prism6`, `-quad4` → `-hex8` (3D), etc. Siguen el mismo
-  patrón con más nodos nuevos.
+- `-tria3` → `-prism6`, `-quad4` → `-hex8` (3D), etc. They follow the same
+  pattern with more new nodes.
 
-### Riesgos
+### Risks
 
-- La reconexión de vecinos es la parte delicada: identificar correctamente
-  qué vecinos están a cada lado sin doble-conectar.
-- Añadir nodos cambia la numeración; requiere renumbering consistente.
-- Los dofs de los nodos nuevos deben inicializarse (copiar del original).
+- Neighbor reconnection is the delicate part: correctly identify which
+  neighbors are on each side without double-connecting.
+- Adding nodes changes numbering; it requires consistent renumbering.
+- The new nodes' dofs must be initialized (copied from the original).
 
-## Riesgos
+## Risks
 
-- `elem.cc` es complejo (1007 líneas) y toca el ensamblaje global; un
-  error en la interfaz puede corromper la solución de TODOS los elementos.
-- La conversión (`control_mesh_convert`) implica re-mallado (añadir
-  nodos) — infraestructura de renumbering sensible.
+- `elem.cc` is complex (1007 lines) and touches global assembly; an
+  interface error can corrupt the solution of ALL elements.
+- Conversion (`control_mesh_convert`) involves remeshing (adding
+  nodes) — sensitive renumbering infrastructure.
 
-## Análisis del codebase (2026-08-13) — cómo encaja la interfaz
+## Code-base analysis (2026-08-13) — how the interface fits
 
-### Estructura del ensamblaje
+### Assembly structure
 
-`elem()` (elem.cc, 1007 líneas) procesa cada elemento:
-1. Lee `new_dof`/`old_dof` (nuknwn valores por nodo) y construye
+`elem()` (elem.cc, 1007 lines) processes each element:
+1. It reads `new_dof`/`old_dof` (nuknwn values per node) and constructs
    `coord`/`new_coord`.
-2. Para elementos discretos (spring/truss/beam) llama a funciones
-   dedicadas: `spring()`, `truss()`, `beam_3d()` (mismo patrón).
-3. Para isoparamétricos: `pol()` calcula funciones de forma `h`,
-   gradientes `old_d`/`new_d`, volumen; luego por cada punto de
-   integración llama a `general()` (general.cc) que calcula tensiones
-   vía `materi_*` y ensambla `element_lhside`/`element_rhside`/
+2. For discrete elements (spring/truss/beam) it calls dedicated
+   functions: `spring()`, `truss()`, `beam_3d()` (same pattern).
+3. For isoparametric elements: `pol()` calculates shape functions `h`,
+   `old_d`/`new_d` gradients and volume; then for each integration
+   point it calls `general()` (general.cc), which calculates stresses
+   via `materi_*` and assembles `element_lhside`/`element_rhside`/
    `element_matrix`.
 
-### Patrón de referencia: `spring()` (spring.cc)
+### Reference pattern: `spring()` (spring.cc)
 
-La interfaz es un **spring2 generalizado**: su deformación es la
-diferencia de desplazamiento entre los 2 lados. `spring()` muestra el
-patrón exacto:
+The interface is a **generalized spring2**: its strain is the
+displacement difference between the 2 sides. `spring()` shows the
+exact pattern:
 
-- Firma: `spring(element, name, element_group, coord, old_dof, new_dof,
+- Signature: `spring(element, name, element_group, coord, old_dof, new_dof,
   element_lhside, element_matrix, element_rhside)`.
-- Lee `GROUP_SPRING_STIFFNESS` del grupo; calcula la longitud
-  incremental; ensambla fuerzas y matriz con `fac=±1` por nodo.
-- Escribe `ELEMENT_SPRING_FORCE` (history) con `PUT` en VERSION_NEW.
+- It reads `GROUP_SPRING_STIFFNESS` from the group; calculates the incremental
+  length; assembles forces and matrix with `fac=±1` per node.
+- It writes `ELEMENT_SPRING_FORCE` (history) with `PUT` in VERSION_NEW.
 
-### Estrategia de implementación de la Fase 1
+### Phase 1 implementation strategy
 
-1. **Nuevo archivo `interface.cc`** con `interface_element(element, name,
+1. **New file `interface.cc`** with `interface_element(element, name,
    element_group, coord, old_dof, new_dof, element_lhside, element_matrix,
-   element_rhside)` — copia el patrón de `spring()`.
+   element_rhside)` — copy the `spring()` pattern.
 
-2. **Geometría de la interfaz (2D, cuadrilátero)**: el elemento tiene 4
-   nodos (2 por lado, convertidos de bar2). Lados: nodos {0,1} = lado 1,
-   nodos {2,3} = lado 2.
-   - Vector normal `n` (perpendicular a la línea media).
-   - Vector tangencial `t` (a lo largo de la interfaz).
-   - Diferencia de desplazamiento: `du = u^lado2 - u^lado1` por nodo.
+2. **Interface geometry (2D, quadrilateral)**: the element has 4
+   nodes (2 per side, converted from bar2). Sides: nodes {0,1} = side 1,
+   nodes {2,3} = side 2.
+   - Normal vector `n` (perpendicular to the mean line).
+   - Tangential vector `t` (along the interface).
+   - Displacement difference: `du = u^lado2 - u^lado1` per node.
 
-3. **Deformaciones** (por punto de integración, usando `h` de `pol()`):
-   - `strain_normal = (du · n) / h` (h = espesor, o 1 si h se absorbe en
+3. **Strains** (per integration point, using `h` from `pol()`):
+   - `strain_normal = (du · n) / h` (h = thickness, or 1 if h is absorbed into
      kn).
    - `strain_shear = (du · t) / h`.
 
-4. **Tensiones** (elástico, `GROUP_INTERFACE_MATERI_ELASTI_STIFFNESS`):
+4. **Stresses** (elastic, `GROUP_INTERFACE_MATERI_ELASTI_STIFFNESS`):
    - `stress_normal = kn * strain_normal`.
    - `stress_shear = kt * 2 * strain_shear` (shear gamma = 2*strain).
-   - Aplicar tensión de tracción solo si la interfaz está cerrada
-     (`group_interface_gap`), con rigidez residual (`_residual_stiffness`)
-     si está abierta (fase 3).
+   - Apply tensile stress only if the interface is closed
+     (`group_interface_gap`), with residual stiffness (`_residual_stiffness`)
+     if it is open (phase 3).
 
-5. **Ensamblaje**: para cada nodo, `element_rhside[i] -= stress *
-   du/ddoflow` y la matriz con la derivada (kn*dtime en el patrón de
-   spring). La matriz es `[K -K; -K K]` en las DOF de desplazamiento
-   (vel_indx para velocity_integrated, o dis_indx).
+5. **Assembly**: for each node, `element_rhside[i] -= stress *
+   du/ddoflow` and the matrix with the derivative (kn*dtime in the
+   spring pattern). The matrix is `[K -K; -K K]` on the displacement
+   DOFs (vel_indx for velocity_integrated, or dis_indx).
 
-6. **Conexión en elem.cc**: en `elem()`, antes del procesamiento
-   isoparamétrico estándar, si `GROUP_INTERFACE` del grupo es `-YES`,
-   llamar a `interface_element()` y saltar el resto (igual que
-   spring/truss).
+6. **Connection in elem.cc**: in `elem()`, before standard isoparametric
+   processing, if the group's `GROUP_INTERFACE` is `-YES`,
+   call `interface_element()` and skip the rest (like spring/truss).
 
-### Enums y keywords de la Fase 1
+### Phase 1 enums and keywords
 
-- Enums nuevos: `GROUP_INTERFACE`, `GROUP_INTERFACE_MATERI_ELASTI_STIFFNESS`
-  (en la familia GROUP_*).
+- New enums: `GROUP_INTERFACE`, `GROUP_INTERFACE_MATERI_ELASTI_STIFFNESS`
+  (in the GROUP_* family).
 - Keywords: `group_interface index switch`, `group_interface_materi_elasti_
   stiffness index kn kt,first kt,second` (data_class GROUP, DOUBLE).
-- El elemento convertido (quad4 de interfaz) es un `-quad4` normal con el
-  flag de grupo; no necesita un nuevo tipo de elemento.
+- The converted element (interface quad4) is a normal `-quad4` with the
+  group flag; it does not need a new element type.
 
-### Siguientes pasos de diseño pendientes
+### Pending design steps
 
-- **Representación en pol()**: el quad4 de interfaz (de bar2) tiene 4
-  nodos pero su deformación es la diferencia entre 2 lados. Opciones:
-  (a) usar `pol()` con `-QUAD4` y en `interface_element()` ignorar los
-  gradientes, usando solo `h` y las coordenadas de los 4 nodos para
-  calcular la normal media y las diferencias de desplazamiento por lado;
-  (b) tratar la interfaz como un `-BAR2` "engrosado". La opción (a) es
-  más limpia porque reutiliza las funciones de forma de pol y la
-  integración.
-- **Dof de deformación**: usar `vel_indx` (velocity_integrated) o
-  `dis_indx` (displacement), como spring.cc (veli si velocity_integrated,
-  dis si displacement).
-- **Matriz de rigidez**: `[K -K; -K K]` bloqueada en las DOF de
-  desplazamiento de los 2 lados, con K = kn (normal) y kt (tangencial)
-  proyectadas sobre la normal/tangente.
-- **Test de validación** (diseñar antes de codificar):
-  - Modelo: 2 bloques (quad4) conectados por una interfaz (quad4 de
-    interfaz entre ellos), cargado.
-  - Verificación 1 (kn alta, kt alta): el comportamiento tiende al de los
-    bloques conectados directamente (sin interfaz) — continua.
-  - Verificación 2 (kn baja): salto de desplazamiento normal entre lados.
-  - Verificación 3 (kt baja): deslizamiento tangencial.
-  - Verificación 4: stress_normal = kn * strain_normal numéricamente.
-  - Este test propio es la única validación (no hay referencia sfnet).
+- **Representation in pol()**: the interface quad4 (from bar2) has 4
+  nodes but its strain is the difference between 2 sides. Options:
+  (a) use `pol()` with `-QUAD4` and in `interface_element()` ignore the
+  gradients, using only `h` and the coordinates of the 4 nodes to
+  calculate the mean normal and the displacement differences per side;
+  (b) treat the interface as a "thickened" `-BAR2`. Option (a) is
+  cleaner because it reuses pol's shape functions and integration.
+- **Strain dof**: use `vel_indx` (velocity_integrated) or
+  `dis_indx` (displacement), as in spring.cc (veli if velocity_integrated,
+  dis if displacement).
+- **Stiffness matrix**: `[K -K; -K K]` blocked on the displacement
+  DOFs of the 2 sides, with K = kn (normal) and kt (tangential)
+  projected onto the normal/tangent.
+- **Validation test** (design before coding):
+  - Model: 2 blocks (quad4) connected by an interface (interface quad4
+    between them), loaded.
+  - Verification 1 (high kn, high kt): behavior tends toward directly
+    connected blocks (without an interface) — continuous.
+  - Verification 2 (low kn): normal displacement jump between sides.
+  - Verification 3 (low kt): tangential sliding.
+  - Verification 4: stress_normal = kn * strain_normal numerically.
+  - This dedicated test is the only validation (there is no sfnet reference).
