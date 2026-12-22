@@ -143,3 +143,8 @@ odd/factory/w4-team-b.md
   team A installs the RunScope in those tests. Order: A full gate and merge first, then `port/integration` is merged
   into this branch and its full gate runs on that merge.
   STATUS: waiting for team A merge
+
+- orchestrator 2026-12-22: merged `port/integration` (team A, aa70dc0e) into this branch; the only conflict was
+  `run_context.h`, resolved by keeping the database and input members first and this unit's member after them.
+  Full gate `w4-team-b-f1` queued on this merge.
+  STATUS: handed to orchestrator (full gate)
