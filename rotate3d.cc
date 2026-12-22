@@ -57,7 +57,7 @@
 void rotate3d_program_put( const char *argv0 )
 
 {
-  char *rotate3d_program = tn::current_run().solver.rotate.rotate3d_program;
+  auto &rotate3d_program = tn::current_run().solver.rotate.rotate3d_program;
   long int n = -1;
 #ifndef _WIN32
   n = (long int) readlink( "/proc/self/exe", rotate3d_program,
