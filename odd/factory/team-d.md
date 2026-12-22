@@ -59,3 +59,11 @@ odd/factory/team-d.md
   instead). Round 5: translate SEGUIMIENTO-CONVERGENCIA.md, source-check frontend_feasibility.md, then write the
   final coder entry listing every top-level document as translated / kept / excluded.
   STATUS: handed to coder (round 5)
+- coder 2026-12-22 13:08 commit (this entry): round 5 inventory and source check started. The only pending
+  translation is SEGUIMIENTO-CONVERGENCIA.md (3292 lines, about 856 KB), including Spanish throughout the
+  historical tables; the original is preserved in the team scratch area for mechanical number/path/hash/quote
+  comparisons. Current upstream sources confirm ElmerStudio's public but unfrozen Python API, fixed four-backend
+  registry, GPL-2.0-or-later licence and Python/PySide6/VTK/Gmsh stack. Remaining: translate and validate that
+  document in bounded chunks, finish checking the other front ends, run UTF-8/link/inventory checks and commit the
+  final coder entry. No gate report is named in this Log; no gate was run under the protocol override.
+  STATUS: done (round 5 progress; translation and source check continue in later entries)
