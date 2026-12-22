@@ -34,7 +34,8 @@ PROTOCOL OVERRIDE (newer than RULES.md): never run scripts/factory/gate.sh yours
 gates outside the agents and writes each report path into the team Log; read the latest report named there. \
 Coder: implement, commit, log. Tester: review and add tests, base your verdict on the latest gate report in the Log \
 (if the Log names none, say so). Builder: diagnose the failed gate report named in the Log down to file and line. \
-Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
+Your run is cut after 15 minutes (PCC runtime timeout): commit early and after each finished piece, and write your \
+log entry before the end. Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
 
 # All roles run on pi (PROFILE-TOCHNOG-FACTORY-PI2). The MiniMax coding plan
 # that served the C tester and D coder through opencode ran out of quota
