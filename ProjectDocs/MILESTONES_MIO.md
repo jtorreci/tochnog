@@ -5,9 +5,9 @@ This document tracks the modernization of the Tochnog GNU code base. It has two 
 - **Part 1, backwards:** the eleven milestones recorded in November 2025, re-audited against the code on
   2026-12-22 (master `fe896c43`). The original text marked all of them COMPLETED. Most of that work added
   standalone headers that no compiled code used, so the status below is what the code actually does.
-- **Part 2, forwards:** the milestones planned from here, in order: cleanup, refactoring for embedding and
-  maintainability, documentation, public repository, contact with the original developers, Python interface
-  and a graphical front end.
+- **Part 2, forwards:** the plan decided on 2026-12-22: freeze the C code base after convergence, then port it
+  to modern procedural C++, followed by documentation, public repository, contact with the original developers,
+  Python interface and a graphical front end.
 
 ## Rule for every milestone
 
@@ -74,62 +74,95 @@ tables as an X-macro; they run once per run, so there was no gain.
 The result is C code with a typed C++ access layer and modern buffer handling. It is not an object-oriented
 rewrite. Global state, `exit()` on error, plain enums and pthread remain.
 
-## Part 2: milestones from here
+## Part 2: plan from here (decided 2026-12-22)
 
-Order agreed on 2026-12-22. The design of the Python interface goes before the refactoring, because the
-interface decides which refactorings pay off. Without it, refactoring would be cosmetic.
+### Decisions
 
-### M12. Remove the remaining unused scaffolding (small)
+- **Two code lines.** The C code base as it stands after the convergence work is frozen and published as an
+  option. The C++ port is derived from it and becomes the main line.
+- **Frozen C line.** It takes bug fixes only. It is also the reference for the port: at every port step the
+  C++ output must be byte-identical to the frozen C output.
+- **Target style: modern procedural C++.** Namespaces, standard containers and strings, exceptions, and
+  classes only where the port needs them (`Database`, run context). This choice does not block design: as the
+  port advances, parts can be encapsulated in classes where it pays off, moving step by step towards an
+  object-oriented design.
+- **Before the port, the Python API is designed on paper**, so that the port works first on what embedding
+  needs.
+
+### Milestones 1-11: what the port keeps and what it skips
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | Skip as a separate milestone | A `Database` object with a destructor (P3) releases the memory. |
+| 2 | Inside P3 | `std::vector` instead of `new[]` keeps the dense layout and belongs inside the `Database` class. |
+| 3 | **P3, core of the port** | Encapsulates the about 140 globals and the database storage. Python and a GUI that reruns need it. |
+| 4 | Inside P3 and in passing | 23 manual allocations are left; C209 T8 did the rest. |
+| 5 | **P5** | 1782 of the 2352 `strcpy` / `strcat` / `sprintf` calls fill the record name table in `db_initialize`. That table becomes static data. I/O keeps printf-style number formatting, because changing it breaks the byte-identical output; only buffer building moves to `std::string`. |
+| 6 | **P1** | Most of the 661 `#define` lines come from the vendored SuperLU headers and the `pthread.h` shim in the repository root. Tochnog's own constants (`MDAT`, `MNOL`, ...) become `constexpr`; the vendored headers move out of the root. |
+| 7 | **P2** | 305 `exit()` calls and 415 `db_error` calls end in a few functions. One error path, with exceptions inside the code and exit codes kept at the command-line boundary. An embedded library must not kill the Python interpreter. |
+| 8 | **P4** | 141 pthread lines, all in `sysposix.cc` (plus the shim). `std::thread` removes the shim and improves portability. |
+| 9 | Done | C209 templates and overloads. |
+| 10 | Skip for record enums; small enums only (P7) | The 1823 record enums index arrays, and the `.dbs` stores their raw values. Only the 9 small enum blocks are candidates. |
+| 11 | Done | `ProjectDocs/manual-developer/`. |
+
+### M12. Remove the remaining unused scaffolding (C line, before the freeze)
 
 - Delete `modern_constants.h`, `enum_modernization.h`, `documentation_example.h` and `documentation_coverage_report.md`.
 - Delete `string_utils.h`, its include in `miscel.cc` and the uncalled `long_to_string_modern`.
-- Keep `tochnog_exceptions.h` only if M14 adopts it. Otherwise remove it, together with the `USE_EXCEPTIONS` branch in `db_error`.
+- Delete `tochnog_exceptions.h` and the `USE_EXCEPTIONS` branch in `db_error`. P2 designs its own error path.
 - Gate: suite, audit, byte-identical baseline.
 
-### M13. Python interface: API design on paper (read-only, before any refactoring)
+### M13. Freeze the C line
 
-- Decide the embedding model. One option is a subprocess driver: Python writes the `.dat`, runs `tochnog` and reads the `.dbs` / `.flavia` / `.vtk` output. It needs no refactoring. The other is an in-process library (pybind11 or a C API): load the input, step the calculation, read and write database records. It needs M14.
+- Tag the frozen commit and create the maintenance branch (names decided by the owner).
+- Store its suite and corpus outputs as the reference baseline for the port.
+- From here on, a fix on the C line is ported to the C++ line in the same work unit.
+
+### M14. Python interface: API design on paper
+
+- Decide the embedding model. One option is a subprocess driver: Python writes the `.dat`, runs `tochnog` and reads the `.dbs` / `.flavia` / `.vtk` output. It works with either line. The other is an in-process library (pybind11 or a C API): load the input, step the calculation, read and write database records. It needs P2, P3 and P6.
 - Write the use cases: build a model, run it, read results, run a parameter sweep. List the API calls each one needs.
-- Output: a design page in `ProjectDocs/manual-developer/` and the list of blockers for the library model. M14 then works only on those blockers.
+- Output: a design page in `ProjectDocs/manual-developer/` and the list of port steps the library model needs.
 
-### M14. Refactoring for embedding and maintainability (guided by M13)
+### M15. Port to modern procedural C++
 
-Only the items M13 marks as blockers, or that clearly improve sustainability, each with the byte-identical gate:
+Each step has the byte-identical gate against the frozen C line. Order by value; M14 may reorder them.
 
-1. **Errors without `exit()` (redo of milestone 7).** An embedded library must not kill the Python interpreter. `exit_tn_on_error`, `db_error` and the 305 `exit()` calls get one error path. It throws, or returns a status, at the library boundary. The command-line program keeps its exit codes and messages.
-2. **Run context instead of globals (redo of milestone 3, incremental).** Group the about 140 globals in `tochnog.h` and the database arrays into a context object, one module at a time. This makes a second run possible in the same process. It is a prerequisite for sweeps in-process and for a GUI that reruns.
-3. **Output through a sink.** `pri` and the 233 `printf` / `cout` calls write through one stream, so Python can capture messages.
-4. **Split `database.cc`.** Separate the record tables (`db_initialize`) from the storage engine. The tables stay data, as decided in C209 T11.
-5. **Local cleanup only where touched:** `goto`, `char[]` at I/O boundaries to `std::string`, and `#define` constants to `constexpr`. No repository-wide sweeps.
+- **P1. Layout and constants.** Move the vendored headers out of the repository root. Tochnog constants become `constexpr` in a namespace.
+- **P2. Error path.** Replace `exit()`, `exit_tn_on_error` and `db_error` with one error path. Messages and exit codes stay as they are.
+- **P3. `Database` and run context.** Put the database arrays (as `std::vector`) and the globals into objects, one module at a time. A second run in the same process becomes possible. This covers milestones 1, 2 and the rest of 4.
+- **P4. Threads.** `std::thread` / `std::mutex` in `sysposix.cc`, and the `pthread.h` shim removed.
+- **P5. Strings.** The record name table becomes static data. `char[]` buffers become `std::string` where text is built; printf-style number formatting is kept.
+- **P6. Output sink, split `database.cc`.** `pri`, `printf` and `cout` write through one stream that Python can capture. The record tables move out of the storage engine.
+- **P7. Small enums.** The small enum blocks become `enum class`. Record enums stay plain integers.
+- **Throughout:** `goto` and local style are cleaned only where a step touches the code. There are no repository-wide sweeps.
+- **Later, not blocking:** strategic encapsulation in classes, evaluated case by case as the port advances (for example a registry of material laws or element types). The object-oriented direction is the goal; each step still keeps the byte-identical gate.
 
-Out of scope, on purpose:
-- `enum class` for record enums, because of the raw values in the `.dbs`;
-- STL storage for `int_data` / `dbl_data`, because of the dense layout and performance;
-- pthread to `std::thread`, unless M14.2 needs it for re-entrancy.
-
-### M15. Documentation update
+### M16. Documentation update
 
 - Translate the remaining Spanish project documents to English, and rename this file (for example `MODERNIZATION-MILESTONES.md`).
-- Check the README and the build instructions against the current scripts.
+- Check the README and the build instructions for both lines against the current scripts.
 - Refresh the convergence report (`ProjectDocs/report/`) with the current DIVERGENCES counts.
 
-### M16. Public repository
+### M17. Public repository
 
+- Publish both lines: the frozen C line as an option and the C++ line as the main line.
 - Check the licence (GNU GPL) and every vendored dependency in `external-downloads/`.
 - Scan the history for credentials, private paths and large binaries before publishing.
-- Decide what stays private: the Professional binaries and corpus, and `.ai/` probes.
+- Decide what stays private: the Professional binaries and corpus, and the `.ai/` probes.
+- Open point: whether publication waits for a given port step or goes out earlier with the frozen C line only.
 
-### M17. Contact with the original developers
+### M18. Contact with the original developers
 
 - Update the draft `ProjectDocs/EMAIL-TO-DEVELOPERS.md` (last edited 2026-09-16) with the current state and the public repository URL, and attach the refreshed report.
 - The owner sends it; recipients and addresses are confirmed by the owner.
 
-### M18. Python interface (implementation of M13)
+### M19. Python interface (implementation of M14)
 
 - Package, tests against the suite inputs, and examples. Docs follow the AGENTS.md rule (user and developer manual).
 
-### M19. Graphical front end in the style of ElmerStudio
+### M20. Graphical front end in the style of ElmerStudio
 
 - Owner notes (`odd/tasks/user-manual.md` L40, L43, 2026-11-26): study https://altelmer.github.io/ElmerStudio/ and decide between a plugin for ElmerStudio and an own front end that reuses its useful parts. The owner leans to an own front end.
 - The feasibility study mentioned in L42 is not in Engram and must be redone before planning.
-- It builds on M18 (the front end drives Tochnog through the Python layer).
+- It builds on M19 (the front end drives Tochnog through the Python layer).
