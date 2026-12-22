@@ -544,7 +544,13 @@ def apply_missing(missing: list[Missing], names: set[str]) -> int:
 
         for open_offset, body in aliases.items():
             region = text[body.header_start:body.close]
-            if not ALIAS_RE.search(region) and re.search(r"\bini\b", region):
+            masked_region = masked[body.header_start:body.close]
+            # A valid InitState alias and its generated member accesses are
+            # rerunnable output.  Any other ini token is still a collision,
+            # even when the function also contains a valid alias.
+            unrelated_ini = ALIAS_RE.sub("", masked_region)
+            unrelated_ini = re.sub(r"\bini\s*\.", "", unrelated_ini)
+            if re.search(r"\bini\b", unrelated_ini):
                 line, column = line_column(text, body.open)
                 raise CodemodError(
                     f"{path.relative_to(ROOT)}:{line}:{column}: function {body.name} "
