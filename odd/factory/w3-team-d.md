@@ -98,3 +98,6 @@ odd/factory/w3-team-d.md
   runs the quick gate after the coder and the full gate after the tester. Tester: review
   `git diff 4744adbc..HEAD` (28 files, +768/-428), check WD1-WD5; WD4 awaits the full gate.
   STATUS: done
+
+- orchestrator 2026-12-22 commit db93021b: quick gate `w3-team-d-q1` PASS (clean build, audit 0). Report: ~/dev/tochnog-factory/reports/w3-team-d-q1.txt. Quick skips suite and unit tests. Tester round 1: review WD1-WD5 on `port/integration..HEAD`: format equivalence of every replaced call (widths, int narrowing of long_to_a, MCHAR truncation), encodings (print_g6.cc ISO-8859); you may build `tests/unit/p5_strings_test.cc` against the gate objects in ~/dev/tochnog-factory/work/w3-team-d-q1/src (one job, AGENTS.md limits, scratch under ~/dev/tochnog-factory/scratch/w3-team-d). The full gate (byte comparison of every output file) runs after your verdict.
+  STATUS: handed to tester
