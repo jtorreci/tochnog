@@ -12,8 +12,8 @@ values is stored (input with more values, or a fixed-length record).
 What the script does, mechanically:
   1. Reads #define and constexpr numeric constants from tochnog.h and every
      `type[X] = ...;` / `data_length[X] = expr;` / `fixed_length[X] = ...;`
-     from database.cc. Run-time lengths (ndim, nuknwn, ...) are evaluated at
-     their upper bound (ndim = MDIM, nuknwn = MUKNWN, ...).
+     from database.cc and db_records.cc. Run-time lengths (ndim, nuknwn, ...)
+     are evaluated at their upper bound (ndim = MDIM, nuknwn = MUKNWN, ...).
   2. For every db(...) call (and every C209 typed call db_get /
      db_get_if_exists / db_get_check / db_put, read as the db() call it
      forwards to) with a literal record name and a reading task
@@ -132,17 +132,21 @@ class Const:
 
 
 def read_database(repo, const):
-    text = strip_comments(open(os.path.join(repo, 'database.cc'), errors='replace').read())
+    texts = [strip_comments(open(os.path.join(repo, f), errors='replace').read())
+             for f in ('database.cc', 'db_records.cc')]
     dtype, dlen, fixed = {}, {}, {}
-    for m in re.finditer(r'\btype\[(\w+)\]\s*=\s*(\w+)\s*;', text):
-        dtype[m.group(1)] = m.group(2)
-    for m in re.finditer(r'\bdata_length\[(\w+)\]\s*=\s*([^;]+);', text):
-        if m.group(1) == 'idat' or m.group(1) == 'data_number':
-            continue
-        v = const.eval(m.group(2))
-        dlen[m.group(1)] = (max(v, 1) if v is not None else None, ' '.join(m.group(2).split()))
-    for m in re.finditer(r'\bfixed_length\[(\w+)\]\s*=\s*(\d+)\s*;', text):
-        fixed[m.group(1)] = int(m.group(2))
+    for text in texts:
+        for m in re.finditer(r'\btype\[(\w+)\]\s*=\s*(\w+)\s*;', text):
+            dtype[m.group(1)] = m.group(2)
+        for m in re.finditer(r'\bdata_length\[(\w+)\]\s*=\s*([^;]+);', text):
+            if m.group(1) == 'idat' or m.group(1) == 'data_number':
+                continue
+            v = const.eval(m.group(2))
+            dlen[m.group(1)] = (
+                max(v, 1) if v is not None else None,
+                ' '.join(m.group(2).split()))
+        for m in re.finditer(r'\bfixed_length\[(\w+)\]\s*=\s*(\d+)\s*;', text):
+            fixed[m.group(1)] = int(m.group(2))
     return dtype, dlen, fixed
 
 

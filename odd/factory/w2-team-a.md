@@ -51,4 +51,51 @@ odd/factory/w2-team-a.md
 - WA5: developer page and README index present.
 
 ## Log
+- coder 2026-12-22 14:27 commit b9c07a53: moved the record definitions out of `database.cc` into
+  `db_records.cc`/`db_records.h`; literal names are an ordered 1776-entry `constexpr` table and generated dof
+  names remain run-time code. Updated both makefiles, the audit parser, `AGENTS.md`, and the developer page/index.
+  This is one mechanical split commit; no implementation slices remain. C++17 syntax and `git diff --check` PASS.
+  An isolated old/new probe compared all administration arrays, complete name buffers, indices, and dof labels:
+  byte-identical in five scenarios (default, 3D derivatives, 2D beam rotation, all run-time dof-name branches,
+  and the alternate history-name variant), 522568 bytes per scenario. `python3 scripts/audit_db_buffers.py`
+  exited 0 with the required counts (`REVIEW 20, ok 3501, skip 662, unresolved 277`). WA1, WA2, WA3, and WA5
+  have coder evidence. WA4 awaits the orchestrator: no gate was run under the protocol override and this Log
+  names no gate report. Tester: review `d550ddda..b9c07a53`, especially assignment/override order, generated
+  names, both build lists, and encoding; use the latest gate report when the orchestrator adds its path here.
+  STATUS: done
 
+- orchestrator 2026-12-22 commit (this entry): the launcher lost this run's accounting (orchestrator edit, L14);
+  the work was committed. Quick gate queued as `w2-team-a-q1` on this commit.
+  STATUS: queued for quick gate
+- orchestrator 2026-12-22 commit (this entry): quick gate PASS (report `~/dev/tochnog-factory/reports/w2-team-a-q1.txt`;
+  clean build, audit 0). Tester round 1: review WA1-WA5 on `port/integration..HEAD`; the full gate runs after.
+  STATUS: handed to tester
+
+- tester 2026-12-22 14:48 commit (this entry): round 1 review of `d550ddda..b9c07a53`. Independent diff of the
+  old `db_initialize()` body against `db_records_initialize()` plus `kRecordNames`: the 1776 literal name
+  assignments are the old sequence in the same order, including the three repeated records whose last value wins
+  (`MATERI_DISPLACEMENT`, `GROUP_INTERFACE_MATERI_PLASTI_MOHR_COUL_DIRECT`, `NODE_REMESH_ALLOWED`); the other
+  6137 statements are identical and in the same order, so hoisting the names ahead of the metadata cannot change
+  the final state (no statement between them reads a name); the three run-time `name[idat]` fills (`basename`,
+  `str`, 2D `rotx`/`roty`) stay run-time. `database.cc` has no `strcpy` on `name`; `tochnog.h` is untouched; the
+  three sources and the test are ASCII (no encoding damage); `git diff --check` clean; only allowed files
+  changed in the coder commit. Added `tests/unit/record_table_test.cc` (42 checks: 1773 distinct literal names,
+  last-wins names, blank filler for unnamed records, metadata of moved definitions and of appended records,
+  administration defaults, `db_number` lookups, generated `temp`/`dens`/`pres_gradx` and `xtemp..ttemp` names
+  with `dof_label`, 2D `rotx`/`roty`, re-initialisation). Linked by hand against the objects of the quick-gate
+  build (`w2-team-a-q1/src`, same sources as HEAD): 42 passed, 0 failed; the same test linked against a copy
+  of `db_records.cc` with `temp` renamed to `tempt` fails on the generated names (RED observed). Not through
+  `scripts/unit_tests.sh` (runner), so the full gate is the first official run of this test. Audit run locally
+  on the worktree: exit 0, `REVIEW 20, ok 3501, skip 662, unresolved 277`. Verdicts: WA1 PASS, WA2 PASS,
+  WA3 PASS, WA5 PASS; WA4 not yet provable: the latest gate report in this Log is the quick gate
+  `~/dev/tochnog-factory/reports/w2-team-a-q1.txt` (build and audit on `527f4734`, PASS); no full gate
+  report is named here, so WA4 (suite, unit tests, 2181 byte-identical outputs) waits for the full gate.
+  Observation outside this unit: about fifty `ProjectDocs/manual-developer/<keyword>.md` pages still cite
+  `database.cc` line numbers for record registrations; `record_table.md` replaces the procedure, those pages
+  were not in the allowed surfaces.
+  STATUS: done
+- orchestrator 2026-12-22 commit (this entry): full gate PASS (report `~/dev/tochnog-factory/reports/w2-team-a-f1.txt`):
+  clean build, suite and unit tests (including the record-table pins), audit 0 with the frozen counts, identical
+  outputs on 2181 inputs. WA4 PASS. Unit complete; merged into `port/integration`. Advisory kept: older pages cite
+  `database.cc` line numbers for record registrations (now in `db_records.cc`).
+  STATUS: done

@@ -49,8 +49,11 @@ feature in `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`:
 - Linking to `/tmp` and copying the binary to `build/` avoids I/O failures.
 - New record enums in `tochnog.h` go at the end, just before `LAST_DUMMY`:
   the `.dbs` stores raw enum values, so an insertion in the middle changes
-  the output of unrelated models. (`tochnog-mod.h`, an unused 2016 copy,
-  was removed.)
+  the output of unrelated models. Add the literal name to `kRecordNames`
+  and the metadata assignments to `db_records_initialize()` in
+  `db_records.cc`; run-time-generated dof names stay computed there. See
+  `ProjectDocs/manual-developer/record_table.md`. (`tochnog-mod.h`, an
+  unused 2016 copy, was removed.)
 - When copying the source to a scratch directory for a build, exclude
   `.codegraph/` (and `.git/`): rsync exits with code 24 on the live index
   files and, under `set -e`, the build silently never starts.

@@ -362,7 +362,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	contact.$(OBJ) conspr.$(OBJ) \
 	crack.$(OBJ) create.$(OBJ) \
 	damage.$(OBJ) data.$(OBJ) date.$(OBJ) \
-	database.$(OBJ) delete.$(OBJ) distri.$(OBJ) \
+	database.$(OBJ) db_records.$(OBJ) delete.$(OBJ) distri.$(OBJ) \
 	dof.$(OBJ) elasti.$(OBJ) elem.$(OBJ) \
 	error.$(OBJ) extrude.$(OBJ) failure.$(OBJ) rotate3d.$(OBJ) \
 	filter.$(OBJ) force.$(OBJ) general.$(OBJ) \
@@ -452,8 +452,11 @@ data.$(OBJ): data.$(SRC_CPP) tochnog.h
 date.$(OBJ): date.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)date.$(SRC_CPP)
 
-database.$(OBJ): database.$(SRC_CPP) tochnog.h
+database.$(OBJ): database.$(SRC_CPP) tochnog.h db_records.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)database.$(SRC_CPP)
+
+db_records.$(OBJ): db_records.$(SRC_CPP) tochnog.h db_records.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)db_records.$(SRC_CPP)
 
 delete.$(OBJ): delete.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)delete.$(SRC_CPP)
