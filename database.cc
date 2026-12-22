@@ -25,6 +25,8 @@
 #include "tochnog.h" 
 #include "tochnog_exceptions.h"
 #include <map>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 double   *dbl_data[MDAT][MVERSION]; // pointer to actual double data
@@ -133,6 +135,24 @@ static void db_long_copy_item( long int data_from, long int version_from,
   }
   db_long_copy_item_in( db_long, key_from, key_to );
   db_long_copy_item_in( db_long_int, key_from, key_to );
+}
+
+// C209 T10: name -> data number index of db_number(), built once at the
+// end of db_initialize() when every name is set (the names never change
+// afterwards). Before that db_number() keeps the linear search.
+static std::unordered_map<std::string,long int> db_name_index;
+static long int db_name_index_ready = 0;
+
+static void db_name_index_build( void )
+
+{
+  db_name_index.clear();
+  db_name_index.reserve( MDAT );
+    // emplace keeps the first data number of a repeated name, the one
+    // the linear search returns
+  for ( long int idat=0; idat<MDAT; idat++ )
+    db_name_index.emplace( name[idat], idat );
+  db_name_index_ready = 1;
 }
 
 void db_initialize( long int dof_type[], long int dof_label[] )
@@ -10811,6 +10831,7 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_length[CONTROL_PRINT_GID_METHOD] = 1;
   data_class[CONTROL_PRINT_GID_METHOD] = CONTROL;
 
+  db_name_index_build();
 }
 
 long int db( long int idat, long int index, long int *ival,
@@ -11744,8 +11765,15 @@ long int db_number( const char str[] )
   if ( !strcmp( str, "control_mesh_merge_eps_coord" ) )
     return CONTROL_MESH_MERGE_EPSCOORD;
 
-  for ( data_number=0; data_number<MDAT && found<0; data_number++ ) {
-    if ( !strcmp(str,db_name(data_number)) ) found = data_number;
+  if ( db_name_index_ready ) {
+    std::unordered_map<std::string,long int>::const_iterator it =
+      db_name_index.find( str );
+    if ( it!=db_name_index.end() ) found = it->second;
+  }
+  else {
+    for ( data_number=0; data_number<MDAT && found<0; data_number++ ) {
+      if ( !strcmp(str,db_name(data_number)) ) found = data_number;
+    }
   }
   if ( found>=0 ) return found;
 

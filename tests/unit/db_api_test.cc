@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <functional>
 #include <string>
+#include <cstring>
 
 static long int n_fail = 0, n_pass = 0;
 
@@ -193,6 +194,30 @@ int main()
   const double dsrc[3] = { 1.5, 2.5, 3.5 };
   array_move( dsrc, dmov, 2 );
   check( dmov[0]==1.5 && dmov[1]==2.5 && dmov[2]==0., "array_move copies n values" );
+
+  // db_number (C209 T10): the name index returns what the linear search
+  // over db_name() returns, the first data number of each name
+  long int index_mismatch = 0;
+  for ( long int idat=0; idat<MDAT; idat++ ) {
+    const char *nm = db_name( idat );
+    if ( nm[0]=='\0' || !strcmp( nm, " " ) ) continue;
+    long int first = idat;
+    for ( long int j=0; j<idat; j++ )
+      if ( !strcmp( db_name( j ), nm ) ) { first = j; break; }
+    if ( !strcmp( nm, "mesh" ) || !strcmp( nm, "nonlocal" ) ) continue;
+    if ( db_number( nm )!=first ) index_mismatch++;
+  }
+  check( index_mismatch==0, "db_number of every name = first data number" );
+  check( db_number( "node" )==NODE && db_number( "element" )==ELEMENT,
+    "db_number of record names" );
+  check( db_number( "group_type" )==GROUP_TYPE &&
+    db_number( "control_print_gid_method" )==CONTROL_PRINT_GID_METHOD,
+    "db_number of an early and a late registered name" );
+  check( db_number( "mesh" )==OPTIONS_MESH, "db_number keeps the mesh alias" );
+  check( db_number( "force_edge_normal" )==db_number( "force_element_edge_normal" ),
+    "db_number keeps the force_edge translation" );
+  check( db_number( "0.5" )<0 && db_number( "no_such_record" )<0 &&
+    db_number( "" )<0, "db_number of a value or unknown word is negative" );
 
   std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
