@@ -753,70 +753,70 @@ B known/pending, C GNU extension/dialect, D suspicious of the Pro).
 | `post_node -node_rhside -moment` only on a circle / point, around its centre (C220-POST-NODE-MOMENT, class D) | **Not followed** (owner 2026-12-21, "en principio sí. Creo que lo ideal sería calcular el momento respecto a un punto o nodo dado, pero eso cambiaría la sintaxis. En todo caso, si calculamos el momento respecto al origen y tenemos la resultante, podemos calcular el momento en cualquier otro punto"): the Professional 02-08-2026 refuses `-moment` on a line, `-all` or a range and gives a value that is not the manual moment around the origin; the GNU gives the manual moment for any node set (moment around P = M_O - r_P x R with R from `-node_rhside -sum`). |
 | `slide_geometry` without `slide_stiffness` inert (SLIDE-GEOMETRY-RIGID-WALL, class C) | **Not followed** (owner 2026-12-22, "si, corregí slide_stiffness y mantené la pared rígida."): the Professional 02-08-2026 applies no constraint without `slide_stiffness`; the GNU keeps its legacy rigid frictionless wall (`slide_penalty`, default 1e15). |
 
-## Equivalencias de nomenclatura Professional vs GNU
+## Nomenclature equivalences Professional vs GNU
 
-Algunas familias tienen nombres distintos entre Professional y el GNU
-(fork sfnet 2014). En el detalle por familia, un keyword de Professional
-marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
+Some families have different names between Professional and the GNU
+(sfnet 2014 fork). In the family detail, a Professional keyword
+marked `PENDIENTE` may be covered in the GNU under another name:
 
-| Professional | GNU | Notas |
+| Professional | GNU | Notes |
 |--------------|-----|-------|
-| `force_edge*` | `force_element_edge*` | Fuerzas de borde distribuidas. El parser traduce el prefijo Professional DENTRO de db_number (Sprint 9): los nombres `force_edge_*` se aceptan directamente. |
-| `condif_convection_edge_normal` (+ `_geometry`) | `condif_convection` (+ `condif_convection_geometry`) | Misma física h·(Tenv−T). Ambos nombres conviven: los Professional son masters types 7/8 de area.cc (con variantes de restricción); los legacy conservan su camino (tests convec1/2, condif8/10). |
-| `condif_radiation_edge_normal` (+ `_geometry`) | `condif_radiation` (+ `condif_radiation_geometry`) | Misma física αr·(Tr⁴−T⁴). Ambos nombres conviven como arriba. |
-| `materi_plasti_maximum_iterations` | `group_materi_plasti_maximum_iterations` | Prefijo `group_` en el GNU; desde F5 T3 B el GNU acepta también el registro global (el de grupo gana). |
-| `control_mesh_convert` (interfaces) | — | Solo conversión de interfaz; el GNU no tiene elementos de interfaz (Carril A). |
-| `bounda_dof` | `bounda_unknown` | Grafía GNU 2014; el GNU acepta ambas, el Professional rechaza la GNU (AUDIT §1.1; DIVERGENCES `DIALECT`). |
-| `mesh`, `inertia_apply`, `convection_apply`, `convection_stabilization`, `processors` | `options_mesh`, `options_inertia`, `options_convection`, `options_stabilization`, `options_processors` | Ídem. Ojo: el default de `mesh` difiere (GNU `-follow_material`, Pro `-fixed_in_space`, BACKLOG C8). |
-| `control_solver` | `control_options_solver` | Ídem. |
-| `group_truss_elasti_young`, `-truss_beam` | `group_truss_young`, `-trussbeam` | Ídem. |
-| `groundflow_phreatic_level`, `group_porosity` | `groundflow_phreaticlevel`, `group_groundflow_porosity` | Ídem. |
-| `contact_target_geometry`, `contact_spring*` | `contact_geometry`, `contactspring*` | Ídem (alias de contacto corregido en F2 T3a, BACKLOG C5). |
-| `druck_prag`, `mohr_coul`, `…plasti_bounda`, `…plasti_cap2`, `-size_tot`/`-size_dev` | `druckprag`, `mohrcoul`, `…plasti_boundary`, `…plasti_cap`, `-sizetot`/`-sizedev` | Ídem. |
+| `force_edge*` | `force_element_edge*` | Distributed edge forces. The parser translates the Professional prefix INSIDE db_number (Sprint 9): the `force_edge_*` names are accepted directly. |
+| `condif_convection_edge_normal` (+ `_geometry`) | `condif_convection` (+ `condif_convection_geometry`) | Same physics h·(Tenv−T). Both names coexist: the Professional ones are master types 7/8 of area.cc (with restriction variants); the legacy ones keep their path (tests convec1/2, condif8/10). |
+| `condif_radiation_edge_normal` (+ `_geometry`) | `condif_radiation` (+ `condif_radiation_geometry`) | Same physics αr·(Tr⁴−T⁴). Both names coexist as above. |
+| `materi_plasti_maximum_iterations` | `group_materi_plasti_maximum_iterations` | `group_` prefix in the GNU; since F5 T3 B the GNU also accepts the global record (the group one wins). |
+| `control_mesh_convert` (interfaces) | — | Interface conversion only; the GNU has no interface elements (Lane A). |
+| `bounda_dof` | `bounda_unknown` | GNU 2014 spelling; the GNU accepts both, the Professional rejects the GNU one (AUDIT §1.1; DIVERGENCES `DIALECT`). |
+| `mesh`, `inertia_apply`, `convection_apply`, `convection_stabilization`, `processors` | `options_mesh`, `options_inertia`, `options_convection`, `options_stabilization`, `options_processors` | Same. Note: the default of `mesh` differs (GNU `-follow_material`, Pro `-fixed_in_space`, BACKLOG C8). |
+| `control_solver` | `control_options_solver` | Same. |
+| `group_truss_elasti_young`, `-truss_beam` | `group_truss_young`, `-trussbeam` | Same. |
+| `groundflow_phreatic_level`, `group_porosity` | `groundflow_phreaticlevel`, `group_groundflow_porosity` | Same. |
+| `contact_target_geometry`, `contact_spring*` | `contact_geometry`, `contactspring*` | Same (contact aliases fixed in F2 T3a, BACKLOG C5). |
+| `druck_prag`, `mohr_coul`, `…plasti_bounda`, `…plasti_cap2`, `-size_tot`/`-size_dev` | `druckprag`, `mohrcoul`, `…plasti_boundary`, `…plasti_cap`, `-sizetot`/`-sizedev` | Same. |
 
-## Detalle por familia
+## Detail by family
 
-**Leyenda**: `[x]` = implementada por nosotros (commit abajo); `GNU` = presente en el GNU
-(posiblemente sin doc); `PENDIENTE` = falta.
+**Legend**: `[x]` = implemented by us (commit below); `GNU` = present in the GNU
+(possibly undocumented); `PENDIENTE` = missing.
 
-<details><summary>Ver detalle completo</summary>
+<details><summary>See full detail</summary>
 
 
 
 
 ### area_element (13/13)
 
-- [x] `area_element_group` — presente en el GNU (variantes Sprint 8)
+- [x] `area_element_group` — present in the GNU (Sprint 8 variants)
 - [x] `area_element_group_element` — Sprint 8 (2026-08-24)
-- [x] `area_element_group_interface` — Sprint 8 (2026-08-24; -no excluye, GNU también acepta -yes para las interfaces del Carril A)
-- [x] `area_element_group_method` — Sprint 8 (2026-08-24; HALLAZGO: se leía en group.cc desde el GNU pero NUNCA estuvo registrado — era inutilizable)
+- [x] `area_element_group_interface` — Sprint 8 (2026-08-24; -no excludes, GNU also accepts -yes for the Lane A interfaces)
+- [x] `area_element_group_method` — Sprint 8 (2026-08-24; FINDING: it was read in group.cc from the GNU but was NEVER registered — it was unusable)
 - [x] `area_element_group_node` — Sprint 8 (2026-08-24)
-- [x] `area_element_group_sequence` — presente en el GNU
-- [x] `area_element_group_sequence_element` — presente en el GNU
-- [x] `area_element_group_sequence_element_group` — Sprint 8 (2026-08-24; alias Professional del legacy `..._elementgroup`)
-- [x] `area_element_group_sequence_geometry` — presente en el GNU
+- [x] `area_element_group_sequence` — present in the GNU
+- [x] `area_element_group_sequence_element` — present in the GNU
+- [x] `area_element_group_sequence_element_group` — Sprint 8 (2026-08-24; Professional alias of the legacy `..._elementgroup`)
+- [x] `area_element_group_sequence_geometry` — present in the GNU
 - [x] `area_element_group_sequence_geometry_method` — Sprint 8 (2026-08-24)
 - [x] `area_element_group_sequence_interface` — Sprint 8 (2026-08-24)
-- [x] `area_element_group_sequence_time` — presente en el GNU
-- [x] `area_element_group_time` — Sprint 8 (2026-08-24; re-evaluación por paso vía area_element_group_time_active en top.cc)
+- [x] `area_element_group_sequence_time` — present in the GNU
+- [x] `area_element_group_time` — Sprint 8 (2026-08-24; re-evaluation per step via area_element_group_time_active in top.cc)
 
 ### area_node (3/3)
 
-- [x] `area_node_dataitem` — presente en el GNU
-- [x] `area_node_dataitem_double` — presente en el GNU
-- [x] `area_node_dataitem_integer` — presente en el GNU
+- [x] `area_node_dataitem` — present in the GNU
+- [x] `area_node_dataitem_double` — present in the GNU
+- [x] `area_node_dataitem_integer` — present in the GNU
 
 ### axisymmetric (1/1)
 
-- [x] `axisymmetric` — Sprint 9 (alias db_number de `group_axisymmetric`)
+- [x] `axisymmetric` — Sprint 9 (db_number alias of `group_axisymmetric`)
 
 ### beam (1/1)
 
-- [x] `beam_rotation` — presente en el GNU
+- [x] `beam_rotation` — present in the GNU
 
 ### bounda_alternate (1/1)
 
-- [x] `bounda_alternate` — implementada (commit `0ba382a`, 2026-08-05)
+- [x] `bounda_alternate` — implemented (commit `0ba382a`, 2026-08-05)
 
 ### bounda_baseline (2/2)
 
@@ -825,115 +825,115 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### bounda_constant (1/1)
 
-- [x] `bounda_constant` — presente en el GNU
+- [x] `bounda_constant` — present in the GNU
 
 ### bounda_dof (3/3)
 
-- [x] `bounda_dof` — implementada (commit `b5e02d5`, 2026-08-05); dof `-topres` (prescripcion de presion TOTAL, manual Pro 2.4.1) 2026-09-05 (ground13 rc=0)
-- [x] `bounda_dof_cylindrical` — implementada (commit `dd53575`, 2026-08-05)
-- [x] `bounda_dof_radial` — implementada (commit `5058e46`, 2026-08-05)
+- [x] `bounda_dof` — implemented (commit `b5e02d5`, 2026-08-05); dof `-topres` (TOTAL pressure prescription, Pro manual 2.4.1) 2026-09-05 (ground13 rc=0)
+- [x] `bounda_dof_cylindrical` — implemented (commit `dd53575`, 2026-08-05)
+- [x] `bounda_dof_radial` — implemented (commit `5058e46`, 2026-08-05)
 
 ### bounda_factor (2/2)
 
-- [x] `bounda_factor` — presente en el GNU
-- [x] `bounda_factor_parabolic_x` — implementada (commit `ba20c45`, 2026-08-05)
+- [x] `bounda_factor` — present in the GNU
+- [x] `bounda_factor_parabolic_x` — implemented (commit `ba20c45`, 2026-08-05)
 
 ### bounda_force (1/1)
 
-- [x] `bounda_force` — presente en el GNU
+- [x] `bounda_force` — present in the GNU
 
 ### bounda_found (1/1)
 
-- [x] `bounda_found` — presente en el GNU
+- [x] `bounda_found` — present in the GNU
 
 ### bounda_geometry (1/1)
 
-- [x] `bounda_geometry_method` — implementada (commit `ba20c45`, 2026-08-05)
+- [x] `bounda_geometry_method` — implemented (commit `ba20c45`, 2026-08-05)
 
 ### bounda_normal (1/1)
 
-- [x] `bounda_normal` — implementada (commit `d20ca47`, 2026-08-05)
+- [x] `bounda_normal` — implemented (commit `d20ca47`, 2026-08-05)
 
-### bounda_print (3/3 — por equivalencia)
+### bounda_print (3/3 — by equivalence)
 
-- [x] `bounda_print_mesh_dof` — Sprint 9 (alias de `print_mesh_dof`, dump implementado)
+- [x] `bounda_print_mesh_dof` — Sprint 9 (alias of `print_mesh_dof`, dump implemented)
 - [x] `bounda_print_mesh_dof_geometry` — Sprint 9 (alias)
-- [x] `bounda_print_mesh_dof_values` — Sprint 9 (alias; registrado, no usado por el dump)
+- [x] `bounda_print_mesh_dof_values` — Sprint 9 (alias; registered, not used by the dump)
 
 ### bounda_sine (1/1)
 
-- [x] `bounda_sine` — presente en el GNU; layout alineado al Professional 6.34 (start_time end_time freq amp ...) el 2026-09-13 (`6888875`; ver registro de verificación); frequency-0 static value PENDIENTE
+- [x] `bounda_sine` — present in the GNU; layout aligned to Professional 6.34 (start_time end_time freq amp ...) on 2026-09-13 (`6888875`; see verification log); frequency-0 static value PENDING
 
-### bounda_time (10/11; 1 falso pendiente por OCR)
+### bounda_time (10/11; 1 false pending due to OCR)
 
-- [x] `bounda_time` — presente en el GNU
+- [x] `bounda_time` — present in the GNU
 - [x] `bounda_time_factor` — Sprint 8 (2026-08-24)
-- [x] `bounda_time_increment` — presente en el GNU
-- [x] `bounda_time_offset` — presente en el GNU (el "bounda_time_o" del inventario era OCR truncado de offset)
-- [x] `bounda_time_smc` — SMC reader (F5, 2026-11-23; ver manual-user/bounda_time_smc.md)
-- [x] `bounda_time_smc_offset` — ídem
-- [x] `bounda_time_smc_units` — ídem (obligatorio, como en el Professional)
-- [x] `bounda_time_units` — implementada (commit `ba20c45`, 2026-08-05)
-- [x] `bounda_time_until_data` — implementada (lote bounda 2026-09-01; ver registro de verificación)
-- [x] `bounda_time_until_value_minimum` — implementada (lote bounda 2026-09-01; ver registro de verificación)
-- [x] `bounda_time_user` — presente en el GNU
-- [x] `bounda_time_until_value` — resuelta: desconocida también para la Professional 02-08-2026, con aviso (`0abaf52`, `95c91a8`, 2026-12-08)
+- [x] `bounda_time_increment` — present in the GNU
+- [x] `bounda_time_offset` — present in the GNU (the "bounda_time_o" in the inventory was OCR truncation of offset)
+- [x] `bounda_time_smc` — SMC reader (F5, 2026-11-23; see manual-user/bounda_time_smc.md)
+- [x] `bounda_time_smc_offset` — same
+- [x] `bounda_time_smc_units` — same (mandatory, as in the Professional)
+- [x] `bounda_time_units` — implemented (commit `ba20c45`, 2026-08-05)
+- [x] `bounda_time_until_data` — implemented (bounda batch 2026-09-01; see verification log)
+- [x] `bounda_time_until_value_minimum` — implemented (bounda batch 2026-09-01; see verification log)
+- [x] `bounda_time_user` — present in the GNU
+- [x] `bounda_time_until_value` — resolved: also unknown to the Professional 02-08-2026, with a warning (`0abaf52`, `95c91a8`, 2026-12-08)
 
 ### bounda_water (1/1)
 
-- [x] `bounda_water` — implementada (commit `e7861f6`, 2026-08-05)
+- [x] `bounda_water` — implemented (commit `e7861f6`, 2026-08-05)
 
 ### change (6/6)
 
-- [x] `change_dataitem` — presente en el GNU
+- [x] `change_dataitem` — present in the GNU
 - [x] `change_dataitem_geometry` — P6 (2026-08-24)
-- [x] `change_dataitem_time` — presente en el GNU
-- [x] `change_dataitem_time_discrete` — presente en el GNU
+- [x] `change_dataitem_time` — present in the GNU
+- [x] `change_dataitem_time_discrete` — present in the GNU
 - [x] `change_dataitem_time_method` — P6 (2026-08-24)
-- [x] `change_dataitem_time_user` — presente en el GNU
+- [x] `change_dataitem_time_user` — present in the GNU
 
 ### check_data (1/1)
 
-- [x] `check_data` — implementada (commit `5a2b3d2`, 2026-08-04)
+- [x] `check_data` — implemented (commit `5a2b3d2`, 2026-08-04)
 
 ### check_element (2/2)
 
-- [x] `check_element_node` — implementada (commit `3793892`, 2026-08-04)
-- [x] `check_element_shape` — implementada (commit `762f2ca`, 2026-08-04)
+- [x] `check_element_node` — implemented (commit `3793892`, 2026-08-04)
+- [x] `check_element_shape` — implemented (commit `762f2ca`, 2026-08-04)
 
 ### check_error (1/1)
 
-- [x] `check_error` — implementada (commit `5a2b3d2`, 2026-08-04)
+- [x] `check_error` — implemented (commit `5a2b3d2`, 2026-08-04)
 
 ### check_memory (3/3)
 
-- [x] `check_memory` — implementada (commit `762f2ca`, 2026-08-04)
-- [x] `check_memory_usage` — presente en el GNU
-- [x] `check_memory_usage_result` — presente en el GNU
+- [x] `check_memory` — implemented (commit `762f2ca`, 2026-08-04)
+- [x] `check_memory_usage` — present in the GNU
+- [x] `check_memory_usage_result` — present in the GNU
 
 ### check_nan (1/1)
 
-- [x] `check_nan` — implementada (commit `3793892`, 2026-08-04)
+- [x] `check_nan` — implemented (commit `3793892`, 2026-08-04)
 
 ### check_solver (1/1)
 
-- [x] `check_solver` — implementada (commit `e42e12d`, 2026-08-04)
+- [x] `check_solver` — implemented (commit `e42e12d`, 2026-08-04)
 
 ### check_target (1/1)
 
-- [x] `check_target` — implementada (commit `3793892`, 2026-08-04)
+- [x] `check_target` — implemented (commit `3793892`, 2026-08-04)
 
 ### check_used (1/1)
 
-- [x] `check_used` — implementada (commit `3793892`, 2026-08-04)
+- [x] `check_used` — implemented (commit `3793892`, 2026-08-04)
 
 ### check_warning (1/1)
 
-- [x] `check_warning` — implementada (commit `5a2b3d2`, 2026-08-04)
+- [x] `check_warning` — implemented (commit `5a2b3d2`, 2026-08-04)
 
 ### condif_convection (7/7)
 
-- [x] `condif_convection_edge_normal` — Sprint 7 (2026-08-24; nombre Professional del legacy `condif_convection`)
+- [x] `condif_convection_edge_normal` — Sprint 7 (2026-08-24; Professional name of the legacy `condif_convection`)
 - [x] `condif_convection_edge_normal_element` — Sprint 7 (2026-08-24)
 - [x] `condif_convection_edge_normal_element_group` — Sprint 7 (2026-08-24)
 - [x] `condif_convection_edge_normal_element_node` — Sprint 7 (2026-08-24)
@@ -952,21 +952,21 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 - [x] `condif_heat_edge_normal_factor` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_edge_normal_geometry` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_edge_normal_node` — Sprint 7 (2026-08-24)
-- [x] `condif_heat_edge_normal_sine` — Sprint 7 (2026-08-24); consumer vía rama compartida `flux_edge_is_master` (auditoría 2026-09-13), layout Pro 6.81 (`start end freq amp ...`) alineado
+- [x] `condif_heat_edge_normal_sine` — Sprint 7 (2026-08-24); consumer via shared branch `flux_edge_is_master` (audit 2026-09-13), Pro 6.81 layout (`start end freq amp ...`) aligned
 - [x] `condif_heat_edge_normal_time` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_element` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_element_group` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_factor` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_geometry` — Sprint 7 (2026-08-24)
-- [x] `condif_heat_volume_sine` — Sprint 7 (2026-08-24); layout Pro 6.88 (`start end freq amp ...`) alineado 2026-09-13
+- [x] `condif_heat_volume_sine` — Sprint 7 (2026-08-24); Pro 6.88 layout (`start end freq amp ...`) aligned 2026-09-13
 - [x] `condif_heat_volume_time` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_user` — Sprint 7 (2026-08-24)
 - [x] `condif_heat_volume_user_parameters` — Sprint 7 (2026-08-24)
 
 ### condif_radiation (7/7)
 
-- [x] `condif_radiation_edge_normal` — Sprint 7 (2026-08-24; nombre Professional del legacy `condif_radiation`)
+- [x] `condif_radiation_edge_normal` — Sprint 7 (2026-08-24; Professional name of the legacy `condif_radiation`)
 - [x] `condif_radiation_edge_normal_element` — Sprint 7 (2026-08-24)
 - [x] `condif_radiation_edge_normal_element_group` — Sprint 7 (2026-08-24)
 - [x] `condif_radiation_edge_normal_element_node` — Sprint 7 (2026-08-24)
@@ -976,11 +976,11 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### condif_temperature (1/1)
 
-- [x] `condif_temperature` — presente en el GNU
+- [x] `condif_temperature` — present in the GNU
 
 ### contact_apply (1/1)
 
-- [x] `contact_apply` — implementada (gate `-yes`/`-no` en `parallel_contact`; validada con `contact`)
+- [x] `contact_apply` — implemented (gate `-yes`/`-no` in `parallel_contact`; validated with `contact`)
 
 ### contact_heat (1/1)
 
@@ -988,32 +988,32 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### contact_penalty (3/3)
 
-- [x] `contact_penalty_pressure` — presente en el GNU
-- [x] `contact_penalty_temperature` — presente en el GNU
-- [x] `contact_penalty_velocity` — presente en el GNU
+- [x] `contact_penalty_pressure` — present in the GNU
+- [x] `contact_penalty_temperature` — present in the GNU
+- [x] `contact_penalty_velocity` — present in the GNU
 
 ### contact_plasti (1/1)
 
-- [x] `contact_plasti_friction` — implementada (Mohr-Coulomb `max(c + Fn*tan(phi), 0)` en el slip)
+- [x] `contact_plasti_friction` — implemented (Mohr-Coulomb `max(c + Fn*tan(phi), 0)` in the slip)
 
 ### contact_target (3/3)
 
-- [x] `contact_target_element_group` — implementada (filtro de targets por grupo); 2026-10-07 (F2 T3b, K05): node_boundary generated for the element targets (contac1/contac4/axisym3 = Pro), see registro de verificación
-- [x] `contact_target_geometry` — implementada (alias de `contact_geometry`); 2026-10-07 (F2 T3a, C5/K05): every index, read-only lookup (no PUT in the parallel loop), see registro de verificación
-- [x] `contact_target_geometry_switch` — implementada (alias de `contact_geometry_switch`); 2026-10-07 (F2 T3a): every index, read with its geometry
+- [x] `contact_target_element_group` — implemented (target filter by group); 2026-10-07 (F2 T3b, K05): node_boundary generated for the element targets (contac1/contac4/axisym3 = Pro), see verification log
+- [x] `contact_target_geometry` — implemented (alias of `contact_geometry`); 2026-10-07 (F2 T3a, C5/K05): every index, read-only lookup (no PUT in the parallel loop), see verification log
+- [x] `contact_target_geometry_switch` — implemented (alias of `contact_geometry_switch`); 2026-10-07 (F2 T3a): every index, read with its geometry
 
 ### control_bounda (0/2)
 
-- [x] `control_bounda_relax` — registrada (2026-09-05; parse-only: la semántica de almacenamiento del Pro no es observable en relax1/2 — A/B en el binario Pro 25-10-2023 con/sin los records IDÉNTICO; ver manuales control_bounda_relax)
-- [x] `control_bounda_relax_geometry` — registrada (2026-09-05; ídem)
+- [x] `control_bounda_relax` — registered (2026-09-05; parse-only: the Pro storage semantics are not observable in relax1/2 — A/B on the Pro 25-10-2023 binary with/without the records IDENTICAL; see manuals control_bounda_relax)
+- [x] `control_bounda_relax_geometry` — registered (2026-09-05; same)
 
 ### control_change (1/1)
 
-- [x] `control_change_dataitem_apply` — implementada (commit `bdcdeaf`, 2026-08-13)
+- [x] `control_change_dataitem_apply` — implemented (commit `bdcdeaf`, 2026-08-13)
 
 ### control_check (1/1)
 
-- [x] `control_check_data` — implementada (F5 W1 U2, 2026-11-02)
+- [x] `control_check_data` — implemented (F5 W1 U2, 2026-11-02)
 
 ### control_contact (1/1)
 
@@ -1021,9 +1021,9 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### control_convection (1/1)
 
-- [x] `control_convection_apply` — 2026-09-02 (alias de db_number → CONTROL_OPTIONS_CONVECTION, manual 6.113; consumido por general.cc/truss.cc/spring.cc)
+- [x] `control_convection_apply` — 2026-09-02 (db_number alias → CONTROL_OPTIONS_CONVECTION, manual 6.113; consumed by general.cc/truss.cc/spring.cc)
 
-### control_data (11/12; 1 descartado)
+### control_data (11/12; 1 discarded)
 
 - [x] `control_data_activate` — P6 (2026-08-24)
 - [x] `control_data_arithmetic` — P6 (2026-08-24)
@@ -1032,19 +1032,19 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 - [x] `control_data_copy_factor` — P6 (2026-08-24)
 - [x] `control_data_copy_index` — P6 (2026-08-24)
 - [x] `control_data_copy_index_factor` — P6 (2026-08-24)
-- [x] `control_data_delete` — presente en el GNU
-- [x] `control_data_put` — presente en el GNU
-- [x] `control_data_put_double` — presente en el GNU
-- [x] `control_data_put_integer` — presente en el GNU
-- [x] `control_data_save` — registrado parse-only (2026-09-04; consumidor del estado guardado para GiD diff sigue sin comportamiento — los tests dynamic6/7 lo usan solo para parse)
+- [x] `control_data_delete` — present in the GNU
+- [x] `control_data_put` — present in the GNU
+- [x] `control_data_put_double` — present in the GNU
+- [x] `control_data_put_integer` — present in the GNU
+- [x] `control_data_save` — registered parse-only (2026-09-04; consumer of the saved state for GiD diff still has no behaviour — tests dynamic6/7 use it only for parsing)
 
 ### control_dependency (0/1)
 
-- [x] `control_dependency_apply` — KEYWORDS BATCH C (2026-09-04): gate por icontrol en get_group_data (group.cc), precedencia sobre dependency_apply; registro 2026-09-04 (consumo: gate; monitor de items no-dof PENDIENTE)
+- [x] `control_dependency_apply` — KEYWORDS BATCH C (2026-09-04): gate by icontrol in get_group_data (group.cc), precedence over dependency_apply; record 2026-09-04 (consumption: gate; non-dof item monitor PENDING)
 
 ### control_distribute (6/6)
 
-- [x] `control_distribute` — presente en el GNU; layout Professional 6.127 añadido (2026-08-24)
+- [x] `control_distribute` — present in the GNU; Professional 6.127 layout added (2026-08-24)
 - [x] `control_distribute_correlation_distance` — P6 (2026-08-24)
 - [x] `control_distribute_correlation_length` — P6 (2026-08-24)
 - [x] `control_distribute_minimum_maximum` — P6 (2026-08-24)
@@ -1053,8 +1053,8 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### control_element (0/2)
 
-- [x] `control_element_group` — implementada (F5 W1 U5, 2026-11-02; según el manual (Professional lo rechaza: CTRL-EG))
-- [x] `control_element_group_apply` — implementada (F5 W1 U5, 2026-11-02; = Professional)
+- [x] `control_element_group` — implemented (F5 W1 U5, 2026-11-02; according to the manual (Professional rejects it: CTRL-EG))
+- [x] `control_element_group_apply` — implemented (F5 W1 U5, 2026-11-02; = Professional)
 
 ### control_geometry (1/1)
 
@@ -1071,101 +1071,101 @@ marcado `PENDIENTE` puede estar cubierto en el GNU bajo otro nombre:
 
 ### control_inertia (1/1)
 
-- [x] `control_inertia_apply` — registrado (alias `control_options_inertia`); default de la familia alineado al Professional (-no) en el sprint u-p (2026-09-05, commit feat de este lote)
+- [x] `control_inertia_apply` — registered (alias `control_options_inertia`); family default aligned to the Professional (-no) in sprint u-p (2026-09-05, feat commit of this batch)
 
 ### control_input (1/1)
 
-- [x] `control_input` — implementada (F5 W1 U6, 2026-11-02; `<index>.dat` leído al inicio del índice, Professional medido)
+- [x] `control_input` — implemented (F5 W1 U6, 2026-11-02; `<index>.dat` read at the start of the index, Professional measured)
 
-### control_materi (15/15 — familia COMPLETA; 7 parciales documentados)
+### control_materi (15/15 — COMPLETE family; 7 partials documented)
 
-- [x] `control_materi_damage_apply` — Sprint 9 (gate en damage.cc); 2026-09-27: shares `materi_apply_gate_off()` with the global `materi_damage_apply` (control overrules global)
-- [x] `control_materi_dynamic` — implementada (2026-09-04, con materi_dynamic: factor double, override por icontrol en materi()/truss()); 2026-10-11 (F4 T6d, C11, `28992d5`): también activa el esquema displacement-primary (`materi_dynamic_effective()`, = Professional; ver registro de verificación)
-- [x] `control_materi_elasti_k0` — Sprint 9 (registrado) + Sprint 10 lote 5 (hook conectado en set_stress: nu = K0/(1+K0) con group_materi_elasti_k0; validado con `mk0`/`mk0_off`); 2026-09-29: leído en el índice ICONTROL (antes solo si existía el índice 0), commit pending
-- [x] `control_materi_failure_apply` — Sprint 9 (gate junto a damage_apply); 2026-09-27: now gates the failure criteria in failure.cc and no longer freezes damage (measured on the Pro 02-08-2026)
-- [x] `control_materi_plasti_hardsoil_gammap_initial` — Sprint 10 (lote 8; -yes crea γp_extra = f(estado inicial) en el primer paso (centinela -1 pre-alocado en top.cc, PUT paralelo-safe), guardado en element_intpnt_materi_plasti_hardsoil_gammap_initial y SUMADO a γp en la ley -> f=0 al arrancar con tensiones desviadoras; validado con `mhardsoil_gp0`: σxx -2.0 EXACTO + record 0.0007763 analitico; A/B `mhardsoil_gp0_off` sin control -> retorno σxx -1.225 y kappa 0.000293); 2026-09-29: pre-alocación para cualquier índice de control (antes solo índice 0 → abortaba con índice ≠ 0), commit pending
-- [x] `control_materi_plasti_hypo_masin_clay_ocr_apply` — batch hypo (2026-09-01; gate control_materi por ICONTROL en la rama masin de hypoplas.cc, default -YES; data_required GROUP_TYPE eliminado — el record es CONTROL indexado por timestep; hypo12/13 lo consumen)
-- [x] `control_materi_plasti_hypo_masin_ocr_apply` — batch hypo (2026-09-01; gate control_materi por ICONTROL en la rama masin, default -YES; data_required GROUP_TYPE eliminado)
+- [x] `control_materi_damage_apply` — Sprint 9 (gate in damage.cc); 2026-09-27: shares `materi_apply_gate_off()` with the global `materi_damage_apply` (control overrules global)
+- [x] `control_materi_dynamic` — implemented (2026-09-04, with materi_dynamic: double factor, override by icontrol in materi()/truss()); 2026-10-11 (F4 T6d, C11, `28992d5`): also activates the displacement-primary scheme (`materi_dynamic_effective()`, = Professional; see verification log)
+- [x] `control_materi_elasti_k0` — Sprint 9 (registered) + Sprint 10 batch 5 (hook connected in set_stress: nu = K0/(1+K0) with group_materi_elasti_k0; validated with `mk0`/`mk0_off`); 2026-09-29: read at the ICONTROL index (before only if index 0 existed), commit pending
+- [x] `control_materi_failure_apply` — Sprint 9 (gate together with damage_apply); 2026-09-27: now gates the failure criteria in failure.cc and no longer freezes damage (measured on the Pro 02-08-2026)
+- [x] `control_materi_plasti_hardsoil_gammap_initial` — Sprint 10 (batch 8; -yes creates γp_extra = f(initial state) in the first step (sentinel -1 pre-allocated in top.cc, parallel-safe PUT), stored in element_intpnt_materi_plasti_hardsoil_gammap_initial and ADDED to γp in the law -> f=0 when starting with deviatoric stresses; validated with `mhardsoil_gp0`: σxx -2.0 EXACT + analytic record 0.0007763; A/B `mhardsoil_gp0_off` without control -> return σxx -1.225 and kappa 0.000293); 2026-09-29: pre-allocation for any control index (before only index 0 → aborted with index ≠ 0), commit pending
+- [x] `control_materi_plasti_hypo_masin_clay_ocr_apply` — batch hypo (2026-09-01; control_materi gate by ICONTROL in the masin branch of hypoplas.cc, default -YES; data_required GROUP_TYPE removed — the record is CONTROL indexed by timestep; hypo12/13 consume it)
+- [x] `control_materi_plasti_hypo_masin_ocr_apply` — batch hypo (2026-09-01; control_materi gate by ICONTROL in the masin branch, default -YES; data_required GROUP_TYPE removed)
 - [x] `control_materi_plasti_hypo_niemunis_visco_ocr_apply` — F5 T3 E3, 8f45881, 2026-11-07 (applied once in the first timestep of the index, as measured on the Professional)
-- [x] `control_materi_plasti_hypo_pressure_dependent_void_ratio` — Sprint 9 (PARCIAL: ídem)
-- [x] `control_materi_plasti_hypo_substepping` — Sprint 9 (PARCIAL: ídem); conectado en F5 T3 C1, 6745219, 2026-11-06
-- [x] `control_materi_plasti_tension_apply` — Sprint 9 (gate en stress.cc materi_direct_cutoff; validado con cmat_gate)
-- [x] `control_materi_plasti_visco_apply` — Sprint 9 (gate en set_stress)
-- [x] `control_materi_undrained_apply` — familia undrained (2026-09-05): gate consumido en materi.cc (default -yes); group_materi_undrained_capacity + element_intpnt_materi_undrained_pressure implementados (ground17/undrained1/undrained2 rc=0)
-- [x] `control_materi_updated_apply` — Sprint 9 (dirección -no cableada en set_stress); -yes wired 2026-10-04 (`d8117aa`, C16: unspecified memory -> -updated per manual 6.152; the Professional 02-08-2026 binary ignores -yes, deliberate divergence)
-- [x] `control_materi_viscosity_apply` — Sprint 9 (gate en viscosit.cc)
+- [x] `control_materi_plasti_hypo_pressure_dependent_void_ratio` — Sprint 9 (PARTIAL: same)
+- [x] `control_materi_plasti_hypo_substepping` — Sprint 9 (PARTIAL: same); connected in F5 T3 C1, 6745219, 2026-11-06
+- [x] `control_materi_plasti_tension_apply` — Sprint 9 (gate in stress.cc materi_direct_cutoff; validated with cmat_gate)
+- [x] `control_materi_plasti_visco_apply` — Sprint 9 (gate in set_stress)
+- [x] `control_materi_undrained_apply` — undrained family (2026-09-05): gate consumed in materi.cc (default -yes); group_materi_undrained_capacity + element_intpnt_materi_undrained_pressure implemented (ground17/undrained1/undrained2 rc=0)
+- [x] `control_materi_updated_apply` — Sprint 9 (-no direction wired in set_stress); -yes wired 2026-10-04 (`d8117aa`, C16: unspecified memory -> -updated per manual 6.152; the Professional 02-08-2026 binary ignores -yes, deliberate divergence)
+- [x] `control_materi_viscosity_apply` — Sprint 9 (gate in viscosit.cc)
 
 ### control_mesh (37/91)
 
-- [x] `control_mesh_activate_gravity_apply` — implementada (registrado; selección de records a aplicar)
-- [x] `control_mesh_adjust_geometry` — presente en el GNU
-- [x] `control_mesh_change_element_group` — implementada (commit `afc1dad`, 2026-08-05)
-- [x] `control_mesh_convert` — implementada (commit `490545b`, 2026-08-14; Carril A Fase 2, bar2→quad4)
-- [x] `control_mesh_convert_element_group` — implementada (commit `490545b`, 2026-08-14)
+- [x] `control_mesh_activate_gravity_apply` — implemented (registered; selection of records to apply)
+- [x] `control_mesh_adjust_geometry` — present in the GNU
+- [x] `control_mesh_change_element_group` — implemented (commit `afc1dad`, 2026-08-05)
+- [x] `control_mesh_convert` — implemented (commit `490545b`, 2026-08-14; Lane A Phase 2, bar2→quad4)
+- [x] `control_mesh_convert_element_group` — implemented (commit `490545b`, 2026-08-14)
 - [x] `control_mesh_convert_quad9_quad6` — F5 T4 U9a, 3c93898, 2026-11-10
 - [x] `control_mesh_convert_tria6_tria3` — F5 T4 U5b, 140e7a0, 2026-11-08
-- [x] `control_mesh_copy` — implementada (commit `3e94dac`, 2026-08-05); after a time step = Pro (F4 T8 `0ca144c`, 2026-10-10)
-- [x] `control_mesh_cut_force` — implementada (2026-09-05; alias db_number de control_mesh_cut_node_force — el nombre del corpus/.dbs del Pro)
-- [x] `control_mesh_cut_geometry` — implementada (2026-09-05; corte + sustitución por fuerzas nodales en delete.cc; ver registro)
-- [x] `control_mesh_delete_element` — implementada (commit `afc1dad`, 2026-08-05)
-- [x] `control_mesh_delete_geometry` — presente en el GNU
+- [x] `control_mesh_copy` — implemented (commit `3e94dac`, 2026-08-05); after a time step = Pro (F4 T8 `0ca144c`, 2026-10-10)
+- [x] `control_mesh_cut_force` — implemented (2026-09-05; db_number alias of control_mesh_cut_node_force — the corpus/.dbs name of the Pro)
+- [x] `control_mesh_cut_geometry` — implemented (2026-09-05; cut + replacement by nodal forces in delete.cc; see log)
+- [x] `control_mesh_delete_element` — implemented (commit `afc1dad`, 2026-08-05)
+- [x] `control_mesh_delete_geometry` — present in the GNU
 - [x] `control_mesh_delete_geometry_direct` — F5 T4 U4, bbbc741, 2026-11-08
-- [x] `control_mesh_delete_geometry_element` — presente en el GNU
+- [x] `control_mesh_delete_geometry_element` — present in the GNU
 - [x] `control_mesh_delete_geometry_element_group` — F5 T4 U1, 87436f7, 2026-11-08 (db_number alias)
-- [x] `control_mesh_delete_geometry_factor` — presente en el GNU
+- [x] `control_mesh_delete_geometry_factor` — present in the GNU
 - [x] `control_mesh_delete_geometry_method` — F5 T4 U4, bbbc741, 2026-11-08
 - [x] `control_mesh_delete_geometry_move_node` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `control_mesh_delete_geometry_projection_type` — F5 T4 U4, bbbc741, 2026-11-08
 - [x] `control_mesh_delete_geometry_stop` — accepted by the GNU parser (keyword probe 2026-11-24)
 - [x] `control_mesh_delete_geometry_stop_geometry` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `control_mesh_delete_small` — presente en el GNU
+- [x] `control_mesh_delete_small` — present in the GNU
 - [x] `control_mesh_duplicate_element_group` — F5 T4 U5c, 394ac2a, 2026-11-08
-- [x] `control_mesh_element_group_apply` — implementada (F5 W1 U5, 2026-11-02; según el manual (Professional sólo en el índice 0: MESH-EG-APPLY))
-- [x] `control_mesh_extrude` — implementada (commit `5dec3c2`, 2026-08-05; 2026-09-01: + quad9→hex27 con n capas de `control_mesh_extrude_n` — el anillo 3D del Professional force11; 2026-10-11 F4 T12 `24301c8`: nodos de los planos interiores compartidos entre hex27 vecinos, force11 = Pro; los branches lineales tria3/bar2/quad4 intactos) 2026-11-08 F5 T4 U5a d040c57: layers z0..zn split by `_n` (manual 6.179 / 6.185), Professional numbering and node order, run once at its own control index.
+- [x] `control_mesh_element_group_apply` — implemented (F5 W1 U5, 2026-11-02; according to the manual (Professional only at index 0: MESH-EG-APPLY))
+- [x] `control_mesh_extrude` — implemented (commit `5dec3c2`, 2026-08-05; 2026-09-01: + quad9→hex27 with n layers of `control_mesh_extrude_n` — the Professional force11 3D ring; 2026-10-11 F4 T12 `24301c8`: interior plane nodes shared between neighbouring hex27, force11 = Pro; the linear tria3/bar2/quad4 branches intact) 2026-11-08 F5 T4 U5a d040c57: layers z0..zn split by `_n` (manual 6.179 / 6.185), Professional numbering and node order, run once at its own control index.
 - [x] `control_mesh_extrude_contact_spring_element_group` — F5 T4 U5a, d040c57, 2026-11-08
 - [x] `control_mesh_extrude_contact_spring_element_group_new` — F5 T4 U5a, d040c57, 2026-11-08
 - [x] `control_mesh_extrude_direction` — F5 T4 U5a, d040c57, 2026-11-08
 - [x] `control_mesh_extrude_element` — F5 T4 U9b, c0f8038, 2026-11-10 (`-prism18`); U9c 2026-11-10 (`-prism12`)
 - [x] `control_mesh_extrude_element_group_new` — F5 T4 U5a, d040c57, 2026-11-08
-- [x] `control_mesh_extrude_n` — presente en el GNU
-- [x] `control_mesh_generate_beam` — implementada (commit `bd7b3ab`, 2026-08-13)
-- [x] `control_mesh_generate_contact_spring` — `892541a` (2026-08-31; alias db_number -> CONTROL_MESH_GENERATE_CONTACTSPRING; conspr1-7 rc=0)
-- [x] `control_mesh_generate_contact_spring_element` — `892541a` (2026-08-31; alias db_number -> CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT)
-- [x] `control_mesh_generate_contact_spring_element_group` — `892541a` (2026-08-31; alias -> CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT_GROUP + implementado en generate.cc)
-- [x] `control_mesh_generate_interface` — implementada (genera interfaces entre grupos con cara compartida; validada con `iface_gen`, `iface_gen_geom`, `iface_gen_geom_off`)
-- [x] `control_mesh_generate_interface_geometry` — implementada (filtro por geometría del par de elementos)
-- [x] `control_mesh_generate_interface_method` — implementada (`-element_geometry` para selección y/o generación; validada con `iface_gen_method` e `iface_gen_method_gen`)
-- [x] `control_mesh_generate_spring1` — presente en el GNU
-- [x] `control_mesh_generate_spring2` — presente en el GNU
-- [x] `control_mesh_generate_truss` — implementada (commit `bd7b3ab`, 2026-08-13)
+- [x] `control_mesh_extrude_n` — present in the GNU
+- [x] `control_mesh_generate_beam` — implemented (commit `bd7b3ab`, 2026-08-13)
+- [x] `control_mesh_generate_contact_spring` — `892541a` (2026-08-31; db_number alias -> CONTROL_MESH_GENERATE_CONTACTSPRING; conspr1-7 rc=0)
+- [x] `control_mesh_generate_contact_spring_element` — `892541a` (2026-08-31; db_number alias -> CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT)
+- [x] `control_mesh_generate_contact_spring_element_group` — `892541a` (2026-08-31; alias -> CONTROL_MESH_GENERATE_CONTACTSPRING_ELEMENT_GROUP + implemented in generate.cc)
+- [x] `control_mesh_generate_interface` — implemented (generates interfaces between groups with a shared face; validated with `iface_gen`, `iface_gen_geom`, `iface_gen_geom_off`)
+- [x] `control_mesh_generate_interface_geometry` — implemented (filter by geometry of the element pair)
+- [x] `control_mesh_generate_interface_method` — implemented (`-element_geometry` for selection and/or generation; validated with `iface_gen_method` and `iface_gen_method_gen`)
+- [x] `control_mesh_generate_spring1` — present in the GNU
+- [x] `control_mesh_generate_spring2` — present in the GNU
+- [x] `control_mesh_generate_truss` — implemented (commit `bd7b3ab`, 2026-08-13)
 - [x] `control_mesh_generate_truss_beam` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `control_mesh_generate_truss_beam_loose` — implementada (commit `bd7b3ab`, 2026-08-13)
-- [x] `control_mesh_generate_truss_beam_macro` — implementada (commit `bd7b3ab`, 2026-08-13)
+- [x] `control_mesh_generate_truss_beam_loose` — implemented (commit `bd7b3ab`, 2026-08-13)
+- [x] `control_mesh_generate_truss_beam_macro` — implemented (commit `bd7b3ab`, 2026-08-13)
 - [x] `control_mesh_generate_truss_beam_separate` — F5 T4 U5d, ea220df, 2026-11-08
 - [x] `control_mesh_gid_batch` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `control_mesh_interface_triangle` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `control_mesh_keep_element` — implementada (commit `afc1dad`, 2026-08-05)
-- [x] `control_mesh_keep_element_group` — implementada (commit `afc1dad`, 2026-08-05)
-- [x] `control_mesh_keep_geometry` — presente en el GNU
-- [x] `control_mesh_keep_node` — implementada (commit `415d26f`, 2026-08-05)
-- [x] `control_mesh_macro` — presente en el GNU; `-bar`/`-rectangle`/`-brick` numbering = Pro (F4 T8 `bc2235e`, 2026-10-10)
-- [x] `control_mesh_macro_concentrate` — registrada parse-only (KEYWORDS BATCH C 2026-09-04); generacion graduada del macro PENDIENTE
-- [x] `control_mesh_macro_element` — presente en el GNU
-- [x] `control_mesh_macro_parameters` — presente en el GNU
+- [x] `control_mesh_keep_element` — implemented (commit `afc1dad`, 2026-08-05)
+- [x] `control_mesh_keep_element_group` — implemented (commit `afc1dad`, 2026-08-05)
+- [x] `control_mesh_keep_geometry` — present in the GNU
+- [x] `control_mesh_keep_node` — implemented (commit `415d26f`, 2026-08-05)
+- [x] `control_mesh_macro` — present in the GNU; `-bar`/`-rectangle`/`-brick` numbering = Pro (F4 T8 `bc2235e`, 2026-10-10)
+- [x] `control_mesh_macro_concentrate` — registered parse-only (KEYWORDS BATCH C 2026-09-04); graded macro generation PENDING
+- [x] `control_mesh_macro_element` — present in the GNU
+- [x] `control_mesh_macro_parameters` — present in the GNU
 - [x] `control_mesh_map` — F5 T4 U9d, 2026-11-11 (manual 6.210: -hex27 / -tet10 / -prism15 to linear and back, mid node dofs interpolated; = Professional on the hex27 column)
-- [x] `control_mesh_merge` — presente en el GNU
-- [x] `control_mesh_merge_eps_coord` — alias db_number → control_mesh_merge_epscoord (2026-09-02; parse-level, sin test de corpus)
-- [x] `control_mesh_merge_geometry` — 2026-09-02 (whitelist de geometrías del merge, merge.cc; merge2/tutorial_3 siguen RUNFAIL por otros blockers)
-- [x] `control_mesh_merge_geometry_not` — 2026-09-02 (blacklist; nombre Professional del legacy control_mesh_merge_not, alias conservado; ground19_water_under_dam)
-- [x] `control_mesh_merge_macro_generate` — presente en el GNU
-- [x] `control_mesh_mirror` — implementada (commit `3e94dac`, 2026-08-05); after a time step = Pro (F4 T8 `0ca144c`, 2026-10-10)
-- [x] `control_mesh_move` — implementada (commit `3e94dac`, 2026-08-05); once per control index (F4 T8 `c21b62e`, 2026-10-10; Pro moves only node_start_refined: DIVERGENCES C46b)
-- [x] `control_mesh_multiply` — presente en el GNU
+- [x] `control_mesh_merge` — present in the GNU
+- [x] `control_mesh_merge_eps_coord` — db_number alias → control_mesh_merge_epscoord (2026-09-02; parse-level, no corpus test)
+- [x] `control_mesh_merge_geometry` — 2026-09-02 (merge geometry whitelist, merge.cc; merge2/tutorial_3 still RUNFAIL due to other blockers)
+- [x] `control_mesh_merge_geometry_not` — 2026-09-02 (blacklist; Professional name of the legacy control_mesh_merge_not, alias kept; ground19_water_under_dam)
+- [x] `control_mesh_merge_macro_generate` — present in the GNU
+- [x] `control_mesh_mirror` — implemented (commit `3e94dac`, 2026-08-05); after a time step = Pro (F4 T8 `0ca144c`, 2026-10-10)
+- [x] `control_mesh_move` — implemented (commit `3e94dac`, 2026-08-05); once per control index (F4 T8 `c21b62e`, 2026-10-10; Pro moves only node_start_refined: DIVERGENCES C46b)
+- [x] `control_mesh_multiply` — present in the GNU
 - [x] `control_mesh_re` — OCR fragment of the 2024 manual, not a record name (full names control_mesh_refine*/remove*/renumber* accepted) (keyword probe 2026-11-24)
 - [x] `control_mesh_refine_locally_minimal_size` — F5 T4 U4, bbbc741, 2026-11-08
 - [x] `control_mesh_refine_locally_not_method` — F5 T4 U4, bbbc741, 2026-11-08
 - [x] `control_mesh_refine_locally_only_method` — F5 T4 U4, bbbc741, 2026-11-08 (default -all as manual and Professional; the GNU used -any before)
-- [x] `control_mesh_remove` — implementada (commit `1e5b4b9`, 2026-08-05); -method1 by position and -method3, F5 T4 U9f, 2026-11-13
+- [x] `control_mesh_remove` — implemented (commit `1e5b4b9`, 2026-08-05); -method1 by position and -method3, F5 T4 U9f, 2026-11-13
 - [x] `control_mesh_remove_geometry` — F5 T4 U5c, 394ac2a, 2026-11-08
 - [x] `control_mesh_remove_keep_geometry` — F5 T4 U9e, 2026-11-11 (6.231: an inactive element with all nodes in the geometry stays removed)
 - [x] `control_mesh_remove_really` — F5 T4 U9e, 2026-11-11 (6.232: -no makes the removed elements inactive, active again when no longer removed, starting from the nodal values (owner 2026-11-11; DIVERGENCES REMOVE-REACTIVATION-START, factor 0 + _activate_all -yes = Professional))
