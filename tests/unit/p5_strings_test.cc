@@ -116,6 +116,39 @@ static void test_capped_matches_snprintf()
         std::to_string( s.size() ) + ")" );
   }
   expect( tn::capped( "abc", 1 ), std::string(), "capacity 1 keeps nothing" );
+  // Degenerate capacities: snprintf(buf, 0, ...) writes nothing at all, so
+  // there is no truncation contract to reproduce; tn::capped must leave the
+  // string unchanged (it never dereferences a buffer).
+  expect( tn::capped( "abc", 0 ), std::string( "abc" ),
+    "capacity 0 leaves the string unchanged" );
+}
+
+// Tester round 1: pin the exact file-name and SQL statement patterns the
+// converted modules build, beyond the generic format table above.
+static void test_module_patterns()
+{
+  // print_node.cc (C174): <base>.<index as %04ld>, MCHAR-truncated.
+  char buf[MCHAR];
+  std::snprintf( buf, MCHAR, "%s.%04ld", "node_displacement_x", 7L );
+  expect( tn::capped( tn::format( "%s.%04ld", "node_displacement_x", 7L ),
+      MCHAR ), std::string( buf ), "print_node %s.%04ld pattern" );
+
+  // print_tb.cc: the SQLite INSERT statements keep their %ld/%g mix.
+  std::snprintf( buf, sizeof(buf),
+    "INSERT OR REPLACE INTO coords (node,x,y,z) VALUES (%ld,%g,%g,%g);",
+    12L, 1.5, -2.5e-8, 0.0 );
+  expect( tn::format(
+      "INSERT OR REPLACE INTO coords (node,x,y,z) VALUES (%ld,%g,%g,%g);",
+      12L, 1.5, -2.5e-8, 0.0 ), std::string( buf ),
+    "print_tb SQL coords pattern" );
+
+  // print_fr.cc: FRD component names "%c%ld" and "%c%s".
+  std::snprintf( buf, sizeof(buf), "%c%ld", 'D', 3L );
+  expect( tn::format( "%c%ld", 'D', 3L ), std::string( buf ),
+    "print_fr component %c%ld" );
+  std::snprintf( buf, sizeof(buf), "%c%s", 'T', "23" );
+  expect( tn::format( "%c%s", 'T', "23" ), std::string( buf ),
+    "print_fr component %c%s" );
 }
 
 // The file-name chains the print modules used to build with strcpy /
@@ -157,6 +190,11 @@ static void test_shorten()
         std::string( "shorten [" ) + s + "] at " + std::to_string( lim ) );
     }
   }
+  // A negative length is undefined behavior in string_shorten (it indexes
+  // before the buffer); tn::shorten defines it as a no-op. Pin the guard.
+  std::string guarded = "abc";
+  tn::shorten( guarded, -1 );
+  expect( guarded, std::string( "abc" ), "shorten with negative length is a no-op" );
 }
 
 int main()
@@ -164,6 +202,7 @@ int main()
   test_format_matches_snprintf();
   test_legacy_long_to_a();
   test_capped_matches_snprintf();
+  test_module_patterns();
   test_filename_chains();
   test_shorten();
   std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail

@@ -101,3 +101,45 @@ odd/factory/w3-team-d.md
 
 - orchestrator 2026-12-22 commit db93021b: quick gate `w3-team-d-q1` PASS (clean build, audit 0). Report: ~/dev/tochnog-factory/reports/w3-team-d-q1.txt. Quick skips suite and unit tests. Tester round 1: review WD1-WD5 on `port/integration..HEAD`: format equivalence of every replaced call (widths, int narrowing of long_to_a, MCHAR truncation), encodings (print_g6.cc ISO-8859); you may build `tests/unit/p5_strings_test.cc` against the gate objects in ~/dev/tochnog-factory/work/w3-team-d-q1/src (one job, AGENTS.md limits, scratch under ~/dev/tochnog-factory/scratch/w3-team-d). The full gate (byte comparison of every output file) runs after your verdict.
   STATUS: handed to tester
+
+- tester 2026-12-22 17:05 commit (this entry): round 1 review of `4744adbc..HEAD` (28 files, +826/-428;
+  merge base with `port/integration` is 4744adbc, so the review range is exactly this unit's work). Latest
+  gate report named in the Log: `~/dev/tochnog-factory/reports/w3-team-d-q1.txt` (quick, commit db93021b):
+  GATE PASS, clean build rc=0, audit rc=0. Independent checks:
+  (a) Re-read every hunk of the six coder chunks. Format equivalence verified call by call: every replaced
+  `snprintf(buf, MCHAR, fmt, ...)` keeps `fmt` verbatim under `tn::capped(tn::format(fmt, ...), MCHAR)`
+  (gmsh/tecplot/vtk/node/db/gi names); every replaced `strcpy`/`strcat` chain becomes plain `std::string`
+  concatenation (no truncation contract existed); `sprintf` replacements keep their format strings
+  (`_%03ld`, `_%04ld`, `%c%ld`, `%c%s`, `%s_%ld`, the print_tb SQL inserts with `%ld`/`%g`). The
+  `long_to_a` int narrowing claim is correct (`miscel.cc:1376` `m = (int) n`), so `tn::format("%d",(int)n)`
+  is the exact replacement; no raw `long_to_a` call remains in `print*.cc`. `string_shorten` (`math.cc:966`)
+  truncates only when strictly longer; `tn::shorten` matches and only adds a guard where the original is
+  undefined (negative length). print_pl.cc keeps the calcul label trailing-character drop and the shared
+  `length` value; print_fr.cc `frd_dof_name`/component tables produce the same bytes (substr(0,2) equals
+  the old `strncpy`+`'\0'` also for short sources); print_interface_stress.cc keeps the MAX_3D_LINES bound
+  check before `push_back`. No `.c_str()` of a temporary outlives its full expression; C boundaries
+  (`print_history_line`, `gmsh_block_begin/end`, `fopen`, `pri`, `SqliteDB::exec`) keep `const char*`.
+  (b) `grep -nE '\b(strcpy|strcat|strncpy|sprintf)\s*\(' print*.cc`: exactly the 8 `strcpy` the page lists,
+  all writes into P3.7 print state (`frd_yes_filename` print_fr.cc:276; `field_names` print_dx.cc:159/185/
+  197/223; `base` print_node.cc:197/213/229), plus 2 `snprintf` into `base` (print_node.cc:184/241, not on
+  the forbidden list). No `strcat`/`strncpy`/`sprintf` remains. print_cm.cc and print_rs.cc contain no text
+  building at all; correctly untouched. No `to_string`/`stringstream` introduced anywhere in `print*.cc`.
+  (c) Encodings: `file` shows `print_g6.cc` still ISO-8859 and the diff introduces no non-ASCII byte
+  (checked with a byte-level grep of the diff); all other touched sources stay ASCII.
+  (d) Built `tests/unit/p5_strings_test.cc` against the quick-gate objects in
+  `~/dev/tochnog-factory/work/w3-team-d-q1/src` (one job, `ulimit -v 4000000`, scratch
+  `~/dev/tochnog-factory/scratch/w3-team-d`): 153/153 pass, so `tn::legacy_long_to_a` and `tn::shorten`
+  match the real `long_to_a` / `string_shorten` object code. Added tester pins (this commit): the
+  print_node `%s.%04ld` and print_tb SQL `%ld`/`%g` patterns against `snprintf`, the FRD `%c%ld`/`%c%s`
+  component names, `tn::capped` capacity 0, and the `tn::shorten` negative-length no-op guard; rebuilt and
+  rerun: 159/159 pass.
+  (e) Audit: gate `audit.log` exit 0 with counts identical to the `integration-w2` baseline (array_* 1636,
+  db 2478, geometry 60, get_group_data 161, msf_element_rule 5; REVIEW 20, ok 3501, skip 662, unresolved
+  277); this unit changes no database-read buffer.
+  Nits (not blocking): print_dx.cc:75 reintroduces trailing whitespace; `tn_format.h` and the test file end
+  without a trailing newline.
+  Verdicts — WD1 PASS (remaining calls exactly the justified P3.7 boundary copies); WD2 PASS (formats
+  unchanged, helper unit-tested, 159/159); WD3 PASS (audit 0, frozen counts); WD5 PASS (string_building.md
+  + README index entry present and accurate). WD4 PENDING: the full gate (suite, unit tests, byte comparison
+  on 2181 inputs) runs after this verdict.
+  STATUS: done
