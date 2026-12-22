@@ -53,3 +53,17 @@ odd/factory/w3-team-c.md
 - WC5: developer page and README index present.
 
 ## Log
+
+- coder 2026-12-22 16:07 commit d4199268: Implemented P3.2 in `database.cc` and new `db_storage.h`:
+  `tn::Database` now owns dense per-record/version vectors, maxima, read flags, both long-record maps, the name
+  cache, and calculated names; `tn::current_database()` supplies the single process instance without changing any
+  free `db_*` signature. `initia.cc` now uses the owner's post-calcul name vectors. Added 25 focused checks to
+  `tests/unit/db_api_test.cc` for growth, sentinels, pointer stability, copy/deletion/rotation, long-record keys,
+  names, and clear-versus-fresh behavior. Added `database_storage.md` and its README index entry; post-calcul names
+  are recorded as database state. `git diff --check` and before/after encoding checks PASS; all edits are within the
+  allowed surfaces. `python3 scripts/audit_db_buffers.py` was attempted but exceeded the 30-second command limit,
+  so its exit status and counts are unverified. No gate report is named in this Log. Per the protocol, no build,
+  unit-test runner, or gate was run; consequently the focused ASan/UBSan run is also pending an orchestrator-run
+  build. Tester: review d4199268, especially vector growth/pointer invalidation, reinitialization, and the fresh
+  object assignment test; use the orchestrator's quick/full reports for WC3/WC4 and arrange the sanitizer evidence.
+  STATUS: done
