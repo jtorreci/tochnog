@@ -1,0 +1,95 @@
+# Wave 5, team B: P3.5 worker and material scratch, per-run worker pool
+
+Branch `port/w5-team-b`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7g (S4, S7); plan: `ProjectDocs/manual-developer/p3_database_plan.md` (sections 1,
+2.5, 3.2, 3.3, 4 row P3.5, 5, 6). Background: `run_context.md` (P3.1 worker propagation), `solver_state.md` (wave 4).
+Line numbers in the plan predate waves 2-4: locate code by name.
+
+Hard constraint: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate), the CLI keeps its
+stdout, stderr and exit status, `scripts/audit_db_buffers.py` exits 0. Tests never read Git history or a fixed
+commit. Work in bounded chunks, commit after each, report progress in the Log.
+
+## Unit
+
+Plan section 3.3 is the target: "`RunContext` creates its pool, normal and exceptional teardown stop accepting work,
+wait for scheduled workers, join them, and only then destroy database/cache/sink members. A fresh run therefore gets
+fresh worker thread-local state."
+
+1. **Pool ownership.** The worker pool in `sysposix.cc` has process lifetime today. Make it owned by the run context
+   (a member of a new `tn::WorkerState` in `worker_state.h`, context member `worker`, or a pool member reached through
+   it): created on first dispatch of a context, stopped and joined when the context is destroyed, in throw mode and
+   on normal return. The CLI path keeps its `std::exit` semantics and exit status. Preserve the existing failure
+   propagation (a worker failure surfaces after the other scheduled workers finish and locks are released). Keep
+   `sysother.cc` (non-canonical backend) buildable.
+2. **Per-thread scratch inventory.** For every `thread_local` in plan 2.5 (`polynom.cc`, `geometry.cc`, `mesh.cc`
+   gravity cache `c_*`, `miscel.cc` `RecoveryFitCache`, `plasti_i.cc` model objects, `hypoplas.cc`/`hypo.c` bridge,
+   `sysposix.cc` `in_worker`/`serial_depth`), classify in the page with evidence:
+   (a) fully written before every read: stays as is;
+   (b) carries a value from one use to the next (caches, model objects, switches): must not leak from one run into
+   the next, on worker threads AND on the calling thread (which survives the context). Preferred mechanism: a run
+   generation id in the context (monotonic, set at context construction); the cache stores the id and is invalidated
+   when it differs. Do not reorder construction of the `plasti_i.cc` objects (plan: "retain their construction order").
+   (c) run-context state misclassified as per-thread (plan: `stress_recovery_absolute`, `stress_recovery_post_pass`,
+   `materi_ip_stress*`): move into `WorkerState` or the matching existing state struct, through
+   `tn::current_run()`.
+3. **C bridge.** `hypo.c` cannot call C++: the C++ side passes the owning run's values in, and no pointer into the
+   context outlives the call. Do not change the invalid-porosity exit path (stage P3.8).
+4. **Tests.** New `tests/unit/worker_state_test.cc`: defaults of a fresh context; two fresh contexts independent; a
+   pool created by context 1 is joined when it is destroyed and context 2 gets new workers; a cache filled under
+   context 1 is not served under context 2; failure-then-success: a worker `tn::fatal` in throw mode in context 1,
+   then a successful dispatch in context 2. Existing worker tests (`tests/unit/*pool*`, `*worker*`) still pass; fix
+   only their `RunScope`.
+5. **Pages.** New `ProjectDocs/manual-developer/worker_state.md` (pool lifetime, the classification table, the
+   generation mechanism, what stays for P3.8); update `run_context.md`; README index entry.
+
+## Shared pattern (wave 5)
+
+Team A renames the `initia.cc` globals (`ndim`, `nuknwn`, `*_indx`, ...) with a codemod that the orchestrator reruns
+after your merge: keep using those names as they are now; do not touch their declarations. Team C converts strings in
+`calcul.cc`/`input.cc`.
+
+1. Run state moves into one struct in its own header inside `namespace tn`; member initializers only, no
+   constructor logic, no `reset()`.
+2. `run_context.h`: exactly one `#include` and one member line (plus pool teardown in `run_context.cc` if the member
+   needs an explicit order: database/cache/sink members are destroyed only after the pool is joined).
+3. Access through `tn::current_run().<member>`, one alias at function entry. Never bind a file-scope or `static`
+   reference or pointer to context state.
+4. Byte identity: keep evaluation order, the per-worker numerical ordering, and every message schedule. Check 1 and 4
+   workers (`options_processors`).
+5. Checks you may run yourself, one job, AGENTS.md limits: `g++ -std=gnu++17 -fsyntax-only -iquote . <file>.cc` on
+   each file you change. After the orchestrator names a gate report in this Log, you may compile and run unit tests
+   against the objects in `~/dev/tochnog-factory/work/<label>/src` the way `scripts/unit_tests.sh` does. Never report
+   a test as passing unless you ran it.
+
+## Allowed edit surfaces
+
+sysposix.cc
+sysother.cc
+geometry.cc
+polynom.cc
+mesh.cc
+miscel.cc (thread_local scratch and pool calls only; not the GiD exit handler nor `exit_tn`)
+plasti_i.cc
+hypoplas.cc
+hypo.c
+worker_state.h
+run_context.h
+run_context.cc
+tn_error.h (only if the pool teardown needs it)
+tochnog.h (declarations of the state you move only; never the record enum)
+tests/unit/*.cc (new worker_state_test.cc; existing tests only to install a RunScope)
+ProjectDocs/manual-developer/worker_state.md
+ProjectDocs/manual-developer/run_context.md
+ProjectDocs/manual-developer/README.md
+odd/factory/w5-team-b.md
+
+## Acceptance criteria
+
+- WB1: the pool is owned by the run context, joined at its destruction (normal and throw mode); CLI unchanged.
+- WB2: every plan 2.5 `thread_local` classified with evidence; class (b) cannot leak across contexts on worker or
+  calling threads; class (c) moved.
+- WB3: the C bridge receives the run's values; no context pointer outlives a call.
+- WB4: unit tests (new and existing) pass; audit exits 0 (count changes explained); full gate PASS.
+- WB5: page and README index present.
+
+## Log

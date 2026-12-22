@@ -55,7 +55,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7f-b | S4, S7 | Wave 4 team B: P3.6 solver and derived-cache state (`odd/factory/w4-team-b.md`) | team | done | `d92a8c09` |
 | T7f-c | S4, S7 | Wave 4 team C: P3.4 serial control and assembly state (`odd/factory/w4-team-c.md`) | team | done | `e81cc38b` |
 | T7f-d | S4, S7 | Wave 4 team D: P3.7 print and error-snapshot state (`odd/factory/w4-team-d.md`) | team | done | `310bcbae` |
-| T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` | team | pending | |
+| T7g | S4, S7 | Wave 5: P3.3b initia switches and dof layout, P3.5 worker scratch, P3.8 lifecycle, P5 in `calcul.cc`/`input.cc` ; split in T7g-a..c, P3.8 in T7h | team | in progress | |
+| T7g-a | S4, S7 | Wave 5 team A: P3.3b initia globals into `InitState` by a rerunnable compiler-driven codemod (`odd/factory/w5-team-a.md`) | team | pending | |
+| T7g-b | S4, S7 | Wave 5 team B: P3.5 worker and material scratch, per-run worker pool (`odd/factory/w5-team-b.md`) | team | pending | |
+| T7g-c | S4, S7 | Wave 5 team C: P5 strings in `calcul.cc` and `input.cc` (`odd/factory/w5-team-c.md`) | team | pending | |
+| T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix (after T7g) | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -198,3 +202,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   baseline are calls the audit now resolves through the state headers, all ok). Wave 4 spend USD 12.88 nominal
   (11 runs), of which USD 3.15 real pay-per-token DeepSeek v4 pro; total pi-metered USD 34.63. Next: wave 5 (T7g),
   waiting for the owner.
+- L22 (2026-12-22) Owner: "sí, arrancá la ola 5". Kimi after wave 4: 24.97% of the 7-day and 9.99% of the monthly
+  quota (wave 4 used about 6 and 2.3 points). The `initia.cc` globals are 179 names with about 8200 uses in 116 files
+  (`ndim` about 2700); asked how to move them, the owner chose "Renombre mecánico": one alias
+  `auto &ini = tn::current_run().init;` per function, no macro facade. Team A writes a compiler-driven, idempotent
+  codemod and keeps hand-written and generated commits apart, so the orchestrator reruns it on `port/integration`
+  after merging B and C instead of resolving conflicts. Parallel: A P3.3b (Codex / Kimi), B P3.5 worker scratch and
+  per-run pool (Kimi / DeepSeek v4 pro), C P5 strings in `calcul.cc`/`input.cc` (DeepSeek v4 pro / Kimi). P3.8 shares
+  `sysposix.cc`, `miscel.cc` and `hypo.c` with B and needs every state moved, so it becomes wave 6 (T7h).
