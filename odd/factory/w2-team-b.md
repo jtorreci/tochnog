@@ -60,3 +60,29 @@ hypo.c (console output statements only)
 - orchestrator 2026-12-22 commit (this entry): coder round 2 ended at once on the Codex usage limit, with no work.
   Round 3 runs on qwen4-max with the same scope (see the previous entry).
   STATUS: handed to coder (round 3)
+- coder 2026-12-22 14:31 commit 9c9fe3a2: implemented the P6 output sink. New `tn_output.h` (C-compatible) /
+  `tn_output.cc`: the default console stream is `std::cout` itself (never desynchronised, classic "C" locale,
+  default flags, tied to `cin`), so formatting, flushing and C/C++ interleaving stay byte-identical. API:
+  `tn::out()`, `tn::set_out_buffer()` / `out_buffer()` / `reset_out()` (redirect to any caller streambuf — buffer
+  or callback), and the C bridge `tn_out_printf` / `tn_out_vprintf` / `tn_out_flush`. In default mode the bridge
+  is `vfprintf(stdout)`; when redirected it formats with `vsnprintf` and `sputn`s through the same streambuf
+  `tn::out()` uses, preserving call order. Routed `pri()` and all 229 console `cout` insertions in 36 `.cc`
+  files to `tn::out()`; `so_suplu.c` (4) and `hypo.c` (8) `printf` sites and the standalone
+  `scripts/keyword_probe.cc` (1) to `tn_out_printf` with unchanged format strings. `tochnog.h` includes the
+  sink; `makefile` and `makefile - Windows-Mingw64` build/link `tn_output.o`. File output (`.dbs`, `.flavia`,
+  `.vtk`, gmsh, tabular) stays on its own `FILE*`; no first-party console code uses stderr, so there is no error
+  sink. Added `tests/unit/output_sink_test.cc` (default writes to fd 1 via `dup2` capture; redirected sink
+  captures `tn::out()`/`pri()`/`tn_out_printf` in order with unchanged bytes; restore + re-redirect). Developer
+  page `ProjectDocs/manual-developer/output_sink.md` + README index added (this commit). Evidence: WB1 — no
+  active `cout`/`printf`/`puts`/`putchar` to console outside the sink (grep clean; deliberate exceptions:
+  `tn_output.cc` is the sink, `tests/unit/*` report via `std::cout`, and two commented-out `printf` in
+  `so_suplu.c:123` / `hypo.c:852`); WB2 — redirection unit test added; WB4 — developer page + index present.
+  Encoding preserved (byte-level edits; all touched `.cc`/`.h` stay ASCII, docs UTF-8; `file` checked).
+  `database.cc` changed only at lines 12213-12252 (team A region 158-10846 untouched). No record enum, `.dbs`
+  format, message or exit-code change. Delivery: feature-branch-chain on `port/w2-team-b`; slice boundary at
+  9c9fe3a2 (implementation + test, 552 insertions) then this docs+log commit. WB3 (full gate, byte-identical on
+  2181 inputs) is the orchestrator's to run; no gate report is named in this Log yet. Tester: review
+  `git diff e1a7e0df..HEAD`, focus on the `cout`->`tn::out()` token routing (no format strings changed), the C
+  bridge default/redirect paths, and that `pri_test.cc` still captures via `cout.rdbuf()` (the sink reuses
+  `cout`, so it is unchanged).
+  STATUS: done
