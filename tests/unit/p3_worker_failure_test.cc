@@ -46,6 +46,7 @@ void check( bool ok, const std::string &what )
 }
 
 std::atomic<int> nested_runs{0};
+std::atomic<int> nested_range_runs{0};
 std::atomic<int> other_done{0};
 std::atomic<int> dispatches{0};
 std::thread::id worker_thread, nested_thread;
@@ -71,6 +72,8 @@ void nested_zero()
 
 void nested_range_only()
 {
+  ++nested_range_runs;
+  nested_thread = std::this_thread::get_id();
   long int next_of_loop[16];
   parallel_sys_next_of_loop( next_of_loop, 5, nested_nloop, nested_ithread );
   nested_range.assign( next_of_loop, next_of_loop+nested_nloop );
@@ -125,6 +128,7 @@ bool cli_nested_failure()
     close( pipe_fds[0] );
     if ( dup2( pipe_fds[1], STDOUT_FILENO )<0 ) _exit( 125 );
     close( pipe_fds[1] );
+    alarm( 60 ); // the child's own bound: it creates its own pool
     dispatches = 0;
     nested_runs = 0;
     other_done = 0;
@@ -158,6 +162,15 @@ int main()
   db_initialize( dof_type, dof_label );
   const long int processors = 2;
   db_put( OPTIONS_PROCESSORS, 0, &processors, 1 );
+
+  // ---- 4: command-line mode. The child must be forked before the first
+  // dispatch of this process: the worker pool of sysposix.cc is
+  // process-lifetime state, and a forked child does not inherit the
+  // worker threads, so a pool created before the fork would wait for
+  // workers that do not exist in the child. Here the child starts without
+  // a pool and creates its own, exactly as tn.cc does.
+  check( cli_nested_failure(),
+    "a CLI nested worker failure exits with status 23 and keeps the bytes written" );
 
   // ---- 1-3, 5, 6 in throw mode with a redirected console sink
   tn::set_error_mode( tn::error_mode::throw_exception );
@@ -205,13 +218,22 @@ int main()
   parallel_sys_lock();
   parallel_sys_unlock();
 
-  // ---- 5: a nested dispatch gives the whole loop range, serially
-  dispatches = 0;
+  // ---- 5: a nested dispatch gives the whole loop range, serially. The
+  // outer dispatch hands range_worker to every worker of the pool (two
+  // here); only the first one dispatches the nested routine, and that one
+  // runs it in its own thread: nothing of the nested dispatch reaches the
+  // other worker.
+  dispatches = 0; nested_range_runs = 0;
   parallel_sys_routine( range_worker );
   std::vector<long int> whole = { 0, 1, 2, 3, 4, 5 };
   check( nested_nloop==6 && nested_ithread==0 && nested_range==whole,
     "a loop inside a nested dispatch gets the whole range in the worker" );
-  check( dispatches==1, "the nested dispatch was not handed to other workers" );
+  check( dispatches==2,
+    "the outer dispatch ran its routine in both workers (got " +
+    std::to_string( dispatches ) + ")" );
+  check( nested_range_runs==1 && nested_thread==worker_thread,
+    "the nested dispatch was not handed to other workers (ran " +
+    std::to_string( nested_range_runs ) + " times)" );
 
   // ---- 6: usable again
   other_done = 0;
@@ -221,10 +243,6 @@ int main()
 
   tn::reset_out();
   tn::set_error_mode( tn::error_mode::exit_process );
-
-  // ---- 4: command-line mode
-  check( cli_nested_failure(),
-    "a CLI nested worker failure exits with status 23 and keeps the bytes written" );
 
   alarm( 0 );
   std::printf( "p3_worker_failure_test: %ld passed, %ld failed\n", n_pass, n_fail );

@@ -99,9 +99,21 @@ const char include_dat[] =
   "control_timestep 1 7. 7.\n"
   "end_data\n";
 
-// Expected echoes of the parser (tn::out, default ostream formatting).
+// Expected echoes of the parser (tn::out, default ostream formatting). Both
+// are written at the end of input(), the arithmetic block before the define
+// block whatever the order of the print_arithmetic / print_define records;
+// every word is one line, the values of the arithmetic words as the parser
+// computed them.
 const char define_echo[] = "\nDefine:\nflag true extra \nnproc 2 \n\n";
-const char arithmetic_echo[] = "\nArithmetic:\ndt 6 \ndt2 2 \ndt3 2 \n\n";
+const char arithmetic_echo[] = "\nArithmetic:\ndt 6\ndt2 2\ndt3 2\n\n";
+
+// The error stop of a define started inside a define block, as pri() writes
+// it: pri( "Error detected for define: ", word ) adds the ": " of the
+// two-string form to a text that already ends with one.
+const char nested_define_error[] =
+  "\nError in data part.\n"
+  "Error detected for define: : nproc\n"
+  "You cannot start a define inside a define block.\n";
 
 // Runs input() on the given data text in a child process; returns its
 // exit status and collects its stdout.
@@ -236,10 +248,14 @@ int main()
     "start_if_not skipped its block" );
   check( good.output.find( "PASS: the include file stored" )!=std::string::npos,
     "the include file stored its record" );
-  check( good.output.find( define_echo )!=std::string::npos,
+  const size_t define_at = good.output.find( define_echo );
+  const size_t arithmetic_at = good.output.find( arithmetic_echo );
+  check( define_at!=std::string::npos,
     "print_define echoed the define blocks (got: " + good.output + ")" );
-  check( good.output.find( arithmetic_echo )!=std::string::npos,
+  check( arithmetic_at!=std::string::npos,
     "print_arithmetic echoed dt 6, dt2 2, dt3 2 (got: " + good.output + ")" );
+  check( arithmetic_at<define_at,
+    "the arithmetic echo precedes the define echo (got: " + good.output + ")" );
 
   // ---- error case: a define started inside a define block
   std::string bad = main_dat;
@@ -251,11 +267,14 @@ int main()
     run_result fail_case = run_input( bad.c_str(), include_dat );
     check( WIFEXITED(fail_case.status) && WEXITSTATUS(fail_case.status)==1,
       "a define inside a define block exits with status 1" );
-    check( fail_case.output.find( "You cannot start a define inside a define block." )
+    check( fail_case.output.find( "You cannot start a define inside a define block.\n" )
         !=std::string::npos,
       "the nested define error message is printed" );
-    check( fail_case.output.find( "Error detected for define: nproc" )!=std::string::npos,
+    check( fail_case.output.find( "Error detected for define: : nproc\n" )!=std::string::npos,
       "the nested define error names the define (got: " + fail_case.output + ")" );
+    check( fail_case.output.find( nested_define_error )!=std::string::npos,
+      "the nested define error is written in order, from 'Error in data part' (got: "
+      + fail_case.output + ")" );
   }
 
   std::printf( "p3_input_define_test: %ld passed, %ld failed\n", n_pass, n_fail );

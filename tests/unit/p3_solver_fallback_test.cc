@@ -218,7 +218,8 @@ run_result run_in_process( const char *base, const char *dat_text,
 }
 
 // Runs the command-line binary of the build on the same input in its own
-// temporary directory; empty output when the binary is not there.
+// temporary directory, which the caller purges; empty output and no
+// directory when the binary is not there.
 run_result run_cli( const std::string &binary, const char *base,
   const char *dat_text )
 {
@@ -247,8 +248,7 @@ run_result run_cli( const std::string &binary, const char *base,
   }
   int status = 0;
   waitpid( child, &status, 0 );
-  // the CLI leaves its files: remove them (plain files only) and the directory
-  purge_dir( made );
+  // the caller compares the files and removes the directory afterwards
   return { status, "", made };
 }
 
@@ -290,6 +290,12 @@ int main()
     binary = "build/" + std::string( env );
   } else
     binary = "build/tochnog";
+  // the CLI child changes directory before it execs the binary: resolve it
+  // here, while the test still runs from the repository root
+  if ( char *resolved = realpath( binary.c_str(), nullptr ) ) {
+    binary = resolved;
+    std::free( resolved );
+  }
 
   // ---- 1 and 3: SuperLU (or the Bi-CG without SuperLU) solves the bar
   run_result bar = run_in_process( "p3_bar", bar_dat, false );
@@ -321,14 +327,15 @@ int main()
     std::puts( "SKIP: no command-line binary to compare the in-process files with" );
   } else {
     bool same = WIFEXITED(cli.status) && WEXITSTATUS(cli.status)==0;
-    const std::vector<std::string> cli_dbs = listing( cli.dir, ".dbs" );
+    const std::vector<std::string> cli_dbs = same ? listing( cli.dir, ".dbs" ) : std::vector<std::string>();
     same = same && cli_dbs==dbs;
     if ( same ) {
       for ( const std::string &name : dbs )
         same = same && slurp( bar.dir+"/"+name )==slurp( cli.dir+"/"+name );
       same = same && slurp( bar.dir+"/p3_bar.dbs" )==slurp( cli.dir+"/p3_bar.dbs" );
     }
-    check( same, "the in-process run and the CLI run write byte-identical .dbs files" );
+    check( same, "the in-process run and the CLI run write byte-identical .dbs files (CLI status " +
+      std::to_string( cli.status ) + ", " + std::to_string( cli_dbs.size() ) + " CLI files)" );
     purge_dir( cli.dir );
   }
   purge_dir( bar.dir );
