@@ -24,6 +24,7 @@
 #include "tochnog.h"
 #include "tn_error.h"
 #include "run_context.h"
+#include "tn_format.h"
 
 #define NTYPE 3
 #define EPS_PRI 1.e-12
@@ -117,7 +118,7 @@ void calculate( void )
     result[DATA_ITEM_SIZE], *coord=NULL, *post_dof=NULL;
     // C209 T3: one entry per calculated value, sized by the items defined
   std::vector<long int> post_calcul_scal_vec_mat, post_calcul_unknown_operat;
-  char str[MCHAR], outname[MCHAR], outname_without_extension[MCHAR], unknown_name[MCHAR];
+  std::string str, outname, outname_without_extension, unknown_name;
 
   if ( db_active_index( POST_CALCUL, 0, VERSION_NORMAL ) ) {
 
@@ -146,10 +147,11 @@ void calculate( void )
 
       // register one calculated value: its name (post_calcul_name), its
       // kind (-SCALAR, -VECTOR, -MATRIX) and its unknown / operator pair
-    auto calcul_add_item = [&]( const char *name,
-        const char *name_without_extension, long int scal_vec_mat ) {
+    auto calcul_add_item = [&]( const std::string &name,
+        const std::string &name_without_extension, long int scal_vec_mat ) {
       ncalcul++;
-      post_calcul_name_set( ncalcul-1, name, name_without_extension );
+      post_calcul_name_set( ncalcul-1, name.c_str(),
+        name_without_extension.c_str() );
       post_calcul_scal_vec_mat.push_back( scal_vec_mat );
       post_calcul_unknown_operat.push_back( unknown );
       post_calcul_unknown_operat.push_back( calcul_operat );
@@ -188,65 +190,65 @@ void calculate( void )
       calcul_matrix = calcul_vector = calcul_ecomplex = 0;
       if       ( unknown==-CONDIF_TEMPERATURE ) {
         calcul_scalar_indx = temp_indx;
-        strcpy( unknown_name, "temp" );
+        unknown_name = "temp";
       }      
       else if ( unknown==-GROUNDFLOW_PRESSURE ) {
         calcul_scalar_indx = pres_indx;
-        strcpy( unknown_name, "pres" );
+        unknown_name = "pres";
       }      
       else if ( unknown==-MATERI_STRESS ) {
         calcul_matrix = 1;
         calcul_mat_indx = stres_indx;
-        strcpy( unknown_name, "sig" );
+        unknown_name = "sig";
       }
       else if ( unknown==-MATERI_STRAIN_ELASTI ) {
         calcul_matrix = 1;
         calcul_mat_indx = epe_indx;
-        strcpy( unknown_name, "epe" );
+        unknown_name = "epe";
       }
       else if ( unknown==-MATERI_STRAIN_PLASTI ) {
         calcul_matrix = 1;
         calcul_mat_indx = epp_indx;
-        strcpy( unknown_name, "epp" );
+        unknown_name = "epp";
       }
       else if ( unknown==-MATERI_STRAIN_TOTAL ) {
         calcul_matrix = 1;
         calcul_mat_indx = ept_indx;
-        strcpy( unknown_name, "ept" );
+        unknown_name = "ept";
       }
       else if ( unknown==-MATERI_VELOCITY ) {
         calcul_vector = 1;
         calcul_vec_indx = vel_indx;
-        strcpy( unknown_name, "vel" );
+        unknown_name = "vel";
       }
       else if ( unknown==-MATERI_DISPLACEMENT ) {
         calcul_vector = 1;
         calcul_vec_indx = dis_indx;
-        strcpy( unknown_name, "dis" );
+        unknown_name = "dis";
       }
       else if ( unknown==-MAXWELL_ECOMPLEX ) {
         calcul_ecomplex = 1;
-        strcpy( unknown_name, "ec" );
+        unknown_name = "ec";
       }
       else if ( unknown==-MAXWELL_E ) {
         calcul_vector = 1;
         calcul_vec_indx = maxe_indx;
-        strcpy( unknown_name, "e" );
+        unknown_name = "e";
       }
       else if ( unknown==-MAXWELL_EI ) {
         calcul_vector = 1;
         calcul_vec_indx = maxei_indx;
-        strcpy( unknown_name, "ei" );
+        unknown_name = "ei";
       }
       else if ( unknown==-MAXWELL_ER ) {
         calcul_vector = 1;
         calcul_vec_indx = maxer_indx;
-        strcpy( unknown_name, "er" );
+        unknown_name = "er";
       }
       else if ( unknown==-MAXWELL_FE ) {
         calcul_vector = 1;
         calcul_vec_indx = maxfe_indx;
-        strcpy( unknown_name, "fe" );
+        unknown_name = "fe";
       }
       else {
         db_error( POST_CALCUL, 0 );
@@ -390,101 +392,71 @@ void calculate( void )
       // Professional 02-08-2026 (probes k12; owner 2026-11-25: naming
       // follows the Professional, K12; before: aept, va0sig, ...)
       if      ( labs(calcul_operat)==ABSOL ) {
-        strcpy( outname, "abs_" );
-        strcat( outname, unknown_name );
+        outname = "abs_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }            
       else if ( labs(calcul_operat)==AVERAGE ) {
-        strcpy( outname, "a_" );
-        strcat( outname, unknown_name );
+        outname = "a_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==NEGATIVE ) {
-        strcpy( outname, "n_" );
-        strcat( outname, unknown_name );
+        outname = "n_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==POSITIVE ) {
-        strcpy( outname, "p_" );
-        strcat( outname, unknown_name );
+        outname = "p_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==PRIVAL ) {
-        strcpy( outname, "va" );
         for ( idim=0; idim<MDIM; idim++ ) {
-          strcpy( outname, "va" );
-          long_to_a( idim, str );
-          strcat( outname, str );
-          strcat( outname, "_" );
-          strcat( outname, unknown_name );
+          outname = "va" + tn::legacy_long_to_a( idim ) + "_" + unknown_name;
           calcul_add_item( outname, outname, -SCALAR );
         }
       }
       else if ( labs(calcul_operat)==PRIVEC ) {
         for ( idim=0; idim<MDIM; idim++ ) {
-          strcpy( str, "ve" );
-          long_to_a( idim, outname );
-          strcat( str, outname );
+          str = "ve" + tn::legacy_long_to_a( idim );
           for ( jdim=0; jdim<MDIM; jdim++ ) {
-            strcpy( outname, str );
-            strcpy( outname_without_extension, str );
-            if      ( jdim==0 )
-              strcat( outname, "x" );
-            else if ( jdim==1 )
-              strcat( outname, "y" );
-            else {
-              assert( jdim==2 );
-              strcat( outname, "z" );
-            }
-            strcat( outname, "_" );
-            strcat( outname, unknown_name );
-            strcat( outname_without_extension, "_" );
-            strcat( outname_without_extension, unknown_name );
+            std::string comp;
+            if      ( jdim==0 ) comp = "x";
+            else if ( jdim==1 ) comp = "y";
+            else { assert( jdim==2 ); comp = "z"; }
+            outname = str + comp + "_" + unknown_name;
+            outname_without_extension = str + "_" + unknown_name;
             calcul_add_item( outname, outname_without_extension, -VECTOR );
           }
         }
       }
       else if ( labs(calcul_operat)==SIZETOT ) {
-        strcpy( outname, "s_" );
-        strcat( outname, unknown_name );
+        outname = "s_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( labs(calcul_operat)==SIZEDEV ) {
-        strcpy( outname, "sd_" );
-        strcat( outname, unknown_name );
+        outname = "sd_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
 	  }
       else if ( labs(calcul_operat)==MISES ) {
-		  strcpy( outname, "mises-" );
-		  strcat( outname, unknown_name );
+		  outname = "mises-" + unknown_name;
 		  calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==PHIMOB ) {
-        strcpy( outname, "pm" );
-        strcat( outname, unknown_name );
+        outname = "pm" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==TOTAL &&
                 groundflow_pressure ) {
-        strcpy( str, "to" );
+        str = "to";
         for ( idim=0; idim<MDIM; idim++ ) {
           for ( jdim=idim; jdim<MDIM; jdim++ ) {
-            strcpy( outname, str );
-            strcpy( outname_without_extension, str );
-            strcat( outname, unknown_name );
-            strcat( outname_without_extension, unknown_name );
-            if      ( idim==0 && jdim==0 )
-              strcat( outname, "xx" );
-            else if ( idim==0 && jdim==1 )
-              strcat( outname, "xy" );
-            else if ( idim==0 && jdim==2 )
-              strcat( outname, "xz" );
-            else if ( idim==1 && jdim==1 )
-              strcat( outname, "yy" );
-            else if ( idim==1 && jdim==2 )
-              strcat( outname, "yz" );
-            else if ( idim==2 && jdim==2 )
-              strcat( outname, "zz" );
+            outname_without_extension = str + unknown_name;
+            std::string suffix;
+            if      ( idim==0 && jdim==0 ) suffix = "xx";
+            else if ( idim==0 && jdim==1 ) suffix = "xy";
+            else if ( idim==0 && jdim==2 ) suffix = "xz";
+            else if ( idim==1 && jdim==1 ) suffix = "yy";
+            else if ( idim==1 && jdim==2 ) suffix = "yz";
+            else if ( idim==2 && jdim==2 ) suffix = "zz";
+            outname = str + unknown_name + suffix;
             calcul_add_item( outname, outname_without_extension, -MATRIX );
           }
         }
@@ -493,22 +465,19 @@ void calculate( void )
                 ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // manual Professional 6.913 area: the item label is -to_pres
         // (post_calcul_label -to_pres in the .dbs of the Professional)
-        strcpy( outname, "to_" );
-        strcat( outname, unknown_name );
+        outname = "to_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }             
       else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==STATIC &&
                 ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -st_pres (Professional post_calcul_label naming)
-        strcpy( outname, "st_" );
-        strcat( outname, unknown_name );
+        outname = "st_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );
       }                
       else if ( unknown==-GROUNDFLOW_PRESSURE && labs(calcul_operat)==DYNAMIC &&
                 ( groundflow_pressure || groundflow_static_pressure_active() ) ) {
         // item label -dy_pres (Professional post_calcul_label naming)
-        strcpy( outname, "dy_" );
-        strcat( outname, unknown_name );
+        outname = "dy_" + unknown_name;
         calcul_add_item( outname, outname, -SCALAR );           
       }
       else if ( unknown==-MATERI_STRESS && groundflow_pressure &&
@@ -527,26 +496,19 @@ void calculate( void )
         long int sm_ldum=0;
         db( POST_CALCUL_SAFETY_METHOD, 0, &safety_method, sm_ddum,
           sm_ldum, VERSION_NORMAL, GET_IF_EXISTS );
-        char safety_stem[MCHAR];
-        strcpy( safety_stem,
+        std::string safety_stem =
           ( labs(calcul_operat)==SAFETY_PIPING ) ?
-          "safety_piping" : "safety_lifting" );
+          "safety_piping" : "safety_lifting";
         if ( safety_method==-PRIVAL ) {
           for ( idim=0; idim<MDIM; idim++ ) {
-            strcpy( outname, safety_stem );
-            strcat( outname, "_prival_" );
-            long_to_a( idim, str );
-            strcat( outname, str );
+            outname = safety_stem + "_prival_" + tn::legacy_long_to_a( idim );
             calcul_add_item( outname, outname, -SCALAR );
           }
         }
         else if ( safety_method==-GLOBAL ) {
           for ( idim=0; idim<MDIM; idim++ ) {
-            strcpy( outname, safety_stem );
-            strcat( outname, "_global_" );
-            if      ( idim==0 ) strcat( outname, "x" );
-            else if ( idim==1 ) strcat( outname, "y" );
-            else                strcat( outname, "z" );
+            outname = safety_stem + "_global_" +
+              ( idim==0 ? "x" : ( idim==1 ? "y" : "z" ) );
             calcul_add_item( outname, outname, -SCALAR );
           }
         }
@@ -582,7 +544,7 @@ void calculate( void )
       }
       else if ( unknown==-MATERI_STRESS && labs(calcul_operat)==FORCE ) {
         long int iforce=0, icomp=0, nforce_stems=0, nforce_comp=0;
-        char force_stem[MCHAR], force_comp[MCHAR];
+        std::string force_stem, force_comp;
         // post_calcul -materi_stress -force (manual Professional 6.913):
         // normal force, shear force and moment(s) per node. The items are
         // GLOBAL PLOT vectors (components in the structure thickness
@@ -598,21 +560,18 @@ void calculate( void )
         if ( ndim==2 ) { nforce_stems = 3; nforce_comp = 3; }
         else           { nforce_stems = 4; nforce_comp = 4; }
         for ( iforce=0; iforce<nforce_stems; iforce++ ) {
-          if      ( iforce==0 ) strcpy( force_stem, "nor" );
-          else if ( iforce==1 ) strcpy( force_stem, "she" );
-          else if ( ndim==2 )   strcpy( force_stem, "mom" );
-          else if ( iforce==2 ) strcpy( force_stem, "mom1" );
-          else                  strcpy( force_stem, "mom2" );
+          if      ( iforce==0 ) force_stem = "nor";
+          else if ( iforce==1 ) force_stem = "she";
+          else if ( ndim==2 )   force_stem = "mom";
+          else if ( iforce==2 ) force_stem = "mom1";
+          else                  force_stem = "mom2";
           for ( icomp=0; icomp<nforce_comp; icomp++ ) {
-            if      ( icomp==0 ) strcpy( force_comp, "x" );
-            else if ( icomp==1 ) strcpy( force_comp, "y" );
-            else if ( ndim==2 )  strcpy( force_comp, "s" );
-            else if ( icomp==2 ) strcpy( force_comp, "z" );
-            else                 strcpy( force_comp, "s" );
-            strcpy( outname, force_stem );
-            strcat( outname, force_comp );
-            strcat( outname, "_" );
-            strcat( outname, unknown_name );
+            if      ( icomp==0 ) force_comp = "x";
+            else if ( icomp==1 ) force_comp = "y";
+            else if ( ndim==2 )  force_comp = "s";
+            else if ( icomp==2 ) force_comp = "z";
+            else                 force_comp = "s";
+            outname = force_stem + force_comp + "_" + unknown_name;
             calcul_add_item( outname,
               outname, ( icomp==nforce_comp-1 ) ? -SCALAR : -VECTOR );
           }

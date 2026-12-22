@@ -1,9 +1,9 @@
-# String building in the print modules (P5)
+# String building (P5)
 
-Status: wave 3 team D (`port/w3-team-d`) plus the wave 4 P3.7 closeout,
-milestone M15/P5 of `ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output
-writers `print*.cc` only. Other wave 4/5 units do `calcul.cc`, `input.cc` and
-the rest.
+Status: wave 3 team D (`port/w3-team-d`), the wave 4 P3.7 closeout, and
+wave 5 team C (`port/w5-team-c`), milestone M15/P5 of
+`ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output writers `print*.cc`
+(wave 3/4) and the text built in `calcul.cc` and `input.cc` (wave 5).
 
 ## What changed and why
 
@@ -84,6 +84,56 @@ C boundaries kept as `const char*` parameters (callers pass `.c_str()`):
 `SqliteDB::exec`. `string_shorten` (math.cc) is no longer called from any
 `print*.cc`; `tn::shorten` replaces it with the same truncation contract.
 
+## calcul.cc and input.cc (wave 5 team C)
+
+`calcul.cc` (`calculate()`) built the post_calcul item labels in fixed
+`char[MCHAR]` buffers (`unknown_name`, `outname`, `outname_without_extension`,
+`str`, `safety_stem`, `force_stem`, `force_comp`) with `strcpy`/`strcat`. All
+of them become `std::string`: the labels are built by concatenation
+(`"abs_" + unknown_name`, `"va" + tn::legacy_long_to_a(idim) + "_" +
+unknown_name`, `safety_stem + "_prival_" + tn::legacy_long_to_a(idim)`, ...),
+and every number index goes through `tn::legacy_long_to_a` (the exact
+replacement of the former `long_to_a` scratch). The `calcul_add_item` helper
+now takes `const std::string&` and passes `.c_str()` to `post_calcul_name_set`,
+which copies into the database's `std::string` name table. There was no
+truncation contract: the old `strcpy`/`strcat` chains overflowed `MCHAR`
+(undefined behavior) for names longer than `MCHAR-1`; `std::string` removes the
+hazard and is identical for every defined case (the generated labels are all
+far shorter than `MCHAR`).
+
+`input.cc` converts the text the readers build and keeps the parser token
+buffers as `char[]` (their size is part of the parser's limits and messages):
+
+- **Built with `std::string`** — the file names in `input_runtime`
+  (`data_file_base + ".run"`), `input_control_input`
+  (`tn::legacy_long_to_a(icontrol) + ".dat"`), the gmsh / abaqus / feflow
+  readers (`"tochnog_in.msh"`, `"abaqus.inp"`, `"feflow.dac"`/`"feflow.fem"`),
+  and the abaqus / feflow element type names `str2` (`"-bar2"`, `"-tria3"`,
+  `"-quad4"`, ...). `ifstream::open`, `pri` and `db_number` receive `.c_str()`
+  at the boundary (`db_number(str2.c_str()+1)` where the old code passed
+  `&str2[1]`).
+- **Stays `char[]`** (parser token buffers or callee-written storage):
+  - `str`, `str_tmp`, `str_total`, `tmp_str` — local token buffers filled by
+    `input_word(..., str, ...)` (reads at most `MCHAR-1` characters and reports
+    "Word too long ... maximum allowed length is" from that size); the comma
+    scanner splits `str_total` into `str`.
+  - `saved_first_value` (`tn::InputState`, `char[MCHAR]`) — holds the
+    axisymmetric `-yes`/`-no` token across the index read.
+  - `define_words` / `arithmetic_words` — `char*` views into
+    `tn::InputState::define_word_storage` / `arithmetic_word_storage`
+    (`char[MCHAR_WORDS]` buffers), filled by `strcpy` after a
+    `strlen(str) > MCHAR_WORDS-1` guard.
+  - `initialization_names[DATA_ITEM_SIZE][MCHAR]` — global storage of the
+    initialization record names.
+  - `line` — `in.getline(line, MCHAR)` writes into it (abaqus / feflow).
+  - `eltype` — token parsed out of the abaqus `*element` keyword with
+    `strcpy(eltype, eq+5)` and `strchr(eltype, ',')` in-buffer truncation,
+    compared with `strncmp`; kept `char[]` because of the in-buffer mutation.
+  - The define expansion `strcpy(str, "-")` / `strcat(str, define_strings...)`
+    stays on the `str` token buffer (the define string is appended to a
+    `char[MCHAR]` token; the pre-existing overflow contract for define strings
+    longer than `MCHAR-1` is unchanged).
+
 ## Verification
 
 - `tests/unit/p5_strings_test.cc` (run by `scripts/unit_tests.sh` after each
@@ -93,13 +143,24 @@ C boundaries kept as `const char*` parameters (callers pass `.c_str()`):
   including values whose `int` narrowing changes the digits; `tn::capped`
   against `snprintf` truncation at the capacity boundary; the file-name
   chains the modules used to build.
+- Wave 5 adds `test_calcul_item_names` (the post_calcul item labels of
+  `calcul.cc`) and `test_input_filename` (the reader file names and element
+  type names of `input.cc`), pinning the exact bytes. Tester round 1 adds the
+  complete PRIVEC, TOTAL, safety and 2D/3D FORCE name sequences, the largest
+  defined runtime-filename inputs at the old `MCHAR` boundary, and a live
+  `db_number` comparison of `str2.c_str()+1` with the former `&str2[1]` for
+  every converted element name. Neither `calcul.cc` nor `input.cc` used
+  `strncpy`/`snprintf`, so the converted statements add no truncation point.
+  The existing fixed-capacity parser boundaries (`input_word`'s
+  `setw(MCHAR)`, `in.getline(line, MCHAR)` and the guarded word stores) stay
+  unchanged.
 - The factory quick/full gates compare suite and corpus output byte-for-byte
   with the frozen C oracle (2181 inputs); the full gate follows the tester.
-- `scripts/audit_db_buffers.py` exits 0 after the conversion, with counts
-  identical to the wave-2 integration baseline (`integration-w2`): scanned
-  array_* 1636, db 2478, geometry 60, get_group_data 161, msf_element_rule 5;
-  verdicts REVIEW 20, ok 3501, skip 662, unresolved 277. This unit changes no
-  database-read buffer, so the counts are unchanged.
+- Quick gate `w5-team-c-q1` confirms that `scripts/audit_db_buffers.py`
+  exits 0 after the conversion, with counts unchanged from the pre-unit wave 5
+  baseline: scanned array_* 1639, db 2478, geometry 60, get_group_data 161,
+  msf_element_rule 5; verdicts REVIEW 20, ok 3507, skip 662, unresolved 274.
+  This unit changes no database-read buffer, so the counts are unchanged.
 - Encodings verified with `file` before/after: `print_g6.cc` stays
   ISO-8859 (byte-level edits only), every other `print*.cc` stays ASCII.
 
@@ -110,6 +171,7 @@ bytes, messages and exit statuses are unchanged.
 
 ## Pending
 
-- Later port units: the same string-building pass over `calcul.cc`,
-  `input.cc` and the remaining modules. P3.7 has closed the print-state
+- Later port units: the same string-building pass over the remaining modules
+  (`miscel.cc`, `math.cc` and the `long_to_a` scratch outside the print
+  modules, plus any other text building). P3.7 has closed the print-state
   copies; no print-state `char[]` name buffer remains.

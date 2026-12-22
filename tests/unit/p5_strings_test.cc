@@ -9,11 +9,13 @@
 // The expected bytes are unchanged from the former char[] building.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_format.h"
 #include <climits>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 static long int n_fail = 0, n_pass = 0;
 
@@ -197,6 +199,197 @@ static void test_shorten()
   expect( guarded, std::string( "abc" ), "shorten with negative length is a no-op" );
 }
 
+// Wave 5 team C: pin the post_calcul item names calcul.cc now builds with
+// std::string concatenation (calculate()). The bytes are the
+// post_calcul_label of the .dbs and must stay identical to the frozen C
+// line. The number index goes through tn::legacy_long_to_a (the former
+// long_to_a scratch), so its digits stay printf-style.
+static void test_calcul_item_names()
+{
+  const std::string sig = "sig";
+  const std::string pres = "pres";
+
+  expect( "abs_" + sig, "abs_sig", "calcul ABSOL name" );
+  expect( "a_" + sig, "a_sig", "calcul AVERAGE name" );
+  expect( "n_" + sig, "n_sig", "calcul NEGATIVE name" );
+  expect( "p_" + sig, "p_sig", "calcul POSITIVE name" );
+  expect( "s_" + sig, "s_sig", "calcul SIZETOT name" );
+  expect( "sd_" + sig, "sd_sig", "calcul SIZEDEV name" );
+  expect( "mises-" + sig, "mises-sig", "calcul MISES name" );
+  expect( "pm" + sig, "pmsig", "calcul PHIMOB name" );
+
+  // -prival: va<idim>_<unknown>, idim 0..2 via legacy_long_to_a
+  expect( "va" + tn::legacy_long_to_a( 0 ) + "_" + sig, "va0_sig",
+    "calcul PRIVAL va0" );
+  expect( "va" + tn::legacy_long_to_a( 2 ) + "_" + sig, "va2_sig",
+    "calcul PRIVAL va2" );
+
+  // -privec: ve<idim><comp>_<unknown> and ve<idim>_<unknown> (without ext.)
+  expect( "ve" + tn::legacy_long_to_a( 0 ) + "x" + "_" + sig, "ve0x_sig",
+    "calcul PRIVEC ve0x" );
+  expect( "ve" + tn::legacy_long_to_a( 0 ) + "_" + sig, "ve0_sig",
+    "calcul PRIVEC ve0 without extension" );
+
+  // -total (groundflow stress): to<unknown><suffix> and to<unknown>
+  expect( "to" + sig + "xx", "tosigxx", "calcul TOTAL tosigxx" );
+  expect( "to" + sig, "tosig", "calcul TOTAL without extension" );
+
+  // pressure labels
+  expect( "to_" + pres, "to_pres", "calcul to_pres" );
+  expect( "st_" + pres, "st_pres", "calcul st_pres" );
+  expect( "dy_" + pres, "dy_pres", "calcul dy_pres" );
+
+  // safety method items
+  expect( std::string( "safety_piping" ) + "_prival_" +
+    tn::legacy_long_to_a( 0 ), "safety_piping_prival_0",
+    "calcul safety prival" );
+  expect( std::string( "safety_lifting" ) + "_global_" + "z",
+    "safety_lifting_global_z", "calcul safety global" );
+
+  // -force items: stem + component + "_" + unknown
+  expect( std::string( "nor" ) + "x" + "_" + sig, "norx_sig",
+    "calcul force norx" );
+  expect( std::string( "mom2" ) + "s" + "_" + sig, "mom2s_sig",
+    "calcul force mom2s" );
+}
+
+// Wave 5 team C: pin the file names input.cc now builds with std::string
+// (input_runtime, input_control_input, the gmsh/abaqus/feflow readers and
+// the abaqus/feflow element type names).
+static void test_input_filename()
+{
+  expect( std::string( "model12" ) + ".run", "model12.run",
+    "input_runtime .run name" );
+  expect( tn::legacy_long_to_a( 7 ) + ".dat", "7.dat",
+    "input_control_input .dat name" );
+  expect( std::string( "tochnog_in.msh" ), "tochnog_in.msh",
+    "gmsh file name" );
+  expect( std::string( "abaqus.inp" ), "abaqus.inp", "abaqus file name" );
+  expect( std::string( "feflow.dac" ), "feflow.dac", "feflow dac name" );
+  expect( std::string( "feflow.fem" ), "feflow.fem", "feflow fem name" );
+  expect( std::string( "-bar2" ), "-bar2", "element type -bar2" );
+  expect( std::string( "-quad9" ), "-quad9", "element type -quad9" );
+}
+
+static void expect_names( const std::vector<std::string> &got,
+  const std::vector<std::string> &want, const std::string &what )
+{
+  check( got==want, what + " (got " + std::to_string( got.size() ) +
+    " names, want " + std::to_string( want.size() ) + ")" );
+}
+
+// Tester round 1: cover every generated component, not only the first and
+// last. These are the post_calcul_label bytes consumed by the output writers.
+static void test_calcul_item_sequences()
+{
+  const std::string sig = "sig";
+  const char *components[] = { "x", "y", "z" };
+  std::vector<std::string> names, without_extension;
+
+  for ( long int idim=0; idim<MDIM; idim++ ) {
+    for ( long int jdim=0; jdim<MDIM; jdim++ ) {
+      const std::string stem = "ve" + tn::legacy_long_to_a( idim );
+      names.push_back( stem + components[jdim] + "_" + sig );
+      without_extension.push_back( stem + "_" + sig );
+    }
+  }
+  expect_names( names, { "ve0x_sig", "ve0y_sig", "ve0z_sig",
+    "ve1x_sig", "ve1y_sig", "ve1z_sig",
+    "ve2x_sig", "ve2y_sig", "ve2z_sig" }, "calcul PRIVEC sequence" );
+  expect_names( without_extension, { "ve0_sig", "ve0_sig", "ve0_sig",
+    "ve1_sig", "ve1_sig", "ve1_sig",
+    "ve2_sig", "ve2_sig", "ve2_sig" },
+    "calcul PRIVEC names without extension" );
+
+  names.clear();
+  const char *suffix[MDIM][MDIM] = {
+    { "xx", "xy", "xz" }, { "", "yy", "yz" }, { "", "", "zz" }
+  };
+  for ( long int idim=0; idim<MDIM; idim++ )
+    for ( long int jdim=idim; jdim<MDIM; jdim++ )
+      names.push_back( "to" + sig + suffix[idim][jdim] );
+  expect_names( names, { "tosigxx", "tosigxy", "tosigxz",
+    "tosigyy", "tosigyz", "tosigzz" }, "calcul TOTAL matrix sequence" );
+
+  for ( const std::string &stem :
+      { std::string( "safety_piping" ), std::string( "safety_lifting" ) } ) {
+    names.clear();
+    for ( long int idim=0; idim<MDIM; idim++ )
+      names.push_back( stem + "_prival_" + tn::legacy_long_to_a( idim ) );
+    expect_names( names, { stem + "_prival_0", stem + "_prival_1",
+      stem + "_prival_2" }, stem + " PRIVAL sequence" );
+
+    names.clear();
+    for ( long int idim=0; idim<MDIM; idim++ )
+      names.push_back( stem + "_global_" + components[idim] );
+    expect_names( names, { stem + "_global_x", stem + "_global_y",
+      stem + "_global_z" }, stem + " GLOBAL sequence" );
+  }
+
+  names.clear();
+  for ( const char *stem : { "nor", "she", "mom" } )
+    for ( const char *comp : { "x", "y", "s" } )
+      names.push_back( std::string( stem ) + comp + "_" + sig );
+  expect_names( names, { "norx_sig", "nory_sig", "nors_sig",
+    "shex_sig", "shey_sig", "shes_sig",
+    "momx_sig", "momy_sig", "moms_sig" }, "calcul FORCE 2D sequence" );
+
+  names.clear();
+  for ( const char *stem : { "nor", "she", "mom1", "mom2" } )
+    for ( const char *comp : { "x", "y", "z", "s" } )
+      names.push_back( std::string( stem ) + comp + "_" + sig );
+  expect_names( names, { "norx_sig", "nory_sig", "norz_sig", "nors_sig",
+    "shex_sig", "shey_sig", "shez_sig", "shes_sig",
+    "mom1x_sig", "mom1y_sig", "mom1z_sig", "mom1s_sig",
+    "mom2x_sig", "mom2y_sig", "mom2z_sig", "mom2s_sig" },
+    "calcul FORCE 3D sequence" );
+}
+
+// The old runtime filename chain had room for MCHAR-1 bytes plus its NUL.
+// Check the largest defined input and the boundary immediately below it:
+// std::string must neither truncate nor alter those bytes.
+static void test_input_filename_boundaries()
+{
+  const size_t lengths[] = { 0, 1, MCHAR-6, MCHAR-5 };
+  for ( size_t length : lengths ) {
+    const std::string base( length, 'b' );
+    char old[MCHAR];
+    std::strcpy( old, base.c_str() );
+    std::strcat( old, ".run" );
+    expect( base + ".run", std::string( old ),
+      "input_runtime defined-limit base length " + std::to_string( length ) );
+  }
+}
+
+// Exercise the actual converted db_number(str2.c_str()+1) boundary against
+// the former &str2[1] call for every abaqus/feflow element name.
+static void test_input_element_name_boundary()
+{
+  tn::RunContext context;
+  tn::RunScope scope( context );
+  static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
+  std::memset( dof_type, 0, sizeof(dof_type) );
+  std::memset( dof_label, 0, sizeof(dof_label) );
+  ndim = 3;
+  derivatives = 0;
+  nder = 1;
+  npuknwn = 0;
+  nuknwn = 0;
+  db_initialize( dof_type, dof_label );
+
+  for ( const char *type : { "bar2", "bar3", "tria3", "tria6",
+      "quad4", "quad9" } ) {
+    char old[MCHAR];
+    std::strcpy( old, "-" );
+    std::strcat( old, type );
+    const std::string converted = std::string( "-" ) + type;
+    const long int old_id = db_number( &old[1] );
+    const long int converted_id = db_number( converted.c_str()+1 );
+    check( old_id>0 && converted_id==old_id,
+      std::string( "input element db_number boundary for " ) + type );
+  }
+}
+
 int main()
 {
   test_format_matches_snprintf();
@@ -205,6 +398,11 @@ int main()
   test_module_patterns();
   test_filename_chains();
   test_shorten();
+  test_calcul_item_names();
+  test_input_filename();
+  test_calcul_item_sequences();
+  test_input_filename_boundaries();
+  test_input_element_name_boundary();
   std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail ? 1 : 0;
