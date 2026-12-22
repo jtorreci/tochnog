@@ -64,3 +64,32 @@ odd/factory/team-c.md
   `~/dev/tochnog-factory/reports/team-c-tester.txt`; launched by the round 2 tester, whose run then failed on the
   MiniMax quota). The tester role moves to DeepSeek flash for round 3; re-check C2 on `16ec5a7b`.
   STATUS: handed to tester
+
+- tester 2026-12-22 12:38 commit 16ec5a7b (design-doc commit under review; this verdict is committed on top of it):
+  Round 3 independent review, no gate run by me (protocol override: the orchestrator runs gates outside the agents).
+  Latest gate report named in the Log: `~/dev/tochnog-factory/reports/team-c-tester.txt`, mode quick, commit
+  `16ec5a7b2f6ee13a3bd8be5e1ac9459ec4f3dbcc`, branch port/team-c, build rc=0, audit rc=0, GATE PASS (quick omits the
+  suite/unit run; the unit changes no code, so the quick gate covers it). HEAD `1a720027` differs from the reported
+  commit only by the orchestrator's log entry in `odd/factory/team-c.md`, so the report covers the reviewed design
+  doc. Diff scope `d5bf055a..HEAD`: only the three allowed surfaces (`python_interface_design.md`, developer
+  `README.md`, `odd/factory/team-c.md`), 0 `*.cc`/`*.h` changed, both ProjectDocs files UTF-8 (`file`), `git diff
+  --check` clean (rc=0), worktree clean before this entry. C2 re-check: all 17 source citations re-derived line by
+  line against the tree. Round-1 blockers resolved: `miscel.cc:1748` and `miscel.cc:1795` are both `cout << flush;`,
+  and `exit_tn_on_error` spans exactly `miscel.cc:1759-1798` (header 1759, `exit(TN_EXIT_STATUS)` 1796, closing brace
+  1798). Remaining citations exact: `tochnog.h:2133` (`extern long int echo, ndim, ...`), `tochnog.h:2259-2265`
+  (post state block), `tochnog.h:2895-2904` (all ten `pri` overloads), `database.cc:31-32` (dense pointers),
+  `database.cc:10940-10950` (int/dbl PUT and GET accesses), `database.cc:11480-11487` (`db_error`: header, `pri`,
+  `exit`), `database.cc:10902-10906` (direct `exit` at 10906), `print_hi.cc:59` (`fprintf`),
+  `print_vt.cc:150` (`NODE_DOF` VTK read), `print_vt.cc:513-517` (`POST_CALCUL` block that gates the post fields,
+  including the `NODE_DOF_CALCUL` reads at 586 and 619), `miscel.cc:1189-1192` (`db_put(ELEMENT_INTPNT_DOF, ...)` at
+  1192), `miscel.cc:1257-1263` (skip where absent plus structural-element comment), `tn.cc:36-53` (`main`,
+  `initialize()` 49, `on_exit` 53), `tn.cc:70-84` (`.dat` naming, `tn.dvd` truncation 80-81, `input()` 84),
+  `tn.cc:96-113` (`top()` 96, PETSc/MPI finalize 98-106, `exit_tn` 113). Advisories (non-blocking):
+  `database.cc:11483-11484` contains the `pri` at 11483 and the `if` at 11484 (second `pri` at 11485), which still
+  evidences `pri` diagnostics; `ELEMENT_INTPNT_DOF` is absent from `print_vt.cc` and `NODE_DOF_CALCUL` is read in
+  `print_vt.cc`, `print_dx.cc`, `print_dl.cc` and `print_fr.cc`, consistent with the result-availability text. Prior
+  art links rechecked live: 6 of 6 HTTP 200 (both DOLFINx pages, three OpenSeesPy pages, pygccx). No tests added:
+  paper-only unit whose allowed surfaces exclude `validation-suite/` and `tests/unit/`. Verdict: C1 PASS, C2 PASS
+  (blockers P2/P3/P6 each evidenced, both models compared on effort, risk, performance and maintenance), C3 PASS,
+  C4 PASS. Report: `~/dev/tochnog-factory/reports/team-c-tester.txt`.
+  STATUS: done
