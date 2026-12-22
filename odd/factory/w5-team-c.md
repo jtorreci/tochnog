@@ -92,3 +92,7 @@ odd/factory/w5-team-c.md
   now describes both modules, all retained buffers, tester coverage and the actual quick-audit counts).
   Risk: none (this tester diff changes only tests and documentation; production byte identity still requires WC3's full gate).
   STATUS: done
+
+- orchestrator 2026-12-22: full gate `w5-team-c-f1` PASS on 5b19d445 (suite and unit tests pass; output identical on
+  2181 inputs). Report: ~/dev/tochnog-factory/reports/w5-team-c-f1.txt. Merged into `port/integration`.
+  STATUS: merged
