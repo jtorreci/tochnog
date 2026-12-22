@@ -37,10 +37,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T0 | S4, S7 | M12: remove the unused scaffolding headers on `c-line` | inline | done | `1ec62f2f`; suite 1993 OK / 0 FALLO, 226/226; audit 0; identical on 2181 inputs vs `serC221` |
 | T1 | S4, S7 | M13: freeze `c-line` (tag), store the frozen C outputs durably as the port oracle | inline | done | tag `c-freeze-2026-12-22` = `1ec62f2f`; oracle `~/dev/tochnog-factory/oracle/{inputs,out,COMMIT}` |
 | T2 | S1, S2, S5 | Factory setup: playbook and rules for agents, worktrees, build lock, launch scripts, Forgejo remote | inline | in progress (Forgejo pending a token) | `odd/factory/`, `scripts/factory/` |
-| T3 | S4, S7 | Team A: P1 (vendored headers out of the root, `constexpr` constants) + P4 (`std::thread`) | team | pending | |
-| T4 | S4, S7 | Team B: P2 (single error path instead of `exit()`) | team | pending | |
-| T5 | S4 | Team C: M14 Python API design on paper | team | pending | |
-| T6 | S4 | Team D: M16 documentation translation + ElmerStudio feasibility study (M20 input) | team | pending | |
+| T3 | S4, S7 | Team A: P1 (vendored headers out of the root, `constexpr` constants) | team | done | merge `452e4dc1`; full gates `team-a-f1` and `integration-w1` PASS (identical on 2181 inputs) |
+| T4 | S4, S7 | Team B: P2 (single error path instead of `exit()`) + P4 (`std::thread`) | team | done | merge `67d14d7f`; full gates `team-b-f1` and `integration-w1` PASS |
+| T5 | S4 | Team C: M14 Python API design on paper | team | done | merge `0f43086b`; tester C1-C4 PASS |
+| T6 | S4 | Team D: M16 documentation translation + ElmerStudio feasibility study (M20 input) | team | done | merge `96758581`; tester D1-D3 PASS (D1 after an orchestrator heading fix); docs only |
 | T7 | S4, S7 | Wave 2: P3 (`Database` + run context), P5, P6, P7, ordered after T3-T5 | team | pending | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
@@ -48,6 +48,9 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 
 | Checkpoint | Runs | Models | Cost |
 |---|---|---|---|
+| Wave 1 via PCC receipts (until `ff2adc68`) | 10 | Kimi k3.1-pro, GPT-6.x (Codex), DeepSeek flash | USD 0.24 |
+| Wave 1 via pi usage (`~/dev/tochnog-factory/budget.tsv`) | 5 | Kimi k3.1-pro (USD 7.88), GPT-6.1-terra (USD 0.11-0.21, Codex plan) | USD 8.00 nominal |
+| Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
 
@@ -110,3 +113,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   --mode json` directly with no time limit (`ff2adc68`) and report progress in the team Log; cost per run is summed
   from pi's usage into `~/dev/tochnog-factory/budget.tsv`. A `--timeout` option and an imported-receipt `record`
   command were added to PCC on its branch `feat/execution-timeout-and-record` (owner's decision).
+- L11 (2026-12-22) Wave 1 closed. Team D merged (`96758581`, README index conflict with team C resolved by
+  listing both design pages under one section); D changed no code or scripts, so `integration-w1` still covers the
+  outputs. Costs are nominal list prices computed by pi; Kimi and Codex run on paid quota plans, DeepSeek per token.
+  The long Kimi documentation rounds (USD 1.8-4.8 nominal each, mostly cache reads) dominate the spend.
