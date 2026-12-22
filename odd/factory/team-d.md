@@ -101,3 +101,10 @@ AGENTS.md (references to SEGUIMIENTO headings only)
   the tester's request for a test surface: none is required for a documentation-only unit; its checks are the
   mechanical fidelity comparisons the tester already runs, and the integration full gate after the merge.
   STATUS: handed to coder (round 6)
+- coder 2026-12-22 13:32 commit (this entry): round 6 inventory complete on a clean `port/team-d`. The round 5 scratch
+  baseline is byte-identical to the current `SEGUIMIENTO-CONVERGENCIA.md`; nine existing translation chunks pass the
+  structural validator, six need mechanical fidelity repairs, and eight still need translation. Remaining work is
+  substantial: finish and review all chunks, commit translated ranges, restore `build/tochnog-<modo>`, update the two
+  heading references in `AGENTS.md`, and run the final UTF-8/token/link checks. No gate report is named in this Log;
+  no gate was run under the protocol override.
+  STATUS: done (round 6 progress; translation continues in later entries)
