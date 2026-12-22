@@ -47,3 +47,20 @@ odd/factory/w3-team-d.md
 - WD5: developer page and README index present.
 
 ## Log
+
+- coder 2026-12-22 16:01 commit 58663ed3: round 1 progress. Delivery strategy for this unit: bounded
+  per-module chunks, one commit each, slice boundaries recorded here (the ~34k-line slice counter spans the
+  whole integrated factory history since origin/master, not this unit). Done: (1) `2d1c1b3e` helper
+  `tn_format.h` (`tn::format`, `tn::capped`, `tn::legacy_long_to_a`), unit test `tests/unit/p5_strings_test.cc`,
+  developer page `string_building.md` + README index; (2) `58663ed3` six simple writers (`print.cc`,
+  `print_db.cc`, `print_da.cc`, `print_beam_force_moment.cc`, `print_interface_stress.cc`,
+  `print_materi_stress_force.cc`): file-name chains to `std::string`, wave-2 `snprintf` names keep MCHAR
+  truncation via `tn::capped`, interface-stress 3D line table to `vector<string>`. All six syntax-check clean
+  (`g++ -fsyntax-only -Wall -Wformat`), no `strcpy/strcat/strncpy/sprintf` left in them, encodings unchanged
+  (ASCII). Key finding: `long_to_a` (miscel.cc) narrows its long argument to int, so the exact replacement is
+  `tn::format("%d", (int)n)`, pinned against the real `long_to_a` in the unit test. Remaining: 19 print modules
+  in four chunks (hi/ma/un/el/pl/tb, g5/g6/gd/gi, fr/dl/dx, gm/node/te/vt), then buffer audit, final docs and
+  handoff. Estimate: the remaining chunks are of similar size to chunk 2; print-state globals
+  (`frd_yes_filename`, `field_names`, `base`) stay `char[]` with justified boundary copies (P3.7). No gate
+  report is named in this Log yet; the orchestrator runs the quick gate after the coder.
+  STATUS: done
