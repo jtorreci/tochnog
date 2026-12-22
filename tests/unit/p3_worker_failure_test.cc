@@ -18,6 +18,7 @@
 //   6. the pool is usable again after a failure.
 // Reuses the patterns of tests/unit/error_path_test.cc.
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 #include "tn_output.h"
 
@@ -153,6 +154,8 @@ bool cli_nested_failure()
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   // a hang on the data mutex must fail the test, not the gate
   std::signal( SIGALRM, SIG_DFL );
   alarm( 90 );

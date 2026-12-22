@@ -9,6 +9,7 @@
 // tn.o by scripts/unit_tests.sh.
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "db_records.h"
 #include <cstring>
 #include <iostream>
@@ -60,6 +61,8 @@ static void count_names( long int &literal, long int &generated )
 
 int main()
 {
+  tn::RunContext context;
+  tn::RunScope scope(context);
   static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
   std::memset( dof_type, 0, sizeof(dof_type) );
   std::memset( dof_label, 0, sizeof(dof_label) );

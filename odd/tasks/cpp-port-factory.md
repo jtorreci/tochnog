@@ -173,3 +173,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   worker scratch, P3.8 and P5 in `calcul.cc`/`input.cc` go to wave 5 (T7g). Coders may now syntax-check their files
   and must not report unrun tests as passing (lesson of wave 3 team A). All six models pinged OK. Models: A Codex /
   kimi, B kimi / glm-5.4, C qwen4-max / kimi, D glm-5.4 / kimi k3; builders DeepSeek flash.
+- L19 (2026-12-22) The Alibaba token plan exhausted its monthly quota at 19:05 ("Your token-plan 1-month quota has
+  been exhausted. The quota will reset at 12-29 16:00:00 UTC."): the wave 4 C (qwen4-max) and D (glm-5.4) coders
+  stopped without committing, and pi still exited 0. Remapped and pinged: C coder DeepSeek v4 pro, D coder Kimi
+  k3.1-pro, B and D testers DeepSeek v4 pro. C and D coders relaunched as round 2 on their uncommitted trees.
