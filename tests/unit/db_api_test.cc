@@ -4,6 +4,7 @@
 // process whose exit status and output are checked.
 
 #include "tochnog.h"
+#include "db_storage.h"
 #include <sys/wait.h>
 #include <unistd.h>
 #include <functional>
@@ -218,6 +219,186 @@ int main()
     "db_number keeps the force_edge translation" );
   check( db_number( "0.5" )<0 && db_number( "no_such_record" )<0 &&
     db_number( "" )<0, "db_number of a value or unknown word is negative" );
+
+  // P3.2: Database owns dense storage without changing its allocation
+  // contract. Inspect the internal owner for exact vector sizes/sentinels,
+  // and use the free db_* API for every value operation.
+  tn::Database &storage = tn::current_database();
+  storage.clear();
+  db_initialize( dof_type, dof_label );
+  const long int element_length = db_data_length( ELEMENT );
+  long int max = -1;
+  db_allocate( ELEMENT, 2, VERSION_NORMAL, MINIMAL );
+  db_max_index( ELEMENT, max, VERSION_NORMAL, GET );
+  check( max==2 && storage.int_data[ELEMENT][VERSION_NORMAL].size()==
+    (size_t) 3*element_length, "MINIMAL allocation uses exactly index+1 slots" );
+  bool sentinels = true;
+  for ( size_t i=0; i<storage.int_data[ELEMENT][VERSION_NORMAL].size(); i++ )
+    if ( storage.int_data[ELEMENT][VERSION_NORMAL][i]!=LONG_MIN )
+      sentinels = false;
+  check( sentinels, "new integer dense slots are LONG_MIN" );
+
+  db_put( ELEMENT, 2, el, 4 );
+  const long int *dense_int = db_int( ELEMENT, 2, VERSION_NORMAL );
+  db_allocate( ELEMENT, 2, VERSION_NORMAL, MAXIMAL );
+  check( dense_int==db_int( ELEMENT, 2, VERSION_NORMAL ),
+    "an allocation already covered by max_index keeps its dense pointer" );
+  db_allocate( ELEMENT, 10, VERSION_NORMAL, MINIMAL );
+  db_max_index( ELEMENT, max, VERSION_NORMAL, GET );
+  check( max==10 && storage.int_data[ELEMENT][VERSION_NORMAL].size()==
+    (size_t) 11*element_length &&
+    std::equal( el, el+4, db_int( ELEMENT, 2, VERSION_NORMAL ) ),
+    "integer growth keeps the old prefix and its exact logical size" );
+  sentinels = true;
+  for ( long int index=0; index<=10; index++ ) {
+    for ( long int i=0; i<element_length; i++ ) {
+      long int expected = index==2 && i<4 ? el[i] : LONG_MIN;
+      if ( storage.int_data[ELEMENT][VERSION_NORMAL]
+             [index*element_length+i]!=expected ) sentinels = false;
+    }
+  }
+  check( sentinels, "integer growth preserves values and sentinel activity" );
+  db_allocate( ELEMENT, 20, VERSION_NORMAL, MAXIMAL );
+  db_max_index( ELEMENT, max, VERSION_NORMAL, GET );
+  check( max==22 && storage.int_data[ELEMENT][VERSION_NORMAL].size()==
+    (size_t) 23*element_length,
+    "MAXIMAL allocation adds the legacy ten-percent growth" );
+
+  const long int processors = 4;
+  db_put( OPTIONS_PROCESSORS, 0, &processors, 1 );
+  db_max_index( OPTIONS_PROCESSORS, max, VERSION_NORMAL, GET );
+  check( max==0 && storage.int_data[OPTIONS_PROCESSORS][VERSION_NORMAL].size()==1,
+    "MAXIMAL allocation adds no growth to a no-index record" );
+
+  const long int double_length = db_data_length( BOUNDA_TIME );
+  db_allocate( BOUNDA_TIME, 1, VERSION_NORMAL, MINIMAL );
+  sentinels = true;
+  for ( size_t i=0; i<storage.dbl_data[BOUNDA_TIME][VERSION_NORMAL].size(); i++ )
+    if ( storage.dbl_data[BOUNDA_TIME][VERSION_NORMAL][i]!=DBL_MAX )
+      sentinels = false;
+  check( storage.dbl_data[BOUNDA_TIME][VERSION_NORMAL].size()==
+    (size_t) 2*double_length && sentinels,
+    "new double dense slots are DBL_MAX with the exact logical size" );
+  db_put( BOUNDA_TIME, 1, shortrec, 3 );
+  db_allocate( BOUNDA_TIME, 12, VERSION_NORMAL, MAXIMAL );
+  db_max_index( BOUNDA_TIME, max, VERSION_NORMAL, GET );
+  check( max==13 && storage.dbl_data[BOUNDA_TIME][VERSION_NORMAL].size()==
+    (size_t) 14*double_length &&
+    std::equal( shortrec, shortrec+3, db_dbl( BOUNDA_TIME, 1, VERSION_NORMAL ) ),
+    "double MAXIMAL growth keeps values and the ten-percent rule" );
+
+  // The record-length migration also remains dense and sentinel-filled.
+  const double xyz[3] = { 1.25, 2.5, 5. };
+  db_put( NODE, 1, xyz, ndim );
+  db_data_length_increase( NODE, ndim+2 );
+  const double *grown_node = db_dbl( NODE, 1, VERSION_NORMAL );
+  check( std::equal( xyz, xyz+ndim, grown_node ) &&
+    grown_node[ndim]==DBL_MAX && grown_node[ndim+1]==DBL_MAX,
+    "double record-length growth preserves each dense prefix" );
+  db_data_length_increase( ELEMENT, element_length+2 );
+  const long int *grown_element = db_int( ELEMENT, 2, VERSION_NORMAL );
+  check( std::equal( el, el+4, grown_element ) &&
+    grown_element[element_length]==LONG_MIN &&
+    grown_element[element_length+1]==LONG_MIN,
+    "integer record-length growth preserves each dense prefix" );
+
+  // Restore immutable schema before checking long-record ownership.
+  db_initialize( dof_type, dof_label );
+  db_put( BOUNDA_TIME, 3, times.data(), nlong );
+  const tn::Database::LongKey double_key =
+    std::make_pair( BOUNDA_TIME*MVERSION+VERSION_NORMAL, 3L );
+  check( storage.db_long.count( double_key )==1 &&
+    storage.db_long.at( double_key )==times,
+    "a double long record keeps its item/version/index key and full vector" );
+  check( std::equal( times.begin(), times.begin()+db_data_length( BOUNDA_TIME ),
+    storage.dbl_data[BOUNDA_TIME][VERSION_NORMAL].begin()+3*double_length ) &&
+    db_dbl( BOUNDA_TIME, 3, VERSION_NORMAL )==
+      storage.db_long.at( double_key ).data(),
+    "a long record keeps its dense prefix and returns its complete vector" );
+  db_delete_index( BOUNDA_TIME, 3, VERSION_NORMAL );
+  check( !db_active_index( BOUNDA_TIME, 3, VERSION_NORMAL ) &&
+    storage.db_long.count( double_key )==0,
+    "deleting an index erases its dense and long-record state" );
+  db_put( BOUNDA_TIME, 3, shortrec, 3 );
+  check( db_len( BOUNDA_TIME, 3, VERSION_NORMAL )==3 &&
+    storage.db_long.count( double_key )==0,
+    "a short replacement leaves no stale long record" );
+  db_put( BOUNDA_TIME, 3, times.data(), nlong );
+  db_delete( BOUNDA_TIME, VERSION_NORMAL );
+  db_max_index( BOUNDA_TIME, max, VERSION_NORMAL, GET );
+  check( max==-1 && storage.db_long.empty(),
+    "deleting an item releases its dense and long-record versions" );
+
+  const long int value_length = db_data_length( ELEMENT_DISTRIBUTE_VALUES );
+  std::vector<double> long_values( value_length+3 );
+  for ( size_t i=0; i<long_values.size(); i++ ) long_values[i] = 10.+i;
+  db_put( ELEMENT_DISTRIBUTE_VALUES, 5, long_values.data(), long_values.size() );
+  db_version_copy_data( ELEMENT_DISTRIBUTE_VALUES, VERSION_NORMAL, VERSION_NEW );
+  check( db_get_vec<double>( ELEMENT_DISTRIBUTE_VALUES, 5, VERSION_NEW )==
+    long_values, "version rotation copies the complete double long record" );
+  db_delete_index( ELEMENT_DISTRIBUTE_VALUES, 5, VERSION_NEW );
+  check( db_get_vec<double>( ELEMENT_DISTRIBUTE_VALUES, 5, VERSION_NORMAL )==
+    long_values &&
+    !db_active_index( ELEMENT_DISTRIBUTE_VALUES, 5, VERSION_NEW ),
+    "deleting a rotated long-record version leaves the source unchanged" );
+  db_put( ELEMENT_DISTRIBUTE, 5, pairs, npairs );
+  db_version_copy_data( ELEMENT_DISTRIBUTE, VERSION_NORMAL, VERSION_NEW );
+  check( db_get_vec<long int>( ELEMENT_DISTRIBUTE, 5, VERSION_NEW )==
+    std::vector<long int>( pairs, pairs+6 ),
+    "version rotation copies the complete integer long record" );
+
+  // Dense copy, holes and deletion use the same slots as before.
+  db_put( NODE, 1, xyz, ndim );
+  db_put( NODE, 3, xyz, ndim );
+  db_copy( NODE, NODE_START_REFINED, VERSION_NORMAL );
+  db_max_index( NODE_START_REFINED, max, VERSION_NORMAL, GET );
+  check( max==3 &&
+    std::equal( xyz, xyz+ndim,
+      db_dbl( NODE_START_REFINED, 1, VERSION_NORMAL ) ) &&
+    !db_active_index( NODE_START_REFINED, 2, VERSION_NORMAL ) &&
+    std::equal( xyz, xyz+ndim,
+      db_dbl( NODE_START_REFINED, 3, VERSION_NORMAL ) ),
+    "db_copy preserves dense values, holes and max_index" );
+  db_delete_index( NODE_START_REFINED, 1, VERSION_NORMAL );
+  check( !db_active_index( NODE_START_REFINED, 1, VERSION_NORMAL ) &&
+    db_active_index( NODE_START_REFINED, 3, VERSION_NORMAL ),
+    "dense index deletion changes only the requested slot" );
+
+  // Name/read/calculated-name administration belongs to the same run owner.
+  long int got_length = 0;
+  double got_xyz[3];
+  db_get( NODE, 1, got_xyz, got_length );
+  check( storage.db_read[NODE]==1, "a read marks the owning Database read flags" );
+  const long int calcul_code = db_calcul_name_code( "va0_sig" );
+  check( calcul_code==MDAT+1 &&
+    db_calcul_name_code( "va0_sig" )==calcul_code &&
+    !strcmp( db_name( calcul_code ), "va0_sig" ) &&
+    db_name_known( calcul_code ),
+    "calculated input names keep stable run-local numeric codes" );
+  post_calcul_name_set( 2, "va0_sig", "va0_sig" );
+  storage.clear();
+  check( storage.db_long.empty() && storage.db_long_int.empty() &&
+    storage.ncalcul_name_input==0 && storage.db_name_index_ready==0 &&
+    storage.db_read[NODE]==0 && storage.max_index[NODE][VERSION_NORMAL]==-1 &&
+    !strcmp( post_calcul_name( 2 ), "" ) && !db_name_known( calcul_code ),
+    "Database::clear releases storage and all run-mutable administration" );
+
+  // A clear/re-initialized owner and a fresh owner accept the same dense and
+  // long records. This is a component lifecycle check, not a full run reset.
+  tn::Database fresh;
+  fresh.initialize( dof_type, dof_label );
+  storage.initialize( dof_type, dof_label );
+  db_put( NODE, 1, xyz, ndim );
+  db_put( BOUNDA_TIME, 2, times.data(), nlong );
+  const std::vector<double> reset_node = db_get_vec<double>( NODE, 1 );
+  const std::vector<double> reset_long = db_get_vec<double>( BOUNDA_TIME, 2 );
+  storage = fresh;
+  db_put( NODE, 1, xyz, ndim );
+  db_put( BOUNDA_TIME, 2, times.data(), nlong );
+  check( db_get_vec<double>( NODE, 1 )==reset_node &&
+    db_get_vec<double>( BOUNDA_TIME, 2 )==reset_long &&
+    db_number( "node" )==NODE && db_number( "element" )==ELEMENT,
+    "clear/re-initialize matches a fresh Database for values and name lookup" );
 
   std::cout << "db_api_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
