@@ -1,4 +1,4 @@
-# C209: containers, typed database access and small templates (maintainability)
+# C209: containers, typed database access and small templates (maintainability), CLOSED 2026-12-22
 
 Objective: replace fixed caller buffers and twin int/double code with typed, dynamically sized access where it brings
 readability, scalability or efficiency, without changing any result (BACKLOG C209). Branch `feat/c209-modernization`.
@@ -61,7 +61,7 @@ baseline of the suite and corpus outputs (T1); `scripts/audit_db_buffers.py` mus
 | T8 | S2, S5 | F4: `get_new<T>`, `array_set` / `array_move` templates, RAII work arrays | inline (T8a), delegated writer (T8b, context backstop) | done, verified | `775b8d7`, `b2620ad` |
 | T9 | S2, S5 | F4: `pri` vector / matrix bodies merged, byte-identical | inline | done | see L20 |
 | T10 | S5 | F5: hash lookup in `db_number` / `db_calcul_name_code` | inline | done (`db_number` only) | see L21 |
-| T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | pending | |
+| T11 | S5 | F5: `db_initialize` tables as a static table or X-macro (only on owner decision) | inline | discarded (L22) | |
 | T12 | S6 | Analysis (read-only): why `DATA_ITEM_SIZE` caller buffers, `MTENDON`, `SAFETY_SLIP_MPOINT`, `MSTRING`, `MCALCUL_ITEM` stay fixed; style consistency against dynamic buffers; recommendation per limit for the owner | delegated explorer (mapping trigger: ~650 uses in 67 files) | done, rule adopted (L15) | `buffer_style.md` |
 | T13 | S6, S7 | Apply the `buffer_style.md` rule in cold code: exact-size arrays / scalars for short fixed records, `db_get_vec` for variable records (input, setup, mesh, print, once per step); hot buffers untouched | delegated writer | done | `9e7293e`, `bfcc9f1`, see L17 |
 | T14 | S6, S7 | `MSTRING` define strings: per-define growing storage instead of 200 x 800 start-up allocations; `mstring` limit and messages kept | inline | done | see L16 |
@@ -276,3 +276,7 @@ asked before the first commit that crosses the budget.
   names, `mesh` alias, `force_edge` translation, unknown words). Clean build: suite 1990 OK / 0 FALLO, runs 226/226,
   unit 39 + 8 + 15, audit 0, baseline identical to T8a on 2181 inputs; big input 4.00 / 4.06 s -> 2.75 / 2.72 s, same
   output. Risk: none (the index is checked against the linear search for every name; corpus output identical).
+- L22 2026-12-22 owner on T11: "si, descartalo y cerrá C209". T11 discarded: `db_initialize()` runs once per run (no
+  performance gain); a table or X-macro rewrite of about 2500 records would lose the per-record comments, leave the
+  dof / derivative / `ndim` registration as code, and a translation slip in a rarely used record would only show in the
+  corpus baseline. Feature closed: T1-T6, T8-T10, T12-T15 done and merged; T7 and T11 discarded. BACKLOG C209 resolved.

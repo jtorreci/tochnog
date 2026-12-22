@@ -4687,7 +4687,7 @@ Original report:
 - **Cost**: usually none; 3 to 6 times slower when every point is at the apex
   of the cone in a group with a second law (worst case 0.7 s to 4.1 s).
 
-### C209. `db()` GET into caller buffers without a capacity: fixed record lengths and buffer constants (C138 discussion, 2026-12-19) — OPEN (maintainability)
+### C209. `db()` GET into caller buffers without a capacity: fixed record lengths and buffer constants (C138 discussion, 2026-12-19) — RESOLVED 2026-12-22 (feature C209)
 
 - **Found**: C138 raised the `post_calcul` pair limit by resizing records and
   buffers (`MCALCUL_PAIRS`). The limit lives in three layers: the dense
@@ -4711,6 +4711,21 @@ Original report:
 - **Size**: about 2600 `db()` and 1600 `array_*` calls; no single refactor.
 - **Severity**: LOW (no wrong result known; audit at 0). **Effort**: large,
   incremental.
+- **Resolved** by the feature `odd/tasks/c209-modernization.md` (closed
+  2026-12-22, every slice merged into master, outputs byte-identical to
+  the baseline except the bugs fixed on the way): typed `db_get` / `db_put`
+  / `db_get_vec` access (T2) and the migration of every module (T3, T4);
+  dynamic `post_calcul`, `MCALCUL` and `MRANGE` buffers with the limits
+  and messages kept (T3, T5); `get_group_data` step values frozen per
+  assembly (T6); `print_gid_6` in one pass (T15); `get_new<T>`,
+  `array_set` / `array_move` templates and RAII work arrays (T8); shared
+  `pri` templates (T9); a hash index for `db_number` (T10); the buffer
+  style rule (`buffer_style.md`, T12) applied in cold code (T13) and the
+  `MSTRING` define storage (T14). Discarded: per-element allocations (T7,
+  below 1 %) and a table / X-macro `db_initialize()` (T11, owner
+  2026-12-22: it runs once per run, the per-record comments would be
+  lost). Hot fixed buffers (`DATA_ITEM_SIZE`, `MTENDON`, ...) stay by the
+  `buffer_style.md` rule. Bugs found and fixed on the way: C213 to C219.
 
 
 ### C210. Hardsoil hardening flow with an intermediate principal stress in 3D (HSHIS-SHARED-NODE close, 2026-12-19) — CLOSED (class A, 2026-12-20)
@@ -4770,7 +4785,7 @@ Original report:
 - **Reading of the Professional values** (not confirmed): moment around
   the circle centre with the absolute value of each nodal moment (four
   nodes: 4 x 0.5729; two nodes: 2 x 0.5729).
-- **Decision** (owner, 2026-12-21): "en principio s�. Creo que lo ideal ser�a calcular el momento respecto a un punto o nodo dado, pero eso cambiar�a la sintaxis. En todo caso, si calculamos el momento respecto al origen y tenemos la resultante, podemos calcular el momento en cualquier otro punto".
+- **Decision** (owner, 2026-12-21): "en principio sí. Creo que lo ideal sería calcular el momento respecto a un punto o nodo dado, pero eso cambiaría la sintaxis. En todo caso, si calculamos el momento respecto al origen y tenemos la resultante, podemos calcular el momento en cualquier otro punto".
   The GNU keeps the manual's moment around the origin for any node set;
   class D row C220-POST-NODE-MOMENT (the Professional contradicts its
   manual). The moment around a point P follows from the origin moment
@@ -6297,7 +6312,7 @@ Original report:
 | C191 | C190 check (2026-12-15) | `camclay_incremental` had the wrong plastic flow direction outside isotropic stress — RESOLVED 2026-12-15 | closed | - |
 | C190 | C189 verifier (2026-12-14) | `camclay_incremental` did not update the void ratio in elastic steps — RESOLVED 2026-12-15 | closed | - |
 | C189 | C187 verifier (2026-12-14) | `camclay_incremental` aborted with its default scheme; incremental laws not thread-safe (crash or nan); controls leaked between groups — RESOLVED 2026-12-14 | closed | - |
-| C209 | C138 discussion (2026-12-19) | OPEN: `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
+| C209 | C138 discussion (2026-12-19) | RESOLVED 2026-12-22 (feature C209: typed access, dynamic buffers, templates; T7 / T11 discarded): `db()` GET has no capacity; a vector accessor and incremental migration would remove fixed record / buffer limits (`MCALCUL`, `DATA_ITEM_SIZE`) and the short-buffer bug class (maintainability) | LOW | large |
 | C210 | HSHIS-SHARED-NODE close (2026-12-19) | CLOSED 2026-12-20 (class A, flow at the q = 0 vertex): 3D hardsoil hardening with an intermediate principal stress: sigzz 1.1 %, hshis 0.3 % from the Professional, which flows slightly along the intermediate stress | LOW | medium |
 | C215 | C209 T13 writer (2026-12-21) | RESOLVED 2026-12-21: the `post_calcul -materi_stress -force` validator read `ELEMENT` into the buffer holding the target-group list, so after the first target element the other elements went unchecked; the list is now its own vector (leak gone), test `msf_element_type_second_error1` |
 | C216 | C209 T13 writer (2026-12-21) | RESOLVED 2026-12-21: every Professional-layout `control_distribute` record (and the GNU legacy path) deleted all `element_distribute` records, so with two distributions on the same elements only the last survived (rc 0, no message), and the pair was written at `element_distribute[length*2]` past a two-long buffer; the manual shows several `control_distribute` blocks. Now `element_distribute(_values)` are variable-length records (integer long records in the C129 store, also copied by `db_copy` / `db_version_copy_data`), replace-or-append per (item, number), `get_group_data` reads them by pointer; test `cdist_two_records1` (both pairs in record order + analytic sigyy). Verified against the Professional 02-08-2026: both distributions kept, in record order (its triplet layout with absolute values is an existing difference, DIVERGENCES DISTRI-RECORDS) |
