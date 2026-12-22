@@ -270,3 +270,25 @@ odd/factory/w5-team-a.md
   hour if no new integration-specific construct appears. No new gate was run; latest report remains quick PASS
   `~/dev/tochnog-factory/reports/w5-team-a-q1.txt`.
   STATUS: in progress
+
+- coder 2026-12-22 23:56 commit c24e6298: completed the round-5 integrated rebuild on `641c30d6`. Hand-written
+  commits `f8bd48cf`, `0a7c6139`, `c17e5618` and `a1b60e4b` contain no Log edits; generated-only `e12ffaf6`
+  contains 118 `.cc`/`.h` files and no other paths. It includes Team B's worker state and Team C's strings, fixes
+  the `exit_gid_error_print` null guard, makes `tn.cc`/inactive backend aliases self-contained, recognizes valid
+  aliases by lexical scope, and gives sibling `RunScope` blocks independent aliases. Tests/pages are in `f35bc3b5`,
+  `6e7c5aa0` (tester's `18faafbf` retained), `d0e80080` and `c24e6298`; the last removes static `InitState*`
+  pointers from the worker probe. Full codemod syntax checks and the bare-use scan exited 0; a second run changed
+  no tracked files, full `--check` exited 0, and a final full run after `c24e6298` again changed no tracked files.
+  Scratch probes rejected unrelated `ini`, macro-definition and file-scope rewrites and `[=]` capture, and verified
+  guarded/sibling/enclosing alias placement. Generated normalization found zero unexpected-content files across
+  all 118 files (one `mesh.cc` opening-brace whitespace-only artifact was accounted for). I compiled the canonical
+  production objects myself under `~/dev/tochnog-factory/scratch/w5-team-a/round5/unit-objects` and actually ran:
+  `init_state_test` PASS (including `no_context_safe`, rerun after `c24e6298`), `output_sink_test` 18/0,
+  `run_context_test` PASS, `worker_state_test` 18/0, and `p5_strings_test` 207/0. Allowed-surface audit: 131 paths,
+  0 violations. No new gate, full unit suite, audit or Tochnog corpus run was performed; the only named report is
+  still quick PASS `~/dev/tochnog-factory/reports/w5-team-a-q1.txt` on the pre-rebuild `c5624335`, so WA4 full-gate
+  evidence remains for the orchestrator. ASSESS on the final committed range returned high risk item 4,
+  `reviewDue: true`, `reviewDueReason: high_risk`, and requires the factory tester as independent verifier.
+  Unchanged nextTransition: `gentle-ai review status --cwd=/home/jtorreci/dev/tochnog-worktrees/w5-team-a
+  --contract=gentle-ai.review-integration/v2 --next-transition=true --base-ref=641c30d6 --committed-only=true`.
+  STATUS: done
