@@ -2136,37 +2136,37 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### materi_stress (1/2)
 
-- [x] `materi_stress` — presente en el GNU
-- [x] `materi_stress_pressure_history` — Sprint 10 (lote 6; initia: dof sph = maximo running de |p| (p=-sig_mean) en node_dof, actualizado en dof.cc parallel_new_dof_diagonal (patron clamp de kap); basename -sph; validado con `msph`/`msph_flat`: sph 0.3333 EXACTO en el pico y mantenido en la descarga)
+- [x] `materi_stress` — present in GNU
+- [x] `materi_stress_pressure_history` — Sprint 10 (batch 6; init: dof sph = running maximum of |p| (p=-sig_mean) in node_dof, updated in dof.cc parallel_new_dof_diagonal (kap clamp pattern); basename -sph; validated with `msph`/`msph_flat`: sph 0.3333 EXACT at the peak and maintained during unloading)
 
 ### materi_velocity (2/2)
 
-- [x] `materi_velocity` — presente en el GNU
-- [x] `materi_velocity_integrated` — presente en el GNU
+- [x] `materi_velocity` — present in GNU
+- [x] `materi_velocity_integrated` — present in GNU
 
 ### materi_void (1/1)
 
-- [x] `materi_void_fraction` — presente en el GNU
+- [x] `materi_void_fraction` — present in GNU
 
 ### materi_work (1/1)
 
-- [x] `materi_work` — presente en el GNU
+- [x] `materi_work` — present in GNU
 
 ### mesh (1/51)
 
-- [x] `mesh` — presente en el GNU
-- [x] `mesh_activate_gravity_element` — implementada (selección de elementos por rango; `mesh_activate_gravity_factor` en mesh.cc)
-- [x] `mesh_activate_gravity_element_group` — implementada (selección por grupos)
-- [x] `mesh_activate_gravity_geometry` — implementada (selección por geometría)
-- [x] `mesh_activate_gravity_method` — implementada (método 1 y 2; método 2 mantiene el elemento activo con rigidez reducida; validada con `mesh_act_grav2`)
-- [x] `mesh_activate_gravity_sti` — implementada (factor de rigidez aplicado a la matriz del elemento en materi.cc)
-- [x] `mesh_activate_gravity_time` — implementada (activación gradual de la gravedad; validada con `mesh_act_grav`); indexed, bottom to top, method 2 default = Pro `mesh_activate1` (F4 T8 `7aeac4a`, 2026-10-10)
-- [x] `mesh_activate_gravity_time_initial` — implementada (time of birth)
-- [x] `mesh_activate_gravity_time_strain_settlement` — implementada (registrado)
-- [x] `mesh_boundary` — implementada (F5 T2 V3, 2026-11-02; default `-no` = manual; the Professional fills the records always: MESH-BOUNDARY-DEFAULT, class A)
+- [x] `mesh` — present in GNU
+- [x] `mesh_activate_gravity_element` — implemented (element selection by range; `mesh_activate_gravity_factor` in mesh.cc)
+- [x] `mesh_activate_gravity_element_group` — implemented (selection by groups)
+- [x] `mesh_activate_gravity_geometry` — implemented (selection by geometry)
+- [x] `mesh_activate_gravity_method` — implemented (method 1 and 2; method 2 keeps the element active with reduced stiffness; validated with `mesh_act_grav2`)
+- [x] `mesh_activate_gravity_sti` — implemented (stiffness factor applied to the element matrix in materi.cc)
+- [x] `mesh_activate_gravity_time` — implemented (gradual gravity activation; validated with `mesh_act_grav`); indexed, bottom to top, method 2 default = Pro `mesh_activate1` (F4 T8 `7aeac4a`, 2026-10-10)
+- [x] `mesh_activate_gravity_time_initial` — implemented (time of birth)
+- [x] `mesh_activate_gravity_time_strain_settlement` — implemented (registered)
+- [x] `mesh_boundary` — implemented (F5 T2 V3, 2026-11-02; default `-no` = manual; the Professional fills the records always: MESH-BOUNDARY-DEFAULT, class A)
 - [x] `mesh_correct` — F5 T4 U5d, ea220df, 2026-11-08
 - [x] `mesh_delete_geometry_moving` — removed from the 2026 manual (keyword probe 2026-11-24)
-- [x] `mesh_element_group_apply` — implementada (F5 W1 U5, 2026-11-02; según el manual (MESH-EG-APPLY))
+- [x] `mesh_element_group_apply` — implemented (F5 W1 U5, 2026-11-02; according to the manual (MESH-EG-APPLY))
 - [x] `mesh_gid_arc_coord` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `mesh_gid_assign_conditions_line` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `mesh_gid_assign_conditions_point` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
@@ -2208,20 +2208,20 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### message (1/1)
 
-- [x] `message` — implementada (F5 W1 U2, 2026-11-02)
+- [x] `message` — implemented (F5 W1 U2, 2026-11-02)
 
 ### mpc (6/17)
 
-- [x] `mpc_apply` — 2026-09-02 (switch global sin índice; default -yes; -no apaga generación Y aplicación en mpc.cc::mpc_node_apply)
-- [x] `mpc_node_number` + `mpc_node_factor` — implementadas (2026-09-01, mpc.cc::mpc_node_apply desde bounda.cc + re-sync post-solve en top.cc): dof esclavo = Σ factor×dof maestro, esclavo bounded (valor recomputado cada iteración), sin condensación ni redistribución de fuerzas (semántica verificada contra el binario Professional 25-10-2023). Desbloquea mpc1 (rc=0, node_dof idéntico al Professional: nodo 2 velx=disx=2, sigxx=0.5) y el tie de mohr_coul_direct2/4/7 (nodos 3=4 idénticos; los tests siguen RUNFAIL por la familia MATERIAL direct: mohr_coul_direct1/3/5/6/8 sin mpc también fallan, eptxx 2.99e-3 vs 1.49e-2)
-- [x] `mpc_linear_quadratic` — implementada (2026-09-01, mpc.cc::mpc_linear_quadratic_generate): generación de ties para nodos colgantes de elementos cuadráticos contra el elemento lineal adyacente (shape functions vía point_el, eps_iso 1.e-4), regeneración automática al cambiar la malla (fingerprint en record interno MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT). Records generados byte-idénticos al Professional (mpc3/4/5: mid-edge 2 maestros ×0.5, mid-face 4 ×0.25). mpc3/mpc4 siguen RUNFAIL: diagnóstico fino 2026-09-07 (DIAG-SOLVE-MIXTO §15): el tie es value-constrained (fila del esclavo eliminada sin redistribución energética de su fuerza de arista cuadrática 2/3·t·L) → punto fijo del staggered 0.454 ≠ 1/3; la hipótesis previa de los σ-dofs libres queda REFUTADA (fijar los esclavos a los valores exactos sigue dando campo contaminado). Cierre PENDIENTE: eliminación energética implícita en el solve (familia §8 C); mpc5 además necesitaba la formulación `-total_linear` (reset descartado, 0 vs 0.5, mismo root que delete3), CORREGIDA en `f045d04` (2026-09-13: reset sobrevive, sigyy converge a 0.5 con suficientes iteraciones)
-- [x] `mpc_element_group` — 2026-09-02 (mpc.cc::mpc_element_group_generate): ties de los nodos de group_0 dentro de elementos de group_1 con las shape functions en su posición iso (point_el, eps 1e-4), restricción de geometría (_geometry) y de dofs (_dof); saltos de nodos ya miembros del elemento master (semántica always -no); regeneración por fingerprint (record interno MPC_ELEMENT_GROUP_MESH_FINGERPRINT). mpc7 rc=0: patch test sigxx 1.0±1e-8; ground19 (muro cut-off) rc=0
+- [x] `mpc_apply` — 2026-09-02 (global switch without index; default -yes; -no turns off generation AND application in mpc.cc::mpc_node_apply)
+- [x] `mpc_node_number` + `mpc_node_factor` — implemented (2026-09-01, mpc.cc::mpc_node_apply from bounda.cc + post-solve re-sync in top.cc): slave dof = Σ factor×master dof, slave bounded (value recomputed each iteration), without condensation or force redistribution (semantics verified against the Professional 25-10-2023 binary). Unblocks mpc1 (rc=0, node_dof identical to Professional: node 2 velx=disx=2, sigxx=0.5) and the tie of mohr_coul_direct2/4/7 (nodes 3=4 identical; the tests remain RUNFAIL because of the MATERIAL direct family: mohr_coul_direct1/3/5/6/8 also fail without mpc, eptxx 2.99e-3 vs 1.49e-2)
+- [x] `mpc_linear_quadratic` — implemented (2026-09-01, mpc.cc::mpc_linear_quadratic_generate): generation of ties for hanging nodes of quadratic elements against the adjacent linear element (shape functions via point_el, eps_iso 1.e-4), automatic regeneration when the mesh changes (fingerprint in internal record MPC_LINEAR_QUADRATIC_MESH_FINGERPRINT). Generated records byte-identical to Professional (mpc3/4/5: mid-edge 2 masters ×0.5, mid-face 4 ×0.25). mpc3/mpc4 remain RUNFAIL: fine diagnosis 2026-09-07 (DIAG-SOLVE-MIXTO §15): the tie is value-constrained (row of the slave eliminated without energetic redistribution of its quadratic edge force 2/3·t·L) → staggered fixed point 0.454 ≠ 1/3; the previous hypothesis of free σ-dofs is REFUTED (fixing the slaves to the exact values still gives a contaminated field). Closure PENDING: implicit energetic elimination in the solve (family §8 C); mpc5 also needed the `-total_linear` formulation (reset discarded, 0 vs 0.5, same root as delete3), FIXED in `f045d04` (2026-09-13: reset survives, sigyy converges to 0.5 with enough iterations)
+- [x] `mpc_element_group` — 2026-09-02 (mpc.cc::mpc_element_group_generate): ties of the nodes of group_0 inside elements of group_1 with the shape functions at their iso position (point_el, eps 1e-4), geometry restriction (_geometry) and dof restriction (_dof); skips nodes already members of the master element (semantics always -no); regeneration by fingerprint (internal record MPC_ELEMENT_GROUP_MESH_FINGERPRINT). mpc7 rc=0: patch test sigxx 1.0±1e-8; ground19 (cut-off wall) rc=0
 - [x] `mpc_element_group_always` — F5 T4 U6, 5db4dd0, 2026-11-08
 - [x] `mpc_element_group_closest` — F5 T4 U6, 5db4dd0, 2026-11-08
 - [x] `mpc_element_group_coord_geometry` — F5 T4 U6, 5db4dd0, 2026-11-08
-- [x] `mpc_element_group_dof` — 2026-09-02 (selección de dofs a igualar; default: todos los principal)
+- [x] `mpc_element_group_dof` — 2026-09-02 (selection of dofs to be equalized; default: all principal)
 - [x] `mpc_element_group_eps_iso` — F5 T4 U6, 5db4dd0, 2026-11-08
-- [x] `mpc_element_group_geometry` — 2026-09-02 (restringe los nodos candidatos a los de la geometría)
+- [x] `mpc_element_group_geometry` — 2026-09-02 (restricts the candidate nodes to those of the geometry)
 - [x] `mpc_element_group_keep` — F5 T4 U6, 5db4dd0, 2026-11-08
 - [x] `mpc_geometry` — F5 T4 U7, 663cbcb, 2026-11-08
 - [x] `mpc_geometry_dof` — F5 T4 U7, 663cbcb, 2026-11-08
@@ -2231,42 +2231,42 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### mrange (1/1)
 
-- [x] `mrange` — implementada (F5 W1 U6, 2026-11-02; límite en tiempo de ejecución bajo MRANGE)
+- [x] `mrange` — implemented (F5 W1 U6, 2026-11-02; limit at runtime under MRANGE)
 
 ### mstring (1/1)
 
-- [x] `mstring` — implementada (F5 W1 U6, 2026-11-02; según el manual, el Professional la rechaza: MSTRING-PRO)
+- [x] `mstring` — implemented (F5 W1 U6, 2026-11-02; according to the manual, the Professional rejects it: MSTRING-PRO)
 
-### node (19/23; 3 parciales documentados, 1 print-only pendiente)
+### node (19/23; 3 partial documented, 1 print-only pending)
 
-- [x] `node` — presente en el GNU
-- [x] `node_boundary` — presente en el GNU
-- [x] `node_bounded` — presente en el GNU
-- [x] `node_bounded_index` — implementada (F5 T2 V4, 2026-11-02; = Professional)
-- [x] `node_convection_apply` — implementada, = Professional (C163, `0abaf52`, 2026-12-08)
-- [x] `node_damping` — presente en el GNU
-- [x] `node_deformed_mesh` — presente en el GNU
-- [x] `node_dof` — presente en el GNU
-- [x] `node_dof_calcul` — presente en el GNU
-- [x] `node_dof_start_refined` — presente en el GNU (el "node_dof_start_re" del inventario era OCR truncado)
-- [x] `node_dynamic_pressure` — Sprint 8 (2026-08-24; override en calcul.cc)
+- [x] `node` — present in GNU
+- [x] `node_boundary` — present in GNU
+- [x] `node_bounded` — present in GNU
+- [x] `node_bounded_index` — implemented (F5 T2 V4, 2026-11-02; = Professional)
+- [x] `node_convection_apply` — implemented, = Professional (C163, `0abaf52`, 2026-12-08)
+- [x] `node_damping` — present in GNU
+- [x] `node_deformed_mesh` — present in GNU
+- [x] `node_dof` — present in GNU
+- [x] `node_dof_calcul` — present in GNU
+- [x] `node_dof_start_refined` — present in GNU (the "node_dof_start_re" in the inventory was OCR-truncated)
+- [x] `node_dynamic_pressure` — Sprint 8 (2026-08-24; override in calcul.cc)
 - [x] `node_force` — Sprint 8 (2026-08-24; dof.cc)
 - [x] `node_geometry_present` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `node_inertia` — Sprint 8 (2026-08-24; record calculado m·(a+g), fuente del d'alembert)
-- [x] `node_mass` — presente en el GNU + FIX data_length=1→ndim (Sprint 8: en 2D/3D el parser se atragantaba — inutilizable desde los orígenes)
-- [x] `node_mesh` — implementada, = Professional salvo la mezcla de nodos en un elemento (C163, `0abaf52`, 2026-12-08; clase B C163-NODE-MESH-MIXED)
-- [x] `node_rhside` — presente en el GNU
-- [x] `node_slide` — Sprint 8 (2026-08-24; membresía aditiva en slide.cc; verificación física pendiente de modelo dedicado — smoke test)
-- [x] `node_start_refined` — presente en el GNU (OCR "node_start_re")
-- [x] `node_static_pressure` — Sprint 8 (2026-08-24; override en calcul.cc)
-- [x] `node_stiffness` — presente en el GNU (OCR "node_sti")
-- [x] `node_support_edge_normal_plasti_tension_status` — Sprint 13 lote 3 COMPLETO (4e0074f: 0=cerrado, 1=abierto, OR por nodo)
-- [x] `node_total_pressure` — Sprint 8 (2026-08-24; override en calcul.cc)
+- [x] `node_inertia` — Sprint 8 (2026-08-24; record calculated m·(a+g), source of the d'alembert)
+- [x] `node_mass` — present in GNU + FIX data_length=1→ndim (Sprint 8: in 2D/3D the parser choked — unusable since its origins)
+- [x] `node_mesh` — implemented, = Professional except for the mixing of nodes in one element (C163, `0abaf52`, 2026-12-08; class B C163-NODE-MESH-MIXED)
+- [x] `node_rhside` — present in GNU
+- [x] `node_slide` — Sprint 8 (2026-08-24; additive membership in slide.cc; physical verification pending a dedicated model — smoke test)
+- [x] `node_start_refined` — present in GNU (OCR "node_start_re")
+- [x] `node_static_pressure` — Sprint 8 (2026-08-24; override in calcul.cc)
+- [x] `node_stiffness` — present in GNU (OCR "node_sti")
+- [x] `node_support_edge_normal_plasti_tension_status` — Sprint 13 batch 3 COMPLETE (4e0074f: 0=closed, 1=open, OR per node)
+- [x] `node_total_pressure` — Sprint 8 (2026-08-24; override in calcul.cc)
 
 ### nonlocal (2/2)
 
-- [x] `nonlocal` — batch hypo (2026-09-01; alias de options_nonlocal, manual 6.897) + 2026-09-02 (fix camino clásico: nonlocal_set() restaurado tras cambio de malla en la iteración — validation_12 rc=0 con target kap no-local; slope_nonlocal_refine sigue chocando con el bug legacy del buffer NONLOCAL_ITEM_SIZE de nonloc.cc — PENDIENTE)
-- [x] `nonlocal_name` — batch hypo (2026-09-01; record nuevo 6.898, PARCIAL: aceptado pero sin gate por modelo (el GNU aplica el termino no-local a todo modelo))
+- [x] `nonlocal` — batch hypo (2026-09-01; alias of options_nonlocal, manual 6.897) + 2026-09-02 (classic path fix: nonlocal_set() restored after mesh change in the iteration — validation_12 rc=0 with non-local kap target; slope_nonlocal_refine still hits the legacy bug of the NONLOCAL_ITEM_SIZE buffer in nonloc.cc — PENDING)
+- [x] `nonlocal_name` — batch hypo (2026-09-01; new record 6.898, PARTIAL: accepted but without per-model gate (GNU applies the non-local term to every model))
 
 ### number (0/1)
 
@@ -2278,110 +2278,110 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### post_apply (1/1)
 
-- [x] `post_apply` — implementada (commit `ea96bf6`, 2026-11-02; F5 W1)
+- [x] `post_apply` — implemented (commit `ea96bf6`, 2026-11-02; F5 W1)
 
 ### post_calcul (11/22)
 
-- [x] `post_calcul` — presente en el GNU
-- [x] `post_calcul_absolute` — calculate_modify() en calcul.cc, valor absoluto al final (= Pro) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_apparent_total` — estado previo 0 en el branch apparent (= Pro ground17) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_label` — registro de salida en el .dbs (print_db.cc), ignorado en la entrada; nombres GNU del manual (-aept), DIVERGENCES POST-CALCUL-LABEL-NAMES (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_limit` — clamp por item dof/operat (= Pro; registro corto → error) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_materi_stress_force_average` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; quad9/hex27: promedio de las fuerzas/momentos de las caras opuestas en los nodos del plano medio; default -yes; IMPLEMENTADO en 2D (lote 2) y 3D hex27 (lote 3): promedio EXACTO + flag por nodo para -primary; msf_hex27_avg 45 vs 27)
-- [x] `post_calcul_materi_stress_force_direction_exclude` — sub-sprint materi_stress_force, lotes 1 + 3 (2026-08-28; 3D: caras con |n·dir| > 1-eps excluidas; XOR con direction_include; en 2D aviso y se ignora; CONSUMIDO en L3: selección de caras, túnel msf_tunnel3d)
-- [x] `post_calcul_materi_stress_force_direction_exclude_epsilon` — sub-sprint materi_stress_force, lotes 1 + 3 (2026-08-28; tolerancia del test de exclusión, default 1.e-8; consumido en L3)
-- [x] `post_calcul_materi_stress_force_direction_include` — sub-sprint materi_stress_force, lotes 1 + 3 (2026-08-28; 3D: caras con |n·dir| < eps excluidas; la alternativa a direction_exclude; CONSUMIDO en L3: sheet pile msf_sheet3d)
-- [x] `post_calcul_materi_stress_force_direction_include_epsilon` — sub-sprint materi_stress_force, lotes 1 + 3 (2026-08-28; tolerancia del test de inclusión, default 1.e-8; consumido en L3)
-- [x] `post_calcul_materi_stress_force_element_group` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; grupos objetivo, OBLIGATORIO; lista INTEGER no_index=1; validado: 2D solo quad4/quad9, 3D solo hex8/hex27)
-- [x] `post_calcul_materi_stress_force_outer` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; -yes restringe a los nodos exteriores primarios, los más lejanos del reference_point; default -no; IMPLEMENTADO en 2D (L2) y 3D (L3))
-- [x] `post_calcul_materi_stress_force_plot_switch` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; invierte la dirección de los vectores de plot; 3 switches en 2D / 4 en 3D — por VECTOR item; IMPLEMENTADO en 2D (L2) y 3D (L3))
-- [x] `post_calcul_materi_stress_force_reference_point` — sub-sprint materi_stress_force, lotes 1-5 (2026-08-28; punto de referencia por element group (ndim valores); 3D obligatorio, 2D sin él → aviso + default (0,0); IMPLEMENTADO en 2D (L2) y 3D (L3): define t̂, las caras extremas y la orientación del vector de plot)
-- [x] `post_calcul_materi_stress_force_thickness_switch` — sub-sprint materi_stress_force, lotes 1 + 3 (2026-08-28; -yes usa la dirección más LARGA del elemento como espesor estructural; uno por group; CONSUMIDO en L3: t̂ de la cara = menor extensión física, -yes → la mayor)
-- [x] Records `*_sig` de `post_calcul -materi_stress -force` (-norx_sig -nory_sig -norz_sig -nors_sig, shear, mom1/mom2; manual 6.913) — 2026-09-01; los nombres de los items node_dof_calcul como VALOR de target_item (target_item N -node_dof_calcul <nodo> -nory_sig): enums + tabla de nombres (19), resolución en exit_tn vía post_calcul_names; dirección de plot 2D = TANGENTE de la cara orientada al reference point (antes ref−centroid, inclinado); gate de la validación de tipos en bloques sin timestep; desbloquea force7/8/9/10/13 (ver registro de verificación)
-- [x] `post_calcul_multiply` — factor por item dof/operat (= Pro; registro corto → error) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_safety_default` — eps/value del branch safety (= Pro ground14) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_safety_maximum` — cap del factor en el branch safety de calculate_operat (2026-09-05)
-- [x] `post_calcul_safety_method` — registrada (KEYWORDS BATCH C 2026-09-04) + selectores VERTICAL/GLOBAL puros + operadores -safety_piping/-safety_lifting; labels medidos vs Pro (prival_0..2/global_x/y/z/vertical); **naming por metodo + formulas lifting=(σ_i+p_total)/p_total y piping=(σ_i+p_dyn)/p_dyn en calculate_operat (2026-09-05; orden prival del Pro = del MAS compresivo = sort GNU invertido; denominador 0 → 0)**
-- [x] `post_calcul_static_pressure` — static del dominio en -static/-dynamic/piping (= Pro ground14) (F5 T2 V8, 42dac7d, 2026-11-04)
-- [x] `post_calcul_static_pressure_height` — KEYWORDS BATCH C (2026-09-04): regiones (coord_min,coord_max,height_ref) en groundflow_phreatic_coord; ground13 target st_pres -1220 EXACTO; **ground13 rc=0 completo con bounda_dof -topres (2026-09-05: pres_dof uniforme +1210; to_pres −20/−10 y dy_pres 1210 = .dbs del Pro)**
-- [x] `post_calcul_static_pressure_height_element_group` — KEYWORDS BATCH C (2026-09-04): restriccion por grupo (-all); consumo junto al height record
+- [x] `post_calcul` — present in GNU
+- [x] `post_calcul_absolute` — calculate_modify() in calcul.cc, absolute value at the end (= Pro) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_apparent_total` — previous state 0 in the apparent branch (= Pro ground17) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_label` — output record in the .dbs (print_db.cc), ignored on input; GNU names from the manual (-aept), DIVERGENCES POST-CALCUL-LABEL-NAMES (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_limit` — clamp per dof/operat item (= Pro; short record → error) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_materi_stress_force_average` — sub-sprint materi_stress_force, batches 1-5 (2026-08-28; quad9/hex27: average of the forces/moments of opposite faces at the nodes of the mid-plane; default -yes; IMPLEMENTED in 2D (batch 2) and 3D hex27 (batch 3): EXACT average + per-node flag for -primary; msf_hex27_avg 45 vs 27)
+- [x] `post_calcul_materi_stress_force_direction_exclude` — sub-sprint materi_stress_force, batches 1 + 3 (2026-08-28; 3D: faces with |n·dir| > 1-eps excluded; XOR with direction_include; in 2D warning and ignored; CONSUMED in L3: face selection, msf_tunnel3d tunnel)
+- [x] `post_calcul_materi_stress_force_direction_exclude_epsilon` — sub-sprint materi_stress_force, batches 1 + 3 (2026-08-28; tolerance of the exclusion test, default 1.e-8; consumed in L3)
+- [x] `post_calcul_materi_stress_force_direction_include` — sub-sprint materi_stress_force, batches 1 + 3 (2026-08-28; 3D: faces with |n·dir| < eps excluded; the alternative to direction_exclude; CONSUMED in L3: msf_sheet3d sheet pile)
+- [x] `post_calcul_materi_stress_force_direction_include_epsilon` — sub-sprint materi_stress_force, batches 1 + 3 (2026-08-28; tolerance of the inclusion test, default 1.e-8; consumed in L3)
+- [x] `post_calcul_materi_stress_force_element_group` — sub-sprint materi_stress_force, batches 1-5 (2026-08-28; target groups, MANDATORY; INTEGER list no_index=1; validated: 2D only quad4/quad9, 3D only hex8/hex27)
+- [x] `post_calcul_materi_stress_force_outer` — sub-sprint materi_stress_force, batches 1-5 (2026-08-28; -yes restricts to the primary outer nodes, those farthest from the reference_point; default -no; IMPLEMENTED in 2D (L2) and 3D (L3))
+- [x] `post_calcul_materi_stress_force_plot_switch` — sub-sprint materi_stress_force, batches 1-5 (2026-08-28; reverses the direction of the plot vectors; 3 switches in 2D / 4 in 3D — per VECTOR item; IMPLEMENTED in 2D (L2) and 3D (L3))
+- [x] `post_calcul_materi_stress_force_reference_point` — sub-sprint materi_stress_force, batches 1-5 (2026-08-28; reference point per element group (ndim values); 3D mandatory, 2D without it → warning + default (0,0); IMPLEMENTED in 2D (L2) and 3D (L3): defines t̂, the extreme faces and the orientation of the plot vector)
+- [x] `post_calcul_materi_stress_force_thickness_switch` — sub-sprint materi_stress_force, batches 1 + 3 (2026-08-28; -yes uses the LONGEST direction of the element as structural thickness; one per group; CONSUMED in L3: t̂ of the face = smallest physical extent, -yes → the largest)
+- [x] `*_sig` records of `post_calcul -materi_stress -force` (-norx_sig -nory_sig -norz_sig -nors_sig, shear, mom1/mom2; manual 6.913) — 2026-09-01; the names of the node_dof_calcul items as the VALUE of target_item (target_item N -node_dof_calcul <node> -nory_sig): enums + name table (19), resolution in exit_tn via post_calcul_names; 2D plot direction = TANGENT of the face oriented towards the reference point (before ref−centroid, inclined); type-validation gate in blocks without timestep; unblocks force7/8/9/10/13 (see verification registry)
+- [x] `post_calcul_multiply` — factor per dof/operat item (= Pro; short record → error) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_safety_default` — eps/value of the safety branch (= Pro ground14) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_safety_maximum` — factor cap in the safety branch of calculate_operat (2026-09-05)
+- [x] `post_calcul_safety_method` — registered (KEYWORDS BATCH C 2026-09-04) + pure VERTICAL/GLOBAL selectors + -safety_piping/-safety_lifting operators; labels measured vs Pro (prival_0..2/global_x/y/z/vertical); **naming by method + lifting=(σ_i+p_total)/p_total and piping=(σ_i+p_dyn)/p_dyn formulas in calculate_operat (2026-09-05; Pro prival order = from MOST compressive = inverted GNU sort; denominator 0 → 0)**
+- [x] `post_calcul_static_pressure` — static of the domain in -static/-dynamic/piping (= Pro ground14) (F5 T2 V8, 42dac7d, 2026-11-04)
+- [x] `post_calcul_static_pressure_height` — KEYWORDS BATCH C (2026-09-04): regions (coord_min,coord_max,height_ref) in groundflow_phreatic_coord; ground13 target st_pres -1220 EXACT; **ground13 rc=0 complete with bounda_dof -topres (2026-09-05: uniform pres_dof +1210; to_pres −20/−10 and dy_pres 1210 = Pro .dbs)**
+- [x] `post_calcul_static_pressure_height_element_group` — KEYWORDS BATCH C (2026-09-04): group restriction (-all); consumed together with the height record
 
 ### post_count (0/1)
 
-- [x] `post_count` — post_count_data_volume() en post.cc (= Pro 3 8 1); también post_count_result (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_count` — post_count_data_volume() in post.cc (= Pro 3 8 1); also post_count_result (F5 T2 V9, a1c7d7d, 2026-11-04)
 
 ### post_data (0/3)
 
-- [x] `post_data` — suma ponderada vía data_item_value (= Pro 6) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_data_factor` — factores de post_data, registro corto → error (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_data_result` — salida de post_data (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_data` — weighted sum via data_item_value (= Pro 6) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_data_factor` — post_data factors, short record → error (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_data_result` — post_data output (F5 T2 V9, a1c7d7d, 2026-11-04)
 
 ### post_element (0/9)
 
-- [x] `post_element_force` — implementado (commits `53ba151`/`255bc9e` + este lote 2026-09-01; sección de fuerzas/momentos por fuerzas internas del elemento ∫Bᵀσ dV, 5 valores en `post_element_force_result`; verificado contra el Professional en force10/force13: normal −123.4, shear0 ~0, shear1 +1000, moment0 ~0, moment1 −1e5/−5e4 EXACTOS); C84 (`f2ae525`, 2026-10-17): every continuum element type, 2D record of 6 values + 3-value 2D result, axisymmetric ring forces, two-sided mean (force14/force15 = Professional)
-- [x] `post_element_force_force` — registrado + parseado (2026-09-01; "también las fuerzas externas se añaden al resultado", manual 6.933 — SIN consumir aún en el cálculo: las fuerzas internas del elemento ya son el cuerpo libre de las cargas, el añadido de fuerzas externas explícitas queda pendiente)
-- [x] `post_element_force_geometry` — implementado (commits `53ba151`/`255bc9e`; restricción a los nodos sobre una geometría, PROYECCIÓN EXACTA sobre la posición INICIAL, manual 6.931)
-- [x] `post_element_force_group` — implementado (commits `53ba151`/`255bc9e`; restricción a ciertos grupos de elementos, manual 6.932)
-- [x] `post_element_force_inertia` — registrado + parseado (2026-09-01; "también las fuerzas de inercia se añaden al resultado", manual 6.933 — SIN consumir aún: las fuerzas de inercia nodales no entran en el resultante de sección, pendiente)
-- [x] `post_element_force_multiply_factor` — implementado (commits `53ba151`/`255bc9e`; factor multiplicador del resultado, manual 6.934)
-- [x] `post_element_force_normal` — implementado (2026-09-01; switch INTEGER (6.935); con -yes solo los elementos en la dirección normal POSITIVA del plano de sección contribuyen — filtro por centroide; sin el record se usan ambos lados si existen; force13 valida el filtro)
-- [x] `post_element_force_number` — implementado (commits `53ba151`/`255bc9e`; restricción a ciertos números de elemento, manual 6.936)
-- [x] `post_element_force_result` — implementado (commits `53ba151`/`255bc9e`; normal_force shear0_force shear1_force moment0 moment1, manual 6.937; verificado contra el Professional en force10/force13)
+- [x] `post_element_force` — implemented (commits `53ba151`/`255bc9e` + this batch 2026-09-01; section forces/moments from element internal forces ∫Bᵀσ dV, 5 values in `post_element_force_result`; verified against Professional in force10/force13: normal −123.4, shear0 ~0, shear1 +1000, moment0 ~0, moment1 −1e5/−5e4 EXACT); C84 (`f2ae525`, 2026-10-17): every continuum element type, 2D record of 6 values + 3-value 2D result, axisymmetric ring forces, two-sided mean (force14/force15 = Professional)
+- [x] `post_element_force_force` — registered + parsed (2026-09-01; "también las fuerzas externas se añaden al resultado", manual 6.933 — NOT yet consumed in the calculation: the element internal forces are already the free body of the loads, the addition of explicit external forces is pending)
+- [x] `post_element_force_geometry` — implemented (commits `53ba151`/`255bc9e`; restriction to nodes on a geometry, EXACT PROJECTION onto the INITIAL position, manual 6.931)
+- [x] `post_element_force_group` — implemented (commits `53ba151`/`255bc9e`; restriction to certain element groups, manual 6.932)
+- [x] `post_element_force_inertia` — registered + parsed (2026-09-01; "también las fuerzas de inercia se añaden al resultado", manual 6.933 — NOT yet consumed: the nodal inertia forces do not enter the section resultant, pending)
+- [x] `post_element_force_multiply_factor` — implemented (commits `53ba151`/`255bc9e`; result multiplier factor, manual 6.934)
+- [x] `post_element_force_normal` — implemented (2026-09-01; switch INTEGER (6.935); with -yes only elements in the POSITIVE normal direction of the section plane contribute — centroid filter; without the record both sides are used if they exist; force13 validates the filter)
+- [x] `post_element_force_number` — implemented (commits `53ba151`/`255bc9e`; restriction to certain element numbers, manual 6.936)
+- [x] `post_element_force_result` — implemented (commits `53ba151`/`255bc9e`; normal_force shear0_force shear1_force moment0 moment1, manual 6.937; verified against Professional in force10/force13)
 
 ### post_global (1/1)
 
-- [x] `post_global` — presente en el GNU
+- [x] `post_global` — present in GNU
 
 ### post_group (0/1)
 
-- [x] `post_group_volume_summed` — volumen por grupo bajo demanda (= Pro 2 1) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_group_volume_summed` — volume per group on demand (= Pro 2 1) (F5 T2 V9, a1c7d7d, 2026-11-04)
 
 ### post_integrate (2/2)
 
-- [x] `post_integrate` — presente en el GNU
-- [x] `post_integrate_result` — presente en el GNU
+- [x] `post_integrate` — present in GNU
+- [x] `post_integrate_result` — present in GNU
 
 ### post_line (5/5)
 
-- [x] `post_line` — presente en el GNU
-- [x] `post_line_dof` — presente en el GNU
-- [x] `post_line_dof_calcul` — presente en el GNU
-- [x] `post_line_n` — presente en el GNU
-- [x] `post_line_operat` — presente en el GNU
+- [x] `post_line` — present in GNU
+- [x] `post_line_dof` — present in GNU
+- [x] `post_line_dof_calcul` — present in GNU
+- [x] `post_line_n` — present in GNU
+- [x] `post_line_operat` — present in GNU
 
 ### post_node (5/8)
 
-- [x] `post_node` — presente en el GNU
-- [x] `post_node_factor` — factor de post_node_result (= Pro) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_node_result` — presente en el GNU
+- [x] `post_node` — present in GNU
+- [x] `post_node_factor` — post_node_result factor (= Pro) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_node_result` — present in GNU
 - [x] `post_node_rhside_` — OCR fragment of the 2024 manual, not a record name (full names post_node_rhside_* accepted) (keyword probe 2026-11-24)
-- [x] `post_node_rhside_free` — presente en el GNU
-- [x] `post_node_rhside_ratio` — presente en el GNU
-- [x] `post_node_rhside_ratio_dof_type` — alias de un record del GNU (F5 W2 V1, 2026-11-02)
+- [x] `post_node_rhside_free` — present in GNU
+- [x] `post_node_rhside_ratio` — present in GNU
+- [x] `post_node_rhside_ratio_dof_type` — alias of a GNU record (F5 W2 V1, 2026-11-02)
 - [x] `post_node_rhside_ratio_method` — -post_node_rhside_free (manual); fixed/free = signed sums, ratio = Professional rule (C110 resolved 2026-11-05) (F5 T2 V9, a1c7d7d, 2026-11-04)
 
 ### post_point (4/6)
 
-- [x] `post_point` — presente en el GNU
-- [x] `post_point_dof` — presente en el GNU
-- [x] `post_point_dof_calcul` — presente en el GNU
-- [x] `post_point_element_group` — búsqueda del post point en un grupo (= Pro) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_point_node_type` — -node / -node_start_refined (manual; Pro usa siempre start_refined, DIVERGENCES POST-POINT-SEARCH) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_point_eps_iso` — tolerancia isoparamétrica (manual; Pro no la aplica, DIVERGENCES POST-POINT-SEARCH) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_point_move` — implementada (commit `3793892`, 2026-08-04)
+- [x] `post_point` — present in GNU
+- [x] `post_point_dof` — present in GNU
+- [x] `post_point_dof_calcul` — present in GNU
+- [x] `post_point_element_group` — search of the post point in a group (= Pro) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_point_node_type` — -node / -node_start_refined (manual; Pro always uses start_refined, DIVERGENCES POST-POINT-SEARCH) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_point_eps_iso` — isoparametric tolerance (manual; Pro does not apply it, DIVERGENCES POST-POINT-SEARCH) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_point_move` — implemented (commit `3793892`, 2026-08-04)
 
 ### post_quadrilateral (4/5)
 
-- [x] `post_quadrilateral` — presente en el GNU
-- [x] `post_quadrilateral_dof` — presente en el GNU
-- [x] `post_quadrilateral_dof_calcul` — presente en el GNU
-- [x] `post_quadrilateral_element_group` — quadrilateral de un grupo (= Pro 0.0880956) (F5 T2 V9, a1c7d7d, 2026-11-04)
-- [x] `post_quadrilateral_n` — presente en el GNU
+- [x] `post_quadrilateral` — present in GNU
+- [x] `post_quadrilateral_dof` — present in GNU
+- [x] `post_quadrilateral_dof_calcul` — present in GNU
+- [x] `post_quadrilateral_element_group` — quadrilateral of a group (= Pro 0.0880956) (F5 T2 V9, a1c7d7d, 2026-11-04)
+- [x] `post_quadrilateral_n` — present in GNU
 
 ### post_strain (3/3)
 
 - [x] `post_strain_volume_absolute` — F5 T5 U8 (2026-11-22): summed volume increase of the set (= Professional 1e-8)
-- [x] `post_strain_volume_initial` — volumen inicial del conjunto strain_volume (F5 T2 V9, a1c7d7d; completo en F5 T5 U8 (2026-11-22))
+- [x] `post_strain_volume_initial` — initial volume of the strain_volume set (F5 T2 V9, a1c7d7d; completed in F5 T5 U8 (2026-11-22))
 - [x] `post_strain_volume_relative` — F5 T5 U8 (2026-11-22): 100*absolute/initial
 
 ### print_ (0/1)
@@ -2394,15 +2394,15 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### print_arithmetic (1/1)
 
-- [x] `print_arithmetic` — presente en el GNU
+- [x] `print_arithmetic` — present in GNU
 
 ### print_control (1/1)
 
-- [x] `print_control` — presente en el GNU
+- [x] `print_control` — present in GNU
 
 ### print_data (1/1)
 
-- [x] `print_data_name` — implementada (F5 W1 U2, 2026-11-02)
+- [x] `print_data_name` — implemented (F5 W1 U2, 2026-11-02)
 
 ### print_database (0/1)
 
@@ -2414,22 +2414,22 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### print_element (2/2)
 
-- [x] `print_element_geometry_present` — implementada (F5 T2 V3, 2026-11-02)
-- [x] `print_element_geometry_present_node_type` — implementada (F5 T2 V3, 2026-11-02; `-plus_displacement` accepted as the manual says, the Professional rejects it: EGP-PLUS-DISP)
+- [x] `print_element_geometry_present` — implemented (F5 T2 V3, 2026-11-02)
+- [x] `print_element_geometry_present_node_type` — implemented (F5 T2 V3, 2026-11-02; `-plus_displacement` accepted as the manual says, the Professional rejects it: EGP-PLUS-DISP)
 
 ### print_failure (1/1)
 
-- [x] `print_failure` — presente en el GNU
+- [x] `print_failure` — present in GNU
 
 ### print_frd (2/2)
 
-- [x] `print_frd_freecad` — implementada (F5 W2 V2, 2026-11-02; default of control_print_frd_freecad: -yes writes no frd without disp + stress + total strain = Professional; PEEQ pending)
-- [x] `print_frd_prepomax` — implementada (F5 W2 V2, 2026-11-02; default of control_print_frd_prepomax, now consumed: 2D extruded to thickness 1 = Professional)
+- [x] `print_frd_freecad` — implemented (F5 W2 V2, 2026-11-02; default of control_print_frd_freecad: -yes writes no frd without disp + stress + total strain = Professional; PEEQ pending)
+- [x] `print_frd_prepomax` — implemented (F5 W2 V2, 2026-11-02; default of control_print_frd_prepomax, now consumed: 2D extruded to thickness 1 = Professional)
 
 ### print_gid (0/10)
 
 - [x] `print_gid_calculation` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `print_gid_contact_spring2` — alias db_number de control_print_gid_contact_spring2 (KEYWORDS BATCH C 2026-09-04)
+- [x] `print_gid_contact_spring2` — db_number alias of control_print_gid_contact_spring2 (KEYWORDS BATCH C 2026-09-04)
 - [x] `print_gid_coord` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
 - [x] `print_gid_de` — OCR fragment of the 2024 manual; the full names are implemented (GiD feature 2026-11-24)
 - [x] `print_gid_group` — implemented 2026-11-24 (GiD feature reopened, odd/tasks/gid.md)
@@ -2441,13 +2441,13 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### print_gmsh (3/3)
 
-- [x] `print_gmsh_calculation` — implementada (F5 W2 V2, 2026-11-02; end-of-run state appended to <base>.msh, default -no = manual and Professional)
-- [x] `print_gmsh_dummy` — implementada (F5 W2 V2, 2026-11-02; default of control_print_gmsh_dummy = Professional)
-- [x] `print_gmsh_node_method` — implementada as `print_gmsh_node_type` (2026 name, 6.993) (F5 W2 V2, 2026-11-02; default of control_print_gmsh_node_type; the old name is an alias)
+- [x] `print_gmsh_calculation` — implemented (F5 W2 V2, 2026-11-02; end-of-run state appended to <base>.msh, default -no = manual and Professional)
+- [x] `print_gmsh_dummy` — implemented (F5 W2 V2, 2026-11-02; default of control_print_gmsh_dummy = Professional)
+- [x] `print_gmsh_node_method` — implemented as `print_gmsh_node_type` (2026 name, 6.993) (F5 W2 V2, 2026-11-02; default of control_print_gmsh_node_type; the old name is an alias)
 
 ### print_group (1/1)
 
-- [x] `print_group_data` — implementada (F5 T2 V4, 2026-11-02; list of group records, fills element_print_group_data_values = Professional)
+- [x] `print_group_data` — implemented (F5 T2 V4, 2026-11-02; list of group records, fills element_print_group_data_values = Professional)
 
 ### print_mesh (0/1)
 
@@ -2460,33 +2460,33 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### print_precision (0/1)
 
-- [x] `print_precision` — implementada (F5 W1 U5, 2026-11-02; cifras significativas como el ejemplo del manual (PRINT-PREC))
+- [x] `print_precision` — implemented (F5 W1 U5, 2026-11-02; significant digits like the manual example (PRINT-PREC))
 
 ### print_tecplot (1/1)
 
-- [x] `print_tecplot_calculation` — implementada (F5 W2 V2, 2026-11-02; default -no = Professional against the manual -yes, owner decision: DIVERGENCES PRINT-CALC-DEFAULT; appends to tecplot.plt, C99)
+- [x] `print_tecplot_calculation` — implemented (F5 W2 V2, 2026-11-02; default -no = Professional against the manual -yes, owner decision: DIVERGENCES PRINT-CALC-DEFAULT; appends to tecplot.plt, C99)
 
 ### print_vtk (4/4)
 
-- [x] `print_vtk_calculation` — implementada (F5 W2 V2, 2026-11-02; <base>.vtk at the end, default -no = Professional against the manual -yes, owner decision: DIVERGENCES PRINT-CALC-DEFAULT)
-- [x] `print_vtk_coord` — implementada (F5 W2 V2, 2026-11-02; default of control_print_vtk_coord; C98 resolved 2026-11-02: POINTS always, `-no` drops the `coord` point field = Professional)
-- [x] `print_vtk_group` — implementada (F5 W2 V2, 2026-11-02; element_group cell field, default -yes = manual and Professional; -no per manual, Professional ignores it: VTK-GROUP-NO)
-- [x] `print_vtk_node_method` — implementada as `print_vtk_node_type` (2026 name, 6.1002) (F5 W2 V2, 2026-11-02; default of control_print_vtk_node_type; the old name is an alias)
+- [x] `print_vtk_calculation` — implemented (F5 W2 V2, 2026-11-02; <base>.vtk at the end, default -no = Professional against the manual -yes, owner decision: DIVERGENCES PRINT-CALC-DEFAULT)
+- [x] `print_vtk_coord` — implemented (F5 W2 V2, 2026-11-02; default of control_print_vtk_coord; C98 resolved 2026-11-02: POINTS always, `-no` drops the `coord` point field = Professional)
+- [x] `print_vtk_group` — implemented (F5 W2 V2, 2026-11-02; element_group cell field, default -yes = manual and Professional; -no per manual, Professional ignores it: VTK-GROUP-NO)
+- [x] `print_vtk_node_method` — implemented as `print_vtk_node_type` (2026 name, 6.1002) (F5 W2 V2, 2026-11-02; default of control_print_vtk_node_type; the old name is an alias)
 
 ### print_where (1/1)
 
-- [x] `print_where` — presente en el GNU
+- [x] `print_where` — present in GNU
 
 ### processors (2/3)
 
-- [x] `processors` — alias de `options_processors` en db_number() (2026-09-01, match EXACTO): el GNU ya lo consume en elem.cc (nthread de element_loop) y area.cc. mpc4/interface11 parsean pero siguen RUNFAIL por `mpc_linear_quadratic` y `mesh_interface_triangle_coordinate`; validation_14_mesh por `bounda_time_until_data` + `processors_used` (record de salida aparte).
-- [x] `processors_maximum` — implementada (F5 W1 U2, 2026-11-02); default `-yes` = Professional desde F6 (2026-12-07, PROC-MAX cerrada)
-- [x] `processors_partition` — implementada (F5 W1 U5, 2026-11-02; aceptada, sin efecto)
+- [x] `processors` — alias of `options_processors` in db_number() (2026-09-01, EXACT match): GNU already consumes it in elem.cc (nthread of element_loop) and area.cc. mpc4/interface11 parse but remain RUNFAIL due to `mpc_linear_quadratic` and `mesh_interface_triangle_coordinate`; validation_14_mesh due to `bounda_time_until_data` + `processors_used` (separate output record).
+- [x] `processors_maximum` — implemented (F5 W1 U2, 2026-11-02); default `-yes` = Professional since F6 (2026-12-07, PROC-MAX closed)
+- [x] `processors_partition` — implemented (F5 W1 U5, 2026-11-02; accepted, without effect)
 
-### repeat (2/2 — familia COMPLETA; registros de resultado del bloque control_repeat)
+### repeat (2/2 — COMPLETE family; result records of the control_repeat block)
 
-- [x] `repeat_save_result` — Sprint 10, lote 10 (2026-08-26): valores guardados por `control_repeat_save` (un índice por repeat, valores de los items en orden de tripletas)
-- [x] `repeat_calculate_result` — Sprint 10, lote 10 (2026-08-26): `[media, varianza]` por data item calculados por `control_repeat_save_calculate` (el nombre del inventario `repeat_save_calculate_result` era un OCR; el manual Professional 6.349 lo llama `repeat_calculate_result`)
+- [x] `repeat_save_result` — Sprint 10, batch 10 (2026-08-26): values saved by `control_repeat_save` (one index per repeat, item values in triplet order)
+- [x] `repeat_calculate_result` — Sprint 10, batch 10 (2026-08-26): `[media, varianza]` per data item calculated by `control_repeat_save_calculate` (the inventory name `repeat_save_calculate_result` was an OCR; the Professional manual 6.349 calls it `repeat_calculate_result`)
 
 ### safety (31/31)
 
@@ -2524,70 +2524,70 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### slide (4/7)
 
-- [x] `slide_axisymmetric` — implementada (escala la fricción de slide por `2*pi*r`, r = coordenada radial del nodo en axisimétrico; validada con `slide_axi`)
+- [x] `slide_axisymmetric` — implemented (scales the slide friction by `2*pi*r`, r = radial coordinate of the node in axisymmetric; validated with `slide_axi`)
 - [x] `slide_damping` — accepted by the GNU parser (keyword probe 2026-11-24)
-- [x] `slide_geometry` — presente en el GNU
-- [x] `slide_plasti_friction` — ley elastoplástica del slide IMPLEMENTADA en slide.cc (lote familia slide 2026-09-04): springs kn/kt sobre desplazamientos TOTALES + cap c+Fn·tan(phi) + spring normal bidireccional con cap de tensión sig_t; salidas node_slide_force/node_slide_f/node_slide_direction; factor axisym 2·pi·r (group_axisymmetric o slide_axisymmetric); forma sin índice `axisymmetric -yes` (6.17) aceptada en input.cc; print_debug parseado. **slide1 y slide3 rc=0** (estado final slide1 IDÉNTICO al .dbs del Professional: node_slide_force (−2.1148e-3, −1.2210e-3) vs (−2.1129e-3, −1.2199e-3); reacciones top +0.01/−5.7707e-3). slide2 = blocker PREEXISTENTE del elemento axisym GNU (split de fuerzas nodales igual 4.712/4.712 vs el lobatto del Pro ∝ radio 3.142/6.283 — σyy −6.447e-4 vs target −6.666666e-4, tol 1e-9); slide4 RESUELTO 2026-10-11 (F4 T6e C53): rc=0 e igual al Professional (node_slide_force nodo 1 −2.11291867e-3 / −1.21989198e-3 vs −2.11291887e-3 / −1.21989209e-3). El "blocker de dinámica de iteración" diagnosticado el 2026-09-04 era el default `sig_t = 0` (gap de solo compresión: el nodo x=0 despegaba) más el cap `max(c + Fn·tan(phi), 0)` y el desfase de una iteración del estado (slide fuera del post-solve pass); ver registro de verificación.
-- [x] `slide_plasti_tension` — consumido por la ley (cap de tracción S ≥ −sig_t del spring normal); 2026-10-11 (F4 T6e C53): sin record = sin límite de tracción (antes sig_t 0 por defecto = gap de solo compresión), ver registro de verificación
-- [x] `slide_stiffness` — consumido por la ley (kn/kt por nodo, verificado: Fn = kn·penetración EXACTA por nodo)
+- [x] `slide_geometry` — present in GNU
+- [x] `slide_plasti_friction` — elastoplastic law of the slide IMPLEMENTED in slide.cc (slide family batch 2026-09-04): kn/kt springs on TOTAL displacements + cap c+Fn·tan(phi) + bidirectional normal spring with tension cap sig_t; outputs node_slide_force/node_slide_f/node_slide_direction; axisym factor 2·pi·r (group_axisymmetric or slide_axisymmetric); indexless form `axisymmetric -yes` (6.17) accepted in input.cc; print_debug parsed. **slide1 and slide3 rc=0** (final state of slide1 IDENTICAL to the Professional .dbs: node_slide_force (−2.1148e-3, −1.2210e-3) vs (−2.1129e-3, −1.2199e-3); top reactions +0.01/−5.7707e-3). slide2 = PRE-EXISTING blocker of the GNU axisym element (nodal force split equal 4.712/4.712 vs Pro's lobatto ∝ radius 3.142/6.283 — σyy −6.447e-4 vs target −6.666666e-4, tol 1e-9); slide4 RESOLVED 2026-10-11 (F4 T6e C53): rc=0 and equal to Professional (node_slide_force node 1 −2.11291867e-3 / −1.21989198e-3 vs −2.11291887e-3 / −1.21989209e-3). The "blocker de dinámica de iteración" diagnosed on 2026-09-04 was the default `sig_t = 0` (compression-only gap: the node x=0 lifted off) plus the cap `max(c + Fn·tan(phi), 0)` and the one-iteration phase lag of the state (slide outside the post-solve pass); see verification registry.
+- [x] `slide_plasti_tension` — consumed by the law (traction cap S ≥ −sig_t of the normal spring); 2026-10-11 (F4 T6e C53): without the record = no traction limit (previously sig_t 0 by default = compression-only gap), see verification registry
+- [x] `slide_stiffness` — consumed by the law (kn/kt per node, verified: Fn = kn·penetration EXACT per node)
 - [x] `slide_user` — accepted by the GNU parser (keyword probe 2026-11-24)
 
 ### solver (10/10)
 
-- [x] `solver` — Sprint 12 lote 3 (el tipo GLOBAL pisa a todo control_solver: leído al FINAL en top.cc/elem.cc/dof.cc — precedencia OPUESTA al options_solver legacy; probado con banner SuperLU); F4 T9 (`3349515`, 2026-10-10): `-matrix_pardiso` solved with SuperLU, Bi-CG fallback
-- [x] `solver_bicg_error` — Sprint 12 lote 3 (global, pisa al control_solver_bicg_error en so_bicg.cc)
-- [x] `solver_bicg_restart` — Sprint 12 lote 3 (PARCIAL: registrado; el bicg del GNU no tiene restart, como su contraparte de control)
-- [x] `solver_bicg_stop` — Sprint 12 lote 3 (global); 2026-09-29: `control_solver_bicg_stop` (índice 0, then the timestep's own index) prevalece sobre él (manual 6.376 + Professional medido; combined precedence, commit pending; BACKLOG C13)
-- [x] `solver_matrix_save` — Sprint 12 lote 3 (PARCIAL: registrado; cache de descomposición es funcionalidad de solver directo)
-- [x] `solver_matrix_symmetric` — Sprint 12 lote 3 + 2026-09-02 (con -yes, sistema medido NO simétrico → Bi-CG honesto sobre la matriz tal-cual en vez de CG divergente — el Professional simetriza "si hace falta"; large2 rc=0, large3 sin cambio); 2026-10-11 (F4 T6b, `c350b3c`): sin simetrización = divergencia deliberada K24, guard tests `k24_consol_3d*` (ver registro de verificación y Descarte)
-- [x] `solver_pardiso_ordering` — Sprint 12 lote 3 (PARCIAL: PARDISO no compilado)
-- [x] `solver_pardiso_out_of_core` — Sprint 12 lote 3 (PARCIAL, ídem)
-- [x] `solver_pardiso_processors` — Sprint 12 lote 3 (PARCIAL, ídem)
-- [x] `solver_pardiso_processors_maximum` — Sprint 12 lote 3 (PARCIAL, ídem)
+- [x] `solver` — Sprint 12 batch 3 (the GLOBAL type overrides all control_solver: read at the END in top.cc/elem.cc/dof.cc — precedence OPPOSITE to the legacy options_solver; tested with SuperLU banner); F4 T9 (`3349515`, 2026-10-10): `-matrix_pardiso` solved with SuperLU, Bi-CG fallback
+- [x] `solver_bicg_error` — Sprint 12 batch 3 (global, overrides the control_solver_bicg_error in so_bicg.cc)
+- [x] `solver_bicg_restart` — Sprint 12 batch 3 (PARTIAL: registered; GNU's bicg has no restart, like its control counterpart)
+- [x] `solver_bicg_stop` — Sprint 12 batch 3 (global); 2026-09-29: `control_solver_bicg_stop` (index 0, then the timestep's own index) prevails over it (manual 6.376 + Professional measured; combined precedence, commit pending; BACKLOG C13)
+- [x] `solver_matrix_save` — Sprint 12 batch 3 (PARTIAL: registered; decomposition cache is direct-solver functionality)
+- [x] `solver_matrix_symmetric` — Sprint 12 batch 3 + 2026-09-02 (with -yes, measured system NOT symmetric → honest Bi-CG on the matrix as-is instead of diverging CG — the Professional symmetrizes "si hace falta"; large2 rc=0, large3 unchanged); 2026-10-11 (F4 T6b, `c350b3c`): without symmetrization = deliberate divergence K24, guard tests `k24_consol_3d*` (see verification registry and Discard)
+- [x] `solver_pardiso_ordering` — Sprint 12 batch 3 (PARTIAL: PARDISO not compiled)
+- [x] `solver_pardiso_out_of_core` — Sprint 12 batch 3 (PARTIAL, same)
+- [x] `solver_pardiso_processors` — Sprint 12 batch 3 (PARTIAL, same)
+- [x] `solver_pardiso_processors_maximum` — Sprint 12 batch 3 (PARTIAL, same)
 
 ### strain (0/10)
 
-- [x] `strain_settlement_diagram` — implementada (dependencia de parámetro del creep en un dof vía tabla; validada con `strain_settle_diag`)
-- [x] `strain_settlement_diagram_dof` — implementada
-- [x] `strain_settlement_diagram_number` — implementada
-- [x] `strain_settlement_element_group` — implementada
-- [x] `strain_settlement_parameters` — implementada (creep de asentamiento con saturación; `strain_settlement_creep` en materi.cc; validada con `strain_settle`)
+- [x] `strain_settlement_diagram` — implemented (dependency of the creep parameter on a dof via table; validated with `strain_settle_diag`)
+- [x] `strain_settlement_diagram_dof` — implemented
+- [x] `strain_settlement_diagram_number` — implemented
+- [x] `strain_settlement_element_group` — implemented
+- [x] `strain_settlement_parameters` — implemented (settlement creep with saturation; `strain_settlement_creep` in materi.cc; validated with `strain_settle`)
 - [x] `strain_volume_absolute_time` — F5 T5 U8 (2026-11-22): absolute table, volume increase / initial volume of the set
 - [x] `strain_volume_element` — F5 T5 U8 (2026-11-22): every listed element (manual; the Professional uses only the first, DIVERGENCES STRAIN-VOLUME-ELEMENT-LIST)
 - [x] `strain_volume_element_group` — F5 T5 U8 (2026-11-22): element groups of the set
 - [x] `strain_volume_geometry` — F5 T5 U8 (2026-11-22): elements with all nodes inside
 - [x] `strain_volume_relative_time` — F5 T5 U8 (2026-11-22): percentage table; eps_v/3 in xx, yy, zz removed from the stress strain
 
-### support (18/18 + _element de facto + status = 20/20 COMPLETO)
+### support (18/18 + _element de facto + status = 20/20 COMPLETE)
 
-- [x] `support_edge_normal` — Sprint 13 lote 1 (el Winkler elástico: fuerza RHS desde desplazamientos totales + rigidez consistente dt-escalada en la matriz; 2D/3D; verificado EXACTO prescrito/serie/cara)
-- [x] `support_edge_normal_damping` — Sprint 13 lote 2 (amortiguadores viscosos sobre el soporte: c_n v_n + c_t v_t, gate con control_support_edge_normal_damping_apply); K17 2026-10-06 (F2 T2): damping and density also in the iteration matrix (support_edge_normal_3 = Pro)
-- [x] `support_edge_normal_damping_automatic` — Sprint 13 lote 2 (calcula c_n y c_t del grupo adjunto: c_n = sqrt(ρ·Eoed), c_t = 0.25·sqrt(ρ·G); verificado con E=1e7 del grupo)
-- [x] `support_edge_normal_damping_automatic_apparent` — Sprint 13 lote 2 (usa módulos aparentes desde el estado nodal actual σxx/εxx; para elástico = _automatic)
-- [x] `support_edge_normal_density` — Sprint 13 lote 2 (masa distribuida del soporte: d_n·a_n con a = (v_new-v_old)/dt)
-- [x] `support_edge_normal_element_group` — Sprint 13 lote 1 (restricción por grupo; NOTA: el manual 6.1072 también define `support_edge_normal_element` — implementado igual, línea ausente del checklist añadida de facto)
-- [x] `support_edge_normal_element_node` — Sprint 13 lote 1 (elemento + nodos locales)
-- [x] `support_edge_normal_element_side` — Sprint 13 lote 1 (pares elemento/lado local 1-based)
-- [x] `support_edge_normal_factor` — Sprint 13 lote 2 (escala espacial polinómica de las RIGIDECES, no de la fuerza; reutiliza force_factor)
-- [x] `support_edge_normal_force_initial` — Sprint 13 lote 2 (fuerza inicial a0+a1*y(z): preload de compresión en el soporte, registrado aunque u=0)
-- [x] `support_edge_normal_geometry` — Sprint 13 lote 1 (entidad geometry O lista de nodos; requerido por la maquinaria area())
-- [x] `support_edge_normal_node` — Sprint 13 lote 1 (restricción por nodos)
-- [x] `support_edge_normal_plasti_compression` — Sprint 13 lote 3 COMPLETO (4e0074f: piso de compresión + factor tangencial)
-- [x] `support_edge_normal_plasti_friction` — Sprint 13 lote 3 COMPLETO (4e0074f: Coulomb c+μ·|S|, el menor de los caps gobierna)
-- [x] `support_edge_normal_plasti_residual_sti` — Sprint 13 lote 3 COMPLETO (4e0074f: fracción factor en [0,1] a la matriz; default 0 = sin cambio)
-- [x] `support_edge_normal_plasti_tension` — Sprint 13 lote 3 COMPLETO (4e0074f: gap — fuerzas a 0 en tensión + status=1)
-- [x] `support_edge_normal_plasti_tension_double` — Sprint 13 lote 3 COMPLETO (4e0074f: cap S=−max + tangencial a 0)
-- [x] `support_edge_normal_time` — Sprint 13 lote 2 (factor temporal para la fuerza del soporte; reutiliza force_time)
+- [x] `support_edge_normal` — Sprint 13 batch 1 (the elastic Winkler: RHS force from total displacements + consistent dt-scaled stiffness in the matrix; 2D/3D; verified EXACT prescrito/serie/cara)
+- [x] `support_edge_normal_damping` — Sprint 13 batch 2 (viscous dampers on the support: c_n v_n + c_t v_t, gated with control_support_edge_normal_damping_apply); K17 2026-10-06 (F2 T2): damping and density also in the iteration matrix (support_edge_normal_3 = Pro)
+- [x] `support_edge_normal_damping_automatic` — Sprint 13 batch 2 (calculates c_n and c_t of the attached group: c_n = sqrt(ρ·Eoed), c_t = 0.25·sqrt(ρ·G); verified with E=1e7 of the group)
+- [x] `support_edge_normal_damping_automatic_apparent` — Sprint 13 batch 2 (uses apparent moduli from the current nodal state σxx/εxx; for elastic = _automatic)
+- [x] `support_edge_normal_density` — Sprint 13 batch 2 (distributed mass of the support: d_n·a_n with a = (v_new-v_old)/dt)
+- [x] `support_edge_normal_element_group` — Sprint 13 batch 1 (group restriction; NOTE: manual 6.1072 also defines `support_edge_normal_element` — implemented the same, line missing from the checklist added de facto)
+- [x] `support_edge_normal_element_node` — Sprint 13 batch 1 (element + local nodes)
+- [x] `support_edge_normal_element_side` — Sprint 13 batch 1 (element/local-side pairs 1-based)
+- [x] `support_edge_normal_factor` — Sprint 13 batch 2 (polynomial spatial scaling of the STIFFNESSES, not of the force; reuses force_factor)
+- [x] `support_edge_normal_force_initial` — Sprint 13 batch 2 (initial force a0+a1*y(z): compression preload on the support, registered even if u=0)
+- [x] `support_edge_normal_geometry` — Sprint 13 batch 1 (geometry entity OR list of nodes; required by the area() machinery)
+- [x] `support_edge_normal_node` — Sprint 13 batch 1 (node restriction)
+- [x] `support_edge_normal_plasti_compression` — Sprint 13 batch 3 COMPLETE (4e0074f: compression floor + tangential factor)
+- [x] `support_edge_normal_plasti_friction` — Sprint 13 batch 3 COMPLETE (4e0074f: Coulomb c+μ·|S|, the smaller of the caps governs)
+- [x] `support_edge_normal_plasti_residual_sti` — Sprint 13 batch 3 COMPLETE (4e0074f: factor fraction in [0,1] to the matrix; default 0 = no change)
+- [x] `support_edge_normal_plasti_tension` — Sprint 13 batch 3 COMPLETE (4e0074f: gap — forces to 0 in tension + status=1)
+- [x] `support_edge_normal_plasti_tension_double` — Sprint 13 batch 3 COMPLETE (4e0074f: cap S=−max + tangential to 0)
+- [x] `support_edge_normal_time` — Sprint 13 batch 2 (time factor for the support force; reuses force_time)
 
 ### target (2/2)
 
-- [x] `target_item` — presente en el GNU
-- [x] `target_value` — presente en el GNU
+- [x] `target_item` — present in GNU
+- [x] `target_value` — present in GNU
 
 ### time (2/2)
 
-- [x] `time_calculation` — presente en el GNU
-- [x] `time_current` — presente en el GNU
+- [x] `time_calculation` — present in GNU
+- [x] `time_current` — present in GNU
 
 ### timestep (2/2)
 
