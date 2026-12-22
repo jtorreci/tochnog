@@ -45,3 +45,7 @@ odd/factory/w2-team-d.md
 - coder 2026-12-22 14:34 commit 945859ba: Added `ProjectDocs/manual-developer/p3_database_plan.md` and its README index entry. The page inventories all 127 production `.cc` files with cited classifications, distinguishes the stale `npoint` extern, defines `Database`/`RunContext` ownership and worker/error/P6 integration, gives ten staged migration units, a second-run acceptance matrix, and sanitizer/byte-identity risks. Structural checks passed: 46/46 state-bearing files cited, 81/81 no-state files listed with no overlap, 133 citations resolve, `git diff --check` clean, and native assess is passive (structural readback only). The writer subagent also failed, so drafting completed inline. No builds, tests, tochnog runs, or gate were run because this is paper only and the orchestrator owns gates; no gate report is named in this Log yet. Tester: review WD1-WD4 against the cited source and the lifecycle/reset claims.
   STATUS: done
 
+- orchestrator 2026-12-22 commit (this entry): coder delivered `945859ba` (plan, 216 lines). Paper only: no code
+  gate applies. Launcher accounting lost (L14), backfilled. Tester round 1: review WD1-WD4, spot-checking the
+  `file:line` citations against the code and whether each stage is small, ordered and byte-identity-checkable.
+  STATUS: handed to tester
