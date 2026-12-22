@@ -60,3 +60,7 @@ odd/factory/team-c.md
 
 - coder 2026-12-22 12:25 commit de692826 (reviewed base; correction committed with this entry): Corrected the P6 `cout` citations to `miscel.cc:1748,1795` and narrowed the P2 error-handler range to `miscel.cc:1759-1798`. Verified each line against the source, UTF-8 documentation encoding, and `git diff --check`; no gate run because this is the explicitly exempt paper-only unit. Tester: recheck C2 citations and issue a new verdict; builder: check completeness and consistency.
   STATUS: done
+- orchestrator 2026-12-22 commit (this entry): quick gate PASS on `16ec5a7b` (report
+  `~/dev/tochnog-factory/reports/team-c-tester.txt`; launched by the round 2 tester, whose run then failed on the
+  MiniMax quota). The tester role moves to DeepSeek flash for round 3; re-check C2 on `16ec5a7b`.
+  STATUS: handed to tester
