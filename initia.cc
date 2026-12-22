@@ -19,6 +19,7 @@
 */
 
 #include "tochnog.h"
+#include "db_storage.h"
 
   // this routine is only meant to initialize static variables
 
@@ -83,8 +84,11 @@ char
 
 // post_calcul item names (C209 T3): grown on demand, never shrunk, so a
 // name of a former calculate() call stays readable as before
-static std::vector<std::string> post_calcul_names,
-  post_calcul_names_without_extension;
+namespace {
+auto &post_calcul_names = tn::current_database().post_calcul_names;
+auto &post_calcul_names_without_extension =
+  tn::current_database().post_calcul_names_without_extension;
+}
 
 const char *post_calcul_name( long int icalcul )
 {

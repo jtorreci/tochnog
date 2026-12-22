@@ -24,15 +24,15 @@
 
 #include "tochnog.h" 
 #include "db_records.h"
+#include "db_storage.h"
 #include "tn_error.h"
 #include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-double   *dbl_data[MDAT][MVERSION]; // pointer to actual double data
-long int *int_data[MDAT][MVERSION]; // pointers to actual integer data
-long int max_index[MDAT][MVERSION]; // maximum index allocated
+// Immutable record metadata is initialized by db_records.cc and remains
+// shared. Run-owned values and mutable administration live in tn::Database.
 long int no_index[MDAT];       // 0: index in datafile, 1: no index in data file
 long int type[MDAT];           // INTEGER or DOUBLE_PRECISION
 char     name[MDAT][MCHAR];    // "element", "node", ...
@@ -43,7 +43,6 @@ long int data_class[MDAT];     // ELEMENT or NODE or so
 long int data_required[MDAT];  // data required for this data (for the same index)
 long int print_only[MDAT];     // 0: for reading and printing; 1: for printing only
 long int version_all[MDAT];    // 1: with versions, 0: without versions
-long int db_read[MDAT];        // set to 1 when item is read (GET/GET_IF_EXISTS)
 
 // C129: an item with variable_length set (bounda_time, element_intpnt_h,
 // element_distribute(_values)) may hold records longer than its
@@ -54,9 +53,23 @@ long int db_read[MDAT];        // set to 1 when item is read (GET/GET_IF_EXISTS)
 // db_int() and db_len() return the whole record; db() GET refuses it (its
 // callers have fixed buffers).
 long int variable_length[MDAT];
-typedef std::pair<long int,long int> db_long_key;
-static std::map< db_long_key, std::vector<double> > db_long;
-static std::map< db_long_key, std::vector<long int> > db_long_int;
+
+typedef tn::Database::LongKey db_long_key;
+
+// Transitional aliases keep the free db_* implementation and every call site
+// unchanged while their storage is owned by the process Database instance.
+namespace {
+auto &dbl_data = tn::current_database().dbl_data;
+auto &int_data = tn::current_database().int_data;
+auto &max_index = tn::current_database().max_index;
+auto &db_read = tn::current_database().db_read;
+auto &db_long = tn::current_database().db_long;
+auto &db_long_int = tn::current_database().db_long_int;
+auto &db_name_index = tn::current_database().db_name_index;
+auto &db_name_index_ready = tn::current_database().db_name_index_ready;
+auto &calcul_name_input = tn::current_database().calcul_name_input;
+auto &ncalcul_name_input = tn::current_database().ncalcul_name_input;
+}
 
 template <class T> static std::vector<T> *db_long_find_in(
   std::map< db_long_key, std::vector<T> > &store, long int data_number,
@@ -138,38 +151,44 @@ static void db_long_copy_item( long int data_from, long int version_from,
   db_long_copy_item_in( db_long_int, key_from, key_to );
 }
 
-// C209 T10: name -> data number index of db_number(), built once at the
-// end of db_initialize() when every name is set (the names never change
-// afterwards). Before that db_number() keeps the linear search.
-static std::unordered_map<std::string,long int> db_name_index;
-static long int db_name_index_ready = 0;
+namespace tn {
 
-static void db_name_index_build( void )
-
+Database::Database()
 {
-  db_name_index.clear();
-  db_name_index.reserve( MDAT );
-    // emplace keeps the first data number of a repeated name, the one
-    // the linear search returns
-  for ( long int idat=0; idat<MDAT; idat++ )
-    db_name_index.emplace( name[idat], idat );
-  db_name_index_ready = 1;
+  clear();
 }
 
-void db_initialize( long int dof_type[], long int dof_label[] )
-
+void Database::clear()
 {
-  long int iversion=0, idat=0;
+  for ( long int idat=0; idat<MDAT; idat++ ) {
+    db_read[idat] = 0;
+    for ( long int version=0; version<MVERSION; version++ ) {
+      std::vector<double>().swap( dbl_data[idat][version] );
+      std::vector<long int>().swap( int_data[idat][version] );
+      max_index[idat][version] = -1;
+    }
+  }
+  db_long.clear();
+  db_long_int.clear();
+  db_name_index.clear();
+  db_name_index_ready = 0;
+  for ( long int i=0; i<kCalculNameInput; i++ )
+    calcul_name_input[i][0] = '\0';
+  ncalcul_name_input = 0;
+  post_calcul_names.clear();
+  post_calcul_names_without_extension.clear();
+}
+
+void Database::initialize( long int dof_type[], long int dof_label[] )
+{
+  clear();
 
     // fill data base administration with defaults 
-  for ( idat=0; idat<MDAT; idat++ ) {
+  for ( long int idat=0; idat<MDAT; idat++ ) {
     name[idat][0] = ' ';
     name[idat][1] = '\0';
-    for ( iversion=0; iversion<MVERSION; iversion++ )
-      max_index[idat][iversion] = -1;
   }
   array_set( version_all, 0, MDAT );
-  array_set( db_read, 0, MDAT );
   array_set( data_class, -1, MDAT );
   array_set( data_required, -1, MDAT );
   array_set( data_length, 0, MDAT );
@@ -181,7 +200,27 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   array_set( variable_length, 0, MDAT );
 
   db_records_initialize( dof_type, dof_label );
-  db_name_index_build();
+
+    // emplace keeps the first data number of a repeated name, the one
+    // the linear search returns
+  db_name_index.reserve( MDAT );
+  for ( long int idat=0; idat<MDAT; idat++ )
+    db_name_index.emplace( name[idat], idat );
+  db_name_index_ready = 1;
+}
+
+Database &current_database()
+{
+  static Database database;
+  return database;
+}
+
+}  // namespace tn
+
+void db_initialize( long int dof_type[], long int dof_label[] )
+
+{
+  tn::current_database().initialize( dof_type, dof_label );
 }
 
 long int db( long int idat, long int index, long int *ival,
@@ -471,9 +510,8 @@ long int db_active_index( long int idat, long int index, long int version )
 void db_allocate( long int idat, long int index, long int version, long int task )
 
 {
-  long int n=0, n_old=0, max_old=0, data_number=0,
-    max=0, length=0, increase=0, *int_old=0;
-  double *dbl_old=0;
+  long int n=0, max_old=0, data_number=0,
+    max=0, length=0, increase=0;
 
   data_number = labs(idat);
   if ( version<0 || version>=MVERSION ||
@@ -502,24 +540,19 @@ void db_allocate( long int idat, long int index, long int version, long int task
 
   length = db_data_length( data_number );
   n     = (1+max    ) * length;
-  n_old = (1+max_old) * length;
   if ( db_type(data_number)==INTEGER ) {
-    if ( max_old>=0 ) int_old = int_data[data_number][version];
-    int_data[data_number][version] = get_new<long int>(n);
-    array_set( int_data[data_number][version], LONG_MIN, n );
-    if ( max_old>=0 ) {
-      array_move( int_old, int_data[data_number][version], n_old );
-      delete[] int_old;
-    }
+    std::vector<long int> &values = int_data[data_number][version];
+    if ( max_old>=0 )
+      values.resize( n, LONG_MIN );
+    else
+      values.assign( n, LONG_MIN );
   }
   else if ( db_type(data_number)==DOUBLE_PRECISION ) {
-    if ( max_old>=0 ) dbl_old = dbl_data[data_number][version];
-    dbl_data[data_number][version] = get_new<double>(n);
-    array_set( dbl_data[data_number][version], DBL_MAX, n );
-    if ( max_old>=0 ) {
-      array_move( dbl_old, dbl_data[data_number][version], n_old );
-      delete[] dbl_old;
-    }
+    std::vector<double> &values = dbl_data[data_number][version];
+    if ( max_old>=0 )
+      values.resize( n, DBL_MAX );
+    else
+      values.assign( n, DBL_MAX );
   }
   else {
     db_error( data_number, version );
@@ -643,9 +676,11 @@ void db_copy( long int idat, long int jdat, long int version )
     db_allocate( data_numberj, max, version, MINIMAL );
     n = (1+max)*db_data_length(data_numberi);
     if ( db_type(data_numberi)==INTEGER )
-      array_move( int_data[data_numberi][version], int_data[data_numberj][version], n );
+      array_move( int_data[data_numberi][version].data(),
+        int_data[data_numberj][version].data(), n );
     else
-      array_move( dbl_data[data_numberi][version], dbl_data[data_numberj][version], n );
+      array_move( dbl_data[data_numberi][version].data(),
+        dbl_data[data_numberj][version].data(), n );
     db_long_copy_item( data_numberi, version, data_numberj, version );
   }
 
@@ -685,8 +720,7 @@ void db_data_length_increase( long int idat, long int length )
 {
 
   long int data_number=0, version=0, index=0, max=0, n_old=0, n_new=0,
-    old_length=0, *int_new=NULL;
-  double *dbl_new=NULL;
+    old_length=0;
 
   data_number = labs(idat);
   old_length = data_length[data_number];
@@ -698,23 +732,19 @@ void db_data_length_increase( long int idat, long int length )
     if ( max<0 ) continue;
     n_old = old_length; n_new = (1+max)*length;
     if ( type[data_number]==INTEGER ) {
-      int_new = get_new<long int>(n_new);
-      array_set( int_new, LONG_MIN, n_new );
+      std::vector<long int> int_new( n_new, LONG_MIN );
       for ( index=0; index<=max; index++ )
         array_move( &int_data[data_number][version][index*n_old],
           &int_new[index*length], n_old );
-      delete[] int_data[data_number][version];
-      int_data[data_number][version] = int_new;
+      int_data[data_number][version].swap( int_new );
     }
     else {
       assert( type[data_number]==DOUBLE_PRECISION );
-      dbl_new = get_new<double>(n_new);
-      array_set( dbl_new, DBL_MAX, n_new );
+      std::vector<double> dbl_new( n_new, DBL_MAX );
       for ( index=0; index<=max; index++ )
         array_move( &dbl_data[data_number][version][index*n_old],
           &dbl_new[index*length], n_old );
-      delete[] dbl_data[data_number][version];
-      dbl_data[data_number][version] = dbl_new;
+      dbl_data[data_number][version].swap( dbl_new );
     }
   }
   data_length[data_number] = length;
@@ -787,9 +817,9 @@ void db_delete( long int idat, long int version )
   if ( db_max_index(idat,ldum,version,GET)>=0 ) {
     db_long_erase_item( data_number, version );
     if      ( db_type(data_number)==INTEGER )
-      delete[] int_data[data_number][version];
+      std::vector<long int>().swap( int_data[data_number][version] );
     else
-      delete[] dbl_data[data_number][version];
+      std::vector<double>().swap( dbl_data[data_number][version] );
     db_max_index(idat,max,version,PUT);
   }
 
@@ -1007,11 +1037,6 @@ long int db_max_index( long int idat, long int &max, long int version, long int 
 // run time (calcul.cc), so the input stores such a word in this table and
 // gives it a code above every data item and dof name; db_name() returns
 // the word, and the consumers match it against post_calcul_names.
-#define MCALCUL_NAME_INPUT 64
-#define CALCUL_NAME_CODE_BASE (MDAT+1)
-static char calcul_name_input[MCALCUL_NAME_INPUT][MCHAR];
-static long int ncalcul_name_input = 0;
-
 long int db_calcul_name_code( const char *word )
 
 {
@@ -1026,11 +1051,11 @@ long int db_calcul_name_code( const char *word )
   if ( !ok || strlen(word)>=MCHAR ) return -1;
   for ( i=0; i<ncalcul_name_input; i++ )
     if ( !strcmp( calcul_name_input[i], word ) )
-      return CALCUL_NAME_CODE_BASE+i;
-  if ( ncalcul_name_input>=MCALCUL_NAME_INPUT ) return -1;
+      return tn::Database::kCalculNameCodeBase+i;
+  if ( ncalcul_name_input>=tn::Database::kCalculNameInput ) return -1;
   strcpy( calcul_name_input[ncalcul_name_input], word );
   ncalcul_name_input++;
-  return CALCUL_NAME_CODE_BASE+ncalcul_name_input-1;
+  return tn::Database::kCalculNameCodeBase+ncalcul_name_input-1;
 }
 
 char *db_name( long int idat )
@@ -1039,9 +1064,9 @@ char *db_name( long int idat )
   long int data_number=0;
 
   data_number = labs(idat);
-  if ( data_number>=CALCUL_NAME_CODE_BASE &&
-       data_number<CALCUL_NAME_CODE_BASE+ncalcul_name_input )
-    return calcul_name_input[data_number-CALCUL_NAME_CODE_BASE];
+  if ( data_number>=tn::Database::kCalculNameCodeBase &&
+       data_number<tn::Database::kCalculNameCodeBase+ncalcul_name_input )
+    return calcul_name_input[data_number-tn::Database::kCalculNameCodeBase];
     // C218: a code outside the name table has no name (it was read past
     // name[MDAT], e.g. a negative node number of node_node)
   if ( data_number>=MDAT ) {
@@ -1059,8 +1084,8 @@ long int db_name_known( long int idat )
 {
   long int data_number = labs(idat);
 
-  if ( data_number>=CALCUL_NAME_CODE_BASE &&
-       data_number<CALCUL_NAME_CODE_BASE+ncalcul_name_input ) return 1;
+  if ( data_number>=tn::Database::kCalculNameCodeBase &&
+       data_number<tn::Database::kCalculNameCodeBase+ncalcul_name_input ) return 1;
   return data_number<MDAT && name[data_number][0]!='\0';
 }
 
