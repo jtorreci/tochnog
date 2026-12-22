@@ -64,7 +64,7 @@ def add_constant_definitions(defs, text):
     """Add object-like macros and numeric constexpr definitions to defs."""
     patterns = (
         r'^\s*#define\s+(\w+)\s+((?:(?!//|/\*)[^\n])+)',
-        r'^\s*constexpr\s+(?:long\s+int|double)\s+(\w+)\s*=\s*([^;\n]+)\s*;',
+        r'^\s*(?:static\s+)?constexpr\s+(?:long\s+int|double)\s+(\w+)\s*=\s*([^;\n]+)\s*;',
     )
     for pattern in patterns:
         for m in re.finditer(pattern, text, re.M):
@@ -96,6 +96,12 @@ def strip_comments(text):
     return ''.join(out)
 
 
+def STATE_HEADERS(repo):
+    """Headers of the run-context state structs (P3): db_storage.h and *_state.h."""
+    return sorted(f for f in os.listdir(repo)
+                  if f == 'db_storage.h' or f.endswith('_state.h'))
+
+
 class Const:
     def __init__(self, repo):
         self.defs = {}
@@ -103,9 +109,23 @@ class Const:
             add_constant_definitions(self.defs, open(os.path.join(repo, f), errors='replace').read())
         for k, v in RUNTIME_BOUNDS.items():
             self.defs.setdefault(k, v)
+        # P3 run state (wave 4): buffers that moved from file scope into the
+        # members of the run-context structs keep their declared sizes there.
+        self.members = []
+        for f in STATE_HEADERS(repo):
+            t = strip_comments(open(os.path.join(repo, f), errors='replace').read())
+            add_constant_definitions(self.defs, t)
+            self.members += parse_decls(file_scope(t), 0, DECL_START_TOP)
         self.base = dict(self.defs)
         self.globals = []
         self.globals = parse_decls(file_scope(strip_comments(open(os.path.join(repo, 'tochnog.h'), errors='replace').read())), 0, DECL_START_TOP)
+
+    def member(self, name):
+        """Size of the run-state member name: (size, kind), or None when no
+        header declares it or the headers disagree on its size."""
+        found = {lookup([d], name, self) for d in self.members if d[1] == name}
+        found.discard(None)
+        return found.pop() if len(found) == 1 else None
 
     def file_defines(self, text):
         """Add the macro and constexpr constants of one source file (reset per file)."""
@@ -200,8 +220,14 @@ def buffer_size(arg, text, fstart, pos, const, sig):
         if m and const.eval(m.group(2)) is not None:
             name, off = m.group(1), const.eval(m.group(2))
         else:
-            if re.fullmatch(r'&\s*\w+\s*(\.|->)\s*\w+', a):
-                return 1, 'scalar'
+            m = re.fullmatch(r'(&\s*)?\w+(?:\s*(?:\.|->)\s*\w+)*\s*(?:\.|->)\s*(\w+)', a)
+            if m:
+                r = const.member(m.group(2))
+                if r is not None and r[1] == 'array' and not m.group(1):
+                    return r
+                if m.group(1):
+                    return (r if r is not None and r[1] == 'array' else (1, 'scalar'))
+                return None, 'expression'
             m = re.fullmatch(r'&\s*(\w+)', a)
             if m:
                 name = m.group(1)
@@ -316,6 +342,15 @@ def decl_size(name, text, fstart, pos, const, sig):
         r = lookup(decls, name, const)
         if r is not None:
             return r
+    # `auto &name = st.member;` (P3 run state): the member's declared size
+    alias = None
+    for m in re.finditer(r'\bauto\s*&\s*' + re.escape(name) +
+                         r'\s*=\s*\w+(?:\s*(?:\.|->)\s*\w+)*\s*(?:\.|->)\s*(\w+)\s*;', text[fstart:pos]):
+        alias = m.group(1)
+    if alias is not None:
+        r = const.member(alias)
+        if r is not None:
+            return r
     return None, 'not found (global/macro)'
 
 
@@ -420,7 +455,7 @@ def scan(repo):
                     if nval is None:
                         continue
                     for a in cand:
-                        if not re.fullmatch(r'&?\s*\w+(\s*\[[^\]]*\])?|\w+\s*\+\s*\w+', a.strip()) or re.fullmatch(r'[-+.\d]+|[A-Z_0-9]+', a.strip()):
+                        if not re.fullmatch(r'&?\s*\w+(\s*\[[^\]]*\])?|\w+\s*\+\s*\w+|\w+(?:\s*(?:\.|->)\s*\w+)+', a.strip()) or re.fullmatch(r'[-+.\d]+|[A-Z_0-9]+', a.strip()):
                             continue
                         size, kind = buffer_size(a, text, fs, p, const, sig)
                         if size is None:

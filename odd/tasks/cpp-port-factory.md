@@ -177,3 +177,12 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   been exhausted. The quota will reset at 12-29 16:00:00 UTC."): the wave 4 C (qwen4-max) and D (glm-5.4) coders
   stopped without committing, and pi still exited 0. Remapped and pinged: C coder DeepSeek v4 pro, D coder Kimi
   k3.1-pro, B and D testers DeepSeek v4 pro. C and D coders relaunched as round 2 on their uncommitted trees.
+- L20 (2026-12-22) Wave 4 integration. A `w4-team-a-f1`, C `w4-team-c-f1` and D `w4-team-d-f1` full gates PASS,
+  identical on 2181 inputs; merged A `aa70dc0e`, C `e81cc38b`, D `310bcbae` (`run_context.h` member lines resolved by
+  keeping every unit's member). The P3.0 in-process tests need the RunScope team A installs, so B, C and D took
+  `port/integration` (with A) before their full gates; B f1 failed only on its own test calling `db_initialize`
+  without a context (orchestrator seam fix `c707b016`). Audit: moved buffers were invisible to
+  `scripts/audit_db_buffers.py` (array_* 1636 -> 1634 on integration); the script now reads the run-state headers and
+  local member aliases, which restores exactly the two hidden calls (array_* 1636, ok 3503, unresolved 275; the +2 ok
+  / -2 unresolved are team C `post.cc` scalars now resolved), and a scratch probe with both members shrunk reports two
+  HITs and exit 1.

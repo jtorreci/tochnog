@@ -132,6 +132,17 @@ forward to (the value pointer stands for the buffer the record type
 selects). Without it the migration of the callers would have dropped the
 scanned `db` calls from 2566 to 67.
 
+Since wave 4 of the C++ port (P3, 2026-12-22) the script also reads the
+run-state headers (`db_storage.h` and every `*_state.h`): their constants
+(including `static constexpr` members) and their member declarations. A
+buffer written as a member access (`st.inertia_summed_acc`, `&st.x`) or
+reached through a local alias (`auto &define_nstring = st.define_nstring;`)
+gets the size declared in the header. A member name declared with different
+sizes in two headers stays unresolved. Without this, moving a buffer from
+file scope into a state struct hid its calls from the audit (two `array_set`
+calls disappeared from the counts in wave 4). Checked by shrinking both
+members in a scratch copy: the audit reported both as HIT and exited 1.
+
 What it does (pure text analysis, no compiler):
 
 1. Constants: `#define` of `tochnog.h` plus the `#define` of each source
