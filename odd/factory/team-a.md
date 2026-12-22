@@ -73,3 +73,7 @@ odd/factory/team-a.md
   with "verdicts: REVIEW 20, ok 3501, skip 662, unresolved 277", the same counts as `c-freeze-2026-12-22`. Quick
   gate queued as `team-a-q2`.
   STATUS: queued for quick gate
+- orchestrator 2026-12-22 commit (this entry): quick gate PASS on `7a71fbf2` (report
+  `~/dev/tochnog-factory/reports/team-a-q2.txt`). Tester round 2: review A1-A5 on the whole unit
+  (`d5bf055a..HEAD`); the full gate runs after the tester.
+  STATUS: handed to tester
