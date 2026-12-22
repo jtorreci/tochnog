@@ -243,6 +243,13 @@ int main()
   db_allocate( ELEMENT, 2, VERSION_NORMAL, MAXIMAL );
   check( dense_int==db_int( ELEMENT, 2, VERSION_NORMAL ),
     "an allocation already covered by max_index keeps its dense pointer" );
+  check( db_int( ELEMENT, 2, VERSION_NORMAL )==
+      storage.int_data[ELEMENT][VERSION_NORMAL].data()+2*element_length,
+    "db_int() addresses the owning dense vector slot of the record" );
+  check( storage.max_index[ELEMENT][VERSION_NORMAL]==2 &&
+    (size_t) storage.int_data[ELEMENT][VERSION_NORMAL].size()==
+      (size_t) (1+storage.max_index[ELEMENT][VERSION_NORMAL])*element_length,
+    "max_index and the dense logical size agree after allocation" );
   db_allocate( ELEMENT, 10, VERSION_NORMAL, MINIMAL );
   db_max_index( ELEMENT, max, VERSION_NORMAL, GET );
   check( max==10 && storage.int_data[ELEMENT][VERSION_NORMAL].size()==
@@ -352,17 +359,51 @@ int main()
   db_put( NODE, 3, xyz, ndim );
   db_copy( NODE, NODE_START_REFINED, VERSION_NORMAL );
   db_max_index( NODE_START_REFINED, max, VERSION_NORMAL, GET );
-  check( max==3 &&
+  check( max==4 &&
     std::equal( xyz, xyz+ndim,
       db_dbl( NODE_START_REFINED, 1, VERSION_NORMAL ) ) &&
     !db_active_index( NODE_START_REFINED, 2, VERSION_NORMAL ) &&
     std::equal( xyz, xyz+ndim,
       db_dbl( NODE_START_REFINED, 3, VERSION_NORMAL ) ),
-    "db_copy preserves dense values, holes and max_index" );
+    "db_copy preserves dense values, holes and the MAXIMAL max_index" );
   db_delete_index( NODE_START_REFINED, 1, VERSION_NORMAL );
   check( !db_active_index( NODE_START_REFINED, 1, VERSION_NORMAL ) &&
     db_active_index( NODE_START_REFINED, 3, VERSION_NORMAL ),
     "dense index deletion changes only the requested slot" );
+
+  // Rule 4: the integer store keeps its (item*MVERSION+version, index) key
+  // and complete vector. (db_copy works between two records of one version;
+  // cross-version copies are covered by the db_version_copy_data checks.)
+  db_put( ELEMENT_DISTRIBUTE, 7, pairs, npairs );
+  const tn::Database::LongKey int_key =
+    std::make_pair( ELEMENT_DISTRIBUTE*MVERSION+VERSION_NORMAL, 7L );
+  check( storage.db_long_int.count( int_key )==1 &&
+    storage.db_long_int.at( int_key )==std::vector<long int>( pairs, pairs+npairs ) &&
+    db_int( ELEMENT_DISTRIBUTE, 7, VERSION_NORMAL )==
+      storage.db_long_int.at( int_key ).data(),
+    "an integer long record keeps its key, vector and dense return pointer" );
+
+  // A default-constructed Database starts cleared for every record and
+  // version (plan section 5 item 5: clear versus fresh).
+  {
+    tn::Database fresh_empty;
+    bool empty = fresh_empty.db_long.empty() &&
+      fresh_empty.db_long_int.empty() && fresh_empty.db_name_index.empty() &&
+      fresh_empty.db_name_index_ready==0 && fresh_empty.ncalcul_name_input==0 &&
+      fresh_empty.post_calcul_names.empty();
+    for ( long int idat=0; idat<MDAT && empty; idat++ ) {
+      if ( fresh_empty.db_read[idat]!=0 ) empty = false;
+      for ( long int version=0; version<MVERSION; version++ )
+        if ( fresh_empty.max_index[idat][version]!=-1 ||
+             !fresh_empty.int_data[idat][version].empty() ||
+             !fresh_empty.dbl_data[idat][version].empty() ) empty = false;
+    }
+    check( empty, "a default-constructed Database is cleared for all records" );
+    fresh_empty.initialize( dof_type, dof_label );
+    check( fresh_empty.db_name_index_ready==1 &&
+      db_number( "node" )==NODE,
+      "initialize() rebuilds the name cache of a fresh Database" );
+  }
 
   // Name/read/calculated-name administration belongs to the same run owner.
   long int got_length = 0;

@@ -75,3 +75,29 @@ odd/factory/w3-team-c.md
   invalidation, long records, clear vs fresh); you may build and run `tests/unit/db_api_test.cc` (one job, AGENTS.md
   limits).
   STATUS: handed to tester
+
+- tester 2026-12-22 16:18: Reviewed `port/integration..c5b72e5d` (code in d4199268). Diff touches only the allowed
+  surfaces; `database.cc`, `db_storage.h`, `initia.cc` and the test stay ASCII (`file`), `git diff --check` clean,
+  no stale `extern` of the moved arrays is left in `tochnog.h`, no other `.cc` uses `int_data`/`dbl_data` directly
+  (only `db_int()`/`db_dbl()`). `db_allocate`/`db_data_length_increase`/`db_delete`/`db_copy` map the old
+  `new[]` + sentinel fill + prefix copy onto `resize`/`assign`/`swap` with identical sizes (`index<=max_old` early
+  return, `index/10` with minimum 1, no growth for no-index records); `initialize()` = `clear()` + old
+  `db_initialize` body, which additionally clears long records and calculated names (safe: `db_initialize` runs
+  once per process, `input.cc:872`). Gate report `w3-team-c-q1` (quick): PASS, build rc 0, audit rc 0 with
+  identical counts; it skips suite and unit tests, so WC3 (outputs) and WC4 (full gate) are not yet proven by a
+  report. Built `tests/unit/db_api_test.cc` against the gate objects in scratch (one job, `ulimit -v 4000000`,
+  `timeout`, `LC_ALL=C`): the coder's test FAILED one check, "db_copy preserves dense values, holes and max_index"
+  expected `max==3` but `db_put` allocates MAXIMAL (index 3 -> max 4); the values and the hole were right, so the
+  expectation was wrong, not the port. Fixed the expectation and added checks for: `db_int()` addressing the owning
+  dense vector slot and `max_index`/logical size agreement (rule 3), the integer long-record key, vector and return
+  pointer (rule 4), a default-constructed `Database` cleared over all records and versions and `initialize()`
+  rebuilding its name cache (section 5 item 5). Result 69 passed / 0 failed. Focused ASan/UBSan run
+  (`database.cc`, `initia.cc` and the test rebuilt with `-fsanitize=address,undefined -fno-omit-frame-pointer -g
+  -O1`, linked with the gate objects, `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0`): 69 passed, no
+  sanitizer report; log `~/dev/tochnog-factory/scratch/w3-team-c/asan/db_api_test.out`. Verdicts: WC1 PASS (dense
+  and long storage, `max_index`, `db_read`, both name stores owned by `tn::Database`; the file-scope arrays left in
+  `database.cc` are the immutable schema filled by `db_records.cc`, referenced not copied); WC2 PASS (five rules
+  pinned in `db_api_test.cc`); WC3 PASS for the audit (gate report, identical counts) and PENDING for outputs (no
+  full gate report named in this Log yet); WC4 PENDING (no full gate report yet; ASan/UBSan run reported above);
+  WC5 PASS (`database_storage.md` and README entry). No further gate report is named in the Log.
+  STATUS: done
