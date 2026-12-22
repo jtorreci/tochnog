@@ -2121,6 +2121,10 @@ enum {
   // convection_intpnt_apply -yes / -no (C73, 2026-12-19, GNU extension);
   // appended.
   CONVECTION_INTPNT_APPLY,
+  // node_slide_displacement: accumulated slide displacement of a
+  // slide_stiffness node without displacement dofs (C221, 2026-12-22,
+  // GNU record); appended.
+  NODE_SLIDE_DISPLACEMENT,
   LAST_DUMMY }; // keep LAST_DUMMY always the last one
 
 #define MDAT LAST_DUMMY+DATA_ITEM_SIZE  // reserve space for unknowns

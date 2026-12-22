@@ -4793,7 +4793,7 @@ Original report:
   uninitialised read elsewhere; ASan does not report it (no invalid
   address) and it vanished at `-O1`.
 
-### C221. sfnet `examp14`: `slide_geometry` without `slide_stiffness` is a rigid wall in the GNU and inert in the Professional (B2 probe, 2026-12-22) — OPEN (owner decision)
+### C221. sfnet `examp14`: `slide_geometry` without `slide_stiffness` is a rigid wall in the GNU and inert in the Professional (B2 probe, 2026-12-22) — RESOLVED 2026-12-22
 
 - **Found** re-measuring B2 (`examp14`, Eulerian extrusion through a die:
   fixed mesh, `slide_geometry` on the oblique edge, von Mises with kap
@@ -4823,9 +4823,29 @@ Original report:
   nearly steady).
 - **Second difference** (Professional-suspect): the Professional step-1
   deformation of a von Mises model under a rigid translation (GNU: zero).
-- **To decide** (owner): follow the Professional (a slide without
-  `slide_stiffness` inert, the legacy penalty only with `slide_penalty`)
-  or keep the GNU rigid wall (class A or C divergence).
+- **Third difference, a GNU defect**: with `slide_stiffness 1 kn 0.`
+  (the Professional frictionless wall) the GNU springs were inert on this
+  model: `slide_spring()` acts on the `dis` or `veli` dofs and returned
+  without them. The Professional springs act on the displacement
+  accumulated over the steps (kn 1e2-1e5, dt 0.02 / 0.2: dt-independent
+  velocities, stresses growing linearly with the steps).
+- **Decision** (owner, 2026-12-22): "pero lo correcto es más lo de GNU
+  que lo de pro, me parece, ¿no? supón una pared de hielo o de teflón,
+  sin rozamiento; Pro no permite modelarla. Eso en cuanto a
+  slide_geometry. Introducir una fricción es interesante, pero como
+  mecanismo secundario a la extrusión", then "si, corregí
+  slide_stiffness y mantené la pared rígida." (The Professional can
+  model the frictionless wall with `slide_stiffness kn 0.`; it does not
+  assume it by default.)
+- **Resolution**: the rigid wall stays (DIVERGENCES class C
+  SLIDE-GEOMETRY-RIGID-WALL, test `slide_geometry_rigid_wall1`); the
+  springs without displacement dofs act on `node_slide_displacement` =
+  previous value + v*dt (`slide.cc` `slide_spring()`), test
+  `slide_stiffness_fixed_mesh1` = Professional. The step-1 yield of the
+  Professional under a rigid translation is class D
+  C221-RIGID-TRANSLATION-YIELD (no owner decision recorded).
+  `examp14` itself (no `slide_stiffness`) is unchanged, so B2 keeps its
+  unreachable target.
 - **Severity**: LOW (legacy input; models with `slide_stiffness` = the
   Professional, `slide1`). **Effort**: cheap once decided.
 
@@ -6380,7 +6400,7 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
-| C221 | B2 probe (2026-12-22) | OPEN: `slide_geometry` without `slide_stiffness` is a rigid wall (legacy penalty) in the GNU and inert in the Professional; `examp14` (owner decision) | LOW | cheap |
+| C221 | B2 probe (2026-12-22) | RESOLVED 2026-12-22: rigid wall without `slide_stiffness` kept (class C); slide springs on a mesh without displacement dofs act on `node_slide_displacement` (= Professional); Professional step-1 yield class D | LOW | cheap |
 | C220 | C213 Professional probe (2026-12-21) | DECIDED 2026-12-21 (class D, GNU keeps the manual): the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); moment around another point = M_O - r_P x R |
 | C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |

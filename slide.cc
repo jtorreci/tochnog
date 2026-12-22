@@ -199,22 +199,46 @@ void slide_spring( long int inod, long int islide, double *new_node_dof,
   }
 
   // total displacement of the node: the dis dofs (materi_displacement)
-  // or the integrated velocities (materi_velocity_integrated). Without
-  // either there is no displacement to spring on - nothing to do.
-  long int displ_indx = -1;
+  // or the integrated velocities (materi_velocity_integrated).
+  // C221: without either (a mesh fixed in space, the Eulerian die of
+  // sfnet examp14) the springs act on the slide displacement accumulated
+  // over the steps, node_slide_displacement = the value of the previous
+  // step + the current node velocity times the time step, as the
+  // Professional 02-08-2026 (elastic die, slide_stiffness kn 0: the same
+  // velocities and stresses from the first step on, BACKLOG C221). Before
+  // C221 the springs were inert there.
+  long int displ_indx = -1, has_u = 0;
+  double u[MDIM];
+  array_set( u, 0., MDIM );
   if ( materi_displacement ) displ_indx = dis_indx;
   else if ( materi_velocity_integrated ) displ_indx = veli_indx;
-  if ( displ_indx<0 && !has_damping ) return;
+  if ( displ_indx>=0 ) {
+    for ( idim=0; idim<ndim; idim++ )
+      u[idim] = new_node_dof[displ_indx+idim*nder];
+    has_u = 1;
+  }
+  else if ( stiffness_apply!=-NO && ( kn!=0. || kt!=0. ) ) {
+    double u_old[MDIM];
+    long int lu = ndim;
+    array_set( u_old, 0., MDIM );
+    db_get_if_exists( NODE_SLIDE_DISPLACEMENT, inod, u_old, ldum,
+      VERSION_NORMAL );
+    for ( idim=0; idim<ndim; idim++ )
+      u[idim] = u_old[idim] + new_node_dof[vel_indx+idim*nder] * dtime;
+    db_put( NODE_SLIDE_DISPLACEMENT, inod, u, lu, VERSION_NEW );
+    has_u = 1;
+  }
+  if ( !has_u && !has_damping ) return;
 
   array_set( tangent, 0., MDIM );
   array_set( fn_node, 0., MDIM );
   array_set( ft_node, 0., MDIM );
   un = 0.;
-  if ( displ_indx>=0 ) {
+  if ( has_u ) {
     for ( idim=0; idim<ndim; idim++ )
-      un += new_node_dof[displ_indx+idim*nder] * normal[idim];
+      un += u[idim] * normal[idim];
     for ( idim=0; idim<ndim; idim++ )
-      tangent[idim] = new_node_dof[displ_indx+idim*nder] - un*normal[idim];
+      tangent[idim] = u[idim] - un*normal[idim];
   }
   ut_mag = array_size( tangent, ndim );
   // the tangential FRICTION direction on the node opposes the tangential
