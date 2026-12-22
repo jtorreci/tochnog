@@ -90,3 +90,8 @@ hypo.c (console output statements only)
   redirection swaps its streambuf; C files use `tn_out_printf` through the same streambuf; printf format strings
   unchanged). The launcher lost this run's accounting (L14); backfilled. Quick gate queued as `w2-team-b-q1`.
   STATUS: queued for quick gate
+- orchestrator 2026-12-22 commit (this entry): quick gate `w2-team-b-q1` FAIL at the build (report
+  `~/dev/tochnog-factory/reports/w2-team-b-q1.txt`): `time.cc:23` "'tn' has not been declared" (time.cc includes
+  only `tn_time.h`, not `tochnog.h`). Fixed directly by adding `#include "tn_output.h"`; no other sink user lacks
+  the header. Quick gate re-queued as `w2-team-b-q2`.
+  STATUS: queued for quick gate

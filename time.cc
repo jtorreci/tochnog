@@ -1,4 +1,5 @@
 #include "tn_time.h"
+#include "tn_output.h"
 #include <iostream>
 using namespace std;
 
