@@ -632,7 +632,7 @@ implemented by us.
 > against that example; if not, an own test is set up. The verification is recorded here and in
 > the feature's manual-developer.
 
-## Discarding features
+## Discarded features
 
 The features we decide NOT to implement are noted here with their reason, and are also reflected
 in the 'Diferencias con la versión Professional' section of the corresponding manual. All divergences
