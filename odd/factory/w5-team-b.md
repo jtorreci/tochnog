@@ -109,3 +109,14 @@ odd/factory/w5-team-b.md
   The independent concurrency verifier was unavailable; the tester should review the legacy-name accessor macros,
   pool/failure lifetime and C bridge, then run WB4 through the orchestrator gate.
   STATUS: done
+
+- orchestrator 2026-12-22: quick gate `w5-team-b-q1` PASS on 6913cb9c (clean build; audit rc 0, counts unchanged:
+  array_* 1639, db 2478, ok 3507, REVIEW 20, skip 662, unresolved 274). Report:
+  ~/dev/tochnog-factory/reports/w5-team-b-q1.txt. Quick skips suite and unit tests; the full gate runs them. Tester
+  round 1: review WB1-WB5 on `port/integration..HEAD`. This unit changes thread lifetime (pool join, thread_local
+  invalidation), so besides the review: build and run `worker_state_test` and the existing worker/pool tests against
+  the gate objects in ~/dev/tochnog-factory/work/w5-team-b-q1/src as scripts/unit_tests.sh does, and once more with
+  ASan/UBSan (AGENTS.md: `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0`, no `ulimit -v`), one job, scratch
+  under ~/dev/tochnog-factory/scratch/w5-team-b. Check that the generation mechanism really covers the calling
+  thread, not only fresh workers.
+  STATUS: handed to tester
