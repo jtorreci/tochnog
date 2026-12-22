@@ -116,3 +116,6 @@ hypo.c (console output statements only)
   added tests remain for the orchestrator's full gate. WB4 PASS: `output_sink.md` and its README index entry
   exist. No production source was changed by the tester.
   STATUS: done
+
+- orchestrator 2026-12-22 commit 23f6f55a: full gate `w2-team-b-f1` PASS (build, suite, audit, byte-identical on 2181 inputs). Report: ~/dev/tochnog-factory/reports/w2-team-b-f1.txt. Merging into port/integration.
+  STATUS: done
