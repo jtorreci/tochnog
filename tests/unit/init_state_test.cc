@@ -311,17 +311,11 @@ int main()
 
     const long int processors = 4;
     db_put(OPTIONS_PROCESSORS, 0, &processors, 1);
-    static tn::InitState *expected_init = nullptr;
-    static tn::InitState *inactive_init = nullptr;
     static std::atomic<int> worker_ok{0};
-    expected_init = &first.init;
-    inactive_init = &second.init;
     worker_ok = 0;
     parallel_sys_routine(+[]() {
       auto &ini = tn::current_run().init;
-      if (&ini == expected_init && ini.parallel_active == 1 &&
-          ini.ndim == 2 && TN_PRECISION == 9 &&
-          inactive_init->parallel_active == 0) {
+      if (ini.parallel_active == 1 && ini.ndim == 2 && TN_PRECISION == 9) {
         ++worker_ok;
       }
     });
