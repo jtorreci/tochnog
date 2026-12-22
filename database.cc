@@ -7627,6 +7627,17 @@ void db_initialize( long int dof_type[], long int dof_label[] )
   data_class[NODE_SLIDE_FORCE] = NODE;
   data_required[NODE_SLIDE_FORCE] = NODE;
 
+    // C221: the slide displacement the slide_stiffness springs act on when
+    // the model has no displacement dofs (a mesh fixed in space without
+    // materi_displacement / materi_velocity_integrated): the sum of the
+    // node velocity times the time step (slide.cc slide_spring).
+  strcpy(name[NODE_SLIDE_DISPLACEMENT],"node_slide_displacement");
+  type[NODE_SLIDE_DISPLACEMENT] = DOUBLE_PRECISION;
+  data_length[NODE_SLIDE_DISPLACEMENT] = ndim;
+  version_all[NODE_SLIDE_DISPLACEMENT] = 1;
+  data_class[NODE_SLIDE_DISPLACEMENT] = NODE;
+  data_required[NODE_SLIDE_DISPLACEMENT] = NODE;
+
   strcpy(name[NODE_STATIC_PRESSURE],"node_static_pressure");
   type[NODE_STATIC_PRESSURE] = DOUBLE_PRECISION;
   data_length[NODE_STATIC_PRESSURE] = 1;
