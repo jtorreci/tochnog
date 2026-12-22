@@ -220,7 +220,7 @@ void data( long int task, double dtime, double time_current )
   double rdum=0., val=0., ddum[MDIM],
     *coord=NULL, *node_dof=NULL, *reset_value_spatial=NULL,
     reset_value_constant=0., coords[MDIM];
-  auto &st = tn::current_run().print;
+  auto &print_st = tn::current_run().print;
 
   dof_label = get_new<long int>(MUKNWN);
   db_get( ICONTROL, 0, &icontrol, ldum );
@@ -544,9 +544,9 @@ void data( long int task, double dtime, double time_current )
       in_geometry_pmd = 0, indx_pmd = 0;
     double *coord_pmd = NULL, *node_dof_pmd = NULL, rdum_pmd = 0.;
 
-    if ( !st.print_mesh_dof_done &&
+    if ( !print_st.print_mesh_dof_done &&
          db_active_index( PRINT_MESH_DOF, 0, VERSION_NORMAL ) ) {
-      st.print_mesh_dof_done = 1;
+      print_st.print_mesh_dof_done = 1;
       pmd_dofs = db_int( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       length_pmd = db_len( PRINT_MESH_DOF, 0, VERSION_NORMAL );
       if ( db_active_index( PRINT_MESH_DOF_GEOMETRY, 0, VERSION_NORMAL ) )
