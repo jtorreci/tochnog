@@ -99,3 +99,16 @@ odd/factory/w4-team-d.md
   error, not a code problem). Its uncommitted edits are still in this worktree: review them (`git status`, `git diff`),
   keep what is right and finish the whole unit. New coder model for round 2.
   STATUS: handed to coder
+- coder 2026-12-22 19:22 commit df8a9fa9: completed P3.7 after auditing the interrupted round-1 edits. Moved the listed
+  counters, FRD/Gmsh/Tecplot flags, history ring buffers, GiD options, print_mesh_dof_done and print_gid_error_file
+  into tn::PrintState; made DX field_names and node base/vind automatic strings; added IntpntSetActiveGuard,
+  GiDOptionsScope and active_run() exit-handler guards; resolved all 8 deferred strcpy calls. Added
+  tests/unit/print_state_test.cc and print_state.md, updated string_building.md and the developer README.
+  print_gid_error_db_ready is deferred because input.cc sets it outside the allowed surfaces. Evidence: all 16
+  authorized g++ -fsyntax-only checks passed, including the new test; legacy print string-copy search has no matches;
+  allowed-surface and source-encoding audits passed (print_g6.cc remains ISO-8859 with its original bytes). The Log
+  names no gate report, so the unit test was not linked or run and no gate/audit result is claimed. Tester: focus on
+  smoothing order, GiD normal/exception cleanup, early-return guard restoration, no-context exit handling and
+  error-stop GiD bytes. Slice boundary: df8a9fa9 is the single cohesive P3.7 implementation + tests + docs commit
+  (717 insertions, 241 deletions); the following commit is this Log entry only.
+  STATUS: done
