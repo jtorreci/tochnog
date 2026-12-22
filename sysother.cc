@@ -20,7 +20,9 @@
 #include "tochnog.h"
 #include "run_context.h"
 
-long int inext=0;
+namespace tn {
+void stop_worker_pool(WorkerState &) noexcept {}
+}
 
 void parallel_sys_initialize( void )
 
@@ -44,6 +46,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
   long int i=0;
 
   // called directly (a serial routine, F6): the whole range
+  auto &inext = tn::current_run().worker.inext;
   if ( !parallel_active ) inext = -1;
   inext++; 
 
@@ -56,7 +59,7 @@ void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
 void parallel_sys_routine( void (*routine)(void) )
 
 {
-  inext = -1;
+  tn::current_run().worker.inext = -1;
 
   parallel_active = 1;
   tn::RunScope scope(tn::active_run());

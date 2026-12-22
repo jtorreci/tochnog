@@ -18,6 +18,7 @@
 */
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
 
 void mesh_has_changed( long int version )
@@ -1578,8 +1579,17 @@ static void mesh_activate_gravity_range( long int index, double &zmin,
   double &zmax )
 
 {
-  static thread_local std::vector<double> c_min, c_max, c_time, c_dtime;
-  static thread_local std::vector<long int> c_nel;
+  struct GravityRangeCache {
+    std::vector<double> min, max, time, dtime;
+    std::vector<long int> nel;
+  };
+  static thread_local tn::RunCache<GravityRangeCache> cache;
+  auto &c = cache.current(tn::current_run().worker.generation);
+  auto &c_min = c.min;
+  auto &c_max = c.max;
+  auto &c_time = c.time;
+  auto &c_dtime = c.dtime;
+  auto &c_nel = c.nel;
   long int element=0, max_element=-1, length=0, ldum=0, inol=0, nnol=0,
     element_group=0, el[1+MNOL];
   double time_current=0., dtime=0.;

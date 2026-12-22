@@ -2307,11 +2307,18 @@ extern thread_local double lumped_hrz_weight[MNOL];
   // convected (materi_strain_total transport, strconv1), the historic
   // incremental lumped update is kept, because the absolute assignment
   // would discard the transport terms.
-extern long int stress_recovery_absolute;
-extern long int stress_recovery_post_pass;
-extern double *materi_ip_stress;
-extern long int *materi_ip_stress_npoint;
-extern long int materi_ip_stress_nelem;
+namespace tn {
+long int &worker_stress_recovery_absolute();
+long int &worker_stress_recovery_post_pass();
+double *&worker_materi_ip_stress();
+long int *&worker_materi_ip_stress_npoint();
+long int &worker_materi_ip_stress_nelem();
+}
+#define stress_recovery_absolute (tn::worker_stress_recovery_absolute())
+#define stress_recovery_post_pass (tn::worker_stress_recovery_post_pass())
+#define materi_ip_stress (tn::worker_materi_ip_stress())
+#define materi_ip_stress_npoint (tn::worker_materi_ip_stress_npoint())
+#define materi_ip_stress_nelem (tn::worker_materi_ip_stress_nelem())
 // VG-SUCTION-DOF: constitutive stress of the current integration point
 // (materi.cc), valid while the same point is assembled (elem.cc)
 extern thread_local double materi_ip_stress_current[6];

@@ -8,6 +8,19 @@ namespace tn {
 namespace {
 thread_local RunContext *active = nullptr;
 std::atomic_flag run_in_progress = ATOMIC_FLAG_INIT;
+std::atomic<unsigned long> run_generation{0};
+}
+
+unsigned long next_run_generation() noexcept
+{
+  return run_generation.fetch_add(1, std::memory_order_relaxed) + 1;
+}
+
+WorkerState::~WorkerState()
+{
+  stop_worker_pool(*this);
+  delete[] materi_ip_stress_values;
+  delete[] materi_ip_stress_npoint_values;
 }
 
 RunScope::RunScope(RunContext &context) noexcept : RunScope(&context) {}

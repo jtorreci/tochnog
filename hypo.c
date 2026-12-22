@@ -52,6 +52,7 @@ __thread double *hypo_isa_c = 0, *hypo_isa_eacc = 0;
    evaluates the Masin post-processing values (hypo7-9 hyhis2 and hyhis5). */
 __thread double hypo_post_phimob = 0., hypo_post_msize = 0.,
   hypo_post_sigstart[9];
+static __thread unsigned long hypo_run_generation = 0;
 static __thread double sigma_start_stress[9];
 /* Start stress of the accepted substep h for the midpoint of
    hypo_post_phimob: with step doubling the last sigma_ call is the second
@@ -412,6 +413,46 @@ static int niemunis_visco_rate(double *t, double *mm, double *his,
     return 0;
 }
 __thread double hypo_minimum_void_ratio = 0.;
+
+/* A C++ RunContext generation is the only run value that enters this C
+   translation unit. Reset all carried thread-local state before the C++
+   caller writes the switches for the current integration point. */
+void hypo_set_run(unsigned long generation)
+{
+    int i;
+    if (hypo_run_generation == generation) return;
+    hypo_run_generation = generation;
+    hypo_substepping_off = 0;
+    hypo_substepping_second = 0;
+    hypo_minimum_void_ratio_on = 0;
+    hypo_minimum_void_ratio = 0.;
+    hypo_void_ratio_exact = 0;
+    hypo_niemunis_on = 0;
+    hypo_niemunis_nu = 0.;
+    hypo_niemunis_z = 0.;
+    hypo_isa_on = 0;
+    hypo_isa_chimax = 0.;
+    hypo_isa_ca = 0.;
+    hypo_isa_rho = 0.;
+    hypo_isa_c = 0;
+    hypo_isa_eacc = 0;
+    hypo_post_phimob = 0.;
+    hypo_post_msize = 0.;
+    hypo_mid_start = 0;
+    hypo_step_e0 = 0.;
+    hypo_step_inc = 0;
+    hypo_substep_e_exp = 0;
+    hypo_step_p = 0.;
+    isa_alpha = 1.;
+    isa_rhochi = 0.;
+    isa_yh = 0.;
+    for (i = 0; i < 9; ++i) {
+	hypo_post_sigstart[i] = 0.;
+	sigma_start_stress[i] = 0.;
+	isa_n[i] = 0.;
+    }
+}
+
 static double c_b45 = 1.5;
 static long int c__81 = 81;
 
@@ -970,6 +1011,8 @@ L210:
     hypo_step_inc = 0;
     hypo_substep_e_exp = 0;
     hypo_mid_start = 0;
+    hypo_isa_c = 0;
+    hypo_isa_eacc = 0;
 /*       store for plotting: the trial substep h (Professional hyhis1) */
     his[2] = sd_on ? sd_h : dt;
 /*       ISA: rho of the intergranular strain (history slot 7, as the

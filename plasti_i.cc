@@ -68,7 +68,10 @@
 /**********************header***************************************************************/
 
 #include "tochnog.h"
+#include "run_context.h"
 #include "tn_error.h"
+
+#include <memory>
 
 const double PI=3.14159265358979323846264338327950288;
 const double EULER = 2.7182818284590452354;	/* e */
@@ -220,20 +223,55 @@ struct Tskh_general_plasti : Plasti_rule {
 /**********************end header***********************************************/
 
 // C189: plasti_incr works on this state and runs in the element loop, so
-// every thread needs its own copy. The constructor of vari stores the
-// addresses of the models of the same thread in vector_plasti; keep this
-// order of definition.
-static thread_local vector<Plasti_rule*> vector_plasti;
-static thread_local vector<Count*> countv;
-static thread_local Integration_scheme ischem;
+// every thread needs its own copy. The model registration immediately after
+// vari retains the original construction and registration order.
+struct PlasticModelRegistration {
+  PlasticModelRegistration(vector<Plasti_rule*> &models,
+    Plasti_rule *camclay, Plasti_rule *tskh_ai, Plasti_rule *tskh_std)
+  {
+    models.push_back(camclay);
+    models.push_back(tskh_ai);
+    models.push_back(tskh_std);
+  }
+};
 
-static thread_local Camclay_incremental camclay_incr;
-static thread_local Tskh_general_plasti tskh_ai_pl(Tskh_mode::tskh_genai);
-static thread_local Tskh_general_plasti tskh_std_pl(Tskh_mode::tskh_std);
+struct PlasticThreadState {
+  vector<Plasti_rule*> vector_plasti;
+  vector<Count*> countv;
+  Integration_scheme ischem;
 
-//accesible for everyone in this file
-static thread_local Variable vari;
-static thread_local F_euler_errorc_data errorc;
+  Camclay_incremental camclay_incr;
+  Tskh_general_plasti tskh_ai_pl{Tskh_mode::tskh_genai};
+  Tskh_general_plasti tskh_std_pl{Tskh_mode::tskh_std};
+
+  Variable vari;
+  PlasticModelRegistration registration{vector_plasti, &camclay_incr,
+    &tskh_ai_pl, &tskh_std_pl};
+  F_euler_errorc_data errorc;
+};
+
+static thread_local std::unique_ptr<PlasticThreadState> plastic_state;
+static thread_local unsigned long plastic_generation = 0;
+
+static PlasticThreadState &plastic_thread_state()
+{
+  const unsigned long generation = tn::current_run().worker.generation;
+  if (!plastic_state || plastic_generation!=generation) {
+    plastic_state.reset();
+    plastic_generation = generation;
+    plastic_state = std::make_unique<PlasticThreadState>();
+  }
+  return *plastic_state;
+}
+
+#define vector_plasti (plastic_thread_state().vector_plasti)
+#define countv (plastic_thread_state().countv)
+#define ischem (plastic_thread_state().ischem)
+#define camclay_incr (plastic_thread_state().camclay_incr)
+#define tskh_ai_pl (plastic_thread_state().tskh_ai_pl)
+#define tskh_std_pl (plastic_thread_state().tskh_std_pl)
+#define vari (plastic_thread_state().vari)
+#define errorc (plastic_thread_state().errorc)
 
 void Variable :: inicialize() {
 	array_set(sig, 0, MDIM*MDIM);
@@ -261,9 +299,6 @@ void Variable :: inicialize() {
 	}
 	recount();
 
-	vector_plasti.push_back(&camclay_incr);
-	vector_plasti.push_back(&tskh_ai_pl);
-	vector_plasti.push_back(&tskh_std_pl);
 }
 
 void F_euler_errorc_data :: inicialize() {

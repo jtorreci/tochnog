@@ -818,7 +818,8 @@ static long int recovery_fit_factor( long int name, long int nnol,
   const long int nodes[], double &F )
 
 {
-  static thread_local RecoveryFitCache cache = { 0, 0, 0, 0, 0, 0, 0, 0., {0}, {0.}, {{0.}}, 0 };
+  static thread_local tn::RunCache<RecoveryFitCache> cache_holder;
+  auto &cache = cache_holder.current(tn::current_run().worker.generation);
   long int kind=0, axis=0, axisymmetric=-NO, same=0, k=0, d=0, ldum=0,
     lobatto=stress_recovery_lobatto;
   double riso=stress_recovery_reduced_iso;

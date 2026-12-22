@@ -21,11 +21,13 @@
 // will work. Modification made by Fernando Lorenzo on June 22, 2012.
 
 #include "tochnog.h"
+#include "run_context.h"
 
-// depth of nested geometry() calls made by geometry_exclude (per thread,
+// Depth of nested geometry() calls made by geometry_exclude (per thread,
 // geometry() runs inside the parallel loops): a chain of exclusions that
-// refers back to itself would recurse forever.
-static thread_local int geometry_exclude_depth = 0;
+// refers back to itself would recurse forever. A new run also clears any
+// depth left by exceptional unwinding on a surviving calling thread.
+static thread_local tn::RunCache<int> geometry_exclude_depth;
 #define MAX_GEOMETRY_EXCLUDE_DEPTH 20
 
 // angle of (a, b) in [0, 2 pi)
@@ -103,6 +105,8 @@ void geometry( long int inod, double co[], long int geometry_entity[],
   const double *coord_given )
 
 {
+  auto &exclude_depth = geometry_exclude_depth.current(
+    tn::current_run().worker.generation);
   int i=0, level=0;
   long j=0, itest=0, idim=0, index=0, ind=0, length_geometry_bounda_factor=0,
     entity=0, itriangle=0, ntriangle=0, length=0, iset=0, nset=0,
@@ -995,18 +999,18 @@ void geometry( long int inod, double co[], long int geometry_entity[],
       geometry_exclude = db_int( GEOMETRY_EXCLUDE, index, VERSION_NORMAL );
       nexclude = db_len( GEOMETRY_EXCLUDE, index, VERSION_NORMAL );
       if ( nexclude%2!=0 ) db_error( GEOMETRY_EXCLUDE, index );
-      if ( geometry_exclude_depth>=MAX_GEOMETRY_EXCLUDE_DEPTH )
+      if ( exclude_depth>=MAX_GEOMETRY_EXCLUDE_DEPTH )
         db_error( GEOMETRY_EXCLUDE, index );
       for ( iexclude=0; iexclude<nexclude/2 && !excluded; iexclude++ ) {
         exclude_entity[0] = geometry_exclude[2*iexclude];
         exclude_entity[1] = geometry_exclude[2*iexclude+1];
         if ( exclude_entity[0]==entity && exclude_entity[1]==index )
           db_error( GEOMETRY_EXCLUDE, index );
-        geometry_exclude_depth++;
+        exclude_depth++;
         geometry( inod, coord, exclude_entity, excluded, exclude_factor,
           exclude_normal, exclude_penetration, exclude_projection,
           node_type, projection_type, version );
-        geometry_exclude_depth--;
+        exclude_depth--;
       }
       if ( excluded ) in_geometry = 0;
     }
