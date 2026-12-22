@@ -2591,16 +2591,16 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### timestep (2/2)
 
-- [x] `timestep_iterations_automatic_apply` — Sprint 12 lote 3 (-no descarta todo control_timestep_iterations_automatic: gate en top.cc antes de la rama automática; física sin cambio verificada). **Batch hypo (2026-09-01)**: `control_timestep_iterations_automatic` pasa a 3 valores (ratio minimal maximum, manual 6.386); [2]=maximum (antes [1]); [1]=minimal registrado sin consumir (parcial); slope_classical_numerical ya avanza (antes maximum=1e-6 → timeout)
-- [x] `timestep_predict_velocity` — Sprint 12 lote 3 (PARCIAL: registrado; el esquema escalonado del GNU arranca el solve de x=0 y ACUMULA el resultado — una predicción de velocidades previas duplicaría; neutral verificado)
+- [x] `timestep_iterations_automatic_apply` — Sprint 12 batch 3 (-no discards all of control_timestep_iterations_automatic: gate in top.cc before the automatic branch; physics unchanged verified). **Batch hypo (2026-09-01)**: `control_timestep_iterations_automatic` now takes 3 values (ratio minimal maximum, manual 6.386); [2]=maximum (previously [1]); [1]=minimal registered but not consumed (partial); slope_classical_numerical now advances (previously maximum=1e-6 → timeout)
+- [x] `timestep_predict_velocity` — Sprint 12 batch 3 (PARTIAL: registered; GNU staggered scheme starts the solve at x=0 and ACCUMULATES the result — a prediction from previous velocities would duplicate; neutral verified)
 
 ### tochnog (1/1)
 
-- [x] `tochnog_version` — Sprint 12 lote 3 (record con la fecha de BUILD parseada de __DATE__, escrito al inicio de top(); targeteable — test del año)
+- [x] `tochnog_version` — Sprint 12 batch 3 (record with the BUILD date parsed from __DATE__, written at the start of top(); targetable — year test)
 
 ### truss (1/1)
 
-- [x] `truss_rope_apply` — implementada (commit `467cdbd`, 2026-11-02; F5 W1)
+- [x] `truss_rope_apply` — implemented (commit `467cdbd`, 2026-11-02; F5 W1)
 
 ### up (0/1)
 
@@ -2608,367 +2608,367 @@ Note: `group_interface_ground` from the previous checklist NEVER existed (invent
 
 ### volume (2/2)
 
-- [x] `volume_factor` — presente en el GNU
-- [x] `volume_factor_x` — Sprint 12 lote 3 (factor por tramos de x en volume.cc, a nivel de IP; derecha de xn factor 1; multiplica al polinómico y al de grupo; verificado analítico 8x1: sigma 2e-2/1e-2 por mitades, punta 1.15e-3 vs 1.2e-3)
+- [x] `volume_factor` — present in GNU
+- [x] `volume_factor_x` — Sprint 12 batch 3 (piecewise factor in x in volume.cc, at IP level; right of xn factor 1; multiplies the polynomial and group ones; analytically verified 8x1: sigma 2e-2/1e-2 per half, tip 1.15e-3 vs 1.2e-3)
 
 ### wave (2/2)
 
-- [x] `wave_fscalar` — presente en el GNU
-- [x] `wave_scalar` — presente en el GNU
+- [x] `wave_fscalar` — present in GNU
+- [x] `wave_scalar` — present in GNU
 
 ### zip (2/2)
 
-- [x] `zip` — Sprint 12 lote 3 (-yes gzipea *flavia*/*msh/vtk*/*.plt/*.dbs al final del cálculo en exit_tn, tras los targets y antes de db_close; test en directorio aislado)
+- [x] `zip` — Sprint 12 batch 3 (-yes gzips *flavia*/*msh/vtk*/*.plt/*.dbs at the end of the calculation in exit_tn, after targets and before db_close; test in isolated directory)
 
 </details>
 
 ---
 
-# SPRINT 12 — PLANIFICADO (2026-08-29)
+# SPRINT 12 — PLANNED (2026-08-29)
 
-Estado al cierre de la sesión del 28-29 ago 2026: sub-sprint materi_stress_force
-COMPLETO (L1-L5 + fix A+B + fix C/D + SRI quad4 + SRI hex8 + arness Professional
-COMPLETO — todos los casos ≈ 1.000×). Suite 209/209. Paquete para colaboradores
-en `ProjectDocs/shared/`.
+Status at the close of the 28-29 Aug 2026: session: materi_stress_force
+sub-sprint COMPLETE (L1-L5 + fix A+B + fix C/D + SRI quad4 + SRI hex8 + Professional
+harness COMPLETE — all cases ≈ 1.000×). Suite 209/209. Package for collaborators
+in `ProjectDocs/shared/`.
 
-## Objetivo del Sprint 12
+## Sprint 12 Objective
 
-Madurar la versión para ofrecer a los colaboradores originales (Fernando Lorenzo,
-Osman Buyukusik): cerrar los cabos abiertos y continuar la convergencia.
+Mature the version to offer to the original collaborators (Fernando Lorenzo,
+Osman Buyukusik): close open loose ends and continue convergence.
 
-## Lotes propuestos (en orden; ajustar a decisión del usuario al volver)
+## Proposed batches (in order; adjust to user's decision upon return)
 
-1. **[DONE 2026-08-29] Cierre del arness — V/mom 3D de sección en carga
-   axial** (gforce10/13): era un problema de FRAME de sección (esquinas
-   diagonales + `thickness_switch` omitido en la conversión + 4
-   convenciones de signo/escalar), no del esquema. Arness COMPLETO a
-   ratios +1.0000 con signos — ver la fila SPRNT 12 LOTE 1 del registro
-   y VALIDACION-PROFESIONAL §13.
-2. **[DONE 2026-08-29] Paper línea 3 (pedagógica)** — pospuesta por
-   decisión del usuario ("los papers los dejaremos para más
-   adelante"); los datos de las líneas 1 y 2 se van recopilando en
-   PAPER-LINES.md con cada lote.
-3. **[DONE 2026-08-29] Convergencia — familias grandes del checklist**:
-   este lote cerró `solver` (0/10 → 10/10), `timestep` (0/2 → 2/2),
-   `tochnog_version` (0/1), `volume_factor_x` (0/1) y `zip` (0/1) —
-   ver la fila SPRNT 12 LOTE 3 del registro. Quedan pendientes:
-   `safety` (0/31, sub-sprint propio), `support` (0/18) y
+1. **[DONE 2026-08-29] Harness closure — 3D section V/mom under axial
+   load** (gforce10/13): it was a SECTION FRAME problem (diagonal
+   corners + `thickness_switch` omitted in the conversion + 4
+   sign/scalar conventions), not the scheme. Harness COMPLETE at
+   ratios +1.0000 with signs — see the SPRNT 12 BATCH 1 row of the log
+   and VALIDACION-PROFESIONAL §13.
+2. **[DONE 2026-08-29] Paper line 3 (pedagogical)** — postponed by
+   user decision ("los papers los dejaremos para más
+   adelante"); data from lines 1 and 2 are collected in
+   PAPER-LINES.md with each batch.
+3. **[DONE 2026-08-29] Convergence — large families from the checklist**:
+   this batch closed `solver` (0/10 → 10/10), `timestep` (0/2 → 2/2),
+   `tochnog_version` (0/1), `volume_factor_x` (0/1) and `zip` (0/1) —
+   see the SPRNT 12 BATCH 3 row of the log. Remaining pending:
+   `safety` (0/31, own sub-sprint), `support` (0/18) and
    `strain_volume_*` (4/10) + `post_strain_volume_*` (3) +
    `post_calcul_safety_*` (3).
-4. **Email a los colaboradores** — el paquete `ProjectDocs/shared/` está listo;
-   falta redactar el correo (inglés) con la oferta (código + docs + papers).
-5. **Revalidar con el Professional** al cierre del sprint y actualizar
-   `VALIDACION-PROFESIONAL.md` + el paquete shared.
+4. **Email to collaborators** — the `ProjectDocs/shared/` package is ready;
+   the email (English) still needs to be drafted with the offer (code + docs + papers).
+5. **Revalidate with Professional** at sprint close and update
+   `VALIDACION-PROFESIONAL.md` + the shared package.
 
-## Cabos abiertos documentados (no bloqueantes)
+## Documented open loose ends (non-blocking)
 
-- SRI hex8 3D: 3 modos twist + warping de sección (matriz singular sin BCs que
-  los maten) — limitación clásica del SRI de cizalla del ladrillo; la literatura
-  usa B-bar/ANS (posible lote de investigación).
-- `control_print` checklist: 63/85 (implementables agotados; dependientes y
-  descartados documentados).
+- SRI hex8 3D: 3 twist modes + section warping (singular matrix without BCs that
+  kill them) — classic limitation of brick shear SRI; the literature
+  uses B-bar/ANS (possible research batch).
+- `control_print` checklist: 63/85 (implementables exhausted; dependents and
+  discards documented).
 
 ---
 
-## ROADMAP APROBADO (2026-08-29, decisión del usuario)
+## APPROVED ROADMAP (2026-08-29, user decision)
 
-Principio: cubrir TODO lo posible del Professional (GiD queda fuera de
-momento, se analizará después) + añadir funcionalidad PROPIA más allá
-de la convergencia (vigas 3D, placas y lajas de comportamiento plano).
-El correo a los colaboradores espera a tener un grado de convergencia
-y avance mejor.
+Principle: cover EVERYTHING possible from Professional (GiD is out for
+now, it will be analyzed later) + add OWN functionality beyond
+convergence (3D beams, plates and slabs with flat behavior).
+The email to collaborators waits until there is a better degree of convergence
+and progress.
 
-- **Sprint 13 — bloque geotécnico** [lotes 1+2+3 DONE 2026-08-29: support_edge_normal COMPLETO 18/18+status (4e0074f); queda safety_slip]: `support_edge_normal` (19) +
-  `safety_slip` (~35 con control/post_calcul). Sub-sprints grandes.
-- **Sprint 14 — materiales**: `group_materi` (30) + `materi_plasti` (9)
+- **Sprint 13 — geotechnical block** [batches 1+2+3 DONE 2026-08-29: support_edge_normal COMPLETE 18/18+status (4e0074f); safety_slip remains]: `support_edge_normal` (19) +
+  `safety_slip` (~35 with control/post_calcul). Large sub-sprints.
+- **Sprint 14 — materials**: `group_materi` (30) + `materi_plasti` (9)
   + `materi_strain`/`strain_volume` (~22).
-- **Sprint 15 — MPC + contacto + exportadores + cola**: `mpc` (17),
-  contacto (11), exportadores (vtk completo; gmsh/frd/tecplot a
-  decidir), barrido de familias 1-2 (~80, muchos serán descartes
-  documentados tipo alias), tick de preexistentes (echo, derivatives).
-- **Sprint 16 — funcionalidad propia I (§8.5)**: BEAM3D real (12×12,
-  6 dofs/nodo, torsión, frame local 3D) + lajas/membrana (§8.3:
-  elemento de tensión plana pura — NOTA: el COMPORTAMIENTO de tensión
-  plana ya existe como material, `group_materi_membrane -yes`, usado
-  en msf_nor; lo que falta es el elemento dedicado si se quiere).
-- **Sprint 17 — funcionalidad propia II (§8.3)**: PLATE (Reissner-
-  Mindlin: dofs rotacionales, toca ensamblaje y solver).
-- **Cierre formal**: sesión de descartes documentados (mesh_gid/GiD y
-  los que salgan), revalidación con el arness, actualización del
-  paquete shared/ → entonces el correo a Fernando Lorenzo y Osman
+- **Sprint 15 — MPC + contact + exporters + tail**: `mpc` (17),
+  contact (11), exporters (full vtk; gmsh/frd/tecplot to be
+  decided), sweep of families 1-2 (~80, many will be documented discards
+  like aliases), tick of preexisting (echo, derivatives).
+- **Sprint 16 — own functionality I (§8.5)**: real BEAM3D (12×12,
+  6 dofs/node, torsion, local 3D frame) + slabs/membrane (§8.3:
+  pure plane tension element — NOTE: plane stress BEHAVIOR
+  already exists as material, `group_materi_membrane -yes`, used
+  in msf_nor; what is missing is the dedicated element if desired).
+- **Sprint 17 — own functionality II (§8.3)**: PLATE (Reissner-
+  Mindlin: rotational dofs, touches assembly and solver).
+- **Formal closure**: documented discards session (mesh_gid/GiD and
+  those that come up), revalidation with the harness, update of the
+  shared/ package → then the email to Fernando Lorenzo and Osman
   Buyukusik.
 
-## Sprint 13 lote 5 — interfaz: records de salida + fixes de convergencia (2026-08-30)
+## Sprint 13 batch 5 — interface: output records + convergence fixes (2026-08-30)
 
-| Commit | Fecha | Estado |
-|--------|-------|--------|
-| `260e12e` feat(interface): records de salida Professional + fix F_t=kt·du_tang + MC implicito | 2026-08-30 | **code**: 3 fixes verificados contra .dbs del Professional |
+| Commit | Date | Status |
+|--------|------|--------|
+| `260e12e` feat(interface): Professional output records + fix F_t=kt·du_tang + implicit MC | 2026-08-30 | **code**: 3 fixes verified against Professional .dbs |
 
-**Hallazgo de convergencia** (deducido de los .dbs del Professional con dump python):
-1. **F_t = kt·du_tang** (NO kt·2·du_tang). El manual 6.631: stress,shear = kt·gamma = 2·kt·strain,shear donde strain,shear = du_tang/2 → stress = kt·du_tang. Nuestro factor 2 desde Carril A Fase 1 DUPLICABA la rigidez tangencial (interface14: kt=5e3, du=1 → Professional τ=5e3, nosotros 1e4).
-2. **Return mapping MC implícito con dilatancia**: dgamma = (|trial|−max_fric)/(kt + kn·tanφ·tanψ); f_t = trial − kt·dgamma; dilatancia CIERRA (strain_eff += −dgamma·tanψ, compresión positiva). Validado EXACTO con interface15: dgamma=0.8537, f_t=731.63, σn=−1730.48 (τ/σn = tan(0.4) = 0.42279 EXACTO).
-3. **Records de salida** (antes registrados pero NUNCA escritos): `element_interface_intpnt_stress`/`_intpnt_strain` (n_intpnt = nnol/2 IPs: bar2=1, quad4=2, quad6=3, prism6=3, hex8=4; valores del PASO actual: strain,normal=du_norm, strain,shear=du_tang/2, stress,normal=kn·strain_eff, stress,shear=F_t−F_old), `_stress_average`/`_strain_average` (promedio), `_intpnt_materi_tension_status` (−opened/−closed, enums OPENED/CLOSED nuevos). Pre-alocación en top.cc (db_allocate NO puede correr en el bucle paralelo) + data_length/fixed_length en database.cc.
+**Convergence finding** (deduced from Professional .dbs with a python dump):
+1. **F_t = kt·du_tang** (NOT kt·2·du_tang). Manual 6.631: stress,shear = kt·gamma = 2·kt·strain,shear where strain,shear = du_tang/2 → stress = kt·du_tang. Our factor 2 since Lane A Phase 1 DOUBLED the tangential stiffness (interface14: kt=5e3, du=1 → Professional τ=5e3, ours 1e4).
+2. **Implicit MC return mapping with dilatancy**: dgamma = (|trial|−max_fric)/(kt + kn·tanφ·tanψ); f_t = trial − kt·dgamma; dilatancy CLOSES (strain_eff += −dgamma·tanψ, compression positive). Validated EXACTLY with interface15: dgamma=0.8537, f_t=731.63, σn=−1730.48 (τ/σn = tan(0.4) = 0.42279 EXACT).
+3. **Output records** (previously registered but NEVER written): `element_interface_intpnt_stress`/`_intpnt_strain` (n_intpnt = nnol/2 IPs: bar2=1, quad4=2, quad6=3, prism6=3, hex8=4; values of the CURRENT STEP: strain,normal=du_norm, strain,shear=du_tang/2, stress,normal=kn·strain_eff, stress,shear=F_t−F_old), `_stress_average`/`_strain_average` (average), `_intpnt_materi_tension_status` (−opened/−closed, new OPENED/CLOSED enums). Pre-allocation in top.cc (db_allocate CANNOT run in the parallel loop) + data_length/fixed_length in database.cc.
 
-**GOTCHAS nuevos** (manual-developer):
-- `fixed_length[MDAT]` default = **1** (database.cc:61) — records de longitud variable necesitan `fixed_length[rec]=0` o el PUT falla "Length too small".
-- `db_allocate` NO puede alocar DENTRO del bucle paralelo de elementos — pre-alocar en top.cc con el patrón `ELEMENT_INTERFACE_STRAIN_NORMAL`.
-- Los records de salida se escriben en VERSION_NORMAL Y VERSION_NEW (el chequeo de target y print_database leen NORMAL).
-- El .dbs del Professional se puede volcar con python (buscar el nombre del record + slice) para deducir la semántica EXACTA.
+**NEW GOTCHAS** (manual-developer):
+- `fixed_length[MDAT]` default = **1** (database.cc:61) — variable-length records need `fixed_length[rec]=0` or the PUT fails "Length too small".
+- `db_allocate` CANNOT allocate INSIDE the element parallel loop — pre-allocate in top.cc with the `ELEMENT_INTERFACE_STRAIN_NORMAL` pattern.
+- Output records are written in VERSION_NORMAL AND VERSION_NEW (the target check and print_database read NORMAL).
+- The Professional .dbs can be dumped with python (find the record name + slice) to deduce the EXACT semantics.
 
-**Verificación**: suite 16/16 OK; corpus Professional 77→81 PASS (21.2%→22.3%): interface14 rc=0 y interface15 rc=0 con targets EXACTOS (MC + elástico tangencial).
+**Verification**: own suite 16/16 OK; Professional corpus 77→81 PASS (21.2%→22.3%): interface14 rc=0 and interface15 rc=0 with EXACT targets (MC + tangential elastic).
 
-**Gap documentado**: interface1/8 (y otros con `solver -matrix_pardiso` + nodos coincidentes espesor-0) no convergen con el Bi-CG del GNU — requieren solver directo (PARDISO/SuperLU). El GNU 2014 tiene so_suplu.c sin compilar. Este es el siguiente bloqueo grande para la familia interface_*.
-- [x] `control_zip` — implementada (F5 W1 U2, 2026-11-02)
+**Documented gap**: interface1/8 (and others with `solver -matrix_pardiso` + coincident thickness-0 nodes) do not converge with GNU Bi-CG — they require a direct solver (PARDISO/SuperLU). GNU 2014 has an uncompiled so_suplu.c. This is the next big blocker for the interface_* family.
+- [x] `control_zip` — implemented (F5 W1 U2, 2026-11-02)
 
-### Refactor por-pares Lobatto + fix fallback pardiso (bf74f28, 40d640d)
+### Lobatto per-pair refactor + pardiso fallback fix (bf74f28, 40d640d)
 
-**Hallazgo clave**: el ensamblaje de interfaz del Professional es POR PUNTO DE INTEGRACIÓN: cada par de nodos enfrentados (i, i+ns1) es un resorte independiente con su propio desplazamiento relativo y peso Lobatto (quad6: 1/6,4/6,1/6; quad4: 1/2,1/2; bar2: 1; prism6: 1/6,4/6,1/6; hex8: 1/12,5/12,5/12,1/12). El viejo modelo (media del lado, todos-contra-todos) producía una matriz de RANGO 1 por lado → SINGULAR para ns1>1 (interface1 no convergía ni con Bi-CG ni con band). Los pesos se deducen de las cargas nodales del Professional (interface1: −1,−4,−1 = (1/6,4/6,1/6)·(−6)).
+**Key finding**: Professional interface assembly is PER INTEGRATION POINT: each pair of facing nodes (i, i+ns1) is an independent spring with its own relative displacement and Lobatto weight (quad6: 1/6,4/6,1/6; quad4: 1/2,1/2; bar2: 1; prism6: 1/6,4/6,1/6; hex8: 1/12,5/12,5/12,1/12). The old model (side average, all-against-all) produced a RANK-1 matrix per side → SINGULAR for ns1>1 (interface1 did not converge even with Bi-CG or band). The weights are deduced from Professional nodal loads (interface1: −1,−4,−1 = (1/6,4/6,1/6)·(−6)).
 
-**Fix fallback -matrix_pardiso**: en so.cc `bicg_solver=1` SOLO se activa con `task==-MATRIX_ITERATIVE_BICG`; `-matrix_pardiso` sin fallback explícito dejaba NINGÚN solver → solución 0 silenciosa. Añadido `bicg_solver=1` al branch pardiso. Con la matriz por-pares, el Bi-CG CONVERGE (interface1: node_dof 4/5/6 = −6e-10 EXACTO vs Professional).
+**Fix fallback -matrix_pardiso**: in so.cc `bicg_solver=1` ONLY activates with `task==-MATRIX_ITERATIVE_BICG`; `-matrix_pardiso` without an explicit fallback left NO solver → silent 0 solution. Added `bicg_solver=1` to the pardiso branch. With the per-pair matrix, Bi-CG CONVERGES (interface1: node_dof 4/5/6 = −6e-10 EXACT vs Professional).
 
-**GOTCHA**: el refactor por-pares eliminó accidentalmente la lectura de `group_interface_materi_plasti_mohr_coul_direct` (mc_active/phi/c/phi_flow) — restaurada en 40d640d. interface15 vuelve a rc=0 EXACTO (dgamma=0.8537, f_t=731.63, σn=−1730.48).
+**GOTCHA**: the per-pair refactor accidentally removed the reading of `group_interface_materi_plasti_mohr_coul_direct` (mc_active/phi/c/phi_flow) — restored in 40d640d. interface15 returns to rc=0 EXACT (dgamma=0.8537, f_t=731.63, σn=−1730.48).
 
-**Estado familia interfaz**: interface1/7/14/15 rc=0 (elástico carga, gap+reset, MC con dilatancia implícita). Pendientes: interface2 (gap multi-paso: el strain record refleja el cierre del gap, no el incremental), interface8 (signo de orientación del elemento degenerado quad4 5 6 3 4), interface9 (tangencial), interface13 (el propio Professional escribe 0.671 en el .dbs pero su target espera 1.118 — bug del test del corpus), interface12/patch (3D).
+**Interface family status**: interface1/7/14/15 rc=0 (elastic load, gap+reset, MC with implicit dilatancy). Pending: interface2 (multi-step gap: the strain record reflects gap closure, not incremental), interface8 (orientation sign of the degenerate quad4 5 6 3 4 element), interface9 (tangential), interface13 (Professional itself writes 0.671 in the .dbs but its target expects 1.118 — corpus test bug), interface12/patch (3D).
 
-**GOTCHA del LAPACK band solver del GNU**: con el truss no llena la matriz (node_lhside 0) — no confiar en él para elementos que usan solo NODE_LHSIDE; el Bi-CG es el camino.
+**GNU LAPACK band solver GOTCHA**: with truss it does not fill the matrix (node_lhside 0) — do not trust it for elements using only NODE_LHSIDE; Bi-CG is the way.
 
-### Cierre familia 2D de interfaz (4b6548a) — 8 tests rc=0
+### Close of the 2D interface family (4b6548a) — 8 tests rc=0
 
-**Tests que pasan**: interface1 (elástico carga), interface7 (2 pasos + reset), interface8 (orientación degenerada), interface9 (axisimétrico), interface12 (damping), interface14 (elástico tangencial), interface15 (MC con dilatancia), interface_patch (fricción multi-paso).
+**Passing tests**: interface1 (elastic load), interface7 (2 steps + reset), interface8 (degenerate orientation), interface9 (axisymmetric), interface12 (damping), interface14 (tangential elastic), interface15 (MC with dilatancy), interface_patch (multi-step friction).
 
-**Fixes nuevos** (verificados contra .dbs Professional):
-1. **Orientación 2D por numeración**: normal = (−t.y, t.x) pero si el primer nodo del lado 2 tiene número MENOR que el lado 1, se invierte (interface8: quad4 5 6 3 4 → normal (0,−1); interface1: 1 2 3 | 4 5 6 → (0,1)). La numeración relativa codifica el orden de los lados de la conversión.
-2. **Axisimétrico**: la interfaz anillo lleva el peso 2πr (interface9: τ = −0.159 EXACTO).
-3. **Damping** (`group_interface_damping`): d·(v2−v1) en RHS + d en la matriz SIN dtime (interface12: 3 nodos −0.5 EXACTO). data_length 2→1.
-4. **MC con trial elástico acumulado** (SUPERADO 2026-10-11, F4 T6d C52: el history vuelve a guardar la fuerza recortada; ver registro de verificación): el history guardaba kt·gamma_total (crece aunque plastifique); f_t = clamp(trial); RHS = f_t − clamp(f_old). Sin esto la fricción multi-paso estancaba (−5.55 vs −10).
-5. **Record**: sin MC → kt·du_paso (incremental); con MC → f_t total clampado.
-6. **Pesos 3D uniformes** 1/ns1 (el quad4 convertido a hex8 reparte la tracción de cara uniforme; Lobatto 1D daría 4× menos — interface_quad4_hex8: −0.2475 vs −1.0).
+**New fixes** (verified against Professional .dbs):
+1. **2D orientation by numbering**: normal = (−t.y, t.x) but if the first node of side 2 has a LOWER number than side 1, it is inverted (interface8: quad4 5 6 3 4 → normal (0,−1); interface1: 1 2 3 | 4 5 6 → (0,1)). Relative numbering encodes the order of the conversion sides.
+2. **Axisymmetric**: the ring interface carries the 2πr weight (interface9: τ = −0.159 EXACT).
+3. **Damping** (`group_interface_damping`): d·(v2−v1) in RHS + d in the matrix WITHOUT dtime (interface12: 3 nodes −0.5 EXACT). data_length 2→1.
+4. **MC with accumulated elastic trial** (SUPERSEDED 2026-10-11, F4 T6d C52: the history again stores the clipped force; see verification log): the history stored kt·gamma_total (grows even if it plasticizes); f_t = clamp(trial); RHS = f_t − clamp(f_old). Without this, multi-step friction stalled (−5.55 vs −10).
+5. **Record**: without MC → kt·du_paso (incremental); with MC → clamped total f_t.
+6. **Uniform 3D weights** 1/ns1 (the converted quad4 to hex8 distributes the uniform face traction; Lobatto 1D would give 4× less — interface_quad4_hex8: −0.2475 vs −1.0).
 
-**Pendiente documentado**: los 3D con kn>>E (interface_quad4_hex8, interface_bar2_hex8, interface_bar2_quad4, interface_quad4_hex8_many) necesitan solver directo real. El band dgbsv resuelve el hex8 3D pero rompe 2D (truss/interface1/8 → 0 silencioso); el Bi-CG no converge con ratio 1e10. SuperLU = proyecto aparte (so_suplu.c existe en el GNU 2014).
+**Documented pending**: the 3D cases with kn>>E (interface_quad4_hex8, interface_bar2_hex8, interface_bar2_quad4, interface_quad4_hex8_many) need a real direct solver. Band dgbsv solves 3D hex8 but breaks 2D (truss/interface1/8 → silent 0); Bi-CG does not converge with ratio 1e10. SuperLU = separate project (so_suplu.c exists in GNU 2014).
 
-### Solver directo: retry LU (band dgbsv) tras fallo Bi-CG (5b7bb8b)
+### Direct solver: LU retry (band dgbsv) after Bi-CG failure (5b7bb8b)
 
-**Solución al bloqueo 3D**: `-matrix_pardiso` usa Bi-CG por defecto; cuando el Bi-CG no converge (interfaces 3D con kn>>E, ratio 1e10 — interface_quad4_hex8 con kn=1e10 vs E=1), el solver reintenta con el LAPACK band LU (dgbsv) directo. El band maneja la casi-singularidad con pivoteo (el denso dgesv la rechaza).
+**Solution to the 3D blocker**: `-matrix_pardiso` uses Bi-CG by default; when Bi-CG does not converge (3D interfaces with kn>>E, ratio 1e10 — interface_quad4_hex8 with kn=1e10 vs E=1), the solver retries with direct LAPACK band LU (dgbsv). Band handles near-singularity with pivoting (dense dgesv rejects it).
 
-**Fixes necesarios**:
-1. `so_bicg.cc`: los 3 fallos (no convergencia, breakdown CG/BiCG) retornan `succesful=0` (antes `exit_tn_on_error`) para permitir el retry.
-2. `so.cc`: `mat` (band) y `mat_dense` (dgesv) se alocan y llenan SIEMPRE (también en el camino bicg).
-3. `band` se calcula también en el renumbering bicg (antes solo en el else no-bicg).
-4. **FIX fill dofs**: `band_solver` añadido a la condición de copia `solve_b` → `node_dof_new` — el band NUNCA llenaba los dofs → solución 0 silenciosa. ESTE era el bug de "band da 0" (truss/interfaces 2D con band).
-5. El retry restaura `solve_b` desde `solve_b_temp` (el Bi-CG lo sobrescribe).
+**Necessary fixes**:
+1. `so_bicg.cc`: the 3 failures (non-convergence, CG/BiCG breakdown) return `succesful=0` (previously `exit_tn_on_error`) to allow the retry.
+2. `so.cc`: `mat` (band) and `mat_dense` (dgesv) are allocated and filled ALWAYS (also in the bicg path).
+3. `band` is also computed in the bicg renumbering (previously only in the non-bicg else).
+4. **FIX fill dofs**: `band_solver` added to the copy condition `solve_b` → `node_dof_new` — band NEVER filled dofs → silent 0 solution. THIS was the "band da 0" bug (truss/2D interfaces with band).
+5. The retry restores `solve_b` from `solve_b_temp` (Bi-CG overwrites it).
 
-**Resultado**: corpus 81→87 PASS. interface_quad4_hex8 rc=0 (el 3D de interfaz con kn=1e10 que el Bi-CG no podía). Suite propia 16/16 intacta.
+**Result**: corpus 81→87 PASS. interface_quad4_hex8 rc=0 (the 3D interface with kn=1e10 that Bi-CG could not solve). Own suite 16/16 intact.
 
-**Pendientes**: interface_bar2_hex8/bar2_quad4/many (bug de extrusión bar2→quad4→hex8, separado del solver), interface2 (gap multi-paso), interface13 (bug del propio test del corpus).
+**Pending**: interface_bar2_hex8/bar2_quad4/many (bar2→quad4→hex8 extrusion bug, separate from the solver), interface2 (multi-step gap), interface13 (corpus test's own bug).
 
-### Extrusión bar2→quad4 + fixes convert/reconexión (d7b2dfd) — corpus 90
+### bar2→quad4 extrusion + convert/reconnection fixes (d7b2dfd) — corpus 90
 
-**Desbloquea la familia 3D de interfaz** (bar2_quad4, quad4_hex8_many, y +1 del corpus):
-1. **mesh_extrude**: bar2 → quad4 (antes solo tria3/quad4).
-2. **interface_convert bar2 3D**: la normal = ẑ×tangent (antes leía el[3] inexistente → índice basura).
-3. **Fix reconexión**: solo los vecinos del lado +normal (centroide en dirección de la normal) se reconectan con los nodos nuevos; el lado −normal conserva los originales (antes corrompía el sólido del mismo lado: elem 1 = 1 2 3 4 → 1 2 7 8).
-4. **control_mesh_convert/extrude** se buscan en TODO el rango de controles (antes solo icontrol actual — nunca coincidía con control 20 + timestep 30).
-5. **convert/extrude solo en el primer step** (task==YES) — re-ejecutarlos duplicaba la malla.
-6. **extrude se mueve ANTES de data()/merge()** — data veía los quad4 3D sin extruir y fallaba.
-7. **mesh_has_changed del convert**: condicional a que NO haya extrude (el extrude lo llama al final; sin extrude el convert debe reconstruir conexiones).
+**Unblocks the 3D interface family** (bar2_quad4, quad4_hex8_many, and +1 from the corpus):
+1. **mesh_extrude**: bar2 → quad4 (previously only tria3/quad4).
+2. **interface_convert bar2 3D**: normal = ẑ×tangent (previously read nonexistent el[3] → garbage index).
+3. **Reconnection fix**: only neighbors on the +normal side (centroid in the normal direction) are reconnected to the new nodes; the −normal side keeps the originals (previously corrupted the solid on the same side: elem 1 = 1 2 3 4 → 1 2 7 8).
+4. **control_mesh_convert/extrude** are searched across the ENTIRE controls range (previously only the current icontrol — never matched control 20 + timestep 30).
+5. **convert/extrude only on the first step** (task==YES) — re-running them duplicated the mesh.
+6. **extrude is moved BEFORE data()/merge()** — data saw the unextruded 3D quad4 and failed.
+7. **mesh_has_changed of convert**: conditional on there being NO extrude (extrude calls it at the end; without extrude convert must rebuild connections).
 
-**Resultado**: corpus 87→90 PASS. Suite 16/16. Tests de interfaz pasando: 1, 7, 8, 9, 12, 14, 15, patch, quad4_hex8, bar2_quad4, quad4_hex8_many (11). Queda interface_bar2_hex8 (la interfaz hex8 extruida conecta en z en vez de y — conectividad fina).
+**Result**: corpus 87→90 PASS. Suite 16/16. Passing interface tests: 1, 7, 8, 9, 12, 14, 15, patch, quad4_hex8, bar2_quad4, quad4_hex8_many (11). Remaining interface_bar2_hex8 (the extruded hex8 interface connects in z instead of y — fine connectivity).
 
-### Orden extrude→convert — interface_bar2_hex8 rc=0 (b9dec4f) — corpus 91
+### extrude→convert order — interface_bar2_hex8 rc=0 (b9dec4f) — corpus 91
 
-**El último caso fino de la familia 3D**: el bar2 de interfaz 3D debe EXTRUIRSE primero (bar2 → quad4 en el plano XZ) y LUEGO convertirse a hex8 (quad4 → hex8 con el lado 2 en +y). El orden inverso (convert → extrude) producía un hex8 de interfaz con la normal en Z — el push en Y nunca se transmitía (sigyy=0).
+**The last fine case of the 3D family**: the 3D interface bar2 must EXTRUDE first (bar2 → quad4 in the XZ plane) and THEN convert to hex8 (quad4 → hex8 with side 2 in +y). The reverse order (convert → extrude) produced an interface hex8 with normal in Z — the push in Y was never transmitted (sigyy=0).
 
-**Fixes**: (1) top.cc: extrude() ANTES de interface_convert(); (2) interface.cc: mesh_has_changed SIEMPRE tras el convert (los sólidos ya son hex8 cuando el convert corre).
+**Fixes**: (1) top.cc: extrude() BEFORE interface_convert(); (2) interface.cc: mesh_has_changed ALWAYS after convert (the solids are already hex8 when convert runs).
 
-**Familia interfaz: 12/14 tests rc=0** (1, 7, 8, 9, 12, 14, 15, patch, quad4_hex8, bar2_hex8, bar2_quad4, quad4_hex8_many). Solo quedan interface2 (gap multi-paso) e interface13 (bug del propio test del corpus: el Professional escribe 0.671 pero su target pide 1.118).
+**Interface family: 12/14 tests rc=0** (1, 7, 8, 9, 12, 14, 15, patch, quad4_hex8, bar2_hex8, bar2_quad4, quad4_hex8_many). Only interface2 (multi-step gap) and interface13 (corpus test's own bug: Professional writes 0.671 but its target asks for 1.118) remain.
 
-**Corpus: 90 → 91 PASS** (de 363). Suite 16/16.
+**Corpus: 90 → 91 PASS** (of 363). Own suite 16/16.
 
-### contact_spring2 + familia conspr/genera2 — corpus 99
+### contact_spring2 + conspr/genera2 family — corpus 99
 
-**Cierre de la familia contact_spring del corpus** (conspr1-7 + genera2, 8 tests):
+**Closure of the corpus contact_spring family** (conspr1-7 + genera2, 8 tests):
 1. **Aliases**: `contact_spring`/`contact_spring2` → CONTACTSPRING; `group_contact_spring_*` → `group_contactspring_*` (stiffness, memory, direction, direction_automatic, damping).
-2. **`group_contact_spring_direction_automatic`** + `control_mesh_generate_contact_spring_element_group` + `control_mesh_generate_contact_spring*`: registrados como records.
-3. **OPTIONS_CONVECTION -no**: la restricción aplica SOLO a nnol==1 (spring de nodo sobre sólido); contact_spring2 (nnol==2, spring ENTRE nodos) no la necesita.
-4. **memory -total_linear** aceptado (antes db_error).
-5. **generate_contactspring_element_group** implementado: crea springs entre nodos coincidentes de dos elementos/grupos dados; dirección automática por centroides.
-6. **FIX crítico de dirección automática**: la dirección se calcula SIEMPRE de los centroides de los elementos de los nodos (cen1−cen0, con filtro que excluye los springs — su centroide es degenerado). La resta de coords de los nodos del spring degenera en la 2ª iteración del solver: coord ya deformado da (0,1e-6) que normaliza a (0,1) — signo EQUIVOCADO. Con centroides: nodo5 (bloque sup, y=1.5) − nodo3 (bloque inf, y=0.5) = (0,−1) → force = +1.0 correcto. conspr7: la carga total 2 (nodos 7,8 con −vely) se reparte 1 por spring.
+2. **`group_contact_spring_direction_automatic`** + `control_mesh_generate_contact_spring_element_group` + `control_mesh_generate_contact_spring*`: registered as records.
+3. **OPTIONS_CONVECTION -no**: the restriction applies ONLY to nnol==1 (node-on-solid spring); contact_spring2 (nnol==2, spring BETWEEN nodes) does not need it.
+4. **memory -total_linear** accepted (previously db_error).
+5. **generate_contactspring_element_group** implemented: creates springs between coincident nodes of two given elements/groups; automatic direction by centroids.
+6. **CRITICAL automatic direction FIX**: the direction is ALWAYS computed from the element centroids of the nodes (cen1−cen0, with a filter that excludes the springs — their centroid is degenerate). Subtracting the spring node coords degenerates on solver iteration 2, the already-deformed coord gives (0,1e-6) which normalizes to (0,1) — WRONG sign. With centroids: node5 (upper block, y=1.5) − node3 (lower block, y=0.5) = (0,−1) → force = +1.0 correct. conspr7: total load 2 (nodes 7,8 with −vely) is split 1 per spring.
 
-**Resultado**: conspr1-7 y genera2 → rc=0. **Corpus: 91 → 99 PASS** (de 363). Suite 16/16. Desglose actual del corpus: 99 PASS / 224 RUNFAIL / 40 PARSE.
+**Result**: conspr1-7 and genera2 → rc=0. **Corpus: 91 → 99 PASS** (of 363). Suite 16/16. Current corpus breakdown: 99 PASS / 224 RUNFAIL / 40 PARSE.
 
-**Pendientes del corpus**: interface2 (gap multi-paso), interface13 (bug del propio test), y los parse-errors de mayor frecuencia: `-nory_sig`/`-norx_sig` (6), `-quad8`/`-hex20` (5), `mesh_gid_point_coord`/`mesh_gid_circle_coord` (5). (`-updated_area` se corrigió en 2026-09-02: el valor YA se acepta; los 3 tests etiquetados quedan bloqueados por la familia `incremental_driver`, no por el valor).
+**Corpus pending**: interface2 (multi-step gap), interface13 (the test's own bug), and the most frequent parse errors: `-nory_sig`/`-norx_sig` (6), `-quad8`/`-hex20` (5), `mesh_gid_point_coord`/`mesh_gid_circle_coord` (5). (`-updated_area` was corrected on 2026-09-02: the value IS ALREADY accepted; the 3 labeled tests remain blocked by the `incremental_driver` family, not by the value).
 
 ### Aliases `geometry_factor` + `processors` — corpus 121 (2026-09-01) — `feat(alias): geometry_factor -> GEOMETRY_BOUNDA_FACTOR, processors -> OPTIONS_PROCESSORS` (`9d22f6c`)
 
-Dos aliases triviales en la cadena de traducción de `db_number()`
+Two trivial aliases in the `db_number()` translation chain
 (database.cc):
 
-1. **`geometry_factor`** (manual Professional 6.527) → `GEOMETRY_BOUNDA_FACTOR`:
-   el GNU ya leía el record con la MISMA semántica (interpolación lineal
-   2 valores / parabólica 3 valores en `geometry()`, mismo índice que la
-   entidad geométrica). El ejemplo del manual (línea 0..1 con factores
-   1/4: nodo x=0.2 → 20·1.6, x=0.4 → 20·2.2) coincide EXACTAMENTE con la
-   interpolación de geometry.cc. Desbloquea matrix2/temp2/matrix4
-   (rc=0). Verificado contra el binario Professional 25-10-2023
-   (matrix2: post_point_dof GNU 2.4999998123 vs Professional
+1. **`geometry_factor`** (Professional manual 6.527) → `GEOMETRY_BOUNDA_FACTOR`:
+   GNU already read the record with the SAME semantics (linear interpolation
+   2 values / parabolic 3 values in `geometry()`, same index as the
+   geometric entity). The manual example (line 0..1 with factors
+   1/4: node x=0.2 → 20·1.6, x=0.4 → 20·2.2) matches EXACTLY the
+   interpolation of geometry.cc. Unblocks matrix2/temp2/matrix4
+   (rc=0). Verified against the Professional binary 25-10-2023
+   (matrix2: GNU post_point_dof 2.4999998123 vs Professional
    2.500000000000e+00).
-2. **`processors`** → `OPTIONS_PROCESSORS`: el GNU ya lo consumía en
-   elem.cc (buffers por-thread de element_loop) y area.cc (warning de
-   acumulación single-thread). Match EXACTO (strcmp) para no traducir
+2. **`processors`** → `OPTIONS_PROCESSORS`: GNU already consumed it in
+   elem.cc (per-thread buffers of element_loop) and area.cc (warning of
+   single-thread accumulation). EXACT match (strcmp) so as not to translate
    `processors_used`/`processors_maximum`/`processors_partition`.
-   mpc4/interface11 parsean ahora, pero siguen RUNFAIL por sus blockers
+   mpc4/interface11 now parse, but remain RUNFAIL because of their blockers
    (`mpc_linear_quadratic`, `mesh_interface_triangle_coordinate`);
-   validation_14_mesh por `bounda_time_until_data` + `processors_used`
-   (record de salida aparte).
+   validation_14_mesh due to `bounda_time_until_data` + `processors_used`
+   (separate output record).
 
-**Resultado**: **Corpus: 118 → 121 PASS** (220 RUNFAIL / 22 PARSE, de
-363). Suite propia 16/16. delete3 sigue RUNFAIL (sigyy 0 vs 0.6: el
-`control_mesh_delete_geometry_factor` parsea pero NO se aplica — feature
-de clase CONTROL aparte, PENDIENTE).
+**Result**: **Corpus: 118 → 121 PASS** (220 RUNFAIL / 22 PARSE, of
+363). Own suite 16/16. delete3 remains RUNFAIL (sigyy 0 vs 0.6: the
+`control_mesh_delete_geometry_factor` parses but is NOT applied — a separate
+CONTROL-class feature, PENDING).
 
 ### Batch hypo/mohr/kapsh/reset — corpus 112 (2026-09-01) — `feat(hypo): hyhis0..7 + kappa_shear + direct_hardening_softening + resets multi-dof` (`22801c3`)
 
-**Cierre del batch iniciado en la sesión anterior** (16 archivos sin commitear, prints DBG eliminados, diagnóstico cerrado):
+**Closure of the batch started in the previous session** (16 files uncommitted, DBG prints removed, diagnosis closed):
 
-1. **`materi_plasti_hypo_history` (4.23)**: 8 variables hyhis0..hyhis7, dof hisv compartido, basenames hyhis; checks de los grupos hypo aceptan el nombre (check_unknown_atleastone).
-2. **`materi_plasti_kappa_shear` (4.25)**: dof `kapsh` = int sqrt(0.5·dev(epp):dev(epp)); hardening de la familia hardening_softening (plasti_rule); RHS en materi.cc.
-3. **`group_materi_plasti_mohr_coul_direct_hardening_softening`**: variante DIRECT con ángulos EN GRADOS (PIRAD/180 en plasti_rule); dam_building la usa.
-4. **`control_timestep_iterations_automatic` → 3 valores** (ratio minimal maximum, 6.386); [2]=maximum; slope_classical_numerical ya avanza.
-5. **`group_materi_plasti_hypo_intergranularstrain` → 6 params** (R m_R m_T beta_r chi theta, 6.715) + alias del nombre Professional `_hypo_strain_intergranular`.
-6. **`control_reset_dof`**: (a) scoping por índice (icontrol==ireset — verificado contra el Professional: RECHAZA un reset en el índice del timestep, "Error detected for data item : control_reset_dof, record : 20"); (b) FIX multi-dof: todos los dofs listados reciben el valor (antes solo reset_dof[0] — bug latente que rompía el reset de 17 dofs de dam_building).
-7. **`area_element_group_sequence` sin selectores** (6.9): los elementos del grupo anterior (i−1) pasan al grupo i en tiempo i; dam_building la usa.
-8. **Alias `mesh` → OPTIONS_MESH** (el placeholder MESH muerto rompía el parse de `mesh -fixed_in_space`).
-9. **`memory==-UPDATED_LINEAR`**: ramas en materi.cc / set_deften_etc / stress.cc; el check de materia_displacement solo aplica con el record EXPLÍCITO (hipo12/13 corren sin group_materi_memory).
-10. **Rama masin (hypoplas.cc)**: e = hyhis0, s = hyhis4 (layout Professional); delta intergranular desde el dof epi; gates `control_materi_plasti_hypo_masin(_clay)_ocr_apply` por ICONTROL (default -YES; data_required GROUP_TYPE eliminado).
-11. **Aliases nuevos**: `nonlocal` → OPTIONS_NONLOCAL (6.897), `nonlocal_name` (6.898), `group_materi_plasti_visco_exponential_value` (singular), `control_mesh_refine_locally_dof` (6.222).
+1. **`materi_plasti_hypo_history` (4.23)**: 8 variables hyhis0..hyhis7, shared hisv dof, hyhis basenames; checks of the hypo groups accept the name (check_unknown_atleastone).
+2. **`materi_plasti_kappa_shear` (4.25)**: `kapsh` dof = int sqrt(0.5·dev(epp):dev(epp)); hardening of the hardening_softening family (plasti_rule); RHS in materi.cc.
+3. **`group_materi_plasti_mohr_coul_direct_hardening_softening`**: DIRECT variant with angles IN DEGREES (PIRAD/180 in plasti_rule); dam_building uses it.
+4. **`control_timestep_iterations_automatic` → 3 values** (ratio minimal maximum, 6.386); [2]=maximum; slope_classical_numerical now advances.
+5. **`group_materi_plasti_hypo_intergranularstrain` → 6 params** (R m_R m_T beta_r chi theta, 6.715) + alias of the Professional name `_hypo_strain_intergranular`.
+6. **`control_reset_dof`**: (a) scoping by index (icontrol==ireset — verified against Professional: it REJECTS a reset at the timestep index, "Error detected for data item : control_reset_dof, record : 20"); (b) multi-dof FIX: all listed dofs receive the value (previously only reset_dof[0] — latent bug that broke the reset of 17 dofs in dam_building).
+7. **`area_element_group_sequence` without selectors** (6.9): elements of the previous group (i−1) move to group i at time i; dam_building uses it.
+8. **Alias `mesh` → OPTIONS_MESH** (the dead MESH placeholder broke the parse of `mesh -fixed_in_space`).
+9. **`memory==-UPDATED_LINEAR`**: branches in materi.cc / set_deften_etc / stress.cc; the materi_displacement check only applies with the EXPLICIT record (hipo12/13 run without group_materi_memory).
+10. **masin branch (hypoplas.cc)**: e = hyhis0, s = hyhis4 (Professional layout); intergranular delta from the epi dof; gates `control_materi_plasti_hypo_masin(_clay)_ocr_apply` by ICONTROL (default -YES; data_required GROUP_TYPE removed).
+11. **New aliases**: `nonlocal` → OPTIONS_NONLOCAL (6.897), `nonlocal_name` (6.898), `group_materi_plasti_visco_exponential_value` (singular), `control_mesh_refine_locally_dof` (6.222).
 
-**Corpus: 99 → 112 PASS** (de 363; 229 RUNFAIL / 22 PARSE). Suite 16/16. La subida neta viene del fix multi-dof de control_reset_dof (+15 tests) menos la caída de hypo1/hypo3 (−3, kernel, ver abajo).
+**Corpus: 99 → 112 PASS** (of 363; 229 RUNFAIL / 22 PARSE). Suite 16/16. The net increase comes from the multi-dof fix of control_reset_dof (+15 tests) minus the drop of hypo1/hypo3 (−3, kernel, see below).
 
-**Fixes de bugs reales encontrados**:
-- `control_reset_dof` multi-dof: solo el PRIMER dof del record recibía el valor (latente desde b6eaee4). El Professional resetea todos los listados (verificado en sus .dbs: sigxx/sigyy/sigzz evolucionan desde −100).
-- `control_materi_gate_off` (general.cc): el chequeo `db_active_index(item, 0)` fallaba para records en índices ≠ 0 → ahora `db_max_index` (los gates por ICONTROL funcionan para cualquier índice).
-- Check de UPDATED: el rechazo de materi_displacement solo aplica con el record explícito.
+**Real bug fixes found**:
+- `control_reset_dof` multi-dof: only the FIRST dof of the record received the value (latent since b6eaee4). Professional resets all listed ones (verified in its .dbs: sigxx/sigyy/sigzz evolve from −100).
+- `control_materi_gate_off` (general.cc): the check `db_active_index(item, 0)` failed for records at indices ≠ 0 → now `db_max_index` (ICONTROL gates work for any index).
+- UPDATED check: the rejection of materi_displacement only applies with the explicit record.
 
-**Tests objetivo — estado final**:
-- hypo2, hypo4: **rc=0** (targets del Professional).
-- hypo1 (−862.766 vs −862.92, 0.019%): kernel wolfersdorff (hypo.c) — la corrección del reset reveló la desviación (antes el bug reset_dof[0] la compensaba por coincidencia de tolerancia).
-- hypo3 (−0.104 vs −0.1618): kernel wolfersdorff con estado inicial anisótropo — desviación 36%, calibración pendiente.
-- hypo7/8/9 (−224/−216/−224 vs −231.8/−230.6/−231.8, 3-6%): kernel masin (masin.c) — mejoran desde −2064/−31.87/−2064.
-- hypo12/13: corren (fix del gate OCR + layout hyhis) pero el kernel masin visco desborda la razón de vacíos (1.19e17) — calibración pendiente.
-- hypo6/11: PENDIENTE (modelos Niemunis visco no implementados en el kernel GNU).
-- hypo10/triaxial/direct_shear: PENDIENTE (extensión ISA + incremental_driver no implementados). 2026-11-30: ISA implementada en cálculos FE (hypo10, K14); el incremental_driver sigue sin hipoplasticidad.
-- dam_building: corre pero necesita ~10 min (corpus 45 s) — los features (kapsh, direct_hardening_softening, sequence sin selectores, timestep 3 valores, reset 17 dofs) se ejercitan. 2026-12-17 (C202): termina; `sigyy` del nodo 1971 = -101.018, igual que el Professional 02-08-2026; ambos fallan el target -177 +/- 30 del ejemplo (target obsoleto).
-- slope_classical_numerical: corre hasta t=2; el target de colapso 1.275 no se cumple (física de la reducción phi-c pendiente).
-- slope_nonlocal_refine: parsea (nonlocal/nonlocal_name/visco_exponential_value/refine_locally_dof); el run choca con el bug legacy del buffer NONLOCAL_ITEM_SIZE de nonloc.cc (PENDIENTE).
-- mohr_coul_direct1-8: RUNFAIL pre-existente (ley directa, eptxx 1/5 del target — no relacionado con el batch).
-- mesh_gid_1-8: RUNFAIL (requieren el programa GID).
+**Target tests — final status**:
+- hypo2, hypo4: **rc=0** (Professional targets).
+- hypo1 (−862.766 vs −862.92, 0.019%): wolfersdorff kernel (hypo.c) — the reset correction revealed the deviation (before, the bug reset_dof[0] compensated it by tolerance coincidence).
+- hypo3 (−0.104 vs −0.1618): wolfersdorff kernel with anisotropic initial state — 36% deviation, calibration pending.
+- hypo7/8/9 (−224/−216/−224 vs −231.8/−230.6/−231.8, 3-6%): masin kernel (masin.c) — they improve from −2064/−31.87/−2064.
+- hypo12/13: they run (fix of the OCR gate + hyhis layout) but the masin visco kernel overflows the void ratio (1.19e17) — calibration pending.
+- hypo6/11: PENDING (Niemunis visco models not implemented in the GNU kernel).
+- hypo10/triaxial/direct_shear: PENDING (ISA extension + incremental_driver not implemented). 2026-11-30: ISA implemented in FE calculations (hypo10, K14); incremental_driver still lacks hypoplasticity.
+- dam_building: runs but needs ~10 min (corpus 45 s) — the features (kapsh, direct_hardening_softening, selectorless sequence, timestep 3 values, reset 17 dofs) are exercised. 2026-12-17 (C202): finishes; `sigyy` of node 1971 = -101.018, same as Professional 02-08-2026; both fail the example target -177 +/- 30 (obsolete target).
+- slope_classical_numerical: runs until t=2; the collapse target 1.275 is not met (phi-c reduction physics pending).
+- slope_nonlocal_refine: parses (nonlocal/nonlocal_name/visco_exponential_value/refine_locally_dof); the run hits the legacy bug of the NONLOCAL_ITEM_SIZE buffer in nonloc.cc (PENDING).
+- mohr_coul_direct1-8: pre-existing RUNFAIL (direct law, eptxx 1/5 of the target — unrelated to the batch).
+- mesh_gid_1-8: RUNFAIL (they require the GID program).
 
-**Registro de verificación**:
-| Feature | Verificación |
+**Verification log**:
+| Feature | Verification |
 |---------|-------------|
-| materi_plasti_hypo_history | hypo2/4 rc=0; resets -hyhis0/-hyhis4 contra .dbs del Professional (e evoluciona, s se mantiene) |
-| materi_plasti_kappa_shear | dam_building/slope parsean y corren; reset -kapsh en el record de 17 dofs |
-| direct_hardening_softening | dam_building parsea y corre (0. 16.5 0. 0. 12. 0. 0.18) |
-| timestep_iterations_automatic 3v | slope_classical_numerical avanza (antes timeout por maximum=1e-6) |
-| intergranularstrain 6 params | hypo2/3 con 6 valores rc=0 |
-| reset scoping + multi-dof | Professional rechaza reset en índice de timestep (medido); corpus +15 |
-| sequence sin selectores | dam_building corre la construcción por capas |
-| alias mesh | slope_classical_numerical parsea `mesh -fixed_in_space` |
-| updated_linear | hypo7/8 corren con -updated_linear; hypo12/13 con memory por defecto |
-| masin layout hyhis | hypo7: −2064 → −224 (3.4% del target) |
-| nonlocal/nonlocal_name | slope_nonlocal_refine parsea; bug legacy del buffer documentado |
-| bounda_time_until_data + until_value_minimum | until1 rc=0; ley del factor verificada contra el binario Professional 25-10-2023 con DOS runs (E=1 y E=2): factor = ((monitor/first − wanted)/(start − wanted))² clamp [0,1], monitor del paso ANTERIOR, first = valor inicial del monitor; match 1e-6 en toda la serie t=1.99..3.0 (p.ej. t=1.992 → 0.81 = (9e-3/1e-2)²) |
-| mpc2 PASS (bounda_time + mpc_geometry) | mpc2 rc=0 y node_dof 2/4 disx = 1.0 IDÉNTICO al .dbs del Professional — la familia MPC está registrada pero SIN consumo: el test pasa porque la traslación rígida del quad4 produce el mismo resultado (coincidencia física, no implementación del MPC) |
-| corpus +2 | 121 → 123 PASS (218 RUNFAIL / 22 PARSE); suite propia 16/16 |
+| materi_plasti_hypo_history | hypo2/4 rc=0; resets -hyhis0/-hyhis4 against Professional .dbs (e evolves, s is maintained) |
+| materi_plasti_kappa_shear | dam_building/slope parse and run; reset -kapsh in the 17 record |
+| direct_hardening_softening | dam_building parses and runs (0. 16.5 0. 0. 12. 0. 0.18) |
+| timestep_iterations_automatic 3v | slope_classical_numerical advances (previously timeout due to maximum=1e-6) |
+| intergranularstrain 6 params | hypo2/3 with 6 values rc=0 |
+| reset scoping + multi-dof | Professional rejects reset at the timestep index (measured); corpus +15 |
+| sequence without selectors | dam_building runs the layer-by-layer construction |
+| alias mesh | slope_classical_numerical parses `mesh -fixed_in_space` |
+| updated_linear | hypo7/8 run with -updated_linear; hypo12/13 with default memory |
+| masin hyhis layout | hypo7: −2064 → −224 (3.4% of the target) |
+| nonlocal/nonlocal_name | slope_nonlocal_refine parses; legacy buffer bug documented |
+| bounda_time_until_data + until_value_minimum | until1 rc=0; factor law verified against the Professional binary 25-10-2023 with TWO runs (E=1 and E=2): factor = ((monitor/first − wanted)/(start − wanted))² clamp [0,1], monitor from the PREVIOUS step, first = initial monitor value; 1e-6 match across the entire series t=1.99..3.0 (e.g. t=1.992 → 0.81 = (9e-3/1e-2)²) |
+| mpc2 PASS (bounda_time + mpc_geometry) | mpc2 rc=0 and node_dof 2/4 disx = 1.0 IDENTICAL to the Professional .dbs — the MPC family is registered but WITHOUT consumption: the test passes because the rigid translation of the quad4 produces the same result (physical coincidence, not MPC implementation) |
+| corpus +2 | 121 → 123 PASS (218 RUNFAIL / 22 PARSE); own suite 16/16 |
 
 ### `-updated_area` — corpus 140 (2026-09-02) — `feat(memory): -updated_area option (small strain, updated load area)` (`a1d9d12`)
 
-**Diagnóstico corregido de la familia**: los 3 tests objetivo
+**Corrected diagnosis of the family**: the 3 target tests
 (oedometric_drained_mohr_coulomb, triaxial_compression_drained/undrained_mohr_coulomb)
-fallaban en `-updated_area` solo como PRIMER token desconocido del parseo. Con el
-valor aceptado, el parseo avanza y muere en el record `incremental_driver` — los 3
-tests pertenecen a la familia `incremental_driver` (manual Professional 6.784), que
-el GNU no implementa (0 records registrados; los 6 tests de `test/incremental_driver/`
-fallan por ella). El estudio previo que etiquetó "-updated_area (3)" era un artefacto
-del orden de parseo.
+failed on `-updated_area` only as the FIRST unknown token in the parse. With the
+value accepted, parsing advances and dies at the `incremental_driver` record — the 3
+tests belong to the `incremental_driver` family (Professional manual 6.784), which
+GNU does not implement (0 registered records; the 6 tests of `test/incremental_driver/`
+fail because of it). The previous study that labeled "-updated_area (3)" was an
+artifact of the parsing order.
 
-**Implementado**:
-1. **`-updated_area` como valor de memoria** (`group_materi_memory`): enum
-   `UPDATED_AREA` en `tochnog.h` + `tochnog-mod.h` (mismo sitio: entre `UPDATED` y
-   `UPDATED_LINEAR`) + `name[UPDATED_AREA]="updated_area"` en database.cc.
-2. **Semántica** (manual 6.784, bloque MATERIAL MEMORY del incremental_driver):
-   pequeña deformación como `-updated_linear`, PERO con el área de la superficie
-   cargada actualizada (cargas = tensión × área ACTUAL). Ramas tocadas para que la
-   cinemática siga EXACTAMENTE el camino de `-UPDATED_LINEAR`: materi.cc `materi()`
-   (back-rotación de old_sig + rotación a la nueva configuración con `inc_rot`) y
-   `set_deften_etc()` (rotaciones identidad + deformaciones lineales de ingeniería);
-   stress.cc `set_stress()` (bloque de compressibility lineal).
-3. **NO tocado a propósito**: la conversión de `control_materi_updated_apply -no`
-   (solo memorias de gran deformación); el check de materi_displacement; el update
-   de `new_coord` en elem.cc (ya usa geometría actual para todo lo que no es
-   -total_linear). El TÉRMINO DE ÁREA ACTUAL en cargas no tiene portador en el GNU:
-   solo existe dentro de la maquinaria `incremental_driver` (PENDIENTE, sprint
-   dedicado — ver la fila incremental arriba).
+**Implemented**:
+1. **`-updated_area` as a memory value** (`group_materi_memory`): enum
+   `UPDATED_AREA` in `tochnog.h` + `tochnog-mod.h` (same site: between `UPDATED` and
+   `UPDATED_LINEAR`) + `name[UPDATED_AREA]="updated_area"` in database.cc.
+2. **Semantics** (manual 6.784, MATERIAL MEMORY block of incremental_driver):
+   small strain like `-updated_linear`, BUT with the area of the loaded surface updated
+   (loads = stress × CURRENT area). Branches touched so that the kinematics follows
+   EXACTLY the `-UPDATED_LINEAR` path: materi.cc `materi()`
+   (back-rotation of old_sig + rotation to the new configuration with `inc_rot`) and
+   `set_deften_etc()` (identity rotations + linear engineering strains);
+   stress.cc `set_stress()` (linear compressibility block).
+3. **NOT touched on purpose**: the conversion of `control_materi_updated_apply -no`
+   (large-strain memories only); the materi_displacement check; the update
+   of `new_coord` in elem.cc (already uses current geometry for everything that is not
+   -total_linear). The CURRENT AREA TERM in loads has no carrier in GNU:
+   it exists only inside the `incremental_driver` machinery (PENDING, dedicated
+   sprint — see the incremental row above).
 
-**Verificación**:
-- A/B en el modelo GNU hypo2 (hipoplasticidad + intergranular, oedómetro):
-  `-updated_area` vs `-updated_linear` → ambos rc=0, salida y targets de check
-  idénticos (sigxx −0.17361, hisv0 0.63843).
-- Parseo del corpus: los 4 .dat con `-updated_area` ahora fallan en el primer
-  record desconocido `incremental_driver` (oedometric/triaxial: RUNFAIL;
-  incremental_driver_syntax: PARSE, bloqueado antes en initia por
+**Verification**:
+- A/B on the GNU model hypo2 (hypoplasticity + intergranular, oedometer):
+  `-updated_area` vs `-updated_linear` → both rc=0, output and check targets
+  identical (sigxx −0.17361, hisv0 0.63843).
+- Corpus parsing: the 4 .dat with `-updated_area` now fail at the first unknown
+  record `incremental_driver` (oedometric/triaxial: RUNFAIL;
+  incremental_driver_syntax: PARSE, blocked earlier in initia by
   `materi_strain_isa_c`).
-- Corpus: 140 PASS / 201 RUNFAIL / 22 PARSE (sin regresión). Suite propia 16/16.
+- Corpus: 140 PASS / 201 RUNFAIL / 22 PARSE (no regression). Own suite 16/16.
 
-**Registro de verificación**:
-| Feature | Verificación |
+**Verification log**:
+| Feature | Verification |
 |---------|-------------|
-| -updated_area (valor de memoria) | hypo2 con -updated_area rc=0 y salida/targets IDÉNTICOS a -updated_linear (A/B); parseo del corpus avanza de `-updated_area` a `incremental_driver` (diagnóstico corregido) |
-| corpus | 140 PASS / 201 RUNFAIL / 22 PARSE (sin regresión); suite propia 16/16 |
+| -updated_area (memory value) | hypo2 with -updated_area rc=0 and output/targets IDENTICAL to -updated_linear (A/B); corpus parsing advances from `-updated_area` to `incremental_driver` (diagnosis corrected) |
+| corpus | 140 PASS / 201 RUNFAIL / 22 PARSE (no regression); own suite 16/16 |
 
-### Familia interfaz: gap multi-paso + reset strain + térmica — corpus 153 (2026-09-04) — `feat(interface)` `6f2e940` + docs
+### Interface family: multi-step gap + strain reset + thermal — corpus 153 (2026-09-04) — `feat(interface)` `6f2e940` + docs
 
-**Tests objetivo cerrados** (familia interfaz, rama documentation-improvement):
-- `interface2` — gap multi-paso (PENDIENTE histórico): **rc=0**. Tres correcciones en interface.cc, todas verificadas paso a paso contra el binario Pro 25-10-2023 (probe con prints por step: 200 pasos de −1e-3, abierta con σ=0 y strain acumulando durante el recorrido libre del gap, cierre en el paso 100, σ final −101):
-  1. **Condición de gap INVERTIDA** (manual Pro 6.625): el GNU abría con `strain <= gap` (default −1e20); el Pro CIERRA cuando la deformación normal acumulada baja del gap (`strain <= gap` = cerrada, `> gap` = abierta; default +1e20 = siempre cerrada, "para permitir siempre tensiones pon gap a 1.e20"). Consecuencia colateral: `patch1` (gap explícito 1.e20) estaba SIEMPRE ABIERTO — ahora cerrado (sigxx 1199.49 → 1200.01).
-  2. **La tensión normal acumula SOLO la deformación de los pasos cerrados** (history interna nueva `element_interface_force_norm` por IP, cerrada: `+= kn·(Δn − αΔT)`, abierta: = 0). La fase abierta del gap (recorrido libre 0.1) no genera tensión; el record σ = 0 abierta / kn·(deformación cerrada) cerrada. Sin gap = siempre cerrada = comportamiento idéntico al anterior (bit-igual salvo redondeo) — sin regresión en los 13 tests de interfaz que ya pasaban + conspr1-7.
-  3. **Térmica de interfaz** (expans3, bono): la contracción térmica se resta a lo largo de la NORMAL (antes solo en x → cortante espuria −αΔT/√2 en interfaz a 45°) y entra en la tensión (σ = kn·strain_eff: bloque fijo calentado → σn = −kn·α·T). expans3 **rc=0**.
-- `interface10` (control_reset_interface_strain): **rc=0**. Manual Pro 6.355: el reset de strain pone las deformaciones a 0 pero **RECUERDA las tensiones** ("the interface stresses at this moment of resetting will be remembered... the new interface stresses are calculated from the interface stresses at this moment of resetting plus stress due to additional deformation"). El GNU zeroeaba el history de strain y la interfaz se re-comprimía en el paso siguiente (dis −6e-4 → −1.2e-3, strain −6e-4 vs target 0). Ahora la tensión normal vive en `element_interface_force_norm` y el reset _strain solo zeroea `element_interface_strain_normal`; el full reset (control_reset_interface, interface7) zeroea también force_norm (+force_tang). El pre-stress `control_reset_dof -sigxx/...` (direct4) fija también force_norm := valor.
-- `interface13`: **DESCARTE VALIDADO** contra el binario Pro: el Pro produce 0.67082 (target 1.11803) y su propio log dice "Error detected" — bug del propio test (ver tabla de descartes). GNU produce el MISMO 0.67082.
-- `interface11`: PENDIENTE documentado (diseño fino medido 2026-09-07 contra el binario Pro 25-10-2023, .dbs en /tmp/opencode/prof_runs/i11) — familia `mesh_interface_triangle_coordinate` + _element_group + control_mesh_interface_triangle` (manual 6.854/6.855/6.201; el .dbs del Pro usa el SINGULAR `coordinate`, no el `coordinates` del TOC del manual): cortar la malla tet4 con el plano triangulado (z=0.6 en interface11) e insertar elementos de interfaz de espesor cero. El elemento 4 del target NO existe en el input; lo crea el corte. **Estructura medida del .dbs del Pro** (3 tets → 9 elementos, 18 nodos): (a) por cada tet que cruza el plano: puntos de corte en las aristas (duplicados: nodo por lado, MISMA coordenada: p.ej. 7=(0,0,0.6) y su dup 15); (b) el elemento de interfaz de espesor cero se numera PRIMERO (4,5,6, grupo = el `_element_group` 1): triángulo de corte → `-prism6` {t_ladoA×3, t_ladoB×3}, cuadrilátero → `-hex8` {4+4}; (c) las dos mitades se retesselan y reemplazan al tet original (1 vértice a un lado: tet4 + prism6; 2+2: dos prism6 con la cara de corte como lado) y se numeran DESPUÉS (7..12, grupo original 0). El target `element_interface_stress_average 4 0` = −1.0 (tol 1e-2): σn ≈ −1 = compresión de E=1 con el borde superior a −velz −1 (dt=1). El GNU tiene TODA la infraestructura: prism6/tet4 VOLUMEN en polynom.cc (wedge 1-3 base/4-6 top), interfaz prism6/hex8 con nodos duplicados (interface_tria3_prism6 y interface_quad4_hex8 rc=0) y el patrón de generación + records ELEMENT_MACRO_GENERATE de generate_interface — falta la rutina de corte (clasificar vértices por lado del plano, nodos de corte duplicados, retesslado de las mitades, numeración interfaz-primero) y el registro de las 3 keywords (parse actual: "I don't know what to do with: mesh_interface_triangle_coordinate" → RUNFAIL, no PARSE). Blast-radius si se implementa: interface1-15/conspr1-7/patch1 (el registro + el dispatch en step_start solo se disparan con control_mesh_interface_triangle -yes).
+**Target tests closed** (interface family, documentation-improvement branch):
+- `interface2` — multi-step gap (historical PENDING): **rc=0**. Three corrections in interface.cc, all verified step by step against the Pro binary 25-10-2023 (probe with per-step prints: 200 steps of −1e-3, open with σ=0 and strain accumulating during the free gap travel, closes at step 100, final σ −101):
+  1. **INVERTED gap condition** (Pro manual 6.625): GNU opened with `strain <= gap` (default −1e20); Pro CLOSES when accumulated normal strain falls below gap (`strain <= gap` = closed, `> gap` = open; default +1e20 = always closed, "para permitir siempre tensiones pon gap a 1.e20"). Collateral consequence: `patch1` (explicit gap 1.e20) was ALWAYS OPEN — now closed (sigxx 1199.49 → 1200.01).
+  2. **Normal stress accumulates ONLY strain from closed steps** (new internal history `element_interface_force_norm` per IP, closed: `+= kn·(Δn − αΔT)`, open: = 0). The open phase of the gap (free travel 0.1) generates no stress; the record σ = 0 when open / kn·(closed strain) when closed. Without gap = always closed = behavior identical to before (bit-identical except rounding) — no regression in the 13 interface tests that already passed + conspr1-7.
+  3. **Interface thermal** (expans3, bonus): thermal contraction is subtracted along the NORMAL (previously only in x → spurious shear −αΔT/√2 in a 45° interface) and enters the stress (σ = kn·strain_eff: fixed block heated → σn = −kn·α·T). expans3 **rc=0**.
+- `interface10` (control_reset_interface_strain): **rc=0**. Pro manual 6.355: the reset of strain sets the strains to 0 but REMEMBERS the stresses ("the interface stresses at this moment of resetting will be remembered... the new interface stresses are calculated from the interface stresses at this moment of resetting plus stress due to additional deformation"). GNU zeroed the strain history and the interface re-compressed on the next step (dis −6e-4 → −1.2e-3, strain −6e-4 vs target 0). Now the normal stress lives in `element_interface_force_norm` and the _strain reset only zeroes `element_interface_strain_normal`; the full reset (control_reset_interface, interface7) also zeroes force_norm (+force_tang). The pre-stress `control_reset_dof -sigxx/...` (direct4) also sets force_norm := value.
+- `interface13`: **VALIDATED DISCARD** against the Pro binary: Pro produces 0.67082 (target 1.11803) and its own log says "Error detected" — the test's own bug (see discard table). GNU produces the SAME 0.67082.
+- `interface11`: documented PENDING (fine design measured 2026-09-07 against the Pro 25-10-2023 binary, .dbs in /tmp/opencode/prof_runs/i11) — family `mesh_interface_triangle_coordinate` + _element_group + control_mesh_interface_triangle` (manual 6.854/6.855/6.201; el .dbs del Pro usa el SINGULAR `coordinate`, no el `coordinates` del TOC del manual): cortar la malla tet4 con el plano triangulado (z=0.6 en interface11) e insertar elementos de interfaz de espesor cero. El elemento 4 del target NO existe en el input; lo crea el corte. **Estructura medida del .dbs del Pro** (3 tets → 9 elementos, 18 nodos): (a) por cada tet que cruza el plano: puntos de corte en las aristas (duplicados: nodo por lado, MISMA coordenada: p.ej. 7=(0,0,0.6) y su dup 15); (b) el elemento de interfaz de espesor cero se numera PRIMERO (4,5,6, grupo = el `_element_group` 1): triángulo de corte → `-prism6` {t_ladoA×3, t_ladoB×3}, cuadrilátero → `-hex8` {4+4}; (c) las dos mitades se retesselan y reemplazan al tet original (1 vértice a un lado: tet4 + prism6; 2+2: dos prism6 con la cara de corte como lado) y se numeran DESPUÉS (7..12, grupo original 0). El target `element_interface_stress_average 4 0` = −1.0 (tol 1e-2): σn ≈ −1 = compression from E=1 with the top edge at −velz −1 (dt=1). GNU has ALL the infrastructure: prism6/tet4 VOLUME in polynom.cc (wedge 1-3 base/4-6 top), prism6/hex8 interface with duplicated nodes (interface_tria3_prism6 and interface_quad4_hex8 rc=0) and the generation pattern + ELEMENT_MACRO_GENERATE records from generate_interface — the missing pieces are the cutting routine (classify vertices by plane side, duplicate cut nodes, retessellate the halves, interface-first numbering) and registration of the 3 keywords (current parse: "I don't know what to do with: mesh_interface_triangle_coordinate" → RUNFAIL, not PARSE). Blast radius if implemented: interface1-15/conspr1-7/patch1 (the registration + dispatch in step_start only fire with control_mesh_interface_triangle -yes).
 
-**Pendientes de la familia con diagnóstico afilado**:
-- ~~`patch1`~~: **CERRADO 2026-09-04 (6cafafe)** — la raíz NO era el punto fijo del esquema sino la MEDIDA del elemento de interfaz: el ensamblaje por par usaba los pesos Lobatto desnudos (fuerza w·σn, rigidez w·kn) = la integral sobre el elemento de LARGO UNIDAD. Con el largo físico (1.677/0.559) la tracción uniforme 960 equilibra exactamente (per-IP 960.0000000 con el solver directo; el retry Bi-CG → LU directa con los defaults 1e-14 lo alcanza en el corpus): rc=0. Diagnóstico fino: DIAG-SOLVE-MIXTO §14 y la fila del registro (2026-09-04).
-- `interface_bar2_hex8`: **matriz SINGULAR, no es un bloqueador de solver** (diagnóstico corregido 2026-09-04): la malla 2D bar2 (elementos contínuos 1/2 comparten el borde 3-4 DONDE está el bar2 de interfaz) extrudida a hex8 da 18 modos de cero (eigen denso: dofs 24-36, 37-39, 49-53, 55-59 = 1e-8 del floor EPS_MAT); Bi-CG breakdown, dgbsv info≠0 y SuperLU info=14 son las tres lecturas HONESTAS de la misma singularidad (bug de extrusión/conectividad del test, separado del solver — ya diagnosticado en 5b7bb8b).
-- ~~`interface_bar3_quad8`~~: **CERRADO 2026-09-04 (sprint 2D L1+L2)** — bar3→quad6 en 2D + quad8→quad9: rc=0 (ver la fila del registro 2026-09-04 y la sección del sprint al final). `interface_quad8_hex20`: **CERRADO 2026-09-04 (lote 3D L3+L4)** — `-hex20` registrado y auto-convertido a hex27 (mesh_convert_hex20) + cara `-quad8` de interfaz → hex18: rc=0.
-- `interface3`: PARSE — elemento `-hex18` no registrado en el GNU.
+**Family pending items with sharpened diagnosis**:
+- ~~`patch1`~~: **CLOSED 2026-09-04 (6cafafe)** — the root was NOT the scheme fixed point but the MEASURE of the interface element: the per-pair assembly used the bare Lobatto weights (force w·σn, stiffness w·kn) = the integral over the UNIT-LENGTH element. With the physical length (1.677/0.559) the uniform traction 960 balances exactly (per-IP 960.0000000 with the direct solver; the Bi-CG → direct LU retry with defaults 1e-14 reaches it in the corpus): rc=0. Fine diagnosis: DIAG-SOLVE-MIXTO §14 and the log row (2026-09-04).
+- `interface_bar2_hex8`: **SINGULAR matrix, not a solver blocker** (diagnosis corrected 2026-09-04): the 2D bar2 mesh (continuous elements 1/2 share edge 3-4 WHERE the interface bar2 is) extruded to hex8 gives 18 zero modes (dense eigen: dofs 24-36, 37-39, 49-53, 55-59 = 1e-8 of the EPS_MAT floor); Bi-CG breakdown, dgbsv info≠0 and SuperLU info=14 are the three HONEST readings of the same singularity (test extrusion/connectivity bug, separate from the solver — already diagnosed in 5b7bb8b).
+- ~~`interface_bar3_quad8`~~: **CLOSED 2026-09-04 (2D sprint L1+L2)** — bar3→quad6 in 2D + quad8→quad9: rc=0 (see the 2026-09-04 log row and the sprint section at the end). `interface_quad8_hex20`: **CLOSED 2026-09-04 (3D batch L3+L4)** — `-hex20` registered and auto-converted to hex27 (mesh_convert_hex20) + `-quad8` interface face → hex18: rc=0.
+- `interface3`: PARSE — `-hex18` element not registered in GNU.
 
-**Registro de verificación**:
-| Feature | Verificación |
+**Verification log**:
+| Feature | Verification |
 |---------|-------------|
-| gap: condición + default + σ de fase cerrada | interface2 rc=0: σ final −101 = kn·(−101·1e-3) con gap 0.1 y 200 pasos de −1e-3, verificado paso a paso contra prints del Pro (abierta σ=0 hasta el paso 99, cerrada desde el 100) |
-| reset_interface_strain recuerda tensiones | interface10 rc=0: dis −6e-4 y σn −6 se mantienen tras el reset, strain record ≈ 0 (Pro: idéntico); contra-prueba manual 6.355 |
-| expansión normal a lo largo de la normal + σ = kn·strain_eff | expans3 rc=0: interfaz a 45° entre bloques fijos calentados → σn −1, cortante 0 (antes 0/−0.707) |
-| pre-stress sig → force_norm | mohr_coul_direct3 rc=0 sin regresión; direct4 sigue en su blocker documentado |
-| blast radius familia | interface1/7/8/9/12/14/15/patch/bar2_quad4/quad4_hex8/many/tria3_prism6 rc=0 (sin regresión); conspr1-7 rc=0; suite propia 16/16 |
-| corpus | 150 → **153 PASS / 202 RUNFAIL / 8 PARSE** (interface2, interface10, expans3; run completo de los 363; sin regresión) |
+| gap: condition + default + σ of closed phase | interface2 rc=0: final σ −101 = kn·(−101·1e-3) with gap 0.1 and 200 steps of −1e-3, verified step by step against Pro prints (open σ=0 until step 99, closed from 100) |
+| reset_interface_strain remembers stresses | interface10 rc=0: dis −6e-4 and σn −6 are maintained after the reset, strain record ≈ 0 (Pro: identical); manual 6.355 counter-check |
+| normal expansion along the normal + σ = kn·strain_eff | expans3 rc=0: 45° interface between fixed heated blocks → σn −1, shear 0 (previously 0/−0.707) |
+| pre-stress sig → force_norm | mohr_coul_direct3 rc=0 without regression; direct4 remains at its documented blocker |
+| family blast radius | interface1/7/8/9/12/14/15/patch/bar2_quad4/quad4_hex8/many/tria3_prism6 rc=0 (no regression); conspr1-7 rc=0; own suite 16/16 |
+| corpus | 150 → **153 PASS / 202 RUNFAIL / 8 PARSE** (interface2, interface10, expans3; full run of the 363; no regression) |
 
-### SPRINT 2D lote L1+L2 — auto-conversión de mallas cuadráticas: quad8→quad9 + interfaz bar3→quad6 + post_force_edge_summed (2026-09-04) — `feat(mesh)` + docs
+### 2D SPRINT batch L1+L2 — auto-conversion of quadratic meshes: quad8→quad9 + interface bar3→quad6 + post_force_edge_summed (2026-09-04) — `feat(mesh)` + docs
 
-**Framing documental (mejora sobre serendipity plano)**: `-quad8`/`-hex20` se aceptan como ENTRADA en su formato serendipity convencional (el estándar de Abaqus/GiD/generadores de malla) pero NUNCA se ensamblan como serendipity: se elevan internamente al Lagrange completo `-quad9`/`-hex27`. Es una mejora deliberada de nuestra versión sobre el tratamiento serendipity plano — serendipity tiene el polinomio cuadrático INCOMPLETO (le falta el término burbuja interior) y el upgrade Lagrange añade los grados internos de centro/cara sobre la MISMA malla de entrada. El Professional sigue el mismo camino de conversión (su propia suite lo declara textualmente y los node_dof del GNU coinciden con su .dbs ~1e-7/1e-16). NOTA verificada: el binario Pro 25-10-2023 corre `quad8.dat`/`hex20.dat` standalone rc=0 y conserva `-quad8`/`-hex20` en su .dbs (la conversión es interna/solo con control_mesh_convert) — por eso la mejora se documenta contra el serendipity plano, no contra el Pro. Manuales: manual-user/quad8.md y manual-developer/quad8.md (sección "Improvement over plain serendipity treatment" / "Design rationale").
+**Documentary framing (improvement over flat serendipity)**: `-quad8`/`-hex20` are accepted as INPUT in their conventional serendipity format (the standard from Abaqus/GiD/generadores generators) but are NEVER assembled as serendipity: they are internally elevated to full Lagrange `-quad9`/`-hex27`. It is a deliberate improvement of our version over flat serendipity treatment — serendipity has an INCOMPLETE quadratic polynomial (it lacks the interior bubble term) and the Lagrange upgrade adds internal center/face degrees on the SAME input mesh. Professional follows the same conversion path (its own suite states it textually and the GNU node_dof match its .dbs ~1e-7/1e-16). VERIFIED NOTE: the Pro binary 25-10-2023 runs `quad8.dat`/`hex20.dat` standalone rc=0 and keeps `-quad8`/`-hex20` in its .dbs (the conversion is internal/only with control_mesh_convert) — that is why the improvement is documented against flat serendipity, not Pro. Manuals: manual-user/quad8.md and manual-developer/quad8.md (section "Improvement over plain serendipity treatment" / "Design rationale").
 
-**Tests objetivo cerrados** (los 3 eran PARSE por `-quad8` no registrado):
-- `quad8` — 2 quad8 tracción uniaxial: **rc=0** (post_point sigxx 0.1; node_dof IDÉNTICOS al binario Pro 25-10-2023: disx 1.0/2.0, sigxx 0.1 con ruido ~1e-16).
-- `elasti6` — 1 quad8 vertical con force_edge en la arista superior (E=1e9, σ=1 → disy 1e-8): **rc=0** (sigyy node 8 = 1.00000008274 vs Pro 0.9999998606958, target ±1e-4; disy 1e-8 idéntico). El elemento convertido en el .dbs del GNU es `-quad9 1 5 2 6 9 7 3 8 4` = la MISMA permutación de slots que produce el Pro (verificado contra su .dbs de interface_bar3_quad8: quad9 {1,2,3,4,C,5,TL',TM',TR'}).
-- `interface_bar3_quad8` — 2 quad8 + bar3 de interfaz en la cara común (kn=1e10/kt=5e9, control_mesh_convert 10): **rc=0** (sigyy post_point −1.0; el Pro rc=0 con su propio target).
-- **Nuevo item `post_force_edge_summed`** (manual Pro 6.936, total de la fuerza de los force_edge integrada, ndim valores): GNU (0, 10) EXACTO = .dbs del Pro de elasti6 (0., 1.000000000000e+01).
+**Target tests closed** (all 3 were PARSE due to unregistered `-quad8`):
+- `quad8` — 2 quad8 uniaxial tension: **rc=0** (post_point sigxx 0.1; node_dof IDENTICAL to the Pro binary 25-10-2023: disx 1.0/2.0, sigxx 0.1 with noise ~1e-16).
+- `elasti6` — 1 vertical quad8 with force_edge on the top edge (E=1e9, σ=1 → disy 1e-8): **rc=0** (sigyy node 8 = 1.00000008274 vs Pro 0.9999998606958, target ±1e-4; disy 1e-8 identical). The converted element in the GNU .dbs is `-quad9 1 5 2 6 9 7 3 8 4` = the SAME slot permutation produced by Pro (verified against its .dbs of interface_bar3_quad8: quad9 {1,2,3,4,C,5,TL',TM',TR'}).
+- `interface_bar3_quad8` — 2 quad8 + bar3 interface on the common face (kn=1e10/kt=5e9, control_mesh_convert 10): **rc=0** (sigyy post_point −1.0; Pro rc=0 with its own target).
+- **New item `post_force_edge_summed`** (Pro manual 6.936, total of the integrated force_edge force, ndim values): GNU (0, 10) EXACT = Pro .dbs of elasti6 (0., 1.000000000000e+01).
 
-**Registro de verificación**:
-| Feature | Verificación |
+**Verification log**:
+| Feature | Verification |
 |---------|-------------|
-| keyword `-quad8` registrada (enum + name, sin tipo — solo valor de elemento) | parse de los 3 .dat (antes PARSE); sin tabla de elemento: mesh_convert_quad8 convierte antes de cualquier ensamblaje |
-| mesh_convert_quad8 (mesh.cc) | permutación corpus→GNU verificada en .dbs GNU vs Pro (elasti6 y interface_bar3_quad8): `quad9 = {q8[1],q8[5],q8[2],q8[6],C,q8[7],q8[3],q8[8],q8[4]}` con C = media de las 4 esquinas; nodo nuevo copia los records NODE-class de la esquina 1 |
-| hook en step_start TODOS los pasos | GOTCHA: `control_mesh_convert` en índice 10 < timestep 20 crea un paso intermedio (task==NO) cuyo step_close evalúa post_point contra el quad8 crudo → assert point_el (no nativo). Corriendo en cada step_start es idempotente y cubre ese paso. Orden: quad8 → extrude → interface_convert |
+| keyword `-quad8` registered (enum + name, no type — element value only) | parse of the 3 .dat (previously PARSE); no element table: mesh_convert_quad8 converts before any assembly |
+| mesh_convert_quad8 (mesh.cc) | corpus→GNU permutation verified in GNU vs Pro .dbs (elasti6 and interface_bar3_quad8): `quad9 = {q8[1],q8[5],q8[2],q8[6],C,q8[7],q8[3],q8[8],q8[4]}` with C = average of the 4 corners; new node copies the NODE-class records of corner 1 |
+| hook in step_start ALL steps | GOTCHA: `control_mesh_convert` at index 10 < timestep 20 creates an intermediate step (task==NO) whose step_close evaluates post_point against the raw quad8 → assert point_el (not native). Running it in every step_start is idempotent and covers that step. Order: quad8 → extrude → interface_convert |
 | interface_convert bar3→quad6 | interface_bar3_quad8 rc=0: lado 1 = nodos del bar3 {6,7,8}, duplicados al bloque +normal, reconexión por TODOS los nodos del lado 1 + test de centroide (el bloque −normal conserva 6,7,8) |
 | quad8 en grupo de interfaz NO convertido | CERRADO 2026-09-04 (lote 3D L3+L4): la cara quad8 3D es un elemento facial y la convierte interface_convert → hex18 (interface_quad8_hex20 rc=0) |
 | blast radius familia | bar2_quad4/quad4_hex8/many/tria3_prism6/bar2_hex8/interface1-15/patch1/conspr1-7 rc=0 (solo interface3 PARSE hex18, interface11 familia mesh_interface_triangle y interface13 descarte Pro — preexistentes); force7/8 rc=0; suite build_safe 16/16 |
