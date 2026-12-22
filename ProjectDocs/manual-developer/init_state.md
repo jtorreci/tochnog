@@ -132,8 +132,8 @@ finding was its function-try-block `main`, not static initialization.
 
 ## Verification boundary and remaining lifecycle work
 
-The coder may run syntax-only compilation and, after the quick gate supplies
-reference objects, focused unit binaries compiled in the factory scratch area.
+The coder may run syntax-only compilation and, after a gate report is named,
+focused unit binaries against objects compiled in the factory scratch area.
 The factory orchestrator owns every clean build, buffer audit and
 byte-identical suite/corpus gate. Test source compilation alone is not reported
 as a passing test.
