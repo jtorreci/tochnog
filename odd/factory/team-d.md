@@ -54,3 +54,8 @@ odd/factory/team-d.md
   No gate report is named in this Log; no gate was run because this is a documentation-only unit and the protocol
   override reserves gates for the orchestrator.
   STATUS: done (round 4 inventory; translations and source check continue in later entries)
+- orchestrator 2026-12-22 commit (this entry): round 4 was cut again by the 900 s PCC limit after committing
+  `4319de80` (VALIDACION-PROFESIONAL.md). Roles now run without a time cut (they report progress in the Log
+  instead). Round 5: translate SEGUIMIENTO-CONVERGENCIA.md, source-check frontend_feasibility.md, then write the
+  final coder entry listing every top-level document as translated / kept / excluded.
+  STATUS: handed to coder (round 5)
