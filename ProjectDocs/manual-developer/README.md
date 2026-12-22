@@ -11,6 +11,10 @@ pending, dialect, Professional-suspect) is indexed in
 [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md); each feature
 page lists its own in "Differences with the Professional version".
 
+## Interface design
+
+- [python_interface_design](python_interface_design.md) — proposed Python subprocess and in-process interfaces, use cases, port prerequisites and prior art (M14; design only).
+
 ## Input of meshes and files (P0)
 
 - [include](include.md) — include external data files into the data part.
