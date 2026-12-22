@@ -98,3 +98,8 @@ odd/factory/w4-team-a.md
 
 ## Log
 
+- coder 2026-12-22 19:00 commit pending: Mapped the database aliases, parser globals, and context lifetime boundary; no gate report is named. Implementation, unit updates, documentation, and permitted syntax checks remain; estimate 2–3 hours.
+
+- coder 2026-12-22 19:00 commit pending: Blocked before implementation. `initia.cc:88-90` binds both post-calculation name vectors to `tn::current_database()` at static initialization; `tn.cc:43` installs the first `RunScope` only in `main`, and `run_context.cc` makes `current_run()` fatal without a scope. Wiring `current_database()` to the active context therefore requires removing those bindings and accessing the current database in the four functions at `initia.cc:93-118`. `initia.cc` is outside the allowed edit surfaces. No tests or gates were run; no gate report is named in this log. Tester: verify the lifetime fix and both post-calculation name vectors once the orchestrator resolves the edit boundary.
+  STATUS: blocked: needs initia.cc because its file-scope database bindings execute before the first RunScope and cannot follow the active context
+
