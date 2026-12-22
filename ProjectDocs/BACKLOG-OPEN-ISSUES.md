@@ -289,7 +289,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   residue-stable. No minimal source fix exists.
 - **Effort**: **cheap** (target) / **large** (adaptive-remesh work unit).
 
-### B2. `examp14` — stale target + honest-solver runtime
+### B2. `examp14` — stale target + honest-solver runtime (see C221, 2026-12-22)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: 45 s timeout; with a 120 s budget the value is `9.71887788387`
@@ -4793,6 +4793,42 @@ Original report:
   uninitialised read elsewhere; ASan does not report it (no invalid
   address) and it vanished at `-O1`.
 
+### C221. sfnet `examp14`: `slide_geometry` without `slide_stiffness` is a rigid wall in the GNU and inert in the Professional (B2 probe, 2026-12-22) — OPEN (owner decision)
+
+- **Found** re-measuring B2 (`examp14`, Eulerian extrusion through a die:
+  fixed mesh, `slide_geometry` on the oblique edge, von Mises with kap
+  hardening, `-updated` memory, 4 global h-refinements, 250 steps). The
+  Professional 02-08-2026 runs it in its dialect (`bounda_dof`, `mesh`,
+  `-size_dev`, a base `group_materi_plasti_vonmises 0 24.3` before the
+  `dependency_item`). Post point (2, 0.5), sizedev: Professional 53.19 at
+  step 1, then 16.778 constant from t ~ 0.5 to 5; GNU 0.62 growing to
+  34.67. `convection_apply -yes` changes neither.
+- **Reduced** (`.ai/c221` probes, no refinement, 5 steps):
+  - elastic, with or without the slide, with or without the start
+    velocity: Professional = rigid translation (velx 1, zero stress); GNU
+    with the slide: the material follows the oblique edge (vely -0.052 at
+    (0.5, 0.5)) and the stresses grow every step, without the slide zero.
+  - von Mises without the slide: GNU zero (rigid translation); the
+    Professional deforms in step 1 (sigxx 21.2 at (2, 0.5), velx 0.797 at
+    (0.5, 0.5)) and returns to a rigid translation, keeping a residual
+    sigyy 1.93; the same with the slide and without the start velocity.
+- **Cause**: `slide.cc` keeps the legacy GNU penalty law for a
+  `slide_geometry` without `slide_stiffness` (normal velocity constraint,
+  `slide_penalty` default 1e15, a GNU-only record): a rigid die wall. The
+  Professional manual (6.1042, 6.1047) describes `slide_geometry` as slide
+  friction forces with the normal stiffness of `slide_stiffness`; without
+  it the Professional applies no constraint. The GNU stress growth at the
+  outflow is the integration-point state staying in place on the fixed
+  mesh (with `convection_intpnt_apply -yes`, GNU extension C73: 22.9,
+  nearly steady).
+- **Second difference** (Professional-suspect): the Professional step-1
+  deformation of a von Mises model under a rigid translation (GNU: zero).
+- **To decide** (owner): follow the Professional (a slide without
+  `slide_stiffness` inert, the legacy penalty only with `slide_penalty`)
+  or keep the GNU rigid wall (class A or C divergence).
+- **Severity**: LOW (legacy input; models with `slide_stiffness` = the
+  Professional, `slide1`). **Effort**: cheap once decided.
+
 ### C220. `post_node -moment` of the Professional is not the manual's moment around the origin (C213 probe, 2026-12-21) — OPEN
 
 - **Found** while fixing C213 (unit quad4, left edge fixed, right edge
@@ -6344,6 +6380,7 @@ Original report:
 | C219 | C209 T15 probe (2026-12-21) | RESOLVED 2026-12-21: `print_g6.cc` `print_gid_6` wrote the mesh only for element groups 0..`max_group`, the highest ELEMENT index with an `element_group` record, so an element of a higher group number (element 5, group 7) was missing from the `.flavia.msh` without a message (its results were in the `.flavia.res`); every group number is now written, as the Professional 02-08-2026; test `print_gid_element_group_high1` | closed | - |
 | C218 | C209 Professional-corpus A/B (2026-12-21) | RESOLVED 2026-12-21: `print_db.cc` printed every negative integer as `-<db_name>`; `node_node` stores an indirect neighbour as `-node`, and a node number past the name table (`MDAT`) read past `name[]`: garbage text (`foundation_consolidation_settlement`, different on each run) or a segmentation fault (nodes above 100000). `db_name()` returns an empty name past the table and `db_name_known()` lets the printer write such values as numbers; test `node_node_print_high_numbers1`, `db_api_test` | closed | - |
 | C214 | C209 T5 baseline (2026-12-21) | RESOLVED 2026-12-21: `geometry()` brick test looped over MDIM with only ndim coordinates read; in 2D `coord[2]` was a stale stack value (`creset_geom` flipped); `coord` zeroed |
+| C221 | B2 probe (2026-12-22) | OPEN: `slide_geometry` without `slide_stiffness` is a rigid wall (legacy penalty) in the GNU and inert in the Professional; `examp14` (owner decision) | LOW | cheap |
 | C220 | C213 Professional probe (2026-12-21) | DECIDED 2026-12-21 (class D, GNU keeps the manual): the Professional accepts `post_node -moment` only on `-geometry_circle` / `-geometry_point` and its value is not the moment around the origin of its manual (GNU); moment around another point = M_O - r_P x R |
 | C213 | C209 T3 verifier (2026-12-21) | RESOLVED 2026-12-21: `post_node -node_rhside -moment` reads the forces at the principal index `vel_indx/nder` (wrong slots with derivatives) and stops with an input error without `materi_velocity` (read `work[-1]`); tests `post_node_moment_derivatives1`, `post_node_moment_no_velocity_error1` |
 | C212 | C163-NODE-MESH-MIXED triage (2026-12-20) | CLOSED 2026-12-20, class D C212-FIRST-STEP-CONVECTION: the Professional applies no material convection in the first step of a run (1D condif, 1 step: 0.75 / 0.5 / 0.25 against 0.786 / 0.550 / 0.289); equal from the second step | LOW | small |
