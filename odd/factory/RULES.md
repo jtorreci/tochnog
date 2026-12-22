@@ -36,15 +36,20 @@ Write every artifact in English: code, comments, tests, docs, commit messages an
 
 ## Roles
 
-- **Coder.** Implements the unit in small commits. Runs `scripts/factory/gate.sh <team>-coder quick` before
-  handing over. Writes in the log what changed, the commits, and what the tester should look at.
+Agents never run `scripts/factory/gate.sh` themselves: a gate waits for a machine-wide lock and then needs
+several minutes, longer than an agent run can block. The orchestrator runs the gates outside the agents
+(quick after the coder, full after the tester) and writes each report path into the team Log.
+
+- **Coder.** Implements the unit in small commits. Writes in the log what changed, the commits, and what the
+  tester should look at.
 - **Tester.** Reviews the coder's diff independently (`git diff <base>..HEAD`), looking for changed behaviour,
   missed call sites, encoding damage and violated rules. Adds tests that pin the behaviour the unit must keep
   (`validation-suite/test-2026/` inputs registered in `scripts/build_safe.sh`, or C++ unit tests in `tests/unit/`).
-  Runs the quick gate. Writes a verdict per acceptance criterion: `PASS`, or `FAIL` with evidence.
-- **Builder.** Runs `scripts/factory/gate.sh <team> full` on the head of the team branch, reads the report in
-  `$HOME/dev/tochnog-factory/reports/`, and diagnoses failures (build errors, suite failures, byte differences)
-  down to the file and line. It does not fix code. It writes the report path, the commit and the verdict in the log.
+  Reads the latest gate report named in the Log. Writes a verdict per acceptance criterion: `PASS`, or `FAIL`
+  with evidence.
+- **Builder.** Launched when a gate fails. Reads the failed report in `$HOME/dev/tochnog-factory/reports/` and the
+  logs it names, and diagnoses the failure (build errors, suite failures, byte differences) down to the file and
+  line. It does not fix code. It writes the report path, the commit and the diagnosis in the log.
 
 ## Log protocol
 

@@ -31,9 +31,11 @@ objective="You are the $role of team $team in the Tochnog C++ port factory. Work
 Read odd/factory/RULES.md first and follow it exactly, then AGENTS.md, ProjectDocs/MILESTONES_MIO.md Part 2, \
 odd/tasks/cpp-port-factory.md up to its Log, and odd/factory/team-$team.md including its Log. This is round $round. \
 Do the $role work for the unit in odd/factory/team-$team.md, taking into account what earlier log entries report. \
-scripts/factory/gate.sh can wait many minutes for the machine-wide build lock and then needs several more minutes: \
-run it in the foreground and wait for its PASS or FAIL line before you continue; never end your run while a gate is \
-still running. Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
+PROTOCOL OVERRIDE (newer than RULES.md): never run scripts/factory/gate.sh yourself. The orchestrator runs the \
+gates outside the agents and writes each report path into the team Log; read the latest report named there. \
+Coder: implement, commit, log. Tester: review and add tests, base your verdict on the latest gate report in the Log \
+(if the Log names none, say so). Builder: diagnose the failed gate report named in the Log down to file and line. \
+Commit your work and your log entry on port/team-$team, and end with the STATUS line the rules define."
 
 # MiniMax-M4 is reachable only through opencode's coding plan; every other
 # agent runs on pi (models tested 2026-12-22, odd/tasks/cpp-port-factory.md L6).
