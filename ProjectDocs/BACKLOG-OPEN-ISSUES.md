@@ -459,7 +459,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   discard in SEGUIMIENTO, DIVERGENCES SOLVER-PETSC (class C), note in
   the `solver` manuals.
 
-### B9. `taylor3` — stale input + model/solver regression
+### B9. `taylor3` — stale input + model/solver regression — CLOSED 2026-12-22 (stale external input, no solver regression)
 
 - **Corpus**: sfnet 197.
 - **Symptom**: target `kap = 2.58442`; GNU-current stalls at the minimal
@@ -473,6 +473,21 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Proposed fix**: align the input with the Professional's variant, then
   re-evaluate the residual as a solver/model work unit.
 - **Effort**: **medium**.
+- **Re-check (2026-12-22)**: there is no solver regression. The sfnet input
+  declares no `inertia_apply`; since the GNU follows the Professional default
+  `inertia_apply -no` (manual 6.785, `manual-user/inertia_apply.md`) the bar
+  is quasi-static: the initial velocity -227 m/s is gone after the first step
+  (velocities ~1e-11), the automatic timestep falls to the minimum at
+  t = 4.58e-5 and kap stays 0. The Professional's own copy
+  (`test/other/taylor3.dat`: `inertia_apply -yes`, `mesh -follow_material`,
+  `-updated`, `control_timestep_iterations_automatic 5 1.e-3 1.e-9 1.e-6`,
+  `_stop -no`, target `2.62076 ±0.2`) at t = 8e-5, node 1: GNU master
+  `71f55432` kap `2.50959`, sigxx `2.1745e8`, rc 0 (49 s); Professional
+  02-08-2026 kap `2.51096`, sigxx `2.1763e8`, rc 0 (0.05 % apart).
+  Probe in `.ai/b9` (not committed).
+- **Decision** (owner, 2026-12-22): "si, cerralo sin cambios". Closed with no
+  code or input change: the corpus file lives only in
+  `external-downloads/sfnet` (not tracked).
 
 ### B10. sfnet targets calibrated on the legacy `convection_apply` default -yes (K03, 2026-10-06) — CLOSED 2026-12-22 (stale external targets)
 
@@ -6262,7 +6277,7 @@ Original report:
 | B6 | sfnet | CLOSED 2026-12-11 (non-remesh model = Professional; remesh GNU-only, class C NEW-MESH-GNU); NARROWED 2026-12-10 (remesh has no Professional reference; non-remesh causes C180 resolved, C181 open): `ho_mech3` model divergence | LOW | large |
 | B7 | sfnet | `ho_mech4` missing strain record | LOW | medium |
 | B8 | sfnet | DECIDED 2026-12-11 (not built, the Professional has no PETSc): `petsc1` PETSc infrastructure | LOW | large |
-| B9 | sfnet | `taylor3` stale input + solver | LOW | medium |
+| B9 | sfnet | CLOSED 2026-12-22 (stale external input without `inertia_apply`, no solver regression; the Professional copy: GNU = Professional, kap 2.50959 vs 2.51096): `taylor3` | LOW | medium |
 | B10 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `condif2/3`, `examp1`, `incnav5`, `strconv1` targets calibrated on the legacy `convection_apply -yes` default (K03) | LOW | cheap |
 | B11 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `incnav3` target predates the `expansion_volume` inertia density (K04) | LOW | cheap |
 | B13 | sfnet | CLOSED 2026-12-22 (stale external targets, GNU = Professional or manual, no change): `axisym3/4`, `contac1/2`, `examp12`, `temp4/5`, `visc_pl2` targets calibrated on the old GNU `-follow_material` default (F3) | LOW | cheap |
