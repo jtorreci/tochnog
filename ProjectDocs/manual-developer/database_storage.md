@@ -1,10 +1,12 @@
-# Database storage ownership (P3.2)
+# Database storage ownership — developer
+
+**Status:** complete
 
 ## Purpose and scope
 
-`tn::Database` owns the mutable record storage behind the existing free `db_*` API. This is the P3.2 stage of
-[the P3 plan](p3_database_plan.md): it gives record values explicit RAII ownership without changing record
-numbers, numerical operations, the `.dbs` layout, command-line output, or any caller signature.
+`tn::Database` owns the mutable record storage behind the existing free `db_*` API. It gives the record values
+explicit RAII ownership without changing the record numbers, the numerical operations, the `.dbs` layout, the
+command-line output, or any caller signature.
 
 Each `tn::RunContext` owns a `Database`. `tn::current_database()` returns the active context's member and requires an installed `RunScope`. This does not make concurrent calculations valid; workers must finish inside the context lifetime.
 
@@ -18,7 +20,7 @@ Each `tn::RunContext` owns a `Database`. `tn::current_database()` returns the ac
 - `tests/unit/db_api_test.cc` covers dense and long records, exact growth, sentinels, copies, deletion, version
   rotation, pointer stability, read flags, name caches, calculated names, and fresh-versus-reset storage.
 
-No `.cc` file or external library was added. Storage uses `std::vector`, `std::map`, `std::unordered_map`, and
+No external library is involved. The storage uses `std::vector`, `std::map`, `std::unordered_map`, and
 `std::string` from the C++ standard library.
 
 ## Preserved storage contract
@@ -54,11 +56,25 @@ The input-name capacity remains the hardcoded legacy limit of 64 entries (`Datab
 first generated code remains `MDAT + 1`. The existing rule that later `calculate()` calls do not shrink the display
 name vectors is unchanged; an explicit database clear removes them.
 
-## Reset boundary and pending work
+## Reset boundary and what a run owns
 
 `Database::clear()` releases dense and long-record storage, resets version maxima and read flags, invalidates the
 name lookup cache, and clears both calculated-name collections. `initialize()` then rebuilds the shared record
 schema and lookup cache. The unit test compares this component lifecycle with a fresh `Database` for dense values,
 long values, and name lookup.
 
-This is **not a whole-run reset**. Input state is now separately context-owned, but solver state, output counters, thread state and other globals remain. Full sequential reentrancy still requires later P3 stages and the section 5 acceptance matrix in `p3_database_plan.md`. See [run_context](run_context.md) for the exit-handler lifetime limitation.
+This is **not** a whole-run reset, and it is not meant to be one. The rest of the state of a calculation is owned
+by the other members of the run context: the parser state by `tn::InputState`, the switches of the initialization
+part, the unknown layout and the options by `tn::InitState`, the serial control flags, the run-owned random
+generator sequence and the assembly scratch by `tn::SerialState`, the print counters and the GiD print options by
+`tn::PrintState`, the solver workspaces and caches by `tn::SolverState`, and the thread pool and the shared worker
+state by `tn::WorkerState`. The pages of those members describe them.
+
+A whole run therefore needs a fresh `tn::RunContext`, not a cleared database: the acceptance matrix of
+[the plan](p3_database_plan.md) states the cases that prove it, and [run_context](run_context.md) describes the
+lifecycle of the context and the limit of the exit-handler lifetime.
+
+## History
+
+This page describes the stage of the plan that gave the record values an owner, and it has been kept in step
+with the code since. The stage number and the delivery are in [the plan](p3_database_plan.md).
