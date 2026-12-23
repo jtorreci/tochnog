@@ -123,3 +123,8 @@ odd/factory/w9-team-a.md
   descriptions in the regenerated index. No factory docs gate was run by the coder and no gate report exists
   in this Log yet; the orchestrator must run it and append its report path.
   STATUS: done
+- coder 2026-12-23 23:39 commit db28e31a: Follow-up cleanup after reviewing the complete committed diff: stripped
+  Matplotlib's trailing spaces from both generated SVG files in `generate_entry_figures.py`, regenerated the figures,
+  and verified two byte-identical generations again. `git diff --check 43de21e5..HEAD` is clean; no SVG line has
+  trailing whitespace. This commit is added to the work-unit slices listed above.
+  STATUS: done
