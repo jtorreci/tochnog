@@ -102,3 +102,8 @@ odd/factory/w6-team-c.md
   * WC4 PASS: `ProjectDocs/manual-developer/string_building.md` was updated for all five modules; the remaining-call
     inventory omission is tracked separately under WC1.
   STATUS: fail: WC2
+- coder 2026-12-23 18:45 commit df6d7818: fix WC1 and WC2 from tester round 1
+  * calcul_force.cc: cast long int to int for all %d format specifiers (element, ngroups, nvalues, nforce_items, ini.ndim)
+  * string_building.md: document remaining strcpy at database.cc:1099 (db_calcul_name_code) as callee-written storage
+  * Syntax checks pass, no -Wformat warnings remain
+  STATUS: done
