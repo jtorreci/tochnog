@@ -178,6 +178,38 @@ odd/factory/w6-team-b.md
   round 1 (DeepSeek v4 pro) is next. Build the matrix test against these objects and run it. Review WB1-WB4, and give
   every `FINDING:` line about production code its own entry, so that it can be routed to team A's code. The full gate
   `w6-team-b-f1` runs in parallel on this commit plus this entry.
+- tester 2026-12-23 11:52 commit b042a84e: round 1. Built
+  `tests/unit/p3_second_run_test.cc` against the objects of the quick gate
+  `w6-team-b-q1` (report `~/dev/tochnog-factory/reports/w6-team-b-q1.txt`,
+  GATE PASS; 132 objects except `tn.o`, same UT_FLAGS/UT_LIBS as
+  `scripts/unit_tests.sh`) and ran it. The matrix first gave 180 pass / 1
+  fail, then a re-run gave a different 178 / 3: the failures were flaky
+  and every one was a run-dependent byte, not production state. Evidence:
+  (1) the console line `CPU time: N s` (Time::CPUtime reports whole
+  elapsed seconds) flipped 0/1/2 s between identical runs of
+  `p3_output_sequence1.dat`, `pardiso_bicg_fallback1.dat` and
+  `materi_plasti_maximum_iterations_default1.dat`, and the `.dbs` record
+  `time_calculation` flipped 1/2 s on the plastic input (probed with the
+  gate binary); (2) the thread count after a call read `/proc/self/task`
+  once and once saw a joined worker still listed for `geometry_mpc1.dat`
+  (1 before, 2 after). Neither is a team A defect: the frozen-output gate
+  and the team A lifecycle test already normalize these (`filter_stdout`,
+  `normalize_text`, `thread_count_settled`). I fixed the harness to mirror
+  the gate: `filter_stdout` strips `Tochnog GNU executable:` and
+  `CPU time:`, `normalize_text` replaces the `.dbs`
+  `time_at_start`/`time_calculation`/`tochnog_version` and the `.frd`
+  `1UDATE`/`1UTIME` lines, and `settled_thread_count` re-reads
+  `/proc/self/task` (20 x 5 ms). After the fix the matrix passes 181/181
+  in ~7 s with one job, 12 consecutive runs rc 0, no warnings. Verdicts:
+  WB1 PASS (all six cases through `tn::run_main`, every item of case 6
+  covered by a cited input, checked against the page tables); WB2 PASS
+  (status, stdout, stderr and every file compared, precise offset report,
+  now with the gate's normalization); WB3 PASS after the fix (181/181,
+  ~7 s); WB4 PASS (page, README index and `p3_characterization.md` pointer
+  present; the stale "team A not merged" status line updated). No
+  `FINDING:` about production code: the failures were harness-only and are
+  fixed here, nothing routes to team A.
+  STATUS: done
 - orchestrator 2026-12-23 11:40: the full gate `w6-team-b-f1` (798c1a45) FAILED at build, in the unit tests. Every unit
   test passes except `p3_second_run_test`, which fails one check: "FAIL: case 6, the plastic warnings: the second run
   of the sequence is equal to the reference (the console output differs, first difference at offset 414 (647 against
