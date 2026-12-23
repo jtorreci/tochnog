@@ -40,7 +40,7 @@ The conversion contract is:
 | README `##` group | `@chapter` and a menu |
 | Page title | `@node` and `@section` |
 | Canonical, Spanish and legacy `##` headings | Canonical `@subsection` where known; otherwise a plain `@subsection` |
-| Fenced code | `@example` |
+| Fenced code | `@example`, with the code lines in their original layout |
 | Pipe table | `@multitable` with generated column fractions |
 | Ordered and unordered lists, including nesting | `@enumerate` and `@itemize` |
 | Inline code, strong text and emphasis | `@code`, `@strong` and `@emph` |
@@ -63,7 +63,10 @@ Known limits: only standalone image lines become figures; an inline image become
 Raw HTML, footnotes and TeX mathematics have no dedicated Markdown mapping. Relative links to documents outside
 the three generated manuals need an explicit generated-node mapping before they can become cross-references.
 Tables use generated equal-width columns, except for two-column tables, and very wide source tables can require
-editorial simplification for comfortable print reading.
+editorial simplification for comfortable print reading. The prose of the `Top` node, which holds the README
+introduction, is printed in the HTML and Info outputs; the classic `texinfo.tex` print layout does not print the
+body of the `Top` node, so the PDF opens with the table of contents. A manual that has an introduction page prints
+that page in every output.
 
 ## External dependencies
 
@@ -105,6 +108,7 @@ test -s build/docs/tochnog-user.info && ls build/docs/html/tochnog-user/index.ht
 ```
 
 A scratch fixture exercises escaping, canonical headings, nested lists, tables, working and broken links, the
-command index, HTML, PDF, Info and an SVG/PDF figure pair. Generated node counts should equal the number of
-`.md` pages in each manual directory, excluding the README, plus chapter and index nodes. Build logs remain under
-`build/docs/logs/` for diagnosing Texinfo and TeX warnings.
+command index, HTML, PDF, Info and an SVG/PDF figure pair. A second fixture checks that the lines of a fenced
+code block keep their original layout in the generated `@example` block and in the HTML output. Generated node
+counts should equal the number of `.md` pages in each manual directory, excluding the README, plus chapter and
+index nodes. Build logs remain under `build/docs/logs/` for diagnosing Texinfo and TeX warnings.

@@ -46,6 +46,20 @@ a:focus {
   line-height: 1.4;
 }
 
+.nav-panel p {
+  line-height: 2em;
+}
+
+.nav-panel a {
+  display: inline-block;
+  line-height: 2em;
+}
+
+.nav-panel a:hover,
+.nav-panel a:focus {
+  background: #f2efe4;
+}
+
 .header,
 .nav-panel {
   border-bottom: 1px solid var(--rule);
@@ -88,6 +102,16 @@ p {
 ul,
 ol {
   padding-left: 2em;
+}
+
+/* The GNU manual look: square bullets, circles for the nested levels. */
+ul {
+  list-style: square outside;
+}
+
+ul ul,
+ol ul {
+  list-style: circle;
 }
 
 li {
