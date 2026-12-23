@@ -96,3 +96,38 @@ odd/factory/w7-team-a.md
   explicit InitState". Just before it, the test printed a Tochnog limit message ending "Increase it and recompile.".
   Build log: `~/dev/tochnog-factory/work/w7-team-a-f1/build.log`. Tester: say whether this is a defect in the test
   (its setup exceeds a limit) or in the production code, and give the evidence. It goes to coder round 2 either way.
+- tester 2026-12-23 13:52 commit 60ecb4a7: round 1 review of the coder commit 204b5031 and repair of the unit test.
+  Diagnosis of the `w7-team-a-f1` failure (report `~/dev/tochnog-factory/reports/w7-team-a-f1.txt`, GATE FAIL: build):
+  the defect is in the test, not in the production code. (1) The test wrote a record of length 8 into
+  GROUP_MATRIX_UNKNOWNS, whose run-time length it never declares (db_records.cc sets it to 0, "set run-time"), so the
+  database stopped with "Length too small of : group_matrix_unknowns" and the rest of the test never ran; the
+  production code declares it with `db_data_length_put()` in top.cc:1516. (2) The volume case demanded that
+  element_volume_set() ignore the active context in the 2D branch: the branch follows the explicit dimension, but the
+  area is computed by triangle_area(), which reads ini.ndim from the active context (math.cc:1099), so the area is 0
+  with the active context at 1D and the explicit state at 2D. The production code is correct: delete.cc and
+  refine_l.cc pass the context's own InitState, so no value, message or output byte changes; the quick gate
+  `w7-team-a-q1` (report `~/dev/tochnog-factory/reports/w7-team-a-q1.txt`: clean build, audit rc=0) passed, and the
+  full gate failed only at the unit test step, with the other 21 unit tests passing.
+  Changes: `tests/unit/p3_narrow_params_test.cc` repaired (the dimensions before db_initialize(), because the record
+  lengths follow the active state; the run-time length of GROUP_MATRIX_UNKNOWNS; the branch that the explicit state
+  selects instead of the impossible assertion) and extended (set_swit: the name with its NUL, the stack shift, the
+  repeated name, the maximum length name compared byte by byte with the former strcpy(), the element and node stacks);
+  the page documents the residual context access of element_volume_set() and this round.
+  Evidence: the test builds and passes with 16 checks against the objects of the quick gate
+  `~/dev/tochnog-factory/work/w7-team-a-q1/src`; the 22 unit tests of tests/unit pass with it, with the same counts
+  as the f1 build log; six mutations (each of the five converted routines back to the context lookup, and the
+  set_swit() copy) each make the test fail, so the test has teeth; `git diff --check` is clean; the encoding of every
+  changed file matches the base commit (so.cc and so_bicg.cc keep their non-ASCII bytes); no file of team B was
+  touched.
+  Verdicts: WA1 PASS (the page has the three review tables with the state, the frequency, the callers and the reason
+  of every choice); WA2 PASS (five leaf functions, below the limit of eight, no repository-wide sweep, no edit in team
+  B's eight files); WA3 PASS (the routine name is a std::string; the stack-shift copy stays char[] with the reason in
+  the page); WA4 FAIL on the coder's commit (the full gate w7-team-a-f1 failed at the build step) and PASS on the
+  repaired commit 60ecb4a7 (the unit tests pass in the tester's own run and the audit exited 0 in the q1 report): the
+  next full gate on 60ecb4a7 has to confirm it; WA5 PASS (the page and its README index entry are present).
+  Open point for the coder round 2: the 2D area of element_volume_set() still follows the active context through
+  triangle_area() (math.cc, team B's file in this wave). The "uses the reference it is given, not the context's"
+  property holds for the other four converted functions; the residual is documented in the page and pinned by the
+  test. Removing it needs either a decision on triangle_area() in a wave where math.cc is free, or dropping
+  element_volume_set() from the converted set.
+  STATUS: done
