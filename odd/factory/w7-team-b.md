@@ -75,3 +75,12 @@ odd/factory/w7-team-b.md
   `~/dev/tochnog-factory/salvage/w7-team-b-coder-r1-partial.patch`. Coder round 1 is relaunched. Start with
   `git diff`, review that work against the unit, keep what is right, finish the rest (`mesh_gid.cc`, `math.cc`, the
   tests, the page and the inventory), and commit in chunks.
+- coder 2026-12-23 15:45 commit 255a4d0e: completed P5 string-building pass for the 8 remaining modules. Kept
+  previous coder's conversions in `rotate3d.cc` (3 sites), `safety_slip.cc` (1), `force.cc` (1), `distri.cc` (2),
+  `so_linear.cc` (1), `tn_run.cc` (data_file_base extraction, 1). Added conversions for `tn_run.cc` data_file
+  initialization (3 `strcpy` sites), `mesh_gid.cc` filename building (1 `long_to_a`+`strcat` site). `math.cc`
+  `string_reverse`/`itoa` remain `char[]` (callee-written utilities). Updated `tests/unit/p5_strings_test.cc` with
+  `test_wave7_filename_patterns()` pinning all 8 modules. Updated `ProjectDocs/manual-developer/string_building.md`
+  with wave 7 section (what changed, what stays `char[]` and why, truncation contracts, repository-wide inventory
+  of 26 remaining `str*` calls). All 9 modified files pass syntax check.
+  STATUS: done
