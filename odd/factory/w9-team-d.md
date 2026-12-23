@@ -105,3 +105,5 @@ odd/factory/w9-team-d.md
   STATUS: done
 - orchestrator 2026-12-23 23:47: reviewed the coder commits (3, 9 files). Docs gate `w9-team-d-q1` on `2a5a32f3`: PASS (report ~/dev/tochnog-factory/reports/w9-team-d-q1.txt; the three manuals built as HTML, PDF and Info). Spot check: the user PDF table of contents has the classic texinfo.tex look. Tester: open several HTML pages and check the GNU CSS, the node navigation and one figure; check that a fresh build from a clean `build/docs` is reproducible.
   STATUS: done
+- orchestrator 2026-12-24 00:00: tester round 1 (MiniMax) ended without a verdict: its last turn emitted a malformed tool call as plain text and stopped (5.1 M tokens, no commit, no file change). Relaunched the tester as round 2.
+  STATUS: done
