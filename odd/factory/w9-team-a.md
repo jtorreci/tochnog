@@ -128,3 +128,5 @@ odd/factory/w9-team-a.md
   and verified two byte-identical generations again. `git diff --check 43de21e5..HEAD` is clean; no SVG line has
   trailing whitespace. This commit is added to the work-unit slices listed above.
   STATUS: done
+- orchestrator 2026-12-23 23:40: reviewed the coder commits (11, 30 files). Docs gate `w9-team-a-q1` on `320da346`: PASS (report ~/dev/tochnog-factory/reports/w9-team-a-q1.txt; pages 25 checked 0 errors, 20 examples run 0 failed, README covers every page once). Tester launched.
+  STATUS: done
