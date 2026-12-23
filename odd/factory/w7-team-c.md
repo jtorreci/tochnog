@@ -116,3 +116,39 @@ odd/factory/w7-team-c.md
   Only the run's accounting record was lost. The quick gate `w7-team-c-q1` runs on 5c4aaf14; its report will be
   `~/dev/tochnog-factory/reports/w7-team-c-q1.txt`. Tester round 1 (Kimi) runs now and reviews WC1-WC4. Check every
   build instruction the coder changed against the script line it cites. The full gate follows the tester's verdict.
+- tester 2026-12-23 14:39 commit (this entry): round 1 independently reviewed `port/integration..636f4c5b`; no test was
+  added because this documentation-only unit explicitly forbids source, script and test changes. The latest gate report
+  named above, `$HOME/dev/tochnog-factory/reports/w7-team-c-q1.txt`, is complete and records `GATE PASS` on `5c4aaf14`
+  (build `rc=0`, buffer audit `rc=0`). Verdicts:
+  * **WC1 PASS.** A filesystem enumeration found exactly 29 required documents (root `README` plus 28 top-level
+    `ProjectDocs/*.md`), and every one appears in the coder inventory. The `SEGUIMIENTO-CONVERGENCIA.md` comparison
+    preserved all 3292 lines and all 709 pipe-table rows byte-identically; its remaining Spanish hits and those in the
+    other top-level documents are quoted source/owner text or orchestrator-owned table content. All changed Markdown
+    and TeX files pass strict UTF-8 decoding.
+  * **WC2 FAIL — three stale or unsafe instructions remain.** (1) `README:130` says
+    `./scripts/install_superlu.sh` builds SuperLU 6.0.1 in `external-downloads/superlu-6.0.1`, but
+    `scripts/install_superlu.sh:2,12` builds **4.3** (default `external-downloads/superlu-4.3`); it also edits
+    `tnsuplu.h` (`:47`) and invokes `make tochnog` directly (`:51`), so the new README recommendation also conflicts
+    with the clean-`build_safe.sh` rule. (2) `ProjectDocs/QUALITY-CI.md:39-40,62-65` tells the caller to pass
+    `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1` through `make asan`, but the
+    recipe overwrites that environment with `ASAN_OPTIONS=detect_leaks=0` at `makefile:261-266`; the caller's
+    `allocator_may_return_null=1` therefore does not reach `scripts/build_safe.sh` and its
+    `TN_PARDISO_SUPERLU_MB` unit tests, contrary to `AGENTS.md:70-75`. (3) `README:84` and
+    `ProjectDocs/QUALITY-CI.md:47-50` invoke `.github/ci/run_smoke.sh` directly without a virtual-memory cap;
+    `.github/ci/run_smoke.sh:31-34` runs the binary under `timeout` but never applies `ulimit -v`, while
+    `AGENTS.md:79-82` requires `ulimit -v 4000000` for every run outside `build_safe.sh` (with the documented ASan
+    hard-RSS alternative). These are static script/recipe checks; no build or test runner was executed.
+  * **WC3 PASS.** An independent Markdown-row parser recounted A **64**, B **0**, C **72**, D **127**, total **263**,
+    with 263 unique IDs and no duplicates. `convergence-report.tex:57-58,918-959,1256-1399` carries those counts and
+    the current M12-M20 / P1-P7 state. I ran `timeout 120 latexmk -pdf` in `ProjectDocs/report/` with both aux and
+    output redirected to `$HOME/dev/tochnog-factory/scratch/w7-team-c/tester-latex.klJ24Y/`: `rc=0`, 40 pages,
+    zero undefined-reference hits, and a 363108-byte PDF. `pdfinfo` and `pdftotext` also verified the committed PDF
+    and its current counts/port text. The read-only delegated WC3 reviewer was unavailable (assistant error), so this
+    check was completed inline without retrying the subagent.
+  * **WC4 PASS for the tester-stage evidence.** The cumulative diff changes only nine paths, all within the allowed
+    surfaces; no code, script or test changed, `git diff --check` is clean, and the worktree had no uncommitted
+    artifacts before this Log entry. The latest quick gate passed as cited above. **No full-gate report is named in
+    this Log yet; the full gate remains pending and no full-suite, unit-test or byte-identity pass is claimed.**
+  Overall verdict: **FAIL WC2**, return the three documentation findings above to the coder. WC1, WC3 and the
+  tester-stage WC4 checks pass; the full gate remains the orchestrator's separate post-tester check.
+  STATUS: fail: WC2
