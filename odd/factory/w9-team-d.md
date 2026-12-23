@@ -85,3 +85,8 @@ odd/factory/w9-team-d.md
 - WD5: no build output is committed, no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-23 23:38 commit 950ff8c9: Converter slice boundary: 531 user pages, 545 developer pages and 531
+  command-index entries generated; the scratch fixture passed HTML/PDF/Info conversion with an SVG/PDF figure. The
+  remaining build, styling, documentation and verification work continues in the next slices.
+  STATUS: done

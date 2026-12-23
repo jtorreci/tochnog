@@ -519,6 +519,23 @@ def generate_directory(directory, manual, diagnostics):
     return "\n".join(output) + "\n", len(pages)
 
 
+def document_title(path, text):
+    if text:
+        return page_title(path, text)
+    if path.name == "DIVERGENCES-PROFESSIONAL.md":
+        return "Divergences with Tochnog Professional"
+    if path.name == "VERIFICATION.md":
+        return "Verification"
+    if path.name == "README.md" and path.parent.name == "validation-suite":
+        return "Validation suite"
+    return plain_text(path.stem.replace("-", " "))
+
+
+def document_node(nodes, manual, path):
+    entry = nodes.get(path.resolve())
+    return entry[1] if entry else node_name(manual, path.stem)
+
+
 def generate_documents(documents, manual, diagnostics):
     nodes = make_nodes(manual, [path for path in documents if path.is_file()], diagnostics)
     context = Context(manual, diagnostics, nodes)
@@ -526,17 +543,15 @@ def generate_documents(documents, manual, diagnostics):
     titles = []
     for path in documents:
         text = read_text(path, diagnostics) if path.is_file() else ""
-        titles.append(page_title(path, text) if text else plain_text(path.stem.replace("-", " ")))
-        node = nodes.get(path.resolve(), node_name(manual, path.stem))
+        titles.append(document_title(path, text))
+        node = document_node(nodes, manual, path)
         output.append("* %s:: %s" % (node, escape(titles[-1])))
     output.append("@end menu")
     for number, path in enumerate(documents):
-        node = nodes.get(path.resolve(), node_name(manual, path.stem))
-        next_node = (nodes.get(documents[number + 1].resolve(),
-                               node_name(manual, documents[number + 1].stem))
+        node = document_node(nodes, manual, path)
+        next_node = (document_node(nodes, manual, documents[number + 1])
                      if number + 1 < len(documents) else "")
-        previous = (nodes.get(documents[number - 1].resolve(),
-                              node_name(manual, documents[number - 1].stem)) if number else "")
+        previous = document_node(nodes, manual, documents[number - 1]) if number else ""
         output.extend(["", node_line(node, next_node, previous), "@chapter " + escape(titles[number])])
         if not path.is_file():
             diagnostics.warn(path, "document is missing; emitting a placeholder chapter")
