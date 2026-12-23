@@ -11,7 +11,10 @@ OUT = Path(__file__).resolve().parent
 
 
 def save(fig, name):
-    fig.savefig(OUT / f"{name}.svg", bbox_inches="tight", metadata={"Date": None})
+    svg = OUT / f"{name}.svg"
+    fig.savefig(svg, bbox_inches="tight", metadata={"Date": None})
+    svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n",
+                   encoding="utf-8")
     fig.savefig(OUT / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
     plt.close(fig)
 
