@@ -105,3 +105,21 @@ odd/factory/w9-team-a.md
   line count mostly because it contains generated SVG paths; later slices are separated by page family. The 18
   rewritten pages and topic index are checked and await their own commits.
   STATUS: done
+- coder 2026-12-23 23:38 commit fb8fe9eb: Completed the D6 coder unit. Work commits:
+  `79ade768` entry pages and figures, `c6fc01cb` solid/boundary syntax, `5423711c` mesh/data checks,
+  `2db0aa2b` memory/solver checks, `a64d3281` diagnostic checks, `1be7cab6` point load/tracking,
+  `20fb638f` mesh importers, and `fb8fe9eb` topic index. Evidence run by this coder:
+  `check_pages.py --strict --architecture` on the five entry pages: 5 checked, 0 errors;
+  `check_pages.py --strict` on the 18 rewritten pages: 18 checked, 0 errors;
+  `check_pages.py --strict README.md`: 1 checked, 0 errors;
+  `run_examples.py` on the 20 documented inputs: 20 run, 0 failed (every block rc=0);
+  README coverage command: `dup [] missing []` over 536 page links;
+  all example record names checked against the registered records;
+  two consecutive figure generations: byte-identical SVG and PDF outputs;
+  `git diff --check`: clean; changed-path audit: no path outside the allowed surfaces, no C/C++ or build files.
+  Tester focus: independently check the source-sensitive FEFLOW eight-node to `quad9` mapping and the documented
+  Abaqus eight-node card limitation; the three importer examples intentionally use `-no` because the example
+  runner supplies no external mesh file. Review the tensor-order figures against the suite and the one-line
+  descriptions in the regenerated index. No factory docs gate was run by the coder and no gate report exists
+  in this Log yet; the orchestrator must run it and append its report path.
+  STATUS: done
