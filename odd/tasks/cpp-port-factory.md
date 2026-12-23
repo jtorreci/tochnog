@@ -67,8 +67,9 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7i-a | S4, S7 | Wave 7 team A: P3.9 in `polynom.cc`, `group.cc`, `miscel.cc` (`odd/factory/w7-team-a.md`) | team | done | 2cdbde6b |
 | T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | done | 48349d0a |
 | T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | done | 633e2406 |
-| T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | report done, merge pending the owner | `ProjectDocs/report/cpp-port-final-report.md`; oracle regeneration gate `t8-cfreeze-repro` PASS |
+| T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | done (master fast-forwarded and pushed with T9 at `2f6b12db`) | `ProjectDocs/report/cpp-port-final-report.md`; oracle regeneration gate `t8-cfreeze-repro` PASS |
 | T9 | S4, S7 | Wave 8 small unit: drop the stale `npoint`/`ei_indx` externs, move `disp_primary_reference` and `print_gid_error_db_ready` into `RunContext`, report unit tests as their own gate step | inline | done | `58b9f038`, `432adb05`; gate `w8-small-f1` PASS |
+| T10 | S4 | Inline `tn::current_run()` and the active run pointer (benchmark: the port was 7 % slower than C) | inline | done | `7a537c8c`; gate `w8-inline-f1` PASS; benchmark in the report, section 3.5 |
 
 ## Budget
 
@@ -318,3 +319,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 - L32 (2026-12-23) Owner: "pues adelante con T8". Report written to `ProjectDocs/report/cpp-port-final-report.md`. The full gate was rerun on a clean worktree at `c-freeze-2026-12-22` (`t8-cfreeze-repro`): PASS, identical on 2181 inputs with no accepted diffs, so the oracle can be rebuilt from the tag. Merge into master (fast-forward) waits for the owner.
 - L33 (2026-12-23) Owner (after T8): "si" (fast-forward master to `1dbace9b`, local only, done). Then: "anota el pendiente para la modernización del parser. Anota también tratar las variables globales. Arma la unidad chica en todo caso". Recorded as BACKLOG C226 (parser) and C227 (remaining global state). T9 is the small unit, written inline on `port/w8-small`: no writer trigger, about 100 lines.
   - T9 gate `w8-small-f1` on `432adb05`: PASS. Suite 1996 OK, 226/226, new `unit` line: 22 programs ran and 0 failed, audit rc=0, identical on 2181 inputs (the 2 rotate3d diffs accepted), 18 warnings (unchanged). Merged into `port/integration`, and master fast-forwarded (local).
+- L34 (2026-12-23) Owner: "sí, pushea master y port/integration" (pushed, both at `2f6b12db`). Then: "¿hemos corrido la suite completa? ¿tenemos una medición de si la velocidad ha mejorado o empeorado?¿el tamaño del binario es mayor o menor?", "sí, corre el benchmark", "pues si" (profile) and "sí, implementalo y repetí el benchmark".
+  - Benchmark (30 inputs, 3 reps, cores 4-7): C++ at `432adb05` was 7.0 % slower in wall time than C. `gprof` (no `perf` on this machine: `perf_event_paranoid=3`, no sudo) showed `tn::current_run()` as an out-of-line call made 1.4e9 times in `ho_mech1`.
+  - T10 inlines it, written inline on `port/w8-inline-run` (no writer trigger, 40 lines). Gate `w8-inline-f1` on `7a537c8c`: PASS. Suite 1996 OK, 226/226, 22 unit programs and 0 failed, audit rc=0, identical on 2181 inputs (2 rotate3d diffs accepted).
+  - Rerun benchmark with three binaries: C++ after T10 is 1.1 % slower in wall time than C (it was 7.0 %). The worst input is `nonlocal_name_law1`, at +16 %.
