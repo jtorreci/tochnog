@@ -139,3 +139,8 @@ odd/factory/w7-team-a.md
   on this commit and is the independent check of the tester's repair.
 - orchestrator 2026-12-23 14:35: a power cut stopped the full gate `w7-team-a-f2` (1fae514c) before its verdict. It
   reruns as `w7-team-a-f3` on this commit.
+- orchestrator 2026-12-23 14:50: the full gate `w7-team-a-f3` (058804a2) passed. Build clean; suite 1996 OK; 226/226
+  runs; audit rc=0; output identical on 2181 inputs, with the two rotate3d paths reported as accepted;
+  `p3_narrow_params_test` passed its 16 checks. WA4 PASS. Team A is done and merges into `port/integration`. Rounds:
+  coder 1 (Kimi), tester 1 (MiniMax M3, repaired the test). Full gates: f1 FAIL (test defect), f2 cut by the power
+  cut, f3 PASS. The `triangle_area()` residual goes to BACKLOG at the wave close.
