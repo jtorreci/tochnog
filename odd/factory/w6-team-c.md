@@ -111,3 +111,20 @@ odd/factory/w6-team-c.md
   format warning. Full gate `w6-team-c-f1` queued on this commit (behind `w6-team-a-f1`); handed to tester round 2,
   limited to the round 1 blockers WC1 and WC2 (the q1 objects predate df6d7818: rebuild only calcul_force.o if you
   need to run a test that links it).
+- tester 2026-12-23 08:14 commit df6d7818: reviewed the round 2 fix and the cumulative `c308083f..df6d7818` diff;
+  latest named gate report remains `~/dev/tochnog-factory/reports/w6-team-c-q1.txt` (quick GATE PASS on e01f5de7,
+  build rc=0, audit rc=0). The Log names no full gate report: `w6-team-c-f1` is queued, so no full-gate result is
+  claimed and the tester ran no gate. Rebuilt only calcul_force.o from df6d7818 and linked the tests with the other
+  q1 objects as directed.
+  * WC1 PASS: the page now lists `database.cc:1099` (`db_calcul_name_code`) and its fixed-table storage reason.
+    A search of all five modules finds only that copy and the four already documented initia.cc clearing copies.
+  * WC2 PASS: every `%d` argument is explicitly narrowed to int, matching the former long_to_a conversion. A
+    `g++ -std=gnu++17 -fsyntax-only -iquote . -Wall -Wextra -Wformat=2 calcul_force.cc` run emitted no warning.
+    Syntax-only checks passed for db_records.cc, calcul_force.cc, bounda.cc and database.cc. Executed
+    `p5_strings_test: 207 passed, 0 failed` and `record_table_test: 1605 passed, 0 failed`; the latter includes
+    the exhaustive generated-name and alias oracle added in tester round 1. No further test change was needed for
+    these two blockers.
+  * WC3 pending the orchestrator's full gate: the two unit tests pass and the latest named quick report has audit
+    rc=0, but no full gate report is named in this Log.
+  * WC4 PASS: string_building.md contains the wave 6 module and remaining-call documentation.
+  STATUS: done
