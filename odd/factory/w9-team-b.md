@@ -84,3 +84,41 @@ odd/factory/w9-team-b.md
 - WB4: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-23 23:47 commit 1ebb72e9, 6c9bd39d, 9b2cbc50, f3760c53: the unit is written and committed on
+  `port/w9-team-b`, in four work-unit commits.
+  - `architecture.md` (new): the start-here page. The source layout of the 131 translation units and the 24 headers, in
+    eleven areas; every `.cc` file of the repository appears in exactly one row (checked with a script). The run context
+    and its seven members, one per state family, with the page that documents each. The record schema and the links to
+    the existing pages.
+  - `control_flow.md` (new): `main()` and `tn::run_main()`, the input, the control loop, a time step (step start, the
+    equilibrium iteration, the element loop, the solve, the passes after the solve, step close) and the end of the run,
+    with a table of the module that plugs in at each point and the figure `fig/control_flow.svg` (source
+    `fig/control_flow.py`, matplotlib; the `.pdf` is the print version).
+  - `database_model.md` (new): the records, the metadata and the defaults, the name lookup and the alias table, `db()`
+    and its four tasks, the dense and long storage with its sentinels, the versions and the layout of the unknowns
+    (`nuknwn`, `npuknwn`, `nder`, the `*_indx` offsets), with two small code examples.
+  - `threading.md`, `build_and_test.md`, `adding_a_feature.md` (new): the worker-pool contract, the build and the
+    verification layers, and the walk-through of a new keyword.
+  - `README.md`: rewritten as a topic-ordered index. The six architecture pages first, then the input, the records and
+    the database, the elements, the boundary conditions and the loads, the materials, the other fields, the solvers, the
+    output and the checks. 551 entries, every page of the directory exactly once, one line each, without dates, task
+    identifiers or history. The 36 truncated lines of the generated base were rewritten by hand.
+  - `p3_database_plan.md`: no longer "paper only". It states the contract, what the code does now (one row per stage
+    with the page that documents it), the rules the design requires, the second-run acceptance matrix and the risks. The
+    state inventory by file and line number is gone; its history moved to a closing `## History`.
+  - `database_storage.md`: the "reset boundary" section no longer says that the solver state, the output counters and
+    the thread state are still globals; it names the owner of each family and points at the acceptance matrix.
+  - `record_table.md`: the schema arrays are not waiting for an owner; they are the shared interface of the schema
+    (`db_records.h`) and `tn::Database` owns the values, not the description.
+  - Evidence I ran myself: `python3 scripts/docs/check_pages.py --strict --architecture` on the nine pages of the gate
+    command reports `pages: 9 checked, 0 errors`; the README coverage command of the gate reports `dup [] missing []`;
+    `python3 scripts/docs/check_pages.py` on the ten changed pages reports `0 errors` (only the "non-canonical heading"
+    warnings of the free architecture pages). No gate was run by me: the quick and the full gate are the orchestrator's.
+  - What the tester should look at: every file, function, type, record, script and environment variable named in the
+    nine pages against the source of this worktree (WB1); that the README lists the 551 pages exactly once and starts
+    with the six architecture pages (WB2); that the three database pages no longer contradict `run_context.md`,
+    `solver_state.md` and `print_state.md` (WB3); and that the diff touches no file outside the allowed surfaces
+    (WB4). Two claims of the delegated pages were wrong and were corrected: `parallel_new_dof_diagonal` is not called
+    from `bounda.cc`, and the `external` metadata of a record means that it also belongs to the data file.
+  STATUS: done
