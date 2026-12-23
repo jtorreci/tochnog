@@ -59,10 +59,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7g-a | S4, S7 | Wave 5 team A: P3.3b initia globals into `InitState` by a rerunnable compiler-driven codemod (`odd/factory/w5-team-a.md`) | team | done | `2aac7e1c` |
 | T7g-b | S4, S7 | Wave 5 team B: P3.5 worker and material scratch, per-run worker pool (`odd/factory/w5-team-b.md`) | team | done | `641c30d6` |
 | T7g-c | S4, S7 | Wave 5 team C: P5 strings in `calcul.cc` and `input.cc` (`odd/factory/w5-team-c.md`) | team | done | `6edb9eba` |
-| T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix, P5 rest; split in T7h-a..c | team | in progress | |
-| T7h-a | S4, S7 | Wave 6 team A: P3.8a `tn::run_main` (`tn_run.h`), direct exits through the boundary, teardown order (`odd/factory/w6-team-a.md`) | team | in progress | |
-| T7h-b | S4, S7 | Wave 6 team B: P3.8b second-run acceptance matrix, plan section 5, tests only (`odd/factory/w6-team-b.md`) | team | in progress | |
-| T7h-c | S4, S7 | Wave 6 team C: P5 strings in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, `database.cc` (`odd/factory/w6-team-c.md`) | team | in progress | |
+| T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix, P5 rest; split in T7h-a..c | team | done | `75f9ca28` |
+| T7h-a | S4, S7 | Wave 6 team A: P3.8a `tn::run_main` (`tn_run.h`), direct exits through the boundary, teardown order (`odd/factory/w6-team-a.md`) | team | done | `ef4b49cc` |
+| T7h-b | S4, S7 | Wave 6 team B: P3.8b second-run acceptance matrix, plan section 5, tests only (`odd/factory/w6-team-b.md`) | team | done | `75f9ca28` |
+| T7h-c | S4, S7 | Wave 6 team C: P5 strings in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, `database.cc` (`odd/factory/w6-team-c.md`) | team | done | `a8212e5e` |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -263,3 +263,24 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   about 2h20m. Owner: "pásalo a minimax y así comprobamos qué tal va". The 6-A-TESTER row now uses `minimax/MiniMax-M3`.
   Both partial Gemini patches are saved in `~/dev/tochnog-factory/salvage/`. For L24 metrics: Gemini tester, 0 verdicts
   in 2 attempts.
+- L29 (2026-12-23) Wave 6 (T7h) closed. Integration gate `integration-w6` on 75f9ca28: GATE PASS. Build clean; suite
+  1996 OK; 226/226 runs; audit rc=0; output identical on 2181 inputs, with the two L27 paths reported as accepted. Unit
+  tests: `p3_lifecycle_test` 14 cases, `p3_second_run_test` 181/181. ASan/UBSan clean build of 75f9ca28 plus the whole
+  unit suite: 0 sanitizer reports, all pass. The first run failed the two SuperLU memory-budget tests only because ASan
+  aborts on a failed `malloc`. With `allocator_may_return_null=1` they pass (now in AGENTS.md).
+  Per unit:
+  - A: 3 coder rounds (Kimi). 3 tester rounds with MiniMax M3, after 2 Gemini attempts with no verdict (a hang, then a
+    quota 429). The testers found F1, F4 (a `sysother` link break no gate builds) and F5; F7 is accepted as a host
+    contract. Full gates: f1 FAIL resolved by L27, f2 PASS, f3 PASS.
+  - B: 1 coder round (MiniMax M3) and 1 tester round (DeepSeek). The tester found and fixed the harness's run-dependent
+    bytes; there was no production finding for A. Full gates: f1 FAIL on that defect (it was caught there, and the
+    tester found the same thing independently), f2 PASS.
+  - C: 2 coder rounds (Nemotron 3 Ultra) and 2 tester rounds (Kimi). The tester found `%d` with `long` arguments (UB)
+    and a missing names test. Full gate f1 PASS.
+  Tokens and nominal USD per model:
+  - Kimi: 28.8M, 7.62 (quota plan);
+  - MiniMax M3: 47.8M, 3.39 (coding plan);
+  - DeepSeek: 10.3M, 0.91, the only real spend;
+  - Nemotron: 32.4M, 0 (free);
+  - Gemini: 0.3M, 0 (plan).
+  Next: wave 7 (P3.9, the rest of P5, M16), then T8.

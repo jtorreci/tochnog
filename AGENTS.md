@@ -69,7 +69,10 @@ feature in `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md`:
 - ASan / UBSan builds (`TN_EXTRA_FLAGS="-fsanitize=address,undefined
   -fno-omit-frame-pointer -g -O1"`, `TN_MEMLIMIT_KB=unlimited`) cannot run
   under `ulimit -v`: cap them with `ASAN_OPTIONS=hard_rss_limit_mb=4000`
-  (plus `detect_leaks=0`) instead, same job limits.
+  (plus `detect_leaks=0`) instead, same job limits. Add
+  `allocator_may_return_null=1` too: the SuperLU memory-budget tests
+  (`TN_PARDISO_SUPERLU_MB`) need a failed `malloc` to return NULL, and ASan
+  aborts the run instead.
 - Running `build/tochnog` outside `scripts/build_safe.sh` needs
   `LD_LIBRARY_PATH=external-downloads/numlib-runtime` (no system
   `liblapack.so.3`).
