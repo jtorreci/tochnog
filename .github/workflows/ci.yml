@@ -3,16 +3,17 @@
 #      Permitir desactivar via flags cuando dependencias de terceros no
 #      soportan."
 #
-# Arquitectura:
-#   - build-test: build canonico (scripts/build_safe.sh) + smoke subset
-#     (.github/ci/). La suite propia completa (validation-suite/, 16 tests
-#     recuperados) NO esta versionada (ver .gitignore), asi que en CI solo
-#     puede correr el subset commitado: parse + mesh + materi elastico +
-#     solve + dump de base de datos (el pipeline core de toda regresion).
-#   - sanitize: build con make asan (target del makefile) + smoke bajo
-#     ASan/UBSan. Omitido por defecto de la matrix; se activa con el
-#     input workflow_dispatch/parametro o schedule. La suite grande no
-#     corre en CI: demasiado lenta.
+# Architecture:
+#   - build-test: canonical compile + C++ unit tests (scripts/build_safe.sh
+#     with TN_SKIP_SUITE=1) + committed smoke subset (.github/ci/). The 1684
+#     internal suite files (validation-suite/test-2014 and test-2026, 226 loop
+#     runs + 1996 checks) ARE tracked in git, whereas external-downloads/
+#     (optional local solvers and the sfnet corpus) is not; CI skips the full
+#     .dat suite for runtime and runs the 22 unit-test programs plus the fast
+#     core-pipeline smoke subset (parse + mesh + elastic materi + solve + .dbs).
+#   - sanitize: ASan+UBSan compile + unit tests + smoke subset. Triggered on
+#     push to master, workflow_dispatch, or PRs labelled "sanitize" (the full
+#     .dat suite is skipped in CI because it is too slow).
 #
 # Pin ubuntu-22.04 a proposito: el SuperLU del apt es 6.0.1 (la misma
 # version que el local de external-downloads usado en desarrollo). El

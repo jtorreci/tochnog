@@ -64,7 +64,7 @@
   (`element_interface_force_tang2` became a per-IP array in `bf74f28`; the
   target is tied to the old scalar) and `iface_gen_method_gen` (the
   reconstruction drop-list dropped the input `element_geometry` records).
-  Details: `CORPUS-STALE-TARGETS.md` §"Inertia-apply reconstruction".
+  Details: [CORPUS-STALE-TARGETS.md](../archive/CORPUS-STALE-TARGETS.md) §"Inertia-apply reconstruction".
 
 ## External dependencies
 

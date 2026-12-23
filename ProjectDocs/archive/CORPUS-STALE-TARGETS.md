@@ -1,5 +1,7 @@
 # Corpus stale-target recalibration — validation-suite 233 (2026-09-16)
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Date: 2026-09-16
 Branch: `dev/stale-target-recalibration` (from `dev/masin-kernel-surface` @ `367f416`)
 Binary: `build/tochnog` @ `367f416`

@@ -1,5 +1,7 @@
 # Corpus reconstruction from archived `.dbs` dumps
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Recovery of the 194 validation-suite tests whose `.dat` inputs were lost on
 2026-08-29 (`rm -f *.dat`). Reconstructed from the archived `.dbs` database
 dumps with the current binary (`build/tochnog`, HEAD `e983be8`, branch

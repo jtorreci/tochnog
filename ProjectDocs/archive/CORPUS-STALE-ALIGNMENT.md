@@ -1,5 +1,7 @@
 # Corpus stale-input / stale-target alignment with the Professional
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Date: 2026-09-14
 Branch: `dev/corpus-stale-alignment`
 Baseline: `ee0032c` (branch `dev/masin-kernel-surface`), clean build.

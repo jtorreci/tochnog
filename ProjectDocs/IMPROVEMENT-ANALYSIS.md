@@ -176,7 +176,7 @@ comparable to the recorded results.
 
 ## e. Reusability of the reconstruction method
 
-**Problem.** The `.dbs` reconstruction method (`CORPUS-RECONSTRUCTION.md`) is
+**Problem.** The `.dbs` reconstruction method ([CORPUS-RECONSTRUCTION.md](archive/CORPUS-RECONSTRUCTION.md)) is
 well documented but implemented in ad-hoc `/tmp` scripts (`work/reconstruct.py`,
 `work/recon2.py`). If a future incident (or a new dump set) needs the same
 recovery, the tooling must be rebuilt from the prose. The method has

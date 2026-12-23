@@ -27,7 +27,7 @@ element assembly:
   With `derivatives` (nder 4 in 2D) and `materi_strain_total` the y term
   landed in the `eptxx` slot (test-2014 `node_slide`: node_rhside eptxx
   -5e13, node_dof eptxx -10, vely 3e-12; now vely -5e13 = the analytic
-  penalty reaction, eptxx 0; target recalibrated, CORPUS-STALE-TARGETS
+  penalty reaction, eptxx 0; target recalibrated, [CORPUS-STALE-TARGETS](../archive/CORPUS-STALE-TARGETS.md)
   §7). Pending (pre-existing, not changed): `normal_force` is
   `array_inproduct( node_rhside, normal, ndim )`, i.e. the FIRST ndim
   principal slots, which are the velocity slots only when velocity is

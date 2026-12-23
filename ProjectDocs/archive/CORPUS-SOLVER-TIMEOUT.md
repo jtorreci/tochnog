@@ -1,5 +1,7 @@
 # Solver / timeout corpus subgroup (sfnet 197)
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [BACKLOG-OPEN-ISSUES.md](../BACKLOG-OPEN-ISSUES.md); kept as a historical record.
+
 Date: 2026-09-14
 Branch: `dev/solver-timeout-family`
 Baseline: `b83d907` (branch `dev/masin-kernel-surface`), clean build.

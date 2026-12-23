@@ -1,5 +1,7 @@
 # Corpus triage: last 5 sfnet RUNFAILs (parse/init/consolidation)
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md), [BACKLOG-OPEN-ISSUES.md](../BACKLOG-OPEN-ISSUES.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Date: 2026-09-14
 Branch: `dev/parse-init-examp2` (worktree `/tmp/opencode/final5-20260914-160749`)
 Baseline: `0d0ad0c` (`dev/masin-kernel-surface`), clean `build_safe.sh`.

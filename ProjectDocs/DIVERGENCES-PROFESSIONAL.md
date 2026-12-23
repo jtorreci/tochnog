@@ -6,7 +6,7 @@ Single index of every known difference between the GNU version and Tochnog Profe
 
 - The Professional manual, or the analytic answer, decides.
 - When the manual is silent, the Professional binary is the oracle.
-- Not following the Professional needs a project-owner decision. The decision is recorded in the "Descarte de features" table of [SEGUIMIENTO-CONVERGENCIA.md](SEGUIMIENTO-CONVERGENCIA.md) and in the "Differences with the Professional version" section of the user and developer manual pages of the feature.
+- Not following the Professional needs a project-owner decision. The decision is recorded in the "Discarded features" table of [SEGUIMIENTO-CONVERGENCIA.md](SEGUIMIENTO-CONVERGENCIA.md) and in the "Differences with the Professional version" section of the user and developer manual pages of the feature.
 - Every divergence (deliberate, known or pending) is listed here (AGENTS.md, "Convergence tracking").
 
 ## Classes
@@ -27,7 +27,7 @@ Not listed: differences that were closed by following the Professional (for exam
 
 ## A. Deliberate divergences (project-owner decision)
 
-Recorded in the SEGUIMIENTO "Descarte de features" table and in the "Differences with the Professional version" section of the pages listed.
+Recorded in the SEGUIMIENTO "Discarded features" table and in the "Differences with the Professional version" section of the pages listed.
 
 | id | feature | GNU | Professional | decision / status | date | documented in |
 |---|---|---|---|---|---|---|
@@ -98,7 +98,7 @@ Recorded in the SEGUIMIENTO "Descarte de features" table and in the "Differences
 
 ## D. Professional-suspect (the Professional contradicts its manual or the analytic answer)
 
-The GNU follows the manual or the analytic answer. Recorded in the SEGUIMIENTO "Descarte de features" table; items without a recorded project-owner decision say so in their status. K08 and FAIL-IDX moved to class A (project-owner decision 2026-10-07); K10 was later reversed and closed in F4 T1; C46b and C46e moved to class A (project-owner decision 2026-10-10). C68a and C72-V1 moved here from class B (project-owner decision 2026-10-18).
+The GNU follows the manual or the analytic answer. Recorded in the SEGUIMIENTO "Discarded features" table; items without a recorded project-owner decision say so in their status. K08 and FAIL-IDX moved to class A (project-owner decision 2026-10-07); K10 was later reversed and closed in F4 T1; C46b and C46e moved to class A (project-owner decision 2026-10-10). C68a and C72-V1 moved here from class B (project-owner decision 2026-10-18).
 
 | id | feature | GNU | Professional | decision / status | date | documented in |
 |---|---|---|---|---|---|---|
@@ -321,6 +321,6 @@ Records or spellings that only one program accepts, or GNU choices where the Pro
 ## Maintenance
 
 - Add a row when a difference is found, in the same work unit, with its class. Move it between classes when the owner decides.
-- Class A and D rows need a SEGUIMIENTO "Descarte de features" row.
+- Class A and D rows need a SEGUIMIENTO "Discarded features" row.
 - Every row with a feature page needs a bullet in the "Differences with the Professional version" section of the user and developer pages. Rows without a page say so in "documented in".
 - When a difference is closed by following the Professional, remove the row and record the fix in SEGUIMIENTO.

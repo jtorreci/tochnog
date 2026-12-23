@@ -1,5 +1,7 @@
 # GNU + Professional regression corpus — DEFINITIVE baseline (2026-08-30)
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Using F. Lorenzo's binary (Sources.zip jan-2014, built with
 our pure-C hypo.c + lapack/blas from numlib-runtime) as the
 reference, against HIS corpus of 197 tests:
