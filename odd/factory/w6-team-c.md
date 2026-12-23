@@ -66,3 +66,16 @@ odd/factory/w6-team-c.md
 - WC4: page updated.
 
 ## Log
+
+- coder 2026-12-23 17:30 commit ec8daabd: P5 string building in 5 files
+  * bounda.cc: 2 file-name sites (.smc, .bounda) converted to std::string using tn::legacy_long_to_a
+  * calcul_force.cc: 25 error message sites converted from strcpy/strcat/long_to_a to tn::format
+  * database.cc: 4 keyword translation sites converted from static char buffer to std::string
+  * db_records.cc: ~190 DOF name generation sites converted to std::string building with tn::legacy_long_to_a
+  * initia.cc: no conversion (4 strcpy calls are buffer initialization, not text building)
+  * tn_format.h: already provides format/capped/legacy_long_to_a (waves 3/5)
+  * Updated ProjectDocs/manual-developer/string_building.md with wave 6 section
+  * Tests: p5_strings_test.cc and record_table_test.cc already cover the contract
+  * All files pass syntax check (g++ -std=gnu++17 -fsyntax-only -iquote .)
+  * Encodings verified: all .cc files remain ASCII
+  STATUS: done
