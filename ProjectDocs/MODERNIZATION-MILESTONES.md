@@ -151,11 +151,13 @@ Each step has the byte-identical gate against the frozen C line. Order by value;
 - Scan the history for credentials, private paths and large binaries before publishing.
 - Decide what stays private: the Professional binaries and corpus, and the `.ai/` probes.
 - Open point: whether publication waits for a given port step or goes out earlier with the frozen C line only.
+- Owner decision (2026-12-24): the repository is first created **private**. It stays private until the owner has reviewed its whole structure, and the usual Tochnog collaborators are invited to download and test it before it is made public (see M18).
 
 ### M18. Contact with the original developers
 
 - Update the draft `ProjectDocs/EMAIL-TO-DEVELOPERS.md` (last edited 2026-09-16) with the current state and the public repository URL, and attach the refreshed report.
 - The owner sends it; recipients and addresses are confirmed by the owner.
+- Owner decision (2026-12-24): the contact happens while the repository is still private. The message invites the usual collaborators to the private repository to download and test it; their feedback is reviewed before the repository is made public.
 
 ### M19. Python interface (implementation of M14)
 
