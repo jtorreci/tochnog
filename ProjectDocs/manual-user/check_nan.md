@@ -1,54 +1,90 @@
 # check_nan
 
-## Descripción
+Checks the nodal results for NaN values and stops when one is found.
 
-`check_nan` inspects the `node_dof` results for NaN (Not A Number) values. If a
-NaN is detected, the run aborts indicating the node and the dof. A NaN in the
-solution usually means the analysis diverged or there is an error in the input.
-It is a diagnostic tool, disabled by default.
+**Status:** complete
 
-## Uso
+## Description
 
-Place it in the data part, as a keyword line:
+`check_nan -yes` inspects the `node_dof` results for NaN (Not A Number). The
+check runs at the end of every time step, after the step has been solved. If a
+NaN is found, the run stops and reports the node and the dof slot. A NaN in
+the solution usually means that the analysis diverged or that there is an
+error in the input. It is a diagnostic tool, disabled by default.
+
+## Syntax
 
 ```
 check_nan -yes
 ```
 
-## Parámetros
+## Parameters
 
-| Parameter | Meaning                                                        |
-|-----------|----------------------------------------------------------------|
-| `-yes`    | Enable the NaN check. Aborts on the first NaN found in `node_dof`. |
-| `-no`     | Disable the check (default).                                   |
+| Parameter | Meaning |
+| --- | --- |
+| `-yes` | Enable the NaN check. The run stops at the first NaN in `node_dof`. |
+| `-no` | Disable the check (default). |
 
-## Ejemplo
+## Example
 
-Minimal input that enables the NaN check:
+A complete elastic model with the NaN check enabled:
 
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1
+group_materi_elasti_poisson 0 0
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_dof 1 3 -velx
+bounda_dof 2 1 -vely
+bounda_dof 3 2 -vely
+bounda_time 0 0 0 1 0
+bounda_time 1 0 0 1 0
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+control_timestep 0 1 1
+check_nan -yes
+end_data
 ```
-control_geometry
-   cartesian
-control_time
-   end 1.0
-   dt 0.1
-control_print
-   history 0
-   step 10
-materi_elasti_young
-   0 2.e7
-materi_elasti_poisson
-   0 0.3
-materi_density
-   0 2500.
-check_nan
-   -yes
-```
 
-The check runs at the end of every step close. If a NaN is found the run stops
-with an error like:
+The solution is finite, so the run completes with `CPU time` and no error.
+
+## Output
+
+When a NaN appears in `node_dof`:
 
 ```
 Error: NAN detected in node_dof of node <inod> dof <iuknwn>.
 The solution may have diverged.
 ```
+
+followed by a stop with exit status 1.
+
+## Notes
+
+- Only `node_dof` is scanned; element results (`element_dof`) are not checked.
+- The check runs in `step_close()` at the end of every step, so it sees the
+  values of the step just solved.
+- The message is written directly to the standard output; `check_error -no`
+  does not suppress it.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [check_target](check_target.md)
+- [check_error](check_error.md)
+- [check_element_node](check_element_node.md)
