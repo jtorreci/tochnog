@@ -172,3 +172,5 @@ odd/factory/w9-team-a.md
   changes to test inputs and to `scripts/build_safe.sh`, and `scripts/docs/run_examples.py`, the
   documentation test of this wave, is outside the allowed edit surfaces.
   STATUS: done
+- orchestrator 2026-12-23 23:49: tester PASS (WA1-WA5). Final docs gate `w9-team-a-f1` on `d6245907`: PASS (report ~/dev/tochnog-factory/reports/w9-team-a-f1.txt). Merged into port/integration. Open for the owner: the tester found 43 legacy suite inputs (e.g. `test-2014/bt_factor.dat`) that number quad4 nodes counter-clockwise, which the GNU shape functions treat as a twisted element.
+  STATUS: done
