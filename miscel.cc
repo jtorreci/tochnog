@@ -1517,7 +1517,7 @@ void exit_tn( long int print_database_type )
   // the calculation ended normally: a failed target check below exits
   // with status 1 but is no error stop, so no GiD error files
   // (ERROR-EXIT-PRINT)
-  print_gid_error_db_ready = 0;
+  tn::current_run().print.print_gid_error_db_ready = 0;
   db_get_if_exists( DOF_LABEL, 0, dof_label, ldum );
   db_max_index( TARGET_ITEM, ntarget, VERSION_NORMAL, GET );
   // control_mesh_rotate (2D to 3D): the targets are checked by the 3D run
@@ -1666,9 +1666,6 @@ void exit_tn( long int print_database_type )
 }
 
 
-// set by input() once db_initialize() has run: before it the database
-// administration is not set up and no GiD error print is possible
-long int print_gid_error_db_ready = 0;
 
 // any node in the database
 static bool max_node_exists( void )
@@ -1760,7 +1757,7 @@ void exit_gid_error_print( void )
   if ( run==nullptr ) return;
   auto &ini = run->init;
   auto &st = run->print;
-  if ( st.print_gid_error_file || !print_gid_error_db_ready || ini.parallel_active ||
+  if ( st.print_gid_error_file || !st.print_gid_error_db_ready || ini.parallel_active ||
        !max_node_exists() )
     return;
   st.print_gid_error_file = 1;

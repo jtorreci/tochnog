@@ -80,9 +80,10 @@ See [string_building](string_building.md).
 
 ## Deferred and deliberately unchanged items
 
-- `print_gid_error_db_ready` stays an extern global defined in `miscel.cc`: `input.cc` sets it after
-  `db_initialize()`, and that consumer is outside this unit's allowed edit surfaces. The exit handler still checks
-  it only after establishing a live run. Moving it requires the later coordinated input-state/lifecycle work.
+- `print_gid_error_db_ready` moved in wave 8 to `tn::PrintState` (default 0). `input.cc` sets it after
+  `db_initialize()`, the normal end of `exit_tn()` clears it, and `exit_gid_error_print()` reads it from the live
+  run it already checked. A second run in the same process now starts with the flag cleared instead of
+  inheriting the previous run's value.
 - `print_gi.cc` `gid_ntype` and the immutable element/node ordering tables in the print modules stay static
   constants, not run state.
 - `thread_local` worker scratch is P3.5 and was not moved.

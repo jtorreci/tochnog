@@ -41,7 +41,7 @@ The GiD print of an error stop follows the Professional 02-08-2026:
 
 - `exit_gid_error_print()` (`miscel.cc`): skipped when it already ran
   (`print_gid_error_file`, also the guard against a second error inside
-  the print), before `db_initialize()` (`print_gid_error_db_ready`, set in
+  the print), before `db_initialize()` (`tn::PrintState::print_gid_error_db_ready`, set in
   `input()`; an error in the initialisation part, for example
   `mrange_error3`, would read an unset database), inside a parallel loop
   (`parallel_active`) or without nodes. It sets `print_gid_error_file`, completes the start geometry

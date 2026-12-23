@@ -25,11 +25,6 @@
 #define EPS_LHSIDE 1.e-8
 #define EPS_PECLET 1.e-10
 
-// Set only while solve() reassembles the full-stiffness auxiliary system of
-// the displacement-primary transient. Element code also recognizes f<1 on
-// the normal pass; this marker preserves that reference configuration and
-// makes materi_dynamic_effective() return 1 for the auxiliary pass.
-long int disp_primary_reference = -NO;
 
 void general( long int element, long int name, long int nnol, long int element_group, 
   long int type, long int nodes[], double coord_ip[], double old_dof[], double new_dof[], 
@@ -916,7 +911,7 @@ double materi_dynamic_effective( long int *specified )
   db_get_if_exists( ICONTROL, 0, &icontrol, ldum );
   if ( db_get_if_exists( CONTROL_MATERI_DYNAMIC, icontrol, &f, ldum ) ) spec = 1;
   if ( specified!=NULL ) *specified = spec;
-  if ( disp_primary_reference==-YES ) return 1.;
+  if ( tn::current_run().serial.general.disp_primary_reference==-YES ) return 1.;
   return f;
 }
 
@@ -986,8 +981,7 @@ long int materi_memory_default( void )
 // groundflow_apply (manual Professional 6.555) and linear_calculation_apply
 // (manual Professional 6.797): database rewrites at the start of top().
 // groundflow_apply_skip moved to tn::SerialState::general (serial_state.h,
-// P3.4). disp_primary_reference stays here (deferred: so.cc and truss.cc
-// consume it outside this unit's edit surfaces).
+// P3.4); disp_primary_reference followed it (wave 8).
 
 // 1 when groundflow_apply -no was applied: the groundflow element
 // equation (elem.cc) is skipped for all timesteps.

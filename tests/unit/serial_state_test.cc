@@ -94,6 +94,8 @@ int main()
 
     check( s.general.groundflow_apply_skip==0,
       "general.groundflow_apply_skip default 0" );
+    check( s.general.disp_primary_reference==-NO,
+      "general.disp_primary_reference default -NO" );
 
     check( s.calcul_force.msf_2d.warned_centroid==0 &&
            s.calcul_force.msf_2d.warned_ambiguous==0 &&
@@ -155,6 +157,7 @@ int main()
     a.serial.elem.node_nel.assign( 5, 9L );
     a.serial.elem.inertia_summed_acc[0] = 6.;
     a.serial.general.groundflow_apply_skip = 1;
+    a.serial.general.disp_primary_reference = -YES;
     a.serial.calcul_force.msf_2d.warned_centroid = 1;
     a.serial.calcul_force.pef_vel_prev.assign( 2, 7. );
     a.serial.data.clone_map.assign( 2, 8L );
@@ -177,6 +180,8 @@ int main()
       "independence: assembly workspace and inertia accumulator" );
     check( b.serial.general.groundflow_apply_skip==0,
       "independence: groundflow_apply_skip" );
+    check( b.serial.general.disp_primary_reference==-NO,
+      "independence: disp_primary_reference" );
     check( b.serial.calcul_force.msf_2d.warned_centroid==0 &&
            b.serial.calcul_force.pef_vel_prev.empty(),
       "independence: section-force warnings and velocity snapshot" );

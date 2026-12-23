@@ -323,7 +323,7 @@ void materi( long int element, long int gr, long int name, long int nnol,
   // the f=0 displacement-primary map. solve() marks the temporary f=1
   // auxiliary pass explicitly, so it uses this same operator.
   disp_primary_factor = materi_dynamic_effective( NULL );
-  if ( disp_primary_reference==-YES ||
+  if ( tn::current_run().serial.general.disp_primary_reference==-YES ||
        ( ini.materi_velocity && ini.materi_displacement &&
          disp_primary_factor>=0. && disp_primary_factor<1. ) ) {
     memory = -TOTAL_LINEAR;

@@ -18,7 +18,7 @@ Categories:
 - **cache**: derived storage that may live only while its inputs and invalidation rules remain valid;
 - **constant table**: immutable data, which must not be copied into each run.
 
-The `tochnog.h` declarations at `tochnog.h:109-114`, `tochnog.h:2133-2344`, `tochnog.h:2825-2828`, `tochnog.h:2982`, and `tochnog.h:3065` are cross-references to definitions below, not additional state. `npoint` in `tochnog.h:2178` is a stale declaration: `pol()` takes it by reference (`polynom.cc:198-202`) and other uses are locals or members; there is no global definition to migrate. `ei_indx` in `tochnog.h:2196` is a second stale `extern`, never used in any `.cc`; both can be removed in P3.
+The `tochnog.h` declarations at `tochnog.h:109-114`, `tochnog.h:2133-2344`, `tochnog.h:2825-2828`, `tochnog.h:2982`, and `tochnog.h:3065` are cross-references to definitions below, not additional state. `npoint` in `tochnog.h:2178` is a stale declaration: `pol()` takes it by reference (`polynom.cc:198-202`) and other uses are locals or members; there is no global definition to migrate. `ei_indx` in `tochnog.h:2196` is a second stale `extern`, never used in any `.cc`; both were removed in wave 8.
 
 ## 2. State inventory
 

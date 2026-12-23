@@ -132,7 +132,7 @@ void truss( long int element, long int element_group,
     // in the reference configuration. The f=1 auxiliary reassembly is
     // marked by solve() so it preserves this same operator.
     materi_dynamic_factor = materi_dynamic_effective( NULL );
-    if ( disp_primary_reference==-YES ||
+    if ( tn::current_run().serial.general.disp_primary_reference==-YES ||
          ( ini.materi_velocity && ini.materi_displacement &&
            materi_dynamic_factor>=0. && materi_dynamic_factor<1. ) )
       truss_reference = -YES;

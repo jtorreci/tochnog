@@ -77,10 +77,12 @@ header) and used by a file outside the unit's allowed surfaces stays where it is
 
 - `top.cc` `step_first_of_control` — read by `hypoplas.cc`.
 - `elem.cc` `delete_capture_iteration` — read and cleared by `so.cc`.
-- `general.cc` `disp_primary_reference` — `extern` in `tochnog.h`; read by `materi.cc`, `elem.cc`,
-  `so.cc` and `truss.cc`.
-
 These move in a later wave when their consumers are in scope.
+
+`general.cc` `disp_primary_reference` was deferred the same way and moved in wave 8: it is now
+`tn::SerialState::general.disp_primary_reference` (default `-NO`). `so.cc` sets it around the auxiliary
+reassembly; `elem.cc`, `materi.cc`, `truss.cc` and `materi_dynamic_effective()` (`general.cc`) read it through
+`tn::current_run()`. Worker threads install the run's `RunScope` (`sysposix.cc`), so they read the same value.
 
 ## Verification
 
