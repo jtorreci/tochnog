@@ -86,3 +86,8 @@ odd/factory/w6-team-a.md
 - WA6: page and README index present.
 
 ## Log
+
+- coder 2026-12-23 07:55 commit 0e0f050c: Implemented `tn::run_main` with ordered fresh-context teardown, boundary GiD/database error handling, partial VTK restoration, returned hypoplasticity status, and fresh-context 2D-to-3D continuation. Added the five forked lifecycle cases and the embedded lifecycle/run-context documentation. The complete P3.8 implementation+tests+docs slice is this one commit (767 insertions, 157 deletions); no further code slice is pending from the coder.
+  Evidence: `g++ -std=gnu++17 -fsyntax-only -iquote .` passed for tn.cc, tn_run.cc, miscel.cc, rotate3d.cc, print_vt.cc, hypoplas.cc, run_context.cc and tests/unit/p3_lifecycle_test.cc; `gcc -fsyntax-only hypo.c` passed; `git diff --check` passed; source encodings were preserved. No unit test, buffer audit, tochnog run or gate was run by the coder, and no earlier gate report is named in this Log. Independent explore/worker/verify subagents were unavailable; the static review was completed inline.
+  Tester: review WA1-WA6, especially exact error artifacts, partial VTK bytes, worker-originated GiD suppression, 1/4-worker repeated runs and both rotation stages. Run the new lifecycle test with the gate objects when permitted. The orchestrator's quick/full gate reports and audit remain required; no functional or byte-identity PASS is claimed here.
+  STATUS: done
