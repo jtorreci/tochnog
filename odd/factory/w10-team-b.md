@@ -141,3 +141,9 @@ odd/factory/w10-team-b.md
   `contact_target_element_group`, `group_contact_spring_direction_automatic_planes`,
   `group_spring_direction`, `group_spring_memory`, `group_spring_stiffness_nonlinear`.
   STATUS: done
+- coder 2026-12-24 00:30 commit 5e616b4a: final review of the four chapters against the source of this
+  worktree; two clarifications (the absolute value of the normal component in the penalty stiffness of the
+  contact, the contacters that the program tests) and the citation of the wave example of the GNU manual.
+  The gate commands were run again on the four pages: `check_pages.py --strict --architecture` gives 0
+  errors, `run_examples.py` gives 4 examples run and 0 failures.
+  STATUS: done
