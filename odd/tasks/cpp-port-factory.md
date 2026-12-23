@@ -67,7 +67,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7i-a | S4, S7 | Wave 7 team A: P3.9 in `polynom.cc`, `group.cc`, `miscel.cc` (`odd/factory/w7-team-a.md`) | team | done | 2cdbde6b |
 | T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | done | 48349d0a |
 | T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | done | 633e2406 |
-| T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
+| T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | report done, merge pending the owner | `ProjectDocs/report/cpp-port-final-report.md`; oracle regeneration gate `t8-cfreeze-repro` PASS |
 
 ## Budget
 
@@ -79,6 +79,8 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | Wave 3 via pi usage | 9 | Kimi k3.1-pro / k3 (USD 5.09), Codex gpt-6.1-terra (USD 0.22), Qwen4-max / GLM-5.4 on the Alibaba token plan (reported 0) | USD 5.31 nominal |
 | Wave 4 via pi usage | 11 | Kimi k3.1-pro (USD 9.21 nominal, quota plan), DeepSeek v4 pro (USD 3.15, pay per token), Codex gpt-6.1-terra (USD 0.52), Qwen4-max / GLM-5.4 before the Alibaba quota ran out (reported 0) | USD 12.88 nominal |
 | Wave 5 via pi and agy usage | 12 | Kimi k3.1-pro (USD 14.06 nominal, quota plan, 52.7M tokens), DeepSeek v4 pro (USD 1.10, pay per token), Codex gpt-6.1-terra (USD 0.41, two rounds stopped early), Gemini 4 Carbon via agy (0.8M tokens, plan quota, booked 0) | USD 15.57 nominal |
+| Wave 6 via pi and agy usage | 11 | Kimi k3.1-pro (USD 7.62 nominal), MiniMax-M3 (USD 3.39, plan), DeepSeek v4 pro (USD 0.91, pay per token), Nemotron (free), Gemini via agy (0.3M tokens, no verdict) | USD 11.92 nominal |
+| Wave 7 via pi and agy usage | 9 | Kimi k3.1-pro (USD 4.34 nominal), MiniMax-M3 (USD 0.70, plan), DeepSeek v4 pro (USD 0.62, pay per token), Nemotron (free), Gemini via agy (r1 tokens lost) | USD 5.66 nominal |
 | Not metered | 4 | MiniMax-M4 via opencode (quota plan, no receipt) | unknown |
 
 ## Log
@@ -312,3 +314,4 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   - Backlog: C223 (`triangle_area()` context read), C224 (caller data lock host contract, wave 6 F7, M19), C225 (`make asan` overwrites `ASAN_OPTIONS`).
   - Model notes: MiniMax and DeepSeek are reliable testers; Nemotron finishes but is slow under NVIDIA 503s; Gemini gave useful docs work but hit quota twice in one day.
   - Next: T8 final report before the master merge, then M17-M20.
+- L32 (2026-12-23) Owner: "pues adelante con T8". Report written to `ProjectDocs/report/cpp-port-final-report.md`. The full gate was rerun on a clean worktree at `c-freeze-2026-12-22` (`t8-cfreeze-repro`): PASS, identical on 2181 inputs with no accepted diffs, so the oracle can be rebuilt from the tag. Merge into master (fast-forward) waits for the owner.
