@@ -198,3 +198,64 @@ odd/factory/w6-team-a.md
   this entry: tester round 2 (MiniMax M3), limited to F1-F3 and the `caller_lock` case, and the full gate
   `w6-team-a-f2`, which honours `accepted-diffs.txt`. F1 changes lock handling (concurrency), so it gets a tester
   review in addition to the gate.
+- tester 2026-12-23 11:00 commit (this entry): reviewed the coder round 2 slice `1414c8ad` (F1-F3) independently and
+  added the tests the F1 fix lacks (one new forked case, `caller_lock_idempotent`, and the successful-run half of the
+  `console` case; the eleven existing cases are unchanged). Verdict: WA2, WA3, WA4 and WA6 PASS; WA1 FAIL on a new
+  link break in the `sysother` backend (F4 below); WA5 PASS except for the full gate, whose report is still running.
+  Evidence (everything below was run by me, in the foreground, one job, `ulimit -v 4000000`, `timeout`, `LC_ALL=C`,
+  against the objects of the gate named in this Log, `~/dev/tochnog-factory/work/w6-team-a-f2/src`, the way
+  `scripts/unit_tests.sh` does; the sources and the working directory are a scratch copy of the worktree under
+  `~/dev/tochnog-factory/scratch/w6-team-a/`, so the worktree stays clean):
+  - the whole unit suite (20 files) compiled and run: all pass (`rc=0`), `p3_lifecycle_test` with 12 forked cases.
+  - mutation check of the two new assertions: removing the `data_locked` guard of `release_caller_data_lock()`
+    (`sysposix.cc:120`) makes `caller_lock_idempotent` fail; removing the flush of `pri()` (`pri.cc:31`) makes the
+    `console` case fail. Both assertions are live.
+  - `g++ -std=gnu++17 -fsyntax-only -iquote . -Wall` on the test file: clean. `git diff --check`: clean. The test
+    file stays ASCII.
+  - differential link check for F4 (see below): the current `tn_run.o` against `sysother.o` does not link, the same
+    link with the base `tn_run.cc` (`bf5c8a59`) links with `rc=0`.
+  - WA2: the only `std::exit` left in the production sources is the one of `tn_error.h` in the default
+    `exit_process` mode, which the CLI no longer uses; no `on_exit` registration is left; `main` (`tn.cc`) is only
+    `return tn::run_main(argc, argv);`.
+  - WA3: unchanged by this round; the embedded run stays byte-identical to the frozen C oracle for
+    `elasti_poisson_illegal1` and `quad6_interface_vtk_error1` (the `oracle` case, run by me), and the rotation keeps
+    its message, its generated input and its 3D status.
+  - WA4: no worker thread and no `RunScope` survive a return, a fatal return, a rotation request or an arbitrary
+    exception (the `exception` case starts 4 live pool threads and finds every one of them joined); the nested
+    `RunGuard` is rejected and the outer guard stays active.
+  - F1 itself: the release is idempotent (the flag guards it) and it runs before the error handler and before the
+    context destroys its mutex; the boundary guard repeats it for arbitrary exceptions, for the rotation request and
+    for the normal return. The docs of F2 (`error_path.md`, `error_exit_output.md`) now describe the new routes, and
+    the F3 promise is true: `pri()` ends every message with `tn::out() << flush` (`pri.cc:31`), so the console bytes
+    of a run are flushed before `run_main` returns; my `console` case pins it for a failed and for a successful run.
+  Gate reports named in this Log: `~/dev/tochnog-factory/reports/w6-team-a-q1.txt` (quick, `c1c37c4b`): GATE PASS,
+  clean build, audit rc=0. `~/dev/tochnog-factory/reports/w6-team-a-f1.txt` (full, `fb897a83`): the older GATE FAIL on
+  exactly the two `rotate3d` error-path `.dat` files that the owner accepted in `d26521d5`
+  (`odd/factory/accepted-diffs.txt`); its suite was 1996 OK / 0 FALLO, 226/226 runs, audit rc=0. The report of the
+  full gate `w6-team-a-f2` (`546dc05f`, the commit under review) exists but has no verdict line yet: its build is
+  `rc=0`, its suite is 1996 OK / 0 FALLO with 226/226 runs, its audit is `rc=0`, and the byte-identical compare of
+  the 2181 corpus inputs is still running. "Full gate PASS" is therefore not claimed here. My commit only adds
+  tests and this log entry on top of `546dc05f`, so the byte-identity verdict of that gate covers the same production
+  code; after the F4 fix a new full gate is needed.
+  Findings:
+  - F4 (blocking, build): the `sysother` backend no longer links. `tn::release_caller_data_lock()` is declared in
+    `run_context.h` and defined only in `sysposix.cc`, but `tn_run.cc` calls it unconditionally, and `sysother.cc`
+    (the `SYS_FILE=sysother` default of `makefile:65` and of `makefile - Windows-Mingw64:30`, both of which link
+    `tn_run.o`) does not define it. Evidence: `nm -C -u` on the current `tn_run.o` shows
+    `U tn::release_caller_data_lock()`, and the link of the gate objects with `sysother.o` instead of `sysposix.o`
+    fails with `undefined reference to 'tn::release_caller_data_lock()'`; the same link with the base `tn_run.cc`
+    (`bf5c8a59`, before F1) ends with `rc=0`. The canonical `sysposix` build, the suite and the byte-compare are
+    not affected. Fix inside the current allowed surfaces: make the release backend-neutral, i.e. declare the
+    `data_locked` flag as an inline `thread_local` in `run_context.h`, implement `release_caller_data_lock()` in
+    `run_context.cc` (the `sysother` and `syssgi` backends never set the flag, so the release is a no-op there) and
+    let `sysposix.cc` use that flag; or add a no-op definition to `sysother.cc` and `syssgi.cc`, which widens the
+    surfaces.
+  - F5 (low, code): the release unlocks the mutex of `active_run()`, but the lock was taken on `current_run()`'s
+    mutex and the `data_locked` flag does not record its owner. A caller that holds the legacy data lock of an outer
+    context across `run_main` gets its flag cleared and the run's (never locked) mutex unlocked. It needs an
+    embedding host that calls `parallel_sys_lock()` before `run_main`, which M19 is unlikely to do.
+  - F6 (low, test): the coder's `caller_lock` case calls `tn::release_caller_data_lock()` by hand, so it pins the
+    helper, not the boundary wiring: removing the guard of `run_once` would not make it fail. The wiring has no
+    observable effect through the public interface (destroying a locked `std::mutex` is undefined but benign with
+    glibc), so it cannot be pinned without a sanitizer build (TSan reports the locked destruction).
+  STATUS: fail: WA1

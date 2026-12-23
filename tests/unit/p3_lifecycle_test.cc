@@ -20,7 +20,9 @@
 //   7. a nested RunGuard is rejected, and an arbitrary exception unwinds the
 //      same ordered teardown;
 //   8. the embedded run matches the frozen C oracle (status, console bytes
-//      and every file) whenever the oracle is available.
+//      and every file) whenever the oracle is available;
+//   9. the release of the caller's shared data lock is idempotent, and the
+//      console bytes of a run are flushed before the boundary returns.
 #include "tochnog.h"
 #include "tn_run.h"
 #include "tn_error.h"
@@ -32,6 +34,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -40,9 +43,11 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -535,6 +540,51 @@ void caller_lock_fatal(const fs::path &root)
   check_return(after, 0, "run_main works again after a fatal under the caller data lock");
 }
 
+// True when a thread other than the caller can take the mutex, i.e. the
+// calling thread does not hold it. A probe thread is used because the
+// behaviour of try_lock on a mutex the caller owns is undefined.
+bool free_for_other_threads(std::mutex &mutex)
+{
+  std::atomic<bool> free_for_others{false};
+  std::thread probe([&]{
+    if (mutex.try_lock()) {
+      free_for_others = true;
+      mutex.unlock();
+    }
+  });
+  probe.join();
+  return free_for_others;
+}
+
+// The release of the caller's shared data lock is idempotent: a repeated
+// release must not unlock a lock the caller took again, and a release
+// without a lock held must leave the mutex alone.
+void caller_lock_idempotent(const fs::path &root)
+{
+  tn::RunContext context;
+  tn::RunScope scope(context);
+  parallel_sys_lock();
+  check_child(!free_for_other_threads(context.worker.data_mutex),
+    "the caller holds the shared data lock while it is locked");
+
+  tn::release_caller_data_lock();
+  check_child(free_for_other_threads(context.worker.data_mutex),
+    "the release frees the caller's shared data lock");
+
+  // The caller takes the lock again: a repeated release must not unlock it
+  // behind the caller's back.
+  context.worker.data_mutex.lock();
+  tn::release_caller_data_lock();
+  check_child(!free_for_other_threads(context.worker.data_mutex),
+    "a repeated release does not unlock a lock the caller holds again");
+  context.worker.data_mutex.unlock();
+
+  // A release with no lock held must leave the mutex usable.
+  tn::release_caller_data_lock();
+  check_child(free_for_other_threads(context.worker.data_mutex),
+    "a release without a held lock leaves the mutex usable");
+}
+
 // The console bytes of a run are visible when run_main returns.
 void console_bytes(const fs::path &root)
 {
@@ -543,6 +593,13 @@ void console_bytes(const fs::path &root)
   check_return(failed, TN_EXIT_STATUS, "unknown keyword (no harness flush)");
   check_child(failed.stdout_before_flush>0,
     "the console bytes of a failed run are flushed before run_main returns");
+
+  // The same promise for a successful run: the last message of the run
+  // (the CPU time line) flushes the console before the boundary returns.
+  const invoke_result ok = invoke(root, "ok", "bar", make_bar_input(1), false);
+  check_return(ok, 0, "successful run (no harness flush)");
+  check_child(ok.stdout_before_flush>0,
+    "the console bytes of a successful run are flushed before run_main returns");
 }
 
 // The frozen C oracle: the embedded run must give the same status, the same
@@ -650,6 +707,7 @@ int main()
       {"guard", guard_rejection},
       {"exception", exception_teardown},
       {"caller_lock", caller_lock_fatal},
+      {"caller_lock_idempotent", caller_lock_idempotent},
       {"console", console_bytes},
       {"oracle", oracle_match}}) {
     ++total;
