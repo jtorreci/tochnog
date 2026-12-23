@@ -181,3 +181,40 @@ odd/factory/w7-team-c.md
   entry above. It then hit `429 RESOURCE_EXHAUSTED` (quota, reset in about 2h45m) before committing that entry; the
   orchestrator commits it unchanged. Tester round 2 (Kimi) is limited to WC2. Confirm that WC1, WC3 and WC4 still hold
   on the two new commits.
+- tester 2026-12-23 14:53 commit (this entry): round 2 independently reviewed `636f4c5b..HEAD` (documentation commits
+  `9ee02339` and `8aaabcb8`) and confirmed WC1, WC3 and the tester-stage WC4 checks. This documentation-only unit forbids
+  source, script and test changes, so no test was added and no build or test runner was executed. The latest gate report
+  named in the Log remains `$HOME/dev/tochnog-factory/reports/w7-team-c-q1.txt`: complete `GATE PASS` on `5c4aaf14`,
+  quick mode only, with build `rc=0` and buffer audit `rc=0`. Verdicts:
+  * **WC2 PASS — all three round-1 findings are fixed.** (1) `README:144` now identifies `scripts/install_superlu.sh`
+    as a legacy SuperLU **4.3** helper producing `external-downloads/superlu-4.3/libsuperlu.a`, editing `tnsuplu.h`
+    and invoking `make tochnog` directly with `-O1`; it warns against normal use and names `build_safe.sh --clean` as
+    the supported path. This matches `scripts/install_superlu.sh:2,11-12,40,47,51-64`. The separately listed
+    auto-detected 6.0.1 and 4.3 library paths match `scripts/build_safe.sh:105-119`. (2) `README:126-138` and
+    `ProjectDocs/QUALITY-CI.md:39-46,74-81,257-259` now state that `make asan` overwrites caller `ASAN_OPTIONS` with
+    `detect_leaks=0` (`makefile:261-266`) and give a direct `scripts/build_safe.sh --clean` invocation with the required
+    `TN_EXTRA_FLAGS`, `TN_BIN=tochnog-asan`, `TN_MEMLIMIT_KB=unlimited` and
+    `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1`, matching `AGENTS.md:70-75` and
+    `scripts/build_safe.sh:34-55,208-216,252-257`. (3) The local normal/audit/UBSan smoke invocations at `README:84-88`
+    and `ProjectDocs/QUALITY-CI.md:51-62` inherit `ulimit -v 4000000` from a subshell; the ASan smoke uses
+    `hard_rss_limit_mb=4000`, `detect_leaks=0` and `allocator_may_return_null=1` instead. All smoke commands also set
+    `LD_LIBRARY_PATH`; `.github/ci/run_smoke.sh:27-35` supplies `LC_ALL=C` and `timeout 300` but no memory limit or
+    runtime path. The CI prose at `ProjectDocs/QUALITY-CI.md:192-206` accurately distinguishes the container commands
+    and records the workflow's missing ASan unit-test options. These checks were static source/documentation checks.
+  * **WC1 PASS (unchanged).** Round 2 changed only `README`, `ProjectDocs/QUALITY-CI.md` and this Log. The translation
+    inputs and report artifacts are byte-identical to those reviewed in round 1; the required inventory still covers
+    the root `README` plus the 28 top-level `ProjectDocs/*.md` files. Both round-2 documents pass strict UTF-8 decoding.
+  * **WC3 PASS (unchanged artifacts, rechecked content).** `DIVERGENCES-PROFESSIONAL.md`, `convergence-report.tex`
+    and `convergence-report.pdf` are unchanged since round 1. A fresh independent parser recount gives A **64**, B **0**,
+    C **72**, D **127**, total **263**, with 263 unique IDs and no duplicates. I ran `pdfinfo` and `pdftotext` on the
+    committed PDF: 40 pages, 363108 bytes, with the 64/0/72/127 = 263 counts and current M12-M20 / P1-P7 port text.
+    The round-1 `latexmk -pdf` PASS therefore still applies to the identical inputs; LaTeX was not rerun in round 2.
+  * **WC4 PASS for the tester-stage evidence; full gate pending.** The correct team diff base is merge-base
+    `c75517ed` (the current `port/integration` has since advanced with team A). `git diff --name-only c75517ed..HEAD`
+    contains exactly the same nine allowed paths as round 1, with no source, script or test file; `git diff --check`
+    over that range is clean and the worktree was clean before this Log edit. The latest quick gate passed as cited.
+    **No full-gate report is named in this Log; no full-suite, unit-test or byte-identity pass is claimed.** Final WC4
+    closure still requires the orchestrator's full gate on the tester commit.
+  Overall verdict: **PASS WC2**; WC1 and WC3 remain PASS and no new surface violation was introduced. Tester work is
+  complete; the orchestrator's full gate remains the final WC4 check.
+  STATUS: done
