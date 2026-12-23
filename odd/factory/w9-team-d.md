@@ -1,0 +1,87 @@
+# Wave 9, team D: Texinfo manuals in the GNU style
+
+Branch `port/w9-team-d`, based on `port/integration`. Rules: `odd/factory/RULES.md` with the overrides below.
+Spec: `odd/tasks/docs-audit-gnu-style.md` S2 (step 4 of the plan in
+`ProjectDocs/report/documentation-audit-2026-12-23.md`). The owner's words: "dar un estilo visual similar a la
+documentación oficial GNU".
+
+## Documentation overrides (wave 9)
+
+This wave changes documentation and documentation tools only. These overrides replace the code rules of
+`odd/factory/RULES.md`; every other rule there applies (surfaces, git, scratch, log protocol, STATUS line).
+
+- Never change a `.cc`, `.h`, makefile, test input or `scripts/build_safe.sh`. The docs gate fails on any of them.
+- Follow `ProjectDocs/style/documentation-style.md` exactly for every new or rewritten page.
+- Every claim about the code must be checked against the source in this worktree (grep, or the codegraph index).
+  Name files and functions, never line numbers.
+- A reference Tochnog binary built from `port/integration` (commit in `~/dev/tochnog-factory/bin/COMMIT`) is at
+  `~/dev/tochnog-factory/bin/tochnog`. Run examples with `python3 scripts/docs/run_examples.py <page.md>`, which
+  applies the memory limit and timeout. Never build Tochnog.
+- Check pages with `python3 scripts/docs/check_pages.py --strict <page.md>` (add `--architecture` for pages with a
+  free structure).
+- Figures follow the style guide: `fig/<name>.svg` plus `fig/<name>.pdf`, with their source (`.py` with
+  matplotlib, or TikZ `.tex` built with `pdflatex`/`lualatex`) committed next to them.
+## Unit
+
+Build the manuals the way GNU projects do: Texinfo sources generated from the Markdown pages, and HTML, PDF and
+Info built from them with `texi2any` and `texi2pdf` (Texinfo 7.1 and `texinfo.tex` are installed; check with
+`texi2any --version`). The Markdown pages stay the only source: nothing is written by hand twice.
+
+1. `scripts/docs/md2texi.py`: converts one manual directory (its `README.md` gives the order and the chapter
+   grouping by its `##` sections) into a Texinfo file. Map: one page to one `@node` and `@section`; README groups
+   to `@chapter`; `##` headings to `@subsection`; fenced code to `@example`; tables to `@multitable`; inline
+   code to `@code`; emphasis; lists to `@itemize`/`@enumerate`; relative `.md` links to `@ref` of the node;
+   `![caption](fig/x.svg)` to `@float Figure` with `@image{fig/x,,,caption}` and `@caption`. Escape `@`, `{`, `}`.
+   Add each user keyword to a command index (`@findex`) and print `@printindex` at the end. The pages are
+   not uniform yet (Spanish and variant headings; the orchestrator normalises them after this wave), so map
+   known variants (see `ProjectDocs/user-manual/scripts/manual_gen.py`, `CANON`) and keep any other heading as a
+   plain `@subsection`. The script must never fail on a page: report what it could not convert on stderr.
+2. `ProjectDocs/texinfo/`: hand-written top files `tochnog-user.texi`, `tochnog-developer.texi` and
+   `tochnog-verification.texi` (title page, copying notice under the GNU FDL, `@top`, `@include` of the generated
+   file, indices). The verification manual takes `ProjectDocs/VERIFICATION.md` when it exists (team C writes it
+   in this wave; until then use a placeholder chapter), `DIVERGENCES-PROFESSIONAL.md` and
+   `validation-suite/README.md` when it exists.
+3. GNU look for the HTML: a stylesheet `ProjectDocs/texinfo/gnu-manual.css`, written for this project (do not copy
+   the gnu.org file), that reproduces the gnu.org manual look: serif body, narrow measure, the header and footer
+   node navigation, `@example` blocks in a light box, the index layout. Use `texi2any --html` with
+   `--css-include` or `-c CSS_REF`, split by node. Math: `HTML_MATH=mathjax`.
+4. `scripts/docs/build_manuals.sh`: generates the `.texi` files and builds HTML (`build/docs/html/<manual>/`),
+   PDF (`build/docs/<manual>.pdf`) and Info (`build/docs/<manual>.info`) for the three manuals, copying the
+   figures. Build output is never committed (`ProjectDocs/texinfo/.gitignore` and the output under `build/`,
+   which git already ignores; check it).
+5. `ProjectDocs/manual-developer/texinfo_manuals.md`: developer page (template of the style guide) for the
+   generator: how to build, the mapping table, the known limits.
+
+## Shared pattern (wave 9)
+
+Teams A, B and C rewrite the READMEs and add entry pages in this wave; the generator must work on today's pages
+and on theirs. Do not edit any manual page other than `texinfo_manuals.md`.
+
+## Allowed edit surfaces
+
+scripts/docs/md2texi.py
+scripts/docs/build_manuals.sh
+ProjectDocs/texinfo/*
+ProjectDocs/manual-developer/texinfo_manuals.md
+odd/factory/w9-team-d.md
+
+## Gate commands
+
+    bash scripts/docs/build_manuals.sh
+    test -s build/docs/tochnog-user.pdf && test -s build/docs/tochnog-developer.pdf && test -s build/docs/tochnog-verification.pdf
+    test -s build/docs/tochnog-user.info && ls build/docs/html/tochnog-user/index.html build/docs/html/tochnog-developer/index.html build/docs/html/tochnog-verification/index.html
+    python3 scripts/docs/check_pages.py --strict ProjectDocs/manual-developer/texinfo_manuals.md
+
+## Acceptance criteria
+
+- WD1: `build_manuals.sh` builds the three manuals in HTML, PDF and Info from the current pages with no
+  `texi2any` or `texi2pdf` error.
+- WD2: every page of each README is a node, every relative link becomes a working cross-reference, and the
+  command index lists the user keywords.
+- WD3: the HTML uses the project stylesheet and looks like a gnu.org manual (the tester compares a built page
+  with the structure of a gnu.org manual page and lists the differences).
+- WD4: figures referenced with `![...](fig/x.svg)` appear in HTML and PDF (the tester adds one test figure in
+  scratch, not in the repository, to prove it).
+- WD5: no build output is committed, no file outside the allowed surfaces changes, and the docs gate passes.
+
+## Log
