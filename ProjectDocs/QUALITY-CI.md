@@ -80,11 +80,13 @@ failed `malloc` must return `NULL` instead of triggering an ASan abort
 (`AGENTS.md`), use the direct `./scripts/build_safe.sh --clean` invocation
 shown above rather than `make asan` whenever unit tests or the suite run.
 
-## Known finding (ASan): read OOB in the hypo path — FIXED (2026-09-06)
+## Historical finding (ASan): read OOB in the hypo path — FIXED (2026-09-06)
 
-`make asan` compiled and ran the suite, but the suite did NOT pass completely:
+> Historical record from September 2026, measured under the former reduced 16-test mode of `scripts/build_safe.sh` (removed in `365ec1e` when the full 226-run / 1996-check suite was restored; for current verification status see [VERIFICATION.md](VERIFICATION.md)).
+
+At that baseline, `make asan` compiled and ran the reduced 16-test suite, which did NOT pass completely:
 **hypo1-4 aborted with `stack-buffer-overflow`** (the rest, 12/16, ran
-cleanly under ASan+UBSan; no UBSan reports in the suite). The honest gate
+cleanly under ASan+UBSan; no UBSan reports in the reduced suite). The honest gate
 for the reduced mode made the build fail with "runs fallidos 12/16".
 
 Root cause (pre-existing ABI bug in the fork, fixed in
@@ -108,15 +110,15 @@ exposed it. Fix applied: declare both flags as `long int` in
 hypoplas.cc (extern declaration and locals), consistent with the other
 INTEGER arguments of the port and with hypo.c — hypo.c was NOT touched.
 
-**Post-fix verification**: `make asan` → suite **16/16** (hypo1-4 no longer
+**Post-fix verification (2026-09-06, historical 16-test reduced suite)**: `make asan` → reduced suite **16/16** (hypo1-4 no longer
 abort); direct run of hypo1 from the corpus and the suite under
 `build/tochnog-asan` with NO AddressSanitizer report; the normal-build
-suite 16/16 and the .dbs of hypo1-4/7-9/12 byte-identical before and
+reduced suite 16/16 and the .dbs of hypo1-4/7-9/12 byte-identical before and
 after the fix (the garbage read by the OOB was zero padding in the
 -O1 build: the bug did NOT contaminate results, but it was deterministic UB and killed
 the sanitized builds; it also COULD be triggered with other flags/layouts).
 Fix details and hypo re-measurement against the Professional:
-ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (2026-09-06 record).
+[SEGUIMIENTO-CONVERGENCIA.md](SEGUIMIENTO-CONVERGENCIA.md) (2026-09-06 record); current full-suite counts (`226/226` runs, `1996/1996` checks, `22/22` C++ unit-test programs): [VERIFICATION.md](VERIFICATION.md).
 
 ## Build flags (F4 T13, 2026-10-11; C209 T1, 2026-12-20)
 
@@ -132,9 +134,9 @@ ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (2026-09-06 record).
   tolerated.
 - Sanitizer targets (`make asan` / `make ubsan`, CI sanitize job):
   continue adding `-O1` (readable traces, the validated level).
-- Change verification: corpus A/B `-O1` vs `-O2` on omen with all
-  completed `.dbs` byte-identical; build_safe 187 OK /
-  0 FALLO at both levels; timings and details in BACKLOG C49 and in the
+- Change verification (2026-10-11 snapshot): corpus A/B `-O1` vs `-O2` on omen with all
+  completed `.dbs` byte-identical; `build_safe.sh` 187 OK /
+  0 FALLO at both levels (the check count at F4 T13; now 1996 OK / 0 FALLO across 226/226 runs); timings and details in BACKLOG C49 and in the
   SEGUIMIENTO-CONVERGENCIA.md record (F4 T13).
 - Before touching flags or adding `db()` reads with local buffers:
   `scripts/audit_db_buffers.py` (exit 1 if any buffer is smaller than the
@@ -214,8 +216,8 @@ workflow_dispatch.
 `.dat` inputs from `test-2014` and `test-2026` are versioned (since `2b6938c` and
 `b147ee4`; outputs remain ignored), so a clean CI checkout has neither the sfnet
 corpus nor the local SuiteSparse/AMGCL builds under `external-downloads/`. The
-full `.dat` suite (226 loop runs plus ~1996 checks) is run locally with
-`./scripts/build_safe.sh --clean`; CI runs the C++ unit tests plus the committed
+full `.dat` suite (226 loop runs plus 1996 checks) is run locally with
+`./scripts/build_safe.sh --clean`; CI runs the 22 C++ unit-test programs plus the committed
 `.github/ci/smoke/` subset (2 elastic quad4 inputs: 1 and 4 elements)
 that exercises the core pipeline: parse → mesh → elastic materi → bounda →
 solve → database dump. The `.github/ci/run_smoke.sh` runner

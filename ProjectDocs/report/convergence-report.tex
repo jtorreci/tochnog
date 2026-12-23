@@ -56,11 +56,11 @@ Convergence\par}
 \textbf{Initial cycle:} & \code{dev/\allowbreak masin-kernel-surface} at \code{e9c40c9}: \textbf{420/430 (97.7\%)} \\[0.25em]
 \textbf{Keywords:} & \textbf{1145/1147 (99.8\%)} of Professional manual (2 discarded, 0 missing) \\[0.25em]
 \textbf{Divergences:} & \textbf{263} catalogued (\textbf{A~64}, \textbf{B~0}, \textbf{C~72}, \textbf{D~127}; 2026-12-23 recount) \\[0.25em]
-\textbf{Gate:}     & 226/226 suite runs, 1996/1996 checks, 21 unit suites, 2181-input oracle \\[0.25em]
+\textbf{Gate:}     & 226/226 suite runs, 1996/1996 checks, 22 unit-test programs, 2181-input oracle \\[0.25em]
 \textbf{Sources:}  & \code{ProjectDocs/\allowbreak DIVERGENCES-PROFESSIONAL.md}, \\
                    & \code{ProjectDocs/\allowbreak MODERNIZATION-MILESTONES.md}, \\
                    & \code{ProjectDocs/\allowbreak SEGUIMIENTO-CONVERGENCIA.md}, \\
-                   & \code{ProjectDocs/\allowbreak CONVERGENCE-CYCLE-REPORT.md}, \\
+                   & \code{ProjectDocs/\allowbreak archive/\allowbreak CONVERGENCE-CYCLE-REPORT.md}, \\
                    & \code{ProjectDocs/\allowbreak BACKLOG-OPEN-ISSUES.md} \\
 \end{tabular}
 }
@@ -195,8 +195,8 @@ RUNFAIL / 0 PARSE}, with the internal smoke suite at \textbf{16/16}. Follow-up
 sprints through December 2026 completed full keyword parity (\textbf{1145 of
 1147} Professional manual names accepted; 2 discarded, 0 missing), expanded the
 \code{scripts/\allowbreak build\_\allowbreak safe.sh} gate to \textbf{226/226}
-loop runs and \textbf{1996} checks with \textbf{0} failures plus 21 C++ unit
-test binaries, and resolved every open behavioural difference in
+loop runs and \textbf{1996} checks with \textbf{0} failures plus 22 C++ unit
+test programs, and resolved every open behavioural difference in
 \code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md}
 (\textbf{263} catalogued items on 2026-12-23: \textbf{64} class~A deliberate
 divergences, \textbf{0} class~B open differences, \textbf{72} class~C GNU
@@ -937,7 +937,7 @@ adjudicated every remaining behavioural difference in a single canonical index,
         expected-error checks across versioned \code{validation-suite/\allowbreak test-2014}
         and \code{validation-suite/\allowbreak test-2026} inputs (\textbf{1993 OK / 0 FALLO}
         at the frozen C tag \code{c-freeze-2026-12-22}; \textbf{1996 OK / 0 FALLO}
-        plus \textbf{21} C++ unit-test binaries on the C++17 main line), verified
+        plus \textbf{22} C++ unit-test binaries on the C++17 main line), verified
         against a \textbf{2181-input} byte-identical output oracle.
 \end{itemize}
 
@@ -1303,7 +1303,7 @@ On 2026-12-22 the unused November 2025 scaffolding headers were removed
         \code{master}):} modern procedural C++17 derived from
         \code{c-freeze-2026-12-22}. Every port wave must pass
         \code{scripts/\allowbreak factory/\allowbreak gate.sh}: clean build,
-        226/226 suite runs, 1996 checks, 21 unit-test binaries,
+        226/226 suite runs, 1996 checks, 22 unit-test binaries,
         \code{audit\_\allowbreak db\_\allowbreak buffers.py} exit~0, and
         byte-identical output against the 2181-input frozen C oracle (dense
         \code{int\_\allowbreak data}/\code{dbl\_\allowbreak data} layout, record
