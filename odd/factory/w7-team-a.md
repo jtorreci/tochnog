@@ -91,3 +91,8 @@ odd/factory/w7-team-a.md
   round 1 (MiniMax M3) is next. Review WA1-WA5, check that every changed function computes the same bytes, and build
   and run the unit suite against these objects. The full gate `w7-team-a-f1` runs in parallel on this commit plus
   this entry.
+- orchestrator 2026-12-23 13:38: the full gate `w7-team-a-f1` (0eeea95f) FAILED at build. Every unit test passes except
+  the new `p3_narrow_params_test`, which fails one check: "FAIL: element_volume_set keeps its value and uses the
+  explicit InitState". Just before it, the test printed a Tochnog limit message ending "Increase it and recompile.".
+  Build log: `~/dev/tochnog-factory/work/w7-team-a-f1/build.log`. Tester: say whether this is a defect in the test
+  (its setup exceeds a limit) or in the production code, and give the evidence. It goes to coder round 2 either way.
