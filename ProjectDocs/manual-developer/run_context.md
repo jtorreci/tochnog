@@ -12,6 +12,14 @@ stderr and calls `tn::fatal(1)`. `active_run()` is the nullable dispatch
 accessor, allowing the existing context-free worker tests and legacy callers to
 continue to run. The pointer must not outlive its context.
 
+Both accessors and the pointer itself (`tn::detail::active`, an `inline
+thread_local`) are defined in `run_context.h`, so every call site compiles to
+one thread-local load. Only the error report (`tn::detail::no_active_run()`)
+stays out of line. Keep it that way: `current_run()` runs about 1.4 billion
+times in `ho_mech1`. As an out-of-line call it made the C++ binary 7 % slower
+on average than the C freeze, and up to 24 % slower on single models
+(benchmark of 2026-12-23).
+
 `tn::RunGuard` is acquired once at a top-level entry, not by workers or nested
 scopes. Its atomic process-wide flag rejects a concurrent or nested top-level
 run with an unsupported-concurrency diagnostic and `tn::fatal(1)`. In throw

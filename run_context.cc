@@ -6,7 +6,6 @@
 
 namespace tn {
 namespace {
-thread_local RunContext *active = nullptr;
 std::atomic_flag run_in_progress = ATOMIC_FLAG_INIT;
 std::atomic<unsigned long> run_generation{0};
 }
@@ -24,23 +23,18 @@ WorkerState::~WorkerState()
 }
 
 RunScope::RunScope(RunContext &context) noexcept : RunScope(&context) {}
-RunScope::RunScope(RunContext *context) noexcept : previous_(active) { active = context; }
-RunScope::~RunScope() { active = previous_; }
-
-RunContext *active_run() noexcept { return active; }
+RunScope::RunScope(RunContext *context) noexcept : previous_(detail::active) { detail::active = context; }
+RunScope::~RunScope() { detail::active = previous_; }
 
 bool fatal_parallel_active() noexcept
 {
-  return active!=nullptr && active->init.parallel_active!=0;
+  return detail::active!=nullptr && detail::active->init.parallel_active!=0;
 }
 
-RunContext &current_run()
+void detail::no_active_run()
 {
-  if (!active) {
-    std::fputs("Tochnog programming error: no active run context.\n", stderr);
-    tn::fatal(1);
-  }
-  return *active;
+  std::fputs("Tochnog programming error: no active run context.\n", stderr);
+  tn::fatal(1);
 }
 
 void release_caller_data_lock() noexcept

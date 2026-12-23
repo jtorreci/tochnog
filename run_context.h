@@ -34,8 +34,24 @@ private:
   RunContext *previous_;
 };
 
-RunContext *active_run() noexcept;
-RunContext &current_run();
+namespace detail {
+// The context installed on this thread. Defined inline in the header so that
+// current_run() compiles to one thread-local load at every call site: it is
+// called about a billion times per heavy model, and an out-of-line call cost
+// 7-15 % of the run time against the C globals it replaced.
+inline thread_local RunContext *active = nullptr;
+// Cold path of current_run(): reports the missing context and calls tn::fatal.
+void no_active_run();
+}
+
+inline RunContext *active_run() noexcept { return detail::active; }
+
+inline RunContext &current_run()
+{
+  RunContext *const run = detail::active;
+  if (__builtin_expect(run==nullptr, 0)) detail::no_active_run();
+  return *detail::active;
+}
 
 // Context whose legacy shared-data mutex is locked by this thread, or null.
 // The pointer also records ownership while a nested run changes active_run().
