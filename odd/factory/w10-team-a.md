@@ -56,7 +56,9 @@ other rule there applies (surfaces, git, scratch, log protocol, STATUS line).
 4. Update `introduction.md` and `conventions.md` only where the new chapters make them repeat or contradict.
 5. Book assembly in Texinfo: `scripts/docs/md2texi.py` and `ProjectDocs/texinfo/tochnog-user.texi` build the user
    manual as Part I (the chapters in the order of `book/README.md`, each as a chapter with its sections) followed
-   by Part II (the reference, as now). Figures of `book/fig/` appear in the PDF and the HTML. Update
+   by Part II (the reference). Part II follows the topic order of `ProjectDocs/manual-user/README.md`: each topic
+   heading of the README becomes a chapter of Part II and its pages become the sections of that chapter, in the
+   README order (no longer alphabetical). The command index keeps one entry per keyword. Figures of `book/fig/` appear in the PDF and the HTML. Update
    `ProjectDocs/manual-developer/texinfo_manuals.md`. `bash scripts/docs/build_manuals.sh` must stay green while
    other teams' chapters are still missing (a missing chapter is skipped with a warning).
    The converter maps Markdown math, `$...$` inline and `$$...$$` display (used by teams B and C), to `@math` and
@@ -98,7 +100,8 @@ odd/factory/w10-team-a.md
 - WA1: `book/README.md` orders Part I as specified and links Part II.
 - WA2: the basic information and input file chapters cover the topics listed, every mechanism is checked
   against `input.cc`, and every input they show runs.
-- WA3: the Texinfo user manual has Part I then Part II, with the figures, and builds as PDF, HTML and Info.
+- WA3: the Texinfo user manual has Part I then Part II, Part II ordered by the README topics, with the figures, and
+  builds as PDF, HTML and Info.
 - WA4: no Professional manual sentence is copied; GNU manual sources are cited.
 - WA5: no file outside the allowed surfaces changes, and the docs gate passes.
 
