@@ -200,13 +200,13 @@ void post_calcul_materi_stress_force_validate( void )
          if ( ini.ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
            pri( tn::format( "Error: post_calcul -materi_stress -force (2D) "
                         "supports only -quad4/-quad9 elements; element %d "
-                        "of the target groups is another type", element ).c_str() );
+                        "of the target groups is another type", static_cast<int>( element ) ).c_str() );
            tn::fatal(TN_EXIT_STATUS);
          }
          if ( ini.ndim==3 && name!=-HEX8 && name!=-HEX27 ) {
            pri( tn::format( "Error: post_calcul -materi_stress -force (3D) "
                         "supports only -hex8/-hex27 elements; element %d "
-                        "of the target groups is another type", element ).c_str() );
+                        "of the target groups is another type", static_cast<int>( element ) ).c_str() );
            tn::fatal(TN_EXIT_STATUS);
          }
        }
@@ -259,7 +259,7 @@ void post_calcul_materi_stress_force_validate( void )
     if ( nvalues!=ngroups*ini.ndim ) {
       pri( tn::format( "Error: post_calcul_materi_stress_force_reference_point needs one point (%d "
                         "values) per element group: %d values expected, %d given",
-                        ini.ndim, ngroups*ini.ndim, nvalues ).c_str() );
+                        static_cast<int>( ini.ndim ), static_cast<int>( ngroups*ini.ndim ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
   }
@@ -284,7 +284,7 @@ void post_calcul_materi_stress_force_validate( void )
       POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0 );
     nvalues = thickness_switch.size();
     if ( nvalues!=ngroups ) {
-      pri( tn::format( "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (%d expected, %d given)", ngroups, nvalues ).c_str() );
+      pri( tn::format( "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (%d expected, %d given)", static_cast<int>( ngroups ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
@@ -306,7 +306,7 @@ void post_calcul_materi_stress_force_validate( void )
     nvalues = plot_switch.size();
     nforce_items = ( ini.ndim==2 ? 3 : 4 );
     if ( nvalues!=nforce_items ) {
-      pri( tn::format( "Error: post_calcul_materi_stress_force_plot_switch needs one switch per item (%d in this %dD calculation, %d given)", nforce_items, ini.ndim, nvalues ).c_str() );
+      pri( tn::format( "Error: post_calcul_materi_stress_force_plot_switch needs one switch per item (%d in this %dD calculation, %d given)", static_cast<int>( nforce_items ), static_cast<int>( ini.ndim ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {

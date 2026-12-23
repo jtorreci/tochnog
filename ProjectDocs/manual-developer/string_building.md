@@ -182,13 +182,22 @@ buffers (`ini.data_file`, `ini.data_file_base`,
 initialization/clearing, not text building for output. They remain `char[]`
 per the rules (state buffers written during initialization).
 
-### database.cc (4 translation sites)
+### database.cc (4 translation sites + 1 remaining `strcpy`)
 
 `db_number()` translates Professional keyword aliases to GNU canonical
 names using a `static char translated[MCHAR]` buffer with `strcpy`/`strncat`.
 The buffer becomes a local `std::string translated;` with concatenation:
 `translated = "force_element_" + std::string(&str[6])` and similar. The
 result is passed to `db_number(translated.c_str())` at the boundary.
+
+**Remaining `strcpy` at `database.cc:1099` (`db_calcul_name_code`):**
+`strcpy(calcul_name_input[ncalcul_name_input], word);` copies an input word
+into the runtime `calcul_name_input` table (a `char[MCHAR]` array inside
+`tn::Database`). This is storage population, not text building for output.
+The destination is a fixed-size `char[]` buffer in the database's name table,
+and the source `word` is guaranteed to be shorter than `MCHAR` by the
+preceding `strlen(word)>=MCHAR` check. This `strcpy` remains as `char[]`
+per the rules (callee-written storage).
 
 No change to numeric formatting or byte output.
 
