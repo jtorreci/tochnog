@@ -115,6 +115,13 @@ void stop_worker_pool(WorkerState &worker) noexcept
   worker.pool = nullptr;
 }
 
+void release_caller_data_lock() noexcept
+{
+  if (!data_locked) return;
+  data_locked = false;
+  if (RunContext *context = active_run()) context->worker.data_mutex.unlock();
+}
+
 } // namespace tn
 
 void parallel_sys_initialize( void )

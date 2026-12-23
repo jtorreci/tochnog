@@ -175,3 +175,22 @@ odd/factory/w6-team-a.md
     `ProjectDocs/manual-developer/error_exit_output.md`. Make them describe the new routes.
   - F3: state in `embedded_lifecycle.md` that a run's console bytes are flushed before `run_main` returns.
   Keep the tester's ten cases unchanged except where F1 adds one.
+- coder 2026-12-23 10:40 commit (this entry): resolved F1-F3. Added idempotent
+  `tn::release_caller_data_lock()` in `sysposix.cc`, called it before fatal/partial-file error handling, and added a
+  per-attempt guard so arbitrary exceptions and other returns also release the calling thread's legacy data lock before
+  context destruction. Added one `caller_lock` forked case to `p3_lifecycle_test.cc`; the previous ten cases are unchanged.
+  Updated `embedded_lifecycle.md`, `run_context.md`, `error_path.md` and `error_exit_output.md` with the lock cleanup,
+  current error routes and the pre-return console-flush guarantee.
+  Evidence: the new test first gave RED at syntax check because `tn::release_caller_data_lock` did not exist. After the
+  fix, syntax checks passed for `tn_run.cc`, `sysposix.cc` and `p3_lifecycle_test.cc`. I compiled the changed production
+  objects and tests, linked them with the other objects from `~/dev/tochnog-factory/work/w6-team-a-q1/src`, and ran them
+  in the foreground, one job, under `ulimit -v 4000000` and `timeout`: `p3_lifecycle_test` passed 11 forked cases;
+  `error_path_test` passed; `worker_state_test` passed 18/18; `p3_worker_failure_test` passed 15/15; `run_context_test`
+  passed. `git diff --check` passed and all changed sources remain ASCII (no encoding change).
+  Reports read: `~/dev/tochnog-factory/reports/w6-team-a-q1.txt` is quick PASS with audit rc=0;
+  `~/dev/tochnog-factory/reports/w6-team-a-f1.txt` is the older full FAIL only on the two owner-accepted rotate3d files.
+  I did not run a gate, the buffer audit, the complete unit suite or the validation suite, and claim no new full-gate or
+  byte-identity PASS. The independent `gentle-ai-verify` launch was unavailable at runtime admission and was not retried.
+  Tester: review F1-F3 and the caller-lock regression, especially idempotent release, handler timing, exception teardown
+  and nested-guard ownership; rerun the complete unit suite and rely on the orchestrator's new full gate for WA5.
+  STATUS: done

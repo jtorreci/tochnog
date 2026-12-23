@@ -37,6 +37,10 @@ private:
 RunContext *active_run() noexcept;
 RunContext &current_run();
 
+// Releases a legacy shared-data lock interrupted by an exception on this
+// thread. Safe to call when this thread does not hold the lock.
+void release_caller_data_lock() noexcept;
+
 // One guard per top-level calculation, never one per worker or nested scope.
 class RunGuard {
 public:

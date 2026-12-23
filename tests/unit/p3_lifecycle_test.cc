@@ -503,6 +503,38 @@ void exception_teardown(const fs::path &root)
   check_return(after, 0, "run_main works again after an arbitrary exception");
 }
 
+// A fatal can escape a legacy routine while its calling thread owns the
+// shared data mutex. The boundary cleanup releases only that thread's lock,
+// before the RunContext destroys the mutex, and the next run remains usable.
+void caller_lock_fatal(const fs::path &root)
+{
+  const tn::error_mode previous_mode = tn::get_error_mode();
+  tn::set_error_mode(tn::error_mode::throw_exception);
+  {
+    tn::RunContext context;
+    tn::RunScope scope(context);
+    parallel_sys_lock();
+    bool caught = false;
+    try {
+      tn::fatal(23);
+    }
+    catch (const tn::fatal_error &error) {
+      caught = error.status==23;
+    }
+    check_child(caught, "fatal while holding the caller data lock reaches the boundary");
+
+    tn::release_caller_data_lock();
+    const bool lock_free = context.worker.data_mutex.try_lock();
+    if (lock_free) context.worker.data_mutex.unlock();
+    check_child(lock_free,
+      "fatal boundary releases the calling thread's shared data lock");
+  }
+  tn::set_error_mode(previous_mode);
+
+  const invoke_result after = invoke(root, "after", "bar", make_bar_input(4));
+  check_return(after, 0, "run_main works again after a fatal under the caller data lock");
+}
+
 // The console bytes of a run are visible when run_main returns.
 void console_bytes(const fs::path &root)
 {
@@ -617,6 +649,7 @@ int main()
       {"rotate", rotate_run},
       {"guard", guard_rejection},
       {"exception", exception_teardown},
+      {"caller_lock", caller_lock_fatal},
       {"console", console_bytes},
       {"oracle", oracle_match}}) {
     ++total;

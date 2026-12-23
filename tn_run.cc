@@ -61,6 +61,11 @@ private:
   tn::error_mode previous_;
 };
 
+class caller_data_lock_guard {
+public:
+  ~caller_data_lock_guard() { tn::release_caller_data_lock(); }
+};
+
 void direct_error_handler(int status, bool parallel_active)
 {
   if (status==0) return;
@@ -100,6 +105,9 @@ run_result run_once(int argc, char *argv[])
     std::unique_ptr<tn::RunContext> run_context;
     run_context = std::make_unique<tn::RunContext>();
     run_scope = std::make_unique<tn::RunScope>(*run_context);
+    // Declared after the context so an arbitrary exception releases this
+    // thread's legacy data lock before the context destroys its mutex.
+    caller_data_lock_guard caller_data_lock;
     auto &ini = tn::current_run().init;
 
     try {
@@ -176,6 +184,7 @@ run_result run_once(int argc, char *argv[])
       return {};
     }
     catch (const tn::partial_file_error &error) {
+      tn::release_caller_data_lock();
       // std::exit did not destroy the automatic ofstream. Exception
       // unwinding does, so discard only the bytes flushed by that unwind.
       std::error_code resize_error;
@@ -185,6 +194,7 @@ run_result run_once(int argc, char *argv[])
       return {error.status};
     }
     catch (const tn::fatal_error &error) {
+      tn::release_caller_data_lock();
       fatal_boundary(error);
       return {error.status};
     }

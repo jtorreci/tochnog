@@ -47,6 +47,14 @@ additional buffered text. `partial_file_error` therefore carries the file name
 and pre-unwind size; `std::filesystem::resize_file` restores exactly that
 prefix before the error handler runs.
 
+Before an error handler runs, `tn::release_caller_data_lock()` releases the
+shared data mutex if the exception interrupted a legacy lock/unlock pair on
+the calling thread. This prevents both a self-deadlock in the handler and
+destruction of a locked mutex. The per-attempt boundary guard repeats the
+idempotent cleanup on normal returns, rotation and arbitrary C++ exceptions.
+Worker threads already release their own interrupted lock during dispatch
+cleanup.
+
 ## Rotation evidence and continuation
 
 Before P3.8, `exit_tn()` closed the 2D database and wrote the ready message.
@@ -77,17 +85,20 @@ of the 2181 corpus inputs stays byte-identical.
 Normal status returns, `tn::fatal_error`, rotation requests and arbitrary C++
 exceptions all use the same ownership order:
 
-1. Stop accepting worker work, wake and join every pool thread.
-2. Destroy `WorkerState`, including its remaining integration-point arrays.
-3. Destroy the remaining context members in reverse declaration/dependency
+1. Release the calling thread's shared data lock if a legacy exception left
+   it held.
+2. Stop accepting worker work, wake and join every pool thread.
+3. Destroy `WorkerState`, including its remaining integration-point arrays.
+4. Destroy the remaining context members in reverse declaration/dependency
    order: solver, print, serial, initialization, input, then database.
-4. Unwind `RunScope`, restoring the caller's previous active-context pointer.
-5. Release `RunGuard`; restore the caller's error mode at the outer boundary.
+5. Unwind `RunScope`, restoring the caller's previous active-context pointer.
+6. Release `RunGuard`; restore the caller's error mode at the outer boundary.
 
 `WorkerState` is the last `RunContext` member, so member destruction performs
-steps 1-3 in that order. The per-attempt declarations in `tn_run.cc` own the
-scope before the context, making reverse local destruction perform steps 3-5
-without a run-wide `reset()`. No worker or active `RunScope` survives a return.
+steps 2-4 in that order. The per-attempt declarations in `tn_run.cc` put the
+lock cleanup before the context and own the scope before the context, making
+reverse local destruction perform steps 1-6 without a run-wide `reset()`.
+No worker, caller-held data lock or active `RunScope` survives a return.
 An arbitrary non-`fatal_error` exception is not converted into a fabricated
 status: after this teardown it propagates to the C++ caller.
 
@@ -95,9 +106,11 @@ status: after this teardown it propagates to the C++ caller.
 
 M19 may use sequential calls with a fresh calculation per call, including
 failure followed by success and 2D-to-3D continuation. It may rely on the CLI
-status, console bytes and result-file routes, worker join, context destruction
-and guard release. A binding must still catch every C++ exception at any C ABI
-boundary.
+status, console bytes and result-file routes, caller-lock release, worker
+join, context destruction and guard release. The production message path
+(`pri()` and the final CPU-time line) flushes the run's console bytes before
+`run_main` returns, so a host can capture them immediately. A binding must
+still catch every C++ exception at any C ABI boundary.
 
 This is not concurrent embedding. The current directory, console streams,
 environment and optional MPI/PETSc initialization remain process resources;

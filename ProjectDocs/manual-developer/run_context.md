@@ -30,13 +30,15 @@ dispatch, stopped and joined on normal or exceptional context destruction,
 and destroyed before the database/cache/sink members. A failed throw-mode
 dispatch also stops its pool and can create a fresh one on the next dispatch.
 
-P3.8 makes the destruction order explicit. The per-attempt local declarations
-own the scope before the context, so reverse destruction stops and joins the
-pool through the context's last member (`WorkerState`), destroys the solver,
-print, serial, input and database members, and only then unwinds `RunScope`.
-`RunGuard` is released last. This order holds for normal status returns,
-`tn::fatal_error`, rotation requests and arbitrary exception unwinding. A new
-call constructs a complete fresh context; no run reset or surviving worker is
+P3.8 makes the destruction order explicit. The boundary first releases the
+calling thread's shared data lock when an interrupted legacy lock/unlock pair
+left it held. The per-attempt local declarations own the scope before the
+context, so reverse destruction stops and joins the pool through the context's
+last member (`WorkerState`), destroys the solver, print, serial, input and
+database members, and only then unwinds `RunScope`. `RunGuard` is released
+last. This order holds for normal status returns, `tn::fatal_error`, rotation
+requests and arbitrary exception unwinding. A new call constructs a complete
+fresh context; no run reset, caller-held data lock or surviving worker is
 used. Calls remain serialized and a nested `RunGuard` is still rejected.
 
 `tests/unit/run_context_test.cc` covers nesting, missing-context and guard
