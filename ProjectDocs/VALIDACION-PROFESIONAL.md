@@ -334,13 +334,13 @@ cp <prof_dist>/test/other/force7.dat <prof_dist>/test/other/force10.dat \
 # documented in DIAG §11 and §4 of this document (regenerable)
 
 # 2. harness (requires the Professional binary; the GNU is used from build/)
-TOCHNOG_PROF_BIN=/ruta/al/tochnog_professional \
+TOCHNOG_PROF_BIN=/path/to/tochnog_professional \
   scripts/compare_professional.sh          # all models
 TOCHNOG_PROF_BIN=... scripts/compare_professional.sh gforce7 gffq4  # subset
 ```
 
 The script runs each model in its own working directory
-(`/tmp/opencode/compare_runs/<modelo>/{gnu,prof}`), extracts
+(`/tmp/opencode/compare_runs/<model>/{gnu,prof}`), extracts
 `node_dof_calcul` from the `.dbs` files and compares against the analytic
 targets, reporting honest-solver divergences when
 they occur.
