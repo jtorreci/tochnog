@@ -79,3 +79,7 @@ odd/factory/w6-team-c.md
   * All files pass syntax check (g++ -std=gnu++17 -fsyntax-only -iquote .)
   * Encodings verified: all .cc files remain ASCII
   STATUS: done
+- orchestrator 2026-12-23 07:52: quick gate `w6-team-c-q1` on e01f5de7: GATE PASS (clean build, audit rc=0); report
+  `~/dev/tochnog-factory/reports/w6-team-c-q1.txt`, objects in `~/dev/tochnog-factory/work/w6-team-c-q1/src`. Handed
+  to tester round 1. Tester: check WC2 in particular; the coder relied on the existing tests instead of a unit test
+  comparing every generated record and dof name.
