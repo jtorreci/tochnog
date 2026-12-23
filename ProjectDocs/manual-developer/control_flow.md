@@ -58,9 +58,10 @@ name lookup index, and the dof names are derived from the unknown layout.
 
 The data part runs until `end_data`. Each line names a record through `db_number()` and writes it
 with `db()`; the mesh readers (`input_gmsh_read()`, `input_abaqus_read()`, `input_feflow_read()` in
-`input.cc`) plug in when their keyword appears. When the data part ends, the groundflow and strain
-volume set-ups run, the required records are checked with `input_check_required()`, and the parser
-state is released.
+`input.cc`) plug in when their keyword appears. When the data part ends,
+`groundflow_phreatic_only_apply()` filters the phreatic records, `strain_volume_setup()` runs, the
+required records are checked with `input_check_required()`, and the parser's temporary state is
+released.
 
 ## The control loop
 
@@ -114,7 +115,9 @@ exceed the maximum. Each iteration does:
 2. `bounda()` in `bounda.cc` applies the prescribed degrees of freedom and the boundary loads, and
    the snapshot of the right-hand side is taken.
 3. `unknown_freeze()` in `unknown.cc` freezes the unknowns of the iteration.
-4. `element_loop()` in `elem.cc` assembles the elements and the edges.
+4. When `options_elementloop` is `-YES`, `element_loop()` in `elem.cc` assembles the elements and the
+   edges. With `options_nonlocal_softvar` active, `top()` first runs an additional element loop for
+   the local pass and `calc_nonlocal_softvar()`, then runs the ordinary assembly loop.
 5. `parallel_contact()` in `contact.cc` computes the contact forces; it is called directly and runs
    serially, because a contact element reads the right-hand side of the other contact elements.
 6. `force_point_calculate()` in `force.cc` applies the point forces when the velocity dofs exist.
@@ -176,9 +179,12 @@ state, and `post_element_force_calculate()` in `calcul_force.cc` the cross-secti
 ### Step close
 
 `step_close()` in `top.cc` closes the step: it counts the steps and the time steps, applies the
-markers of the initial degrees of freedom, prints the results of the step (the database, the GiD
-output, the history files and the other control prints), and calls `control_system_call()` for the
-end of the time step.
+markers of the initial degrees of freedom and prints the results of the step (the database, the GiD
+output, the history files and the other control prints). For a converged timestep, `top()` calls
+`control_system_call()` immediately before `step_close(YES, ...)`: that is the end-of-timestep
+invocation. A control index without timesteps calls `step_close(NO, ...)` and then reaches the common
+end-of-control-index invocation described above; `step_close()` itself never calls
+`control_system_call()`.
 
 A control index may repeat itself: `repeat()` in `repeat.cc` returns true when the
 `control_repeat` record asks for another pass over the same index.
@@ -220,7 +226,8 @@ error routes, the partial output files and the one-shot error handlers are in
 | Sliding friction | `slide()` | `slide.cc` |
 | Linear solve | `solve()` | `so.cc`, `so_linear.cc`, `so_bicg.cc` |
 | Multi-point constraints | `mpc_node_apply()` | `mpc.cc` |
-| Nodal unknowns after the solve | `parallel_new_dof_before()`, `parallel_new_dof_diagonal()` | `dof.cc` |
+| Nodal terms before the solve | `parallel_new_dof_before()` | `dof.cc` |
+| Nodal unknowns after the solve | `parallel_new_dof_diagonal()` | `dof.cc` |
 | Results of the step | `step_close()` | `top.cc` |
 | End of the run | `exit_tn()` | `miscel.cc` |
 

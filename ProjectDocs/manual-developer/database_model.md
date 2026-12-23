@@ -31,7 +31,7 @@ intentional: the table is applied in order and the last assignment wins.
 | `data_required` | The record that must be present for this one to be meaningful. |
 | `external` | Zero when the record is internal and one when it also belongs to the data file. |
 | `no_index` | One when the record carries no index: it has a single instance. |
-| `print_only` | One when the record is only printed and never read from the input. |
+| `print_only` | Legacy schema flag: one marks the record as print-only; `db_print_only()` exposes it. |
 | `version_all` | One when the record has versions, zero when it only exists in the normal version. |
 | `variable_length` | One when the record may be longer than `data_length`. |
 
@@ -42,11 +42,12 @@ intentional: the table is applied in order and the last assignment wins.
 
 ### The name lookup
 
-`db_number()` in `database.cc` resolves the keyword of an input line into a record number. It reads
-the static table of the names and, before that, applies the alias table: the GNU and the Professional
-spellings of the same keyword, such as `mesh` for `options_mesh` and `nonlocal` for
-`options_nonlocal`, are mapped there. A keyword that is not known returns a negative number and the
-parser reports it.
+`db_number()` in `database.cc` resolves the keyword of an input line into a record number. It first
+maps a small set of exact aliases, such as `mesh` to `OPTIONS_MESH` and `nonlocal` to
+`OPTIONS_NONLOCAL`. It then consults the name index, or scans `name[]` when that index is not ready.
+If the name is still unknown, it applies the remaining compatibility translations, including the
+`force_edge_*` and `force_volume_*` prefixes, and resolves the translated name. A keyword that stays
+unknown returns a negative number and the parser reports it.
 
 The index that maps a name to its record is built once, after every name is present, and is cached in
 the `db_name_index` member of the database; the flag `db_name_index_ready` says whether it is valid.
@@ -111,17 +112,18 @@ The values of the records live in the `database` member of the run context, decl
   record and version;
 - `max_index[MDAT][MVERSION]` holds the highest index in use per record and version;
 - `db_read[MDAT]` holds the read flag of every record;
-- `db_long` and `db_long_int` hold the records that are longer than their `data_length`, keyed by the
-  pair of the record and version and the index.
+- `db_long` and `db_long_int` hold the records that are longer than their `data_length`; their
+  `LongKey` pairs `data_number * MVERSION + version` with the index.
 
 The logical size of a dense vector is `(1 + max_index) * data_length`: the index zero is the record
 without an element, so the vector holds one slot more than the number of elements. A record that may
 grow keeps the legacy growth of about ten percent, with at least one free index.
 
 The values that no record has written yet are the sentinels: `LONG_MIN` for an integer record and
-`DBL_MAX` for a double record. `db_len()` finds the length of a record by looking for the
-terminator, so a record that is shorter than its `data_length` must be terminated with the sentinel;
-`db()` writes the terminator and clears the stale tail of a longer previous record.
+`DBL_MAX` for a double record. For a fixed-length record, `db_len()` returns `data_length` directly.
+Only a record with `fixed_length == 0` needs a sentinel search: its first sentinel terminates the
+stored values, so a shorter record must keep that terminator. `db()` writes the terminator and clears
+the stale tail of a longer previous record.
 
 `db_int()` and `db_dbl()` return a pointer into the dense storage of a record, so a caller reads and
 writes the values in place. The pointer is invalidated when the storage grows, exactly as the
@@ -192,9 +194,11 @@ stores the offset in a member of `tn::InitState`; the offsets are the `*_indx` m
 | `kap_indx`, `kapsh_indx` | The plastic hardening variables. |
 | `cap1_indx`, `phimob_indx`, `rho_indx`, `sph_indx` | The material state variables. |
 
-The type of each unknown is kept in the array `dof_type`, its principal number in `dof_principal`,
-its shape in `dof_scal_vec_mat` and its label in `dof_label`; the four arrays are filled by the
-parser and handed to `db_initialize()`, which turns them into the names of the run.
+The parser fills `dof_type` with the type of each unknown, `dof_principal` with its principal number
+and `dof_scal_vec_mat` with its shape. It passes `dof_type` and `dof_label` to `db_initialize()`;
+`db_records_initialize()` uses the type and the run's layout to compute the names and fill
+`dof_label`. After initialization, `input()` stores the principal numbers and shapes in the
+`DOF_PRINCIPAL` and `DOF_SCAL_VEC_MAT` records.
 
 ```c
 // The offset of the velocity of the first dimension, and the value of the

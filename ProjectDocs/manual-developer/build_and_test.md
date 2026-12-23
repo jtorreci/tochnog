@@ -1,4 +1,6 @@
-# build_and_test - developer
+# build_and_test — developer
+
+**Status:** complete
 
 The build of the GNU port and the verification layers around it. Each layer
 answers a different question; none of them replaces another. The last section is
@@ -32,9 +34,12 @@ on a decimal-comma locale, then it:
 The run list `scripts/build_safe_tests.txt` holds one `validation-suite/test-2014`
 input per line, without the `.dat` suffix; blank lines and `#` comments are
 ignored. Each listed input is run from `validation-suite/test-2014` under the
-memory cap and `timeout 120`, and a non-zero exit status is a failure even if
-its file checks pass. Inputs that must stop with an error, and the whole
-`validation-suite/test-2026` suite, are not in the list: the script registers
+memory cap and `timeout 120`. A non-zero exit status is a failure even if its
+file checks pass, except for the explicit `tslv_override` compatibility case:
+that case is accepted only when `SUPERLU_A` is empty and the output says that
+the requested solver is not compiled in the binary. Inputs that must stop with
+an error, and the whole `validation-suite/test-2026` suite, are not in the
+list: the script registers
 them one by one with `run_ok`, `expected_error_ok` and `msf_error_ok`, and the
 file and standard-output checks report through `check_ok`, `check_fail` and
 `check_skip`. The script exits 1 when any run or any check failed.
@@ -219,9 +224,9 @@ most four `tochnog` jobs run at a time.
 
 The report is written to `$TN_FACTORY_DIR/reports/<label>.txt` and its last
 line is `GATE PASS` or `GATE FAIL: <step>`. Differences the owner accepted as
-deliberate are listed in the accepted-differences file of the factory
-directory; the gate passes them to `TN_BASELINE_IGNORE`, and the report names
-each accepted difference instead of dropping it silently.
+deliberate are listed in `odd/factory/accepted-diffs.txt` in the tree under
+test; the gate passes them to `TN_BASELINE_IGNORE`, and the report names each
+accepted difference instead of dropping it silently.
 
 `scripts/factory/docs_gate.sh <label>` is the gate for a unit that changes no
 code. It checks the committed `HEAD` against its merge base with

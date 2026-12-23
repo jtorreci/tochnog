@@ -1,4 +1,6 @@
-# adding_a_feature - developer
+# adding_a_feature — developer
+
+**Status:** complete
 
 The end-to-end walk-through of adding a feature, from the record to the
 documentation. The steps are in the order in which they have to be done: a
@@ -51,7 +53,7 @@ in `db_records.h`). Only the non-default assignments are needed:
 | `data_required` | the record that must be present first, or -1 |
 | `external` | 0 when the record is internal to the program, 1 when it also belongs to the data file |
 | `no_index` | 1 for a record read at index 0 only |
-| `print_only` | 1 for a record that is only printed |
+| `print_only` | legacy print-only flag, exposed by `db_print_only()` |
 | `version_all` | 1 when the record may be read at a version other than `VERSION_NORMAL` |
 | `variable_length` | 1 when the stored length may grow past `data_length` |
 
@@ -71,13 +73,13 @@ parser. The full source layout is in [record_table](record_table.md).
 part, up to `end_initia`, and the data part, up to `end_data`. In both parts a
 word is resolved to a record with `db_number()`.
 
-`db_number()` in `database.cc` is the single name resolver. It looks the string
-up in `db_name_index`, and only when that index is not ready falls back to the
-linear scan of `name[]`. After the lookup it holds the alias table for keyword
-names that differ from the canonical record name: the Professional spellings of
-GNU keywords (the `force_edge_*` to `force_element_edge_*` and
-`force_volume_*` to `force_element_volume_*` prefixes, `mesh` for `OPTIONS_MESH`,
-and the single-name aliases such as `nonlocal` for `OPTIONS_NONLOCAL`).
+`db_number()` in `database.cc` is the single name resolver. It first maps a
+small set of exact aliases, including `mesh` to `OPTIONS_MESH` and `nonlocal`
+to `OPTIONS_NONLOCAL`. It then looks the string up in `db_name_index`, or falls
+back to the linear scan of `name[]` when that index is not ready. Only when the
+name is still unknown does it apply the other Professional-to-GNU translations,
+including the `force_edge_*` to `force_element_edge_*` and `force_volume_*` to
+`force_element_volume_*` prefixes.
 
 Two rules follow:
 
@@ -134,7 +136,8 @@ run_ok "$T2026" my_new_record1
 An input that must stop with an error is registered with `expected_error_ok`
 instead and marks its expectation in its comment with `EXPECTED_ERROR: <text>`
 plus, when relevant, `EXPECTED_FILE`, `NOT_EXPECTED_FILE` and `NOT_EXPECTED`.
-The check requires exit status 1 and the exact text. The whole registration
+The check requires exit status 1 and the marker text as a fixed substring of
+the output. The whole registration
 mechanism is described in [build_and_test](build_and_test.md).
 
 **A C++ unit test in `tests/unit/`** when the behaviour is a contract of a

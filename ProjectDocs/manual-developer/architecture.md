@@ -9,9 +9,10 @@ the current state of the C++ port only; the pages it links to describe the detai
 ## The source layout
 
 The program is a flat set of translation units at the root of the repository: 131 `.cc` files and 24
-`.h` files. There is no `src/` directory and no build-system magic: the makefile compiles every
-`.cc` of the root directory. The table below groups the files by what they hold; every `.cc` file of
-the repository appears in exactly one row.
+`.h` files. There is no `src/` directory. The makefile uses an explicit object list rather than
+compiling every root `.cc`: `print.cc`, `print_cm.cc` and `print_gd.cc` are present in the source
+layout but are not in the `tochnog` target's object list. The table below groups every root `.cc` file by
+what it holds, including those three unlinked translation units; each appears in exactly one row.
 
 | Area | Files | What it holds |
 |---|---|---|
@@ -28,14 +29,15 @@ the repository appears in exactly one row.
 | Checks, diagnostics and utilities | `check.cc`, `miscel.cc`, `math.cc`, `inverse.cc`, `distri.cc`, `repeat.cc`, `restart.cc`, `rotate3d.cc`, `safety_slip.cc`, `unknown.cc` | The input and result checks, the shared utilities (the recovery weights, the environment, the exit handling), the small linear algebra and the random generator, the inverse calculation, the random field distribution, the control repeat and restart, the two-to-three-dimensional continuation, the safety slip surfaces and the freeze and restore of the unknowns. |
 
 The headers follow the same grouping. `tochnog.h` holds the record enum, the numeric constants and
-the global declarations of the legacy API; `matrix.h`, `tnhypo.h`, `tnlapack.h`, `tnpetsc.h`,
-`tnsuplu.h` and `tn_sqlite.h` are the interface headers of the external libraries; `tn_error.h`,
-`tn_format.h`, `tn_output.h`, `tn_run.h` and `tn_time.h` are the port's own infrastructure;
-`db_records.h`, `so_linear.h` and `sqlite.h` declare the record schema interface, the direct solver
-backends and the optional tabular store; `task.h` is the Mach task interface of the original program
-and is used only by the legacy `syssgi.cc` backend. The state headers `run_context.h`, `db_storage.h`,
-`input_state.h`, `init_state.h`, `serial_state.h`, `print_state.h`, `solver_state.h` and
-`worker_state.h` declare the run-owned state.
+the global declarations of the legacy API. `matrix.h` declares the internal `Matrix` utility;
+`tnpetsc.h` is the PETSc interface header; `tnhypo.h`, `tnlapack.h`, `tnsuplu.h` and `tn_sqlite.h`
+select their respective optional or external facilities. `tn_error.h`, `tn_format.h`, `tn_output.h`,
+`tn_run.h` and `tn_time.h` are the port's own infrastructure. `db_records.h`, `so_linear.h` and
+`sqlite.h` declare the record schema interface, the direct solver backends and the optional tabular
+store. `task.h` is the Mach task interface of the original program and is used only by the legacy
+`syssgi.cc` backend. The state headers `run_context.h`, `db_storage.h`, `input_state.h`,
+`init_state.h`, `serial_state.h`, `print_state.h`, `solver_state.h` and `worker_state.h` declare the
+run-owned state.
 
 ## The run context
 

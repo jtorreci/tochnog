@@ -1,4 +1,6 @@
-# threading - developer
+# threading — developer
+
+**Status:** complete
 
 The rules for code that runs in the worker pool. The canonical backend is
 `sysposix.cc`; `sysother.cc` and `syssgi.cc` keep the same five-function
@@ -14,10 +16,12 @@ A routine that has to run in parallel is a function `void f(void)` dispatched
 with `parallel_sys_routine(&f)`. All five calls are declared in `tochnog.h` and
 implemented in the selected system backend.
 
-`parallel_sys_routine(routine)` in `sysposix.cc`:
+`parallel_sys_routine(routine)` in `sysposix.cc` first handles a nested call
+from a worker by running the routine inline under `serial_depth`; the section
+on serial calls below describes that path. An outer dispatch instead:
 
-1. sets `ini.parallel_active = 1` and `worker.inext = -1` on the calling
-   thread's `tn::RunContext`;
+1. obtains the run's pool with `pool_for()`, then sets `ini.parallel_active = 1`
+   and `worker.inext = -1` on the calling thread's `tn::RunContext`;
 2. reads `OPTIONS_PROCESSORS` with `db_get()`, clamps it to at least 1 and to
    `MTHREAD` (`constexpr long int`, 64 in `tochnog.h`);
 3. creates the missing workers of the pool (`pool_for()` allocates the
@@ -27,10 +31,10 @@ implemented in the selected system backend.
    `nrun` and the countdown `remaining`, bumps the generation, wakes the
    workers and waits until `remaining == 0`.
 
-The calling thread does not execute the routine. The routine runs exactly once
-on each of the `nthread` workers, so a run with one processor still executes it
-on a worker thread. Each worker installs the captured context with a
-`tn::RunScope` for the duration of the call; the pool's mutex, condition
+On this outer path the calling thread does not execute the routine. The routine
+runs exactly once on each of the `nthread` workers, so a run with one processor
+still executes it on a worker thread. Each worker installs the captured context
+with a `tn::RunScope` for the duration of the call; the pool's mutex, condition
 variables and thread objects belong to the run, not to the process.
 
 Inside the routine, work is claimed with
@@ -65,7 +69,7 @@ Every routine that may be passed to `parallel_sys_routine()` carries the
 
 | Routine | File | What it sweeps |
 |---|---|---|
-| `parallel_element_loop` | `elem.cc` | the element assembly, dispatched from `elem()` |
+| `parallel_element_loop` | `elem.cc` | the element assembly, dispatched from `element_loop()` |
 | `parallel_new_dof_before` | `dof.cc` | the per-node preparation before the nodal solve |
 | `parallel_new_dof_diagonal` | `dof.cc` | the diagonal pass of the nodal update, after the solve |
 | `parallel_geometry` | `geometry.cc` | the geometry search over the mesh |
@@ -142,8 +146,10 @@ first; see [run_context](run_context.md) for the destruction order.
 
 `parallel_sys_lock()` in `sysposix.cc` locks `tn::current_run().worker.data_mutex`
 and stores the owning context in `tn::data_locked`. `parallel_sys_unlock()`
-clears `tn::data_locked` and unlocks the *recorded* context, not the context
-that happens to be active, so a nested run cannot release the wrong mutex.
+clears `tn::data_locked` and normally unlocks the *recorded* context, not the
+context that happens to be active, so a nested run cannot release the wrong
+mutex. The backend retains a fallback to the active context when no owner was
+recorded.
 
 The lock protects shared run state that a worker reads, modifies and writes
 back. No other synchronization exists inside a routine, so any read-modify-write
@@ -179,8 +185,8 @@ increment, which is the only place the partition counter is touched.
 - **Growing a shared vector.** `resize`, `assign` and `push_back` on a vector
   owned by `tn::RunContext` are read-modify-write on the vector header; two
   workers reallocate concurrently and one write is lost. Either size the vector
-  before the dispatch (as `elem()` does for `node_inertia_materi`) or grow it
-  under the data lock (as `post.cc` does for `post_node_result`).
+  before the dispatch (as `element_loop()` does for `node_inertia_materi`) or
+  grow it under the data lock (as `post.cc` does for `post_node_result`).
 - **Printing.** `pri()` writes to the shared standard output with no ordering
   between workers, so the line order of a parallel routine depends on thread
   arrival. This is why `scripts/output_baseline.sh` compares standard output

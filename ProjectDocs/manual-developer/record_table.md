@@ -1,14 +1,19 @@
-# Record table and database initialization
+# Record table and database initialization — developer
+
+**Status:** complete
 
 Internal architecture, with no user-visible keyword or output change. The
-record administration is defined separately from the dense database storage
-engine as part of the C++ port (P5/P6).
+record administration is defined separately from the run-owned dense database
+storage.
 
 ## Source layout
 
-- `database.cc` owns the record arrays, dense and long-record storage,
-  allocation, access, versioning, and the name lookup index. `db_initialize()`
-  resets the administration defaults, calls `db_records_initialize()`, and
+- `database.cc` defines the shared record-schema arrays and the free database
+  API for allocation, access and versioning. `tn::Database`, declared in
+  `db_storage.h` and owned by `tn::RunContext`, owns the dense and long-record
+  storage, the allocation maxima, the read flags, the name lookup index and the
+  calculated names. `db_initialize()` forwards to `Database::initialize()`,
+  which resets the administration defaults, calls `db_records_initialize()` and
   builds the name lookup index only after every static and generated name is
   present.
 - `db_records.cc` defines the records in `db_records_initialize()`. Literal
@@ -57,29 +62,22 @@ run-time data remain ordinary statements for the same reason.
 
 ## Implementation details and verification
 
-The only added library facilities are the standard C++ `<algorithm>` and
-`<cstring>` headers. `MDAT`, `MCHAR`, `DATA_ITEM_SIZE`, and the existing
-metadata defaults remain hardcoded in their original locations.
-
-The old and new initializers were compared in an isolated differential probe
-under five scenarios: default initialization, 3D generated dofs with
-derivatives, 2D beam rotation, and every run-time dof-name branch with both
-history-name variants. For each scenario, all administration arrays, all
-`MCHAR` bytes of every name, `max_index`, `db_read`, and `dof_label` were
-byte-identical (522,568 compared bytes per scenario). The factory gate remains
-the authoritative suite, unit-test, audit, and frozen-C output check.
+The schema implementation uses the standard C++ `<algorithm>` and `<cstring>`
+headers. `MDAT`, `MCHAR`, `DATA_ITEM_SIZE`, and the existing metadata defaults
+remain hardcoded in their original locations. The factory gate remains the
+authoritative suite, unit-test, audit, and frozen-C output check.
 
 ## Pending refactoring
 
 The metadata fields other than names are still explicit procedural
-assignments; this unit does not convert them to static records. The internal
+assignments rather than static records. The internal
 `extern` arrays of the schema stay in `database.cc` and are declared in
 `db_records.h`: they are the shared interface of the schema, and `tn::Database`
 deliberately does not copy them, because the run owns the values of the records
 and not their description. The ownership of the values is in
 [database_storage](database_storage.md), and the whole model is in
-[database_model](database_model.md). No record enum, `.dbs` layout, dense storage layout, or
-output formatting is changed.
+[database_model](database_model.md). No record enum, `.dbs` layout, dense
+storage layout, or output formatting is changed.
 
 ## Differences with the Professional version
 
@@ -87,5 +85,11 @@ None. This is an internal GNU source-layout refactoring only.
 
 ## History
 
-This page describes the separation of the record administration from the storage engine, and it has been
-kept in step with the code since. The stage it belongs to is in [the plan](p3_database_plan.md).
+The record administration was separated from the dense database storage
+engine during the P5/P6 source-layout work. The old and new initializers were
+compared in an isolated differential probe under five scenarios: default
+initialization, 3D generated dofs with derivatives, 2D beam rotation, and every
+run-time dof-name branch with both history-name variants. For each scenario,
+all administration arrays, all `MCHAR` bytes of every name, `max_index`,
+`db_read`, and `dof_label` were byte-identical (522,568 compared bytes per
+scenario). The stage it belongs to is in [the plan](p3_database_plan.md).

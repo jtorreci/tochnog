@@ -4,9 +4,9 @@
 
 ## Purpose and scope
 
-`tn::Database` owns the mutable record storage behind the existing free `db_*` API. It is the stage of
-[the plan](p3_database_plan.md) that gave the record values an explicit RAII ownership, without changing the
-record numbers, the numerical operations, the `.dbs` layout, the command-line output, or any caller signature.
+`tn::Database` owns the mutable record storage behind the existing free `db_*` API. It gives the record values
+explicit RAII ownership without changing the record numbers, the numerical operations, the `.dbs` layout, the
+command-line output, or any caller signature.
 
 Each `tn::RunContext` owns a `Database`. `tn::current_database()` returns the active context's member and requires an installed `RunScope`. This does not make concurrent calculations valid; workers must finish inside the context lifetime.
 
