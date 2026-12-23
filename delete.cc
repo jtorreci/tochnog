@@ -309,8 +309,10 @@ void delete_geom( double time_current )
             name = el[0];
             if ( name==-BAR2 || name==-TRIA3 || name==-TET4 ) {
               nnol = length - 1; array_move( &el[1], nodes, nnol );
-              element_volume_set( name, nodes, VERSION_NORMAL, element_volume );
-              element_volume_set( name, nodes, VERSION_TMP, old_element_volume );
+              element_volume_set( tn::current_run().init, name, nodes,
+                VERSION_NORMAL, element_volume );
+              element_volume_set( tn::current_run().init, name, nodes,
+                VERSION_TMP, old_element_volume );
               if ( element_volume<EPS_VOLUME*old_element_volume ) 
                 delete_element( element, VERSION_NORMAL );
             }

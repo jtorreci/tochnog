@@ -1370,7 +1370,8 @@ void data( long int task, double dtime, double time_current )
                       VERSION_NORMAL ) ) continue;
                   db_get( ELEMENT, iel_i, el_i, length_el_i );
                   long int nnol_i = length_el_i - 1;
-                  if ( !element_intpnt_supported( el_i[0], nnol_i ) ) continue;
+                  if ( !element_intpnt_supported( tn::current_run().init,
+                         el_i[0], nnol_i ) ) continue;
                   long int all_in_i = 1;
                   for ( inol_i=0; inol_i<nnol_i; inol_i++ ) {
                     if ( reset_dof_node_filter &&

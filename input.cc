@@ -2213,7 +2213,8 @@ void input_control_input( long int icontrol )
             // and the incremental nodal recovery treats it as a birth
             // in its first step (absolute form, STRAIN-RECOVERY-BIRTH)
           if ( ini.options_element_dof==-YES )
-            element_recovery_birth_control_input( ielem, time_current );
+            element_recovery_birth_control_input( tn::current_run().solver,
+              ielem, time_current );
         }
         if ( !db_active_index( NONLOCAL_ELEMENT_INFO, ielem,
             VERSION_NORMAL ) )

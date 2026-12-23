@@ -700,7 +700,7 @@ void elem( long int element, long int ithread )
     if ( swit ) pri( "massflow", massflow, nnol, ini.ndim );
   }
 
-  group_materi_plasti_boundary_evaluate( nodes, nnol, 
+  group_materi_plasti_boundary_evaluate( ini, nodes, nnol,
     element_group, plasti_on_boundary );
 
     // polynomials and integration point volumes

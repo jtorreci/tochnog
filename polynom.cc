@@ -1330,9 +1330,9 @@ void interpolation_polynomial( double iso, long int npol, double h_pol[],
 // 3D quadrilateral face: (xi,eta,0), xi fastest) with method -lobatto,
 // and for the triangular face of the prism6 interface the corner points
 // (1,0,0), (0,1,0), (0,0,0) with method 0.
-long int element_intpnt_supported( long int name, long int nnol )
+long int element_intpnt_supported( tn::InitState &ini, long int name,
+  long int nnol )
 {
-  auto &ini = tn::current_run().init;
   if ( ini.ndim==1 )
     return ( name==-BAR2 && nnol==2 ) || ( name==-BAR3 && nnol==3 ) ||
       ( name==-BAR4 && nnol==4 );
@@ -1454,7 +1454,7 @@ void element_intpnt_set( void )
       if ( !element_intpnt_interface( name, nnol, npoint, method, h, iso ) )
         continue;
     }
-    else if ( !element_intpnt_supported( name, nnol ) ) continue;
+    else if ( !element_intpnt_supported( ini, name, nnol ) ) continue;
     for ( inol=0; inol<nnol; inol++ )
       db_get( NODE, el[1+inol], &coord[inol*ini.ndim], ldum );
     if ( !is_interface ) {

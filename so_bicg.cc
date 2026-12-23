@@ -134,7 +134,7 @@ template <class F> static void bicg_csr_visit_element( long int element,
   }
   else {
     unk = unk_buf;
-    get_element_matrix_unknowns( element, unk );
+    get_element_matrix_unknowns( ini, element, unk );
     val = db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
     length = db_len( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
   }
@@ -970,7 +970,7 @@ long int solve_iterative_bicg_symmetric( void )
     else {
       assert( use_group_matrix );
       element_matrix_unknowns = get_new<long int>( 2*MNOL*ini.nprinc*MNOL*ini.nprinc );
-      get_element_matrix_unknowns( element, element_matrix_unknowns );
+      get_element_matrix_unknowns( ini, element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
       element_matrix_values_length =
@@ -1154,7 +1154,7 @@ void solve_iterative_bicg_element( long int element, long int ithread )
     else {
       assert( use_group_matrix );
       element_matrix_unknowns = get_new<long int>( 2*MNOL*ini.nprinc*MNOL*ini.nprinc );
-      get_element_matrix_unknowns( element, element_matrix_unknowns );
+      get_element_matrix_unknowns( ini, element, element_matrix_unknowns );
       element_matrix_values = 
         db_dbl( GROUP_MATRIX_VALUES, element_group, VERSION_NORMAL );
       element_matrix_values_length =
