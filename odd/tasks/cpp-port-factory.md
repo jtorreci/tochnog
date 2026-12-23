@@ -68,6 +68,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | done | 48349d0a |
 | T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | done | 633e2406 |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | report done, merge pending the owner | `ProjectDocs/report/cpp-port-final-report.md`; oracle regeneration gate `t8-cfreeze-repro` PASS |
+| T9 | S4, S7 | Wave 8 small unit: drop the stale `npoint`/`ei_indx` externs, move `disp_primary_reference` and `print_gid_error_db_ready` into `RunContext`, report unit tests as their own gate step | inline | in progress | |
 
 ## Budget
 
@@ -315,3 +316,4 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   - Model notes: MiniMax and DeepSeek are reliable testers; Nemotron finishes but is slow under NVIDIA 503s; Gemini gave useful docs work but hit quota twice in one day.
   - Next: T8 final report before the master merge, then M17-M20.
 - L32 (2026-12-23) Owner: "pues adelante con T8". Report written to `ProjectDocs/report/cpp-port-final-report.md`. The full gate was rerun on a clean worktree at `c-freeze-2026-12-22` (`t8-cfreeze-repro`): PASS, identical on 2181 inputs with no accepted diffs, so the oracle can be rebuilt from the tag. Merge into master (fast-forward) waits for the owner.
+- L33 (2026-12-23) Owner (after T8): "si" (fast-forward master to `1dbace9b`, local only, done). Then: "anota el pendiente para la modernización del parser. Anota también tratar las variables globales. Arma la unidad chica en todo caso". Recorded as BACKLOG C226 (parser) and C227 (remaining global state). T9 is the small unit, written inline on `port/w8-small`: no writer trigger, about 100 lines.
