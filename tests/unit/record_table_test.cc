@@ -14,6 +14,7 @@
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <vector>
 
 static long int n_fail = 0, n_pass = 0;
 
@@ -58,6 +59,236 @@ static void count_names( long int &literal, long int &generated )
     if ( idat<LAST_DUMMY ) literal++;
     else generated++;
   }
+}
+
+using Names = std::vector<std::string>;
+
+static Names with_suffixes( const std::string &prefix, const Names &suffixes )
+{
+  Names result;
+  for ( const std::string &suffix : suffixes ) result.push_back( prefix+suffix );
+  return result;
+}
+
+// Numbered names use the unchanged legacy conversion as an independent
+// oracle, rather than tn::legacy_long_to_a used by the converted code.
+static Names numbered_names( const std::string &prefix, long int count )
+{
+  Names result;
+  for ( long int i=0; i<count; i++ ) {
+    char number[MCHAR];
+    result.push_back( prefix+long_to_a( i, number ) );
+  }
+  return result;
+}
+
+struct GeneratedNameCase {
+  long int record;
+  Names basenames;
+  bool diprisco_history;
+};
+
+// Check every basename and every derivative generated for one dof type.
+// The expected names are constructed in this test from the old literals and
+// long_to_a, not read from the record table, a file, or Git history.
+static void check_generated_case( const GeneratedNameCase &test )
+{
+  tn::RunContext context;
+  tn::RunScope scope(context);
+  auto &ini = tn::current_run().init;
+  static long int dof_type[MUKNWN+1], dof_label[MUKNWN+1];
+  const std::string tag = db_name( test.record );
+
+  reset_globals();
+  ini.materi_plasti_diprisco_history = test.diprisco_history;
+  ini.mstres_indx = test.record==MATERI_MAXWELL_STRESS ? 0 : -1;
+  ini.npuknwn = test.basenames.size();
+  ini.nuknwn = ini.npuknwn;
+  std::memset( dof_type, 0, sizeof(dof_type) );
+  std::memset( dof_label, 0, sizeof(dof_label) );
+  for ( size_t i=0; i<test.basenames.size(); i++ )
+    dof_type[i] = -test.record;
+  db_initialize( dof_type, dof_label );
+
+  long int idat = LAST_DUMMY;
+  for ( size_t i=0; i<test.basenames.size(); i++ ) {
+    if ( test.record==MATERI_PLASTI_PHIMOB ) {
+      check( dof_label[i]==-PHIMOB, tag+" keeps the literal phimob label" );
+      continue;
+    }
+    idat++;
+    check_name( idat, test.basenames[i].c_str() );
+    check( dof_label[i]==-idat, tag+" basename label "+test.basenames[i] );
+    check( db_number( test.basenames[i].c_str() )==idat,
+      tag+" basename lookup "+test.basenames[i] );
+  }
+  check( std::strcmp( name[idat+1], " " )==0,
+    tag+" generates no extra basename" );
+
+  // A separate one-primary-unknown run covers x/y/z/t for every branch,
+  // including the phimob branch whose basename reuses the literal record.
+  reset_globals();
+  ini.derivatives = 1;
+  ini.nder = 4;
+  ini.materi_plasti_diprisco_history = test.diprisco_history;
+  ini.mstres_indx = test.record==MATERI_MAXWELL_STRESS ? 0 : -1;
+  ini.npuknwn = 1;
+  ini.nuknwn = 4;
+  std::memset( dof_type, 0, sizeof(dof_type) );
+  std::memset( dof_label, 0, sizeof(dof_label) );
+  dof_type[0] = -test.record;
+  db_initialize( dof_type, dof_label );
+
+  idat = LAST_DUMMY;
+  if ( test.record==MATERI_PLASTI_PHIMOB )
+    check( dof_label[0]==-PHIMOB, tag+" derivative run keeps phimob label" );
+  else {
+    idat++;
+    check_name( idat, test.basenames[0].c_str() );
+    check( dof_label[0]==-idat, tag+" derivative basename label" );
+  }
+  const char *prefix[] = { "x", "y", "z", "t" };
+  for ( long int i=0; i<4; i++ ) {
+    idat++;
+    const std::string expected = prefix[i]+test.basenames[0];
+    check_name( idat, expected.c_str() );
+    check( dof_label[i+1]==-idat, tag+" derivative label "+expected );
+    check( db_number( expected.c_str() )==idat,
+      tag+" derivative lookup "+expected );
+  }
+  check( std::strcmp( name[idat+1], " " )==0,
+    tag+" generates no extra derivative" );
+}
+
+static void test_every_generated_dof_name()
+{
+  const Names xyz = { "x", "y", "z" };
+  const Names tensor = { "xx", "xy", "xz", "yy", "yz", "zz" };
+  Names maxwell;
+  for ( long int i=0; i<7; i++ ) {
+    char number[MCHAR];
+    maxwell.push_back( std::string( long_to_a( 1+i/6, number ) ) +
+      "msig"+tensor[i%6] );
+  }
+
+  const GeneratedNameCase cases[] = {
+    { BEAM_ROTATION, with_suffixes( "rot", xyz ), false },
+    { CONDIF_TEMPERATURE, { "temp" }, false },
+    { GROUNDFLOW_PRESSURE, { "pres" }, false },
+    { GROUNDFLOW_VELOCITY, with_suffixes( "gvel", xyz ), false },
+    { GROUNDFLOW_SATURATION, { "gsat" }, false },
+    { GROUNDFLOW_PRESSURE_GRADIENT, with_suffixes( "pres_grad", xyz ), false },
+    { MATERI_DAMAGE, { "dam" }, false },
+    { MATERI_DENSITY, { "dens" }, false },
+    { MATERI_DIFFUSION, { "diff" }, false },
+    { MATERI_DISPLACEMENT, with_suffixes( "dis", xyz ), false },
+    { MATERI_DISPLACEMENT_RELATIVE, with_suffixes( "disr", xyz ), false },
+    { MATERI_HISTORY_VARIABLES, numbered_names( "hisv", 2 ), false },
+    { MATERI_HISTORY_VARIABLES, numbered_names( "dipriscohis", 2 ), true },
+    { MATERI_PLASTI_HYPO_HISTORY, numbered_names( "hyhis", 2 ), false },
+    { MATERI_PLASTI_CAMCLAY_HISTORY, numbered_names( "cchis", 2 ), false },
+    { MATERI_PLASTI_GENCAM_BONDED_HISTORY,
+      numbered_names( "gencamhis", 2 ), false },
+    { MATERI_MAXWELL_STRESS, maxwell, false },
+    { MATERI_PLASTI_F, { "f" }, false },
+    { MATERI_PLASTI_F_NONLOCAL, { "fn" }, false },
+    { MATERI_PLASTI_INCREMENTAL_SUBSTEPS, { "substeps" }, false },
+    { MATERI_PLASTI_KAPPA, { "kap" }, false },
+    { MATERI_PLASTI_KAPPA_SHEAR, { "kapsh" }, false },
+    { MATERI_PLASTI_CAP1_HISTORY, { "c1his" }, false },
+    { MATERI_PLASTI_HARDSOIL_HISTORY, { "hshis" }, false },
+    { MATERI_PLASTI_RHO, with_suffixes( "rho", tensor ), false },
+    { MATERI_PLASTI_SOFTVAR_LOCAL, { "softvar_loc" }, false },
+    { MATERI_PLASTI_SOFTVAR_NONLOCAL, { "softvar_nonloc" }, false },
+    { MATERI_STRAINENERGY, { "ener" }, false },
+    { MATERI_PLASTI_PHIMOB, { "phimob" }, false },
+    { MATERI_STRAIN_ELASTI, with_suffixes( "epe", tensor ), false },
+    { MATERI_STRAIN_INTERGRANULAR, with_suffixes( "epi", tensor ), false },
+    { MATERI_STRAIN_ISA_C, with_suffixes( "episa_c", tensor ), false },
+    { MATERI_STRAIN_ISA_EACC, { "episa_eacc" }, false },
+    { MATERI_STRAIN_PLASTI, with_suffixes( "epp", tensor ), false },
+    { MATERI_STRAIN_PLASTI_CAP, with_suffixes( "eppca", tensor ), false },
+    { MATERI_STRAIN_PLASTI_COMPRESSION, with_suffixes( "eppco", tensor ), false },
+    { MATERI_STRAIN_PLASTI_DIPRISCO, with_suffixes( "eppdi", tensor ), false },
+    { MATERI_STRAIN_PLASTI_DRUCKPRAG, with_suffixes( "eppdr", tensor ), false },
+    { MATERI_STRAIN_PLASTI_HARDSOIL, with_suffixes( "eppha", tensor ), false },
+    { MATERI_STRAIN_PLASTI_CAMCLAY, with_suffixes( "eppcc", tensor ), false },
+    { MATERI_STRAIN_PLASTI_GENCAM_BONDED,
+      with_suffixes( "eppgencam", tensor ), false },
+    { MATERI_STRAIN_PLASTI_MOHR_COUL, with_suffixes( "eppmo", tensor ), false },
+    { MATERI_STRAIN_PLASTI_TENSION, with_suffixes( "eppte", tensor ), false },
+    { MATERI_STRAIN_PLASTI_VONMISES, with_suffixes( "eppvo", tensor ), false },
+    { MATERI_STRAIN_TOTAL_KAPPA, { "kapto" }, false },
+    { MATERI_STRAIN_TOTAL_COMPRESSION_KAPPA, { "strtocokap" }, false },
+    { MATERI_STRAIN_TOTAL_SHEAR_KAPPA, { "strtoshkap" }, false },
+    { MATERI_STRAIN_TOTAL_TENSION_KAPPA, { "strtotekap" }, false },
+    { MATERI_STRAIN_TOTAL, with_suffixes( "ept", tensor ), false },
+    { MATERI_STRESS, with_suffixes( "sig", tensor ), false },
+    { MATERI_STRESS_PRESSURE_HISTORY, { "sph" }, false },
+    { MATERI_ACCELERATION, with_suffixes( "acc", xyz ), false },
+    { MATERI_VELOCITY, with_suffixes( "vel", xyz ), false },
+    { MATERI_VELOCITY_INTEGRATED, with_suffixes( "veli", xyz ), false },
+    { MATERI_VOID_FRACTION, { "void" }, false },
+    { MATERI_WORK, { "work" }, false },
+    { MAXWELL_E, with_suffixes( "e", xyz ), false },
+    { MAXWELL_EI, with_suffixes( "ei", xyz ), false },
+    { MAXWELL_ER, with_suffixes( "er", xyz ), false },
+    { MAXWELL_FE, with_suffixes( "fe", xyz ), false },
+    { RESIDUE, { "res" }, false },
+    { WAVE_SCALAR, { "scal" }, false },
+    { WAVE_FSCALAR, { "fscal" }, false }
+  };
+  for ( const GeneratedNameCase &test : cases ) check_generated_case( test );
+}
+
+// Public db_number results must also match at the old strncat boundaries.
+static long int legacy_alias_db_number( const std::string &str )
+{
+  char translated[MCHAR];
+  if ( !std::strncmp( str.c_str(), "force_edge", 10 ) ) {
+    std::strcpy( translated, "force_element_" );
+    std::strncat( translated, str.c_str()+6, MCHAR-20 );
+    return db_number( translated );
+  }
+  if ( !std::strncmp( str.c_str(), "force_volume", 12 ) ) {
+    std::strcpy( translated, "force_element_volume" );
+    std::strncat( translated, str.c_str()+12, MCHAR-40 );
+    return db_number( translated );
+  }
+  if ( !std::strncmp( str.c_str(), "bounda_print_mesh_dof", 21 ) ) {
+    std::strcpy( translated, "print_mesh_dof" );
+    std::strncat( translated, str.c_str()+21, MCHAR-40 );
+    return db_number( translated );
+  }
+  if ( !std::strncmp( str.c_str(), "control_print_mesh_dof", 22 ) ) {
+    std::strcpy( translated, "print_mesh_dof" );
+    std::strncat( translated, str.c_str()+22, MCHAR-40 );
+    return db_number( translated );
+  }
+  return db_number( str.c_str() );
+}
+
+static void test_alias_translation_contract()
+{
+  check( db_number( "force_edge" )==FORCE_ELEMENT_EDGE,
+    "force_edge exact-prefix translation" );
+  check( db_number( "force_edge_normal" )==FORCE_ELEMENT_EDGE_NORMAL,
+    "force_edge_normal translation" );
+  check( db_number( "force_volume_time" )==FORCE_ELEMENT_VOLUME_TIME,
+    "force_volume_time translation" );
+  check( db_number( "bounda_print_mesh_dof_values" )==PRINT_MESH_DOF_VALUES,
+    "bounda_print_mesh_dof_values translation" );
+  check( db_number( "control_print_mesh_dof_geometry" )==PRINT_MESH_DOF_GEOMETRY,
+    "control_print_mesh_dof_geometry translation" );
+
+  const std::string padding( 2*MCHAR, 'x' );
+  const std::string inputs[] = {
+    "force_edge"+padding, "force_volume"+padding,
+    "bounda_print_mesh_dof"+padding, "control_print_mesh_dof"+padding
+  };
+  for ( const std::string &input : inputs )
+    check( db_number( input.c_str() )==legacy_alias_db_number( input ),
+      "long alias keeps the legacy public result: "+input.substr( 0, 24 ) );
 }
 
 int main()
@@ -187,6 +418,10 @@ int main()
   check_name( LAST_DUMMY+2, "roty" );
   check( db_number( "rotx" )==LAST_DUMMY+1 && db_number( "roty" )==LAST_DUMMY+2,
     "db_number(rotx/roty)" );
+
+  // ---- 5. exhaustive generated-name matrix and alias boundaries -------
+  test_every_generated_dof_name();
+  test_alias_translation_contract();
 
   std::cout << "record_table_test: " << n_pass << " passed, " << n_fail
     << " failed" << std::endl;

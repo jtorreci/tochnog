@@ -21,6 +21,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 #define EPS_ATAN 1.e-10
 
@@ -497,7 +498,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   long int i=0, n=0, itype=-1, ncomment=0, ldum=0, 
     iheader[48];
   double offset=0., rate=0., scale=0., units[2], rheader[50];
-  char str[MCHAR], filename[MCHAR], *p=NULL, *end=NULL;
+  char *p=NULL, *end=NULL;
   string line, rest;
   vector<double> sample;
 
@@ -508,9 +509,8 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
     db_error( BOUNDA_TIME_SMC_UNITS, iboun );
   db_get_if_exists( BOUNDA_TIME_SMC_OFFSET, iboun, &offset, ldum );
 
-  strcpy( filename, long_to_a(iboun,str) );
-  strcat( filename, ".smc" );
-  ifstream in( filename );
+  std::string filename = tn::legacy_long_to_a(iboun) + ".smc";
+  ifstream in( filename.c_str() );
   if ( !in ) {
     string smc_message = "Error opening : ";
     smc_message += filename;
@@ -537,7 +537,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   rate = rheader[1];
   if ( ncomment<0 || rate<=0. || rate>1.e30 ) {
     pri( "Error: the SMC file has no valid number of comment lines or "
-      "samples per second; file ", filename );
+      "samples per second; file ", filename.c_str() );
     tn::fatal(TN_EXIT_STATUS);
   }
   getline( in, line );
@@ -561,7 +561,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
         double value = strtod( p, &end );
         if ( end==p || *end!='\0' ) {
           pri( "Error: the SMC file holds a sample that is not a number; "
-            "file ", filename );
+            "file ", filename.c_str() );
           tn::fatal(TN_EXIT_STATUS);
         }
         sample.push_back( value );
@@ -572,7 +572,7 @@ static long int bounda_time_smc_read( long int iboun, double *&table,
   in.close();
   n = (long int) sample.size();
   if ( n<2 ) {
-    pri( "Error: the SMC file holds less than two samples; file ", filename );
+    pri( "Error: the SMC file holds less than two samples; file ", filename.c_str() );
     tn::fatal(TN_EXIT_STATUS);
   }
 
@@ -1727,12 +1727,10 @@ void bounda_time_file_apply( long int iboun, double time_total,
 
 {
   long int n=0, found=0;
-  char str[MCHAR], filename[MCHAR];
   double old_load=0., old_time=0., new_load=0., new_time=0.;
 
-  strcpy( filename, long_to_a(iboun,str) );
-  strcat( filename, ".bounda" );
-  ifstream in( filename );
+  std::string filename = tn::legacy_long_to_a(iboun) + ".bounda";
+  ifstream in( filename.c_str() );
   if ( !in ) db_error( BOUNDA_TIME_FILE, iboun );
 
   ninc = 0;
