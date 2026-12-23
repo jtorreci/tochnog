@@ -58,7 +58,7 @@ check_memory -yes
 end_data
 ```
 
-The output ends with a line like `Peak memory usage: 0.01 GB.` before the
+The output ends with a line like `Peak memory usage: 0.00931931 GB.` before the
 final `CPU time` line.
 
 ## Output

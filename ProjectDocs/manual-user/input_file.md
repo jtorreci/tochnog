@@ -9,7 +9,7 @@ with a keyword and continues with its index, when required, and its values.
 Indentation and line breaks improve readability but do not replace the record
 structure. Text enclosed in parentheses is a comment.
 
-```text
+```
 ( optional comment )
 echo -no
 number_of_space_dimensions 2
@@ -33,7 +33,7 @@ The fields selected before `end_initia` determine the degrees of freedom that
 the data part can use. A small elastic model with displacement output normally
 declares:
 
-```text
+```
 materi_velocity
 materi_displacement
 materi_stress
@@ -48,8 +48,9 @@ records in the data part.
 
 ## Data records
 
-The example below contains one `quad4` element. Nodes 3 and 4 are the upper
-left and upper right corners, respectively, because `quad4` uses tensor order.
+The complete example below contains one `quad4` element. Nodes 3 and 4 are the
+upper left and upper right corners, respectively, because `quad4` uses tensor
+order.
 Material group 0 supplies the elastic constants. The left and bottom edges
 are supported, the right edge receives a small prescribed x velocity, and
 `control_timestep 0 1 1` performs one step of size 1.

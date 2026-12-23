@@ -22,14 +22,15 @@ links to every feature page.
 Save the input as a text file with the `.dat` suffix and pass its name to the
 program from the directory that contains it:
 
-```bash
+```
 build/tochnog model.dat
 ```
 
-The input base name is `model` in this example. Relative include files and
-imported meshes are read from the working directory. A successful calculation
-returns exit status 0; an input or calculation error returns a nonzero status.
-Console messages and `tn.log` help diagnose the run.
+The base name of the input file (`model` here, without the `.dat` suffix)
+names the output files. Relative include files and imported meshes are read
+from the working directory. A successful calculation returns exit status 0;
+an input or calculation error returns a nonzero status. Console messages and
+`tn.log` help diagnose the run.
 
 ## Output files
 

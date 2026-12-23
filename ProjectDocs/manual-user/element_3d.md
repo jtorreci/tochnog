@@ -132,7 +132,7 @@ and no error.
 
 - `-prism6` integration: the GNU integrates the triangle with three interior
   points x two Gauss z levels; the Professional uses the triangle corners x
-  two Gauss z levels (`C75`).
+  two Gauss z levels (the `C75` row of `DIVERGENCES-PROFESSIONAL.md`).
 - `number_of_integration_points` is a GNU initialization keyword; the
   Professional does not know it (`NIP`).
 

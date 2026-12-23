@@ -92,6 +92,9 @@ records. The example runner `scripts/docs/run_examples.py` creates only the
   followed by its node numbers.
 - `input_feflow_fem -no` reads `feflow.dac` with the same ASCII layout; a
   native FEFLOW `.dac` result file is not parsed.
+- An element with eight nodes is written as a `-quad9` with the eight node
+  numbers of the file; Tochnog's `-quad9` element takes nine nodes, so add
+  the centre node before running such an element.
 - A missing mesh file stops the run with `Error: cannot open feflow file
   <name>`.
 

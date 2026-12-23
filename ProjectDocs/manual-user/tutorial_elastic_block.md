@@ -22,7 +22,7 @@ the resulting vertical displacements are negative.
 activates velocity unknowns, accumulated displacement and stress, then ends
 with `end_initia`:
 
-```text
+```
 echo -no
 number_of_space_dimensions 2
 materi_velocity

@@ -6,7 +6,7 @@ Tochnog records share conventions for indices, values, ranges, switches, degrees
 
 A record consists of a keyword followed by its arguments:
 
-```text
+```
 <record> <index, when required> <values ...>
 ```
 
@@ -34,13 +34,13 @@ switch word.
 Records that accept an index range use an opening `-ra` and a closing `-ra`.
 The contents can be an explicit list:
 
-```text
+```
 -ra 1 4 7 9 -ra
 ```
 
 or a generated sequence:
 
-```text
+```
 -ra -from 1 -to 9 -step 2 -ra
 ```
 
