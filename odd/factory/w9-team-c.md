@@ -121,3 +121,5 @@ odd/factory/w9-team-c.md
   * **WC6 PASS.** All 25 changed paths are inside the allowed edit surfaces (checked against the `## Allowed edit surfaces` list with the same glob semantics as `scripts/factory/docs_gate.sh`): no `.cc`, `.h`, makefile, test input or `scripts/build_safe.sh` changed, and the docs gate report named in the Log is `GATE PASS`.
   * **No test added:** this unit is documentation-only and its surfaces forbid source, script and test changes, so the behaviour is pinned by the docs gate and the recount scripts above, not by a new test.
   STATUS: done
+- orchestrator 2026-12-23 23:52: tester PASS (WC1-WC6). Final docs gate `w9-team-c-f1` on `120ff405`: PASS (report ~/dev/tochnog-factory/reports/w9-team-c-f1.txt). Merged into port/integration. The plain-text mentions of moved files outside this unit go to the orchestrator clean-up (D9).
+  STATUS: done
