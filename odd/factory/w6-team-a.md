@@ -194,3 +194,7 @@ odd/factory/w6-team-a.md
   Tester: review F1-F3 and the caller-lock regression, especially idempotent release, handler timing, exception teardown
   and nested-guard ownership; rerun the complete unit suite and rely on the orchestrator's new full gate for WA5.
   STATUS: done
+- orchestrator 2026-12-23 10:45: coder round 2 (Kimi, 1414c8ad) done. Two runs start in parallel on this commit plus
+  this entry: tester round 2 (MiniMax M3), limited to F1-F3 and the `caller_lock` case, and the full gate
+  `w6-team-a-f2`, which honours `accepted-diffs.txt`. F1 changes lock handling (concurrency), so it gets a tester
+  review in addition to the gate.
