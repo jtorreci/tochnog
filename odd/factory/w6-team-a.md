@@ -259,3 +259,12 @@ odd/factory/w6-team-a.md
     observable effect through the public interface (destroying a locked `std::mutex` is undefined but benign with
     glibc), so it cannot be pinned without a sanitizer build (TSan reports the locked destruction).
   STATUS: fail: WA1
+- orchestrator 2026-12-23 11:05: tester round 2 (MiniMax M3, ef6a18cc) FAIL on WA1 because of F4 (`sysother` link
+  break). Coder round 3 (Kimi):
+  - F4: use the backend-neutral fix inside the current surfaces. Make `data_locked` an inline `thread_local` in
+    `run_context.h`, put `release_caller_data_lock()` in `run_context.cc`, and have `sysposix.cc` use that flag. Prove
+    that the gate objects link with `sysposix.o` and with `sysother.o`.
+  - F5: record the owner. Have the flag name the context whose mutex was locked, and release only that context.
+    Pin it with a forked case.
+  - F6: no code. State in `embedded_lifecycle.md` that the boundary wiring is pinned only under a TSan build.
+  The full gate `w6-team-a-f2` is still running on 546dc05f. The full gate reruns on the round 3 commit.
