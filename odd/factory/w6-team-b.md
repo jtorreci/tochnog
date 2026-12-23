@@ -168,3 +168,8 @@ odd/factory/w6-team-b.md
   Risk: none (tests, inputs and documentation only; no production code, no
   contract, no data).
   STATUS: done
+- orchestrator 2026-12-23 11:36: team A is merged into `port/integration` (ef4b49cc), and integration is merged into
+  this branch (39eb3f9f). `tn::run_main` (tn_run.cc) and the lifecycle are therefore present here. The quick gate
+  `w6-team-b-q1` runs now; tester round 1 (DeepSeek v4 pro) follows on its objects. Note for the matrix: the full gate
+  honours `odd/factory/accepted-diffs.txt` (L27), and the A tester found that `/proc/self/task` can still list a
+  joined thread for a short window (A's F8). Reuse A's retry helper rather than a single read.
