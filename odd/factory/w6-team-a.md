@@ -91,3 +91,6 @@ odd/factory/w6-team-a.md
   Evidence: `g++ -std=gnu++17 -fsyntax-only -iquote .` passed for tn.cc, tn_run.cc, miscel.cc, rotate3d.cc, print_vt.cc, hypoplas.cc, run_context.cc and tests/unit/p3_lifecycle_test.cc; `gcc -fsyntax-only hypo.c` passed; `git diff --check` passed; source encodings were preserved. No unit test, buffer audit, tochnog run or gate was run by the coder, and no earlier gate report is named in this Log. Independent explore/worker/verify subagents were unavailable; the static review was completed inline.
   Tester: review WA1-WA6, especially exact error artifacts, partial VTK bytes, worker-originated GiD suppression, 1/4-worker repeated runs and both rotation stages. Run the new lifecycle test with the gate objects when permitted. The orchestrator's quick/full gate reports and audit remain required; no functional or byte-identity PASS is claimed here.
   STATUS: done
+- orchestrator 2026-12-23 08:00: quick gate `w6-team-a-q1` on c1c37c4b: GATE PASS (clean build, audit rc=0); report
+  `~/dev/tochnog-factory/reports/w6-team-a-q1.txt`, objects in `~/dev/tochnog-factory/work/w6-team-a-q1/src`. Handed
+  to tester round 1; the full gate `w6-team-a-f1` runs in parallel on the same commit plus this entry.
