@@ -51,7 +51,7 @@ API.
 | Function | State used | Callers and inferred frequency | Decision |
 |---|---|---|---|
 | `element_middle_radius_set` | `InitState` | Mesh/postprocessing setup; per operation, looping over elements | Keep. It is a database orchestration routine, not a hot leaf. |
-| `element_volume_set` | `InitState::ndim` | `delete.cc` and `refine_l.cc`; per element | **Pass `InitState&`.** Small geometry leaf with bounded external callers. |
+| `element_volume_set` | `InitState::ndim` (the 2D area still follows the context, see the section below) | `delete.cc` and `refine_l.cc`; per element | **Pass `InitState&`.** Small geometry leaf with bounded external callers. |
 | `get_element_matrix_unknowns` | `InitState::npuknwn` | `so.cc` and `so_bicg.cc`; per element matrix assembly | **Pass `InitState&`.** Hot indexed-data leaf with a small, explicit state dependency. |
 | `sri_active` | `InitState` material switches | `pol()` and `materi.cc`; per element | Keep. It combines many switches and database predicates and is coupled to both integration and material assembly. |
 | `recovery_tensor_npol` | `InitState::ndim` | `recovery_fit_kind()`; per recovery-cache classification | Keep. It is file-static and part of the coupled recovery implementation. |
@@ -84,6 +84,26 @@ avoids including the recursive `solver_state.h`/`tochnog.h` headers in one
 another. The other four routines operate directly on their `ini` parameter.
 Only call-site arguments changed outside the three reviewed modules.
 
+## Residual context access in `element_volume_set`
+
+`element_volume_set()` selects its branch with the explicit `ini.ndim`, but
+the 2D branch still computes the area through `triangle_area()`
+(`math.cc`), which reads `ini.ndim` from the active context (`math.cc:1099`).
+The 1D branch (`array_distance()`) and the 3D branch
+(`tetrahedron_volume()`) are pure and follow the explicit dimension.
+
+The consequence is bounded and known: with an explicit state whose dimension
+differs from the active one, the branch follows the explicit state and the 2D
+area follows the context. Every production caller passes the context's own
+state (`delete.cc` and `refine_l.cc` pass `tn::current_run().init` or an
+alias of it), so the values, the messages and the output bytes do not change.
+
+`triangle_area()` is not converted here: `math.cc` belongs to team B in this
+wave, and giving it an explicit dimension would be the repository-wide
+signature sweep that this milestone excludes. The residual is a known
+dependency of one function, documented here and pinned by
+`tests/unit/p3_narrow_params_test.cc`.
+
 ## P5 text building in `set_swit`
 
 The incoming `routine` name is now held in a `std::string`. `std::memcpy`
@@ -105,6 +125,11 @@ would require state-layout edits outside this unit and would affect unrelated
 initialization and diagnostic code. This is the documented `char[]` exception
 for the second site. `MCHAR` and `MSTACK` remain fixed limits.
 
+`tests/unit/p3_narrow_params_test.cc` pins the bytes of the conversion: the
+name with its terminating NUL, the stack shift, the repeated name, the
+maximum length name compared byte by byte with the former `strcpy()`, and the
+element and node stacks.
+
 ## Focused tests and verification status
 
 `tests/unit/p3_narrow_params_test.cc` calls every changed public function. It
@@ -113,18 +138,35 @@ explicit state, then changes the active state to prove that the function still
 uses the reference supplied by its caller. The cases cover:
 
 - dimensional element-support classification;
-- triangle volume with a conflicting active dimension;
+- triangle volume and the branch that the explicit dimension selects, with a
+  conflicting active dimension;
 - matrix-unknown indices with conflicting `npuknwn` values;
 - plastic-wall classification with conflicting velocity layouts; and
 - birth-time allocation/growth in the explicit `SolverState`, leaving the
-  active context's birth storage untouched.
+  active context's birth storage untouched;
+- the P5 text building of `set_swit()`: the stored name with its terminating
+  NUL, the stack shift, the repeated name, the maximum length name compared
+  byte by byte with the former `strcpy()`, and the element and node stacks.
 
-The new test was syntax-checked, but it has **not been linked or run in this
-coder round**: the team Log names no gate report whose build objects may be
-used. All changed `.cc` files and the new test pass the permitted
-`g++ -std=gnu++17 -fsyntax-only -iquote .` check. The unit-test run, buffer
-audit, suite, and frozen-output comparison remain for the orchestrator's
-gate. No gate or test execution is implied by this page.
+Tester round 1 (2026-12-23) repaired the database setup of the test (the
+record lengths follow the active state, so the dimensions are set before
+`db_initialize()`, and the run-time length of `GROUP_MATRIX_UNKNOWNS` is
+declared the way `top.cc` declares it), replaced the volume case with the
+branch selection described above, and added the `set_swit()` case. The test
+builds and passes with 16 checks against the objects of the quick gate
+`w7-team-a-q1`, and the whole `tests/unit` suite passes with it.
+
+The test was also mutation-checked: turning each of the five converted
+routines back to the context lookup, and breaking the `set_swit()` copy, makes
+the test fail in every case. The mutations are not committed; they ran in the
+tester scratch directory.
+
+The gate `w7-team-a-f1` (full, commit `0eeea95f`) failed at the build step:
+the unit test of the coder round did not build its database state correctly
+and stopped the suite with `Length too small of : group_matrix_unknowns`
+followed by a failing check on the volume. The report is
+`~/dev/tochnog-factory/reports/w7-team-a-f1.txt`. The repaired test removes
+that failure; the next full gate has to confirm it on the committed state.
 
 ## Pending work and Professional differences
 
