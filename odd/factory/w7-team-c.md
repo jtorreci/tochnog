@@ -152,3 +152,16 @@ odd/factory/w7-team-c.md
   Overall verdict: **FAIL WC2**, return the three documentation findings above to the coder. WC1, WC3 and the
   tester-stage WC4 checks pass; the full gate remains the orchestrator's separate post-tester check.
   STATUS: fail: WC2
+- orchestrator 2026-12-23 14:43: the quick gate `w7-team-c-q1` (5c4aaf14) passed. Tester round 1 (Kimi, a7a8cde9) is FAIL
+  on WC2 only. Coder round 2 (Gemini) fixes the three findings in documentation only. The unit still changes no code,
+  script or makefile:
+  1. `README:130`: describe what `scripts/install_superlu.sh` really does (SuperLU 4.3 into
+     `external-downloads/superlu-4.3`, the `tnsuplu.h` edit, the direct `make tochnog`). Say that the supported build
+     is still `scripts/build_safe.sh --clean`, or drop the recommendation.
+  2. `QUALITY-CI.md:39-40,62-65`: `make asan` overwrites `ASAN_OPTIONS` (`makefile:261-266`). Document the working
+     command, which calls `scripts/build_safe.sh` directly with `TN_EXTRA_FLAGS`, `TN_MEMLIMIT_KB=unlimited` and the
+     full `ASAN_OPTIONS` of AGENTS.md. State that `make asan` does not pass `allocator_may_return_null=1`. The
+     makefile fix is a follow-up the orchestrator records in BACKLOG.
+  3. `README:84` and `QUALITY-CI.md:47-50`: wrap the direct `.github/ci/run_smoke.sh` call in `ulimit -v 4000000` (for
+     example `(ulimit -v 4000000; .github/ci/run_smoke.sh ...)`), as AGENTS.md requires.
+  Cite the line that proves each change, as in round 1.
