@@ -82,3 +82,62 @@ odd/factory/w10-team-b.md
 - WB4: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-24 00:26 commit a9614a4f: wrote `ProjectDocs/manual-user/book/theory_heat.md` and
+  `ProjectDocs/manual-user/book/theory_groundflow.md` with their figures (`fig/theory_field_heat.*`,
+  `fig/theory_field_groundflow.*`, `fig/theory_field_common.py`). The heat chapter gives the
+  convection-diffusion equation as `general()` and `condif()` assemble it (the lumped capacity, the
+  diffusion with the partial integration of Green, the convection relative to the mesh, the lumped
+  absorption of `condif.cc`, the volume source of `condif_heat_volume`), the convection and the radiation
+  to the environment as `area()` assembles them, and the dofs and the boundary conditions. The
+  groundwater chapter gives the storage equation (the head `pres` as the unknown, the Darcy velocity
+  `v_i = k_i dh/dx_i` of the Professional sign, the coupling `div u` that `groundfl.cc` adds when the
+  consolidation is switched on), the total pressure `p = h - rho g z`, the phreatic level, the van
+  Genuchten unsaturated law of `groundda.cc` and the pore pressure on the skeleton of `materi.cc`.
+  Evidence: the examples were run with the reference binary of `~/dev/tochnog-factory/bin` (the heat
+  example reproduces the analytic steady solution T = 1 - x/2 of the slab, the groundwater example the
+  error-function solution of the head diffusion to within 1 %); the two gate commands of this team file
+  were run locally on the four pages: `check_pages.py --strict --architecture` gives 0 errors and
+  `run_examples.py` gives 4 runs and 0 failures. The quick and full gate reports are run by the
+  orchestrator; no report path yet.
+  STATUS: done
+- coder 2026-12-24 00:26 commit 1f6a2ce3: wrote `ProjectDocs/manual-user/book/theory_wave.md` and
+  `ProjectDocs/manual-user/book/theory_contact.md` with their figures (`fig/theory_field_wave.*`,
+  `fig/theory_field_contact.*`). The wave chapter gives the wave equation as the first-order system that
+  `wave()` (`wave.cc`) and the time integration of `dof.cc` implement, the speed of sound of the group
+  and the dofs `scal` and `fscal`. The contact chapter gives the penalty normal force, the friction
+  with its slip and stick test, the heat of the friction and the contact spring of `conspr.cc`, as
+  `parallel_contact()` (`contact.cc`) assembles them. Evidence: the examples were run with the reference
+  binary; the wave example shows the packet that leaves the edge with the speed of sound and the
+  contact example the temperature that the friction generates at the contact surface (the run without
+  `contact_heatgeneration` or without `contact_friction` gives a temperature of 0, so the heat comes
+  from the friction). The gate commands were run locally as reported above: 0 errors, 4 examples run,
+  0 failures. No gate report path yet (the orchestrator runs the gates).
+  STATUS: done
+- coder 2026-12-24 00:26 commit 1f6a2ce3: keyword reference pages that the four chapters name but that
+  do not exist in `ProjectDocs/manual-user/`; the chapters write these record names in code font instead
+  of linking them, so no broken link is left. For the orchestrator: `condif_temperature`,
+  `group_condif_capacity`, `group_condif_density`, `group_condif_flow`, `group_condif_absorption`,
+  `condif_convection`, `condif_radiation`, `force_element_volume`, `options_inertia`,
+  `options_stabilization`, `groundflow_pressure`, `groundflow_velocity`, `groundflow_saturation`,
+  `groundflow_density`, `groundflow_phreaticlevel_bounda`, `groundflow_phreatic_project`,
+  `group_groundflow_capacity`, `group_groundflow_porosity`, `group_materi_density_groundflow`,
+  `wave_scalar`, `wave_fscalar`, `group_wave_speed_of_sound`, `contact_geometry`,
+  `contact_geometry_switch`, `contact_penalty_velocity`, `contact_penalty_pressure`,
+  `contact_penalty_temperature`, `contact_relaxation`, `contact_friction`, `contact_plasti_friction`,
+  `contact_stick`, `contact_heatgeneration`, `group_contactspring_stiffness`,
+  `group_contactspring_cohesion`, `group_contactspring_friction`, `group_contactspring_direction`,
+  `group_contactspring_friction_automatic`, `group_contactspring_direction_automatic`,
+  `group_contactspring_memory`, `group_spring_stiffness`, `group_spring_plasti`, `bounda_unknown`,
+  `bounda_time`, `group_type`, `element`, `node`, `options_mesh`, `options_convection`,
+  `options_processors`, `print_filter`, `target_item`, `target_value`. The pages that exist and are
+  linked from the chapters are `group_condif_conductivity`, `condif_heat_volume`,
+  `condif_heat_edge_normal`, `condif_convection_edge_normal`, `condif_radiation_edge_normal`,
+  `group_groundflow_permeability`, `group_groundflow_nonsaturated_vangenuchten`,
+  `groundflow_phreatic_level`, `groundflow_phreatic_level_multiple`,
+  `groundflow_phreatic_level_static`, `groundflow_total_pressure_limit`,
+  `groundflow_consolidation_apply`, `groundflow_flux_edge_normal`, `groundflow_velocity_sign`,
+  `contact_apply`, `control_contact_apply`, `contact_heat_generation`, `contact_target_geometry`,
+  `contact_target_element_group`, `group_contact_spring_direction_automatic_planes`,
+  `group_spring_direction`, `group_spring_memory`, `group_spring_stiffness_nonlinear`.
+  STATUS: done
