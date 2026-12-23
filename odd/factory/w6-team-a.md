@@ -299,3 +299,76 @@ odd/factory/w6-team-a.md
   (Kimi, bdd4fdf0) is done. Tester round 3 (MiniMax M3) and the full gate `w6-team-a-f3` now run in parallel on this
   commit plus this entry. Tester scope: F4-F6 only. Check the owner-aware lock and unlock paths, the
   `caller_lock_owner` case, and the link of both backends (`sysposix` and `sysother`).
+- tester 2026-12-23 11:29 commit (this entry): reviewed the coder round 3 slice `bdd4fdf0` (F4-F6) independently and
+  added the test the owner-aware unlock path lacked (one new forked case, `caller_lock_owner_unlock`), plus a fix for
+  a measurement race in the shared thread-count assertion; the thirteen existing cases keep their intent. The two
+  lifecycle pages record the owner-aware unlock and the caller-lock contract.
+  Evidence (everything below was run by me, in the foreground, one job, `ulimit -v 4000000`, `timeout`, `LC_ALL=C`,
+  against the objects of the gate named in this Log, `~/dev/tochnog-factory/work/w6-team-a-f2/src`, the way
+  `scripts/unit_tests.sh` does; the sources and the working directory are a scratch copy of the worktree under
+  `~/dev/tochnog-factory/scratch/w6-team-a/`, so the worktree stays clean; the two production files this round
+  changed were recompiled at the canonical `-O2` with the gate flags and linked with the rest of the gate objects):
+  - the whole unit suite (20 files) compiled and ran: all pass (`UNIT_SUITE_COUNT=20`, `UNIT_SUITE_RC=0`),
+    `p3_lifecycle_test` with 14 forked cases.
+  - F4, the backend-neutral link, proven by me with a differential: the pre-fix objects of the coder round 2
+    (`1414c8ad`, the commit that introduced F1) plus `sysother.o` do not link (`undefined reference to
+    'tn::release_caller_data_lock()'`), while the round-3 objects plus `sysother.o` link (`rc=0`) and the round-3
+    objects plus `sysposix.o` link (`rc=0`); `nm -C` shows `tn::release_caller_data_lock()` defined in both
+    binaries. `tn::data_locked` is one TLS unique symbol (`readelf`: `TLS UNIQUE`), so the header keeps a single
+    owner per thread across translation units. `run_context.o` is in the object list of `makefile` and of
+    `makefile - Windows-Mingw64` (both use the `sysother` backend), so the release is defined in every build.
+  - F5, the owner-aware paths: the coder's `caller_lock_owner` case and my new `caller_lock_owner_unlock` case are
+    both live. Mutation checks: restoring the round-2 release (unlock the active run instead of the recorded owner)
+    makes `caller_lock_owner` fail with exactly its owner assertion; restoring the round-2 unlock (unlock
+    `current_run()`) makes my case fail with exactly its two assertions. The release is idempotent (the flag guards
+    it) and the worker path releases the worker's own lock.
+  - F6: `embedded_lifecycle.md` states that the boundary wiring is pinned only under a ThreadSanitizer build, and
+    `run_context.md` describes the backend-neutral inline `thread_local` owner and the owner-aware unlock.
+  - `g++ -std=gnu++17 -fsyntax-only -iquote . -Wall` on the test file: clean. `git diff --check`: clean. The changed
+    sources and pages stay ASCII (no encoding change).
+  Gate reports named in this Log: `~/dev/tochnog-factory/reports/w6-team-a-q1.txt` (quick, `c1c37c4b`): GATE PASS,
+  clean build, audit rc=0. `~/dev/tochnog-factory/reports/w6-team-a-f1.txt` (full, `fb897a83`): the older GATE FAIL on
+  exactly the two `rotate3d` error-path `.dat` files the owner accepted in `d26521d5`. The full gate
+  `~/dev/tochnog-factory/reports/w6-team-a-f2.txt` (`546dc05f`, before the round-3 production change): GATE PASS
+  (clean build, 1996 OK / 0 FALLO, 226/226 runs, audit rc=0, byte-identical compare rc=0 on 2181 inputs with the two
+  accepted rotation diffs). The full gate `w6-team-a-f3`, which runs on the round-3 commit (`add359d2`), has no
+  verdict line yet: its build is `rc=0`, its suite is 1996 OK / 0 FALLO with 226/226 runs and its audit is `rc=0`,
+  while the byte-identical compare is still running. "Full gate PASS" is therefore not claimed here; the byte
+  identity of the round-3 production change rests on the orchestrator's `w6-team-a-f3` run.
+  Verdict:
+  - WA1 PASS: `tn_run.h` and `tn.cc` are untouched by this round, `main` stays the boundary, and the CLI links in
+    both backends again (the F4 break is gone, proven by the differential link above). The byte identity of the
+    round-3 change is the orchestrator's `w6-team-a-f3` verdict, still running; my own evidence is the unit suite
+    and the two backend links.
+  - WA2 PASS: unchanged by this round; the only `std::exit` left in the production sources is the one of
+    `tn_error.h` in the default `exit_process` mode, which the CLI no longer uses.
+  - WA3 PASS: unchanged by this round; the f3 suite is 1996 OK / 0 FALLO and the frozen-output compare of the
+    preceding gate was byte-identical on 2181 inputs.
+  - WA4 PASS: no worker thread and no `RunScope` survive a return, a fatal return, a rotation request or an
+    arbitrary exception; the thread-count assertion now tolerates the kernel's short window between a joined
+    thread and its removal from `/proc/self/task`, and it still fails when a thread really survives (mutation
+    proven below).
+  - WA5 PASS for the unit tests and the audit (both run by me and by the gate: the audit exits 0 with unchanged
+    counts); the full gate PASS is pending the `w6-team-a-f3` verdict, so it is not claimed.
+  - WA6 PASS: `ProjectDocs/manual-developer/embedded_lifecycle.md` and the README index entry are present, and the
+    two pages now describe the owner-aware unlock and the caller-lock contract.
+  Findings:
+  - F7 (low, code, not blocking): the boundary releases the recorded owner even when that owner is an outer
+    context, so a host that took the legacy data lock before the call loses it during the call and its matching
+    `parallel_sys_unlock()` afterwards becomes a spurious unlock. Evidence (scratch probe, run by me): the outer
+    mutex is busy after `parallel_sys_lock()`, free after `run_main` returns, and glibc answers `0` to a further
+    `pthread_mutex_unlock` of it (benign there: the mutex stays usable, as a separate probe shows; unlocking a
+    mutex the thread does not own is undefined behavior by the standard). It needs an embedding host that locks
+    across a call, which M19 is unlikely to do. Two ways out: the boundary could release only when the recorded
+    owner is the run's own context (the run is the one that destroys the mutex), or the contract could state that
+    the host must not unlock after the call. I added the second sentence to `embedded_lifecycle.md`; the choice is
+    the orchestrator's.
+  - F8 (low, test, fixed in this commit): the shared "no worker thread survives return" assertion had a
+    measurement race, not a production defect: the kernel wakes the joiner before it removes the task entry, so a
+    joined pool thread can still be listed in `/proc/self/task` for a short window. Evidence: 1 spurious failure in
+    8 runs of the 14-case file (the `vtk` case, with 4 workers) and 0 in 8 runs of the coder's 13-case file, which
+    uses the same assertion; the difference is the timing of the runs, not the case set. The assertion now reads the
+    count again for up to 100 ms
+    before it gives up, and a mutation (a detached thread that outlives the run) still makes it fail, so the
+    guarantee is unchanged.
+  STATUS: done

@@ -35,6 +35,8 @@ calling thread's shared data lock when an interrupted legacy lock/unlock pair
 left it held. `run_context.h` owns the backend-neutral inline `thread_local`
 lock pointer and `run_context.cc` releases the exact context recorded by
 `parallel_sys_lock`, even when a nested run installed another active context.
+`parallel_sys_unlock` releases that same recorded owner, not the mutex of the
+context that happens to be active.
 Consequently `sysother` and other serial backends need no duplicate release
 definition. The per-attempt local declarations own the scope before the
 context, so reverse destruction stops and joins the pool through the context's

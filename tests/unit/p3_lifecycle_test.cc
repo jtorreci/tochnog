@@ -22,7 +22,9 @@
 //   8. the embedded run matches the frozen C oracle (status, console bytes
 //      and every file) whenever the oracle is available;
 //   9. the release of the caller's shared data lock is idempotent, records
-//      its owning context, and the console bytes are flushed before return.
+//      its owning context, and the console bytes are flushed before return;
+//  10. the unlock releases the mutex of the context that took the lock, not
+//      the mutex of the context that happens to be active.
 #include "tochnog.h"
 #include "tn_run.h"
 #include "tn_error.h"
@@ -35,6 +37,7 @@
 #include <fcntl.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -213,12 +216,25 @@ std::map<std::string,std::string> artifacts(const fs::path &directory,
   return files;
 }
 
+// A thread that has been joined can still be listed in /proc/self/task for a
+// short window: the kernel wakes the joiner before it removes the task
+// entry. The count is therefore read again before the check gives up, so a
+// live worker thread is still reported and a vanishing one is not.
+bool thread_count_settled(int expected)
+{
+  for (int attempt = 0; attempt < 20; ++attempt) {
+    if (task_count()==expected) return true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+  return task_count()==expected;
+}
+
 void check_return(const invoke_result &result, int status, const std::string &where)
 {
   check_child(result.status==status, where+": returned status");
   check_child(result.scope_cleared, where+": RunScope released");
   check_child(result.mode_restored, where+": caller error mode restored");
-  check_child(result.tasks_before>0 && result.tasks_after==result.tasks_before,
+  check_child(result.tasks_before>0 && thread_count_settled(result.tasks_before),
     where+": no worker thread survives return");
 }
 
@@ -574,6 +590,37 @@ void caller_lock_owner(const fs::path &root)
     "the boundary releases the context that owned the caller data lock");
 }
 
+// The unlock path is owner-aware too: parallel_sys_unlock releases the mutex
+// of the context that took the lock, not the mutex of the context that
+// happens to be active. A host that locks an outer context and works inside
+// a nested scope must keep the nested context's mutex untouched.
+void caller_lock_owner_unlock(const fs::path &root)
+{
+  tn::RunContext outer;
+  tn::RunScope outer_scope(outer);
+  parallel_sys_lock();
+  if (free_for_other_threads(outer.worker.data_mutex)) {
+    // The serial backend takes no shared data lock: there is nothing to pin.
+    std::cout << "SKIP: this backend does not take the shared data lock\n"
+      << std::flush;
+    return;
+  }
+
+  tn::RunContext inner;
+  tn::RunScope inner_scope(inner);
+  // The nested context's mutex is held by this thread, so an unlock of the
+  // wrong context would leave the outer mutex locked and this one free.
+  inner.worker.data_mutex.lock();
+
+  parallel_sys_unlock();
+
+  check_child(free_for_other_threads(outer.worker.data_mutex),
+    "the unlock releases the mutex of the context that took the lock");
+  check_child(!free_for_other_threads(inner.worker.data_mutex),
+    "the unlock does not release the mutex of the active context");
+  inner.worker.data_mutex.unlock();
+}
+
 // The release of the caller's shared data lock is idempotent: a repeated
 // release must not unlock a lock the caller took again, and a release
 // without a lock held must leave the mutex alone.
@@ -726,6 +773,7 @@ int main()
       {"exception", exception_teardown},
       {"caller_lock", caller_lock_fatal},
       {"caller_lock_owner", caller_lock_owner},
+      {"caller_lock_owner_unlock", caller_lock_owner_unlock},
       {"caller_lock_idempotent", caller_lock_idempotent},
       {"console", console_bytes},
       {"oracle", oracle_match}}) {

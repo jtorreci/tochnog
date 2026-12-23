@@ -59,11 +59,18 @@ mutex. The per-attempt boundary guard repeats the idempotent cleanup on
 normal returns, rotation and arbitrary C++ exceptions. Worker threads
 already release their own interrupted lock during dispatch cleanup.
 
-The forked tests pin idempotence and owner selection. The boundary wiring
+The forked tests pin idempotence and owner selection: the release
+(`caller_lock_owner`) and the unlock path (`caller_lock_owner_unlock`) both
+target the context that took the lock, never the context that happens to be
+active. The boundary wiring
 that destroys a context after an interrupted lock is pinned only under a
 ThreadSanitizer (TSan) build: ordinary tests cannot portably observe the
 undefined behavior of destroying a locked `std::mutex`, which is benign on
 glibc. No TSan result is implied by the ordinary unit-suite result.
+
+A host that takes the legacy data lock before a call does not get it back:
+the boundary releases the recorded owner on every returning path, so the
+host must not run its matching `parallel_sys_unlock()` after the call.
 
 ## Rotation evidence and continuation
 
