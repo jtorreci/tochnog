@@ -28,6 +28,12 @@ RunScope::RunScope(RunContext *context) noexcept : previous_(active) { active = 
 RunScope::~RunScope() { active = previous_; }
 
 RunContext *active_run() noexcept { return active; }
+
+bool fatal_parallel_active() noexcept
+{
+  return active!=nullptr && active->init.parallel_active!=0;
+}
+
 RunContext &current_run()
 {
   if (!active) {

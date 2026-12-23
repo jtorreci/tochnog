@@ -3,7 +3,7 @@
 `run_context.h` and `run_context.cc` provide `tn::RunContext`. It owns the database, [input state](input_state.md),
 [initialization state](init_state.md), serial/solver/print state and [worker state](worker_state.md). P3.3b connects
 all 182 former `initia.cc` file-scope non-`thread_local` variables to `RunContext::init` through function-local
-aliases; other global state still remains, so this does **not** make a second calculation safe.
+aliases. At that stage other global state still remained, so the shell alone did **not** make a second calculation safe; the P3.8 entry and teardown contract below closes that lifecycle.
 
 `tn::RunScope` installs a context in thread-local storage, restoring the previous
 pointer on destruction, including exception unwinding. `tn::current_run()`
@@ -18,19 +18,26 @@ run with an unsupported-concurrency diagnostic and `tn::fatal(1)`. In throw
 mode destruction releases the flag; command-line `std::exit` intentionally
 does not unwind it. Standard C++ atomics are the only external facilities used.
 
-`main` in `tn.cc` creates the guard, context and scope before initializing the
-legacy run. `parallel_sys_routine` in `sysposix.cc` captures the dispatching
-thread's pointer under the pool mutex and each participating worker installs it
-for the callback, restoring its previous pointer before reporting completion.
+`tn::run_main` in `tn_run.cc` creates the guard, context and scope before
+initializing each legacy run; `main` in `tn.cc` only returns its status.
+`parallel_sys_routine` in `sysposix.cc` captures the dispatching thread's
+pointer under the pool mutex and each participating worker installs it for
+the callback, restoring its previous pointer before reporting completion.
 Nested worker dispatch already runs inline. `sysother.cc` scopes its serial
 callback; `syssgi.cc` passes the captured pointer through its fork callback.
 P3.5 moved the canonical pool into `WorkerState`: it is created on first
 dispatch, stopped and joined on normal or exceptional context destruction,
 and destroyed before the database/cache/sink members. A failed throw-mode
 dispatch also stops its pool and can create a fresh one on the next dispatch.
-Default CLI `std::exit` behavior is unchanged. A supported repeated-run API
-and the remaining global state are future P3 work. The scope must outlive all
-work dispatched from it.
+
+P3.8 makes the destruction order explicit. The per-attempt local declarations
+own the scope before the context, so reverse destruction stops and joins the
+pool through the context's last member (`WorkerState`), destroys the solver,
+print, serial, input and database members, and only then unwinds `RunScope`.
+`RunGuard` is released last. This order holds for normal status returns,
+`tn::fatal_error`, rotation requests and arbitrary exception unwinding. A new
+call constructs a complete fresh context; no run reset or surviving worker is
+used. Calls remain serialized and a nested `RunGuard` is still rejected.
 
 `tests/unit/run_context_test.cc` covers nesting, missing-context and guard
 rejection diagnostics and statuses, guard release, dispatch with one and four
@@ -45,6 +52,21 @@ output identity or reentrancy.
 
 `database.cc` and `initia.cc` formerly bound database members at file scope, before `main` could install a scope. Those bindings are now function-local. `tn::current_database()` resolves `current_run().database`; no fallback process database exists. The record schema remains shared.
 
-In `tn.cc`, `main` constructs the guard, context and scope before `initialize()` and registers `exit_gid_error_handler` with `on_exit` on glibc. `tn_error.h` defaults to `exit_process`, and no production caller changes that mode: `tn::fatal()` uses `std::exit`, which does not unwind the automatic context or scope before exit handlers execute. The normal `exit_tn()` path also exits directly with status zero. Thus the CLI fatal path does not reach `main`'s `catch (tn::fatal_error)` in its default mode. On an error, the handler in `miscel.cc` may read the database when its readiness and parallel guards permit it.
+`run_main` selects throw mode for the duration of the call and restores the
+caller's mode on return. It does not register a process exit handler. On a
+direct nonzero `fatal_error`, the glibc GiD handler runs once at the boundary
+while the failed run's context is still alive; the handler's original parallel
+guard is captured when `tn::fatal` throws, before pool teardown resets it.
+`exit_tn_on_error` marks its fatal so the boundary prints the legacy database
+and GiD snapshots after worker join. Normal `exit_tn()` returns status zero
+through the same typed-stop route. `partial_file_error` restores the on-disk
+size of a partial VTK file after stream unwinding, preserving the bytes that
+the former direct `std::exit` left behind. Non-glibc direct fatals do not gain
+a GiD handler. Arbitrary C++ exceptions are not translated: they unwind the
+same ordered context/scope teardown and propagate to the caller.
 
-In opt-in throw mode, a `fatal_error` can reach that catch after `RunScope` and `RunContext` have been destroyed. A subsequent nonzero return from `main` can run the registered glibc handler with no active context; this remains a lifetime hazard for embedded/throw-mode use, not a supported lifecycle. P3.8 must address handler registration and teardown without changing CLI exit behavior. No claim is made that arbitrary C++ exceptions are caught there.
+`rotate3d_exec` throws a continuation request containing copies of the program
+and generated input names. `run_main` handles it only after the 2D guard,
+context and scope have been destroyed, then performs a fresh argc=2 run and
+returns that run's status. Thus `control_mesh_rotate` no longer needs `execv`,
+`_spawnv` or a surviving 2D context.
