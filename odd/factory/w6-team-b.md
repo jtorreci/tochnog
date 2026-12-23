@@ -217,3 +217,11 @@ odd/factory/w6-team-b.md
   `FINDING:` about production code: the failures were harness-only and are
   fixed here, nothing routes to team A.
   STATUS: done
+- orchestrator 2026-12-23 11:58: tester round 1 (DeepSeek v4 pro, b042a84e) PASS on WB1-WB4. The case 6 failure of
+  `w6-team-b-f1` was a harness defect, not production state: the `CPU time:` line flips between whole seconds. The
+  harness had other flaky run-dependent bytes too. I spot-checked the normalization: it is line-scoped and matches the
+  gate's (`CPU time:`, the executable banner, the `.dbs` time and version records, and `.frd` 1UDATE/1UTIME). Every
+  other byte is still compared. There is no `FINDING:` for team A. The tester fixed its own finding, so the full gate
+  `w6-team-b-f2`, which runs the matrix in the unit tests, is the independent check of that fix.
+  Note e123ebb6: the tester reordered existing Log entries into chronological order. It lost no content (7 lines
+  moved).
