@@ -98,3 +98,10 @@ odd/factory/w9-team-a.md
 - WA5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-23 23:38 commit 79ade768: Progress checkpoint. Added the five entry pages and both
+  SVG/PDF figure pairs with their Python source. Ran the five-page architecture check (0 errors), the two entry
+  examples (both rc=0), and two consecutive figure generations (byte-identical outputs). The commit is large in
+  line count mostly because it contains generated SVG paths; later slices are separated by page family. The 18
+  rewritten pages and topic index are checked and await their own commits.
+  STATUS: done
