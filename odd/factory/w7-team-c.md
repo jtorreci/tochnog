@@ -220,3 +220,8 @@ odd/factory/w7-team-c.md
   STATUS: done
 - orchestrator 2026-12-23 14:56: tester round 2 (Kimi, 45ff974a) PASS. WC1-WC3 pass, and WC4 waits for the full gate.
   The full gate `w7-team-c-f1` runs now on this commit plus this entry.
+- orchestrator 2026-12-23 15:12: the full gate `w7-team-c-f1` (52a5c82a) passed. Suite 1996 OK; 226/226 runs; audit
+  rc=0; output identical on 2181 inputs, with the two rotate3d paths reported as accepted. WC4 PASS. Team C is done and
+  merges into `port/integration`. Rounds: coder 2 (Gemini; the round 2 log entry was committed by the orchestrator
+  after a quota 429), tester 2 (Kimi). Follow-up for BACKLOG: `make asan` overwrites the caller's `ASAN_OPTIONS`
+  (`makefile:261-266`).
