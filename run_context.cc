@@ -43,6 +43,14 @@ RunContext &current_run()
   return *active;
 }
 
+void release_caller_data_lock() noexcept
+{
+  RunContext *const context = data_locked;
+  if (!context) return;
+  data_locked = nullptr;
+  context->worker.data_mutex.unlock();
+}
+
 RunGuard::RunGuard()
 {
   if (run_in_progress.test_and_set(std::memory_order_acquire)) {

@@ -49,11 +49,21 @@ prefix before the error handler runs.
 
 Before an error handler runs, `tn::release_caller_data_lock()` releases the
 shared data mutex if the exception interrupted a legacy lock/unlock pair on
-the calling thread. This prevents both a self-deadlock in the handler and
-destruction of a locked mutex. The per-attempt boundary guard repeats the
-idempotent cleanup on normal returns, rotation and arbitrary C++ exceptions.
-Worker threads already release their own interrupted lock during dispatch
-cleanup.
+the calling thread. The backend-neutral inline `thread_local` in
+`run_context.h` records the exact `RunContext` that acquired the lock, so a
+nested `run_main` cannot unlock its fresh inner context instead of an outer
+host context. Serial backends leave the pointer null and share the same
+no-op release, which keeps their links independent of `sysposix.cc`. This
+prevents both a self-deadlock in the handler and destruction of a locked
+mutex. The per-attempt boundary guard repeats the idempotent cleanup on
+normal returns, rotation and arbitrary C++ exceptions. Worker threads
+already release their own interrupted lock during dispatch cleanup.
+
+The forked tests pin idempotence and owner selection. The boundary wiring
+that destroys a context after an interrupted lock is pinned only under a
+ThreadSanitizer (TSan) build: ordinary tests cannot portably observe the
+undefined behavior of destroying a locked `std::mutex`, which is benign on
+glibc. No TSan result is implied by the ordinary unit-suite result.
 
 ## Rotation evidence and continuation
 

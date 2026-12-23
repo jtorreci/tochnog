@@ -37,6 +37,10 @@ private:
 RunContext *active_run() noexcept;
 RunContext &current_run();
 
+// Context whose legacy shared-data mutex is locked by this thread, or null.
+// The pointer also records ownership while a nested run changes active_run().
+inline thread_local RunContext *data_locked = nullptr;
+
 // Releases a legacy shared-data lock interrupted by an exception on this
 // thread. Safe to call when this thread does not hold the lock.
 void release_caller_data_lock() noexcept;

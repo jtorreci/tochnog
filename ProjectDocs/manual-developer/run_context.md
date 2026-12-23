@@ -32,7 +32,11 @@ dispatch also stops its pool and can create a fresh one on the next dispatch.
 
 P3.8 makes the destruction order explicit. The boundary first releases the
 calling thread's shared data lock when an interrupted legacy lock/unlock pair
-left it held. The per-attempt local declarations own the scope before the
+left it held. `run_context.h` owns the backend-neutral inline `thread_local`
+lock pointer and `run_context.cc` releases the exact context recorded by
+`parallel_sys_lock`, even when a nested run installed another active context.
+Consequently `sysother` and other serial backends need no duplicate release
+definition. The per-attempt local declarations own the scope before the
 context, so reverse destruction stops and joins the pool through the context's
 last member (`WorkerState`), destroys the solver, print, serial, input and
 database members, and only then unwinds `RunScope`. `RunGuard` is released

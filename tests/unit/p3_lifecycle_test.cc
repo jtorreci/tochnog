@@ -21,8 +21,8 @@
 //      same ordered teardown;
 //   8. the embedded run matches the frozen C oracle (status, console bytes
 //      and every file) whenever the oracle is available;
-//   9. the release of the caller's shared data lock is idempotent, and the
-//      console bytes of a run are flushed before the boundary returns.
+//   9. the release of the caller's shared data lock is idempotent, records
+//      its owning context, and the console bytes are flushed before return.
 #include "tochnog.h"
 #include "tn_run.h"
 #include "tn_error.h"
@@ -99,7 +99,7 @@ struct invoke_result {
 // the console in _stdout / _stderr.
 invoke_result invoke(const fs::path &root, const std::string &directory,
   const std::string &base, const std::string &data,
-  bool flush_console = true)
+  bool flush_console = true, const tn::RunContext *expected_scope = nullptr)
 {
   invoke_result result;
   const fs::path work = root/directory;
@@ -156,7 +156,7 @@ invoke_result invoke(const fs::path &root, const std::string &directory,
     std::fflush(stderr);
   }
   result.tasks_after = task_count();
-  result.scope_cleared = tn::active_run()==NULL;
+  result.scope_cleared = tn::active_run()==expected_scope;
   result.mode_restored = tn::get_error_mode()==tn::error_mode::exit_process;
   chdir(root.c_str());
   return result;
@@ -556,6 +556,24 @@ bool free_for_other_threads(std::mutex &mutex)
   return free_for_others;
 }
 
+// An embedding host may hold an outer context's legacy data lock across a
+// run. The boundary must release that recorded owner's mutex, not the mutex
+// of the fresh inner context, and must restore the outer scope on return.
+void caller_lock_owner(const fs::path &root)
+{
+  tn::RunContext outer;
+  tn::RunScope scope(outer);
+  parallel_sys_lock();
+  check_child(!free_for_other_threads(outer.worker.data_mutex),
+    "the host holds the outer context's shared data lock");
+
+  const invoke_result run = invoke(root, "owner", "bad", unknown_keyword,
+    true, &outer);
+  check_return(run, TN_EXIT_STATUS, "run_main with an outer caller data lock");
+  check_child(free_for_other_threads(outer.worker.data_mutex),
+    "the boundary releases the context that owned the caller data lock");
+}
+
 // The release of the caller's shared data lock is idempotent: a repeated
 // release must not unlock a lock the caller took again, and a release
 // without a lock held must leave the mutex alone.
@@ -707,6 +725,7 @@ int main()
       {"guard", guard_rejection},
       {"exception", exception_teardown},
       {"caller_lock", caller_lock_fatal},
+      {"caller_lock_owner", caller_lock_owner},
       {"caller_lock_idempotent", caller_lock_idempotent},
       {"console", console_bytes},
       {"oracle", oracle_match}}) {

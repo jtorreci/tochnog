@@ -268,3 +268,29 @@ odd/factory/w6-team-a.md
     Pin it with a forked case.
   - F6: no code. State in `embedded_lifecycle.md` that the boundary wiring is pinned only under a TSan build.
   The full gate `w6-team-a-f2` is still running on 546dc05f. The full gate reruns on the round 3 commit.
+- coder 2026-12-23 11:14 commit (this entry): resolved F4-F6. `data_locked` is now a backend-neutral inline
+  `thread_local` `RunContext *` in `run_context.h`, recording the context that acquired the legacy shared-data mutex.
+  `release_caller_data_lock()` lives in `run_context.cc` and releases exactly that owner; `sysposix.cc` records and
+  releases the same owner in normal lock/unlock and worker exception paths, while serial backends retain a null/no-op
+  route. Added the forked `caller_lock_owner` case (an outer context locked across a failing `run_main`, with status,
+  scope restoration, worker cleanup and outer-mutex release checked). Updated both lifecycle pages with the portable
+  ownership route and the F6 limitation that the boundary wiring is pinned only under a TSan build.
+  Evidence (all reported binaries used the exact `-D`/include flags of the gate; production was recompiled at the
+  canonical `-O2`, tests at `-O0`, linked against `~/dev/tochnog-factory/work/w6-team-a-f2/src`, and run one job under
+  `ulimit -v 4000000`, `timeout` and `LC_ALL=C`; initial ad-hoc links without those flags were discarded as evidence):
+  - RED against the pre-round-3 production sources: the isolated `caller_lock_owner` case returned 1 with exactly the
+    expected outer-owner release assertion failing. After the fix the same case returned 0.
+  - `p3_lifecycle_test`: passed all 13 forked cases. The complete unit suite compiled and ran with `UNIT_SUITE_COUNT=20`
+    and `UNIT_SUITE_RC=0`; every test passed.
+  - full-program link checks against the gate objects passed with both `sysposix.o` and `sysother.o` (`rc=0`), and `nm -C`
+    showed `tn::release_caller_data_lock()` defined in each linked binary. This directly covers F4.
+  - `g++ -std=gnu++17 -fsyntax-only -iquote .` passed for `run_context.cc`, `sysposix.cc` and
+    `tests/unit/p3_lifecycle_test.cc`; `git diff --check` passed and changed sources remain ASCII.
+  Latest report named in this Log: `~/dev/tochnog-factory/reports/w6-team-a-f2.txt` is now GATE PASS on `546dc05f`
+  (clean build, 1996 OK / 0 FALLO, 226/226 runs, audit rc=0, byte-identical compare rc=0 on 2181 inputs with the two
+  accepted rotation diffs). That verdict predates this round-3 production change. I did not run a gate, the buffer audit,
+  the validation suite or a new corpus comparison; a new full gate remains required and no new byte-identity PASS is
+  claimed. Risk: item 4 (thread-local lock ownership and mutex release). The independent verifier launch was unavailable
+  at runtime admission and was not retried. Tester: review F4-F6, owner-aware normal and exceptional unlock paths, the
+  new RED/GREEN case and both backend links; rerun the unit suite and use the orchestrator's new full gate for WA5.
+  STATUS: done
