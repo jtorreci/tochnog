@@ -24,6 +24,7 @@ page lists its own in "Differences with the Professional version".
 - [frontend_feasibility](frontend_feasibility.md) — comparison of ElmerStudio, FreeCAD FEM, PrePoMax, SALOME and an own Tochnog front end; recommended reuse boundaries and delivery stages.
 - [p3_database_plan](p3_database_plan.md) — audited global-state inventory and staged `Database`/`RunContext` ownership plan, worker/error/output lifecycle, second-run acceptance matrix, and byte-identity risks (M15/P3; design only).
 - [p3_characterization](p3_characterization.md) — P3.0 characterization harness: unit tests (`tests/unit/p3_*.cc`) and suite cases (`validation-suite/test-2026/p3_*.dat`) that pin the RNG sequence, define/arithmetic/conditional parsing, solver fallback announcements, nested worker failure, first-run output file names and `.dbs` content before any state moves into `Database` / `RunContext`; how to add a case.
+- [second_run_matrix](second_run_matrix.md) — P3.8b second-run acceptance matrix: the six cases of the plan (same input twice, A/B/A contamination, failure then success, the thread matrix, fresh against reset, print and state coverage) driven through `tn::run_main`, with the harness, the inputs of every item and how to read a failure.
 
 ## Input of meshes and files (P0)
 
