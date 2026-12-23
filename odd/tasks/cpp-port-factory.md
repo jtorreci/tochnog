@@ -249,3 +249,12 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   pairs for the L24 comparison (all pinged OK): A Kimi k3.1-pro / Gemini 4 carbon-high (agy); B MiniMax M3 /
   DeepSeek v4 pro; C Nemotron 3 Ultra / Kimi k3.1-pro. After the merges the orchestrator also runs the matrix once
   under ASan/UBSan (plan row P3.8: "full byte gate and sanitizers").
+- L27 (2026-12-23) `w6-team-a-f1`: suite 1996 OK, 226/226, audit rc=0; compare: 2 differing paths of 2181, the generated
+  3D inputs `mesh_rotate_force_error1_rotate3d.dat` and `mesh_rotate_sweep_error1_rotate3d_mesh.dat` of the two
+  `control_mesh_rotate` error inputs. Status, stdout, GiD error files and `tn.log` of both cases are identical. The
+  frozen C line left them at 0 bytes because `std::exit` skipped the `ofstream` destructor (content under the 4 KiB
+  buffer was lost; a larger file would have been cut at a buffer boundary); the C++ line returns through the boundary
+  and writes everything generated before the error. Owner: "si únicamente es un problema de salida o de que un flujo
+  quede ahora mejor resuelto que antes, a mi me resulta válido". Accepted as a deliberate divergence from the frozen C
+  line: `odd/factory/accepted-diffs.txt` lists it, the gate reports it as accepted instead of dropping it.
+

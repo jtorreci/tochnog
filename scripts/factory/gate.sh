@@ -92,8 +92,21 @@ if [[ $mode == full ]]; then
   rc=$?
   echo "baseline run rc=$rc (log $work/baseline.log)" >> "$report"
   [[ $rc -eq 0 ]] || fail "baseline run"
-  scripts/output_baseline.sh compare "$oracle/out" "$work/out" > "$work/compare.log" 2>&1
+  # Differences the owner accepted as deliberate (odd/factory/accepted-diffs.txt in the
+  # tree under test: one extended regex per line, then "# reason"). They are listed in
+  # the report, never silently dropped.
+  accepted=""
+  if [[ -f odd/factory/accepted-diffs.txt ]]; then
+    accepted=$(sed -E 's/[[:space:]]*#.*$//; /^[[:space:]]*$/d' odd/factory/accepted-diffs.txt | paste -sd'|')
+  fi
+  TN_BASELINE_IGNORE="$accepted" \
+    scripts/output_baseline.sh compare "$oracle/out" "$work/out" > "$work/compare.log" 2>&1
   rc=$?
+  if [[ -n $accepted ]]; then
+    echo "accepted diffs (odd/factory/accepted-diffs.txt): $accepted" >> "$report"
+    TN_BASELINE_IGNORE="" scripts/output_baseline.sh compare "$oracle/out" "$work/out" 2>&1 |
+      grep -E "$accepted" | sed 's/^/  | accepted: /' >> "$report"
+  fi
   echo "compare rc=$rc (log $work/compare.log)" >> "$report"
   head -40 "$work/compare.log" | sed 's/^/  | /' >> "$report"
   [[ $rc -eq 0 ]] || fail "byte-identical compare"
