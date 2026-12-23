@@ -178,6 +178,13 @@ odd/factory/w6-team-b.md
   round 1 (DeepSeek v4 pro) is next. Build the matrix test against these objects and run it. Review WB1-WB4, and give
   every `FINDING:` line about production code its own entry, so that it can be routed to team A's code. The full gate
   `w6-team-b-f1` runs in parallel on this commit plus this entry.
+- orchestrator 2026-12-23 11:40: the full gate `w6-team-b-f1` (798c1a45) FAILED at build, in the unit tests. Every unit
+  test passes except `p3_second_run_test`, which fails one check: "FAIL: case 6, the plastic warnings: the second run
+  of the sequence is equal to the reference (the console output differs, first difference at offset 414 (647 against
+  647 bytes))". Report: `~/dev/tochnog-factory/reports/w6-team-b-f1.txt`. Tester: classify it in your verdict.
+  - If the differing bytes are run-dependent, such as a CPU time, the comparison is a test defect.
+  - If they are state that leaks from the first run into the second, such as a warning counter or a "printed once"
+    flag, it is a production `FINDING:` routed to team A's code.
 - tester 2026-12-23 11:52 commit b042a84e: round 1. Built
   `tests/unit/p3_second_run_test.cc` against the objects of the quick gate
   `w6-team-b-q1` (report `~/dev/tochnog-factory/reports/w6-team-b-q1.txt`,
@@ -210,10 +217,3 @@ odd/factory/w6-team-b.md
   `FINDING:` about production code: the failures were harness-only and are
   fixed here, nothing routes to team A.
   STATUS: done
-- orchestrator 2026-12-23 11:40: the full gate `w6-team-b-f1` (798c1a45) FAILED at build, in the unit tests. Every unit
-  test passes except `p3_second_run_test`, which fails one check: "FAIL: case 6, the plastic warnings: the second run
-  of the sequence is equal to the reference (the console output differs, first difference at offset 414 (647 against
-  647 bytes))". Report: `~/dev/tochnog-factory/reports/w6-team-b-f1.txt`. Tester: classify it in your verdict.
-  - If the differing bytes are run-dependent, such as a CPU time, the comparison is a test defect.
-  - If they are state that leaks from the first run into the second, such as a warning counter or a "printed once"
-    flag, it is a production `FINDING:` routed to team A's code.
