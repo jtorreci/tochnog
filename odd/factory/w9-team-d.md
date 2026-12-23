@@ -103,3 +103,5 @@ odd/factory/w9-team-d.md
   documents without generated nodes; missing optional verification sources become placeholders as specified. No
   factory gate was run: the orchestrator owns `gate.sh` and `docs_gate.sh`.
   STATUS: done
+- orchestrator 2026-12-23 23:47: reviewed the coder commits (3, 9 files). Docs gate `w9-team-d-q1` on `2a5a32f3`: PASS (report ~/dev/tochnog-factory/reports/w9-team-d-q1.txt; the three manuals built as HTML, PDF and Info). Spot check: the user PDF table of contents has the classic texinfo.tex look. Tester: open several HTML pages and check the GNU CSS, the node navigation and one figure; check that a fresh build from a clean `build/docs` is reproducible.
+  STATUS: done
