@@ -397,7 +397,7 @@ tochnog: adjust.$(OBJ) area.$(OBJ) \
 	   split.$(OBJ) \
 	spring.$(OBJ) stress.$(OBJ) interface.$(OBJ) \
 	$(INCRE_OBJ) \
-	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) tn_output.$(OBJ) run_context.$(OBJ) \
+	$(SYS_FILE).$(OBJ) tendon.$(OBJ) time.$(OBJ) tn.$(OBJ) tn_run.$(OBJ) tn_output.$(OBJ) run_context.$(OBJ) \
 	top.$(OBJ) truss.$(OBJ) \
 	umat.$(OBJ) unknown.$(OBJ) user.$(OBJ) \
 	viscoela.$(OBJ) viscosit.$(OBJ) visconon.$(OBJ) \
@@ -766,8 +766,11 @@ tendon.$(OBJ): tendon.$(SRC_CPP) tochnog.h
 time.$(OBJ): time.$(SRC_CPP) tochnog.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)time.$(SRC_CPP)
 
-tn.$(OBJ): tn.$(SRC_CPP) tochnog.h run_context.h
+tn.$(OBJ): tn.$(SRC_CPP) tn_run.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn.$(SRC_CPP)
+
+tn_run.$(OBJ): tn_run.$(SRC_CPP) tochnog.h tn_run.h tn_error.h tn_output.h run_context.h
+	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)tn_run.$(SRC_CPP)
 
 run_context.$(OBJ): run_context.$(SRC_CPP) run_context.h tn_error.h
 	$(COMPILER_CPP) $(COMPILER_FLAGS) $(BCPP) $(VCPP)run_context.$(SRC_CPP)

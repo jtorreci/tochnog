@@ -358,10 +358,11 @@ void hypoplasticity( long int element, long int gr,
       // stress contribution by hypoplasticity
       
 #if HYPO_USE
-    hypo_( stress, Mmat, new_hisv, inc_ept, time, dtime,
-      nhis, data, ndata, cohesion, epi_R, epi_mr, epi_mt, 
+    const int hypo_status = hypo_( stress, Mmat, new_hisv, inc_ept, time, dtime,
+      nhis, data, ndata, cohesion, epi_R, epi_mr, epi_mt,
       epi_betar, epi_chi, old_epi, new_epi, use_pres, use_epi, hypo_type,
       softvar_nonloc, softvar_loc, find_local_sv, options_nonlocal);
+    if ( hypo_status!=0 ) tn::fatal(hypo_status);
 #endif
     if(ini.find_local_softvar) softvar_l=softvar_loc[0];
       // Post-processing slots of the hyhis layout (manual Professional
@@ -731,9 +732,11 @@ void hypoplasticity( long int element, long int gr,
         for ( i=0; i<36; i++ ) mddsdde[i] = 0.;
         hypo_isa_on = 0;
 #if HYPO_USE
-        hypo_( hs, masin_M, new_hisv, inc_ept, htime, hdtime, hnhis, hdata,
-          hndata, hcoh, hR, hmr, hmt, hbr, hchi, old_epi, new_epi, hpres,
-          hepi, htype, hsv_nl, hsv_l, hfind, hopt );
+        const int hypo_status = hypo_( hs, masin_M, new_hisv, inc_ept,
+          htime, hdtime, hnhis, hdata, hndata, hcoh, hR, hmr, hmt, hbr,
+          hchi, old_epi, new_epi, hpres, hepi, htype, hsv_nl, hsv_l,
+          hfind, hopt );
+        if ( hypo_status!=0 ) tn::fatal(hypo_status);
 #endif
         masin_h = new_hisv[1];
           // back to the kernel layout for the shared code below

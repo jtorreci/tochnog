@@ -36,7 +36,7 @@ page lists its own in "Differences with the Professional version".
 
 - [check_target](check_target.md) — neglect target records.
 - [check_element_node](check_element_node.md) — check for duplicate element nodes.
-- [error_exit_output](error_exit_output.md) — exit_tn_on_error() / exit_gid_error_print() (miscel.cc), on_exit handler (tn.cc), `_error_flavia` naming (print_g6.cc); start geometry filled for an input check (C197, 2026-12-15; ERROR-EXIT-PRINT, 2026-12-19).
+- [error_exit_output](error_exit_output.md) — exit_tn_on_error() / exit_gid_error_print() (miscel.cc), the run_main boundary handler (tn_run.cc), `_error_flavia` naming (print_g6.cc); start geometry filled for an input check (C197, 2026-12-15; ERROR-EXIT-PRINT, 2026-12-19).
 - [error_path](error_path.md) — CLI fatal exits, opt-in C++ exceptions, and the standard-library worker pool.
 - [check_nan](check_nan.md) — check results for NAN values.
 - [check_solver](check_solver.md) — warn about small matrix diagonal terms.
@@ -796,7 +796,8 @@ page lists its own in "Differences with the Professional version".
 
 - [source_layout](source_layout.md) — vendored SuperLU headers under `third_party/superlu/`, the `tn_time.h` rename, and the `tochnog.h` numeric constants converted to `constexpr` (P1).
 - [output_sink](output_sink.md) — `tn_output.h`/`tn_output.cc` console sink: `pri()`, every `cout` and the C `printf` sites write through `tn::out()` / `tn_out_printf`, redirectable by an embedding host; file output stays direct (P6).
-- [run_context](run_context.md) — P3.1 run context, serialized entry and worker propagation; P3.5 per-run pool lifetime.
+- [run_context](run_context.md) — P3.1 run context, serialized entry and worker propagation; P3.5 per-run pool lifetime; P3.8 ordered teardown.
+- [embedded_lifecycle](embedded_lifecycle.md) — P3.8 `tn::run_main`, former direct-exit routes, one-shot error handlers, fresh-context 2D-to-3D continuation, worker/context/scope teardown and the sequential M19 contract.
 - [worker_state](worker_state.md) — P3.5 context-owned worker pool, generation-invalidated TLS caches, plastic reconstruction, C hypoplasticity bridge and thread-local classification.
 - [serial_state](serial_state.md) — P3.4 serial control flags, run-owned RNG sequence and serial assembly scratch moved into `tn::SerialState`; vector workspaces, RNG stream and the deferred extern consumers (P3.4).
 - [string_building](string_building.md) — `tn_format.h` printf-style formatting into `std::string` (`tn::format`, `tn::capped`, `tn::legacy_long_to_a`); `print*.cc` text building moved off `strcpy`/`strcat`/`sprintf`, print-state `char[]` buffers kept for P3.7 (P5).

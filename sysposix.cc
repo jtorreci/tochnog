@@ -28,7 +28,6 @@
 #include <mutex>
 #include <thread>
 
-thread_local bool data_locked = false;
 thread_local bool in_worker = false;
 thread_local int serial_depth = 0;
 
@@ -81,7 +80,7 @@ void pool_worker(Pool &state, long int id, unsigned long seen)
       if (tn::get_error_mode() == tn::error_mode::exit_process) std::terminate();
       // Legacy callers may have thrown between lock and unlock. Release
       // only this worker's lock so the rest of the dispatch can finish.
-      if (data_locked) parallel_sys_unlock();
+      if (tn::data_locked) parallel_sys_unlock();
       failure = std::current_exception();
     }
 
@@ -124,8 +123,9 @@ void parallel_sys_initialize( void )
 
 void parallel_sys_lock( void )
 {
-  tn::current_run().worker.data_mutex.lock();
-  data_locked = true;
+  auto &context = tn::current_run();
+  context.worker.data_mutex.lock();
+  tn::data_locked = &context;
 }
 
 void parallel_sys_next_of_loop( long int next_of_loop[], long int max_loop,
@@ -222,6 +222,8 @@ void parallel_sys_routine( void (*routine)(void) )
 
 void parallel_sys_unlock( void )
 {
-  data_locked = false;
-  tn::current_run().worker.data_mutex.unlock();
+  tn::RunContext *const context = tn::data_locked;
+  tn::data_locked = nullptr;
+  if (context) context->worker.data_mutex.unlock();
+  else tn::current_run().worker.data_mutex.unlock();
 }

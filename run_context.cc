@@ -28,6 +28,12 @@ RunScope::RunScope(RunContext *context) noexcept : previous_(active) { active = 
 RunScope::~RunScope() { active = previous_; }
 
 RunContext *active_run() noexcept { return active; }
+
+bool fatal_parallel_active() noexcept
+{
+  return active!=nullptr && active->init.parallel_active!=0;
+}
+
 RunContext &current_run()
 {
   if (!active) {
@@ -35,6 +41,14 @@ RunContext &current_run()
     tn::fatal(1);
   }
   return *active;
+}
+
+void release_caller_data_lock() noexcept
+{
+  RunContext *const context = data_locked;
+  if (!context) return;
+  data_locked = nullptr;
+  context->worker.data_mutex.unlock();
 }
 
 RunGuard::RunGuard()
