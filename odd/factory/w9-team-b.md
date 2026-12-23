@@ -154,3 +154,5 @@ odd/factory/w9-team-b.md
     source-layout probe counted prose mentions as table entries and was corrected to parse only the file column; the
     valid rerun passed. Native assessment: passive/non-executable, structural readback only, no independent verifier.
   STATUS: done
+- orchestrator 2026-12-24 00:04: tester PASS (WB1-WB4). Final docs gate `w9-team-b-f1` on `6f461d22`: PASS (report ~/dev/tochnog-factory/reports/w9-team-b-f1.txt). Merged into port/integration.
+  STATUS: done
