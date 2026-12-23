@@ -122,3 +122,5 @@ odd/factory/w9-team-b.md
     (WB4). Two claims of the delegated pages were wrong and were corrected: `parallel_new_dof_diagonal` is not called
     from `bounda.cc`, and the `external` metadata of a record means that it also belongs to the data file.
   STATUS: done
+- orchestrator 2026-12-23 23:48: reviewed the coder commits (5, 14 files). Docs gate `w9-team-b-q1` on `e20df8de`: PASS (report ~/dev/tochnog-factory/reports/w9-team-b-q1.txt; 9 pages strict-clean, README lists every page once). Tester launched.
+  STATUS: done
