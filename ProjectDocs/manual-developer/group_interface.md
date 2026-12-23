@@ -620,7 +620,7 @@ interface_tension_status1.dat` in `build_safe.sh` (status lines + two-run
   post-solve material pass).
 - **Targets**: test-2014 `iface_mc_slip`, `iface_mc_slip_1step`,
   `iface_mc_num` restored to their original 2014 targets 0 / 0 / 50
-  (the physical clamped force; CORPUS-STALE-TARGETS §1) plus a target on
+  (the physical clamped force; [CORPUS-STALE-TARGETS](../archive/CORPUS-STALE-TARGETS.md) §1) plus a target on
   `element_interface_intpnt_stress 2 1` (same values). New test-2026
   `interface_mc_slip_reversal1` (RED 5.0, GREEN 4.0).
 - **Resolved 2026-10-19 (C60, owner decision: adopt the Professional

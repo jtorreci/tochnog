@@ -1,5 +1,7 @@
 # Professional validation 2 and 8 — closure
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Date: 2026-09-15
 Branch: `dev/validation-2-8` (worktree `/tmp/opencode/val28-20260915-202314/wt`)
 Baseline: `a41cda4` (`dev/masin-kernel-surface`), clean `build_safe.sh --clean`

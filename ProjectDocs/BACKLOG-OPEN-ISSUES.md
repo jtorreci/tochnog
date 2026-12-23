@@ -6,7 +6,7 @@ Branch: `dev/masin-kernel-surface` @ `e9c40c9`
 Every remaining non-PASS corpus test and every residual found during the
 GNU→Professional convergence cycle, with its symptom, root cause, evidence,
 severity, proposed fix and estimated effort. This is the actionable companion
-to `CONVERGENCE-CYCLE-REPORT.md`.
+to [CONVERGENCE-CYCLE-REPORT.md](archive/CONVERGENCE-CYCLE-REPORT.md).
 
 ## Severity scale
 
@@ -31,7 +31,7 @@ to `CONVERGENCE-CYCLE-REPORT.md`.
 
 These items were open when the cycle snapshot (`a1362ef`) was taken and have
 since been closed. They are recorded here so the history is complete; the full
-acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
+acceptance evidence lives in [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) and
 `SEGUIMIENTO-CONVERGENCIA.md`.
 
 ### R1. `iface_tangref` — target recalibrated to the honest per-IP value
@@ -45,7 +45,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `4.9998 ±0.2` (tolerance kept), a corpus decision like the 14 earlier
   recalibrations.
 - **Commit**: `fbcf144`.
-- **Evidence**: `CORPUS-STALE-TARGETS.md` §1 (validation-suite 234: 229/5 →
+- **Evidence**: [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §1 (validation-suite 234: 229/5 →
   231/3; the 233 real tests 229/4 → 231/2; sfnet byte-identical).
 
 ### R2. `iface_gen_method_gen` — generated element mis-classified as input
@@ -60,7 +60,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `element_geometry 3 10`, so the target reads the **generated** record (the run's
   `element_geometry` set is byte-identical to the archive).
 - **Commit**: `fbcf144`.
-- **Evidence**: `CORPUS-STALE-TARGETS.md` §2.
+- **Evidence**: [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §2.
 
 ### R3. `elmethod` / `numit` — lost `-follow_material` reference geometry + initial truss force
 
@@ -75,7 +75,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   (elmethod 0.123 / 0.246, numit 0.123). The reconstructed inputs reproduce the
   archived `.dbs` byte-for-byte (state and prints).
 - **Commit**: `c8ee32e`.
-- **Evidence**: `CORPUS-STALE-TARGETS.md` §"`-follow_material` reference geometry
+- **Evidence**: [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §"`-follow_material` reference geometry
   + initial truss force" (validation-suite 234: 231/3 → 233/1; the 233 real
   tests 233/233; sfnet unchanged).
 
@@ -300,7 +300,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   rejects the GNU `options_mesh` dialect). The extra runtime is the honest
   Bi-CG converging to machine zero (80 iterations, error 9.9e-17) instead of
   the removed 2014 stagnation exit (8 iterations, error 9.4e-13).
-- **Evidence**: `CORPUS-SOLVER-TIMEOUT.md` §2, §6.1.
+- **Evidence**: [CORPUS-SOLVER-TIMEOUT.md](archive/CORPUS-SOLVER-TIMEOUT.md) §2, §6.1.
 - **Severity**: **LOW** — a reference/target mismatch, not a fixable source
   defect.
 - **Proposed fix**: recalibrate the target to the honest GNU value and extend
@@ -358,7 +358,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   0.08% found; `matrix_ab` is 51.4% of sampled runtime. `map.cc` is
   byte-identical to the 2014 reference, so the O(N²) is inherited, not a
   regression.
-- **Evidence**: `CORPUS-SOLVER-TIMEOUT.md` §2, §6.2.
+- **Evidence**: [CORPUS-SOLVER-TIMEOUT.md](archive/CORPUS-SOLVER-TIMEOUT.md) §2, §6.2.
 - **Severity**: **LOW** — a performance limitation with no target; no minimal
   source fix.
 - **Proposed fix**: a spatial index / bounding-box pre-filter in the mapping
@@ -373,7 +373,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `control_mesh_new_mesh`, differential runs against the HEAD binary).
   Full examp24 (150 cycles): 508 s -> 78 s. It still exceeds the 45 s
   corpus budget; the corpus slot (OUT-OF-SCOPE in
-  CORPUS-SOLVER-TIMEOUT.md) is unchanged. Docs
+  [CORPUS-SOLVER-TIMEOUT.md](archive/CORPUS-SOLVER-TIMEOUT.md)) is unchanged. Docs
   [point_search_prefilter](manual-user/point_search_prefilter.md).
 
 ### B5. `ho_mech2` — stale p-refinement instability input/target — CLOSED 2026-12-22 (malformed external target, GNU = Professional)
@@ -385,7 +385,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   timestep control and a different target (`-1975`). The 2014 GNU aborts
   (`number_of_intagration_points at least 9`); the direct solver also gives
   `-1238`. No binary reaches `-641`.
-- **Evidence**: `CORPUS-PARSE-INIT-EXAMP2.md`.
+- **Evidence**: [CORPUS-PARSE-INIT-EXAMP2.md](archive/CORPUS-PARSE-INIT-EXAMP2.md).
 - **Severity**: **LOW**.
 - **Proposed fix**: align the input/target with the Professional's
   `tensile_instability.dat` variant.
@@ -416,7 +416,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   is unstable in both; the target is transiently reached at 2-5 cycles. The
   Professional cannot run the model (rejects `bounda_unknown`; no
   `control_mesh_new_mesh` test in its tree).
-- **Evidence**: `CORPUS-SOLVER-TIMEOUT.md` §2, §6.3.
+- **Evidence**: [CORPUS-SOLVER-TIMEOUT.md](archive/CORPUS-SOLVER-TIMEOUT.md) §2, §6.3.
 - **Severity**: **LOW** — model/numerics limit, not a GNU regression.
 - **Proposed fix**: none minimal; a stabilisation/model fix would be a
   dedicated work unit.
@@ -449,7 +449,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   Pro 6.750). The Professional's own copy (`test/other/cylinder_buckle.dat`)
   declares it and uses a different mesh + target (`node_dof 1010 -velx =
   0.0118`). The sfnet target is not the Professional's target.
-- **Evidence**: `CORPUS-PARSE-INIT-EXAMP2.md`.
+- **Evidence**: [CORPUS-PARSE-INIT-EXAMP2.md](archive/CORPUS-PARSE-INIT-EXAMP2.md).
 - **Severity**: **LOW** — stale input/target.
 - **Proposed fix**: align the input/target with the Professional's
   `cylinder_buckle.dat`.
@@ -477,7 +477,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
 - **Root cause**: `tnpetsc.h` defines `PETSC_USE 0`; `so_petsc.c` is entirely
   inside `#if PETSC_USE`; no PETSc headers/libraries are installed and the
   Professional 02-08-2026 tree ships no `tnpetsc.h` either.
-- **Evidence**: `CORPUS-SOLVER-TIMEOUT.md` §3, §6.4.
+- **Evidence**: [CORPUS-SOLVER-TIMEOUT.md](archive/CORPUS-SOLVER-TIMEOUT.md) §3, §6.4.
 - **Severity**: **LOW** — build infrastructure, not a source defect.
 - **Proposed fix**: install MPI+PETSc and wire the build (note: enabling PETSc
   forces SuperLU off, `so.cc:220-221`, losing the direct solver used by the
@@ -498,7 +498,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   `inertia_apply`, `mesh -follow_material`, `group_materi_memory -updated`, a
   3-value timestep control and `_stop -no`; the Professional rejects the GNU
   input (`options_stabilization`). No binary reaches the target.
-- **Evidence**: `CORPUS-PARSE-INIT-EXAMP2.md`.
+- **Evidence**: [CORPUS-PARSE-INIT-EXAMP2.md](archive/CORPUS-PARSE-INIT-EXAMP2.md).
 - **Severity**: **LOW**.
 - **Proposed fix**: align the input with the Professional's variant, then
   re-evaluate the residual as a solver/model work unit.
@@ -678,7 +678,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   the Professional 02-08-2026 on the translated input gives -126.374.
 - **Status**: **RESOLVED 2026-10-12** (owner decision): local and omen
   sfnet copies recalibrated to -126.374 ±1 with a dated header comment
-  (CORPUS-STALE-TARGETS §8); GNU exit 0.
+  ([CORPUS-STALE-TARGETS](archive/CORPUS-STALE-TARGETS.md) §8); GNU exit 0.
 - **Severity**: LOW. **Effort**: cheap.
 
 ### C1. `pruebavel` — dead/malformed test (the 1 PARSE) — CLOSED (won't fix, 2026-12-20)
@@ -689,7 +689,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   validation-suite copy is 0 bytes.
 - **Root cause**: a dead/malformed test. GNU, GNU 2014 and the Professional all
   reject the record; no dof-name variant is documented.
-- **Evidence**: `CORPUS-PARSE-INIT-EXAMP2.md`.
+- **Evidence**: [CORPUS-PARSE-INIT-EXAMP2.md](archive/CORPUS-PARSE-INIT-EXAMP2.md).
 - **Severity**: **LOW** — test artifact.
 - **Proposed fix**: none; keep it classified as `PARSE` (it is not a
   regression). Optionally remove it from the regression set.
@@ -712,7 +712,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   a velocity-sign convention issue unrelated to the pressure and to the
   reconstruction. (The main groundflow velocity sign fix `0838457` is
   separate and closed.)
-- **Evidence**: `CORPUS-RECONSTRUCTION.md` fifth pass.
+- **Evidence**: [CORPUS-RECONSTRUCTION.md](archive/CORPUS-RECONSTRUCTION.md) fifth pass.
 - **Severity**: **LOW** — no target depends on it.
 - **Proposed fix**: investigate the sign convention of `groundflow_velocity`
   in the interface-coupled path against the Professional dump.
@@ -728,7 +728,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   issue. Documented in `DIAG-SOLVE-MIXTO.md` §13.4 ("a remaining 3D face/arm
   issue of the section post-processing, NOT the scheme; the N is exact"). The
   target was recalibrated to `+5000` so the test guards the honest GNU value.
-- **Evidence**: `CORPUS-STALE-TARGETS.md` §3.
+- **Evidence**: [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §3.
 - **Severity**: **MEDIUM** — a post-processing correctness divergence a user
   reading section moments would hit.
 - **Proposed fix**: correct the 3D section face/arm sign in the section
@@ -790,7 +790,7 @@ acceptance evidence lives in `CORPUS-STALE-TARGETS.md` and
   the generation feature.
 - **Root cause**: `element_geometry` was classified as a run-produced record and
   dropped; the generator's output element was kept as an input element.
-- **Evidence**: `CORPUS-STALE-TARGETS.md` §2 "Family note".
+- **Evidence**: [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §2 "Family note".
 - **Severity**: **MEDIUM** — a corpus-coverage gap: a future regression in
   interface generation would not be caught by these tests.
 - **Proposed fix**: apply the R2 correction to the four siblings (remove the
@@ -2264,7 +2264,7 @@ Original report:
   full corpus A/B (`-O2` may change round-off).
 - **Study (F4 T11, 2026-10-10; default NOT changed, owner decision)**:
   - **Why `-O1`**: no recorded reason. It comes from the 2026-08-02
-    modernisation build command (`VALIDACION-2026-08-02.md`) and was
+    modernisation build command ([VALIDACION-2026-08-02.md](archive/VALIDACION-2026-08-02.md)) and was
     copied into `build_safe.sh` when it was created (`73f0e70`, an
     "anti-OOM WSL2" sequential build with a 4 GB `ulimit -v`). The
     upstream makefile Linux targets use `-O2`. No commit or document
@@ -2437,7 +2437,7 @@ Original report:
   analytic 4.0, GNU 5.0. Fixed (owner decision 2026-10-11): the history
   is the clamped force (`b318484`); test-2026
   `interface_mc_slip_reversal1`; test-2014 `iface_mc_slip`/`_1step`/
-  `iface_mc_num` original targets restored (CORPUS-STALE-TARGETS §6).
+  `iface_mc_num` original targets restored ([CORPUS-STALE-TARGETS](archive/CORPUS-STALE-TARGETS.md) §6).
   The inertia part of the gate is removed in a separate work unit only
   if the full corpus A/B is clean.
 - **Resolution (F4 T6d, 2026-10-11, `c276931`)**: inertia removed from
@@ -6355,7 +6355,7 @@ Original report:
   (Pro -2.065482222595e-3; HEAD -0.002 rc 1, GREEN -2.06548203e-3) and
   `contact_block_pass1` (Pro node_dof within 7e-13; HEAD rc 1);
   test-2014 `node_slide` recalibrated to the analytic penalty reaction
-  -5e13 + eptxx 0 (owner decision, CORPUS-STALE-TARGETS §7). Out of
+  -5e13 + eptxx 0 (owner decision, [CORPUS-STALE-TARGETS](archive/CORPUS-STALE-TARGETS.md) §7). Out of
   scope, recorded: C62, C63.
 - **Severity**: LOW. **Effort**: medium.
 

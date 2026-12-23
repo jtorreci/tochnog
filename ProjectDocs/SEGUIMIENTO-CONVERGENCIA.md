@@ -2651,7 +2651,7 @@ Osman Buyukusik): close open loose ends and continue convergence.
    corners + `thickness_switch` omitted in the conversion + 4
    sign/scalar conventions), not the scheme. Harness COMPLETE at
    ratios +1.0000 with signs — see the SPRNT 12 BATCH 1 row of the log
-   and VALIDACION-PROFESIONAL §13.
+   and [VALIDACION-PROFESIONAL](archive/VALIDACION-PROFESIONAL.md) §13.
 2. **[DONE 2026-08-29] Paper line 3 (pedagogical)** — postponed by
    user decision ("los papers los dejaremos para más
    adelante"); data from lines 1 and 2 are collected in
@@ -2666,7 +2666,7 @@ Osman Buyukusik): close open loose ends and continue convergence.
 4. **Email to collaborators** — the `ProjectDocs/shared/` package is ready;
    the email (English) still needs to be drafted with the offer (code + docs + papers).
 5. **Revalidate with Professional** at sprint close and update
-   `VALIDACION-PROFESIONAL.md` + the shared package.
+   [VALIDACION-PROFESIONAL.md](archive/VALIDACION-PROFESIONAL.md) + the shared package.
 
 ## Documented open loose ends (non-blocking)
 
@@ -3160,7 +3160,7 @@ another. In addition, `gforce7q4` had an input defect (the target
 binary (clean cwd, LC_ALL=C) and checked against the documented deliberate
 fix; `target_value` was recalculated keeping the tolerance. Corpus
 (`validation-suite/test-2014/`, not versioned) — exact edits and evidence
-in `ProjectDocs/CORPUS-STALE-TARGETS.md`.
+in [CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md).
 
 **Verification record**:
 
@@ -3186,9 +3186,9 @@ static system. Without it, rigid-body modes appear (`d^T A d ~ 0`) -> Bi-CG
 breakdown -> the LU retry diverges.
 
 **Fix**: insert `inertia_apply -yes` right after `end_initia` in the 15
-inputs (Professional placement in `CORPUS-STALE-ALIGNMENT.md`). The corpus is
+inputs (Professional placement in [CORPUS-STALE-ALIGNMENT.md](archive/CORPUS-STALE-ALIGNMENT.md)). The corpus is
 not versioned; the exact edits and per-test evidence are in
-`ProjectDocs/CORPUS-STALE-TARGETS.md` §"Inertia-apply reconstruction".
+[CORPUS-STALE-TARGETS.md](archive/CORPUS-STALE-TARGETS.md) §"Inertia-apply reconstruction".
 
 **Verification record**:
 

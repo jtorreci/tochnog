@@ -1,5 +1,7 @@
 # Validation with the official test-2014 suite (sourceforge)
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [SEGUIMIENTO-CONVERGENCIA.md](../SEGUIMIENTO-CONVERGENCIA.md); kept as a historical record.
+
 Date: 2026-08-02
 Binary: modernized tochnog (documentation-improvement branch), compiled with g++ 13
 Compared baseline: original Tochnog-Latest-jan-2014 source (not modernized) compiled with the same flags

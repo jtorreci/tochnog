@@ -1,5 +1,7 @@
 # Validation against Tochnog Professional — section-force baseline
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md); kept as a historical record.
+
 **Status**: BASELINE (2026-08-28) — repeatable harness built and baseline
 tables documented. The solver fix (C/D batch in
 `DIAG-SOLVE-MIXTO.md`) will be accepted with this harness.
@@ -316,7 +318,7 @@ With this harness, the fix is accepted when:
 | `validation-suite/test-2014/gffq4.dat` | ffq4 → GNU (fixed-fixed, 0.197×) |
 | `validation-suite/test-2014/gforce10.dat` / `gforce13.dat` | force10/13 → GNU (hex8, diverges) |
 | `scripts/compare_professional.sh` | repeatable harness (version-controlled) |
-| `ProjectDocs/VALIDACION-PROFESIONAL.md` | this document (version-controlled) |
+| `ProjectDocs/archive/VALIDACION-PROFESIONAL.md` | this document (version-controlled) |
 
 The suite `.dat` files are gitignored (like all tests); the
 script and documentation are version-controlled.

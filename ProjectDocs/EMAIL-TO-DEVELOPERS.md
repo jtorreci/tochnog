@@ -16,8 +16,8 @@
     - attach the convergence report (ProjectDocs/report/convergence-report.pdf).
 
   Every technical claim is grounded in the repository documents
-  (ProjectDocs/CONVERGENCE-CYCLE-REPORT.md, SEGUIMIENTO-CONVERGENCIA.md and the
-  CORPUS-*/DIAG-* notes) and was measured against the reference binaries named
+  (ProjectDocs/VERIFICATION.md, ProjectDocs/archive/CONVERGENCE-CYCLE-REPORT.md,
+  SEGUIMIENTO-CONVERGENCIA.md and the archive/CORPUS-* and DIAG-* notes) and was measured against the reference binaries named
   in the attached report. This email is a human call; the report carries the
   detail.
 -->

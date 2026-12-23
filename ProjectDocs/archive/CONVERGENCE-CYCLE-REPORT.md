@@ -1,5 +1,7 @@
 # GNU → Professional convergence cycle — recapitulation
 
+Superseded by [VERIFICATION.md](../VERIFICATION.md) and [convergence-report.pdf](../report/convergence-report.pdf); kept as a historical record.
+
 Date: 2026-09-16
 Branch: `dev/masin-kernel-surface` @ `e9c40c9`
 Corpus basis: sfnet 197 (`external-downloads/sfnet/extracted/test`, untracked)
@@ -356,14 +358,14 @@ The remaining non-PASS tests are enumerated and triaged in
 ## 8. Sources
 
 - `ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md` — the verification ledger.
-- `ProjectDocs/CORPUS-RECONSTRUCTION.md` — the `.dbs` reconstruction method and
+- `ProjectDocs/archive/CORPUS-RECONSTRUCTION.md` — the `.dbs` reconstruction method and
   the classification passes.
-- `ProjectDocs/CORPUS-STALE-ALIGNMENT.md`, `CORPUS-STALE-TARGETS.md` — the stale
+- `ProjectDocs/archive/CORPUS-STALE-ALIGNMENT.md`, `CORPUS-STALE-TARGETS.md` — the stale
   input/target alignment and the recalibrations.
-- `ProjectDocs/CORPUS-SOLVER-TIMEOUT.md`, `CORPUS-PARSE-INIT-EXAMP2.md`,
+- `ProjectDocs/archive/CORPUS-SOLVER-TIMEOUT.md`, `CORPUS-PARSE-INIT-EXAMP2.md`,
   `DIAG-PHYSICS-MATERIAL-STATE.md`, `DIAG-CONTACT-REFINEMENT.md` — the triage of
   the sfnet residuals.
-- `ProjectDocs/VALIDATION-PROFESSIONAL-2-8.md` — validation_2/8.
+- `ProjectDocs/archive/VALIDATION-PROFESSIONAL-2-8.md` — validation_2/8.
 - `ProjectDocs/manual-developer/` — the per-mechanism developer pages
   (`integration_quadrature_and_stress_recovery.md`, `nodal_stress_recovery.md`,
   `nodal_stress_post_solve_sync.md`, `mpc5_staggered_stress_lag.md`,
