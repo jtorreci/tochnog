@@ -1,0 +1,71 @@
+# Wave 7, team B: P5 strings, the remaining modules
+
+Branch `port/w7-team-b`, based on `port/integration`. Rules: `odd/factory/RULES.md`. Spec:
+`odd/tasks/cpp-port-factory.md` T7i (S4, S7). Background: `ProjectDocs/manual-developer/string_building.md` and
+`tn_format.h`. Waves 3, 5 and 6 did the same pass in `print*.cc`, `calcul.cc`, `input.cc`, `db_records.cc`,
+`calcul_force.cc`, `bounda.cc`, `initia.cc` and `database.cc`.
+
+Hard constraint: outputs stay byte-identical to the frozen C oracle on 2181 inputs (full gate; the accepted
+differences in `odd/factory/accepted-diffs.txt` are reported, not failures). The CLI keeps its stdout, stderr and exit
+status. `scripts/audit_db_buffers.py` exits 0. Tests never read Git history or a fixed commit. Work in bounded chunks,
+commit after each one, and report progress in the Log.
+
+## Unit
+
+Milestone P5 (`ProjectDocs/MODERNIZATION-MILESTONES.md` Part 2): "`char[]` buffers become `std::string` where text is
+built; printf-style number formatting is kept." Scope: the `strcpy` / `strcat` / `strncpy` / `sprintf` sites of
+`rotate3d.cc` (3), `tn_run.cc` (5), `safety_slip.cc` (2), `force.cc` (2), `distri.cc` (2), `so_linear.cc`, `mesh_gid.cc`
+and `math.cc` (1 each). With this pass, P5 covers every module outside the parser tokens that wave 5 kept in
+`input.cc`.
+
+1. Replace the calls that BUILD text (names, labels, messages, file names) with `std::string` building. Reuse the
+   helpers in `tn_format.h`. Add a new one there only if none fits; it must be header-only and have unit tests. Where
+   a number is formatted, keep the exact printf-style format. Never change the bytes written or the text compared.
+2. Where a buffer goes to a C API or a legacy function that needs `char*`, use `.c_str()` or `.data()` at that
+   boundary. Keep a `char[]` where a callee writes into it, and say so in the page.
+3. Watch truncation. Where the old code could truncate silently, either keep the exact truncation (and test it) or
+   show that it cannot happen.
+4. `tn_run.cc` is the embedded entry point (`tn_run.h`, `embedded_lifecycle.md`). Change only its string building,
+   never the boundary or the teardown order.
+5. Do not move state.
+6. Tests: extend `tests/unit/p5_strings_test.cc`.
+7. Page: add a wave 7 section to `ProjectDocs/manual-developer/string_building.md`, with the eight files, what stays
+   `char[]` and why, and the inventory of every `strcpy` / `strcat` / `sprintf` left in the repository with its
+   reason.
+
+## Shared pattern (wave 7)
+
+Team A narrows parameters in `polynom.cc`, `group.cc` and `miscel.cc` (it also converts the two string sites of
+`miscel.cc`) and may change call sites in other `.cc` files, never yours. Team C edits only documentation. Do not
+touch `polynom.cc`, `group.cc`, `miscel.cc`, `run_context.*` or `tochnog.h`.
+
+1. Byte identity: keep evaluation order, every format string and every message schedule.
+2. Checks you may run yourself, one job, AGENTS.md limits: `g++ -std=gnu++17 -fsyntax-only -iquote . <file>.cc` on
+   each file you change. After the orchestrator names a gate report in this Log, you may compile and run unit tests
+   against the objects in `~/dev/tochnog-factory/work/<label>/src`, the way `scripts/unit_tests.sh` does. Never report
+   a test as passing unless you ran it. Run every build and test in the foreground.
+
+## Allowed edit surfaces
+
+rotate3d.cc
+tn_run.cc (string building only)
+safety_slip.cc
+force.cc
+distri.cc
+so_linear.cc
+mesh_gid.cc
+math.cc
+tn_format.h
+tests/unit/p5_strings_test.cc
+ProjectDocs/manual-developer/string_building.md
+odd/factory/w7-team-b.md
+
+## Acceptance criteria
+
+- WB1: text building in the eight files uses `std::string`. The page lists every remaining `char[]` or `str*` call,
+  with its reason.
+- WB2: formats and truncation are unchanged, and the unit test pins them.
+- WB3: the unit tests pass; the audit exits 0, with any count change explained; the full gate passes.
+- WB4: the page is updated, with the repository-wide inventory.
+
+## Log

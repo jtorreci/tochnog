@@ -63,6 +63,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7h-a | S4, S7 | Wave 6 team A: P3.8a `tn::run_main` (`tn_run.h`), direct exits through the boundary, teardown order (`odd/factory/w6-team-a.md`) | team | done | `ef4b49cc` |
 | T7h-b | S4, S7 | Wave 6 team B: P3.8b second-run acceptance matrix, plan section 5, tests only (`odd/factory/w6-team-b.md`) | team | done | `75f9ca28` |
 | T7h-c | S4, S7 | Wave 6 team C: P5 strings in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, `database.cc` (`odd/factory/w6-team-c.md`) | team | done | `a8212e5e` |
+| T7i | S4, S7 | Wave 7: P3.9 narrow explicit parameters, P5 rest, M16 documentation; split in T7i-a..c | team | in progress | |
+| T7i-a | S4, S7 | Wave 7 team A: P3.9 in `polynom.cc`, `group.cc`, `miscel.cc` (`odd/factory/w7-team-a.md`) | team | in progress | |
+| T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | in progress | |
+| T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | in progress | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -284,3 +288,20 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   - Nemotron: 32.4M, 0 (free);
   - Gemini: 0.3M, 0 (plan).
   Next: wave 7 (P3.9, the rest of P5, M16), then T8.
+- L30 (2026-12-23) Owner: "vamos con los pendientes. Registra la divergencia, comitea y pushea y lanzamos ola 7".
+  - Pendientes done: the DIVERGENCES row ROTATE3D-ERROR-FILES is class A (64, total 263; ed26b4a7);
+    `port/integration` is pushed to origin (new remote branch); the PCC skill change is on PCC main as b36b782 and
+    pushed. Before the wave, the orchestrator renamed `MILESTONES_MIO.md` to `MODERNIZATION-MILESTONES.md` and updated
+    the live references (dddfd90f); the old unit logs keep the old name as history.
+  - Wave 7 (T7i) has three units with disjoint surfaces:
+    - A: P3.9, at most 8 leaf functions get an explicit narrow reference, plus the 2 P5 sites of `miscel.cc`;
+    - B: P5 in the last 8 modules, plus the repository-wide inventory;
+    - C: M16, docs only.
+  - Models, all pinged OK on 2026-12-23:
+    - A: Kimi coder, MiniMax M3 tester;
+    - B: Nemotron 3 Ultra coder, DeepSeek tester;
+    - C: Gemini (agy) coder, which gets a docs seat after wave 6's tester failures, and Kimi tester.
+  - In `.git/worktrees` and `.git/logs/refs/heads`, 117 metadata files of finished branches and worktrees are mode
+    000, made on 2026-12-21..23. Their ctime matches the branch merge or finish, so this looks like the NAS or Dropbox
+    sync, not the power cut. The cause is not known, so nothing was chmodded. `git fetch` fails on them; `git push`
+    works.

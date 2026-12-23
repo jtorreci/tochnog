@@ -42,6 +42,12 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # Model per agent (models tested 2026-12-22, L6, L9 and L13): coder and tester of a
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
+  # Wave 7 (L30; all pinged OK 2026-12-23): MiniMax keeps the hard tester seat; Gemini gets a docs coder seat.
+  7-A-CODER|7-C-TESTER)          model=kimi-coding/k3.1-pro ;;
+  7-A-TESTER)                    model=minimax/MiniMax-M3 ;;
+  7-B-CODER)                     model=nvidia/nvidia/nemotron-3-ultra-550b-a55b ;;
+  7-B-TESTER)                    model=deepseek/deepseek-v4-pro ;;
+  7-C-CODER)                     model=agy/gemini-4-carbon-high ;;
   # Wave 6 (L24, L26; all pinged OK 2026-12-23): one model pair per unit to compare providers.
   6-A-CODER|6-C-TESTER)          model=kimi-coding/k3.1-pro ;;
   6-A-TESTER)                    model=minimax/MiniMax-M3 ;;  # L28: Gemini quota exhausted 2026-12-23
