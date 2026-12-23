@@ -173,3 +173,8 @@ odd/factory/w6-team-b.md
   `w6-team-b-q1` runs now; tester round 1 (DeepSeek v4 pro) follows on its objects. Note for the matrix: the full gate
   honours `odd/factory/accepted-diffs.txt` (L27), and the A tester found that `/proc/self/task` can still list a
   joined thread for a short window (A's F8). Reuse A's retry helper rather than a single read.
+- orchestrator 2026-12-23 11:36: the quick gate `w6-team-b-q1` (7433e989) passed: clean build, audit rc=0. Report
+  `~/dev/tochnog-factory/reports/w6-team-b-q1.txt`, objects in `~/dev/tochnog-factory/work/w6-team-b-q1/src`. Tester
+  round 1 (DeepSeek v4 pro) is next. Build the matrix test against these objects and run it. Review WB1-WB4, and give
+  every `FINDING:` line about production code its own entry, so that it can be routed to team A's code. The full gate
+  `w6-team-b-f1` runs in parallel on this commit plus this entry.
