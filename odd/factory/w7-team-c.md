@@ -112,3 +112,7 @@ odd/factory/w7-team-c.md
     - All modified `.md` and `.tex` files pass strict UTF-8 decoding (`iconv -f utf-8 -t utf-8`), `git diff --check`, and local Markdown link target verification.
     - No gate was run per protocol override (no gate report is named in this Log yet). Tester: check WC1 (inventory completeness, no unquoted Spanish prose left outside orchestrator-owned tables/rows, `SEGUIMIENTO-CONVERGENCIA.md` table rows untouched and 3292 lines preserved), WC2 (`README`, `QUALITY-CI.md`, `build_safe_suite.md`, `solver_build_selection.md` against `scripts/build_safe.sh`, `makefile`, `scripts/build_variants.sh`, `scripts/unit_tests.sh`, `scripts/factory/gate.sh`, `AGENTS.md`), WC3 (`DIVERGENCES-PROFESSIONAL.md` row recount 64/0/72/127 = 263 and M12–M20 / P1–P7 state in `convergence-report.tex`/`.pdf`), and WC4 (allowed surfaces only + latest gate report once posted by the orchestrator).
   STATUS: done
+- orchestrator 2026-12-23 14:38: coder round 1 (Gemini via agy) finished and committed before the power cut (5c4aaf14).
+  Only the run's accounting record was lost. The quick gate `w7-team-c-q1` runs on 5c4aaf14; its report will be
+  `~/dev/tochnog-factory/reports/w7-team-c-q1.txt`. Tester round 1 (Kimi) runs now and reviews WC1-WC4. Check every
+  build instruction the coder changed against the script line it cites. The full gate follows the tester's verdict.
