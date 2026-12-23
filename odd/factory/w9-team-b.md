@@ -129,3 +129,28 @@ odd/factory/w9-team-b.md
   extra pages, one link per line and the requested topic order. The WB1 source audit found incorrect claims in all six
   new pages; WB3 also found stale ownership/history wording in `record_table.md` and `database_storage.md`. Corrections
   are in progress. No gate was run by the tester.
+- tester 2026-12-24 00:02 commit ef1c61bc: completed the independent review and corrected the source claims that failed
+  it. The fixes cover the makefile's explicit object list and header roles, conditional/nonlocal element-loop and
+  `control_system_call()` ordering, alias resolution, `db_len()`, long-record keys, dof-array ownership, worker
+  dispatch/locking and vector sizing, the `tslv_override` exception, and the accepted-differences path. Added the
+  missing status lines and normalised the architecture titles. No source, script, test input or figure changed.
+  - WB1: PASS. The read-only source audit covered the files, functions, types, records, constants, scripts and
+    environment variables named by all six pages, with direct source readback of the reported defects. After the
+    corrections, `check_pages.py --strict --architecture` reports `pages: 9 checked, 0 errors`; the source-layout
+    table has 131 unique root `.cc` entries with no duplicate, missing or extra file, and the 24 root headers and
+    three figure artifacts were checked.
+  - WB2: PASS. The README starts with the six architecture pages and uses the requested topic order. The independent
+    check found 551 links for 551 pages, no duplicates, missing or extra pages, one page link per entry line and no
+    date/task/history markers.
+  - WB3: PASS. `p3_database_plan.md`, `database_storage.md` and `record_table.md` were checked against
+    `run_context.md`, `solver_state.md`, `print_state.md`, `run_context.h` and `db_storage.h`. `record_table.md` no
+    longer assigns value-storage ownership to `database.cc`; the historical P5/P6 and differential-probe text is in
+    its closing History, and `database_storage.md` now opens with the current ownership contract.
+  - WB4: PASS. The complete base-to-working-tree scope check found 14 changed paths and none outside the allowed
+    surfaces. Latest gate report `~/dev/tochnog-factory/reports/w9-team-b-q1.txt`: `GATE PASS` on `e20df8de`, before
+    these tester corrections. The tester ran no gate; the orchestrator's full gate on the corrected HEAD remains the
+    next verification step.
+  - Other checks run: the unit's README command prints `dup [] missing []`; `git diff --check` passes. An initial
+    source-layout probe counted prose mentions as table entries and was corrected to parse only the file column; the
+    valid rerun passed. Native assessment: passive/non-executable, structural readback only, no independent verifier.
+  STATUS: done
