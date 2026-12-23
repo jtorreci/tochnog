@@ -25,6 +25,7 @@
 #include "run_context.h"
 #include "tn_error.h"
 #include "so_linear.h"
+#include "tn_format.h"
 #include <algorithm>
 extern "C"
   int dgbsv_(integer *n, integer *kl, integer *ku, integer *
@@ -278,10 +279,9 @@ class PetscSolver : public SparseListSolver {
     long int succesful=0, iter=0, mg=0, length=0, ldum=0,
       control_options_solver_petsc_ksptype=-1,
       control_options_solver_petsc_pctype=-1;
-    char cdum[MCHAR], *ksptype=NULL, *pctype=NULL;
-    strcpy( cdum, "none" );
-    ksptype = cdum;
-    pctype = cdum;
+    std::string cdum = "none";
+    char *ksptype = cdum.data();
+    char *pctype = cdum.data();
     if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_PETSC_KSPTYPE, icontrol_,
         &control_options_solver_petsc_ksptype, ldum ) ) {
       ksptype = db_name( control_options_solver_petsc_ksptype );

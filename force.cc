@@ -20,6 +20,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 void force_element_volume_set( long int element, long int nnol, 
   long int nodes[], double coord[], double force_element_volume[] )
@@ -137,7 +138,7 @@ void force_time_file_apply( long int iforce, long int table_name, double &load )
 
 {
   long int n=0, found=0, ninc=0, ldum=0;
-  char str[MCHAR], filename[MCHAR];
+  char filename[MCHAR];
   double old_load=0., old_time=0., new_load=0., new_time=0.;
   double force_time_file_table[4];
 
@@ -146,8 +147,9 @@ void force_time_file_apply( long int iforce, long int table_name, double &load )
   db_get_if_exists( TIME_CURRENT, 0, &time_current, ldum );
   time_total = time_current + dtime;
 
-  strcpy( filename, long_to_a(iforce,str) );
-  strcat( filename, ".force" );
+  std::string filename_str = tn::legacy_long_to_a( iforce ) + ".force";
+  array_move( filename_str.data(), filename, filename_str.size() );
+  filename[filename_str.size()] = '\0';
   ifstream in( filename );
   if ( !in ) db_error( table_name, iforce );
 

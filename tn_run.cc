@@ -22,6 +22,7 @@
 #include "tn_error.h"
 #include "tn_output.h"
 #include "run_context.h"
+#include "tn_format.h"
 
 #include <filesystem>
 #include <memory>
@@ -115,8 +116,6 @@ run_result run_once(int argc, char *argv[])
       Time CPU;
       CPU.firsttime=CPU.taketime();
 
-      long int i=0, l=0, any_point=0;
-
       // program path, for the 3D run of control_mesh_rotate (rotate3d.cc)
       rotate3d_program_put(argv[0]);
 
@@ -125,10 +124,25 @@ run_result run_once(int argc, char *argv[])
 
       // test arguments
 #if MPI_USE
-      strcpy(ini.data_file, "tn.dat");
+      {
+        std::string data_file_str = tn::capped( std::string("tn.dat"),
+          sizeof(ini.data_file) );
+        array_move( data_file_str.data(), ini.data_file, data_file_str.size() );
+        ini.data_file[data_file_str.size()] = '\0';
+      }
 #else
-      if (argc==1) strcpy(ini.data_file, "tn.dat");
-      else if (argc==2) strcpy(ini.data_file, argv[1]);
+      if (argc==1) {
+        std::string data_file_str = tn::capped( std::string("tn.dat"),
+          sizeof(ini.data_file) );
+        array_move( data_file_str.data(), ini.data_file, data_file_str.size() );
+        ini.data_file[data_file_str.size()] = '\0';
+      }
+      else if (argc==2) {
+        std::string data_file_str = tn::capped( std::string(argv[1]),
+          sizeof(ini.data_file) );
+        array_move( data_file_str.data(), ini.data_file, data_file_str.size() );
+        ini.data_file[data_file_str.size()] = '\0';
+      }
       else {
         pri("Usage: tochnog");
         pri("or:    tochnog file.dat");
@@ -138,13 +152,25 @@ run_result run_once(int argc, char *argv[])
 #endif
 
       // append .dat to input file name
-      l = strlen(ini.data_file);
-      strcpy(ini.data_file_base, "");
-      for (i=0; i<l && !any_point; i++) {
-        if (ini.data_file[i]=='.') any_point = 1;
-        else strncat(ini.data_file_base, &ini.data_file[i], 1);
+      std::string data_file_str( ini.data_file );
+      size_t dot_pos = data_file_str.find('.');
+      if ( dot_pos != std::string::npos ) {
+        std::string base_str = tn::capped( data_file_str.substr(0, dot_pos),
+          sizeof(ini.data_file_base) );
+        array_move( base_str.data(), ini.data_file_base, base_str.size() );
+        ini.data_file_base[base_str.size()] = '\0';
+      } else {
+        // No dot found: data_file_base is the full filename
+        std::string base_str = tn::capped( data_file_str,
+          sizeof(ini.data_file_base) );
+        array_move( base_str.data(), ini.data_file_base, base_str.size() );
+        ini.data_file_base[base_str.size()] = '\0';
+        // Append .dat to data_file
+        std::string full_str = tn::capped( data_file_str + ".dat",
+          sizeof(ini.data_file) );
+        array_move( full_str.data(), ini.data_file, full_str.size() );
+        ini.data_file[full_str.size()] = '\0';
       }
-      if (!any_point) strcat(ini.data_file, ".dat");
 
       // empty the tn.dvd file at the start of calculation
       ofstream outdvd("tn.dvd");
