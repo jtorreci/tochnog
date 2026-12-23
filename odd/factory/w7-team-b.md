@@ -83,4 +83,6 @@ odd/factory/w7-team-b.md
   `test_wave7_filename_patterns()` pinning all 8 modules. Updated `ProjectDocs/manual-developer/string_building.md`
   with wave 7 section (what changed, what stays `char[]` and why, truncation contracts, repository-wide inventory
   of 26 remaining `str*` calls). All 9 modified files pass syntax check.
-  STATUS: done- orchestrator 2026-12-23 15:50: coder round 1b done (255a4d0e, 484aba99; Nemotron, 4.7M tokens, 28 provider 503 retries). Merged `port/integration` (teams A and C) into this branch. Next: quick gate `w7-team-b-q1`, then tester round 1 (DeepSeek) and the full gate `w7-team-b-f1` in parallel.
+  STATUS: done
+- orchestrator 2026-12-23 15:50: coder round 1b done (255a4d0e, 484aba99; Nemotron, 4.7M tokens, 28 provider 503 retries). Merged `port/integration` (teams A and C) into this branch. Next: quick gate `w7-team-b-q1`, then tester round 1 (DeepSeek) and the full gate `w7-team-b-f1` in parallel.
+- orchestrator 2026-12-23 16:45: full gate `w7-team-b-f1` FAIL at build: `p5_strings_test` 214 passed, 1 failed, `FAIL: rotate3d_program argv0 capped (got [/usr/bin/tochnog], want [tochnog])`. The assertion at `tests/unit/p5_strings_test.cc:294-296` expects a basename, but `tn::capped` only truncates; the production change in `rotate3d_program_put()` copies argv0 whole, as the C did. Looks like a test defect. Tester: confirm, and check the `tn::capped` bound against `sizeof(rotate3d_program)-1` of the old `strncpy`.
