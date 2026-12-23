@@ -215,10 +215,10 @@ the parser tokens that wave 5 kept in `input.cc`.
 | `tn_run.cc` | 3 (`strcpy` of `data_file`) | `std::string` capped copy into `ini.data_file` | `ini.data_file` is `char[MCHAR]` state |
 | `mesh_gid.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `fopen`/`system` |
 | `rotate3d.cc` | 3 (`strncpy`/`strcpy`/`strcat`) | `tn::capped(tn::format(...))` + `array_move` | `rotate3d_program`, `main_file`, `mesh_file` `char[]` |
-| `safety_slip.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `ifstream`/`pri` |
-| `force.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `ifstream`/`pri` |
+| `safety_slip.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` copy (no cap: record index always fits) | `filename` `char[MCHAR]` for `ifstream`/`pri` |
+| `force.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` copy (no cap: record index always fits) | `filename` `char[MCHAR]` for `ifstream`/`pri` |
 | `distri.cc` | 2 (`strcpy` + `str` prefix check) | `db_name` → `std::string` prefix check | no boundary, internal logic |
-| `so_linear.cc` | 1 (`strcpy` of literal) | `std::string cdum = "none"` + `c_str()` | `ksptype`/`pctype` `const char*` for PETSc |
+| `so_linear.cc` | 1 (`strcpy` of literal) | `std::string cdum = "none"` + `.data()` | `ksptype`/`pctype` `char*` for PETSc (`solve_iterative_petsc` takes `char*`) |
 
 ### What stays `char[]` and why
 
@@ -241,9 +241,10 @@ the parser tokens that wave 5 kept in `input.cc`.
   prefix via `str[0]..str[4]`. The conversion uses `std::string::size()`
   and indexing, eliminating the buffer entirely.
 - **`so_linear.cc`**: The `cdum` buffer held the literal `"none"` to
-  initialize two `const char*` pointers for PETSc. It becomes a local
-  `std::string` whose `c_str()` is taken immediately; no `char[]` storage
-  remains for this purpose.
+  initialize two `char*` pointers for PETSc. It becomes a local
+  `std::string` whose `.data()` is taken immediately (the boundary
+  `solve_iterative_petsc` takes `char*`, not `const char*`); no `char[]`
+  storage remains for this purpose.
 - **`math.cc`**: `string_reverse` and `itoa` are low-level utilities that
   take `char[]` and write into it (callee-written storage). They are used
   by `input.cc` (token building) and `miscel.cc`. Per the rules, buffers a
@@ -257,11 +258,16 @@ the parser tokens that wave 5 kept in `input.cc`.
   former implicit truncation of the fixed buffer.
 - `mesh_gid.cc`: `filename` is `MCHAR`; `tn::capped(..., sizeof(filename))`
   preserves the `snprintf`-style truncation.
-- `rotate3d.cc`: `rotate3d_program` (1024), `main_file`/`mesh_file`
+- `rotate3d.cc`: `rotate3d_program` (`PATH_MAX`), `main_file`/`mesh_file`
   (`MCHAR`), `rotate3d_file` (`MCHAR`). Each uses `tn::capped` with the
   destination buffer size.
-- `safety_slip.cc`: `filename` is `MCHAR`; `tn::capped` preserves truncation.
-- `force.cc`: `filename` is `MCHAR`; `tn::capped` preserves truncation.
+- `safety_slip.cc`: `filename` is `MCHAR`; the value is a record index
+  narrowed to `int`, so `legacy_long_to_a(z.index) + ".grd"` always fits
+  well under `MCHAR` and no truncation can occur (the former `strcpy` +
+  `strcat` also never truncated).
+- `force.cc`: `filename` is `MCHAR`; same as `safety_slip.cc`: the `iforce`
+  record index plus the 6-byte `.force` suffix always fits, so there is no
+  truncation to preserve.
 
 ## Repository-wide inventory of remaining `strcpy` / `strcat` / `sprintf`
 
@@ -276,7 +282,6 @@ or parser token handling — not text building for output):
 | `initia.cc` | 80 | `strcpy(ini.initialization_names[i], "")` | Global name table initialization |
 | `initia.cc` | 82 | `strcpy(swit_routine_stack[i], "")` | Global switch stack initialization |
 | `miscel.cc` | 190 | `strcpy(swit_routine_stack[i+1], swit_routine_stack[i])` | Stack shift (state mutation) |
-| `miscel.cc` | 192 | `strcpy(swit_routine_stack[0], routine)` | Stack push (state mutation) |
 | `database.cc` | 1099 | `strcpy(calcul_name_input[ncalcul_name_input], word)` | Runtime name table population (callee storage) |
 | `input.cc` | 181 | `strcpy(str, "")` | Parser token buffer initialization |
 | `input.cc` | 207 | `strcpy(str, "materi_history_variables")` | Parser token literal assignment |
@@ -294,8 +299,8 @@ or parser token handling — not text building for output):
 | `input.cc` | 1973 | `strcpy(tmp_str, str)` | Define expansion token buffer copy |
 | `input.cc` | 1974 | `strcpy(str, &tmp_str[i+1])` | Define expansion token buffer copy |
 | `input.cc` | 2045 | `strcpy(str, "")` | Parser token buffer initialization |
-| `input.cc` | 2406 | `strcpy(eltype, "")` | Abaqus element type token init |
-| `input.cc` | 2408 | `strcpy(eltype, eq+5)` | Abaqus element type token extract (in-buffer) |
+| `input.cc` | 2407 | `strcpy(eltype, "")` | Abaqus element type token init |
+| `input.cc` | 2409 | `strcpy(eltype, eq+5)` | Abaqus element type token extract (in-buffer) |
 | `math.cc` | 961 | `strcpy(s, str)` | `string_reverse` in-place reversal (callee utility) |
 
 No numeric formatting or output byte changes are introduced by any of the
@@ -308,7 +313,10 @@ bytes, messages and exit statuses are unchanged.
 
 ## Pending
 
-- Later port units: the same string-building pass over the remaining modules
-  (`miscel.cc`, `math.cc` and the `long_to_a` scratch outside the print
-  modules, plus any other text building). P3.7 has closed the print-state
-  copies; no print-state `char[]` name buffer remains.
+- The P5 string-building pass is complete. Every text-building `strcpy` /
+  `strcat` / `sprintf` site is now `std::string`; the calls left in the
+  inventory above are parser tokens, state-mutation stack shifts, name-table
+  population and callee-written utilities, none of which builds output text.
+  (`miscel.cc`'s second switch-stack site became a `std::memcpy` in wave 7
+  team A.) P3.7 has closed the print-state copies; no print-state `char[]`
+  name buffer remains.

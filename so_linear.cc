@@ -280,8 +280,8 @@ class PetscSolver : public SparseListSolver {
       control_options_solver_petsc_ksptype=-1,
       control_options_solver_petsc_pctype=-1;
     std::string cdum = "none";
-    const char *ksptype = cdum.c_str();
-    const char *pctype = cdum.c_str();
+    char *ksptype = cdum.data();
+    char *pctype = cdum.data();
     if ( db_get_if_exists( CONTROL_OPTIONS_SOLVER_PETSC_KSPTYPE, icontrol_,
         &control_options_solver_petsc_ksptype, ldum ) ) {
       ksptype = db_name( control_options_solver_petsc_ksptype );

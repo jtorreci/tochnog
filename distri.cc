@@ -69,7 +69,6 @@ void distribute( void )
     ldum=0, idistribute=0, ndistribute=0,
     *dof_label=NULL;
   double range=0., variance=0., ran=0., tmp=0., *dval=NULL;
-  char str[MCHAR];
 
   db_get( ICONTROL, 0, &icontrol, ldum );
   if ( db_active_index( CONTROL_DISTRIBUTE, icontrol, VERSION_NORMAL ) ) {

@@ -277,23 +277,22 @@ static void test_input_filename()
 static void test_wave7_filename_patterns()
 {
   // tn_run.cc: default data_file "tn.dat" and user-supplied "custom.dat"
-  char buf[MCHAR];
   expect( tn::capped( std::string( "tn.dat" ), MCHAR ), "tn.dat",
     "tn_run default data_file" );
   expect( tn::capped( std::string( "custom.dat" ), MCHAR ), "custom.dat",
     "tn_run user data_file" );
 
   // mesh_gid.cc: <icontrol>.dat with legacy_long_to_a
-  std::snprintf( buf, MCHAR, "%s", tn::legacy_long_to_a( 5 ).c_str() );
   std::string want_dat = tn::legacy_long_to_a( 5 ) + ".dat";
   expect( tn::capped( want_dat, MCHAR ), want_dat,
     "mesh_gid_batch filename" );
 
-  // rotate3d.cc: program path (argv0), main_file and mesh_file
-  // rotate3d_program: capped copy of argv0
-  expect( tn::capped( tn::format( "%s", "/usr/bin/tochnog" ),
-      sizeof(char[1024]) ), "tochnog",
-    "rotate3d_program argv0 capped" );
+  // rotate3d.cc: program path (argv0), main_file and mesh_file.
+  // rotate3d_program_put's argv0 branch copies argv0 verbatim (the basename
+  // is derived only in the /proc/self/exe readlink branch), capped at
+  // sizeof(rotate3d_program) == PATH_MAX.
+  expect( tn::capped( tn::format( "%s", "/usr/bin/tochnog" ), PATH_MAX ),
+    "/usr/bin/tochnog", "rotate3d_program argv0 capped" );
   // main_file and mesh_file from data_file_base
   expect( tn::capped( tn::format( "%s_rotate3d.dat", "model" ), MCHAR ),
     "model_rotate3d.dat", "rotate3d main_file" );
@@ -309,8 +308,8 @@ static void test_wave7_filename_patterns()
     "force_time_file filename" );
 
   // distri.cc: group_data check uses db_name (no string building to test)
-  // so_linear.cc: PetscSolver cdum="none" -> const char* via c_str()
-  // (no observable string building, just pointer assignment)
+  // so_linear.cc: PetscSolver cdum="none" -> char* via data() (boundary
+  // function takes char*), just pointer assignment
 }
 
 static void expect_names( const std::vector<std::string> &got,

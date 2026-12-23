@@ -116,8 +116,6 @@ run_result run_once(int argc, char *argv[])
       Time CPU;
       CPU.firsttime=CPU.taketime();
 
-      long int i=0, l=0, any_point=0;
-
       // program path, for the 3D run of control_mesh_rotate (rotate3d.cc)
       rotate3d_program_put(argv[0]);
 
