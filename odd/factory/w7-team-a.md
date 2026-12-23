@@ -72,3 +72,17 @@ odd/factory/w7-team-a.md
 - WA5: the page and its README index entry are present.
 
 ## Log
+
+- coder 2026-12-23 13:31 commit 204b5031: Completed the P3.9 review and selected five bounded leaf routines:
+  `element_intpnt_supported`, `element_volume_set`, `get_element_matrix_unknowns`, and
+  `group_materi_plasti_boundary_evaluate` now take `InitState&`; `element_recovery_birth_control_input` takes
+  `SolverState&`. Updated every call site without touching team B's files. Added `p3_narrow_params_test.cc`, the
+  complete review/choice page `narrow_parameters.md`, and its README index entry. The incoming `set_swit` routine
+  name uses `std::string`; the fixed stack-shift copy stays `char[]` with the reason documented in the page.
+  Evidence: the new test's syntax check was RED against the old signatures; after implementation, the permitted
+  `g++ -std=gnu++17 -fsyntax-only -iquote .` check passed for every changed production `.cc` and the new test;
+  `git diff --check` passed and all changed source encodings match `HEAD`. No unit test was linked or run, and no
+  audit or gate was run, because this Log names no gate report. Tester: review the P5 exception and the five
+  explicit-state checks, then base WA4 on the orchestrator's report. Single review slice: 322 insertions, 37
+  deletions. No report path yet.
+  STATUS: done
