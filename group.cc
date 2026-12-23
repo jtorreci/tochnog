@@ -165,10 +165,10 @@ long int group_time_alive( long int element_group, double time_total )
 // C96 (2026-12-08): the elements control_input adds enter as a birth in
 // their first step (the step that starts at the time they were added).
 
-void element_recovery_birth_control_input( long int element,
-  double time_current )
+void element_recovery_birth_control_input( tn::SolverState &solver,
+  long int element, double time_current )
 {
-  auto &st = tn::current_run().solver.group;
+  auto &st = solver.group;
   double *&control_input_birth_time = st.control_input_birth_time;
   long int &control_input_birth_length = st.control_input_birth_length;
   if ( element<0 ) return;
@@ -879,11 +879,11 @@ double plasti_wall_factor( long int gr, long int plasti_on_boundary )
   return factor;
 }
 
-void group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
-  long int element_group, long int &plasti_on_boundary )
+void group_materi_plasti_boundary_evaluate( tn::InitState &ini,
+  long int nodes[], long int nnol, long int element_group,
+  long int &plasti_on_boundary )
 
 {
-  auto &ini = tn::current_run().init;
    long int inol=0, inod=0, length=0, ldum=0,
      group_materi_plasti_boundary[DATA_ITEM_SIZE];
 

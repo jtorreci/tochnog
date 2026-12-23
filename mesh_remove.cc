@@ -357,7 +357,7 @@ static long int mesh_remove_intpnt_inside( long int element, long int active,
   long int npoint=0, ip=0, length=1+nnol;
   double save_shape_factor=ini.check_element_shape_factor;
 
-  if ( !element_intpnt_supported( el[0], nnol ) ||
+  if ( !element_intpnt_supported( ini, el[0], nnol ) ||
        db_active_index( GROUP_INTERFACE, element_group, VERSION_NORMAL ) )
     return 1;
   double *h = get_new<double>( MPOINT*MNOL );

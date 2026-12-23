@@ -1265,7 +1265,8 @@ void convect_intpnt_state( double dtime )
     e.name = el_rec[0];
     e.nnol = length - 1;
     e.tensor = conv_ip_layout( e.name, e.npol );
-    if ( !e.tensor && !element_intpnt_supported( e.name, e.nnol ) ) continue;
+    if ( !e.tensor && !element_intpnt_supported( ini, e.name, e.nnol ) )
+      continue;
     for ( inol=0; inol<e.nnol; inol++ ) {
       e.nodes[inol] = el_rec[1+inol];
       db_get( NODE, e.nodes[inol], &e.coord[inol*ini.ndim], ldum );
