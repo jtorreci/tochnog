@@ -59,6 +59,20 @@ today it is not supported and the result would pin a defect):
 Once these exist, extend the driver to run the same input twice in one child and compare the second
 outputs with the first, as the plan's section 5 case 1 requires.
 
+The second-run acceptance matrix that this paragraph asks for now exists, as
+`tests/unit/p3_second_run_test.cc` with its harness `tests/unit/p3_second_run_support.h` and its page
+[second_run_matrix](second_run_matrix.md) (wave 6 team B, P3.8b). It drives every run through the
+embedded entry `tn::run_main` of `tn_run.h` instead of `initialize()` / `input()` / `top()` /
+`exit_tn()`, and it implements the six cases of the plan's section 5: the same input twice, A/B/A
+contamination, a failure followed by the same valid input (an unknown input, a `db_error` and a
+fatal error in a worker), the thread matrix with one and with four processors, fresh against reset
+contexts and databases, and the print and state coverage (the sequential database, Gmsh, Tecplot
+and VTK prints, the history smoothing, the GiD error files, the solver fallback announcements, the
+plastic warnings, the post-force previous velocity, the map and MPC caches and the negative-seed
+random generator). The driver of this page keeps its own first-run behaviour and its own
+expectations; the matrix compares a run in a fresh process with the same run in a process that
+already ran other calculations, byte for byte.
+
 ## How to add a case
 
 **A unit test.** Add `tests/unit/p3_<topic>_test.cc` (a standalone program with `main()`, compiled against
