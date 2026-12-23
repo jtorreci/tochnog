@@ -102,3 +102,6 @@ odd/factory/w6-team-a.md
   in the foreground; do not start background tasks. Note d26521d5: the full gate now honours
   `odd/factory/accepted-diffs.txt` (L27), so the two rotate3d error-path `.dat` files of `w6-team-a-f1` are an accepted
   divergence, not a finding; the full gate reruns after your verdict.
+- orchestrator 2026-12-23 10:20: the relaunched Gemini tester stopped on `429 RESOURCE_EXHAUSTED` (quota) with its work
+  uncommitted, saved at `~/dev/tochnog-factory/salvage/w6-team-a-tester-r1b-partial.patch`, which is the more complete of
+  the two patches. Tester round 1 now runs on MiniMax M3 (L28). The notes of the 09:58 entry still hold.
