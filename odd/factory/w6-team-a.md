@@ -294,3 +294,8 @@ odd/factory/w6-team-a.md
   at runtime admission and was not retried. Tester: review F4-F6, owner-aware normal and exceptional unlock paths, the
   new RED/GREEN case and both backend links; rerun the unit suite and use the orchestrator's new full gate for WA5.
   STATUS: done
+- orchestrator 2026-12-23 11:17: the full gate `w6-team-a-f2` (546dc05f) passed. Build clean; suite 1996 OK; 226/226
+  runs; audit rc=0; output identical on 2181 inputs; the two rotate3d paths are reported as accepted. Coder round 3
+  (Kimi, bdd4fdf0) is done. Tester round 3 (MiniMax M3) and the full gate `w6-team-a-f3` now run in parallel on this
+  commit plus this entry. Tester scope: F4-F6 only. Check the owner-aware lock and unlock paths, the
+  `caller_lock_owner` case, and the link of both backends (`sysposix` and `sysother`).
