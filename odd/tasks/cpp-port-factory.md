@@ -59,7 +59,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7g-a | S4, S7 | Wave 5 team A: P3.3b initia globals into `InitState` by a rerunnable compiler-driven codemod (`odd/factory/w5-team-a.md`) | team | done | `2aac7e1c` |
 | T7g-b | S4, S7 | Wave 5 team B: P3.5 worker and material scratch, per-run worker pool (`odd/factory/w5-team-b.md`) | team | done | `641c30d6` |
 | T7g-c | S4, S7 | Wave 5 team C: P5 strings in `calcul.cc` and `input.cc` (`odd/factory/w5-team-c.md`) | team | done | `6edb9eba` |
-| T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix (after T7g) | team | pending | |
+| T7h | S4, S7 | Wave 6: P3.8 embedded lifecycle closeout and the second-run matrix, P5 rest; split in T7h-a..c | team | in progress | |
+| T7h-a | S4, S7 | Wave 6 team A: P3.8a `tn::run_main` (`tn_run.h`), direct exits through the boundary, teardown order (`odd/factory/w6-team-a.md`) | team | in progress | |
+| T7h-b | S4, S7 | Wave 6 team B: P3.8b second-run acceptance matrix, plan section 5, tests only (`odd/factory/w6-team-b.md`) | team | in progress | |
+| T7h-c | S4, S7 | Wave 6 team C: P5 strings in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, `database.cc` (`odd/factory/w6-team-c.md`) | team | in progress | |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -238,3 +241,11 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   Integration gate `integration-w5` on `2aac7e1c`: PASS, 1996 suite checks OK, 226/226 runs, identical on 2181
   inputs, audit at the baseline (array_* 1639, ok 3507, unresolved 274). Wave 5 spend USD 15.57 nominal (12 runs),
   of which USD 1.10 real DeepSeek; total pi-metered USD 50.20. Next: wave 6 (T7h, P3.8), model comparison per L24.
+- L26 (2026-12-23) Owner: "dale, arrancá la ola 6". Wave 6 (T7h) split in three units with disjoint surfaces. The
+  orchestrator fixes the embedded entry contract first in `tn_run.h` (declaration only, `int tn::run_main(int, char*[])`):
+  team A implements it and routes every direct exit (`exit_tn`, `rotate3d.cc`, `print_vt.cc`, `hypo.c`, the GiD
+  `on_exit` handler) through it; team B writes the plan section 5 matrix against it (tests only; its gate runs after
+  A's merge, production defects come back as `FINDING:` lines routed to A); team C finishes P5 in five files. Model
+  pairs for the L24 comparison (all pinged OK): A Kimi k3.1-pro / Gemini 4 carbon-high (agy); B MiniMax M3 /
+  DeepSeek v4 pro; C Nemotron 3 Ultra / Kimi k3.1-pro. After the merges the orchestrator also runs the matrix once
+  under ASan/UBSan (plan row P3.8: "full byte gate and sanitizers").

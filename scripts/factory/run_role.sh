@@ -42,6 +42,12 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # Model per agent (models tested 2026-12-22, L6, L9 and L13): coder and tester of a
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
+  # Wave 6 (L24, L26; all pinged OK 2026-12-23): one model pair per unit to compare providers.
+  6-A-CODER|6-C-TESTER)          model=kimi-coding/k3.1-pro ;;
+  6-A-TESTER)                    model=agy/gemini-4-carbon-high ;;
+  6-B-CODER)                     model=minimax/MiniMax-M3 ;;
+  6-B-TESTER)                    model=deepseek/deepseek-v4-pro ;;
+  6-C-CODER)                     model=nvidia/nvidia/nemotron-3-ultra-550b-a55b ;;
   # Wave 5 (L22): A codemod on Codex; Kimi (quota plan) and DeepSeek v4 pro elsewhere.
   # Codex stopped A after 4 minutes in rounds 2 and 3 with the codemod unwritten: A moved to Kimi / DeepSeek.
   5-A-CODER|5-B-CODER|5-C-TESTER) model=kimi-coding/k3.1-pro ;;
