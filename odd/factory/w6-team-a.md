@@ -94,3 +94,11 @@ odd/factory/w6-team-a.md
 - orchestrator 2026-12-23 08:00: quick gate `w6-team-a-q1` on c1c37c4b: GATE PASS (clean build, audit rc=0); report
   `~/dev/tochnog-factory/reports/w6-team-a-q1.txt`, objects in `~/dev/tochnog-factory/work/w6-team-a-q1/src`. Handed
   to tester round 1; the full gate `w6-team-a-f1` runs in parallel on the same commit plus this entry.
+- orchestrator 2026-12-23 09:58: tester round 1 (Gemini via agy) produced no verdict: from 08:23 it sat on "root agent
+  idle; waiting for 1 background task(s) to finish" until a power cut stopped the machine. Its uncommitted work (a
+  rewrite of `tests/unit/p3_lifecycle_test.cc`, +345/-41, never compiled or run) is saved outside the worktree at
+  `~/dev/tochnog-factory/salvage/w6-team-a-tester-r1-partial.patch`; the worktree was reset to d26521d5. Tester round 1
+  is relaunched: you may apply and reuse that patch, but only what you compile and run counts. Run every build and test
+  in the foreground; do not start background tasks. Note d26521d5: the full gate now honours
+  `odd/factory/accepted-diffs.txt` (L27), so the two rotate3d error-path `.dat` files of `w6-team-a-f1` are an accepted
+  divergence, not a finding; the full gate reruns after your verdict.
