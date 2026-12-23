@@ -42,6 +42,11 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 # Model per agent (models tested 2026-12-22, L6, L9 and L13): coder and tester of a
 # team come from different families; builders are cheap.
 case "$wave-$TEAM-$ROLE" in
+  # Wave 9, documentation (odd/tasks/docs-audit-gnu-style.md; pinged 2026-12-23: deepseek-v4-pro
+  # and Nemotron fail, Kimi, MiniMax, Gemini and deepseek-flash answer).
+  9-A-CODER|9-B-TESTER|9-D-CODER) model=kimi-coding/k3.1-pro ;;
+  9-A-TESTER|9-B-CODER|9-C-TESTER|9-D-TESTER) model=minimax/MiniMax-M3 ;;
+  9-C-CODER)                     model=agy/gemini-4-carbon-high ;;
   # Wave 7 (L30; all pinged OK 2026-12-23): MiniMax keeps the hard tester seat; Gemini gets a docs coder seat.
   7-A-CODER|7-C-TESTER)          model=kimi-coding/k3.1-pro ;;
   7-A-TESTER)                    model=minimax/MiniMax-M3 ;;
@@ -80,6 +85,20 @@ case "$wave-$TEAM-$ROLE" in
   *) echo "no model for $TEAM-$ROLE in wave $wave" >&2; exit 2 ;;
 esac
 
+if (( wave >= 9 )); then
+objective="You are the $role of team $team (wave $wave) in the Tochnog documentation factory. Working directory: $wt (branch port/$unit). \
+Read odd/factory/RULES.md first and follow it, with the documentation overrides in your team file, then AGENTS.md, \
+ProjectDocs/style/documentation-style.md, ProjectDocs/report/documentation-audit-2026-12-23.md, \
+odd/tasks/docs-audit-gnu-style.md up to its Log, and odd/factory/$unit.md including its Log. This is round $round. \
+Do the $role work for the unit in odd/factory/$unit.md, taking into account what earlier log entries report. \
+Never run scripts/factory/gate.sh or scripts/factory/docs_gate.sh yourself: the orchestrator runs the gates and \
+writes each report path into the team Log. Coder: write, commit, log. Tester: review the diff against the unit, \
+the style guide and the source code; fix what you find or report it; give a verdict per acceptance criterion based \
+on your own checks and the latest gate report in the Log. Builder: diagnose the failed gate report named in the Log. \
+Never report a check as passing unless you ran it. There is no time limit on your run, but do not go silent: when \
+the work is long, add a progress entry to the team Log. Always end with your work and your log entry committed on \
+port/$unit and with the STATUS line the rules define."
+else
 objective="You are the $role of team $team (wave $wave) in the Tochnog C++ port factory. Working directory: $wt (branch port/$unit). \
 Read odd/factory/RULES.md first and follow it exactly, then AGENTS.md, ProjectDocs/MODERNIZATION-MILESTONES.md Part 2, \
 odd/tasks/cpp-port-factory.md up to its Log, and odd/factory/$unit.md including its Log. This is round $round. \
@@ -93,6 +112,7 @@ There is no time limit on your run, but do not go silent: when the work is long,
 Log (what is done, what remains, your estimate). If much remains, commit what is finished and keep going; if little \
 remains, finish it before committing. Always end with your work and your log entry committed on port/$unit \
 and with the STATUS line the rules define."
+fi
 
 out="$FACTORY/artifacts/$id.jsonl"
 cd "$wt"

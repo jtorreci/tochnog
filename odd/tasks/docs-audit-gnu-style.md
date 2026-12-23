@@ -21,7 +21,13 @@ when writing starts). Delivery: ask-on-risk. Test runner: none for prose; struct
 | D1 | S1 | Mechanical checks: links, index coverage, mandatory sections, Spanish leftovers, user/developer pairing | inline | done | L2 |
 | D2 | S1 | Qualitative read of user, developer and verification docs | delegated: 3 read-only explorers (mapping trigger: 1080 files) | done | L3 |
 | D3 | S1 | Findings report and fix plan for the owner | inline | done, plan awaiting the owner | `ProjectDocs/report/documentation-audit-2026-12-23.md` |
-| D4 | S2 | GNU-style build: approach proposal, then implementation | pending owner decision | open | |
+| D4 | S2 | GNU-style build: Texinfo generator, HTML/PDF/Info | wave 9 team D (factory) | open | |
+| D5 | S1 | Style guide, page checker, example runner, docs gate (shared contract for the wave) | inline | done | `ProjectDocs/style/documentation-style.md`, `scripts/docs/`, `scripts/factory/docs_gate.sh` |
+| D6 | S1 | User manual structure and entry pages, 18 wrong pages | wave 9 team A | open | |
+| D7 | S1 | Developer manual structure and architecture pages | wave 9 team B | open | |
+| D8 | S1 | Verification documents, archive | wave 9 team C | open | |
+| D9 | S1 | Scripted heading and stale-reference clean-up of all other pages | inline, after the wave | open | |
+| D10 | S1 | Per-page content rewrite with documentation tests | next wave | open | |
 
 ## Log
 
@@ -34,4 +40,6 @@ when writing starts). Delivery: ask-on-risk. Test runner: none for prose; struct
   - Pairing: 498 features have both pages, 33 are user-only and 47 developer-only (most of those are architecture pages, which is expected).
   - 22 user and 37 developer pages are one-line alias redirects ("See [x](x.md)"). 83 developer and 31 user pages carry heavy dev-log markers (commit hashes, task IDs, dates).
 - L3 (2026-12-23) D2: three read-only explorers sampled 54 user pages, 46 developer pages (22 checked against the source) and every verification document. The parent spot-checked two claims: `control_geometry`/`control_time` do not exist in `db_records.cc`, and 256 developer pages mention the deleted `tochnog-mod.h`. Both are confirmed. Findings and the four-step plan are in `ProjectDocs/report/documentation-audit-2026-12-23.md`.
+- L4 (2026-12-23) Owner: "varias cosas: si tenemos el orquestador que tan buenos rsultados nos ha dado, ¿no lo usamos aquí para lanzar en paralelo varias cosas, que veo que es muy posible? ¿usamos texinfo? ¿no tenemos una plantilla latex con el mismo aspecto visual?¿o es más sencillo Texinfo?¿vamos a poder meter gráficos ilustrativos de una forma sencilla?" Answered: yes to the factory; Texinfo (one source gives HTML, PDF and Info, the GNU look comes with it; the existing LaTeX style is a modern design, not GNU); figures with `@image` (SVG for HTML, PDF for print) generated with matplotlib or TikZ. Then: "sí, lanzá la ola de documentación".
+  - Wave 9 plan, 4 teams with disjoint surfaces: A user (Kimi coder, MiniMax tester), B developer (MiniMax, Kimi), C verification (Gemini, MiniMax), D Texinfo (Kimi, MiniMax). Ping 2026-12-23: deepseek-v4-pro and Nemotron fail. The shared contract was written first (D5): the style guide, `check_pages.py`, `run_examples.py` (tested on a good and a bad input) and `docs_gate.sh`. A reference binary of `9bd98994` is at `~/dev/tochnog-factory/bin/`.
 
