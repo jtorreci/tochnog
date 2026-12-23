@@ -24,8 +24,8 @@ The repository maintains two code lines (`ProjectDocs/MODERNIZATION-MILESTONES.m
 ## Repository layout
 
 - `*.cc`, `*.c`, `*.h` (repository root): core Tochnog sources and pure-C
-  constitutive kernels (`hypo.c`, `masin*.c`, `sanisand.c`, `so_suplu.c`,
-  `umat.c`). There is no `src/` directory.
+  constitutive/solver modules (e.g. `hypo.c`, `masin*.c`, `sanisand.c`,
+  `so_suplu.c`, `umat.c`). There is no `src/` directory.
 - `third_party/superlu/` (C++ line): vendored SuperLU C headers (`slu_ddefs.h`
   and companions).
 - `scripts/`: build, unit-test, buffer-audit, optional-solver setup, output
@@ -34,8 +34,9 @@ The repository maintains two code lines (`ProjectDocs/MODERNIZATION-MILESTONES.m
 - `validation-suite/test-2014/` and `validation-suite/test-2026/`: versioned
   `.dat` regression inputs (generated run outputs are gitignored).
 - `external-downloads/` (gitignored): optional local numeric runtime
-  (`numlib-runtime`, `openblas-runtime`), optional solvers (`superlu-6.0.1`,
-  `suitesparse-7.14.1`, `amgcl-1.5.1`, `mkl-2026.2.2`) and external corpora.
+  (`numlib-runtime`, `openblas-runtime`), optional solvers (`superlu-6.0.1` or
+  `superlu-4.3`, `suitesparse-7.14.1`, `amgcl-1.5.1`, `mkl-2026.2.2`) and
+  external corpora.
 - `ProjectDocs/`: user manual (`manual-user/`), developer manual
   (`manual-developer/`), quality/CI guide (`QUALITY-CI.md`), convergence
   tracking (`SEGUIMIENTO-CONVERGENCIA.md`, `DIVERGENCES-PROFESSIONAL.md`),
@@ -80,8 +81,11 @@ TN_CHECK_ONLY=1 ./scripts/build_safe.sh
 # Static audit of database/array/geometry caller buffer lengths (must exit 0):
 python3 scripts/audit_db_buffers.py
 
-# Fast CI smoke test (2 committed quad4 inputs in .github/ci/smoke/):
-.github/ci/run_smoke.sh build/tochnog
+# Fast CI smoke test (2 committed quad4 inputs in .github/ci/smoke/;
+# run_smoke.sh sets LC_ALL=C and timeout 300, so wrap in 4 GB ulimit -v per AGENTS.md):
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog )
 ```
 
 The compilation log is written to `/tmp/tn_build_safe.log` and the default
@@ -119,15 +123,25 @@ make ubsan     # build/tochnog-ubsan   (-fsanitize=undefined -fno-omit-frame-poi
 - `make audit`, `make asan` and `make ubsan` leave their newly compiled `*.o`
   files in the repository root; always run `./scripts/build_safe.sh --clean`
   before returning to the default build.
-- When running an ASan/UBSan build by hand (including the
-  `TN_PARDISO_SUPERLU_MB` memory-budget tests, where `malloc` must be allowed to
-  return `NULL`), replace `ulimit -v` with:
-  `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1`.
+- `make asan` hardcodes `ASAN_OPTIONS=detect_leaks=0` in its recipe
+  (`makefile`), overwriting any caller `ASAN_OPTIONS` and omitting
+  `hard_rss_limit_mb=4000` and `allocator_may_return_null=1` (needed so the
+  `TN_PARDISO_SUPERLU_MB` SuperLU memory-budget tests receive `NULL` instead of
+  an ASan abort; `AGENTS.md`). For a full ASan+UBSan build with unit tests and
+  the suite (or when running `build/tochnog-asan` by hand, replacing
+  `ulimit -v`), invoke `scripts/build_safe.sh` directly:
+  ```bash
+  TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1" \
+  TN_BIN=tochnog-asan \
+  TN_MEMLIMIT_KB=unlimited \
+  ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
+    ./scripts/build_safe.sh --clean
+  ```
 
 ### Optional solver setup scripts
 
-- `sudo ./scripts/install_solvers.sh` — installs system `libsuperlu-dev` (6.0.1) via `apt`.
-- `./scripts/install_superlu.sh` — builds SuperLU 6.0.1 locally in `external-downloads/superlu-6.0.1`.
+- `sudo ./scripts/install_solvers.sh` — installs system `libsuperlu-dev` (6.0.1 on Ubuntu 22.04) and `libopenblas0` / `libopenblas0-pthread` via `apt`.
+- `./scripts/install_superlu.sh` — legacy standalone helper: downloads and compiles SuperLU 4.3 into `external-downloads/superlu-4.3/libsuperlu.a`, edits `tnsuplu.h` in place (`SUPERLU_USE 1`), and invokes `make tochnog` directly (`-O1`, writing `./tochnog` in the repository root). Do not use it for normal builds; the supported build remains `./scripts/build_safe.sh --clean` (which auto-detects system `libsuperlu-dev`, `external-downloads/superlu-6.0.1/lib/libsuperlu.a`, or `external-downloads/superlu-4.3/lib/libsuperlu_4.3.a`).
 - `./scripts/build_suitesparse.sh` — builds static CHOLMOD/UMFPACK (SuiteSparse 7.14.1) in `external-downloads/suitesparse-7.14.1` without root.
 - `./scripts/fetch_amgcl.sh` — fetches header-only AMGCL 1.5.1 into `external-downloads/amgcl-1.5.1`.
 - `./scripts/fetch_openblas.sh` — extracts OpenBLAS 0.3.29+ds-3 into `external-downloads/openblas-runtime` (activate at run time by prepending it to `LD_LIBRARY_PATH`).
