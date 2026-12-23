@@ -1,6 +1,6 @@
 % ---------------------------------------------------------------------------
 % GNU Tochnog -> Tochnog Professional convergence: cycle report and plan.
-% Build:  pdflatex convergence-report.tex   (run twice for the TOC)
+% Build:  latexmk -pdf convergence-report.tex
 % ---------------------------------------------------------------------------
 \documentclass[11pt,a4paper]{report}
 
@@ -51,14 +51,17 @@ Convergence\par}
 \vspace{1.2cm}
 {\small
 \begin{tabular}{@{}ll@{}}
-\textbf{Branch:}   & \code{dev/\allowbreak masin-kernel-surface} at \code{e9c40c9} \\[0.25em]
-\textbf{Corpora:}  & sfnet 197, validation-suite 233, internal suite 16 \\[0.25em]
-\textbf{Result:}   & \textbf{420/430 combined (97.7\%)}; validation-suite 233/233 \\[0.25em]
-\textbf{Sources:}  & \code{ProjectDocs/\allowbreak CONVERGENCE-CYCLE-REPORT.md}, \\
-                   & \code{ProjectDocs/\allowbreak IMPROVEMENT-ANALYSIS.md}, \\
-                   & \code{ProjectDocs/\allowbreak BACKLOG-OPEN-ISSUES.md}, \\
-                   & \code{ProjectDocs/\allowbreak CORPUS-RECONSTRUCTION.md}, \\
-                   & \code{ProjectDocs/\allowbreak CORPUS-STALE-TARGETS.md} \\
+\textbf{Lines:}    & Frozen C line \code{c-line} (tag \code{c-freeze-2026-12-22}, \code{1ec62f2f}); \\
+                   & C++17 main line \code{port/\allowbreak integration} (Wave~7, 2026-12-23) \\[0.25em]
+\textbf{Initial cycle:} & \code{dev/\allowbreak masin-kernel-surface} at \code{e9c40c9}: \textbf{420/430 (97.7\%)} \\[0.25em]
+\textbf{Keywords:} & \textbf{1145/1147 (99.8\%)} of Professional manual (2 discarded, 0 missing) \\[0.25em]
+\textbf{Divergences:} & \textbf{263} catalogued (\textbf{A~64}, \textbf{B~0}, \textbf{C~72}, \textbf{D~127}; 2026-12-23 recount) \\[0.25em]
+\textbf{Gate:}     & 226/226 suite runs, 1996/1996 checks, 21 unit suites, 2181-input oracle \\[0.25em]
+\textbf{Sources:}  & \code{ProjectDocs/\allowbreak DIVERGENCES-PROFESSIONAL.md}, \\
+                   & \code{ProjectDocs/\allowbreak MODERNIZATION-MILESTONES.md}, \\
+                   & \code{ProjectDocs/\allowbreak SEGUIMIENTO-CONVERGENCIA.md}, \\
+                   & \code{ProjectDocs/\allowbreak CONVERGENCE-CYCLE-REPORT.md}, \\
+                   & \code{ProjectDocs/\allowbreak BACKLOG-OPEN-ISSUES.md} \\
 \end{tabular}
 }
 \end{titlepage}
@@ -82,11 +85,18 @@ can follow it.
         means; the glossary defines the domain terms; the context and method
         chapters state the precise scope and rules.
   \item \textbf{Looking for a specific change?} Part~II lists the closed work
-        items with their commits and acceptance evidence. Part~III has the
-        metrics; Part~IV the open backlog; Part~V the improvement plan.
+        items of the initial convergence cycle with their commits and acceptance
+        evidence. Part~III has the cycle metrics and the full December 2026
+        keyword and divergence recount; Part~IV the historical cycle backlog;
+        Part~V the improvement plan and the current C++17 port status
+        (milestones M12--M20).
   \item \textbf{Want the evidence?} The appendices document the corpus
-        reconstruction and the reproducibility setup. The per-test ledger is
-        \code{ProjectDocs/\allowbreak SEGUIMIENTO-\allowbreak CONVERGENCIA.md}.
+        reconstruction and the reproducibility setup. The per-feature ledger is
+        \code{ProjectDocs/\allowbreak SEGUIMIENTO-\allowbreak CONVERGENCIA.md},
+        every divergence is indexed in
+        \code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md},
+        and the port roadmap is in
+        \code{ProjectDocs/\allowbreak MODERNIZATION-\allowbreak MILESTONES.md}.
 \end{itemize}
 
 \textbf{Conventions.} \code{PASS} means the process exited with \code{rc=0}
@@ -148,9 +158,18 @@ they were reconstructed from archived \code{.dbs} database dumps, with the
 recovery validated against every known ground-truth pair
 (Appendix~\ref{app:reconstruction}).
 
-\textbf{Where to go next.} Part~V is the post-convergence improvement plan:
-solver robustness, reproducible corpora, and the remaining performance work.
-These are proposals, not commitments.
+\textbf{Where to go next.} Following the initial 420/430 cycle above, subsequent
+convergence sprints (October--December 2026) reached \textbf{1145/1147}
+Professional manual keywords (2 discarded, 0 missing) and adjudicated every
+known behavioural difference in
+\code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md}
+(\textbf{263 total}: \textbf{A~64} deliberate owner decisions, \textbf{B~0}
+undecided/open, \textbf{C~72} GNU extensions or dialect differences,
+\textbf{D~127} Professional-suspect cases; Section~\ref{sec:divergences-2026}).
+On 2026-12-22 the converged C codebase was frozen on branch \code{c-line} (tag
+\code{c-freeze-2026-12-22}, \code{1ec62f2f}) as a permanent option and
+byte-identical oracle across 2181 inputs, and the main line was ported to modern
+procedural C++17 (P1--P7, waves~1--7; Chapter~\ref{ch:cpp-port}).
 
 % ---------------------------------------------------------------------------
 \chapter*{Executive summary}
@@ -169,23 +188,39 @@ speculative edit was made. It also recovered a deleted validation corpus from
 archived \code{.dbs} database dumps, using a derivation that was validated
 against every known ground-truth pair.
 
-The measured result is \textbf{420 of 430 corpus tests passing (97.7\%)}: sfnet
-197 is at \textbf{187 PASS / 9 RUNFAIL / 1 PARSE}, and the reconstructed
-validation-suite 233 is at \textbf{233 PASS / 0 RUNFAIL / 0 PARSE}. The internal
-build suite remains \textbf{16/16}. No open issue is rated CRITICAL or HIGH:
-every remaining failure is a stale or malformed test input, an out-of-scope
-model or infrastructure limit, a narrow post-processing divergence, or a
-performance cost.
+The measured result of the initial convergence cycle was \textbf{420 of 430
+corpus tests passing (97.7\%)}: sfnet 197 at \textbf{187 PASS / 9 RUNFAIL / 1
+PARSE}, and the reconstructed validation-suite 233 at \textbf{233 PASS / 0
+RUNFAIL / 0 PARSE}, with the internal smoke suite at \textbf{16/16}. Follow-up
+sprints through December 2026 completed full keyword parity (\textbf{1145 of
+1147} Professional manual names accepted; 2 discarded, 0 missing), expanded the
+\code{scripts/\allowbreak build\_\allowbreak safe.sh} gate to \textbf{226/226}
+loop runs and \textbf{1996} checks with \textbf{0} failures plus 21 C++ unit
+test binaries, and resolved every open behavioural difference in
+\code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md}
+(\textbf{263} catalogued items on 2026-12-23: \textbf{64} class~A deliberate
+divergences, \textbf{0} class~B open differences, \textbf{72} class~C GNU
+extensions/dialect items, and \textbf{127} class~D Professional-suspect items).
+
+With convergence complete, the project split into two lines
+(\code{ProjectDocs/\allowbreak MODERNIZATION-\allowbreak MILESTONES.md}): a
+frozen C line (\code{c-line}, tag \code{c-freeze-2026-12-22} at \code{1ec62f2f})
+that takes bug fixes only and anchors a 2181-input byte-identical oracle, and a
+modern procedural C++17 main line (\code{port/\allowbreak integration}, waves
+1--7) encapsulating \code{tn::\allowbreak Database} and
+\code{tn::\allowbreak RunContext} for safe multi-run in-process embedding while
+keeping CLI outputs byte-identical to the frozen C oracle.
 
 The report is organised in five parts. Part~I states the background (what
 Tochnog is and what convergence means), a glossary for newcomers, the context,
 and the method.
-Part~II presents the 24 closed items with their commits and acceptance evidence,
-the mechanisms discovered, and the hypotheses that were refuted. Part~III reports
-the results and the current status. Part~IV summarises the open backlog by
-severity. Part~V presents the post-convergence improvement plan with its effort
-and benefit. The appendices document the corpus-reconstruction method and the
-reproducibility notes.
+Part~II presents the 24 closed items of the initial cycle with their commits and
+acceptance evidence, the mechanisms discovered, and the hypotheses that were
+refuted. Part~III reports the cycle metrics alongside the December 2026 keyword
+and divergence recount. Part~IV summarises the historical cycle backlog by
+severity. Part~V presents the post-convergence improvement plan and the current
+modernization and C++17 port status (M12--M20). The appendices document the
+corpus-reconstruction method and the reproducibility notes.
 
 % ---------------------------------------------------------------------------
 \tableofcontents
@@ -880,6 +915,52 @@ Internal suite & 16 & 16 & 0 & 0 & 100\% \\
         denominator.
 \end{itemize}
 
+\section{Full keyword convergence and DIVERGENCES recount (2026-12-23)}
+\label{sec:divergences-2026}
+
+After the initial September 2026 convergence cycle above, follow-up sprints (F0
+through F6 and C1--C222, October--December 2026) completed full keyword
+coverage against the Tochnog Professional 02-08-2026 manual (chapters 4--6) and
+adjudicated every remaining behavioural difference in a single canonical index,
+\code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md}.
+
+\begin{itemize}
+  \item \textbf{Keyword parity} (\code{ProjectDocs/\allowbreak KEYWORD-GAP-REPORT.md}):
+        of \textbf{1147} keyword names in the Professional manual,
+        \textbf{1145 (99.8\%)} are accepted by Tochnog GNU (\textbf{100\%}
+        excluding the 2 discarded names \code{control\_\allowbreak print\_\allowbreak gid\_\allowbreak batch}
+        and the PDF OCR artefact \code{force\_\allowbreak volume\_\allowbreak element\_\allowbreak group\_\allowbreak 0});
+        \textbf{0} keywords are missing.
+  \item \textbf{Regression gate} (\code{scripts/\allowbreak build\_\allowbreak safe.sh -{}-clean}):
+        the unified internal suite runs \textbf{226/226} loop models from
+        \code{scripts/\allowbreak build\_\allowbreak safe\_\allowbreak tests.txt} plus file and
+        expected-error checks across versioned \code{validation-suite/\allowbreak test-2014}
+        and \code{validation-suite/\allowbreak test-2026} inputs (\textbf{1993 OK / 0 FALLO}
+        at the frozen C tag \code{c-freeze-2026-12-22}; \textbf{1996 OK / 0 FALLO}
+        plus \textbf{21} C++ unit-test binaries on the C++17 main line), verified
+        against a \textbf{2181-input} byte-identical output oracle.
+\end{itemize}
+
+Recounting the table rows of
+\code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md} on
+2026-12-23 yields \textbf{263} catalogued divergences, with \textbf{zero}
+undecided class~B items remaining:
+
+\begin{center}
+\begin{tabular}{@{}c L{9.8cm} r@{}}
+\toprule
+Class & Definition in \code{DIVERGENCES-PROFESSIONAL.md} & Rows \\
+\midrule
+A & Deliberate divergence decided by the project owner (including \code{ROTATE3D-ERROR-FILES}, 2026-12-23) & 64 \\
+B & Known difference, not decided yet or scheduled & \textbf{0} \\
+C & GNU extension or input-dialect difference (optional solvers, legacy aliases, extra diagnostics) & 72 \\
+D & Professional-suspect: Tochnog Professional contradicts its own manual or the analytic solution & 127 \\
+\midrule
+  & \textbf{Total catalogued rows (recounted 2026-12-23)} & \textbf{263} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 % ===========================================================================
 \part{Open Issues}
 
@@ -917,13 +998,19 @@ Level & Meaning \\
 \end{tabular}
 \end{center}
 
-\section{Open issues by severity}
+\section{Open issues by severity (September 2026 cycle snapshot)}
 
-The table below is the current open backlog. Four validation-suite residuals
-and the performance cost that were still open at the cycle snapshot have since
-been closed (see \emph{Resolved since the cycle snapshot} below); the
-validation-suite corpus now has no open failure. The remaining entries are all
-sfnet, plus the unexercised alias, the interface sign residual, and the
+The table below preserves the backlog as it stood at the close of the initial
+September 2026 cycle (\code{e9c40c9}). Subsequent October--December 2026 sprints
+closed or formally classified every open behavioural item against Tochnog
+Professional 02-08-2026, reducing undecided class~B differences to \textbf{0}
+across \textbf{263} catalogued rows in
+\code{ProjectDocs/\allowbreak DIVERGENCES-\allowbreak PROFESSIONAL.md}
+(Section~\ref{sec:divergences-2026}). Four validation-suite residuals
+and the performance cost that were still open at the cycle snapshot had already
+been closed before the first edition of this report (see \emph{Resolved since
+the cycle snapshot} below). The remaining September 2026 entries were sfnet
+inputs, plus the unexercised alias, the interface sign residual, and the
 interface-generation coverage gap.
 
 \begin{longtable}{@{}r L{2.5cm} L{7.4cm} L{1.7cm} L{2.2cm}@{}}
@@ -1159,10 +1246,158 @@ f7 & Document \code{control\_\allowbreak eigen} as GNU-only & Avoid a phantom wo
 \section{Recommendation}
 
 The performance cost \textbf{(a)} is already addressed. Highest value for the
-least risk among the remaining proposals: \textbf{(c)} (a clean build gate) and
-\textbf{(d)} (a reproducible corpus). The principled long-term fix is
-\textbf{(b)/(f2)}, but it depends on the shared-node tie consistency and is a
-corpus-wide refactor.
+least risk among the remaining September 2026 proposals: \textbf{(c)} (a clean
+build gate) and \textbf{(d)} (a reproducible corpus). The principled long-term
+fix is \textbf{(b)/(f2)}, which depends on shared-node tie consistency. See
+Chapter~\ref{ch:cpp-port} for the subsequent execution of the clean gate,
+optional direct/AMG solvers, the C209 modernization, the C-line freeze, and the
+modern procedural C++17 port.
+
+\chapter{Modernization, C++17 port, and roadmap (M12--M20)}
+\label{ch:cpp-port}
+
+Following full behavioural convergence with Tochnog Professional
+(Section~\ref{sec:divergences-2026}), the project executed the C209
+modernization pass and adopted the two-line forward plan documented in
+\code{ProjectDocs/\allowbreak MODERNIZATION-\allowbreak MILESTONES.md}
+(audited 2026-12-22, updated through Wave~7 on 2026-12-23).
+
+\section{Pre-freeze modernization (C209, closed 2026-12-22)}
+
+An audit of earlier November 2025 modernization headers showed that most had
+never been wired into compiled sources. Task C209 delivered the real pre-freeze
+modernization directly in compiled code under a strict byte-identical gate:
+
+\begin{itemize}
+  \item \textbf{Compiler and optimization baseline:} clean builds under
+        \code{g++ -std=gnu++17} at \code{-O2} (upgraded from \code{-O1} after
+        eliminating short scratch-buffer overflows enforced by
+        \code{scripts/\allowbreak audit\_\allowbreak db\_\allowbreak buffers.py}).
+  \item \textbf{Typed database access and dynamic buffers:} runtime-checked
+        \code{db\_\allowbreak get}, \code{db\_\allowbreak put},
+        \code{db\_\allowbreak get\_\allowbreak check} and
+        \code{db\_\allowbreak get\_\allowbreak vec}, dynamic
+        \code{post\_\allowbreak calcul} / \code{MCALCUL} / \code{MRANGE} /
+        \code{MSTRING} buffers, \code{get\_\allowbreak new<T>} and
+        \code{std::vector} RAII work arrays, merged \code{pri} bodies, and hash
+        lookup in \code{db\_\allowbreak number}.
+  \item \textbf{Optional solvers (\code{TN\_\allowbreak SOLVERS}):}
+        build-time selection of \code{superlu}, \code{suitesparse}
+        (\code{-matrix\_\allowbreak cholmod} / \code{-matrix\_\allowbreak umfpack}),
+        \code{amgcl} (\code{-matrix\_\allowbreak amgcl}) and private
+        \code{mkl\_\allowbreak pardiso}, alongside the assembled CSR Bi-CG/CG
+        operator and LAPACK band-LU fallback.
+\end{itemize}
+
+\section{Two code lines and the frozen C oracle (M12--M13)}
+
+On 2026-12-22 the unused November 2025 scaffolding headers were removed
+(M12, commit \code{1ec62f2f}) and the C-style codebase was frozen as branch
+\code{c-line} at tag \code{c-freeze-2026-12-22} (M13):
+
+\begin{itemize}
+  \item \textbf{Frozen C line (\code{c-line}):} published as a standalone option
+        that accepts bug fixes only. Its outputs across \textbf{2181} suite and
+        corpus inputs form the immutable reference oracle for the C++ port.
+  \item \textbf{C++17 main line (\code{port/\allowbreak integration} $\rightarrow$
+        \code{master}):} modern procedural C++17 derived from
+        \code{c-freeze-2026-12-22}. Every port wave must pass
+        \code{scripts/\allowbreak factory/\allowbreak gate.sh}: clean build,
+        226/226 suite runs, 1996 checks, 21 unit-test binaries,
+        \code{audit\_\allowbreak db\_\allowbreak buffers.py} exit~0, and
+        byte-identical output against the 2181-input frozen C oracle (dense
+        \code{int\_\allowbreak data}/\code{dbl\_\allowbreak data} layout, record
+        enum values, and \code{.dbs} format unchanged).
+\end{itemize}
+
+\section{Procedural C++17 port progress (M15: P1--P7)}
+
+The C++17 port was executed across seven parallelized factory waves on
+\code{port/\allowbreak integration}:
+
+\begin{longtable}{@{}L{1.1cm} L{3.6cm} L{2.3cm} L{7.2cm}@{}}
+\toprule
+Step & Scope & Status & Delivered architecture and verification \\
+\midrule
+\endfirsthead
+\toprule
+Step & Scope & Status & Delivered architecture and verification \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+P1 & Layout and constants & Done (Wave~1, \code{452e4dc1})
+   & Vendored SuperLU headers moved to \code{third\_\allowbreak party/\allowbreak superlu/};
+     Tochnog macros converted to \code{constexpr} constants. \\
+P2 & Unified error path & Done (Wave~1, \code{67d14d7f})
+   & \code{exit()}, \code{exit\_\allowbreak tn\_\allowbreak on\_\allowbreak error} and
+     \code{db\_\allowbreak error} routed through \code{tn::\allowbreak fatal()}
+     (\code{tn\_\allowbreak error.h}), preserving CLI exit codes and adding an
+     opt-in exception mode so embedded library runs never terminate a host
+     interpreter. \\
+P3 & \code{Database} and \code{RunContext} & Done P3.0--P3.8; P3.9 in Wave~7
+   & Database arrays (\code{std::vector} inside \code{tn::\allowbreak Database},
+     \code{40953b0f}) and $\sim$140 globals moved into per-run state structs on
+     \code{tn::\allowbreak RunContext} (\code{InitState}, \code{SolverState},
+     input, serial-control, print and worker states; Waves~3--5). Embedded entry
+     \code{tn::\allowbreak run\_\allowbreak main} (\code{tn\_\allowbreak run.h},
+     \code{ef4b49cc}) and the 181-case second-run matrix (\code{75f9ca28}) pass
+     with 0 ASan/UBSan findings. One owner-accepted class~A improvement
+     (\code{ROTATE3D-ERROR-FILES}): generated 3D \code{.dat} files flush cleanly
+     on \code{control\_\allowbreak mesh\_\allowbreak rotate} errors instead of
+     losing buffered bytes in \code{std::exit}. Wave~7 finishes P3.9 narrow
+     leaf parameters. \\
+P4 & Standard threads & Done (Waves~1 \& 5, \code{67d14d7f}, \code{641c30d6})
+   & \code{pthread} pool in \code{sysposix.cc} and the root \code{pthread.h}
+     shim replaced by \code{std::thread}/\code{std::mutex} with a per-run worker
+     pool and safe worker error unwinding. \\
+P5 & Static record table and \code{std::string} & Waves~2--6 done; Wave~7 closing
+   & Record name initialization moved to static data (\code{db\_\allowbreak records.cc},
+     \code{da4c9fb4}); \code{char[]} string assembly migrated to
+     \code{std::string} across print, input, calculation, boundary and remaining
+     modules while retaining \code{printf}-style numeric formatting for byte
+     identity. \\
+P6 & Output sink and \code{database.cc} split & Done (Wave~2, \code{da4c9fb4}, \code{49170a4a})
+   & Console output routed through one capturable stream (\code{tn\_\allowbreak output.*})
+     and record metadata split out of \code{database.cc} into
+     \code{db\_\allowbreak records.*}. \\
+P7 & Small \code{enum class} blocks & Done (Wave~2, \code{34238a60})
+   & Internal small enum blocks converted to \code{enum class}; the 1823
+     \code{.dbs} record enums remain plain integers by invariant. \\
+\end{longtable}
+
+\section{Milestone roadmap (M12--M20)}
+
+\begin{longtable}{@{}L{1.2cm} L{4.6cm} L{2.4cm} L{6.0cm}@{}}
+\toprule
+Id & Milestone & Status & Notes \\
+\midrule
+\endfirsthead
+\toprule
+Id & Milestone & Status & Notes \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+M12 & Remove unused 2025 scaffolding & Done (\code{1ec62f2f})
+    & Unused headers deleted prior to freeze; full gate green. \\
+M13 & Freeze the C line & Done (2026-12-22)
+    & Branch \code{c-line}, tag \code{c-freeze-2026-12-22}, 2181-input oracle stored. \\
+M14 & Python API design on paper & Done (\code{0f43086b})
+    & In-process library model and use cases documented in \code{manual-developer/}. \\
+M15 & Port to modern procedural C++17 & Wave~7 (closing)
+    & P1, P2, P3.0--P3.8, P4, P6, P7 merged and ASan/UBSan clean; P3.9 and final P5 modules in Wave~7. \\
+M16 & Documentation update & Wave~7 (closing)
+    & Spanish \code{ProjectDocs/} translated, \code{MODERNIZATION-MILESTONES.md} renamed, \code{README} and build docs audited, ElmerStudio study (\code{96758581}) and this report updated. \\
+M17 & Public repository & Planned
+    & Publish \code{c-line} as an option and C++17 as main line after licence/history audit. \\
+M18 & Contact original developers & Planned
+    & Refresh \code{ProjectDocs/\allowbreak EMAIL-TO-DEVELOPERS.md} with repository URL and attach this report. \\
+M19 & Python interface implementation & Planned
+    & Package, tests and manuals implementing M14 on top of P2, P3 and P6. \\
+M20 & Graphical front end & Planned
+    & Standalone front end reusing ElmerStudio-style Python/PySide6/VTK/Gmsh components (\code{manual-developer/\allowbreak frontend\_\allowbreak feasibility.md}), driving Tochnog via M19. \\
+\end{longtable}
 
 % ===========================================================================
 \appendix
@@ -1303,5 +1538,34 @@ paths), together with a build of the reference GNU 2014 sources.
 \code{SEGUIMIENTO-\allowbreak CONVERGENCIA.md} and the relevant
 \code{manual-user}/\code{manual-developer} pages in the same work unit, per the
 project's mandatory convention.
+
+\section*{Current build and verification gate (2026-12-23)}
+
+Since the September 2026 snapshot above, the build and verification setup has
+been hardened as follows (see root \code{README} and
+\code{ProjectDocs/\allowbreak QUALITY-CI.md}):
+
+\begin{itemize}
+  \item \textbf{Versioned regression inputs:} the \code{.dat} inputs in both
+        \code{validation-suite/\allowbreak test-2014} and
+        \code{validation-suite/\allowbreak test-2026} are tracked in git (run
+        outputs and \code{external-\allowbreak downloads/} remain gitignored).
+  \item \textbf{Canonical clean build:} \code{./scripts/\allowbreak build\_\allowbreak safe.sh -{}-clean}
+        compiles sequentially (\code{make -j1}) with \code{g++ -std=gnu++17} /
+        \code{gcc} at \code{-O2 -Wall -D\_REENTRANT} (vendored SuperLU headers
+        under \code{third\_\allowbreak party/\allowbreak superlu/} on the C++17
+        line; root headers on the frozen \code{c-line}), runs the C++ unit tests
+        (\code{scripts/\allowbreak unit\_\allowbreak tests.sh}), checks for zero
+        \code{f2c} symbols, and executes all \textbf{226} loop runs plus
+        \textbf{1996} checks (\textbf{0 FALLO}). The unused 2016 copy
+        \code{tochnog-mod.h} was removed; record metadata resides in
+        \code{tochnog.h} and \code{db\_\allowbreak records.cc}.
+  \item \textbf{Port oracle gate:} \code{python3 scripts/\allowbreak audit\_\allowbreak db\_\allowbreak buffers.py}
+        verifies caller buffer contracts, and
+        \code{scripts/\allowbreak factory/\allowbreak gate.sh <label> full}
+        (wrapping \code{scripts/\allowbreak output\_\allowbreak baseline.sh})
+        enforces byte-identical outputs across \textbf{2181} inputs against the
+        frozen C oracle (\code{c-freeze-2026-12-22}).
+\end{itemize}
 
 \end{document}
