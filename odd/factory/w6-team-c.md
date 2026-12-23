@@ -83,3 +83,22 @@ odd/factory/w6-team-c.md
   `~/dev/tochnog-factory/reports/w6-team-c-q1.txt`, objects in `~/dev/tochnog-factory/work/w6-team-c-q1/src`. Handed
   to tester round 1. Tester: check WC2 in particular; the coder relied on the existing tests instead of a unit test
   comparing every generated record and dof name.
+- tester 2026-12-23 08:04 commit e0a0fa10: independently reviewed `c308083f..e01f5de7`; read the latest gate report
+  `~/dev/tochnog-factory/reports/w6-team-c-q1.txt` (quick GATE PASS, build rc=0, audit rc=0). Added an independent
+  generated-name oracle covering all 62 dof-type branches, every basename and x/y/z/t derivative, numbered histories,
+  Maxwell chain rollover, labels, lookups, the phimob special case, and legacy alias boundaries. Compiled and ran it
+  against the q1 objects: `record_table_test: 1605 passed, 0 failed`. Also compiled and ran
+  `p5_strings_test: 207 passed, 0 failed`. Syntax-only checks passed for all four converted sources; test encoding is
+  ASCII and `git diff --check` passed.
+  * WC1 FAIL: text generation uses `std::string`, but the page does not list the remaining `strcpy` at
+    `database.cc:1099` (`db_calcul_name_code`) and its reason, as required for every remaining `str*` call.
+  * WC2 FAIL: all generated names and tested alias results are byte/result-identical, but `calcul_force.cc:202-203`,
+    `208-209`, `260-262`, `287`, and `309` pass `long int` arguments to `%d`. A focused
+    `g++ -std=gnu++17 -fsyntax-only -iquote . -Wall -Wextra -Wformat=2 calcul_force.cc` run emitted 10 `-Wformat`
+    warnings (`%d` expects `int`, argument is `long int`). This is varargs undefined behavior, not a proven
+    byte-identical replacement for the former `long_to_a` narrowing; cast to `int` or use the legacy helper.
+  * WC3 FAIL: both executed unit tests pass and the named quick report has audit rc=0, but no full gate report is
+    named in this Log and the format defect above prevents acceptance. The tester did not run any gate.
+  * WC4 PASS: `ProjectDocs/manual-developer/string_building.md` was updated for all five modules; the remaining-call
+    inventory omission is tracked separately under WC1.
+  STATUS: fail: WC2
