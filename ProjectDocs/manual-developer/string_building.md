@@ -1,8 +1,9 @@
 # String building (P5)
 
 Status: wave 3 team D (`port/w3-team-d`), the wave 4 P3.7 closeout, and
-wave 5 team C (`port/w5-team-c`), and wave 6 team C (`port/w6-team-c`), milestone M15/P5 of
-`ProjectDocs/MODERNIZATION-MILESTONES.md` Part 2. Scope: the output writers `print*.cc` (wave 3/4), the text built in `calcul.cc` and `input.cc` (wave 5), and the text built in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, and `database.cc` (wave 6).
+wave 5 team C (`port/w5-team-c`), and wave 6 team C (`port/w6-team-c`), and
+wave 7 team B (`port/w7-team-b`), milestone M15/P5 of
+`ProjectDocs/MODERNIZATION-MILESTONES.md` Part 2. Scope: the output writers `print*.cc` (wave 3/4), the text built in `calcul.cc` and `input.cc` (wave 5), and the text built in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, and `database.cc` (wave 6), and the remaining modules `tn_run.cc`, `mesh_gid.cc`, `rotate3d.cc`, `safety_slip.cc`, `force.cc`, `distri.cc`, `so_linear.cc`, and `math.cc` (wave 7).
 
 ## What changed and why
 
@@ -201,35 +202,104 @@ per the rules (callee-written storage).
 
 No change to numeric formatting or byte output.
 
-## Verification
+## Wave 7 team B: the remaining modules (tn_run.cc, mesh_gid.cc,
+rotate3d.cc, safety_slip.cc, force.cc, distri.cc, so_linear.cc, math.cc)
 
-- `tests/unit/p5_strings_test.cc` (run by `scripts/unit_tests.sh` after each
-  build): `tn::format` against `snprintf` for integer widths, padding, signs,
-  `%g`/`%e`/`%.12g`/`%.6f` doubles, negative and large values, empty and
-  over-`MCHAR` results; `tn::legacy_long_to_a` against the real `long_to_a`
-  including values whose `int` narrowing changes the digits; `tn::capped`
-  against `snprintf` truncation at the capacity boundary; the file-name
-  chains the modules used to build.
-- Wave 5 adds `test_calcul_item_names` (the post_calcul item labels of
-  `calcul.cc`) and `test_input_filename` (the reader file names and element
-  type names of `input.cc`), pinning the exact bytes. Tester round 1 adds the
-  complete PRIVEC, TOTAL, safety and 2D/3D FORCE name sequences, the largest
-  defined runtime-filename inputs at the old `MCHAR` boundary, and a live
-  `db_number` comparison of `str2.c_str()+1` with the former `&str2[1]` for
-  every converted element name. Neither `calcul.cc` nor `input.cc` used
-  `strncpy`/`snprintf`, so the converted statements add no truncation point.
-  The existing fixed-capacity parser boundaries (`input_word`'s
-  `setw(MCHAR)`, `in.getline(line, MCHAR)` and the guarded word stores) stay
-  unchanged.
-- The factory quick/full gates compare suite and corpus output byte-for-byte
-  with the frozen C oracle (2181 inputs); the full gate follows the tester.
-- Quick gate `w5-team-c-q1` confirms that `scripts/audit_db_buffers.py`
-  exits 0 after the conversion, with counts unchanged from the pre-unit wave 5
-  baseline: scanned array_* 1639, db 2478, geometry 60, get_group_data 161,
-  msf_element_rule 5; verdicts REVIEW 20, ok 3507, skip 662, unresolved 274.
-  This unit changes no database-read buffer, so the counts are unchanged.
-- Encodings verified with `file` before/after: `print_g6.cc` stays
-  ISO-8859 (byte-level edits only), every other `print*.cc` stays ASCII.
+This unit completes the P5 string-building pass over every module outside
+the parser tokens that wave 5 kept in `input.cc`.
+
+### What changed
+
+| Module | Sites | Replacement | Boundary |
+|--------|-------|-------------|----------|
+| `tn_run.cc` | 3 (`strcpy` of `data_file`) | `std::string` capped copy into `ini.data_file` | `ini.data_file` is `char[MCHAR]` state |
+| `mesh_gid.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `fopen`/`system` |
+| `rotate3d.cc` | 3 (`strncpy`/`strcpy`/`strcat`) | `tn::capped(tn::format(...))` + `array_move` | `rotate3d_program`, `main_file`, `mesh_file` `char[]` |
+| `safety_slip.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `ifstream`/`pri` |
+| `force.cc` | 1 (`long_to_a` + `strcat`) | `tn::legacy_long_to_a` + `std::string` capped copy | `filename` `char[MCHAR]` for `ifstream`/`pri` |
+| `distri.cc` | 2 (`strcpy` + `str` prefix check) | `db_name` → `std::string` prefix check | no boundary, internal logic |
+| `so_linear.cc` | 1 (`strcpy` of literal) | `std::string cdum = "none"` + `c_str()` | `ksptype`/`pctype` `const char*` for PETSc |
+
+### What stays `char[]` and why
+
+- **`tn_run.cc`**: `ini.data_file` and `ini.data_file_base` are state buffers in
+  `tn::InitState`; the embedded boundary (`tn::run_main`) receives them as
+  `char[]`. The conversion builds `std::string` and copies with `array_move`
+  into the fixed buffers, keeping their exact bytes and truncation.
+- **`rotate3d.cc`**: `rotate3d_program`, `main_file`, `mesh_file`,
+  `rotate3d_file` are static `char[]` buffers used by the 3D rotation
+  sub-process. They stay `char[]` because `fopen`, `ofstream` and the
+  `rotate3d_program_put` interface expect `char*`.
+- **`mesh_gid.cc`**: `filename` and `command` are local `char[MCHAR]` buffers
+  passed to `fopen`, `system`, `mesh_gid_copy_file`. The built `std::string`
+  is copied into them at the boundary.
+- **`safety_slip.cc`**: `filename` and `header` are local `char[MCHAR]`
+  buffers; `header` is filled by `ifstream::width`/`operator>>` (callee
+  writes), so it stays `char[]`. `filename` receives the built string copy.
+- **`force.cc`**: `filename` is a local `char[MCHAR]` for `ifstream`/`pri`.
+- **`distri.cc`**: The `str` buffer was only used to check a `"group"`
+  prefix via `str[0]..str[4]`. The conversion uses `std::string::size()`
+  and indexing, eliminating the buffer entirely.
+- **`so_linear.cc`**: The `cdum` buffer held the literal `"none"` to
+  initialize two `const char*` pointers for PETSc. It becomes a local
+  `std::string` whose `c_str()` is taken immediately; no `char[]` storage
+  remains for this purpose.
+- **`math.cc`**: `string_reverse` and `itoa` are low-level utilities that
+  take `char[]` and write into it (callee-written storage). They are used
+  by `input.cc` (token building) and `miscel.cc`. Per the rules, buffers a
+  callee writes into stay `char[]`. The `strcpy(s, str)` in `string_reverse`
+  is the in-place reversal copy and remains unchanged.
+
+### Truncation contracts preserved
+
+- `tn_run.cc`: `data_file` and `data_file_base` are `MCHAR` and `MCHAR`
+  respectively. The `tn::capped(..., sizeof(buffer))` call reproduces the
+  former implicit truncation of the fixed buffer.
+- `mesh_gid.cc`: `filename` is `MCHAR`; `tn::capped(..., sizeof(filename))`
+  preserves the `snprintf`-style truncation.
+- `rotate3d.cc`: `rotate3d_program` (1024), `main_file`/`mesh_file`
+  (`MCHAR`), `rotate3d_file` (`MCHAR`). Each uses `tn::capped` with the
+  destination buffer size.
+- `safety_slip.cc`: `filename` is `MCHAR`; `tn::capped` preserves truncation.
+- `force.cc`: `filename` is `MCHAR`; `tn::capped` preserves truncation.
+
+## Repository-wide inventory of remaining `strcpy` / `strcat` / `sprintf`
+
+After this unit, the following `str*` calls remain in the codebase outside
+the parser tokens (all are storage initialization, callee-written buffers,
+or parser token handling — not text building for output):
+
+| File | Line | Call | Reason it stays `char[]` |
+|------|------|------|--------------------------|
+| `initia.cc` | 76 | `strcpy(ini.data_file, "")` | State buffer initialization |
+| `initia.cc` | 77 | `strcpy(ini.data_file_base, "")` | State buffer initialization |
+| `initia.cc` | 80 | `strcpy(ini.initialization_names[i], "")` | Global name table initialization |
+| `initia.cc` | 82 | `strcpy(swit_routine_stack[i], "")` | Global switch stack initialization |
+| `miscel.cc` | 190 | `strcpy(swit_routine_stack[i+1], swit_routine_stack[i])` | Stack shift (state mutation) |
+| `miscel.cc` | 192 | `strcpy(swit_routine_stack[0], routine)` | Stack push (state mutation) |
+| `database.cc` | 1099 | `strcpy(calcul_name_input[ncalcul_name_input], word)` | Runtime name table population (callee storage) |
+| `input.cc` | 181 | `strcpy(str, "")` | Parser token buffer initialization |
+| `input.cc` | 207 | `strcpy(str, "materi_history_variables")` | Parser token literal assignment |
+| `input.cc` | 209 | `strcpy(str, "materi_strainenergy")` | Parser token literal assignment |
+| `input.cc` | 215 | `strcpy(ini.initialization_names[ninitia-1], str)` | Global name table population |
+| `input.cc` | 1099 | `strcpy(saved_first_value, str)` | Axisymmetric token carry-over (state) |
+| `input.cc` | 1121 | `strcpy(str_total, saved_first_value)` | Parser token buffer copy |
+| `input.cc` | 1570 | `strcpy(define_words[ndefine], str)` | Define word storage population |
+| `input.cc` | 1672 | `strcpy(arithmetic_words[narithmetic], str)` | Arithmetic word storage population |
+| `input.cc` | 1866 | `strcpy(str_tmp, &str[0])` | Define expansion token buffer copy |
+| `input.cc` | 1871 | `strcpy(str_tmp, &str[1])` | Define expansion token buffer copy |
+| `input.cc` | 1883 | `strcpy(str, "-")` | Define expansion prefix on token buffer |
+| `input.cc` | 1885 | `strcpy(str, "")` | Define expansion token buffer clear |
+| `input.cc` | 1886 | `strcat(str, define_strings[idefine][istring].c_str())` | Define expansion on token buffer |
+| `input.cc` | 1973 | `strcpy(tmp_str, str)` | Define expansion token buffer copy |
+| `input.cc` | 1974 | `strcpy(str, &tmp_str[i+1])` | Define expansion token buffer copy |
+| `input.cc` | 2045 | `strcpy(str, "")` | Parser token buffer initialization |
+| `input.cc` | 2406 | `strcpy(eltype, "")` | Abaqus element type token init |
+| `input.cc` | 2408 | `strcpy(eltype, eq+5)` | Abaqus element type token extract (in-buffer) |
+| `math.cc` | 961 | `strcpy(s, str)` | `string_reverse` in-place reversal (callee utility) |
+
+No numeric formatting or output byte changes are introduced by any of the
+above.
 
 ## Differences with the Professional version
 

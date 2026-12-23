@@ -37,6 +37,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 #ifndef _WIN32
 #include <unistd.h>
 #endif
@@ -64,8 +65,10 @@ void rotate3d_program_put( const char *argv0 )
   if ( n>0 )
     rotate3d_program[n] = '\0';
   else {
-    strncpy( rotate3d_program, argv0, sizeof(rotate3d_program)-1 );
-    rotate3d_program[sizeof(rotate3d_program)-1] = '\0';
+    std::string prog = tn::capped( tn::format( "%s", argv0 ),
+      sizeof(rotate3d_program) );
+    array_move( prog.data(), rotate3d_program, prog.size() );
+    rotate3d_program[prog.size()] = '\0';
   }
 }
 
@@ -966,8 +969,14 @@ void mesh_rotate_to_3d( long int icontrol )
   std::vector<Rotate3dDof> layout;
   rotate3d_layout( layout );
 
-  strcpy( main_file, ini.data_file_base ); strcat( main_file, "_rotate3d.dat" );
-  strcpy( mesh_file, ini.data_file_base ); strcat( mesh_file, "_rotate3d_mesh.dat" );
+  std::string main_file_str = tn::capped( tn::format( "%s_rotate3d.dat", ini.data_file_base ),
+    sizeof(main_file) );
+  array_move( main_file_str.data(), main_file, main_file_str.size() );
+  main_file[main_file_str.size()] = '\0';
+  std::string mesh_file_str = tn::capped( tn::format( "%s_rotate3d_mesh.dat", ini.data_file_base ),
+    sizeof(mesh_file) );
+  array_move( mesh_file_str.data(), mesh_file, mesh_file_str.size() );
+  mesh_file[mesh_file_str.size()] = '\0';
 
   // generated part: nodes, node_dof, elements
   ofstream mesh( mesh_file );
@@ -1226,5 +1235,5 @@ void mesh_rotate_to_3d( long int icontrol )
   out << "end_data\n";
   out.close();
 
-  strcpy( rotate3d_file, main_file );
+  array_move( main_file, rotate3d_file, strlen(main_file) + 1 );
 }

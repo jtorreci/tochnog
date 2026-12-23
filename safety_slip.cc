@@ -34,6 +34,7 @@
 
 #include "tochnog.h"
 #include "run_context.h"
+#include "tn_format.h"
 
 #define SAFETY_SLIP_EPS_ISO 1.e-3 // point_el tolerance (as post_point)
 #define SAFETY_SLIP_LINE_SEGMENT_N 10 // default points per line piece
@@ -659,10 +660,11 @@ static void safety_slip_grd_read( safety_slip_zone_type &z )
 {
   long int i=0, n=0;
   double zrange[2];
-  char str[MCHAR], filename[MCHAR], header[MCHAR];
+  char filename[MCHAR], header[MCHAR];
 
-  strcpy( filename, long_to_a( z.index, str ) );
-  strcat( filename, ".grd" );
+  std::string filename_str = tn::legacy_long_to_a( z.index ) + ".grd";
+  array_move( filename_str.data(), filename, filename_str.size() );
+  filename[filename_str.size()] = '\0';
   ifstream in( filename );
   if ( !in ) {
     pri( "Error: cannot open the Surfer grid file", filename );

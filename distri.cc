@@ -21,6 +21,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 
 // C216 (2026-12-21): set the per-element deviation of one distributed
 // value, the pair (data_item_name, data_item_number), of element: the
@@ -154,9 +155,9 @@ void distribute( void )
       minmax[0] = -DBL_MAX; minmax[1] = DBL_MAX;
       use_minmax = db_get_if_exists( CONTROL_DISTRIBUTE_MINIMUM_MAXIMUM, icontrol, minmax, ldum );
 
-      strcpy( str, db_name( data_item_name ) );
-      group_data = ( str[0]=='g' && str[1]=='r' && str[2]=='o' && str[3]=='u' &&
-        str[4]=='p' );
+      std::string name_str = db_name( data_item_name );
+      group_data = ( name_str.size() >= 5 && name_str[0]=='g' && name_str[1]=='r' && name_str[2]=='o' && name_str[3]=='u' &&
+        name_str[4]=='p' );
 
       // collect the target entities
       db_max_index( ELEMENT, max_element, VERSION_NORMAL, GET );
@@ -326,9 +327,9 @@ void distribute( void )
         distribution_type = control_distribute[idistribute*3+0];
         data_item_name = control_distribute[idistribute*3+1];
         data_item_number = control_distribute[idistribute*3+2];
-        strcpy( str, db_name( data_item_name ) );
-        group_data = ( str[0]=='g' && str[1]=='r' && str[2]=='o' && str[3]=='u' &&
-          str[4]=='p' );
+        std::string name_str = db_name( data_item_name );
+        group_data = ( name_str.size() >= 5 && name_str[0]=='g' && name_str[1]=='r' && name_str[2]=='o' && name_str[3]=='u' &&
+          name_str[4]=='p' );
         if ( group_data )
           name = -ELEMENT;
         else

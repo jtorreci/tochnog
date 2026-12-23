@@ -126,7 +126,7 @@ static void test_capped_matches_snprintf()
 }
 
 // Tester round 1: pin the exact file-name and SQL statement patterns the
-// converted modules build, beyond the generic format table above.
+// converted modules rely on, beyond the generic format table above.
 static void test_module_patterns()
 {
   // print_node.cc (C174): <base>.<index as %04ld>, MCHAR-truncated.
@@ -271,6 +271,48 @@ static void test_input_filename()
   expect( std::string( "-quad9" ), "-quad9", "element type -quad9" );
 }
 
+// Wave 7 team B: pin the file names and program paths the remaining
+// modules now build with std::string (tn_run.cc, mesh_gid.cc, rotate3d.cc,
+// safety_slip.cc, force.cc, distri.cc, so_linear.cc).
+static void test_wave7_filename_patterns()
+{
+  // tn_run.cc: default data_file "tn.dat" and user-supplied "custom.dat"
+  char buf[MCHAR];
+  expect( tn::capped( std::string( "tn.dat" ), MCHAR ), "tn.dat",
+    "tn_run default data_file" );
+  expect( tn::capped( std::string( "custom.dat" ), MCHAR ), "custom.dat",
+    "tn_run user data_file" );
+
+  // mesh_gid.cc: <icontrol>.dat with legacy_long_to_a
+  std::snprintf( buf, MCHAR, "%s", tn::legacy_long_to_a( 5 ).c_str() );
+  std::string want_dat = tn::legacy_long_to_a( 5 ) + ".dat";
+  expect( tn::capped( want_dat, MCHAR ), want_dat,
+    "mesh_gid_batch filename" );
+
+  // rotate3d.cc: program path (argv0), main_file and mesh_file
+  // rotate3d_program: capped copy of argv0
+  expect( tn::capped( tn::format( "%s", "/usr/bin/tochnog" ),
+      sizeof(char[1024]) ), "tochnog",
+    "rotate3d_program argv0 capped" );
+  // main_file and mesh_file from data_file_base
+  expect( tn::capped( tn::format( "%s_rotate3d.dat", "model" ), MCHAR ),
+    "model_rotate3d.dat", "rotate3d main_file" );
+  expect( tn::capped( tn::format( "%s_rotate3d_mesh.dat", "model" ), MCHAR ),
+    "model_rotate3d_mesh.dat", "rotate3d mesh_file" );
+
+  // safety_slip.cc: <index>.grd
+  expect( tn::legacy_long_to_a( 3 ) + ".grd", "3.grd",
+    "safety_slip grd filename" );
+
+  // force.cc: <iforce>.force
+  expect( tn::legacy_long_to_a( 7 ) + ".force", "7.force",
+    "force_time_file filename" );
+
+  // distri.cc: group_data check uses db_name (no string building to test)
+  // so_linear.cc: PetscSolver cdum="none" -> const char* via c_str()
+  // (no observable string building, just pointer assignment)
+}
+
 static void expect_names( const std::vector<std::string> &got,
   const std::vector<std::string> &want, const std::string &what )
 {
@@ -404,6 +446,7 @@ int main()
   test_calcul_item_sequences();
   test_input_filename_boundaries();
   test_input_element_name_boundary();
+  test_wave7_filename_patterns();
   std::cout << "p5_strings_test: " << n_pass << " passed, " << n_fail
             << " failed" << std::endl;
   return n_fail ? 1 : 0;

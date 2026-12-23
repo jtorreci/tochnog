@@ -47,6 +47,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <dirent.h>
@@ -638,8 +639,10 @@ void mesh_gid_batch( long int icontrol )
   fclose( fp );
   tn::out().flush();
 
-  long_to_a( icontrol, filename );
-  strcat( filename, ".dat" );
+  std::string filename_str = tn::capped( tn::legacy_long_to_a( icontrol ) + ".dat",
+    sizeof(filename) );
+  array_move( filename_str.data(), filename, filename_str.size() );
+  filename[filename_str.size()] = '\0';
 
   if ( !mesh_gid_on_path() ) {
     tn::out() << "\nWarning: control_mesh_gid_batch " << icontrol << ": gid is not "
