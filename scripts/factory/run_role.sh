@@ -75,7 +75,7 @@ case "$wave-$TEAM-$ROLE" in
 esac
 
 objective="You are the $role of team $team (wave $wave) in the Tochnog C++ port factory. Working directory: $wt (branch port/$unit). \
-Read odd/factory/RULES.md first and follow it exactly, then AGENTS.md, ProjectDocs/MILESTONES_MIO.md Part 2, \
+Read odd/factory/RULES.md first and follow it exactly, then AGENTS.md, ProjectDocs/MODERNIZATION-MILESTONES.md Part 2, \
 odd/tasks/cpp-port-factory.md up to its Log, and odd/factory/$unit.md including its Log. This is round $round. \
 Do the $role work for the unit in odd/factory/$unit.md, taking into account what earlier log entries report. \
 PROTOCOL OVERRIDE (newer than RULES.md): never run scripts/factory/gate.sh yourself. The orchestrator runs the \

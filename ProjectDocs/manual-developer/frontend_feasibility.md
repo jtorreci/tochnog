@@ -75,7 +75,7 @@ An own application can use the same open libraries while making the Tochnog reco
 
 - **Project model:** typed Tochnog records and groups, with an escape hatch for raw keywords not yet represented by forms.
 - **Geometry/mesh adapter:** Gmsh for CAD kernels and mesh generation; explicit mapping from Gmsh physical groups to Tochnog groups.
-- **Solver adapter:** initially a subprocess that writes `.dat`, runs the selected binary with resource limits and captures stdout/stderr and the exit code. This follows the subprocess alternative in `ProjectDocs/MILESTONES_MIO.md` M14 and does not require the later in-process port.
+- **Solver adapter:** initially a subprocess that writes `.dat`, runs the selected binary with resource limits and captures stdout/stderr and the exit code. This follows the subprocess alternative in `ProjectDocs/MODERNIZATION-MILESTONES.md` M14 and does not require the later in-process port.
 - **Results adapter:** read VTK first through PyVista; add Gmsh/FRD only when a required field or element cannot be represented correctly. Use tabular output for plots rather than reconstructing time histories from screenshots or text.
 - **UI:** PySide6 model tree, property editor, VTK view and run panel. Keep generated input visible and diffable.
 - **Validation:** golden `.dat` generation tests, round-trip project tests and result-reader tests against existing suite outputs.

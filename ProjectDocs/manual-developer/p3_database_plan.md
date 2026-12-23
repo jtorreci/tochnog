@@ -2,7 +2,7 @@
 
 Status: **paper only; no implementation or verification run is claimed here**.
 The source audit was made at `d550ddda` on 2026-12-22. Line numbers below refer to that tree.
-This page plans M15/P3 in `ProjectDocs/MILESTONES_MIO.md`; it does not change the frozen C line, record enums, `.dbs`, or any output.
+This page plans M15/P3 in `ProjectDocs/MODERNIZATION-MILESTONES.md`; it does not change the frozen C line, record enums, `.dbs`, or any output.
 
 ## 1. Contract and audit method
 

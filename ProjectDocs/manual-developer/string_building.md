@@ -2,7 +2,7 @@
 
 Status: wave 3 team D (`port/w3-team-d`), the wave 4 P3.7 closeout, and
 wave 5 team C (`port/w5-team-c`), and wave 6 team C (`port/w6-team-c`), milestone M15/P5 of
-`ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output writers `print*.cc` (wave 3/4), the text built in `calcul.cc` and `input.cc` (wave 5), and the text built in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, and `database.cc` (wave 6).
+`ProjectDocs/MODERNIZATION-MILESTONES.md` Part 2. Scope: the output writers `print*.cc` (wave 3/4), the text built in `calcul.cc` and `input.cc` (wave 5), and the text built in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, and `database.cc` (wave 6).
 
 ## What changed and why
 

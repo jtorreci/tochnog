@@ -1,6 +1,6 @@
 # C++ port through a software factory (milestones M12-M20)
 
-Objective: freeze the C line and port Tochnog to modern procedural C++ (`ProjectDocs/MILESTONES_MIO.md` Part 2),
+Objective: freeze the C line and port Tochnog to modern procedural C++ (`ProjectDocs/MODERNIZATION-MILESTONES.md` Part 2),
 with parallel agent teams orchestrated from this session. Branches: frozen `c-line` (tag at the freeze),
 integration `port/integration`, one branch per team unit. Delivery: team branches merge into `port/integration`
 after their checks without owner approval; the final merge into master needs the owner and an exhaustive report.
