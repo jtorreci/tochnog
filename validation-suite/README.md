@@ -33,17 +33,23 @@ Negative tests (inputs that must be rejected with a clean diagnostic rather than
 | `NOT_EXPECTED_FILE: <file>` | Optional | Single filename token relative to `<dir>`. Deleted (`rm -f`) before running `tochnog`. After the run, `<dir>/<file>` **must not exist** (`[ ! -f "$dir/$no_file" ]`), or the check fails (`unexpected file '<file>' written`). |
 | `NOT_EXPECTED: <text>` | Optional | Checked against combined `stdout`/`stderr` with **fixed-string** matching (`grep -qF -- "$bad"`) before confirming `EXPECTED_ERROR`. If `<text>` appears anywhere in the output, the check fails (`unexpected output '<text>' found`) even if `rc=1` and `EXPECTED_ERROR` matched. Used to forbid cascading secondary diagnostics after an input error. |
 
-Example header comment in a negative test (`validation-suite/test-2026/extrude_error1.dat` pattern):
+Example header comment in a negative test (`validation-suite/test-2026/extrude_error1.dat`, marker lines quoted):
 
 ```
-( Verify clean error and GiD error-file naming on malformed extrusion input.
-  EXPECTED_FILE: my_test_error_flavia.res
-  NOT_EXPECTED_FILE: my_test.flavia.msh
-  EXPECTED_ERROR: Error: control_mesh_extrude_element_group_new needs the old groups
-  NOT_EXPECTED: Error detected for data item )
+ EXPECTED_FILE: extrude_error1_error_flavia.res
+ NOT_EXPECTED_FILE: extrude_error1.flavia.msh
+ EXPECTED_ERROR: Error: control_mesh_extrude_element_group_new needs the old groups )
 ```
 
-Note: six older section-force validation tests in `test-2014` (`msf_errors_*`) use a dedicated `msf_error_ok <test> "<regex>"` helper in `scripts/build_safe.sh` that matches `rc=1` and a regular expression passed in the script rather than comment markers in the `.dat` file.
+A second negative test shows the `NOT_EXPECTED` marker (`validation-suite/test-2026/elasti_poisson_illegal1.dat`, marker lines quoted):
+
+```
+ EXPECTED_FILE: elasti_poisson_illegal1_error_flavia.msh
+ EXPECTED_ERROR: Error, illegal poisson ratio detected.
+ NOT_EXPECTED: Error detected for data item)
+```
+
+Note: eight older section-force validation tests in `test-2014` (`msf_errors_*`, all of them outside the loop) use a dedicated `msf_error_ok <test> "<regex>"` helper in `scripts/build_safe.sh` that matches `rc=1` and a regular expression passed in the script. That helper ignores the `EXPECTED_ERROR` comment marker those `.dat` files carry, so the regex of the script is the criterion. `msf_errors_2dwarn` is the ninth `msf_errors_*` input and runs in the loop: it warns and exits `0`, so it is not an expected error.
 
 ## Registering a new test
 

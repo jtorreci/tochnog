@@ -81,7 +81,7 @@ Snapshot verified on 23 December 2026 on the procedural C++17 main line (`port/i
   UT_LIBS="-Wl,--start-group -lsuperlu -l:liblapack.so.3 -l:libblas.so.3 -Wl,--end-group -l:libsqlite3.so.0 -lm -lpthread" \
     bash scripts/unit_tests.sh
   ```
-- **Expected output:** Each of the 22 `tests/unit/*.cc` sources compiles against the built object files (excluding `tn.o`), runs under a 4 GB virtual-memory limit (`TN_MEMLIMIT_KB=4000000` by default) and a 120 s timeout, prints its `<name>_test: ... PASS` summary line, and `scripts/unit_tests.sh` exits `0`.
+- **Expected output:** Each of the 22 `tests/unit/*.cc` sources compiles against the built object files (excluding `tn.o`), runs under a 4 GB virtual-memory limit (`TN_MEMLIMIT_KB=4000000` by default) and a 120 s timeout, prints its `<name>_test: <N> passed, <M> failed` summary line, and `scripts/unit_tests.sh` exits `0`.
 - **External reproducibility:** Fully reproducible from a public clone after any compile pass.
 
 ### 4. Static database-buffer audit (`scripts/audit_db_buffers.py`)
@@ -136,7 +136,7 @@ Snapshot verified on 23 December 2026 on the procedural C++17 main line (`port/i
 
 - **What it proves:** Direct black-box behavioural equivalence between Tochnog GNU and the proprietary Tochnog Professional reference binary (`02-08-2026`). During convergence, every new keyword, constitutive branch, and defect fix was measured against Professional runs or manual examples, and recorded in [SEGUIMIENTO-CONVERGENCIA.md](SEGUIMIENTO-CONVERGENCIA.md) and [DIVERGENCES-PROFESSIONAL.md](DIVERGENCES-PROFESSIONAL.md). Two committed harnesses automate multi-model comparisons:
   - `scripts/compare_professional.sh`: runs the section-force validation models (`gforce7`, `gforce7q4`, `gforce7_ref`, `gforce7q4_ref`, `gffq4`, `gforce10`, `gforce13`) on both binaries, extracts `node_dof_calcul` from both `.dbs` dumps, and prints GNU/Professional ratios against analytic beam and shell statics.
-  - `scripts/audit_all_variables.sh` + `scripts/audit_all_variables.py`: translates GNU-dialect inputs to Professional syntax where needed, runs corpora on both binaries, and compares *every* state variable in the final `.dbs` dump (not only the single variable checked by `target_item`); findings were triaged into clusters `K01`..`K24` in [AUDIT-ALL-VARIABLES-2026.md](AUDIT-ALL-VARIABLES-2026.md).
+  - `scripts/audit_all_variables.sh` + `scripts/audit_all_variables.py`: translates GNU-dialect inputs to Professional syntax where needed, runs corpora on both binaries, and compares *every* state variable in the final `.dbs` dump (not only the single variable checked by `target_item`); findings were triaged into clusters `K01`..`K24`, plus the unclassified `K99`, in [AUDIT-ALL-VARIABLES-2026.md](AUDIT-ALL-VARIABLES-2026.md).
 - **How to run it:**
   ```bash
   TOCHNOG_PROF_BIN=/path/to/tochnog_professional \
@@ -201,7 +201,7 @@ Verification is extensive, but an auditor should note what is **not** covered:
   - **Class D:** Professional-suspect case where Tochnog Professional `02-08-2026` contradicts its own manual or the closed-form analytic answer, and GNU follows the manual or analytic solution (127 rows).
 - **`C<n>` IDs (`C1`..`C227`):** Convergence, bug-fix, and pre-port modernization items tracked in [BACKLOG-OPEN-ISSUES.md](BACKLOG-OPEN-ISSUES.md).
 - **`B<n>` IDs (`B1`..`B16`):** Triage entries for failing or stale-target inputs in the external SourceForge 2014 (`sfnet`) corpus in [BACKLOG-OPEN-ISSUES.md](BACKLOG-OPEN-ISSUES.md).
-- **`K<nn>` IDs (`K01`..`K24`):** Multi-test root-cause clusters from the full-state `.dbs` comparison in [AUDIT-ALL-VARIABLES-2026.md](AUDIT-ALL-VARIABLES-2026.md).
+- **`K<nn>` IDs (`K01`..`K24`, plus the unclassified `K99`):** Multi-test root-cause clusters from the full-state `.dbs` comparison in [AUDIT-ALL-VARIABLES-2026.md](AUDIT-ALL-VARIABLES-2026.md).
 - **Runs versus checks:** In `scripts/build_safe.sh`, *runs* (`226/226 OK`) are the baseline `validation-suite/test-2014/*.dat` executions listed in `scripts/build_safe_tests.txt` (each required to exit `0` with all internal `target_value` tolerances met). *Checks* (`1996 OK / 0 FALLO / 0 SKIP`) are the assertions accumulated via `check_ok`, `check_fail`, and `check_skip` — inspecting output files produced by the 226 loop runs and executing standalone positive (`run_ok`) and negative (`expected_error_ok`, `msf_error_ok`) tests across `test-2014` and `test-2026`.
 - **`PASS` / `RUNFAIL` / `PARSE`:** Corpus run classifications. `PASS`: `rc=0` with every `target_value` satisfied in `exit_tn()` (`miscel.cc`), or `rc=1` with the required marker text on an `EXPECTED_ERROR` input. `RUNFAIL`: input parses, but misses a target, aborts, diverges, or times out. `PARSE`: rejected during input parsing.
 - **`RED` / `GREEN`:** Regression-test discipline: a new test must first fail (`RED`) on the unfixed baseline binary for the expected reason and then pass (`GREEN`) with the fix applied.
