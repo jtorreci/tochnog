@@ -225,3 +225,8 @@ odd/factory/w6-team-b.md
   `w6-team-b-f2`, which runs the matrix in the unit tests, is the independent check of that fix.
   Note e123ebb6: the tester reordered existing Log entries into chronological order. It lost no content (7 lines
   moved).
+- orchestrator 2026-12-23 12:13: the full gate `w6-team-b-f2` (3c3ff0dc) passed, with `p3_second_run_test` among the
+  unit tests. Build clean; suite 1996 OK; 226/226 runs; audit rc=0; output identical on 2181 inputs; the two rotate3d
+  paths are reported as accepted. Team B is done; it merges into `port/integration`. Rounds: coder 1 (MiniMax M3);
+  tester 1 (DeepSeek v4 pro), which found and fixed the harness's run-dependent bytes; full gates 2 (f1 FAIL on that
+  harness defect, f2 PASS).
