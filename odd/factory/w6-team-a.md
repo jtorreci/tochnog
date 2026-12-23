@@ -167,3 +167,11 @@ odd/factory/w6-team-a.md
     (`pri()` and the CPU-time line) before `run_main` returns; my `console` case pins that behaviour and the page
     could say it for the M19 host.
   STATUS: done
+- orchestrator 2026-12-23 10:50: tester round 1 (MiniMax M3, bf5c8a59) PASS on WA1-WA4 and WA6. WA5 is pending only the
+  full gate rerun. All three findings go to coder round 2 (Kimi), and the full gate runs once on the result:
+  - F1: release the calling thread's shared data lock at the boundary, so that no context is destroyed with a locked
+    `std::mutex`. Add a forked case in `tests/unit/p3_lifecycle_test.cc` that raises a fatal while the lock is held.
+  - F2: the orchestrator widens this unit's allowed surfaces to `ProjectDocs/manual-developer/error_path.md` and
+    `ProjectDocs/manual-developer/error_exit_output.md`. Make them describe the new routes.
+  - F3: state in `embedded_lifecycle.md` that a run's console bytes are flushed before `run_main` returns.
+  Keep the tester's ten cases unchanged except where F1 adds one.
