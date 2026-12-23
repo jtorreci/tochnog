@@ -71,3 +71,100 @@ odd/factory/w6-team-b.md
 - WB4: page, README index and the `p3_characterization.md` pointer present.
 
 ## Log
+
+- coder 2026-12-23 07:49 commit 65b1f034: the harness of the matrix,
+  `tests/unit/p3_second_run_support.h` (471 lines) and the new input
+  `validation-suite/test-2026/second-run/unknown_keyword1.dat` (the unknown
+  input of case 3: the parser stops with "Error in data part." and the
+  status is 1, measured with the binary of the `integration-w5` gate: rc=1,
+  "I don't know what to do with : no_such_keyword_here").
+  The harness runs every sequence of runs in one forked child, each run in
+  its own directory under a fresh `mkdtemp` root and with the same input
+  basename, captures the console output in `stdout.txt` / `stderr.txt`
+  inside the run directory, compares the exit status, the console output,
+  the error output and every generated file byte for byte (a mismatch names
+  the file and the offset of the first differing byte) and counts the
+  threads of the child before and after every call (the "no live worker"
+  evidence of case 4). A run that ends the process instead of returning a
+  status is detected (the child dies, the jobs after it stay empty) and
+  reported as a failure. `tn::run_main` is declared with the GNU `weak`
+  attribute, so the test links in a build without `tn_run.cc` and then
+  prints `SKIP: tn::run_main is not in this build; the embedded entry of
+  wave 6 team A is not merged` and ends with zero checks: the unit test
+  stage of the gate does not break before the merge of team A.
+- coder 2026-12-23 07:49 commit f8c7d22d: the matrix itself,
+  `tests/unit/p3_second_run_test.cc` (462 lines): the six cases of plan
+  section 5 through `tn::run_main` and nothing else (`initialize()`,
+  `top()` and `exit_tn()` are never called). Case 1: the same input twice
+  in one process against the same input in a fresh process
+  (`p3_output_sequence1.dat`). Case 2: A/B/A with B
+  (`control_post_element_force1.dat`, another material law and a post
+  force); the test checks that B really differs from A, so the case is not
+  vacuous. Case 3: a failure followed by the same valid input, with three
+  failure kinds: the unknown input of the commit above, a `db_error`
+  (`change_dataitem_short_record_error1.dat`, "Error detected for data
+  item : change_dataitem") and a fatal error in a worker
+  (`bounda_baseline_correction_error1.dat`, "Error: bounda_baseline_correction
+  needs at least 3 time steps", raised inside the parallel element loop of
+  `elem.cc`, so with more than one processor it is raised in a worker
+  thread); the failure must keep its status and its diagnostics and the
+  valid run after it must equal the reference valid run. Case 4: the cases
+  1-3 with `options_processors 1` and with `options_processors 4` (the
+  input text is rewritten by `p3s::with_processors`; a line with the
+  processors keyword is replaced, an input without one gets the keyword
+  after its `end_initia` line, the comment block is left alone) and the
+  thread count before and after every call. Case 5: two fresh contexts
+  against each other, and as a component check (not a run reset) a cleared
+  and re-initialized `tn::Database` against a fresh one for the dense
+  records `ELEMENT` and `NODE` and the long records `BOUNDA_TIME` and
+  `ELEMENT_DISTRIBUTE`, the same component boundary as
+  `tests/unit/db_api_test.cc`. Case 6: nine items, each with the suite
+  input that covers it: the sequential database, VTK, Gmsh and Tecplot
+  prints (`p3_output_sequence1.dat`), the history smoothing
+  (`control_print_history_names1.dat`), the GiD error files
+  (`elasti_poisson_illegal1.dat`), the solver fallback announcements
+  (`pardiso_bicg_fallback1.dat` with `TN_PARDISO_SUPERLU_MB=16`), the
+  plastic warnings (`materi_plasti_maximum_iterations_default1.dat`), the
+  post-force previous velocity (`control_post_element_force1.dat`), the
+  map cache (`control_mesh_map1.dat`), the MPC cache (`geometry_mpc1.dat`)
+  and the negative-seed random generator (`cdist_two_records1.dat`).
+  The inputs are read from `validation-suite/` when the test runs; the test
+  never reads the Git history or a fixed commit.
+- coder 2026-12-23 07:49 commit 3276d9e4: the page
+  `ProjectDocs/manual-developer/second_run_matrix.md` (the harness, the
+  six cases with the input of every item of case 6, how to read a failure,
+  how to add a case, the hardcoded parameters), the README index entry and
+  the pointer of the paragraph "What P3.1 must provide for a second run in
+  the same process" of `p3_characterization.md`.
+- coder 2026-12-23 07:49: evidence and what the tester should look at.
+  Checks I ran myself (the team file allows the syntax check; the objects of
+  a gate are only allowed after the orchestrator names a report in this Log,
+  and none is named yet): `g++ -std=gnu++17 -Wall -Wextra -fsyntax-only
+  -iquote . tests/unit/p3_second_run_test.cc` passes with no warning. The
+  harness was validated end to end in the scratch directory
+  (`~/dev/tochnog-factory/scratch/w6-team-b/harness`) with a stub of
+  `tn::run_main` and of the database symbols: 181 checks pass and 0 fail;
+  with a deliberately contaminated stub (a counter in the output file) the
+  matrix reports 25 precise `FAIL` lines, each naming the case, the file
+  and the offset of the first differing byte. The stub run is not a run of
+  the matrix against Tochnog: the test has NOT been executed against a
+  build with `tn::run_main`, because team A's unit is not merged. The
+  timings of the inputs, measured with the binary of the `integration-w5`
+  gate (one job, `ulimit -v 4000000`): the matrix is 86 runs; the forced
+  SuperLU failure takes 0.9 s and the plastic warning input 1.25 s, the
+  other inputs 10-30 ms, so the whole matrix is about 15 s, well inside
+  the 120 s of `scripts/unit_tests.sh` and the 5 minutes of the unit.
+  What the tester should look at: that every item of case 6 is covered by
+  the input the page cites, that the three failure kinds of case 3 fail in
+  the phase the page says (input phase, data error, worker of the element
+  loop), that the report of a mismatch names the case, the run, the file
+  and the offset, and that the `FAIL` lines of a build without team A's
+  merge are the expected ones (the failure ends the process instead of
+  returning its status) and are routed to team A as findings. Note for the
+  orchestrator: `validation-suite/test-2026/second-run/` is a new
+  subdirectory of the suite and the `.gitignore` of the repository only
+  un-ignores the inputs of the first level of `test-2026`, so the new
+  input was added with `git add -f`; it is tracked and the gate sees it.
+  Risk: none (tests, inputs and documentation only; no production code, no
+  contract, no data).
+  STATUS: done
