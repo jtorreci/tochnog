@@ -9,7 +9,8 @@
 # flock: only one clean build and at most 4 tochnog jobs run at a time.
 #
 #   quick: clean build without the suite or unit tests, plus the buffer audit.
-#   full:  clean build with the suite and unit tests, the buffer audit, and the
+#   full:  clean build with the unit tests (reported as their own "unit tests"
+#          step) and the suite, the buffer audit, and the
 #          byte-identical comparison of the suite and corpus outputs against the
 #          frozen C line (the oracle in $TN_FACTORY_DIR/oracle).
 #
@@ -77,6 +78,18 @@ fi
 rc=$?
 echo "build   rc=$rc (log $work/build.log)" >> "$report"
 tail -15 "$work/build.log" | sed 's/^/  | /' >> "$report"
+# build_safe.sh runs the unit tests (tests/unit) right after the compile and
+# before the suite; report them as their own step so a test failure is not
+# read as a compile failure.
+if [[ $mode == full ]]; then
+  {
+    n_unit=$(grep -cE '^[a-z_0-9]+_test: ' "$work/build.log")
+    n_bad=$(grep -cE '^!! unit test [a-z_0-9]+ (failed|does not build)' "$work/build.log")
+    echo "unit    $n_unit programs ran, $n_bad failed or did not build"
+    grep -E '^!! unit test|^FAIL' "$work/build.log" | head -20 | sed 's/^/  | /'
+  } >> "$report"
+  grep -qE '^!! unit test' "$work/build.log" && fail "unit tests"
+fi
 [[ $rc -eq 0 && -x build/tochnog ]] || fail "build"
 
 python3 scripts/audit_db_buffers.py > "$work/audit.log" 2>&1 9>&-
