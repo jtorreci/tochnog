@@ -90,3 +90,16 @@ odd/factory/w9-team-d.md
   command-index entries generated; the scratch fixture passed HTML/PDF/Info conversion with an SVG/PDF figure. The
   remaining build, styling, documentation and verification work continues in the next slices.
   STATUS: done
+
+- coder 2026-12-23 23:44 commit 5ce37f1f: Completed the D4 coder unit. The second slice adds the three FDL top
+  files, project GNU-style CSS, build script, generated-output ignores and verification-node fix; the closing commit
+  adds `ProjectDocs/manual-developer/texinfo_manuals.md` and this log. Evidence actually run: the full
+  `bash scripts/docs/build_manuals.sh` exited 0 and all nine HTML/PDF/Info deliverables are non-empty; the scratch
+  fixture passed structure, escaping, tables, lists, links, command index and SVG/PDF figure checks; generated
+  bodies contain 531/531 user and 546/546 developer page nodes with 531 command-index entries; a local HTML parser
+  resolved 24,905 href/src targets, including cross-manual compatibility links; the developer page passed
+  `check_pages.py --strict` with 0 errors; shell syntax, diff hygiene, allowed surfaces and the absence of tracked
+  build output passed. Conversion diagnoses pre-existing duplicate README entries and broken links, plus external
+  documents without generated nodes; missing optional verification sources become placeholders as specified. No
+  factory gate was run: the orchestrator owns `gate.sh` and `docs_gate.sh`.
+  STATUS: done
