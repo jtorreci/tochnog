@@ -278,7 +278,7 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   - C: 2 coder rounds (Nemotron 3 Ultra) and 2 tester rounds (Kimi). The tester found `%d` with `long` arguments (UB)
     and a missing names test. Full gate f1 PASS.
   Tokens and nominal USD per model:
-  - Kimi: 28.8M, 7.62 (quota plan);
+  - Kimi: 25.4M, 7.62 (quota plan);
   - MiniMax M3: 47.8M, 3.39 (coding plan);
   - DeepSeek: 10.3M, 0.91, the only real spend;
   - Nemotron: 32.4M, 0 (free);
