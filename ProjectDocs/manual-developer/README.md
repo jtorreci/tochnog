@@ -798,6 +798,7 @@ page lists its own in "Differences with the Professional version".
 - [source_layout](source_layout.md) — vendored SuperLU headers under `third_party/superlu/`, the `tn_time.h` rename, and the `tochnog.h` numeric constants converted to `constexpr` (P1).
 - [output_sink](output_sink.md) — `tn_output.h`/`tn_output.cc` console sink: `pri()`, every `cout` and the C `printf` sites write through `tn::out()` / `tn_out_printf`, redirectable by an embedding host; file output stays direct (P6).
 - [run_context](run_context.md) — P3.1 run context, serialized entry and worker propagation; P3.5 per-run pool lifetime; P3.8 ordered teardown.
+- [narrow_parameters](narrow_parameters.md) — P3.9 review of context access in `polynom.cc`, `group.cc`, and `miscel.cc`; five per-element leaf routines with explicit `InitState`/`SolverState` parameters and the bounded P5 `set_swit` conversion.
 - [embedded_lifecycle](embedded_lifecycle.md) — P3.8 `tn::run_main`, former direct-exit routes, one-shot error handlers, fresh-context 2D-to-3D continuation, worker/context/scope teardown and the sequential M19 contract.
 - [worker_state](worker_state.md) — P3.5 context-owned worker pool, generation-invalidated TLS caches, plastic reconstruction, C hypoplasticity bridge and thread-local classification.
 - [serial_state](serial_state.md) — P3.4 serial control flags, run-owned RNG sequence and serial assembly scratch moved into `tn::SerialState`; vector workspaces, RNG stream and the deferred extern consumers (P3.4).

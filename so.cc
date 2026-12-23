@@ -128,7 +128,7 @@ template <class F> static void solve_retry_visit( long int max_element,
       element_matrix_values =
         db_dbl( ELEMENT_MATRIX_VALUES, element, VERSION_NORMAL );
     }
-    get_element_matrix_unknowns( element, element_matrix_unknowns );
+    get_element_matrix_unknowns( ini, element, element_matrix_unknowns );
     long int mpc_tie_on = mpc_tie_elimination_active();
     for ( imat=0; imat<length; imat++ ) {
       iglobal = element_matrix_unknowns[imat*2+0];
@@ -873,7 +873,7 @@ void solve( long int task )
           std::vector<long int> unknowns_dp_own(
             std::max( 2*matrix_len_dp, 1L ) );
           long int *unknowns_dp = unknowns_dp_own.data();
-          get_element_matrix_unknowns( elem_dp, unknowns_dp );
+          get_element_matrix_unknowns( ini, elem_dp, unknowns_dp );
           db_put( ELEMENT_MATRIX_VALUES, elem_dp,
             db_dbl( GROUP_MATRIX_VALUES, element_group_dp, VERSION_NORMAL ),
             matrix_len_dp );
@@ -1231,7 +1231,7 @@ void solve( long int task )
                   db_dbl( ELEMENT_MATRIX_SECOND_VALUES, element, VERSION_NORMAL );
               }
             }
-            get_element_matrix_unknowns( element, element_matrix_unknowns );
+            get_element_matrix_unknowns( ini, element, element_matrix_unknowns );
             // energy-consistent slave elimination (DIAG §16): hoisted per
             // element so the (inactive) path costs one local test/entry
             long int mpc_tie_on =

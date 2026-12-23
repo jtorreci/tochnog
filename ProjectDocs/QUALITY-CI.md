@@ -14,45 +14,71 @@ adds compilation and link flags via `TN_EXTRA_FLAGS`:
 | `make asan`  | `-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1` (ASan+UBSan together, PLAN.md decision) | `build/tochnog-asan` |
 | `make ubsan` | `-fsanitize=undefined -fno-omit-frame-pointer -g -O1`              | `build/tochnog-ubsan`  |
 
-All three recompile EVERYTHING from scratch (clean build) and leave the tree WITHOUT
-`*.o`: after a `make audit/asan/ubsan`, to return to the default build
-run `./scripts/build_safe.sh --clean` (only clean builds are
-reliable in this tree, see AGENTS.md). The default binary
-`build/tochnog` is never overwritten: the quality targets write to
-`build/tochnog-<modo>`.
+All three recompile EVERYTHING from scratch (`--clean` deletes `*.o` before
+compiling) and leave their newly compiled `*.o` files in the repository root:
+after a `make audit/asan/ubsan`, to return to the default build run
+`./scripts/build_safe.sh --clean` (only clean builds are reliable in this tree,
+see AGENTS.md). `makefile` also provides `make minimal` (`build/tochnog-minimal`)
+and `make full` (`build/tochnog-full`) via `scripts/build_variants.sh`, which
+does remove `./*.o` afterwards. The default binary `build/tochnog` is never
+overwritten: the quality targets write to `build/tochnog-<modo>`.
 
-The code is legacy (C-style C++, `.cc`): `-Wextra -Wpedantic` produce
+The frozen C line (`c-line`, tag `c-freeze-2026-12-22`) is legacy C-style C++
+(`.cc`), and the C++ main line ports it to modern procedural C++17
+(`g++ -std=gnu++17` for `.cc`, `gcc` for `.c`): `-Wextra -Wpedantic` still produce
 MANY expected warnings. They are not fixed in the target: the objective is
 for the build to COMPILE and for the warnings to remain visible. The canonical
-makefile already compiles with `-Wall` (the `build_safe.sh` base); `audit` adds
+build (`scripts/build_safe.sh`) already compiles with `-Wall`; `audit` adds
 `-Wextra` and `-Wpedantic` on top of that base.
 
 ### Verification
 
 ```bash
-# 1) Quality build + internal suite (226 runs, scripts/build_safe_tests.txt):
+# 1) Quality build + unit tests + internal suite (226 loop runs, scripts/build_safe_tests.txt):
 make audit        # warning summary at the end; log in /tmp/tn_build_safe.log
-make asan         # rc=0 when the suite passes; TODAY rc=1 expected: hypo1-4
-                  # abort due to the hypo.c OOB (see "Known finding")
+# For ASan+UBSan, call scripts/build_safe.sh directly with the full AGENTS.md ASAN_OPTIONS
+# (`make asan` at makefile:261-266 hardcodes ASAN_OPTIONS=detect_leaks=0, overwriting any
+# caller ASAN_OPTIONS and omitting hard_rss_limit_mb=4000 and allocator_may_return_null=1):
+TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1" \
+TN_BIN=tochnog-asan \
+TN_MEMLIMIT_KB=unlimited \
+ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
+  ./scripts/build_safe.sh --clean
 make ubsan
 # Complete warnings:
 grep -iE "warning:" /tmp/tn_build_safe.log
 
-# 2) Committed smoke (also what CI runs):
-.github/ci/run_smoke.sh build/tochnog-audit
-.github/ci/run_smoke.sh build/tochnog-asan     # with ASAN_OPTIONS/UBSAN_OPTIONS
-.github/ci/run_smoke.sh build/tochnog-ubsan
+# 2) Committed smoke (also what CI runs; locally, cap virtual memory at 4 GB with
+#    ulimit -v 4000000, or hard_rss_limit_mb=4000 for ASan, per AGENTS.md):
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog-audit )
+ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog-asan
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog-ubsan )
 
 # 3) Non-regression (default build intact):
-./scripts/build_safe.sh --clean                # runs 226/226; rc=0 when there is no FALLO
-TN_CHECK_ONLY=1 ./scripts/build_safe.sh        # without rebuild, with build/tochnog
+./scripts/build_safe.sh --clean                # unit tests + 226/226 runs; rc=0 when there is no FALLO
+TN_CHECK_ONLY=1 ./scripts/build_safe.sh        # suite only without rebuild, with build/tochnog
 ```
 
-All three targets run the complete internal suite (single list in
-`scripts/build_safe_tests.txt`, 226 runs since `365ec1e`; the reduced
-16-test mode and its switch through `msf_beam2d.dat` were removed) with their
-binary. Details: `manual-developer/build_safe_suite.md`. `make asan`
-passes `TN_MEMLIMIT_KB=unlimited` and `ASAN_OPTIONS=detect_leaks=0` to the tests.
+All three targets run the C++ unit tests (`scripts/unit_tests.sh`, unless
+`TN_SKIP_UNIT=1`) and the complete internal suite (`scripts/build_safe_tests.txt`,
+226 loop runs in `validation-suite/test-2014` plus checks across `test-2014`
+and `test-2026`; the reduced 16-test mode and its switch through `msf_beam2d.dat`
+were removed in `365ec1e`) with their binary. Details:
+`manual-developer/build_safe_suite.md`. `make asan` (`makefile:261-266`) sets
+`TN_MEMLIMIT_KB=unlimited` and hardcodes `ASAN_OPTIONS=detect_leaks=0` in its
+recipe, overwriting any `ASAN_OPTIONS` in the caller's environment and omitting
+`hard_rss_limit_mb=4000` and `allocator_may_return_null=1`. Because the unit
+tests and suite include `TN_PARDISO_SUPERLU_MB` memory-budget checks where a
+failed `malloc` must return `NULL` instead of triggering an ASan abort
+(`AGENTS.md`), use the direct `./scripts/build_safe.sh --clean` invocation
+shown above rather than `make asan` whenever unit tests or the suite run.
 
 ## Known finding (ASan): read OOB in the hypo path — FIXED (2026-09-06)
 
@@ -92,13 +118,18 @@ the sanitized builds; it also COULD be triggered with other flags/layouts).
 Fix details and hypo re-measurement against the Professional:
 ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (2026-09-06 record).
 
-## Build flags (F4 T13, 2026-10-11)
+## Build flags (F4 T13, 2026-10-11; C209 T1, 2026-12-20)
 
-- Canonical build (`scripts/build_safe.sh`): `-c -O2 -Wall -D_REENTRANT`
-  + includes + `TN_EXTRA_FLAGS` (added at the end: an `-O1`/`-O0` in
-  `TN_EXTRA_FLAGS` wins). Until F4 T13 it was `-O1` with no recorded reason
-  (BACKLOG C49); `-O2` first required fixing the one-element buffer
-  overflows that the `-O1` layout tolerated.
+- Canonical build (`scripts/build_safe.sh`, both lines): `COMPILER_C=gcc`,
+  `COMPILER_CPP="g++ -std=gnu++17"`, `-c -O2 -Wall -D_REENTRANT` + includes +
+  `TN_EXTRA_FLAGS` (added at the end: an `-O1`/`-O0` in `TN_EXTRA_FLAGS` wins).
+  On the C++ main line, `-I<repo>/third_party/superlu` is included for the
+  moved vendored SuperLU headers (`makefile` `ALL_INCLUDE` and
+  `scripts/build_safe.sh`); on the frozen C line (`c-line`, tag
+  `c-freeze-2026-12-22`), those headers sit in the repository root. Until F4 T13
+  the optimization level was `-O1` with no recorded reason (BACKLOG C49); `-O2`
+  first required fixing the one-element buffer overflows that the `-O1` layout
+  tolerated.
 - Sanitizer targets (`make asan` / `make ubsan`, CI sanitize job):
   continue adding `-O1` (readable traces, the validated level).
 - Change verification: corpus A/B `-O1` vs `-O2` on omen with all
@@ -114,15 +145,24 @@ ProjectDocs/SEGUIMIENTO-CONVERGENCIA.md (2026-09-06 record).
 
 With the defaults the script is byte-identical to the canonical build:
 
+- `TN_SOLVERS` — optional linear solvers compiled in (`auto` default: every
+  installed optional solver except proprietary `mkl_pardiso`; `minimal`: Bi-CG +
+  LAPACK band LU only; or a comma list of `superlu`, `suitesparse`, `amgcl`,
+  `mkl_pardiso`; see `manual-developer/solver_build_selection.md`).
 - `TN_EXTRA_FLAGS` — extra flags added to EVERY gcc/g++ compilation and to the
   final link (sanitizers need their flags at link time).
 - `TN_BIN` — binary name under `build/` (default `tochnog`); the
   internal suite runs against `build/$TN_BIN`.
-- `TN_MEMLIMIT_KB` — virtual-memory cap per process (default
-  `4000000`). Sanitized binaries need `unlimited` (see
-  Gotchas).
-- `TN_SKIP_SUITE=1` — compiles + f2c check and skips the internal suite (used by
-  CI: the suite is not versioned).
+- `TN_MEMLIMIT_KB` — virtual-memory cap per process in KiB (default
+  `4000000`). Sanitized binaries need `unlimited` (see Gotchas).
+- `TN_SKIP_UNIT=1` — skips the C++ unit tests (`tests/unit/*.cc` via
+  `scripts/unit_tests.sh`) right after linking.
+- `TN_SKIP_SUITE=1` — compiles, runs C++ unit tests (unless `TN_SKIP_UNIT=1`),
+  runs the `f2c` symbol check and skips the internal `.dat` suite (used by CI
+  and `scripts/factory/gate.sh <label> quick`).
+- `TN_CHECK_ONLY=1` — skips compilation, unit tests and the `f2c` check, and
+  runs the internal `.dat` suite on the existing `build/$TN_BIN` (fails if
+  missing).
 
 ## Third-party dependencies and sanitizers (documented decision)
 
@@ -147,24 +187,35 @@ workflow_dispatch.
 
 - **Job `build-test`** (ubuntu-22.04): installs dependencies via apt
   (`libsuperlu-dev liblapack-dev libblas-dev libsqlite3-dev libgfortran5`),
-  compiles with `TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean` and runs the
-  committed smoke `.github/ci/run_smoke.sh build/tochnog`.
-- **Job `sanitize`** (optional): compiles with the `make asan` flags
-  (same values) and runs the smoke under ASan/UBSan with
-  `ASAN_OPTIONS=detect_leaks=0` and `UBSAN_OPTIONS=halt_on_error=1` (any
-  reported UB fails the job). It is activated on push to `master`, manual
-  dispatch or a PR labeled `sanitize` (the sanitized build is expensive; it does not run
-  on every branch push).
-- The jobs do NOT run the large corpus (~363 tests): too slow. CI
-  runs only the smoke (our suite is not versioned — see below).
+  compiles and runs the C++ unit tests with
+  `TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean`, and runs the
+  committed smoke `.github/ci/run_smoke.sh build/tochnog` (inside CI's
+  ephemeral container; local invocations must wrap `run_smoke.sh` in
+  `ulimit -v 4000000` per `AGENTS.md`).
+- **Job `sanitize`** (optional): compiles and runs unit tests with the `make asan`
+  flags (`TN_SKIP_SUITE=1 TN_BIN=tochnog-asan TN_MEMLIMIT_KB=unlimited
+  TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1"`)
+  and runs the smoke under ASan/UBSan with `ASAN_OPTIONS=detect_leaks=0` and
+  `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1` (any reported UB fails the
+  job). It is activated on push to `master`, manual dispatch or a PR labeled
+  `sanitize` (the sanitized build is expensive; it does not run on every branch
+  push). Note: `.github/workflows/ci.yml` currently omits `ASAN_OPTIONS` on its
+  build+unit-test step; locally — and whenever unit tests exercising
+  `TN_PARDISO_SUPERLU_MB` run under ASan — pass
+  `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1`
+  (`AGENTS.md`).
+- The jobs do NOT run the full internal `.dat` suite or the external corpora:
+  too slow for CI, and optional solvers under `external-downloads/` are not
+  checked out (see below).
 
-### Why CI runs a "smoke" and not our suite
+### Why CI runs unit tests + "smoke" instead of the full `.dat` suite
 
-`external-downloads/` is NOT versioned and of `validation-suite/` only the
-`.dat` files from `test-2014` and `test-2026` are versioned (since `2b6938c` and
-`b147ee4`; outputs remain ignored), so a clean CI checkout
-has neither sfnet nor the local SuperLU. Our suite (226 runs) is run
-locally with `./scripts/build_safe.sh`; CI runs the committed
+`external-downloads/` is NOT versioned, while in `validation-suite/` only the
+`.dat` inputs from `test-2014` and `test-2026` are versioned (since `2b6938c` and
+`b147ee4`; outputs remain ignored), so a clean CI checkout has neither the sfnet
+corpus nor the local SuiteSparse/AMGCL builds under `external-downloads/`. The
+full `.dat` suite (226 loop runs plus ~1996 checks) is run locally with
+`./scripts/build_safe.sh --clean`; CI runs the C++ unit tests plus the committed
 `.github/ci/smoke/` subset (2 elastic quad4 inputs: 1 and 4 elements)
 that exercises the core pipeline: parse → mesh → elastic materi → bounda →
 solve → database dump. The `.github/ci/run_smoke.sh` runner
@@ -176,25 +227,50 @@ dofs + `end_data`.
 (`external-downloads/superlu-6.0.1`); Ubuntu 24.04's SuperLU is another
 major and has not been verified against this code.
 
+## Factory gate (C++ main line, `scripts/factory/gate.sh`)
+
+On the C++ main line (absent on the frozen `c-line`), `scripts/factory/gate.sh
+<label> [quick|full]` runs clean, serialized verification of the committed
+`HEAD` (`git archive`) under `$HOME/dev/tochnog-factory/build.lock`:
+
+- `quick`: `TN_SKIP_SUITE=1 TN_SKIP_UNIT=1 scripts/build_safe.sh --clean` plus
+  `python3 scripts/audit_db_buffers.py`.
+- `full` (default): `scripts/build_safe.sh --clean` (compile + unit tests + full
+  internal suite), `python3 scripts/audit_db_buffers.py`, and
+  `scripts/output_baseline.sh` (`run` + `compare`, `TN_BASELINE_PROCESSORS=1`,
+  `TN_BASELINE_JOBS=4`) against the frozen C oracle in
+  `$HOME/dev/tochnog-factory/oracle` (recording any owner-accepted diffs from
+  `odd/factory/accepted-diffs.txt`).
+- Reports are written to `$HOME/dev/tochnog-factory/reports/<label>.txt`.
+
 ## Gotchas
 
-1. **ASan aborts under `ulimit -v`** (measured error:
+1. **ASan aborts under `ulimit -v` and on failed `malloc`** (measured error:
    `AddressSanitizer failed to allocate ... ReserveShadowMemoryRange
    failed ... Perhaps you're using ulimit -v`): ASan reserves TB of shadow
    address space. The canonical build limits virtual memory to 4 GB per
    process; the `asan`/`ubsan` targets and the sanitize job use
-   `TN_MEMLIMIT_KB=unlimited`.
+   `TN_MEMLIMIT_KB=unlimited`. Cap RSS instead with
+   `ASAN_OPTIONS=hard_rss_limit_mb=4000`, and include
+   `allocator_may_return_null=1` so the SuperLU memory-budget tests
+   (`TN_PARDISO_SUPERLU_MB`) receive `NULL` rather than an ASan abort
+   (AGENTS.md). Because `make asan` in `makefile` overwrites `ASAN_OPTIONS`
+   with `detect_leaks=0` only, invoke `scripts/build_safe.sh --clean` directly
+   when passing those options.
 2. **`*.o` files are shared by every build in the same tree**: a
-   quality build recompiles everything with its flags and then deletes the `.o` files.
+   quality build (`make audit`/`asan`/`ubsan`) removes old `*.o` before
+   compiling and leaves its newly compiled `*.o` files in the root (unlike
+   `scripts/build_variants.sh`, which deletes `./*.o` at the end).
    The next default build MUST be `--clean` to avoid mixing
    instrumented objects with normal-flag objects.
 3. **The makefile's `tochnog` target does not produce a `tochnog` file in
-   the root** (`-o` is set by the invoker): GNU make relinks on every
-   invocation; this is not an error.
-4. **LeakSanitizer off**: `tochnog` is legacy with known leaks (the
-   db_close fixes are work in progress, DECISIONES.md). The sanitize
-   job catches memory errors (OOB, use-after-free) and UB; leak
-   detection is a separate exercise.
+   the root** (`-o build/$TN_BIN` is set by `scripts/build_safe.sh`): GNU make
+   relinks on every invocation; this is not an error.
+4. **LeakSanitizer off**: on the frozen C line, error exits skip `db_close()`;
+   on the C++ main line, `tn::Database` and `tn::RunContext` release run state
+   via RAII through `tn::run_main`. `detect_leaks=0` is kept in `make asan` and
+   the CI `sanitize` job so they focus on memory-safety errors (OOB,
+   use-after-free) and UB.
 5. **UBSan**: by default it reports and continues (rc=0). The local suite can
    run with reports; the CI sanitize job escalates to failure only on the
    smoke (verified clean under `halt_on_error=1`).

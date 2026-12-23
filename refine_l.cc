@@ -1067,7 +1067,7 @@ long int element_residue_norm_set( long int icontrol,
   }
   res = res/nnol;
 
-  element_volume_set( name, nodes, version, element_volume );
+  element_volume_set( ini, name, nodes, version, element_volume );
   element_residue_norm = element_volume * res;
   return 1;
 

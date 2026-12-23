@@ -8,24 +8,37 @@ minimal and the full binary.
 
 - `scripts/build_safe.sh`, block "Linear solvers compiled in": parses
   `TN_SOLVERS` (`auto` | `minimal` | comma list of `superlu`,
-  `suitesparse`, `mkl_pardiso`; unknown names stop the build),
+  `suitesparse`, `amgcl`, `mkl_pardiso`; unknown names stop the build),
   `solver_wanted` / `solver_missing`, and sets per solver the compile
   flags and the link archives (`SUPERLU_INC` / `SUPERLU_A`, `SS_INC` /
-  `SS_A`). `TN_SOLVERS_BUILT` is printed after detection and in the
-  summary.
+  `SS_A`, `AMGCL_INC`, `MKL_INC` / `MKL_LIB`). On the C++ main line,
+  `COMPILER_FLAGS` and `makefile` (`ALL_INCLUDE`) also pass
+  `-I<repo>/third_party/superlu` for the vendored SuperLU headers (which
+  remained in the repository root on the frozen `c-line`, tag
+  `c-freeze-2026-12-22`). `TN_SOLVERS_BUILT` is printed after detection and in
+  the summary.
 - SuperLU off: `-DSUPERLU_USE=0`. `tnsuplu.h` defines `SUPERLU_USE 1`
   only when the build gives none. `so_suplu.c` is empty without SuperLU
   (the whole file sits inside the `SUPERLU_USE || ...` condition; its
   callers `so.cc solve_superlu_retry` and `so_linear.cc SuperLuSolver`
   are under the same condition).
-- `so.cc solve()`: the not-compiled errors of `-matrix_superlu` and
-  `-matrix_cholmod` / `-matrix_umfpack` name `TN_SOLVERS` and
-  `build/tochnog-full`.
-- `scripts/build_variants.sh`: `TN_SOLVERS=minimal TN_BIN=tochnog-minimal`
+- `so.cc solve()`: the not-compiled errors of `-matrix_superlu`,
+  `-matrix_cholmod` / `-matrix_umfpack` and `-matrix_amgcl` name `TN_SOLVERS`
+  and `build/tochnog-full`.
+- `scripts/build_variants.sh [minimal|full ...]` (and `make minimal` / `make full`
+  in `makefile`): `TN_SOLVERS=minimal TN_BIN=tochnog-minimal`
   and `TN_SOLVERS=auto TN_BIN=tochnog-full`, each a clean build with its
-  suite, then `rm -f ./*.o` (objects of different variants must never be
-  mixed: the enum / define corruption of incremental builds).
-- `amgcl`: see `matrix_amgcl`.
+  unit tests and suite (`TN_SKIP_SUITE=1` skips the suite), then `rm -f ./*.o`
+  (objects of different variants must never be mixed: the enum / define
+  corruption of incremental builds).
+- `suitesparse`: `scripts/build_suitesparse.sh` builds static SuiteSparse
+  7.14.1 (`CHOLMOD`, `UMFPACK`, `AMD`, `CAMD`, `COLAMD`, `CCOLAMD`,
+  `SuiteSparse_config`) without root into
+  `external-downloads/suitesparse-7.14.1` (`-DTN_SUITESPARSE`); see
+  `matrix_cholmod_umfpack`.
+- `amgcl`: `scripts/fetch_amgcl.sh` fetches header-only AMGCL 1.5.1 (pinned
+  sha256) into `external-downloads/amgcl-1.5.1` (`-DTN_AMGCL -isystem`); see
+  `matrix_amgcl`.
 - `mkl_pardiso` (never in `auto`): `-DTN_MKL_PARDISO
   -DTN_MKL_LIB_DIR='"<repo>/external-downloads/mkl-2026.2.2/lib"'`
   (the single quotes keep the C string through the make recipe shell) and
@@ -46,7 +59,8 @@ minimal and the full binary.
 - `scripts/fetch_openblas.sh`: Debian `libopenblas0-pthread`
   0.3.29+ds-3 (pinned sha256) extracted into
   `external-downloads/openblas-runtime` (real copies: no symlinks on the
-  NAS).
+  NAS); used at run time without rebuilding via
+  `LD_LIBRARY_PATH=external-downloads/openblas-runtime:external-downloads/numlib-runtime`.
 
 ## Suite (build_safe.sh)
 
@@ -59,6 +73,8 @@ minimal and the full binary.
   the Bi-CG breaks down on their singular meshes (the full binary solves
   them through the SuperLU retry).
 - Without SuiteSparse: the four CHOLMOD / UMFPACK checks skipped.
+- Without AMGCL: `matrix_amgcl1 / matrix_amgcl_unsymmetric1 /
+  dynamic_disp_primary_amgcl1` skipped.
 
 ## Fixes found by the corpus A/B (2026-12-08)
 
@@ -107,5 +123,6 @@ stays as it is; DIVERGENCES SOLVER-PETSC (class C).
 - MKL PARDISO: analysis reuse across steps (phase 22/33 with the kept
   handle), threads.
 - A CMake build with `find_package` detection (owner: later).
-- The makefile itself has no `TN_SOLVERS`: `scripts/build_safe.sh` is the
-  build entry point.
+- The `tochnog` target in `makefile` does not parse `TN_SOLVERS` directly:
+  `scripts/build_safe.sh` (and the `make minimal` / `make full` phony targets
+  via `scripts/build_variants.sh`) is the build entry point.

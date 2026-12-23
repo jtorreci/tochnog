@@ -20,6 +20,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include <cstring>
 #include <sys/resource.h>
 
 void element_middle_radius_set( )
@@ -63,11 +64,10 @@ void element_middle_radius_set( )
   }
 }
 
-void element_volume_set( long int name, long int nodes[], long int version, 
-  double &element_volume )
+void element_volume_set( tn::InitState &ini, long int name,
+  long int nodes[], long int version, double &element_volume )
 
 {
-  auto &ini = tn::current_run().init;
 
   long int inod=0, jnod=0, knod=0, lnod=0, ldum=0;
   double coord0[MDIM], coord1[MDIM], coord2[MDIM], coord3[MDIM], work[MDIM];
@@ -120,11 +120,10 @@ void element_volume_set( long int name, long int nodes[], long int version,
 
 }
 
-void get_element_matrix_unknowns( long int element,
+void get_element_matrix_unknowns( tn::InitState &ini, long int element,
   long int element_matrix_unknowns[] )
 
 {
-  auto &ini = tn::current_run().init;
   long int i=0, n=0, inol=0, jnol=0, inod=0, jnod=0,
     ipuknwn=0, jpuknwn=0, length=0, nnol=0, element_group=0, ldum=0,
     el[1+MNOL], nodes[MNOL], *group_matrix_unknowns=NULL;
@@ -186,10 +185,12 @@ long int set_swit( long int element, long int inod, const char* routine )
   char *str=NULL;
 
   if ( strcmp(routine,swit_routine_stack[0]) ) {
+    const std::string routine_name( routine );
     for ( i=MSTACK-2; i>=0; i-- ) {
       strcpy( swit_routine_stack[i+1], swit_routine_stack[i] );
     }
-    strcpy( swit_routine_stack[0], routine );
+    std::memcpy( swit_routine_stack[0], routine_name.c_str(),
+      routine_name.size()+1 );
   }
   if ( element>=0 )
     swit_element_stack = element;

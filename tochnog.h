@@ -63,6 +63,11 @@ template <class T> inline void array_move( const T from[], T to[], long int n )
 
 
 using namespace std;
+
+namespace tn {
+struct InitState;
+struct SolverState;
+}
  
 typedef long int integer;
 typedef double doublereal; 
@@ -2220,8 +2225,8 @@ long int  strain_volume_eigen( long int element, long int element_group,
             double &eigen_old, double &eigen_new );
 long int  group_time_alive( long int element_group, double time_total );
 long int  element_recovery_birth( long int element, long int element_group );
-void      element_recovery_birth_control_input( long int element,
-            double time_current );
+void      element_recovery_birth_control_input( tn::SolverState &solver,
+            long int element, double time_current );
 long int  node_recovery_death( long int inod );
 long int  element_group_applied( long int element_group );
 long int  element_group_apply_active( void );
@@ -2422,8 +2427,8 @@ void      element_middle_radius_set( void );
 long int  element_residue_norm_set( long int icontrol,
             long int control_refine_locally_unknown,
             long int element, double &element_residue_norm, long int version );
-void      element_volume_set( long int name, long int nodes[], long int version, 
-            double &element_volume );
+void      element_volume_set( tn::InitState &ini, long int name,
+            long int nodes[], long int version, double &element_volume );
 void      equal( void );
 long int  equations_factor( long int n, double **a, long int *p, long int *f );
 void      equations_solve( long int n, double **a, long int *p, double *x,
@@ -2477,8 +2482,9 @@ void      generate_interface_triangle( long int icontrol );
  long int  geometry_method_get( long int geometry_entity[] );
  void      element_print_group_data_values_calculate( double time_current );
  void      element_intpnt_set( void );
- long int  element_intpnt_supported( long int name, long int nnol );
-void      get_element_matrix_unknowns( long int element,
+ long int  element_intpnt_supported( tn::InitState &ini,
+            long int name, long int nnol );
+void      get_element_matrix_unknowns( tn::InitState &ini, long int element,
             long int element_matrix_unknowns[] );
 void      get_group_data_freeze( long int freeze );
 long int  get_group_data( long int idat, long int group, long int element,
@@ -2514,8 +2520,9 @@ long int  group_type_only_empty( long int element_group );
 double    plasti_wall_factor( long int gr, long int plasti_on_boundary );
 long int  mohr_coul_hs_data( long int element, long int gr,
             double unknowns[], double &phi, double &c, double &phi_flow );
-void      group_materi_plasti_boundary_evaluate( long int nodes[], long int nnol,
-            long int element_group, long int &plasti_on_boundary );
+void      group_materi_plasti_boundary_evaluate( tn::InitState &ini,
+            long int nodes[], long int nnol, long int element_group,
+            long int &plasti_on_boundary );
 void      hypoplasticity( long int element, long int gr,
             long int formulation, double old_hisv[], double new_hisv[], 
             double old_unknowns[], double new_unknowns[], 

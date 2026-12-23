@@ -1,17 +1,178 @@
-This directory contains an update to tochnog version of 11.06.2011.
-The update changes signatures of function expecting string arguments
-from "char []" to "const char *", thus silencing gcc warnings about
-obsolete way of passing string constants. The resulting code is also
-a bit safer.
+# Tochnog GNU
 
-Affected files:
+Tochnog GNU is an open-source finite-element program for solid and geotechnical
+mechanics (elasticity, plasticity, hypoplasticity, consolidation, contact and
+interfaces), heat transfer, groundwater flow and coupled problems, driven by a
+plain-text keyword input language and converged against Tochnog Professional.
 
-src/area.cc
-src/check.cc
-src/database.cc
-src/force.cc
-src/math.cc
-src/miscel.cc
-src/pri.cc
-src/time.cc
-src/tochnog.h 
+## Code lines
+
+The repository maintains two code lines (`ProjectDocs/MODERNIZATION-MILESTONES.md`):
+
+- **C++ main line** (`port/integration`, merging to `master`): modern procedural
+  C++17 (`g++ -std=gnu++17` for `.cc` sources, `gcc` for pure-C kernels), with
+  encapsulated `tn::Database` and `tn::RunContext` state (`tn_run.cc`,
+  `run_context.cc`, `db_records.cc`, `tn_output.cc`) and vendored SuperLU
+  headers under `third_party/superlu/`.
+- **Frozen C line** (branch `c-line`, tag `c-freeze-2026-12-22` at `1ec62f2f`):
+  the pre-port codebase frozen after Professional convergence. It takes bug
+  fixes only and serves as the byte-identical reference oracle for the C++ port.
+  It uses the same `scripts/build_safe.sh` entry point (`g++ -std=gnu++17`,
+  `-O2`), with the vendored SuperLU headers in the repository root and without
+  `third_party/superlu/` or `scripts/factory/`.
+
+## Repository layout
+
+- `*.cc`, `*.c`, `*.h` (repository root): core Tochnog sources and pure-C
+  constitutive/solver modules (e.g. `hypo.c`, `masin*.c`, `sanisand.c`,
+  `so_suplu.c`, `umat.c`). There is no `src/` directory.
+- `third_party/superlu/` (C++ line): vendored SuperLU C headers (`slu_ddefs.h`
+  and companions).
+- `scripts/`: build, unit-test, buffer-audit, optional-solver setup, output
+  baseline, remote-execution and (on the C++ line) factory gate scripts.
+- `tests/unit/`: C++17 unit tests compiled and run by `scripts/unit_tests.sh`.
+- `validation-suite/test-2014/` and `validation-suite/test-2026/`: versioned
+  `.dat` regression inputs (generated run outputs are gitignored).
+- `external-downloads/` (gitignored): optional local numeric runtime
+  (`numlib-runtime`, `openblas-runtime`), optional solvers (`superlu-6.0.1` or
+  `superlu-4.3`, `suitesparse-7.14.1`, `amgcl-1.5.1`, `mkl-2026.2.2`) and
+  external corpora.
+- `ProjectDocs/`: user manual (`manual-user/`), developer manual
+  (`manual-developer/`), quality/CI guide (`QUALITY-CI.md`), convergence
+  tracking (`SEGUIMIENTO-CONVERGENCIA.md`, `DIVERGENCES-PROFESSIONAL.md`),
+  modernization plan (`MODERNIZATION-MILESTONES.md`) and LaTeX report
+  (`report/`).
+
+## Prerequisites
+
+- Linux with `gcc`, `g++` (C++17 support), GNU `make` and `python3`.
+- Runtime/link libraries: LAPACK (`liblapack.so.3`), BLAS (`libblas.so.3`),
+  `libgfortran.so.5`, SQLite 3 (`libsqlite3.so.0`) and optional SuperLU 6.0.1.
+  - On Ubuntu 22.04 (matching `.github/workflows/ci.yml`):
+    ```bash
+    sudo apt-get update
+    sudo apt-get install -y g++ make libsuperlu-dev liblapack-dev libblas-dev libsqlite3-dev libgfortran5
+    ```
+  - Without root access, place extracted Debian runtime libraries (and
+    `include/sqlite3.h` if `/usr/include/sqlite3.h` is absent) in
+    `external-downloads/numlib-runtime/`; `scripts/build_safe.sh` detects and
+    links them automatically.
+
+## Building and testing (both lines)
+
+Always run clean builds through `scripts/build_safe.sh --clean`. Incremental
+builds can mix object files across record-enum or flag changes, and bare `make`
+defaults to the legacy `darwin-intel` target in `makefile` (`makefile -
+Windows-Mingw64` is an unmaintained 2014 Windows snapshot).
+
+```bash
+# Canonical clean build (-O2) + C++ unit tests + f2c symbol check + internal suite:
+./scripts/build_safe.sh --clean
+
+# Compile + unit tests only (skip the .dat regression suite):
+TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean
+
+# Compile only (skip both unit tests and the .dat regression suite):
+TN_SKIP_SUITE=1 TN_SKIP_UNIT=1 ./scripts/build_safe.sh --clean
+
+# Run the internal suite against an existing build/tochnog without rebuilding:
+TN_CHECK_ONLY=1 ./scripts/build_safe.sh
+
+# Static audit of database/array/geometry caller buffer lengths (must exit 0):
+python3 scripts/audit_db_buffers.py
+
+# Fast CI smoke test (2 committed quad4 inputs in .github/ci/smoke/;
+# run_smoke.sh sets LC_ALL=C and timeout 300, so wrap in 4 GB ulimit -v per AGENTS.md):
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog )
+```
+
+The compilation log is written to `/tmp/tn_build_safe.log` and the default
+binary to `build/tochnog`.
+
+### `scripts/build_safe.sh` environment variables
+
+| Variable | Default | Effect |
+|---|---|---|
+| `TN_SOLVERS` | `auto` | Optional linear solvers compiled in (`bicg` and `lapack` are always built): `auto` (every installed optional solver except `mkl_pardiso`), `minimal` (none), or a comma list of `superlu`, `suitesparse`, `amgcl`, `mkl_pardiso` (missing explicit solvers fail the build). |
+| `TN_BIN` | `tochnog` | Output binary name under `build/` (`build/$TN_BIN`). |
+| `TN_EXTRA_FLAGS` | *(empty)* | Extra compiler and linker flags appended after `-O2 -Wall -D_REENTRANT` (a trailing `-O1` or `-O0` overrides `-O2`). |
+| `TN_MEMLIMIT_KB` | `4000000` | Per-process `ulimit -v` cap in KiB for compilers, unit tests and suite runs (`unlimited` is required for ASan/UBSan). |
+| `TN_SKIP_UNIT` | `0` | `1` skips `scripts/unit_tests.sh` (`tests/unit/*.cc`) after linking. |
+| `TN_SKIP_SUITE` | `0` | `1` skips the internal `.dat` regression suite after the build (unit tests still run unless `TN_SKIP_UNIT=1`). |
+| `TN_CHECK_ONLY` | `0` | `1` skips compilation and unit tests and runs the internal suite on the existing `build/$TN_BIN` (fails if missing). |
+
+### Makefile variants and quality targets
+
+`makefile` provides phony Linux targets that delegate to
+`scripts/build_variants.sh` and `scripts/build_safe.sh --clean`:
+
+```bash
+make minimal   # build/tochnog-minimal (TN_SOLVERS=minimal), cleans ./*.o afterwards
+make full      # build/tochnog-full    (TN_SOLVERS=auto),    cleans ./*.o afterwards
+make audit     # build/tochnog-audit   (-Wall -Wextra -Wpedantic)
+make asan      # build/tochnog-asan    (-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1,
+               #                        TN_MEMLIMIT_KB=unlimited, ASAN_OPTIONS=detect_leaks=0)
+make ubsan     # build/tochnog-ubsan   (-fsanitize=undefined -fno-omit-frame-pointer -g -O1,
+               #                        TN_MEMLIMIT_KB=unlimited)
+```
+
+- `scripts/build_variants.sh [minimal|full ...]` (default: both) removes
+  `./*.o` when finished.
+- `make audit`, `make asan` and `make ubsan` leave their newly compiled `*.o`
+  files in the repository root; always run `./scripts/build_safe.sh --clean`
+  before returning to the default build.
+- `make asan` hardcodes `ASAN_OPTIONS=detect_leaks=0` in its recipe
+  (`makefile`), overwriting any caller `ASAN_OPTIONS` and omitting
+  `hard_rss_limit_mb=4000` and `allocator_may_return_null=1` (needed so the
+  `TN_PARDISO_SUPERLU_MB` SuperLU memory-budget tests receive `NULL` instead of
+  an ASan abort; `AGENTS.md`). For a full ASan+UBSan build with unit tests and
+  the suite (or when running `build/tochnog-asan` by hand, replacing
+  `ulimit -v`), invoke `scripts/build_safe.sh` directly:
+  ```bash
+  TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1" \
+  TN_BIN=tochnog-asan \
+  TN_MEMLIMIT_KB=unlimited \
+  ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
+    ./scripts/build_safe.sh --clean
+  ```
+
+### Optional solver setup scripts
+
+- `sudo ./scripts/install_solvers.sh` — installs system `libsuperlu-dev` (6.0.1 on Ubuntu 22.04) and `libopenblas0` / `libopenblas0-pthread` via `apt`.
+- `./scripts/install_superlu.sh` — legacy standalone helper: downloads and compiles SuperLU 4.3 into `external-downloads/superlu-4.3/libsuperlu.a`, edits `tnsuplu.h` in place (`SUPERLU_USE 1`), and invokes `make tochnog` directly (`-O1`, writing `./tochnog` in the repository root). Do not use it for normal builds; the supported build remains `./scripts/build_safe.sh --clean` (which auto-detects system `libsuperlu-dev`, `external-downloads/superlu-6.0.1/lib/libsuperlu.a`, or `external-downloads/superlu-4.3/lib/libsuperlu_4.3.a`).
+- `./scripts/build_suitesparse.sh` — builds static CHOLMOD/UMFPACK (SuiteSparse 7.14.1) in `external-downloads/suitesparse-7.14.1` without root.
+- `./scripts/fetch_amgcl.sh` — fetches header-only AMGCL 1.5.1 into `external-downloads/amgcl-1.5.1`.
+- `./scripts/fetch_openblas.sh` — extracts OpenBLAS 0.3.29+ds-3 into `external-downloads/openblas-runtime` (activate at run time by prepending it to `LD_LIBRARY_PATH`).
+- `./scripts/fetch_mkl.sh` — fetches Intel oneMKL 2026.2.2 into `external-downloads/mkl-2026.2.2` for private `TN_SOLVERS=...,mkl_pardiso` builds only (proprietary ISSL; never distributed or enabled by `auto`).
+
+## Running Tochnog and baseline gates
+
+Every direct run outside `scripts/build_safe.sh` must cap virtual memory at
+4 GB (`ulimit -v 4000000`), set a timeout and `LC_ALL=C`, use at most 4
+parallel jobs locally, and set `LD_LIBRARY_PATH` when system `liblapack.so.3`
+is not installed (`AGENTS.md`):
+
+```bash
+( ulimit -v 4000000 && \
+  LC_ALL=C LD_LIBRARY_PATH=external-downloads/numlib-runtime \
+  timeout 120 ./build/tochnog model.dat )
+```
+
+- **Output baseline (`scripts/output_baseline.sh`, both lines):**
+  `scripts/output_baseline.sh snapshot|run|compare|normalize` captures and
+  compares exit codes, normalized stdout and generated files across
+  `validation-suite/test-2014`, `validation-suite/test-2026` and the sfnet
+  corpus.
+- **Factory verification gate (`scripts/factory/gate.sh`, C++ line only):**
+  `scripts/factory/gate.sh <label> [quick|full]` exports `HEAD` to an isolated
+  work directory under a machine-wide lock (`$HOME/dev/tochnog-factory/build.lock`),
+  runs the clean build (`TN_SKIP_SUITE=1 TN_SKIP_UNIT=1` in `quick` mode; full
+  suite + unit tests in `full` mode), runs `python3 scripts/audit_db_buffers.py`,
+  and in `full` mode verifies byte-identical output against the frozen C oracle
+  (`$HOME/dev/tochnog-factory/oracle`), writing the report to
+  `$HOME/dev/tochnog-factory/reports/<label>.txt`.
+- **Remote corpus sweeps:** `scripts/remote_run.sh` (`bin`, `lib`, `push`,
+  `run`, `pull`) runs large corpus sweeps on the `omen` host with the same 4 GB
+  `ulimit -v` and at most `TN_REMOTE_JOBS` (6) parallel jobs.
