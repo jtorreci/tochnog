@@ -107,3 +107,7 @@ odd/factory/w6-team-c.md
   * string_building.md: document remaining strcpy at database.cc:1099 (db_calcul_name_code) as callee-written storage
   * Syntax checks pass, no -Wformat warnings remain
   STATUS: done
+- orchestrator 2026-12-23 08:15: coder round 2 df6d7818 checked: `-Wall -Wformat=2` on calcul_force.cc emits no
+  format warning. Full gate `w6-team-c-f1` queued on this commit (behind `w6-team-a-f1`); handed to tester round 2,
+  limited to the round 1 blockers WC1 and WC2 (the q1 objects predate df6d7818: rebuild only calcul_force.o if you
+  need to run a test that links it).
