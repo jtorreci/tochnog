@@ -131,3 +131,9 @@ odd/factory/w7-team-a.md
   test. Removing it needs either a decision on triangle_area() in a wave where math.cc is free, or dropping
   element_volume_set() from the converted set.
   STATUS: done
+- orchestrator 2026-12-23 13:55: tester round 1 (MiniMax M3, 60ecb4a7) diagnosed the f1 failure as a test defect and
+  repaired the test. It passes WA1-WA3 and WA5; WA4 waits for the next full gate. The open point is kept, not
+  reworked. `element_volume_set()` stays converted, and its 2D area still reads the context's dimension through
+  `triangle_area()` (math.cc). That residual is documented in the page and pinned by the test. It becomes a follow-up
+  for a wave where `math.cc` is free (BACKLOG at the wave close). No coder round 2. The full gate `w7-team-a-f2` runs
+  on this commit and is the independent check of the tester's repair.
