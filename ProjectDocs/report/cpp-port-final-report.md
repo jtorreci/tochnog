@@ -115,7 +115,7 @@ de código y deuda técnica" before the final merge into master.
 
 | Indicator | `c-freeze-2026-12-22` | `port/integration` |
 |---|---|---|
-| `extern` globals in `tochnog.h` | 42 | 12 (9 of them `thread_local` scratch) |
+| `extern` globals in `tochnog.h` | 42 | 12 at T8; 9 after T9, all `thread_local` scratch |
 | `strcpy` / `strcat` / `sprintf` calls in `*.cc` | 2352 | 48 (25 in production, 23 in tests) |
 | `exit(` calls in `*.cc` | 305 | 0 (one match is a comment) |
 | `goto` | 43 | 43 (untouched by design: "no repository-wide sweeps") |
@@ -132,7 +132,22 @@ The counts come from `git grep` over `*.cc` and `tochnog.h` at each ref.
   `project.cc` (1 each). That tree has the same source as `48349d0a`.
 - The warning count at the freeze was not measured, so this report does not claim the port added or removed any.
 
-### 3.5 Review
+### 3.5 Speed and binary size (added after T8)
+
+- Measured on 2026-12-23 against the C freeze binary. Thirty distinct inputs, each taking 4 to 70 s of CPU, were
+  run 3 times per binary, one run at a time, alternating the binary order, pinned to the same 4 cores, each from a
+  fresh copy of its input directory. The five inputs above 70 s were left out to keep the run short.
+- The port as merged at T8/T9 was 7.0 % slower in wall time than C (geometric mean), 8.3 % in CPU time, and
+  2.5 % higher in peak memory. 24 of 30 inputs were slower, up to 28 %.
+- `gprof` located the cause: `tn::current_run()` was an out-of-line call (1.4 billion calls in `ho_mech1`), where C
+  read a global directly. T10 (`7a537c8c`) inlined it and its `thread_local` pointer in `run_context.h`.
+- After T10 the port is 1.1 % slower than C in wall time and 2.3 % slower in CPU time (sums over the 30 inputs:
+  168 s for C, 169 s for C++). 13 inputs are still more than 2 % slower and 6 are more than 2 % faster. The worst
+  is `nonlocal_name_law1`, at +16 % (it was +28 %). The remaining gap is not profiled.
+- Binary size (`size`), C freeze against C++: the file grows from 3.30 to 3.40 MB and `text` by 2.8 %. `bss`
+  falls from 1.94 MB to 0.40 MB, because the global arrays moved into `RunContext` and are now allocated per run.
+
+### 3.6 Review
 
 - Every unit had a coder and an independent tester on a different model. The tester read the diff against the
   unit spec, wrote or repaired tests, and gave a verdict per criterion.
@@ -147,7 +162,7 @@ The counts come from `git grep` over `*.cc` and `tochnog.h` at each ref.
 | C223 | `element_volume_set()` 2D area reads the context through `triangle_area()` (`math.cc`) | LOW / cheap | BACKLOG |
 | C224 | Caller data lock host contract in embedded runs (wave 6 F7); decide in M19 | LOW / medium | BACKLOG |
 | C225 | `make asan` overwrites the caller's `ASAN_OPTIONS` (`makefile:261-266`) | LOW / cheap | BACKLOG |
-| P3 rest | 12 `extern` globals left in `tochnog.h`; three function-static warning flags in `so.cc` (`p3_database_plan.md`) | LOW / medium | plan |
+| P3 rest | 9 `thread_local` `extern` scratch globals left in `tochnog.h` after T9 (C227); three function-static warning flags in `so.cc` (`p3_database_plan.md`) | LOW / medium | plan |
 | P5 rest | 25 production `str*` calls, kept on purpose: parser tokens, stack shifts, name-table writes (`string_building.md` inventory) | LOW / cheap each | inventory |
 | Warnings | 18 compiler warnings (section 3.4) | LOW / cheap | this report |
 | `goto` | 43 `goto`, left for the steps that touch their code | LOW | M15 rule |
