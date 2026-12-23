@@ -879,7 +879,7 @@ void input( )
   }
 
   db_initialize( dof_type, dof_label );
-  print_gid_error_db_ready = 1;
+  tn::current_run().print.print_gid_error_db_ready = 1;
   db_put( INITIALIZATION_VALUES, 0, initialization_values, 
     ninitia );
   // ERROR-EXIT-PRINT (2026-12-19): the dof records the GiD print reads,

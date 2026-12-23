@@ -922,9 +922,10 @@ void solve( long int task )
     // The Professional auxiliary system uses the same reference mass and
     // elastic operator as the f=0 pass. Keep that selection while the
     // temporary factor supplies its full tangent.
-    disp_primary_reference = -YES;
+    auto &general_st = tn::current_run().serial.general;
+    general_st.disp_primary_reference = -YES;
     element_loop();
-    disp_primary_reference = -NO;
+    general_st.disp_primary_reference = -NO;
 
     // restore the momentum rhside of THIS iteration (the extra pass's
     // own right-hand side is discarded: only the matrix is taken)

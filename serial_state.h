@@ -10,7 +10,6 @@
 // Deferred (consumers outside the unit, see serial_state.md):
 //   top.cc   step_first_of_control      (extern in hypoplas.cc)
 //   elem.cc  delete_capture_iteration   (extern in so.cc)
-//   general.cc disp_primary_reference   (extern in tochnog.h; so.cc, truss.cc)
 //
 // Pointer workspaces became std::vector with identical indexing and
 // identical growth points; an empty vector is the former NULL pointer.
@@ -90,6 +89,10 @@ struct SerialState {
   // equation for all timesteps.
   struct GeneralState {
     long int groundflow_apply_skip = 0;
+    // -YES only while solve() (so.cc) reassembles the full-stiffness
+    // auxiliary system of the displacement-primary transient; read by
+    // elem.cc, materi.cc, truss.cc and materi_dynamic_effective().
+    long int disp_primary_reference = -NO;
   } general;
 
   // calcul_force.cc: once-per-run section-force warning suppression

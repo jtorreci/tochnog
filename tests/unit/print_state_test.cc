@@ -54,6 +54,7 @@ void check_defaults( const tn::PrintState &st, const std::string &where )
   check( st.vtk_sequential==0, where + ": VTK sequence" );
   check( st.print_mesh_dof_done==0, where + ": mesh-dof print guard" );
   check( st.print_gid_error_file==0, where + ": GiD error-print guard" );
+  check( st.print_gid_error_db_ready==0, where + ": GiD error-print db readiness" );
 
   const tn::PrintState::GiDOptions &gid = st.gid;
   check( gid.coord==-YES, where + ": GiD coord" );
@@ -161,6 +162,7 @@ void test_fresh_contexts()
   a.print.vtk_sequential = 1;
   a.print.print_mesh_dof_done = 1;
   a.print.print_gid_error_file = 1;
+  a.print.print_gid_error_db_ready = 1;
 
   tn::PrintState::GiDOptions &gid = a.print.gid;
   gid.coord = -NO;

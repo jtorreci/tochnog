@@ -112,9 +112,6 @@ constexpr long int SAFETY_SLIP_MPOINT = 10000;  // maximum sample points of one 
 constexpr long int NONLOCAL_ITEM_SIZE = 160;  // initial length of the nonlocal records; both paths size them dynamically to the largest neighbour list (nonloc.cc, C164)
 // precision in writing output files: 12, or print_precision (manual
 // Professional 6.997; set in top(), per-run state in tn::InitState)
-// ERROR-EXIT-PRINT (2026-12-19): set once db_initialize() has run; the
-// per-run print flag lives in tn::PrintState.
-extern long int print_gid_error_db_ready;
 #define TN_PRECISION (tn::current_run().init.tn_print_precision)
 constexpr long int MPOINT = MNOL;  // maximum number of integration points in an element, always MNOL
 constexpr long int MSTRESS_EFF_SLOTS = 7;  // slots per integration point in element_intpnt_materi_stress_effective (flag + 6 stresses)
@@ -2133,9 +2130,6 @@ enum {
 constexpr long int MDAT = LAST_DUMMY+DATA_ITEM_SIZE;  // reserve space for unknowns
 
   // Initialization switches and dof layout live in tn::InitState.
-
-  // npoint and ei_indx remain separate globals outside this unit.
-extern long int npoint, ei_indx;
   // names of the items calculated by post_calcul, one per value in the
   // node_dof_calcul order (calcul.cc calculate()); C209 T3: sized by the
   // items actually defined instead of MCALCUL. An item that was never
@@ -2153,8 +2147,6 @@ void map_cache_free( void );
   // Map, post, calcul, geometry, parallel, eigen and solver workspaces
   // live in tn::InitState.
 
-// true only during the displacement-primary auxiliary reassembly (so.cc)
-extern long int disp_primary_reference;
 
   // stress recovery (pol() -> general()/materi()): 1 when the last pol()
   // call resolved the element quadrature to interior GAUSS points (or a

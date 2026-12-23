@@ -291,7 +291,7 @@ void elem( long int element, long int ithread )
   // and elastic operator. The normal f<1 pass identifies it directly; the
   // auxiliary f=1 pass is marked by solve() while it is reassembled.
   disp_primary_factor = materi_dynamic_effective( NULL );
-  if ( disp_primary_reference==-YES ||
+  if ( tn::current_run().serial.general.disp_primary_reference==-YES ||
        ( ini.materi_velocity && ini.materi_displacement &&
          disp_primary_factor>=0. && disp_primary_factor<1. ) ) {
     disp_primary_ref = -YES;

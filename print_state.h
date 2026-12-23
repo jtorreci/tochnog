@@ -85,8 +85,13 @@ struct PrintState {
 
   // miscel.cc: the GiD error files (<name>_error_flavia.*) are written by
   // one error stop per run; a second error inside that print adds
-  // nothing. (print_gid_error_db_ready stays a global: input.cc sets it.)
+  // nothing.
   long int print_gid_error_file = 0;
+
+  // set by input() once db_initialize() has run: before it the database
+  // administration is not set up and no GiD error print is possible;
+  // cleared when the calculation ends normally (ERROR-EXIT-PRINT).
+  long int print_gid_error_db_ready = 0;
 
   // print_gi.cc: the GiD output options of the control_print_gid record
   // that prints, read by print_gid_options_get and released by
