@@ -137,3 +137,5 @@ odd/factory/w7-team-a.md
   `triangle_area()` (math.cc). That residual is documented in the page and pinned by the test. It becomes a follow-up
   for a wave where `math.cc` is free (BACKLOG at the wave close). No coder round 2. The full gate `w7-team-a-f2` runs
   on this commit and is the independent check of the tester's repair.
+- orchestrator 2026-12-23 14:35: a power cut stopped the full gate `w7-team-a-f2` (1fae514c) before its verdict. It
+  reruns as `w7-team-a-f3` on this commit.
