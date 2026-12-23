@@ -258,3 +258,8 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
   quede ahora mejor resuelto que antes, a mi me resulta válido". Accepted as a deliberate divergence from the frozen C
   line: `odd/factory/accepted-diffs.txt` lists it, the gate reports it as accepted instead of dropping it.
 
+- L28 (2026-12-23) W6 team A tester: round 1 with Gemini (agy) gave no verdict twice. First run: hung from 08:23 on its
+  own background task until a power cut. Second run (09:55): `429 RESOURCE_EXHAUSTED`, individual quota reached, reset in
+  about 2h20m. Owner: "pásalo a minimax y así comprobamos qué tal va". The 6-A-TESTER row now uses `minimax/MiniMax-M3`.
+  Both partial Gemini patches are saved in `~/dev/tochnog-factory/salvage/`. For L24 metrics: Gemini tester, 0 verdicts
+  in 2 attempts.
