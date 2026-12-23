@@ -72,6 +72,11 @@ jobs:
           sudo apt-get install -y $DEPS_APT g++ make
 
       - name: ASan+UBSan build (make asan flags; suite interna omitida, no versionada en CI)
+        # The unit tests run inside this step. The SuperLU memory-budget tests need a failed malloc to return
+        # NULL, which ASan only allows with allocator_may_return_null=1 (AGENTS.md, build notes).
+        env:
+          ASAN_OPTIONS: "detect_leaks=0:allocator_may_return_null=1"
+          UBSAN_OPTIONS: "print_stacktrace=1"
         run: |
           TN_SKIP_SUITE=1 \
           TN_BIN=tochnog-asan \
@@ -82,7 +87,7 @@ jobs:
 
       - name: "Smoke subset under ASan/UBSan (leaks off: ejercicio aparte; UBSan halt_on_error=1: cualquier UB reportada falla el job)"
         env:
-          ASAN_OPTIONS: "detect_leaks=0"
+          ASAN_OPTIONS: "detect_leaks=0:allocator_may_return_null=1"
           UBSAN_OPTIONS: "halt_on_error=1:print_stacktrace=1"
         run: .github/ci/run_smoke.sh build/tochnog-asan
         timeout-minutes: 10
