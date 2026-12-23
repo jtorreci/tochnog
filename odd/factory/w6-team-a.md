@@ -105,3 +105,65 @@ odd/factory/w6-team-a.md
 - orchestrator 2026-12-23 10:20: the relaunched Gemini tester stopped on `429 RESOURCE_EXHAUSTED` (quota) with its work
   uncommitted, saved at `~/dev/tochnog-factory/salvage/w6-team-a-tester-r1b-partial.patch`, which is the more complete of
   the two patches. Tester round 1 now runs on MiniMax M3 (L28). The notes of the 09:58 entry still hold.
+- tester 2026-12-23 10:35 commit (this entry): reviewed the coder slice `0e0f050c` independently (`git diff
+  c308083f..0e0f050c`, 15 files, +767/-157) and extended `tests/unit/p3_lifecycle_test.cc` from 5 to 10 forked cases
+  (+381/-51 in this commit, with 8 lines added to `ProjectDocs/manual-developer/embedded_lifecycle.md`). The salvaged
+  patches of the two aborted tester rounds were read as ideas only; every case below was written, compiled and run by
+  me.
+  Evidence (all run by me, in the foreground, one job, `ulimit -v 4000000`, against the objects of the gate named in
+  this Log, `~/dev/tochnog-factory/work/w6-team-a-q1/src`, the way `scripts/unit_tests.sh` does):
+  - `p3_lifecycle_test`: passed (10 forked cases) - the same input twice with 1 and with 4 workers (identical console
+    and identical files), failure-then-success with an A/B/A artifact comparison, the database snapshot stop (`.dbs`
+    plus GiD error files, identical bytes on a repeated stop), the `print_vt` stop (0-byte partial file, GiD error
+    files), the `hypo.c` invalid-porosity stop (status 1, no GiD error files), the 2D-to-3D continuation (message,
+    generated input, 3D `.dbs`, and the 3D status returned), the nested RunGuard rejection (status 1, stderr
+    diagnostic, the outer guard stays active), an arbitrary exception with a live 4-worker pool (every worker joined,
+    the RunScope unwound, the exception propagated, the next run works), the console bytes flushed before the
+    return, and the comparison with the frozen C oracle.
+  - the whole unit suite (20 files) compiled and run against the same objects: all pass (`rc=0`).
+  - a mutation check of the three strongest new assertions (the oracle status, the 3D status, the VTK file size):
+    each one fails when it is broken, so the checks are live.
+  - `g++ -std=gnu++17 -fsyntax-only -iquote . -Wall` on the test file: clean. `git diff --check`: clean. The source
+    encodings are unchanged (`file` before and after the coder slice).
+  Gate reports named in this Log: `~/dev/tochnog-factory/reports/w6-team-a-q1.txt` (quick, commit `c1c37c4b`):
+  GATE PASS, clean build, audit rc=0 at the wave-5 baseline (array_* 1639, ok 3507, unresolved 274, so no count
+  change to explain). The only full report is `~/dev/tochnog-factory/reports/w6-team-a-f1.txt` (full, commit
+  `fb897a83`): GATE FAIL at the byte-identical compare, on exactly the two `rotate3d` error-path `.dat` files that the
+  owner accepted in `d26521d5` (`odd/factory/accepted-diffs.txt`); its suite was 1996 OK / 0 FALLO, 226/226 runs, audit
+  rc=0. The full gate has not been rerun since, so "full gate PASS" is not claimed here.
+  Verdict:
+  - WA1 PASS: `tn_run.h` is untouched (`git diff c308083f..0e0f050c -- tn_run.h` is empty) and `tn::run_main`
+    implements it; `main` is only the boundary (`tn.cc` is 18 lines); the CLI stdout, stderr, status and files are
+    unchanged (the full gate compared 2181 inputs; only the two accepted paths differ). My own evidence: the embedded
+    run is byte-identical to the frozen C oracle (status, console bytes and every file) for `elasti_poisson_illegal1`
+    and `quad6_interface_vtk_error1`.
+  - WA2 PASS: no direct process exit remains on a run's path (a grep over the production sources finds only the
+    `std::exit` of `tn_error.h` in the default `exit_process` mode, which the CLI no longer uses). The page lists
+    every former site and its route: `exit_tn` -> `tn::fatal(0)`; `rotate3d` -> `tn::rotate3d_request`;
+    the two `print_vt` branches -> `tn::partial_file_error` plus the size restoration; `hypo.c` -> the return value
+    plus the `hypoplas.cc` bridge; the glibc `on_exit` -> the boundary call in `tn_run.cc`.
+  - WA3 PASS: the GiD error files and the database snapshot are byte-identical to the frozen C line (oracle
+    comparison), the parallel guard keeps the worker stop without GiD files as the C line did, and the rotation keeps
+    its message, its generated input and its 3D status.
+  - WA4 PASS: no worker thread and no RunScope survive a normal return, a fatal return, a rotation request or an
+    arbitrary exception (the exception case starts 4 live pool threads and finds every one of them joined); the nested
+    RunGuard is rejected and the outer guard stays active.
+  - WA5 PASS for the unit tests and the audit (run by me, and reported by the gate with unchanged counts); the full
+    gate PASS is still pending the rerun that follows this verdict, so it is not claimed.
+  - WA6 PASS: `ProjectDocs/manual-developer/embedded_lifecycle.md` and the README index entry are present. I added the
+    owner-accepted divergence (the two `rotate3d` files that the C line left empty) to the page.
+  Findings (for the orchestrator; none of them blocks the merge):
+  - F1 (low, code): a fatal raised while the calling thread holds the shared data lock leaves that lock held, and the
+    context is then destroyed with a locked `std::mutex` (undefined behaviour; benign with glibc, where
+    `pthread_mutex_destroy` only returns EBUSY). Reachable from `tendon.cc:582` and `elem.cc:1302`, where a `db_put`
+    under the lock can raise `db_error` -> `tn::fatal`. The C line never unwound, so the mutex was never destroyed.
+    Suggested fix in a coder round: release the calling thread's lock at the boundary (`sysposix.cc` keeps the
+    `data_locked` flag).
+  - F2 (low, docs, outside the allowed surfaces of this unit):
+    `ProjectDocs/manual-developer/error_path.md` (lines 4-5, 52-53) and `ProjectDocs/manual-developer/error_exit_output.md`
+    (lines 53-54) still describe the old routes (the `on_exit` registration in `main`, the CLI `std::exit`, "these
+    branches still exit even in throw mode") and now contradict the implementation; the orchestrator must route the fix.
+  - F3 (low, docs): the page does not state that the console bytes of a run are flushed by the production messages
+    (`pri()` and the CPU-time line) before `run_main` returns; my `console` case pins that behaviour and the page
+    could say it for the M19 host.
+  STATUS: done

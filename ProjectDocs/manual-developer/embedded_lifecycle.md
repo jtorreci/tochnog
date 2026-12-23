@@ -64,6 +64,14 @@ names. The generated 3D calculation therefore has its own database, run state,
 scope, guard and worker pool, and its status is the status returned to the CLI
 or embedding caller.
 
+One difference against the frozen C line is accepted by the owner
+(`odd/factory/accepted-diffs.txt`): the C line ended a rotation stop with a
+process exit that did not flush the stream that had written the generated 3D
+input, so `mesh_rotate_force_error1_rotate3d.dat` and
+`mesh_rotate_sweep_error1_rotate3d_mesh.dat` stayed empty. The C++ route
+unwinds that stream, so both files now hold their content. Every other output
+of the 2181 corpus inputs stays byte-identical.
+
 ## Teardown order
 
 Normal status returns, `tn::fatal_error`, rotation requests and arbitrary C++
