@@ -1,0 +1,13 @@
+# Generated bodies belong under build/docs/texinfo/, never in the source tree.
+*-body.texi
+
+# Local Texinfo by-products.
+*.aux
+*.cp
+*.cps
+*.fn
+*.fns
+*.info
+*.log
+*.pdf
+*.toc

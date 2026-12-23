@@ -1,0 +1,259 @@
+/* Tochnog GNU manuals: original stylesheet for Texinfo's split-node HTML. */
+:root {
+  color-scheme: light;
+  --ink: #202020;
+  --muted: #555;
+  --rule: #c8c8c8;
+  --paper: #fff;
+  --example: #f5f5f5;
+  --link: #0645ad;
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  box-sizing: border-box;
+  max-width: 62em;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus {
+  text-decoration: underline;
+}
+
+.header,
+.footer,
+.nav-panel {
+  margin: 0 -0.25rem;
+  padding: 0.55rem 0.25rem;
+  color: var(--muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.nav-panel p {
+  line-height: 2em;
+}
+
+.nav-panel a {
+  display: inline-block;
+  line-height: 2em;
+}
+
+.nav-panel a:hover,
+.nav-panel a:focus {
+  background: #f2efe4;
+}
+
+.header,
+.nav-panel {
+  border-bottom: 1px solid var(--rule);
+}
+
+.footer {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.navigate-button,
+.nav-button,
+.header a,
+.footer a,
+.nav-panel a {
+  white-space: nowrap;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin-top: 1.8em;
+  margin-bottom: 0.65em;
+  color: #111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.18rem; }
+h4 { font-size: 1rem; }
+
+p {
+  margin: 0.8em 0;
+}
+
+ul,
+ol {
+  padding-left: 2em;
+}
+
+/* The GNU manual look: square bullets, circles for the nested levels. */
+ul {
+  list-style: square outside;
+}
+
+ul ul,
+ol ul {
+  list-style: circle;
+}
+
+li {
+  margin: 0.3em 0;
+}
+
+pre.example,
+div.example,
+.example {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 1em 0;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+  border: 1px solid #ddd;
+  border-left: 3px solid #aaa;
+  background: var(--example);
+  font-family: "DejaVu Sans Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre.example-preformatted {
+  margin: 0;
+  font: inherit;
+  white-space: inherit;
+}
+
+code,
+samp,
+kbd {
+  font-family: "DejaVu Sans Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+table.multitable,
+table[class*="multitable"] {
+  width: 100%;
+  margin: 1em 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.multitable td,
+table.multitable th,
+table[class*="multitable"] td,
+table[class*="multitable"] th {
+  padding: 0.4em 0.55em;
+  border-bottom: 1px solid #e1e1e1;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.multitable tr:first-child,
+table[class*="multitable"] tr:first-child {
+  border-bottom: 1px solid #999;
+  font-weight: 700;
+}
+
+div.float,
+.float {
+  margin: 1.4em 0;
+  text-align: center;
+}
+
+div.float img,
+.float img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.caption,
+div.caption {
+  margin-top: 0.45em;
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+div.quotation,
+blockquote {
+  margin: 1em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+}
+
+.index,
+.printindex,
+table.index-letters,
+table[class*="index"] {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.92rem;
+}
+
+.index ul,
+.printindex ul {
+  list-style: none;
+  padding-left: 1.2em;
+}
+
+hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 42em) {
+  body {
+    padding-right: 0.9rem;
+    padding-left: 0.9rem;
+  }
+
+  table.multitable,
+  table[class*="multitable"] {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media print {
+  body {
+    max-width: none;
+    color: #000;
+  }
+
+  a {
+    color: #000;
+    text-decoration: none;
+  }
+
+  pre.example,
+  div.example,
+  .example {
+    break-inside: avoid;
+  }
+}
