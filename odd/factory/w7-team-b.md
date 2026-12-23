@@ -69,3 +69,9 @@ odd/factory/w7-team-b.md
 - WB4: the page is updated, with the repository-wide inventory.
 
 ## Log
+- orchestrator 2026-12-23 14:37: a power cut stopped coder round 1 (Nemotron) at about 13:54, before it committed or
+  logged anything. Its uncommitted work is LEFT IN THIS WORKTREE: 6 files (`distri.cc`, `force.cc`, `rotate3d.cc`,
+  `safety_slip.cc`, `so_linear.cc`, `tn_run.cc`), +54/-27, never compiled. A copy is at
+  `~/dev/tochnog-factory/salvage/w7-team-b-coder-r1-partial.patch`. Coder round 1 is relaunched. Start with
+  `git diff`, review that work against the unit, keep what is right, finish the rest (`mesh_gid.cc`, `math.cc`, the
+  tests, the page and the inventory), and commit in chunks.
