@@ -1,9 +1,8 @@
 # String building (P5)
 
 Status: wave 3 team D (`port/w3-team-d`), the wave 4 P3.7 closeout, and
-wave 5 team C (`port/w5-team-c`), milestone M15/P5 of
-`ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output writers `print*.cc`
-(wave 3/4) and the text built in `calcul.cc` and `input.cc` (wave 5).
+wave 5 team C (`port/w5-team-c`), and wave 6 team C (`port/w6-team-c`), milestone M15/P5 of
+`ProjectDocs/MILESTONES_MIO.md` Part 2. Scope: the output writers `print*.cc` (wave 3/4), the text built in `calcul.cc` and `input.cc` (wave 5), and the text built in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, and `database.cc` (wave 6).
 
 ## What changed and why
 
@@ -133,6 +132,65 @@ buffers as `char[]` (their size is part of the parser's limits and messages):
     stays on the `str` token buffer (the define string is appended to a
     `char[MCHAR]` token; the pre-existing overflow contract for define strings
     longer than `MCHAR-1` is unchanged).
+
+## db_records.cc, calcul_force.cc, bounda.cc, initia.cc, database.cc (wave 6 team C)
+
+Wave 6 team C finishes the P5 string-building pass over the remaining
+modules outside `print*.cc`, `calcul.cc`, and `input.cc`.
+
+### db_records.cc (~190 DOF name generation sites)
+
+`db_records_initialize()` generates run-time DOF names into the record name
+table (`name[MDAT]`). The original code used `strcpy`/`strcat`/`long_to_a`
+into fixed `char[MCHAR]` buffers (`basename`, `str`, `tmpname`). The
+conversion replaces these with `std::string` building:
+
+- Simple assignments become `basename = "name"`.
+- Suffix concatenation (`strcat(basename, "x")`) becomes `basename += "x"`.
+- Index appends (`long_to_a(n, str); strcat(basename, str)`) become
+  `basename += tn::legacy_long_to_a(n)`.
+- Multi-part names (`long_to_a(m, basename); strcat(basename, tmpname)`)
+  become `basename = tn::legacy_long_to_a(m) + tmpname`.
+
+The final name is passed to `copy_record_name(idat, basename.c_str())`,
+which copies the bytes into the database's `name[record]` `char[MCHAR]`
+storage. This keeps the exact bytes written to the `.dbs` format unchanged,
+including length limits (the generated names are far shorter than `MCHAR`).
+
+### calcul_force.cc (25 error message sites)
+
+`post_calcul_materi_stress_force_validate()` built error messages in
+fixed `char[256]` buffers with `strcpy`/`strcat`/`long_to_a`. Each site
+becomes a single `tn::format("...")` call with the exact same printf
+formats (`%d` for the element/group indices), passed to `pri(...c_str())`.
+The message text, argument order, and formatting are byte-identical to the
+original.
+
+### bounda.cc (2 file-name sites)
+
+`bounda_time_smc_read()` and `bounda_time_file_apply()` built file names
+`<iboun>.smc` and `<iboun>.bounda` with `strcpy`/`strcat`/`long_to_a`.
+They become `std::string filename = tn::legacy_long_to_a(iboun) + ".smc"`
+(and `.bounda`), passed to `ifstream::open(filename.c_str())` and `pri(...
+filename.c_str())` at the C boundaries.
+
+### initia.cc (no conversion)
+
+The four `strcpy` calls in `initialize()` write empty strings to state
+buffers (`ini.data_file`, `ini.data_file_base`,
+`ini.initialization_names[]`, `swit_routine_stack[][]`). These are buffer
+initialization/clearing, not text building for output. They remain `char[]`
+per the rules (state buffers written during initialization).
+
+### database.cc (4 translation sites)
+
+`db_number()` translates Professional keyword aliases to GNU canonical
+names using a `static char translated[MCHAR]` buffer with `strcpy`/`strncat`.
+The buffer becomes a local `std::string translated;` with concatenation:
+`translated = "force_element_" + std::string(&str[6])` and similar. The
+result is passed to `db_number(translated.c_str())` at the boundary.
+
+No change to numeric formatting or byte output.
 
 ## Verification
 

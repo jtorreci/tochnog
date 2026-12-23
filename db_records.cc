@@ -10,8 +10,10 @@
 
 #include "db_records.h"
 #include "run_context.h"
+#include "tn_format.h"
 #include <algorithm>
 #include <cstring>
+#include <string>
 
 namespace {
 
@@ -1813,7 +1815,7 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
 {
   auto &ini = tn::current_run().init;
   long int idim=0, ipuknwn=0, iuknwn=0, idat=0, n=0, m=0;
-  char basename[MCHAR], str[MCHAR], tmpname[MCHAR];
+  std::string basename, str, tmpname;
 
   for ( const auto &entry : kRecordNames )
     copy_record_name( entry.record, entry.value );
@@ -9622,58 +9624,58 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       n++;
       if ( ini.ndim==2 ) {
         assert( n==1 );
-        strcpy( basename, "rotz"  );
+        basename = "rotz";
       }
       else {
         assert( ini.ndim==3 );
-        if      ( n==1 ) strcpy( basename, "rotx"  );
-        else if ( n==2 ) strcpy( basename, "roty"  );
-        else if ( n==3 ) strcpy( basename, "rotz"  );
+        if      ( n==1 ) basename = "rotx";
+        else if ( n==2 ) basename = "roty";
+        else if ( n==3 ) basename = "rotz";
       }
     }
     else if ( dof_type[iuknwn]==-CONDIF_TEMPERATURE )
-      strcpy( basename, "temp"  );
+      basename = "temp";
     else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE )
-      strcpy( basename, "pres" );
+      basename = "pres";
     else if ( dof_type[iuknwn]==-GROUNDFLOW_VELOCITY ) {
       if ( iuknwn==ini.gvel_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "gvelx"  );
-      else if ( n==2 ) strcpy( basename, "gvely"  );
-      else if ( n==3 ) strcpy( basename, "gvelz"  );
+      if      ( n==1 ) basename = "gvelx";
+      else if ( n==2 ) basename = "gvely";
+      else if ( n==3 ) basename = "gvelz";
     }
     else if ( dof_type[iuknwn]==-GROUNDFLOW_SATURATION )
-      strcpy( basename, "gsat" );
+      basename = "gsat";
     else if ( dof_type[iuknwn]==-GROUNDFLOW_PRESSURE_GRADIENT ) {
       // manual Professional 4.7: the gradient of the hydraulic pressure
       // head dh/dx, dh/dy, dh/dz added to the node_dof records
       // (Professional basenames pres_gradx/pres_grady/pres_gradz)
       if ( iuknwn==ini.pres_grad_indx ) n = 0;
       n++;
-      strcpy( basename, "pres_grad" );
-      if      ( n==1 ) strcat( basename, "x" );
-      else if ( n==2 ) strcat( basename, "y" );
-      else if ( n==3 ) strcat( basename, "z" );
+      basename = "pres_grad";
+      if      ( n==1 ) basename += "x";
+      else if ( n==2 ) basename += "y";
+      else if ( n==3 ) basename += "z";
     }
     else if ( dof_type[iuknwn]==-MATERI_DAMAGE )
-      strcpy( basename, "dam" );
+      basename = "dam";
     else if ( dof_type[iuknwn]==-MATERI_DENSITY )
-      strcpy( basename, "dens" );
+      basename = "dens";
     else if ( dof_type[iuknwn]==-MATERI_DIFFUSION )
-      strcpy( basename, "diff" );
+      basename = "diff";
     else if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT ) {
       if ( iuknwn==ini.dis_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "disx"  );
-      else if ( n==2 ) strcpy( basename, "disy"  );
-      else if ( n==3 ) strcpy( basename, "disz"  );
+      if      ( n==1 ) basename = "disx";
+      else if ( n==2 ) basename = "disy";
+      else if ( n==3 ) basename = "disz";
     }
     else if ( dof_type[iuknwn]==-MATERI_DISPLACEMENT_RELATIVE ) {
       if ( iuknwn==ini.dis_rel_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "disrx"  );
-      else if ( n==2 ) strcpy( basename, "disry"  );
-      else if ( n==3 ) strcpy( basename, "disrz"  );
+      if      ( n==1 ) basename = "disrx";
+      else if ( n==2 ) basename = "disry";
+      else if ( n==3 ) basename = "disrz";
     }
     else if ( dof_type[iuknwn]==-MATERI_HISTORY_VARIABLES ) {
       if ( iuknwn==ini.hisv_indx ) n = 0;
@@ -9681,11 +9683,10 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       // n history variables named dipriscohis0..dipriscohis(n-1) in the
       // node_dof records (the generic name is hisv<n>)
       if ( ini.materi_plasti_diprisco_history )
-        strcpy( basename, "dipriscohis" );
+        basename = "dipriscohis";
       else
-        strcpy( basename, "hisv" );
-      long_to_a( n, str );
-      strcat( basename, str );
+        basename = "hisv";
+      basename += tn::legacy_long_to_a( n );
       n++;
     }
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_HYPO_HISTORY ) {
@@ -9693,27 +9694,24 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       // substep size, mobilized friction angle, stiffness measure,
       // structure s, OCR, density index, intergranular rho)
       if ( iuknwn==ini.hisv_indx ) n = 0;
-      strcpy( basename, "hyhis" );
-      long_to_a( n, str );
-      strcat( basename, str );
+      basename = "hyhis";
+      basename += tn::legacy_long_to_a( n );
       n++;
     }
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAMCLAY_HISTORY ) {
       // manual Professional 4.16: cchis0 = void ratio e0 and
       // cchis1 = preconsolidation pressure p0 of the camclay model
       if ( iuknwn==ini.hisv_indx ) n = 0;
-      strcpy( basename, "cchis" );
-      long_to_a( n, str );
-      strcat( basename, str );
+      basename = "cchis";
+      basename += tn::legacy_long_to_a( n );
       n++;
     }
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_GENCAM_BONDED_HISTORY ) {
       // manual Professional 4.21: gencamhis0 = p_s (stress memory),
       // gencamhis1 = p_m (bonding) of the bonded-soil Cam clay model
       if ( iuknwn==ini.hisv_indx ) n = 0;
-      strcpy( basename, "gencamhis" );
-      long_to_a( n, str );
-      strcat( basename, str );
+      basename = "gencamhis";
+      basename += tn::legacy_long_to_a( n );
       n++;
     }
     else if ( dof_type[iuknwn]==-MATERI_MAXWELL_STRESS ) {
@@ -9726,295 +9724,294 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
         m++;
         n = 1;
       }
-      if      ( n==1 ) strcpy( tmpname, "msigxx" );
-      else if ( n==2 ) strcpy( tmpname, "msigxy" );
-      else if ( n==3 ) strcpy( tmpname, "msigxz" );
-      else if ( n==4 ) strcpy( tmpname, "msigyy" );
-      else if ( n==5 ) strcpy( tmpname, "msigyz" );
-      else if ( n==6 ) strcpy( tmpname, "msigzz" );
-      long_to_a( m, basename );
-      strcat( basename, tmpname );
+      if      ( n==1 ) tmpname = "msigxx";
+      else if ( n==2 ) tmpname = "msigxy";
+      else if ( n==3 ) tmpname = "msigxz";
+      else if ( n==4 ) tmpname = "msigyy";
+      else if ( n==5 ) tmpname = "msigyz";
+      else if ( n==6 ) tmpname = "msigzz";
+      basename = tn::legacy_long_to_a( m ) + tmpname;
     }
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_F )
-      strcpy( basename, "f" );
+      basename = "f";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_F_NONLOCAL )
-      strcpy( basename, "fn" );
+      basename = "fn";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_INCREMENTAL_SUBSTEPS )
-      strcpy( basename, "substeps" );
+      basename = "substeps";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA )
-      strcpy( basename, "kap" );
+      basename = "kap";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_KAPPA_SHEAR )
-      strcpy( basename, "kapsh" );
+      basename = "kapsh";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_CAP1_HISTORY )
       // C68b: Professional name of the cap1 history (stored <= 0).
-      strcpy( basename, "c1his" );
+      basename = "c1his";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_HARDSOIL_HISTORY )
       // maximum |p| history of the hardsoil model (manual Professional
       // 4.22): same concept as materi_stress_pressure_history (4.50),
       // own dof (hshis_indx, C171); Professional name hshis (C157,
       // pro_other/hardsoil1 resets -hshis)
-      strcpy( basename, "hshis" );
+      basename = "hshis";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_RHO ) {
       if ( iuknwn==ini.rho_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "rhoxx" );
-      else if ( n==2 ) strcpy( basename, "rhoxy" );
-      else if ( n==3 ) strcpy( basename, "rhoxz" );
-      else if ( n==4 ) strcpy( basename, "rhoyy" );
-      else if ( n==5 ) strcpy( basename, "rhoyz" );
-      else if ( n==6 ) strcpy( basename, "rhozz" );
+      if      ( n==1 ) basename = "rhoxx";
+      else if ( n==2 ) basename = "rhoxy";
+      else if ( n==3 ) basename = "rhoxz";
+      else if ( n==4 ) basename = "rhoyy";
+      else if ( n==5 ) basename = "rhoyz";
+      else if ( n==6 ) basename = "rhozz";
     }
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_SOFTVAR_LOCAL )
-      strcpy( basename, "softvar_loc" );
+      basename = "softvar_loc";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_SOFTVAR_NONLOCAL )
-      strcpy( basename, "softvar_nonloc" );
+      basename = "softvar_nonloc";
     else if ( dof_type[iuknwn]==-MATERI_STRAINENERGY )
-      strcpy( basename, "ener" );
+      basename = "ener";
     else if ( dof_type[iuknwn]==-MATERI_PLASTI_PHIMOB )
-      strcpy( basename, "phimob" );
+      basename = "phimob";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ELASTI ) {
       if ( iuknwn==ini.epe_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "epexx" );
-      else if ( n==2 ) strcpy( basename, "epexy" );
-      else if ( n==3 ) strcpy( basename, "epexz" );
-      else if ( n==4 ) strcpy( basename, "epeyy" );
-      else if ( n==5 ) strcpy( basename, "epeyz" );
-      else if ( n==6 ) strcpy( basename, "epezz" );
+      if      ( n==1 ) basename = "epexx";
+      else if ( n==2 ) basename = "epexy";
+      else if ( n==3 ) basename = "epexz";
+      else if ( n==4 ) basename = "epeyy";
+      else if ( n==5 ) basename = "epeyz";
+      else if ( n==6 ) basename = "epezz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_INTERGRANULAR ) {
       if ( iuknwn==ini.epi_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "epixx" );
-      else if ( n==2 ) strcpy( basename, "epixy" );
-      else if ( n==3 ) strcpy( basename, "epixz" );
-      else if ( n==4 ) strcpy( basename, "epiyy" );
-      else if ( n==5 ) strcpy( basename, "epiyz" );
-      else if ( n==6 ) strcpy( basename, "epizz" );
+      if      ( n==1 ) basename = "epixx";
+      else if ( n==2 ) basename = "epixy";
+      else if ( n==3 ) basename = "epixz";
+      else if ( n==4 ) basename = "epiyy";
+      else if ( n==5 ) basename = "epiyz";
+      else if ( n==6 ) basename = "epizz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_C ) {
       if ( iuknwn==ini.isac_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "episa_cxx" );
-      else if ( n==2 ) strcpy( basename, "episa_cxy" );
-      else if ( n==3 ) strcpy( basename, "episa_cxz" );
-      else if ( n==4 ) strcpy( basename, "episa_cyy" );
-      else if ( n==5 ) strcpy( basename, "episa_cyz" );
-      else if ( n==6 ) strcpy( basename, "episa_czz" );
+      if      ( n==1 ) basename = "episa_cxx";
+      else if ( n==2 ) basename = "episa_cxy";
+      else if ( n==3 ) basename = "episa_cxz";
+      else if ( n==4 ) basename = "episa_cyy";
+      else if ( n==5 ) basename = "episa_cyz";
+      else if ( n==6 ) basename = "episa_czz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_ISA_EACC )
-      strcpy( basename, "episa_eacc" );
+      basename = "episa_eacc";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI ) {
       if ( iuknwn==ini.epp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppxx" );
-      else if ( n==2 ) strcpy( basename, "eppxy" );
-      else if ( n==3 ) strcpy( basename, "eppxz" );
-      else if ( n==4 ) strcpy( basename, "eppyy" );
-      else if ( n==5 ) strcpy( basename, "eppyz" );
-      else if ( n==6 ) strcpy( basename, "eppzz" );
+      if      ( n==1 ) basename = "eppxx";
+      else if ( n==2 ) basename = "eppxy";
+      else if ( n==3 ) basename = "eppxz";
+      else if ( n==4 ) basename = "eppyy";
+      else if ( n==5 ) basename = "eppyz";
+      else if ( n==6 ) basename = "eppzz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAP ) {
       // cap plastic strain (manual Professional 4.35): same
       // 6-component layout as materi_strain_plasti, dedicated dof
       if ( iuknwn==ini.capepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppcaxx" );
-      else if ( n==2 ) strcpy( basename, "eppcaxy" );
-      else if ( n==3 ) strcpy( basename, "eppcaxz" );
-      else if ( n==4 ) strcpy( basename, "eppcayy" );
-      else if ( n==5 ) strcpy( basename, "eppcayz" );
-      else if ( n==6 ) strcpy( basename, "eppcazz" );
+      if      ( n==1 ) basename = "eppcaxx";
+      else if ( n==2 ) basename = "eppcaxy";
+      else if ( n==3 ) basename = "eppcaxz";
+      else if ( n==4 ) basename = "eppcayy";
+      else if ( n==5 ) basename = "eppcayz";
+      else if ( n==6 ) basename = "eppcazz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_COMPRESSION ) {
       // compression plastic strain (manual Professional 4.36)
       if ( iuknwn==ini.cepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppcoxx" );
-      else if ( n==2 ) strcpy( basename, "eppcoxy" );
-      else if ( n==3 ) strcpy( basename, "eppcoxz" );
-      else if ( n==4 ) strcpy( basename, "eppcoyy" );
-      else if ( n==5 ) strcpy( basename, "eppcoyz" );
-      else if ( n==6 ) strcpy( basename, "eppcozz" );
+      if      ( n==1 ) basename = "eppcoxx";
+      else if ( n==2 ) basename = "eppcoxy";
+      else if ( n==3 ) basename = "eppcoxz";
+      else if ( n==4 ) basename = "eppcoyy";
+      else if ( n==5 ) basename = "eppcoyz";
+      else if ( n==6 ) basename = "eppcozz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DIPRISCO ) {
       // di Prisco plastic strain (manual Professional 4.37)
       if ( iuknwn==ini.depp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppdixx" );
-      else if ( n==2 ) strcpy( basename, "eppdixy" );
-      else if ( n==3 ) strcpy( basename, "eppdixz" );
-      else if ( n==4 ) strcpy( basename, "eppdiyy" );
-      else if ( n==5 ) strcpy( basename, "eppdiyz" );
-      else if ( n==6 ) strcpy( basename, "eppdizz" );
+      if      ( n==1 ) basename = "eppdixx";
+      else if ( n==2 ) basename = "eppdixy";
+      else if ( n==3 ) basename = "eppdixz";
+      else if ( n==4 ) basename = "eppdiyy";
+      else if ( n==5 ) basename = "eppdiyz";
+      else if ( n==6 ) basename = "eppdizz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_DRUCKPRAG ) {
       // drucker-prager plastic strain (manual Professional 4.39)
       if ( iuknwn==ini.dpepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppdrxx" );
-      else if ( n==2 ) strcpy( basename, "eppdrxy" );
-      else if ( n==3 ) strcpy( basename, "eppdrxz" );
-      else if ( n==4 ) strcpy( basename, "eppdryy" );
-      else if ( n==5 ) strcpy( basename, "eppdryz" );
-      else if ( n==6 ) strcpy( basename, "eppdrzz" );
+      if      ( n==1 ) basename = "eppdrxx";
+      else if ( n==2 ) basename = "eppdrxy";
+      else if ( n==3 ) basename = "eppdrxz";
+      else if ( n==4 ) basename = "eppdryy";
+      else if ( n==5 ) basename = "eppdryz";
+      else if ( n==6 ) basename = "eppdrzz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_HARDSOIL ) {
       // hardsoil plastic strain (manual Professional 4.40): same
       // 6-component layout as materi_strain_plasti, dedicated dof
       if ( iuknwn==ini.hsepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "epphaxx" );
-      else if ( n==2 ) strcpy( basename, "epphaxy" );
-      else if ( n==3 ) strcpy( basename, "epphaxz" );
-      else if ( n==4 ) strcpy( basename, "epphayy" );
-      else if ( n==5 ) strcpy( basename, "epphayz" );
-      else if ( n==6 ) strcpy( basename, "epphazz" );
+      if      ( n==1 ) basename = "epphaxx";
+      else if ( n==2 ) basename = "epphaxy";
+      else if ( n==3 ) basename = "epphaxz";
+      else if ( n==4 ) basename = "epphayy";
+      else if ( n==5 ) basename = "epphayz";
+      else if ( n==6 ) basename = "epphazz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_CAMCLAY ) {
       // camclay plastic strain (manual Professional 4.34, F5 T2 V7)
       if ( iuknwn==ini.camepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppccxx" );
-      else if ( n==2 ) strcpy( basename, "eppccxy" );
-      else if ( n==3 ) strcpy( basename, "eppccxz" );
-      else if ( n==4 ) strcpy( basename, "eppccyy" );
-      else if ( n==5 ) strcpy( basename, "eppccyz" );
-      else if ( n==6 ) strcpy( basename, "eppcczz" );
+      if      ( n==1 ) basename = "eppccxx";
+      else if ( n==2 ) basename = "eppccxy";
+      else if ( n==3 ) basename = "eppccxz";
+      else if ( n==4 ) basename = "eppccyy";
+      else if ( n==5 ) basename = "eppccyz";
+      else if ( n==6 ) basename = "eppcczz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_GENCAM_BONDED ) {
       // bonded-soil Cam clay plastic strain (manual Professional 4.38)
       if ( iuknwn==ini.gencamepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppgencamxx" );
-      else if ( n==2 ) strcpy( basename, "eppgencamxy" );
-      else if ( n==3 ) strcpy( basename, "eppgencamxz" );
-      else if ( n==4 ) strcpy( basename, "eppgencamyy" );
-      else if ( n==5 ) strcpy( basename, "eppgencamyz" );
-      else if ( n==6 ) strcpy( basename, "eppgencamzz" );
+      if      ( n==1 ) basename = "eppgencamxx";
+      else if ( n==2 ) basename = "eppgencamxy";
+      else if ( n==3 ) basename = "eppgencamxz";
+      else if ( n==4 ) basename = "eppgencamyy";
+      else if ( n==5 ) basename = "eppgencamyz";
+      else if ( n==6 ) basename = "eppgencamzz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_MOHR_COUL ) {
       // mohr-coulomb plastic strain (manual Professional 4.41, F5 T2 V7)
       if ( iuknwn==ini.mcepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppmoxx" );
-      else if ( n==2 ) strcpy( basename, "eppmoxy" );
-      else if ( n==3 ) strcpy( basename, "eppmoxz" );
-      else if ( n==4 ) strcpy( basename, "eppmoyy" );
-      else if ( n==5 ) strcpy( basename, "eppmoyz" );
-      else if ( n==6 ) strcpy( basename, "eppmozz" );
+      if      ( n==1 ) basename = "eppmoxx";
+      else if ( n==2 ) basename = "eppmoxy";
+      else if ( n==3 ) basename = "eppmoxz";
+      else if ( n==4 ) basename = "eppmoyy";
+      else if ( n==5 ) basename = "eppmoyz";
+      else if ( n==6 ) basename = "eppmozz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_TENSION ) {
       // tension plastic strain (manual Professional 4.42, F5 T2 V7)
       if ( iuknwn==ini.tnepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "epptexx" );
-      else if ( n==2 ) strcpy( basename, "epptexy" );
-      else if ( n==3 ) strcpy( basename, "epptexz" );
-      else if ( n==4 ) strcpy( basename, "eppteyy" );
-      else if ( n==5 ) strcpy( basename, "eppteyz" );
-      else if ( n==6 ) strcpy( basename, "epptezz" );
+      if      ( n==1 ) basename = "epptexx";
+      else if ( n==2 ) basename = "epptexy";
+      else if ( n==3 ) basename = "epptexz";
+      else if ( n==4 ) basename = "eppteyy";
+      else if ( n==5 ) basename = "eppteyz";
+      else if ( n==6 ) basename = "epptezz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_PLASTI_VONMISES ) {
       // von Mises plastic strain (manual Professional 4.43, F5 T2 V7)
       if ( iuknwn==ini.vmepp_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eppvoxx" );
-      else if ( n==2 ) strcpy( basename, "eppvoxy" );
-      else if ( n==3 ) strcpy( basename, "eppvoxz" );
-      else if ( n==4 ) strcpy( basename, "eppvoyy" );
-      else if ( n==5 ) strcpy( basename, "eppvoyz" );
-      else if ( n==6 ) strcpy( basename, "eppvozz" );
+      if      ( n==1 ) basename = "eppvoxx";
+      else if ( n==2 ) basename = "eppvoxy";
+      else if ( n==3 ) basename = "eppvoxz";
+      else if ( n==4 ) basename = "eppvoyy";
+      else if ( n==5 ) basename = "eppvoyz";
+      else if ( n==6 ) basename = "eppvozz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL_KAPPA )
-      strcpy( basename, "kapto" );
+      basename = "kapto";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL_COMPRESSION_KAPPA )
-      strcpy( basename, "strtocokap" );
+      basename = "strtocokap";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL_SHEAR_KAPPA )
-      strcpy( basename, "strtoshkap" );
+      basename = "strtoshkap";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL_TENSION_KAPPA )
-      strcpy( basename, "strtotekap" );
+      basename = "strtotekap";
     else if ( dof_type[iuknwn]==-MATERI_STRAIN_TOTAL ) {
       if ( iuknwn==ini.ept_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eptxx" );
-      else if ( n==2 ) strcpy( basename, "eptxy" );
-      else if ( n==3 ) strcpy( basename, "eptxz" );
-      else if ( n==4 ) strcpy( basename, "eptyy" );
-      else if ( n==5 ) strcpy( basename, "eptyz" );
-      else if ( n==6 ) strcpy( basename, "eptzz" );
+      if      ( n==1 ) basename = "eptxx";
+      else if ( n==2 ) basename = "eptxy";
+      else if ( n==3 ) basename = "eptxz";
+      else if ( n==4 ) basename = "eptyy";
+      else if ( n==5 ) basename = "eptyz";
+      else if ( n==6 ) basename = "eptzz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRESS ) {
       if ( iuknwn==ini.stres_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "sigxx" );
-      else if ( n==2 ) strcpy( basename, "sigxy" );
-      else if ( n==3 ) strcpy( basename, "sigxz" );
-      else if ( n==4 ) strcpy( basename, "sigyy" );
-      else if ( n==5 ) strcpy( basename, "sigyz" );
-      else if ( n==6 ) strcpy( basename, "sigzz" );
+      if      ( n==1 ) basename = "sigxx";
+      else if ( n==2 ) basename = "sigxy";
+      else if ( n==3 ) basename = "sigxz";
+      else if ( n==4 ) basename = "sigyy";
+      else if ( n==5 ) basename = "sigyz";
+      else if ( n==6 ) basename = "sigzz";
     }
     else if ( dof_type[iuknwn]==-MATERI_STRESS_PRESSURE_HISTORY )
-      strcpy( basename, "sph" );
+      basename = "sph";
     else if ( dof_type[iuknwn]==-MATERI_ACCELERATION ) {
       if ( iuknwn==ini.acc_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "accx"  );
-      else if ( n==2 ) strcpy( basename, "accy"  );
-      else if ( n==3 ) strcpy( basename, "accz"  );
+      if      ( n==1 ) basename = "accx";
+      else if ( n==2 ) basename = "accy";
+      else if ( n==3 ) basename = "accz";
     }
     else if ( dof_type[iuknwn]==-MATERI_VELOCITY ) {
       if ( iuknwn==ini.vel_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "velx"  );
-      else if ( n==2 ) strcpy( basename, "vely"  );
-      else if ( n==3 ) strcpy( basename, "velz"  );
+      if      ( n==1 ) basename = "velx";
+      else if ( n==2 ) basename = "vely";
+      else if ( n==3 ) basename = "velz";
     }
     else if ( dof_type[iuknwn]==-MATERI_VELOCITY_INTEGRATED ) {
       if ( iuknwn==ini.veli_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "velix"  );
-      else if ( n==2 ) strcpy( basename, "veliy"  );
-      else if ( n==3 ) strcpy( basename, "veliz"  );
+      if      ( n==1 ) basename = "velix";
+      else if ( n==2 ) basename = "veliy";
+      else if ( n==3 ) basename = "veliz";
     }
     else if ( dof_type[iuknwn]==-MATERI_VOID_FRACTION )
-      strcpy( basename, "void" );
+      basename = "void";
     else if ( dof_type[iuknwn]==-MATERI_WORK )
-      strcpy( basename, "work" );
+      basename = "work";
     else if ( dof_type[iuknwn]==-MAXWELL_E ) {
       if ( iuknwn==ini.maxe_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "ex"  );
-      else if ( n==2 ) strcpy( basename, "ey"  );
-      else if ( n==3 ) strcpy( basename, "ez"  );
+      if      ( n==1 ) basename = "ex";
+      else if ( n==2 ) basename = "ey";
+      else if ( n==3 ) basename = "ez";
     }
     else if ( dof_type[iuknwn]==-MAXWELL_EI ) {
       if ( iuknwn==ini.maxei_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "eix"  );
-      else if ( n==2 ) strcpy( basename, "eiy"  );
-      else if ( n==3 ) strcpy( basename, "eiz"  );
+      if      ( n==1 ) basename = "eix";
+      else if ( n==2 ) basename = "eiy";
+      else if ( n==3 ) basename = "eiz";
     }
     else if ( dof_type[iuknwn]==-MAXWELL_ER ) {
       if ( iuknwn==ini.maxer_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "erx"  );
-      else if ( n==2 ) strcpy( basename, "ery"  );
-      else if ( n==3 ) strcpy( basename, "erz"  );
+      if      ( n==1 ) basename = "erx";
+      else if ( n==2 ) basename = "ery";
+      else if ( n==3 ) basename = "erz";
     }
     else if ( dof_type[iuknwn]==-MAXWELL_FE ) {
       if ( iuknwn==ini.maxfe_indx ) n = 0;
       n++;
-      if      ( n==1 ) strcpy( basename, "fex"  );
-      else if ( n==2 ) strcpy( basename, "fey"  );
-      else if ( n==3 ) strcpy( basename, "fez"  );
+      if      ( n==1 ) basename = "fex";
+      else if ( n==2 ) basename = "fey";
+      else if ( n==3 ) basename = "fez";
     }
     else if ( dof_type[iuknwn]==-RESIDUE )
-      strcpy( basename, "res" );
+      basename = "res";
     else if ( dof_type[iuknwn]==-WAVE_SCALAR )
-      strcpy( basename, "scal"  );
+      basename = "scal";
     else if ( dof_type[iuknwn]==-WAVE_FSCALAR )
-      strcpy( basename, "fscal"  );
+      basename = "fscal";
 
     if ( dof_type[iuknwn]==-MATERI_PLASTI_PHIMOB )
       // the label word "phimob" is also the post_calcul operator PHIMOB,
@@ -10023,24 +10020,23 @@ void db_records_initialize( long int dof_type[], long int dof_label[] )
       dof_label[iuknwn] = -PHIMOB;
     else {
       idat++; assert( idat<MDAT );
-      copy_record_name( idat, basename );
+      copy_record_name( idat, basename.c_str() );
       dof_label[iuknwn] = -idat;
     }
 
     if ( ini.derivatives ) {
       for ( idim=0; idim<ini.ndim; idim++ ) {
         iuknwn++;
-        if      ( idim==0 ) strcpy( str, "x" );
-        else if ( idim==1 ) strcpy( str, "y" );
-        else if ( idim==2 ) strcpy( str, "z" );
-        strcat( str, basename );
-        idat++; copy_record_name( idat, str );
+        if      ( idim==0 ) str = "x";
+        else if ( idim==1 ) str = "y";
+        else if ( idim==2 ) str = "z";
+        str += basename;
+        idat++; copy_record_name( idat, str.c_str() );
         dof_label[iuknwn] = -idat;
       }
       iuknwn++;
-      strcpy( str, "t" );
-      strcat( str, basename );
-      idat++; copy_record_name( idat, str );
+      str = "t" + basename;
+      idat++; copy_record_name( idat, str.c_str() );
       dof_label[iuknwn] = -idat;
     }
   }
