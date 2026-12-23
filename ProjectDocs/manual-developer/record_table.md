@@ -19,7 +19,7 @@ engine as part of the C++ port (P5/P6).
 - `db_records.h` is the internal interface shared by those two translation
   units. It declares the existing administration arrays; it is not a public
   API and does not change the declarations in `tochnog.h`.
-- Both makefiles compile and link `db_records.cc`.
+- The makefile compiles and links `db_records.cc`.
 
 The run-time representation is unchanged: `name` is still
 `char name[MDAT][MCHAR]`, and the metadata arrays still contain `long int`
@@ -73,10 +73,19 @@ the authoritative suite, unit-test, audit, and frozen-C output check.
 
 The metadata fields other than names are still explicit procedural
 assignments; this unit does not convert them to static records. The internal
-`extern` arrays remain until the planned `Database`/run-context work (P3)
-gives them an owner. No record enum, `.dbs` layout, dense storage layout, or
+`extern` arrays of the schema stay in `database.cc` and are declared in
+`db_records.h`: they are the shared interface of the schema, and `tn::Database`
+deliberately does not copy them, because the run owns the values of the records
+and not their description. The ownership of the values is in
+[database_storage](database_storage.md), and the whole model is in
+[database_model](database_model.md). No record enum, `.dbs` layout, dense storage layout, or
 output formatting is changed.
 
 ## Differences with the Professional version
 
 None. This is an internal GNU source-layout refactoring only.
+
+## History
+
+This page describes the separation of the record administration from the storage engine, and it has been
+kept in step with the code since. The stage it belongs to is in [the plan](p3_database_plan.md).
