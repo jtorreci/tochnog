@@ -372,3 +372,10 @@ odd/factory/w6-team-a.md
     before it gives up, and a mutation (a detached thread that outlives the run) still makes it fail, so the
     guarantee is unchanged.
   STATUS: done
+- orchestrator 2026-12-23 11:33: the full gate `w6-team-a-f3` (add359d2, the production code of bdd4fdf0) passed.
+  Build clean; suite 1996 OK; 226/226 runs; audit rc=0; output identical on 2181 inputs; the two rotate3d paths are
+  reported as accepted. Tester round 3 (fcee9a16) PASS. It changes only tests and docs, and the tester ran the whole
+  unit suite. F7 is accepted as a documented host contract: the host must not unlock after the call. It goes back to
+  M19 if a host locks across `run_main`. F8 is fixed. Team A is done; it merges into `port/integration`.
+  Rounds: coder 3 (Kimi); tester 3 with MiniMax M3, after 2 Gemini attempts that gave no verdict; full gates 3 (f1 FAIL,
+  resolved by the accepted list of L27; f2 PASS; f3 PASS).
