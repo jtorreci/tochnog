@@ -44,7 +44,7 @@ mkdir -p "$FACTORY/artifacts" "$FACTORY/logs"
 case "$wave-$TEAM-$ROLE" in
   # Wave 6 (L24, L26; all pinged OK 2026-12-23): one model pair per unit to compare providers.
   6-A-CODER|6-C-TESTER)          model=kimi-coding/k3.1-pro ;;
-  6-A-TESTER)                    model=agy/gemini-4-carbon-high ;;
+  6-A-TESTER)                    model=minimax/MiniMax-M3 ;;  # L28: Gemini quota exhausted 2026-12-23
   6-B-CODER)                     model=minimax/MiniMax-M3 ;;
   6-B-TESTER)                    model=deepseek/deepseek-v4-pro ;;
   6-C-CODER)                     model=nvidia/nvidia/nemotron-3-ultra-550b-a55b ;;

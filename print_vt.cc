@@ -19,7 +19,24 @@
 
 #include "tochnog.h"
 #include "run_context.h"
+#include "tn_error.h"
 #include "tn_format.h"
+
+#include <filesystem>
+#include <system_error>
+
+namespace {
+
+[[noreturn]] void vtk_error_stop(const std::string &filename)
+{
+  std::error_code error;
+  const std::uintmax_t size = std::filesystem::file_size(filename, error);
+  if (error) tn::fatal(TN_EXIT_STATUS);
+  tn::fatal_partial_file(TN_EXIT_STATUS, filename,
+    static_cast<unsigned long long>(size));
+}
+
+} // namespace
 
 // an element is "empty" when its ELEMENT_EMPTY record is -YES (computed by
 // the solver for materi_diffusion / materi_density); the print_g5 pattern
@@ -216,7 +233,7 @@ void print_vtk( long int icontrol, long int task )
       length_cells += 13;
     else {
       pri( "Error: illegal element type detected for CONTROL_PRINT_VTK.\n");
-      exit(TN_EXIT_STATUS);
+      vtk_error_stop(filename);
     }
   }
 
@@ -343,7 +360,7 @@ void print_vtk( long int icontrol, long int task )
       outvtk << "31 ";
     else {
       pri( "Error: illegal element type detected for CONTROL_PRINT_VTK.\n");
-      exit(TN_EXIT_STATUS);
+      vtk_error_stop(filename);
     }
     outvtk << "\n";
   }

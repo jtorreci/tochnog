@@ -37,9 +37,7 @@
 #include "tochnog.h"
 #include "run_context.h"
 #include "tn_error.h"
-#ifdef _WIN32
-#include <process.h>
-#else
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 #include <limits.h>
@@ -98,8 +96,8 @@ void rotate3d_exec( void )
 
 {
   auto &st = tn::current_run().solver.rotate;
-  char *rotate3d_file = st.rotate3d_file;
-  char *rotate3d_program = st.rotate3d_program;
+  auto &rotate3d_file = st.rotate3d_file;
+  auto &rotate3d_program = st.rotate3d_program;
   if ( !rotate3d_pending() ) return;
   ofstream log( "tn.log", ios::app );
   log << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
@@ -107,19 +105,9 @@ void rotate3d_exec( void )
   log.close();
   tn::out() << "\ncontrol_mesh_rotate: the calculation continues in 3D with data file "
        << rotate3d_file << ".\n" << flush;
-  char *args[3];
-  args[0] = rotate3d_program;
-  args[1] = rotate3d_file;
-  args[2] = NULL;
-#ifdef _WIN32
-  const int status = (int) _spawnv( _P_WAIT, rotate3d_program, args );
-  if (status != 0) tn::fatal(status);
-  std::exit(status);
-#else
-  execv( rotate3d_program, args );
-#endif
-  pri( "\nError: control_mesh_rotate could not start the 3D calculation." );
-  tn::fatal(TN_EXIT_STATUS);
+  // run_main starts this input only after the 2D context, scope and guard
+  // have been destroyed. Copies do not refer into that context.
+  throw tn::rotate3d_request{rotate3d_program, rotate3d_file};
 }
 
 static void rotate3d_error( const char *what, const char *name )

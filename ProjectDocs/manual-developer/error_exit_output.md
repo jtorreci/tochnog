@@ -3,8 +3,11 @@
 ## Where
 
 `miscel.cc` `exit_tn_on_error()`: prints the routine / node / element
-stacks, then `print_database( -1, VERSION_NORMAL, -EVERYTHING )` and
-`exit_gid_error_print()`, then `exit(TN_EXIT_STATUS)`.
+stacks, then calls `tn::fatal(TN_EXIT_STATUS, true)`. In `tn::run_main`
+the boundary stops and joins the workers, releases a caller-held data
+lock, and then calls `print_database( -1, VERSION_NORMAL, -EVERYTHING )`
+and `exit_gid_error_print()` while the failed context is alive. It returns
+`TN_EXIT_STATUS` to `main` or the embedding caller.
 
 ## C197 (2026-12-15)
 
@@ -19,7 +22,7 @@ node_start_refined / record : 1".
 
 `exit_gid_geometry_ready()` (static, `miscel.cc`) returns true when every
 active `NODE` has `NODE_START_REFINED` and, when `nuknwn>0`, `NODE_DOF`
-and `NODE_DOF_START_REFINED`; `exit_tn_on_error()` calls `print_gid()`
+and `NODE_DOF_START_REFINED`; `exit_gid_error_print()` calls `print_gid()`
 only then. The database print is unchanged. It returns a `bool`: the
 Tochnog `YES` / `NO` are enum values and both are non-zero, so `NO`
 cannot be used as a false condition.
@@ -50,12 +53,14 @@ The GiD print of an error stop follows the Professional 02-08-2026:
   base is `<name>_error` with `_flavia.msh` / `_flavia.res`, the mesh is
   written (`first_time_gid`) and the `control_print_gid_time` skip does
   not apply.
-- Callers: `exit_tn_on_error()`, and `exit_gid_error_handler()`,
-  registered with `on_exit()` (glibc, `#ifdef __GLIBC__`) in `main()`
-  (`tn.cc`): an exit with a non-zero status is an error stop, which
-  covers the about 276 direct `exit(TN_EXIT_STATUS)` stops. `exit_tn()` clears
-  `print_gid_error_db_ready` before the `target_item` checks: a failed
-  target after a normal end exits with 1 but writes no error files.
+- Callers: the `run_main` boundary handles both the database-snapshot stop
+  from `exit_tn_on_error()` and direct non-zero `tn::fatal` stops. The old
+  glibc `on_exit(exit_gid_error_handler, ...)` registration in `main()` is
+  gone; `run_main` invokes `exit_gid_error_handler()` exactly once on
+  glibc, with the failed context alive and the legacy `parallel_active`
+  guard preserved. `exit_tn()` clears `print_gid_error_db_ready` before the
+  `target_item` checks: a failed target after a normal end returns 1 but
+  writes no error files.
 - `input.cc`: `DOF_AMOUNT`, `DOF_LABEL`, `DOF_TYPE` and
   `DOF_SCAL_VEC_MAT` are stored right after `db_initialize()` (end of the
   initialisation part) and again at the end of the input; the GiD print

@@ -802,7 +802,7 @@ long int *iusepres, *iuseepi, *ihypotype;
     if (his[1] <= 0.) {
 	tn_out_printf("Illegal porosity detected in hypoplasticity.\n");
 	tn_out_printf("Remember to initialise node_dof records.\n");
-	exit(1);
+	return 1;
     }
 
 /* ****************** initialise pressure dependent void ratio **** */

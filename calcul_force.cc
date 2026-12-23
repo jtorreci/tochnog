@@ -20,6 +20,7 @@
 #include "tochnog.h"
 #include "tn_error.h"
 #include "run_context.h"
+#include "tn_format.h"
 
 // post_calcul -materi_stress -force (manual Professional 6.913): normal
 // force, shear force and moment(s) of isoparametric elements (-quad4,
@@ -197,23 +198,15 @@ void post_calcul_materi_stress_force_validate( void )
          db_get( ELEMENT, element, el, length_el );
          name = el[0];
          if ( ini.ndim==2 && name!=-QUAD4 && name!=-QUAD9 ) {
-           char str[256], str2[32];
-           strcpy( str, "Error: post_calcul -materi_stress -force (2D) "
-                        "supports only -quad4/-quad9 elements; element " );
-           long_to_a( element, str2 );
-           strcat( str, str2 );
-           strcat( str, " of the target groups is another type" );
-           pri( str );
+           pri( tn::format( "Error: post_calcul -materi_stress -force (2D) "
+                        "supports only -quad4/-quad9 elements; element %d "
+                        "of the target groups is another type", static_cast<int>( element ) ).c_str() );
            tn::fatal(TN_EXIT_STATUS);
          }
          if ( ini.ndim==3 && name!=-HEX8 && name!=-HEX27 ) {
-           char str[256], str2[32];
-           strcpy( str, "Error: post_calcul -materi_stress -force (3D) "
-                        "supports only -hex8/-hex27 elements; element " );
-           long_to_a( element, str2 );
-           strcat( str, str2 );
-           strcat( str, " of the target groups is another type" );
-           pri( str );
+           pri( tn::format( "Error: post_calcul -materi_stress -force (3D) "
+                        "supports only -hex8/-hex27 elements; element %d "
+                        "of the target groups is another type", static_cast<int>( element ) ).c_str() );
            tn::fatal(TN_EXIT_STATUS);
          }
        }
@@ -264,18 +257,9 @@ void post_calcul_materi_stress_force_validate( void )
     db_get( POST_CALCUL_MATERI_STRESS_FORCE_REFERENCE_POINT, 0,
       direction, nvalues );
     if ( nvalues!=ngroups*ini.ndim ) {
-      char str[256], str2[32];
-      strcpy( str, "Error: post_calcul_materi_stress_force_reference_point needs one point (" );
-      long_to_a( ini.ndim, str2 );
-      strcat( str, str2 );
-      strcat( str, " values) per element group: " );
-      long_to_a( ngroups*ini.ndim, str2 );
-      strcat( str, str2 );
-      strcat( str, " values expected, " );
-      long_to_a( nvalues, str2 );
-      strcat( str, str2 );
-      strcat( str, " given" );
-      pri( str );
+      pri( tn::format( "Error: post_calcul_materi_stress_force_reference_point needs one point (%d "
+                        "values) per element group: %d values expected, %d given",
+                        static_cast<int>( ini.ndim ), static_cast<int>( ngroups*ini.ndim ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
   }
@@ -300,15 +284,7 @@ void post_calcul_materi_stress_force_validate( void )
       POST_CALCUL_MATERI_STRESS_FORCE_THICKNESS_SWITCH, 0 );
     nvalues = thickness_switch.size();
     if ( nvalues!=ngroups ) {
-      char str[256], str2[32];
-      strcpy( str, "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (" );
-      long_to_a( ngroups, str2 );
-      strcat( str, str2 );
-      strcat( str, " expected, " );
-      long_to_a( nvalues, str2 );
-      strcat( str, str2 );
-      strcat( str, " given)" );
-      pri( str );
+      pri( tn::format( "Error: post_calcul_materi_stress_force_thickness_switch needs one switch per element group (%d expected, %d given)", static_cast<int>( ngroups ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {
@@ -330,18 +306,7 @@ void post_calcul_materi_stress_force_validate( void )
     nvalues = plot_switch.size();
     nforce_items = ( ini.ndim==2 ? 3 : 4 );
     if ( nvalues!=nforce_items ) {
-      char str[256], str2[32];
-      strcpy( str, "Error: post_calcul_materi_stress_force_plot_switch needs one switch per item (" );
-      long_to_a( nforce_items, str2 );
-      strcat( str, str2 );
-      strcat( str, " in this " );
-      long_to_a( ini.ndim, str2 );
-      strcat( str, str2 );
-      strcat( str, "D calculation, " );
-      long_to_a( nvalues, str2 );
-      strcat( str, str2 );
-      strcat( str, " given)" );
-      pri( str );
+      pri( tn::format( "Error: post_calcul_materi_stress_force_plot_switch needs one switch per item (%d in this %dD calculation, %d given)", static_cast<int>( nforce_items ), static_cast<int>( ini.ndim ), static_cast<int>( nvalues ) ).c_str() );
       tn::fatal(TN_EXIT_STATUS);
     }
     for ( i=0; i<nvalues; i++ ) {

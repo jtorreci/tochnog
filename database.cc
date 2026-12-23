@@ -27,6 +27,7 @@
 #include "db_storage.h"
 #include "run_context.h"
 #include "tn_error.h"
+#include "tn_format.h"
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -1151,6 +1152,7 @@ long int db_number( const char str[] )
   auto &db_name_index = database.db_name_index;
   auto &db_name_index_ready = database.db_name_index_ready;
   long int data_number=0, found=-1;
+  std::string translated;
 
   // "mesh" is the Professional short alias of options_mesh (the GNU
   // MESH record is a dead placeholder with no type/class; routing it
@@ -1205,16 +1207,13 @@ long int db_number( const char str[] )
   // checks db_number(str)>=0 to stop reading data values) see the
   // translated item. Equivalence table in SEGUIMIENTO-CONVERGENCIA.md.
   {
-    static char translated[MCHAR];
     if ( !strncmp( str, "force_edge", 10 ) ) {
-      strcpy( translated, "force_element_" );
-      strncat( translated, &str[6], MCHAR-20 );
-      return db_number( translated );
+      translated = "force_element_" + std::string( &str[6] );
+      return db_number( translated.c_str() );
     }
     else if ( !strncmp( str, "force_volume", 12 ) ) {
-      strcpy( translated, "force_element_volume" );
-      strncat( translated, &str[12], MCHAR-40 );
-      return db_number( translated );
+      translated = "force_element_volume" + std::string( &str[12] );
+      return db_number( translated.c_str() );
     }
     else if ( !strcmp( str, "control_solver" ) )
       return CONTROL_OPTIONS_SOLVER;
@@ -1364,9 +1363,8 @@ long int db_number( const char str[] )
     else if ( !strcmp( str, "group_materi_plasti_bounda_factor" ) )
       return GROUP_MATERI_PLASTI_BOUNDARY_FACTOR;
     else if ( !strncmp( str, "bounda_print_mesh_dof", 21 ) ) {
-      strcpy( translated, "print_mesh_dof" );
-      strncat( translated, &str[21], MCHAR-40 );
-      return db_number( translated );
+      translated = "print_mesh_dof" + std::string( &str[21] );
+      return db_number( translated.c_str() );
     }
     else if ( !strcmp( str, "control_print_dof_rhside" ) )
       return CONTROL_PRINT_UNKNOWNSRHSIDE;
@@ -1382,9 +1380,8 @@ long int db_number( const char str[] )
       // Professional spelling (manual 6.266) of the GNU switch "sizetot".
       return SIZETOT;
     else if ( !strncmp( str, "control_print_mesh_dof", 22 ) ) {
-      strcpy( translated, "print_mesh_dof" );
-      strncat( translated, &str[22], MCHAR-40 );
-      return db_number( translated );
+      translated = "print_mesh_dof" + std::string( &str[22] );
+      return db_number( translated.c_str() );
     }
     else if ( !strcmp( str, "geometry_factor" ) )
       // Professional manual 6.527: spatial weighting factors of
