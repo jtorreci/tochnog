@@ -36,18 +36,30 @@ build (`scripts/build_safe.sh`) already compiles with `-Wall`; `audit` adds
 ```bash
 # 1) Quality build + unit tests + internal suite (226 loop runs, scripts/build_safe_tests.txt):
 make audit        # warning summary at the end; log in /tmp/tn_build_safe.log
+# For ASan+UBSan, call scripts/build_safe.sh directly with the full AGENTS.md ASAN_OPTIONS
+# (`make asan` at makefile:261-266 hardcodes ASAN_OPTIONS=detect_leaks=0, overwriting any
+# caller ASAN_OPTIONS and omitting hard_rss_limit_mb=4000 and allocator_may_return_null=1):
+TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1" \
+TN_BIN=tochnog-asan \
+TN_MEMLIMIT_KB=unlimited \
 ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
-  make asan       # rc=0 when unit tests and the suite pass (allocator_may_return_null=1
-                  # is required by the TN_PARDISO_SUPERLU_MB memory-budget tests; AGENTS.md)
+  ./scripts/build_safe.sh --clean
 make ubsan
 # Complete warnings:
 grep -iE "warning:" /tmp/tn_build_safe.log
 
-# 2) Committed smoke (also what CI runs):
-.github/ci/run_smoke.sh build/tochnog-audit
-ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+# 2) Committed smoke (also what CI runs; locally, cap virtual memory at 4 GB with
+#    ulimit -v 4000000, or hard_rss_limit_mb=4000 for ASan, per AGENTS.md):
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog-audit )
+ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
   .github/ci/run_smoke.sh build/tochnog-asan
-.github/ci/run_smoke.sh build/tochnog-ubsan
+( ulimit -v 4000000 && \
+  LD_LIBRARY_PATH=external-downloads/numlib-runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} \
+  .github/ci/run_smoke.sh build/tochnog-ubsan )
 
 # 3) Non-regression (default build intact):
 ./scripts/build_safe.sh --clean                # unit tests + 226/226 runs; rc=0 when there is no FALLO
@@ -59,10 +71,14 @@ All three targets run the C++ unit tests (`scripts/unit_tests.sh`, unless
 226 loop runs in `validation-suite/test-2014` plus checks across `test-2014`
 and `test-2026`; the reduced 16-test mode and its switch through `msf_beam2d.dat`
 were removed in `365ec1e`) with their binary. Details:
-`manual-developer/build_safe_suite.md`. `make asan` passes
-`TN_MEMLIMIT_KB=unlimited` and `ASAN_OPTIONS=detect_leaks=0` by default (pass
-`ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1`
-to cap RSS and let intentional allocation-failure tests return `NULL`).
+`manual-developer/build_safe_suite.md`. `make asan` (`makefile:261-266`) sets
+`TN_MEMLIMIT_KB=unlimited` and hardcodes `ASAN_OPTIONS=detect_leaks=0` in its
+recipe, overwriting any `ASAN_OPTIONS` in the caller's environment and omitting
+`hard_rss_limit_mb=4000` and `allocator_may_return_null=1`. Because the unit
+tests and suite include `TN_PARDISO_SUPERLU_MB` memory-budget checks where a
+failed `malloc` must return `NULL` instead of triggering an ASan abort
+(`AGENTS.md`), use the direct `./scripts/build_safe.sh --clean` invocation
+shown above rather than `make asan` whenever unit tests or the suite run.
 
 ## Known finding (ASan): read OOB in the hypo path — FIXED (2026-09-06)
 
@@ -173,7 +189,9 @@ workflow_dispatch.
   (`libsuperlu-dev liblapack-dev libblas-dev libsqlite3-dev libgfortran5`),
   compiles and runs the C++ unit tests with
   `TN_SKIP_SUITE=1 ./scripts/build_safe.sh --clean`, and runs the
-  committed smoke `.github/ci/run_smoke.sh build/tochnog`.
+  committed smoke `.github/ci/run_smoke.sh build/tochnog` (inside CI's
+  ephemeral container; local invocations must wrap `run_smoke.sh` in
+  `ulimit -v 4000000` per `AGENTS.md`).
 - **Job `sanitize`** (optional): compiles and runs unit tests with the `make asan`
   flags (`TN_SKIP_SUITE=1 TN_BIN=tochnog-asan TN_MEMLIMIT_KB=unlimited
   TN_EXTRA_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1"`)
@@ -181,9 +199,11 @@ workflow_dispatch.
   `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1` (any reported UB fails the
   job). It is activated on push to `master`, manual dispatch or a PR labeled
   `sanitize` (the sanitized build is expensive; it does not run on every branch
-  push). Note: because the unit-test step includes the `TN_PARDISO_SUPERLU_MB`
-  memory-budget tests, `ASAN_OPTIONS` for full ASan unit-test runs should also
-  include `allocator_may_return_null=1` (AGENTS.md).
+  push). Note: `.github/workflows/ci.yml` currently omits `ASAN_OPTIONS` on its
+  build+unit-test step; locally — and whenever unit tests exercising
+  `TN_PARDISO_SUPERLU_MB` run under ASan — pass
+  `ASAN_OPTIONS=hard_rss_limit_mb=4000:detect_leaks=0:allocator_may_return_null=1`
+  (`AGENTS.md`).
 - The jobs do NOT run the full internal `.dat` suite or the external corpora:
   too slow for CI, and optional solvers under `external-downloads/` are not
   checked out (see below).
@@ -234,7 +254,9 @@ On the C++ main line (absent on the frozen `c-line`), `scripts/factory/gate.sh
    `ASAN_OPTIONS=hard_rss_limit_mb=4000`, and include
    `allocator_may_return_null=1` so the SuperLU memory-budget tests
    (`TN_PARDISO_SUPERLU_MB`) receive `NULL` rather than an ASan abort
-   (AGENTS.md).
+   (AGENTS.md). Because `make asan` in `makefile` overwrites `ASAN_OPTIONS`
+   with `detect_leaks=0` only, invoke `scripts/build_safe.sh --clean` directly
+   when passing those options.
 2. **`*.o` files are shared by every build in the same tree**: a
    quality build (`make audit`/`asan`/`ubsan`) removes old `*.o` before
    compiling and leaves its newly compiled `*.o` files in the root (unlike
