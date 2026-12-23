@@ -128,6 +128,6 @@ odd/factory/w6-team-c.md
     rc=0, but no full gate report is named in this Log.
   * WC4 PASS: string_building.md contains the wave 6 module and remaining-call documentation.
   STATUS: done
-- orchestrator 2026-12-23 08:32: full gate `w6-team-c-f1` on 2e7dee5c-line head: GATE PASS (suite 1996 OK, 226/226,
+- orchestrator 2026-12-23 08:32: full gate `w6-team-c-f1` on 91e82331: GATE PASS (suite 1996 OK, 226/226,
   audit rc=0, identical on 2181 inputs). Tester round 2 PASS on WC1/WC2/WC4; WC3 closed by this gate. Merged into
   `port/integration`.
