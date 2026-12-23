@@ -107,6 +107,22 @@ inline int thread_count()
   return count-2;  // "." and ".."
 }
 
+// A thread that has been joined can still be listed in /proc/self/task for
+// a short window: the kernel wakes the joiner before it removes the task
+// entry (wave 6 team A, finding F8). The count is therefore read again
+// until it returns to the value before the run, so a live worker thread is
+// still reported and a vanishing one is not.
+inline int settled_thread_count( int expected )
+{
+  if ( expected<0 ) return thread_count();
+  for ( int attempt=0; attempt<20; attempt++ ) {
+    const int count = thread_count();
+    if ( count==expected ) return count;
+    usleep( 5000 );  // 5 ms
+  }
+  return thread_count();
+}
+
 inline std::string make_temp_root()
 {
   char tmpl[] = "/tmp/p3_second_XXXXXX";
@@ -167,32 +183,6 @@ inline std::vector<std::string> generated_files( const std::string &dir,
   return names;
 }
 
-// The offset of the first byte in which two files differ, or -1 when they
-// are byte-identical.
-inline long long compare_files( const std::string &pa, const std::string &pb )
-{
-  std::ifstream a( pa.c_str(), std::ios::binary );
-  std::ifstream b( pb.c_str(), std::ios::binary );
-  if ( !a || !b ) return 0;
-  const std::streamsize chunk = 65536;
-  std::vector<char> ba( static_cast<size_t>( chunk ) );
-  std::vector<char> bb( static_cast<size_t>( chunk ) );
-  long long offset = 0;
-  while ( true ) {
-    a.read( ba.data(), chunk );
-    b.read( bb.data(), chunk );
-    const std::streamsize na = a.gcount();
-    const std::streamsize nb = b.gcount();
-    const std::streamsize same = std::min( na, nb );
-    for ( std::streamsize i=0; i<same; i++ )
-      if ( ba[static_cast<size_t>( i )]!=bb[static_cast<size_t>( i )] )
-        return offset+i;
-    if ( na!=nb ) return offset+same;  // one file is longer than the other
-    if ( na<chunk ) return -1;          // both files end here
-    offset += same;
-  }
-}
-
 // The offset of the first byte in which two texts differ, or -1 when they
 // are equal.
 inline long long first_difference( const std::string &a, const std::string &b )
@@ -202,6 +192,86 @@ inline long long first_difference( const std::string &a, const std::string &b )
     if ( a[i]!=b[i] ) return static_cast<long long>( i );
   if ( a.size()!=b.size() ) return static_cast<long long>( same );
   return -1;
+}
+
+// The console lines the frozen-output gate strips before it compares the
+// output of two runs (scripts/output_baseline.sh, filter_stdout): the
+// executable path of the banner and the whole-seconds CPU time
+// (Time::CPUtime() reports elapsed seconds, so its value changes from run
+// to run of the same binary). The matrix mirrors that filter so the byte
+// comparison is deterministic; every other console byte stays part of the
+// comparison, as in the sibling lifecycle test of wave 6 team A.
+inline std::string filter_stdout( const std::string &text )
+{
+  std::string out;
+  out.reserve( text.size() );
+  size_t start = 0;
+  while ( start<text.size() ) {
+    const size_t nl = text.find( '\n', start );
+    const size_t end = nl==std::string::npos ? text.size() : nl;
+    const std::string line = text.substr( start, end-start );
+    const bool run_dependent =
+      line.rfind( "Tochnog GNU executable: ", 0 )==0 ||
+      line.rfind( "CPU time: ", 0 )==0;
+    if ( !run_dependent ) out += line;
+    if ( nl==std::string::npos ) break;
+    if ( !run_dependent ) out += '\n';
+    start = nl+1;
+  }
+  return out;
+}
+
+// The run-dependent content the frozen-output gate replaces inside written
+// files (scripts/output_baseline.sh, normalize_text): the whole-seconds
+// CPU time, the wall-clock start and the build version of a .dbs, and the
+// date/time header of a .frd. Every other byte of the file stays part of
+// the comparison.
+inline std::string normalize_text( const std::string &name,
+  const std::string &content )
+{
+  const bool is_dbs = name.size()>=4 &&
+    name.compare( name.size()-4, 4, ".dbs" )==0;
+  const bool is_frd = name.size()>=4 &&
+    name.compare( name.size()-4, 4, ".frd" )==0;
+  if ( !is_dbs && !is_frd ) return content;
+
+  std::string out;
+  out.reserve( content.size() );
+  size_t start = 0;
+  while ( start<content.size() ) {
+    const size_t nl = content.find( '\n', start );
+    const size_t end = nl==std::string::npos ? content.size() : nl;
+    std::string line = content.substr( start, end-start );
+    if ( is_dbs ) {
+      size_t q = 0;
+      while ( q<line.size() && line[q]!=' ' && line[q]!='\t' ) q++;
+      const std::string token = line.substr( 0, q );
+      if ( token=="time_at_start" || token=="time_calculation" ||
+           token=="tochnog_version" )
+        line = token + " <run-dependent>";
+    } else {  // .frd
+      size_t p = 0;
+      while ( p<line.size() && line[p]==' ' ) p++;
+      if ( ( line.compare( p, 6, "1UDATE" )==0 ||
+             line.compare( p, 6, "1UTIME" )==0 ) &&
+           p+6<line.size() && line[p+6]==' ' )
+        line = line.substr( 0, p+6 ) + " <run-dependent>";
+    }
+    out += line;
+    if ( nl==std::string::npos ) break;
+    out += '\n';
+    start = nl+1;
+  }
+  return out;
+}
+
+// The first differing byte of two files after the run-dependent content is
+// normalized, or -1 when they are equal.
+inline long long compare_normalized_files( const std::string &pa,
+  const std::string &pb, const std::string &name )
+{
+  return first_difference( normalize_text( name, read_file( pa ) ),
+    normalize_text( name, read_file( pb ) ) );
 }
 
 // The description of the first difference between two runs: the exit
@@ -220,12 +290,13 @@ inline std::string difference_report( const JobResult &a, const JobResult &b )
     return ss.str();
   }
   {
-    const long long at = first_difference( a.stdout_text, b.stdout_text );
+    const std::string af = filter_stdout( a.stdout_text );
+    const std::string bf = filter_stdout( b.stdout_text );
+    const long long at = first_difference( af, bf );
     if ( at>=0 ) {
       std::ostringstream ss;
       ss << "the console output differs, first difference at offset " << at
-         << " (" << a.stdout_text.size() << " against " << b.stdout_text.size()
-         << " bytes)";
+         << " (" << af.size() << " against " << bf.size() << " bytes)";
       return ss.str();
     }
   }
@@ -261,7 +332,8 @@ inline std::string difference_report( const JobResult &a, const JobResult &b )
     return ss.str();
   }
   for ( const std::string &name : fa ) {
-    const long long at = compare_files( a.dir+"/"+name, b.dir+"/"+name );
+    const long long at = compare_normalized_files( a.dir+"/"+name,
+      b.dir+"/"+name, name );
     if ( at>=0 ) {
       std::ostringstream ss;
       ss << "the file " << name << " differs, first difference at offset " << at;
@@ -336,7 +408,7 @@ inline Sequence run_sequence( const std::vector<Job> &jobs )
       close( saved_out );
       close( saved_err );
       if ( !job.env_name.empty() ) unsetenv( job.env_name.c_str() );
-      const int threads_after = thread_count();
+      const int threads_after = settled_thread_count( threads_before );
 
       std::ostringstream line;
       line << i << " " << status << " " << threads_before << " "

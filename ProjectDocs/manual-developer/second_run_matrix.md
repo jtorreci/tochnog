@@ -5,12 +5,12 @@ Stage **P3.8b** of [p3_database_plan](p3_database_plan.md) (plan section 5, wave
 P3.8: a calculation that runs twice in the same process must give the same bytes as the same
 calculation in a fresh process.
 
-Status of this page: the test is written and compiles; it has **not** been executed against a
-build that contains `tn::run_main`, because the unit of wave 6 team A (the embedded entry) is not
-merged yet. The frozen-output gate is a second, separate piece of evidence, still required. Plan
-section 5: "A successful first run, a unit suite, or the absence of a crash is not second-run
-evidence. All six cases and the normal frozen-output gate are required before M19 exposes
-sequential reentrancy."
+Status of this page: the matrix runs and passes against a build that contains `tn::run_main`
+(wave 6 team A is merged; the tester built the test against the `w6-team-b-q1` gate objects and
+ran it: 181 checks pass, 0 fail, in about 7 s with one job). The frozen-output gate is a second,
+separate piece of evidence, still required. Plan section 5: "A successful first run, a unit
+suite, or the absence of a crash is not second-run evidence. All six cases and the normal
+frozen-output gate are required before M19 exposes sequential reentrancy."
 
 ## What it is
 
@@ -51,10 +51,17 @@ Every sequence of runs happens in one forked child:
 - the child has an alarm of 100 s, so a run that hangs fails the test instead of the gate.
 
 The comparison of two runs covers the exit status, the captured stdout, the captured stderr and
-every other file of the run directory, byte for byte. A mismatch is reported with the case, the
-run, the name of the file and the offset of the first differing byte. The thread count of the
-child (`/proc/self/task`) before and after every call is the evidence of the "no live worker after
-the call" of case 4; the check is skipped on a platform that does not expose it.
+every other file of the run directory, byte for byte. The run-dependent bytes the frozen-output
+gate also strips or replaces are normalized first, the same way `scripts/output_baseline.sh` does:
+the console lines `Tochnog GNU executable: ...` and `CPU time: ...` (`filter_stdout`), the
+`time_at_start` / `time_calculation` / `tochnog_version` records of a `.dbs` and the `1UDATE` /
+`1UTIME` header of a `.frd` (`normalize_text`); every other byte stays part of the comparison. A
+mismatch is reported with the case, the run, the name of the file and the offset of the first
+differing byte. The thread count of the child (`/proc/self/task`) before and after every call is
+the evidence of the "no live worker after the call" of case 4; a joined thread can still be
+listed for a short window, so the count is read again until it returns to the value before the
+call (`settled_thread_count`, the retry of wave 6 team A finding F8); the check is skipped on a
+platform that does not expose the count.
 
 The number of processors of an input is set by rewriting the input text
 (`p3s::with_processors`): a line with the `options_processors` (or `processors`) keyword is
@@ -124,6 +131,11 @@ findings:
 | the file sets of the two runs differ | a counter or a file name survived the previous run |
 | the thread count after a call is higher than before it | a worker survived the context |
 
+A difference in a run-dependent byte is already normalized before the comparison, so it is never
+reported: a `CPU time:` / `Tochnog GNU executable:` console line, a `time_at_start` /
+`time_calculation` / `tochnog_version` `.dbs` record, or a `1UDATE` / `1UTIME` `.frd` header. A
+reported difference is therefore real run state, not run-dependent timing.
+
 ## How to add a case
 
 **A new item of case 6.** Write the input under `validation-suite/test-2026/second-run/` with a
@@ -139,7 +151,7 @@ describe it in this page. The harness gives the reference run, the sequence run,
 comparison and the report; a case is a reference run plus a sequence and the comparisons.
 
 The test is compiled and linked by `scripts/unit_tests.sh` with the objects of the build except
-`tn.o`, and it gets 120 s. The whole matrix is about a minute with one job.
+`tn.o`, and it gets 120 s. The whole matrix runs in about 10 s with one job.
 
 ## Hardcoded parameters
 
@@ -149,6 +161,9 @@ The test is compiled and linked by `scripts/unit_tests.sh` with the objects of t
 - The names `stdout.txt` and `stderr.txt` of the console capture inside a run directory.
 - `TN_PARDISO_SUPERLU_MB=16` for the forced SuperLU failure of the case 6.
 - The alarm of 100 s of the child.
+- The retry window of the thread count after a call: 20 reads, 5 ms apart.
+- The normalization of the run-dependent console lines and file records, with the same markers
+  as the frozen-output gate.
 - The weak declaration of `tn::run_main` in the support header.
 
 ## Differences with the Professional version
