@@ -63,10 +63,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
 | T7h-a | S4, S7 | Wave 6 team A: P3.8a `tn::run_main` (`tn_run.h`), direct exits through the boundary, teardown order (`odd/factory/w6-team-a.md`) | team | done | `ef4b49cc` |
 | T7h-b | S4, S7 | Wave 6 team B: P3.8b second-run acceptance matrix, plan section 5, tests only (`odd/factory/w6-team-b.md`) | team | done | `75f9ca28` |
 | T7h-c | S4, S7 | Wave 6 team C: P5 strings in `db_records.cc`, `calcul_force.cc`, `bounda.cc`, `initia.cc`, `database.cc` (`odd/factory/w6-team-c.md`) | team | done | `a8212e5e` |
-| T7i | S4, S7 | Wave 7: P3.9 narrow explicit parameters, P5 rest, M16 documentation; split in T7i-a..c | team | in progress | |
-| T7i-a | S4, S7 | Wave 7 team A: P3.9 in `polynom.cc`, `group.cc`, `miscel.cc` (`odd/factory/w7-team-a.md`) | team | in progress | |
-| T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | in progress | |
-| T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | in progress | |
+| T7i | S4, S7 | Wave 7: P3.9 narrow explicit parameters, P5 rest, M16 documentation; split in T7i-a..c | team | done | 48349d0a |
+| T7i-a | S4, S7 | Wave 7 team A: P3.9 in `polynom.cc`, `group.cc`, `miscel.cc` (`odd/factory/w7-team-a.md`) | team | done | 2cdbde6b |
+| T7i-b | S4, S7 | Wave 7 team B: P5 strings in the remaining modules (`odd/factory/w7-team-b.md`) | team | done | 48349d0a |
+| T7i-c | S4, S7 | Wave 7 team C: M16 inventory and translation, README and build check, convergence report (`odd/factory/w7-team-c.md`) | team | done | 633e2406 |
 | T8 | S3 | Final report (reproducibility, code quality, technical debt) and owner merge into master | inline | pending | |
 
 ## Budget
@@ -305,3 +305,10 @@ gate against the frozen C outputs (`scripts/output_baseline.sh`).
     000, made on 2026-12-21..23. Their ctime matches the branch merge or finish, so this looks like the NAS or Dropbox
     sync, not the power cut. The cause is not known, so nothing was chmodded. `git fetch` fails on them; `git push`
     works.
+- L31 (2026-12-23) Wave 7 closed. Gate `integration-w7` on `48349d0a`: PASS (unit tests pass, audit rc=0, output identical on 2181 inputs, the 2 rotate3d diffs accepted).
+  - A (P3.9, merged `2cdbde6b`): Kimi coder 6.8M tokens / 2.02 USD nominal; MiniMax tester 10.0M / 0.70. The tester repaired a test defect (missing run-time length, impossible assertion) with 6 mutations as proof. Residual C223.
+  - B (P5 rest, merged `48349d0a`): Nemotron coder 4.7M / 0 (free, 28 NVIDIA 503 retries, cut once by the power cut); DeepSeek tester 6.0M / 0.62 real. The tester fixed a wrong test assertion (argv0 basename) and a `so_linear.cc` `char*` boundary; gate f2 PASS.
+  - C (M16, merged `633e2406`): Gemini coder r1 tokens unknown (jsonl lost at the power cut), r2 0.17M then a 429 quota error before its log entry; Kimi tester r1 5.2M / 1.63, r2 2.0M / 0.69.
+  - Backlog: C223 (`triangle_area()` context read), C224 (caller data lock host contract, wave 6 F7, M19), C225 (`make asan` overwrites `ASAN_OPTIONS`).
+  - Model notes: MiniMax and DeepSeek are reliable testers; Nemotron finishes but is slow under NVIDIA 503s; Gemini gave useful docs work but hit quota twice in one day.
+  - Next: T8 final report before the master merge, then M17-M20.
