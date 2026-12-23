@@ -13,7 +13,10 @@ iteration, after the element matrices have been assembled.
 
 A contact has two sides.
 
-* The *contacter* is a node of the mesh that may touch the other body.
+* The *contacter* is a node of the mesh that may touch the other
+  body; the program tests every node of the mesh against the target.
+  A target element can only be used when the face that the contact is
+  on lies on the boundary of the mesh.
 * The *target* is either an element of the mesh or a geometry entity
   (a line, a circle, a polygon). The element targets are selected with
   the record `contact_target_element_group`; the geometry targets with
@@ -40,9 +43,9 @@ $$
 where $\delta_n$ is the penetration and $k_v$ the penalty factor. The
 force acts on the rows of the velocity degrees of freedom, so it
 resists the motion that causes the penetration; the diagonal of those
-rows gets $k_v \Delta t$ times the component of the normal. The
-penalty factor is the record `contact_penalty_velocity`; the record
-`contact_relaxation` scales it.
+rows gets $k_v \Delta t$ times the absolute value of the component of
+the normal. The penalty factor is the record `contact_penalty_velocity`;
+the record `contact_relaxation` scales it.
 
 The same mechanism couples the other fields across the contact: with
 `contact_penalty_pressure` the pore pressure of the contact node and

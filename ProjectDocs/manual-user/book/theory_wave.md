@@ -175,9 +175,12 @@ middle of the strip, where its amplitude is about 0.12.
 * Dennis Roddeman, *Tochnog User's Manual*, version 3.0 (2014), chapter
   3 "Equations", section 3.5 "Wave equation", which gives the primary
   unknowns `wave_scalar` and `wave_fscalar` and the reason why the
-  first time derivative of the scalar is a primary unknown. The
-  equation is checked against the routines `wave()` in `wave.cc` and
-  the time integration of the scalar in `dof.cc`.
+  first time derivative of the scalar is a primary unknown, and example
+  11 "Propagation of a disturbance in the wave equation", which shows
+  the oscillations of the solution and their reduction with more
+  equilibrium iterations per step. The equation is checked against the
+  routines `wave()` in `wave.cc` and the time integration of the scalar
+  in `dof.cc`.
 
 ## Differences with the Professional version
 
