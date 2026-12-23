@@ -1,0 +1,27 @@
+( P3.8b second-run matrix (C++ port, wave 6 team B,
+  odd/factory/w6-team-b.md): an unknown keyword in the data part.
+  The parser stops with "Error in data part.", "Problem reading : <the
+  keyword before it>" and "I don't know what to do with :
+  no_such_keyword_here", and the exit status is 1. The matrix runs this
+  input before a valid one in the same process: the failure must keep its
+  status and its diagnostics, and the valid run after it must give the
+  same bytes as the same valid run in a fresh process (plan section 5,
+  case 3). The model is a bar of two nodes, as small as the matrix
+  allows. )
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+group_materi_elasti_poisson 0  0.2
+bounda_dof 10  1 -velx
+bounda_time 10  0. 1.
+control_timestep 0  0.5 1.
+no_such_keyword_here 1
+end_data
