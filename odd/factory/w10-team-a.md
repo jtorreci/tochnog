@@ -106,3 +106,45 @@ odd/factory/w10-team-a.md
 - WA5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-24 01:03 commit ed1964e6: Progress checkpoint. Added the ordered book index, basic-information
+  chapter, reproducible SVG/PDF workflow figure and focused introduction/conventions updates in `ed1964e6`.
+  Added the expanded input-file chapter in `40f4d458`. The seven complete inputs initially exposed one counter
+  example defect (the element and material group received different indices); after correcting the example,
+  `run_examples.py` ran 7 examples with 0 failures. A source-to-page inventory found all 72 accepted
+  initialization names from `input.cc` in the chapter. The figure generator initially produced unstable SVG IDs;
+  after setting a fixed hash salt, two consecutive SVG and PDF generations were byte-identical. Route: one
+  read-only `gentle-ai-explore` mapped the generator/parser; the bounded Texinfo writer ran after the context
+  backstop; narrative chapters stayed inline. Delivery strategy: `feature-branch-chain`; slices are `ed1964e6`,
+  `40f4d458` and the book-assembly commit below.
+  STATUS: done
+- coder 2026-12-24 01:03 commit 1eb50cd7: Completed the round 1 coder unit. Work commits: `ed1964e6`
+  (narrative orientation and figure), `40f4d458` (input language and runnable mechanisms) and `1eb50cd7`
+  (Part I/Part II Texinfo assembly, math, figures and developer documentation). The specified local GNU and
+  Professional PDFs were absent because this worktree has no `external-downloads/` tree; I used the official
+  GNU manual HTML at `https://tochnog.sourceforge.net/tnu/tnu.html` for the cited GNU chapters and did not read
+  or copy Professional prose. Current-source differences are stated in the chapters: `counter_c_apply`
+  increments its counter in both counter-substitution paths, unlike the old GNU text, and the Maxwell
+  initialization names allocate fields although `maxwell()` reports that the analysis is unavailable.
+  Evidence run by this coder: the four available narrative pages passed `check_pages.py --strict
+  --architecture` with 0 errors; the exact five-page gate command checked 5 pages and returned 1 only for the
+  six intentionally linked but absent cross-team chapters (`theory_heat.md`, `theory_groundflow.md`,
+  `theory_wave.md`, `theory_contact.md`, `theory_material.md`, `examples.md`); `run_examples.py` ran 7 inputs,
+  0 failed; `texinfo_manuals.md` passed its strict check; Python compilation and shell syntax checks exited 0;
+  `bash scripts/docs/build_manuals.sh` exited 0 and built all three manuals as HTML, PDF and Info. The user
+  HTML and Info logs are empty; the 710-page user PDF has 0 TeX error lines, 0 undefined control sequences and
+  0 missing-figure diagnostics. The worker's scratch book fixture was rerun by me: 0 failures, including
+  inline/display math and MathJax, missing-chapter warnings, distinct Part I/Part II nodes, 536 unique
+  command-index entries, all 536 Part II pages in README order and 552 unique actual nodes. The actual HTML
+  references `basic_workflow.svg`, and PDF text extraction shows both its caption and vector text.
+  `git diff --check a1281215..HEAD` is clean; the 12 work paths are all allowed and no code, test input or
+  `scripts/build_safe.sh` changed. No factory gate was run and no gate report exists in this Log yet.
+  Tester focus: independently review the counter and conditional examples against `input_read_string()` and
+  `input_skip_comment()`, the complete initialization inventory and dependencies, the deliberate duplicate
+  entry pages in Parts I/II, and the math/figure fixture. The full five-page link check can pass only after
+  the six cross-team chapters arrive; this is an integration dependency, not a claimed PASS. Pre-existing
+  reference-page diagnostics for the orchestrator, outside my surfaces: `prism15.md` links to absent
+  `prism6.md`, `tet10.md` and `hex27.md`; the specialized plastic-strain pages link to absent
+  `materi_strain_plasti.md`; `materi_plasti_diprisco_history.md` links to absent
+  `materi_history_variables.md`; `group_interface.md` and `support_edge_normal.md` have padded table rows.
+  STATUS: done
