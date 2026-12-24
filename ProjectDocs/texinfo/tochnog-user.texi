@@ -16,7 +16,7 @@ at @uref{https://www.gnu.org/licenses/fdl-1.3.html}.
 
 @titlepage
 @title Tochnog GNU User Manual
-@subtitle Input records, features, and examples
+@subtitle Part I: Using Tochnog GNU --- Part II: Keyword reference
 @vskip 0pt plus 1filll
 @insertcopying
 @end titlepage
@@ -26,8 +26,10 @@ at @uref{https://www.gnu.org/licenses/fdl-1.3.html}.
 @node Top
 @top Tochnog GNU User Manual
 
-This manual is generated from the Markdown pages in
-@code{ProjectDocs/manual-user/}.
+This manual has two parts. Part I introduces the program, its input file,
+conventions and analysis methods in reading order; Part II is the keyword
+reference ordered by topic. It is generated from the Markdown pages in
+@code{ProjectDocs/manual-user/} and @code{ProjectDocs/manual-user/book/}.
 
 @include tochnog-user-body.texi
 @bye

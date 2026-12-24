@@ -3,8 +3,11 @@
 
 Directory input uses its README.md for chapter grouping and page order. Every
 Markdown page in the directory is retained; unlisted pages are appended in an
-"Additional pages" chapter. File inputs produce one chapter per document, which
-is used for the verification manual.
+"Additional pages" chapter. For the user manual, book/README.md orders Part I
+chapters before the README reference part; missing Part I chapters are skipped
+with a warning. File inputs produce one chapter per document, which is used for
+the verification manual. Inline Markdown math ($...$) becomes @math and display
+math ($$...$$) becomes @displaymath.
 
     scripts/docs/md2texi.py --manual user --output body.texi ProjectDocs/manual-user
     scripts/docs/md2texi.py --manual verification --output body.texi DOCUMENT ...
@@ -54,6 +57,8 @@ MANUAL_INFO = {
 LIST_ITEM = re.compile(r"^(\s*)([-+*]|\d+[.)])\s+(.*)$")
 IMAGE = re.compile(r"^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:\s+['\"][^)]*['\"])?\)")
+MATH = r"(?<!\\)\$(?!\$)([^\s$](?:[^$\n]*?[^\s$])?)(?<!\\)\$(?!\$)"
+MATH_TEXT = re.compile(MATH)
 INLINE = re.compile(
     r"(`+)(.+?)\1"
     r"|!\[([^\]]*)\]\(([^)\s]+)\)"
@@ -61,7 +66,8 @@ INLINE = re.compile(
     r"|\*\*(.+?)\*\*"
     r"|__(.+?)__"
     r"|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"
-    r"|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])",
+    r"|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])"
+    r"|" + MATH,
     re.S,
 )
 
@@ -76,6 +82,12 @@ def canonical(heading):
 
 def escape(text):
     return text.replace("@", "@@").replace("{", "@{").replace("}", "@}")
+
+
+def escape_math(text):
+    # Braces and backslashes belong to TeX; only the Texinfo @ command marker
+    # needs doubling inside @math and @displaymath.
+    return text.replace("@", "@@")
 
 
 def argument(text):
@@ -100,7 +112,17 @@ def plain_text(text):
     text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = LINK.sub(r"\1", text)
     text = re.sub(r"(`+)(.+?)\1", r"\2", text)
-    return text.replace("**", "").replace("__", "").replace("*", "").strip()
+    saved = []
+
+    def protect(match):
+        saved.append(match.group(0))
+        return "\x00%d\x00" % (len(saved) - 1)
+
+    text = MATH_TEXT.sub(protect, text)
+    text = text.replace("**", "").replace("__", "").replace("*", "").strip()
+    for number, math in enumerate(saved):
+        text = text.replace("\x00%d\x00" % number, math)
+    return text
 
 
 def split_row(line):
@@ -155,9 +177,10 @@ class Context:
 
 
 class Renderer:
-    def __init__(self, context, page_mode=True):
+    def __init__(self, context, page_mode=True, heading_shift=0):
         self.ctx = context
         self.page_mode = page_mode
+        self.heading_shift = heading_shift
 
     def inline(self, text):
         output, position = [], 0
@@ -177,8 +200,10 @@ class Renderer:
                 output.append("@strong{" + self.inline(match.group(8)) + "}")
             elif match.group(9) is not None:
                 output.append("@emph{" + self.inline(match.group(9)) + "}")
-            else:
+            elif match.group(10) is not None:
                 output.append("@emph{" + self.inline(match.group(10)) + "}")
+            else:
+                output.append("@math{" + escape_math(match.group(11)) + "}")
             position = match.end()
         output.append(escape(unescape_markdown(text[position:])))
         return "".join(output)
@@ -231,8 +256,50 @@ class Renderer:
         if self.page_mode:
             command = {2: "subsection", 3: "subsubsection"}.get(level, "subsubheading")
         else:
+            level += self.heading_shift
             command = {2: "section", 3: "subsection", 4: "subsubsection"}.get(level, "subsubheading")
         return "@%s %s" % (command, self.inline(title))
+
+    def display_math(self, lines, start):
+        stripped = lines[start].strip()
+        remainder = stripped[2:]
+        content = []
+        index = start + 1
+        closed = False
+        if "$$" in remainder:
+            before, after = remainder.split("$$", 1)
+            content.append(before.strip())
+            if after.strip():
+                self.ctx.diagnostics.warn(self.ctx.source,
+                                          "text after display math ignored: " + after.strip())
+            closed = True
+        else:
+            if remainder.strip():
+                content.append(remainder.strip())
+            while index < len(lines):
+                line = lines[index]
+                if "$$" in line:
+                    before, after = line.split("$$", 1)
+                    if before.strip():
+                        content.append(before.strip())
+                    if after.strip():
+                        self.ctx.diagnostics.warn(self.ctx.source,
+                                                  "text after display math ignored: " + after.strip())
+                    index += 1
+                    closed = True
+                    break
+                content.append(line.rstrip())
+                index += 1
+            if not closed:
+                self.ctx.diagnostics.warn(self.ctx.source, "unterminated display math")
+        while content and not content[0].strip():
+            content.pop(0)
+        while content and not content[-1].strip():
+            content.pop()
+        body = "\n".join(content)
+        if not body:
+            self.ctx.diagnostics.warn(self.ctx.source, "empty display math")
+        return "@displaymath\n" + escape_math(body) + "\n@end displaymath", index
 
     def image(self, match):
         caption, target = match.group(1), match.group(2)
@@ -348,6 +415,11 @@ class Renderer:
                     + [escape(part) for part in code]
                     + ["@end example"]))
                 continue
+            if stripped.startswith("$$"):
+                flush()
+                rendered, index = self.display_math(lines, index)
+                output.append(rendered)
+                continue
             heading = re.match(r"^(#{2,6})\s+(.+?)\s*$", stripped)
             if heading:
                 flush()
@@ -413,6 +485,19 @@ class Chapter:
     pages: list
 
 
+@dataclass
+class BookChapter:
+    page: Path
+    sections: list = field(default_factory=list)
+
+
+@dataclass
+class Book:
+    part1_title: str
+    part2_title: str
+    chapters: list
+
+
 def directory_chapters(directory, diagnostics):
     readme = directory / "README.md"
     text = read_text(readme, diagnostics)
@@ -447,8 +532,64 @@ def directory_chapters(directory, diagnostics):
     return intro, chapters, disk_pages
 
 
-def make_nodes(manual, pages, diagnostics):
-    nodes, used = {}, set()
+def book_structure(directory, diagnostics):
+    book = directory / "book"
+    readme = book / "README.md"
+    if not readme.is_file():
+        return None
+    text = read_text(readme, diagnostics)
+    if not text:
+        diagnostics.warn(readme, "book README is empty; Part I is omitted")
+        return None
+    part1_title = page_title(readme, text)
+    part2_title = "Part II"
+    for match in re.finditer(r"^##\s+(.+?)\s*$", text, re.M):
+        candidate = plain_text(match.group(1))
+        if candidate.lower().startswith("part ii"):
+            part2_title = candidate
+            break
+    root = directory.resolve()
+    listed = set()
+    chapter_paths = []
+    for link in LINK.finditer(text):
+        raw = link.group(2).split("#", 1)[0]
+        if not raw or raw.startswith(("http://", "https://", "mailto:")):
+            continue
+        target = (book / raw).resolve()
+        if target.name == "README.md" or target.suffix != ".md":
+            continue
+        if root not in target.parents:
+            continue
+        if target in listed:
+            diagnostics.warn(readme, "duplicate Part I chapter retained only once: " + target.name)
+            continue
+        listed.add(target)
+        if not target.is_file():
+            diagnostics.warn(readme, "missing Part I chapter skipped: " + target.name)
+            continue
+        chapter_paths.append(target)
+    chapters = []
+    assigned = set(chapter_paths)
+    for path in chapter_paths:
+        chapter_text = read_text(path, diagnostics)
+        sections = []
+        for link in LINK.finditer(chapter_text):
+            raw = link.group(2).split("#", 1)[0]
+            if not raw or raw.startswith(("http://", "https://", "mailto:")):
+                continue
+            target = (path.parent / raw).resolve()
+            if target.suffix != ".md" or target.parent != book.resolve() or target in assigned:
+                continue
+            if not target.is_file():
+                continue
+            assigned.add(target)
+            sections.append(target)
+        chapters.append(BookChapter(path, sections))
+    return Book(part1_title, part2_title, chapters)
+
+
+def make_nodes(manual, pages, diagnostics, used=None):
+    nodes, used = {}, set(used or ())
     for page in pages:
         base = node_name(manual, page.stem)
         value = base
@@ -467,11 +608,12 @@ def node_line(node, next_node="", previous="", up="Top"):
     return "@node %s, %s, %s, %s" % (node, next_node, previous, up)
 
 
-def render_page(path, context):
+def render_page(path, context, page_mode=True, heading_shift=0):
     text = read_text(path, context.diagnostics)
     title = page_title(path, text)
     try:
-        body = Renderer(context.for_source(path)).blocks(without_title(text))
+        body = Renderer(context.for_source(path), page_mode=page_mode,
+                        heading_shift=heading_shift).blocks(without_title(text))
     except Exception as error:  # A single page must not prevent the other manuals from building.
         context.diagnostics.warn(path, "conversion failed; emitting literal Markdown: %s" % error)
         body = "@example\n" + escape(text) + "\n@end example"
@@ -480,46 +622,108 @@ def render_page(path, context):
 
 def generate_directory(directory, manual, diagnostics):
     intro, chapters, pages = directory_chapters(directory, diagnostics)
-    nodes = make_nodes(manual, pages, diagnostics)
+    book = book_structure(directory, diagnostics) if manual == "user" else None
+    book_pages = []
+    if book:
+        for chapter in book.chapters:
+            book_pages.append(chapter.page)
+            book_pages.extend(chapter.sections)
+    nodes = {}
+    if book:
+        book_nodes = {path: (manual, name) for path, (_, name) in
+                      make_nodes(manual + "-book", book_pages, diagnostics).items()}
+    else:
+        book_nodes = {}
+    nodes.update(book_nodes)
+    page_nodes = make_nodes(manual, pages, diagnostics,
+                            used={name for _, name in book_nodes.values()})
+    nodes.update(page_nodes)
     context = Context(manual, diagnostics, nodes, directory / "README.md")
     chapter_nodes = ["%s-chapter-%03d" % (manual, number) for number in range(1, len(chapters) + 1)]
-    navigation = chapter_nodes + ([manual + "-command-index"] if manual == "user" else [])
+    book_root_nodes = [book_nodes[chapter.page][1] for chapter in book.chapters] if book else []
+    navigation = book_root_nodes + chapter_nodes + (["%s-command-index" % manual]
+                                                      if manual == "user" else [])
+    position = {node: number for number, node in enumerate(navigation)}
+
+    def neighbors(node):
+        index = position[node]
+        next_node = navigation[index + 1] if index + 1 < len(navigation) else ""
+        previous = navigation[index - 1] if index else ""
+        return next_node, previous
+
     output = []
+    if book:
+        # The book README introduces the two-part manual. The reference README
+        # still describes Part II only and must not become the book preface.
+        book_text = read_text(directory / "book" / "README.md", diagnostics)
+        intro = book_text.split("\n## ", 1)[0]
     if intro.strip():
         output.append(Renderer(context).blocks(without_title(intro)))
     output.append("@menu")
+    if book:
+        for chapter in book.chapters:
+            title = page_title(chapter.page, read_text(chapter.page, diagnostics))
+            output.append("* %s:: %s" % (book_nodes[chapter.page][1], escape(title)))
     for number, chapter in enumerate(chapters):
         output.append("* %s:: %s" % (chapter_nodes[number], escape(chapter.title)))
     if manual == "user":
         output.append("* %s-command-index:: Command index" % manual)
     output.append("@end menu")
+    if book:
+        output.extend(["", "@part " + escape(book.part1_title)])
+        for chapter in book.chapters:
+            node = book_nodes[chapter.page][1]
+            next_node, previous = neighbors(node)
+            title, body = render_page(chapter.page, context, page_mode=False)
+            output.extend(["", node_line(node, next_node, previous),
+                           "@chapter " + escape(title)])
+            if chapter.sections:
+                output.append("@menu")
+                for section in chapter.sections:
+                    section_title = page_title(section, read_text(section, diagnostics))
+                    output.append("* %s:: %s" % (book_nodes[section][1], escape(section_title)))
+                output.append("@end menu")
+            output.append(body)
+            for section_number, section in enumerate(chapter.sections):
+                section_node = book_nodes[section][1]
+                next_section = (book_nodes[chapter.sections[section_number + 1]][1]
+                                if section_number + 1 < len(chapter.sections) else "")
+                previous_section = (book_nodes[chapter.sections[section_number - 1]][1]
+                                    if section_number else "")
+                section_title, section_body = render_page(section, context, page_mode=False,
+                                                           heading_shift=1)
+                output.extend(["", node_line(section_node, next_section, previous_section, node),
+                               "@section " + escape(section_title), section_body])
+        output.extend(["", "@part " + escape(book.part2_title)])
     for number, chapter in enumerate(chapters):
-        next_node = navigation[number + 1] if number + 1 < len(navigation) else ""
-        previous = navigation[number - 1] if number else ""
-        output.extend(["", node_line(chapter_nodes[number], next_node, previous),
+        node = chapter_nodes[number]
+        next_node, previous = neighbors(node)
+        output.extend(["", node_line(node, next_node, previous),
                        "@chapter " + escape(chapter.title)])
         if chapter.pages:
             output.append("@menu")
             for page in chapter.pages:
                 title = page_title(page, read_text(page, diagnostics))
-                output.append("* %s:: %s" % (nodes[page.resolve()][1], escape(title)))
+                output.append("* %s:: %s" % (page_nodes[page.resolve()][1], escape(title)))
             output.append("@end menu")
         for page_number, page in enumerate(chapter.pages):
-            next_page = (nodes[chapter.pages[page_number + 1].resolve()][1]
+            next_page = (page_nodes[chapter.pages[page_number + 1].resolve()][1]
                          if page_number + 1 < len(chapter.pages) else "")
-            previous_page = nodes[chapter.pages[page_number - 1].resolve()][1] if page_number else ""
+            previous_page = page_nodes[chapter.pages[page_number - 1].resolve()][1] if page_number else ""
             title, body = render_page(page, context)
-            output.extend(["", node_line(nodes[page.resolve()][1], next_page, previous_page,
-                                         chapter_nodes[number]),
+            output.extend(["", node_line(page_nodes[page.resolve()][1], next_page, previous_page,
+                                         node),
                            "@section " + escape(title)])
             if manual == "user":
                 output.append("@findex " + escape(page.stem))
             output.append(body)
     if manual == "user":
-        previous = chapter_nodes[-1] if chapter_nodes else ""
-        output.extend(["", node_line(manual + "-command-index", "", previous),
+        index_node = manual + "-command-index"
+        next_node, previous = neighbors(index_node)
+        output.extend(["", node_line(index_node, next_node, previous),
                        "@chapter Command index", "@printindex fn"])
-    return "\n".join(output) + "\n", len(pages)
+    converted = len(pages) + len(book_pages)
+    return "\n".join(output) + "\n", converted
 
 
 def document_title(path, text):
