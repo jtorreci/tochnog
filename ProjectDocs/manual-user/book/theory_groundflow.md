@@ -25,7 +25,7 @@ routine `groundflow_data()` in `groundda.cc`.
 The hydraulic head $h$ satisfies the storage equation
 
 $$
-C \frac{\partial h}{\partial t} + C\, \boldsymbol{v} \cdot \nabla h
+C \frac{\partial h}{\partial t} + C\, \boldsymbol{\beta} \cdot \nabla h
 = \nabla \cdot ( \boldsymbol{k} \nabla h ) + \nabla \cdot \boldsymbol{u}
 $$
 
@@ -36,16 +36,20 @@ where
 | $h$ | the hydraulic head, the `pres` degree of freedom | `groundflow_pressure` |
 | $C$ | the storage capacity of the porous medium | `group_groundflow_capacity` |
 | $\boldsymbol{k}$ | the permeability, one value per space direction | `group_groundflow_permeability` |
-| $\boldsymbol{v}$ | the Darcy velocity of the water | `groundflow_velocity` |
+| $\boldsymbol{\beta}$ | the convection velocity of the head, relative to the mesh | `materi_velocity`, `options_convection` |
+| $\boldsymbol{v}$ | the Darcy velocity, recovered from the head in the `gvel` degree of freedom | `groundflow_velocity` |
 | $\boldsymbol{u}$ | the velocity of the material (the skeleton) | `materi_velocity` |
 | $\rho_w$ | the density of the water | `groundflow_density` |
-| $z$ | the vertical coordinate, positive upwards | the node coordinates |
+| $z$ | the last global coordinate | the node coordinates |
 
-The convection velocity of the head is measured relative to the mesh, as
-the velocity of the heat is. The term $\nabla \cdot \boldsymbol{u}$ is
-the coupling with the deformation: it is the rate at which the volume of
-the porous medium changes, and it is only present when the
-consolidation coupling is switched on (see below).
+The convection velocity of the head is measured relative to the mesh: it
+is the material velocity (only when convection is enabled and the row is
+not Lagrangian) minus the node remesh velocity. The Darcy velocity
+$\boldsymbol{v}$ is not part of it; it enters only the heat convection
+of [Heat: convection and diffusion](theory_heat.md). The term
+$\nabla \cdot \boldsymbol{u}$ is the coupling with the deformation: it
+is the rate at which the volume of the porous medium changes, and it is
+only present when the consolidation coupling is switched on (see below).
 
 The terms are assembled as follows.
 
@@ -64,10 +68,11 @@ The terms are assembled as follows.
   $$
 
   which is the sign convention of this program and of the Professional
-  version. The velocity is not an independent unknown: it is recovered
-  from the head in the row of the `gvel` degree of freedom, so it lags
-  one time step behind the head. The GNU manual of 2014 gives the
-  opposite sign; see the differences below.
+  version. The velocity is not an independent unknown: `groundflow()` in
+  `groundfl.cc` recovers it from the current (new) gradient of the head
+  in the row of the `gvel` degree of freedom, not from the previous time
+  step. The GNU manual of 2014 gives the opposite sign; see the
+  differences below.
 * The coupling term $\nabla \cdot \boldsymbol{u}$ is assembled in
   `groundfl.cc` in the routine `groundflow()`. It is the divergence of
   the material velocity, taken from the `materi_velocity` degree of
@@ -90,11 +95,11 @@ $$
 p_{total} = h - \rho_w g_z z
 $$
 
-where $g_z$ is the component of the gravity in the vertical direction
-(negative when the gravity points downwards) and $z$ the vertical
-coordinate of the node. The routine `groundflow_phreatic_coord()` in
-`groundfl.cc` evaluates this quantity at a node, together with the
-static and the dynamic part of it.
+where $z$ is the last global coordinate and $g_z$ the corresponding
+component of the gravity (negative when the gravity points downwards).
+The routine `groundflow_phreatic_coord()` in `groundfl.cc` evaluates the
+total pressure and the static pressure at a node; it returns no dynamic
+pressure.
 
 The phreatic level is the height of the free water surface. It is given
 by the record `groundflow_phreatic_level`, which holds one height or a
@@ -108,20 +113,28 @@ p_{static} = \rho_w g_z ( z_L - z )
 $$
 
 and, at the nodes on or above the level, the free-surface condition: the
-head of such a node is $h = \rho_w g_z z_L$, which makes the total
-pressure zero there. The free-surface condition can be switched off
-with `groundflow_phreaticlevel_bounda -no`. The total pressure is
-capped at every node by `groundflow_total_pressure_limit`, whose
-default is 0: above the level the pressure is zero and the medium is
-dry.
+head of such a node is $h = \rho_w g_z z_L$. At the level itself the
+raw total pressure is zero; above it, the default total-pressure limit
+sets the total pressure to zero. For the single-level record the
+free-surface condition can be switched off with
+`groundflow_phreaticlevel_bounda -no`; multiple levels that are not
+`_static -yes` always receive it.
+
+The routine `groundflow_phreatic_coord()` caps the static pressure by
+`groundflow_pressure_atmospheric` (default 0) and the total pressure by
+`groundflow_total_pressure_limit` (default 0), then adds
+`groundflow_addtopressure` when that record is present. With the
+default total limit of 0 the total pressure is zero above the level and
+the medium is dry there.
 
 Above the water table the medium can be unsaturated. The unsaturated law
 is the van Genuchten law, given by the record
 `group_groundflow_nonsaturated_vangenuchten` with the parameters
-$S_{res}$, $S_{sat}$, $\alpha$, $\ell$ and $n$:
+$S_{res}$, $S_{sat}$, $\alpha$, $\ell$ and $n$. For suction ($p > 0$)
+the saturation is
 
 $$
-S(p) = S_{res} + (S_{sat} - S_{res}) \left[ 1 + (\alpha |p| / (\rho_w |g|))^n \right]^{(1-n)/n}
+S(p) = S_{res} + (S_{sat} - S_{res}) \left[ 1 + \left( \frac{\alpha p}{\rho_w \sum_i |g_i|} \right)^n \right]^{(1-n)/n}
 $$
 
 with the relative permeability
@@ -131,14 +144,21 @@ k_{rel} = S_e^{\ell} \left[ 1 - \left( 1 - S_e^{n/(n-1)} \right)^{(n-1)/n} \righ
 \qquad S_e = \frac{S - S_{res}}{S_{sat} - S_{res}}
 $$
 
-The law is applied when the record `group_groundflow_nonsaturated_vangenuchten`
-is present, the porosity is known (`group_groundflow_porosity`) and the
-switch `groundflow_nonsaturated_apply` (or
-`control_groundflow_nonsaturated_apply`) is `-yes`; the default is the
-saturated behaviour. The unsaturated permeability is the saturated one
-times $k_{rel}$, and the capacity gets the extra term of the porosity
-times the derivative $dS / d\phi_p$: the water that leaves the pores
-when the pressure drops.
+where $p$ is the total pore pressure at the integration point and
+$k_{rel}$ is floored at $\varepsilon$, the record
+`group_groundflow_nonsaturated_eps_permeability` (default $10^{-4}$).
+For $p \le 0$ the point is saturated: $S = S_{sat}$, the relative
+permeability is not reduced and no capacity desaturation term is added.
+
+The law is evaluated only when $\rho_w \sum_i |g_i| > 0$. With the group
+record `group_groundflow_nonsaturated_vangenuchten` present the law
+defaults to on; `groundflow_nonsaturated_apply -no` or
+`control_groundflow_nonsaturated_apply -no` disables it. The porosity
+`group_groundflow_porosity` is optional and defaults to 0. The
+unsaturated permeability is the saturated one times $k_{rel}$, and the
+capacity gets the signed term `por` times $dS / d\phi_p$, where `por`
+is the porosity and $\phi_p = -p / (\rho_w \sum_i |g_i|)$ is the
+pore-pressure head.
 
 ## The coupling with the deformation
 
@@ -161,16 +181,18 @@ Three further couplings exist.
   the static pore pressure of the level is a prescribed load on the
   skeleton. No flow equation is solved then.
 * The pore pressure in a tension crack: with
-  `group_groundflow_total_pressure_tension` the larger of the pore
-  pressure of the flow equation and the static water pressure is used
-  when the material is in tension.
+  `group_groundflow_total_pressure_tension` (the plastic-tension
+  threshold and a water height), when the largest principal
+  plastic-tension strain exceeds the threshold, the static water
+  pressure replaces the flow pore pressure if its absolute value is
+  larger.
 
 ## Degrees of freedom
 
 | Declaration | Degree of freedom | Meaning |
 |---|---|---|
 | `groundflow_pressure` | `pres` | the hydraulic head; a principal unknown |
-| `groundflow_velocity` | `gvelx`, `gvely`, `gvelz` | the Darcy velocity |
+| `groundflow_velocity` | `gvelx`, `gvely`, `gvelz` | the Darcy velocity, recovered from the current head gradient |
 | `groundflow_saturation` | `gsat` | the degree of saturation, recovered from the integration points |
 | `groundflow_pressure_gradient` | `pres_gradx`, `pres_grady`, `pres_gradz` | the gradient of the head |
 
@@ -183,7 +205,7 @@ Three further couplings exist.
 | The water column of a boundary | `bounda_water -yes` with `groundflow_phreatic_level` |
 | A prescribed flux | `groundflow_flux_edge_normal` with `groundflow_flux_edge_normal_geometry` |
 | A seepage face | `groundflow_seepage_node` or `groundflow_seepage_geometry` with `groundflow_seepage_eps` |
-| The free surface at the phreatic level | nothing: the program prescribes the head of the nodes on or above the level |
+| The free surface at the phreatic level | nothing: the program prescribes the head of the nodes on or above the level (switch off the single level with `groundflow_phreaticlevel_bounda -no`; multiple non-static levels always receive it) |
 | An impermeable edge | nothing: the zero flux is the natural condition of the element |
 
 ## Example

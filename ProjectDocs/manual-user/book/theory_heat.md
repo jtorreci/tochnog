@@ -15,11 +15,10 @@ the capacity term is lumped (the row sum of the element), the diffusion
 term uses the partial integration of Green, and the convection term is
 added to the same row.
 
-The heat transport is the only physics of the temperature equation; the
-other fields of the program (deformation, groundwater flow) do not
-change it. Two exceptions exist: the material velocity drags the
-temperature with it, and the groundwater velocity convects it (see
-[Groundwater flow](theory_groundflow.md)).
+Besides diffusion and the heat records, the temperature equation includes
+convection by the material, the specified flow and the groundwater
+velocity. The contact analysis can also add a temperature penalty and
+the heat of friction (see [Contact analysis](theory_contact.md)).
 
 ## The governing equation
 
@@ -38,15 +37,29 @@ where
 | $\rho$ | the density of the heat-carrying material | `group_condif_density` |
 | $c$ | the specific heat capacity | `group_condif_capacity` |
 | $k$ | the thermal conductivity, isotropic or per global direction | `group_condif_conductivity` |
-| $\boldsymbol{\beta}$ | the convection velocity of the heat, relative to the mesh | `group_condif_flow` |
+| $\boldsymbol{\beta}$ | the convection velocity of the heat, relative to the mesh | see below |
 | $S$ | the heat source per unit volume | `condif_heat_volume`, `force_element_volume` |
 | $a$ | the absorption per unit volume, a heat sink | `group_condif_absorption` |
 
-The convection velocity is measured relative to the mesh: it is the
-velocity of the heat-carrying fluid (`group_condif_flow`) plus the
-groundwater velocity, minus the velocity of the mesh itself. When the
-mesh follows the material (a Lagrangian analysis) the heat is carried
-along by the mesh, and the flow velocity is not added.
+The density defaults to 0. When the `materi_density` degree of freedom
+is present, its nodal value is used; the record `group_condif_density`,
+when given, overrides it.
+
+The convection velocity $\boldsymbol{\beta}$ is measured relative to the
+mesh. It has three contributions:
+
+* the material velocity, added only when `general()` enables convection
+  through `options_convection -yes` or `control_options_convection -yes`
+  (the default is `-no`) and the row is not Lagrangian (not a
+  `materi_displacement` analysis and not `options_mesh
+  -follow_material` in that direction); `node_convection_apply -no`
+  suppresses this contribution at that node;
+* the flow velocity of `group_condif_flow` and, when the model has the
+  `groundflow_velocity` dof, the groundwater velocity `gvel`; both are
+  added independently of `options_convection`, but are omitted when the
+  row follows the material (`materi_displacement` or `options_mesh
+  -follow_material`);
+* the node remesh velocity, which is always subtracted.
 
 The terms are assembled as follows.
 
@@ -72,13 +85,14 @@ The terms are assembled as follows.
   it has no source counterpart. It is therefore a sink that removes heat
   proportionally to the temperature, with a zero temperature as the
   environment.
-* The heat source $S$ is assembled in the same routine `condif()`: the
-  record `condif_heat_volume` gives its value, `condif_heat_volume_time`
-  and `condif_heat_volume_sine` its time dependence and
-  `condif_heat_volume_factor` its spatial distribution. The element
-  volume force `force_element_volume` acts as a heat source as well: it
-  is added to every principal unknown, so the same record drives the
-  body force of the material and the heat source of the temperature.
+* The heat source $S$ has two input forms. In `condif()` the record
+  `condif_heat_volume` gives its value, `condif_heat_volume_time` and
+  `condif_heat_volume_sine` its time dependence and
+  `condif_heat_volume_factor` its spatial distribution. Separately,
+  `force_element_volume_set()` in `force.cc` evaluates
+  `force_element_volume`, and `elem()` in `elem.cc` adds its values to
+  every principal unknown. The temperature component therefore acts as
+  a heat source, while the velocity components are material body forces.
 
 ## Heat exchange with the environment
 
@@ -225,6 +239,7 @@ The run writes the temperature of every node: 1 at the left edge and
 * [condif_convection_edge_normal](../condif_convection_edge_normal.md)
 * [condif_radiation_edge_normal](../condif_radiation_edge_normal.md)
 * [Groundwater flow](theory_groundflow.md)
+* [Contact analysis](theory_contact.md)
 
 ## History
 

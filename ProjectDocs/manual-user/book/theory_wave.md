@@ -36,12 +36,20 @@ $$
 $$
 
 The first equation is the row of the `fscal` degree of freedom: the
-time derivative of the rate is the lumped inertia of `general()`, and
-the Laplacian of the scalar is the element matrix and the right-hand
-side of `wave()`. The second equation is not solved: after the step,
-the scalar is recovered from the rate by the time integration in
-`dof.cc`, where the new value of the scalar is the old value plus the
-new rate times the time step.
+time derivative of the rate is the lumped inertia of `general()` in
+`general.cc`, and `wave()` in `wave.cc` assembles the spatial term. The
+second equation is not solved as another matrix row. Instead, `dof.cc`
+recovers the scalar after the step with the first-order update
+
+$$
+\phi_{new} = \phi_{old} + \Delta t \, \psi_{new}.
+$$
+
+Consistent with this update, `wave()` puts $\Delta t \, c^2 \int \nabla
+N_i \cdot \nabla N_j \, dV$ in the element matrix on the `fscal` row
+and column, and $-c^2 \int \nabla N_i \cdot \nabla \phi \, dV$ on the
+right-hand side. The matrix is the implicit spatial contribution, not
+the scalar Laplacian itself.
 
 The time integration is first order and the mass of the rate is lumped,
 so the wave loses amplitude while it travels. A smaller time step keeps
@@ -79,10 +87,10 @@ of them.
 A strip of two units length is at rest. At the right edge the scalar is
 raised from 0 to 1 between the times 0.05 and 0.1, and lowered back to
 0 between 0.1 and 0.15. The disturbance leaves the edge at the speed of
-sound, which is 1, and is at the middle of the strip at the end of the
-analysis. The wave that travels is damped by the time integration, so
-its amplitude is smaller than the amplitude of the disturbance at the
-edge.
+sound, which is 1, and its centre is at about $x = 1.5$, three quarters
+of the way along the strip, at the end of the analysis. The wave that
+travels is damped by the time integration, so its amplitude is smaller
+than the amplitude of the disturbance at the edge.
 
 ```tochnog
 echo -no
@@ -165,8 +173,9 @@ print_filter  0  -node_dof -all -scal
 end_data
 ```
 
-The run writes the scalar of every node. The disturbance is at the
-middle of the strip, where its amplitude is about 0.12.
+The run writes the scalar of every node. The disturbance is centred at
+about $x = 1.5$, three quarters of the way along the strip, where its
+amplitude is about 0.12.
 
 ![The wave packet in the strip at the end of the analysis](fig/theory_field_wave.svg)
 

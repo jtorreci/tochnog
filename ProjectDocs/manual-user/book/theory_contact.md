@@ -40,17 +40,25 @@ $$
 F_n = k_v \, | \delta_n |
 $$
 
-where $\delta_n$ is the penetration and $k_v$ the penalty factor. The
-force acts on the rows of the velocity degrees of freedom, so it
-resists the motion that causes the penetration; the diagonal of those
-rows gets $k_v \Delta t$ times the absolute value of the component of
-the normal. The penalty factor is the record `contact_penalty_velocity`;
-the record `contact_relaxation` scales it.
+where $\delta_n$ is the penetration and $k_v$ the penalty factor, the
+record `contact_penalty_velocity`. The force acts on the rows of the
+velocity degrees of freedom, so it resists the motion that causes the
+penetration; the diagonal of those rows gets $k_v \Delta t$ times the
+absolute value of the component of the normal, with a factor `fac` of 2
+for an element target and 1 for a geometry target. On an element target
+face each node receives that diagonal contribution weighted by its
+target shape function. The record `contact_relaxation` scales only this
+normal diagonal stiffness, not $F_n$.
 
-The same mechanism couples the other fields across the contact: with
-`contact_penalty_pressure` the pore pressure of the contact node and
-of the target are tied together, and with `contact_penalty_temperature`
-the temperatures are.
+The same mechanism couples the other fields across the contact. With
+`contact_penalty_pressure` the penalty acts on the `pres` hydraulic
+head; with `contact_penalty_temperature` it acts on the `temp`
+temperature. With an element target the penalty ties the contacter to
+the target: the contacter head or temperature is tied to the
+shape-function-weighted target value. A geometry target has no target
+field: the penalty pulls the contacter head or temperature toward zero,
+and the temperature right-hand side also receives the friction heat
+described below.
 
 ## The friction force
 
@@ -64,9 +72,11 @@ F_f = \mu \, F_n
 $$
 
 with the friction coefficient $\mu$ given by the record
-`contact_friction`. The record `contact_plasti_friction` replaces it
-by a Mohr-Coulomb limit, the larger of the cohesion $c$ and the normal
-force times the tangent of the friction angle $\phi$:
+`contact_friction`. The record `contact_plasti_friction` has the
+layout `phi c` (the friction angle and the cohesion); when it is
+present it replaces `contact_friction` by a Mohr-Coulomb limit, the sum
+of the cohesion $c$ and the normal force times the tangent of the
+friction angle $\phi$, floored at zero:
 
 $$
 F_f = \max ( c + F_n \tan \phi, \, 0 )
@@ -81,7 +91,8 @@ $k_v |v_{slip}| \Delta t$ instead of the friction limit. The record
 ## The heat of the friction
 
 The friction does work on the contact, and a part of it becomes heat.
-The heat generation rate per unit time is
+This happens only when the contact is in the slip state; in stick the
+heat is zero. The heat generation rate per unit time is
 
 $$
 Q = \eta \, F_f \, | v_{slip} |
@@ -89,11 +100,11 @@ $$
 
 with the factor $\eta$ given by the record `contact_heatgeneration`
 (the name of this program) or `contact_heat_generation` (the name of
-the Professional version). The heat is added to the temperature degree
-of freedom of the contact node; with a geometry target the whole amount
-is added to the contact node, with an element target half of it is
-added to the contact node and the other half to the nodes of the
-target face. The heat then diffuses into the material with the
+the Professional version). With a geometry target the whole amount $Q$
+is added to the contacter temperature row. With an element target the
+contacter receives $+Q/2$ and each node of the target face receives
+$-Q/2$ weighted by its target shape function, as the current code
+applies it. The heat then diffuses into the material with the
 [heat equation](theory_heat.md).
 
 ## The contact spring
@@ -101,8 +112,11 @@ target face. The heat then diffuses into the material with the
 A contact spring is an element that ties a node to a solid body with a
 spring instead of a penalty force. It is the element type
 `-contactspring`, and its law is assembled in the routine
-`contactspring()` in `conspr.cc`. The element has one node, a node that
-touches the solid body, or two nodes, a spring between two nodes.
+`contactspring()` in `conspr.cc`. The reliable form has two nodes, a
+spring between two nodes. The current `contactspring()` always
+subtracts the coordinates of node 0 from those of node 1, so the
+one-node form (a node that touches the solid body) is not reliable;
+use the two-node form.
 
 The spring has a normal direction and two tangential directions. The
 normal is the record `group_contactspring_direction`; with
@@ -126,11 +140,15 @@ stiffness: the contact is broken. When the tangential force is larger
 than the friction coefficient times the normal force, the tangential
 force is capped at that limit, while the matrix keeps the elastic
 tangential stiffness. The friction coefficient is the record
-`group_contactspring_friction`; with
+`group_contactspring_friction`. With
 `group_contactspring_friction_automatic -yes` it is derived from the
-plastic model of the group that the spring node belongs to, with a
-reduction factor for the boundary. Without a friction record the
-friction is unlimited and the spring never slips.
+plastic model of the elements of the spring nodes: a Mohr-Coulomb or
+Matsuoka-Nakai model gives $(2/3)\tan\phi$ (the boundary reduction
+factor is $2/3$), the DIPRISCO variants use a hardcoded friction angle
+of 1 degree, and the value falls back to 0.2 when no supported plastic
+model is found. The friction is unlimited and the spring never slips
+only when automatic friction is off and no explicit
+`group_contactspring_friction` record is present.
 
 The ordinary spring element, the element type `-spring1` or
 `-spring2`, is a structural spring with the same structure: the force
@@ -145,7 +163,7 @@ the degrees of freedom that the model already has:
 
 * the velocity degrees of freedom (`velx`, `vely`, `velz`): the normal
   and the friction force;
-* the pressure degree of freedom (`pres`), when
+* the pressure degree of freedom (`pres`, the hydraulic head), when
   `contact_penalty_pressure` is given;
 * the temperature degree of freedom (`temp`), when
   `contact_penalty_temperature` is given and for the heat of the
@@ -161,12 +179,12 @@ the degrees of freedom that the model already has:
 | `contact_geometry_switch`, `contact_target_geometry_switch` | the direction of the normal of the target |
 | `contact_target_element_group` | the element groups that may act as the target |
 | `contact_penalty_velocity` | the penalty factor of the normal force |
-| `contact_penalty_pressure`, `contact_penalty_temperature` | the penalty factors of the pressure and the temperature |
-| `contact_relaxation` | a factor on the penalty stiffness |
-| `contact_friction` | the friction coefficient |
-| `contact_plasti_friction` | the cohesion and the friction angle of a Mohr-Coulomb friction |
-| `contact_stick` | allows the contact to stick |
-| `contact_heatgeneration`, `contact_heat_generation` | the part of the frictional energy that becomes heat |
+| `contact_penalty_pressure`, `contact_penalty_temperature` | the penalty factors of the `pres` head and the `temp` temperature |
+| `contact_relaxation` | a factor on the normal diagonal stiffness only, not on $F_n$ |
+| `contact_friction` | the friction coefficient $\mu$ of the simple friction limit |
+| `contact_plasti_friction` | the friction angle and the cohesion (`phi c`) of the Mohr-Coulomb limit |
+| `contact_stick` | allows the contact to stick; `-no` forces slip |
+| `contact_heatgeneration`, `contact_heat_generation` | the part of the frictional energy that becomes heat in slip |
 
 ## Example
 
