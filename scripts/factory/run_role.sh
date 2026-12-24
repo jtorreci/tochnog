@@ -45,7 +45,7 @@ case "$wave-$TEAM-$ROLE" in
   # Wave 10, the user manual as a book (odd/factory/w10-team-*.md; same ping as wave 9).
   10-A-CODER|10-B-TESTER|10-D-CODER) model=kimi-coding/k3.1-pro ;;
   10-A-TESTER|10-B-CODER|10-C-TESTER|10-D-TESTER) model=minimax/MiniMax-M3 ;;
-  10-C-CODER)                    model=agy/gemini-4-carbon-high ;;
+  10-C-CODER)                    model=kimi-coding/k3.1-pro ;;  # Gemini quota exhausted in r1
   # Wave 9, documentation (odd/tasks/docs-audit-gnu-style.md; pinged 2026-12-23: deepseek-v4-pro
   # and Nemotron fail, Kimi, MiniMax, Gemini and deepseek-flash answer).
   9-A-CODER|9-B-TESTER|9-D-CODER) model=kimi-coding/k3.1-pro ;;
