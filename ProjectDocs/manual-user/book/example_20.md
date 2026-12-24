@@ -160,7 +160,7 @@ elements (`control_mesh_refine_locally 15 5.`).
 
 - GNU manual, chapter 4, section 4.20 ("Example 20: Three-dimensional
   local mesh refinement near heat source").
-- Source input `examp20.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp20.dat`).
+- Source input `examp20.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp20.flavia.msh`,
   `examp20.flavia.res` and `examp20.dbs`.

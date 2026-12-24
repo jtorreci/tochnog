@@ -136,7 +136,7 @@ nodes follow the geometry.
 
 - GNU manual, chapter 4, section 4.7 ("Example 7: Global mesh refinement
   over polynomial domain").
-- Source input `examp7.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp7.dat`).
+- Source input `examp7.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and coordinate ranges from the documented run:
   `examp7.flavia.msh`.

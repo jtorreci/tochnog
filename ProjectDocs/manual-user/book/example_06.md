@@ -171,7 +171,7 @@ records, exits 0 and produces the same mesh.
 
 - GNU manual, chapter 4, section 4.6 ("Example 6: Impact of metal plate,
   local mesh refinement").
-- Source input `examp6.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp6.dat`).
+- Source input `examp6.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and node coordinates from the documented run:
   `examp6.flavia.msh`, `examp6.flavia.res` and `examp6.dbs`.

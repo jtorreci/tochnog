@@ -210,7 +210,7 @@ checked by the documented run.
 
 - GNU manual, chapter 4, section 4.21 ("Example 22: Constant volume
   cylindrical compression with Modified Cam Clay").
-- Source input `examp22.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp22.dat`).
+- Source input `examp22.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Error message and initial state from the documented run: `run.log`,
   `examp22.flavia.msh` and `examp22.flavia.res`.

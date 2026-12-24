@@ -144,8 +144,8 @@ second case of the manual text.
 
 - GNU manual, chapter 4, section 4.11 ("Example 11: Propagation of a
   disturbance in the wave equation").
-- Source input `examp11.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp11.dat`).
+- Source input `examp11.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Element count and field values from the documented run: `examp11.dbs`
   and `tn.log`; the absence of GiD output is also described in
   [error_exit_output](../error_exit_output.md).

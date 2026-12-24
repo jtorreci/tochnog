@@ -144,8 +144,8 @@ The run writes `examp18.flavia.msh` with 289 nodes and 256 `quad4`
 elements, `examp18.flavia.res` with `temp`, `materi_velocity`,
 `materi_stress`, `materi_strain_t`, `sd_sig` and `mesh deform` at t = 1,
 and the database `examp18.dbs`. The temperature falls from 1 at the left
-edge to 0.0033 at the far corner. The stress reaches about 1.9e8 in
-compression at the clamped left edge. At (0.1, 0.5) the database
+edge to 0.0033 at the far corner. The von Mises stress reaches 2.04e8 at
+the clamped left edge. At (0.1, 0.5) the database
 `post_point_dof_calcul 1` holds 86118193.4838 for the von Mises stress.
 
 ## Current result
@@ -166,7 +166,7 @@ manual quotes no stress value for this point.
 
 - GNU manual, chapter 4, section 4.18 ("Example 18: Thermally induced
   stresses in plate").
-- Source input `examp18.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp18.dat`).
+- Source input `examp18.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp18.flavia.msh`,
   `examp18.flavia.res`, `examp18.dbs` and `tn.log`.

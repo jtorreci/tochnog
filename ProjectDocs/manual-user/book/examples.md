@@ -11,7 +11,10 @@ There are 22 inputs in the 2014 GNU example set: examples 1 to 12, 14 to
 20 and 22 to 24. There is no input for example 13 or for example 21. The
 GNU manual describes example 13 (an embedded tendon with local mesh
 refinement) in its chapter 4 but distributes no input file for it, and it
-has no section for example 21.
+has no section for example 21. The inputs are the files `examp1.dat` to
+`examp24.dat` of the `test` directory distributed with the GNU Tochnog 3.0
+release (2014); they are not part of the validation suite of this
+repository.
 
 All 22 documented inputs run to completion. Four original inputs (4,
 15, 16 and 20) carry target records that the current program meets. In
@@ -100,7 +103,7 @@ complete model is in [Tutorial: elastic block](../tutorial_elastic_block.md).
 
 - GNU manual, chapter 4 ("Examples"), for the problem descriptions of
   examples 1 to 20, 22, 23 and 24.
-- The 2014 GNU example input set (`validation-suite/test-2014/test/examp*.dat`)
+- The example input set distributed with the GNU Tochnog 3.0 release (2014),
   for the 22 inputs.
 - The program behaviour and result values reported on the example pages
   come from runs of the documented inputs with the current binary.

@@ -180,7 +180,7 @@ the current run gives about -0.0200 and -0.000222 at the post point.
 
 - GNU manual, chapter 4, section 4.12 ("Example 12: Contact frictional
   heat generation").
-- Source input `examp12.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp12.dat`).
+- Source input `examp12.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp12.flavia.msh`,
   `examp12.flavia.res` and `examp12.dbs`.

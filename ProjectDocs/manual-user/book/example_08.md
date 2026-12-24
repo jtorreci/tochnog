@@ -160,7 +160,7 @@ time; the input imposes it from t = 0 (`bounda_time 1 0. 1. 100. 1.`).
 
 - GNU manual, chapter 4, section 4.8 ("Example 8: Residual remeshing near
   heat spot").
-- Source input `examp8.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp8.dat`).
+- Source input `examp8.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp8.flavia.msh`,
   `examp8.flavia.res` and `examp8.dbs`.

@@ -175,7 +175,7 @@ elements, `examp14.flavia.res` with `materi_velocity`, `materi_stress`,
 `post_point_dof_calcul 1` at (2, 0.5) holds two values: 34.6713787579
 (the deviatoric stress size `sd_sig`) and 0.1135491415 (the plastic strain
 size `s_epp`). Over the mesh `kap` reaches 1.543 and `s_epp` reaches
-1.377 in the reduction zone near the die.
+2.08995856426, at the entry of the die (0.0625, 0.99375).
 
 ## Current result
 
@@ -194,7 +194,7 @@ input omits the target records, exits 0 and computes the same field.
 
 - GNU manual, chapter 4, section 4.14 ("Example 14: Continuous metal
   forming").
-- Source input `examp14.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp14.dat`).
+- Source input `examp14.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp14.flavia.msh`,
   `examp14.flavia.res` and `examp14.dbs`.

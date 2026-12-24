@@ -168,8 +168,8 @@ uses `dtime` = 0.1 for both the pressure history and the time stepping.
 
 - GNU manual, chapter 4, section 4.2 ("Example 2: Confined compression of
   fluid filled porous material").
-- Source input `examp2.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp2.dat`).
+- Source input `examp2.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Element count and field values from the documented run: `examp2.dbs`
   and `tn.log`; the absence of GiD output is also described in
   [error_exit_output](../error_exit_output.md).

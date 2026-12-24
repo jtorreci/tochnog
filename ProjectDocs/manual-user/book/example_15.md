@@ -97,9 +97,10 @@ end_data
 The run writes `examp15.flavia.msh` with 507 nodes and 913 `tria3`
 elements, `examp15.flavia.res` with the coordinates and element groups,
 and `examp15.dbs`. In the database node 545 has the coordinates (0.96875,
-0.96875); the GiD mesh has 507 nodes with indices up to 545 because the
-deleted nodes leave gaps in the numbering. The mesh shows the two
-circular holes in the lower left and upper right part of the square.
+0.96875); the database keeps the numbering of the mesh before the deletion,
+with gaps up to node 545, while the GiD mesh is renumbered from 1 to 507.
+The mesh shows the two circular holes in the lower left and upper right
+part of the square.
 
 ## Current result
 
@@ -117,7 +118,7 @@ two `control_mesh_delete_geometry` records.
 
 - GNU manual, chapter 4, section 4.15 ("Example 15: Generation of two
   holes in 2D mesh").
-- Source input `examp15.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp15.dat`).
+- Source input `examp15.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and node coordinates from the documented run:
   `examp15.flavia.msh` and `examp15.dbs`.

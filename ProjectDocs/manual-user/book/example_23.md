@@ -178,9 +178,10 @@ end_data
 The run writes `examp23.flavia.msh` with 586 nodes and 1118 `tria3`
 elements, `examp23.flavia.res` with `materi_velocity`, `materi_stress`,
 `materi_strain_t`, `materi_strain_p`, `res`, `s_epp` and `mesh deform` at
-t = 0.001, and the database `examp23.dbs`. The plastic strain reaches
-0.0833 and the residue 6336; the refinement is concentrated along the
-shear band that starts at the hole and runs to the upper edge.
+t = 0.001, and the database `examp23.dbs`. The components of the plastic
+strain reach 0.0833 and its size `s_epp` reaches 0.0974; the residue
+reaches 6336; the refinement is concentrated along the shear band that
+starts at the hole and runs to the upper edge.
 
 ## Current result
 
@@ -196,7 +197,7 @@ sends the sequence back to control index 20 once.
 
 - GNU manual, chapter 4, section 4.22 ("Example 23: Automatic local mesh
   refinement near shear band").
-- Source input `examp23.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp23.dat`).
+- Source input `examp23.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp23.flavia.msh`,
   `examp23.flavia.res` and `examp23.dbs`.

@@ -190,8 +190,8 @@ target records, exits 0 and computes the same field.
 
 - GNU manual, chapter 4, section 4.19 ("Example 19: Nonlocal plasticity in
   softening bar").
-- Source input `examp19.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp19.dat`).
+- Source input `examp19.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Element count and field values from the documented run: `examp19.dbs`
   and `tn.log`; the absence of GiD output is also described in
   [error_exit_output](../error_exit_output.md).

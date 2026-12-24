@@ -136,7 +136,7 @@ error entry in `tn.log`.
 
 - GNU manual, chapter 4, section 4.4 ("Example 4: Two-dimensional
   convection and diffusion").
-- Source input `examp4.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp4.dat`).
+- Source input `examp4.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh and field values from the documented run: `examp4.flavia.msh`,
   `examp4.flavia.res` and `examp4.dbs`.

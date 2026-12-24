@@ -163,7 +163,7 @@ updates.
 
 - GNU manual, chapter 4, section 4.5 ("Example 5: Inverse modeling of
   indenter test").
-- Source input `examp5.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp5.dat`).
+- Source input `examp5.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp5.flavia.msh`,
   `examp5.flavia.res` and `examp5.dbs`.

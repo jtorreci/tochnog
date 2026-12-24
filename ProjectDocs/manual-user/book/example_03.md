@@ -202,7 +202,7 @@ target records, exits 0 and computes the same field. Divided by the
 
 - GNU manual, chapter 4, section 4.3 ("Example 3: Plasticity in plate
   with circular hole").
-- Source input `examp3.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp3.dat`).
+- Source input `examp3.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size and field values from the documented run: `examp3.flavia.msh`,
   `examp3.flavia.res` and `examp3.dbs`.

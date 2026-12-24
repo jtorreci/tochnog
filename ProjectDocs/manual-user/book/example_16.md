@@ -169,8 +169,8 @@ at t = 0.6.
 
 - GNU manual, chapter 4, section 4.16 ("Example 16: Bearing capacity of
   foundation").
-- Source input `examp16.dat` from the 2014 GNU example set
-  (`validation-suite/test-2014/test/examp16.dat`).
+- Source input `examp16.dat` from the example set distributed with
+  the GNU Tochnog 3.0 release (2014).
 - Mesh size, field values and warnings from the documented run:
   `examp16.flavia.msh`, `examp16.flavia.res`, `examp16.dbs` and
   `run.log`.
