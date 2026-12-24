@@ -148,3 +148,4 @@ odd/factory/w10-team-a.md
   `materi_strain_plasti.md`; `materi_plasti_diprisco_history.md` links to absent
   `materi_history_variables.md`; `group_interface.md` and `support_edge_normal.md` have padded table rows.
   STATUS: done
+- 2026-12-24 08:20 (orchestrator): coder r1 reviewed (4 commits, 13 files). Docs gate w10-team-a-q1: GATE FAIL only on six links in book/README.md to chapters owned by teams B, C and D (theory_*.md, examples.md); they resolve when those branches merge, so the failure is accepted as expected. run_examples 7/0, build_manuals.sh rc=0. Report /home/jtorreci/dev/tochnog-factory/reports/w10-team-a-q1.txt. Tester round 1 launched.
