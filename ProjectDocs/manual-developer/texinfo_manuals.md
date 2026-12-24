@@ -81,6 +81,13 @@ only `@` is doubled for Texinfo. Inline math works in prose, headings, list item
 starts a line with `$$`, either on one line or multi-line until the closing `$$`. Display math text after a
 closing delimiter and an unterminated or empty display math block produce diagnostics.
 
+The HTML output renders the mathematics with MathJax and accepts the full LaTeX vocabulary. The PDF output uses
+`texinfo.tex`, whose mathematics is plain TeX: `\sigma`, `\epsilon`, `\nabla`, `\cdot`, `\frac`, `\sqrt`,
+`\int`, `\sum`, `\left`, `\right`, `\overline`, `\vec` and the plain TeX symbol and Greek names are available, but
+the LaTeX-only commands `\mathbf`, `\boldsymbol`, `\mathrm`, `\mathcal`, `\mathbb`, `\text` and `\operatorname`
+are undefined there and stop the PDF build. The plain TeX font commands `\bf`, `\rm`, `\cal` and `\it` are
+accepted inside `@math` as alternatives. A chapter that needs those commands must write its own markup instead.
+
 Conversion is deliberately fault-tolerant. Broken or unsupported relative links remain readable as plain text and
 produce a diagnostic on standard error. Missing Part I chapters are skipped with a diagnostic instead of failing
 the build. Missing optional verification documents become placeholder chapters. An unterminated fence is
@@ -89,7 +96,9 @@ preventing the other pages from building.
 
 Known limits: only standalone image lines become figures; an inline image becomes its caption with a diagnostic.
 Raw HTML and footnotes have no dedicated Markdown mapping. Inline math must not start or end with whitespace,
-and display math must begin a line with `$$`. Relative links to documents outside the three generated manuals
+and display math must begin a line with `$$`. The PDF mathematics is plain TeX, so the LaTeX-only commands
+`\mathbf`, `\boldsymbol`, `\mathrm`, `\mathcal`, `\mathbb`, `\text` and `\operatorname` fail the PDF build even
+though the HTML output accepts them. Relative links to documents outside the three generated manuals
 need an explicit generated-node mapping before they can become cross-references.
 Tables use generated equal-width columns, except for two-column tables, and very wide source tables can require
 editorial simplification for comfortable print reading. The prose of the `Top` node, which holds the README

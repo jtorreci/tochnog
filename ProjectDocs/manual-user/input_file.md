@@ -327,7 +327,7 @@ end_data
 
 ### Conditional blocks
 
-`start_if <define> ... end_if` processes its contents when the first string of the define is `true` and skips them when it is `false`. `start_if_not <define> ... end_if_not` reverses that choice. The define must exist and its first string must be exactly `true` or `false`. Conditional blocks cannot be nested. Comments are not allowed inside these blocks.
+`start_if <define> ... end_if` processes its contents when the first string of the define is `true` and skips them when it is `false`. `start_if_not <define> ... end_if_not` reverses that choice. The define must exist and its first string must be exactly `true` or `false`. Conditional blocks cannot be nested. A comment is rejected directly after `start_if` and inside a skipped block; a comment inside an applied block is allowed.
 
 In this input, the `start_if` branch enables VTK output. The `start_if_not` branch is skipped, so it does not enable Gmsh output:
 
@@ -366,7 +366,7 @@ end_data
 
 ### Counters
 
-`counter_a`, `counter_b`, `counter_c` and `counter_d` start at 0. Each occurrence is replaced by its current integer value and then increments that counter. The `_apply` forms substitute the current value. `counter_a_apply`, `counter_b_apply` and `counter_d_apply` do not increment. In the current implementation, `counter_c_apply` also increments `counter_c`; both `input_read_string()` and `input_skip_comment()` implement that behavior. This differs from the older GNU manual's general statement that every `_apply` form leaves its counter unchanged.
+`counter_a`, `counter_b`, `counter_c` and `counter_d` start at 0. Each occurrence is replaced by its current integer value and then increments that counter. The `_apply` forms substitute the current value. `counter_a_apply`, `counter_b_apply` and `counter_d_apply` do not increment. In the current implementation, `counter_c_apply` also increments `counter_c`: `input_read_string()` does so, while `input_skip_comment()` substitutes the value without incrementing. This differs from the older GNU manual's general statement that every `_apply` form leaves its counter unchanged.
 
 The four node records below produce indices 0, 1, 2 and 3. The last one uses `counter_a_apply`, so it takes the current value 3 without advancing the counter. `counter_b` and `counter_b_apply` similarly give the element and material group index 0:
 

@@ -10,9 +10,9 @@ Save the model as a `.dat` file and pass it to the executable:
 tochnog model.dat
 ```
 
-With no argument, `tn::run_once()` in `tn_run.cc` reads `tn.dat`. With one argument, it reads that file. If the argument has no dot, `tn::run_once()` appends `.dat`; therefore `tochnog model` also reads `model.dat`. More than one argument produces the usage message and an error exit.
+With no argument, `run_once()` in `tn_run.cc` reads `tn.dat`. With one argument, it reads that file. If the argument has no dot, `run_once()` appends `.dat`; therefore `tochnog model` also reads `model.dat`. More than one argument produces the usage message and an error exit.
 
-For `model.dat`, the output base name is `model`. More generally, `tn::run_once()` takes the part of the argument before its first dot as the base name. Run the program in the directory that contains the model, or give a path to it. Relative names used by `include` and mesh-import records are resolved by the process working directory, not by a project file.
+For `model.dat`, the output base name is `model`. More generally, `run_once()` takes the part of the argument before its first dot as the base name. Run the program in the directory that contains the model, or give a path to it. Relative names used by `include` and mesh-import records are resolved by the process working directory, not by a project file.
 
 Console output reports the progress of the calculation. It can be redirected without changing the model:
 
@@ -67,14 +67,14 @@ Tochnog GNU does not require a particular graphical pre-processor. A model can b
 
 | Program or format | Role in Tochnog GNU | Implementation and records |
 |---|---|---|
-| GiD | Geometry and batch mesh generation; mesh and result visualization. `mesh_gid_*` and [control_mesh_gid_batch](../control_mesh_gid_batch.md) drive pre-processing. | `print_gid()` in `print_g6.cc` writes `<base>.flavia.msh` and `<base>.flavia.res`. Final GiD output defaults to `-yes`; `print_gid_calculation -no` disables it in `exit_tn()` in `miscel.cc`. |
+| GiD | Geometry and batch mesh generation; mesh and result visualization. `mesh_gid_*` and [control_mesh_gid_batch](../control_mesh_gid_batch.md) drive pre-processing. | `print_gid()` in `print_gi.cc` selects the writer; `print_gid_6()` in `print_g6.cc` writes `<base>.flavia.msh` and `<base>.flavia.res`. Final GiD output defaults to `-yes`; `print_gid_calculation -no` disables it in `exit_tn()` in `miscel.cc`. |
 | Gmsh | Mesh import and Gmsh 2.2 output. | `input_gmsh_read()` in `input.cc` imports a mesh. `print_gmsh()` in `print_gm.cc` implements [control_print_gmsh](../control_print_gmsh.md). |
 | VTK | Legacy VTK unstructured-grid files for tools such as ParaView. | `print_vtk()` in `print_vt.cc` implements [control_print_vtk](../control_print_vtk.md) and writes `<base>.vtk` or separate index/sequence files. |
 | Tecplot | Mesh and nodal-result plots. | `print_tecplot()` in `print_te.cc` implements [control_print_tecplot](../control_print_tecplot.md) and writes `.plt` files. |
 | CalculiX FRD | Mesh and nodal results for CGX, FreeCAD and PreProMax. | `print_frd()` in `print_fr.cc` implements [control_print_frd](../control_print_frd.md) and writes `<base>.frd` or separate files. |
 | Plain text and tabular data | Time histories, selected nodal values and programmatic post-processing. | `print_hi.cc` writes `.his`; `print_tb.cc` implements [control_print_tabular](../control_print_tabular.md) for CSV and SQLite. |
 
-End-of-run Gmsh, Tecplot and VTK output is controlled by `print_gmsh_calculation`, `print_tecplot_calculation` and `print_vtk_calculation`. `print_option()` uses a default of `-no` for all three in `exit_tn()` in `miscel.cc`; their `control_print_*` counterparts can still write selected states during the run.
+End-of-run Gmsh, Tecplot and VTK output is controlled by `print_gmsh_calculation`, `print_tecplot_calculation` and `print_vtk_calculation`. `exit_tn()` in `miscel.cc` reads each of the three with `print_option()` and a default of `-no`; their `control_print_*` counterparts can still write selected states during the run.
 
 ## Files used by Tochnog
 
@@ -85,13 +85,13 @@ The following table separates model inputs from results and internal files. Name
 | `<base>.dat` | Main initialization and data input, read by `input()` in `input.cc`. |
 | Included files and imported meshes | Additional input read by `input_read_string()` or the `input_*` mesh readers. |
 | `<base>.run` | Optional runtime input, read by `input_runtime()` in `input.cc`. Runtime input uses the restricted simple-record reader, not the full define/arithmetic/range parser. |
-| `<base>.dbs` | Final text database containing model and calculated state. `print_database()` in `print.cc` writes it by default; [print_database_calculation](../print_database_calculation.md) controls this output. |
+| `<base>.dbs` | Final text database containing model and calculated state. `print_database()` in `print_db.cc` writes it by default; [print_database_calculation](../print_database_calculation.md) controls this output. |
 | `<base>_<index>.dbs` or `<base>_<counter>.dbs` | Database snapshots selected by [control_print_database](../control_print_database.md) and written by `print_db.cc`. |
 | `tn.log` | Accumulated start, ready, warning and error messages. Unlike the base-named outputs, this name is fixed. |
-| `<base>.flavia.msh`, `<base>.flavia.res` | GiD mesh and results from `print_gid()` in `print_g6.cc`. |
+| `<base>.flavia.msh`, `<base>.flavia.res` | GiD mesh and results from `print_gid_6()` in `print_g6.cc`. |
 | `<base>.msh`, `<base>.vtk`, `<base>.plt`, `<base>.frd` | Gmsh, VTK, Tecplot and CalculiX results from their respective print modules. |
 | `.his`, `.csv`, `.sqlite` | Selected histories and tabular results from `print_hi.cc` and `print_tb.cc`. |
-| `tn.dvd` | Data-versus-data output from `print_da.cc`; `tn::run_once()` truncates it at the start of each run. |
+| `tn.dvd` | Data-versus-data output from `print_da.cc`; `run_once()` truncates it at the start of each run. |
 | `tn.tmp` | Internal scratch/output name used by database and GiD printing paths. Do not rely on it as a model input name. |
 
 A `.dbs` file is text and uses input-like records, but it is a calculated database rather than the original model. Keep the original `.dat` file and any included or imported files as the reproducible source of the analysis.
