@@ -82,3 +82,4 @@ odd/factory/w10-team-c.md
 - WC5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+- 2026-12-24 08:05 (orchestrator): coder r1 on agy/gemini-4-carbon-high ended with exit 3 after 5 min and no changes: "Individual quota reached ... Resets in 3h59m44s." Coder reassigned to kimi-coding/k3.1-pro; relaunched as coder round 2.
