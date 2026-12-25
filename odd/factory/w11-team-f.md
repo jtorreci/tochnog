@@ -239,3 +239,4 @@ odd/factory/w11-team-f.md
     needs `materi_displacement` to be initialised next to `materi_velocity` and `materi_stress` when the group
     memory is `-total_linear`.
   STATUS: done
+- 2026-12-25 20:50 (orchestrator): coder r1 reviewed (72 of 72 pages). Docs gate w11-team-f-q1: GATE PASS (strict 0 errors, 72 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-f-q1.txt. Tester round 1 launched.
