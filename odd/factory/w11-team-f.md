@@ -155,3 +155,87 @@ odd/factory/w11-team-f.md
 - WF5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-25 20:40 commit df7afbe0..6f665050: rewrote the 72 keyword reference pages of this team
+  into the canonical user-page layout of `ProjectDocs/style/documentation-style.md`. Every page now has, in this
+  order, `## Description`, `## Syntax`, `## Parameters`, `## Example` and
+  `## Differences with the Professional version`, plus the optional `## Output`, `## Notes`, `## See also` and
+  `## History`; a `**Status:**` line under the title; one complete `tochnog` input per page; the record
+  metadata (value type, length, index or no index, default) taken from `db_records.cc`
+  (`db_records_initialize()`) and the routine that reads the record; the differences linked to their row id in
+  `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`; and the development history only inside `## History`. The Spanish
+  headings of `control_repeat_save.md`, `control_repeat_save_calculate.md`, `control_reset_family.md` and
+  `to_pres.md` are gone. Commits, one slice of seven to nine pages each: `df7afbe0` (control repeat and reset),
+  `29c8a90b` (control time step), `f7607000` (load and dependency), `277e434f` (data and dof), `12814fdf`
+  (element group), `5d55084b` (group time and inertia), `dafe01b2` (matrix and mesh), `a0aa098f` (processor
+  and solver), `6f665050` (remaining solver). Evidence: the three gate commands of this team file were run on
+  every slice before its commit, and again on the whole set at the end:
+  `python3 scripts/docs/check_pages.py --strict <72 pages>` -> "pages: 72 checked, 0 errors";
+  `python3 scripts/docs/run_examples.py <72 pages>` -> "examples: 72 run, 0 failed";
+  `python3 scripts/docs/check_pro_overlap.py <72 pages>` -> "pro-overlap: 72 checked, 0 with shared prose".
+  `git diff --name-only bcc86f43..HEAD` lists exactly the 72 allowed pages, all under
+  `ProjectDocs/manual-user/`; no source, test, script, index, book or developer page was touched. The gate
+  report of this round is written by the orchestrator, not by me.
+  - Disagreements found; the code wins in every case, and the page says what the code does:
+    - `mesh`: the GNU manual 3.0 says the default of each specifier is `-follow_material`; `top()` in
+      `top.cc` defaults to `-fixed_in_space`.
+    - `processors`: the old page, the developer page and the GNU manual 3.0 say the default is 1; `top()` in
+      `top.cc` uses `processors_maximum` (default `-yes`) and therefore every CPU of the affinity mask, capped
+      at 64 (`MTHREAD`).
+    - `control_timestep_iterations_automatic`: the old page says `minimal_timestep` is not consumed; `top()` in
+      `top.cc` uses it as the reduction floor and as the minimal-time-step stop.
+    - `control_timestep_iterations_automatic_minimum_maximum_wished`: the old page says the maximum may be 2;
+      the code requires `1 <= minimum < wished < maximum`, so a maximum of 2 is rejected.
+    - `control_timestep_until_data`: the old page says the time steps of the index stop; the code breaks only
+      the step loop of the current pair of the `control_timestep` record, so a following pair still takes a
+      step.
+    - `control_restart`: the old page says the restart happens at the start of the control index; `restart()`
+      runs in `step_close()` of that index.
+    - `control_reset_dof`: the record name is `control_reset_value_logarithmic` (`_first` is an accepted
+      alias) and `control_reset_value_square_root` takes the absolute value inside the root; the value records
+      add up (constant, dof diagram and the spatial records), they are not alternatives.
+    - `control_repeat_save_calculate`: the old page describes a `switch`; the code never reads the value, the
+      presence of the record at the index enables the calculation.
+    - `control_system_call`: the old page says the argument is a non-negative integer; the code formats any
+      long and applies no range check.
+    - `delete_factor_element_matrix_scaling`: the old page says that with `f = 1` the element is untouched;
+      `elem()` in `elem.cc` zeroes the element matrix and `element_lhside` for every active factor above
+      1.e-6.
+    - `linear_calculation_apply`: the old page quoted the Professional plastic value -5.074 as a GNU result.
+    - `group_beam_memory`: the old page used `12 E I v / L^3`; the stored value is `3 E I v / L^3`.
+    - `group_dof_initial`: the error text is `... missing for group <index>`, without a colon.
+    - `group_element_selective_reduced_integration`: an unknown value is only rejected on the 2D-quad4 and
+      3D-hex8 path of `sri_active()`.
+    - `solver_bicg_band_width`: the old page described the `nprinc-1` underestimate as the current state; the
+      code measures the exact band now. `solver_build_selection`: the oneMKL wheel is about 230 MB
+      (`scripts/fetch_mkl.sh`), not 530 MB. `to_pres`: the old claim about `ground8` is stale, the multiple
+      phreatic level is resolved by `groundflow_phreatic_coord()` in `groundfl.cc`.
+    - `number_steps`: `number_iterations` is written at every equilibrium iteration in `step_start()`, not at
+      the end of the step.
+    - `timestep_predict_velocity`: with `timestep_iterations_automatic_apply -no` an explicit
+      `control_timestep_iterations` at the index is still used.
+    - The GNU manual has no entry for `solver_matrix_symmetric`, `volume_factor_x`, `tochnog_version`,
+      `to_pres`, `processors_maximum` and `processors_partition`, and its `group_beam_inertia` (one value),
+      `group_beam_memory` and `group_integration_method` (no `-reduced`) are older than the code.
+  - Difference ids named by the old pages that have no row in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`
+    (`C41`, `C94`, `C106`, `C145`, `C156`, `C178`, `C180`, `C8`, `C39-UPD2`, `C130-BICG-ZERO-STIFFNESS`,
+    `C39-DEATH`, `EMPTY-NODE-VELI`, `NODE-NO-STIFFNESS-VELOCITY`, `C156-STEP-COUNTERS`, `LAST-STEP-STRETCH`,
+    `AUDIT K15`, `PROC-MAX`, `RESET-INTERFACE-TIMING`): they are closed items of the "Not listed" paragraph.
+    The affected pages now say "No known differences." or keep the fact in `## Notes` without an id.
+  - For the tester: the pages that describe a family and not a single record are `control_reset_dof_scoping`,
+    `control_reset_family`, `data_family`, `data_item_type_check`, `edge_node_restriction`,
+    `group_contact_spring_direction_automatic_planes`, `names_2026_aliases`, `record_value_number_check`,
+    `refine_locally_bar2`, `sine_load_layout`, `solver_build_selection`, `multithread_correctness` and
+    `point_search_prefilter`; their titles keep the descriptive form and do not repeat the file stem. Check
+    the reading routines named in each page (`repeat.cc`, `data.cc`, `beam.cc`, `truss.cc`, `spring.cc`,
+    `top.cc`, `so_bicg.cc`, `volume.cc`, `groundfl.cc`, `map.cc`, `contact.cc`, `db_records.cc`), the defaults
+    of every switch, and that every difference id used exists in
+    `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`.
+  - For the orchestrator: `ProjectDocs/manual-user/README.md` already lists all 72 pages and needs no change.
+    The developer pages of these records still carry the non-canonical headings (`## Implementación`,
+    `## Design notes`, `## Files and functions`, ...) and some Spanish; that is the wave 12 surface. Two
+    observations outside the documentation scope: `print_mesh_dof` does not resolve a negative dof label at the
+    dump point (the `dof_label` array is filled after `data()` loads `DOF_LABEL`), and the reference binary
+    needs `materi_displacement` to be initialised next to `materi_velocity` and `materi_stress` when the group
+    memory is `-total_linear`.
+  STATUS: done
