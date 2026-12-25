@@ -1,68 +1,147 @@
-# post_calcul -materi_stress -force: the `*_sig` node_dof output records
+# post_calcul_materi_stress_force_sig_records
 
-The `post_calcul -materi_stress -force` family (manual Professional 6.913)
-computes per-node section forces and moments of isoparametric elements with a
-single element over the structure thickness (sheet piles, tunnel shells,
-rings). For every node of the section it produces a set of OUTPUT items stored
-in the flat `node_dof_calcul` record. Each item has a NAME, and the names can
-be used directly as the value number of a `target_item` record.
+Names the result items of `post_calcul -materi_stress -force` so that a check can address them by name.
 
-## The item names
+**Status:** complete
 
-The plot vectors of the family are drawn in the structure THICKNESS direction
-(so that postprocessors show clear vectors). The item names encode the vector
-group and the component:
+## Description
 
-| group | 2D items | 3D items |
-|---|---|---|
-| normal force | `-norx_sig` `-nory_sig` `-nors_sig` | `-norx_sig` `-nory_sig` `-norz_sig` `-nors_sig` |
-| shear force | `-shex_sig` `-shey_sig` `-shes_sig` | `-shex_sig` `-shey_sig` `-shez_sig` `-shes_sig` |
-| moment (2D) | `-momx_sig` `-momy_sig` `-moms_sig` | — |
-| moment 1 (3D) | — | `-mom1x_sig` `-mom1y_sig` `-mom1z_sig` `-mom1s_sig` |
-| moment 2 (3D) | — | `-mom2x_sig` `-mom2y_sig` `-mom2z_sig` `-mom2s_sig` |
+The section force calculation of `post_calcul -materi_stress -force` writes its
+results per node to `node_dof_calcul`, one slot per item; see
+[post_calcul_materi_stress_force](post_calcul_materi_stress_force.md). Each item
+has a name, and every name is accepted as the value name of a `target_item`
+record, so a check can ask for `-nory_sig` or `-moms_sig` instead of counting
+slots.
 
-The `x`/`y` (and `z` in 3D) components are the GLOBAL plot components: the
-vector is drawn in the structure thickness direction, so the components
-themselves are NOT the physical components of the force/moment (manual 6.913:
-"the components by themselves are not the real physical components of the
-force or moment; they are only convenient values for getting clear plots in
-postprocessors"). The `s` component is the SIZE of the vector — the real
-physical size of the force or moment, usable for design. The `s` items carry
-the SIGN of the dominant plot component (compression negative for the normal
-force); the shear `s` items are always positive (the manual: "for the shear
-force, however, always a positive value is calculated by Tochnog").
+The names are grouped per vector item: the normal force, the shear force and the
+moment in 2D; the normal force, the shear force, moment 1 and moment 2 in 3D.
+Each group has one global plot component per space dimension and one scalar item
+with the letter `s`.
 
-## Usage in targets
+The names are registered in `db_records.cc` and resolved in `exit_tn()` in
+`miscel.cc`: the routine compares the name with the item names that `calculate()`
+in `calcul.cc` generated for the items of `post_calcul`, and takes the position
+of the match as the slot in `node_dof_calcul`.
 
-The names are the value number of a `target_item` against the flat
-`node_dof_calcul` record of a node:
+## Syntax
 
 ```
-target_item  10  -node_dof_calcul 7 -nory_sig
-target_value 10  -12.34 1.e-2
-target_item  20  -node_dof_calcul 7 -shey_sig
-target_value 20  +100.  1.e-2
-target_item  30  -node_dof_calcul 7 -momy_sig
-target_value 30  -5000. 1.e-2
+target_item  <index> -node_dof_calcul <node> -<item>
+target_value <index> <value> <tolerance>
 ```
 
-The item names are recognized by the parser (they are registered names) and
-`exit_tn` resolves them to the slot of the item in the flat `node_dof_calcul`
-layout through the generated post_calcul item names. The numeric form
-(`target_item N -node_dof_calcul <node> <slot>`) keeps working.
+The numeric form of the same check gives the slot directly:
 
-## Output
+```
+target_item  <index> -node_dof_calcul <node> <slot>
+target_value <index> <value> <tolerance>
+```
 
-The same items are written by the prints of the family
-(`control_print -node_dof_calcul`, `control_print_materi_stress_force`, VTK
-`-node_dof_calcul` blocks) under the names without the leading dash
-(`nory_sig`, `moms_sig`, ...).
+## Parameters
 
-## Related records
+| Parameter | Meaning |
+| --- | --- |
+| `index` | Index that couples the `target_item` and `target_value` records. |
+| `node` | Node index of the value to check. |
+| `<item>` | One of the item names of the tables below, written with a leading dash. |
+| `slot` | Position of the item in `node_dof_calcul`, counted over all items of `post_calcul` from 0; the first item of the `-force` family is 0 when `-force` is the first item of `post_calcul`. |
+| `value`, `tolerance` | Wanted value and its tolerance. |
 
-- `post_calcul_materi_stress_force_reference_point` — the reference point that
-  orients the plot vectors (the sign of the directional components).
-- `post_calcul_materi_stress_force_plot_switch` — inverts the drawing direction
-  of an item vector.
-- `post_element_force_result` — the section resultants of the
-  `post_element_force` family (5 values, no plot components).
+The 2D items:
+
+| Parameter | Meaning |
+| --- | --- |
+| `norx_sig`, `nory_sig` | Normal force per unit length, global plot components in the thickness direction of the face. |
+| `nors_sig` | Normal force per unit length, signed physical value, positive for tension. |
+| `shex_sig`, `shey_sig` | Shear force per unit length, global plot components. |
+| `shes_sig` | Shear force per unit length, magnitude, always positive. |
+| `momx_sig`, `momy_sig` | Moment per unit length, global plot components. |
+| `moms_sig` | Moment per unit length, signed physical value. |
+
+The 3D items:
+
+| Parameter | Meaning |
+| --- | --- |
+| `norx_sig`, `nory_sig`, `norz_sig` | Normal force per unit length, global plot components. |
+| `nors_sig` | Normal force per unit length, signed physical value, positive for tension. |
+| `shex_sig`, `shey_sig`, `shez_sig` | Shear force per unit length, global plot components. |
+| `shes_sig` | Shear force per unit length, magnitude, always positive. |
+| `mom1x_sig`, `mom1y_sig`, `mom1z_sig` | Moment about the thickness direction per unit length, global plot components. |
+| `mom1s_sig` | Moment about the thickness direction, signed physical value. |
+| `mom2x_sig`, `mom2y_sig`, `mom2z_sig` | Moment about the length direction per unit length, global plot components. |
+| `mom2s_sig` | Moment about the length direction, signed physical value. |
+
+## Example
+
+The 2 x 1 strip of two `-quad4` elements of
+[post_calcul_materi_stress_force](post_calcul_materi_stress_force.md), with the
+shear force of the clamped left node checked by its name:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+group_type 0 -materi
+group_materi_elasti_young 0 1000
+group_materi_elasti_poisson 0 0.3
+group_materi_membrane 0 -yes
+group_materi_memory 0 -total_linear
+bounda_dof 1 1 4 -velx -vely
+bounda_time 1 0 0 1 0
+bounda_dof 2 3 6 -vely
+bounda_time 2 0 -0.001 1 -0.001
+bounda_dof 3 3 6 -velx
+bounda_time 3 0 0 1 0
+post_calcul_materi_stress_force_element_group 0
+post_calcul_materi_stress_force_reference_point 1. 1000.
+post_calcul -materi_stress -force
+control_timestep 1 1 1
+target_item 0 -node_dof_calcul 4 -shes_sig
+target_value 0 0.108173076923 1.e-6
+end_data
+```
+
+The value of `shes_sig` at node 4 is 0.108173076923, so the run completes with
+the target met.
+
+## Notes
+
+- The names work only after `post_calcul -materi_stress -force` has generated
+  them; a name that is not found among the items of `post_calcul` is a data error
+  for `target_item`.
+- The x, y and z items are plot components, not physical force components: the
+  vector is drawn along the thickness direction of the face, oriented toward the
+  reference point of
+  [post_calcul_materi_stress_force_reference_point](post_calcul_materi_stress_force_reference_point.md).
+  The `s` item is the physical value; the shear `s` item is always positive.
+- The numeric form and the name form address the same slot, so the two can be
+  mixed in one input file.
+- The prints of the family write the same names without the leading dash:
+  [control_print_materi_stress_force](control_print_materi_stress_force.md) in
+  its header line, `control_print_dx` as object names, and
+  [control_print_vtk](control_print_vtk.md) as field names. The record
+  `post_calcul_label` and [post_calcul_label](post_calcul_label.md) list the
+  generated names with the leading dash.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [post_calcul_materi_stress_force](post_calcul_materi_stress_force.md)
+- [post_calcul_materi_stress_force_reference_point](post_calcul_materi_stress_force_reference_point.md)
+- [post_calcul_materi_stress_force_plot_switch](post_calcul_materi_stress_force_plot_switch.md)
+- [control_print_materi_stress_force](control_print_materi_stress_force.md)
+- [post_element_force](post_element_force.md)
