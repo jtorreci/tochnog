@@ -254,3 +254,4 @@ odd/factory/w11-team-g.md
   records, then use the orchestrator's gate report when it is added here. The out-of-scope missing pages,
   README wording, and stale developer pages are listed in the slice entries above.
   STATUS: done
+- 2026-12-25 21:15 (orchestrator): coder r1 reviewed (68 of 68 pages). Docs gate w11-team-g-q1: GATE PASS (strict 0 errors, 68 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-g-q1.txt. Tester round 1 launched; commit your corrections and write the verdicts in this Log before you stop.
