@@ -78,6 +78,7 @@ Look at `node_dof  5  0 3 0 3 ...` and `node_dof  6  0 5 0 5 ...` in the `.dbs` 
 
 ## Notes
 
+- `BOUNDA_FACTOR` is defined as a variable-length double precision record in `db_records.cc`. `bounda()` in `bounda.cc` pads the coefficients to four values and applies the factor to the prescribed load at each selected node.
 - When every coefficient is zero the record has no effect: the load is multiplied by 1, not by 0.
 - The factor multiplies the value prescribed through `bounda_unknown` or `bounda_dof`, and a prescribed acceleration. It does not act on [bounda_water](bounda_water.md), on the `-topres` conversion of [bounda_dof](bounda_dof.md), on a rotation boundary or on a force record.
 - When both `bounda_factor` and [bounda_factor_parabolic_x](bounda_factor_parabolic_x.md) are present for the same boundary index and neither is all zero, the parabolic factor is the one that is used.

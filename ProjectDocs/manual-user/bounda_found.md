@@ -60,6 +60,7 @@ The record given in the input is stored and printed in the `.dbs` database. Noth
 
 ## Notes
 
+- `BOUNDA_FOUND` is defined as a one-value integer record of the `BOUNDA` class in `db_records.cc`. No reading or writing routine outside the record table uses it.
 - Because nothing reads the record, its value cannot be used to test a boundary record; it never stops the run and never changes a result.
 - To check that a boundary record acted on a node, read the dofs of the node with a target, for example `target_item 0 -node_dof 2 -velx`, or read [node_bounded_index](node_bounded_index.md), which holds the index of the boundary record that bounds each principal dof of a node.
 - The record has no `data_required` partner and can be given next to a `bounda_dof`, `bounda_unknown` or `bounda_force` record of the same index.

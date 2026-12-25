@@ -61,6 +61,7 @@ Look at `node_dof  2  1 1 100 0 0 0 0 0` in the `.dbs` file: the velocity of nod
 
 ## Notes
 
+- `BOUNDA_ALTERNATE` is defined as a variable-length integer record in `db_records.cc`. `bounda()` in `bounda.cc` reads the list at index 0 and uses the `NUMBER_ITERATIONS` counter to skip one listed boundary per equilibrium iteration.
 - Iteration counter: the equilibrium iteration of the current time step, counted from 1 (`number_iterations`). At iteration `i`, the record at list position `i mod n` is left out, where `n` is the number of listed indices:
 
   | Iteration `i` | Record left out for the list `a b` |
@@ -69,7 +70,7 @@ Look at `node_dof  2  1 1 100 0 0 0 0 0` in the `.dbs` file: the velocity of nod
   | 2 | `a` |
   | 3 | `b` |
 
-- The number of iterations per time step is set by `control_timestep_iterations`; the default is 2 (3 when multi point constraints are active). A time step ends with its last equilibrium iteration, so the record that iteration leaves out does not act on the solution of the step. With one iteration per time step the same list position is left out at every step.
+- The number of iterations per time step is set by `control_timestep_iterations`. The default chosen in `top()` is 2, or 3 when multi point constraints or `control_mesh_delete_geometry` are active. A group that couples `-materi` and `-groundflow` with `groundflow_pressure` raises it to 4. A time step ends with its last equilibrium iteration, so the record that iteration leaves out does not act on the solution of the step. With one iteration per time step the same list position is left out at every step.
 - A boundary index that is not in the list is never left out, and an index in the list that matches no boundary record changes nothing.
 - The record works on `bounda_dof`, `bounda_unknown` and `bounda_force` alike; the load of the omitted record (`bounda_time`, `bounda_sine`, ...) is not used in that iteration either.
 

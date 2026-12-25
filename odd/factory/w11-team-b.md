@@ -179,7 +179,7 @@ odd/factory/w11-team-b.md
   `control_element_group` and `control_element_group_apply` as aliases of `element_group_apply` (they are
   separate control records); the same README describes `element_intpnt_records` with only four of its seven
   records; `ProjectDocs/manual-user/control_element_group.md` and `control_element_group_apply.md` use the
-  text "See [element_group_apply](element_group_apply.md)." instead of the alias form "Alias of [...].";
+  text "See `element_group_apply`." instead of the alias form "Alias of [...].";
   `ProjectDocs/manual-user/print_group_data.md` uses non-canonical headings and names a record
   `element_print_group_data` that does not exist. The developer pages of these keywords still fail
   `check_pages.py --strict` (wave 12). No file outside the allowed surfaces changed; no factory gate was run.
@@ -260,7 +260,7 @@ odd/factory/w11-team-b.md
   the contact records, `interface_prism12` as "mechanical only", `group_interface_groundflow_capacity` as "lumped
   storage" and the `-quad8` as a quadratic solid; it has no entry for `bounda_time_smc_offset` and
   `bounda_time_smc_units`. (5) `ProjectDocs/manual-user/control_element_group.md` and
-  `control_element_group_apply.md` use the text "See [element_group_apply](element_group_apply.md)." instead of
+  `control_element_group_apply.md` use the text "See `element_group_apply`." instead of
   the alias form "Alias of [...]."; `print_group_data.md` uses non-canonical headings and names a record
   `element_print_group_data` that does not exist; `control_mesh_split.md` states that the GNU has no `-prism18`
   element, which is false; `mpc_node_number.md` (outside my surfaces at the time of writing) said that the

@@ -68,12 +68,13 @@ Look at the two lines of the `.dbs` file: `bounda_baseline_correction_parameters
 
 ## Notes
 
+- `BOUNDA_BASELINE_CORRECTION` and `BOUNDA_BASELINE_CORRECTION_PARAMETERS` are defined in `db_records.cc`. `bounda_baseline_load()` fits or reads the coefficients, and `bounda()` applies them, both in `bounda.cc`.
 - The fit runs once, at the first time step inside the interval, and is never repeated: the time step size of that first step fixes the step size of the fit, and a later change of the step size does not refit. The fit assumes the velocity is zero at `time_start`.
 - The number of time steps follows from the time step size: the fit needs at least 3 steps in the interval. With fewer it stops with `Error: bounda_baseline_correction needs at least 3 time steps between time_start and time_end for bounda index : <index>`.
 - Without a table, or with a load table that is given as values only (`bounda_time_increment`), the fit stops with `Error: bounda_baseline_correction needs a bounda_time table of time-value pairs for bounda index : <index>`. A `bounda_time_file` table is not a table for the fit either. With `bounda_time_smc` the whole SMC signal is used; see [bounda_time_smc](bounda_time_smc.md).
 - A record with `time_end` not larger than `time_start` stops with an input error on `bounda_baseline_correction`.
 - A `bounda_baseline_correction_parameters` record given in the input is used as it is; no fit is made and nothing is overwritten.
-- The correction is added to every acceleration dof of the record, multiplied by the weighting factor of a geometry selection, and it is used both for the acceleration dof and for the velocity bound that prescribes it. Other dofs of the same `bounda_dof` record keep the table value.
+- The correction is added to every acceleration dof of the record. The sum of table load and correction is multiplied by the weighting factor of a geometry selection and by the linear or parabolic `bounda_factor` when one is active. It is used both for the acceleration dof and for the velocity bound that prescribes it. Other dofs of the same `bounda_dof` record keep the table value.
 
 ## Differences with the Professional version
 

@@ -10,7 +10,7 @@ With `bounda_dof_cylindrical` the value prescribed by a `bounda_dof` record is t
 
 For each velocity dof listed in the `bounda_dof` record of the same index, the prescribed value is multiplied by the cosine of the angle between the coordinate axis of that dof and the direction from the nearest point of the axis to the node: the `-velx` value by `(x - x_proj)/r`, the `-vely` value by `(y - y_proj)/r`, with `r` the distance from the node to the line and `(x_proj, y_proj)` the orthogonal projection of the node on the line. A record that lists all velocity components therefore prescribes a vector directed away from the axis (or towards it with a negative load) whose size is the load of the `bounda_time` table: a node at unit distance from the line moves with the load. A record that lists one component only scales that component, which is rarely what you want.
 
-Use it for a flow or an expansion around an axis, for example a borehole or a tunnel. In 2D only the in-plane components take part; the axis behaves as a line perpendicular to the plane. In 1D only the x component is used.
+Use it for a flow or an expansion around an axis, for example a borehole or a tunnel. In 2D only the in-plane components take part: the axis is the in-plane line through the two given points. If the points differ only in their ignored out-of-plane coordinates, the projected axis has zero length and the record scales nothing. In 1D only the x component is used.
 
 ## Syntax
 

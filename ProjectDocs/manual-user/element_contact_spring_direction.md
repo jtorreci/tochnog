@@ -116,12 +116,12 @@ Once a contact spring has a stored direction with a non-zero normal, `contactspr
 
 ### Friction
 
-When a spring slips (the tangential force at the friction cap f |FN|), only the force is capped: the system matrix keeps the elastic tangential stiffness, as the Professional. With few equilibrium iterations a slipping spring therefore does not reach the full slip in one step.
+Without `group_contact_spring_friction` or a friction-producing `group_contact_spring_friction_automatic` law, `contactspring()` sets `friction_unlimited`: the slip test is skipped and the tangential response stays elastic. With an active friction law, a spring slips at the tangential force cap f |FN|. Only the force is capped: the system matrix keeps the elastic tangential stiffness, as the Professional. With few equilibrium iterations a slipping spring therefore does not reach the full slip in one step.
 
 ## Differences with the Professional version
 
 - Orientation of a user direction: this program turns a `group_contact_spring_direction` so that it points from the side of the first node to the side of the second one, element by element, and a node without a solid element counts with its own coordinates. The Professional gives every spring the same normal, and a node without a solid element counts as a centroid at the coordinate origin, so shifting the mesh changes the orientation (row `C143-CONTACT-SPRING-ORIGIN`). The orientation matters for the cohesion cut-off, which acts on a positive FN.
-- Friction with FN = 0: with a normal force of exactly 0 this program limits the tangential force to f FN as well, so the spring slides with no tangential force; the Professional keeps the elastic tangential force there, also with f = 0.5 (row `CONSPR-FRICTION-ZERO-NORMAL`). With any nonzero FN both limit the tangential force to f |FN|.
+- Friction with an active friction law and FN = 0: with a normal force of exactly 0 this program limits the tangential force to f FN as well, so the spring slides with no tangential force; the Professional keeps the elastic tangential force there, also with f = 0.5 (row `CONSPR-FRICTION-ZERO-NORMAL`). With any nonzero FN both limit the tangential force to f |FN|. Without a friction law this program does not apply a cap.
 
 ## See also
 

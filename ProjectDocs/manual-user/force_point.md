@@ -84,11 +84,11 @@ The force is added to `node_rhside` of the nodes of the containing element; the 
 - The elements are searched in ascending element number and the first active element that contains the point is used.
 - Positions are matched against the mesh geometry before deformation (`node_start_refined`), so the load keeps acting at the same place when the mesh moves.
 - The load is applied to the velocity equations and only when `materi_velocity` is initialized; without it the record has no effect.
-- The location test uses the isoparametric coordinates of the element (`point_el()` in `point_el.cc`) with a margin of 1.e-3, and the iteration that inverts them stops when the step in the natural coordinates is below 1.e-6 of the element size.
+- The location test uses the isoparametric coordinates of the element (`point_el()` in `point_el.cc`) with a margin of 1.e-3. The inversion stops when each update of the natural coordinates is at most 1.e-6 in absolute value. The separate distance test uses 1.e-6 times the largest element size.
 
 ## Differences with the Professional version
 
-The point is located iteratively with a tolerance of 1e-6 (`point_el()` in `point_el.cc`), so the nodal shares can differ from the exact shape-function values in the last digits; in the unit-square example above the displacement is 1.99999990234 instead of 2. This is a documented GNU choice, row `PRINT-DECISIONS` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+The point is located iteratively with a natural-coordinate update tolerance of 1e-6 (`point_el()` in `point_el.cc`), so the nodal shares can differ from the exact shape-function values in the last digits; in the unit-square example above the displacement is 1.99999990234 instead of 2. This is a documented GNU choice, row `PRINT-DECISIONS` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

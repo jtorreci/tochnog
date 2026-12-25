@@ -71,6 +71,7 @@ Look at `node_dof  5  0 3 0 3 ...` and `node_dof  6  0 9 0 9 ...` in the `.dbs` 
 
 ## Notes
 
+- `BOUNDA_FACTOR_PARABOLIC_X` is defined as a variable-length double precision record in `db_records.cc`. `bounda()` in `bounda.cc` reads its three coefficients and applies the parabolic factor after the linear `bounda_factor` calculation.
 - When all three coefficients are zero the record has no effect: the load is multiplied by 1, not by 0.
 - Only `x` is available; there is no parabolic factor in `y` or `z`.
 - When both [bounda_factor](bounda_factor.md) and `bounda_factor_parabolic_x` are present for the same boundary index and this record is not all zero, this factor is the one that is used.

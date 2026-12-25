@@ -85,6 +85,8 @@ The prescribed values are written to `node_dof` of the `.dbs` database, and a ta
 
 ## Notes
 
+`BOUNDA_DOF` is defined as a variable-length integer record in `db_records.cc`. `bounda()` in `bounda.cc` reads the node selection and dof labels; its `-veln` case is imposed by `bounda_veln_mpc()` in the same file.
+
 ### Load in time
 
 - The load record of the same index gives the value at each step: `bounda_time` (a table of time and load pairs, or a single constant value), `bounda_sine`, `bounda_time_smc` or `bounda_time_file`. Without any of them the prescribed value is 0.

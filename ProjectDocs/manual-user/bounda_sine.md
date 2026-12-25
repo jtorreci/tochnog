@@ -68,6 +68,7 @@ Look at `node_dof  2  1.5 1.35355339059 135.355339059 ...` in the `.dbs` file: t
 
 ## Notes
 
+- `BOUNDA_SINE` is defined as a variable-length double precision record in `db_records.cc`. `bounda()` in `bounda.cc` reads the time window and frequency pairs and evaluates each term with `sine_term()` in `math.cc`.
 - The window is tested with the time at the start of the step: the sine is imposed while `start_time <= t_start <= end_time`. The sine value itself is evaluated at the time at the end of the step, `t = t_start + time step`, and the phase is the absolute time: `sin(2*pi*frequency*t)`, not shifted to `start_time`. With `start_time` = 0 the first step therefore takes the sine at the end of the step and the sine is zero at t = 0.
 - When the window excludes a step, the dof is not bounded at all in that step and the solution determines it, like a dof that is outside its `bounda_time` table.
 - A frequency of 0 imposes a constant value equal to its amplitude, also when it is combined with other terms. Its contribution to the velocity of a prescribed displacement is 0.

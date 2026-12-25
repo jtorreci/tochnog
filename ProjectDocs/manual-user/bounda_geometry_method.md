@@ -67,8 +67,9 @@ Look at `node_dof  5  0 1 0 1 ...`: node 5, at `(1, 1)`, lies on the line, so it
 
 ## Notes
 
+- `BOUNDA_GEOMETRY_METHOD` is defined as a one-value integer record in `db_records.cc`. `bounda()` and `bounda_veln_mpc()` in `bounda.cc` read it and pass the selected coordinate type to `geometry()` in `geometry.cc`.
 - Without the record, or with a value of zero, the `node_start_refined` coordinates are used.
-- A `geometry_node_type` record of the geometry entity takes precedence: `geometry()` overrides the method of the boundary record with the node type of the geometry itself when that record exists (see [geometry_node_type](geometry_node_type.md)). The choice therefore only matters for geometries that have no `geometry_node_type` record.
+- A `geometry_node_type` record of the geometry entity takes precedence: `geometry()` in `geometry.cc` overrides the method of the boundary record with the node type of the geometry itself when that record exists (see [geometry_node_type](geometry_node_type.md)). The choice therefore only matters for geometries that have no `geometry_node_type` record.
 - On a mesh that has not been changed since the input, `node` and `node_start_refined` hold the same coordinates and the value of the record makes no difference. They can differ after a mesh change that moves or adds nodes.
 
 ## Differences with the Professional version

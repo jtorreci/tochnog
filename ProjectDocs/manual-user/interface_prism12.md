@@ -103,7 +103,7 @@ The interface output records of every interface element, here with seven points:
 
 - Nodal values: for the same point values the Professional prints nodal values of `element_dof` that do not reproduce the field, while this program prints the least-squares `-tria6` field (row `PRISM12-INTERFACE-NODAL` in `DIVERGENCES-PROFESSIONAL.md`). The point values of stress, strain and direction, the averages and the nodal forces agree.
 - Capacity: this program applies `group_interface_groundflow_capacity` as a consistent storage over the seven points; the Professional accepts the record and assembles no storage on a `-prism12` interface (row `PRISM12-INTERFACE-CAPACITY`).
-- Point interpolation: `post_point` and the other users of `point_el()` interpolate a `-prism12` with the 12 shape functions here, while the Professional gives wrong values at some points (row `PRISM12-POST-POINT`).
+- Point interpolation: `post_point` and the other users of `point_el()` in `point_el.cc` interpolate a `-prism12` with the 12 shape functions here, while the Professional gives wrong values at some points (row `PRISM12-POST-POINT`).
 
 ## See also
 
