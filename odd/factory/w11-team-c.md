@@ -256,3 +256,4 @@ odd/factory/w11-team-c.md
   volume expansion in the linear entry, and `materi_elasti_young_power_apply.md` keeps
   non-canonical Spanish headings.
   STATUS: done
+- 2026-12-25 20:20 (orchestrator): tester r1 verdicts reviewed (corrections committed). WB5/WC5 settled by docs gate w11-team-c-f1: GATE PASS (/home/jtorreci/dev/tochnog-factory/reports/w11-team-c-f1.txt). Merged into port/integration.
