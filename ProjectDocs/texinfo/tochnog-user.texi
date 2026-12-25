@@ -4,6 +4,22 @@
 @documentencoding UTF-8
 @documentlanguage en
 
+@c The book chapters write their equations in LaTeX notation. texinfo.tex
+@c typesets @math and @displaymath with plain TeX, which lacks these
+@c LaTeX and amsmath macros, so the PDF defines plain TeX equivalents.
+@c The HTML output renders the same source with MathJax.
+@tex
+\gdef\frac#1#2{{#1\over #2}}
+\gdef\tfrac#1#2{{\textstyle{#1\over #2}}}
+\gdef\mathrm#1{{\rm #1}}
+\gdef\boldsymbol#1{{\bf #1}}
+\gdef\text#1{\hbox{\rm #1}}
+\gdef\operatorname#1{\mathop{\rm #1}\nolimits}
+\gdef\lVert{\Vert}
+\gdef\rVert{\Vert}
+\gdef\mathcal#1{{\cal #1}}
+@end tex
+
 @copying
 Copyright @copyright{} 2026 Tochnog GNU contributors.
 
