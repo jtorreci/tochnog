@@ -1,59 +1,90 @@
-# One-shot mesh operations: once per control index
+# control_mesh_once_per_control
 
-## What it does
+The one-shot mesh records act once per control index, on the first step of that index.
 
-`control_mesh_macro`, `control_mesh_copy`, `control_mesh_mirror`,
-`control_mesh_switch` and (since F4 T8) `control_mesh_move` are applied once per control index, on the first
-step of that index, also when the same index carries a
-`control_timestep` with several steps. Since F4 T7 this matches the
-Professional 02-08-2026.
+**Status:** complete
 
-## Why it is useful
+## Description
 
-Before F4 T7 the GNU re-applied these records on every time step of the
-index. A `control_mesh_macro` next to a `control_timestep` added a copy of
-the mesh per step (the Professional `mesh_activate1`: 202 nodes became
-4040 after 20 steps, and the 1000-step input ran out of memory), a
-`control_mesh_copy` doubled the mesh per step and a `control_mesh_switch`
-swapped the axes back and forth.
+Several mesh records change the topology or the geometry of the model in a single operation: they create or duplicate nodes, duplicate elements or replace all coordinates. Such an operation must not be repeated on the later steps of the same control index.
 
-## Input syntax
+The rule is: the records `control_mesh_macro`, `control_mesh_copy`, `control_mesh_move`, `control_mesh_switch` and `control_mesh_mirror` are applied once, on the first step of the control index that carries them, also when the same index carries a `control_timestep` with several steps. `control_mesh_map` follows the same rule and acts on the first step of its index only. Because of the rule a mesh record and the time stepping may share one index, as in the Professional examples:
 
-No new keyword. Put the mesh record and the time stepping on the same
-index, as in the Professional examples:
+- a `control_mesh_macro` next to a 20-step `control_timestep` generates the macro mesh once, not once per step;
+- a `control_mesh_copy` and a `control_mesh_mirror` double the mesh once, not on every step;
+- a `control_mesh_switch` swaps the axes once, so the coordinates do not return to their old order on the second step.
+
+The operation is done again only when the control loop enters the index again, for example through a repeat of the calculation.
+
+## Syntax
+
+No record has the name `control_mesh_once_per_control`; the page describes how the one-shot records behave. A mesh record and a time stepping that share an index are written as two records with the same index:
 
 ```
-control_mesh_macro 10   -rectangle 0 2 101
-control_mesh_macro_parameters 10   0.05 0.5 0.1 1.
-control_timestep  10  0.05 1.
+control_mesh_macro 10 -rectangle 0 2 101
+control_mesh_macro_parameters 10 0.05 0.5 0.1 1.
+control_timestep 10 0.05 1.
 ```
 
 ## Parameters
 
-None. The operation runs again when the control loop enters the index
-again (a `control_repeat` re-entry).
+| Record | Acts |
+|---|---|
+| `control_mesh_macro` | Once, on the first step of its control index. |
+| `control_mesh_copy` | Once, on the first step of its control index. |
+| `control_mesh_move` | Once, on the first step of its control index. |
+| `control_mesh_switch` | Once, on the first step of its control index. |
+| `control_mesh_mirror` | Once, on the first step of its control index. |
+| `control_mesh_map` | Once, on the first step of its control index, and only with `-yes`. |
 
-## Minimal example
+All of them take the control index as their first value, as their own pages show. A control index is entered when the control loop reaches it.
 
-`validation-suite/test-2026/mesh_macro_timestep1.dat` (the Professional
-`mesh_activate1` with 20 steps: 202 nodes at the end) and
-`mesh_switch_timestep1.dat` (two steps, axes swapped once).
+## Example
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_stress
+end_initia
+geometry_line 10 0. 0. 1. 0. 1.e-4
+group_type 0 -materi
+group_materi_elasti_young 0 1.0e6
+group_materi_density 0 1.0
+bounda_dof 1 -geometry_line 10 -velx -vely
+force_gravity 0. -10.
+mesh_activate_gravity_time 10 0. 1.
+control_mesh_macro 10 -rectangle 0 3 3
+control_mesh_macro_parameters 10 0.5 0.5 1. 1.
+control_timestep 10 0.05 0.1
+end_data
+```
+
+The macro record and the two-step time stepping share control index 10. The run computes two steps on the same mesh of four `-quad4` elements and nine nodes; the macro is not generated a second time.
+
+## Notes
+
+- The control loop sets a first-step flag when it enters a control index (`step_start_control_entry` in `top.cc`), and `step_start()` clears it after the one-shot operations.
+- `control_repeat` jumps back into the control loop, so the index is entered again and its one-shot operations run again.
+- Not every mesh record follows this rule. `control_mesh_remove` is evaluated on every step of its control index, `merge()` runs in every step, and `control_mesh_extrude` runs once in the whole run, not once per control index.
+- On one control index the one-shot operations run in a fixed order, independent of the order of the records in the input: `control_mesh_macro`, `control_mesh_copy`, `control_mesh_move`, `control_mesh_switch`, `control_mesh_mirror`. Later in the same step, and also once, `mesh_convert_quad8`, `mesh_convert_hex20`, `mesh_convert_tria6_tria3`, `extrude` and `mesh_map` run.
 
 ## Differences with the Professional version
 
-- `control_mesh_move` follows the same rule since F4 T8. The Professional
-  moves only `node_start_refined` (once per index) and not the nodes;
-  the GNU follows the manual (6.217) and moves the mesh (DIVERGENCES
-  C46b, class D).
-- Fixed in F4 T8: `control_mesh_copy` / `control_mesh_mirror` on an index
-  after a time step (BACKLOG C45, see their pages).
+- `control_mesh_move` follows the same once-per-index rule, but the GNU moves the node coordinates with it while the Professional only sets `node_start_refined`: [C46b](../DIVERGENCES-PROFESSIONAL.md#c46b), see [control_mesh_move](control_mesh_move.md).
+- The order of the one-shot operations on one index equals the order measured on the Professional binary.
 
-## Order on one control index (F4 T8)
+## See also
 
-With several records on the same index the operations run in the order
-of the Professional 02-08-2026 (pairwise probes, the order of the records
-in the input does not matter): `control_mesh_macro`, `control_mesh_copy`,
-`control_mesh_move`, `control_mesh_switch`, `control_mesh_mirror`. Before
-F4 T8 the GNU ran switch, move, mirror, copy. Test
-`validation-suite/test-2026/mesh_order_timestep1` (copy + switch + mirror:
-node 10 at 0 7, node 25 at -1 5, = Professional).
+- [control_mesh_copy](control_mesh_copy.md)
+- [control_mesh_mirror](control_mesh_mirror.md)
+- [control_mesh_move](control_mesh_move.md)
+- [control_mesh_switch](control_mesh_switch.md)
+- [control_mesh_macro](control_mesh_macro.md)
+- [control_mesh_map](control_mesh_map.md)
+
+## History
+
+F4 T7 (2026-10-10): the one-shot mesh records were made once per control index; before, they were re-applied on every time step of the index. F4 T8 (2026-10-10): the order of the records on one index and the application of `control_mesh_copy` and `control_mesh_mirror` after a time step were aligned with the Professional.
