@@ -1,29 +1,25 @@
 # element_3d
 
-The three-dimensional solid elements `-tet4`, `-tet10`, `-hex8` and the `-prism6` wedge, with their node order and default integration.
+The three-dimensional solid elements `-tet4`, `-tet10`, `-hex8` and `-prism6`, with their node order and default integration.
 
 **Status:** complete
 
 ## Description
 
-Tochnog GNU has four basic solid continuum elements for a three-dimensional
-calculation (`number_of_space_dimensions 3`):
+A three-dimensional calculation (`number_of_space_dimensions 3`) uses one of four solid continuum elements. The element type fixes how many nodes an element record holds, in which order they are given, and which integration rule the calculation applies unless the group asks for another one.
 
 | Element | Nodes | Geometry | Default integration |
 |---|---|---|---|
 | `-tet4` | 4 | Linear tetrahedron. | 1 point; 5 points with `group_integration_points -maximal`. |
-| `-tet10` | 10 | Quadratic tetrahedron: base triangle, three edges to the apex and the apex. | 5-point Keast rule. |
+| `-tet10` | 10 | Quadratic tetrahedron: a base triangle of 6 nodes, three edge nodes and the apex. | 5-point Keast rule. |
 | `-hex8` | 8 | Linear hexahedron (brick). | 2 x 2 x 2 Gauss (8 points); 1 point with `-minimal`. |
-| `-prism6` | 6 | Linear prism (wedge): triangular base and triangular top. | 6 points (3 triangle points x 2 z levels); 2 points with `-minimal`. |
+| `-prism6` | 6 | Linear prism (wedge): a triangular base and a triangular top. | 6 points (3 triangle points x 2 z levels); 2 points with `-minimal`. |
 
-The quadratic `-hex20` and `-hex27`, and the quadratic prisms `-prism15` and
-`-prism18`, are described on their own pages (see "See also").
+The quadratic hexahedra `-hex20` and `-hex27`, and the quadratic prisms `-prism15` and `-prism18`, have a page of their own.
 
 ### Node order
 
-- `-hex8` uses **tensor order**: nodes 1-4 are the face at the lower z, in
-  the order (x0,y0), (x1,y0), (x0,y1), (x1,y1) -- x varies fastest, then y --
-  and nodes 5-8 repeat those four positions on the upper z face:
+- `-hex8` uses the tensor order: nodes 1 to 4 are the face at the lower z, in the order (x0,y0), (x1,y0), (x0,y1), (x1,y1), so x varies fastest and y next, and nodes 5 to 8 repeat those four positions on the upper z face:
 
   ```
   node 1 0 0 0
@@ -37,23 +33,15 @@ The quadratic `-hex20` and `-hex27`, and the quadratic prisms `-prism15` and
   element 1 -hex8 1 2 3 4 5 6 7 8
   ```
 
-  Node 3 is (0,1,0), not (1,1,0): this is not the counter-clockwise face
-  order. The suite input `validation-suite/test-2014/iface_3d.dat` uses the
-  same numbering.
+  Node 3 is at (0,1,0) and not at (1,1,0): this is not the counter-clockwise face order. The shape functions of the isoparametric family in `polynom.cc` build the node number with the xi index running fastest, then eta, then zeta, which is this order.
 
-- `-prism6`: nodes 1-3 are the base triangle (the `-tria3` order) and nodes
-  4-6 the top triangle, with node 4 above node 1, node 5 above node 2 and
-  node 6 above node 3.
+- `-prism6`: nodes 1 to 3 are the base triangle, in the `-tria3` order, and nodes 4 to 6 the top triangle, with node 4 above node 1, node 5 above node 2 and node 6 above node 3. The shape functions of the prism branch in `polynom.cc` give the base nodes the factor (1 - z) and the top nodes the factor z.
 - `-tet4`: the four corner nodes, in any order.
-- `-tet10`: nodes 1-6 in the `-tria6` order of the base triangle (corner,
-  mid-edge of the first side, corner, mid-edge, mid-edge, corner), then the
-  mid-edge nodes 7, 8 and 9 of the edges from the three corners to the apex,
-  and the apex as node 10. The four corners are therefore nodes 1, 3, 6
-  and 10.
+- `-tet10`: nodes 1 to 6 are the base triangle in the `-tria6` order (corner, mid-edge of the first side, corner, mid-edge, mid-edge, corner), nodes 7, 8 and 9 are the mid-edge nodes of the edges from the three corners to the apex, and node 10 is the apex. The four corners are therefore the nodes 1, 3, 6 and 10.
 
 ## Syntax
 
-`node` and `element` records in the data part, after `end_initia`:
+The `node` and `element` records of the data part, after `end_initia`:
 
 ```
 node <inod> x y z
@@ -64,16 +52,15 @@ element <ielem> -tet4|-tet10|-hex8|-prism6 <node_1> ... <node_n>
 
 | Parameter | Meaning |
 |---|---|
-| `inod` | Node number. |
+| `inod` | Node number, from 1 on. |
 | `x y z` | Node coordinates in the three space dimensions. |
-| `ielem` | Element number. |
+| `ielem` | Element number, from 1 on. |
 | `-tet4`, `-tet10`, `-hex8`, `-prism6` | Element type. |
-| `node_1 ... node_n` | Connectivity: 4, 10, 8 or 6 node numbers in the order described above. |
+| `node_1 ... node_n` | Connectivity: 4, 10, 8 or 6 node numbers, in the order described above. |
 
 ## Example
 
-A unit cube of one `-hex8` element, stretched along x by a prescribed
-velocity on the face x = 1:
+A unit cube of one `-hex8` element, stretched along x by a prescribed velocity on the face x = 1:
 
 ```tochnog
 echo -no
@@ -109,32 +96,18 @@ target_value 0 1.0 1.e-6
 end_data
 ```
 
-The faces are selected with `-ra ... -ra` node lists (left face 1 3 5 7,
-face y = 0 nodes 1 2 5 6, face z = 0 nodes 1 2 3 4, right face 2 4 6 8). The
-target checks that node 2 reaches `-disx` = 1; the run ends with `CPU time`
-and no error.
+The four faces are selected with `-ra ... -ra` node lists (the left face 1 3 5 7, the face y = 0 with the nodes 1 2 5 6, the face z = 0 with the nodes 1 2 3 4, and the right face 2 4 6 8). The target checks that node 2 reaches the displacement `-disx` = 1; the run ends with the line `CPU time` and no error.
 
 ## Notes
 
-- The default integration rule can be changed per element group with
-  `group_integration_points` (`-minimal`, `-normal`, `-maximal`) and
-  `group_integration_method` (`-gauss`, `-lobatto`, `-reduced`); see
-  [integration_quadrature_and_stress_recovery](integration_quadrature_and_stress_recovery.md).
-- The per-element integration-point storage holds 27 points by default. The
-  initialization keyword `number_of_integration_points` (before `end_initia`)
-  changes that maximum; a rule with more points than the maximum stops the
-  run and asks for a larger value.
-- With `group_materi_memory -total_linear`, the initialization part must
-  declare `materi_velocity`, `materi_displacement` and `materi_stress`
-  together (as in the example).
+- The integration rule of a group is set with `group_integration_points` (`-minimal`, `-normal`, `-maximal`) and `group_integration_method` (`-gauss`, `-lobatto`, `-reduced`); see [integration_quadrature_and_stress_recovery](integration_quadrature_and_stress_recovery.md). The `pol()` function in `polynom.cc` reads both records for every element.
+- The per-element integration-point storage holds 27 points by default; the initialization keyword `number_of_integration_points` changes that maximum. A rule with more points than the maximum stops the run and asks for a larger value.
+- With `group_materi_memory -total_linear`, the initialization part must declare `materi_velocity`, `materi_displacement` and `materi_stress` together, as in the example.
 
 ## Differences with the Professional version
 
-- `-prism6` integration: the GNU integrates the triangle with three interior
-  points x two Gauss z levels; the Professional uses the triangle corners x
-  two Gauss z levels (the `C75` row of `DIVERGENCES-PROFESSIONAL.md`).
-- `number_of_integration_points` is a GNU initialization keyword; the
-  Professional does not know it (`NIP`).
+- The `-prism6` integration differs: the GNU integrates the triangle with three interior points times two Gauss levels in z, the Professional with the triangle corners times two Gauss levels in z. The row `C75` of `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` records this difference.
+- `number_of_integration_points` is a GNU initialization keyword; the Professional does not know it.
 
 ## See also
 
