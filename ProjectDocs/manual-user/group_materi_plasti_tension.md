@@ -1,194 +1,238 @@
 # group_materi_plasti_tension
 
+Tension cut-off plasticity with a Rankine limit on the principal stresses.
+
+**Status:** complete
+
 ## Description
 
-`group_materi_plasti_tension index sig_t`: tension cut-off plasticity of
-the material group `index`, with tension limit `sig_t`. Since C116
-(2026-11-27) the default criterion is the one of the Professional
-02-08-2026: a Rankine cut-off on every principal stress. The GNU-only
-record `group_materi_plasti_tension_norm index -yes` selects the former
-GNU norm criterion instead.
+`group_materi_plasti_tension` adds a tension cut-off to an element group with tensile strength
+`sig_t` in stress units. The default criterion is a Rankine cut-off on every principal stress:
+with `sigma_1`, `sigma_2` and `sigma_3` the principal stresses (tension positive),
 
-## Usage
+```
+f = max(sigma_1, sigma_2, sigma_3) - sig_t
+```
+
+Compression is unlimited and the three principal directions do not interact: a principal
+stress at or below the limit produces no plastic strain. The flow is associated with the
+principal stress or stresses that reach the limit. This is the usual tension cut-off of soil and
+rock mechanics. It has no biaxial interaction, no compression limit and no softening; for
+brittle or concrete-like behaviour use a damage model or combine it with another surface.
+
+When two or three principal stresses reach the limit together, or the limit and a Mohr-Coulomb
+or Drucker-Prager surface are active together, `stress.cc` `multi_surface_dir()` computes a
+joint return to all active planes in the first plastic iteration. The result is the analytic
+corner state for associated tension flow and does not depend on the step count for a
+proportional path inside one corner. The joint return is not attempted with the norm criterion,
+with a named viscoplastic law, or with `group_materi_elasti_lade`; if the returned state still
+violates a plane, the update drops the joint return and restarts one surface at a time. A
+principal stress below the limit under the Rankine criterion stays elastic.
+
+The GNU extension `group_materi_plasti_tension_norm index -yes` selects the former norm
+criterion instead:
+
+```
+f = sqrt( <sigma_1>^2 + <sigma_2>^2 + <sigma_3>^2 ) - sig_t
+```
+
+with `<x> = max(x, 0)`. The norm criterion has biaxial interaction and the flow follows every
+positive principal stress; equal biaxial tension yields at `sig_t / sqrt(2)`. The default for
+the norm record is `-no`, which keeps the Rankine criterion.
+
+The tension record is ignored when `materi_plasti_tension_apply -no` or
+`control_materi_plasti_tension_apply -no` is active; see
+[materi_plasti_tension_apply](materi_plasti_tension_apply.md). On a wall marked by
+[group_materi_plasti_bounda](group_materi_plasti_bounda.md) or
+[group_materi_plasti_mpc](group_materi_plasti_mpc.md), the tensile strength is multiplied by the
+wall factor in `plasti.cc` `plasti_rule()` and in `stress.cc` `multi_surface_dir()`.
+
+## Syntax
 
 ```
 group_materi_plasti_tension index sig_t
 group_materi_plasti_tension_norm index -yes|-no
 ```
 
+The initialization part must contain `materi_stress` and `materi_strain_plasti` (`check.cc`
+`check()`). `group_materi_plasti_tension_norm` requires `group_materi_plasti_tension` for the
+same group.
+
+## Parameters
+
 | Parameter | Meaning |
-|-----------|---------|
-| `index` | the material group |
-| `sig_t` | the tension limit (stress units) |
-| `-yes` / `-no` | norm criterion / Rankine criterion (default `-no`) |
-
-`group_materi_plasti_tension_norm` is a GNU extension. It needs
-`group_materi_plasti_tension` for the same group. The Professional
-02-08-2026 stops on it with `I do not know : group_materi_plasti_tension_norm`.
-
-## Rankine criterion (default)
-
-Yield function, with sigma_1 >= sigma_2 >= sigma_3 the principal stresses:
-
-    f = max(sigma_1, sigma_2, sigma_3) - sig_t
-
-- The admissible domain is a cube corner in principal-stress space: every
-  principal stress at most `sig_t`. Compression is unlimited, so the
-  hydrostatic compression axis never yields.
-- Flow is associated and follows only the principal stresses that are above
-  the limit. A principal stress below the limit gets no plastic strain. In a
-  uniaxial strain bar with Poisson 0.25, the lateral tension 0.333 stays
-  elastic.
-- At a corner, all the planes that are active at the solution are returned
-  to at the same time (C200, 2026-12-17). With biaxial tension above the
-  limit both principal stresses end at `sig_t`, equal or not; with triaxial
-  tension all three do. See "Corners" below.
-- The plastic strain is stored in `materi_strain_plasti` and, with
-  `materi_strain_plasti_tension`, in its own tension record.
-
-This is the classical tension cut-off of soil and rock mechanics. It is
-not a fracture criterion for concrete or brittle materials. It has no
-biaxial interaction and no compression limit, and it does not soften. For
-those materials, combine it with another surface (for example
-`group_materi_plasti_vonmises` or a Mohr-Coulomb record) or use a damage
-model.
-
-## Corners (C200, 2026-12-17)
-
-Two or three principal stresses can be at the limit together, and with
-`group_materi_plasti_mohr_coul` (or its `_hardening_softening` variants) the
-limit can be active together with the Mohr-Coulomb surface. The stress update
-finds the planes that are active at the end of the step and returns to all of
-them at once. The result is the analytic one for associated tension flow and
-does not depend on the number of steps for a proportional path inside one
-corner.
-
-Before, and in the Professional 02-08-2026, the update returned to one plane
-at a time. Each return also lowers the other principal stresses (Poisson's
-ratio), so the result was admissible but could be far from the right stress.
-One element, E 1000, nu 0.2, `sig_t` 0.4, lateral face free, strains 2e-3 and
-1.5e-3 in one step:
-
-| | in-plane stresses |
 |---|---|
-| now (analytic) | 0.4 / 0.4 |
-| before, and Professional | up to 5.9 off |
-
-Models in which only one principal stress reaches the limit do not change.
-Expect a different answer from the Professional when two or more do.
-
-Since C205 and C206 (2026-12-17) this also holds with
-`group_materi_plasti_druckprag` in the same group, in plane stress and bars
-(`group_materi_membrane -yes`), and with
-`group_materi_elasti_compressibility`.
-
-Not covered; these keep the one-surface-at-a-time update described under
-"Several surfaces in one group":
-
-- the norm criterion and the viscoplastic records, also by name;
-- elasticity that is not linear in the step (Lade, hyperelasticity) and
-  kinematic hardening;
-- a group with both the classic and a hardening-softening Mohr-Coulomb record.
-
-In these cases two or three principal stresses near the limit can still give
-stresses that depend on round-off and on the number of steps.
-
-With Lade elasticity (`group_materi_elasti_lade`) this is a known limitation
-(BACKLOG C203): in a test of 40 random strain paths at a corner, 15 ended with
-nodal stresses above the limit, some far above it. An integration point whose
-stress stays off the yield surface makes the calculation print, at its end,
-"the plastic iterations reached the maximum" and "the stress of these points
-can be off the yield surface". Treat the results of such a run as unreliable.
-Without that warning the points are on or inside the limit, but the nodal
-values, extrapolated from points with very different states, can still exceed
-it. The Professional is also off the limit in these cases.
-
-When only Mohr-Coulomb is active at the end of the step, its own return
-applies, with the limits described in
-[group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md).
-
-## Norm criterion (`group_materi_plasti_tension_norm -yes`)
-
-The GNU criterion before C116 (2026-11-27), the norm of the positive
-principal stresses:
-
-    f = sqrt( <sigma_1>^2 + <sigma_2>^2 + <sigma_3>^2 ) - sig_t
-
-`<x>` means max(x, 0). The admissible domain is a spherical cap in the
-tension octant, so the principal stresses interact: equal biaxial tension
-yields at `sig_t/sqrt(2)`. The flow is associated with the norm, so every
-positive principal stress flows, also one below the limit. In the
-plane-strain Poisson bar of the tests the lateral tension 0.333 becomes
-the compression -0.0909. With `-yes` the results are the GNU results
-before C116 (checked on the 19 suite inputs with this record).
-
-## Which criterion to use
-
-| Material | Criterion | Why |
-|---|---|---|
-| Soils, rock, granular materials, masonry joints | Rankine (default) | The classical tension cut-off of soil mechanics: each principal direction opens on its own, with no interaction between directions. It is also the Professional behaviour. |
-| Ductile materials, metals, plastic-like solids (for example with `group_materi_plasti_vonmises` or a damage model) | norm (`-yes`) | Biaxial tension is more critical than uniaxial tension, and the tension surface stays smooth in the tension octant. |
-
-Neither criterion limits compression. Outside soils and rock, a
-maximum-principal-stress criterion such as Rankine can depart from
-multiaxial test data, and it has a corner on every axis. The norm
-criterion is a GNU modelling choice, not a fitted fracture criterion.
-Check either one against the data of the material.
-
-## Several surfaces in one group
-
-When a group has several plasticity records (for example `_tension` and
-`_vonmises`; for `_tension` with Mohr-Coulomb see "Corners"), the stress update first returns to the surface with the
-largest yield value. It then evaluates all surfaces again and restarts from
-the new state while any of them is still violated. The final state is
-admissible for every surface. It is not always the closest-point
-(multi-surface) projection: in the 1D bar with `_tension` 1 + `_vonmises`
-0.8 below, the state is the von Mises state followed by the Rankine cut of
-sigxx, as in the Professional.
-
-With `group_materi_plasti_visco_power` or `_visco_exponential` the two
-codes differ when a group has more than one surface: see DIVERGENCES
-C116-VISCO-MULTI-SURFACE.
+| `index` | Integer element-group index. |
+| `sig_t` | Tensile strength in stress units. Choose units in which the strength is well above `1e-6`. |
+| `-yes` | Select the norm criterion with biaxial interaction (GNU extension). |
+| `-no` | Select the Rankine criterion; default. |
 
 ## Example
 
+First example: equal biaxial stretch of a plane-strain quad4 with `E = 2`, `poisson = 0`,
+tensile strength `1` and one time step of strain `1`. The Rankine cut-off caps both in-plane
+principal stresses at `1` and gives `eppxx = eppyy = 0.5`.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0.
+bounda_dof 1 2 -vely
+bounda_dof 2 3 -velx
+bounda_dof 3 2 -velx
+bounda_time 3 1.
+bounda_dof 4 4 -velx
+bounda_time 4 1.
+bounda_dof 5 3 -vely
+bounda_time 5 1.
+bounda_dof 6 4 -vely
+bounda_time 6 1.
+bounda_time 1 0.
+bounda_time 2 0.
+group_type 0 -materi
+group_materi_elasti_young 0 2.0
+group_materi_memory 0 -total_linear
+group_materi_plasti_tension 0 1.
+control_timestep 0 1. 1.
+target_item 0 -node_dof 4 -sigxx
+target_value 0 1. 1.e-6
+target_item 1 -node_dof 4 -sigyy
+target_value 1 1. 1.e-6
+target_item 2 -node_dof 4 -eppxx
+target_value 2 0.5 1.e-6
+target_item 3 -node_dof 4 -eppyy
+target_value 3 0.5 1.e-6
+end_data
 ```
-group_materi_elasti_young 0  2.0
-group_materi_plasti_tension 0  1.
-group_materi_plasti_vonmises 0  0.8
+
+Second example: the same stretch with `group_materi_plasti_tension_norm 0 -yes`. The norm
+criterion yields at `1 / sqrt(2)` and gives `sigxx = sigyy = 0.7071068` and
+`eppxx = eppyy = 0.6464466`.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+bounda_dof 0 1 -velx -vely
+bounda_time 0 0.
+bounda_dof 1 2 -vely
+bounda_dof 2 3 -velx
+bounda_dof 3 2 -velx
+bounda_time 3 1.
+bounda_dof 4 4 -velx
+bounda_time 4 1.
+bounda_dof 5 3 -vely
+bounda_time 5 1.
+bounda_dof 6 4 -vely
+bounda_time 6 1.
+bounda_time 1 0.
+bounda_time 2 0.
+group_type 0 -materi
+group_materi_elasti_young 0 2.0
+group_materi_memory 0 -total_linear
+group_materi_plasti_tension 0 1.
+group_materi_plasti_tension_norm 0 -yes
+control_timestep 0 1. 1.
+target_item 0 -node_dof 4 -sigxx
+target_value 0 0.7071068 1.e-5
+target_item 1 -node_dof 4 -sigyy
+target_value 1 0.7071068 1.e-5
+target_item 2 -node_dof 4 -eppxx
+target_value 2 0.6464466 1.e-5
+target_item 3 -node_dof 4 -eppyy
+target_value 3 0.6464466 1.e-5
+end_data
 ```
 
-Self-checking inputs in `validation-suite/test-2026/` (the Rankine ones
-equal to the Professional 02-08-2026):
+## Output
 
-- `group_materi_plasti_tension_rankine1.dat`: equal biaxial plane strain,
-  sigxx = sigyy = 1, eppxx = eppyy = 0.5.
-- `group_materi_plasti_tension_rankine2.dat`: uniaxial stretch with Poisson
-  0.25. The lateral sigyy is 0.333 and eppyy is 0.
-- `group_materi_plasti_tension_vonmises1.dat`: tension 1 + von Mises 0.8 in
-  the 1D bar, sigxx 1, sigyy 0.7333, eppxx 1, eppyy -0.3667.
-- `tension_corner_biaxial1.dat`, `tension_corner_mohr_coul1/2/3.dat`,
-  `tension_corner_mohr_coul_hs1.dat`, `tension_corner_scale1.dat`: the corners, analytic; the Professional
-  differs (C200).
-- `group_materi_plasti_tension_norm1.dat`: the equal biaxial case with
-  `_norm -yes`, sigxx = sigyy = 0.7071, eppxx = eppyy = 0.6464.
-- `group_materi_plasti_tension_norm2.dat`: the Poisson bar with `_norm
-  -yes`, sigxx 1, sigyy -0.0909, eppxx 0.4773, eppyy 0.1591.
+The plastic strain is stored in `materi_strain_plasti`. With
+[materi_strain_plasti_tension](materi_strain_plasti_tension.md) declared, the part of the plastic
+strain produced by the tension law is stored in its own dof as well.
 
-## Units
+## Notes
 
-Until 2026-12-14 (C186) stresses below about 1e-3 (for example in GPa) were
-cut at about 73 % of the strength; test
-`group_materi_plasti_tension_small_stress1`.
+- `db_records.cc` `db_records_initialize()` defines `group_materi_plasti_tension` as one
+  `DOUBLE_PRECISION` value and `group_materi_plasti_tension_norm` as one `INTEGER` value; the
+  norm record requires the tension record. `plasti.cc` `plasti_rule()` reads the strength,
+  applies the wall factor, computes the Rankine or norm value and uses the same value for yield
+  and flow. `stress.cc` `plasti_f_tolerance()` gives the tension law a yield tolerance of
+  `max(1e-6, 1e-9 |sig|)`; below `1e-6` in the calculation units nothing is cut.
+- `stress.cc` `multi_surface_dir()` uses the helpers `mohr_coul_law_data()` and
+  `mohr_coul_principal()`; `plasti.cc` `yield_principal_stresses()` computes the principal
+  stresses with a Jacobi rotation near equal values. The joint return handles sets of one, two
+  and three active planes of the Rankine tension law, of Mohr-Coulomb (classic and
+  hardening-softening) and of a Drucker-Prager cone in the same group, and skips the norm
+  criterion and named viscoplasticity.
+- With [group_materi_elasti_lade](group_materi_elasti_lade.md) the joint return is skipped. At
+  a corner with two or three principal stresses at the limit the result can then depend on
+  round-off and on the number of time steps; an integration point left off the yield surface
+  prints the plastic-iteration warning at the end of the run and its result is unreliable. This
+  is a known limitation, also for the reference Professional binary.
+- When a group has several plasticity records (for example `_tension` and `_vonmises`), the
+  stress update returns first to the surface with the largest yield value, evaluates all
+  surfaces again and restarts while any is violated. The final state is admissible for every
+  surface but is not always the closest-point multi-surface projection.
+- The stiffness used by the joint return is condensed for `group_materi_membrane -yes` and
+  includes the volumetric term of `group_materi_elasti_compressibility`; the joint return also
+  applies in those cases.
+- Validation inputs: `group_materi_plasti_tension_rankine1.dat`, `_rankine2.dat`,
+  `group_materi_plasti_tension_norm1.dat`, `_norm2.dat`, `_vonmises1.dat`, `_small_stress1.dat`,
+  `tension_corner_biaxial1.dat`, `tension_corner_mohr_coul1.dat` to `_3.dat`,
+  `tension_corner_mohr_coul_hs1.dat`, `tension_corner_scale1.dat`, `tension_corner_lade1.dat`,
+  `materi_plasti_tension_apply1.dat`, `_apply2.dat` and
+  `control_materi_plasti_tension_apply_yield1.dat` in `validation-suite/test-2026/`.
 
-The yield tolerance is at least 1e-6 in the units of the calculation, as in the
-Professional. Choose units in which the strength is well above 1e-6: in the
-same test with a strength of 5e-7 nothing is cut, in both programs. (With 5e-6
-the result is exact since C200; the Professional 02-08-2026 gives sigyy
-5.42e-6.)
+## Differences with the Professional version
+
+- [Joint return at a tension corner](../DIVERGENCES-PROFESSIONAL.md): this program returns to
+  all active principal-stress planes at once, with the analytic corner state; the reference
+  Professional binary returns to one plane at a time, which can end far from the analytic state
+  and depends on the number of steps.
+- [Tension corner with Lade elasticity](../DIVERGENCES-PROFESSIONAL.md): both programs can
+  leave the admissible region at a corner; this program skips the joint return with Lade
+  elasticity and the result is a known limitation.
+- [Norm criterion as a GNU extension](../DIVERGENCES-PROFESSIONAL.md):
+  `group_materi_plasti_tension_norm -yes` selects the former GNU norm criterion; the reference
+  Professional binary stops with `I do not know : group_materi_plasti_tension_norm`.
+- [Viscoplastic return with two surfaces in one group](../DIVERGENCES-PROFESSIONAL.md): with
+  `group_materi_plasti_visco_power` and two plastic laws in one group this program returns
+  along the most violated surface; the reference Professional binary differs.
 
 ## See also
 
-[materi_plasti_tension_apply](materi_plasti_tension_apply.md),
-[materi_strain_plasti_tension](materi_strain_plasti_tension.md),
-[group_materi_plasti_visco_power](group_materi_plasti_visco_power.md).
+- [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md)
+- [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md)
+- [group_materi_plasti_druckprag](group_materi_plasti_druckprag.md)
+- [materi_plasti_tension_apply](materi_plasti_tension_apply.md)
+- [materi_strain_plasti_tension](materi_strain_plasti_tension.md)
+- [group_materi_plasti_visco_power](group_materi_plasti_visco_power.md)
+- [group_materi_elasti_lade](group_materi_elasti_lade.md)
+- [group_materi_membrane](group_materi_membrane.md)
+
+## History
+
+The Rankine criterion became the default in November 2026 and the former norm criterion is
+available with `_norm -yes`; the joint corner return was added in December 2026.
