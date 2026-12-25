@@ -208,3 +208,18 @@ odd/factory/w11-team-g.md
   `control_print_interface_stress` as output along a cut line although the 2D reader does not clip elements.
   No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 20:53 commit cc36f1b2: slice 6/7 rewrote pages 51-60
+  (`control_print_materi_stress_force` through `control_print_partialname`) with a bounded writer and full parent
+  review. Removed the false claim that material section integration returns zero, documented the one-shot
+  no-index mesh dump alias, and covered node record/part selection, angular geometry/sort/zero options,
+  iteration monitoring, and partial-name output. Parent corrections: angular metadata is variable length, the
+  node geometry page now describes its actual `geometry()` call instead of the old print-filter comparison,
+  and the iteration example no longer carries unnecessary target records. Checks run by the parent after
+  corrections: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean; only the ten allowed pages changed.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the sixth review slice boundary under the team file's ten-page commit rule. The registered but unread
+  `print_mesh_dof_values` record is noted on the mesh page for future developer-documentation work.
+  No factory gate was run by the coder.
+  STATUS: done
