@@ -1,60 +1,99 @@
 # group_materi_elasti_shear_factor
 
+Scaling factor for the shear part of the elastic stiffness.
+
+**Status:** complete
+
 ## Description
 
-`group_materi_elasti_shear_factor` (manual Professional 6.654) multiplies
-the **shear stiffness** following from a specified young and poisson by a
-`factor`:
+`group_materi_elasti_shear_factor` multiplies the shear stiffness that follows from a Young modulus
+and a Poisson ratio by a factor. It is a simple way to study the effect of a low shear stiffness in
+a calculation: a factor below 1 softens the material in shear, a factor of 0 removes its shear
+stiffness, and a factor above 1 stiffens it.
 
-> Specifying this record causes the shear stiffness following from a
-> specified young and poisson to be multiplied with `factor`. This
-> provides a convenient way to test in a calculation what the effect of
-> low shear stresses is.
+The normal-stiffness entries of the elastic matrix are not changed. Only the entries that connect
+a shear strain to a shear stress are multiplied: in three dimensions the terms with both index
+pairs different (`C_ijkl` with `i != j` and `k != l`), which include the three Voigt shear entries
+and their symmetric partners, and in a 2D model the in-plane shear entry.
 
-The normal-stiffness entries of the elasticity tensor are NOT touched:
-only the shear blocks `C[i][j][k][l]` with `i != j` and `k != l` are
-scaled (the Voigt diagonal shear entries (3,3), (4,4), (5,5) in 3D and
-the (2,2) shear entry in 2D plane strain/plane stress, plus their
-symmetric twins).
-
-## Uso
+## Syntax
 
 ```
-group_type 0  -materi
-group_materi_elasti_young 0  1000.0
-group_materi_elasti_poisson 0  0.0
-group_materi_elasti_shear_factor 0  2.0
+group_materi_elasti_shear_factor index factor
 ```
 
-A factor below 1 reduces the shear stiffness (e.g. 0.1 to model very low
-shear stresses); `0.0` makes the element shear-soft completely.
+One record per element group with one floating-point value.
 
-## Parámetros
+## Parameters
 
-| Record | Parameters | Meaning |
-|--------|------------|---------|
-| `group_materi_elasti_shear_factor` | `factor` | Multiplication factor for the shear stiffness derived from young + poisson. |
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer element-group index. |
+| `factor` | Multiplication factor for the shear stiffness entries; `1` is no change. |
 
-## Validation
+The record has no default value; without it the factor is 1.
 
-- `mshf.dat` / `mshf_nof.dat` (validation-suite/test-2014): single quad4
-  in pure shear (bottom -velx, top +velx), 1 step (`eptxy = 0.03216`),
-  `E = 1000`, `nu = 0` (`G = 500`).
-  - factor `2.0`: `sigma_xy = 50`; no record: `sigma_xy = 33.33`;
-    factor `0.0`: `sigma_xy = 0` EXACT (all the shear stress flows
-    through the scaled entries — the discrimination is hard).
-  - NOTE: the measured ratio is 1.5, not 2, because the post_point
-    stress dof is a solved unknown of the coupled stress formulation
-    (see the developer manual); the strain dof also shifts slightly
-    (`eptxy 0.0322 -> 0.025` with factor 2). The direction of the effect
-    (stiffer shear -> higher shear stress) and the exact zero at
-    factor 0 are the validated physics.
+## Example
 
-## Notas
+Pure shear of one element with `E = 1000` and `poisson = 0` (`G = 500`) and `factor = 2`. The check
+reads `sigxy = 50` and `eptxy = 0.025` at the post point. Without the record the same input gives
+`sigxy = 33.33`, and a factor of 0 gives `sigxy = 0`.
 
-- Requires `materi_stress` and `materi_velocity` in the initialization
-  part.
-- Applies to the C and Cmem tensors after the young / young_polynomial /
-  young_power blocks, so it combines with all constant and pressure-
-  dependent young laws (but not with the volumetric-young / camclay /
-  lade elastic laws, which are separate models).
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_strain_total
+materi_stress
+end_initia
+bounda_time 0 0 0 100 0
+bounda_time 1 0 -1 100 -1
+bounda_time 2 0 1 100 1
+bounda_unknown 0 -ra 1 4 -ra -vely
+bounda_unknown 1 -ra 1 2 -ra -velx
+bounda_unknown 2 -ra 3 4 -ra -velx
+control_timestep 0 0.05 0.05
+control_timestep_iterations 0 8
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_density 0 0
+group_materi_memory 0 -updated_without_rotation
+group_materi_elasti_young 0 1000
+group_materi_elasti_poisson 0 0
+group_materi_elasti_shear_factor 0 2
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+post_point 1 0.5 0.5
+target_item 1 -post_point_dof 1 -sigxy
+target_value 1 50 5
+target_item 2 -post_point_dof 1 -eptxy
+target_value 2 0.025 0.002
+end_data
+```
+
+## Notes
+
+- `db_records.cc` `db_records_initialize()` defines the one-value record. `check.cc` `check()`
+  requires `materi_stress` and `materi_velocity`.
+- `stress.cc` `set_stress()` applies the factor to both `C` and `Cmem` after the Young and Poisson
+  branches (constant Young, polynomial Young, Young power, Hardening-Soil, pressure-dependent
+  Poisson). It runs before the pressure-history factor and before the strain-dependent, volumetric,
+  Cam-Clay, Lade, TSKH, small-strain and `group_materi_elasti_c` contributions, so those are not
+  scaled.
+- The response of the post-point stress dof is not linear in the factor: the stress dof is a solved
+  unknown of the coupled stress formulation, so `factor = 2` raises `sigxy` from 33.33 to 50 (a
+  ratio of 1.5) instead of doubling it, and `eptxy` moves from 0.03216 to 0.025. The direction of
+  the effect and the exact zero at `factor = 0` are the physics.
+
+## Differences with the Professional version
+
+None known.
+
+## See also
+
+- [group_materi_elasti_poisson](group_materi_elasti_poisson.md)
+- [group_materi_elasti_poisson_power](group_materi_elasti_poisson_power.md)
+- [group_materi_elasti_stress_pressure_history_factor](group_materi_elasti_stress_pressure_history_factor.md)
