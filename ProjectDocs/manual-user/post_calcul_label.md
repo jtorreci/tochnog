@@ -13,8 +13,9 @@ the order of `node_dof_calcul` and the other `*_dof_calcul` records. An item
 that produces several values, for example `-prival` with its three principal
 values, has one name per value.
 
-The names are registered in `calcul.cc` (`calculate()`, through
-`post_calcul_name_set()`) and written by `print_db.cc`. They are built as
+The names are built and registered in `calcul.cc` (`calculate()`), stored
+in `initia.cc` (`post_calcul_name_set()` and `post_calcul_name()`) and
+written by `print_database()` in `print_db.cc`. They are built as
 `<operator>_<unknown>`, for example `a_ept` for the average total strain,
 `va0_sig` for a principal stress, `s_ept` for the size of a total strain matrix,
 `to_pres` for a total pressure and `safety_piping` for a hydraulic safety
@@ -73,8 +74,10 @@ end_data
 ```
 
 The model has no load, so both values are zero. The database written by this
-run holds the line `post_calcul_label -a_sig -s_sig` with the names of the two
-items, not the names that were given in the input.
+run holds the line `post_calcul_label  -a_sig -s_sig`: the names that
+`calculate()` generated for the two items. The record in the input file is
+read and ignored, so whatever names it carries, the database line always
+holds the generated ones.
 
 ## Output
 
@@ -104,12 +107,14 @@ One `-name` per calculated value, in the order of `node_dof_calcul`.
   `-safety_piping`, `-young_apparent`). Operators that only exist in the GNU
   keep a GNU name (`-mises-sig`, `-pmsig`, the `-force` items `norx_sig` and
   the like).
-- The number of unknown / operator pairs of `post_calcul` is limited to 300 in
-  both programs; above that the GNU stops with `Error: too many unknown /
-  operator pairs in post_calcul` and `Error detected for data item :
-  post_calcul`. The GNU accepts any number of values in a pair, up to 4800
-  (`MCALCUL` in `tochnog.h`), while the Professional stops with `Program error,
-  assertion failed` above about 1000 values: row `C138-MCALCUL` of
+- The number of unknown / operator pairs of `post_calcul` is limited to 300
+  in both programs (`MCALCUL_PAIRS` in `tochnog.h`); above that
+  `database.cc` stops the input with `Error: too many unknown / operator
+  pairs in post_calcul; the maximum (MCALCUL_PAIRS in tochnog.h) is 300`
+  and `Error detected for data item : post_calcul`. An item holds at most
+  16 values (`MCALCUL_ITEM`) and the record 4800 in total (`MCALCUL`),
+  while the Professional stops with `Program error, assertion failed` above
+  about 1000 values: row `C138-MCALCUL` of
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 - With `-privec` and three equal principal values (a hydrostatic stress) both
   programs write three orthogonal vectors whose directions are arbitrary and

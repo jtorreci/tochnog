@@ -104,8 +104,8 @@ largest ratio.
 ## Notes
 
 - The record has no index and holds one value.
-- Any value other than `-post_node_rhside_free` stops the run with an input
-  error for the record.
+- Any value other than `-post_node_rhside_free` or 0 stops the run with an
+  input error for the record; 0 selects the default rule.
 - `node_rhside` and the records above are computed in the iteration loop, so
   they are written also with `post_apply -no`.
 

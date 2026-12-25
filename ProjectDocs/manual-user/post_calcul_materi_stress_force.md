@@ -15,11 +15,12 @@ for the item names.
 
 Two dimensions use `-quad4` and `-quad9` elements and give nine items per node:
 normal force, shear force and moment. Three dimensions use `-hex8` and `-hex27`
-elements and give sixteen items: normal force, shear force, moment 1 (bending
-about the thickness direction) and moment 2 (bending about the length
-direction). All values are per unit length: `l = 1` for a plane 2D model,
-`l = 2 * pi * radius` of the element centroid for an axisymmetric model, and
-`l` equal to the element size in the length direction for a 3D model.
+elements and give sixteen items: normal force, shear force, moment 1 (the
+moment of the normal force with the arm in the thickness direction) and moment
+2 (with the arm in the length direction). All values are per unit length:
+`l = 1` for a plane 2D model, `l = 2 * pi * radius` of the element centroid
+for an axisymmetric model, and `l` equal to the element size in the length
+direction for a 3D model.
 
 The section resultants are the equilibrium statics of the loads. The routine
 `msf_element_internal_forces_2d()` and `msf_element_internal_forces_3d()` in
@@ -108,10 +109,10 @@ The result items, per node:
 | `nors_sig` | 3D normal force per unit length, signed physical value, positive for tension. |
 | `shex_sig`, `shey_sig`, `shez_sig` | 3D shear force per unit length, global plot components. |
 | `shes_sig` | 3D shear force per unit length, physical magnitude, always positive. |
-| `mom1x_sig`, `mom1y_sig`, `mom1z_sig` | 3D moment about the thickness direction per unit length, global plot components. |
-| `mom1s_sig` | 3D moment about the thickness direction, signed physical value. |
-| `mom2x_sig`, `mom2y_sig`, `mom2z_sig` | 3D moment about the length direction per unit length, global plot components. |
-| `mom2s_sig` | 3D moment about the length direction, signed physical value. |
+| `mom1x_sig`, `mom1y_sig`, `mom1z_sig` | 3D moment with the thickness arm, per unit length, global plot components. |
+| `mom1s_sig` | 3D moment with the thickness arm, signed physical value. |
+| `mom2x_sig`, `mom2y_sig`, `mom2z_sig` | 3D moment with the length arm, per unit length, global plot components. |
+| `mom2s_sig` | 3D moment with the length arm, signed physical value. |
 
 ## Example
 
@@ -165,9 +166,10 @@ With `post_calcul -materi_stress -force` the items are written per node to
 name the items without the leading dash:
 [control_print_materi_stress_force](control_print_materi_stress_force.md) writes
 an ASCII table with one line per node, `control_print_dx` writes one object per
-item to a `.dx` file, and [control_print_vtk](control_print_vtk.md) writes one
-field per item. The record `post_calcul_label` lists the generated item names in
-the order of `node_dof_calcul`. In a `post_point` the nodal values are
+scalar item and one rank-1 object per vector item (named after its first
+component) to a `.dx` file, and [control_print_vtk](control_print_vtk.md)
+writes one field per item. The record `post_calcul_label` lists the
+generated item names in the order of `node_dof_calcul`. In a `post_point` the nodal values are
 interpolated with the shape functions of the element that contains the point and
 written to `post_point_dof_calcul`. A `post_line` or `post_quadrilateral` record
 together with `-force` stops the run with an error, because the calculation is
@@ -199,8 +201,9 @@ nodal.
 - The quadrature of the element internal forces follows the element itself:
   Gauss or Lobatto, `-minimal` or `-maximal`, the `-reduced` rule and the
   selective reduced integration of a `-quad4`/`-hex8` shear part. An axisymmetric
-  element of a `-lobatto` group that touches the axis is integrated with Gauss in
-  the solver, and the section forces follow that rule.
+  element of a `-lobatto` group whose Lobatto points lie on the axis is
+  integrated with Gauss in the solver, and the section forces follow that
+  rule.
 - When the integration-point stresses of an element are all zero, which happens
   in some 3D models with the `derivatives` keyword, the recovered nodal stresses
   are interpolated to the integration points with a warning.

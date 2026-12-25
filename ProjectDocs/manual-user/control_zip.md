@@ -6,19 +6,24 @@ Compresses the output files at the end of a control index.
 
 ## Description
 
-`control_zip` has the index of a control index. When the last time step of
-that control index is closed, the output files of the working directory
-are compressed with the gzip program: every file whose name holds
-`flavia`, `msh`, starts with `vtk`, ends with `.plt` or ends with `.dbs`.
-Only the files that exist are compressed.
+`control_zip` has the index of a control index. When that control index
+ends, the files of the working directory whose name holds `flavia`, whose
+name ends with `msh`, starts with `vtk`, ends with `.plt` or ends with
+`.dbs` are compressed with the gzip program. Only the files that exist are
+compressed.
 
-The compression happens at the end of the control index, so a later control
-index writes new output files that are compressed again by its own
-`control_zip` record or by the global [zip](zip.md) record at the end of
-the calculation.
+The record is read in `top()` in `top.cc` after the control index closes,
+and `zip_output_files()` in `miscel.cc` runs the shell loop that calls gzip.
+The database file of the run is written when the program ends, after the
+last control index, so `control_zip` normally does not compress it; the
+global [zip](zip.md) record does.
 
-The gzip program must be installed. When the compression fails, the
-program writes a warning and the calculation continues.
+The shell loop returns the status of its last test, so the program prints
+`Warning: control_zip -yes but gzipping the output files failed (is the
+gzip program installed?)` whenever the pattern `*.dbs` matches no file at
+that moment. That is the normal case, because the `.dbs` file of the run
+does not exist yet; the files that do exist are compressed and the
+calculation continues.
 
 ## Syntax
 
@@ -35,8 +40,8 @@ control_zip <index> <switch>
 
 ## Example
 
-A model that writes a database file and compresses it at the end of the
-only control index:
+A model that writes GiD result files during its only control index and
+compresses them when the index ends:
 
 ```tochnog
 echo -no
@@ -63,12 +68,16 @@ bounda_time 1 0 0 1 0
 bounda_time 2 0 0 1 0
 bounda_time 3 0 0 1 0
 control_timestep 0 1 1
+control_print_gid 0 -yes
 control_zip 0 -yes
 end_data
 ```
 
-After the run the working directory holds `t2.dbs.gz` instead of
-`t2.dbs`.
+The run leaves `example1.flavia.msh.gz` and `example1.flavia.res.gz`
+instead of the two GiD files that `control_print_gid` wrote during the step.
+Its database file `example1.dbs` is written
+after the control index and stays uncompressed, and the warning line of the
+Description appears in the output.
 
 ## Output
 
@@ -76,9 +85,12 @@ The compressed files keep their name with the suffix `.gz` added.
 
 ## Notes
 
-- The same set of files is compressed as with the global `zip` record.
+- The same set of patterns is compressed as with the global `zip` record.
 - The compression runs in the shell, so it needs the gzip program on the
   path of the run.
+- A file that is written after the end of the control index, such as the
+  database file of the run or the vtk file of `print_vtk_calculation`, is
+  not compressed by this record.
 
 ## Differences with the Professional version
 

@@ -13,8 +13,8 @@ the selector records `strain_volume_element`,
 `strain_volume_element_group` and `strain_volume_geometry`; see
 [strain_volume_element](strain_volume_element.md).
 
-The value is computed by `strain_volume_setup` in `materi.cc`, which the
-input reading calls at its end, and it is used in two places:
+The value is computed by `strain_volume_setup` in `materi.cc`, which
+`input.cc` calls after the input part is read, and it is used in two places:
 
 - for an absolute table (`strain_volume_absolute_time`) the prescribed
   volume increase is divided by the initial volume to give the volume strain
@@ -110,10 +110,11 @@ with respect to the initial volume.
 The initial value equals the Professional version. The differences of the
 `strain_volume` family belong to the selection and to the input checks and
 apply to this record through the set: an element list selects every listed
-element in the GNU and only the first one in the Professional
-(`STRAIN-VOLUME-ELEMENT-LIST`), two tables in one index are an input error
-in the GNU (`STRAIN-VOLUME-BOTH-TABLES`), and a large deformation memory is
-an input error in the GNU (`STRAIN-VOLUME-LARGE-DEFORMATION`). See
+element in the GNU and only the first one in the Professional, two tables in
+one index are an input error in the GNU, and a large deformation memory is an
+input error in the GNU. Rows `STRAIN-VOLUME-ELEMENT-LIST`,
+`STRAIN-VOLUME-BOTH-TABLES` and `STRAIN-VOLUME-LARGE-DEFORMATION` of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md). See
 [strain_volume_element](strain_volume_element.md).
 
 ## See also

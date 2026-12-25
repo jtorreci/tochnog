@@ -8,10 +8,10 @@ Limits the dofs that enter `post_node_rhside_ratio` to the dof types named in th
 
 `post_node_rhside_ratio_dof_type` is the name that the manual of the
 Professional version gives to the record that the GNU stores as
-`post_node_rhside_ratio_unknowntypes`. The input parser accepts both names
-and keeps the values under the GNU name, so a database file shows
-`post_node_rhside_ratio_unknowntypes`. The list of renamed records is in
-[names_2026_aliases](names_2026_aliases.md).
+`post_node_rhside_ratio_unknowntypes`. `db_number()` in `database.cc` maps
+the Professional name onto the GNU record, so the input parser accepts both
+names and a database file shows `post_node_rhside_ratio_unknowntypes`. The
+list of renamed records is in [names_2026_aliases](names_2026_aliases.md).
 
 `post_node_rhside_ratio` is computed by `post_node_rhside_fixed_free` in
 `post.cc`. For each principal unknown it takes the mean absolute

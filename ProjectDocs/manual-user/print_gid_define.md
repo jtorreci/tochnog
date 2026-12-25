@@ -6,17 +6,16 @@ Accepts the switch that asks for the geometry names in the GiD files.
 
 ## Description
 
-`print_gid_define` is a global switch with the value `-yes` (the default)
-or `-no`. In the Professional the switch asks for the names given in the
-`start_define` section to be used in the GiD files instead of the
-geometry names.
+`print_gid_define` is a global switch without index with the value `-yes`
+(the default) or `-no`. It is registered in `db_records.cc` and read by
+`print_option()` in `miscel.cc` and `print_gid_switch_check()` in
+`print_gi.cc`.
 
-The GiD files of the GNU hold no geometry names, so the record has no
-effect on the output. It is accepted and its value is checked, so an
+In the Professional the switch asks for the names given in the
+`start_define` section to be used in the GiD files instead of the geometry
+names. The GiD files of the GNU hold no geometry names, so the record has
+no effect on the output. It is accepted and its value is checked, so an
 input file that carries the record runs unchanged.
-
-The switch of the per control index form is `control_print_gid_define`,
-which the GNU does not read either.
 
 ## Syntax
 
@@ -74,8 +73,10 @@ The GiD files of the run are the same as without the record.
 
 ## Differences with the Professional version
 
-No known differences: the switch has no effect in either program, because
-the GiD files of the GNU hold no geometry names.
+In the Professional `-yes` replaces the geometry names of the GiD files by
+the names given in the `start_define ... end_define` sections (manual
+6.984). The GiD files of the GNU hold no geometry names, so the switch has
+no effect here and the files are the same with `-yes` and `-no`.
 
 ## See also
 

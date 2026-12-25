@@ -7,9 +7,10 @@ Writes the names of the database records to a text file.
 ## Description
 
 `print_data_name -yes` writes the name of every data item of the database
-to the file `tochnog_data_name.txt` in the working directory. The file
+to the file `tochnog_data_name.txt` in the working directory. The record is
+read in `top()` in `top.cc` right after the input part is read. The file
 starts with an empty line and the word `Names:`, followed by one name per
-line in the order of the database.
+line in the order of the database name table.
 
 The list is a reference of the vocabulary of the program: it holds the
 names of the input records and also the names of the internal records
@@ -72,9 +73,9 @@ The file `tochnog_data_name.txt` in the working directory.
 
 ## Notes
 
-- The file is written before the calculation starts, so it lists the
-  records of the input file and the records that the program creates
-  during the run.
+- The file is written before the calculation starts and holds the whole
+  name table, so it lists the records of the input file and the records
+  that the program creates during the run as well.
 - The list holds more names than the manual describes, because it also
   holds the internal records.
 

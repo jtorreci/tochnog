@@ -126,6 +126,10 @@ mesh, and the post point nodes carry no nodal results.
   the index; the Professional writes a value of zeros
   (`POST-POINT-SEARCH`).
 
+The rows `POST-POINT-GID-ELEMENT-NUMBERS`, `C78`, `TET10-PPOINT`,
+`PRISM12-POST-POINT`, `PRISM18-POST-POINT` and `POST-POINT-SEARCH` of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
 ## See also
 
 - [post_point_move](post_point_move.md)

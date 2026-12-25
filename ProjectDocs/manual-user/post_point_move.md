@@ -9,9 +9,10 @@ Makes a post point follow the material particle: its coordinates are updated at 
 `post_point_move` makes a post point follow the material particle instead of
 staying at its initial coordinates. After the solution of each time step the
 velocity at the post point is interpolated from the nodal velocities, and the
-post point coordinates are advanced by that velocity times the time step. It
-is useful to track the history of a material point in large-deformation
-problems.
+post point coordinates are advanced by that velocity times the time step. The
+record has no index and is read by `post()` in `post.cc`; the switch is
+`POST_POINT_MOVE` in `db_records.cc`. It is useful to track the history of a
+material point in large-deformation problems.
 
 The model needs `materi_velocity` initialized (the velocity dofs) and at least
 one [post_point](post_point.md) record.
@@ -69,7 +70,8 @@ that coordinate; the run ends with `CPU time` and no error.
 ## Output
 
 The updated coordinates are written back to the `post_point` record at each
-step; `post_point_dof` is the interpolated solution at the moved point.
+step in which the point was found and a time step size (`dtime`) is
+available; `post_point_dof` is the interpolated solution at the moved point.
 
 ## Notes
 

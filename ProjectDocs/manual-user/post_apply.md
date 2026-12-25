@@ -9,8 +9,9 @@ Switches the post-processing records on or off, for the whole run or for one con
 `post_apply` is the global switch of the post-processing records. With
 `-no` the records that are evaluated at every step close are skipped: what
 `post()` in `post.cc` and `calculate()` in `calcul.cc` evaluate, and
-`post_element_force_calculate()` in `calcul_force.cc`, which `step_close()`
-in `top.cc` also gates with `control_post_element_force`.
+`post_element_force_calculate()` in `calcul_force.cc`, which `top()` in
+`top.cc` gates with `control_post_element_force` before it calls
+`step_close()`.
 
 `control_post_apply` holds the same switch for one control index.
 `materi_apply_gate_off()` in `general.cc` reads the global record first and

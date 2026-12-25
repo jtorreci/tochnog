@@ -66,10 +66,10 @@ The 3D items:
 | `nors_sig` | Normal force per unit length, signed physical value, positive for tension. |
 | `shex_sig`, `shey_sig`, `shez_sig` | Shear force per unit length, global plot components. |
 | `shes_sig` | Shear force per unit length, magnitude, always positive. |
-| `mom1x_sig`, `mom1y_sig`, `mom1z_sig` | Moment about the thickness direction per unit length, global plot components. |
-| `mom1s_sig` | Moment about the thickness direction, signed physical value. |
-| `mom2x_sig`, `mom2y_sig`, `mom2z_sig` | Moment about the length direction per unit length, global plot components. |
-| `mom2s_sig` | Moment about the length direction, signed physical value. |
+| `mom1x_sig`, `mom1y_sig`, `mom1z_sig` | Moment with the thickness arm, per unit length, global plot components. |
+| `mom1s_sig` | Moment with the thickness arm, signed physical value. |
+| `mom2x_sig`, `mom2y_sig`, `mom2z_sig` | Moment with the length arm, per unit length, global plot components. |
+| `mom2s_sig` | Moment with the length arm, signed physical value. |
 
 ## Example
 
@@ -130,8 +130,8 @@ the target met.
 - The prints of the family write the same names without the leading dash:
   [control_print_materi_stress_force](control_print_materi_stress_force.md) in
   its header line, `control_print_dx` as object names, and
-  [control_print_vtk](control_print_vtk.md) as field names. The record
-  `post_calcul_label` and [post_calcul_label](post_calcul_label.md) list the
+  [control_print_vtk](control_print_vtk.md) as field names. The database line
+  `post_calcul_label` (see [post_calcul_label](post_calcul_label.md)) lists the
   generated names with the leading dash.
 
 ## Differences with the Professional version

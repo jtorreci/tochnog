@@ -7,9 +7,10 @@ Sets the tolerance on the isoparametric position of a post point inside an eleme
 ## Description
 
 `post_point_eps_iso` sets the tolerance on the isoparametric position with
-which an element accepts a [post_point](post_point.md). The default is
-`1.e-3`. Increasing it, for example to `0.1`, lets a point on the border of
-the mesh or just outside the mesh be found.
+which an element accepts a [post_point](post_point.md). The record is read
+by `post()` in `post.cc` and handed to the search; the default is `1.e-3`.
+Increasing it, for example to `0.1`, lets a point on the border of the mesh
+or just outside the mesh be found.
 
 The tolerance is compared with the position of the point in the element, in
 `point_el` in `point_el.cc`: the area coordinates of a triangle or
@@ -94,10 +95,12 @@ not found and no `post_point_dof` is written.
 
 - The Professional version accepts the record but does not apply it: it
   does not find the point beyond the mesh with `0.1` either. The GNU follows
-  the manual; this is a deliberate divergence of the project owner
-  (`POST-POINT-SEARCH`).
+  the manual; this is a deliberate divergence of the project owner.
 - When the point is not found, the Professional writes a `post_point_dof` of
-  zeros; the GNU writes none (`POST-POINT-SEARCH`).
+  zeros; the GNU writes none.
+
+Both are the row `POST-POINT-SEARCH` of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

@@ -8,8 +8,10 @@ deformation of the model.
 ## Description
 
 `control_print_vtk_other` has the index of the `control_print_vtk` record
-whose files it steers. With `-yes` (the default) those files also hold the
-fields that describe the state of the model next to the solution:
+whose files it steers, so it can only be given with a `control_print_vtk` at
+the same index (`data_required` in `db_records.cc`); `print_vtk()` in
+`print_vt.cc` reads the switch. With `-yes` (the default) those files also
+hold the fields that describe the state of the model next to the solution:
 
 - `SCALARS boundary_condition`: one value per node, `1.0` when at least one
   of the primary degrees of freedom of the node is bounded by a
@@ -72,7 +74,7 @@ control_print_vtk_other 0 -no
 end_data
 ```
 
-The file `t2.vtk` of this example holds neither `SCALARS
+The file `example1.vtk` of this example holds neither `SCALARS
 boundary_condition` nor `VECTORS mesh_deformation`; with
 `control_print_vtk_other 0 -yes` the same file holds both fields.
 
@@ -83,8 +85,9 @@ vtk file after the point fields and before the cell data.
 
 ## Notes
 
-- The `boundary_condition` values are read from the nodes of the current
-  mesh, so the field follows the nodes written in the `POINTS` block.
+- The `boundary_condition` values are read from the `node_bounded` record,
+  node `inod + 1` for the node number `inod` of the printed mesh, which is
+  the same node while no node has been deleted.
 - The two fields are independent of each other: a model without
   `materi_displacement` gets the `boundary_condition` field only.
 

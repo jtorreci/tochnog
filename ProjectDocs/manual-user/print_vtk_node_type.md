@@ -103,8 +103,8 @@ Look at the `POINTS 4 double` block of `example1.vtk`: the second node has
 
 - With `-node_deformed_mesh` and no `materi_displacement` in the
   initialization part the stored coordinates are written.
-- The `POINTS` block uses stored coordinates for components beyond
-  `number_of_space_dimensions`: the missing components are written as `0.0`.
+- The `POINTS` block writes `0.0` for the components beyond
+  `number_of_space_dimensions`.
 
 ## Differences with the Professional version
 

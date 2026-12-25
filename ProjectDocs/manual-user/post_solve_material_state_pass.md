@@ -18,8 +18,10 @@ iterations the reported state could be visibly wrong.
 
 After the last equilibrium iteration of every step the solver evaluates the
 material once more on the final solved velocity. That state is the output of
-the step and the history of the next step. The pass does not solve and
-stores no system matrix, so it costs about one extra element loop per step.
+the step and the history of the next step. The pass is set in the step loop
+of `top()` in `top.cc` with `material_state_post_pass`; `elem.cc` skips the
+system matrix during it. It does not solve, so it costs about one extra
+element loop per step.
 
 The pass has no keyword and is always on. It is most visible with one
 iteration per step, for example `control_timestep_iterations <index> 1`, or

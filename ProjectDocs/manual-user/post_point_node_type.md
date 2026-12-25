@@ -25,9 +25,10 @@ During a step the node coordinates change only when the mesh option
 `-fixed_in_space`, so in such a model `-node` and `-node_start_refined`
 give the same result.
 
-The record has the index of the `post_point` record that it steers and can
-only be given with a `post_point` at the same index; the input check
-`input_check_required` in `input.cc` stops otherwise, unless
+The record is read by `post()` in `post.cc`, which rejects any other value
+with `db_error()`. It has the index of the `post_point` record that it
+steers and can only be given with a `post_point` at the same index; the
+input check `input_check_required` in `input.cc` stops otherwise, unless
 `check_combination -no` is given.
 
 ## Syntax
@@ -96,9 +97,12 @@ the initial square and no `post_point_dof` is written.
 
 - The Professional version gives the `-node_start_refined` result for
   `-node` as well. The GNU follows the manual; this is a deliberate
-  divergence of the project owner (`POST-POINT-SEARCH`).
+  divergence of the project owner.
 - When the point is not found, the Professional writes a `post_point_dof` of
-  zeros; the GNU writes none (`POST-POINT-SEARCH`).
+  zeros; the GNU writes none.
+
+Both are the row `POST-POINT-SEARCH` of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

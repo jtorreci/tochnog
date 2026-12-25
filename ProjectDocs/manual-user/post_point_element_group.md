@@ -12,11 +12,14 @@ useful when groups overlap, for example a group with a modified material
 inside another group, and the value of one group is wanted at a point that
 lies in both.
 
-The record has the index of the `post_point` record that it steers. Without
-it, or at another index, every active element is searched. An element that
-carries no `element_group` record counts as group 0. Of the elements of the
-group the lowest-numbered one that contains the point is used. When no
-element of the group contains the point, the point is not found and no
+The record is read by `post()` in `post.cc`, which hands the group to
+`parallel_post_point()` in the same file. It has the index of the
+`post_point` record that it steers. Without it, or at another index, every
+active element is searched (`post_point_search_default()` sets the search
+group to `-1`). An element that carries no `element_group` record counts as
+group 0. Of the elements of the group the lowest-numbered one that contains
+the point is used. When no element of the group contains the point, the point
+is not found and no
 `post_point_dof` is written for that index.
 
 The record can only be given with a `post_point` at the same index: the
@@ -90,7 +93,8 @@ would not be found.
 
 The search result is the same. When the point is not found, the
 Professional version writes a `post_point_dof` of zeros for the index; the
-GNU writes none (`POST-POINT-SEARCH`).
+GNU writes none. Row `POST-POINT-SEARCH` of
+[DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
 ## See also
 

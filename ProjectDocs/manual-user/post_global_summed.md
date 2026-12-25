@@ -101,9 +101,11 @@ The database holds `post_node_summed 4`, `post_element_summed 1`,
 - `post_bounda_force_summed` sums the `bounda_force` loads over the nodes per
   principal dof; a later `bounda_force` record for the same node and dof
   replaces an earlier one, as in the solved load.
-- `post_materi_inertia_summed` needs `materi_velocity` and the inertia terms
-  switched on with `inertia_apply -yes` or `control_inertia_apply <index> -yes`.
-  The per-node records `node_inertia` are filled as well; see
+- `post_materi_inertia_summed` is filled when the model has `materi_velocity`
+  and the record is requested; the inertia terms of the assembly
+  (`inertia_apply -yes` or `control_inertia_apply <index> -yes`) decide its
+  values, and without them the record holds zeros. The per-node records
+  `node_inertia` are filled as well; see
   [node_force](node_force.md#node_inertia).
 - `post_global` (without `_summed`) is another record: it takes a list of
   `-global_*` items such as `-global_volume` and `-global_mass`, which

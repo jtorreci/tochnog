@@ -64,9 +64,11 @@ The sum of the y components of `node_dof` is 2; with the factor 3 the record
 ## Notes
 
 - The record takes one value per index (`fixed_length` 1 in `db_records.cc`).
-- `check_data -yes` warns when an index of `post_node_factor` has no
-  `post_node` at the same index; the link is the `data_required` entry in
-  `db_records.cc`.
+- `post_node_factor` at an index without a `post_node` is an input error:
+  the default input check `input_check_required()` in `input.cc` stops the
+  run, because `data_required[POST_NODE_FACTOR]` in `db_records.cc` is
+  `POST_NODE`. With `check_combination -no` the run continues and
+  `check_data -yes` warns instead.
 - On `validation-suite/test-2026/post_count_data1.dat`,
   `post_node 1 -node_dof -sum -geometry_line 2` with factor 3 gives 0.6 in
   the x component of `post_node_result 1`, as the Professional gives.

@@ -7,14 +7,15 @@ Compresses the output files at the end of the calculation.
 ## Description
 
 `zip -yes` compresses the output files of the working directory with the
-gzip program when the calculation ends. The files are the ones whose name
-holds `flavia`, the ones whose name holds `msh`, the ones that start with
-`vtk`, and the ones that end with `.plt` or `.dbs`. Only the files that
-exist are compressed.
+gzip program when the calculation ends. The record is read in `exit_tn()`
+in `miscel.cc`, which calls `zip_output_files()`. The files are the ones
+whose name holds `flavia`, the ones whose name ends with `msh`, the ones
+that start with `vtk`, and the ones that end with `.plt` or `.dbs`. Only
+the files that exist are compressed.
 
 The record is useful in a long calculation that writes a lot of output:
-the plain files are replaced by their compressed counterparts, which need
-about a tenth of the space. The results are read back with gunzip.
+the plain files are replaced by their compressed counterparts, which take
+far less disk space. The results are read back with gunzip.
 
 The gzip program must be installed. When the compression fails, the
 program writes a warning and the calculation still ends normally.
@@ -69,8 +70,9 @@ zip -yes
 end_data
 ```
 
-After the run the working directory holds `t2.dbs.gz` instead of
-`t2.dbs`.
+After the run the working directory holds `example1.dbs.gz`,
+`example1.flavia.msh.gz` and `example1.flavia.res.gz` instead of the three
+plain files.
 
 ## Output
 
@@ -80,8 +82,12 @@ before it can be read.
 
 ## Notes
 
-- The record is read before the database is closed, so the database file
-  of the run is part of the set of compressed files.
+- The database file and the other end-of-run files are written earlier in
+  `exit_tn()`, before the `zip` switch is applied, so the database file of
+  the run is part of the set of compressed files.
+- A successful compression prints `zip -yes: output files zipped with
+  gzip`; the warning shown in the Description appears when the shell loop
+  returns a non-zero status.
 - The compression runs in the shell, so it needs the gzip program on the
   path of the run.
 

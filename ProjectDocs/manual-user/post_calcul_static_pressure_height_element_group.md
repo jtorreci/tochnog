@@ -11,8 +11,9 @@ Restricts each height region of `post_calcul_static_pressure_height` to one elem
 element groups. It is useful when one model holds several layers of soil with
 different water levels, or several structures with different reference heights.
 
-The value at index i is the element group to which region i applies. The special
-value `-all` makes that region valid for every element group. A node is served
+The record has no index: it is a flat list, and the value at position i is
+the element group to which height region i applies. The special value
+`-all` makes that region valid for every element group. A node is served
 by a region when the vertical coordinate of the node lies in the region and the
 node belongs to an element of the element group of that region. The group of a
 node is taken from the elements that contain it; a node of several groups

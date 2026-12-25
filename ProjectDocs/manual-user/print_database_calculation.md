@@ -9,7 +9,8 @@ Controls the database file that is written at the end of the calculation.
 `print_database_calculation` is a global switch. With `-yes` (the default)
 the database of the run is written to the file `<name>.dbs` when the
 calculation ends, next to the input file. With `-no` that file is not
-written.
+written. The switch is read in `exit_tn()` in `miscel.cc`, which calls
+`print_database()` in `print_db.cc` when it is not `-no`.
 
 The database file holds the whole state of the run: the input records, the
 results and the records that the postprocessing writes. It is the input
@@ -69,20 +70,19 @@ print_database_calculation -no
 end_data
 ```
 
-The working directory holds no `t2.dbs` after this run; without the
+The working directory holds no `example1.dbs` after this run; without the
 record it does.
 
 ## Output
 
-The database file `<name>.dbs`, the file of the input file with the suffix
+The database file `<name>.dbs`: the input file name with the suffix
 `.dbs`.
 
 ## Notes
 
-- The record only switches the file of the end of the run. The database
-  files that other records write during the run are not affected.
-- The switch is read at the end of the calculation, so it can be changed
-  by a control record of the data part.
+- The record only switches the file of the end of the run. The files that
+  `control_print_database` writes during the run are not affected.
+- The record takes no index; there is no control record of the same name.
 
 ## Differences with the Professional version
 

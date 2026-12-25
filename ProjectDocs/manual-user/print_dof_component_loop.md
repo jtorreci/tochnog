@@ -37,17 +37,18 @@ control_print_dof <index> -separate_index
 control_print_dof <index> -separate_sequential
 ```
 
-`<index>` is the index of the `control_timestep` record whose prints the
-files follow; the switch selects the file suffix and the write mode. The
-layout applies to every `control_print_dof` record, including the prints
-steered by [control_print_dof_id](control_print_dof_id.md) and
+`<index>` is the index of the control block to which the `control_print_dof`
+record belongs, the same index as the `control_timestep` record of that
+block; the switch selects the file suffix and the write mode. The layout applies to every
+`control_print_dof` record, including the prints steered by
+[control_print_dof_id](control_print_dof_id.md) and
 [control_print_dof_smooth_dof](control_print_dof_smooth_dof.md).
 
 ## Parameters
 
 | Parameter | Meaning |
 | --- | --- |
-| `index` | Index of the `control_print_dof` record; must match an active `control_timestep`. |
+| `index` | Control index of the record, the same as the `control_timestep` of that control block. |
 | `-yes` | Write the files at every print of that index, suffix = control index. |
 | `-separate_index` | Same file names, suffix = control index. |
 | `-separate_sequential` | One complete set of files per print, suffix = print counter (0, 1, ...). |

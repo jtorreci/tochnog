@@ -15,9 +15,10 @@ shaft or toe.
 The cross section must lie on element sides, typically the common side of
 two element layers or the boundary of the domain. A plane that cuts through
 the middle of elements cannot be used. `post_element_force_calculate()` in
-`calcul_force.cc` does the work at each step close; `step_close()` in
-`top.cc` gates it with [post_apply](post_apply.md) and
-[control_post_element_force](control_post_element_force.md).
+`calcul_force.cc` does the work at each step close; `top()` in `top.cc`
+gates it with [post_apply](post_apply.md) and
+[control_post_element_force](control_post_element_force.md) before
+`step_close()` and once more for a control index without timesteps.
 
 ## Syntax
 
@@ -47,8 +48,8 @@ post_element_force_multiply_factor <index> <factor>
 | `post_element_force_group` | Restricts the section to the listed element groups. |
 | `post_element_force_number` | Restricts the section to the listed element numbers. |
 | `post_element_force_normal -yes` | Restricts the section to the elements on the positive `n` side of the section plane. |
-| `post_element_force_force -yes` | 1D: adds the external (body) force to the result. |
-| `post_element_force_inertia -yes` | 1D: adds the inertia force to the result. |
+| `post_element_force_force -yes` | 1D: the result is the summed lumped gravity force of the element group, without the elastic term. |
+| `post_element_force_inertia -yes` | 1D: the result is the summed lumped inertia force of the element group, without the elastic term. |
 | `post_element_force_multiply_factor` | Multiplies the result; default 1. |
 
 The record has twelve values in 3D, six in 2D and two in 1D. Any other
@@ -137,13 +138,16 @@ section).
   section with `post_element_force_group` or `post_element_force_normal` to
   leave the interface side out.
 - Any other element stops the run with
-  `Error: post_element_force does not support element <number>`.
+  `Error: post_element_force does not support element : <number>`.
 - The integration-point stresses come from `element_intpnt_dof`. With
   [global_element_dof_apply](global_element_dof_apply.md) `-no`,
   `pef_intpnt_dof()` reads the integration-point stress store of the element
   loop, so the result is the same as with `-yes`.
 - `post_element_force_force -yes` and `post_element_force_inertia -yes` are
   read in the 1D branch only; in 2D and 3D they do not change the result.
+  With either switch the 1D branch replaces the elastic section force by the
+  lumped gravity or inertia share of the element group, as the Professional
+  does.
 - In 2D and 3D the results equal the Professional for every continuum
   element type, plane and axisymmetric, at boundary and interior sections
   and with a reversed normal (corpus `force14` and `force15`).
@@ -173,6 +177,6 @@ of every continuum element type (row `C84`). 2026-10-19: trusses and springs
 in the selection. 2026-11-27: `global_element_dof_apply -no` gives the same
 result as `-yes`. 2026-12-01: beams and truss-beams add their end moments
 (row `C84-BEAM-MOMENT`); before, the program stopped with an error. 2026-12-06:
-contact springs and interface groups accepted, as the Professional (row
-`C84-REFUSE`). Before 2026-10-17 the 1D result wrote the normal force followed
-by four zeros; it now writes one value.
+contact springs and interface groups accepted, as the Professional (the
+former refusals were closed). Before 2026-10-17 the 1D result wrote the
+normal force followed by four zeros; it now writes one value.

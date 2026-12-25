@@ -70,9 +70,11 @@ Each factor belongs to one triplet: 2*1 + 3*1 = 5, which the target reads in
   followed by `Error detected for data item : post_data_factor` and
   `Error detected for record : <index>`.
 - Extra factors beyond the number of triplets are ignored.
-- `check_data -yes` warns when an index of `post_data_factor` has no
-  `post_data` at the same index; the link is the `data_required` entry in
-  `db_records.cc`.
+- `post_data_factor` at an index without a `post_data` is an input error:
+  the default input check `input_check_required()` in `input.cc` stops the
+  run, because `data_required[POST_DATA_FACTOR]` in `db_records.cc` is
+  `POST_DATA`. With `check_combination -no` the run continues and
+  `check_data -yes` warns instead.
 
 ## Differences with the Professional version
 

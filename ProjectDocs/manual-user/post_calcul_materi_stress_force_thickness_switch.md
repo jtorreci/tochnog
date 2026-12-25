@@ -82,8 +82,8 @@ end_data
 ```
 
 In `materi_stress_force.100` the thickness direction is y, so the shear force is
-0.2204 in `shey_sig` and in `shes_sig`, and the bending moment about the
-thickness direction is -0.2204 in `mom1y_sig` and in `mom1s_sig`.
+0.2204 in `shey_sig` and in `shes_sig`, and the moment with the thickness arm
+is -0.2204 in `mom1y_sig` and in `mom1s_sig`.
 
 ## Notes
 
