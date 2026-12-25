@@ -38,8 +38,9 @@ The family has two main records and their options:
   zero or less is used as `1` in the denominator. Without the record the cut is total.
 - `group_materi_plasti_mohr_coul_direct_wall index phi c phi_flow` and
   `group_materi_plasti_tension_direct_wall index sigy`: values used when the element is on a
-  wall. Without the `_wall` record the wall factor multiplies `phi`, `c` and `phi_flow`, or
-  `sigy`.
+  wall. Without the `_wall` record the wall factor multiplies `phi`, `c` and `phi_flow` of
+  `group_materi_plasti_mohr_coul_direct`; `group_materi_plasti_tension_direct` keeps its input
+  `sigy` when its `_wall` record is absent (the wall factor is not applied to `sigy`).
 
 The direct laws work in two modes, selected by the plane normals of the two laws: if neither law
 has a plane normal, each law cuts the principal stresses (full mode); as soon as one law has a
@@ -74,7 +75,7 @@ Mohr-Coulomb law has no normal while the tension law has one, the Mohr-Coulomb l
 principal cut-off without its tension step.
 
 The direct cut is skipped when plasticity is switched off for the group or control index
-(`group_plasti_apply`, `materi_plasti_apply`, `control_plasti_apply`), when the current
+(`group_plasti_apply`, `plasti_apply`, `control_plasti_apply`), when the current
 pressure exceeds `group_materi_plasti_pressure_limit`, and when the vertical coordinate exceeds
 `group_materi_plasti_coord_limit`.
 

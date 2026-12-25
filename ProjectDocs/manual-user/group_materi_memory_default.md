@@ -20,8 +20,10 @@ step. The record is optional. A group without it gets a default, evaluated by `g
 An explicit `group_materi_memory` record on the group always overrides the default.
 
 The value `-no` of `control_materi_updated_apply` works in the opposite direction: for that time
-step a group whose explicit record is `-updated` or `-updated_without_rotation` is integrated as
-`-updated_linear`.
+step a group whose explicit record is `-updated` or `-updated_without_rotation` has its stress
+integration treated as `-updated_linear`. The switch is read in `stress.cc` `set_stress()` only, so
+the element kinematics (`materi.cc` `materi()` and `set_deften_etc()`, `elem.cc`, `tendon.cc`)
+still use the memory of the explicit record.
 
 The default `-updated_linear` is a small-deformation formulation. The previous stress is increased
 by the elastic stress of the linear incremental strain and the result is not rotated. A single
@@ -45,7 +47,7 @@ control_materi_updated_apply index -yes|-no
 |---|---|
 | `index` | Integer control index of `control_materi_updated_apply`. The value that applies to a time step is the one at the control index of that step. |
 | `-yes` | Integrate a group without `group_materi_memory` as `-updated` for these time steps. |
-| `-no` | Integrate a group whose `group_materi_memory` is `-updated` or `-updated_without_rotation` as `-updated_linear` for these time steps. |
+| `-no` | Treat the stress integration of a group whose `group_materi_memory` is `-updated` or `-updated_without_rotation` as `-updated_linear` for these time steps. |
 
 ## Example
 

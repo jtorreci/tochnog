@@ -132,7 +132,7 @@ are described on [materi_plasti_hypo_history](materi_plasti_hypo_history.md).
   von Wolffersdorff route needs at least four history variables (or
   [materi_plasti_hypo_history](materi_plasti_hypo_history.md)), the Masin routes need at least eight.
 - The six-value form is used in the validation suite; the five-value form is accepted because `theta`
-  has no dedicated slot. Tests include `hypo_step_doubling_masin_intergranular1`,
+  has no dedicated slot. Tests include `hypo_step_doubling_masin_igs1`,
   `group_materi_plasti_hypo_masin_intergranular1`,
   `group_materi_plasti_hypo_niemunis_visco1` and the `hypo_wolff_igs_*` cases in
   `validation-suite/test-2026/`.

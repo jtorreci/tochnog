@@ -13,7 +13,7 @@ negative in local zones and stops the run; the clamped result must still be chec
 
 The clamp is applied in `hypo.c` `sigma_()` after the void ratio of each hypoplastic substep is
 updated, and in `hypoplas.cc` `hypoplasticity()` after the Masin kernels when they are called outside
-`hypo_`. The SANISAND law (`group_materi_plasti_hypo_sanisand`) has its own kernel and does not read
+`hypo_`. The SANISAND law (`group_materi_plasti_sanisand`) has its own kernel and does not read
 this record.
 
 ## Syntax
@@ -102,7 +102,7 @@ void ratio is the first history slot (`hyhis0`).
   `hypo_` routes. `hypoplas.cc` `hypoplasticity()` applies the same clamp to `new_hisv[e_slot]`
   after the Masin kernels that run outside `hypo_`, including the visco kernels and the legacy
   layout with `e_slot = 6`.
-- `group_materi_plasti_hypo_sanisand` (`sanisand.c`) does not use the clamp. The `hyhis6` density
+- `group_materi_plasti_sanisand` (`sanisand.c`) does not use the clamp. The `hyhis6` density
   index is not a void ratio and is not clamped by this record.
 - Validation inputs: `group_materi_plasti_hypo_minimum_void_ratio1` (von Wolffersdorff, minimum
   `0.599`) and `group_materi_plasti_hypo_minimum_void_ratio2` (Masin clay, minimum `1.1207`) in

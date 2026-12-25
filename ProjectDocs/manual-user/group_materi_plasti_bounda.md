@@ -107,7 +107,7 @@ end_data
 | [group_materi_plasti_tension](group_materi_plasti_tension.md) | the tensile strength `sig_yield` multiplied by the factor |
 | [group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md) | `phi` and `c` of the failure shear stress `qf` multiplied by `2/3`; the moduli and `psi` keep the input values |
 | hypoplasticity (`group_materi_plasti_hypo_*`) | the deviatoric part of the stress increment multiplied by the factor; the volumetric part is kept |
-| [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md), `group_materi_plasti_tension_direct` | `phi`, `c`, `phi_flow` or the tensile strength multiplied by the factor, unless the `_wall` record of that law is present |
+| [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md), `group_materi_plasti_tension_direct` | `phi`, `c` and `phi_flow` multiplied by the factor for `mohr_coul_direct`, unless the `_wall` record of that law is present; `group_materi_plasti_tension_direct` keeps its input `sigy` when its `_wall` record is absent (the factor is not applied to `sigy`) |
 
 - The hardsoil wall reduction in `plasti.cc` `hardsoil_failure()` uses the constant `2/3` and does
   not read `group_materi_plasti_bounda_factor`.

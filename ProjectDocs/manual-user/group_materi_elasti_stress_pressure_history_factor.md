@@ -105,7 +105,8 @@ end_data
   `Cmem`. It runs before the strain-dependent, volumetric, Cam-Clay, Lade, TSKH, small-strain and
   `group_materi_elasti_c` contributions, so those are not scaled.
 - `dof.cc` `parallel_new_dof_diagonal()` raises the `sph` dof at every step from the new nodal
-  stress, and `top.cc` `top()` does the same for the initial state. The `sph` dof has no equation
+  stress, and `top.cc` `top()` repeats the same update in its post-solve stress sync after the
+  equilibrium loop. The initial state does not raise `sph`. The `sph` dof has no equation
   of its own.
 - The example output can be inspected with `-post_point_dof 1 -sph` or `-node_dof <node> -sph`.
 

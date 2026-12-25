@@ -96,8 +96,9 @@ end_data
   `threshold`; `element_delete_times`, `element_delete_factor`, `delete_element()` and
   `mesh_has_changed()` handle the deletion as for the other failure records.
 - `materi.cc` `materi()` adds the void rate term
-  `volume * (1 - void) * void * trace(inc_epp)` to the element right-hand side of the void dof
-  when `materi_strain_plasti` is initialized; `dof.cc` `parallel_new_dof_diagonal()` keeps the nodal
+  `volume * h_lump * (1 - void) * void * trace(inc_epp)` to the element right-hand side of the void
+  dof (the `h_lump` factor is the lumped test-function weight of the element) when
+  `materi_strain_plasti` is initialized; `dof.cc` `parallel_new_dof_diagonal()` keeps the nodal
   value between `0` and `1`.
 - `materi_failure_apply` and `control_materi_failure_apply` `-no` switch the detection off for the
   step; `print_failure -yes` prints one line per failure.

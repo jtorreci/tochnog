@@ -126,7 +126,7 @@ end_data
 - `hyperela.cc` `hyper_stress()` builds `C`, then obtains every stress component from
   `2*(W_right - W_left)/(2*variation)` with `variation = DELTA*array_size(epe)`, `DELTA = 1.e-2`
   and a lower limit of `1.e-3`. `hyper_law()` sums the active energy terms with the invariants from
-  `miscel.cc` `matrix_invariants()` and truncates `W` at zero.
+  `math.cc` `matrix_invariants()` and truncates `W` at zero.
 - `hyperela.cc` `hyper_Cmat()` builds the tangent by central differences of the stress with the same
   step and clamps the diagonal entries to be non-negative.
 - Invalid parameters stop the run: `beta = 0` or `G = 0` for Blatz-Ko, `beta = 1` for Murnaghan and

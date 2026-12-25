@@ -122,14 +122,17 @@ dof; see [materi_strain_plasti_druckprag](materi_strain_plasti_druckprag.md).
   part. `plasti_rule()` applies the apex branch only when `phi > 0`; with `phi = 0` the cone has no
   apex.
 - `stress.cc` `druckprag_apex_dir()` returns the stress along the elasticity-weighted direction to
-  `c / tan(phi)`. It is not called with `group_materi_elasti_lade`, and the corner return is not used
-  with `group_materi_membrane -yes`. With hyperelasticity the apex is reached only approximately;
-  use small time steps. With `group_materi_plasti_rho` kinematic hardening the apex can be missed by
+  `c / tan(phi)`. It is not called with `group_materi_elasti_lade`, and the apex return is not used
+  with `group_materi_membrane -yes` (the joint corner return of the other laws does apply there).
+  With hyperelasticity the apex is reached only approximately;
+  use small time steps. With `group_materi_plasti_kinematic_hardening` (the `materi_plasti_rho`
+  state) the apex can be missed by
   a few percent of `c` without a warning.
 - With several laws in the same group (Drucker-Prager together with
   [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md) or
   [group_materi_plasti_tension](group_materi_plasti_tension.md)), `stress.cc`
-  `corner_linear_solve()` computes a joint return to all active surfaces.
+  `multi_surface_dir()` computes a joint return to all active surfaces, solving the corner systems
+  with `corner_linear_solve()`.
 - `_tensionlimit -yes` uses `sig_eq - K` (yield) and `sig_eq - K_flow` (flow) for positive mean
   stress and disables the apex return. `_tensioncutoff -yes` enables the apex formula in
   `plasti_rule()`; leave it out unless an old input needs it.

@@ -8,8 +8,9 @@ Defines the thermal expansion coefficient in the thickness direction of an inter
 
 The coefficient multiplies the interface temperature and temperature increments. The mechanical normal
 strain used by the interface constitutive laws is the accumulated normal strain minus the total thermal
-strain. A temperature increase therefore reduces compression or produces tension when the interface opening
-is restrained. Temperature is averaged over the nodes on both sides of the interface.
+strain. A temperature increase therefore increases the compression (or reduces the tension) of an
+interface whose opening is restrained. Temperature is averaged over the nodes on both sides of the
+interface.
 
 This record has an effect only when `condif_temperature` is active. It does not define tangential thermal
 expansion.

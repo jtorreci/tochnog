@@ -17,13 +17,14 @@ previous rotated value `rotated_old_msig[m]`, the elastic strain increment `inc_
 relaxation factor `1 - exp(-dtime/t_m)`:
 
 ```
-inc_msig    = C(E_m, nu) : inc_epe * (t_m/dtime) - rotated_old_msig[m]
-new_msig[m] = rotated_old_msig[m] + inc_msig * (1 - exp(-dtime/t_m))
+inc_msig    = (C(E_m, nu) : inc_epe * (t_m/dtime) - rotated_old_msig[m]) * (1 - exp(-dtime/t_m))
+new_msig[m] = rotated_old_msig[m] + inc_msig
 ```
 
 `C(E_m, nu)` is the isotropic elastic matrix built with the chain modulus `E_m` and the Poisson
 ratio of the group. In the `-total` formulation the chain stresses `new_msig[m]` are added to the
-total stress; in the incremental formulations only `inc_msig` is added. The chain stress is added to
+total stress; in the incremental formulations the relaxed `inc_msig` above is added instead of the
+chain stress. The chain stress is added to
 the stress of the other elastic law of the group, which also sets the stiffness of the equilibrium
 iteration.
 

@@ -92,8 +92,10 @@ and update `materi_plasti_f`. Elements without a yield law report zero for `f` w
 
 ## Notes
 
-The stress and strain updates are implemented in `stress.cc` `set_stress()` and the direct-law routines in
-`materi.cc`; the output fields are registered in `db_records.cc`.
+The stress and strain updates are implemented in `stress.cc` `set_stress()` and the direct-law routines
+`materi_direct_full_mc()`, `materi_direct_cutoff()`, `materi_direct_principal_cap()` and
+`direct_plastic_strain()` are in the same file; the output fields are registered in
+`db_records.cc`.
 
 ## Differences with the Professional version
 

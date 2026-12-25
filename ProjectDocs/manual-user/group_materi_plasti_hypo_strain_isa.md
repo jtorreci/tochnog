@@ -148,7 +148,8 @@ plastic ISA state; it stays `0` while the step is elastic.
   strain increment. It uses `nsub = 1, 2, 4, ...` sub-increments (at least `HYPO_ISA_NMIN = 10`, at
   most `HYPO_ISA_NMAX = 1999`), doubles them while the change of `h` or `c` exceeds the relative
   tolerance `HYPO_ISA_TOL = 1e-3` (floor `HYPO_ISA_FLOOR = 1e-9`), projects `c` back onto the
-  surface after a plastic sub-increment and updates `chi`, `y_h` and `eacc` `HYPO_ISA_NITER = 1`
+  surface once after the substepping, when the last sub-increment was plastic, and updates `chi`,
+  `y_h` and `eacc` `HYPO_ISA_NITER = 1`
   times. The stiffness state of the stress substeps is the end state of the step: `m_R L` when the
   step ended elastic, `m (L + rho^chi N N)` when it ended plastic.
 - With `materi_plasti_hypo_substepping -no` the ISA state is integrated in one sub-increment with
