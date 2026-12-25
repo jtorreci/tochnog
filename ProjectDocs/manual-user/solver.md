@@ -1,193 +1,187 @@
-# solver (the global solver family)
+# solver
+
+Sets the linear solver type of the whole calculation.
+
+**Status:** complete
 
 ## Description
 
-The `solver` data record sets the solver type for the ENTIRE
-calculation. Unlike `control_solver`, which only holds for the time
-steps of its own control index, a specified `solver` OVERWRITES every
-`control_solver` record (manual Professional 6.1047).
+`solver` is a plain record: it takes no index and holds one solver type. It applies to every time step of
+every control index.
 
-The record is plain (no index):
+The program reads the solver type of a time step in this order, and the last record that exists wins: the
+built-in default `-matrix_iterative_bicg`, then `options_solver`, then `control_options_solver` (alias
+`control_solver`) at the control index of the running step, then `solver`. A `solver` record therefore
+replaces every `control_solver` record of the input.
 
-```
-solver -matrix_superlu
-```
+The default solver is iterative. It is a diagonal-preconditioned conjugate gradient method (CG) when the
+assembled system measures symmetric and a diagonal-preconditioned biconjugate gradient method (Bi-CG)
+otherwise. The symmetry is measured on the assembled element matrices at every solve, in `so_bicg.cc`
+(`solve_iterative_bicg_symmetric()`); no record selects between CG and Bi-CG.
 
-Valid types are the same as for `control_solver`:
-`-matrix_iterative_bicg` (default), `-matrix_superlu`,
-`-matrix_pardiso` (solved with SuperLU, see below), `-matrix_lapack`
-(band), and the PETSC variants when compiled in.
+Use the record to give the whole calculation one solver, for example a direct solver, without a
+`control_solver` record at every control index.
 
-When using the bicg solver, consider also setting
-`solver_matrix_symmetric -yes` to speed up the solve.
-
-`-matrix_superlu` runs the direct sparse SuperLU LU factorization
-(2026-09-04: the route was segfaulting; fixed in `c2cbaf7`; 2026-10-10,
-F4 T9: a second crash after the first solve of larger models - a read of
-the factors after they were released - is fixed, test `superlu_solve1`). PARDISO itself
-is not compiled in the GNU: since F4 T9 (2026-10-10) `-matrix_pardiso` is
-solved with SuperLU, with a fallback to the iterative Bi-CG (and its
-direct band LU retry) when the factorization fails - see
-[matrix_pardiso](matrix_pardiso.md). The GNU default stays the Bi-CG.
-
-### Stopping criterion of the iterative solver (F4 T6f C77, 2026-10-15)
-
-The iterative solver (CG for a symmetric system, Bi-CG otherwise) stops
-when the residual of the current iterate, relative to the right-hand
-side, is below the tolerance:
+## Syntax
 
 ```
-|b - A x|^2 / |b|^2  <  bicg_error      (Jacobi-scaled norm, default 1e-14)
+solver <solver_type>
 ```
 
-`bicg_error` is `control_solver_bicg_error` / `solver_bicg_error` (the
-termination error ratio, manual 6.374 / 6.1048), so the default is a
-relative residual of 1e-7. The stop does not depend on the scale of the
-load: a tiny correction solve is solved as accurately as the first one.
+`solver_type` is one name of the value table, written with a leading minus sign. `options_solver` and
+`control_solver <index>` take the same values.
 
-`control_options_solver_bicg_error_minimum <value>` (and the global
-`options_solver_bicg_error_minimum`, GNU records) add an ABSOLUTE floor:
-the solver also stops when `|b - A x|^2 < value` (Jacobi-scaled). Without
-the record there is no absolute floor. Before 2026-10-15 a floor of 1e-16
-was always active; a solve with a small right-hand side (a Newton
-correction, a flow near its steady state) then stopped with a relative
-residual up to 0.13.
+## Parameters
 
-Two more stops protect the iteration:
+| Parameter | Meaning |
+|---|---|
+| `solver_type` | Solver of the whole calculation. One integer value. Default `-matrix_iterative_bicg`. |
 
-- the residual cannot drop below the round-off level of the computer,
-  about `1e-14 |A| |x|`; the iteration stops there;
-- the iteration breaks down when a scalar product of the method becomes
-  zero RELATIVE to the size of its vectors.
-
-The iterate of such a stop is kept when its relative residual
-`|b - A x|/|b|` is at most 1e-6. Otherwise the system is re-solved with a
-direct solver: SuperLU first, then the direct band LU when SuperLU fails
-and the band matrix fits in memory. The log shows one line per such
-solve:
-
-```
-Warning: iterative solver breakdown, system solved with the direct SuperLU
-```
-
-(or `... with the direct band LU`). This is information, not an error in
-the input. When the iterative solver does not converge within its
-iteration limit, the log shows once "Warning: the iterative solver did
-not converge - retrying with a direct solver". When no direct solver can
-solve the system either, the run stops with the full "Error: the
-iterative solver broke down ... Probably you have a wrong input file"
-block, or with "Error: the direct band LU retry does not fit in memory"
-when the band matrix is too large (before 2026-10-15 a large model
-crashed here with std::bad_alloc). With `solver_bicg_stop -no` the
-partial iterative solution is kept, with a warning.
-
-Example (validation_1 channel flow, `convection_apply -yes`): before
-2026-10-15 the GNU printed 599 band-LU warnings (false breakdowns of the
-old absolute test, F4 T6f C74); now every solve converges. With the
-inflow scaled by 1e-5 the old floor gave velx 9.77556e-7, now 9.775171e-7
-= SuperLU (test `bicg_relative_stop1`).
-
-## The global solver_* family (manual Professional 6.1048-6.1056)
-
-These plain records are the global counterparts of the per-control
-`control_solver_*` records of Sprint 9. When both exist, the global
-record overwrites the per-control one, except `solver_bicg_stop`, which
-the control record overrules (manual 6.376, see the table).
-
-| record | meaning | GNU status |
-|---|---|---|
-| `solver_bicg_error <error>` | termination error ratio of the bicg iterations (6.1048) | wired (overwrites `control_solver_bicg_error`): relative stop `|r|^2/|b|^2 < error`, see above |
-| `solver_bicg_restart <n>` | number of bicg restarts (6.1049) | PARTIAL: registered and accepted; the GNU bicg has no restart mechanism |
-| `solver_bicg_stop <sw>` | stop the calculation when bicg does not converge (6.1050) | wired (`control_solver_bicg_stop` overrules it: the index-0 record, then the record of the timestep's own index; `-no` continues with a warning) |
-| `solver_matrix_save <sw>` | save and reuse the decomposed matrix (6.1051) | PARTIAL: registered and accepted; decomposition caching is direct-solver functionality not present in the GNU. `-always` is pardiso-only in the Professional |
-| `solver_matrix_symmetric <sw>` | treat the matrix as symmetric (6.1052) | wired, see below |
-| `solver_pardiso_ordering <o>` | pardiso ordering (6.1053) | PARTIAL: registered; PARDISO is not compiled in the GNU |
-| `solver_pardiso_out_of_core <sw>` | pardiso out-of-core (6.1054) | PARTIAL, idem |
-| `solver_pardiso_processors <n>` | pardiso processor count (6.1055) | PARTIAL, idem |
-| `solver_pardiso_processors_maximum <sw>` | pardiso max processors (6.1056) | PARTIAL, idem |
-
-## solver_matrix_symmetric
-
-With `-yes` the symmetric solver (plain CG) is used when the system
-measures symmetric. The GNU measures the symmetry of every solve
-(measured symmetric -> CG, non-symmetric -> honest Bi-CG) and does NOT
-symmetrize the matrix: when the measurement disagrees with `-yes`, it
-runs Bi-CG on the as-assembled matrix and prints a WARNING:
-
-```
-Warning: solver_matrix_symmetric -yes but the measured system is NOT
-symmetric - running Bi-CG on the as-assembled matrix instead of CG (the
-Professional symmetrizes the matrix in this case)
-```
-
-The GNU result therefore does not depend on the switch. The
-Professional symmetrizes the matrix; on coupled consolidation (u-p)
-systems this changes its answer (deliberate divergence K24, see
-[solver_matrix_symmetric](solver_matrix_symmetric.md)).
+| Value | Solver |
+|---|---|
+| `-matrix_iterative_bicg` | Default. Iterative solver on the complete system of the free equations: diagonal-preconditioned CG on a symmetric system, diagonal-preconditioned Bi-CG otherwise. It works on the assembled matrix in compressed sparse rows (`so_bicg.cc`, `solve_iterative_bicg()`). |
+| `-matrix_superlu` | Direct sparse LU factorization with SuperLU (`so_suplu.c`, `solve_superlu()`), on the assembled matrix in compressed columns. Needs a build with SuperLU; otherwise the run stops. |
+| `-matrix_pardiso` | PARDISO, which is not compiled in: in a standard build the program solves with SuperLU and falls back to the iterative Bi-CG when the factorization fails. See [matrix_pardiso](matrix_pardiso.md). |
+| `-matrix_lapack` | Direct band LU with the LAPACK routine `dgbsv`, in band storage with a Cuthill-McKee node ordering. See [solver_bicg_band_width](solver_bicg_band_width.md). |
+| `-matrix_cholmod` | Direct sparse Cholesky with SuiteSparse CHOLMOD; UMFPACK when the system is not symmetric positive definite. Needs a build with SuiteSparse. See [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md). |
+| `-matrix_umfpack` | Direct sparse LU with SuiteSparse UMFPACK. Needs a build with SuiteSparse. See [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md). |
+| `-matrix_amgcl` | BiCGStab preconditioned with smoothed aggregation algebraic multigrid (AMGCL). Needs a build with AMGCL. See [matrix_amgcl](matrix_amgcl.md). |
+| `-matrix_iterative_petsc` | PETSc Krylov solver. The value is accepted by the input reader, but the PETSc path is not built: the run stops with `Error: set PETSC_USE to 1 in tnpetsc.h`. |
+| `-matrix_superlu_dist`, `-matrix_superlu_mt` | Distributed and multithreaded SuperLU. The values are accepted, but the build has no such path: the run stops with `Error: set SUPERLU_DIST_USE to 1 in tnsuplu.h and recompile.` (or `SUPERLU_MT_USE`). |
+| `-diagonal` | Only the diagonal of the system is used: each free dof is updated from its own diagonal term and right-hand side, which gives an explicit-like update (`dof.cc`). No system is assembled or solved. |
+| `-none` | Matrices and right-hand sides are set up and no equation is solved (`top.cc`, `elem.cc`). |
 
 ## Example
 
-```
+```tochnog
+(
+One quad4 bar under a moving top edge, one time step.
+The control record asks for the iterative solver, the global
+record for SuperLU: the global record wins.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_elasti
+end_initia
 control_solver 0 -matrix_iterative_bicg
-solver -matrix_superlu          # wins over the control record
-solver_matrix_symmetric -yes    # (only sensible with an iterative type)
-solver_bicg_stop -no
+solver -matrix_superlu
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+control_timestep 0 1 1
+post_point 0 0.5 0.5
+check_combination -no
+end_data
 ```
 
-The `tslv_override` test of the validation suite proves the override:
-with `control_solver` asking for bicg and `solver -matrix_superlu`,
-the SuperLU banner appears in the output (the direct solver ran).
+The output shows the SuperLU solve (`Solution Found`), not the iterative solver: the `solver` record
+overruled `control_solver`. The run exits with code 0.
+
+## Notes
+
+The iterative stop and the direct retry of the default solver.
+
+- The iterative solver works on the free equations in the diagonal scaling `p_i = 1 / sqrt(|A_ii|)`. It stops
+  when the squared scaled residual of the iterate is below `bicg_error` times its initial value, that is when
+  the relative residual is below `sqrt(bicg_error)`. The record `solver_bicg_error <error>` (double, one
+  value, no index, default 1e-14, relative residual 1e-7) sets that factor. The per-control record
+  `control_options_solver_bicg_error <index> <error>` (alias `control_solver_bicg_error`) is read first and
+  `solver_bicg_error` overwrites it.
+- `options_solver_bicg_error_minimum <value>` and `control_options_solver_bicg_error_minimum <index> <value>`
+  (double, the per-control record overwrites the global one) add an absolute floor on the squared scaled
+  residual. Without these records there is no floor.
+- When the energy-consistent tie elimination of a multi-point constraint is active on a system of at most
+  1000 equations and none of the records above is present, the defaults of the solver are 1e-24 and 1e-26.
+- The iteration limit is 10 times the number of equations. The iteration also stops at the round-off level:
+  when the scaled residual falls below 100 machine epsilons times the largest matrix norm seen times the
+  norm of the iterate. The iteration breaks down when a scalar product of the method becomes zero relative to
+  the vectors of that product: `|d^T A d| < 1e-14 |r|^2` for CG, `|r1.r2| < 1e-14 |r1| |r2|` or
+  `|d2.Ad1| < 1e-14 |d2| |Ad1|` for Bi-CG.
+- An iterate from a round-off or breakdown stop is kept when its true relative residual `|b - A x| / |b|` is
+  at most 1e-6. Otherwise the solve failed: `solve()` in `so.cc` retries the same system with SuperLU
+  (`solve_superlu_retry()`), then with the LAPACK band LU (`solve_band_retry()`) within a memory budget. A
+  rescued breakdown prints one line per solve, `Warning: iterative solver breakdown, system solved with the
+  direct SuperLU` or `... with the direct band LU`. When neither retry solves the system, the run stops with
+  `Error with Lapack direct solver.`, or with `Error: the direct band LU retry does not fit in memory.` when
+  the band matrix exceeds the budget.
+- `solver_bicg_stop <switch>` (integer, one value, no index, default `-yes`): with `-no` a breakdown or a
+  non-convergence does not stop the calculation and does not retry; the program keeps the current iterate,
+  prints a warning and continues. The precedence is `solver_bicg_stop`, then `control_solver_bicg_stop` at
+  index 0, then `control_solver_bicg_stop` at the index of the running step.
+- `solver_matrix_symmetric <switch>` (integer, default `-no`) is described in
+  [solver_matrix_symmetric](solver_matrix_symmetric.md). The measured symmetry decides between CG and Bi-CG in
+  either case; `-yes` on a measured non-symmetric system prints a warning and keeps the assembled matrix.
+- The following records are stored and never read, so they have no effect: `solver_bicg_restart`,
+  `solver_matrix_save`, `solver_pardiso_ordering`, `solver_pardiso_out_of_core`, `solver_pardiso_processors`,
+  `solver_pardiso_processors_maximum`, and `control_solver_bicg_restart`, `control_solver_matrix_save`,
+  `control_solver_pardiso_ordering`, `control_solver_pardiso_out_of_core`. The GNU iterative solver has no
+  restart mechanism and PARDISO is not compiled in.
+- The environment variable `TOCHNOG_OPTIONS_SOLVER=<name>`, for example `TOCHNOG_OPTIONS_SOLVER=matrix_superlu`
+  without the minus sign, is stored as `options_solver` when the input has no `options_solver` record
+  (`set_environment()` in `miscel.cc`).
+- `print_solver -yes` prints the iterations and the error of the iterative solver, and the operator line of
+  [solver_bicg_csr_operator](solver_bicg_csr_operator.md). `check_solver <eps>` makes the direct band LU warn
+  about diagonal terms below `<eps>` (see [check_solver](check_solver.md)).
 
 ## Differences with the Professional version
 
-- **PETSc** (BACKLOG B8, decided 2026-12-11). The legacy GNU solver type
-  `-matrix_iterative_petsc` (with `control_options_solver_petsc_ksptype`
-  / `_pctype`) is accepted by the input reader, but the distributed
-  build does not include PETSc: the run stops with `Error: set
-  PETSC_USE to 1 in tnpetsc.h`. The Professional has no PETSc solver at
-  all. Use `-matrix_iterative_bicg` or a direct solver instead.
-
-- `control_solver_bicg_stop` / `solver_bicg_stop` precedence. The GNU
-  reads, last one wins: `solver_bicg_stop`, then
-  `control_solver_bicg_stop 0 ...`, then `control_solver_bicg_stop` with
-  the control index of the running timestep. The Professional
-  (02-08-2026, measured) reads only the index-0 control record, for every
-  timestep, and ignores a record with the timestep's own non-zero index,
-  although the manual (6.376) documents a per-timestep index. The GNU
-  follows the manual here (project decision 2026-09-29): inputs with
-  only `control_solver_bicg_stop 0 ...` and/or `solver_bicg_stop` behave
-  as in the Professional; an input with a record at a non-zero timestep
-  index behaves differently. Example, a timestep with index 20:
-  `control_solver_bicg_stop 20 -no` continues in the GNU and stops in
-  the Professional; `control_solver_bicg_stop 0 -no` plus
-  `control_solver_bicg_stop 20 -yes` stops in the GNU and continues in
-  the Professional.
-- `solver_matrix_symmetric -yes` on a non-symmetric system (coupled
-  consolidation): the Professional symmetrizes the matrix, the GNU
-  solves the as-assembled one (K24, deliberate divergence, project
-  decision 2026-10-11; details in
-  [solver_matrix_symmetric](solver_matrix_symmetric.md)).
-
-- **Iterative solver stop** (C74, C77; DIVERGENCES C77, class A). The
-  Professional default solver is the direct PARDISO solver. Its iterative
-  `solver -matrix_iterative_bicg` stops on an absolute convergence floor:
-  `validation_1` with the inflow scaled by 1e-5 gives velx 8.9888e-7
-  against PARDISO 9.77518e-7. The GNU iterative solver stops on the
-  relative residual (owner decision 2026-10-15): 9.775171e-7, equal to
-  SuperLU. The Intel MKL PARDISO solver is not integrated in the GNU
-  (decision 2026-10-15, SEGUIMIENTO Descarte); `-matrix_pardiso` is
-  solved with SuperLU. Index:
+- The default solver of the GNU is the iterative Bi-CG/CG; the Professional default is the direct PARDISO
+  solver. A direct solver does not scale to large 3D models, so the GNU keeps the iterative default and
+  solves `-matrix_pardiso` with SuperLU. Id: `SOLVER-DEFAULT`, see
   [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **Bi-CG breakdown on a singular system** (BACKLOG C12, closed
-  2026-10-17, no divergence): re-measured on an unsupported elasti7 mesh,
-  the Professional 02-08-2026 finishes with rc 0 and a `.dbs` (no
-  message); the GNU prints `Warning: iterative solver breakdown, system
-  solved with the direct SuperLU` (C77 fallback) and also finishes with
-  rc 0. Neither code detects the singular model.
-- **Bi-CG with partly excavated elements** (BACKLOG C130, open,
-  performance only): with `element_delete_factor` between 0 and 1, a node
-  that only belongs to such elements has a zero stiffness row; the Bi-CG
-  breaks down and every iteration falls back to SuperLU (the results are
-  right). Professional `other/geometry_moving1`: 200 steps take 180 s in
-  the GNU, the Professional runs 2000 steps in 245 s (DIVERGENCES
-  `C130-BICG-ZERO-STIFFNESS`, class B).
+- The GNU iterative solver stops on a relative residual and on an explicit absolute floor only when the user
+  gives one; the iterative solver of the Professional stops on an absolute convergence floor. A failed
+  iterative solve is retried with a direct factorization in the GNU. Id: `C77`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- `solver_matrix_symmetric -yes` on a system that measures non-symmetric: the GNU keeps the assembled matrix
+  and runs Bi-CG, the Professional symmetrizes the matrix. Id: `K24`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- `control_solver_bicg_stop`: the GNU reads the record at the index of the running time step, the
+  Professional reads only index 0 for every step. Id: `C13`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- PETSc: the GNU input reader accepts the legacy PETSc solver type and its options records, and the solve
+  stops because the PETSc path is not built. The Professional has no PETSc path. Id: `SOLVER-PETSC`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The GNU solver types `-matrix_cholmod` and `-matrix_umfpack` (id `SOLVER-SUITESPARSE`) and `-matrix_amgcl`
+  (id `SOLVER-AMGCL`) are not accepted by the Professional; see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [matrix_pardiso](matrix_pardiso.md)
+- [matrix_cholmod_umfpack](matrix_cholmod_umfpack.md)
+- [matrix_amgcl](matrix_amgcl.md)
+- [solver_matrix_symmetric](solver_matrix_symmetric.md)
+- [solver_bicg_csr_operator](solver_bicg_csr_operator.md)
+- [solver_bicg_band_width](solver_bicg_band_width.md)
+- [linear_solver_interface](linear_solver_interface.md)
+- [solver_build_selection](solver_build_selection.md)
+
+## History
+
+- The `solver` record and the `solver_*` family were added as the global counterparts of the
+  `control_solver_*` records.
+- The route `-matrix_superlu` runs the direct sparse LU; two crashes of the first and of the second solve of
+  larger models were fixed (2026-09-04, F4 T9 2026-10-10).
+- Since 2026-10-10 (F4 T9) `-matrix_pardiso` is solved with SuperLU and falls back to the iterative Bi-CG;
+  before it ran the Bi-CG directly. The iterative solver works on an assembled CSR operator since that day.
+- Since 2026-10-15 (C77) the stop of the iterative solver is relative and a failed iterative solve is
+  retried with a direct factorization.
+- The `solver_pardiso_*`, `solver_bicg_restart` and `solver_matrix_save` records are accepted without
+  effect; they are kept so that inputs of the Professional run.

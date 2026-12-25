@@ -1,60 +1,87 @@
 # processors_maximum
 
+Sets the thread count to every CPU available to the process when no thread count is given.
+
+**Status:** complete
+
 ## Description
 
-`processors_maximum switch` (manual Professional 6.1005): with `-yes` the
-number of threads (the `processors` record) is set to every CPU the run
-may use. It is not used when `processors` (or `options_processors`, or
-the `TOCHNOG_OPTIONS_PROCESSORS` environment variable) is given.
+`processors_maximum` is a switch read in `top()` (`top.cc`). With `-yes` and no `processors` or
+`options_processors` record, the run uses every CPU the process may use. A thread count given by a record
+or by the `TOCHNOG_OPTIONS_PROCESSORS` environment variable always wins.
 
-## Usage
+The CPU count comes from `available_processors()` in `top.cc`: the affinity mask of the process
+(`sched_getaffinity`), so `taskset` and container CPU limits are honoured, with the number of online CPUs
+as a fallback. `top()` caps the count at `MTHREAD` (64, `tochnog.h`). With any `group_user_umat` record
+the run uses one thread. The resulting number is stored as `options_processors` and written to the
+`.dbs`.
 
-```
-processors_maximum switch
-```
-
-- `switch`: `-yes` or `-no`. Default `-yes` (every CPU), as the
-  Professional (since 2026-12-07; `-no` before). With `-no` and no
-  `processors` record the run uses one thread.
-
-The number of CPUs is the affinity mask of the process (so `taskset` and
-container CPU limits are honoured), capped at 64 threads. With
-`group_user_umat` the run always uses one thread. The threads used are
-written to the `.dbs` as `options_processors`.
-
-## Example
+## Syntax
 
 ```
 processors_maximum -yes
 ```
 
-Tests: `validation-suite/test-2026/processors_maximum1` (absent: every
-CPU), `processors_maximum2` (`-yes`: every CPU), `processors_maximum3`
-(`processors 2` wins over `-yes`).
+No index, one integer value, `-yes` or `-no`.
 
-## When to use it
+## Parameters
 
-The default (every CPU) suits most runs since F6 (2026-12-07): the
-threads are kept alive between parallel regions and the iterative solver
-of a small model runs on one thread, so a small model is no longer slower
-with threads (80 elements, 300 steps: 16.9 s on 1 thread, 12.5 s on 16;
-14 400-element plastic block: 38.7 s / 21.3 s). Use `processors 1` (in
-the data part) or `TOCHNOG_OPTIONS_PROCESSORS=1` for a run whose last
-digits must not depend on the machine, for example a model near
-collapse whose non-converged integration points amplify round-off.
+| Parameter | Meaning |
+|---|---|
+| `-yes` | Every CPU available to the process, capped at 64, when no thread count is given. Default. |
+| `-no` | One thread when no thread count is given. |
 
-## Results with several threads
+## Example
 
-A run with several threads gives the 1-thread results up to round-off
-(F6, 2026-12-07; see [multithread_correctness](multithread_correctness.md)).
-The element contributions are summed in another order, so the last digits
-change; a model that amplifies round-off (a singular system, a plastic
-collapse, automatic time stepping) can then drift further.
+```tochnog
+(
+One quad4 bar with the default thread count.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+materi_strain_elasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+post_point 0 0.5 0.5
+check_combination -no
+processors_maximum -yes
+end_data
+```
+
+The `.dbs` stores `options_processors` equal to the CPU count of the affinity mask, capped at 64.
+
+## Notes
+
+A run with several threads gives the one-thread results up to round-off; the element contributions are
+summed in another order, so the last digits can change. For a run whose last digits must not depend on
+the machine, give `processors 1` or set `TOCHNOG_OPTIONS_PROCESSORS=1`. See
+[multithread_correctness](multithread_correctness.md).
+
+The thread count is written to the `.dbs` as `options_processors`; the GNU has no `processors_used`
+record.
 
 ## Differences with the Professional version
 
-- Default `-yes`, as the Professional, since 2026-12-07 (F6; the GNU
-  default was `-no` from 2026-11-02 while the thread overhead was open,
-  BACKLOG C92).
-- The Professional writes the threads used as `processors_used`; the GNU
-  writes `options_processors`.
+No known differences.
+
+## See also
+
+[processors](processors.md), [processors_partition](processors_partition.md),
+[multithread_correctness](multithread_correctness.md)
