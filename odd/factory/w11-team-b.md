@@ -184,3 +184,102 @@ odd/factory/w11-team-b.md
   `element_print_group_data` that does not exist. The developer pages of these keywords still fail
   `check_pages.py --strict` (wave 12). No file outside the allowed surfaces changed; no factory gate was run.
   STATUS: done
+- coder 2026-12-25 21:40 commit df9038e5: Wave 11 team B, round 1 coder unit complete. All 74 keyword reference
+  pages of the allowed surfaces were rewritten to the canonical structure of `ProjectDocs/style/documentation-style.md`:
+  only the canonical `##` headings in their canonical order, English prose in the plain technical register, the
+  development history moved to `## History` or dropped, a description, a syntax, a parameter table and a complete
+  runnable example per page, and the known differences with the Professional version, each linked to its row of
+  `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` or stated in plain words when no row covers it.
+  Work commits (slices of about ten pages, one slice boundary per commit, as the unit prescribes):
+  `7fdc34a7` (9 pages: element_3d, element_beam_direction, element_group_apply,
+  element_interface_intpnt_direction, element_intpnt_dof, element_intpnt_records, element_normal,
+  element_print_group_data_values, group_interface), `f1dbb23a` (9 pages: group_interface_condif_conductivity,
+  group_interface_groundflow_capacity, group_interface_groundflow_permeability,
+  group_interface_groundflow_total_pressure_tension, group_interface_tangential_reference_point, hex18, hex20,
+  interface_gap_apply, interface_prism12), `f733a0c5` (6 pages: prism12, prism15, prism18, prism_face_loads,
+  quad8, truss_rope_apply), `a28fdd1d` (8 pages: element_beam_force_moment, element_contact_spring_direction,
+  element_dof, element_dof_initial, element_dof_initial_specific_number,
+  element_dof_initial_specific_value, element_geometry_present, element_geometry_selection), `ef162082`
+  (12 pages: bounda_alternate, bounda_baseline_correction, bounda_constant, bounda_dof, bounda_dof_cylindrical,
+  bounda_dof_radial, bounda_factor, bounda_factor_parabolic_x, bounda_found, bounda_geometry_method,
+  bounda_normal, bounda_sine), `4051c346` (12 pages: bounda_time_factor, bounda_time_increment, bounda_time_offset,
+  bounda_time_on_off, bounda_time_smc, bounda_time_units, bounda_time_until_data, bounda_time_until_force,
+  bounda_water, contact_apply, contact_heat_generation, contact_target_element_group), `804a6370` (11 pages:
+  contact_target_geometry, dof_limit, force_edge_diagram, force_edge_projected, force_edge_volume_aliases,
+  force_element_edge_multi_linear_factor_x, force_gravity_geometry, force_point, mpc_element_group,
+  mpc_element_group_options, mpc_geometry_options), `df9038e5` (7 pages: mpc_linear_quadratic, mpc_node_number,
+  node_force, slide_axisymmetric, slide_damping, slide_geometry, support_edge_normal). The log entry of the first
+  slice is in `e29b55d9`.
+  Evidence run by this coder on the whole surface, with the exact commands of the team file: `python3
+  scripts/docs/check_pages.py --strict` over the 74 pages reported "pages: 74 checked, 0 errors" (exit 0);
+  `python3 scripts/docs/run_examples.py` over the 74 pages reported "examples: 74 run, 0 failed" (exit 0);
+  `python3 scripts/docs/check_pro_overlap.py` over the 74 pages reported "pro-overlap: 74 checked, 0 with shared
+  prose" (exit 0). A structural check of my own over the 74 pages confirmed that each one has a title, a
+  `**Status:**` line, only canonical headings in the canonical order, the five mandatory sections
+  (`Description`, `Syntax`, `Parameters`, `Example`, `Differences with the Professional version`), one `tochnog`
+  example block, no Spanish text outside code and no private path. `git diff --name-only bcc86f43..HEAD` lists
+  only the 74 pages of the allowed surfaces and this team file; no `.cc`, `.h`, makefile, test input or
+  `scripts/build_safe.sh` changed. The quoted output lines of the pages were compared with the `.dbs` files that
+  the examples produce. No factory gate was run: the orchestrator runs it and writes the report path here.
+  Claims of the old pages that the code contradicts, and that the pages now state correctly:
+  `group_interface` has its gap default 0 (not `+1e20`) and is activated by the presence of the record, so
+  `group_interface 0 -no` still gives interface behaviour; `element_normal` has a third consumer
+  (`group_materi_stress_null_direction_automatic`) and a value given in the input is deleted by
+  `mesh_has_changed()`; `element_intpnt_dof` is not print-only and is the restart state of an element;
+  `element_intpnt_*` records are filled in `iteration_start()` and in `print_database()`, not at the start of the
+  time step; `element_dof` is read by `safety_slip_evaluate()` in `safety_slip.cc`; `element_dof_initial` maps its
+  values by the `dof_label` index and reuses the last value when fewer values than dofs are given;
+  `element_dof_initial_specific_value` accepts one value or at least `1+ndim` values, so a fourth value in 2D is
+  silently ignored; `element_contactspring_direction` is written by `contactspring()` in `conspr.cc` and is read
+  back as the stored orientation of the spring; `bounda_dof` accepts `-node_set` (the audit report of 2026-12-23
+  says it does not exist; only `-range 1:100` does not exist) and refuses `-element_group` and `-element_geometry`
+  silently; `bounda_dof_radial` and `bounda_dof_cylindrical` are inert when the first three values are zero;
+  `bounda_found` has no consumer at all; `bounda_water` computes the pressure head
+  `factor*rho*g*(wl-y) + rho*g*y` and never reads the `bounda_time` load; `bounda_time_on_off` and
+  `bounda_time_offset` leave the dof free, not prescribed to zero; `contact_apply` has no index;
+  `force_element_edge_multi_linear_factor_x` gives 0 left of the first x but the last factor to the right of the
+  last x; `dof_limit` holds exactly `2*ini.npuknwn` values; `slide_friction` is read at the node number;
+  `slide_axisymmetric` is read at index 0 only; `support_edge_normal` needs `materi_displacement` and its whole
+  family, plasticity included, is implemented in `area.cc`; `node_force` is an input record, not an output one;
+  `mpc_node_number` ties of free dofs are condensed onto the masters, and `mpc_apply` does switch the machinery
+  off; `control_mesh_refine_locally` refuses a mesh with element types other than `-tria3 -tria6 -tet4 -tet10
+  -bar2 -bar3`; the conversion of a `-quad8` runs at every step start, not only before the first step.
+  Problems outside my surfaces, for the orchestrator (none fixed, the wave writes documentation only):
+  (1) CODE DEFECT, `interface.cc` `interface_element()`: the updated-geometry branch of the 3D frame uses
+  `&coord[1*ini.ndim]` and `&coord[2*ini.ndim]` for every element except `-prism12`, so a `-hex18` interface gets
+  a zero normal and carries no stress under the default `group_interface_materi_memory -updated_linear`; the
+  `-total_linear` branch already uses `ic1`/`ic2`. (2) CODE GAP, `point_el.cc`: no branch for `-hex18`, so
+  `post_point` over a `-hex18` stops on an assertion. (3) CODE OBSERVATION, `polynom.cc`: the `-PRISM15` and
+  `-PRISM18` branches have no `ndim != 3` check, so a 2D `-prism15` input runs instead of giving an input error.
+  (4) `ProjectDocs/manual-user/README.md`: it lists `control_element_group` and `control_element_group_apply` as
+  aliases of `element_group_apply`, `control_truss_rope_apply` as an alias of `truss_rope_apply`,
+  `element_dof_initial_specific_value` as an alias of `element_dof_initial_specific_number` and
+  `element_dof` as "output only"; it describes `element_intpnt_records` with only four of its seven records,
+  `bounda_found` as a diagnostic that reports whether a record was applied, `bounda_dof` as an alias of
+  `bounda_unknown`, `bounda_time_offset` as an offset of `bounda_time_increment`, `contact_apply` as the group of
+  the contact records, `interface_prism12` as "mechanical only", `group_interface_groundflow_capacity` as "lumped
+  storage" and the `-quad8` as a quadratic solid; it has no entry for `bounda_time_smc_offset` and
+  `bounda_time_smc_units`. (5) `ProjectDocs/manual-user/control_element_group.md` and
+  `control_element_group_apply.md` use the text "See [element_group_apply](element_group_apply.md)." instead of
+  the alias form "Alias of [...]."; `print_group_data.md` uses non-canonical headings and names a record
+  `element_print_group_data` that does not exist; `control_mesh_split.md` states that the GNU has no `-prism18`
+  element, which is false; `mpc_node_number.md` (outside my surfaces at the time of writing) said that the
+  generators `mpc_geometry` and `mpc_element_group` were pending, which is false. (6) The developer pages of these
+  keywords still fail `check_pages.py --strict` (Spanish headings, `file:line` references, the deleted
+  `tochnog-mod.h`, `database.cc` instead of `db_records.cc`); among them
+  `manual-developer/bounda_water.md`, `bounda_time_on_off.md`, `contact_apply.md`, `prism12.md`,
+  `prism_face_loads.md`, `quad8.md`, `mpc_linear_quadratic.md`, `support_edge_normal.md` and
+  `hex18.md` contradict the code in the ways the user pages now correct; this is wave 12 work.
+  (7) `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` has no row for `bounda_water`, `bounda_time_offset`,
+  `bounda_time_units`, `bounda_time_until_data`, `contact_apply`, the `-topres` token, the `-element_group` and
+  `-element_geometry` selectors of `bounda_dof`, the `slide_friction` index, the `slide_penalty` and
+  `node_slide_displacement` records, the zero normal of a `-hex18` interface and the coincident side 2 of a
+  converted `-hex18`; those pages say so in plain words. The row `EGP-PLUS-DISP` lists its user page without the
+  `manual-user/` prefix and without a link. (8) `ProjectDocs/report/documentation-audit-2026-12-23.md` section 2.2
+  states that `bounda_dof` offers `-node_set`, "which does not exist"; it exists in `bounda.cc`.
+  Route: the seven remaining slices were delegated to `gentle-ai-worker` writers with disjoint allowed edit
+  surfaces (the Context backstop fired and the Writer rule holds: the slices are independent), and the coder
+  reviewed every diff, re-ran the three gate commands per slice and per whole surface, and wrote the pages of
+  the first slice and the corrections of the last slice inline. Delivery strategy: `feature-branch-chain`, the
+  chain of the eight work-unit commits named above; push, pull request and merge remain the owner decisions.
+  STATUS: done
