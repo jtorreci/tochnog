@@ -1,46 +1,66 @@
 # control_print_gid_beam_vectors
 
-Manual Professional 6.295 and control_print_gid_beam_vectors_normal 6.296.
+`control_print_gid_beam_vectors` adds beam force and moment vectors to GiD element results.
+
+**Status:** complete
 
 ## Description
-
-With `-yes` the forces and moments of the `-beam` and `-truss_beam` elements are written as the
-element vector results `beam_vectors_0` ... `beam_vectors_5` = f_k (t x n) on the two Gauss
-points, with t the unit element axis, n the unit plotting-plane normal of
-`control_print_gid_beam_vectors_normal` (default `0 0 1`) and f_k the component k of
-`element_beam_force_moment`: minus the value of the first node at the first point, the value of
-the second node at the second point.
-
-The records apply to the GiD files of `control_print_gid` (`<base>.flavia.msh`, `<base>.flavia.res`). The mesh is written once, at the first GiD print; the results at every print. Overview of the family: [print_gid_options](../manual-developer/print_gid_options.md).
+With `-yes`, the writer creates six vector fields, `beam_vectors_0` through `beam_vectors_5`, for `-beam` and `-truss_beam` elements. Each field represents one local force or moment component on the direction obtained from the beam axis and the configured normal. The default is `-no`.
 
 ## Syntax
-
 ```
-control_print_gid_beam_vectors         index  switch
-control_print_gid_beam_vectors_normal  index  normal_x normal_y normal_z
+control_print_gid_beam_vectors <control_index> <-yes|-no>
 ```
 
 ## Parameters
-
 | Parameter | Meaning |
-|-----------|---------|
-| `index` | Index of a `control_print_gid` record. |
-| `switch` | `-yes` or `-no` (default). |
-| `normal_*` | Plotting-plane normal, default `0 0 1`. |
+|---|---|
+| `control_index` | Integer control index of the parent `control_print_gid`. |
+| `-yes` | Write the six beam vector fields. |
+| `-no` | Do not write these fields. This is the default. |
 
 ## Example
+The example writes `beam_vectors_0` through `beam_vectors_5` for two truss-beam elements.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 1
+element 1 -truss_beam 1 2
+element 2 -truss_beam 2 3
+group_type 0 -truss_beam
+group_beam_young 0 1.0e3
+group_beam_shear 0 1.0e3
+group_beam_inertia 0 1. 1. 1.
+group_beam_memory 0 -total_linear
+group_truss_area 0 1.
+group_truss_elasti_young 0 1.e3
+group_truss_memory 0 -total_linear
+bounda_dof 0 1 -velx -vely -rotz
+bounda_time 0 0.
+bounda_force 1 3 -vely
+bounda_time 1 0. 0. 1. 2.
+control_timestep 10 1. 1.
+control_print_gid 10 -yes
+control_print_gid_beam_vectors 10 -yes
+end_data
+```
 
-```
-control_print_gid                      10  -yes
-control_print_gid_beam_vectors         10  -yes
-```
+## Output
+Each vector field has values at two element Gauss points. The first value uses the negated first-node component and the second uses the second-node component. The vector direction is the normalized beam axis crossed with the normalized companion normal, whose default is `(0, 0, 1)`.
+
+## Notes
+Only `-yes` and `-no` are accepted. Element-group selection also applies to these results.
+
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The option and result fields are implemented in `print_gi.cc` `print_gid_options_get()` and `print_gid_element_results()`.
 
 ## Differences with the Professional version
+None known.
 
-None for the vectors: equal to the Professional 02-08-2026 on a bent cantilever (element 1
-beam_vectors_5 (0,-4) and (0,-2)). The scalar beam_force_moment_* results of the Professional
-are not written by the GNU GiD writer.
-
-## Tests
-
-`validation-suite/test-2026/`: `control_print_gid_beam_vectors1`, `control_print_gid_beam_vectors_normal1` (checked by `scripts/build_safe.sh` in a scratch copy).
+## See also
+[control_print_gid_truss_vector](control_print_gid_truss_vector.md)

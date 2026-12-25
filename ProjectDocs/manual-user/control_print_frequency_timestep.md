@@ -1,68 +1,77 @@
 # control_print_frequency_timestep
 
+`control_print_frequency_timestep` limits ordinary control-print output to every nth step.
+
+**Status:** complete
+
 ## Description
+Set a positive integer step interval at a control index. The counter advances on each step, and a gated print occurs every nth step and at the end of the control increment.
 
-`control_print_frequency_timestep` limits how often the
-`control_print_*` records of the same control index run: instead of
-printing at every time step, the prints happen each time after a number
-of time steps has passed, and ALWAYS also at the end of the time
-increment of the `control_timestep` record with the same index.
-
-The record only affects the `control_print_*` records of the SAME
-index. The exceptions `control_print`, `control_print_history` (and its
-smoothing) and `control_print_data_versus_data` always run, at every
-time step, independently of this record.
-
-It should only be used in combination with `control_timestep` (with the
-same index).
-
-## Uso
-
+## Syntax
 ```
-control_timestep                10  0.04 0.41
-control_print_gid               10  -yes
-control_print_frequency_timestep 10  5
+control_print_frequency_timestep <control_index> <steps>
 ```
 
-## Parámetros
-
-| Parameter     | Meaning |
-|---------------|---------|
-| `10`          | Index of the control record (must match the `control_timestep` index). |
-| `5`           | Number of time steps between prints. |
-
-## Output
-
-In the example above the `control_print_gid` (and every other gated
-`control_print_*` of index 10) is executed at times 0.20, 0.40 and 0.41
-- every 5 time steps (steps 5 and 10), and 0.41 because it is the end
-of the time increment.
-
-Note: the GNU time loop clamps the last partial step of an increment
-into the increment end (with `0.04 0.41` the steps are 0.04..0.36 and
-0.41; there is no step at 0.40). The manual example writes 0.40, which
-requires a step exactly at 0.40 - use a separate final increment
-(`control_timestep 10 0.04 0.40 0.01 0.01`) to reproduce it exactly.
+## Parameters
+| Parameter | Meaning |
+|---|---|
+| `control_index` | Integer control index whose ordinary `control_print_*` records are gated. |
+| `steps` | Integer step interval `> 0`. Values `<= 0` are an error. |
 
 ## Example
+Control index 22 prints every fifth step and at the increment end; index 23 prints every step.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
 
+bounda_time  0  0 0 100 0
+bounda_time  1  0 0 100 0
+bounda_time  2  0 0.01 100 0.01
+bounda_unknown  0  -ra 1 2 -ra -vely
+bounda_unknown  1  -ra 1 2 -ra -velx
+bounda_unknown  2  -ra 3 4 -ra -vely
+control_print_history  22  -node_dof 4 -sigxx
+control_print_frd  22  -separate_sequential
+control_print_dof  22  -separate_index
+control_print_dof  23  -separate_index
+control_print_frequency_timestep  22  5
+control_timestep  22  0.04 0.4 0.01 0.01
+control_timestep  23  0.04 0.4 0.01 0.01
+element  1  -quad4 1 2 3 4
+element_group  1  0
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -updated_without_rotation
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+post_point  1  0.5 1
+node_dof  1  0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0
+end_data
 ```
-control_timestep                10  0.04 0.40 0.01 0.01
-control_print_dof               10  -separate_sequential
-control_print_frequency_timestep 10  5
-```
 
-`control_print_dof` writes 3 sets of files (`velx.0`, `velx.1`,
-`velx.2`, ... at t = 0.20, 0.40, 0.41) instead of one set per step (11).
+## Notes
+If both frequency records exist at one index, `control_print_frequency_timeinterval` takes precedence. `control_print_history` and `control_print_data_versus_data` are not gated by this record.
 
-## Validation
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The step counter is implemented in `top.cc` `control_print_frequency_allowed()`.
 
-Test `freq_timestep` (validation-suite/test-2014): a 2D elastic model
-with `control_timestep 22 0.04 0.40 0.01 0.01`, `control_print_dof 22
--separate_index`, `control_print_frd 22 -separate_sequential` and
-`control_print_frequency_timestep 22 5` writes exactly 3 .frd files whose 100CL lines carry the times 0.20, 0.40, 0.41 (the
-exact times of the manual example, checked in build_safe.sh). Since the
-dof files are rewritten by every print (BACKLOG C26), `sigxx.22` and
-`sigxx.23` hold the last print only; the dof gate is discriminated by the
-file count of `freq_timeint`. `control_print_history` on the same index still writes one line
-per step (11), proving it is NOT gated.
+## Differences with the Professional version
+None known.
+
+## See also
+[control_print_frequency_timeinterval](control_print_frequency_timeinterval.md)

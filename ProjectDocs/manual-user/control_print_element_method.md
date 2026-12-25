@@ -1,57 +1,69 @@
 # control_print_element_method
 
+`control_print_element_method` chooses middle-point or nodal output for supported element values.
+
+**Status:** complete
+
 ## Description
+`-middle` writes one line per element with mean nodal coordinates. `-node` writes values at element nodes. The parent `control_print_element` supports `-element_truss_force` and `-element_beam_moment`. The default method is `-middle`.
 
-`control_print_element_method` selects how `control_print_element`
-prints the element data:
-
-- `-middle` (default): only the average value of the element data with
-  the coordinate of the middle of the element is printed, one line per
-  element.
-- `-node`: the nodal values with the nodal coordinates are printed for
-  each element (one line per node of the element).
-
-It works in combination with the `control_print_element` record (same
-index). If the record is not specified, `-middle` is used.
-
-## Uso
-
+## Syntax
 ```
-control_print_element         20 -element_truss_force
-control_print_element_method  20 -middle
+control_print_element_method <control_index> <-middle|-node>
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `20`      | Index of the control record. Must match the `control_print_element` index. |
-| method    | `-middle` (default): average value + middle coordinate per element. `-node`: nodal values + nodal coordinates per element. |
-
-## Output
-
-The files written by `control_print_element` (e.g.
-`element_truss_force_0.<index>`, `element_beam_force_moment_0.<index>`
-for the shear force and `element_beam_force_moment_1.<index>` for the
-moment). With `-middle` each element contributes one line; with `-node`
-each element contributes one line per node.
+|---|---|
+| `control_index` | Integer control index of the parent `control_print_element`. |
+| `-middle` | Write one line per element at its mean nodal coordinates. This is the default. |
+| `-node` | For truss force, write one line per node. For beam moment, write the first half of the values at node 1 and the second half at node 2. |
 
 ## Example
+The example prints truss force by element middle at index 20 and by node at index 21.
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_velocity_integrated
+materi_stress
+end_initia
 
+bounda_time  0  0 0 100 0
+bounda_unknown  0  1 -velx
+control_print_element  20  -element_truss_force
+control_print_element  21  -element_truss_force
+control_print_element_method  20  -middle
+control_print_element_method  21  -node
+control_timestep  20  0.1 0.1
+control_timestep  21  0.1 0.1
+element  1  -truss 1 2
+element  2  -truss 2 3
+element_truss_force  1  0.123
+element_truss_force  2  0.246
+group_truss_area  0  1
+group_truss_memory  0  -updated_without_rotation
+group_truss_young  0  1
+group_type  0  -truss
+node  1  0
+node  2  1
+node  3  2
+options_mesh   -follow_material
+options_processors   1
+options_stabilization   -static
+node_dof  1  0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0
+end_data
 ```
-control_print_element         20 -element_truss_force
-control_print_element_method  20 -middle
-control_timestep              20  1.e-1 1.e-1
-```
 
-Produces `element_truss_force_0.20` with the middle coordinate and the
-truss force of every element.
+## Output
+Each line contains coordinates followed by the selected element value. The output file suffix is the control index.
 
-## Validation
+## Notes
+Any method other than `-middle` or `-node` is an error.
 
-Test `elmethod` (validation-suite/test-2014): two truss elements with
-known initial forces. With `-middle` the file has exactly 2 lines and
-the middle coordinate equals the average of the element nodal
-coordinates (2*mid == x_node2 exactly); with `-node` it has 4 lines
-(one per node). The line-count and coordinate-relation A/B discriminates
-the method.
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The method is read in `print_el.cc` `print_element()`.
+
+## Differences with the Professional version
+None known.

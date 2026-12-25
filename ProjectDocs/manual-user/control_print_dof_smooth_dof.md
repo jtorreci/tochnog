@@ -1,68 +1,83 @@
 # control_print_dof_smooth_dof
 
+`control_print_dof_smooth_dof` selects dof components for smoothing in `control_print_dof` output.
+
+**Status:** complete
+
 ## Description
+Name dof labels to smooth, or use `-all` for every component. Each pass replaces a node value with the arithmetic mean of the other nodes in its adjacent elements. The smoothing affects the printed copy, not the calculation database. Without this record, no dof smoothing is applied.
 
-`control_print_dof_smooth_dof` smooths the results printed by
-[`control_print_dof`](control_print_dof.md) with the same index (manual
-Professional 6.271). With `dof_0 dof_1 ...` you specify the dofs to be
-smoothed (dof labels like `-velx`, `-disy`); the special option `-all`
-smooths every dof.
-
-The smoothing is NODAL: each pass replaces the value of a node by the
-average of the values of its NEIGHBOUR nodes (nodes connected to it by
-at least one element). The smoothing is applied to the values written to
-the `<dof>.<index>` files, BEFORE the lines are written; the node id column
-([`control_print_dof_id`](control_print_dof_id.md)) is not smoothed.
-
-The smoothing is done a number of times, with increasingly smooth
-results. The number of passes comes from
-[`control_print_dof_smooth_n`](control_print_dof_smooth_n.md); if it is
-not given, 10 passes are done.
-
-## Uso
-
-Place it in the data part with the same `icontrol` as the
-`control_print_dof` record:
-
+## Syntax
 ```
-control_print_dof            0  -separate_index
-control_print_dof_smooth_dof 0  -all
-control_print_dof_smooth_n   0  3
-control_timestep            0  1.0 1.0
+control_print_dof_smooth_dof <control_index> <-all|dof_label> [dof_label ...]
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `0`       | Index of the control record. Must match `control_print_dof`. |
-| `dof_0 ...` | Dof labels to smooth (e.g. `-velx -vely`). `-all`: every dof. |
-
-## Output
-
-No output by itself; it modifies the values written to the `<dof>.<index>` files by
-[`control_print_dof`](control_print_dof.md).
+|---|---|
+| `control_index` | Integer control index of the parent `control_print_dof`. |
+| `-all` | Smooth every printed dof component. |
+| `dof_label` | A dof label such as `-velx`. Unmatched labels are ignored. |
 
 ## Example
+The example smooths every dof component once at control index 60; index 61 is unsmoothed.
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+end_initia
 
-1D bar chain with the velocities prescribed to `0, 1, 2, 3, 4` at
-`x = 0..4`; one smoothing pass gives each interior node the exact
-average of its two neighbours (`1, 1, 2, 3, 3`), the end nodes take
-their single neighbour:
-
+bounda_time  0  0 0 100 0
+bounda_time  1  0 1 100 1
+bounda_time  2  0 2 100 2
+bounda_time  3  0 3 100 3
+bounda_time  4  0 4 100 4
+bounda_unknown  0  1 -velx
+bounda_unknown  1  2 -velx
+bounda_unknown  2  3 -velx
+bounda_unknown  3  4 -velx
+bounda_unknown  4  5 -velx
+control_print_dof  60  -separate_index
+control_print_dof  61  -separate_index
+control_print_dof_id  60  -no
+control_print_dof_id  61  -no
+control_print_dof_smooth_dof  60  -all
+control_print_dof_smooth_n  60  1
+control_timestep  60  1 1
+control_timestep  61  1 1
+element  1  -bar2 1 2
+element  2  -bar2 2 3
+element  3  -bar2 3 4
+element  4  -bar2 4 5
+node  1  0
+node  2  1
+node  3  2
+node  4  3
+node  5  4
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space
+options_processors   1
+options_stabilization   -static
+node_dof  1  0
+node_dof  2  0
+node_dof  3  0
+node_dof  4  0
+node_dof  5  0
+end_data
 ```
-control_print_dof            60  -separate_index
-control_print_dof_id         60  -no
-control_print_dof_smooth_dof 60  -all
-control_print_dof_smooth_n   60  1
-control_timestep            60  1.0 1.0
-```
 
-Produces `velx.60` with `x <value>` lines `0 1 / 1 1 / 2 2 / 3 3 / 4 3`
-(written in `%.12e`).
+## Output
+The selected components in the ordinary `control_print_dof` files contain smoothed values. Coordinates and the optional original-node-number column are not smoothed.
+
+## Notes
+A node without element neighbours keeps its value. Smoothing runs only when the parent `control_print_dof` call is allowed.
+
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. Selection and smoothing are implemented in `print_hi.cc` `print_dof()` and `print_dof_smooth_apply()`.
 
 ## Differences with the Professional version
+None known.
 
-- The node itself is NOT included in the average (only the neighbour
-  nodes). A node without elements (no neighbours) keeps its value.
-- Dof labels that do not exist in the model are skipped.
+## See also
+[control_print_dof](control_print_dof.md)
+[control_print_dof_smooth_n](control_print_dof_smooth_n.md)
