@@ -153,3 +153,34 @@ odd/factory/w11-team-b.md
 - WB5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+- coder 2026-12-25 19:05 commit 7fdc34a7: Wave 11 team B, slice 1 of the keyword reference rewrite (9 pages:
+  `element_3d`, `element_beam_direction`, `element_group_apply`, `element_interface_intpnt_direction`,
+  `element_intpnt_dof`, `element_intpnt_records`, `element_normal`, `element_print_group_data_values`,
+  `group_interface`). Every page now has only the canonical headings of `ProjectDocs/style/documentation-style.md`,
+  in order, in English, with the development history moved to `## History` or dropped, a description and a syntax
+  checked against `db_records.cc` and the reading routines of this worktree, and one complete example that runs.
+  Evidence run by this coder on the nine pages: `python3 scripts/docs/check_pages.py --strict` reported
+  "pages: 9 checked, 0 errors"; `python3 scripts/docs/run_examples.py` reported "examples: 9 run, 0 failed";
+  `python3 scripts/docs/check_pro_overlap.py` reported "pro-overlap: 9 checked, 0 with shared prose". The quoted
+  output lines of the pages were checked against the `.dbs` files that the examples produce (element_normal,
+  element_intpnt_dof, element_intpnt_records, element_interface_intpnt_direction, element_print_group_data_values,
+  element_group_apply): every quoted value matches the database byte for byte.
+  Claims corrected against the code: `element_beam_direction` cites no divergence row for the record length
+  (the old row `BEAM-DIRECTION-LENGTH` was closed and removed from `DIVERGENCES-PROFESSIONAL.md`); the `-hex8`
+  node order and the default 2x2x2 Gauss rule come from the tensor branch of `pol()` in `polynom.cc`; the
+  `-prism6` node order and its 6-point default rule come from the prism branch of the same routine; the
+  `-tet10` node order comes from the Keast branch and from `tria6_shape()`; `group_interface` has its gap
+  default 0 (not `+1e20`) and is activated by the presence of the record, so `-no` still gives interface
+  behaviour; `element_normal` has a third consumer, `group_materi_stress_null_direction_automatic`, and a
+  value given in the input is deleted by `mesh_has_changed()`; `element_intpnt_dof` is not print-only and is the
+  restart state of an element; `element_intpnt_*` records are filled in `iteration_start()` and in
+  `print_database()`, not at the start of the time step.
+  Problems outside my surfaces, reported for the orchestrator: `ProjectDocs/manual-user/README.md` lists
+  `control_element_group` and `control_element_group_apply` as aliases of `element_group_apply` (they are
+  separate control records); the same README describes `element_intpnt_records` with only four of its seven
+  records; `ProjectDocs/manual-user/control_element_group.md` and `control_element_group_apply.md` use the
+  text "See [element_group_apply](element_group_apply.md)." instead of the alias form "Alias of [...].";
+  `ProjectDocs/manual-user/print_group_data.md` uses non-canonical headings and names a record
+  `element_print_group_data` that does not exist. The developer pages of these keywords still fail
+  `check_pages.py --strict` (wave 12). No file outside the allowed surfaces changed; no factory gate was run.
+  STATUS: done
