@@ -284,3 +284,30 @@ odd/factory/w11-team-b.md
   chain of the eight work-unit commits named above; push, pull request and merge remain the owner decisions.
   STATUS: done
 - 2026-12-25 20:05 (orchestrator): coder r1 reviewed (74 of 74 pages). Docs gate w11-team-b-q1: GATE FAIL only on two links to `element_group_apply.md` written in this team log (the pages themselves: strict 0 errors, 74 examples 0 failed, pro-overlap 0). Tester: write that record name in code font in this log, not as a link. Report ~/dev/tochnog-factory/reports/w11-team-b-q1.txt. Tester round 1 launched.
+- tester 2026-12-25 20:09 commit df44ebf8: Round 1 review of `bcc86f43..df44ebf8` covered all 74 pages against
+  `db_records.cc` and their reading/writing routines. Corrected 12 pages: added the missing source attribution to
+  eight `bounda_*` pages and to `point_el()` on `interface_prism12`; distinguished the absolute natural-coordinate
+  update tolerance from the element-size-scaled distance test on `force_point`; corrected the 2D axis description of
+  `bounda_dof_cylindrical`; documented the no-friction-law branch of `contactspring()`; completed the default
+  iteration cases in `top()` on `bounda_alternate`; and included `load_factor` in the baseline correction formula.
+  Replaced the two broken links in earlier Log entries with code-font record names as the orchestrator requested.
+  The proposed `element_geometry_selection` node-count correction was rejected after running its example: the
+  generated `.dbs` has 10 elements and 10 nodes because refinement adds five nodes and deletion removes one orphan.
+  Own checks on the corrected tree: `check_pages.py --strict` over the 74 user pages: 0 errors; the docs-gate link
+  invocation (non-strict) over those pages plus this team file: 75 checked, 0 errors; `run_examples.py`: 74 run,
+  0 failed; `check_pro_overlap.py`: 74 checked, 0 with shared prose. A separate run preserved every `.dbs` and
+  matched all 121 quoted output record lines after whitespace normalisation, including the `interface_gap_apply
+  -yes` variant and the 2D beam validation input (both rc=0). Source-reference scan: all 74 pages name a `.cc`
+  file; 218 file references and 176 function references resolve, 0 unresolved. Surface check from `bcc86f43`
+  through the working tree: 75 changed paths, 0 outside the allowed surfaces, no code or test input; `git diff
+  --check` passed. Native assess: passive, structural readback only. No factory gate was run.
+  Verdicts: WB1 PASS; WB2 PASS after the corrections above; WB3 PASS; WB4 PASS. WB5 FAIL on the latest available
+  gate report, `~/dev/tochnog-factory/reports/w11-team-b-q1.txt`, solely because of the two Log links; that defect
+  is fixed in `df44ebf8` and the surface and link checks now pass, but a new full docs gate is still required.
+  Outside my surfaces, for the orchestrator: `PRINT-DECISIONS` in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md` calls
+  the `force_point` location tolerance approximately 1e-7, while `EPS_SIZE` in `point_el.cc` is 1e-6;
+  `ProjectDocs/manual-developer/bounda_alternate.md` still describes an old inner-loop bug that the current
+  `skip_bounda` branch does not have, and `manual-developer/bounda_found.md` claims a live database consumer
+  although none exists (wave 12). Delivery remains the recorded `feature-branch-chain`; this tester correction is
+  the next slice boundary. Next step: orchestrator full gate on the corrected HEAD.
+  STATUS: done
