@@ -2,8 +2,7 @@
 
 ## Implementation
 
-- **Records** (`database.cc`, enums appended in `tochnog.h` /
-  `tochnog-mod.h`, F5 T2 V6):
+- **Records** (`database.cc`, enums appended in `tochnog.h`, F5 T2 V6):
   - `ELEMENT_DOF_INITIAL_SPECIFIC_NUMBER`: INTEGER, length 1,
     fixed_length 1, class ELEMENT. It holds a dof label.
   - `ELEMENT_DOF_INITIAL_SPECIFIC_VALUE`: DOUBLE_PRECISION, up to 1+MDIM

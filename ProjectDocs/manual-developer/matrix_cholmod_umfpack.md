@@ -18,7 +18,7 @@ GNU extension (2026-12-07): the SuiteSparse direct solvers CHOLMOD
   there, compiles with `-DTN_SUITESPARSE -I.../include/suitesparse` and
   links the seven `.a` inside the `--start-group`; otherwise the build is
   the previous one. The suite checks run only with SuiteSparse.
-- `tochnog.h` / `tochnog-mod.h`: `MATRIX_CHOLMOD`, `MATRIX_UMFPACK`,
+- `tochnog.h`: `MATRIX_CHOLMOD`, `MATRIX_UMFPACK`,
   appended before `LAST_DUMMY` (the `.dbs` stores record enum values, e.g.
   `force_element_edge_water ... -1472`: an insertion in the middle of the
   enum changes the output of unrelated models). `database.cc`: names.

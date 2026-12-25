@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `GROUP_MATERI_ELASTI_K0` in tochnog.h and tochnog-mod.h (in
+- **Enum**: `GROUP_MATERI_ELASTI_K0` in tochnog.h (in
   sync, alphabetical between `ELASTI_COMPRESSIBILITY` and `ELASTI_LADE`).
 - **Record** (database.cc): DOUBLE_PRECISION, length 1, data_class MATERI,
   data_required GROUP_TYPE: `K0`. `CONTROL_MATERI_ELASTI_K0` (INTEGER,

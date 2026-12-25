@@ -145,8 +145,7 @@ removed in C80.2 and is rejected by the input reader.
 - `database.cc` — keyword registration (type `INTEGER`, length 1,
   `data_class = GROUP_TYPE`, after `GROUP_INTEGRATION_POINTS`).
 - `check.cc` — requires `materi_stress` and `materi_velocity`.
-- Enums `GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION` in `tochnog.h` /
-  `tochnog-mod.h` (in sync).
+- Enums `GROUP_ELEMENT_SELECTIVE_REDUCED_INTEGRATION` in `tochnog.h`.
 
 ## Verification (family `qsri`, all A/B, see build_safe.sh)
 
@@ -366,8 +365,7 @@ dilatation and the volume factor 2πr; not implemented).
 
 - `miscel.cc` `sri_active()` now returns a MODE MASK: `SRI_SHEAR` (1)
   for `-yes`, `SRI_VOLUMETRIC` (2) for `-volumetric`, `SRI_LAMBDA` (4)
-  for `-lambda` (C80.2), 0 otherwise (macros next to the prototype in `tochnog.h` /
-  `tochnog-mod.h`). All boolean consumers (`pol()`, `delete.cc`,
+  for `-lambda` (C80.2), 0 otherwise (macros next to the prototype in `tochnog.h`). All boolean consumers (`pol()`, `delete.cc`,
   `general.cc`, the msf rule) are unchanged: every mode switches the
   full rule to Gauss and keeps the SRI recovery weights (Lagrange for
   the normal components, h for the shear). For a membrane group the
@@ -402,7 +400,7 @@ dilatation and the volume factor 2πr; not implemented).
   ξ, η) and for the parallelepiped hex8.
 - `database.cc`: the names `volumetric` and (C80.2) `lambda`. The enums
   `VOLUMETRIC` and `LAMBDA` are appended before `LAST_DUMMY` in both
-  headers (in sync); `LAMBDA` took the slot of the removed `BOTH`, so
+  headers; `LAMBDA` took the slot of the removed `BOTH`, so
   no enum value moved.
 
 ### Verification (measured 2026-10-16)
@@ -553,7 +551,7 @@ bending is the job of `-yes`.
 
 ### Files and functions
 
-- `tochnog.h` / `tochnog-mod.h`: the enum `BOTH` renamed `LAMBDA` IN
+- `tochnog.h`: the enum `BOTH` renamed `LAMBDA` IN
   PLACE (same position before `LAST_DUMMY`, so no enum value moved);
   `#define SRI_LAMBDA 4` next to `SRI_SHEAR` / `SRI_VOLUMETRIC`.
 - `database.cc`: `name[LAMBDA] = "lambda"` (the name `both` is gone).

@@ -30,7 +30,7 @@
 ## Enums nuevos
 
 - `CONTROL_PRINT_PARTIALNAME` (bloque CONTROL_PRINT, junto a
-  `CONTROL_PRINT_NUMBER_ITERATIONS`) en `tochnog.h` / `tochnog-mod.h`
+  `CONTROL_PRINT_NUMBER_ITERATIONS`) en `tochnog.h`
   (sync).
 
 ## Pendiente

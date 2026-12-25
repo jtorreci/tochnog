@@ -16,7 +16,7 @@
   zz) and sets `materi_ip_stress_current_valid` (not in the local-softvar or
   stress-recovery passes).
 - `polynom.cc` — definitions of the two thread-local globals (declared in
-  `tochnog.h` / `tochnog-mod.h`, kept in sync).
+  `tochnog.h`, kept in sync).
 - `elem.cc` — `elem()`: the slot is invalidated at the start of every
   integration point, and a `-groundflow` listed before `-materi` in
   `group_type` is moved after it, so the groundflow assembly of a point

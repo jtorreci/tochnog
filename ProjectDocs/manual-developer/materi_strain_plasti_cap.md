@@ -22,7 +22,7 @@
   entries, same as the other per-model strain dofs).
 - **check.cc**: `MATERI_STRAIN_PLASTI_CAP` self-check (requires the
   initia string, like `MATERI_STRAIN_PLASTI`).
-- **Enum**: `MATERI_STRAIN_PLASTI_CAP` in `tochnog.h`/`tochnog-mod.h`
+- **Enum**: `MATERI_STRAIN_PLASTI_CAP` in `tochnog.h`
   (before `MATERI_STRAIN_PLASTI_HARDSOIL`; both headers must stay in
   sync).
 

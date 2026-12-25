@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_PLASTI_HYPO_HISTORY` in tochnog.h and tochnog-mod.h
+- **Enum**: `MATERI_PLASTI_HYPO_HISTORY` in tochnog.h
   (in sync; next to `MATERI_PLASTI_CAP1_HISTORY` /
   `MATERI_PLASTI_DIPRISCO_HISTORY`).
 - **Globals** (initia.cc): flag `materi_plasti_hypo_history`; the dof

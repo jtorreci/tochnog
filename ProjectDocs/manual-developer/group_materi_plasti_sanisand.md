@@ -27,7 +27,7 @@
   reads the 19 parameters, maps `hisv[0..35]` to `statev[0..35]`, converts
   the 3x3 tensors to Voigt6, calls `sanisand_umat()`, maps back, and folds
   the stress increment with the same `array_add`/`array_subtract` pattern.
-- `tochnog.h` / `tochnog-mod.h` — enum `GROUP_MATERI_PLASTI_SANISAND`.
+- `tochnog.h` — enum `GROUP_MATERI_PLASTI_SANISAND`.
 - `database.cc` — `group_materi_plasti_sanisand`: DOUBLE, length 19.
 - `check.cc` — requires `materi_stress` and `materi_history_variables`.
 - `makefile` — `SANISAND_SRC=sanisand.c`, `SANISAND_OBJ=sanisand.o`.

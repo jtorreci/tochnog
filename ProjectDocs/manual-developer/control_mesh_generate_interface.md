@@ -23,7 +23,7 @@
 - **New enums**: `CONTROL_MESH_GENERATE_INTERFACE`,
   `CONTROL_MESH_GENERATE_INTERFACE_GEOMETRY`,
   `CONTROL_MESH_GENERATE_INTERFACE_METHOD`, `ELEMENT_GEOMETRY` in
-  `tochnog.h` / `tochnog-mod.h` (kept in sync).
+  `tochnog.h`.
 
 ## Shared nodes: Professional mode (C176, 2026-12-10)
 

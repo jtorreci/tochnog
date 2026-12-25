@@ -2,7 +2,7 @@
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h`: `DEPENDENCY_GEOMETRY`, `DEPENDENCY_METHOD`,
+- `tochnog.h`: `DEPENDENCY_GEOMETRY`, `DEPENDENCY_METHOD`,
   `DEPENDENCY_NUMBER`, `DEPENDENCY_TYPE` after `CONTROL_DEPENDENCY_APPLY`.
 - `database.cc`: INTEGER records, class DEPENDENCY, `data_required`
   `DEPENDENCY_ITEM` (geometry 2 values, the others 1).

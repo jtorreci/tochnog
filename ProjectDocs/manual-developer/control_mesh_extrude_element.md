@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum values `CONTROL_MESH_EXTRUDE_ELEMENT`
+- `tochnog.h` — enum values `CONTROL_MESH_EXTRUDE_ELEMENT`
   and `PRISM12` appended before `LAST_DUMMY`.
 - `database.cc` — `control_mesh_extrude_element`: INTEGER, length 1,
   CONTROL, `data_required` = `CONTROL_MESH_EXTRUDE`. The word `prism12`

@@ -13,7 +13,7 @@
   averaging radius.
 
 - **`nonlocal_name` record** (database.cc, `db_initialize()`): new enum
-  `NONLOCAL_NAME` (tochnog.h / tochnog-mod.h in sync, after
+  `NONLOCAL_NAME` (tochnog.h in sync, after
   `OPTIONS_NONLOCAL_SOFTVAR`); INTEGER, length 1, `no_index=1`. The
   value is a negative name (`-group_materi_plasti_...`), parsed by the
   standard INTEGER-with-name path of input.cc.

@@ -102,4 +102,4 @@ detects it. (This is the subject of one of our paper lines; see
 The paper-grade diagnosis (with all evidence: eigenvalue spectra, matrix
 dumps, iteration sweeps, code references) is in
 `ProjectDocs/DIAG-SOLVE-MIXTO.md` (English, 600+ lines). The comparison
-harness and tables are in `ProjectDocs/VALIDACION-PROFESIONAL.md`.
+harness and tables are in `ProjectDocs/archive/VALIDACION-PROFESIONAL.md`.

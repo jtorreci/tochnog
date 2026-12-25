@@ -48,11 +48,11 @@ Professional).
   nor written by `print_database`. The Professional manual has no record for
   the undamaged stress (checked: no `element_intpnt_*` or other record for
   it), so no user keyword was invented.
-- Layout: `MSTRESS_EFF_SLOTS` (7, `tochnog.h`/`tochnog-mod.h`) values per
+- Layout: `MSTRESS_EFF_SLOTS` (7, `tochnog.h`) values per
   integration point: a flag (1 = stored) and the 6 stresses in
   `stress_indx()` order. The stress is stored in the same frame as the
   stress dofs (after the `memory` rotation).
-- Enum appended at the end (`tochnog.h` and `tochnog-mod.h` in sync).
+- Enum appended at the end (`tochnog.h` in sync).
 - Pre-allocation (zeros, flag 0) in `top.cc`: in `top()` for the initial
   elements and in `step_start()` every step for elements created later
   (macro meshes, refinement), only when `materi_damage` and `materi_stress`

@@ -3,7 +3,7 @@
 ## Where
 
 - `database.cc`: `GROUP_MATERI_PLASTI_DIPRISCO_DENSITY` (DOUBLE, 22,
-  MATERI); enums in `tochnog.h` / `tochnog-mod.h` after
+  MATERI); enums in `tochnog.h` after
   `GROUP_MATERI_PLASTI_DIPRISCO_RT`; `check.cc` requires `materi_stress`,
   `materi_history_variables` or `materi_plasti_diprisco_history`, and
   `materi_strain_plasti`.

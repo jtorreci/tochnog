@@ -13,8 +13,7 @@
 - `database.cc:275-278` — keyword registration:
   `strcpy(name[CHECK_MEMORY],"check_memory")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_MEMORY] = 1`.
-- Enum `CHECK_MEMORY` in `tochnog.h:164` / `tochnog-mod.h:157`
-  (must stay in sync).
+- Enum `CHECK_MEMORY` in `tochnog.h:164`.
 
 ## Detalles de implementación
 

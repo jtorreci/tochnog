@@ -5,7 +5,7 @@
 `materi_strain_plasti_mohr_coul` (manual Professional 4.41) adds the plastic
 strain `eps_kl_plas` **specifically for the Mohr-Coulomb model** to the
 `node_dof` records. It uses the 6-component tensor layout of
-[`materi_strain_plasti`](materi_strain_plasti.md) with its own dof
+`materi_strain_plasti` with its own dof
 (labels `eppmoxx eppmoxy eppmoxz eppmoyy eppmoyz eppmozz`).
 
 The dof is filled only in element groups that use the Mohr-Coulomb model

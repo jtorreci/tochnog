@@ -16,7 +16,6 @@
   `type = INTEGER`, `data_length = MBOUNDA`, `fixed_length = 0`,
   `data_class = BOUNDA`.
 - `tochnog.h` — enum `BOUNDA_DOF` (line 142), before `BOUNDA_UNKNOWN` (line 154).
-- `tochnog-mod.h` — mirror enum `BOUNDA_DOF` (line 135), must stay in sync.
 
 ## Implementation details
 

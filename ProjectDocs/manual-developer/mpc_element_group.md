@@ -14,7 +14,7 @@
   (INTEGER, variable/fixed per family) and the internal bookkeeping
   record `mpc_element_group_mesh_fingerprint` (external=0, no_index=1,
   layout [mesh fingerprint, start_index, count]).
-- `tochnog.h` / `tochnog-mod.h`: enums in sync (same order).
+- `tochnog.h`: enums in sync (same order).
 
 ## Implementation details
 

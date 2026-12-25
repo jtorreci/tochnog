@@ -1,7 +1,6 @@
 # group_spring_memory — developer
 
-Enum GROUP_SPRING_MEMORY appended at the end of the item enum (tochnog.h /
-tochnog-mod.h) + registration in db_initialize (database.cc): INTEGER, 1
+Enum GROUP_SPRING_MEMORY appended at the end of the item enum (tochnog.h) + registration in db_initialize (database.cc): INTEGER, 1
 value, class SPRING, data_required GROUP_TYPE. Parse-only: spring.cc does not
 consume the memory model. Since C88 (F4 T6f, 2026-10-19) the spring
 elongation is the relative displacement projected on a fixed direction

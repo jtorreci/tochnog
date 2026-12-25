@@ -11,7 +11,7 @@
 - `database.cc` — keyword registration `BOUNDA_SINE` (lines 280-284):
   `type = DOUBLE_PRECISION`, `data_length = DATA_ITEM_SIZE`,
   `fixed_length = 0`, `data_class = BOUNDA`.
-- `tochnog.h` / `tochnog-mod.h` — enum `BOUNDA_SINE` (mirrored, same order).
+- `tochnog.h` — enum `BOUNDA_SINE` (mirrored, same order).
 
 ## Implementation details
 

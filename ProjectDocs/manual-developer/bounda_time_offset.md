@@ -6,7 +6,6 @@
   of the keyword (lines 155–156, `GET_IF_EXISTS`) and use in the interpolation
   (lines 216–218).
 - `tochnog.h` — enum `BOUNDA_TIME_OFFSET` (line 145).
-- `tochnog-mod.h` — mirror enum `BOUNDA_TIME_OFFSET` (line 138).
 - `database.cc` — keyword registration (lines 207–211).
 
 ## Implementation details

@@ -23,7 +23,7 @@
   `DOUBLE_PRECISION`, length 6.
 - `database.cc:3139` — the `materi_damage` unknown; `database.cc:4194` maps
   `-MATERI_DAMAGE` dof labels.
-- Enum mirrored in `tochnog.h` and `tochnog-mod.h`.
+- Enum mirrored in `tochnog.h`.
 
 ## Implementation details
 

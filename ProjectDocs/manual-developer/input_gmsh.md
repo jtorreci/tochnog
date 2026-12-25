@@ -10,8 +10,7 @@
   is `-YES`.
 - `database.cc:2890` — keyword registration:
   `strcpy(name[INPUT_GMSH],"input_gmsh")`.
-- Enum `INPUT_GMSH` in `tochnog.h` (`tochnog.h:634`) / `tochnog-mod.h` (must
-  stay in sync).
+- Enum `INPUT_GMSH` in `tochnog.h` (`tochnog.h:634`).
 
 ## Detalles de implementación
 

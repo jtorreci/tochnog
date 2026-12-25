@@ -11,7 +11,7 @@
 - `top.cc`, `iteration_start()`: calls it after `element_normal_set()`,
   i.e. serially before `element_loop()` and `parallel_contact()` (db
   allocation is not allowed in the parallel loops).
-- Prototype in `tochnog.h` / `tochnog-mod.h`.
+- Prototype in `tochnog.h`.
 - Consumer: `contact.cc` `parallel_contact()`: element targets are looped
   only when `db_max_index(NODE_BOUNDARY) >= 0`, and a target side is used
   when `number_of_side_boundary_nodes==ndim`.

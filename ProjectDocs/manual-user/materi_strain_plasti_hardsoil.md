@@ -5,7 +5,7 @@
 `materi_strain_plasti_hardsoil` (manual Professional 4.40) adds the
 plastic strain `eps_kl_plas` **specifically for the hardsoil model** to
 the `node_dof` records. It is the same 6-component tensor layout as
-[`materi_strain_plasti`](materi_strain_plasti.md) but with its own
+`materi_strain_plasti` but with its own
 dedicated dof (basenames `epphaxx epphaxy epphaxz epphayy epphayz
 epphazz`), so it can be printed/plotted independently of the plastic
 strain of other laws. The dof accumulates the plastic strain increment

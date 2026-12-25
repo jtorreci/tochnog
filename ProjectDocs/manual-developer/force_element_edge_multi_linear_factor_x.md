@@ -12,7 +12,7 @@
   FORCE, type DOUBLE_PRECISION, data_length DATA_ITEM_SIZE, fixed_length 0)
   registered in `database.cc`, with `data_required = FORCE_ELEMENT_EDGE`.
 - **New enum**: `FORCE_ELEMENT_EDGE_MULTI_LINEAR_FACTOR_X` in
-  `tochnog.h` / `tochnog-mod.h` (kept in sync), placed right after
+  `tochnog.h`, placed right after
   `FORCE_ELEMENT_EDGE_FACTOR`.
 - **Multilinear evaluation**: pairs `x_i factor_i`. For each segment
   `[x_i, x_{i+1}]` linear interpolation; the last point extends the last

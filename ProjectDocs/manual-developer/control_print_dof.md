@@ -13,8 +13,7 @@
   ```
 - **Keyword**: `control_print_dof` (data_class CONTROL, data_length 1,
   type INTEGER) registered in `database.cc`. `ival[0]` holds the switch.
-- **New enum**: `CONTROL_PRINT_DOF` in `tochnog.h` / `tochnog-mod.h`
-  (kept in sync).
+- **New enum**: `CONTROL_PRINT_DOF` in `tochnog.h`.
 - **Layout**: for each time step (each call appends), for each dof
   component (in `node_dof` order via `dof_scal_vec_mat`), for each node,
   write `x y z <value>`. Matrices (stress) use `stress_indx(kk,ll)` to map

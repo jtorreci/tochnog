@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — new enums
+- `tochnog.h` — new enums
   `AREA_ELEMENT_GROUP_ELEMENT/_INTERFACE/_NODE/_TIME`,
   `AREA_ELEMENT_GROUP_SEQUENCE_ELEMENT_GROUP` (Professional alias),
   `AREA_ELEMENT_GROUP_SEQUENCE_GEOMETRY_METHOD`,

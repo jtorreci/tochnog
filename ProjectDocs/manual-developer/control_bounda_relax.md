@@ -3,7 +3,7 @@
 ## Files and functions
 
 - `database.cc` — registrations: `control_bounda_relax` (INTEGER, 1 value, CONTROL) and `control_bounda_relax_geometry` (INTEGER, 2 values, CONTROL, `data_required = CONTROL_BOUNDA_RELAX`).
-- `tochnog.h` / `tochnog-mod.h` — enums `CONTROL_BOUNDA_RELAX`, `CONTROL_BOUNDA_RELAX_GEOMETRY` appended before `LAST_DUMMY` (both headers, same order).
+- `tochnog.h` — enums `CONTROL_BOUNDA_RELAX`, `CONTROL_BOUNDA_RELAX_GEOMETRY` appended before `LAST_DUMMY` (both headers, same order).
 
 ## Implementation details
 

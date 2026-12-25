@@ -3,8 +3,7 @@
 ## Files and functions
 
 - `database.cc` — `GROUP_TIME_FILL` (DOUBLE_PRECISION, 3, class
-  GROUP_TIME, requires GROUP_TYPE); enum after `GROUP_TIME` in `tochnog.h`
-  / `tochnog-mod.h`.
+  GROUP_TIME, requires GROUP_TYPE); enum after `GROUP_TIME` in `tochnog.h`.
 - `group.cc`:
   - `group_time_fill_factor(element_group)`: 1 without the record,
     otherwise the clamped linear factor at `time_current + dtime`.

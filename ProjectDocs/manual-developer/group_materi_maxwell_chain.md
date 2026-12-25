@@ -23,7 +23,7 @@
   - `GROUP_MATERI_MAXWELL_CHAIN_NONLINEAR`: `DOUBLE_PRECISION`,
     `data_length = materi_maxwell_stress`.
 - `check.cc:506-508` — both records require the unknown `materi_maxwell_stress`.
-- Enums mirrored in `tochnog.h` and `tochnog-mod.h`.
+- Enums mirrored in `tochnog.h`.
 
 ## Implementation details
 

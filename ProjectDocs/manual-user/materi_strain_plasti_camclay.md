@@ -5,7 +5,7 @@
 `materi_strain_plasti_camclay` (manual Professional 4.34) adds the plastic
 strain `eps_kl_plas` **specifically for the Cam clay model** to the
 `node_dof` records. It uses the 6-component tensor layout of
-[`materi_strain_plasti`](materi_strain_plasti.md) with its own dof
+`materi_strain_plasti` with its own dof
 (labels `eppccxx eppccxy eppccxz eppccyy eppccyz eppcczz`).
 
 The dof is filled only in element groups that use the Cam clay model

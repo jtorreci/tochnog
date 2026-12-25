@@ -6,7 +6,7 @@
   `mesh_convert_tria6_tria3()` (same `step_start()` lifecycle, own control
   index); shares `mesh_delete_unused_nodes()` with the tria6 conversion.
 - `database.cc` — `CONTROL_MESH_CONVERT_QUAD9_QUAD6` (INTEGER, CONTROL; enum
-  appended at the end in `tochnog.h` / `tochnog-mod.h`, F5 T4 U9a).
+  appended at the end in `tochnog.h`, F5 T4 U9a).
 - `polynom.cc`, `pol()` — continuum `-QUAD6`: npol 3 along xi, 2 along eta
   (`nnol_eta`), per-direction `npol_dir`; `element_intpnt_supported()`.
 - `miscel.cc` — `recovery_tensor_npol()`, `recovery_tensor_nodes_dir()`,

@@ -2,7 +2,7 @@
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h`: twelve `GEOMETRY_*` enums after
+- `tochnog.h`: twelve `GEOMETRY_*` enums after
   `DEPENDENCY_TYPE`; `database.cc`: records of class GEOMETRY (entities
   fixed `ndim+4` / `4*ndim` / `8*ndim`, cylinder part variable);
   `check.cc`: `check_ndim` (circle part 2D, the others 3D).

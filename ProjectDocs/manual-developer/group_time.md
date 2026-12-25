@@ -5,8 +5,7 @@
 - `group.cc` `group_time_alive(element_group, time_total)`: the single
   activity test of a `group_time` record: active when there is no record,
   when `time_total == 0 && birth == 0`, or when
-  `birth < time_total <= death`. Declared in `tochnog.h` /
-  `tochnog-mod.h`.
+  `birth < time_total <= death`. Declared in `tochnog.h`.
 - `elem.cc` `elem()`: returns early (no element contribution) when the
   group has a `group_time` record and `group_time_alive()` is false. Same
   test as before 2026-10-06, now through the helper.

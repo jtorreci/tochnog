@@ -36,7 +36,7 @@
 ## Enums nuevos
 
 - `CONTROL_PRINT_NUMBER_ITERATIONS` (bloque CONTROL_PRINT, tras
-  `CONTROL_PRINT_MATLAB`) en `tochnog.h` / `tochnog-mod.h` (sync).
+  `CONTROL_PRINT_MATLAB`) en `tochnog.h` (sync).
 
 ## Pendiente
 

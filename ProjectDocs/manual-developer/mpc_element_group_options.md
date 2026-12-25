@@ -36,7 +36,7 @@
   `control_mpc_element_group` (INTEGER, 1, CONTROL) and the internal
   `mpc_element_group_kept` (INTEGER, fixed length 2, `external = 0`:
   start index and count of the kept `mpc_node_number` records).
-- `tochnog.h` / `tochnog-mod.h` — enums after `MPC_ELEMENT_GROUP_GEOMETRY`
+- `tochnog.h` — enums after `MPC_ELEMENT_GROUP_GEOMETRY`
   and `CONTROL_MPC_APPLY`.
 - `scripts/build_safe.sh` — `mpc_check` (normalized `mpc_node_number` /
   `mpc_node_factor` records) and the fourteen tests.

@@ -14,7 +14,7 @@ site.
 
 ## Files
 
-- tochnog.h / tochnog-mod.h: 24 new enums (edge/water/volume variants +
+- tochnog.h: 24 new enums (edge/water/volume variants +
   13 CONTROL_MATERI_*), 1080 in sync.
 - database.cc: 24 registrations; db_number prefix translation.
 - area.cc: force_edge_companion helper (element/group/side/node/

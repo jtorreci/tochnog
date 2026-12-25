@@ -63,7 +63,7 @@
   (con guion, coincidiendo con el manual de Professional 2024; la única sigue
   siendo `groundflow_phreaticlevel` sin guion, convención del GNU).
 - `check.cc` — requiere `groundflow_pressure`; `_n` además `ndim==3`.
-- Enums `GROUNDFLOW_PHREATICLEVEL_MULTIPLE*` en `tochnog.h`/`tochnog-mod.h`
+- Enums `GROUNDFLOW_PHREATICLEVEL_MULTIPLE*` en `tochnog.h`
   (sincronizados) + prototipo de `groundflow_phreatic_level_multiple_active`
   en ambos headers (lo consume materi.cc).
 

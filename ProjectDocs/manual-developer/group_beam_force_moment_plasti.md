@@ -3,8 +3,7 @@
 ## Files and functions
 
 - `database.cc` — `GROUP_BEAM_FORCE_MOMENT_PLASTI` (DOUBLE_PRECISION, 12,
-  class BEAM); enum after `GROUP_BEAM_SHEAR` in `tochnog.h` /
-  `tochnog-mod.h`.
+  class BEAM); enum after `GROUP_BEAM_SHEAR` in `tochnog.h`.
 - `beam.cc`:
   - `beam_3d()`: a group with the record goes to `beam_local()` also in
     2D.

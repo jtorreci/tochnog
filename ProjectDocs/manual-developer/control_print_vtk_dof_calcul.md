@@ -5,8 +5,7 @@
 - Keyword `control_print_vtk_dof_calcul` (data_class CONTROL, type
   INTEGER, data_length DATA_ITEM_SIZE, fixed_length 0) registered in
   `database.cc` with `data_required = CONTROL_PRINT_VTK`.
-- New enum `CONTROL_PRINT_VTK_DOF_CALCUL` in `tochnog.h` /
-  `tochnog-mod.h` (kept in sync).
+- New enum `CONTROL_PRINT_VTK_DOF_CALCUL` in `tochnog.h`.
 - Read in `print_vtk()` (`print_vt.cc`) like `control_print_vtk_dof`
   (array + `nvtk_dof_calcul` count, `GET_IF_EXISTS`).
 - A per-field flag array `print_post_field[icalcul]` is computed once

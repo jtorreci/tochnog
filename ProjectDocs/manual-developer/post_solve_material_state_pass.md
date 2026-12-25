@@ -32,7 +32,7 @@ ip velx 1, eptxx 0, while the old GNU gave ip velx 0.5, eptxx -0.01.
   `options_nonlocal_softvar`. Otherwise the hoisted stress-only sync
   (`nodal_stress_post_solve_sync`) runs exactly as before.
 - `top.cc` global `long int material_state_post_pass` (declared in
-  `tochnog.h` and `tochnog-mod.h`). `elem.cc` `elem()` skips the sparse
+  `tochnog.h`). `elem.cc` `elem()` skips the sparse
   ELEMENT_MATRIX_VALUES / GROUP_MATRIX_VALUES store while it is set: no
   solve follows the pass. The stored matrices stay those of the last
   solve, which is also what a step-close `control_eigen` uses.
@@ -89,7 +89,7 @@ while the interface slides; class D since 2026-11-28). Slide and contact stay ga
 and `slide()` after its element loop, in the order of an equilibrium
 iteration (the iteration also runs `parallel_new_dof_before` between them;
 the pass does not, see below). `post_solve_state_pass_gated()` and its
-declarations in `tochnog.h` / `tochnog-mod.h` were deleted. The Pro
+declarations in `tochnog.h` were deleted. The Pro
 `slide4` gap of the first attempt needed, besides the slide/contact
 re-application, two slide-law fixes (`slide.cc`, commit `fix(slide)`
 of the same task): an absent `slide_plasti_tension` defaulted to

@@ -3,7 +3,7 @@
 ## Implementation
 
 - **Enums**: `TRUSS_ROPE_APPLY`, `CONTROL_TRUSS_ROPE_APPLY`
-  (`tochnog.h` / `tochnog-mod.h`), after `GROUP_TRUSS_ROPE`.
+  (`tochnog.h`), after `GROUP_TRUSS_ROPE`.
 - **Records** (`database.cc`): INTEGER, length 1, CONTROL;
   `truss_rope_apply` has `no_index 1`.
 - **Consumer**: `truss()` (`truss.cc`), the rope clamp

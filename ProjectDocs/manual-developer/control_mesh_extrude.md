@@ -17,7 +17,7 @@
   the first require `CONTROL_MESH_EXTRUDE`. The names of the contact
   spring records are the Professional spelling
   (`control_mesh_extrude_contact_spring_element_group(_new)`).
-- `tochnog.h` / `tochnog-mod.h` — the enums after `CONTROL_MESH_EXTRUDE_N`.
+- `tochnog.h` — the enums after `CONTROL_MESH_EXTRUDE_N`.
 
 ## Implementation details
 

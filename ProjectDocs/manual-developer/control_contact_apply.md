@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum `CONTROL_CONTACT_APPLY` (after
+- `tochnog.h` — enum `CONTROL_CONTACT_APPLY` (after
   `CONTROL_CHANGE_DATAITEM_APPLY`; headers in sync).
 - `database.cc` — registration: `INTEGER`, `data_length = 1`,
   `data_class = CONTACT` (indexed by the control_timestep index).

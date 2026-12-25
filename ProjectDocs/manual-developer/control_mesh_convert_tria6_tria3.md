@@ -6,7 +6,7 @@
   `step_start()` on every step, after `mesh_convert_hex20()`.
 - `database.cc` — `CONTROL_MESH_CONVERT_TRIA6_TRIA3` (INTEGER switch,
   CONTROL; F5 T4 U5b). Enum after `CONTROL_MESH_CONVERT_ELEMENT_GROUP` in
-  `tochnog.h` / `tochnog-mod.h`.
+  `tochnog.h`.
 
 ## Implementation details
 

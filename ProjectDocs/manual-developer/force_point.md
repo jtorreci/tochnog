@@ -12,7 +12,7 @@
   `strcpy(name[FORCE_POINT], "force_point")`, type `DOUBLE_PRECISION`,
   `data_length = ndim + MUKNWN`, `fixed_length = 0`,
   `data_class[FORCE_POINT] = FORCE_POINT`.
-- Enum `FORCE_POINT` in `tochnog.h` / `tochnog-mod.h`.
+- Enum `FORCE_POINT` in `tochnog.h`.
 
 ## Detalles de implementación
 

@@ -22,7 +22,7 @@
 - `database.cc:2346` — `GROUP_MATERI_EXPANSION_LINEAR` (`DOUBLE_PRECISION`,
   length 1). `database.cc:2352` — `GROUP_MATERI_EXPANSION_VOLUME`
   (`DOUBLE_PRECISION`, length 1).
-- Enums mirrored in `tochnog.h` and `tochnog-mod.h`.
+- Enums mirrored in `tochnog.h`.
 
 ## Implementation details
 

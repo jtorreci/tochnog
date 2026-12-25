@@ -5,7 +5,7 @@
 - `database.cc` — `SLIDE_DAMPING` (DOUBLE, 2, requires `SLIDE_GEOMETRY`),
   `SLIDE_USER` (INTEGER, 1), `CONTROL_SLIDE_DAMPING_APPLY` (INTEGER, 1,
   class CONTROL); enums after `CONTROL_SLIDE_STIFFNESS_APPLY` in
-  `tochnog.h` / `tochnog-mod.h`.
+  `tochnog.h`.
 - `slide.cc` — `slide()` routes a slide with `slide_stiffness` OR
   `slide_damping` to `slide_spring()`; the damping and the user hook live
   there.

@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `GROUP_PLASTI_APPLY` (`tochnog.h` / `tochnog-mod.h`), after
+- **Enum**: `GROUP_PLASTI_APPLY` (`tochnog.h`), after
   `PLASTI_APPLY`.
 - **Record** (`database.cc`): INTEGER, length 1, data_class MATERI,
   `data_required GROUP_TYPE`, indexed by the element group.

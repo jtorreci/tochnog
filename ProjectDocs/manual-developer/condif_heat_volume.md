@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enums `CONDIF_HEAT_VOLUME` and its 8
+- `tochnog.h` — enums `CONDIF_HEAT_VOLUME` and its 8
   companions; `condif()` signature EXTENDED with `coord_ip[]` (needed
   for the spatial factor at the integration point); declaration of
   `user_condif_heat_volume()`.

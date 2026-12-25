@@ -7,7 +7,7 @@
   `group_contactspring_direction_automatic_planes`; the Professional name
   `group_contact_spring_direction_automatic_planes` is translated in
   `db_number()`. Enum after `GROUP_CONTACTSPRING_DIRECTION_AUTOMATIC` in
-  `tochnog.h` / `tochnog-mod.h`.
+  `tochnog.h`.
 - `conspr.cc` — `contactspring()`:
   - automatic direction: after the centroid difference, components with a
     `-NO` switch are zeroed and the vector is normalized; a zero vector

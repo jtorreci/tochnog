@@ -8,7 +8,7 @@
 
 | What | Where |
 |---|---|
-| enums `MESH_GID_*`, `CONTROL_MESH_GID_BATCH`, prototype `mesh_gid_batch` | tochnog.h and tochnog-mod.h (keep in sync) |
+| enums `MESH_GID_*`, `CONTROL_MESH_GID_BATCH`, prototype `mesh_gid_batch` | tochnog.h (keep in sync) |
 | registration | database.cc, after `control_input` |
 | checks, writer, gid call | mesh_gid.cc (`mesh_gid_batch`, `mesh_gid_check`, `mesh_gid_write`) |
 | call | top.cc, control loop, just before `input_control_input( icontrol )` |

@@ -12,7 +12,6 @@
   `bounda_dof_radial`, `type = DOUBLE_PRECISION`, `data_length = 3`,
   `data_class = BOUNDA`, `data_required = BOUNDA_DOF`.
 - `tochnog.h` — enum `BOUNDA_DOF_RADIAL` (line 145).
-- `tochnog-mod.h` — mirror enum `BOUNDA_DOF_RADIAL` (line 138), must stay in sync.
 
 ## Implementation details
 

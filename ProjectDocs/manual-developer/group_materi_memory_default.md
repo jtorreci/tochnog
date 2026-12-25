@@ -7,7 +7,7 @@
   and its record at the current `ICONTROL` is `-YES` (checked first);
   otherwise `-TOTAL_LINEAR` when `materi_displacement` is initialised
   (manual Professional 6.797, F3 2026-10-07, C18) and `-UPDATED_LINEAR`
-  else. Declared in `tochnog.h` and `tochnog-mod.h`.
+  else. Declared in `tochnog.h`.
 - Every reader of `GROUP_MATERI_MEMORY` assigns the default right before
   its `db(GROUP_MATERI_MEMORY, ..., GET_IF_EXISTS)` (an explicit record
   overwrites it):

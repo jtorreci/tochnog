@@ -15,8 +15,7 @@
 - **general.cc**: inertia and convection entries for
   `-MATERI_STRAIN_PLASTI_DRUCKPRAG`.
 - **check.cc**: `MATERI_STRAIN_PLASTI_DRUCKPRAG` self-check.
-- **Enum**: `MATERI_STRAIN_PLASTI_DRUCKPRAG` in `tochnog.h` /
-  `tochnog-mod.h`.
+- **Enum**: `MATERI_STRAIN_PLASTI_DRUCKPRAG` in `tochnog.h`.
 
 ## Física
 

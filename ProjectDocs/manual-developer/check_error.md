@@ -13,7 +13,7 @@
 - `database.cc:270-273` — keyword registration:
   `strcpy(name[CHECK_ERROR],"check_error")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_ERROR] = 1`.
-- Enum `CHECK_ERROR` in `tochnog.h:162` / `tochnog-mod.h:155` (must stay in sync).
+- Enum `CHECK_ERROR` in `tochnog.h:162`.
 
 ## Implementation details
 

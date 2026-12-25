@@ -13,7 +13,7 @@
 - `database.cc:302-305` — keyword registration:
   `strcpy(name[CHECK_TARGET], "check_target")`, `type = INTEGER`,
   `data_length = 1`, `no_index[CHECK_TARGET] = 1`.
-- Enum `CHECK_TARGET` in `tochnog.h:170` / `tochnog-mod.h:163` (must stay in sync).
+- Enum `CHECK_TARGET` in `tochnog.h:170`.
 
 ## Detalles de implementación
 

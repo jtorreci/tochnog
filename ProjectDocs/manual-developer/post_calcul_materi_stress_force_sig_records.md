@@ -7,7 +7,7 @@ the 2D `-mom*_sig` and the 3D `-mom1*_sig`/`-mom2*_sig`) as VALUE names of
 
 ## Where
 
-- `tochnog.h` / `tochnog-mod.h` (in sync): the enums `NORX_SIG` ... `MOM2S_SIG`
+- `tochnog.h`: the enums `NORX_SIG` ... `MOM2S_SIG`
   (19 names), placed right after `POST_CALCUL_MATERI_STRESS_FORCE_AVERAGED_NODE`.
 - `database.cc` (`db_initialize`): the name registration ONLY (no record:
   type/class stay default — the names are never used as record keywords).

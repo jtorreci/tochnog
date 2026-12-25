@@ -2,7 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_FAILURE_APPLY` in `tochnog.h` / `tochnog-mod.h` (in
+- **Enum**: `MATERI_FAILURE_APPLY` in `tochnog.h` (in
   sync), right after `CONTROL_MATERI_FAILURE_APPLY`.
 - **Record** (`database.cc`): INTEGER, length 1, `no_index 1`, data_class
   CONTROL. `control_materi_failure_apply` stays indexed (manual 6.143).

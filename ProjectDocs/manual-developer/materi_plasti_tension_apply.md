@@ -2,8 +2,7 @@
 
 ## Implementation
 
-- **Enum**: `MATERI_PLASTI_TENSION_APPLY` in `tochnog.h` / `tochnog-mod.h`
-  (in sync), after `CONTROL_MATERI_PLASTI_VISCO_APPLY`.
+- **Enum**: `MATERI_PLASTI_TENSION_APPLY` in `tochnog.h`, after `CONTROL_MATERI_PLASTI_VISCO_APPLY`.
 - **Record** (`database.cc`, `db_initialize`): INTEGER, length 1,
   `no_index 1`, data_class CONTROL.
 - **Gate**: `materi_apply_gate_off( MATERI_PLASTI_TENSION_APPLY,

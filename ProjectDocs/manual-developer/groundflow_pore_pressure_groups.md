@@ -4,8 +4,7 @@
 
 - `groundfl.cc` — `group_type_has( element_group, type )` (1 when the
   `group_type` holds `type`) and `group_type_has_groundflow()`;
-  `groundflow_static_pressure_group()` reuses it. Prototypes in `tochnog.h`
-  / `tochnog-mod.h`.
+  `groundflow_static_pressure_group()` reuses it. Prototypes in `tochnog.h`.
 - `materi.cc` — `materi()`, forces on nodes: the pore pressure
   (`groundflow_phreatic_coord` total pressure, `groundflow_pressure_factor`,
   fill factor, `group_groundflow_total_pressure_tension`) is added to

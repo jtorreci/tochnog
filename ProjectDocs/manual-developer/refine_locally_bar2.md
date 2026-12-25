@@ -60,7 +60,7 @@ missing `else` is the defect.
 - sfnet corpus 197: `184 PASS / 13 RUNFAIL / 0 PARSE` ->
   `186 PASS / 11 RUNFAIL / 0 PARSE`; per-test diff = exactly
   `refine5 RUNFAIL -> PASS` (plus `incnav3`, a separate corpus-input
-  alignment, see `CORPUS-SOLVER-TIMEOUT.md`), 0 regressions.
+  alignment, see `ProjectDocs/archive/CORPUS-SOLVER-TIMEOUT.md`), 0 regressions.
 - Internal suite `scripts/build_safe.sh`: 16/16.
 
 ## Pending

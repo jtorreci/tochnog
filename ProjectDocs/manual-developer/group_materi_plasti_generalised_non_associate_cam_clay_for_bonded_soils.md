@@ -7,7 +7,7 @@ same name has the model.
 
 ## Where
 
-- Enums (`tochnog.h`, `tochnog-mod.h`): `GROUP_MATERI_PLASTI_GENCAM_BONDED`,
+- Enums (`tochnog.h`): `GROUP_MATERI_PLASTI_GENCAM_BONDED`,
   `MATERI_PLASTI_GENCAM_BONDED_HISTORY`, `MATERI_STRAIN_PLASTI_GENCAM_BONDED` (short enum names; the
   record names are 71 to 73 characters, within `MCHAR` 100). Flags
   `materi_plasti_gencam_bonded_history`, `materi_strain_plasti_gencam_bonded`, index

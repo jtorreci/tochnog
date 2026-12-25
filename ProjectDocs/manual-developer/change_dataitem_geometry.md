@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — data item enum
+- `tochnog.h` — data item enum
   `CHANGE_DATAITEM_GEOMETRY`.
 - `database.cc` — registration: `INTEGER`, `data_length = 2`
   (geometry_entity_name, geometry_entity_index),

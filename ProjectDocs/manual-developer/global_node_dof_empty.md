@@ -1,6 +1,6 @@
 # global_node_dof_empty (developer)
 
-- Enum `GLOBAL_NODE_DOF_EMPTY` (`tochnog.h` / `tochnog-mod.h`, before
+- Enum `GLOBAL_NODE_DOF_EMPTY` (`tochnog.h`, before
   `LAST_DUMMY`), registered in `database.cc` next to `OPTIONS_ELEMENT_DOF`:
   INTEGER, length 1, `no_index`.
 - `bounda.cc`:

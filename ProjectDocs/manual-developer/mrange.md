@@ -2,7 +2,7 @@
 
 - Names only (initialization keywords): enums
   `MRANGE_MAXIMUM_RANGE_LENGTH`, `MSTRING_MAXIMUM_NUMBER_OF_STRINGS`
-  (`tochnog.h` / `tochnog-mod.h` after `MATERI_WORK`; the short enum names
+  (`tochnog.h` after `MATERI_WORK`; the short enum names
   are taken by the `MRANGE` / `MSTRING` macros), names `mrange` /
   `mstring` in `database.cc` after `materi_work` (so `db_number()` and the
   keyword probe accept them).

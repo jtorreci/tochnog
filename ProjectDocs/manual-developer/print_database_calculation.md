@@ -4,7 +4,7 @@
 
 - Keywords registered in `database.cc`: `PRINT_DATABASE_CALCULATION`
   and `PRINT_GID_CALCULATION` (INTEGER, no_index, global switches).
-  Enums appended in `tochnog.h`/`tochnog-mod.h` (same enum, same
+  Enums appended in `tochnog.h` (same enum, same
   order).
 - Consumption in `exit_tn()` (`miscel.cc`): before the final
   `print_database(-1, VERSION_NORMAL, -YES)` and `print_gid(-YES)`

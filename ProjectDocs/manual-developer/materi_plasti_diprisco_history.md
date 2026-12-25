@@ -14,8 +14,7 @@
   `-dipriscohis0/4/8/9/10`); plain `materi_history_variables` keeps
   `hisv0 .. hisvN-1`. Using the alias sets the flag
   `materi_plasti_diprisco_history` (initia.cc).
-- **Enum**: `MATERI_PLASTI_DIPRISCO_HISTORY` in `tochnog.h` /
-  `tochnog-mod.h`; name registered in `database.cc`.
+- **Enum**: `MATERI_PLASTI_DIPRISCO_HISTORY` in `tochnog.h`; name registered in `database.cc`.
 - **check.cc**: the alias self-check requires `materi_stress` (the
   history dof is updated inside `set_stress`). The
   `GROUP_MATERI_PLASTI_DIPRISCO` / `_RT` group checks now accept

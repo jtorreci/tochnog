@@ -11,7 +11,7 @@
 - **Keywords** (data_class MATERI) registered in `database.cc`:
   - `group_materi_elasti_hardsoil` (DOUBLE, length 7, required
     GROUP_TYPE): `Eref_50 sigmaref_50 nu50 m Eref_ur sigmaref_ur nuur`.
-- **New enums** in `tochnog.h` / `tochnog-mod.h` (kept in sync, same
+- **New enums** in `tochnog.h` (kept in sync, same
   order):
   - `GROUP_MATERI_ELASTI_HARDSOIL` (after `GROUP_MATERI_ELASTI_K0`);
   - `GROUP_MATERI_PLASTI_HARDSOIL` (after `GROUP_MATERI_PLASTI_GURSON`);

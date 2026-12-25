@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum `CONTROL_DATA_ACTIVATE`.
+- `tochnog.h` — enum `CONTROL_DATA_ACTIVATE`.
 - `database.cc` — registration: `INTEGER`, `DATA_ITEM_SIZE`,
   `fixed_length = 0` (variable list of item names + switch).
 - `data.cc` — block in `data()`: reads the record, the switch is the

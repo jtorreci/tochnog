@@ -8,7 +8,7 @@
   `strcpy(name[CONTROL_PRINT_HISTORY_FACTOR], "control_print_history_factor")`,
   type `DOUBLE_PRECISION`, `data_length = DATA_ITEM_SIZE`,
   `fixed_length = 0`, class `CONTROL`, required for `CONTROL_PRINT_HISTORY`.
-- Enum `CONTROL_PRINT_HISTORY_FACTOR` in `tochnog.h` / `tochnog-mod.h`.
+- Enum `CONTROL_PRINT_HISTORY_FACTOR` in `tochnog.h`.
 
 ## Detalles de implementación
 

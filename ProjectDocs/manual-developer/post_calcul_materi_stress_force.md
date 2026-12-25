@@ -19,7 +19,7 @@
   class, version_all=1, registered in `database.cc`, allocated/deleted
   in `calculate()` like `NODE_DOF_CALCUL`) feeds the `-primary` filter
   (`msf_node_is_averaged()` in `print_materi_stress_force.cc`).
-  Enum additions in `tochnog.h`/`tochnog-mod.h` in sync (clean build
+  Enum additions in `tochnog.h` in sync (clean build
   required after enum changes).
 - **Lot 3 (commit fa7650b, 3D numerical integration)** in `calcul_force.cc`:
   `msf_calculate_node_3d()` (per-node scan, 16 items) →

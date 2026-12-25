@@ -13,7 +13,7 @@ CURRENT cross-section of the deforming specimen.
 
 The option is a new value of the material memory enum:
 
-1. `UPDATED_AREA` added to the enum of `tochnog.h` and `tochnog-mod.h`
+1. `UPDATED_AREA` added to the enum of `tochnog.h`
    (same position in both: between `UPDATED` and `UPDATED_LINEAR`).
 2. `name[UPDATED_AREA] = "updated_area"` registered in the name table of
    `database.cc` (next to `updated`/`updated_linear`), so the value

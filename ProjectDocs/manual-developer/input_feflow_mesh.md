@@ -11,7 +11,7 @@
   `input_feflow_mesh`, `input_feflow_mesh_hydraulic_head`.
 - Enums `INPUT_FEFLOW_FEM`, `INPUT_FEFLOW_MESH`,
   `INPUT_FEFLOW_MESH_HYDRAULIC_HEAD` in `tochnog.h`
-  (`tochnog.h:631-633`) / `tochnog-mod.h` (must stay in sync).
+  (`tochnog.h:631-633`).
 
 ## Detalles de implementación
 

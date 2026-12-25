@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h`: `NUMBER_STEPS`, `NUMBER_TIMESTEPS`,
+- `tochnog.h`: `NUMBER_STEPS`, `NUMBER_TIMESTEPS`,
   `NUMBER_TIMESTEPS_TOTAL` after `NUMBER_ITERATIONS`.
 - `database.cc`: the three records INTEGER, length 1, `no_index`,
   `external` (printed in the `.dbs`, read back by a restart);

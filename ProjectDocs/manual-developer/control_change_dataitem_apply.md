@@ -13,8 +13,7 @@
 - **Keyword**: `control_change_dataitem_apply` (data_class CONTROL, type
   INTEGER, data_length 1) registered in `database.cc`. `ival[0]` holds the
   switch.
-- **New enum**: `CONTROL_CHANGE_DATAITEM_APPLY` in `tochnog.h` /
-  `tochnog-mod.h` (kept in sync), placed between `CONTROL` and
+- **New enum**: `CONTROL_CHANGE_DATAITEM_APPLY` in `tochnog.h`, placed between `CONTROL` and
   `CONTROL_CRACK`.
 
 ## Diseño / decisiones

@@ -11,7 +11,7 @@
   (INTEGER variable), `_geometry` (INTEGER 2), `_method` (INTEGER 1),
   `_stiffness_factor` (DOUBLE 1), `_time_initial` (DOUBLE 1),
   `_time_strain_settlement` (INTEGER 1), and `control_mesh_activate_gravity_apply`
-  (INTEGER variable). Enums in `tochnog.h`/`tochnog-mod.h`.
+  (INTEGER variable). Enums in `tochnog.h`.
 - **Selección de elementos**: `_element` (range match), `_element_group`
   (group match), `_geometry` (all nodes inside). Without a selection record,
   all elements apply.

@@ -27,8 +27,7 @@
   `-MATERI_STRAIN_PLASTI` entries).
 - **check.cc**: `MATERI_STRAIN_PLASTI_HARDSOIL` self-check (like
   `MATERI_STRAIN_PLASTI`).
-- **Enum**: `MATERI_STRAIN_PLASTI_HARDSOIL` in `tochnog.h` /
-  `tochnog-mod.h` (after `MATERI_STRAIN_PLASTI`).
+- **Enum**: `MATERI_STRAIN_PLASTI_HARDSOIL` in `tochnog.h` (after `MATERI_STRAIN_PLASTI`).
 
 ## Física
 

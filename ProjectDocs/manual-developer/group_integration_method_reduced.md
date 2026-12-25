@@ -7,7 +7,7 @@ F4 T6f C80, 2026-10-16. User page:
 
 | file | function | role |
 |---|---|---|
-| `tochnog.h`, `tochnog-mod.h` | enum | `REDUCED`, `GROUP_INTEGRATION_METHOD_REDUCED_FACTOR` appended after `UPDATED_JAUMANN` (both headers in sync); `stress_recovery_reduced_iso`, `integration_reduced_factor()` declared |
+| `tochnog.h` | enum | `REDUCED`, `GROUP_INTEGRATION_METHOD_REDUCED_FACTOR` appended after `UPDATED_JAUMANN` (both headers in sync); `stress_recovery_reduced_iso`, `integration_reduced_factor()` declared |
 | `database.cc` | `db_initialize` | name `"reduced"`; record `group_integration_method_reduced_factor`: DOUBLE_PRECISION, length 1, `version_all` 1, required `GROUP_TYPE` (like `group_integration_method`) |
 | `polynom.cc` | `integration_reduced_factor()` | reads the factor, default 10 (manual 6.621), `db_error` for f <= 0 (or NaN) |
 | `polynom.cc` | `pol()` tensor branch | the rule table below; sets `stress_recovery_gauss`, `stress_recovery_reduced_iso`; on-axis Gauss switch |

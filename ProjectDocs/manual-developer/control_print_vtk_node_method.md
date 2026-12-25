@@ -5,8 +5,7 @@
 - Keyword `control_print_vtk_node_method` (data_class CONTROL, type
   INTEGER, data_length 1) registered in `database.cc` with
   `data_required = CONTROL_PRINT_VTK`.
-- New enum `CONTROL_PRINT_VTK_NODE_METHOD` in `tochnog.h` /
-  `tochnog-mod.h` (kept in sync).
+- New enum `CONTROL_PRINT_VTK_NODE_METHOD` in `tochnog.h`.
 - Read in `print_vtk()` (`print_vt.cc`) with `GET_IF_EXISTS`; default
   `-NODE_START_REFINED` when the record is absent. The `POINTS` loop
   selects the coordinates:

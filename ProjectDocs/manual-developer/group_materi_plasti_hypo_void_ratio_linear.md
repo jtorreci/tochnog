@@ -3,7 +3,7 @@
 ## Where
 
 - `database.cc`: `GROUP_MATERI_PLASTI_HYPO_VOID_RATIO_LINEAR` (INTEGER, 1,
-  MATERI); enums in `tochnog.h` / `tochnog-mod.h`. The former `db_number`
+  MATERI); enums in `tochnog.h`. The former `db_number`
   alias to `GROUP_MATERI_PLASTI_HYPO_PRESSUREDEPENDENTVOIDRATIO` is removed
   (BACKLOG C118).
 - `hypoplas.cc` `hypoplasticity()`: reads the record (default `-YES`) into

@@ -20,7 +20,7 @@
   Professional `.dbs` record) and `ELEMENT_MAP_NODE` (DOUBLE
   `2*MNOL*MDIM`, ELEMENT, GNU: `NODE` then `NODE_START_REFINED` of the
   quadratic nodes).
-- `tochnog.h` / `tochnog-mod.h` — the three enums after `TRANSLATE`, the
+- `tochnog.h` — the three enums after `TRANSLATE`, the
   prototype after `extrude()`.
 - `makefile`, `makefile - Windows-Mingw64` — `mesh_map` object.
 

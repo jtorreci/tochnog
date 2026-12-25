@@ -13,8 +13,8 @@ elements" (interface_quad8_hex20.dat).
 ## Implementación
 
 - **Keyword**: `hex20` registered in `database.cc` (name table only),
-  enum `HEX20` in `tochnog.h`/`tochnog-mod.h` between `HEX18` and
-  `HEX27` (kept in sync). No element routine handles `-hex20`: the
+  enum `HEX20` in `tochnog.h` between `HEX18` and
+  `HEX27`. No element routine handles `-hex20`: the
   element is converted before any assembly.
 - **Conversión**: `mesh_convert_hex20()` in `mesh.cc`, called from
   `step_start()` in `top.cc` on EVERY step start, right after

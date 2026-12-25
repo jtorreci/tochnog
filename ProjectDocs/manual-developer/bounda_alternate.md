@@ -17,7 +17,6 @@
   `bounda_alternate`, `type = INTEGER`, `data_length = DATA_ITEM_SIZE`,
   `fixed_length = 0`, `data_class = BOUNDA`.
 - `tochnog.h` — enum `BOUNDA_ALTERNATE` (line 138).
-- `tochnog-mod.h` — mirror enum `BOUNDA_ALTERNATE` (line 131), must stay in sync.
 
 ## Implementation details
 

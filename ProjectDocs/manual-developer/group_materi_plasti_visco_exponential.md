@@ -32,7 +32,7 @@
   - `GROUP_MATERI_PLASTI_VISCO_ALWAYS`: `INTEGER`, length 1.
   - `GROUP_MATERI_PLASTI_VISCO_EXPONENTIAL`: `DOUBLE_PRECISION`, length 2.
   - `GROUP_MATERI_PLASTI_VISCO_POWER`: `DOUBLE_PRECISION`, length 3.
-- Enums mirrored in `tochnog.h` and `tochnog-mod.h`.
+- Enums mirrored in `tochnog.h`.
 
 ## Implementation details
 

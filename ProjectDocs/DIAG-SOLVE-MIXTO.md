@@ -661,7 +661,7 @@ averaging, unrelated to the lock.
   `post_calcul -materi_stress -force` with statics targets.
 - **Repeatable baseline**: the full A/B harness (every model in both
   binaries, node_dof_calcul comparison, ratios) and the baseline tables
-  live in `ProjectDocs/VALIDACION-PROFESIONAL.md` +
+  live in `ProjectDocs/archive/VALIDACION-PROFESIONAL.md` +
   `scripts/compare_professional.sh` (2026-08-28).
 
 

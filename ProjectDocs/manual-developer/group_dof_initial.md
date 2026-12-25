@@ -6,8 +6,7 @@
   `GROUP_DOF_INITIAL_SPECIFIC_NUMBER` (INTEGER, 1),
   `GROUP_DOF_INITIAL_SPECIFIC_VALUE` (DOUBLE, `1+MDIM`); own data class
   (not ELEMENT, so element renumbering does not move them), require
-  `GROUP_TYPE`. Enums after `GROUP_AXISYMMETRIC` in `tochnog.h` /
-  `tochnog-mod.h`.
+  `GROUP_TYPE`. Enums after `GROUP_AXISYMMETRIC` in `tochnog.h`.
 - `general.cc` — `general()`: one selection of the initial-dof source for
   the element.
 - `top.cc` — step close: `ELEMENT_DOF_INITIAL_APPLIED` is also written for

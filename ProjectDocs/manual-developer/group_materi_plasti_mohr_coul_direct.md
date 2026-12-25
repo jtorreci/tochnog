@@ -30,8 +30,7 @@ The direct records have TWO modes selected by the presence of a plane normal:
    commits `d17461e` + `77f9282`) to the rule measured on the
    Professional 02-08-2026:
    - **Normals.** `materi()` (`materi.cc`) builds one normal PER LAW with
-     `direct_normal_get()` (end of `materi.cc`, prototype in `tochnog.h`
-     and `tochnog-mod.h`): explicit `_normal` record, else `ELEMENT_NORMAL`
+     `direct_normal_get()` (end of `materi.cc`, prototype in `tochnog.h`): explicit `_normal` record, else `ELEMENT_NORMAL`
      when that law's own `_normal_automatic` is `-yes`, else zero. Both go
      through `set_stress()` (`mc_normal`, `ten_normal`); when both are
      zero `set_stress()` calls `materi_direct_full_mc(..., 1)` (mode 1),

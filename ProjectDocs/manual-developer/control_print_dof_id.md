@@ -30,7 +30,7 @@
 ## Enums nuevos
 
 - `CONTROL_PRINT_DOF_ID` (bloque CONTROL_PRINT, tras
-  `CONTROL_PRINT_DOF`) en `tochnog.h` / `tochnog-mod.h` (sync).
+  `CONTROL_PRINT_DOF`) en `tochnog.h` (sync).
 
 ## Detalles
 

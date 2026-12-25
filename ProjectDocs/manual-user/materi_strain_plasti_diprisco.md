@@ -6,7 +6,7 @@
 plastic strain `eps_kl_plas` **specifically for the di Prisco model**
 (`group_materi_plasti_diprisco`) to the `node_dof` records. It is the
 same 6-component tensor layout as
-[`materi_strain_plasti`](materi_strain_plasti.md) but with its own
+`materi_strain_plasti` but with its own
 dedicated dof (basenames `eppdixx eppdixy eppdixz eppdiyy eppdiyz
 eppdizz`). The dof accumulates the plastic strain increment of the
 di Prisco law (the same integration as `materi_strain_plasti`).

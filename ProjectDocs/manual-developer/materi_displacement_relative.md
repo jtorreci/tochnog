@@ -7,7 +7,7 @@
   (VECTOR, `ndim`). Validates (input.cc): requires `materi_displacement`,
   `materi_velocity`, `materi_velocity_integrated`.
 - **Enum**: `MATERI_DISPLACEMENT_RELATIVE` (+ internal data item
-  `MATERI_DISPLACEMENT_RELATIVE_REF`) in `tochnog.h` / `tochnog-mod.h`.
+  `MATERI_DISPLACEMENT_RELATIVE_REF`) in `tochnog.h`.
   Labels `disrx/disry/disrz` in `database.cc` (dof_label block).
 - **Integración**: in `dof.cc`, alongside `dis_indx`:
   `node_dof_new[dis_rel] = node_dof[dis_rel] + node_dof_new[vel]*dtime`.

@@ -4,7 +4,7 @@
 
 - `miscel.cc` `strain_recovery_weight()`: `sri_stress_recovery_weight(0,
   ...)` (the Professional per-element least-squares weight F/volume),
-  or `h` for SRI elements. Declared in `tochnog.h` and `tochnog-mod.h`.
+  or `h` for SRI elements. Declared in `tochnog.h`.
 - `materi.cc` `materi()`: the `materi_strain_elasti`, `_plasti` and
   `_total` numerators (`volume * w * inc_ep? / dtime`) moved out of the
   `h > EPS_H` block into one block right after the stress recovery

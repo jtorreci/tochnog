@@ -6,7 +6,7 @@
 plastic strain `eps_kl_plas` **specifically for the drucker-prager
 model** (`group_materi_plasti_druck_prag`) to the `node_dof` records.
 It is the same 6-component tensor layout as
-[`materi_strain_plasti`](materi_strain_plasti.md) but with its own
+`materi_strain_plasti` but with its own
 dedicated dof (basenames `eppdrxx eppdrxy eppdrxz eppdryy eppdryz
 eppdrzz`). The dof accumulates the plastic strain increment of the
 drucker-prager law (the same integration as `materi_strain_plasti`).

@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — enum block of the safety family:
+- `tochnog.h` — enum block of the safety family:
   `POST_CALCUL_SAFETY_METHOD` (-vertical default / -prival / -global),
   `POST_CALCUL_SAFETY_MAXIMUM` (cap, DOUBLE), operator values
   `SAFETY_PIPING`/`SAFETY_LIFTING`, selectors `VERTICAL`/`GLOBAL`, and the

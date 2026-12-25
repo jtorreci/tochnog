@@ -4,7 +4,7 @@
 
 - `database.cc` — record `GROUNDFLOW_PHREATIC_ONLY` (INTEGER, length 1,
   no index, class GROUNDFLOW); enum after `GROUNDFLOW_PHREATICLEVEL_BOUNDA`
-  in `tochnog.h` / `tochnog-mod.h`.
+  in `tochnog.h`.
 - `groundfl.cc` — `groundflow_phreatic_only_apply()`.
 - `input.cc` — `input()` calls it right after `end_data`, before the
   element node check and the calculation.

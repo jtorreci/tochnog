@@ -39,7 +39,7 @@ special-cased.
 
 - `general.cc` `convection_apply_switch()`: single source of truth for
   every reader (`general()`, `beam.cc`, `truss.cc`, `spring.cc`,
-  `conspr.cc`; prototype in `tochnog.h` / `tochnog-mod.h`). Returns
+  `conspr.cc`; prototype in `tochnog.h`). Returns
   `OPTIONS_CONVECTION` overruled by `CONTROL_OPTIONS_CONVECTION` at the
   current `ICONTROL`; default `-NO` (manual 6.395). The local defaults of
   the readers were `-YES` (hardcoded in five places).

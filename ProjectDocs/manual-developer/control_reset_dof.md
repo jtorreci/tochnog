@@ -17,7 +17,7 @@
     CONTROL_RESET_DOF) — `-use`/`-add`/`-multiply`.
 - **New enums**: `CONTROL_RESET_DOF`, `CONTROL_RESET_VALUE_CONSTANT`,
   `CONTROL_RESET_VALUE_DOF`, `CONTROL_RESET_VALUE_DOF_DIAGRAM`,
-  `CONTROL_RESET_VALUE_METHOD` in `tochnog.h` / `tochnog-mod.h`, and a
+  `CONTROL_RESET_VALUE_METHOD` in `tochnog.h`, and a
   generic `MULTIPLY` enum (keyword `multiply`) for the `-multiply` method.
 - **Dof resolution**: negative dof names (e.g. `-hisv0`) are resolved with
   `array_member(dof_label, ...)`; if `db_len(NODE_DOF, inod) == npuknwn`

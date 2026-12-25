@@ -81,9 +81,9 @@ the same paths as `-hex27`/`-tet10`.
 
 ## Related
 
-- [prism6](prism6.md) — the linear wedge (same base/top ordering).
+- `prism6` — the linear wedge (same base/top ordering).
 - [prism12](prism12.md), [prism18](prism18.md) — the 12- and 18-node wedges
   (tria6 layers).
-- [tet10](tet10.md), [hex27](hex27.md) — the other quadratic volume
+- `tet10`, `hex27` — the other quadratic volume
   elements.
 - `element_3d.md` (developer) — volume element architecture.

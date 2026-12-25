@@ -5,8 +5,7 @@
 - Keyword `control_print_vtk_other` (data_class CONTROL, type INTEGER,
   data_length 1) registered in `database.cc` with
   `data_required = CONTROL_PRINT_VTK`.
-- New enum `CONTROL_PRINT_VTK_OTHER` in `tochnog.h` / `tochnog-mod.h`
-  (kept in sync).
+- New enum `CONTROL_PRINT_VTK_OTHER` in `tochnog.h`.
 - Read in `print_vtk()` (`print_vt.cc`) with `GET_IF_EXISTS`; default
   `-YES`. The block is written at the end of `POINT_DATA` (after the
   post_calcul fields) and contains:

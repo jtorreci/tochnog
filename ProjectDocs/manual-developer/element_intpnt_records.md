@@ -44,8 +44,7 @@
 - `database.cc`: `ELEMENT_INTPNT_H` and `ELEMENT_INTPNT_ISO_COORD`
   DOUBLE_PRECISION, `DATA_ITEM_SIZE`, variable length; `ELEMENT_INTPNT_METHOD`
   and `ELEMENT_INTPNT_NPOINT` INTEGER, length 1; all `print_only`, class
-  ELEMENT. Enums appended before `LAST_DUMMY` in `tochnog.h` and
-  `tochnog-mod.h`; prototype `element_intpnt_set()` in both headers.
+  ELEMENT. Enums appended before `LAST_DUMMY` in `tochnog.h`; prototype `element_intpnt_set()` in both headers.
 
 ## Implementation details
 

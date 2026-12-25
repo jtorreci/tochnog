@@ -54,8 +54,7 @@
   the basename only, so every lookup and output label follows it.
 - **check.cc**: `MATERI_PLASTI_HARDSOIL_HISTORY` requires
   `materi_stress` (the update reads the stress dofs).
-- **Enum**: `MATERI_PLASTI_HARDSOIL_HISTORY` in `tochnog.h` /
-  `tochnog-mod.h` (after `MATERI_PLASTI_CAP1_HISTORY`).
+- **Enum**: `MATERI_PLASTI_HARDSOIL_HISTORY` in `tochnog.h` (after `MATERI_PLASTI_CAP1_HISTORY`).
 
 ## Física
 

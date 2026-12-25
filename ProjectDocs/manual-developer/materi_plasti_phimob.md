@@ -5,7 +5,7 @@
 - `input.cc`: initialization word `materi_plasti_phimob` → flag
   `materi_plasti_phimob`, index `phimob_indx`, one SCALAR dof of type
   `-MATERI_PLASTI_PHIMOB`; requires `materi_stress`.
-- `tochnog.h` / `tochnog-mod.h`: enum (F5 T3 C3 block), flag and index
+- `tochnog.h`: enum (F5 T3 C3 block), flag and index
   externs; `initia.cc` definitions.
 - `database.cc`: name; dof label `phimob`. The label reuses the number of
   the GNU `post_calcul` operator `PHIMOB` (same word, which `db_number()`

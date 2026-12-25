@@ -51,7 +51,7 @@
   `node_<unknown>_<operator>_<post_calcul_names>` from
   `POST_CALCUL_UNKNOWN_OPERAT`).
 - **element_flux_temperature**: new record `ELEMENT_FLUX_TEMPERATURE`
-  (`database.cc`, enum in `tochnog.h` / `tochnog-mod.h`, Professional
+  (`database.cc`, enum in `tochnog.h`, Professional
   record name), `npoint*ndim` values = `-conductivity * grad(temp)` per
   integration point, filled by `elem()` (`elem.cc`, in the `-condif`
   branch of the type loop, conductivity through `get_group_data`) and

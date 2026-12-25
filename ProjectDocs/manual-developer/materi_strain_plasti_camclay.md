@@ -6,7 +6,7 @@
   `materi_strain_plasti_camclay` and the start index `camepp_indx`. It adds 6
   components of dof type `-MATERI_STRAIN_PLASTI_CAMCLAY`, with layout
   MATRIX.
-- **Declarations:** the enum is appended in `tochnog.h` / `tochnog-mod.h`
+- **Declarations:** the enum is appended in `tochnog.h`
   (F5 T2 V7 block), and the globals are in `initia.cc`.
 - **Labels:** `database.cc` gives the labels `eppccxx..eppcczz` (dof label
   block) and the name.

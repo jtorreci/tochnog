@@ -33,7 +33,7 @@
 
 - `CONTROL_PRINT_ELEMENT_METHOD` (bloque CONTROL_PRINT, tras
   `CONTROL_PRINT_ELEMENT`) y `MIDDLE` (switch, junto a METHOD2/MINIMAL)
-  en `tochnog.h` / `tochnog-mod.h` (sync), con
+  en `tochnog.h` (sync), con
   `name[MIDDLE] = "middle"` — el parser convierte `-middle` via
   `db_number("middle")`. `-node` ya existía (`NODE`).
 

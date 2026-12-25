@@ -12,8 +12,7 @@
 - **Keywords** (data_class MATERI) registered in `database.cc`:
   - `group_materi_plasti_cap1` (DOUBLE, length 8, required GROUP_TYPE):
     `phi c M lambda_star kappa_star K_ref p_ref m`.
-- **New enum**: `GROUP_MATERI_PLASTI_CAP1` in `tochnog.h` /
-  `tochnog-mod.h` (kept in sync, same order; after
+- **New enum**: `GROUP_MATERI_PLASTI_CAP1` in `tochnog.h` (kept in sync, same order; after
   `GROUP_MATERI_PLASTI_CAP`, before `GROUP_MATERI_PLASTI_COMPRESSION`).
 - **History dof**: `pc = |c1his|` is read from `new_unknowns[cap1_indx]` (C68b: stored `-pc`, label `c1his`; the
   `materi_plasti_cap1_history` initia); the plasti block exits with an

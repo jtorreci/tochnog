@@ -2,7 +2,7 @@
 
 ## Implementation (F5 T2 V5, owner decision 2026-11-02, option 2)
 
-- `tochnog.h` / `tochnog-mod.h`: enum `ELEMENT_INTPNT_DOF` appended before
+- `tochnog.h`: enum `ELEMENT_INTPNT_DOF` appended before
   `LAST_DUMMY`; prototype `element_dof_nodal_set()`.
 - `database.cc`: `ELEMENT_INTPNT_DOF` "element_intpnt_dof" takes the former
   `ELEMENT_DOF` properties (DOUBLE, `data_length` `npointmax*nuknwn`,

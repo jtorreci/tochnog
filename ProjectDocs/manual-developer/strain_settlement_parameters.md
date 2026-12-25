@@ -10,7 +10,7 @@
   `strain_settlement_parameters` (DOUBLE 6), `_element_group` (INTEGER
   variable), `strain_settlement_diagram` (DOUBLE variable),
   `_diagram_dof` (INTEGER 1), `_diagram_number` (INTEGER 1). Enums in
-  `tochnog.h`/`tochnog-mod.h` (between `STEP` and `STRESS`).
+  `tochnog.h` (between `STEP` and `STRESS`).
 - **Ley de creep** (decisión 2026-08-18, el OCR del manual es ambiguo):
   `eps_zz(t) = Ar*(t/t_ref)^n/(t_plus+(t/t_ref)^n)`, saturada. `t` = tiempo
   desde la activación del elemento (`mesh_activate_gravity_time` o el global

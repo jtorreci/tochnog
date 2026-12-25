@@ -4,7 +4,7 @@
 
 - Record `PROCESSORS_MAXIMUM` (INTEGER, data_length 1, `no_index`;
   `database.cc` after `OPTIONS_PROCESSORS`, enum after `OPTIONS_PROCESSORS`
-  in `tochnog.h` / `tochnog-mod.h`).
+  in `tochnog.h`).
 - `top()` (`top.cc`), where `OPTIONS_PROCESSORS` is resolved: when no
   `OPTIONS_PROCESSORS` record exists (the `processors` alias and the
   `TOCHNOG_OPTIONS_PROCESSORS` environment variable, stored as the record

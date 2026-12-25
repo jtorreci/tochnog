@@ -56,7 +56,7 @@
 - `print_beam_force_moment.cc`: a beam element without
   `ELEMENT_BEAM_MOMENT` takes the 12 local components from
   `ELEMENT_BEAM_FORCE_MOMENT` (axial columns = truss force).
-- Enums appended before `LAST_DUMMY` in `tochnog.h` / `tochnog-mod.h`;
+- Enums appended before `LAST_DUMMY` in `tochnog.h`;
   prototypes of `beam_direction_z_record()` and `beam_local()` in both.
 
 ## Hardcoded parameters

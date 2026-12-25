@@ -2,7 +2,7 @@
 
 ## Files and functions
 
-- `tochnog.h` / `tochnog-mod.h` — 14 enums (2 Professional masters + 6
+- `tochnog.h` — 14 enums (2 Professional masters + 6
   companions each), inserted around the legacy CONDIF_CONVECTION /
   CONDIF_RADIATION entries (headers in sync).
 - `database.cc` — 14 registrations: masters DOUBLE 2 values
