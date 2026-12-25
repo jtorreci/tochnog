@@ -1,96 +1,144 @@
 # matrix_cholmod_umfpack
 
+Solver types `-matrix_cholmod` and `-matrix_umfpack`: the direct sparse solvers of SuiteSparse.
+
+**Status:** GNU extension
+
 ## Description
 
-Two direct sparse solvers from SuiteSparse (GNU extension, 2026-12-07):
+Two values of the solver type of `solver`, `options_solver` and `control_options_solver` (alias
+`control_solver`) select the direct sparse solvers of SuiteSparse; the backend is `SuiteSparseSolver` in
+`so_linear.cc`.
 
-- `-matrix_cholmod`: CHOLMOD sparse Cholesky. For symmetric positive
-  definite systems (linear elasticity with a displacement formulation,
-  heat conduction). When the assembled system is not symmetric, or the
-  factorization meets a non-positive pivot, the calculation warns once
-  and continues with UMFPACK.
-- `-matrix_umfpack`: UMFPACK sparse LU, for any non-singular system.
+- `-matrix_cholmod` uses CHOLMOD, a sparse Cholesky factorization. It needs a symmetric positive definite
+  matrix. When the assembled system does not measure symmetric, or when the factorization finds a
+  non-positive pivot, the program prints one warning and solves with UMFPACK for the rest of the run.
+- `-matrix_umfpack` uses UMFPACK, a sparse LU factorization, which accepts any non-singular matrix.
 
-A system that is singular to working precision (reciprocal condition
-estimate below the machine epsilon, about 2.2e-16), typically a model
-with an unsupported rigid body mode, is not solved directly: the
-calculation warns once and continues with the iterative Bi-CG (the
-default solver), which solves such consistent singular systems. A direct
-solution of that system would carry an arbitrary, large rigid body
-component that spoils the stresses.
+Both are direct solvers: there is no iteration and no convergence tolerance. The program computes the
+fill-reducing ordering and the symbolic analysis once and reuses them while the sparsity pattern of the
+solved equations stays the same; every later solve only factorizes the numbers. The state is kept in
+`SuiteSparseState` in `solver_state.h`.
 
-Both are exact (direct) solvers: no iteration tolerance, no convergence
-failure. They compute the fill-reducing ordering once and reuse it while
-the mesh connectivity of the solved equations does not change, so every
-later time step or equilibrium iteration only refactorizes the numbers.
+A factorization whose reciprocal condition estimate is below the machine epsilon (about 2.2e-16) is singular
+to working precision, for example a model with an unsupported rigid body mode. The solution is discarded: the
+program prints one warning and continues with the iterative Bi-CG for the rest of the run. An out-of-memory
+condition or another CHOLMOD or UMFPACK failure takes the same route.
 
-Use them when the iterative Bi-CG (default) is slow or does not converge
-(badly conditioned models, stiff interfaces) and the model is small or
-medium: a direct solver stores the factor, which grows fast in 3D.
+Use a direct solver when the default Bi-CG is slow or does not converge (badly conditioned models, stiff
+interfaces) and the model is small or medium. A direct solver stores a factor whose size grows quickly with
+the number of equations, so on large 3D models it may exceed the memory of the machine.
 
-## Usage
+## Syntax
 
 ```
-solver -matrix_cholmod                  (whole calculation)
-control_solver 0 -matrix_umfpack        (time steps of control index 0)
+solver -matrix_cholmod
+solver -matrix_umfpack
+control_solver <index> -matrix_cholmod
+options_solver -matrix_umfpack
 ```
 
-Also as `options_solver` and through the environment variable
-`TOCHNOG_OPTIONS_SOLVER=matrix_cholmod` (when the input has no
-`options_solver`).
+The records accept the two values alike; [solver](solver.md) gives their precedence. The environment variable
+`TOCHNOG_OPTIONS_SOLVER=matrix_cholmod` (or `matrix_umfpack`) sets `options_solver` when the input has no
+`options_solver` record.
 
-The types exist only in a GNU build with SuiteSparse (see the developer
-manual: `scripts/build_suitesparse.sh`). Without it the calculation stops:
+## Parameters
+
+None.
+
+## Example
+
+```tochnog
+(
+One quad4 bar under a moving top edge, one time step, with the
+CHOLMOD solver type.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_elasti
+end_initia
+solver -matrix_cholmod
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+control_timestep 0 1 1
+post_point 0 0.5 0.5
+check_combination -no
+end_data
+```
+
+The system of this model is symmetric and positive definite, so the output shows `Solving with CHOLMOD
+(SuiteSparse sparse Cholesky)` and the run exits with code 0. With `solver -matrix_umfpack` the same input
+prints `Solving with UMFPACK (SuiteSparse sparse LU)`.
+
+## Notes
+
+Each of the two types prints its banner once per run:
+
+```
+Solving with CHOLMOD (SuiteSparse sparse Cholesky)
+Solving with UMFPACK (SuiteSparse sparse LU)
+```
+
+A CHOLMOD fallback prints
+
+```
+Warning: -matrix_cholmod: the matrix is not symmetric
+  solving with UMFPACK (sparse LU) for the rest of the calculation
+```
+
+or `Warning: -matrix_cholmod: the matrix is not positive definite` with the same second line. A singular
+factorization prints
+
+```
+Warning: -matrix_umfpack: the matrix is singular to working precision (reciprocal condition 1.58e-32)
+  solving with the iterative Bi-CG solver for the rest of the calculation
+```
+
+(`-matrix_cholmod` prints the same warning with its own name). Out-of-memory and other CHOLMOD or UMFPACK
+failures print one line that names the solver and the failed step, followed by the same Bi-CG line.
+
+The symmetry test is the test of the iterative solver (`symmetric()` in `so_linear.cc`): two entries above
+1e-10 whose relative difference exceeds 1e-8 make the matrix non-symmetric. Many mechanical models of the GNU
+solve the velocities together with the stresses, which gives a non-symmetric system of the size of the model;
+`-matrix_cholmod` then runs UMFPACK.
+
+In a binary without SuiteSparse the run stops with
 
 ```
 Error: -matrix_cholmod and -matrix_umfpack are not compiled in this binary: run scripts/build_suitesparse.sh and build with TN_SOLVERS=auto or a list with suitesparse (scripts/build_safe.sh), or use build/tochnog-full.
 ```
 
-Messages:
-
-```
-Solving with CHOLMOD (SuiteSparse sparse Cholesky)
-Warning: -matrix_cholmod: the matrix is not symmetric
-  solving with UMFPACK (sparse LU) for the rest of the calculation
-Warning: -matrix_umfpack: the matrix is singular to working precision (reciprocal condition 1.58e-32)
-  solving with the iterative Bi-CG solver for the rest of the calculation
-```
-
-(`-matrix_cholmod` prints the same singular warning with its own name;
-an out-of-memory or other CHOLMOD / UMFPACK failure also continues with
-the Bi-CG after one warning line.)
-
-Note: the GNU solves the stresses together with the velocities in many
-mechanical models (mixed velocity-stress system), and that system is not
-symmetric: `-matrix_cholmod` then runs UMFPACK. Measured on the
-validation inputs: see the developer manual.
-
-## Example
-
-```
-control_timestep 0 0.1 1
-control_solver 0 -matrix_cholmod
-```
-
-Tests: `validation-suite/test-2026/matrix_cholmod1` (analytic bar, ten
-steps), `matrix_umfpack1`, `matrix_cholmod_unsymmetric1` (non-symmetric
-system, UMFPACK after one warning, Professional targets),
-`matrix_umfpack_singular1` (rigid body mode in y: one warning, Bi-CG,
-same stresses as the default solver).
-
 ## Differences with the Professional version
 
-GNU extension: the Professional does not accept these types (it offers
-PARDISO). On the validation inputs the results equal the default
-solver and SuperLU up to round-off, except a few models that are
-sensitive to the solver itself (ill-conditioned or path-dependent: there
-SuperLU differs from the default by the same amount).
+- The Professional does not accept these solver types (it offers PARDISO among its types). Both are GNU
+  extensions and leave the default solver of the GNU unchanged. Id: `SOLVER-SUITESPARSE`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
 
-## Performance
+## See also
 
-Measured on 2D and 3D validation models (one thread): CHOLMOD is the
-fastest solver on symmetric systems (about 30 % faster than the Bi-CG on
-a large 2D model, at 15 % more memory); on the non-symmetric
-velocity-stress systems it runs UMFPACK, as fast as SuperLU. On large 3D
-models the factor outgrows the memory of a direct solver: keep the
-default Bi-CG there.
+- [solver](solver.md)
+- [solver_build_selection](solver_build_selection.md)
+- [matrix_amgcl](matrix_amgcl.md)
+- [linear_solver_interface](linear_solver_interface.md)
+
+## History
+
+- The two SuiteSparse solver types were added on 2026-12-07 (F6), after the decision to take CHOLMOD and
+  UMFPACK into the GNU solvers.

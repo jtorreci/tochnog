@@ -1,52 +1,85 @@
-# Solver memory (default Bi-CG solver)
+# solver_memory
 
-## What it does
+Memory behaviour of the default iterative solver: direct-solver workspaces are allocated only when the
+fallback runs.
 
-The default iterative solver (Bi-CG) no longer allocates direct-solver
-workspaces that it does not use. Before F4 T7 every solve allocated and
-zero-filled a dense `n x n` copy of the system matrix (8 n² bytes: 20 GB
-for 50 000 unknowns), although nothing ever read it, and allocated and
-filled the band matrix of the direct-LU fallback, sized by the raw node
-numbering, although the fallback only runs when the Bi-CG fails. The
-fallback matrix is now built only when it is needed, in a
-Cuthill-McKee node ordering when that gives a narrower band.
+**Status:** complete
 
-## Why it is useful
+## Description
 
-Large models (tens of thousands of unknowns) ran out of memory or were
-killed by the 4 GB process cap long before the solver started, and every
-solve of every model paid the O(n²) zero-fill. The results of the solver
-are unchanged: the removed matrix was never an input of any solve. Only
-the solves that fall back to the direct LU can change, at round-off
-level, when the reordered band is used.
+The default linear solver is the iterative Bi-CG/CG solver (`-matrix_iterative_bicg`, the default of
+`options_solver` in `top.cc`). Its solve (`solve()` in `so.cc`) does not allocate a dense copy of the
+system matrix and does not allocate the band matrix of the direct band LU fallback in advance.
 
-## Input syntax
+The band matrix is built in `solve_band_retry()` (`so.cc`) only when the iterative solver breaks down and
+the direct retry is needed. The retry orders the active nodes with a Cuthill-McKee front and keeps that
+ordering when it gives a smaller exact band than the node numbering. Before the allocation the retry
+checks that the matrix fits in the free memory; when it does not, it stops with an error instead of
+exhausting memory.
 
-No keyword. The behaviour is automatic for the default solver
-(`-matrix_iterative_bicg`, and `-matrix_pardiso`, which falls back to it).
+A model therefore needs memory for the assembled element matrices and the iterative solver vectors, not
+for a dense `n x n` matrix. The node values of the solve do not change; only a solve that uses the direct
+retry can differ, at round-off level, because of the node ordering.
+
+## Syntax
+
+No keyword. The behaviour is automatic for the default solver and for `-matrix_pardiso`, which falls back
+to the iterative solver.
 
 ## Parameters
 
-None.
+| Parameter | Meaning |
+|---|---|
+| None | No input record. |
 
-## Minimal example
+## Example
 
-Any input that uses the default solver, for example the Professional
-`test/other/ground19_water_under_dam.dat`: before the fix it stopped with
-`std::bad_alloc` under a 4 GB cap (5.2 GB RSS without the cap); it now
-runs.
+```tochnog
+(
+One quad4 bar solved with the default iterative solver.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_stress
+materi_strain_elasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+bounda_time 2 0 0 1 0.02
+post_point 0 0.5 0.5
+check_combination -no
+end_data
+```
 
-## Speed (F4 T9, 2026-10-10)
+The bar runs with the default iterative solver and without a dense matrix allocation.
 
-Large models also run faster: the iterative solver multiplies with an
-assembled sparse matrix ([solver_bicg_csr_operator](solver_bicg_csr_operator.md)),
-the nodal stress recovery factors are computed once, and
-`-matrix_pardiso` is solved with SuperLU ([matrix_pardiso](matrix_pardiso.md)).
-Professional `large1`: 60 s -> 24 s (0.72 GB); `force11`: over an hour
--> 15 s. The corpus runs 32 % faster.
+## Notes
+
+The iterative solve multiplies with an assembled sparse (CSR) operator, see
+[solver_bicg_csr_operator](solver_bicg_csr_operator.md). A failed factorization or convergence test of the
+iterative solver is retried with SuperLU and then with the band LU, within a memory budget.
 
 ## Differences with the Professional version
 
-None in the results. The Professional uses its own direct solver
-(PARDISO) by default; the GNU default stays the iterative Bi-CG
-(DIVERGENCES SOLVER-DEFAULT, class B).
+- The GNU default solver is the iterative Bi-CG; the Professional default is a direct solver (PARDISO).
+  Id: `SOLVER-DEFAULT`, see
+  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+[solver](solver.md), [solver_bicg_csr_operator](solver_bicg_csr_operator.md),
+[matrix_pardiso](matrix_pardiso.md), [solver_matrix_symmetric](solver_matrix_symmetric.md)

@@ -1,91 +1,130 @@
-# group_beam_direction_z + group_beam_direction_z_reference_point + element_beam_direction_z
+# group_beam_direction_z
+
+Sets the local z axis of the beams of an element group.
+
+**Status:** complete
 
 ## Description
 
-These records define the local beam axes (manual Professional 6.593,
-6.594 and 6.415):
+A beam element needs a local coordinate system: the local x axis along the beam, and two
+axes perpendicular to it. This record gives the local z direction of every beam of one
+group. The beam uses it from the first node to the second node as the local x axis, and
+builds the local y axis as z cross x.
 
-- `group_beam_direction_z <group> dir_z,x dir_z,y dir_z,z`: the local
-  beam z direction, in global axes, for every beam of the element group.
-  The vector must be perpendicular to the beam length direction (it does
-  not need to be a unit vector).
-- `group_beam_direction_z_reference_point <group> point_x point_y
-  point_z`: the local z axis points to this point. The vector from the
-  beam middle point to the point is taken; its part perpendicular to the
-  beam is the local z axis. Useful for a tunnel lining: give the middle of
-  the tunnel axis and every lining beam gets its z axis towards it.
-- `element_beam_direction_z <element> dir_z,x dir_z,y dir_z,z`: the same
-  as `group_beam_direction_z`, for one beam element.
+Two companion records set the same direction in another way: `element_beam_direction_z`
+for one element, and `group_beam_direction_z_reference_point` for a group, where the local
+z axis points from the beam midpoint to a given point (a useful form for a tunnel lining
+whose beams should all point towards the tunnel axis). When more than one of the three
+applies to a beam, `element_beam_direction_z` wins over `group_beam_direction_z`, which
+wins over `group_beam_direction_z_reference_point`.
 
-Priority: `element_beam_direction_z`, then `group_beam_direction_z`, then
-`group_beam_direction_z_reference_point`.
+The beam then acts as a full 3D beam in its local axes: bending in the local x-y plane
+with `E * Izz`, bending in the local x-z plane with `E * Iyy` and torsion about the local
+x axis with `G * J`. `E` is `group_beam_young`, `G` is `group_beam_shear` and `Iyy Izz J`
+is `group_beam_inertia`. Like every beam of this program it has no axial stiffness.
+The local end forces and moments are stored in `element_beam_force_moment`, and the local
+axes in [element_beam_direction](element_beam_direction.md).
 
-The local axes are: x = from the first to the second node of the beam,
-z = the direction above, y = z cross x (right handed).
+Without one of the three records a 3D beam also uses the full 3D formulation, with a
+default local z: global z, or global y when the beam runs along global z. The GNU-only
+`group_beam_plane` replaces that default by the normal of the pair of global axes it
+names; a beam along that normal stops with
+`Error, the beam is perpendicular to its GROUP_BEAM_PLANE.`
 
-When one of the records applies to a beam, the beam is a full 3D beam in
-its local axes:
+In a 2D model the only translational dofs are `velx` and `vely` and the only rotation is
+`rotz`. A z record still switches the beam to the local-axes formulation. With the local
+z out of the plane and opposite to global z (for example `0 0 -1` for a beam along x) the
+local y axis flips sign. With a z vector inside the plane (for example `0 1 0` for a beam
+along x) the in-plane bending uses `Iyy` instead of `Izz`.
 
-- bending in the local x-y plane with `E * Izz`,
-- bending in the local x-z plane with `E * Iyy`,
-- torsion about the local x axis with `G * J`,
+## Syntax
 
-with `E` from `group_beam_young`, `G` from `group_beam_shear` and
-`Iyy Izz J` from `group_beam_inertia`. As in the Professional the beam
-has no axial stiffness: combine it with a truss (or a `-trussbeam`
-element) for the axial force, or restrain the axial displacement. The
-forces and moments are written in `element_beam_force_moment` (see
-[element_beam_force_moment](element_beam_force_moment.md)).
+    group_beam_direction_z <group> <dir_z,x> <dir_z,y> <dir_z,z>
 
-The records also work in 2D (dofs `velx`, `vely`, `rotz`): with
-`element_beam_direction_z 0 0 -1` the local y axis flips; with a z vector
-in the plane (for example `0 1 0` for a beam along x) the in-plane
-bending uses `Iyy`.
+`<group>` is the element group. The three values are the local z direction in global
+axes. The vector is projected on the plane perpendicular to the beam and normalized, so
+it does not have to be a unit vector, but it must not be zero and it must be perpendicular
+to the beam axis. The check uses the initial beam direction and the cosine tolerance
+1e-3.
 
-Without any of these records a 3D beam is the same full 3D beam with
-default local axes (as the Professional, F5 T2 V4d): local z = global z
-projected perpendicular to the beam, or global y for a beam along z.
-The GNU-only `group_beam_plane <group> -a -b` (for example `-x -z`) sets
-the default local z to the plane normal a x b instead (`-x -z`: local
-z = -global y); a beam along that normal stops with `Error, the beam is
-perpendicular to its GROUP_BEAM_PLANE.` In 2D, without a record, the
-beam is the classic GNU 2D beam (local z = global z, bending with Izz).
-The local axes are written in `element_beam_direction` (see
-[element_beam_direction](element_beam_direction.md)).
+Companion records:
+
+    group_beam_direction_z_reference_point <group> <point_x> <point_y> <point_z>
+    element_beam_direction_z <element> <dir_z,x> <dir_z,y> <dir_z,z>
+
+The reference point gives the vector from the beam midpoint to that point. A point on the
+beam axis stops with
+`Error, GROUP_BEAM_DIRECTION_Z_REFERENCE_POINT lies on the beam length axis.`
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `group` | Element group, integer index of the record. No default. |
+| `dir_z,x`, `dir_z,y`, `dir_z,z` | Local z direction in global axes, three doubles, no unit. Range: not the zero vector and perpendicular to the beam axis within a cosine of 1e-3. Not normalized by the user. No default. |
 
 ## Example
 
-`group_beam_direction_z1.dat` (validation-suite/test-2026): two 3D
-cantilevers of length 1 along x, `group_beam_inertia 0 1 4 1`
-(Iyy 1, Izz 4), tip force 0.01 in y:
+A 3D cantilever of length 1 along x, `E = 1`, `G = 1`, `Iyy = 1`, `Izz = 4`, `J = 1`, tip
+force 0.01 in y, local z along global z:
 
-```
+```tochnog
+(
+3D cantilever along x with the local beam z axis along global z.
+)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+element 1 -beam 1 2
+group_type 0 -beam
+group_beam_young 0 1
+group_beam_shear 0 1
+group_beam_inertia 0 1 4 1
+group_beam_memory 0 -total_linear
 group_beam_direction_z 0 0 0 1
-element_beam_direction_z 2 0 1 0
+bounda_dof 0 1 -velx -vely -velz -rotx -roty -rotz
+bounda_dof 2 2 -velx
+bounda_force 1 2 -vely
+bounda_time 1 0.01
+control_timestep 0 1. 1.
+end_data
 ```
 
-Element 1 bends about its local z axis (global z) with Izz: tip vely
-8.333e-4. Element 2 has local z = global y, so the same force bends it
-about its local y axis with Iyy: tip vely 3.333e-3,
-`element_beam_force_moment 2 0 0 -0.01 0 0.01 0 0 0 0.01 0 0 0`.
+The tip displacement in y is `P L^3 / (3 E Izz) = 8.3333e-4`, and
+`element_beam_direction` holds the identity matrix.
 
-`group_beam_direction_z_reference_point1.dat`: the same beams with
-reference points (0.5, 3, 0) (local z = global y) and (0.5, 2, -3)
-(local z = -global z).
+## Output
+
+- `element_beam_force_moment`: the end forces and moments in the local axes, for each
+  beam.
+- `element_beam_direction`: the three local axis rows in global coordinates, for each
+  beam.
+
+## Notes
+
+- The record is read by `beam_direction_z_record()` and used by `beam_local()`, both in
+  `beam.cc`; `beam_3d()` in the same file calls them. The record metadata is in
+  `db_records.cc`.
+- With `group_beam_memory -updated` the axes are built from the deformed geometry of the
+  start of each step; the perpendicularity check keeps using the initial direction.
+- `group_beam_plane` takes two axis names of increasing order (`-x`, `-y`, `-z`).
 
 ## Differences with the Professional version
 
-- `group_beam_plane` is a GNU-only record (it chooses the default
-  local z of a 3D beam); the Professional ignores it. Until 2026-11-02
-  the GNU 3D beam without a local z record was a planar beam in that
-  plane (C37, resolved by the owner decision for a native 3D beam).
-- A beam whose axial displacement is free (no axial stiffness, no
-  `bounda_dof`) solves with the default `-total_linear` memory and every
-  solver; the axial dof stays 0, as in the Professional 02-08-2026
-  (BEAM-AXIAL-FREE closed 2026-11-27, tests `beam_axial_free1`..`3`). With
-  `group_beam_memory -updated` it is only held by the rotation of the
-  chord between steps and gets a large axial velocity, in both versions
-  (`group_beam_memory_updated_steps2`): restrain it or add a truss.
-- The perpendicularity check of `group_beam_direction_z` /
-  `element_beam_direction_z` uses a tolerance of 1e-3 on the cosine
-  (the Professional tolerance is not known).
+- The GNU keeps the GNU-only `group_beam_plane`, which selects the default local z of a
+  3D beam by a plane normal; the Professional has no such record. Id: `GROUP-BEAM-PLANE`,
+  see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The perpendicularity check of `group_beam_direction_z` and `element_beam_direction_z`
+  uses a cosine tolerance of 1e-3; the tolerance of the Professional version is not known.
+
+## See also
+
+- [group_beam_inertia](group_beam_inertia.md)
+- [group_beam_memory](group_beam_memory.md)
+- [element_beam_direction](element_beam_direction.md)
+- [element_beam_force_moment](element_beam_force_moment.md)

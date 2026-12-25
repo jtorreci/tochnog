@@ -1,79 +1,89 @@
 # global_node_dof_empty
 
+Sets the dofs of nodes that are connected only to empty or inactive elements to zero.
+
+**Status:** complete
+
 ## Description
 
-Input record (manual Professional 6.552):
+A node that is connected only to empty elements has no stiffness and no material. This record decides what happens to the dofs of such a node at the end of every time step. An element counts as empty when every `group_type` value of its group is `-empty` or `-none`, or when its group has a `group_time` record and is not alive at the end of the step. Nodes that belong to no element at all are not touched.
+
+- `-yes` (default): all dofs of the node are set to zero. The displacement (with `materi_displacement`) keeps the value of the start of the step, and the integrated velocity (with `materi_velocity_integrated`) is kept in the same way.
+- `-no`: the other dofs keep their values. Each velocity component that no `bounda_dof` prescribes is set to zero, and its displacement gets no increment. This velocity zeroing is done only when `materi_velocity` is active.
+
+The switch also decides whether `bounda_dof` drives the nodes of elements that are not alive because of `group_time` or because of `mesh_activate_gravity_method -method1`: with `-yes` such nodes are not driven, with `-no` their `bounda_dof` records are applied. An element group excluded by `mesh_element_group_apply` or `control_mesh_element_group_apply` is not made empty by the exclusion: a non-empty excluded group keeps its state, while a group whose `group_type` is already `-empty` remains empty in the empty-type branch of `bounda_node_dormant()` in `bounda.cc`.
+
+## Syntax
 
 ```
 global_node_dof_empty switch
 ```
 
-- `-yes` (default): the dofs of a node that is only connected to empty
-  elements are set to zero.
-- `-no`: they are not set to zero; the node keeps its values, except the
-  velocity: each velocity component that no `bounda_dof` prescribes is 0
-  and its displacement does not change (the node has no stiffness).
+`switch` is `-yes` or `-no`. The record takes no index.
 
-An element is empty when its group has `group_type` `-empty` (or only
-`-empty` / `-none` types), or when its group has a `group_time` record and
-is not alive at the end of the time step. The zeroing is done at the end of
-every time step. Nodes that belong to no element at all are not touched.
-
-The displacement is not set to zero: it keeps the value of the start of the
-step (the zero velocity adds no increment), as in the Professional (see
-below). The integrated velocity (`materi_velocity_integrated`) is kept
-the same way (EMPTY-NODE-VELI, 2026-12-06, Professional 02-08-2026:
-`group_time` death pair, dead nodes veliy -2e-3).
-
-With `-yes` a node whose elements are all inactive (`group_time`,
-`mesh_activate_gravity_method -method1`) is also not driven by its
-`bounda_dof`; with `-no` its `bounda_dof` is applied (Professional
-02-08-2026, C39-DEATH).
-
-## Why it is useful
-
-A node that only touches empty (not yet built, excavated, dead) elements has
-no stiffness and no material; its stresses, strains, temperatures, ... would
-otherwise keep stale or input values in the output and in plots.
+The record is defined as `GLOBAL_NODE_DOF_EMPTY` in `db_records_initialize()` in `db_records.cc`: INTEGER, one value, no index. `top()` in `top.cc` calls `node_dof_empty_apply()` in `bounda.cc` once per time step on the final nodal values; `bounda_node_dormant()` in `bounda.cc` marks the dormant nodes.
 
 ## Parameters
 
-- `switch`: `-yes` or `-no`.
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` (default): zero the dofs of a node connected only to empty or inactive elements, keeping the displacement and the integrated velocity. `-no`: keep the other dofs; set each velocity component that no `bounda_dof` prescribes to zero without a displacement increment. |
 
 ## Example
 
-`validation-suite/test-2026/global_node_dof_empty1.dat`: two quad4, the
-second one in group 1 with `group_type 1 -empty`; nodes 3 and 6 belong only
-to the empty element and have `node_dof` 1.1 .. 2.9 in the input. After the
-step:
-
+```tochnog
+(
+Two quad4; element 2 is in group 1 with group_type -empty, so nodes 3 and 6
+are connected only to an empty element. Their node_dof input is 1.1 .. 2.0.
+With global_node_dof_empty -yes every dof is zero except the displacement
+1.3 1.4.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+element 1 -quad4 1 2 4 5
+element 2 -quad4 2 3 5 6
+element_group 2 1
+node_dof 3 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0
+node_dof 6 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_type 1 -empty
+global_node_dof_empty -yes
+bounda_dof 0 -ra 1 4 -ra -velx -vely
+bounda_dof 1 -ra 2 5 -ra -velx
+bounda_time 1 0.01
+control_timestep 0 1. 1.
+end_data
 ```
-node_dof  3  0 0 1.3 1.4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-```
 
-(velocity 0, displacement kept, strains / stresses / kappa / work /
-temperature 0), equal to the Professional 02-08-2026.
-`global_node_dof_empty2.dat` (`-no`) keeps the input values (velocity 0,
-displacement kept); `global_node_dof_empty_no_velocity1/2` (`-no` with a
-dead `group_time` group, and with one prescribed velocity component);
-`global_node_dof_empty3.dat` uses a dead `group_time` group instead.
+In the `.dbs` file nodes 3 and 6 have `0 0 1.3 1.4 0 0 0 0 0 0`: velocity zero, the input displacement 1.3 1.4 kept, and the six stress dofs zero.
+
+## Notes
+
+- Elements that are empty through `materi_density` or `materi_diffusion` (`element_empty`) are not counted as empty here.
 
 ## Differences with the Professional version
 
-- The manual says that "the dof's in a node are set to zero"; the
-  Professional 02-08-2026 keeps the displacement. The GNU keeps it too
-  (project-owner decision 2026-11-03: a zeroed displacement would put the
-  nodes of an element that becomes active again back at their start
-  position, possibly inside the deformed neighbouring elements;
-  DIVERGENCES GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT, class A).
-- With `-no` the velocity of such a node = the Professional 02-08-2026
-  (NODE-NO-STIFFNESS-VELOCITY closed 2026-11-27): 0 and no displacement
-  increment, a prescribed component driven. Before, the GNU kept the
-  velocity and the displacement grew by v*dt every step.
-- Groups excluded by `mesh_element_group_apply` /
-  `control_mesh_element_group_apply` are not empty: they keep their state
-  (the Professional ignores that record outside index 0).
-- Elements found empty by `materi_density` / `materi_diffusion`
-  (`element_empty -yes`) are not counted (the zeroing would remove the
-  density of the region that is being filled); not compared with the
-  Professional.
+- Both the program and the Professional keep the displacement of such a node, although the manual says that all dofs are zeroed. Id: `GLOBAL-NODE-DOF-EMPTY-DISPLACEMENT`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The exclusion by `mesh_element_group_apply` / `control_mesh_element_group_apply` does not make a non-empty group empty, so nodes of a non-empty excluded group keep their state; a group already `group_type -empty` remains empty. The Professional applies those records only at index 0. Id: `MESH-EG-APPLY`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [group_time](group_time.md)
+- [bounda_dof](bounda_dof.md)
+
+## History
+
+- The displacement, the integrated velocity and the unprescribed velocity with `-no` were aligned with the Professional version (2026-11-03 to 2026-12-06).

@@ -1,99 +1,94 @@
 # inertia_apply
 
+Global switch that includes or excludes the inertia terms of the principal dofs.
+
+**Status:** Professional alias
+
 ## Description
 
-Global switch that includes or excludes the inertia terms of the principal
-dofs: material mass (for `materi_velocity`), heat capacity (for
-`condif_temperature`) and water/flow storage capacity (for
-`groundflow_pressure`).
+`inertia_apply` includes or excludes the inertia terms of the principal dofs: the material mass for `materi_velocity`, the heat capacity for `condif_temperature` and the storage capacity for `groundflow_pressure`.
 
-- `-yes`: the inertia terms are included — dynamic analyses, transient heat
-  conduction and transient ground water flow.
-- `-no` (default): the inertia terms are skipped; the corresponding equations
-  become quasi-static / steady.
+- `-yes`: the inertia terms are assembled; the analysis is dynamic, or the heat conduction or ground water flow is transient.
+- `-no`: the inertia terms are skipped; the equations of the principal dofs become quasi-static or steady. This is the default.
 
-The record is global (`no_index`) and accepts a single switch value that
-applies to every principal dof (the Professional also accepts one switch per
-principal dof; the GNU reads the first value only). Default is `-no`,
-matching the Professional (manual 6.785: "Default, if inertia_apply is not
-specified, then each of switch_0, switch_1 etc. is set to -no").
+`inertia_apply` is the input name of the GNU record `options_inertia`, to which `db_number()` in `database.cc` maps it; `control_inertia_apply` maps to `control_options_inertia`. `general()` in `general.cc` and `truss()` in `truss.cc` read the switch, and `parallel_new_dof_before()` in `dof.cc` reads it to decide whether the mass of `node_mass` enters the nodal equations; the gravity load of `node_mass` always acts.
 
-Use `control_inertia_apply` to switch per timestep.
+The record applies to all time steps. `control_inertia_apply index switch [switch_1 ...]` is the per-timestep form and overrides the global record for the time steps of its control index.
 
-## Usage
+## Syntax
 
 ```
-inertia_apply <switch>
+inertia_apply switch
+control_inertia_apply index switch [switch_1 ...]
 ```
 
-`switch` is `-yes` or `-no`. Default is `-no`.
+`switch` is `-yes` or `-no`.
+
+`options_inertia` is an INTEGER record of one value without an index; `control_options_inertia` is an INTEGER record of variable length with an index and data class CONTROL; see `db_records_initialize()` in `db_records.cc`.
 
 ## Parameters
 
-| Parameter | Meaning                                                        |
-|-----------|----------------------------------------------------------------|
-| `switch`  | `-yes` include the inertia terms, `-no` skip them. Default `-no`. |
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` includes the inertia terms of the principal dofs; `-no` skips them. Default `-no`. |
+| `index` | Control index of the time steps (control form only). |
+| `switch_1 ...` | Further switches of the control form. They are accepted in the input; the GNU uses the first value for every principal dof. |
 
 ## Example
 
-```
+```tochnog
+(
+A density-loaded block: the inertia term of the velocity is included.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_elasti
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+group_materi_density 0 2.
+geometry_line 1 0 0 1 0 0.01
+geometry_line 2 0 0 0 1 0.01
+geometry_line 3 0 1 1 1 0.01
+bounda_dof 0 -geometry_line 1 -vely
+bounda_dof 1 -geometry_line 2 -velx
+bounda_dof 2 -geometry_line 3 -vely
+force_gravity 0. -10.
 inertia_apply -yes
+control_timestep 0 0.1 0.1
+end_data
 ```
 
-A dynamic analysis: the material mass matrix is included and the momentum
-equation carries the `M·a` term.
-
-```
-groundflow_consolidation_apply -yes
-inertia_apply -yes
-```
-
-A transient consolidation analysis: both the consolidation coupling and the
-groundflow capacity storage (`C·ṗ`, the inertia term of the pressure dof) are
-active (the corpus examples `large2`/`large3` set both records).
+The block carries its own weight. With `inertia_apply -yes` the mass of the block is included in the momentum equation; without the record the same input solves the static equilibrium.
 
 ## Notes
 
-- Lumped masses: every element uses the row-sum lumped mass of its
-  integration rule, except the `tet10`, which uses the positive HRZ masses
-  (corner V/36, mid-edge 4V/27) since F4 T4 (2026-10-09), and the
-  `tria6`, which uses HRZ masses since F4 T6f C66 (2026-10-16): plane
-  corner A/19 and mid-side 16A/57, axisymmetric the r-weighted diagonal
-  scaled to 2 pi A r_c, for every `group_integration_points` value.
-  Example: `validation-suite/test-2026/tria6_mass_hrz1.dat` (one tria6 of
-  area 1/2, unit point forces, one step dt 0.01: v = dt/m = 0.38 at a
-  corner, 0.07125 at a mid-side node).
-
-- The default changed from `-yes` (GNU legacy) to `-no` (Professional) in the
-  u-p consolidation sprint (2026-09-05, commit `0560dcf`). The legacy GNU
-  default made every model with a material density run a pseudo-dynamic
-  analysis even when the load was quasi-static; the corpus safety/groundflow
-  tests (ground14/15/16) run static in the Professional and settle within
-  their 1 s window only with the static default.
-- Transient analyses that rely on the mass/heat-capacity/storage terms must
-  set the switch explicitly. The corpus dynamic (`dynamic*`), transient heat
-  (`bicg1`, `phase1`, ...) and consolidation (`large2`, `large3`) examples
-  all do so.
+- Without either record the switch is `-no`: a model with a density, a heat capacity or a storage capacity runs static or steady unless `inertia_apply -yes` or `control_inertia_apply -yes` is given.
+- `options_inertia` needs at least one initialised unknown (input check in `check.cc`).
+- The lumped mass or capacity of the principal dofs is the row sum of the integration rule of the element, except for the `-tet10` and `-tria6`, which use positive HRZ masses; see the differences below.
 
 ## Differences with the Professional version
 
-- **Lumped mass / capacity of the `tet10`** (deliberate divergence,
-  project owner 2026-10-09; DIVERGENCES TET10-HRZ). GNU: positive HRZ
-  lumping, corner V/36 and mid-edge 4V/27 (the diagonal of the
-  consistent mass scaled to the element total). Professional 02-08-2026:
-  row-sum lumping of its 5-point rule, corner -V/20 and mid-edge V/5;
-  the negative corner masses make dynamics unstable (sudden gravity on a
-  48-tet10 column: the Professional solver fails, a GNU row-sum build
-  diverges to 5e8). Static results are unaffected.
-- **Lumped mass / capacity of the `tria6`** (deliberate divergence,
-  project owner 2026-10-16; DIVERGENCES TRIA6-HRZ). GNU: positive HRZ
-  lumping of every h-weighted dof (velocity, temperature, pressure,
-  density, the h-weighted state variables): plane corner A/19 and
-  mid-side 16A/57; axisymmetric the r-weighted diagonal int N_i^2 2 pi r
-  dA scaled to 2 pi A r_c; the same masses for every
-  `group_integration_points` value. Professional 02-08-2026: row sum,
-  corner 0 in plane analysis (a free one-element dynamic step fails with
-  a zero pivot), negative corners in axisymmetric analysis (-pi/60 at
-  r = 1 for r = 1..2). Static results are unaffected. Tests
-  `tria6_mass_hrz1`, `tria6_mass_hrz_axisym1`. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The lumped mass or capacity of the `-tet10` (5-point rule) uses positive HRZ masses in the GNU: V/36 at a corner and 4V/27 at a mid-edge node. The Professional sums the rows of its 5-point rule, which gives negative corner masses (-V/20 and V/5) and makes its solver fail on a sudden-gravity tet10 column. Static results are unaffected. Id: `TET10-HRZ`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The lumped mass or capacity of the `-tria6` uses positive HRZ masses in the GNU for every integration rule: A/19 at a plane corner and 16A/57 at a mid-side node; in an axisymmetric analysis the r-weighted diagonal scaled to 2 pi A r_c. The Professional sums the rows: corner masses 0 in plane analysis and negative corners in axisymmetric analysis. Static results are unaffected. Id: `TRIA6-HRZ`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- A contact problem with `inertia_apply -yes` and `solver -diagonal` runs in the GNU; the Professional stops with a segmentation fault on the first step. Id: `CONTACT-INERTIA-DIAGONAL-CRASH`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The GNU accepts both the Professional name `inertia_apply` and the legacy name `options_inertia` for the same record; the Professional rejects the legacy name. Id: `DIALECT`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [contact_target_geometry](contact_target_geometry.md)
+- [integration_quadrature_and_stress_recovery](integration_quadrature_and_stress_recovery.md)
+
+## History
+
+- The default switch was changed from `-yes` to `-no`, the Professional default.

@@ -1,153 +1,102 @@
 # convection_apply
 
+Global switch that assembles or suppresses the convection of the material with respect to the mesh.
+
+**Status:** Professional alias
+
 ## Description
 
-Switch that allows (or forbids) the convection of a material with respect
-to the mesh (manual Professional 6.395). If the switch is set to `-yes`
-the convective transport terms of the transported fields (velocity,
-temperature, stress, history variables, ...) are assembled; if set to
-`-no` they are suppressed.
+`convection_apply` turns the convective transport terms of the transported fields on or off. With `-yes` the fields are convected with the material as it flows through the mesh; with `-no` the convective terms are left out and only the diffusion terms remain.
 
-Scope (measured on the Professional 02-08-2026): the switch only governs
-the convection of the MATERIAL with respect to the mesh, i.e. the
-transport by the material velocity. The heat transport by a prescribed
-`group_condif_flow` and by the groundflow velocity (`groundflow_velocity`
-dof) is always applied, whatever the value of `convection_apply`.
+The switch governs the transport of the material with respect to the mesh only. The heat transport by a prescribed `group_condif_flow` and by the groundflow velocity (`groundflow_velocity`) is always applied, whatever the value of the record.
 
-The record applies for ALL timesteps. The per-timestep form is
-`control_convection_apply` (manual Professional 6.113), which applies for
-the timestep records with the same index and overrides the global switch.
+The record applies to all time steps. `control_convection_apply index switch` is the per-timestep form; it overrides the global switch for the time steps of its control index.
 
-The record is the Professional input name of the GNU record
-`options_convection`, which the element integration already reads
-(`general()` in general.cc). Registering the alias makes Professional
-input files work unchanged.
+`convection_apply` is the input name of the GNU record `options_convection`, to which `db_number()` in `database.cc` maps it; `control_convection_apply` is mapped to `control_options_convection`. Both are read by `convection_apply_switch()` in `general.cc`. `general()` and the element routines of beams, trusses, springs and contact springs (`beam.cc`, `truss.cc`, `spring.cc`, `conspr.cc`) use the switch.
+
+The convection is off when `materi_displacement` is initialised, for a node with `node_convection_apply -no`, and in a direction in which the mesh follows the material (`mesh -follow_material`). An analysis with `materi_velocity` on a mesh fixed in space (`mesh -fixed_in_space`) needs an explicit `convection_apply -yes`: the default is `-no`.
 
 ## Syntax
 
 ```
-convection_apply -yes
-convection_apply -no
+convection_apply switch
+control_convection_apply index switch
 ```
 
-The value is a switch: `-yes` or `-no`. No index is used.
+`switch` is `-yes` or `-no`.
 
-Default, if neither `convection_apply` nor `control_convection_apply` is
-set: `-no` (manual Professional 6.395; changed 2026-10-06, K03). An
-eulerian (`mesh -fixed_in_space`) analysis whose material should be
-convected therefore needs an explicit `convection_apply -yes`.
+`options_convection` is an INTEGER record of one value without an index; `control_options_convection` is an INTEGER record of one value with an index and data class CONTROL; see `db_records_initialize()` in `db_records.cc`.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `switch` | `-yes` assembles the material convection; `-no` suppresses it. Default `-no`. |
+| `index` | Control index of the time steps (control form only). |
 
 ## Example
 
-A 1D heat transfer + flow problem (convection of temperature by the
-velocity field, corpus `condif2.dat` / `condif3.dat`):
-
-```
+```tochnog
+(
+1D heat conduction with a uniform material velocity; the material is convected.
+)
+echo -no
+number_of_space_dimensions 1
+condif_temperature
+materi_velocity
+materi_strain_total
+materi_stress
+end_initia
 mesh -fixed_in_space
-convection_apply -yes
-...
-group_type 0  -materi -condif
-group_condif_density 0  1.0
-group_condif_capacity 0  1.0
-group_condif_conductivity 0  0.1
-```
-
-A stationary Navier-Stokes tube flow that disables the convective term
-`rho * v * grad(v)` (corpus `tube1.dat`):
-
-```
-mesh -fixed_in_space -fixed_in_space
-convection_apply -no
 inertia_apply -no
+node 1  0
+node 2  1
+node 3  2
+element 1  -bar2 1 2
+element 2  -bar2 2 3
+bounda_dof 0  1 -temp
+bounda_time 0  0. 1. 100. 1.
+bounda_dof 1  3 -temp
+bounda_time 1  0. 0. 100. 0.
+bounda_dof 2  -ra -from 1 -to 3 -ra -velx
+bounda_time 2  0. 10. 100. 10.
+group_type 0  -materi -condif
+group_materi_density 0  1.
+group_materi_viscosity 0  10.
+group_materi_elasti_compressibility 0  1.
+group_materi_memory 0  -updated_linear
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  0.1
+control_timestep 0  1. 2.
+convection_apply -yes
+end_data
 ```
 
-## convection_stabilization
+The heat is convected downstream: the middle node 2 reaches `temp` 1. Without the record the same model gives the pure diffusion value 0.5.
 
-Switch that controls the amount of artificial diffusion added to damp the
-wiggles of the convective terms (manual Professional 6.396). Values:
-`-yes` (minimal artificial diffusion, the default), `-maximal` (maximal
-artificial diffusion, plus a bounding clamp for condif temperatures),
-`-no` (no stabilization). The record is the Professional input name of
-the GNU record `options_stabilization`, consumed by `general()` in
-general.cc (peclet-based exponential upwind).
+## Notes
 
-## control_convection_apply
-
-Indexed per-timestep form of `convection_apply` (manual Professional
-6.113). It is applied for the timestep records with the same index and
-overrides the global switch:
-
-```
-control_convection_apply 10 -no
-```
-
-## Related records
-
-- `node_convection_apply index -no` (manual 6.880): switches the material
-  convection off in the equations of node `index` when `convection_apply`
-  / `control_convection_apply` switch it on (2026-12-08, BACKLOG C163;
-  = Professional 02-08-2026). Those rows keep only the diffusion. Test
-  `node_convection_apply1`.
-- `node_mesh index switch_x switch_y ...` (manual 6.891): `mesh` per node
-  (see [node_mesh](node_mesh.md)); a `-follow_material` node of a mesh
-  fixed in space also has no material convection in its rows.
-- `condif_convection_*` / `condif_radiation_*`: different feature
-  (convection/radiation boundary conditions of heat conduction), see
-  their manuals.
-
-## Tests
-
-`validation-suite/test-2026/convection_apply_default1.dat` (the condif2
-model without the record: middle temperature 0.5, pure diffusion, as the
-Professional) and `convection_apply_yes1.dat` (same model with `-yes`:
-1). `convected_stress_recovery1.dat` (nodal stress of a frozen sigzz
-pulse on an Eulerian strip = Professional) and `validation1_steady1.dat`
-(steady `validation_1` velocity at t = 3, C72). The validation-suite
-inputs `cmat_gate`, `cd_method` and
-`materi_direct_wall` carry an explicit `convection_apply -yes` since
-their targets were calibrated on the old default.
-
-## Differences with older GNU versions
-
-Before 2026-10-06 the GNU default was `-yes`, and `-no` also switched off
-the `group_condif_flow` and groundflow-velocity heat transport. Old
-inputs that relied on the default (sfnet `condif2`, `condif3`, `examp1`,
-`incnav5`, `strconv1`) now give the Professional results instead of
-their legacy targets (BACKLOG B10).
-
-Legacy corpus notes:
-
-Corpus tests that pass with these aliases: `condif2`, `condif3`
-(node 2 temperature 0.992028 vs target 1.0 +/- 2e-2; the Professional
-gives 1.000000 on the same model) and `tube1` (post-point vely 1066.59
-vs target 1000 +/- 100; the Professional gives 1000.49).
-
-`validation_1` parses and runs with the aliases. Since 2026-10-13 the
-GNU velocity is steady (-0.057 at t = 1 and t = 3) while the
-Professional drifts (-0.0391 at t = 1, +0.0034 at t = 3); see the
-Professional differences below.
+- When neither record is set the switch is `-no`. An Eulerian analysis (`mesh -fixed_in_space` with `materi_velocity`) needs an explicit `convection_apply -yes`.
+- On a mesh direction fixed in space, `-yes` stops the run with an error in an analysis with beams, trusses, springs or single-node contact springs (`materi_velocity_integrated`); the message reads `Error: set OPTIONS_CONVECTION to -NO in analysis with ...`.
+- The GNU accepts both the Professional name `convection_apply` and the legacy name `options_convection` for the same record.
+- The artificial diffusion that damps convection wiggles is set by `convection_stabilization` (the record `options_stabilization`): `-no` switches it off; the default and `-maximal` use the same Peclet-based artificial diffusion in `general()` in `general.cc`, and `-maximal` adds a clamp of a `condif_temperature` to its element extremes. It does not mean stronger diffusion.
 
 ## Differences with the Professional version
 
-- **material convection in the first step** (class D, DIVERGENCES
-  C212-FIRST-STEP-CONVECTION, owner 2026-12-20). The GNU convects from
-  the first step: a 1D convection-diffusion bar without inertia (velx
-  0.1, one step of dt 1) gives temp 0.786191 at x = 1, the analytic
-  steady solution. The Professional 02-08-2026 skips convection in the
-  first step of a run (pure diffusion, 0.75) and in a step that follows
-  a step below about 1e-2 to 1e-3 of it; from then on both agree. Only
-  transients that start with convection differ.
-- **explicit `convection_apply -no` next to `materi_displacement`** (GNU
-  extension / input dialect; AUDIT 1.1). GNU: Accepted (convection ignored
-  with `materi_displacement`). Professional 02-08-2026: Refuses the explicit
-  record (`-no` is its default). Status: Input dialect. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`validation_1` steady state** (Professional-suspect, class D since
-  2026-10-18; DIVERGENCES C72-V1, owner decision 2026-10-13: keep the GNU).
-  The channel flow with `convection_apply -yes`, `inertia_apply -no` and
-  `group_materi_stokes -no` is a steady problem. GNU: post_point velx
-  -0.0570386 / -0.0571954 at t = 1 / 3 (inside the GAMM range -0.066 ..
-  -0.018; guard test `validation1_steady1`). Professional 02-08-2026:
-  drifts to -0.0391 / -0.0179 / +0.0034 at t = 1 / 2 / 3, also with a
-  smaller time step. Neither program convects the integration-point
-  stress (BACKLOG C72, C73).
+- The GNU convects from the first step of a run. The Professional skips the convection in the first step and in a step that follows a step much smaller than it; from then on the two agree. Id: `C212-FIRST-STEP-CONVECTION`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- An explicit `convection_apply -no` next to `materi_displacement` is accepted by the GNU; the Professional refuses the record. Id: `CONVNO`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- The GNU accepts the legacy name `options_convection`; the Professional rejects it. Id: `DIALECT`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- A channel flow with `convection_apply -yes`, `inertia_apply -no` and `group_materi_stokes -no` reaches a steady velocity in the GNU; the Professional drifts with the time. Id: `C72-V1`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- Neither program convects the integration-point stress state with `convection_apply`; the GNU record [convection_intpnt_apply](convection_intpnt_apply.md) does. Id: `C72`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- With `node_mesh` mixing `-follow_material` and `-fixed_in_space` nodes in one element and `convection_apply -yes`, the GNU has no material convection in the equations of a following node; the Professional gives a slightly different result. Id: `C163-NODE-MESH-MIXED`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [convection_intpnt_apply](convection_intpnt_apply.md)
+- [mesh](mesh.md)
+- [group_materi_stokes](group_materi_stokes.md)
+
+## History
+
+- The default switch was changed from `-yes` to `-no`, the Professional default.
