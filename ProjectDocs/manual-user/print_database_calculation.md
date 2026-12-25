@@ -1,27 +1,94 @@
-# print_database_calculation + print_gid_calculation
+# print_database_calculation
+
+Controls the database file that is written at the end of the calculation.
+
+**Status:** complete
 
 ## Description
 
-Global switches of the output written at the end of a successful
-calculation:
+`print_database_calculation` is a global switch. With `-yes` (the default)
+the database of the run is written to the file `<name>.dbs` when the
+calculation ends, next to the input file. With `-no` that file is not
+written.
 
-- `print_database_calculation` (manual Professional 6.972): `-yes`
-  (default) writes the database to `<name>.dbs` after the calculation;
-  `-no` skips it.
-- `print_gid_calculation`: `-yes` (default) writes the GiD
-  (`.flavia`) result files at the end; `-no` skips them.
+The database file holds the whole state of the run: the input records, the
+results and the records that the postprocessing writes. It is the input
+for a later run that continues from the end state, and it is the file that
+the tools of the verification suite read.
 
-Useful for large performance runs where the final text dump would
-dominate the runtime or the disk usage.
+Skipping the file is useful in a large run whose final text dump would
+cost more time and disk than the calculation itself.
 
-## Usage
+The sibling record `print_gid_calculation` switches the GiD result files
+at the end of the run in the same way; the two records are independent.
+
+## Syntax
 
 ```
-print_database_calculation [-yes | -no]
-print_gid_calculation [-yes | -no]
+print_database_calculation -yes
+print_database_calculation -no
 ```
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `-yes` | Write the database file at the end of the calculation (default). |
+| `-no` | Do not write the database file. |
 
 ## Example
 
-See `large1.dat`: a 30x30x30 brick performance test that disables both
-outputs (the calculation itself remains solver-bound).
+A model whose database file is not written:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1
+group_materi_elasti_poisson 0 0
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_dof 1 3 -velx
+bounda_dof 2 1 -vely
+bounda_dof 3 2 -vely
+bounda_time 0 0 0 1 0
+bounda_time 1 0 0 1 0
+bounda_time 2 0 0 1 0
+bounda_time 3 0 0 1 0
+control_timestep 0 1 1
+print_database_calculation -no
+end_data
+```
+
+The working directory holds no `t2.dbs` after this run; without the
+record it does.
+
+## Output
+
+The database file `<name>.dbs`, the file of the input file with the suffix
+`.dbs`.
+
+## Notes
+
+- The record only switches the file of the end of the run. The database
+  files that other records write during the run are not affected.
+- The switch is read at the end of the calculation, so it can be changed
+  by a control record of the data part.
+
+## Differences with the Professional version
+
+No known differences.
+
+## See also
+
+- [print_precision](print_precision.md)
+- [zip](zip.md)
