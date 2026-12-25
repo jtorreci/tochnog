@@ -1,95 +1,91 @@
-# contact_target_geometry / contact_target_geometry_switch
+# contact_target_geometry
 
-## What it does
+Defines a contact target by a geometry entity: contacting nodes may not enter that geometry.
 
-`contact_target_geometry index geometry_entity_item geometry_entity_index`
-(manual Professional 6.106) defines a contact target geometry. Contacting
-nodes are forced to stay on the outward-normal side of that geometry; a
-penetrating node gets a normal penalty force
-`contact_penalty_velocity * penetration` (plus friction, see
-`contact_plasti_friction`).
+**Status:** complete
 
-`contact_target_geometry_switch index -yes` (6.107) flips the sign of the
-outward normal of the geometry with the same index.
+## Description
 
-These are the Professional names of the GNU records `contact_geometry` and
-`contact_geometry_switch`. Both spellings are accepted and mean the same.
+`contact_target_geometry` gives the geometry that encloses a contact target. A node that penetrates the target is pushed back along the outward normal of the geometry by the contact penalty, with the friction of the contact acting along the surface. Several targets may be defined on different indices.
 
-## Why it is useful
-
-Professional input files (for example the validation case `validation_10`
-and the tests `contac2` and `pressed_rubber_cylinder`) use the
-`contact_target_*` names, often on an index other than 0. They now run
-unchanged in the GNU and give the Professional result.
+`contact_target_geometry` and `contact_target_geometry_switch` are the Professional names of the records that this program knows as `contact_geometry` and `contact_geometry_switch`; both spellings are accepted and mean the same. The records are read in `contact_geometry_get()` and applied in `parallel_contact()` in `contact.cc`; their definitions are `CONTACT_TARGET_GEOMETRY` and `CONTACT_TARGET_GEOMETRY_SWITCH` in `db_records.cc`. The other target type, by element groups, is [contact_target_element_group](contact_target_element_group.md).
 
 ## Syntax
 
 ```
-contact_target_geometry        index  -geometry_xxx  geometry_index
-contact_target_geometry_switch index  -yes|-no
+contact_target_geometry        <index> <geometry_entity> <geometry_index>
+contact_target_geometry_switch <index> <switch>
 ```
 
-| Parameter | Meaning |
-|-----------|---------|
-| `index` | Number of the contact geometry; any index >= 0, several may be used. |
-| `-geometry_xxx geometry_index` | The geometry entity (point in 1D, line/circle/... in 2D, ...). |
-| switch | `-yes` flips the outward normal of the geometry with the same index. Default `-no`. |
+The switch record belongs to the geometry record of the same index and can only be used together with it. The program scans the target indices from 0 up to the highest given. If `contact_geometry` and `contact_target_geometry` are both given for the same index, the geometry record and the switch of the name `contact_geometry` are used.
 
-If both `contact_geometry` and `contact_target_geometry` are given for the
-same index, `contact_geometry` is used.
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Index of the target geometry. |
+| `geometry_entity` | Keyword of the geometry entity, for example `-geometry_point` or `-geometry_line`. |
+| `geometry_index` | Index of that geometry entity. |
+| `switch` | `-yes` or `-no` (default `-no`). `-yes` reverses the outward normal of the geometry of the same index, so the other side of the geometry counts as the target. |
 
 ## Example
 
-1D bar whose free end node 2 moves towards a point at x = 1
-(Professional test `other/contac2`, `validation-suite/test-2026/contact_target_geometry_index1.dat`):
+One `-bar2` element along x. Node 1 is at 0 and node 2 starts at 0.99 with the initial velocity 0.03 towards a `geometry_point` at x = 1.3 with tolerance 0.3, which is a ball whose left boundary lies at x = 1. The contact penalty holds node 2 at x = 1.
 
-```
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_stress
+end_initia
+mesh -follow_material
+node 1  0.
+node 2  0.99
+element 1  -bar2  1 2
+group_type 0  -materi
+group_materi_density 0  1.
 geometry_point 1  1.3 0.3
 node_dof 2  0.03  0. 0. 0. 0. 0. 0.
 contact_penalty_velocity  10.
 contact_target_geometry 1  -geometry_point 1
+timestep_predict_velocity -yes
+control_timestep  10  1. 1.
+target_item  1  -node 2 0
+target_value 1  1.0 1.e-3
+end_data
 ```
 
-After one step node 2 stops at x = 1.0 (Professional 1.0).
+Look at node 2 in the `.dbs` file: it ends at x = 1, and its velocity is still 0.01 at the end of the step.
 
-## Status
+```
+node  2  1
+node_dof  2  0.01 0 0 0 0 0 0
+```
 
-Implemented (2026-10-07, K05 / BACKLOG C5). Before, only index 0 was read
-and, when it was, the GNU aborted with "Program error detected for data:
-contact_geometry. Data is allocated in a parallel loop"; other indices were
-silently ignored.
+With `contact_target_geometry_switch 1 -yes` on the same target the normal is reversed, node 2 is on the target side and flies freely to x = 1.02.
 
-### Contact on a fixed mesh (2026-12-08, BACKLOG B1)
+## Output
 
-The penetration test uses the contacting node's material position: the
-node coordinates, plus its displacement when `materi_displacement` is
-initialised, plus velocity times time step. On the default
-`-fixed_in_space` mesh (no `materi_displacement`) the node coordinates
-never move, so the velocity term is used in every equilibrium iteration;
-otherwise only in the first one (explicit prediction).
+The geometry record and the switch are written to the `.dbs` file as given.
 
-Before, the geometry test read the stored node coordinates. On a fixed
-mesh a node that only touched the geometry never penetrated it, and the
-contact never acted (sfnet `examp6`: every node kept its initial velocity,
-the residue was zero and `control_mesh_refine_locally` refined every
-element, 8321 nodes instead of about 300).
+## Notes
 
-Example: `validation-suite/test-2026/contact_target_geometry_fixed_mesh1.dat`,
-two quad4 moving up at vely 100 against the circle `geometry_point 1 0.5
-1.3 0.3`, with `inertia_apply -yes`. Node 5 ends at vely 9.5649e-4 and
-nodes 4/6 at 99.566, the same as the Professional 02-08-2026.
+- The contact works on the velocity unknowns. The model needs `materi_velocity` and the normal penalty `contact_penalty_velocity`; without `contact_penalty_velocity` the normal force is zero. `contact_friction` or `contact_plasti_friction` add friction.
+- The normal force is `contact_penalty_velocity` times the penetration, directed along the outward normal; `contact_relaxation` scales the penalty term and `contact_stick` selects stick or slip.
+- The position that is tested against the geometry is the node position plus its displacement when `materi_displacement` is initialized, plus the velocity times the time step in the first equilibrium iteration and in every iteration along a direction of a `-fixed_in_space` mesh without `materi_displacement`.
+- The geometry can be any geometry entity. For a `geometry_point` the tolerance in the record is the radius of the ball; for a `geometry_line` in 2D the normal is perpendicular to the line and its sign follows the order in which the two end points are given.
+- Contact is enabled by the presence of contact data, and can be switched off with [contact_apply](contact_apply.md) or `control_contact_apply`. If neither a target geometry nor a target element group is given, every element acts as a target (see [contact_target_element_group](contact_target_element_group.md), row `CONTACT-TARGET-REQUIRED`).
+- The input check in `check.cc` that requires `materi_velocity` is bound to the record names `contact_geometry` and `contact_geometry_switch`; the names `contact_target_geometry` and `contact_target_geometry_switch` are not in that check, but the calculation needs `materi_velocity` in the same way.
 
 ## Differences with the Professional version
 
-- With contact, `inertia_apply -yes` and `solver -diagonal` the
-  Professional 02-08-2026 crashes (segmentation fault on the first step);
-  the GNU runs.
-- `geometry_line` in 2D: the GNU takes the normal of manual 6.106, the
-  outer product of the 3-direction and the line direction (from point 0
-  to point 1), so reversing the points flips it. The Professional
-  02-08-2026 ignores the point order: in sfnet `contac3` (vertical line
-  from (1,-1) to (1,2), normal -x) it gives no contact with either order,
-  and only `contact_target_geometry_switch -yes` gives contact (then the
-  same result as the GNU without the switch). Class D in DIVERGENCES
-  (C172-GEOMETRY-LINE-NORMAL).
+- With contact, `inertia_apply -yes` and `solver -diagonal` the Professional crashes on the first step; this program runs (row `CONTACT-INERTIA-DIAGONAL-CRASH` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)).
+- For a `geometry_line` in 2D this program takes the normal of the manual, perpendicular to the line and oriented by the order of its two end points, so reversing the points flips the normal. The Professional ignores that order and finds no contact for a vertical line with nodes on either side unless the switch is set (row `C172-GEOMETRY-LINE-NORMAL`).
 
+## See also
+
+- [contact_target_element_group](contact_target_element_group.md)
+- [contact_apply](contact_apply.md)
+- [contact_heat_generation](contact_heat_generation.md)
+- [geometry_options_2026](geometry_options_2026.md)
+- [inertia_apply](inertia_apply.md)
