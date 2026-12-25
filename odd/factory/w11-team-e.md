@@ -1,0 +1,146 @@
+# Wave 11, team E: keyword reference rewrite, Groundflow and other fields; Checks and diagnostics; Solvers and control, first part
+
+Branch `port/w11-team-e`, based on `port/integration`. Rules: `odd/factory/RULES.md` with the overrides below.
+Spec: `odd/tasks/docs-audit-gnu-style.md` S1 and D11 (per-page rewrite of the keyword reference).
+
+## Documentation overrides (wave 11)
+
+This wave writes documentation only. These overrides replace the code rules of `odd/factory/RULES.md`; every
+other rule there applies (surfaces, git, scratch, log protocol, STATUS line).
+
+- Never change a `.cc`, `.h`, makefile, test input or `scripts/build_safe.sh`. The docs gate fails on any of them.
+- Follow `ProjectDocs/style/documentation-style.md` for every page; it is the contract this wave enforces.
+- Every claim about the program must be checked against the source in this worktree (grep, or the codegraph
+  index): the record definition in `db_records.cc` (length, value types, index use), the routines that read
+  the record, and every default value. Name files and functions, never line numbers. Where the current page,
+  the GNU manual or the Professional manual disagree with the code, the code wins; describe what the code does
+  and report the disagreement in your Log.
+- Sources:
+  - the GNU manual, `external-downloads/professional/Tochnog-Manual-3.0-2014.pdf` in the main checkout
+    `/mnt/nas/Dropbox/Universidad/Desarrollo/tochnog/tochnog` (Dennis Roddeman, GNU GPL, as the program). Its
+    text may be adapted when it is still true for this program.
+  - the Professional manual is proprietary: use it only to know which topics exist. Never copy or closely
+    paraphrase its sentences. Many current pages do, and this wave removes that text: write each description
+    in your own words from the code. `python3 scripts/docs/check_pro_overlap.py <page.md>` must report 0 shared
+    runs for every page you deliver (it reads `~/dev/tochnog-factory/ref/UserManual-professional.txt`).
+  - extract PDF text with `pdftotext -layout -f <first> -l <last> <pdf> -` into your scratch directory only.
+- A reference Tochnog binary built from `port/integration` is at `~/dev/tochnog-factory/bin/tochnog`. Run every
+  example with `python3 scripts/docs/run_examples.py <page.md>` (memory limit and 120 s timeout). Never build
+  Tochnog.
+- Write in English, in the plain technical register of the GNU manuals: short sentences, defined terms, no
+  marketing language.
+
+## Unit
+
+Rewrite each keyword reference page listed under "Allowed edit surfaces" (one page per record, file name
+unchanged). For every page:
+1. Use the canonical user headings of the style guide, in their order: `## Description`, `## Syntax`,
+   `## Parameters`, `## Example`, then the optional `## Output` and `## Notes`, then
+   `## Differences with the Professional version`, then the optional `## See also` and `## History`. No other
+   `##` heading; merge or rename the current sections into these. Translate any Spanish text.
+2. Description: what the record does and when a user needs it, checked against the code.
+3. Syntax and Parameters: the exact input form, every value with its type, unit or range, and default, as
+   `db_records.cc` and the reading routines define them.
+4. Example: one minimal complete input in a ```` ```tochnog ```` block that runs with `run_examples.py`
+   (shorten it until it runs within the limit). Keep a working example from the current page when it is still
+   correct.
+5. Differences with the Professional version: the known differences, each linked to its row in
+   `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`, or "None known."
+6. Development history (dates, `C<nnn>` ids, sprint or wave names, commit hashes, task ids) moves to the final
+   `## History` section, kept short, or is dropped when it says nothing a user needs.
+7. Link only to pages that exist. A record you mention without a page stays in code font.
+Commit in slices of about ten pages, and run the three gate commands on each slice before you commit it.
+Do not edit `ProjectDocs/manual-user/README.md`, the book chapters or the developer pages: report problems in
+them in your Log for the orchestrator.
+
+## Shared pattern (wave 11)
+
+Eight teams rewrite the 531 keyword reference pages of `ProjectDocs/manual-user/`, split by the topics of
+`ProjectDocs/manual-user/README.md`. Each team edits only its own pages. Wave 12 does the developer pages.
+
+## Allowed edit surfaces
+
+ProjectDocs/manual-user/condif_convection_edge_normal.md
+ProjectDocs/manual-user/condif_heat_edge_normal.md
+ProjectDocs/manual-user/condif_heat_volume.md
+ProjectDocs/manual-user/condif_radiation_edge_normal.md
+ProjectDocs/manual-user/control_groundflow_consolidation_apply.md
+ProjectDocs/manual-user/control_groundflow_nonsaturated_apply.md
+ProjectDocs/manual-user/control_groundflow_seepage_apply.md
+ProjectDocs/manual-user/groundflow_apply.md
+ProjectDocs/manual-user/groundflow_consolidation_apply.md
+ProjectDocs/manual-user/groundflow_flux_edge_normal.md
+ProjectDocs/manual-user/groundflow_nonsaturated_apply.md
+ProjectDocs/manual-user/groundflow_phreatic_level.md
+ProjectDocs/manual-user/groundflow_phreatic_level_multiple.md
+ProjectDocs/manual-user/groundflow_phreatic_level_static.md
+ProjectDocs/manual-user/groundflow_phreatic_only.md
+ProjectDocs/manual-user/groundflow_pore_pressure_groups.md
+ProjectDocs/manual-user/groundflow_pressure_atmospheric.md
+ProjectDocs/manual-user/groundflow_pressure_factor.md
+ProjectDocs/manual-user/groundflow_pressure_gradient.md
+ProjectDocs/manual-user/groundflow_seepage_eps.md
+ProjectDocs/manual-user/groundflow_seepage_geometry.md
+ProjectDocs/manual-user/groundflow_seepage_node.md
+ProjectDocs/manual-user/groundflow_total_pressure_limit.md
+ProjectDocs/manual-user/groundflow_velocity_sign.md
+ProjectDocs/manual-user/group_condif_conductivity.md
+ProjectDocs/manual-user/group_groundflow_consolidation_apply.md
+ProjectDocs/manual-user/group_groundflow_expansion.md
+ProjectDocs/manual-user/group_groundflow_nonsaturated_eps_permeability.md
+ProjectDocs/manual-user/group_groundflow_nonsaturated_vangenuchten.md
+ProjectDocs/manual-user/group_groundflow_permeability.md
+ProjectDocs/manual-user/group_groundflow_permeability_vertical_stress.md
+ProjectDocs/manual-user/group_groundflow_total_pressure_tension.md
+ProjectDocs/manual-user/check_data.md
+ProjectDocs/manual-user/check_element_node.md
+ProjectDocs/manual-user/check_element_shape.md
+ProjectDocs/manual-user/check_error.md
+ProjectDocs/manual-user/check_memory.md
+ProjectDocs/manual-user/check_memory_usage.md
+ProjectDocs/manual-user/check_nan.md
+ProjectDocs/manual-user/check_solver.md
+ProjectDocs/manual-user/check_target.md
+ProjectDocs/manual-user/check_used.md
+ProjectDocs/manual-user/check_warning.md
+ProjectDocs/manual-user/control_check_data.md
+ProjectDocs/manual-user/error_exit_output.md
+ProjectDocs/manual-user/area_element_group.md
+ProjectDocs/manual-user/area_element_group_sequence_no_selectors.md
+ProjectDocs/manual-user/axisymmetric_edge_load.md
+ProjectDocs/manual-user/bicg_zero_diagonal.md
+ProjectDocs/manual-user/change_dataitem_geometry.md
+ProjectDocs/manual-user/change_dataitem_time_method.md
+ProjectDocs/manual-user/control_bounda_relax.md
+ProjectDocs/manual-user/control_change_dataitem_apply.md
+ProjectDocs/manual-user/control_contact_apply.md
+ProjectDocs/manual-user/control_data_activate.md
+ProjectDocs/manual-user/control_data_arithmetic.md
+ProjectDocs/manual-user/control_data_copy.md
+ProjectDocs/manual-user/control_data_copy_index.md
+ProjectDocs/manual-user/control_dependency_apply.md
+ProjectDocs/manual-user/control_distribute.md
+ProjectDocs/manual-user/control_element_group.md
+ProjectDocs/manual-user/control_element_group_apply.md
+ProjectDocs/manual-user/control_input.md
+ProjectDocs/manual-user/control_materi_updated_apply.md
+ProjectDocs/manual-user/control_post_element_force.md
+odd/factory/w11-team-e.md
+
+## Gate commands
+
+    python3 scripts/docs/check_pages.py --strict ProjectDocs/manual-user/condif_convection_edge_normal.md ProjectDocs/manual-user/condif_heat_edge_normal.md ProjectDocs/manual-user/condif_heat_volume.md ProjectDocs/manual-user/condif_radiation_edge_normal.md ProjectDocs/manual-user/control_groundflow_consolidation_apply.md ProjectDocs/manual-user/control_groundflow_nonsaturated_apply.md ProjectDocs/manual-user/control_groundflow_seepage_apply.md ProjectDocs/manual-user/groundflow_apply.md ProjectDocs/manual-user/groundflow_consolidation_apply.md ProjectDocs/manual-user/groundflow_flux_edge_normal.md ProjectDocs/manual-user/groundflow_nonsaturated_apply.md ProjectDocs/manual-user/groundflow_phreatic_level.md ProjectDocs/manual-user/groundflow_phreatic_level_multiple.md ProjectDocs/manual-user/groundflow_phreatic_level_static.md ProjectDocs/manual-user/groundflow_phreatic_only.md ProjectDocs/manual-user/groundflow_pore_pressure_groups.md ProjectDocs/manual-user/groundflow_pressure_atmospheric.md ProjectDocs/manual-user/groundflow_pressure_factor.md ProjectDocs/manual-user/groundflow_pressure_gradient.md ProjectDocs/manual-user/groundflow_seepage_eps.md ProjectDocs/manual-user/groundflow_seepage_geometry.md ProjectDocs/manual-user/groundflow_seepage_node.md ProjectDocs/manual-user/groundflow_total_pressure_limit.md ProjectDocs/manual-user/groundflow_velocity_sign.md ProjectDocs/manual-user/group_condif_conductivity.md ProjectDocs/manual-user/group_groundflow_consolidation_apply.md ProjectDocs/manual-user/group_groundflow_expansion.md ProjectDocs/manual-user/group_groundflow_nonsaturated_eps_permeability.md ProjectDocs/manual-user/group_groundflow_nonsaturated_vangenuchten.md ProjectDocs/manual-user/group_groundflow_permeability.md ProjectDocs/manual-user/group_groundflow_permeability_vertical_stress.md ProjectDocs/manual-user/group_groundflow_total_pressure_tension.md ProjectDocs/manual-user/check_data.md ProjectDocs/manual-user/check_element_node.md ProjectDocs/manual-user/check_element_shape.md ProjectDocs/manual-user/check_error.md ProjectDocs/manual-user/check_memory.md ProjectDocs/manual-user/check_memory_usage.md ProjectDocs/manual-user/check_nan.md ProjectDocs/manual-user/check_solver.md ProjectDocs/manual-user/check_target.md ProjectDocs/manual-user/check_used.md ProjectDocs/manual-user/check_warning.md ProjectDocs/manual-user/control_check_data.md ProjectDocs/manual-user/error_exit_output.md ProjectDocs/manual-user/area_element_group.md ProjectDocs/manual-user/area_element_group_sequence_no_selectors.md ProjectDocs/manual-user/axisymmetric_edge_load.md ProjectDocs/manual-user/bicg_zero_diagonal.md ProjectDocs/manual-user/change_dataitem_geometry.md ProjectDocs/manual-user/change_dataitem_time_method.md ProjectDocs/manual-user/control_bounda_relax.md ProjectDocs/manual-user/control_change_dataitem_apply.md ProjectDocs/manual-user/control_contact_apply.md ProjectDocs/manual-user/control_data_activate.md ProjectDocs/manual-user/control_data_arithmetic.md ProjectDocs/manual-user/control_data_copy.md ProjectDocs/manual-user/control_data_copy_index.md ProjectDocs/manual-user/control_dependency_apply.md ProjectDocs/manual-user/control_distribute.md ProjectDocs/manual-user/control_element_group.md ProjectDocs/manual-user/control_element_group_apply.md ProjectDocs/manual-user/control_input.md ProjectDocs/manual-user/control_materi_updated_apply.md ProjectDocs/manual-user/control_post_element_force.md
+    python3 scripts/docs/run_examples.py ProjectDocs/manual-user/condif_convection_edge_normal.md ProjectDocs/manual-user/condif_heat_edge_normal.md ProjectDocs/manual-user/condif_heat_volume.md ProjectDocs/manual-user/condif_radiation_edge_normal.md ProjectDocs/manual-user/control_groundflow_consolidation_apply.md ProjectDocs/manual-user/control_groundflow_nonsaturated_apply.md ProjectDocs/manual-user/control_groundflow_seepage_apply.md ProjectDocs/manual-user/groundflow_apply.md ProjectDocs/manual-user/groundflow_consolidation_apply.md ProjectDocs/manual-user/groundflow_flux_edge_normal.md ProjectDocs/manual-user/groundflow_nonsaturated_apply.md ProjectDocs/manual-user/groundflow_phreatic_level.md ProjectDocs/manual-user/groundflow_phreatic_level_multiple.md ProjectDocs/manual-user/groundflow_phreatic_level_static.md ProjectDocs/manual-user/groundflow_phreatic_only.md ProjectDocs/manual-user/groundflow_pore_pressure_groups.md ProjectDocs/manual-user/groundflow_pressure_atmospheric.md ProjectDocs/manual-user/groundflow_pressure_factor.md ProjectDocs/manual-user/groundflow_pressure_gradient.md ProjectDocs/manual-user/groundflow_seepage_eps.md ProjectDocs/manual-user/groundflow_seepage_geometry.md ProjectDocs/manual-user/groundflow_seepage_node.md ProjectDocs/manual-user/groundflow_total_pressure_limit.md ProjectDocs/manual-user/groundflow_velocity_sign.md ProjectDocs/manual-user/group_condif_conductivity.md ProjectDocs/manual-user/group_groundflow_consolidation_apply.md ProjectDocs/manual-user/group_groundflow_expansion.md ProjectDocs/manual-user/group_groundflow_nonsaturated_eps_permeability.md ProjectDocs/manual-user/group_groundflow_nonsaturated_vangenuchten.md ProjectDocs/manual-user/group_groundflow_permeability.md ProjectDocs/manual-user/group_groundflow_permeability_vertical_stress.md ProjectDocs/manual-user/group_groundflow_total_pressure_tension.md ProjectDocs/manual-user/check_data.md ProjectDocs/manual-user/check_element_node.md ProjectDocs/manual-user/check_element_shape.md ProjectDocs/manual-user/check_error.md ProjectDocs/manual-user/check_memory.md ProjectDocs/manual-user/check_memory_usage.md ProjectDocs/manual-user/check_nan.md ProjectDocs/manual-user/check_solver.md ProjectDocs/manual-user/check_target.md ProjectDocs/manual-user/check_used.md ProjectDocs/manual-user/check_warning.md ProjectDocs/manual-user/control_check_data.md ProjectDocs/manual-user/error_exit_output.md ProjectDocs/manual-user/area_element_group.md ProjectDocs/manual-user/area_element_group_sequence_no_selectors.md ProjectDocs/manual-user/axisymmetric_edge_load.md ProjectDocs/manual-user/bicg_zero_diagonal.md ProjectDocs/manual-user/change_dataitem_geometry.md ProjectDocs/manual-user/change_dataitem_time_method.md ProjectDocs/manual-user/control_bounda_relax.md ProjectDocs/manual-user/control_change_dataitem_apply.md ProjectDocs/manual-user/control_contact_apply.md ProjectDocs/manual-user/control_data_activate.md ProjectDocs/manual-user/control_data_arithmetic.md ProjectDocs/manual-user/control_data_copy.md ProjectDocs/manual-user/control_data_copy_index.md ProjectDocs/manual-user/control_dependency_apply.md ProjectDocs/manual-user/control_distribute.md ProjectDocs/manual-user/control_element_group.md ProjectDocs/manual-user/control_element_group_apply.md ProjectDocs/manual-user/control_input.md ProjectDocs/manual-user/control_materi_updated_apply.md ProjectDocs/manual-user/control_post_element_force.md
+    python3 scripts/docs/check_pro_overlap.py ProjectDocs/manual-user/condif_convection_edge_normal.md ProjectDocs/manual-user/condif_heat_edge_normal.md ProjectDocs/manual-user/condif_heat_volume.md ProjectDocs/manual-user/condif_radiation_edge_normal.md ProjectDocs/manual-user/control_groundflow_consolidation_apply.md ProjectDocs/manual-user/control_groundflow_nonsaturated_apply.md ProjectDocs/manual-user/control_groundflow_seepage_apply.md ProjectDocs/manual-user/groundflow_apply.md ProjectDocs/manual-user/groundflow_consolidation_apply.md ProjectDocs/manual-user/groundflow_flux_edge_normal.md ProjectDocs/manual-user/groundflow_nonsaturated_apply.md ProjectDocs/manual-user/groundflow_phreatic_level.md ProjectDocs/manual-user/groundflow_phreatic_level_multiple.md ProjectDocs/manual-user/groundflow_phreatic_level_static.md ProjectDocs/manual-user/groundflow_phreatic_only.md ProjectDocs/manual-user/groundflow_pore_pressure_groups.md ProjectDocs/manual-user/groundflow_pressure_atmospheric.md ProjectDocs/manual-user/groundflow_pressure_factor.md ProjectDocs/manual-user/groundflow_pressure_gradient.md ProjectDocs/manual-user/groundflow_seepage_eps.md ProjectDocs/manual-user/groundflow_seepage_geometry.md ProjectDocs/manual-user/groundflow_seepage_node.md ProjectDocs/manual-user/groundflow_total_pressure_limit.md ProjectDocs/manual-user/groundflow_velocity_sign.md ProjectDocs/manual-user/group_condif_conductivity.md ProjectDocs/manual-user/group_groundflow_consolidation_apply.md ProjectDocs/manual-user/group_groundflow_expansion.md ProjectDocs/manual-user/group_groundflow_nonsaturated_eps_permeability.md ProjectDocs/manual-user/group_groundflow_nonsaturated_vangenuchten.md ProjectDocs/manual-user/group_groundflow_permeability.md ProjectDocs/manual-user/group_groundflow_permeability_vertical_stress.md ProjectDocs/manual-user/group_groundflow_total_pressure_tension.md ProjectDocs/manual-user/check_data.md ProjectDocs/manual-user/check_element_node.md ProjectDocs/manual-user/check_element_shape.md ProjectDocs/manual-user/check_error.md ProjectDocs/manual-user/check_memory.md ProjectDocs/manual-user/check_memory_usage.md ProjectDocs/manual-user/check_nan.md ProjectDocs/manual-user/check_solver.md ProjectDocs/manual-user/check_target.md ProjectDocs/manual-user/check_used.md ProjectDocs/manual-user/check_warning.md ProjectDocs/manual-user/control_check_data.md ProjectDocs/manual-user/error_exit_output.md ProjectDocs/manual-user/area_element_group.md ProjectDocs/manual-user/area_element_group_sequence_no_selectors.md ProjectDocs/manual-user/axisymmetric_edge_load.md ProjectDocs/manual-user/bicg_zero_diagonal.md ProjectDocs/manual-user/change_dataitem_geometry.md ProjectDocs/manual-user/change_dataitem_time_method.md ProjectDocs/manual-user/control_bounda_relax.md ProjectDocs/manual-user/control_change_dataitem_apply.md ProjectDocs/manual-user/control_contact_apply.md ProjectDocs/manual-user/control_data_activate.md ProjectDocs/manual-user/control_data_arithmetic.md ProjectDocs/manual-user/control_data_copy.md ProjectDocs/manual-user/control_data_copy_index.md ProjectDocs/manual-user/control_dependency_apply.md ProjectDocs/manual-user/control_distribute.md ProjectDocs/manual-user/control_element_group.md ProjectDocs/manual-user/control_element_group_apply.md ProjectDocs/manual-user/control_input.md ProjectDocs/manual-user/control_materi_updated_apply.md ProjectDocs/manual-user/control_post_element_force.md
+
+## Acceptance criteria
+
+- WE1: every listed page has only the canonical headings in order, in English, with no development history
+  outside `## History`; `check_pages.py --strict` reports 0 errors.
+- WE2: every page's description, syntax, parameters and defaults match `db_records.cc` and the reading
+  routines, which the page names.
+- WE3: every page has an example that runs (`run_examples.py` 0 failures).
+- WE4: `check_pro_overlap.py` reports 0 shared runs on every listed page.
+- WE5: no file outside the allowed surfaces changes, and the docs gate passes.
+
+## Log
