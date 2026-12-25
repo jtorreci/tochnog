@@ -239,3 +239,18 @@ odd/factory/w11-team-g.md
   `control_print_vtk_dof_calcul.md`, and `control_print_vtk_dof.md` under `ProjectDocs/manual-developer/`.
   No factory gate was run by the coder.
   STATUS: done
+
+- coder 2026-12-25 21:03 commit 3928763f: round 1 coder work complete for all 68 assigned pages. Page commits:
+  `03bdc208`, `83442bb4`, `c0e91d41`, `168b66af`, `4a2cf7a5`, `cc36f1b2`, `3928763f`. Full-unit checks run
+  on the committed pages: `check_pages.py --strict` 68 pages, 0 errors (WG1 PASS); `run_examples.py` 68
+  examples, 0 failures (WG3 PASS); `check_pro_overlap.py` 68 pages, 0 shared prose (WG4 PASS). A separate
+  structural audit confirmed ordered required sections, Status, `db_records.cc` citation, and one complete
+  example on every page; the pages name their reading routines and were source-reviewed (WG2 coder evidence).
+  `git diff --check bcc86f43..HEAD` is clean, and the 69 changed paths are exactly the 68 allowed pages plus
+  this team Log (WG5 surface check PASS). Full-range read-only assessment: passive risk, structural readback
+  complete, no independent verifier required. WG5's docs-gate portion remains PENDING: the coder did not run
+  `scripts/factory/gate.sh` or `scripts/factory/docs_gate.sh`, and no gate report is present in this Log.
+  Tester: review `git diff bcc86f43..HEAD`, especially the corrected source discrepancies and the parse-only
+  records, then use the orchestrator's gate report when it is added here. The out-of-scope missing pages,
+  README wording, and stale developer pages are listed in the slice entries above.
+  STATUS: done
