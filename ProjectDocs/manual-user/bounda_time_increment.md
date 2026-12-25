@@ -1,64 +1,88 @@
 # bounda_time_increment
 
+Reads the values of `bounda_time` as a list of loads placed at a fixed time step.
+
+**Status:** complete
+
 ## Description
 
-Declares that the values of `bounda_time` are load-only (a plain list of
-amplitudes) instead of time/load pairs. The evaluation times are generated
-uniformly as `offset + k*increment`, where `k` is the integer step index and
-`offset` defaults to 0 (see `bounda_time_offset`).
+With `bounda_time_increment` the entries of the `bounda_time` record with the same index are loads only; the record holds no time points. The times follow from the increment: the load of entry `k` is applied from `offset + k*increment`, where `offset` is the time of `bounda_time_offset` (0 when that record is absent).
 
-The load applied at time `t` is `bounda_time[k]` with
-`k = floor( (t - offset) / increment )`, clamped to the list range. Requires
-`bounda_time` for the same boundary (`iboun`).
+The record is read in `bounda()` in `bounda.cc`; its definition is `BOUNDA_TIME_INCREMENT` in `db_records.cc`. A value of zero or less leaves the table in its ordinary form of time-load pairs.
 
-## Usage
+## Syntax
 
 ```
-bounda_time_increment <iboun> <increment>
+bounda_time_increment <index> <increment>
 ```
+
+`index` is the boundary index of the `bounda_time` record whose values are loads. The combination check in `input_check_required()` (`input.cc`) stops the run when no `bounda_time` record exists at that index; `check_combination -no` switches that check off.
 
 ## Parameters
 
-| Parameter   | Meaning                                                           |
-|-------------|-------------------------------------------------------------------|
-| `iboun`     | Boundary number whose `bounda_time` values are load-only.        |
-| `increment` | Fixed time step between successive loads, must be > 0.           |
+| Parameter | Meaning |
+|---|---|
+| `index` | Boundary index of the `bounda_time` record that holds loads only. |
+| `increment` | Time distance between two successive loads. Positive values switch the load-only reading on; default 0. |
+
+### How the load of a step is chosen
+
+```text
+k = floor( (time_total - offset) / increment + 1e-9 ), clamped to [0, number_of_values - 1]
+load = bounda_time[k]
+```
+
+- `time_total` is the time at the end of the step.
+- Before `offset` the record prescribes nothing: the dofs it names are free in that step and follow from the other conditions of the model.
+- The last value is repeated for every later time.
+- The small term `1e-9` absorbs the round-off of the division: a time that lies on a grid point gets that index and not the one below it.
 
 ## Example
 
-Apply the loads `1.`, `2.`, `3.` every `0.01` time units:
+A bar fixed at node 1, pulled at node 2 by a `bounda_time` record that holds three loads, one every 0.5 time units.
 
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0.
+node 2 1.
+element 1 -bar2 1 2
+group_type 0 -materi
+group_materi_elasti_young 0 100.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 -velx
+bounda_time 0 0.
+bounda_dof 1 2 -velx
+bounda_time 1 1. 2. 3.
+bounda_time_increment 1 0.5
+control_timestep 0 0.5 1.5
+end_data
 ```
-bounda_time          1  1. 2. 3.
-bounda_time_increment 1  0.01
-```
 
-At `t=0.` (k=0) the load is `1.`, at `t=0.01` (k=1) it is `2.` and at `t=0.02`
-(k=2) it is `3.`. The load stays at `3.` for any later time (k is clamped to the
-last index).
+The steps end at the times 0.5, 1.0 and 1.5. At 0.5 the index is `k = 1` and the load 2; at 1.0 the index is 2 and the load 3; at 1.5 the index is clamped to 2 and the load stays 3. The `.dbs` file shows `node_dof  2  3 4 400 0 0 0 0 0`: velocity 3 at the end and a displacement of `2*0.5 + 3*0.5 + 3*0.5 = 4`. The first value of the record is used only for times below one increment, that is between 0 and 0.5 here.
 
-## Long tables
+## Notes
 
-`bounda_time` holds any number of values (the Professional earthquake
-examples have 2500, the Professional 02-08-2026 runs 100000). A long
-table is best kept in its own file and read with `include` inside the
-record (see [include](include.md)):
-
-```
-bounda_time 40 include acc.txt
-bounda_time_increment 40 0.01
-```
-
-Before C129 (2026-11-27) the GNU stopped on tables longer than 190
-values. Test `validation-suite/test-2026/bounda_time_long1.dat` (2500
-values, = Professional).
+- A long list of loads can be kept in its own file and read with `include` inside the `bounda_time` record; see [include](include.md).
+- The increment is read for every step and every iteration. A negative value, or zero, gives the ordinary reading of the table as time-load pairs, which needs at least two pairs (four values).
+- Do not combine this record with [bounda_time_units](bounda_time_units.md). The units record scales the even entries of the table as times and the odd entries as loads; in a load-only list the loads also occupy the even positions and those are then scaled by `factor_time`.
+- [bounda_time_factor](bounda_time_factor.md) multiplies every entry of a load-only list, because all entries are loads here.
+- The offset of the time axis is [bounda_time_offset](bounda_time_offset.md); the periodic on/off window is [bounda_time_on_off](bounda_time_on_off.md).
 
 ## Differences with the Professional version
 
-- **`bounda_time_increment` tables** (deliberate divergence decided by the
-  project owner on 2026-10-07; AUDIT K08; SEGUIMIENTO Descarte). GNU: Follows manual 6.146
-  (audit verdict); does not prescribe the -1.4. Professional 02-08-2026:
-  Prescribes -1.4 on dofs whose table is all zero (`mcap1_elast`). Status:
-  deliberate divergence (project decision 2026-10-07): the GNU follows
-  the manual; the Professional behaviour is also Pro-suspect.
-  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- A table that is all zero with `bounda_time_increment`: this program follows the manual and prescribes nothing on those dofs; the Professional prescribes -1.4 there (deliberate divergence decided by the project owner, row `K08` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)).
+
+## See also
+
+- [bounda_time_offset](bounda_time_offset.md)
+- [bounda_time_factor](bounda_time_factor.md)
+- [bounda_time_units](bounda_time_units.md)
+- [bounda_time_on_off](bounda_time_on_off.md)
+- [bounda_dof](bounda_dof.md)
+- [include](include.md)
