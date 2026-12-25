@@ -51,4 +51,4 @@ The static pressure at the lower nodes remains compressive. Suction above the le
 This cap does not replace `groundflow_total_pressure_limit`, which separately caps calculated total pressure. `bounda_water` computes hydrostatic pressure directly and does not use this static-pressure cap. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_coord()` applies it.
 
 ## Differences with the Professional version
-This is a GNU extension retained for compatibility; the Professional does not consume the record. See [the divergence index](../DIVERGENCES-PROFESSIONAL.md).
+This is a GNU extension retained for compatibility: the Professional ignores the record. See the row `K16` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

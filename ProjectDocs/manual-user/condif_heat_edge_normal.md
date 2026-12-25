@@ -48,7 +48,7 @@ end_data
 Inspect the nodal `temp` values and the temperature gradient through the quad4 element.
 
 ## Notes
-Use the `_geometry`, `_element`, `_element_group`, `_element_side`, `_node`, and `_element_node` companions to select edges. `_node` filters each listed global edge node; it does not require all nodes of an edge to be listed. `_factor`, `_time`, `_sine`, and `_element_node_factor` scale the load. `condif_temperature` is required. The record is registered in `db_records.cc`; `area.cc` `area()` performs the integration.
+The `condif_heat_edge_normal_geometry` record is required: without it the run stops with a database error naming that record. The `_element`, `_element_group` and `_element_side` records narrow that selection, and `_node` and `_element_node` list the nodes of the selected edges. An edge contributes only when all of its nodes are listed, so a partial node list selects nothing. `_factor`, `_time`, `_sine`, and `_element_node_factor` scale the load. `condif_temperature` is required. The record is registered in `db_records.cc`; `area.cc` `area()` performs the integration.
 
 ## Differences with the Professional version
 None known.

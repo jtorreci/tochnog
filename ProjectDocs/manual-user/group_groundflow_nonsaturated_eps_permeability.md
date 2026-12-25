@@ -7,7 +7,7 @@ Sets the lowest relative permeability allowed by the non-saturated van Genuchten
 ## Description
 Sets the floor for the relative permeability factor in the non-saturated groundflow law. In the van Genuchten model the saturated permeability is scaled by `krel(S)` at suction points; if the computed `krel` falls below this floor, the floor is used instead. This prevents an almost impermeable soil at strong suction.
 
-The value is read only when the group has `group_groundflow_nonsaturated_vangenuchten`, the non-saturated law is active (`groundflow_nonsaturated_apply`, default `-yes`, with the per-control override), the water weight `density * |gravity|` is positive, and the integration point is in suction. The relative permeability is clamped at zero first and then raised to the floor. A value of `0` removes the floor (any value at or below zero has the same effect).
+The value is read whenever the group has `group_groundflow_nonsaturated_vangenuchten` and the non-saturated law is active (`groundflow_nonsaturated_apply`, default `-yes`, with the per-control override). The floor itself applies only at points in suction where the water weight `density * |gravity|` is positive: there the relative permeability is clamped at zero first and then raised to the floor. A value of `0` removes the floor (any value at or below zero has the same effect).
 
 The default is `1.e-4`. `group_type` must exist at the same group index, and the input check requires the `groundflow_pressure` unknown.
 

@@ -15,7 +15,7 @@ double-precision values; without it the factor is 1.
 The source and target must both be integer records or both be double-precision
 records. Integer records are copied without scaling, and a factor other than 1
 is rejected. Double-precision records are multiplied by the factor when it
-differs from 1. The two items must have the same record length. Only source
+differs from 1. The target record must take the same number of values as the source: a fixed-length target with another length stops the run with a database error, and a variable-length target is written with the length of the source. Only source
 indices that are active are copied; a target record at the same index is
 created or replaced.
 

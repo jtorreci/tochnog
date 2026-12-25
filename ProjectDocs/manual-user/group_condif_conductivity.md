@@ -13,7 +13,7 @@ The input check requires the `condif_temperature` unknown. `group_type` must exi
 ```
 group_condif_conductivity <element_group> <k1> [<k2> [<k3>]]
 ```
-`<element_group>` is the element-group index. `<k1>` is the conductivity in the x direction. In two dimensions `<k2>` is the y conductivity; in three dimensions `<k3>` is the z conductivity. One value is copied to all directions. More values than the number of space dimensions exceed the record storage length and stops the run with a database length error; fewer than the number of space dimensions leaves the remaining directions at zero.
+`<element_group>` is the element-group index. `<k1>` is the conductivity in the x direction. In two dimensions `<k2>` is the y conductivity; in three dimensions `<k3>` is the z conductivity. One value is copied to all directions. More values than the number of space dimensions exceed the record storage length and stop the run with a database length error; two or more values but fewer than the number of space dimensions leave the remaining directions at zero.
 
 ## Parameters
 | Parameter | Meaning |

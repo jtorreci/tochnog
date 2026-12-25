@@ -9,13 +9,13 @@ Sets the permeability coefficient that enters the groundflow equation for the el
 
 The value has the units of Darcy flux per head gradient, where the `pres` dof is the hydraulic head in pressure units. The saturated record can be overridden at points by [group_groundflow_permeability_vertical_stress](group_groundflow_permeability_vertical_stress.md), and it is multiplied by the van Genuchten relative permeability when [group_groundflow_nonsaturated_vangenuchten](group_groundflow_nonsaturated_vangenuchten.md) is active.
 
-The input check requires the `groundflow_pressure` unknown, and `group_type` must exist at the same group index. The record has no built-in default: without it, `general()` sees zero diffusion, and `groundflow()` skips the element unless `group_groundflow_capacity` or a nonlinear permeability method is present. More values than space directions exceed the record storage length and stop the run with a database length error.
+The input check requires the `groundflow_pressure` unknown, and `group_type` must exist at the same group index. The record has no built-in default: without it, `general()` sees zero diffusion, and `groundflow()` skips the element unless `group_groundflow_capacity`, `group_groundflow_capacity_nonlinear_method`, or a nonlinear permeability method is present. More values than space directions exceed the record storage length and stop the run with a database length error.
 
 ## Syntax
 ```
 group_groundflow_permeability <element_group> <k1> [<k2> [<k3>]]
 ```
-`<element_group>` is the element-group index. `<k1>` is the x value; with one value it is copied to every direction. `<k2>` is the y value and `<k3>` the z value (3D only). With fewer values than space dimensions the remaining directions stay at zero.
+`<element_group>` is the element-group index. `<k1>` is the x value; with one value it is copied to every direction. `<k2>` is the y value and `<k3>` the z value (3D only). Give one value per space direction: in three dimensions a record with two values leaves the third direction undefined.
 
 ## Parameters
 | Parameter | Meaning |

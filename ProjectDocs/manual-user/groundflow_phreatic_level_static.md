@@ -51,4 +51,4 @@ Inspect the calculated total pressure. It follows the hydrostatic level at `y = 
 When `groundflow_pressure` exists, the normal pressure calculation determines total pressure and this switch does not replace it. `groundflow_density` and the vertical component of `force_gravity` determine the hydrostatic gradient. The atmospheric cap limits static pressure, while the total-pressure limit is applied separately. The record is registered in `db_records.cc`; `groundfl.cc` `groundflow_phreatic_coord()` and `materi.cc` apply the resulting pressure.
 
 ## Differences with the Professional version
-The Professional requires `post_calcul -groundflow_pressure -total_pressure` before applying this static pressure to the skeleton in some probes; GNU Tochnog applies it independently. See [the divergence index](../DIVERGENCES-PROFESSIONAL.md).
+The Professional applies the static pore pressure to the skeleton only when `post_calcul -groundflow_pressure -total_pressure` is in the input; GNU Tochnog applies it independently. See the rows `C10` and `TOTPRES` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).

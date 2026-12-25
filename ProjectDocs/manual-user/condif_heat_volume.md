@@ -47,7 +47,7 @@ end_data
 Inspect the nodal `temp` values produced by the uniform volume source.
 
 ## Notes
-Restrict the source with `_element`, `_element_group`, or `_geometry`; the geometry variant requires every element node to be inside the geometry. `_factor` supplies a spatial polynomial, `_time` a piecewise-linear time factor, and `_sine` sinusoidal factors. `_user -yes` calls `user_condif_heat_volume` with `_user_parameters`. `condif_temperature` is required. The record is registered in `db_records.cc`; `condif.cc` `condif()` assembles the source.
+Restrict the source with `_element`, `_element_group`, or `_geometry`; the geometry variant requires every element node to be inside the geometry. `_factor` supplies a spatial polynomial, `_time` a piecewise-linear time factor, and `_sine` sinusoidal factors. `_user -yes` calls the routine `user_condif_heat_volume` in `user.cc`, which receives the index of the `condif_heat_volume` record, the total time, the coordinates of the integration point and the heat value it has to set; `condif_heat_volume_user_parameters` holds the parameters that the routine reads itself. `condif_temperature` is required. The record is registered in `db_records.cc`; `condif.cc` `condif()` assembles the source.
 
 ## Differences with the Professional version
 None known.
