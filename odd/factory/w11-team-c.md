@@ -170,3 +170,9 @@ odd/factory/w11-team-c.md
   the allowed surfaces. `updated_area` acceptance differs from Professional but has no DIVERGENCES row yet;
   the page reports this explicitly and the Log preserves it for the orchestrator. Hardsoil wall reduction uses
   constant 2/3 and ignores the factor record, also documented.
+- coder progress 2026-12-25 19:11 commit a30c01f5: delegated pages 41-50 and reviewed the complete diff.
+  Parent-rerun checks: strict pages 10/0 errors, examples 10/0 failed, Professional overlap 10/0. Fifth slice
+  boundary recorded. `group_materi_plasti_element_group` and `_factor` are marked partial because no reader exists.
+  Source defect for the orchestrator/developer wave: `_clay_advanced_parameters` fills contiguous slots 6..9,
+  while `masin.c` reads alpha_f/ay/oc from slots 20/22/23; only alpha_G has its named effect and structure values
+  overwrite the other slots. The page documents the current mapping rather than the intended one.
