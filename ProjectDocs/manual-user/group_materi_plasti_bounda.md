@@ -1,64 +1,136 @@
 # group_materi_plasti_bounda
 
+Reduction of the strength of soil elements next to a wall.
+
+**Status:** complete
+
 ## Description
 
-Reduces the strength of a granular material next to a wall (manual
-Professional 6.231 / 6.232). An element is on a wall when a velocity (or
-displacement) of one of its nodes is prescribed by one of the listed
-`bounda_dof` records. On the wall the friction angle, the dilatancy angle
-and the cohesion of the Mohr-Coulomb-type laws (mohr_coul and its
-hardening / softening variant, druck_prag, matsuoka_nakai, the direct
-Mohr-Coulomb laws) are multiplied by a factor, default 2/3.
+`group_materi_plasti_bounda` marks element nodes on a wall and lowers the strength of the elements
+that touch them. The record lists the indices of boundary-condition records (`bounda_dof` or
+`bounda_unknown`). An element is on the wall when the velocity or displacement part of one of its
+nodes is prescribed by one of the listed records. Nodes bounded only by other records do not count,
+and a listed value is never read as an element group.
 
-## Input
+The strength parameters are multiplied by a reduction factor. The default factor is `2/3`. The
+companion record `group_materi_plasti_bounda_factor` gives one factor per listed boundary index, so
+different walls of the same element group can have different reductions; when fewer factors than
+indices are given, the last factor applies to the remaining indices. A factor `0` gives a smooth
+wall.
+
+The canonical record names are `group_materi_plasti_boundary` and
+`group_materi_plasti_boundary_factor`; `group_materi_plasti_bounda` and
+`group_materi_plasti_bounda_factor` are accepted as aliases in `database.cc` `db_number()`.
+
+## Syntax
 
 ```
-group_materi_plasti_bounda <group> <bounda_index_1> <bounda_index_2> ...
-group_materi_plasti_bounda_factor <group> <factor_1> <factor_2> ...
+group_materi_plasti_bounda index bounda_index_1 [bounda_index_2 ...]
+group_materi_plasti_bounda_factor index factor_1 [factor_2 ...]
 ```
 
-- `<bounda_index_k>`: index of a `bounda_dof` (or `bounda_unknown`)
-  record. Only the nodes that this record bounds put an element on the
-  wall; nodes bounded only by other records do not count. A value is
-  never read as an element group.
-- `<factor_k>`: the reduction factor of the walls of `<bounda_index_k>`.
-  When fewer factors than indices are given, the last factor applies to
-  the remaining indices. Without the record the factor is 2/3; 0 gives a
-  smooth wall.
+The canonical spellings take the same values:
 
-The GNU names `group_materi_plasti_boundary` /
-`group_materi_plasti_boundary_factor` are the same records.
+```
+group_materi_plasti_boundary index bounda_index_1 [bounda_index_2 ...]
+group_materi_plasti_boundary_factor index factor_1 [factor_2 ...]
+```
+
+Both records are variable-length lists: integer boundary indices in
+`group_materi_plasti_boundary`, floating-point factors in
+`group_materi_plasti_boundary_factor`, both after the element-group index.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer element-group index. |
+| `bounda_index_k` | Integer index of a `bounda_dof` (or `bounda_unknown`) record that defines a wall. |
+| `factor_k` | Reduction factor of the wall of `bounda_index_k`, a floating-point value. The last factor repeats for the remaining indices. Default `2/3`. |
+
+The two records have no default values of their own; without `group_materi_plasti_bounda` no element
+of the group is on a wall.
 
 ## Example
 
-```
-bounda_dof 0 -ra 1 2 3 -ra -velx -vely
-bounda_dof 3 6 -velx
-group_materi_plasti_bounda 0 3
-group_materi_plasti_bounda_factor 0 0.5
+A 1D bar with `E = 2` and tensile strength `1`, loaded beyond failure in two steps. Both nodes are
+bounded by the listed records `0` and `1`, so the element is on the wall. The factor record gives
+`0.5` for the first listed index and `0.9` for the second; the first one that triggers the wall is
+`0`, so the tensile strength becomes `0.5`. The target checks `sigxx = 0.5` at node 2.
+
+```tochnog
+echo -no
+number_of_space_dimensions 1
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_plasti
+materi_stress
+end_initia
+node 1  0
+node 2  1
+element 1  -bar2 1 2
+bounda_dof 0  1 -velx
+bounda_time 0  0.
+bounda_dof 1  2 -velx
+bounda_time 1  1.
+group_type 0  -materi
+group_materi_elasti_young 0  2.0
+group_materi_memory 0  -total_linear
+group_materi_plasti_tension 0  1.
+group_materi_plasti_bounda 0 0 1
+group_materi_plasti_bounda_factor 0 0.5 0.9
+control_timestep 0  0.5 0.5
+control_timestep 1  1. 1.
+target_item 0 -node_dof 2 -sigxx
+target_value 0 0.5 1.e-9
+end_data
 ```
 
-Only the elements that contain node 6 are on the wall (factor 0.5); the
-elements on the bottom nodes 1-3 are not. Full input:
-`validation-suite/test-2026/group_materi_plasti_bounda_index1.dat`.
+## Notes
+
+- `group.cc` `group_materi_plasti_boundary_evaluate()` decides whether an element is on a wall. It
+  walks the nodes of the element and their bounding records (`node_bounded` and
+  `node_bounded_index`) and compares a listed index with the record index of a velocity or
+  displacement dof. `group.cc` `plasti_wall_factor()` returns the factor of the listed index that
+  matched, or the last given factor when the list is shorter, or the constant
+  `BOUNDARY_REDUCTION_FACTOR` (`2/3`, `tochnog.h`) when no factor record exists.
+- `elem.cc` calls `group.cc` `group_materi_plasti_boundary_evaluate()` for every element and
+  passes the resulting wall state to `stress.cc` `set_stress()` and `plasti.cc` `plasti_rule()`.
+  The reduction per law is:
+
+| Law | Reduction on a wall |
+|---|---|
+| [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md), [group_materi_plasti_mohr_coul_hardening_softening](group_materi_plasti_mohr_coul_hardening_softening.md), [group_materi_plasti_mohr_coul_direct_hardening_softening](group_materi_plasti_mohr_coul_direct_hardening_softening.md), `group_materi_plasti_matsuokanakai` | `phi`, `phi_flow` and `c` multiplied by the factor |
+| [group_materi_plasti_druckprag](group_materi_plasti_druckprag.md) | `phi`, `phi_flow` and `c` multiplied by the factor |
+| `group_materi_plasti_camclay` | `M` multiplied by the factor |
+| [group_materi_plasti_tension](group_materi_plasti_tension.md) | the tensile strength `sig_yield` multiplied by the factor |
+| [group_materi_plasti_hardsoil](group_materi_plasti_hardsoil.md) | `phi` and `c` of the failure shear stress `qf` multiplied by `2/3`; the moduli and `psi` keep the input values |
+| hypoplasticity (`group_materi_plasti_hypo_*`) | the deviatoric part of the stress increment multiplied by the factor; the volumetric part is kept |
+| [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md), `group_materi_plasti_tension_direct` | `phi`, `c` and `phi_flow` multiplied by the factor for `mohr_coul_direct`, unless the `_wall` record of that law is present; `group_materi_plasti_tension_direct` keeps its input `sigy` when its `_wall` record is absent (the factor is not applied to `sigy`) |
+
+- The hardsoil wall reduction in `plasti.cc` `hardsoil_failure()` uses the constant `2/3` and does
+  not read `group_materi_plasti_bounda_factor`.
+- `group_materi_plasti_mpc -yes` is the other way to mark a wall: an element is on a wall when one of
+  its nodes is in an `mpc_node_number` record (`group.cc`
+  `group_materi_plasti_boundary_evaluate()`). Its factor is `group_materi_plasti_mpc_factor`, default
+  `2/3`. When both records mark the element, the factor of the `bounda_index` wall wins. See
+  [group_materi_plasti_mpc](group_materi_plasti_mpc.md).
 
 ## Differences with the Professional version
 
-- Detection and per-index factors are equal to the Professional
-  02-08-2026 (C115, 2026-12-09).
-- Since C115 (2026-12-09) the wall also reduces, as in the Professional:
-  camclay (M times the factor, equal to the Professional); hardsoil (phi
-  and c times the factor in the failure stress only, psi and the moduli
-  unchanged, same pattern as the Professional); hypoplasticity (the
-  deviatoric part of the stress increment times the factor; equal to the
-  Professional since the hypo substepping follows its scheme, 2026-12-13:
-  hypo1 sigyy -820.89 at dt 0.001).
-- The tension law (`group_materi_plasti_tension`) on a wall has its
-  tensile strength multiplied by the factor, as the Professional 02-08-2026
-  (C115, 2026-12-10), although the manual does not list it: 1D bar with
-  strength 1 gives sigxx 0.666667 (0.5 with factor 0.5). Tests
-  `group_materi_plasti_bounda_tension1`, `_tension_factor1`.
-- Hypoplasticity: equal to the Professional along the whole biaxial test
-  (other/hypo1 with a wall, sigyy -820.89 at the end, path to 2e-5)
-  since 2026-12-13. The former gap near the critical state came from the
-  substepping, not from the wall rule.
+None known.
+
+## See also
+
+- [bounda_dof](bounda_dof.md)
+- [group_materi_plasti_mohr_coul](group_materi_plasti_mohr_coul.md)
+- [group_materi_plasti_druckprag](group_materi_plasti_druckprag.md)
+- [group_materi_plasti_tension](group_materi_plasti_tension.md)
+- [group_materi_plasti_mpc](group_materi_plasti_mpc.md)
+
+## History
+
+Before the per-index factors were introduced, the wall factor of an element group was the single
+constant `2/3`; the current form follows the boundary record list and the factor list of the
+Professional version.

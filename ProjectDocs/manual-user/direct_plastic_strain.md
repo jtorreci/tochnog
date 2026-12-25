@@ -1,73 +1,109 @@
-# direct_plastic_strain — plastic strain and yield value of the direct cut-offs
+# direct_plastic_strain
 
-## What it does
+Direct stress cutoffs update plastic strain and yield-value output as well as stress.
 
-The direct plasticity laws (`group_materi_plasti_tension_direct`,
-`group_materi_plasti_mohr_coul_direct`, `group_materi_plasti_compression_direct`,
-full principal mode and plane mode with `_normal` / `_normal_automatic`,
-also with `_visco` and `_wall`) cut the stress directly. Since 2026-10-06
-(audit K13) the cut is also written to the state output, as the
-Professional does:
+**Status:** complete
 
-- `materi_strain_plasti` (`eppxx` ...): the plastic strain that keeps
-  sigma = C (eps - eps_p), i.e. the increment `C^-1 (sigma_trial -
-  sigma)` with C the elastic stiffness of the group. `materi_strain_elasti`
-  (`epe..`) is reduced by the same amount.
-- `materi_plasti_f` (`f`): the largest yield value of the direct laws on
-  the final stress: tension `sig_max - sigy` (or `sig_n - sigy` on the
-  tension plane), Mohr-Coulomb `0.5(s1-s3) + 0.5(s1+s3) sin(phi) - c
-  cos(phi)` (or `|tau| - (c - sig_n tan(phi))` on the MC plane),
-  compression `sigy - sig_min`; `0` when a law cut the stress (also a
-  partial `_visco` cut).
+## Description
 
-Before, the GNU left `eppxx` = 0 and `f` = -1e10 (the "no yield law"
-value), so the output violated sigma = E (eps - eps_p).
+The direct tension, compression and Mohr–Coulomb laws modify a trial stress directly. To keep the output
+kinematically consistent, the stress correction is also converted to a plastic-strain increment with the
+elastic stiffness of the material group. The corresponding elastic strain is reduced by the same increment.
+`materi_plasti_f` receives the yield value associated with the final stress; after a completed cutoff that
+value is zero.
 
-An element WITHOUT any yield law (elastic group in a model that declares
-`materi_plasti_f`) reports `f` = 0, as the Professional; before, the GNU
-wrote -1e10 there and averaged it into the nodes shared with plastic
-elements (-3.3e9). Test `validation-suite/test-2026/plasti_f_no_law1.dat`.
+Declare `materi_strain_plasti` and `materi_plasti_f` in the initialization part when these results are needed.
+There is no separate `direct_plastic_strain` input record.
 
-## Why it is useful
-
-Plastic-strain contour plots, plastic-zone detection (`f` = 0) and
-post-processing that rebuild the elastic strain now work for the direct
-laws as for the incremental ones. The stress itself is unchanged.
-
-## Input
-
-Nothing new: declare the dofs in the initia part.
+## Syntax
 
 ```
 materi_strain_plasti
 materi_plasti_f
 ```
 
+These initialization records enable the output fields used by the direct laws.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `materi_strain_plasti` | Enables `epp*` plastic-strain output. Tensor shear components are stored. |
+| `materi_plasti_f` | Enables the scalar `f` yield-value output. |
+
 ## Example
 
-Single quad4, plane strain, E 1, nu 0.25, uniaxial eps_xx 2e-3, full
-tension cut-off sigy 1e-3:
+A plane-strain element is stretched in the x direction and has a tensile stress limit of 0.001. The target
+checks demonstrate both the stress cutoff and the resulting plastic strain.
 
-```
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_strain_elasti
+materi_strain_plasti
+materi_plasti_f
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+group_materi_elasti_poisson 0 0.25
+group_materi_memory 0 -total_linear
 group_materi_plasti_tension_direct 0 1.e-3
+bounda_dof 0 1 -velx
+bounda_time 0 0 0 1 0.0 100 0.0
+bounda_dof 1 1 -vely
+bounda_time 1 0 0 1 0 100 0
+bounda_dof 2 2 -velx
+bounda_time 2 0 0 1 0.002 100 0.002
+bounda_dof 3 2 -vely
+bounda_time 3 0 0 1 0 100 0
+bounda_dof 4 3 -velx
+bounda_time 4 0 0 1 0.0 100 0.0
+bounda_dof 5 3 -vely
+bounda_time 5 0 0 1 0 100 0
+bounda_dof 6 4 -velx
+bounda_time 6 0 0 1 0.002 100 0.002
+bounda_dof 7 4 -vely
+bounda_time 7 0 0 1 0 100 0
+control_timestep 0 1.0 1.
+target_item 0 -node_dof 1 -sigxx
+target_value 0 1.e-3 1.e-12
+target_item 1 -node_dof 1 -eppxx
+target_value 1 1.4e-3 1.e-12
+target_item 2 -node_dof 1 -f
+target_value 2 0. 1.e-12
+end_data
 ```
 
-gives sigxx 1e-3, eppxx 1.4e-3, eppyy = eppzz -0.35e-3, epexx 0.6e-3,
-f 0 (`validation-suite/test-2026/direct_plastic_strain_tension1.dat`; MC
-and elastic-state cases: `direct_plastic_strain_mc1`,
-`direct_yield_value1`). `visc_pl4` (Professional test, 1D tension
-visco): eppxx 0.5 = eps - sigma/E.
+The checks expect `sigxx = 0.001`, `eppxx = 0.0014` and `f = 0`.
+
+## Output
+
+The direct laws write the plastic-strain correction through the material state used for `materi_strain_plasti`
+and update `materi_plasti_f`. Elements without a yield law report zero for `f` when this field is enabled.
+
+## Notes
+
+The stress and strain updates are implemented in `stress.cc` `set_stress()` and the direct-law routines
+`materi_direct_full_mc()`, `materi_direct_cutoff()`, `materi_direct_principal_cap()` and
+`direct_plastic_strain()` are in the same file; the output fields are registered in
+`db_records.cc`.
 
 ## Differences with the Professional version
 
-- **Shear components (deliberate divergence, project decision
-  2026-10-06, BACKLOG C34).** The Professional writes the shear
-  plastic strain of a direct cut as `dsig_xy / G`, twice the tensor
-  value, although its own total and incremental-law plastic strains are
-  tensor components (von Mises shear: both binaries store the tensor
-  value). The GNU stores the tensor value `dsig_xy / 2G`, so sigma = C
-  (eps - eps_p) holds component by component. Example
-  (`direct_plastic_strain_mc1`): GNU eppxy 2.04114892e-3, Professional
-  4.08229785e-3; every normal component and `f` are equal.
-- **Visco stress path.** Equal to the Professional since F4 T3
-  (2026-10-09, BACKLOG C33 resolved).
+- [Direct-cutoff shear strain](../DIVERGENCES-PROFESSIONAL.md): this program stores tensor shear plastic strain, `dsig_xy / (2G)`.
+  The Professional stores twice that value for a direct shear cutoff. Normal components use the same tensor
+  convention in both programs.
+
+## See also
+
+- `group_materi_plasti_tension_direct`
+- [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md)

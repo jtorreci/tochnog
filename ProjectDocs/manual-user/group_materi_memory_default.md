@@ -1,32 +1,61 @@
-# group_materi_memory — default (no record)
+# group_materi_memory_default
+
+The memory formulation that a `-materi` element group uses when it has no `group_materi_memory`
+record.
+
+**Status:** complete
 
 ## Description
 
-When a material group has NO `group_materi_memory` record, the GNU now
-uses `-updated_linear`, the default of the Professional version: the
-stress is the previous stress plus the stress of the linear incremental
-strain, without rotation. Until 2026-10-04 the GNU used `-updated`
-(rotated stress, rate-of-deformation strains), which gives a nonlinear,
-Jaumann-like response in large shear where the Professional stays linear.
+`group_materi_memory` selects how a material group integrates strains and stresses over a time
+step. The record is optional. A group without it gets a default, evaluated by `general.cc`
+`materi_memory_default()` on every read:
 
-With `materi_displacement` initialised the default is `-total_linear`
-instead (manual Professional 6.797, F3 2026-10-07): the stress follows
-from the linear strain of the total displacement and the coordinates are
-not updated (2-quad4 column sheared by 1: node 3 disx 0.5, as the
-Professional; the old GNU default gave 0.472).
+| Input state | Default memory |
+|---|---|
+| `control_materi_updated_apply` is `-yes` at the control index of the current step | `-updated` |
+| else, `materi_displacement` is in the initialization part | `-total_linear` |
+| else | `-updated_linear` |
 
-An explicit `group_materi_memory` record always wins over the default.
+An explicit `group_materi_memory` record on the group always overrides the default.
 
-The default can be switched to `-updated` for selected timesteps with
-`control_materi_updated_apply index -yes` (manual Professional 6.152;
-see [control_materi_updated_apply](control_materi_updated_apply.md)).
+The value `-no` of `control_materi_updated_apply` works in the opposite direction: for that time
+step a group whose explicit record is `-updated` or `-updated_without_rotation` has its stress
+integration treated as `-updated_linear`. The switch is read in `stress.cc` `set_stress()` only, so
+the element kinematics (`materi.cc` `materi()` and `set_deften_etc()`, `elem.cc`, `tendon.cc`)
+still use the memory of the explicit record.
 
-## Usage
+The default `-updated_linear` is a small-deformation formulation. The previous stress is increased
+by the elastic stress of the linear incremental strain and the result is not rotated. A single
+quad4 sheared to `gamma = 1` with `E = 1` and `poisson = 0` ends at `sigxy = 0.5` and
+`sigxx = sigyy = 0`. The large-deformation memories `-updated`, `-total` and `-total_piola` rotate
+the stress and give other values.
 
-No input is needed: omit `group_materi_memory`. Example (single quad4,
-simple shear gamma = 1, young 1, poisson 0):
+## Syntax
+
+The default needs no input: omit `group_materi_memory` for the group.
+
+To change the default for chosen time steps:
 
 ```
+control_materi_updated_apply index -yes|-no
+```
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Integer control index of `control_materi_updated_apply`. The value that applies to a time step is the one at the control index of that step. |
+| `-yes` | Integrate a group without `group_materi_memory` as `-updated` for these time steps. |
+| `-no` | Treat the stress integration of a group whose `group_materi_memory` is `-updated` or `-updated_without_rotation` as `-updated_linear` for these time steps. |
+
+## Example
+
+A single quad4 in simple shear, `gamma = 1`, `E = 1`, `poisson = 0`, with no `group_materi_memory`
+record, so the default `-updated_linear` applies. The targets check `sigxy = 0.5` and
+`sigxx = sigyy = 0` at the last step.
+
+```tochnog
 echo -no
 number_of_space_dimensions 2
 materi_velocity
@@ -47,56 +76,48 @@ bounda_dof 2  -ra 1 2 3 4 -ra -vely
 bounda_time 1  0. 1. 1. 1.
 control_timestep 0  0.01 1.
 control_timestep_iterations 0  20
+target_item 0  -node_dof 4 -sigxy
+target_value 0  0.5 1.e-6
+target_item 1  -node_dof 4 -sigxx
+target_value 1  0. 1.e-6
+target_item 2  -node_dof 4 -sigyy
+target_value 2  0. 1.e-6
 end_data
 ```
 
-Result: `sigxy` 0.5, `sigxx` = `sigyy` = 0 (as the Professional). With
-`group_materi_memory 0 -updated` the result is sigxx 0.2311, sigxy
-0.4207, sigyy -0.2286 in both versions.
-
 ## Notes
 
-- On a `-follow_material` mesh the default uses the CURRENT-geometry
-  gradient, as the Professional (uniaxial stretch to twice the length:
-  sigxx 0.695653 in both); since F3 an explicit `-updated_linear` does
-  the same.
-- Self-checking inputs: `validation-suite/test-2026/materi_memory_default_shear1.dat`,
-  `materi_memory_default_stretch1.dat`,
-  `materi_memory_default_updated_apply1.dat`,
-  `materi_memory_default_displacement1.dat` (F3, `materi_displacement`).
+- `general.cc` `materi_memory_default()` is the one source of the default for every reader:
+  `materi.cc` `set_deften_etc()`, `stress.cc` `set_stress()`, `elem.cc` and `tendon.cc` call it and
+  then look for an explicit `group_materi_memory`.
+- The kinematic consequences of each value are in the pages of
+  [group_materi_memory_updated_linear](group_materi_memory_updated_linear.md),
+  [group_materi_memory_total_linear](group_materi_memory_total_linear.md),
+  [group_materi_memory_updated_area](group_materi_memory_updated_area.md) and
+  [group_materi_memory_updated_jaumann](group_materi_memory_updated_jaumann.md).
+- Any explicit `group_materi_memory` record requires `materi_stress` in the initialization part
+  (`check.cc` `check()`). The default applies when the record is absent and needs no such check.
+- With `materi_displacement` and no memory record the group runs `-total_linear`, so the node
+  coordinates are not moved by the displacement dof (`elem.cc`) and the stress is the previous
+  stress plus the elastic stress of the incremental linear strain.
+- `-updated_without_rotation` and `-total_piola` are GNU extensions kept for old inputs.
 
 ## Differences with the Professional version
 
-- With `materi_displacement` kinematics and no memory record (C18):
-  RESOLVED in F3 (2026-10-07), the default is `-total_linear` as in the
-  Professional.
-- `control_materi_updated_apply -yes`: the GNU follows the manual (an
-  unspecified memory becomes `-updated`); the Professional 02-08-2026
-  binary ignores `-yes` and stays linear.
-- Corpus test `hypo12` (Professional distribution, no memory record)
-  misses its sigyy target marginally since this change (off 1.1e-3 with
-  tolerance 1e-3). The GNU is dt-converged: sigyy at t 0.1 -143.4945 / -143.4940 with dt 1e-4 / 1e-5;
-  the Professional -143.4948 / -143.4030, and with dt 1e-5 it misses its
-  own target by 0.093. The target is a dt 1e-4 value of the Professional
-  (class D C22-HYPO12-DT, 2026-11-29; resolved 2026-12-13: with the Professional Masin scheme the GNU meets the target, `hypo12` equal to 2e-13).
+- [The `-yes` switch of `control_materi_updated_apply`](../DIVERGENCES-PROFESSIONAL.md): this
+  program follows the manual and makes an unspecified memory `-updated` for the listed time steps.
+  The reference Professional binary ignores `-yes` and keeps the linear default.
+- [The GNU-only memory `-updated_without_rotation`](../DIVERGENCES-PROFESSIONAL.md): accepted here
+  for old inputs; the Professional manual does not list it.
+- [The GNU-only memory `-total_piola`](../DIVERGENCES-PROFESSIONAL.md): accepted here as a total
+  formulation; the Professional manual does not list it.
 
-- **`update2` divergence** (BACKLOG C39): RESOLVED 2026-11-28 (= the
-  Professional). Not a robustness problem of `-updated`: the run uses
-  `mesh -follow_material` and an end moment written as
-  `force_edge_normal_factor 0.5 0. -0.1`; the factor is now evaluated at
-  the reference coordinates as in the Professional (see
-  [force_edge_volume_aliases](force_edge_volume_aliases.md)). veliy
-  12.2290 (Professional 12.2428, target 12.24 +- 0.1); the residual is
-  first order in the step (class A FOLLOW-MATERIAL-ITERATION; BACKLOG
-  C154 closed 2026-11-29). Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`group_materi_memory -updated_without_rotation`** (GNU extension / input
-  dialect; AUDIT 1.1). GNU: GNU-only memory (legacy). Professional
-  02-08-2026: Not in manual 6.686; the Pro's own copies of these tests use
-  `-updated_linear` or `-total_linear`. Status: GNU extension; kept. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-- **`group_materi_memory -total_piola`** (GNU extension / input dialect;
-  manual pages only). GNU: Accepted (2014 source; total formulation).
-  Professional 02-08-2026: Not listed in manual 6.686; binary behaviour NOT
-  measured. Status: GNU extension; Pro behaviour undetermined. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+## See also
+
+- [control_materi_updated_apply](control_materi_updated_apply.md)
+
+## History
+
+This page described the older default `-updated` and the alignment of the default with the
+Professional version; the default is now `-updated_linear`, or `-total_linear` with
+`materi_displacement`.

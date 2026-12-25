@@ -1,117 +1,149 @@
-# group_materi_plasti_hypo_wolfersdorff (and variants)
+# group_materi_plasti_hypo_wolfersdorff
+
+Hypoplasticity of von Wolffersdorff for granular materials with eight parameters.
+
+**Status:** complete
 
 ## Description
 
-Hypoplasticity for granular materials (the Karlsruhe school, von
-Wolffersdorff / Gudehus). A rate-type constitutive model for sands and
-gravels with a single nonlinear tensorial relation between stress rate and
-strain rate, without a yield surface. The state is the stress tensor and the
-void ratio.
+`group_materi_plasti_hypo_wolfersdorff` selects the von Wolffersdorff hypoplastic law for
+sands and gravels. It is a rate-type model: the stress rate follows from the current stress,
+the void ratio and the strain rate through one nonlinear tensorial relation, with no yield
+surface. The state of an integration point is the stress tensor and the void ratio.
 
-All variants share the kernel `hypo.c` (pure-C port of the original Fortran
-`hypo.f`). They are selected by which keyword is active:
+The record name is written with one `f` in `wolfersdorff`. The spelling
+`group_materi_plasti_hypo_wolffersdorff` with two `f`s is accepted as an alias in
+`database.cc` `db_number()`.
 
-| Keyword | hypo_type | Purpose |
-|---------|-----------|---------|
-| `group_materi_plasti_hypo_wolfersdorff` | 0 | Standard von Wolffersdorff model (8 params). |
-| `group_materi_plasti_hypo_lowangles` | 1 | Wolfersdorff variant with two extra exponents (10 params). |
-| `group_materi_plasti_hypo_cohesion` | — | Cohesion parameter, subtracted from the normal stresses (stabilisation at free surfaces). |
-| `group_materi_plasti_hypo_intergranularstrain` | — | Intergranular strain extension (Niemunis-Herle) for small-strain stiffness. |
-| `group_materi_plasti_hypo_pressuredependentvoidratio` | — | Switch to initialise the void ratio from the pressure (instead of a fixed value). |
+The low-angle variant `group_materi_plasti_hypo_lowangles` uses the same kernel with the two
+extra values `rval powxi`; the Niemunis extension is
+[group_materi_plasti_hypo_wolffersdorff_niemunis](group_materi_plasti_hypo_wolffersdorff_niemunis.md).
+The optional records `group_materi_plasti_hypo_cohesion`,
+`group_materi_plasti_hypo_pressuredependentvoidratio`,
+[group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md),
+[group_materi_plasti_hypo_minimum_void_ratio](group_materi_plasti_hypo_minimum_void_ratio.md),
+[group_materi_plasti_hypo_strain_isa](group_materi_plasti_hypo_strain_isa.md) and
+[group_materi_plasti_hypo_void_ratio_linear](group_materi_plasti_hypo_void_ratio_linear.md)
+add terms to the base law.
 
-Requires `materi_stress`, `materi_strain_total`, a velocity formulation, and
-`materi_history_variables 4` (void ratio + intergranular strain if used).
-
-## Usage
+## Syntax
 
 ```
-materi_history_variables 4
-
-group_materi_plasti_hypo_wolfersdorff <element_group>
-                        phi_c h_s n e_d0 e_c0 e_i0 alpha beta
-
-group_materi_plasti_hypo_lowangles <element_group>
-                        phi_c h_s n e_d0 e_c0 e_i0 alpha beta rval powxi
-
-group_materi_plasti_hypo_cohesion <element_group>  c
-
-materi_strain_intergranular
-group_materi_plasti_hypo_intergranularstrain <element_group>
-                        R m_R m_T beta_r chi
-
-group_materi_plasti_hypo_pressuredependentvoidratio <element_group>  -yes|-no
+group_materi_plasti_hypo_wolfersdorff index phi_c h_s n e_c0 e_d0 e_i0 alpha beta
 ```
+
+The record has eight floating-point values after the integer element-group index. The
+initialization part must contain `materi_stress` and a history declaration: either
+`materi_history_variables n` with `n >= 4`, or `materi_plasti_hypo_history`, which declares
+eight history slots (`hyhis0` to `hyhis7`) without a number. A velocity formulation is needed;
+the hypoplastic laws are not available in a total formulation and stop with
+`Error: hypoplasticity not available for this group_materi_memory.`
 
 ## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `phi_c` | Critical state friction angle (degrees). |
-| `h_s` | Granular hardness (kPa). |
-| `n` | Exponent of the barotropic factor. |
-| `e_d0` | Minimum void ratio at zero pressure. |
-| `e_c0` | Critical void ratio at zero pressure. |
+|---|---|
+| `index` | Integer element-group index. |
+| `phi_c` | Critical state friction angle in degrees; enters the kernel as `sin(phi_c)`. |
+| `h_s` | Granular hardness, in the stress units of the input. |
+| `n` | Exponent of the pressure dependence. |
+| `e_c0` | Critical void ratio at zero pressure (the fourth value). |
+| `e_d0` | Minimum void ratio at zero pressure (the fifth value). |
 | `e_i0` | Maximum void ratio at zero pressure. |
-| `alpha` | Exponent of the pyknotropic factor. |
-| `beta` | Exponent of the barotropic factor. |
-| `rval` | Low-angles exponent (lowangles variant). |
-| `powxi` | Low-angles exponent power (lowangles variant). |
-| `c` | Cohesion (kPa); subtracted from the normal stresses before the law evaluation, and the linear contribution is used if the pressure falls below `-3*c`. |
-| `R` | Intergranular strain radius. |
-| `m_R` | Intergranular strain stiffness factor (loading). |
-| `m_T` | Intergranular strain stiffness factor (unloading). |
-| `beta_r` | Intergranular strain evolution exponent. |
-| `chi` | Intergranular strain exponent. |
+| `alpha` | Pyknotropic exponent: `f_d = ((e - e_d)/(e_c - e_d))^alpha`. |
+| `beta` | Barotropic exponent: `f_e = (e_c/e)^beta`. |
+
+The fourth value is the critical void ratio `e_c0` and the fifth value is the minimum void
+ratio `e_d0`. The kernel stops on an invalid state, for example a void ratio at or below zero,
+a zero `e_c - e_d`, or a negative void ratio in the pressure-dependent initialization.
 
 ## Example
 
-```
-group_materi_plasti_hypo_wolfersdorff 0
-                        30.   (deg)
-                        5800.e3 (kPa)
-                        0.28
-                        0.84
-                        0.53
-                        1.00
-                        0.13
-                        1.05
+One quad4 in biaxial compression with the parameters of the Karlsruhe sand case, `-200` kPa
+lateral stress, initial void ratio `0.6` and history declared with `materi_history_variables 4`.
+The targets check `sigyy` and the void ratio `hisv0` at the post point.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+materi_history_variables 4
+end_initia
+node 1 0. 0.
+node 2 1. 0.
+node 3 0. 1.
+node 4 1. 1.
+element 1 -quad4 1 2 3 4
+geometry_line 0 0. 0. 0. 1. 1.e-5
+geometry_line 1 0. 0. 1. 0. 1.e-5
+geometry_line 2 0. 1. 1. 1. 1.e-5
+geometry_line 3 1. 0. 1. 1. 1.e-5
+force_edge_normal_geometry 0 -geometry_line 3
+force_edge_normal 0 -200.
+bounda_dof 0 -geometry_line 0 -velx
+bounda_time 0 0. 0. 1.e10 0.
+bounda_dof 1 -geometry_line 1 -vely
+bounda_time 1 0. 0. 1.e10 0.
+bounda_dof 2 -geometry_line 2 -vely
+bounda_time 2 0. -1. 1.e10 -1.
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_plasti_hypo_wolfersdorff 0 30. 5800.e3 0.28 0.84 0.53 1.00 0.13 1.05
+post_point 1 0.05 0.05
+control_reset_dof 1 -sigxx -sigyy -sigzz
+control_reset_value_constant 1 -200.
+control_reset_dof 2 -hisv0
+control_reset_value_constant 2 0.6
+control_timestep 20 0.001 0.04
+target_item 0 -post_point_dof 1 -sigyy
+target_value 0 -862.929 1.e-3
+target_item 1 -post_point_dof 1 -hisv0
+target_value 1 0.598063 1.e-6
+end_data
 ```
 
-This reproduces the regression test `hypo1.dat` (Karlsruhe sand, biaxial
-compression, `sigyy=-863` at the end).
+## Output
+
+The void ratio is updated in the first history slot, `hyhis0` with `materi_plasti_hypo_history`
+or `hisv0` with `materi_history_variables 4`. With `materi_plasti_hypo_history` the kernel also
+fills the post-processing slots `hyhis1` substep, `hyhis2` mobilized friction angle in degrees,
+`hyhis3` tangent size `sqrt(Mijkl Mijkl)`, `hyhis6` density index `(ec - e)/(ec - ed)` and,
+with intergranular strain, `hyhis7` the intergranular ratio `rho`. These slots are not read
+back.
 
 ## Notes
 
-- The Niemunis extension (Poisson ratio and consistency at e_d) is
-  `group_materi_plasti_hypo_wolffersdorff_niemunis`, see `group_materi_plasti_hypo_wolffersdorff_niemunis.md`.
-- The variants can be combined: `cohesion` + `intergranularstrain` +
-  `pressuredependentvoidratio` are additive records on top of the base model
-  (wolfersdorff or lowangles).
-- The kernel `hypo.c` is a pure-C port (validated by hypo1-4), reentrant
-  after P4-F.
-- Regression tests: `hypo1.dat` (wolfersdorff), `hypo2/3/4.dat`
-  (intergranular strain), `hypo_cohesion.dat`, `hypo_lowangles.dat`,
-  `hypo_pdvr.dat` (pressure-dependent void ratio).
-- Convergence status vs the Professional (measured 2026-09-06 against the
-  Professional binary 25-10-2023, corpus `hypo1-4`): hypo1 reproduces the
-  Professional at 0.019 % (`sigyy` -862.77 vs -862.93, target tolerance
-  0.1 not met) and hypo3 (anisotropic initial state `K0`) deviates 36 %
-  (`sigxx` -0.104 vs -0.163); hypo2 and hypo4 meet their Professional
-  targets (rc=0). The hypo3 deviation was later traced to the Professional
-  (time-discretisation error at the strain reversal, 2026-10-12): see
-  "Differences with the Professional version".
+- `db_records.cc` `db_records_initialize()` defines the record as eight `DOUBLE_PRECISION`
+  values of class `MATERI` that require `GROUP_TYPE`; the low-angle variant has ten values.
+  `check.cc` `check()` requires `materi_stress` and at least one history declaration.
+- `hypoplas.cc` `hypoplasticity()` selects the kernel route and reads the eight values with
+  `db_get_check()`. The constitutive evaluation is in `hypo.c` `sigma_()`; `hypo.c` `hypo_()`
+  is the entry point. The void ratio is updated by the trace or determinant rule controlled by
+  [group_materi_plasti_hypo_void_ratio_linear](group_materi_plasti_hypo_void_ratio_linear.md),
+  which defaults to the linear form.
+- Intergranular strain uses the initialization record `materi_strain_intergranular` and the
+  record [group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md).
+  Substepping follows the step-doubling scheme and can be switched with
+  [materi_plasti_hypo_substepping](materi_plasti_hypo_substepping.md).
+- `hypo.c` is a pure-C port of the original Fortran hypoplasticity kernel.
+- Validation inputs: `hypo1.dat` (von Wolffersdorff), `hypo2.dat`, `hypo3.dat` and `hypo4.dat`
+  (with intergranular strain) in `validation-suite/test-2014/`.
 
 ## Differences with the Professional version
 
-- **Strain reversal with intergranular strain (`hypo3`)** (class A K14b, project decision 2026-10-12, REVERTED 2026-12-13 by the owner: the GNU now integrates the intergranular strain with the Professional scheme and gives sigxx -0.16291 at dt 1e-3, = Professional; the converged reference -0.10466 stays as the dt 1e-5 guard `hypo_wolff_igs_oedometer2`, GNU -0.104993; a second-order scheme is planned, feature hypo-step-doubling T5). Former text:
-  Oedometric von Wolffersdorff + intergranular strain test with a strain
-  reversal (test-2014 `hypo3`). Converged reference (independent Python
-  integration of the same law, manual 2.2.4): sigxx -0.10466. GNU: -0.1034
-  at dt 1e-3 (1.2 % off), -0.104235 at dt 1e-5. Professional 02-08-2026:
-  -0.1629 at dt 1e-3 (56 % off), -0.10499 at dt 1e-5: a time-discretisation
-  error at the reversal that vanishes only as dt -> 0. Guard tests
-  `test-2026/hypo_wolff_igs_oedometer1/2`. The printed history slots
-  (`hyhis*`) follow the Professional definitions since 2026-12-06 (K14
-  closed, see [materi_plasti_hypo_history](materi_plasti_hypo_history.md));
-  those of `hypo3` differ only through its stress path. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- [Linear calculation using the von Wolffersdorff parameters](../DIVERGENCES-PROFESSIONAL.md):
+  with `linear_calculation_apply -yes`, this program uses `h_s` (the second value) as Young's
+  modulus and `poisson = 0.2`, as the manual states; the reference Professional binary takes
+  the first value.
+
+## See also
+
+- [group_materi_plasti_hypo_void_ratio_linear](group_materi_plasti_hypo_void_ratio_linear.md)
+- [group_materi_plasti_hypo_minimum_void_ratio](group_materi_plasti_hypo_minimum_void_ratio.md)
+- [group_materi_plasti_hypo_wolffersdorff_niemunis](group_materi_plasti_hypo_wolffersdorff_niemunis.md)
+- [group_materi_plasti_hypo_intergranularstrain](group_materi_plasti_hypo_intergranularstrain.md)
+- [group_materi_plasti_hypo_masin](group_materi_plasti_hypo_masin.md)
+- [materi_plasti_hypo_history](materi_plasti_hypo_history.md)
