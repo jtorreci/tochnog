@@ -1,65 +1,105 @@
 # group_beam_inertia
 
+Gives the section inertias and the torsional constant of the beams of an element group.
+
+**Status:** complete
+
 ## Description
 
-`group_beam_inertia` (manual Professional 6.590) gives the moments of
-inertia of a `truss_beam` group:
+A beam element bends about an axis perpendicular to its length, and a 3D beam also twists.
+The stiffness of those deformations is proportional to the section quantities of this
+record: the second moments of area about the two local axes and the torsional constant.
+The local axes are described in [group_beam_direction_z](group_beam_direction_z.md).
 
-```
-group_beam_inertia index Iyy Izz J
-```
+The record takes up to three values in the order `Iyy Izz J`:
 
-- `Iyy` — moment of inertia about the local y axis;
-- `Izz` — moment of inertia about the local z axis (the bending axis
-  of the 2D beam in the x-y plane);
-- `J` — torsional constant.
+- `Iyy` is used by the bending in the local x-z plane.
+- `Izz` is used by the bending in the local x-y plane. The classic 2D beam, whose local
+  axes are the global x and y axes, also bends with `Izz`.
+- `J` is used by the torsion about the local x axis.
 
-The GNU beam is the 2D x-y beam bending about the local z axis, so it
-consumes `Izz` (the second value). The legacy GNU single-value form
-(only `Izz`) is still accepted.
+The bending stiffness is `E * I` and the torsional stiffness `G * J`, with `E` from
+`group_beam_young` and `G` from `group_beam_shear`. A beam without the record, or a group
+index for which it was not given, has all three values 0 and carries no bending
+stiffness.
 
-The Professional 2D beam keeps three rotations (`rotx roty rotz`),
-and its inputs fix the out-of-plane ones with
-`bounda_dof -all -rotx -roty`. In a 2D model the GNU declares the
-single in-plane rotation `rotz`; `-rotx` and `-roty` are accepted in
-`bounda_dof` and impose nothing, so `rotz` stays free unless it is
-named itself.
+For compatibility with older input files the record also accepts one or two values: one
+value is used for both `Iyy` and `Izz` with `J = 0`; two values are `Iyy` and `Izz` with
+`J = 0`.
 
-## Uso
+The rotation dof of a 2D beam is `rotz`. The names `-rotx` and `-roty` are accepted in
+`bounda_dof` but fix no dof in 2D, so `rotz` stays free unless it is named itself.
 
-```
-group_type          0  -truss_beam
-group_beam_young    0  1.0
-group_beam_shear    0  1.0
-group_beam_inertia  0  1. 1. 1.
-group_beam_memory   0  -total_linear
-group_truss_area    0  1.0
-group_truss_elasti_young 0  1.0
-group_truss_memory  0  -total_linear
-```
+## Syntax
 
-## Parámetros
+    group_beam_inertia <group> <Iyy> <Izz> <J>
+    group_beam_inertia <group> <I>
+    group_beam_inertia <group> <Iyy> <Izz>
+
+`<group>` is the element group. One, two or three values may be given.
+
+## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `Iyy` | Inertia about the local y axis. |
-| `Izz` | Inertia about the local z axis — used by the GNU 2D beam. |
-| `J` | Torsional constant. |
+|---|---|
+| `group` | Element group, integer index of the record. No default. |
+| `Iyy` | Second moment of area about the local y axis, double, unit length^4. Any real value; no range check. Default 0. |
+| `Izz` | Second moment of area about the local z axis, double, unit length^4. Any real value; no range check. Default 0. |
+| `J` | Torsional constant, double, unit length^4. Any real value; no range check. Default 0. |
 
-`group_beam_memory` accepts `-updated`, `-updated_without_rotation`
-and `-total_linear` (mapped onto the linear kinematics of the GNU
-beam).
+With a single value `I`, both `Iyy` and `Izz` take that value and `J` stays 0.
 
-## Verification
+## Example
 
-`trubea1` and `trubea4` (cantilever beam bending tests): rc=0. A/B on
-the Professional binary (25-10-2023): changing only `Izz` changes the
-tip deflection by 1/I (disy = 3.333e-3 with Izz=1, 3.333e-5 with
-Izz=100), confirming that the 2D bending consumes the second value.
+A 2D cantilever of length 1 with `E = 100`, tip force 0.01 in y, and `Iyy = 1`,
+`Izz = 2`, `J = 3`:
+
+```tochnog
+(
+2D cantilever beam: Iyy 1, Izz 2, J 3; the 2D beam bends about local z with Izz.
+)
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0
+node 2 1 0
+element 1 -beam 1 2
+group_type 0 -beam
+group_beam_young 0 100
+group_beam_shear 0 50
+group_beam_inertia 0 1 2 3
+group_beam_memory 0 -total_linear
+bounda_dof 0 1 -velx -vely -rotz
+bounda_force 1 2 -vely
+bounda_time 1 0.01
+control_timestep 0 1. 1.
+end_data
+```
+
+The tip displacement in y is `P L^3 / (3 E Izz) = 1.6667e-5`: the 2D beam bends with the
+second value, `Izz`.
+
+## Notes
+
+- The record is read in `beam.cc`: `beam_2d()` takes the first value of a one-value record
+  or the second value of a longer record as `Izz` for the classic 2D beam; `beam_local()`
+  fills `Iyy`, `Izz` and `J` from one, two or three values. The record metadata is in
+  `db_records.cc`.
+- A beam with a local z record, a beam in 3D and a beam with
+  `group_beam_force_moment_plasti` use `beam_local()`, which uses all three values. A
+  `-truss_beam` element combines the same beam stiffness with the truss stiffness.
+- The beam has no axial stiffness; its stiffness matrix has no term in the local x
+  translation.
 
 ## Differences with the Professional version
 
-- **3D beam**: resolved in F5 T2 V4d (2026-11-02, BACKLOG C37): every 3D
-  beam is the full 3D beam (`Iyy Izz J` all used) with the Professional
-  default local axes; see [group_beam_direction_z](group_beam_direction_z.md).
-  Index: [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+No known differences. The one-value and two-value forms are GNU extensions that accept
+older input files; the Professional version only defines the three-value form.
+
+## See also
+
+- [group_beam_direction_z](group_beam_direction_z.md)
+- [group_beam_memory](group_beam_memory.md)

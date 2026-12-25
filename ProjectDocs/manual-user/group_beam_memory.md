@@ -1,57 +1,109 @@
 # group_beam_memory
 
+Selects whether the beams of an element group follow the deformation of the model.
+
+**Status:** complete
+
 ## Description
 
-`group_beam_memory <group> -option` chooses how a beam follows the
-deformation (manual Professional 6.591):
+A beam can be computed in the geometry it had at the start of the calculation, or in the
+deformed geometry it has at the beginning of every step. This record selects which of
+the two the beams of a group use.
 
-- `-total_linear` (default): geometrically linear beam. The local beam
-  axes stay those of the initial geometry. This gives the classical
-  strength-of-materials results: a cantilever of length 1 with tip
-  displacement 0.01 gets the force `12 E I v / L^3` exactly.
-- `-updated`: the local beam axes and the beam length are those of the
-  deformed beam at the start of each time step (the chord from the first
-  to the second node), and the forces of the previous steps are kept in
-  the local axes. Useful for large rotations of a beam over many steps; a
-  single step gives the `-total_linear` result (the cantilever above gets
-  0.24). Requires `materi_velocity_integrated` in the Professional.
-- `-updated_linear`: accepted, the same behaviour as `-total_linear`
-  (Professional 02-08-2026).
-- `-updated_without_rotation`: GNU name of the same behaviour as
-  `-total_linear`.
+With `-total_linear` the local axes and the length are the initial ones for the whole
+calculation. The response is geometrically linear: a cantilever with a prescribed tip
+displacement `v` gets a tip force `3 E Izz v / L^3` and a fixed-end moment `3 E Izz v / L^2`.
 
-The default was `-updated` in the GNU version until 2026-11-02 (F5 T2
-V4d, owner decision, following the Professional). Inputs that relied on
-the old default must now give `group_beam_memory <group> -updated`.
+With `-updated` the local axes and the beam length are taken from the deformed geometry
+of the step start, and the local end forces of the previous steps are kept.
+Within one step the axes do not move, so a single step gives the same result as
+`-total_linear`; over several steps the beam follows large rotations. Inputs that relied
+on the old default `-updated` must name it.
+
+`-updated_linear` and `-updated_without_rotation` select the linear behaviour: both are
+accepted and behave as `-total_linear`.
+
+The record requires `materi_velocity_integrated` or `materi_displacement`, and the
+initialization record `beam_rotation`. For the classic 2D beam the value decides whether
+it takes the initial or the deformed coordinates, in its own rotation scheme.
+
+## Syntax
+
+    group_beam_memory <group> -total_linear
+    group_beam_memory <group> -updated
+    group_beam_memory <group> -updated_linear
+    group_beam_memory <group> -updated_without_rotation
+
+`<group>` is the element group.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `group` | Element group, integer index of the record. No default. |
+| `-total_linear` | Local axes and length from the initial geometry. Default when the record is absent. |
+| `-updated` | Local axes and length from the deformed geometry of the step start; the local end forces accumulate. |
+| `-updated_linear` | Same behaviour as `-total_linear`. |
+| `-updated_without_rotation` | Same behaviour as `-total_linear`. |
+
+Any other value is an input error. There is no numeric range.
 
 ## Example
 
-`group_beam_memory_default1.dat` (validation-suite/test-2026): 3D
-cantilever, E 2, Izz 4, tip `vely` 0.01 prescribed, no
-`group_beam_memory`:
+A 3D cantilever of length 1, `E = 2`, `Izz = 4`, with the tip displacement in y
+prescribed to 0.01 in one step:
 
-```
-element_beam_force_moment 1 0 -0.24 0 0 0 -0.24 0 0.24 0 0 0 0
+```tochnog
+(
+3D cantilever with the updated beam memory, one step.
+)
+echo -no
+number_of_space_dimensions 3
+materi_velocity
+materi_displacement
+beam_rotation
+end_initia
+node 1 0 0 0
+node 2 1 0 0
+element 1 -beam 1 2
+group_type 0 -beam
+group_beam_young 0 2
+group_beam_shear 0 0.5
+group_beam_inertia 0 1 4 1
+group_beam_memory 0 -updated
+bounda_dof 0 1 -velx -vely -velz -rotx -roty -rotz
+bounda_dof 2 2 -velx -velz -rotx -roty
+bounda_dof 1 2 -vely
+bounda_time 1 0.01
+control_timestep 0 1. 1.
+end_data
 ```
 
-`group_beam_memory_updated1.dat`: the same with
-`group_beam_memory 0 -updated`, one step: -0.24.
-`group_beam_memory_updated_steps1.dat`: tip `vely` 0.03 over 10 steps
-with `-updated`: moment -3.46935 at the fixed end (linear -3.6), = the
-Professional 02-08-2026.
+`element_beam_force_moment` gives the shear force 0.24 = `3 E Izz v / L^3` and the
+fixed-end moment -0.24; one step of `-updated` equals the linear result.
+
+## Output
+
+- `element_beam_force_moment`: the end forces and moments in the local axes, carried
+  from step to step.
+- `element_beam_direction`: the local axes of the last step.
+
+## Notes
+
+- The record is read in `beam.cc`, in `beam_2d()` and in `beam_local()`. The metadata is
+  in `db_records.cc`.
+- With `materi_velocity_integrated` and a mesh that follows the material, the initial
+  coordinates are reduced by the accumulated velocity before the axes are built.
+- For a group with `group_beam_force_moment_plasti` the 2D beam also uses `beam_local()`.
 
 ## Differences with the Professional version
 
-- The Professional 02-08-2026 stops with `materi_displacement should not
-  be initialised.` for `-updated` / `-updated_linear` on these inputs;
-  the GNU computes the updated beam (BEAM-MEMORY-UPDATED,
-  [DIVERGENCES-PROFESSIONAL](../DIVERGENCES-PROFESSIONAL.md)).
-- With `materi_velocity_integrated` the 3D `-updated` beam = the
-  Professional 02-08-2026 (BEAM-UPDATED-LINEAR closed 2026-11-27, probes
-  bul: cantilever over 10 steps with the tip axial dof restrained and
-  free, `-updated_linear`). Before, the GNU took the axes from the
-  end-of-step chord and the initial length (one step 0.2399880 instead of
-  0.24; a free axial dof singular or with an arbitrary velocity).
-- The 2D classic beam (`beam_2d`, no direction record) keeps its own
-  updated scheme: the Professional 2D beam is singular on the probes
-  (`Error with pardiso solver`), so it is not compared.
+- The Professional version stops with `materi_displacement should not be initialised.`
+  for `-updated` with `materi_displacement`, because it requires
+  `materi_velocity_integrated`; the GNU computes the updated beam. Id:
+  `BEAM-MEMORY-UPDATED`, see [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+
+## See also
+
+- [group_beam_direction_z](group_beam_direction_z.md)
+- [group_beam_inertia](group_beam_inertia.md)
