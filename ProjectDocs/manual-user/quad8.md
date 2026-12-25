@@ -1,74 +1,108 @@
 # quad8
 
+The 8-node serendipity quadrilateral `-quad8`: accepted as input and converted automatically to the 9-node Lagrange `-quad9`.
+
+**Status:** complete
+
 ## Description
 
-`-quad8` is the conventional 8-node serendipity plane element (corners
-plus mid-edge nodes), the format produced by most mesh generators and
-FEA codes (Abaqus CP8, GiD, etc.) and also accepted by Tochnog
-Professional. The GNU has no real quad8 element routine: it
-**auto-converts** every `-quad8` volume element to the 9-node Lagrange
-`-quad9` before the first calculation step, inserting the centre node.
+`-quad8` is the conventional eight-node serendipity quadrilateral of two-dimensional meshes: four corner nodes and four mid-edge nodes. This program has no element routine for `-quad8`. At the start of every time step `mesh_convert_quad8()` in `mesh.cc` replaces each `-quad8` volume element by a `-quad9` element and adds the centre node, at the average of the four corner coordinates.
 
-The conversion is invisible in the input: you keep writing
-`element i -quad8 n1 ... n8` with the conventional node ordering
-(corners BL, BR, TL, TR followed by the mid-edge nodes BM, LM, RM, TM)
-and the program rewrites the element internally.
+This is useful because most mesh generators write the serendipity format, while the complete quadratic quadrilateral is the nine-node Lagrange element. The converted element keeps the eight boundary nodes of the input and adds the centre node, so its quadratic polynomial space is complete and includes the bubble term; the results are those of a `-quad9` element with the same boundary nodes. The 3D counterpart `-hex20` is converted in the same way to `-hex27` (see [hex20](hex20.md)).
 
-## Improvement over plain serendipity treatment
-
-Accepting the conventional serendipity input and upgrading it internally
-to the complete Lagrange element is a deliberate improvement of this
-version over treating `-quad8` with its plain 8-node formulation:
-
-- The plain serendipity quad8 has an **incomplete** quadratic polynomial:
-  it lacks the interior (centre) degree of freedom, so it cannot represent
-  the full quadratic displacement field (in particular the `xi^2*eta^2`
-  bubble term) and is less accurate under bending and non-constant stress
-  gradients.
-- The Lagrange `-quad9` used internally keeps the same 8 boundary nodes
-  and **adds the centre node**, completing the quadratic interpolation.
-  The same input mesh therefore receives a strictly richer element at no
-  cost to the user.
-- The same upgrade applies to the 3D counterpart `-hex20` (serendipity
-  20-node hexahedron): it is elevated to the complete 27-node Lagrange
-  `-hex27` (see [hex20](hex20.md)).
-- The numerical results are verified identical to Tochnog Professional,
-  which follows the same auto-conversion approach (its own suite states
-  textually that "the quad8 ... will be automatically converted to quad9
-  surface elements"). GNU node_dof agrees with the Professional `.dbs` on
-  the corpus patch tests.
-
-## Uso
-
-Place the elements in the data part like any other element:
+## Syntax
 
 ```
-element 1  -quad8 1 2 3 4 5 6 7 8
+element <ielem> -quad8 <node_1> ... <node_8>
 ```
 
-The 8 nodes follow the Professional order: corners bottom-left,
-bottom-right, top-left, top-right; then the mid-edge nodes bottom,
-left, right, top.
+The record is the `ELEMENT` record of `db_records.cc`: an integer record of variable length whose first value is the element type keyword and whose remaining values are the node numbers. The eight nodes are given in the conventional serendipity order:
+
+- `node_1` to `node_4`: the corner nodes, bottom-left, bottom-right, top-left and top-right (`x` varying fastest).
+- `node_5` to `node_8`: the mid-edge nodes of the bottom, left, right and top edges.
+
+The conversion in `mesh_convert_quad8()` adds a node with the next free node number at the mean of the four corners, copies the node records of `node_1` to it, and rewrites the connectivity to the `-quad9` tensor order (`xi` fastest, then `eta`). For the input nodes 1 to 8 the element becomes `-quad9 1 5 2 6 <centre> 7 3 8 4`.
+
+A unit square with one `-quad8` element and the centre node 9 added by the conversion:
+
+```
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0.5 0
+node 6 0 0.5
+node 7 1 0.5
+node 8 0.5 1
+element 1 -quad8 1 2 3 4 5 6 7 8
+```
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `ielem` | Element number, from 1 on. |
+| `-quad8` | Element type keyword. |
+| `node_1 ... node_8` | The 8 node numbers: 4 corners, then 4 mid-edge nodes, in the order above. |
+
+## Example
+
+A unit square with one `-quad8` element, stretched in x to a displacement of 1.e-3 on the right edge in one step:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0.5 0
+node 6 0 0.5
+node 7 1 0.5
+node 8 0.5 1
+element 1 -quad8 1 2 3 4 5 6 7 8
+group_type 0 -materi
+group_materi_elasti_young 0 1.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 1 -ra 1 3 6 -ra -velx
+bounda_dof 2 -ra 1 2 5 -ra -vely
+bounda_time 1 0.
+bounda_time 2 0.
+bounda_dof 3 -ra 2 4 7 -ra -velx
+bounda_time 3 0. 0. 1. 1.e-3
+control_timestep 1 1. 1.
+target_item 0 -node_dof 9 -disx
+target_value 0 5.e-4 1.e-9
+end_data
+```
+
+The output database `<input>.dbs` shows the converted element `element 1 -quad9 1 5 2 6 9 7 3 8 4` and the new `node 9` at (0.5, 0.5). The target checks the x displacement of the centre node 9: the linear field gives 5.e-4 at x = 0.5.
 
 ## Notes
 
-- The conversion runs automatically at the first step; no control record
-  is needed (also works together with `control_mesh_convert` for
-  quadratic interfaces and with `control_mesh_extrude`, which then
-  extrudes the quad9 to hex27).
-- The stress/strain interpolation of the converted element is the
-  Lagrange quad9 one, exactly as the Professional does.
-- `-quad8` used as an INTERFACE element (group with
-  `group_interface -yes`, the 3D `interface_quad8_hex20` family) is NOT
-  converted to quad9: those are facial elements handled by the interface
-  conversion (lifted to the quadratic 3D interface, see [hex18](hex18.md)).
-- `-hex20` (3D serendipity, elevated to `-hex27`) is implemented by the
-  same Lagrange upgrade: see [hex20](hex20.md).
+- The conversion runs at every step start, in `step_start()` of `top.cc`, before the mesh extrusion and the interface conversion, so a `-quad8` mesh is already a `-quad9` mesh when the elements are assembled. It is idempotent: a converted element is `-quad9` and is skipped.
+- After the conversion the element is a `-quad9` element: the tensor branch of `pol()` in `polynom.cc` integrates it with 3 x 3 Gauss points by default (2 x 2 with `group_integration_points -minimal`, 3 x 3 with `-maximal`), and its nodal stresses follow the `-quad9` recovery (per element a least-squares plane `1, x, y` in physical coordinates, averaged arithmetically over the elements that share the node); see [integration_quadrature_and_stress_recovery](integration_quadrature_and_stress_recovery.md) and [nodal_stress_recovery](nodal_stress_recovery.md).
+- A `-quad8` of a group with `group_interface -yes` is not converted to `-quad9`: in a three-dimensional calculation it is the facial quadratic interface element of the `interface_quad8_hex20` family, which `interface_convert()` lifts to a `-hex18` interface element (see [hex18](hex18.md)).
+- `control_print_vtk` writes a converted element as a four-node linear quad of type 9, made from its four corner nodes (`print_vtk()` in `print_vt.cc`); see [control_print_vtk](control_print_vtk.md).
+- `control_mesh_extrude` extrudes a `-quad8` mesh as a quadratic mesh: the extrusion sees the converted `-quad9` elements and makes `-hex27` elements (see [control_mesh_extrude](control_mesh_extrude.md)).
 
-## Related
+## Differences with the Professional version
 
-- `control_mesh_convert` — conversion of quadratic interfaces
-  (`-bar3` -> `-quad6`, and the 3D `-quad8` face -> `-hex18`).
-- `control_mesh_extrude` — quadratic extrusion quad9 -> hex27.
-- `hex20` — the 3D serendipity element elevated to hex27.
-- `hex18` — the quadratic 3D interface element.
+No known differences.
+
+## See also
+
+- [hex20](hex20.md) — the 3D serendipity element converted to `-hex27`.
+- [hex18](hex18.md) — the quadratic 3D interface element.
+- [control_mesh_convert](control_mesh_convert.md), [control_mesh_extrude](control_mesh_extrude.md)
+- [control_print_vtk](control_print_vtk.md)
+- [integration_quadrature_and_stress_recovery](integration_quadrature_and_stress_recovery.md), [nodal_stress_recovery](nodal_stress_recovery.md)
+
+## History
+
+- The automatic conversion to `-quad9` replaces a native serendipity element; the nodal results of the patch tests agree with the Professional `.dbs`.

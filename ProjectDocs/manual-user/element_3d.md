@@ -15,7 +15,7 @@ A three-dimensional calculation (`number_of_space_dimensions 3`) uses one of fou
 | `-hex8` | 8 | Linear hexahedron (brick). | 2 x 2 x 2 Gauss (8 points); 1 point with `-minimal`. |
 | `-prism6` | 6 | Linear prism (wedge): a triangular base and a triangular top. | 6 points (3 triangle points x 2 z levels); 2 points with `-minimal`. |
 
-The quadratic hexahedra `-hex20` and `-hex27`, and the quadratic prisms `-prism15` and `-prism18`, have a page of their own.
+The quadratic hexahedra `-hex20` and `-hex27`, and the quadratic prisms `-prism12`, `-prism15` and `-prism18`, have a page of their own.
 
 ### Node order
 
