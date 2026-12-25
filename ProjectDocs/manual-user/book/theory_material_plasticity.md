@@ -98,7 +98,7 @@ The result is stored in `materi_strain_plasti` (the general plastic strain) and,
 per-model record `materi_strain_plasti_<model>`, filled only in groups that use that model: see
 [von Mises](../materi_strain_plasti_vonmises.md), [Mohr-Coulomb](../materi_strain_plasti_mohr_coul.md)
 , [Drucker-Prager](../materi_strain_plasti_druckprag.md), [tension](../materi_strain_plasti_tension.md)
-, [compression](../materi_strain_plasti_compression.md), [cap and cap1](../materi_strain_plasti_cap.md)
+, [compression](../materi_strain_plasti_compression.md), [cap](../materi_strain_plasti_cap.md)
 , [Cam Clay](../materi_strain_plasti_camclay.md),
 [bonded Cam Clay](../materi_strain_plasti_generalised_non_associate_cam_clay_for_bonded_soils.md),
 [hardening soil](../materi_strain_plasti_hardsoil.md) and
@@ -125,8 +125,9 @@ $$\kappa = \int \sqrt{\tfrac12\,d\varepsilon^p_{ij}\,d\varepsilon^p_{ij}}, \qqua
 
 updated as `new_kappa = old_kappa + sqrt(0.5 * inc_epp:inc_epp)` when
 [materi_plasti_kappa](../materi_plasti_kappa.md) is declared, and `new_kapsh = old_kapsh + ...` from the
-deviatoric part when [materi_plasti_kappa_shear](../materi_plasti_kappa_shear.md) is declared. The dofs
-are clamped at zero in `dof.cc`. The Nadai law and the Mohr-Coulomb hardening-softening variants read
+deviatoric part when [materi_plasti_kappa_shear](../materi_plasti_kappa_shear.md) is declared. The
+`kappa` dof is clamped at zero in `dof.cc`. The Nadai law and the Mohr-Coulomb hardening-softening
+variants read
 $\kappa$; hardening soil and the cap models use their own plastic strain or history dofs.
 
 ### Kinematic hardening
@@ -511,12 +512,27 @@ the shared history variables:
 The scheme is chosen by `group_materi_plasti_incremental_fesubsteps` (fixed number of substeps) or
 `group_materi_plasti_incremental_feerror` (error-controlled, the default);
 `group_materi_plasti_incremental_maxsubsteps` and `_minsubsteps` bound the substepping, `_usematrix`
-selects the consistent matrix for the equation solver, `_eraserecenthistory` resets the history at time
-zero and `_printf` prints the yield value and substeps for one element. The history arrays must be
-declared with `materi_history_variables`. The accumulated $\kappa$,
+selects the symmetric flow-equals-normal matrix of the update for the equation solver,
+`_eraserecenthistory` resets the history at time zero and `_printf` prints the yield value of the law for
+one element. The history arrays must be declared with `materi_history_variables`. The accumulated
+$\kappa$,
 $\kappa_{\mathrm{shear}}$ and the cap1 history are updated in `set_stress()` after
 `plasti_incr()` returns, as in the standard branch; the number of substeps is available in
 `materi_plasti_incremental_substeps`.
+
+## Plastic heat generation
+
+`group_materi_plasti_heatgeneration` turns part of the plastic work into heat. With the record value
+$c_p$, `materi()` adds
+
+$$
+q_p = c_p\,\frac{\boldsymbol\sigma:\Delta\boldsymbol\varepsilon^p}{\Delta t}
+$$
+
+to the thermal right-hand side of the integration point when `condif_temperature` is active. The stress
+is the new stress of the step and $\Delta\boldsymbol\varepsilon^p$ is the plastic strain increment of the
+return, so the source is the plastic work rate per unit volume scaled by the record value. The record
+requires `materi_stress`, `materi_strain_plasti` and `condif_temperature`.
 
 ## Rate laws and Professional differences
 

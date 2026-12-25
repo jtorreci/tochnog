@@ -97,7 +97,9 @@ $$
 
 followed by the lower and upper limits $E\leftarrow\max(E,E_2)$ and $E\leftarrow\min(E,E_3)$. The record
 order is `E0 E1 E2 E3 p1 alpha`. This law replaces a separately specified constant Young stiffness in the
-same group; the two stiffness tensors are not added.
+same group; the two stiffness tensors are not added. The Professional adds both stiffnesses instead; the
+difference is tracked as `C36` in
+[DIVERGENCES-PROFESSIONAL.md](../../DIVERGENCES-PROFESSIONAL.md).
 
 [The Poisson power law](../group_materi_elasti_poisson_power.md) is
 
@@ -172,7 +174,8 @@ $$
 
 `hyper_stress()` obtains stress components by central differences of $W$ with respect to $C$.
 `hyper_Cmat()` similarly differentiates stress to obtain `Chyper` when `group_materi_hyper_stiffness` is
-`-yes`. Use `-total` or `-total_piola` for a finite-deformation hyperelastic calculation.
+`-yes`. Use `-total` or `-total_piola` for a finite-deformation hyperelastic calculation: with any other
+memory `hyper_stress()` returns without a stress, so the hyperelastic contribution is silently left out.
 
 The additive energy contributions implemented by `hyper_law()` are:
 
@@ -193,8 +196,8 @@ The additive energy contributions implemented by `hyper_law()` are:
 above are the record names consumed by the source, including `reducedpolynomial` without an underscore.
 
 [Borja--Tamagnini elasticity](../group_materi_elasti_borja_tamagnini.md) has a direct stress law in
-`hyperelasticity()`. With $\varepsilon_v=\operatorname{tr}\varepsilon^e$, deviator $e$, and
-$\Omega=-\varepsilon_v/\widehat k$,
+`hyperelasticity()`. With $\varepsilon_v=\operatorname{tr}\varepsilon^e$, deviator $e$, the deviatoric
+equivalent strain $\varepsilon_s=\sqrt{\tfrac23\,e:e}$ and $\Omega=-\varepsilon_v/\widehat k$,
 
 $$
 \mu=G_0+\alpha p_r e^\Omega,\qquad

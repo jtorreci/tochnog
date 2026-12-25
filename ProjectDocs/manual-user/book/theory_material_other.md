@@ -161,13 +161,15 @@ $$
 `strain_settlement_diagram`, `_diagram_dof`, and `_diagram_number` can interpolate one of the parameters 1
 through 5 from a nodal dof. `strain_settlement_element_group` restricts the selected groups.
 
-The literal current increment assembly is important. The routine first adds $\Delta\varepsilon_c$ to the
-vertical component and later adds it to that component again. Consequently, the vertical total-strain
-increment is $2\Delta\varepsilon_c$. The `xx` component receives `lateral` times the increment in one, two,
-and three dimensions; `yy` receives the same lateral contribution in two and three dimensions. In two
-dimensions `yy` is also the vertical component, so its combined increment is
-$(2+\mathrm{lateral})\Delta\varepsilon_c$. This differs from the routine comment that describes only one
-vertical addition; the equations here follow the executable code.
+The literal current increment assembly is important. The routine adds $\Delta\varepsilon_c$ to the vertical
+component, which is `yy` in one and two dimensions and `zz` in three dimensions. The `xx` component
+receives `lateral` times the increment in one, two, and three dimensions; `yy` receives the same lateral
+contribution in two and three dimensions; and `zz` receives the increment a second time in three
+dimensions. The vertical increment is therefore $\Delta\varepsilon_c$ in one dimension,
+$(1+\mathrm{lateral})\Delta\varepsilon_c$ in two dimensions and $2\Delta\varepsilon_c$ in three
+dimensions, while $\Delta\varepsilon_{xx}=\mathrm{lateral}\,\Delta\varepsilon_c$ in every dimension. This
+differs from the routine comment that describes only one vertical addition; the equations here follow the
+executable code.
 
 Hypoplastic and viscoelastic models provide other forms of creep through their own state evolution; they do
 not call `strain_settlement_creep()`.
