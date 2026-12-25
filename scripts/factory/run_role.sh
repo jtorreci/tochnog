@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Launch one factory role (odd/tasks/cpp-port-factory.md, T2).
 #
-#   scripts/factory/run_role.sh <team a|b|c|d> <role coder|tester|builder> [round]
+#   scripts/factory/run_role.sh <team a-h> <role coder|tester|builder> [round]
 #
 # Runs pi directly in the team worktree, authorised to write files and commit on
 # the team branch. PCC's `execution run` kills a runtime after 900 s (fixed
@@ -18,7 +18,7 @@ local here
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FACTORY=${TN_FACTORY_DIR:-$HOME/dev/tochnog-factory}
 WORKTREES=${TN_WORKTREES_DIR:-$HOME/dev/tochnog-worktrees}
-local team=${1:?team a|b|c|d}
+local team=${1:?team a-h}
 role=${2:?role coder|tester|builder}
 round=${3:-1}
 # Wave 1 teams use team-<t>; later waves set TN_FACTORY_WAVE=<n> and use w<n>-team-<t>
@@ -27,7 +27,7 @@ wave=${TN_FACTORY_WAVE:-1}
 [[ $wave =~ ^[0-9]+$ ]] || { echo "TN_FACTORY_WAVE must be a number" >&2; exit 2; }
 unit=team-$team
 (( wave > 1 )) && unit=w$wave-team-$team
-[[ $team =~ ^[abcd]$ ]] || { echo "team must be a, b, c or d" >&2; exit 2; }
+[[ $team =~ ^[a-h]$ ]] || { echo "team must be a letter from a to h" >&2; exit 2; }
 [[ $role =~ ^(coder|tester|builder)$ ]] || { echo "role must be coder, tester or builder" >&2; exit 2; }
 [[ $round =~ ^[0-9]+$ ]] || { echo "round must be a number" >&2; exit 2; }
 
