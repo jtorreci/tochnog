@@ -1,79 +1,80 @@
 # control_print_dof_line
 
+`control_print_dof_line` writes interpolated nodal values along a polyline.
+
+**Status:** complete
+
 ## Description
+Use this record to sample primary `node_dof` values and calculated `node_dof_calcul` values at equally spaced positions along a line. The polyline vertices are mandatory. Points outside every searched element are omitted.
 
-`control_print_dof_line` prints the values of the `node_dof` records and
-the `node_dof_calcul` records (manual Professional 6.273) **along a line
-in space** to files. The line is a POLYLINE: the start point of the first
-segment is `x_0 y_0 z_0` and its end point is `x_1 y_1 z_1`; the second
-segment starts at `x_1 y_1 z_1` and ends at `x_2 y_2 z_2`, etc. In 1D only
-the x-coordinates are needed.
-
-The printed files contain lines like `x y z <dof>` (in 1D only `x`),
-where `dof` is the value of the dof, e.g. `temp`. One file is written per
-dof label.
-
-The companion records of this record are:
-
-- [`control_print_dof_line_coordinates`](control_print_dof_line_coordinates.md) — the polyline vertices (required).
-- [`control_print_dof_line_n`](control_print_dof_line_n.md) — number of points along the line (optional).
-- [`control_print_dof_line_element_group`](control_print_dof_line_element_group.md) — restrict the interpolation to element groups (optional).
-- [`control_print_dof_line_eps_iso`](control_print_dof_line_eps_iso.md) — point-in-element tolerance (optional).
-- [`control_print_dof_line_method`](control_print_dof_line_method.md) — coordinate frame (optional).
-- [`control_print_dof_line_move`](control_print_dof_line_move.md) — follow material particles (optional).
-- [`control_print_dof_line_time`](control_print_dof_line_time.md) — write the time as a gnuplot comment (optional).
-
-## Uso
-
-Place it in the data part, with the same `icontrol` index as the
-`control_timestep` record:
-
+## Syntax
 ```
-control_print_dof_line            30  -separate_index
-control_print_dof_line_coordinates 30  0.5 0. 0.5 1.
-control_print_dof_line_n          30  3
-control_timestep                  30  1.0 1.0
+control_print_dof_line <control_index> <-yes|-separate_index|-separate_sequential>
+control_print_dof_line_coordinates <control_index> <vertex_0> <vertex_1> [<vertex_2> ...]
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `30`      | Index of the control record. Must match an active `control_timestep`. |
-| switch    | `-separate_index`: filenames like `dof.index`, e.g. `temp.10`, `velx.10` (the "dof" is the dof LABEL). `-separate_sequential`: filenames sequentially numbered, `temp.0`, `temp.1`, ... one number per call. `-yes` behaves like `-separate_index`. |
-
-## Output
-
-- One file per dof label (e.g. `disy.30`) and per `node_dof_calcul` item,
-  containing one `x y z <dof>` line per printed point. Each call appends
-  the current state, so the file grows as a time series (one block of
-  `n` lines per time step).
-- Points that are not accepted as part of any element (outside the mesh
-  or outside the filtered element groups) are omitted from the files.
-- With `control_print_dof_line_time ... -yes` the first line of each
-  block is `# time <time_current>` (gnuplot comment format).
+|---|---|
+| `control_index` | Integer control index shared by the line records. |
+| `-yes` | Append to files whose suffix is the control index. |
+| `-separate_index` | Append to files whose suffix is the control index. |
+| `-separate_sequential` | Append to files whose suffix is a run-local sequence number. |
 
 ## Example
+Three points are sampled on a vertical line. Inspect files such as `disy.30` and `vely.30`.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
 
-A vertical line in a 2D model with `n = 3`:
-
+bounda_time  0  0 0 100 0
+bounda_time  1  0 0 100 0
+bounda_time  2  0 -0.01 100 -0.01
+bounda_unknown  0  -ra 1 2 -ra -vely
+bounda_unknown  1  -ra 1 2 -ra -velx
+bounda_unknown  2  -ra 3 4 -ra -vely
+control_print_dof_line  30  -separate_index
+control_print_dof_line_coordinates  30  0.5 0 0.5 1
+control_print_dof_line_n  30  3
+control_timestep  30  1 1
+element  1  -quad4 1 2 3 4
+element_group  1  0
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -total
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+node_dof  1  0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0
+end_data
 ```
-control_print_dof_line            30  -separate_index
-control_print_dof_line_coordinates 30  0.5 0. 0.5 1.
-control_print_dof_line_n          30  3
-control_timestep                  30  1.0 1.0
-```
 
-Produces `disy.30` (and one file per other dof label) with, for each time
-step, one block of `x y <disy>` lines for the 3 points `(0.5,0)`,
-`(0.5,0.5)` and `(0.5,1)`.
+## Output
+One append-mode file is written per dof label and per calculated post field. Each data line contains the sample-point coordinates followed by the interpolated value. Each print adds a block of samples to the file.
+
+## Notes
+Any switch other than `-yes`, `-separate_index`, or `-separate_sequential` is an error. No line output is produced when the model has no primary unknowns.
+
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The record is dispatched by `top.cc` and implemented in `print_dl.cc` `print_dof_line()` and `print_dof_line_point()`.
 
 ## Differences with the Professional version
+The GNU output decisions and defaults are tracked as [PRINT-DECISIONS](../DIVERGENCES-PROFESSIONAL.md).
 
-- The Professional default `node_type` of `_method` is
-  `-node_start_refined`; when no `node_start_refined` record exists the
-  stored node coordinates are used (geometrically linear analyses).
-- The default of `_n` is 5 (the legacy GNU `post_line_n` default; the
-  manual does not state one).
-- `-separate_sequential` numbering is a static counter shared per
-  process (reset per run).
+## See also
+[control_print_dof_line_coordinates](control_print_dof_line_coordinates.md)
+[control_print_dof_line_n](control_print_dof_line_n.md)

@@ -151,3 +151,155 @@ odd/factory/w11-team-g.md
 - WG5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+
+- coder 2026-12-25 20:27 commit 03bdc208: slice 1/7 rewrote pages 1-10 (`control_post` through
+  `control_print_dof_id`) from `db_records.cc` and the reading routines. Corrected the old claims that
+  `control_post` triggers post-processing (it has no reader) and that the data-versus-data factor uses the parent
+  index (it uses the running control index). Every page now names its source metadata and reader. Checks run:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the first review slice
+  boundary under the team file's ten-page commit rule. The missing `control_print_data_versus_data.md` page is
+  outside the allowed surfaces and is reported here for the orchestrator. No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 20:29 commit 83442bb4: slice 2/7 rewrote pages 11-20 (`control_print_dof_line` through
+  `control_print_dof_point`). Corrected the method description (it changes search/interpolation geometry, not the
+  printed sample coordinates), documented the nonnegative tolerance and `n >= 1` bounds, limited movement to
+  accepted points, and made `control_print_dof_line_node_type` a runnable alias page. Checks run:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the second review slice
+  boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 20:32 commit c0e91d41: slice 3/7 rewrote pages 21-30
+  (`control_print_dof_point_coordinates` through `control_print_gid_beam_vectors`). Documented the exact
+  right-hand-side alias behavior, smoothing parents and defaults, supported element methods, FRD file modes,
+  positive frequency limits and timeinterval precedence, and GiD beam-vector output. Checks run after formatting
+  the FRD divergence ID as code: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples,
+  0 failures; `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean. This is the third
+  review slice boundary under the team file's ten-page commit rule. No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 20:38 commit 168b66af: slice 4/7 rewrote pages 31-40
+  (`control_print_gid_contact_spring2` through `control_print_gid_other`) with a bounded writer; the parent
+  reviewed every page and reran all checks. `control_print_gid_contact_spring2` is now marked partial because it
+  is stored with no index but has no reader. Removed an unsupported Professional-manual claim from that page;
+  any Professional divergence remains untracked and unasserted pending orchestrator review. The parent also
+  confirmed `GID-DOFCALCUL-NAMED` in `ProjectDocs/DIVERGENCES-PROFESSIONAL.md`. Checks run by the parent:
+  `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean; only the ten allowed pages changed.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the fourth review slice boundary under the team file's ten-page commit rule. The missing
+  `control_print_gid.md` user page is outside the allowed surfaces and is reported here for the orchestrator.
+  No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 20:47 commit 4a2cf7a5: slice 5/7 rewrote pages 41-50
+  (`control_print_gid_smooth_dof` through `control_print_interface_stress`) with a bounded writer and full parent
+  review. Documented Gmsh file modes and companion defaults, the alias-only Gmsh node-type record, history
+  triples/factors/relative time/smoothing, and 2D projection without clipping plus 3D interface output. Parent
+  corrections: shortened the 3D interface example by removing unnecessary initialized dof arrays, documented the
+  unchecked zero-length projection-axis case, and fixed the Gmsh `node_rhside[ipuknwn]` divergence wording.
+  Checks run by the parent after corrections: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py`
+  10 examples, 0 failures; `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the fifth review slice boundary under the team file's ten-page commit rule. Out-of-scope issues for the
+  orchestrator: `control_print_gmsh_node_method.md` is missing, and the user README still describes
+  `control_print_interface_stress` as output along a cut line although the 2D reader does not clip elements.
+  No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 20:53 commit cc36f1b2: slice 6/7 rewrote pages 51-60
+  (`control_print_materi_stress_force` through `control_print_partialname`) with a bounded writer and full parent
+  review. Removed the false claim that material section integration returns zero, documented the one-shot
+  no-index mesh dump alias, and covered node record/part selection, angular geometry/sort/zero options,
+  iteration monitoring, and partial-name output. Parent corrections: angular metadata is variable length, the
+  node geometry page now describes its actual `geometry()` call instead of the old print-filter comparison,
+  and the iteration example no longer carries unnecessary target records. Checks run by the parent after
+  corrections: `check_pages.py --strict` 10 pages, 0 errors; `run_examples.py` 10 examples, 0 failures;
+  `check_pro_overlap.py` 10 pages, 0 shared prose; `git diff --check` clean; only the ten allowed pages changed.
+  Read-only assessment: passive risk, structural readback complete, no independent verifier required. This is
+  the sixth review slice boundary under the team file's ten-page commit rule. The registered but unread
+  `print_mesh_dof_values` record is noted on the mesh page for future developer-documentation work.
+  No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 21:01 commit 3928763f: slice 7/7 rewrote pages 61-68
+  (`control_print_tabular` through `control_print_vtk_node_method`) with a bounded writer and full parent review.
+  Documented tabular CSV/SQLite output and base-label matrix columns, Tecplot modes and eigen selection, VTK file
+  modes and supported cells, coordinate/dof/post filters, empty cells, and node coordinate methods. Parent
+  corrections: tabular metadata uses `fixed_length = 0`, its status makes no unverified extension claim, and
+  every VTK/Tecplot divergence ID links directly to the tracker. Confirmed in `print_vt.cc` that the `CELLS`
+  counting pass rejects `-tria6` and `-tet4` although later write loops contain branches for them; the page
+  documents this current limitation. Checks run by the parent after corrections: `check_pages.py --strict`
+  8 pages, 0 errors; `run_examples.py` 8 examples, 0 failures; `check_pro_overlap.py` 8 pages, 0 shared prose;
+  `git diff --check` clean. Read-only assessment: passive risk, structural readback complete, no independent
+  verifier required. This is the seventh review slice boundary under the team file's ten-page commit rule.
+  Out-of-scope stale developer pages reported for wave 12: `control_print_tabular.md`,
+  `control_print_vtk_dof_calcul.md`, and `control_print_vtk_dof.md` under `ProjectDocs/manual-developer/`.
+  No factory gate was run by the coder.
+  STATUS: done
+
+- coder 2026-12-25 21:03 commit 3928763f: round 1 coder work complete for all 68 assigned pages. Page commits:
+  `03bdc208`, `83442bb4`, `c0e91d41`, `168b66af`, `4a2cf7a5`, `cc36f1b2`, `3928763f`. Full-unit checks run
+  on the committed pages: `check_pages.py --strict` 68 pages, 0 errors (WG1 PASS); `run_examples.py` 68
+  examples, 0 failures (WG3 PASS); `check_pro_overlap.py` 68 pages, 0 shared prose (WG4 PASS). A separate
+  structural audit confirmed ordered required sections, Status, `db_records.cc` citation, and one complete
+  example on every page; the pages name their reading routines and were source-reviewed (WG2 coder evidence).
+  `git diff --check bcc86f43..HEAD` is clean, and the 69 changed paths are exactly the 68 allowed pages plus
+  this team Log (WG5 surface check PASS). Full-range read-only assessment: passive risk, structural readback
+  complete, no independent verifier required. WG5's docs-gate portion remains PENDING: the coder did not run
+  `scripts/factory/gate.sh` or `scripts/factory/docs_gate.sh`, and no gate report is present in this Log.
+  Tester: review `git diff bcc86f43..HEAD`, especially the corrected source discrepancies and the parse-only
+  records, then use the orchestrator's gate report when it is added here. The out-of-scope missing pages,
+  README wording, and stale developer pages are listed in the slice entries above.
+  STATUS: done
+- 2026-12-25 21:15 (orchestrator): coder r1 reviewed (68 of 68 pages). Docs gate w11-team-g-q1: GATE PASS (strict 0 errors, 68 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-g-q1.txt. Tester round 1 launched; commit your corrections and write the verdicts in this Log before you stop.
+
+- tester 2026-12-25 21:12 commit 5ef7a0c9: progress of round 1. Scope and structure checks done on the
+  coder tree: `git diff --name-only bcc86f43..HEAD` gives the 68 allowed pages plus this team Log and no
+  source, makefile or test-input file; `check_pages.py --strict` 68 pages, 0 errors; `run_examples.py` 68
+  examples, 0 failures; `check_pro_overlap.py` 68 pages, 0 shared prose; a script audit of the canonical
+  headings and their order, the `**Status:**` line, one complete `tochnog` example per page, history markers
+  and Spanish leftovers found 0 problems. Source review done for the pages 1 to 50 against the metadata in
+  `db_records.cc` `db_records_initialize()` and the routines named in the pages; seven pages contradict the
+  code and are corrected in 5ef7a0c9. The pages 51 to 68 were reviewed by a read-only verifier and its
+  findings were checked by the tester against the code.
+  STATUS: done
+
+- tester 2026-12-25 21:25 commit 5ef7a0c9: round 1 tester review of the 68 assigned pages, diff
+  `bcc86f43..HEAD` against the unit, `ProjectDocs/style/documentation-style.md`, the metadata in
+  `db_records.cc` and the reading routines. Seven pages contradicted the code and were corrected in
+  5ef7a0c9: `control_print_mesh_dof` (the dof label position is not divided by the derivative count `nder`;
+  `data.cc` `data()` divides only when the record holds the primary unknowns alone, which is a division by
+  one), `control_print_tabular` (the exporter writes one block of columns per node dof slot, not per dof:
+  the velocity dof gives `velx_0,velx_1,vely_0,vely_1` and the stress dof gives the blocks `sigxx` to
+  `sigzz`, so the column `sigyy_11` is produced; checked with the reference binary, the CSV header of the
+  example is `node,t,velx_0,...,sigzz_22,vmises,tresca,sig1,sig2,sig3` and the SQLite `primary_data` table
+  holds the same names), `control_print_node`, `control_print_partialname` and
+  `control_print_materi_stress_force` (the dispatch is in `top.cc` `step_close()`, not in `top()`),
+  `control_print_number_iterations` (the switch is read just before the equilibrium iteration loop, the
+  print is inside it) and `control_print_node_sort` (with an active angular record only `-angle` is
+  accepted, so `-x`, `-y` and `-z` are input errors there). The three gate commands were rerun by the
+  tester on the corrected tree: `check_pages.py --strict` 68 pages, 0 errors; `run_examples.py` 68 examples,
+  0 failures; `check_pro_overlap.py` 68 pages, 0 shared prose; `git diff --check` clean. No test was added:
+  this wave forbids changes to `.cc`, `.h`, makefiles, test inputs and `scripts/build_safe.sh`, and the
+  example blocks of the pages are the executable tests of the unit.
+  Verdicts. WG1 PASS: canonical headings only, in order, in English, with no development history outside
+  `## History`; `check_pages.py --strict` 0 errors and the independent structural audit 0 problems.
+  WG2 PASS after the corrections of 5ef7a0c9: every page was read against `db_records.cc`
+  `db_records_initialize()` and the routine named in its Notes; the seven pages that contradicted the code
+  were fixed and rechecked. WG3 PASS: `run_examples.py` 68 examples, 0 failures, rerun after the
+  corrections. WG4 PASS: `check_pro_overlap.py` 68 pages, 0 shared prose, rerun after the corrections.
+  WG5 PASS on the tester checks: the changed paths are exactly the 68 allowed pages plus this team Log, no
+  code, makefile or test-input file changed, every relative link resolves, and the three gate commands of
+  the team file pass on the final tree. The gate report named in this Log,
+  `~/dev/tochnog-factory/reports/w11-team-g-q1.txt`, is GATE PASS but was run on the coder tree
+  (`d593bb52`), before the corrections of this round, so the orchestrator has to run the gate again on the
+  tester commit for a report that covers them. Out of scope, for the orchestrator: the missing pages
+  `control_print_data_versus_data.md`, `control_print_gid.md` and `control_print_gmsh_node_method.md`; the
+  user README still describes `control_print_interface_stress` as output along a cut line although the 2D
+  reader does not clip the elements; the stale developer pages `control_print_tabular.md`,
+  `control_print_vtk_dof.md` and `control_print_vtk_dof_calcul.md` under `ProjectDocs/manual-developer/`.
+  STATUS: done
+- 2026-12-25 21:35 (orchestrator): tester r1 (MiniMax) PASS WG1-WG5, 7 pages corrected. Docs gate w11-team-g-f1: GATE PASS (/home/jtorreci/dev/tochnog-factory/reports/w11-team-g-f1.txt). Merged into port/integration.

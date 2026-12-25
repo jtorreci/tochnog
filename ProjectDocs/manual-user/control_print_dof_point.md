@@ -1,66 +1,78 @@
 # control_print_dof_point
 
+`control_print_dof_point` writes interpolated nodal values at one point in space.
+
+**Status:** complete
+
 ## Description
+Use this record to sample primary `node_dof` values and calculated `node_dof_calcul` values at the coordinates supplied by its companion record. If the point is not accepted in any element, that call writes no sample.
 
-`control_print_dof_point` prints the values of the `node_dof` records and
-the `node_dof_calcul` records (manual Professional 6.281) **in a point in
-space** to files. The point is given by the companion record
-[`control_print_dof_point_coordinates`](control_print_dof_point_coordinates.md).
-
-The printed files contain lines like `x y z <dof>` (in 1D only `x`),
-where `dof` is the value of the dof, e.g. `temp`. One file is written per
-dof label. In practice the file holds ONE line per time step per dof: a
-time series of the value at the point.
-
-The companion records of this record are:
-
-- [`control_print_dof_point_coordinates`](control_print_dof_point_coordinates.md) — the coordinates of the point (required).
-- [`control_print_dof_point_time`](control_print_dof_point_time.md) — write the time as a gnuplot comment (optional).
-
-## Uso
-
-Place it in the data part, with the same `icontrol` index as the
-`control_timestep` record:
-
+## Syntax
 ```
-control_print_dof_point            44  -separate_index
-control_print_dof_point_coordinates 44  0.5 0.5
-control_timestep                   44  0.1 0.2
+control_print_dof_point <control_index> <-yes|-separate_index|-separate_sequential>
+control_print_dof_point_coordinates <control_index> <x> <y> [<z>]
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `44`      | Index of the control record. Must match an active `control_timestep`. |
-| switch    | `-separate_index`: filenames like `dof.index`, e.g. `temp.10`, `velx.10` (the "dof" is the dof LABEL). `-separate_sequential`: filenames sequentially numbered, `temp.0`, `temp.1`, ... one number per call. `-yes` behaves like `-separate_index`. |
-
-## Output
-
-- One file per dof label (e.g. `disy.44`) and per `node_dof_calcul` item,
-  containing one `x y z <dof>` line per call (a time series of the value
-  at the point).
-- If the point is not accepted as part of any element (outside the mesh)
-  no data line is written.
-- With `control_print_dof_point_time ... -yes` the first line of each
-  block is `# time <time_current>` (gnuplot comment format).
+|---|---|
+| `control_index` | Integer control index shared by the point records. |
+| `-yes` | Append to files whose suffix is the control index. |
+| `-separate_index` | Append to files whose suffix is the control index. |
+| `-separate_sequential` | Append to files whose suffix is a run-local sequence number. |
 
 ## Example
+The point `(0.5, 0.5)` is sampled at two times. Inspect files such as `disy.44`.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
 
-```
-control_print_dof_point            44  -separate_index
-control_print_dof_point_coordinates 44  0.5 0.5
-control_timestep                   44  0.1 0.2
+bounda_time  0  0 -0.01 100 -0.01
+bounda_time  1  0 0 100 0
+bounda_unknown  0  -ra 1 4 -ra -vely
+bounda_unknown  1  -ra 1 4 -ra -velx
+control_print_dof_point  44  -separate_index
+control_print_dof_point_coordinates  44  0.5 0.5
+control_timestep  44  0.1 0.2
+element  1  -quad4 1 2 3 4
+element_group  1  0
+group_materi_density  0  1
+group_materi_elasti_poisson  0  0
+group_materi_elasti_young  0  1000
+group_materi_memory  0  -total
+group_type  0  -materi
+node  1  0 0
+node  2  1 0
+node  3  0 1
+node  4  1 1
+options_convection   -no
+options_inertia   -no
+options_mesh   -fixed_in_space -fixed_in_space
+options_processors   1
+options_stabilization   -static
+post_calcul   -materi_displacement -average
+node_dof  1  0 0 0 0 0 0 0 0 0 0
+node_dof  2  0 0 0 0 0 0 0 0 0 0
+node_dof  3  0 0 0 0 0 0 0 0 0 0
+node_dof  4  0 0 0 0 0 0 0 0 0 0
+end_data
 ```
 
-Produces `disy.44` with one `x y <disy>` line per time step at
-`(0.5, 0.5)`.
+## Output
+One append-mode file is written per dof label and calculated post field. Each sample line contains the point coordinates followed by the interpolated value.
+
+## Notes
+The point search uses a fixed tolerance of `1.e-3` and the `-node_start_refined` method with fallback to `node`. The line-family element-group, count, tolerance, method, and movement records do not apply to point output.
+
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The record is dispatched by `top.cc` and implemented in `print_dl.cc` `print_dof_point()` and `print_dof_line_point()`.
 
 ## Differences with the Professional version
+Outside-mesh handling and the other documented GNU print decisions are tracked as [PRINT-DECISIONS](../DIVERGENCES-PROFESSIONAL.md).
 
-- `-separate_sequential` numbering is a static counter shared per
-  process (reset per run).
-- A point outside the mesh (not accepted within the point-in-element
-  tolerance) produces no data line in that call (the Professional
-  behaviour is not documented; the point-in-element tolerance of
-  `control_print_dof_line_eps_iso` does not exist for the point family).
+## See also
+[control_print_dof_point_coordinates](control_print_dof_point_coordinates.md)
+[control_print_dof_point_time](control_print_dof_point_time.md)

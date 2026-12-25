@@ -1,109 +1,66 @@
 # control_print_frd
 
-> Since F5 W2 V2 `control_print_frd_freecad` / `control_print_frd_prepomax` and their global defaults are consumed: see [print_frd_freecad](print_frd_freecad.md) and [print_frd_prepomax](print_frd_prepomax.md).
+`control_print_frd` writes mesh and result data in CalculiX FRD format.
+
+**Status:** complete
 
 ## Description
+Use it for FRD-based post-processing. The writer emits supported elements, primary dof results, post-calculation fields, and applicable boundary/reaction blocks. The switch selects one accumulating file or separate files by control index or sequence.
 
-`control_print_frd` writes the mesh and the nodal results in the
-**CalculiX result format** (`.frd` file). The `.frd` files can be plotted
-by CGX (the CalculiX postprocessor), FreeCAD and prepomax.
-
-This is the CalculiX counterpart of `control_print_gid` /
-`control_print_vtk` / `control_print_gmsh`: use it when the results are to
-be viewed or post-processed in the CalculiX ecosystem or FreeCAD.
-
-The file has the layout of the Professional version 02-08-2026 (BACKLOG
-C27): the same blocks, names and number formats, so a script written for
-a Professional `.frd` file reads the GNU one.
-
-## Uso
-
-Place it in the data part, with the same `icontrol` index as the
-`control_timestep` record whose results you want to export:
-
+## Syntax
 ```
-control_print_frd 20 -yes
+control_print_frd <control_index> <-yes|-no|-separate_index|-separate_sequential>
 ```
 
-## Parámetros
-
+## Parameters
 | Parameter | Meaning |
-|-----------|---------|
-| `20`      | Index of the control record. Must match an active `control_timestep`. |
-| switch    | `-yes`: single file `<base>.frd`; the first print of the run starts the file, later prints are appended, and ` 9999` closes it at the end of the run. `-separate_index`: file `<base>_<icontrol>.frd` with three digits (`excavation_020.frd`), rewritten by every print of that index. `-separate_sequential`: files `<base>_0000.frd`, `<base>_0001.frd`, ..., one per print. |
-
-Other switch values (such as `-yes_sequential`) are rejected at input, as
-by the Professional.
-
-## Output
-
-- **Header**: `1C`, `1UDATE` and `1UTIME` (date and time of the run),
-  `1UPGM CalculiX`, `1UVERSION Version 9.99`.
-- **Nodes** (`2C`): the Tochnog node numbers as they are (gaps kept),
-  coordinates in `%12.5e`; z = 0 in 2D.
-- **Elements** (`3C`): the Tochnog element numbers; every element is
-  written as its linear corner element: tria3/tria6 as type 7, quad4/quad9
-  as 9, tet4/tet10 as 3, hex8/hex27 as 1, prism6/prism18 as 2, bar2,
-  truss, beam and spring2 as 11. quad16 and other types are left out; a
-  model without any written element gives no file. The element line holds
-  the `element_group`.
-- **Result blocks**: one per field and print, each with its own `1PSTEP`
-  line (running block number in the file, print number of the control
-  index, number of control indices that printed so far; `0 0` in separate
-  files) and `100CL` line (time, number of nodes). Order:
-  1. scalar dofs, 2. vector dofs, 3. matrix dofs (each in dof order);
-  4. one scalar per `post_calcul` value;
-  5. `BOUNDA_X`, `BOUNDA_Y` (and `BOUNDA_Z` in 3D) with `materi_velocity`:
-     1 where that velocity (or displacement) component is prescribed;
-  6. three `BOUNDA_D` blocks for `beam_rotation` x, y, z;
-  7. `BOUNDA_D` of `condif_temperature`, 8. `BOUNDA_D` of
-     `groundflow_pressure` (1 where prescribed);
-  9. `BOUNDARY`: 1 on the mesh boundary;
-  10. `FORCE_GR` with `force_gravity`: density times gravity, averaged
-      over the elements of the node;
-  11. `REACTION` with `materi_velocity`: the nodal right-hand side
-      (`node_rhside`) where the velocity is prescribed, else 0.
-
-Result names: the dof type without its first prefix, upper case, 8
-characters (`VELOCITY`, `STRESS`, `PRESSURE`, `PLASTI_K`, `DAMAGE`), with
-`DISP` (`materi_displacement`, `materi_velocity_integrated`), `TOSTRAIN`
-(`materi_strain_total`) and `NDTEMP` (`condif_temperature`) as in
-CalculiX. Components: vectors `V1 V2 V3` plus `ALL` (the magnitude),
-matrices `S11 S22 S33 S12 S23 S13`, scalars the first two letters.
+|---|---|
+| `control_index` | Integer control index at which results are written. |
+| `-yes` | Append results to `<base>.frd`; the mesh is written once. |
+| `-no` | Suppress FRD output. |
+| `-separate_index` | Write `<base>_<control_index, three digits>.frd`. |
+| `-separate_sequential` | Write `<base>_<sequence, four digits>.frd`. |
 
 ## Example
-
+The example writes one accumulating `example1.frd` file when the input is named `example1.dat`.
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+materi_strain_total
+condif_temperature
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+group_type 0  -materi -condif
+group_materi_elasti_young 0  1000.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+group_condif_density 0  1.
+group_condif_capacity 0  1.
+group_condif_conductivity 0  1.
+bounda_dof 0  -ra 1 3 -ra -velx
+bounda_dof 1  -ra 1 -ra -vely
+bounda_dof 2  -ra 2 4 -ra -velx
+bounda_time 2  0. 0.01 1. 0.01
+bounda_dof 3  -ra 1 3 -ra -temp
+bounda_dof 4  -ra 2 4 -ra -temp
+bounda_time 4  0. 1. 1. 1.
+control_timestep 0  1. 1.
+control_print_frd 0  -yes
+end_data
 ```
-control_timestep                        20  0.001 0.04
-control_print_frd                       20  -yes
-```
 
-Produces `<base>.frd`. Open it in CGX (`cgx -v <base>.frd`), FreeCAD or
-prepomax. Tests `test-2026/control_print_frd_layout1` to `_layout7`: the
-files are byte-equal to the Professional output of the same input (except
-the date and time lines).
+## Output
+The base file contains one mesh followed by result blocks. Separate-index files are replaced on repeated prints at the same index; sequential files use a run-local counter. No FRD file is created when the model has no element type supported by the FRD writer.
+
+## Notes
+Record metadata is defined in `db_records.cc` `db_records_initialize()`. The record is dispatched by `top.cc` and implemented in `print_fr.cc` `print_frd()`; final file closure is handled by `miscel.cc` `exit_tn()`.
 
 ## Differences with the Professional version
-
-- **Layout** (BACKLOG C27, closed 2026-11-25 by following the
-  Professional). Before, the GNU wrote no boundary/reaction blocks, the
-  names `VELO`, `SXX`, `EXX`, 3-component vectors and renumbered nodes.
-- **`derivatives`** (DIVERGENCES C27-FRD, class D): the Professional
-  writes one block per value AND derivative, and the vector and matrix
-  derivative blocks hold the values of other dofs. The GNU writes the
-  value block only.
-- **Matrix columns** (C27-FRD): the Professional writes the columns xx
-  yy zz xy **xz yz** under the labels 11 22 33 12 **23 13**, so in 3D the
-  shear stresses `S23` and `S13` are swapped. The GNU writes the CalculiX
-  order xx yy zz xy yz zx (test `test-2026/control_print_frd_matrix1`).
-- **Element count and tria6** (C27-FRD): the Professional leaves quad9
-  and prism18 out of the `3C` count while writing them, and writes a
-  tria6 with 4 nodes (first corner repeated). The GNU counts every written
-  element and writes the 3 corners.
-- **Negative zero** (C27-FRD): written by the Professional as a
-  13-character field; the GNU writes `0.00000e+00`.
-- **Beam rotation in 2D**: the GNU has `rotz` only (written as the third
-  component of `ROTATION`); the Professional has `rotx`, `roty`, `rotz`.
-- **`BOUNDARY` of tet10 and prism18 meshes**: the GNU mesh boundary does
-  not cover these elements yet (all 0); the Professional marks the
-  boundary nodes.
+Deliberate layout corrections relative to the Professional writer are listed as [`C27-FRD`](../DIVERGENCES-PROFESSIONAL.md).
