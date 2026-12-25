@@ -147,3 +147,4 @@ odd/factory/w11-team-h.md
 - WH5: no file outside the allowed surfaces changes, and the docs gate passes.
 
 ## Log
+- 2026-12-25 21:00 (orchestrator): coder r1 (MiniMax) reviewed: 6 commits, 67 of 68 pages; it wrote no Log entry and left `ProjectDocs/manual-user/post_point_move.md` unchanged (that page has no example: run_examples ran 67). Docs gate w11-team-h-q1: GATE PASS (strict 0 errors, 67 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-h-q1.txt. Tester round 1 launched; tester: review the 67 pages and also bring `post_point_move.md` to the unit contract (example included), or report why it cannot be.
