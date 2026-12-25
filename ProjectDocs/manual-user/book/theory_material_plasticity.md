@@ -520,20 +520,6 @@ $\kappa_{\mathrm{shear}}$ and the cap1 history are updated in `set_stress()` aft
 `plasti_incr()` returns, as in the standard branch; the number of substeps is available in
 `materi_plasti_incremental_substeps`.
 
-## Plastic heat generation
-
-`group_materi_plasti_heatgeneration` turns part of the plastic work into heat. With the record value
-$c_p$, `materi()` adds
-
-$$
-q_p = c_p\,\frac{\boldsymbol\sigma:\Delta\boldsymbol\varepsilon^p}{\Delta t}
-$$
-
-to the thermal right-hand side of the integration point when `condif_temperature` is active. The stress
-is the new stress of the step and $\Delta\boldsymbol\varepsilon^p$ is the plastic strain increment of the
-return, so the source is the plastic work rate per unit volume scaled by the record value. The record
-requires `materi_stress`, `materi_strain_plasti` and `condif_temperature`.
-
 ## Rate laws and Professional differences
 
 Viscoplastic rate laws (`group_materi_plasti_visco_power`, `group_materi_plasti_visco_exponential` and

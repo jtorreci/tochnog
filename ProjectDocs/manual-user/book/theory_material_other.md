@@ -191,6 +191,20 @@ mechanical elastic strain and produces the usual positive thermal expansion. The
 [Volume expansion](../group_materi_expansion_volume.md) has a different effect: `materi()` multiplies the
 material density used for body forces by $1-\beta_VT$. It does not create the thermal strain described above.
 
+## Plastic heat generation
+
+`group_materi_plasti_heatgeneration` turns part of the plastic work into heat. With the record value
+$c_p$, `materi()` adds
+
+$$
+q_p = c_p\,\frac{\boldsymbol\sigma:\Delta\boldsymbol\varepsilon^p}{\Delta t}
+$$
+
+to the thermal right-hand side of the integration point when `condif_temperature` is active. The stress
+is the new stress of the step and $\Delta\boldsymbol\varepsilon^p$ is the plastic strain increment of the
+return, so the source is the plastic work rate per unit volume scaled by the record value. The record
+requires `materi_stress`, `materi_strain_plasti` and `condif_temperature`.
+
 ## Hypoplasticity and SANISAND
 
 Hypoplasticity is a direct rate-type relation, not a return to one of the yield surfaces in `plasti_rule()`.
@@ -334,8 +348,9 @@ The three targets independently check the chain state at two points and the comb
 
 ## Sources
 
-- Dennis Roddeman, *Tochnog Manual 3.0* (2014), sections 3.2.4, 3.2.5, 3.2.7, and 3.2.9 through 3.2.11,
-  for the hypoplastic, damage, thermal, viscoelastic, viscoplastic, and viscosity presentation. All equations
+- Dennis Roddeman, *Tochnog Manual 3.0* (2014), sections 3.2.3, 3.2.4, 3.2.5, 3.2.7, and 3.2.9 through 3.2.11,
+  for the plastic heat generation, the hypoplastic, damage, thermal, viscoelastic, viscoplastic, and viscosity
+  presentation. All equations
   above were checked against the current routines; the settlement and newer hypoplastic variants are documented
   from the current source alone.
 - Current implementation: `viscosit.cc`, `viscous_stress()`; `viscoela.cc`, `visco_elasticity()`;
