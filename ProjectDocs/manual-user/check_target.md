@@ -1,22 +1,32 @@
 # check_target
 
-Controls whether a `target_item` / `target_value` pair that is not met stops the run or only writes a note.
+Decides whether an unmet `target_item` / `target_value` pair stops the run or only writes a note.
 
 **Status:** complete
 
 ## Description
 
-`check_target` controls how the `target_item` / `target_value` records are
-handled at the end of the calculation. Each pair names a data item, an index
-and a member (or value number), and a wanted value with a tolerance. The
-calculated value must lie in `wanted - tolerance ... wanted + tolerance`.
+`check_target` controls how the `target_item` / `target_value` pairs are handled
+at the end of a calculation. At the end of a normal run, `exit_tn()`
+(`miscel.cc`) visits every index where both `target_item` and `target_value` are
+active. It reads the named data item at the given index and member (or value
+number) and compares the value with the wanted value plus and minus the
+tolerance. With `-yes` (the default) an unmet target writes an error entry to
+`tn.log` and stops the run with exit status 1. With `-no` (or any value other
+than `-yes`) the unmet target is written as a note in `tn.log` and the run
+continues.
 
-By default (`-yes`) an unmet target writes an error entry to `tn.log` and the
-run stops with exit status 1. With `check_target -no` an unmet target is
-downgraded to a Note in `tn.log` and the run completes. This is useful while
-probing variations of an input file, when the analysis should finish although
-the target is not met. A result that is `nan` never meets its target, because
-the comparison is written so that a NaN is not inside the tolerance band.
+The target loop runs after the normal end-of-run database and GiD output
+(`print_database()` and `print_gid()`), and before the
+[check_used](check_used.md) and peak-memory reports. A failed target check exits
+with status 1 but writes no error GiD files: the normal `<name>.dbs` and
+`<name>.flavia.*` files are already written and are kept.
+
+`check_target -no` does not rescue every problem. When the referenced data item
+at the referenced index is not active in the database, the run still writes
+`Error in calculation with data file <file>.` to `tn.log` and exits with status
+1; an invalid member or value number raises a `target_item` data error. Both
+happen whatever the switch says.
 
 ## Syntax
 
@@ -24,7 +34,11 @@ the comparison is written so that a NaN is not inside the tolerance band.
 check_target -no
 ```
 
-Together with the checked records:
+`check_target` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`); the default is `-yes` (`init_state.h`).
+
+The checked pairs are given by two records, both indexed by the same target
+index:
 
 ```
 target_item <index> <data_item> <item_index> <member>
@@ -34,14 +48,19 @@ target_value <index> <value> <tolerance>
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | An unmet target stops the run with an error in `tn.log` (default). |
-| `-no` | An unmet target writes a Note to `tn.log` and the run continues. |
+|---|---|
+| `-yes` | An unmet target writes an error to `tn.log` and stops the run with exit status 1 (the default). |
+| `-no` | An unmet target writes a note to `tn.log` and the run continues. Any value other than `-yes` takes this path. |
+| `target_item` | `INTEGER` record of length 3: `<data_item>` is a record name written with a minus sign, `<item_index>` is the index in that record, and `<member>` is either a dof name written with a minus sign or a non-negative value number. |
+| `target_value` | `DOUBLE_PRECISION` record of length 2: `<value>` is the wanted value and `<tolerance>` the allowed deviation; the value must lie within `value - tolerance` and `value + tolerance`, both included. |
+
+`target_item` and `target_value` declare each other in `data_required`
+(`db_records.cc`), and only indices where both are active are checked.
 
 ## Example
 
 A complete elastic model whose target is deliberately not met, with the stop
-disabled:
+switched off:
 
 ```tochnog
 echo -no
@@ -74,8 +93,9 @@ target_value 0 100. 1.e-6
 end_data
 ```
 
-The model has no load, so `disx` of node 4 is far from 100. The run still
-completes with `CPU time`, and `tn.log` contains the Note line shown below.
+The model carries no load, so `disx` of node 4 is far from 100. The run still
+completes with `CPU time` and exit status 0, and `tn.log` contains the note
+shown below.
 
 ## Output
 
@@ -83,29 +103,46 @@ With `-no`, an unmet target appends to `tn.log`:
 
 ```
 Note in calculation with data file <file>.
-Target value (check_target -no) not met for: <data_item> index <index> (wanted <value>).
+Target value (check_target -no) not met for: <item> index <index> (wanted <value>).
 ```
 
-With `-yes` (the default) the same situation writes an `Error in calculation
-with data file <file>.` entry with the wanted and actual values to `tn.log`
-and stops the run with exit status 1.
+With `-yes` the same situation writes to `tn.log`:
+
+```
+Error in calculation with data file <file>.
+Target value for: data item <item> with index <index> for <member> is <value>.
+The actual value is <actual>.
+```
+
+and stops the run with exit status 1. When `<member>` is a non-negative value
+number the second line reads `... with index <index> and value number <number>
+is <value>.` instead. When the referenced data item at that index is not active,
+`tn.log` gets only the `Error in calculation with data file <file>.` line and
+the run stops, with either switch setting.
 
 ## Notes
 
-- Only pairs with both `target_item` and `target_value` active at the same
-  index are checked.
-- The target check runs at the end of a normal run, before the `check_used`
-  and `check_memory` reports.
-- The comparison is written so that a `nan` result is never within the
-  tolerance band and therefore never met.
+- Implementation: the target loop in `exit_tn()` (`miscel.cc`); `top.cc` reads
+  the switch into `check_target`, default `-yes` (`init_state.h`).
+- Integer data items are compared with `>=` and `<=`. Double-precision items
+  are compared so that a NaN is never inside the tolerance band and therefore
+  never meets its target.
+- The target check runs after `print_database()` and `print_gid()` in
+  `exit_tn()` and before the `check_used` and peak-memory reports, so a failure
+  prevents those two reports. It writes no error GiD files, see
+  [error_exit_output](error_exit_output.md).
+- A target pair with only one of the two records is reported by
+  [check_data](check_data.md), and with the default `check_combination -yes` it
+  is already an input error raised by `input_check_required()` (`input.cc`).
 
 ## Differences with the Professional version
 
-No known differences.
+[TARGET](../DIVERGENCES-PROFESSIONAL.md) records that GNU Tochnog accepts `target_*` records with GNU dof names and uses them for the exit status, whereas the Professional rejects those GNU dof names.
 
 ## See also
 
 - [check_used](check_used.md)
 - [check_memory](check_memory.md)
+- [check_data](check_data.md)
 - [check_error](check_error.md)
 - [error_exit_output](error_exit_output.md)

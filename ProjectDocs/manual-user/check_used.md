@@ -1,16 +1,25 @@
 # check_used
 
-Reports the data items that were defined in the data file but never read during the calculation.
+Lists the data items that the input defined but the calculation never fetched.
 
 **Status:** complete
 
 ## Description
 
-`check_used -yes` reports the data items that were defined in the data file
-but were never read during the calculation. It helps to find orphaned data:
-a record that belongs to a mechanism the model never activates, or a
-leftover entry from an older input file. At the end of the run the list of
-unused data items is printed, or a line saying that every item was used.
+`check_used -yes` calls `check_used_report()` (`database.cc`) at the end of a
+normal run. It prints every external record that is present in the database at
+some index and was never read (`db_read` stays 0) during the run, or one line
+saying that every item was used. It helps to find orphaned input: a record for a
+mechanism the model never triggers, or a left-over line from an older input
+file.
+
+The report depends on the final database print. With the default
+`print_database_calculation -yes`, `exit_tn()` (`miscel.cc`) first writes
+`<name>.dbs`, and `print_database()` reads every external record; that marks
+every record as read before `check_used_report()` runs, so the report then
+always says that all items were used. Set
+[print_database_calculation](print_database_calculation.md) `-no` to keep the
+database print out of the way and get a meaningful list.
 
 ## Syntax
 
@@ -18,16 +27,21 @@ unused data items is printed, or a line saying that every item was used.
 check_used -yes
 ```
 
+`check_used` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`). `top.cc` reads it with the default `-no` (`init_state.h`).
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | Enable the report at the end of the run. |
-| `-no` | Disable the report (default). |
+|---|---|
+| `-yes` | Print the report at the end of the run. |
+| `-no` | Do not print it (the default). Only the exact value `-yes` enables the report. |
 
 ## Example
 
-A complete elastic model with the report enabled:
+A complete elastic model with the report enabled, the final database print
+turned off and one user record (`groundflow_density`) that the model never
+reads:
 
 ```tochnog
 echo -no
@@ -53,13 +67,16 @@ bounda_time 0 0 0 1 0
 bounda_time 1 0 0 1 0
 bounda_time 2 0 0 1 0
 bounda_time 3 0 0 1 0
+groundflow_density 1.
 control_timestep 0 1 1
 check_used -yes
+print_database_calculation -no
 end_data
 ```
 
-Every record of this input is read by the calculation, so the output ends
-with `Check_used: all data items from data file were used.`
+After `CPU time` the run lists `groundflow_density` together with external
+records that the calculation generated but never read back, then the count, and
+exits with status 0.
 
 ## Output
 
@@ -82,19 +99,29 @@ Check_used: all data items from data file were used.
 
 ## Notes
 
-- An item is reported when it was read from the data file, has at least one
-  index in the database, and was never read (fetched) by the calculation.
-- The report runs at the end of a normal run, after the `target_item` /
-  `target_value` check and before the `check_memory` report.
-- The report is written directly to the standard output, not through `pri()`;
-  `check_warning -no` and `check_error -no` do not affect it.
+- Implementation: `check_used_report()` in `database.cc`, called from
+  `exit_tn()` in `miscel.cc` after the target checks and before the
+  peak-memory report.
+- The test is `external[idat]`, a record index present in the normal version,
+  and `!db_read[idat]`. Because it only looks at these three conditions, the
+  list can also contain external records that the program itself generated
+  during the calculation and never read back (for example
+  `element_intpnt_*`, `global_solver_error` and `number_steps`).
+- `print_database()` (called from `exit_tn()` with the default
+  `print_database_calculation -yes`) reads every external record and marks it
+  as read, so the report then has nothing to list. That is why the example sets
+  `print_database_calculation -no`.
+- The lines are written with `tn::out()`, not through `pri()`, so
+  `check_error -no` and `check_warning -no` do not hide them.
+- A failed target check stops the run before the report.
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 
 - [check_data](check_data.md)
 - [check_target](check_target.md)
 - [check_memory](check_memory.md)
+- [print_database_calculation](print_database_calculation.md)

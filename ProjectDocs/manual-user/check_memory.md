@@ -1,16 +1,16 @@
 # check_memory
 
-Reports the peak memory usage of the calculation at the end of the run.
+Prints the peak memory usage of the process at the end of a normal run.
 
 **Status:** complete
 
 ## Description
 
-`check_memory -yes` prints the peak memory usage of the calculation just
-before the run finishes, in GB. The value is the peak resident set size that
-the operating system reports for the process. It is useful to check that a
-mesh and its solver data fit in RAM, or to see how close a run came to the
-machine's memory limit.
+`check_memory -yes` prints one line with the peak resident memory of the
+process, in GB, at the end of a normal run. The line is written in `exit_tn()`
+(`miscel.cc`) after the final `CPU time` line and after the target and
+[check_used](check_used.md) reports. It helps to see how much memory a mesh and
+its solver data needed.
 
 ## Syntax
 
@@ -18,12 +18,15 @@ machine's memory limit.
 check_memory -yes
 ```
 
+`check_memory` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`). `top.cc` reads it with the default `-no` (`init_state.h`).
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | Print the peak-memory report at the end of the run. |
-| `-no` | Do not print the report (default). |
+|---|---|
+| `-yes` | Print the peak-memory line at the end of the run. |
+| `-no` | Do not print it (the default). Only the exact value `-yes` enables the report. |
 
 ## Example
 
@@ -58,8 +61,8 @@ check_memory -yes
 end_data
 ```
 
-The output ends with a line like `Peak memory usage: 0.00931931 GB.` before the
-final `CPU time` line.
+After the `CPU time` line the run prints a line such as `Peak memory usage:
+0.00927734 GB.` and exits with status 0.
 
 ## Output
 
@@ -67,23 +70,25 @@ final `CPU time` line.
 Peak memory usage: <value> GB.
 ```
 
-The same value is also stored in the data record `check_memory_usage_result`
-(index 0).
-
 ## Notes
 
-- The value is the peak resident memory of the process (`ru_maxrss` of
-  `getrusage( RUSAGE_SELF, ...)` in `miscel.cc`), converted to GB by dividing
-  by 1048576. The conversion assumes the Linux unit (kilobytes); on a
-  platform where `ru_maxrss` is reported in bytes the printed number is not
-  in GB.
-- The block is shared with [check_memory_usage](check_memory_usage.md):
-  enabling either switch prints the line and stores the result record.
-- The report runs only at the end of a normal run.
+- Measured in `exit_tn()` (`miscel.cc`) with `getrusage( RUSAGE_SELF, &ru )`:
+  the value is `ru_maxrss / 1048576`. On Linux `ru_maxrss` is in kilobytes, so
+  the printed number is the peak resident set size in GiB. If `getrusage` fails,
+  nothing is printed.
+- The line is written directly with `tn::out()`, not through `pri()`, so
+  `check_error -no` and `check_warning -no` do not affect it.
+- `check_memory -yes` and [check_memory_usage](check_memory_usage.md) `-yes`
+  share this block: either switch prints the line and stores the value in the
+  database record `check_memory_usage_result` (index 0). The store happens
+  after the final `<name>.dbs` print in `exit_tn()`, so the value does not
+  appear in the database file.
+- The block is reached only at the end of a normal run; an error stop or a
+  failed target check ends the run earlier and prints no memory line.
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 

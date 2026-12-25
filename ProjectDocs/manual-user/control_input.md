@@ -1,63 +1,123 @@
 # control_input
 
+Reads simple data records from the file `<index>.dat` at the start of one control index.
+
+**Status:** partial: a control record added by the file at an index above the highest control index already present in the main input is not visited.
+
 ## Description
 
-`control_input index switch` (manual Professional 6.139): with `-yes`
-the program reads an extra piece of input from the file `index.dat` (for
-example `10.dat` for index 10) at the start of control index `index`.
-Useful to add data produced during the run, for example a mesh written by
-an external mesher (Professional examples `test/other/mesh_gid_1.dat` ...
-`mesh_gid_8.dat` with `10.dat`, after `control_mesh_gid_batch 10`).
+`control_input <index> -yes` opens the file `<index>.dat` in the working
+directory when control index `index` starts. The read happens at the
+control-index entry, after the optional GiD batch step and before
+`control_check_data` and `control_element_group_apply`, and before the
+timesteps of the index. Only the exact value `-yes` reads the file; `-no`, an
+absent record or any other value does nothing.
 
-The file holds data-part records closed by `end_data`; the rest of the
-file is ignored. Comments `( ... )`, defines, arithmetic and ranges
-`-ra ... -ra` are not allowed. Measured on the Professional 02-08-2026 and
-done the same way in the GNU:
+The file holds simple data-part records and is closed by `end_data`; text after
+that word is ignored. Comments `( ... )`, defines, arithmetic and ranges are
+not accepted. Record names must be known; each record is checked as in the
+data part, indexed records need an integer index, fixed-length records need
+their exact number of values, and variable-length records end at the next
+record name or `end_data`. A record at an index replaces the existing record
+with the same index; new records are added, including nodes and elements,
+which extends the mesh.
 
-- the file is read at the start of the index (an index 0 file affects the
-  first timestep);
-- a record replaces an existing record with the same index; new records
-  are added (also nodes and elements: the mesh is extended, also in a model
-  without dofs; new nodes
-  start with zero dofs);
-- each record is checked as in the data part;
-- a missing file is skipped without a message; `-no` does not read it;
-- a comment, an unknown word, a defined word, a range or a missing
-  `end_data` stop the program with `Error for control_input detected.` /
-  `Error detected near: <word>`.
+A missing or unopenable file is skipped silently: the run continues with exit
+status 0 and no message. A malformed file stops the run with exit status 1 and
+prints `Error for control_input detected.` followed by
+`Error detected near: <word>`.
 
-## Usage
+## Syntax
 
 ```
-control_input 1 -yes
+control_input <index> -yes
 ```
 
-with `1.dat`:
+The file `<index>.dat` contains simple records, for example:
 
 ```
 group_materi_elasti_young 0 2000
 end_data
 ```
 
-A new element is new material: its integration points start with zero
-state (stress, strains, history variables), as in the Professional
-02-08-2026, and do not take over the values of the nodes it shares with
-the old mesh (BACKLOG C96, 2026-12-08). Elements that a mesh operation
-adds by refinement keep interpolating the node values. With
-`options_element_dof -no` (no integration-point storage) the element
-still starts from the node values; the Professional was not measured
-there.
+`control_input` is an `INTEGER` control record of length 1 with data class
+`CONTROL`, indexed by the control index (`db_records.cc`). There is no
+companion record; the file name is formed from the control index and the
+suffix `.dat`.
 
-Tests (run by `scripts/build_safe.sh` in an isolated directory that holds
-the `1.dat`): `validation-suite/test-2026/control_input1` (Young's modulus
-replaced at index 1: sigyy -50 = Professional), `control_input2` (a node
-pair and an element added; the shared nodes average to sigyy -5 =
-Professional), `control_input_newelem1` (the same extension without
-motion in the second step: the new element starts at zero, the shared
-nodes average to -10 = Professional), `control_input_error1` (comment in
-the file).
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `index` | Control index whose start reads `<index>.dat`; also the base name of the file. |
+| `-yes` | Read and apply the file records at the start of this index. |
+| `-no` | Do not read any file. An absent record or any value other than `-yes` also does nothing. |
+
+## Example
+
+The documentation runner has no `0.dat` or `1.dat` in its working directory.
+At control index 0 `control_input 0 -no` does not read; at control index 1
+`control_input 1 -yes` attempts the missing `1.dat` and skips it silently, so
+the model runs normally and exits 0:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.
+group_materi_memory 0 -total_linear
+bounda_dof 0 1 2 -velx
+bounda_dof 1 1 3 -vely
+bounda_time 0 0 0 1 0
+bounda_time 1 0 0 1 0
+control_timestep 0 0.5 1
+control_timestep 1 0.5 1
+control_input 0 -no
+control_input 1 -yes
+end_data
+```
+
+## Notes
+
+- Implementation: metadata in `db_records_initialize()` (`db_records.cc`);
+  `input_control_input()` in `input.cc` opens the file and calls the strict
+  simple-record reader `input_simple_records()` (`input.cc`). `top()` in
+  `top.cc` calls `input_control_input()` at every control-index entry.
+  `check()` in `check.cc` validates each record name.
+- When the file adds a `node` or `element` record, `input_control_input()`
+  initializes new nodes with zero `node_dof` and the start-coordinate and
+  start-dof copies when the model has dofs, gives new elements zero
+  integration-point state and nonlocal info, records their birth time for the
+  incremental nodal recovery (`element_recovery_birth_control_input()` in
+  `group.cc`), and calls `mesh_has_changed()`. A new element therefore starts
+  stress-free instead of taking over the node values of the old mesh.
+- With `options_element_dof -no` the new element keeps the node-value
+  initialization instead; that case was not measured against the
+  Professional.
+- The control loop limit is computed before the control loop starts, so a
+  control record read from `<index>.dat` at an index above the highest control
+  index already present in the main input is stored but not visited.
+- Both programs stop reading the file at the first `end_data`; the
+  Professional manual's statement that two `end_data` lines are required
+  contradicts that behavior.
 
 ## Differences with the Professional version
 
-- The manual says the piece of input "needs to be closed by two end_data
-  statements"; both programs stop at the first `end_data`.
+None known.
+
+## See also
+
+- [control_mesh_gid_batch](control_mesh_gid_batch.md)
+- [control_check_data](control_check_data.md)
+- [check_data](check_data.md)
+- [control_timestep](control_timestep.md)

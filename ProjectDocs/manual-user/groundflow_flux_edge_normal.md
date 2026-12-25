@@ -1,68 +1,52 @@
-# groundflow_flux_edge_normal (familia)
+# groundflow_flux_edge_normal
+
+Prescribes a distributed water flux on selected element edges.
+
+**Status:** complete
 
 ## Description
+Prescribes a distributed water flux on selected element edges. The edge flux is integrated into equivalent loads on `groundflow_pressure` degrees of freedom.
 
-Distributed prescribed water flux normal to the edge of an element. The
-distributed flux is translated into equivalent nodal flux on the edges of
-elements (added to the pressure-dof right-hand-side).
-
-The record `groundflow_flux_edge_normal` (index + flux value) is the main
-record; `groundflow_flux_edge_normal_geometry` selects the area where it is
-applied (e.g. `-geometry_line 1` in 2D), and
-`groundflow_flux_edge_normal_time` optionally scales it in time.
-
-**Attention**: this option is only available for linear and quadratic
-isoparametric elements. If used INSIDE a FE mesh, the elements on each side get
-the distributed flux, so the total water flux normally becomes zero (the
-normals of the elements at the sides of the geometry are opposite).
-
-## Usage
-
+## Syntax
 ```
 groundflow_flux_edge_normal <index> <flux>
-groundflow_flux_edge_normal_geometry <index> <geometry_entity_name> <geometry_entity_index>
-groundflow_flux_edge_normal_time <index> <time load time load ...>
 ```
 
-## Main records
-
-| Record | Meaning                                                     |
-|--------|-------------------------------------------------------------|
-| `groundflow_flux_edge_normal` | Distributed flux value (index + value).            |
-| `groundflow_flux_edge_normal_geometry` | Area where the flux applies (2D: `-geometry_line`, 3D: `-geometry_surface`). |
-| `groundflow_flux_edge_normal_time` | Time diagram scaling the flux (linear interpolation, factor 0 outside). |
-| `groundflow_flux_edge_normal_sine` | Sinusoidal time load (`index start_time end_time freq_0 amp_0 ...`, Professional 6.567; see [sine_load_layout](sine_load_layout.md)). |
-| `groundflow_flux_edge_normal_factor` | Polynomial in space scaling the flux (`a0 a1 ...`, a0+a1x in 1D, etc.). |
-
-## Restriction records
-
-| Record | Meaning                                                     |
-|--------|-------------------------------------------------------------|
-| `groundflow_flux_edge_normal_element` | Restrict to the listed elements.                  |
-| `groundflow_flux_edge_normal_element_group` | Restrict to the listed element groups.      |
-| `groundflow_flux_edge_normal_element_node` | Restrict to (element, local nodes).           |
-| `groundflow_flux_edge_normal_element_node_factor` | Per-node multiplication factors for `_element_node`. |
-| `groundflow_flux_edge_normal_element_side` | Restrict to (element, side) pairs.             |
-| `groundflow_flux_edge_normal_node` | Restrict to the listed (global) nodes.               |
+## Parameters
+| Parameter | Meaning |
+|---|---|
+| `index` | Nonnegative record index shared with its selection and load-factor records. |
+| `flux` | Double-precision water flux per unit edge area. |
 
 ## Example
-
+```tochnog
+echo -no
+number_of_space_dimensions 2
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 1 1
+geometry_line 1 0 0 0 1 1e-5
+bounda_dof 0 -geometry_line 1 -pres
+bounda_time 0 0 0 1 0
+geometry_line 2 1 0 1 1 1e-5
+groundflow_flux_edge_normal 0 0.1
+groundflow_flux_edge_normal_geometry 0 -geometry_line 2
+control_timestep 0 1 1
+options_processors 1
+options_stabilization -static
+end_data
 ```
-geometry_line 1  0. 0. 1. 0. 0.
-groundflow_flux_edge_normal_geometry 0  -geometry_line 1
-groundflow_flux_edge_normal 0  0.1
-```
+Inspect `pres`; the injected edge flux and the prescribed pressure on the opposite edge determine the steady hydraulic gradient.
 
-A distributed water flux of 0.1 is injected normal to the edge on line 1. In
-steady state the injected flux is drained by the prescribed pressures, giving
-`pres = flux * height / k` at the bottom.
+## Notes
+The `groundflow_flux_edge_normal_geometry` record is required: without it the run stops with a database error naming that record. The `_element` and `_element_group` records narrow that selection normally. The `_element_side` record is read as `<element> <side>` pairs, but `area.cc` compares only the element number and ignores the side number. The `_node` and `_element_node` records list the nodes of the selected edges; an edge contributes only when all of its nodes are listed. `_factor`, `_time`, `_sine`, and `_element_node_factor` scale the flux. `groundflow_pressure` is required, and the model must be two- or three-dimensional. The record is registered in `db_records.cc`; `area.cc` `area()` assembles the edge load.
 
 ## Differences with the Professional version
-
-- The Professional 02-08-2026 multiplies the distributed flux by the time
-  step of the last step: one quad4 with permeability 1 and flux 1 gives
-  `pres` 0.1 with dt 0.1, 1 with dt 1 and 0.01 with dt 0.01, while the
-  equivalent nodal `bounda_force -pres` gives 1 in both versions. The GNU
-  result does not depend on the time step (`pres = flux * length / k`,
-  test `groundflow_flux_edge_normal_dtime1`). DIVERGENCES class D
-  GROUNDFLOW-FLUX-EDGE-DTIME (BACKLOG C142).
+[GROUNDFLOW-FLUX-EDGE-DTIME](../DIVERGENCES-PROFESSIONAL.md) records that the Professional scales this distributed flux by the last time step, whereas GNU Tochnog does not.

@@ -1,18 +1,16 @@
 # check_element_node
 
-Validates the mesh: no element may reference the same node more than once.
+Stops the run when an element lists the same node more than once.
 
 **Status:** complete
 
 ## Description
 
-`check_element_node` verifies that no active element lists a node number
-twice. It runs once, right after the data part is closed by `end_data`, before
-the calculation starts. A duplicate node stops the run with an error that
-names the offending element.
-
-The check is active by default. Use `check_element_node -no` when duplicate
-nodes are intentional, for example in a degenerate or periodic mesh.
+`check_element_node` compares the nodes in the connectivity of every active
+element when the data part ends. If one element lists the same node number
+twice, the program prints an error that names the element and exits with status
+1. The check is on by default; disable it with `check_element_node -no` when an
+input uses a repeated node on purpose.
 
 ## Syntax
 
@@ -20,12 +18,16 @@ nodes are intentional, for example in a degenerate or periodic mesh.
 check_element_node -yes
 ```
 
+`check_element_node` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`). `input.cc` reads it with a local default of `-yes` when the
+record is absent.
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | Enable the duplicate-node check (default). A duplicate node stops the run. |
-| `-no` | Disable the check; duplicate nodes are accepted. |
+|---|---|
+| `-yes` | Enable the duplicate-node check (the default). |
+| `-no` | Skip the check. Any value other than `-no` enables it. |
 
 ## Example
 
@@ -60,29 +62,37 @@ check_element_node -yes
 end_data
 ```
 
-The mesh has no repeated node in its element, so the run completes with
-`CPU time` and no error.
+The element has four different nodes, so the run completes with `CPU time` and
+exit status 0.
 
 ## Output
 
-When an element lists a node twice, the run prints
+When an element lists a node twice, the run prints on standard output:
 
 ```
 Error: element <ielem> has duplicate nodes.
 ```
 
-and stops with exit status 1.
+and stops with exit status 1. `<ielem>` is the index of the element record, not
+a node number.
 
 ## Notes
 
-- The message is written directly to the standard output, not through
-  `pri()`; `check_error -no` does not hide it, and the run still stops.
-- The check looks at the connectivity of every active element, comparing each
-  pair of nodes in the node list.
+- Implementation: `check_element_node()` in `check.cc`, called from `input()`
+  in `input.cc` right after `end_data`, after `groundflow_phreatic_only_apply()`
+  and `strain_volume_setup()` and before the other end-of-input checks.
+- The routine visits every active element, reads its node list, and compares
+  each pair of nodes in that list.
+- The message is written with `tn::out()`, not through `pri()`, so
+  `check_error -no` does not hide it. The stop is a direct
+  `tn::fatal( TN_EXIT_STATUS )`: the error GiD files
+  `<name>_error_flavia.msh` and `<name>_error_flavia.res` are written when the
+  GiD database is ready, and no `<name>.dbs` snapshot is made; see
+  [error_exit_output](error_exit_output.md).
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 

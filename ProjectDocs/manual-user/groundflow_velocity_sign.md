@@ -1,105 +1,57 @@
 # groundflow_velocity_sign
 
+The groundflow velocity equals the permeability times the positive hydraulic-head gradient.
+
+**Status:** complete
+
 ## Description
+This page describes a sign convention. It is not an input record: no record named `groundflow_velocity_sign` exists. Once the `groundflow_velocity` unknown is declared in the initialization part, the solver sets each component to `v_i = k_i * dh/dx_i`, with `k_i` from `group_groundflow_permeability`, optionally replaced by `group_groundflow_permeability_vertical_stress` and multiplied by the van Genuchten relative permeability when the non-saturated law applies. Here `h` is the hydraulic head solved in the `pres` dof. The sign is positive: a head that increases in +x produces a velocity in +x.
 
-Sign convention of the groundflow (Darcy) velocity when the
-`groundflow_velocity` unknown is initialized.
+The sign matters when groundflow is coupled with heat transport (`-groundflow -condif`). The temperature equation convects with this velocity, so an inverted sign would put the upwind value on the wrong side. The velocity is updated implicitly in `groundflow()` from its old nodal value. At points where the capped total pressure reaches `groundflow_total_pressure_limit`, the velocity is driven to zero; see [groundflow_total_pressure_limit](groundflow_total_pressure_limit.md).
 
-The Professional manual (section 8.2, "Groundflow velocities") defines
-
+## Syntax
+There is no `groundflow_velocity_sign` input line. The behavior is enabled by listing the velocity unknown in the initialization part:
 ```
-v_i^g = k_ij * dh/dx_j
-```
-
-that is, the groundflow velocity follows from the permeability times the
-**positive** gradient of the hydraulic pressure head `h` (the
-`groundflow_pressure` dof, label `-pres`).
-
-This matters when the groundflow equation is coupled with heat transport
-(`-groundflow -condif`): the convection velocity of the temperature
-equation is exactly the groundflow velocity (manual 8.3, "Heat transport
-in ground water flow"). If the sign of the velocity is inverted, the
-convection direction is inverted and an upwind node gets the downstream
-temperature instead of the upstream one.
-
-GNU (from the sfnet 2014 sources) had this term negated by a 2013 change
-(`-pe*grad(h)`). The sign is now the Professional one (`+pe*grad(h)`), so
-a coupled `-groundflow -condif` model produces the same upwind direction
-as the Professional binary.
-
-## Usage
-
-The velocity is a solved dof; it is switched on by listing
-`groundflow_velocity` in the initialisation block. No record has to be
-set for the sign: it is the built-in convention.
-
-```
-groundflow_pressure
 groundflow_velocity
-condif_temperature
-end_initia
-
-group_type 0 -groundflow -condif
-group_groundflow_permeability 0 10.
-group_condif_density 0 1.0
-group_condif_capacity 0 1.0
-group_condif_conductivity 0 0.1
 ```
 
 ## Parameters
-
-None. The velocity value is determined by `group_groundflow_permeability`
-and the head gradient.
+None. The magnitude comes from `group_groundflow_permeability`, `group_groundflow_permeability_vertical_stress` when that law replaces it, and `group_groundflow_nonsaturated_vangenuchten` when active, together with the head gradient between the nodes.
 
 ## Example
-
-`condif5` (sfnet corpus): a 1D column with nodes at x=0,1,2. The head is
-prescribed as `-2, -1, 0` at the three nodes, so `dh/dx = +1`. With
-`k = 10` the groundflow velocity is `+10` and the temperature
-prescribed `1` at x=0 is convected to the middle node, which reaches the
-target `temp = 1.0`. Before the fix the velocity was `-10`, the upwind
-node was x=2 (`temp = 0`), and the middle node settled at `1.1e-16`.
-
+```tochnog
+echo -no
+number_of_space_dimensions 2
+groundflow_velocity
+groundflow_pressure
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -groundflow
+group_groundflow_capacity 0 1
+group_groundflow_permeability 0 2 2
+groundflow_total_pressure_limit 1.e10
+geometry_line 1 0 0 0 1 1e-5
+geometry_line 2 1 0 1 1 1e-5
+bounda_dof 0 -geometry_line 1 -pres
+bounda_time 0 0 0 1 0
+bounda_dof 1 -geometry_line 2 -pres
+bounda_time 1 0 1 1 1
+control_timestep 0 1 1
+options_processors 1
+options_stabilization -static
+end_data
 ```
-bounda_dof 0  1 -temp
-bounda_time    0  0. 1. 100. 1.
-bounda_dof 1  3 -temp -pres
-bounda_time    1  0. 0. 100. 0.
-bounda_dof 2  1 -pres
-bounda_time    2  0. -2. 100. -2.
-bounda_dof 3  2 -pres
-bounda_time    3  0. -1. 100. -1.
+The head rises from 0 at x = 0 to 1 at x = 1 and the permeability is 2, so the solved `gvelx` is +2.
 
-group_groundflow_permeability 0  10.
-group_condif_conductivity     0  0.1
-```
-
-Result: node dofs `temp/gvelx/pres` = `1,10,-2` / `1,10,-1` / `0,10,0`,
-identical to the Professional binary.
+## Notes
+No record exists for this convention: `db_records.cc` has no entry named `groundflow_velocity_sign`. The behavior is implemented in `groundfl.cc` `groundflow()`, where the velocity equation is driven by `permeability * head gradient` (or zero in dry points), and the unknown is enabled in the initialization parser of `input.cc`. A single permeability value fills every space direction (`groundda.cc` `groundflow_data()`).
 
 ## Differences with the Professional version
+None known.
 
-- **`gvelx` in the interface-coupled groundflow path (`groundflow_interface`)**
-  (C2, closed = Professional 2026-11-28). The Professional 02-08-2026 and
-  the GNU give the same velocities and pressures: gvelx = gvely = 0 with
-  the default `groundflow_total_pressure_limit` (dry-zone rule) and gvelx
-  -1.99960204e-6 with the limit 1.e10 (sign of the manual, `v = k dh/dx`).
-  The former residual compared an older GNU (-1.99962e-6) with an archived
-  dump of another Professional version (+1.99960e-6). Tests
-  `test-2026/groundflow_interface_velocity1` and `_velocity2`.
-- **groundflow `pres` dof datum** (AUDIT K09, resolved 2026-11-25). The
-  `pres` dof now equals the Professional value, the head in pressure units
-  (`pres = p_total + rho*g_vert*z`); before, the GNU stored the pressure
-  (`ground4` pres 0 where the Professional gives 500). Total pore pressure
-  and stresses were and stay identical. The van Genuchten saturation reads
-  the total pore pressure since 2026-12-03 (= Professional); two related
-  terms still read the raw dof (open row VG-SUCTION-DOF). Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
-
-Resolved (F4 T1, 2026-10-09): the groundflow velocity is 0 where the
-calculated total pressure reaches `groundflow_total_pressure_limit`
-(default 0, manual 6.587), as in the Professional 02-08-2026. Corpus
-`ground1` now gives `gvely` 0 like the Professional (-0.05 with
-`groundflow_total_pressure_limit 1.e10`). The former deliberate divergence
-K10 rested on a wrong premise and was reversed by the project owner on
-2026-10-07. See [groundflow_total_pressure_limit](groundflow_total_pressure_limit.md).
+## History
+The velocity sign was restored to the positive head-gradient convention so that coupled heat transport uses the same upwind direction as the Professional. The datum of the `pres` dof was also aligned with the Professional: the dof holds the hydraulic head in pressure units, not the pore pressure itself.

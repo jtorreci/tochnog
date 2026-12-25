@@ -1,66 +1,61 @@
 # group_condif_conductivity
 
+Sets the heat conductivity of an element group for the convection-diffusion temperature equation.
+
+**Status:** complete
+
 ## Description
+Sets the thermal conductivity for the elements of a group in the `condif_temperature` equation. One value makes the conductivity isotropic. One value per space direction makes a diagonal tensor in the global axes, so the heat flux is `q_i = -k_i dT/dx_i`. The anisotropy has no off-diagonal terms and does not rotate with the material.
 
-Heat conductivity of the elements of a group in the convection-diffusion
-(`condif_temperature`) equation. One value gives an isotropic conductivity
-`k`; one value per space direction (`kx ky` in 2D, `kx ky kz` in 3D, manual
-Professional 6.599) gives a diagonal anisotropic conductivity in the global
-axes: the heat flux is `q_i = -k_i dT/dx_i`.
+The input check requires the `condif_temperature` unknown. `group_type` must exist at the same group index. If the record is absent, the conductivity used is 0 in every direction.
 
-## Usage
-
+## Syntax
 ```
-group_condif_conductivity <index> <k>
-group_condif_conductivity <index> <kx> <ky> [<kz>]
+group_condif_conductivity <element_group> <k1> [<k2> [<k3>]]
 ```
+`<element_group>` is the element-group index. `<k1>` is the conductivity in the x direction. In two dimensions `<k2>` is the y conductivity; in three dimensions `<k3>` is the z conductivity. One value is copied to all directions. More values than the number of space dimensions exceed the record storage length and stop the run with a database length error; two or more values but fewer than the number of space dimensions leave the remaining directions at zero.
 
 ## Parameters
-
 | Parameter | Meaning |
 |---|---|
-| `index` | Element group. |
-| `k` | Isotropic heat conductivity (one value, used in every direction). |
-| `kx ky kz` | Conductivity along the global x, y and z axes (one value per space direction, at most `number_of_space_dimensions` values). |
-
-Requires `condif_temperature` in the `initia` part. More values than space
-directions are rejected (the Professional rejects them too).
+| `element_group` | Element-group index; must have `group_type` at the same index. |
+| `k1` | Double-precision conductivity in x, or the isotropic value when it is the only value. |
+| `k2` | Optional double-precision conductivity in y. |
+| `k3` | Optional double-precision conductivity in z, three-dimensional models only. |
 
 ## Example
-
-```
+```tochnog
+echo -no
+number_of_space_dimensions 2
+condif_temperature
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
 group_type 0 -condif
-group_condif_conductivity 0 1. 0.1
-group_condif_capacity 0 1.
-group_condif_density 0 1.
+group_condif_density 0 1
+group_condif_capacity 0 1
+group_condif_conductivity 0 1 0.1
+geometry_line 1 0 0 0 1 1e-5
+geometry_line 2 1 0 1 1 1e-5
+bounda_dof 0 -geometry_line 1 -temp
+bounda_time 0 0 0 1 0
+bounda_dof 1 -geometry_line 2 -temp
+bounda_time 1 0 1 1 1
+control_timestep 0 1 1
+options_processors 1
+options_stabilization -static
+end_data
 ```
+The temperature is fixed to 0 at x = 0 and 1 at x = 1, so the steady solution is linear in x with flux 1 (the x conductivity). The y conductivity 0.1 does not change it.
 
-Heat conducts ten times faster along x than along y. Tests:
-`validation-suite/test-2026/condif_conductivity_anisotropic1.dat` (transport
-along y: equal to the isotropic `k = 0.1` field) and
-`condif_conductivity_anisotropic2.dat` (transport along x: equal to the
-isotropic `k = 1` field).
+## Notes
+Registered in `db_records.cc` (`db_records_initialize()`) as a double-precision record whose storage length is `number_of_space_dimensions`, with variable input length 1 to that number, class `CONDIF`, and `group_type` required at the same index. `condif.cc` `condif_conductivity_get()` zeroes the direction buffer, reads the record, and copies a single value to all directions. `general.cc` `general()` uses it for diffusion and conduction; `elem.cc` `elem()` uses it for the temperature flux. The input check requires the `condif_temperature` unknown.
 
-## Limitations
-
-The anisotropy is diagonal in the global axes: there are no off-diagonal
-terms and no rotated principal directions, so a layered material whose
-layers are not aligned with x, y or z cannot be represented yet. This is
-the first step towards a full conductivity tensor, not the final model.
+Because the tensor is diagonal in the global axes, a layered material with oblique layers cannot yet be described exactly.
 
 ## Differences with the Professional version
-
-- A `-condif` group without any `group_condif_*` record (CONDIF-DATA-DEFAULT,
-  class C, measured 2026-11-28): the Professional 02-08-2026 stops with
-  `Error, no GROUP_CONDIF_* data detected for group: 0`; the GNU runs with
-  the default values of the records.
-
-- **Per-direction values: the GNU follows the manual, not the
-  Professional** (class D, owner 2026-11-26, DIVERGENCES C29). The
-  Professional 02-08-2026 accepts 1 to `ndim` values but uses only the
-  first one: `1. 0.1` gives bit for bit the `k = 1` field and `0.1 1.` the
-  `k = 0.1` field, so the anisotropy its manual documents has no effect.
-  Silently ignoring values the user wrote is not correct, so the GNU
-  applies each of them. With one value both versions give the same
-  results; with different values per direction they differ. Index:
-  [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md).
+- [CONDIF-DATA-DEFAULT](../DIVERGENCES-PROFESSIONAL.md): a `-condif` group without any `group_condif_*` record runs here with default values; the Professional stops with a missing-data error for the group.
+- The row `C29` in [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md): with several values (one per space direction), this program applies each value to its own direction. The Professional accepts the same count but uses only the first value for every direction. A single value gives the same result in both programs.

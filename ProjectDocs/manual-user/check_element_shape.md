@@ -1,20 +1,24 @@
 # check_element_shape
 
-Warns about elements whose Jacobian volume varies too much over the integration points.
+Warns when the integration-point volumes of an element deviate too much from their average.
 
 **Status:** complete
 
 ## Description
 
-`check_element_shape <factor>` checks the distortion of the isoparametric
-elements during their integration. For each element it compares the volume
-integrated at each integration point with the element's average
-integration-point volume and averages the relative deviation
-`|volume - average| / average` over the integration points. If that average
-exceeds `factor`, a warning is printed. The check does not stop the run.
-Heavily distorted elements usually point to a bad mesh: inverted or nearly
-degenerate elements degrade accuracy and can slow or stall convergence.
-Regular elements give a distortion of zero.
+`check_element_shape <factor>` turns on a distortion warning that `pol()`
+(`polynom.cc`) evaluates whenever it builds an element's integration rule. For
+the `npoint` points of the rule it uses the point volumes `volume[ipoint]`:
+quadrature weight times the determinant of the Jacobian, the reference-cell
+area or volume factor, and the radius factor `2 pi r` for an axisymmetric
+group. It computes the average of the absolute point volumes and the mean over
+the points of the relative deviation `|volume - average| / average`. When the
+average is greater than zero and that mean exceeds `factor`, a warning is
+printed and the run continues. An element whose point volumes are all zero is
+not reported by this check.
+
+The check helps to spot a bad mesh: strongly distorted, inverted or nearly
+degenerate elements reduce accuracy and can slow convergence.
 
 ## Syntax
 
@@ -22,16 +26,20 @@ Regular elements give a distortion of zero.
 check_element_shape <factor>
 ```
 
+`check_element_shape` is a `DOUBLE_PRECISION` record of length 1 without an
+index (`db_records.cc`). `top.cc` reads it with the default 0
+(`init_state.h`).
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `factor` | Maximum allowed average relative volume deviation. A value larger than 0 enables the check; the default 0 disables it. |
+|---|---|
+| `factor` | Threshold for the mean relative volume deviation. A value greater than 0 enables the check; 0 (the default) and negative values disable it. |
 
 ## Example
 
-A distorted `-quad4` element (node 4 moved to (2.0, 1.5)) with the tolerance
-set to 0.01:
+A distorted `-quad4` element, with node 4 moved to (2.0, 1.5), and a tolerance
+of 0.01:
 
 ```tochnog
 echo -no
@@ -62,31 +70,45 @@ check_element_shape 0.01
 end_data
 ```
 
-The run prints a line like `Warning: element with distorted shape,
-distortion=... > factor=0.01` (once per element integration pass) and still
-ends normally with `CPU time`.
+The run prints `Warning: element with distorted shape, distortion=0.164957 >
+factor=0.01` (once per integration of the element) and still ends with `CPU
+time` and exit status 0.
 
 ## Output
 
-For each element whose average distortion exceeds the factor:
+For each element whose mean relative deviation exceeds the factor:
 
 ```
 Warning: element with distorted shape, distortion=<d> > factor=<factor>
 ```
 
+Both numbers are printed with `%g`.
+
 ## Notes
 
-- The warning is printed through `pri()`, so `check_warning -no` hides it.
-- The message does not name the distorted element or integration point; a
-  warning can appear more than once for the same element (once per element
-  integration pass, for example per equilibrium iteration).
-- For an axisymmetric element group the integration-point volumes include the
-  radius weighting, so the distortion then reflects the radius-weighted
-  volumes.
+- Implementation: the check is in `pol()` in `polynom.cc`. `top.cc` reads the
+  factor once into `check_element_shape_factor`.
+- The message is printed through the single-string `pri( const char * )` in
+  `pri.cc`, so `check_warning -no` hides it.
+- The message names neither the element nor the integration point, and it can
+  appear more than once for the same element, because `pol()` runs for the
+  element in every equilibrium iteration and in other element passes.
+- The volumes include the quadrature weights, so they are not geometric
+  volumes alone. A rule whose weights differ between its points therefore
+  reports a nonzero distortion for a regular element: a straight `-tria6`
+  element with the 7-point rule gives about 0.657. Rules with equal weights
+  at every integration point give 0 for a straight affine element.
+- For an axisymmetric element group every point volume includes the radius
+  factor `2 pi r`, so the ratio reflects radius-weighted volumes.
+- Several internal element passes set the factor to zero while they call
+  `pol()`, so no warning is printed there: integration-point state convection in
+  `convect_intpnt_state()` (`map.cc`), element force in `calcul_force.cc`, element removal in `mesh_remove.cc`,
+  `element_dof_nodal_set()` (`miscel.cc`) and `element_intpnt_set()`
+  (`polynom.cc`), and the integration point reset in `data.cc`.
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 

@@ -1,16 +1,17 @@
 # check_memory_usage
 
-Records the peak memory usage of the calculation in the data record `check_memory_usage_result`.
+Enables the peak-memory report and writes its value to the record `check_memory_usage_result`.
 
-**Status:** complete
+**Status:** partial: the result is stored after the final database output, so it does not appear in `<name>.dbs` and nothing reads it.
 
 ## Description
 
-`check_memory_usage -yes` measures the peak memory used by the calculation
-at the end of the run and stores it in the data record
-`check_memory_usage_result` (in GB), so that the peak consumption is available
-in the database. Like [check_memory](check_memory.md), the value is the peak
-resident set size that the operating system reports for the process.
+`check_memory_usage -yes` enables the same peak-memory block in `exit_tn()`
+(`miscel.cc`) as [check_memory](check_memory.md): it prints `Peak memory usage:
+<value> GB.` to standard output (after the `CPU time` line) and puts the value
+into the database record `check_memory_usage_result` at index 0 with `db_put()`.
+The store happens after the final `<name>.dbs` print in `exit_tn()` and the
+record has no reader, so the printed line is the observable result; see Notes.
 
 ## Syntax
 
@@ -18,12 +19,15 @@ resident set size that the operating system reports for the process.
 check_memory_usage -yes
 ```
 
+`check_memory_usage` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`). `top.cc` reads it with the default `-no` (`init_state.h`).
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | Enable the peak-memory measurement and store the result in `check_memory_usage_result`. |
-| `-no` | Disable the measurement (default). |
+|---|---|
+| `-yes` | Print the peak-memory line and store the value in `check_memory_usage_result`. |
+| `-no` | Do nothing (the default). Only the exact value `-yes` enables the block. |
 
 ## Example
 
@@ -58,28 +62,34 @@ check_memory_usage -yes
 end_data
 ```
 
-The output ends with a line like `Peak memory usage: 0.00931931 GB.` before the
-final `CPU time` line, and the record `check_memory_usage_result` holds that
-value.
+The run prints a line such as `Peak memory usage: 0.00904083 GB.` after the
+`CPU time` line and exits with status 0. The `<name>.dbs` file does not contain
+`check_memory_usage_result`.
 
 ## Output
 
-- The line `Peak memory usage: <value> GB.` on the standard output.
-- The data record `check_memory_usage_result` (index 0, one value): the peak
-  memory in GB.
+- The line `Peak memory usage: <value> GB.` on standard output.
+- The record `check_memory_usage_result` is `DOUBLE_PRECISION`, length 1, no
+  index (`db_records.cc`). `exit_tn()` puts the value at index 0 after the
+  final database print, so no output file contains it.
 
 ## Notes
 
-- The measured value is the peak resident set size of the process
-  (`ru_maxrss` of `getrusage( RUSAGE_SELF, ...)` in `miscel.cc`), divided by
-  1048576; the conversion assumes the Linux unit (kilobytes).
-- `check_memory -yes` and `check_memory_usage -yes` run the same code: either
-  switch both prints the line and stores `check_memory_usage_result`.
-- The measurement runs at the end of a normal run.
+- The block is in `exit_tn()` in `miscel.cc`: `getrusage( RUSAGE_SELF, &ru )`
+  and `ru_maxrss / 1048576`. On Linux `ru_maxrss` is in kilobytes, so the
+  printed number is the peak resident set size in GiB.
+- `check_memory -yes` and `check_memory_usage -yes` run the same code; either
+  switch both prints the line and stores the record.
+- The store follows `print_database()` in `exit_tn()`, and no code reads
+  `check_memory_usage_result`; that is why the page is marked partial.
+- The line is written directly with `tn::out()`, so `check_error -no` and
+  `check_warning -no` do not hide it.
+- Only a normal run that reaches the end of `exit_tn()` reaches the block; an
+  error stop or a failed target check ends the run earlier.
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 

@@ -1,18 +1,16 @@
 # check_warning
 
-Suppresses the warning messages printed through `pri()` when set to `-no`.
+Suppresses warning messages printed through `pri()` when set to `-no`.
 
 **Status:** complete
 
 ## Description
 
-`check_warning -no` suppresses the warning messages printed by Tochnog: the
-messages whose text contains `Warning`. With `-yes` (the default) the
-warnings are printed.
-
-The switch only affects the output, not the calculation. Features that print
-their warnings through `pri()` honor it automatically, for example
-[check_element_shape](check_element_shape.md).
+`check_warning -no` makes `pri( const char * )` in `pri.cc` drop a message whose
+text contains the substring `Warning` (case sensitive). With `-yes` (the
+default) the messages are printed. The switch changes only the output, not the
+calculation; records that print through a single-string `pri()` call honour it,
+for example [check_element_shape](check_element_shape.md).
 
 ## Syntax
 
@@ -20,17 +18,20 @@ their warnings through `pri()` honor it automatically, for example
 check_warning -no
 ```
 
+`check_warning` is an `INTEGER` record of length 1 without an index
+(`db_records.cc`). `top.cc` reads it into `check_warning` with a default of
+`-yes` (`init_state.h`).
+
 ## Parameters
 
 | Parameter | Meaning |
-| --- | --- |
-| `-yes` | Keep the warning messages (default). |
-| `-no` | Suppress messages whose text contains `Warning`. |
+|---|---|
+| `-yes` | Keep the warning messages (the default). |
+| `-no` | Drop single-string `pri()` messages containing `Warning`. Any value other than `-no` keeps them. |
 
 ## Example
 
-A distorted `-quad4` element whose distortion warning would exceed the
-tolerance, with the warning switched off:
+A distorted `-quad4` element with the shape warning switched off:
 
 ```tochnog
 echo -no
@@ -62,31 +63,30 @@ check_warning -no
 end_data
 ```
 
-With `check_warning -no` the distorted-shape warning is not printed; the run
-completes with `CPU time` and no warning line. With `check_warning -yes`, or
-without this record, the same input prints `Warning: element with distorted
-shape, ...`.
+The distorted-shape warning is not printed; the run completes with `CPU time`
+and exit status 0. Without `check_warning -no` the same input prints
+`Warning: element with distorted shape, distortion=0.164957 > factor=0.01`.
 
 ## Output
 
-With `-no`, warning lines printed through the single-string `pri()` overload
-are omitted from the standard output.
+With `-no`, a message passed as a single string to `pri( const char * )` is
+omitted when its text contains `Warning`. Other messages are not affected.
 
 ## Notes
 
-- The filter is a case-sensitive substring test on the text `Warning`,
-  applied only to messages printed as a single string through
-  `pri( const char * )` in `pri.cc`. Messages printed through the two-argument
-  `pri( name, value )` overloads, and messages written directly to the
-  standard output, are not filtered. For example the warnings of
-  [check_data](check_data.md) and the diagonal warning of
-  [check_solver](check_solver.md) are written directly and still appear.
-- `warning` in lower case is not suppressed.
-- The same mechanism for errors is [check_error](check_error.md).
+- The filter is in `pri( const char * )` in `pri.cc` and tests the
+  case-sensitive substring `Warning`; a lower-case `warning` is not filtered.
+- The other `pri` overloads and messages written directly with `tn::out()` do
+  not test the filter: the warnings of [check_data](check_data.md), the diagonal
+  warnings of [check_solver](check_solver.md) and warnings printed as
+  `pri( const char *, const char * )` still appear.
+- The warning of [check_element_shape](check_element_shape.md) is printed
+  through the single-string `pri()`, so it is hidden.
+- Errors have their own switch, [check_error](check_error.md).
 
 ## Differences with the Professional version
 
-No known differences.
+None known.
 
 ## See also
 
