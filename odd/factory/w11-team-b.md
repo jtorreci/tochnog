@@ -311,3 +311,4 @@ odd/factory/w11-team-b.md
   although none exists (wave 12). Delivery remains the recorded `feature-branch-chain`; this tester correction is
   the next slice boundary. Next step: orchestrator full gate on the corrected HEAD.
   STATUS: done
+- 2026-12-25 20:20 (orchestrator): tester r1 verdicts reviewed (corrections committed). WB5/WC5 settled by docs gate w11-team-b-f1: GATE PASS (/home/jtorreci/dev/tochnog-factory/reports/w11-team-b-f1.txt). Merged into port/integration.
