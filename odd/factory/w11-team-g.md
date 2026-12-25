@@ -255,3 +255,50 @@ odd/factory/w11-team-g.md
   README wording, and stale developer pages are listed in the slice entries above.
   STATUS: done
 - 2026-12-25 21:15 (orchestrator): coder r1 reviewed (68 of 68 pages). Docs gate w11-team-g-q1: GATE PASS (strict 0 errors, 68 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-g-q1.txt. Tester round 1 launched; commit your corrections and write the verdicts in this Log before you stop.
+
+- tester 2026-12-25 21:12 commit 5ef7a0c9: progress of round 1. Scope and structure checks done on the
+  coder tree: `git diff --name-only bcc86f43..HEAD` gives the 68 allowed pages plus this team Log and no
+  source, makefile or test-input file; `check_pages.py --strict` 68 pages, 0 errors; `run_examples.py` 68
+  examples, 0 failures; `check_pro_overlap.py` 68 pages, 0 shared prose; a script audit of the canonical
+  headings and their order, the `**Status:**` line, one complete `tochnog` example per page, history markers
+  and Spanish leftovers found 0 problems. Source review done for the pages 1 to 50 against the metadata in
+  `db_records.cc` `db_records_initialize()` and the routines named in the pages; seven pages contradict the
+  code and are corrected in 5ef7a0c9. The pages 51 to 68 were reviewed by a read-only verifier and its
+  findings were checked by the tester against the code.
+  STATUS: done
+
+- tester 2026-12-25 21:25 commit 5ef7a0c9: round 1 tester review of the 68 assigned pages, diff
+  `bcc86f43..HEAD` against the unit, `ProjectDocs/style/documentation-style.md`, the metadata in
+  `db_records.cc` and the reading routines. Seven pages contradicted the code and were corrected in
+  5ef7a0c9: `control_print_mesh_dof` (the dof label position is not divided by the derivative count `nder`;
+  `data.cc` `data()` divides only when the record holds the primary unknowns alone, which is a division by
+  one), `control_print_tabular` (the exporter writes one block of columns per node dof slot, not per dof:
+  the velocity dof gives `velx_0,velx_1,vely_0,vely_1` and the stress dof gives the blocks `sigxx` to
+  `sigzz`, so the column `sigyy_11` is produced; checked with the reference binary, the CSV header of the
+  example is `node,t,velx_0,...,sigzz_22,vmises,tresca,sig1,sig2,sig3` and the SQLite `primary_data` table
+  holds the same names), `control_print_node`, `control_print_partialname` and
+  `control_print_materi_stress_force` (the dispatch is in `top.cc` `step_close()`, not in `top()`),
+  `control_print_number_iterations` (the switch is read just before the equilibrium iteration loop, the
+  print is inside it) and `control_print_node_sort` (with an active angular record only `-angle` is
+  accepted, so `-x`, `-y` and `-z` are input errors there). The three gate commands were rerun by the
+  tester on the corrected tree: `check_pages.py --strict` 68 pages, 0 errors; `run_examples.py` 68 examples,
+  0 failures; `check_pro_overlap.py` 68 pages, 0 shared prose; `git diff --check` clean. No test was added:
+  this wave forbids changes to `.cc`, `.h`, makefiles, test inputs and `scripts/build_safe.sh`, and the
+  example blocks of the pages are the executable tests of the unit.
+  Verdicts. WG1 PASS: canonical headings only, in order, in English, with no development history outside
+  `## History`; `check_pages.py --strict` 0 errors and the independent structural audit 0 problems.
+  WG2 PASS after the corrections of 5ef7a0c9: every page was read against `db_records.cc`
+  `db_records_initialize()` and the routine named in its Notes; the seven pages that contradicted the code
+  were fixed and rechecked. WG3 PASS: `run_examples.py` 68 examples, 0 failures, rerun after the
+  corrections. WG4 PASS: `check_pro_overlap.py` 68 pages, 0 shared prose, rerun after the corrections.
+  WG5 PASS on the tester checks: the changed paths are exactly the 68 allowed pages plus this team Log, no
+  code, makefile or test-input file changed, every relative link resolves, and the three gate commands of
+  the team file pass on the final tree. The gate report named in this Log,
+  `~/dev/tochnog-factory/reports/w11-team-g-q1.txt`, is GATE PASS but was run on the coder tree
+  (`d593bb52`), before the corrections of this round, so the orchestrator has to run the gate again on the
+  tester commit for a report that covers them. Out of scope, for the orchestrator: the missing pages
+  `control_print_data_versus_data.md`, `control_print_gid.md` and `control_print_gmsh_node_method.md`; the
+  user README still describes `control_print_interface_stress` as output along a cut line although the 2D
+  reader does not clip the elements; the stale developer pages `control_print_tabular.md`,
+  `control_print_vtk_dof.md` and `control_print_vtk_dof_calcul.md` under `ProjectDocs/manual-developer/`.
+  STATUS: done
