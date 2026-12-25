@@ -184,3 +184,4 @@ odd/factory/w11-team-c.md
   yet; the orchestrator runs them next. Tester focus: source-sensitive equations and defaults, the partial user
   stubs, pending element-group records, alias semantics, and the source discrepancies recorded above.
   STATUS: done
+- 2026-12-25 19:58 (orchestrator): coder r1 reviewed (61 of 61 pages). Docs gate w11-team-c-q1: GATE PASS (strict 0 errors, 62 examples 0 failed, pro-overlap 0). Report ~/dev/tochnog-factory/reports/w11-team-c-q1.txt. Tester round 1 launched.
