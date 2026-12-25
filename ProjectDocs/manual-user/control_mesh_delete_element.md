@@ -1,30 +1,51 @@
 # control_mesh_delete_element
 
+Deletes selected elements by element number.
+
+**Status:** complete
+
 ## Description
 
-Deletes the elements with the given numbers from the mesh. Useful to create
-holes in a model or to remove parts that are not needed for the analysis.
+Use this record to remove individual elements and their associated element data from the active mesh. The numbers refer to the elements present when the control index is processed.
 
-## Usage
+## Syntax
 
 ```
-control_mesh_delete_element <index> elem_0 [elem_1 ...]
+control_mesh_delete_element index element_0 [element_1 ...]
 ```
 
 ## Parameters
 
 | Parameter | Meaning |
-|-----------|---------|
-| `index` | Control item index (usually `0`). |
-| `elem_n` | Number of the element to delete. |
+|---|---|
+| `index` | Integer control index at which the deletion is applied. |
+| `element_n` | Integer number of an element to delete. At least one number is required. |
+
+There are no default element numbers.
 
 ## Example
 
-Delete elements 2 and 5:
+Delete the second element of a two-element bar.
 
-```
-control_mesh_delete_element 0 2 5
+```tochnog
+echo -no
+number_of_space_dimensions 1
+end_initia
+node 1 0.
+node 2 1.
+node 3 2.
+element 1 -bar2 1 2
+element 2 -bar2 2 3
+control_mesh_delete_element 0 2
+end_data
 ```
 
-After this record the elements 2 and 5 (with all their associated element data)
-are removed from the mesh.
+Only element 1 remains in the output mesh.
+
+## Notes
+
+The variable-length integer list is defined in `db_records.cc`; `mesh_delete_keep()` in `delete.cc` performs the deletion.
+
+## Differences with the Professional version
+
+None known.
