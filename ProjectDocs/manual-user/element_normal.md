@@ -1,126 +1,126 @@
 # element_normal
 
+Holds, for every element, the inward unit normal of the mesh boundary, for the direct cut-off laws that take their plane from the mesh.
+
+**Status:** complete
+
 ## Description
 
-`element_normal index normal_x normal_y normal_z` (manual Professional
-6.445) is a generated record: "the normal of an element in the inward normal
-direction of the mesh boundary. The side of an element is on the mesh
-boundary if no other element is connected to that side." In 1D only
-`normal_x` is filled, in 2D `normal_x normal_y`, in 3D all three.
+Several material laws cut or project the stress on a fixed plane: the direct tension cut-off, the direct Mohr-Coulomb cut-off and the zero-stress projection. The plane is either given explicitly by the user, or taken from the mesh: an element that lies on the mesh boundary has a natural inward normal, and a layer of elements along a boundary, a soil interface layer or a crack band, can use that normal as its cut-off plane. Such a layer then carries only a limited traction normal to the boundary.
 
-It is used by the plane cut-off of the direct plasticity laws when the
-plane normal is taken automatically:
+`element_normal` is the record that holds this inward normal. The program generates it; you do not give it in the input file. A group switches the automatic normal on with one of three records:
 
-- `group_materi_plasti_mohr_coul_direct_normal_automatic` (6.728)
-- `group_materi_plasti_tension_direct_normal_automatic` (6.740)
+| Record | Meaning of the normal for the law |
+|---|---|
+| `group_materi_plasti_tension_direct_normal_automatic` | Normal of the plane of the direct tension cut-off. |
+| `group_materi_plasti_mohr_coul_direct_normal_automatic` | Normal of the plane of the direct Mohr-Coulomb cut-off. |
+| `group_materi_stress_null_direction_automatic` | Local x axis of the frame in which `group_materi_stress_null` projects the stress. |
 
-Each law uses its own switch: the tension law and the Mohr-Coulomb law
-may have different planes (one explicit, one automatic), see
-`group_materi_plasti_mohr_coul_direct.md`.
+Each law has its own explicit and automatic records: the tension law and the Mohr-Coulomb law may use different planes, for example one explicit and one automatic. An explicit normal of a law takes precedence over the automatic record of that law. A memory switch of `-no` leaves the group with the full principal-stress cut-off.
 
-Typical use: a layer of isoparametric elements along a boundary (a soil
-interface layer, a crack band) that should only carry a limited normal or
-shear traction on the plane parallel to that boundary.
+## Syntax
 
-## How the normal is computed
+```
+element_normal <element> <n_x> <n_y> <n_z>
+node_normal <node> <n_x> <n_y> <n_z>
+```
 
-The rule was measured on the Professional binary (02-08-2026) with about 30 probe
-meshes (quad4, quad9, tria3, tria6, tet4, hex8, 1D bar2, distorted and
-rectangular meshes, several element groups, trusses, element deletion,
-large rotation):
+Both records are generated. In 1D they hold one value, in 2D two values and in 3D three values. `node_normal` holds the node normals from which the element normal is built, and it is written together with `element_normal` for every node of the mesh.
 
-1. A side of an element is a **boundary side** when no other isoparametric
-   element holds all its nodes. Element groups do not matter (two groups
-   sharing a side are connected); trusses, beams and springs do not close
-   a side.
-2. The **node normal** is the normalized sum, over the boundary sides of
-   the node, of the side normal weighted by the side shape function of the
-   node (`integral N_node n dA`). For straight sides this is the side
-   normal times the side length (area in 3D) divided by the number of side
-   nodes; each side normal points into its element. A node without
-   boundary sides has a zero normal.
-3. The **element normal** is the normalized sum of the node normals of the
-   element nodes, or zero when that sum vanishes (an interior element, or
-   an element whose boundary sides cancel, such as the middle element of a
-   single row).
+A value given in the input file is deleted at the end of the input phase together with the mesh-dependent records, and the program computes the record again.
 
-Examples (all identical in the GNU and the Professional):
+## Parameters
 
-| Mesh | Element | element_normal |
-|------|---------|----------------|
-| column of 2 quad4 (1 x 1) | lower / upper | (0, 1) / (0, -1) |
-| 3x3 quad4 of 2 x 1 cells | corner (bottom left) | (0.60706, 0.79465) |
-| same | edge (bottom middle) / interior | (0, 1) / (0, 0) |
-| single row of 3 quad4 | middle | (0, 0) |
-| column of 2 hex8 | lower / upper | (0, 0, 1) / (0, 0, -1) |
+| Parameter | Meaning |
+|---|---|
+| `element` | Element number; the index of `element_normal`. |
+| `node` | Node number; the index of `node_normal`. |
+| `n_x`, `n_y`, `n_z` | Components of the inward unit normal of the element or of the node. A node without a boundary side has a zero node normal, and an element whose node normals cancel has a zero element normal. |
 
-The record is generated when a group needs it (one of the two
-`_normal_automatic` records is present, whatever its switch value) and it
-is regenerated after every mesh change (for example
-`control_mesh_delete_element`), from the current node coordinates. It is
-**not** updated for deformation: a body rotated 90 degrees with
-`mesh -follow_material` keeps the initial normal until the mesh changes.
-The record is printed in the database. A value given in the input file is
-discarded and recomputed (as in the Professional).
+## Example
 
-Only a `_normal_automatic` record switched `-yes` makes the direct
-cut-off use the element normal. With the switch `-no` the record is still
-generated (and printed), but the cut-off ignores it: the group keeps the
-full principal-stress cut-off, exactly as without the `_normal_automatic`
-record (as in the Professional; test
-`validation-suite/test-2026/element_normal2d_column_switch_no1.dat`, a
-column of two quad4 stretched in x: `sigxx` 0 in the upper element with
-`-no`, 1 with `-yes` in `element_normal2d_column_switch_yes1.dat`).
+Two `-quad4` elements in a column, one above the other, with the bottom edge held and the top edge lifted by 1.0 in 1 second. The upper element has a zero tension cut-off on the plane of its element normal. Its normal is `(0, -1)`, the plane is horizontal, and the element opens freely: the middle nodes do not move and every stress stays zero.
 
-## Usage
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_strain_total
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+node 5 0 2
+node 6 1 2
+element 1 -quad4 1 2 3 4
+element 2 -quad4 3 4 5 6
+element_group 1 1
+element_group 2 2
+group_type 1 -materi
+group_materi_elasti_young 1 1.
+group_type 2 -materi
+group_materi_elasti_young 2 1.
+group_materi_plasti_tension_direct 2 0.
+group_materi_plasti_tension_direct_normal_automatic 2 -yes
+bounda_dof 0 -ra 1 2 -ra -velx -vely
+bounda_dof 1 -ra 5 6 -ra -vely
+bounda_time 1 1.
+control_timestep 0 1. 1.
+control_timestep_iterations 0 5
+target_item 0 -element_normal 2 1
+target_value 0 -1. 1.e-10
+target_item 1 -node_dof 3 -disy
+target_value 1 0. 1.e-8
+target_item 2 -node_dof 5 -disy
+target_value 2 1. 1.e-8
+end_data
+```
 
-The user does not set `element_normal`; it appears in the `.dbs` file:
+Look at the two `element_normal` lines of the `.dbs` file, `(0, 1)` for the lower element and `(0, -1)` for the upper one, and at `disy` of the middle nodes: 0 at nodes 3 and 4 and 1 at nodes 5 and 6.
 
 ```
 element_normal  1  0 1
 element_normal  2  0 -1
+node_normal  3  1 0
+node_normal  4  -1 0
 ```
 
-It can be checked with a target (value number 0 = `normal_x`):
+## Output
+
+Both records are printed in the `.dbs` database whenever they are generated. A target can read them, for example value 1 of `element_normal` of element 2:
 
 ```
 target_item  0  -element_normal 2 1
 target_value 0  -1. 1.e-10
 ```
 
-## Example
+## Notes
 
-```
-element 1  -quad4 1 2 3 4
-element 2  -quad4 3 4 5 6
-element_group 1 1
-element_group 2 2
-group_type 2  -materi
-group_materi_elasti_young 2  1.0
-group_materi_plasti_tension_direct 2  0.0
-group_materi_plasti_tension_direct_normal_automatic 2  -yes
-```
+### How the normal is built
 
-The upper element gets `element_normal` (0, -1): its zero tension cut-off
-acts on the horizontal plane, so pulling the top up opens the element
-freely (Professional test `tension_direct1`: `disy` 0 in the middle nodes,
-all stresses 0).
+1. A side of an isoparametric element is a boundary side when no other isoparametric element of the same dimension holds all nodes of that side. Element groups do not matter: two elements of different groups that share a side are connected. Trusses, beams and springs do not close a side.
+2. The node normal is the normalized sum, over the boundary sides of the node, of the side normal weighted by the side shape function of that node, oriented towards the centre of the element. For a straight side this is the side normal times the side length in 2D or the side area in 3D, divided by the number of nodes of the side. A node without a boundary side has a zero normal.
+3. The element normal is the normalized sum of the node normals of the nodes of the element. It is zero when that sum vanishes: an interior element, or an element whose boundary sides cancel, such as the middle element of a single row.
 
-Self-checking inputs in `validation-suite/test-2026/`:
-`element_normal2d_column1.dat`, `element_normal2d_corner1.dat`,
-`element_normal2d_mesh_change1.dat`, `element_normal3d_column1.dat`,
-`element_normal3d_distorted1.dat`, `element_normal2d_row_explicit1.dat`,
-`element_normal2d_row_layer1.dat`, `element_normal2d_row_mixed1.dat`. All
-pass on the Professional 02-08-2026.
+| Mesh | Element | `element_normal` |
+|---|---|---|
+| Column of two `-quad4`, 1 by 1 | lower / upper | `(0, 1)` / `(0, -1)` |
+| Single row of three `-quad4` | middle | `(0, 0)` |
+| Column of two `-hex8` | lower / upper | `(0, 0, 1)` / `(0, 0, -1)` |
 
-## Zero element normal: input error
+### When the normal is generated
 
-A zero `element_normal` cannot define a cut-off plane. When an element of
-a group with `group_materi_plasti_tension_direct_normal_automatic -yes` or
-`group_materi_plasti_mohr_coul_direct_normal_automatic -yes` (and no
-explicit `_direct_normal` of that SAME law) gets a zero normal, the
-calculation stops with an input error, for example (single row of three
-quad4, `validation-suite/test-2026/element_normal2d_row_error1.dat`):
+- The routine is `element_normal_set()` in `area.cc`, called from `iteration_start()` in `top.cc` before every element loop. It runs when `element_normal_needed()` in the same file finds one of the three `_automatic` records; the switches are tested by `element_normal_automatic()`. `ELEMENT_NORMAL` and `NODE_NORMAL` are defined in `db_records.cc` with the length of the number of space dimensions.
+- The record is generated when a group needs it: one of the three `_automatic` records exists in the input, whatever its value. With the switch `-no` the record is still generated and printed, but the law ignores it and keeps the principal-stress cut-off.
+- It is computed from the node coordinates of the current mesh. A mesh change deletes it (`mesh_has_changed()` in `mesh.cc`), so it is rebuilt after a mesh change such as element deletion. Deformation of the mesh does not change it: a body that is rotated during the run keeps the normal of its original mesh.
+- The supported element types are `-bar2`; `-tria3`, `-tria6`, `-quad4`, `-quad6`, `-quad9`, `-quad16`; `-tet4`, `-hex8`, `-hex27`, `-prism12`, `-prism15` and `-prism18`. Other types, for example `-tet10`, `-hex20` and `-prism6`, contribute no boundary side.
+
+### A zero element normal is an input error
+
+An element of a group with an `_normal_automatic` switch at `-yes`, and without the explicit normal of the same law, cannot work with a zero element normal. The run stops with an input error, for example for the middle element of a single row of three `-quad4`:
 
 ```
 Error: element_normal is zero for element : 2
@@ -132,82 +132,27 @@ Restrict the element group to the boundary interface layer,
 or give the normal explicitly with : group_materi_plasti_tension_direct_normal
 If the element rests on a supported face (e.g. a single row
 of elements on a support), give that face normal with : group_materi_plasti_tension_direct_normal
-Error detected for data item : group_materi_plasti_tension_direct_normal_automatic
-Error detected for record : 0
 ```
 
-The message names the explicit record matching the automatic one that
-triggered it (`_tension_direct_normal` or `_mohr_coul_direct_normal`).
-The check is made per law: an explicit normal of the OTHER law does not
-define this law's plane, so it does not suppress the error. For example
-`group_materi_plasti_mohr_coul_direct_normal 0  0. 1.` together with
-`group_materi_plasti_tension_direct_normal_automatic 0  -yes` still stops
-on a zero element normal, naming the tension records
-(`element_normal2d_row_mixed_error1.dat`); the swapped case on elements
-with a nonzero normal runs (`element_normal2d_row_mixed1.dat`).
-Typical cases: a group that covers the whole mesh (interior elements), a
-single element (all sides are boundary sides and cancel), the middle
-elements of a single row. Remedies:
+The message names the explicit record that matches the automatic record that triggered it: `group_materi_plasti_tension_direct_normal`, `group_materi_plasti_mohr_coul_direct_normal` or `group_materi_stress_null_direction`. The check is made per law, so an explicit normal of another law does not suppress it. It runs whenever the record is generated, also after a mesh change. Groups with the switch `-no`, elements of other groups and elements without sides are not checked.
 
-- restrict the `_normal_automatic` group to the boundary layer, e.g. only
-  the end elements of a row (`element_normal2d_row_layer1.dat`);
-- or give the normal explicitly, e.g. the normal of the supported face of
-  a row on a support (`element_normal2d_row_explicit1.dat`):
-  `group_materi_plasti_tension_direct_normal 0  0. 1.`
+Two remedies: restrict the `_normal_automatic` group to the elements on the boundary, or give the plane explicitly with the matching `_direct_normal` record.
 
-The check runs whenever the record is (re)generated, so it also fires
-after a mesh change (for example element deletion) that leaves such an
-element with a zero normal. Groups with the switch `-no`, elements of
-other groups and non-isoparametric elements (trusses, beams, springs) are
-not checked.
+### Other notes
+
+- The local tangential directions of an interface element, the `n`, `t1` and `t2` of `element_interface_intpnt_direction`, are a different notion and are computed per interface element; `element_normal` is the normal of a continuum element.
+- The Professional manual also names a `global_normal` record to generate normals without an `_automatic` group; this program has no such record.
 
 ## Differences with the Professional version
 
-- An element with a zero `element_normal` that uses `_normal_automatic
-  -yes`: both versions stop. The Professional aborts on an internal
-  assertion ("Program error, assertion failed ... !array_null( directions,
-  MDIM*MDIM )"); the GNU gives the readable input error above (element,
-  group, remedies). Until 2026-10-01 the GNU silently applied the full
-  principal-stress cut-off instead. Until 2026-10-03 an explicit normal of
-  the other law also suppressed the error (the law then silently took the
-  principal cap); the Professional also aborts in that mixed case.
-- `_normal_automatic -no`: both versions take the full principal-stress
-  cut-off (no plane). Until 2026-10-02 the GNU still used the element
-  normal with `-no` (plane cut-off).
-- Quadratic elements with **curved** sides (quad9/tria6 whose mid-side
-  nodes are off the chord; class D C14-CURVED-NORMAL): the GNU keeps the
-  consistent rule unit( sum integral( N_k n dA ) ), the same integral as
-  the `force_edge_normal` load. The Professional gives values that follow
-  no consistent rule found (one quad9 with the top mid node raised to
-  y 1.2: corner node 7 (0.7498, -0.6616) against the GNU (0.8742,
-  -0.4856)), and its own `force_edge_normal` uses yet another normal at
-  that node (0.6247, -0.7809). Straight-sided quadratic elements agree
-  exactly.
-- Continuum `-quad6` (since 2026-12-09, C131): its 3-node and 2-node
-  sides take the same consistent rule (test `element_normal_quad6_1`).
-  The Professional 02-08-2026 weights the two side kinds differently even
-  on a straight rectangular mesh (corner ratio 2-node / 3-node side
-  2 Ll / (3 Lb) instead of 3 Ll / Lb; corner element (0.40761, 0.91316)
-  against the GNU (0.58277, 0.81264)); class D C131-QUAD6-NORMAL.
-- Supported element types for the boundary sides: bar2 (1D), tria3, tria6,
-  quad4, quad6, quad9, quad16 (2D), tet4, hex8, hex27, prism12, prism15,
-  prism18 (3D, since C133 2026-12-09). Other types (tet10, hex20,
-  prism6, ...) contribute no boundary side in the GNU.
-- Quadratic prisms: the element normals equal the Professional
-  02-08-2026 (tests `element_normal_prism18_1`, `_prism15_1`); the
-  corner and edge node normals do not: the Professional weights differ
-  from the consistent side integrals (e.g. a prism18 bottom-edge midside
-  node has y:z 4:1 there, 2:3 consistent), class D
-  C133-PRISM-NODE-NORMAL. The 8-node serendipity lateral face of the
-  prism15 uses positive HRZ-type weights (integral N^2 n, rescaled to
-  the face integral of n): its consistent corner integrals are negative
-  and would turn the corner normals outwards.
-- `node_normal` (the node normals the element normal is built from; zero
-  for a node without boundary side) is printed together with
-  `element_normal`, as in the Professional (2026-11-29; test
-  `node_normal2d_curved1`). The Professional also prints `node_boundary`
-  and `element_boundary` in the same situation; the GNU prints them only
-  with `mesh_boundary -yes` (to be added on user demand).
-- `global_normal -yes` (manual 9.1, generates the normals without a
-  `_normal_automatic` group) is not accepted by the GNU (to be added on
-  user demand).
+- Quadratic elements with curved sides: this program keeps the consistent rule, the normalized sum of the side integrals of the shape function times the normal, which is the same integral as the `force_edge_normal` load. The Professional gives other values on a curved side (row `C14-CURVED-NORMAL`).
+- Continuum `-quad6`: its 3-node and 2-node sides follow the same consistent rule here. The Professional weights the two kinds of side differently even on a straight rectangular mesh (row `C131-QUAD6-NORMAL`).
+- Quadratic prisms: the element normals agree with the Professional, the node normals do not, because the Professional weights the nodes differently (row `C133-PRISM-NODE-NORMAL`).
+- Zero element normal with a `_normal_automatic` switch at `-yes`: both programs stop, but this program gives the readable input error shown above, also when the explicit normal of the other law is present, while the Professional aborts on an internal assertion (row `C14-ZERO`).
+
+## See also
+
+- [group_interface](group_interface.md)
+- [element_interface_intpnt_direction](element_interface_intpnt_direction.md)
+- [group_materi_plasti_mohr_coul_direct](group_materi_plasti_mohr_coul_direct.md)
+- [group_materi_stress_null](group_materi_stress_null.md)

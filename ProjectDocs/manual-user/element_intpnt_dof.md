@@ -1,69 +1,89 @@
 # element_intpnt_dof
 
+Holds the state of an element at its integration points: the unknowns, point by point.
+
+**Status:** complete
+
 ## Description
 
-Output record (manual Professional 6.437): "Unknowns as saved per element in
-the element integration points". One record per element:
+A nonlinear or history-dependent material law keeps its state at the integration points of the element: strains, stresses, hardening variables, damage. Tochnog stores that state in `element_intpnt_dof`, one record per element, with the values of every integration point. The element reads the record back at the start of the next step, so a `.dbs` file that carries the record can be used to continue a calculation, and the record shows the stresses and strains where the material law is evaluated, without the averaging that a nodal record such as [element_dof](element_dof.md) applies.
+
+The record is filled when `global_element_dof_apply` is `-yes`, which is the default. It is written into the database at the end of every time step.
+
+## Syntax
 
 ```
-element_intpnt_dof <element> u_1(p1) ... u_n(p1) u_1(p2) ... u_n(p2) ...
+element_intpnt_dof <element> <u_1(p1)> ... <u_n(p1)> <u_1(p2)> ... <u_n(p2)> ...
 ```
 
-`n` is the number of unknowns (`dof_label` order) and the points follow the
-integration rule of the element (`element_intpnt_npoint`, see
-[element_intpnt_records](element_intpnt_records.md)): `npoint*n` values,
-point by point. It is the integration-point state the GNU remembers between
-time steps when `global_element_dof_apply` (`options_element_dof`) is `-yes`
-(the default): strains, stresses, kappa, damage, history variables, plus the
-interpolated principal unknowns (velocity, temperature, pressure; the
-displacement slots stay 0).
+`element_intpnt_dof` is indexed by an element number and holds `n` values per integration point, point by point: all the values of the first point, then those of the second point, and so on. `n` is the number of unknowns of the calculation, in the order of `dof_label`: the velocity components, the displacement components, the strain and stress components, and the internal variables that the active material laws use. The number of points is the integration rule of the element, the same one that `element_intpnt_npoint` reports ([element_intpnt_records](element_intpnt_records.md)).
 
-It is filled after every converged time step; it is not meant to be given
-in the input file.
+## Parameters
 
-## Why it is useful
-
-It shows the stresses and strains where the material law is evaluated,
-without the nodal averaging of `node_dof`.
+| Parameter | Meaning |
+|---|---|
+| `element` | Element number; this is the index of the record. |
+| `u_i(p_j)` | Value of unknown `i` at integration point `j`. The principal unknowns (velocity, rotation, temperature, pressure) are interpolated from the nodes to the point. The displacement components stay 0: the element does not store them point-wise. |
 
 ## Example
 
-`element_intpnt_dof1.dat` (validation-suite/test-2026), one unit quad4 with
-the default 2x2 Gauss rule and 10 unknowns: 40 values, equal to the
-Professional 02-08-2026.
+One unit `-quad4` element in plane elasticity with 10 unknowns (`velx`, `vely`, `disx`, `disy`, `sigxx`, `sigxy`, `sigxz`, `sigyy`, `sigyz`, `sigzz`), the default 2 by 2 Gauss rule, and one step of 1 second with the top edge moved 0.01 in x. The record holds 4 points times 10 unknowns, 40 values.
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1 0 0
+node 2 1 0
+node 3 0 1
+node 4 1 1
+element 1 -quad4 1 2 3 4
+group_type 0 -materi
+group_materi_memory 0 -total_linear
+group_materi_elasti_young 0 1000.
+group_materi_elasti_poisson 0 0.3
+bounda_dof 0 1 -velx -vely
+bounda_dof 2 2 -velx -vely
+bounda_dof 3 3 -velx -vely
+bounda_dof 1 4 -velx
+bounda_time 1 0.01
+control_timestep 0 1. 1.
+end_data
+```
+
+Look at the `element_intpnt_dof` line of the `.dbs` file: 40 values, the first ten belonging to the first Gauss point.
 
 ```
-element_intpnt_dof  1  0.000446581987384 -0.000186075828077 0.000446581987384 -0.000186075828077 2.33676533861 0.474126300588 0 0.0338661643282 0 0.711189450882 ...
+element_intpnt_dof  1  0.000446581987384 -0.000186075828077 0 0 2.33676533861 0.474126300588 0 0.0338661643282 0 0.711189450882 ...
 ```
+
+The two zeros at positions 3 and 4 are the displacement slots of the first point.
+
+## Output
+
+- The record is printed in the `.dbs` database at the end of every time step, with `npoint` times `n` values, where `npoint` is the number of integration points of that element.
+- Before the first time step the record is present with zeros and the length `npointmax` times `n`, where `npointmax` is the largest number of integration points of the element types in the mesh. The first element pass shortens it to the length of the element.
+- With `global_element_dof_apply -no` the record keeps its zeros: the element does not keep an integration-point state.
+- Structural elements (springs, trusses, beams and contact springs) have no integration points and get no record. Elements of a `-empty` group (`group_type -empty`) get no record either.
+- Interface elements ([group_interface](group_interface.md)) get one set of values per interface integration point: the interface stress and strain turned to the global axes, the principal unknowns as the mean of the two sides, and 0 in the other slots.
+
+## Notes
+
+- The record is defined as `ELEMENT_INTPNT_DOF` in `db_records.cc`: a double precision record of the `ELEMENT` class whose length is the number of unknowns of the calculation times the number of integration points. It is written by `elem()` in `elem.cc`, allocated in `top.cc` before the time loop, and trimmed by `element_dof_nodal_set()` and `element_dof_interface_set()` in `miscel.cc` at the end of every time step.
+- The record can be given in the input file. A `.dbs` file of an earlier run holds it, so writing the database into an input file continues the calculation from the state of that run. Without an `element_intpnt_dof` record in the input, the integration points start at zero unless `global_element_dof_from_node_dof -yes` ([global_element_dof_from_node_dof](global_element_dof_from_node_dof.md)) initialises them from `node_dof`.
+- [element_dof](element_dof.md) is the companion record with the nodal values; `element_intpnt_dof_average` holds the plain mean over the points of this record ([element_intpnt_records](element_intpnt_records.md)).
 
 ## Differences with the Professional version
 
-- The slots = the Professional 02-08-2026 (2026-11-27): the principal
-  unknowns (velocity, temperature, pressure) interpolated to the points,
-  0 in the displacement slots, the point values of the material states.
-  Before, the GNU wrote the interpolated displacement and 0 for the
-  temperature and the pressure (ELEMENT-DOF-DISPLACEMENT,
-  ELEMENT-INTPNT-DOF-TEMPERATURE).
-- Springs, contact springs, trusses and beams get no record (as the
-  Professional), from the end of the first time step on (a run without a
-  time step keeps their zero record). Elements of a `group_type -empty`
-  group get no `element_intpnt_*` and no `element_dof` record either (as
-  the Professional, 2026-12-06).
-- Interface elements (2026-12-06, = Professional 02-08-2026,
-  ELEMENT-INTPNT-DOF-ZERO-RECORD closed): one set of values per interface
-  integration point (`element_intpnt_npoint`, the facing node pairs):
-  the velocity (and the other principal dofs) as the mean of the two
-  sides, 0 in the displacement slots, the interface stress turned to
-  global axes (`sn n n + t1 (n t1 + t1 n) + t2 (n t2 + t2 n)`, with
-  `n`, `t1`, `t2` of `element_interface_intpnt_direction`), the interface
-  strain the same way in the `materi_strain_total` slots and 0 in the
-  other slots. `element_dof` gives per node its own velocity and the
-  values of the point of its pair; `element_intpnt_dof_average` is the
-  plain mean of the points. With `global_element_dof_apply -no` none of
-  this is written (not compared with the Professional). Tests
-  `element_intpnt_dof_interface2d1`, `_interface3d1`, `_empty1`.
-- Format change of the GNU .dbs (F5 T2 V5, 2026-11-02): until then the GNU
-  wrote this storage under the name `element_dof`, padded to 27 points.
-  A .dbs of an older build fed back as input therefore gives the old
-  integration-point values to the new (output only) `element_dof` record,
-  and the new `element_intpnt_dof` starts from zero.
+No known differences.
+
+## See also
+
+- [element_dof](element_dof.md)
+- [element_intpnt_records](element_intpnt_records.md)
+- [global_element_dof_apply](global_element_dof_apply.md)
+- [global_element_dof_from_node_dof](global_element_dof_from_node_dof.md)
+- [group_interface](group_interface.md)

@@ -1,89 +1,108 @@
-# node_force / node_inertia / node_slide / node_pressure overrides
+# node_force
 
-## node_force
+Applies a discrete external force at a node in every time step.
 
-Discrete nodal force (manual Professional 6.887):
-`node_force <index> <fx> <fy> <fz>` (components up to ndim). An
-external load applied to the node every step: a positive component
-pushes the node towards +x/+y/+z, as `force_point` and
-`force_element_edge` and as the Professional. Requires
-`materi_velocity`.
+**Status:** complete
 
-Sign fixed 2026-10-06 (BACKLOG C28): before, the GNU applied the force
-in the opposite direction (1D bar, `node_force 2 1.0`: velx −2 instead
-of +1; the "doubling" was the reversed load compressing the bar to
-exactly zero length, a singular state). Verified against the Professional
-02-08-2026 on 1D (bar2: velx +1), 2D (quad4: disx 2) and 3D (hex8:
-disx 1) probes — identical. Inputs written for the old GNU sign must
-flip their `node_force` values.
+## Description
 
-## node_inertia
+`node_force` is a concentrated external load on one node, one component per space direction. A positive component is a load along +x, +y or +z, in the same sense as [force_point](force_point.md). The force is added to the load side of the equilibrium equations of the node at every assembly, so it acts in every time step and has no time diagram of its own.
 
-Output record (manual 6.889), filled every step in one of two ways:
+Use it for a point load that acts on a node of the mesh, such as a wheel load, a cable anchor or a reaction that you know from hand calculation.
 
-- **Material inertia applied** (`materi_velocity` and
-  `control_inertia_apply -yes`, since 2026-12-10, = Professional): the
-  record exists at every node, no declaration needed. It holds the
-  material inertia force, minus the lumped material mass times the
-  acceleration, per velocity direction, without the gravity share and
-  without `node_mass`. Prescribed nodes hold 0. The records sum to
-  `post_materi_inertia_summed`. Test `node_inertia_materi1`.
-- **Otherwise** (inertia not applied): the record keeps its input
-  values (= Professional since 2026-12-10, C179; before, the GNU filled
-  a declared record at a `node_mass` node with `m*(a + g)`).
+The record is read in `parallel_new_dof_before()` in `dof.cc`; its definition is `NODE_FORCE` in `db_records.cc`, an array of `ndim` values with `data_required` node. The model needs `materi_velocity`.
 
-A `node_mass` never contributes to `node_inertia`.
+## Syntax
 
-## node_mass
+```
+node_force <node> <fx> [<fy> [<fz>]]
+```
 
-Discrete nodal mass (manual 6.890): `node_mass <index> <mx> <my> <mz>`.
-Its gravity load `m*g` (from `force_gravity`) always acts on the node,
-downwards for a downward gravity. Its inertia `m*a` enters the equations
-only when the inertia is applied (`inertia_apply` /
-`control_inertia_apply -yes`, default `-no`); a static analysis sees the
-mass as a gravity load only. Equal to the Professional 02-08-2026 since
-2026-12-10 (C179: before, the GNU pushed the node mass upwards and
-applied its inertia in static analyses too). Tests
-`node_mass_gravity1` (inertia applied) and `node_mass_gravity2`
-(static).
+The record has no separate index: its index is the node number. It holds one value per space dimension, so one value in a 1D model, two in 2D and three in 3D.
 
-## node_static_pressure / node_dynamic_pressure / node_total_pressure
+## Parameters
 
-User overrides of the calculated pressures (manual 6.886/6.894/6.898):
-when the record exists for a node, `post_calcul -static/-dynamic/-total`
-uses that value instead of the one derived from the phreatic level.
-Requires `groundflow_pressure`.
-
-## node_slide
-
-Additional slide membership (manual 6.893): `node_slide <index> <slide_number>`
-makes the node a member of that sliding geometry EVEN IF the node is not
-inside the `slide_geometry` itself; the plane normal still comes from
-`slide_geometry`. GNU extension note: membership is additive (geometry
-OR record), which also covers the Professional use.
+| Parameter | Meaning |
+|---|---|
+| `node` | Number of the node that carries the load. |
+| `fx fy [fz]` | Force components, one per space direction. A positive component is an external load along +x, +y, +z. A component that is not given counts as zero. |
 
 ## Example
 
-```
-node_mass 3  0. 2.0
-node_force 3  0. -30.
-node_inertia 3  0. 0.
+A unit square of one `-quad4` element, fixed in x on the left edge and in y on the bottom edge, loaded with 1 along +x at each of the two free nodes 2 and 4:
+
+```tochnog
+echo -no
+number_of_space_dimensions 2
+materi_velocity
+materi_displacement
+materi_stress
+end_initia
+node 1  0 0
+node 2  1 0
+node 3  0 1
+node 4  1 1
+element 1  -quad4 1 2 3 4
+group_type 0  -materi
+group_materi_elasti_young 0  1.
+group_materi_elasti_poisson 0  0.
+group_materi_memory 0  -total_linear
+bounda_dof 0  1 -velx
+bounda_dof 1  3 -velx
+bounda_dof 2  1 -vely
+bounda_dof 3  2 -vely
+bounda_time 0  0. 0. 1. 0.
+bounda_time 1  0. 0. 1. 0.
+bounda_time 2  0. 0. 1. 0.
+bounda_time 3  0. 0. 1. 0.
+node_force 2  1. 0.
+node_force 4  1. 0.
+control_timestep 0  1. 1.
+end_data
 ```
 
-Test `node_force_inertia`: with gravity (0,-10) the node 3 carries
-`node_force` -30 plus the gravity load `m*g` = -20 of its node mass;
-its vertical displacement -1.550005e-5 equals the Professional
-02-08-2026 (retargeted 2026-12-10, C179; before, the target was the
-GNU fill `node_inertia` = `m*(a + g)` = -20.11). Test
-`test-2026/node_force_sign1`: unit quad4 bar, `node_force` (1, 0) at
-the two free nodes gives disx 2 (= Professional).
+`node_dof 2` in the database holds `velx` 2 and `disx` 2: the element carries a total axial force of 2 and `sigxx` is 2.
+
+## Output
+
+`node_force` does not produce a record of its own. The load appears in the nodal right hand side of the velocity degrees of freedom, `node_rhside`, which is in the database of every run; see [node_rhside](node_rhside.md).
+
+The program itself writes `node_force` records when elements are removed by `control_mesh_cut_geometry` and the cut forces are kept: the forces of the deleted elements on the remaining nodes are stored as `node_force` on those nodes, per direction that the switch `control_mesh_cut_node_force` allows. See [control_mesh_cut_geometry](control_mesh_cut_geometry.md).
+
+## Notes
+
+- The record needs `materi_velocity`; without it the run stops with an error in the initialization check of `check.cc`.
+- The load is applied in every time step at its full value. To scale a load in time, use a record of the family of [force_point](force_point.md) or a boundary force of [bounda_dof](bounda_dof.md) with a time diagram.
+- On a node whose degree of freedom is prescribed by a boundary condition the load has no effect: a prescribed degree of freedom keeps its prescribed value.
+
+### node_mass
+
+`node_mass <node> <mx> <my> [<mz>]`: discrete nodal mass, `ndim` values. Its gravity load, the mass times `force_gravity`, acts in every analysis; its inertia term enters the equations only when the inertia is applied (`options_inertia -yes`, or `control_options_inertia -yes` in the control index). Both are read in `parallel_new_dof_before()` in `dof.cc`.
+
+### node_inertia
+
+`node_inertia <node> <ix> <iy> [<iz>]`: output record with `ndim` values, filled in `element_loop()` in `elem.cc` from the material loop in `general.cc`. When `materi_velocity` is active the program writes it at every node with the inertia force of the material at that node, that is minus the lumped material mass times the acceleration, per velocity direction. The gravity share and `node_mass` are not part of it, and a node with a prescribed velocity is filled like any other node. Its sum over the nodes is `post_materi_inertia_summed`.
+
+### node_slide
+
+`node_slide <node> <slide_number>`: makes the node a member of the slide geometry with that index even when the node is not on the geometry itself; the normal of the slide still comes from the slide geometry. See [slide_geometry](slide_geometry.md).
+
+### node_static_pressure, node_dynamic_pressure, node_total_pressure
+
+`node_static_pressure <node> <value>`, `node_dynamic_pressure <node> <value>` and `node_total_pressure <node> <value>`: overrides of the pressures that `post_calcul` derives from the phreatic level; the record value is used instead. They need `groundflow_pressure`; they are read in `calcul.cc`.
 
 ## Differences with the Professional version
 
-- `node_inertia`: the Professional record holds one value per dof (16
-  in a 2D velocity/displacement/stress model), so an input record with
-  ndim values is an error there; the GNU record holds ndim values
-  (DIVERGENCES NODE-INERTIA).
+- `node_inertia` and `node_mass`: the GNU record `node_inertia` holds `ndim` values (the layout row `NODE-INERTIA` of [DIVERGENCES-PROFESSIONAL.md](../DIVERGENCES-PROFESSIONAL.md)); the Professional record holds one value per degree of freedom, so a record with `ndim` values is an error there. A `node_mass` never fills `node_inertia`.
 
-Test `node_pressure`: `node_static_pressure 1 7.5` makes
-`post_calcul -static` return 7.5 for node 1 (calculated: -2.0).
+## See also
+
+- [force_point](force_point.md)
+- [node_rhside](node_rhside.md)
+- [node_lhside](node_lhside.md)
+- [control_mesh_cut_geometry](control_mesh_cut_geometry.md)
+- [bounda_dof](bounda_dof.md)
+
+## History
+
+The sense of the load, external along +force, was aligned with the Professional; before that the program applied `node_force` in the opposite direction. The fill of `node_inertia` and the gating of `node_mass` follow the Professional as well.
